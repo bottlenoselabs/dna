@@ -16,6 +16,8 @@ public sealed class LargeCopyAnalyzerTests
         struct Pair { public long A, B; }
         struct Floats { public float A, B, C, D; }
         struct Doubles { public double A, B, C, D; }
+        ref struct TwoRefs { public ref Big A; public ref Big B; }
+        ref struct ThreeRefs { public ref byte A; public ref byte B; public ref byte C; }
         [AllowCopy] struct Allowed { public long A, B, C; }
         [StructLayout(LayoutKind.Explicit)] struct Union { [FieldOffset(0)] public long A; [FieldOffset(0)] public double B; }
         unsafe struct Buffer { public fixed byte Data[32]; }
@@ -59,6 +61,8 @@ public sealed class LargeCopyAnalyzerTests
     [InlineData("Floats", false)]
     [InlineData("Doubles", true)]
     [InlineData("Big", true)]
+    [InlineData("TwoRefs", false)]
+    [InlineData("ThreeRefs", true)]
     [InlineData("System.Numerics.Vector3", false)]
     [InlineData("System.Numerics.Matrix4x4", true)]
     [InlineData("System.Runtime.Intrinsics.Vector128<float>", false)]
