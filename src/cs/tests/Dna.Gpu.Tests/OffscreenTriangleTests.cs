@@ -3,6 +3,7 @@
 
 namespace bottlenoselabs.Dna.Gpu.Tests;
 
+[Collection(nameof(Gpu))]
 public sealed class OffscreenTriangleTests : IDisposable
 {
     private const int Size = 64;
@@ -13,9 +14,15 @@ public sealed class OffscreenTriangleTests : IDisposable
     private static readonly Vector4 TriangleColor = new(1, 0, 0, 1);
     private static readonly Vector4 ClearColor = new(0, 0, 1, 1);
 
+    public OffscreenTriangleTests()
+    {
+        Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
+    }
+
     public void Dispose()
     {
         Gpu.Shutdown();
+        Memory.Shutdown();
     }
 
     [Fact]

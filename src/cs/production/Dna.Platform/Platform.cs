@@ -17,6 +17,11 @@ public static class Platform
             return new Error(ErrorCode.NotSupported, "The platform is already initialized."u8);
         }
 
+        if (!Memory.IsInitialized)
+        {
+            return new Error(ErrorCode.NotInitialized, "Initialize the memory before the platform."u8);
+        }
+
         return OperatingSystem.IsMacOS()
             ? AppKit.Initialize()
             : new Error(ErrorCode.NotSupported, "DNA Graphics only runs on macOS for now."u8);

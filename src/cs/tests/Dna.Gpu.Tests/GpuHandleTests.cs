@@ -1,0 +1,116 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Gpu.Tests;
+
+[Collection(nameof(Gpu))]
+public sealed class GpuHandleTests : IDisposable
+{
+    private const int Size = 16;
+
+    private long _liveCount;
+
+    public void Dispose()
+    {
+        Gpu.Shutdown();
+        Memory.Shutdown();
+    }
+
+    [Fact]
+    public void TheGpuNeedsMemoryFirst()
+    {
+        var initialized = Gpu.Initialize(default);
+
+        Assert.True(initialized.IsError);
+        Assert.Equal(ErrorCode.NotInitialized, initialized.Error.Code);
+        Assert.False(Gpu.IsInitialized);
+    }
+
+    [Fact]
+    public void ObjectsThatWereNeverMadeCanBeDestroyed()
+    {
+        default(GpuHeap).Destroy();
+        default(GpuTexture).Destroy();
+        default(GpuPipeline).Destroy();
+        default(GpuTimeline).Destroy();
+        default(GpuCommandPool).Destroy();
+
+        Assert.False(default(GpuHeap).IsAlive);
+        Assert.False(default(GpuTexture).IsAlive);
+        Assert.False(default(GpuPipeline).IsAlive);
+        Assert.False(default(GpuTimeline).IsAlive);
+        Assert.False(default(GpuCommandPool).IsAlive);
+        Assert.False(default(GpuSwapchainFrame).IsAcquired);
+    }
+
+    [Fact]
+    public void ADestroyedObjectsCopiesArentAlive()
+    {
+        InitializeOrSkip();
+        var heap = Gpu.CreateHeap(Size).Value;
+        var texture = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+        var timeline = Gpu.CreateTimeline().Value;
+        var commandPool = Gpu.CreateCommandPool().Value;
+        Assert.True(heap.IsAlive);
+        Assert.True(texture.IsAlive);
+        Assert.True(timeline.IsAlive);
+        Assert.True(commandPool.IsAlive);
+        var copy = heap;
+
+        heap.Destroy();
+        texture.Destroy();
+        timeline.Destroy();
+        commandPool.Destroy();
+        copy.Destroy();
+
+        Assert.False(copy.IsAlive);
+        Assert.False(texture.IsAlive);
+        Assert.False(timeline.IsAlive);
+        Assert.False(commandPool.IsAlive);
+        _ = Assert.Throws<NullReferenceException>(() => copy.Size);
+    }
+
+    [Fact]
+    public void AnOldHeapIsntTheOneThatTookItsPlace()
+    {
+        InitializeOrSkip();
+        var old = Gpu.CreateHeap(Size).Value;
+        old.Destroy();
+
+        var heap = Gpu.CreateHeap(Size * 2).Value;
+        old.Destroy();
+
+        Assert.False(old.IsAlive);
+        Assert.True(heap.IsAlive);
+        Assert.Equal(Size * 2, heap.Size);
+    }
+
+    [Fact]
+    public void ShuttingDownDestroysWhatIsLeft()
+    {
+        InitializeOrSkip();
+        var heap = Gpu.CreateHeap(Size).Value;
+        var texture = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+        var timeline = Gpu.CreateTimeline().Value;
+        var commandPool = Gpu.CreateCommandPool().Value;
+
+        Gpu.Shutdown();
+
+        Assert.False(heap.IsAlive);
+        Assert.False(texture.IsAlive);
+        Assert.False(timeline.IsAlive);
+        Assert.False(commandPool.IsAlive);
+        heap.Destroy();
+        Assert.Equal(_liveCount, Memory.Allocator.LiveCount);
+    }
+
+    private void InitializeOrSkip()
+    {
+        Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
+        Memory.Allocator.Free(Memory.Allocator.Allocate(Size));
+        _liveCount = Memory.Allocator.LiveCount;
+        var initialized = Gpu.Initialize(default);
+        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        Assert.False(initialized.IsError);
+    }
+}

@@ -12,25 +12,36 @@ public readonly unsafe struct GpuTexture
     private const nint PixelFormatBgra8Srgb = 81;
     private const nint PixelFormatRgba8Unorm = 70;
 
-    private readonly bool _isSwapchain;
+    private readonly Handle<TextureState> _handle;
 
-    internal GpuTexture(
-        nint handle,
-        bool isSwapchain)
+    internal GpuTexture(Handle<TextureState> handle)
     {
-        Handle = handle;
-        _isSwapchain = isSwapchain;
+        _handle = handle;
     }
 
-    public bool IsCreated => Handle != 0;
+    public bool IsAlive => Gpu.Textures.IsAlive && Gpu.Textures.Contains(_handle);
 
-    public int Width => (int)ObjectiveC.Send(Handle, Selectors.Width);
+    public int Width => (int)ObjectiveC.Send(Texture, Selectors.Width);
 
-    public int Height => (int)ObjectiveC.Send(Handle, Selectors.Height);
+    public int Height => (int)ObjectiveC.Send(Texture, Selectors.Height);
 
-    public GpuFormat Format => FromPixelFormat(ObjectiveC.Send(Handle, Selectors.PixelFormat));
+    public GpuFormat Format => FromPixelFormat(ObjectiveC.Send(Texture, Selectors.PixelFormat));
 
-    internal nint Handle { get; }
+    internal nint Texture => State.Texture;
+
+    private ref TextureState State
+    {
+        get
+        {
+            if (!IsAlive)
+            {
+                Checks.Fail("A GpuTexture was used after it was destroyed, or before it was made."u8);
+                return ref Unsafe.NullRef<TextureState>();
+            }
+
+            return ref Gpu.Textures.Get(_handle);
+        }
+    }
 
     public void ReadPixels(Span<byte> destination)
     {
@@ -38,15 +49,16 @@ public readonly unsafe struct GpuTexture
         var region = new MTLRegion { Width = (nuint)width, Height = (nuint)Height, Depth = 1 };
         fixed (byte* destinationPointer = destination)
         {
-            MetalMessages.SendVoid(Handle, Selectors.GetBytesBytesPerRowFromRegionMipmapLevel, (nint)destinationPointer, width * BytesPerPixel, region, 0);
+            MetalMessages.SendVoid(Texture, Selectors.GetBytesBytesPerRowFromRegionMipmapLevel, (nint)destinationPointer, width * BytesPerPixel, region, 0);
         }
     }
 
     public void Destroy()
     {
-        if (!_isSwapchain)
+        if (IsAlive && State.Drawable == 0)
         {
-            Gpu.DestroyAllocation(Handle);
+            Gpu.DestroyAllocation(Texture);
+            _ = Gpu.Textures.Remove(_handle);
         }
     }
 
