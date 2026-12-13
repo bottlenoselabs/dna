@@ -114,7 +114,10 @@ public static unsafe partial class Memory
         memory.ThreadsLock.Exit();
         for (var id = MemoryRegistryFunctions.GetHighestAllocatorId(); id > 0; id--)
         {
-            DestroyQuietly(id);
+            if (MemoryRegistryFunctions.TryGetAllocatorHandle(id, out var handle))
+            {
+                MemoryAllocatorFunctions.Destroy(handle);
+            }
         }
 
         for (var i = 0; i < memory.BudgetCount; i++)
@@ -237,13 +240,13 @@ public static unsafe partial class Memory
     {
         ref var memory = ref State;
         memory.ThreadsLock.Enter();
-        if (thread.SingleFrameStackId == 0)
+        if (thread.SingleFrameStack.IsNone)
         {
             var index = thread.Index;
             var capacity = memory.FrameSizePerThread;
-            thread.SingleFrameStackId = AddFrameStack(FormatName("Thread {0}"u8, index), capacity);
-            thread.EvenFrameStackId = AddFrameStack(FormatName("Thread {0} even"u8, index), capacity);
-            thread.OddFrameStackId = AddFrameStack(FormatName("Thread {0} odd"u8, index), capacity);
+            thread.SingleFrameStack = AddFrameStack(FormatName("Thread {0}"u8, index), capacity);
+            thread.EvenFrameStack = AddFrameStack(FormatName("Thread {0} even"u8, index), capacity);
+            thread.OddFrameStack = AddFrameStack(FormatName("Thread {0} odd"u8, index), capacity);
         }
 
         memory.ThreadsLock.Exit();
@@ -262,8 +265,8 @@ public static unsafe partial class Memory
         for (var i = 0; i < threadCount; i++)
         {
             ref var thread = ref memory.Threads[i];
-            MemoryFrame.Clear(thread.SingleFrameStackId);
-            MemoryFrame.Clear((frame & 1) == 0 ? thread.EvenFrameStackId : thread.OddFrameStackId);
+            MemoryFrame.Clear(thread.SingleFrameStack);
+            MemoryFrame.Clear((frame & 1) == 0 ? thread.EvenFrameStack : thread.OddFrameStack);
         }
 
         Volatile.Write(ref memory.Frame, frame);
@@ -337,14 +340,6 @@ public static unsafe partial class Memory
         return name;
     }
 
-    private static void DestroyQuietly(int id)
-    {
-        if (MemoryRegistryFunctions.GetAllocator(id).IsAlive != 0)
-        {
-            MemoryAllocatorFunctions.Destroy(id);
-        }
-    }
-
     private static void AddBudget(MemoryBudget budget)
     {
         ref var memory = ref State;
@@ -356,9 +351,9 @@ public static unsafe partial class Memory
         return IsInitialized && index < State.BudgetCount ? State.Budgets[index] : default;
     }
 
-    private static int AddFrameStack(StringName name, long capacity)
+    private static Handle<MemoryAllocatorState> AddFrameStack(StringName name, long capacity)
     {
-        return MemoryStack.Create(State.FramesAllocator, name, capacity, Frame.Id).Id;
+        return MemoryStack.Create(State.FramesAllocator, name, capacity, Frame.Handle.Id).Handle;
     }
 
     private static bool CheckBudget(MemoryBudget budget)

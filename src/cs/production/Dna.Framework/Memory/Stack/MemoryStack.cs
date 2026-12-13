@@ -8,16 +8,14 @@ public readonly unsafe struct MemoryStack
 {
     public const int DefaultAlignment = 16;
 
-    private readonly int _id;
-    private readonly int _generation;
+    private readonly Handle<MemoryAllocatorState> _handle;
 
-    internal MemoryStack(int id)
+    internal MemoryStack(Handle<MemoryAllocatorState> handle)
     {
-        _id = id;
-        _generation = id == 0 ? 0 : MemoryRegistryFunctions.GetAllocator(id).Generation;
+        _handle = handle;
     }
 
-    public bool IsAlive => MemoryRegistryFunctions.IsAllocatorAlive(_id, _generation);
+    public bool IsAlive => MemoryRegistryFunctions.IsAlive(_handle);
 
     public StringName Name => IsAlive ? State.Name : default;
 
@@ -25,13 +23,13 @@ public readonly unsafe struct MemoryStack
 
     public long Used => IsAlive ? (long)(State.Lower + State.Upper) : 0;
 
-    public MemoryStackMark Mark => new(_id, (long)State.Lower, isUpper: false);
+    public MemoryStackMark Mark => new(_handle.Id, (long)State.Lower, isUpper: false);
 
-    public MemoryStackMark UpperMark => new(_id, (long)State.Upper, isUpper: true);
+    public MemoryStackMark UpperMark => new(_handle.Id, (long)State.Upper, isUpper: true);
 
-    internal int Id => _id;
+    internal Handle<MemoryAllocatorState> Handle => _handle;
 
-    private ref MemoryAllocatorState State => ref MemoryRegistryFunctions.GetAllocator(_id);
+    private ref MemoryAllocatorState State => ref MemoryRegistryFunctions.GetAllocator(_handle);
 
     public MemoryBlock Allocate(
         int size,
@@ -72,14 +70,14 @@ public readonly unsafe struct MemoryStack
             return;
         }
 
-        if (Checks.IsEnabled && mark.AllocatorId != _id)
+        if (Checks.IsEnabled && mark.AllocatorId != _handle.Id)
         {
             Checks.Fail("A mark of another allocator was given to the stack '{0}'."u8, State.Name);
             return;
         }
 
         MemoryStackFunctions.FreeTo(ref State, (nuint)mark.Offset, mark.IsUpper);
-        MemoryAllocatorFunctions.Record(ref State, _id, MemoryEventKind.Reset, mark.Offset, 0);
+        MemoryAllocatorFunctions.Record(ref State, _handle.Id, MemoryEventKind.Reset, mark.Offset, 0);
     }
 
     public void Clear()
@@ -90,7 +88,7 @@ public readonly unsafe struct MemoryStack
         }
 
         MemoryStackFunctions.Clear(ref State);
-        MemoryAllocatorFunctions.Record(ref State, _id, MemoryEventKind.Reset, 0, 0);
+        MemoryAllocatorFunctions.Record(ref State, _handle.Id, MemoryEventKind.Reset, 0, 0);
     }
 
     public void Destroy()
@@ -100,14 +98,14 @@ public readonly unsafe struct MemoryStack
             return;
         }
 
-        MemoryAllocatorFunctions.Destroy(_id);
+        MemoryAllocatorFunctions.Destroy(_handle);
     }
 
     internal static MemoryStack Create(
         MemoryAllocator source,
         StringName name,
         long capacity,
-        int parentId)
+        uint parentId)
     {
         if (capacity is < 0 or > int.MaxValue)
         {
@@ -115,20 +113,20 @@ public readonly unsafe struct MemoryStack
             return default;
         }
 
-        var id = MemoryAllocatorFunctions.Create(source.Budget, source.Id, name, parentId);
-        if (id == 0)
+        var handle = MemoryAllocatorFunctions.Create(source.Budget, source.Handle, name, parentId);
+        if (handle.IsNone)
         {
             return default;
         }
 
-        if (!MemoryStackFunctions.Initialize(ref MemoryRegistryFunctions.GetAllocator(id), (nuint)capacity))
+        if (!MemoryStackFunctions.Initialize(ref MemoryRegistryFunctions.GetAllocator(handle), (nuint)capacity))
         {
-            MemoryRegistryFunctions.RemoveAllocator(id);
+            MemoryRegistryFunctions.RemoveAllocator(handle);
             Checks.Fail("The stack '{0}' couldn't get {1} bytes from the allocator '{2}'."u8, name, capacity, source.Name);
             return default;
         }
 
-        return new MemoryStack(id);
+        return new MemoryStack(handle);
     }
 
     private MemoryBlock Allocate(
@@ -151,8 +149,8 @@ public readonly unsafe struct MemoryStack
         }
 
         NativeMemory.Clear(address, (nuint)size);
-        MemoryAllocatorFunctions.Record(ref state, _id, MemoryEventKind.Allocate, size, callSite.Id);
-        return new MemoryBlock(address, size, _id, 0);
+        MemoryAllocatorFunctions.Record(ref state, _handle.Id, MemoryEventKind.Allocate, size, callSite.Id);
+        return new MemoryBlock(address, size, _handle.Id, 0);
     }
 
     private bool CheckAlive()

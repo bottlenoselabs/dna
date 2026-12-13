@@ -6,11 +6,11 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 [AllowCopy]
 public readonly struct MemoryStackMark(
-    int allocatorId,
+    uint allocatorId,
     long offset,
     bool isUpper)
 {
-    public int AllocatorId { get; } = allocatorId;
+    public uint AllocatorId { get; } = allocatorId;
 
     public long Offset { get; } = offset;
 

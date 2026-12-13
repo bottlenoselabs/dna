@@ -16,7 +16,7 @@ internal unsafe struct MemoryLiveBlockShard
 
     public void Add(
         nint address,
-        int allocatorId,
+        uint allocatorId,
         int callSite)
     {
         if ((Count + RemovedCount + 1) * 4 > Capacity * 3)
@@ -59,7 +59,7 @@ internal unsafe struct MemoryLiveBlockShard
         Count++;
     }
 
-    public bool Remove(nint address, int allocatorId)
+    public bool Remove(nint address, uint allocatorId)
     {
         if (Count == 0)
         {
@@ -93,7 +93,7 @@ internal unsafe struct MemoryLiveBlockShard
         }
     }
 
-    public int RemoveAll(int allocatorId)
+    public int RemoveAll(uint allocatorId)
     {
         var removed = 0;
         for (var i = 0; i < Capacity && Count > 0; i++)

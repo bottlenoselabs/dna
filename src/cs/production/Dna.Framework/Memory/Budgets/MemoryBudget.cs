@@ -6,16 +6,14 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public readonly struct MemoryBudget : IUtf8SpanFormattable
 {
-    private readonly int _id;
-    private readonly int _generation;
+    private readonly Handle<MemoryBudgetState> _handle;
 
-    internal MemoryBudget(int id)
+    internal MemoryBudget(Handle<MemoryBudgetState> handle)
     {
-        _id = id;
-        _generation = id == 0 ? 0 : MemoryRegistryFunctions.GetBudget(id).Generation;
+        _handle = handle;
     }
 
-    public bool IsAlive => _id > 0 && State.IsAlive != 0 && State.Generation == _generation;
+    public bool IsAlive => MemoryRegistryFunctions.IsAlive(_handle);
 
     public StringName Name => IsAlive ? State.Name : default;
 
@@ -31,9 +29,9 @@ public readonly struct MemoryBudget : IUtf8SpanFormattable
 
     public bool IsMeasured => IsAlive && State.IsMeasured != 0;
 
-    internal int Id => _id;
+    internal Handle<MemoryBudgetState> Handle => _handle;
 
-    internal ref MemoryBudgetState State => ref MemoryRegistryFunctions.GetBudget(_id);
+    private ref MemoryBudgetState State => ref MemoryRegistryFunctions.GetBudget(_handle);
 
     public bool TryFormat(
         Span<byte> utf8Destination,
@@ -49,22 +47,22 @@ public readonly struct MemoryBudget : IUtf8SpanFormattable
         long limit,
         bool isMeasured)
     {
-        var id = MemoryRegistryFunctions.AddBudget();
-        if (id == 0)
+        var handle = MemoryRegistryFunctions.AddBudget();
+        if (handle.IsNone)
         {
             return default;
         }
 
-        ref var state = ref MemoryRegistryFunctions.GetBudget(id);
+        ref var state = ref MemoryRegistryFunctions.GetBudget(handle);
         state.Name = name;
         state.Limit = limit;
         state.IsMeasured = isMeasured ? 1 : 0;
-        return new MemoryBudget(id);
+        return new MemoryBudget(handle);
     }
 
     internal void Destroy()
     {
-        MemoryRegistryFunctions.RemoveBudget(_id);
+        MemoryRegistryFunctions.RemoveBudget(_handle);
     }
 
     internal void SetMeasured(long allocated)

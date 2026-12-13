@@ -6,16 +6,14 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public readonly unsafe struct MemoryPool
 {
-    private readonly int _id;
-    private readonly int _generation;
+    private readonly Handle<MemoryAllocatorState> _handle;
 
-    internal MemoryPool(int id)
+    internal MemoryPool(Handle<MemoryAllocatorState> handle)
     {
-        _id = id;
-        _generation = id == 0 ? 0 : MemoryRegistryFunctions.GetAllocator(id).Generation;
+        _handle = handle;
     }
 
-    public bool IsAlive => MemoryRegistryFunctions.IsAllocatorAlive(_id, _generation);
+    public bool IsAlive => MemoryRegistryFunctions.IsAlive(_handle);
 
     public StringName Name => IsAlive ? State.Name : default;
 
@@ -27,9 +25,7 @@ public readonly unsafe struct MemoryPool
 
     public bool IsFull => LiveCount >= BlockCount;
 
-    internal int Id => _id;
-
-    private ref MemoryAllocatorState State => ref MemoryRegistryFunctions.GetAllocator(_id);
+    private ref MemoryAllocatorState State => ref MemoryRegistryFunctions.GetAllocator(_handle);
 
     public MemoryBlock Allocate(
         MemoryCallSite callSite = default)
@@ -47,7 +43,7 @@ public readonly unsafe struct MemoryPool
 
         var size = State.BlockSize;
         NativeMemory.Clear(address, (nuint)size);
-        return new MemoryBlock(address, size, _id, 0);
+        return new MemoryBlock(address, size, _handle.Id, 0);
     }
 
     public void Free(
@@ -59,7 +55,7 @@ public readonly unsafe struct MemoryPool
             return;
         }
 
-        if (Checks.IsEnabled && block.AllocatorId != _id)
+        if (Checks.IsEnabled && block.AllocatorId != _handle.Id)
         {
             Checks.Fail("A block of another allocator was given back to the pool '{0}' at {1}."u8, State.Name, callSite);
             return;
@@ -75,8 +71,8 @@ public readonly unsafe struct MemoryPool
             return;
         }
 
-        MemoryAllocatorFunctions.ReportLeaks(_id);
-        MemoryAllocatorFunctions.Destroy(_id);
+        MemoryAllocatorFunctions.ReportLeaks(_handle);
+        MemoryAllocatorFunctions.Destroy(_handle);
     }
 
     internal static MemoryPool Create(
@@ -93,20 +89,20 @@ public readonly unsafe struct MemoryPool
             return default;
         }
 
-        var id = MemoryAllocatorFunctions.Create(source.Budget, source.Id, name, 0);
-        if (id == 0)
+        var handle = MemoryAllocatorFunctions.Create(source.Budget, source.Handle, name, 0);
+        if (handle.IsNone)
         {
             return default;
         }
 
-        if (!MemoryPoolFunctions.Initialize(ref MemoryRegistryFunctions.GetAllocator(id), blockSize, blockCount, alignment))
+        if (!MemoryPoolFunctions.Initialize(ref MemoryRegistryFunctions.GetAllocator(handle), blockSize, blockCount, alignment))
         {
-            MemoryRegistryFunctions.RemoveAllocator(id);
+            MemoryRegistryFunctions.RemoveAllocator(handle);
             Checks.Fail("The pool '{0}' couldn't get memory for {1} blocks of {2} bytes."u8, name, blockCount, blockSize);
             return default;
         }
 
-        return new MemoryPool(id);
+        return new MemoryPool(handle);
     }
 
     internal byte* AllocateUninitialized(
@@ -122,10 +118,10 @@ public readonly unsafe struct MemoryPool
 
         if (Checks.IsEnabled)
         {
-            MemoryAllocatorFunctions.Track(_id, address, callSite.Id);
+            MemoryAllocatorFunctions.Track(_handle.Id, address, callSite.Id);
         }
 
-        MemoryAllocatorFunctions.Record(ref state, _id, MemoryEventKind.Allocate, state.BlockSize, callSite.Id);
+        MemoryAllocatorFunctions.Record(ref state, _handle.Id, MemoryEventKind.Allocate, state.BlockSize, callSite.Id);
         return address;
     }
 
@@ -139,14 +135,14 @@ public readonly unsafe struct MemoryPool
         MemoryCallSite callSite)
     {
         ref var state = ref State;
-        if (Checks.IsEnabled && !MemoryAllocatorFunctions.Untrack(_id, address))
+        if (Checks.IsEnabled && !MemoryAllocatorFunctions.Untrack(_handle.Id, address))
         {
             Checks.Fail("A block was given back to the pool '{0}' at {1} that it isn't lending: it was given back already, or it's from another allocator."u8, state.Name, callSite);
             return;
         }
 
         MemoryPoolFunctions.Free(ref state, address);
-        MemoryAllocatorFunctions.Record(ref state, _id, MemoryEventKind.Free, state.BlockSize, callSite.Id);
+        MemoryAllocatorFunctions.Record(ref state, _handle.Id, MemoryEventKind.Free, state.BlockSize, callSite.Id);
     }
 
     private bool CheckAlive()

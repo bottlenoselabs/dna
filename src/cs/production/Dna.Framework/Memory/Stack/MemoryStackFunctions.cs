@@ -7,7 +7,7 @@ internal static unsafe class MemoryStackFunctions
 {
     public static bool Initialize(ref MemoryAllocatorState state, nuint capacity)
     {
-        var start = MemoryAllocatorFunctions.AllocateFrom(state.SourceId, capacity, (nuint)MemoryAllocatorFunctions.MaximumAlignment, 0);
+        var start = MemoryAllocatorFunctions.AllocateFrom(state.Source, capacity, (nuint)MemoryAllocatorFunctions.MaximumAlignment, 0);
         if (start == null)
         {
             return false;

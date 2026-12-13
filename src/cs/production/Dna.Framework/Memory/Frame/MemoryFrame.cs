@@ -8,24 +8,22 @@ public readonly unsafe struct MemoryFrame
 {
     public const int DefaultAlignment = 16;
 
-    private readonly int _id;
-    private readonly int _generation;
+    private readonly Handle<MemoryAllocatorState> _handle;
 
-    internal MemoryFrame(int id)
+    internal MemoryFrame(Handle<MemoryAllocatorState> handle)
     {
-        _id = id;
-        _generation = id == 0 ? 0 : MemoryRegistryFunctions.GetAllocator(id).Generation;
+        _handle = handle;
     }
 
-    public bool IsAlive => MemoryRegistryFunctions.IsAllocatorAlive(_id, _generation);
+    public bool IsAlive => MemoryRegistryFunctions.IsAlive(_handle);
 
     public StringName Name => IsAlive ? State.Name : default;
 
     public long FrameNumber => IsAlive ? Volatile.Read(ref MemoryRegistryFunctions.GetState().Frame) : 0;
 
-    internal int Id => _id;
+    internal Handle<MemoryAllocatorState> Handle => _handle;
 
-    private ref MemoryAllocatorState State => ref MemoryRegistryFunctions.GetAllocator(_id);
+    private ref MemoryAllocatorState State => ref MemoryRegistryFunctions.GetAllocator(_handle);
 
     public MemoryBlock Allocate(
         int size,
@@ -63,15 +61,14 @@ public readonly unsafe struct MemoryFrame
         MemoryAllocator source,
         StringName name)
     {
-        var id = MemoryAllocatorFunctions.Create(source.Budget, source.Id, name, 0);
-        return id == 0 ? default : new MemoryFrame(id);
+        return new MemoryFrame(MemoryAllocatorFunctions.Create(source.Budget, source.Handle, name, 0));
     }
 
-    internal static void Clear(int stackId)
+    internal static void Clear(Handle<MemoryAllocatorState> stack)
     {
-        if (stackId != 0)
+        if (!stack.IsNone)
         {
-            MemoryStackFunctions.Clear(ref MemoryRegistryFunctions.GetAllocator(stackId));
+            MemoryStackFunctions.Clear(ref MemoryRegistryFunctions.GetAllocator(stack));
         }
     }
 
@@ -111,15 +108,14 @@ public readonly unsafe struct MemoryFrame
         }
 
         var frame = Volatile.Read(ref memory.Frame);
-        var stackId = isForNextFrame ? ((frame & 1) == 0 ? thread.EvenFrameStackId : thread.OddFrameStackId) : thread.SingleFrameStackId;
-        if (stackId == 0)
+        var stack = isForNextFrame ? ((frame & 1) == 0 ? thread.EvenFrameStack : thread.OddFrameStack) : thread.SingleFrameStack;
+        if (stack.IsNone)
         {
             Memory.AddFrameStacks(ref thread);
-            stackId = isForNextFrame ? ((frame & 1) == 0 ? thread.EvenFrameStackId : thread.OddFrameStackId) : thread.SingleFrameStackId;
+            stack = isForNextFrame ? ((frame & 1) == 0 ? thread.EvenFrameStack : thread.OddFrameStack) : thread.SingleFrameStack;
         }
 
-        ref var stack = ref MemoryRegistryFunctions.GetAllocator(stackId);
-        var address = stackId == 0 ? null : MemoryStackFunctions.Allocate(ref stack, (nuint)size, (nuint)alignment, isUpper: false);
+        var address = stack.IsNone ? null : MemoryStackFunctions.Allocate(ref MemoryRegistryFunctions.GetAllocator(stack), (nuint)size, (nuint)alignment, isUpper: false);
         if (address == null)
         {
             Checks.Fail("Frame memory on this thread ran out: {0} more bytes were asked for at {1}."u8, size, callSite);
@@ -127,7 +123,7 @@ public readonly unsafe struct MemoryFrame
         }
 
         NativeMemory.Clear(address, (nuint)size);
-        MemoryAllocatorFunctions.Record(ref state, _id, MemoryEventKind.Allocate, size, callSite.Id);
-        return new MemoryBlock(address, size, stackId, frame + (isForNextFrame ? 2 : 1));
+        MemoryAllocatorFunctions.Record(ref state, _handle.Id, MemoryEventKind.Allocate, size, callSite.Id);
+        return new MemoryBlock(address, size, stack.Id, frame + (isForNextFrame ? 2 : 1));
     }
 }

@@ -6,11 +6,9 @@ namespace bottlenoselabs.Dna.Framework;
 internal unsafe struct MemoryRegistryState
 {
     public MemoryLock Lock;
-    public MemoryIdStack BudgetIds;
-    public MemoryIdStack AllocatorIds;
     public MemoryState* State;
-    public MemoryBudgetState* Budgets;
-    public MemoryAllocatorState* Allocators;
+    public HandleTable<MemoryBudgetState> Budgets;
+    public HandleTable<MemoryAllocatorState> Allocators;
     public MemoryCallSites CallSites;
     public MemoryLiveBlockShards LiveBlocks;
 }

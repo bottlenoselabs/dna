@@ -5,8 +5,6 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal struct MemoryBudgetState
 {
-    public int Generation;
-    public int IsAlive;
     public int IsMeasured;
     public StringName Name;
     public long Limit;

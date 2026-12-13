@@ -84,7 +84,7 @@ internal static unsafe class MemoryHeapFunctions
         while (region != null)
         {
             var next = ((MemoryHeapRegion*)region)->Next;
-            _ = MemoryAllocatorFunctions.FreeFrom(state.SourceId, region, ((MemoryHeapRegion*)region)->Size, 0);
+            _ = MemoryAllocatorFunctions.FreeFrom(state.Source, region, ((MemoryHeapRegion*)region)->Size, 0);
             region = next;
         }
 
@@ -136,7 +136,7 @@ internal static unsafe class MemoryHeapFunctions
 
     private static bool AddRegion(ref MemoryAllocatorState state)
     {
-        var region = MemoryAllocatorFunctions.AllocateFrom(state.SourceId, RegionSize, (nuint)MemoryAllocatorFunctions.MaximumAlignment, 0);
+        var region = MemoryAllocatorFunctions.AllocateFrom(state.Source, RegionSize, (nuint)MemoryAllocatorFunctions.MaximumAlignment, 0);
         if (region == null)
         {
             return false;
@@ -181,7 +181,7 @@ internal static unsafe class MemoryHeapFunctions
             previous->Next = next;
         }
         _ = Interlocked.Add(ref state.CapacityBytes, -(long)RegionSize);
-        _ = MemoryAllocatorFunctions.FreeFrom(state.SourceId, region, RegionSize, 0);
+        _ = MemoryAllocatorFunctions.FreeFrom(state.Source, region, RegionSize, 0);
         return true;
     }
 

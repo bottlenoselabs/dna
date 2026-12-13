@@ -15,33 +15,33 @@ internal static unsafe class MemoryAllocatorFunctions
 
     private const nuint OffsetSize = sizeof(uint);
 
-    public static int Create(
+    public static Handle<MemoryAllocatorState> Create(
         MemoryBudget budget,
-        int sourceId,
+        Handle<MemoryAllocatorState> sourceHandle,
         StringName name,
-        int parentId)
+        uint parentId)
     {
-        var id = MemoryRegistryFunctions.AddAllocator();
-        if (id == 0)
+        var handle = MemoryRegistryFunctions.AddAllocator();
+        if (handle.IsNone)
         {
             Checks.Fail("The engine has {0} memory allocators at most, and making '{1}' would be one more."u8, MemoryRegistryFunctions.MaximumAllocatorCount, name);
-            return 0;
+            return default;
         }
 
-        ref var state = ref MemoryRegistryFunctions.GetAllocator(id);
-        state.BudgetId = budget.Id;
-        state.SourceId = sourceId;
+        ref var state = ref MemoryRegistryFunctions.GetAllocator(handle);
+        state.Budget = budget.Handle;
+        state.Source = sourceHandle;
         state.ParentId = parentId;
         state.Name = name;
-        return id;
+        return handle;
     }
 
-    public static void Destroy(int id)
+    public static void Destroy(Handle<MemoryAllocatorState> handle)
     {
-        ref var state = ref MemoryRegistryFunctions.GetAllocator(id);
+        ref var state = ref MemoryRegistryFunctions.GetAllocator(handle);
         if (state.Start != null)
         {
-            _ = FreeFrom(state.SourceId, state.Start, state.Capacity, 0);
+            _ = FreeFrom(state.Source, state.Start, state.Capacity, 0);
             state.Start = null;
         }
 
@@ -50,20 +50,25 @@ internal static unsafe class MemoryAllocatorFunctions
             MemoryHeapFunctions.Destroy(ref state);
         }
 
-        MemoryRegistryFunctions.RemoveAllocator(id);
+        MemoryRegistryFunctions.RemoveAllocator(handle);
     }
 
     public static MemoryBudget GetBudget(ref MemoryAllocatorState state)
     {
-        return new MemoryBudget(state.BudgetId);
+        return new MemoryBudget(state.Budget);
     }
 
     public static byte* AllocateFrom(
-        int sourceId,
+        Handle<MemoryAllocatorState> sourceHandle,
         nuint size,
         nuint alignment,
         int callSite)
     {
+        if (!MemoryRegistryFunctions.IsAlive(sourceHandle))
+        {
+            return null;
+        }
+
         var address = AllocateAligned(size, alignment);
         if (address == null)
         {
@@ -71,29 +76,29 @@ internal static unsafe class MemoryAllocatorFunctions
         }
 
         NativeMemory.Clear(address, size);
-        ref var source = ref MemoryRegistryFunctions.GetAllocator(sourceId);
+        ref var source = ref MemoryRegistryFunctions.GetAllocator(sourceHandle);
         AddAllocated(ref source, (long)size);
         _ = Interlocked.Add(ref source.CapacityBytes, (long)size);
         GetBudget(ref source).Add((long)size);
         if (Checks.IsEnabled)
         {
-            Track(sourceId, address, callSite);
+            Track(sourceHandle.Id, address, callSite);
         }
 
-        Record(ref source, sourceId, MemoryEventKind.Allocate, (long)size, callSite);
+        Record(ref source, sourceHandle.Id, MemoryEventKind.Allocate, (long)size, callSite);
         return address;
     }
 
     public static byte* ReallocateFrom(
-        int sourceId,
+        Handle<MemoryAllocatorState> sourceHandle,
         byte* address,
         nuint oldSize,
         nuint size,
         nuint alignment,
         int callSite)
     {
-        ref var source = ref MemoryRegistryFunctions.GetAllocator(sourceId);
-        if (Checks.IsEnabled && !Untrack(sourceId, address))
+        ref var source = ref MemoryRegistryFunctions.GetAllocator(sourceHandle);
+        if (Checks.IsEnabled && !Untrack(sourceHandle.Id, address))
         {
             Checks.Fail("A block was given to the allocator '{0}' to grow that it isn't lending: it was given back already, or it's from another allocator."u8, source.Name);
             return null;
@@ -104,7 +109,7 @@ internal static unsafe class MemoryAllocatorFunctions
         {
             if (Checks.IsEnabled)
             {
-                Track(sourceId, address, callSite);
+                Track(sourceHandle.Id, address, callSite);
             }
 
             return null;
@@ -121,27 +126,27 @@ internal static unsafe class MemoryAllocatorFunctions
         GetBudget(ref source).Add(change);
         if (Checks.IsEnabled)
         {
-            Track(sourceId, moved, callSite);
+            Track(sourceHandle.Id, moved, callSite);
         }
 
-        Record(ref source, sourceId, MemoryEventKind.Allocate, (long)size, callSite);
+        Record(ref source, sourceHandle.Id, MemoryEventKind.Allocate, (long)size, callSite);
         return moved;
     }
 
     public static bool FreeFrom(
-        int sourceId,
+        Handle<MemoryAllocatorState> sourceHandle,
         byte* address,
         nuint size,
         int callSite)
     {
-        ref var source = ref MemoryRegistryFunctions.GetAllocator(sourceId);
-        if (source.IsAlive == 0)
+        if (!MemoryRegistryFunctions.IsAlive(sourceHandle))
         {
             FreeAligned(address);
             return true;
         }
 
-        if (Checks.IsEnabled && !Untrack(sourceId, address))
+        ref var source = ref MemoryRegistryFunctions.GetAllocator(sourceHandle);
+        if (Checks.IsEnabled && !Untrack(sourceHandle.Id, address))
         {
             return false;
         }
@@ -155,7 +160,7 @@ internal static unsafe class MemoryAllocatorFunctions
         AddFreed(ref source, (long)size);
         _ = Interlocked.Add(ref source.CapacityBytes, -(long)size);
         GetBudget(ref source).Add(-(long)size);
-        Record(ref source, sourceId, MemoryEventKind.Free, (long)size, callSite);
+        Record(ref source, sourceHandle.Id, MemoryEventKind.Free, (long)size, callSite);
         return true;
     }
 
@@ -191,7 +196,7 @@ internal static unsafe class MemoryAllocatorFunctions
 
     public static void Record(
         ref MemoryAllocatorState state,
-        int allocatorId,
+        uint allocatorId,
         MemoryEventKind kind,
         long size,
         int callSite)
@@ -221,19 +226,19 @@ internal static unsafe class MemoryAllocatorFunctions
     }
 
     public static void Track(
-        int allocatorId,
+        uint allocatorId,
         byte* address,
         int callSite)
     {
         MemoryRegistryFunctions.Track(allocatorId, address, callSite);
     }
 
-    public static bool Untrack(int allocatorId, byte* address)
+    public static bool Untrack(uint allocatorId, byte* address)
     {
         return MemoryRegistryFunctions.Untrack(allocatorId, address);
     }
 
-    public static void ReportLeaks(int allocatorId)
+    public static void ReportLeaks(Handle<MemoryAllocatorState> handle)
     {
         if (!Checks.IsEnabled)
         {
@@ -241,7 +246,7 @@ internal static unsafe class MemoryAllocatorFunctions
         }
 
         var callSites = MemoryCallSiteCounts.Create();
-        var count = MemoryRegistryFunctions.CountLiveBlocks(allocatorId, callSites);
+        var count = MemoryRegistryFunctions.CountLiveBlocks(handle.Id, callSites);
 
         if (count == 0)
         {
@@ -266,7 +271,7 @@ internal static unsafe class MemoryAllocatorFunctions
         }
 
         callSites.Destroy();
-        ref var state = ref MemoryRegistryFunctions.GetAllocator(allocatorId);
+        ref var state = ref MemoryRegistryFunctions.GetAllocator(handle);
         Checks.Fail("The allocator '{0}' was destroyed with {1} blocks that were never given back:{2}"u8, state.Name, count, new StringFormatValue(text[..length]));
     }
 
