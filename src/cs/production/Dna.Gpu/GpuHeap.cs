@@ -6,7 +6,7 @@ using bottlenoselabs.Dna.Gpu.Apple;
 namespace bottlenoselabs.Dna.Gpu;
 
 [PublicAPI]
-public readonly unsafe struct GpuHeap : IEquatable<GpuHeap>
+public readonly unsafe struct GpuHeap
 {
     private readonly HeapState* _state;
 
@@ -20,16 +20,6 @@ public readonly unsafe struct GpuHeap : IEquatable<GpuHeap>
     public ulong GpuAddress => _state->GpuAddress;
 
     public long Size => _state->Size;
-
-    public static bool operator ==(GpuHeap left, GpuHeap right)
-    {
-        return left.Equals(right);
-    }
-
-    public static bool operator !=(GpuHeap left, GpuHeap right)
-    {
-        return !left.Equals(right);
-    }
 
     public ref T Get<T>(long offset)
         where T : unmanaged
@@ -46,21 +36,6 @@ public readonly unsafe struct GpuHeap : IEquatable<GpuHeap>
     public ulong GpuAddressAt(long offset)
     {
         return _state->GpuAddress + (ulong)offset;
-    }
-
-    public bool Equals(GpuHeap other)
-    {
-        return _state == other._state;
-    }
-
-    public override bool Equals(object? obj)
-    {
-        return obj is GpuHeap other && Equals(other);
-    }
-
-    public override int GetHashCode()
-    {
-        return ((nint)_state).GetHashCode();
     }
 
     public void Destroy()

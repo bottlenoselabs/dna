@@ -6,7 +6,7 @@ using bottlenoselabs.Dna.Gpu.Apple;
 namespace bottlenoselabs.Dna.Gpu;
 
 [PublicAPI]
-public readonly unsafe struct GpuTexture : IEquatable<GpuTexture>
+public readonly unsafe struct GpuTexture
 {
     private const int BytesPerPixel = 4;
     private const nint PixelFormatBgra8Srgb = 81;
@@ -32,16 +32,6 @@ public readonly unsafe struct GpuTexture : IEquatable<GpuTexture>
 
     internal nint Handle { get; }
 
-    public static bool operator ==(GpuTexture left, GpuTexture right)
-    {
-        return left.Equals(right);
-    }
-
-    public static bool operator !=(GpuTexture left, GpuTexture right)
-    {
-        return !left.Equals(right);
-    }
-
     public void ReadPixels(Span<byte> destination)
     {
         var width = Width;
@@ -50,21 +40,6 @@ public readonly unsafe struct GpuTexture : IEquatable<GpuTexture>
         {
             MetalMessages.SendVoid(Handle, Selectors.GetBytesBytesPerRowFromRegionMipmapLevel, (nint)destinationPointer, width * BytesPerPixel, region, 0);
         }
-    }
-
-    public bool Equals(GpuTexture other)
-    {
-        return Handle == other.Handle;
-    }
-
-    public override bool Equals(object? obj)
-    {
-        return obj is GpuTexture other && Equals(other);
-    }
-
-    public override int GetHashCode()
-    {
-        return Handle.GetHashCode();
     }
 
     public void Destroy()

@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly struct Result : IEquatable<Result>, IUtf8SpanFormattable
+public readonly struct Result : IUtf8SpanFormattable
 {
     private readonly Error _error;
 
@@ -39,36 +39,5 @@ public readonly struct Result : IEquatable<Result>, IUtf8SpanFormattable
         return IsError
             ? _error.TryFormat(utf8Destination, out bytesWritten, format, provider)
             : StringUtf8.TryFormat("Success"u8, utf8Destination, out bytesWritten);
-    }
-
-    public static bool operator ==(in Result left, in Result right)
-    {
-        return left.IsEqualTo(in right);
-    }
-
-    public static bool operator !=(in Result left, in Result right)
-    {
-        return !left.IsEqualTo(in right);
-    }
-
-    public bool Equals(Result other)
-    {
-        return IsEqualTo(in other);
-    }
-
-    public override bool Equals(object? obj)
-    {
-        return obj is Result other && IsEqualTo(in other);
-    }
-
-    public override int GetHashCode()
-    {
-        return HashCode.Combine(IsError, _error);
-    }
-
-    private bool IsEqualTo(in Result other)
-    {
-        return IsError == other.IsError
-            && _error == other._error;
     }
 }

@@ -128,16 +128,6 @@ public struct StringName : IEquatable<StringName>, IHashKey<StringName>, IUtf8Sp
         return AsUtf8().SequenceEqual(other.AsUtf8());
     }
 
-    public override readonly bool Equals(object? obj)
-    {
-        return obj is StringName other && Equals(other);
-    }
-
-    public override readonly int GetHashCode()
-    {
-        return StringUtf8.GetHashCode(AsUtf8());
-    }
-
     public readonly bool TryFormat(
         Span<char> destination,
         out int charsWritten,

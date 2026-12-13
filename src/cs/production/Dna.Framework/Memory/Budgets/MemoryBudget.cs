@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly struct MemoryBudget : IEquatable<MemoryBudget>, IUtf8SpanFormattable
+public readonly struct MemoryBudget : IUtf8SpanFormattable
 {
     private readonly int _id;
     private readonly int _generation;
@@ -34,31 +34,6 @@ public readonly struct MemoryBudget : IEquatable<MemoryBudget>, IUtf8SpanFormatt
     internal int Id => _id;
 
     internal ref MemoryBudgetState State => ref MemoryRegistryFunctions.GetBudget(_id);
-
-    public static bool operator ==(MemoryBudget left, MemoryBudget right)
-    {
-        return left.Equals(right);
-    }
-
-    public static bool operator !=(MemoryBudget left, MemoryBudget right)
-    {
-        return !left.Equals(right);
-    }
-
-    public bool Equals(MemoryBudget other)
-    {
-        return _id == other._id && _generation == other._generation;
-    }
-
-    public override bool Equals(object? obj)
-    {
-        return obj is MemoryBudget other && Equals(other);
-    }
-
-    public override int GetHashCode()
-    {
-        return HashCode.Combine(_id, _generation);
-    }
 
     public bool TryFormat(
         Span<byte> utf8Destination,

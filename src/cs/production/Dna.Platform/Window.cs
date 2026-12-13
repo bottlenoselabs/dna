@@ -6,21 +6,11 @@ using bottlenoselabs.Dna.Platform.Apple;
 namespace bottlenoselabs.Dna.Platform;
 
 [PublicAPI]
-public readonly struct Window : IEquatable<Window>
+public readonly struct Window
 {
     internal Window(nint handle)
     {
         Handle = handle;
-    }
-
-    public static bool operator ==(Window left, Window right)
-    {
-        return left.Equals(right);
-    }
-
-    public static bool operator !=(Window left, Window right)
-    {
-        return !left.Equals(right);
     }
 
     public bool IsCreated => Handle != 0;
@@ -36,21 +26,6 @@ public readonly struct Window : IEquatable<Window>
         return AppKit.IsInitialized
             ? AppKit.CreateWindow(options)
             : new Error(ErrorCode.NotSupported, "Initialize the platform before creating a window."u8);
-    }
-
-    public bool Equals(Window other)
-    {
-        return Handle == other.Handle;
-    }
-
-    public override bool Equals(object? obj)
-    {
-        return obj is Window other && Equals(other);
-    }
-
-    public override int GetHashCode()
-    {
-        return Handle.GetHashCode();
     }
 
     public void Destroy()

@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
 [AllowCopy]
-public readonly unsafe struct Error : IEquatable<Error>, IUtf8SpanFormattable
+public readonly unsafe struct Error : IUtf8SpanFormattable
 {
     private readonly ErrorThreadTexts* _texts;
     private readonly long _sequence;
@@ -39,16 +39,6 @@ public readonly unsafe struct Error : IEquatable<Error>, IUtf8SpanFormattable
     }
 
     public ErrorCode Code { get; }
-
-    public static bool operator ==(Error left, Error right)
-    {
-        return left.Equals(right);
-    }
-
-    public static bool operator !=(Error left, Error right)
-    {
-        return !left.Equals(right);
-    }
 
     public static Error Create<T0>(
         ErrorCode code,
@@ -112,21 +102,6 @@ public readonly unsafe struct Error : IEquatable<Error>, IUtf8SpanFormattable
         var name = ErrorTexts.GetName(Code);
         bytesWritten = name.TryCopyTo(utf8Destination) ? name.Length : 0;
         return bytesWritten == name.Length;
-    }
-
-    public bool Equals(Error other)
-    {
-        return Code == other.Code && _texts == other._texts && _sequence == other._sequence;
-    }
-
-    public override bool Equals(object? obj)
-    {
-        return obj is Error other && Equals(other);
-    }
-
-    public override int GetHashCode()
-    {
-        return HashCode.Combine(Code, (nint)_texts, _sequence);
     }
 
     private static Error Create<T0, T1, T2, T3>(

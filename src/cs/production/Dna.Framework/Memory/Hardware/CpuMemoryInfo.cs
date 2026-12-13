@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public partial struct CpuMemoryInfo : IEquatable<CpuMemoryInfo>, IUtf8SpanFormattable
+public partial struct CpuMemoryInfo : IUtf8SpanFormattable
 {
     private const int DefaultCacheLineSize = 64;
     private const long Megabyte = 1024 * 1024;
@@ -91,41 +91,5 @@ public partial struct CpuMemoryInfo : IEquatable<CpuMemoryInfo>, IUtf8SpanFormat
             default(StringNoValue),
             out var isWhole);
         return isWhole;
-    }
-
-    public static bool operator ==(in CpuMemoryInfo left, in CpuMemoryInfo right)
-    {
-        return left.IsEqualTo(in right);
-    }
-
-    public static bool operator !=(in CpuMemoryInfo left, in CpuMemoryInfo right)
-    {
-        return !left.IsEqualTo(in right);
-    }
-
-    public readonly bool Equals(CpuMemoryInfo other)
-    {
-        return IsEqualTo(in other);
-    }
-
-    public override readonly bool Equals(object? obj)
-    {
-        return obj is CpuMemoryInfo other && IsEqualTo(in other);
-    }
-
-    public override readonly int GetHashCode()
-    {
-        return HashCode.Combine(CacheLineSize, L1DataCacheSize, L2CacheSize, L3CacheSize, PageSize, LargePageSize, TotalRam);
-    }
-
-    private readonly bool IsEqualTo(in CpuMemoryInfo other)
-    {
-        return CacheLineSize == other.CacheLineSize
-            && L1DataCacheSize == other.L1DataCacheSize
-            && L2CacheSize == other.L2CacheSize
-            && L3CacheSize == other.L3CacheSize
-            && PageSize == other.PageSize
-            && LargePageSize == other.LargePageSize
-            && TotalRam == other.TotalRam;
     }
 }

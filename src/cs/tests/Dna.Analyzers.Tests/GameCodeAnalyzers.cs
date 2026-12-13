@@ -16,6 +16,7 @@ using bottlenoselabs.Dna.Analyzers.DNAGAME0011;
 using bottlenoselabs.Dna.Analyzers.DNAGAME0012;
 using bottlenoselabs.Dna.Analyzers.DNAGAME0013;
 using bottlenoselabs.Dna.Analyzers.DNAGAME0014;
+using bottlenoselabs.Dna.Analyzers.DNAGAME0015;
 using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace bottlenoselabs.Dna.Analyzers.Tests;
@@ -37,6 +38,7 @@ internal static class GameCodeAnalyzers
         new NewAnalyzer(),
         new LargeCopyAnalyzer(),
         new FinallyAnalyzer(),
-        new DisposableAnalyzer()
+        new DisposableAnalyzer(),
+        new ObjectEqualityAnalyzer()
     ];
 }

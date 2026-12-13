@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly unsafe struct MemoryPool : IEquatable<MemoryPool>
+public readonly unsafe struct MemoryPool
 {
     private readonly int _id;
     private readonly int _generation;
@@ -30,16 +30,6 @@ public readonly unsafe struct MemoryPool : IEquatable<MemoryPool>
     internal int Id => _id;
 
     private ref MemoryAllocatorState State => ref MemoryRegistryFunctions.GetAllocator(_id);
-
-    public static bool operator ==(MemoryPool left, MemoryPool right)
-    {
-        return left.Equals(right);
-    }
-
-    public static bool operator !=(MemoryPool left, MemoryPool right)
-    {
-        return !left.Equals(right);
-    }
 
     public MemoryBlock Allocate(
         MemoryCallSite callSite = default)
@@ -87,21 +77,6 @@ public readonly unsafe struct MemoryPool : IEquatable<MemoryPool>
 
         MemoryAllocatorFunctions.ReportLeaks(_id);
         MemoryAllocatorFunctions.Destroy(_id);
-    }
-
-    public bool Equals(MemoryPool other)
-    {
-        return _id == other._id && _generation == other._generation;
-    }
-
-    public override bool Equals(object? obj)
-    {
-        return obj is MemoryPool other && Equals(other);
-    }
-
-    public override int GetHashCode()
-    {
-        return HashCode.Combine(_id, _generation);
     }
 
     internal static MemoryPool Create(

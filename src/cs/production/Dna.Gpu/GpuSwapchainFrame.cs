@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Gpu;
 
 [PublicAPI]
-public readonly struct GpuSwapchainFrame : IEquatable<GpuSwapchainFrame>
+public readonly struct GpuSwapchainFrame
 {
     private readonly nint _texture;
 
@@ -21,29 +21,4 @@ public readonly struct GpuSwapchainFrame : IEquatable<GpuSwapchainFrame>
     public GpuTexture RenderTarget => new(_texture, isSwapchain: true);
 
     internal nint Drawable { get; }
-
-    public static bool operator ==(GpuSwapchainFrame left, GpuSwapchainFrame right)
-    {
-        return left.Equals(right);
-    }
-
-    public static bool operator !=(GpuSwapchainFrame left, GpuSwapchainFrame right)
-    {
-        return !left.Equals(right);
-    }
-
-    public bool Equals(GpuSwapchainFrame other)
-    {
-        return Drawable == other.Drawable;
-    }
-
-    public override bool Equals(object? obj)
-    {
-        return obj is GpuSwapchainFrame other && Equals(other);
-    }
-
-    public override int GetHashCode()
-    {
-        return Drawable.GetHashCode();
-    }
 }

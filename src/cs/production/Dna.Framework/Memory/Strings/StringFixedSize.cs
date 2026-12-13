@@ -127,16 +127,6 @@ public readonly unsafe struct StringFixedSize : IEquatable<StringFixedSize>, IUt
         return AsUtf8().SequenceEqual(other.AsUtf8());
     }
 
-    public override bool Equals(object? obj)
-    {
-        return obj is StringFixedSize other && AsUtf8().SequenceEqual(other.AsUtf8());
-    }
-
-    public override int GetHashCode()
-    {
-        return StringUtf8.GetHashCode(AsUtf8());
-    }
-
     public bool TryFormat(
         Span<char> destination,
         out int charsWritten,

@@ -148,16 +148,6 @@ public readonly unsafe struct StringDynamicSize : IEquatable<StringDynamicSize>,
         return AsUtf8().SequenceEqual(other.AsUtf8());
     }
 
-    public override bool Equals(object? obj)
-    {
-        return obj is StringDynamicSize other && AsUtf8().SequenceEqual(other.AsUtf8());
-    }
-
-    public override int GetHashCode()
-    {
-        return StringUtf8.GetHashCode(AsUtf8());
-    }
-
     public bool TryFormat(
         Span<char> destination,
         out int charsWritten,

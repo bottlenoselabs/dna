@@ -12,7 +12,7 @@ public readonly struct MemoryEvent(
     int allocatorId,
     int callSite,
     int threadIndex,
-    MemoryEventKind kind) : IEquatable<MemoryEvent>
+    MemoryEventKind kind)
 {
     public long Timestamp { get; } = timestamp;
 
@@ -27,40 +27,4 @@ public readonly struct MemoryEvent(
     public int ThreadIndex { get; } = threadIndex;
 
     public MemoryEventKind Kind { get; } = kind;
-
-    public static bool operator ==(in MemoryEvent left, in MemoryEvent right)
-    {
-        return left.IsEqualTo(in right);
-    }
-
-    public static bool operator !=(in MemoryEvent left, in MemoryEvent right)
-    {
-        return !left.IsEqualTo(in right);
-    }
-
-    public bool Equals(MemoryEvent other)
-    {
-        return IsEqualTo(in other);
-    }
-
-    public override bool Equals(object? obj)
-    {
-        return obj is MemoryEvent other && IsEqualTo(in other);
-    }
-
-    public override int GetHashCode()
-    {
-        return HashCode.Combine(Timestamp, Frame, Size, AllocatorId, CallSite, ThreadIndex, Kind);
-    }
-
-    private bool IsEqualTo(in MemoryEvent other)
-    {
-        return Timestamp == other.Timestamp
-            && Frame == other.Frame
-            && Size == other.Size
-            && AllocatorId == other.AllocatorId
-            && CallSite == other.CallSite
-            && ThreadIndex == other.ThreadIndex
-            && Kind == other.Kind;
-    }
 }
