@@ -16,15 +16,26 @@ public readonly unsafe struct NativeArrayFixed<T> : IEquatable<NativeArrayFixed<
         _state = state;
     }
 
-    public int Count => _state == null ? 0 : State.Count;
+    public int Count => State.Count;
 
-    public int Capacity => _state == null ? 0 : State.Capacity;
+    public int Capacity => State.Capacity;
 
     public bool IsEmpty => Count == 0;
 
     public bool IsAlive => _state != null && _allocator.IsAlive;
 
-    private ref NativeArrayState State => ref *_state;
+    private ref NativeArrayState State
+    {
+        get
+        {
+            if (Checks.IsEnabled && _state == null)
+            {
+                Checks.Fail("A NativeArrayFixed was used before it was made, or after making it failed."u8);
+            }
+
+            return ref *_state;
+        }
+    }
 
     public ref T this[int index]
     {
@@ -48,16 +59,11 @@ public readonly unsafe struct NativeArrayFixed<T> : IEquatable<NativeArrayFixed<
 
     public Span<T> AsSpan()
     {
-        return _state == null ? default : NativeArrayFunctions.GetItems<T>(State);
+        return NativeArrayFunctions.GetItems<T>(State);
     }
 
     public bool Add(in T item)
     {
-        if (_state == null)
-        {
-            return false;
-        }
-
         ref var state = ref State;
         if (state.Count == state.Capacity)
         {
@@ -73,7 +79,7 @@ public readonly unsafe struct NativeArrayFixed<T> : IEquatable<NativeArrayFixed<
         int index,
         in T item)
     {
-        if (_state == null || !NativeArrayFunctions.CheckIndex(index, State.Count + 1))
+        if (!NativeArrayFunctions.CheckIndex(index, State.Count + 1))
         {
             return false;
         }
@@ -92,7 +98,7 @@ public readonly unsafe struct NativeArrayFixed<T> : IEquatable<NativeArrayFixed<
 
     public void RemoveAt(int index)
     {
-        if (_state != null && NativeArrayFunctions.CheckIndex(index, State.Count))
+        if (NativeArrayFunctions.CheckIndex(index, State.Count))
         {
             NativeArrayFunctions.RemoveAt<T>(ref State, index);
         }
@@ -100,7 +106,7 @@ public readonly unsafe struct NativeArrayFixed<T> : IEquatable<NativeArrayFixed<
 
     public void RemoveAtSwapBack(int index)
     {
-        if (_state != null && NativeArrayFunctions.CheckIndex(index, State.Count))
+        if (NativeArrayFunctions.CheckIndex(index, State.Count))
         {
             NativeArrayFunctions.RemoveAtSwapBack<T>(ref State, index);
         }
@@ -108,15 +114,12 @@ public readonly unsafe struct NativeArrayFixed<T> : IEquatable<NativeArrayFixed<
 
     public void Clear()
     {
-        if (_state != null)
-        {
-            State.Count = 0;
-        }
+        State.Count = 0;
     }
 
     public NativeIterator<T> GetEnumerator()
     {
-        return _state == null ? default : new NativeIterator<T>((T*)State.Data.Address, State.Count);
+        return new NativeIterator<T>((T*)State.Data.Address, State.Count);
     }
 
     public void Destroy()

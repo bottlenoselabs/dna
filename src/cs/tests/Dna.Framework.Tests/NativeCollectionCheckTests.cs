@@ -71,6 +71,31 @@ public sealed class NativeCollectionCheckTests : IDisposable
     }
 
     [Fact]
+    public void ACollectionThatWasNeverMadeIsAProblem()
+    {
+        _ = Assert.Throws<NullReferenceException>(static () => default(NativeArrayFixed<int>).Add(1));
+        _ = Assert.Throws<NullReferenceException>(static () => default(NativeArrayDynamic<int>).Add(1));
+        _ = Assert.Throws<NullReferenceException>(static () => default(NativeQueue<int>).Enqueue(1));
+        _ = Assert.Throws<NullReferenceException>(static () => default(NativeHashMap<int, int>).Set(1, 1));
+        _ = Assert.Throws<NullReferenceException>(static () => default(NativeHashSet<int>).Add(1));
+
+        Assert.All(LogMessages.Messages, static message => Assert.Contains("was used before it was made", message, StringComparison.Ordinal));
+        Assert.NotEmpty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void ACollectionThatWasNeverMadeCanBeDestroyed()
+    {
+        default(NativeArrayFixed<int>).Destroy();
+        default(NativeArrayDynamic<int>).Destroy();
+        default(NativeQueue<int>).Destroy();
+        default(NativeHashMap<int, int>).Destroy();
+        default(NativeHashSet<int>).Destroy();
+
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
     public void DestroyedCollectionsGiveTheirMemoryBack()
     {
         var allocator = Memory.CreateAllocator(Memory.EngineBudget, "Collections"u8);

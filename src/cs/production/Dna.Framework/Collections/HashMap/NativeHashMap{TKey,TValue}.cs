@@ -17,15 +17,26 @@ public readonly unsafe struct NativeHashMap<TKey, TValue> : IEquatable<NativeHas
         _state = state;
     }
 
-    public int Count => _state == null ? 0 : State.Count;
+    public int Count => State.Count;
 
-    public int Capacity => _state == null ? 0 : State.Capacity * 3 / 4;
+    public int Capacity => State.Capacity * 3 / 4;
 
     public bool IsEmpty => Count == 0;
 
     public bool IsAlive => _state != null && _allocator.IsAlive;
 
-    private ref NativeHashMapState State => ref *_state;
+    private ref NativeHashMapState State
+    {
+        get
+        {
+            if (Checks.IsEnabled && _state == null)
+            {
+                Checks.Fail("A NativeHashMap or NativeHashSet was used before it was made, or after making it failed."u8);
+            }
+
+            return ref *_state;
+        }
+    }
 
     private NativeHashMapEntry<TKey, TValue>* Entries => (NativeHashMapEntry<TKey, TValue>*)State.Data.Address;
 
@@ -43,11 +54,6 @@ public readonly unsafe struct NativeHashMap<TKey, TValue> : IEquatable<NativeHas
         in TKey key,
         in TValue value)
     {
-        if (_state == null)
-        {
-            return false;
-        }
-
         var addedKey = key;
         var addedValue = value;
         var hash = NativeHashMapFunctions.Hash(addedKey.GetHashCode());
@@ -71,11 +77,6 @@ public readonly unsafe struct NativeHashMap<TKey, TValue> : IEquatable<NativeHas
         in TKey key,
         in TValue value)
     {
-        if (_state == null)
-        {
-            return false;
-        }
-
         var addedKey = key;
         var addedValue = value;
         var hash = NativeHashMapFunctions.Hash(addedKey.GetHashCode());
@@ -93,7 +94,7 @@ public readonly unsafe struct NativeHashMap<TKey, TValue> : IEquatable<NativeHas
         in TKey key,
         out TValue value)
     {
-        if (_state != null && Find(key, NativeHashMapFunctions.Hash(key.GetHashCode()), out var slot))
+        if (Find(key, NativeHashMapFunctions.Hash(key.GetHashCode()), out var slot))
         {
             value = Entries[slot].Value;
             return true;
@@ -105,7 +106,7 @@ public readonly unsafe struct NativeHashMap<TKey, TValue> : IEquatable<NativeHas
 
     public ref TValue GetValueRefOrNullRef(in TKey key)
     {
-        if (_state != null && Find(key, NativeHashMapFunctions.Hash(key.GetHashCode()), out var slot))
+        if (Find(key, NativeHashMapFunctions.Hash(key.GetHashCode()), out var slot))
         {
             return ref Entries[slot].Value;
         }
@@ -115,12 +116,12 @@ public readonly unsafe struct NativeHashMap<TKey, TValue> : IEquatable<NativeHas
 
     public bool ContainsKey(in TKey key)
     {
-        return _state != null && Find(key, NativeHashMapFunctions.Hash(key.GetHashCode()), out _);
+        return Find(key, NativeHashMapFunctions.Hash(key.GetHashCode()), out _);
     }
 
     public bool Remove(in TKey key)
     {
-        if (_state == null || !Find(key, NativeHashMapFunctions.Hash(key.GetHashCode()), out var slot))
+        if (!Find(key, NativeHashMapFunctions.Hash(key.GetHashCode()), out var slot))
         {
             return false;
         }
@@ -154,11 +155,6 @@ public readonly unsafe struct NativeHashMap<TKey, TValue> : IEquatable<NativeHas
 
     public bool Reserve(int capacity)
     {
-        if (_state == null)
-        {
-            return false;
-        }
-
         ref var state = ref State;
         if ((long)capacity * 4 <= (long)state.Capacity * 3)
         {
@@ -196,16 +192,13 @@ public readonly unsafe struct NativeHashMap<TKey, TValue> : IEquatable<NativeHas
 
     public void Clear()
     {
-        if (_state != null)
-        {
-            State.Data.Bytes.Clear();
-            State.Count = 0;
-        }
+        State.Data.Bytes.Clear();
+        State.Count = 0;
     }
 
     public NativeHashMapIterator<TKey, TValue> GetEnumerator()
     {
-        return _state == null ? default : new NativeHashMapIterator<TKey, TValue>(State.Data.Address, State.Capacity);
+        return new NativeHashMapIterator<TKey, TValue>(State.Data.Address, State.Capacity);
     }
 
     public void Destroy()

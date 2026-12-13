@@ -33,6 +33,7 @@ enemies.Destroy();
 scores.Destroy();
 ```
 
+- `Create` can fail, such as when there's no memory left. Then `IsAlive` is `false`, and using the collection for anything but `IsAlive` and `Destroy()` ends the game. In Debug builds, the log says why.
 - A collection is a small handle. A copy of it is the same collection, so you can pass it by value. Don't use any copy after `Destroy()`.
 - Arrays and queues give their items by `ref`, and a map gives its values by `ref`, so you can change them in place. Adding to a collection can move its items, so don't keep a `ref` or a `Span<T>` from before.
 - The items of a set, the keys of a map, and the items of an array that you search with `IndexOf` or `Contains` have to be `IEquatable<T>`.

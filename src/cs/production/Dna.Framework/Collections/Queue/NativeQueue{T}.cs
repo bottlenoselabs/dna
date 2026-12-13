@@ -16,15 +16,26 @@ public readonly unsafe struct NativeQueue<T> : IEquatable<NativeQueue<T>>
         _state = state;
     }
 
-    public int Count => _state == null ? 0 : State.Count;
+    public int Count => State.Count;
 
-    public int Capacity => _state == null ? 0 : State.Capacity;
+    public int Capacity => State.Capacity;
 
     public bool IsEmpty => Count == 0;
 
     public bool IsAlive => _state != null && _allocator.IsAlive;
 
-    private ref NativeQueueState State => ref *_state;
+    private ref NativeQueueState State
+    {
+        get
+        {
+            if (Checks.IsEnabled && _state == null)
+            {
+                Checks.Fail("A NativeQueue was used before it was made, or after making it failed."u8);
+            }
+
+            return ref *_state;
+        }
+    }
 
     private T* Items => (T*)State.Data.Address;
 
@@ -41,7 +52,7 @@ public readonly unsafe struct NativeQueue<T> : IEquatable<NativeQueue<T>>
     public bool Enqueue(in T item)
     {
         var added = item;
-        if (_state == null || !Reserve(State.Count + 1))
+        if (!Reserve(State.Count + 1))
         {
             return false;
         }
@@ -79,11 +90,6 @@ public readonly unsafe struct NativeQueue<T> : IEquatable<NativeQueue<T>>
 
     public bool Reserve(int capacity)
     {
-        if (_state == null)
-        {
-            return false;
-        }
-
         ref var state = ref State;
         if (capacity <= state.Capacity)
         {
@@ -112,20 +118,12 @@ public readonly unsafe struct NativeQueue<T> : IEquatable<NativeQueue<T>>
 
     public void Clear()
     {
-        if (_state != null)
-        {
-            State.Head = 0;
-            State.Count = 0;
-        }
+        State.Head = 0;
+        State.Count = 0;
     }
 
     public NativeQueueIterator<T> GetEnumerator()
     {
-        if (_state == null)
-        {
-            return default;
-        }
-
         ref var state = ref State;
         return new NativeQueueIterator<T>(Items, state.Capacity, state.Head, state.Count);
     }
