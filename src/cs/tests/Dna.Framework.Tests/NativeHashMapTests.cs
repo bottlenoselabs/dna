@@ -1,0 +1,182 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+using System.Runtime.CompilerServices;
+
+namespace bottlenoselabs.Dna.Framework.Tests;
+
+public sealed class NativeHashMapTests
+{
+    private const int RepeatCount = 1000;
+
+    [Fact]
+    public void ValuesAreFoundByTheirKeys()
+    {
+        var map = NativeHashMap.Create<int, long>(Memory.Allocator, 2);
+
+        for (var i = 0; i < 1000; i++)
+        {
+            Assert.True(map.Set(i, i * 10L));
+        }
+
+        Assert.Equal(1000, map.Count);
+        for (var i = 0; i < 1000; i++)
+        {
+            Assert.True(map.TryGetValue(i, out var value));
+            Assert.Equal(i * 10L, value);
+        }
+
+        Assert.False(map.TryGetValue(1000, out _));
+        Assert.False(map.ContainsKey(-1));
+        map.Destroy();
+    }
+
+    [Fact]
+    public void SetReplacesAndAddKeepsTheValue()
+    {
+        var map = NativeHashMap.Create<int, int>(Memory.Allocator);
+
+        Assert.True(map.Add(1, 10));
+        Assert.False(map.Add(1, 20));
+        Assert.True(map.Set(1, 30));
+
+        Assert.True(map.TryGetValue(1, out var value));
+        Assert.Equal(30, value);
+        Assert.Equal(1, map.Count);
+        map.Destroy();
+    }
+
+    [Fact]
+    public void AValueCanBeChangedInPlace()
+    {
+        var map = NativeHashMap.Create<int, int>(Memory.Allocator);
+        Assert.True(map.Set(5, 1));
+
+        map.GetValueRefOrNullRef(5) += 41;
+
+        Assert.True(map.TryGetValue(5, out var value));
+        Assert.Equal(42, value);
+        Assert.True(Unsafe.IsNullRef(ref map.GetValueRefOrNullRef(6)));
+        map.Destroy();
+    }
+
+    [Fact]
+    public void KeysWithTheSameHashAreAllFoundAfterRemovals()
+    {
+        var map = NativeHashMap.Create<NativeCollectionKey, int>(Memory.Allocator);
+        for (var i = 0; i < 50; i++)
+        {
+            Assert.True(map.Set(new NativeCollectionKey(i, i % 3), i));
+        }
+
+        for (var i = 0; i < 50; i += 2)
+        {
+            Assert.True(map.Remove(new NativeCollectionKey(i, i % 3)));
+        }
+
+        Assert.False(map.Remove(new NativeCollectionKey(0, 0)));
+        Assert.Equal(25, map.Count);
+        for (var i = 0; i < 50; i++)
+        {
+            Assert.Equal(i % 2 == 1, map.TryGetValue(new NativeCollectionKey(i, i % 3), out var value));
+            Assert.Equal(i % 2 == 1 ? i : 0, value);
+        }
+        map.Destroy();
+    }
+
+    [Fact]
+    public void ForeachGivesEachKeyAndItsValue()
+    {
+        var map = NativeHashMap.Create<int, int>(Memory.Allocator);
+        for (var i = 1; i <= 5; i++)
+        {
+            Assert.True(map.Set(i, i));
+        }
+
+        foreach (var entry in map)
+        {
+            entry.Value *= entry.Key;
+        }
+
+        var squares = new SortedSet<int>();
+        foreach (var entry in map)
+        {
+            _ = squares.Add(entry.Value);
+        }
+
+        Assert.Equal([1, 4, 9, 16, 25], squares);
+        map.Destroy();
+    }
+
+    [Fact]
+    public void ClearEmptiesTheMap()
+    {
+        var map = NativeHashMap.Create<int, int>(Memory.Allocator);
+        Assert.True(map.Set(1, 1));
+
+        map.Clear();
+
+        Assert.True(map.IsEmpty);
+        Assert.False(map.ContainsKey(1));
+        foreach (var entry in map)
+        {
+            Assert.Fail($"The key {entry.Key} is still there.");
+        }
+        map.Destroy();
+    }
+
+    [Fact]
+    public void AValueOfTheMapCanBeSetForAnotherKeyAsTheMapGrows()
+    {
+        var map = NativeHashMap.Create<int, int>(Memory.Allocator, 1);
+        Assert.True(map.Set(0, 42));
+
+        for (var i = 1; i < 100; i++)
+        {
+            Assert.True(map.Set(i, map.GetValueRefOrNullRef(i - 1)));
+        }
+
+        Assert.True(map.TryGetValue(99, out var value));
+        Assert.Equal(42, value);
+        map.Destroy();
+    }
+
+    [Fact]
+    public void UsingAMapMakesNoGarbage()
+    {
+        var map = NativeHashMap.Create<int, int>(Memory.Allocator);
+        Use(map);
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        var result = 0;
+        for (var i = 0; i < RepeatCount; i++)
+        {
+            result = Use(map);
+        }
+
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        Assert.Equal(2016, result);
+        map.Destroy();
+    }
+
+    private static int Use(NativeHashMap<int, int> map)
+    {
+        for (var i = 0; i < 64; i++)
+        {
+            _ = map.Set(i, i);
+        }
+
+        var sum = 0;
+        foreach (var entry in map)
+        {
+            sum += entry.Value;
+        }
+
+        for (var i = 0; i < 64; i++)
+        {
+            _ = map.Remove(i);
+        }
+
+        return sum;
+    }
+}
