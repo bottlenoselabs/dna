@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
 [AllowCopy]
-public readonly unsafe struct MemoryBlock : IEquatable<MemoryBlock>
+public readonly unsafe struct MemoryBlock
 {
     private readonly byte* _address;
     private readonly int _length;
@@ -36,16 +36,6 @@ public readonly unsafe struct MemoryBlock : IEquatable<MemoryBlock>
 
     internal long ExpiresAtFrame => _expiresAtFrame;
 
-    public static bool operator ==(MemoryBlock left, MemoryBlock right)
-    {
-        return left.Equals(right);
-    }
-
-    public static bool operator !=(MemoryBlock left, MemoryBlock right)
-    {
-        return !left.Equals(right);
-    }
-
     public Span<T> AsSpan<T>()
         where T : unmanaged
     {
@@ -55,21 +45,6 @@ public readonly unsafe struct MemoryBlock : IEquatable<MemoryBlock>
         }
 
         return new Span<T>(_address, _length / sizeof(T));
-    }
-
-    public bool Equals(MemoryBlock other)
-    {
-        return _address == other._address && _length == other._length;
-    }
-
-    public override bool Equals(object? obj)
-    {
-        return obj is MemoryBlock other && Equals(other);
-    }
-
-    public override int GetHashCode()
-    {
-        return HashCode.Combine((nint)_address, _length);
     }
 
     private void CheckFrame()

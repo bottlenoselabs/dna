@@ -31,7 +31,7 @@ src/cs/
       Apple/                 macOS: Objective-C's runtime and AppKit, called from C# with objc_msgSend
     Dna.Gpu/                 The GPU. See docs/gpu.md
       Apple/                 Metal 4
-    Dna.Analyzers/           DNA's rules: DNASTYLE0001, and a folder for each game code rule, DNAGAME0001/ to DNAGAME0014/
+    Dna.Analyzers/           DNA's rules: DNASTYLE0001, and a folder for each game code rule, DNAGAME0001/ to DNAGAME0015/
     Dna.Analyzers.CodeFixes/ Their fixes, for editors and `dotnet format`
   examples/Triangle/         A triangle in a window
   tests/                     Unit tests, one project for each project they test

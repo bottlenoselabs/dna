@@ -4,41 +4,16 @@
 namespace bottlenoselabs.Dna.Gpu;
 
 [PublicAPI]
-public readonly struct GpuPipeline : IEquatable<GpuPipeline>
+public readonly struct GpuPipeline
 {
     internal GpuPipeline(nint handle)
     {
         Handle = handle;
     }
 
-    public static bool operator ==(GpuPipeline left, GpuPipeline right)
-    {
-        return left.Equals(right);
-    }
-
-    public static bool operator !=(GpuPipeline left, GpuPipeline right)
-    {
-        return !left.Equals(right);
-    }
-
     public bool IsCreated => Handle != 0;
 
     internal nint Handle { get; }
-
-    public bool Equals(GpuPipeline other)
-    {
-        return Handle == other.Handle;
-    }
-
-    public override bool Equals(object? obj)
-    {
-        return obj is GpuPipeline other && Equals(other);
-    }
-
-    public override int GetHashCode()
-    {
-        return Handle.GetHashCode();
-    }
 
     public void Destroy()
     {

@@ -150,13 +150,6 @@ internal static class StringUtf8
         return hash;
     }
 
-    public static int GetHashCode(ReadOnlySpan<byte> utf8)
-    {
-        var hash = default(HashCode);
-        hash.AddBytes(utf8);
-        return hash.ToHashCode();
-    }
-
     private static bool TryReadPlaceholder(
         ReadOnlySpan<byte> placeholder,
         int valueCount,

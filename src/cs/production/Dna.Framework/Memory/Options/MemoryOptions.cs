@@ -6,7 +6,7 @@ using System.Diagnostics.CodeAnalysis;
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public struct MemoryOptions : IEquatable<MemoryOptions>
+public struct MemoryOptions
 {
     public const long Megabyte = 1024 * 1024;
 
@@ -53,45 +53,5 @@ public struct MemoryOptions : IEquatable<MemoryOptions>
         }
 
         _budgets[_budgetCount++] = new MemoryBudgetOptions(in name, size);
-    }
-
-    public static bool operator ==(in MemoryOptions left, in MemoryOptions right)
-    {
-        return left.IsEqualTo(in right);
-    }
-
-    public static bool operator !=(in MemoryOptions left, in MemoryOptions right)
-    {
-        return !left.IsEqualTo(in right);
-    }
-
-    public readonly bool Equals(MemoryOptions other)
-    {
-        return IsEqualTo(in other);
-    }
-
-    public override readonly bool Equals(object? obj)
-    {
-        return obj is MemoryOptions other && IsEqualTo(in other);
-    }
-
-    public override readonly int GetHashCode()
-    {
-        return HashCode.Combine(Size, MinimumSize, EngineBudget, EntitiesBudget, JobsBudget, FramesBudget, GpuBudget, _budgetCount);
-    }
-
-    private readonly bool IsEqualTo(in MemoryOptions other)
-    {
-        return Size == other.Size
-            && MinimumSize == other.MinimumSize
-            && EngineBudget == other.EngineBudget
-            && EntitiesBudget == other.EntitiesBudget
-            && JobsBudget == other.JobsBudget
-            && FramesBudget == other.FramesBudget
-            && GpuBudget == other.GpuBudget
-            && FrameSizePerThread == other.FrameSizePerThread
-            && EventsPerThread == other.EventsPerThread
-            && IsRecordingEvents == other.IsRecordingEvents
-            && Budgets.SequenceEqual(other.Budgets);
     }
 }

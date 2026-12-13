@@ -6,7 +6,7 @@ using bottlenoselabs.Dna.Gpu.Apple;
 namespace bottlenoselabs.Dna.Gpu;
 
 [PublicAPI]
-public readonly unsafe struct GpuCommandPool : IEquatable<GpuCommandPool>
+public readonly unsafe struct GpuCommandPool
 {
     private readonly CommandPoolState* _state;
 
@@ -17,16 +17,6 @@ public readonly unsafe struct GpuCommandPool : IEquatable<GpuCommandPool>
 
     public bool IsCreated => _state != null;
 
-    public static bool operator ==(GpuCommandPool left, GpuCommandPool right)
-    {
-        return left.Equals(right);
-    }
-
-    public static bool operator !=(GpuCommandPool left, GpuCommandPool right)
-    {
-        return !left.Equals(right);
-    }
-
     public void Reset()
     {
         ObjectiveC.SendVoid(_state->Allocator, Selectors.Reset);
@@ -36,21 +26,6 @@ public readonly unsafe struct GpuCommandPool : IEquatable<GpuCommandPool>
     {
         ObjectiveC.SendVoid(_state->CommandBuffer, Selectors.BeginCommandBufferWithAllocator, _state->Allocator);
         return new GpuCommands(_state);
-    }
-
-    public bool Equals(GpuCommandPool other)
-    {
-        return _state == other._state;
-    }
-
-    public override bool Equals(object? obj)
-    {
-        return obj is GpuCommandPool other && Equals(other);
-    }
-
-    public override int GetHashCode()
-    {
-        return ((nint)_state).GetHashCode();
     }
 
     public void Destroy()

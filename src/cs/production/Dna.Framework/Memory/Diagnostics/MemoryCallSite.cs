@@ -7,7 +7,7 @@ using System.Globalization;
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly struct MemoryCallSite : IEquatable<MemoryCallSite>, IUtf8SpanFormattable
+public readonly struct MemoryCallSite : IUtf8SpanFormattable
 {
     internal MemoryCallSite(int id)
     {
@@ -21,16 +21,6 @@ public readonly struct MemoryCallSite : IEquatable<MemoryCallSite>, IUtf8SpanFor
     public ReadOnlySpan<byte> File => MemoryRegistryFunctions.TryFindCallSite(Id, out var file, out _) ? file : default;
 
     public int Line => MemoryRegistryFunctions.TryFindCallSite(Id, out _, out var line) ? line : 0;
-
-    public static bool operator ==(MemoryCallSite left, MemoryCallSite right)
-    {
-        return left.Equals(right);
-    }
-
-    public static bool operator !=(MemoryCallSite left, MemoryCallSite right)
-    {
-        return !left.Equals(right);
-    }
 
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static MemoryCallSite Get(
@@ -71,20 +61,5 @@ public readonly struct MemoryCallSite : IEquatable<MemoryCallSite>, IUtf8SpanFor
         var isWritten = line.TryFormat(utf8Destination[(file.Length + 1)..], out var lineLength, default, CultureInfo.InvariantCulture);
         bytesWritten = isWritten ? file.Length + 1 + lineLength : 0;
         return isWritten;
-    }
-
-    public bool Equals(MemoryCallSite other)
-    {
-        return Id == other.Id;
-    }
-
-    public override bool Equals(object? obj)
-    {
-        return obj is MemoryCallSite other && Equals(other);
-    }
-
-    public override int GetHashCode()
-    {
-        return Id;
     }
 }

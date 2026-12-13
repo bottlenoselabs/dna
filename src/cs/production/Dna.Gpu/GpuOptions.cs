@@ -4,34 +4,9 @@
 namespace bottlenoselabs.Dna.Gpu;
 
 [PublicAPI]
-public readonly struct GpuOptions : IEquatable<GpuOptions>
+public readonly struct GpuOptions
 {
     public Window Window { get; init; }
 
     public GpuFormat SwapchainFormat { get; init; }
-
-    public static bool operator ==(GpuOptions left, GpuOptions right)
-    {
-        return left.Equals(right);
-    }
-
-    public static bool operator !=(GpuOptions left, GpuOptions right)
-    {
-        return !left.Equals(right);
-    }
-
-    public bool Equals(GpuOptions other)
-    {
-        return Window == other.Window && SwapchainFormat == other.SwapchainFormat;
-    }
-
-    public override bool Equals(object? obj)
-    {
-        return obj is GpuOptions other && Equals(other);
-    }
-
-    public override int GetHashCode()
-    {
-        return HashCode.Combine(Window, SwapchainFormat);
-    }
 }

@@ -34,7 +34,7 @@ internal unsafe struct MemoryCallSites
     public int Get(ReadOnlySpan<byte> file, int line)
     {
         var path = file[..Math.Min(file.Length, MaximumFileLength)];
-        var hash = HashCode.Combine(StringUtf8.GetHashCode(path), line);
+        var hash = (int)HashMapFunctions.Mix(StringUtf8.GetHash(path) + (ulong)line);
         var id = Find(path, line, hash);
         if (id != 0)
         {

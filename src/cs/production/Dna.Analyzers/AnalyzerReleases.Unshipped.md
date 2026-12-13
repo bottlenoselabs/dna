@@ -21,3 +21,4 @@ DNAGAME0011 | bottlenoselabs.Dna.Game | Warning | NewAnalyzer: new of a referenc
 DNAGAME0012 | bottlenoselabs.Dna.Game | Warning | LargeCopyAnalyzer: a copy of a struct too large for registers
 DNAGAME0013 | bottlenoselabs.Dna.Game | Warning | FinallyAnalyzer: finally, using, lock, or foreach over a disposable enumerator
 DNAGAME0014 | bottlenoselabs.Dna.Game | Warning | DisposableAnalyzer: a disposable type
+DNAGAME0015 | bottlenoselabs.Dna.Game | Warning | ObjectEqualityAnalyzer: Equals(object), GetHashCode or HashCode

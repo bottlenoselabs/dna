@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly unsafe struct MemoryAllocator : IEquatable<MemoryAllocator>
+public readonly unsafe struct MemoryAllocator
 {
     public const int DefaultAlignment = 16;
 
@@ -30,16 +30,6 @@ public readonly unsafe struct MemoryAllocator : IEquatable<MemoryAllocator>
     internal int Id => _id;
 
     private ref MemoryAllocatorState State => ref MemoryRegistryFunctions.GetAllocator(_id);
-
-    public static bool operator ==(MemoryAllocator left, MemoryAllocator right)
-    {
-        return left.Equals(right);
-    }
-
-    public static bool operator !=(MemoryAllocator left, MemoryAllocator right)
-    {
-        return !left.Equals(right);
-    }
 
     public MemoryBlock Allocate(
         int size,
@@ -119,21 +109,6 @@ public readonly unsafe struct MemoryAllocator : IEquatable<MemoryAllocator>
 
         MemoryAllocatorFunctions.ReportLeaks(_id);
         MemoryRegistryFunctions.RemoveAllocator(_id);
-    }
-
-    public bool Equals(MemoryAllocator other)
-    {
-        return _id == other._id && _generation == other._generation;
-    }
-
-    public override bool Equals(object? obj)
-    {
-        return obj is MemoryAllocator other && Equals(other);
-    }
-
-    public override int GetHashCode()
-    {
-        return HashCode.Combine(_id, _generation);
     }
 
     internal static MemoryAllocator Create(MemoryBudget budget, StringName name)

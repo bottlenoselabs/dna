@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly partial struct GpuMemoryInfo : IEquatable<GpuMemoryInfo>, IUtf8SpanFormattable
+public readonly partial struct GpuMemoryInfo : IUtf8SpanFormattable
 {
     private const long Megabyte = 1024 * 1024;
 
@@ -105,35 +105,5 @@ public readonly partial struct GpuMemoryInfo : IEquatable<GpuMemoryInfo>, IUtf8S
         }
 
         _state.Lock.Exit();
-    }
-
-    public static bool operator ==(GpuMemoryInfo left, GpuMemoryInfo right)
-    {
-        return left.IsEqualTo(right);
-    }
-
-    public static bool operator !=(GpuMemoryInfo left, GpuMemoryInfo right)
-    {
-        return !left.IsEqualTo(right);
-    }
-
-    public bool Equals(GpuMemoryInfo other)
-    {
-        return IsEqualTo(other);
-    }
-
-    public override bool Equals(object? obj)
-    {
-        return obj is GpuMemoryInfo other && IsEqualTo(other);
-    }
-
-    public override int GetHashCode()
-    {
-        return 0;
-    }
-
-    private bool IsEqualTo(GpuMemoryInfo other)
-    {
-        return true;
     }
 }

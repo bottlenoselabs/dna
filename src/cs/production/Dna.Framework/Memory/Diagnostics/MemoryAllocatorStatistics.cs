@@ -14,7 +14,7 @@ public readonly struct MemoryAllocatorStatistics(
     long allocationCount,
     long freeCount,
     long resetCount,
-    long liveCount) : IEquatable<MemoryAllocatorStatistics>
+    long liveCount)
 {
     public int Id { get; } = id;
 
@@ -35,43 +35,4 @@ public readonly struct MemoryAllocatorStatistics(
     public long ResetCount { get; } = resetCount;
 
     public long LiveCount { get; } = liveCount;
-
-    public static bool operator ==(in MemoryAllocatorStatistics left, in MemoryAllocatorStatistics right)
-    {
-        return left.IsEqualTo(in right);
-    }
-
-    public static bool operator !=(in MemoryAllocatorStatistics left, in MemoryAllocatorStatistics right)
-    {
-        return !left.IsEqualTo(in right);
-    }
-
-    public bool Equals(MemoryAllocatorStatistics other)
-    {
-        return IsEqualTo(in other);
-    }
-
-    public override bool Equals(object? obj)
-    {
-        return obj is MemoryAllocatorStatistics other && IsEqualTo(in other);
-    }
-
-    public override int GetHashCode()
-    {
-        return HashCode.Combine(Id, Name, Budget, AllocatedBytes, PeakBytes, CapacityBytes, LiveCount);
-    }
-
-    private bool IsEqualTo(in MemoryAllocatorStatistics other)
-    {
-        return Id == other.Id
-            && Name == other.Name
-            && Budget == other.Budget
-            && AllocatedBytes == other.AllocatedBytes
-            && PeakBytes == other.PeakBytes
-            && CapacityBytes == other.CapacityBytes
-            && AllocationCount == other.AllocationCount
-            && FreeCount == other.FreeCount
-            && ResetCount == other.ResetCount
-            && LiveCount == other.LiveCount;
-    }
 }
