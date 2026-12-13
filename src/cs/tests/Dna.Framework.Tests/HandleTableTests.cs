@@ -31,8 +31,8 @@ public sealed unsafe class HandleTableTests
     public void AHandleFindsItsStateUntilItIsRemoved()
     {
         var block = CreateTable(out var table);
-        var first = table.Add();
-        var second = table.Add();
+        var first = table.Add(0);
+        var second = table.Add(0);
         table.GetState(first.Id) = 1;
         table.GetState(second.Id) = 2;
 
@@ -49,11 +49,11 @@ public sealed unsafe class HandleTableTests
     public void AnOldHandleIsntAliveWhenItsPlaceIsReused()
     {
         var block = CreateTable(out var table);
-        var old = table.Add();
+        var old = table.Add(0);
         table.GetState(old.Id) = 1;
         _ = table.Remove(old);
 
-        var reused = table.Add();
+        var reused = table.Add(0);
 
         Assert.Equal(old.Id, reused.Id);
         Assert.NotEqual(old.Generation, reused.Generation);
@@ -68,15 +68,15 @@ public sealed unsafe class HandleTableTests
     public void AFullTableGivesNoHandleUntilOneIsRemoved()
     {
         var block = CreateTable(out var table);
-        _ = table.Add();
-        var middle = table.Add();
-        var last = table.Add();
+        _ = table.Add(0);
+        var middle = table.Add(0);
+        var last = table.Add(0);
 
         Assert.Equal(Capacity, last.Id);
-        Assert.True(table.Add().IsNone);
+        Assert.True(table.Add(0).IsNone);
         _ = table.Remove(middle);
-        Assert.Equal(middle.Id, table.Add().Id);
-        Assert.True(table.Add().IsNone);
+        Assert.Equal(middle.Id, table.Add(0).Id);
+        Assert.True(table.Add(0).IsNone);
         Assert.Equal(Capacity, table.HighestId);
         Memory.Allocator.Free(block);
     }
@@ -85,8 +85,8 @@ public sealed unsafe class HandleTableTests
     public void OnlyTakenIdsHaveHandles()
     {
         var block = CreateTable(out var table);
-        var first = table.Add();
-        var second = table.Add();
+        var first = table.Add(0);
+        var second = table.Add(0);
         _ = table.Remove(first);
 
         Assert.False(table.TryGetHandle(first.Id, out var none));

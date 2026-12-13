@@ -74,17 +74,28 @@ internal static unsafe class MemoryRegistryFunctions
 
     public static Handle<MemoryBudgetState> AddBudget()
     {
-        return Registry->Budgets.Add();
+        var registry = Registry;
+        registry->Lock.Enter();
+        var handle = registry->Budgets.Add(default);
+        registry->Lock.Exit();
+        return handle;
     }
 
     public static void RemoveBudget(Handle<MemoryBudgetState> handle)
     {
-        _ = Registry->Budgets.Remove(handle);
+        var registry = Registry;
+        registry->Lock.Enter();
+        _ = registry->Budgets.Remove(handle);
+        registry->Lock.Exit();
     }
 
     public static Handle<MemoryAllocatorState> AddAllocator()
     {
-        return Registry->Allocators.Add();
+        var registry = Registry;
+        registry->Lock.Enter();
+        var handle = registry->Allocators.Add(default);
+        registry->Lock.Exit();
+        return handle;
     }
 
     public static void RemoveAllocator(Handle<MemoryAllocatorState> handle)
@@ -104,7 +115,9 @@ internal static unsafe class MemoryRegistryFunctions
             Volatile.Write(ref state.TrackedCount, 0);
         }
 
+        registry->Lock.Enter();
         _ = registry->Allocators.Remove(handle);
+        registry->Lock.Exit();
     }
 
     public static uint GetHighestAllocatorId()

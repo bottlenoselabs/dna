@@ -133,6 +133,12 @@ internal static class TypeLayouts
         int depth,
         out TypeLayout layout)
     {
+        if (field.RefKind != RefKind.None)
+        {
+            layout = Plain(PointerSize);
+            return true;
+        }
+
         if (!field.IsFixedSizeBuffer)
         {
             return TryGet(field.Type, depth + 1, out layout);
