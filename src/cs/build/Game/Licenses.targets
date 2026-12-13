@@ -1,0 +1,43 @@
+<Project>
+
+  <ItemGroup>
+    <None Remove="Licenses/**/*" />
+    <None Include="Licenses/**/*" CopyToPublishDirectory="PreserveNewest" Condition=" '$(IsEnabledPublishLicenses)' == 'true' " />
+  </ItemGroup>
+
+  <Target Name="_AddGameLicenses"
+          AfterTargets="ComputeResolvedFilesToPublishList"
+          DependsOnTargets="ResolvePackageAssets;ResolveFrameworkReferences"
+          Condition=" '$(IsEnabledPublishLicenses)' == 'true' ">
+
+    <ItemGroup>
+      <_GameLicensePackageFile Include="@(RuntimeCopyLocalItems);@(NativeCopyLocalItems);@(RuntimeTargetsCopyLocalItems)" Condition=" '%(NuGetPackageId)' != '' AND '%(PathInPackage)' != '' " />
+      <_GameLicensePackageFile Update="@(_GameLicensePackageFile)">
+        <PackageDirectory>$([System.String]::Copy('%(FullPath)').Substring(0, $([MSBuild]::Subtract($([System.String]::Copy('%(FullPath)').Length), $([System.String]::Copy('%(PathInPackage)').Length)))))</PackageDirectory>
+      </_GameLicensePackageFile>
+      <_GameLicensePackage Include="@(_GameLicensePackageFile->'%(NuGetPackageId)')" PackageDirectory="%(_GameLicensePackageFile.PackageDirectory)" KeepDuplicates="false" KeepMetadata="PackageDirectory" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <_GameLicenseRuntime Include="@(ResolvedRuntimePack->'%(FrameworkName)')" />
+      <_GameLicenseUnusedRuntime Include="@(_GameLicenseRuntime)" Exclude="@(FrameworkReference)" />
+      <_GameLicenseRuntime Remove="@(_GameLicenseUnusedRuntime)" />
+      <_GameLicensePackage Include="dotnet" PackageDirectory="%(_GameLicenseRuntime.PackageDirectory)/" Condition=" '%(_GameLicenseRuntime.Identity)' == 'Microsoft.NETCore.App' " />
+      <_GameLicensePackage Include="%(_GameLicenseRuntime.Identity)" PackageDirectory="%(_GameLicenseRuntime.PackageDirectory)/" Condition=" '%(_GameLicenseRuntime.Identity)' != '' AND '%(_GameLicenseRuntime.Identity)' != 'Microsoft.NETCore.App' " />
+    </ItemGroup>
+
+    <ItemGroup>
+      <_GameLicenseFile Include="%(_GameLicensePackage.PackageDirectory)*LICENSE*;%(_GameLicensePackage.PackageDirectory)*License*;%(_GameLicensePackage.PackageDirectory)*license*;%(_GameLicensePackage.PackageDirectory)*LICENCE*;%(_GameLicensePackage.PackageDirectory)*NOTICE*;%(_GameLicensePackage.PackageDirectory)*Notice*;%(_GameLicensePackage.PackageDirectory)licenses/**/*"
+                        Exclude="%(_GameLicensePackage.PackageDirectory)*.nupkg*;%(_GameLicensePackage.PackageDirectory)*.nuspec"
+                        Package="%(_GameLicensePackage.Identity)"
+                        KeepDuplicates="false" />
+      <ResolvedFileToPublish Include="@(_GameLicenseFile)" RelativePath="Licenses/%(_GameLicenseFile.Package)/%(_GameLicenseFile.RecursiveDir)%(_GameLicenseFile.Filename)%(_GameLicenseFile.Extension)" CopyToPublishDirectory="PreserveNewest" />
+
+      <_GameLicensePackageWithoutFile Include="@(_GameLicensePackage)" />
+      <_GameLicensePackageWithoutFile Remove="@(_GameLicenseFile->'%(Package)')" />
+    </ItemGroup>
+
+    <Message Condition=" '@(_GameLicensePackageWithoutFile)' != '' " Importance="high" Text="$(MSBuildProjectName): no license text in the packages @(_GameLicensePackageWithoutFile, ', '). Put what their licenses ask for in the project's Licenses folder" />
+  </Target>
+
+</Project>

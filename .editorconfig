@@ -1,0 +1,57 @@
+root = true
+
+[*]
+charset = utf-8
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.sln]
+indent_style = tab
+
+[*.{csproj,vbproj,vcxproj.filters,proj,projitems,shproj}]
+indent_size = 2
+
+[*.{slnx,xml,config,props,targets,nuspec,resx,ruleset,vsixmanifest,vsct}]
+indent_size = 2
+
+[*.{json,json5,webmanifest}]
+indent_size = 2
+
+[*.{yml,yaml}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.{htm,html,js,jsm,ts,tsx,css,sass,scss,less,svg,vue}]
+indent_size = 2
+
+[*.{cmd,bat}]
+end_of_line = crlf
+
+[*.sh]
+end_of_line = lf
+
+[Makefile]
+indent_style = tab
+
+[*.cs]
+insert_final_newline = true
+
+file_header_template = Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.\nLicensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+resharper_csharp_max_line_length = 10000
+resharper_xmldoc_max_line_length = 10000
+resharper_csharp_keep_existing_arrangement = true
+resharper_csharp_indent_raw_literal_string = do_not_change
+resharper_csharp_new_line_before_while = true
+resharper_csharp_blank_lines_after_start_comment = 0
+resharper_csharp_blank_lines_around_local_method = 0
+csharp_indent_case_contents_when_block = true
+csharp_max_primary_constructor_parameters_on_line = 2
+resharper_csharp_wrap_primary_constructor_parameters_style = chop_if_long
+resharper_csharp_wrap_after_primary_constructor_declaration_lpar = true
+
+dotnet_diagnostic.CA1724.severity = none

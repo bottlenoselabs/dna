@@ -1,0 +1,14 @@
+<Project>
+
+  <PropertyGroup Condition=" '$(IsEnabledPublishDebugSymbols)' != 'true' ">
+    <CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
+    <PublishReferencesSymbols>false</PublishReferencesSymbols>
+    <StripSymbols>true</StripSymbols>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <PublishDocumentationFile Condition=" '$(PublishDocumentationFile)' == '' ">false</PublishDocumentationFile>
+    <PublishReferencesDocumentationFiles Condition=" '$(PublishReferencesDocumentationFiles)' == '' ">false</PublishReferencesDocumentationFiles>
+  </PropertyGroup>
+
+</Project>

@@ -1,0 +1,59 @@
+<Project>
+
+  <PropertyGroup>
+    <_GitFolderRepositoryPath>$([MSBuild]::GetDirectoryNameOfFileAbove($(MSBuildProjectDirectory), .git/HEAD))</_GitFolderRepositoryPath>
+    <_GitFileRepositoryPath>$([MSBuild]::GetDirectoryNameOfFileAbove($(MSBuildProjectDirectory), .git))</_GitFileRepositoryPath>
+    <GitRepositoryPath>$(_GitFolderRepositoryPath)</GitRepositoryPath>
+    <GitRepositoryPath Condition=" '$(_GitFileRepositoryPath)' != '' AND $(_GitFileRepositoryPath.Length) &gt; $(_GitFolderRepositoryPath.Length) ">$(_GitFileRepositoryPath)</GitRepositoryPath>
+    <_DnaRootPath>$(GitRepositoryPath)</_DnaRootPath>
+    <_DnaRootPath Condition=" '$(_DnaRootPath)' == '' ">$(MSBuildProjectDirectory)</_DnaRootPath>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <UseArtifactsOutput>true</UseArtifactsOutput>
+    <ArtifactsPath>$(_DnaRootPath)/artifacts</ArtifactsPath>
+    <DefaultItemExcludes>$(DefaultItemExcludes);artifacts/**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <_IsContinuousIntegration>false</_IsContinuousIntegration>
+    <_IsContinuousIntegration Condition=" '$(CI)' == 'true' OR '$(CI)' == '1' OR '$(TF_BUILD)' == 'true' ">true</_IsContinuousIntegration>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <NeutralLanguage>en</NeutralLanguage>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <AppendTargetFrameworkToOutputPath>true</AppendTargetFrameworkToOutputPath>
+    <AppendRuntimeIdentifierToOutputPath>true</AppendRuntimeIdentifierToOutputPath>
+    <MSBuildTreatWarningsAsErrors>$(_IsContinuousIntegration)</MSBuildTreatWarningsAsErrors>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <IsWindows Condition=" $([MSBuild]::IsOSPlatform('Windows')) ">true</IsWindows>
+    <IsMacOS Condition=" $([MSBuild]::IsOSPlatform('OSX')) ">true</IsMacOS>
+    <IsLinux Condition=" $([MSBuild]::IsOSPlatform('Linux')) ">true</IsLinux>
+    <IsFreeBSD Condition=" $([MSBuild]::IsOSPlatform('FreeBSD')) ">true</IsFreeBSD>
+    <ArchitectureCaseSensitive>$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)</ArchitectureCaseSensitive>
+    <Architecture>$(ArchitectureCaseSensitive.ToLower())</Architecture>
+    <Is32Bit Condition=" '$(Architecture)' == 'x86' OR '$(Architecture)' == 'arm32' ">true</Is32Bit>
+    <Is32Bit Condition=" '$(Architecture)' != 'x86' AND '$(Architecture)' != 'arm32' ">false</Is32Bit>
+    <Is64Bit Condition=" '$(Architecture)' == 'x64' OR '$(Architecture)' == 'arm64' ">true</Is64Bit>
+    <Is64Bit Condition=" '$(Architecture)' != 'x64' AND '$(Architecture)' != 'arm64' ">false</Is64Bit>
+  </PropertyGroup>
+  <PropertyGroup>
+    <DefineConstants Condition=" '$(IsWindows)' == 'true' ">$(DefineConstants);WINDOWS</DefineConstants>
+    <DefineConstants Condition=" '$(IsMacOS)' == 'true' ">$(DefineConstants);MACOS</DefineConstants>
+    <DefineConstants Condition=" '$(IsLinux)' == 'true' ">$(DefineConstants);LINUX</DefineConstants>
+    <DefineConstants Condition=" '$(IsFreeBSD)' == 'true' ">$(DefineConstants);FREEBSD</DefineConstants>
+  </PropertyGroup>
+
+  <Import Project="$(MSBuildThisFileDirectory)/CodeAnalysis/CodeAnalysis.props" />
+
+</Project>

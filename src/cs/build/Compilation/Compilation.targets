@@ -1,0 +1,28 @@
+<Project>
+
+  <PropertyGroup>
+    <_IsExecutable Condition=" '$(OutputType)' == 'Exe' OR '$(OutputType)' == 'WinExe' ">true</_IsExecutable>
+    <_IsWebAssembly Condition=" '$(UsingMicrosoftNETSdkBlazorWebAssembly)' == 'true' ">true</_IsWebAssembly>
+  </PropertyGroup>
+
+  <PropertyGroup Condition=" '$(_IsExecutable)' == 'true' AND '$(_IsWebAssembly)' != 'true' AND '$(Configuration)' == 'Release' ">
+    <PublishAot Condition=" '$(PublishAot)' == '' ">true</PublishAot>
+    <OptimizationPreference Condition=" '$(OptimizationPreference)' == '' ">Speed</OptimizationPreference>
+  </PropertyGroup>
+
+  <PropertyGroup Condition=" '$(_IsExecutable)' == 'true' AND '$(_IsWebAssembly)' != 'true' ">
+    <EnableAotAnalyzer Condition=" '$(EnableAotAnalyzer)' == '' ">true</EnableAotAnalyzer>
+    <EnableTrimAnalyzer Condition=" '$(EnableTrimAnalyzer)' == '' ">true</EnableTrimAnalyzer>
+    <EnableSingleFileAnalyzer Condition=" '$(EnableSingleFileAnalyzer)' == '' ">true</EnableSingleFileAnalyzer>
+  </PropertyGroup>
+
+  <PropertyGroup Condition=" '$(_IsExecutable)' == 'true' AND '$(UsingMicrosoftNETSdkWeb)' == 'true' ">
+    <EnableRequestDelegateGenerator Condition=" '$(EnableRequestDelegateGenerator)' == '' ">true</EnableRequestDelegateGenerator>
+    <EnableConfigurationBindingGenerator Condition=" '$(EnableConfigurationBindingGenerator)' == '' ">true</EnableConfigurationBindingGenerator>
+  </PropertyGroup>
+
+  <PropertyGroup Condition=" '$(_IsExecutable)' != 'true' AND '$(TargetFramework)' != '' AND $([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0')) ">
+    <IsAotCompatible Condition=" '$(IsAotCompatible)' == '' ">true</IsAotCompatible>
+  </PropertyGroup>
+
+</Project>

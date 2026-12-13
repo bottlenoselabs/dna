@@ -1,0 +1,19 @@
+<Solution>
+  <Folder Name="/examples/">
+    <Project Path="examples/Triangle/Examples.Triangle.csproj" />
+  </Folder>
+  <Folder Name="/production/">
+    <Project Path="production/Dna.Analyzers/Dna.Analyzers.csproj" />
+    <Project Path="production/Dna.Analyzers.CodeFixes/Dna.Analyzers.CodeFixes.csproj" />
+    <Project Path="production/Dna.Framework/Dna.Framework.csproj" />
+    <Project Path="production/Dna.Framework.Generators/Dna.Framework.Generators.csproj" />
+    <Project Path="production/Dna.Gpu/Dna.Gpu.csproj" />
+    <Project Path="production/Dna.Platform/Dna.Platform.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Dna.Analyzers.Tests/Dna.Analyzers.Tests.csproj" />
+    <Project Path="tests/Dna.Framework.Generators.Tests/Dna.Framework.Generators.Tests.csproj" />
+    <Project Path="tests/Dna.Framework.Tests/Dna.Framework.Tests.csproj" />
+    <Project Path="tests/Dna.Gpu.Tests/Dna.Gpu.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,10 @@
+<Project>
+
+  <Import Project="../Directory.Build.props" />
+
+  <PropertyGroup>
+    <_IsTests Condition=" $(MSBuildProjectName.EndsWith('.Tests')) ">true</_IsTests>
+  </PropertyGroup>
+  <Import Project="$(_DnaBuildDirectoryPath)/Tests/Tests.props" Condition=" '$(_IsTests)' == 'true' " />
+
+</Project>

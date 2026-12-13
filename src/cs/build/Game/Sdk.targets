@@ -1,0 +1,15 @@
+<Project>
+
+  <Import Project="$(_DnaBuildDirectoryPath)/Game/Game.Early.targets" />
+  <Import Project="$(_DnaBuildDirectoryPath)/Publish/Publish.Early.targets" />
+  <Import Project="$(_DnaBuildDirectoryPath)/Compilation/Compilation.targets" />
+
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+
+  <Import Project="$(_DnaBuildDirectoryPath)/Dna.targets" />
+  <Import Project="$(_DnaBuildDirectoryPath)/Framework.targets" />
+  <Import Project="$(_DnaBuildDirectoryPath)/Analyzers.targets" />
+
+  <Import Project="$(_DnaBuildDirectoryPath)/Game/Game.targets" />
+
+</Project>

@@ -1,0 +1,55 @@
+# Getting started
+
+DNA isn't a package you install. You clone or fork the repository and build your game next to its source. This has a number of advantages. First, you and your tools can read, step into, and change any part of DNA. Second, you can easily submit patches upstream if you encounter a bug or want to contribute back.
+
+## What you need
+
+- The .NET SDK whose version is in [`global.json`](../global.json), from [dot.net](https://dotnet.microsoft.com/download/dotnet).
+- Git.
+- To render: a Mac with Apple silicon and macOS 26 or newer, for Metal 4. The rest builds on Windows and Linux too.
+
+## Run the triangle
+
+Clone the repository and run the triangle example:
+
+```bash
+git clone https://github.com/bottlenoselabs/dna.git
+cd dna
+dotnet run --project src/cs/examples/Triangle
+```
+
+A window opens with a triangle in red, green and blue. Close it to quit.
+
+## Fork it
+
+To keep your changes, or to contribute back, fork [bottlenoselabs/dna](https://github.com/bottlenoselabs/dna) on GitHub and clone your fork instead:
+
+```bash
+git clone https://github.com/<you>/dna.git
+```
+
+## Start a game
+
+Copy `src/cs/examples/Triangle` to a folder of its own, such as `games/MyGame` at the root of the repository, and rename `Examples.Triangle.csproj` to `MyGame.csproj`. Its project file imports DNA's build settings by relative path, so change the two paths to point at `src/cs/build/Game` from where it is now:
+
+```xml
+<Project>
+
+  <Import Project="../../src/cs/build/Game/Sdk.props" />
+
+  <PropertyGroup>
+    <RootNamespace>MyGame</RootNamespace>
+  </PropertyGroup>
+
+  <Import Project="../../src/cs/build/Game/Sdk.targets" />
+
+</Project>
+```
+
+`build/Game` references DNA Framework, DNA Platform and DNA GPU as projects, so a change to DNA's source is in your game's next build. It also turns on the [game code rules](rules.md#game-code-rules). To publish a native program, a `.app` on macOS:
+
+```bash
+dotnet publish games/MyGame -c Release
+```
+
+To build and test as CI does, before you send a change upstream, see [Testing](../CONTRIBUTING.md#testing).

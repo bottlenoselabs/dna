@@ -1,0 +1,14 @@
+<Project>
+
+  <PropertyGroup>
+    <_DnaBuildDirectoryPath>$(MSBuildThisFileDirectory)build</_DnaBuildDirectoryPath>
+  </PropertyGroup>
+  <Import Project="$(_DnaBuildDirectoryPath)/Dna.props" />
+
+  <PropertyGroup>
+    <Company>bottlenoselabs</Company>
+    <Authors>bottlenoselabs</Authors>
+    <Copyright>© 2021-$([System.DateTime]::Now.ToString(yyyy)) Bottlenose Labs Inc.</Copyright>
+  </PropertyGroup>
+
+</Project>

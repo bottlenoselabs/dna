@@ -1,0 +1,42 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+using System.Collections.Immutable;
+using bottlenoselabs.Dna.Analyzers.DNAGAME0001;
+using bottlenoselabs.Dna.Analyzers.DNAGAME0002;
+using bottlenoselabs.Dna.Analyzers.DNAGAME0003;
+using bottlenoselabs.Dna.Analyzers.DNAGAME0004;
+using bottlenoselabs.Dna.Analyzers.DNAGAME0005;
+using bottlenoselabs.Dna.Analyzers.DNAGAME0006;
+using bottlenoselabs.Dna.Analyzers.DNAGAME0007;
+using bottlenoselabs.Dna.Analyzers.DNAGAME0008;
+using bottlenoselabs.Dna.Analyzers.DNAGAME0009;
+using bottlenoselabs.Dna.Analyzers.DNAGAME0010;
+using bottlenoselabs.Dna.Analyzers.DNAGAME0011;
+using bottlenoselabs.Dna.Analyzers.DNAGAME0012;
+using bottlenoselabs.Dna.Analyzers.DNAGAME0013;
+using bottlenoselabs.Dna.Analyzers.DNAGAME0014;
+using Microsoft.CodeAnalysis.Diagnostics;
+
+namespace bottlenoselabs.Dna.Analyzers.Tests;
+
+internal static class GameCodeAnalyzers
+{
+    public static ImmutableArray<DiagnosticAnalyzer> All =>
+    [
+        new ClassAnalyzer(),
+        new ObjectAnalyzer(),
+        new StringAnalyzer(),
+        new ArrayAnalyzer(),
+        new CollectionAnalyzer(),
+        new LinqAnalyzer(),
+        new DelegateAnalyzer(),
+        new BoxingAnalyzer(),
+        new StateMachineAnalyzer(),
+        new ThrowAnalyzer(),
+        new NewAnalyzer(),
+        new LargeCopyAnalyzer(),
+        new FinallyAnalyzer(),
+        new DisposableAnalyzer()
+    ];
+}

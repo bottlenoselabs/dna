@@ -1,0 +1,71 @@
+name: Bug
+description: Something in DNA doesn't work as it should.
+labels: [bug]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you saw, such as an error, a crash or a wrong result.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen
+      description: The fewest steps, from a fresh clone, that show the bug. Code that's short enough to paste is best.
+      placeholder: |
+        1. Run `dotnet run --project src/cs/examples/Triangle`
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: commit
+    attributes:
+      label: DNA commit
+      description: The output of `git rev-parse --short HEAD` in your clone.
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - macOS
+        - Windows
+        - Linux
+    validations:
+      required: true
+  - type: input
+    id: computer
+    attributes:
+      label: Computer
+      description: The operating system's version, and the CPU and GPU, such as "macOS 26.1, MacBook Air M4".
+    validations:
+      required: true
+  - type: input
+    id: dotnet
+    attributes:
+      label: .NET SDK
+      description: The output of `dotnet --version`.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Build output, the game's log or a crash report, if there is one.
+      render: text
+  - type: checkboxes
+    id: ai
+    attributes:
+      label: AI
+      options:
+        - label: I wrote this issue myself, following [how we use AI](https://github.com/bottlenoselabs/dna/blob/main/docs/ai.md).
+          required: true

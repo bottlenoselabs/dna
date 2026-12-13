@@ -1,0 +1,28 @@
+name: "Main"
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths-ignore:
+      - "**.md"
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "**.md"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: "${{ github.workflow }}-${{ github.ref }}"
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+
+  build-job:
+    name: "Solution"
+    uses: "bottlenoselabs/sdk/.github/workflows/cs-build.yml@52d28a24fb6b925d9e785c9764f7274fcf258606"
+    with:
+      path: "./src/cs"
+      runs-on: ${{ github.event_name == 'pull_request' && '["windows-latest", "ubuntu-latest"]' || '["windows-latest", "ubuntu-latest", "macos-latest"]' }}

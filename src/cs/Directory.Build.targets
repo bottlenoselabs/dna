@@ -1,0 +1,11 @@
+<Project>
+
+  <PropertyGroup>
+    <_IsRoslynProject Condition=" $(MSBuildProjectName.EndsWith('Analyzers')) OR $(MSBuildProjectName.EndsWith('CodeFixes')) OR $(MSBuildProjectName.EndsWith('Generators')) ">true</_IsRoslynProject>
+  </PropertyGroup>
+  <Import Project="$(_DnaBuildDirectoryPath)/Framework.targets" Condition=" '$(_IsRoslynProject)' != 'true' " />
+
+  <Import Project="$(_DnaBuildDirectoryPath)/Dna.targets" />
+  <Import Project="$(_DnaBuildDirectoryPath)/Analyzers.targets" />
+
+</Project>

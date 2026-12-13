@@ -1,0 +1,13 @@
+<Project>
+
+  <PropertyGroup>
+    <_DnaBuildDirectoryPath>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..'))</_DnaBuildDirectoryPath>
+  </PropertyGroup>
+
+  <Import Project="$(_DnaBuildDirectoryPath)/Dna.props" />
+
+  <Import Project="$(_DnaBuildDirectoryPath)/Game/Game.props" />
+
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+
+</Project>

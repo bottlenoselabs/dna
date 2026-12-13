@@ -1,0 +1,25 @@
+<Project>
+
+  <PropertyGroup>
+    <IsEnabledAnalyzers Condition=" '$(IsEnabledAnalyzers)' == '' ">true</IsEnabledAnalyzers>
+  </PropertyGroup>
+
+  <PropertyGroup Condition=" '$(IsEnabledAnalyzers)' == 'true' ">
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisMode>all</AnalysisMode>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <RunAnalyzersDuringBuild>true</RunAnalyzersDuringBuild>
+    <RunAnalyzersDuringLiveAnalysis>true</RunAnalyzersDuringLiveAnalysis>
+    <TreatWarningsAsErrors>$(_IsContinuousIntegration)</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup Condition=" '$(IsEnabledAnalyzers)' == 'true' ">
+    <GlobalAnalyzerConfigFiles Include="$(MSBuildThisFileDirectory)CodeAnalysis.globalconfig" Link="Properties/CodeAnalysis.globalconfig" />
+  </ItemGroup>
+
+  <ItemGroup Condition=" '$(IsEnabledAnalyzers)' == 'true' ">
+    <Analyzer Include="$(MSBuildThisFileDirectory)Analyzers/*.dll" />
+  </ItemGroup>
+
+</Project>

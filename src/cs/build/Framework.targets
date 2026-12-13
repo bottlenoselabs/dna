@@ -1,0 +1,29 @@
+<Project>
+
+  <PropertyGroup>
+    <_DnaFrameworkTargetsImported>true</_DnaFrameworkTargetsImported>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="bottlenoselabs.Dna.Framework" />
+  </ItemGroup>
+
+  <PropertyGroup Condition=" '$(IsEnabledChecks)' == '' ">
+    <IsEnabledChecks>true</IsEnabledChecks>
+    <IsEnabledChecks Condition=" '$(Configuration)' == 'Release' ">false</IsEnabledChecks>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <InterceptorsNamespaces>$(InterceptorsNamespaces);bottlenoselabs.Dna.Generated</InterceptorsNamespaces>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../production/Dna.Framework.Generators/Dna.Framework.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <CompilerVisibleProperty Include="IsEnabledChecks" />
+    <CompilerVisibleProperty Include="ProjectDir" />
+  </ItemGroup>
+
+</Project>

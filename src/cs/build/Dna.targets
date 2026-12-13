@@ -1,0 +1,19 @@
+<Project>
+
+    <ItemGroup>
+        <CoreCompileCache Include="TreatWarningsAsErrors=$(TreatWarningsAsErrors)" />
+    </ItemGroup>
+
+    <ItemGroup Condition=" '$(IsEnabledCodeCoverage)' == 'false' ">
+        <AssemblyAttribute Include="System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage" />
+    </ItemGroup>
+
+    <PropertyGroup>
+        <DotSettingsFilePath>$(MSBuildProjectFile).DotSettings</DotSettingsFilePath>
+    </PropertyGroup>
+    <ItemGroup>
+        <None Condition="Exists('$(DotSettingsFilePath)')" Update="$(DotSettingsFilePath)" Visible="false" />
+        <None Condition="Exists('$(DotSettingsFilePath)')" Include="$(DotSettingsFilePath)" Link="Properties/$(DotSettingsFilePath)" />
+    </ItemGroup>
+
+</Project>

@@ -1,0 +1,38 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+using bottlenoselabs.Dna.Platform.Apple;
+
+namespace bottlenoselabs.Dna.Platform;
+
+[PublicAPI]
+public static class Platform
+{
+    public static bool IsInitialized => AppKit.IsInitialized;
+
+    public static Result Initialize()
+    {
+        if (IsInitialized)
+        {
+            return new Error(ErrorCode.NotSupported, "The platform is already initialized."u8);
+        }
+
+        return OperatingSystem.IsMacOS()
+            ? AppKit.Initialize()
+            : new Error(ErrorCode.NotSupported, "DNA Graphics only runs on macOS for now."u8);
+    }
+
+    public static void Shutdown()
+    {
+        if (IsInitialized)
+        {
+            AppKit.Shutdown();
+        }
+    }
+
+    public static bool PumpEvents()
+    {
+        AppKit.PumpEvents();
+        return !AppKit.IsQuitRequested;
+    }
+}

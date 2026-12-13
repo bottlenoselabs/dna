@@ -1,0 +1,32 @@
+*.astc binary
+*.bmp binary
+*.dds binary
+*.hdr binary
+*.icns binary
+*.ico binary
+*.jpeg binary
+*.jpg binary
+*.ktx binary
+*.ktx2 binary
+*.png binary
+*.tga binary
+*.webp binary
+
+*.blend binary
+*.fbx binary
+*.glb binary
+
+*.shader binary
+
+*.texture binary
+
+*.flac binary
+*.mp3 binary
+*.ogg binary
+*.raw binary
+*.wav binary
+
+*.otf binary
+*.ttf binary
+
+*.dnainput binary

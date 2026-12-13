@@ -1,0 +1,16 @@
+<Project>
+
+  <PropertyGroup Condition=" '$(TargetFramework)' == '' AND '$(TargetFrameworks)' == '' ">
+    <TargetFramework>net$(BundledNETCoreAppTargetFrameworkVersion)</TargetFramework>
+  </PropertyGroup>
+
+  <PropertyGroup Condition=" '$(OutputType)' == 'Exe' AND '$(Configuration)' == 'Release' ">
+    <OutputType>WinExe</OutputType>
+  </PropertyGroup>
+
+  <PropertyGroup Condition=" '$(PublishAot)' == 'false' AND '$(RuntimeIdentifier)' != '' ">
+    <SelfContained Condition=" '$(SelfContained)' == '' ">true</SelfContained>
+    <PublishSingleFile Condition=" '$(PublishSingleFile)' == '' ">true</PublishSingleFile>
+  </PropertyGroup>
+
+</Project>

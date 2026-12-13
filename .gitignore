@@ -1,0 +1,12 @@
+/artifacts
+
+/nupkg
+
+.DS_Store
+
+.idea/
+
+/src/cs/tests/**/artifacts/
+/src/cs/tests/**/obj/
+
+!/AGENTS.md

@@ -1,0 +1,18 @@
+<Project>
+
+  <Import Project="../../build/Game/Sdk.props" />
+
+  <PropertyGroup>
+    <RootNamespace>bottlenoselabs.Dna.Examples.Triangle</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="System.Numerics" />
+    <Using Include="System.Runtime.InteropServices" />
+    <Using Include="bottlenoselabs.Dna.Gpu" />
+    <Using Include="bottlenoselabs.Dna.Platform" />
+  </ItemGroup>
+
+  <Import Project="../../build/Game/Sdk.targets" />
+
+</Project>
