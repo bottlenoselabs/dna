@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
 public unsafe ref struct NativeHashMapIterator<TKey, TValue>
-    where TKey : unmanaged, IEquatable<TKey>
+    where TKey : unmanaged
     where TValue : unmanaged
 {
     private readonly NativeHashMapEntry<TKey, TValue>* _entries;

@@ -12,7 +12,7 @@ public sealed class NativeHashMapTests
     [Fact]
     public void ValuesAreFoundByTheirKeys()
     {
-        var map = NativeHashMap.Create<int, long>(Memory.Allocator, 2);
+        var map = NativeHashMap.Create<int, long, HashKey<int>>(Memory.Allocator, 2);
 
         for (var i = 0; i < 1000; i++)
         {
@@ -34,7 +34,7 @@ public sealed class NativeHashMapTests
     [Fact]
     public void SetReplacesAndAddKeepsTheValue()
     {
-        var map = NativeHashMap.Create<int, int>(Memory.Allocator);
+        var map = NativeHashMap.Create<int, int, HashKey<int>>(Memory.Allocator);
 
         Assert.True(map.Add(1, 10));
         Assert.False(map.Add(1, 20));
@@ -49,7 +49,7 @@ public sealed class NativeHashMapTests
     [Fact]
     public void AValueCanBeChangedInPlace()
     {
-        var map = NativeHashMap.Create<int, int>(Memory.Allocator);
+        var map = NativeHashMap.Create<int, int, HashKey<int>>(Memory.Allocator);
         Assert.True(map.Set(5, 1));
 
         map.GetValueRefOrNullRef(5) += 41;
@@ -87,7 +87,7 @@ public sealed class NativeHashMapTests
     [Fact]
     public void ForeachGivesEachKeyAndItsValue()
     {
-        var map = NativeHashMap.Create<int, int>(Memory.Allocator);
+        var map = NativeHashMap.Create<int, int, HashKey<int>>(Memory.Allocator);
         for (var i = 1; i <= 5; i++)
         {
             Assert.True(map.Set(i, i));
@@ -111,7 +111,7 @@ public sealed class NativeHashMapTests
     [Fact]
     public void ClearEmptiesTheMap()
     {
-        var map = NativeHashMap.Create<int, int>(Memory.Allocator);
+        var map = NativeHashMap.Create<int, int, HashKey<int>>(Memory.Allocator);
         Assert.True(map.Set(1, 1));
 
         map.Clear();
@@ -128,7 +128,7 @@ public sealed class NativeHashMapTests
     [Fact]
     public void AValueOfTheMapCanBeSetForAnotherKeyAsTheMapGrows()
     {
-        var map = NativeHashMap.Create<int, int>(Memory.Allocator, 1);
+        var map = NativeHashMap.Create<int, int, HashKey<int>>(Memory.Allocator, 1);
         Assert.True(map.Set(0, 42));
 
         for (var i = 1; i < 100; i++)
@@ -142,9 +142,59 @@ public sealed class NativeHashMapTests
     }
 
     [Fact]
+    public void NamesAreKeys()
+    {
+        var map = NativeHashMap.Create<StringName, int>(Memory.Allocator);
+        Assert.True(map.Set("Health"u8, 100));
+        Assert.True(map.Set("Energy"u8, 50));
+        Assert.True(map.Set("Health"u8, 90));
+
+        Assert.Equal(2, map.Count);
+        Assert.True(map.TryGetValue("Health"u8, out var health));
+        Assert.Equal(90, health);
+        Assert.False(map.ContainsKey("health"u8));
+        map.Destroy();
+    }
+
+    [Fact]
+    public void KeysAreInTheSameOrderInEveryRun()
+    {
+        var map = NativeHashMap.Create<StringName, int>(Memory.Allocator);
+        Assert.True(map.Set("Health"u8, 1));
+        Assert.True(map.Set("Energy"u8, 2));
+        Assert.True(map.Set("Armor"u8, 3));
+        Assert.True(map.Set("Speed"u8, 4));
+
+        var order = new List<int>();
+        foreach (var entry in map)
+        {
+            order.Add(entry.Value);
+        }
+
+        Assert.Equal([2, 1, 4, 3], order);
+        map.Destroy();
+    }
+
+    [Fact]
+    public void NumbersThatDifferOnlyInTheirUpperHalfAreDifferentKeys()
+    {
+        var map = NativeHashMap.Create<long, int, HashKey<long>>(Memory.Allocator);
+        for (var i = 0; i < 100; i++)
+        {
+            Assert.True(map.Add((long)i << 32, i));
+        }
+
+        Assert.True(map.Add(-1, -1));
+        Assert.Equal(101, map.Count);
+        Assert.True(map.TryGetValue(99L << 32, out var value));
+        Assert.Equal(99, value);
+        map.Destroy();
+    }
+
+    [Fact]
     public void UsingAMapMakesNoGarbage()
     {
-        var map = NativeHashMap.Create<int, int>(Memory.Allocator);
+        var map = NativeHashMap.Create<int, int, HashKey<int>>(Memory.Allocator);
         Use(map);
 
         var before = GC.GetAllocatedBytesForCurrentThread();
@@ -159,7 +209,7 @@ public sealed class NativeHashMapTests
         map.Destroy();
     }
 
-    private static int Use(NativeHashMap<int, int> map)
+    private static int Use(NativeHashMap<int, int, HashKey<int>> map)
     {
         for (var i = 0; i < 64; i++)
         {

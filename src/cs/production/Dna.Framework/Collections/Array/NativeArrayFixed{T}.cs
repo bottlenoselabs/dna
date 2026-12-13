@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly unsafe struct NativeArrayFixed<T> : IEquatable<NativeArrayFixed<T>>
+public readonly unsafe struct NativeArrayFixed<T>
     where T : unmanaged
 {
     private readonly MemoryAllocator _allocator;
@@ -45,16 +45,6 @@ public readonly unsafe struct NativeArrayFixed<T> : IEquatable<NativeArrayFixed<
             _ = NativeArrayFunctions.CheckIndex(index, items.Length);
             return ref items[index];
         }
-    }
-
-    public static bool operator ==(NativeArrayFixed<T> left, NativeArrayFixed<T> right)
-    {
-        return left.Equals(right);
-    }
-
-    public static bool operator !=(NativeArrayFixed<T> left, NativeArrayFixed<T> right)
-    {
-        return !left.Equals(right);
     }
 
     public Span<T> AsSpan()
@@ -130,20 +120,5 @@ public readonly unsafe struct NativeArrayFixed<T> : IEquatable<NativeArrayFixed<
             _allocator.Free(State.Data);
             _allocator.Free(header);
         }
-    }
-
-    public bool Equals(NativeArrayFixed<T> other)
-    {
-        return _state == other._state;
-    }
-
-    public override bool Equals(object? obj)
-    {
-        return obj is NativeArrayFixed<T> other && Equals(other);
-    }
-
-    public override int GetHashCode()
-    {
-        return ((nint)_state).GetHashCode();
     }
 }

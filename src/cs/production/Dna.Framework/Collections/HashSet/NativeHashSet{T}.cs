@@ -4,12 +4,12 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly struct NativeHashSet<T> : IEquatable<NativeHashSet<T>>
-    where T : unmanaged, IEquatable<T>
+public readonly struct NativeHashSet<T>
+    where T : unmanaged, IHashKey<T>
 {
-    private readonly NativeHashMap<T, NativeHashSetValue> _items;
+    private readonly NativeHashMap<T, NativeHashSetValue, T> _items;
 
-    internal NativeHashSet(NativeHashMap<T, NativeHashSetValue> items)
+    internal NativeHashSet(NativeHashMap<T, NativeHashSetValue, T> items)
     {
         _items = items;
     }
@@ -21,16 +21,6 @@ public readonly struct NativeHashSet<T> : IEquatable<NativeHashSet<T>>
     public bool IsEmpty => _items.IsEmpty;
 
     public bool IsAlive => _items.IsAlive;
-
-    public static bool operator ==(NativeHashSet<T> left, NativeHashSet<T> right)
-    {
-        return left.Equals(right);
-    }
-
-    public static bool operator !=(NativeHashSet<T> left, NativeHashSet<T> right)
-    {
-        return !left.Equals(right);
-    }
 
     public bool Add(in T item)
     {
@@ -65,20 +55,5 @@ public readonly struct NativeHashSet<T> : IEquatable<NativeHashSet<T>>
     public void Destroy()
     {
         _items.Destroy();
-    }
-
-    public bool Equals(NativeHashSet<T> other)
-    {
-        return _items == other._items;
-    }
-
-    public override bool Equals(object? obj)
-    {
-        return obj is NativeHashSet<T> other && Equals(other);
-    }
-
-    public override int GetHashCode()
-    {
-        return _items.GetHashCode();
     }
 }

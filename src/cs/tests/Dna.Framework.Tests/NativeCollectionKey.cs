@@ -3,15 +3,18 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-internal readonly record struct NativeCollectionKey(int Value, int Hash)
+internal readonly struct NativeCollectionKey(int value, int hash) : IHashKey<NativeCollectionKey>
 {
-    public bool Equals(NativeCollectionKey other)
+    private readonly int _value = value;
+    private readonly int _hash = hash;
+
+    public static bool AreEqual(in NativeCollectionKey left, in NativeCollectionKey right)
     {
-        return Value == other.Value;
+        return left._value == right._value;
     }
 
-    public override int GetHashCode()
+    public static ulong GetHash(in NativeCollectionKey key)
     {
-        return Hash;
+        return (ulong)key._hash;
     }
 }

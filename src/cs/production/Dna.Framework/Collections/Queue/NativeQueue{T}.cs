@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly unsafe struct NativeQueue<T> : IEquatable<NativeQueue<T>>
+public readonly unsafe struct NativeQueue<T>
     where T : unmanaged
 {
     private readonly MemoryAllocator _allocator;
@@ -38,16 +38,6 @@ public readonly unsafe struct NativeQueue<T> : IEquatable<NativeQueue<T>>
     }
 
     private T* Items => (T*)State.Data.Address;
-
-    public static bool operator ==(NativeQueue<T> left, NativeQueue<T> right)
-    {
-        return left.Equals(right);
-    }
-
-    public static bool operator !=(NativeQueue<T> left, NativeQueue<T> right)
-    {
-        return !left.Equals(right);
-    }
 
     public bool Enqueue(in T item)
     {
@@ -136,21 +126,6 @@ public readonly unsafe struct NativeQueue<T> : IEquatable<NativeQueue<T>>
             _allocator.Free(State.Data);
             _allocator.Free(header);
         }
-    }
-
-    public bool Equals(NativeQueue<T> other)
-    {
-        return _state == other._state;
-    }
-
-    public override bool Equals(object? obj)
-    {
-        return obj is NativeQueue<T> other && Equals(other);
-    }
-
-    public override int GetHashCode()
-    {
-        return ((nint)_state).GetHashCode();
     }
 
     private static int GetSlot(

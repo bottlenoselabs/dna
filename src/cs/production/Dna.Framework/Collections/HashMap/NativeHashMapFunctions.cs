@@ -18,14 +18,13 @@ internal static unsafe class NativeHashMapFunctions
         return slots * entrySize > int.MaxValue ? 0 : (int)slots;
     }
 
-    public static uint Hash(int hashCode)
+    public static uint Mix(ulong hash)
     {
-        var hash = (uint)hashCode;
-        hash ^= hash >> 16;
-        hash *= 0x7FEB352D;
-        hash ^= hash >> 15;
-        hash *= 0x846CA68B;
-        hash ^= hash >> 16;
-        return hash;
+        hash ^= hash >> 33;
+        hash *= 0xFF51AFD7ED558CCD;
+        hash ^= hash >> 33;
+        hash *= 0xC4CEB9FE1A85EC53;
+        hash ^= hash >> 33;
+        return (uint)hash;
     }
 }

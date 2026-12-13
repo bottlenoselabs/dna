@@ -90,7 +90,7 @@ public sealed class NativeArrayTests
         Assert.True(copy.Add(7));
 
         Assert.Equal(1, items.Count);
-        Assert.Equal(items, copy);
+        Assert.Equal(7, items[0]);
         items.Destroy();
     }
 

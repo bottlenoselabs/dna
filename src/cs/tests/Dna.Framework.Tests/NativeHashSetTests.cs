@@ -10,7 +10,7 @@ public sealed class NativeHashSetTests
     [Fact]
     public void AnItemIsInTheSetOnce()
     {
-        var set = NativeHashSet.Create<int>(Memory.Allocator);
+        var set = NativeHashSet.Create<int, HashKey<int>>(Memory.Allocator);
 
         Assert.True(set.Add(3));
         Assert.False(set.Add(3));
@@ -27,7 +27,7 @@ public sealed class NativeHashSetTests
     [Fact]
     public void ForeachGivesEachItem()
     {
-        var set = NativeHashSet.Create<int>(Memory.Allocator, 1);
+        var set = NativeHashSet.Create<int, HashKey<int>>(Memory.Allocator, 1);
         for (var i = 0; i < 100; i++)
         {
             Assert.True(set.Add(i));
@@ -44,9 +44,21 @@ public sealed class NativeHashSetTests
     }
 
     [Fact]
+    public void ANameIsInTheSetOnce()
+    {
+        var set = NativeHashSet.Create<StringName>(Memory.Allocator);
+
+        Assert.True(set.Add("Player"u8));
+        Assert.False(set.Add("Player"u8));
+        Assert.True(set.Contains("Player"u8));
+        Assert.False(set.Contains("Enemy"u8));
+        set.Destroy();
+    }
+
+    [Fact]
     public void UsingASetMakesNoGarbage()
     {
-        var set = NativeHashSet.Create<int>(Memory.Allocator);
+        var set = NativeHashSet.Create<int, HashKey<int>>(Memory.Allocator);
         Use(set);
 
         var before = GC.GetAllocatedBytesForCurrentThread();
@@ -61,7 +73,7 @@ public sealed class NativeHashSetTests
         set.Destroy();
     }
 
-    private static int Use(NativeHashSet<int> set)
+    private static int Use(NativeHashSet<int, HashKey<int>> set)
     {
         for (var i = 0; i < 64; i++)
         {

@@ -7,7 +7,7 @@ namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
 [AllowCopy]
-public struct StringName : IEquatable<StringName>, IUtf8SpanFormattable
+public struct StringName : IEquatable<StringName>, IHashKey<StringName>, IUtf8SpanFormattable
 {
     public const int MaximumLength = 31;
 
@@ -43,6 +43,16 @@ public struct StringName : IEquatable<StringName>, IUtf8SpanFormattable
     public static bool operator !=(StringName left, StringName right)
     {
         return !left.Equals(right);
+    }
+
+    static bool IHashKey<StringName>.AreEqual(in StringName left, in StringName right)
+    {
+        return left.AsUtf8().SequenceEqual(right.AsUtf8());
+    }
+
+    static ulong IHashKey<StringName>.GetHash(in StringName key)
+    {
+        return StringUtf8.GetHash(key.AsUtf8());
     }
 
     [UnscopedRef]

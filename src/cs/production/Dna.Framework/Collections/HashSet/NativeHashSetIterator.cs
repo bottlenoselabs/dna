@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
 public ref struct NativeHashSetIterator<T>
-    where T : unmanaged, IEquatable<T>
+    where T : unmanaged
 {
     private NativeHashMapIterator<T, NativeHashSetValue> _entries;
 

@@ -12,8 +12,19 @@ public static unsafe class NativeHashMap
         MemoryAllocator allocator,
         int capacity = DefaultCapacity,
         MemoryCallSite callSite = default)
-        where TKey : unmanaged, IEquatable<TKey>
+        where TKey : unmanaged, IHashKey<TKey>
         where TValue : unmanaged
+    {
+        return new NativeHashMap<TKey, TValue>(Create<TKey, TValue, TKey>(allocator, capacity, callSite));
+    }
+
+    public static NativeHashMap<TKey, TValue, THashKey> Create<TKey, TValue, THashKey>(
+        MemoryAllocator allocator,
+        int capacity = DefaultCapacity,
+        MemoryCallSite callSite = default)
+        where TKey : unmanaged
+        where TValue : unmanaged
+        where THashKey : unmanaged, IHashKey<TKey>
     {
         var slots = NativeHashMapFunctions.GetSlotCount(capacity, sizeof(NativeHashMapEntry<TKey, TValue>));
         if (capacity < 0 || slots == 0)
@@ -40,6 +51,6 @@ public static unsafe class NativeHashMap
         state->Data = data;
         state->Count = 0;
         state->Capacity = slots;
-        return new NativeHashMap<TKey, TValue>(allocator, state);
+        return new NativeHashMap<TKey, TValue, THashKey>(allocator, state);
     }
 }

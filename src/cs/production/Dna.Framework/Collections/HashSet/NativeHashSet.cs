@@ -12,8 +12,18 @@ public static class NativeHashSet
         MemoryAllocator allocator,
         int capacity = DefaultCapacity,
         MemoryCallSite callSite = default)
-        where T : unmanaged, IEquatable<T>
+        where T : unmanaged, IHashKey<T>
     {
-        return new NativeHashSet<T>(NativeHashMap.Create<T, NativeHashSetValue>(allocator, capacity, callSite));
+        return new NativeHashSet<T>(NativeHashMap.Create<T, NativeHashSetValue, T>(allocator, capacity, callSite));
+    }
+
+    public static NativeHashSet<T, THashKey> Create<T, THashKey>(
+        MemoryAllocator allocator,
+        int capacity = DefaultCapacity,
+        MemoryCallSite callSite = default)
+        where T : unmanaged
+        where THashKey : unmanaged, IHashKey<T>
+    {
+        return new NativeHashSet<T, THashKey>(NativeHashMap.Create<T, NativeHashSetValue, THashKey>(allocator, capacity, callSite));
     }
 }

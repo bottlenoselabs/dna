@@ -64,8 +64,8 @@ public sealed class NativeCollectionCheckTests : IDisposable
         Assert.False(NativeArrayFixed.Create<int>(Memory.Allocator, -1).IsAlive);
         Assert.False(NativeArrayDynamic.Create<int>(Memory.Allocator, -1).IsAlive);
         Assert.False(NativeQueue.Create<int>(Memory.Allocator, -1).IsAlive);
-        Assert.False(NativeHashMap.Create<int, int>(Memory.Allocator, -1).IsAlive);
-        Assert.False(NativeHashSet.Create<int>(Memory.Allocator, -1).IsAlive);
+        Assert.False(NativeHashMap.Create<int, int, HashKey<int>>(Memory.Allocator, -1).IsAlive);
+        Assert.False(NativeHashSet.Create<int, HashKey<int>>(Memory.Allocator, -1).IsAlive);
 
         Assert.Equal(5, LogMessages.Messages.Count);
     }
@@ -76,8 +76,8 @@ public sealed class NativeCollectionCheckTests : IDisposable
         _ = Assert.Throws<NullReferenceException>(static () => default(NativeArrayFixed<int>).Add(1));
         _ = Assert.Throws<NullReferenceException>(static () => default(NativeArrayDynamic<int>).Add(1));
         _ = Assert.Throws<NullReferenceException>(static () => default(NativeQueue<int>).Enqueue(1));
-        _ = Assert.Throws<NullReferenceException>(static () => default(NativeHashMap<int, int>).Set(1, 1));
-        _ = Assert.Throws<NullReferenceException>(static () => default(NativeHashSet<int>).Add(1));
+        _ = Assert.Throws<NullReferenceException>(static () => default(NativeHashMap<int, int, HashKey<int>>).Set(1, 1));
+        _ = Assert.Throws<NullReferenceException>(static () => default(NativeHashSet<int, HashKey<int>>).Add(1));
 
         Assert.All(LogMessages.Messages, static message => Assert.Contains("was used before it was made", message, StringComparison.Ordinal));
         Assert.NotEmpty(LogMessages.Messages);
@@ -89,8 +89,8 @@ public sealed class NativeCollectionCheckTests : IDisposable
         default(NativeArrayFixed<int>).Destroy();
         default(NativeArrayDynamic<int>).Destroy();
         default(NativeQueue<int>).Destroy();
-        default(NativeHashMap<int, int>).Destroy();
-        default(NativeHashSet<int>).Destroy();
+        default(NativeHashMap<int, int, HashKey<int>>).Destroy();
+        default(NativeHashSet<int, HashKey<int>>).Destroy();
 
         Assert.Empty(LogMessages.Messages);
     }
@@ -101,8 +101,8 @@ public sealed class NativeCollectionCheckTests : IDisposable
         var allocator = Memory.CreateAllocator(Memory.EngineBudget, "Collections"u8);
         var array = NativeArrayDynamic.Create<int>(allocator, 1);
         var queue = NativeQueue.Create<int>(allocator, 1);
-        var map = NativeHashMap.Create<int, int>(allocator, 1);
-        var set = NativeHashSet.Create<int>(allocator, 1);
+        var map = NativeHashMap.Create<int, int, HashKey<int>>(allocator, 1);
+        var set = NativeHashSet.Create<int, HashKey<int>>(allocator, 1);
         for (var i = 0; i < 100; i++)
         {
             Assert.True(array.Add(i));
