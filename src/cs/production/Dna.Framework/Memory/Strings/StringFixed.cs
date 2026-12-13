@@ -4,20 +4,18 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly unsafe struct StringDynamicSize : IEquatable<StringDynamicSize>, IUtf8SpanFormattable
+public readonly unsafe struct StringFixed : IEquatable<StringFixed>, IUtf8SpanFormattable
 {
-    public const int DefaultCapacity = 32;
-
     private readonly MemoryAllocator _allocator;
-    private readonly StringDynamicSizeState* _state;
+    private readonly StringFixedState* _state;
 
-    private StringDynamicSize(MemoryAllocator allocator, StringDynamicSizeState* state)
+    private StringFixed(MemoryAllocator allocator, StringFixedState* state)
     {
         _allocator = allocator;
         _state = state;
     }
 
-    public int Capacity => State.Data.Length;
+    public int Capacity => State.Block.Length - sizeof(StringFixedState);
 
     public int Length => State.Length;
 
@@ -25,63 +23,57 @@ public readonly unsafe struct StringDynamicSize : IEquatable<StringDynamicSize>,
 
     public bool IsAlive => _state != null && _allocator.IsAlive;
 
-    private ref StringDynamicSizeState State
+    private ref StringFixedState State
     {
         get
         {
             if (Checks.IsEnabled && _state == null)
             {
-                Checks.Fail("A StringDynamicSize was used before it was made, or after making it failed."u8);
+                Checks.Fail("A StringFixed was used before it was made, or after making it failed."u8);
             }
 
             return ref *_state;
         }
     }
 
-    public static bool operator ==(in StringDynamicSize left, in StringDynamicSize right)
+    private byte* Bytes => State.Block.Address + sizeof(StringFixedState);
+
+    public static bool operator ==(in StringFixed left, in StringFixed right)
     {
         return left.AsUtf8().SequenceEqual(right.AsUtf8());
     }
 
-    public static bool operator !=(in StringDynamicSize left, in StringDynamicSize right)
+    public static bool operator !=(in StringFixed left, in StringFixed right)
     {
         return !left.AsUtf8().SequenceEqual(right.AsUtf8());
     }
 
-    public static StringDynamicSize Create(
+    public static StringFixed Create(
         MemoryAllocator allocator,
-        int capacity = DefaultCapacity,
+        int capacity,
         MemoryCallSite callSite = default)
     {
-        if (capacity < 0)
+        if (capacity < 0 || capacity > int.MaxValue - sizeof(StringFixedState))
         {
-            Checks.Fail("A StringDynamicSize was asked for a capacity of {0} bytes at {1}."u8, capacity, callSite);
+            Checks.Fail("A StringFixed was asked for a capacity of {0} bytes at {1}."u8, capacity, callSite);
             return default;
         }
 
-        var header = allocator.Allocate(sizeof(StringDynamicSizeState), MemoryAllocator.DefaultAlignment, callSite);
-        if (header.IsEmpty)
+        var block = allocator.Allocate(capacity + sizeof(StringFixedState), MemoryAllocator.DefaultAlignment, callSite);
+        if (block.IsEmpty)
         {
             return default;
         }
 
-        var data = allocator.Allocate(Math.Max(capacity, 1), 1, callSite);
-        if (data.IsEmpty)
-        {
-            allocator.Free(header, callSite);
-            return default;
-        }
-
-        var state = (StringDynamicSizeState*)header.Address;
-        state->Header = header;
-        state->Data = data;
+        var state = (StringFixedState*)block.Address;
+        state->Block = block;
         state->Length = 0;
-        return new StringDynamicSize(allocator, state);
+        return new StringFixed(allocator, state);
     }
 
     public ReadOnlySpan<byte> AsUtf8()
     {
-        return new ReadOnlySpan<byte>(State.Data.Address, State.Length);
+        return new ReadOnlySpan<byte>(Bytes, State.Length);
     }
 
     public void Clear()
@@ -91,24 +83,14 @@ public readonly unsafe struct StringDynamicSize : IEquatable<StringDynamicSize>,
 
     public bool Append(ReadOnlySpan<byte> utf8)
     {
-        var original = State.Data;
-        _ = Reserve(utf8.Length, original);
         var length = StringUtf8.Write(utf8, GetFree(), out var isWhole);
-        FreeIfReplaced(original);
         return Advance(length, isWhole);
     }
 
     public bool Append<T>(T value, ReadOnlySpan<char> format = default)
         where T : IUtf8SpanFormattable
     {
-        var original = State.Data;
         var length = StringUtf8.Write(value, format, GetFree(), out var isWhole);
-        while (!isWhole && Reserve(Math.Max(Capacity, DefaultCapacity), original))
-        {
-            length = StringUtf8.Write(value, format, GetFree(), out isWhole);
-        }
-
-        FreeIfReplaced(original);
         return Advance(length, isWhole);
     }
 
@@ -156,7 +138,7 @@ public readonly unsafe struct StringDynamicSize : IEquatable<StringDynamicSize>,
         return AppendFormat(template, 4, value0, value1, value2, value3);
     }
 
-    public bool Equals(StringDynamicSize other)
+    public bool Equals(StringFixed other)
     {
         return AsUtf8().SequenceEqual(other.AsUtf8());
     }
@@ -183,43 +165,8 @@ public readonly unsafe struct StringDynamicSize : IEquatable<StringDynamicSize>,
     {
         if (IsAlive)
         {
-            var header = State.Header;
-            _allocator.Free(State.Data);
-            _allocator.Free(header);
-        }
-    }
-
-    private bool Reserve(int count, in MemoryBlock original)
-    {
-        ref var state = ref State;
-        var needed = (long)state.Length + count;
-        if (needed <= state.Data.Length)
-        {
-            return true;
-        }
-
-        var capacity = (int)Math.Min(Math.Max(needed, (long)state.Data.Length * 2), int.MaxValue);
-        var data = _allocator.Allocate(capacity, 1);
-        if (data.IsEmpty)
-        {
-            return false;
-        }
-
-        new ReadOnlySpan<byte>(state.Data.Address, state.Length).CopyTo(data.Bytes);
-        if (state.Data.Address != original.Address)
-        {
-            _allocator.Free(state.Data);
-        }
-
-        state.Data = data;
-        return true;
-    }
-
-    private void FreeIfReplaced(in MemoryBlock original)
-    {
-        if (State.Data.Address != original.Address)
-        {
-            _allocator.Free(original);
+            var block = State.Block;
+            _allocator.Free(block);
         }
     }
 
@@ -235,21 +182,13 @@ public readonly unsafe struct StringDynamicSize : IEquatable<StringDynamicSize>,
         where T2 : IUtf8SpanFormattable
         where T3 : IUtf8SpanFormattable
     {
-        var original = State.Data;
-        _ = Reserve(template.Length, original);
         var length = StringUtf8.Format(GetFree(), template, valueCount, value0, value1, value2, value3, out var isWhole);
-        while (!isWhole && Reserve(Math.Max(Capacity, DefaultCapacity), original))
-        {
-            length = StringUtf8.Format(GetFree(), template, valueCount, value0, value1, value2, value3, out isWhole);
-        }
-
-        FreeIfReplaced(original);
         return Advance(length, isWhole);
     }
 
     private Span<byte> GetFree()
     {
-        return new Span<byte>(State.Data.Address + State.Length, State.Data.Length - State.Length);
+        return new Span<byte>(Bytes + State.Length, Capacity - State.Length);
     }
 
     private bool Advance(int length, bool isWhole)
@@ -257,7 +196,7 @@ public readonly unsafe struct StringDynamicSize : IEquatable<StringDynamicSize>,
         State.Length += length;
         if (!isWhole && Checks.IsEnabled)
         {
-            Checks.Fail("A StringDynamicSize of {0} bytes couldn't grow, as its allocator had no more memory, so the end of what was added to it is left out."u8, Capacity);
+            Checks.Fail("A StringFixed of {0} bytes is full, so the end of what was added to it is left out."u8, Capacity);
         }
 
         return isWhole;

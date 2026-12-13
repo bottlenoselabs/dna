@@ -3,8 +3,9 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal struct StringFixedSizeState
+internal struct StringDynamicState
 {
-    public MemoryBlock Block;
+    public MemoryBlock Header;
+    public MemoryBlock Data;
     public int Length;
 }
