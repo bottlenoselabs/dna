@@ -14,23 +14,21 @@ internal static unsafe class AppKit
     private const nint BackingStoreBuffered = 2;
     private const nint TabbingModeDisallowed = 2;
     private const nint AnyEvent = -1;
+    private const int MaximumWindowCount = 1;
 
     private static nint _application;
     private static nint _applicationDelegate;
     private static nint _windowDelegate;
     private static nint _runLoopMode;
     private static nint _distantPast;
-    private static nint _window;
-    private static nint _layer;
     private static bool _isQuitRequested;
-    private static bool _isCloseRequested;
     private static bool _isResized;
 
     public static bool IsInitialized => _application != 0;
 
     public static bool IsQuitRequested => _isQuitRequested;
 
-    public static bool IsCloseRequested => _isCloseRequested;
+    public static Pool<WindowState> Windows { get; private set; }
 
     public static Result Initialize()
     {
@@ -38,6 +36,12 @@ internal static unsafe class AppKit
             !ObjectiveC.LoadFramework("/System/Library/Frameworks/QuartzCore.framework/QuartzCore"u8))
         {
             return new Error(ErrorCode.NativeLibraryMissing, "AppKit or QuartzCore couldn't be loaded."u8);
+        }
+
+        Windows = Pool.Create<WindowState>(Memory.Allocator, MaximumWindowCount);
+        if (!Windows.IsAlive)
+        {
+            return new Error(ErrorCode.OutOfMemory, "There's no memory left to keep track of windows."u8);
         }
 
         var pool = ObjectiveC.PushAutoreleasePool();
@@ -55,6 +59,16 @@ internal static unsafe class AppKit
 
     public static void Shutdown()
     {
+        if (Windows.IsAlive)
+        {
+            foreach (var entry in Windows)
+            {
+                DestroyWindow(entry.Handle);
+            }
+        }
+
+        Windows.Destroy();
+        Windows = default;
         ObjectiveC.SendVoid(_application, Selectors.SetDelegate, 0);
         Objects.Release(_distantPast);
         Objects.Release(_runLoopMode);
@@ -86,7 +100,10 @@ internal static unsafe class AppKit
         if (_isResized)
         {
             _isResized = false;
-            UpdateDrawableSize();
+            foreach (var entry in Windows)
+            {
+                UpdateDrawableSize(entry.Value);
+            }
         }
 
         ObjectiveC.PopAutoreleasePool(pool);
@@ -94,7 +111,7 @@ internal static unsafe class AppKit
 
     public static Result<Window> CreateWindow(scoped in WindowOptions options)
     {
-        if (_window != 0)
+        if (Windows.Count == Windows.Capacity)
         {
             return new Error(ErrorCode.NotSupported, "DNA Graphics has one window for now."u8);
         }
@@ -103,58 +120,42 @@ internal static unsafe class AppKit
         var contentRectangle = new CGRect { Width = options.Width, Height = options.Height };
         var style = StyleTitled | StyleClosable | StyleMiniaturizable | StyleResizable;
         var allocated = ObjectiveC.Send(ObjectiveC.Class("NSWindow"u8), Selectors.Alloc);
-        _window = ObjectiveC.Send(allocated, Selectors.InitWithContentRectStyleMaskBackingDefer, contentRectangle, style, BackingStoreBuffered, 0);
-        ObjectiveC.SendVoid(_window, Selectors.SetReleasedWhenClosed, 0);
+        var window = ObjectiveC.Send(allocated, Selectors.InitWithContentRectStyleMaskBackingDefer, contentRectangle, style, BackingStoreBuffered, 0);
+        ObjectiveC.SendVoid(window, Selectors.SetReleasedWhenClosed, 0);
         var title = Objects.CreateString(options.Title);
-        ObjectiveC.SendVoid(_window, Selectors.SetTitle, title);
+        ObjectiveC.SendVoid(window, Selectors.SetTitle, title);
         Objects.Release(title);
-        ObjectiveC.SendVoid(_window, Selectors.SetTabbingMode, TabbingModeDisallowed);
-        ObjectiveC.SendVoid(_window, Selectors.SetDelegate, _windowDelegate);
-        _layer = Objects.Retain(ObjectiveC.Send(ObjectiveC.Class("CAMetalLayer"u8), Selectors.Layer));
-        var contentView = ObjectiveC.Send(_window, Selectors.ContentView);
-        ObjectiveC.SendVoid(contentView, Selectors.SetLayer, _layer);
+        ObjectiveC.SendVoid(window, Selectors.SetTabbingMode, TabbingModeDisallowed);
+        ObjectiveC.SendVoid(window, Selectors.SetDelegate, _windowDelegate);
+        var layer = Objects.Retain(ObjectiveC.Send(ObjectiveC.Class("CAMetalLayer"u8), Selectors.Layer));
+        var contentView = ObjectiveC.Send(window, Selectors.ContentView);
+        ObjectiveC.SendVoid(contentView, Selectors.SetLayer, layer);
         ObjectiveC.SendVoid(contentView, Selectors.SetWantsLayer, 1);
-        UpdateDrawableSize();
-        ObjectiveC.SendVoid(_window, Selectors.Center);
-        ObjectiveC.SendVoid(_window, Selectors.MakeKeyAndOrderFront, 0);
+        UpdateDrawableSize(new WindowState { Window = window, Layer = layer });
+        ObjectiveC.SendVoid(window, Selectors.Center);
+        ObjectiveC.SendVoid(window, Selectors.MakeKeyAndOrderFront, 0);
         ObjectiveC.SendVoid(_application, Selectors.Activate);
         ObjectiveC.PopAutoreleasePool(pool);
-        _isCloseRequested = false;
-        return new Window(_window);
+        return new Window(Windows.Add(new WindowState { Window = window, Layer = layer }));
     }
 
-    public static nint GetLayer(nint window)
+    public static void DestroyWindow(Handle<WindowState> handle)
     {
-        return window != 0 && window == _window ? _layer : 0;
+        ref var state = ref Windows.Get(handle);
+        ObjectiveC.SendVoid(state.Window, Selectors.SetDelegate, 0);
+        ObjectiveC.SendVoid(state.Window, Selectors.Close);
+        Objects.Release(state.Window);
+        Objects.Release(state.Layer);
+        _ = Windows.Remove(handle);
     }
 
-    public static void DestroyWindow(nint window)
+    private static void UpdateDrawableSize(in WindowState state)
     {
-        if (window == 0 || window != _window)
-        {
-            return;
-        }
-
-        ObjectiveC.SendVoid(_window, Selectors.SetDelegate, 0);
-        ObjectiveC.SendVoid(_window, Selectors.Close);
-        Objects.Release(_window);
-        Objects.Release(_layer);
-        _window = 0;
-        _layer = 0;
-    }
-
-    private static void UpdateDrawableSize()
-    {
-        if (_window == 0)
-        {
-            return;
-        }
-
-        var contentView = ObjectiveC.Send(_window, Selectors.ContentView);
+        var contentView = ObjectiveC.Send(state.Window, Selectors.ContentView);
         var frame = ObjectiveC.SendRectangle(contentView, Selectors.Frame);
-        var scale = ObjectiveC.SendDouble(_window, Selectors.BackingScaleFactor);
-        ObjectiveC.SendVoid(_layer, Selectors.SetContentsScale, scale);
-        ObjectiveC.SendVoid(_layer, Selectors.SetDrawableSize, new CGSize { Width = frame.Width * scale, Height = frame.Height * scale });
+        var scale = ObjectiveC.SendDouble(state.Window, Selectors.BackingScaleFactor);
+        ObjectiveC.SendVoid(state.Layer, Selectors.SetContentsScale, scale);
+        ObjectiveC.SendVoid(state.Layer, Selectors.SetDrawableSize, new CGSize { Width = frame.Width * scale, Height = frame.Height * scale });
     }
 
     private static void CreateMenus()
@@ -215,7 +216,14 @@ internal static unsafe class AppKit
         nint selector,
         nint sender)
     {
-        _isCloseRequested = true;
+        foreach (var entry in Windows)
+        {
+            if (entry.Value.Window == sender)
+            {
+                entry.Value.IsCloseRequested = true;
+            }
+        }
+
         return 0;
     }
 

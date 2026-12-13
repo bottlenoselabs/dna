@@ -19,5 +19,6 @@ public enum ErrorCode
     OutOfRange,
     Destroyed,
     NotFound,
-    OutOfMemory
+    OutOfMemory,
+    NotInitialized
 }

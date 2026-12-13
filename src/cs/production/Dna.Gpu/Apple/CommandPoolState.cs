@@ -3,7 +3,6 @@
 
 namespace bottlenoselabs.Dna.Gpu.Apple;
 
-[StructLayout(LayoutKind.Sequential)]
 internal struct CommandPoolState
 {
     public nint Allocator;

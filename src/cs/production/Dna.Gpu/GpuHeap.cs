@@ -8,44 +8,55 @@ namespace bottlenoselabs.Dna.Gpu;
 [PublicAPI]
 public readonly unsafe struct GpuHeap
 {
-    private readonly HeapState* _state;
+    private readonly Handle<HeapState> _handle;
 
-    internal GpuHeap(HeapState* state)
+    internal GpuHeap(Handle<HeapState> handle)
     {
-        _state = state;
+        _handle = handle;
     }
 
-    public bool IsCreated => _state != null;
+    public bool IsAlive => Gpu.Heaps.IsAlive && Gpu.Heaps.Contains(_handle);
 
-    public ulong GpuAddress => _state->GpuAddress;
+    public ulong GpuAddress => State.GpuAddress;
 
-    public long Size => _state->Size;
+    public long Size => State.Size;
+
+    private ref HeapState State
+    {
+        get
+        {
+            if (!IsAlive)
+            {
+                Checks.Fail("A GpuHeap was used after it was destroyed, or before it was made."u8);
+                return ref Unsafe.NullRef<HeapState>();
+            }
+
+            return ref Gpu.Heaps.Get(_handle);
+        }
+    }
 
     public ref T Get<T>(long offset)
         where T : unmanaged
     {
-        return ref Unsafe.AsRef<T>(_state->CpuAddress + offset);
+        return ref Unsafe.AsRef<T>(State.CpuAddress + offset);
     }
 
     public Span<T> GetSpan<T>(long offset, int count)
         where T : unmanaged
     {
-        return new Span<T>(_state->CpuAddress + offset, count);
+        return new Span<T>(State.CpuAddress + offset, count);
     }
 
     public ulong GpuAddressAt(long offset)
     {
-        return _state->GpuAddress + (ulong)offset;
+        return State.GpuAddress + (ulong)offset;
     }
 
     public void Destroy()
     {
-        if (_state == null)
+        if (Gpu.Remove(Gpu.Heaps, _handle, out var state))
         {
-            return;
+            Gpu.DestroyAllocation(state.Buffer);
         }
-
-        Gpu.DestroyAllocation(_state->Buffer);
-        NativeMemory.Free(_state);
     }
 }

@@ -6,38 +6,50 @@ using bottlenoselabs.Dna.Gpu.Apple;
 namespace bottlenoselabs.Dna.Gpu;
 
 [PublicAPI]
-public readonly unsafe struct GpuCommandPool
+public readonly struct GpuCommandPool
 {
-    private readonly CommandPoolState* _state;
+    private readonly Handle<CommandPoolState> _handle;
 
-    internal GpuCommandPool(CommandPoolState* state)
+    internal GpuCommandPool(Handle<CommandPoolState> handle)
     {
-        _state = state;
+        _handle = handle;
     }
 
-    public bool IsCreated => _state != null;
+    public bool IsAlive => Gpu.CommandPools.IsAlive && Gpu.CommandPools.Contains(_handle);
+
+    private ref CommandPoolState State
+    {
+        get
+        {
+            if (!IsAlive)
+            {
+                Checks.Fail("A GpuCommandPool was used after it was destroyed, or before it was made."u8);
+                return ref Unsafe.NullRef<CommandPoolState>();
+            }
+
+            return ref Gpu.CommandPools.Get(_handle);
+        }
+    }
 
     public void Reset()
     {
-        ObjectiveC.SendVoid(_state->Allocator, Selectors.Reset);
+        ObjectiveC.SendVoid(State.Allocator, Selectors.Reset);
     }
 
     public GpuCommands Begin()
     {
-        ObjectiveC.SendVoid(_state->CommandBuffer, Selectors.BeginCommandBufferWithAllocator, _state->Allocator);
-        return new GpuCommands(_state);
+        ref var state = ref State;
+        ObjectiveC.SendVoid(state.CommandBuffer, Selectors.BeginCommandBufferWithAllocator, state.Allocator);
+        return new GpuCommands(_handle);
     }
 
     public void Destroy()
     {
-        if (_state == null)
+        if (Gpu.Remove(Gpu.CommandPools, _handle, out var state))
         {
-            return;
+            Objects.Release(state.ArgumentTable);
+            Objects.Release(state.CommandBuffer);
+            Objects.Release(state.Allocator);
         }
-
-        Objects.Release(_state->ArgumentTable);
-        Objects.Release(_state->CommandBuffer);
-        Objects.Release(_state->Allocator);
-        NativeMemory.Free(_state);
     }
 }

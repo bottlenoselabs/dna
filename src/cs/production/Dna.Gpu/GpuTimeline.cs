@@ -1,6 +1,8 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using bottlenoselabs.Dna.Gpu.Apple;
+
 namespace bottlenoselabs.Dna.Gpu;
 
 [PublicAPI]
@@ -8,24 +10,43 @@ public readonly struct GpuTimeline
 {
     private const ulong WaitForeverMilliseconds = ulong.MaxValue;
 
-    internal GpuTimeline(nint handle)
+    private readonly Handle<TimelineState> _handle;
+
+    internal GpuTimeline(Handle<TimelineState> handle)
     {
-        Handle = handle;
+        _handle = handle;
     }
 
-    public bool IsCreated => Handle != 0;
+    public bool IsAlive => Gpu.Timelines.IsAlive && Gpu.Timelines.Contains(_handle);
 
-    public ulong CompletedValue => (ulong)ObjectiveC.Send(Handle, Selectors.SignaledValue);
+    public ulong CompletedValue => (ulong)ObjectiveC.Send(SharedEvent, Selectors.SignaledValue);
 
-    internal nint Handle { get; }
+    internal nint SharedEvent => State.SharedEvent;
+
+    private ref TimelineState State
+    {
+        get
+        {
+            if (!IsAlive)
+            {
+                Checks.Fail("A GpuTimeline was used after it was destroyed, or before it was made."u8);
+                return ref Unsafe.NullRef<TimelineState>();
+            }
+
+            return ref Gpu.Timelines.Get(_handle);
+        }
+    }
 
     public void Wait(ulong value)
     {
-        _ = ObjectiveC.SendByte(Handle, Selectors.WaitUntilSignaledValueTimeoutMS, (nint)value, unchecked((nint)WaitForeverMilliseconds));
+        _ = ObjectiveC.SendByte(SharedEvent, Selectors.WaitUntilSignaledValueTimeoutMS, (nint)value, unchecked((nint)WaitForeverMilliseconds));
     }
 
     public void Destroy()
     {
-        Objects.Release(Handle);
+        if (Gpu.Remove(Gpu.Timelines, _handle, out var state))
+        {
+            Objects.Release(state.SharedEvent);
+        }
     }
 }

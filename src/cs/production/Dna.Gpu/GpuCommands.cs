@@ -6,7 +6,7 @@ using bottlenoselabs.Dna.Gpu.Apple;
 namespace bottlenoselabs.Dna.Gpu;
 
 [PublicAPI]
-public readonly unsafe struct GpuCommands
+public readonly struct GpuCommands
 {
     private const nint LoadActionClear = 2;
     private const nint StoreActionStore = 1;
@@ -14,52 +14,69 @@ public readonly unsafe struct GpuCommands
     private const nint PrimitiveTriangle = 3;
     private const nint RootArgumentIndex = 0;
 
-    private readonly CommandPoolState* _state;
+    private readonly Handle<CommandPoolState> _handle;
 
-    internal GpuCommands(CommandPoolState* state)
+    internal GpuCommands(Handle<CommandPoolState> handle)
     {
-        _state = state;
+        _handle = handle;
     }
 
-    internal nint CommandBuffer => _state->CommandBuffer;
+    internal nint CommandBuffer => State.CommandBuffer;
+
+    private ref CommandPoolState State
+    {
+        get
+        {
+            if (!Gpu.CommandPools.IsAlive || !Gpu.CommandPools.Contains(_handle))
+            {
+                Checks.Fail("GpuCommands were used after their GpuCommandPool was destroyed, or before they were begun."u8);
+                return ref Unsafe.NullRef<CommandPoolState>();
+            }
+
+            return ref Gpu.CommandPools.Get(_handle);
+        }
+    }
 
     public void BeginRenderPass(in GpuRenderPass renderPass)
     {
+        ref var state = ref State;
         var pool = ObjectiveC.PushAutoreleasePool();
         var descriptor = Objects.New("MTL4RenderPassDescriptor"u8);
         var colorAttachments = ObjectiveC.Send(descriptor, Selectors.ColorAttachments);
         var colorAttachment = ObjectiveC.Send(colorAttachments, Selectors.ObjectAtIndexedSubscript, 0);
-        ObjectiveC.SendVoid(colorAttachment, Selectors.SetTexture, renderPass.ColorTarget.Handle);
+        ObjectiveC.SendVoid(colorAttachment, Selectors.SetTexture, renderPass.ColorTarget.Texture);
         ObjectiveC.SendVoid(colorAttachment, Selectors.SetLoadAction, LoadActionClear);
         ObjectiveC.SendVoid(colorAttachment, Selectors.SetStoreAction, StoreActionStore);
         var clearColor = renderPass.ClearColor;
         MetalMessages.SendVoid(colorAttachment, Selectors.SetClearColor, new MTLClearColor { Red = clearColor.X, Green = clearColor.Y, Blue = clearColor.Z, Alpha = clearColor.W });
-        _state->Encoder = Objects.Retain(ObjectiveC.Send(_state->CommandBuffer, Selectors.RenderCommandEncoderWithDescriptor, descriptor));
+        state.Encoder = Objects.Retain(ObjectiveC.Send(state.CommandBuffer, Selectors.RenderCommandEncoderWithDescriptor, descriptor));
         Objects.Release(descriptor);
         ObjectiveC.PopAutoreleasePool(pool);
-        ObjectiveC.SendVoid(_state->Encoder, Selectors.SetArgumentTableAtStages, _state->ArgumentTable, VertexAndFragmentStages);
+        ObjectiveC.SendVoid(state.Encoder, Selectors.SetArgumentTableAtStages, state.ArgumentTable, VertexAndFragmentStages);
     }
 
     public void BindPipeline(GpuPipeline pipeline)
     {
-        ObjectiveC.SendVoid(_state->Encoder, Selectors.SetRenderPipelineState, pipeline.Handle);
+        ObjectiveC.SendVoid(State.Encoder, Selectors.SetRenderPipelineState, pipeline.Pipeline);
     }
 
     public void Draw(ulong rootArguments, int vertexCount)
     {
-        ObjectiveC.SendVoid(_state->ArgumentTable, Selectors.SetAddressAtIndex, (nint)rootArguments, RootArgumentIndex);
-        ObjectiveC.SendVoid(_state->Encoder, Selectors.DrawPrimitivesVertexStartVertexCount, PrimitiveTriangle, 0, vertexCount);
+        ref var state = ref State;
+        ObjectiveC.SendVoid(state.ArgumentTable, Selectors.SetAddressAtIndex, (nint)rootArguments, RootArgumentIndex);
+        ObjectiveC.SendVoid(state.Encoder, Selectors.DrawPrimitivesVertexStartVertexCount, PrimitiveTriangle, 0, vertexCount);
     }
 
     public void EndRenderPass()
     {
-        ObjectiveC.SendVoid(_state->Encoder, Selectors.EndEncoding);
-        Objects.Release(_state->Encoder);
-        _state->Encoder = 0;
+        ref var state = ref State;
+        ObjectiveC.SendVoid(state.Encoder, Selectors.EndEncoding);
+        Objects.Release(state.Encoder);
+        state.Encoder = 0;
     }
 
     public void End()
     {
-        ObjectiveC.SendVoid(_state->CommandBuffer, Selectors.EndCommandBuffer);
+        ObjectiveC.SendVoid(State.CommandBuffer, Selectors.EndCommandBuffer);
     }
 }

@@ -14,6 +14,12 @@ public static unsafe class Gpu
     private const nint RenderTargetAndShaderReadUsage = 5;
     private const ulong WaitForeverMilliseconds = ulong.MaxValue;
 
+    private const int MaximumHeapCount = 1024;
+    private const int MaximumTextureCount = 16384;
+    private const int MaximumPipelineCount = 4096;
+    private const int MaximumTimelineCount = 256;
+    private const int MaximumCommandPoolCount = 256;
+
     private static nint _device;
     private static nint _queue;
     private static nint _compiler;
@@ -21,8 +27,19 @@ public static unsafe class Gpu
     private static nint _idleEvent;
     private static ulong _idleValue;
     private static nint _layer;
+    private static MemoryLock _lock;
 
     public static bool IsInitialized => _device != 0;
+
+    internal static Pool<HeapState> Heaps { get; private set; }
+
+    internal static Pool<TextureState> Textures { get; private set; }
+
+    internal static Pool<PipelineState> Pipelines { get; private set; }
+
+    internal static Pool<TimelineState> Timelines { get; private set; }
+
+    internal static Pool<CommandPoolState> CommandPools { get; private set; }
 
     public static Result Initialize(in GpuOptions options)
     {
@@ -32,13 +49,18 @@ public static unsafe class Gpu
             return Result.Success;
         }
 
+        if (!Memory.IsInitialized)
+        {
+            return new Error(ErrorCode.NotInitialized, "Initialize the memory before the GPU."u8);
+        }
+
         if (!OperatingSystem.IsMacOSVersionAtLeast(MacOSVersionWithMetal4))
         {
             return new Error(ErrorCode.NotSupported, "The GPU module needs macOS 26 or newer, for Metal 4."u8);
         }
 
         var pool = ObjectiveC.PushAutoreleasePool();
-        var isCreated = CreateDevice(options, out var error);
+        var isCreated = CreatePools(out var error) && CreateDevice(options, out error);
         ObjectiveC.PopAutoreleasePool(pool);
         if (!isCreated)
         {
@@ -55,6 +77,8 @@ public static unsafe class Gpu
         {
             WaitIdle();
         }
+
+        DestroyPools();
 
         if (_layer != 0)
         {
@@ -77,9 +101,11 @@ public static unsafe class Gpu
 
     public static void WaitIdle()
     {
-        _idleValue++;
-        ObjectiveC.SendVoid(_queue, Selectors.SignalEventValue, _idleEvent, (nint)_idleValue);
-        _ = ObjectiveC.SendByte(_idleEvent, Selectors.WaitUntilSignaledValueTimeoutMS, (nint)_idleValue, unchecked((nint)WaitForeverMilliseconds));
+        _lock.Enter();
+        var value = ++_idleValue;
+        ObjectiveC.SendVoid(_queue, Selectors.SignalEventValue, _idleEvent, (nint)value);
+        _lock.Exit();
+        _ = ObjectiveC.SendByte(_idleEvent, Selectors.WaitUntilSignaledValueTimeoutMS, (nint)value, unchecked((nint)WaitForeverMilliseconds));
     }
 
     public static Result<GpuHeap> CreateHeap(long size)
@@ -90,13 +116,21 @@ public static unsafe class Gpu
             return new Error(ErrorCode.OutOfMemory, "The GPU has no memory left for a heap of that size."u8);
         }
 
+        var handle = Add(Heaps, new HeapState
+        {
+            Buffer = buffer,
+            CpuAddress = (byte*)ObjectiveC.Send(buffer, Selectors.Contents),
+            GpuAddress = (ulong)ObjectiveC.Send(buffer, Selectors.GpuAddress),
+            Size = size
+        });
+        if (handle.IsNone)
+        {
+            Objects.Release(buffer);
+            return Error.Create(ErrorCode.OutOfRange, "There can be {0} GPU heaps at most."u8, MaximumHeapCount);
+        }
+
         AddAllocation(buffer);
-        var state = (HeapState*)NativeMemory.AllocZeroed((nuint)sizeof(HeapState));
-        state->Buffer = buffer;
-        state->CpuAddress = (byte*)ObjectiveC.Send(buffer, Selectors.Contents);
-        state->GpuAddress = (ulong)ObjectiveC.Send(buffer, Selectors.GpuAddress);
-        state->Size = size;
-        return new GpuHeap(state);
+        return new GpuHeap(handle);
     }
 
     public static Result<GpuTexture> CreateRenderTexture(
@@ -121,8 +155,15 @@ public static unsafe class Gpu
             return new Error(ErrorCode.OutOfMemory, "The GPU has no memory left for a texture of that size."u8);
         }
 
+        var handle = Add(Textures, new TextureState { Texture = texture });
+        if (handle.IsNone)
+        {
+            Objects.Release(texture);
+            return Error.Create(ErrorCode.OutOfRange, "There can be {0} GPU textures at most."u8, MaximumTextureCount);
+        }
+
         AddAllocation(texture);
-        return new GpuTexture(texture, isSwapchain: false);
+        return new GpuTexture(handle);
     }
 
     public static Result<GpuPipeline> CreatePipeline(scoped in GpuPipelineOptions options)
@@ -136,9 +177,19 @@ public static unsafe class Gpu
     public static Result<GpuTimeline> CreateTimeline()
     {
         var sharedEvent = ObjectiveC.Send(_device, Selectors.NewSharedEvent);
-        return sharedEvent == 0
-            ? new Error(ErrorCode.NativeFunctionFailed, "Metal couldn't create a shared event for a timeline."u8)
-            : new GpuTimeline(sharedEvent);
+        if (sharedEvent == 0)
+        {
+            return new Error(ErrorCode.NativeFunctionFailed, "Metal couldn't create a shared event for a timeline."u8);
+        }
+
+        var handle = Add(Timelines, new TimelineState { SharedEvent = sharedEvent });
+        if (handle.IsNone)
+        {
+            Objects.Release(sharedEvent);
+            return Error.Create(ErrorCode.OutOfRange, "There can be {0} GPU timelines at most."u8, MaximumTimelineCount);
+        }
+
+        return new GpuTimeline(handle);
     }
 
     public static Result<GpuCommandPool> CreateCommandPool()
@@ -150,19 +201,19 @@ public static unsafe class Gpu
         nint error = 0;
         var argumentTable = ObjectiveC.Send(_device, Selectors.NewArgumentTableWithDescriptorError, argumentTableDescriptor, (nint)(&error));
         Objects.Release(argumentTableDescriptor);
-        if (allocator != 0 && commandBuffer != 0 && argumentTable != 0)
+        var isCreated = allocator != 0 && commandBuffer != 0 && argumentTable != 0;
+        var handle = isCreated ? Add(CommandPools, new CommandPoolState { Allocator = allocator, CommandBuffer = commandBuffer, ArgumentTable = argumentTable }) : default;
+        if (!handle.IsNone)
         {
-            var state = (CommandPoolState*)NativeMemory.AllocZeroed((nuint)sizeof(CommandPoolState));
-            state->Allocator = allocator;
-            state->CommandBuffer = commandBuffer;
-            state->ArgumentTable = argumentTable;
-            return new GpuCommandPool(state);
+            return new GpuCommandPool(handle);
         }
 
         Objects.Release(argumentTable);
         Objects.Release(commandBuffer);
         Objects.Release(allocator);
-        return Objects.ToError(ErrorCode.NativeFunctionFailed, "Metal couldn't create a command pool"u8, error);
+        return isCreated
+            ? Error.Create(ErrorCode.OutOfRange, "There can be {0} GPU command pools at most."u8, MaximumCommandPoolCount)
+            : Objects.ToError(ErrorCode.NativeFunctionFailed, "Metal couldn't create a command pool"u8, error);
     }
 
     public static GpuSwapchainFrame Acquire()
@@ -177,7 +228,18 @@ public static unsafe class Gpu
         var texture = drawable == 0 ? 0 : ObjectiveC.Send(drawable, Selectors.Texture);
         var retainedDrawable = drawable == 0 ? 0 : Objects.Retain(drawable);
         ObjectiveC.PopAutoreleasePool(pool);
-        return new GpuSwapchainFrame(retainedDrawable, texture);
+        if (retainedDrawable == 0)
+        {
+            return default;
+        }
+
+        var handle = Add(Textures, new TextureState { Texture = texture, Drawable = retainedDrawable });
+        if (handle.IsNone)
+        {
+            Objects.Release(retainedDrawable);
+        }
+
+        return new GpuSwapchainFrame(handle);
     }
 
     public static void Submit(
@@ -186,7 +248,7 @@ public static unsafe class Gpu
         ulong completionValue)
     {
         Commit(commands);
-        ObjectiveC.SendVoid(_queue, Selectors.SignalEventValue, completion.Handle, (nint)completionValue);
+        ObjectiveC.SendVoid(_queue, Selectors.SignalEventValue, completion.SharedEvent, (nint)completionValue);
     }
 
     public static void SubmitAndPresent(
@@ -195,24 +257,123 @@ public static unsafe class Gpu
         in GpuTimeline completion,
         ulong completionValue)
     {
-        ObjectiveC.SendVoid(_queue, Selectors.WaitForDrawable, frame.Drawable);
+        var drawable = frame.Drawable;
+        ObjectiveC.SendVoid(_queue, Selectors.WaitForDrawable, drawable);
         Commit(commands);
-        ObjectiveC.SendVoid(_queue, Selectors.SignalEventValue, completion.Handle, (nint)completionValue);
-        ObjectiveC.SendVoid(_queue, Selectors.SignalDrawable, frame.Drawable);
-        ObjectiveC.SendVoid(frame.Drawable, Selectors.Present);
-        Objects.Release(frame.Drawable);
+        ObjectiveC.SendVoid(_queue, Selectors.SignalEventValue, completion.SharedEvent, (nint)completionValue);
+        ObjectiveC.SendVoid(_queue, Selectors.SignalDrawable, drawable);
+        ObjectiveC.SendVoid(drawable, Selectors.Present);
+        frame.Release();
+    }
+
+    internal static bool Remove<T>(
+        Pool<T> pool,
+        Handle<T> handle,
+        out T state)
+        where T : unmanaged
+    {
+        _lock.Enter();
+        var isRemoved = pool.IsAlive && pool.Contains(handle);
+        state = isRemoved ? pool.Get(handle) : default;
+        if (isRemoved)
+        {
+            _ = pool.Remove(handle);
+        }
+
+        _lock.Exit();
+        return isRemoved;
     }
 
     internal static void DestroyAllocation(nint allocation)
     {
-        if (allocation == 0)
-        {
-            return;
-        }
-
+        _lock.Enter();
         ObjectiveC.SendVoid(_residencySet, Selectors.RemoveAllocation, allocation);
         ObjectiveC.SendVoid(_residencySet, Selectors.Commit);
+        _lock.Exit();
         Objects.Release(allocation);
+    }
+
+    private static Handle<T> Add<T>(Pool<T> pool, in T state)
+        where T : unmanaged
+    {
+        _lock.Enter();
+        var handle = pool.Add(state);
+        _lock.Exit();
+        return handle;
+    }
+
+    private static bool CreatePools(out Error error)
+    {
+        var allocator = Memory.Allocator;
+        Heaps = Pool.Create<HeapState>(allocator, MaximumHeapCount);
+        Textures = Pool.Create<TextureState>(allocator, MaximumTextureCount);
+        Pipelines = Pool.Create<PipelineState>(allocator, MaximumPipelineCount);
+        Timelines = Pool.Create<TimelineState>(allocator, MaximumTimelineCount);
+        CommandPools = Pool.Create<CommandPoolState>(allocator, MaximumCommandPoolCount);
+        var isCreated = Heaps.IsAlive && Textures.IsAlive && Pipelines.IsAlive && Timelines.IsAlive && CommandPools.IsAlive;
+        error = isCreated ? default : new Error(ErrorCode.OutOfMemory, "There's no memory left to keep track of the GPU's objects."u8);
+        return isCreated;
+    }
+
+    private static void DestroyPools()
+    {
+        if (CommandPools.IsAlive)
+        {
+            foreach (var entry in CommandPools)
+            {
+                new GpuCommandPool(entry.Handle).Destroy();
+            }
+        }
+
+        if (Timelines.IsAlive)
+        {
+            foreach (var entry in Timelines)
+            {
+                new GpuTimeline(entry.Handle).Destroy();
+            }
+        }
+
+        if (Pipelines.IsAlive)
+        {
+            foreach (var entry in Pipelines)
+            {
+                new GpuPipeline(entry.Handle).Destroy();
+            }
+        }
+
+        if (Textures.IsAlive)
+        {
+            foreach (var entry in Textures)
+            {
+                if (entry.Value.Drawable != 0)
+                {
+                    new GpuSwapchainFrame(entry.Handle).Release();
+                }
+                else
+                {
+                    new GpuTexture(entry.Handle).Destroy();
+                }
+            }
+        }
+
+        if (Heaps.IsAlive)
+        {
+            foreach (var entry in Heaps)
+            {
+                new GpuHeap(entry.Handle).Destroy();
+            }
+        }
+
+        CommandPools.Destroy();
+        Timelines.Destroy();
+        Pipelines.Destroy();
+        Textures.Destroy();
+        Heaps.Destroy();
+        CommandPools = default;
+        Timelines = default;
+        Pipelines = default;
+        Textures = default;
+        Heaps = default;
     }
 
     private static bool CreateDevice(
@@ -261,7 +422,7 @@ public static unsafe class Gpu
         }
 
         ObjectiveC.SendVoid(_queue, Selectors.AddResidencySet, _residencySet);
-        if (options.Window.IsCreated)
+        if (options.Window.IsAlive)
         {
             AttachSwapchain(options.Window, options.SwapchainFormat);
         }
@@ -319,7 +480,15 @@ public static unsafe class Gpu
             return false;
         }
 
-        pipeline = new GpuPipeline(pipelineState);
+        var handle = Add(Pipelines, new PipelineState { Pipeline = pipelineState });
+        if (handle.IsNone)
+        {
+            Objects.Release(pipelineState);
+            error = Error.Create(ErrorCode.OutOfRange, "There can be {0} GPU pipelines at most."u8, MaximumPipelineCount);
+            return false;
+        }
+
+        pipeline = new GpuPipeline(handle);
         return true;
     }
 
@@ -337,8 +506,10 @@ public static unsafe class Gpu
 
     private static void AddAllocation(nint allocation)
     {
+        _lock.Enter();
         ObjectiveC.SendVoid(_residencySet, Selectors.AddAllocation, allocation);
         ObjectiveC.SendVoid(_residencySet, Selectors.Commit);
+        _lock.Exit();
     }
 
     private static void Commit(in GpuCommands commands)

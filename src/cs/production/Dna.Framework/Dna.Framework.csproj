@@ -13,6 +13,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="bottlenoselabs.Dna.Gpu" />
     <InternalsVisibleTo Include="Dna.Framework.Tests" />
   </ItemGroup>
 

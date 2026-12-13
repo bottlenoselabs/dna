@@ -9,16 +9,23 @@ const long heapSize = 4096;
 const long verticesOffset = 256;
 const int framesInFlight = 2;
 
-if (Platform.Initialize().IsError)
+if (Memory.Initialize(new MemoryOptions()).IsError)
 {
     return 1;
 }
 
+if (Platform.Initialize().IsError)
+{
+    Memory.Shutdown();
+    return 1;
+}
+
 var window = Window.Create(new WindowOptions { Title = "DNA triangle"u8, Width = windowWidth, Height = windowHeight }).Value;
-if (!window.IsCreated || Gpu.Initialize(new GpuOptions { Window = window, SwapchainFormat = GpuFormat.Bgra8Srgb }).IsError)
+if (!window.IsAlive || Gpu.Initialize(new GpuOptions { Window = window, SwapchainFormat = GpuFormat.Bgra8Srgb }).IsError)
 {
     window.Destroy();
     Platform.Shutdown();
+    Memory.Shutdown();
     return 1;
 }
 
@@ -82,4 +89,5 @@ heap.Destroy();
 Gpu.Shutdown();
 window.Destroy();
 Platform.Shutdown();
+Memory.Shutdown();
 return 0;

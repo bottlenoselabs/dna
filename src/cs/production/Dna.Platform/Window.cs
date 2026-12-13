@@ -8,28 +8,45 @@ namespace bottlenoselabs.Dna.Platform;
 [PublicAPI]
 public readonly struct Window
 {
-    internal Window(nint handle)
+    private readonly Handle<WindowState> _handle;
+
+    internal Window(Handle<WindowState> handle)
     {
-        Handle = handle;
+        _handle = handle;
     }
 
-    public bool IsCreated => Handle != 0;
+    public bool IsAlive => AppKit.Windows.IsAlive && AppKit.Windows.Contains(_handle);
 
-    public bool IsCloseRequested => AppKit.IsCloseRequested;
+    public bool IsCloseRequested => State.IsCloseRequested;
 
-    internal nint Handle { get; }
+    internal nint Layer => State.Layer;
 
-    internal nint Layer => AppKit.GetLayer(Handle);
+    private ref WindowState State
+    {
+        get
+        {
+            if (!IsAlive)
+            {
+                Checks.Fail("A Window was used after it was destroyed, or before it was made."u8);
+                return ref Unsafe.NullRef<WindowState>();
+            }
+
+            return ref AppKit.Windows.Get(_handle);
+        }
+    }
 
     public static Result<Window> Create(scoped in WindowOptions options)
     {
         return AppKit.IsInitialized
             ? AppKit.CreateWindow(options)
-            : new Error(ErrorCode.NotSupported, "Initialize the platform before creating a window."u8);
+            : new Error(ErrorCode.NotInitialized, "Initialize the platform before creating a window."u8);
     }
 
     public void Destroy()
     {
-        AppKit.DestroyWindow(Handle);
+        if (IsAlive)
+        {
+            AppKit.DestroyWindow(_handle);
+        }
     }
 }
