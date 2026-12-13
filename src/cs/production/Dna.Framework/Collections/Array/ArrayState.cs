@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal struct NativeArrayState
+internal struct ArrayState
 {
     public MemoryBlock Header;
     public MemoryBlock Data;

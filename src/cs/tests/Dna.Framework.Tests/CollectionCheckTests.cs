@@ -4,9 +4,9 @@
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(Checks))]
-public sealed class NativeCollectionCheckTests : IDisposable
+public sealed class CollectionCheckTests : IDisposable
 {
-    public NativeCollectionCheckTests()
+    public CollectionCheckTests()
     {
         LogMessages.Capture();
     }
@@ -19,7 +19,7 @@ public sealed class NativeCollectionCheckTests : IDisposable
     [Fact]
     public void AFullFixedArrayAddsNothing()
     {
-        var items = NativeArrayFixed.Create<int>(Memory.Allocator, 1);
+        var items = ArrayFixed.Create<int>(Memory.Allocator, 1);
         Assert.True(items.Add(1));
 
         Assert.False(items.Add(2));
@@ -34,7 +34,7 @@ public sealed class NativeCollectionCheckTests : IDisposable
     [Fact]
     public void AnIndexOutsideAnArrayIsAProblem()
     {
-        var items = NativeArrayDynamic.Create<int>(Memory.Allocator);
+        var items = ArrayDynamic.Create<int>(Memory.Allocator);
         Assert.True(items.Add(1));
 
         items.RemoveAt(1);
@@ -49,11 +49,11 @@ public sealed class NativeCollectionCheckTests : IDisposable
     [Fact]
     public void DequeuingFromAnEmptyQueueIsAProblem()
     {
-        var queue = NativeQueue.Create<int>(Memory.Allocator);
+        var queue = Queue.Create<int>(Memory.Allocator);
 
         Assert.Equal(0, queue.Dequeue());
 
-        Assert.Contains("empty NativeQueue", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+        Assert.Contains("empty Queue", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
         queue.Destroy();
     }
 
@@ -61,11 +61,11 @@ public sealed class NativeCollectionCheckTests : IDisposable
     public void ANegativeCapacityGivesNoCollection()
     {
 
-        Assert.False(NativeArrayFixed.Create<int>(Memory.Allocator, -1).IsAlive);
-        Assert.False(NativeArrayDynamic.Create<int>(Memory.Allocator, -1).IsAlive);
-        Assert.False(NativeQueue.Create<int>(Memory.Allocator, -1).IsAlive);
-        Assert.False(NativeHashMap.Create<int, int, HashKey<int>>(Memory.Allocator, -1).IsAlive);
-        Assert.False(NativeHashSet.Create<int, HashKey<int>>(Memory.Allocator, -1).IsAlive);
+        Assert.False(ArrayFixed.Create<int>(Memory.Allocator, -1).IsAlive);
+        Assert.False(ArrayDynamic.Create<int>(Memory.Allocator, -1).IsAlive);
+        Assert.False(Queue.Create<int>(Memory.Allocator, -1).IsAlive);
+        Assert.False(HashMap.Create<int, int, HashKey<int>>(Memory.Allocator, -1).IsAlive);
+        Assert.False(HashSet.Create<int, HashKey<int>>(Memory.Allocator, -1).IsAlive);
 
         Assert.Equal(5, LogMessages.Messages.Count);
     }
@@ -73,11 +73,11 @@ public sealed class NativeCollectionCheckTests : IDisposable
     [Fact]
     public void ACollectionThatWasNeverMadeIsAProblem()
     {
-        _ = Assert.Throws<NullReferenceException>(static () => default(NativeArrayFixed<int>).Add(1));
-        _ = Assert.Throws<NullReferenceException>(static () => default(NativeArrayDynamic<int>).Add(1));
-        _ = Assert.Throws<NullReferenceException>(static () => default(NativeQueue<int>).Enqueue(1));
-        _ = Assert.Throws<NullReferenceException>(static () => default(NativeHashMap<int, int, HashKey<int>>).Set(1, 1));
-        _ = Assert.Throws<NullReferenceException>(static () => default(NativeHashSet<int, HashKey<int>>).Add(1));
+        _ = Assert.Throws<NullReferenceException>(static () => default(ArrayFixed<int>).Add(1));
+        _ = Assert.Throws<NullReferenceException>(static () => default(ArrayDynamic<int>).Add(1));
+        _ = Assert.Throws<NullReferenceException>(static () => default(Queue<int>).Enqueue(1));
+        _ = Assert.Throws<NullReferenceException>(static () => default(HashMap<int, int, HashKey<int>>).Set(1, 1));
+        _ = Assert.Throws<NullReferenceException>(static () => default(HashSet<int, HashKey<int>>).Add(1));
 
         Assert.All(LogMessages.Messages, static message => Assert.Contains("was used before it was made", message, StringComparison.Ordinal));
         Assert.NotEmpty(LogMessages.Messages);
@@ -86,11 +86,11 @@ public sealed class NativeCollectionCheckTests : IDisposable
     [Fact]
     public void ACollectionThatWasNeverMadeCanBeDestroyed()
     {
-        default(NativeArrayFixed<int>).Destroy();
-        default(NativeArrayDynamic<int>).Destroy();
-        default(NativeQueue<int>).Destroy();
-        default(NativeHashMap<int, int, HashKey<int>>).Destroy();
-        default(NativeHashSet<int, HashKey<int>>).Destroy();
+        default(ArrayFixed<int>).Destroy();
+        default(ArrayDynamic<int>).Destroy();
+        default(Queue<int>).Destroy();
+        default(HashMap<int, int, HashKey<int>>).Destroy();
+        default(HashSet<int, HashKey<int>>).Destroy();
 
         Assert.Empty(LogMessages.Messages);
     }
@@ -99,10 +99,10 @@ public sealed class NativeCollectionCheckTests : IDisposable
     public void DestroyedCollectionsGiveTheirMemoryBack()
     {
         var allocator = Memory.CreateAllocator(Memory.EngineBudget, "Collections"u8);
-        var array = NativeArrayDynamic.Create<int>(allocator, 1);
-        var queue = NativeQueue.Create<int>(allocator, 1);
-        var map = NativeHashMap.Create<int, int, HashKey<int>>(allocator, 1);
-        var set = NativeHashSet.Create<int, HashKey<int>>(allocator, 1);
+        var array = ArrayDynamic.Create<int>(allocator, 1);
+        var queue = Queue.Create<int>(allocator, 1);
+        var map = HashMap.Create<int, int, HashKey<int>>(allocator, 1);
+        var set = HashSet.Create<int, HashKey<int>>(allocator, 1);
         for (var i = 0; i < 100; i++)
         {
             Assert.True(array.Add(i));
@@ -124,12 +124,12 @@ public sealed class NativeCollectionCheckTests : IDisposable
     public void ACollectionThatIsNeverDestroyedIsALeak()
     {
         var allocator = Memory.CreateAllocator(Memory.EngineBudget, "Collections"u8);
-        _ = NativeArrayDynamic.Create<int>(allocator);
+        _ = ArrayDynamic.Create<int>(allocator);
 
         allocator.Destroy();
 
         var message = Assert.Single(LogMessages.Messages);
         Assert.Contains("'Collections' was destroyed with 2 blocks", message, StringComparison.Ordinal);
-        Assert.Contains(nameof(NativeCollectionCheckTests) + ".cs", message, StringComparison.Ordinal);
+        Assert.Contains(nameof(CollectionCheckTests) + ".cs", message, StringComparison.Ordinal);
     }
 }

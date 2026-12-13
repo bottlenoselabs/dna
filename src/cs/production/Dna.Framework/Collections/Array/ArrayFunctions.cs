@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static unsafe class NativeArrayFunctions
+internal static unsafe class ArrayFunctions
 {
     public static bool IsCapacityValid<T>(int capacity)
         where T : unmanaged
@@ -11,13 +11,13 @@ internal static unsafe class NativeArrayFunctions
         return capacity >= 0 && (long)capacity * sizeof(T) <= int.MaxValue;
     }
 
-    public static NativeArrayState* Create<T>(
+    public static ArrayState* Create<T>(
         MemoryAllocator allocator,
         int capacity,
         MemoryCallSite callSite)
         where T : unmanaged
     {
-        var header = allocator.Allocate(sizeof(NativeArrayState), MemoryAllocator.DefaultAlignment, callSite);
+        var header = allocator.Allocate(sizeof(ArrayState), MemoryAllocator.DefaultAlignment, callSite);
         if (header.IsEmpty)
         {
             return null;
@@ -30,7 +30,7 @@ internal static unsafe class NativeArrayFunctions
             return null;
         }
 
-        var state = (NativeArrayState*)header.Address;
+        var state = (ArrayState*)header.Address;
         state->Header = header;
         state->Data = data;
         state->Count = 0;
@@ -40,7 +40,7 @@ internal static unsafe class NativeArrayFunctions
 
     public static bool Grow<T>(
         MemoryAllocator allocator,
-        ref NativeArrayState state,
+        ref ArrayState state,
         int capacity)
         where T : unmanaged
     {
@@ -68,14 +68,14 @@ internal static unsafe class NativeArrayFunctions
         return true;
     }
 
-    public static Span<T> GetItems<T>(in NativeArrayState state)
+    public static Span<T> GetItems<T>(in ArrayState state)
         where T : unmanaged
     {
         return new Span<T>(state.Data.Address, state.Count);
     }
 
     public static void Add<T>(
-        ref NativeArrayState state,
+        ref ArrayState state,
         in T item)
         where T : unmanaged
     {
@@ -83,7 +83,7 @@ internal static unsafe class NativeArrayFunctions
     }
 
     public static void Insert<T>(
-        ref NativeArrayState state,
+        ref ArrayState state,
         int index,
         in T item)
         where T : unmanaged
@@ -95,7 +95,7 @@ internal static unsafe class NativeArrayFunctions
     }
 
     public static void RemoveAt<T>(
-        ref NativeArrayState state,
+        ref ArrayState state,
         int index)
         where T : unmanaged
     {
@@ -105,7 +105,7 @@ internal static unsafe class NativeArrayFunctions
     }
 
     public static void RemoveAtSwapBack<T>(
-        ref NativeArrayState state,
+        ref ArrayState state,
         int index)
         where T : unmanaged
     {
@@ -123,7 +123,7 @@ internal static unsafe class NativeArrayFunctions
             return true;
         }
 
-        Checks.Fail("The index {0} is outside a native array of {1} items."u8, index, count);
+        Checks.Fail("The index {0} is outside an array of {1} items."u8, index, count);
         return false;
     }
 }

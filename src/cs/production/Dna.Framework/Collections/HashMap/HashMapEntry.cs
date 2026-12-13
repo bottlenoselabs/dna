@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal struct NativeHashMapEntry<TKey, TValue>
+internal struct HashMapEntry<TKey, TValue>
     where TKey : unmanaged
     where TValue : unmanaged
 {

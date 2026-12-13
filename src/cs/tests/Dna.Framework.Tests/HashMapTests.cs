@@ -5,14 +5,14 @@ using System.Runtime.CompilerServices;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-public sealed class NativeHashMapTests
+public sealed class HashMapTests
 {
     private const int RepeatCount = 1000;
 
     [Fact]
     public void ValuesAreFoundByTheirKeys()
     {
-        var map = NativeHashMap.Create<int, long, HashKey<int>>(Memory.Allocator, 2);
+        var map = HashMap.Create<int, long, HashKey<int>>(Memory.Allocator, 2);
 
         for (var i = 0; i < 1000; i++)
         {
@@ -34,7 +34,7 @@ public sealed class NativeHashMapTests
     [Fact]
     public void SetReplacesAndAddKeepsTheValue()
     {
-        var map = NativeHashMap.Create<int, int, HashKey<int>>(Memory.Allocator);
+        var map = HashMap.Create<int, int, HashKey<int>>(Memory.Allocator);
 
         Assert.True(map.Add(1, 10));
         Assert.False(map.Add(1, 20));
@@ -49,7 +49,7 @@ public sealed class NativeHashMapTests
     [Fact]
     public void AValueCanBeChangedInPlace()
     {
-        var map = NativeHashMap.Create<int, int, HashKey<int>>(Memory.Allocator);
+        var map = HashMap.Create<int, int, HashKey<int>>(Memory.Allocator);
         Assert.True(map.Set(5, 1));
 
         map.GetValueRefOrNullRef(5) += 41;
@@ -63,22 +63,22 @@ public sealed class NativeHashMapTests
     [Fact]
     public void KeysWithTheSameHashAreAllFoundAfterRemovals()
     {
-        var map = NativeHashMap.Create<NativeCollectionKey, int>(Memory.Allocator);
+        var map = HashMap.Create<CollectionKey, int>(Memory.Allocator);
         for (var i = 0; i < 50; i++)
         {
-            Assert.True(map.Set(new NativeCollectionKey(i, i % 3), i));
+            Assert.True(map.Set(new CollectionKey(i, i % 3), i));
         }
 
         for (var i = 0; i < 50; i += 2)
         {
-            Assert.True(map.Remove(new NativeCollectionKey(i, i % 3)));
+            Assert.True(map.Remove(new CollectionKey(i, i % 3)));
         }
 
-        Assert.False(map.Remove(new NativeCollectionKey(0, 0)));
+        Assert.False(map.Remove(new CollectionKey(0, 0)));
         Assert.Equal(25, map.Count);
         for (var i = 0; i < 50; i++)
         {
-            Assert.Equal(i % 2 == 1, map.TryGetValue(new NativeCollectionKey(i, i % 3), out var value));
+            Assert.Equal(i % 2 == 1, map.TryGetValue(new CollectionKey(i, i % 3), out var value));
             Assert.Equal(i % 2 == 1 ? i : 0, value);
         }
         map.Destroy();
@@ -87,7 +87,7 @@ public sealed class NativeHashMapTests
     [Fact]
     public void ForeachGivesEachKeyAndItsValue()
     {
-        var map = NativeHashMap.Create<int, int, HashKey<int>>(Memory.Allocator);
+        var map = HashMap.Create<int, int, HashKey<int>>(Memory.Allocator);
         for (var i = 1; i <= 5; i++)
         {
             Assert.True(map.Set(i, i));
@@ -111,7 +111,7 @@ public sealed class NativeHashMapTests
     [Fact]
     public void ClearEmptiesTheMap()
     {
-        var map = NativeHashMap.Create<int, int, HashKey<int>>(Memory.Allocator);
+        var map = HashMap.Create<int, int, HashKey<int>>(Memory.Allocator);
         Assert.True(map.Set(1, 1));
 
         map.Clear();
@@ -128,7 +128,7 @@ public sealed class NativeHashMapTests
     [Fact]
     public void AValueOfTheMapCanBeSetForAnotherKeyAsTheMapGrows()
     {
-        var map = NativeHashMap.Create<int, int, HashKey<int>>(Memory.Allocator, 1);
+        var map = HashMap.Create<int, int, HashKey<int>>(Memory.Allocator, 1);
         Assert.True(map.Set(0, 42));
 
         for (var i = 1; i < 100; i++)
@@ -144,7 +144,7 @@ public sealed class NativeHashMapTests
     [Fact]
     public void NamesAreKeys()
     {
-        var map = NativeHashMap.Create<StringName, int>(Memory.Allocator);
+        var map = HashMap.Create<StringName, int>(Memory.Allocator);
         Assert.True(map.Set("Health"u8, 100));
         Assert.True(map.Set("Energy"u8, 50));
         Assert.True(map.Set("Health"u8, 90));
@@ -159,7 +159,7 @@ public sealed class NativeHashMapTests
     [Fact]
     public void KeysAreInTheSameOrderInEveryRun()
     {
-        var map = NativeHashMap.Create<StringName, int>(Memory.Allocator);
+        var map = HashMap.Create<StringName, int>(Memory.Allocator);
         Assert.True(map.Set("Health"u8, 1));
         Assert.True(map.Set("Energy"u8, 2));
         Assert.True(map.Set("Armor"u8, 3));
@@ -178,7 +178,7 @@ public sealed class NativeHashMapTests
     [Fact]
     public void NumbersThatDifferOnlyInTheirUpperHalfAreDifferentKeys()
     {
-        var map = NativeHashMap.Create<long, int, HashKey<long>>(Memory.Allocator);
+        var map = HashMap.Create<long, int, HashKey<long>>(Memory.Allocator);
         for (var i = 0; i < 100; i++)
         {
             Assert.True(map.Add((long)i << 32, i));
@@ -194,7 +194,7 @@ public sealed class NativeHashMapTests
     [Fact]
     public void UsingAMapMakesNoGarbage()
     {
-        var map = NativeHashMap.Create<int, int, HashKey<int>>(Memory.Allocator);
+        var map = HashMap.Create<int, int, HashKey<int>>(Memory.Allocator);
         Use(map);
 
         var before = GC.GetAllocatedBytesForCurrentThread();
@@ -209,7 +209,7 @@ public sealed class NativeHashMapTests
         map.Destroy();
     }
 
-    private static int Use(NativeHashMap<int, int, HashKey<int>> map)
+    private static int Use(HashMap<int, int, HashKey<int>> map)
     {
         for (var i = 0; i < 64; i++)
         {

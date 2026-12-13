@@ -4,13 +4,13 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly unsafe struct NativeArrayDynamic<T>
+public readonly unsafe struct ArrayDynamic<T>
     where T : unmanaged
 {
     private readonly MemoryAllocator _allocator;
-    private readonly NativeArrayState* _state;
+    private readonly ArrayState* _state;
 
-    internal NativeArrayDynamic(MemoryAllocator allocator, NativeArrayState* state)
+    internal ArrayDynamic(MemoryAllocator allocator, ArrayState* state)
     {
         _allocator = allocator;
         _state = state;
@@ -24,13 +24,13 @@ public readonly unsafe struct NativeArrayDynamic<T>
 
     public bool IsAlive => _state != null && _allocator.IsAlive;
 
-    private ref NativeArrayState State
+    private ref ArrayState State
     {
         get
         {
             if (Checks.IsEnabled && _state == null)
             {
-                Checks.Fail("A NativeArrayDynamic was used before it was made, or after making it failed."u8);
+                Checks.Fail("An ArrayDynamic was used before it was made, or after making it failed."u8);
             }
 
             return ref *_state;
@@ -42,14 +42,14 @@ public readonly unsafe struct NativeArrayDynamic<T>
         get
         {
             var items = AsSpan();
-            _ = NativeArrayFunctions.CheckIndex(index, items.Length);
+            _ = ArrayFunctions.CheckIndex(index, items.Length);
             return ref items[index];
         }
     }
 
     public Span<T> AsSpan()
     {
-        return NativeArrayFunctions.GetItems<T>(State);
+        return ArrayFunctions.GetItems<T>(State);
     }
 
     public bool Add(in T item)
@@ -60,7 +60,7 @@ public readonly unsafe struct NativeArrayDynamic<T>
             return false;
         }
 
-        NativeArrayFunctions.Add(ref State, added);
+        ArrayFunctions.Add(ref State, added);
         return true;
     }
 
@@ -69,39 +69,39 @@ public readonly unsafe struct NativeArrayDynamic<T>
         in T item)
     {
         var inserted = item;
-        if (!NativeArrayFunctions.CheckIndex(index, State.Count + 1) || !Reserve(Count + 1))
+        if (!ArrayFunctions.CheckIndex(index, State.Count + 1) || !Reserve(Count + 1))
         {
             return false;
         }
 
-        NativeArrayFunctions.Insert(ref State, index, inserted);
+        ArrayFunctions.Insert(ref State, index, inserted);
         return true;
     }
 
     public bool Reserve(int capacity)
     {
-        if (NativeArrayFunctions.Grow<T>(_allocator, ref State, capacity))
+        if (ArrayFunctions.Grow<T>(_allocator, ref State, capacity))
         {
             return true;
         }
 
-        Checks.Fail("A NativeArrayDynamic of {0} items couldn't grow to {1}, as its allocator had no more memory."u8, State.Capacity, capacity);
+        Checks.Fail("An ArrayDynamic of {0} items couldn't grow to {1}, as its allocator had no more memory."u8, State.Capacity, capacity);
         return false;
     }
 
     public void RemoveAt(int index)
     {
-        if (NativeArrayFunctions.CheckIndex(index, State.Count))
+        if (ArrayFunctions.CheckIndex(index, State.Count))
         {
-            NativeArrayFunctions.RemoveAt<T>(ref State, index);
+            ArrayFunctions.RemoveAt<T>(ref State, index);
         }
     }
 
     public void RemoveAtSwapBack(int index)
     {
-        if (NativeArrayFunctions.CheckIndex(index, State.Count))
+        if (ArrayFunctions.CheckIndex(index, State.Count))
         {
-            NativeArrayFunctions.RemoveAtSwapBack<T>(ref State, index);
+            ArrayFunctions.RemoveAtSwapBack<T>(ref State, index);
         }
     }
 
@@ -110,9 +110,9 @@ public readonly unsafe struct NativeArrayDynamic<T>
         State.Count = 0;
     }
 
-    public NativeIterator<T> GetEnumerator()
+    public ArrayIterator<T> GetEnumerator()
     {
-        return new NativeIterator<T>((T*)State.Data.Address, State.Count);
+        return new ArrayIterator<T>((T*)State.Data.Address, State.Count);
     }
 
     public void Destroy()

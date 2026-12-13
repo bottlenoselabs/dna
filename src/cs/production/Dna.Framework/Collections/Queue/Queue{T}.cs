@@ -4,13 +4,13 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly unsafe struct NativeQueue<T>
+public readonly unsafe struct Queue<T>
     where T : unmanaged
 {
     private readonly MemoryAllocator _allocator;
-    private readonly NativeQueueState* _state;
+    private readonly QueueState* _state;
 
-    internal NativeQueue(MemoryAllocator allocator, NativeQueueState* state)
+    internal Queue(MemoryAllocator allocator, QueueState* state)
     {
         _allocator = allocator;
         _state = state;
@@ -24,13 +24,13 @@ public readonly unsafe struct NativeQueue<T>
 
     public bool IsAlive => _state != null && _allocator.IsAlive;
 
-    private ref NativeQueueState State
+    private ref QueueState State
     {
         get
         {
             if (Checks.IsEnabled && _state == null)
             {
-                Checks.Fail("A NativeQueue was used before it was made, or after making it failed."u8);
+                Checks.Fail("A Queue was used before it was made, or after making it failed."u8);
             }
 
             return ref *_state;
@@ -57,7 +57,7 @@ public readonly unsafe struct NativeQueue<T>
     {
         if (IsEmpty)
         {
-            Checks.Fail("An empty NativeQueue was dequeued from."u8);
+            Checks.Fail("An empty Queue was dequeued from."u8);
             return default;
         }
 
@@ -72,7 +72,7 @@ public readonly unsafe struct NativeQueue<T>
     {
         if (IsEmpty)
         {
-            Checks.Fail("An empty NativeQueue was peeked at."u8);
+            Checks.Fail("An empty Queue was peeked at."u8);
         }
 
         return ref Items[State.Head];
@@ -90,7 +90,7 @@ public readonly unsafe struct NativeQueue<T>
         var data = grown < capacity ? default : _allocator.Allocate(grown * sizeof(T), MemoryAllocator.DefaultAlignment);
         if (data.IsEmpty)
         {
-            Checks.Fail("A NativeQueue of {0} items couldn't grow to {1}, as its allocator had no more memory."u8, state.Capacity, capacity);
+            Checks.Fail("A Queue of {0} items couldn't grow to {1}, as its allocator had no more memory."u8, state.Capacity, capacity);
             return false;
         }
 
@@ -112,10 +112,10 @@ public readonly unsafe struct NativeQueue<T>
         State.Count = 0;
     }
 
-    public NativeQueueIterator<T> GetEnumerator()
+    public QueueIterator<T> GetEnumerator()
     {
         ref var state = ref State;
-        return new NativeQueueIterator<T>(Items, state.Capacity, state.Head, state.Count);
+        return new QueueIterator<T>(Items, state.Capacity, state.Head, state.Count);
     }
 
     public void Destroy()
@@ -129,7 +129,7 @@ public readonly unsafe struct NativeQueue<T>
     }
 
     private static int GetSlot(
-        in NativeQueueState state,
+        in QueueState state,
         int offset)
     {
         var slot = state.Head + offset;

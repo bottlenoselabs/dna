@@ -4,32 +4,32 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public static unsafe class NativeArrayDynamic
+public static unsafe class ArrayDynamic
 {
     public const int DefaultCapacity = 4;
 
-    public static NativeArrayDynamic<T> Create<T>(
+    public static ArrayDynamic<T> Create<T>(
         MemoryAllocator allocator,
         int capacity = DefaultCapacity,
         MemoryCallSite callSite = default)
         where T : unmanaged
     {
-        if (!NativeArrayFunctions.IsCapacityValid<T>(capacity))
+        if (!ArrayFunctions.IsCapacityValid<T>(capacity))
         {
-            Checks.Fail("A NativeArrayDynamic was asked for a capacity of {0} items at {1}."u8, capacity, callSite);
+            Checks.Fail("An ArrayDynamic was asked for a capacity of {0} items at {1}."u8, capacity, callSite);
             return default;
         }
 
-        var state = NativeArrayFunctions.Create<T>(allocator, capacity, callSite);
-        return state == null ? default : new NativeArrayDynamic<T>(allocator, state);
+        var state = ArrayFunctions.Create<T>(allocator, capacity, callSite);
+        return state == null ? default : new ArrayDynamic<T>(allocator, state);
     }
-    public static int IndexOf<T>(this NativeArrayDynamic<T> items, in T item)
+    public static int IndexOf<T>(this ArrayDynamic<T> items, in T item)
         where T : unmanaged, IEquatable<T>
     {
         return items.AsSpan().IndexOf(item);
     }
 
-    public static bool Contains<T>(this NativeArrayDynamic<T> items, in T item)
+    public static bool Contains<T>(this ArrayDynamic<T> items, in T item)
         where T : unmanaged, IEquatable<T>
     {
         return items.IndexOf(item) >= 0;

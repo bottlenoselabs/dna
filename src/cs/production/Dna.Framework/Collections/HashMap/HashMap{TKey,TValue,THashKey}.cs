@@ -4,15 +4,15 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly unsafe struct NativeHashMap<TKey, TValue, THashKey>
+public readonly unsafe struct HashMap<TKey, TValue, THashKey>
     where TKey : unmanaged
     where TValue : unmanaged
     where THashKey : unmanaged, IHashKey<TKey>
 {
     private readonly MemoryAllocator _allocator;
-    private readonly NativeHashMapState* _state;
+    private readonly HashMapState* _state;
 
-    internal NativeHashMap(MemoryAllocator allocator, NativeHashMapState* state)
+    internal HashMap(MemoryAllocator allocator, HashMapState* state)
     {
         _allocator = allocator;
         _state = state;
@@ -26,20 +26,20 @@ public readonly unsafe struct NativeHashMap<TKey, TValue, THashKey>
 
     public bool IsAlive => _state != null && _allocator.IsAlive;
 
-    private ref NativeHashMapState State
+    private ref HashMapState State
     {
         get
         {
             if (Checks.IsEnabled && _state == null)
             {
-                Checks.Fail("A NativeHashMap or NativeHashSet was used before it was made, or after making it failed."u8);
+                Checks.Fail("A HashMap or HashSet was used before it was made, or after making it failed."u8);
             }
 
             return ref *_state;
         }
     }
 
-    private NativeHashMapEntry<TKey, TValue>* Entries => (NativeHashMapEntry<TKey, TValue>*)State.Data.Address;
+    private HashMapEntry<TKey, TValue>* Entries => (HashMapEntry<TKey, TValue>*)State.Data.Address;
 
     public bool Set(
         in TKey key,
@@ -47,7 +47,7 @@ public readonly unsafe struct NativeHashMap<TKey, TValue, THashKey>
     {
         var addedKey = key;
         var addedValue = value;
-        var hash = NativeHashMapFunctions.Mix(THashKey.GetHash(addedKey));
+        var hash = HashMapFunctions.Mix(THashKey.GetHash(addedKey));
         if (Find(addedKey, hash, out var slot))
         {
             Entries[slot].Value = addedValue;
@@ -70,7 +70,7 @@ public readonly unsafe struct NativeHashMap<TKey, TValue, THashKey>
     {
         var addedKey = key;
         var addedValue = value;
-        var hash = NativeHashMapFunctions.Mix(THashKey.GetHash(addedKey));
+        var hash = HashMapFunctions.Mix(THashKey.GetHash(addedKey));
         if (Find(addedKey, hash, out var slot) || !Reserve(State.Count + 1))
         {
             return false;
@@ -85,7 +85,7 @@ public readonly unsafe struct NativeHashMap<TKey, TValue, THashKey>
         in TKey key,
         out TValue value)
     {
-        if (Find(key, NativeHashMapFunctions.Mix(THashKey.GetHash(key)), out var slot))
+        if (Find(key, HashMapFunctions.Mix(THashKey.GetHash(key)), out var slot))
         {
             value = Entries[slot].Value;
             return true;
@@ -97,7 +97,7 @@ public readonly unsafe struct NativeHashMap<TKey, TValue, THashKey>
 
     public ref TValue GetValueRefOrNullRef(in TKey key)
     {
-        if (Find(key, NativeHashMapFunctions.Mix(THashKey.GetHash(key)), out var slot))
+        if (Find(key, HashMapFunctions.Mix(THashKey.GetHash(key)), out var slot))
         {
             return ref Entries[slot].Value;
         }
@@ -107,12 +107,12 @@ public readonly unsafe struct NativeHashMap<TKey, TValue, THashKey>
 
     public bool ContainsKey(in TKey key)
     {
-        return Find(key, NativeHashMapFunctions.Mix(THashKey.GetHash(key)), out _);
+        return Find(key, HashMapFunctions.Mix(THashKey.GetHash(key)), out _);
     }
 
     public bool Remove(in TKey key)
     {
-        if (!Find(key, NativeHashMapFunctions.Mix(THashKey.GetHash(key)), out var slot))
+        if (!Find(key, HashMapFunctions.Mix(THashKey.GetHash(key)), out var slot))
         {
             return false;
         }
@@ -152,17 +152,17 @@ public readonly unsafe struct NativeHashMap<TKey, TValue, THashKey>
             return true;
         }
 
-        var entrySize = sizeof(NativeHashMapEntry<TKey, TValue>);
-        var slots = NativeHashMapFunctions.GetSlotCount(Math.Max(capacity, state.Capacity), entrySize);
+        var entrySize = sizeof(HashMapEntry<TKey, TValue>);
+        var slots = HashMapFunctions.GetSlotCount(Math.Max(capacity, state.Capacity), entrySize);
         var data = slots == 0 ? default : _allocator.Allocate(slots * entrySize, MemoryAllocator.DefaultAlignment);
         if (data.IsEmpty)
         {
-            Checks.Fail("A NativeHashMap of {0} items couldn't grow to {1}, as its allocator had no more memory."u8, Capacity, capacity);
+            Checks.Fail("A HashMap of {0} items couldn't grow to {1}, as its allocator had no more memory."u8, Capacity, capacity);
             return false;
         }
 
         var old = state.Data;
-        var oldEntries = (NativeHashMapEntry<TKey, TValue>*)old.Address;
+        var oldEntries = (HashMapEntry<TKey, TValue>*)old.Address;
         var oldCapacity = state.Capacity;
         state.Data = data;
         state.Capacity = slots;
@@ -187,9 +187,9 @@ public readonly unsafe struct NativeHashMap<TKey, TValue, THashKey>
         State.Count = 0;
     }
 
-    public NativeHashMapIterator<TKey, TValue> GetEnumerator()
+    public HashMapIterator<TKey, TValue> GetEnumerator()
     {
-        return new NativeHashMapIterator<TKey, TValue>(State.Data.Address, State.Capacity);
+        return new HashMapIterator<TKey, TValue>(State.Data.Address, State.Capacity);
     }
 
     public void Destroy()

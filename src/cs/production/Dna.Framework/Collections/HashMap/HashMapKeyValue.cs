@@ -4,14 +4,14 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly ref struct NativeKeyValue<TKey, TValue>
+public readonly ref struct HashMapKeyValue<TKey, TValue>
     where TKey : unmanaged
     where TValue : unmanaged
 {
     private readonly ref TKey _key;
     private readonly ref TValue _value;
 
-    internal NativeKeyValue(ref TKey key, ref TValue value)
+    internal HashMapKeyValue(ref TKey key, ref TValue value)
     {
         _key = ref key;
         _value = ref value;

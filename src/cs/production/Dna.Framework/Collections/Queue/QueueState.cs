@@ -3,4 +3,11 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal readonly struct NativeHashSetValue;
+internal struct QueueState
+{
+    public MemoryBlock Header;
+    public MemoryBlock Data;
+    public int Head;
+    public int Count;
+    public int Capacity;
+}

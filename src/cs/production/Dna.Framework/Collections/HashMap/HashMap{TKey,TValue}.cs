@@ -4,13 +4,13 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly struct NativeHashMap<TKey, TValue>
+public readonly struct HashMap<TKey, TValue>
     where TKey : unmanaged, IHashKey<TKey>
     where TValue : unmanaged
 {
-    private readonly NativeHashMap<TKey, TValue, TKey> _items;
+    private readonly HashMap<TKey, TValue, TKey> _items;
 
-    internal NativeHashMap(NativeHashMap<TKey, TValue, TKey> items)
+    internal HashMap(HashMap<TKey, TValue, TKey> items)
     {
         _items = items;
     }
@@ -69,7 +69,7 @@ public readonly struct NativeHashMap<TKey, TValue>
         _items.Clear();
     }
 
-    public NativeHashMapIterator<TKey, TValue> GetEnumerator()
+    public HashMapIterator<TKey, TValue> GetEnumerator()
     {
         return _items.GetEnumerator();
     }

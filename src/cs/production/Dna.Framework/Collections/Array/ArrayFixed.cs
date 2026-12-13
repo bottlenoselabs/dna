@@ -4,30 +4,30 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public static unsafe class NativeArrayFixed
+public static unsafe class ArrayFixed
 {
-    public static NativeArrayFixed<T> Create<T>(
+    public static ArrayFixed<T> Create<T>(
         MemoryAllocator allocator,
         int capacity,
         MemoryCallSite callSite = default)
         where T : unmanaged
     {
-        if (!NativeArrayFunctions.IsCapacityValid<T>(capacity))
+        if (!ArrayFunctions.IsCapacityValid<T>(capacity))
         {
-            Checks.Fail("A NativeArrayFixed was asked for a capacity of {0} items at {1}."u8, capacity, callSite);
+            Checks.Fail("An ArrayFixed was asked for a capacity of {0} items at {1}."u8, capacity, callSite);
             return default;
         }
 
-        var state = NativeArrayFunctions.Create<T>(allocator, capacity, callSite);
-        return state == null ? default : new NativeArrayFixed<T>(allocator, state);
+        var state = ArrayFunctions.Create<T>(allocator, capacity, callSite);
+        return state == null ? default : new ArrayFixed<T>(allocator, state);
     }
-    public static int IndexOf<T>(this NativeArrayFixed<T> items, in T item)
+    public static int IndexOf<T>(this ArrayFixed<T> items, in T item)
         where T : unmanaged, IEquatable<T>
     {
         return items.AsSpan().IndexOf(item);
     }
 
-    public static bool Contains<T>(this NativeArrayFixed<T> items, in T item)
+    public static bool Contains<T>(this ArrayFixed<T> items, in T item)
         where T : unmanaged, IEquatable<T>
     {
         return items.IndexOf(item) >= 0;

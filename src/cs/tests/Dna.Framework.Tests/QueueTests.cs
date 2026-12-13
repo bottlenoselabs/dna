@@ -3,14 +3,14 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-public sealed class NativeQueueTests
+public sealed class QueueTests
 {
     private const int RepeatCount = 1000;
 
     [Fact]
     public void ItemsLeaveInTheOrderTheyCame()
     {
-        var queue = NativeQueue.Create<int>(Memory.Allocator, 2);
+        var queue = Queue.Create<int>(Memory.Allocator, 2);
 
         for (var i = 0; i < 10; i++)
         {
@@ -31,7 +31,7 @@ public sealed class NativeQueueTests
     [Fact]
     public void AQueueThatWrapsAroundGrowsInOrder()
     {
-        var queue = NativeQueue.Create<int>(Memory.Allocator, 4);
+        var queue = Queue.Create<int>(Memory.Allocator, 4);
         for (var i = 0; i < 4; i++)
         {
             Assert.True(queue.Enqueue(i));
@@ -57,7 +57,7 @@ public sealed class NativeQueueTests
     [Fact]
     public void ForeachGivesEachItemByReference()
     {
-        var queue = NativeQueue.Create<int>(Memory.Allocator);
+        var queue = Queue.Create<int>(Memory.Allocator);
         Assert.True(queue.Enqueue(1));
         Assert.True(queue.Enqueue(2));
 
@@ -75,7 +75,7 @@ public sealed class NativeQueueTests
     [Fact]
     public void TheFirstItemCanBeAddedAgainAsTheQueueGrows()
     {
-        var queue = NativeQueue.Create<int>(Memory.Allocator, 1);
+        var queue = Queue.Create<int>(Memory.Allocator, 1);
         Assert.True(queue.Enqueue(7));
 
         Assert.True(queue.Enqueue(queue.Peek()));
@@ -88,7 +88,7 @@ public sealed class NativeQueueTests
     [Fact]
     public void UsingAQueueMakesNoGarbage()
     {
-        var queue = NativeQueue.Create<int>(Memory.Allocator);
+        var queue = Queue.Create<int>(Memory.Allocator);
         Use(queue);
 
         var before = GC.GetAllocatedBytesForCurrentThread();
@@ -103,7 +103,7 @@ public sealed class NativeQueueTests
         queue.Destroy();
     }
 
-    private static int Use(NativeQueue<int> queue)
+    private static int Use(Queue<int> queue)
     {
         for (var i = 0; i < 64; i++)
         {

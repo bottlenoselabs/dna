@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public unsafe ref struct NativeQueueIterator<T>
+public unsafe ref struct QueueIterator<T>
     where T : unmanaged
 {
     private readonly T* _items;
@@ -13,7 +13,7 @@ public unsafe ref struct NativeQueueIterator<T>
     private readonly int _count;
     private int _index;
 
-    internal NativeQueueIterator(
+    internal QueueIterator(
         T* items,
         int capacity,
         int head,

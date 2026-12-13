@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal struct NativeHashMapState
+internal struct HashMapState
 {
     public MemoryBlock Header;
     public MemoryBlock Data;

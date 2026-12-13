@@ -3,14 +3,14 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-public sealed class NativeArrayTests
+public sealed class ArrayTests
 {
     private const int RepeatCount = 1000;
 
     [Fact]
     public void AFixedArrayKeepsItsItemsInOrder()
     {
-        var items = NativeArrayFixed.Create<int>(Memory.Allocator, 4);
+        var items = ArrayFixed.Create<int>(Memory.Allocator, 4);
 
         Assert.True(items.Add(1));
         Assert.True(items.Add(3));
@@ -26,7 +26,7 @@ public sealed class NativeArrayTests
     [Fact]
     public void ADynamicArrayGrowsAndKeepsItsItems()
     {
-        var items = NativeArrayDynamic.Create<long>(Memory.Allocator, 1);
+        var items = ArrayDynamic.Create<long>(Memory.Allocator, 1);
 
         for (var i = 0; i < 100; i++)
         {
@@ -42,7 +42,7 @@ public sealed class NativeArrayTests
     [Fact]
     public void ItemsAreRemovedInOrderOrBySwappingWithTheLast()
     {
-        var items = NativeArrayDynamic.Create<int>(Memory.Allocator);
+        var items = ArrayDynamic.Create<int>(Memory.Allocator);
         foreach (var item in new[] { 10, 20, 30, 40, 50 })
         {
             Assert.True(items.Add(item));
@@ -66,7 +66,7 @@ public sealed class NativeArrayTests
     [Fact]
     public void ForeachGivesEachItemByReference()
     {
-        var items = NativeArrayFixed.Create<int>(Memory.Allocator, 3);
+        var items = ArrayFixed.Create<int>(Memory.Allocator, 3);
         Assert.True(items.Add(1));
         Assert.True(items.Add(2));
         Assert.True(items.Add(3));
@@ -84,7 +84,7 @@ public sealed class NativeArrayTests
     [Fact]
     public void ACopyOfAnArrayIsTheSameArray()
     {
-        var items = NativeArrayDynamic.Create<int>(Memory.Allocator);
+        var items = ArrayDynamic.Create<int>(Memory.Allocator);
         var copy = items;
 
         Assert.True(copy.Add(7));
@@ -97,7 +97,7 @@ public sealed class NativeArrayTests
     [Fact]
     public void AnItemOfTheArrayCanBeAddedToItAsItGrows()
     {
-        var items = NativeArrayDynamic.Create<long>(Memory.Allocator, 2);
+        var items = ArrayDynamic.Create<long>(Memory.Allocator, 2);
         Assert.True(items.Add(10));
         Assert.True(items.Add(20));
 
@@ -112,7 +112,7 @@ public sealed class NativeArrayTests
     [Fact]
     public void AnItemOfAFixedArrayCanBeInsertedBeforeItself()
     {
-        var items = NativeArrayFixed.Create<int>(Memory.Allocator, 3);
+        var items = ArrayFixed.Create<int>(Memory.Allocator, 3);
         Assert.True(items.Add(10));
         Assert.True(items.Add(20));
 
@@ -125,7 +125,7 @@ public sealed class NativeArrayTests
     [Fact]
     public void UsingAnArrayMakesNoGarbage()
     {
-        var items = NativeArrayDynamic.Create<int>(Memory.Allocator);
+        var items = ArrayDynamic.Create<int>(Memory.Allocator);
         Use(items);
 
         var before = GC.GetAllocatedBytesForCurrentThread();
@@ -140,7 +140,7 @@ public sealed class NativeArrayTests
         items.Destroy();
     }
 
-    private static int Use(NativeArrayDynamic<int> items)
+    private static int Use(ArrayDynamic<int> items)
     {
         items.Clear();
         for (var i = 0; i < 64; i++)

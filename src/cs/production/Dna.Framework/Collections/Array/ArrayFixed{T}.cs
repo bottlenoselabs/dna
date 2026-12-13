@@ -4,13 +4,13 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly unsafe struct NativeArrayFixed<T>
+public readonly unsafe struct ArrayFixed<T>
     where T : unmanaged
 {
     private readonly MemoryAllocator _allocator;
-    private readonly NativeArrayState* _state;
+    private readonly ArrayState* _state;
 
-    internal NativeArrayFixed(MemoryAllocator allocator, NativeArrayState* state)
+    internal ArrayFixed(MemoryAllocator allocator, ArrayState* state)
     {
         _allocator = allocator;
         _state = state;
@@ -24,13 +24,13 @@ public readonly unsafe struct NativeArrayFixed<T>
 
     public bool IsAlive => _state != null && _allocator.IsAlive;
 
-    private ref NativeArrayState State
+    private ref ArrayState State
     {
         get
         {
             if (Checks.IsEnabled && _state == null)
             {
-                Checks.Fail("A NativeArrayFixed was used before it was made, or after making it failed."u8);
+                Checks.Fail("An ArrayFixed was used before it was made, or after making it failed."u8);
             }
 
             return ref *_state;
@@ -42,14 +42,14 @@ public readonly unsafe struct NativeArrayFixed<T>
         get
         {
             var items = AsSpan();
-            _ = NativeArrayFunctions.CheckIndex(index, items.Length);
+            _ = ArrayFunctions.CheckIndex(index, items.Length);
             return ref items[index];
         }
     }
 
     public Span<T> AsSpan()
     {
-        return NativeArrayFunctions.GetItems<T>(State);
+        return ArrayFunctions.GetItems<T>(State);
     }
 
     public bool Add(in T item)
@@ -57,11 +57,11 @@ public readonly unsafe struct NativeArrayFixed<T>
         ref var state = ref State;
         if (state.Count == state.Capacity)
         {
-            Checks.Fail("A NativeArrayFixed of {0} items is full, so an item wasn't added."u8, state.Capacity);
+            Checks.Fail("An ArrayFixed of {0} items is full, so an item wasn't added."u8, state.Capacity);
             return false;
         }
 
-        NativeArrayFunctions.Add(ref state, item);
+        ArrayFunctions.Add(ref state, item);
         return true;
     }
 
@@ -69,7 +69,7 @@ public readonly unsafe struct NativeArrayFixed<T>
         int index,
         in T item)
     {
-        if (!NativeArrayFunctions.CheckIndex(index, State.Count + 1))
+        if (!ArrayFunctions.CheckIndex(index, State.Count + 1))
         {
             return false;
         }
@@ -78,27 +78,27 @@ public readonly unsafe struct NativeArrayFixed<T>
         ref var state = ref State;
         if (state.Count == state.Capacity)
         {
-            Checks.Fail("A NativeArrayFixed of {0} items is full, so an item wasn't inserted."u8, state.Capacity);
+            Checks.Fail("An ArrayFixed of {0} items is full, so an item wasn't inserted."u8, state.Capacity);
             return false;
         }
 
-        NativeArrayFunctions.Insert(ref state, index, inserted);
+        ArrayFunctions.Insert(ref state, index, inserted);
         return true;
     }
 
     public void RemoveAt(int index)
     {
-        if (NativeArrayFunctions.CheckIndex(index, State.Count))
+        if (ArrayFunctions.CheckIndex(index, State.Count))
         {
-            NativeArrayFunctions.RemoveAt<T>(ref State, index);
+            ArrayFunctions.RemoveAt<T>(ref State, index);
         }
     }
 
     public void RemoveAtSwapBack(int index)
     {
-        if (NativeArrayFunctions.CheckIndex(index, State.Count))
+        if (ArrayFunctions.CheckIndex(index, State.Count))
         {
-            NativeArrayFunctions.RemoveAtSwapBack<T>(ref State, index);
+            ArrayFunctions.RemoveAtSwapBack<T>(ref State, index);
         }
     }
 
@@ -107,9 +107,9 @@ public readonly unsafe struct NativeArrayFixed<T>
         State.Count = 0;
     }
 
-    public NativeIterator<T> GetEnumerator()
+    public ArrayIterator<T> GetEnumerator()
     {
-        return new NativeIterator<T>((T*)State.Data.Address, State.Count);
+        return new ArrayIterator<T>((T*)State.Data.Address, State.Count);
     }
 
     public void Destroy()

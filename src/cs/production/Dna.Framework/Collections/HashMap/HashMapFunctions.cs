@@ -5,7 +5,7 @@ using System.Numerics;
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static unsafe class NativeHashMapFunctions
+internal static unsafe class HashMapFunctions
 {
     public const int MinimumSlotCount = 8;
 

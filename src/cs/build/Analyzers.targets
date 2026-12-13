@@ -13,4 +13,8 @@
     <CompilerVisibleProperty Include="IsEnabledGameCodeRules" />
   </ItemGroup>
 
+  <ItemGroup Condition=" '$(IsEnabledGameCodeRules)' == 'true' ">
+    <Using Remove="System.Collections.Generic" />
+  </ItemGroup>
+
 </Project>

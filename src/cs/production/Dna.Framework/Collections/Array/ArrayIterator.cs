@@ -4,20 +4,24 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public ref struct NativeHashSetIterator<T>
+public unsafe ref struct ArrayIterator<T>
     where T : unmanaged
 {
-    private NativeHashMapIterator<T, NativeHashSetValue> _entries;
+    private readonly T* _items;
+    private readonly int _count;
+    private int _index;
 
-    internal NativeHashSetIterator(NativeHashMapIterator<T, NativeHashSetValue> entries)
+    internal ArrayIterator(T* items, int count)
     {
-        _entries = entries;
+        _items = items;
+        _count = count;
+        _index = -1;
     }
 
-    public readonly ref readonly T Current => ref _entries.Current.Key;
+    public readonly ref T Current => ref _items[_index];
 
     public bool MoveNext()
     {
-        return _entries.MoveNext();
+        return ++_index < _count;
     }
 }
