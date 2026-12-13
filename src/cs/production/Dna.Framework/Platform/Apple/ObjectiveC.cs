@@ -167,6 +167,9 @@ internal static unsafe partial class ObjectiveC
         CGSize size);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
+    public static partial byte SendByte(nint receiver, nint selector);
+
+    [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
     public static partial byte SendByte(
         nint receiver,
         nint selector,

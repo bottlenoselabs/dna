@@ -206,4 +206,10 @@ internal static class Selectors
     public static readonly nint SetFramebufferOnly = ObjectiveC.Selector("setFramebufferOnly:"u8);
 
     public static readonly nint ResidencySet = ObjectiveC.Selector("residencySet"u8);
+
+    public static readonly nint HasUnifiedMemory = ObjectiveC.Selector("hasUnifiedMemory"u8);
+
+    public static readonly nint RecommendedMaxWorkingSetSize = ObjectiveC.Selector("recommendedMaxWorkingSetSize"u8);
+
+    public static readonly nint CurrentAllocatedSize = ObjectiveC.Selector("currentAllocatedSize"u8);
 }
