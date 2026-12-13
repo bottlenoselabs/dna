@@ -25,25 +25,27 @@ src/cs/
     Publish/                 Publish settings
     Tests/                   xUnit and settings for the tests
   production/
-    Dna.Framework/           DNA Framework: memory, collections, UTF-8 text, results and checks. Every game references it
+    Dna.Framework/           DNA Framework. Every game references it
+      Memory.cs, Memory/     Memory, and UTF-8 strings
+      Collections/           Collections. See docs/collections.md
+      Platform.cs, Platform/ Windows, and the operating system's other services
+        Apple/               macOS: Objective-C's runtime and AppKit, called from C# with objc_msgSend
+      Gpu.cs, Gpu/           The GPU. See docs/gpu.md
+        Apple/               Metal 4
     Dna.Framework.Generators/  The source generator for memory call sites
-    Dna.Platform/            Windows, and the operating system's other services
-      Apple/                 macOS: Objective-C's runtime and AppKit, called from C# with objc_msgSend
-    Dna.Gpu/                 The GPU. See docs/gpu.md
-      Apple/                 Metal 4
     Dna.Analyzers/           DNA's rules: DNASTYLE0001, and a folder for each game code rule, DNAGAME0001/ to DNAGAME0015/
     Dna.Analyzers.CodeFixes/ Their fixes, for editors and `dotnet format`
   examples/Triangle/         A triangle in a window
   tests/                     Unit tests, one project for each project they test
 ```
 
-One type goes in each file, and each folder is a namespace, `bottlenoselabs.Dna.` and the project's name, then the folder's.
+One type goes in each file. DNA Framework has one namespace, `bottlenoselabs.Dna.Framework`, and its folders only group files. In the other projects, each folder is a namespace, `bottlenoselabs.Dna.` and the project's name, then the folder's.
 
 ## How the build works
 
 There are no packages. Every project in `src/cs` gets `build/Dna.props` and `build/Dna.targets` through `src/cs/Directory.Build.props` and `src/cs/Directory.Build.targets`, and references the other projects it needs by path. Test projects, those named `*.Tests`, also get the test settings, through `src/cs/tests/Directory.Build.props`.
 
-A game imports `build/Game/Sdk.props` at the top of its project file and `build/Game/Sdk.targets` at the bottom, as `examples/Triangle` does. They wrap `Microsoft.NET.Sdk`, reference DNA Framework, DNA Platform and DNA GPU, and turn on the game code rules. `examples/Directory.Build.props` and `examples/Directory.Build.targets` stop the examples from getting the settings twice.
+A game imports `build/Game/Sdk.props` at the top of its project file and `build/Game/Sdk.targets` at the bottom, as `examples/Triangle` does. They wrap `Microsoft.NET.Sdk`, reference DNA Framework, and turn on the game code rules. `examples/Directory.Build.props` and `examples/Directory.Build.targets` stop the examples from getting the settings twice.
 
 The game settings must never put Bottlenose Labs' name on other people's games: no company, authors, copyright, icon or file header by default. This repository sets its own in `src/cs/Directory.Build.props` and `.editorconfig`.
 

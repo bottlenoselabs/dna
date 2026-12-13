@@ -9,8 +9,6 @@
   <ItemGroup>
     <Using Include="System.Numerics" />
     <Using Include="System.Runtime.InteropServices" />
-    <Using Include="bottlenoselabs.Dna.Gpu" />
-    <Using Include="bottlenoselabs.Dna.Platform" />
   </ItemGroup>
 
   <Import Project="../../build/Game/Sdk.targets" />
