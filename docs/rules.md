@@ -12,7 +12,7 @@ With `IsEnabledGameCodeRules` set to `true`, the game code rules keep C# to what
 | `DNAGAME0002` | `object` or `dynamic` |
 | `DNAGAME0003` | A C# string: its type, a literal, an interpolated string, `nameof`, or what a method or property from another assembly gives |
 | `DNAGAME0004` | An array: its type, `new T[]`, a collection expression that makes one, or a `params` array |
-| `DNAGAME0005` | A class or interface from `System.Collections`, such as `List<T>` or `Dictionary<TKey, TValue>`, a collection from `System.Collections.Immutable`, such as `ImmutableArray<T>`, and `StringBuilder`. `EqualityComparer<T>` and `Comparer<T>` are allowed |
+| `DNAGAME0005` | A class or interface from `System.Collections`, such as `List<T>` or `Dictionary<TKey, TValue>`, a collection from `System.Collections.Immutable`, such as `ImmutableArray<T>`, and `StringBuilder`. `EqualityComparer<T>` and `Comparer<T>` are allowed. Use [DNA's collections](collections.md) |
 | `DNAGAME0006` | LINQ |
 | `DNAGAME0007` | A delegate, a lambda, or a method used as a delegate. Function pointers, `delegate*`, are allowed |
 | `DNAGAME0008` | Boxing: a struct converted to `object` or an interface |

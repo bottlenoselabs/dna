@@ -1,0 +1,75 @@
+# Collections
+
+DNA Framework's collections keep unmanaged structs in an allocator's memory. Use them in place of .NET's, which the garbage collector manages:
+
+| Collection | In place of .NET's | When it's full |
+| --- | --- | --- |
+| `ArrayFixed<T>` | `T[]`, with a count | Adds nothing, and fails a check |
+| `ArrayDynamic<T>` | `List<T>` | Grows to at least twice its size |
+| `Queue<T>` | `Queue<T>` | Grows to at least twice its size |
+| `HashSet<T>` | `HashSet<T>` | Grows to at least twice its size |
+| `HashMap<TKey, TValue>` | `Dictionary<TKey, TValue>` | Grows to at least twice its size |
+
+Make one with `Create` and an allocator, and free it with `Destroy()`:
+
+```csharp
+var enemies = ArrayDynamic.Create<Enemy>(Memory.Allocator);
+var scores = HashMap.Create<int, int, HashKey<int>>(Memory.Allocator);
+
+_ = enemies.Add(new Enemy());
+_ = scores.Set(playerId, 10);
+
+foreach (ref var enemy in enemies)
+{
+    enemy.Position += enemy.Velocity * deltaTime;
+}
+
+foreach (var entry in scores)
+{
+    entry.Value += 1;
+}
+
+enemies.Destroy();
+scores.Destroy();
+```
+
+- `Create` can fail, such as when there's no memory left. Then `IsAlive` is `false`, and using the collection for anything but `IsAlive` and `Destroy()` ends the game. In Debug builds, the log says why.
+- A collection is a small handle. A copy of it is the same collection, so you can pass it by value. Don't use any copy after `Destroy()`.
+- Arrays and queues give their items by `ref`, and a map gives its values by `ref`, so you can change them in place. Adding to a collection can move its items, so don't keep a `ref` or a `Span<T>` from before.
+- The items of an array that you search with `IndexOf` or `Contains` have to be `IEquatable<T>`.
+- Using a collection makes no garbage. Growing allocates memory, so for a collection that's used while a game plays, pass `Create` the capacity that it needs.
+- Collections have no locks. Don't change one on a thread while another thread uses it.
+
+## Names that .NET has too
+
+`Queue<T>` and `HashSet<T>` are also the names of .NET's collections. In code with the [game code rules](rules.md#game-code-rules) on, they're always DNA's, because the build doesn't import `System.Collections.Generic` for it. Unlike .NET's, a copy is the same collection, and you have to free it with `Destroy()`.
+
+Code without the rules, such as a tool, gets error `CS0104` when it uses one of these names with both namespaces imported. Write the namespace before the name, such as `bottlenoselabs.Dna.Framework.Queue<int>`, or remove the import that you don't need from the project with `<Using Remove="System.Collections.Generic" />`.
+
+## Hash keys
+
+Maps and sets compare and hash their keys with an `IHashKey<T>`. A struct that's made to be a key implements it for itself, as `StringName` does:
+
+```csharp
+internal readonly struct TileKey(int x, int y) : IHashKey<TileKey>
+{
+    private readonly int _x = x;
+    private readonly int _y = y;
+
+    public static bool AreEqual(in TileKey left, in TileKey right)
+    {
+        return left._x == right._x && left._y == right._y;
+    }
+
+    public static ulong GetHash(in TileKey key)
+    {
+        return ((ulong)(uint)key._x << 32) | (uint)key._y;
+    }
+}
+
+var tiles = HashMap.Create<TileKey, Tile>(Memory.Allocator);
+```
+
+For any other key, name the `IHashKey<T>` to use as the last type parameter. `HashKey<T>` is the one for whole numbers, such as `HashMap<int, int, HashKey<int>>` and `HashSet<int, HashKey<int>>`. Write your own to hash a type that you can't change, or to hash one type in a different way.
+
+Keys that are equal must have the same hash. The map mixes the hash's bits itself, so `GetHash` only has to tell keys apart. Don't use .NET's `HashCode` in it: its hashes differ each time the game runs, and so would the order that `foreach` gives the entries in.

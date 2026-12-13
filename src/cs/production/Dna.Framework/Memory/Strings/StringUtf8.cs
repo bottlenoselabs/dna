@@ -139,6 +139,17 @@ internal static class StringUtf8
         return written;
     }
 
+    public static ulong GetHash(ReadOnlySpan<byte> utf8)
+    {
+        var hash = 0xCBF29CE484222325;
+        for (var i = 0; i < utf8.Length; i++)
+        {
+            hash = (hash ^ utf8[i]) * 0x00000100000001B3;
+        }
+
+        return hash;
+    }
+
     public static int GetHashCode(ReadOnlySpan<byte> utf8)
     {
         var hash = default(HashCode);

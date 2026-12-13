@@ -25,7 +25,7 @@ src/cs/
     Publish/                 Publish settings
     Tests/                   xUnit and settings for the tests
   production/
-    Dna.Framework/           DNA Framework: memory, UTF-8 text, results and checks. Every game references it
+    Dna.Framework/           DNA Framework: memory, collections, UTF-8 text, results and checks. Every game references it
     Dna.Framework.Generators/  The source generator for memory call sites
     Dna.Platform/            Windows, and the operating system's other services
       Apple/                 macOS: Objective-C's runtime and AppKit, called from C# with objc_msgSend
