@@ -431,7 +431,7 @@ public sealed unsafe class MemoryTests
     public void AMemoryStringHoldsUtf8()
     {
         using var memory = CreateMemory();
-        var text = StringFixedSize.Create(Memory.Allocator, 64);
+        var text = StringFixed.Create(Memory.Allocator, 64);
 
         Assert.True(text.Append("Héllo"u8));
         Assert.True(text.Append(", "u8));
@@ -450,7 +450,7 @@ public sealed unsafe class MemoryTests
     public void AMemoryStringFormatsNumbersWithoutGarbage()
     {
         using var memory = CreateMemory();
-        var text = StringFixedSize.Create(Memory.Allocator, 128);
+        var text = StringFixed.Create(Memory.Allocator, 128);
         var frame = 0L;
         var milliseconds = 1.25;
         Format(text, frame, milliseconds);
@@ -470,8 +470,8 @@ public sealed unsafe class MemoryTests
     public void MemoryStringsWithTheSameTextAreEqual()
     {
         using var memory = CreateMemory();
-        var first = StringFixedSize.Create(Memory.Allocator, 16);
-        var second = StringFixedSize.Create(Memory.Allocator, 32);
+        var first = StringFixed.Create(Memory.Allocator, 16);
+        var second = StringFixed.Create(Memory.Allocator, 32);
         _ = first.Append("Level 1"u8);
         _ = second.AppendFormat("Level {0}"u8, 1);
 
@@ -482,10 +482,10 @@ public sealed unsafe class MemoryTests
     }
 
     [Fact]
-    public void AStringDynamicSizeGrowsAndKeepsItsText()
+    public void AStringDynamicGrowsAndKeepsItsText()
     {
         using var memory = CreateMemory();
-        var text = StringDynamicSize.Create(Memory.Allocator, 4);
+        var text = StringDynamic.Create(Memory.Allocator, 4);
 
         Assert.True(text.Append("Héllo"u8));
         Assert.True(text.Append(", "u8));
@@ -501,10 +501,10 @@ public sealed unsafe class MemoryTests
     }
 
     [Fact]
-    public void AStringDynamicSizeMakesNoGarbageOnceItHasGrown()
+    public void AStringDynamicMakesNoGarbageOnceItHasGrown()
     {
         using var memory = CreateMemory();
-        var text = StringDynamicSize.Create(Memory.Allocator);
+        var text = StringDynamic.Create(Memory.Allocator);
         var frame = 0L;
         Format(text, frame, 1.25);
 
@@ -523,7 +523,7 @@ public sealed unsafe class MemoryTests
     public void ATemplateWritesItsValuesInAnyOrderWithTheirFormats()
     {
         using var memory = CreateMemory();
-        var text = StringFixedSize.Create(Memory.Allocator, 64);
+        var text = StringFixed.Create(Memory.Allocator, 64);
 
         Assert.True(text.AppendFormat("{3}-{2}-{1:0.0}-{0:X2} {{x}}"u8, 255, 1.25, new StringName("ship"u8), 'z'));
 
@@ -532,14 +532,61 @@ public sealed unsafe class MemoryTests
     }
 
     [Fact]
-    public void ADynamicSizeStringGrowsForATemplate()
+    public void AStringDynamicGrowsForATemplate()
     {
         using var memory = CreateMemory();
-        var text = StringDynamicSize.Create(Memory.Allocator, 4);
+        var text = StringDynamic.Create(Memory.Allocator, 4);
 
         Assert.True(text.AppendFormat("Frame {0} of {1}"u8, 123456789, 987654321));
 
         Assert.Equal("Frame 123456789 of 987654321", Utf8Strings.ToString(text));
+        text.Destroy();
+    }
+
+    [Fact]
+    public void AStringDynamicCanBeAddedToItselfAsItGrows()
+    {
+        using var memory = CreateMemory();
+        var allocator = Memory.CreateAllocator(Memory.EngineBudget, "Text"u8);
+        var text = StringDynamic.Create(allocator, 4);
+        Assert.True(text.Append("abcd"u8));
+
+        Assert.True(text.Append(text.AsUtf8()));
+        Assert.True(text.Append(text));
+
+        Assert.Equal("abcdabcdabcdabcd", Utf8Strings.ToString(text));
+        text.Destroy();
+        Assert.Equal(0, allocator.LiveCount);
+        allocator.Destroy();
+    }
+
+    [Fact]
+    public void AStringDynamicCanBeItsOwnTemplateAsItGrows()
+    {
+        using var memory = CreateMemory();
+        var allocator = Memory.CreateAllocator(Memory.EngineBudget, "Text"u8);
+        var text = StringDynamic.Create(allocator, 8);
+        Assert.True(text.Append("{0}-{0}."u8));
+
+        Assert.True(text.AppendFormat(text.AsUtf8(), new StringName("a name of 31 bytes, the longest"u8)));
+
+        Assert.Equal("{0}-{0}.a name of 31 bytes, the longest-a name of 31 bytes, the longest.", Utf8Strings.ToString(text));
+        text.Destroy();
+        Assert.Equal(0, allocator.LiveCount);
+        allocator.Destroy();
+    }
+
+    [Fact]
+    public void ACopyOfAStringIsTheSameString()
+    {
+        using var memory = CreateMemory();
+        var text = StringFixed.Create(Memory.Allocator, 8);
+        var copy = text;
+
+        Assert.True(copy.Append("12345678"u8));
+
+        Assert.Equal(8, text.Capacity);
+        Assert.Equal("12345678", Utf8Strings.ToString(text));
         text.Destroy();
     }
 
@@ -600,7 +647,7 @@ public sealed unsafe class MemoryTests
     }
 
     private static void Format(
-        StringFixedSize text,
+        StringFixed text,
         long frame,
         double milliseconds)
     {
@@ -609,7 +656,7 @@ public sealed unsafe class MemoryTests
     }
 
     private static void Format(
-        StringDynamicSize text,
+        StringDynamic text,
         long frame,
         double milliseconds)
     {

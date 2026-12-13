@@ -126,7 +126,7 @@ public sealed unsafe class MemoryCheckTests : IDisposable
     public void AFullMemoryStringKeepsWholeCharacters()
     {
         using var memory = CreateMemory();
-        var text = StringFixedSize.Create(Memory.Allocator, 4);
+        var text = StringFixed.Create(Memory.Allocator, 4);
 
         var isWhole = text.Append("abcé"u8);
 
@@ -134,6 +134,28 @@ public sealed unsafe class MemoryCheckTests : IDisposable
         Assert.Equal("abc", Utf8Strings.ToString(text));
         Assert.Contains("is full", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
         text.Destroy();
+    }
+
+    [Fact]
+    public void AStringThatWasNeverMadeIsAProblem()
+    {
+        _ = Assert.Throws<NullReferenceException>(static () => default(StringFixed).Append("a"u8));
+        _ = Assert.Throws<NullReferenceException>(static () => default(StringDynamic).Append("a"u8));
+
+        Assert.All(LogMessages.Messages, static message => Assert.Contains("was used before it was made", message, StringComparison.Ordinal));
+        Assert.NotEmpty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void AStringThatWasNeverMadeCanBeDestroyed()
+    {
+        Assert.False(default(StringFixed).IsAlive);
+        Assert.False(default(StringDynamic).IsAlive);
+
+        default(StringFixed).Destroy();
+        default(StringDynamic).Destroy();
+
+        Assert.Empty(LogMessages.Messages);
     }
 
     [Fact]
