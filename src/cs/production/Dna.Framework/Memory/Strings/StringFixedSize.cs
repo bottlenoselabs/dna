@@ -7,25 +7,36 @@ namespace bottlenoselabs.Dna.Framework;
 public readonly unsafe struct StringFixedSize : IEquatable<StringFixedSize>, IUtf8SpanFormattable
 {
     private readonly MemoryAllocator _allocator;
-    private readonly MemoryBlock _block;
+    private readonly StringFixedSizeState* _state;
 
-    private StringFixedSize(MemoryAllocator allocator, MemoryBlock block)
+    private StringFixedSize(MemoryAllocator allocator, StringFixedSizeState* state)
     {
         _allocator = allocator;
-        _block = block;
+        _state = state;
     }
 
-    public int Capacity => _block.IsEmpty ? 0 : _block.Length - sizeof(int);
+    public int Capacity => State.Block.Length - sizeof(StringFixedSizeState);
 
-    public int Length => _block.IsEmpty ? 0 : *LengthAddress;
+    public int Length => State.Length;
 
     public bool IsEmpty => Length == 0;
 
-    public bool IsAlive => !_block.IsEmpty && _allocator.IsAlive;
+    public bool IsAlive => _state != null && _allocator.IsAlive;
 
-    private int* LengthAddress => (int*)_block.Address;
+    private ref StringFixedSizeState State
+    {
+        get
+        {
+            if (Checks.IsEnabled && _state == null)
+            {
+                Checks.Fail("A StringFixedSize was used before it was made, or after making it failed."u8);
+            }
 
-    private byte* Bytes => _block.Address + sizeof(int);
+            return ref *_state;
+        }
+    }
+
+    private byte* Bytes => State.Block.Address + sizeof(StringFixedSizeState);
 
     public static bool operator ==(in StringFixedSize left, in StringFixedSize right)
     {
@@ -42,27 +53,32 @@ public readonly unsafe struct StringFixedSize : IEquatable<StringFixedSize>, IUt
         int capacity,
         MemoryCallSite callSite = default)
     {
-        if (capacity < 0 || capacity > int.MaxValue - sizeof(int))
+        if (capacity < 0 || capacity > int.MaxValue - sizeof(StringFixedSizeState))
         {
             Checks.Fail("A StringFixedSize was asked for a capacity of {0} bytes at {1}."u8, capacity, callSite);
             return default;
         }
 
-        var block = allocator.Allocate(capacity + sizeof(int), sizeof(int), callSite);
-        return block.IsEmpty ? default : new StringFixedSize(allocator, block);
+        var block = allocator.Allocate(capacity + sizeof(StringFixedSizeState), MemoryAllocator.DefaultAlignment, callSite);
+        if (block.IsEmpty)
+        {
+            return default;
+        }
+
+        var state = (StringFixedSizeState*)block.Address;
+        state->Block = block;
+        state->Length = 0;
+        return new StringFixedSize(allocator, state);
     }
 
     public ReadOnlySpan<byte> AsUtf8()
     {
-        return _block.IsEmpty ? default : new ReadOnlySpan<byte>(Bytes, *LengthAddress);
+        return new ReadOnlySpan<byte>(Bytes, State.Length);
     }
 
     public void Clear()
     {
-        if (!_block.IsEmpty)
-        {
-            *LengthAddress = 0;
-        }
+        State.Length = 0;
     }
 
     public bool Append(ReadOnlySpan<byte> utf8)
@@ -149,7 +165,8 @@ public readonly unsafe struct StringFixedSize : IEquatable<StringFixedSize>, IUt
     {
         if (IsAlive)
         {
-            _allocator.Free(_block);
+            var block = State.Block;
+            _allocator.Free(block);
         }
     }
 
@@ -171,16 +188,12 @@ public readonly unsafe struct StringFixedSize : IEquatable<StringFixedSize>, IUt
 
     private Span<byte> GetFree()
     {
-        return _block.IsEmpty ? default : new Span<byte>(Bytes + *LengthAddress, Capacity - *LengthAddress);
+        return new Span<byte>(Bytes + State.Length, Capacity - State.Length);
     }
 
     private bool Advance(int length, bool isWhole)
     {
-        if (!_block.IsEmpty)
-        {
-            *LengthAddress += length;
-        }
-
+        State.Length += length;
         if (!isWhole && Checks.IsEnabled)
         {
             Checks.Fail("A StringFixedSize of {0} bytes is full, so the end of what was added to it is left out."u8, Capacity);

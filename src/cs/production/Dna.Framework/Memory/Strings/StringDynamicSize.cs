@@ -9,23 +9,34 @@ public readonly unsafe struct StringDynamicSize : IEquatable<StringDynamicSize>,
     public const int DefaultCapacity = 32;
 
     private readonly MemoryAllocator _allocator;
-    private readonly MemoryBlock _header;
+    private readonly StringDynamicSizeState* _state;
 
-    private StringDynamicSize(MemoryAllocator allocator, MemoryBlock header)
+    private StringDynamicSize(MemoryAllocator allocator, StringDynamicSizeState* state)
     {
         _allocator = allocator;
-        _header = header;
+        _state = state;
     }
 
-    public int Capacity => _header.IsEmpty ? 0 : State.Data.Length;
+    public int Capacity => State.Data.Length;
 
-    public int Length => _header.IsEmpty ? 0 : State.Length;
+    public int Length => State.Length;
 
     public bool IsEmpty => Length == 0;
 
-    public bool IsAlive => !_header.IsEmpty && _allocator.IsAlive;
+    public bool IsAlive => _state != null && _allocator.IsAlive;
 
-    private ref StringDynamicSizeState State => ref Unsafe.AsRef<StringDynamicSizeState>(_header.Address);
+    private ref StringDynamicSizeState State
+    {
+        get
+        {
+            if (Checks.IsEnabled && _state == null)
+            {
+                Checks.Fail("A StringDynamicSize was used before it was made, or after making it failed."u8);
+            }
+
+            return ref *_state;
+        }
+    }
 
     public static bool operator ==(in StringDynamicSize left, in StringDynamicSize right)
     {
@@ -61,41 +72,43 @@ public readonly unsafe struct StringDynamicSize : IEquatable<StringDynamicSize>,
             return default;
         }
 
-        ref var state = ref Unsafe.AsRef<StringDynamicSizeState>(header.Address);
-        state.Data = data;
-        state.Length = 0;
-        return new StringDynamicSize(allocator, header);
+        var state = (StringDynamicSizeState*)header.Address;
+        state->Header = header;
+        state->Data = data;
+        state->Length = 0;
+        return new StringDynamicSize(allocator, state);
     }
 
     public ReadOnlySpan<byte> AsUtf8()
     {
-        return _header.IsEmpty ? default : new ReadOnlySpan<byte>(State.Data.Address, State.Length);
+        return new ReadOnlySpan<byte>(State.Data.Address, State.Length);
     }
 
     public void Clear()
     {
-        if (!_header.IsEmpty)
-        {
-            State.Length = 0;
-        }
+        State.Length = 0;
     }
 
     public bool Append(ReadOnlySpan<byte> utf8)
     {
-        _ = Reserve(utf8.Length);
+        var original = State.Data;
+        _ = Reserve(utf8.Length, original);
         var length = StringUtf8.Write(utf8, GetFree(), out var isWhole);
+        FreeIfReplaced(original);
         return Advance(length, isWhole);
     }
 
     public bool Append<T>(T value, ReadOnlySpan<char> format = default)
         where T : IUtf8SpanFormattable
     {
+        var original = State.Data;
         var length = StringUtf8.Write(value, format, GetFree(), out var isWhole);
-        while (!isWhole && Reserve(Math.Max(Capacity, DefaultCapacity)))
+        while (!isWhole && Reserve(Math.Max(Capacity, DefaultCapacity), original))
         {
             length = StringUtf8.Write(value, format, GetFree(), out isWhole);
         }
 
+        FreeIfReplaced(original);
         return Advance(length, isWhole);
     }
 
@@ -170,18 +183,14 @@ public readonly unsafe struct StringDynamicSize : IEquatable<StringDynamicSize>,
     {
         if (IsAlive)
         {
+            var header = State.Header;
             _allocator.Free(State.Data);
-            _allocator.Free(_header);
+            _allocator.Free(header);
         }
     }
 
-    private bool Reserve(int count)
+    private bool Reserve(int count, in MemoryBlock original)
     {
-        if (_header.IsEmpty)
-        {
-            return false;
-        }
-
         ref var state = ref State;
         var needed = (long)state.Length + count;
         if (needed <= state.Data.Length)
@@ -197,9 +206,21 @@ public readonly unsafe struct StringDynamicSize : IEquatable<StringDynamicSize>,
         }
 
         new ReadOnlySpan<byte>(state.Data.Address, state.Length).CopyTo(data.Bytes);
-        _allocator.Free(state.Data);
+        if (state.Data.Address != original.Address)
+        {
+            _allocator.Free(state.Data);
+        }
+
         state.Data = data;
         return true;
+    }
+
+    private void FreeIfReplaced(in MemoryBlock original)
+    {
+        if (State.Data.Address != original.Address)
+        {
+            _allocator.Free(original);
+        }
     }
 
     private bool AppendFormat<T0, T1, T2, T3>(
@@ -214,28 +235,26 @@ public readonly unsafe struct StringDynamicSize : IEquatable<StringDynamicSize>,
         where T2 : IUtf8SpanFormattable
         where T3 : IUtf8SpanFormattable
     {
-        _ = Reserve(template.Length);
+        var original = State.Data;
+        _ = Reserve(template.Length, original);
         var length = StringUtf8.Format(GetFree(), template, valueCount, value0, value1, value2, value3, out var isWhole);
-        while (!isWhole && Reserve(Math.Max(Capacity, DefaultCapacity)))
+        while (!isWhole && Reserve(Math.Max(Capacity, DefaultCapacity), original))
         {
             length = StringUtf8.Format(GetFree(), template, valueCount, value0, value1, value2, value3, out isWhole);
         }
 
+        FreeIfReplaced(original);
         return Advance(length, isWhole);
     }
 
     private Span<byte> GetFree()
     {
-        return _header.IsEmpty ? default : new Span<byte>(State.Data.Address + State.Length, State.Data.Length - State.Length);
+        return new Span<byte>(State.Data.Address + State.Length, State.Data.Length - State.Length);
     }
 
     private bool Advance(int length, bool isWhole)
     {
-        if (!_header.IsEmpty)
-        {
-            State.Length += length;
-        }
-
+        State.Length += length;
         if (!isWhole && Checks.IsEnabled)
         {
             Checks.Fail("A StringDynamicSize of {0} bytes couldn't grow, as its allocator had no more memory, so the end of what was added to it is left out."u8, Capacity);

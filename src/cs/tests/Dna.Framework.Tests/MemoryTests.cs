@@ -544,6 +544,53 @@ public sealed unsafe class MemoryTests
     }
 
     [Fact]
+    public void AStringDynamicSizeCanBeAddedToItselfAsItGrows()
+    {
+        using var memory = CreateMemory();
+        var allocator = Memory.CreateAllocator(Memory.EngineBudget, "Text"u8);
+        var text = StringDynamicSize.Create(allocator, 4);
+        Assert.True(text.Append("abcd"u8));
+
+        Assert.True(text.Append(text.AsUtf8()));
+        Assert.True(text.Append(text));
+
+        Assert.Equal("abcdabcdabcdabcd", Utf8Strings.ToString(text));
+        text.Destroy();
+        Assert.Equal(0, allocator.LiveCount);
+        allocator.Destroy();
+    }
+
+    [Fact]
+    public void AStringDynamicSizeCanBeItsOwnTemplateAsItGrows()
+    {
+        using var memory = CreateMemory();
+        var allocator = Memory.CreateAllocator(Memory.EngineBudget, "Text"u8);
+        var text = StringDynamicSize.Create(allocator, 8);
+        Assert.True(text.Append("{0}-{0}."u8));
+
+        Assert.True(text.AppendFormat(text.AsUtf8(), new StringName("a name of 31 bytes, the longest"u8)));
+
+        Assert.Equal("{0}-{0}.a name of 31 bytes, the longest-a name of 31 bytes, the longest.", Utf8Strings.ToString(text));
+        text.Destroy();
+        Assert.Equal(0, allocator.LiveCount);
+        allocator.Destroy();
+    }
+
+    [Fact]
+    public void ACopyOfAStringIsTheSameString()
+    {
+        using var memory = CreateMemory();
+        var text = StringFixedSize.Create(Memory.Allocator, 8);
+        var copy = text;
+
+        Assert.True(copy.Append("12345678"u8));
+
+        Assert.Equal(8, text.Capacity);
+        Assert.Equal("12345678", Utf8Strings.ToString(text));
+        text.Destroy();
+    }
+
+    [Fact]
     public void AU8LiteralIsAName()
     {
         StringName name = "Ship"u8;

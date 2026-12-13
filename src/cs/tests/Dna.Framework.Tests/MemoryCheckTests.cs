@@ -137,6 +137,28 @@ public sealed unsafe class MemoryCheckTests : IDisposable
     }
 
     [Fact]
+    public void AStringThatWasNeverMadeIsAProblem()
+    {
+        _ = Assert.Throws<NullReferenceException>(static () => default(StringFixedSize).Append("a"u8));
+        _ = Assert.Throws<NullReferenceException>(static () => default(StringDynamicSize).Append("a"u8));
+
+        Assert.All(LogMessages.Messages, static message => Assert.Contains("was used before it was made", message, StringComparison.Ordinal));
+        Assert.NotEmpty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void AStringThatWasNeverMadeCanBeDestroyed()
+    {
+        Assert.False(default(StringFixedSize).IsAlive);
+        Assert.False(default(StringDynamicSize).IsAlive);
+
+        default(StringFixedSize).Destroy();
+        default(StringDynamicSize).Destroy();
+
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
     public void ATemplateThatAsksForAValueItWasNotGivenFailsACheck()
     {
         var name = default(StringName);
