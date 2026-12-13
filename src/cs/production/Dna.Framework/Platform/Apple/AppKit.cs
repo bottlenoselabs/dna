@@ -1,0 +1,238 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Framework;
+
+internal static unsafe class AppKit
+{
+    private const nint ActivationPolicyRegular = 0;
+    private const nint TerminateCancel = 0;
+    private const nint StyleTitled = 1;
+    private const nint StyleClosable = 2;
+    private const nint StyleMiniaturizable = 4;
+    private const nint StyleResizable = 8;
+    private const nint BackingStoreBuffered = 2;
+    private const nint TabbingModeDisallowed = 2;
+    private const nint AnyEvent = -1;
+    private const int MaximumWindowCount = 1;
+
+    private static nint _application;
+    private static nint _applicationDelegate;
+    private static nint _windowDelegate;
+    private static nint _runLoopMode;
+    private static nint _distantPast;
+    private static bool _isQuitRequested;
+    private static bool _isResized;
+
+    public static bool IsInitialized => _application != 0;
+
+    public static bool IsQuitRequested => _isQuitRequested;
+
+    public static Pool<WindowState> Windows { get; private set; }
+
+    public static Result Initialize()
+    {
+        if (!ObjectiveC.LoadFramework("/System/Library/Frameworks/AppKit.framework/AppKit"u8) ||
+            !ObjectiveC.LoadFramework("/System/Library/Frameworks/QuartzCore.framework/QuartzCore"u8))
+        {
+            return new Error(ErrorCode.NativeLibraryMissing, "AppKit or QuartzCore couldn't be loaded."u8);
+        }
+
+        Windows = Pool.Create<WindowState>(Memory.Allocator, MaximumWindowCount);
+        if (!Windows.IsAlive)
+        {
+            return new Error(ErrorCode.OutOfMemory, "There's no memory left to keep track of windows."u8);
+        }
+
+        var pool = ObjectiveC.PushAutoreleasePool();
+        _application = ObjectiveC.Send(ObjectiveC.Class("NSApplication"u8), Selectors.SharedApplication);
+        ObjectiveC.SendVoid(_application, Selectors.SetActivationPolicy, ActivationPolicyRegular);
+        CreateMenus();
+        CreateDelegates();
+        ObjectiveC.SendVoid(_application, Selectors.SetDelegate, _applicationDelegate);
+        ObjectiveC.SendVoid(_application, Selectors.FinishLaunching);
+        _runLoopMode = Objects.CreateString("kCFRunLoopDefaultMode"u8);
+        _distantPast = Objects.Retain(ObjectiveC.Send(ObjectiveC.Class("NSDate"u8), Selectors.DistantPast));
+        ObjectiveC.PopAutoreleasePool(pool);
+        return Result.Success;
+    }
+
+    public static void Shutdown()
+    {
+        if (Windows.IsAlive)
+        {
+            foreach (var entry in Windows)
+            {
+                DestroyWindow(entry.Handle);
+            }
+        }
+
+        Windows.Destroy();
+        Windows = default;
+        ObjectiveC.SendVoid(_application, Selectors.SetDelegate, 0);
+        Objects.Release(_distantPast);
+        Objects.Release(_runLoopMode);
+        Objects.Release(_windowDelegate);
+        Objects.Release(_applicationDelegate);
+        _distantPast = 0;
+        _runLoopMode = 0;
+        _windowDelegate = 0;
+        _applicationDelegate = 0;
+        _application = 0;
+        _isQuitRequested = false;
+    }
+
+    public static void PumpEvents()
+    {
+        var pool = ObjectiveC.PushAutoreleasePool();
+        while (true)
+        {
+            var nextEvent = ObjectiveC.Send(_application, Selectors.NextEventMatchingMaskUntilDateInModeDequeue, AnyEvent, _distantPast, _runLoopMode, 1);
+            if (nextEvent == 0)
+            {
+                break;
+            }
+
+            ObjectiveC.SendVoid(_application, Selectors.SendEvent, nextEvent);
+        }
+
+        ObjectiveC.SendVoid(_application, Selectors.UpdateWindows);
+        if (_isResized)
+        {
+            _isResized = false;
+            foreach (var entry in Windows)
+            {
+                UpdateDrawableSize(entry.Value);
+            }
+        }
+
+        ObjectiveC.PopAutoreleasePool(pool);
+    }
+
+    public static Result<Window> CreateWindow(scoped in WindowOptions options)
+    {
+        if (Windows.Count == Windows.Capacity)
+        {
+            return new Error(ErrorCode.NotSupported, "DNA has one window for now."u8);
+        }
+
+        var pool = ObjectiveC.PushAutoreleasePool();
+        var contentRectangle = new CGRect { Width = options.Width, Height = options.Height };
+        var style = StyleTitled | StyleClosable | StyleMiniaturizable | StyleResizable;
+        var allocated = ObjectiveC.Send(ObjectiveC.Class("NSWindow"u8), Selectors.Alloc);
+        var window = ObjectiveC.Send(allocated, Selectors.InitWithContentRectStyleMaskBackingDefer, contentRectangle, style, BackingStoreBuffered, 0);
+        ObjectiveC.SendVoid(window, Selectors.SetReleasedWhenClosed, 0);
+        var title = Objects.CreateString(options.Title);
+        ObjectiveC.SendVoid(window, Selectors.SetTitle, title);
+        Objects.Release(title);
+        ObjectiveC.SendVoid(window, Selectors.SetTabbingMode, TabbingModeDisallowed);
+        ObjectiveC.SendVoid(window, Selectors.SetDelegate, _windowDelegate);
+        var layer = Objects.Retain(ObjectiveC.Send(ObjectiveC.Class("CAMetalLayer"u8), Selectors.Layer));
+        var contentView = ObjectiveC.Send(window, Selectors.ContentView);
+        ObjectiveC.SendVoid(contentView, Selectors.SetLayer, layer);
+        ObjectiveC.SendVoid(contentView, Selectors.SetWantsLayer, 1);
+        UpdateDrawableSize(new WindowState { Window = window, Layer = layer });
+        ObjectiveC.SendVoid(window, Selectors.Center);
+        ObjectiveC.SendVoid(window, Selectors.MakeKeyAndOrderFront, 0);
+        ObjectiveC.SendVoid(_application, Selectors.Activate);
+        ObjectiveC.PopAutoreleasePool(pool);
+        return new Window(Windows.Add(new WindowState { Window = window, Layer = layer }));
+    }
+
+    public static void DestroyWindow(Handle<WindowState> handle)
+    {
+        ref var state = ref Windows.Get(handle);
+        ObjectiveC.SendVoid(state.Window, Selectors.SetDelegate, 0);
+        ObjectiveC.SendVoid(state.Window, Selectors.Close);
+        Objects.Release(state.Window);
+        Objects.Release(state.Layer);
+        _ = Windows.Remove(handle);
+    }
+
+    private static void UpdateDrawableSize(in WindowState state)
+    {
+        var contentView = ObjectiveC.Send(state.Window, Selectors.ContentView);
+        var frame = ObjectiveC.SendRectangle(contentView, Selectors.Frame);
+        var scale = ObjectiveC.SendDouble(state.Window, Selectors.BackingScaleFactor);
+        ObjectiveC.SendVoid(state.Layer, Selectors.SetContentsScale, scale);
+        ObjectiveC.SendVoid(state.Layer, Selectors.SetDrawableSize, new CGSize { Width = frame.Width * scale, Height = frame.Height * scale });
+    }
+
+    private static void CreateMenus()
+    {
+        var mainMenu = Objects.New("NSMenu"u8);
+        var applicationItem = Objects.New("NSMenuItem"u8);
+        ObjectiveC.SendVoid(mainMenu, Selectors.AddItem, applicationItem);
+        var applicationMenu = Objects.New("NSMenu"u8);
+        var quitTitle = Objects.CreateString("Quit"u8);
+        var quitKey = Objects.CreateString("q"u8);
+        _ = ObjectiveC.Send(applicationMenu, Selectors.AddItemWithTitleActionKeyEquivalent, quitTitle, Selectors.Terminate, quitKey);
+        ObjectiveC.SendVoid(applicationItem, Selectors.SetSubmenu, applicationMenu);
+        ObjectiveC.SendVoid(_application, Selectors.SetMainMenu, mainMenu);
+        Objects.Release(quitKey);
+        Objects.Release(quitTitle);
+        Objects.Release(applicationMenu);
+        Objects.Release(applicationItem);
+        Objects.Release(mainMenu);
+    }
+
+    private static void CreateDelegates()
+    {
+        var baseClass = ObjectiveC.Class("NSObject"u8);
+        var applicationDelegateClass = ObjectiveC.Class("DnaApplicationDelegate"u8);
+        if (applicationDelegateClass == 0)
+        {
+            applicationDelegateClass = ObjectiveC.DefineClass(baseClass, "DnaApplicationDelegate"u8);
+            ObjectiveC.AddMethod(applicationDelegateClass, Selectors.ApplicationShouldTerminate, (delegate* unmanaged<nint, nint, nint, nint>)&ApplicationShouldTerminate, "Q@:@"u8);
+            ObjectiveC.RegisterClass(applicationDelegateClass);
+        }
+
+        var windowDelegateClass = ObjectiveC.Class("DnaWindowDelegate"u8);
+        if (windowDelegateClass == 0)
+        {
+            windowDelegateClass = ObjectiveC.DefineClass(baseClass, "DnaWindowDelegate"u8);
+            ObjectiveC.AddMethod(windowDelegateClass, Selectors.WindowShouldClose, (delegate* unmanaged<nint, nint, nint, byte>)&WindowShouldClose, "B@:@"u8);
+            ObjectiveC.AddMethod(windowDelegateClass, Selectors.WindowDidResize, (delegate* unmanaged<nint, nint, nint, void>)&WindowDidResize, "v@:@"u8);
+            ObjectiveC.RegisterClass(windowDelegateClass);
+        }
+
+        _applicationDelegate = ObjectiveC.Send(applicationDelegateClass, Selectors.New);
+        _windowDelegate = ObjectiveC.Send(windowDelegateClass, Selectors.New);
+    }
+
+    [UnmanagedCallersOnly]
+    private static nint ApplicationShouldTerminate(
+        nint instance,
+        nint selector,
+        nint sender)
+    {
+        _isQuitRequested = true;
+        return TerminateCancel;
+    }
+
+    [UnmanagedCallersOnly]
+    private static byte WindowShouldClose(
+        nint instance,
+        nint selector,
+        nint sender)
+    {
+        foreach (var entry in Windows)
+        {
+            if (entry.Value.Window == sender)
+            {
+                entry.Value.IsCloseRequested = true;
+            }
+        }
+
+        return 0;
+    }
+
+    [UnmanagedCallersOnly]
+    private static void WindowDidResize(
+        nint instance,
+        nint selector,
+        nint notification)
+    {
+        _isResized = true;
+    }
+}

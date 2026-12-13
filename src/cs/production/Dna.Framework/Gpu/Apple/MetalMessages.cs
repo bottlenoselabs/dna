@@ -1,0 +1,24 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Framework;
+
+internal static partial class MetalMessages
+{
+    private const string RuntimeLibrary = "/usr/lib/libobjc.A.dylib";
+
+    [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
+    public static partial void SendVoid(
+        nint receiver,
+        nint selector,
+        MTLClearColor color);
+
+    [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
+    public static partial void SendVoid(
+        nint receiver,
+        nint selector,
+        nint argument0,
+        nint argument1,
+        MTLRegion region,
+        nint argument2);
+}

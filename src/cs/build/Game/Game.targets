@@ -32,8 +32,6 @@
 
   <ItemGroup>
     <ProjectReference Include="$(_DnaBuildDirectoryPath)/../production/Dna.Framework/Dna.Framework.csproj" />
-    <ProjectReference Include="$(_DnaBuildDirectoryPath)/../production/Dna.Platform/Dna.Platform.csproj" />
-    <ProjectReference Include="$(_DnaBuildDirectoryPath)/../production/Dna.Gpu/Dna.Gpu.csproj" />
   </ItemGroup>
 
   <ItemGroup Condition=" '$(IsEnabledRuntimeMarshalling)' != 'true' ">
