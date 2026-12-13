@@ -10,7 +10,6 @@ internal unsafe struct HandleTable<T>
     private uint _capacity;
     private uint _highestId;
     private uint _firstFreeId;
-    private MemoryLock _lock;
 
     public readonly uint HighestId => Volatile.Read(in _highestId);
 
@@ -25,43 +24,38 @@ internal unsafe struct HandleTable<T>
         _capacity = capacity;
     }
 
-    public Handle<T> Add()
+    public Handle<T> Add(in T state)
     {
-        _lock.Enter();
         var id = TakeId();
         if (id == 0)
         {
-            _lock.Exit();
             return default;
         }
 
         var slot = _slots + id;
         var generation = slot->Generation + 1;
-        slot->State = default;
+        slot->State = state;
         Volatile.Write(ref slot->Generation, generation);
-        _lock.Exit();
         return new Handle<T>(id, generation);
     }
 
     public bool Remove(Handle<T> handle)
     {
-        _lock.Enter();
-        var isAlive = IsAlive(handle);
-        if (isAlive)
+        if (!IsAlive(handle))
         {
-            var slot = _slots + handle.Id;
-            Volatile.Write(ref slot->Generation, handle.Generation + 1);
-            slot->NextFreeId = _firstFreeId;
-            _firstFreeId = handle.Id;
+            return false;
         }
 
-        _lock.Exit();
-        return isAlive;
+        var slot = _slots + handle.Id;
+        Volatile.Write(ref slot->Generation, handle.Generation + 1);
+        slot->NextFreeId = _firstFreeId;
+        _firstFreeId = handle.Id;
+        return true;
     }
 
     public readonly bool IsAlive(Handle<T> handle)
     {
-        return !handle.IsNone && Volatile.Read(ref _slots[handle.Id].Generation) == handle.Generation;
+        return !handle.IsNone && handle.Id <= _capacity && Volatile.Read(ref _slots[handle.Id].Generation) == handle.Generation;
     }
 
     public readonly ref T GetState(uint id)
