@@ -7,6 +7,8 @@ namespace bottlenoselabs.Dna.Gpu.Tests;
 public sealed class GpuHandleTests : IDisposable
 {
     private const int Size = 16;
+    private const int ThreadCount = 8;
+    private const int RepeatCount = 500;
 
     private long _liveCount;
 
@@ -102,6 +104,38 @@ public sealed class GpuHandleTests : IDisposable
         Assert.False(commandPool.IsAlive);
         heap.Destroy();
         Assert.Equal(_liveCount, Memory.Allocator.LiveCount);
+    }
+
+    [Fact]
+    public void ObjectsCanBeMadeAndDestroyedOnManyThreads()
+    {
+        InitializeOrSkip();
+        var wrongCount = 0;
+
+        _ = Parallel.For(0, ThreadCount, new ParallelOptions { MaxDegreeOfParallelism = ThreadCount }, thread =>
+        {
+            for (var i = 0; i < RepeatCount; i++)
+            {
+                var size = Size * ((thread * RepeatCount) + i + 1);
+                var heap = Gpu.CreateHeap(size).Value;
+                var timeline = Gpu.CreateTimeline().Value;
+                if (!heap.IsAlive || heap.Size != size || !timeline.IsAlive)
+                {
+                    _ = Interlocked.Increment(ref wrongCount);
+                }
+
+                heap.Destroy();
+                timeline.Destroy();
+                if (heap.IsAlive || timeline.IsAlive)
+                {
+                    _ = Interlocked.Increment(ref wrongCount);
+                }
+            }
+        });
+
+        Assert.Equal(0, wrongCount);
+        Assert.Equal(0, Gpu.Heaps.Count);
+        Assert.Equal(0, Gpu.Timelines.Count);
     }
 
     private void InitializeOrSkip()

@@ -44,10 +44,9 @@ public readonly struct GpuTimeline
 
     public void Destroy()
     {
-        if (IsAlive)
+        if (Gpu.Remove(Gpu.Timelines, _handle, out var state))
         {
-            Objects.Release(SharedEvent);
-            _ = Gpu.Timelines.Remove(_handle);
+            Objects.Release(state.SharedEvent);
         }
     }
 }

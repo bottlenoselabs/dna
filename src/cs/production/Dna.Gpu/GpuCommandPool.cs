@@ -45,13 +45,11 @@ public readonly struct GpuCommandPool
 
     public void Destroy()
     {
-        if (IsAlive)
+        if (Gpu.Remove(Gpu.CommandPools, _handle, out var state))
         {
-            ref var state = ref State;
             Objects.Release(state.ArgumentTable);
             Objects.Release(state.CommandBuffer);
             Objects.Release(state.Allocator);
-            _ = Gpu.CommandPools.Remove(_handle);
         }
     }
 }

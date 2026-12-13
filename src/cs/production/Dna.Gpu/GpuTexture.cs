@@ -55,10 +55,9 @@ public readonly unsafe struct GpuTexture
 
     public void Destroy()
     {
-        if (IsAlive && State.Drawable == 0)
+        if (IsAlive && State.Drawable == 0 && Gpu.Remove(Gpu.Textures, _handle, out var state))
         {
-            Gpu.DestroyAllocation(Texture);
-            _ = Gpu.Textures.Remove(_handle);
+            Gpu.DestroyAllocation(state.Texture);
         }
     }
 

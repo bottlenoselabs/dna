@@ -54,10 +54,9 @@ public readonly unsafe struct GpuHeap
 
     public void Destroy()
     {
-        if (IsAlive)
+        if (Gpu.Remove(Gpu.Heaps, _handle, out var state))
         {
-            Gpu.DestroyAllocation(State.Buffer);
-            _ = Gpu.Heaps.Remove(_handle);
+            Gpu.DestroyAllocation(state.Buffer);
         }
     }
 }

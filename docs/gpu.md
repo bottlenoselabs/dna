@@ -18,7 +18,7 @@ Heaps, textures, pipelines, timelines and command pools are [handles](collection
 - A swapchain frame's `RenderTarget` is alive until `Gpu.SubmitAndPresent` presents the frame. Ask for it again each frame.
 - `Gpu.Shutdown` destroys the objects that are left. Don't keep handles from before it: after the GPU is initialized again, one could lead to a new object.
 - `Destroy()` doesn't wait for the GPU. Wait until it's done with an object first, with a timeline or `Gpu.WaitIdle`.
-- Make and destroy objects, acquire frames and present them on one thread at a time.
+- Any thread can make and destroy objects, such as to load textures while the game draws. Don't destroy one while another thread uses it, use a command pool and its commands on one thread at a time, and acquire and present frames on one thread. Initialize the GPU and shut it down while no other thread uses it.
 
 There can be 1,024 heaps, 16,384 textures, 4,096 pipelines, 256 timelines and 256 command pools at once. Making one more returns `ErrorCode.OutOfRange`.
 

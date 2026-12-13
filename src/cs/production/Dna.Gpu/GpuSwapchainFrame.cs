@@ -37,7 +37,9 @@ public readonly struct GpuSwapchainFrame
 
     internal void Release()
     {
-        Objects.Release(Drawable);
-        _ = Gpu.Textures.Remove(_handle);
+        if (Gpu.Remove(Gpu.Textures, _handle, out var state))
+        {
+            Objects.Release(state.Drawable);
+        }
     }
 }

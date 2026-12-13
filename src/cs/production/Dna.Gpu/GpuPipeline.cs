@@ -35,10 +35,9 @@ public readonly struct GpuPipeline
 
     public void Destroy()
     {
-        if (IsAlive)
+        if (Gpu.Remove(Gpu.Pipelines, _handle, out var state))
         {
-            Objects.Release(Pipeline);
-            _ = Gpu.Pipelines.Remove(_handle);
+            Objects.Release(state.Pipeline);
         }
     }
 }
