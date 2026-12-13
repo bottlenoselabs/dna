@@ -9,13 +9,13 @@ public readonly unsafe struct MemoryBlock
 {
     private readonly byte* _address;
     private readonly int _length;
-    private readonly int _allocatorId;
+    private readonly uint _allocatorId;
     private readonly long _expiresAtFrame;
 
     internal MemoryBlock(
         byte* address,
         int length,
-        int allocatorId,
+        uint allocatorId,
         long expiresAtFrame)
     {
         _address = address;
@@ -32,7 +32,7 @@ public readonly unsafe struct MemoryBlock
 
     internal byte* Address => _address;
 
-    internal int AllocatorId => _allocatorId;
+    internal uint AllocatorId => _allocatorId;
 
     internal long ExpiresAtFrame => _expiresAtFrame;
 

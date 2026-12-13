@@ -13,7 +13,7 @@ internal static unsafe class MemoryPoolFunctions
     {
         var stride = MemoryAllocatorFunctions.AlignUp((nuint)Math.Max(blockSize, sizeof(nint)), (nuint)alignment);
         var capacity = stride * (nuint)blockCount;
-        var start = MemoryAllocatorFunctions.AllocateFrom(state.SourceId, capacity, (nuint)alignment, 0);
+        var start = MemoryAllocatorFunctions.AllocateFrom(state.Source, capacity, (nuint)alignment, 0);
         if (start == null)
         {
             return false;

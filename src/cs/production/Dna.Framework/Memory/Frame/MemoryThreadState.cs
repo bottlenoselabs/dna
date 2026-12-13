@@ -7,9 +7,9 @@ internal unsafe struct MemoryThreadState
 {
     public int Index;
     public int ManagedThreadId;
-    public int SingleFrameStackId;
-    public int EvenFrameStackId;
-    public int OddFrameStackId;
+    public Handle<MemoryAllocatorState> SingleFrameStack;
+    public Handle<MemoryAllocatorState> EvenFrameStack;
+    public Handle<MemoryAllocatorState> OddFrameStack;
     public long EventCount;
     public nint Events;
 }

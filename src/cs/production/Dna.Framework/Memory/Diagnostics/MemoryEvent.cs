@@ -9,7 +9,7 @@ public readonly struct MemoryEvent(
     long timestamp,
     long frame,
     long size,
-    int allocatorId,
+    uint allocatorId,
     int callSite,
     int threadIndex,
     MemoryEventKind kind)
@@ -20,7 +20,7 @@ public readonly struct MemoryEvent(
 
     public long Size { get; } = size;
 
-    public int AllocatorId { get; } = allocatorId;
+    public uint AllocatorId { get; } = allocatorId;
 
     public int CallSite { get; } = callSite;
 

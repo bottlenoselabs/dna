@@ -5,11 +5,9 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal unsafe struct MemoryAllocatorState
 {
-    public int Generation;
-    public int IsAlive;
-    public int BudgetId;
-    public int SourceId;
-    public int ParentId;
+    public Handle<MemoryBudgetState> Budget;
+    public Handle<MemoryAllocatorState> Source;
+    public uint ParentId;
     public StringName Name;
     public MemoryLock Lock;
     public long AllocatedBytes;

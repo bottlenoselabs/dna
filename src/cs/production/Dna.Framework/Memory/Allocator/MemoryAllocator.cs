@@ -8,28 +8,26 @@ public readonly unsafe struct MemoryAllocator
 {
     public const int DefaultAlignment = 16;
 
-    private readonly int _id;
-    private readonly int _generation;
+    private readonly Handle<MemoryAllocatorState> _handle;
 
-    internal MemoryAllocator(int id)
+    internal MemoryAllocator(Handle<MemoryAllocatorState> handle)
     {
-        _id = id;
-        _generation = id == 0 ? 0 : MemoryRegistryFunctions.GetAllocator(id).Generation;
+        _handle = handle;
     }
 
-    public bool IsAlive => MemoryRegistryFunctions.IsAllocatorAlive(_id, _generation);
+    public bool IsAlive => MemoryRegistryFunctions.IsAlive(_handle);
 
     public StringName Name => IsAlive ? State.Name : default;
 
-    public MemoryBudget Budget => IsAlive ? new MemoryBudget(State.BudgetId) : default;
+    public MemoryBudget Budget => IsAlive ? new MemoryBudget(State.Budget) : default;
 
     public long AllocatedBytes => IsAlive ? Volatile.Read(ref State.AllocatedBytes) : 0;
 
     public long LiveCount => IsAlive ? Volatile.Read(ref State.LiveCount) : 0;
 
-    internal int Id => _id;
+    internal Handle<MemoryAllocatorState> Handle => _handle;
 
-    private ref MemoryAllocatorState State => ref MemoryRegistryFunctions.GetAllocator(_id);
+    private ref MemoryAllocatorState State => ref MemoryRegistryFunctions.GetAllocator(_handle);
 
     public MemoryBlock Allocate(
         int size,
@@ -41,14 +39,14 @@ public readonly unsafe struct MemoryAllocator
             return default;
         }
 
-        var address = MemoryAllocatorFunctions.AllocateFrom(_id, (nuint)size, (nuint)alignment, callSite.Id);
+        var address = MemoryAllocatorFunctions.AllocateFrom(_handle, (nuint)size, (nuint)alignment, callSite.Id);
         if (address == null)
         {
             Checks.Fail("The allocator '{0}' couldn't get {1} bytes at {2}."u8, State.Name, size, callSite);
             return default;
         }
 
-        return new MemoryBlock(address, size, _id, 0);
+        return new MemoryBlock(address, size, _handle.Id, 0);
     }
 
     public MemoryBlock Allocate<T>(
@@ -75,14 +73,14 @@ public readonly unsafe struct MemoryAllocator
             return default;
         }
 
-        var address = MemoryAllocatorFunctions.ReallocateFrom(_id, block.Address, (nuint)block.Length, (nuint)size, (nuint)alignment, callSite.Id);
+        var address = MemoryAllocatorFunctions.ReallocateFrom(_handle, block.Address, (nuint)block.Length, (nuint)size, (nuint)alignment, callSite.Id);
         if (address == null)
         {
             Checks.Fail("The allocator '{0}' couldn't grow a block from {1} to {2} bytes at {3}."u8, State.Name, block.Length, size, callSite);
             return default;
         }
 
-        return new MemoryBlock(address, size, _id, 0);
+        return new MemoryBlock(address, size, _handle.Id, 0);
     }
 
     public void Free(
@@ -94,7 +92,7 @@ public readonly unsafe struct MemoryAllocator
             return;
         }
 
-        if (!MemoryAllocatorFunctions.FreeFrom(_id, block.Address, (nuint)block.Length, callSite.Id))
+        if (!MemoryAllocatorFunctions.FreeFrom(_handle, block.Address, (nuint)block.Length, callSite.Id))
         {
             Checks.Fail("A block was given back to the allocator '{0}' at {1} that it isn't lending: it was given back already, or it's from another allocator."u8, State.Name, callSite);
         }
@@ -107,14 +105,13 @@ public readonly unsafe struct MemoryAllocator
             return;
         }
 
-        MemoryAllocatorFunctions.ReportLeaks(_id);
-        MemoryRegistryFunctions.RemoveAllocator(_id);
+        MemoryAllocatorFunctions.ReportLeaks(_handle);
+        MemoryRegistryFunctions.RemoveAllocator(_handle);
     }
 
     internal static MemoryAllocator Create(MemoryBudget budget, StringName name)
     {
-        var id = MemoryAllocatorFunctions.Create(budget, 0, name, 0);
-        return id == 0 ? default : new MemoryAllocator(id);
+        return new MemoryAllocator(MemoryAllocatorFunctions.Create(budget, default, name, 0));
     }
 
     private bool CheckAlive()
@@ -152,7 +149,7 @@ public readonly unsafe struct MemoryAllocator
 
     private bool CheckOwn(in MemoryBlock block, MemoryCallSite callSite)
     {
-        if (!Checks.IsEnabled || block.AllocatorId == _id)
+        if (!Checks.IsEnabled || block.AllocatorId == _handle.Id)
         {
             return true;
         }

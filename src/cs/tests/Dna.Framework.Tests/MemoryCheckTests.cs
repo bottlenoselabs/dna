@@ -169,6 +169,27 @@ public sealed unsafe class MemoryCheckTests : IDisposable
         Assert.Contains("it was given 1 values", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void AnAllocatorThatReusesADestroyedOnesPlaceIsntTakenForIt()
+    {
+        using var memory = CreateMemory();
+        var destroyed = Memory.CreateAllocator(Memory.EngineBudget, "Destroyed"u8);
+        var heap = Memory.CreateHeap(destroyed, "Heap"u8);
+        destroyed.Destroy();
+        var other = Memory.CreateAllocator(Memory.EngineBudget, "Other"u8);
+
+        var block = heap.Allocate(16);
+
+        Assert.True(block.IsEmpty);
+        Assert.False(destroyed.IsAlive);
+        Assert.True(other.IsAlive);
+        Assert.Equal(destroyed.Handle.Id, other.Handle.Id);
+        Assert.Equal(0, other.LiveCount);
+        Assert.Contains("'Heap' couldn't get 16 bytes", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+        heap.Destroy();
+        other.Destroy();
+    }
+
     private static TestMemory CreateFrom(in MemoryOptions options)
     {
         return TestMemory.Use(options);

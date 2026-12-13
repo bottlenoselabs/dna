@@ -15,7 +15,7 @@ public static unsafe partial class Memory
         get
         {
             var count = 0;
-            for (var id = 1; id <= MemoryRegistryFunctions.GetHighestAllocatorId(); id++)
+            for (var id = 1u; id <= MemoryRegistryFunctions.GetHighestAllocatorId(); id++)
             {
                 count += IsOwnRoot(id) ? 1 : 0;
             }
@@ -27,7 +27,7 @@ public static unsafe partial class Memory
     public static int GetStatistics(Span<MemoryAllocatorStatistics> destination)
     {
         var count = 0;
-        for (var id = 1; id <= MemoryRegistryFunctions.GetHighestAllocatorId() && count < destination.Length; id++)
+        for (var id = 1u; id <= MemoryRegistryFunctions.GetHighestAllocatorId() && count < destination.Length; id++)
         {
             if (IsOwnRoot(id))
             {
@@ -193,13 +193,12 @@ public static unsafe partial class Memory
         writer.WriteEndObject();
     }
 
-    private static bool IsOwnRoot(int id)
+    private static bool IsOwnRoot(uint id)
     {
-        ref var state = ref MemoryRegistryFunctions.GetAllocator(id);
-        return state.IsAlive != 0 && state.ParentId == 0;
+        return MemoryRegistryFunctions.TryGetAllocatorHandle(id, out var handle) && MemoryRegistryFunctions.GetAllocator(handle).ParentId == 0;
     }
 
-    private static void GetStatistics(int id, out MemoryAllocatorStatistics statistics)
+    private static void GetStatistics(uint id, out MemoryAllocatorStatistics statistics)
     {
         ref var state = ref MemoryRegistryFunctions.GetAllocator(id);
         var totals = default(MemoryAllocatorTotals);
@@ -207,8 +206,7 @@ public static unsafe partial class Memory
         var highestId = MemoryRegistryFunctions.GetHighestAllocatorId();
         for (var childId = id + 1; childId <= highestId; childId++)
         {
-            ref var child = ref MemoryRegistryFunctions.GetAllocator(childId);
-            if (child.IsAlive != 0 && child.ParentId == id)
+            if (MemoryRegistryFunctions.TryGetAllocatorHandle(childId, out var child) && MemoryRegistryFunctions.GetAllocator(child).ParentId == id)
             {
                 totals.Add(childId);
             }
@@ -217,7 +215,7 @@ public static unsafe partial class Memory
         statistics = new MemoryAllocatorStatistics(
             id,
             in state.Name,
-            in MemoryRegistryFunctions.GetBudget(state.BudgetId).Name,
+            in MemoryRegistryFunctions.GetBudget(state.Budget).Name,
             totals.AllocatedBytes,
             totals.PeakBytes,
             totals.CapacityBytes,
@@ -227,7 +225,7 @@ public static unsafe partial class Memory
             totals.LiveCount);
     }
 
-    private static void WriteMostUsedCallSites(Utf8JsonWriter writer, int allocatorId)
+    private static void WriteMostUsedCallSites(Utf8JsonWriter writer, uint allocatorId)
     {
         var counts = MemoryCallSiteCounts.Create();
         var total = MemoryRegistryFunctions.CountLiveBlocks(allocatorId, counts);

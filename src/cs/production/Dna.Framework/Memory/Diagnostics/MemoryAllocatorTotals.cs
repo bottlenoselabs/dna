@@ -13,7 +13,7 @@ internal struct MemoryAllocatorTotals
     public long ResetCount;
     public long LiveCount;
 
-    public void Add(int id)
+    public void Add(uint id)
     {
         if (id == 0)
         {
