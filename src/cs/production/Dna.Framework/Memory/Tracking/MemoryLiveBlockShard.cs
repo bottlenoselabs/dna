@@ -55,7 +55,12 @@ internal unsafe struct MemoryLiveBlockShard
             RemovedCount--;
         }
 
-        Entries[index] = new MemoryLiveBlock { Address = address, AllocatorId = allocatorId, CallSite = callSite };
+        Entries[index] = new MemoryLiveBlock
+        {
+            Address = address,
+            AllocatorId = allocatorId,
+            CallSite = callSite
+        };
         Count++;
     }
 

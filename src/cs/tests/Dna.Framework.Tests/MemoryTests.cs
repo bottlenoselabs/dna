@@ -142,7 +142,16 @@ public sealed unsafe class MemoryTests
     [Fact]
     public void BudgetsAreSplitByWhatTheGameAsksForAndThePlayersSize()
     {
-        var options = new MemoryOptions { Size = null, EngineBudget = 8 * Megabyte, EntitiesBudget = 8 * Megabyte, JobsBudget = 8 * Megabyte, FramesBudget = 8 * Megabyte, GpuBudget = 32 * Megabyte, MinimumSize = 8 * Megabyte };
+        var options = new MemoryOptions
+        {
+            Size = null,
+            EngineBudget = 8 * Megabyte,
+            EntitiesBudget = 8 * Megabyte,
+            JobsBudget = 8 * Megabyte,
+            FramesBudget = 8 * Megabyte,
+            GpuBudget = 32 * Megabyte,
+            MinimumSize = 8 * Megabyte
+        };
         options.AddBudget("Level"u8, 32 * Megabyte);
         var recommended = 64 * Megabyte + (GpuMemoryInfo.Current.IsUnified ? 32 * Megabyte : 0);
         options.Size = recommended / 2;
@@ -174,7 +183,11 @@ public sealed unsafe class MemoryTests
     [Fact]
     public void ThePlayersSizeIsAtLeastWhatTheGameNeeds()
     {
-        var options = new MemoryOptions { Size = Megabyte, MinimumSize = 32 * Megabyte };
+        var options = new MemoryOptions
+        {
+            Size = Megabyte,
+            MinimumSize = 32 * Megabyte
+        };
 
         using var memory = CreateFrom(options);
 
@@ -620,7 +633,14 @@ public sealed unsafe class MemoryTests
 
     private static TestMemory CreateMemory()
     {
-        var options = new MemoryOptions { Size = null, EngineBudget = 64 * Megabyte, EntitiesBudget = 64 * Megabyte, JobsBudget = 16 * Megabyte, FramesBudget = 16 * Megabyte };
+        var options = new MemoryOptions
+        {
+            Size = null,
+            EngineBudget = 64 * Megabyte,
+            EntitiesBudget = 64 * Megabyte,
+            JobsBudget = 16 * Megabyte,
+            FramesBudget = 16 * Megabyte
+        };
         return CreateFrom(options);
     }
 

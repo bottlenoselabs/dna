@@ -47,7 +47,14 @@ public readonly struct GpuCommands
         ObjectiveC.SendVoid(colorAttachment, Selectors.SetLoadAction, LoadActionClear);
         ObjectiveC.SendVoid(colorAttachment, Selectors.SetStoreAction, StoreActionStore);
         var clearColor = renderPass.ClearColor;
-        MetalMessages.SendVoid(colorAttachment, Selectors.SetClearColor, new MTLClearColor { Red = clearColor.X, Green = clearColor.Y, Blue = clearColor.Z, Alpha = clearColor.W });
+        var metalClearColor = new MTLClearColor
+        {
+            Red = clearColor.X,
+            Green = clearColor.Y,
+            Blue = clearColor.Z,
+            Alpha = clearColor.W
+        };
+        MetalMessages.SendVoid(colorAttachment, Selectors.SetClearColor, metalClearColor);
         state.Encoder = Objects.Retain(ObjectiveC.Send(state.CommandBuffer, Selectors.RenderCommandEncoderWithDescriptor, descriptor));
         Objects.Release(descriptor);
         ObjectiveC.PopAutoreleasePool(pool);
@@ -100,6 +107,12 @@ public readonly struct GpuCommands
             return;
         }
 
+        var size = new MTLSize
+        {
+            Width = (nuint)width,
+            Height = (nuint)height,
+            Depth = 1
+        };
         var encoder = BeginCopies();
         MetalMessages.SendVoid(
             encoder,
@@ -108,7 +121,7 @@ public readonly struct GpuCommands
             (nint)offset,
             (nint)bytesPerRow,
             (nint)length,
-            new MTLSize { Width = (nuint)width, Height = (nuint)height, Depth = 1 },
+            size,
             texture.Texture,
             0,
             0,

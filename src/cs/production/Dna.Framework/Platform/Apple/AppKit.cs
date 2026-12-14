@@ -137,7 +137,11 @@ internal static unsafe class AppKit
         }
 
         var pool = ObjectiveC.PushAutoreleasePool();
-        var contentRectangle = new CGRect { Width = options.Width, Height = options.Height };
+        var contentRectangle = new CGRect
+        {
+            Width = options.Width,
+            Height = options.Height
+        };
         var style = StyleTitled | StyleClosable | StyleMiniaturizable | StyleResizable;
         var allocated = ObjectiveC.Send(ObjectiveC.Class("NSWindow"u8), Selectors.Alloc);
         var window = ObjectiveC.Send(allocated, Selectors.InitWithContentRectStyleMaskBackingDefer, contentRectangle, style, BackingStoreBuffered, 0);
@@ -152,7 +156,12 @@ internal static unsafe class AppKit
         var contentView = ObjectiveC.Send(window, Selectors.ContentView);
         ObjectiveC.SendVoid(contentView, Selectors.SetLayer, layer);
         ObjectiveC.SendVoid(contentView, Selectors.SetWantsLayer, 1);
-        var handle = Windows.Add(new WindowState { Window = window, Layer = layer });
+        var state = new WindowState
+        {
+            Window = window,
+            Layer = layer
+        };
+        var handle = Windows.Add(state);
         ObjectiveC.SendVoid(window, Selectors.Center);
         ObjectiveC.SendVoid(window, Selectors.MakeKeyAndOrderFront, 0);
         ObjectiveC.SendVoid(_application, Selectors.Activate);

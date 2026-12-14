@@ -36,7 +36,7 @@ src/cs/
       Gpu.cs, Gpu/           The GPU. See docs/gpu.md
         Apple/               Metal 4
     Dna.Framework.Generators/  The source generator for memory call sites
-    Dna.Analyzers/           DNA's rules: DNASTYLE0001, and a folder for each game code rule, DNAGAME0001/ to DNAGAME0015/
+    Dna.Analyzers/           DNA's rules, a folder for each, such as DnaGame0001/ and DnaReadability0001/
     Dna.Analyzers.CodeFixes/ Their fixes, for editors and `dotnet format`
   examples/Sprite/           A picture that moves with the keyboard
   examples/Triangle/         A triangle in a window
@@ -60,7 +60,7 @@ Code has no comments, not even XML documentation: the code says what it does. A 
 Rules in the build are how we keep code readable. They're warnings on your computer and errors in CI, so build with `CI=true dotnet build` in `src/cs` before you push. For a new rule, use the first of these that can do it. We don't add analyzers from others, such as StyleCop:
 
 1. An analyzer that's built into .NET. Turn it on in `build/CodeAnalysis/CodeAnalysis.globalconfig`, as a `warning`.
-2. Our own, in `production/Dna.Analyzers`, so we have full control: `DNASTYLE` rules for all C# code, and `DNAGAME` rules for game code. Add it to `AnalyzerReleases.Unshipped.md` and [docs/rules.md](docs/rules.md). Never change or reuse a number that was released, because it's in people's `.editorconfig`.
+2. Our own, in `production/Dna.Analyzers`, so we have full control: `DnaReadability` rules for all C# code, and `DnaGame` rules for game code. Add it to `AnalyzerReleases.Unshipped.md` and [docs/rules.md](docs/rules.md). Never change or reuse a number that was released, because it's in people's `.editorconfig`.
 
 ## Testing
 

@@ -61,7 +61,11 @@ public readonly struct Window
     internal bool TakeChangedDrawableSize(out CGSize size)
     {
         var changed = Interlocked.Exchange(ref State.ChangedDrawableSize, 0);
-        size = new CGSize { Width = changed >> 32, Height = (uint)changed };
+        size = new CGSize
+        {
+            Width = changed >> 32,
+            Height = (uint)changed
+        };
         return changed != 0;
     }
 }

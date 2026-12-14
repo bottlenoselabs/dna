@@ -120,13 +120,14 @@ public static unsafe class Gpu
             return new Error(ErrorCode.OutOfMemory, "The GPU has no memory left for a heap of that size."u8);
         }
 
-        var handle = Add(Heaps, new GpuHeapState
+        var state = new GpuHeapState
         {
             Buffer = buffer,
             CpuAddress = (byte*)ObjectiveC.Send(buffer, Selectors.Contents),
             GpuAddress = (ulong)ObjectiveC.Send(buffer, Selectors.GpuAddress),
             Size = size
-        });
+        };
+        var handle = Add(Heaps, state);
         if (handle.IsNone)
         {
             Objects.Release(buffer);
@@ -142,7 +143,13 @@ public static unsafe class Gpu
         int height,
         GpuFormat format)
     {
-        return CreateTexture(new GpuTextureOptions { Width = width, Height = height, Format = format }, SharedStorage, RenderTargetAndShaderReadUsage);
+        var textureOptions = new GpuTextureOptions
+        {
+            Width = width,
+            Height = height,
+            Format = format
+        };
+        return CreateTexture(textureOptions, SharedStorage, RenderTargetAndShaderReadUsage);
     }
 
     public static Result<GpuTexture> CreateTexture(in GpuTextureOptions options)
@@ -205,7 +212,13 @@ public static unsafe class Gpu
         var argumentTable = ObjectiveC.Send(_device, Selectors.NewArgumentTableWithDescriptorError, argumentTableDescriptor, (nint)(&error));
         Objects.Release(argumentTableDescriptor);
         var isCreated = allocator != 0 && commandBuffer != 0 && argumentTable != 0;
-        var handle = isCreated ? Add(CommandPools, new GpuCommandPoolState { Allocator = allocator, CommandBuffer = commandBuffer, ArgumentTable = argumentTable }) : default;
+        var state = new GpuCommandPoolState
+        {
+            Allocator = allocator,
+            CommandBuffer = commandBuffer,
+            ArgumentTable = argumentTable
+        };
+        var handle = isCreated ? Add(CommandPools, state) : default;
         if (!handle.IsNone)
         {
             return new GpuCommandPool(handle);
@@ -241,7 +254,12 @@ public static unsafe class Gpu
             return default;
         }
 
-        var handle = Add(Textures, new GpuTextureState { Texture = texture, Drawable = retainedDrawable });
+        var state = new GpuTextureState
+        {
+            Texture = texture,
+            Drawable = retainedDrawable
+        };
+        var handle = Add(Textures, state);
         if (handle.IsNone)
         {
             Objects.Release(retainedDrawable);

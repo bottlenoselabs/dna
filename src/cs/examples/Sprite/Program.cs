@@ -3,4 +3,10 @@
 
 using bottlenoselabs.Dna.Examples.Sprite;
 
-return Game.Run<SpriteGame>(new GameOptions { Title = "DNA sprite"u8, Width = 640, Height = 480 });
+var gameOptions = new GameOptions
+{
+    Title = "DNA sprite"u8,
+    Width = 640,
+    Height = 480
+};
+return Game.Run<SpriteGame>(gameOptions);

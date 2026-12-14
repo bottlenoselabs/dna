@@ -2,21 +2,21 @@
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
 using System.Collections.Immutable;
-using bottlenoselabs.Dna.Analyzers.DNAGAME0001;
-using bottlenoselabs.Dna.Analyzers.DNAGAME0002;
-using bottlenoselabs.Dna.Analyzers.DNAGAME0003;
-using bottlenoselabs.Dna.Analyzers.DNAGAME0004;
-using bottlenoselabs.Dna.Analyzers.DNAGAME0005;
-using bottlenoselabs.Dna.Analyzers.DNAGAME0006;
-using bottlenoselabs.Dna.Analyzers.DNAGAME0007;
-using bottlenoselabs.Dna.Analyzers.DNAGAME0008;
-using bottlenoselabs.Dna.Analyzers.DNAGAME0009;
-using bottlenoselabs.Dna.Analyzers.DNAGAME0010;
-using bottlenoselabs.Dna.Analyzers.DNAGAME0011;
-using bottlenoselabs.Dna.Analyzers.DNAGAME0012;
-using bottlenoselabs.Dna.Analyzers.DNAGAME0013;
-using bottlenoselabs.Dna.Analyzers.DNAGAME0014;
-using bottlenoselabs.Dna.Analyzers.DNAGAME0015;
+using bottlenoselabs.Dna.Analyzers.DnaGame0001;
+using bottlenoselabs.Dna.Analyzers.DnaGame0002;
+using bottlenoselabs.Dna.Analyzers.DnaGame0003;
+using bottlenoselabs.Dna.Analyzers.DnaGame0004;
+using bottlenoselabs.Dna.Analyzers.DnaGame0005;
+using bottlenoselabs.Dna.Analyzers.DnaGame0006;
+using bottlenoselabs.Dna.Analyzers.DnaGame0007;
+using bottlenoselabs.Dna.Analyzers.DnaGame0008;
+using bottlenoselabs.Dna.Analyzers.DnaGame0009;
+using bottlenoselabs.Dna.Analyzers.DnaGame0010;
+using bottlenoselabs.Dna.Analyzers.DnaGame0011;
+using bottlenoselabs.Dna.Analyzers.DnaGame0012;
+using bottlenoselabs.Dna.Analyzers.DnaGame0013;
+using bottlenoselabs.Dna.Analyzers.DnaGame0014;
+using bottlenoselabs.Dna.Analyzers.DnaGame0015;
 using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace bottlenoselabs.Dna.Analyzers.Tests;

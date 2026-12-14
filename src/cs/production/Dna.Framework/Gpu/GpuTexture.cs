@@ -52,7 +52,12 @@ public readonly unsafe struct GpuTexture
     public void ReadPixels(Span<byte> destination)
     {
         var width = Width;
-        var region = new MTLRegion { Width = (nuint)width, Height = (nuint)Height, Depth = 1 };
+        var region = new MTLRegion
+        {
+            Width = (nuint)width,
+            Height = (nuint)Height,
+            Depth = 1
+        };
         fixed (byte* destinationPointer = destination)
         {
             MetalMessages.SendVoid(Texture, Selectors.GetBytesBytesPerRowFromRegionMipmapLevel, (nint)destinationPointer, width * BytesPerPixel, region, 0);

@@ -3,4 +3,10 @@
 
 using bottlenoselabs.Dna.Examples.Triangle;
 
-return Game.Run<Triangle>(new GameOptions { Title = "DNA triangle"u8, Width = 512, Height = 512 });
+var gameOptions = new GameOptions
+{
+    Title = "DNA triangle"u8,
+    Width = 512,
+    Height = 512
+};
+return Game.Run<Triangle>(gameOptions);
