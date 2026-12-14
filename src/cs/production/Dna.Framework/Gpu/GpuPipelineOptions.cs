@@ -13,4 +13,8 @@ public readonly ref struct GpuPipelineOptions
     public ReadOnlySpan<byte> FragmentEntryPoint { get; init; }
 
     public GpuFormat ColorFormat { get; init; }
+
+    public GpuCompare DepthCompare { get; init; }
+
+    public bool IsDepthWritten { get; init; }
 }

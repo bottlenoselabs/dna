@@ -13,7 +13,7 @@ public sealed class TextureTests : IDisposable
     private const int BytesPerPixel = 4;
     private const long HeapSize = 4096;
     private const long PixelsOffset = 1024;
-    private const long SecondRootOffset = 256;
+    private const long SecondArgumentsOffset = 256;
 
     private GpuHeap _heap;
     private GpuPipeline _pipeline;
@@ -117,7 +117,7 @@ public sealed class TextureTests : IDisposable
         var commands = _commandPool.Begin();
         commands.CopyToTexture(_heap, PixelsOffset, texture);
         Draw(commands, middle, texture, 0, 0);
-        Draw(commands, _target, middle, 0, SecondRootOffset);
+        Draw(commands, _target, middle, 0, SecondArgumentsOffset);
 
         Assert.Equal(pixels, Finish(commands));
     }
@@ -214,11 +214,11 @@ public sealed class TextureTests : IDisposable
         GpuTexture target,
         GpuTexture picture,
         float mipmap,
-        long rootOffset)
+        long argumentsOffset)
     {
-        _heap.Get<PictureRoot>(rootOffset) = new PictureRoot
+        _heap.Get<Picture>(argumentsOffset) = new Picture
         {
-            Picture = picture.GpuId,
+            Texture = picture.GpuId,
             Mipmap = mipmap
         };
         var renderPass = new GpuRenderPass
@@ -228,7 +228,7 @@ public sealed class TextureTests : IDisposable
         };
         commands.BeginRenderPass(renderPass);
         commands.BindPipeline(_pipeline);
-        commands.Draw(_heap.GpuAddressAt(rootOffset), 3);
+        commands.Draw(_heap.GpuAddressAt(argumentsOffset), 3);
         commands.EndRenderPass();
     }
 

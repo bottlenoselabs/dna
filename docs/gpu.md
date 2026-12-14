@@ -3,7 +3,7 @@
 DNA Graphics & Compute follows the ideas of [NoGraphicsAPI](https://github.com/sebbbi/NoGraphicsAPI) (MIT), in C#, without its code:
 
 - The game allocates GPU heaps (`Gpu.CreateHeap`) and partitions them itself. A heap has a CPU address to write through and a GPU address that shaders read through.
-- Each draw takes one GPU address, of a root struct that the game writes. Shaders read everything else, such as vertices, through the pointers in it. There are no vertex layouts and no descriptor sets.
+- Each draw takes one GPU address, of a struct that the game writes: the shader's arguments. Shaders read everything else, such as vertices, through the pointers in it. There are no vertex layouts and no descriptor sets.
 - Synchronization is a timeline (`GpuTimeline`) that the GPU signals with a value when it's done with a submission, and that the game waits for before it reuses a command pool.
 
 ## Initializing
@@ -22,9 +22,45 @@ Heaps, textures, pipelines, timelines and command pools are [handles](collection
 
 There can be 1,024 heaps, 16,384 textures, 4,096 pipelines, 256 timelines and 256 command pools at once. Making one more returns `ErrorCode.OutOfRange`.
 
+## A shader's arguments
+
+A shader is a function, and its arguments are one struct with everything that a draw needs. The game writes the struct into a heap, and gives its address to `Draw` or `DrawIndexed`:
+
+```csharp
+[StructLayout(LayoutKind.Sequential)]
+internal struct Cube
+{
+    public Matrix4x4 ModelToScreen;
+    public ulong Vertices;
+}
+
+heap.Get<Cube>(argumentsOffset) = new Cube
+{
+    ModelToScreen = modelToScreen,
+    Vertices = heap.GpuAddressAt(verticesOffset)
+};
+commands.Draw(heap.GpuAddressAt(argumentsOffset), vertexCount);
+```
+
+The shader declares the same struct, where a GPU address is a pointer:
+
+```metal
+struct Cube
+{
+    float4x4 modelToScreen;
+    device const CubeVertex* vertices;
+};
+
+vertex Rasterized vertexMain(uint vertexIndex [[vertex_id]], constant Cube& cube [[buffer(0)]])
+```
+
+- Name the struct after what it describes, such as `Cube` or `Sprite`.
+- Both structs need the same fields in the same order. Nothing checks this, and a difference gives wrong pictures instead of an error. Watch out for `Vector3`: it takes 12 bytes in C#, and a `float3` takes 16 in a shader.
+- Don't change the arguments while the GPU may still read them. The `Sprite` and `Cubes` examples keep two copies, and write to them in turn.
+
 ## Textures
 
-A shader samples a texture through the root struct, like everything else it reads. There's nothing to bind:
+A shader gets a texture in its arguments, like everything else it reads. There's nothing to bind:
 
 ```csharp
 var textureOptions = new GpuTextureOptions
@@ -39,7 +75,7 @@ var picture = Gpu.CreateTexture(textureOptions).Value;
 commands.CopyToTexture(heap, pixelsOffset, picture);
 commands.GenerateMipmaps(picture);
 
-heap.Get<Sprite>(rootOffset) = new Sprite { Picture = picture.GpuId };
+heap.Get<Sprite>(argumentsOffset) = new Sprite { Picture = picture.GpuId };
 ```
 
 `GpuId` is a `ulong` in C#, and a `texture2d<float>` in the shader's struct. The sampler is part of the shader:
@@ -63,10 +99,52 @@ float4 color = sprite.picture.sample(pixelated, textureCoordinate);
 
 `examples/Sprite` draws a picture that moves with WASD or the arrow keys, with [input events](input.md) and a [`GameClock`](time.md).
 
+## Depth
+
+With a depth texture, what's near hides what's behind it, in whatever order it's drawn:
+
+```csharp
+var depth = Gpu.CreateRenderTexture(width, height, GpuFormat.Depth32Float).Value;
+
+var pipelineOptions = new GpuPipelineOptions
+{
+    ShaderSource = CubeShader.Source,
+    VertexEntryPoint = "vertexMain"u8,
+    FragmentEntryPoint = "fragmentMain"u8,
+    ColorFormat = GpuFormat.Bgra8Srgb,
+    DepthCompare = GpuCompare.Greater,
+    IsDepthWritten = true
+};
+
+var renderPass = new GpuRenderPass
+{
+    ColorTarget = renderTarget,
+    ClearColor = clearColor,
+    DepthTarget = depth
+};
+```
+
+- **The direction is your choice.** A depth goes from 0 to 1, and `ClearDepth` and `DepthCompare` decide which end is near. Graphics APIs usually describe near as 0 and far as 1.
+- **We recommend the opposite: near is 1 and far is 0.** This is known as reversed depth, and engines such as Unity and Godot use it too. Floating-point numbers are most precise close to 0, and perspective squeezes everything that's far away into a small range. With far at 0, that range gets the precision, so far surfaces flicker less. Use `GpuCompare.Greater`, and leave `ClearDepth` at 0. The matrices from `Matrix4x4.CreatePerspectiveFieldOfView` have near at 0: `examples/Cubes` shows how to turn them around.
+- **For near at 0 and far at 1,** set `ClearDepth` to 1 and use `GpuCompare.Less`. If you forget `ClearDepth`, nothing is drawn, and in Debug builds, the [log](logging.md) says why.
+- **The size** has to be the same as the `ColorTarget`'s, so make a new depth texture when the window's size changes. Call `Gpu.WaitIdle` before you destroy the old one.
+- **Each render pass** clears the depth, and doesn't keep it afterwards. Shaders can't sample a depth texture yet. One depth texture is enough for all frames, because DNA makes the GPU finish one render pass's depth before the next one starts.
+- **A pipeline** without `DepthCompare` and `IsDepthWritten` draws over everything, such as for a menu. For things you can see through, set `DepthCompare` but not `IsDepthWritten`.
+
+## Indexed draws
+
+The triangles of a model share corners. With indexes, each corner is in memory once, and 3 indexes make a triangle:
+
+```csharp
+commands.DrawIndexed(heap.GpuAddressAt(argumentsOffset), heap.GpuAddressAt(indicesOffset), indexCount, GpuIndexFormat.UInt16);
+```
+
+The indexes are in a heap, like everything else. The shader gets each index as its `vertex_id`, and reads the vertex through its arguments. Use `UInt16` for models with up to 65,535 vertices, since it takes half the memory, and `UInt32` for larger ones. Indexes have to start at a multiple of their size.
+
 ## Where it runs
 
 It runs on macOS 26 and newer with a Metal 4 GPU (Apple silicon), and calls only the operating system: Objective-C's runtime, AppKit for the window, a `CAMetalLayer`, and Metal 4. Windows and Linux would use Vulkan 1.4 with `VK_EXT_descriptor_heap`. On computers without Metal 4, `Gpu.Initialize` returns `ErrorCode.NotSupported`, and the GPU tests are skipped.
 
 The shaders are Metal Shading Language for now, compiled while the game runs. They will eventually be in C#.
 
-Run an example with `dotnet run --project src/cs/examples/Triangle`, or `Sprite` instead of `Triangle`. It opens a window.
+Run an example with `dotnet run --project src/cs/examples/Triangle`, or `Sprite` or `Cubes` instead of `Triangle`. It opens a window.

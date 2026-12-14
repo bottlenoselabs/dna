@@ -11,6 +11,7 @@ public readonly unsafe struct GpuTexture
     private const nint PixelFormatBgra8Srgb = 81;
     private const nint PixelFormatRgba8Unorm = 70;
     private const nint PixelFormatRgba8Srgb = 71;
+    private const nint PixelFormatDepth32Float = 252;
 
     private readonly Handle<GpuTextureState> _handle;
 
@@ -32,6 +33,8 @@ public readonly unsafe struct GpuTexture
     public GpuFormat Format => FromPixelFormat(ObjectiveC.Send(Texture, Selectors.PixelFormat));
 
     internal nint Texture => State.Texture;
+
+    internal bool IsNone => _handle.IsNone;
 
     internal bool IsDrawable => State.Drawable != 0;
 
@@ -79,6 +82,7 @@ public readonly unsafe struct GpuTexture
             GpuFormat.Bgra8Srgb => PixelFormatBgra8Srgb,
             GpuFormat.Rgba8Unorm => PixelFormatRgba8Unorm,
             GpuFormat.Rgba8Srgb => PixelFormatRgba8Srgb,
+            GpuFormat.Depth32Float => PixelFormatDepth32Float,
             GpuFormat.None => 0,
             _ => 0
         };
@@ -91,6 +95,7 @@ public readonly unsafe struct GpuTexture
             PixelFormatBgra8Srgb => GpuFormat.Bgra8Srgb,
             PixelFormatRgba8Unorm => GpuFormat.Rgba8Unorm,
             PixelFormatRgba8Srgb => GpuFormat.Rgba8Srgb,
+            PixelFormatDepth32Float => GpuFormat.Depth32Float,
             _ => GpuFormat.None
         };
     }

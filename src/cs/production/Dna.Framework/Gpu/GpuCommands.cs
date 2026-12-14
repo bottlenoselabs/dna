@@ -7,10 +7,13 @@ namespace bottlenoselabs.Dna.Framework;
 public readonly struct GpuCommands
 {
     private const nint LoadActionClear = 2;
+    private const nint StoreActionDontCare = 0;
     private const nint StoreActionStore = 1;
     private const nint VertexAndFragmentStages = 3;
     private const nint PrimitiveTriangle = 3;
-    private const nint RootArgumentIndex = 0;
+    private const nint IndexTypeUInt16 = 0;
+    private const nint IndexTypeUInt32 = 1;
+    private const nint ArgumentsIndex = 0;
     private const nint VisibleToGpu = 1;
 
     private readonly Handle<GpuCommandPoolState> _handle;
@@ -55,23 +58,80 @@ public readonly struct GpuCommands
             Alpha = clearColor.W
         };
         MetalMessages.SendVoid(colorAttachment, Selectors.SetClearColor, metalClearColor);
+        state.HasDepth = !renderPass.DepthTarget.IsNone;
+        state.ClearDepth = renderPass.ClearDepth;
+        if (state.HasDepth)
+        {
+            CheckDepthTarget(renderPass);
+            var depthAttachment = ObjectiveC.Send(descriptor, Selectors.DepthAttachment);
+            ObjectiveC.SendVoid(depthAttachment, Selectors.SetTexture, renderPass.DepthTarget.Texture);
+            ObjectiveC.SendVoid(depthAttachment, Selectors.SetLoadAction, LoadActionClear);
+            ObjectiveC.SendVoid(depthAttachment, Selectors.SetStoreAction, StoreActionDontCare);
+            MetalMessages.SendVoid(depthAttachment, Selectors.SetClearDepth, (double)renderPass.ClearDepth);
+        }
+
         state.Encoder = Objects.Retain(ObjectiveC.Send(state.CommandBuffer, Selectors.RenderCommandEncoderWithDescriptor, descriptor));
         Objects.Release(descriptor);
         ObjectiveC.PopAutoreleasePool(pool);
         state.IsDrawingToTexture = !renderPass.ColorTarget.IsDrawable;
+        if (state.HasDepth)
+        {
+            ObjectiveC.SendVoid(state.Encoder, Selectors.BarrierAfterQueueStages, MetalStages.Fragment, MetalStages.Fragment, VisibleToGpu);
+        }
+
         ObjectiveC.SendVoid(state.Encoder, Selectors.SetArgumentTableAtStages, state.ArgumentTable, VertexAndFragmentStages);
     }
 
     public void BindPipeline(GpuPipeline pipeline)
     {
-        ObjectiveC.SendVoid(State.Encoder, Selectors.SetRenderPipelineState, pipeline.Pipeline);
+        ref var state = ref State;
+        var depthState = pipeline.DepthState;
+        if (depthState != 0 && !state.HasDepth)
+        {
+            Checks.Fail("A pipeline that uses depth was bound in a render pass without a DepthTarget, so nothing hides what's behind it."u8);
+            depthState = 0;
+        }
+
+        if (depthState != 0)
+        {
+            CheckClearDepth(pipeline.DepthCompare, state.ClearDepth);
+        }
+
+        ObjectiveC.SendVoid(state.Encoder, Selectors.SetRenderPipelineState, pipeline.Pipeline);
+        ObjectiveC.SendVoid(state.Encoder, Selectors.SetDepthStencilState, depthState);
     }
 
-    public void Draw(ulong rootArguments, int vertexCount)
+    public void Draw(ulong arguments, int vertexCount)
     {
         ref var state = ref State;
-        ObjectiveC.SendVoid(state.ArgumentTable, Selectors.SetAddressAtIndex, (nint)rootArguments, RootArgumentIndex);
+        ObjectiveC.SendVoid(state.ArgumentTable, Selectors.SetAddressAtIndex, (nint)arguments, ArgumentsIndex);
         ObjectiveC.SendVoid(state.Encoder, Selectors.DrawPrimitivesVertexStartVertexCount, PrimitiveTriangle, 0, vertexCount);
+    }
+
+    public void DrawIndexed(
+        ulong arguments,
+        ulong indices,
+        int indexCount,
+        GpuIndexFormat indexFormat)
+    {
+        var isWide = indexFormat == GpuIndexFormat.UInt32;
+        var indexSize = isWide ? sizeof(uint) : sizeof(ushort);
+        if (indices % (ulong)indexSize != 0)
+        {
+            Checks.Fail("Indexes of {0} bytes have to start at a multiple of {0} bytes."u8, indexSize);
+            return;
+        }
+
+        ref var state = ref State;
+        ObjectiveC.SendVoid(state.ArgumentTable, Selectors.SetAddressAtIndex, (nint)arguments, ArgumentsIndex);
+        MetalMessages.SendVoid(
+            state.Encoder,
+            Selectors.DrawIndexedPrimitives,
+            PrimitiveTriangle,
+            indexCount,
+            isWide ? IndexTypeUInt32 : IndexTypeUInt16,
+            (nint)indices,
+            (nint)indexCount * indexSize);
     }
 
     public void EndRenderPass()
@@ -156,6 +216,42 @@ public readonly struct GpuCommands
         }
 
         End();
+    }
+
+    private static void CheckClearDepth(GpuCompare compare, float clearDepth)
+    {
+        if (!Checks.IsEnabled)
+        {
+            return;
+        }
+
+        if (compare is GpuCompare.Less or GpuCompare.LessOrEqual && clearDepth <= 0)
+        {
+            Checks.Fail("Nothing has less depth than a ClearDepth of 0, so nothing is drawn: set ClearDepth to 1, or use GpuCompare.Greater with a near depth of 1."u8);
+        }
+        else if (compare is GpuCompare.Greater or GpuCompare.GreaterOrEqual && clearDepth >= 1)
+        {
+            Checks.Fail("Nothing has more depth than a ClearDepth of 1, so nothing is drawn: set ClearDepth to 0, or use GpuCompare.Less with a near depth of 0."u8);
+        }
+    }
+
+    private static void CheckDepthTarget(in GpuRenderPass renderPass)
+    {
+        if (!Checks.IsEnabled)
+        {
+            return;
+        }
+
+        var color = renderPass.ColorTarget;
+        var depth = renderPass.DepthTarget;
+        if (depth.Format != GpuFormat.Depth32Float)
+        {
+            Checks.Fail("A DepthTarget has to be a depth texture, from CreateRenderTexture with GpuFormat.Depth32Float."u8);
+        }
+        else if (depth.Width != color.Width || depth.Height != color.Height)
+        {
+            Checks.Fail("A DepthTarget has to be as large as the ColorTarget: it's {0} by {1}, not {2} by {3}."u8, depth.Width, depth.Height, color.Width, color.Height);
+        }
     }
 
     private static void EndCopies(nint encoder)

@@ -15,7 +15,7 @@ internal static class TriangleShader
             float4 color;
         };
 
-        struct TriangleRoot
+        struct Triangle
         {
             device const TriangleVertex* vertices;
         };
@@ -26,9 +26,9 @@ internal static class TriangleShader
             float4 color;
         };
 
-        vertex Rasterized vertexMain(uint vertexIndex [[vertex_id]], constant TriangleRoot& root [[buffer(0)]])
+        vertex Rasterized vertexMain(uint vertexIndex [[vertex_id]], constant Triangle& triangle [[buffer(0)]])
         {
-            TriangleVertex triangleVertex = root.vertices[vertexIndex];
+            TriangleVertex triangleVertex = triangle.vertices[vertexIndex];
             Rasterized rasterized;
             rasterized.position = triangleVertex.position;
             rasterized.color = triangleVertex.color;

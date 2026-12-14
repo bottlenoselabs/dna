@@ -1,13 +1,12 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-using System.Runtime.InteropServices;
+using bottlenoselabs.Dna.Examples.Cubes;
 
-namespace bottlenoselabs.Dna.Framework.Tests;
-
-[StructLayout(LayoutKind.Sequential)]
-internal struct PictureRoot
+var gameOptions = new GameOptions
 {
-    public ulong Picture;
-    public float Mipmap;
-}
+    Title = "DNA cubes"u8,
+    Width = 960,
+    Height = 640
+};
+return Game.Run<CubesGame>(gameOptions);

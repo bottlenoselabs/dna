@@ -11,7 +11,14 @@ public static unsafe class Gpu
     private const nint SharedStorage = 0;
     private const nint PrivateStorage = 2;
     private const nint ShaderReadUsage = 1;
+    private const nint RenderTargetUsage = 4;
     private const nint RenderTargetAndShaderReadUsage = 5;
+    private const nint CompareLess = 1;
+    private const nint CompareEqual = 2;
+    private const nint CompareLessOrEqual = 3;
+    private const nint CompareGreater = 4;
+    private const nint CompareGreaterOrEqual = 6;
+    private const nint CompareAlways = 7;
     private const int MaximumTextureSize = 16384;
     private const ulong WaitForeverMilliseconds = ulong.MaxValue;
 
@@ -149,11 +156,18 @@ public static unsafe class Gpu
             Height = height,
             Format = format
         };
-        return CreateTexture(textureOptions, SharedStorage, RenderTargetAndShaderReadUsage);
+        return format == GpuFormat.Depth32Float
+            ? CreateTexture(textureOptions, PrivateStorage, RenderTargetUsage)
+            : CreateTexture(textureOptions, SharedStorage, RenderTargetAndShaderReadUsage);
     }
 
     public static Result<GpuTexture> CreateTexture(in GpuTextureOptions options)
     {
+        if (options.Format == GpuFormat.Depth32Float)
+        {
+            return new Error(ErrorCode.NotSupported, "Make a depth texture with CreateRenderTexture: it's only for drawing to."u8);
+        }
+
         if (!options.HasMipmaps)
         {
             return CreateTexture(options, PrivateStorage, ShaderReadUsage);
@@ -550,9 +564,25 @@ public static unsafe class Gpu
             return false;
         }
 
-        var handle = Add(Pipelines, new GpuPipelineState { Pipeline = pipelineState });
+        var usesDepth = options.DepthCompare != GpuCompare.None || options.IsDepthWritten;
+        var depthState = usesDepth ? CreateDepthState(options.DepthCompare, options.IsDepthWritten) : 0;
+        if (usesDepth && depthState == 0)
+        {
+            Objects.Release(pipelineState);
+            error = new Error(ErrorCode.NativeFunctionFailed, "Metal couldn't create the pipeline's depth state."u8);
+            return false;
+        }
+
+        var state = new GpuPipelineState
+        {
+            Pipeline = pipelineState,
+            DepthState = depthState,
+            DepthCompare = options.DepthCompare
+        };
+        var handle = Add(Pipelines, state);
         if (handle.IsNone)
         {
+            Objects.Release(depthState);
             Objects.Release(pipelineState);
             error = Error.Create(ErrorCode.OutOfRange, "There can be {0} GPU pipelines at most."u8, MaximumPipelineCount);
             return false;
@@ -560,6 +590,30 @@ public static unsafe class Gpu
 
         pipeline = new GpuPipeline(handle);
         return true;
+    }
+
+    private static nint CreateDepthState(GpuCompare compare, bool isWritten)
+    {
+        var descriptor = Objects.New("MTLDepthStencilDescriptor"u8);
+        ObjectiveC.SendVoid(descriptor, Selectors.SetDepthCompareFunction, ToCompareFunction(compare));
+        ObjectiveC.SendVoid(descriptor, Selectors.SetDepthWriteEnabled, isWritten ? 1 : 0);
+        var depthState = ObjectiveC.Send(_device, Selectors.NewDepthStencilStateWithDescriptor, descriptor);
+        Objects.Release(descriptor);
+        return depthState;
+    }
+
+    private static nint ToCompareFunction(GpuCompare compare)
+    {
+        return compare switch
+        {
+            GpuCompare.Less => CompareLess,
+            GpuCompare.LessOrEqual => CompareLessOrEqual,
+            GpuCompare.Equal => CompareEqual,
+            GpuCompare.Greater => CompareGreater,
+            GpuCompare.GreaterOrEqual => CompareGreaterOrEqual,
+            GpuCompare.None => CompareAlways,
+            _ => CompareAlways
+        };
     }
 
     private static nint CreateFunctionDescriptor(

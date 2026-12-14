@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Examples.Sprite;
 internal struct SpriteGame : IGame
 {
     private const long HeapSize = 4096;
-    private const long RootSize = 256;
+    private const long ArgumentsSize = 256;
     private const long PixelsOffset = 1024;
     private const int FramesInFlight = 2;
     private const int StepsPerSecond = 60;
@@ -69,8 +69,8 @@ internal struct SpriteGame : IGame
 
             if (frame.TryGetRenderTarget(out var renderTarget))
             {
-                var rootOffset = frameCount % FramesInFlight * RootSize;
-                heap.Get<Sprite>(rootOffset) = new Sprite
+                var argumentsOffset = frameCount % FramesInFlight * ArgumentsSize;
+                heap.Get<Sprite>(argumentsOffset) = new Sprite
                 {
                     Position = Vector2.Lerp(lastPosition, position, clock.StepFraction),
                     Size = new Vector2(SpriteSize),
@@ -84,7 +84,7 @@ internal struct SpriteGame : IGame
                 };
                 commands.BeginRenderPass(renderPass);
                 commands.BindPipeline(pipeline);
-                commands.Draw(heap.GpuAddressAt(rootOffset), 6);
+                commands.Draw(heap.GpuAddressAt(argumentsOffset), 6);
                 commands.EndRenderPass();
             }
 
