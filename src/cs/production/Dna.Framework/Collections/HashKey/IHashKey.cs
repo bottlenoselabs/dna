@@ -7,7 +7,9 @@ namespace bottlenoselabs.Dna.Framework;
 public interface IHashKey<T>
     where T : unmanaged
 {
-    static abstract bool AreEqual(in T left, in T right);
+    static abstract bool AreEqual(
+        in T left,
+        in T right);
 
     static abstract ulong GetHash(in T key);
 }

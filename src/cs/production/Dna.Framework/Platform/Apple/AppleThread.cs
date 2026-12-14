@@ -11,7 +11,9 @@ internal static unsafe partial class AppleThread
 
     public static bool IsMain => IsMainThread() != 0;
 
-    public static bool Start(delegate*<void> function, out nint thread)
+    public static bool Start(
+        delegate*<void> function,
+        out nint thread)
     {
         ThreadAttributes attributes;
         nint started = 0;
@@ -48,7 +50,9 @@ internal static unsafe partial class AppleThread
     private static partial int DestroyAttributes(ThreadAttributes* attributes);
 
     [LibraryImport(SystemLibrary, EntryPoint = "pthread_attr_setstacksize")]
-    private static partial int SetStackSize(ThreadAttributes* attributes, nuint size);
+    private static partial int SetStackSize(
+        ThreadAttributes* attributes,
+        nuint size);
 
     [LibraryImport(SystemLibrary, EntryPoint = "pthread_attr_set_qos_class_np")]
     private static partial int SetQualityOfService(
@@ -64,5 +68,7 @@ internal static unsafe partial class AppleThread
         nint argument);
 
     [LibraryImport(SystemLibrary, EntryPoint = "pthread_join")]
-    private static partial int JoinThread(nint thread, nint result);
+    private static partial int JoinThread(
+        nint thread,
+        nint result);
 }

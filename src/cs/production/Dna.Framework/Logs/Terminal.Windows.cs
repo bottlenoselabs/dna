@@ -44,7 +44,9 @@ internal static unsafe partial class Terminal
     private static partial nint GetStdHandle(int standardHandle);
 
     [LibraryImport("kernel32.dll", EntryPoint = "GetConsoleMode")]
-    private static partial int GetConsoleMode(nint handle, uint* mode);
+    private static partial int GetConsoleMode(
+        nint handle,
+        uint* mode);
 
     [LibraryImport("kernel32.dll", EntryPoint = "WriteFile")]
     private static partial int WriteWindowsFile(

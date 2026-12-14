@@ -202,21 +202,27 @@ public sealed class InputTests : IDisposable
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
     }
 
-    private static void AssertKey(InputEventType type, Key key)
+    private static void AssertKey(
+        InputEventType type,
+        Key key)
     {
         Assert.True(Input.PollEvent(out var inputEvent));
         Assert.Equal(type, inputEvent.Type);
         Assert.Equal(key, inputEvent.Key);
     }
 
-    private static void AssertMouseButton(InputEventType type, MouseButton button)
+    private static void AssertMouseButton(
+        InputEventType type,
+        MouseButton button)
     {
         Assert.True(Input.PollEvent(out var inputEvent));
         Assert.Equal(type, inputEvent.Type);
         Assert.Equal(button, inputEvent.MouseButton);
     }
 
-    private static void AssertMove(Vector2 position, Vector2 movement)
+    private static void AssertMove(
+        Vector2 position,
+        Vector2 movement)
     {
         Assert.True(Input.PollEvent(out var inputEvent));
         Assert.Equal(InputEventType.MouseMove, inputEvent.Type);

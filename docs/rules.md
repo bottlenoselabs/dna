@@ -32,7 +32,7 @@ With `IsEnabledGameCodeRules` set to `true`, the game code rules keep C# to what
 
 ## Readability rules
 
-`DnaReadability0001` checks all of DNA's C#. When a method, constructor, type, delegate, local function or indexer has 3 or more parameters, each has to be on its own line:
+`DnaReadability0001` checks all of DNA's C#. When a method, constructor, type, delegate, local function, indexer or operator has 2 or more parameters, each has to be on its own line:
 
 ```csharp
 public static Mesh CreateGrid(

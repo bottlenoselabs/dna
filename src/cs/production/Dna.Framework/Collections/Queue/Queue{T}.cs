@@ -10,7 +10,9 @@ public readonly unsafe struct Queue<T>
     private readonly MemoryAllocator _allocator;
     private readonly QueueState* _state;
 
-    internal Queue(MemoryAllocator allocator, QueueState* state)
+    internal Queue(
+        MemoryAllocator allocator,
+        QueueState* state)
     {
         _allocator = allocator;
         _state = state;

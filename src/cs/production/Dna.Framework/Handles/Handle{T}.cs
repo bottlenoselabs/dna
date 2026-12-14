@@ -7,7 +7,9 @@ namespace bottlenoselabs.Dna.Framework;
 public readonly struct Handle<T> : IEquatable<Handle<T>>, IHashKey<Handle<T>>
     where T : unmanaged
 {
-    internal Handle(uint id, uint generation)
+    internal Handle(
+        uint id,
+        uint generation)
     {
         Id = id;
         Generation = generation;
@@ -19,17 +21,23 @@ public readonly struct Handle<T> : IEquatable<Handle<T>>, IHashKey<Handle<T>>
 
     internal uint Generation { get; }
 
-    public static bool operator ==(Handle<T> left, Handle<T> right)
+    public static bool operator ==(
+        Handle<T> left,
+        Handle<T> right)
     {
         return left.Equals(right);
     }
 
-    public static bool operator !=(Handle<T> left, Handle<T> right)
+    public static bool operator !=(
+        Handle<T> left,
+        Handle<T> right)
     {
         return !left.Equals(right);
     }
 
-    static bool IHashKey<Handle<T>>.AreEqual(in Handle<T> left, in Handle<T> right)
+    static bool IHashKey<Handle<T>>.AreEqual(
+        in Handle<T> left,
+        in Handle<T> right)
     {
         return left.Equals(right);
     }

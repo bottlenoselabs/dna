@@ -5,7 +5,9 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal static unsafe class MemoryStackFunctions
 {
-    public static bool Initialize(ref MemoryAllocatorState state, nuint capacity)
+    public static bool Initialize(
+        ref MemoryAllocatorState state,
+        nuint capacity)
     {
         var start = MemoryAllocatorFunctions.AllocateFrom(state.Source, capacity, (nuint)MemoryAllocatorFunctions.MaximumAlignment, 0);
         if (start == null)
@@ -107,7 +109,9 @@ internal static unsafe class MemoryStackFunctions
         return state.Start + start;
     }
 
-    private static void Fill(byte* start, nuint length)
+    private static void Fill(
+        byte* start,
+        nuint length)
     {
         if (Checks.IsEnabled && length > 0)
         {

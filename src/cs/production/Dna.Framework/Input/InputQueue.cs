@@ -36,7 +36,9 @@ internal struct InputQueue
         return true;
     }
 
-    public bool TryAdd(in InputEvent inputEvent, int reservedCount)
+    public bool TryAdd(
+        in InputEvent inputEvent,
+        int reservedCount)
     {
         if (TryMerge(inputEvent))
         {

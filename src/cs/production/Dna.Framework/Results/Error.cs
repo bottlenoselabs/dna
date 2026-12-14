@@ -10,7 +10,9 @@ public readonly unsafe struct Error : IUtf8SpanFormattable
     private readonly ErrorThreadTexts* _texts;
     private readonly long _sequence;
 
-    public Error(ErrorCode code, ReadOnlySpan<byte> message)
+    public Error(
+        ErrorCode code,
+        ReadOnlySpan<byte> message)
     {
         Code = code;
         _texts = ErrorTexts.BeginWrite(out _sequence, out var destination);

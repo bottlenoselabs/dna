@@ -198,7 +198,9 @@ public static unsafe partial class Memory
         return MemoryRegistryFunctions.TryGetAllocatorHandle(id, out var handle) && MemoryRegistryFunctions.GetAllocator(handle).ParentId == 0;
     }
 
-    private static void GetStatistics(uint id, out MemoryAllocatorStatistics statistics)
+    private static void GetStatistics(
+        uint id,
+        out MemoryAllocatorStatistics statistics)
     {
         ref var state = ref MemoryRegistryFunctions.GetAllocator(id);
         var totals = default(MemoryAllocatorTotals);
@@ -225,7 +227,9 @@ public static unsafe partial class Memory
             totals.LiveCount);
     }
 
-    private static void WriteMostUsedCallSites(Utf8JsonWriter writer, uint allocatorId)
+    private static void WriteMostUsedCallSites(
+        Utf8JsonWriter writer,
+        uint allocatorId)
     {
         var counts = MemoryCallSiteCounts.Create();
         var total = MemoryRegistryFunctions.CountLiveBlocks(allocatorId, counts);

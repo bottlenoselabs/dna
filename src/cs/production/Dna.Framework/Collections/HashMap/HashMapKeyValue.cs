@@ -11,7 +11,9 @@ public readonly ref struct HashMapKeyValue<TKey, TValue>
     private readonly ref TKey _key;
     private readonly ref TValue _value;
 
-    internal HashMapKeyValue(ref TKey key, ref TValue value)
+    internal HashMapKeyValue(
+        ref TKey key,
+        ref TValue value)
     {
         _key = ref key;
         _value = ref value;

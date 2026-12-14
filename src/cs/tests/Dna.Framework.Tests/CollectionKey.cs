@@ -3,12 +3,16 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-internal readonly struct CollectionKey(int value, int hash) : IHashKey<CollectionKey>
+internal readonly struct CollectionKey(
+    int value,
+    int hash) : IHashKey<CollectionKey>
 {
     private readonly int _value = value;
     private readonly int _hash = hash;
 
-    public static bool AreEqual(in CollectionKey left, in CollectionKey right)
+    public static bool AreEqual(
+        in CollectionKey left,
+        in CollectionKey right)
     {
         return left._value == right._value;
     }

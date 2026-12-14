@@ -121,7 +121,9 @@ public sealed class LogTests : IDisposable
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
     }
 
-    private static void Ignore(LogLevel level, ReadOnlySpan<byte> message)
+    private static void Ignore(
+        LogLevel level,
+        ReadOnlySpan<byte> message)
     {
     }
 

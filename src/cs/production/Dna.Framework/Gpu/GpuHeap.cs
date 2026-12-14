@@ -41,7 +41,9 @@ public readonly unsafe struct GpuHeap
         return ref Unsafe.AsRef<T>(State.CpuAddress + offset);
     }
 
-    public Span<T> GetSpan<T>(long offset, int count)
+    public Span<T> GetSpan<T>(
+        long offset,
+        int count)
         where T : unmanaged
     {
         return new Span<T>(State.CpuAddress + offset, count);

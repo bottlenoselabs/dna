@@ -60,7 +60,9 @@ public readonly struct GpuCommands
         ObjectiveC.SendVoid(State.Encoder, Selectors.SetRenderPipelineState, pipeline.Pipeline);
     }
 
-    public void Draw(ulong rootArguments, int vertexCount)
+    public void Draw(
+        ulong rootArguments,
+        int vertexCount)
     {
         ref var state = ref State;
         ObjectiveC.SendVoid(state.ArgumentTable, Selectors.SetAddressAtIndex, (nint)rootArguments, RootArgumentIndex);

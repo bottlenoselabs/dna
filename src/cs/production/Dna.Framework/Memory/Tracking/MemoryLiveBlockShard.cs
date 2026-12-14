@@ -59,7 +59,9 @@ internal unsafe struct MemoryLiveBlockShard
         Count++;
     }
 
-    public bool Remove(nint address, uint allocatorId)
+    public bool Remove(
+        nint address,
+        uint allocatorId)
     {
         if (Count == 0)
         {

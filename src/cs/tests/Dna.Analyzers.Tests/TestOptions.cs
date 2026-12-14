@@ -8,7 +8,9 @@ namespace bottlenoselabs.Dna.Analyzers.Tests;
 
 internal sealed class TestOptions(Dictionary<string, string> values) : AnalyzerConfigOptions
 {
-    public override bool TryGetValue(string key, [NotNullWhen(true)] out string? value)
+    public override bool TryGetValue(
+        string key,
+        [NotNullWhen(true)] out string? value)
     {
         return values.TryGetValue(key, out value);
     }

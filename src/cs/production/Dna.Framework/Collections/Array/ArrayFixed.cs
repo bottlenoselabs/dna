@@ -21,13 +21,17 @@ public static unsafe class ArrayFixed
         var state = ArrayFunctions.Create<T>(allocator, capacity, callSite);
         return state == null ? default : new ArrayFixed<T>(allocator, state);
     }
-    public static int IndexOf<T>(this ArrayFixed<T> items, in T item)
+    public static int IndexOf<T>(
+        this ArrayFixed<T> items,
+        in T item)
         where T : unmanaged, IEquatable<T>
     {
         return items.AsSpan().IndexOf(item);
     }
 
-    public static bool Contains<T>(this ArrayFixed<T> items, in T item)
+    public static bool Contains<T>(
+        this ArrayFixed<T> items,
+        in T item)
         where T : unmanaged, IEquatable<T>
     {
         return items.IndexOf(item) >= 0;

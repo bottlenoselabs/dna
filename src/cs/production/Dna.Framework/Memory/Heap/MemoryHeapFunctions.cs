@@ -14,7 +14,9 @@ internal static unsafe class MemoryHeapFunctions
     private const nuint SmallestChunkSize = 32;
     private const nuint RegionHeaderSize = 32;
 
-    public static bool IsInRegion(nuint size, nuint alignment)
+    public static bool IsInRegion(
+        nuint size,
+        nuint alignment)
     {
         return GetChunkSize(size) + (alignment > ChunkHeaderSize ? alignment + SmallestChunkSize : 0) <= LargestChunkSize;
     }
@@ -41,7 +43,9 @@ internal static unsafe class MemoryHeapFunctions
         return payload;
     }
 
-    public static void Free(ref MemoryAllocatorState state, byte* payload)
+    public static void Free(
+        ref MemoryAllocatorState state,
+        byte* payload)
     {
         var chunk = payload - ChunkHeaderSize;
         if (Checks.IsEnabled)
@@ -158,7 +162,9 @@ internal static unsafe class MemoryHeapFunctions
         return true;
     }
 
-    private static bool RemoveRegion(ref MemoryAllocatorState state, byte* region)
+    private static bool RemoveRegion(
+        ref MemoryAllocatorState state,
+        byte* region)
     {
         if (state.Regions == region && ((MemoryHeapRegion*)region)->Next == null)
         {
@@ -190,7 +196,9 @@ internal static unsafe class MemoryHeapFunctions
         return Math.Max(MemoryAllocatorFunctions.AlignUp(Math.Max(size, 1), ChunkHeaderSize) + ChunkHeaderSize, SmallestChunkSize);
     }
 
-    private static nuint GetGap(byte* chunk, nuint alignment)
+    private static nuint GetGap(
+        byte* chunk,
+        nuint alignment)
     {
         if (alignment <= ChunkHeaderSize)
         {
@@ -230,7 +238,9 @@ internal static unsafe class MemoryHeapFunctions
         GetHeader(chunk)->SizeAndFlags = size | (isFree ? FreeFlag : 0);
     }
 
-    private static void AddFree(ref MemoryAllocatorState state, byte* chunk)
+    private static void AddFree(
+        ref MemoryAllocatorState state,
+        byte* chunk)
     {
         var links = GetLinks(chunk);
         links->Next = state.FreeChunks;
@@ -243,7 +253,9 @@ internal static unsafe class MemoryHeapFunctions
         state.FreeChunks = chunk;
     }
 
-    private static void RemoveFree(ref MemoryAllocatorState state, byte* chunk)
+    private static void RemoveFree(
+        ref MemoryAllocatorState state,
+        byte* chunk)
     {
         var links = GetLinks(chunk);
         if (links->Previous != null)

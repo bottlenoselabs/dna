@@ -164,12 +164,16 @@ internal static unsafe class MemoryAllocatorFunctions
         return true;
     }
 
-    public static bool IsValidRequest(int size, int alignment)
+    public static bool IsValidRequest(
+        int size,
+        int alignment)
     {
         return size >= 0 && IsPowerOfTwo(alignment) && alignment <= MaximumAlignment;
     }
 
-    public static void AddAllocated(ref MemoryAllocatorState state, long size)
+    public static void AddAllocated(
+        ref MemoryAllocatorState state,
+        long size)
     {
         var allocated = Interlocked.Add(ref state.AllocatedBytes, size);
         _ = Interlocked.Increment(ref state.AllocationCount);
@@ -187,7 +191,9 @@ internal static unsafe class MemoryAllocatorFunctions
         }
     }
 
-    public static void AddFreed(ref MemoryAllocatorState state, long size)
+    public static void AddFreed(
+        ref MemoryAllocatorState state,
+        long size)
     {
         _ = Interlocked.Add(ref state.AllocatedBytes, -size);
         _ = Interlocked.Increment(ref state.FreeCount);
@@ -233,7 +239,9 @@ internal static unsafe class MemoryAllocatorFunctions
         MemoryRegistryFunctions.Track(allocatorId, address, callSite);
     }
 
-    public static bool Untrack(uint allocatorId, byte* address)
+    public static bool Untrack(
+        uint allocatorId,
+        byte* address)
     {
         return MemoryRegistryFunctions.Untrack(allocatorId, address);
     }
@@ -282,12 +290,16 @@ internal static unsafe class MemoryAllocatorFunctions
         return size is < 0 or > int.MaxValue ? -1 : (int)size;
     }
 
-    public static nuint AlignUp(nuint value, nuint alignment)
+    public static nuint AlignUp(
+        nuint value,
+        nuint alignment)
     {
         return (value + alignment - 1) & ~(alignment - 1);
     }
 
-    public static byte* AlignUp(byte* address, nuint alignment)
+    public static byte* AlignUp(
+        byte* address,
+        nuint alignment)
     {
         return (byte*)AlignUp((nuint)address, alignment);
     }
@@ -297,7 +309,9 @@ internal static unsafe class MemoryAllocatorFunctions
         return value > 0 && (value & (value - 1)) == 0;
     }
 
-    private static byte* AllocateAligned(nuint size, nuint alignment)
+    private static byte* AllocateAligned(
+        nuint size,
+        nuint alignment)
     {
         var raw = (byte*)NativeMemory.Alloc(GetUnalignedSize(size, alignment));
         if (raw == null)
@@ -339,17 +353,23 @@ internal static unsafe class MemoryAllocatorFunctions
         NativeMemory.Free(address - GetOffset(address));
     }
 
-    private static nuint GetUnalignedSize(nuint size, nuint alignment)
+    private static nuint GetUnalignedSize(
+        nuint size,
+        nuint alignment)
     {
         return Math.Max(size, 1) + alignment + OffsetSize;
     }
 
-    private static byte* Align(byte* raw, nuint alignment)
+    private static byte* Align(
+        byte* raw,
+        nuint alignment)
     {
         return AlignUp(raw + OffsetSize, alignment);
     }
 
-    private static void SetOffset(byte* aligned, byte* raw)
+    private static void SetOffset(
+        byte* aligned,
+        byte* raw)
     {
         Unsafe.WriteUnaligned(aligned - OffsetSize, (uint)(aligned - raw));
     }

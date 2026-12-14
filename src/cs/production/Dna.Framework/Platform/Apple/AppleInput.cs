@@ -139,7 +139,9 @@ internal static class AppleInput
         }
     }
 
-    private static void PressMouseButton(nint mouseEvent, nint window)
+    private static void PressMouseButton(
+        nint mouseEvent,
+        nint window)
     {
         Input.SetMousePosition(GetMousePosition(mouseEvent, window, out var isInContent));
         if (isInContent)
@@ -162,7 +164,9 @@ internal static class AppleInput
         return new Vector2((float)(x * scale), (float)(y * scale));
     }
 
-    private static void MoveMouse(nint mouseEvent, nint window)
+    private static void MoveMouse(
+        nint mouseEvent,
+        nint window)
     {
         var position = GetMousePosition(mouseEvent, window, out _);
         var scale = ObjectiveC.SendDouble(window, Selectors.BackingScaleFactor);

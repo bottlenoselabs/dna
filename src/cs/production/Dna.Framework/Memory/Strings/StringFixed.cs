@@ -9,7 +9,9 @@ public readonly unsafe struct StringFixed : IEquatable<StringFixed>, IUtf8SpanFo
     private readonly MemoryAllocator _allocator;
     private readonly StringFixedState* _state;
 
-    private StringFixed(MemoryAllocator allocator, StringFixedState* state)
+    private StringFixed(
+        MemoryAllocator allocator,
+        StringFixedState* state)
     {
         _allocator = allocator;
         _state = state;
@@ -38,12 +40,16 @@ public readonly unsafe struct StringFixed : IEquatable<StringFixed>, IUtf8SpanFo
 
     private byte* Bytes => State.Block.Address + sizeof(StringFixedState);
 
-    public static bool operator ==(in StringFixed left, in StringFixed right)
+    public static bool operator ==(
+        in StringFixed left,
+        in StringFixed right)
     {
         return left.AsUtf8().SequenceEqual(right.AsUtf8());
     }
 
-    public static bool operator !=(in StringFixed left, in StringFixed right)
+    public static bool operator !=(
+        in StringFixed left,
+        in StringFixed right)
     {
         return !left.AsUtf8().SequenceEqual(right.AsUtf8());
     }
@@ -87,7 +93,9 @@ public readonly unsafe struct StringFixed : IEquatable<StringFixed>, IUtf8SpanFo
         return Advance(length, isWhole);
     }
 
-    public bool Append<T>(T value, ReadOnlySpan<char> format = default)
+    public bool Append<T>(
+        T value,
+        ReadOnlySpan<char> format = default)
         where T : IUtf8SpanFormattable
     {
         var length = StringUtf8.Write(value, format, GetFree(), out var isWhole);
@@ -191,7 +199,9 @@ public readonly unsafe struct StringFixed : IEquatable<StringFixed>, IUtf8SpanFo
         return new Span<byte>(Bytes + State.Length, Capacity - State.Length);
     }
 
-    private bool Advance(int length, bool isWhole)
+    private bool Advance(
+        int length,
+        bool isWhole)
     {
         State.Length += length;
         if (!isWhole && Checks.IsEnabled)

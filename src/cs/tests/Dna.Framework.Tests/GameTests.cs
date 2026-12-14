@@ -70,7 +70,9 @@ public sealed class GameTests : IDisposable
         Assert.False(Memory.IsInitialized);
     }
 
-    private static void AssertCantStart(in GameOptions options, string reason)
+    private static void AssertCantStart(
+        in GameOptions options,
+        string reason)
     {
         UnusedGame.RunCount = 0;
 

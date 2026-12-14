@@ -18,7 +18,9 @@ internal unsafe struct HandleTable<T>
         return ((nuint)capacity + 1) * (nuint)sizeof(HandleSlot<T>);
     }
 
-    public void Initialize(byte* zeroedMemory, uint capacity)
+    public void Initialize(
+        byte* zeroedMemory,
+        uint capacity)
     {
         _slots = (HandleSlot<T>*)zeroedMemory;
         _capacity = capacity;
@@ -63,7 +65,9 @@ internal unsafe struct HandleTable<T>
         return ref _slots[id].State;
     }
 
-    public readonly bool TryGetHandle(uint id, out Handle<T> handle)
+    public readonly bool TryGetHandle(
+        uint id,
+        out Handle<T> handle)
     {
         var generation = Volatile.Read(ref _slots[id].Generation);
         var isTaken = HandleSlot<T>.IsTaken(generation);

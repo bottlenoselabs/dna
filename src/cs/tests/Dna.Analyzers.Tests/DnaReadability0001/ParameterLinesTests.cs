@@ -15,8 +15,9 @@ namespace bottlenoselabs.Dna.Analyzers.Tests.DnaReadability0001;
 public sealed class ParameterLinesTests
 {
     [Theory]
-    [InlineData("class C(int a, int b);")]
-    [InlineData("class C { void M(int a, int b) { } }")]
+    [InlineData("class C(int a);")]
+    [InlineData("class C { void M(int a) { } }")]
+    [InlineData("class C(\n    int a,\n    int b);")]
     [InlineData("class C(\n    int a,\n    int b,\n    int c);")]
     [InlineData("class C(\n    int a, // First\n    // Second\n    int b,\n\n    int c);")]
     [InlineData("class C { System.Func<int, int, int, int> F = (a, b, c) => a; }")]
@@ -40,12 +41,23 @@ public sealed class ParameterLinesTests
     [InlineData("class C(int a,\n    int b,\n    int c);", "C")]
     [InlineData("class C(\n    int a, int b, int c);", "C")]
     [InlineData("class C(\n    int a,\n    int b, int c);", "C")]
-    public async Task ThreeParametersHaveAWarning(string code, string name)
+    public async Task ThreeParametersHaveAWarning(
+        string code,
+        string name)
     {
-        var diagnostic = Assert.Single(await GetDiagnosticsAsync(CreateDocument(code)));
-        Assert.Equal("DnaReadability0001", diagnostic.Id);
-        Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
-        Assert.Equal($"'{name}' has 3 parameters, and 2 is the most for one line: put each on its own line", diagnostic.GetMessage(null));
+        await CheckWarningAsync(code, name, 3);
+    }
+
+    [Theory]
+    [InlineData("class C(int a, int b);", "C")]
+    [InlineData("class C { void M(int a, int b) { } }", "M")]
+    [InlineData("class C { void M(int a,\n    int b) { } }", "M")]
+    [InlineData("class C { public static C operator +(C a, C b) => a; }", "+")]
+    public async Task TwoParametersHaveAWarning(
+        string code,
+        string name)
+    {
+        await CheckWarningAsync(code, name, 2);
     }
 
     [Fact]
@@ -63,8 +75,8 @@ public sealed class ParameterLinesTests
     [InlineData("3", 4, 1)]
     [InlineData("1", 2, 1)]
     [InlineData("0", 1, 1)]
-    [InlineData("many", 2, 0)]
-    [InlineData("many", 3, 1)]
+    [InlineData("many", 1, 0)]
+    [InlineData("many", 2, 1)]
     public async Task EditorConfigChangesTheMaximum(
         string maximum,
         int parameters,
@@ -74,7 +86,9 @@ public sealed class ParameterLinesTests
         await CheckAsync("csharp_max_primary_constructor_parameters_on_line", $"class C({list});");
         await CheckAsync("csharp_max_formal_parameters_on_line", $"class C {{ void M({list}) {{ }} }}");
 
-        async Task CheckAsync(string option, string code)
+        async Task CheckAsync(
+            string option,
+            string code)
         {
             var diagnostics = await GetDiagnosticsAsync(CreateDocument(code, $"{option} = {maximum}"));
             Assert.Equal(expectedWarnings, diagnostics.Length);
@@ -103,7 +117,12 @@ public sealed class ParameterLinesTests
     [InlineData(
         "class C\r\n{\r\n    int this[int a, int b, int c] => 0;\r\n}\r\n",
         "class C\r\n{\r\n    int this[\r\n        int a,\r\n        int b,\r\n        int c] => 0;\r\n}\r\n")]
-    public async Task TheFixPutsEachParameterOnItsOwnLine(string code, string expected)
+    [InlineData(
+        "class C\n{\n    public static C operator +(C a, C b) => a;\n}",
+        "class C\n{\n    public static C operator +(\n        C a,\n        C b) => a;\n}")]
+    public async Task TheFixPutsEachParameterOnItsOwnLine(
+        string code,
+        string expected)
     {
         var document = await FixAllAsync(CreateDocument(code));
         Assert.Equal(expected, (await document.GetTextAsync(TestContext.Current.CancellationToken)).ToString());
@@ -113,7 +132,9 @@ public sealed class ParameterLinesTests
     [Theory]
     [InlineData("indent_size = 2", "  ")]
     [InlineData("indent_style = tab", "\t")]
-    public async Task TheFixUsesTheIndentationOfEditorConfig(string editorConfig, string indentation)
+    public async Task TheFixUsesTheIndentationOfEditorConfig(
+        string editorConfig,
+        string indentation)
     {
         var document = await FixAllAsync(CreateDocument("class C(int a, int b, int c);", editorConfig));
         var expected = $"class C(\n{indentation}int a,\n{indentation}int b,\n{indentation}int c);";
@@ -136,7 +157,20 @@ public sealed class ParameterLinesTests
             (await fixedDocument.GetTextAsync(TestContext.Current.CancellationToken)).ToString());
     }
 
-    private static Document CreateDocument(string code, string editorConfig = "")
+    private static async Task CheckWarningAsync(
+        string code,
+        string name,
+        int parameters)
+    {
+        var diagnostic = Assert.Single(await GetDiagnosticsAsync(CreateDocument(code)));
+        Assert.Equal("DnaReadability0001", diagnostic.Id);
+        Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
+        Assert.Equal($"'{name}' has {parameters} parameters, and 1 is the most for one line: put each on its own line", diagnostic.GetMessage(null));
+    }
+
+    private static Document CreateDocument(
+        string code,
+        string editorConfig = "")
     {
 #pragma warning disable CA2000
         var workspace = new AdhocWorkspace();
@@ -173,7 +207,9 @@ public sealed class ParameterLinesTests
         return await ApplyAsync(document, action!);
     }
 
-    private static async Task<Document> ApplyAsync(Document document, CodeAction action)
+    private static async Task<Document> ApplyAsync(
+        Document document,
+        CodeAction action)
     {
         var operations = await action.GetOperationsAsync(TestContext.Current.CancellationToken);
         var solution = Assert.Single(operations.OfType<ApplyChangesOperation>()).ChangedSolution;
@@ -182,17 +218,23 @@ public sealed class ParameterLinesTests
 
     private sealed class DiagnosticProvider(ImmutableArray<Diagnostic> diagnostics) : FixAllContext.DiagnosticProvider
     {
-        public override Task<IEnumerable<Diagnostic>> GetAllDiagnosticsAsync(Project project, CancellationToken cancellationToken)
+        public override Task<IEnumerable<Diagnostic>> GetAllDiagnosticsAsync(
+            Project project,
+            CancellationToken cancellationToken)
         {
             return Task.FromResult<IEnumerable<Diagnostic>>(diagnostics);
         }
 
-        public override Task<IEnumerable<Diagnostic>> GetDocumentDiagnosticsAsync(Document document, CancellationToken cancellationToken)
+        public override Task<IEnumerable<Diagnostic>> GetDocumentDiagnosticsAsync(
+            Document document,
+            CancellationToken cancellationToken)
         {
             return Task.FromResult<IEnumerable<Diagnostic>>(diagnostics);
         }
 
-        public override Task<IEnumerable<Diagnostic>> GetProjectDiagnosticsAsync(Project project, CancellationToken cancellationToken)
+        public override Task<IEnumerable<Diagnostic>> GetProjectDiagnosticsAsync(
+            Project project,
+            CancellationToken cancellationToken)
         {
             return Task.FromResult<IEnumerable<Diagnostic>>([]);
         }

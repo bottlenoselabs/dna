@@ -10,7 +10,9 @@ public readonly unsafe struct ArrayFixed<T>
     private readonly MemoryAllocator _allocator;
     private readonly ArrayState* _state;
 
-    internal ArrayFixed(MemoryAllocator allocator, ArrayState* state)
+    internal ArrayFixed(
+        MemoryAllocator allocator,
+        ArrayState* state)
     {
         _allocator = allocator;
         _state = state;

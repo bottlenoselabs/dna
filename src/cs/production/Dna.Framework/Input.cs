@@ -37,7 +37,9 @@ public static class Input
         _lock.Exit();
     }
 
-    internal static void SetKey(Key key, bool isDown)
+    internal static void SetKey(
+        Key key,
+        bool isDown)
     {
         _lock.Enter();
         ChangeKey(key, isDown);
@@ -55,7 +57,9 @@ public static class Input
         _lock.Exit();
     }
 
-    internal static void SetMouseButton(MouseButton button, bool isDown)
+    internal static void SetMouseButton(
+        MouseButton button,
+        bool isDown)
     {
         _lock.Enter();
         ChangeMouseButton(button, isDown);
@@ -69,7 +73,9 @@ public static class Input
         _lock.Exit();
     }
 
-    internal static void MoveMouse(Vector2 position, Vector2 movement)
+    internal static void MoveMouse(
+        Vector2 position,
+        Vector2 movement)
     {
         _lock.Enter();
         _state.MousePosition = position;
@@ -116,7 +122,9 @@ public static class Input
         _ = _queue.TryAdd(inputEvent, _state.HeldCount);
     }
 
-    private static void ChangeKey(Key key, bool isDown)
+    private static void ChangeKey(
+        Key key,
+        bool isDown)
     {
         if (key != Key.None && _state.Keys.IsHeld((int)key) != isDown)
         {
@@ -128,7 +136,9 @@ public static class Input
         }
     }
 
-    private static void ChangeMouseButton(MouseButton button, bool isDown)
+    private static void ChangeMouseButton(
+        MouseButton button,
+        bool isDown)
     {
         if (button != MouseButton.None && _state.MouseButtons.IsHeld((int)button) != isDown)
         {

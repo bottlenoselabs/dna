@@ -55,7 +55,9 @@ internal static class Mipmaps
         _lock.Exit();
     }
 
-    public static void Generate(in GpuCommandPoolState state, GpuTexture texture)
+    public static void Generate(
+        in GpuCommandPoolState state,
+        GpuTexture texture)
     {
         _lock.Enter();
         var pipeline = _pipelines[(int)texture.Format];

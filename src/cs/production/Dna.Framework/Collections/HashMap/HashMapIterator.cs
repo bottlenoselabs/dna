@@ -12,7 +12,9 @@ public unsafe ref struct HashMapIterator<TKey, TValue>
     private readonly int _capacity;
     private int _index;
 
-    internal HashMapIterator(void* entries, int capacity)
+    internal HashMapIterator(
+        void* entries,
+        int capacity)
     {
         _entries = (HashMapEntry<TKey, TValue>*)entries;
         _capacity = capacity;

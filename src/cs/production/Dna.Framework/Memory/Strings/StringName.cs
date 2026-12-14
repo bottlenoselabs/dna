@@ -35,17 +35,23 @@ public struct StringName : IEquatable<StringName>, IHashKey<StringName>, IUtf8Sp
         return new StringName(utf8);
     }
 
-    public static bool operator ==(StringName left, StringName right)
+    public static bool operator ==(
+        StringName left,
+        StringName right)
     {
         return left.Equals(right);
     }
 
-    public static bool operator !=(StringName left, StringName right)
+    public static bool operator !=(
+        StringName left,
+        StringName right)
     {
         return !left.Equals(right);
     }
 
-    static bool IHashKey<StringName>.AreEqual(in StringName left, in StringName right)
+    static bool IHashKey<StringName>.AreEqual(
+        in StringName left,
+        in StringName right)
     {
         return left.AsUtf8().SequenceEqual(right.AsUtf8());
     }
@@ -72,7 +78,9 @@ public struct StringName : IEquatable<StringName>, IHashKey<StringName>, IUtf8Sp
         return Advance(length, isWhole);
     }
 
-    public bool Append<T>(T value, ReadOnlySpan<char> format = default)
+    public bool Append<T>(
+        T value,
+        ReadOnlySpan<char> format = default)
         where T : IUtf8SpanFormattable
     {
         var length = StringUtf8.Write(value, format, GetFree(), out var isWhole);
@@ -168,7 +176,9 @@ public struct StringName : IEquatable<StringName>, IHashKey<StringName>, IUtf8Sp
         return ((Span<byte>)_bytes)[_length..];
     }
 
-    private bool Advance(int length, bool isWhole)
+    private bool Advance(
+        int length,
+        bool isWhole)
     {
         _length += (byte)length;
         if (!isWhole && Checks.IsEnabled)
