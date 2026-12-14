@@ -4,10 +4,6 @@ Closes #
 
 ## How I tested it
 
-## AI use
-
-Which AI tools you used and what for, or "None".
-
 ## Checklist
 
 - [ ] `CI=true dotnet build` in `src/cs` has no warnings, and `dotnet test` passes.
