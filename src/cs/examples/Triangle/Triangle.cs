@@ -26,8 +26,16 @@ internal struct Triangle : IGame
         }).Value;
         var clearColor = new Vector4(0.1f, 0.1f, 0.12f, 1);
 
-        while (Game.BeginFrame(out var frame) && !Input.WasPressed(Key.Escape))
+        while (Game.BeginFrame(out var frame))
         {
+            while (Input.PollEvent(out var inputEvent))
+            {
+                if (inputEvent.Type == InputEventType.KeyDown && inputEvent.Key == Key.Escape)
+                {
+                    return 0;
+                }
+            }
+
             if (frame.TryGetRenderTarget(out var renderTarget))
             {
                 var commands = frame.Commands;

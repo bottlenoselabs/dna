@@ -9,14 +9,4 @@ internal struct InputState
     public InputButtons Keys;
     public InputButtons MouseButtons;
     public Vector2 MousePosition;
-    public Vector2 MouseMovement;
-    public Vector2 MouseWheel;
-
-    public void BeginFrame()
-    {
-        Keys.BeginFrame();
-        MouseButtons.BeginFrame();
-        MouseMovement = default;
-        MouseWheel = default;
-    }
 }

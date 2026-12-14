@@ -41,9 +41,9 @@ internal static class AppleInput
         switch (type)
         {
             case KeyDown:
-                if (isForWindow && ObjectiveC.SendByte(inputEvent, Selectors.IsARepeat) == 0)
+                if (isForWindow)
                 {
-                    Input.SetKey(GetKey(inputEvent), true);
+                    PressKey(inputEvent);
                 }
 
                 return !isForWindow || (ObjectiveC.Send(inputEvent, Selectors.ModifierFlags) & CommandFlag) != 0;
@@ -58,13 +58,18 @@ internal static class AppleInput
 
                 return true;
             case LeftMouseDown or RightMouseDown or OtherMouseDown:
-                if (isForWindow && SetMousePosition(inputEvent, window))
+                if (isForWindow)
                 {
-                    Input.SetMouseButton(GetMouseButton(inputEvent), true);
+                    PressMouseButton(inputEvent, window);
                 }
 
                 return true;
             case LeftMouseUp or RightMouseUp or OtherMouseUp:
+                if (isForWindow)
+                {
+                    Input.SetMousePosition(GetMousePosition(inputEvent, window, out _));
+                }
+
                 Input.SetMouseButton(GetMouseButton(inputEvent), false);
                 return true;
             case MouseMoved or LeftMouseDragged or RightMouseDragged or OtherMouseDragged:
@@ -83,6 +88,18 @@ internal static class AppleInput
                 return true;
             default:
                 return true;
+        }
+    }
+
+    private static void PressKey(nint keyEvent)
+    {
+        if (ObjectiveC.SendByte(keyEvent, Selectors.IsARepeat) != 0)
+        {
+            Input.RepeatKey(GetKey(keyEvent));
+        }
+        else
+        {
+            Input.SetKey(GetKey(keyEvent), true);
         }
     }
 
@@ -122,24 +139,36 @@ internal static class AppleInput
         }
     }
 
-    private static bool SetMousePosition(nint mouseEvent, nint window)
+    private static void PressMouseButton(nint mouseEvent, nint window)
+    {
+        Input.SetMousePosition(GetMousePosition(mouseEvent, window, out var isInContent));
+        if (isInContent)
+        {
+            Input.SetMouseButton(GetMouseButton(mouseEvent), true);
+        }
+    }
+
+    private static Vector2 GetMousePosition(
+        nint mouseEvent,
+        nint window,
+        out bool isInContent)
     {
         var location = ObjectiveC.SendPoint(mouseEvent, Selectors.LocationInWindow);
         var content = ObjectiveC.SendRectangle(ObjectiveC.Send(window, Selectors.ContentView), Selectors.Frame);
         var scale = ObjectiveC.SendDouble(window, Selectors.BackingScaleFactor);
         var x = location.X - content.X;
         var y = content.Height - (location.Y - content.Y);
-        Input.SetMousePosition(new Vector2((float)(x * scale), (float)(y * scale)));
-        return x >= 0 && x < content.Width && y >= 0 && y < content.Height;
+        isInContent = x >= 0 && x < content.Width && y >= 0 && y < content.Height;
+        return new Vector2((float)(x * scale), (float)(y * scale));
     }
 
     private static void MoveMouse(nint mouseEvent, nint window)
     {
-        _ = SetMousePosition(mouseEvent, window);
+        var position = GetMousePosition(mouseEvent, window, out _);
         var scale = ObjectiveC.SendDouble(window, Selectors.BackingScaleFactor);
         var x = ObjectiveC.SendDouble(mouseEvent, Selectors.DeltaX);
         var y = ObjectiveC.SendDouble(mouseEvent, Selectors.DeltaY);
-        Input.AddMouseMovement(new Vector2((float)(x * scale), (float)(y * scale)));
+        Input.MoveMouse(position, new Vector2((float)(x * scale), (float)(y * scale)));
     }
 
     private static void TurnMouseWheel(nint mouseEvent)
@@ -147,6 +176,6 @@ internal static class AppleInput
         var right = -(float)ObjectiveC.SendDouble(mouseEvent, Selectors.ScrollingDeltaX);
         var up = (float)ObjectiveC.SendDouble(mouseEvent, Selectors.ScrollingDeltaY);
         var isInPoints = ObjectiveC.SendByte(mouseEvent, Selectors.HasPreciseScrollingDeltas) != 0;
-        Input.AddMouseWheel(new Vector2(right, up) * (isInPoints ? NotchesPerPoint : 1));
+        Input.TurnMouseWheel(new Vector2(right, up) * (isInPoints ? NotchesPerPoint : 1));
     }
 }

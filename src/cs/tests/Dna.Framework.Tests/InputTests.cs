@@ -10,12 +10,36 @@ public sealed class InputTests : IDisposable
 {
     public InputTests()
     {
+        LogMessages.Capture();
         Input.Reset();
     }
 
     public void Dispose()
     {
         Input.Reset();
+        LogMessages.Release();
+    }
+
+    [Fact]
+    public void EventsComeInOrderInTheNextFrame()
+    {
+        Input.SetKey(Key.Space, true);
+        Input.SetMouseButton(MouseButton.Left, true);
+        Input.SetKey(Key.Space, false);
+        Assert.False(Input.PollEvent(out _));
+
+        Input.BeginFrame();
+        Input.SetKey(Key.W, true);
+
+        AssertKey(InputEventType.KeyDown, Key.Space);
+        AssertMouseButton(InputEventType.MouseButtonDown, MouseButton.Left);
+        AssertKey(InputEventType.KeyUp, Key.Space);
+        Assert.False(Input.PollEvent(out _));
+
+        Input.BeginFrame();
+
+        AssertKey(InputEventType.KeyDown, Key.W);
+        Assert.False(Input.PollEvent(out _));
     }
 
     [Fact]
@@ -26,36 +50,39 @@ public sealed class InputTests : IDisposable
 
         Input.BeginFrame();
         Assert.True(Input.IsDown(Key.W));
-        Assert.True(Input.WasPressed(Key.W));
         Assert.False(Input.IsDown(Key.A));
 
         Input.BeginFrame();
         Assert.True(Input.IsDown(Key.W));
-        Assert.False(Input.WasPressed(Key.W));
 
         Input.SetKey(Key.W, false);
         Input.BeginFrame();
         Assert.False(Input.IsDown(Key.W));
-        Assert.True(Input.WasReleased(Key.W));
-
-        Input.BeginFrame();
-        Assert.False(Input.WasReleased(Key.W));
     }
 
     [Fact]
-    public void APressBetweenTwoFramesIsntLost()
+    public void AHeldKeyRepeats()
     {
-        Input.SetKey(Key.Space, true);
-        Input.SetKey(Key.Space, false);
-        Input.SetMouseButton(MouseButton.Left, true);
-        Input.SetMouseButton(MouseButton.Left, false);
+        Input.RepeatKey(Key.A);
+        Input.SetKey(Key.A, true);
+        Input.SetKey(Key.A, true);
+        Input.RepeatKey(Key.A);
         Input.BeginFrame();
 
-        Assert.True(Input.WasPressed(Key.Space));
-        Assert.True(Input.WasReleased(Key.Space));
-        Assert.False(Input.IsDown(Key.Space));
-        Assert.True(Input.WasPressed(MouseButton.Left));
-        Assert.False(Input.IsDown(MouseButton.Left));
+        AssertKey(InputEventType.KeyDown, Key.A);
+        AssertKey(InputEventType.KeyRepeat, Key.A);
+        Assert.False(Input.PollEvent(out _));
+    }
+
+    [Fact]
+    public void EventsThatArentPolledAreDropped()
+    {
+        Input.SetKey(Key.A, true);
+        Input.BeginFrame();
+        Input.BeginFrame();
+
+        Assert.False(Input.PollEvent(out _));
+        Assert.True(Input.IsDown(Key.A));
     }
 
     [Fact]
@@ -84,30 +111,96 @@ public sealed class InputTests : IDisposable
         Input.ReleaseAll();
         Input.BeginFrame();
 
+        AssertKey(InputEventType.KeyUp, Key.LeftShift);
+        AssertMouseButton(InputEventType.MouseButtonUp, MouseButton.Right);
+        Assert.False(Input.PollEvent(out _));
         Assert.False(Input.IsDown(Key.LeftShift));
-        Assert.True(Input.WasReleased(Key.LeftShift));
         Assert.False(Input.IsDown(MouseButton.Right));
-        Assert.True(Input.WasReleased(MouseButton.Right));
     }
 
     [Fact]
-    public void TheMouseAddsUpItsMovementInAFrame()
+    public void MouseMovesWithNothingInBetweenAreOneEvent()
     {
-        Input.SetMousePosition(new Vector2(10, 20));
-        Input.AddMouseMovement(new Vector2(3, 4));
-        Input.AddMouseMovement(new Vector2(1, -1));
-        Input.AddMouseWheel(new Vector2(0, 1));
-        Input.AddMouseWheel(new Vector2(0, 0.5f));
+        Input.MoveMouse(new Vector2(10, 20), new Vector2(3, 4));
+        Input.MoveMouse(new Vector2(11, 19), new Vector2(1, -1));
+        Input.SetMouseButton(MouseButton.Left, true);
+        Input.MoveMouse(new Vector2(12, 19), new Vector2(1, 0));
+        Input.TurnMouseWheel(new Vector2(0, 1));
+        Input.TurnMouseWheel(new Vector2(0, 0.5f));
+        Input.BeginFrame();
+        Input.MoveMouse(new Vector2(13, 19), new Vector2(1, 0));
+
+        AssertMove(new Vector2(11, 19), new Vector2(4, 3));
+        Assert.True(Input.PollEvent(out var press));
+        Assert.Equal(InputEventType.MouseButtonDown, press.Type);
+        Assert.Equal(new Vector2(11, 19), press.MousePosition);
+        AssertMove(new Vector2(12, 19), new Vector2(1, 0));
+        Assert.True(Input.PollEvent(out var wheel));
+        Assert.Equal(InputEventType.MouseWheel, wheel.Type);
+        Assert.Equal(new Vector2(0, 1.5f), wheel.MouseWheel);
+        Assert.False(Input.PollEvent(out _));
+        Assert.Equal(new Vector2(12, 19), Input.MousePosition);
+    }
+
+    [Fact]
+    public void TooManyEventsInAFrameAreLostButNotWhatIsDown()
+    {
+        for (var i = 0; i < InputEventBuffer.Length / 2; i++)
+        {
+            Input.SetKey(Key.A, true);
+            Input.SetKey(Key.A, false);
+        }
+
+        Input.SetKey(Key.B, true);
         Input.BeginFrame();
 
-        Assert.Equal(new Vector2(10, 20), Input.MousePosition);
-        Assert.Equal(new Vector2(4, 3), Input.MouseMovement);
-        Assert.Equal(new Vector2(0, 1.5f), Input.MouseWheel);
+        Assert.Contains("input events were lost: 1", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+        Assert.True(Input.IsDown(Key.B));
+        var count = 0;
+        while (Input.PollEvent(out _))
+        {
+            count++;
+        }
 
-        Input.BeginFrame();
+        Assert.Equal(InputEventBuffer.Length, count);
+    }
 
-        Assert.Equal(new Vector2(10, 20), Input.MousePosition);
-        Assert.Equal(Vector2.Zero, Input.MouseMovement);
-        Assert.Equal(Vector2.Zero, Input.MouseWheel);
+    [Fact]
+    public void InputMakesNoGarbage()
+    {
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        for (var i = 0; i < 1000; i++)
+        {
+            Input.SetKey(Key.A, (i & 1) == 0);
+            Input.MoveMouse(Vector2.One, Vector2.One);
+            Input.BeginFrame();
+            while (Input.PollEvent(out _))
+            {
+            }
+        }
+
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+    }
+
+    private static void AssertKey(InputEventType type, Key key)
+    {
+        Assert.True(Input.PollEvent(out var inputEvent));
+        Assert.Equal(type, inputEvent.Type);
+        Assert.Equal(key, inputEvent.Key);
+    }
+
+    private static void AssertMouseButton(InputEventType type, MouseButton button)
+    {
+        Assert.True(Input.PollEvent(out var inputEvent));
+        Assert.Equal(type, inputEvent.Type);
+        Assert.Equal(button, inputEvent.MouseButton);
+    }
+
+    private static void AssertMove(Vector2 position, Vector2 movement)
+    {
+        Assert.True(Input.PollEvent(out var inputEvent));
+        Assert.Equal(InputEventType.MouseMove, inputEvent.Type);
+        Assert.Equal(position, inputEvent.MousePosition);
+        Assert.Equal(movement, inputEvent.MouseMovement);
     }
 }

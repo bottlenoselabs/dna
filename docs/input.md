@@ -1,30 +1,54 @@
 # Input
 
-`Input` has the keyboard and the mouse, for the frame that the game is in:
+The keyboard and the mouse come in as events. Poll them in a loop at the start of each frame:
 
 ```csharp
 while (Game.BeginFrame(out var frame))
 {
+    while (Input.PollEvent(out var inputEvent))
+    {
+        switch (inputEvent.Type)
+        {
+            case InputEventType.KeyDown when inputEvent.Key == Key.Space:
+                Jump();
+                break;
+            case InputEventType.MouseMove:
+                Turn(inputEvent.MouseMovement);
+                break;
+        }
+    }
+
     if (Input.IsDown(Key.W))
     {
         position += forward * speed;
-    }
-
-    if (Input.WasPressed(Key.Space) || Input.WasPressed(MouseButton.Left))
-    {
-        Jump();
     }
 
     frame.End();
 }
 ```
 
-- `IsDown` is `true` for as long as the key or button is held.
-- `WasPressed` and `WasReleased` are `true` for one frame. If a player presses and releases a key between two frames, both are `true` and `IsDown` is `false`, so a quick press isn't lost. A key that's held doesn't repeat.
+## Events
 
-`Game.BeginFrame` updates the input, and it stays the same until the next one, so all of the game's code sees the same input in a frame. The main thread collects it from the operating system meanwhile, also while a frame takes long.
+Events come in the order they happened. Each one has the `MousePosition` at that moment, and what its type needs:
 
-When the player switches to another program, everything that's held is released.
+| Type | When | It has |
+| --- | --- | --- |
+| `KeyDown`, `KeyUp` | The player presses or releases a key | `Key` |
+| `KeyRepeat` | A key is held, such as to move through a menu. The player's settings decide how often | `Key` |
+| `MouseButtonDown`, `MouseButtonUp` | The player presses or releases a mouse button | `MouseButton` |
+| `MouseMove` | The mouse moves | `MouseMovement` |
+| `MouseWheel` | The wheel turns, or the player scrolls on a trackpad | `MouseWheel` |
+
+- `Game.BeginFrame` gives the frame the events that came in since the last one. Those that come in during the frame are for the next frame.
+- `PollEvent` gives each event once. Events that the game doesn't poll are gone at the next `BeginFrame`.
+- Mouse moves with nothing in between are added up into one event, and so are turns of the wheel.
+- There can be 1,024 events in a frame. If there are more, the rest are lost, and the [log](logging.md) says so.
+
+When the player switches to another program, everything that's held is released, with its events.
+
+## What's held now
+
+`Input.IsDown` tells whether a key or mouse button is held, and `Input.MousePosition` where the mouse is, both at the start of the frame. They stay the same for the whole frame, and don't need `PollEvent`.
 
 ## Keys
 
@@ -45,8 +69,8 @@ On macOS, `CapsLock` is pressed and released at once each time the player presse
 | Property | What it is |
 | --- | --- |
 | `MousePosition` | Where the mouse is, in pixels from the top left of the picture. It goes up to the `Width` and `Height` of the frame's render target, and beyond them when the mouse is outside of the window |
-| `MouseMovement` | How far it moved since the last frame, in pixels, right and down |
-| `MouseWheel` | How far the wheel turned since the last frame, in notches: `Y` is up, and `X` is right. Trackpads give parts of a notch |
+| `MouseMovement` | How far it moved, in pixels, right and down |
+| `MouseWheel` | How far the wheel turned, in notches: `Y` is up, and `X` is right. Trackpads give parts of a notch |
 
 Clicks on the window's title bar, and the click that brings the window to the front, don't reach the game.
 

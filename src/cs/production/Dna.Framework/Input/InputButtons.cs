@@ -3,63 +3,26 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-[AllowCopy]
 internal struct InputButtons
 {
+    public const int Count = 128;
+
     private UInt128 _down;
-    private UInt128 _pressed;
-    private UInt128 _released;
 
     public readonly bool IsDown(int index)
     {
-        return Contains(_down, index);
+        return (_down & GetBit(index)) != 0;
     }
 
-    public readonly bool WasPressed(int index)
-    {
-        return Contains(_pressed, index);
-    }
-
-    public readonly bool WasReleased(int index)
-    {
-        return Contains(_released, index);
-    }
-
-    public void Set(int index, bool isDown)
+    public bool TrySet(int index, bool isDown)
     {
         if (index == 0 || IsDown(index) == isDown)
         {
-            return;
+            return false;
         }
 
-        var bit = GetBit(index);
-        if (isDown)
-        {
-            _down |= bit;
-            _pressed |= bit;
-        }
-        else
-        {
-            _down &= ~bit;
-            _released |= bit;
-        }
-    }
-
-    public void ReleaseAll()
-    {
-        _released |= _down;
-        _down = 0;
-    }
-
-    public void BeginFrame()
-    {
-        _pressed = 0;
-        _released = 0;
-    }
-
-    private static bool Contains(UInt128 buttons, int index)
-    {
-        return (buttons & GetBit(index)) != 0;
+        _down ^= GetBit(index);
+        return true;
     }
 
     private static UInt128 GetBit(int index)
