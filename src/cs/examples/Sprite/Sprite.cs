@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Examples.Sprite;
 
 [StructLayout(LayoutKind.Sequential)]
-internal struct SpriteRoot
+internal struct Sprite
 {
     public Vector2 Position;
     public Vector2 Size;

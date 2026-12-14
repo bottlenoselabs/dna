@@ -38,19 +38,19 @@ var picture = Gpu.CreateTexture(new GpuTextureOptions
 commands.CopyToTexture(heap, pixelsOffset, picture);
 commands.GenerateMipmaps(picture);
 
-heap.Get<SpriteRoot>(rootOffset) = new SpriteRoot { Picture = picture.GpuId };
+heap.Get<Sprite>(rootOffset) = new Sprite { Picture = picture.GpuId };
 ```
 
 `GpuId` is a `ulong` in C#, and a `texture2d<float>` in the shader's struct. The sampler is part of the shader:
 
 ```metal
-struct SpriteRoot
+struct Sprite
 {
     texture2d<float> picture;
 };
 
 constexpr sampler pixelated(filter::nearest);
-float4 color = root.picture.sample(pixelated, textureCoordinate);
+float4 color = sprite.picture.sample(pixelated, textureCoordinate);
 ```
 
 - **Pixels** come from a heap: 4 bytes each, row after row from the top, with nothing between the rows. Until the GPU is done with the copy, don't change them or destroy the heap. What's in a texture before its first copy is undefined.

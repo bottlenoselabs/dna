@@ -16,7 +16,7 @@ internal struct SpriteGame : IGame
     public static int Run()
     {
         var heap = Gpu.CreateHeap(HeapSize).Value;
-        SpritePicture.Draw(heap.GetSpan<uint>(PixelsOffset, SpritePicture.Size * SpritePicture.Size));
+        SpritePicture.CopyTo(heap.GetSpan<uint>(PixelsOffset, SpritePicture.Size * SpritePicture.Size));
         var picture = Gpu.CreateTexture(new GpuTextureOptions { Width = SpritePicture.Size, Height = SpritePicture.Size, Format = GpuFormat.Rgba8Srgb }).Value;
         var pipeline = Gpu.CreatePipeline(new GpuPipelineOptions
         {
@@ -63,7 +63,7 @@ internal struct SpriteGame : IGame
             if (frame.TryGetRenderTarget(out var renderTarget))
             {
                 var rootOffset = frameCount % FramesInFlight * RootSize;
-                heap.Get<SpriteRoot>(rootOffset) = new SpriteRoot
+                heap.Get<Sprite>(rootOffset) = new Sprite
                 {
                     Position = Vector2.Lerp(lastPosition, position, clock.StepFraction),
                     Size = new Vector2(SpriteSize),

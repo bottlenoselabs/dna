@@ -9,7 +9,7 @@ internal static class SpriteShader
         #include <metal_stdlib>
         using namespace metal;
 
-        struct SpriteRoot
+        struct Sprite
         {
             float2 position;
             float2 size;
@@ -23,12 +23,12 @@ internal static class SpriteShader
             float2 textureCoordinate;
         };
 
-        vertex Rasterized vertexMain(uint vertexIndex [[vertex_id]], constant SpriteRoot& root [[buffer(0)]])
+        vertex Rasterized vertexMain(uint vertexIndex [[vertex_id]], constant Sprite& sprite [[buffer(0)]])
         {
             const float2 corners[6] = { float2(0, 0), float2(1, 0), float2(0, 1), float2(0, 1), float2(1, 0), float2(1, 1) };
             float2 corner = corners[vertexIndex];
-            float2 pixel = root.position + corner * root.size;
-            float2 fractionOfScreen = pixel / root.screenSize;
+            float2 pixel = sprite.position + corner * sprite.size;
+            float2 fractionOfScreen = pixel / sprite.screenSize;
 
             Rasterized rasterized;
             rasterized.position = float4(fractionOfScreen.x * 2 - 1, 1 - fractionOfScreen.y * 2, 0, 1);
@@ -36,10 +36,10 @@ internal static class SpriteShader
             return rasterized;
         }
 
-        fragment float4 fragmentMain(Rasterized rasterized [[stage_in]], constant SpriteRoot& root [[buffer(0)]])
+        fragment float4 fragmentMain(Rasterized rasterized [[stage_in]], constant Sprite& sprite [[buffer(0)]])
         {
             constexpr sampler pixelated(filter::nearest);
-            float4 color = root.picture.sample(pixelated, rasterized.textureCoordinate);
+            float4 color = sprite.picture.sample(pixelated, rasterized.textureCoordinate);
             if (color.a < 0.5)
             {
                 discard_fragment();

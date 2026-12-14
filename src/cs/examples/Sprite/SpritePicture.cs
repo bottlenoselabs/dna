@@ -29,7 +29,7 @@ internal static class SpritePicture
         "...##oooooo##..."u8 +
         ".....######....."u8;
 
-    public static void Draw(Span<uint> destination)
+    public static void CopyTo(Span<uint> destination)
     {
         var pixels = Pixels;
         for (var i = 0; i < pixels.Length; i++)
