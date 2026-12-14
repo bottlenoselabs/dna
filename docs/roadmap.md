@@ -4,7 +4,7 @@ What we plan to work on, in order. There are no dates, and the order can change.
 
 ## Now
 
-- **Graphics & Compute.** Textures that shaders sample, depth, indexed draws and compute shaders. See [Graphics & Compute](gpu.md) for what works today.
+- **Graphics & Compute.** Depth, indexed draws and compute shaders. See [Graphics & Compute](gpu.md) for what works today.
 
 ## Next
 

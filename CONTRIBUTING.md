@@ -38,6 +38,7 @@ src/cs/
     Dna.Framework.Generators/  The source generator for memory call sites
     Dna.Analyzers/           DNA's rules: DNASTYLE0001, and a folder for each game code rule, DNAGAME0001/ to DNAGAME0015/
     Dna.Analyzers.CodeFixes/ Their fixes, for editors and `dotnet format`
+  examples/Sprite/           A picture that moves with the keyboard
   examples/Triangle/         A triangle in a window
   tests/                     Unit tests, one project for each project they test
 ```

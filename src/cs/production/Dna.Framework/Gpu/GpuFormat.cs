@@ -8,5 +8,6 @@ public enum GpuFormat
 {
     None,
     Bgra8Srgb,
-    Rgba8Unorm
+    Rgba8Unorm,
+    Rgba8Srgb
 }

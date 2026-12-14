@@ -6,9 +6,11 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public readonly unsafe struct GpuTexture
 {
-    private const int BytesPerPixel = 4;
+    internal const int BytesPerPixel = 4;
+
     private const nint PixelFormatBgra8Srgb = 81;
     private const nint PixelFormatRgba8Unorm = 70;
+    private const nint PixelFormatRgba8Srgb = 71;
 
     private readonly Handle<GpuTextureState> _handle;
 
@@ -23,9 +25,15 @@ public readonly unsafe struct GpuTexture
 
     public int Height => (int)ObjectiveC.Send(Texture, Selectors.Height);
 
+    public int MipmapCount => (int)ObjectiveC.Send(Texture, Selectors.MipmapLevelCount);
+
+    public ulong GpuId => (ulong)ObjectiveC.Send(Texture, Selectors.GpuResourceID);
+
     public GpuFormat Format => FromPixelFormat(ObjectiveC.Send(Texture, Selectors.PixelFormat));
 
     internal nint Texture => State.Texture;
+
+    internal bool IsDrawable => State.Drawable != 0;
 
     private ref GpuTextureState State
     {
@@ -65,6 +73,7 @@ public readonly unsafe struct GpuTexture
         {
             GpuFormat.Bgra8Srgb => PixelFormatBgra8Srgb,
             GpuFormat.Rgba8Unorm => PixelFormatRgba8Unorm,
+            GpuFormat.Rgba8Srgb => PixelFormatRgba8Srgb,
             GpuFormat.None => 0,
             _ => 0
         };
@@ -76,6 +85,7 @@ public readonly unsafe struct GpuTexture
         {
             PixelFormatBgra8Srgb => GpuFormat.Bgra8Srgb,
             PixelFormatRgba8Unorm => GpuFormat.Rgba8Unorm,
+            PixelFormatRgba8Srgb => GpuFormat.Rgba8Srgb,
             _ => GpuFormat.None
         };
     }

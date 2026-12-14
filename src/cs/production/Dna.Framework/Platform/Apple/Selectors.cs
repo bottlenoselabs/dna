@@ -262,4 +262,24 @@ internal static class Selectors
     public static readonly nint WindowDidResignKey = ObjectiveC.Selector("windowDidResignKey:"u8);
 
     public static readonly nint WindowDidEndLiveResize = ObjectiveC.Selector("windowDidEndLiveResize:"u8);
+
+    public static readonly nint MipmapLevelCount = ObjectiveC.Selector("mipmapLevelCount"u8);
+
+    public static readonly nint GpuResourceID = ObjectiveC.Selector("gpuResourceID"u8);
+
+    public static readonly nint ComputeCommandEncoder = ObjectiveC.Selector("computeCommandEncoder"u8);
+
+    public static readonly nint CopyFromBufferToTexture = ObjectiveC.Selector("copyFromBuffer:sourceOffset:sourceBytesPerRow:sourceBytesPerImage:sourceSize:toTexture:destinationSlice:destinationLevel:destinationOrigin:"u8);
+
+    public static readonly nint SetLevel = ObjectiveC.Selector("setLevel:"u8);
+
+    public static readonly nint SetTextureAtIndex = ObjectiveC.Selector("setTexture:atIndex:"u8);
+
+    public static readonly nint SetMaxTextureBindCount = ObjectiveC.Selector("setMaxTextureBindCount:"u8);
+
+    public static readonly nint DrawPrimitivesInstanced = ObjectiveC.Selector("drawPrimitives:vertexStart:vertexCount:instanceCount:baseInstance:"u8);
+
+    public static readonly nint BarrierAfterQueueStages = ObjectiveC.Selector("barrierAfterQueueStages:beforeStages:visibilityOptions:"u8);
+
+    public static readonly nint BarrierAfterStages = ObjectiveC.Selector("barrierAfterStages:beforeQueueStages:visibilityOptions:"u8);
 }

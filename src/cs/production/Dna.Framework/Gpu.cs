@@ -9,7 +9,10 @@ public static unsafe class Gpu
     private const int MacOSVersionWithMetal4 = 26;
     private const nint Metal4Family = 5002;
     private const nint SharedStorage = 0;
+    private const nint PrivateStorage = 2;
+    private const nint ShaderReadUsage = 1;
     private const nint RenderTargetAndShaderReadUsage = 5;
+    private const int MaximumTextureSize = 16384;
     private const ulong WaitForeverMilliseconds = ulong.MaxValue;
 
     private const int MaximumHeapCount = 1024;
@@ -78,6 +81,7 @@ public static unsafe class Gpu
         }
 
         DestroyPools();
+        Mipmaps.Reset();
 
         if (_layer != 0)
         {
@@ -138,32 +142,30 @@ public static unsafe class Gpu
         int height,
         GpuFormat format)
     {
-        var pool = ObjectiveC.PushAutoreleasePool();
-        var descriptor = ObjectiveC.Send(
-            ObjectiveC.Class("MTLTextureDescriptor"u8),
-            Selectors.Texture2DDescriptorWithPixelFormatWidthHeightMipmapped,
-            GpuTexture.ToPixelFormat(format),
-            width,
-            height,
-            0);
-        ObjectiveC.SendVoid(descriptor, Selectors.SetUsage, RenderTargetAndShaderReadUsage);
-        ObjectiveC.SendVoid(descriptor, Selectors.SetStorageMode, SharedStorage);
-        var texture = ObjectiveC.Send(_device, Selectors.NewTextureWithDescriptor, descriptor);
-        ObjectiveC.PopAutoreleasePool(pool);
-        if (texture == 0)
+        return CreateTexture(new GpuTextureOptions { Width = width, Height = height, Format = format }, SharedStorage, RenderTargetAndShaderReadUsage);
+    }
+
+    public static Result<GpuTexture> CreateTexture(in GpuTextureOptions options)
+    {
+        if (!options.HasMipmaps)
         {
-            return new Error(ErrorCode.OutOfMemory, "The GPU has no memory left for a texture of that size."u8);
+            return CreateTexture(options, PrivateStorage, ShaderReadUsage);
         }
 
-        var handle = Add(Textures, new GpuTextureState { Texture = texture });
-        if (handle.IsNone)
+        var texture = CreateTexture(options, PrivateStorage, RenderTargetAndShaderReadUsage);
+        if (texture.IsError)
         {
-            Objects.Release(texture);
-            return Error.Create(ErrorCode.OutOfRange, "There can be {0} GPU textures at most."u8, MaximumTextureCount);
+            return texture.Error;
         }
 
-        AddAllocation(texture);
-        return new GpuTexture(handle);
+        var prepared = Mipmaps.Prepare(options.Format);
+        if (prepared.IsError)
+        {
+            texture.Value.Destroy();
+            return prepared.Error;
+        }
+
+        return texture.Value;
     }
 
     public static Result<GpuPipeline> CreatePipeline(scoped in GpuPipelineOptions options)
@@ -198,6 +200,7 @@ public static unsafe class Gpu
         var commandBuffer = ObjectiveC.Send(_device, Selectors.NewCommandBuffer);
         var argumentTableDescriptor = Objects.New("MTL4ArgumentTableDescriptor"u8);
         ObjectiveC.SendVoid(argumentTableDescriptor, Selectors.SetMaxBufferBindCount, 1);
+        ObjectiveC.SendVoid(argumentTableDescriptor, Selectors.SetMaxTextureBindCount, 1);
         nint error = 0;
         var argumentTable = ObjectiveC.Send(_device, Selectors.NewArgumentTableWithDescriptorError, argumentTableDescriptor, (nint)(&error));
         Objects.Release(argumentTableDescriptor);
@@ -296,6 +299,49 @@ public static unsafe class Gpu
         ObjectiveC.SendVoid(_residencySet, Selectors.Commit);
         _lock.Exit();
         Objects.Release(allocation);
+    }
+
+    private static Result<GpuTexture> CreateTexture(
+        in GpuTextureOptions options,
+        nint storage,
+        nint usage)
+    {
+        if (options.Width is < 1 or > MaximumTextureSize || options.Height is < 1 or > MaximumTextureSize)
+        {
+            return Error.Create(ErrorCode.OutOfRange, "A texture can be 1 to {0} pixels wide and high, not {1} by {2}."u8, MaximumTextureSize, options.Width, options.Height);
+        }
+
+        if (GpuTexture.ToPixelFormat(options.Format) == 0)
+        {
+            return new Error(ErrorCode.NotSupported, "A texture needs a format."u8);
+        }
+
+        var pool = ObjectiveC.PushAutoreleasePool();
+        var descriptor = ObjectiveC.Send(
+            ObjectiveC.Class("MTLTextureDescriptor"u8),
+            Selectors.Texture2DDescriptorWithPixelFormatWidthHeightMipmapped,
+            GpuTexture.ToPixelFormat(options.Format),
+            options.Width,
+            options.Height,
+            options.HasMipmaps ? 1 : 0);
+        ObjectiveC.SendVoid(descriptor, Selectors.SetUsage, usage);
+        ObjectiveC.SendVoid(descriptor, Selectors.SetStorageMode, storage);
+        var texture = ObjectiveC.Send(_device, Selectors.NewTextureWithDescriptor, descriptor);
+        ObjectiveC.PopAutoreleasePool(pool);
+        if (texture == 0)
+        {
+            return new Error(ErrorCode.OutOfMemory, "The GPU has no memory left for a texture of that size."u8);
+        }
+
+        var handle = Add(Textures, new GpuTextureState { Texture = texture });
+        if (handle.IsNone)
+        {
+            Objects.Release(texture);
+            return Error.Create(ErrorCode.OutOfRange, "There can be {0} GPU textures at most."u8, MaximumTextureCount);
+        }
+
+        AddAllocation(texture);
+        return new GpuTexture(handle);
     }
 
     private static Handle<T> Add<T>(Pool<T> pool, in T state)
