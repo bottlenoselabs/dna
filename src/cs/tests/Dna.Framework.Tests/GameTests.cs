@@ -22,10 +22,11 @@ public sealed class GameTests : IDisposable
     public void AFrameBeforeTheGameIsStartedIsAProblem()
     {
         Assert.False(Game.BeginFrame(out var frame));
-        Assert.False(frame.RenderTarget.IsAlive);
-        Game.EndFrame();
+        frame.End();
+        _ = Assert.Throws<NullReferenceException>(() => frame.Commands);
+        _ = Assert.Throws<NullReferenceException>(() => frame.TryGetRenderTarget(out _));
 
-        Assert.Equal(2, LogMessages.Messages.Count);
+        Assert.Equal(4, LogMessages.Messages.Count);
         Assert.All(LogMessages.Messages, static message => Assert.Contains("A frame was", message, StringComparison.Ordinal));
     }
 

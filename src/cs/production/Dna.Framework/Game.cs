@@ -1,19 +1,22 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Diagnostics;
+
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
 public static class Game
 {
     private const int FramesInFlight = 2;
-    private const int MillisecondsBetweenAcquires = 10;
+    private const int HiddenFrameMilliseconds = 16;
 
     private static ArrayFixed<GpuCommandPool> _commandPools;
     private static GpuTimeline _completion;
     private static ulong _submittedCount;
-    private static GameFrame _frame;
-    private static bool _isInFrame;
+    private static GameFrameState _frame;
+    private static long _frameCount;
+    private static long _frameTimestamp;
 
     public static bool IsStarted { get; private set; }
 
@@ -50,7 +53,7 @@ public static class Game
             return;
         }
 
-        if (_isInFrame)
+        if (_frame.Number != 0)
         {
             AbandonFrame();
         }
@@ -68,9 +71,9 @@ public static class Game
             return false;
         }
 
-        if (_isInFrame)
+        if (_frame.Number != 0)
         {
-            Checks.Fail("A frame was begun before the last one was ended with Game.EndFrame, so the last one isn't shown."u8);
+            Checks.Fail("A frame was begun before the last one was ended, so the last one isn't shown."u8);
             AbandonFrame();
         }
 
@@ -79,32 +82,56 @@ public static class Game
             _completion.Wait(_submittedCount - FramesInFlight + 1);
         }
 
-        if (!AcquireFrame(out var swapchainFrame))
+        if (!Platform.PumpEvents() || Window.IsCloseRequested)
         {
             return false;
         }
 
+        var swapchainFrame = Window.IsVisible ? Gpu.Acquire() : default;
+        if (!swapchainFrame.IsAcquired)
+        {
+            WaitForHiddenFrame();
+        }
+
+        _frameTimestamp = Stopwatch.GetTimestamp();
         Memory.BeginFrame();
         var commandPool = _commandPools[(int)(_submittedCount % FramesInFlight)];
         commandPool.Reset();
-        _frame = new GameFrame(commandPool.Begin(), swapchainFrame);
-        _isInFrame = true;
-        frame = _frame;
+        _frame = new GameFrameState { Number = ++_frameCount, Commands = commandPool.Begin(), SwapchainFrame = swapchainFrame };
+        frame = new GameFrame(_frameCount);
         return true;
     }
 
-    public static void EndFrame()
+    internal static ref GameFrameState GetFrame(long number)
     {
-        if (!_isInFrame)
+        if (number == 0 || number != _frame.Number)
         {
-            Checks.Fail("A frame was ended that wasn't begun with Game.BeginFrame."u8);
+            Checks.Fail("A frame was used after it was ended, or before it was begun."u8);
+            return ref Unsafe.NullRef<GameFrameState>();
+        }
+
+        return ref _frame;
+    }
+
+    internal static void EndFrame(long number)
+    {
+        if (number == 0 || number != _frame.Number)
+        {
+            Checks.Fail("A frame was ended twice, or before it was begun."u8);
             return;
         }
 
-        _isInFrame = false;
+        _frame.Number = 0;
         _frame.Commands.End();
         _submittedCount++;
-        Gpu.SubmitAndPresent(_frame.Commands, _frame.SwapchainFrame, _completion, _submittedCount);
+        if (_frame.SwapchainFrame.IsAcquired)
+        {
+            Gpu.SubmitAndPresent(_frame.Commands, _frame.SwapchainFrame, _completion, _submittedCount);
+        }
+        else
+        {
+            Gpu.Submit(_frame.Commands, _completion, _submittedCount);
+        }
     }
 
     private static Result Initialize(scoped in GameOptions options)
@@ -161,26 +188,18 @@ public static class Game
         return Result.Success;
     }
 
-    private static bool AcquireFrame(out GpuSwapchainFrame frame)
+    private static void WaitForHiddenFrame()
     {
-        frame = default;
-        while (Platform.PumpEvents() && !Window.IsCloseRequested)
+        var elapsed = (int)Stopwatch.GetElapsedTime(_frameTimestamp).TotalMilliseconds;
+        if (elapsed < HiddenFrameMilliseconds)
         {
-            frame = Gpu.Acquire();
-            if (frame.IsAcquired)
-            {
-                return true;
-            }
-
-            Thread.Sleep(MillisecondsBetweenAcquires);
+            Thread.Sleep(HiddenFrameMilliseconds - elapsed);
         }
-
-        return false;
     }
 
     private static void AbandonFrame()
     {
-        _isInFrame = false;
+        _frame.Number = 0;
         _frame.Commands.Abandon();
         _frame.SwapchainFrame.Release();
     }
@@ -196,6 +215,7 @@ public static class Game
         _completion = default;
         _submittedCount = 0;
         _frame = default;
+        _frameTimestamp = 0;
         Window = default;
     }
 }

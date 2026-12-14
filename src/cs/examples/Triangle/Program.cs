@@ -29,12 +29,16 @@ var clearColor = new Vector4(0.1f, 0.1f, 0.12f, 1);
 
 while (Game.BeginFrame(out var frame))
 {
-    var commands = frame.Commands;
-    commands.BeginRenderPass(new GpuRenderPass { ColorTarget = frame.RenderTarget, ClearColor = clearColor });
-    commands.BindPipeline(pipeline);
-    commands.Draw(heap.GpuAddressAt(0), 3);
-    commands.EndRenderPass();
-    Game.EndFrame();
+    if (frame.TryGetRenderTarget(out var renderTarget))
+    {
+        var commands = frame.Commands;
+        commands.BeginRenderPass(new GpuRenderPass { ColorTarget = renderTarget, ClearColor = clearColor });
+        commands.BindPipeline(pipeline);
+        commands.Draw(heap.GpuAddressAt(0), 3);
+        commands.EndRenderPass();
+    }
+
+    frame.End();
 }
 
 Game.Stop();

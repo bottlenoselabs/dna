@@ -6,17 +6,24 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public readonly struct GameFrame
 {
-    private readonly GpuSwapchainFrame _swapchainFrame;
+    private readonly long _number;
 
-    internal GameFrame(GpuCommands commands, GpuSwapchainFrame swapchainFrame)
+    internal GameFrame(long number)
     {
-        Commands = commands;
-        _swapchainFrame = swapchainFrame;
+        _number = number;
     }
 
-    public GpuCommands Commands { get; }
+    public GpuCommands Commands => Game.GetFrame(_number).Commands;
 
-    public GpuTexture RenderTarget => _swapchainFrame.RenderTarget;
+    public bool TryGetRenderTarget(out GpuTexture renderTarget)
+    {
+        ref var state = ref Game.GetFrame(_number);
+        renderTarget = state.SwapchainFrame.IsAcquired ? state.SwapchainFrame.RenderTarget : default;
+        return renderTarget.IsAlive;
+    }
 
-    internal GpuSwapchainFrame SwapchainFrame => _swapchainFrame;
+    public void End()
+    {
+        Game.EndFrame(_number);
+    }
 }
