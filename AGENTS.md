@@ -3,6 +3,7 @@
 Read [CONTRIBUTING.md](CONTRIBUTING.md) first: it explains the layout, how the build works, and how to test a change.
 
 - **Building:** always build with `CI=true dotnet build`, from `src/cs`. Without `CI=true`, problems are only warnings, and CI fails on them later. Run `dotnet test` without it.
+- **Testing:** while you work, run only the tests for what you change. Run all of them in Debug and Release before a push. See [Testing](CONTRIBUTING.md#testing).
 - **Comments:** write none, not even XML documentation. See [Code style rules](CONTRIBUTING.md#code-style-rules).
 - **Code style:** the build enforces it. Fix the code, and don't suppress a rule to get the build to pass. For a new rule, see [Code style rules](CONTRIBUTING.md#code-style-rules): prefer an analyzer that's built into .NET.
 - **Game code:** no `finally`, `using`, `lock` or `IDisposable`, so it compiles with Zero C#. What has to be freed has a `Destroy()` method. See [docs/rules.md](docs/rules.md).

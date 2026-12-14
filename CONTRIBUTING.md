@@ -46,6 +46,8 @@ src/cs/
 
 One type goes in each file. DNA Framework has one namespace, `bottlenoselabs.Dna.Framework`, and its folders only group files. In the other projects, each folder is a namespace, `bottlenoselabs.Dna.` and the project's name, then the folder's.
 
+A part of DNA gets a project of its own when something can be used without it. DNA Framework is one project because every game needs all of it. The engine and the asset pipeline will have their own, and depend on DNA Framework, never the other way around. Their tests will be projects of their own too, so a change to the engine won't mean running DNA Framework's tests again.
+
 ## How the build works
 
 There are no packages. Every project in `src/cs` gets `build/Dna.props` and `build/Dna.targets` through `src/cs/Directory.Build.props` and `src/cs/Directory.Build.targets`, and references the other projects it needs by path. Test projects, those named `*.Tests`, also get the test settings, through `src/cs/tests/Directory.Build.props`.
@@ -65,11 +67,21 @@ Rules in the build are how we keep code readable. They're warnings on your compu
 
 ## Testing
 
+While you work, run only the tests for what you change, from `src/cs`: one test project, or some of its classes:
+
 ```bash
-cd src/cs
+dotnet test --project tests/Dna.Framework.Tests
+dotnet test --project tests/Dna.Framework.Tests --filter-class "*DepthTests"
+```
+
+Before you push, run everything:
+
+```bash
 CI=true dotnet build
 dotnet test
 dotnet test -c Release
 ```
+
+Everything takes a few seconds, so nothing skips tests automatically. If a full run gets slower than about 15 seconds, that's the time to add it.
 
 CI (`.github/workflows/main.yml`) runs on Windows and Linux for every pull request, and on macOS too after a merge to `main`, because macOS runners are scarce on GitHub's free plan. Pull requests that only change Markdown skip it.
