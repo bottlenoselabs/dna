@@ -6,7 +6,7 @@ DNA isn't a package you install. You clone or fork the repository and build your
 
 - The .NET SDK whose version is in [`global.json`](../global.json), from [dot.net](https://dotnet.microsoft.com/download/dotnet).
 - Git.
-- To render: a Mac with Apple silicon and macOS 26 or newer, for Metal 4. The rest builds on Windows and Linux too.
+- To render: a Mac with Apple silicon and macOS 27 or newer. The rest builds on Windows and Linux too.
 
 ## Run the triangle
 

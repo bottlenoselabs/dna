@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public static unsafe class Gpu
 {
-    private const int MacOSVersionWithMetal4 = 26;
+    private const int MinimumMacOSVersion = 27;
     private const nint Metal4Family = 5002;
     private const nint ShaderLanguageVersion = 4 << 16;
     private const nint VertexFunction = 1;
@@ -72,9 +72,9 @@ public static unsafe class Gpu
             return new Error(ErrorCode.NotInitialized, "Initialize the memory before the GPU."u8);
         }
 
-        if (!OperatingSystem.IsMacOSVersionAtLeast(MacOSVersionWithMetal4))
+        if (!OperatingSystem.IsMacOSVersionAtLeast(MinimumMacOSVersion))
         {
-            return new Error(ErrorCode.NotSupported, "The GPU module needs macOS 26 or newer, for Metal 4."u8);
+            return new Error(ErrorCode.NotSupported, "The GPU module needs macOS 27 or newer."u8);
         }
 
         var pool = ObjectiveC.PushAutoreleasePool();
@@ -703,7 +703,11 @@ public static unsafe class Gpu
         var source = Objects.CreateString(shaderSource);
         var compileOptions = Objects.New("MTLCompileOptions"u8);
         ObjectiveC.SendVoid(compileOptions, Selectors.SetLanguageVersion, ShaderLanguageVersion);
-        var library = ObjectiveC.Send(_device, Selectors.NewLibraryWithSourceOptionsError, source, compileOptions, (nint)(&nativeError));
+        var libraryDescriptor = Objects.New("MTL4LibraryDescriptor"u8);
+        ObjectiveC.SendVoid(libraryDescriptor, Selectors.SetSource, source);
+        ObjectiveC.SendVoid(libraryDescriptor, Selectors.SetOptions, compileOptions);
+        var library = ObjectiveC.Send(_compiler, Selectors.NewLibraryWithDescriptorError, libraryDescriptor, (nint)(&nativeError));
+        Objects.Release(libraryDescriptor);
         Objects.Release(compileOptions);
         Objects.Release(source);
         error = library == 0 ? Objects.ToError(ErrorCode.NotParsed, "The shader didn't compile"u8, nativeError) : default;

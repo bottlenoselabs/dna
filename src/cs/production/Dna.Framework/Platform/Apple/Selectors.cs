@@ -129,7 +129,11 @@ internal static class Selectors
 
     public static readonly nint GetBytesBytesPerRowFromRegionMipmapLevel = ObjectiveC.Selector("getBytes:bytesPerRow:fromRegion:mipmapLevel:"u8);
 
-    public static readonly nint NewLibraryWithSourceOptionsError = ObjectiveC.Selector("newLibraryWithSource:options:error:"u8);
+    public static readonly nint SetSource = ObjectiveC.Selector("setSource:"u8);
+
+    public static readonly nint SetOptions = ObjectiveC.Selector("setOptions:"u8);
+
+    public static readonly nint NewLibraryWithDescriptorError = ObjectiveC.Selector("newLibraryWithDescriptor:error:"u8);
 
     public static readonly nint NewFunctionWithName = ObjectiveC.Selector("newFunctionWithName:"u8);
 
