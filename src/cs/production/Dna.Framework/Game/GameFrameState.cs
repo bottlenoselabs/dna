@@ -6,6 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 internal struct GameFrameState
 {
     public long Number;
+    public TimeSpan ElapsedTime;
     public GpuCommands Commands;
     public GpuSwapchainFrame SwapchainFrame;
 }
