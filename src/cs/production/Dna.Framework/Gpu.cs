@@ -8,9 +8,14 @@ public static unsafe class Gpu
 {
     private const int MacOSVersionWithMetal4 = 26;
     private const nint Metal4Family = 5002;
+    private const nint ShaderLanguageVersion = 4 << 16;
+    private const nint VertexFunction = 1;
+    private const nint FragmentFunction = 2;
+    private const nint ComputeFunction = 3;
     private const nint SharedStorage = 0;
     private const nint PrivateStorage = 2;
     private const nint ShaderReadUsage = 1;
+    private const nint ShaderWriteUsage = 2;
     private const nint RenderTargetUsage = 4;
     private const nint RenderTargetAndShaderReadUsage = 5;
     private const nint CompareLess = 1;
@@ -19,12 +24,14 @@ public static unsafe class Gpu
     private const nint CompareGreater = 4;
     private const nint CompareGreaterOrEqual = 6;
     private const nint CompareAlways = 7;
+    private const int MaximumGroupSize = 1024;
     private const int MaximumTextureSize = 16384;
     private const ulong WaitForeverMilliseconds = ulong.MaxValue;
 
     private const int MaximumHeapCount = 1024;
     private const int MaximumTextureCount = 16384;
     private const int MaximumRenderPipelineCount = 4096;
+    private const int MaximumComputePipelineCount = 4096;
     private const int MaximumTimelineCount = 256;
     private const int MaximumCommandPoolCount = 256;
 
@@ -45,6 +52,8 @@ public static unsafe class Gpu
     internal static Pool<GpuTextureState> Textures { get; private set; }
 
     internal static Pool<GpuRenderPipelineState> RenderPipelines { get; private set; }
+
+    internal static Pool<GpuComputePipelineState> ComputePipelines { get; private set; }
 
     internal static Pool<GpuTimelineState> Timelines { get; private set; }
 
@@ -168,12 +177,18 @@ public static unsafe class Gpu
             return new Error(ErrorCode.NotSupported, "Make a depth texture with CreateRenderTexture: it's only for drawing to."u8);
         }
 
-        if (!options.HasMipmaps)
+        if (options.IsWrittenByShaders && options.Format != GpuFormat.Rgba8Unorm)
         {
-            return CreateTexture(options, PrivateStorage, ShaderReadUsage);
+            return new Error(ErrorCode.NotSupported, "A texture that shaders write needs GpuFormat.Rgba8Unorm."u8);
         }
 
-        var texture = CreateTexture(options, PrivateStorage, RenderTargetAndShaderReadUsage);
+        var writeUsage = options.IsWrittenByShaders ? ShaderWriteUsage : 0;
+        if (!options.HasMipmaps)
+        {
+            return CreateTexture(options, PrivateStorage, ShaderReadUsage | writeUsage);
+        }
+
+        var texture = CreateTexture(options, PrivateStorage, RenderTargetAndShaderReadUsage | writeUsage);
         if (texture.IsError)
         {
             return texture.Error;
@@ -193,6 +208,14 @@ public static unsafe class Gpu
     {
         var pool = ObjectiveC.PushAutoreleasePool();
         var isCompiled = CompileRenderPipeline(options, out var pipeline, out var error);
+        ObjectiveC.PopAutoreleasePool(pool);
+        return isCompiled ? pipeline : error;
+    }
+
+    public static Result<GpuComputePipeline> CreateComputePipeline(scoped in GpuComputePipelineOptions options)
+    {
+        var pool = ObjectiveC.PushAutoreleasePool();
+        var isCompiled = CompileComputePipeline(options, out var pipeline, out var error);
         ObjectiveC.PopAutoreleasePool(pool);
         return isCompiled ? pipeline : error;
     }
@@ -391,9 +414,10 @@ public static unsafe class Gpu
         Heaps = Pool.Create<GpuHeapState>(allocator, MaximumHeapCount);
         Textures = Pool.Create<GpuTextureState>(allocator, MaximumTextureCount);
         RenderPipelines = Pool.Create<GpuRenderPipelineState>(allocator, MaximumRenderPipelineCount);
+        ComputePipelines = Pool.Create<GpuComputePipelineState>(allocator, MaximumComputePipelineCount);
         Timelines = Pool.Create<GpuTimelineState>(allocator, MaximumTimelineCount);
         CommandPools = Pool.Create<GpuCommandPoolState>(allocator, MaximumCommandPoolCount);
-        var isCreated = Heaps.IsAlive && Textures.IsAlive && RenderPipelines.IsAlive && Timelines.IsAlive && CommandPools.IsAlive;
+        var isCreated = Heaps.IsAlive && Textures.IsAlive && RenderPipelines.IsAlive && ComputePipelines.IsAlive && Timelines.IsAlive && CommandPools.IsAlive;
         error = isCreated ? default : new Error(ErrorCode.OutOfMemory, "There's no memory left to keep track of the GPU's objects."u8);
         return isCreated;
     }
@@ -413,6 +437,14 @@ public static unsafe class Gpu
             foreach (var entry in Timelines)
             {
                 new GpuTimeline(entry.Handle).Destroy();
+            }
+        }
+
+        if (ComputePipelines.IsAlive)
+        {
+            foreach (var entry in ComputePipelines)
+            {
+                new GpuComputePipeline(entry.Handle).Destroy();
             }
         }
 
@@ -449,11 +481,13 @@ public static unsafe class Gpu
 
         CommandPools.Destroy();
         Timelines.Destroy();
+        ComputePipelines.Destroy();
         RenderPipelines.Destroy();
         Textures.Destroy();
         Heaps.Destroy();
         CommandPools = default;
         Timelines = default;
+        ComputePipelines = default;
         RenderPipelines = default;
         Textures = default;
         Heaps = default;
@@ -531,20 +565,20 @@ public static unsafe class Gpu
         out Error error)
     {
         pipeline = default;
-        error = default;
-        nint nativeError = 0;
-        var source = Objects.CreateString(options.ShaderSource);
-        var libraryDescriptor = Objects.New("MTL4LibraryDescriptor"u8);
-        ObjectiveC.SendVoid(libraryDescriptor, Selectors.SetSource, source);
-        var library = ObjectiveC.Send(_compiler, Selectors.NewLibraryWithDescriptorError, libraryDescriptor, (nint)(&nativeError));
-        Objects.Release(libraryDescriptor);
-        Objects.Release(source);
+        var library = CompileLibrary(options.ShaderSource, out error);
         if (library == 0)
         {
-            error = Objects.ToError(ErrorCode.NotParsed, "The shader didn't compile"u8, nativeError);
             return false;
         }
 
+        if (!HasFunction(library, options.VertexEntryPoint, VertexFunction, out error) ||
+            !HasFunction(library, options.FragmentEntryPoint, FragmentFunction, out error))
+        {
+            Objects.Release(library);
+            return false;
+        }
+
+        nint nativeError = 0;
         var vertexFunction = CreateFunctionDescriptor(library, options.VertexEntryPoint);
         var fragmentFunction = CreateFunctionDescriptor(library, options.FragmentEntryPoint);
         var pipelineDescriptor = Objects.New("MTL4RenderPipelineDescriptor"u8);
@@ -590,6 +624,111 @@ public static unsafe class Gpu
 
         pipeline = new GpuRenderPipeline(handle);
         return true;
+    }
+
+    private static bool CompileComputePipeline(
+        scoped in GpuComputePipelineOptions options,
+        out GpuComputePipeline pipeline,
+        out Error error)
+    {
+        pipeline = default;
+        var groupHeight = options.GroupHeight == 0 ? 1 : options.GroupHeight;
+        if (options.GroupWidth is < 1 or > MaximumGroupSize || groupHeight is < 1 or > MaximumGroupSize || options.GroupWidth * groupHeight > MaximumGroupSize)
+        {
+            error = Error.Create(ErrorCode.OutOfRange, "A compute pipeline needs a GroupWidth, and groups of {0} at most: they are {1} by {2}."u8, MaximumGroupSize, options.GroupWidth, groupHeight);
+            return false;
+        }
+
+        var library = CompileLibrary(options.ShaderSource, out error);
+        if (library == 0)
+        {
+            return false;
+        }
+
+        if (!HasFunction(library, options.EntryPoint, ComputeFunction, out error))
+        {
+            Objects.Release(library);
+            return false;
+        }
+
+        nint nativeError = 0;
+        var function = CreateFunctionDescriptor(library, options.EntryPoint);
+        var groupSize = new MTLSize
+        {
+            Width = (nuint)options.GroupWidth,
+            Height = (nuint)groupHeight,
+            Depth = 1
+        };
+        var pipelineDescriptor = Objects.New("MTL4ComputePipelineDescriptor"u8);
+        ObjectiveC.SendVoid(pipelineDescriptor, Selectors.SetComputeFunctionDescriptor, function);
+        MetalMessages.SendVoid(pipelineDescriptor, Selectors.SetRequiredThreadsPerThreadgroup, groupSize);
+        var pipelineState = ObjectiveC.Send(_compiler, Selectors.NewComputePipelineStateWithDescriptorCompilerTaskOptionsError, pipelineDescriptor, 0, (nint)(&nativeError));
+        Objects.Release(pipelineDescriptor);
+        Objects.Release(function);
+        Objects.Release(library);
+        if (pipelineState == 0)
+        {
+            error = Objects.ToError(ErrorCode.NativeFunctionFailed, "Metal couldn't create the compute pipeline"u8, nativeError);
+            return false;
+        }
+
+        var largestGroup = ObjectiveC.Send(pipelineState, Selectors.MaxTotalThreadsPerThreadgroup);
+        if (options.GroupWidth * groupHeight > largestGroup)
+        {
+            Objects.Release(pipelineState);
+            error = Error.Create(ErrorCode.NotSupported, "The compute pipeline's groups are {0} by {1}, and this shader can run {2} times in a group at most."u8, options.GroupWidth, groupHeight, largestGroup);
+            return false;
+        }
+
+        var state = new GpuComputePipelineState
+        {
+            Pipeline = pipelineState,
+            GroupSize = groupSize
+        };
+        var handle = Add(ComputePipelines, state);
+        if (handle.IsNone)
+        {
+            Objects.Release(pipelineState);
+            error = Error.Create(ErrorCode.OutOfRange, "There can be {0} GPU compute pipelines at most."u8, MaximumComputePipelineCount);
+            return false;
+        }
+
+        pipeline = new GpuComputePipeline(handle);
+        return true;
+    }
+
+    private static nint CompileLibrary(ReadOnlySpan<byte> shaderSource, out Error error)
+    {
+        nint nativeError = 0;
+        var source = Objects.CreateString(shaderSource);
+        var compileOptions = Objects.New("MTLCompileOptions"u8);
+        ObjectiveC.SendVoid(compileOptions, Selectors.SetLanguageVersion, ShaderLanguageVersion);
+        var library = ObjectiveC.Send(_device, Selectors.NewLibraryWithSourceOptionsError, source, compileOptions, (nint)(&nativeError));
+        Objects.Release(compileOptions);
+        Objects.Release(source);
+        error = library == 0 ? Objects.ToError(ErrorCode.NotParsed, "The shader didn't compile"u8, nativeError) : default;
+        return library;
+    }
+
+    private static bool HasFunction(
+        nint library,
+        ReadOnlySpan<byte> entryPoint,
+        nint functionType,
+        out Error error)
+    {
+        var name = Objects.CreateString(entryPoint);
+        var function = ObjectiveC.Send(library, Selectors.NewFunctionWithName, name);
+        Objects.Release(name);
+        var isFound = function != 0 && ObjectiveC.Send(function, Selectors.FunctionType) == functionType;
+        Objects.Release(function);
+        var problem = functionType switch
+        {
+            VertexFunction => "The shader has no vertex function with this name"u8,
+            FragmentFunction => "The shader has no fragment function with this name"u8,
+            _ => "The shader has no compute function, a kernel, with this name"u8
+        };
+        error = isFound ? default : Objects.CreateError(ErrorCode.NotFound, problem, entryPoint);
+        return isFound;
     }
 
     private static nint CreateDepthState(GpuCompare compare, bool isWritten)

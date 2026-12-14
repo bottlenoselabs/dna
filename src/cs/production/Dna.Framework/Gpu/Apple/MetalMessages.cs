@@ -11,7 +11,20 @@ internal static partial class MetalMessages
     public static partial void SendVoid(
         nint receiver,
         nint selector,
+        MTLSize size);
+
+    [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
+    public static partial void SendVoid(
+        nint receiver,
+        nint selector,
         MTLClearColor color);
+
+    [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
+    public static partial void SendVoid(
+        nint receiver,
+        nint selector,
+        MTLSize size0,
+        MTLSize size1);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
     public static partial void SendVoid(

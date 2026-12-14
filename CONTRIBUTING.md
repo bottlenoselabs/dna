@@ -39,6 +39,7 @@ src/cs/
     Dna.Analyzers/           DNA's rules, a folder for each, such as DnaGame0001/ and DnaReadability0001/
     Dna.Analyzers.CodeFixes/ Their fixes, for editors and `dotnet format`
   examples/Cubes/            Two cubes in 3D, where the near one hides the far one
+  examples/Particles/        100,000 particles that the GPU moves and draws
   examples/Sprite/           A picture that moves with the keyboard
   examples/Triangle/         A triangle in a window
   tests/                     Unit tests, one project for each project they test

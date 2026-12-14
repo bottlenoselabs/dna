@@ -1,0 +1,16 @@
+<Project>
+
+  <Import Project="../../build/Game/Sdk.props" />
+
+  <PropertyGroup>
+    <RootNamespace>bottlenoselabs.Dna.Examples.Particles</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="System.Numerics" />
+    <Using Include="System.Runtime.InteropServices" />
+  </ItemGroup>
+
+  <Import Project="../../build/Game/Sdk.targets" />
+
+</Project>

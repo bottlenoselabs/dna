@@ -4,7 +4,7 @@ What we plan to work on, in order. There are no dates, and the order can change.
 
 ## Now
 
-- **Graphics & Compute.** Compute shaders, instances, and depth that shaders can read, such as for shadows. See [Graphics & Compute](gpu.md) for what works today.
+- **Graphics & Compute.** Instances, and depth that shaders can read, such as for shadows. See [Graphics & Compute](gpu.md) for what works today.
 
 ## Next
 

@@ -1,0 +1,60 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Framework.Tests;
+
+[Collection(nameof(Gpu))]
+public sealed class RenderPipelineTests : IDisposable
+{
+    public void Dispose()
+    {
+        Gpu.Shutdown();
+    }
+
+    [Theory]
+    [InlineData("vertexMain", "fragmentMain", ErrorCode.None)]
+    [InlineData("missing", "fragmentMain", ErrorCode.NotFound)]
+    [InlineData("vertexMain", "missing", ErrorCode.NotFound)]
+    [InlineData("fragmentMain", "vertexMain", ErrorCode.NotFound)]
+    public void EntryPointsHaveToBeInTheShader(
+        string vertexEntryPoint,
+        string fragmentEntryPoint,
+        ErrorCode expected)
+    {
+        InitializeOrSkip();
+        var pipelineOptions = new GpuRenderPipelineOptions
+        {
+            ShaderSource = TriangleShader.Source,
+            VertexEntryPoint = System.Text.Encoding.UTF8.GetBytes(vertexEntryPoint),
+            FragmentEntryPoint = System.Text.Encoding.UTF8.GetBytes(fragmentEntryPoint),
+            ColorFormat = GpuFormat.Rgba8Unorm
+        };
+        var pipeline = Gpu.CreateRenderPipeline(pipelineOptions);
+
+        Assert.Equal(expected, pipeline.IsError ? pipeline.Error.Code : ErrorCode.None);
+    }
+
+    [Fact]
+    public void AShaderThatDoesntCompileIsAnError()
+    {
+        InitializeOrSkip();
+        var pipelineOptions = new GpuRenderPipelineOptions
+        {
+            ShaderSource = "vertex"u8,
+            VertexEntryPoint = "vertexMain"u8,
+            FragmentEntryPoint = "fragmentMain"u8,
+            ColorFormat = GpuFormat.Rgba8Unorm
+        };
+        var pipeline = Gpu.CreateRenderPipeline(pipelineOptions);
+
+        Assert.True(pipeline.IsError);
+        Assert.Equal(ErrorCode.NotParsed, pipeline.Error.Code);
+    }
+
+    private static void InitializeOrSkip()
+    {
+        var initialized = Gpu.Initialize(default);
+        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        Assert.False(initialized.IsError);
+    }
+}
