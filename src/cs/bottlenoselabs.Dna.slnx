@@ -5,6 +5,9 @@
     <Project Path="examples/Sprite/Examples.Sprite.csproj" />
     <Project Path="examples/Triangle/Examples.Triangle.csproj" />
   </Folder>
+  <Folder Name="/games/">
+    <Project Path="games/Planet/Games.Planet.csproj" />
+  </Folder>
   <Folder Name="/production/">
     <Project Path="production/Dna.Analyzers/Dna.Analyzers.csproj" />
     <Project Path="production/Dna.Analyzers.CodeFixes/Dna.Analyzers.CodeFixes.csproj" />
@@ -15,5 +18,6 @@
     <Project Path="tests/Dna.Analyzers.Tests/Dna.Analyzers.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Generators.Tests/Dna.Framework.Generators.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Tests/Dna.Framework.Tests.csproj" />
+    <Project Path="tests/Games.Planet.Tests/Games.Planet.Tests.csproj" />
   </Folder>
 </Solution>

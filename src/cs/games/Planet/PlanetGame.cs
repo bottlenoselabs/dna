@@ -1,0 +1,40 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Games.Planet;
+
+internal struct PlanetGame : IGame
+{
+    private const uint Seed = 1;
+
+    public static int Run()
+    {
+        var planet = Planet.Create(Seed);
+        var picture = PlanetPicture.Create(planet);
+        var camera = new PlanetCamera();
+        var screenHeight = 1;
+
+        while (Game.BeginFrame(out var frame))
+        {
+            while (Input.PollEvent(out var inputEvent))
+            {
+                if (inputEvent.Type == InputEventType.KeyDown && inputEvent.Key == Key.Escape)
+                {
+                    return 0;
+                }
+
+                camera.Handle(inputEvent, screenHeight);
+            }
+
+            if (frame.TryGetRenderTarget(out var renderTarget))
+            {
+                screenHeight = renderTarget.Height;
+                picture.Draw(frame.Commands, renderTarget, camera);
+            }
+
+            frame.End();
+        }
+
+        return 0;
+    }
+}
