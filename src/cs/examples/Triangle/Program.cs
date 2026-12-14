@@ -6,8 +6,10 @@ using bottlenoselabs.Dna.Examples.Triangle;
 const long heapSize = 4096;
 const long verticesOffset = 256;
 
-if (Game.Start(new GameOptions { Title = "DNA triangle"u8, Width = 512, Height = 512 }).IsError)
+var started = Game.Start(new GameOptions { Title = "DNA triangle"u8, Width = 512, Height = 512 });
+if (started.IsError)
 {
+    Log.Error("The triangle couldn't start: {0}"u8, started.Error);
     return 1;
 }
 

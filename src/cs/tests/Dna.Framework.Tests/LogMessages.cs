@@ -3,7 +3,6 @@
 
 using System.Collections.Concurrent;
 using System.Text;
-using Microsoft.Extensions.Logging;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
@@ -25,7 +24,6 @@ internal static unsafe class LogMessages
 
     private static void Write(
         LogLevel level,
-        int eventId,
         ReadOnlySpan<byte> message)
     {
         Messages.Enqueue(Encoding.UTF8.GetString(message));

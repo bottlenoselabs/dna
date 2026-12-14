@@ -18,7 +18,7 @@ public static class Checks
 
     public static void Fail(ReadOnlySpan<byte> message)
     {
-        Log.Write(LogLevel.Error, LogEventId.CheckFailed, message);
+        Log.Write(LogLevel.Error, message);
         Break();
     }
 
@@ -27,7 +27,7 @@ public static class Checks
         T0 value0)
         where T0 : IUtf8SpanFormattable, allows ref struct
     {
-        Log.Write(LogLevel.Error, LogEventId.CheckFailed, template, value0);
+        Log.Write(LogLevel.Error, template, value0);
         Break();
     }
 
@@ -38,7 +38,7 @@ public static class Checks
         where T0 : IUtf8SpanFormattable, allows ref struct
         where T1 : IUtf8SpanFormattable, allows ref struct
     {
-        Log.Write(LogLevel.Error, LogEventId.CheckFailed, template, value0, value1);
+        Log.Write(LogLevel.Error, template, value0, value1);
         Break();
     }
 
@@ -51,7 +51,7 @@ public static class Checks
         where T1 : IUtf8SpanFormattable, allows ref struct
         where T2 : IUtf8SpanFormattable, allows ref struct
     {
-        Log.Write(LogLevel.Error, LogEventId.CheckFailed, template, value0, value1, value2);
+        Log.Write(LogLevel.Error, template, value0, value1, value2);
         Break();
     }
 
@@ -66,7 +66,7 @@ public static class Checks
         where T2 : IUtf8SpanFormattable, allows ref struct
         where T3 : IUtf8SpanFormattable, allows ref struct
     {
-        Log.Write(LogLevel.Error, LogEventId.CheckFailed, template, value0, value1, value2, value3);
+        Log.Write(LogLevel.Error, template, value0, value1, value2, value3);
         Break();
     }
 
@@ -83,7 +83,7 @@ public static class Checks
         where T3 : IUtf8SpanFormattable, allows ref struct
         where T4 : IUtf8SpanFormattable, allows ref struct
     {
-        Log.Write(LogLevel.Error, LogEventId.CheckFailed, template, value0, value1, value2, value3, value4);
+        Log.Write(LogLevel.Error, template, value0, value1, value2, value3, value4);
         Break();
     }
 
@@ -102,7 +102,7 @@ public static class Checks
         where T4 : IUtf8SpanFormattable, allows ref struct
         where T5 : IUtf8SpanFormattable, allows ref struct
     {
-        Log.Write(LogLevel.Error, LogEventId.CheckFailed, template, value0, value1, value2, value3, value4, value5);
+        Log.Write(LogLevel.Error, template, value0, value1, value2, value3, value4, value5);
         Break();
     }
 

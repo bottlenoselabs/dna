@@ -13,12 +13,34 @@
     <IsEnabledChecks Condition=" '$(Configuration)' == 'Release' ">false</IsEnabledChecks>
   </PropertyGroup>
 
+  <PropertyGroup Condition=" '$(MinimumLogLevel)' == '' ">
+    <MinimumLogLevel>Debug</MinimumLogLevel>
+    <MinimumLogLevel Condition=" '$(Configuration)' == 'Release' ">Info</MinimumLogLevel>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <DefineConstants Condition=" '$(MinimumLogLevel)' == 'Debug' ">$(DefineConstants);DNA_LOG_DEBUG</DefineConstants>
+    <DefineConstants Condition=" '$(MinimumLogLevel)' == 'Debug' OR '$(MinimumLogLevel)' == 'Info' ">$(DefineConstants);DNA_LOG_INFO</DefineConstants>
+    <DefineConstants Condition=" '$(MinimumLogLevel)' == 'Debug' OR '$(MinimumLogLevel)' == 'Info' OR '$(MinimumLogLevel)' == 'Warning' ">$(DefineConstants);DNA_LOG_WARNING</DefineConstants>
+    <DefineConstants Condition=" '$(MinimumLogLevel)' != 'None' ">$(DefineConstants);DNA_LOG_ERROR</DefineConstants>
+  </PropertyGroup>
+
+  <Target Name="_CheckMinimumLogLevel" BeforeTargets="CoreCompile">
+    <Error
+      Condition=" '$(MinimumLogLevel)' != 'Debug' AND '$(MinimumLogLevel)' != 'Info' AND '$(MinimumLogLevel)' != 'Warning' AND '$(MinimumLogLevel)' != 'Error' AND '$(MinimumLogLevel)' != 'None' "
+      Text="MinimumLogLevel is '$(MinimumLogLevel)', but it can only be Debug, Info, Warning, Error or None" />
+  </Target>
+
   <PropertyGroup>
     <InterceptorsNamespaces>$(InterceptorsNamespaces);bottlenoselabs.Dna.Generated</InterceptorsNamespaces>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="$(MSBuildThisFileDirectory)../production/Dna.Framework.Generators/Dna.Framework.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="bottlenoselabs.Dna.Framework.IsEnabledChecks" Value="$(IsEnabledChecks)" Trim="true" />
   </ItemGroup>
 
   <ItemGroup>
