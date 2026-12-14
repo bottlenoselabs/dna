@@ -11,6 +11,7 @@ internal struct ParticleCloud
     public float ParticleSize;
     public Vector2 Center;
     public Vector2 ScreenSize;
+    public float DiscAngle;
     public float StepSeconds;
     public float StepFraction;
 }

@@ -6,21 +6,21 @@ namespace bottlenoselabs.Dna.Examples.Particles;
 internal static class ParticleDisc
 {
     private const float AngleBetweenParticles = 2.3999632f;
-    private const float Radius = 600;
-    private const float PixelsPerSecond = 500;
 
-    public static void Fill(Span<Particle> particles, Vector2 center)
+    public static void Fill(
+        Span<Particle> particles,
+        Vector2 center,
+        float radius)
     {
         for (var i = 0; i < particles.Length; i++)
         {
-            var distance = MathF.Sqrt((i + 1f) / particles.Length);
+            var distance = radius * MathF.Sqrt((i + 1f) / particles.Length);
             var (sine, cosine) = MathF.SinCos(i * AngleBetweenParticles);
-            var outwards = new Vector2(cosine, sine);
-            var sideways = new Vector2(-sine, cosine);
+            var placeInDisc = new Vector2(cosine, sine) * distance;
             particles[i] = new Particle
             {
-                Position = center + (outwards * distance * Radius),
-                Velocity = sideways * distance * PixelsPerSecond
+                PlaceInDisc = placeInDisc,
+                Position = center + placeInDisc
             };
         }
     }

@@ -11,6 +11,7 @@ internal static class ParticleShader
 
         struct Particle
         {
+            float2 placeInDisc;
             float2 position;
             float2 velocity;
         };
@@ -22,6 +23,7 @@ internal static class ParticleShader
             float particleSize;
             float2 center;
             float2 screenSize;
+            float discAngle;
             float stepSeconds;
             float stepFraction;
         };
@@ -39,20 +41,20 @@ internal static class ParticleShader
                 return;
             }
 
-            const float pull = 2000;
-            const float softDistance = 200;
-            const float calming = 1.5;
+            const float slowestFollow = 4;
+            const float fastestFollow = 16;
 
             Particle particle = cloud.particles[index];
-            float2 toCenter = cloud.center - particle.position;
-            float distance = length(toCenter);
-            float2 acceleration = pull * toCenter / (distance + softDistance);
-            float2 velocity = particle.velocity + acceleration * cloud.stepSeconds;
+            float sine = sin(cloud.discAngle);
+            float cosine = cos(cloud.discAngle);
+            float2x2 rotation = float2x2(cosine, sine, -sine, cosine);
+            float2 target = cloud.center + rotation * particle.placeInDisc;
 
-            float2 sideways = float2(toCenter.y, -toCenter.x) / max(distance, 1.0);
-            float orbitSpeed = sqrt(length(acceleration) * distance);
-            float2 orbitVelocity = sideways * orbitSpeed;
-            velocity = mix(velocity, orbitVelocity, calming * cloud.stepSeconds);
+            float fractionOfCloud = float(index) / cloud.particleCount;
+            float follow = mix(fastestFollow, slowestFollow, fractionOfCloud);
+            float2 pull = (target - particle.position) * follow * follow;
+            float2 drag = particle.velocity * follow * 2;
+            float2 velocity = particle.velocity + (pull - drag) * cloud.stepSeconds;
 
             particle.velocity = velocity;
             particle.position += velocity * cloud.stepSeconds;
@@ -71,7 +73,7 @@ internal static class ParticleShader
 
             const float3 slowColor = float3(0.05, 0.15, 0.8);
             const float3 fastColor = float3(1, 0.5, 0.1);
-            float fastness = saturate(length(particle.velocity) / 1200);
+            float fastness = saturate(length(particle.velocity) / 2000);
 
             Rasterized rasterized;
             rasterized.position = float4(fractionOfScreen.x * 2 - 1, 1 - fractionOfScreen.y * 2, 0, 1);
