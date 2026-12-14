@@ -113,6 +113,80 @@ public sealed class InputTests : IDisposable
     }
 
     [Fact]
+    public void PushedEventsComeInTheNextFrame()
+    {
+        Push(InputEventType.KeyDown, Key.Space);
+        Push(InputEventType.KeyRepeat, Key.Space);
+        Push(InputEventType.KeyUp, Key.Space);
+        var move = new InputEvent
+        {
+            Type = InputEventType.MouseMove,
+            MousePosition = new Vector2(30, 40),
+            MouseMovement = new Vector2(3, 4)
+        };
+        Input.PushEvent(move);
+        Push(InputEventType.MouseButtonDown, MouseButton.Right);
+        Push(InputEventType.MouseButtonUp, MouseButton.Right);
+        var turn = new InputEvent
+        {
+            Type = InputEventType.MouseWheel,
+            MouseWheel = new Vector2(0, 2)
+        };
+        Input.PushEvent(turn);
+        Assert.False(Input.PollEvent(out _));
+
+        Input.BeginFrame();
+
+        AssertKey(InputEventType.KeyDown, Key.Space);
+        AssertKey(InputEventType.KeyRepeat, Key.Space);
+        AssertKey(InputEventType.KeyUp, Key.Space);
+        AssertMove(new Vector2(30, 40), new Vector2(3, 4));
+        AssertMouseButton(InputEventType.MouseButtonDown, MouseButton.Right);
+        Assert.True(Input.PollEvent(out var release));
+        Assert.Equal(InputEventType.MouseButtonUp, release.Type);
+        Assert.Equal(new Vector2(30, 40), release.MousePosition);
+        Assert.True(Input.PollEvent(out var wheel));
+        Assert.Equal(InputEventType.MouseWheel, wheel.Type);
+        Assert.Equal(new Vector2(0, 2), wheel.MouseWheel);
+        Assert.False(Input.PollEvent(out _));
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void PushedAndRealEventsFollowTheSameRules()
+    {
+        Push(InputEventType.KeyUp, Key.A);
+        Push(InputEventType.KeyRepeat, Key.A);
+        Input.SetKey(Key.A, true);
+        Push(InputEventType.KeyDown, Key.A);
+        Push(InputEventType.KeyUp, Key.A);
+        Push(InputEventType.KeyDown, Key.B);
+        Input.ReleaseAll();
+        Input.BeginFrame();
+
+        AssertKey(InputEventType.KeyDown, Key.A);
+        AssertKey(InputEventType.KeyUp, Key.A);
+        AssertKey(InputEventType.KeyDown, Key.B);
+        AssertKey(InputEventType.KeyUp, Key.B);
+        Assert.False(Input.PollEvent(out _));
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void PushingAnIncompleteEventIsAProblem()
+    {
+        Input.PushEvent(default);
+        Push(InputEventType.KeyDown, Key.None);
+        Push(InputEventType.KeyDown, (Key)200);
+        Push(InputEventType.MouseButtonUp, MouseButton.None);
+        Push(InputEventType.MouseButtonDown, (MouseButton)(-1));
+        Input.BeginFrame();
+
+        Assert.False(Input.PollEvent(out _));
+        Assert.Equal(5, LogMessages.Messages.Count);
+    }
+
+    [Fact]
     public void EveryKeyIsItsOwn()
     {
         var keys = Enum.GetValues<Key>().Where(static key => key != Key.None).ToArray();
@@ -200,6 +274,26 @@ public sealed class InputTests : IDisposable
         }
 
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+    }
+
+    private static void Push(InputEventType type, Key key)
+    {
+        var inputEvent = new InputEvent
+        {
+            Type = type,
+            Key = key
+        };
+        Input.PushEvent(inputEvent);
+    }
+
+    private static void Push(InputEventType type, MouseButton button)
+    {
+        var inputEvent = new InputEvent
+        {
+            Type = type,
+            MouseButton = button
+        };
+        Input.PushEvent(inputEvent);
     }
 
     private static void AssertKey(InputEventType type, Key key)

@@ -18,6 +18,43 @@ public static class Input
         return isTaken;
     }
 
+    public static void PushEvent(in InputEvent inputEvent)
+    {
+        switch (inputEvent.Type)
+        {
+            case InputEventType.KeyDown or InputEventType.KeyRepeat or InputEventType.KeyUp when inputEvent.Key is <= Key.None or > Key.NumLock:
+                Checks.Fail("An input event for a key was pushed without its Key."u8);
+                break;
+            case InputEventType.MouseButtonDown or InputEventType.MouseButtonUp when inputEvent.MouseButton is <= MouseButton.None or > MouseButton.Forward:
+                Checks.Fail("An input event for a mouse button was pushed without its MouseButton."u8);
+                break;
+            case InputEventType.KeyDown:
+                SetKey(inputEvent.Key, true);
+                break;
+            case InputEventType.KeyRepeat:
+                RepeatKey(inputEvent.Key);
+                break;
+            case InputEventType.KeyUp:
+                SetKey(inputEvent.Key, false);
+                break;
+            case InputEventType.MouseButtonDown:
+                SetMouseButton(inputEvent.MouseButton, true);
+                break;
+            case InputEventType.MouseButtonUp:
+                SetMouseButton(inputEvent.MouseButton, false);
+                break;
+            case InputEventType.MouseMove:
+                MoveMouse(inputEvent.MousePosition, inputEvent.MouseMovement);
+                break;
+            case InputEventType.MouseWheel:
+                TurnMouseWheel(inputEvent.MouseWheel);
+                break;
+            default:
+                Checks.Fail("An input event was pushed without its Type."u8);
+                break;
+        }
+    }
+
     internal static void BeginFrame()
     {
         _lock.Enter();

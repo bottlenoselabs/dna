@@ -77,3 +77,21 @@ On macOS, `CapsLock` is pressed and released at once each time the player presse
 Clicks on the window's title bar, and the click that brings the window to the front, don't reach the game.
 
 The mouse can't be hidden or kept in the window yet, which a first-person game needs.
+
+## Fake input
+
+A test or a tool can play a game without a person. `Input.PushEvent` adds an event, as if the player did it:
+
+```csharp
+var press = new InputEvent
+{
+    Type = InputEventType.KeyDown,
+    Key = Key.Space
+};
+Input.PushEvent(press);
+```
+
+- The game gets it with `PollEvent` in the next frame, together with the player's own events. Any thread can push events, also while the game runs.
+- Fake and real events follow the same rules. Pressing a key that's already held does nothing, and neither does releasing or repeating one that isn't.
+- To click somewhere, push a `MouseMove` with its `MousePosition` first. The other events get the position that the mouse has at that moment, not the one that's pushed with them.
+- An event without a `Type`, or without the `Key` or `MouseButton` that it's for, isn't added. In Debug builds, the [log](logging.md) says so.
