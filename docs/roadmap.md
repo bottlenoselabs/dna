@@ -14,6 +14,7 @@ What we plan to work on, in order. There are no dates, and the order can change.
 
 ## Later
 
+- **Testing games.** Tests and AI tools play a game without a person: they send it fake input events, run it without showing a window, and look at its pictures.
 - **More input.** Typing text, gamepads, and keeping the mouse in the window.
 - **Windows and Linux.** Windows, input and rendering, with Vulkan 1.4. Today, only macOS can open a window and render. Windows also slows down programs that the player can't see, and `Game.IsRunningWhileHidden` has to prevent that there too.
 - **Shaders in C#,** instead of Metal Shading Language.
