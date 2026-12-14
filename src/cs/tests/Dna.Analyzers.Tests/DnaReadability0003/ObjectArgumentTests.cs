@@ -118,6 +118,6 @@ public sealed class ObjectArgumentTests
 
     private static string GetCode(string member)
     {
-        return $"{Types}class C : Base\n{{\n    {member}\n}}\n";
+        return $"{Types.ReplaceLineEndings("\n")}class C : Base\n{{\n    {member}\n}}\n";
     }
 }
