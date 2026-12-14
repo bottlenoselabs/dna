@@ -25,6 +25,7 @@ public static unsafe class Gpu
     private static nint _idleEvent;
     private static ulong _idleValue;
     private static nint _layer;
+    private static Window _window;
     private static MemoryLock _lock;
 
     public static bool IsInitialized => _device != 0;
@@ -95,6 +96,7 @@ public static unsafe class Gpu
         _queue = 0;
         _device = 0;
         _layer = 0;
+        _window = default;
     }
 
     public static void WaitIdle()
@@ -222,6 +224,11 @@ public static unsafe class Gpu
         }
 
         var pool = ObjectiveC.PushAutoreleasePool();
+        if (_window.TakeChangedDrawableSize(out var size))
+        {
+            ObjectiveC.SendVoid(_layer, Selectors.SetDrawableSize, size);
+        }
+
         var drawable = ObjectiveC.Send(_layer, Selectors.NextDrawable);
         var texture = drawable == 0 ? 0 : ObjectiveC.Send(drawable, Selectors.Texture);
         var retainedDrawable = drawable == 0 ? 0 : Objects.Retain(drawable);
@@ -432,6 +439,7 @@ public static unsafe class Gpu
         Window window,
         GpuFormat format)
     {
+        _window = window;
         _layer = window.Layer;
         ObjectiveC.SendVoid(_layer, Selectors.SetDevice, _device);
         ObjectiveC.SendVoid(_layer, Selectors.SetPixelFormat, GpuTexture.ToPixelFormat(format));

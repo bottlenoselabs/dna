@@ -131,6 +131,20 @@ internal static unsafe partial class ObjectiveC
         nint argument2);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
+    public static partial nint Send(
+        nint receiver,
+        nint selector,
+        nint type,
+        CGPoint location,
+        nint modifierFlags,
+        double timestamp,
+        nint windowNumber,
+        nint context,
+        short subtype,
+        nint data1,
+        nint data2);
+
+    [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
     public static partial void SendVoid(nint receiver, nint selector);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]

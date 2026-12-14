@@ -4,9 +4,11 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public static class Platform
+public static unsafe class Platform
 {
     public static bool IsInitialized => AppKit.IsInitialized;
+
+    internal static bool IsQuitRequested => AppKit.IsQuitRequested;
 
     public static Result Initialize()
     {
@@ -36,7 +38,12 @@ public static class Platform
     public static bool PumpEvents()
     {
         AppKit.PumpEvents();
-        return !AppKit.IsQuitRequested;
+        return !IsQuitRequested;
+    }
+
+    internal static bool RunGame(delegate*<void> run)
+    {
+        return AppKit.RunGame(run);
     }
 
     internal static void SetRunningWhileHidden(bool isRunning)

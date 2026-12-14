@@ -1,36 +1,47 @@
 # Game
 
-`Game` starts what a game needs in the right order, and runs its frames:
+`Game.Run` starts what a game needs in the right order, runs the game, and stops everything when it's done. In `Program.cs`:
 
 ```csharp
-if (Game.Start(new GameOptions { Title = "My game"u8, Width = 1280, Height = 720 }).IsError)
-{
-    return 1;
-}
-
-while (Game.BeginFrame(out var frame))
-{
-    if (frame.TryGetRenderTarget(out var renderTarget))
-    {
-        var commands = frame.Commands;
-        commands.BeginRenderPass(new GpuRenderPass { ColorTarget = renderTarget, ClearColor = clearColor });
-        commands.EndRenderPass();
-    }
-
-    frame.End();
-}
-
-Game.Stop();
-return 0;
+return Game.Run<MyGame>(new GameOptions { Title = "My game"u8, Width = 1280, Height = 720 });
 ```
 
-- `Start` initializes the memory, the platform, a window and the GPU. If one of them fails, it shuts down the ones before it and returns the error. Set the memory's budgets with `GameOptions.Memory`.
-- `BeginFrame` handles the window's events, waits until the GPU is at most one frame behind, frees the last frame's [frame memory](#frame-memory), and gives the next frame. It returns `false` when the player closes the window or quits.
+`MyGame` is a struct that implements `IGame`. Its `Run` makes what the game needs, and has the loop that runs its frames:
+
+```csharp
+internal struct MyGame : IGame
+{
+    public static int Run()
+    {
+        var clearColor = new Vector4(0.1f, 0.1f, 0.12f, 1);
+        while (Game.BeginFrame(out var frame))
+        {
+            if (frame.TryGetRenderTarget(out var renderTarget))
+            {
+                var commands = frame.Commands;
+                commands.BeginRenderPass(new GpuRenderPass { ColorTarget = renderTarget, ClearColor = clearColor });
+                commands.EndRenderPass();
+            }
+
+            frame.End();
+        }
+
+        return 0;
+    }
+}
+```
+
+- `Game.Run` initializes the memory, the platform, a window and the GPU. If one of them fails, it shuts down the ones before it, [logs](logging.md) why, and returns 1. Set the memory's budgets with `GameOptions.Memory`.
+- When the game's `Run` returns, `Game.Run` waits for the GPU, destroys the GPU objects that are left, shuts everything down in the opposite order, and returns the same number. It's the program's exit code, where 0 means that all went well.
+- `BeginFrame` waits until the GPU is at most one frame behind, frees the last frame's [frame memory](#frame-memory), and gives the next frame. It returns `false` when the player closes the window or quits.
 - `TryGetRenderTarget` gives the texture to draw to. It returns `false` while the player can't see the window, such as when it's minimized or covered. See [While the window is hidden](#while-the-window-is-hidden). `Commands` can still be used, for work that doesn't draw to the window.
 - `End` sends the frame to the GPU and shows it. Each `BeginFrame` that returns `true` needs an `End`, also before a `continue`. Without one, the frame isn't shown.
-- `Stop` waits for the GPU, destroys the GPU objects that are left, and shuts everything down in the opposite order.
 
-Call them all on the thread that the program starts on, because macOS only allows windows there. While the player resizes the window, macOS keeps that thread to itself, and the game waits. The window is `Game.Window`.
+## The game's thread
+
+Call `Game.Run` on the thread that the program starts on, the main thread, because macOS only allows windows there. The main thread then handles the window's events, and the game's `Run` gets a thread of its own. So the game goes on while the player moves or resizes the window, when macOS keeps the main thread to itself. The picture gets the window's new size in the next frame.
+
+Begin and end frames on the game's thread. The window is `Game.Window`. Any thread can read `IsVisible` and `IsCloseRequested`, but only the main thread can destroy a window.
 
 ## While the window is hidden
 
@@ -54,4 +65,4 @@ It's only there until the next `BeginFrame`. `AllocateForNextFrame` keeps it for
 
 ## Without `Game`
 
-Tools and tests can initialize only what they need, such as `Memory` alone. See [Graphics & Compute](gpu.md#initializing) for the order. `Game.Start` returns an error if one of them is already initialized.
+Tools and tests can initialize only what they need, such as `Memory` alone. See [Graphics & Compute](gpu.md#initializing) for the order. Handle the window's events with `Platform.PumpEvents`, on the main thread. `Game.Run` fails if one of them is already initialized.

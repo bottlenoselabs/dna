@@ -13,14 +13,13 @@ public sealed class GameTests : IDisposable
 
     public void Dispose()
     {
-        Game.Stop();
         Game.IsRunningWhileHidden = false;
         LogMessages.Release();
         TestMemory.InitializeShared();
     }
 
     [Fact]
-    public void AFrameBeforeTheGameIsStartedIsAProblem()
+    public void AFrameWithoutARunningGameIsAProblem()
     {
         Assert.False(Game.BeginFrame(out var frame));
         frame.End();
@@ -43,23 +42,10 @@ public sealed class GameTests : IDisposable
     }
 
     [Fact]
-    public void StoppingAGameThatIsntStartedDoesNothing()
-    {
-        Game.Stop();
-
-        Assert.False(Game.IsStarted);
-        Assert.True(Memory.IsInitialized);
-        Assert.Empty(LogMessages.Messages);
-    }
-
-    [Fact]
     public void AGameDoesntTakeOverMemoryThatIsInitialized()
     {
-        var started = Game.Start(new GameOptions());
+        AssertCantStart(new GameOptions(), "one of them already is");
 
-        Assert.True(started.IsError);
-        Assert.Equal(ErrorCode.NotSupported, started.Error.Code);
-        Assert.False(Game.IsStarted);
         Assert.True(Memory.IsInitialized);
     }
 
@@ -68,25 +54,31 @@ public sealed class GameTests : IDisposable
     {
         Memory.Shutdown();
 
-        var started = Game.Start(new GameOptions { Memory = new MemoryOptions { MinimumSize = long.MaxValue } });
+        AssertCantStart(new GameOptions { Memory = new MemoryOptions { MinimumSize = long.MaxValue } }, "memory");
 
-        Assert.True(started.IsError);
-        Assert.Equal(ErrorCode.OutOfMemory, started.Error.Code);
-        Assert.False(Game.IsStarted);
         Assert.False(Memory.IsInitialized);
     }
 
     [Fact]
     public void AGameWithoutAWindowGivesItsMemoryBack()
     {
-        Assert.SkipWhen(OperatingSystem.IsMacOS(), "This would open a window.");
         Memory.Shutdown();
 
-        var started = Game.Start(new GameOptions());
+        AssertCantStart(new GameOptions(), "macOS");
 
-        Assert.True(started.IsError);
-        Assert.Equal(ErrorCode.NotSupported, started.Error.Code);
-        Assert.False(Game.IsStarted);
         Assert.False(Memory.IsInitialized);
+    }
+
+    private static void AssertCantStart(in GameOptions options, string reason)
+    {
+        UnusedGame.RunCount = 0;
+
+        Assert.NotEqual(0, Game.Run<UnusedGame>(options));
+
+        Assert.Equal(0, UnusedGame.RunCount);
+        Assert.False(Game.IsRunning);
+        var message = Assert.Single(LogMessages.Messages);
+        Assert.Contains("The game couldn't start", message, StringComparison.Ordinal);
+        Assert.Contains(reason, message, StringComparison.Ordinal);
     }
 }

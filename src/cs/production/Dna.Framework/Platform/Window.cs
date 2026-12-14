@@ -15,9 +15,9 @@ public readonly struct Window
 
     public bool IsAlive => AppKit.Windows.IsAlive && AppKit.Windows.Contains(_handle);
 
-    public bool IsCloseRequested => State.IsCloseRequested;
+    public bool IsCloseRequested => Volatile.Read(ref State.IsCloseRequested);
 
-    public bool IsVisible => AppKit.IsVisible(State.Window);
+    public bool IsVisible => Volatile.Read(ref State.IsVisible);
 
     internal nint Layer => State.Layer;
 
@@ -44,9 +44,24 @@ public readonly struct Window
 
     public void Destroy()
     {
-        if (IsAlive)
+        if (!IsAlive)
         {
-            AppKit.DestroyWindow(_handle);
+            return;
         }
+
+        if (!AppleThread.IsMain)
+        {
+            Checks.Fail("A Window was destroyed on another thread than the one that the program starts on."u8);
+            return;
+        }
+
+        AppKit.DestroyWindow(_handle);
+    }
+
+    internal bool TakeChangedDrawableSize(out CGSize size)
+    {
+        var changed = Interlocked.Exchange(ref State.ChangedDrawableSize, 0);
+        size = new CGSize { Width = changed >> 32, Height = (uint)changed };
+        return changed != 0;
     }
 }
