@@ -14,6 +14,7 @@ public static unsafe class Game
     private const int FailedExitCode = 1;
 
     private static ArrayFixed<GpuCommandPool> _commandPools;
+    private static ArrayFixed<GpuTexture> _renderTextures;
     private static GpuTimeline _completion;
     private static ulong _submittedCount;
     private static GameFrameState _frame;
@@ -22,6 +23,7 @@ public static unsafe class Game
     private static long _firstFrameTimestamp;
     private static TimeSpan _frameTime;
     private static int _exitCode;
+    private static bool _hasWindow;
 
     public static bool IsRunning { get; private set; }
 
@@ -33,7 +35,7 @@ public static unsafe class Game
         set
         {
             field = value;
-            if (IsRunning)
+            if (IsRunning && _hasWindow)
             {
                 Platform.SetRunningWhileHidden(value);
             }
@@ -61,9 +63,8 @@ public static unsafe class Game
             return Fail(result.Error);
         }
 
-        Platform.SetRunningWhileHidden(IsRunningWhileHidden);
         IsRunning = true;
-        var isRun = Platform.RunGame(&RunThread<TGame>);
+        var isRun = _hasWindow ? RunWithWindow<TGame>() : RunWithoutWindow<TGame>();
         if (_frame.Number != 0)
         {
             AbandonFrame();
@@ -94,27 +95,29 @@ public static unsafe class Game
             _completion.Wait(_submittedCount - FramesInFlight + 1);
         }
 
-        if (Platform.IsQuitRequested || Window.IsCloseRequested)
+        if (_hasWindow && (Platform.IsQuitRequested || Window.IsCloseRequested))
         {
             return false;
         }
 
-        var swapchainFrame = Window.IsVisible ? Gpu.Acquire() : default;
-        if (!swapchainFrame.IsAcquired)
+        var swapchainFrame = _hasWindow && Window.IsVisible ? Gpu.Acquire() : default;
+        if (_hasWindow && !swapchainFrame.IsAcquired)
         {
             WaitForHiddenFrame();
         }
 
         var elapsedTime = MeasureElapsedTime();
         Memory.BeginFrame();
-        var commandPool = _commandPools[(int)(_submittedCount % FramesInFlight)];
+        var frameIndex = (int)(_submittedCount % FramesInFlight);
+        var commandPool = _commandPools[frameIndex];
         commandPool.Reset();
         _frame = new GameFrameState
         {
             Number = ++_frameCount,
             ElapsedTime = elapsedTime,
             Commands = commandPool.Begin(),
-            SwapchainFrame = swapchainFrame
+            SwapchainFrame = swapchainFrame,
+            RenderTarget = GetRenderTarget(swapchainFrame, frameIndex)
         };
         Input.BeginFrame();
         frame = new GameFrame(_frameCount);
@@ -153,6 +156,30 @@ public static unsafe class Game
         }
     }
 
+    private static bool RunWithWindow<TGame>()
+        where TGame : IGame
+    {
+        Platform.SetRunningWhileHidden(IsRunningWhileHidden);
+        return Platform.RunGame(&RunThread<TGame>);
+    }
+
+    private static bool RunWithoutWindow<TGame>()
+        where TGame : IGame
+    {
+        RunThread<TGame>();
+        return true;
+    }
+
+    private static GpuTexture GetRenderTarget(GpuSwapchainFrame swapchainFrame, int frameIndex)
+    {
+        if (!_hasWindow)
+        {
+            return _renderTextures[frameIndex];
+        }
+
+        return swapchainFrame.IsAcquired ? swapchainFrame.RenderTarget : default;
+    }
+
     private static void RunThread<TGame>()
         where TGame : IGame
     {
@@ -173,7 +200,34 @@ public static unsafe class Game
             return result.Error;
         }
 
-        result = Platform.Initialize();
+        _hasWindow = options.HasWindow;
+        if (_hasWindow)
+        {
+            result = CreateWindow(options);
+            if (result.IsError)
+            {
+                return result.Error;
+            }
+        }
+
+        var gpuOptions = new GpuOptions
+        {
+            Window = Window,
+            SwapchainFormat = options.SwapchainFormat
+        };
+        result = Gpu.Initialize(gpuOptions);
+        if (result.IsError)
+        {
+            return result.Error;
+        }
+
+        result = CreateFrameObjects();
+        return result.IsError || _hasWindow ? result : CreateRenderTextures(options);
+    }
+
+    private static Result CreateWindow(scoped in GameOptions options)
+    {
+        var result = Platform.Initialize();
         if (result.IsError)
         {
             return result.Error;
@@ -192,13 +246,29 @@ public static unsafe class Game
         }
 
         Window = window.Value;
-        var gpuOptions = new GpuOptions
+        return Result.Success;
+    }
+
+    private static Result CreateRenderTextures(scoped in GameOptions options)
+    {
+        _renderTextures = ArrayFixed.Create<GpuTexture>(Memory.Allocator, FramesInFlight);
+        if (!_renderTextures.IsAlive)
         {
-            Window = Window,
-            SwapchainFormat = options.SwapchainFormat
-        };
-        result = Gpu.Initialize(gpuOptions);
-        return result.IsError ? result.Error : CreateFrameObjects();
+            return new Error(ErrorCode.OutOfMemory, "There's no memory left for the game's pictures."u8);
+        }
+
+        for (var i = 0; i < FramesInFlight; i++)
+        {
+            var renderTexture = Gpu.CreateRenderTexture(options.Width, options.Height, options.SwapchainFormat);
+            if (renderTexture.IsError)
+            {
+                return renderTexture.Error;
+            }
+
+            _ = _renderTextures.Add(renderTexture.Value);
+        }
+
+        return Result.Success;
     }
 
     private static Result CreateFrameObjects()
@@ -264,10 +334,12 @@ public static unsafe class Game
     {
         Gpu.Shutdown();
         _commandPools.Destroy();
+        _renderTextures.Destroy();
         Window.Destroy();
         Platform.Shutdown();
         Memory.Shutdown();
         _commandPools = default;
+        _renderTextures = default;
         _completion = default;
         _submittedCount = 0;
         _frame = default;

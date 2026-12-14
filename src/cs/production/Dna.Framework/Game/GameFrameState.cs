@@ -9,4 +9,5 @@ internal struct GameFrameState
     public TimeSpan ElapsedTime;
     public GpuCommands Commands;
     public GpuSwapchainFrame SwapchainFrame;
+    public GpuTexture RenderTarget;
 }

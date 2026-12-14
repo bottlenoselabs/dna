@@ -65,6 +65,29 @@ Game.IsRunningWhileHidden = true;
 
 Then it runs at about 60 frames each second while hidden, and macOS doesn't slow it down. The computer can still go to sleep.
 
+## Without a window
+
+A test or a tool can run a game without a window:
+
+```csharp
+var gameOptions = new GameOptions
+{
+    HasWindow = false,
+    Width = 1280,
+    Height = 720
+};
+return Game.Run<MyGame>(gameOptions);
+```
+
+- The game draws to textures instead, of `Width` by `Height` pixels. `TryGetRenderTarget` always returns `true`.
+- To look at a picture, call `Gpu.WaitIdle` after the frame's `End`, then `ReadPixels` on its render target. Do that before the next frames, because they draw over it.
+- Frames don't wait for a display, so the game runs as fast as the computer can. `ElapsedTime` is still the real time.
+- There's no thread for the game: its `Run` is called on the thread that calls `Game.Run`, which can be any thread.
+- Nobody can close the window, so the game has to end by itself. There's no keyboard or mouse either.
+- `Game.Window` isn't alive, and `Game.IsRunningWhileHidden` does nothing.
+
+It still needs a GPU.
+
 ## Frame memory
 
 `Memory.Frame` is memory for one frame. There's nothing to free:
