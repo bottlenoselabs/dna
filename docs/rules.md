@@ -20,7 +20,7 @@ With `IsEnabledGameCodeRules` set to `true`, the game code rules keep C# to what
 | `DnaGame0010` | `throw` |
 | `DnaGame0011` | `new` of a class |
 | `DnaGame0012` | A copy of a struct larger than 16 bytes |
-| `DnaGame0013` | Code that compiles to a `finally` block: `finally`, `using`, `lock`, and `foreach` over an enumerator that's disposable, a class or an interface |
+| `DnaGame0013` | Code that compiles to a `finally` block: `finally`, `using`, `lock`, and `foreach` over an enumerator that's disposable, a class or an interface. `foreach` over an array or a span is fine |
 | `DnaGame0014` | A type that implements `IDisposable` or `IAsyncDisposable`, or a ref struct with a public `Dispose()` |
 | `DnaGame0015` | A call to `Equals(object)`, `GetHashCode()` or `System.HashCode` |
 
