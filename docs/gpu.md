@@ -88,7 +88,9 @@ var renderPass = new GpuRenderPass
 };
 ```
 
-- **Near is 1 and far is 0.** This is known as reversed depth, and it's the most accurate for things that are far away. `ClearDepth` is 0 by default, so use it with `GpuCompare.Greater`. The matrices from `Matrix4x4.CreatePerspectiveFieldOfView` do the opposite: `examples/Cubes` shows how to turn them around. To keep them as they are, set `ClearDepth` to 1 and use `GpuCompare.Less`.
+- **The direction is your choice.** A depth goes from 0 to 1, and `ClearDepth` and `DepthCompare` decide which end is near. Graphics APIs usually describe near as 0 and far as 1.
+- **We recommend the opposite: near is 1 and far is 0.** This is known as reversed depth, and engines such as Unity and Godot use it too. Floating-point numbers are most precise close to 0, and perspective squeezes everything that's far away into a small range. With far at 0, that range gets the precision, so far surfaces flicker less. Use `GpuCompare.Greater`, and leave `ClearDepth` at 0. The matrices from `Matrix4x4.CreatePerspectiveFieldOfView` have near at 0: `examples/Cubes` shows how to turn them around.
+- **For near at 0 and far at 1,** set `ClearDepth` to 1 and use `GpuCompare.Less`. If you forget `ClearDepth`, nothing is drawn, and in Debug builds, the [log](logging.md) says why.
 - **The size** has to be the same as the `ColorTarget`'s, so make a new depth texture when the window's size changes. Call `Gpu.WaitIdle` before you destroy the old one.
 - **Each render pass** clears the depth, and doesn't keep it afterwards. Shaders can't sample a depth texture yet. One depth texture is enough for all frames, because DNA makes the GPU finish one render pass's depth before the next one starts.
 - **A pipeline** without `DepthCompare` and `IsDepthWritten` draws over everything, such as for a menu. For things you can see through, set `DepthCompare` but not `IsDepthWritten`.

@@ -11,4 +11,5 @@ internal struct GpuCommandPoolState
     public nint Encoder;
     public bool IsDrawingToTexture;
     public bool HasDepth;
+    public float ClearDepth;
 }

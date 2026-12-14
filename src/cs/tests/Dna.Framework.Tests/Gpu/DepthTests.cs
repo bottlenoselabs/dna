@@ -54,7 +54,6 @@ public sealed class DepthTests : IDisposable
     [InlineData(GpuCompare.LessOrEqual, 1f, Near, Near, Green)]
     [InlineData(GpuCompare.Equal, Near, Near, Far, Red)]
     [InlineData(GpuCompare.None, 0f, Near, Far, Green)]
-    [InlineData(GpuCompare.Less, 0f, Near, Far, Black)]
     public void TheDepthDecidesWhatIsSeen(
         GpuCompare compare,
         float clearDepth,
@@ -74,6 +73,26 @@ public sealed class DepthTests : IDisposable
 
         Assert.All(Finish(commands), pixel => Assert.Equal(expected, pixel));
         Assert.Empty(LogMessages.Messages);
+    }
+
+    [Theory]
+    [InlineData(GpuCompare.Less, 0f)]
+    [InlineData(GpuCompare.LessOrEqual, 0f)]
+    [InlineData(GpuCompare.Greater, 1f)]
+    [InlineData(GpuCompare.GreaterOrEqual, 1f)]
+    public void AClearDepthThatHidesEverythingIsAProblem(GpuCompare compare, float clearDepth)
+    {
+        InitializeOrSkip();
+        var pipeline = CreatePipeline(compare, isDepthWritten: true);
+
+        var commands = _commandPool.Begin();
+        BeginRenderPass(commands, _depth, clearDepth);
+        commands.BindPipeline(pipeline);
+        DrawTriangle(commands, RedColor, Near);
+        commands.EndRenderPass();
+
+        Assert.All(Finish(commands), static pixel => Assert.Equal(Black, pixel));
+        _ = Assert.Single(LogMessages.Messages);
     }
 
     [Fact]

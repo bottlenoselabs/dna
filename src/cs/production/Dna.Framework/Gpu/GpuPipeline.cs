@@ -19,6 +19,8 @@ public readonly struct GpuPipeline
 
     internal nint DepthState => State.DepthState;
 
+    internal GpuCompare DepthCompare => State.DepthCompare;
+
     private ref GpuPipelineState State
     {
         get

@@ -59,6 +59,7 @@ public readonly struct GpuCommands
         };
         MetalMessages.SendVoid(colorAttachment, Selectors.SetClearColor, metalClearColor);
         state.HasDepth = !renderPass.DepthTarget.IsNone;
+        state.ClearDepth = renderPass.ClearDepth;
         if (state.HasDepth)
         {
             CheckDepthTarget(renderPass);
@@ -89,6 +90,11 @@ public readonly struct GpuCommands
         {
             Checks.Fail("A pipeline that uses depth was bound in a render pass without a DepthTarget, so nothing hides what's behind it."u8);
             depthState = 0;
+        }
+
+        if (depthState != 0)
+        {
+            CheckClearDepth(pipeline.DepthCompare, state.ClearDepth);
         }
 
         ObjectiveC.SendVoid(state.Encoder, Selectors.SetRenderPipelineState, pipeline.Pipeline);
@@ -210,6 +216,23 @@ public readonly struct GpuCommands
         }
 
         End();
+    }
+
+    private static void CheckClearDepth(GpuCompare compare, float clearDepth)
+    {
+        if (!Checks.IsEnabled)
+        {
+            return;
+        }
+
+        if (compare is GpuCompare.Less or GpuCompare.LessOrEqual && clearDepth <= 0)
+        {
+            Checks.Fail("Nothing has less depth than a ClearDepth of 0, so nothing is drawn: set ClearDepth to 1, or use GpuCompare.Greater with a near depth of 1."u8);
+        }
+        else if (compare is GpuCompare.Greater or GpuCompare.GreaterOrEqual && clearDepth >= 1)
+        {
+            Checks.Fail("Nothing has more depth than a ClearDepth of 1, so nothing is drawn: set ClearDepth to 0, or use GpuCompare.Less with a near depth of 0."u8);
+        }
     }
 
     private static void CheckDepthTarget(in GpuRenderPass renderPass)

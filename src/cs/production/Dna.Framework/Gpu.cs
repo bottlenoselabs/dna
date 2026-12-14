@@ -576,7 +576,8 @@ public static unsafe class Gpu
         var state = new GpuPipelineState
         {
             Pipeline = pipelineState,
-            DepthState = depthState
+            DepthState = depthState,
+            DepthCompare = options.DepthCompare
         };
         var handle = Add(Pipelines, state);
         if (handle.IsNone)
