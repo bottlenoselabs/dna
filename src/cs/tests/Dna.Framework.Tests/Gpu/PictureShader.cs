@@ -9,9 +9,9 @@ internal static class PictureShader
         #include <metal_stdlib>
         using namespace metal;
 
-        struct PictureRoot
+        struct Picture
         {
-            texture2d<float> picture;
+            texture2d<float> texture;
             float mipmap;
         };
 
@@ -30,10 +30,10 @@ internal static class PictureShader
             return rasterized;
         }
 
-        fragment float4 fragmentMain(Rasterized rasterized [[stage_in]], constant PictureRoot& root [[buffer(0)]])
+        fragment float4 fragmentMain(Rasterized rasterized [[stage_in]], constant Picture& picture [[buffer(0)]])
         {
             constexpr sampler pixelated(filter::nearest, mip_filter::nearest);
-            return root.picture.sample(pixelated, rasterized.textureCoordinate, level(root.mipmap));
+            return picture.texture.sample(pixelated, rasterized.textureCoordinate, level(picture.mipmap));
         }
         """u8;
 }

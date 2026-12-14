@@ -9,4 +9,4 @@ var gameOptions = new GameOptions
     Width = 512,
     Height = 512
 };
-return Game.Run<Triangle>(gameOptions);
+return Game.Run<TriangleGame>(gameOptions);

@@ -12,7 +12,7 @@ public sealed class DepthTests : IDisposable
     private const int BytesPerPixel = 4;
     private const int TriangleCount = 4;
     private const long HeapSize = 4096;
-    private const long RootSize = 256;
+    private const long ArgumentsSize = 256;
     private const long VerticesOffset = 1024;
     private const long IndicesOffset = 2048;
     private const float Far = 0.25f;
@@ -169,7 +169,7 @@ public sealed class DepthTests : IDisposable
             indices.CopyTo(_heap.GetSpan<uint>(IndicesOffset, indices.Length));
         }
 
-        _heap.Get<TriangleRoot>(0) = new TriangleRoot { Vertices = _heap.GpuAddressAt(VerticesOffset) };
+        _heap.Get<Triangle>(0) = new Triangle { Vertices = _heap.GpuAddressAt(VerticesOffset) };
         var commands = _commandPool.Begin();
         BeginRenderPass(commands, default, 0);
         commands.BindPipeline(pipeline);
@@ -308,12 +308,12 @@ public sealed class DepthTests : IDisposable
         float depth)
     {
         Assert.True(_triangleCount < TriangleCount);
-        var verticesOffset = VerticesOffset + (_triangleCount * RootSize);
-        var rootOffset = _triangleCount * RootSize;
+        var verticesOffset = VerticesOffset + (_triangleCount * ArgumentsSize);
+        var argumentsOffset = _triangleCount * ArgumentsSize;
         _triangleCount++;
         WriteTriangle(_heap.GetSpan<TriangleVertex>(verticesOffset, 3), color, depth);
-        _heap.Get<TriangleRoot>(rootOffset) = new TriangleRoot { Vertices = _heap.GpuAddressAt(verticesOffset) };
-        commands.Draw(_heap.GpuAddressAt(rootOffset), 3);
+        _heap.Get<Triangle>(argumentsOffset) = new Triangle { Vertices = _heap.GpuAddressAt(verticesOffset) };
+        commands.Draw(_heap.GpuAddressAt(argumentsOffset), 3);
     }
 
     private uint[] Finish(GpuCommands commands)

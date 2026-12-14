@@ -13,7 +13,7 @@ public readonly struct GpuCommands
     private const nint PrimitiveTriangle = 3;
     private const nint IndexTypeUInt16 = 0;
     private const nint IndexTypeUInt32 = 1;
-    private const nint RootArgumentIndex = 0;
+    private const nint ArgumentsIndex = 0;
     private const nint VisibleToGpu = 1;
 
     private readonly Handle<GpuCommandPoolState> _handle;
@@ -101,15 +101,15 @@ public readonly struct GpuCommands
         ObjectiveC.SendVoid(state.Encoder, Selectors.SetDepthStencilState, depthState);
     }
 
-    public void Draw(ulong rootArguments, int vertexCount)
+    public void Draw(ulong arguments, int vertexCount)
     {
         ref var state = ref State;
-        ObjectiveC.SendVoid(state.ArgumentTable, Selectors.SetAddressAtIndex, (nint)rootArguments, RootArgumentIndex);
+        ObjectiveC.SendVoid(state.ArgumentTable, Selectors.SetAddressAtIndex, (nint)arguments, ArgumentsIndex);
         ObjectiveC.SendVoid(state.Encoder, Selectors.DrawPrimitivesVertexStartVertexCount, PrimitiveTriangle, 0, vertexCount);
     }
 
     public void DrawIndexed(
-        ulong rootArguments,
+        ulong arguments,
         ulong indices,
         int indexCount,
         GpuIndexFormat indexFormat)
@@ -123,7 +123,7 @@ public readonly struct GpuCommands
         }
 
         ref var state = ref State;
-        ObjectiveC.SendVoid(state.ArgumentTable, Selectors.SetAddressAtIndex, (nint)rootArguments, RootArgumentIndex);
+        ObjectiveC.SendVoid(state.ArgumentTable, Selectors.SetAddressAtIndex, (nint)arguments, ArgumentsIndex);
         MetalMessages.SendVoid(
             state.Encoder,
             Selectors.DrawIndexedPrimitives,

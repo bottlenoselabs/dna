@@ -23,7 +23,7 @@ public sealed class OffscreenTriangleTests : IDisposable
     }
 
     [Fact]
-    public void ATriangleThatTheShaderReadsThroughARootPointerIsDrawn()
+    public void ATriangleThatTheShaderReadsThroughItsArgumentsIsDrawn()
     {
         var initialized = Gpu.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
@@ -58,7 +58,7 @@ public sealed class OffscreenTriangleTests : IDisposable
             Position = new Vector4(0, 1, 0, 1),
             Color = TriangleColor
         };
-        heap.Get<TriangleRoot>(0) = new TriangleRoot { Vertices = heap.GpuAddressAt(VerticesOffset) };
+        heap.Get<Triangle>(0) = new Triangle { Vertices = heap.GpuAddressAt(VerticesOffset) };
 
         var commands = commandPool.Begin();
         var renderPass = new GpuRenderPass

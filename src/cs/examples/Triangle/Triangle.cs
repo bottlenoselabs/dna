@@ -3,69 +3,8 @@
 
 namespace bottlenoselabs.Dna.Examples.Triangle;
 
-internal struct Triangle : IGame
+[StructLayout(LayoutKind.Sequential)]
+internal struct Triangle
 {
-    private const long HeapSize = 4096;
-    private const long VerticesOffset = 256;
-
-    public static int Run()
-    {
-        var heap = Gpu.CreateHeap(HeapSize).Value;
-        var vertices = heap.GetSpan<TriangleVertex>(VerticesOffset, 3);
-        vertices[0] = new TriangleVertex
-        {
-            Position = new Vector4(-0.5f, -0.5f, 0, 1),
-            Color = new Vector4(1, 0, 0, 1)
-        };
-        vertices[1] = new TriangleVertex
-        {
-            Position = new Vector4(0.5f, -0.5f, 0, 1),
-            Color = new Vector4(0, 1, 0, 1)
-        };
-        vertices[2] = new TriangleVertex
-        {
-            Position = new Vector4(0, 0.5f, 0, 1),
-            Color = new Vector4(0, 0, 1, 1)
-        };
-        heap.Get<TriangleRoot>(0) = new TriangleRoot { Vertices = heap.GpuAddressAt(VerticesOffset) };
-
-        var pipelineOptions = new GpuPipelineOptions
-        {
-            ShaderSource = TriangleShader.Source,
-            VertexEntryPoint = "vertexMain"u8,
-            FragmentEntryPoint = "fragmentMain"u8,
-            ColorFormat = GpuFormat.Bgra8Srgb
-        };
-        var pipeline = Gpu.CreatePipeline(pipelineOptions).Value;
-        var clearColor = new Vector4(0.1f, 0.1f, 0.12f, 1);
-
-        while (Game.BeginFrame(out var frame))
-        {
-            while (Input.PollEvent(out var inputEvent))
-            {
-                if (inputEvent.Type == InputEventType.KeyDown && inputEvent.Key == Key.Escape)
-                {
-                    return 0;
-                }
-            }
-
-            if (frame.TryGetRenderTarget(out var renderTarget))
-            {
-                var commands = frame.Commands;
-                var renderPass = new GpuRenderPass
-                {
-                    ColorTarget = renderTarget,
-                    ClearColor = clearColor
-                };
-                commands.BeginRenderPass(renderPass);
-                commands.BindPipeline(pipeline);
-                commands.Draw(heap.GpuAddressAt(0), 3);
-                commands.EndRenderPass();
-            }
-
-            frame.End();
-        }
-
-        return 0;
-    }
+    public ulong Vertices;
 }

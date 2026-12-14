@@ -6,8 +6,7 @@ using System.Runtime.InteropServices;
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 [StructLayout(LayoutKind.Sequential)]
-internal struct PictureRoot
+internal struct Triangle
 {
-    public ulong Picture;
-    public float Mipmap;
+    public ulong Vertices;
 }

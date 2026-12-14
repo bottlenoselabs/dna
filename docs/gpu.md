@@ -3,7 +3,7 @@
 DNA Graphics & Compute follows the ideas of [NoGraphicsAPI](https://github.com/sebbbi/NoGraphicsAPI) (MIT), in C#, without its code:
 
 - The game allocates GPU heaps (`Gpu.CreateHeap`) and partitions them itself. A heap has a CPU address to write through and a GPU address that shaders read through.
-- Each draw takes one GPU address, of a root struct that the game writes. Shaders read everything else, such as vertices, through the pointers in it. There are no vertex layouts and no descriptor sets.
+- Each draw takes one GPU address, of a struct that the game writes: the shader's arguments. Shaders read everything else, such as vertices, through the pointers in it. There are no vertex layouts and no descriptor sets.
 - Synchronization is a timeline (`GpuTimeline`) that the GPU signals with a value when it's done with a submission, and that the game waits for before it reuses a command pool.
 
 ## Initializing
@@ -22,9 +22,45 @@ Heaps, textures, pipelines, timelines and command pools are [handles](collection
 
 There can be 1,024 heaps, 16,384 textures, 4,096 pipelines, 256 timelines and 256 command pools at once. Making one more returns `ErrorCode.OutOfRange`.
 
+## A shader's arguments
+
+A shader is a function, and its arguments are one struct with everything that a draw needs. The game writes the struct into a heap, and gives its address to `Draw` or `DrawIndexed`:
+
+```csharp
+[StructLayout(LayoutKind.Sequential)]
+internal struct Cube
+{
+    public Matrix4x4 ModelToScreen;
+    public ulong Vertices;
+}
+
+heap.Get<Cube>(argumentsOffset) = new Cube
+{
+    ModelToScreen = modelToScreen,
+    Vertices = heap.GpuAddressAt(verticesOffset)
+};
+commands.Draw(heap.GpuAddressAt(argumentsOffset), vertexCount);
+```
+
+The shader declares the same struct, where a GPU address is a pointer:
+
+```metal
+struct Cube
+{
+    float4x4 modelToScreen;
+    device const CubeVertex* vertices;
+};
+
+vertex Rasterized vertexMain(uint vertexIndex [[vertex_id]], constant Cube& cube [[buffer(0)]])
+```
+
+- Name the struct after what it describes, such as `Cube` or `Sprite`.
+- Both structs need the same fields in the same order. Nothing checks this, and a difference gives wrong pictures instead of an error. Watch out for `Vector3`: it takes 12 bytes in C#, and a `float3` takes 16 in a shader.
+- Don't change the arguments while the GPU may still read them. The `Sprite` and `Cubes` examples keep two copies, and write to them in turn.
+
 ## Textures
 
-A shader samples a texture through the root struct, like everything else it reads. There's nothing to bind:
+A shader gets a texture in its arguments, like everything else it reads. There's nothing to bind:
 
 ```csharp
 var textureOptions = new GpuTextureOptions
@@ -39,7 +75,7 @@ var picture = Gpu.CreateTexture(textureOptions).Value;
 commands.CopyToTexture(heap, pixelsOffset, picture);
 commands.GenerateMipmaps(picture);
 
-heap.Get<Sprite>(rootOffset) = new Sprite { Picture = picture.GpuId };
+heap.Get<Sprite>(argumentsOffset) = new Sprite { Picture = picture.GpuId };
 ```
 
 `GpuId` is a `ulong` in C#, and a `texture2d<float>` in the shader's struct. The sampler is part of the shader:
@@ -100,10 +136,10 @@ var renderPass = new GpuRenderPass
 The triangles of a model share corners. With indexes, each corner is in memory once, and 3 indexes make a triangle:
 
 ```csharp
-commands.DrawIndexed(heap.GpuAddressAt(rootOffset), heap.GpuAddressAt(indicesOffset), indexCount, GpuIndexFormat.UInt16);
+commands.DrawIndexed(heap.GpuAddressAt(argumentsOffset), heap.GpuAddressAt(indicesOffset), indexCount, GpuIndexFormat.UInt16);
 ```
 
-The indexes are in a heap, like everything else. The shader gets each index as its `vertex_id`, and reads the vertex through the root struct. Use `UInt16` for models with up to 65,535 vertices, since it takes half the memory, and `UInt32` for larger ones. Indexes have to start at a multiple of their size.
+The indexes are in a heap, like everything else. The shader gets each index as its `vertex_id`, and reads the vertex through its arguments. Use `UInt16` for models with up to 65,535 vertices, since it takes half the memory, and `UInt32` for larger ones. Indexes have to start at a multiple of their size.
 
 ## Where it runs
 
