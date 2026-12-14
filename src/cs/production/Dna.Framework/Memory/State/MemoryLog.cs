@@ -9,7 +9,6 @@ internal static class MemoryLog
     {
         Log.Write(
             LogLevel.Warning,
-            LogEventId.MemorySizeRaised,
             "The memory size asked for, {0} MB, is less than the game needs: it has {1} MB"u8,
             size,
             minimum);
@@ -19,7 +18,6 @@ internal static class MemoryLog
     {
         Log.Write(
             LogLevel.Warning,
-            LogEventId.MemorySizeLowered,
             "The memory size asked for, {0} MB, is more than this computer's {1} MB: it has {1} MB"u8,
             size,
             ram);
@@ -32,7 +30,6 @@ internal static class MemoryLog
     {
         Log.Write(
             LogLevel.Warning,
-            LogEventId.MemoryOverBudget,
             "The memory budget '{0}' went over its {1} MB: {2} MB are in use"u8,
             name,
             limit,

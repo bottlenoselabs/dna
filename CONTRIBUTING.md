@@ -29,6 +29,7 @@ src/cs/
       Game.cs, Game/         Starting and stopping a game, and its frames. See docs/game.md
       Memory.cs, Memory/     Memory, and UTF-8 strings
       Collections/           Collections. See docs/collections.md
+      Logs/                  The log. See docs/logging.md
       Platform.cs, Platform/ Windows, and the operating system's other services
         Apple/               macOS: Objective-C's runtime and AppKit, called from C# with objc_msgSend
       Gpu.cs, Gpu/           The GPU. See docs/gpu.md
