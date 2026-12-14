@@ -11,7 +11,7 @@ internal static class ParticleShader
 
         struct Particle
         {
-            float2 placeInDisc;
+            float2 offsetFromCenter;
             float2 position;
             float2 velocity;
         };
@@ -23,7 +23,7 @@ internal static class ParticleShader
             float particleSize;
             float2 center;
             float2 screenSize;
-            float discAngle;
+            float angle;
             float stepSeconds;
             float stepFraction;
         };
@@ -45,10 +45,10 @@ internal static class ParticleShader
             const float fastestFollow = 16;
 
             Particle particle = cloud.particles[index];
-            float sine = sin(cloud.discAngle);
-            float cosine = cos(cloud.discAngle);
+            float sine = sin(cloud.angle);
+            float cosine = cos(cloud.angle);
             float2x2 rotation = float2x2(cosine, sine, -sine, cosine);
-            float2 target = cloud.center + rotation * particle.placeInDisc;
+            float2 target = cloud.center + rotation * particle.offsetFromCenter;
 
             float fractionOfCloud = float(index) / cloud.particleCount;
             float follow = mix(fastestFollow, slowestFollow, fractionOfCloud);

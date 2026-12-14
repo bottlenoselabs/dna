@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Examples.Particles;
 [StructLayout(LayoutKind.Sequential)]
 internal struct Particle
 {
-    public Vector2 PlaceInDisc;
+    public Vector2 OffsetFromCenter;
     public Vector2 Position;
     public Vector2 Velocity;
 }

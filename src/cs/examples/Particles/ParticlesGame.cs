@@ -8,7 +8,7 @@ internal struct ParticlesGame : IGame
     private const int ParticleCount = 100_000;
     private const int VerticesPerParticle = 6;
     private const float ParticleSize = 2;
-    private const float DiscRadius = 0.35f;
+    private const float CloudRadius = 0.35f;
     private const int GroupSize = 64;
     private const long HeapSize = 4 * 1024 * 1024;
     private const long ArgumentsSize = 256;
@@ -53,7 +53,7 @@ internal struct ParticlesGame : IGame
             if (isVisible && !isPlaced)
             {
                 center = screenSize / 2;
-                ParticleDisc.Fill(heap.GetSpan<Particle>(ParticlesOffset, ParticleCount), center, screenSize.Y * DiscRadius);
+                ParticleCloud.Fill(heap.GetSpan<Particle>(ParticlesOffset, ParticleCount), center, screenSize.Y * CloudRadius);
                 isPlaced = true;
             }
 
@@ -86,7 +86,7 @@ internal struct ParticlesGame : IGame
                 ParticleSize = ParticleSize,
                 Center = center,
                 ScreenSize = screenSize,
-                DiscAngle = (float)(clock.Time.TotalSeconds % Math.Tau),
+                Angle = (float)(clock.Time.TotalSeconds % Math.Tau),
                 StepSeconds = clock.StepSeconds,
                 StepFraction = clock.StepFraction
             };
