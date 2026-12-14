@@ -8,7 +8,7 @@ DNA Graphics & Compute follows the ideas of [NoGraphicsAPI](https://github.com/s
 
 ## Initializing
 
-Initialize the memory first, then the platform, then the GPU, and shut them down in the opposite order. `Platform.Initialize` and `Gpu.Initialize` return `ErrorCode.NotInitialized` without the memory, because it's where they keep track of windows and GPU objects. A game that draws without a window doesn't need the platform.
+[`Game.Start`](game.md) does this for a game. Without it, initialize the memory first, then the platform, then the GPU, and shut them down in the opposite order. `Platform.Initialize` and `Gpu.Initialize` return `ErrorCode.NotInitialized` without the memory, because it's where they keep track of windows and GPU objects. A game that draws without a window doesn't need the platform.
 
 ## GPU objects
 

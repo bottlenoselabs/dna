@@ -26,6 +26,7 @@ src/cs/
     Tests/                   xUnit and settings for the tests
   production/
     Dna.Framework/           DNA Framework. Every game references it
+      Game.cs, Game/         Starting and stopping a game, and its frames. See docs/game.md
       Memory.cs, Memory/     Memory, and UTF-8 strings
       Collections/           Collections. See docs/collections.md
       Platform.cs, Platform/ Windows, and the operating system's other services
