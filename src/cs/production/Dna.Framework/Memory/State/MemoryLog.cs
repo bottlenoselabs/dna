@@ -5,9 +5,7 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal static class MemoryLog
 {
-    public static void SizeRaised(
-        long size,
-        long minimum)
+    public static void SizeRaised(long size, long minimum)
     {
         Log.Write(
             LogLevel.Warning,
@@ -16,9 +14,7 @@ internal static class MemoryLog
             minimum);
     }
 
-    public static void SizeLowered(
-        long size,
-        long ram)
+    public static void SizeLowered(long size, long ram)
     {
         Log.Write(
             LogLevel.Warning,

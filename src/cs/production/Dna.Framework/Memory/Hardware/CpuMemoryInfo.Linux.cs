@@ -12,9 +12,7 @@ public partial struct CpuMemoryInfo
 
     private static int _linuxMemoryInfo = LinuxFile.None;
 
-    internal static long GetLinuxMemoryInfoValue(
-        ReadOnlySpan<byte> text,
-        ReadOnlySpan<byte> key)
+    internal static long GetLinuxMemoryInfoValue(ReadOnlySpan<byte> text, ReadOnlySpan<byte> key)
     {
         while (!text.IsEmpty)
         {

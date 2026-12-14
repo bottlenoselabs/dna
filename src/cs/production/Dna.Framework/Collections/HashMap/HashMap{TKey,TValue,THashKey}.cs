@@ -12,9 +12,7 @@ public readonly unsafe struct HashMap<TKey, TValue, THashKey>
     private readonly MemoryAllocator _allocator;
     private readonly HashMapState* _state;
 
-    internal HashMap(
-        MemoryAllocator allocator,
-        HashMapState* state)
+    internal HashMap(MemoryAllocator allocator, HashMapState* state)
     {
         _allocator = allocator;
         _state = state;

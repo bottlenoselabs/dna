@@ -9,9 +9,7 @@ namespace bottlenoselabs.Dna.Analyzers.DnaReadability0003;
 
 internal static class MovableObjects
 {
-    public static StatementSyntax? FindStatement(
-        ExpressionSyntax expression,
-        SemanticModel model)
+    public static StatementSyntax? FindStatement(ExpressionSyntax expression, SemanticModel model)
     {
         if (expression is ImplicitObjectCreationExpressionSyntax || ChangesVariables(expression, model) || HasTextOnSeveralLines(expression))
         {
@@ -65,9 +63,7 @@ internal static class MovableObjects
         };
     }
 
-    private static bool IsUnaffected(
-        ExpressionSyntax expression,
-        SemanticModel model)
+    private static bool IsUnaffected(ExpressionSyntax expression, SemanticModel model)
     {
         if (expression is ThisExpressionSyntax or BaseExpressionSyntax or PredefinedTypeSyntax || model.GetConstantValue(expression).HasValue)
         {
@@ -88,9 +84,7 @@ internal static class MovableObjects
         };
     }
 
-    private static bool ChangesVariables(
-        ExpressionSyntax expression,
-        SemanticModel model)
+    private static bool ChangesVariables(ExpressionSyntax expression, SemanticModel model)
     {
         return expression.DescendantNodes().Any(node => node switch
         {

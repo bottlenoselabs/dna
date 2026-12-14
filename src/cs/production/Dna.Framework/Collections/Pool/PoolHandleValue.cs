@@ -9,9 +9,7 @@ public readonly ref struct PoolHandleValue<T>
 {
     private readonly ref T _value;
 
-    internal PoolHandleValue(
-        Handle<T> handle,
-        ref T value)
+    internal PoolHandleValue(Handle<T> handle, ref T value)
     {
         Handle = handle;
         _value = ref value;

@@ -70,9 +70,7 @@ public sealed class GameClockTests : IDisposable
     [InlineData(2, 20)]
     [InlineData(0, 0)]
     [InlineData(-1, 0)]
-    public void SpeedChangesHowManyStepsThereAre(
-        double speed,
-        int expected)
+    public void SpeedChangesHowManyStepsThereAre(double speed, int expected)
     {
         var clock = new GameClock(100) { Speed = speed };
 

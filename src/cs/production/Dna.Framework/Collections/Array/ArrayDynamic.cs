@@ -23,17 +23,13 @@ public static unsafe class ArrayDynamic
         var state = ArrayFunctions.Create<T>(allocator, capacity, callSite);
         return state == null ? default : new ArrayDynamic<T>(allocator, state);
     }
-    public static int IndexOf<T>(
-        this ArrayDynamic<T> items,
-        in T item)
+    public static int IndexOf<T>(this ArrayDynamic<T> items, in T item)
         where T : unmanaged, IEquatable<T>
     {
         return items.AsSpan().IndexOf(item);
     }
 
-    public static bool Contains<T>(
-        this ArrayDynamic<T> items,
-        in T item)
+    public static bool Contains<T>(this ArrayDynamic<T> items, in T item)
         where T : unmanaged, IEquatable<T>
     {
         return items.IndexOf(item) >= 0;

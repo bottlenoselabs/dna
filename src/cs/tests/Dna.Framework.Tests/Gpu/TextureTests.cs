@@ -167,9 +167,7 @@ public sealed class TextureTests : IDisposable
         Assert.Equal(expected, texture.Error.Code);
     }
 
-    private static GpuTexture CreateTexture(
-        GpuFormat format,
-        bool hasMipmaps)
+    private static GpuTexture CreateTexture(GpuFormat format, bool hasMipmaps)
     {
         var textureOptions = new GpuTextureOptions
         {

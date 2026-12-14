@@ -58,9 +58,7 @@ public sealed class MemberLinesTests
     [InlineData(
         "class C\n{\n    P F = new P {\n      X = 1, // A\n      Y = 2 };\n}",
         "class C\n{\n    P F = new P\n    {\n        X = 1, // A\n        Y = 2\n    };\n}")]
-    public async Task TheFixPutsEachPropertyOnItsOwnLine(
-        string code,
-        string expected)
+    public async Task TheFixPutsEachPropertyOnItsOwnLine(string code, string expected)
     {
         var fixedCode = await Tester.FixAllAsync(Types + code);
         Assert.Equal(Types + expected, fixedCode);

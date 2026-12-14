@@ -10,9 +10,7 @@ public readonly unsafe struct ArrayDynamic<T>
     private readonly MemoryAllocator _allocator;
     private readonly ArrayState* _state;
 
-    internal ArrayDynamic(
-        MemoryAllocator allocator,
-        ArrayState* state)
+    internal ArrayDynamic(MemoryAllocator allocator, ArrayState* state)
     {
         _allocator = allocator;
         _state = state;

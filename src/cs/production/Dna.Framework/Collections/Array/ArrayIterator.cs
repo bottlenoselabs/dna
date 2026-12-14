@@ -11,9 +11,7 @@ public unsafe ref struct ArrayIterator<T>
     private readonly int _count;
     private int _index;
 
-    internal ArrayIterator(
-        T* items,
-        int count)
+    internal ArrayIterator(T* items, int count)
     {
         _items = items;
         _count = count;

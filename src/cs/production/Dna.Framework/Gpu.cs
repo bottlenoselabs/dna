@@ -362,9 +362,7 @@ public static unsafe class Gpu
         return new GpuTexture(handle);
     }
 
-    private static Handle<T> Add<T>(
-        Pool<T> pool,
-        in T state)
+    private static Handle<T> Add<T>(Pool<T> pool, in T state)
         where T : unmanaged
     {
         _lock.Enter();

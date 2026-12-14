@@ -36,16 +36,17 @@ These check all of DNA's C#, except generated code.
 
 | Rule | What it finds |
 | --- | --- |
-| `DnaReadability0001` | 2 or more parameters that aren't each on their own line |
+| `DnaReadability0001` | 3 or more parameters that aren't each on their own line |
 | `DnaReadability0002` | 2 or more properties of a new object that aren't each on their own line |
 | `DnaReadability0003` | An object with 2 or more properties that's made inside a call |
 
-`DnaReadability0001` checks methods, constructors, types, delegates, local functions, indexers and operators. Lambdas and calls aren't checked:
+`DnaReadability0001` checks methods, constructors, types, delegates, local functions and indexers. Lambdas and calls aren't checked:
 
 ```csharp
 public static Mesh CreateGrid(
     Vector2 size,
-    int columns)
+    int columns,
+    int rows)
 ```
 
 `DnaReadability0002` and `DnaReadability0003` check `new` and `with`. One line does one thing: it sets a property, or it makes a call:

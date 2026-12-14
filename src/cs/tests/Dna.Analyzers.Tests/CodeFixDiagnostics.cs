@@ -9,23 +9,17 @@ namespace bottlenoselabs.Dna.Analyzers.Tests;
 
 internal sealed class CodeFixDiagnostics(ImmutableArray<Diagnostic> diagnostics) : FixAllContext.DiagnosticProvider
 {
-    public override Task<IEnumerable<Diagnostic>> GetAllDiagnosticsAsync(
-        Project project,
-        CancellationToken cancellationToken)
+    public override Task<IEnumerable<Diagnostic>> GetAllDiagnosticsAsync(Project project, CancellationToken cancellationToken)
     {
         return Task.FromResult<IEnumerable<Diagnostic>>(diagnostics);
     }
 
-    public override Task<IEnumerable<Diagnostic>> GetDocumentDiagnosticsAsync(
-        Document document,
-        CancellationToken cancellationToken)
+    public override Task<IEnumerable<Diagnostic>> GetDocumentDiagnosticsAsync(Document document, CancellationToken cancellationToken)
     {
         return Task.FromResult<IEnumerable<Diagnostic>>(diagnostics);
     }
 
-    public override Task<IEnumerable<Diagnostic>> GetProjectDiagnosticsAsync(
-        Project project,
-        CancellationToken cancellationToken)
+    public override Task<IEnumerable<Diagnostic>> GetProjectDiagnosticsAsync(Project project, CancellationToken cancellationToken)
     {
         return Task.FromResult<IEnumerable<Diagnostic>>([]);
     }

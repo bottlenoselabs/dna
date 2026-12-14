@@ -109,9 +109,7 @@ public readonly unsafe struct MemoryAllocator
         MemoryRegistryFunctions.RemoveAllocator(_handle);
     }
 
-    internal static MemoryAllocator Create(
-        MemoryBudget budget,
-        StringName name)
+    internal static MemoryAllocator Create(MemoryBudget budget, StringName name)
     {
         return new MemoryAllocator(MemoryAllocatorFunctions.Create(budget, default, name, 0));
     }
@@ -149,9 +147,7 @@ public readonly unsafe struct MemoryAllocator
         return false;
     }
 
-    private bool CheckOwn(
-        in MemoryBlock block,
-        MemoryCallSite callSite)
+    private bool CheckOwn(in MemoryBlock block, MemoryCallSite callSite)
     {
         if (!Checks.IsEnabled || block.AllocatorId == _handle.Id)
         {

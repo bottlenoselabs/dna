@@ -52,9 +52,7 @@ internal static unsafe class MemoryPoolFunctions
         return block;
     }
 
-    public static void Free(
-        ref MemoryAllocatorState state,
-        byte* block)
+    public static void Free(ref MemoryAllocatorState state, byte* block)
     {
         if (Checks.IsEnabled)
         {
@@ -68,9 +66,7 @@ internal static unsafe class MemoryPoolFunctions
         MemoryAllocatorFunctions.AddFreed(ref state, state.BlockSize);
     }
 
-    public static bool Contains(
-        ref MemoryAllocatorState state,
-        byte* block)
+    public static bool Contains(ref MemoryAllocatorState state, byte* block)
     {
         return block >= state.Start && block < state.Start + state.Capacity && (nuint)(block - state.Start) % (nuint)state.BlockSize == 0;
     }

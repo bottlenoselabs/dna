@@ -9,9 +9,7 @@ namespace bottlenoselabs.Dna.Analyzers;
 
 internal static class SourceLines
 {
-    public static async Task<string> GetIndentationUnitAsync(
-        Document document,
-        CancellationToken cancellationToken)
+    public static async Task<string> GetIndentationUnitAsync(Document document, CancellationToken cancellationToken)
     {
         var options = await document.GetOptionsAsync(cancellationToken).ConfigureAwait(false);
         return options.GetOption(FormattingOptions.UseTabs, LanguageNames.CSharp)
@@ -19,17 +17,13 @@ internal static class SourceLines
             : new string(' ', options.GetOption(FormattingOptions.IndentationSize, LanguageNames.CSharp));
     }
 
-    public static string GetIndentation(
-        SourceText text,
-        int position)
+    public static string GetIndentation(SourceText text, int position)
     {
         var lineStart = text.Lines.GetLineFromPosition(position).Start;
         return text.ToString(new TextSpan(lineStart, CountSpaces(text, lineStart)));
     }
 
-    public static int CountSpaces(
-        SourceText text,
-        int start)
+    public static int CountSpaces(SourceText text, int start)
     {
         var end = start;
         while (end < text.Length && (text[end] is ' ' or '\t'))
@@ -40,9 +34,7 @@ internal static class SourceLines
         return end - start;
     }
 
-    public static int CountSpacesBefore(
-        SourceText text,
-        int end)
+    public static int CountSpacesBefore(SourceText text, int end)
     {
         var start = end;
         while (start > 0 && (text[start - 1] is ' ' or '\t'))

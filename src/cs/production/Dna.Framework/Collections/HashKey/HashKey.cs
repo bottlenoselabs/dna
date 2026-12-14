@@ -7,9 +7,7 @@ namespace bottlenoselabs.Dna.Framework;
 public readonly struct HashKey<T> : IHashKey<T>
     where T : unmanaged, IBinaryInteger<T>
 {
-    static bool IHashKey<T>.AreEqual(
-        in T left,
-        in T right)
+    static bool IHashKey<T>.AreEqual(in T left, in T right)
     {
         return left == right;
     }

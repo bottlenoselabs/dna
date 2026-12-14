@@ -10,9 +10,7 @@ internal static unsafe class ErrorTexts
     [ThreadStatic]
     private static nint _current;
 
-    public static ErrorThreadTexts* BeginWrite(
-        out long sequence,
-        out Span<byte> destination)
+    public static ErrorThreadTexts* BeginWrite(out long sequence, out Span<byte> destination)
     {
         var texts = GetCurrent();
         sequence = texts->LastSequence + 1;
@@ -95,9 +93,7 @@ internal static unsafe class ErrorTexts
         return (ErrorThreadTexts*)_current;
     }
 
-    private static ref ErrorTextEntry GetEntry(
-        ErrorThreadTexts* texts,
-        long sequence)
+    private static ref ErrorTextEntry GetEntry(ErrorThreadTexts* texts, long sequence)
     {
         return ref texts->Entries[(int)(sequence % ErrorTextEntries.Length)];
     }

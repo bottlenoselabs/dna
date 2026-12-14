@@ -11,13 +11,9 @@ using Microsoft.CodeAnalysis.Text;
 
 namespace bottlenoselabs.Dna.Analyzers.Tests;
 
-internal sealed class CodeFixTester(
-    DiagnosticAnalyzer analyzer,
-    CodeFixProvider provider)
+internal sealed class CodeFixTester(DiagnosticAnalyzer analyzer, CodeFixProvider provider)
 {
-    public static Document CreateDocument(
-        string code,
-        string editorConfig = "")
+    public static Document CreateDocument(string code, string editorConfig = "")
     {
 #pragma warning disable CA2000
         var workspace = new AdhocWorkspace();
@@ -30,9 +26,7 @@ internal sealed class CodeFixTester(
         return project.AddDocument("Test.cs", code, filePath: Path.Combine(folder, "Test.cs"));
     }
 
-    public static async Task<Document> ApplyAsync(
-        Document document,
-        CodeAction action)
+    public static async Task<Document> ApplyAsync(Document document, CodeAction action)
     {
         var operations = await action.GetOperationsAsync(TestContext.Current.CancellationToken);
         var solution = Assert.Single(operations.OfType<ApplyChangesOperation>()).ChangedSolution;

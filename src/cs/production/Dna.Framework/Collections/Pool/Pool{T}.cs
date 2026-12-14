@@ -10,9 +10,7 @@ public readonly unsafe struct Pool<T>
     private readonly MemoryAllocator _allocator;
     private readonly PoolState<T>* _state;
 
-    internal Pool(
-        MemoryAllocator allocator,
-        PoolState<T>* state)
+    internal Pool(MemoryAllocator allocator, PoolState<T>* state)
     {
         _allocator = allocator;
         _state = state;

@@ -32,9 +32,7 @@ internal static unsafe class MemoryRegistryFunctions
         return ref Registry->Allocators.GetState(id);
     }
 
-    public static bool TryGetAllocatorHandle(
-        uint id,
-        out Handle<MemoryAllocatorState> handle)
+    public static bool TryGetAllocatorHandle(uint id, out Handle<MemoryAllocatorState> handle)
     {
         return Registry->Allocators.TryGetHandle(id, out handle);
     }
@@ -127,9 +125,7 @@ internal static unsafe class MemoryRegistryFunctions
         return Registry->Allocators.HighestId;
     }
 
-    public static int GetCallSite(
-        ReadOnlySpan<byte> file,
-        int line)
+    public static int GetCallSite(ReadOnlySpan<byte> file, int line)
     {
         return Registry->CallSites.Get(file, line);
     }
@@ -154,9 +150,7 @@ internal static unsafe class MemoryRegistryFunctions
         _ = Interlocked.Increment(ref GetAllocator(allocatorId).TrackedCount);
     }
 
-    public static bool Untrack(
-        uint allocatorId,
-        byte* address)
+    public static bool Untrack(uint allocatorId, byte* address)
     {
         ref var shard = ref GetShard(address);
         shard.Lock.Enter();
@@ -170,9 +164,7 @@ internal static unsafe class MemoryRegistryFunctions
         return isRemoved;
     }
 
-    public static int CountLiveBlocks(
-        uint allocatorId,
-        MemoryCallSiteCounts callSites)
+    public static int CountLiveBlocks(uint allocatorId, MemoryCallSiteCounts callSites)
     {
         var registry = Registry;
         if (Volatile.Read(ref GetAllocator(allocatorId).TrackedCount) == 0)

@@ -11,9 +11,7 @@ public readonly unsafe struct StringDynamic : IEquatable<StringDynamic>, IUtf8Sp
     private readonly MemoryAllocator _allocator;
     private readonly StringDynamicState* _state;
 
-    private StringDynamic(
-        MemoryAllocator allocator,
-        StringDynamicState* state)
+    private StringDynamic(MemoryAllocator allocator, StringDynamicState* state)
     {
         _allocator = allocator;
         _state = state;
@@ -40,16 +38,12 @@ public readonly unsafe struct StringDynamic : IEquatable<StringDynamic>, IUtf8Sp
         }
     }
 
-    public static bool operator ==(
-        in StringDynamic left,
-        in StringDynamic right)
+    public static bool operator ==(in StringDynamic left, in StringDynamic right)
     {
         return left.AsUtf8().SequenceEqual(right.AsUtf8());
     }
 
-    public static bool operator !=(
-        in StringDynamic left,
-        in StringDynamic right)
+    public static bool operator !=(in StringDynamic left, in StringDynamic right)
     {
         return !left.AsUtf8().SequenceEqual(right.AsUtf8());
     }
@@ -104,9 +98,7 @@ public readonly unsafe struct StringDynamic : IEquatable<StringDynamic>, IUtf8Sp
         return Advance(length, isWhole);
     }
 
-    public bool Append<T>(
-        T value,
-        ReadOnlySpan<char> format = default)
+    public bool Append<T>(T value, ReadOnlySpan<char> format = default)
         where T : IUtf8SpanFormattable
     {
         var original = State.Data;
@@ -197,9 +189,7 @@ public readonly unsafe struct StringDynamic : IEquatable<StringDynamic>, IUtf8Sp
         }
     }
 
-    private bool Reserve(
-        int count,
-        in MemoryBlock original)
+    private bool Reserve(int count, in MemoryBlock original)
     {
         ref var state = ref State;
         var needed = (long)state.Length + count;
@@ -262,9 +252,7 @@ public readonly unsafe struct StringDynamic : IEquatable<StringDynamic>, IUtf8Sp
         return new Span<byte>(State.Data.Address + State.Length, State.Data.Length - State.Length);
     }
 
-    private bool Advance(
-        int length,
-        bool isWhole)
+    private bool Advance(int length, bool isWhole)
     {
         State.Length += length;
         if (!isWhole && Checks.IsEnabled)

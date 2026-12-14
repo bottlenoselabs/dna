@@ -78,9 +78,7 @@ public sealed class ObjectArgumentTests
     [InlineData(
         "F(\n            number,\n            new Point\n            {\n                X = 1,\n                Y = 2\n            });",
         "var point = new Point\n        {\n            X = 1,\n            Y = 2\n        };\n        F(\n            number,\n            point);")]
-    public async Task TheFixPutsTheObjectInALocal(
-        string statements,
-        string expected)
+    public async Task TheFixPutsTheObjectInALocal(string statements, string expected)
     {
         Assert.Equal(GetMethod(expected), await Tester.FixAllAsync(GetMethod(statements)));
     }

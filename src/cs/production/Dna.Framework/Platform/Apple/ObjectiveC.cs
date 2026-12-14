@@ -58,9 +58,7 @@ internal static unsafe partial class ObjectiveC
     }
 
     [LibraryImport(SystemLibrary, EntryPoint = "dlopen")]
-    private static partial nint OpenLibrary(
-        byte* path,
-        int mode);
+    private static partial nint OpenLibrary(byte* path, int mode);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_getClass")]
     private static partial nint GetClass(byte* name);
@@ -91,9 +89,7 @@ internal static unsafe partial class ObjectiveC
     public static partial void PopAutoreleasePool(nint pool);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
-    public static partial nint Send(
-        nint receiver,
-        nint selector);
+    public static partial nint Send(nint receiver, nint selector);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
     public static partial nint Send(
@@ -149,9 +145,7 @@ internal static unsafe partial class ObjectiveC
         nint data2);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
-    public static partial void SendVoid(
-        nint receiver,
-        nint selector);
+    public static partial void SendVoid(nint receiver, nint selector);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
     public static partial void SendVoid(
@@ -187,9 +181,7 @@ internal static unsafe partial class ObjectiveC
         CGSize size);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
-    public static partial byte SendByte(
-        nint receiver,
-        nint selector);
+    public static partial byte SendByte(nint receiver, nint selector);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
     public static partial byte SendByte(
@@ -205,17 +197,11 @@ internal static unsafe partial class ObjectiveC
         nint argument1);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
-    public static partial double SendDouble(
-        nint receiver,
-        nint selector);
+    public static partial double SendDouble(nint receiver, nint selector);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
-    public static partial CGRect SendRectangle(
-        nint receiver,
-        nint selector);
+    public static partial CGRect SendRectangle(nint receiver, nint selector);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
-    public static partial CGPoint SendPoint(
-        nint receiver,
-        nint selector);
+    public static partial CGPoint SendPoint(nint receiver, nint selector);
 }

@@ -168,9 +168,7 @@ public readonly unsafe struct MemoryStack
         return false;
     }
 
-    private static bool CheckSize(
-        int size,
-        int alignment)
+    private static bool CheckSize(int size, int alignment)
     {
         if (MemoryAllocatorFunctions.IsValidRequest(size, alignment))
         {

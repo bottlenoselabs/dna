@@ -140,9 +140,7 @@ public static unsafe partial class Memory
         return default;
     }
 
-    public static MemoryAllocator CreateAllocator(
-        MemoryBudget budget,
-        StringName name)
+    public static MemoryAllocator CreateAllocator(MemoryBudget budget, StringName name)
     {
         return CheckBudget(budget) ? MemoryAllocator.Create(budget, name) : default;
     }
@@ -165,9 +163,7 @@ public static unsafe partial class Memory
         return CheckAllocator(allocator) ? MemoryPool.Create(allocator, name, blockSize, blockCount, alignment == 0 ? Cpu.CacheLineSize : alignment) : default;
     }
 
-    public static MemoryHeap CreateHeap(
-        MemoryAllocator allocator,
-        StringName name)
+    public static MemoryHeap CreateHeap(MemoryAllocator allocator, StringName name)
     {
         return CheckAllocator(allocator) ? MemoryHeap.Create(allocator, name) : default;
     }
@@ -177,9 +173,7 @@ public static unsafe partial class Memory
         return new MemoryCallSite(callSite);
     }
 
-    public static bool TryFormat(
-        Span<byte> utf8Destination,
-        out int bytesWritten)
+    public static bool TryFormat(Span<byte> utf8Destination, out int bytesWritten)
     {
         bytesWritten = StringUtf8.Format(
             utf8Destination,
@@ -282,9 +276,7 @@ public static unsafe partial class Memory
         }
     }
 
-    internal static void OnOverBudget(
-        MemoryBudget budget,
-        long committed)
+    internal static void OnOverBudget(MemoryBudget budget, long committed)
     {
         var limit = budget.Limit;
         if (Checks.IsEnabled && !budget.IsMeasured)
@@ -341,9 +333,7 @@ public static unsafe partial class Memory
         return MemoryBudget.Create(name, limit, isMeasured: false);
     }
 
-    private static StringName FormatName(
-        ReadOnlySpan<byte> template,
-        int index)
+    private static StringName FormatName(ReadOnlySpan<byte> template, int index)
     {
         var name = default(StringName);
         _ = name.AppendFormat(template, index);
@@ -361,9 +351,7 @@ public static unsafe partial class Memory
         return IsInitialized && index < State.BudgetCount ? State.Budgets[index] : default;
     }
 
-    private static Handle<MemoryAllocatorState> AddFrameStack(
-        StringName name,
-        long capacity)
+    private static Handle<MemoryAllocatorState> AddFrameStack(StringName name, long capacity)
     {
         return MemoryStack.Create(State.FramesAllocator, name, capacity, Frame.Handle.Id).Handle;
     }

@@ -16,7 +16,7 @@ public sealed class ParameterLinesAnalyzer : DiagnosticAnalyzer
 
     private const string MaximumOption = "csharp_max_formal_parameters_on_line";
     private const string PrimaryConstructorMaximumOption = "csharp_max_primary_constructor_parameters_on_line";
-    private const int DefaultMaximum = 1;
+    private const int DefaultMaximum = 2;
 
     private static readonly DiagnosticDescriptor Descriptor = new(
         DiagnosticId,
