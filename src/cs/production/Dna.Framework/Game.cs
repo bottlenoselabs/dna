@@ -108,6 +108,7 @@ public static unsafe class Game
         var commandPool = _commandPools[(int)(_submittedCount % FramesInFlight)];
         commandPool.Reset();
         _frame = new GameFrameState { Number = ++_frameCount, Commands = commandPool.Begin(), SwapchainFrame = swapchainFrame };
+        Input.BeginFrame();
         frame = new GameFrame(_frameCount);
         return true;
     }
@@ -240,5 +241,6 @@ public static unsafe class Game
         _frame = default;
         _frameTimestamp = 0;
         Window = default;
+        Input.Reset();
     }
 }

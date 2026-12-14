@@ -230,4 +230,36 @@ internal static class Selectors
     public static readonly nint OtherEventWithType = ObjectiveC.Selector("otherEventWithType:location:modifierFlags:timestamp:windowNumber:context:subtype:data1:data2:"u8);
 
     public static readonly nint PostEventAtStart = ObjectiveC.Selector("postEvent:atStart:"u8);
+
+    public static readonly nint Type = ObjectiveC.Selector("type"u8);
+
+    public static readonly nint Window = ObjectiveC.Selector("window"u8);
+
+    public static readonly nint IsKeyWindow = ObjectiveC.Selector("isKeyWindow"u8);
+
+    public static readonly nint IsARepeat = ObjectiveC.Selector("isARepeat"u8);
+
+    public static readonly nint ModifierFlags = ObjectiveC.Selector("modifierFlags"u8);
+
+    public static readonly nint KeyCode = ObjectiveC.Selector("keyCode"u8);
+
+    public static readonly nint ButtonNumber = ObjectiveC.Selector("buttonNumber"u8);
+
+    public static readonly nint LocationInWindow = ObjectiveC.Selector("locationInWindow"u8);
+
+    public static readonly nint DeltaX = ObjectiveC.Selector("deltaX"u8);
+
+    public static readonly nint DeltaY = ObjectiveC.Selector("deltaY"u8);
+
+    public static readonly nint ScrollingDeltaX = ObjectiveC.Selector("scrollingDeltaX"u8);
+
+    public static readonly nint ScrollingDeltaY = ObjectiveC.Selector("scrollingDeltaY"u8);
+
+    public static readonly nint HasPreciseScrollingDeltas = ObjectiveC.Selector("hasPreciseScrollingDeltas"u8);
+
+    public static readonly nint SetAcceptsMouseMovedEvents = ObjectiveC.Selector("setAcceptsMouseMovedEvents:"u8);
+
+    public static readonly nint WindowDidResignKey = ObjectiveC.Selector("windowDidResignKey:"u8);
+
+    public static readonly nint WindowDidEndLiveResize = ObjectiveC.Selector("windowDidEndLiveResize:"u8);
 }

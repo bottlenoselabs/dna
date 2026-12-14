@@ -27,6 +27,7 @@ src/cs/
   production/
     Dna.Framework/           DNA Framework. Every game references it
       Game.cs, Game/         Running a game on its own thread, and its frames. See docs/game.md
+      Input.cs, Input/       The keyboard and the mouse. See docs/input.md
       Memory.cs, Memory/     Memory, and UTF-8 strings
       Collections/           Collections. See docs/collections.md
       Logs/                  The log. See docs/logging.md

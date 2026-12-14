@@ -147,6 +147,7 @@ internal static unsafe class AppKit
         Objects.Release(title);
         ObjectiveC.SendVoid(window, Selectors.SetTabbingMode, TabbingModeDisallowed);
         ObjectiveC.SendVoid(window, Selectors.SetDelegate, _windowDelegate);
+        ObjectiveC.SendVoid(window, Selectors.SetAcceptsMouseMovedEvents, 1);
         var layer = Objects.Retain(ObjectiveC.Send(ObjectiveC.Class("CAMetalLayer"u8), Selectors.Layer));
         var contentView = ObjectiveC.Send(window, Selectors.ContentView);
         ObjectiveC.SendVoid(contentView, Selectors.SetLayer, layer);
@@ -190,7 +191,11 @@ internal static unsafe class AppKit
             return false;
         }
 
-        ObjectiveC.SendVoid(_application, Selectors.SendEvent, nextEvent);
+        if (AppleInput.Handle(nextEvent))
+        {
+            ObjectiveC.SendVoid(_application, Selectors.SendEvent, nextEvent);
+        }
+
         return true;
     }
 
@@ -294,6 +299,8 @@ internal static unsafe class AppKit
             ObjectiveC.AddMethod(windowDelegateClass, Selectors.WindowDidResize, (delegate* unmanaged<nint, nint, nint, void>)&WindowDidChange, "v@:@"u8);
             ObjectiveC.AddMethod(windowDelegateClass, Selectors.WindowDidChangeOcclusionState, (delegate* unmanaged<nint, nint, nint, void>)&WindowDidChange, "v@:@"u8);
             ObjectiveC.AddMethod(windowDelegateClass, Selectors.WindowDidChangeBackingProperties, (delegate* unmanaged<nint, nint, nint, void>)&WindowDidChange, "v@:@"u8);
+            ObjectiveC.AddMethod(windowDelegateClass, Selectors.WindowDidResignKey, (delegate* unmanaged<nint, nint, nint, void>)&WindowDidResignKey, "v@:@"u8);
+            ObjectiveC.AddMethod(windowDelegateClass, Selectors.WindowDidEndLiveResize, (delegate* unmanaged<nint, nint, nint, void>)&WindowDidEndLiveResize, "v@:@"u8);
             ObjectiveC.RegisterClass(windowDelegateClass);
         }
 
@@ -335,5 +342,23 @@ internal static unsafe class AppKit
         nint notification)
     {
         UpdateWindows();
+    }
+
+    [UnmanagedCallersOnly]
+    private static void WindowDidResignKey(
+        nint instance,
+        nint selector,
+        nint notification)
+    {
+        Input.ReleaseAll();
+    }
+
+    [UnmanagedCallersOnly]
+    private static void WindowDidEndLiveResize(
+        nint instance,
+        nint selector,
+        nint notification)
+    {
+        Input.ReleaseMouseButtons();
     }
 }

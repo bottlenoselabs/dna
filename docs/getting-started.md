@@ -18,7 +18,7 @@ cd dna
 dotnet run --project src/cs/examples/Triangle
 ```
 
-A window opens with a triangle in red, green and blue. Close it to quit.
+A window opens with a triangle in red, green and blue. Close it or press Escape to quit.
 
 ## Fork it
 
