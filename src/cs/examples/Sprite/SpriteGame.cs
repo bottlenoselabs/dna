@@ -24,14 +24,14 @@ internal struct SpriteGame : IGame
             Format = GpuFormat.Rgba8Srgb
         };
         var picture = Gpu.CreateTexture(textureOptions).Value;
-        var pipelineOptions = new GpuPipelineOptions
+        var pipelineOptions = new GpuRenderPipelineOptions
         {
             ShaderSource = SpriteShader.Source,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = GpuFormat.Bgra8Srgb
         };
-        var pipeline = Gpu.CreatePipeline(pipelineOptions).Value;
+        var pipeline = Gpu.CreateRenderPipeline(pipelineOptions).Value;
 
         var clearColor = new Vector4(0.1f, 0.1f, 0.12f, 1);
         var clock = new GameClock(StepsPerSecond);

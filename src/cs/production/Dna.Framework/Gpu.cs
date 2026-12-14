@@ -24,7 +24,7 @@ public static unsafe class Gpu
 
     private const int MaximumHeapCount = 1024;
     private const int MaximumTextureCount = 16384;
-    private const int MaximumPipelineCount = 4096;
+    private const int MaximumRenderPipelineCount = 4096;
     private const int MaximumTimelineCount = 256;
     private const int MaximumCommandPoolCount = 256;
 
@@ -44,7 +44,7 @@ public static unsafe class Gpu
 
     internal static Pool<GpuTextureState> Textures { get; private set; }
 
-    internal static Pool<GpuPipelineState> Pipelines { get; private set; }
+    internal static Pool<GpuRenderPipelineState> RenderPipelines { get; private set; }
 
     internal static Pool<GpuTimelineState> Timelines { get; private set; }
 
@@ -189,10 +189,10 @@ public static unsafe class Gpu
         return texture.Value;
     }
 
-    public static Result<GpuPipeline> CreatePipeline(scoped in GpuPipelineOptions options)
+    public static Result<GpuRenderPipeline> CreateRenderPipeline(scoped in GpuRenderPipelineOptions options)
     {
         var pool = ObjectiveC.PushAutoreleasePool();
-        var isCompiled = CompilePipeline(options, out var pipeline, out var error);
+        var isCompiled = CompileRenderPipeline(options, out var pipeline, out var error);
         ObjectiveC.PopAutoreleasePool(pool);
         return isCompiled ? pipeline : error;
     }
@@ -390,10 +390,10 @@ public static unsafe class Gpu
         var allocator = Memory.Allocator;
         Heaps = Pool.Create<GpuHeapState>(allocator, MaximumHeapCount);
         Textures = Pool.Create<GpuTextureState>(allocator, MaximumTextureCount);
-        Pipelines = Pool.Create<GpuPipelineState>(allocator, MaximumPipelineCount);
+        RenderPipelines = Pool.Create<GpuRenderPipelineState>(allocator, MaximumRenderPipelineCount);
         Timelines = Pool.Create<GpuTimelineState>(allocator, MaximumTimelineCount);
         CommandPools = Pool.Create<GpuCommandPoolState>(allocator, MaximumCommandPoolCount);
-        var isCreated = Heaps.IsAlive && Textures.IsAlive && Pipelines.IsAlive && Timelines.IsAlive && CommandPools.IsAlive;
+        var isCreated = Heaps.IsAlive && Textures.IsAlive && RenderPipelines.IsAlive && Timelines.IsAlive && CommandPools.IsAlive;
         error = isCreated ? default : new Error(ErrorCode.OutOfMemory, "There's no memory left to keep track of the GPU's objects."u8);
         return isCreated;
     }
@@ -416,11 +416,11 @@ public static unsafe class Gpu
             }
         }
 
-        if (Pipelines.IsAlive)
+        if (RenderPipelines.IsAlive)
         {
-            foreach (var entry in Pipelines)
+            foreach (var entry in RenderPipelines)
             {
-                new GpuPipeline(entry.Handle).Destroy();
+                new GpuRenderPipeline(entry.Handle).Destroy();
             }
         }
 
@@ -449,12 +449,12 @@ public static unsafe class Gpu
 
         CommandPools.Destroy();
         Timelines.Destroy();
-        Pipelines.Destroy();
+        RenderPipelines.Destroy();
         Textures.Destroy();
         Heaps.Destroy();
         CommandPools = default;
         Timelines = default;
-        Pipelines = default;
+        RenderPipelines = default;
         Textures = default;
         Heaps = default;
     }
@@ -525,9 +525,9 @@ public static unsafe class Gpu
         ObjectiveC.SendVoid(_queue, Selectors.AddResidencySet, ObjectiveC.Send(_layer, Selectors.ResidencySet));
     }
 
-    private static bool CompilePipeline(
-        scoped in GpuPipelineOptions options,
-        out GpuPipeline pipeline,
+    private static bool CompileRenderPipeline(
+        scoped in GpuRenderPipelineOptions options,
+        out GpuRenderPipeline pipeline,
         out Error error)
     {
         pipeline = default;
@@ -573,22 +573,22 @@ public static unsafe class Gpu
             return false;
         }
 
-        var state = new GpuPipelineState
+        var state = new GpuRenderPipelineState
         {
             Pipeline = pipelineState,
             DepthState = depthState,
             DepthCompare = options.DepthCompare
         };
-        var handle = Add(Pipelines, state);
+        var handle = Add(RenderPipelines, state);
         if (handle.IsNone)
         {
             Objects.Release(depthState);
             Objects.Release(pipelineState);
-            error = Error.Create(ErrorCode.OutOfRange, "There can be {0} GPU pipelines at most."u8, MaximumPipelineCount);
+            error = Error.Create(ErrorCode.OutOfRange, "There can be {0} GPU render pipelines at most."u8, MaximumRenderPipelineCount);
             return false;
         }
 
-        pipeline = new GpuPipeline(handle);
+        pipeline = new GpuRenderPipeline(handle);
         return true;
     }
 

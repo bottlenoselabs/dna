@@ -82,7 +82,7 @@ public readonly struct GpuCommands
         ObjectiveC.SendVoid(state.Encoder, Selectors.SetArgumentTableAtStages, state.ArgumentTable, VertexAndFragmentStages);
     }
 
-    public void BindPipeline(GpuPipeline pipeline)
+    public void BindPipeline(GpuRenderPipeline pipeline)
     {
         ref var state = ref State;
         var depthState = pipeline.DepthState;

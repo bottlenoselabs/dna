@@ -20,7 +20,7 @@ Heaps, textures, pipelines, timelines and command pools are [handles](collection
 - `Destroy()` doesn't wait for the GPU. Wait until it's done with an object first, with a timeline or `Gpu.WaitIdle`.
 - Any thread can make and destroy objects, such as to load textures while the game draws. Don't destroy one while another thread uses it, use a command pool and its commands on one thread at a time, and acquire and present frames on one thread. Initialize the GPU and shut it down while no other thread uses it.
 
-There can be 1,024 heaps, 16,384 textures, 4,096 pipelines, 256 timelines and 256 command pools at once. Making one more returns `ErrorCode.OutOfRange`.
+There can be 1,024 heaps, 16,384 textures, 4,096 render pipelines, 256 timelines and 256 command pools at once. Making one more returns `ErrorCode.OutOfRange`.
 
 ## A shader's arguments
 
@@ -106,7 +106,7 @@ With a depth texture, what's near hides what's behind it, in whatever order it's
 ```csharp
 var depth = Gpu.CreateRenderTexture(width, height, GpuFormat.Depth32Float).Value;
 
-var pipelineOptions = new GpuPipelineOptions
+var pipelineOptions = new GpuRenderPipelineOptions
 {
     ShaderSource = CubeShader.Source,
     VertexEntryPoint = "vertexMain"u8,

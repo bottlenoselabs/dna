@@ -35,13 +35,13 @@ public sealed class GpuHandleTests : IDisposable
     {
         default(GpuHeap).Destroy();
         default(GpuTexture).Destroy();
-        default(GpuPipeline).Destroy();
+        default(GpuRenderPipeline).Destroy();
         default(GpuTimeline).Destroy();
         default(GpuCommandPool).Destroy();
 
         Assert.False(default(GpuHeap).IsAlive);
         Assert.False(default(GpuTexture).IsAlive);
-        Assert.False(default(GpuPipeline).IsAlive);
+        Assert.False(default(GpuRenderPipeline).IsAlive);
         Assert.False(default(GpuTimeline).IsAlive);
         Assert.False(default(GpuCommandPool).IsAlive);
         Assert.False(default(GpuSwapchainFrame).IsAcquired);

@@ -8,5 +8,5 @@ internal struct MipmapPipelines
 {
     public const int Length = (int)GpuFormat.Rgba8Srgb + 1;
 
-    private GpuPipeline _first;
+    private GpuRenderPipeline _first;
 }

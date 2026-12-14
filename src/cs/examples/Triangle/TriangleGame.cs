@@ -29,14 +29,14 @@ internal struct TriangleGame : IGame
         };
         heap.Get<Triangle>(0) = new Triangle { Vertices = heap.GpuAddressAt(VerticesOffset) };
 
-        var pipelineOptions = new GpuPipelineOptions
+        var pipelineOptions = new GpuRenderPipelineOptions
         {
             ShaderSource = TriangleShader.Source,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = GpuFormat.Bgra8Srgb
         };
-        var pipeline = Gpu.CreatePipeline(pipelineOptions).Value;
+        var pipeline = Gpu.CreateRenderPipeline(pipelineOptions).Value;
         var clearColor = new Vector4(0.1f, 0.1f, 0.12f, 1);
 
         while (Game.BeginFrame(out var frame))
