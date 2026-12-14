@@ -17,6 +17,8 @@ public readonly struct Window
 
     public bool IsCloseRequested => State.IsCloseRequested;
 
+    public bool IsVisible => AppKit.IsVisible(State.Window);
+
     internal nint Layer => State.Layer;
 
     private ref WindowState State

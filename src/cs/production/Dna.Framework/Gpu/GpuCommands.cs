@@ -77,4 +77,14 @@ public readonly struct GpuCommands
     {
         ObjectiveC.SendVoid(State.CommandBuffer, Selectors.EndCommandBuffer);
     }
+
+    internal void Abandon()
+    {
+        if (State.Encoder != 0)
+        {
+            EndRenderPass();
+        }
+
+        End();
+    }
 }

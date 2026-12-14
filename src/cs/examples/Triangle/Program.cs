@@ -3,29 +3,11 @@
 
 using bottlenoselabs.Dna.Examples.Triangle;
 
-const int windowWidth = 512;
-const int windowHeight = 512;
 const long heapSize = 4096;
 const long verticesOffset = 256;
-const int framesInFlight = 2;
 
-if (Memory.Initialize(new MemoryOptions()).IsError)
+if (Game.Start(new GameOptions { Title = "DNA triangle"u8, Width = 512, Height = 512 }).IsError)
 {
-    return 1;
-}
-
-if (Platform.Initialize().IsError)
-{
-    Memory.Shutdown();
-    return 1;
-}
-
-var window = Window.Create(new WindowOptions { Title = "DNA triangle"u8, Width = windowWidth, Height = windowHeight }).Value;
-if (!window.IsAlive || Gpu.Initialize(new GpuOptions { Window = window, SwapchainFormat = GpuFormat.Bgra8Srgb }).IsError)
-{
-    window.Destroy();
-    Platform.Shutdown();
-    Memory.Shutdown();
     return 1;
 }
 
@@ -43,51 +25,21 @@ var pipeline = Gpu.CreatePipeline(new GpuPipelineOptions
     FragmentEntryPoint = "fragmentMain"u8,
     ColorFormat = GpuFormat.Bgra8Srgb
 }).Value;
-var completion = Gpu.CreateTimeline().Value;
-Span<GpuCommandPool> commandPools = stackalloc GpuCommandPool[framesInFlight];
-for (var i = 0; i < framesInFlight; i++)
-{
-    commandPools[i] = Gpu.CreateCommandPool().Value;
-}
-
 var clearColor = new Vector4(0.1f, 0.1f, 0.12f, 1);
-ulong completedFrames = 0;
-while (Platform.PumpEvents() && !window.IsCloseRequested)
+
+while (Game.BeginFrame(out var frame))
 {
-    if (completedFrames >= framesInFlight)
+    if (frame.TryGetRenderTarget(out var renderTarget))
     {
-        completion.Wait(completedFrames - framesInFlight + 1);
+        var commands = frame.Commands;
+        commands.BeginRenderPass(new GpuRenderPass { ColorTarget = renderTarget, ClearColor = clearColor });
+        commands.BindPipeline(pipeline);
+        commands.Draw(heap.GpuAddressAt(0), 3);
+        commands.EndRenderPass();
     }
 
-    var commandPool = commandPools[(int)(completedFrames % framesInFlight)];
-    commandPool.Reset();
-    var frame = Gpu.Acquire();
-    if (!frame.IsAcquired)
-    {
-        continue;
-    }
-
-    var commands = commandPool.Begin();
-    commands.BeginRenderPass(new GpuRenderPass { ColorTarget = frame.RenderTarget, ClearColor = clearColor });
-    commands.BindPipeline(pipeline);
-    commands.Draw(heap.GpuAddressAt(0), 3);
-    commands.EndRenderPass();
-    commands.End();
-    completedFrames++;
-    Gpu.SubmitAndPresent(commands, frame, completion, completedFrames);
+    frame.End();
 }
 
-Gpu.WaitIdle();
-for (var i = 0; i < commandPools.Length; i++)
-{
-    commandPools[i].Destroy();
-}
-
-completion.Destroy();
-pipeline.Destroy();
-heap.Destroy();
-Gpu.Shutdown();
-window.Destroy();
-Platform.Shutdown();
-Memory.Shutdown();
+Game.Stop();
 return 0;

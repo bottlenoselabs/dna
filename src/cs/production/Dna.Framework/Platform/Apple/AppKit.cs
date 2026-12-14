@@ -14,6 +14,8 @@ internal static unsafe class AppKit
     private const nint BackingStoreBuffered = 2;
     private const nint TabbingModeDisallowed = 2;
     private const nint AnyEvent = -1;
+    private const nint OcclusionStateVisible = 2;
+    private const nint ActivityUserInitiatedAllowingIdleSystemSleep = 0x00EFFFFF;
     private const int MaximumWindowCount = 1;
 
     private static nint _application;
@@ -21,6 +23,7 @@ internal static unsafe class AppKit
     private static nint _windowDelegate;
     private static nint _runLoopMode;
     private static nint _distantPast;
+    private static nint _activity;
     private static bool _isQuitRequested;
     private static bool _isResized;
 
@@ -70,6 +73,7 @@ internal static unsafe class AppKit
         Windows.Destroy();
         Windows = default;
         ObjectiveC.SendVoid(_application, Selectors.SetDelegate, 0);
+        SetActivity(false);
         Objects.Release(_distantPast);
         Objects.Release(_runLoopMode);
         Objects.Release(_windowDelegate);
@@ -139,6 +143,23 @@ internal static unsafe class AppKit
         return new Window(Windows.Add(new WindowState { Window = window, Layer = layer }));
     }
 
+    public static void SetActivity(bool isActive)
+    {
+        if (isActive && _activity == 0)
+        {
+            BeginActivity();
+        }
+        else if (!isActive && _activity != 0)
+        {
+            EndActivity();
+        }
+    }
+
+    public static bool IsVisible(nint window)
+    {
+        return (ObjectiveC.Send(window, Selectors.OcclusionState) & OcclusionStateVisible) != 0;
+    }
+
     public static void DestroyWindow(Handle<WindowState> handle)
     {
         ref var state = ref Windows.Get(handle);
@@ -156,6 +177,24 @@ internal static unsafe class AppKit
         var scale = ObjectiveC.SendDouble(state.Window, Selectors.BackingScaleFactor);
         ObjectiveC.SendVoid(state.Layer, Selectors.SetContentsScale, scale);
         ObjectiveC.SendVoid(state.Layer, Selectors.SetDrawableSize, new CGSize { Width = frame.Width * scale, Height = frame.Height * scale });
+    }
+
+    private static void BeginActivity()
+    {
+        var pool = ObjectiveC.PushAutoreleasePool();
+        var processInfo = ObjectiveC.Send(ObjectiveC.Class("NSProcessInfo"u8), Selectors.ProcessInfo);
+        var reason = Objects.CreateString("A game is running"u8);
+        _activity = Objects.Retain(ObjectiveC.Send(processInfo, Selectors.BeginActivityWithOptionsReason, ActivityUserInitiatedAllowingIdleSystemSleep, reason));
+        Objects.Release(reason);
+        ObjectiveC.PopAutoreleasePool(pool);
+    }
+
+    private static void EndActivity()
+    {
+        var processInfo = ObjectiveC.Send(ObjectiveC.Class("NSProcessInfo"u8), Selectors.ProcessInfo);
+        ObjectiveC.SendVoid(processInfo, Selectors.EndActivity, _activity);
+        Objects.Release(_activity);
+        _activity = 0;
     }
 
     private static void CreateMenus()

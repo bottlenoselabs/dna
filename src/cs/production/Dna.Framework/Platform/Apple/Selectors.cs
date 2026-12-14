@@ -207,6 +207,14 @@ internal static class Selectors
 
     public static readonly nint ResidencySet = ObjectiveC.Selector("residencySet"u8);
 
+    public static readonly nint OcclusionState = ObjectiveC.Selector("occlusionState"u8);
+
+    public static readonly nint ProcessInfo = ObjectiveC.Selector("processInfo"u8);
+
+    public static readonly nint BeginActivityWithOptionsReason = ObjectiveC.Selector("beginActivityWithOptions:reason:"u8);
+
+    public static readonly nint EndActivity = ObjectiveC.Selector("endActivity:"u8);
+
     public static readonly nint HasUnifiedMemory = ObjectiveC.Selector("hasUnifiedMemory"u8);
 
     public static readonly nint RecommendedMaxWorkingSetSize = ObjectiveC.Selector("recommendedMaxWorkingSetSize"u8);
