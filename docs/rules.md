@@ -32,17 +32,40 @@ With `IsEnabledGameCodeRules` set to `true`, the game code rules keep C# to what
 
 ## Readability rules
 
-`DnaReadability0001` checks all of DNA's C#. When a method, constructor, type, delegate, local function, indexer or operator has 2 or more parameters, each has to be on its own line:
+These check all of DNA's C#, except generated code.
+
+| Rule | What it finds |
+| --- | --- |
+| `DnaReadability0001` | 2 or more parameters that aren't each on their own line |
+| `DnaReadability0002` | 2 or more properties of a new object that aren't each on their own line |
+| `DnaReadability0003` | An object with 2 or more properties that's made inside a call |
+
+`DnaReadability0001` checks methods, constructors, types, delegates, local functions, indexers and operators. Lambdas and calls aren't checked:
 
 ```csharp
 public static Mesh CreateGrid(
     Vector2 size,
-    int columns,
-    int rows)
+    int columns)
 ```
 
-Lambdas and calls aren't checked. To fix a whole solution at once:
+`DnaReadability0002` and `DnaReadability0003` check `new` and `with`. One line does one thing: it sets a property, or it makes a call:
+
+```csharp
+var gameOptions = new GameOptions
+{
+    Title = "My game"u8,
+    Width = 1280,
+    Height = 720
+};
+return Game.Run<MyGame>(gameOptions);
+```
+
+An object with one property can stay on one line and in a call. An object inside another object can stay there, and so can one where no local variable is possible, such as in a field's value or in `base(...)`. Collections, such as `{ 1, 2, 3 }`, aren't checked.
+
+Editors can fix all three. To fix a whole solution at once, do this for each rule:
 
 ```bash
 dotnet format analyzers src/cs/bottlenoselabs.Dna.slnx --diagnostics DnaReadability0001 --severity warn
 ```
+
+The fix for `DnaReadability0003` names the variable after its type, so you may want a better name. It leaves an object where it is when moving it could change the order in which code runs.

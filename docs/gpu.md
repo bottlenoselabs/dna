@@ -27,13 +27,14 @@ There can be 1,024 heaps, 16,384 textures, 4,096 pipelines, 256 timelines and 25
 A shader samples a texture through the root struct, like everything else it reads. There's nothing to bind:
 
 ```csharp
-var picture = Gpu.CreateTexture(new GpuTextureOptions
+var textureOptions = new GpuTextureOptions
 {
     Width = 256,
     Height = 256,
     Format = GpuFormat.Rgba8Srgb,
     HasMipmaps = true
-}).Value;
+};
+var picture = Gpu.CreateTexture(textureOptions).Value;
 
 commands.CopyToTexture(heap, pixelsOffset, picture);
 commands.GenerateMipmaps(picture);

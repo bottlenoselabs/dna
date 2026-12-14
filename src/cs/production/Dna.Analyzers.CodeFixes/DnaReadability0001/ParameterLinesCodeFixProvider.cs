@@ -4,49 +4,29 @@
 using System.Collections.Immutable;
 using System.Composition;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CodeActions;
 using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using Microsoft.CodeAnalysis.Formatting;
 using Microsoft.CodeAnalysis.Text;
 
 namespace bottlenoselabs.Dna.Analyzers.DnaReadability0001;
 
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(ParameterLinesCodeFixProvider))]
 [Shared]
-public sealed class ParameterLinesCodeFixProvider : CodeFixProvider
+public sealed class ParameterLinesCodeFixProvider : DocumentCodeFixProvider
 {
-    private const string Title = "Put each parameter on its own line";
-
     public override ImmutableArray<string> FixableDiagnosticIds => [ParameterLinesAnalyzer.DiagnosticId];
 
-    public override FixAllProvider GetFixAllProvider()
-    {
-        return FixAllProvider.Create(async (context, document, diagnostics) =>
-        {
-            return await FixAsync(document, diagnostics, context.CancellationToken).ConfigureAwait(false);
-        });
-    }
+    protected override string Title => "Put each parameter on its own line";
 
-    public override Task RegisterCodeFixesAsync(CodeFixContext context)
-    {
-        var action = CodeAction.Create(Title, cancellationToken => FixAsync(context.Document, context.Diagnostics, cancellationToken), Title);
-        context.RegisterCodeFix(action, context.Diagnostics);
-        return Task.CompletedTask;
-    }
-
-    private static async Task<Document> FixAsync(
+    protected override async Task<Document> FixAsync(
         Document document,
         ImmutableArray<Diagnostic> diagnostics,
         CancellationToken cancellationToken)
     {
         var root = await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
         var text = await document.GetTextAsync(cancellationToken).ConfigureAwait(false);
-        var options = await document.GetOptionsAsync(cancellationToken).ConfigureAwait(false);
-        var indentation = options.GetOption(FormattingOptions.UseTabs, LanguageNames.CSharp)
-            ? "\t"
-            : new string(' ', options.GetOption(FormattingOptions.IndentationSize, LanguageNames.CSharp));
+        var indentation = await SourceLines.GetIndentationUnitAsync(document, cancellationToken).ConfigureAwait(false);
         var changes = diagnostics
             .Select(diagnostic => root!.FindToken(diagnostic.Location.SourceSpan.Start).Parent!)
             .SelectMany(declaration => GetChanges(declaration, text, indentation));
@@ -59,43 +39,20 @@ public sealed class ParameterLinesCodeFixProvider : CodeFixProvider
         string indentation)
     {
         var list = declaration.ChildNodes().OfType<BaseParameterListSyntax>().Single();
-        var parameterIndentation = GetIndentation(declaration, text) + indentation;
+        var firstToken = declaration.ChildNodesAndTokens().First(child => !child.IsKind(SyntaxKind.AttributeList));
+        var parameterIndentation = SourceLines.GetIndentation(text, firstToken.SpanStart) + indentation;
         foreach (var parameter in list.Parameters)
         {
             var start = parameter.GetFirstToken().GetPreviousToken().Span.End;
-            var lineBreak = GetLineBreak(text);
+            var lineBreak = SourceLines.GetLineBreak(text);
             if (ParameterLinesAnalyzer.IsOnNewLine(parameter))
             {
                 start = text.Lines.GetLineFromPosition(parameter.SpanStart).Start;
                 lineBreak = string.Empty;
             }
 
-            var end = start + CountSpaces(text, start);
+            var end = start + SourceLines.CountSpaces(text, start);
             yield return new TextChange(TextSpan.FromBounds(start, end), lineBreak + parameterIndentation);
         }
-    }
-
-    private static string GetIndentation(SyntaxNode declaration, SourceText text)
-    {
-        var firstToken = declaration.ChildNodesAndTokens().First(child => !child.IsKind(SyntaxKind.AttributeList));
-        var lineStart = text.Lines.GetLineFromPosition(firstToken.SpanStart).Start;
-        return text.ToString(new TextSpan(lineStart, CountSpaces(text, lineStart)));
-    }
-
-    private static int CountSpaces(SourceText text, int start)
-    {
-        var end = start;
-        while (end < text.Length && (text[end] is ' ' or '\t'))
-        {
-            end++;
-        }
-
-        return end - start;
-    }
-
-    private static string GetLineBreak(SourceText text)
-    {
-        var firstLine = text.Lines[0];
-        return firstLine.End == firstLine.EndIncludingLineBreak ? "\n" : text.ToString(TextSpan.FromBounds(firstLine.End, firstLine.EndIncludingLineBreak));
     }
 }

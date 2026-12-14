@@ -109,7 +109,13 @@ public static unsafe class Game
         Memory.BeginFrame();
         var commandPool = _commandPools[(int)(_submittedCount % FramesInFlight)];
         commandPool.Reset();
-        _frame = new GameFrameState { Number = ++_frameCount, ElapsedTime = elapsedTime, Commands = commandPool.Begin(), SwapchainFrame = swapchainFrame };
+        _frame = new GameFrameState
+        {
+            Number = ++_frameCount,
+            ElapsedTime = elapsedTime,
+            Commands = commandPool.Begin(),
+            SwapchainFrame = swapchainFrame
+        };
         Input.BeginFrame();
         frame = new GameFrame(_frameCount);
         return true;
@@ -173,14 +179,25 @@ public static unsafe class Game
             return result.Error;
         }
 
-        var window = Window.Create(new WindowOptions { Title = options.Title, Width = options.Width, Height = options.Height });
+        var windowOptions = new WindowOptions
+        {
+            Title = options.Title,
+            Width = options.Width,
+            Height = options.Height
+        };
+        var window = Window.Create(windowOptions);
         if (window.IsError)
         {
             return window.Error;
         }
 
         Window = window.Value;
-        result = Gpu.Initialize(new GpuOptions { Window = Window, SwapchainFormat = options.SwapchainFormat });
+        var gpuOptions = new GpuOptions
+        {
+            Window = Window,
+            SwapchainFormat = options.SwapchainFormat
+        };
+        result = Gpu.Initialize(gpuOptions);
         return result.IsError ? result.Error : CreateFrameObjects();
     }
 

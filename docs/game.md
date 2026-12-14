@@ -3,7 +3,13 @@
 `Game.Run` starts what a game needs in the right order, runs the game, and stops everything when it's done. In `Program.cs`:
 
 ```csharp
-return Game.Run<MyGame>(new GameOptions { Title = "My game"u8, Width = 1280, Height = 720 });
+var gameOptions = new GameOptions
+{
+    Title = "My game"u8,
+    Width = 1280,
+    Height = 720
+};
+return Game.Run<MyGame>(gameOptions);
 ```
 
 `MyGame` is a struct that implements `IGame`. Its `Run` makes what the game needs, and has the loop that runs its frames:
@@ -19,7 +25,12 @@ internal struct MyGame : IGame
             if (frame.TryGetRenderTarget(out var renderTarget))
             {
                 var commands = frame.Commands;
-                commands.BeginRenderPass(new GpuRenderPass { ColorTarget = renderTarget, ClearColor = clearColor });
+                var renderPass = new GpuRenderPass
+                {
+                    ColorTarget = renderTarget,
+                    ClearColor = clearColor
+                };
+                commands.BeginRenderPass(renderPass);
                 commands.EndRenderPass();
             }
 

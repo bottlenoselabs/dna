@@ -51,7 +51,13 @@ public static class Input
         _lock.Enter();
         if (_state.Keys.IsHeld((int)key))
         {
-            AddEvent(new InputEvent { Type = InputEventType.KeyRepeat, Key = key, MousePosition = _state.MousePosition });
+            var inputEvent = new InputEvent
+            {
+                Type = InputEventType.KeyRepeat,
+                Key = key,
+                MousePosition = _state.MousePosition
+            };
+            AddEvent(inputEvent);
         }
 
         _lock.Exit();
@@ -79,14 +85,26 @@ public static class Input
     {
         _lock.Enter();
         _state.MousePosition = position;
-        AddEvent(new InputEvent { Type = InputEventType.MouseMove, MousePosition = position, MouseMovement = movement });
+        var inputEvent = new InputEvent
+        {
+            Type = InputEventType.MouseMove,
+            MousePosition = position,
+            MouseMovement = movement
+        };
+        AddEvent(inputEvent);
         _lock.Exit();
     }
 
     internal static void TurnMouseWheel(Vector2 wheel)
     {
         _lock.Enter();
-        AddEvent(new InputEvent { Type = InputEventType.MouseWheel, MousePosition = _state.MousePosition, MouseWheel = wheel });
+        var inputEvent = new InputEvent
+        {
+            Type = InputEventType.MouseWheel,
+            MousePosition = _state.MousePosition,
+            MouseWheel = wheel
+        };
+        AddEvent(inputEvent);
         _lock.Exit();
     }
 
@@ -128,11 +146,17 @@ public static class Input
     {
         if (key != Key.None && _state.Keys.IsHeld((int)key) != isDown)
         {
+            var inputEvent = new InputEvent
+            {
+                Type = isDown ? InputEventType.KeyDown : InputEventType.KeyUp,
+                Key = key,
+                MousePosition = _state.MousePosition
+            };
             Change(
                 ref _state.Keys,
                 (int)key,
                 isDown,
-                new InputEvent { Type = isDown ? InputEventType.KeyDown : InputEventType.KeyUp, Key = key, MousePosition = _state.MousePosition });
+                inputEvent);
         }
     }
 
@@ -142,11 +166,17 @@ public static class Input
     {
         if (button != MouseButton.None && _state.MouseButtons.IsHeld((int)button) != isDown)
         {
+            var inputEvent = new InputEvent
+            {
+                Type = isDown ? InputEventType.MouseButtonDown : InputEventType.MouseButtonUp,
+                MouseButton = button,
+                MousePosition = _state.MousePosition
+            };
             Change(
                 ref _state.MouseButtons,
                 (int)button,
                 isDown,
-                new InputEvent { Type = isDown ? InputEventType.MouseButtonDown : InputEventType.MouseButtonUp, MouseButton = button, MousePosition = _state.MousePosition });
+                inputEvent);
         }
     }
 

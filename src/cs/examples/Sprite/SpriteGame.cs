@@ -17,14 +17,21 @@ internal struct SpriteGame : IGame
     {
         var heap = Gpu.CreateHeap(HeapSize).Value;
         SpritePicture.CopyTo(heap.GetSpan<uint>(PixelsOffset, SpritePicture.Size * SpritePicture.Size));
-        var picture = Gpu.CreateTexture(new GpuTextureOptions { Width = SpritePicture.Size, Height = SpritePicture.Size, Format = GpuFormat.Rgba8Srgb }).Value;
-        var pipeline = Gpu.CreatePipeline(new GpuPipelineOptions
+        var textureOptions = new GpuTextureOptions
+        {
+            Width = SpritePicture.Size,
+            Height = SpritePicture.Size,
+            Format = GpuFormat.Rgba8Srgb
+        };
+        var picture = Gpu.CreateTexture(textureOptions).Value;
+        var pipelineOptions = new GpuPipelineOptions
         {
             ShaderSource = SpriteShader.Source,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = GpuFormat.Bgra8Srgb
-        }).Value;
+        };
+        var pipeline = Gpu.CreatePipeline(pipelineOptions).Value;
 
         var clearColor = new Vector4(0.1f, 0.1f, 0.12f, 1);
         var clock = new GameClock(StepsPerSecond);
@@ -70,7 +77,12 @@ internal struct SpriteGame : IGame
                     ScreenSize = new Vector2(renderTarget.Width, renderTarget.Height),
                     Picture = picture.GpuId
                 };
-                commands.BeginRenderPass(new GpuRenderPass { ColorTarget = renderTarget, ClearColor = clearColor });
+                var renderPass = new GpuRenderPass
+                {
+                    ColorTarget = renderTarget,
+                    ClearColor = clearColor
+                };
+                commands.BeginRenderPass(renderPass);
                 commands.BindPipeline(pipeline);
                 commands.Draw(heap.GpuAddressAt(rootOffset), 6);
                 commands.EndRenderPass();

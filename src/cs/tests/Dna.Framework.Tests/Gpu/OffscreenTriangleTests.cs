@@ -31,24 +31,42 @@ public sealed class OffscreenTriangleTests : IDisposable
 
         var target = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
         var heap = Gpu.CreateHeap(HeapSize).Value;
-        var pipeline = Gpu.CreatePipeline(new GpuPipelineOptions
+        var pipelineOptions = new GpuPipelineOptions
         {
             ShaderSource = TriangleShader.Source,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = GpuFormat.Rgba8Unorm
-        }).Value;
+        };
+        var pipeline = Gpu.CreatePipeline(pipelineOptions).Value;
         var completion = Gpu.CreateTimeline().Value;
         var commandPool = Gpu.CreateCommandPool().Value;
 
         var vertices = heap.GetSpan<TriangleVertex>(VerticesOffset, 3);
-        vertices[0] = new TriangleVertex { Position = new Vector4(-1, -1, 0, 1), Color = TriangleColor };
-        vertices[1] = new TriangleVertex { Position = new Vector4(1, -1, 0, 1), Color = TriangleColor };
-        vertices[2] = new TriangleVertex { Position = new Vector4(0, 1, 0, 1), Color = TriangleColor };
+        vertices[0] = new TriangleVertex
+        {
+            Position = new Vector4(-1, -1, 0, 1),
+            Color = TriangleColor
+        };
+        vertices[1] = new TriangleVertex
+        {
+            Position = new Vector4(1, -1, 0, 1),
+            Color = TriangleColor
+        };
+        vertices[2] = new TriangleVertex
+        {
+            Position = new Vector4(0, 1, 0, 1),
+            Color = TriangleColor
+        };
         heap.Get<TriangleRoot>(0) = new TriangleRoot { Vertices = heap.GpuAddressAt(VerticesOffset) };
 
         var commands = commandPool.Begin();
-        commands.BeginRenderPass(new GpuRenderPass { ColorTarget = target, ClearColor = ClearColor });
+        var renderPass = new GpuRenderPass
+        {
+            ColorTarget = target,
+            ClearColor = ClearColor
+        };
+        commands.BeginRenderPass(renderPass);
         commands.BindPipeline(pipeline);
         commands.Draw(heap.GpuAddressAt(0), 3);
         commands.EndRenderPass();

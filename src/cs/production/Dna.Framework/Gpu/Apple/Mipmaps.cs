@@ -23,13 +23,14 @@ internal static class Mipmaps
             return Result.Success;
         }
 
-        var created = Gpu.CreatePipeline(new GpuPipelineOptions
+        var pipelineOptions = new GpuPipelineOptions
         {
             ShaderSource = MipmapShader.Source,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = format
-        });
+        };
+        var created = Gpu.CreatePipeline(pipelineOptions);
         if (created.IsError)
         {
             return created.Error;

@@ -155,7 +155,13 @@ public sealed class TextureTests : IDisposable
     {
         InitializeOrSkip(GpuFormat.Rgba8Unorm);
 
-        var texture = Gpu.CreateTexture(new GpuTextureOptions { Width = width, Height = height, Format = format });
+        var textureOptions = new GpuTextureOptions
+        {
+            Width = width,
+            Height = height,
+            Format = format
+        };
+        var texture = Gpu.CreateTexture(textureOptions);
 
         Assert.True(texture.IsError);
         Assert.Equal(expected, texture.Error.Code);
@@ -165,7 +171,14 @@ public sealed class TextureTests : IDisposable
         GpuFormat format,
         bool hasMipmaps)
     {
-        return Gpu.CreateTexture(new GpuTextureOptions { Width = Size, Height = Size, Format = format, HasMipmaps = hasMipmaps }).Value;
+        var textureOptions = new GpuTextureOptions
+        {
+            Width = Size,
+            Height = Size,
+            Format = format,
+            HasMipmaps = hasMipmaps
+        };
+        return Gpu.CreateTexture(textureOptions).Value;
     }
 
     private void InitializeOrSkip(GpuFormat format)
@@ -177,13 +190,14 @@ public sealed class TextureTests : IDisposable
         _completion = Gpu.CreateTimeline().Value;
         _commandPool = Gpu.CreateCommandPool().Value;
         _target = Gpu.CreateRenderTexture(Size, Size, format).Value;
-        _pipeline = Gpu.CreatePipeline(new GpuPipelineOptions
+        var pipelineOptions = new GpuPipelineOptions
         {
             ShaderSource = PictureShader.Source,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = format
-        }).Value;
+        };
+        _pipeline = Gpu.CreatePipeline(pipelineOptions).Value;
     }
 
     private uint[] WritePixels()
@@ -204,8 +218,17 @@ public sealed class TextureTests : IDisposable
         float mipmap,
         long rootOffset)
     {
-        _heap.Get<PictureRoot>(rootOffset) = new PictureRoot { Picture = picture.GpuId, Mipmap = mipmap };
-        commands.BeginRenderPass(new GpuRenderPass { ColorTarget = target, ClearColor = Vector4.One });
+        _heap.Get<PictureRoot>(rootOffset) = new PictureRoot
+        {
+            Picture = picture.GpuId,
+            Mipmap = mipmap
+        };
+        var renderPass = new GpuRenderPass
+        {
+            ColorTarget = target,
+            ClearColor = Vector4.One
+        };
+        commands.BeginRenderPass(renderPass);
         commands.BindPipeline(_pipeline);
         commands.Draw(_heap.GpuAddressAt(rootOffset), 3);
         commands.EndRenderPass();
