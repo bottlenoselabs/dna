@@ -38,4 +38,9 @@ public static class Platform
         AppKit.PumpEvents();
         return !AppKit.IsQuitRequested;
     }
+
+    internal static void SetRunningWhileHidden(bool isRunning)
+    {
+        AppKit.SetActivity(isRunning);
+    }
 }

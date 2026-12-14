@@ -9,7 +9,8 @@ namespace bottlenoselabs.Dna.Framework;
 public static class Game
 {
     private const int FramesInFlight = 2;
-    private const int HiddenFrameMilliseconds = 16;
+    private const int RunningHiddenFrameMilliseconds = 16;
+    private const int IdleHiddenFrameMilliseconds = 100;
 
     private static ArrayFixed<GpuCommandPool> _commandPools;
     private static GpuTimeline _completion;
@@ -21,6 +22,19 @@ public static class Game
     public static bool IsStarted { get; private set; }
 
     public static Window Window { get; private set; }
+
+    public static bool IsRunningWhileHidden
+    {
+        get;
+        set
+        {
+            field = value;
+            if (IsStarted)
+            {
+                Platform.SetRunningWhileHidden(value);
+            }
+        }
+    }
 
     public static Result Start(scoped in GameOptions options)
     {
@@ -42,6 +56,7 @@ public static class Game
             return result.Error;
         }
 
+        Platform.SetRunningWhileHidden(IsRunningWhileHidden);
         IsStarted = true;
         return Result.Success;
     }
@@ -190,10 +205,11 @@ public static class Game
 
     private static void WaitForHiddenFrame()
     {
+        var milliseconds = IsRunningWhileHidden ? RunningHiddenFrameMilliseconds : IdleHiddenFrameMilliseconds;
         var elapsed = (int)Stopwatch.GetElapsedTime(_frameTimestamp).TotalMilliseconds;
-        if (elapsed < HiddenFrameMilliseconds)
+        if (elapsed < milliseconds)
         {
-            Thread.Sleep(HiddenFrameMilliseconds - elapsed);
+            Thread.Sleep(milliseconds - elapsed);
         }
     }
 

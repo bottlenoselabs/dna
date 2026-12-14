@@ -14,6 +14,7 @@ public sealed class GameTests : IDisposable
     public void Dispose()
     {
         Game.Stop();
+        Game.IsRunningWhileHidden = false;
         LogMessages.Release();
         TestMemory.InitializeShared();
     }
@@ -28,6 +29,17 @@ public sealed class GameTests : IDisposable
 
         Assert.Equal(4, LogMessages.Messages.Count);
         Assert.All(LogMessages.Messages, static message => Assert.Contains("A frame was", message, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AGameOnlyRunsWhileHiddenIfItAsksTo()
+    {
+        Assert.False(Game.IsRunningWhileHidden);
+
+        Game.IsRunningWhileHidden = true;
+
+        Assert.True(Game.IsRunningWhileHidden);
+        Assert.Empty(LogMessages.Messages);
     }
 
     [Fact]

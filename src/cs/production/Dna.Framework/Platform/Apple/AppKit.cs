@@ -56,7 +56,6 @@ internal static unsafe class AppKit
         ObjectiveC.SendVoid(_application, Selectors.FinishLaunching);
         _runLoopMode = Objects.CreateString("kCFRunLoopDefaultMode"u8);
         _distantPast = Objects.Retain(ObjectiveC.Send(ObjectiveC.Class("NSDate"u8), Selectors.DistantPast));
-        BeginActivity();
         ObjectiveC.PopAutoreleasePool(pool);
         return Result.Success;
     }
@@ -74,7 +73,7 @@ internal static unsafe class AppKit
         Windows.Destroy();
         Windows = default;
         ObjectiveC.SendVoid(_application, Selectors.SetDelegate, 0);
-        EndActivity();
+        SetActivity(false);
         Objects.Release(_distantPast);
         Objects.Release(_runLoopMode);
         Objects.Release(_windowDelegate);
@@ -144,6 +143,18 @@ internal static unsafe class AppKit
         return new Window(Windows.Add(new WindowState { Window = window, Layer = layer }));
     }
 
+    public static void SetActivity(bool isActive)
+    {
+        if (isActive && _activity == 0)
+        {
+            BeginActivity();
+        }
+        else if (!isActive && _activity != 0)
+        {
+            EndActivity();
+        }
+    }
+
     public static bool IsVisible(nint window)
     {
         return (ObjectiveC.Send(window, Selectors.OcclusionState) & OcclusionStateVisible) != 0;
@@ -170,10 +181,12 @@ internal static unsafe class AppKit
 
     private static void BeginActivity()
     {
+        var pool = ObjectiveC.PushAutoreleasePool();
         var processInfo = ObjectiveC.Send(ObjectiveC.Class("NSProcessInfo"u8), Selectors.ProcessInfo);
         var reason = Objects.CreateString("A game is running"u8);
         _activity = Objects.Retain(ObjectiveC.Send(processInfo, Selectors.BeginActivityWithOptionsReason, ActivityUserInitiatedAllowingIdleSystemSleep, reason));
         Objects.Release(reason);
+        ObjectiveC.PopAutoreleasePool(pool);
     }
 
     private static void EndActivity()

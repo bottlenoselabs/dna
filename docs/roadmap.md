@@ -8,7 +8,7 @@ What we plan to work on, in order. There are no dates, and the order can change.
 
 ## Next
 
-1. **Input.** Keyboard and mouse.
+1. **Input and the main thread.** Keyboard and mouse. macOS keeps the main thread while the player resizes the window, which stops the game, and that would disconnect a multiplayer game. So the game gets a thread of its own, and the main thread only handles windows and input.
 2. **Graphics & Compute.** Textures that shaders sample, depth, indexed draws and compute shaders. See [Graphics & Compute](gpu.md) for what works today.
 3. **A small game.** An example that's made with DNA alone, to try all of the above together.
 4. **The engine.** An entity component system (ECS), jobs that run on all of the CPU's cores, and the rest of DNA Engine, which is in [bottlenoselabs/sdk](https://github.com/bottlenoselabs/sdk) for now.
@@ -16,5 +16,5 @@ What we plan to work on, in order. There are no dates, and the order can change.
 
 ## Later
 
-- **Windows and Linux.** Windows, input and rendering, with Vulkan 1.4. Today, only macOS can open a window and render.
+- **Windows and Linux.** Windows, input and rendering, with Vulkan 1.4. Today, only macOS can open a window and render. Windows also slows down programs that the player can't see, and `Game.IsRunningWhileHidden` has to prevent that there too.
 - **Shaders in C#,** instead of Metal Shading Language.
