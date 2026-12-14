@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>bottlenoselabs.Dna.Games.Planet.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <IsEnabledChecks>true</IsEnabledChecks>
+    <MinimumLogLevel>Info</MinimumLogLevel>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../games/Planet/Games.Planet.csproj" />
+  </ItemGroup>
+
+</Project>

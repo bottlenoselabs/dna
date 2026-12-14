@@ -8,14 +8,14 @@ What we plan to work on, in order. There are no dates, and the order can change.
 
 ## Next
 
-1. **A small game.** An example that's made with DNA alone, to try all of the above together.
+1. **A game: a miniature planet.** Its air, climate, plants and animals keep each other going. It's in `src/cs/games/Planet`, and shows what DNA needs next. Today it's a globe with land and sea that you can turn. Next come sunlight and temperature, then plants and air, then animals.
 2. **The engine.** An entity component system (ECS), jobs that run on all of the CPU's cores, and the rest of DNA Engine, which is in [bottlenoselabs/sdk](https://github.com/bottlenoselabs/sdk) for now.
 3. **Assets.** The asset pipeline, Assetyard, which is also in bottlenoselabs/sdk for now. It cooks raw assets into formats that suit the game, and reloads them while the game runs.
 
 ## Later
 
 - **Multiplayer.** Networking, and servers without a window or GPU: `Game.Run` runs the same loop there, on Linux too, and stops when the server is asked to.
-- **Testing games.** Tests and AI tools play a game without a person: they run it without showing a window, and look at its pictures. They can already send it [fake input](input.md#fake-input).
+- **Testing games.** Tests and AI tools play a game without a person: they can already run it [without a window](game.md#without-a-window), look at its pictures and send it [fake input](input.md#fake-input). What's left is choosing how much time each frame takes, so that a game always plays the same.
 - **More input.** Typing text, gamepads, and keeping the mouse in the window.
 - **Windows and Linux.** Windows, input and rendering, with Vulkan 1.4. Today, only macOS can open a window and render. Windows also slows down programs that the player can't see, and `Game.IsRunningWhileHidden` has to prevent that there too.
 - **Shaders in C#,** instead of Metal Shading Language.

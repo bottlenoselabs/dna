@@ -42,6 +42,7 @@ src/cs/
   examples/Particles/        100,000 particles that the GPU moves and draws
   examples/Sprite/           A picture that moves with the keyboard
   examples/Triangle/         A triangle in a window
+  games/Planet/              A miniature planet, the game that shows what DNA needs next
   tests/                     Unit tests, one project for each project they test
 ```
 
