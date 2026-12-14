@@ -25,8 +25,9 @@ public sealed class GameTests : IDisposable
         frame.End();
         _ = Assert.Throws<NullReferenceException>(() => frame.Commands);
         _ = Assert.Throws<NullReferenceException>(() => frame.TryGetRenderTarget(out _));
+        _ = Assert.Throws<NullReferenceException>(() => frame.ElapsedTime);
 
-        Assert.Equal(4, LogMessages.Messages.Count);
+        Assert.Equal(5, LogMessages.Messages.Count);
         Assert.All(LogMessages.Messages, static message => Assert.Contains("A frame was", message, StringComparison.Ordinal));
     }
 

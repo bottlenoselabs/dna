@@ -19,6 +19,8 @@ public static unsafe class Game
     private static GameFrameState _frame;
     private static long _frameCount;
     private static long _frameTimestamp;
+    private static long _firstFrameTimestamp;
+    private static TimeSpan _frameTime;
     private static int _exitCode;
 
     public static bool IsRunning { get; private set; }
@@ -103,11 +105,11 @@ public static unsafe class Game
             WaitForHiddenFrame();
         }
 
-        _frameTimestamp = Stopwatch.GetTimestamp();
+        var elapsedTime = MeasureElapsedTime();
         Memory.BeginFrame();
         var commandPool = _commandPools[(int)(_submittedCount % FramesInFlight)];
         commandPool.Reset();
-        _frame = new GameFrameState { Number = ++_frameCount, Commands = commandPool.Begin(), SwapchainFrame = swapchainFrame };
+        _frame = new GameFrameState { Number = ++_frameCount, ElapsedTime = elapsedTime, Commands = commandPool.Begin(), SwapchainFrame = swapchainFrame };
         Input.BeginFrame();
         frame = new GameFrame(_frameCount);
         return true;
@@ -211,6 +213,19 @@ public static unsafe class Game
         return Result.Success;
     }
 
+    private static TimeSpan MeasureElapsedTime()
+    {
+        _frameTimestamp = Stopwatch.GetTimestamp();
+        if (_firstFrameTimestamp == 0)
+        {
+            _firstFrameTimestamp = _frameTimestamp;
+        }
+
+        var lastFrameTime = _frameTime;
+        _frameTime = Stopwatch.GetElapsedTime(_firstFrameTimestamp, _frameTimestamp);
+        return _frameTime - lastFrameTime;
+    }
+
     private static void WaitForHiddenFrame()
     {
         var milliseconds = IsRunningWhileHidden ? RunningHiddenFrameMilliseconds : IdleHiddenFrameMilliseconds;
@@ -240,6 +255,8 @@ public static unsafe class Game
         _submittedCount = 0;
         _frame = default;
         _frameTimestamp = 0;
+        _firstFrameTimestamp = 0;
+        _frameTime = default;
         Window = default;
         Input.Reset();
     }

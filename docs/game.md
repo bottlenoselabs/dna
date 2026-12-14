@@ -35,6 +35,7 @@ internal struct MyGame : IGame
 - When the game's `Run` returns, `Game.Run` waits for the GPU, destroys the GPU objects that are left, shuts everything down in the opposite order, and returns the same number. It's the program's exit code, where 0 means that all went well.
 - `BeginFrame` waits until the GPU is at most one frame behind, frees the last frame's [frame memory](#frame-memory), updates the [input](input.md), and gives the next frame. It returns `false` when the player closes the window or quits.
 - `TryGetRenderTarget` gives the texture to draw to. It returns `false` while the player can't see the window, such as when it's minimized or covered. See [While the window is hidden](#while-the-window-is-hidden). `Commands` can still be used, for work that doesn't draw to the window.
+- `ElapsedTime` is how long it's been since the last frame. See [Time](time.md) to move the game with it.
 - `End` sends the frame to the GPU and shows it. Each `BeginFrame` that returns `true` needs an `End`, also before a `continue`. Without one, the frame isn't shown.
 
 ## The game's thread

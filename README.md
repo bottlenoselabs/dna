@@ -13,6 +13,7 @@ A C# game framework, engine and tools, inspired by [FNA](https://github.com/FNA-
 - [Getting started](docs/getting-started.md)
 - [Game](docs/game.md)
 - [Input](docs/input.md)
+- [Time](docs/time.md)
 - [Collections](docs/collections.md)
 - [Graphics & Compute](docs/gpu.md)
 - [Logging](docs/logging.md)

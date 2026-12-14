@@ -15,6 +15,8 @@ public readonly struct GameFrame
 
     public GpuCommands Commands => Game.GetFrame(_number).Commands;
 
+    public TimeSpan ElapsedTime => Game.GetFrame(_number).ElapsedTime;
+
     public bool TryGetRenderTarget(out GpuTexture renderTarget)
     {
         ref var state = ref Game.GetFrame(_number);
