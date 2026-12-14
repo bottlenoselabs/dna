@@ -11,14 +11,14 @@ internal struct InputQueue
     private long _readCount;
     private long _frameCount;
     private long _addedCount;
+    private bool _isLosingEvents;
+    private bool _isLossReported;
 
-    public int LostCount { get; private set; }
-
-    public void BeginFrame()
+    public void BeginFrame(out bool isLossNew)
     {
-        _readCount = _frameCount;
         _frameCount = _addedCount;
-        LostCount = 0;
+        isLossNew = _isLosingEvents && !_isLossReported;
+        _isLossReported |= isLossNew;
     }
 
     public bool TryTake(out InputEvent inputEvent)
@@ -26,6 +26,8 @@ internal struct InputQueue
         if (_readCount == _frameCount)
         {
             inputEvent = default;
+            _isLosingEvents = false;
+            _isLossReported = false;
             return false;
         }
 
@@ -34,21 +36,23 @@ internal struct InputQueue
         return true;
     }
 
-    public void Add(in InputEvent inputEvent)
+    public bool TryAdd(in InputEvent inputEvent, int reservedCount)
     {
         if (TryMerge(inputEvent))
         {
-            return;
+            return true;
         }
 
-        if (_addedCount - _readCount == InputEventBuffer.Length)
+        var freeCount = InputEventBuffer.Length - (_addedCount - _readCount);
+        if (freeCount <= reservedCount)
         {
-            LostCount++;
-            return;
+            _isLosingEvents = true;
+            return false;
         }
 
         GetEvent(_addedCount) = inputEvent;
         _addedCount++;
+        return true;
     }
 
     private bool TryMerge(in InputEvent inputEvent)

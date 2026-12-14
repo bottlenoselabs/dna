@@ -7,22 +7,23 @@ internal struct InputButtons
 {
     public const int Count = 128;
 
-    private UInt128 _down;
+    private UInt128 _held;
 
-    public readonly bool IsDown(int index)
+    public readonly int HeldCount => (int)UInt128.PopCount(_held);
+
+    public readonly bool IsHeld(int index)
     {
-        return (_down & GetBit(index)) != 0;
+        return (_held & GetBit(index)) != 0;
     }
 
-    public bool TrySet(int index, bool isDown)
+    public void Hold(int index)
     {
-        if (index == 0 || IsDown(index) == isDown)
-        {
-            return false;
-        }
+        _held |= GetBit(index);
+    }
 
-        _down ^= GetBit(index);
-        return true;
+    public void Release(int index)
+    {
+        _held &= ~GetBit(index);
     }
 
     private static UInt128 GetBit(int index)

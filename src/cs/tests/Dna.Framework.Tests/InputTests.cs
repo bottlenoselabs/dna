@@ -43,24 +43,6 @@ public sealed class InputTests : IDisposable
     }
 
     [Fact]
-    public void AKeyIsDownUntilItIsReleased()
-    {
-        Input.SetKey(Key.W, true);
-        Assert.False(Input.IsDown(Key.W));
-
-        Input.BeginFrame();
-        Assert.True(Input.IsDown(Key.W));
-        Assert.False(Input.IsDown(Key.A));
-
-        Input.BeginFrame();
-        Assert.True(Input.IsDown(Key.W));
-
-        Input.SetKey(Key.W, false);
-        Input.BeginFrame();
-        Assert.False(Input.IsDown(Key.W));
-    }
-
-    [Fact]
     public void AHeldKeyRepeats()
     {
         Input.RepeatKey(Key.A);
@@ -75,30 +57,19 @@ public sealed class InputTests : IDisposable
     }
 
     [Fact]
-    public void EventsThatArentPolledAreDropped()
+    public void EventsThatArentPolledAreKept()
     {
         Input.SetKey(Key.A, true);
+        Input.SetKey(Key.A, false);
         Input.BeginFrame();
+        AssertKey(InputEventType.KeyDown, Key.A);
+
+        Input.SetKey(Key.B, true);
         Input.BeginFrame();
 
+        AssertKey(InputEventType.KeyUp, Key.A);
+        AssertKey(InputEventType.KeyDown, Key.B);
         Assert.False(Input.PollEvent(out _));
-        Assert.True(Input.IsDown(Key.A));
-    }
-
-    [Fact]
-    public void EveryKeyIsItsOwn()
-    {
-        foreach (var key in Enum.GetValues<Key>())
-        {
-            Input.Reset();
-            Input.SetKey(key, true);
-            Input.BeginFrame();
-
-            foreach (var other in Enum.GetValues<Key>())
-            {
-                Assert.Equal(key == other && key != Key.None, Input.IsDown(other));
-            }
-        }
     }
 
     [Fact]
@@ -107,6 +78,8 @@ public sealed class InputTests : IDisposable
         Input.SetKey(Key.LeftShift, true);
         Input.SetMouseButton(MouseButton.Right, true);
         Input.BeginFrame();
+        AssertKey(InputEventType.KeyDown, Key.LeftShift);
+        AssertMouseButton(InputEventType.MouseButtonDown, MouseButton.Right);
 
         Input.ReleaseAll();
         Input.BeginFrame();
@@ -114,8 +87,6 @@ public sealed class InputTests : IDisposable
         AssertKey(InputEventType.KeyUp, Key.LeftShift);
         AssertMouseButton(InputEventType.MouseButtonUp, MouseButton.Right);
         Assert.False(Input.PollEvent(out _));
-        Assert.False(Input.IsDown(Key.LeftShift));
-        Assert.False(Input.IsDown(MouseButton.Right));
     }
 
     [Fact]
@@ -139,30 +110,79 @@ public sealed class InputTests : IDisposable
         Assert.Equal(InputEventType.MouseWheel, wheel.Type);
         Assert.Equal(new Vector2(0, 1.5f), wheel.MouseWheel);
         Assert.False(Input.PollEvent(out _));
-        Assert.Equal(new Vector2(12, 19), Input.MousePosition);
     }
 
     [Fact]
-    public void TooManyEventsInAFrameAreLostButNotWhatIsDown()
+    public void EveryKeyIsItsOwn()
     {
-        for (var i = 0; i < InputEventBuffer.Length / 2; i++)
+        var keys = Enum.GetValues<Key>().Where(static key => key != Key.None).ToArray();
+        foreach (var key in keys)
         {
-            Input.SetKey(Key.A, true);
-            Input.SetKey(Key.A, false);
+            Input.SetKey(key, true);
         }
 
-        Input.SetKey(Key.B, true);
+        Input.SetKey(Key.None, true);
         Input.BeginFrame();
 
-        Assert.Contains("input events were lost: 1", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
-        Assert.True(Input.IsDown(Key.B));
-        var count = 0;
-        while (Input.PollEvent(out _))
+        Assert.All(keys, static key => AssertKey(InputEventType.KeyDown, key));
+        Assert.False(Input.PollEvent(out _));
+    }
+
+    [Fact]
+    public void ReleasesAreNeverLost()
+    {
+        Input.SetKey(Key.W, true);
+        Input.SetMouseButton(MouseButton.Left, true);
+        for (var i = 0; i < InputEventBuffer.Length; i++)
         {
+            Input.RepeatKey(Key.W);
+        }
+
+        Input.SetKey(Key.A, true);
+        Input.SetKey(Key.A, false);
+        Input.SetKey(Key.W, false);
+        Input.SetMouseButton(MouseButton.Left, false);
+        Input.BeginFrame();
+
+        Input.BeginFrame();
+
+        Assert.Contains("Input events are being lost", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+        var last = default(InputEvent);
+        var beforeLast = default(InputEvent);
+        var count = 0;
+        while (Input.PollEvent(out var inputEvent))
+        {
+            Assert.NotEqual(Key.A, inputEvent.Key);
+            beforeLast = last;
+            last = inputEvent;
             count++;
         }
 
         Assert.Equal(InputEventBuffer.Length, count);
+        Assert.Equal(InputEventType.KeyUp, beforeLast.Type);
+        Assert.Equal(Key.W, beforeLast.Key);
+        Assert.Equal(InputEventType.MouseButtonUp, last.Type);
+    }
+
+    [Fact]
+    public void AKeyWhosePressWasLostWorksAgainLater()
+    {
+        for (var i = 0; i < InputEventBuffer.Length; i++)
+        {
+            Input.SetKey(Key.B, (i & 1) == 0);
+        }
+
+        Input.SetKey(Key.A, true);
+        Input.SetKey(Key.A, false);
+        Input.BeginFrame();
+        while (Input.PollEvent(out _))
+        {
+        }
+
+        Input.SetKey(Key.A, true);
+        Input.BeginFrame();
+
+        AssertKey(InputEventType.KeyDown, Key.A);
     }
 
     [Fact]

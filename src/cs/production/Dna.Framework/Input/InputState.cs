@@ -3,10 +3,11 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-[AllowCopy]
 internal struct InputState
 {
     public InputButtons Keys;
     public InputButtons MouseButtons;
     public Vector2 MousePosition;
+
+    public readonly int HeldCount => Keys.HeldCount + MouseButtons.HeldCount;
 }

@@ -12,13 +12,19 @@ while (Game.BeginFrame(out var frame))
             case InputEventType.KeyDown when inputEvent.Key == Key.Space:
                 Jump();
                 break;
+            case InputEventType.KeyDown when inputEvent.Key == Key.W:
+                isWalking = true;
+                break;
+            case InputEventType.KeyUp when inputEvent.Key == Key.W:
+                isWalking = false;
+                break;
             case InputEventType.MouseMove:
                 Turn(inputEvent.MouseMovement);
                 break;
         }
     }
 
-    if (Input.IsDown(Key.W))
+    if (isWalking)
     {
         position += forward * speed;
     }
@@ -40,15 +46,11 @@ Events come in the order they happened. Each one has the `MousePosition` at that
 | `MouseWheel` | The wheel turns, or the player scrolls on a trackpad | `MouseWheel` |
 
 - `Game.BeginFrame` gives the frame the events that came in since the last one. Those that come in during the frame are for the next frame.
-- `PollEvent` gives each event once. Events that the game doesn't poll are gone at the next `BeginFrame`.
+- `PollEvent` gives each event once. Events that the game doesn't poll wait for the next frame.
 - Mouse moves with nothing in between are added up into one event, and so are turns of the wheel.
-- There can be 1,024 events in a frame. If there are more, the rest are lost, and the [log](logging.md) says so.
+- Up to 1,024 events can wait. After that, new ones are lost, and the [log](logging.md) says so.
 
-When the player switches to another program, everything that's held is released, with its events.
-
-## What's held now
-
-`Input.IsDown` tells whether a key or mouse button is held, and `Input.MousePosition` where the mouse is, both at the start of the frame. They stay the same for the whole frame, and don't need `PollEvent`.
+A `KeyUp` or `MouseButtonUp` is never lost: each key and button that's held has room for one. If a `KeyDown` is lost, its `KeyUp` doesn't come either. When the player switches to another program, everything that's held is released, with its events. So a game can rely on these events to know what's held, as `isWalking` does above.
 
 ## Keys
 
