@@ -22,6 +22,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <RuntimeHostConfigurationOption Include="bottlenoselabs.Dna.Framework.IsEnabledChecks" Value="$(IsEnabledChecks)" Trim="true" />
+  </ItemGroup>
+
+  <ItemGroup>
     <CompilerVisibleProperty Include="IsEnabledChecks" />
     <CompilerVisibleProperty Include="ProjectDir" />
   </ItemGroup>
