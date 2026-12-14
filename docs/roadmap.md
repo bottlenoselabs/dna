@@ -4,7 +4,7 @@ What we plan to work on, in order. There are no dates, and the order can change.
 
 ## Now
 
-- **Input and the main thread.** Keyboard and mouse. macOS keeps the main thread while the player resizes the window, which stops the game, and that would disconnect a multiplayer game. So the game gets a thread of its own, and the main thread only handles windows and input.
+- **Input.** Keyboard and mouse. The main thread gets them from the operating system, and the game reads them on its own thread, once for each frame.
 
 ## Next
 

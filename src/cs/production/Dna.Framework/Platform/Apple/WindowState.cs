@@ -7,5 +7,7 @@ internal struct WindowState
 {
     public nint Window;
     public nint Layer;
+    public long ChangedDrawableSize;
+    public bool IsVisible;
     public bool IsCloseRequested;
 }

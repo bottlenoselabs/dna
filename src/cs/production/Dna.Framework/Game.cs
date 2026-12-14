@@ -6,11 +6,12 @@ using System.Diagnostics;
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public static class Game
+public static unsafe class Game
 {
     private const int FramesInFlight = 2;
     private const int RunningHiddenFrameMilliseconds = 16;
     private const int IdleHiddenFrameMilliseconds = 100;
+    private const int FailedExitCode = 1;
 
     private static ArrayFixed<GpuCommandPool> _commandPools;
     private static GpuTimeline _completion;
@@ -18,8 +19,9 @@ public static class Game
     private static GameFrameState _frame;
     private static long _frameCount;
     private static long _frameTimestamp;
+    private static int _exitCode;
 
-    public static bool IsStarted { get; private set; }
+    public static bool IsRunning { get; private set; }
 
     public static Window Window { get; private set; }
 
@@ -29,60 +31,53 @@ public static class Game
         set
         {
             field = value;
-            if (IsStarted)
+            if (IsRunning)
             {
                 Platform.SetRunningWhileHidden(value);
             }
         }
     }
 
-    public static Result Start(scoped in GameOptions options)
+    public static int Run<TGame>(scoped in GameOptions options)
+        where TGame : IGame
     {
-        if (IsStarted)
+        if (IsRunning)
         {
-            Checks.Fail("The game is already started: stop it before starting it again."u8);
-            return Result.Success;
+            Checks.Fail("The game is already running."u8);
+            return FailedExitCode;
         }
 
         if (Memory.IsInitialized || Platform.IsInitialized || Gpu.IsInitialized)
         {
-            return new Error(ErrorCode.NotSupported, "The game initializes the memory, the platform and the GPU itself, and one of them already is."u8);
+            return Fail(new Error(ErrorCode.NotSupported, "The game initializes the memory, the platform and the GPU itself, and one of them already is."u8));
         }
 
         var result = Initialize(options);
         if (result.IsError)
         {
             Shutdown();
-            return result.Error;
+            return Fail(result.Error);
         }
 
         Platform.SetRunningWhileHidden(IsRunningWhileHidden);
-        IsStarted = true;
-        return Result.Success;
-    }
-
-    public static void Stop()
-    {
-        if (!IsStarted)
-        {
-            return;
-        }
-
+        IsRunning = true;
+        var isRun = Platform.RunGame(&RunThread<TGame>);
         if (_frame.Number != 0)
         {
             AbandonFrame();
         }
 
         Shutdown();
-        IsStarted = false;
+        IsRunning = false;
+        return isRun ? _exitCode : Fail(new Error(ErrorCode.NativeFunctionFailed, "The operating system couldn't start a thread for the game."u8));
     }
 
     public static bool BeginFrame(out GameFrame frame)
     {
         frame = default;
-        if (!IsStarted)
+        if (!IsRunning)
         {
-            Checks.Fail("A frame was begun before the game was started, or after it was stopped."u8);
+            Checks.Fail("A frame was begun while no game is running."u8);
             return false;
         }
 
@@ -97,7 +92,7 @@ public static class Game
             _completion.Wait(_submittedCount - FramesInFlight + 1);
         }
 
-        if (!Platform.PumpEvents() || Window.IsCloseRequested)
+        if (Platform.IsQuitRequested || Window.IsCloseRequested)
         {
             return false;
         }
@@ -147,6 +142,18 @@ public static class Game
         {
             Gpu.Submit(_frame.Commands, _completion, _submittedCount);
         }
+    }
+
+    private static void RunThread<TGame>()
+        where TGame : IGame
+    {
+        _exitCode = TGame.Run();
+    }
+
+    private static int Fail(in Error error)
+    {
+        Log.Write(LogLevel.Error, "The game couldn't start: {0}"u8, error);
+        return FailedExitCode;
     }
 
     private static Result Initialize(scoped in GameOptions options)

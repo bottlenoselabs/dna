@@ -220,4 +220,14 @@ internal static class Selectors
     public static readonly nint RecommendedMaxWorkingSetSize = ObjectiveC.Selector("recommendedMaxWorkingSetSize"u8);
 
     public static readonly nint CurrentAllocatedSize = ObjectiveC.Selector("currentAllocatedSize"u8);
+
+    public static readonly nint WindowDidChangeOcclusionState = ObjectiveC.Selector("windowDidChangeOcclusionState:"u8);
+
+    public static readonly nint WindowDidChangeBackingProperties = ObjectiveC.Selector("windowDidChangeBackingProperties:"u8);
+
+    public static readonly nint DistantFuture = ObjectiveC.Selector("distantFuture"u8);
+
+    public static readonly nint OtherEventWithType = ObjectiveC.Selector("otherEventWithType:location:modifierFlags:timestamp:windowNumber:context:subtype:data1:data2:"u8);
+
+    public static readonly nint PostEventAtStart = ObjectiveC.Selector("postEvent:atStart:"u8);
 }

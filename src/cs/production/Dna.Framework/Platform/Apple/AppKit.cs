@@ -16,6 +16,7 @@ internal static unsafe class AppKit
     private const nint AnyEvent = -1;
     private const nint OcclusionStateVisible = 2;
     private const nint ActivityUserInitiatedAllowingIdleSystemSleep = 0x00EFFFFF;
+    private const nint ApplicationDefinedEvent = 15;
     private const int MaximumWindowCount = 1;
 
     private static nint _application;
@@ -23,18 +24,25 @@ internal static unsafe class AppKit
     private static nint _windowDelegate;
     private static nint _runLoopMode;
     private static nint _distantPast;
+    private static nint _distantFuture;
     private static nint _activity;
     private static bool _isQuitRequested;
-    private static bool _isResized;
+    private static bool _isGameDone;
+    private static delegate*<void> _runGame;
 
     public static bool IsInitialized => _application != 0;
 
-    public static bool IsQuitRequested => _isQuitRequested;
+    public static bool IsQuitRequested => Volatile.Read(ref _isQuitRequested);
 
     public static Pool<WindowState> Windows { get; private set; }
 
     public static Result Initialize()
     {
+        if (!AppleThread.IsMain)
+        {
+            return new Error(ErrorCode.NotSupported, "macOS only allows windows on the thread that the program starts on."u8);
+        }
+
         if (!ObjectiveC.LoadFramework("/System/Library/Frameworks/AppKit.framework/AppKit"u8) ||
             !ObjectiveC.LoadFramework("/System/Library/Frameworks/QuartzCore.framework/QuartzCore"u8))
         {
@@ -56,6 +64,7 @@ internal static unsafe class AppKit
         ObjectiveC.SendVoid(_application, Selectors.FinishLaunching);
         _runLoopMode = Objects.CreateString("kCFRunLoopDefaultMode"u8);
         _distantPast = Objects.Retain(ObjectiveC.Send(ObjectiveC.Class("NSDate"u8), Selectors.DistantPast));
+        _distantFuture = Objects.Retain(ObjectiveC.Send(ObjectiveC.Class("NSDate"u8), Selectors.DistantFuture));
         ObjectiveC.PopAutoreleasePool(pool);
         return Result.Success;
     }
@@ -74,10 +83,12 @@ internal static unsafe class AppKit
         Windows = default;
         ObjectiveC.SendVoid(_application, Selectors.SetDelegate, 0);
         SetActivity(false);
+        Objects.Release(_distantFuture);
         Objects.Release(_distantPast);
         Objects.Release(_runLoopMode);
         Objects.Release(_windowDelegate);
         Objects.Release(_applicationDelegate);
+        _distantFuture = 0;
         _distantPast = 0;
         _runLoopMode = 0;
         _windowDelegate = 0;
@@ -89,28 +100,33 @@ internal static unsafe class AppKit
     public static void PumpEvents()
     {
         var pool = ObjectiveC.PushAutoreleasePool();
-        while (true)
+        while (HandleEvent(_distantPast))
         {
-            var nextEvent = ObjectiveC.Send(_application, Selectors.NextEventMatchingMaskUntilDateInModeDequeue, AnyEvent, _distantPast, _runLoopMode, 1);
-            if (nextEvent == 0)
-            {
-                break;
-            }
-
-            ObjectiveC.SendVoid(_application, Selectors.SendEvent, nextEvent);
         }
 
         ObjectiveC.SendVoid(_application, Selectors.UpdateWindows);
-        if (_isResized)
+        ObjectiveC.PopAutoreleasePool(pool);
+    }
+
+    public static bool RunGame(delegate*<void> run)
+    {
+        _runGame = run;
+        _isGameDone = false;
+        if (!AppleThread.Start(&RunGameThread, out var thread))
         {
-            _isResized = false;
-            foreach (var entry in Windows)
-            {
-                UpdateDrawableSize(entry.Value);
-            }
+            return false;
         }
 
-        ObjectiveC.PopAutoreleasePool(pool);
+        while (!Volatile.Read(ref _isGameDone))
+        {
+            var pool = ObjectiveC.PushAutoreleasePool();
+            _ = HandleEvent(_distantFuture);
+            ObjectiveC.SendVoid(_application, Selectors.UpdateWindows);
+            ObjectiveC.PopAutoreleasePool(pool);
+        }
+
+        AppleThread.Join(thread);
+        return true;
     }
 
     public static Result<Window> CreateWindow(scoped in WindowOptions options)
@@ -135,12 +151,13 @@ internal static unsafe class AppKit
         var contentView = ObjectiveC.Send(window, Selectors.ContentView);
         ObjectiveC.SendVoid(contentView, Selectors.SetLayer, layer);
         ObjectiveC.SendVoid(contentView, Selectors.SetWantsLayer, 1);
-        UpdateDrawableSize(new WindowState { Window = window, Layer = layer });
+        var handle = Windows.Add(new WindowState { Window = window, Layer = layer });
         ObjectiveC.SendVoid(window, Selectors.Center);
         ObjectiveC.SendVoid(window, Selectors.MakeKeyAndOrderFront, 0);
         ObjectiveC.SendVoid(_application, Selectors.Activate);
+        UpdateWindow(ref Windows.Get(handle));
         ObjectiveC.PopAutoreleasePool(pool);
-        return new Window(Windows.Add(new WindowState { Window = window, Layer = layer }));
+        return new Window(handle);
     }
 
     public static void SetActivity(bool isActive)
@@ -155,11 +172,6 @@ internal static unsafe class AppKit
         }
     }
 
-    public static bool IsVisible(nint window)
-    {
-        return (ObjectiveC.Send(window, Selectors.OcclusionState) & OcclusionStateVisible) != 0;
-    }
-
     public static void DestroyWindow(Handle<WindowState> handle)
     {
         ref var state = ref Windows.Get(handle);
@@ -170,13 +182,61 @@ internal static unsafe class AppKit
         _ = Windows.Remove(handle);
     }
 
-    private static void UpdateDrawableSize(in WindowState state)
+    private static bool HandleEvent(nint untilDate)
     {
+        var nextEvent = ObjectiveC.Send(_application, Selectors.NextEventMatchingMaskUntilDateInModeDequeue, AnyEvent, untilDate, _runLoopMode, 1);
+        if (nextEvent == 0)
+        {
+            return false;
+        }
+
+        ObjectiveC.SendVoid(_application, Selectors.SendEvent, nextEvent);
+        return true;
+    }
+
+    private static void RunGameThread()
+    {
+        _runGame();
+        Volatile.Write(ref _isGameDone, true);
+        WakeMainThread();
+    }
+
+    private static void WakeMainThread()
+    {
+        var wakeEvent = ObjectiveC.Send(
+            ObjectiveC.Class("NSEvent"u8),
+            Selectors.OtherEventWithType,
+            ApplicationDefinedEvent,
+            default,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0);
+        ObjectiveC.SendVoid(_application, Selectors.PostEventAtStart, wakeEvent, 0);
+    }
+
+    private static void UpdateWindows()
+    {
+        foreach (var entry in Windows)
+        {
+            UpdateWindow(ref entry.Value);
+        }
+    }
+
+    private static void UpdateWindow(ref WindowState state)
+    {
+        var occlusionState = ObjectiveC.Send(state.Window, Selectors.OcclusionState);
+        Volatile.Write(ref state.IsVisible, (occlusionState & OcclusionStateVisible) != 0);
         var contentView = ObjectiveC.Send(state.Window, Selectors.ContentView);
         var frame = ObjectiveC.SendRectangle(contentView, Selectors.Frame);
         var scale = ObjectiveC.SendDouble(state.Window, Selectors.BackingScaleFactor);
         ObjectiveC.SendVoid(state.Layer, Selectors.SetContentsScale, scale);
-        ObjectiveC.SendVoid(state.Layer, Selectors.SetDrawableSize, new CGSize { Width = frame.Width * scale, Height = frame.Height * scale });
+        var width = Math.Max((int)(frame.Width * scale), 1);
+        var height = Math.Max((int)(frame.Height * scale), 1);
+        Volatile.Write(ref state.ChangedDrawableSize, ((long)width << 32) | (uint)height);
     }
 
     private static void BeginActivity()
@@ -231,7 +291,9 @@ internal static unsafe class AppKit
         {
             windowDelegateClass = ObjectiveC.DefineClass(baseClass, "DnaWindowDelegate"u8);
             ObjectiveC.AddMethod(windowDelegateClass, Selectors.WindowShouldClose, (delegate* unmanaged<nint, nint, nint, byte>)&WindowShouldClose, "B@:@"u8);
-            ObjectiveC.AddMethod(windowDelegateClass, Selectors.WindowDidResize, (delegate* unmanaged<nint, nint, nint, void>)&WindowDidResize, "v@:@"u8);
+            ObjectiveC.AddMethod(windowDelegateClass, Selectors.WindowDidResize, (delegate* unmanaged<nint, nint, nint, void>)&WindowDidChange, "v@:@"u8);
+            ObjectiveC.AddMethod(windowDelegateClass, Selectors.WindowDidChangeOcclusionState, (delegate* unmanaged<nint, nint, nint, void>)&WindowDidChange, "v@:@"u8);
+            ObjectiveC.AddMethod(windowDelegateClass, Selectors.WindowDidChangeBackingProperties, (delegate* unmanaged<nint, nint, nint, void>)&WindowDidChange, "v@:@"u8);
             ObjectiveC.RegisterClass(windowDelegateClass);
         }
 
@@ -245,7 +307,7 @@ internal static unsafe class AppKit
         nint selector,
         nint sender)
     {
-        _isQuitRequested = true;
+        Volatile.Write(ref _isQuitRequested, true);
         return TerminateCancel;
     }
 
@@ -259,7 +321,7 @@ internal static unsafe class AppKit
         {
             if (entry.Value.Window == sender)
             {
-                entry.Value.IsCloseRequested = true;
+                Volatile.Write(ref entry.Value.IsCloseRequested, true);
             }
         }
 
@@ -267,11 +329,11 @@ internal static unsafe class AppKit
     }
 
     [UnmanagedCallersOnly]
-    private static void WindowDidResize(
+    private static void WindowDidChange(
         nint instance,
         nint selector,
         nint notification)
     {
-        _isResized = true;
+        UpdateWindows();
     }
 }
