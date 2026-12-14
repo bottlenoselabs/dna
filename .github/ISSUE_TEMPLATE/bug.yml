@@ -46,7 +46,7 @@ body:
     id: computer
     attributes:
       label: Computer
-      description: The operating system's version, and the CPU and GPU, such as "macOS 26.1, MacBook Air M4".
+      description: The operating system's version, and the CPU and GPU, such as "macOS 27.2, MacBook Air M4".
     validations:
       required: true
   - type: input

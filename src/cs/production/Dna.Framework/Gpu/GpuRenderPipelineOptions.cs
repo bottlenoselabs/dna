@@ -1,0 +1,20 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Framework;
+
+[PublicAPI]
+public readonly ref struct GpuRenderPipelineOptions
+{
+    public ReadOnlySpan<byte> ShaderSource { get; init; }
+
+    public ReadOnlySpan<byte> VertexEntryPoint { get; init; }
+
+    public ReadOnlySpan<byte> FragmentEntryPoint { get; init; }
+
+    public GpuFormat ColorFormat { get; init; }
+
+    public GpuCompare DepthCompare { get; init; }
+
+    public bool IsDepthWritten { get; init; }
+}

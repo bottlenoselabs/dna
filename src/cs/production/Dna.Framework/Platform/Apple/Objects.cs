@@ -51,7 +51,14 @@ internal static unsafe class Objects
             return new Error(code, action);
         }
 
-        var description = ReadString(ObjectiveC.Send(error, Selectors.LocalizedDescription));
+        return CreateError(code, action, ReadString(ObjectiveC.Send(error, Selectors.LocalizedDescription)));
+    }
+
+    public static Error CreateError(
+        ErrorCode code,
+        ReadOnlySpan<byte> action,
+        ReadOnlySpan<byte> description)
+    {
         Span<byte> message = stackalloc byte[MaximumMessageLength];
         var separator = ": "u8;
         var length = Math.Min(action.Length, message.Length);

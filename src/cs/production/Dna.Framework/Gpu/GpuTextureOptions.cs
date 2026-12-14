@@ -13,4 +13,6 @@ public readonly struct GpuTextureOptions
     public GpuFormat Format { get; init; }
 
     public bool HasMipmaps { get; init; }
+
+    public bool IsWrittenByShaders { get; init; }
 }

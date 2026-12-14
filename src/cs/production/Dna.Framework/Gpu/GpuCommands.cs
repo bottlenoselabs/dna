@@ -82,7 +82,7 @@ public readonly struct GpuCommands
         ObjectiveC.SendVoid(state.Encoder, Selectors.SetArgumentTableAtStages, state.ArgumentTable, VertexAndFragmentStages);
     }
 
-    public void BindPipeline(GpuPipeline pipeline)
+    public void BindPipeline(GpuRenderPipeline pipeline)
     {
         ref var state = ref State;
         var depthState = pipeline.DepthState;
@@ -147,6 +147,47 @@ public readonly struct GpuCommands
         state.Encoder = 0;
     }
 
+    public void Compute(
+        GpuComputePipeline pipeline,
+        ulong arguments,
+        int count)
+    {
+        Compute(pipeline, arguments, count, 1);
+    }
+
+    public void Compute(
+        GpuComputePipeline pipeline,
+        ulong arguments,
+        int width,
+        int height)
+    {
+        if (width < 0 || height < 0)
+        {
+            Checks.Fail("A compute shader can't run {0} by {1} times."u8, width, height);
+            return;
+        }
+
+        if (width == 0 || height == 0 || !IsOutsideRenderPass())
+        {
+            return;
+        }
+
+        ref var state = ref State;
+        var groupSize = pipeline.GroupSize;
+        var groupCount = new MTLSize
+        {
+            Width = ((nuint)width + groupSize.Width - 1) / groupSize.Width,
+            Height = ((nuint)height + groupSize.Height - 1) / groupSize.Height,
+            Depth = 1
+        };
+        var encoder = BeginComputing(MetalStages.Dispatch);
+        ObjectiveC.SendVoid(encoder, Selectors.SetComputePipelineState, pipeline.Pipeline);
+        ObjectiveC.SendVoid(encoder, Selectors.SetArgumentTable, state.ArgumentTable);
+        ObjectiveC.SendVoid(state.ArgumentTable, Selectors.SetAddressAtIndex, (nint)arguments, ArgumentsIndex);
+        MetalMessages.SendVoid(encoder, Selectors.DispatchThreadgroups, groupCount, groupSize);
+        EndComputing(encoder, MetalStages.Dispatch);
+    }
+
     public void CopyToTexture(
         GpuHeap heap,
         long offset,
@@ -173,7 +214,7 @@ public readonly struct GpuCommands
             Height = (nuint)height,
             Depth = 1
         };
-        var encoder = BeginCopies();
+        var encoder = BeginComputing(MetalStages.Blit);
         MetalMessages.SendVoid(
             encoder,
             Selectors.CopyFromBufferToTexture,
@@ -186,7 +227,7 @@ public readonly struct GpuCommands
             0,
             0,
             default);
-        EndCopies(encoder);
+        EndComputing(encoder, MetalStages.Blit);
     }
 
     public void GenerateMipmaps(GpuTexture texture)
@@ -254,9 +295,9 @@ public readonly struct GpuCommands
         }
     }
 
-    private static void EndCopies(nint encoder)
+    private static void EndComputing(nint encoder, nint stage)
     {
-        ObjectiveC.SendVoid(encoder, Selectors.BarrierAfterStages, MetalStages.Blit, MetalStages.ShadersAndCopies, VisibleToGpu);
+        ObjectiveC.SendVoid(encoder, Selectors.BarrierAfterStages, stage, MetalStages.ShadersAndCopies, VisibleToGpu);
         ObjectiveC.SendVoid(encoder, Selectors.EndEncoding);
         Objects.Release(encoder);
     }
@@ -268,16 +309,16 @@ public readonly struct GpuCommands
             return true;
         }
 
-        Checks.Fail("Textures can't be copied and mipmaps can't be generated in a render pass: do it before BeginRenderPass, or after EndRenderPass."u8);
+        Checks.Fail("Compute, CopyToTexture and GenerateMipmaps don't work in a render pass: call them before BeginRenderPass, or after EndRenderPass."u8);
         return false;
     }
 
-    private nint BeginCopies()
+    private nint BeginComputing(nint stage)
     {
         var pool = ObjectiveC.PushAutoreleasePool();
         var encoder = Objects.Retain(ObjectiveC.Send(State.CommandBuffer, Selectors.ComputeCommandEncoder));
         ObjectiveC.PopAutoreleasePool(pool);
-        ObjectiveC.SendVoid(encoder, Selectors.BarrierAfterQueueStages, MetalStages.ShadersAndCopies, MetalStages.Blit, VisibleToGpu);
+        ObjectiveC.SendVoid(encoder, Selectors.BarrierAfterQueueStages, MetalStages.ShadersAndCopies, stage, VisibleToGpu);
         return encoder;
     }
 }

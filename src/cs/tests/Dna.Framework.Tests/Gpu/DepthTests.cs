@@ -245,9 +245,9 @@ public sealed class DepthTests : IDisposable
         Assert.Equal(ErrorCode.NotSupported, texture.Error.Code);
     }
 
-    private static GpuPipeline CreatePipeline(GpuCompare compare, bool isDepthWritten)
+    private static GpuRenderPipeline CreatePipeline(GpuCompare compare, bool isDepthWritten)
     {
-        var pipelineOptions = new GpuPipelineOptions
+        var pipelineOptions = new GpuRenderPipelineOptions
         {
             ShaderSource = TriangleShader.Source,
             VertexEntryPoint = "vertexMain"u8,
@@ -256,7 +256,7 @@ public sealed class DepthTests : IDisposable
             DepthCompare = compare,
             IsDepthWritten = isDepthWritten
         };
-        return Gpu.CreatePipeline(pipelineOptions).Value;
+        return Gpu.CreateRenderPipeline(pipelineOptions).Value;
     }
 
     private static void WriteTriangle(

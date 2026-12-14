@@ -4,17 +4,13 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly ref struct GpuPipelineOptions
+public readonly ref struct GpuComputePipelineOptions
 {
     public ReadOnlySpan<byte> ShaderSource { get; init; }
 
-    public ReadOnlySpan<byte> VertexEntryPoint { get; init; }
+    public ReadOnlySpan<byte> EntryPoint { get; init; }
 
-    public ReadOnlySpan<byte> FragmentEntryPoint { get; init; }
+    public int GroupWidth { get; init; }
 
-    public GpuFormat ColorFormat { get; init; }
-
-    public GpuCompare DepthCompare { get; init; }
-
-    public bool IsDepthWritten { get; init; }
+    public int GroupHeight { get; init; }
 }

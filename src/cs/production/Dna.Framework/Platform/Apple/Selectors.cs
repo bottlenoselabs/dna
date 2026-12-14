@@ -131,7 +131,13 @@ internal static class Selectors
 
     public static readonly nint SetSource = ObjectiveC.Selector("setSource:"u8);
 
+    public static readonly nint SetOptions = ObjectiveC.Selector("setOptions:"u8);
+
     public static readonly nint NewLibraryWithDescriptorError = ObjectiveC.Selector("newLibraryWithDescriptor:error:"u8);
+
+    public static readonly nint NewFunctionWithName = ObjectiveC.Selector("newFunctionWithName:"u8);
+
+    public static readonly nint FunctionType = ObjectiveC.Selector("functionType"u8);
 
     public static readonly nint SetName = ObjectiveC.Selector("setName:"u8);
 
@@ -296,4 +302,20 @@ internal static class Selectors
     public static readonly nint SetDepthStencilState = ObjectiveC.Selector("setDepthStencilState:"u8);
 
     public static readonly nint DrawIndexedPrimitives = ObjectiveC.Selector("drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferLength:"u8);
+
+    public static readonly nint SetComputeFunctionDescriptor = ObjectiveC.Selector("setComputeFunctionDescriptor:"u8);
+
+    public static readonly nint NewComputePipelineStateWithDescriptorCompilerTaskOptionsError = ObjectiveC.Selector("newComputePipelineStateWithDescriptor:compilerTaskOptions:error:"u8);
+
+    public static readonly nint SetRequiredThreadsPerThreadgroup = ObjectiveC.Selector("setRequiredThreadsPerThreadgroup:"u8);
+
+    public static readonly nint MaxTotalThreadsPerThreadgroup = ObjectiveC.Selector("maxTotalThreadsPerThreadgroup"u8);
+
+    public static readonly nint SetComputePipelineState = ObjectiveC.Selector("setComputePipelineState:"u8);
+
+    public static readonly nint SetArgumentTable = ObjectiveC.Selector("setArgumentTable:"u8);
+
+    public static readonly nint DispatchThreadgroups = ObjectiveC.Selector("dispatchThreadgroups:threadsPerThreadgroup:"u8);
+
+    public static readonly nint SetLanguageVersion = ObjectiveC.Selector("setLanguageVersion:"u8);
 }

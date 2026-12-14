@@ -31,14 +31,14 @@ public sealed class OffscreenTriangleTests : IDisposable
 
         var target = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
         var heap = Gpu.CreateHeap(HeapSize).Value;
-        var pipelineOptions = new GpuPipelineOptions
+        var pipelineOptions = new GpuRenderPipelineOptions
         {
             ShaderSource = TriangleShader.Source,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = GpuFormat.Rgba8Unorm
         };
-        var pipeline = Gpu.CreatePipeline(pipelineOptions).Value;
+        var pipeline = Gpu.CreateRenderPipeline(pipelineOptions).Value;
         var completion = Gpu.CreateTimeline().Value;
         var commandPool = Gpu.CreateCommandPool().Value;
 

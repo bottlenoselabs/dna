@@ -23,14 +23,14 @@ internal static class Mipmaps
             return Result.Success;
         }
 
-        var pipelineOptions = new GpuPipelineOptions
+        var pipelineOptions = new GpuRenderPipelineOptions
         {
             ShaderSource = MipmapShader.Source,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = format
         };
-        var created = Gpu.CreatePipeline(pipelineOptions);
+        var created = Gpu.CreateRenderPipeline(pipelineOptions);
         if (created.IsError)
         {
             return created.Error;
@@ -74,7 +74,7 @@ internal static class Mipmaps
 
     private static void DrawLevel(
         in GpuCommandPoolState state,
-        GpuPipeline pipeline,
+        GpuRenderPipeline pipeline,
         GpuTexture texture,
         int level)
     {

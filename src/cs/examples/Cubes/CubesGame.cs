@@ -19,7 +19,7 @@ internal struct CubesGame : IGame
     {
         var heap = Gpu.CreateHeap(HeapSize).Value;
         CubeModel.CopyTo(heap.GetSpan<CubeVertex>(VerticesOffset, CubeModel.VertexCount), heap.GetSpan<ushort>(IndicesOffset, CubeModel.IndexCount));
-        var pipelineOptions = new GpuPipelineOptions
+        var pipelineOptions = new GpuRenderPipelineOptions
         {
             ShaderSource = CubeShader.Source,
             VertexEntryPoint = "vertexMain"u8,
@@ -28,7 +28,7 @@ internal struct CubesGame : IGame
             DepthCompare = GpuCompare.Greater,
             IsDepthWritten = true
         };
-        var pipeline = Gpu.CreatePipeline(pipelineOptions).Value;
+        var pipeline = Gpu.CreateRenderPipeline(pipelineOptions).Value;
 
         var clearColor = new Vector4(0.1f, 0.1f, 0.12f, 1);
         var time = TimeSpan.Zero;

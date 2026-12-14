@@ -16,7 +16,7 @@ public sealed class TextureTests : IDisposable
     private const long SecondArgumentsOffset = 256;
 
     private GpuHeap _heap;
-    private GpuPipeline _pipeline;
+    private GpuRenderPipeline _pipeline;
     private GpuTimeline _completion;
     private GpuCommandPool _commandPool;
     private GpuTexture _target;
@@ -188,14 +188,14 @@ public sealed class TextureTests : IDisposable
         _completion = Gpu.CreateTimeline().Value;
         _commandPool = Gpu.CreateCommandPool().Value;
         _target = Gpu.CreateRenderTexture(Size, Size, format).Value;
-        var pipelineOptions = new GpuPipelineOptions
+        var pipelineOptions = new GpuRenderPipelineOptions
         {
             ShaderSource = PictureShader.Source,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = format
         };
-        _pipeline = Gpu.CreatePipeline(pipelineOptions).Value;
+        _pipeline = Gpu.CreateRenderPipeline(pipelineOptions).Value;
     }
 
     private uint[] WritePixels()

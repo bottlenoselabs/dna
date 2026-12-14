@@ -4,16 +4,16 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly struct GpuPipeline
+public readonly struct GpuRenderPipeline
 {
-    private readonly Handle<GpuPipelineState> _handle;
+    private readonly Handle<GpuRenderPipelineState> _handle;
 
-    internal GpuPipeline(Handle<GpuPipelineState> handle)
+    internal GpuRenderPipeline(Handle<GpuRenderPipelineState> handle)
     {
         _handle = handle;
     }
 
-    public bool IsAlive => Gpu.Pipelines.IsAlive && Gpu.Pipelines.Contains(_handle);
+    public bool IsAlive => Gpu.RenderPipelines.IsAlive && Gpu.RenderPipelines.Contains(_handle);
 
     internal nint Pipeline => State.Pipeline;
 
@@ -21,23 +21,23 @@ public readonly struct GpuPipeline
 
     internal GpuCompare DepthCompare => State.DepthCompare;
 
-    private ref GpuPipelineState State
+    private ref GpuRenderPipelineState State
     {
         get
         {
             if (!IsAlive)
             {
-                Checks.Fail("A GpuPipeline was used after it was destroyed, or before it was made."u8);
-                return ref Unsafe.NullRef<GpuPipelineState>();
+                Checks.Fail("A GpuRenderPipeline was used after it was destroyed, or before it was made."u8);
+                return ref Unsafe.NullRef<GpuRenderPipelineState>();
             }
 
-            return ref Gpu.Pipelines.Get(_handle);
+            return ref Gpu.RenderPipelines.Get(_handle);
         }
     }
 
     public void Destroy()
     {
-        if (Gpu.Remove(Gpu.Pipelines, _handle, out var state))
+        if (Gpu.Remove(Gpu.RenderPipelines, _handle, out var state))
         {
             Objects.Release(state.Pipeline);
             Objects.Release(state.DepthState);
