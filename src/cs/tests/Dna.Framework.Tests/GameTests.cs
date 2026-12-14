@@ -70,6 +70,64 @@ public sealed class GameTests : IDisposable
         Assert.False(Memory.IsInitialized);
     }
 
+    [Fact]
+    public void AGameRunsWithoutAWindow()
+    {
+        Memory.Shutdown();
+        var gpu = InitializeGpuAlone();
+        Assert.SkipWhen(gpu == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        var gameOptions = new GameOptions
+        {
+            HasWindow = false,
+            Width = WindowlessGame.Width,
+            Height = WindowlessGame.Height
+        };
+
+        for (var i = 0; i < 2; i++)
+        {
+            Array.Clear(WindowlessGame.Pixels);
+
+            Assert.Equal(WindowlessGame.ExitCode, Game.Run<WindowlessGame>(gameOptions));
+
+            Assert.Equal(WindowlessGame.FrameCount, WindowlessGame.DrawnCount);
+            Assert.Equal(Environment.CurrentManagedThreadId, WindowlessGame.ThreadId);
+            Assert.False(WindowlessGame.HadWindow);
+            Assert.Equal(0, WindowlessGame.AllocatedBytes);
+            Assert.All(WindowlessGame.Pixels.Chunk(4), static pixel => Assert.Equal([255, 0, 0, 255], pixel));
+            Assert.False(Game.IsRunning);
+            Assert.False(Memory.IsInitialized);
+        }
+
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void AWindowlessGameNeedsASizeThatWorks()
+    {
+        Memory.Shutdown();
+        var gpu = InitializeGpuAlone();
+        Assert.SkipWhen(gpu == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        var gameOptions = new GameOptions
+        {
+            HasWindow = false,
+            Width = 0
+        };
+
+        AssertCantStart(gameOptions, "texture");
+
+        Assert.False(Memory.IsInitialized);
+        Assert.False(Gpu.IsInitialized);
+    }
+
+    private static ErrorCode InitializeGpuAlone()
+    {
+        Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
+        var result = Gpu.Initialize(default);
+        Gpu.Shutdown();
+        Memory.Shutdown();
+        return result.IsError ? result.Error.Code : ErrorCode.None;
+    }
+
     private static void AssertCantStart(in GameOptions options, string reason)
     {
         UnusedGame.RunCount = 0;

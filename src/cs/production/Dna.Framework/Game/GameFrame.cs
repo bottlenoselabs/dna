@@ -20,7 +20,7 @@ public readonly struct GameFrame
     public bool TryGetRenderTarget(out GpuTexture renderTarget)
     {
         ref var state = ref Game.GetFrame(_number);
-        renderTarget = state.SwapchainFrame.IsAcquired ? state.SwapchainFrame.RenderTarget : default;
+        renderTarget = state.RenderTarget;
         return renderTarget.IsAlive;
     }
 
