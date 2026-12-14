@@ -1,0 +1,85 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Examples.Sprite;
+
+internal struct SpriteGame : IGame
+{
+    private const long HeapSize = 4096;
+    private const long RootSize = 256;
+    private const long PixelsOffset = 1024;
+    private const int FramesInFlight = 2;
+    private const int StepsPerSecond = 60;
+    private const float SpriteSize = 160;
+    private const float PixelsPerSecond = 600;
+
+    public static int Run()
+    {
+        var heap = Gpu.CreateHeap(HeapSize).Value;
+        SpritePicture.Draw(heap.GetSpan<uint>(PixelsOffset, SpritePicture.Size * SpritePicture.Size));
+        var picture = Gpu.CreateTexture(new GpuTextureOptions { Width = SpritePicture.Size, Height = SpritePicture.Size, Format = GpuFormat.Rgba8Srgb }).Value;
+        var pipeline = Gpu.CreatePipeline(new GpuPipelineOptions
+        {
+            ShaderSource = SpriteShader.Source,
+            VertexEntryPoint = "vertexMain"u8,
+            FragmentEntryPoint = "fragmentMain"u8,
+            ColorFormat = GpuFormat.Bgra8Srgb
+        }).Value;
+
+        var clearColor = new Vector4(0.1f, 0.1f, 0.12f, 1);
+        var clock = new GameClock(StepsPerSecond);
+        var controls = default(SpriteControls);
+        var position = new Vector2(100, 100);
+        var lastPosition = position;
+        var isCopied = false;
+        var frameCount = 0L;
+
+        while (Game.BeginFrame(out var frame))
+        {
+            while (Input.PollEvent(out var inputEvent))
+            {
+                if (inputEvent.Type == InputEventType.KeyDown && inputEvent.Key == Key.Escape)
+                {
+                    return 0;
+                }
+
+                controls.Handle(inputEvent);
+            }
+
+            clock.Advance(frame.ElapsedTime);
+            while (clock.TryStep())
+            {
+                lastPosition = position;
+                position += controls.Direction * PixelsPerSecond * clock.StepSeconds;
+            }
+
+            var commands = frame.Commands;
+            if (!isCopied)
+            {
+                commands.CopyToTexture(heap, PixelsOffset, picture);
+                isCopied = true;
+            }
+
+            if (frame.TryGetRenderTarget(out var renderTarget))
+            {
+                var rootOffset = frameCount % FramesInFlight * RootSize;
+                heap.Get<SpriteRoot>(rootOffset) = new SpriteRoot
+                {
+                    Position = Vector2.Lerp(lastPosition, position, clock.StepFraction),
+                    Size = new Vector2(SpriteSize),
+                    ScreenSize = new Vector2(renderTarget.Width, renderTarget.Height),
+                    Picture = picture.GpuId
+                };
+                commands.BeginRenderPass(new GpuRenderPass { ColorTarget = renderTarget, ClearColor = clearColor });
+                commands.BindPipeline(pipeline);
+                commands.Draw(heap.GpuAddressAt(rootOffset), 6);
+                commands.EndRenderPass();
+            }
+
+            frame.End();
+            frameCount++;
+        }
+
+        return 0;
+    }
+}

@@ -19,6 +19,8 @@ public readonly unsafe struct GpuHeap
 
     public long Size => State.Size;
 
+    internal nint Buffer => State.Buffer;
+
     private ref GpuHeapState State
     {
         get

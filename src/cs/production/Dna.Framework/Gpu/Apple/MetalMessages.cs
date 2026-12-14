@@ -21,4 +21,28 @@ internal static partial class MetalMessages
         nint argument1,
         MTLRegion region,
         nint argument2);
+
+    [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
+    public static partial void SendVoid(
+        nint receiver,
+        nint selector,
+        nint sourceBuffer,
+        nint sourceOffset,
+        nint bytesPerRow,
+        nint bytesPerImage,
+        MTLSize size,
+        nint texture,
+        nint slice,
+        nint level,
+        MTLOrigin origin);
+
+    [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
+    public static partial void SendVoid(
+        nint receiver,
+        nint selector,
+        nint primitive,
+        nint vertexStart,
+        nint vertexCount,
+        nint instanceCount,
+        nint baseInstance);
 }

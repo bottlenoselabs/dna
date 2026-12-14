@@ -22,10 +22,50 @@ Heaps, textures, pipelines, timelines and command pools are [handles](collection
 
 There can be 1,024 heaps, 16,384 textures, 4,096 pipelines, 256 timelines and 256 command pools at once. Making one more returns `ErrorCode.OutOfRange`.
 
+## Textures
+
+A shader samples a texture through the root struct, like everything else it reads. There's nothing to bind:
+
+```csharp
+var picture = Gpu.CreateTexture(new GpuTextureOptions
+{
+    Width = 256,
+    Height = 256,
+    Format = GpuFormat.Rgba8Srgb,
+    HasMipmaps = true
+}).Value;
+
+commands.CopyToTexture(heap, pixelsOffset, picture);
+commands.GenerateMipmaps(picture);
+
+heap.Get<SpriteRoot>(rootOffset) = new SpriteRoot { Picture = picture.GpuId };
+```
+
+`GpuId` is a `ulong` in C#, and a `texture2d<float>` in the shader's struct. The sampler is part of the shader:
+
+```metal
+struct SpriteRoot
+{
+    texture2d<float> picture;
+};
+
+constexpr sampler pixelated(filter::nearest);
+float4 color = root.picture.sample(pixelated, textureCoordinate);
+```
+
+- **Pixels** come from a heap: 4 bytes each, row after row from the top, with nothing between the rows. Until the GPU is done with the copy, don't change them or destroy the heap. What's in a texture before its first copy is undefined.
+- **Formats:** use `Rgba8Srgb` for pictures, and `Rgba8Unorm` for numbers that aren't colors, such as a mask.
+- **Mipmaps** are smaller versions of a picture, which keep it from flickering when it's drawn small. `GenerateMipmaps` makes them from the full size, so call it after each copy.
+- **Render textures,** from `Gpu.CreateRenderTexture`, have a `GpuId` too. Draw to one in a render pass, then sample it in a later one. A swapchain frame's `RenderTarget` is only for drawing to.
+- **Waiting:** DNA makes the GPU finish copies and mipmaps before later draws sample the texture, and finish drawing to a render texture before later fragment shaders sample it. Vertex shaders don't wait for a render texture.
+- Copy and generate mipmaps outside a render pass. A texture can be up to 16,384 pixels wide and high.
+
+`examples/Sprite` draws a picture that moves with WASD or the arrow keys, with [input events](input.md) and a [`GameClock`](time.md).
+
 ## Where it runs
 
 It runs on macOS 26 and newer with a Metal 4 GPU (Apple silicon), and calls only the operating system: Objective-C's runtime, AppKit for the window, a `CAMetalLayer`, and Metal 4. Windows and Linux would use Vulkan 1.4 with `VK_EXT_descriptor_heap`. On computers without Metal 4, `Gpu.Initialize` returns `ErrorCode.NotSupported`, and the GPU tests are skipped.
 
 The shaders are Metal Shading Language for now, compiled while the game runs. They will eventually be in C#.
 
-Run the triangle with `dotnet run --project src/cs/examples/Triangle`. It opens a window.
+Run an example with `dotnet run --project src/cs/examples/Triangle`, or `Sprite` instead of `Triangle`. It opens a window.
