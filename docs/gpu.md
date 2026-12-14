@@ -63,10 +63,50 @@ float4 color = sprite.picture.sample(pixelated, textureCoordinate);
 
 `examples/Sprite` draws a picture that moves with WASD or the arrow keys, with [input events](input.md) and a [`GameClock`](time.md).
 
+## Depth
+
+With a depth texture, what's near hides what's behind it, in whatever order it's drawn:
+
+```csharp
+var depth = Gpu.CreateRenderTexture(width, height, GpuFormat.Depth32Float).Value;
+
+var pipelineOptions = new GpuPipelineOptions
+{
+    ShaderSource = CubeShader.Source,
+    VertexEntryPoint = "vertexMain"u8,
+    FragmentEntryPoint = "fragmentMain"u8,
+    ColorFormat = GpuFormat.Bgra8Srgb,
+    DepthCompare = GpuCompare.Greater,
+    IsDepthWritten = true
+};
+
+var renderPass = new GpuRenderPass
+{
+    ColorTarget = renderTarget,
+    ClearColor = clearColor,
+    DepthTarget = depth
+};
+```
+
+- **Near is 1 and far is 0.** This is known as reversed depth, and it's the most accurate for things that are far away. `ClearDepth` is 0 by default, so use it with `GpuCompare.Greater`. The matrices from `Matrix4x4.CreatePerspectiveFieldOfView` do the opposite: `examples/Cubes` shows how to turn them around. To keep them as they are, set `ClearDepth` to 1 and use `GpuCompare.Less`.
+- **The size** has to be the same as the `ColorTarget`'s, so make a new depth texture when the window's size changes. Call `Gpu.WaitIdle` before you destroy the old one.
+- **Each render pass** clears the depth, and doesn't keep it afterwards. Shaders can't sample a depth texture yet. One depth texture is enough for all frames, because DNA makes the GPU finish one render pass's depth before the next one starts.
+- **A pipeline** without `DepthCompare` and `IsDepthWritten` draws over everything, such as for a menu. For things you can see through, set `DepthCompare` but not `IsDepthWritten`.
+
+## Indexed draws
+
+The triangles of a model share corners. With indexes, each corner is in memory once, and 3 indexes make a triangle:
+
+```csharp
+commands.DrawIndexed(heap.GpuAddressAt(rootOffset), heap.GpuAddressAt(indicesOffset), indexCount, GpuIndexFormat.UInt16);
+```
+
+The indexes are in a heap, like everything else. The shader gets each index as its `vertex_id`, and reads the vertex through the root struct. Use `UInt16` for models with up to 65,535 vertices, since it takes half the memory, and `UInt32` for larger ones. Indexes have to start at a multiple of their size.
+
 ## Where it runs
 
 It runs on macOS 26 and newer with a Metal 4 GPU (Apple silicon), and calls only the operating system: Objective-C's runtime, AppKit for the window, a `CAMetalLayer`, and Metal 4. Windows and Linux would use Vulkan 1.4 with `VK_EXT_descriptor_heap`. On computers without Metal 4, `Gpu.Initialize` returns `ErrorCode.NotSupported`, and the GPU tests are skipped.
 
 The shaders are Metal Shading Language for now, compiled while the game runs. They will eventually be in C#.
 
-Run an example with `dotnet run --project src/cs/examples/Triangle`, or `Sprite` instead of `Triangle`. It opens a window.
+Run an example with `dotnet run --project src/cs/examples/Triangle`, or `Sprite` or `Cubes` instead of `Triangle`. It opens a window.

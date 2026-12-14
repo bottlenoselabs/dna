@@ -9,5 +9,6 @@ public enum GpuFormat
     None,
     Bgra8Srgb,
     Rgba8Unorm,
-    Rgba8Srgb
+    Rgba8Srgb,
+    Depth32Float
 }

@@ -282,4 +282,18 @@ internal static class Selectors
     public static readonly nint BarrierAfterQueueStages = ObjectiveC.Selector("barrierAfterQueueStages:beforeStages:visibilityOptions:"u8);
 
     public static readonly nint BarrierAfterStages = ObjectiveC.Selector("barrierAfterStages:beforeQueueStages:visibilityOptions:"u8);
+
+    public static readonly nint DepthAttachment = ObjectiveC.Selector("depthAttachment"u8);
+
+    public static readonly nint SetClearDepth = ObjectiveC.Selector("setClearDepth:"u8);
+
+    public static readonly nint SetDepthCompareFunction = ObjectiveC.Selector("setDepthCompareFunction:"u8);
+
+    public static readonly nint SetDepthWriteEnabled = ObjectiveC.Selector("setDepthWriteEnabled:"u8);
+
+    public static readonly nint NewDepthStencilStateWithDescriptor = ObjectiveC.Selector("newDepthStencilStateWithDescriptor:"u8);
+
+    public static readonly nint SetDepthStencilState = ObjectiveC.Selector("setDepthStencilState:"u8);
+
+    public static readonly nint DrawIndexedPrimitives = ObjectiveC.Selector("drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferLength:"u8);
 }

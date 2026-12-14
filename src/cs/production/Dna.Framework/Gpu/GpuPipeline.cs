@@ -17,6 +17,8 @@ public readonly struct GpuPipeline
 
     internal nint Pipeline => State.Pipeline;
 
+    internal nint DepthState => State.DepthState;
+
     private ref GpuPipelineState State
     {
         get
@@ -36,6 +38,7 @@ public readonly struct GpuPipeline
         if (Gpu.Remove(Gpu.Pipelines, _handle, out var state))
         {
             Objects.Release(state.Pipeline);
+            Objects.Release(state.DepthState);
         }
     }
 }
