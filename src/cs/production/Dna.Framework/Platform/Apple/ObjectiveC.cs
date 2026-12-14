@@ -201,4 +201,7 @@ internal static unsafe partial class ObjectiveC
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
     public static partial CGRect SendRectangle(nint receiver, nint selector);
+
+    [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
+    public static partial CGPoint SendPoint(nint receiver, nint selector);
 }

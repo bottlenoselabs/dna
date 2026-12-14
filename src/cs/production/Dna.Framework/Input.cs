@@ -1,0 +1,162 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Framework;
+
+[PublicAPI]
+public static class Input
+{
+    private static MemoryLock _lock;
+    private static InputQueue _queue;
+    private static InputState _state;
+
+    public static bool PollEvent(out InputEvent inputEvent)
+    {
+        _lock.Enter();
+        var isTaken = _queue.TryTake(out inputEvent);
+        _lock.Exit();
+        return isTaken;
+    }
+
+    internal static void BeginFrame()
+    {
+        _lock.Enter();
+        _queue.BeginFrame(out var isLossNew);
+        _lock.Exit();
+        if (isLossNew)
+        {
+            Log.Write(LogLevel.Warning, "Input events are being lost, because too many are waiting. Poll all of them in each frame, with Input.PollEvent."u8);
+        }
+    }
+
+    internal static void Reset()
+    {
+        _lock.Enter();
+        _queue = default;
+        _state = default;
+        _lock.Exit();
+    }
+
+    internal static void SetKey(Key key, bool isDown)
+    {
+        _lock.Enter();
+        ChangeKey(key, isDown);
+        _lock.Exit();
+    }
+
+    internal static void RepeatKey(Key key)
+    {
+        _lock.Enter();
+        if (_state.Keys.IsHeld((int)key))
+        {
+            AddEvent(new InputEvent { Type = InputEventType.KeyRepeat, Key = key, MousePosition = _state.MousePosition });
+        }
+
+        _lock.Exit();
+    }
+
+    internal static void SetMouseButton(MouseButton button, bool isDown)
+    {
+        _lock.Enter();
+        ChangeMouseButton(button, isDown);
+        _lock.Exit();
+    }
+
+    internal static void SetMousePosition(Vector2 position)
+    {
+        _lock.Enter();
+        _state.MousePosition = position;
+        _lock.Exit();
+    }
+
+    internal static void MoveMouse(Vector2 position, Vector2 movement)
+    {
+        _lock.Enter();
+        _state.MousePosition = position;
+        AddEvent(new InputEvent { Type = InputEventType.MouseMove, MousePosition = position, MouseMovement = movement });
+        _lock.Exit();
+    }
+
+    internal static void TurnMouseWheel(Vector2 wheel)
+    {
+        _lock.Enter();
+        AddEvent(new InputEvent { Type = InputEventType.MouseWheel, MousePosition = _state.MousePosition, MouseWheel = wheel });
+        _lock.Exit();
+    }
+
+    internal static void ReleaseMouseButtons()
+    {
+        _lock.Enter();
+        ReleaseEveryMouseButton();
+        _lock.Exit();
+    }
+
+    internal static void ReleaseAll()
+    {
+        _lock.Enter();
+        for (var i = 0; i < InputButtons.Count; i++)
+        {
+            ChangeKey((Key)i, false);
+        }
+
+        ReleaseEveryMouseButton();
+        _lock.Exit();
+    }
+
+    private static void ReleaseEveryMouseButton()
+    {
+        for (var i = 0; i < InputButtons.Count; i++)
+        {
+            ChangeMouseButton((MouseButton)i, false);
+        }
+    }
+
+    private static void AddEvent(in InputEvent inputEvent)
+    {
+        _ = _queue.TryAdd(inputEvent, _state.HeldCount);
+    }
+
+    private static void ChangeKey(Key key, bool isDown)
+    {
+        if (key != Key.None && _state.Keys.IsHeld((int)key) != isDown)
+        {
+            Change(
+                ref _state.Keys,
+                (int)key,
+                isDown,
+                new InputEvent { Type = isDown ? InputEventType.KeyDown : InputEventType.KeyUp, Key = key, MousePosition = _state.MousePosition });
+        }
+    }
+
+    private static void ChangeMouseButton(MouseButton button, bool isDown)
+    {
+        if (button != MouseButton.None && _state.MouseButtons.IsHeld((int)button) != isDown)
+        {
+            Change(
+                ref _state.MouseButtons,
+                (int)button,
+                isDown,
+                new InputEvent { Type = isDown ? InputEventType.MouseButtonDown : InputEventType.MouseButtonUp, MouseButton = button, MousePosition = _state.MousePosition });
+        }
+    }
+
+    private static void Change(
+        ref InputButtons buttons,
+        int index,
+        bool isDown,
+        in InputEvent inputEvent)
+    {
+        if (!isDown)
+        {
+            buttons.Release(index);
+            AddEvent(inputEvent);
+            return;
+        }
+
+        var releaseCount = _state.HeldCount + 1;
+        if (_queue.TryAdd(inputEvent, releaseCount))
+        {
+            buttons.Hold(index);
+        }
+    }
+}

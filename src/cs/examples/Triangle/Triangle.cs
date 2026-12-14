@@ -28,6 +28,14 @@ internal struct Triangle : IGame
 
         while (Game.BeginFrame(out var frame))
         {
+            while (Input.PollEvent(out var inputEvent))
+            {
+                if (inputEvent.Type == InputEventType.KeyDown && inputEvent.Key == Key.Escape)
+                {
+                    return 0;
+                }
+            }
+
             if (frame.TryGetRenderTarget(out var renderTarget))
             {
                 var commands = frame.Commands;
