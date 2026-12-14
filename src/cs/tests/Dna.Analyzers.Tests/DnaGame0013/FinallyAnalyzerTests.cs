@@ -13,7 +13,7 @@ public sealed class FinallyAnalyzerTests
     [InlineData("static class C { static void M(System.IO.Stream s) { using var t = s; } }", 1)]
     [InlineData("static class C { static readonly System.Threading.Lock l = new(); static void M() { lock (l) { } } }", 1)]
     [InlineData("static class C { static int M(System.Collections.Generic.List<int> l) { var s = 0; foreach (var x in l) { s += x; } return s; } }", 1)]
-    [InlineData("static class C { static int M(System.Span<int> l) { var s = 0; foreach (var x in l) { s += x; } return s; } }", 1)]
+    [InlineData("ref struct E : System.IDisposable { public int Current => 0; public bool MoveNext() => false; public void Dispose() { } } ref struct Span<T> { public E GetEnumerator() => default; } static class C { static int M(Span<int> l) { var s = 0; foreach (var x in l) { s += x; } return s; } }", 1)]
     public async Task FindsIt(
         string code,
         int count)
@@ -27,6 +27,9 @@ public sealed class FinallyAnalyzerTests
     [Theory]
     [InlineData("ref struct E { public int Current => 0; public bool MoveNext() => false; } ref struct R { public E GetEnumerator() => default; } static class C { static int M(R r) { var s = 0; foreach (var x in r) { s += x; } return s; } }")]
     [InlineData("static class C { static int M(int[] l) { var s = 0; foreach (var x in l) { s += x; } return s; } }")]
+    [InlineData("static class C { static int M(System.Span<int> l) { var s = 0; foreach (var x in l) { s += x; } return s; } }")]
+    [InlineData("static class C { static void M(System.Span<int> l) { foreach (ref var x in l) { x++; } } }")]
+    [InlineData("static class C { static int M(System.ReadOnlySpan<int> l) { var s = 0; foreach (var x in l) { s += x; } return s; } }")]
     [InlineData("static class C { static void M() { var x = 1; x++; } }")]
     public async Task IgnoresCodeWithoutFinally(string code)
     {

@@ -68,7 +68,7 @@ public sealed class FinallyAnalyzer : DiagnosticAnalyzer
         CommonForEachStatementSyntax statement)
     {
         var collectionType = context.SemanticModel.GetTypeInfo(statement.Expression, context.CancellationToken).Type;
-        if (collectionType is IArrayTypeSymbol || collectionType?.SpecialType == SpecialType.System_String)
+        if (collectionType is IArrayTypeSymbol || collectionType?.SpecialType == SpecialType.System_String || IsSpan(collectionType))
         {
             return false;
         }
@@ -87,5 +87,16 @@ public sealed class FinallyAnalyzer : DiagnosticAnalyzer
 
         return enumeratorType.AllInterfaces.Any(x => x.SpecialType == SpecialType.System_IDisposable) ||
             (enumeratorType.IsRefLikeType && enumeratorType.GetMembers("Dispose").OfType<IMethodSymbol>().Any(x => x is { IsStatic: false, Parameters.Length: 0 }));
+    }
+
+    private static bool IsSpan(ITypeSymbol? type)
+    {
+        return type is INamedTypeSymbol
+        {
+            Name: "Span" or "ReadOnlySpan",
+            Arity: 1,
+            ContainingType: null,
+            ContainingNamespace: { Name: "System", ContainingNamespace.IsGlobalNamespace: true }
+        };
     }
 }
