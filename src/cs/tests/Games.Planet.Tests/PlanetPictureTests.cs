@@ -27,6 +27,13 @@ public sealed class PlanetPictureTests
         var halfHeight = Enumerable.Range(0, OneFrameGame.Height).Count(static y => !IsSpace(middleX, y)) / 2;
         Assert.InRange(halfWidth, 100, 170);
         Assert.InRange(halfWidth - halfHeight, -8, 8);
+        Assert.Contains(Enumerable.Range(0, OneFrameGame.Height), static y => IsSnow(middleX, y));
+        Assert.DoesNotContain(Enumerable.Range(middleY, middleY), static y => IsSnow(middleX, y));
+    }
+
+    private static bool IsSnow(int x, int y)
+    {
+        return OneFrameGame.Pixels[((y * OneFrameGame.Width) + x) * 4] > 200;
     }
 
     private static bool IsSpace(int x, int y)

@@ -9,6 +9,7 @@ internal static class PlanetGrid
     public const int CellsPerEdge = 64;
     public const int CellsPerSide = CellsPerEdge * CellsPerEdge;
     public const int CellCount = SideCount * CellsPerSide;
+    public const float RadiansPerCell = QuarterTurn / CellsPerEdge;
 
     private const float QuarterTurn = MathF.PI / 2;
 
@@ -38,6 +39,17 @@ internal static class PlanetGrid
         var column = GetCellAlongEdge(Vector3.Dot(direction, side.Right) / outwards);
         var row = GetCellAlongEdge(Vector3.Dot(direction, side.Up) / outwards);
         return (index * CellsPerSide) + (row * CellsPerEdge) + column;
+    }
+
+    public static PlanetNeighbors GetNeighbors(int cell)
+    {
+        return new PlanetNeighbors
+        {
+            Left = GetCell(GetDirection(cell, -0.5f, 0.5f)),
+            Right = GetCell(GetDirection(cell, 1.5f, 0.5f)),
+            Below = GetCell(GetDirection(cell, 0.5f, -0.5f)),
+            Above = GetCell(GetDirection(cell, 0.5f, 1.5f))
+        };
     }
 
     private static float GetAngle(float cellsAlongEdge)
