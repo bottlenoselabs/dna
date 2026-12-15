@@ -23,9 +23,15 @@ internal struct PlanetPicture
     private PlanetTextPicture _textPicture;
     private long _drawCount;
 
-    public static PlanetPicture Create(in Planet planet)
+    public static Result<PlanetPicture> Create(in Planet planet)
     {
-        var heap = Gpu.CreateHeap(HeapSize).Value;
+        var heapResult = Gpu.CreateHeap(HeapSize);
+        if (heapResult.IsError)
+        {
+            return heapResult.Error;
+        }
+
+        var heap = heapResult.Value;
         WriteTiles(heap.GetSpan<PlanetTile>(TilesOffset, PlanetGrid.CellCount));
         planet.Heights.AsSpan().CopyTo(heap.GetSpan<float>(HeightsOffset, PlanetGrid.CellCount));
         var pipelineOptions = new GpuRenderPipelineOptions
@@ -37,11 +43,26 @@ internal struct PlanetPicture
             DepthCompare = GpuCompare.Greater,
             IsDepthWritten = true
         };
+        var pipelineResult = Gpu.CreateRenderPipeline(pipelineOptions);
+        if (pipelineResult.IsError)
+        {
+            heap.Destroy();
+            return pipelineResult.Error;
+        }
+
+        var textPictureResult = PlanetTextPicture.Create();
+        if (textPictureResult.IsError)
+        {
+            pipelineResult.Value.Destroy();
+            heap.Destroy();
+            return textPictureResult.Error;
+        }
+
         return new PlanetPicture
         {
             _heap = heap,
-            _pipeline = Gpu.CreateRenderPipeline(pipelineOptions).Value,
-            _textPicture = PlanetTextPicture.Create()
+            _pipeline = pipelineResult.Value,
+            _textPicture = textPictureResult.Value
         };
     }
 

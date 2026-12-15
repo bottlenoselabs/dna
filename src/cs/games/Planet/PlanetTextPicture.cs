@@ -18,9 +18,15 @@ internal struct PlanetTextPicture
     private GpuRenderPipeline _pipeline;
     private long _drawCount;
 
-    public static PlanetTextPicture Create()
+    public static Result<PlanetTextPicture> Create()
     {
-        var heap = Gpu.CreateHeap(HeapSize).Value;
+        var heapResult = Gpu.CreateHeap(HeapSize);
+        if (heapResult.IsError)
+        {
+            return heapResult.Error;
+        }
+
+        var heap = heapResult.Value;
         var glyphs = heap.GetSpan<ulong>(GlyphsOffset, PlanetFont.GlyphCount);
         for (var glyph = 0; glyph < glyphs.Length; glyph++)
         {
@@ -35,10 +41,17 @@ internal struct PlanetTextPicture
             ColorFormat = GpuFormat.Bgra8Srgb,
             DepthCompare = GpuCompare.None
         };
+        var pipelineResult = Gpu.CreateRenderPipeline(pipelineOptions);
+        if (pipelineResult.IsError)
+        {
+            heap.Destroy();
+            return pipelineResult.Error;
+        }
+
         return new PlanetTextPicture
         {
             _heap = heap,
-            _pipeline = Gpu.CreateRenderPipeline(pipelineOptions).Value
+            _pipeline = pipelineResult.Value
         };
     }
 

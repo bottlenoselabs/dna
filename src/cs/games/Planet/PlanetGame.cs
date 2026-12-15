@@ -10,7 +10,15 @@ internal struct PlanetGame : IGame
     public static int Run()
     {
         var planet = Planet.Create(Seed);
-        var picture = PlanetPicture.Create(planet);
+        var pictureResult = PlanetPicture.Create(planet);
+        if (pictureResult.IsError)
+        {
+            Log.Error("The planet couldn't be drawn: {0}"u8, pictureResult.Error);
+            planet.Destroy();
+            return 1;
+        }
+
+        var picture = pictureResult.Value;
         var camera = new PlanetCamera();
         var clock = PlanetTime.CreateClock();
         var daylight = new PlanetDaylight();
