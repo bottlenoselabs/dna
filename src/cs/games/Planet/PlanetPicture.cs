@@ -8,10 +8,12 @@ internal struct PlanetPicture
     private const int FramesInFlight = 2;
     private const int VerticesPerTile = 30;
     private const long GlobeSize = 256;
+    private const long CellNumbersSize = PlanetGrid.CellCount * 4L;
     private const long TilesOffset = 1024;
     private const long TilesSize = PlanetGrid.CellCount * 64L;
     private const long HeightsOffset = TilesOffset + TilesSize;
-    private const long HeapSize = HeightsOffset + (PlanetGrid.CellCount * 4L);
+    private const long IceOffset = HeightsOffset + CellNumbersSize;
+    private const long HeapSize = IceOffset + (FramesInFlight * CellNumbersSize);
 
     private static readonly Vector4 SpaceColor = new(0.004f, 0.005f, 0.012f, 1);
 
@@ -20,7 +22,7 @@ internal struct PlanetPicture
     private DepthTexture _depthTexture;
     private long _drawCount;
 
-    public static PlanetPicture Create(Planet planet)
+    public static PlanetPicture Create(in Planet planet)
     {
         var heap = Gpu.CreateHeap(HeapSize).Value;
         WriteTiles(heap.GetSpan<PlanetTile>(TilesOffset, PlanetGrid.CellCount));
@@ -44,16 +46,21 @@ internal struct PlanetPicture
     public void Draw(
         GpuCommands commands,
         GpuTexture renderTarget,
-        in PlanetCamera camera)
+        in PlanetCamera camera,
+        in Planet planet)
     {
-        var globeOffset = _drawCount % FramesInFlight * GlobeSize;
+        var slot = _drawCount % FramesInFlight;
+        var globeOffset = slot * GlobeSize;
+        var iceOffset = IceOffset + (slot * CellNumbersSize);
         _drawCount++;
+        planet.Ice.CopyTo(_heap.GetSpan<float>(iceOffset, PlanetGrid.CellCount));
         _heap.Get<Globe>(globeOffset) = new Globe
         {
             WorldToScreen = camera.GetWorldToScreen(renderTarget.Width, renderTarget.Height),
             LightDirection = new Vector4(camera.LightDirection, 0),
             Tiles = _heap.GpuAddressAt(TilesOffset),
-            Heights = _heap.GpuAddressAt(HeightsOffset)
+            Heights = _heap.GpuAddressAt(HeightsOffset),
+            Ice = _heap.GpuAddressAt(iceOffset)
         };
         var renderPass = new GpuRenderPass
         {

@@ -12,6 +12,7 @@ internal struct PlanetGame : IGame
         var planet = Planet.Create(Seed);
         var picture = PlanetPicture.Create(planet);
         var camera = new PlanetCamera();
+        var clock = PlanetTime.CreateClock();
         var screenHeight = 1;
 
         while (Game.BeginFrame(out var frame))
@@ -23,13 +24,24 @@ internal struct PlanetGame : IGame
                     return 0;
                 }
 
+                PlanetTime.Handle(ref clock, inputEvent);
                 camera.Handle(inputEvent, screenHeight);
+            }
+
+            clock.Advance(frame.ElapsedTime);
+            while (clock.TryStep())
+            {
+                planet.Step();
             }
 
             if (frame.TryGetRenderTarget(out var renderTarget))
             {
                 screenHeight = renderTarget.Height;
-                picture.Draw(frame.Commands, renderTarget, camera);
+                picture.Draw(
+                    frame.Commands,
+                    renderTarget,
+                    camera,
+                    planet);
             }
 
             frame.End();

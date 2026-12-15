@@ -1,0 +1,93 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Games.Planet.Tests;
+
+[Collection(nameof(Planet))]
+public sealed class PlanetClimateTests : IDisposable
+{
+    private readonly ArrayFixed<float> _heights;
+    private PlanetClimate _climate;
+
+    public PlanetClimateTests()
+    {
+        Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
+        _heights = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
+        PlanetTerrain.Fill(_heights, 1);
+        _climate = new PlanetClimate(_heights);
+    }
+
+    public void Dispose()
+    {
+        _climate.Destroy();
+        _heights.Destroy();
+        Memory.Shutdown();
+    }
+
+    [Fact]
+    public void SpreadingHeatNeitherMakesNorLosesAny()
+    {
+        Step(100);
+
+        var sum = 0.0;
+        var moved = 0.0;
+        for (var cell = 0; cell < PlanetGrid.CellCount; cell++)
+        {
+            var watts = _climate.GetWattsFromNeighbors(cell);
+            sum += watts;
+            moved += Math.Abs(watts);
+        }
+
+        Assert.True(moved > PlanetGrid.CellCount);
+        Assert.InRange(sum / moved, -1e-4, 1e-4);
+    }
+
+    [Fact]
+    public void AYearHasOppositeSeasonsAndEndsWhereItStarted()
+    {
+        const int quarter = PlanetClimate.StepsPerYear / 4;
+        var firstAverage = GetAverageTemperature(-1, 1);
+
+        Step(quarter + (quarter / 2));
+        var northInSummer = GetAverageTemperature(0.5f, 1);
+        var southInWinter = GetAverageTemperature(-1, -0.5f);
+        var iceInNorthInSummer = GetAverageIce(0.5f, 1);
+
+        Step(2 * quarter);
+        var northInWinter = GetAverageTemperature(0.5f, 1);
+        var southInSummer = GetAverageTemperature(-1, -0.5f);
+        var iceInNorthInWinter = GetAverageIce(0.5f, 1);
+
+        Step(quarter / 2);
+        var lastAverage = GetAverageTemperature(-1, 1);
+
+        Assert.True(northInSummer > northInWinter + 10);
+        Assert.True(southInSummer > southInWinter + 10);
+        Assert.True(iceInNorthInWinter > iceInNorthInSummer + 0.1f);
+        Assert.InRange(lastAverage, 14, 19);
+        Assert.InRange(lastAverage - firstAverage, -1, 1);
+    }
+
+    private void Step(int count)
+    {
+        for (var step = 0; step < count; step++)
+        {
+            _climate.Step();
+        }
+    }
+
+    private float GetAverageTemperature(float lowestY, float highestY)
+    {
+        return GetCells(lowestY, highestY).Average(cell => _climate.GetTemperature(cell));
+    }
+
+    private float GetAverageIce(float lowestY, float highestY)
+    {
+        return GetCells(lowestY, highestY).Average(cell => _climate.Ice[cell]);
+    }
+
+    private static IEnumerable<int> GetCells(float lowestY, float highestY)
+    {
+        return Enumerable.Range(0, PlanetGrid.CellCount).Where(cell => PlanetGrid.GetCenter(cell).Y >= lowestY && PlanetGrid.GetCenter(cell).Y <= highestY);
+    }
+}

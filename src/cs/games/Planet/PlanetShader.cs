@@ -20,6 +20,7 @@ internal static class PlanetShader
             float4 lightDirection;
             device const PlanetTile* tiles;
             device const float* heights;
+            device const float* ice;
         };
 
         struct Rasterized
@@ -81,9 +82,11 @@ internal static class PlanetShader
                 normal = normalize(first + second - center * 2);
             }
 
+            const float3 snow = float3(0.8, 0.85, 0.9);
             const float shade = 0.25;
+            float3 ground = mix(getGroundColor(height), snow, globe.ice[tileIndex]);
             float light = saturate(dot(normal, globe.lightDirection.xyz));
-            float3 color = getGroundColor(height) * mix(shade, 1, light);
+            float3 color = ground * mix(shade, 1, light);
 
             Rasterized rasterized;
             rasterized.position = globe.worldToScreen * float4(position, 1);

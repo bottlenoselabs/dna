@@ -17,7 +17,11 @@ internal struct OneFrameGame : IGame
         var camera = new PlanetCamera();
         if (Game.BeginFrame(out var frame) && frame.TryGetRenderTarget(out var renderTarget))
         {
-            picture.Draw(frame.Commands, renderTarget, camera);
+            picture.Draw(
+                frame.Commands,
+                renderTarget,
+                camera,
+                planet);
             frame.End();
             Gpu.WaitIdle();
             renderTarget.ReadPixels(Pixels);

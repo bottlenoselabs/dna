@@ -3,24 +3,33 @@
 
 namespace bottlenoselabs.Dna.Games.Planet;
 
-internal readonly struct Planet
+internal struct Planet
 {
-    private Planet(ArrayFixed<float> heights)
-    {
-        Heights = heights;
-    }
+    private PlanetClimate _climate;
 
-    public ArrayFixed<float> Heights { get; }
+    public ArrayFixed<float> Heights { get; private init; }
+
+    public readonly ReadOnlySpan<float> Ice => _climate.Ice;
 
     public static Planet Create(uint seed)
     {
         var heights = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
         PlanetTerrain.Fill(heights, seed);
-        return new Planet(heights);
+        return new Planet
+        {
+            Heights = heights,
+            _climate = new PlanetClimate(heights)
+        };
+    }
+
+    public void Step()
+    {
+        _climate.Step();
     }
 
     public void Destroy()
     {
+        _climate.Destroy();
         Heights.Destroy();
     }
 }

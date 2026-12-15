@@ -10,4 +10,5 @@ internal struct Globe
     public Vector4 LightDirection;
     public ulong Tiles;
     public ulong Heights;
+    public ulong Ice;
 }

@@ -4,6 +4,7 @@
 
   <PropertyGroup>
     <RootNamespace>bottlenoselabs.Dna.Games.Planet</RootNamespace>
+    <Optimize>true</Optimize>
   </PropertyGroup>
 
   <ItemGroup>
