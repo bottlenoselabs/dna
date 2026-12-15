@@ -241,12 +241,18 @@ public sealed unsafe class MemoryTests
         using var memory = CreateMemory();
         var pool = Memory.CreatePool(Memory.Allocator, "Matrices"u8, sizeof(Matrix4x4), 16);
 
-        var blocks = Enumerable.Range(0, pool.BlockCount).Select(_ => (nint)pool.Allocate().Address).Order().ToArray();
+        var lent = Enumerable.Range(0, pool.BlockCount).Select(_ => pool.Allocate()).ToArray();
+        var blocks = lent.Select(static block => (nint)block.Address).Order().ToArray();
 
         Assert.Equal(16, pool.BlockCount);
         Assert.True(pool.IsFull);
         Assert.All(blocks, static address => Assert.Equal(0, address % Memory.Cpu.CacheLineSize));
         Assert.All(blocks.Skip(1).Zip(blocks), pair => Assert.Equal(pool.BlockSize, pair.First - pair.Second));
+        foreach (var block in lent)
+        {
+            pool.Free(block);
+        }
+
         pool.Destroy();
     }
 

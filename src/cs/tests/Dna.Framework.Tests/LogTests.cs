@@ -71,6 +71,16 @@ public sealed class LogTests : IDisposable
     }
 
     [Fact]
+    public void AFailedCheckIsWrittenAtAnyMinimum()
+    {
+        Log.MinimumLevel = LogLevel.None;
+
+        Checks.Fail("check {0}"u8, 1);
+
+        Assert.Equal("check 1", Assert.Single(LogMessages.Messages));
+    }
+
+    [Fact]
     public void AMessageThatIsTooLongEndsWithAnEllipsis()
     {
         Log.Info(Encoding.UTF8.GetBytes("{0} " + new string('é', Log.MaximumLength)), 1);
