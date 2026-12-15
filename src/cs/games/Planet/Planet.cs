@@ -11,6 +11,8 @@ internal struct Planet
 
     public readonly ReadOnlySpan<float> Ice => _climate.Ice;
 
+    public readonly ReadOnlySpan<float> IceOfDay => _climate.IceOfDay;
+
     public static Planet Create(uint seed)
     {
         var heights = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
@@ -20,6 +22,11 @@ internal struct Planet
             Heights = heights,
             _climate = new PlanetClimate(heights)
         };
+    }
+
+    public readonly Vector3 GetSunDirection(float fractionOfStep)
+    {
+        return _climate.GetSunDirection(fractionOfStep);
     }
 
     public void Step()

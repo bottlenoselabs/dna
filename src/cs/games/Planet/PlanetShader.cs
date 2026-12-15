@@ -17,10 +17,12 @@ internal static class PlanetShader
         struct Globe
         {
             float4x4 worldToScreen;
-            float4 lightDirection;
+            float4 sunDirection;
+            float fractionOfAverageDaylight;
             device const PlanetTile* tiles;
             device const float* heights;
             device const float* ice;
+            device const float* iceOfDay;
         };
 
         struct Rasterized
@@ -46,6 +48,20 @@ internal static class PlanetShader
             }
 
             return mix(grass, rock, smoothstep(0.35, 0.7, height));
+        }
+
+        float getDaylight(float3 normal, float3 sunDirection)
+        {
+            const float brightnessOfAverage = 2.5;
+            float sineOfLatitude = normal.y;
+            float cosineOfLatitude = length(normal.xz);
+            float sineUnderSun = sunDirection.y;
+            float cosineUnderSun = length(sunDirection.xz);
+            float always = sineOfLatitude * sineUnderSun;
+            float atNoon = max(cosineOfLatitude * cosineUnderSun, 1e-6);
+            float halfDay = acos(clamp(-always / atNoon, -1.0, 1.0));
+            float averageOfDay = (halfDay * always + atNoon * sin(halfDay)) / M_PI_F;
+            return saturate(averageOfDay * brightnessOfAverage);
         }
 
         vertex Rasterized vertexMain(uint vertexIndex [[vertex_id]], constant Globe& globe [[buffer(0)]])
@@ -84,8 +100,12 @@ internal static class PlanetShader
 
             const float3 snow = float3(0.8, 0.85, 0.9);
             const float shade = 0.25;
-            float3 ground = mix(getGroundColor(height), snow, globe.ice[tileIndex]);
-            float light = saturate(dot(normal, globe.lightDirection.xyz));
+            float average = globe.fractionOfAverageDaylight;
+            float ice = mix(globe.ice[tileIndex], globe.iceOfDay[tileIndex], average);
+            float3 ground = mix(getGroundColor(height), snow, ice);
+            float3 sunDirection = globe.sunDirection.xyz;
+            float now = saturate(dot(normal, sunDirection));
+            float light = mix(now, getDaylight(normal, sunDirection), average);
             float3 color = ground * mix(shade, 1, light);
 
             Rasterized rasterized;

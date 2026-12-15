@@ -33,7 +33,10 @@ public sealed class PlanetPictureTests
 
     private static bool IsSnow(int x, int y)
     {
-        return OneFrameGame.Pixels[((y * OneFrameGame.Width) + x) * 4] > 200;
+        var pixel = OneFrameGame.Pixels.AsSpan(((y * OneFrameGame.Width) + x) * 4, 4);
+        var blue = pixel[0];
+        var red = pixel[2];
+        return red > 50 && blue > red && red > blue * 3 / 4;
     }
 
     private static bool IsSpace(int x, int y)

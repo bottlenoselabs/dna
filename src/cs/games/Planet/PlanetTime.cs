@@ -5,15 +5,16 @@ namespace bottlenoselabs.Dna.Games.Planet;
 
 internal static class PlanetTime
 {
-    public const int SecondsPerYear = 60;
+    public const int SecondsPerDay = 10;
 
     private const int NormalSpeed = 1;
-    private const int FastSpeed = 4;
-    private const int FastestSpeed = 16;
+    private const int FastSpeed = 5;
+    private const int FasterSpeed = 60;
+    private const int FastestSpeed = 240;
 
     public static GameClock CreateClock()
     {
-        return new GameClock(PlanetClimate.StepsPerYear / SecondsPerYear);
+        return new GameClock(PlanetClimate.StepsPerDay / SecondsPerDay);
     }
 
     public static void Handle(ref GameClock clock, in InputEvent inputEvent)
@@ -35,6 +36,9 @@ internal static class PlanetTime
                 clock.Speed = FastSpeed;
                 break;
             case Key.Digit3:
+                clock.Speed = FasterSpeed;
+                break;
+            case Key.Digit4:
                 clock.Speed = FastestSpeed;
                 break;
         }
