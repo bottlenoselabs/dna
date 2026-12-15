@@ -83,7 +83,8 @@ internal static class PlanetShader
 
             float3 position;
             float3 normal;
-            if (quadIndex == 0)
+            bool isWall = quadIndex > 0;
+            if (!isWall)
             {
                 position = tile.corners[quadCorner].xyz * top;
                 normal = center;
@@ -101,12 +102,16 @@ internal static class PlanetShader
             const float3 snow = float3(0.8, 0.85, 0.9);
             const float nightLight = 0.03;
             const float leastAverageLight = 0.25;
+            const float sharpnessOfHorizon = 20;
+            const float averageLightOfWalls = 0.8;
             float average = globe.fractionOfAverageDaylight;
             float ice = mix(globe.ice[tileIndex], globe.iceOfDay[tileIndex], average);
             float3 ground = mix(getGroundColor(height), snow, ice);
             float3 sunDirection = globe.sunDirection.xyz;
-            float now = saturate(dot(normal, sunDirection));
-            float light = mix(now, getDaylight(normal, sunDirection), average);
+            float sunAboveHorizon = saturate(dot(center, sunDirection) * sharpnessOfHorizon);
+            float now = saturate(dot(normal, sunDirection)) * sunAboveHorizon;
+            float averageOfDay = getDaylight(center, sunDirection) * (isWall ? averageLightOfWalls : 1);
+            float light = mix(now, averageOfDay, average);
             float leastLight = mix(nightLight, leastAverageLight, average);
             float3 color = ground * mix(leastLight, 1, light);
 
