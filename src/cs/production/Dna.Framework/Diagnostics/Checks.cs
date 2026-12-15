@@ -16,10 +16,12 @@ public static class Checks
     [FeatureSwitchDefinition(IsEnabledSwitch)]
     public static bool IsEnabled => IsEnabledValue;
 
+    internal static bool IsEndingTheGame { get; set; } = true;
+
     public static void Fail(ReadOnlySpan<byte> message)
     {
-        Log.Write(LogLevel.Error, message);
-        Break();
+        Log.Write(LogLevel.Critical, message);
+        End();
     }
 
     public static void Fail<T0>(
@@ -27,8 +29,8 @@ public static class Checks
         T0 value0)
         where T0 : IUtf8SpanFormattable, allows ref struct
     {
-        Log.Write(LogLevel.Error, template, value0);
-        Break();
+        Log.Write(LogLevel.Critical, template, value0);
+        End();
     }
 
     public static void Fail<T0, T1>(
@@ -38,8 +40,8 @@ public static class Checks
         where T0 : IUtf8SpanFormattable, allows ref struct
         where T1 : IUtf8SpanFormattable, allows ref struct
     {
-        Log.Write(LogLevel.Error, template, value0, value1);
-        Break();
+        Log.Write(LogLevel.Critical, template, value0, value1);
+        End();
     }
 
     public static void Fail<T0, T1, T2>(
@@ -51,8 +53,8 @@ public static class Checks
         where T1 : IUtf8SpanFormattable, allows ref struct
         where T2 : IUtf8SpanFormattable, allows ref struct
     {
-        Log.Write(LogLevel.Error, template, value0, value1, value2);
-        Break();
+        Log.Write(LogLevel.Critical, template, value0, value1, value2);
+        End();
     }
 
     public static void Fail<T0, T1, T2, T3>(
@@ -66,8 +68,8 @@ public static class Checks
         where T2 : IUtf8SpanFormattable, allows ref struct
         where T3 : IUtf8SpanFormattable, allows ref struct
     {
-        Log.Write(LogLevel.Error, template, value0, value1, value2, value3);
-        Break();
+        Log.Write(LogLevel.Critical, template, value0, value1, value2, value3);
+        End();
     }
 
     public static void Fail<T0, T1, T2, T3, T4>(
@@ -83,8 +85,8 @@ public static class Checks
         where T3 : IUtf8SpanFormattable, allows ref struct
         where T4 : IUtf8SpanFormattable, allows ref struct
     {
-        Log.Write(LogLevel.Error, template, value0, value1, value2, value3, value4);
-        Break();
+        Log.Write(LogLevel.Critical, template, value0, value1, value2, value3, value4);
+        End();
     }
 
     public static void Fail<T0, T1, T2, T3, T4, T5>(
@@ -102,15 +104,20 @@ public static class Checks
         where T4 : IUtf8SpanFormattable, allows ref struct
         where T5 : IUtf8SpanFormattable, allows ref struct
     {
-        Log.Write(LogLevel.Error, template, value0, value1, value2, value3, value4, value5);
-        Break();
+        Log.Write(LogLevel.Critical, template, value0, value1, value2, value3, value4, value5);
+        End();
     }
 
-    private static void Break()
+    private static void End()
     {
         if (Debugger.IsAttached)
         {
             Debugger.Break();
+        }
+
+        if (IsEndingTheGame)
+        {
+            Environment.FailFast(null);
         }
     }
 }

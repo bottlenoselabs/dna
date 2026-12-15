@@ -4,10 +4,10 @@ DNA Framework's collections keep unmanaged structs in an allocator's memory. Use
 
 | Collection | In place of .NET's | When it's full |
 | --- | --- | --- |
-| `ArrayFixed<T>` | `T[]`, with a count | Adds nothing, and fails a check |
+| `ArrayFixed<T>` | `T[]`, with a count | Fails a check, which ends the game |
 | `ArrayDynamic<T>` | `List<T>` | Grows to at least twice its size |
 | `Queue<T>` | `Queue<T>` | Grows to at least twice its size |
-| `Pool<T>` | A list of objects that other objects refer to | Adds nothing, and fails a check |
+| `Pool<T>` | A list of objects that other objects refer to | Fails a check, which ends the game |
 | `HashSet<T>` | `HashSet<T>` | Grows to at least twice its size |
 | `HashMap<TKey, TValue>` | `Dictionary<TKey, TValue>` | Grows to at least twice its size |
 
@@ -68,7 +68,7 @@ enemies.Destroy();
 
 - A handle is 8 bytes, so it's cheap to keep in other structs. A `default` one is no item, and `IsNone` is `true` for it.
 - Asking for an item that was removed, as in `enemies.Get(target)`, ends the game. Check with `Contains` first if the item may be gone.
-- A pool never moves its items and never grows. When it's full, `Add` gives a handle that's `IsNone`.
+- A pool never moves its items and never grows. When it's full, `Add` fails a check. In a build without checks, it gives a handle that's `IsNone`.
 - You can remove items in a `foreach` over the pool.
 - Only use a handle with the pool that gave it. Another pool of the same type can't always tell that it isn't its own.
 - A handle can be the key of a map or a set, such as `HashMap<Handle<Enemy>, int>`.

@@ -14,6 +14,7 @@ public sealed class GpuHandleTests : IDisposable
 
     public void Dispose()
     {
+        LogMessages.Release();
         Gpu.Shutdown();
         TestMemory.InitializeShared();
     }
@@ -71,7 +72,9 @@ public sealed class GpuHandleTests : IDisposable
         Assert.False(texture.IsAlive);
         Assert.False(timeline.IsAlive);
         Assert.False(commandPool.IsAlive);
+        LogMessages.Capture();
         _ = Assert.Throws<NullReferenceException>(() => copy.Size);
+        Assert.Contains("used after it was destroyed", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
     }
 
     [Fact]

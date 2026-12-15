@@ -14,11 +14,13 @@ internal static unsafe class LogMessages
     {
         Messages.Clear();
         Log.Writer = &Write;
+        Checks.IsEndingTheGame = false;
     }
 
     public static void Release()
     {
         Log.Writer = null;
+        Checks.IsEndingTheGame = true;
         Messages.Clear();
     }
 

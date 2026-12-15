@@ -20,7 +20,7 @@ public static unsafe partial class Log
         LogLevel level,
         ReadOnlySpan<byte> message)
     {
-        if (level < MinimumLevel)
+        if (level < MinimumLevel && level != LogLevel.Critical)
         {
             return;
         }
@@ -138,7 +138,7 @@ public static unsafe partial class Log
         where T4 : IUtf8SpanFormattable, allows ref struct
         where T5 : IUtf8SpanFormattable, allows ref struct
     {
-        if (level < MinimumLevel)
+        if (level < MinimumLevel && level != LogLevel.Critical)
         {
             return;
         }
