@@ -5,10 +5,10 @@ namespace bottlenoselabs.Dna.Games.Planet;
 
 internal struct PlanetClimate
 {
+    public const int DaysPerYear = 360;
+    public const int StepsPerDay = 40;
     public const int StepsPerYear = DaysPerYear * StepsPerDay;
 
-    private const int DaysPerYear = 360;
-    private const int StepsPerDay = 40;
     private const float SecondsPerYear = 31_557_600;
     private const float SecondsPerStep = SecondsPerYear / StepsPerYear;
 
@@ -37,26 +37,33 @@ internal struct PlanetClimate
 
     private readonly ArrayFixed<float> _heights;
     private readonly ArrayFixed<PlanetNeighbors> _neighbors;
-    private readonly ArrayFixed<float> _latitudes;
-    private readonly ArrayFixed<float> _sunlight;
+    private readonly ArrayFixed<Vector3> _centers;
     private ArrayFixed<float> _seaLevelTemperatures;
     private ArrayFixed<float> _nextSeaLevelTemperatures;
     private readonly ArrayFixed<float> _ice;
+    private readonly ArrayFixed<float> _iceOfDay;
     private int _stepOfYear;
 
     public PlanetClimate(ArrayFixed<float> heights)
     {
         _heights = heights;
         _neighbors = ArrayFixed.Create<PlanetNeighbors>(Memory.Allocator, PlanetGrid.CellCount);
-        _latitudes = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
-        _sunlight = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
+        _centers = ArrayFixed.Create<Vector3>(Memory.Allocator, PlanetGrid.CellCount);
         _seaLevelTemperatures = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
         _nextSeaLevelTemperatures = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
         _ice = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
+        _iceOfDay = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
         Fill();
     }
 
     public readonly ReadOnlySpan<float> Ice => _ice.AsSpan();
+
+    public readonly ReadOnlySpan<float> IceOfDay => _iceOfDay.AsSpan();
+
+    public readonly Vector3 GetSunDirection(float fractionOfStep)
+    {
+        return PlanetSun.GetDirection((_stepOfYear + fractionOfStep) / StepsPerDay);
+    }
 
     public readonly float GetTemperature(int cell)
     {
@@ -70,28 +77,26 @@ internal struct PlanetClimate
 
     public void Step()
     {
-        if (_stepOfYear % StepsPerDay == 0)
-        {
-            PlanetSunlight.Fill(_sunlight.AsSpan(), _latitudes.AsSpan(), (float)_stepOfYear / StepsPerYear);
-        }
-
+        var sunDirection = GetSunDirection(0.5f);
         ReadOnlySpan<float> heights = _heights.AsSpan();
         ReadOnlySpan<float> temperatures = _seaLevelTemperatures.AsSpan();
-        ReadOnlySpan<float> sunlight = _sunlight.AsSpan();
+        ReadOnlySpan<Vector3> centers = _centers.AsSpan();
         ReadOnlySpan<PlanetNeighbors> neighbors = _neighbors.AsSpan();
         var nextTemperatures = _nextSeaLevelTemperatures.AsSpan();
         var ice = _ice.AsSpan();
+        var iceOfDay = _iceOfDay.AsSpan();
         for (var cell = 0; cell < temperatures.Length; cell++)
         {
             var temperature = temperatures[cell];
             var isSea = heights[cell] == 0;
             var fractionReflected = float.Lerp(isSea ? FractionReflectedBySea : FractionReflectedByLand, FractionReflectedByIce, ice[cell]);
-            var watts = sunlight[cell] * (1 - fractionReflected);
+            var watts = PlanetSun.GetWatts(centers[cell], sunDirection) * (1 - fractionReflected);
             watts -= GetWattsToSpace(temperature);
             watts += GetWattsFromNeighbors(temperatures, neighbors[cell], temperature);
             var next = temperature + (watts * (isSea ? DegreesPerWattOfSea : DegreesPerWattOfLand));
             nextTemperatures[cell] = next;
             ice[cell] = GetIce(next, heights[cell]);
+            iceOfDay[cell] += (ice[cell] - iceOfDay[cell]) / StepsPerDay;
         }
 
         (_seaLevelTemperatures, _nextSeaLevelTemperatures) = (_nextSeaLevelTemperatures, _seaLevelTemperatures);
@@ -101,11 +106,11 @@ internal struct PlanetClimate
     public void Destroy()
     {
         _neighbors.Destroy();
-        _latitudes.Destroy();
-        _sunlight.Destroy();
+        _centers.Destroy();
         _seaLevelTemperatures.Destroy();
         _nextSeaLevelTemperatures.Destroy();
         _ice.Destroy();
+        _iceOfDay.Destroy();
     }
 
     private static float GetWattsToSpace(float temperature)
@@ -135,14 +140,15 @@ internal struct PlanetClimate
     {
         for (var cell = 0; cell < PlanetGrid.CellCount; cell++)
         {
-            var sineOfLatitude = PlanetGrid.GetCenter(cell).Y;
+            var center = PlanetGrid.GetCenter(cell);
+            var sineOfLatitude = center.Y;
             var temperature = FirstTemperatureAtEquator - (FirstDegreesLostAtPoles * sineOfLatitude * sineOfLatitude);
             _ = _neighbors.Add(PlanetGrid.GetNeighbors(cell));
-            _ = _latitudes.Add(MathF.Asin(sineOfLatitude));
-            _ = _sunlight.Add(0);
+            _ = _centers.Add(center);
             _ = _seaLevelTemperatures.Add(temperature);
             _ = _nextSeaLevelTemperatures.Add(temperature);
             _ = _ice.Add(GetIce(temperature, _heights[cell]));
+            _ = _iceOfDay.Add(_ice[cell]);
         }
     }
 }

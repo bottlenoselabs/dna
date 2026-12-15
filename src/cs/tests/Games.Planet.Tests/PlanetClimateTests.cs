@@ -68,6 +68,29 @@ public sealed class PlanetClimateTests : IDisposable
         Assert.InRange(lastAverage - firstAverage, -1, 1);
     }
 
+    [Fact]
+    public void LandWarmsAndCoolsMoreThanSeaInADay()
+    {
+        var cells = GetCells(-0.2f, 0.2f).ToArray();
+        var coldest = cells.Select(cell => _climate.GetTemperature(cell)).ToArray();
+        var warmest = coldest.ToArray();
+        for (var step = 0; step < PlanetClimate.StepsPerDay; step++)
+        {
+            _climate.Step();
+            for (var index = 0; index < cells.Length; index++)
+            {
+                var temperature = _climate.GetTemperature(cells[index]);
+                coldest[index] = Math.Min(coldest[index], temperature);
+                warmest[index] = Math.Max(warmest[index], temperature);
+            }
+        }
+
+        var land = cells.Select((cell, index) => (cell, index)).Where(pair => _heights[pair.cell] > 0).Average(pair => warmest[pair.index] - coldest[pair.index]);
+        var sea = cells.Select((cell, index) => (cell, index)).Where(pair => _heights[pair.cell] == 0).Average(pair => warmest[pair.index] - coldest[pair.index]);
+        Assert.True(land > 2 * sea);
+        Assert.True(land > 0.5f);
+    }
+
     private void Step(int count)
     {
         for (var step = 0; step < count; step++)

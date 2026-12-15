@@ -7,8 +7,10 @@ namespace bottlenoselabs.Dna.Games.Planet;
 internal struct Globe
 {
     public Matrix4x4 WorldToScreen;
-    public Vector4 LightDirection;
+    public Vector4 SunDirection;
+    public float FractionOfAverageDaylight;
     public ulong Tiles;
     public ulong Heights;
     public ulong Ice;
+    public ulong IceOfDay;
 }

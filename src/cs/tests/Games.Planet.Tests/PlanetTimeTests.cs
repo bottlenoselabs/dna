@@ -6,11 +6,11 @@ namespace bottlenoselabs.Dna.Games.Planet.Tests;
 public sealed class PlanetTimeTests
 {
     [Fact]
-    public void AYearTakesAMinute()
+    public void ADayTakesTenSecondsAtNormalSpeed()
     {
         var clock = PlanetTime.CreateClock();
 
-        Assert.Equal(PlanetClimate.StepsPerYear, clock.StepsPerSecond * 60);
+        Assert.Equal(PlanetClimate.StepsPerDay, clock.StepsPerSecond * 10);
     }
 
     [Fact]
@@ -30,11 +30,14 @@ public sealed class PlanetTimeTests
     {
         var clock = PlanetTime.CreateClock();
 
+        Press(ref clock, Key.Digit4);
+        Assert.Equal(240, clock.Speed);
+
         Press(ref clock, Key.Digit3);
-        Assert.Equal(16, clock.Speed);
+        Assert.Equal(60, clock.Speed);
 
         Press(ref clock, Key.Digit2);
-        Assert.Equal(4, clock.Speed);
+        Assert.Equal(5, clock.Speed);
 
         Press(ref clock, Key.Digit1);
         Assert.Equal(1, clock.Speed);

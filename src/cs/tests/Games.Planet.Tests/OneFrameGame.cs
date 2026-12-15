@@ -15,13 +15,21 @@ internal struct OneFrameGame : IGame
         var planet = Planet.Create(1);
         var picture = PlanetPicture.Create(planet);
         var camera = new PlanetCamera();
+        var clock = PlanetTime.CreateClock();
+        clock.Speed = 240;
+        var daylight = new PlanetDaylight();
+        daylight.Update(
+            planet,
+            clock,
+            TimeSpan.FromSeconds(1));
         if (Game.BeginFrame(out var frame) && frame.TryGetRenderTarget(out var renderTarget))
         {
             picture.Draw(
                 frame.Commands,
                 renderTarget,
                 camera,
-                planet);
+                planet,
+                daylight);
             frame.End();
             Gpu.WaitIdle();
             renderTarget.ReadPixels(Pixels);

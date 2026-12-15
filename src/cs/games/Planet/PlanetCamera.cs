@@ -12,8 +12,6 @@ internal struct PlanetCamera
     private const float FarthestDistance = 6;
     private const float ZoomPerNotch = 0.9f;
 
-    private static readonly Vector3 LightFromCamera = Vector3.Normalize(new Vector3(-0.5f, 0.6f, 0.8f));
-
     private float _turn;
     private float _tilt;
     private float _distance;
@@ -24,8 +22,6 @@ internal struct PlanetCamera
         _tilt = 0.4f;
         _distance = 3;
     }
-
-    public readonly Vector3 LightDirection => Vector3.Transform(LightFromCamera, Quaternion.Inverse(Rotation));
 
     private readonly Quaternion Rotation => Quaternion.CreateFromAxisAngle(Vector3.UnitX, _tilt) * Quaternion.CreateFromAxisAngle(Vector3.UnitY, _turn);
 
