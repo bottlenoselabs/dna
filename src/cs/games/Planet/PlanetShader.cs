@@ -99,14 +99,16 @@ internal static class PlanetShader
             }
 
             const float3 snow = float3(0.8, 0.85, 0.9);
-            const float shade = 0.25;
+            const float nightLight = 0.03;
+            const float leastAverageLight = 0.25;
             float average = globe.fractionOfAverageDaylight;
             float ice = mix(globe.ice[tileIndex], globe.iceOfDay[tileIndex], average);
             float3 ground = mix(getGroundColor(height), snow, ice);
             float3 sunDirection = globe.sunDirection.xyz;
             float now = saturate(dot(normal, sunDirection));
             float light = mix(now, getDaylight(normal, sunDirection), average);
-            float3 color = ground * mix(shade, 1, light);
+            float leastLight = mix(nightLight, leastAverageLight, average);
+            float3 color = ground * mix(leastLight, 1, light);
 
             Rasterized rasterized;
             rasterized.position = globe.worldToScreen * float4(position, 1);
