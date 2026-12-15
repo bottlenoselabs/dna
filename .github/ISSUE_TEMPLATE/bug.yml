@@ -3,16 +3,16 @@ description: Something in DNA doesn't work as it should.
 labels: [bug]
 body:
   - type: textarea
-    id: what-happened
+    id: problem
     attributes:
-      label: What happened
+      label: Problem
       description: What you saw, such as an error, a crash or a wrong result.
     validations:
       required: true
   - type: textarea
     id: expected
     attributes:
-      label: What you expected
+      label: What is expected
     validations:
       required: true
   - type: textarea
@@ -62,10 +62,3 @@ body:
       label: Logs
       description: Build output, the game's log or a crash report, if there is one.
       render: text
-  - type: checkboxes
-    id: ai
-    attributes:
-      label: AI
-      options:
-        - label: I wrote this issue myself, following [how we use AI](https://github.com/bottlenoselabs/dna/blob/main/docs/ai.md).
-          required: true
