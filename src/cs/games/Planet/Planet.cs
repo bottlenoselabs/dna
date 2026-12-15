@@ -24,6 +24,12 @@ internal struct Planet
         };
     }
 
+    public readonly long StepCount => _climate.StepCount;
+
+    public readonly float AverageTemperature => _climate.AverageTemperature;
+
+    public readonly float FractionOfIce => _climate.FractionOfIce;
+
     public readonly Vector3 GetSunDirection(float fractionOfStep)
     {
         return _climate.GetSunDirection(fractionOfStep);

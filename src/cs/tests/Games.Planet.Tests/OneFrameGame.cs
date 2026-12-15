@@ -13,15 +13,30 @@ internal struct OneFrameGame : IGame
     public static int Run()
     {
         var planet = Planet.Create(1);
-        var picture = PlanetPicture.Create(planet);
+        var pictureResult = PlanetPicture.Create(planet);
+        if (pictureResult.IsError)
+        {
+            Log.Error("The planet couldn't be drawn: {0}"u8, pictureResult.Error);
+            planet.Destroy();
+            return 1;
+        }
+
+        var picture = pictureResult.Value;
         var camera = new PlanetCamera();
         var clock = PlanetTime.CreateClock();
         clock.Speed = 240;
         var daylight = new PlanetDaylight();
+        var text = PlanetText.Create();
+        var numbers = PlanetNumbers.Create();
         daylight.Update(
             planet,
             clock,
             TimeSpan.FromSeconds(1));
+        numbers.Write(
+            text,
+            planet,
+            clock,
+            camera.LookingAt);
         if (Game.BeginFrame(out var frame) && frame.TryGetRenderTarget(out var renderTarget))
         {
             picture.Draw(
@@ -29,7 +44,8 @@ internal struct OneFrameGame : IGame
                 renderTarget,
                 camera,
                 planet,
-                daylight);
+                daylight,
+                text);
             frame.End();
             Gpu.WaitIdle();
             renderTarget.ReadPixels(Pixels);

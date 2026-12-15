@@ -10,10 +10,20 @@ internal struct PlanetGame : IGame
     public static int Run()
     {
         var planet = Planet.Create(Seed);
-        var picture = PlanetPicture.Create(planet);
+        var pictureResult = PlanetPicture.Create(planet);
+        if (pictureResult.IsError)
+        {
+            Log.Error("The planet couldn't be drawn: {0}"u8, pictureResult.Error);
+            planet.Destroy();
+            return 1;
+        }
+
+        var picture = pictureResult.Value;
         var camera = new PlanetCamera();
         var clock = PlanetTime.CreateClock();
         var daylight = new PlanetDaylight();
+        var text = PlanetText.Create();
+        var numbers = PlanetNumbers.Create();
         var screenHeight = 1;
 
         while (Game.BeginFrame(out var frame))
@@ -40,6 +50,13 @@ internal struct PlanetGame : IGame
                 clock,
                 frame.ElapsedTime);
 
+            text.Clear();
+            numbers.Write(
+                text,
+                planet,
+                clock,
+                camera.LookingAt);
+
             if (frame.TryGetRenderTarget(out var renderTarget))
             {
                 screenHeight = renderTarget.Height;
@@ -48,7 +65,8 @@ internal struct PlanetGame : IGame
                     renderTarget,
                     camera,
                     planet,
-                    daylight);
+                    daylight,
+                    text);
             }
 
             frame.End();

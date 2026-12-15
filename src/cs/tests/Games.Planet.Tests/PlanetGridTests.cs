@@ -48,13 +48,9 @@ public sealed class PlanetGridTests
         var largest = 0.0;
         for (var cell = 0; cell < PlanetGrid.CellCount; cell++)
         {
-            var bottomLeft = PlanetGrid.GetDirection(cell, 0, 0);
-            var topRight = PlanetGrid.GetDirection(cell, 1, 1);
-            var bottomRight = PlanetGrid.GetDirection(cell, 1, 0);
-            var topLeft = PlanetGrid.GetDirection(cell, 0, 1);
-            var normal = Vector3.Cross(topRight - bottomLeft, topLeft - bottomRight);
+            var normal = Vector3.Cross(PlanetGrid.GetDirection(cell, 1, 1) - PlanetGrid.GetDirection(cell, 0, 0), PlanetGrid.GetDirection(cell, 0, 1) - PlanetGrid.GetDirection(cell, 1, 0));
             Assert.True(Vector3.Dot(normal, PlanetGrid.GetCenter(cell)) > 0);
-            var area = normal.Length() / 2.0;
+            var area = (double)PlanetGrid.GetArea(cell);
             total += area;
             smallest = Math.Min(smallest, area);
             largest = Math.Max(largest, area);
