@@ -41,6 +41,15 @@ internal static class PlanetGrid
         return (index * CellsPerSide) + (row * CellsPerEdge) + column;
     }
 
+    public static float GetArea(int cell)
+    {
+        var bottomLeft = GetDirection(cell, 0, 0);
+        var bottomRight = GetDirection(cell, 1, 0);
+        var topRight = GetDirection(cell, 1, 1);
+        var topLeft = GetDirection(cell, 0, 1);
+        return Vector3.Cross(topRight - bottomLeft, topLeft - bottomRight).Length() / 2;
+    }
+
     public static PlanetNeighbors GetNeighbors(int cell)
     {
         return new PlanetNeighbors

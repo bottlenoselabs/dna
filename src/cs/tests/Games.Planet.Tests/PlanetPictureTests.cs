@@ -21,7 +21,7 @@ public sealed class PlanetPictureTests
 
         const int middleX = OneFrameGame.Width / 2;
         const int middleY = OneFrameGame.Height / 2;
-        Assert.True(IsSpace(5, 5));
+        Assert.True(IsSpace(5, OneFrameGame.Height - 5));
         Assert.False(IsSpace(middleX, middleY));
         var halfWidth = Enumerable.Range(0, OneFrameGame.Width).Count(static x => !IsSpace(x, middleY)) / 2;
         var halfHeight = Enumerable.Range(0, OneFrameGame.Height).Count(static y => !IsSpace(middleX, y)) / 2;
@@ -29,6 +29,14 @@ public sealed class PlanetPictureTests
         Assert.InRange(halfWidth - halfHeight, -8, 8);
         Assert.Contains(Enumerable.Range(0, OneFrameGame.Height), static y => IsSnow(middleX, y));
         Assert.DoesNotContain(Enumerable.Range(middleY, middleY), static y => IsSnow(middleX, y));
+        var textPixels = Enumerable.Range(0, 100).Sum(static y => Enumerable.Range(0, 200).Count(x => IsText(x, y)));
+        Assert.InRange(textPixels, 200, 10000);
+    }
+
+    private static bool IsText(int x, int y)
+    {
+        var pixel = OneFrameGame.Pixels.AsSpan(((y * OneFrameGame.Width) + x) * 4, 4);
+        return pixel[0] > 220 && pixel[1] > 220 && pixel[2] > 220;
     }
 
     private static bool IsSnow(int x, int y)
@@ -41,8 +49,8 @@ public sealed class PlanetPictureTests
 
     private static bool IsSpace(int x, int y)
     {
-        var first = OneFrameGame.Pixels.AsSpan(0, 4);
-        return OneFrameGame.Pixels.AsSpan(((y * OneFrameGame.Width) + x) * 4, 4).SequenceEqual(first);
+        var space = OneFrameGame.Pixels.AsSpan((OneFrameGame.Height - 1) * OneFrameGame.Width * 4, 4);
+        return OneFrameGame.Pixels.AsSpan(((y * OneFrameGame.Width) + x) * 4, 4).SequenceEqual(space);
     }
 
     private static void InitializeGpuOrSkip()

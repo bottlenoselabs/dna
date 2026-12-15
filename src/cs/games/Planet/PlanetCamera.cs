@@ -23,6 +23,8 @@ internal struct PlanetCamera
         _distance = 3;
     }
 
+    public readonly Vector3 LookingAt => Vector3.Transform(Vector3.UnitZ, Quaternion.Inverse(Rotation));
+
     private readonly Quaternion Rotation => Quaternion.CreateFromAxisAngle(Vector3.UnitX, _tilt) * Quaternion.CreateFromAxisAngle(Vector3.UnitY, _turn);
 
     public void Handle(in InputEvent inputEvent, int screenHeight)

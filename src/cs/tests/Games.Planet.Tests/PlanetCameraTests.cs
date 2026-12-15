@@ -43,6 +43,20 @@ public sealed class PlanetCameraTests
         Assert.Equal((Height / 2) + 5, pixel.Y, 1f);
     }
 
+    [Fact]
+    public void ThePlaceTheCameraLooksAtIsInTheMiddleOfTheScreen()
+    {
+        var camera = new PlanetCamera();
+        Handle(ref camera, InputEventType.MouseButtonDown);
+        Handle(ref camera, InputEventType.MouseMove);
+
+        var pixel = Project(camera, camera.LookingAt);
+
+        Assert.Equal(Width / 2, pixel.X, 0.5f);
+        Assert.Equal(Height / 2, pixel.Y, 0.5f);
+        Assert.Equal(1, camera.LookingAt.Length(), 0.001f);
+    }
+
     [Theory]
     [InlineData(1000)]
     [InlineData(-1000)]

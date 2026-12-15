@@ -38,6 +38,7 @@ internal struct PlanetClimate
     private readonly ArrayFixed<float> _heights;
     private readonly ArrayFixed<PlanetNeighbors> _neighbors;
     private readonly ArrayFixed<Vector3> _centers;
+    private readonly ArrayFixed<float> _shares;
     private ArrayFixed<float> _seaLevelTemperatures;
     private ArrayFixed<float> _nextSeaLevelTemperatures;
     private readonly ArrayFixed<float> _ice;
@@ -49,12 +50,20 @@ internal struct PlanetClimate
         _heights = heights;
         _neighbors = ArrayFixed.Create<PlanetNeighbors>(Memory.Allocator, PlanetGrid.CellCount);
         _centers = ArrayFixed.Create<Vector3>(Memory.Allocator, PlanetGrid.CellCount);
+        _shares = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
         _seaLevelTemperatures = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
         _nextSeaLevelTemperatures = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
         _ice = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
         _iceOfDay = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
         Fill();
+        Measure();
     }
+
+    public long StepCount { get; private set; }
+
+    public float AverageTemperature { get; private set; }
+
+    public float FractionOfIce { get; private set; }
 
     public readonly ReadOnlySpan<float> Ice => _ice.AsSpan();
 
@@ -101,12 +110,18 @@ internal struct PlanetClimate
 
         (_seaLevelTemperatures, _nextSeaLevelTemperatures) = (_nextSeaLevelTemperatures, _seaLevelTemperatures);
         _stepOfYear = (_stepOfYear + 1) % StepsPerYear;
+        StepCount++;
+        if (_stepOfYear % StepsPerDay == 0)
+        {
+            Measure();
+        }
     }
 
     public void Destroy()
     {
         _neighbors.Destroy();
         _centers.Destroy();
+        _shares.Destroy();
         _seaLevelTemperatures.Destroy();
         _nextSeaLevelTemperatures.Destroy();
         _ice.Destroy();
@@ -136,8 +151,30 @@ internal struct PlanetClimate
         return Math.Clamp((firstIce - temperature) / (firstIce - AllIsFrozen), 0, 1);
     }
 
+    private void Measure()
+    {
+        ReadOnlySpan<float> shares = _shares.AsSpan();
+        ReadOnlySpan<float> ice = _ice.AsSpan();
+        var temperature = 0f;
+        var fractionOfIce = 0f;
+        for (var cell = 0; cell < shares.Length; cell++)
+        {
+            temperature += shares[cell] * GetTemperature(cell);
+            fractionOfIce += shares[cell] * ice[cell];
+        }
+
+        AverageTemperature = temperature;
+        FractionOfIce = fractionOfIce;
+    }
+
     private readonly void Fill()
     {
+        var totalArea = 0f;
+        for (var cell = 0; cell < PlanetGrid.CellCount; cell++)
+        {
+            totalArea += PlanetGrid.GetArea(cell);
+        }
+
         for (var cell = 0; cell < PlanetGrid.CellCount; cell++)
         {
             var center = PlanetGrid.GetCenter(cell);
@@ -145,6 +182,7 @@ internal struct PlanetClimate
             var temperature = FirstTemperatureAtEquator - (FirstDegreesLostAtPoles * sineOfLatitude * sineOfLatitude);
             _ = _neighbors.Add(PlanetGrid.GetNeighbors(cell));
             _ = _centers.Add(center);
+            _ = _shares.Add(PlanetGrid.GetArea(cell) / totalArea);
             _ = _seaLevelTemperatures.Add(temperature);
             _ = _nextSeaLevelTemperatures.Add(temperature);
             _ = _ice.Add(GetIce(temperature, _heights[cell]));

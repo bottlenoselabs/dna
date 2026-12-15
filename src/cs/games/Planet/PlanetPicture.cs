@@ -20,6 +20,7 @@ internal struct PlanetPicture
     private GpuHeap _heap;
     private GpuRenderPipeline _pipeline;
     private DepthTexture _depthTexture;
+    private PlanetTextPicture _textPicture;
     private long _drawCount;
 
     public static PlanetPicture Create(in Planet planet)
@@ -39,7 +40,8 @@ internal struct PlanetPicture
         return new PlanetPicture
         {
             _heap = heap,
-            _pipeline = Gpu.CreateRenderPipeline(pipelineOptions).Value
+            _pipeline = Gpu.CreateRenderPipeline(pipelineOptions).Value,
+            _textPicture = PlanetTextPicture.Create()
         };
     }
 
@@ -48,7 +50,8 @@ internal struct PlanetPicture
         GpuTexture renderTarget,
         in PlanetCamera camera,
         in Planet planet,
-        in PlanetDaylight daylight)
+        in PlanetDaylight daylight,
+        in PlanetText text)
     {
         var slot = _drawCount % FramesInFlight;
         var globeOffset = slot * GlobeSize;
@@ -76,6 +79,10 @@ internal struct PlanetPicture
         commands.BeginRenderPass(renderPass);
         commands.BindPipeline(_pipeline);
         commands.Draw(_heap.GpuAddressAt(globeOffset), PlanetGrid.CellCount * VerticesPerTile);
+        _textPicture.Draw(
+            commands,
+            renderTarget,
+            text);
         commands.EndRenderPass();
     }
 

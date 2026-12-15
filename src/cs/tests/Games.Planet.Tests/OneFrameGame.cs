@@ -18,10 +18,17 @@ internal struct OneFrameGame : IGame
         var clock = PlanetTime.CreateClock();
         clock.Speed = 240;
         var daylight = new PlanetDaylight();
+        var text = PlanetText.Create();
+        var numbers = PlanetNumbers.Create();
         daylight.Update(
             planet,
             clock,
             TimeSpan.FromSeconds(1));
+        numbers.Write(
+            text,
+            planet,
+            clock,
+            camera.LookingAt);
         if (Game.BeginFrame(out var frame) && frame.TryGetRenderTarget(out var renderTarget))
         {
             picture.Draw(
@@ -29,7 +36,8 @@ internal struct OneFrameGame : IGame
                 renderTarget,
                 camera,
                 planet,
-                daylight);
+                daylight,
+                text);
             frame.End();
             Gpu.WaitIdle();
             renderTarget.ReadPixels(Pixels);

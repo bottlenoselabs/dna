@@ -25,6 +25,30 @@ public sealed class PlanetClimateTests : IDisposable
     }
 
     [Fact]
+    public void TheAveragesGiveEachCellItsShareOfTheArea()
+    {
+        var totalArea = Enumerable.Range(0, PlanetGrid.CellCount).Sum(static cell => (double)PlanetGrid.GetArea(cell));
+        var temperature = Enumerable.Range(0, PlanetGrid.CellCount).Sum(cell => PlanetGrid.GetArea(cell) * _climate.GetTemperature(cell)) / totalArea;
+        var ice = Enumerable.Range(0, PlanetGrid.CellCount).Sum(cell => PlanetGrid.GetArea(cell) * _climate.Ice[cell]) / totalArea;
+
+        Assert.Equal(temperature, _climate.AverageTemperature, 0.01);
+        Assert.Equal(ice, _climate.FractionOfIce, 0.001);
+    }
+
+    [Fact]
+    public void TheAveragesChangeOnceADay()
+    {
+        var first = _climate.AverageTemperature;
+
+        Step(PlanetClimate.StepsPerDay - 1);
+        Assert.Equal(first, _climate.AverageTemperature);
+
+        Step(1);
+        Assert.NotEqual(first, _climate.AverageTemperature);
+        Assert.Equal(PlanetClimate.StepsPerDay, _climate.StepCount);
+    }
+
+    [Fact]
     public void SpreadingHeatNeitherMakesNorLosesAny()
     {
         Step(100);
