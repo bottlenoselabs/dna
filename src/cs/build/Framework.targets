@@ -69,6 +69,25 @@
     <LinkerArg Include="-framework Carbon" />
   </ItemGroup>
 
+  <ItemGroup Condition=" '$(PublishAot)' == 'true' AND '$(GpuApi)' == 'Vulkan' AND $([MSBuild]::IsOSPlatform('Windows')) ">
+    <DirectPInvoke Include="vulkan-1.dll" />
+    <NativeLibrary Include="$(VULKAN_SDK)/Lib/vulkan-1.lib" />
+  </ItemGroup>
+
+  <ItemGroup Condition=" '$(PublishAot)' == 'true' AND '$(GpuApi)' == 'Vulkan' AND $([MSBuild]::IsOSPlatform('Linux')) ">
+    <DirectPInvoke Include="libvulkan.so.1" />
+    <LinkerArg Include="-l:libvulkan.so.1" />
+  </ItemGroup>
+
+  <ItemGroup Condition=" '$(PublishAot)' == 'true' AND '$(GpuApi)' == 'Vulkan' AND $([MSBuild]::IsOSPlatform('OSX')) ">
+    <DirectPInvoke Include="/opt/homebrew/lib/libvulkan.1.dylib" />
+    <LinkerArg Include="/opt/homebrew/lib/libvulkan.1.dylib" />
+  </ItemGroup>
+
+  <Target Name="_CheckVulkanSdk" BeforeTargets="PrepareForPublish" Condition=" '$(PublishAot)' == 'true' AND '$(GpuApi)' == 'Vulkan' AND $([MSBuild]::IsOSPlatform('Windows')) ">
+    <Error Condition=" '$(VULKAN_SDK)' == '' OR !Exists('$(VULKAN_SDK)/Lib/vulkan-1.lib') " Text="Publishing with Vulkan on Windows links vulkan-1.lib from the Vulkan SDK: install it from https://vulkan.lunarg.com, so that VULKAN_SDK is set" />
+  </Target>
+
   <ItemGroup>
     <CompilerVisibleProperty Include="IsEnabledChecks" />
     <CompilerVisibleProperty Include="ProjectDir" />

@@ -105,6 +105,15 @@ jobs:
       - name: "Test with Vulkan"
         run: dotnet test --project ./src/cs/tests/Dna.Framework.Tests --no-build -p:GpuApi=Vulkan
 
+      - name: "Publish the Triangle with Vulkan"
+        run: |
+          dotnet publish ./src/cs/examples/Triangle --nologo --verbosity minimal -p:GpuApi=Vulkan
+          ldd artifacts/publish/Examples.Triangle/release/Examples.Triangle | grep libvulkan.so.1
+
+      - name: "Play the published Triangle with Vulkan"
+        timeout-minutes: 2
+        run: .github/scripts/play-test.sh "Triangle with Vulkan" artifacts/publish/Examples.Triangle/release/Examples.Triangle
+
   play-test-job:
     name: "Play test: ${{ matrix.os }}"
     strategy:
