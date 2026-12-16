@@ -5,8 +5,8 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal struct MemoryAllocatorState
 {
-    public Handle<MemoryBudgetState> Budget;
-    public Handle<MemoryAllocatorState> Source;
+    public Id<MemoryBudgetState> Budget;
+    public Id<MemoryAllocatorState> Source;
     public uint ParentId;
     public StringName Name;
     public MemoryLock Lock;

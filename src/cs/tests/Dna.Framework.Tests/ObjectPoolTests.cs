@@ -8,7 +8,7 @@ public sealed class ObjectPoolTests
     private const int RepeatCount = 1000;
 
     [Fact]
-    public void AHandleFindsItsItemUntilItIsRemoved()
+    public void AnIdFindsItsItemUntilItIsRemoved()
     {
         var pool = ObjectPool.Create<int>(Memory.Allocator, 4);
         var first = pool.Add(1);
@@ -28,7 +28,7 @@ public sealed class ObjectPoolTests
     }
 
     [Fact]
-    public void AnOldHandleDoesntFindTheItemThatTookItsPlace()
+    public void AnOldIdDoesntFindTheItemThatTookItsPlace()
     {
         var pool = ObjectPool.Create<int>(Memory.Allocator, 1);
         var old = pool.Add(1);
@@ -44,11 +44,11 @@ public sealed class ObjectPoolTests
     }
 
     [Fact]
-    public void AHandleOfABiggerPoolIsntFound()
+    public void AnIdOfABiggerPoolIsntFound()
     {
         var small = ObjectPool.Create<int>(Memory.Allocator, 1);
         var big = ObjectPool.Create<int>(Memory.Allocator, 100);
-        var last = default(Handle<int>);
+        var last = default(Id<int>);
         for (var i = 0; i < 100; i++)
         {
             last = big.Add(i);
@@ -61,7 +61,7 @@ public sealed class ObjectPoolTests
     }
 
     [Fact]
-    public void ForeachGivesEachItemAndItsHandle()
+    public void ForeachGivesEachItemAndItsId()
     {
         var pool = ObjectPool.Create<int>(Memory.Allocator, 4);
         var first = pool.Add(1);
@@ -71,7 +71,7 @@ public sealed class ObjectPoolTests
 
         foreach (var entry in pool)
         {
-            Assert.True(entry.Handle == first || entry.Handle == third);
+            Assert.True(entry.Id == first || entry.Id == third);
             entry.Value += 10;
         }
 
@@ -93,7 +93,7 @@ public sealed class ObjectPoolTests
         {
             if (entry.Value % 2 == 0)
             {
-                Assert.True(pool.Remove(entry.Handle));
+                Assert.True(pool.Remove(entry.Id));
             }
         }
 
@@ -109,7 +109,7 @@ public sealed class ObjectPoolTests
     }
 
     [Fact]
-    public void AClearedPoolHasRoomAndOldHandlesArentFound()
+    public void AClearedPoolHasRoomAndOldIdsArentFound()
     {
         var pool = ObjectPool.Create<int>(Memory.Allocator, 2);
         var first = pool.Add(1);
@@ -128,10 +128,10 @@ public sealed class ObjectPoolTests
     }
 
     [Fact]
-    public void AHandleCanBeAKey()
+    public void AnIdCanBeAKey()
     {
         var pool = ObjectPool.Create<int>(Memory.Allocator, 2);
-        var names = HashMap.Create<Handle<int>, int>(Memory.Allocator);
+        var names = HashMap.Create<Id<int>, int>(Memory.Allocator);
         var old = pool.Add(1);
         Assert.True(names.Set(old, 10));
         Assert.True(pool.Remove(old));
@@ -176,7 +176,7 @@ public sealed class ObjectPoolTests
         foreach (var entry in pool)
         {
             sum -= entry.Value;
-            _ = pool.Remove(entry.Handle);
+            _ = pool.Remove(entry.Id);
         }
 
         return sum + pool.Count;

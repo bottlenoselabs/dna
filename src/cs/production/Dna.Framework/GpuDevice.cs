@@ -143,15 +143,15 @@ public static class GpuDevice
             GpuAddress = (ulong)ObjectiveC.Send(buffer, Selectors.GpuAddress),
             Size = size
         };
-        var handle = Add(Heaps, state);
-        if (handle.IsNone)
+        var id = Add(Heaps, state);
+        if (id.IsNone)
         {
             Objects.Release(buffer);
             return Error.Create(ErrorCode.OutOfRange, "There can be {0} GPU heaps at most."u8, MaximumHeapCount);
         }
 
         AddAllocation(buffer);
-        return new GpuHeap(handle);
+        return new GpuHeap(id);
     }
 
     public static Result<GpuTexture> CreateRenderTexture(
@@ -228,14 +228,14 @@ public static class GpuDevice
             return new Error(ErrorCode.NativeFunctionFailed, "Metal couldn't create a shared event for a timeline."u8);
         }
 
-        var handle = Add(Timelines, new GpuTimelineState { SharedEvent = sharedEvent });
-        if (handle.IsNone)
+        var id = Add(Timelines, new GpuTimelineState { SharedEvent = sharedEvent });
+        if (id.IsNone)
         {
             Objects.Release(sharedEvent);
             return Error.Create(ErrorCode.OutOfRange, "There can be {0} GPU timelines at most."u8, MaximumTimelineCount);
         }
 
-        return new GpuTimeline(handle);
+        return new GpuTimeline(id);
     }
 
     public static Result<GpuCommandPool> CreateCommandPool()
@@ -255,10 +255,10 @@ public static class GpuDevice
             CommandBuffer = commandBuffer,
             ArgumentTable = argumentTable
         };
-        var handle = isCreated ? Add(CommandPools, state) : default;
-        if (!handle.IsNone)
+        var id = isCreated ? Add(CommandPools, state) : default;
+        if (!id.IsNone)
         {
-            return new GpuCommandPool(handle);
+            return new GpuCommandPool(id);
         }
 
         Objects.Release(argumentTable);
@@ -296,13 +296,13 @@ public static class GpuDevice
             Texture = texture,
             Drawable = retainedDrawable
         };
-        var handle = Add(Textures, state);
-        if (handle.IsNone)
+        var id = Add(Textures, state);
+        if (id.IsNone)
         {
             Objects.Release(retainedDrawable);
         }
 
-        return new GpuSwapchainFrame(handle);
+        return new GpuSwapchainFrame(id);
     }
 
     public static void Submit(
@@ -331,16 +331,16 @@ public static class GpuDevice
 
     internal static bool Remove<T>(
         ObjectPool<T> pool,
-        Handle<T> handle,
+        Id<T> id,
         out T state)
         where T : unmanaged
     {
         _lock.Enter();
-        var isRemoved = pool.IsAlive && pool.Contains(handle);
-        state = isRemoved ? pool.Get(handle) : default;
+        var isRemoved = pool.IsAlive && pool.Contains(id);
+        state = isRemoved ? pool.Get(id) : default;
         if (isRemoved)
         {
-            _ = pool.Remove(handle);
+            _ = pool.Remove(id);
         }
 
         _lock.Exit();
@@ -388,24 +388,24 @@ public static class GpuDevice
             return new Error(ErrorCode.OutOfMemory, "The GPU has no memory left for a texture of that size."u8);
         }
 
-        var handle = Add(Textures, new GpuTextureState { Texture = texture });
-        if (handle.IsNone)
+        var id = Add(Textures, new GpuTextureState { Texture = texture });
+        if (id.IsNone)
         {
             Objects.Release(texture);
             return Error.Create(ErrorCode.OutOfRange, "There can be {0} GPU textures at most."u8, MaximumTextureCount);
         }
 
         AddAllocation(texture);
-        return new GpuTexture(handle);
+        return new GpuTexture(id);
     }
 
-    private static Handle<T> Add<T>(ObjectPool<T> pool, in T state)
+    private static Id<T> Add<T>(ObjectPool<T> pool, in T state)
         where T : unmanaged
     {
         _lock.Enter();
-        var handle = pool.Add(state);
+        var id = pool.Add(state);
         _lock.Exit();
-        return handle;
+        return id;
     }
 
     private static bool CreatePools(out Error error)
@@ -428,7 +428,7 @@ public static class GpuDevice
         {
             foreach (var entry in CommandPools)
             {
-                new GpuCommandPool(entry.Handle).Destroy();
+                new GpuCommandPool(entry.Id).Destroy();
             }
         }
 
@@ -436,7 +436,7 @@ public static class GpuDevice
         {
             foreach (var entry in Timelines)
             {
-                new GpuTimeline(entry.Handle).Destroy();
+                new GpuTimeline(entry.Id).Destroy();
             }
         }
 
@@ -444,7 +444,7 @@ public static class GpuDevice
         {
             foreach (var entry in ComputePipelines)
             {
-                new GpuComputePipeline(entry.Handle).Destroy();
+                new GpuComputePipeline(entry.Id).Destroy();
             }
         }
 
@@ -452,7 +452,7 @@ public static class GpuDevice
         {
             foreach (var entry in RenderPipelines)
             {
-                new GpuRenderPipeline(entry.Handle).Destroy();
+                new GpuRenderPipeline(entry.Id).Destroy();
             }
         }
 
@@ -462,11 +462,11 @@ public static class GpuDevice
             {
                 if (entry.Value.Drawable != 0)
                 {
-                    new GpuSwapchainFrame(entry.Handle).Release();
+                    new GpuSwapchainFrame(entry.Id).Release();
                 }
                 else
                 {
-                    new GpuTexture(entry.Handle).Destroy();
+                    new GpuTexture(entry.Id).Destroy();
                 }
             }
         }
@@ -475,7 +475,7 @@ public static class GpuDevice
         {
             foreach (var entry in Heaps)
             {
-                new GpuHeap(entry.Handle).Destroy();
+                new GpuHeap(entry.Id).Destroy();
             }
         }
 
@@ -613,8 +613,8 @@ public static class GpuDevice
             DepthState = depthState,
             DepthCompare = options.DepthCompare
         };
-        var handle = Add(RenderPipelines, state);
-        if (handle.IsNone)
+        var id = Add(RenderPipelines, state);
+        if (id.IsNone)
         {
             Objects.Release(depthState);
             Objects.Release(pipelineState);
@@ -622,7 +622,7 @@ public static class GpuDevice
             return false;
         }
 
-        pipeline = new GpuRenderPipeline(handle);
+        pipeline = new GpuRenderPipeline(id);
         return true;
     }
 
@@ -685,15 +685,15 @@ public static class GpuDevice
             Pipeline = pipelineState,
             GroupSize = groupSize
         };
-        var handle = Add(ComputePipelines, state);
-        if (handle.IsNone)
+        var id = Add(ComputePipelines, state);
+        if (id.IsNone)
         {
             Objects.Release(pipelineState);
             error = Error.Create(ErrorCode.OutOfRange, "There can be {0} GPU compute pipelines at most."u8, MaximumComputePipelineCount);
             return false;
         }
 
-        pipeline = new GpuComputePipeline(handle);
+        pipeline = new GpuComputePipeline(id);
         return true;
     }
 

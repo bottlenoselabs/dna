@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(GpuDevice))]
-public sealed class GpuHandleTests : IDisposable
+public sealed class GpuIdTests : IDisposable
 {
     private const int Size = 16;
     private const int ThreadCount = 8;

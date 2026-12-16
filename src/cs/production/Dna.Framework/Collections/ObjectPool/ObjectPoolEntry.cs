@@ -9,13 +9,13 @@ public readonly ref struct ObjectPoolEntry<T>
 {
     private readonly ref T _value;
 
-    internal ObjectPoolEntry(Handle<T> handle, ref T value)
+    internal ObjectPoolEntry(Id<T> id, ref T value)
     {
-        Handle = handle;
+        Id = id;
         _value = ref value;
     }
 
-    public Handle<T> Handle { get; }
+    public Id<T> Id { get; }
 
     public ref T Value => ref _value;
 }

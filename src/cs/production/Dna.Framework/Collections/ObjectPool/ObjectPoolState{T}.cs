@@ -8,7 +8,7 @@ internal struct ObjectPoolState<T>
 {
     public MemoryBlock Header;
     public MemoryBlock Data;
-    public HandleTable<T> Items;
+    public IdTable<T> Items;
     public int Count;
     public int Capacity;
 }

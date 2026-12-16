@@ -8,14 +8,14 @@ public readonly struct GpuTimeline
 {
     private const ulong WaitForeverMilliseconds = ulong.MaxValue;
 
-    private readonly Handle<GpuTimelineState> _handle;
+    private readonly Id<GpuTimelineState> _id;
 
-    internal GpuTimeline(Handle<GpuTimelineState> handle)
+    internal GpuTimeline(Id<GpuTimelineState> id)
     {
-        _handle = handle;
+        _id = id;
     }
 
-    public bool IsAlive => GpuDevice.Timelines.IsAlive && GpuDevice.Timelines.Contains(_handle);
+    public bool IsAlive => GpuDevice.Timelines.IsAlive && GpuDevice.Timelines.Contains(_id);
 
     public ulong CompletedValue => (ulong)ObjectiveC.Send(SharedEvent, Selectors.SignaledValue);
 
@@ -31,7 +31,7 @@ public readonly struct GpuTimeline
                 return ref Unsafe.NullRef<GpuTimelineState>();
             }
 
-            return ref GpuDevice.Timelines.Get(_handle);
+            return ref GpuDevice.Timelines.Get(_id);
         }
     }
 
@@ -42,7 +42,7 @@ public readonly struct GpuTimeline
 
     public void Destroy()
     {
-        if (GpuDevice.Remove(GpuDevice.Timelines, _handle, out var state))
+        if (GpuDevice.Remove(GpuDevice.Timelines, _id, out var state))
         {
             Objects.Release(state.SharedEvent);
         }

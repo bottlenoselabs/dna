@@ -7,8 +7,8 @@ internal struct MemoryRegistryState
 {
     public MemoryLock Lock;
     public MemoryState* State;
-    public HandleTable<MemoryBudgetState> Budgets;
-    public HandleTable<MemoryAllocatorState> Allocators;
+    public IdTable<MemoryBudgetState> Budgets;
+    public IdTable<MemoryAllocatorState> Allocators;
     public MemoryCallSites CallSites;
     public MemoryLiveBlockShards LiveBlocks;
 

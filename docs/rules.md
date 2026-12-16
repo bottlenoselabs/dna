@@ -28,7 +28,7 @@ With `IsEnabledGameCodeRules` set to `true`, the game code rules keep C# to what
 
 `DnaGame0013` and `DnaGame0014` go together, for [Zero C#](https://onurgumus.github.io/zero-csharp/), which has no `catch` or `finally`. `IDisposable` exists for `using`, and `using` is a `finally` block. Without exceptions, a `finally` block only runs code at the end of a scope, so write that code where it belongs: before each `return`. What has to be freed has a `Destroy()` method that the game calls.
 
-Games can't use `unsafe` code: `src/cs/build/Game` turns it off. DNA Framework is where pointers are used, and what it offers games is safe to use, such as spans, `ref` returns and handles.
+Games can't use `unsafe` code: `src/cs/build/Game` turns it off. DNA Framework is where pointers are used, and what it offers games is safe to use, such as spans, `ref` returns and ids.
 
 DNA Framework compiles with C# 15's [updated memory safety rules](https://github.com/dotnet/csharplang/blob/main/proposals/unsafe-evolution.md), as Zero C# does, so they need `LangVersion` set to `preview`. Using a pointer is fine, but reading or writing through one needs an `unsafe` block. Keep the block to the lines that need it. A method marked `unsafe` must be called from one too, so mark only what the caller has to get right, such as an operating system function that takes a pointer. An `extern` function is marked `safe` or `unsafe`. `unsafe` on a type does nothing, and it's an error.
 

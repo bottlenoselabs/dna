@@ -40,41 +40,41 @@ public readonly struct ObjectPool<T>
         }
     }
 
-    public bool Contains(Handle<T> handle)
+    public bool Contains(Id<T> id)
     {
-        return State.Items.IsAlive(handle);
+        return State.Items.IsAlive(id);
     }
 
-    public ref T Get(Handle<T> handle)
+    public ref T Get(Id<T> id)
     {
         ref var items = ref State.Items;
-        if (!items.IsAlive(handle))
+        if (!items.IsAlive(id))
         {
             Checks.Fail("An ObjectPool was asked for an item that it doesn't have: it was removed, or it's from another ObjectPool."u8);
             return ref Unsafe.NullRef<T>();
         }
 
-        return ref items.GetState(handle.Id);
+        return ref items.GetState(id.Slot);
     }
 
-    public Handle<T> Add(in T item)
+    public Id<T> Add(in T item)
     {
         ref var state = ref State;
-        var handle = state.Items.Add(item);
-        if (handle.IsNone)
+        var id = state.Items.Add(item);
+        if (id.IsNone)
         {
             Checks.Fail("An ObjectPool of {0} items is full, so an item wasn't added."u8, state.Capacity);
             return default;
         }
 
         state.Count++;
-        return handle;
+        return id;
     }
 
-    public bool Remove(Handle<T> handle)
+    public bool Remove(Id<T> id)
     {
         ref var state = ref State;
-        if (!state.Items.Remove(handle))
+        if (!state.Items.Remove(id))
         {
             return false;
         }
@@ -87,7 +87,7 @@ public readonly struct ObjectPool<T>
     {
         foreach (var entry in this)
         {
-            _ = Remove(entry.Handle);
+            _ = Remove(entry.Id);
         }
     }
 

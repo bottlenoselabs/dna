@@ -6,14 +6,14 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public readonly struct GpuRenderPipeline
 {
-    private readonly Handle<GpuRenderPipelineState> _handle;
+    private readonly Id<GpuRenderPipelineState> _id;
 
-    internal GpuRenderPipeline(Handle<GpuRenderPipelineState> handle)
+    internal GpuRenderPipeline(Id<GpuRenderPipelineState> id)
     {
-        _handle = handle;
+        _id = id;
     }
 
-    public bool IsAlive => GpuDevice.RenderPipelines.IsAlive && GpuDevice.RenderPipelines.Contains(_handle);
+    public bool IsAlive => GpuDevice.RenderPipelines.IsAlive && GpuDevice.RenderPipelines.Contains(_id);
 
     internal nint Pipeline => State.Pipeline;
 
@@ -31,13 +31,13 @@ public readonly struct GpuRenderPipeline
                 return ref Unsafe.NullRef<GpuRenderPipelineState>();
             }
 
-            return ref GpuDevice.RenderPipelines.Get(_handle);
+            return ref GpuDevice.RenderPipelines.Get(_id);
         }
     }
 
     public void Destroy()
     {
-        if (GpuDevice.Remove(GpuDevice.RenderPipelines, _handle, out var state))
+        if (GpuDevice.Remove(GpuDevice.RenderPipelines, _id, out var state))
         {
             Objects.Release(state.Pipeline);
             Objects.Release(state.DepthState);

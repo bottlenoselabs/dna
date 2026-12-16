@@ -10,18 +10,18 @@ public readonly struct MemoryHeap
     public const int RegionSize = (int)MemoryHeapFunctions.RegionSize;
     public const int LargestRegionBlockSize = (int)MemoryHeapFunctions.LargestChunkSize;
 
-    private readonly Handle<MemoryAllocatorState> _handle;
+    private readonly Id<MemoryAllocatorState> _id;
 
-    internal MemoryHeap(Handle<MemoryAllocatorState> handle)
+    internal MemoryHeap(Id<MemoryAllocatorState> id)
     {
-        _handle = handle;
+        _id = id;
     }
 
-    public bool IsAlive => MemoryRegistryFunctions.IsAlive(_handle);
+    public bool IsAlive => MemoryRegistryFunctions.IsAlive(_id);
 
     public StringName Name => IsAlive ? State.Name : default;
 
-    private ref MemoryAllocatorState State => ref MemoryRegistryFunctions.GetAllocator(_handle);
+    private ref MemoryAllocatorState State => ref MemoryRegistryFunctions.GetAllocator(_id);
 
     public MemoryBlock Allocate(
         int size,
@@ -66,11 +66,11 @@ public readonly struct MemoryHeap
         }
 
         ref var state = ref State;
-        if (block.AllocatorId == _handle.Id)
+        if (block.AllocatorId == _id.Slot)
         {
             FreeFromRegion(block, callSite);
         }
-        else if (block.AllocatorId == state.Source.Id)
+        else if (block.AllocatorId == state.Source.Slot)
         {
             FreeFromSource(block, callSite);
         }
@@ -87,15 +87,15 @@ public readonly struct MemoryHeap
             return;
         }
 
-        MemoryAllocatorFunctions.ReportLeaks(_handle);
-        MemoryAllocatorFunctions.Destroy(_handle);
+        MemoryAllocatorFunctions.ReportLeaks(_id);
+        MemoryAllocatorFunctions.Destroy(_id);
     }
 
     internal static MemoryHeap Create(
         MemoryAllocator source,
         StringName name)
     {
-        return new MemoryHeap(MemoryAllocatorFunctions.Create(source.Budget, source.Handle, name, 0));
+        return new MemoryHeap(MemoryAllocatorFunctions.Create(source.Budget, source.Id, name, 0));
     }
 
     private MemoryBlock AllocateFromRegion(
@@ -114,11 +114,11 @@ public readonly struct MemoryHeap
         MemoryAllocatorFunctions.AddAllocated(ref state, size);
         if (Checks.IsEnabled)
         {
-            MemoryAllocatorFunctions.Track(_handle.Id, address, callSite.Id);
+            MemoryAllocatorFunctions.Track(_id.Slot, address, callSite.Id);
         }
 
-        MemoryAllocatorFunctions.Record(ref state, _handle.Id, MemoryEventKind.Allocate, size, callSite.Id);
-        return new MemoryBlock(address, size, _handle.Id, 0);
+        MemoryAllocatorFunctions.Record(ref state, _id.Slot, MemoryEventKind.Allocate, size, callSite.Id);
+        return new MemoryBlock(address, size, _id.Slot, 0);
     }
 
     private MemoryBlock AllocateFromSource(
@@ -135,7 +135,7 @@ public readonly struct MemoryHeap
         }
 
         MemoryAllocatorFunctions.AddAllocated(ref state, size);
-        return new MemoryBlock(address, size, state.Source.Id, 0);
+        return new MemoryBlock(address, size, state.Source.Slot, 0);
     }
 
     private void FreeFromRegion(
@@ -143,7 +143,7 @@ public readonly struct MemoryHeap
         MemoryCallSite callSite)
     {
         ref var state = ref State;
-        if (Checks.IsEnabled && !MemoryAllocatorFunctions.Untrack(_handle.Id, block.Address))
+        if (Checks.IsEnabled && !MemoryAllocatorFunctions.Untrack(_id.Slot, block.Address))
         {
             Checks.Fail("A block was given back to the heap '{0}' at {1} that it isn't lending: it was given back already, or it's from another allocator."u8, state.Name, callSite);
             return;
@@ -151,7 +151,7 @@ public readonly struct MemoryHeap
 
         MemoryHeapFunctions.Free(ref state, block.Address);
         MemoryAllocatorFunctions.AddFreed(ref state, block.Length);
-        MemoryAllocatorFunctions.Record(ref state, _handle.Id, MemoryEventKind.Free, block.Length, callSite.Id);
+        MemoryAllocatorFunctions.Record(ref state, _id.Slot, MemoryEventKind.Free, block.Length, callSite.Id);
     }
 
     private void FreeFromSource(

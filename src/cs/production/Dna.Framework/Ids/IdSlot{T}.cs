@@ -3,11 +3,11 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal struct HandleSlot<T>
+internal struct IdSlot<T>
     where T : unmanaged
 {
     public uint Generation;
-    public uint NextFreeId;
+    public uint NextFreeSlot;
     public T State;
 
     public static bool IsTaken(uint generation)

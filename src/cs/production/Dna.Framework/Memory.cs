@@ -114,9 +114,9 @@ public static partial class Memory
         memory.ThreadsLock.Exit();
         for (var id = MemoryRegistryFunctions.GetHighestAllocatorId(); id > 0; id--)
         {
-            if (MemoryRegistryFunctions.TryGetAllocatorHandle(id, out var handle))
+            if (MemoryRegistryFunctions.TryGetAllocatorId(id, out var allocator))
             {
-                MemoryAllocatorFunctions.Destroy(handle);
+                MemoryAllocatorFunctions.Destroy(allocator);
             }
         }
 
@@ -351,9 +351,9 @@ public static partial class Memory
         return IsInitialized && index < State.BudgetCount ? State.Budgets[index] : default;
     }
 
-    private static Handle<MemoryAllocatorState> AddFrameStack(StringName name, long capacity)
+    private static Id<MemoryAllocatorState> AddFrameStack(StringName name, long capacity)
     {
-        return MemoryStack.Create(State.FramesAllocator, name, capacity, Frame.Handle.Id).Handle;
+        return MemoryStack.Create(State.FramesAllocator, name, capacity, Frame.Id.Slot).Id;
     }
 
     private static bool CheckBudget(MemoryBudget budget)

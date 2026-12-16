@@ -8,14 +8,14 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public readonly struct MemoryBudget : IStringFormattable
 {
-    private readonly Handle<MemoryBudgetState> _handle;
+    private readonly Id<MemoryBudgetState> _id;
 
-    internal MemoryBudget(Handle<MemoryBudgetState> handle)
+    internal MemoryBudget(Id<MemoryBudgetState> id)
     {
-        _handle = handle;
+        _id = id;
     }
 
-    public bool IsAlive => MemoryRegistryFunctions.IsAlive(_handle);
+    public bool IsAlive => MemoryRegistryFunctions.IsAlive(_id);
 
     public StringName Name => IsAlive ? State.Name : default;
 
@@ -31,9 +31,9 @@ public readonly struct MemoryBudget : IStringFormattable
 
     public bool IsMeasured => IsAlive && State.IsMeasured != 0;
 
-    internal Handle<MemoryBudgetState> Handle => _handle;
+    internal Id<MemoryBudgetState> Id => _id;
 
-    private ref MemoryBudgetState State => ref MemoryRegistryFunctions.GetBudget(_handle);
+    private ref MemoryBudgetState State => ref MemoryRegistryFunctions.GetBudget(_id);
 
     [UnscopedRef]
     public StringFormatValue ToStringFormatValue()
@@ -60,22 +60,22 @@ public readonly struct MemoryBudget : IStringFormattable
         long limit,
         bool isMeasured)
     {
-        var handle = MemoryRegistryFunctions.AddBudget();
-        if (handle.IsNone)
+        var id = MemoryRegistryFunctions.AddBudget();
+        if (id.IsNone)
         {
             return default;
         }
 
-        ref var state = ref MemoryRegistryFunctions.GetBudget(handle);
+        ref var state = ref MemoryRegistryFunctions.GetBudget(id);
         state.Name = name;
         state.Limit = limit;
         state.IsMeasured = isMeasured ? 1 : 0;
-        return new MemoryBudget(handle);
+        return new MemoryBudget(id);
     }
 
     internal void Destroy()
     {
-        MemoryRegistryFunctions.RemoveBudget(_handle);
+        MemoryRegistryFunctions.RemoveBudget(_id);
     }
 
     internal void SetMeasured(long allocated)
