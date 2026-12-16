@@ -32,6 +32,30 @@ public sealed class HashMapTests
     }
 
     [Fact]
+    public void WholeNumbersOfEverySizeAreKeys()
+    {
+        var longs = HashMap.Create<long, int, HashKey<long>>(Memory.Allocator);
+        var bytes = HashMap.Create<byte, int, HashKey<byte>>(Memory.Allocator);
+        var shorts = HashMap.Create<short, int, HashKey<short>>(Memory.Allocator);
+
+        Assert.True(longs.Add(1L << 40, 1));
+        Assert.True(longs.Add((1L << 40) + 1, 2));
+        Assert.True(longs.Add(-1, 3));
+        Assert.True(bytes.Add(255, 4));
+        Assert.True(shorts.Add(-2, 5));
+
+        Assert.True(longs.TryGetValue((1L << 40) + 1, out var value));
+        Assert.Equal(2, value);
+        Assert.False(longs.ContainsKey(1));
+        Assert.True(bytes.ContainsKey(255));
+        Assert.False(bytes.ContainsKey(254));
+        Assert.True(shorts.ContainsKey(-2));
+        longs.Destroy();
+        bytes.Destroy();
+        shorts.Destroy();
+    }
+
+    [Fact]
     public void SetReplacesAndAddKeepsTheValue()
     {
         var map = HashMap.Create<int, int, HashKey<int>>(Memory.Allocator);

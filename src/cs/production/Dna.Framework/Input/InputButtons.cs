@@ -7,27 +7,57 @@ internal struct InputButtons
 {
     public const int Count = 128;
 
-    private UInt128 _held;
+    private const int BitsPerWord = 64;
 
-    public readonly int HeldCount => (int)UInt128.PopCount(_held);
+    private ulong _heldLow;
+    private ulong _heldHigh;
+
+    public readonly int HeldCount => CountBits(_heldLow) + CountBits(_heldHigh);
 
     public readonly bool IsHeld(int index)
     {
-        return (_held & GetBit(index)) != 0;
+        var word = index < BitsPerWord ? _heldLow : _heldHigh;
+        return (word & GetBit(index)) != 0;
     }
 
     public void Hold(int index)
     {
-        _held |= GetBit(index);
+        if (index < BitsPerWord)
+        {
+            _heldLow |= GetBit(index);
+        }
+        else
+        {
+            _heldHigh |= GetBit(index);
+        }
     }
 
     public void Release(int index)
     {
-        _held &= ~GetBit(index);
+        if (index < BitsPerWord)
+        {
+            _heldLow &= ~GetBit(index);
+        }
+        else
+        {
+            _heldHigh &= ~GetBit(index);
+        }
     }
 
-    private static UInt128 GetBit(int index)
+    private static ulong GetBit(int index)
     {
-        return UInt128.One << index;
+        return 1UL << (index % BitsPerWord);
+    }
+
+    private static int CountBits(ulong bits)
+    {
+        var count = 0;
+        while (bits != 0)
+        {
+            bits &= bits - 1;
+            count++;
+        }
+
+        return count;
     }
 }
