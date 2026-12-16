@@ -29,7 +29,12 @@
     <ZeroLinkLibrary Include="$(MSBuildThisFileDirectory)Apple/libobjc.tbd" DllImport="/usr/lib/libobjc.A.dylib" ZeroTarget="osx-arm64" />
     <ZeroLinkLibrary Include="$(MSBuildThisFileDirectory)Apple/Metal.tbd" DllImport="/System/Library/Frameworks/Metal.framework/Metal" ZeroTarget="osx-arm64" Condition=" '$(GpuApi)' == 'Metal' " />
     <ZeroLinkLibrary Include="$(MSBuildThisFileDirectory)Apple/Carbon.tbd" DllImport="/System/Library/Frameworks/Carbon.framework/Carbon" ZeroTarget="osx-arm64" />
+    <ZeroLinkLibrary Include="$(VULKAN_SDK)/Lib/vulkan-1.lib" DllImport="vulkan-1.dll" ZeroTarget="win-x64" Condition=" '$(GpuApi)' == 'Vulkan' " />
   </ItemGroup>
+
+  <PropertyGroup Condition=" '$(ZeroTarget)' == 'win-x64' ">
+    <ZeroDllImports>$(ZeroDllImports);kernel32.dll;user32.dll;advapi32.dll</ZeroDllImports>
+  </PropertyGroup>
 
   <Target Name="_DnaZeroCSharpFeatures" BeforeTargets="ZeroNativeCommand" Condition=" '$(IsEnabledChecks)' != '' ">
     <ItemGroup>
