@@ -65,7 +65,7 @@ internal static class VulkanDevice
     public static bool Create(out Error error)
     {
         error = default;
-        if (!VulkanLibrary.Load() || !VulkanFunctions.LoadGlobal())
+        if (!VulkanFunctions.LoadGlobal())
         {
             error = new Error(ErrorCode.NotSupported, "This computer has no Vulkan driver."u8);
             return false;
@@ -73,6 +73,12 @@ internal static class VulkanDevice
 
         if (!CreateInstance(out error) || !ChoosePhysicalDevice(out error) || !CreateLogicalDevice(out error))
         {
+            return false;
+        }
+
+        if (!VulkanFunctions.LoadDevice(Device))
+        {
+            error = new Error(ErrorCode.NotSupported, "The Vulkan driver is missing functions of Vulkan 1.3."u8);
             return false;
         }
 
@@ -108,7 +114,7 @@ internal static class VulkanDevice
 
             if (Messenger != 0)
             {
-                var destroyMessenger = (delegate* unmanaged<nint, ulong, void*, void>)VulkanLibrary.GetFunction(Instance, "vkDestroyDebugUtilsMessengerEXT"u8);
+                var destroyMessenger = (delegate* unmanaged<nint, ulong, void*, void>)VulkanLoader.GetFunction(Instance, "vkDestroyDebugUtilsMessengerEXT"u8);
                 destroyMessenger(Instance, Messenger, null);
             }
 
@@ -261,7 +267,7 @@ internal static class VulkanDevice
 
     private static void CreateMessenger(in VkDebugUtilsMessengerCreateInfo messengerInfo)
     {
-        var createMessenger = (delegate* unmanaged<nint, VkDebugUtilsMessengerCreateInfo*, void*, ulong*, int>)VulkanLibrary.GetFunction(Instance, "vkCreateDebugUtilsMessengerEXT"u8);
+        var createMessenger = (delegate* unmanaged<nint, VkDebugUtilsMessengerCreateInfo*, void*, ulong*, int>)VulkanLoader.GetFunction(Instance, "vkCreateDebugUtilsMessengerEXT"u8);
         if (createMessenger == null)
         {
             return;

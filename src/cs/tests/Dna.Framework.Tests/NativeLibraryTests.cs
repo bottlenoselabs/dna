@@ -23,11 +23,18 @@ public sealed class NativeLibraryTests
         NativeLibraries.Advapi32,
     ];
 
+    private static readonly string[] _vulkanLoaders =
+    [
+        NativeLibraries.VulkanOnWindows,
+        NativeLibraries.VulkanOnLinux,
+        NativeLibraries.VulkanOnMacOS,
+    ];
+
     [Fact]
     public void EveryFunctionIsFromALibraryInNativeLibraries()
     {
         var unknown = GetImports()
-            .Where(import => !_librariesOnMacOS.Contains(import.Library) && !_librariesOnWindows.Contains(import.Library))
+            .Where(import => !_librariesOnMacOS.Contains(import.Library) && !_librariesOnWindows.Contains(import.Library) && !_vulkanLoaders.Contains(import.Library))
             .Select(import => $"{import.Library} {import.Function}");
 
         Assert.Empty(unknown);

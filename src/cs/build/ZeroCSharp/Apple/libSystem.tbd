@@ -4,5 +4,5 @@ targets:         [ arm64-macos ]
 install-name:    '/usr/lib/libSystem.B.dylib'
 exports:
   - targets:     [ arm64-macos ]
-    symbols:     [ __NSGetArgc, __NSGetArgv, _close, _closedir, _creat, _dlopen, _dlsym, _getpagesize, _getpid, _host_statistics64, _kevent, _kqueue, _lseek, _mach_host_self, _mkdir, _nanosleep, _open, _opendir, _pread, _pthread_attr_destroy, _pthread_attr_init, _pthread_attr_set_qos_class_np, _pthread_attr_setstacksize, _pthread_create, _pthread_join, _pthread_main_np, _pthread_threadid_np, _raise, _sched_yield, _sigaction, _syscall, _sysctl, _sysctlbyname, _write ]
+    symbols:     [ __NSGetArgc, __NSGetArgv, _close, _closedir, _creat, _dlopen, _getpagesize, _getpid, _host_statistics64, _kevent, _kqueue, _lseek, _mach_host_self, _mkdir, _nanosleep, _open, _opendir, _pread, _pthread_attr_destroy, _pthread_attr_init, _pthread_attr_set_qos_class_np, _pthread_attr_setstacksize, _pthread_create, _pthread_join, _pthread_main_np, _pthread_threadid_np, _raise, _sched_yield, _sigaction, _syscall, _sysctl, _sysctlbyname, _write ]
 ...

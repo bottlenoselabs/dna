@@ -561,8 +561,8 @@ internal static class GpuBackend
         unsafe
         {
             VulkanFunctions.CmdBeginRendering(commands, &renderingInfo);
-            VulkanFunctions.CmdSetViewport(commands, 0, 1, &viewport);
-            VulkanFunctions.CmdSetScissor(commands, 0, 1, &area);
+            VulkanCommands.SetViewport(commands, 0, 1, &viewport);
+            VulkanCommands.SetScissor(commands, 0, 1, &area);
         }
 
         BindDescriptors(commands, GraphicsBindPoint);
@@ -576,7 +576,7 @@ internal static class GpuBackend
         var chosen = state.HasDepth ? pipeline.DepthPipeline : pipeline.Pipeline;
         unsafe
         {
-            VulkanFunctions.CmdBindPipeline(state.CommandBuffer, GraphicsBindPoint, chosen);
+            VulkanCommands.BindPipeline(state.CommandBuffer, GraphicsBindPoint, chosen);
         }
     }
 
@@ -588,7 +588,7 @@ internal static class GpuBackend
         PushArguments(state.CommandBuffer, arguments);
         unsafe
         {
-            VulkanFunctions.CmdDraw(state.CommandBuffer, (uint)vertexCount, 1, 0, 0);
+            VulkanCommands.Draw(state.CommandBuffer, (uint)vertexCount, 1, 0, 0);
         }
     }
 
@@ -608,8 +608,8 @@ internal static class GpuBackend
         PushArguments(state.CommandBuffer, arguments);
         unsafe
         {
-            VulkanFunctions.CmdBindIndexBuffer(state.CommandBuffer, buffer, offset, indexFormat == GpuIndexFormat.UInt32 ? IndexUInt32 : IndexUInt16);
-            VulkanFunctions.CmdDrawIndexed(state.CommandBuffer, (uint)indexCount, 1, 0, 0, 0);
+            VulkanCommands.BindIndexBuffer(state.CommandBuffer, buffer, offset, indexFormat == GpuIndexFormat.UInt32 ? IndexUInt32 : IndexUInt16);
+            VulkanCommands.DrawIndexed(state.CommandBuffer, (uint)indexCount, 1, 0, 0, 0);
         }
     }
 
@@ -636,14 +636,14 @@ internal static class GpuBackend
         Barrier(commands);
         unsafe
         {
-            VulkanFunctions.CmdBindPipeline(commands, ComputeBindPoint, pipeline.Pipeline);
+            VulkanCommands.BindPipeline(commands, ComputeBindPoint, pipeline.Pipeline);
         }
 
         BindDescriptors(commands, ComputeBindPoint);
         PushArguments(commands, arguments);
         unsafe
         {
-            VulkanFunctions.CmdDispatch(commands, groupCountX, groupCountY, 1);
+            VulkanCommands.Dispatch(commands, groupCountX, groupCountY, 1);
         }
 
         Barrier(commands);
@@ -1204,7 +1204,7 @@ internal static class GpuBackend
         var commands = BeginImmediate();
         unsafe
         {
-            VulkanFunctions.CmdPipelineBarrier2(commands, &dependencyInfo);
+            VulkanCommands.Barrier(commands, &dependencyInfo);
         }
 
         EndImmediate();
@@ -1263,7 +1263,7 @@ internal static class GpuBackend
         var set = _descriptorSet;
         unsafe
         {
-            VulkanFunctions.CmdBindDescriptorSets(commands, bindPoint, _pipelineLayout, 0, 1, &set, 0, null);
+            VulkanCommands.BindDescriptorSets(commands, bindPoint, _pipelineLayout, 0, 1, &set, 0, null);
         }
     }
 
@@ -1271,7 +1271,7 @@ internal static class GpuBackend
     {
         unsafe
         {
-            VulkanFunctions.CmdPushConstants(commands, _pipelineLayout, ShaderStages, 0, ArgumentsSize, &arguments);
+            VulkanCommands.PushConstants(commands, _pipelineLayout, ShaderStages, 0, ArgumentsSize, &arguments);
         }
     }
 
@@ -1306,7 +1306,7 @@ internal static class GpuBackend
         };
         unsafe
         {
-            VulkanFunctions.CmdPipelineBarrier2(commands, &dependencyInfo);
+            VulkanCommands.Barrier(commands, &dependencyInfo);
         }
     }
 
