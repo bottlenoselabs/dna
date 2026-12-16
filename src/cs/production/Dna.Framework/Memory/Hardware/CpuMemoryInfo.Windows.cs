@@ -41,12 +41,12 @@ public partial struct CpuMemoryInfo
         }
     }
 
-    [LibraryImport("kernel32.dll", EntryPoint = "GetLargePageMinimum")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetLargePageMinimum")]
     private static safe partial nuint GetLargePageMinimum();
 
-    [LibraryImport("kernel32.dll", EntryPoint = "GetSystemInfo")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetSystemInfo")]
     private static unsafe partial void GetSystemInfo(SystemInfo* info);
 
-    [LibraryImport("kernel32.dll", EntryPoint = "GlobalMemoryStatusEx")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GlobalMemoryStatusEx")]
     private static unsafe partial int GlobalMemoryStatusEx(MemoryStatusEx* status);
 }

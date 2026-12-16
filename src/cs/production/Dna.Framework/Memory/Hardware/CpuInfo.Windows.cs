@@ -164,7 +164,7 @@ internal partial struct CpuInfo
         return length;
     }
 
-    [LibraryImport("advapi32.dll", EntryPoint = "RegGetValueW")]
+    [LibraryImport(NativeLibraries.Advapi32, EntryPoint = "RegGetValueW")]
     private static unsafe partial int RegGetValue(
         nint key,
         char* subKey,
@@ -174,7 +174,7 @@ internal partial struct CpuInfo
         void* data,
         uint* dataSize);
 
-    [LibraryImport("kernel32.dll", EntryPoint = "GetLogicalProcessorInformationEx")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetLogicalProcessorInformationEx")]
     private static unsafe partial int GetLogicalProcessorInformationEx(
         int relationship,
         byte* buffer,

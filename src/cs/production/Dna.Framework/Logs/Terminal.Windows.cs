@@ -45,13 +45,13 @@ internal static partial class Terminal
         }
     }
 
-    [LibraryImport("kernel32.dll", EntryPoint = "GetStdHandle")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetStdHandle")]
     private static safe partial nint GetStdHandle(int standardHandle);
 
-    [LibraryImport("kernel32.dll", EntryPoint = "GetConsoleMode")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetConsoleMode")]
     private static unsafe partial int GetConsoleMode(nint handle, uint* mode);
 
-    [LibraryImport("kernel32.dll", EntryPoint = "WriteFile")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "WriteFile")]
     private static unsafe partial int WriteWindowsFile(
         nint handle,
         byte* buffer,
@@ -59,7 +59,7 @@ internal static partial class Terminal
         uint* written,
         nint overlapped);
 
-    [LibraryImport("kernel32.dll", EntryPoint = "WriteConsoleW")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "WriteConsoleW")]
     private static unsafe partial int WriteConsole(
         nint handle,
         char* text,

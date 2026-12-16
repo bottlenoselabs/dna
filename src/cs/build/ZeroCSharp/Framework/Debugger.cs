@@ -93,10 +93,10 @@ internal static partial class Debugger
         return StringUtf8.ReadInteger(value, out int tracer) > 0 && tracer != 0;
     }
 
-    [LibraryImport("libc", EntryPoint = "getpid")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "getpid")]
     private static safe partial int GetProcessId();
 
-    [LibraryImport("libc", EntryPoint = "sysctl")]
+    [LibraryImport(NativeLibraries.System, EntryPoint = "sysctl")]
     private static unsafe partial int Sysctl(
         int* name,
         uint nameLength,
@@ -105,12 +105,12 @@ internal static partial class Debugger
         void* newValue,
         nuint newSize);
 
-    [LibraryImport("libc", EntryPoint = "raise")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "raise")]
     private static safe partial int Raise(int signal);
 
-    [LibraryImport("kernel32.dll", EntryPoint = "IsDebuggerPresent")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "IsDebuggerPresent")]
     private static safe partial int IsDebuggerPresent();
 
-    [LibraryImport("kernel32.dll", EntryPoint = "DebugBreak")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "DebugBreak")]
     private static safe partial void DebugBreak();
 }

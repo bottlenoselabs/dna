@@ -78,7 +78,7 @@ internal partial struct CpuInfo
         }
     }
 
-    [LibraryImport("libSystem.dylib", EntryPoint = "sysctlbyname")]
+    [LibraryImport(NativeLibraries.System, EntryPoint = "sysctlbyname")]
     private static unsafe partial int SysctlByName(
         byte* name,
         void* value,

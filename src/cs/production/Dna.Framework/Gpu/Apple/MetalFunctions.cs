@@ -5,8 +5,6 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal static partial class MetalFunctions
 {
-    private const string MetalLibrary = "/System/Library/Frameworks/Metal.framework/Metal";
-
-    [LibraryImport(MetalLibrary, EntryPoint = "MTLCreateSystemDefaultDevice")]
+    [LibraryImport(NativeLibraries.Metal, EntryPoint = "MTLCreateSystemDefaultDevice")]
     public static safe partial nint CreateSystemDefaultDevice();
 }

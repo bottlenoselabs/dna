@@ -70,18 +70,18 @@ internal static partial class LinuxFile
         return length;
     }
 
-    [LibraryImport("libc", EntryPoint = "open")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "open")]
     private static unsafe partial int OpenFile(
         byte* path,
         int flags);
 
-    [LibraryImport("libc", EntryPoint = "pread")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "pread")]
     private static unsafe partial nint ReadFile(
         int descriptor,
         byte* buffer,
         nint count,
         long offset);
 
-    [LibraryImport("libc", EntryPoint = "close")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "close")]
     private static safe partial int CloseFile(int descriptor);
 }

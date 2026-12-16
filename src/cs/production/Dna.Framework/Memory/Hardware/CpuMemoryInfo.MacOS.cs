@@ -26,10 +26,10 @@ public partial struct CpuMemoryInfo
         return pageCount * PageSize;
     }
 
-    [LibraryImport("libSystem.dylib", EntryPoint = "mach_host_self")]
+    [LibraryImport(NativeLibraries.System, EntryPoint = "mach_host_self")]
     private static safe partial uint MachHostSelf();
 
-    [LibraryImport("libSystem.dylib", EntryPoint = "host_statistics64")]
+    [LibraryImport(NativeLibraries.System, EntryPoint = "host_statistics64")]
     private static unsafe partial int HostStatistics64(
         uint host,
         int flavor,

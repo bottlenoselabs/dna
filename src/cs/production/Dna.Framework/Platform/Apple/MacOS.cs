@@ -31,7 +31,7 @@ internal static partial class MacOS
         return StringUtf8.ReadInteger(version, out int major) > 0 ? major : 0;
     }
 
-    [LibraryImport("libSystem.dylib", EntryPoint = "sysctlbyname")]
+    [LibraryImport(NativeLibraries.System, EntryPoint = "sysctlbyname")]
     private static unsafe partial int SysctlByName(
         byte* name,
         void* value,

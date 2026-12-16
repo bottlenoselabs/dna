@@ -5,9 +5,9 @@ namespace bottlenoselabs.Dna.Framework;
 
 public readonly partial struct Thread
 {
-    [LibraryImport("libc", EntryPoint = "gettid")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "gettid")]
     private static safe partial int GetCurrentIdOnLinux();
 
-    [LibraryImport("libc", EntryPoint = "getpid")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "getpid")]
     private static safe partial int GetProcessIdOnLinux();
 }

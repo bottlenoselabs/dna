@@ -5,34 +5,32 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal static partial class MetalMessages
 {
-    private const string RuntimeLibrary = "/usr/lib/libobjc.A.dylib";
-
-    [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
+    [LibraryImport(NativeLibraries.ObjectiveC, EntryPoint = "objc_msgSend")]
     public static safe partial void SendVoid(
         nint receiver,
         nint selector,
         MTLSize size);
 
-    [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
+    [LibraryImport(NativeLibraries.ObjectiveC, EntryPoint = "objc_msgSend")]
     public static safe partial void SendVoid(
         nint receiver,
         nint selector,
         MTLClearColor color);
 
-    [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
+    [LibraryImport(NativeLibraries.ObjectiveC, EntryPoint = "objc_msgSend")]
     public static safe partial void SendVoid(
         nint receiver,
         nint selector,
         MTLSize size0,
         MTLSize size1);
 
-    [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
+    [LibraryImport(NativeLibraries.ObjectiveC, EntryPoint = "objc_msgSend")]
     public static safe partial void SendVoid(
         nint receiver,
         nint selector,
         double value);
 
-    [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
+    [LibraryImport(NativeLibraries.ObjectiveC, EntryPoint = "objc_msgSend")]
     public static safe partial void SendVoid(
         nint receiver,
         nint selector,
@@ -41,7 +39,7 @@ internal static partial class MetalMessages
         MTLRegion region,
         nint argument2);
 
-    [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
+    [LibraryImport(NativeLibraries.ObjectiveC, EntryPoint = "objc_msgSend")]
     public static safe partial void SendVoid(
         nint receiver,
         nint selector,
@@ -55,7 +53,7 @@ internal static partial class MetalMessages
         nint level,
         MTLOrigin origin);
 
-    [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
+    [LibraryImport(NativeLibraries.ObjectiveC, EntryPoint = "objc_msgSend")]
     public static safe partial void SendVoid(
         nint receiver,
         nint selector,
