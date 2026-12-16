@@ -93,7 +93,11 @@ public sealed class GameTests : IDisposable
             Assert.Equal(Environment.CurrentManagedThreadId, WindowlessGame.ThreadId);
             Assert.False(WindowlessGame.HadWindow);
             Assert.Equal(0, WindowlessGame.AllocatedBytes);
-            Assert.All(WindowlessGame.Pixels.Chunk(4), static pixel => Assert.Equal([255, 0, 0, 255], pixel));
+            if (TestGpu.Draws)
+            {
+                Assert.All(WindowlessGame.Pixels.Chunk(4), static pixel => Assert.Equal([255, 0, 0, 255], pixel));
+            }
+
             Assert.False(Game.IsRunning);
             Assert.False(Memory.IsInitialized);
         }

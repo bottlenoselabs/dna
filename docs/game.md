@@ -86,7 +86,7 @@ return Game.Run<MyGame>(gameOptions);
 - Nobody can close the window, so the game has to end by itself, or after a [number of frames](#runs-that-repeat). There's no keyboard or mouse either.
 - `Game.Window` isn't alive, and `Game.IsRunningWhileHidden` does nothing.
 
-It still needs a GPU.
+It still needs a GPU, unless the game is [built without one](gpu.md#where-it-runs).
 
 ## Runs that repeat
 

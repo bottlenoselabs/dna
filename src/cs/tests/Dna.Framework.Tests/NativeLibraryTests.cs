@@ -54,7 +54,11 @@ public sealed class NativeLibraryTests
     public void EveryLibraryCalledOnMacOSIsCalledDirectlyInNativeAot()
     {
         var targets = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Framework.targets"));
-        var missing = _librariesOnMacOS.Where(library => !targets.Contains($"<DirectPInvoke Include=\"{library}\" />", StringComparison.Ordinal));
+        var missing = GetImports()
+            .Select(import => import.Library)
+            .Where(library => _librariesOnMacOS.Contains(library))
+            .Distinct()
+            .Where(library => !targets.Contains($"<DirectPInvoke Include=\"{library}\"", StringComparison.Ordinal));
 
         Assert.Empty(missing);
     }

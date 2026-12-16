@@ -31,15 +31,17 @@
   </Target>
 
   <PropertyGroup Condition=" '$(GpuApi)' == '' ">
-    <GpuApi>Metal</GpuApi>
+    <GpuApi Condition=" $([MSBuild]::IsOSPlatform('OSX')) ">Metal</GpuApi>
+    <GpuApi Condition=" !$([MSBuild]::IsOSPlatform('OSX')) ">None</GpuApi>
   </PropertyGroup>
 
   <PropertyGroup>
     <DefineConstants Condition=" '$(GpuApi)' == 'Metal' ">$(DefineConstants);DNA_GPU_METAL</DefineConstants>
+    <DefineConstants Condition=" '$(GpuApi)' == 'None' ">$(DefineConstants);DNA_GPU_NONE</DefineConstants>
   </PropertyGroup>
 
   <Target Name="_CheckGpuApi" BeforeTargets="CoreCompile">
-    <Error Condition=" '$(GpuApi)' != 'Metal' " Text="GpuApi is '$(GpuApi)', but it can only be Metal" />
+    <Error Condition=" '$(GpuApi)' != 'Metal' AND '$(GpuApi)' != 'None' " Text="GpuApi is '$(GpuApi)', but it can only be Metal or None" />
   </Target>
 
   <PropertyGroup>
@@ -58,9 +60,9 @@
     <DirectPInvoke Include="libc" />
     <DirectPInvoke Include="/usr/lib/libSystem.B.dylib" />
     <DirectPInvoke Include="/usr/lib/libobjc.A.dylib" />
-    <DirectPInvoke Include="/System/Library/Frameworks/Metal.framework/Metal" />
+    <DirectPInvoke Include="/System/Library/Frameworks/Metal.framework/Metal" Condition=" '$(GpuApi)' == 'Metal' " />
     <DirectPInvoke Include="/System/Library/Frameworks/Carbon.framework/Carbon" />
-    <LinkerArg Include="-framework Metal" />
+    <LinkerArg Include="-framework Metal" Condition=" '$(GpuApi)' == 'Metal' " />
     <LinkerArg Include="-framework Carbon" />
   </ItemGroup>
 

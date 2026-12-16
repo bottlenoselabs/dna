@@ -35,6 +35,7 @@ public sealed class TextureTests : IDisposable
     [Fact]
     public void AShaderSamplesThePixelsThatWereCopied()
     {
+        TestGpu.SkipUnlessItDraws();
         InitializeOrSkip(GpuFormat.Rgba8Unorm);
         var pixels = WritePixels();
         var texture = CreateTexture(GpuFormat.Rgba8Unorm, hasMipmaps: false);
@@ -49,6 +50,7 @@ public sealed class TextureTests : IDisposable
     [Fact]
     public void ColorsStayTheSameThroughSrgb()
     {
+        TestGpu.SkipUnlessItDraws();
         InitializeOrSkip(GpuFormat.Rgba8Srgb);
         var pixels = WritePixels();
         var texture = CreateTexture(GpuFormat.Rgba8Srgb, hasMipmaps: false);
@@ -64,6 +66,7 @@ public sealed class TextureTests : IDisposable
     [Fact]
     public void TheSmallestMipmapIsTheAverage()
     {
+        TestGpu.SkipUnlessItDraws();
         InitializeOrSkip(GpuFormat.Rgba8Unorm);
         var pixels = _heap.GetSpan<uint>(PixelsOffset, PixelCount);
         for (var i = 0; i < PixelCount; i++)
@@ -89,6 +92,7 @@ public sealed class TextureTests : IDisposable
     [Fact]
     public void MipmapsAverageTheLightOfSrgbColors()
     {
+        TestGpu.SkipUnlessItDraws();
         InitializeOrSkip(GpuFormat.Rgba8Srgb);
         var pixels = _heap.GetSpan<uint>(PixelsOffset, PixelCount);
         for (var i = 0; i < PixelCount; i++)
@@ -109,6 +113,7 @@ public sealed class TextureTests : IDisposable
     [Fact]
     public void ATextureThatWasDrawnToCanBeSampled()
     {
+        TestGpu.SkipUnlessItDraws();
         InitializeOrSkip(GpuFormat.Rgba8Unorm);
         var pixels = WritePixels();
         var texture = CreateTexture(GpuFormat.Rgba8Unorm, hasMipmaps: false);

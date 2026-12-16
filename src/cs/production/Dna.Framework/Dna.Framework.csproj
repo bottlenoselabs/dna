@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <Compile Remove="Gpu/Apple/**" Condition=" '$(GpuApi)' != 'Metal' " />
+    <Compile Remove="Gpu/None/**" Condition=" '$(GpuApi)' != 'None' " />
   </ItemGroup>
 
   <ItemGroup>

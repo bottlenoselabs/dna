@@ -5,6 +5,8 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal static class GpuBackend
 {
+    public const GpuApi Api = GpuApi.Metal;
+
     private const int MinimumMacOSVersion = 27;
     private const nint Metal4Family = 5002;
     private const nint ShaderLanguageVersion = 4 << 16;
@@ -229,7 +231,7 @@ internal static class GpuBackend
         Objects.Release(state.SharedEvent);
     }
 
-    public static ulong GetCompletedValue(in GpuTimelineState state)
+    public static ulong GetCompletedValue(ref GpuTimelineState state)
     {
         return (ulong)ObjectiveC.Send(state.SharedEvent, Selectors.SignaledValue);
     }
@@ -468,7 +470,7 @@ internal static class GpuBackend
 
     public static void Submit(
         in GpuCommandPoolState commands,
-        in GpuTimelineState completion,
+        ref GpuTimelineState completion,
         ulong completionValue)
     {
         Commit(commands);
@@ -478,7 +480,7 @@ internal static class GpuBackend
     public static void SubmitAndPresent(
         in GpuCommandPoolState commands,
         in GpuTextureState frame,
-        in GpuTimelineState completion,
+        ref GpuTimelineState completion,
         ulong completionValue)
     {
         var drawable = frame.Drawable;
@@ -487,6 +489,28 @@ internal static class GpuBackend
         ObjectiveC.SendVoid(_queue, Selectors.SignalEventValue, completion.SharedEvent, (nint)completionValue);
         ObjectiveC.SendVoid(_queue, Selectors.SignalDrawable, drawable);
         ObjectiveC.SendVoid(drawable, Selectors.Present);
+    }
+
+    public static long ReadMemoryBudget(ref GpuMemoryState state)
+    {
+        if (!OperatingSystem.IsMacOS())
+        {
+            return 0;
+        }
+
+        state.Device = MetalFunctions.CreateSystemDefaultDevice();
+        if (state.Device == 0)
+        {
+            return 0;
+        }
+
+        state.IsUnified = ObjectiveC.SendByte(state.Device, Selectors.HasUnifiedMemory);
+        return ObjectiveC.Send(state.Device, Selectors.RecommendedMaxWorkingSetSize);
+    }
+
+    public static long GetUsedMemory(in GpuMemoryState state)
+    {
+        return state.Device == 0 ? 0 : ObjectiveC.Send(state.Device, Selectors.CurrentAllocatedSize);
     }
 
     private static bool CreateDevice(

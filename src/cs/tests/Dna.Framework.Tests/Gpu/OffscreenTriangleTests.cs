@@ -25,6 +25,7 @@ public sealed class OffscreenTriangleTests : IDisposable
     [Fact]
     public void ATriangleThatTheShaderReadsThroughItsArgumentsIsDrawn()
     {
+        TestGpu.SkipUnlessItDraws();
         var initialized = GpuDevice.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         Assert.False(initialized.IsError);

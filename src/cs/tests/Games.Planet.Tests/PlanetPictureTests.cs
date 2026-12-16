@@ -18,6 +18,7 @@ public sealed class PlanetPictureTests
         };
 
         Assert.Equal(0, Game.Run<OneFrameGame>(gameOptions));
+        Assert.SkipWhen(GpuDevice.Api == GpuApi.None, "Built without a GPU, so the planet ran but wasn't drawn.");
 
         const int middleX = OneFrameGame.Width / 2;
         const int middleY = OneFrameGame.Height / 2;

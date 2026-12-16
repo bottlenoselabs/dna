@@ -15,7 +15,7 @@ public readonly struct GpuTimeline
 
     public bool IsAlive => GpuDevice.Timelines.IsAlive && GpuDevice.Timelines.Contains(_id);
 
-    public ulong CompletedValue => GpuBackend.GetCompletedValue(State);
+    public ulong CompletedValue => GpuBackend.GetCompletedValue(ref State);
 
     internal ref GpuTimelineState State
     {
