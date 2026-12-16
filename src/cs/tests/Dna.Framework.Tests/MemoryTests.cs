@@ -216,6 +216,59 @@ public sealed unsafe class MemoryTests
     }
 
     [Fact]
+    public void MemoryCanBeAsSmallAsAGameNeeds()
+    {
+        var options = new MemoryOptions
+        {
+            Size = null,
+            EngineBudget = 64 * Megabyte,
+            EntitiesBudget = 16 * Megabyte,
+            JobsBudget = 16 * Megabyte,
+            FramesBudget = 16 * Megabyte,
+            MaximumAllocatorCount = 16,
+            MaximumCallSiteCount = 0,
+            EventsPerThread = 0
+        };
+        using var memory = CreateFrom(options);
+        var allocator = Memory.CreateAllocator(Memory.EngineBudget, "Game"u8);
+
+        var block = allocator.Allocate(100);
+
+        Assert.False(block.IsEmpty);
+        Assert.Equal(0, Memory.GetThread().Events);
+        Assert.Equal(16, MemoryRegistryFunctions.AllocatorCapacity);
+        Assert.Equal(0, MemoryRegistryFunctions.CallSiteCapacity);
+        allocator.Free(block);
+        allocator.Destroy();
+    }
+
+    [Theory]
+    [InlineData(0, 0, 0)]
+    [InlineData(65536, 0, 0)]
+    [InlineData(16, -1, 0)]
+    [InlineData(16, 65537, 0)]
+    [InlineData(16, 0, -1)]
+    public void OptionsOutsideTheMemorysLimitsDontStartIt(
+        int allocatorCount,
+        int callSiteCount,
+        int eventsPerThread)
+    {
+        var options = new MemoryOptions
+        {
+            MaximumAllocatorCount = allocatorCount,
+            MaximumCallSiteCount = callSiteCount,
+            EventsPerThread = eventsPerThread
+        };
+
+        Memory.Shutdown();
+        var result = Memory.Initialize(options);
+        TestMemory.InitializeShared();
+
+        Assert.True(result.IsError);
+        Assert.Equal(ErrorCode.OutOfRange, result.Error.Code);
+    }
+
+    [Fact]
     public void ThePlayersSizeIsAtLeastWhatTheGameNeeds()
     {
         var options = new MemoryOptions

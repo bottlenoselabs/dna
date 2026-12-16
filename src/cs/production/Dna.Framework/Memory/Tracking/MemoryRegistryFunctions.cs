@@ -5,8 +5,9 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal static class MemoryRegistryFunctions
 {
-    public const uint MaximumBudgetCount = 4095;
-    public const uint MaximumAllocatorCount = 65535;
+    public const int MaximumBudgetCount = MemoryStateBudgets.MaximumCount;
+    public const int MaximumAllocatorCount = 65535;
+    public const int MaximumCallSiteCount = MemoryCallSites.MaximumCount;
 
     private const nuint RecordAlignment = 64;
 
@@ -69,9 +70,13 @@ internal static class MemoryRegistryFunctions
         return _registry != null && RegistryState.Allocators.IsAlive(id);
     }
 
-    public static void BeginMemory()
+    public static int AllocatorCapacity => _registry != null ? (int)RegistryState.Allocators.Capacity : 0;
+
+    public static int CallSiteCapacity => _registry != null ? RegistryState.CallSites.Capacity : 0;
+
+    public static void BeginMemory(int allocatorCapacity, int callSiteCapacity)
     {
-        _registry = Create();
+        _registry = Create(allocatorCapacity, callSiteCapacity);
         ref var registry = ref RegistryState;
         registry.Budgets.StartGenerationsAfter(_lastIdGeneration);
         registry.Allocators.StartGenerationsAfter(_lastIdGeneration);
@@ -242,13 +247,13 @@ internal static class MemoryRegistryFunctions
         return ref RegistryState.LiveBlocks[index];
     }
 
-    private static MemoryRegistryState* Create()
+    private static MemoryRegistryState* Create(int allocatorCapacity, int callSiteCapacity)
     {
         var stateOffset = AlignRecords((nuint)sizeof(MemoryRegistryState));
         var budgetsOffset = AlignRecords(stateOffset + (nuint)sizeof(MemoryState));
         var allocatorsOffset = AlignRecords(budgetsOffset + IdTable<MemoryBudgetState>.GetSize(MaximumBudgetCount));
-        var callSitesOffset = AlignRecords(allocatorsOffset + IdTable<MemoryAllocatorState>.GetSize(MaximumAllocatorCount));
-        var size = callSitesOffset + MemoryCallSites.GetSize();
+        var callSitesOffset = AlignRecords(allocatorsOffset + IdTable<MemoryAllocatorState>.GetSize((uint)allocatorCapacity));
+        var size = callSitesOffset + MemoryCallSites.GetSize(callSiteCapacity);
         unsafe
         {
             var records = (byte*)NativeMemory.AllocZeroed(size);
@@ -260,8 +265,8 @@ internal static class MemoryRegistryFunctions
             var registry = (MemoryRegistryState*)records;
             registry->State = (MemoryState*)(records + stateOffset);
             registry->Budgets.Initialize(records + budgetsOffset, MaximumBudgetCount);
-            registry->Allocators.Initialize(records + allocatorsOffset, MaximumAllocatorCount);
-            registry->CallSites.Initialize(records + callSitesOffset);
+            registry->Allocators.Initialize(records + allocatorsOffset, (uint)allocatorCapacity);
+            registry->CallSites.Initialize(records + callSitesOffset, callSiteCapacity);
             return registry;
         }
     }

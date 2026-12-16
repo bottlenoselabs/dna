@@ -40,6 +40,10 @@ public struct MemoryOptions
 
     public int EventsPerThread { get; set; } = 4096;
 
+    public int MaximumAllocatorCount { get; set; } = MemoryRegistryFunctions.MaximumAllocatorCount;
+
+    public int MaximumCallSiteCount { get; set; } = MemoryRegistryFunctions.MaximumCallSiteCount;
+
     public bool? IsRecordingEvents { get; set; }
 
     public void AddBudget(

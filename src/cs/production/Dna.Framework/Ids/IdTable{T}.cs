@@ -23,6 +23,8 @@ internal struct IdTable<T>
         }
     }
 
+    public readonly uint Capacity => _capacity;
+
     public static nuint GetSize(uint capacity)
     {
         return ((nuint)capacity + 1) * (nuint)sizeof(IdSlot<T>);

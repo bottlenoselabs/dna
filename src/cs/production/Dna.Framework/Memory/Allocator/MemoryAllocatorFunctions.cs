@@ -24,7 +24,7 @@ internal static class MemoryAllocatorFunctions
         var id = MemoryRegistryFunctions.AddAllocator();
         if (id.IsNone)
         {
-            Checks.Fail("The engine has {0} memory allocators at most, and making '{1}' would be one more."u8, MemoryRegistryFunctions.MaximumAllocatorCount, name);
+            Checks.Fail("The engine has {0} memory allocators at most, and making '{1}' would be one more."u8, MemoryRegistryFunctions.AllocatorCapacity, name);
             return default;
         }
 

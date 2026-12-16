@@ -7,9 +7,8 @@ internal struct MemoryCallSites
 {
     public const int MaximumCount = 65536;
     public const int MaximumFileLength = 1024;
-    public const int FileBytesCapacity = 16 * 1024 * 1024;
 
-    private const int EntryCapacity = MaximumCount * 2;
+    private const int FileBytesPerCallSite = 256;
 
     private MemoryLock _lock;
     private MemoryCallSiteEntry* _entries;
@@ -17,22 +16,33 @@ internal struct MemoryCallSites
     private byte* _files;
     private int _filesUsed;
     private int _count;
+    private int _capacity;
+    private int _entryCapacity;
 
-    public static nuint GetSize()
+    public readonly int Capacity => _capacity;
+
+    public static nuint GetSize(int capacity)
     {
-        return (nuint)((sizeof(MemoryCallSiteEntry) * EntryCapacity) + (sizeof(int) * MaximumCount) + FileBytesCapacity);
+        return (nuint)((sizeof(MemoryCallSiteEntry) * GetEntryCapacity(capacity)) + (sizeof(int) * capacity) + GetFileBytesCapacity(capacity));
     }
 
-    public void Initialize(byte* memory)
+    public void Initialize(byte* memory, int capacity)
     {
+        _capacity = capacity;
+        _entryCapacity = GetEntryCapacity(capacity);
         _entries = (MemoryCallSiteEntry*)memory;
-        _entryIndexes = (int*)(memory + (sizeof(MemoryCallSiteEntry) * EntryCapacity));
-        _files = (byte*)(_entryIndexes + MaximumCount);
+        _entryIndexes = (int*)(memory + (sizeof(MemoryCallSiteEntry) * _entryCapacity));
+        _files = (byte*)(_entryIndexes + capacity);
         _count = 1;
     }
 
     public int Get(ReadOnlySpan<byte> file, int line)
     {
+        if (_capacity == 0)
+        {
+            return 0;
+        }
+
         var path = file[..Math.Min(file.Length, MaximumFileLength)];
         var hash = (int)HashMapFunctions.Mix(StringUtf8.GetHash(path) + (ulong)line);
         var id = Find(path, line, hash);
@@ -78,7 +88,7 @@ internal struct MemoryCallSites
         int line,
         int hash)
     {
-        const int mask = EntryCapacity - 1;
+        var mask = _entryCapacity - 1;
         var index = hash & mask;
         while (true)
         {
@@ -102,12 +112,12 @@ internal struct MemoryCallSites
         int line,
         int hash)
     {
-        if (_count >= MaximumCount || _filesUsed + path.Length > FileBytesCapacity)
+        if (_count >= _capacity || _filesUsed + path.Length > GetFileBytesCapacity(_capacity))
         {
             return 0;
         }
 
-        const int mask = EntryCapacity - 1;
+        var mask = _entryCapacity - 1;
         var index = hash & mask;
         while (GetEntry(index).IsReady != 0)
         {
@@ -127,6 +137,26 @@ internal struct MemoryCallSites
         Volatile.Write(ref entry.IsReady, 1);
         Volatile.Write(ref _count, id + 1);
         return id;
+    }
+
+    private static int GetEntryCapacity(int capacity)
+    {
+        var entryCapacity = 0;
+        if (capacity > 0)
+        {
+            entryCapacity = 1;
+            while (entryCapacity < capacity * 2)
+            {
+                entryCapacity *= 2;
+            }
+        }
+
+        return entryCapacity;
+    }
+
+    private static int GetFileBytesCapacity(int capacity)
+    {
+        return capacity * FileBytesPerCallSite;
     }
 
     private readonly ref MemoryCallSiteEntry GetEntry(int index)
