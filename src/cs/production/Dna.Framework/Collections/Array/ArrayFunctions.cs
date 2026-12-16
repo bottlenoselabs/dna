@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static unsafe class ArrayFunctions
+internal static class ArrayFunctions
 {
     public static bool IsCapacityValid<T>(int capacity)
         where T : unmanaged
@@ -17,25 +17,28 @@ internal static unsafe class ArrayFunctions
         MemoryCallSite callSite)
         where T : unmanaged
     {
-        var header = allocator.Allocate(sizeof(ArrayState), MemoryAllocator.DefaultAlignment, callSite);
-        if (header.IsEmpty)
+        unsafe
         {
-            return null;
-        }
+            var header = allocator.Allocate(sizeof(ArrayState), MemoryAllocator.DefaultAlignment, callSite);
+            if (header.IsEmpty)
+            {
+                return null;
+            }
 
-        var data = allocator.Allocate(Math.Max(capacity * sizeof(T), 1), MemoryAllocator.DefaultAlignment, callSite);
-        if (data.IsEmpty)
-        {
-            allocator.Free(header, callSite);
-            return null;
-        }
+            var data = allocator.Allocate(Math.Max(capacity * sizeof(T), 1), MemoryAllocator.DefaultAlignment, callSite);
+            if (data.IsEmpty)
+            {
+                allocator.Free(header, callSite);
+                return null;
+            }
 
-        var state = (ArrayState*)header.Address;
-        state->Header = header;
-        state->Data = data;
-        state->Count = 0;
-        state->Capacity = capacity;
-        return state;
+            var state = (ArrayState*)header.Address;
+            state->Header = header;
+            state->Data = data;
+            state->Count = 0;
+            state->Capacity = capacity;
+            return state;
+        }
     }
 
     public static bool Grow<T>(
@@ -71,7 +74,10 @@ internal static unsafe class ArrayFunctions
     public static Span<T> GetItems<T>(in ArrayState state)
         where T : unmanaged
     {
-        return new Span<T>(state.Data.Address, state.Count);
+        unsafe
+        {
+            return new Span<T>(state.Data.Address, state.Count);
+        }
     }
 
     public static void Add<T>(
@@ -79,7 +85,10 @@ internal static unsafe class ArrayFunctions
         in T item)
         where T : unmanaged
     {
-        ((T*)state.Data.Address)[state.Count++] = item;
+        unsafe
+        {
+            ((T*)state.Data.Address)[state.Count++] = item;
+        }
     }
 
     public static void Insert<T>(
@@ -88,10 +97,13 @@ internal static unsafe class ArrayFunctions
         in T item)
         where T : unmanaged
     {
-        var all = new Span<T>(state.Data.Address, state.Capacity);
-        all.Slice(index, state.Count - index).CopyTo(all[(index + 1)..]);
-        all[index] = item;
-        state.Count++;
+        unsafe
+        {
+            var all = new Span<T>(state.Data.Address, state.Capacity);
+            all.Slice(index, state.Count - index).CopyTo(all[(index + 1)..]);
+            all[index] = item;
+            state.Count++;
+        }
     }
 
     public static void RemoveAt<T>(

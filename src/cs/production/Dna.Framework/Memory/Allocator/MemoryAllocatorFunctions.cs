@@ -5,7 +5,7 @@ using System.Diagnostics;
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static unsafe class MemoryAllocatorFunctions
+internal static class MemoryAllocatorFunctions
 {
     public const byte FreedPattern = 0xDD;
 
@@ -201,28 +201,31 @@ internal static unsafe class MemoryAllocatorFunctions
         long size,
         int callSite)
     {
-        ref var memory = ref MemoryRegistryFunctions.GetState();
-        if (memory.IsRecordingEvents == 0)
+        unsafe
         {
-            return;
-        }
+            ref var memory = ref MemoryRegistryFunctions.GetState();
+            if (memory.IsRecordingEvents == 0)
+            {
+                return;
+            }
 
-        ref var thread = ref MemoryThreadFunctions.Find();
-        if (Unsafe.IsNullRef(ref thread) || thread.Events == 0)
-        {
-            return;
-        }
+            ref var thread = ref MemoryThreadFunctions.Find();
+            if (Unsafe.IsNullRef(ref thread) || thread.Events == 0)
+            {
+                return;
+            }
 
-        var count = thread.EventCount;
-        ((MemoryEvent*)thread.Events)[count % memory.EventCapacity] = new MemoryEvent(
-            Stopwatch.GetTimestamp(),
-            Volatile.Read(ref memory.Frame),
-            size,
-            allocatorId,
-            callSite,
-            thread.Index,
-            kind);
-        Volatile.Write(ref thread.EventCount, count + 1);
+            var count = thread.EventCount;
+            ((MemoryEvent*)thread.Events)[count % memory.EventCapacity] = new MemoryEvent(
+                Stopwatch.GetTimestamp(),
+                Volatile.Read(ref memory.Frame),
+                size,
+                allocatorId,
+                callSite,
+                thread.Index,
+                kind);
+            Volatile.Write(ref thread.EventCount, count + 1);
+        }
     }
 
     public static void Track(
@@ -316,22 +319,25 @@ internal static unsafe class MemoryAllocatorFunctions
         nuint size,
         nuint alignment)
     {
-        var oldOffset = GetOffset(address);
-        var raw = (byte*)NativeMemory.Realloc(address - oldOffset, GetUnalignedSize(size, Math.Max(alignment, oldOffset)));
-        if (raw == null)
+        unsafe
         {
-            return null;
-        }
+            var oldOffset = GetOffset(address);
+            var raw = (byte*)NativeMemory.Realloc(address - oldOffset, GetUnalignedSize(size, Math.Max(alignment, oldOffset)));
+            if (raw == null)
+            {
+                return null;
+            }
 
-        var aligned = Align(raw, alignment);
-        var keptSize = Math.Min(oldSize, size);
-        if (aligned != raw + oldOffset && keptSize > 0)
-        {
-            Buffer.MemoryCopy(raw + oldOffset, aligned, keptSize, keptSize);
-        }
+            var aligned = Align(raw, alignment);
+            var keptSize = Math.Min(oldSize, size);
+            if (aligned != raw + oldOffset && keptSize > 0)
+            {
+                Buffer.MemoryCopy(raw + oldOffset, aligned, keptSize, keptSize);
+            }
 
-        SetOffset(aligned, raw);
-        return aligned;
+            SetOffset(aligned, raw);
+            return aligned;
+        }
     }
 
     private static void FreeAligned(byte* address)
@@ -351,11 +357,17 @@ internal static unsafe class MemoryAllocatorFunctions
 
     private static void SetOffset(byte* aligned, byte* raw)
     {
-        Unsafe.WriteUnaligned(aligned - OffsetSize, (uint)(aligned - raw));
+        unsafe
+        {
+            Unsafe.WriteUnaligned(aligned - OffsetSize, (uint)(aligned - raw));
+        }
     }
 
     private static nuint GetOffset(byte* address)
     {
-        return Unsafe.ReadUnaligned<uint>(address - OffsetSize);
+        unsafe
+        {
+            return Unsafe.ReadUnaligned<uint>(address - OffsetSize);
+        }
     }
 }

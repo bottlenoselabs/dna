@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static unsafe class AppKit
+internal static class AppKit
 {
     private const nint ActivationPolicyRegular = 0;
     private const nint TerminateCancel = 0;
@@ -210,9 +210,12 @@ internal static unsafe class AppKit
 
     private static void RunGameThread()
     {
-        _runGame();
-        Volatile.Write(ref _isGameDone, true);
-        WakeMainThread();
+        unsafe
+        {
+            _runGame();
+            Volatile.Write(ref _isGameDone, true);
+            WakeMainThread();
+        }
     }
 
     private static void WakeMainThread()

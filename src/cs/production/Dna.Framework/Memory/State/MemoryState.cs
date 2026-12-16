@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal unsafe struct MemoryState
+internal struct MemoryState
 {
     public const int MaximumThreadCount = 256;
 

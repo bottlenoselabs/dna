@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
 [AllowCopy]
-public readonly unsafe struct MemoryBlock
+public readonly struct MemoryBlock
 {
     private readonly byte* _address;
     private readonly int _length;
@@ -39,12 +39,15 @@ public readonly unsafe struct MemoryBlock
     public Span<T> AsSpan<T>()
         where T : unmanaged
     {
-        if (Checks.IsEnabled && _expiresAtFrame != 0)
+        unsafe
         {
-            CheckFrame();
-        }
+            if (Checks.IsEnabled && _expiresAtFrame != 0)
+            {
+                CheckFrame();
+            }
 
-        return new Span<T>(_address, _length / sizeof(T));
+            return new Span<T>(_address, _length / sizeof(T));
+        }
     }
 
     private void CheckFrame()

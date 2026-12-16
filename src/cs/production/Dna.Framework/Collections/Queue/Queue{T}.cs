@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly unsafe struct Queue<T>
+public readonly struct Queue<T>
     where T : unmanaged
 {
     private readonly MemoryAllocator _allocator;
@@ -28,12 +28,15 @@ public readonly unsafe struct Queue<T>
     {
         get
         {
-            if (Checks.IsEnabled && _state == null)
+            unsafe
             {
-                Checks.Fail("A Queue was used before it was made, or after making it failed."u8);
-            }
+                if (Checks.IsEnabled && _state == null)
+                {
+                    Checks.Fail("A Queue was used before it was made, or after making it failed."u8);
+                }
 
-            return ref *_state;
+                return ref *_state;
+            }
         }
     }
 
@@ -41,69 +44,81 @@ public readonly unsafe struct Queue<T>
 
     public bool Enqueue(in T item)
     {
-        var added = item;
-        if (!Reserve(State.Count + 1))
+        unsafe
         {
-            return false;
-        }
+            var added = item;
+            if (!Reserve(State.Count + 1))
+            {
+                return false;
+            }
 
-        ref var state = ref State;
-        Items[GetSlot(state, state.Count)] = added;
-        state.Count++;
-        return true;
+            ref var state = ref State;
+            Items[GetSlot(state, state.Count)] = added;
+            state.Count++;
+            return true;
+        }
     }
 
     public T Dequeue()
     {
-        if (IsEmpty)
+        unsafe
         {
-            Checks.Fail("An empty Queue was dequeued from."u8);
-            return default;
-        }
+            if (IsEmpty)
+            {
+                Checks.Fail("An empty Queue was dequeued from."u8);
+                return default;
+            }
 
-        ref var state = ref State;
-        var item = Items[state.Head];
-        state.Head = GetSlot(state, 1);
-        state.Count--;
-        return item;
+            ref var state = ref State;
+            var item = Items[state.Head];
+            state.Head = GetSlot(state, 1);
+            state.Count--;
+            return item;
+        }
     }
 
     public ref T Peek()
     {
-        if (IsEmpty)
+        unsafe
         {
-            Checks.Fail("An empty Queue was peeked at."u8);
-        }
+            if (IsEmpty)
+            {
+                Checks.Fail("An empty Queue was peeked at."u8);
+            }
 
-        return ref Items[State.Head];
+            return ref Items[State.Head];
+        }
     }
 
     public bool Reserve(int capacity)
     {
-        ref var state = ref State;
-        if (capacity <= state.Capacity)
+        unsafe
         {
+            ref var state = ref State;
+            if (capacity <= state.Capacity)
+            {
+                return true;
+            }
+
+            var grown = (int)Math.Min(Math.Max(capacity, (long)state.Capacity * 2), int.MaxValue / sizeof(T));
+            var data = grown < capacity ? default : _allocator.Allocate(grown * sizeof(T), MemoryAllocator.DefaultAlignment);
+            if (data.IsEmpty)
+            {
+                Checks.Fail("A Queue of {0} items couldn't grow to {1}, as its allocator had no more memory."u8, state.Capacity, capacity);
+                return false;
+            }
+
+            var items = data.AsSpan<T>();
+            var all = new Span<T>(state.Data.Address, state.Capacity);
+            var first = Math.Min(state.Count, state.Capacity - state.Head);
+            all.Slice(state.Head, first).CopyTo(items);
+            all[..(state.Count - first)].CopyTo(items[first..]);
+            _allocator.Free(state.Data);
+            state.Data = data;
+            state.Head = 0;
+            state.Capacity = grown;
             return true;
         }
-
-        var grown = (int)Math.Min(Math.Max(capacity, (long)state.Capacity * 2), int.MaxValue / sizeof(T));
-        var data = grown < capacity ? default : _allocator.Allocate(grown * sizeof(T), MemoryAllocator.DefaultAlignment);
-        if (data.IsEmpty)
-        {
-            Checks.Fail("A Queue of {0} items couldn't grow to {1}, as its allocator had no more memory."u8, state.Capacity, capacity);
-            return false;
-        }
-
-        var items = data.AsSpan<T>();
-        var all = new Span<T>(state.Data.Address, state.Capacity);
-        var first = Math.Min(state.Count, state.Capacity - state.Head);
-        all.Slice(state.Head, first).CopyTo(items);
-        all[..(state.Count - first)].CopyTo(items[first..]);
-        _allocator.Free(state.Data);
-        state.Data = data;
-        state.Head = 0;
-        state.Capacity = grown;
-        return true;
     }
 
     public void Clear()

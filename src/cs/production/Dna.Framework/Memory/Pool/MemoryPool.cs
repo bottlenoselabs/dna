@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly unsafe struct MemoryPool
+public readonly struct MemoryPool
 {
     private readonly Handle<MemoryAllocatorState> _handle;
 

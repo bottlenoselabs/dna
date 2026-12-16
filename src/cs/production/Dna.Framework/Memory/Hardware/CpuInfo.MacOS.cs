@@ -5,17 +5,20 @@ using System.Runtime.Versioning;
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal unsafe partial struct CpuInfo
+internal partial struct CpuInfo
 {
     private const int MaximumSysctlTextLength = 1024;
 
     internal static long GetSysctlNumber(ReadOnlySpan<byte> name)
     {
-        long value = 0;
-        var size = (nuint)sizeof(long);
-        fixed (byte* nameBytes = name)
+        unsafe
         {
-            return SysctlByName(nameBytes, &value, &size, null, 0) == 0 ? value : 0;
+            long value = 0;
+            var size = (nuint)sizeof(long);
+            fixed (byte* nameBytes = name)
+            {
+                return SysctlByName(nameBytes, &value, &size, null, 0) == 0 ? value : 0;
+            }
         }
     }
 
@@ -43,34 +46,40 @@ internal unsafe partial struct CpuInfo
 
     private void GetSysctlName(ReadOnlySpan<byte> name)
     {
-        fixed (byte* nameBytes = name)
+        unsafe
         {
-            var size = GetSysctlSize(nameBytes);
-            if (size == 0 || size > MaximumSysctlTextLength)
+            fixed (byte* nameBytes = name)
             {
-                return;
-            }
+                var size = GetSysctlSize(nameBytes);
+                if (size == 0 || size > MaximumSysctlTextLength)
+                {
+                    return;
+                }
 
-            var text = stackalloc byte[(int)size];
-            if (SysctlByName(nameBytes, text, &size, null, 0) != 0)
-            {
-                return;
-            }
+                var text = stackalloc byte[(int)size];
+                if (SysctlByName(nameBytes, text, &size, null, 0) != 0)
+                {
+                    return;
+                }
 
-            var bytes = new ReadOnlySpan<byte>(text, (int)size);
-            var end = bytes.IndexOf((byte)0);
-            SetName(end < 0 ? bytes : bytes[..end]);
+                var bytes = new ReadOnlySpan<byte>(text, (int)size);
+                var end = bytes.IndexOf((byte)0);
+                SetName(end < 0 ? bytes : bytes[..end]);
+            }
         }
     }
 
     private static nuint GetSysctlSize(byte* name)
     {
-        nuint size = 0;
-        return SysctlByName(name, null, &size, null, 0) == 0 ? size : 0;
+        unsafe
+        {
+            nuint size = 0;
+            return SysctlByName(name, null, &size, null, 0) == 0 ? size : 0;
+        }
     }
 
     [LibraryImport("libSystem.dylib", EntryPoint = "sysctlbyname")]
-    private static partial int SysctlByName(
+    private static unsafe partial int SysctlByName(
         byte* name,
         void* value,
         nuint* size,

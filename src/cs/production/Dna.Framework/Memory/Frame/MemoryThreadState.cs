@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal unsafe struct MemoryThreadState
+internal struct MemoryThreadState
 {
     public int Index;
     public int ManagedThreadId;

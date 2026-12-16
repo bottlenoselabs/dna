@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly unsafe struct StringFixed : IEquatable<StringFixed>, IUtf8SpanFormattable
+public readonly struct StringFixed : IEquatable<StringFixed>, IUtf8SpanFormattable
 {
     private readonly MemoryAllocator _allocator;
     private readonly StringFixedState* _state;
@@ -27,12 +27,15 @@ public readonly unsafe struct StringFixed : IEquatable<StringFixed>, IUtf8SpanFo
     {
         get
         {
-            if (Checks.IsEnabled && _state == null)
+            unsafe
             {
-                Checks.Fail("A StringFixed was used before it was made, or after making it failed."u8);
-            }
+                if (Checks.IsEnabled && _state == null)
+                {
+                    Checks.Fail("A StringFixed was used before it was made, or after making it failed."u8);
+                }
 
-            return ref *_state;
+                return ref *_state;
+            }
         }
     }
 
@@ -53,27 +56,33 @@ public readonly unsafe struct StringFixed : IEquatable<StringFixed>, IUtf8SpanFo
         int capacity,
         MemoryCallSite callSite = default)
     {
-        if (capacity < 0 || capacity > int.MaxValue - sizeof(StringFixedState))
+        unsafe
         {
-            Checks.Fail("A StringFixed was asked for a capacity of {0} bytes at {1}."u8, capacity, callSite);
-            return default;
-        }
+            if (capacity < 0 || capacity > int.MaxValue - sizeof(StringFixedState))
+            {
+                Checks.Fail("A StringFixed was asked for a capacity of {0} bytes at {1}."u8, capacity, callSite);
+                return default;
+            }
 
-        var block = allocator.Allocate(capacity + sizeof(StringFixedState), MemoryAllocator.DefaultAlignment, callSite);
-        if (block.IsEmpty)
-        {
-            return default;
-        }
+            var block = allocator.Allocate(capacity + sizeof(StringFixedState), MemoryAllocator.DefaultAlignment, callSite);
+            if (block.IsEmpty)
+            {
+                return default;
+            }
 
-        var state = (StringFixedState*)block.Address;
-        state->Block = block;
-        state->Length = 0;
-        return new StringFixed(allocator, state);
+            var state = (StringFixedState*)block.Address;
+            state->Block = block;
+            state->Length = 0;
+            return new StringFixed(allocator, state);
+        }
     }
 
     public ReadOnlySpan<byte> AsUtf8()
     {
-        return new ReadOnlySpan<byte>(Bytes, State.Length);
+        unsafe
+        {
+            return new ReadOnlySpan<byte>(Bytes, State.Length);
+        }
     }
 
     public void Clear()
@@ -188,7 +197,10 @@ public readonly unsafe struct StringFixed : IEquatable<StringFixed>, IUtf8SpanFo
 
     private Span<byte> GetFree()
     {
-        return new Span<byte>(Bytes + State.Length, Capacity - State.Length);
+        unsafe
+        {
+            return new Span<byte>(Bytes + State.Length, Capacity - State.Length);
+        }
     }
 
     private bool Advance(int length, bool isWhole)

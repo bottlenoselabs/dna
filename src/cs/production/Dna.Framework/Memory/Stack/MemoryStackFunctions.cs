@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static unsafe class MemoryStackFunctions
+internal static class MemoryStackFunctions
 {
     public static bool Initialize(ref MemoryAllocatorState state, nuint capacity)
     {

@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public unsafe ref struct QueueIterator<T>
+public ref struct QueueIterator<T>
     where T : unmanaged
 {
     private readonly T* _items;
@@ -30,8 +30,11 @@ public unsafe ref struct QueueIterator<T>
     {
         get
         {
-            var slot = _head + _index;
-            return ref _items[slot >= _capacity ? slot - _capacity : slot];
+            unsafe
+            {
+                var slot = _head + _index;
+                return ref _items[slot >= _capacity ? slot - _capacity : slot];
+            }
         }
     }
 

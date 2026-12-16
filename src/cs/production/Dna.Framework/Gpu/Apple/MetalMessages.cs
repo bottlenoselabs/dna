@@ -8,32 +8,32 @@ internal static partial class MetalMessages
     private const string RuntimeLibrary = "/usr/lib/libobjc.A.dylib";
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
-    public static partial void SendVoid(
+    public static safe partial void SendVoid(
         nint receiver,
         nint selector,
         MTLSize size);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
-    public static partial void SendVoid(
+    public static safe partial void SendVoid(
         nint receiver,
         nint selector,
         MTLClearColor color);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
-    public static partial void SendVoid(
+    public static safe partial void SendVoid(
         nint receiver,
         nint selector,
         MTLSize size0,
         MTLSize size1);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
-    public static partial void SendVoid(
+    public static safe partial void SendVoid(
         nint receiver,
         nint selector,
         double value);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
-    public static partial void SendVoid(
+    public static safe partial void SendVoid(
         nint receiver,
         nint selector,
         nint argument0,
@@ -42,7 +42,7 @@ internal static partial class MetalMessages
         nint argument2);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
-    public static partial void SendVoid(
+    public static safe partial void SendVoid(
         nint receiver,
         nint selector,
         nint sourceBuffer,
@@ -56,7 +56,7 @@ internal static partial class MetalMessages
         MTLOrigin origin);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
-    public static partial void SendVoid(
+    public static safe partial void SendVoid(
         nint receiver,
         nint selector,
         nint argument0,

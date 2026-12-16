@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public static unsafe partial class Memory
+public static partial class Memory
 {
     internal const int DefaultBudgetCount = 5;
     private const int GpuMeasureFrames = 30;
@@ -199,41 +199,44 @@ public static unsafe partial class Memory
 
     internal static ref MemoryThreadState GetThread()
     {
-        var managedThreadId = Environment.CurrentManagedThreadId;
-        ref var memory = ref State;
-        ref var thread = ref Unsafe.NullRef<MemoryThreadState>();
-        memory.ThreadsLock.Enter();
-        if (memory.IsAlive != 0 && memory.Threads != null)
+        unsafe
         {
-            var count = memory.ThreadCount;
-            for (var i = 0; i < count; i++)
+            var managedThreadId = Environment.CurrentManagedThreadId;
+            ref var memory = ref State;
+            ref var thread = ref Unsafe.NullRef<MemoryThreadState>();
+            memory.ThreadsLock.Enter();
+            if (memory.IsAlive != 0 && memory.Threads != null)
             {
-                if (memory.Threads[i].ManagedThreadId == managedThreadId)
+                var count = memory.ThreadCount;
+                for (var i = 0; i < count; i++)
                 {
-                    memory.ThreadsLock.Exit();
-                    return ref memory.Threads[i];
+                    if (memory.Threads[i].ManagedThreadId == managedThreadId)
+                    {
+                        memory.ThreadsLock.Exit();
+                        return ref memory.Threads[i];
+                    }
+                }
+
+                if (count < MemoryState.MaximumThreadCount)
+                {
+                    thread = ref memory.Threads[count];
+                    thread = default;
+                    thread.Index = count;
+                    thread.ManagedThreadId = managedThreadId;
+                    Volatile.Write(ref memory.ThreadCount, count + 1);
                 }
             }
 
-            if (count < MemoryState.MaximumThreadCount)
+            memory.ThreadsLock.Exit();
+            if (Unsafe.IsNullRef(ref thread))
             {
-                thread = ref memory.Threads[count];
-                thread = default;
-                thread.Index = count;
-                thread.ManagedThreadId = managedThreadId;
-                Volatile.Write(ref memory.ThreadCount, count + 1);
+                return ref thread;
             }
-        }
 
-        memory.ThreadsLock.Exit();
-        if (Unsafe.IsNullRef(ref thread))
-        {
+            var events = Allocator.Allocate<MemoryEvent>(memory.EventCapacity);
+            Volatile.Write(ref thread.Events, (nint)events.Address);
             return ref thread;
         }
-
-        var events = Allocator.Allocate<MemoryEvent>(memory.EventCapacity);
-        Volatile.Write(ref thread.Events, (nint)events.Address);
-        return ref thread;
     }
 
     internal static void AddFrameStacks(ref MemoryThreadState thread)
@@ -254,25 +257,28 @@ public static unsafe partial class Memory
 
     internal static void BeginFrame()
     {
-        if (!IsInitialized)
+        unsafe
         {
-            return;
-        }
+            if (!IsInitialized)
+            {
+                return;
+            }
 
-        ref var memory = ref State;
-        var frame = Volatile.Read(ref memory.Frame) + 1;
-        var threadCount = Volatile.Read(ref memory.ThreadCount);
-        for (var i = 0; i < threadCount; i++)
-        {
-            ref var thread = ref memory.Threads[i];
-            MemoryFrame.Clear(thread.SingleFrameStack);
-            MemoryFrame.Clear((frame & 1) == 0 ? thread.EvenFrameStack : thread.OddFrameStack);
-        }
+            ref var memory = ref State;
+            var frame = Volatile.Read(ref memory.Frame) + 1;
+            var threadCount = Volatile.Read(ref memory.ThreadCount);
+            for (var i = 0; i < threadCount; i++)
+            {
+                ref var thread = ref memory.Threads[i];
+                MemoryFrame.Clear(thread.SingleFrameStack);
+                MemoryFrame.Clear((frame & 1) == 0 ? thread.EvenFrameStack : thread.OddFrameStack);
+            }
 
-        Volatile.Write(ref memory.Frame, frame);
-        if (frame % GpuMeasureFrames == 1 && Gpu.IsKnown)
-        {
-            GpuBudget.SetMeasured(Gpu.GetUsed());
+            Volatile.Write(ref memory.Frame, frame);
+            if (frame % GpuMeasureFrames == 1 && Gpu.IsKnown)
+            {
+                GpuBudget.SetMeasured(Gpu.GetUsed());
+            }
         }
     }
 

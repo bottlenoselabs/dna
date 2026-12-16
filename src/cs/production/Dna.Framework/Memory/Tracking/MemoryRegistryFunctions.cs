@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static unsafe class MemoryRegistryFunctions
+internal static class MemoryRegistryFunctions
 {
     public const uint MaximumBudgetCount = 4095;
     public const uint MaximumAllocatorCount = 65535;
@@ -14,120 +14,168 @@ internal static unsafe class MemoryRegistryFunctions
 
     public static ref MemoryState GetState()
     {
-        return ref *Registry->State;
+        unsafe
+        {
+            return ref *Registry->State;
+        }
     }
 
     public static ref MemoryBudgetState GetBudget(Handle<MemoryBudgetState> handle)
     {
-        return ref Registry->Budgets.GetState(handle.Id);
+        unsafe
+        {
+            return ref Registry->Budgets.GetState(handle.Id);
+        }
     }
 
     public static ref MemoryAllocatorState GetAllocator(Handle<MemoryAllocatorState> handle)
     {
-        return ref Registry->Allocators.GetState(handle.Id);
+        unsafe
+        {
+            return ref Registry->Allocators.GetState(handle.Id);
+        }
     }
 
     public static ref MemoryAllocatorState GetAllocator(uint id)
     {
-        return ref Registry->Allocators.GetState(id);
+        unsafe
+        {
+            return ref Registry->Allocators.GetState(id);
+        }
     }
 
     public static bool TryGetAllocatorHandle(uint id, out Handle<MemoryAllocatorState> handle)
     {
-        return Registry->Allocators.TryGetHandle(id, out handle);
+        unsafe
+        {
+            return Registry->Allocators.TryGetHandle(id, out handle);
+        }
     }
 
     public static bool IsStateAlive()
     {
-        return Volatile.Read(ref Registry->State->IsAlive) != 0;
+        unsafe
+        {
+            return Volatile.Read(ref Registry->State->IsAlive) != 0;
+        }
     }
 
     public static bool IsAlive(Handle<MemoryBudgetState> handle)
     {
-        return Registry->Budgets.IsAlive(handle);
+        unsafe
+        {
+            return Registry->Budgets.IsAlive(handle);
+        }
     }
 
     public static bool IsAlive(Handle<MemoryAllocatorState> handle)
     {
-        return Registry->Allocators.IsAlive(handle);
+        unsafe
+        {
+            return Registry->Allocators.IsAlive(handle);
+        }
     }
 
     public static void BeginMemory()
     {
-        var registry = Registry;
-        registry->Lock.Enter();
-        var state = registry->State;
-        var generation = state->Generation + 1;
-        *state = default;
-        state->Generation = generation;
-        Volatile.Write(ref state->IsAlive, 1);
-        registry->Lock.Exit();
+        unsafe
+        {
+            var registry = Registry;
+            registry->Lock.Enter();
+            var state = registry->State;
+            var generation = state->Generation + 1;
+            *state = default;
+            state->Generation = generation;
+            Volatile.Write(ref state->IsAlive, 1);
+            registry->Lock.Exit();
+        }
     }
 
     public static void EndMemory()
     {
-        var registry = Registry;
-        registry->Lock.Enter();
-        Volatile.Write(ref registry->State->IsAlive, 0);
-        registry->Lock.Exit();
+        unsafe
+        {
+            var registry = Registry;
+            registry->Lock.Enter();
+            Volatile.Write(ref registry->State->IsAlive, 0);
+            registry->Lock.Exit();
+        }
     }
 
     public static Handle<MemoryBudgetState> AddBudget()
     {
-        var registry = Registry;
-        registry->Lock.Enter();
-        var handle = registry->Budgets.Add(default);
-        registry->Lock.Exit();
-        return handle;
+        unsafe
+        {
+            var registry = Registry;
+            registry->Lock.Enter();
+            var handle = registry->Budgets.Add(default);
+            registry->Lock.Exit();
+            return handle;
+        }
     }
 
     public static void RemoveBudget(Handle<MemoryBudgetState> handle)
     {
-        var registry = Registry;
-        registry->Lock.Enter();
-        _ = registry->Budgets.Remove(handle);
-        registry->Lock.Exit();
+        unsafe
+        {
+            var registry = Registry;
+            registry->Lock.Enter();
+            _ = registry->Budgets.Remove(handle);
+            registry->Lock.Exit();
+        }
     }
 
     public static Handle<MemoryAllocatorState> AddAllocator()
     {
-        var registry = Registry;
-        registry->Lock.Enter();
-        var handle = registry->Allocators.Add(default);
-        registry->Lock.Exit();
-        return handle;
+        unsafe
+        {
+            var registry = Registry;
+            registry->Lock.Enter();
+            var handle = registry->Allocators.Add(default);
+            registry->Lock.Exit();
+            return handle;
+        }
     }
 
     public static void RemoveAllocator(Handle<MemoryAllocatorState> handle)
     {
-        var registry = Registry;
-        ref var state = ref GetAllocator(handle);
-        if (Volatile.Read(ref state.TrackedCount) > 0)
+        unsafe
         {
-            for (var i = 0; i < MemoryLiveBlockShards.Count; i++)
+            var registry = Registry;
+            ref var state = ref GetAllocator(handle);
+            if (Volatile.Read(ref state.TrackedCount) > 0)
             {
-                ref var shard = ref registry->LiveBlocks[i];
-                shard.Lock.Enter();
-                _ = shard.RemoveAll(handle.Id);
-                shard.Lock.Exit();
+                for (var i = 0; i < MemoryLiveBlockShards.Count; i++)
+                {
+                    ref var shard = ref registry->LiveBlocks[i];
+                    shard.Lock.Enter();
+                    _ = shard.RemoveAll(handle.Id);
+                    shard.Lock.Exit();
+                }
+
+                Volatile.Write(ref state.TrackedCount, 0);
             }
 
-            Volatile.Write(ref state.TrackedCount, 0);
+            registry->Lock.Enter();
+            _ = registry->Allocators.Remove(handle);
+            registry->Lock.Exit();
         }
-
-        registry->Lock.Enter();
-        _ = registry->Allocators.Remove(handle);
-        registry->Lock.Exit();
     }
 
     public static uint GetHighestAllocatorId()
     {
-        return Registry->Allocators.HighestId;
+        unsafe
+        {
+            return Registry->Allocators.HighestId;
+        }
     }
 
     public static int GetCallSite(ReadOnlySpan<byte> file, int line)
     {
-        return Registry->CallSites.Get(file, line);
+        unsafe
+        {
+            return Registry->CallSites.Get(file, line);
+        }
     }
 
     public static bool TryFindCallSite(
@@ -135,7 +183,10 @@ internal static unsafe class MemoryRegistryFunctions
         out ReadOnlySpan<byte> file,
         out int line)
     {
-        return Registry->CallSites.TryFind(id, out file, out line);
+        unsafe
+        {
+            return Registry->CallSites.TryFind(id, out file, out line);
+        }
     }
 
     public static void Track(
@@ -166,47 +217,56 @@ internal static unsafe class MemoryRegistryFunctions
 
     public static int CountLiveBlocks(uint allocatorId, MemoryCallSiteCounts callSites)
     {
-        var registry = Registry;
-        if (Volatile.Read(ref GetAllocator(allocatorId).TrackedCount) == 0)
+        unsafe
         {
-            return 0;
-        }
-
-        var count = 0;
-        for (var i = 0; i < MemoryLiveBlockShards.Count; i++)
-        {
-            ref var shard = ref registry->LiveBlocks[i];
-            shard.Lock.Enter();
-            for (var n = 0; n < shard.Capacity; n++)
+            var registry = Registry;
+            if (Volatile.Read(ref GetAllocator(allocatorId).TrackedCount) == 0)
             {
-                var entry = shard.Entries + n;
-                if (entry->Address is not MemoryLiveBlock.Empty and not MemoryLiveBlock.Removed && entry->AllocatorId == allocatorId)
-                {
-                    callSites.Add(entry->CallSite);
-                    count++;
-                }
+                return 0;
             }
 
-            shard.Lock.Exit();
-        }
+            var count = 0;
+            for (var i = 0; i < MemoryLiveBlockShards.Count; i++)
+            {
+                ref var shard = ref registry->LiveBlocks[i];
+                shard.Lock.Enter();
+                for (var n = 0; n < shard.Capacity; n++)
+                {
+                    var entry = shard.Entries + n;
+                    if (entry->Address is not MemoryLiveBlock.Empty and not MemoryLiveBlock.Removed && entry->AllocatorId == allocatorId)
+                    {
+                        callSites.Add(entry->CallSite);
+                        count++;
+                    }
+                }
 
-        return count;
+                shard.Lock.Exit();
+            }
+
+            return count;
+        }
     }
 
     private static ref MemoryLiveBlockShard GetShard(byte* address)
     {
-        var index = (int)(((ulong)address * 0x9E3779B97F4A7C15UL) >> 58);
-        return ref Registry->LiveBlocks[index];
+        unsafe
+        {
+            var index = (int)(((ulong)address * 0x9E3779B97F4A7C15UL) >> 58);
+            return ref Registry->LiveBlocks[index];
+        }
     }
 
     private static MemoryRegistryState* Create()
     {
-        var registry = (MemoryRegistryState*)ReserveMetadata((nuint)sizeof(MemoryRegistryState));
-        registry->State = (MemoryState*)ReserveMetadata((nuint)sizeof(MemoryState));
-        registry->Budgets.Initialize(ReserveMetadata(HandleTable<MemoryBudgetState>.GetSize(MaximumBudgetCount)), MaximumBudgetCount);
-        registry->Allocators.Initialize(ReserveMetadata(HandleTable<MemoryAllocatorState>.GetSize(MaximumAllocatorCount)), MaximumAllocatorCount);
-        registry->CallSites.Initialize(ReserveMetadata(MemoryCallSites.GetSize()));
-        return registry;
+        unsafe
+        {
+            var registry = (MemoryRegistryState*)ReserveMetadata((nuint)sizeof(MemoryRegistryState));
+            registry->State = (MemoryState*)ReserveMetadata((nuint)sizeof(MemoryState));
+            registry->Budgets.Initialize(ReserveMetadata(HandleTable<MemoryBudgetState>.GetSize(MaximumBudgetCount)), MaximumBudgetCount);
+            registry->Allocators.Initialize(ReserveMetadata(HandleTable<MemoryAllocatorState>.GetSize(MaximumAllocatorCount)), MaximumAllocatorCount);
+            registry->CallSites.Initialize(ReserveMetadata(MemoryCallSites.GetSize()));
+            return registry;
+        }
     }
 
     private static byte* ReserveMetadata(nuint size)

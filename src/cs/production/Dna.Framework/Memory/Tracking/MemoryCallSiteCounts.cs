@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal readonly unsafe struct MemoryCallSiteCounts
+internal readonly struct MemoryCallSiteCounts
 {
     private readonly int* _counts;
 
@@ -19,27 +19,33 @@ internal readonly unsafe struct MemoryCallSiteCounts
 
     public void Add(int callSite)
     {
-        if ((uint)callSite < MemoryCallSites.MaximumCount)
+        unsafe
         {
-            _counts[callSite]++;
+            if ((uint)callSite < MemoryCallSites.MaximumCount)
+            {
+                _counts[callSite]++;
+            }
         }
     }
 
     public int TakeLargest(out int callSite)
     {
-        callSite = 0;
-        var largest = 0;
-        for (var i = 0; i < MemoryCallSites.MaximumCount; i++)
+        unsafe
         {
-            if (_counts[i] > largest)
+            callSite = 0;
+            var largest = 0;
+            for (var i = 0; i < MemoryCallSites.MaximumCount; i++)
             {
-                largest = _counts[i];
-                callSite = i;
+                if (_counts[i] > largest)
+                {
+                    largest = _counts[i];
+                    callSite = i;
+                }
             }
-        }
 
-        _counts[callSite] = 0;
-        return largest;
+            _counts[callSite] = 0;
+            return largest;
+        }
     }
 
     public void Destroy()

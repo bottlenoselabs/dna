@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly unsafe struct MemoryHeap
+public readonly struct MemoryHeap
 {
     public const int DefaultAlignment = 16;
     public const int RegionSize = (int)MemoryHeapFunctions.RegionSize;

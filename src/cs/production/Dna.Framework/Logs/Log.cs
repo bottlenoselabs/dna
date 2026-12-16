@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public static unsafe partial class Log
+public static partial class Log
 {
     internal const int MaximumLength = 4096;
 
@@ -20,21 +20,24 @@ public static unsafe partial class Log
         LogLevel level,
         ReadOnlySpan<byte> message)
     {
-        if (level < MinimumLevel && level != LogLevel.Critical)
+        unsafe
         {
-            return;
-        }
+            if (level < MinimumLevel && level != LogLevel.Critical)
+            {
+                return;
+            }
 
-        var writer = Writer;
-        if (writer != null)
-        {
-            writer(level, message);
-            return;
-        }
+            var writer = Writer;
+            if (writer != null)
+            {
+                writer(level, message);
+                return;
+            }
 
-        Span<byte> line = stackalloc byte[LogLine.MaximumLength];
-        var length = LogLine.Write(line, level, DateTime.Now, message);
-        Terminal.Write(line[..length]);
+            Span<byte> line = stackalloc byte[LogLine.MaximumLength];
+            var length = LogLine.Write(line, level, DateTime.Now, message);
+            Terminal.Write(line[..length]);
+        }
     }
 
     internal static void Write<T0>(

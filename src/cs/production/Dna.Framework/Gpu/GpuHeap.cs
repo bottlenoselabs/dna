@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly unsafe struct GpuHeap
+public readonly struct GpuHeap
 {
     private readonly Handle<GpuHeapState> _handle;
 
@@ -38,13 +38,19 @@ public readonly unsafe struct GpuHeap
     public ref T Get<T>(long offset)
         where T : unmanaged
     {
-        return ref Unsafe.AsRef<T>(State.CpuAddress + offset);
+        unsafe
+        {
+            return ref Unsafe.AsRef<T>(State.CpuAddress + offset);
+        }
     }
 
     public Span<T> GetSpan<T>(long offset, int count)
         where T : unmanaged
     {
-        return new Span<T>(State.CpuAddress + offset, count);
+        unsafe
+        {
+            return new Span<T>(State.CpuAddress + offset, count);
+        }
     }
 
     public ulong GpuAddressAt(long offset)

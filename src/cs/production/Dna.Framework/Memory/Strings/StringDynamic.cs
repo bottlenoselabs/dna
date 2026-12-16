@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly unsafe struct StringDynamic : IEquatable<StringDynamic>, IUtf8SpanFormattable
+public readonly struct StringDynamic : IEquatable<StringDynamic>, IUtf8SpanFormattable
 {
     public const int DefaultCapacity = 32;
 
@@ -29,12 +29,15 @@ public readonly unsafe struct StringDynamic : IEquatable<StringDynamic>, IUtf8Sp
     {
         get
         {
-            if (Checks.IsEnabled && _state == null)
+            unsafe
             {
-                Checks.Fail("A StringDynamic was used before it was made, or after making it failed."u8);
-            }
+                if (Checks.IsEnabled && _state == null)
+                {
+                    Checks.Fail("A StringDynamic was used before it was made, or after making it failed."u8);
+                }
 
-            return ref *_state;
+                return ref *_state;
+            }
         }
     }
 
@@ -53,35 +56,41 @@ public readonly unsafe struct StringDynamic : IEquatable<StringDynamic>, IUtf8Sp
         int capacity = DefaultCapacity,
         MemoryCallSite callSite = default)
     {
-        if (capacity < 0)
+        unsafe
         {
-            Checks.Fail("A StringDynamic was asked for a capacity of {0} bytes at {1}."u8, capacity, callSite);
-            return default;
-        }
+            if (capacity < 0)
+            {
+                Checks.Fail("A StringDynamic was asked for a capacity of {0} bytes at {1}."u8, capacity, callSite);
+                return default;
+            }
 
-        var header = allocator.Allocate(sizeof(StringDynamicState), MemoryAllocator.DefaultAlignment, callSite);
-        if (header.IsEmpty)
-        {
-            return default;
-        }
+            var header = allocator.Allocate(sizeof(StringDynamicState), MemoryAllocator.DefaultAlignment, callSite);
+            if (header.IsEmpty)
+            {
+                return default;
+            }
 
-        var data = allocator.Allocate(Math.Max(capacity, 1), 1, callSite);
-        if (data.IsEmpty)
-        {
-            allocator.Free(header, callSite);
-            return default;
-        }
+            var data = allocator.Allocate(Math.Max(capacity, 1), 1, callSite);
+            if (data.IsEmpty)
+            {
+                allocator.Free(header, callSite);
+                return default;
+            }
 
-        var state = (StringDynamicState*)header.Address;
-        state->Header = header;
-        state->Data = data;
-        state->Length = 0;
-        return new StringDynamic(allocator, state);
+            var state = (StringDynamicState*)header.Address;
+            state->Header = header;
+            state->Data = data;
+            state->Length = 0;
+            return new StringDynamic(allocator, state);
+        }
     }
 
     public ReadOnlySpan<byte> AsUtf8()
     {
-        return new ReadOnlySpan<byte>(State.Data.Address, State.Length);
+        unsafe
+        {
+            return new ReadOnlySpan<byte>(State.Data.Address, State.Length);
+        }
     }
 
     public void Clear()
@@ -191,28 +200,31 @@ public readonly unsafe struct StringDynamic : IEquatable<StringDynamic>, IUtf8Sp
 
     private bool Reserve(int count, in MemoryBlock original)
     {
-        ref var state = ref State;
-        var needed = (long)state.Length + count;
-        if (needed <= state.Data.Length)
+        unsafe
         {
+            ref var state = ref State;
+            var needed = (long)state.Length + count;
+            if (needed <= state.Data.Length)
+            {
+                return true;
+            }
+
+            var capacity = (int)Math.Min(Math.Max(needed, (long)state.Data.Length * 2), int.MaxValue);
+            var data = _allocator.Allocate(capacity, 1);
+            if (data.IsEmpty)
+            {
+                return false;
+            }
+
+            new ReadOnlySpan<byte>(state.Data.Address, state.Length).CopyTo(data.Bytes);
+            if (state.Data.Address != original.Address)
+            {
+                _allocator.Free(state.Data);
+            }
+
+            state.Data = data;
             return true;
         }
-
-        var capacity = (int)Math.Min(Math.Max(needed, (long)state.Data.Length * 2), int.MaxValue);
-        var data = _allocator.Allocate(capacity, 1);
-        if (data.IsEmpty)
-        {
-            return false;
-        }
-
-        new ReadOnlySpan<byte>(state.Data.Address, state.Length).CopyTo(data.Bytes);
-        if (state.Data.Address != original.Address)
-        {
-            _allocator.Free(state.Data);
-        }
-
-        state.Data = data;
-        return true;
     }
 
     private void FreeIfReplaced(in MemoryBlock original)
@@ -249,7 +261,10 @@ public readonly unsafe struct StringDynamic : IEquatable<StringDynamic>, IUtf8Sp
 
     private Span<byte> GetFree()
     {
-        return new Span<byte>(State.Data.Address + State.Length, State.Data.Length - State.Length);
+        unsafe
+        {
+            return new Span<byte>(State.Data.Address + State.Length, State.Data.Length - State.Length);
+        }
     }
 
     private bool Advance(int length, bool isWhole)

@@ -118,8 +118,8 @@ internal static partial class AppleKeys
     }
 
     [LibraryImport(CarbonLibrary, EntryPoint = "LMGetKbdType")]
-    private static partial byte GetKeyboardType();
+    private static safe partial byte GetKeyboardType();
 
     [LibraryImport(CarbonLibrary, EntryPoint = "KBGetLayoutType")]
-    private static partial int GetKeyboardLayoutType(short keyboardType);
+    private static safe partial int GetKeyboardLayoutType(short keyboardType);
 }

@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly unsafe struct MemoryStack
+public readonly struct MemoryStack
 {
     public const int DefaultAlignment = 16;
 

@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static unsafe class MemoryPoolFunctions
+internal static class MemoryPoolFunctions
 {
     public static bool Initialize(
         ref MemoryAllocatorState state,
@@ -11,59 +11,68 @@ internal static unsafe class MemoryPoolFunctions
         int blockCount,
         int alignment)
     {
-        var stride = MemoryAllocatorFunctions.AlignUp((nuint)Math.Max(blockSize, sizeof(nint)), (nuint)alignment);
-        var capacity = stride * (nuint)blockCount;
-        var start = MemoryAllocatorFunctions.AllocateFrom(state.Source, capacity, (nuint)alignment, 0);
-        if (start == null)
+        unsafe
         {
-            return false;
-        }
+            var stride = MemoryAllocatorFunctions.AlignUp((nuint)Math.Max(blockSize, sizeof(nint)), (nuint)alignment);
+            var capacity = stride * (nuint)blockCount;
+            var start = MemoryAllocatorFunctions.AllocateFrom(state.Source, capacity, (nuint)alignment, 0);
+            if (start == null)
+            {
+                return false;
+            }
 
-        state.Start = start;
-        state.Capacity = capacity;
-        state.CapacityBytes = (long)capacity;
-        state.BlockSize = (int)stride;
-        state.Alignment = alignment;
-        for (var i = blockCount - 1; i >= 0; i--)
-        {
-            var block = start + ((nuint)i * stride);
-            *(byte**)block = state.FreeList;
-            state.FreeList = block;
-        }
+            state.Start = start;
+            state.Capacity = capacity;
+            state.CapacityBytes = (long)capacity;
+            state.BlockSize = (int)stride;
+            state.Alignment = alignment;
+            for (var i = blockCount - 1; i >= 0; i--)
+            {
+                var block = start + ((nuint)i * stride);
+                *(byte**)block = state.FreeList;
+                state.FreeList = block;
+            }
 
-        return true;
+            return true;
+        }
     }
 
     public static byte* Allocate(ref MemoryAllocatorState state)
     {
-        state.Lock.Enter();
-        var block = state.FreeList;
-        if (block != null)
+        unsafe
         {
-            state.FreeList = *(byte**)block;
-        }
+            state.Lock.Enter();
+            var block = state.FreeList;
+            if (block != null)
+            {
+                state.FreeList = *(byte**)block;
+            }
 
-        state.Lock.Exit();
-        if (block != null)
-        {
-            MemoryAllocatorFunctions.AddAllocated(ref state, state.BlockSize);
-        }
+            state.Lock.Exit();
+            if (block != null)
+            {
+                MemoryAllocatorFunctions.AddAllocated(ref state, state.BlockSize);
+            }
 
-        return block;
+            return block;
+        }
     }
 
     public static void Free(ref MemoryAllocatorState state, byte* block)
     {
-        if (Checks.IsEnabled)
+        unsafe
         {
-            NativeMemory.Fill(block, (nuint)state.BlockSize, MemoryAllocatorFunctions.FreedPattern);
-        }
+            if (Checks.IsEnabled)
+            {
+                NativeMemory.Fill(block, (nuint)state.BlockSize, MemoryAllocatorFunctions.FreedPattern);
+            }
 
-        state.Lock.Enter();
-        *(byte**)block = state.FreeList;
-        state.FreeList = block;
-        state.Lock.Exit();
-        MemoryAllocatorFunctions.AddFreed(ref state, state.BlockSize);
+            state.Lock.Enter();
+            *(byte**)block = state.FreeList;
+            state.FreeList = block;
+            state.Lock.Exit();
+            MemoryAllocatorFunctions.AddFreed(ref state, state.BlockSize);
+        }
     }
 
     public static bool Contains(ref MemoryAllocatorState state, byte* block)

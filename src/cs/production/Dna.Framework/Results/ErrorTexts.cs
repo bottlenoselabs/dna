@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static unsafe class ErrorTexts
+internal static class ErrorTexts
 {
     private const long Writing = -1;
 
@@ -12,13 +12,16 @@ internal static unsafe class ErrorTexts
 
     public static ErrorThreadTexts* BeginWrite(out long sequence, out Span<byte> destination)
     {
-        var texts = GetCurrent();
-        sequence = texts->LastSequence + 1;
-        texts->LastSequence = sequence;
-        ref var entry = ref GetEntry(texts, sequence);
-        Volatile.Write(ref entry.Sequence, Writing);
-        destination = entry.Bytes;
-        return texts;
+        unsafe
+        {
+            var texts = GetCurrent();
+            sequence = texts->LastSequence + 1;
+            texts->LastSequence = sequence;
+            ref var entry = ref GetEntry(texts, sequence);
+            Volatile.Write(ref entry.Sequence, Writing);
+            destination = entry.Bytes;
+            return texts;
+        }
     }
 
     public static void EndWrite(
@@ -95,6 +98,9 @@ internal static unsafe class ErrorTexts
 
     private static ref ErrorTextEntry GetEntry(ErrorThreadTexts* texts, long sequence)
     {
-        return ref texts->Entries[(int)(sequence % ErrorTextEntries.Length)];
+        unsafe
+        {
+            return ref texts->Entries[(int)(sequence % ErrorTextEntries.Length)];
+        }
     }
 }

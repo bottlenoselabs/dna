@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal unsafe struct MemoryCallSites
+internal struct MemoryCallSites
 {
     public const int MaximumCount = 65536;
     public const int MaximumFileLength = 1024;
@@ -57,17 +57,20 @@ internal unsafe struct MemoryCallSites
         out ReadOnlySpan<byte> file,
         out int line)
     {
-        if (id <= 0 || id >= Volatile.Read(ref Unsafe.AsRef(in _count)))
+        unsafe
         {
-            file = default;
-            line = 0;
-            return false;
-        }
+            if (id <= 0 || id >= Volatile.Read(ref Unsafe.AsRef(in _count)))
+            {
+                file = default;
+                line = 0;
+                return false;
+            }
 
-        var entry = _entries + _entryIndexes[id];
-        file = new ReadOnlySpan<byte>(_files + entry->FileOffset, entry->FileLength);
-        line = entry->Line;
-        return true;
+            var entry = _entries + _entryIndexes[id];
+            file = new ReadOnlySpan<byte>(_files + entry->FileOffset, entry->FileLength);
+            line = entry->Line;
+            return true;
+        }
     }
 
     private readonly int Find(
@@ -75,22 +78,25 @@ internal unsafe struct MemoryCallSites
         int line,
         int hash)
     {
-        const int mask = EntryCapacity - 1;
-        var index = hash & mask;
-        while (true)
+        unsafe
         {
-            var entry = _entries + index;
-            if (Volatile.Read(ref entry->IsReady) == 0)
+            const int mask = EntryCapacity - 1;
+            var index = hash & mask;
+            while (true)
             {
-                return 0;
-            }
+                var entry = _entries + index;
+                if (Volatile.Read(ref entry->IsReady) == 0)
+                {
+                    return 0;
+                }
 
-            if (entry->Hash == hash && entry->Line == line && new ReadOnlySpan<byte>(_files + entry->FileOffset, entry->FileLength).SequenceEqual(path))
-            {
-                return entry->Id;
-            }
+                if (entry->Hash == hash && entry->Line == line && new ReadOnlySpan<byte>(_files + entry->FileOffset, entry->FileLength).SequenceEqual(path))
+                {
+                    return entry->Id;
+                }
 
-            index = (index + 1) & mask;
+                index = (index + 1) & mask;
+            }
         }
     }
 
@@ -99,30 +105,33 @@ internal unsafe struct MemoryCallSites
         int line,
         int hash)
     {
-        if (_count >= MaximumCount || _filesUsed + path.Length > FileBytesCapacity)
+        unsafe
         {
-            return 0;
-        }
+            if (_count >= MaximumCount || _filesUsed + path.Length > FileBytesCapacity)
+            {
+                return 0;
+            }
 
-        const int mask = EntryCapacity - 1;
-        var index = hash & mask;
-        while (_entries[index].IsReady != 0)
-        {
-            index = (index + 1) & mask;
-        }
+            const int mask = EntryCapacity - 1;
+            var index = hash & mask;
+            while (_entries[index].IsReady != 0)
+            {
+                index = (index + 1) & mask;
+            }
 
-        path.CopyTo(new Span<byte>(_files + _filesUsed, path.Length));
-        var id = _count;
-        var entry = _entries + index;
-        entry->Hash = hash;
-        entry->Line = line;
-        entry->Id = id;
-        entry->FileOffset = _filesUsed;
-        entry->FileLength = path.Length;
-        _filesUsed += path.Length;
-        _entryIndexes[id] = index;
-        Volatile.Write(ref entry->IsReady, 1);
-        Volatile.Write(ref _count, id + 1);
-        return id;
+            path.CopyTo(new Span<byte>(_files + _filesUsed, path.Length));
+            var id = _count;
+            var entry = _entries + index;
+            entry->Hash = hash;
+            entry->Line = line;
+            entry->Id = id;
+            entry->FileOffset = _filesUsed;
+            entry->FileLength = path.Length;
+            _filesUsed += path.Length;
+            _entryIndexes[id] = index;
+            Volatile.Write(ref entry->IsReady, 1);
+            Volatile.Write(ref _count, id + 1);
+            return id;
+        }
     }
 }

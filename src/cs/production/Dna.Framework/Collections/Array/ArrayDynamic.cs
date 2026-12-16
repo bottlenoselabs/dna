@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public static unsafe class ArrayDynamic
+public static class ArrayDynamic
 {
     public const int DefaultCapacity = 4;
 

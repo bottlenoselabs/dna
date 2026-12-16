@@ -5,29 +5,32 @@ using System.Runtime.Versioning;
 
 namespace bottlenoselabs.Dna.Framework;
 
-public unsafe partial struct CpuMemoryInfo
+public partial struct CpuMemoryInfo
 {
     private const int HostVmInfo64 = 4;
 
     [SupportedOSPlatform("macos")]
     private readonly long GetAvailableRamOnMacOS()
     {
-        VmStatistics64 statistics;
-        var count = (uint)(sizeof(VmStatistics64) / sizeof(uint));
-        if (HostStatistics64(MachHostSelf(), HostVmInfo64, &statistics, &count) != 0)
+        unsafe
         {
-            return 0;
-        }
+            VmStatistics64 statistics;
+            var count = (uint)(sizeof(VmStatistics64) / sizeof(uint));
+            if (HostStatistics64(MachHostSelf(), HostVmInfo64, &statistics, &count) != 0)
+            {
+                return 0;
+            }
 
-        var pageCount = (long)statistics.FreeCount + statistics.InactiveCount + statistics.PurgeableCount + statistics.SpeculativeCount;
-        return pageCount * PageSize;
+            var pageCount = (long)statistics.FreeCount + statistics.InactiveCount + statistics.PurgeableCount + statistics.SpeculativeCount;
+            return pageCount * PageSize;
+        }
     }
 
     [LibraryImport("libSystem.dylib", EntryPoint = "mach_host_self")]
-    private static partial uint MachHostSelf();
+    private static safe partial uint MachHostSelf();
 
     [LibraryImport("libSystem.dylib", EntryPoint = "host_statistics64")]
-    private static partial int HostStatistics64(
+    private static unsafe partial int HostStatistics64(
         uint host,
         int flavor,
         VmStatistics64* statistics,

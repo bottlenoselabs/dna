@@ -6,7 +6,7 @@ using System.Runtime.Versioning;
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal unsafe partial struct CpuInfo
+internal partial struct CpuInfo
 {
     private const int RelationProcessorCore = 0;
     private const int RelationCache = 2;
@@ -22,50 +22,56 @@ internal unsafe partial struct CpuInfo
     [SupportedOSPlatform("windows")]
     private void GetOnWindows()
     {
-        GetWindowsName();
-        var length = GetLogicalProcessorInformationLength();
-        if (length == 0)
+        unsafe
         {
-            return;
-        }
+            GetWindowsName();
+            var length = GetLogicalProcessorInformationLength();
+            if (length == 0)
+            {
+                return;
+            }
 
-        var buffer = (byte*)NativeMemory.Alloc(length);
-        if (GetLogicalProcessorInformationEx(RelationAll, buffer, &length))
-        {
-            ReadLogicalProcessorInformation(new ReadOnlySpan<byte>(buffer, (int)length));
-        }
+            var buffer = (byte*)NativeMemory.Alloc(length);
+            if (GetLogicalProcessorInformationEx(RelationAll, buffer, &length))
+            {
+                ReadLogicalProcessorInformation(new ReadOnlySpan<byte>(buffer, (int)length));
+            }
 
-        NativeMemory.Free(buffer);
+            NativeMemory.Free(buffer);
+        }
     }
 
     [SupportedOSPlatform("windows")]
     private void GetWindowsName()
     {
-        Span<char> key = stackalloc char[RegistryTextLength];
-        Span<char> valueName = stackalloc char[RegistryTextLength];
-        Span<char> text = stackalloc char[RegistryTextLength];
-        Span<byte> name = stackalloc byte[CpuInfoName.MaximumLength];
-        if (!TryWriteWindowsText(@"HARDWARE\DESCRIPTION\System\CentralProcessor\0"u8, key) ||
-            !TryWriteWindowsText("ProcessorNameString"u8, valueName))
+        unsafe
         {
-            return;
-        }
-
-        var size = (uint)(text.Length * sizeof(char));
-        fixed (char* keyChars = key)
-        fixed (char* valueNameChars = valueName)
-        fixed (char* textChars = text)
-        {
-            if (RegGetValue(LocalMachine, keyChars, valueNameChars, RegistryOnlyText, null, textChars, &size) != 0)
+            Span<char> key = stackalloc char[RegistryTextLength];
+            Span<char> valueName = stackalloc char[RegistryTextLength];
+            Span<char> text = stackalloc char[RegistryTextLength];
+            Span<byte> name = stackalloc byte[CpuInfoName.MaximumLength];
+            if (!TryWriteWindowsText(@"HARDWARE\DESCRIPTION\System\CentralProcessor\0"u8, key) ||
+                !TryWriteWindowsText("ProcessorNameString"u8, valueName))
             {
                 return;
             }
-        }
 
-        var written = text[..(int)(size / sizeof(char))];
-        var end = written.IndexOf('\0');
-        var length = StringUtf8.Write(end < 0 ? written : written[..end], name, out _);
-        SetName(name[..length]);
+            var size = (uint)(text.Length * sizeof(char));
+            fixed (char* keyChars = key)
+            fixed (char* valueNameChars = valueName)
+            fixed (char* textChars = text)
+            {
+                if (RegGetValue(LocalMachine, keyChars, valueNameChars, RegistryOnlyText, null, textChars, &size) != 0)
+                {
+                    return;
+                }
+            }
+
+            var written = text[..(int)(size / sizeof(char))];
+            var end = written.IndexOf('\0');
+            var length = StringUtf8.Write(end < 0 ? written : written[..end], name, out _);
+            SetName(name[..length]);
+        }
     }
 
     private static bool TryWriteWindowsText(
@@ -146,13 +152,16 @@ internal unsafe partial struct CpuInfo
 
     private static uint GetLogicalProcessorInformationLength()
     {
-        uint length = 0;
-        _ = GetLogicalProcessorInformationEx(RelationAll, null, &length);
-        return length;
+        unsafe
+        {
+            uint length = 0;
+            _ = GetLogicalProcessorInformationEx(RelationAll, null, &length);
+            return length;
+        }
     }
 
     [LibraryImport("advapi32.dll", EntryPoint = "RegGetValueW")]
-    private static partial int RegGetValue(
+    private static unsafe partial int RegGetValue(
         nint key,
         char* subKey,
         char* valueName,
@@ -163,7 +172,7 @@ internal unsafe partial struct CpuInfo
 
     [LibraryImport("kernel32.dll", EntryPoint = "GetLogicalProcessorInformationEx")]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool GetLogicalProcessorInformationEx(
+    private static unsafe partial bool GetLogicalProcessorInformationEx(
         int relationship,
         byte* buffer,
         uint* length);

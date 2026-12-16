@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal unsafe struct HandleTable<T>
+internal struct HandleTable<T>
     where T : unmanaged
 {
     private HandleSlot<T>* _slots;
@@ -26,67 +26,85 @@ internal unsafe struct HandleTable<T>
 
     public Handle<T> Add(in T state)
     {
-        var id = TakeId();
-        if (id == 0)
+        unsafe
         {
-            return default;
-        }
+            var id = TakeId();
+            if (id == 0)
+            {
+                return default;
+            }
 
-        var slot = _slots + id;
-        var generation = slot->Generation + 1;
-        slot->State = state;
-        Volatile.Write(ref slot->Generation, generation);
-        return new Handle<T>(id, generation);
+            var slot = _slots + id;
+            var generation = slot->Generation + 1;
+            slot->State = state;
+            Volatile.Write(ref slot->Generation, generation);
+            return new Handle<T>(id, generation);
+        }
     }
 
     public bool Remove(Handle<T> handle)
     {
-        if (!IsAlive(handle))
+        unsafe
         {
-            return false;
-        }
+            if (!IsAlive(handle))
+            {
+                return false;
+            }
 
-        var slot = _slots + handle.Id;
-        Volatile.Write(ref slot->Generation, handle.Generation + 1);
-        slot->NextFreeId = _firstFreeId;
-        _firstFreeId = handle.Id;
-        return true;
+            var slot = _slots + handle.Id;
+            Volatile.Write(ref slot->Generation, handle.Generation + 1);
+            slot->NextFreeId = _firstFreeId;
+            _firstFreeId = handle.Id;
+            return true;
+        }
     }
 
     public readonly bool IsAlive(Handle<T> handle)
     {
-        return !handle.IsNone && handle.Id <= _capacity && Volatile.Read(ref _slots[handle.Id].Generation) == handle.Generation;
+        unsafe
+        {
+            return !handle.IsNone && handle.Id <= _capacity && Volatile.Read(ref _slots[handle.Id].Generation) == handle.Generation;
+        }
     }
 
     public readonly ref T GetState(uint id)
     {
-        return ref _slots[id].State;
+        unsafe
+        {
+            return ref _slots[id].State;
+        }
     }
 
     public readonly bool TryGetHandle(uint id, out Handle<T> handle)
     {
-        var generation = Volatile.Read(ref _slots[id].Generation);
-        var isTaken = HandleSlot<T>.IsTaken(generation);
-        handle = isTaken ? new Handle<T>(id, generation) : default;
-        return isTaken;
+        unsafe
+        {
+            var generation = Volatile.Read(ref _slots[id].Generation);
+            var isTaken = HandleSlot<T>.IsTaken(generation);
+            handle = isTaken ? new Handle<T>(id, generation) : default;
+            return isTaken;
+        }
     }
 
     private uint TakeId()
     {
-        var id = _firstFreeId;
-        if (id != 0)
+        unsafe
         {
-            _firstFreeId = _slots[id].NextFreeId;
+            var id = _firstFreeId;
+            if (id != 0)
+            {
+                _firstFreeId = _slots[id].NextFreeId;
+                return id;
+            }
+
+            if (_highestId == _capacity)
+            {
+                return 0;
+            }
+
+            id = _highestId + 1;
+            Volatile.Write(ref _highestId, id);
             return id;
         }
-
-        if (_highestId == _capacity)
-        {
-            return 0;
-        }
-
-        id = _highestId + 1;
-        Volatile.Write(ref _highestId, id);
-        return id;
     }
 }

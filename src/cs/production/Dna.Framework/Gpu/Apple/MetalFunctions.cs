@@ -8,5 +8,5 @@ internal static partial class MetalFunctions
     private const string MetalLibrary = "/System/Library/Frameworks/Metal.framework/Metal";
 
     [LibraryImport(MetalLibrary, EntryPoint = "MTLCreateSystemDefaultDevice")]
-    public static partial nint CreateSystemDefaultDevice();
+    public static safe partial nint CreateSystemDefaultDevice();
 }

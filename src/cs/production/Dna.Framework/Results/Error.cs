@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
 [AllowCopy]
-public readonly unsafe struct Error : IUtf8SpanFormattable
+public readonly struct Error : IUtf8SpanFormattable
 {
     private readonly ErrorThreadTexts* _texts;
     private readonly long _sequence;

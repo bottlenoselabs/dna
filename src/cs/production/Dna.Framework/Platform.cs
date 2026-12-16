@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public static unsafe class Platform
+public static class Platform
 {
     public static bool IsInitialized => AppKit.IsInitialized;
 

@@ -9,10 +9,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="JetBrains.Annotations" Version="2026.2.0" PrivateAssets="all" />
-  </ItemGroup>
-
-  <ItemGroup>
     <InternalsVisibleTo Include="Dna.Framework.Tests" />
   </ItemGroup>
 

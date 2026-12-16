@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal unsafe struct GpuHeapState
+internal struct GpuHeapState
 {
     public nint Buffer;
     public byte* CpuAddress;

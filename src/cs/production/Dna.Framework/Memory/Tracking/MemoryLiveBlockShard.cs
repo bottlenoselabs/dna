@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal unsafe struct MemoryLiveBlockShard
+internal struct MemoryLiveBlockShard
 {
     private const int FirstCapacity = 256;
     private const string NoMemoryForBlocks = "The engine couldn't reserve memory for the blocks that its allocators lend.";
@@ -19,101 +19,110 @@ internal unsafe struct MemoryLiveBlockShard
         uint allocatorId,
         int callSite)
     {
-        if ((Count + RemovedCount + 1) * 4 > Capacity * 3)
+        unsafe
         {
-            Resize(Count * 2 > Capacity ? Math.Max(Capacity * 2, FirstCapacity) : Math.Max(Capacity, FirstCapacity));
-        }
-
-        var mask = Capacity - 1;
-        var index = Hash(address) & mask;
-        var firstRemoved = -1;
-        while (true)
-        {
-            var entry = Entries + index;
-            if (entry->Address == address)
+            if ((Count + RemovedCount + 1) * 4 > Capacity * 3)
             {
-                entry->AllocatorId = allocatorId;
-                entry->CallSite = callSite;
-                return;
+                Resize(Count * 2 > Capacity ? Math.Max(Capacity * 2, FirstCapacity) : Math.Max(Capacity, FirstCapacity));
             }
 
-            if (entry->Address == MemoryLiveBlock.Removed && firstRemoved < 0)
+            var mask = Capacity - 1;
+            var index = Hash(address) & mask;
+            var firstRemoved = -1;
+            while (true)
             {
-                firstRemoved = index;
+                var entry = Entries + index;
+                if (entry->Address == address)
+                {
+                    entry->AllocatorId = allocatorId;
+                    entry->CallSite = callSite;
+                    return;
+                }
+
+                if (entry->Address == MemoryLiveBlock.Removed && firstRemoved < 0)
+                {
+                    firstRemoved = index;
+                }
+                else if (entry->Address == MemoryLiveBlock.Empty)
+                {
+                    break;
+                }
+
+                index = (index + 1) & mask;
             }
-            else if (entry->Address == MemoryLiveBlock.Empty)
+
+            if (firstRemoved >= 0)
             {
-                break;
+                index = firstRemoved;
+                RemovedCount--;
             }
 
-            index = (index + 1) & mask;
+            Entries[index] = new MemoryLiveBlock
+            {
+                Address = address,
+                AllocatorId = allocatorId,
+                CallSite = callSite
+            };
+            Count++;
         }
-
-        if (firstRemoved >= 0)
-        {
-            index = firstRemoved;
-            RemovedCount--;
-        }
-
-        Entries[index] = new MemoryLiveBlock
-        {
-            Address = address,
-            AllocatorId = allocatorId,
-            CallSite = callSite
-        };
-        Count++;
     }
 
     public bool Remove(nint address, uint allocatorId)
     {
-        if (Count == 0)
+        unsafe
         {
-            return false;
-        }
-
-        var mask = Capacity - 1;
-        var index = Hash(address) & mask;
-        while (true)
-        {
-            var entry = Entries + index;
-            if (entry->Address == MemoryLiveBlock.Empty)
+            if (Count == 0)
             {
                 return false;
             }
 
-            if (entry->Address == address)
+            var mask = Capacity - 1;
+            var index = Hash(address) & mask;
+            while (true)
             {
-                if (entry->AllocatorId != allocatorId)
+                var entry = Entries + index;
+                if (entry->Address == MemoryLiveBlock.Empty)
                 {
                     return false;
                 }
 
-                entry->Address = MemoryLiveBlock.Removed;
-                Count--;
-                RemovedCount++;
-                return true;
-            }
+                if (entry->Address == address)
+                {
+                    if (entry->AllocatorId != allocatorId)
+                    {
+                        return false;
+                    }
 
-            index = (index + 1) & mask;
+                    entry->Address = MemoryLiveBlock.Removed;
+                    Count--;
+                    RemovedCount++;
+                    return true;
+                }
+
+                index = (index + 1) & mask;
+            }
         }
     }
 
     public int RemoveAll(uint allocatorId)
     {
-        var removed = 0;
-        for (var i = 0; i < Capacity && Count > 0; i++)
+        unsafe
         {
-            var entry = Entries + i;
-            if (entry->Address is not MemoryLiveBlock.Empty and not MemoryLiveBlock.Removed && entry->AllocatorId == allocatorId)
+            var removed = 0;
+            for (var i = 0; i < Capacity && Count > 0; i++)
             {
-                entry->Address = MemoryLiveBlock.Removed;
-                Count--;
-                RemovedCount++;
-                removed++;
+                var entry = Entries + i;
+                if (entry->Address is not MemoryLiveBlock.Empty and not MemoryLiveBlock.Removed && entry->AllocatorId == allocatorId)
+                {
+                    entry->Address = MemoryLiveBlock.Removed;
+                    Count--;
+                    RemovedCount++;
+                    removed++;
+                }
             }
-        }
 
-        return removed;
+            return removed;
+        }
     }
 
     private static int Hash(nint address)
@@ -123,30 +132,33 @@ internal unsafe struct MemoryLiveBlockShard
 
     private void Resize(int capacity)
     {
-        var entries = (MemoryLiveBlock*)NativeMemory.AllocZeroed((nuint)capacity, (nuint)sizeof(MemoryLiveBlock));
-        if (entries == null)
+        unsafe
         {
-            Environment.FailFast(NoMemoryForBlocks);
-        }
-
-        var old = Entries;
-        var oldCapacity = Capacity;
-        Entries = entries;
-        Capacity = capacity;
-        Count = 0;
-        RemovedCount = 0;
-        for (var i = 0; i < oldCapacity; i++)
-        {
-            var entry = old[i];
-            if (entry.Address is not MemoryLiveBlock.Empty and not MemoryLiveBlock.Removed)
+            var entries = (MemoryLiveBlock*)NativeMemory.AllocZeroed((nuint)capacity, (nuint)sizeof(MemoryLiveBlock));
+            if (entries == null)
             {
-                Add(entry.Address, entry.AllocatorId, entry.CallSite);
+                Environment.FailFast(NoMemoryForBlocks);
             }
-        }
 
-        if (old != null)
-        {
-            NativeMemory.Free(old);
+            var old = Entries;
+            var oldCapacity = Capacity;
+            Entries = entries;
+            Capacity = capacity;
+            Count = 0;
+            RemovedCount = 0;
+            for (var i = 0; i < oldCapacity; i++)
+            {
+                var entry = old[i];
+                if (entry.Address is not MemoryLiveBlock.Empty and not MemoryLiveBlock.Removed)
+                {
+                    Add(entry.Address, entry.AllocatorId, entry.CallSite);
+                }
+            }
+
+            if (old != null)
+            {
+                NativeMemory.Free(old);
+            }
         }
     }
 }

@@ -13,6 +13,11 @@
     <CompilerVisibleProperty Include="IsEnabledGameCodeRules" />
   </ItemGroup>
 
+  <PropertyGroup Condition=" '$(IsEnabledGameCodeRules)' == 'true' ">
+    <LangVersion>preview</LangVersion>
+    <Features>$(Features);updated-memory-safety-rules</Features>
+  </PropertyGroup>
+
   <ItemGroup Condition=" '$(IsEnabledGameCodeRules)' == 'true' ">
     <Using Remove="System.Collections.Generic" />
   </ItemGroup>

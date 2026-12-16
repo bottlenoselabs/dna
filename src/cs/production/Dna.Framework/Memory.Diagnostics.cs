@@ -6,7 +6,7 @@ using System.Text.Json;
 
 namespace bottlenoselabs.Dna.Framework;
 
-public static unsafe partial class Memory
+public static partial class Memory
 {
     private const int MostUsedCallSiteCount = 8;
 
@@ -40,51 +40,54 @@ public static unsafe partial class Memory
 
     public static int ReadEvents(Span<MemoryEvent> destination)
     {
-        ref var memory = ref State;
-        var threadCount = Volatile.Read(ref memory.ThreadCount);
-        var capacity = memory.EventCapacity;
-        var available = 0L;
-        for (var i = 0; i < threadCount; i++)
+        unsafe
         {
-            available += Math.Min(Volatile.Read(ref memory.Threads[i].EventCount), capacity);
-        }
+            ref var memory = ref State;
+            var threadCount = Volatile.Read(ref memory.ThreadCount);
+            var capacity = memory.EventCapacity;
+            var available = 0L;
+            for (var i = 0; i < threadCount; i++)
+            {
+                available += Math.Min(Volatile.Read(ref memory.Threads[i].EventCount), capacity);
+            }
 
-        if (available == 0 || destination.IsEmpty)
-        {
-            return 0;
-        }
+            if (available == 0 || destination.IsEmpty)
+            {
+                return 0;
+            }
 
-        var scratch = Allocator.Allocate<MemoryEvent>((int)available);
-        var timestampsScratch = Allocator.Allocate<long>((int)available);
-        var events = scratch.AsSpan<MemoryEvent>();
-        var timestamps = timestampsScratch.AsSpan<long>();
-        var count = 0;
-        for (var i = 0; i < threadCount; i++)
-        {
-            ref var thread = ref memory.Threads[i];
-            var written = Volatile.Read(ref thread.EventCount);
-            var ring = new ReadOnlySpan<MemoryEvent>((void*)thread.Events, capacity);
-            var first = Math.Max(0, written - capacity);
-            var length = (int)Math.Min(written - first, events.Length - count);
-            var start = (int)(first % capacity);
-            var firstPart = Math.Min(length, capacity - start);
-            ring.Slice(start, firstPart).CopyTo(events[count..]);
-            ring[..(length - firstPart)].CopyTo(events[(count + firstPart)..]);
-            count += length;
-        }
+            var scratch = Allocator.Allocate<MemoryEvent>((int)available);
+            var timestampsScratch = Allocator.Allocate<long>((int)available);
+            var events = scratch.AsSpan<MemoryEvent>();
+            var timestamps = timestampsScratch.AsSpan<long>();
+            var count = 0;
+            for (var i = 0; i < threadCount; i++)
+            {
+                ref var thread = ref memory.Threads[i];
+                var written = Volatile.Read(ref thread.EventCount);
+                var ring = new ReadOnlySpan<MemoryEvent>((void*)thread.Events, capacity);
+                var first = Math.Max(0, written - capacity);
+                var length = (int)Math.Min(written - first, events.Length - count);
+                var start = (int)(first % capacity);
+                var firstPart = Math.Min(length, capacity - start);
+                ring.Slice(start, firstPart).CopyTo(events[count..]);
+                ring[..(length - firstPart)].CopyTo(events[(count + firstPart)..]);
+                count += length;
+            }
 
-        events = events[..count];
-        for (var i = 0; i < count; i++)
-        {
-            timestamps[i] = events[i].Timestamp;
-        }
+            events = events[..count];
+            for (var i = 0; i < count; i++)
+            {
+                timestamps[i] = events[i].Timestamp;
+            }
 
-        timestamps[..count].Sort(events);
-        var newest = events[Math.Max(0, count - destination.Length)..];
-        newest.CopyTo(destination);
-        Allocator.Free(timestampsScratch);
-        Allocator.Free(scratch);
-        return newest.Length;
+            timestamps[..count].Sort(events);
+            var newest = events[Math.Max(0, count - destination.Length)..];
+            newest.CopyTo(destination);
+            Allocator.Free(timestampsScratch);
+            Allocator.Free(scratch);
+            return newest.Length;
+        }
     }
 
     public static void WriteJson(Utf8JsonWriter writer)

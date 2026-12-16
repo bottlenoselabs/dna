@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal unsafe struct MemoryHeapRegion
+internal struct MemoryHeapRegion
 {
     public byte* Next;
     public nuint Size;

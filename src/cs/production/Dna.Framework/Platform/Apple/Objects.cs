@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static unsafe class Objects
+internal static class Objects
 {
     private const nint Utf8Encoding = 4;
     private const int MaximumMessageLength = 512;
@@ -37,8 +37,11 @@ internal static unsafe class Objects
 
     public static ReadOnlySpan<byte> ReadString(nint instance)
     {
-        var text = (byte*)ObjectiveC.Send(instance, Selectors.Utf8String);
-        return text == null ? default : MemoryMarshal.CreateReadOnlySpanFromNullTerminated(text);
+        unsafe
+        {
+            var text = (byte*)ObjectiveC.Send(instance, Selectors.Utf8String);
+            return text == null ? default : MemoryMarshal.CreateReadOnlySpanFromNullTerminated(text);
+        }
     }
 
     public static Error ToError(

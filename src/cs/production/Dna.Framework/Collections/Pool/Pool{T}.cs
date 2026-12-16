@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly unsafe struct Pool<T>
+public readonly struct Pool<T>
     where T : unmanaged
 {
     private readonly MemoryAllocator _allocator;
@@ -28,12 +28,15 @@ public readonly unsafe struct Pool<T>
     {
         get
         {
-            if (Checks.IsEnabled && _state == null)
+            unsafe
             {
-                Checks.Fail("A Pool was used before it was made, or after making it failed."u8);
-            }
+                if (Checks.IsEnabled && _state == null)
+                {
+                    Checks.Fail("A Pool was used before it was made, or after making it failed."u8);
+                }
 
-            return ref *_state;
+                return ref *_state;
+            }
         }
     }
 

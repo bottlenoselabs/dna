@@ -5,31 +5,34 @@ using System.Runtime.Versioning;
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static unsafe partial class Terminal
+internal static partial class Terminal
 {
     private const int StandardError = 2;
 
     [UnsupportedOSPlatform("windows")]
     private static void WriteOnUnix(ReadOnlySpan<byte> utf8)
     {
-        fixed (byte* start = utf8)
+        unsafe
         {
-            nint written = 0;
-            while (written < utf8.Length)
+            fixed (byte* start = utf8)
             {
-                var count = WriteFile(StandardError, start + written, utf8.Length - written);
-                if (count <= 0)
+                nint written = 0;
+                while (written < utf8.Length)
                 {
-                    return;
-                }
+                    var count = WriteFile(StandardError, start + written, utf8.Length - written);
+                    if (count <= 0)
+                    {
+                        return;
+                    }
 
-                written += count;
+                    written += count;
+                }
             }
         }
     }
 
     [LibraryImport("libc", EntryPoint = "write")]
-    private static partial nint WriteFile(
+    private static unsafe partial nint WriteFile(
         int descriptor,
         byte* buffer,
         nint count);

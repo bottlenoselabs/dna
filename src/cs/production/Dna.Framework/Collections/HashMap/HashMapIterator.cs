@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public unsafe ref struct HashMapIterator<TKey, TValue>
+public ref struct HashMapIterator<TKey, TValue>
     where TKey : unmanaged
     where TValue : unmanaged
 {
@@ -14,23 +14,38 @@ public unsafe ref struct HashMapIterator<TKey, TValue>
 
     internal HashMapIterator(void* entries, int capacity)
     {
-        _entries = (HashMapEntry<TKey, TValue>*)entries;
-        _capacity = capacity;
-        _index = -1;
+        unsafe
+        {
+            _entries = (HashMapEntry<TKey, TValue>*)entries;
+            _capacity = capacity;
+            _index = -1;
+        }
     }
 
-    public readonly HashMapKeyValue<TKey, TValue> Current => new(ref _entries[_index].Key, ref _entries[_index].Value);
+    public readonly HashMapKeyValue<TKey, TValue> Current
+    {
+        get
+        {
+            unsafe
+            {
+                return new HashMapKeyValue<TKey, TValue>(ref _entries[_index].Key, ref _entries[_index].Value);
+            }
+        }
+    }
 
     public bool MoveNext()
     {
-        while (++_index < _capacity)
+        unsafe
         {
-            if (_entries[_index].IsFull)
+            while (++_index < _capacity)
             {
-                return true;
+                if (_entries[_index].IsFull)
+                {
+                    return true;
+                }
             }
-        }
 
-        return false;
+            return false;
+        }
     }
 }
