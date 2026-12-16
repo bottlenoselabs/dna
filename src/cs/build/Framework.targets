@@ -38,10 +38,11 @@
   <PropertyGroup>
     <DefineConstants Condition=" '$(GpuApi)' == 'Metal' ">$(DefineConstants);DNA_GPU_METAL</DefineConstants>
     <DefineConstants Condition=" '$(GpuApi)' == 'None' ">$(DefineConstants);DNA_GPU_NONE</DefineConstants>
+    <DefineConstants Condition=" '$(GpuApi)' == 'Vulkan' ">$(DefineConstants);DNA_GPU_VULKAN</DefineConstants>
   </PropertyGroup>
 
   <Target Name="_CheckGpuApi" BeforeTargets="CoreCompile">
-    <Error Condition=" '$(GpuApi)' != 'Metal' AND '$(GpuApi)' != 'None' " Text="GpuApi is '$(GpuApi)', but it can only be Metal or None" />
+    <Error Condition=" '$(GpuApi)' != 'Metal' AND '$(GpuApi)' != 'None' AND '$(GpuApi)' != 'Vulkan' " Text="GpuApi is '$(GpuApi)', but it can only be Metal, None or Vulkan" />
   </Target>
 
   <Import Project="$(MSBuildThisFileDirectory)Shaders/Shaders.targets" />
@@ -67,6 +68,25 @@
     <LinkerArg Include="-framework Metal" Condition=" '$(GpuApi)' == 'Metal' " />
     <LinkerArg Include="-framework Carbon" />
   </ItemGroup>
+
+  <ItemGroup Condition=" '$(PublishAot)' == 'true' AND '$(GpuApi)' == 'Vulkan' AND $([MSBuild]::IsOSPlatform('Windows')) ">
+    <DirectPInvoke Include="vulkan-1.dll" />
+    <NativeLibrary Include="$(VULKAN_SDK)/Lib/vulkan-1.lib" />
+  </ItemGroup>
+
+  <ItemGroup Condition=" '$(PublishAot)' == 'true' AND '$(GpuApi)' == 'Vulkan' AND $([MSBuild]::IsOSPlatform('Linux')) ">
+    <DirectPInvoke Include="libvulkan.so.1" />
+    <LinkerArg Include="-l:libvulkan.so.1" />
+  </ItemGroup>
+
+  <ItemGroup Condition=" '$(PublishAot)' == 'true' AND '$(GpuApi)' == 'Vulkan' AND $([MSBuild]::IsOSPlatform('OSX')) ">
+    <DirectPInvoke Include="/usr/local/lib/libvulkan.1.dylib" />
+    <LinkerArg Include="/usr/local/lib/libvulkan.1.dylib -Wl,-rpath,/usr/local/lib" />
+  </ItemGroup>
+
+  <Target Name="_CheckVulkanSdk" BeforeTargets="PrepareForPublish" Condition=" '$(PublishAot)' == 'true' AND '$(GpuApi)' == 'Vulkan' AND $([MSBuild]::IsOSPlatform('Windows')) ">
+    <Error Condition=" '$(VULKAN_SDK)' == '' OR !Exists('$(VULKAN_SDK)/Lib/vulkan-1.lib') " Text="Publishing with Vulkan on Windows links vulkan-1.lib from the Vulkan SDK: install it from https://vulkan.lunarg.com, so that VULKAN_SDK is set" />
+  </Target>
 
   <ItemGroup>
     <CompilerVisibleProperty Include="IsEnabledChecks" />

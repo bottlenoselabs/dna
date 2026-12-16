@@ -6,6 +6,9 @@
     <_DnaShadersCode>$(IntermediateOutputPath)Shaders.g.cs</_DnaShadersCode>
     <_DnaShaderTarget Condition=" '$(GpuApi)' == 'Metal' ">metal</_DnaShaderTarget>
     <_DnaShaderDefine Condition=" '$(GpuApi)' == 'Metal' ">DNA_GPU_METAL</_DnaShaderDefine>
+    <_DnaShaderTarget Condition=" '$(GpuApi)' == 'Vulkan' ">spirv</_DnaShaderTarget>
+    <_DnaShaderDefine Condition=" '$(GpuApi)' == 'Vulkan' ">DNA_GPU_VULKAN</_DnaShaderDefine>
+    <_DnaShaderOptions Condition=" '$(GpuApi)' == 'Vulkan' ">-fvk-use-entrypoint-name</_DnaShaderOptions>
   </PropertyGroup>
 
   <ItemGroup>
@@ -59,7 +62,7 @@ if (!File.Exists(OutputFile) || File.ReadAllText(OutputFile) != text)
 
   <Target Name="_DnaCompileShaders" BeforeTargets="CoreCompile" Condition=" '@(Shader)' != '' AND '$(_DnaShaderTarget)' != '' " Inputs="@(Shader);$(MSBuildThisFileDirectory)Dna.slang;$(MSBuildThisFileFullPath)" Outputs="@(Shader->'$(_DnaShadersDirectory)%(Filename).shader')">
     <MakeDir Directories="$(_DnaShadersDirectory)" />
-    <Exec Command="&quot;$(SlangCompiler)&quot; &quot;%(Shader.FullPath)&quot; -target $(_DnaShaderTarget) -D$(_DnaShaderDefine) -matrix-layout-column-major -line-directive-mode none -I &quot;$(MSBuildThisFileDirectory).&quot; -o &quot;$(_DnaShadersDirectory)%(Shader.Filename).shader&quot;" />
+    <Exec Command="&quot;$(SlangCompiler)&quot; &quot;%(Shader.FullPath)&quot; -target $(_DnaShaderTarget) -D$(_DnaShaderDefine) $(_DnaShaderOptions) -matrix-layout-column-major -line-directive-mode none -I &quot;$(MSBuildThisFileDirectory).&quot; -o &quot;$(_DnaShadersDirectory)%(Shader.Filename).shader&quot;" />
   </Target>
 
   <Target Name="_DnaWriteShadersCode" BeforeTargets="CoreCompile" AfterTargets="_DnaCompileShaders" Condition=" '@(Shader)' != '' ">

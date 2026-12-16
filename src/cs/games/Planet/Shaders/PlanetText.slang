@@ -76,16 +76,19 @@ float4 fragmentMain(Rasterized rasterized) : SV_Target
         return letter;
     }
 
+    bool isNextToLetter = false;
     for (int y = -1; y <= 1; y++)
     {
         for (int x = -1; x <= 1; x++)
         {
-            if (isLetter(rasterized.glyph, pixel + int2(x, y)))
-            {
-                return outline;
-            }
+            isNextToLetter = isNextToLetter || isLetter(rasterized.glyph, pixel + int2(x, y));
         }
     }
 
-    discard;
+    if (!isNextToLetter)
+    {
+        discard;
+    }
+
+    return outline;
 }

@@ -32,12 +32,18 @@ public sealed unsafe class MemoryTests
     {
         Assert.SkipUnless(OperatingSystem.IsMacOS() && RuntimeInformation.ProcessArchitecture == Architecture.Arm64, "Only Macs with Apple silicon are known to have unified memory");
         TestGpu.SkipUnlessItDraws();
+        var initialized = GpuDevice.Initialize(default);
         var gpu = GpuMemoryInfo.Current;
         GpuMemoryInfo.OnGpuDeviceMade();
+        var isKnown = gpu.IsKnown;
+        var isUnified = gpu.IsUnified;
+        var budget = gpu.Budget;
+        GpuDevice.Shutdown();
 
-        Assert.True(gpu.IsKnown);
-        Assert.True(gpu.IsUnified);
-        Assert.InRange(gpu.Budget, 1, CpuMemoryInfo.Current.TotalRam);
+        Assert.False(initialized.IsError);
+        Assert.True(isKnown);
+        Assert.True(isUnified);
+        Assert.InRange(budget, 1, CpuMemoryInfo.Current.TotalRam);
     }
 
     [Theory]

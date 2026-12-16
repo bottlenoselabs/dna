@@ -10,8 +10,8 @@ public static class GpuDevice
     private const int MaximumTextureSize = 16384;
 
     private const int MaximumHeapCount = 1024;
-    private const int MaximumTextureCount = 16384;
-    private const int MaximumSamplerCount = 1024;
+    internal const int MaximumTextureCount = 16384;
+    internal const int MaximumSamplerCount = 1024;
     private const int MaximumRenderPipelineCount = 4096;
     private const int MaximumComputePipelineCount = 4096;
     private const int MaximumTimelineCount = 256;
