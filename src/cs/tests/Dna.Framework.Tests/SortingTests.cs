@@ -3,6 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
+[Collection(nameof(GC))]
 public sealed class SortingTests
 {
     private static readonly int[] Counts = [0, 1, 2, 3, 7, 16, 100, 1000];

@@ -25,8 +25,8 @@ public sealed class InputRecordingTests : IDisposable
 
     public InputRecordingTests()
     {
-        LogMessages.Capture();
         Memory.Shutdown();
+        LogMessages.Capture();
     }
 
     public void Dispose()

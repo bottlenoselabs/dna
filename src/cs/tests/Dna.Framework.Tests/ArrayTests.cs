@@ -3,6 +3,8 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
+[Collection(nameof(GC))]
+[CollectionDefinition(nameof(GC), DisableParallelization = true)]
 public sealed class ArrayTests
 {
     private const int RepeatCount = 1000;
