@@ -22,25 +22,17 @@ public static class Platform
             return new Error(ErrorCode.NotInitialized, "Initialize the memory before the platform."u8);
         }
 
+        if (!Input.IsInitialized)
+        {
+            return new Error(ErrorCode.NotInitialized, "Initialize the input before the platform."u8);
+        }
+
         if (!OperatingSystem.IsMacOS())
         {
             return new Error(ErrorCode.NotSupported, "DNA only runs on macOS for now."u8);
         }
 
-        var input = Input.Initialize();
-        if (input.IsError)
-        {
-            return input.Error;
-        }
-
-        var appKit = AppKit.Initialize();
-        if (appKit.IsError)
-        {
-            Input.Shutdown();
-            return appKit.Error;
-        }
-
-        return Result.Success;
+        return AppKit.Initialize();
     }
 
     public static void Shutdown()
@@ -49,8 +41,6 @@ public static class Platform
         {
             AppKit.Shutdown();
         }
-
-        Input.Shutdown();
     }
 
     public static bool PumpEvents()

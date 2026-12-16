@@ -54,9 +54,9 @@ public static class Game
             return FailedExitCode;
         }
 
-        if (Memory.IsInitialized || Platform.IsInitialized || GpuDevice.IsInitialized)
+        if (Memory.IsInitialized || Input.IsInitialized || Platform.IsInitialized || GpuDevice.IsInitialized)
         {
-            return Fail(new Error(ErrorCode.NotSupported, "The game initializes the memory, the platform and the GPU itself, and one of them already is."u8));
+            return Fail(new Error(ErrorCode.NotSupported, "The game initializes the memory, the input, the platform and the GPU itself, and one of them already is."u8));
         }
 
         var result = Initialize(options);
@@ -236,6 +236,12 @@ public static class Game
             return result.Error;
         }
 
+        result = Input.Initialize();
+        if (result.IsError)
+        {
+            return result.Error;
+        }
+
         _hasWindow = options.HasWindow && !commandLine.IsWithoutWindow;
         if (_hasWindow)
         {
@@ -378,6 +384,7 @@ public static class Game
         _renderTextures.Destroy();
         Window.Destroy();
         Platform.Shutdown();
+        Input.Shutdown();
         Memory.Shutdown();
         _commandPools = default;
         _renderTextures = default;

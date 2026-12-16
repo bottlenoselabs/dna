@@ -42,7 +42,7 @@ internal struct MyGame : IGame
 }
 ```
 
-- `Game.Run` initializes the memory, the platform, a window and the GPU. If one of them fails, it shuts down the ones before it, [logs](logging.md) why, and returns 1. Set the memory's budgets with `GameOptions.Memory`.
+- `Game.Run` initializes the memory, the [input](input.md), the platform, a window and the GPU. If one of them fails, it shuts down the ones before it, [logs](logging.md) why, and returns 1. Set the memory's budgets with `GameOptions.Memory`.
 - When the game's `Run` returns, `Game.Run` waits for the GPU, destroys the GPU objects that are left, shuts everything down in the opposite order, and returns the same number. It's the program's exit code, where 0 means that all went well.
 - `BeginFrame` waits until the GPU is at most one frame behind, frees the last frame's [frame memory](#frame-memory), updates the [input](input.md), and gives the next frame. It returns `false` when the player closes the window or quits.
 - `TryGetRenderTarget` gives the texture to draw to. It returns `false` while the player can't see the window, such as when it's minimized or covered. See [While the window is hidden](#while-the-window-is-hidden). `Commands` can still be used, for work that doesn't draw to the window.
@@ -83,7 +83,7 @@ return Game.Run<MyGame>(gameOptions);
 - To look at a picture, call `GpuDevice.WaitIdle` after the frame's `End`, then `ReadPixels` on its render target. Do that before the next frames, because they draw over it.
 - Frames don't wait for a display, so the game runs as fast as the computer can. `ElapsedTime` is still the real time, unless the options set a [frame time](#runs-that-repeat).
 - There's no thread for the game: its `Run` is called on the thread that calls `Game.Run`, which can be any thread.
-- Nobody can close the window, so the game has to end by itself, or after a [number of frames](#runs-that-repeat). There's no keyboard or mouse either.
+- Nobody can close the window, so the game has to end by itself, or after a [number of frames](#runs-that-repeat). There's no keyboard or mouse either, but [fake input](input.md#fake-input) works.
 - `Game.Window` isn't alive, and `Game.IsRunningWhileHidden` does nothing.
 
 It still needs a GPU, unless the game is [built without one](gpu.md#where-it-runs).

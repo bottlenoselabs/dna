@@ -66,14 +66,19 @@ public static class Input
         }
     }
 
-    internal static bool IsInitialized => _queue.IsAlive;
+    public static bool IsInitialized => _queue.IsAlive;
 
-    internal static Result Initialize()
+    public static Result Initialize()
     {
         if (IsInitialized)
         {
             Checks.Fail("The input is already initialized: shut it down before initializing it again."u8);
             return Result.Success;
+        }
+
+        if (!Memory.IsInitialized)
+        {
+            return new Error(ErrorCode.NotInitialized, "Initialize the memory before the input."u8);
         }
 
         _lock.Enter();
@@ -82,7 +87,7 @@ public static class Input
         return isCreated ? Result.Success : new Error(ErrorCode.OutOfMemory, "There's no memory left for input events."u8);
     }
 
-    internal static void Shutdown()
+    public static void Shutdown()
     {
         _lock.Enter();
         _queue.Destroy();
