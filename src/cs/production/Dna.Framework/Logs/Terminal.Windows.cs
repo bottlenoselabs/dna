@@ -2,7 +2,6 @@
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
 using System.Runtime.Versioning;
-using System.Text.Unicode;
 
 namespace bottlenoselabs.Dna.Framework;
 
@@ -36,7 +35,7 @@ internal static partial class Terminal
         }
 
         Span<char> text = stackalloc char[LogLine.MaximumLength];
-        _ = Utf8.ToUtf16(utf8, text, out _, out var length);
+        var length = StringUtf8.Write(utf8, text, out _);
         fixed (char* start = text)
         {
             unsafe

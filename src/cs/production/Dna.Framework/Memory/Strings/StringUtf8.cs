@@ -1,13 +1,16 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-using System.Buffers;
-using System.Text.Unicode;
-
 namespace bottlenoselabs.Dna.Framework;
 
 internal static class StringUtf8
 {
+    private const int MaximumBytesPerCodePoint = 4;
+    private const int ReplacementCodePoint = 0xFFFD;
+    private const int FirstSupplementaryCodePoint = 0x10000;
+    private const int HighSurrogateStart = 0xD800;
+    private const int LowSurrogateStart = 0xDC00;
+
     public static int Write(
         ReadOnlySpan<byte> utf8,
         Span<byte> destination,
@@ -29,8 +32,25 @@ internal static class StringUtf8
         Span<byte> destination,
         out bool isWhole)
     {
-        var status = Utf8.FromUtf16(text, destination, out _, out var length);
-        isWhole = status == OperationStatus.Done;
+        Span<byte> bytes = stackalloc byte[MaximumBytesPerCodePoint];
+        var length = 0;
+        var index = 0;
+        while (index < text.Length)
+        {
+            var code = ReadCodePoint(text[index..], out var consumed);
+            var count = WriteCodePoint(code, bytes);
+            if (length + count > destination.Length)
+            {
+                isWhole = false;
+                return length;
+            }
+
+            bytes[..count].CopyTo(destination[length..]);
+            length += count;
+            index += consumed;
+        }
+
+        isWhole = true;
         return length;
     }
 
@@ -39,8 +59,34 @@ internal static class StringUtf8
         Span<char> destination,
         out bool isWhole)
     {
-        var status = Utf8.ToUtf16(utf8, destination, out _, out var length);
-        isWhole = status == OperationStatus.Done;
+        var length = 0;
+        var index = 0;
+        while (index < utf8.Length)
+        {
+            var code = ReadCodePoint(utf8[index..], out var consumed);
+            var count = code >= FirstSupplementaryCodePoint ? 2 : 1;
+            if (length + count > destination.Length)
+            {
+                isWhole = false;
+                return length;
+            }
+
+            if (count == 1)
+            {
+                destination[length] = (char)code;
+            }
+            else
+            {
+                var offset = code - FirstSupplementaryCodePoint;
+                destination[length] = (char)(HighSurrogateStart + (offset >> 10));
+                destination[length + 1] = (char)(LowSurrogateStart + (offset & 0x3FF));
+            }
+
+            length += count;
+            index += consumed;
+        }
+
+        isWhole = true;
         return length;
     }
 
@@ -49,26 +95,7 @@ internal static class StringUtf8
         Span<byte> destination,
         out bool isWhole)
     {
-        var code = char.IsSurrogate(character) ? '�' : character;
-        Span<byte> bytes = stackalloc byte[3];
-        var length = 0;
-        if (code < 0x80)
-        {
-            bytes[length++] = (byte)code;
-        }
-        else if (code < 0x800)
-        {
-            bytes[length++] = (byte)(0xC0 | (code >> 6));
-            bytes[length++] = (byte)(0x80 | (code & 0x3F));
-        }
-        else
-        {
-            bytes[length++] = (byte)(0xE0 | (code >> 12));
-            bytes[length++] = (byte)(0x80 | ((code >> 6) & 0x3F));
-            bytes[length++] = (byte)(0x80 | (code & 0x3F));
-        }
-
-        return Write(bytes[..length], destination, out isWhole);
+        return Write(new ReadOnlySpan<char>(in character), destination, out isWhole);
     }
 
     public static int Format(
@@ -177,5 +204,112 @@ internal static class StringUtf8
 
         valueIndex = digits[0] - '0';
         return valueIndex < valueCount;
+    }
+
+    private static int ReadCodePoint(
+        ReadOnlySpan<char> text,
+        out int consumed)
+    {
+        consumed = 1;
+        var first = text[0];
+        if (!char.IsSurrogate(first))
+        {
+            return first;
+        }
+
+        if (!char.IsHighSurrogate(first) || text.Length < 2 || !char.IsLowSurrogate(text[1]))
+        {
+            return ReplacementCodePoint;
+        }
+
+        consumed = 2;
+        return FirstSupplementaryCodePoint + ((first - HighSurrogateStart) << 10) + (text[1] - LowSurrogateStart);
+    }
+
+    private static int ReadCodePoint(
+        ReadOnlySpan<byte> utf8,
+        out int consumed)
+    {
+        consumed = 1;
+        var lead = utf8[0];
+        if (lead < 0x80)
+        {
+            return lead;
+        }
+
+        int count;
+        int code;
+        var lowest = 0x80;
+        var highest = 0xBF;
+        if (lead is >= 0xC2 and <= 0xDF)
+        {
+            count = 2;
+            code = lead & 0x1F;
+        }
+        else if (lead is >= 0xE0 and <= 0xEF)
+        {
+            count = 3;
+            code = lead & 0x0F;
+            lowest = lead == 0xE0 ? 0xA0 : lowest;
+            highest = lead == 0xED ? 0x9F : highest;
+        }
+        else if (lead is >= 0xF0 and <= 0xF4)
+        {
+            count = 4;
+            code = lead & 0x07;
+            lowest = lead == 0xF0 ? 0x90 : lowest;
+            highest = lead == 0xF4 ? 0x8F : highest;
+        }
+        else
+        {
+            return ReplacementCodePoint;
+        }
+
+        for (var i = 1; i < count; i++)
+        {
+            if (i >= utf8.Length || utf8[i] < lowest || utf8[i] > highest)
+            {
+                return ReplacementCodePoint;
+            }
+
+            code = (code << 6) | (utf8[i] & 0x3F);
+            lowest = 0x80;
+            highest = 0xBF;
+            consumed = i + 1;
+        }
+
+        return code;
+    }
+
+    private static int WriteCodePoint(
+        int code,
+        Span<byte> destination)
+    {
+        if (code < 0x80)
+        {
+            destination[0] = (byte)code;
+            return 1;
+        }
+
+        if (code < 0x800)
+        {
+            destination[0] = (byte)(0xC0 | (code >> 6));
+            destination[1] = (byte)(0x80 | (code & 0x3F));
+            return 2;
+        }
+
+        if (code < FirstSupplementaryCodePoint)
+        {
+            destination[0] = (byte)(0xE0 | (code >> 12));
+            destination[1] = (byte)(0x80 | ((code >> 6) & 0x3F));
+            destination[2] = (byte)(0x80 | (code & 0x3F));
+            return 3;
+        }
+
+        destination[0] = (byte)(0xF0 | (code >> 18));
+        destination[1] = (byte)(0x80 | ((code >> 12) & 0x3F));
+        destination[2] = (byte)(0x80 | ((code >> 6) & 0x3F));
+        destination[3] = (byte)(0x80 | (code & 0x3F));
+        return 4;
     }
 }
