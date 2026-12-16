@@ -85,10 +85,10 @@ The game ends right at the mistake, and the list of calls under it shows where t
 
 What can fail for reasons a game should handle, such as a missing file or a shader that doesn't compile, doesn't fail a check. It gives back a result with an error, and the game decides what to do.
 
-Some checks cost too much for players' builds, so Release builds leave them out. To keep them in a Release build, set this in the project file:
+Release builds keep the checks too, so a mistake a player finds says where it is. They add about 17 KB to a game. To leave them out, set this in the project file:
 
 ```xml
-<IsEnabledChecks>true</IsEnabledChecks>
+<IsEnabledChecks>false</IsEnabledChecks>
 ```
 
 ## Where the log goes

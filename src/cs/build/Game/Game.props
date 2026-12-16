@@ -14,7 +14,7 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <IsEnabledPlatformPackaging>true</IsEnabledPlatformPackaging>
+    <IsEnabledPlatformPackaging>false</IsEnabledPlatformPackaging>
     <GameMinimumMacOSVersion>27.0</GameMinimumMacOSVersion>
     <ApplicationManifest>$(_DnaBuildDirectoryPath)/Game/Packaging/app.manifest</ApplicationManifest>
   </PropertyGroup>

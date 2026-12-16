@@ -10,7 +10,6 @@
 
   <PropertyGroup Condition=" '$(IsEnabledChecks)' == '' ">
     <IsEnabledChecks>true</IsEnabledChecks>
-    <IsEnabledChecks Condition=" '$(Configuration)' == 'Release' ">false</IsEnabledChecks>
   </PropertyGroup>
 
   <PropertyGroup Condition=" '$(MinimumLogLevel)' == '' ">
