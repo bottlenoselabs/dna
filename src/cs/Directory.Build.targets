@@ -8,4 +8,6 @@
   <Import Project="$(_DnaBuildDirectoryPath)/Dna.targets" />
   <Import Project="$(_DnaBuildDirectoryPath)/Analyzers.targets" />
 
+  <Import Project="$(_DnaBuildDirectoryPath)/zero-cs/ZeroCSharp.targets" Condition=" '$(IsZeroCSharp)' == 'true' " />
+
 </Project>
