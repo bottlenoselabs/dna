@@ -84,6 +84,34 @@ public sealed unsafe class MemoryCheckTests : IDisposable
     }
 
     [Fact]
+    public void BlocksThatAreNeverGivenBackAreListedWhenMemoryShutsDown()
+    {
+        using var memory = CreateMemory();
+        _ = Memory.Allocator.Allocate(10);
+        _ = Memory.Allocator.Allocate(10);
+
+        Memory.Shutdown();
+
+        var message = Assert.Single(LogMessages.Messages);
+        Assert.Contains("'Engine' was destroyed with 2 blocks", message, StringComparison.Ordinal);
+        Assert.Contains(nameof(MemoryCheckTests) + ".cs", message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void MemoryGivesBackItsOwnBlocksWhenItShutsDown()
+    {
+        using var memory = CreateMemory();
+        Memory.IsRecordingEvents = true;
+        Assert.NotEqual(0, Memory.GetThread().Events);
+        var block = Memory.Allocator.Allocate(10);
+        Memory.Allocator.Free(block);
+
+        Memory.Shutdown();
+
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
     public void FrameMemoryUsedAfterItsFrameIsAProblem()
     {
         using var memory = CreateMemory();

@@ -32,6 +32,10 @@ internal struct PlanetGame : IGame
             {
                 if (inputEvent.Type == InputEventType.KeyDown && inputEvent.Key == Key.Escape)
                 {
+                    Destroy(
+                        ref planet,
+                        ref text,
+                        ref numbers);
                     return 0;
                 }
 
@@ -72,6 +76,20 @@ internal struct PlanetGame : IGame
             frame.End();
         }
 
+        Destroy(
+            ref planet,
+            ref text,
+            ref numbers);
         return 0;
+    }
+
+    private static void Destroy(
+        ref Planet planet,
+        ref PlanetText text,
+        ref PlanetNumbers numbers)
+    {
+        numbers.Destroy();
+        text.Destroy();
+        planet.Destroy();
     }
 }

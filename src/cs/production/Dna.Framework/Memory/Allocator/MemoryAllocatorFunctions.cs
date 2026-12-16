@@ -352,6 +352,11 @@ internal static class MemoryAllocatorFunctions
         }
     }
 
+    public static void FreeFromSystem(byte* address)
+    {
+        FreeAligned(address);
+    }
+
     private static void FreeAligned(byte* address)
     {
         unsafe

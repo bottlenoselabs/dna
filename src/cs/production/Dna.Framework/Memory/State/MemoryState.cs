@@ -7,7 +7,6 @@ internal struct MemoryState
 {
     public const int MaximumThreadCount = 256;
 
-    public int Generation;
     public int IsAlive;
     public long Frame;
     public int IsRecordingEvents;

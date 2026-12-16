@@ -88,9 +88,7 @@ internal struct MemoryLiveBlockShard
                     return false;
                 }
 
-                entry.Address = MemoryLiveBlock.Removed;
-                Count--;
-                RemovedCount++;
+                MarkRemoved(ref entry);
                 return true;
             }
 
@@ -106,14 +104,49 @@ internal struct MemoryLiveBlockShard
             ref var entry = ref GetEntry(i);
             if (entry.Address is not MemoryLiveBlock.Empty and not MemoryLiveBlock.Removed && entry.AllocatorId == allocatorId)
             {
-                entry.Address = MemoryLiveBlock.Removed;
-                Count--;
-                RemovedCount++;
+                MarkRemoved(ref entry);
                 removed++;
             }
         }
 
         return removed;
+    }
+
+    public int FreeAll(uint allocatorId)
+    {
+        var freed = 0;
+        for (var i = 0; i < Capacity && Count > 0; i++)
+        {
+            ref var entry = ref GetEntry(i);
+            if (entry.Address is not MemoryLiveBlock.Empty and not MemoryLiveBlock.Removed && entry.AllocatorId == allocatorId)
+            {
+                MemoryAllocatorFunctions.FreeFromSystem((byte*)entry.Address);
+                MarkRemoved(ref entry);
+                freed++;
+            }
+        }
+
+        return freed;
+    }
+
+    public void Release()
+    {
+        unsafe
+        {
+            NativeMemory.Free(Entries);
+        }
+
+        Entries = null;
+        Capacity = 0;
+        Count = 0;
+        RemovedCount = 0;
+    }
+
+    private void MarkRemoved(ref MemoryLiveBlock entry)
+    {
+        entry.Address = MemoryLiveBlock.Removed;
+        Count--;
+        RemovedCount++;
     }
 
     private static int Hash(nint address)

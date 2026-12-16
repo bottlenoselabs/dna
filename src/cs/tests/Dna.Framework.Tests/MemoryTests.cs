@@ -53,6 +53,41 @@ public sealed unsafe class MemoryTests
     }
 
     [Fact]
+    public void AnAllocatorFromAnEarlierMemoryIsntAliveWhenMemoryStartsAgain()
+    {
+        MemoryAllocator earlier;
+        using (CreateMemory())
+        {
+            earlier = Memory.CreateAllocator(Memory.EngineBudget, "Earlier"u8);
+        }
+
+        using var memory = CreateMemory();
+        var later = Memory.CreateAllocator(Memory.EngineBudget, "Later"u8);
+
+        Assert.Equal(earlier.Id.Slot, later.Id.Slot);
+        Assert.False(earlier.IsAlive);
+        Assert.True(later.IsAlive);
+    }
+
+    [Fact]
+    public void ACallSiteNamesTheSamePlaceWhenMemoryStartsAgain()
+    {
+        long first = 0;
+        long other = 0;
+        using (CreateMemory())
+        {
+            _ = MemoryCallSite.Get(ref first, "First.cs"u8, 1);
+        }
+
+        using var memory = CreateMemory();
+        _ = MemoryCallSite.Get(ref other, "Other.cs"u8, 2);
+        var callSite = MemoryCallSite.Get(ref first, "First.cs"u8, 1);
+
+        Assert.True(callSite.File.SequenceEqual("First.cs"u8));
+        Assert.Equal(1, callSite.Line);
+    }
+
+    [Fact]
     public void AnAllocatorLendsZeroedMemoryThatGrowsAndIsGivenBack()
     {
         using var memory = CreateMemory();
