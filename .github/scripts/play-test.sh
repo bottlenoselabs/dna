@@ -29,7 +29,7 @@ play() {
   fi
 }
 
-play "recorded its input" "$@" --no-window --frames 600 --frame-time 0.0166667 --record "$recording"
+play "recorded its input" "$@" --no-window --frame-count 600 --frame-time 0.0166667 --record-input "$recording"
 
 frames=$(grep -c " Time " "$recording" || true)
 if [[ "$frames" != "600" ]]; then
@@ -37,7 +37,7 @@ if [[ "$frames" != "600" ]]; then
   status=1
 fi
 
-play "replayed its input" "$@" --no-window --replay "$recording"
+play "replayed its input" "$@" --no-window --replay-input "$recording"
 
 rm -f "$recording"
 exit $status

@@ -10,6 +10,7 @@ public readonly partial struct File
     private const int ReadOnlyFlag = 0;
     private const int OwnerReadWriteOthersReadMode = 420;
     private const int SeekEnd = 2;
+    private const int FolderMode = 493;
 
     [UnsupportedOSPlatform("windows")]
     private static nint CreateOnUnix(ReadOnlySpan<byte> path)
@@ -22,6 +23,33 @@ public readonly partial struct File
             unsafe
             {
                 return CreateFile(pathBytes, OwnerReadWriteOthersReadMode);
+            }
+        }
+    }
+
+    [UnsupportedOSPlatform("windows")]
+    private static bool CreateFolderOnUnix(ReadOnlySpan<byte> path)
+    {
+        Span<byte> terminated = stackalloc byte[MaximumPathLength + 1];
+        path.CopyTo(terminated);
+        terminated[path.Length] = 0;
+        fixed (byte* pathBytes = terminated)
+        {
+            unsafe
+            {
+                if (MakeFolder(pathBytes, FolderMode) == 0)
+                {
+                    return true;
+                }
+
+                var folder = OpenFolder(pathBytes);
+                if (folder == 0)
+                {
+                    return false;
+                }
+
+                _ = CloseFolder(folder);
+                return true;
             }
         }
     }
@@ -137,6 +165,17 @@ public readonly partial struct File
         int descriptor,
         byte* buffer,
         nint count);
+
+    [LibraryImport(NativeLibraries.C, EntryPoint = "mkdir")]
+    private static unsafe partial int MakeFolder(
+        byte* path,
+        int mode);
+
+    [LibraryImport(NativeLibraries.C, EntryPoint = "opendir")]
+    private static unsafe partial nint OpenFolder(byte* path);
+
+    [LibraryImport(NativeLibraries.C, EntryPoint = "closedir")]
+    private static safe partial int CloseFolder(nint folder);
 
     [LibraryImport(NativeLibraries.C, EntryPoint = "close")]
     private static safe partial int CloseFile(int descriptor);

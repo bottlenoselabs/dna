@@ -8,7 +8,7 @@ recording=$(mktemp)
 output=$(mktemp)
 status=0
 
-"$@" --no-window --frame-time 0.0166667 --record "$recording" > "$output" 2>&1 &
+"$@" --no-window --frame-time 0.0166667 --record-input "$recording" > "$output" 2>&1 &
 pid=$!
 sleep 3
 kill -INT "$pid"

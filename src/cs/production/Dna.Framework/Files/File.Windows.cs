@@ -14,11 +14,34 @@ public readonly partial struct File
     private const uint OpenExisting = 3;
     private const uint NormalAttributes = 0x80;
     private const int MaximumChunk = 1 << 30;
+    private const uint InvalidAttributes = uint.MaxValue;
+    private const uint FolderAttribute = 0x10;
 
     [SupportedOSPlatform("windows")]
     private static nint CreateOnWindows(ReadOnlySpan<byte> path)
     {
         return OpenWindowsFile(path, GenericWrite, CreateAlways);
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static bool CreateFolderOnWindows(ReadOnlySpan<byte> path)
+    {
+        Span<char> text = stackalloc char[MaximumPathLength + 1];
+        var length = StringUtf8.Write(path, text, out _);
+        text[length] = '\0';
+        fixed (char* start = text)
+        {
+            unsafe
+            {
+                if (CreateWindowsFolder(start, 0) != 0)
+                {
+                    return true;
+                }
+
+                var attributes = GetFileAttributes(start);
+                return attributes != InvalidAttributes && (attributes & FolderAttribute) != 0;
+            }
+        }
     }
 
     [SupportedOSPlatform("windows")]
@@ -141,6 +164,14 @@ public readonly partial struct File
         uint disposition,
         uint attributes,
         nint template);
+
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "CreateDirectoryW")]
+    private static unsafe partial int CreateWindowsFolder(
+        char* path,
+        nint security);
+
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetFileAttributesW")]
+    private static unsafe partial uint GetFileAttributes(char* path);
 
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetFileSizeEx")]
     private static unsafe partial int GetFileSize(

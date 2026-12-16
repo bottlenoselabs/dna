@@ -116,7 +116,10 @@ public sealed class GameTests : IDisposable
             HasWindow = false,
             Width = 16,
             Height = 16,
-            FrameCount = 2
+            Automation = new GameAutomationOptions
+            {
+                FrameCount = 2
+            }
         };
 
         Assert.Equal(0, Game.Run<PushedInputGame>(gameOptions));
@@ -139,8 +142,11 @@ public sealed class GameTests : IDisposable
             HasWindow = false,
             Width = 16,
             Height = 16,
-            FrameTime = frameTime,
-            FrameCount = 3
+            Automation = new GameAutomationOptions
+            {
+                FrameTime = frameTime,
+                FrameCount = 3
+            }
         };
 
         for (var i = 0; i < 2; i++)
@@ -155,7 +161,14 @@ public sealed class GameTests : IDisposable
     public void AFrameTimeBelowZeroIsntAllowed()
     {
         Memory.Shutdown();
-        var gameOptions = new GameOptions { FrameTime = TimeSpan.FromMilliseconds(-1) };
+        var automation = new GameAutomationOptions
+        {
+            FrameTime = TimeSpan.FromMilliseconds(-1)
+        };
+        var gameOptions = new GameOptions
+        {
+            Automation = automation
+        };
 
         AssertCantStart(gameOptions, "A frame's time can't be less than 0");
 
@@ -166,7 +179,14 @@ public sealed class GameTests : IDisposable
     public void AFrameCountBelowZeroIsntAllowed()
     {
         Memory.Shutdown();
-        var gameOptions = new GameOptions { FrameCount = -1 };
+        var automation = new GameAutomationOptions
+        {
+            FrameCount = -1
+        };
+        var gameOptions = new GameOptions
+        {
+            Automation = automation
+        };
 
         AssertCantStart(gameOptions, "The number of frames to run can't be less than 0");
 

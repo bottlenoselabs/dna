@@ -90,7 +90,7 @@ It still needs a GPU, unless the game is [built without one](gpu.md#where-it-run
 
 ## Runs that repeat
 
-A test or a tool can choose how long each frame takes, and how many frames the game runs:
+A test or a tool can choose how long each frame takes, and how many frames the game runs. What tests, CI and AI tools use to drive and watch a run is in `GameOptions.Automation`:
 
 ```csharp
 var gameOptions = new GameOptions
@@ -98,8 +98,11 @@ var gameOptions = new GameOptions
     HasWindow = false,
     Width = 1280,
     Height = 720,
-    FrameTime = TimeSpan.FromSeconds(1.0 / 60),
-    FrameCount = 600
+    Automation = new GameAutomationOptions
+    {
+        FrameTime = TimeSpan.FromSeconds(1.0 / 60),
+        FrameCount = 600
+    }
 };
 return Game.Run<MyGame>(gameOptions);
 ```
@@ -112,14 +115,30 @@ return Game.Run<MyGame>(gameOptions);
 Every game also reads them from its command line, so a test, CI or a tool can run any game this way without changing it:
 
 ```bash
-./MyGame --no-window --frames 600 --frame-time 0.0166667
+./MyGame --no-window --frame-count 600 --frame-time 0.0166667
 ```
 
 - `--no-window` runs the game [without a window](#without-a-window), at the size of `GameOptions.Width` and `Height`.
-- `--frames` is the number of frames to run, as `FrameCount`.
+- `--frame-count` is the number of frames to run, as `FrameCount`.
 - `--frame-time` is each frame's time in seconds, as `FrameTime`, such as `0.0166667` for a sixtieth of a second. Digits after the seventh decimal place are left out.
-- `--record` and `--replay` [record or replay the input](input.md#recording-and-replaying), in a file.
-- They win over `GameOptions`, and each one can also be written as `--frames=600`. A value that isn't a number of 0 or more stops the game before it starts, with an error. The game can use the command line's other arguments as it likes.
+- `--record-input` and `--replay-input` [record or replay the input](input.md#recording-and-replaying), in a file.
+- `--picture-folder` and `--picture-interval` [write pictures of the frames](#pictures-of-the-frames).
+- Each one is named after its option in `GameOptions.Automation`, in lower case with dashes, such as `FrameCount` and `--frame-count`. They win over the options, and each one can also be written as `--frame-count=600`. A value that isn't a number of 0 or more stops the game before it starts, with an error. The game can use the command line's other arguments as it likes.
+
+## Pictures of the frames
+
+A game without a window can write pictures of its frames, so that a person, a test or an AI tool can look at a run afterwards:
+
+```bash
+./MyGame --no-window --frame-count 600 --frame-time 0.0166667 --picture-folder pictures --picture-interval 60
+```
+
+- `--picture-folder` is the folder, which is made if it isn't there, relative to the folder that the game is started in. `--picture-interval` writes every Nth frame, here frames 60, 120 and so on up to 600. Without it, every frame gets a picture.
+- `GameOptions.Automation.PictureFolder` and `PictureInterval` do the same, and the command line wins over them.
+- Each picture is a PNG named by its frame, counted from 1, such as `pictures/000060.png`. It's the frame as the player would see it, without transparency, at `GameOptions.Width` by `Height`. It isn't compressed, so 1280 by 720 is about 2.8 MB.
+- The game waits for the GPU to finish each frame that gets a picture, so that frame takes longer. With a [frame time](#runs-that-repeat), the game plays the same either way.
+- Pictures are only written by a game without a window that has a GPU. With a window, whose pictures can't be read back, or [built without a GPU](gpu.md#where-it-runs), which draws nothing, the options do nothing, so the same command line works for every build.
+- If a picture can't be written, the [log](logging.md) says why, and the game goes on without pictures.
 
 ## Stopping with Ctrl+C
 

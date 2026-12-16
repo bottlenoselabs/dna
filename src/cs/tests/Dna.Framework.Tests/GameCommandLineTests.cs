@@ -19,9 +19,9 @@ public sealed class GameCommandLineTests
     }
 
     [Theory]
-    [InlineData("--frames 600 --frame-time 0.5 --no-window")]
-    [InlineData("--no-window --frame-time=0.5 --frames=600")]
-    [InlineData("--level 3 --frames 600 x --frame-time 0.50 --no-window")]
+    [InlineData("--frame-count 600 --frame-time 0.5 --no-window")]
+    [InlineData("--no-window --frame-time=0.5 --frame-count=600")]
+    [InlineData("--level 3 --frame-count 600 x --frame-time 0.50 --no-window")]
     public void TheCommandLineChoosesTheFramesAndTheWindow(string arguments)
     {
         var result = GameCommandLine.Read(ToArguments(arguments.Split(' ')), out var commandLine);
@@ -37,11 +37,22 @@ public sealed class GameCommandLineTests
     [Fact]
     public void TheCommandLineChoosesFilesToRecordAndReplayInput()
     {
-        var result = GameCommandLine.Read(ToArguments("--record", "out.txt", "--replay=in put.txt"), out var commandLine);
+        var result = GameCommandLine.Read(ToArguments("--record-input", "out.txt", "--replay-input=in put.txt"), out var commandLine);
 
         Assert.False(result.IsError);
         Assert.Equal("out.txt", Encoding.UTF8.GetString(commandLine.RecordInput));
         Assert.Equal("in put.txt", Encoding.UTF8.GetString(commandLine.ReplayInput));
+    }
+
+    [Fact]
+    public void TheCommandLineChoosesAFolderForPictures()
+    {
+        var result = GameCommandLine.Read(ToArguments("--picture-folder", "out/pictures", "--picture-interval=60"), out var commandLine);
+
+        Assert.False(result.IsError);
+        Assert.Equal("out/pictures", Encoding.UTF8.GetString(commandLine.PictureFolder));
+        Assert.True(commandLine.HasPictureInterval);
+        Assert.Equal(60, commandLine.PictureInterval);
     }
 
     [Theory]
@@ -60,23 +71,28 @@ public sealed class GameCommandLineTests
     }
 
     [Theory]
-    [InlineData("--frames")]
-    [InlineData("--frames", "")]
-    [InlineData("--frames", "-1")]
-    [InlineData("--frames", "+1")]
-    [InlineData("--frames", "ten")]
-    [InlineData("--frames", "1.5")]
-    [InlineData("--frames", "99999999999999999999")]
-    [InlineData("--frames=")]
+    [InlineData("--frame-count")]
+    [InlineData("--frame-count", "")]
+    [InlineData("--frame-count", "-1")]
+    [InlineData("--frame-count", "+1")]
+    [InlineData("--frame-count", "ten")]
+    [InlineData("--frame-count", "1.5")]
+    [InlineData("--frame-count", "99999999999999999999")]
+    [InlineData("--frame-count=")]
     [InlineData("--frame-time")]
     [InlineData("--frame-time", ".")]
     [InlineData("--frame-time", "-0.5")]
     [InlineData("--frame-time", "1e3")]
     [InlineData("--frame-time", "1.2.3")]
     [InlineData("--frame-time", "99999999999999")]
-    [InlineData("--record")]
-    [InlineData("--record=")]
-    [InlineData("--replay", "")]
+    [InlineData("--record-input")]
+    [InlineData("--record-input=")]
+    [InlineData("--replay-input", "")]
+    [InlineData("--picture-folder")]
+    [InlineData("--picture-folder=")]
+    [InlineData("--picture-interval", "0")]
+    [InlineData("--picture-interval", "-60")]
+    [InlineData("--picture-interval", "often")]
     public void AValueThatIsntANumberIsAnError(params string[] arguments)
     {
         var result = GameCommandLine.Read(ToArguments(arguments), out _);
