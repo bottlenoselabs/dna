@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public static unsafe class HashMap
+public static class HashMap
 {
     public const int DefaultCapacity = 8;
 
@@ -46,11 +46,11 @@ public static unsafe class HashMap
             return default;
         }
 
-        var state = (HashMapState*)header.Address;
-        state->Header = header;
-        state->Data = data;
-        state->Count = 0;
-        state->Capacity = slots;
-        return new HashMap<TKey, TValue, THashKey>(allocator, state);
+        ref var state = ref header.GetRef<HashMapState>(0);
+        state.Header = header;
+        state.Data = data;
+        state.Count = 0;
+        state.Capacity = slots;
+        return new HashMap<TKey, TValue, THashKey>(allocator, (HashMapState*)header.Address);
     }
 }

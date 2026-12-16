@@ -4,17 +4,15 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public unsafe ref struct ArrayIterator<T>
+public ref struct ArrayIterator<T>
     where T : unmanaged
 {
-    private readonly T* _items;
-    private readonly int _count;
+    private readonly Span<T> _items;
     private int _index;
 
-    internal ArrayIterator(T* items, int count)
+    internal ArrayIterator(Span<T> items)
     {
         _items = items;
-        _count = count;
         _index = -1;
     }
 
@@ -22,6 +20,6 @@ public unsafe ref struct ArrayIterator<T>
 
     public bool MoveNext()
     {
-        return ++_index < _count;
+        return ++_index < _items.Length;
     }
 }

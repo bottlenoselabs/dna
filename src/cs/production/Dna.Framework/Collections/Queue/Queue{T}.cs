@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly unsafe struct Queue<T>
+public readonly struct Queue<T>
     where T : unmanaged
 {
     private readonly MemoryAllocator _allocator;
@@ -33,11 +33,14 @@ public readonly unsafe struct Queue<T>
                 Checks.Fail("A Queue was used before it was made, or after making it failed."u8);
             }
 
-            return ref *_state;
+            unsafe
+            {
+                return ref *_state;
+            }
         }
     }
 
-    private T* Items => (T*)State.Data.Address;
+    private Span<T> Items => State.Data.AsSpan<T>();
 
     public bool Enqueue(in T item)
     {
@@ -48,7 +51,7 @@ public readonly unsafe struct Queue<T>
         }
 
         ref var state = ref State;
-        Items[GetSlot(state, state.Count)] = added;
+        state.Data.GetRef<T>(GetSlot(state, state.Count)) = added;
         state.Count++;
         return true;
     }
@@ -62,7 +65,7 @@ public readonly unsafe struct Queue<T>
         }
 
         ref var state = ref State;
-        var item = Items[state.Head];
+        var item = state.Data.GetRef<T>(state.Head);
         state.Head = GetSlot(state, 1);
         state.Count--;
         return item;
@@ -75,7 +78,8 @@ public readonly unsafe struct Queue<T>
             Checks.Fail("An empty Queue was peeked at."u8);
         }
 
-        return ref Items[State.Head];
+        ref var state = ref State;
+        return ref state.Data.GetRef<T>(state.Head);
     }
 
     public bool Reserve(int capacity)
@@ -95,7 +99,7 @@ public readonly unsafe struct Queue<T>
         }
 
         var items = data.AsSpan<T>();
-        var all = new Span<T>(state.Data.Address, state.Capacity);
+        var all = state.Data.AsSpan<T>();
         var first = Math.Min(state.Count, state.Capacity - state.Head);
         all.Slice(state.Head, first).CopyTo(items);
         all[..(state.Count - first)].CopyTo(items[first..]);

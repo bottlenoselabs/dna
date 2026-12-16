@@ -1,6 +1,8 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(Checks))]
@@ -31,6 +33,24 @@ public sealed unsafe class MemoryCheckTests : IDisposable
 
         Assert.Contains("that it isn't lending", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
         pool.Destroy();
+    }
+
+    [Fact]
+    public void AnItemOutsideABlockIsAProblem()
+    {
+        using var memory = CreateMemory();
+        var heap = Memory.CreateHeap(Memory.Allocator, "Game"u8);
+        var block = heap.Allocate(sizeof(int) * 4);
+        block.GetRef<int>(3) = 7;
+
+        Assert.True(Unsafe.IsNullRef(ref block.GetRef<int>(4)));
+        Assert.True(Unsafe.IsNullRef(ref block.GetRef<int>(-1)));
+
+        Assert.Equal(7, block.AsSpan<int>()[3]);
+        Assert.Equal(2, LogMessages.Messages.Count);
+        Assert.All(LogMessages.Messages, static message => Assert.Contains("item", message, StringComparison.Ordinal));
+        heap.Free(block);
+        heap.Destroy();
     }
 
     [Fact]

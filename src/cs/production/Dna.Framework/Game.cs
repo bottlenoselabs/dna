@@ -6,7 +6,7 @@ using System.Diagnostics;
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public static unsafe class Game
+public static class Game
 {
     private const int FramesInFlight = 2;
     private const int RunningHiddenFrameMilliseconds = 16;

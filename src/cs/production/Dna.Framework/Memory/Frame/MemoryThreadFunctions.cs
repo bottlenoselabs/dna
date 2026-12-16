@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static unsafe class MemoryThreadFunctions
+internal static class MemoryThreadFunctions
 {
     [ThreadStatic]
     private static int _generation;
@@ -17,7 +17,10 @@ internal static unsafe class MemoryThreadFunctions
         var generation = memory.Generation;
         if (_generation == generation && _thread != 0)
         {
-            return ref Unsafe.AsRef<MemoryThreadState>((void*)_thread);
+            unsafe
+            {
+                return ref Unsafe.AsRef<MemoryThreadState>((void*)_thread);
+            }
         }
 
         ref var thread = ref Memory.IsInitialized ? ref Memory.GetThread() : ref Unsafe.NullRef<MemoryThreadState>();
@@ -27,7 +30,10 @@ internal static unsafe class MemoryThreadFunctions
         }
 
         _generation = generation;
-        _thread = (nint)Unsafe.AsPointer(ref thread);
+        unsafe
+        {
+            _thread = (nint)Unsafe.AsPointer(ref thread);
+        }
         return ref thread;
     }
 }

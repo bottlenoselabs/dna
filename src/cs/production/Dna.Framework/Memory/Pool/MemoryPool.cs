@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly unsafe struct MemoryPool
+public readonly struct MemoryPool
 {
     private readonly Handle<MemoryAllocatorState> _handle;
 
@@ -42,7 +42,10 @@ public readonly unsafe struct MemoryPool
         }
 
         var size = State.BlockSize;
-        NativeMemory.Clear(address, (nuint)size);
+        unsafe
+        {
+            NativeMemory.Clear(address, (nuint)size);
+        }
         return new MemoryBlock(address, size, _handle.Id, 0);
     }
 

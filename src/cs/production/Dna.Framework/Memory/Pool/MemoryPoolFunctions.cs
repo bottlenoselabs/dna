@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static unsafe class MemoryPoolFunctions
+internal static class MemoryPoolFunctions
 {
     public static bool Initialize(
         ref MemoryAllocatorState state,
@@ -27,7 +27,10 @@ internal static unsafe class MemoryPoolFunctions
         for (var i = blockCount - 1; i >= 0; i--)
         {
             var block = start + ((nuint)i * stride);
-            *(byte**)block = state.FreeList;
+            unsafe
+            {
+                *(byte**)block = state.FreeList;
+            }
             state.FreeList = block;
         }
 
@@ -40,7 +43,10 @@ internal static unsafe class MemoryPoolFunctions
         var block = state.FreeList;
         if (block != null)
         {
-            state.FreeList = *(byte**)block;
+            unsafe
+            {
+                state.FreeList = *(byte**)block;
+            }
         }
 
         state.Lock.Exit();
@@ -56,11 +62,17 @@ internal static unsafe class MemoryPoolFunctions
     {
         if (Checks.IsEnabled)
         {
-            NativeMemory.Fill(block, (nuint)state.BlockSize, MemoryAllocatorFunctions.FreedPattern);
+            unsafe
+            {
+                NativeMemory.Fill(block, (nuint)state.BlockSize, MemoryAllocatorFunctions.FreedPattern);
+            }
         }
 
         state.Lock.Enter();
-        *(byte**)block = state.FreeList;
+        unsafe
+        {
+            *(byte**)block = state.FreeList;
+        }
         state.FreeList = block;
         state.Lock.Exit();
         MemoryAllocatorFunctions.AddFreed(ref state, state.BlockSize);

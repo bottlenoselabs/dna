@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public static unsafe partial class Memory
+public static partial class Memory
 {
     internal const int DefaultBudgetCount = 5;
     private const int GpuMeasureFrames = 30;
@@ -208,16 +208,16 @@ public static unsafe partial class Memory
             var count = memory.ThreadCount;
             for (var i = 0; i < count; i++)
             {
-                if (memory.Threads[i].ManagedThreadId == managedThreadId)
+                if (memory.GetThread(i).ManagedThreadId == managedThreadId)
                 {
                     memory.ThreadsLock.Exit();
-                    return ref memory.Threads[i];
+                    return ref memory.GetThread(i);
                 }
             }
 
             if (count < MemoryState.MaximumThreadCount)
             {
-                thread = ref memory.Threads[count];
+                thread = ref memory.GetThread(count);
                 thread = default;
                 thread.Index = count;
                 thread.ManagedThreadId = managedThreadId;
@@ -264,7 +264,7 @@ public static unsafe partial class Memory
         var threadCount = Volatile.Read(ref memory.ThreadCount);
         for (var i = 0; i < threadCount; i++)
         {
-            ref var thread = ref memory.Threads[i];
+            ref var thread = ref memory.GetThread(i);
             MemoryFrame.Clear(thread.SingleFrameStack);
             MemoryFrame.Clear((frame & 1) == 0 ? thread.EvenFrameStack : thread.OddFrameStack);
         }

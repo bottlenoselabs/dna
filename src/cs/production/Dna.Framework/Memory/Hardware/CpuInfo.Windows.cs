@@ -6,7 +6,7 @@ using System.Runtime.Versioning;
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal unsafe partial struct CpuInfo
+internal partial struct CpuInfo
 {
     private const int RelationProcessorCore = 0;
     private const int RelationCache = 2;
@@ -29,13 +29,19 @@ internal unsafe partial struct CpuInfo
             return;
         }
 
-        var buffer = (byte*)NativeMemory.Alloc(length);
-        if (GetLogicalProcessorInformationEx(RelationAll, buffer, &length))
+        unsafe
         {
-            ReadLogicalProcessorInformation(new ReadOnlySpan<byte>(buffer, (int)length));
-        }
+            var buffer = (byte*)NativeMemory.Alloc(length);
+            unsafe
+            {
+                if (GetLogicalProcessorInformationEx(RelationAll, buffer, &length))
+                {
+                    ReadLogicalProcessorInformation(new ReadOnlySpan<byte>(buffer, (int)length));
+                }
+            }
 
-        NativeMemory.Free(buffer);
+            NativeMemory.Free(buffer);
+        }
     }
 
     [SupportedOSPlatform("windows")]
@@ -56,9 +62,12 @@ internal unsafe partial struct CpuInfo
         fixed (char* valueNameChars = valueName)
         fixed (char* textChars = text)
         {
-            if (RegGetValue(LocalMachine, keyChars, valueNameChars, RegistryOnlyText, null, textChars, &size) != 0)
+            unsafe
             {
-                return;
+                if (RegGetValue(LocalMachine, keyChars, valueNameChars, RegistryOnlyText, null, textChars, &size) != 0)
+                {
+                    return;
+                }
             }
         }
 
@@ -147,12 +156,15 @@ internal unsafe partial struct CpuInfo
     private static uint GetLogicalProcessorInformationLength()
     {
         uint length = 0;
-        _ = GetLogicalProcessorInformationEx(RelationAll, null, &length);
+        unsafe
+        {
+            _ = GetLogicalProcessorInformationEx(RelationAll, null, &length);
+        }
         return length;
     }
 
     [LibraryImport("advapi32.dll", EntryPoint = "RegGetValueW")]
-    private static partial int RegGetValue(
+    private static unsafe partial int RegGetValue(
         nint key,
         char* subKey,
         char* valueName,
@@ -163,7 +175,7 @@ internal unsafe partial struct CpuInfo
 
     [LibraryImport("kernel32.dll", EntryPoint = "GetLogicalProcessorInformationEx")]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool GetLogicalProcessorInformationEx(
+    private static unsafe partial bool GetLogicalProcessorInformationEx(
         int relationship,
         byte* buffer,
         uint* length);

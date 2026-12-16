@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static unsafe partial class ObjectiveC
+internal static partial class ObjectiveC
 {
     private const string RuntimeLibrary = "/usr/lib/libobjc.A.dylib";
     private const string SystemLibrary = "/usr/lib/libSystem.B.dylib";
@@ -14,7 +14,10 @@ internal static unsafe partial class ObjectiveC
     {
         fixed (byte* pathPointer = path)
         {
-            return OpenLibrary(pathPointer, LoadNow | LoadGlobal) != 0;
+            unsafe
+            {
+                return OpenLibrary(pathPointer, LoadNow | LoadGlobal) != 0;
+            }
         }
     }
 
@@ -22,7 +25,10 @@ internal static unsafe partial class ObjectiveC
     {
         fixed (byte* namePointer = name)
         {
-            return GetClass(namePointer);
+            unsafe
+            {
+                return GetClass(namePointer);
+            }
         }
     }
 
@@ -30,7 +36,10 @@ internal static unsafe partial class ObjectiveC
     {
         fixed (byte* namePointer = name)
         {
-            return RegisterSelector(namePointer);
+            unsafe
+            {
+                return RegisterSelector(namePointer);
+            }
         }
     }
 
@@ -40,8 +49,11 @@ internal static unsafe partial class ObjectiveC
     {
         fixed (byte* namePointer = name)
         {
-            var existing = GetClass(namePointer);
-            return existing != 0 ? existing : AllocateClassPair(superclass, namePointer, 0);
+            unsafe
+            {
+                var existing = GetClass(namePointer);
+                return existing != 0 ? existing : AllocateClassPair(superclass, namePointer, 0);
+            }
         }
     }
 
@@ -53,59 +65,62 @@ internal static unsafe partial class ObjectiveC
     {
         fixed (byte* typesPointer = types)
         {
-            _ = AddMethodToClass(classPointer, selector, implementation, typesPointer);
+            unsafe
+            {
+                _ = AddMethodToClass(classPointer, selector, implementation, typesPointer);
+            }
         }
     }
 
     [LibraryImport(SystemLibrary, EntryPoint = "dlopen")]
-    private static partial nint OpenLibrary(byte* path, int mode);
+    private static unsafe partial nint OpenLibrary(byte* path, int mode);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_getClass")]
-    private static partial nint GetClass(byte* name);
+    private static unsafe partial nint GetClass(byte* name);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "sel_registerName")]
-    private static partial nint RegisterSelector(byte* name);
+    private static unsafe partial nint RegisterSelector(byte* name);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_allocateClassPair")]
-    private static partial nint AllocateClassPair(
+    private static unsafe partial nint AllocateClassPair(
         nint superclass,
         byte* name,
         nuint extraBytes);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_registerClassPair")]
-    public static partial void RegisterClass(nint classPointer);
+    public static safe partial void RegisterClass(nint classPointer);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "class_addMethod")]
-    private static partial byte AddMethodToClass(
+    private static unsafe partial byte AddMethodToClass(
         nint classPointer,
         nint selector,
         void* implementation,
         byte* types);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_autoreleasePoolPush")]
-    public static partial nint PushAutoreleasePool();
+    public static safe partial nint PushAutoreleasePool();
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_autoreleasePoolPop")]
-    public static partial void PopAutoreleasePool(nint pool);
+    public static safe partial void PopAutoreleasePool(nint pool);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
-    public static partial nint Send(nint receiver, nint selector);
+    public static safe partial nint Send(nint receiver, nint selector);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
-    public static partial nint Send(
+    public static safe partial nint Send(
         nint receiver,
         nint selector,
         nint argument0);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
-    public static partial nint Send(
+    public static safe partial nint Send(
         nint receiver,
         nint selector,
         nint argument0,
         nint argument1);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
-    public static partial nint Send(
+    public static safe partial nint Send(
         nint receiver,
         nint selector,
         nint argument0,
@@ -113,7 +128,7 @@ internal static unsafe partial class ObjectiveC
         nint argument2);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
-    public static partial nint Send(
+    public static safe partial nint Send(
         nint receiver,
         nint selector,
         nint argument0,
@@ -122,7 +137,7 @@ internal static unsafe partial class ObjectiveC
         nint argument3);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
-    public static partial nint Send(
+    public static safe partial nint Send(
         nint receiver,
         nint selector,
         CGRect rectangle,
@@ -131,7 +146,7 @@ internal static unsafe partial class ObjectiveC
         nint argument2);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
-    public static partial nint Send(
+    public static safe partial nint Send(
         nint receiver,
         nint selector,
         nint type,
@@ -145,23 +160,23 @@ internal static unsafe partial class ObjectiveC
         nint data2);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
-    public static partial void SendVoid(nint receiver, nint selector);
+    public static safe partial void SendVoid(nint receiver, nint selector);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
-    public static partial void SendVoid(
+    public static safe partial void SendVoid(
         nint receiver,
         nint selector,
         nint argument0);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
-    public static partial void SendVoid(
+    public static safe partial void SendVoid(
         nint receiver,
         nint selector,
         nint argument0,
         nint argument1);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
-    public static partial void SendVoid(
+    public static safe partial void SendVoid(
         nint receiver,
         nint selector,
         nint argument0,
@@ -169,39 +184,39 @@ internal static unsafe partial class ObjectiveC
         nint argument2);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
-    public static partial void SendVoid(
+    public static safe partial void SendVoid(
         nint receiver,
         nint selector,
         double argument0);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
-    public static partial void SendVoid(
+    public static safe partial void SendVoid(
         nint receiver,
         nint selector,
         CGSize size);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
-    public static partial byte SendByte(nint receiver, nint selector);
+    public static safe partial byte SendByte(nint receiver, nint selector);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
-    public static partial byte SendByte(
+    public static safe partial byte SendByte(
         nint receiver,
         nint selector,
         nint argument0);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
-    public static partial byte SendByte(
+    public static safe partial byte SendByte(
         nint receiver,
         nint selector,
         nint argument0,
         nint argument1);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
-    public static partial double SendDouble(nint receiver, nint selector);
+    public static safe partial double SendDouble(nint receiver, nint selector);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
-    public static partial CGRect SendRectangle(nint receiver, nint selector);
+    public static safe partial CGRect SendRectangle(nint receiver, nint selector);
 
     [LibraryImport(RuntimeLibrary, EntryPoint = "objc_msgSend")]
-    public static partial CGPoint SendPoint(nint receiver, nint selector);
+    public static safe partial CGPoint SendPoint(nint receiver, nint selector);
 }

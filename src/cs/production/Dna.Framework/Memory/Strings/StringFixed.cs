@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly unsafe struct StringFixed : IEquatable<StringFixed>, IUtf8SpanFormattable
+public readonly struct StringFixed : IEquatable<StringFixed>, IUtf8SpanFormattable
 {
     private readonly MemoryAllocator _allocator;
     private readonly StringFixedState* _state;
@@ -32,11 +32,14 @@ public readonly unsafe struct StringFixed : IEquatable<StringFixed>, IUtf8SpanFo
                 Checks.Fail("A StringFixed was used before it was made, or after making it failed."u8);
             }
 
-            return ref *_state;
+            unsafe
+            {
+                return ref *_state;
+            }
         }
     }
 
-    private byte* Bytes => State.Block.Address + sizeof(StringFixedState);
+    private Span<byte> Bytes => State.Block.Bytes[sizeof(StringFixedState)..];
 
     public static bool operator ==(in StringFixed left, in StringFixed right)
     {
@@ -65,15 +68,15 @@ public readonly unsafe struct StringFixed : IEquatable<StringFixed>, IUtf8SpanFo
             return default;
         }
 
-        var state = (StringFixedState*)block.Address;
-        state->Block = block;
-        state->Length = 0;
-        return new StringFixed(allocator, state);
+        ref var state = ref block.GetRef<StringFixedState>(0);
+        state.Block = block;
+        state.Length = 0;
+        return new StringFixed(allocator, (StringFixedState*)block.Address);
     }
 
     public ReadOnlySpan<byte> AsUtf8()
     {
-        return new ReadOnlySpan<byte>(Bytes, State.Length);
+        return Bytes[..State.Length];
     }
 
     public void Clear()
@@ -188,7 +191,7 @@ public readonly unsafe struct StringFixed : IEquatable<StringFixed>, IUtf8SpanFo
 
     private Span<byte> GetFree()
     {
-        return new Span<byte>(Bytes + State.Length, Capacity - State.Length);
+        return Bytes[State.Length..];
     }
 
     private bool Advance(int length, bool isWhole)

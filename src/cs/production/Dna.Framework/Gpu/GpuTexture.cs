@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly unsafe struct GpuTexture
+public readonly struct GpuTexture
 {
     internal const int BytesPerPixel = 4;
 

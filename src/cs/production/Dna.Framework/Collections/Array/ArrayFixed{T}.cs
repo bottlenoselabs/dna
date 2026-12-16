@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly unsafe struct ArrayFixed<T>
+public readonly struct ArrayFixed<T>
     where T : unmanaged
 {
     private readonly MemoryAllocator _allocator;
@@ -33,7 +33,10 @@ public readonly unsafe struct ArrayFixed<T>
                 Checks.Fail("An ArrayFixed was used before it was made, or after making it failed."u8);
             }
 
-            return ref *_state;
+            unsafe
+            {
+                return ref *_state;
+            }
         }
     }
 
@@ -109,7 +112,7 @@ public readonly unsafe struct ArrayFixed<T>
 
     public ArrayIterator<T> GetEnumerator()
     {
-        return new ArrayIterator<T>((T*)State.Data.Address, State.Count);
+        return new ArrayIterator<T>(ArrayFunctions.GetItems<T>(State));
     }
 
     public void Destroy()

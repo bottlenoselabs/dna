@@ -6,7 +6,7 @@ using System.Text.Unicode;
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static unsafe partial class Terminal
+internal static partial class Terminal
 {
     private const int WindowsStandardError = -12;
     private const nint InvalidHandle = -1;
@@ -22,32 +22,38 @@ internal static unsafe partial class Terminal
 
         uint mode;
         uint written;
-        if (GetConsoleMode(handle, &mode) == 0)
+        unsafe
         {
-            fixed (byte* start = utf8)
+            if (GetConsoleMode(handle, &mode) == 0)
             {
-                _ = WriteWindowsFile(handle, start, (uint)utf8.Length, &written, 0);
-            }
+                fixed (byte* start = utf8)
+                {
+                    _ = WriteWindowsFile(handle, start, (uint)utf8.Length, &written, 0);
+                }
 
-            return;
+                return;
+            }
         }
 
         Span<char> text = stackalloc char[LogLine.MaximumLength];
         _ = Utf8.ToUtf16(utf8, text, out _, out var length);
         fixed (char* start = text)
         {
-            _ = WriteConsole(handle, start, (uint)length, &written, 0);
+            unsafe
+            {
+                _ = WriteConsole(handle, start, (uint)length, &written, 0);
+            }
         }
     }
 
     [LibraryImport("kernel32.dll", EntryPoint = "GetStdHandle")]
-    private static partial nint GetStdHandle(int standardHandle);
+    private static safe partial nint GetStdHandle(int standardHandle);
 
     [LibraryImport("kernel32.dll", EntryPoint = "GetConsoleMode")]
-    private static partial int GetConsoleMode(nint handle, uint* mode);
+    private static unsafe partial int GetConsoleMode(nint handle, uint* mode);
 
     [LibraryImport("kernel32.dll", EntryPoint = "WriteFile")]
-    private static partial int WriteWindowsFile(
+    private static unsafe partial int WriteWindowsFile(
         nint handle,
         byte* buffer,
         uint count,
@@ -55,7 +61,7 @@ internal static unsafe partial class Terminal
         nint overlapped);
 
     [LibraryImport("kernel32.dll", EntryPoint = "WriteConsoleW")]
-    private static partial int WriteConsole(
+    private static unsafe partial int WriteConsole(
         nint handle,
         char* text,
         uint length,

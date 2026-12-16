@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
 [AllowCopy]
-public readonly unsafe struct MemoryBlock
+public readonly struct MemoryBlock
 {
     private readonly byte* _address;
     private readonly int _length;
@@ -44,7 +44,25 @@ public readonly unsafe struct MemoryBlock
             CheckFrame();
         }
 
-        return new Span<T>(_address, _length / sizeof(T));
+        unsafe
+        {
+            return new Span<T>(_address, _length / sizeof(T));
+        }
+    }
+
+    internal ref T GetRef<T>(int index)
+        where T : unmanaged
+    {
+        if (Checks.IsEnabled && (uint)index >= (uint)(_length / sizeof(T)))
+        {
+            Checks.Fail("A block of {0} bytes was asked for item {1}, which isn't in it."u8, _length, index);
+            return ref Unsafe.NullRef<T>();
+        }
+
+        unsafe
+        {
+            return ref ((T*)_address)[index];
+        }
     }
 
     private void CheckFrame()

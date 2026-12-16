@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static unsafe class HashMapFunctions
+internal static class HashMapFunctions
 {
     public const int MinimumSlotCount = 8;
 

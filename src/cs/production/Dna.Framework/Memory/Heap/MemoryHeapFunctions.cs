@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static unsafe class MemoryHeapFunctions
+internal static class MemoryHeapFunctions
 {
     public const nuint RegionSize = 1024 * 1024;
     public const nuint LargestChunkSize = RegionSize / 4;
@@ -35,7 +35,10 @@ internal static unsafe class MemoryHeapFunctions
         state.Lock.Exit();
         if (payload != null)
         {
-            NativeMemory.Clear(payload, size);
+            unsafe
+            {
+                NativeMemory.Clear(payload, size);
+            }
         }
 
         return payload;
@@ -46,7 +49,10 @@ internal static unsafe class MemoryHeapFunctions
         var chunk = payload - ChunkHeaderSize;
         if (Checks.IsEnabled)
         {
-            NativeMemory.Fill(payload, GetSize(chunk) - ChunkHeaderSize, MemoryAllocatorFunctions.FreedPattern);
+            unsafe
+            {
+                NativeMemory.Fill(payload, GetSize(chunk) - ChunkHeaderSize, MemoryAllocatorFunctions.FreedPattern);
+            }
         }
 
         state.Lock.Enter();
@@ -58,7 +64,7 @@ internal static unsafe class MemoryHeapFunctions
             size += GetSize(next);
         }
 
-        var previousSize = GetHeader(chunk)->PreviousSize;
+        var previousSize = GetHeader(chunk).PreviousSize;
         if (previousSize != 0 && IsFree(chunk - previousSize))
         {
             chunk -= previousSize;
@@ -67,8 +73,8 @@ internal static unsafe class MemoryHeapFunctions
         }
 
         SetHeader(chunk, size, isFree: true);
-        GetHeader(chunk + size)->PreviousSize = size;
-        if (GetHeader(chunk)->PreviousSize == 0 && GetSize(chunk + size) == 0 && RemoveRegion(ref state, chunk - RegionHeaderSize))
+        GetHeader(chunk + size).PreviousSize = size;
+        if (GetHeader(chunk).PreviousSize == 0 && GetSize(chunk + size) == 0 && RemoveRegion(ref state, chunk - RegionHeaderSize))
         {
             state.Lock.Exit();
             return;
@@ -83,8 +89,8 @@ internal static unsafe class MemoryHeapFunctions
         var region = state.Regions;
         while (region != null)
         {
-            var next = ((MemoryHeapRegion*)region)->Next;
-            _ = MemoryAllocatorFunctions.FreeFrom(state.Source, region, ((MemoryHeapRegion*)region)->Size, 0);
+            var next = GetRegion(region).Next;
+            _ = MemoryAllocatorFunctions.FreeFrom(state.Source, region, GetRegion(region).Size, 0);
             region = next;
         }
 
@@ -97,7 +103,7 @@ internal static unsafe class MemoryHeapFunctions
         nuint chunkSize,
         nuint alignment)
     {
-        for (var chunk = state.FreeChunks; chunk != null; chunk = GetLinks(chunk)->Next)
+        for (var chunk = state.FreeChunks; chunk != null; chunk = GetLinks(chunk).Next)
         {
             var gap = GetGap(chunk, alignment);
             var size = GetSize(chunk);
@@ -113,16 +119,16 @@ internal static unsafe class MemoryHeapFunctions
                 AddFree(ref state, chunk);
                 chunk += gap;
                 size -= gap;
-                GetHeader(chunk)->PreviousSize = gap;
-                GetHeader(chunk + size)->PreviousSize = size;
+                GetHeader(chunk).PreviousSize = gap;
+                GetHeader(chunk + size).PreviousSize = size;
             }
 
             if (size - chunkSize >= SmallestChunkSize)
             {
                 var rest = chunk + chunkSize;
                 SetHeader(rest, size - chunkSize, isFree: true);
-                GetHeader(rest)->PreviousSize = chunkSize;
-                GetHeader(rest + (size - chunkSize))->PreviousSize = size - chunkSize;
+                GetHeader(rest).PreviousSize = chunkSize;
+                GetHeader(rest + (size - chunkSize)).PreviousSize = size - chunkSize;
                 AddFree(ref state, rest);
                 size = chunkSize;
             }
@@ -142,43 +148,43 @@ internal static unsafe class MemoryHeapFunctions
             return false;
         }
 
-        var header = (MemoryHeapRegion*)region;
-        header->Next = state.Regions;
-        header->Size = RegionSize;
+        ref var header = ref GetRegion(region);
+        header.Next = state.Regions;
+        header.Size = RegionSize;
         state.Regions = region;
         _ = Interlocked.Add(ref state.CapacityBytes, (long)RegionSize);
 
         var chunk = region + RegionHeaderSize;
         var size = RegionSize - RegionHeaderSize - ChunkHeaderSize;
         SetHeader(chunk, size, isFree: true);
-        GetHeader(chunk)->PreviousSize = 0;
+        GetHeader(chunk).PreviousSize = 0;
         SetHeader(chunk + size, 0, isFree: false);
-        GetHeader(chunk + size)->PreviousSize = size;
+        GetHeader(chunk + size).PreviousSize = size;
         AddFree(ref state, chunk);
         return true;
     }
 
     private static bool RemoveRegion(ref MemoryAllocatorState state, byte* region)
     {
-        if (state.Regions == region && ((MemoryHeapRegion*)region)->Next == null)
+        if (state.Regions == region && GetRegion(region).Next == null)
         {
             return false;
         }
 
-        var next = ((MemoryHeapRegion*)region)->Next;
+        var next = GetRegion(region).Next;
         if (state.Regions == region)
         {
             state.Regions = next;
         }
         else
         {
-            var previous = (MemoryHeapRegion*)state.Regions;
-            while (previous->Next != region)
+            var previous = state.Regions;
+            while (GetRegion(previous).Next != region)
             {
-                previous = (MemoryHeapRegion*)previous->Next;
+                previous = GetRegion(previous).Next;
             }
 
-            previous->Next = next;
+            GetRegion(previous).Next = next;
         }
         _ = Interlocked.Add(ref state.CapacityBytes, -(long)RegionSize);
         _ = MemoryAllocatorFunctions.FreeFrom(state.Source, region, RegionSize, 0);
@@ -202,24 +208,38 @@ internal static unsafe class MemoryHeapFunctions
         return gap is 0 or >= SmallestChunkSize ? gap : gap + alignment;
     }
 
-    private static MemoryHeapChunk* GetHeader(byte* chunk)
+    private static ref MemoryHeapChunk GetHeader(byte* chunk)
     {
-        return (MemoryHeapChunk*)chunk;
+        unsafe
+        {
+            return ref *(MemoryHeapChunk*)chunk;
+        }
     }
 
-    private static MemoryHeapFreeLinks* GetLinks(byte* chunk)
+    private static ref MemoryHeapFreeLinks GetLinks(byte* chunk)
     {
-        return (MemoryHeapFreeLinks*)(chunk + ChunkHeaderSize);
+        unsafe
+        {
+            return ref *(MemoryHeapFreeLinks*)(chunk + ChunkHeaderSize);
+        }
+    }
+
+    private static ref MemoryHeapRegion GetRegion(byte* region)
+    {
+        unsafe
+        {
+            return ref *(MemoryHeapRegion*)region;
+        }
     }
 
     private static nuint GetSize(byte* chunk)
     {
-        return GetHeader(chunk)->SizeAndFlags & SizeMask;
+        return GetHeader(chunk).SizeAndFlags & SizeMask;
     }
 
     private static bool IsFree(byte* chunk)
     {
-        return (GetHeader(chunk)->SizeAndFlags & FreeFlag) != 0;
+        return (GetHeader(chunk).SizeAndFlags & FreeFlag) != 0;
     }
 
     private static void SetHeader(
@@ -227,17 +247,17 @@ internal static unsafe class MemoryHeapFunctions
         nuint size,
         bool isFree)
     {
-        GetHeader(chunk)->SizeAndFlags = size | (isFree ? FreeFlag : 0);
+        GetHeader(chunk).SizeAndFlags = size | (isFree ? FreeFlag : 0);
     }
 
     private static void AddFree(ref MemoryAllocatorState state, byte* chunk)
     {
-        var links = GetLinks(chunk);
-        links->Next = state.FreeChunks;
-        links->Previous = null;
+        ref var links = ref GetLinks(chunk);
+        links.Next = state.FreeChunks;
+        links.Previous = null;
         if (state.FreeChunks != null)
         {
-            GetLinks(state.FreeChunks)->Previous = chunk;
+            GetLinks(state.FreeChunks).Previous = chunk;
         }
 
         state.FreeChunks = chunk;
@@ -245,19 +265,19 @@ internal static unsafe class MemoryHeapFunctions
 
     private static void RemoveFree(ref MemoryAllocatorState state, byte* chunk)
     {
-        var links = GetLinks(chunk);
-        if (links->Previous != null)
+        ref var links = ref GetLinks(chunk);
+        if (links.Previous != null)
         {
-            GetLinks(links->Previous)->Next = links->Next;
+            GetLinks(links.Previous).Next = links.Next;
         }
         else
         {
-            state.FreeChunks = links->Next;
+            state.FreeChunks = links.Next;
         }
 
-        if (links->Next != null)
+        if (links.Next != null)
         {
-            GetLinks(links->Next)->Previous = links->Previous;
+            GetLinks(links.Next).Previous = links.Previous;
         }
     }
 }

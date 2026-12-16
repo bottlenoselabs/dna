@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public static unsafe class Pool
+public static class Pool
 {
     public static Pool<T> Create<T>(
         MemoryAllocator allocator,
@@ -31,12 +31,12 @@ public static unsafe class Pool
             return default;
         }
 
-        var state = (PoolState<T>*)header.Address;
-        state->Header = header;
-        state->Data = data;
-        state->Items.Initialize(data.Address, (uint)capacity);
-        state->Count = 0;
-        state->Capacity = capacity;
-        return new Pool<T>(allocator, state);
+        ref var state = ref header.GetRef<PoolState<T>>(0);
+        state.Header = header;
+        state.Data = data;
+        state.Items.Initialize(data.Address, (uint)capacity);
+        state.Count = 0;
+        state.Capacity = capacity;
+        return new Pool<T>(allocator, (PoolState<T>*)header.Address);
     }
 }

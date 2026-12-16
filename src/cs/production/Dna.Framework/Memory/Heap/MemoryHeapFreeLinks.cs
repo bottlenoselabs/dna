@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal unsafe struct MemoryHeapFreeLinks
+internal struct MemoryHeapFreeLinks
 {
     public byte* Next;
     public byte* Previous;

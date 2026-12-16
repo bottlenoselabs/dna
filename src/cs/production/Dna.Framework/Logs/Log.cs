@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public static unsafe partial class Log
+public static partial class Log
 {
     internal const int MaximumLength = 4096;
 
@@ -28,7 +28,10 @@ public static unsafe partial class Log
         var writer = Writer;
         if (writer != null)
         {
-            writer(level, message);
+            unsafe
+            {
+                writer(level, message);
+            }
             return;
         }
 

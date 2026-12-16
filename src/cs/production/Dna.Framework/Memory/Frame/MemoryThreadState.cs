@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal unsafe struct MemoryThreadState
+internal struct MemoryThreadState
 {
     public int Index;
     public int ManagedThreadId;
@@ -12,4 +12,20 @@ internal unsafe struct MemoryThreadState
     public Handle<MemoryAllocatorState> OddFrameStack;
     public long EventCount;
     public nint Events;
+
+    public readonly ref MemoryEvent GetEvent(long index)
+    {
+        unsafe
+        {
+            return ref ((MemoryEvent*)Events)[index];
+        }
+    }
+
+    public readonly ReadOnlySpan<MemoryEvent> GetEvents(int capacity)
+    {
+        unsafe
+        {
+            return new ReadOnlySpan<MemoryEvent>((void*)Events, capacity);
+        }
+    }
 }

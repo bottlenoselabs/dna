@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal unsafe struct HandleTable<T>
+internal struct HandleTable<T>
     where T : unmanaged
 {
     private HandleSlot<T>* _slots;
@@ -32,10 +32,10 @@ internal unsafe struct HandleTable<T>
             return default;
         }
 
-        var slot = _slots + id;
-        var generation = slot->Generation + 1;
-        slot->State = state;
-        Volatile.Write(ref slot->Generation, generation);
+        ref var slot = ref GetSlot(id);
+        var generation = slot.Generation + 1;
+        slot.State = state;
+        Volatile.Write(ref slot.Generation, generation);
         return new Handle<T>(id, generation);
     }
 
@@ -46,26 +46,26 @@ internal unsafe struct HandleTable<T>
             return false;
         }
 
-        var slot = _slots + handle.Id;
-        Volatile.Write(ref slot->Generation, handle.Generation + 1);
-        slot->NextFreeId = _firstFreeId;
+        ref var slot = ref GetSlot(handle.Id);
+        Volatile.Write(ref slot.Generation, handle.Generation + 1);
+        slot.NextFreeId = _firstFreeId;
         _firstFreeId = handle.Id;
         return true;
     }
 
     public readonly bool IsAlive(Handle<T> handle)
     {
-        return !handle.IsNone && handle.Id <= _capacity && Volatile.Read(ref _slots[handle.Id].Generation) == handle.Generation;
+        return !handle.IsNone && handle.Id <= _capacity && Volatile.Read(ref GetSlot(handle.Id).Generation) == handle.Generation;
     }
 
     public readonly ref T GetState(uint id)
     {
-        return ref _slots[id].State;
+        return ref GetSlot(id).State;
     }
 
     public readonly bool TryGetHandle(uint id, out Handle<T> handle)
     {
-        var generation = Volatile.Read(ref _slots[id].Generation);
+        var generation = Volatile.Read(ref GetSlot(id).Generation);
         var isTaken = HandleSlot<T>.IsTaken(generation);
         handle = isTaken ? new Handle<T>(id, generation) : default;
         return isTaken;
@@ -76,7 +76,7 @@ internal unsafe struct HandleTable<T>
         var id = _firstFreeId;
         if (id != 0)
         {
-            _firstFreeId = _slots[id].NextFreeId;
+            _firstFreeId = GetSlot(id).NextFreeId;
             return id;
         }
 
@@ -88,5 +88,13 @@ internal unsafe struct HandleTable<T>
         id = _highestId + 1;
         Volatile.Write(ref _highestId, id);
         return id;
+    }
+
+    private readonly ref HandleSlot<T> GetSlot(uint id)
+    {
+        unsafe
+        {
+            return ref _slots[id];
+        }
     }
 }

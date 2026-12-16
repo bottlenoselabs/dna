@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal unsafe struct MemoryAllocatorState
+internal struct MemoryAllocatorState
 {
     public Handle<MemoryBudgetState> Budget;
     public Handle<MemoryAllocatorState> Source;

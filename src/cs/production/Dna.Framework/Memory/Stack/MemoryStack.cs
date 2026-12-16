@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly unsafe struct MemoryStack
+public readonly struct MemoryStack
 {
     public const int DefaultAlignment = 16;
 
@@ -148,7 +148,10 @@ public readonly unsafe struct MemoryStack
             return default;
         }
 
-        NativeMemory.Clear(address, (nuint)size);
+        unsafe
+        {
+            NativeMemory.Clear(address, (nuint)size);
+        }
         MemoryAllocatorFunctions.Record(ref state, _handle.Id, MemoryEventKind.Allocate, size, callSite.Id);
         return new MemoryBlock(address, size, _handle.Id, 0);
     }

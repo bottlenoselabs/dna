@@ -6,7 +6,7 @@ using System.Text.Json;
 
 namespace bottlenoselabs.Dna.Framework;
 
-public static unsafe partial class Memory
+public static partial class Memory
 {
     private const int MostUsedCallSiteCount = 8;
 
@@ -46,7 +46,7 @@ public static unsafe partial class Memory
         var available = 0L;
         for (var i = 0; i < threadCount; i++)
         {
-            available += Math.Min(Volatile.Read(ref memory.Threads[i].EventCount), capacity);
+            available += Math.Min(Volatile.Read(ref memory.GetThread(i).EventCount), capacity);
         }
 
         if (available == 0 || destination.IsEmpty)
@@ -61,9 +61,9 @@ public static unsafe partial class Memory
         var count = 0;
         for (var i = 0; i < threadCount; i++)
         {
-            ref var thread = ref memory.Threads[i];
+            ref var thread = ref memory.GetThread(i);
             var written = Volatile.Read(ref thread.EventCount);
-            var ring = new ReadOnlySpan<MemoryEvent>((void*)thread.Events, capacity);
+            var ring = thread.GetEvents(capacity);
             var first = Math.Max(0, written - capacity);
             var length = (int)Math.Min(written - first, events.Length - count);
             var start = (int)(first % capacity);

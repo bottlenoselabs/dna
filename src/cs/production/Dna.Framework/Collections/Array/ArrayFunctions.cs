@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static unsafe class ArrayFunctions
+internal static class ArrayFunctions
 {
     public static bool IsCapacityValid<T>(int capacity)
         where T : unmanaged
@@ -30,12 +30,12 @@ internal static unsafe class ArrayFunctions
             return null;
         }
 
-        var state = (ArrayState*)header.Address;
-        state->Header = header;
-        state->Data = data;
-        state->Count = 0;
-        state->Capacity = capacity;
-        return state;
+        ref var state = ref header.GetRef<ArrayState>(0);
+        state.Header = header;
+        state.Data = data;
+        state.Count = 0;
+        state.Capacity = capacity;
+        return (ArrayState*)header.Address;
     }
 
     public static bool Grow<T>(
@@ -71,7 +71,7 @@ internal static unsafe class ArrayFunctions
     public static Span<T> GetItems<T>(in ArrayState state)
         where T : unmanaged
     {
-        return new Span<T>(state.Data.Address, state.Count);
+        return state.Data.AsSpan<T>()[..state.Count];
     }
 
     public static void Add<T>(
@@ -79,7 +79,7 @@ internal static unsafe class ArrayFunctions
         in T item)
         where T : unmanaged
     {
-        ((T*)state.Data.Address)[state.Count++] = item;
+        state.Data.GetRef<T>(state.Count++) = item;
     }
 
     public static void Insert<T>(
@@ -88,7 +88,7 @@ internal static unsafe class ArrayFunctions
         in T item)
         where T : unmanaged
     {
-        var all = new Span<T>(state.Data.Address, state.Capacity);
+        var all = state.Data.AsSpan<T>();
         all.Slice(index, state.Count - index).CopyTo(all[(index + 1)..]);
         all[index] = item;
         state.Count++;

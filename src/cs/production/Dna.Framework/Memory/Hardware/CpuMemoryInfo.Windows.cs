@@ -5,7 +5,7 @@ using System.Runtime.Versioning;
 
 namespace bottlenoselabs.Dna.Framework;
 
-public unsafe partial struct CpuMemoryInfo
+public partial struct CpuMemoryInfo
 {
     [SupportedOSPlatform("windows")]
     private void GetOnWindows()
@@ -24,13 +24,16 @@ public unsafe partial struct CpuMemoryInfo
     private static MemoryStatusEx GetMemoryStatus()
     {
         var status = new MemoryStatusEx { Length = (uint)sizeof(MemoryStatusEx) };
-        return GlobalMemoryStatusEx(&status) ? status : default;
+        unsafe
+        {
+            return GlobalMemoryStatusEx(&status) ? status : default;
+        }
     }
 
     [LibraryImport("kernel32.dll", EntryPoint = "GetLargePageMinimum")]
-    private static partial nuint GetLargePageMinimum();
+    private static safe partial nuint GetLargePageMinimum();
 
     [LibraryImport("kernel32.dll", EntryPoint = "GlobalMemoryStatusEx")]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool GlobalMemoryStatusEx(MemoryStatusEx* status);
+    private static unsafe partial bool GlobalMemoryStatusEx(MemoryStatusEx* status);
 }

@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal unsafe struct MemoryRegistryState
+internal struct MemoryRegistryState
 {
     public MemoryLock Lock;
     public MemoryState* State;
@@ -11,4 +11,12 @@ internal unsafe struct MemoryRegistryState
     public HandleTable<MemoryAllocatorState> Allocators;
     public MemoryCallSites CallSites;
     public MemoryLiveBlockShards LiveBlocks;
+
+    public readonly ref MemoryState GetState()
+    {
+        unsafe
+        {
+            return ref *State;
+        }
+    }
 }

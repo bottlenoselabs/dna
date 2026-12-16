@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly unsafe struct StringDynamic : IEquatable<StringDynamic>, IUtf8SpanFormattable
+public readonly struct StringDynamic : IEquatable<StringDynamic>, IUtf8SpanFormattable
 {
     public const int DefaultCapacity = 32;
 
@@ -34,7 +34,10 @@ public readonly unsafe struct StringDynamic : IEquatable<StringDynamic>, IUtf8Sp
                 Checks.Fail("A StringDynamic was used before it was made, or after making it failed."u8);
             }
 
-            return ref *_state;
+            unsafe
+            {
+                return ref *_state;
+            }
         }
     }
 
@@ -72,16 +75,16 @@ public readonly unsafe struct StringDynamic : IEquatable<StringDynamic>, IUtf8Sp
             return default;
         }
 
-        var state = (StringDynamicState*)header.Address;
-        state->Header = header;
-        state->Data = data;
-        state->Length = 0;
-        return new StringDynamic(allocator, state);
+        ref var state = ref header.GetRef<StringDynamicState>(0);
+        state.Header = header;
+        state.Data = data;
+        state.Length = 0;
+        return new StringDynamic(allocator, (StringDynamicState*)header.Address);
     }
 
     public ReadOnlySpan<byte> AsUtf8()
     {
-        return new ReadOnlySpan<byte>(State.Data.Address, State.Length);
+        return State.Data.Bytes[..State.Length];
     }
 
     public void Clear()
@@ -205,7 +208,7 @@ public readonly unsafe struct StringDynamic : IEquatable<StringDynamic>, IUtf8Sp
             return false;
         }
 
-        new ReadOnlySpan<byte>(state.Data.Address, state.Length).CopyTo(data.Bytes);
+        state.Data.Bytes[..state.Length].CopyTo(data.Bytes);
         if (state.Data.Address != original.Address)
         {
             _allocator.Free(state.Data);
@@ -249,7 +252,7 @@ public readonly unsafe struct StringDynamic : IEquatable<StringDynamic>, IUtf8Sp
 
     private Span<byte> GetFree()
     {
-        return new Span<byte>(State.Data.Address + State.Length, State.Data.Length - State.Length);
+        return State.Data.Bytes[State.Length..];
     }
 
     private bool Advance(int length, bool isWhole)

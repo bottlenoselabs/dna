@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public static unsafe class ArrayFixed
+public static class ArrayFixed
 {
     public static ArrayFixed<T> Create<T>(
         MemoryAllocator allocator,

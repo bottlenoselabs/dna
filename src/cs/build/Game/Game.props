@@ -24,7 +24,7 @@
 
   <PropertyGroup>
     <IsEnabledGameCodeRules Condition=" '$(IsEnabledGameCodeRules)' == '' ">true</IsEnabledGameCodeRules>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
   </PropertyGroup>
-
 
 </Project>

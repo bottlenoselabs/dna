@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static unsafe partial class AppleThread
+internal static partial class AppleThread
 {
     private const string SystemLibrary = "/usr/lib/libSystem.B.dylib";
     private const nuint StackSize = 8 * 1024 * 1024;
@@ -15,13 +15,16 @@ internal static unsafe partial class AppleThread
     {
         ThreadAttributes attributes;
         nint started = 0;
-        _ = InitializeAttributes(&attributes);
-        _ = SetStackSize(&attributes, StackSize);
-        _ = SetQualityOfService(&attributes, UserInteractive, 0);
-        var result = CreateThread(&started, &attributes, &Enter, (nint)function);
-        _ = DestroyAttributes(&attributes);
-        thread = started;
-        return result == 0;
+        unsafe
+        {
+            _ = InitializeAttributes(&attributes);
+            _ = SetStackSize(&attributes, StackSize);
+            _ = SetQualityOfService(&attributes, UserInteractive, 0);
+            var result = CreateThread(&started, &attributes, &Enter, (nint)function);
+            _ = DestroyAttributes(&attributes);
+            thread = started;
+            return result == 0;
+        }
     }
 
     public static void Join(nint thread)
@@ -33,36 +36,39 @@ internal static unsafe partial class AppleThread
     private static nint Enter(nint function)
     {
         var pool = ObjectiveC.PushAutoreleasePool();
-        ((delegate*<void>)function)();
+        unsafe
+        {
+            ((delegate*<void>)function)();
+        }
         ObjectiveC.PopAutoreleasePool(pool);
         return 0;
     }
 
     [LibraryImport(SystemLibrary, EntryPoint = "pthread_main_np")]
-    private static partial int IsMainThread();
+    private static safe partial int IsMainThread();
 
     [LibraryImport(SystemLibrary, EntryPoint = "pthread_attr_init")]
-    private static partial int InitializeAttributes(ThreadAttributes* attributes);
+    private static unsafe partial int InitializeAttributes(ThreadAttributes* attributes);
 
     [LibraryImport(SystemLibrary, EntryPoint = "pthread_attr_destroy")]
-    private static partial int DestroyAttributes(ThreadAttributes* attributes);
+    private static unsafe partial int DestroyAttributes(ThreadAttributes* attributes);
 
     [LibraryImport(SystemLibrary, EntryPoint = "pthread_attr_setstacksize")]
-    private static partial int SetStackSize(ThreadAttributes* attributes, nuint size);
+    private static unsafe partial int SetStackSize(ThreadAttributes* attributes, nuint size);
 
     [LibraryImport(SystemLibrary, EntryPoint = "pthread_attr_set_qos_class_np")]
-    private static partial int SetQualityOfService(
+    private static unsafe partial int SetQualityOfService(
         ThreadAttributes* attributes,
         uint qualityOfService,
         int relativePriority);
 
     [LibraryImport(SystemLibrary, EntryPoint = "pthread_create")]
-    private static partial int CreateThread(
+    private static unsafe partial int CreateThread(
         nint* thread,
         ThreadAttributes* attributes,
         delegate* unmanaged<nint, nint> function,
         nint argument);
 
     [LibraryImport(SystemLibrary, EntryPoint = "pthread_join")]
-    private static partial int JoinThread(nint thread, nint result);
+    private static safe partial int JoinThread(nint thread, nint result);
 }

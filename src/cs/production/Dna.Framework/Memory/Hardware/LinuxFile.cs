@@ -5,7 +5,7 @@ using System.Runtime.Versioning;
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static unsafe partial class LinuxFile
+internal static partial class LinuxFile
 {
     public const int None = -1;
 
@@ -16,7 +16,10 @@ internal static unsafe partial class LinuxFile
     {
         fixed (byte* pathBytes = path)
         {
-            return OpenFile(pathBytes, ReadOnlyFlag);
+            unsafe
+            {
+                return OpenFile(pathBytes, ReadOnlyFlag);
+            }
         }
     }
 
@@ -35,13 +38,16 @@ internal static unsafe partial class LinuxFile
         {
             while (length < destination.Length)
             {
-                var count = ReadFile(descriptor, start + length, destination.Length - length, length);
-                if (count <= 0)
+                unsafe
                 {
-                    return count < 0 && length == 0 ? None : length;
-                }
+                    var count = ReadFile(descriptor, start + length, destination.Length - length, length);
+                    if (count <= 0)
+                    {
+                        return count < 0 && length == 0 ? None : length;
+                    }
 
-                length += (int)count;
+                    length += (int)count;
+                }
             }
         }
 
@@ -65,17 +71,17 @@ internal static unsafe partial class LinuxFile
     }
 
     [LibraryImport("libc", EntryPoint = "open")]
-    private static partial int OpenFile(
+    private static unsafe partial int OpenFile(
         byte* path,
         int flags);
 
     [LibraryImport("libc", EntryPoint = "pread")]
-    private static partial nint ReadFile(
+    private static unsafe partial nint ReadFile(
         int descriptor,
         byte* buffer,
         nint count,
         long offset);
 
     [LibraryImport("libc", EntryPoint = "close")]
-    private static partial int CloseFile(int descriptor);
+    private static safe partial int CloseFile(int descriptor);
 }
