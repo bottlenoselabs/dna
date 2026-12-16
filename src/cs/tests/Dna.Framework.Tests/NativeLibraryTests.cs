@@ -21,6 +21,7 @@ public sealed class NativeLibraryTests
     [
         NativeLibraries.Kernel32,
         NativeLibraries.Advapi32,
+        NativeLibraries.User32,
     ];
 
     private static readonly string[] _vulkanLoaders =

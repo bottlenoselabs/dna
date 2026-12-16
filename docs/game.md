@@ -51,19 +51,19 @@ internal struct MyGame : IGame
 
 ## The game's thread
 
-Call `Game.Run` on the thread that the program starts on, the main thread, because macOS only allows windows there. The main thread then handles the window's events, and the game's `Run` gets a thread of its own. So the game goes on while the player moves or resizes the window, when macOS keeps the main thread to itself. The picture gets the window's new size in the next frame.
+Call `Game.Run` on the thread that the program starts on, the main thread, because macOS only allows windows there. The main thread then handles the window's events, and the game's `Run` gets a thread of its own. So the game goes on while the player moves or resizes the window, when macOS and Windows keep the main thread to themselves. The picture gets the window's new size in the next frame.
 
 Begin and end frames on the game's thread. The window is `Game.Window`. Any thread can read `IsVisible` and `IsCloseRequested`, but only the main thread can destroy a window.
 
 ## While the window is hidden
 
-When the player minimizes or covers the window, the game slows down to about 10 frames each second, so it uses little of the computer, and macOS can slow it down further. A game that has to go on, such as while it's connected to other players, can ask for that, and stop asking when it no longer needs it:
+When the player minimizes the window, or covers it on macOS, the game slows down to about 10 frames each second, so it uses little of the computer, and macOS or Windows can slow it down further. A game that has to go on, such as while it's connected to other players, can ask for that, and stop asking when it no longer needs it:
 
 ```csharp
 Game.IsRunningWhileHidden = true;
 ```
 
-Then it runs at about 60 frames each second while hidden, and macOS doesn't slow it down. The computer can still go to sleep.
+Then it runs at about 60 frames each second while hidden, and macOS and Windows don't slow it down. The computer can still go to sleep.
 
 ## Without a window
 

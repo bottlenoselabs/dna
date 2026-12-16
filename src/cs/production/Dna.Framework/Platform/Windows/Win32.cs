@@ -1,0 +1,373 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+using System.Runtime.Versioning;
+
+namespace bottlenoselabs.Dna.Framework;
+
+[SupportedOSPlatform("windows")]
+internal static partial class Win32
+{
+    private const uint OverlappedWindowStyle = 0x00CF0000;
+    private const uint AppWindowStyle = 0x00040000;
+    private const uint RedrawOnResizeClassStyle = 0x0001 | 0x0002;
+    private const int ShowDefault = 10;
+    private const nint ArrowCursor = 32512;
+    private const nint PerMonitorAwareV2 = -4;
+    private const uint RemoveMessage = 1;
+    private const int DefaultDpi = 96;
+    private const int ScreenWidthMetric = 0;
+    private const int ScreenHeightMetric = 1;
+    private const uint NoZOrderFlag = 0x0004;
+    private const uint NoActivateFlag = 0x0010;
+    private const int MaximumTitleLength = 255;
+    private const int MaximumClassNameLength = 15;
+    private const int ProcessPowerThrottling = 4;
+    private const uint PowerThrottlingVersion = 1;
+    private const uint ExecutionSpeedThrottling = 1;
+
+    private const uint NullMessage = 0x0000;
+    private const uint SizeMessage = 0x0005;
+    private const uint KillFocusMessage = 0x0008;
+    private const uint CloseMessage = 0x0010;
+    private const uint PaintMessage = 0x000F;
+    private const uint EraseBackgroundMessage = 0x0014;
+    private const uint MouseActivateMessage = 0x0021;
+    private const uint SystemCommandMessage = 0x0112;
+    private const uint ExitSizeMoveMessage = 0x0232;
+    private const uint DpiChangedMessage = 0x02E0;
+    private const nint KeyMenuCommand = 0xF100;
+    private const nint SystemCommandMask = 0xFFF0;
+    private const nint ClientArea = 1;
+    private const nint ActivateAndEat = 2;
+
+    private static nint _instance;
+    private static ushort _windowClass;
+    private static uint _threadId;
+    private static nint _wakeWindow;
+    private static bool _isGameDone;
+    private static delegate*<void> _runGame;
+
+    public static bool IsInitialized => _windowClass != 0;
+
+    public static nint ModuleHandle => _instance;
+
+    public static bool IsOnItsThread => IsInitialized && GetCurrentThreadId() == _threadId;
+
+    public static Result Initialize()
+    {
+        _ = User32.SetDpiAwareness(PerMonitorAwareV2);
+        unsafe
+        {
+            _instance = GetModuleHandle(null);
+        }
+
+        Span<char> className = stackalloc char[MaximumClassNameLength + 1];
+        WriteText("DnaWindow"u8, className);
+        fixed (char* classNamePointer = className)
+        {
+            var windowClass = new Win32WindowClass
+            {
+                Size = (uint)sizeof(Win32WindowClass),
+                Style = RedrawOnResizeClassStyle,
+                WindowProcedure = &HandleMessage,
+                Instance = _instance,
+                Cursor = User32.LoadCursor(0, ArrowCursor),
+                ClassName = classNamePointer
+            };
+            unsafe
+            {
+                _windowClass = User32.RegisterClass(&windowClass);
+            }
+        }
+
+        if (_windowClass == 0)
+        {
+            return new Error(ErrorCode.NativeFunctionFailed, "Windows couldn't register DNA's class of windows."u8);
+        }
+
+        _threadId = GetCurrentThreadId();
+        return Result.Success;
+    }
+
+    public static void Shutdown()
+    {
+        SetPowerThrottling(true);
+        unsafe
+        {
+            _ = User32.UnregisterClass((char*)(nint)_windowClass, _instance);
+        }
+
+        _windowClass = 0;
+        _instance = 0;
+        _threadId = 0;
+        _wakeWindow = 0;
+    }
+
+    public static void PumpEvents()
+    {
+        Win32Message message;
+        unsafe
+        {
+            while (User32.PeekMessage(&message, 0, 0, 0, RemoveMessage) != 0)
+            {
+                _ = User32.DispatchMessage(&message);
+            }
+        }
+    }
+
+    public static bool RunGame(delegate*<void> run)
+    {
+        _runGame = run;
+        _isGameDone = false;
+        var thread = Thread.Start(&RunGameThread);
+        if (thread.IsError)
+        {
+            return false;
+        }
+
+        Win32Message message;
+        while (!Volatile.Read(ref _isGameDone))
+        {
+            unsafe
+            {
+                if (User32.GetMessage(&message, 0, 0, 0) <= 0)
+                {
+                    break;
+                }
+
+                _ = User32.DispatchMessage(&message);
+            }
+        }
+
+        thread.Value.Join();
+        return true;
+    }
+
+    public static Result<Window> CreateWindow(scoped in WindowOptions options)
+    {
+        var style = OverlappedWindowStyle;
+        var extendedStyle = AppWindowStyle;
+        var dpi = User32.GetSystemDpi();
+        var rect = new Win32Rect
+        {
+            Right = ScaleToDpi(options.Width, dpi),
+            Bottom = ScaleToDpi(options.Height, dpi)
+        };
+        unsafe
+        {
+            _ = User32.AdjustWindowRect(&rect, style, 0, extendedStyle, dpi);
+        }
+
+        var width = rect.Right - rect.Left;
+        var height = rect.Bottom - rect.Top;
+        var x = Math.Max((User32.GetSystemMetrics(ScreenWidthMetric) - width) / 2, 0);
+        var y = Math.Max((User32.GetSystemMetrics(ScreenHeightMetric) - height) / 2, 0);
+        Span<char> title = stackalloc char[MaximumTitleLength + 1];
+        WriteText(options.Title, title);
+        nint window;
+        fixed (char* titlePointer = title)
+        {
+            unsafe
+            {
+                window = User32.CreateWindow(
+                    extendedStyle,
+                    (char*)(nint)_windowClass,
+                    titlePointer,
+                    style,
+                    x,
+                    y,
+                    width,
+                    height,
+                    0,
+                    0,
+                    _instance,
+                    0);
+            }
+        }
+
+        if (window == 0)
+        {
+            return new Error(ErrorCode.NativeFunctionFailed, "Windows couldn't make a window."u8);
+        }
+
+        var state = new WindowState
+        {
+            Window = window
+        };
+        var id = Platform.Windows.Add(state);
+        _wakeWindow = window;
+        _ = User32.ShowWindow(window, ShowDefault);
+        UpdateWindow(ref Platform.Windows.Get(id));
+        return new Window(id);
+    }
+
+    public static void DestroyWindow(Id<WindowState> id)
+    {
+        ref var state = ref Platform.Windows.Get(id);
+        var window = state.Window;
+        _ = Platform.Windows.Remove(id);
+        if (_wakeWindow == window)
+        {
+            _wakeWindow = 0;
+        }
+
+        _ = User32.DestroyWindow(window);
+    }
+
+    public static void SetPowerThrottling(bool isAllowed)
+    {
+        var throttling = new Win32PowerThrottlingState
+        {
+            Version = PowerThrottlingVersion,
+            ControlMask = isAllowed ? 0 : ExecutionSpeedThrottling
+        };
+        unsafe
+        {
+            _ = SetProcessInformation(GetCurrentProcess(), ProcessPowerThrottling, &throttling, (uint)sizeof(Win32PowerThrottlingState));
+        }
+    }
+
+    private static int ScaleToDpi(int size, uint dpi)
+    {
+        return (int)(((long)size * dpi) / DefaultDpi);
+    }
+
+    private static void WriteText(ReadOnlySpan<byte> utf8, Span<char> destination)
+    {
+        var length = StringUtf8.Write(utf8, destination[..^1], out _);
+        destination[length] = '\0';
+    }
+
+    private static void RunGameThread()
+    {
+        unsafe
+        {
+            _runGame();
+        }
+        Volatile.Write(ref _isGameDone, true);
+        _ = User32.PostMessage(_wakeWindow, NullMessage, 0, 0);
+    }
+
+    private static bool FindWindow(nint window, out Id<WindowState> id)
+    {
+        id = default;
+        if (!Platform.Windows.IsAlive)
+        {
+            return false;
+        }
+
+        foreach (var entry in Platform.Windows)
+        {
+            if (entry.Value.Window == window)
+            {
+                id = entry.Id;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static void UpdateWindow(ref WindowState state)
+    {
+        var rect = default(Win32Rect);
+        unsafe
+        {
+            _ = User32.GetClientRect(state.Window, &rect);
+        }
+
+        var width = rect.Right - rect.Left;
+        var height = rect.Bottom - rect.Top;
+        var isVisible = User32.IsMinimized(state.Window) == 0 && width > 0 && height > 0;
+        Volatile.Write(ref state.IsVisible, isVisible);
+        Volatile.Write(ref state.ChangedDrawableSize, ((long)Math.Max(width, 1) << 32) | (uint)Math.Max(height, 1));
+    }
+
+    private static void MoveToSuggestedRect(nint window, nint suggested)
+    {
+        Win32Rect rect;
+        unsafe
+        {
+            rect = *(Win32Rect*)suggested;
+        }
+
+        _ = User32.SetWindowPosition(
+            window,
+            0,
+            rect.Left,
+            rect.Top,
+            rect.Right - rect.Left,
+            rect.Bottom - rect.Top,
+            NoZOrderFlag | NoActivateFlag);
+    }
+
+    [UnmanagedCallersOnly]
+    private static nint HandleMessage(
+        nint window,
+        uint message,
+        nint wParam,
+        nint lParam)
+    {
+        if (!FindWindow(window, out var id))
+        {
+            return User32.CallDefaultProcedure(window, message, wParam, lParam);
+        }
+
+        if (WindowsInput.Handle(window, message, wParam, lParam, out var result))
+        {
+            return result;
+        }
+
+        switch (message)
+        {
+            case CloseMessage:
+                Volatile.Write(ref Platform.Windows.Get(id).IsCloseRequested, true);
+                return 0;
+            case SizeMessage:
+                UpdateWindow(ref Platform.Windows.Get(id));
+                return 0;
+            case DpiChangedMessage:
+                MoveToSuggestedRect(window, lParam);
+                return 0;
+            case KillFocusMessage:
+                Input.ReleaseAll();
+                WindowsInput.ForgetMousePosition();
+                return 0;
+            case ExitSizeMoveMessage:
+                Input.ReleaseMouseButtons();
+                return 0;
+            case PaintMessage:
+                unsafe
+                {
+                    _ = User32.ValidateRect(window, null);
+                }
+
+                return 0;
+            case EraseBackgroundMessage:
+                return 1;
+            case MouseActivateMessage when (lParam & 0xFFFF) == ClientArea:
+                return ActivateAndEat;
+            case SystemCommandMessage when (wParam & SystemCommandMask) == KeyMenuCommand:
+                return 0;
+            default:
+                return User32.CallDefaultProcedure(window, message, wParam, lParam);
+        }
+    }
+
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetModuleHandleW")]
+    private static unsafe partial nint GetModuleHandle(char* name);
+
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetCurrentThreadId")]
+    private static safe partial uint GetCurrentThreadId();
+
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetCurrentProcess")]
+    private static safe partial nint GetCurrentProcess();
+
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "SetProcessInformation")]
+    private static unsafe partial int SetProcessInformation(
+        nint process,
+        int informationClass,
+        void* information,
+        uint size);
+}

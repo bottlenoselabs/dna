@@ -9,4 +9,5 @@ internal partial struct GpuTextureState
     public ulong Memory;
     public ulong View;
     public ulong WritableView;
+    public uint SwapchainImage;
 }

@@ -25,6 +25,30 @@ internal static class VulkanFunctions
 
     public static delegate* unmanaged<nint, VkPhysicalDeviceMemoryProperties*, void> GetPhysicalDeviceMemoryProperties;
 
+    public static delegate* unmanaged<nint, byte*, uint*, VkExtensionProperties*, int> EnumerateDeviceExtensionProperties;
+
+    public static delegate* unmanaged<nint, ulong, void*, void> DestroySurface;
+
+    public static delegate* unmanaged<nint, uint, ulong, uint*, int> GetPhysicalDeviceSurfaceSupport;
+
+    public static delegate* unmanaged<nint, ulong, VkSurfaceCapabilities*, int> GetPhysicalDeviceSurfaceCapabilities;
+
+    public static delegate* unmanaged<nint, ulong, uint*, VkSurfaceFormat*, int> GetPhysicalDeviceSurfaceFormats;
+
+    public static delegate* unmanaged<nint, VkWin32SurfaceCreateInfo*, void*, ulong*, int> CreateWin32Surface;
+
+    public static delegate* unmanaged<nint, VkMetalSurfaceCreateInfo*, void*, ulong*, int> CreateMetalSurface;
+
+    public static delegate* unmanaged<nint, VkSwapchainCreateInfo*, void*, ulong*, int> CreateSwapchain;
+
+    public static delegate* unmanaged<nint, ulong, void*, void> DestroySwapchain;
+
+    public static delegate* unmanaged<nint, ulong, uint*, ulong*, int> GetSwapchainImages;
+
+    public static delegate* unmanaged<nint, ulong, ulong, ulong, ulong, uint*, int> AcquireNextImage;
+
+    public static delegate* unmanaged<nint, VkPresentInfo*, int> QueuePresent;
+
     public static delegate* unmanaged<nint, VkDeviceCreateInfo*, void*, nint*, int> CreateDevice;
 
     public static delegate* unmanaged<nint, byte*, nint> GetDeviceProcAddr;
@@ -186,6 +210,7 @@ internal static class VulkanFunctions
         GetPhysicalDeviceProperties2 = (delegate* unmanaged<nint, VkPhysicalDeviceProperties2*, void>)VulkanLoader.GetFunction(instance, "vkGetPhysicalDeviceProperties2"u8);
         GetPhysicalDeviceQueueFamilyProperties = (delegate* unmanaged<nint, uint*, VkQueueFamilyProperties*, void>)VulkanLoader.GetFunction(instance, "vkGetPhysicalDeviceQueueFamilyProperties"u8);
         GetPhysicalDeviceMemoryProperties = (delegate* unmanaged<nint, VkPhysicalDeviceMemoryProperties*, void>)VulkanLoader.GetFunction(instance, "vkGetPhysicalDeviceMemoryProperties"u8);
+        EnumerateDeviceExtensionProperties = (delegate* unmanaged<nint, byte*, uint*, VkExtensionProperties*, int>)VulkanLoader.GetFunction(instance, "vkEnumerateDeviceExtensionProperties"u8);
         CreateDevice = (delegate* unmanaged<nint, VkDeviceCreateInfo*, void*, nint*, int>)VulkanLoader.GetFunction(instance, "vkCreateDevice"u8);
         GetDeviceProcAddr = (delegate* unmanaged<nint, byte*, nint>)VulkanLoader.GetFunction(instance, "vkGetDeviceProcAddr"u8);
         return DestroyInstance != null &&
@@ -195,8 +220,39 @@ internal static class VulkanFunctions
             GetPhysicalDeviceProperties2 != null &&
             GetPhysicalDeviceQueueFamilyProperties != null &&
             GetPhysicalDeviceMemoryProperties != null &&
+            EnumerateDeviceExtensionProperties != null &&
             CreateDevice != null &&
             GetDeviceProcAddr != null;
+    }
+
+    public static bool LoadSurface(nint instance)
+    {
+        DestroySurface = (delegate* unmanaged<nint, ulong, void*, void>)VulkanLoader.GetFunction(instance, "vkDestroySurfaceKHR"u8);
+        GetPhysicalDeviceSurfaceSupport = (delegate* unmanaged<nint, uint, ulong, uint*, int>)VulkanLoader.GetFunction(instance, "vkGetPhysicalDeviceSurfaceSupportKHR"u8);
+        GetPhysicalDeviceSurfaceCapabilities = (delegate* unmanaged<nint, ulong, VkSurfaceCapabilities*, int>)VulkanLoader.GetFunction(instance, "vkGetPhysicalDeviceSurfaceCapabilitiesKHR"u8);
+        GetPhysicalDeviceSurfaceFormats = (delegate* unmanaged<nint, ulong, uint*, VkSurfaceFormat*, int>)VulkanLoader.GetFunction(instance, "vkGetPhysicalDeviceSurfaceFormatsKHR"u8);
+        CreateWin32Surface = (delegate* unmanaged<nint, VkWin32SurfaceCreateInfo*, void*, ulong*, int>)VulkanLoader.GetFunction(instance, "vkCreateWin32SurfaceKHR"u8);
+        CreateMetalSurface = (delegate* unmanaged<nint, VkMetalSurfaceCreateInfo*, void*, ulong*, int>)VulkanLoader.GetFunction(instance, "vkCreateMetalSurfaceEXT"u8);
+        var isPlatformLoaded = OperatingSystem.IsWindows() ? CreateWin32Surface != null : CreateMetalSurface != null;
+        return isPlatformLoaded &&
+            DestroySurface != null &&
+            GetPhysicalDeviceSurfaceSupport != null &&
+            GetPhysicalDeviceSurfaceCapabilities != null &&
+            GetPhysicalDeviceSurfaceFormats != null;
+    }
+
+    public static bool LoadSwapchain(nint device)
+    {
+        CreateSwapchain = (delegate* unmanaged<nint, VkSwapchainCreateInfo*, void*, ulong*, int>)GetDeviceFunction(device, "vkCreateSwapchainKHR"u8);
+        DestroySwapchain = (delegate* unmanaged<nint, ulong, void*, void>)GetDeviceFunction(device, "vkDestroySwapchainKHR"u8);
+        GetSwapchainImages = (delegate* unmanaged<nint, ulong, uint*, ulong*, int>)GetDeviceFunction(device, "vkGetSwapchainImagesKHR"u8);
+        AcquireNextImage = (delegate* unmanaged<nint, ulong, ulong, ulong, ulong, uint*, int>)GetDeviceFunction(device, "vkAcquireNextImageKHR"u8);
+        QueuePresent = (delegate* unmanaged<nint, VkPresentInfo*, int>)GetDeviceFunction(device, "vkQueuePresentKHR"u8);
+        return CreateSwapchain != null &&
+            DestroySwapchain != null &&
+            GetSwapchainImages != null &&
+            AcquireNextImage != null &&
+            QueuePresent != null;
     }
 
     public static bool LoadDevice(nint device)

@@ -17,7 +17,6 @@ internal static class AppKit
     private const nint OcclusionStateVisible = 2;
     private const nint ActivityUserInitiatedAllowingIdleSystemSleep = 0x00EFFFFF;
     private const nint ApplicationDefinedEvent = 15;
-    private const int MaximumWindowCount = 1;
 
     private static nint _application;
     private static nint _applicationDelegate;
@@ -34,8 +33,6 @@ internal static class AppKit
 
     public static bool IsQuitRequested => Volatile.Read(ref _isQuitRequested);
 
-    public static ObjectPool<WindowState> Windows { get; private set; }
-
     public static Result Initialize()
     {
         if (OperatingSystem.IsMacOS() && !Thread.IsMain)
@@ -47,12 +44,6 @@ internal static class AppKit
             !ObjectiveC.LoadFramework("/System/Library/Frameworks/QuartzCore.framework/QuartzCore"u8))
         {
             return new Error(ErrorCode.NativeLibraryMissing, "AppKit or QuartzCore couldn't be loaded."u8);
-        }
-
-        Windows = ObjectPool.Create<WindowState>(Memory.Allocator, MaximumWindowCount);
-        if (!Windows.IsAlive)
-        {
-            return new Error(ErrorCode.OutOfMemory, "There's no memory left to keep track of windows."u8);
         }
 
         var pool = ObjectiveC.PushAutoreleasePool();
@@ -71,16 +62,6 @@ internal static class AppKit
 
     public static void Shutdown()
     {
-        if (Windows.IsAlive)
-        {
-            foreach (var entry in Windows)
-            {
-                DestroyWindow(entry.Id);
-            }
-        }
-
-        Windows.Destroy();
-        Windows = default;
         ObjectiveC.SendVoid(_application, Selectors.SetDelegate, 0);
         SetActivity(false);
         Objects.Release(_distantFuture);
@@ -132,11 +113,6 @@ internal static class AppKit
 
     public static Result<Window> CreateWindow(scoped in WindowOptions options)
     {
-        if (Windows.Count == Windows.Capacity)
-        {
-            return new Error(ErrorCode.NotSupported, "DNA has one window for now."u8);
-        }
-
         var pool = ObjectiveC.PushAutoreleasePool();
         var contentRectangle = new CGRect
         {
@@ -162,11 +138,11 @@ internal static class AppKit
             Window = window,
             Layer = layer
         };
-        var id = Windows.Add(state);
+        var id = Platform.Windows.Add(state);
         ObjectiveC.SendVoid(window, Selectors.Center);
         ObjectiveC.SendVoid(window, Selectors.MakeKeyAndOrderFront, 0);
         ObjectiveC.SendVoid(_application, Selectors.Activate);
-        UpdateWindow(ref Windows.Get(id));
+        UpdateWindow(ref Platform.Windows.Get(id));
         ObjectiveC.PopAutoreleasePool(pool);
         return new Window(id);
     }
@@ -185,12 +161,12 @@ internal static class AppKit
 
     public static void DestroyWindow(Id<WindowState> id)
     {
-        ref var state = ref Windows.Get(id);
+        ref var state = ref Platform.Windows.Get(id);
         ObjectiveC.SendVoid(state.Window, Selectors.SetDelegate, 0);
         ObjectiveC.SendVoid(state.Window, Selectors.Close);
         Objects.Release(state.Window);
         Objects.Release(state.Layer);
-        _ = Windows.Remove(id);
+        _ = Platform.Windows.Remove(id);
     }
 
     private static bool HandleEvent(nint untilDate)
@@ -238,7 +214,7 @@ internal static class AppKit
 
     private static void UpdateWindows()
     {
-        foreach (var entry in Windows)
+        foreach (var entry in Platform.Windows)
         {
             UpdateWindow(ref entry.Value);
         }
@@ -337,7 +313,7 @@ internal static class AppKit
         nint selector,
         nint sender)
     {
-        foreach (var entry in Windows)
+        foreach (var entry in Platform.Windows)
         {
             if (entry.Value.Window == sender)
             {

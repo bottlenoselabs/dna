@@ -32,7 +32,8 @@
 
   <PropertyGroup Condition=" '$(GpuApi)' == '' ">
     <GpuApi Condition=" $([MSBuild]::IsOSPlatform('OSX')) ">Metal</GpuApi>
-    <GpuApi Condition=" !$([MSBuild]::IsOSPlatform('OSX')) ">None</GpuApi>
+    <GpuApi Condition=" $([MSBuild]::IsOSPlatform('Windows')) ">Vulkan</GpuApi>
+    <GpuApi Condition=" !$([MSBuild]::IsOSPlatform('OSX')) AND !$([MSBuild]::IsOSPlatform('Windows')) ">None</GpuApi>
   </PropertyGroup>
 
   <PropertyGroup>

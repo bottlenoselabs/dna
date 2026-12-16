@@ -64,7 +64,7 @@ A `Key` is a place on the keyboard, named after what's there on a US keyboard. S
 | `Delete` | Forward delete | Delete |
 | `IsoBackslash` | Next to the left Shift, on keyboards that have a key there | The same |
 
-On macOS, `CapsLock` is pressed and released at once each time the player presses it. Shortcuts with Command, such as Command+Q to quit, still work, and the game gets their keys too.
+On macOS, `CapsLock` is pressed and released at once each time the player presses it. Shortcuts with Command, such as Command+Q to quit, still work, and the game gets their keys too. On Windows, Alt+F4 still closes the window, and the game gets its keys too, but pressing Alt doesn't open the window's menu.
 
 ## Mouse
 

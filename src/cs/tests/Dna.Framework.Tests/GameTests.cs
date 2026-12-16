@@ -1,6 +1,8 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Text;
+
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(Checks))]
@@ -61,11 +63,20 @@ public sealed class GameTests : IDisposable
     }
 
     [Fact]
-    public void AGameWithoutAWindowGivesItsMemoryBack()
+    public void AGameThatCantStartGivesItsMemoryBack()
     {
         Memory.Shutdown();
+        var missingReplay = Path.Combine(Path.GetTempPath(), $"dna-missing-{Guid.NewGuid():N}.txt");
+        var options = new GameOptions
+        {
+            HasWindow = false,
+            Automation = new GameAutomationOptions
+            {
+                ReplayInput = Encoding.UTF8.GetBytes(missingReplay)
+            }
+        };
 
-        AssertCantStart(new GameOptions(), "macOS");
+        AssertCantStart(options, "couldn't be opened");
 
         Assert.False(Memory.IsInitialized);
     }

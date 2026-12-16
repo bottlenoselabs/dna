@@ -2,10 +2,11 @@
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
 using System.Buffers.Binary;
+using System.Runtime.Versioning;
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static class VulkanDevice
+internal static class Vulkan
 {
     public const uint DeviceLocalMemory = 1;
     public const uint HostVisibleMemory = 2;
@@ -60,9 +61,11 @@ internal static class VulkanDevice
 
     public static int MaximumGroupHeight { get; private set; }
 
+    public static ulong Surface { get; private set; }
+
     private static ulong Messenger { get; set; }
 
-    public static bool Create(out Error error)
+    public static bool Create(Window window, out Error error)
     {
         error = default;
         if (!VulkanFunctions.LoadGlobal())
@@ -71,7 +74,13 @@ internal static class VulkanDevice
             return false;
         }
 
-        if (!CreateInstance(out error) || !ChoosePhysicalDevice(out error) || !CreateLogicalDevice(out error))
+        var hasWindow = window.IsAlive;
+        if (!CreateInstance(hasWindow, out error) || (hasWindow && !CreateSurface(window, out error)))
+        {
+            return false;
+        }
+
+        if (!ChoosePhysicalDevice(out error) || !CreateLogicalDevice(out error))
         {
             return false;
         }
@@ -79,6 +88,12 @@ internal static class VulkanDevice
         if (!VulkanFunctions.LoadDevice(Device))
         {
             error = new Error(ErrorCode.NotSupported, "The Vulkan driver is missing functions of Vulkan 1.3."u8);
+            return false;
+        }
+
+        if (hasWindow && !VulkanFunctions.LoadSwapchain(Device))
+        {
+            error = new Error(ErrorCode.NotSupported, "The Vulkan driver is missing the functions of VK_KHR_swapchain."u8);
             return false;
         }
 
@@ -112,6 +127,11 @@ internal static class VulkanDevice
                 VulkanFunctions.DestroyDevice(Device, null);
             }
 
+            if (Surface != 0)
+            {
+                VulkanFunctions.DestroySurface(Instance, Surface, null);
+            }
+
             if (Messenger != 0)
             {
                 var destroyMessenger = (delegate* unmanaged<nint, ulong, void*, void>)VulkanLoader.GetFunction(Instance, "vkDestroyDebugUtilsMessengerEXT"u8);
@@ -126,6 +146,7 @@ internal static class VulkanDevice
 
         Device = 0;
         Queue = 0;
+        Surface = 0;
         Messenger = 0;
         PhysicalDevice = 0;
         Instance = 0;
@@ -169,15 +190,21 @@ internal static class VulkanDevice
         return largest;
     }
 
-    private static bool CreateInstance(out Error error)
+    private static bool CreateInstance(bool hasWindow, out Error error)
     {
+        if (hasWindow && (!HasInstanceExtension("VK_KHR_surface"u8) || !HasInstanceExtension(GetSurfaceExtension())))
+        {
+            error = new Error(ErrorCode.NotSupported, "Vulkan can't show pictures in a window here: its driver has no surfaces for windows."u8);
+            return false;
+        }
+
         var hasPortability = HasInstanceExtension("VK_KHR_portability_enumeration"u8);
         var isValidated = Checks.IsEnabled && HasLayer("VK_LAYER_KHRONOS_validation"u8) && HasInstanceExtension("VK_EXT_debug_utils"u8);
-        var result = CreateInstance(hasPortability, isValidated);
+        var result = CreateInstance(hasPortability, isValidated, hasWindow);
         if (result == LayerNotPresent && isValidated)
         {
             Log.Write(LogLevel.Warning, "Vulkan's validation layer is installed, but it couldn't be turned on: the GPU runs without it."u8);
-            result = CreateInstance(hasPortability, false);
+            result = CreateInstance(hasPortability, false, hasWindow);
         }
 
         if (result != 0)
@@ -196,14 +223,19 @@ internal static class VulkanDevice
         return true;
     }
 
-    private static int CreateInstance(bool hasPortability, bool isValidated)
+    private static int CreateInstance(
+        bool hasPortability,
+        bool isValidated,
+        bool hasWindow)
     {
-        Span<nint> extensions = stackalloc nint[2];
+        Span<nint> extensions = stackalloc nint[4];
         var extensionCount = 0;
         Span<nint> layers = stackalloc nint[1];
         var layerCount = 0;
         fixed (byte* portability = "VK_KHR_portability_enumeration"u8)
         fixed (byte* debugUtils = "VK_EXT_debug_utils"u8)
+        fixed (byte* surface = "VK_KHR_surface"u8)
+        fixed (byte* platformSurface = GetSurfaceExtension())
         fixed (byte* validation = "VK_LAYER_KHRONOS_validation"u8)
         fixed (byte* name = "DNA"u8)
         fixed (nint* extensionsPointer = extensions)
@@ -218,6 +250,12 @@ internal static class VulkanDevice
             {
                 extensions[extensionCount++] = (nint)debugUtils;
                 layers[layerCount++] = (nint)validation;
+            }
+
+            if (hasWindow)
+            {
+                extensions[extensionCount++] = (nint)surface;
+                extensions[extensionCount++] = (nint)platformSurface;
             }
 
             var applicationInfo = new VkApplicationInfo
@@ -263,6 +301,65 @@ internal static class VulkanDevice
         }
 
         return 0;
+    }
+
+    private static ReadOnlySpan<byte> GetSurfaceExtension()
+    {
+        return OperatingSystem.IsWindows() ? "VK_KHR_win32_surface"u8 : "VK_EXT_metal_surface"u8;
+    }
+
+    private static bool CreateSurface(Window window, out Error error)
+    {
+        error = default;
+        if (!VulkanFunctions.LoadSurface(Instance))
+        {
+            error = new Error(ErrorCode.NotSupported, "The Vulkan driver is missing the functions of VK_KHR_surface."u8);
+            return false;
+        }
+
+        var result = OperatingSystem.IsWindows() ? CreateWindowsSurface(window, out var surface) : CreateMetalSurface(window, out surface);
+        if (result != 0)
+        {
+            error = Error.Create(ErrorCode.NativeFunctionFailed, "Vulkan couldn't make a surface for the window: it failed with {0}."u8, result);
+            return false;
+        }
+
+        Surface = surface;
+        return true;
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static int CreateWindowsSurface(Window window, out ulong surface)
+    {
+        var surfaceInfo = new VkWin32SurfaceCreateInfo
+        {
+            Type = VkStructureType.Win32SurfaceCreateInfo,
+            Instance = Win32.ModuleHandle,
+            Window = window.Handle
+        };
+        ulong created = 0;
+        unsafe
+        {
+            var result = VulkanFunctions.CreateWin32Surface(Instance, &surfaceInfo, null, &created);
+            surface = created;
+            return result;
+        }
+    }
+
+    private static int CreateMetalSurface(Window window, out ulong surface)
+    {
+        var surfaceInfo = new VkMetalSurfaceCreateInfo
+        {
+            Type = VkStructureType.MetalSurfaceCreateInfo,
+            Layer = window.Layer
+        };
+        ulong created = 0;
+        unsafe
+        {
+            var result = VulkanFunctions.CreateMetalSurface(Instance, &surfaceInfo, null, &created);
+            surface = created;
+            return result;
+        }
     }
 
     private static void CreateMessenger(in VkDebugUtilsMessengerCreateInfo messengerInfo)
@@ -349,6 +446,11 @@ internal static class VulkanDevice
             return 0;
         }
 
+        if (Surface != 0 && !HasDeviceExtension(physicalDevice, "VK_KHR_swapchain"u8))
+        {
+            return 0;
+        }
+
         var features = default(VkPhysicalDeviceFeatures2);
         var features11 = default(VkPhysicalDeviceVulkan11Features);
         var features12 = default(VkPhysicalDeviceVulkan12Features);
@@ -398,7 +500,7 @@ internal static class VulkanDevice
 
         for (var i = 0; i < count; i++)
         {
-            if ((families[i].QueueFlags & GraphicsAndComputeQueue) == GraphicsAndComputeQueue)
+            if ((families[i].QueueFlags & GraphicsAndComputeQueue) == GraphicsAndComputeQueue && CanPresent(physicalDevice, (uint)i))
             {
                 queueFamily = (uint)i;
                 return true;
@@ -406,6 +508,26 @@ internal static class VulkanDevice
         }
 
         return false;
+    }
+
+    private static bool CanPresent(nint physicalDevice, uint queueFamily)
+    {
+        if (Surface == 0)
+        {
+            return true;
+        }
+
+        return ReadPresentSupport(physicalDevice, queueFamily) != 0;
+    }
+
+    private static uint ReadPresentSupport(nint physicalDevice, uint queueFamily)
+    {
+        var isSupported = 0u;
+        unsafe
+        {
+            var result = VulkanFunctions.GetPhysicalDeviceSurfaceSupport(physicalDevice, queueFamily, Surface, &isSupported);
+            return result == 0 ? isSupported : 0;
+        }
     }
 
     private static bool CreateLogicalDevice(out Error error)
@@ -425,25 +547,32 @@ internal static class VulkanDevice
             QueueCount = 1,
             QueuePriorities = &priority
         };
-        var deviceInfo = new VkDeviceCreateInfo
+        fixed (byte* swapchain = "VK_KHR_swapchain"u8)
         {
-            Type = VkStructureType.DeviceCreateInfo,
-            Next = &features,
-            QueueCreateInfoCount = 1,
-            QueueCreateInfos = &queueInfo
-        };
-        nint device = 0;
-        unsafe
-        {
-            var result = VulkanFunctions.CreateDevice(PhysicalDevice, &deviceInfo, null, &device);
-            if (result != 0)
+            var extension = (nint)swapchain;
+            var deviceInfo = new VkDeviceCreateInfo
             {
-                error = Error.Create(ErrorCode.NativeFunctionFailed, "Vulkan couldn't create a device: it failed with {0}."u8, result);
-                return false;
+                Type = VkStructureType.DeviceCreateInfo,
+                Next = &features,
+                QueueCreateInfoCount = 1,
+                QueueCreateInfos = &queueInfo,
+                EnabledExtensionCount = Surface != 0 ? 1u : 0u,
+                EnabledExtensionNames = (byte**)&extension
+            };
+            nint device = 0;
+            unsafe
+            {
+                var result = VulkanFunctions.CreateDevice(PhysicalDevice, &deviceInfo, null, &device);
+                if (result != 0)
+                {
+                    error = Error.Create(ErrorCode.NativeFunctionFailed, "Vulkan couldn't create a device: it failed with {0}."u8, result);
+                    return false;
+                }
             }
+
+            Device = device;
         }
 
-        Device = device;
         return true;
     }
 
@@ -552,6 +681,41 @@ internal static class VulkanDevice
         var isFound = HasExtension(extensions[..(int)count], name);
         Memory.Allocator.Free(block);
         return isFound;
+    }
+
+    private static bool HasDeviceExtension(nint physicalDevice, ReadOnlySpan<byte> name)
+    {
+        var count = CountDeviceExtensions(physicalDevice);
+
+        if (count == 0)
+        {
+            return false;
+        }
+
+        var block = Memory.Allocator.Allocate<VkExtensionProperties>((int)count);
+        var extensions = block.AsSpan<VkExtensionProperties>();
+        fixed (VkExtensionProperties* extensionsPointer = extensions)
+        {
+            unsafe
+            {
+                _ = VulkanFunctions.EnumerateDeviceExtensionProperties(physicalDevice, null, &count, extensionsPointer);
+            }
+        }
+
+        var isFound = HasExtension(extensions[..(int)count], name);
+        Memory.Allocator.Free(block);
+        return isFound;
+    }
+
+    private static uint CountDeviceExtensions(nint physicalDevice)
+    {
+        var count = 0u;
+        unsafe
+        {
+            _ = VulkanFunctions.EnumerateDeviceExtensionProperties(physicalDevice, null, &count, null);
+        }
+
+        return count;
     }
 
     private static uint CountLayers()
