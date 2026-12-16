@@ -44,6 +44,8 @@
     <Error Condition=" '$(GpuApi)' != 'Metal' AND '$(GpuApi)' != 'None' " Text="GpuApi is '$(GpuApi)', but it can only be Metal or None" />
   </Target>
 
+  <Import Project="$(MSBuildThisFileDirectory)Shaders/Shaders.targets" />
+
   <PropertyGroup>
     <InterceptorsNamespaces>$(InterceptorsNamespaces);bottlenoselabs.Dna.Generated</InterceptorsNamespaces>
   </PropertyGroup>

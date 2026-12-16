@@ -24,9 +24,10 @@ internal struct SpriteGame : IGame
             Format = GpuFormat.Rgba8Srgb
         };
         var picture = GpuDevice.CreateTexture(textureOptions).Value;
+        var pixelated = GpuDevice.CreateSampler(new GpuSamplerOptions { Filter = GpuFilter.Nearest }).Value;
         var pipelineOptions = new GpuRenderPipelineOptions
         {
-            ShaderSource = SpriteShader.Source,
+            Shader = Shaders.Sprite,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = GpuFormat.Bgra8Srgb
@@ -75,7 +76,8 @@ internal struct SpriteGame : IGame
                     Position = Vector2.Lerp(lastPosition, position, clock.StepFraction),
                     Size = new Vector2(SpriteSize),
                     ScreenSize = new Vector2(renderTarget.Width, renderTarget.Height),
-                    Picture = picture.GpuId
+                    Picture = picture.GpuId,
+                    Pixelated = pixelated.GpuId
                 };
                 var renderPass = new GpuRenderPass
                 {

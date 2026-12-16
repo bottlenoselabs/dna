@@ -168,6 +168,46 @@ internal static class GpuBackend
         DestroyAllocation(state.Texture);
     }
 
+    public static Result CreateSampler(in GpuSamplerOptions options, out GpuSamplerState state)
+    {
+        state = default;
+        var filter = options.Filter == GpuFilter.Linear ? 1 : 0;
+        var mipmapFilter = options.MipmapFilter switch
+        {
+            GpuMipmapFilter.Nearest => 1,
+            GpuMipmapFilter.Linear => 2,
+            _ => 0
+        };
+        var wrap = options.Wrap switch
+        {
+            GpuWrap.Repeat => 2,
+            GpuWrap.Mirror => 3,
+            _ => 0
+        };
+        var descriptor = Objects.New("MTLSamplerDescriptor"u8);
+        ObjectiveC.SendVoid(descriptor, Selectors.SetMinFilter, filter);
+        ObjectiveC.SendVoid(descriptor, Selectors.SetMagFilter, filter);
+        ObjectiveC.SendVoid(descriptor, Selectors.SetMipFilter, mipmapFilter);
+        ObjectiveC.SendVoid(descriptor, Selectors.SetSAddressMode, wrap);
+        ObjectiveC.SendVoid(descriptor, Selectors.SetTAddressMode, wrap);
+        ObjectiveC.SendVoid(descriptor, Selectors.SetSupportArgumentBuffers, 1);
+        var sampler = ObjectiveC.Send(_device, Selectors.NewSamplerStateWithDescriptor, descriptor);
+        Objects.Release(descriptor);
+        if (sampler == 0)
+        {
+            return new Error(ErrorCode.NativeFunctionFailed, "Metal couldn't create the sampler."u8);
+        }
+
+        state.Sampler = sampler;
+        state.GpuId = (ulong)ObjectiveC.Send(sampler, Selectors.GpuResourceID);
+        return Result.Success;
+    }
+
+    public static void DestroySampler(in GpuSamplerState state)
+    {
+        Objects.Release(state.Sampler);
+    }
+
     public static Result PrepareMipmaps(GpuFormat format)
     {
         return Mipmaps.Prepare(format);
@@ -585,7 +625,7 @@ internal static class GpuBackend
         ref GpuRenderPipelineState state,
         out Error error)
     {
-        var library = CompileLibrary(options.ShaderSource, out error);
+        var library = CompileLibrary(options.Shader, out error);
         if (library == 0)
         {
             return false;
@@ -638,7 +678,7 @@ internal static class GpuBackend
         out Error error)
     {
         state = default;
-        var library = CompileLibrary(options.ShaderSource, out error);
+        var library = CompileLibrary(options.Shader, out error);
         if (library == 0)
         {
             return false;

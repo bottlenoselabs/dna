@@ -31,7 +31,7 @@ internal struct TriangleGame : IGame
 
         var pipelineOptions = new GpuRenderPipelineOptions
         {
-            ShaderSource = TriangleShader.Source,
+            Shader = Shaders.Triangle,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = GpuFormat.Bgra8Srgb

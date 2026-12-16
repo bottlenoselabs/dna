@@ -21,14 +21,14 @@ internal struct ParticlesGame : IGame
         var heap = GpuDevice.CreateHeap(HeapSize).Value;
         var movePipelineOptions = new GpuComputePipelineOptions
         {
-            ShaderSource = ParticleShader.Source,
+            Shader = Shaders.Particle,
             EntryPoint = "moveParticle"u8,
             GroupWidth = GroupSize
         };
         var movePipeline = GpuDevice.CreateComputePipeline(movePipelineOptions).Value;
         var drawPipelineOptions = new GpuRenderPipelineOptions
         {
-            ShaderSource = ParticleShader.Source,
+            Shader = Shaders.Particle,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = GpuFormat.Bgra8Srgb

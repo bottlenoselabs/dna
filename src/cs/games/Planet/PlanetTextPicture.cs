@@ -35,7 +35,7 @@ internal struct PlanetTextPicture
 
         var pipelineOptions = new GpuRenderPipelineOptions
         {
-            ShaderSource = PlanetTextShader.Source,
+            Shader = Shaders.PlanetText,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = GpuFormat.Bgra8Srgb,
