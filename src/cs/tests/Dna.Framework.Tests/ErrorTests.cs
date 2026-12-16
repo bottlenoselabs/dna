@@ -61,11 +61,11 @@ public sealed class ErrorTests
     public void AnErrorMakesNoGarbage()
     {
         Span<byte> text = stackalloc byte[64];
-        _ = Error.Create(ErrorCode.OutOfRange, "{0} of {1:0.0}"u8, 1, 2.5).TryFormat(text, out _, default, null);
+        _ = Error.Create(ErrorCode.OutOfRange, "{0} of {1:0.0}"u8, 1, 2.5).Write(text, default, out _);
         var before = GC.GetAllocatedBytesForCurrentThread();
 
         var error = Error.Create(ErrorCode.OutOfRange, "{0} of {1:0.0}"u8, 1, 2.5);
-        _ = error.TryFormat(text, out var length, default, null);
+        var length = error.Write(text, default, out _);
 
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
         Assert.True(text[..length].SequenceEqual("1 of 2.5"u8));
@@ -80,7 +80,8 @@ public sealed class ErrorTests
     private static string Format(Error error)
     {
         Span<byte> text = stackalloc byte[512];
-        Assert.True(error.TryFormat(text, out var length, default, null));
+        var length = error.Write(text, default, out var isWhole);
+        Assert.True(isWhole);
         return System.Text.Encoding.UTF8.GetString(text[..length]);
     }
 }

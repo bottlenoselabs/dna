@@ -18,9 +18,9 @@ internal static class LogLine
             "{0:HH:mm:ss.fff} {1}: {2}\n"u8,
             3,
             time,
-            new StringFormatValue(GetName(level)),
-            new StringFormatValue(message),
-            default(StringNoValue),
+            GetName(level),
+            message,
+            default,
             out _);
     }
 

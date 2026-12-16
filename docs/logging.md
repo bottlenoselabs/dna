@@ -12,6 +12,42 @@ Log.Info("{0} joined, {1} players"u8, name, count);
 
 Text is UTF-8, and logging makes no garbage. A message can have up to 6 values, each with a format, such as `{0:F2}`. A message without values is written as it is, so it can have braces. A message that's longer than 4096 bytes is cut, and ends with "…".
 
+## Values and formats
+
+A value can be a number, a `bool`, a `char`, a `DateTime`, a `TimeSpan`, UTF-8 text such as `"Ada"u8`, a `StringFixed`, `StringDynamic` or `StringName`, or a DNA type that writes itself, such as an `Error` or a `MemoryCallSite`. DNA writes them itself, so they come out the same on every platform. `StringFixed.Append`, `AppendFormat` and `Error.Create` take the same values and formats.
+
+| Format | Writes | Example |
+| --- | --- | --- |
+| `F2` | A number with that many decimals | 3.14159 → 3.14 |
+| `0.00`, `00`, `0.##` | A digit for each `0`, and a decimal for each `#` unless it's a 0 at the end | 7 with `00` → 07 |
+| `D4` | A whole number with at least that many digits | 42 → 0042 |
+| `X`, `X8`, `x` | A whole number in hexadecimal | 255 → FF |
+| `HH:mm:ss.fff` | A time: `yyyy`, `yy`, `MM`, `dd`, `HH`, `hh`, `mm`, `ss`, and `f` to `fffffff` for parts of a second | 19:24:05.478 |
+
+Without a format, a whole number is written in full, a `float` with up to 7 significant digits and a `double` with up to 15, such as 0.1 or 1E+20. A `DateTime` is written as 2026-12-05 19:24:05, and a `TimeSpan` as 1.02:03:04. A half is rounded away from zero, so 0.125 with `F2` is 0.13, and a number that's rounded to 0 has no minus sign. A format that DNA doesn't know fails a check.
+
+A game's own struct can be a value too. It writes itself, and converts to a `StringFormatValue`:
+
+```csharp
+internal readonly struct Score(int points) : IStringFormattable
+{
+    public int Points { get; } = points;
+
+    public static implicit operator StringFormatValue(in Score value)
+    {
+        return StringFormatValue.From(in value);
+    }
+
+    public int Write(
+        Span<byte> destination,
+        ReadOnlySpan<byte> format,
+        out bool isWhole)
+    {
+        return StringFormatValue.FromInt32(Points).Write(destination, format, out isWhole);
+    }
+}
+```
+
 ## Levels
 
 | Method | For |

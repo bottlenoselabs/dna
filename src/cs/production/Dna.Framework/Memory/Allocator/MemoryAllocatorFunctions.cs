@@ -274,14 +274,14 @@ internal static class MemoryAllocatorFunctions
                 2,
                 blockCount,
                 new MemoryCallSite(callSite),
-                default(StringNoValue),
-                default(StringNoValue),
+                default,
+                default,
                 out isWhole);
         }
 
         callSites.Destroy();
         ref var state = ref MemoryRegistryFunctions.GetAllocator(handle);
-        Checks.Fail("The allocator '{0}' was destroyed with {1} blocks that were never given back:{2}"u8, state.Name, count, new StringFormatValue(text[..length]));
+        Checks.Fail("The allocator '{0}' was destroyed with {1} blocks that were never given back:{2}"u8, state.Name, count, text[..length]);
     }
 
     public static int GetSize<T>(int count)

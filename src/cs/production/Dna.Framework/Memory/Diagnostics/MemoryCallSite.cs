@@ -2,12 +2,13 @@
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
 using System.ComponentModel;
-using System.Globalization;
+
+using System.Diagnostics.CodeAnalysis;
 
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly struct MemoryCallSite : IUtf8SpanFormattable
+public readonly struct MemoryCallSite : IStringFormattable
 {
     internal MemoryCallSite(int id)
     {
@@ -21,6 +22,11 @@ public readonly struct MemoryCallSite : IUtf8SpanFormattable
     public ReadOnlySpan<byte> File => MemoryRegistryFunctions.TryFindCallSite(Id, out var file, out _) ? file : default;
 
     public int Line => MemoryRegistryFunctions.TryFindCallSite(Id, out _, out var line) ? line : 0;
+
+    public static implicit operator StringFormatValue(in MemoryCallSite value)
+    {
+        return StringFormatValue.From(in value);
+    }
 
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static MemoryCallSite Get(
@@ -38,28 +44,22 @@ public readonly struct MemoryCallSite : IUtf8SpanFormattable
         return new MemoryCallSite(known);
     }
 
-    public bool TryFormat(
-        Span<byte> utf8Destination,
-        out int bytesWritten,
-        ReadOnlySpan<char> format,
-        IFormatProvider? provider)
+    [UnscopedRef]
+    public StringFormatValue ToStringFormatValue()
+    {
+        return StringFormatValue.From(in this);
+    }
+
+    public int Write(
+        Span<byte> destination,
+        ReadOnlySpan<byte> format,
+        out bool isWhole)
     {
         if (!MemoryRegistryFunctions.TryFindCallSite(Id, out var file, out var line))
         {
-            var unknown = "an unknown place"u8;
-            bytesWritten = unknown.TryCopyTo(utf8Destination) ? unknown.Length : 0;
-            return bytesWritten == unknown.Length;
+            return StringUtf8.Write("an unknown place"u8, destination, out isWhole);
         }
 
-        bytesWritten = 0;
-        if (!file.TryCopyTo(utf8Destination) || file.Length >= utf8Destination.Length)
-        {
-            return false;
-        }
-
-        utf8Destination[file.Length] = (byte)':';
-        var isWritten = line.TryFormat(utf8Destination[(file.Length + 1)..], out var lineLength, default, CultureInfo.InvariantCulture);
-        bytesWritten = isWritten ? file.Length + 1 + lineLength : 0;
-        return isWritten;
+        return StringUtf8.Format(destination, "{0}:{1}"u8, 2, file, line, default, default, out isWhole);
     }
 }
