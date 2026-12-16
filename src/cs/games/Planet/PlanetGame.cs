@@ -54,6 +54,10 @@ internal struct PlanetGame : IGame
                 clock,
                 frame.ElapsedTime);
 
+            frame.AddToStateHash(clock.StepCount);
+            frame.AddToStateHash(planet.Ice);
+            frame.AddToStateHash(camera.LookingAt);
+
             text.Clear();
             numbers.Write(
                 text,

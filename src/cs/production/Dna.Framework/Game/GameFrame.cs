@@ -24,6 +24,24 @@ public readonly struct GameFrame
         return renderTarget.IsAlive;
     }
 
+    public void AddToStateHash<T>(in T value)
+        where T : unmanaged
+    {
+        unsafe
+        {
+            Game.GetFrame(_number).AddToStateHash(MemoryMarshal.AsBytes(new ReadOnlySpan<T>(in value)));
+        }
+    }
+
+    public void AddToStateHash<T>(ReadOnlySpan<T> values)
+        where T : unmanaged
+    {
+        unsafe
+        {
+            Game.GetFrame(_number).AddToStateHash(MemoryMarshal.AsBytes(values));
+        }
+    }
+
     public void End()
     {
         Game.EndFrame(_number);

@@ -47,7 +47,7 @@ public sealed class InputTextTests
             var length = InputText.WriteEvent(i + 1, events[i], ref writtenPosition, line);
             Assert.Equal((byte)'\n', line[length - 1]);
 
-            var kind = InputText.ReadLine(line.AsSpan(0, length - 1), ref readPosition, out var frame, out _, out var inputEvent);
+            var kind = InputText.ReadLine(line.AsSpan(0, length - 1), ref readPosition, out var frame, out _, out _, out var inputEvent);
 
             Assert.Equal(InputTextLine.Event, kind);
             Assert.Equal(i + 1, frame);
@@ -63,7 +63,7 @@ public sealed class InputTextTests
     public void AnEventsPositionIsOnlyWrittenWhenTheMouseJumped(string text, string written)
     {
         var position = Vector2.Zero;
-        Assert.Equal(InputTextLine.Event, InputText.ReadLine(Encoding.UTF8.GetBytes(text), ref position, out var frame, out _, out var inputEvent));
+        Assert.Equal(InputTextLine.Event, InputText.ReadLine(Encoding.UTF8.GetBytes(text), ref position, out var frame, out _, out _, out var inputEvent));
         var writtenPosition = Vector2.Zero;
         var line = new byte[InputText.MaximumLineLength];
 
@@ -79,12 +79,30 @@ public sealed class InputTextTests
         var position = Vector2.Zero;
 
         var length = InputText.WriteTime(3, TimeSpan.FromTicks(166667), line);
-        var kind = InputText.ReadLine(line.AsSpan(0, length - 1), ref position, out var frame, out var elapsedTime, out _);
+        var kind = InputText.ReadLine(line.AsSpan(0, length - 1), ref position, out var frame, out var elapsedTime, out _, out _);
 
         Assert.Equal("3 Time 0.0166667\n", Encoding.UTF8.GetString(line, 0, length));
         Assert.Equal(InputTextLine.Time, kind);
         Assert.Equal(3, frame);
         Assert.Equal(166667, elapsedTime.Ticks);
+    }
+
+    [Theory]
+    [InlineData(0x0123456789ABCDEFUL, "3 State 0123456789abcdef\n")]
+    [InlineData(1UL, "3 State 0000000000000001\n")]
+    [InlineData(ulong.MaxValue, "3 State ffffffffffffffff\n")]
+    public void AFramesStateHashIsWrittenInHexadecimal(ulong stateHash, string written)
+    {
+        var line = new byte[InputText.MaximumLineLength];
+        var position = Vector2.Zero;
+
+        var length = InputText.WriteState(3, stateHash, line);
+        var kind = InputText.ReadLine(line.AsSpan(0, length - 1), ref position, out var frame, out _, out var readHash, out _);
+
+        Assert.Equal(written, Encoding.UTF8.GetString(line, 0, length));
+        Assert.Equal(InputTextLine.State, kind);
+        Assert.Equal(3, frame);
+        Assert.Equal(stateHash, readHash);
     }
 
     [Theory]
@@ -96,7 +114,7 @@ public sealed class InputTextTests
     {
         var position = Vector2.Zero;
 
-        Assert.Equal(InputTextLine.Empty, InputText.ReadLine(Encoding.UTF8.GetBytes(text), ref position, out _, out _, out _));
+        Assert.Equal(InputTextLine.Empty, InputText.ReadLine(Encoding.UTF8.GetBytes(text), ref position, out _, out _, out _, out _));
     }
 
     [Theory]
@@ -117,11 +135,17 @@ public sealed class InputTextTests
     [InlineData("1 Time")]
     [InlineData("1 Time -1")]
     [InlineData("1 Time 1 2")]
-    public void ALineThatIsntATimeOrAnEventIsDamaged(string text)
+    [InlineData("1 State")]
+    [InlineData("1 State 1")]
+    [InlineData("1 State 0123456789ABCDEF")]
+    [InlineData("1 State 0123456789abcdeg")]
+    [InlineData("1 State 0123456789abcdef0")]
+    [InlineData("1 State 0123456789abcdef 1")]
+    public void ALineThatIsntATimeAStateOrAnEventIsDamaged(string text)
     {
         var position = Vector2.Zero;
 
-        Assert.Equal(InputTextLine.Damaged, InputText.ReadLine(Encoding.UTF8.GetBytes(text), ref position, out _, out _, out _));
+        Assert.Equal(InputTextLine.Damaged, InputText.ReadLine(Encoding.UTF8.GetBytes(text), ref position, out _, out _, out _, out _));
     }
 
     private static void AddMouseMove(

@@ -27,6 +27,7 @@ public static class Game
     private static long _firstFrameNumber;
     private static int _exitCode;
     private static bool _hasWindow;
+    private static bool _isReplayDifferent;
     private static InputRecording _recording;
     private static InputReplay _replay;
     private static GamePictures _pictures;
@@ -76,9 +77,10 @@ public static class Game
             AbandonFrame();
         }
 
+        var exitCode = _isReplayDifferent ? FailedExitCode : _exitCode;
         Shutdown();
         IsRunning = false;
-        return isRun ? _exitCode : Fail(new Error(ErrorCode.NativeFunctionFailed, "The operating system couldn't start a thread for the game."u8));
+        return isRun ? exitCode : Fail(new Error(ErrorCode.NativeFunctionFailed, "The operating system couldn't start a thread for the game."u8));
     }
 
     public static bool BeginFrame(out GameFrame frame)
@@ -118,7 +120,7 @@ public static class Game
             return false;
         }
 
-        if (_replay.IsAlive && frameNumber > _replay.FrameCount)
+        if (_replay.IsAlive && (frameNumber > _replay.FrameCount || _isReplayDifferent))
         {
             return false;
         }
@@ -139,6 +141,7 @@ public static class Game
         {
             StopRecording();
         }
+
         Memory.BeginFrame();
         var frameIndex = (int)(_submittedCount % FramesInFlight);
         var commandPool = _commandPools[frameIndex];
@@ -149,7 +152,8 @@ public static class Game
             ElapsedTime = elapsedTime,
             Commands = commandPool.Begin(),
             SwapchainFrame = swapchainFrame,
-            RenderTarget = GetRenderTarget(swapchainFrame, frameIndex)
+            RenderTarget = GetRenderTarget(swapchainFrame, frameIndex),
+            IsStateChecked = _recording.IsAlive || _replay.IsAlive
         };
         Input.BeginFrame();
         if (_recording.IsAlive)
@@ -192,10 +196,20 @@ public static class Game
             GpuDevice.Submit(_frame.Commands, _completion, _submittedCount);
         }
 
-        var pictureFrame = number - _firstFrameNumber + 1;
-        if (_pictures.IsDue(pictureFrame))
+        var automationFrame = number - _firstFrameNumber + 1;
+        if (_recording.IsAlive && _frame.IsStateHashed)
         {
-            WritePicture(pictureFrame);
+            _recording.WriteState(_frame.StateHash);
+        }
+
+        if (_replay.IsAlive)
+        {
+            CheckReplayState(automationFrame);
+        }
+
+        if (_pictures.IsDue(automationFrame))
+        {
+            WritePicture(automationFrame);
         }
     }
 
@@ -472,6 +486,25 @@ public static class Game
         }
     }
 
+    private static void CheckReplayState(long frame)
+    {
+        if (_isReplayDifferent || !_replay.TryGetStateHash(frame, out var recordedHash))
+        {
+            return;
+        }
+
+        if (!_frame.IsStateHashed)
+        {
+            Log.Write(LogLevel.Error, "The replay stops at frame {0}, because the game added nothing to the frame's state hash, and the recording has one."u8, frame);
+            _isReplayDifferent = true;
+        }
+        else if (_frame.StateHash != recordedHash)
+        {
+            Log.Write(LogLevel.Error, "The replay stops at frame {0}, because the game's state differs from the recording's: its hash is {1:x16}, not {2:x16}."u8, frame, _frame.StateHash, recordedHash);
+            _isReplayDifferent = true;
+        }
+    }
+
     private static void StopRecording()
     {
         if (!_recording.Destroy())
@@ -511,6 +544,7 @@ public static class Game
         _fixedFrameTime = default;
         _frameLimit = 0;
         _firstFrameNumber = 0;
+        _isReplayDifferent = false;
         Window = default;
     }
 }

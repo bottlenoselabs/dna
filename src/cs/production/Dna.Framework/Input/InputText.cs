@@ -15,6 +15,8 @@ internal static class InputText
 
     private static ReadOnlySpan<byte> TimeName => "Time"u8;
 
+    private static ReadOnlySpan<byte> StateName => "State"u8;
+
     public static ReadOnlySpan<byte> GetName(InputEventType type)
     {
         return GetWord(TypeNames, (int)type);
@@ -39,6 +41,16 @@ internal static class InputText
         destination[length++] = (byte)' ';
         length += StringUtf8.WriteSeconds(elapsedTime, destination[length..], out _);
         destination[length++] = (byte)'\n';
+        return length;
+    }
+
+    public static int WriteState(
+        long frame,
+        ulong stateHash,
+        Span<byte> destination)
+    {
+        var length = WriteFrame(frame, StateName, destination);
+        length += StringUtf8.Format(destination[length..], " {0:x16}\n"u8, 1, stateHash, default, default, default, out _);
         return length;
     }
 
@@ -82,10 +94,12 @@ internal static class InputText
         ref Vector2 mousePosition,
         out long frame,
         out TimeSpan elapsedTime,
+        out ulong stateHash,
         out InputEvent inputEvent)
     {
         frame = 0;
         elapsedTime = default;
+        stateHash = 0;
         inputEvent = default;
         var trimmed = line.TrimEnd((byte)'\r').Trim((byte)' ');
         if (trimmed.IsEmpty || trimmed[0] == (byte)'#')
@@ -104,6 +118,12 @@ internal static class InputText
         {
             var seconds = TakeWord(ref trimmed);
             return trimmed.IsEmpty && StringUtf8.ReadSeconds(seconds, out elapsedTime) ? InputTextLine.Time : InputTextLine.Damaged;
+        }
+
+        if (name.SequenceEqual(StateName))
+        {
+            var hash = TakeWord(ref trimmed);
+            return trimmed.IsEmpty && ReadHash(hash, out stateHash) ? InputTextLine.State : InputTextLine.Damaged;
         }
 
         var type = (InputEventType)FindWord(TypeNames, name);
@@ -134,6 +154,33 @@ internal static class InputText
         mousePosition = position;
         inputEvent = inputEvent with { MousePosition = position };
         return InputTextLine.Event;
+    }
+
+    private static bool ReadHash(ReadOnlySpan<byte> text, out ulong hash)
+    {
+        hash = 0;
+        if (text.Length != 16)
+        {
+            return false;
+        }
+
+        for (var i = 0; i < text.Length; i++)
+        {
+            var digit = text[i] switch
+            {
+                >= (byte)'0' and <= (byte)'9' => text[i] - '0',
+                >= (byte)'a' and <= (byte)'f' => text[i] - 'a' + 10,
+                _ => -1
+            };
+            if (digit < 0)
+            {
+                return false;
+            }
+
+            hash = (hash << 4) | (uint)digit;
+        }
+
+        return true;
     }
 
     private static bool ReadKey(

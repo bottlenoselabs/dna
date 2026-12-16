@@ -8,5 +8,6 @@ internal enum InputTextLine
     Empty,
     Damaged,
     Time,
+    State,
     Event
 }
