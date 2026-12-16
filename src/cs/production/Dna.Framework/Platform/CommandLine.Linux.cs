@@ -10,12 +10,13 @@ internal static partial class CommandLine
     [SupportedOSPlatform("linux")]
     private static int ReadOnLinux(Span<byte> destination)
     {
-        var length = LinuxFile.Read("/proc/self/cmdline\0"u8, destination);
-        if (length == LinuxFile.None)
+        var read = File.Read("/proc/self/cmdline"u8, destination);
+        if (read.IsError)
         {
             return 0;
         }
 
+        var length = read.Value;
         if (length == destination.Length)
         {
             return -1;

@@ -1,6 +1,7 @@
 <Project>
 
   <ItemGroup>
+    <Using Remove="System.IO" />
     <Using Remove="System.Threading" />
   </ItemGroup>
 

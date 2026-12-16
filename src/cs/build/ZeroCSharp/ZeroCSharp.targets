@@ -3,7 +3,7 @@
   <ItemGroup>
     <Using Include="System" />
     <Using Include="System.Collections.Generic" />
-    <Using Include="System.IO" />
+    <Using Include="System.IO" Condition=" '$(_DnaIsGame)' != 'true' " />
     <Using Include="System.Threading" Condition=" '$(_DnaIsGame)' != 'true' " />
   </ItemGroup>
 

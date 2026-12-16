@@ -3,15 +3,15 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal struct GameCommandLine
+internal ref struct GameCommandLine
 {
-    private const long MaximumSeconds = (long.MaxValue / TimeSpan.TicksPerSecond) - 1;
-
     public bool IsWithoutWindow;
     public bool HasFrameTime;
     public TimeSpan FrameTime;
     public bool HasFrameCount;
     public long FrameCount;
+    public ReadOnlySpan<byte> RecordInput;
+    public ReadOnlySpan<byte> ReplayInput;
 
     public static Result Read(ReadOnlySpan<byte> arguments, out GameCommandLine commandLine)
     {
@@ -29,12 +29,29 @@ internal struct GameCommandLine
 
             var isFrameCount = name.SequenceEqual("--frames"u8);
             var isFrameTime = name.SequenceEqual("--frame-time"u8);
-            if (!isFrameCount && !isFrameTime)
+            var isRecord = name.SequenceEqual("--record"u8);
+            var isReplay = name.SequenceEqual("--replay"u8);
+            if (!isFrameCount && !isFrameTime && !isRecord && !isReplay)
             {
                 continue;
             }
 
             var value = equals < 0 ? TakeArgument(ref arguments) : argument[(equals + 1)..];
+            if ((isRecord || isReplay) && value.IsEmpty)
+            {
+                return new Error(ErrorCode.NotParsed, "The command line's --record and --replay need a file, such as --record input.txt."u8);
+            }
+
+            if (isRecord)
+            {
+                commandLine.RecordInput = value;
+            }
+
+            if (isReplay)
+            {
+                commandLine.ReplayInput = value;
+            }
+
             if (isFrameCount && !ReadFrameCount(value, ref commandLine))
             {
                 return new Error(ErrorCode.NotParsed, "The command line's --frames needs a whole number of frames, 0 or more, such as --frames 600."u8);
@@ -49,7 +66,7 @@ internal struct GameCommandLine
         return Result.Success;
     }
 
-    private static ReadOnlySpan<byte> TakeArgument(ref ReadOnlySpan<byte> arguments)
+    private static ReadOnlySpan<byte> TakeArgument(scoped ref ReadOnlySpan<byte> arguments)
     {
         var end = arguments.IndexOf((byte)0);
         if (end < 0)
@@ -78,30 +95,13 @@ internal struct GameCommandLine
 
     private static bool ReadFrameTime(ReadOnlySpan<byte> value, ref GameCommandLine commandLine)
     {
-        var point = value.IndexOf((byte)'.');
-        var whole = point < 0 ? value : value[..point];
-        var fraction = point < 0 ? default : value[(point + 1)..];
-        if ((whole.IsEmpty && fraction.IsEmpty) || !IsDigits(whole) || !IsDigits(fraction))
+        if (!StringUtf8.ReadSeconds(value, out var frameTime))
         {
             return false;
-        }
-
-        long seconds = 0;
-        if (!whole.IsEmpty && (StringUtf8.ReadInteger(whole, out seconds) != whole.Length || seconds > MaximumSeconds))
-        {
-            return false;
-        }
-
-        long fractionTicks = 0;
-        var scale = TimeSpan.TicksPerSecond;
-        foreach (var digit in fraction)
-        {
-            scale /= 10;
-            fractionTicks += (digit - '0') * scale;
         }
 
         commandLine.HasFrameTime = true;
-        commandLine.FrameTime = new TimeSpan((seconds * TimeSpan.TicksPerSecond) + fractionTicks);
+        commandLine.FrameTime = frameTime;
         return true;
     }
 

@@ -95,3 +95,36 @@ Input.PushEvent(press);
 - Fake and real events follow the same rules. Pressing a key that's already held does nothing, and neither does releasing or repeating one that isn't.
 - To click somewhere, push a `MouseMove` with its `MousePosition` first. The other events get the position that the mouse has at that moment, not the one that's pushed with them.
 - An event without a `Type`, or without the `Key` or `MouseButton` that it's for, isn't added. The [log](logging.md) says so.
+
+## Recording and replaying
+
+A game can write down its input, and play it again later, such as to find a bug that a player ran into, or to test that a game still plays the same:
+
+```bash
+./MyGame --record input.txt
+./MyGame --replay input.txt
+```
+
+`GameOptions.RecordInput` and `ReplayInput` do the same, and the command line wins over them. The file's path is relative to the folder that the game is started in.
+
+A recording is text, so people and AI tools can read and write it too. Each line is for a frame, by its number, counted from 1:
+
+```text
+1 Time 0.0166667
+2 Time 0.0166667
+2 MouseMove 412.5 300 3 -1
+2 KeyDown W
+2 MouseButtonDown Left
+3 Time 0.0172413
+3 KeyUp W
+3 MouseWheel 0 1.5
+```
+
+- `Time` is the frame's `ElapsedTime`, in seconds.
+- An event is its `InputEventType`, then its `Key` or `MouseButton`, by name. `MouseMove` has the position, then the movement, and `MouseWheel` has the wheel's turn.
+- The other events have the mouse's position at the end, but only if it changed without a `MouseMove`. Otherwise the mouse is where the last `MouseMove` put it, or at 0, 0.
+- Lines go in the order of their frames. Blank lines and lines that start with `#` are skipped.
+
+While it replays, the game gets the recording's events in their frames, and nothing else: the player's input and pushed events are ignored. Each frame with a `Time` gets that `ElapsedTime`. A frame without one gets its usual time, so a written replay can leave them out. After the recording's last frame, `BeginFrame` returns `false`, as if the player closed the window, and the game ends as usual. A replay that can't be read stops the game before it starts, and the [log](logging.md) says which line is wrong.
+
+A replay plays the same as the recording only if the game does the same with the same input and times. Random numbers, for one, have to come from the same seed. A game can also record while it replays, to compare the two files.

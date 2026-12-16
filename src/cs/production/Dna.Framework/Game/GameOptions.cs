@@ -25,4 +25,8 @@ public readonly ref struct GameOptions
     public TimeSpan FrameTime { get; init; }
 
     public long FrameCount { get; init; }
+
+    public ReadOnlySpan<byte> RecordInput { get; init; }
+
+    public ReadOnlySpan<byte> ReplayInput { get; init; }
 }

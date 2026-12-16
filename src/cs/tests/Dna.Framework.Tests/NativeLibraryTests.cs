@@ -53,7 +53,7 @@ public sealed class NativeLibraryTests
     [Fact]
     public void EveryLibraryCalledOnMacOSIsCalledDirectlyInNativeAot()
     {
-        var targets = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Framework.targets"));
+        var targets = System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Framework.targets"));
         var missing = GetImports()
             .Select(import => import.Library)
             .Where(library => _librariesOnMacOS.Contains(library))
@@ -96,7 +96,7 @@ public sealed class NativeLibraryTests
 
     private static string[] ReadSymbols(string fileName)
     {
-        var text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Apple", fileName));
+        var text = System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Apple", fileName));
         var separators = new[] { ' ', ',', '[', ']', '\n', '\r', '\'' };
         return text.Split(separators, StringSplitOptions.RemoveEmptyEntries)
             .Where(word => word.StartsWith('_', StringComparison.Ordinal))

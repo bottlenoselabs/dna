@@ -20,11 +20,12 @@ internal partial struct CpuInfo
         Span<byte> path = stackalloc byte[LinuxPathLength];
         Span<byte> value = stackalloc byte[LinuxValueLength];
         Span<byte> intelPerformanceCpus = stackalloc byte[LinuxValueLength];
-        var intelLength = LinuxFile.Read("/sys/devices/cpu_core/cpus\0"u8, intelPerformanceCpus);
+        var intelRead = File.Read("/sys/devices/cpu_core/cpus"u8, intelPerformanceCpus);
+        var intelLength = intelRead.IsError ? 0 : intelRead.Value;
         var hasIntelPerformanceCpus = intelLength > 0;
-        intelPerformanceCpus = intelPerformanceCpus[..Math.Max(intelLength, 0)].TrimEnd("\n "u8);
+        intelPerformanceCpus = intelPerformanceCpus[..intelLength].TrimEnd("\n "u8);
 
-        var possible = ReadLinuxText("/sys/devices/system/cpu/possible\0"u8, value);
+        var possible = ReadLinuxText("/sys/devices/system/cpu/possible"u8, value);
         var lastCpu = possible.IsEmpty ? Environment.ProcessorCount - 1 : GetLastInLinuxList(possible);
 
         var performanceCpu = 0;
@@ -33,10 +34,10 @@ internal partial struct CpuInfo
         var highestCapacityCount = 0;
         for (var cpu = 0; cpu <= lastCpu; cpu++)
         {
-            var coreCpus = ReadLinuxCpuText(path, "/sys/devices/system/cpu/cpu{0}/topology/core_cpus_list\0"u8, cpu, 0, value);
+            var coreCpus = ReadLinuxCpuText(path, "/sys/devices/system/cpu/cpu{0}/topology/core_cpus_list"u8, cpu, 0, value);
             if (coreCpus.IsEmpty)
             {
-                coreCpus = ReadLinuxCpuText(path, "/sys/devices/system/cpu/cpu{0}/topology/thread_siblings_list\0"u8, cpu, 0, value);
+                coreCpus = ReadLinuxCpuText(path, "/sys/devices/system/cpu/cpu{0}/topology/thread_siblings_list"u8, cpu, 0, value);
             }
 
             if (coreCpus.IsEmpty || GetFirstInLinuxList(coreCpus) != cpu)
@@ -46,7 +47,7 @@ internal partial struct CpuInfo
 
             var capacity = hasIntelPerformanceCpus
                 ? (IsInLinuxList(intelPerformanceCpus, cpu) ? 1 : 0)
-                : ParseLinuxNumber(ReadLinuxCpuText(path, "/sys/devices/system/cpu/cpu{0}/cpu_capacity\0"u8, cpu, 0, value));
+                : ParseLinuxNumber(ReadLinuxCpuText(path, "/sys/devices/system/cpu/cpu{0}/cpu_capacity"u8, cpu, 0, value));
             CoreCount++;
             lowestCapacity = Math.Min(lowestCapacity, capacity);
             if (capacity > highestCapacity)
@@ -74,16 +75,16 @@ internal partial struct CpuInfo
     {
         for (var index = 0; index < LinuxMaximumCacheCount; index++)
         {
-            var level = ParseLinuxNumber(ReadLinuxCpuText(path, "/sys/devices/system/cpu/cpu{0}/cache/index{1}/level\0"u8, cpu, index, value));
+            var level = ParseLinuxNumber(ReadLinuxCpuText(path, "/sys/devices/system/cpu/cpu{0}/cache/index{1}/level"u8, cpu, index, value));
             if (level == 0)
             {
                 break;
             }
 
-            var lineSize = ParseLinuxNumber(ReadLinuxCpuText(path, "/sys/devices/system/cpu/cpu{0}/cache/index{1}/coherency_line_size\0"u8, cpu, index, value));
+            var lineSize = ParseLinuxNumber(ReadLinuxCpuText(path, "/sys/devices/system/cpu/cpu{0}/cache/index{1}/coherency_line_size"u8, cpu, index, value));
             CacheLineSize = Math.Max(CacheLineSize, lineSize);
-            var size = ParseLinuxSize(ReadLinuxCpuText(path, "/sys/devices/system/cpu/cpu{0}/cache/index{1}/size\0"u8, cpu, index, value));
-            var type = ReadLinuxCpuText(path, "/sys/devices/system/cpu/cpu{0}/cache/index{1}/type\0"u8, cpu, index, value);
+            var size = ParseLinuxSize(ReadLinuxCpuText(path, "/sys/devices/system/cpu/cpu{0}/cache/index{1}/size"u8, cpu, index, value));
+            var type = ReadLinuxCpuText(path, "/sys/devices/system/cpu/cpu{0}/cache/index{1}/type"u8, cpu, index, value);
             var isData = type.SequenceEqual("Data"u8);
             var isDataOrUnified = isData || type.SequenceEqual("Unified"u8);
             if (level == 1 && isData)
@@ -105,7 +106,7 @@ internal partial struct CpuInfo
     private void GetLinuxName()
     {
         Span<byte> text = stackalloc byte[LinuxCpuInfoLength];
-        text = ReadLinuxText("/proc/cpuinfo\0"u8, text);
+        text = ReadLinuxText("/proc/cpuinfo"u8, text);
         scoped ReadOnlySpan<byte> model = default;
         while (!text.IsEmpty)
         {
@@ -151,8 +152,8 @@ internal partial struct CpuInfo
         ReadOnlySpan<byte> path,
         Span<byte> destination)
     {
-        var length = LinuxFile.Read(path, destination);
-        return length <= 0 ? default : destination[..length].Trim(" \t\r\n"u8);
+        var read = File.Read(path, destination);
+        return read.IsError || read.Value == 0 ? default : destination[..read.Value].Trim(" \t\r\n"u8);
     }
 
     private static int GetFirstInLinuxList(ReadOnlySpan<byte> list)

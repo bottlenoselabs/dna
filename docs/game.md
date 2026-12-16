@@ -118,6 +118,7 @@ Every game also reads them from its command line, so a test, CI or a tool can ru
 - `--no-window` runs the game [without a window](#without-a-window), at the size of `GameOptions.Width` and `Height`.
 - `--frames` is the number of frames to run, as `FrameCount`.
 - `--frame-time` is each frame's time in seconds, as `FrameTime`, such as `0.0166667` for a sixtieth of a second. Digits after the seventh decimal place are left out.
+- `--record` and `--replay` [record or replay the input](input.md#recording-and-replaying), in a file.
 - They win over `GameOptions`, and each one can also be written as `--frames=600`. A value that isn't a number of 0 or more stops the game before it starts, with an error. The game can use the command line's other arguments as it likes.
 
 ## Frame memory

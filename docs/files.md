@@ -1,6 +1,31 @@
 # Files and paths
 
-DNA doesn't read files yet: shaders and fonts are in the code. This page is how it will name files when it does, with the asset pipeline. It's decided now so that everything that names a file follows it from the start.
+`File` reads and writes a file, such as a [recording of the input](input.md#recording-and-replaying). Shaders and fonts are still in the code. This page is how DNA will name the game's own files, with the asset pipeline. It's decided now so that everything that names a file follows it from the start.
+
+## Reading and writing a file
+
+```csharp
+var created = File.Create("scores.txt"u8);
+if (created.IsError)
+{
+    Log.Write(LogLevel.Error, "No scores: {0}"u8, created.Error);
+    return;
+}
+
+var file = created.Value;
+var written = file.Write("1200\n"u8);
+file.Close();
+if (written.IsError)
+{
+    Log.Write(LogLevel.Error, "No scores: {0}"u8, written.Error);
+}
+```
+
+- `File.Create` makes a file, or empties the one that's there, to write to. `File.Open` opens one to read.
+- `Write` adds bytes at the end of what's written. `Read(destination, offset)` reads from anywhere in the file, and gives how many bytes it read: fewer than asked for at the end of the file. `GetSize` gives its size in bytes.
+- `File.Read(path, destination)` reads the start of a file, and `File.ReadAll(path, allocator, out block)` reads a whole file into a block from a memory allocator, which the game frees.
+- Close a file when it's done. When something fails, the result has the error, such as `ErrorCode.FileMissing`, or `Destroyed` for a file that isn't open.
+- For now, a path is the operating system's own, relative to the working directory. Paths in the form below, relative to the game's folder, come with the assets.
 
 ## One form for every path
 

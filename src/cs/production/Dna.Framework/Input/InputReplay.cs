@@ -1,0 +1,111 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Framework;
+
+internal struct InputReplay
+{
+    private MemoryBlock _text;
+    private bool _isAlive;
+    private int _position;
+    private Vector2 _mousePosition;
+
+    public readonly bool IsAlive => _isAlive;
+
+    public long FrameCount { get; private set; }
+
+    public static Result Create(ReadOnlySpan<byte> path, out InputReplay replay)
+    {
+        replay = default;
+        var read = File.ReadAll(path, Memory.Allocator, out var text);
+        if (read.IsError)
+        {
+            return read.Error;
+        }
+
+        var checkedText = Check(text.Bytes, path, out var frameCount);
+        if (checkedText.IsError)
+        {
+            Memory.Allocator.Free(text);
+            return checkedText.Error;
+        }
+
+        replay._text = text;
+        replay._isAlive = true;
+        replay.FrameCount = frameCount;
+        return Result.Success;
+    }
+
+    public void ReadFrame(long frame, ref TimeSpan elapsedTime)
+    {
+        var text = _text.Bytes;
+        while (_position < text.Length)
+        {
+            var line = GetLine(text, _position, out var next);
+            var mousePosition = _mousePosition;
+            var kind = InputText.ReadLine(line, ref mousePosition, out var lineFrame, out var lineTime, out var inputEvent);
+            if (kind != InputTextLine.Empty && lineFrame > frame)
+            {
+                return;
+            }
+
+            _position = next;
+            _mousePosition = mousePosition;
+            if (kind == InputTextLine.Time)
+            {
+                elapsedTime = lineTime;
+            }
+            else if (kind == InputTextLine.Event)
+            {
+                Input.Replay(inputEvent);
+            }
+        }
+    }
+
+    public void Destroy()
+    {
+        Memory.Allocator.Free(_text);
+        this = default;
+    }
+
+    private static Result Check(
+        ReadOnlySpan<byte> text,
+        ReadOnlySpan<byte> path,
+        out long frameCount)
+    {
+        frameCount = 0;
+        var mousePosition = Vector2.Zero;
+        var position = 0;
+        var lineNumber = 0;
+        while (position < text.Length)
+        {
+            lineNumber++;
+            var line = GetLine(text, position, out position);
+            var kind = InputText.ReadLine(line, ref mousePosition, out var frame, out _, out _);
+            if (kind == InputTextLine.Damaged)
+            {
+                return Error.Create(ErrorCode.NotParsed, "Line {0} of the input recording '{1}' isn't a frame's time or input event: '{2}'."u8, lineNumber, path, line);
+            }
+
+            if (kind != InputTextLine.Empty && frame < frameCount)
+            {
+                return Error.Create(ErrorCode.NotParsed, "Line {0} of the input recording '{1}' is for frame {2}, after a line for frame {3}."u8, lineNumber, path, frame, frameCount);
+            }
+
+            frameCount = Math.Max(frameCount, frame);
+        }
+
+        return Result.Success;
+    }
+
+    private static ReadOnlySpan<byte> GetLine(
+        ReadOnlySpan<byte> text,
+        int position,
+        out int next)
+    {
+        var rest = text[position..];
+        var end = rest.IndexOf((byte)'\n');
+        next = end < 0 ? text.Length : position + end + 1;
+        return end < 0 ? rest : rest[..end];
+    }
+}

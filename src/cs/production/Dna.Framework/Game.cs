@@ -27,6 +27,8 @@ public static class Game
     private static long _firstFrameNumber;
     private static int _exitCode;
     private static bool _hasWindow;
+    private static InputRecording _recording;
+    private static InputReplay _replay;
 
     public static bool IsRunning { get; private set; }
 
@@ -103,7 +105,13 @@ public static class Game
             return false;
         }
 
-        if (_frameLimit > 0 && _frameCount - _firstFrameNumber + 1 >= _frameLimit)
+        var frameNumber = _frameCount - _firstFrameNumber + 2;
+        if (_frameLimit > 0 && frameNumber > _frameLimit)
+        {
+            return false;
+        }
+
+        if (_replay.IsAlive && frameNumber > _replay.FrameCount)
         {
             return false;
         }
@@ -115,6 +123,15 @@ public static class Game
         }
 
         var elapsedTime = MeasureElapsedTime();
+        if (_replay.IsAlive)
+        {
+            _replay.ReadFrame(frameNumber, ref elapsedTime);
+        }
+
+        if (_recording.IsAlive && !_recording.BeginFrame(frameNumber, elapsedTime))
+        {
+            StopRecording();
+        }
         Memory.BeginFrame();
         var frameIndex = (int)(_submittedCount % FramesInFlight);
         var commandPool = _commandPools[frameIndex];
@@ -128,6 +145,11 @@ public static class Game
             RenderTarget = GetRenderTarget(swapchainFrame, frameIndex)
         };
         Input.BeginFrame();
+        if (_recording.IsAlive)
+        {
+            Input.Record(ref _recording);
+        }
+
         frame = new GameFrame(_frameCount);
         return true;
     }
@@ -240,6 +262,28 @@ public static class Game
         if (result.IsError)
         {
             return result.Error;
+        }
+
+        var replayInput = commandLine.ReplayInput.IsEmpty ? options.ReplayInput : commandLine.ReplayInput;
+        if (!replayInput.IsEmpty)
+        {
+            result = InputReplay.Create(replayInput, out _replay);
+            if (result.IsError)
+            {
+                return result.Error;
+            }
+
+            Input.BeginReplay();
+        }
+
+        var recordInput = commandLine.RecordInput.IsEmpty ? options.RecordInput : commandLine.RecordInput;
+        if (!recordInput.IsEmpty)
+        {
+            result = InputRecording.Create(recordInput, out _recording);
+            if (result.IsError)
+            {
+                return result.Error;
+            }
         }
 
         _hasWindow = options.HasWindow && !commandLine.IsWithoutWindow;
@@ -370,6 +414,14 @@ public static class Game
         }
     }
 
+    private static void StopRecording()
+    {
+        if (!_recording.Destroy())
+        {
+            Log.Write(LogLevel.Error, "The input recording couldn't be written, so it stops here."u8);
+        }
+    }
+
     private static void AbandonFrame()
     {
         _frame.Number = 0;
@@ -384,6 +436,8 @@ public static class Game
         _renderTextures.Destroy();
         Window.Destroy();
         Platform.Shutdown();
+        StopRecording();
+        _replay.Destroy();
         Input.Shutdown();
         Memory.Shutdown();
         _commandPools = default;

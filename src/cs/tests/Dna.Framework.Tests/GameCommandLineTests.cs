@@ -34,6 +34,16 @@ public sealed class GameCommandLineTests
         Assert.Equal(TimeSpan.FromSeconds(0.5), commandLine.FrameTime);
     }
 
+    [Fact]
+    public void TheCommandLineChoosesFilesToRecordAndReplayInput()
+    {
+        var result = GameCommandLine.Read(ToArguments("--record", "out.txt", "--replay=in put.txt"), out var commandLine);
+
+        Assert.False(result.IsError);
+        Assert.Equal("out.txt", Encoding.UTF8.GetString(commandLine.RecordInput));
+        Assert.Equal("in put.txt", Encoding.UTF8.GetString(commandLine.ReplayInput));
+    }
+
     [Theory]
     [InlineData("0.0166667", 166667)]
     [InlineData(".25", 2500000)]
@@ -64,6 +74,9 @@ public sealed class GameCommandLineTests
     [InlineData("--frame-time", "1e3")]
     [InlineData("--frame-time", "1.2.3")]
     [InlineData("--frame-time", "99999999999999")]
+    [InlineData("--record")]
+    [InlineData("--record=")]
+    [InlineData("--replay", "")]
     public void AValueThatIsntANumberIsAnError(params string[] arguments)
     {
         var result = GameCommandLine.Read(ToArguments(arguments), out _);
