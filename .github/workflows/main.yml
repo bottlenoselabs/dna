@@ -51,12 +51,20 @@ jobs:
         timeout-minutes: 2
         run: .github/scripts/play-test.sh "Triangle in Debug" artifacts/zero-cs/bin/Examples.Triangle/debug/Examples.Triangle
 
+      - name: "Stop the Triangle with Ctrl+C, in Debug"
+        timeout-minutes: 1
+        run: .github/scripts/stop-test.sh "Triangle in Debug" artifacts/zero-cs/bin/Examples.Triangle/debug/Examples.Triangle
+
       - name: "Build the Triangle without a GPU, in Release"
         run: dotnet build ./src/cs/examples/Triangle --nologo --verbosity minimal --configuration Release -p:IsZeroCSharp=true -p:GpuApi=None
 
       - name: "Play the Triangle, in Release"
         timeout-minutes: 2
         run: .github/scripts/play-test.sh "Triangle in Release" artifacts/zero-cs/bin/Examples.Triangle/release/Examples.Triangle
+
+      - name: "Stop the Triangle with Ctrl+C, in Release"
+        timeout-minutes: 1
+        run: .github/scripts/stop-test.sh "Triangle in Release" artifacts/zero-cs/bin/Examples.Triangle/release/Examples.Triangle
 
       - name: "Build the Triangle with Metal, in Release"
         run: dotnet build ./src/cs/examples/Triangle --nologo --verbosity minimal --configuration Release -p:IsZeroCSharp=true -p:GpuApi=Metal
@@ -94,5 +102,15 @@ jobs:
           status=0
           for game in Examples.Triangle Examples.Sprite Examples.Cubes Examples.Particles Games.Planet; do
             .github/scripts/play-test.sh "$game" dotnet "artifacts/bin/$game/release/$game.dll" || status=1
+          done
+          exit $status
+
+      - name: "Stop the games with Ctrl+C"
+        if: runner.os == 'macOS'
+        timeout-minutes: 3
+        run: |
+          status=0
+          for game in Examples.Triangle Examples.Sprite Examples.Cubes Examples.Particles Games.Planet; do
+            .github/scripts/stop-test.sh "$game" dotnet "artifacts/bin/$game/release/$game.dll" || status=1
           done
           exit $status

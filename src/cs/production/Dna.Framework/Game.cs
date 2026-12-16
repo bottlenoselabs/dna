@@ -105,6 +105,12 @@ public static class Game
             return false;
         }
 
+        if (StopSignals.IsRequested)
+        {
+            Log.Write(LogLevel.Info, "The game stops, because it was asked to with Ctrl+C or a signal to end."u8);
+            return false;
+        }
+
         var frameNumber = _frameCount - _firstFrameNumber + 2;
         if (_frameLimit > 0 && frameNumber > _frameLimit)
         {
@@ -259,6 +265,12 @@ public static class Game
         }
 
         result = Input.Initialize();
+        if (result.IsError)
+        {
+            return result.Error;
+        }
+
+        result = StopSignals.Initialize();
         if (result.IsError)
         {
             return result.Error;
@@ -438,6 +450,7 @@ public static class Game
         Platform.Shutdown();
         StopRecording();
         _replay.Destroy();
+        StopSignals.Shutdown();
         Input.Shutdown();
         Memory.Shutdown();
         _commandPools = default;

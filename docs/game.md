@@ -83,7 +83,7 @@ return Game.Run<MyGame>(gameOptions);
 - To look at a picture, call `GpuDevice.WaitIdle` after the frame's `End`, then `ReadPixels` on its render target. Do that before the next frames, because they draw over it.
 - Frames don't wait for a display, so the game runs as fast as the computer can. `ElapsedTime` is still the real time, unless the options set a [frame time](#runs-that-repeat).
 - There's no thread for the game: its `Run` is called on the thread that calls `Game.Run`, which can be any thread.
-- Nobody can close the window, so the game has to end by itself, or after a [number of frames](#runs-that-repeat). There's no keyboard or mouse either, but [fake input](input.md#fake-input) works.
+- Nobody can close the window, so the game has to end by itself, after a [number of frames](#runs-that-repeat), or when it's [stopped with Ctrl+C](#stopping-with-ctrlc). There's no keyboard or mouse either, but [fake input](input.md#fake-input) works.
 - `Game.Window` isn't alive, and `Game.IsRunningWhileHidden` does nothing.
 
 It still needs a GPU, unless the game is [built without one](gpu.md#where-it-runs).
@@ -120,6 +120,14 @@ Every game also reads them from its command line, so a test, CI or a tool can ru
 - `--frame-time` is each frame's time in seconds, as `FrameTime`, such as `0.0166667` for a sixtieth of a second. Digits after the seventh decimal place are left out.
 - `--record` and `--replay` [record or replay the input](input.md#recording-and-replaying), in a file.
 - They win over `GameOptions`, and each one can also be written as `--frames=600`. A value that isn't a number of 0 or more stops the game before it starts, with an error. The game can use the command line's other arguments as it likes.
+
+## Stopping with Ctrl+C
+
+On macOS and Windows, Ctrl+C in the terminal asks the game to stop, with a window or without one. On macOS, so does `kill` with SIGINT or SIGTERM, which is how CI and other tools end a program. `BeginFrame` then returns `false`, as it does when the player closes the window, so the game ends as usual: it [writes the rest of a recording](input.md#recording-and-replaying), frees its memory and returns its exit code. The [log](logging.md) says why it stopped.
+
+- A second Ctrl+C, or a second signal, isn't caught, so it ends a game that doesn't stop.
+- On Windows, closing the console, logging off and shutting down still end the game at once.
+- On Linux, Ctrl+C and signals still end the game at once, without shutting it down ([#51](https://github.com/bottlenoselabs/dna/issues/51)).
 
 ## Frame memory
 
