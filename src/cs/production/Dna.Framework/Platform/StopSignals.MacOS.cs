@@ -77,6 +77,8 @@ internal static partial class StopSignals
             {
                 if (WaitForEvents(_queue, null, 0, &caught, 1, 0) < 0)
                 {
+                    _ = SetAction(InterruptSignal, DefaultAction);
+                    _ = SetAction(TerminateSignal, DefaultAction);
                     return;
                 }
             }
