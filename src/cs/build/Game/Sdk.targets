@@ -13,6 +13,6 @@
 
   <Import Project="$(_DnaBuildDirectoryPath)/Game/Game.targets" />
 
-  <Import Project="$(_DnaBuildDirectoryPath)/zero-cs/ZeroCSharp.targets" Condition=" '$(IsZeroCSharp)' == 'true' " />
+  <Import Project="$(_DnaBuildDirectoryPath)/ZeroCSharp/ZeroCSharp.targets" Condition=" '$(IsZeroCSharp)' == 'true' " />
 
 </Project>
