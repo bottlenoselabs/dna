@@ -13,7 +13,7 @@ public readonly struct GpuSwapchainFrame
         _handle = handle;
     }
 
-    public bool IsAcquired => Gpu.Textures.IsAlive && Gpu.Textures.Contains(_handle);
+    public bool IsAcquired => GpuDevice.Textures.IsAlive && GpuDevice.Textures.Contains(_handle);
 
     public GpuTexture RenderTarget => new(_handle);
 
@@ -29,13 +29,13 @@ public readonly struct GpuSwapchainFrame
                 return ref Unsafe.NullRef<GpuTextureState>();
             }
 
-            return ref Gpu.Textures.Get(_handle);
+            return ref GpuDevice.Textures.Get(_handle);
         }
     }
 
     internal void Release()
     {
-        if (Gpu.Remove(Gpu.Textures, _handle, out var state))
+        if (GpuDevice.Remove(GpuDevice.Textures, _handle, out var state))
         {
             Objects.Release(state.Drawable);
         }

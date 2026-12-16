@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public static class Gpu
+public static class GpuDevice
 {
     private const int MinimumMacOSVersion = 27;
     private const nint Metal4Family = 5002;

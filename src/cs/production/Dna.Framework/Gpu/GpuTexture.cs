@@ -20,7 +20,7 @@ public readonly struct GpuTexture
         _handle = handle;
     }
 
-    public bool IsAlive => Gpu.Textures.IsAlive && Gpu.Textures.Contains(_handle);
+    public bool IsAlive => GpuDevice.Textures.IsAlive && GpuDevice.Textures.Contains(_handle);
 
     public int Width => (int)ObjectiveC.Send(Texture, Selectors.Width);
 
@@ -48,7 +48,7 @@ public readonly struct GpuTexture
                 return ref Unsafe.NullRef<GpuTextureState>();
             }
 
-            return ref Gpu.Textures.Get(_handle);
+            return ref GpuDevice.Textures.Get(_handle);
         }
     }
 
@@ -69,9 +69,9 @@ public readonly struct GpuTexture
 
     public void Destroy()
     {
-        if (IsAlive && State.Drawable == 0 && Gpu.Remove(Gpu.Textures, _handle, out var state))
+        if (IsAlive && State.Drawable == 0 && GpuDevice.Remove(GpuDevice.Textures, _handle, out var state))
         {
-            Gpu.DestroyAllocation(state.Texture);
+            GpuDevice.DestroyAllocation(state.Texture);
         }
     }
 

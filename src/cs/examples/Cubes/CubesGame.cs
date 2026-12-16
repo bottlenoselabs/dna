@@ -17,7 +17,7 @@ internal struct CubesGame : IGame
 
     public static int Run()
     {
-        var heap = Gpu.CreateHeap(HeapSize).Value;
+        var heap = GpuDevice.CreateHeap(HeapSize).Value;
         CubeModel.CopyTo(heap.GetSpan<CubeVertex>(VerticesOffset, CubeModel.VertexCount), heap.GetSpan<ushort>(IndicesOffset, CubeModel.IndexCount));
         var pipelineOptions = new GpuRenderPipelineOptions
         {
@@ -28,7 +28,7 @@ internal struct CubesGame : IGame
             DepthCompare = GpuCompare.Greater,
             IsDepthWritten = true
         };
-        var pipeline = Gpu.CreateRenderPipeline(pipelineOptions).Value;
+        var pipeline = GpuDevice.CreateRenderPipeline(pipelineOptions).Value;
 
         var clearColor = new Vector4(0.1f, 0.1f, 0.12f, 1);
         var time = TimeSpan.Zero;

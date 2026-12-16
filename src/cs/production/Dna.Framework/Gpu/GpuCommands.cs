@@ -29,13 +29,13 @@ public readonly struct GpuCommands
     {
         get
         {
-            if (!Gpu.CommandPools.IsAlive || !Gpu.CommandPools.Contains(_handle))
+            if (!GpuDevice.CommandPools.IsAlive || !GpuDevice.CommandPools.Contains(_handle))
             {
                 Checks.Fail("GpuCommands were used after their GpuCommandPool was destroyed, or before they were begun."u8);
                 return ref Unsafe.NullRef<GpuCommandPoolState>();
             }
 
-            return ref Gpu.CommandPools.Get(_handle);
+            return ref GpuDevice.CommandPools.Get(_handle);
         }
     }
 

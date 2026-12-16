@@ -116,14 +116,14 @@ public sealed class GameTests : IDisposable
         AssertCantStart(gameOptions, "texture");
 
         Assert.False(Memory.IsInitialized);
-        Assert.False(Gpu.IsInitialized);
+        Assert.False(GpuDevice.IsInitialized);
     }
 
     private static ErrorCode InitializeGpuAlone()
     {
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
-        var result = Gpu.Initialize(default);
-        Gpu.Shutdown();
+        var result = GpuDevice.Initialize(default);
+        GpuDevice.Shutdown();
         Memory.Shutdown();
         return result.IsError ? result.Error.Code : ErrorCode.None;
     }

@@ -18,14 +18,14 @@ internal struct ParticlesGame : IGame
 
     public static int Run()
     {
-        var heap = Gpu.CreateHeap(HeapSize).Value;
+        var heap = GpuDevice.CreateHeap(HeapSize).Value;
         var movePipelineOptions = new GpuComputePipelineOptions
         {
             ShaderSource = ParticleShader.Source,
             EntryPoint = "moveParticle"u8,
             GroupWidth = GroupSize
         };
-        var movePipeline = Gpu.CreateComputePipeline(movePipelineOptions).Value;
+        var movePipeline = GpuDevice.CreateComputePipeline(movePipelineOptions).Value;
         var drawPipelineOptions = new GpuRenderPipelineOptions
         {
             ShaderSource = ParticleShader.Source,
@@ -33,7 +33,7 @@ internal struct ParticlesGame : IGame
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = GpuFormat.Bgra8Srgb
         };
-        var drawPipeline = Gpu.CreateRenderPipeline(drawPipelineOptions).Value;
+        var drawPipeline = GpuDevice.CreateRenderPipeline(drawPipelineOptions).Value;
 
         var clearColor = new Vector4(0.005f, 0.005f, 0.01f, 1);
         var clock = new GameClock(StepsPerSecond);

@@ -5,7 +5,7 @@ using System.Numerics;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-[Collection(nameof(Gpu))]
+[Collection(nameof(GpuDevice))]
 public sealed class TextureTests : IDisposable
 {
     private const int Size = 4;
@@ -28,7 +28,7 @@ public sealed class TextureTests : IDisposable
 
     public void Dispose()
     {
-        Gpu.Shutdown();
+        GpuDevice.Shutdown();
         LogMessages.Release();
     }
 
@@ -112,7 +112,7 @@ public sealed class TextureTests : IDisposable
         InitializeOrSkip(GpuFormat.Rgba8Unorm);
         var pixels = WritePixels();
         var texture = CreateTexture(GpuFormat.Rgba8Unorm, hasMipmaps: false);
-        var middle = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+        var middle = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
 
         var commands = _commandPool.Begin();
         commands.CopyToTexture(_heap, PixelsOffset, texture);
@@ -161,7 +161,7 @@ public sealed class TextureTests : IDisposable
             Height = height,
             Format = format
         };
-        var texture = Gpu.CreateTexture(textureOptions);
+        var texture = GpuDevice.CreateTexture(textureOptions);
 
         Assert.True(texture.IsError);
         Assert.Equal(expected, texture.Error.Code);
@@ -176,18 +176,18 @@ public sealed class TextureTests : IDisposable
             Format = format,
             HasMipmaps = hasMipmaps
         };
-        return Gpu.CreateTexture(textureOptions).Value;
+        return GpuDevice.CreateTexture(textureOptions).Value;
     }
 
     private void InitializeOrSkip(GpuFormat format)
     {
-        var initialized = Gpu.Initialize(default);
+        var initialized = GpuDevice.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         Assert.False(initialized.IsError);
-        _heap = Gpu.CreateHeap(HeapSize).Value;
-        _completion = Gpu.CreateTimeline().Value;
-        _commandPool = Gpu.CreateCommandPool().Value;
-        _target = Gpu.CreateRenderTexture(Size, Size, format).Value;
+        _heap = GpuDevice.CreateHeap(HeapSize).Value;
+        _completion = GpuDevice.CreateTimeline().Value;
+        _commandPool = GpuDevice.CreateCommandPool().Value;
+        _target = GpuDevice.CreateRenderTexture(Size, Size, format).Value;
         var pipelineOptions = new GpuRenderPipelineOptions
         {
             ShaderSource = PictureShader.Source,
@@ -195,7 +195,7 @@ public sealed class TextureTests : IDisposable
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = format
         };
-        _pipeline = Gpu.CreateRenderPipeline(pipelineOptions).Value;
+        _pipeline = GpuDevice.CreateRenderPipeline(pipelineOptions).Value;
     }
 
     private uint[] WritePixels()
@@ -235,7 +235,7 @@ public sealed class TextureTests : IDisposable
     private uint[] Finish(GpuCommands commands)
     {
         commands.End();
-        Gpu.Submit(commands, _completion, 1);
+        GpuDevice.Submit(commands, _completion, 1);
         _completion.Wait(1);
         var pixels = new byte[PixelCount * BytesPerPixel];
         _target.ReadPixels(pixels);

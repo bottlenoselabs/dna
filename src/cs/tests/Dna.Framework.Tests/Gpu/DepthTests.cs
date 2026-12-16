@@ -5,7 +5,7 @@ using System.Numerics;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-[Collection(nameof(Gpu))]
+[Collection(nameof(GpuDevice))]
 public sealed class DepthTests : IDisposable
 {
     private const int Size = 8;
@@ -39,7 +39,7 @@ public sealed class DepthTests : IDisposable
 
     public void Dispose()
     {
-        Gpu.Shutdown();
+        GpuDevice.Shutdown();
         LogMessages.Release();
     }
 
@@ -218,7 +218,7 @@ public sealed class DepthTests : IDisposable
     public void ADepthTargetOfAnotherSizeIsAProblem()
     {
         InitializeOrSkip();
-        var larger = Gpu.CreateRenderTexture(Size * 2, Size, GpuFormat.Depth32Float).Value;
+        var larger = GpuDevice.CreateRenderTexture(Size * 2, Size, GpuFormat.Depth32Float).Value;
 
         var commands = _commandPool.Begin();
         BeginRenderPass(commands, larger, 0);
@@ -238,7 +238,7 @@ public sealed class DepthTests : IDisposable
             Height = Size,
             Format = GpuFormat.Depth32Float
         };
-        var texture = Gpu.CreateTexture(textureOptions);
+        var texture = GpuDevice.CreateTexture(textureOptions);
 
         Assert.Equal(GpuFormat.Depth32Float, _depth.Format);
         Assert.True(texture.IsError);
@@ -256,7 +256,7 @@ public sealed class DepthTests : IDisposable
             DepthCompare = compare,
             IsDepthWritten = isDepthWritten
         };
-        return Gpu.CreateRenderPipeline(pipelineOptions).Value;
+        return GpuDevice.CreateRenderPipeline(pipelineOptions).Value;
     }
 
     private static void WriteTriangle(
@@ -277,14 +277,14 @@ public sealed class DepthTests : IDisposable
 
     private void InitializeOrSkip()
     {
-        var initialized = Gpu.Initialize(default);
+        var initialized = GpuDevice.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         Assert.False(initialized.IsError);
-        _heap = Gpu.CreateHeap(HeapSize).Value;
-        _completion = Gpu.CreateTimeline().Value;
-        _commandPool = Gpu.CreateCommandPool().Value;
-        _color = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
-        _depth = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Depth32Float).Value;
+        _heap = GpuDevice.CreateHeap(HeapSize).Value;
+        _completion = GpuDevice.CreateTimeline().Value;
+        _commandPool = GpuDevice.CreateCommandPool().Value;
+        _color = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+        _depth = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Depth32Float).Value;
     }
 
     private void BeginRenderPass(
@@ -319,7 +319,7 @@ public sealed class DepthTests : IDisposable
     private uint[] Finish(GpuCommands commands)
     {
         commands.End();
-        Gpu.Submit(commands, _completion, 1);
+        GpuDevice.Submit(commands, _completion, 1);
         _completion.Wait(1);
         var pixels = new byte[Size * Size * BytesPerPixel];
         _color.ReadPixels(pixels);

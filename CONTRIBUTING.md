@@ -35,7 +35,7 @@ src/cs/
       Logs/                  The log. See docs/logging.md
       Platform.cs, Platform/ Windows, and the operating system's other services
         Apple/               macOS: Objective-C's runtime and AppKit, called from C# with objc_msgSend
-      Gpu.cs, Gpu/           The GPU. See docs/gpu.md
+      GpuDevice.cs, Gpu/     The GPU. See docs/gpu.md
         Apple/               Metal 4
     Dna.Framework.Generators/  The source generator for memory call sites
     Dna.Analyzers/           DNA's rules, a folder for each, such as DnaGame0001/ and DnaReadability0001/

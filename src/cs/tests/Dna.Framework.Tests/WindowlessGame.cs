@@ -52,7 +52,7 @@ internal struct WindowlessGame : IGame
         }
 
         AllocatedBytes = GC.GetAllocatedBytesForCurrentThread() - allocatedBefore;
-        Gpu.WaitIdle();
+        GpuDevice.WaitIdle();
         lastRenderTarget.ReadPixels(Pixels);
         return ExitCode;
     }

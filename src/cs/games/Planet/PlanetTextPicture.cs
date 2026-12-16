@@ -20,7 +20,7 @@ internal struct PlanetTextPicture
 
     public static Result<PlanetTextPicture> Create()
     {
-        var heapResult = Gpu.CreateHeap(HeapSize);
+        var heapResult = GpuDevice.CreateHeap(HeapSize);
         if (heapResult.IsError)
         {
             return heapResult.Error;
@@ -41,7 +41,7 @@ internal struct PlanetTextPicture
             ColorFormat = GpuFormat.Bgra8Srgb,
             DepthCompare = GpuCompare.None
         };
-        var pipelineResult = Gpu.CreateRenderPipeline(pipelineOptions);
+        var pipelineResult = GpuDevice.CreateRenderPipeline(pipelineOptions);
         if (pipelineResult.IsError)
         {
             heap.Destroy();

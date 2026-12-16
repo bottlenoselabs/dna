@@ -5,8 +5,8 @@ using System.Numerics;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-[Collection(nameof(Gpu))]
-[CollectionDefinition(nameof(Gpu), DisableParallelization = true)]
+[Collection(nameof(GpuDevice))]
+[CollectionDefinition(nameof(GpuDevice), DisableParallelization = true)]
 public sealed class OffscreenTriangleTests : IDisposable
 {
     private const int Size = 64;
@@ -19,18 +19,18 @@ public sealed class OffscreenTriangleTests : IDisposable
 
     public void Dispose()
     {
-        Gpu.Shutdown();
+        GpuDevice.Shutdown();
     }
 
     [Fact]
     public void ATriangleThatTheShaderReadsThroughItsArgumentsIsDrawn()
     {
-        var initialized = Gpu.Initialize(default);
+        var initialized = GpuDevice.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         Assert.False(initialized.IsError);
 
-        var target = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
-        var heap = Gpu.CreateHeap(HeapSize).Value;
+        var target = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+        var heap = GpuDevice.CreateHeap(HeapSize).Value;
         var pipelineOptions = new GpuRenderPipelineOptions
         {
             ShaderSource = TriangleShader.Source,
@@ -38,9 +38,9 @@ public sealed class OffscreenTriangleTests : IDisposable
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = GpuFormat.Rgba8Unorm
         };
-        var pipeline = Gpu.CreateRenderPipeline(pipelineOptions).Value;
-        var completion = Gpu.CreateTimeline().Value;
-        var commandPool = Gpu.CreateCommandPool().Value;
+        var pipeline = GpuDevice.CreateRenderPipeline(pipelineOptions).Value;
+        var completion = GpuDevice.CreateTimeline().Value;
+        var commandPool = GpuDevice.CreateCommandPool().Value;
 
         var vertices = heap.GetSpan<TriangleVertex>(VerticesOffset, 3);
         vertices[0] = new TriangleVertex
@@ -71,7 +71,7 @@ public sealed class OffscreenTriangleTests : IDisposable
         commands.Draw(heap.GpuAddressAt(0), 3);
         commands.EndRenderPass();
         commands.End();
-        Gpu.Submit(commands, completion, 1);
+        GpuDevice.Submit(commands, completion, 1);
         completion.Wait(1);
 
         var pixels = new byte[Size * Size * BytesPerPixel];

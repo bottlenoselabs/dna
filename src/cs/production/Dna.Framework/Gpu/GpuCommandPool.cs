@@ -13,7 +13,7 @@ public readonly struct GpuCommandPool
         _handle = handle;
     }
 
-    public bool IsAlive => Gpu.CommandPools.IsAlive && Gpu.CommandPools.Contains(_handle);
+    public bool IsAlive => GpuDevice.CommandPools.IsAlive && GpuDevice.CommandPools.Contains(_handle);
 
     private ref GpuCommandPoolState State
     {
@@ -25,7 +25,7 @@ public readonly struct GpuCommandPool
                 return ref Unsafe.NullRef<GpuCommandPoolState>();
             }
 
-            return ref Gpu.CommandPools.Get(_handle);
+            return ref GpuDevice.CommandPools.Get(_handle);
         }
     }
 
@@ -43,7 +43,7 @@ public readonly struct GpuCommandPool
 
     public void Destroy()
     {
-        if (Gpu.Remove(Gpu.CommandPools, _handle, out var state))
+        if (GpuDevice.Remove(GpuDevice.CommandPools, _handle, out var state))
         {
             Objects.Release(state.ArgumentTable);
             Objects.Release(state.CommandBuffer);

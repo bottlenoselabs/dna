@@ -13,7 +13,7 @@ public readonly struct GpuComputePipeline
         _handle = handle;
     }
 
-    public bool IsAlive => Gpu.ComputePipelines.IsAlive && Gpu.ComputePipelines.Contains(_handle);
+    public bool IsAlive => GpuDevice.ComputePipelines.IsAlive && GpuDevice.ComputePipelines.Contains(_handle);
 
     internal nint Pipeline => State.Pipeline;
 
@@ -29,13 +29,13 @@ public readonly struct GpuComputePipeline
                 return ref Unsafe.NullRef<GpuComputePipelineState>();
             }
 
-            return ref Gpu.ComputePipelines.Get(_handle);
+            return ref GpuDevice.ComputePipelines.Get(_handle);
         }
     }
 
     public void Destroy()
     {
-        if (Gpu.Remove(Gpu.ComputePipelines, _handle, out var state))
+        if (GpuDevice.Remove(GpuDevice.ComputePipelines, _handle, out var state))
         {
             Objects.Release(state.Pipeline);
         }

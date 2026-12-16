@@ -56,8 +56,8 @@ public sealed class PlanetPictureTests
     private static void InitializeGpuOrSkip()
     {
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
-        var result = Gpu.Initialize(default);
-        Gpu.Shutdown();
+        var result = GpuDevice.Initialize(default);
+        GpuDevice.Shutdown();
         Memory.Shutdown();
         Assert.SkipWhen(result.IsError && result.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
     }

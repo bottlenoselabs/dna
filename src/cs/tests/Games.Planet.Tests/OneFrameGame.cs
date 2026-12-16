@@ -47,7 +47,7 @@ internal struct OneFrameGame : IGame
                 daylight,
                 text);
             frame.End();
-            Gpu.WaitIdle();
+            GpuDevice.WaitIdle();
             renderTarget.ReadPixels(Pixels);
         }
 
