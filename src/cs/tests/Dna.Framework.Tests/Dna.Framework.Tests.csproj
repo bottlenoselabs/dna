@@ -14,4 +14,9 @@
     <ProjectReference Include="../../production/Dna.Framework/Dna.Framework.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="../../build/ZeroCSharp/Apple/*.tbd" Link="Apple/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../build/Framework.targets" Link="Framework.targets" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

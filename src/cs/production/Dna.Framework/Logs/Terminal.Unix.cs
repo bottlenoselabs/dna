@@ -31,7 +31,7 @@ internal static partial class Terminal
         }
     }
 
-    [LibraryImport("libc", EntryPoint = "write")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "write")]
     private static unsafe partial nint WriteFile(
         int descriptor,
         byte* buffer,

@@ -59,34 +59,34 @@ public readonly partial struct Thread
         }
     }
 
-    [LibraryImport("libc", EntryPoint = "pthread_attr_init")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "pthread_attr_init")]
     private static unsafe partial int InitializeAttributesOnUnix(ThreadAttributes* attributes);
 
-    [LibraryImport("libc", EntryPoint = "pthread_attr_destroy")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "pthread_attr_destroy")]
     private static unsafe partial int DestroyAttributesOnUnix(ThreadAttributes* attributes);
 
-    [LibraryImport("libc", EntryPoint = "pthread_attr_setstacksize")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "pthread_attr_setstacksize")]
     private static unsafe partial int SetStackSizeOnUnix(
         ThreadAttributes* attributes,
         nuint size);
 
-    [LibraryImport("libc", EntryPoint = "pthread_create")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "pthread_create")]
     private static unsafe partial int CreateThreadOnUnix(
         nint* thread,
         ThreadAttributes* attributes,
         delegate* unmanaged<nint, nint> function,
         nint argument);
 
-    [LibraryImport("libc", EntryPoint = "pthread_join")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "pthread_join")]
     private static safe partial int JoinOnUnix(
         nint thread,
         nint result);
 
-    [LibraryImport("libc", EntryPoint = "nanosleep")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "nanosleep")]
     private static unsafe partial int SleepForUnix(
         ThreadSleepTime* time,
         ThreadSleepTime* remaining);
 
-    [LibraryImport("libc", EntryPoint = "sched_yield")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "sched_yield")]
     private static safe partial int YieldOnUnix();
 }

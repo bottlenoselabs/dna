@@ -47,6 +47,18 @@ public sealed unsafe class ThreadTests
     }
 
     [Fact]
+    public void OnLinuxTheIdIsTheOneGettidGives()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            Assert.Skip("gettid is Linux's.");
+            return;
+        }
+
+        Assert.Equal((ulong)LinuxThreadIds.GetCurrent(), Thread.CurrentId);
+    }
+
+    [Fact]
     public void SleepingWaitsAtLeastThatLong()
     {
         var start = Stopwatch.GetTimestamp();

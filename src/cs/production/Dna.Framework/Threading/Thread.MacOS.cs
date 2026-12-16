@@ -26,16 +26,16 @@ public readonly partial struct Thread
         return id;
     }
 
-    [LibraryImport("libSystem.dylib", EntryPoint = "pthread_main_np")]
+    [LibraryImport(NativeLibraries.System, EntryPoint = "pthread_main_np")]
     private static safe partial int IsMainOnMacOS();
 
-    [LibraryImport("libSystem.dylib", EntryPoint = "pthread_attr_set_qos_class_np")]
+    [LibraryImport(NativeLibraries.System, EntryPoint = "pthread_attr_set_qos_class_np")]
     private static unsafe partial int SetQualityOfServiceOnMacOS(
         ThreadAttributes* attributes,
         uint qualityOfService,
         int relativePriority);
 
-    [LibraryImport("libSystem.dylib", EntryPoint = "pthread_threadid_np")]
+    [LibraryImport(NativeLibraries.System, EntryPoint = "pthread_threadid_np")]
     private static unsafe partial int GetThreadIdOnMacOS(
         nint thread,
         ulong* id);

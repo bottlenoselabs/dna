@@ -1,0 +1,101 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+using System.Reflection;
+using System.Runtime.InteropServices;
+
+namespace bottlenoselabs.Dna.Framework.Tests;
+
+public sealed class NativeLibraryTests
+{
+    private static readonly string[] _librariesOnMacOS =
+    [
+        NativeLibraries.C,
+        NativeLibraries.System,
+        NativeLibraries.ObjectiveC,
+        NativeLibraries.Metal,
+        NativeLibraries.Carbon,
+    ];
+
+    private static readonly string[] _librariesOnWindows =
+    [
+        NativeLibraries.Kernel32,
+        NativeLibraries.Advapi32,
+    ];
+
+    [Fact]
+    public void EveryFunctionIsFromALibraryInNativeLibraries()
+    {
+        var unknown = GetImports()
+            .Where(import => !_librariesOnMacOS.Contains(import.Library) && !_librariesOnWindows.Contains(import.Library))
+            .Select(import => $"{import.Library} {import.Function}");
+
+        Assert.Empty(unknown);
+    }
+
+    [Fact]
+    public void EveryFunctionCalledOnMacOSIsInAStandInForZeroCSharp()
+    {
+        var missing = new List<string>();
+        foreach (var import in GetImports().Where(import => _librariesOnMacOS.Contains(import.Library)))
+        {
+            var standIn = GetStandInFileName(import.Library);
+            var symbols = ReadSymbols(standIn);
+            if (!symbols.Contains("_" + import.Function))
+            {
+                missing.Add($"{import.Function} in Apple/{standIn}");
+            }
+        }
+
+        Assert.Empty(missing);
+    }
+
+    [Fact]
+    public void EveryLibraryCalledOnMacOSIsCalledDirectlyInNativeAot()
+    {
+        var targets = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Framework.targets"));
+        var missing = _librariesOnMacOS.Where(library => !targets.Contains($"<DirectPInvoke Include=\"{library}\" />", StringComparison.Ordinal));
+
+        Assert.Empty(missing);
+    }
+
+    private static List<(string Library, string Function)> GetImports()
+    {
+        var imports = new List<(string Library, string Function)>();
+        var flags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+        foreach (var type in typeof(NativeLibraries).Assembly.GetTypes())
+        {
+            foreach (var method in type.GetMethods(flags))
+            {
+                var import = method.GetCustomAttribute<DllImportAttribute>();
+                if (import != null)
+                {
+                    imports.Add((import.Value, import.EntryPoint ?? method.Name));
+                }
+            }
+        }
+
+        Assert.NotEmpty(imports);
+        return imports;
+    }
+
+    private static string GetStandInFileName(string library)
+    {
+        return library switch
+        {
+            NativeLibraries.ObjectiveC => "libobjc.tbd",
+            NativeLibraries.Metal => "Metal.tbd",
+            NativeLibraries.Carbon => "Carbon.tbd",
+            _ => "libSystem.tbd",
+        };
+    }
+
+    private static string[] ReadSymbols(string fileName)
+    {
+        var text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Apple", fileName));
+        var separators = new[] { ' ', ',', '[', ']', '\n', '\r', '\'' };
+        return text.Split(separators, StringSplitOptions.RemoveEmptyEntries)
+            .Where(word => word.StartsWith('_', StringComparison.Ordinal))
+            .ToArray();
+    }
+}

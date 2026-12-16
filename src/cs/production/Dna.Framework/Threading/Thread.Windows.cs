@@ -37,7 +37,7 @@ public readonly partial struct Thread
         return 0;
     }
 
-    [LibraryImport("kernel32.dll", EntryPoint = "CreateThread")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "CreateThread")]
     private static unsafe partial nint CreateThreadOnWindows(
         nint attributes,
         nuint stackSize,
@@ -46,23 +46,23 @@ public readonly partial struct Thread
         uint flags,
         uint* id);
 
-    [LibraryImport("kernel32.dll", EntryPoint = "WaitForSingleObject")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "WaitForSingleObject")]
     private static safe partial uint WaitForObjectOnWindows(
         nint handle,
         uint milliseconds);
 
-    [LibraryImport("kernel32.dll", EntryPoint = "CloseHandle")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "CloseHandle")]
     private static safe partial int CloseHandleOnWindows(nint handle);
 
-    [LibraryImport("kernel32.dll", EntryPoint = "GetLastError")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetLastError")]
     private static safe partial int GetLastErrorOnWindows();
 
-    [LibraryImport("kernel32.dll", EntryPoint = "Sleep")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "Sleep")]
     private static safe partial void SleepOnWindows(uint milliseconds);
 
-    [LibraryImport("kernel32.dll", EntryPoint = "SwitchToThread")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "SwitchToThread")]
     private static safe partial int YieldOnWindows();
 
-    [LibraryImport("kernel32.dll", EntryPoint = "GetCurrentThreadId")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetCurrentThreadId")]
     private static safe partial uint GetCurrentIdOnWindows();
 }

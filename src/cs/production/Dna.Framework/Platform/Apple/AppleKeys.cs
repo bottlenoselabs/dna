@@ -5,7 +5,6 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal static partial class AppleKeys
 {
-    private const string CarbonLibrary = "/System/Library/Frameworks/Carbon.framework/Carbon";
     private const int IsoKeyboard = 0x49534F20;
     private const int IsoSectionCode = 10;
     private const int GraveCode = 50;
@@ -117,9 +116,9 @@ internal static partial class AppleKeys
         return GetKeyboardLayoutType(GetKeyboardType()) == IsoKeyboard;
     }
 
-    [LibraryImport(CarbonLibrary, EntryPoint = "LMGetKbdType")]
+    [LibraryImport(NativeLibraries.Carbon, EntryPoint = "LMGetKbdType")]
     private static safe partial byte GetKeyboardType();
 
-    [LibraryImport(CarbonLibrary, EntryPoint = "KBGetLayoutType")]
+    [LibraryImport(NativeLibraries.Carbon, EntryPoint = "KBGetLayoutType")]
     private static safe partial int GetKeyboardLayoutType(short keyboardType);
 }

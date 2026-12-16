@@ -5,6 +5,6 @@ namespace bottlenoselabs.Dna.Framework;
 
 public partial struct CpuMemoryInfo
 {
-    [LibraryImport("libc", EntryPoint = "getpagesize")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "getpagesize")]
     private static safe partial int GetPageSizeOnUnix();
 }

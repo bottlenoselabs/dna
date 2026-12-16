@@ -43,6 +43,16 @@
     <RuntimeHostConfigurationOption Include="bottlenoselabs.Dna.Framework.IsEnabledChecks" Value="$(IsEnabledChecks)" Trim="true" />
   </ItemGroup>
 
+  <ItemGroup Condition=" '$(PublishAot)' == 'true' AND $([MSBuild]::IsOSPlatform('OSX')) ">
+    <DirectPInvoke Include="libc" />
+    <DirectPInvoke Include="/usr/lib/libSystem.B.dylib" />
+    <DirectPInvoke Include="/usr/lib/libobjc.A.dylib" />
+    <DirectPInvoke Include="/System/Library/Frameworks/Metal.framework/Metal" />
+    <DirectPInvoke Include="/System/Library/Frameworks/Carbon.framework/Carbon" />
+    <LinkerArg Include="-framework Metal" />
+    <LinkerArg Include="-framework Carbon" />
+  </ItemGroup>
+
   <ItemGroup>
     <CompilerVisibleProperty Include="IsEnabledChecks" />
     <CompilerVisibleProperty Include="ProjectDir" />

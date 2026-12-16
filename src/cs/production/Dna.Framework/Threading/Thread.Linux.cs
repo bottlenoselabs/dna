@@ -5,9 +5,18 @@ namespace bottlenoselabs.Dna.Framework;
 
 public readonly partial struct Thread
 {
-    [LibraryImport("libc", EntryPoint = "gettid")]
-    private static safe partial int GetCurrentIdOnLinux();
+    private const long GetThreadIdCallOnArm64 = 178;
+    private const long GetThreadIdCallOnX64 = 186;
 
-    [LibraryImport("libc", EntryPoint = "getpid")]
+    private static int GetCurrentIdOnLinux()
+    {
+        var call = RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? GetThreadIdCallOnArm64 : GetThreadIdCallOnX64;
+        return (int)SystemCallOnLinux(call);
+    }
+
+    [LibraryImport(NativeLibraries.C, EntryPoint = "syscall")]
+    private static safe partial long SystemCallOnLinux(long call);
+
+    [LibraryImport(NativeLibraries.C, EntryPoint = "getpid")]
     private static safe partial int GetProcessIdOnLinux();
 }

@@ -11,12 +11,12 @@ public sealed class InputTests : IDisposable
     public InputTests()
     {
         LogMessages.Capture();
-        Input.Reset();
+        Assert.False(Input.Initialize().IsError);
     }
 
     public void Dispose()
     {
-        Input.Reset();
+        Input.Shutdown();
         LogMessages.Release();
     }
 
@@ -187,6 +187,34 @@ public sealed class InputTests : IDisposable
     }
 
     [Fact]
+    public void InputEventsAreKeptInDnaMemory()
+    {
+        Input.Shutdown();
+        var liveCount = Memory.Allocator.LiveCount;
+
+        Assert.False(Input.Initialize().IsError);
+        var keptCount = Memory.Allocator.LiveCount;
+        Input.Shutdown();
+
+        Assert.True(keptCount > liveCount);
+        Assert.Equal(liveCount, Memory.Allocator.LiveCount);
+        Assert.False(Input.Initialize().IsError);
+    }
+
+    [Fact]
+    public void AnEventBeforeTheInputIsInitializedIsAProblem()
+    {
+        Input.Shutdown();
+
+        Input.SetKey(Key.A, true);
+        Input.BeginFrame();
+
+        Assert.False(Input.PollEvent(out _));
+        Assert.Contains("before the platform was initialized", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+        Assert.False(Input.Initialize().IsError);
+    }
+
+    [Fact]
     public void EveryKeyIsItsOwn()
     {
         var keys = Enum.GetValues<Key>().Where(static key => key != Key.None).ToArray();
@@ -207,7 +235,7 @@ public sealed class InputTests : IDisposable
     {
         Input.SetKey(Key.W, true);
         Input.SetMouseButton(MouseButton.Left, true);
-        for (var i = 0; i < InputEventBuffer.Length; i++)
+        for (var i = 0; i < InputQueue.Capacity; i++)
         {
             Input.RepeatKey(Key.W);
         }
@@ -232,7 +260,7 @@ public sealed class InputTests : IDisposable
             count++;
         }
 
-        Assert.Equal(InputEventBuffer.Length, count);
+        Assert.Equal(InputQueue.Capacity, count);
         Assert.Equal(InputEventType.KeyUp, beforeLast.Type);
         Assert.Equal(Key.W, beforeLast.Key);
         Assert.Equal(InputEventType.MouseButtonUp, last.Type);
@@ -241,7 +269,7 @@ public sealed class InputTests : IDisposable
     [Fact]
     public void AKeyWhosePressWasLostWorksAgainLater()
     {
-        for (var i = 0; i < InputEventBuffer.Length; i++)
+        for (var i = 0; i < InputQueue.Capacity; i++)
         {
             Input.SetKey(Key.B, (i & 1) == 0);
         }
