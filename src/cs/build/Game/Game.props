@@ -1,6 +1,7 @@
 <Project>
 
   <PropertyGroup>
+    <_DnaIsGame>true</_DnaIsGame>
     <OutputType>Exe</OutputType>
   </PropertyGroup>
 

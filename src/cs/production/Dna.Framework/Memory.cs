@@ -199,7 +199,7 @@ public static partial class Memory
 
     internal static ref MemoryThreadState GetThread()
     {
-        var threadId = Threads.CurrentId;
+        var threadId = Thread.CurrentId;
         ref var memory = ref State;
         ref var thread = ref Unsafe.NullRef<MemoryThreadState>();
         memory.ThreadsLock.Enter();

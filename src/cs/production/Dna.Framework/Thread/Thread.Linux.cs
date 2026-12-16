@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static partial class Threads
+public readonly partial struct Thread
 {
     [LibraryImport("libc", EntryPoint = "gettid")]
     private static safe partial int GetCurrentIdOnLinux();

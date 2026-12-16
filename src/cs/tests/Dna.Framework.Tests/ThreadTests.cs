@@ -5,7 +5,7 @@ using System.Diagnostics;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-public sealed unsafe class ThreadsTests
+public sealed unsafe class ThreadTests
 {
     private const int CountPerThread = 20000;
 
@@ -18,13 +18,13 @@ public sealed unsafe class ThreadsTests
     public void AFunctionRunsOnAThreadOfItsOwn()
     {
         _startedThreadId = 0;
-        var thread = Threads.Start(&RecordThread);
+        var thread = Thread.Start(&RecordThread);
 
         Assert.False(thread.IsError);
-        Threads.Join(thread.Value);
+        thread.Value.Join();
         Assert.NotEqual(0UL, _startedThreadId);
-        Assert.NotEqual(Threads.CurrentId, _startedThreadId);
-        Assert.Equal(Threads.CurrentId, Threads.CurrentId);
+        Assert.NotEqual(Thread.CurrentId, _startedThreadId);
+        Assert.Equal(Thread.CurrentId, Thread.CurrentId);
         Assert.False(_isStartedThreadMain);
     }
 
@@ -33,7 +33,7 @@ public sealed unsafe class ThreadsTests
     {
         var start = Stopwatch.GetTimestamp();
 
-        Threads.Sleep(20);
+        Thread.Sleep(20);
 
         Assert.True(Stopwatch.GetElapsedTime(start).TotalMilliseconds >= 19);
     }
@@ -42,12 +42,12 @@ public sealed unsafe class ThreadsTests
     public void ALockKeepsThreadsApart()
     {
         _count = 0;
-        var first = Threads.Start(&CountUnderLock);
-        var second = Threads.Start(&CountUnderLock);
+        var first = Thread.Start(&CountUnderLock);
+        var second = Thread.Start(&CountUnderLock);
 
         CountUnderLock();
-        Threads.Join(first.Value);
-        Threads.Join(second.Value);
+        first.Value.Join();
+        second.Value.Join();
 
         Assert.Equal(3 * CountPerThread, _count);
     }
@@ -68,8 +68,8 @@ public sealed unsafe class ThreadsTests
 
     private static void RecordThread()
     {
-        _startedThreadId = Threads.CurrentId;
-        _isStartedThreadMain = (OperatingSystem.IsMacOS() || OperatingSystem.IsLinux()) && Threads.IsMain;
+        _startedThreadId = Thread.CurrentId;
+        _isStartedThreadMain = (OperatingSystem.IsMacOS() || OperatingSystem.IsLinux()) && Thread.IsMain;
     }
 
     private static void CountUnderLock()

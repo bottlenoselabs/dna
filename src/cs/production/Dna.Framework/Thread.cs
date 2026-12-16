@@ -5,7 +5,7 @@ using System.Runtime.Versioning;
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static partial class Threads
+public readonly partial struct Thread
 {
     private const long NanosecondsPerMillisecond = 1_000_000;
     private const long NanosecondsPerSecond = 1_000_000_000;
@@ -13,6 +13,13 @@ internal static partial class Threads
 
     [ThreadStatic]
     private static ulong _currentId;
+
+    private readonly nint _value;
+
+    private Thread(nint value)
+    {
+        _value = value;
+    }
 
     public static ulong CurrentId
     {
@@ -31,7 +38,7 @@ internal static partial class Threads
     [SupportedOSPlatform("linux")]
     public static bool IsMain => OperatingSystem.IsMacOS() ? IsMainOnMacOS() != 0 : GetCurrentIdOnLinux() == GetProcessIdOnLinux();
 
-    public static Result<SystemThread> Start(delegate*<void> function)
+    internal static Result<Thread> Start(delegate*<void> function)
     {
         var result = OperatingSystem.IsWindows()
             ? StartOnWindows(function, out var thread)
@@ -41,21 +48,21 @@ internal static partial class Threads
             return Error.Create(ErrorCode.NativeFunctionFailed, "A thread couldn't be started: the system gave error {0}."u8, result);
         }
 
-        return new SystemThread(thread);
+        return new Thread(thread);
     }
 
-    public static void Join(SystemThread thread)
+    internal void Join()
     {
         if (OperatingSystem.IsWindows())
         {
-            JoinOnWindows(thread.Value);
+            JoinOnWindows(_value);
             return;
         }
 
-        _ = JoinOnUnix(thread.Value, 0);
+        _ = JoinOnUnix(_value, 0);
     }
 
-    public static void Sleep(int milliseconds)
+    internal static void Sleep(int milliseconds)
     {
         if (milliseconds <= 0)
         {
@@ -77,7 +84,7 @@ internal static partial class Threads
         SleepOnUnix(time);
     }
 
-    public static void Yield()
+    internal static void Yield()
     {
         if (OperatingSystem.IsWindows())
         {

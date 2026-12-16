@@ -38,7 +38,7 @@ internal static class AppKit
 
     public static Result Initialize()
     {
-        if (OperatingSystem.IsMacOS() && !Threads.IsMain)
+        if (OperatingSystem.IsMacOS() && !Thread.IsMain)
         {
             return new Error(ErrorCode.NotSupported, "macOS only allows windows on the thread that the program starts on."u8);
         }
@@ -112,7 +112,7 @@ internal static class AppKit
     {
         _runGame = run;
         _isGameDone = false;
-        var thread = Threads.Start(&RunGameThread);
+        var thread = Thread.Start(&RunGameThread);
         if (thread.IsError)
         {
             return false;
@@ -126,7 +126,7 @@ internal static class AppKit
             ObjectiveC.PopAutoreleasePool(pool);
         }
 
-        Threads.Join(thread.Value);
+        thread.Value.Join();
         return true;
     }
 

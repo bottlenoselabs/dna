@@ -1,5 +1,9 @@
 <Project>
 
+  <ItemGroup>
+    <Using Remove="System.Threading" />
+  </ItemGroup>
+
   <PropertyGroup Condition=" '$(GameAssetsDirectory)' != '' ">
     <_GameAssetsRawDirectory>$(GameAssetsDirectory)/Raw</_GameAssetsRawDirectory>
     <_GameAssetsCookedDirectory>$(GameAssetsDirectory)/Cooked</_GameAssetsCookedDirectory>

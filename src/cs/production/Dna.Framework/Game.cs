@@ -319,7 +319,7 @@ public static class Game
         var elapsed = (int)Stopwatch.GetElapsedTime(_frameTimestamp).TotalMilliseconds;
         if (elapsed < milliseconds)
         {
-            Threads.Sleep(milliseconds - elapsed);
+            Thread.Sleep(milliseconds - elapsed);
         }
     }
 

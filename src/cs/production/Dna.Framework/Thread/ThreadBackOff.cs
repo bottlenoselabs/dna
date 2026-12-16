@@ -21,10 +21,10 @@ internal struct ThreadBackOff
 
         if (_waitCount <= RetryCount + YieldCount)
         {
-            Threads.Yield();
+            Thread.Yield();
             return;
         }
 
-        Threads.Sleep(SleepMilliseconds);
+        Thread.Sleep(SleepMilliseconds);
     }
 }
