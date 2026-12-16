@@ -27,4 +27,12 @@ internal struct MemoryState
     public MemoryAllocator FramesAllocator;
     public MemoryHeap Heap;
     public MemoryFrame FrameAllocator;
+
+    public readonly ref MemoryThreadState GetThread(int index)
+    {
+        unsafe
+        {
+            return ref Threads[index];
+        }
+    }
 }

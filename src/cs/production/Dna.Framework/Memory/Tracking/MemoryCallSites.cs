@@ -65,11 +65,11 @@ internal struct MemoryCallSites
                 line = 0;
                 return false;
             }
-
-            var entry = _entries + _entryIndexes[id];
-            file = new ReadOnlySpan<byte>(_files + entry->FileOffset, entry->FileLength);
-            line = entry->Line;
         }
+
+        ref var entry = ref GetEntry(GetEntryIndex(id));
+        file = GetFileBytes(entry.FileOffset, entry.FileLength);
+        line = entry.Line;
         return true;
     }
 
@@ -82,18 +82,15 @@ internal struct MemoryCallSites
         var index = hash & mask;
         while (true)
         {
-            var entry = _entries + index;
-            unsafe
+            ref var entry = ref GetEntry(index);
+            if (Volatile.Read(ref entry.IsReady) == 0)
             {
-                if (Volatile.Read(ref entry->IsReady) == 0)
-                {
-                    return 0;
-                }
+                return 0;
+            }
 
-                if (entry->Hash == hash && entry->Line == line && new ReadOnlySpan<byte>(_files + entry->FileOffset, entry->FileLength).SequenceEqual(path))
-                {
-                    return entry->Id;
-                }
+            if (entry.Hash == hash && entry.Line == line && GetFileBytes(entry.FileOffset, entry.FileLength).SequenceEqual(path))
+            {
+                return entry.Id;
             }
 
             index = (index + 1) & mask;
@@ -112,32 +109,47 @@ internal struct MemoryCallSites
 
         const int mask = EntryCapacity - 1;
         var index = hash & mask;
-        unsafe
+        while (GetEntry(index).IsReady != 0)
         {
-            while (_entries[index].IsReady != 0)
-            {
-                index = (index + 1) & mask;
-            }
+            index = (index + 1) & mask;
+        }
 
-            path.CopyTo(new Span<byte>(_files + _filesUsed, path.Length));
-        }
+        path.CopyTo(GetFileBytes(_filesUsed, path.Length));
         var id = _count;
-        var entry = _entries + index;
-        unsafe
-        {
-            entry->Hash = hash;
-            entry->Line = line;
-            entry->Id = id;
-            entry->FileOffset = _filesUsed;
-            entry->FileLength = path.Length;
-        }
+        ref var entry = ref GetEntry(index);
+        entry.Hash = hash;
+        entry.Line = line;
+        entry.Id = id;
+        entry.FileOffset = _filesUsed;
+        entry.FileLength = path.Length;
         _filesUsed += path.Length;
-        unsafe
-        {
-            _entryIndexes[id] = index;
-            Volatile.Write(ref entry->IsReady, 1);
-        }
+        GetEntryIndex(id) = index;
+        Volatile.Write(ref entry.IsReady, 1);
         Volatile.Write(ref _count, id + 1);
         return id;
+    }
+
+    private readonly ref MemoryCallSiteEntry GetEntry(int index)
+    {
+        unsafe
+        {
+            return ref _entries[index];
+        }
+    }
+
+    private readonly ref int GetEntryIndex(int id)
+    {
+        unsafe
+        {
+            return ref _entryIndexes[id];
+        }
+    }
+
+    private readonly Span<byte> GetFileBytes(int offset, int length)
+    {
+        unsafe
+        {
+            return new Span<byte>(_files + offset, length);
+        }
     }
 }

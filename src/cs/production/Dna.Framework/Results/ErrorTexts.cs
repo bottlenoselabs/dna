@@ -13,11 +13,9 @@ internal static class ErrorTexts
     public static ErrorThreadTexts* BeginWrite(out long sequence, out Span<byte> destination)
     {
         var texts = GetCurrent();
-        unsafe
-        {
-            sequence = texts->LastSequence + 1;
-            texts->LastSequence = sequence;
-        }
+        ref var current = ref GetTexts(texts);
+        sequence = current.LastSequence + 1;
+        current.LastSequence = sequence;
         ref var entry = ref GetEntry(texts, sequence);
         Volatile.Write(ref entry.Sequence, Writing);
         destination = entry.Bytes;
@@ -101,9 +99,14 @@ internal static class ErrorTexts
 
     private static ref ErrorTextEntry GetEntry(ErrorThreadTexts* texts, long sequence)
     {
+        return ref GetTexts(texts).Entries[(int)(sequence % ErrorTextEntries.Length)];
+    }
+
+    private static ref ErrorThreadTexts GetTexts(ErrorThreadTexts* texts)
+    {
         unsafe
         {
-            return ref texts->Entries[(int)(sequence % ErrorTextEntries.Length)];
+            return ref *texts;
         }
     }
 }

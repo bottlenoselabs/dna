@@ -75,22 +75,16 @@ public readonly struct StringDynamic : IEquatable<StringDynamic>, IUtf8SpanForma
             return default;
         }
 
-        var state = (StringDynamicState*)header.Address;
-        unsafe
-        {
-            state->Header = header;
-            state->Data = data;
-            state->Length = 0;
-        }
-        return new StringDynamic(allocator, state);
+        ref var state = ref header.GetRef<StringDynamicState>(0);
+        state.Header = header;
+        state.Data = data;
+        state.Length = 0;
+        return new StringDynamic(allocator, (StringDynamicState*)header.Address);
     }
 
     public ReadOnlySpan<byte> AsUtf8()
     {
-        unsafe
-        {
-            return new ReadOnlySpan<byte>(State.Data.Address, State.Length);
-        }
+        return State.Data.Bytes[..State.Length];
     }
 
     public void Clear()
@@ -214,10 +208,7 @@ public readonly struct StringDynamic : IEquatable<StringDynamic>, IUtf8SpanForma
             return false;
         }
 
-        unsafe
-        {
-            new ReadOnlySpan<byte>(state.Data.Address, state.Length).CopyTo(data.Bytes);
-        }
+        state.Data.Bytes[..state.Length].CopyTo(data.Bytes);
         if (state.Data.Address != original.Address)
         {
             _allocator.Free(state.Data);
@@ -261,10 +252,7 @@ public readonly struct StringDynamic : IEquatable<StringDynamic>, IUtf8SpanForma
 
     private Span<byte> GetFree()
     {
-        unsafe
-        {
-            return new Span<byte>(State.Data.Address + State.Length, State.Data.Length - State.Length);
-        }
+        return State.Data.Bytes[State.Length..];
     }
 
     private bool Advance(int length, bool isWhole)

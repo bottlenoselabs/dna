@@ -12,6 +12,17 @@ internal readonly struct MemoryCallSiteCounts
         _counts = counts;
     }
 
+    private Span<int> Counts
+    {
+        get
+        {
+            unsafe
+            {
+                return new Span<int>(_counts, MemoryCallSites.MaximumCount);
+            }
+        }
+    }
+
     public static MemoryCallSiteCounts Create()
     {
         unsafe
@@ -24,10 +35,7 @@ internal readonly struct MemoryCallSiteCounts
     {
         if ((uint)callSite < MemoryCallSites.MaximumCount)
         {
-            unsafe
-            {
-                _counts[callSite]++;
-            }
+            Counts[callSite]++;
         }
     }
 
@@ -37,20 +45,14 @@ internal readonly struct MemoryCallSiteCounts
         var largest = 0;
         for (var i = 0; i < MemoryCallSites.MaximumCount; i++)
         {
-            unsafe
+            if (Counts[i] > largest)
             {
-                if (_counts[i] > largest)
-                {
-                    largest = _counts[i];
-                    callSite = i;
-                }
+                largest = Counts[i];
+                callSite = i;
             }
         }
 
-        unsafe
-        {
-            _counts[callSite] = 0;
-        }
+        Counts[callSite] = 0;
         return largest;
     }
 

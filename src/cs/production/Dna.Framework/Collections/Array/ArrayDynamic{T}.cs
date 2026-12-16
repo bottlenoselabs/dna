@@ -115,7 +115,7 @@ public readonly struct ArrayDynamic<T>
 
     public ArrayIterator<T> GetEnumerator()
     {
-        return new ArrayIterator<T>((T*)State.Data.Address, State.Count);
+        return new ArrayIterator<T>(ArrayFunctions.GetItems<T>(State));
     }
 
     public void Destroy()

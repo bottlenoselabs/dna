@@ -46,10 +46,7 @@ public static partial class Memory
         var available = 0L;
         for (var i = 0; i < threadCount; i++)
         {
-            unsafe
-            {
-                available += Math.Min(Volatile.Read(ref memory.Threads[i].EventCount), capacity);
-            }
+            available += Math.Min(Volatile.Read(ref memory.GetThread(i).EventCount), capacity);
         }
 
         if (available == 0 || destination.IsEmpty)
@@ -64,19 +61,16 @@ public static partial class Memory
         var count = 0;
         for (var i = 0; i < threadCount; i++)
         {
-            unsafe
-            {
-                ref var thread = ref memory.Threads[i];
-                var written = Volatile.Read(ref thread.EventCount);
-                var ring = new ReadOnlySpan<MemoryEvent>((void*)thread.Events, capacity);
-                var first = Math.Max(0, written - capacity);
-                var length = (int)Math.Min(written - first, events.Length - count);
-                var start = (int)(first % capacity);
-                var firstPart = Math.Min(length, capacity - start);
-                ring.Slice(start, firstPart).CopyTo(events[count..]);
-                ring[..(length - firstPart)].CopyTo(events[(count + firstPart)..]);
-                count += length;
-            }
+            ref var thread = ref memory.GetThread(i);
+            var written = Volatile.Read(ref thread.EventCount);
+            var ring = thread.GetEvents(capacity);
+            var first = Math.Max(0, written - capacity);
+            var length = (int)Math.Min(written - first, events.Length - count);
+            var start = (int)(first % capacity);
+            var firstPart = Math.Min(length, capacity - start);
+            ring.Slice(start, firstPart).CopyTo(events[count..]);
+            ring[..(length - firstPart)].CopyTo(events[(count + firstPart)..]);
+            count += length;
         }
 
         events = events[..count];

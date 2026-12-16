@@ -42,7 +42,6 @@ public readonly struct HashMap<TKey, TValue, THashKey>
         }
     }
 
-    private HashMapEntry<TKey, TValue>* Entries => (HashMapEntry<TKey, TValue>*)State.Data.Address;
 
     public bool Set(
         in TKey key,
@@ -53,10 +52,7 @@ public readonly struct HashMap<TKey, TValue, THashKey>
         var hash = HashMapFunctions.Mix(THashKey.GetHash(addedKey));
         if (Find(addedKey, hash, out var slot))
         {
-            unsafe
-            {
-                Entries[slot].Value = addedValue;
-            }
+            GetEntry(slot).Value = addedValue;
             return true;
         }
 
@@ -93,10 +89,7 @@ public readonly struct HashMap<TKey, TValue, THashKey>
     {
         if (Find(key, HashMapFunctions.Mix(THashKey.GetHash(key)), out var slot))
         {
-            unsafe
-            {
-                value = Entries[slot].Value;
-            }
+            value = GetEntry(slot).Value;
             return true;
         }
 
@@ -108,10 +101,7 @@ public readonly struct HashMap<TKey, TValue, THashKey>
     {
         if (Find(key, HashMapFunctions.Mix(THashKey.GetHash(key)), out var slot))
         {
-            unsafe
-            {
-                return ref Entries[slot].Value;
-            }
+            return ref GetEntry(slot).Value;
         }
 
         return ref Unsafe.NullRef<TValue>();
@@ -130,34 +120,27 @@ public readonly struct HashMap<TKey, TValue, THashKey>
         }
 
         ref var state = ref State;
-        var entries = Entries;
         var mask = state.Capacity - 1;
         var next = slot;
         while (true)
         {
             next = (next + 1) & mask;
-            unsafe
+            ref var entry = ref GetEntry(next);
+            if (!entry.IsFull)
             {
-                ref var entry = ref entries[next];
-                if (!entry.IsFull)
-                {
-                    break;
-                }
+                break;
+            }
 
-                var home = (int)(entry.Hash & (uint)mask);
-                var isBetween = slot <= next ? slot < home && home <= next : slot < home || home <= next;
-                if (!isBetween)
-                {
-                    entries[slot] = entry;
-                    slot = next;
-                }
+            var home = (int)(entry.Hash & (uint)mask);
+            var isBetween = slot <= next ? slot < home && home <= next : slot < home || home <= next;
+            if (!isBetween)
+            {
+                GetEntry(slot) = entry;
+                slot = next;
             }
         }
 
-        unsafe
-        {
-            entries[slot] = default;
-        }
+        GetEntry(slot) = default;
         state.Count--;
         return true;
     }
@@ -180,21 +163,17 @@ public readonly struct HashMap<TKey, TValue, THashKey>
         }
 
         var old = state.Data;
-        var oldEntries = (HashMapEntry<TKey, TValue>*)old.Address;
         var oldCapacity = state.Capacity;
         state.Data = data;
         state.Capacity = slots;
         state.Count = 0;
         for (var i = 0; i < oldCapacity; i++)
         {
-            unsafe
+            ref var entry = ref old.GetRef<HashMapEntry<TKey, TValue>>(i);
+            if (entry.IsFull)
             {
-                ref var entry = ref oldEntries[i];
-                if (entry.IsFull)
-                {
-                    _ = Find(entry.Key, entry.Hash, out var slot);
-                    Insert(slot, entry.Key, entry.Value, entry.Hash);
-                }
+                _ = Find(entry.Key, entry.Hash, out var slot);
+                Insert(slot, entry.Key, entry.Value, entry.Hash);
             }
         }
 
@@ -210,7 +189,7 @@ public readonly struct HashMap<TKey, TValue, THashKey>
 
     public HashMapIterator<TKey, TValue> GetEnumerator()
     {
-        return new HashMapIterator<TKey, TValue>(State.Data.Address, State.Capacity);
+        return new HashMapIterator<TKey, TValue>(State.Data.AsSpan<HashMapEntry<TKey, TValue>>()[..State.Capacity]);
     }
 
     public void Destroy()
@@ -228,23 +207,19 @@ public readonly struct HashMap<TKey, TValue, THashKey>
         uint hash,
         out int slot)
     {
-        var entries = Entries;
         var mask = State.Capacity - 1;
         slot = (int)(hash & (uint)mask);
         while (true)
         {
-            unsafe
+            ref var entry = ref GetEntry(slot);
+            if (!entry.IsFull)
             {
-                ref var entry = ref entries[slot];
-                if (!entry.IsFull)
-                {
-                    return false;
-                }
+                return false;
+            }
 
-                if (entry.Hash == hash && THashKey.AreEqual(entry.Key, key))
-                {
-                    return true;
-                }
+            if (entry.Hash == hash && THashKey.AreEqual(entry.Key, key))
+            {
+                return true;
             }
 
             slot = (slot + 1) & mask;
@@ -257,14 +232,16 @@ public readonly struct HashMap<TKey, TValue, THashKey>
         in TValue value,
         uint hash)
     {
-        unsafe
-        {
-            ref var entry = ref Entries[slot];
-            entry.Key = key;
-            entry.Value = value;
-            entry.Hash = hash;
-            entry.IsFull = true;
-        }
+        ref var entry = ref GetEntry(slot);
+        entry.Key = key;
+        entry.Value = value;
+        entry.Hash = hash;
+        entry.IsFull = true;
         State.Count++;
+    }
+
+    private ref HashMapEntry<TKey, TValue> GetEntry(int slot)
+    {
+        return ref State.Data.GetRef<HashMapEntry<TKey, TValue>>(slot);
     }
 }

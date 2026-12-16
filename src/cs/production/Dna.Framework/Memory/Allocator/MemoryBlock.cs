@@ -50,6 +50,21 @@ public readonly struct MemoryBlock
         }
     }
 
+    internal ref T GetRef<T>(int index)
+        where T : unmanaged
+    {
+        if (Checks.IsEnabled && (uint)index >= (uint)(_length / sizeof(T)))
+        {
+            Checks.Fail("A block of {0} bytes was asked for item {1}, which isn't in it."u8, _length, index);
+            return ref Unsafe.NullRef<T>();
+        }
+
+        unsafe
+        {
+            return ref ((T*)_address)[index];
+        }
+    }
+
     private void CheckFrame()
     {
         var frame = Volatile.Read(ref MemoryRegistryFunctions.GetState().Frame);

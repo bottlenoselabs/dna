@@ -223,17 +223,14 @@ internal static class MemoryAllocatorFunctions
         }
 
         var count = thread.EventCount;
-        unsafe
-        {
-            ((MemoryEvent*)thread.Events)[count % memory.EventCapacity] = new MemoryEvent(
-                Stopwatch.GetTimestamp(),
-                Volatile.Read(ref memory.Frame),
-                size,
-                allocatorId,
-                callSite,
-                thread.Index,
-                kind);
-        }
+        thread.GetEvent(count % memory.EventCapacity) = new MemoryEvent(
+            Stopwatch.GetTimestamp(),
+            Volatile.Read(ref memory.Frame),
+            size,
+            allocatorId,
+            callSite,
+            thread.Index,
+            kind);
         Volatile.Write(ref thread.EventCount, count + 1);
     }
 

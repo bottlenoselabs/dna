@@ -39,7 +39,7 @@ public readonly struct StringFixed : IEquatable<StringFixed>, IUtf8SpanFormattab
         }
     }
 
-    private byte* Bytes => State.Block.Address + sizeof(StringFixedState);
+    private Span<byte> Bytes => State.Block.Bytes[sizeof(StringFixedState)..];
 
     public static bool operator ==(in StringFixed left, in StringFixed right)
     {
@@ -68,21 +68,15 @@ public readonly struct StringFixed : IEquatable<StringFixed>, IUtf8SpanFormattab
             return default;
         }
 
-        var state = (StringFixedState*)block.Address;
-        unsafe
-        {
-            state->Block = block;
-            state->Length = 0;
-        }
-        return new StringFixed(allocator, state);
+        ref var state = ref block.GetRef<StringFixedState>(0);
+        state.Block = block;
+        state.Length = 0;
+        return new StringFixed(allocator, (StringFixedState*)block.Address);
     }
 
     public ReadOnlySpan<byte> AsUtf8()
     {
-        unsafe
-        {
-            return new ReadOnlySpan<byte>(Bytes, State.Length);
-        }
+        return Bytes[..State.Length];
     }
 
     public void Clear()
@@ -197,10 +191,7 @@ public readonly struct StringFixed : IEquatable<StringFixed>, IUtf8SpanFormattab
 
     private Span<byte> GetFree()
     {
-        unsafe
-        {
-            return new Span<byte>(Bytes + State.Length, Capacity - State.Length);
-        }
+        return Bytes[State.Length..];
     }
 
     private bool Advance(int length, bool isWhole)

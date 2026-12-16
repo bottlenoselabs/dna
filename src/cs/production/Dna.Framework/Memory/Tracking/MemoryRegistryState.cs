@@ -11,4 +11,12 @@ internal struct MemoryRegistryState
     public HandleTable<MemoryAllocatorState> Allocators;
     public MemoryCallSites CallSites;
     public MemoryLiveBlockShards LiveBlocks;
+
+    public readonly ref MemoryState GetState()
+    {
+        unsafe
+        {
+            return ref *State;
+        }
+    }
 }

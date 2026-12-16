@@ -29,24 +29,21 @@ internal struct MemoryLiveBlockShard
         var firstRemoved = -1;
         while (true)
         {
-            var entry = Entries + index;
-            unsafe
+            ref var entry = ref GetEntry(index);
+            if (entry.Address == address)
             {
-                if (entry->Address == address)
-                {
-                    entry->AllocatorId = allocatorId;
-                    entry->CallSite = callSite;
-                    return;
-                }
+                entry.AllocatorId = allocatorId;
+                entry.CallSite = callSite;
+                return;
+            }
 
-                if (entry->Address == MemoryLiveBlock.Removed && firstRemoved < 0)
-                {
-                    firstRemoved = index;
-                }
-                else if (entry->Address == MemoryLiveBlock.Empty)
-                {
-                    break;
-                }
+            if (entry.Address == MemoryLiveBlock.Removed && firstRemoved < 0)
+            {
+                firstRemoved = index;
+            }
+            else if (entry.Address == MemoryLiveBlock.Empty)
+            {
+                break;
             }
 
             index = (index + 1) & mask;
@@ -58,15 +55,12 @@ internal struct MemoryLiveBlockShard
             RemovedCount--;
         }
 
-        unsafe
+        GetEntry(index) = new MemoryLiveBlock
         {
-            Entries[index] = new MemoryLiveBlock
-            {
-                Address = address,
-                AllocatorId = allocatorId,
-                CallSite = callSite
-            };
-        }
+            Address = address,
+            AllocatorId = allocatorId,
+            CallSite = callSite
+        };
         Count++;
     }
 
@@ -81,26 +75,23 @@ internal struct MemoryLiveBlockShard
         var index = Hash(address) & mask;
         while (true)
         {
-            var entry = Entries + index;
-            unsafe
+            ref var entry = ref GetEntry(index);
+            if (entry.Address == MemoryLiveBlock.Empty)
             {
-                if (entry->Address == MemoryLiveBlock.Empty)
+                return false;
+            }
+
+            if (entry.Address == address)
+            {
+                if (entry.AllocatorId != allocatorId)
                 {
                     return false;
                 }
 
-                if (entry->Address == address)
-                {
-                    if (entry->AllocatorId != allocatorId)
-                    {
-                        return false;
-                    }
-
-                    entry->Address = MemoryLiveBlock.Removed;
-                    Count--;
-                    RemovedCount++;
-                    return true;
-                }
+                entry.Address = MemoryLiveBlock.Removed;
+                Count--;
+                RemovedCount++;
+                return true;
             }
 
             index = (index + 1) & mask;
@@ -112,16 +103,13 @@ internal struct MemoryLiveBlockShard
         var removed = 0;
         for (var i = 0; i < Capacity && Count > 0; i++)
         {
-            var entry = Entries + i;
-            unsafe
+            ref var entry = ref GetEntry(i);
+            if (entry.Address is not MemoryLiveBlock.Empty and not MemoryLiveBlock.Removed && entry.AllocatorId == allocatorId)
             {
-                if (entry->Address is not MemoryLiveBlock.Empty and not MemoryLiveBlock.Removed && entry->AllocatorId == allocatorId)
-                {
-                    entry->Address = MemoryLiveBlock.Removed;
-                    Count--;
-                    RemovedCount++;
-                    removed++;
-                }
+                entry.Address = MemoryLiveBlock.Removed;
+                Count--;
+                RemovedCount++;
+                removed++;
             }
         }
 
@@ -165,6 +153,14 @@ internal struct MemoryLiveBlockShard
             {
                 NativeMemory.Free(old);
             }
+        }
+    }
+
+    public readonly ref MemoryLiveBlock GetEntry(int index)
+    {
+        unsafe
+        {
+            return ref Entries[index];
         }
     }
 }

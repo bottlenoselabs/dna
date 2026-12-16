@@ -7,14 +7,14 @@ namespace bottlenoselabs.Dna.Framework;
 public ref struct QueueIterator<T>
     where T : unmanaged
 {
-    private readonly T* _items;
+    private readonly Span<T> _items;
     private readonly int _capacity;
     private readonly int _head;
     private readonly int _count;
     private int _index;
 
     internal QueueIterator(
-        T* items,
+        Span<T> items,
         int capacity,
         int head,
         int count)
@@ -31,10 +31,7 @@ public ref struct QueueIterator<T>
         get
         {
             var slot = _head + _index;
-            unsafe
-            {
-                return ref _items[slot >= _capacity ? slot - _capacity : slot];
-            }
+            return ref _items[slot >= _capacity ? slot - _capacity : slot];
         }
     }
 

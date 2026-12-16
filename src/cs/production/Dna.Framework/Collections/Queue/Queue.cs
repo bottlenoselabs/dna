@@ -33,15 +33,12 @@ public static class Queue
             return default;
         }
 
-        var state = (QueueState*)header.Address;
-        unsafe
-        {
-            state->Header = header;
-            state->Data = data;
-            state->Head = 0;
-            state->Count = 0;
-            state->Capacity = capacity;
-        }
-        return new Queue<T>(allocator, state);
+        ref var state = ref header.GetRef<QueueState>(0);
+        state.Header = header;
+        state.Data = data;
+        state.Head = 0;
+        state.Count = 0;
+        state.Capacity = capacity;
+        return new Queue<T>(allocator, (QueueState*)header.Address);
     }
 }

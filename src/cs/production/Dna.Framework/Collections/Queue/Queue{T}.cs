@@ -40,7 +40,7 @@ public readonly struct Queue<T>
         }
     }
 
-    private T* Items => (T*)State.Data.Address;
+    private Span<T> Items => State.Data.AsSpan<T>();
 
     public bool Enqueue(in T item)
     {
@@ -51,10 +51,7 @@ public readonly struct Queue<T>
         }
 
         ref var state = ref State;
-        unsafe
-        {
-            Items[GetSlot(state, state.Count)] = added;
-        }
+        state.Data.GetRef<T>(GetSlot(state, state.Count)) = added;
         state.Count++;
         return true;
     }
@@ -68,13 +65,10 @@ public readonly struct Queue<T>
         }
 
         ref var state = ref State;
-        unsafe
-        {
-            var item = Items[state.Head];
-            state.Head = GetSlot(state, 1);
-            state.Count--;
-            return item;
-        }
+        var item = state.Data.GetRef<T>(state.Head);
+        state.Head = GetSlot(state, 1);
+        state.Count--;
+        return item;
     }
 
     public ref T Peek()
@@ -84,10 +78,8 @@ public readonly struct Queue<T>
             Checks.Fail("An empty Queue was peeked at."u8);
         }
 
-        unsafe
-        {
-            return ref Items[State.Head];
-        }
+        ref var state = ref State;
+        return ref state.Data.GetRef<T>(state.Head);
     }
 
     public bool Reserve(int capacity)
@@ -107,13 +99,10 @@ public readonly struct Queue<T>
         }
 
         var items = data.AsSpan<T>();
-        unsafe
-        {
-            var all = new Span<T>(state.Data.Address, state.Capacity);
-            var first = Math.Min(state.Count, state.Capacity - state.Head);
-            all.Slice(state.Head, first).CopyTo(items);
-            all[..(state.Count - first)].CopyTo(items[first..]);
-        }
+        var all = state.Data.AsSpan<T>();
+        var first = Math.Min(state.Count, state.Capacity - state.Head);
+        all.Slice(state.Head, first).CopyTo(items);
+        all[..(state.Count - first)].CopyTo(items[first..]);
         _allocator.Free(state.Data);
         state.Data = data;
         state.Head = 0;

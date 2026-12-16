@@ -46,14 +46,11 @@ public static class HashMap
             return default;
         }
 
-        var state = (HashMapState*)header.Address;
-        unsafe
-        {
-            state->Header = header;
-            state->Data = data;
-            state->Count = 0;
-            state->Capacity = slots;
-        }
-        return new HashMap<TKey, TValue, THashKey>(allocator, state);
+        ref var state = ref header.GetRef<HashMapState>(0);
+        state.Header = header;
+        state.Data = data;
+        state.Count = 0;
+        state.Capacity = slots;
+        return new HashMap<TKey, TValue, THashKey>(allocator, (HashMapState*)header.Address);
     }
 }

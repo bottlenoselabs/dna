@@ -208,22 +208,16 @@ public static partial class Memory
             var count = memory.ThreadCount;
             for (var i = 0; i < count; i++)
             {
-                unsafe
+                if (memory.GetThread(i).ManagedThreadId == managedThreadId)
                 {
-                    if (memory.Threads[i].ManagedThreadId == managedThreadId)
-                    {
-                        memory.ThreadsLock.Exit();
-                        return ref memory.Threads[i];
-                    }
+                    memory.ThreadsLock.Exit();
+                    return ref memory.GetThread(i);
                 }
             }
 
             if (count < MemoryState.MaximumThreadCount)
             {
-                unsafe
-                {
-                    thread = ref memory.Threads[count];
-                }
+                thread = ref memory.GetThread(count);
                 thread = default;
                 thread.Index = count;
                 thread.ManagedThreadId = managedThreadId;
@@ -270,12 +264,9 @@ public static partial class Memory
         var threadCount = Volatile.Read(ref memory.ThreadCount);
         for (var i = 0; i < threadCount; i++)
         {
-            unsafe
-            {
-                ref var thread = ref memory.Threads[i];
-                MemoryFrame.Clear(thread.SingleFrameStack);
-                MemoryFrame.Clear((frame & 1) == 0 ? thread.EvenFrameStack : thread.OddFrameStack);
-            }
+            ref var thread = ref memory.GetThread(i);
+            MemoryFrame.Clear(thread.SingleFrameStack);
+            MemoryFrame.Clear((frame & 1) == 0 ? thread.EvenFrameStack : thread.OddFrameStack);
         }
 
         Volatile.Write(ref memory.Frame, frame);

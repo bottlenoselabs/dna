@@ -31,15 +31,12 @@ public static class Pool
             return default;
         }
 
-        var state = (PoolState<T>*)header.Address;
-        unsafe
-        {
-            state->Header = header;
-            state->Data = data;
-            state->Items.Initialize(data.Address, (uint)capacity);
-            state->Count = 0;
-            state->Capacity = capacity;
-        }
-        return new Pool<T>(allocator, state);
+        ref var state = ref header.GetRef<PoolState<T>>(0);
+        state.Header = header;
+        state.Data = data;
+        state.Items.Initialize(data.Address, (uint)capacity);
+        state.Count = 0;
+        state.Capacity = capacity;
+        return new Pool<T>(allocator, (PoolState<T>*)header.Address);
     }
 }
