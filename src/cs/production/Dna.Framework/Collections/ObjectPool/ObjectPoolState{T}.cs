@@ -3,15 +3,12 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal struct HandleSlot<T>
+internal struct ObjectPoolState<T>
     where T : unmanaged
 {
-    public uint Generation;
-    public uint NextFreeId;
-    public T State;
-
-    public static bool IsTaken(uint generation)
-    {
-        return (generation & 1) != 0;
-    }
+    public MemoryBlock Header;
+    public MemoryBlock Data;
+    public IdTable<T> Items;
+    public int Count;
+    public int Capacity;
 }

@@ -13,14 +13,14 @@ public readonly struct GpuTexture
     private const nint PixelFormatRgba8Srgb = 71;
     private const nint PixelFormatDepth32Float = 252;
 
-    private readonly Handle<GpuTextureState> _handle;
+    private readonly Id<GpuTextureState> _id;
 
-    internal GpuTexture(Handle<GpuTextureState> handle)
+    internal GpuTexture(Id<GpuTextureState> id)
     {
-        _handle = handle;
+        _id = id;
     }
 
-    public bool IsAlive => Gpu.Textures.IsAlive && Gpu.Textures.Contains(_handle);
+    public bool IsAlive => GpuDevice.Textures.IsAlive && GpuDevice.Textures.Contains(_id);
 
     public int Width => (int)ObjectiveC.Send(Texture, Selectors.Width);
 
@@ -34,7 +34,7 @@ public readonly struct GpuTexture
 
     internal nint Texture => State.Texture;
 
-    internal bool IsNone => _handle.IsNone;
+    internal bool IsNone => _id.IsNone;
 
     internal bool IsDrawable => State.Drawable != 0;
 
@@ -48,7 +48,7 @@ public readonly struct GpuTexture
                 return ref Unsafe.NullRef<GpuTextureState>();
             }
 
-            return ref Gpu.Textures.Get(_handle);
+            return ref GpuDevice.Textures.Get(_id);
         }
     }
 
@@ -69,9 +69,9 @@ public readonly struct GpuTexture
 
     public void Destroy()
     {
-        if (IsAlive && State.Drawable == 0 && Gpu.Remove(Gpu.Textures, _handle, out var state))
+        if (IsAlive && State.Drawable == 0 && GpuDevice.Remove(GpuDevice.Textures, _id, out var state))
         {
-            Gpu.DestroyAllocation(state.Texture);
+            GpuDevice.DestroyAllocation(state.Texture);
         }
     }
 

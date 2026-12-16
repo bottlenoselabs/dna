@@ -10,7 +10,7 @@ internal struct TriangleGame : IGame
 
     public static int Run()
     {
-        var heap = Gpu.CreateHeap(HeapSize).Value;
+        var heap = GpuDevice.CreateHeap(HeapSize).Value;
         var vertices = heap.GetSpan<TriangleVertex>(VerticesOffset, 3);
         vertices[0] = new TriangleVertex
         {
@@ -36,7 +36,7 @@ internal struct TriangleGame : IGame
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = GpuFormat.Bgra8Srgb
         };
-        var pipeline = Gpu.CreateRenderPipeline(pipelineOptions).Value;
+        var pipeline = GpuDevice.CreateRenderPipeline(pipelineOptions).Value;
         var clearColor = new Vector4(0.1f, 0.1f, 0.12f, 1);
 
         while (Game.BeginFrame(out var frame))

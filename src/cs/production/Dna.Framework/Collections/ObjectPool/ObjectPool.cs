@@ -4,39 +4,39 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public static class Pool
+public static class ObjectPool
 {
-    public static Pool<T> Create<T>(
+    public static ObjectPool<T> Create<T>(
         MemoryAllocator allocator,
         int capacity,
         MemoryCallSite callSite = default)
         where T : unmanaged
     {
-        if (capacity < 1 || HandleTable<T>.GetSize((uint)capacity) > int.MaxValue)
+        if (capacity < 1 || IdTable<T>.GetSize((uint)capacity) > int.MaxValue)
         {
-            Checks.Fail("A Pool was asked for a capacity of {0} items at {1}."u8, capacity, callSite);
+            Checks.Fail("An ObjectPool was asked for a capacity of {0} items at {1}."u8, capacity, callSite);
             return default;
         }
 
-        var header = allocator.Allocate(sizeof(PoolState<T>), MemoryAllocator.DefaultAlignment, callSite);
+        var header = allocator.Allocate(sizeof(ObjectPoolState<T>), MemoryAllocator.DefaultAlignment, callSite);
         if (header.IsEmpty)
         {
             return default;
         }
 
-        var data = allocator.Allocate((int)HandleTable<T>.GetSize((uint)capacity), MemoryAllocator.DefaultAlignment, callSite);
+        var data = allocator.Allocate((int)IdTable<T>.GetSize((uint)capacity), MemoryAllocator.DefaultAlignment, callSite);
         if (data.IsEmpty)
         {
             allocator.Free(header, callSite);
             return default;
         }
 
-        ref var state = ref header.GetRef<PoolState<T>>(0);
+        ref var state = ref header.GetRef<ObjectPoolState<T>>(0);
         state.Header = header;
         state.Data = data;
         state.Items.Initialize(data.Address, (uint)capacity);
         state.Count = 0;
         state.Capacity = capacity;
-        return new Pool<T>(allocator, (PoolState<T>*)header.Address);
+        return new ObjectPool<T>(allocator, (ObjectPoolState<T>*)header.Address);
     }
 }

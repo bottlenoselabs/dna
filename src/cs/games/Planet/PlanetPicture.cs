@@ -25,7 +25,7 @@ internal struct PlanetPicture
 
     public static Result<PlanetPicture> Create(in Planet planet)
     {
-        var heapResult = Gpu.CreateHeap(HeapSize);
+        var heapResult = GpuDevice.CreateHeap(HeapSize);
         if (heapResult.IsError)
         {
             return heapResult.Error;
@@ -43,7 +43,7 @@ internal struct PlanetPicture
             DepthCompare = GpuCompare.Greater,
             IsDepthWritten = true
         };
-        var pipelineResult = Gpu.CreateRenderPipeline(pipelineOptions);
+        var pipelineResult = GpuDevice.CreateRenderPipeline(pipelineOptions);
         if (pipelineResult.IsError)
         {
             heap.Destroy();

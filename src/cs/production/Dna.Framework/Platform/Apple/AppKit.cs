@@ -34,7 +34,7 @@ internal static class AppKit
 
     public static bool IsQuitRequested => Volatile.Read(ref _isQuitRequested);
 
-    public static Pool<WindowState> Windows { get; private set; }
+    public static ObjectPool<WindowState> Windows { get; private set; }
 
     public static Result Initialize()
     {
@@ -49,7 +49,7 @@ internal static class AppKit
             return new Error(ErrorCode.NativeLibraryMissing, "AppKit or QuartzCore couldn't be loaded."u8);
         }
 
-        Windows = Pool.Create<WindowState>(Memory.Allocator, MaximumWindowCount);
+        Windows = ObjectPool.Create<WindowState>(Memory.Allocator, MaximumWindowCount);
         if (!Windows.IsAlive)
         {
             return new Error(ErrorCode.OutOfMemory, "There's no memory left to keep track of windows."u8);
@@ -75,7 +75,7 @@ internal static class AppKit
         {
             foreach (var entry in Windows)
             {
-                DestroyWindow(entry.Handle);
+                DestroyWindow(entry.Id);
             }
         }
 
@@ -162,13 +162,13 @@ internal static class AppKit
             Window = window,
             Layer = layer
         };
-        var handle = Windows.Add(state);
+        var id = Windows.Add(state);
         ObjectiveC.SendVoid(window, Selectors.Center);
         ObjectiveC.SendVoid(window, Selectors.MakeKeyAndOrderFront, 0);
         ObjectiveC.SendVoid(_application, Selectors.Activate);
-        UpdateWindow(ref Windows.Get(handle));
+        UpdateWindow(ref Windows.Get(id));
         ObjectiveC.PopAutoreleasePool(pool);
-        return new Window(handle);
+        return new Window(id);
     }
 
     public static void SetActivity(bool isActive)
@@ -183,14 +183,14 @@ internal static class AppKit
         }
     }
 
-    public static void DestroyWindow(Handle<WindowState> handle)
+    public static void DestroyWindow(Id<WindowState> id)
     {
-        ref var state = ref Windows.Get(handle);
+        ref var state = ref Windows.Get(id);
         ObjectiveC.SendVoid(state.Window, Selectors.SetDelegate, 0);
         ObjectiveC.SendVoid(state.Window, Selectors.Close);
         Objects.Release(state.Window);
         Objects.Release(state.Layer);
-        _ = Windows.Remove(handle);
+        _ = Windows.Remove(id);
     }
 
     private static bool HandleEvent(nint untilDate)

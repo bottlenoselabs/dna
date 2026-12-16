@@ -8,22 +8,22 @@ public readonly struct MemoryFrame
 {
     public const int DefaultAlignment = 16;
 
-    private readonly Handle<MemoryAllocatorState> _handle;
+    private readonly Id<MemoryAllocatorState> _id;
 
-    internal MemoryFrame(Handle<MemoryAllocatorState> handle)
+    internal MemoryFrame(Id<MemoryAllocatorState> id)
     {
-        _handle = handle;
+        _id = id;
     }
 
-    public bool IsAlive => MemoryRegistryFunctions.IsAlive(_handle);
+    public bool IsAlive => MemoryRegistryFunctions.IsAlive(_id);
 
     public StringName Name => IsAlive ? State.Name : default;
 
     public long FrameNumber => IsAlive ? Volatile.Read(ref MemoryRegistryFunctions.GetState().Frame) : 0;
 
-    internal Handle<MemoryAllocatorState> Handle => _handle;
+    internal Id<MemoryAllocatorState> Id => _id;
 
-    private ref MemoryAllocatorState State => ref MemoryRegistryFunctions.GetAllocator(_handle);
+    private ref MemoryAllocatorState State => ref MemoryRegistryFunctions.GetAllocator(_id);
 
     public MemoryBlock Allocate(
         int size,
@@ -61,10 +61,10 @@ public readonly struct MemoryFrame
         MemoryAllocator source,
         StringName name)
     {
-        return new MemoryFrame(MemoryAllocatorFunctions.Create(source.Budget, source.Handle, name, 0));
+        return new MemoryFrame(MemoryAllocatorFunctions.Create(source.Budget, source.Id, name, 0));
     }
 
-    internal static void Clear(Handle<MemoryAllocatorState> stack)
+    internal static void Clear(Id<MemoryAllocatorState> stack)
     {
         if (!stack.IsNone)
         {
@@ -126,7 +126,7 @@ public readonly struct MemoryFrame
         {
             NativeMemory.Clear(address, (nuint)size);
         }
-        MemoryAllocatorFunctions.Record(ref state, _handle.Id, MemoryEventKind.Allocate, size, callSite.Id);
-        return new MemoryBlock(address, size, stack.Id, frame + (isForNextFrame ? 2 : 1));
+        MemoryAllocatorFunctions.Record(ref state, _id.Slot, MemoryEventKind.Allocate, size, callSite.Id);
+        return new MemoryBlock(address, size, stack.Slot, frame + (isForNextFrame ? 2 : 1));
     }
 }

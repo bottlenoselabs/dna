@@ -3,19 +3,15 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-[PublicAPI]
-public readonly ref struct PoolHandleValue<T>
+internal struct IdSlot<T>
     where T : unmanaged
 {
-    private readonly ref T _value;
+    public uint Generation;
+    public uint NextFreeSlot;
+    public T State;
 
-    internal PoolHandleValue(Handle<T> handle, ref T value)
+    public static bool IsTaken(uint generation)
     {
-        Handle = handle;
-        _value = ref value;
+        return (generation & 1) != 0;
     }
-
-    public Handle<T> Handle { get; }
-
-    public ref T Value => ref _value;
 }

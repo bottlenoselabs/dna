@@ -6,14 +6,14 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public readonly struct Window
 {
-    private readonly Handle<WindowState> _handle;
+    private readonly Id<WindowState> _id;
 
-    internal Window(Handle<WindowState> handle)
+    internal Window(Id<WindowState> id)
     {
-        _handle = handle;
+        _id = id;
     }
 
-    public bool IsAlive => AppKit.Windows.IsAlive && AppKit.Windows.Contains(_handle);
+    public bool IsAlive => AppKit.Windows.IsAlive && AppKit.Windows.Contains(_id);
 
     public bool IsCloseRequested => Volatile.Read(ref State.IsCloseRequested);
 
@@ -31,7 +31,7 @@ public readonly struct Window
                 return ref Unsafe.NullRef<WindowState>();
             }
 
-            return ref AppKit.Windows.Get(_handle);
+            return ref AppKit.Windows.Get(_id);
         }
     }
 
@@ -55,7 +55,7 @@ public readonly struct Window
             return;
         }
 
-        AppKit.DestroyWindow(_handle);
+        AppKit.DestroyWindow(_id);
     }
 
     internal bool TakeChangedDrawableSize(out CGSize size)

@@ -15,7 +15,7 @@ internal struct SpriteGame : IGame
 
     public static int Run()
     {
-        var heap = Gpu.CreateHeap(HeapSize).Value;
+        var heap = GpuDevice.CreateHeap(HeapSize).Value;
         SpritePicture.CopyTo(heap.GetSpan<uint>(PixelsOffset, SpritePicture.Size * SpritePicture.Size));
         var textureOptions = new GpuTextureOptions
         {
@@ -23,7 +23,7 @@ internal struct SpriteGame : IGame
             Height = SpritePicture.Size,
             Format = GpuFormat.Rgba8Srgb
         };
-        var picture = Gpu.CreateTexture(textureOptions).Value;
+        var picture = GpuDevice.CreateTexture(textureOptions).Value;
         var pipelineOptions = new GpuRenderPipelineOptions
         {
             ShaderSource = SpriteShader.Source,
@@ -31,7 +31,7 @@ internal struct SpriteGame : IGame
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = GpuFormat.Bgra8Srgb
         };
-        var pipeline = Gpu.CreateRenderPipeline(pipelineOptions).Value;
+        var pipeline = GpuDevice.CreateRenderPipeline(pipelineOptions).Value;
 
         var clearColor = new Vector4(0.1f, 0.1f, 0.12f, 1);
         var clock = new GameClock(StepsPerSecond);

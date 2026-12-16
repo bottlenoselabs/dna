@@ -7,7 +7,7 @@ DNA Framework's collections keep unmanaged structs in an allocator's memory. Use
 | `ArrayFixed<T>` | `T[]`, with a count | Fails a check, which ends the game |
 | `ArrayDynamic<T>` | `List<T>` | Grows to at least twice its size |
 | `Queue<T>` | `Queue<T>` | Grows to at least twice its size |
-| `Pool<T>` | A list of objects that other objects refer to | Fails a check, which ends the game |
+| `ObjectPool<T>` | A list of objects that other objects refer to | Fails a check, which ends the game |
 | `HashSet<T>` | `HashSet<T>` | Grows to at least twice its size |
 | `HashMap<TKey, TValue>` | `Dictionary<TKey, TValue>` | Grows to at least twice its size |
 
@@ -35,18 +35,18 @@ scores.Destroy();
 ```
 
 - `Create` can fail, such as when there's no memory left. Then `IsAlive` is `false`, and using the collection for anything but `IsAlive` and `Destroy()` ends the game. In Debug builds, the [log](logging.md) says why.
-- A collection is a small handle. A copy of it is the same collection, so you can pass it by value. Don't use any copy after `Destroy()`.
-- Arrays, queues and pools give their items by `ref`, and a map gives its values by `ref`, so you can change them in place. Adding to a collection can move its items, so don't keep a `ref` or a `Span<T>` from before. To keep track of one item, put it in a [pool](#pools) and keep its handle.
+- A collection is small: a copy of it is the same collection, so you can pass it by value. Don't use any copy after `Destroy()`.
+- Arrays, queues and object pools give their items by `ref`, and a map gives its values by `ref`, so you can change them in place. Adding to a collection can move its items, so don't keep a `ref` or a `Span<T>` from before. To keep track of one item, put it in an [object pool](#object-pools) and keep its id.
 - The items of an array that you search with `IndexOf` or `Contains` have to be `IEquatable<T>`.
 - Using a collection makes no garbage. Growing allocates memory, so for a collection that's used while a game plays, pass `Create` the capacity that it needs.
 - Collections have no locks. Don't change one on a thread while another thread uses it.
 
-## Pools
+## Object pools
 
-A pool is for things that come and go while others refer to them, such as a missile that follows an enemy. Adding an item gives a `Handle<T>`, which finds that item until it's removed. A new item can take its place in memory, but the old handle doesn't find the new one:
+An object pool is for things that come and go while others refer to them, such as a missile that follows an enemy. Adding an item gives an `Id<T>`, which finds that item until it's removed. A new item can take its place in memory, but the old id doesn't find the new one:
 
 ```csharp
-var enemies = Pool.Create<Enemy>(Memory.Allocator, 256);
+var enemies = ObjectPool.Create<Enemy>(Memory.Allocator, 256);
 
 var target = enemies.Add(new Enemy { Health = 100 });
 
@@ -59,19 +59,19 @@ foreach (var entry in enemies)
 {
     if (entry.Value.Health <= 0)
     {
-        _ = enemies.Remove(entry.Handle);
+        _ = enemies.Remove(entry.Id);
     }
 }
 
 enemies.Destroy();
 ```
 
-- A handle is 8 bytes, so it's cheap to keep in other structs. A `default` one is no item, and `IsNone` is `true` for it.
+- An id is 8 bytes, so it's cheap to keep in other structs. A `default` one is no item, and `IsNone` is `true` for it.
 - Asking for an item that was removed, as in `enemies.Get(target)`, ends the game. Check with `Contains` first if the item may be gone.
-- A pool never moves its items and never grows. When it's full, `Add` fails a check. In a build without checks, it gives a handle that's `IsNone`.
+- A pool never moves its items and never grows. When it's full, `Add` fails a check. In a build without checks, it gives an id that's `IsNone`.
 - You can remove items in a `foreach` over the pool.
-- Only use a handle with the pool that gave it. Another pool of the same type can't always tell that it isn't its own.
-- A handle can be the key of a map or a set, such as `HashMap<Handle<Enemy>, int>`.
+- Only use an id with the pool that gave it. Another pool of the same type can't always tell that it isn't its own.
+- An id can be the key of a map or a set, such as `HashMap<Id<Enemy>, int>`.
 
 ## Names that .NET has too
 

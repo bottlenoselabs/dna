@@ -3,14 +3,14 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-public sealed class PoolTests
+public sealed class ObjectPoolTests
 {
     private const int RepeatCount = 1000;
 
     [Fact]
-    public void AHandleFindsItsItemUntilItIsRemoved()
+    public void AnIdFindsItsItemUntilItIsRemoved()
     {
-        var pool = Pool.Create<int>(Memory.Allocator, 4);
+        var pool = ObjectPool.Create<int>(Memory.Allocator, 4);
         var first = pool.Add(1);
         var second = pool.Add(2);
 
@@ -28,9 +28,9 @@ public sealed class PoolTests
     }
 
     [Fact]
-    public void AnOldHandleDoesntFindTheItemThatTookItsPlace()
+    public void AnOldIdDoesntFindTheItemThatTookItsPlace()
     {
-        var pool = Pool.Create<int>(Memory.Allocator, 1);
+        var pool = ObjectPool.Create<int>(Memory.Allocator, 1);
         var old = pool.Add(1);
         Assert.True(pool.Remove(old));
 
@@ -44,11 +44,11 @@ public sealed class PoolTests
     }
 
     [Fact]
-    public void AHandleOfABiggerPoolIsntFound()
+    public void AnIdOfABiggerPoolIsntFound()
     {
-        var small = Pool.Create<int>(Memory.Allocator, 1);
-        var big = Pool.Create<int>(Memory.Allocator, 100);
-        var last = default(Handle<int>);
+        var small = ObjectPool.Create<int>(Memory.Allocator, 1);
+        var big = ObjectPool.Create<int>(Memory.Allocator, 100);
+        var last = default(Id<int>);
         for (var i = 0; i < 100; i++)
         {
             last = big.Add(i);
@@ -61,9 +61,9 @@ public sealed class PoolTests
     }
 
     [Fact]
-    public void ForeachGivesEachItemAndItsHandle()
+    public void ForeachGivesEachItemAndItsId()
     {
-        var pool = Pool.Create<int>(Memory.Allocator, 4);
+        var pool = ObjectPool.Create<int>(Memory.Allocator, 4);
         var first = pool.Add(1);
         var second = pool.Add(2);
         var third = pool.Add(3);
@@ -71,7 +71,7 @@ public sealed class PoolTests
 
         foreach (var entry in pool)
         {
-            Assert.True(entry.Handle == first || entry.Handle == third);
+            Assert.True(entry.Id == first || entry.Id == third);
             entry.Value += 10;
         }
 
@@ -83,7 +83,7 @@ public sealed class PoolTests
     [Fact]
     public void ItemsCanBeRemovedInAForeach()
     {
-        var pool = Pool.Create<int>(Memory.Allocator, 10);
+        var pool = ObjectPool.Create<int>(Memory.Allocator, 10);
         for (var i = 0; i < 10; i++)
         {
             _ = pool.Add(i);
@@ -93,7 +93,7 @@ public sealed class PoolTests
         {
             if (entry.Value % 2 == 0)
             {
-                Assert.True(pool.Remove(entry.Handle));
+                Assert.True(pool.Remove(entry.Id));
             }
         }
 
@@ -109,9 +109,9 @@ public sealed class PoolTests
     }
 
     [Fact]
-    public void AClearedPoolHasRoomAndOldHandlesArentFound()
+    public void AClearedPoolHasRoomAndOldIdsArentFound()
     {
-        var pool = Pool.Create<int>(Memory.Allocator, 2);
+        var pool = ObjectPool.Create<int>(Memory.Allocator, 2);
         var first = pool.Add(1);
         var second = pool.Add(2);
 
@@ -128,10 +128,10 @@ public sealed class PoolTests
     }
 
     [Fact]
-    public void AHandleCanBeAKey()
+    public void AnIdCanBeAKey()
     {
-        var pool = Pool.Create<int>(Memory.Allocator, 2);
-        var names = HashMap.Create<Handle<int>, int>(Memory.Allocator);
+        var pool = ObjectPool.Create<int>(Memory.Allocator, 2);
+        var names = HashMap.Create<Id<int>, int>(Memory.Allocator);
         var old = pool.Add(1);
         Assert.True(names.Set(old, 10));
         Assert.True(pool.Remove(old));
@@ -150,7 +150,7 @@ public sealed class PoolTests
     [Fact]
     public void UsingAPoolMakesNoGarbage()
     {
-        var pool = Pool.Create<int>(Memory.Allocator, 64);
+        var pool = ObjectPool.Create<int>(Memory.Allocator, 64);
         _ = Use(pool);
 
         var before = GC.GetAllocatedBytesForCurrentThread();
@@ -165,7 +165,7 @@ public sealed class PoolTests
         pool.Destroy();
     }
 
-    private static int Use(Pool<int> pool)
+    private static int Use(ObjectPool<int> pool)
     {
         var sum = 0;
         for (var i = 0; i < 64; i++)
@@ -176,7 +176,7 @@ public sealed class PoolTests
         foreach (var entry in pool)
         {
             sum -= entry.Value;
-            _ = pool.Remove(entry.Handle);
+            _ = pool.Remove(entry.Id);
         }
 
         return sum + pool.Count;

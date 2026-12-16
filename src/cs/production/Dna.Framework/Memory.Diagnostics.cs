@@ -195,7 +195,7 @@ public static partial class Memory
 
     private static bool IsOwnRoot(uint id)
     {
-        return MemoryRegistryFunctions.TryGetAllocatorHandle(id, out var handle) && MemoryRegistryFunctions.GetAllocator(handle).ParentId == 0;
+        return MemoryRegistryFunctions.TryGetAllocatorId(id, out var allocator) && MemoryRegistryFunctions.GetAllocator(allocator).ParentId == 0;
     }
 
     private static void GetStatistics(uint id, out MemoryAllocatorStatistics statistics)
@@ -206,7 +206,7 @@ public static partial class Memory
         var highestId = MemoryRegistryFunctions.GetHighestAllocatorId();
         for (var childId = id + 1; childId <= highestId; childId++)
         {
-            if (MemoryRegistryFunctions.TryGetAllocatorHandle(childId, out var child) && MemoryRegistryFunctions.GetAllocator(child).ParentId == id)
+            if (MemoryRegistryFunctions.TryGetAllocatorId(childId, out var child) && MemoryRegistryFunctions.GetAllocator(child).ParentId == id)
             {
                 totals.Add(childId);
             }

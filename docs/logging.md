@@ -72,13 +72,13 @@ Calls below it are left out of the build, with their text and the code that work
 When a game uses something in a wrong way, such as a collection after `Destroy()`, a check fails. It writes why at the `critical` level, and ends the game:
 
 ```text
-19:24:05.478 critical: A Pool was asked for an item that it doesn't have: it was removed, or it's from another Pool.
+19:24:05.478 critical: An ObjectPool was asked for an item that it doesn't have: it was removed, or it's from another ObjectPool.
 Process terminated.
 Runtime operation halted by call to System.Environment.FailFast(). (0x80131623)
    ...
    at bottlenoselabs.Dna.Framework.Checks.Fail(System.ReadOnlySpan`1<Byte>)
-   at bottlenoselabs.Dna.Framework.Pool`1[[MyGame.Enemy, MyGame]].Get(bottlenoselabs.Dna.Framework.Handle`1<MyGame.Enemy>)
-   at MyGame.Enemies.Attack(bottlenoselabs.Dna.Framework.Handle`1<MyGame.Enemy>)
+   at bottlenoselabs.Dna.Framework.ObjectPool`1[[MyGame.Enemy, MyGame]].Get(bottlenoselabs.Dna.Framework.Id`1<MyGame.Enemy>)
+   at MyGame.Enemies.Attack(bottlenoselabs.Dna.Framework.Id`1<MyGame.Enemy>)
 ```
 
 The game ends right at the mistake, and the list of calls under it shows where that is. If it went on, the mistake would cause another problem later, far from where it happened. With a debugger attached, the game stops at the check first, so you can look around.

@@ -16,11 +16,11 @@ public readonly struct GpuCommands
     private const nint ArgumentsIndex = 0;
     private const nint VisibleToGpu = 1;
 
-    private readonly Handle<GpuCommandPoolState> _handle;
+    private readonly Id<GpuCommandPoolState> _id;
 
-    internal GpuCommands(Handle<GpuCommandPoolState> handle)
+    internal GpuCommands(Id<GpuCommandPoolState> id)
     {
-        _handle = handle;
+        _id = id;
     }
 
     internal nint CommandBuffer => State.CommandBuffer;
@@ -29,13 +29,13 @@ public readonly struct GpuCommands
     {
         get
         {
-            if (!Gpu.CommandPools.IsAlive || !Gpu.CommandPools.Contains(_handle))
+            if (!GpuDevice.CommandPools.IsAlive || !GpuDevice.CommandPools.Contains(_id))
             {
                 Checks.Fail("GpuCommands were used after their GpuCommandPool was destroyed, or before they were begun."u8);
                 return ref Unsafe.NullRef<GpuCommandPoolState>();
             }
 
-            return ref Gpu.CommandPools.Get(_handle);
+            return ref GpuDevice.CommandPools.Get(_id);
         }
     }
 

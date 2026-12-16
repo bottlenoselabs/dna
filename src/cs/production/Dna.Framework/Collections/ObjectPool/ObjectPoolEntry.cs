@@ -3,12 +3,19 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal struct PoolState<T>
+[PublicAPI]
+public readonly ref struct ObjectPoolEntry<T>
     where T : unmanaged
 {
-    public MemoryBlock Header;
-    public MemoryBlock Data;
-    public HandleTable<T> Items;
-    public int Count;
-    public int Capacity;
+    private readonly ref T _value;
+
+    internal ObjectPoolEntry(Id<T> id, ref T value)
+    {
+        Id = id;
+        _value = ref value;
+    }
+
+    public Id<T> Id { get; }
+
+    public ref T Value => ref _value;
 }

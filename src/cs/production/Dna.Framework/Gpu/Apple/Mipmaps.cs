@@ -30,7 +30,7 @@ internal static class Mipmaps
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = format
         };
-        var created = Gpu.CreateRenderPipeline(pipelineOptions);
+        var created = GpuDevice.CreateRenderPipeline(pipelineOptions);
         if (created.IsError)
         {
             return created.Error;

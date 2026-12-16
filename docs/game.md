@@ -80,7 +80,7 @@ return Game.Run<MyGame>(gameOptions);
 ```
 
 - The game draws to textures instead, of `Width` by `Height` pixels. `TryGetRenderTarget` always returns `true`.
-- To look at a picture, call `Gpu.WaitIdle` after the frame's `End`, then `ReadPixels` on its render target. Do that before the next frames, because they draw over it.
+- To look at a picture, call `GpuDevice.WaitIdle` after the frame's `End`, then `ReadPixels` on its render target. Do that before the next frames, because they draw over it.
 - Frames don't wait for a display, so the game runs as fast as the computer can. `ElapsedTime` is still the real time.
 - There's no thread for the game: its `Run` is called on the thread that calls `Game.Run`, which can be any thread.
 - Nobody can close the window, so the game has to end by itself. There's no keyboard or mouse either.

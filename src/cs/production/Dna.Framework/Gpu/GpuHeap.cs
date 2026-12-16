@@ -6,14 +6,14 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public readonly struct GpuHeap
 {
-    private readonly Handle<GpuHeapState> _handle;
+    private readonly Id<GpuHeapState> _id;
 
-    internal GpuHeap(Handle<GpuHeapState> handle)
+    internal GpuHeap(Id<GpuHeapState> id)
     {
-        _handle = handle;
+        _id = id;
     }
 
-    public bool IsAlive => Gpu.Heaps.IsAlive && Gpu.Heaps.Contains(_handle);
+    public bool IsAlive => GpuDevice.Heaps.IsAlive && GpuDevice.Heaps.Contains(_id);
 
     public ulong GpuAddress => State.GpuAddress;
 
@@ -31,7 +31,7 @@ public readonly struct GpuHeap
                 return ref Unsafe.NullRef<GpuHeapState>();
             }
 
-            return ref Gpu.Heaps.Get(_handle);
+            return ref GpuDevice.Heaps.Get(_id);
         }
     }
 
@@ -60,9 +60,9 @@ public readonly struct GpuHeap
 
     public void Destroy()
     {
-        if (Gpu.Remove(Gpu.Heaps, _handle, out var state))
+        if (GpuDevice.Remove(GpuDevice.Heaps, _id, out var state))
         {
-            Gpu.DestroyAllocation(state.Buffer);
+            GpuDevice.DestroyAllocation(state.Buffer);
         }
     }
 }

@@ -211,7 +211,7 @@ public sealed unsafe class MemoryCheckTests : IDisposable
         Assert.True(block.IsEmpty);
         Assert.False(destroyed.IsAlive);
         Assert.True(other.IsAlive);
-        Assert.Equal(destroyed.Handle.Id, other.Handle.Id);
+        Assert.Equal(destroyed.Id.Slot, other.Id.Slot);
         Assert.Equal(0, other.LiveCount);
         Assert.Contains("'Heap' couldn't get 16 bytes", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
         heap.Destroy();

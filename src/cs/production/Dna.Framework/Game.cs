@@ -51,7 +51,7 @@ public static class Game
             return FailedExitCode;
         }
 
-        if (Memory.IsInitialized || Platform.IsInitialized || Gpu.IsInitialized)
+        if (Memory.IsInitialized || Platform.IsInitialized || GpuDevice.IsInitialized)
         {
             return Fail(new Error(ErrorCode.NotSupported, "The game initializes the memory, the platform and the GPU itself, and one of them already is."u8));
         }
@@ -100,7 +100,7 @@ public static class Game
             return false;
         }
 
-        var swapchainFrame = _hasWindow && Window.IsVisible ? Gpu.Acquire() : default;
+        var swapchainFrame = _hasWindow && Window.IsVisible ? GpuDevice.Acquire() : default;
         if (_hasWindow && !swapchainFrame.IsAcquired)
         {
             WaitForHiddenFrame();
@@ -148,11 +148,11 @@ public static class Game
         _submittedCount++;
         if (_frame.SwapchainFrame.IsAcquired)
         {
-            Gpu.SubmitAndPresent(_frame.Commands, _frame.SwapchainFrame, _completion, _submittedCount);
+            GpuDevice.SubmitAndPresent(_frame.Commands, _frame.SwapchainFrame, _completion, _submittedCount);
         }
         else
         {
-            Gpu.Submit(_frame.Commands, _completion, _submittedCount);
+            GpuDevice.Submit(_frame.Commands, _completion, _submittedCount);
         }
     }
 
@@ -215,7 +215,7 @@ public static class Game
             Window = Window,
             SwapchainFormat = options.SwapchainFormat
         };
-        result = Gpu.Initialize(gpuOptions);
+        result = GpuDevice.Initialize(gpuOptions);
         if (result.IsError)
         {
             return result.Error;
@@ -259,7 +259,7 @@ public static class Game
 
         for (var i = 0; i < FramesInFlight; i++)
         {
-            var renderTexture = Gpu.CreateRenderTexture(options.Width, options.Height, options.SwapchainFormat);
+            var renderTexture = GpuDevice.CreateRenderTexture(options.Width, options.Height, options.SwapchainFormat);
             if (renderTexture.IsError)
             {
                 return renderTexture.Error;
@@ -273,7 +273,7 @@ public static class Game
 
     private static Result CreateFrameObjects()
     {
-        var completion = Gpu.CreateTimeline();
+        var completion = GpuDevice.CreateTimeline();
         if (completion.IsError)
         {
             return completion.Error;
@@ -288,7 +288,7 @@ public static class Game
 
         for (var i = 0; i < FramesInFlight; i++)
         {
-            var commandPool = Gpu.CreateCommandPool();
+            var commandPool = GpuDevice.CreateCommandPool();
             if (commandPool.IsError)
             {
                 return commandPool.Error;
@@ -332,7 +332,7 @@ public static class Game
 
     private static void Shutdown()
     {
-        Gpu.Shutdown();
+        GpuDevice.Shutdown();
         _commandPools.Destroy();
         _renderTextures.Destroy();
         Window.Destroy();
