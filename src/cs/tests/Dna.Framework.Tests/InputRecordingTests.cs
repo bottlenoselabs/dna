@@ -31,7 +31,7 @@ public sealed class InputRecordingTests : IDisposable
 
     public void Dispose()
     {
-        File.Delete(_path);
+        System.IO.File.Delete(_path);
         LogMessages.Release();
         TestMemory.InitializeShared();
     }
@@ -52,7 +52,7 @@ public sealed class InputRecordingTests : IDisposable
 
         Assert.Equal(0, Game.Run<RecordedGame>(gameOptions));
 
-        Assert.Equal(Recording.ReplaceLineEndings("\n"), File.ReadAllText(_path));
+        Assert.Equal(Recording.ReplaceLineEndings("\n"), System.IO.File.ReadAllText(_path));
         Assert.Equal(5, RecordedGame.Events.Count);
         Assert.Empty(LogMessages.Messages);
     }
@@ -93,7 +93,7 @@ public sealed class InputRecordingTests : IDisposable
     public void AWrittenReplayCanSkipFramesAndTimes()
     {
         Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        File.WriteAllText(_path, "# Press space in the fifth frame.\r\n\r\n5 KeyDown Space\r\n");
+        System.IO.File.WriteAllText(_path, "# Press space in the fifth frame.\r\n\r\n5 KeyDown Space\r\n");
         var frameTime = TimeSpan.FromMilliseconds(10);
         var gameOptions = new GameOptions
         {
@@ -118,7 +118,7 @@ public sealed class InputRecordingTests : IDisposable
     [InlineData("1 KeyDown Q W\n", "Line 1 ")]
     public void AGameWithADamagedReplayDoesntStart(string text, string reason)
     {
-        File.WriteAllText(_path, text);
+        System.IO.File.WriteAllText(_path, text);
         var gameOptions = new GameOptions
         {
             HasWindow = false,

@@ -9,7 +9,7 @@ internal struct InputRecording
     private const int BufferLength = FrameLength * 2;
 
     private MemoryBlock _buffer;
-    private nint _file;
+    private File _file;
     private int _length;
     private long _frame;
     private Vector2 _mousePosition;
@@ -19,16 +19,18 @@ internal struct InputRecording
     public static Result Create(ReadOnlySpan<byte> path, out InputRecording recording)
     {
         recording = default;
-        var created = Files.Create(path, out var file);
+        var created = File.Create(path);
         if (created.IsError)
         {
             return created.Error;
         }
 
+        var file = created.Value;
+
         var buffer = Memory.Allocator.Allocate(BufferLength);
         if (buffer.IsEmpty)
         {
-            Files.Close(file);
+            file.Close();
             return new Error(ErrorCode.OutOfMemory, "There's no memory left to record the input."u8);
         }
 
@@ -62,7 +64,7 @@ internal struct InputRecording
         }
 
         var isFlushed = Flush();
-        Files.Close(_file);
+        _file.Close();
         Memory.Allocator.Free(_buffer);
         this = default;
         return isFlushed;
@@ -70,7 +72,7 @@ internal struct InputRecording
 
     private bool Flush()
     {
-        var isWritten = Files.Write(_file, _buffer.Bytes[.._length]);
+        var isWritten = _file.Write(_buffer.Bytes[.._length]);
         _length = 0;
         return isWritten;
     }

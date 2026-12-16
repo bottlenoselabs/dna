@@ -5,7 +5,7 @@ using System.Runtime.Versioning;
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static partial class Files
+internal readonly partial struct File
 {
     private const int ReadOnlyFlag = 0;
     private const int OwnerReadWriteOthersReadMode = 420;
