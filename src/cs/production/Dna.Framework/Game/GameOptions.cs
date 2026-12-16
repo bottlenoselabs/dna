@@ -21,4 +21,8 @@ public readonly ref struct GameOptions
     public int Height { get; init; } = 720;
 
     public GpuFormat SwapchainFormat { get; init; } = GpuFormat.Bgra8Srgb;
+
+    public TimeSpan FrameTime { get; init; }
+
+    public long FrameCount { get; init; }
 }

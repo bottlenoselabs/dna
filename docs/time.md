@@ -1,6 +1,6 @@
 # Time
 
-`frame.ElapsedTime` is how long it's been since the last frame, and it's zero in the first one. Use it for what only has to look right, such as a camera that moves smoothly.
+`frame.ElapsedTime` is how long it's been since the last frame, and it's zero in the first one, unless the game's options set a [frame time](game.md#runs-that-repeat). Use it for what only has to look right, such as a camera that moves smoothly.
 
 ## Steps
 
