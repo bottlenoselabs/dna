@@ -91,7 +91,7 @@ internal static partial class GpuBackend
 
     public static Result Initialize(in GpuOptions options)
     {
-        if (!VulkanDevice.Create(options.Window, out var error) || !CreateDescriptors(out error) || !CreateImmediateCommands(out error))
+        if (!Vulkan.Create(options.Window, out var error) || !CreateDescriptors(out error) || !CreateImmediateCommands(out error))
         {
             return Result.FromError(error);
         }
@@ -112,7 +112,7 @@ internal static partial class GpuBackend
 
     public static void Shutdown()
     {
-        var device = VulkanDevice.Device;
+        var device = Vulkan.Device;
         if (device != 0)
         {
             WaitIdle();
@@ -126,7 +126,7 @@ internal static partial class GpuBackend
             }
         }
 
-        VulkanDevice.Destroy();
+        Vulkan.Destroy();
         _textureSlots.Destroy();
         _samplerSlots.Destroy();
         _immediatePool = 0;
@@ -139,7 +139,7 @@ internal static partial class GpuBackend
 
     public static void WaitIdle()
     {
-        if (VulkanDevice.Queue == 0)
+        if (Vulkan.Queue == 0)
         {
             return;
         }
@@ -147,7 +147,7 @@ internal static partial class GpuBackend
         _queueLock.Enter();
         unsafe
         {
-            _ = VulkanFunctions.QueueWaitIdle(VulkanDevice.Queue);
+            _ = VulkanFunctions.QueueWaitIdle(Vulkan.Queue);
         }
 
         _queueLock.Exit();
@@ -168,7 +168,7 @@ internal static partial class GpuBackend
         };
         unsafe
         {
-            state.GpuAddress = VulkanFunctions.GetBufferDeviceAddress(VulkanDevice.Device, &addressInfo);
+            state.GpuAddress = VulkanFunctions.GetBufferDeviceAddress(Vulkan.Device, &addressInfo);
         }
 
         return Result.Success;
@@ -234,7 +234,7 @@ internal static partial class GpuBackend
 
     public static void DestroyTexture(in GpuTextureState state)
     {
-        var device = VulkanDevice.Device;
+        var device = Vulkan.Device;
         unsafe
         {
             VulkanFunctions.DestroyImageView(device, state.WritableView, null);
@@ -270,7 +270,7 @@ internal static partial class GpuBackend
         ulong sampler = 0;
         unsafe
         {
-            if (VulkanFunctions.CreateSampler(VulkanDevice.Device, &samplerInfo, null, &sampler) != 0)
+            if (VulkanFunctions.CreateSampler(Vulkan.Device, &samplerInfo, null, &sampler) != 0)
             {
                 return new Error(ErrorCode.NativeFunctionFailed, "Vulkan couldn't create the sampler."u8);
             }
@@ -281,7 +281,7 @@ internal static partial class GpuBackend
         {
             unsafe
             {
-                VulkanFunctions.DestroySampler(VulkanDevice.Device, sampler, null);
+                VulkanFunctions.DestroySampler(Vulkan.Device, sampler, null);
             }
 
             return new Error(ErrorCode.OutOfMemory, "The GPU has no room left for a sampler."u8);
@@ -297,7 +297,7 @@ internal static partial class GpuBackend
     {
         unsafe
         {
-            VulkanFunctions.DestroySampler(VulkanDevice.Device, state.Sampler, null);
+            VulkanFunctions.DestroySampler(Vulkan.Device, state.Sampler, null);
         }
 
         _samplerSlots.Give((uint)state.GpuId);
@@ -374,8 +374,8 @@ internal static partial class GpuBackend
     {
         unsafe
         {
-            VulkanFunctions.DestroyPipeline(VulkanDevice.Device, state.Pipeline, null);
-            VulkanFunctions.DestroyPipeline(VulkanDevice.Device, state.DepthPipeline, null);
+            VulkanFunctions.DestroyPipeline(Vulkan.Device, state.Pipeline, null);
+            VulkanFunctions.DestroyPipeline(Vulkan.Device, state.DepthPipeline, null);
         }
     }
 
@@ -385,9 +385,9 @@ internal static partial class GpuBackend
         out GpuComputePipelineState state)
     {
         state = default;
-        if (options.GroupWidth > VulkanDevice.MaximumGroupWidth || groupHeight > VulkanDevice.MaximumGroupHeight || options.GroupWidth * groupHeight > VulkanDevice.MaximumGroupInvocations)
+        if (options.GroupWidth > Vulkan.MaximumGroupWidth || groupHeight > Vulkan.MaximumGroupHeight || options.GroupWidth * groupHeight > Vulkan.MaximumGroupInvocations)
         {
-            return Error.Create(ErrorCode.NotSupported, "The compute pipeline's groups are {0} by {1}, and this GPU runs {2} times in a group at most."u8, options.GroupWidth, groupHeight, VulkanDevice.MaximumGroupInvocations);
+            return Error.Create(ErrorCode.NotSupported, "The compute pipeline's groups are {0} by {1}, and this GPU runs {2} times in a group at most."u8, options.GroupWidth, groupHeight, Vulkan.MaximumGroupInvocations);
         }
 
         if (!VulkanShaders.CreateModule(options.Shader, out var module, out var error))
@@ -414,7 +414,7 @@ internal static partial class GpuBackend
     {
         unsafe
         {
-            VulkanFunctions.DestroyPipeline(VulkanDevice.Device, state.Pipeline, null);
+            VulkanFunctions.DestroyPipeline(Vulkan.Device, state.Pipeline, null);
         }
     }
 
@@ -434,7 +434,7 @@ internal static partial class GpuBackend
         ulong semaphore = 0;
         unsafe
         {
-            if (VulkanFunctions.CreateSemaphore(VulkanDevice.Device, &semaphoreInfo, null, &semaphore) != 0)
+            if (VulkanFunctions.CreateSemaphore(Vulkan.Device, &semaphoreInfo, null, &semaphore) != 0)
             {
                 return new Error(ErrorCode.NativeFunctionFailed, "Vulkan couldn't create a semaphore for a timeline."u8);
             }
@@ -448,7 +448,7 @@ internal static partial class GpuBackend
     {
         unsafe
         {
-            VulkanFunctions.DestroySemaphore(VulkanDevice.Device, state.Semaphore, null);
+            VulkanFunctions.DestroySemaphore(Vulkan.Device, state.Semaphore, null);
         }
     }
 
@@ -457,7 +457,7 @@ internal static partial class GpuBackend
         ulong value = 0;
         unsafe
         {
-            _ = VulkanFunctions.GetSemaphoreCounterValue(VulkanDevice.Device, state.Semaphore, &value);
+            _ = VulkanFunctions.GetSemaphoreCounterValue(Vulkan.Device, state.Semaphore, &value);
         }
 
         return value;
@@ -475,7 +475,7 @@ internal static partial class GpuBackend
         };
         unsafe
         {
-            _ = VulkanFunctions.WaitSemaphores(VulkanDevice.Device, &waitInfo, WaitForever);
+            _ = VulkanFunctions.WaitSemaphores(Vulkan.Device, &waitInfo, WaitForever);
         }
     }
 
@@ -495,7 +495,7 @@ internal static partial class GpuBackend
     {
         unsafe
         {
-            VulkanFunctions.DestroyCommandPool(VulkanDevice.Device, state.Pool, null);
+            VulkanFunctions.DestroyCommandPool(Vulkan.Device, state.Pool, null);
         }
     }
 
@@ -503,7 +503,7 @@ internal static partial class GpuBackend
     {
         unsafe
         {
-            _ = VulkanFunctions.ResetCommandPool(VulkanDevice.Device, state.Pool, 0);
+            _ = VulkanFunctions.ResetCommandPool(Vulkan.Device, state.Pool, 0);
         }
     }
 
@@ -735,7 +735,7 @@ internal static partial class GpuBackend
         _queueLock.Enter();
         unsafe
         {
-            _ = VulkanFunctions.QueueSubmit2(VulkanDevice.Queue, 1, &submitInfo, 0);
+            _ = VulkanFunctions.QueueSubmit2(Vulkan.Queue, 1, &submitInfo, 0);
         }
 
         _queueLock.Exit();
@@ -743,13 +743,13 @@ internal static partial class GpuBackend
 
     public static long ReadMemoryBudget(ref GpuMemoryState state)
     {
-        if (VulkanDevice.Device == 0)
+        if (Vulkan.Device == 0)
         {
             return 0;
         }
 
-        state.IsUnified = VulkanDevice.IsIntegrated ? 1 : 0;
-        return VulkanDevice.GetDeviceMemorySize();
+        state.IsUnified = Vulkan.IsIntegrated ? 1 : 0;
+        return Vulkan.GetDeviceMemorySize();
     }
 
     public static long GetUsedMemory(in GpuMemoryState state)
@@ -829,13 +829,13 @@ internal static partial class GpuBackend
             ulong setLayout = 0;
             unsafe
             {
-                VulkanFunctions.GetDescriptorSetLayoutSupport(VulkanDevice.Device, &layoutInfo, &support);
+                VulkanFunctions.GetDescriptorSetLayoutSupport(Vulkan.Device, &layoutInfo, &support);
                 if (support.Supported == 0)
                 {
                     return NotSupportedLayout;
                 }
 
-                var result = VulkanFunctions.CreateDescriptorSetLayout(VulkanDevice.Device, &layoutInfo, null, &setLayout);
+                var result = VulkanFunctions.CreateDescriptorSetLayout(Vulkan.Device, &layoutInfo, null, &setLayout);
                 _descriptorSetLayout = setLayout;
                 return result;
             }
@@ -866,7 +866,7 @@ internal static partial class GpuBackend
             };
             unsafe
             {
-                var result = VulkanFunctions.CreateDescriptorPool(VulkanDevice.Device, &poolInfo, null, &pool);
+                var result = VulkanFunctions.CreateDescriptorPool(Vulkan.Device, &poolInfo, null, &pool);
                 _descriptorPool = pool;
                 if (result != 0)
                 {
@@ -880,7 +880,7 @@ internal static partial class GpuBackend
                     DescriptorSetCount = 1,
                     SetLayouts = &setLayout
                 };
-                result = VulkanFunctions.AllocateDescriptorSets(VulkanDevice.Device, &allocateInfo, &set);
+                result = VulkanFunctions.AllocateDescriptorSets(Vulkan.Device, &allocateInfo, &set);
                 _descriptorSet = set;
                 return result;
             }
@@ -906,7 +906,7 @@ internal static partial class GpuBackend
         ulong pipelineLayout = 0;
         unsafe
         {
-            var result = VulkanFunctions.CreatePipelineLayout(VulkanDevice.Device, &pipelineLayoutInfo, null, &pipelineLayout);
+            var result = VulkanFunctions.CreatePipelineLayout(Vulkan.Device, &pipelineLayoutInfo, null, &pipelineLayout);
             _pipelineLayout = pipelineLayout;
             return result;
         }
@@ -930,13 +930,13 @@ internal static partial class GpuBackend
         var poolInfo = new VkCommandPoolCreateInfo
         {
             Type = VkStructureType.CommandPoolCreateInfo,
-            QueueFamilyIndex = VulkanDevice.QueueFamily
+            QueueFamilyIndex = Vulkan.QueueFamily
         };
         ulong createdPool = 0;
         nint createdCommands = 0;
         unsafe
         {
-            var result = VulkanFunctions.CreateCommandPool(VulkanDevice.Device, &poolInfo, null, &createdPool);
+            var result = VulkanFunctions.CreateCommandPool(Vulkan.Device, &poolInfo, null, &createdPool);
             if (result == 0)
             {
                 var allocateInfo = new VkCommandBufferAllocateInfo
@@ -946,7 +946,7 @@ internal static partial class GpuBackend
                     Level = PrimaryCommands,
                     CommandBufferCount = 1
                 };
-                result = VulkanFunctions.AllocateCommandBuffers(VulkanDevice.Device, &allocateInfo, &createdCommands);
+                result = VulkanFunctions.AllocateCommandBuffers(Vulkan.Device, &allocateInfo, &createdCommands);
             }
 
             pool = createdPool;
@@ -973,7 +973,7 @@ internal static partial class GpuBackend
         _queueLock.Enter();
         unsafe
         {
-            _ = VulkanFunctions.ResetCommandPool(VulkanDevice.Device, _immediatePool, 0);
+            _ = VulkanFunctions.ResetCommandPool(Vulkan.Device, _immediatePool, 0);
         }
 
         Begin(_immediateCommands);
@@ -996,8 +996,8 @@ internal static partial class GpuBackend
         unsafe
         {
             _ = VulkanFunctions.EndCommandBuffer(_immediateCommands);
-            _ = VulkanFunctions.QueueSubmit2(VulkanDevice.Queue, 1, &submitInfo, 0);
-            _ = VulkanFunctions.QueueWaitIdle(VulkanDevice.Queue);
+            _ = VulkanFunctions.QueueSubmit2(Vulkan.Queue, 1, &submitInfo, 0);
+            _ = VulkanFunctions.QueueWaitIdle(Vulkan.Queue);
         }
 
         _queueLock.Exit();
@@ -1013,7 +1013,7 @@ internal static partial class GpuBackend
         buffer = 0;
         memory = 0;
         address = null;
-        var device = VulkanDevice.Device;
+        var device = Vulkan.Device;
         var bufferInfo = new VkBufferCreateInfo
         {
             Type = VkStructureType.BufferCreateInfo,
@@ -1033,11 +1033,11 @@ internal static partial class GpuBackend
         }
 
         buffer = createdBuffer;
-        var hostMemory = VulkanDevice.HostVisibleMemory | VulkanDevice.HostCoherentMemory;
-        memory = AllocateMemory(requirements, hostMemory | VulkanDevice.DeviceLocalMemory, VulkanDevice.AnyMemory, true);
+        var hostMemory = Vulkan.HostVisibleMemory | Vulkan.HostCoherentMemory;
+        memory = AllocateMemory(requirements, hostMemory | Vulkan.DeviceLocalMemory, Vulkan.AnyMemory, true);
         if (memory == 0)
         {
-            memory = AllocateMemory(requirements, hostMemory, VulkanDevice.DeviceLocalMemory, true);
+            memory = AllocateMemory(requirements, hostMemory, Vulkan.DeviceLocalMemory, true);
         }
 
         void* mapped = null;
@@ -1063,8 +1063,8 @@ internal static partial class GpuBackend
     {
         unsafe
         {
-            VulkanFunctions.DestroyBuffer(VulkanDevice.Device, buffer, null);
-            VulkanFunctions.FreeMemory(VulkanDevice.Device, memory, null);
+            VulkanFunctions.DestroyBuffer(Vulkan.Device, buffer, null);
+            VulkanFunctions.FreeMemory(Vulkan.Device, memory, null);
         }
     }
 
@@ -1074,8 +1074,8 @@ internal static partial class GpuBackend
         uint avoided,
         bool hasAddress)
     {
-        var memoryType = VulkanDevice.FindMemoryType(requirements.MemoryTypeBits, required, avoided);
-        if (memoryType == VulkanDevice.NoMemoryType)
+        var memoryType = Vulkan.FindMemoryType(requirements.MemoryTypeBits, required, avoided);
+        if (memoryType == Vulkan.NoMemoryType)
         {
             return 0;
         }
@@ -1095,7 +1095,7 @@ internal static partial class GpuBackend
         ulong memory = 0;
         unsafe
         {
-            return VulkanFunctions.AllocateMemory(VulkanDevice.Device, &allocateInfo, null, &memory) == 0 ? memory : 0;
+            return VulkanFunctions.AllocateMemory(Vulkan.Device, &allocateInfo, null, &memory) == 0 ? memory : 0;
         }
     }
 
@@ -1106,7 +1106,7 @@ internal static partial class GpuBackend
         int mipmapCount,
         ref GpuTextureState state)
     {
-        var device = VulkanDevice.Device;
+        var device = Vulkan.Device;
         var imageInfo = new VkImageCreateInfo
         {
             Type = VkStructureType.ImageCreateInfo,
@@ -1132,10 +1132,10 @@ internal static partial class GpuBackend
         }
 
         state.Image = image;
-        state.Memory = AllocateMemory(requirements, VulkanDevice.DeviceLocalMemory, VulkanDevice.AnyMemory, false);
+        state.Memory = AllocateMemory(requirements, Vulkan.DeviceLocalMemory, Vulkan.AnyMemory, false);
         if (state.Memory == 0)
         {
-            state.Memory = AllocateMemory(requirements, VulkanDevice.AnyMemory, VulkanDevice.AnyMemory, false);
+            state.Memory = AllocateMemory(requirements, Vulkan.AnyMemory, Vulkan.AnyMemory, false);
         }
 
         unsafe
@@ -1161,7 +1161,7 @@ internal static partial class GpuBackend
         ulong view = 0;
         unsafe
         {
-            return VulkanFunctions.CreateImageView(VulkanDevice.Device, &viewInfo, null, &view) == 0 ? view : 0;
+            return VulkanFunctions.CreateImageView(Vulkan.Device, &viewInfo, null, &view) == 0 ? view : 0;
         }
     }
 
@@ -1240,7 +1240,7 @@ internal static partial class GpuBackend
         _descriptorLock.Enter();
         unsafe
         {
-            VulkanFunctions.UpdateDescriptorSets(VulkanDevice.Device, 1, &write, 0, null);
+            VulkanFunctions.UpdateDescriptorSets(Vulkan.Device, 1, &write, 0, null);
         }
 
         _descriptorLock.Exit();
@@ -1431,7 +1431,7 @@ internal static partial class GpuBackend
             ulong pipeline = 0;
             unsafe
             {
-                return VulkanFunctions.CreateGraphicsPipelines(VulkanDevice.Device, 0, 1, &pipelineInfo, null, &pipeline) == 0 ? pipeline : 0;
+                return VulkanFunctions.CreateGraphicsPipelines(Vulkan.Device, 0, 1, &pipelineInfo, null, &pipeline) == 0 ? pipeline : 0;
             }
         }
     }
@@ -1487,7 +1487,7 @@ internal static partial class GpuBackend
             ulong pipeline = 0;
             unsafe
             {
-                return VulkanFunctions.CreateComputePipelines(VulkanDevice.Device, 0, 1, &pipelineInfo, null, &pipeline) == 0 ? pipeline : 0;
+                return VulkanFunctions.CreateComputePipelines(Vulkan.Device, 0, 1, &pipelineInfo, null, &pipeline) == 0 ? pipeline : 0;
             }
         }
     }

@@ -117,13 +117,13 @@ internal static partial class GpuBackend
             _queueLock.Enter();
             unsafe
             {
-                _ = VulkanFunctions.QueueSubmit2(VulkanDevice.Queue, 1, &submitInfo, 0);
+                _ = VulkanFunctions.QueueSubmit2(Vulkan.Queue, 1, &submitInfo, 0);
             }
 
             _ = Present(image.PresentSemaphore, (uint)_acquiredImage);
             unsafe
             {
-                _ = VulkanFunctions.QueueWaitIdle(VulkanDevice.Queue);
+                _ = VulkanFunctions.QueueWaitIdle(Vulkan.Queue);
             }
 
             _queueLock.Exit();
@@ -166,7 +166,7 @@ internal static partial class GpuBackend
             _queueLock.Enter();
             unsafe
             {
-                _ = VulkanFunctions.QueueSubmit2(VulkanDevice.Queue, 1, &submitInfo, 0);
+                _ = VulkanFunctions.QueueSubmit2(Vulkan.Queue, 1, &submitInfo, 0);
             }
 
             presented = Present(image.PresentSemaphore, frame.SwapchainImage);
@@ -219,14 +219,14 @@ internal static partial class GpuBackend
         {
             if (_swapchain != 0)
             {
-                VulkanFunctions.DestroySwapchain(VulkanDevice.Device, _swapchain, null);
+                VulkanFunctions.DestroySwapchain(Vulkan.Device, _swapchain, null);
             }
 
             for (var i = 0; i < AcquireSemaphoreCount; i++)
             {
                 if (_acquireSemaphores[i].Semaphore != 0)
                 {
-                    VulkanFunctions.DestroySemaphore(VulkanDevice.Device, _acquireSemaphores[i].Semaphore, null);
+                    VulkanFunctions.DestroySemaphore(Vulkan.Device, _acquireSemaphores[i].Semaphore, null);
                 }
             }
         }
@@ -253,7 +253,7 @@ internal static partial class GpuBackend
         {
             unsafe
             {
-                _ = VulkanFunctions.GetPhysicalDeviceSurfaceFormats(VulkanDevice.PhysicalDevice, VulkanDevice.Surface, &count, formatsPointer);
+                _ = VulkanFunctions.GetPhysicalDeviceSurfaceFormats(Vulkan.PhysicalDevice, Vulkan.Surface, &count, formatsPointer);
             }
         }
 
@@ -277,7 +277,7 @@ internal static partial class GpuBackend
         int result;
         unsafe
         {
-            result = VulkanFunctions.AcquireNextImage(VulkanDevice.Device, _swapchain, AcquireTimeout, acquire.Semaphore, 0, &index);
+            result = VulkanFunctions.AcquireNextImage(Vulkan.Device, _swapchain, AcquireTimeout, acquire.Semaphore, 0, &index);
         }
 
         imageIndex = index;
@@ -307,7 +307,7 @@ internal static partial class GpuBackend
         };
         unsafe
         {
-            _ = VulkanFunctions.WaitSemaphores(VulkanDevice.Device, &waitInfo, WaitForever);
+            _ = VulkanFunctions.WaitSemaphores(Vulkan.Device, &waitInfo, WaitForever);
         }
 
         acquire.WaitingTimeline = 0;
@@ -327,7 +327,7 @@ internal static partial class GpuBackend
         };
         unsafe
         {
-            return VulkanFunctions.QueuePresent(VulkanDevice.Queue, &presentInfo);
+            return VulkanFunctions.QueuePresent(Vulkan.Queue, &presentInfo);
         }
     }
 
@@ -336,7 +336,7 @@ internal static partial class GpuBackend
         var capabilities = default(VkSurfaceCapabilities);
         unsafe
         {
-            if (VulkanFunctions.GetPhysicalDeviceSurfaceCapabilities(VulkanDevice.PhysicalDevice, VulkanDevice.Surface, &capabilities) != 0)
+            if (VulkanFunctions.GetPhysicalDeviceSurfaceCapabilities(Vulkan.PhysicalDevice, Vulkan.Surface, &capabilities) != 0)
             {
                 return false;
             }
@@ -354,7 +354,7 @@ internal static partial class GpuBackend
         var swapchainInfo = new VkSwapchainCreateInfo
         {
             Type = VkStructureType.SwapchainCreateInfo,
-            Surface = VulkanDevice.Surface,
+            Surface = Vulkan.Surface,
             MinImageCount = ChooseImageCount(capabilities),
             ImageFormat = ToFormat(_swapchainFormat),
             ImageColorSpace = SrgbNonlinearColorSpace,
@@ -372,7 +372,7 @@ internal static partial class GpuBackend
         int result;
         unsafe
         {
-            result = VulkanFunctions.CreateSwapchain(VulkanDevice.Device, &swapchainInfo, null, &swapchain);
+            result = VulkanFunctions.CreateSwapchain(Vulkan.Device, &swapchainInfo, null, &swapchain);
         }
 
         DestroySwapchainImages();
@@ -380,7 +380,7 @@ internal static partial class GpuBackend
         {
             if (oldSwapchain != 0)
             {
-                VulkanFunctions.DestroySwapchain(VulkanDevice.Device, oldSwapchain, null);
+                VulkanFunctions.DestroySwapchain(Vulkan.Device, oldSwapchain, null);
             }
         }
 
@@ -449,7 +449,7 @@ internal static partial class GpuBackend
         {
             unsafe
             {
-                result = VulkanFunctions.GetSwapchainImages(VulkanDevice.Device, _swapchain, &count, imagesPointer);
+                result = VulkanFunctions.GetSwapchainImages(Vulkan.Device, _swapchain, &count, imagesPointer);
             }
         }
 
@@ -490,7 +490,7 @@ internal static partial class GpuBackend
         var poolInfo = new VkCommandPoolCreateInfo
         {
             Type = VkStructureType.CommandPoolCreateInfo,
-            QueueFamilyIndex = VulkanDevice.QueueFamily
+            QueueFamilyIndex = Vulkan.QueueFamily
         };
         ulong pool = 0;
         Span<nint> commandBuffers = stackalloc nint[MaximumSwapchainImageCount * 2];
@@ -499,7 +499,7 @@ internal static partial class GpuBackend
         {
             unsafe
             {
-                result = VulkanFunctions.CreateCommandPool(VulkanDevice.Device, &poolInfo, null, &pool);
+                result = VulkanFunctions.CreateCommandPool(Vulkan.Device, &poolInfo, null, &pool);
                 if (result == 0)
                 {
                     var allocateInfo = new VkCommandBufferAllocateInfo
@@ -509,7 +509,7 @@ internal static partial class GpuBackend
                         Level = PrimaryCommands,
                         CommandBufferCount = (uint)imageCount * 2
                     };
-                    result = VulkanFunctions.AllocateCommandBuffers(VulkanDevice.Device, &allocateInfo, commandBuffersPointer);
+                    result = VulkanFunctions.AllocateCommandBuffers(Vulkan.Device, &allocateInfo, commandBuffersPointer);
                 }
             }
         }
@@ -571,12 +571,12 @@ internal static partial class GpuBackend
                 ref var image = ref _swapchainImages[i];
                 if (image.View != 0)
                 {
-                    VulkanFunctions.DestroyImageView(VulkanDevice.Device, image.View, null);
+                    VulkanFunctions.DestroyImageView(Vulkan.Device, image.View, null);
                 }
 
                 if (image.PresentSemaphore != 0)
                 {
-                    VulkanFunctions.DestroySemaphore(VulkanDevice.Device, image.PresentSemaphore, null);
+                    VulkanFunctions.DestroySemaphore(Vulkan.Device, image.PresentSemaphore, null);
                 }
 
                 image = default;
@@ -584,7 +584,7 @@ internal static partial class GpuBackend
 
             if (_swapchainCommandPool != 0)
             {
-                VulkanFunctions.DestroyCommandPool(VulkanDevice.Device, _swapchainCommandPool, null);
+                VulkanFunctions.DestroyCommandPool(Vulkan.Device, _swapchainCommandPool, null);
             }
         }
 
@@ -601,7 +601,7 @@ internal static partial class GpuBackend
         ulong semaphore = 0;
         unsafe
         {
-            return VulkanFunctions.CreateSemaphore(VulkanDevice.Device, &semaphoreInfo, null, &semaphore) == 0 ? semaphore : 0;
+            return VulkanFunctions.CreateSemaphore(Vulkan.Device, &semaphoreInfo, null, &semaphore) == 0 ? semaphore : 0;
         }
     }
 

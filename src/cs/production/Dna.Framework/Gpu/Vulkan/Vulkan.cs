@@ -6,7 +6,7 @@ using System.Runtime.Versioning;
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static class VulkanDevice
+internal static class Vulkan
 {
     public const uint DeviceLocalMemory = 1;
     public const uint HostVisibleMemory = 2;

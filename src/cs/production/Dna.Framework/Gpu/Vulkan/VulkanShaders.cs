@@ -41,7 +41,7 @@ internal static class VulkanShaders
             ulong createdModule = 0;
             unsafe
             {
-                var result = VulkanFunctions.CreateShaderModule(VulkanDevice.Device, &moduleInfo, null, &createdModule);
+                var result = VulkanFunctions.CreateShaderModule(Vulkan.Device, &moduleInfo, null, &createdModule);
                 if (result != 0)
                 {
                     error = Error.Create(ErrorCode.NotParsed, "Vulkan couldn't read the shader: it failed with {0}."u8, result);
@@ -59,7 +59,7 @@ internal static class VulkanShaders
     {
         unsafe
         {
-            VulkanFunctions.DestroyShaderModule(VulkanDevice.Device, module, null);
+            VulkanFunctions.DestroyShaderModule(Vulkan.Device, module, null);
         }
     }
 
