@@ -42,7 +42,7 @@ public readonly partial struct Thread
 
     [SupportedOSPlatform("macos")]
     [SupportedOSPlatform("linux")]
-    public static bool IsMain => OperatingSystem.IsMacOS() ? IsMainOnMacOS() != 0 : GetCurrentIdOnLinux() == GetProcessIdOnLinux();
+    public static bool IsMain => OperatingSystem.IsMacOS() ? IsMainOnMacOS() != 0 : OperatingSystem.IsLinux() && GetCurrentIdOnLinux() == GetProcessIdOnLinux();
 
     internal static Result<Thread> Start(delegate*<void> function)
     {
@@ -138,6 +138,6 @@ public readonly partial struct Thread
             return GetCurrentIdOnMacOS();
         }
 
-        return (ulong)GetCurrentIdOnLinux();
+        return OperatingSystem.IsLinux() ? (ulong)GetCurrentIdOnLinux() : 0;
     }
 }
