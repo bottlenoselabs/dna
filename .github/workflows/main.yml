@@ -26,8 +26,8 @@ jobs:
     with:
       path: "./src/cs"
       runs-on: ${{ github.event_name == 'pull_request' && '["windows-latest", "ubuntu-latest"]' || '["windows-latest", "ubuntu-latest", "macos-latest"]' }}
-      before-build-script: '[[ "$RUNNER_OS" != "macOS" ]] || .github/scripts/install-slang.sh'
-      before-build-script-name: "Install Slang for Metal"
+      before-build-script: '[[ "$RUNNER_OS" != "macOS" ]] || .github/scripts/install-slang.sh; [[ "$RUNNER_OS" != "Windows" ]] || echo "GpuApi=None" >> "$GITHUB_ENV"'
+      before-build-script-name: "Install Slang for Metal, and build Windows without a GPU"
 
   zero-csharp-job:
     name: "Zero C#: macos-latest"

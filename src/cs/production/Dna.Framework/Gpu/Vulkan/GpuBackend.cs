@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static class GpuBackend
+internal static partial class GpuBackend
 {
     public const GpuApi Api = GpuApi.Vulkan;
 
@@ -91,7 +91,12 @@ internal static class GpuBackend
 
     public static Result Initialize(in GpuOptions options)
     {
-        if (!VulkanDevice.Create(out var error) || !CreateDescriptors(out error) || !CreateImmediateCommands(out error))
+        if (!VulkanDevice.Create(options.Window, out var error) || !CreateDescriptors(out error) || !CreateImmediateCommands(out error))
+        {
+            return Result.FromError(error);
+        }
+
+        if (options.Window.IsAlive && !InitializeSwapchain(options.Window, options.SwapchainFormat, out error))
         {
             return Result.FromError(error);
         }
@@ -110,6 +115,8 @@ internal static class GpuBackend
         var device = VulkanDevice.Device;
         if (device != 0)
         {
+            WaitIdle();
+            ShutdownSwapchain();
             unsafe
             {
                 VulkanFunctions.DestroyCommandPool(device, _immediatePool, null);
@@ -700,16 +707,6 @@ internal static class GpuBackend
         Barrier(commands);
     }
 
-    public static bool Acquire(out GpuTextureState state)
-    {
-        state = default;
-        return false;
-    }
-
-    public static void ReleaseFrame(in GpuTextureState state)
-    {
-    }
-
     public static void Submit(
         in GpuCommandPoolState commands,
         ref GpuTimelineState completion,
@@ -742,15 +739,6 @@ internal static class GpuBackend
         }
 
         _queueLock.Exit();
-    }
-
-    public static void SubmitAndPresent(
-        in GpuCommandPoolState commands,
-        in GpuTextureState frame,
-        ref GpuTimelineState completion,
-        ulong completionValue)
-    {
-        Submit(commands, ref completion, completionValue);
     }
 
     public static long ReadMemoryBudget(ref GpuMemoryState state)

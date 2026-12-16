@@ -1,0 +1,177 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+using System.Runtime.Versioning;
+
+namespace bottlenoselabs.Dna.Framework;
+
+[SupportedOSPlatform("windows")]
+internal static class WindowsInput
+{
+    private const uint KeyDownMessage = 0x0100;
+    private const uint KeyUpMessage = 0x0101;
+    private const uint SystemKeyDownMessage = 0x0104;
+    private const uint SystemKeyUpMessage = 0x0105;
+    private const uint MouseMoveMessage = 0x0200;
+    private const uint LeftButtonDownMessage = 0x0201;
+    private const uint LeftButtonUpMessage = 0x0202;
+    private const uint RightButtonDownMessage = 0x0204;
+    private const uint RightButtonUpMessage = 0x0205;
+    private const uint MiddleButtonDownMessage = 0x0207;
+    private const uint MiddleButtonUpMessage = 0x0208;
+    private const uint WheelMessage = 0x020A;
+    private const uint ExtraButtonDownMessage = 0x020B;
+    private const uint ExtraButtonUpMessage = 0x020C;
+    private const uint HorizontalWheelMessage = 0x020E;
+
+    private const int ScanCodeShift = 16;
+    private const int ScanCodeMask = 0xFF;
+    private const int ExtendedKeyShift = 24;
+    private const int WasDownShift = 30;
+    private const int ExtraButtonShift = 16;
+    private const int FirstExtraButton = 1;
+    private const nint HeldButtonsMask = 0x0001 | 0x0002 | 0x0010 | 0x0020 | 0x0040;
+    private const float WheelDeltaPerNotch = 120f;
+
+    private static Vector2 _lastMousePosition;
+    private static bool _hasMousePosition;
+
+    public static bool Handle(
+        nint window,
+        uint message,
+        nint wParam,
+        nint lParam,
+        out nint result)
+    {
+        result = 0;
+        switch (message)
+        {
+            case KeyDownMessage:
+                PressKey(lParam);
+                return true;
+            case SystemKeyDownMessage:
+                PressKey(lParam);
+                return false;
+            case KeyUpMessage:
+                Input.SetKey(GetKey(lParam), false);
+                return true;
+            case SystemKeyUpMessage:
+                Input.SetKey(GetKey(lParam), false);
+                return false;
+            case MouseMoveMessage:
+                MoveMouse(lParam);
+                return true;
+            case LeftButtonDownMessage:
+                PressMouseButton(window, MouseButton.Left, lParam);
+                return true;
+            case RightButtonDownMessage:
+                PressMouseButton(window, MouseButton.Right, lParam);
+                return true;
+            case MiddleButtonDownMessage:
+                PressMouseButton(window, MouseButton.Middle, lParam);
+                return true;
+            case ExtraButtonDownMessage:
+                PressMouseButton(window, GetExtraButton(wParam), lParam);
+                result = 1;
+                return true;
+            case LeftButtonUpMessage:
+                ReleaseMouseButton(MouseButton.Left, wParam, lParam);
+                return true;
+            case RightButtonUpMessage:
+                ReleaseMouseButton(MouseButton.Right, wParam, lParam);
+                return true;
+            case MiddleButtonUpMessage:
+                ReleaseMouseButton(MouseButton.Middle, wParam, lParam);
+                return true;
+            case ExtraButtonUpMessage:
+                ReleaseMouseButton(GetExtraButton(wParam), wParam, lParam);
+                result = 1;
+                return true;
+            case WheelMessage:
+                Input.TurnMouseWheel(new Vector2(0, GetWheelNotches(wParam)));
+                return true;
+            case HorizontalWheelMessage:
+                Input.TurnMouseWheel(new Vector2(GetWheelNotches(wParam), 0));
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    public static void ForgetMousePosition()
+    {
+        _hasMousePosition = false;
+    }
+
+    private static void PressKey(nint lParam)
+    {
+        var key = GetKey(lParam);
+        var wasDown = ((lParam >> WasDownShift) & 1) != 0;
+        if (wasDown)
+        {
+            Input.RepeatKey(key);
+        }
+        else
+        {
+            Input.SetKey(key, true);
+        }
+    }
+
+    private static Key GetKey(nint lParam)
+    {
+        var scanCode = (int)(lParam >> ScanCodeShift) & ScanCodeMask;
+        var isExtended = ((lParam >> ExtendedKeyShift) & 1) != 0;
+        return WindowsKeys.ToKey(scanCode, isExtended);
+    }
+
+    private static MouseButton GetExtraButton(nint wParam)
+    {
+        var button = (int)(wParam >> ExtraButtonShift) & 0xFFFF;
+        return button == FirstExtraButton ? MouseButton.Back : MouseButton.Forward;
+    }
+
+    private static Vector2 GetMousePosition(nint lParam)
+    {
+        var x = (short)(lParam & 0xFFFF);
+        var y = (short)((lParam >> 16) & 0xFFFF);
+        return new Vector2(x, y);
+    }
+
+    private static float GetWheelNotches(nint wParam)
+    {
+        var delta = (short)((wParam >> 16) & 0xFFFF);
+        return delta / WheelDeltaPerNotch;
+    }
+
+    private static void MoveMouse(nint lParam)
+    {
+        var position = GetMousePosition(lParam);
+        var movement = _hasMousePosition ? position - _lastMousePosition : Vector2.Zero;
+        _lastMousePosition = position;
+        _hasMousePosition = true;
+        Input.MoveMouse(position, movement);
+    }
+
+    private static void PressMouseButton(
+        nint window,
+        MouseButton button,
+        nint lParam)
+    {
+        Input.SetMousePosition(GetMousePosition(lParam));
+        Input.SetMouseButton(button, true);
+        _ = User32.SetCapture(window);
+    }
+
+    private static void ReleaseMouseButton(
+        MouseButton button,
+        nint wParam,
+        nint lParam)
+    {
+        Input.SetMousePosition(GetMousePosition(lParam));
+        Input.SetMouseButton(button, false);
+        if ((wParam & HeldButtonsMask) == 0)
+        {
+            _ = User32.ReleaseCapture();
+        }
+    }
+}

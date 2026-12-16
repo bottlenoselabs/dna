@@ -12,6 +12,7 @@ internal static class NativeLibraries
     public const string Carbon = "/System/Library/Frameworks/Carbon.framework/Carbon";
     public const string Kernel32 = "kernel32.dll";
     public const string Advapi32 = "advapi32.dll";
+    public const string User32 = "user32.dll";
     public const string VulkanOnWindows = "vulkan-1.dll";
     public const string VulkanOnLinux = "libvulkan.so.1";
     public const string VulkanOnMacOS = "/usr/local/lib/libvulkan.1.dylib";

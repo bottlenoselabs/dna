@@ -13,11 +13,13 @@ public readonly struct Window
         _id = id;
     }
 
-    public bool IsAlive => AppKit.Windows.IsAlive && AppKit.Windows.Contains(_id);
+    public bool IsAlive => Platform.Windows.IsAlive && Platform.Windows.Contains(_id);
 
     public bool IsCloseRequested => Volatile.Read(ref State.IsCloseRequested);
 
     public bool IsVisible => Volatile.Read(ref State.IsVisible);
+
+    internal nint Handle => State.Window;
 
     internal nint Layer => State.Layer;
 
@@ -31,15 +33,20 @@ public readonly struct Window
                 return ref Unsafe.NullRef<WindowState>();
             }
 
-            return ref AppKit.Windows.Get(_id);
+            return ref Platform.Windows.Get(_id);
         }
     }
 
     public static Result<Window> Create(scoped in WindowOptions options)
     {
-        return AppKit.IsInitialized
-            ? AppKit.CreateWindow(options)
-            : new Error(ErrorCode.NotInitialized, "Initialize the platform before creating a window."u8);
+        if (!Platform.IsInitialized)
+        {
+            return new Error(ErrorCode.NotInitialized, "Initialize the platform before creating a window."u8);
+        }
+
+        return Platform.IsOnWindowThread()
+            ? Platform.CreateWindow(options)
+            : new Error(ErrorCode.NotSupported, "A window has to be made on the thread that initialized the platform."u8);
     }
 
     public void Destroy()
@@ -49,13 +56,13 @@ public readonly struct Window
             return;
         }
 
-        if (OperatingSystem.IsMacOS() && !Thread.IsMain)
+        if (!Platform.IsOnWindowThread())
         {
-            Checks.Fail("A Window was destroyed on another thread than the one that the program starts on."u8);
+            Checks.Fail("A Window was destroyed on another thread than the one that initialized the platform."u8);
             return;
         }
 
-        AppKit.DestroyWindow(_id);
+        Platform.DestroyWindow(_id);
     }
 
     internal bool TakeChangedDrawableSize(out CGSize size)
