@@ -80,8 +80,8 @@
   </ItemGroup>
 
   <ItemGroup Condition=" '$(PublishAot)' == 'true' AND '$(GpuApi)' == 'Vulkan' AND $([MSBuild]::IsOSPlatform('OSX')) ">
-    <DirectPInvoke Include="/opt/homebrew/lib/libvulkan.1.dylib" />
-    <LinkerArg Include="/opt/homebrew/lib/libvulkan.1.dylib" />
+    <DirectPInvoke Include="/usr/local/lib/libvulkan.1.dylib" />
+    <LinkerArg Include="/usr/local/lib/libvulkan.1.dylib -Wl,-rpath,/usr/local/lib" />
   </ItemGroup>
 
   <Target Name="_CheckVulkanSdk" BeforeTargets="PrepareForPublish" Condition=" '$(PublishAot)' == 'true' AND '$(GpuApi)' == 'Vulkan' AND $([MSBuild]::IsOSPlatform('Windows')) ">

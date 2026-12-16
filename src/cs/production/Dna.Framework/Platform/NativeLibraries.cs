@@ -14,5 +14,5 @@ internal static class NativeLibraries
     public const string Advapi32 = "advapi32.dll";
     public const string VulkanOnWindows = "vulkan-1.dll";
     public const string VulkanOnLinux = "libvulkan.so.1";
-    public const string VulkanOnMacOS = "/opt/homebrew/lib/libvulkan.1.dylib";
+    public const string VulkanOnMacOS = "/usr/local/lib/libvulkan.1.dylib";
 }

@@ -410,35 +410,25 @@ internal static class VulkanDevice
             QueueCount = 1,
             QueuePriorities = &priority
         };
-        var hasPortabilitySubset = HasDeviceExtension("VK_KHR_portability_subset"u8);
-        var extension = 0L;
-        fixed (byte* portabilitySubset = "VK_KHR_portability_subset"u8)
+        var deviceInfo = new VkDeviceCreateInfo
         {
-            var extensions = (byte**)&extension;
-            extension = (long)portabilitySubset;
-            var deviceInfo = new VkDeviceCreateInfo
+            Type = VkStructureType.DeviceCreateInfo,
+            Next = &features,
+            QueueCreateInfoCount = 1,
+            QueueCreateInfos = &queueInfo
+        };
+        nint device = 0;
+        unsafe
+        {
+            var result = VulkanFunctions.CreateDevice(PhysicalDevice, &deviceInfo, null, &device);
+            if (result != 0)
             {
-                Type = VkStructureType.DeviceCreateInfo,
-                Next = &features,
-                QueueCreateInfoCount = 1,
-                QueueCreateInfos = &queueInfo,
-                EnabledExtensionCount = hasPortabilitySubset ? 1u : 0u,
-                EnabledExtensionNames = extensions
-            };
-            nint device = 0;
-            unsafe
-            {
-                var result = VulkanFunctions.CreateDevice(PhysicalDevice, &deviceInfo, null, &device);
-                if (result != 0)
-                {
-                    error = Error.Create(ErrorCode.NativeFunctionFailed, "Vulkan couldn't create a device: it failed with {0}."u8, result);
-                    return false;
-                }
+                error = Error.Create(ErrorCode.NativeFunctionFailed, "Vulkan couldn't create a device: it failed with {0}."u8, result);
+                return false;
             }
-
-            Device = device;
         }
 
+        Device = device;
         return true;
     }
 
@@ -549,30 +539,6 @@ internal static class VulkanDevice
         return isFound;
     }
 
-    private static bool HasDeviceExtension(ReadOnlySpan<byte> name)
-    {
-        var count = CountDeviceExtensions();
-
-        if (count == 0)
-        {
-            return false;
-        }
-
-        var block = Memory.Allocator.Allocate<VkExtensionProperties>((int)count);
-        var extensions = block.AsSpan<VkExtensionProperties>();
-        fixed (VkExtensionProperties* extensionsPointer = extensions)
-        {
-            unsafe
-            {
-                _ = VulkanFunctions.EnumerateDeviceExtensionProperties(PhysicalDevice, null, &count, extensionsPointer);
-            }
-        }
-
-        var isFound = HasExtension(extensions[..(int)count], name);
-        Memory.Allocator.Free(block);
-        return isFound;
-    }
-
     private static uint CountLayers()
     {
         var count = 0u;
@@ -590,17 +556,6 @@ internal static class VulkanDevice
         unsafe
         {
             _ = VulkanFunctions.EnumerateInstanceExtensionProperties(null, &count, null);
-        }
-
-        return count;
-    }
-
-    private static uint CountDeviceExtensions()
-    {
-        var count = 0u;
-        unsafe
-        {
-            _ = VulkanFunctions.EnumerateDeviceExtensionProperties(PhysicalDevice, null, &count, null);
         }
 
         return count;
