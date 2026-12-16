@@ -11,7 +11,16 @@ internal struct HandleTable<T>
     private uint _highestId;
     private uint _firstFreeId;
 
-    public readonly uint HighestId => Volatile.Read(in _highestId);
+    public readonly uint HighestId
+    {
+        get
+        {
+            unsafe
+            {
+                return Volatile.Read(ref Unsafe.AsRef(in _highestId));
+            }
+        }
+    }
 
     public static nuint GetSize(uint capacity)
     {

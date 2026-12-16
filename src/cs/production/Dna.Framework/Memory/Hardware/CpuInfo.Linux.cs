@@ -1,7 +1,6 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-using System.Buffers.Text;
 using System.Runtime.Versioning;
 
 namespace bottlenoselabs.Dna.Framework;
@@ -158,13 +157,13 @@ internal partial struct CpuInfo
 
     private static int GetFirstInLinuxList(ReadOnlySpan<byte> list)
     {
-        return Utf8Parser.TryParse(list, out int first, out _) ? first : -1;
+        return StringUtf8.ReadInteger(list, out int first) > 0 ? first : -1;
     }
 
     private static int GetLastInLinuxList(ReadOnlySpan<byte> list)
     {
         var start = list.LastIndexOfAny((byte)',', (byte)'-') + 1;
-        return Utf8Parser.TryParse(list[start..], out int last, out _) ? last : Environment.ProcessorCount - 1;
+        return StringUtf8.ReadInteger(list[start..], out int last) > 0 ? last : Environment.ProcessorCount - 1;
     }
 
     private static bool IsInLinuxList(
@@ -179,8 +178,8 @@ internal partial struct CpuInfo
             var dash = range.IndexOf((byte)'-');
             var first = dash < 0 ? range : range[..dash];
             var last = dash < 0 ? range : range[(dash + 1)..];
-            if (Utf8Parser.TryParse(first, out int start, out _) &&
-                Utf8Parser.TryParse(last, out int end, out _) &&
+            if (StringUtf8.ReadInteger(first, out int start) > 0 &&
+                StringUtf8.ReadInteger(last, out int end) > 0 &&
                 cpu >= start &&
                 cpu <= end)
             {
@@ -193,7 +192,7 @@ internal partial struct CpuInfo
 
     private static int ParseLinuxNumber(ReadOnlySpan<byte> text)
     {
-        return Utf8Parser.TryParse(text, out int number, out var length) && length == text.Length ? number : 0;
+        return !text.IsEmpty && StringUtf8.ReadInteger(text, out int number) == text.Length ? number : 0;
     }
 
     private static long ParseLinuxSize(ReadOnlySpan<byte> text)
@@ -212,6 +211,6 @@ internal partial struct CpuInfo
         };
 
         var number = multiplier == 1 ? text : text[..^1];
-        return Utf8Parser.TryParse(number, out long size, out var length) && length == number.Length ? size * multiplier : 0;
+        return !number.IsEmpty && StringUtf8.ReadInteger(number, out long size) == number.Length ? size * multiplier : 0;
     }
 }

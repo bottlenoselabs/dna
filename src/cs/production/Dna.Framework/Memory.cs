@@ -315,7 +315,7 @@ public static partial class Memory
             AddBudget(CreateBudget(budget.Name, budget.Size, scale));
         }
 
-        memory.FrameSizePerThread = Math.Max(options.FrameSizePerThread, Environment.SystemPageSize);
+        memory.FrameSizePerThread = Math.Max(options.FrameSizePerThread, CpuMemoryInfo.Current.PageSize);
         memory.Allocator = CreateAllocator(EngineBudget, "Engine"u8);
         memory.Heap = CreateHeap(memory.Allocator, "Engine heap"u8);
         memory.FramesAllocator = CreateAllocator(FramesBudget, "Frames"u8);
@@ -329,7 +329,7 @@ public static partial class Memory
         long size,
         double scale)
     {
-        var limit = Math.Max((long)(size * scale), Environment.SystemPageSize);
+        var limit = Math.Max((long)(size * scale), CpuMemoryInfo.Current.PageSize);
         return MemoryBudget.Create(name, limit, isMeasured: false);
     }
 

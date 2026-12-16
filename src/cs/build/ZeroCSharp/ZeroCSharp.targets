@@ -10,6 +10,7 @@
   <ItemGroup>
     <Compile Include="$(MSBuildThisFileDirectory)*.cs" Visible="false" />
     <Compile Remove="AssemblyAttributes.cs" Condition=" '$(MSBuildProjectName)' == 'Dna.Framework' " />
+    <Compile Include="$(MSBuildThisFileDirectory)Framework/*.cs" Visible="false" Condition=" '$(MSBuildProjectName)' == 'Dna.Framework' " />
   </ItemGroup>
 
   <ItemGroup>
@@ -18,5 +19,11 @@
       <UndefineProperties Condition=" '%(OutputItemType)' == 'Analyzer' ">%(UndefineProperties);TargetFramework;ZeroTarget;ZeroTargets;IsZeroCSharp</UndefineProperties>
     </ProjectReference>
   </ItemGroup>
+
+  <Target Name="_DnaZeroCSharpFeatures" BeforeTargets="ZeroNativeCommand" Condition=" '$(IsEnabledChecks)' != '' ">
+    <ItemGroup>
+      <_ZeroArg Include="--feature bottlenoselabs.Dna.Framework.IsEnabledChecks=$(IsEnabledChecks)" />
+    </ItemGroup>
+  </Target>
 
 </Project>
