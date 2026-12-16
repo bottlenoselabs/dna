@@ -4,13 +4,13 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly struct Pool<T>
+public readonly struct ObjectPool<T>
     where T : unmanaged
 {
     private readonly MemoryAllocator _allocator;
-    private readonly PoolState<T>* _state;
+    private readonly ObjectPoolState<T>* _state;
 
-    internal Pool(MemoryAllocator allocator, PoolState<T>* state)
+    internal ObjectPool(MemoryAllocator allocator, ObjectPoolState<T>* state)
     {
         _allocator = allocator;
         _state = state;
@@ -24,13 +24,13 @@ public readonly struct Pool<T>
 
     public bool IsAlive => _state != null && _allocator.IsAlive;
 
-    private ref PoolState<T> State
+    private ref ObjectPoolState<T> State
     {
         get
         {
             if (Checks.IsEnabled && _state == null)
             {
-                Checks.Fail("A Pool was used before it was made, or after making it failed."u8);
+                Checks.Fail("An ObjectPool was used before it was made, or after making it failed."u8);
             }
 
             unsafe
@@ -50,7 +50,7 @@ public readonly struct Pool<T>
         ref var items = ref State.Items;
         if (!items.IsAlive(handle))
         {
-            Checks.Fail("A Pool was asked for an item that it doesn't have: it was removed, or it's from another Pool."u8);
+            Checks.Fail("An ObjectPool was asked for an item that it doesn't have: it was removed, or it's from another ObjectPool."u8);
             return ref Unsafe.NullRef<T>();
         }
 
@@ -63,7 +63,7 @@ public readonly struct Pool<T>
         var handle = state.Items.Add(item);
         if (handle.IsNone)
         {
-            Checks.Fail("A Pool of {0} items is full, so an item wasn't added."u8, state.Capacity);
+            Checks.Fail("An ObjectPool of {0} items is full, so an item wasn't added."u8, state.Capacity);
             return default;
         }
 
@@ -91,9 +91,9 @@ public readonly struct Pool<T>
         }
     }
 
-    public PoolIterator<T> GetEnumerator()
+    public ObjectPoolIterator<T> GetEnumerator()
     {
-        return new PoolIterator<T>(ref State.Items);
+        return new ObjectPoolIterator<T>(ref State.Items);
     }
 
     public void Destroy()

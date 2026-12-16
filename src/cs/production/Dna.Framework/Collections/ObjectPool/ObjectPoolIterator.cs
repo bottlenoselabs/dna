@@ -4,21 +4,21 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public ref struct PoolIterator<T>
+public ref struct ObjectPoolIterator<T>
     where T : unmanaged
 {
     private readonly ref HandleTable<T> _items;
     private Handle<T> _handle;
     private uint _id;
 
-    internal PoolIterator(ref HandleTable<T> items)
+    internal ObjectPoolIterator(ref HandleTable<T> items)
     {
         _items = ref items;
         _handle = default;
         _id = 0;
     }
 
-    public readonly PoolHandleValue<T> Current => new(_handle, ref _items.GetState(_id));
+    public readonly ObjectPoolEntry<T> Current => new(_handle, ref _items.GetState(_id));
 
     public bool MoveNext()
     {

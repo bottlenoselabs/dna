@@ -12,7 +12,7 @@ DNA Graphics & Compute follows the ideas of [NoGraphicsAPI](https://github.com/s
 
 ## GPU objects
 
-Heaps, textures, pipelines, timelines and command pools are [handles](collections.md#pools), and so is a window. A copy is the same object, and `IsAlive` tells whether it's still there:
+Heaps, textures, pipelines, timelines and command pools are [handles](collections.md#object-pools), and so is a window. A copy is the same object, and `IsAlive` tells whether it's still there:
 
 - After `Destroy()`, no copy is alive. Destroying an object again does nothing. Using it for anything else ends the game, and in Debug builds, the [log](logging.md) says why.
 - A swapchain frame's `RenderTarget` is alive until `GpuDevice.SubmitAndPresent` presents the frame. Ask for it again each frame.

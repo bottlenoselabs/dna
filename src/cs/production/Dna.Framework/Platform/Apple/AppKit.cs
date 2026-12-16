@@ -34,7 +34,7 @@ internal static class AppKit
 
     public static bool IsQuitRequested => Volatile.Read(ref _isQuitRequested);
 
-    public static Pool<WindowState> Windows { get; private set; }
+    public static ObjectPool<WindowState> Windows { get; private set; }
 
     public static Result Initialize()
     {
@@ -49,7 +49,7 @@ internal static class AppKit
             return new Error(ErrorCode.NativeLibraryMissing, "AppKit or QuartzCore couldn't be loaded."u8);
         }
 
-        Windows = Pool.Create<WindowState>(Memory.Allocator, MaximumWindowCount);
+        Windows = ObjectPool.Create<WindowState>(Memory.Allocator, MaximumWindowCount);
         if (!Windows.IsAlive)
         {
             return new Error(ErrorCode.OutOfMemory, "There's no memory left to keep track of windows."u8);

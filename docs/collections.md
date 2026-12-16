@@ -7,7 +7,7 @@ DNA Framework's collections keep unmanaged structs in an allocator's memory. Use
 | `ArrayFixed<T>` | `T[]`, with a count | Fails a check, which ends the game |
 | `ArrayDynamic<T>` | `List<T>` | Grows to at least twice its size |
 | `Queue<T>` | `Queue<T>` | Grows to at least twice its size |
-| `Pool<T>` | A list of objects that other objects refer to | Fails a check, which ends the game |
+| `ObjectPool<T>` | A list of objects that other objects refer to | Fails a check, which ends the game |
 | `HashSet<T>` | `HashSet<T>` | Grows to at least twice its size |
 | `HashMap<TKey, TValue>` | `Dictionary<TKey, TValue>` | Grows to at least twice its size |
 
@@ -36,17 +36,17 @@ scores.Destroy();
 
 - `Create` can fail, such as when there's no memory left. Then `IsAlive` is `false`, and using the collection for anything but `IsAlive` and `Destroy()` ends the game. In Debug builds, the [log](logging.md) says why.
 - A collection is a small handle. A copy of it is the same collection, so you can pass it by value. Don't use any copy after `Destroy()`.
-- Arrays, queues and pools give their items by `ref`, and a map gives its values by `ref`, so you can change them in place. Adding to a collection can move its items, so don't keep a `ref` or a `Span<T>` from before. To keep track of one item, put it in a [pool](#pools) and keep its handle.
+- Arrays, queues and object pools give their items by `ref`, and a map gives its values by `ref`, so you can change them in place. Adding to a collection can move its items, so don't keep a `ref` or a `Span<T>` from before. To keep track of one item, put it in an [object pool](#object-pools) and keep its handle.
 - The items of an array that you search with `IndexOf` or `Contains` have to be `IEquatable<T>`.
 - Using a collection makes no garbage. Growing allocates memory, so for a collection that's used while a game plays, pass `Create` the capacity that it needs.
 - Collections have no locks. Don't change one on a thread while another thread uses it.
 
-## Pools
+## Object pools
 
-A pool is for things that come and go while others refer to them, such as a missile that follows an enemy. Adding an item gives a `Handle<T>`, which finds that item until it's removed. A new item can take its place in memory, but the old handle doesn't find the new one:
+An object pool is for things that come and go while others refer to them, such as a missile that follows an enemy. Adding an item gives a `Handle<T>`, which finds that item until it's removed. A new item can take its place in memory, but the old handle doesn't find the new one:
 
 ```csharp
-var enemies = Pool.Create<Enemy>(Memory.Allocator, 256);
+var enemies = ObjectPool.Create<Enemy>(Memory.Allocator, 256);
 
 var target = enemies.Add(new Enemy { Health = 100 });
 

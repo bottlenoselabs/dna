@@ -47,17 +47,17 @@ public static class GpuDevice
 
     public static bool IsInitialized => _device != 0;
 
-    internal static Pool<GpuHeapState> Heaps { get; private set; }
+    internal static ObjectPool<GpuHeapState> Heaps { get; private set; }
 
-    internal static Pool<GpuTextureState> Textures { get; private set; }
+    internal static ObjectPool<GpuTextureState> Textures { get; private set; }
 
-    internal static Pool<GpuRenderPipelineState> RenderPipelines { get; private set; }
+    internal static ObjectPool<GpuRenderPipelineState> RenderPipelines { get; private set; }
 
-    internal static Pool<GpuComputePipelineState> ComputePipelines { get; private set; }
+    internal static ObjectPool<GpuComputePipelineState> ComputePipelines { get; private set; }
 
-    internal static Pool<GpuTimelineState> Timelines { get; private set; }
+    internal static ObjectPool<GpuTimelineState> Timelines { get; private set; }
 
-    internal static Pool<GpuCommandPoolState> CommandPools { get; private set; }
+    internal static ObjectPool<GpuCommandPoolState> CommandPools { get; private set; }
 
     public static Result Initialize(in GpuOptions options)
     {
@@ -330,7 +330,7 @@ public static class GpuDevice
     }
 
     internal static bool Remove<T>(
-        Pool<T> pool,
+        ObjectPool<T> pool,
         Handle<T> handle,
         out T state)
         where T : unmanaged
@@ -399,7 +399,7 @@ public static class GpuDevice
         return new GpuTexture(handle);
     }
 
-    private static Handle<T> Add<T>(Pool<T> pool, in T state)
+    private static Handle<T> Add<T>(ObjectPool<T> pool, in T state)
         where T : unmanaged
     {
         _lock.Enter();
@@ -411,12 +411,12 @@ public static class GpuDevice
     private static bool CreatePools(out Error error)
     {
         var allocator = Memory.Allocator;
-        Heaps = Pool.Create<GpuHeapState>(allocator, MaximumHeapCount);
-        Textures = Pool.Create<GpuTextureState>(allocator, MaximumTextureCount);
-        RenderPipelines = Pool.Create<GpuRenderPipelineState>(allocator, MaximumRenderPipelineCount);
-        ComputePipelines = Pool.Create<GpuComputePipelineState>(allocator, MaximumComputePipelineCount);
-        Timelines = Pool.Create<GpuTimelineState>(allocator, MaximumTimelineCount);
-        CommandPools = Pool.Create<GpuCommandPoolState>(allocator, MaximumCommandPoolCount);
+        Heaps = ObjectPool.Create<GpuHeapState>(allocator, MaximumHeapCount);
+        Textures = ObjectPool.Create<GpuTextureState>(allocator, MaximumTextureCount);
+        RenderPipelines = ObjectPool.Create<GpuRenderPipelineState>(allocator, MaximumRenderPipelineCount);
+        ComputePipelines = ObjectPool.Create<GpuComputePipelineState>(allocator, MaximumComputePipelineCount);
+        Timelines = ObjectPool.Create<GpuTimelineState>(allocator, MaximumTimelineCount);
+        CommandPools = ObjectPool.Create<GpuCommandPoolState>(allocator, MaximumCommandPoolCount);
         var isCreated = Heaps.IsAlive && Textures.IsAlive && RenderPipelines.IsAlive && ComputePipelines.IsAlive && Timelines.IsAlive && CommandPools.IsAlive;
         error = isCreated ? default : new Error(ErrorCode.OutOfMemory, "There's no memory left to keep track of the GPU's objects."u8);
         return isCreated;

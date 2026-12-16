@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal struct PoolState<T>
+internal struct ObjectPoolState<T>
     where T : unmanaged
 {
     public MemoryBlock Header;

@@ -34,7 +34,7 @@ public sealed class CollectionCheckTests : IDisposable
     [Fact]
     public void AFullPoolAddsNothing()
     {
-        var pool = Pool.Create<int>(Memory.Allocator, 1);
+        var pool = ObjectPool.Create<int>(Memory.Allocator, 1);
         var first = pool.Add(1);
 
         Assert.True(pool.Add(2).IsNone);
@@ -48,7 +48,7 @@ public sealed class CollectionCheckTests : IDisposable
     [Fact]
     public void AskingAPoolForARemovedItemIsAProblem()
     {
-        var pool = Pool.Create<int>(Memory.Allocator, 1);
+        var pool = ObjectPool.Create<int>(Memory.Allocator, 1);
         var removed = pool.Add(1);
         Assert.True(pool.Remove(removed));
         _ = pool.Add(2);
@@ -92,7 +92,7 @@ public sealed class CollectionCheckTests : IDisposable
         Assert.False(ArrayFixed.Create<int>(Memory.Allocator, -1).IsAlive);
         Assert.False(ArrayDynamic.Create<int>(Memory.Allocator, -1).IsAlive);
         Assert.False(Queue.Create<int>(Memory.Allocator, -1).IsAlive);
-        Assert.False(Pool.Create<int>(Memory.Allocator, -1).IsAlive);
+        Assert.False(ObjectPool.Create<int>(Memory.Allocator, -1).IsAlive);
         Assert.False(HashMap.Create<int, int, HashKey<int>>(Memory.Allocator, -1).IsAlive);
         Assert.False(HashSet.Create<int, HashKey<int>>(Memory.Allocator, -1).IsAlive);
 
@@ -105,7 +105,7 @@ public sealed class CollectionCheckTests : IDisposable
         _ = Assert.Throws<NullReferenceException>(static () => default(ArrayFixed<int>).Add(1));
         _ = Assert.Throws<NullReferenceException>(static () => default(ArrayDynamic<int>).Add(1));
         _ = Assert.Throws<NullReferenceException>(static () => default(Queue<int>).Enqueue(1));
-        _ = Assert.Throws<NullReferenceException>(static () => default(Pool<int>).Add(1));
+        _ = Assert.Throws<NullReferenceException>(static () => default(ObjectPool<int>).Add(1));
         _ = Assert.Throws<NullReferenceException>(static () => default(HashMap<int, int, HashKey<int>>).Set(1, 1));
         _ = Assert.Throws<NullReferenceException>(static () => default(HashSet<int, HashKey<int>>).Add(1));
 
@@ -119,7 +119,7 @@ public sealed class CollectionCheckTests : IDisposable
         default(ArrayFixed<int>).Destroy();
         default(ArrayDynamic<int>).Destroy();
         default(Queue<int>).Destroy();
-        default(Pool<int>).Destroy();
+        default(ObjectPool<int>).Destroy();
         default(HashMap<int, int, HashKey<int>>).Destroy();
         default(HashSet<int, HashKey<int>>).Destroy();
 
@@ -132,7 +132,7 @@ public sealed class CollectionCheckTests : IDisposable
         var allocator = Memory.CreateAllocator(Memory.EngineBudget, "Collections"u8);
         var array = ArrayDynamic.Create<int>(allocator, 1);
         var queue = Queue.Create<int>(allocator, 1);
-        var pool = Pool.Create<int>(allocator, 100);
+        var pool = ObjectPool.Create<int>(allocator, 100);
         var map = HashMap.Create<int, int, HashKey<int>>(allocator, 1);
         var set = HashSet.Create<int, HashKey<int>>(allocator, 1);
         for (var i = 0; i < 100; i++)
