@@ -5,6 +5,7 @@ using System.Runtime.CompilerServices;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
+[Collection(nameof(GC))]
 public sealed class HashMapTests
 {
     private const int RepeatCount = 1000;

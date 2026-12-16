@@ -12,8 +12,8 @@ public sealed class GamePicturesTests : IDisposable
 
     public GamePicturesTests()
     {
-        LogMessages.Capture();
         Memory.Shutdown();
+        LogMessages.Capture();
     }
 
     public void Dispose()

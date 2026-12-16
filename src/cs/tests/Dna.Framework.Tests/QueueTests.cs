@@ -3,6 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
+[Collection(nameof(GC))]
 public sealed class QueueTests
 {
     private const int RepeatCount = 1000;

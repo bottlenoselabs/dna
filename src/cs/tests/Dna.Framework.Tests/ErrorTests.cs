@@ -3,6 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
+[Collection(nameof(GC))]
 public sealed unsafe class ErrorTests
 {
     private static Error _threadError;
