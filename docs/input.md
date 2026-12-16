@@ -101,8 +101,8 @@ Input.PushEvent(press);
 A game can write down its input, and play it again later, such as to find a bug that a player ran into, or to test that a game still plays the same:
 
 ```bash
-./MyGame --record input.txt
-./MyGame --replay input.txt
+./MyGame --record-input input.txt
+./MyGame --replay-input input.txt
 ```
 
 `GameOptions.Automation.RecordInput` and `ReplayInput` do the same, and the command line wins over them. The file's path is relative to the folder that the game is started in.

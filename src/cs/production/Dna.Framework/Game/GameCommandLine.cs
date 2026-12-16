@@ -30,51 +30,51 @@ internal ref struct GameCommandLine
                 continue;
             }
 
-            var isFrameCount = name.SequenceEqual("--frames"u8);
+            var isFrameCount = name.SequenceEqual("--frame-count"u8);
             var isFrameTime = name.SequenceEqual("--frame-time"u8);
-            var isRecord = name.SequenceEqual("--record"u8);
-            var isReplay = name.SequenceEqual("--replay"u8);
-            var isPictures = name.SequenceEqual("--pictures"u8);
-            var isPictureInterval = name.SequenceEqual("--picture-every"u8);
-            if (!isFrameCount && !isFrameTime && !isRecord && !isReplay && !isPictures && !isPictureInterval)
+            var isRecordInput = name.SequenceEqual("--record-input"u8);
+            var isReplayInput = name.SequenceEqual("--replay-input"u8);
+            var isPictureFolder = name.SequenceEqual("--picture-folder"u8);
+            var isPictureInterval = name.SequenceEqual("--picture-interval"u8);
+            if (!isFrameCount && !isFrameTime && !isRecordInput && !isReplayInput && !isPictureFolder && !isPictureInterval)
             {
                 continue;
             }
 
             var value = equals < 0 ? TakeArgument(ref arguments) : argument[(equals + 1)..];
-            if ((isRecord || isReplay) && value.IsEmpty)
+            if ((isRecordInput || isReplayInput) && value.IsEmpty)
             {
-                return new Error(ErrorCode.NotParsed, "The command line's --record and --replay need a file, such as --record input.txt."u8);
+                return new Error(ErrorCode.NotParsed, "The command line's --record-input and --replay-input need a file, such as --record-input input.txt."u8);
             }
 
-            if (isPictures && value.IsEmpty)
+            if (isPictureFolder && value.IsEmpty)
             {
-                return new Error(ErrorCode.NotParsed, "The command line's --pictures needs a folder, such as --pictures pictures."u8);
+                return new Error(ErrorCode.NotParsed, "The command line's --picture-folder needs a folder, such as --picture-folder pictures."u8);
             }
 
-            if (isPictures)
+            if (isPictureFolder)
             {
                 commandLine.PictureFolder = value;
             }
 
             if (isPictureInterval && !ReadPictureInterval(value, ref commandLine))
             {
-                return new Error(ErrorCode.NotParsed, "The command line's --picture-every needs a whole number of frames, 1 or more, such as --picture-every 60."u8);
+                return new Error(ErrorCode.NotParsed, "The command line's --picture-interval needs a whole number of frames, 1 or more, such as --picture-interval 60."u8);
             }
 
-            if (isRecord)
+            if (isRecordInput)
             {
                 commandLine.RecordInput = value;
             }
 
-            if (isReplay)
+            if (isReplayInput)
             {
                 commandLine.ReplayInput = value;
             }
 
             if (isFrameCount && !ReadFrameCount(value, ref commandLine))
             {
-                return new Error(ErrorCode.NotParsed, "The command line's --frames needs a whole number of frames, 0 or more, such as --frames 600."u8);
+                return new Error(ErrorCode.NotParsed, "The command line's --frame-count needs a whole number of frames, 0 or more, such as --frame-count 600."u8);
             }
 
             if (isFrameTime && !ReadFrameTime(value, ref commandLine))

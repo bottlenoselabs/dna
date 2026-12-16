@@ -115,25 +115,25 @@ return Game.Run<MyGame>(gameOptions);
 Every game also reads them from its command line, so a test, CI or a tool can run any game this way without changing it:
 
 ```bash
-./MyGame --no-window --frames 600 --frame-time 0.0166667
+./MyGame --no-window --frame-count 600 --frame-time 0.0166667
 ```
 
 - `--no-window` runs the game [without a window](#without-a-window), at the size of `GameOptions.Width` and `Height`.
-- `--frames` is the number of frames to run, as `FrameCount`.
+- `--frame-count` is the number of frames to run, as `FrameCount`.
 - `--frame-time` is each frame's time in seconds, as `FrameTime`, such as `0.0166667` for a sixtieth of a second. Digits after the seventh decimal place are left out.
-- `--record` and `--replay` [record or replay the input](input.md#recording-and-replaying), in a file.
-- `--pictures` and `--picture-every` [write pictures of the frames](#pictures-of-the-frames).
-- They win over `GameOptions.Automation`, and each one can also be written as `--frames=600`. A value that isn't a number of 0 or more stops the game before it starts, with an error. The game can use the command line's other arguments as it likes.
+- `--record-input` and `--replay-input` [record or replay the input](input.md#recording-and-replaying), in a file.
+- `--picture-folder` and `--picture-interval` [write pictures of the frames](#pictures-of-the-frames).
+- Each one is named after its option in `GameOptions.Automation`, in lower case with dashes, such as `FrameCount` and `--frame-count`. They win over the options, and each one can also be written as `--frame-count=600`. A value that isn't a number of 0 or more stops the game before it starts, with an error. The game can use the command line's other arguments as it likes.
 
 ## Pictures of the frames
 
 A game without a window can write pictures of its frames, so that a person, a test or an AI tool can look at a run afterwards:
 
 ```bash
-./MyGame --no-window --frames 600 --frame-time 0.0166667 --pictures pictures --picture-every 60
+./MyGame --no-window --frame-count 600 --frame-time 0.0166667 --picture-folder pictures --picture-interval 60
 ```
 
-- `--pictures` is the folder, which is made if it isn't there, relative to the folder that the game is started in. `--picture-every` writes every Nth frame, here frames 60, 120 and so on up to 600. Without it, every frame gets a picture.
+- `--picture-folder` is the folder, which is made if it isn't there, relative to the folder that the game is started in. `--picture-interval` writes every Nth frame, here frames 60, 120 and so on up to 600. Without it, every frame gets a picture.
 - `GameOptions.Automation.PictureFolder` and `PictureInterval` do the same, and the command line wins over them.
 - Each picture is a PNG named by its frame, counted from 1, such as `pictures/000060.png`. It's the frame as the player would see it, without transparency, at `GameOptions.Width` by `Height`. It isn't compressed, so 1280 by 720 is about 2.8 MB.
 - The game waits for the GPU to finish each frame that gets a picture, so that frame takes longer. With a [frame time](#runs-that-repeat), the game plays the same either way.
