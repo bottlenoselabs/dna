@@ -13,10 +13,10 @@ internal static partial class AppleThread
 
     public static bool Start(delegate*<void> function, out nint thread)
     {
+        ThreadAttributes attributes;
+        nint started = 0;
         unsafe
         {
-            ThreadAttributes attributes;
-            nint started = 0;
             _ = InitializeAttributes(&attributes);
             _ = SetStackSize(&attributes, StackSize);
             _ = SetQualityOfService(&attributes, UserInteractive, 0);
@@ -35,13 +35,13 @@ internal static partial class AppleThread
     [UnmanagedCallersOnly]
     private static nint Enter(nint function)
     {
+        var pool = ObjectiveC.PushAutoreleasePool();
         unsafe
         {
-            var pool = ObjectiveC.PushAutoreleasePool();
             ((delegate*<void>)function)();
-            ObjectiveC.PopAutoreleasePool(pool);
-            return 0;
         }
+        ObjectiveC.PopAutoreleasePool(pool);
+        return 0;
     }
 
     [LibraryImport(SystemLibrary, EntryPoint = "pthread_main_np")]

@@ -27,13 +27,13 @@ public readonly struct StringFixed : IEquatable<StringFixed>, IUtf8SpanFormattab
     {
         get
         {
+            if (Checks.IsEnabled && _state == null)
+            {
+                Checks.Fail("A StringFixed was used before it was made, or after making it failed."u8);
+            }
+
             unsafe
             {
-                if (Checks.IsEnabled && _state == null)
-                {
-                    Checks.Fail("A StringFixed was used before it was made, or after making it failed."u8);
-                }
-
                 return ref *_state;
             }
         }
@@ -56,25 +56,25 @@ public readonly struct StringFixed : IEquatable<StringFixed>, IUtf8SpanFormattab
         int capacity,
         MemoryCallSite callSite = default)
     {
+        if (capacity < 0 || capacity > int.MaxValue - sizeof(StringFixedState))
+        {
+            Checks.Fail("A StringFixed was asked for a capacity of {0} bytes at {1}."u8, capacity, callSite);
+            return default;
+        }
+
+        var block = allocator.Allocate(capacity + sizeof(StringFixedState), MemoryAllocator.DefaultAlignment, callSite);
+        if (block.IsEmpty)
+        {
+            return default;
+        }
+
+        var state = (StringFixedState*)block.Address;
         unsafe
         {
-            if (capacity < 0 || capacity > int.MaxValue - sizeof(StringFixedState))
-            {
-                Checks.Fail("A StringFixed was asked for a capacity of {0} bytes at {1}."u8, capacity, callSite);
-                return default;
-            }
-
-            var block = allocator.Allocate(capacity + sizeof(StringFixedState), MemoryAllocator.DefaultAlignment, callSite);
-            if (block.IsEmpty)
-            {
-                return default;
-            }
-
-            var state = (StringFixedState*)block.Address;
             state->Block = block;
             state->Length = 0;
-            return new StringFixed(allocator, state);
         }
+        return new StringFixed(allocator, state);
     }
 
     public ReadOnlySpan<byte> AsUtf8()

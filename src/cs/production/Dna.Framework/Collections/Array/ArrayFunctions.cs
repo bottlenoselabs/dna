@@ -17,28 +17,28 @@ internal static class ArrayFunctions
         MemoryCallSite callSite)
         where T : unmanaged
     {
+        var header = allocator.Allocate(sizeof(ArrayState), MemoryAllocator.DefaultAlignment, callSite);
+        if (header.IsEmpty)
+        {
+            return null;
+        }
+
+        var data = allocator.Allocate(Math.Max(capacity * sizeof(T), 1), MemoryAllocator.DefaultAlignment, callSite);
+        if (data.IsEmpty)
+        {
+            allocator.Free(header, callSite);
+            return null;
+        }
+
+        var state = (ArrayState*)header.Address;
         unsafe
         {
-            var header = allocator.Allocate(sizeof(ArrayState), MemoryAllocator.DefaultAlignment, callSite);
-            if (header.IsEmpty)
-            {
-                return null;
-            }
-
-            var data = allocator.Allocate(Math.Max(capacity * sizeof(T), 1), MemoryAllocator.DefaultAlignment, callSite);
-            if (data.IsEmpty)
-            {
-                allocator.Free(header, callSite);
-                return null;
-            }
-
-            var state = (ArrayState*)header.Address;
             state->Header = header;
             state->Data = data;
             state->Count = 0;
             state->Capacity = capacity;
-            return state;
         }
+        return state;
     }
 
     public static bool Grow<T>(
@@ -102,8 +102,8 @@ internal static class ArrayFunctions
             var all = new Span<T>(state.Data.Address, state.Capacity);
             all.Slice(index, state.Count - index).CopyTo(all[(index + 1)..]);
             all[index] = item;
-            state.Count++;
         }
+        state.Count++;
     }
 
     public static void RemoveAt<T>(

@@ -23,9 +23,9 @@ public partial struct CpuMemoryInfo
 
     private static MemoryStatusEx GetMemoryStatus()
     {
+        var status = new MemoryStatusEx { Length = (uint)sizeof(MemoryStatusEx) };
         unsafe
         {
-            var status = new MemoryStatusEx { Length = (uint)sizeof(MemoryStatusEx) };
             return GlobalMemoryStatusEx(&status) ? status : default;
         }
     }

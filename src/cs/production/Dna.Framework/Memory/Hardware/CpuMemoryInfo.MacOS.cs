@@ -12,18 +12,18 @@ public partial struct CpuMemoryInfo
     [SupportedOSPlatform("macos")]
     private readonly long GetAvailableRamOnMacOS()
     {
+        VmStatistics64 statistics;
+        var count = (uint)(sizeof(VmStatistics64) / sizeof(uint));
         unsafe
         {
-            VmStatistics64 statistics;
-            var count = (uint)(sizeof(VmStatistics64) / sizeof(uint));
             if (HostStatistics64(MachHostSelf(), HostVmInfo64, &statistics, &count) != 0)
             {
                 return 0;
             }
-
-            var pageCount = (long)statistics.FreeCount + statistics.InactiveCount + statistics.PurgeableCount + statistics.SpeculativeCount;
-            return pageCount * PageSize;
         }
+
+        var pageCount = (long)statistics.FreeCount + statistics.InactiveCount + statistics.PurgeableCount + statistics.SpeculativeCount;
+        return pageCount * PageSize;
     }
 
     [LibraryImport("libSystem.dylib", EntryPoint = "mach_host_self")]

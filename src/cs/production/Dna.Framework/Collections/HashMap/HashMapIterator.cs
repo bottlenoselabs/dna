@@ -14,12 +14,9 @@ public ref struct HashMapIterator<TKey, TValue>
 
     internal HashMapIterator(void* entries, int capacity)
     {
-        unsafe
-        {
-            _entries = (HashMapEntry<TKey, TValue>*)entries;
-            _capacity = capacity;
-            _index = -1;
-        }
+        _entries = (HashMapEntry<TKey, TValue>*)entries;
+        _capacity = capacity;
+        _index = -1;
     }
 
     public readonly HashMapKeyValue<TKey, TValue> Current
@@ -35,17 +32,17 @@ public ref struct HashMapIterator<TKey, TValue>
 
     public bool MoveNext()
     {
-        unsafe
+        while (++_index < _capacity)
         {
-            while (++_index < _capacity)
+            unsafe
             {
                 if (_entries[_index].IsFull)
                 {
                     return true;
                 }
             }
-
-            return false;
         }
+
+        return false;
     }
 }

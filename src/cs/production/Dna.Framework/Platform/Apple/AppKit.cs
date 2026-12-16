@@ -213,9 +213,9 @@ internal static class AppKit
         unsafe
         {
             _runGame();
-            Volatile.Write(ref _isGameDone, true);
-            WakeMainThread();
         }
+        Volatile.Write(ref _isGameDone, true);
+        WakeMainThread();
     }
 
     private static void WakeMainThread()

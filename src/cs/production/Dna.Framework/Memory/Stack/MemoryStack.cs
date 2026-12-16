@@ -135,25 +135,25 @@ public readonly struct MemoryStack
         bool isUpper,
         MemoryCallSite callSite)
     {
+        if (!CheckAlive() || !CheckSize(size, alignment))
+        {
+            return default;
+        }
+
+        ref var state = ref State;
+        var address = MemoryStackFunctions.Allocate(ref state, (nuint)size, (nuint)alignment, isUpper);
+        if (address == null)
+        {
+            Checks.Fail("The stack '{0}' has {1} bytes left of {2}, and {3} more were asked for at {4}."u8, state.Name, (long)(state.Capacity - state.Lower - state.Upper), (long)state.Capacity, size, callSite);
+            return default;
+        }
+
         unsafe
         {
-            if (!CheckAlive() || !CheckSize(size, alignment))
-            {
-                return default;
-            }
-
-            ref var state = ref State;
-            var address = MemoryStackFunctions.Allocate(ref state, (nuint)size, (nuint)alignment, isUpper);
-            if (address == null)
-            {
-                Checks.Fail("The stack '{0}' has {1} bytes left of {2}, and {3} more were asked for at {4}."u8, state.Name, (long)(state.Capacity - state.Lower - state.Upper), (long)state.Capacity, size, callSite);
-                return default;
-            }
-
             NativeMemory.Clear(address, (nuint)size);
-            MemoryAllocatorFunctions.Record(ref state, _handle.Id, MemoryEventKind.Allocate, size, callSite.Id);
-            return new MemoryBlock(address, size, _handle.Id, 0);
         }
+        MemoryAllocatorFunctions.Record(ref state, _handle.Id, MemoryEventKind.Allocate, size, callSite.Id);
+        return new MemoryBlock(address, size, _handle.Id, 0);
     }
 
     private bool CheckAlive()

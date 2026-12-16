@@ -12,16 +12,16 @@ internal static class ErrorTexts
 
     public static ErrorThreadTexts* BeginWrite(out long sequence, out Span<byte> destination)
     {
+        var texts = GetCurrent();
         unsafe
         {
-            var texts = GetCurrent();
             sequence = texts->LastSequence + 1;
             texts->LastSequence = sequence;
-            ref var entry = ref GetEntry(texts, sequence);
-            Volatile.Write(ref entry.Sequence, Writing);
-            destination = entry.Bytes;
-            return texts;
         }
+        ref var entry = ref GetEntry(texts, sequence);
+        Volatile.Write(ref entry.Sequence, Writing);
+        destination = entry.Bytes;
+        return texts;
     }
 
     public static void EndWrite(
@@ -88,15 +88,15 @@ internal static class ErrorTexts
 
     private static ErrorThreadTexts* GetCurrent()
     {
-        unsafe
+        if (_current == 0)
         {
-            if (_current == 0)
+            unsafe
             {
                 _current = (nint)NativeMemory.AllocZeroed((nuint)sizeof(ErrorThreadTexts));
             }
-
-            return (ErrorThreadTexts*)_current;
         }
+
+        return (ErrorThreadTexts*)_current;
     }
 
     private static ref ErrorTextEntry GetEntry(ErrorThreadTexts* texts, long sequence)

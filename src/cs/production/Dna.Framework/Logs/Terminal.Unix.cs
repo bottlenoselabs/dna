@@ -12,12 +12,12 @@ internal static partial class Terminal
     [UnsupportedOSPlatform("windows")]
     private static void WriteOnUnix(ReadOnlySpan<byte> utf8)
     {
-        unsafe
+        fixed (byte* start = utf8)
         {
-            fixed (byte* start = utf8)
+            nint written = 0;
+            while (written < utf8.Length)
             {
-                nint written = 0;
-                while (written < utf8.Length)
+                unsafe
                 {
                     var count = WriteFile(StandardError, start + written, utf8.Length - written);
                     if (count <= 0)

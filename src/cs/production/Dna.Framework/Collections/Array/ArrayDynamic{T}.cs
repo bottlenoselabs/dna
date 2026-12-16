@@ -28,13 +28,13 @@ public readonly struct ArrayDynamic<T>
     {
         get
         {
+            if (Checks.IsEnabled && _state == null)
+            {
+                Checks.Fail("An ArrayDynamic was used before it was made, or after making it failed."u8);
+            }
+
             unsafe
             {
-                if (Checks.IsEnabled && _state == null)
-                {
-                    Checks.Fail("An ArrayDynamic was used before it was made, or after making it failed."u8);
-                }
-
                 return ref *_state;
             }
         }

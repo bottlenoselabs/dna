@@ -78,9 +78,9 @@ internal static class MemoryRegistryFunctions
 
     public static void BeginMemory()
     {
+        var registry = Registry;
         unsafe
         {
-            var registry = Registry;
             registry->Lock.Enter();
             var state = registry->State;
             var generation = state->Generation + 1;
@@ -93,9 +93,9 @@ internal static class MemoryRegistryFunctions
 
     public static void EndMemory()
     {
+        var registry = Registry;
         unsafe
         {
-            var registry = Registry;
             registry->Lock.Enter();
             Volatile.Write(ref registry->State->IsAlive, 0);
             registry->Lock.Exit();
@@ -104,9 +104,9 @@ internal static class MemoryRegistryFunctions
 
     public static Handle<MemoryBudgetState> AddBudget()
     {
+        var registry = Registry;
         unsafe
         {
-            var registry = Registry;
             registry->Lock.Enter();
             var handle = registry->Budgets.Add(default);
             registry->Lock.Exit();
@@ -116,9 +116,9 @@ internal static class MemoryRegistryFunctions
 
     public static void RemoveBudget(Handle<MemoryBudgetState> handle)
     {
+        var registry = Registry;
         unsafe
         {
-            var registry = Registry;
             registry->Lock.Enter();
             _ = registry->Budgets.Remove(handle);
             registry->Lock.Exit();
@@ -127,9 +127,9 @@ internal static class MemoryRegistryFunctions
 
     public static Handle<MemoryAllocatorState> AddAllocator()
     {
+        var registry = Registry;
         unsafe
         {
-            var registry = Registry;
             registry->Lock.Enter();
             var handle = registry->Allocators.Add(default);
             registry->Lock.Exit();
@@ -139,23 +139,26 @@ internal static class MemoryRegistryFunctions
 
     public static void RemoveAllocator(Handle<MemoryAllocatorState> handle)
     {
-        unsafe
+        var registry = Registry;
+        ref var state = ref GetAllocator(handle);
+        if (Volatile.Read(ref state.TrackedCount) > 0)
         {
-            var registry = Registry;
-            ref var state = ref GetAllocator(handle);
-            if (Volatile.Read(ref state.TrackedCount) > 0)
+            for (var i = 0; i < MemoryLiveBlockShards.Count; i++)
             {
-                for (var i = 0; i < MemoryLiveBlockShards.Count; i++)
+                unsafe
                 {
                     ref var shard = ref registry->LiveBlocks[i];
                     shard.Lock.Enter();
                     _ = shard.RemoveAll(handle.Id);
                     shard.Lock.Exit();
                 }
-
-                Volatile.Write(ref state.TrackedCount, 0);
             }
 
+            Volatile.Write(ref state.TrackedCount, 0);
+        }
+
+        unsafe
+        {
             registry->Lock.Enter();
             _ = registry->Allocators.Remove(handle);
             registry->Lock.Exit();
@@ -217,16 +220,16 @@ internal static class MemoryRegistryFunctions
 
     public static int CountLiveBlocks(uint allocatorId, MemoryCallSiteCounts callSites)
     {
-        unsafe
+        var registry = Registry;
+        if (Volatile.Read(ref GetAllocator(allocatorId).TrackedCount) == 0)
         {
-            var registry = Registry;
-            if (Volatile.Read(ref GetAllocator(allocatorId).TrackedCount) == 0)
-            {
-                return 0;
-            }
+            return 0;
+        }
 
-            var count = 0;
-            for (var i = 0; i < MemoryLiveBlockShards.Count; i++)
+        var count = 0;
+        for (var i = 0; i < MemoryLiveBlockShards.Count; i++)
+        {
+            unsafe
             {
                 ref var shard = ref registry->LiveBlocks[i];
                 shard.Lock.Enter();
@@ -242,31 +245,31 @@ internal static class MemoryRegistryFunctions
 
                 shard.Lock.Exit();
             }
-
-            return count;
         }
+
+        return count;
     }
 
     private static ref MemoryLiveBlockShard GetShard(byte* address)
     {
+        var index = (int)(((ulong)address * 0x9E3779B97F4A7C15UL) >> 58);
         unsafe
         {
-            var index = (int)(((ulong)address * 0x9E3779B97F4A7C15UL) >> 58);
             return ref Registry->LiveBlocks[index];
         }
     }
 
     private static MemoryRegistryState* Create()
     {
+        var registry = (MemoryRegistryState*)ReserveMetadata((nuint)sizeof(MemoryRegistryState));
         unsafe
         {
-            var registry = (MemoryRegistryState*)ReserveMetadata((nuint)sizeof(MemoryRegistryState));
             registry->State = (MemoryState*)ReserveMetadata((nuint)sizeof(MemoryState));
             registry->Budgets.Initialize(ReserveMetadata(HandleTable<MemoryBudgetState>.GetSize(MaximumBudgetCount)), MaximumBudgetCount);
             registry->Allocators.Initialize(ReserveMetadata(HandleTable<MemoryAllocatorState>.GetSize(MaximumAllocatorCount)), MaximumAllocatorCount);
             registry->CallSites.Initialize(ReserveMetadata(MemoryCallSites.GetSize()));
-            return registry;
         }
+        return registry;
     }
 
     private static byte* ReserveMetadata(nuint size)

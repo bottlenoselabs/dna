@@ -12,9 +12,9 @@ internal static partial class ObjectiveC
 
     public static bool LoadFramework(ReadOnlySpan<byte> path)
     {
-        unsafe
+        fixed (byte* pathPointer = path)
         {
-            fixed (byte* pathPointer = path)
+            unsafe
             {
                 return OpenLibrary(pathPointer, LoadNow | LoadGlobal) != 0;
             }
@@ -23,9 +23,9 @@ internal static partial class ObjectiveC
 
     public static nint Class(ReadOnlySpan<byte> name)
     {
-        unsafe
+        fixed (byte* namePointer = name)
         {
-            fixed (byte* namePointer = name)
+            unsafe
             {
                 return GetClass(namePointer);
             }
@@ -34,9 +34,9 @@ internal static partial class ObjectiveC
 
     public static nint Selector(ReadOnlySpan<byte> name)
     {
-        unsafe
+        fixed (byte* namePointer = name)
         {
-            fixed (byte* namePointer = name)
+            unsafe
             {
                 return RegisterSelector(namePointer);
             }
@@ -47,9 +47,9 @@ internal static partial class ObjectiveC
         nint superclass,
         ReadOnlySpan<byte> name)
     {
-        unsafe
+        fixed (byte* namePointer = name)
         {
-            fixed (byte* namePointer = name)
+            unsafe
             {
                 var existing = GetClass(namePointer);
                 return existing != 0 ? existing : AllocateClassPair(superclass, namePointer, 0);
@@ -63,9 +63,9 @@ internal static partial class ObjectiveC
         void* implementation,
         ReadOnlySpan<byte> types)
     {
-        unsafe
+        fixed (byte* typesPointer = types)
         {
-            fixed (byte* typesPointer = types)
+            unsafe
             {
                 _ = AddMethodToClass(classPointer, selector, implementation, typesPointer);
             }

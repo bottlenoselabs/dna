@@ -14,9 +14,9 @@ internal static partial class LinuxFile
     [SupportedOSPlatform("linux")]
     public static int Open(ReadOnlySpan<byte> path)
     {
-        unsafe
+        fixed (byte* pathBytes = path)
         {
-            fixed (byte* pathBytes = path)
+            unsafe
             {
                 return OpenFile(pathBytes, ReadOnlyFlag);
             }
@@ -28,17 +28,17 @@ internal static partial class LinuxFile
         int descriptor,
         Span<byte> destination)
     {
-        unsafe
+        if (descriptor == None)
         {
-            if (descriptor == None)
-            {
-                return None;
-            }
+            return None;
+        }
 
-            var length = 0;
-            fixed (byte* start = destination)
+        var length = 0;
+        fixed (byte* start = destination)
+        {
+            while (length < destination.Length)
             {
-                while (length < destination.Length)
+                unsafe
                 {
                     var count = ReadFile(descriptor, start + length, destination.Length - length, length);
                     if (count <= 0)
@@ -49,9 +49,9 @@ internal static partial class LinuxFile
                     length += (int)count;
                 }
             }
-
-            return length;
         }
+
+        return length;
     }
 
     [SupportedOSPlatform("linux")]

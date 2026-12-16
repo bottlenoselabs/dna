@@ -40,28 +40,31 @@ public static partial class Memory
 
     public static int ReadEvents(Span<MemoryEvent> destination)
     {
-        unsafe
+        ref var memory = ref State;
+        var threadCount = Volatile.Read(ref memory.ThreadCount);
+        var capacity = memory.EventCapacity;
+        var available = 0L;
+        for (var i = 0; i < threadCount; i++)
         {
-            ref var memory = ref State;
-            var threadCount = Volatile.Read(ref memory.ThreadCount);
-            var capacity = memory.EventCapacity;
-            var available = 0L;
-            for (var i = 0; i < threadCount; i++)
+            unsafe
             {
                 available += Math.Min(Volatile.Read(ref memory.Threads[i].EventCount), capacity);
             }
+        }
 
-            if (available == 0 || destination.IsEmpty)
-            {
-                return 0;
-            }
+        if (available == 0 || destination.IsEmpty)
+        {
+            return 0;
+        }
 
-            var scratch = Allocator.Allocate<MemoryEvent>((int)available);
-            var timestampsScratch = Allocator.Allocate<long>((int)available);
-            var events = scratch.AsSpan<MemoryEvent>();
-            var timestamps = timestampsScratch.AsSpan<long>();
-            var count = 0;
-            for (var i = 0; i < threadCount; i++)
+        var scratch = Allocator.Allocate<MemoryEvent>((int)available);
+        var timestampsScratch = Allocator.Allocate<long>((int)available);
+        var events = scratch.AsSpan<MemoryEvent>();
+        var timestamps = timestampsScratch.AsSpan<long>();
+        var count = 0;
+        for (var i = 0; i < threadCount; i++)
+        {
+            unsafe
             {
                 ref var thread = ref memory.Threads[i];
                 var written = Volatile.Read(ref thread.EventCount);
@@ -74,20 +77,20 @@ public static partial class Memory
                 ring[..(length - firstPart)].CopyTo(events[(count + firstPart)..]);
                 count += length;
             }
-
-            events = events[..count];
-            for (var i = 0; i < count; i++)
-            {
-                timestamps[i] = events[i].Timestamp;
-            }
-
-            timestamps[..count].Sort(events);
-            var newest = events[Math.Max(0, count - destination.Length)..];
-            newest.CopyTo(destination);
-            Allocator.Free(timestampsScratch);
-            Allocator.Free(scratch);
-            return newest.Length;
         }
+
+        events = events[..count];
+        for (var i = 0; i < count; i++)
+        {
+            timestamps[i] = events[i].Timestamp;
+        }
+
+        timestamps[..count].Sort(events);
+        var newest = events[Math.Max(0, count - destination.Length)..];
+        newest.CopyTo(destination);
+        Allocator.Free(timestampsScratch);
+        Allocator.Free(scratch);
+        return newest.Length;
     }
 
     public static void WriteJson(Utf8JsonWriter writer)

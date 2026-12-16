@@ -37,9 +37,9 @@ internal static class Objects
 
     public static ReadOnlySpan<byte> ReadString(nint instance)
     {
+        var text = (byte*)ObjectiveC.Send(instance, Selectors.Utf8String);
         unsafe
         {
-            var text = (byte*)ObjectiveC.Send(instance, Selectors.Utf8String);
             return text == null ? default : MemoryMarshal.CreateReadOnlySpanFromNullTerminated(text);
         }
     }

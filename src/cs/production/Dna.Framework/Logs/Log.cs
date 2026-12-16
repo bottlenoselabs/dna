@@ -20,24 +20,24 @@ public static partial class Log
         LogLevel level,
         ReadOnlySpan<byte> message)
     {
-        unsafe
+        if (level < MinimumLevel && level != LogLevel.Critical)
         {
-            if (level < MinimumLevel && level != LogLevel.Critical)
-            {
-                return;
-            }
+            return;
+        }
 
-            var writer = Writer;
-            if (writer != null)
+        var writer = Writer;
+        if (writer != null)
+        {
+            unsafe
             {
                 writer(level, message);
-                return;
             }
-
-            Span<byte> line = stackalloc byte[LogLine.MaximumLength];
-            var length = LogLine.Write(line, level, DateTime.Now, message);
-            Terminal.Write(line[..length]);
+            return;
         }
+
+        Span<byte> line = stackalloc byte[LogLine.MaximumLength];
+        var length = LogLine.Write(line, level, DateTime.Now, message);
+        Terminal.Write(line[..length]);
     }
 
     internal static void Write<T0>(

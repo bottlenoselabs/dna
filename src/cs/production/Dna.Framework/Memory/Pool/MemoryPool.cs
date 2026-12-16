@@ -30,23 +30,23 @@ public readonly struct MemoryPool
     public MemoryBlock Allocate(
         MemoryCallSite callSite = default)
     {
+        if (!CheckAlive())
+        {
+            return default;
+        }
+
+        var address = AllocateUninitialized(callSite);
+        if (address == null)
+        {
+            return default;
+        }
+
+        var size = State.BlockSize;
         unsafe
         {
-            if (!CheckAlive())
-            {
-                return default;
-            }
-
-            var address = AllocateUninitialized(callSite);
-            if (address == null)
-            {
-                return default;
-            }
-
-            var size = State.BlockSize;
             NativeMemory.Clear(address, (nuint)size);
-            return new MemoryBlock(address, size, _handle.Id, 0);
         }
+        return new MemoryBlock(address, size, _handle.Id, 0);
     }
 
     public void Free(

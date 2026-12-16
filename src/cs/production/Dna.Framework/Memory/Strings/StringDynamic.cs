@@ -29,13 +29,13 @@ public readonly struct StringDynamic : IEquatable<StringDynamic>, IUtf8SpanForma
     {
         get
         {
+            if (Checks.IsEnabled && _state == null)
+            {
+                Checks.Fail("A StringDynamic was used before it was made, or after making it failed."u8);
+            }
+
             unsafe
             {
-                if (Checks.IsEnabled && _state == null)
-                {
-                    Checks.Fail("A StringDynamic was used before it was made, or after making it failed."u8);
-                }
-
                 return ref *_state;
             }
         }
@@ -56,33 +56,33 @@ public readonly struct StringDynamic : IEquatable<StringDynamic>, IUtf8SpanForma
         int capacity = DefaultCapacity,
         MemoryCallSite callSite = default)
     {
+        if (capacity < 0)
+        {
+            Checks.Fail("A StringDynamic was asked for a capacity of {0} bytes at {1}."u8, capacity, callSite);
+            return default;
+        }
+
+        var header = allocator.Allocate(sizeof(StringDynamicState), MemoryAllocator.DefaultAlignment, callSite);
+        if (header.IsEmpty)
+        {
+            return default;
+        }
+
+        var data = allocator.Allocate(Math.Max(capacity, 1), 1, callSite);
+        if (data.IsEmpty)
+        {
+            allocator.Free(header, callSite);
+            return default;
+        }
+
+        var state = (StringDynamicState*)header.Address;
         unsafe
         {
-            if (capacity < 0)
-            {
-                Checks.Fail("A StringDynamic was asked for a capacity of {0} bytes at {1}."u8, capacity, callSite);
-                return default;
-            }
-
-            var header = allocator.Allocate(sizeof(StringDynamicState), MemoryAllocator.DefaultAlignment, callSite);
-            if (header.IsEmpty)
-            {
-                return default;
-            }
-
-            var data = allocator.Allocate(Math.Max(capacity, 1), 1, callSite);
-            if (data.IsEmpty)
-            {
-                allocator.Free(header, callSite);
-                return default;
-            }
-
-            var state = (StringDynamicState*)header.Address;
             state->Header = header;
             state->Data = data;
             state->Length = 0;
-            return new StringDynamic(allocator, state);
         }
+        return new StringDynamic(allocator, state);
     }
 
     public ReadOnlySpan<byte> AsUtf8()
@@ -200,31 +200,31 @@ public readonly struct StringDynamic : IEquatable<StringDynamic>, IUtf8SpanForma
 
     private bool Reserve(int count, in MemoryBlock original)
     {
-        unsafe
+        ref var state = ref State;
+        var needed = (long)state.Length + count;
+        if (needed <= state.Data.Length)
         {
-            ref var state = ref State;
-            var needed = (long)state.Length + count;
-            if (needed <= state.Data.Length)
-            {
-                return true;
-            }
-
-            var capacity = (int)Math.Min(Math.Max(needed, (long)state.Data.Length * 2), int.MaxValue);
-            var data = _allocator.Allocate(capacity, 1);
-            if (data.IsEmpty)
-            {
-                return false;
-            }
-
-            new ReadOnlySpan<byte>(state.Data.Address, state.Length).CopyTo(data.Bytes);
-            if (state.Data.Address != original.Address)
-            {
-                _allocator.Free(state.Data);
-            }
-
-            state.Data = data;
             return true;
         }
+
+        var capacity = (int)Math.Min(Math.Max(needed, (long)state.Data.Length * 2), int.MaxValue);
+        var data = _allocator.Allocate(capacity, 1);
+        if (data.IsEmpty)
+        {
+            return false;
+        }
+
+        unsafe
+        {
+            new ReadOnlySpan<byte>(state.Data.Address, state.Length).CopyTo(data.Bytes);
+        }
+        if (state.Data.Address != original.Address)
+        {
+            _allocator.Free(state.Data);
+        }
+
+        state.Data = data;
+        return true;
     }
 
     private void FreeIfReplaced(in MemoryBlock original)

@@ -13,12 +13,9 @@ public ref struct ArrayIterator<T>
 
     internal ArrayIterator(T* items, int count)
     {
-        unsafe
-        {
-            _items = items;
-            _count = count;
-            _index = -1;
-        }
+        _items = items;
+        _count = count;
+        _index = -1;
     }
 
     public readonly ref T Current

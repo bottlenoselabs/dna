@@ -22,9 +22,9 @@ internal readonly struct MemoryCallSiteCounts
 
     public void Add(int callSite)
     {
-        unsafe
+        if ((uint)callSite < MemoryCallSites.MaximumCount)
         {
-            if ((uint)callSite < MemoryCallSites.MaximumCount)
+            unsafe
             {
                 _counts[callSite]++;
             }
@@ -33,11 +33,11 @@ internal readonly struct MemoryCallSiteCounts
 
     public int TakeLargest(out int callSite)
     {
-        unsafe
+        callSite = 0;
+        var largest = 0;
+        for (var i = 0; i < MemoryCallSites.MaximumCount; i++)
         {
-            callSite = 0;
-            var largest = 0;
-            for (var i = 0; i < MemoryCallSites.MaximumCount; i++)
+            unsafe
             {
                 if (_counts[i] > largest)
                 {
@@ -45,10 +45,13 @@ internal readonly struct MemoryCallSiteCounts
                     callSite = i;
                 }
             }
-
-            _counts[callSite] = 0;
-            return largest;
         }
+
+        unsafe
+        {
+            _counts[callSite] = 0;
+        }
+        return largest;
     }
 
     public void Destroy()

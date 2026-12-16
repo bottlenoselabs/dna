@@ -11,11 +11,11 @@ internal partial struct CpuInfo
 
     internal static long GetSysctlNumber(ReadOnlySpan<byte> name)
     {
-        unsafe
+        long value = 0;
+        var size = (nuint)sizeof(long);
+        fixed (byte* nameBytes = name)
         {
-            long value = 0;
-            var size = (nuint)sizeof(long);
-            fixed (byte* nameBytes = name)
+            unsafe
             {
                 return SysctlByName(nameBytes, &value, &size, null, 0) == 0 ? value : 0;
             }
@@ -46,17 +46,17 @@ internal partial struct CpuInfo
 
     private void GetSysctlName(ReadOnlySpan<byte> name)
     {
-        unsafe
+        fixed (byte* nameBytes = name)
         {
-            fixed (byte* nameBytes = name)
+            var size = GetSysctlSize(nameBytes);
+            if (size == 0 || size > MaximumSysctlTextLength)
             {
-                var size = GetSysctlSize(nameBytes);
-                if (size == 0 || size > MaximumSysctlTextLength)
-                {
-                    return;
-                }
+                return;
+            }
 
-                var text = stackalloc byte[(int)size];
+            var text = stackalloc byte[(int)size];
+            unsafe
+            {
                 if (SysctlByName(nameBytes, text, &size, null, 0) != 0)
                 {
                     return;
@@ -71,9 +71,9 @@ internal partial struct CpuInfo
 
     private static nuint GetSysctlSize(byte* name)
     {
+        nuint size = 0;
         unsafe
         {
-            nuint size = 0;
             return SysctlByName(name, null, &size, null, 0) == 0 ? size : 0;
         }
     }

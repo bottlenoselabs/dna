@@ -39,13 +39,13 @@ public readonly struct MemoryBlock
     public Span<T> AsSpan<T>()
         where T : unmanaged
     {
+        if (Checks.IsEnabled && _expiresAtFrame != 0)
+        {
+            CheckFrame();
+        }
+
         unsafe
         {
-            if (Checks.IsEnabled && _expiresAtFrame != 0)
-            {
-                CheckFrame();
-            }
-
             return new Span<T>(_address, _length / sizeof(T));
         }
     }

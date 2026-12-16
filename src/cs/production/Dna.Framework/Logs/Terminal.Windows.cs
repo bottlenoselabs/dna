@@ -14,16 +14,16 @@ internal static partial class Terminal
     [SupportedOSPlatform("windows")]
     private static void WriteOnWindows(ReadOnlySpan<byte> utf8)
     {
+        var handle = GetStdHandle(WindowsStandardError);
+        if (handle is 0 or InvalidHandle)
+        {
+            return;
+        }
+
+        uint mode;
+        uint written;
         unsafe
         {
-            var handle = GetStdHandle(WindowsStandardError);
-            if (handle is 0 or InvalidHandle)
-            {
-                return;
-            }
-
-            uint mode;
-            uint written;
             if (GetConsoleMode(handle, &mode) == 0)
             {
                 fixed (byte* start = utf8)
@@ -33,10 +33,13 @@ internal static partial class Terminal
 
                 return;
             }
+        }
 
-            Span<char> text = stackalloc char[LogLine.MaximumLength];
-            _ = Utf8.ToUtf16(utf8, text, out _, out var length);
-            fixed (char* start = text)
+        Span<char> text = stackalloc char[LogLine.MaximumLength];
+        _ = Utf8.ToUtf16(utf8, text, out _, out var length);
+        fixed (char* start = text)
+        {
+            unsafe
             {
                 _ = WriteConsole(handle, start, (uint)length, &written, 0);
             }

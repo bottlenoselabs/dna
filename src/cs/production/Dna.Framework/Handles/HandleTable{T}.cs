@@ -26,15 +26,15 @@ internal struct HandleTable<T>
 
     public Handle<T> Add(in T state)
     {
+        var id = TakeId();
+        if (id == 0)
+        {
+            return default;
+        }
+
+        var slot = _slots + id;
         unsafe
         {
-            var id = TakeId();
-            if (id == 0)
-            {
-                return default;
-            }
-
-            var slot = _slots + id;
             var generation = slot->Generation + 1;
             slot->State = state;
             Volatile.Write(ref slot->Generation, generation);
@@ -44,19 +44,19 @@ internal struct HandleTable<T>
 
     public bool Remove(Handle<T> handle)
     {
+        if (!IsAlive(handle))
+        {
+            return false;
+        }
+
+        var slot = _slots + handle.Id;
         unsafe
         {
-            if (!IsAlive(handle))
-            {
-                return false;
-            }
-
-            var slot = _slots + handle.Id;
             Volatile.Write(ref slot->Generation, handle.Generation + 1);
             slot->NextFreeId = _firstFreeId;
-            _firstFreeId = handle.Id;
-            return true;
         }
+        _firstFreeId = handle.Id;
+        return true;
     }
 
     public readonly bool IsAlive(Handle<T> handle)
@@ -88,23 +88,23 @@ internal struct HandleTable<T>
 
     private uint TakeId()
     {
-        unsafe
+        var id = _firstFreeId;
+        if (id != 0)
         {
-            var id = _firstFreeId;
-            if (id != 0)
+            unsafe
             {
                 _firstFreeId = _slots[id].NextFreeId;
-                return id;
             }
-
-            if (_highestId == _capacity)
-            {
-                return 0;
-            }
-
-            id = _highestId + 1;
-            Volatile.Write(ref _highestId, id);
             return id;
         }
+
+        if (_highestId == _capacity)
+        {
+            return 0;
+        }
+
+        id = _highestId + 1;
+        Volatile.Write(ref _highestId, id);
+        return id;
     }
 }

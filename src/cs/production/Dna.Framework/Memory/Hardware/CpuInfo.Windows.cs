@@ -22,19 +22,22 @@ internal partial struct CpuInfo
     [SupportedOSPlatform("windows")]
     private void GetOnWindows()
     {
+        GetWindowsName();
+        var length = GetLogicalProcessorInformationLength();
+        if (length == 0)
+        {
+            return;
+        }
+
         unsafe
         {
-            GetWindowsName();
-            var length = GetLogicalProcessorInformationLength();
-            if (length == 0)
-            {
-                return;
-            }
-
             var buffer = (byte*)NativeMemory.Alloc(length);
-            if (GetLogicalProcessorInformationEx(RelationAll, buffer, &length))
+            unsafe
             {
-                ReadLogicalProcessorInformation(new ReadOnlySpan<byte>(buffer, (int)length));
+                if (GetLogicalProcessorInformationEx(RelationAll, buffer, &length))
+                {
+                    ReadLogicalProcessorInformation(new ReadOnlySpan<byte>(buffer, (int)length));
+                }
             }
 
             NativeMemory.Free(buffer);
@@ -44,34 +47,34 @@ internal partial struct CpuInfo
     [SupportedOSPlatform("windows")]
     private void GetWindowsName()
     {
-        unsafe
+        Span<char> key = stackalloc char[RegistryTextLength];
+        Span<char> valueName = stackalloc char[RegistryTextLength];
+        Span<char> text = stackalloc char[RegistryTextLength];
+        Span<byte> name = stackalloc byte[CpuInfoName.MaximumLength];
+        if (!TryWriteWindowsText(@"HARDWARE\DESCRIPTION\System\CentralProcessor\0"u8, key) ||
+            !TryWriteWindowsText("ProcessorNameString"u8, valueName))
         {
-            Span<char> key = stackalloc char[RegistryTextLength];
-            Span<char> valueName = stackalloc char[RegistryTextLength];
-            Span<char> text = stackalloc char[RegistryTextLength];
-            Span<byte> name = stackalloc byte[CpuInfoName.MaximumLength];
-            if (!TryWriteWindowsText(@"HARDWARE\DESCRIPTION\System\CentralProcessor\0"u8, key) ||
-                !TryWriteWindowsText("ProcessorNameString"u8, valueName))
-            {
-                return;
-            }
+            return;
+        }
 
-            var size = (uint)(text.Length * sizeof(char));
-            fixed (char* keyChars = key)
-            fixed (char* valueNameChars = valueName)
-            fixed (char* textChars = text)
+        var size = (uint)(text.Length * sizeof(char));
+        fixed (char* keyChars = key)
+        fixed (char* valueNameChars = valueName)
+        fixed (char* textChars = text)
+        {
+            unsafe
             {
                 if (RegGetValue(LocalMachine, keyChars, valueNameChars, RegistryOnlyText, null, textChars, &size) != 0)
                 {
                     return;
                 }
             }
-
-            var written = text[..(int)(size / sizeof(char))];
-            var end = written.IndexOf('\0');
-            var length = StringUtf8.Write(end < 0 ? written : written[..end], name, out _);
-            SetName(name[..length]);
         }
+
+        var written = text[..(int)(size / sizeof(char))];
+        var end = written.IndexOf('\0');
+        var length = StringUtf8.Write(end < 0 ? written : written[..end], name, out _);
+        SetName(name[..length]);
     }
 
     private static bool TryWriteWindowsText(
@@ -152,12 +155,12 @@ internal partial struct CpuInfo
 
     private static uint GetLogicalProcessorInformationLength()
     {
+        uint length = 0;
         unsafe
         {
-            uint length = 0;
             _ = GetLogicalProcessorInformationEx(RelationAll, null, &length);
-            return length;
         }
+        return length;
     }
 
     [LibraryImport("advapi32.dll", EntryPoint = "RegGetValueW")]

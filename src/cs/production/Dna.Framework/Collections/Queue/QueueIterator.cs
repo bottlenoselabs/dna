@@ -30,9 +30,9 @@ public ref struct QueueIterator<T>
     {
         get
         {
+            var slot = _head + _index;
             unsafe
             {
-                var slot = _head + _index;
                 return ref _items[slot >= _capacity ? slot - _capacity : slot];
             }
         }

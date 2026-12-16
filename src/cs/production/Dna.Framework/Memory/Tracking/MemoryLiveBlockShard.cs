@@ -19,19 +19,19 @@ internal struct MemoryLiveBlockShard
         uint allocatorId,
         int callSite)
     {
-        unsafe
+        if ((Count + RemovedCount + 1) * 4 > Capacity * 3)
         {
-            if ((Count + RemovedCount + 1) * 4 > Capacity * 3)
-            {
-                Resize(Count * 2 > Capacity ? Math.Max(Capacity * 2, FirstCapacity) : Math.Max(Capacity, FirstCapacity));
-            }
+            Resize(Count * 2 > Capacity ? Math.Max(Capacity * 2, FirstCapacity) : Math.Max(Capacity, FirstCapacity));
+        }
 
-            var mask = Capacity - 1;
-            var index = Hash(address) & mask;
-            var firstRemoved = -1;
-            while (true)
+        var mask = Capacity - 1;
+        var index = Hash(address) & mask;
+        var firstRemoved = -1;
+        while (true)
+        {
+            var entry = Entries + index;
+            unsafe
             {
-                var entry = Entries + index;
                 if (entry->Address == address)
                 {
                     entry->AllocatorId = allocatorId;
@@ -47,40 +47,43 @@ internal struct MemoryLiveBlockShard
                 {
                     break;
                 }
-
-                index = (index + 1) & mask;
             }
 
-            if (firstRemoved >= 0)
-            {
-                index = firstRemoved;
-                RemovedCount--;
-            }
+            index = (index + 1) & mask;
+        }
 
+        if (firstRemoved >= 0)
+        {
+            index = firstRemoved;
+            RemovedCount--;
+        }
+
+        unsafe
+        {
             Entries[index] = new MemoryLiveBlock
             {
                 Address = address,
                 AllocatorId = allocatorId,
                 CallSite = callSite
             };
-            Count++;
         }
+        Count++;
     }
 
     public bool Remove(nint address, uint allocatorId)
     {
-        unsafe
+        if (Count == 0)
         {
-            if (Count == 0)
-            {
-                return false;
-            }
+            return false;
+        }
 
-            var mask = Capacity - 1;
-            var index = Hash(address) & mask;
-            while (true)
+        var mask = Capacity - 1;
+        var index = Hash(address) & mask;
+        while (true)
+        {
+            var entry = Entries + index;
+            unsafe
             {
-                var entry = Entries + index;
                 if (entry->Address == MemoryLiveBlock.Empty)
                 {
                     return false;
@@ -98,20 +101,20 @@ internal struct MemoryLiveBlockShard
                     RemovedCount++;
                     return true;
                 }
-
-                index = (index + 1) & mask;
             }
+
+            index = (index + 1) & mask;
         }
     }
 
     public int RemoveAll(uint allocatorId)
     {
-        unsafe
+        var removed = 0;
+        for (var i = 0; i < Capacity && Count > 0; i++)
         {
-            var removed = 0;
-            for (var i = 0; i < Capacity && Count > 0; i++)
+            var entry = Entries + i;
+            unsafe
             {
-                var entry = Entries + i;
                 if (entry->Address is not MemoryLiveBlock.Empty and not MemoryLiveBlock.Removed && entry->AllocatorId == allocatorId)
                 {
                     entry->Address = MemoryLiveBlock.Removed;
@@ -120,9 +123,9 @@ internal struct MemoryLiveBlockShard
                     removed++;
                 }
             }
-
-            return removed;
         }
+
+        return removed;
     }
 
     private static int Hash(nint address)
@@ -148,10 +151,13 @@ internal struct MemoryLiveBlockShard
             RemovedCount = 0;
             for (var i = 0; i < oldCapacity; i++)
             {
-                var entry = old[i];
-                if (entry.Address is not MemoryLiveBlock.Empty and not MemoryLiveBlock.Removed)
+                unsafe
                 {
-                    Add(entry.Address, entry.AllocatorId, entry.CallSite);
+                    var entry = old[i];
+                    if (entry.Address is not MemoryLiveBlock.Empty and not MemoryLiveBlock.Removed)
+                    {
+                        Add(entry.Address, entry.AllocatorId, entry.CallSite);
+                    }
                 }
             }
 
