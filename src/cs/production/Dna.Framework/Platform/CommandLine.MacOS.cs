@@ -1,0 +1,36 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+using System.Runtime.Versioning;
+
+namespace bottlenoselabs.Dna.Framework;
+
+internal static partial class CommandLine
+{
+    [SupportedOSPlatform("macos")]
+    private static int ReadOnMacOS(Span<byte> destination)
+    {
+        var length = 0;
+        unsafe
+        {
+            var count = *GetArgumentCount();
+            var arguments = *GetArguments();
+            for (var i = 1; i < count; i++)
+            {
+                var argument = MemoryMarshal.CreateReadOnlySpanFromNullTerminated(arguments[i]);
+                if (!Append(argument, destination, ref length))
+                {
+                    return -1;
+                }
+            }
+        }
+
+        return length;
+    }
+
+    [LibraryImport(NativeLibraries.System, EntryPoint = "_NSGetArgc")]
+    private static unsafe partial int* GetArgumentCount();
+
+    [LibraryImport(NativeLibraries.System, EntryPoint = "_NSGetArgv")]
+    private static unsafe partial byte*** GetArguments();
+}

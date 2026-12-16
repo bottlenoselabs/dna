@@ -202,18 +202,33 @@ public static class Game
 
     private static Result Initialize(scoped in GameOptions options)
     {
-        if (options.FrameTime < TimeSpan.Zero)
+        Span<byte> arguments = stackalloc byte[CommandLine.MaximumLength];
+        var argumentsLength = CommandLine.Read(arguments);
+        if (argumentsLength < 0)
         {
-            return Error.Create(ErrorCode.OutOfRange, "A frame's time can't be less than 0, and the options ask for {0} ms."u8, options.FrameTime.TotalMilliseconds);
+            return Error.Create(ErrorCode.OutOfRange, "The command line is longer than {0} bytes."u8, CommandLine.MaximumLength);
         }
 
-        if (options.FrameCount < 0)
+        var commandLineRead = GameCommandLine.Read(arguments[..argumentsLength], out var commandLine);
+        if (commandLineRead.IsError)
         {
-            return Error.Create(ErrorCode.OutOfRange, "The number of frames to run can't be less than 0, and the options ask for {0}."u8, options.FrameCount);
+            return commandLineRead.Error;
         }
 
-        _fixedFrameTime = options.FrameTime;
-        _frameLimit = options.FrameCount;
+        var frameTime = commandLine.HasFrameTime ? commandLine.FrameTime : options.FrameTime;
+        if (frameTime < TimeSpan.Zero)
+        {
+            return Error.Create(ErrorCode.OutOfRange, "A frame's time can't be less than 0, and the options ask for {0} ms."u8, frameTime.TotalMilliseconds);
+        }
+
+        var frameCount = commandLine.HasFrameCount ? commandLine.FrameCount : options.FrameCount;
+        if (frameCount < 0)
+        {
+            return Error.Create(ErrorCode.OutOfRange, "The number of frames to run can't be less than 0, and the options ask for {0}."u8, frameCount);
+        }
+
+        _fixedFrameTime = frameTime;
+        _frameLimit = frameCount;
         _firstFrameNumber = _frameCount + 1;
         var result = Memory.Initialize(options.Memory);
         if (result.IsError)
@@ -221,7 +236,7 @@ public static class Game
             return result.Error;
         }
 
-        _hasWindow = options.HasWindow;
+        _hasWindow = options.HasWindow && !commandLine.IsWithoutWindow;
         if (_hasWindow)
         {
             result = CreateWindow(options);

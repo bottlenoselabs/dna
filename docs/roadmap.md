@@ -15,7 +15,7 @@ What we plan to work on, in order. There are no dates, and the order can change.
 ## Later
 
 - **Multiplayer.** Networking, and servers without a window or GPU: `Game.Run` runs the same loop there, on Linux too, and stops when the server is asked to.
-- **Testing games.** Tests and AI tools play a game without a person: they can already run it [without a window](game.md#without-a-window), look at its pictures and send it [fake input](input.md#fake-input). They can also choose [how long each frame takes and how many frames it runs](game.md#runs-that-repeat), so that a game plays the same each time. They can run it [without a GPU](gpu.md#where-it-runs), on Windows and Linux too. What's left is reading these from the command line, running it that way in CI, and recording and replaying input.
+- **Testing games.** Tests and AI tools play a game without a person: they can already run it [without a window](game.md#without-a-window), look at its pictures and send it [fake input](input.md#fake-input). They can also choose [how long each frame takes and how many frames it runs](game.md#runs-that-repeat), so that a game plays the same each time. They can run it [without a GPU](gpu.md#where-it-runs), on Windows and Linux too. Every game reads these from its [command line](game.md#runs-that-repeat). What's left is running the examples that way in CI, and recording and replaying input.
 - **More input.** Typing text, gamepads, and keeping the mouse in the window.
 - **Windows and Linux.** Windows, input and rendering, with Vulkan 1.4. Today, only macOS can open a window and render. Windows also slows down programs that the player can't see, and `Game.IsRunningWhileHidden` has to prevent that there too.
 - **Shaders in C#,** instead of Metal Shading Language.
