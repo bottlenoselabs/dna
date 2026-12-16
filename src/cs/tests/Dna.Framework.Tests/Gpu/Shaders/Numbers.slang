@@ -13,7 +13,7 @@ static const float2 corners[3] = { float2(-1, -1), float2(3, -1), float2(-1, 3) 
 DNA_ARGUMENTS(Numbers, numbers);
 
 [shader("compute")]
-[numthreads(64, 1, 1)]
+[numthreads(dnaGroupWidth, dnaGroupHeight, 1)]
 void add(uint3 threadPosition : SV_DispatchThreadID)
 {
     uint index = threadPosition.x;
@@ -24,7 +24,7 @@ void add(uint3 threadPosition : SV_DispatchThreadID)
 }
 
 [shader("compute")]
-[numthreads(64, 1, 1)]
+[numthreads(dnaGroupWidth, dnaGroupHeight, 1)]
 void countRuns(uint3 threadPosition : SV_DispatchThreadID)
 {
     uint index = threadPosition.x;
@@ -32,7 +32,7 @@ void countRuns(uint3 threadPosition : SV_DispatchThreadID)
 }
 
 [shader("compute")]
-[numthreads(8, 8, 1)]
+[numthreads(dnaGroupWidth, dnaGroupHeight, 1)]
 void paint(uint3 threadPosition : SV_DispatchThreadID)
 {
     uint2 position = threadPosition.xy;
@@ -47,7 +47,7 @@ void paint(uint3 threadPosition : SV_DispatchThreadID)
 }
 
 [shader("compute")]
-[numthreads(64, 1, 1)]
+[numthreads(dnaGroupWidth, dnaGroupHeight, 1)]
 void makeTriangle(uint3 threadPosition : SV_DispatchThreadID)
 {
     uint index = threadPosition.x;

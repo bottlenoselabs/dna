@@ -74,6 +74,37 @@ jobs:
       - name: "Build the Triangle with Metal, in Release"
         run: dotnet build ./src/cs/examples/Triangle --nologo --verbosity minimal --configuration Release -p:IsZeroCSharp=true -p:GpuApi=Metal
 
+  vulkan-job:
+    name: "Vulkan: ubuntu-latest"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+
+      - name: "Clone Git repository"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: "Set up .NET"
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: "global.json"
+
+      - name: "Install Slang"
+        run: .github/scripts/install-slang.sh
+
+      - name: "Install Vulkan, drawn on the CPU"
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libvulkan1 mesa-vulkan-drivers
+
+      - name: "Build with Vulkan"
+        run: CI=true dotnet build ./src/cs --nologo --verbosity minimal -p:GpuApi=Vulkan
+
+      - name: "Test with Vulkan"
+        run: dotnet test --project ./src/cs/tests/Dna.Framework.Tests --no-build -p:GpuApi=Vulkan
+
   play-test-job:
     name: "Play test: ${{ matrix.os }}"
     strategy:

@@ -38,10 +38,11 @@
   <PropertyGroup>
     <DefineConstants Condition=" '$(GpuApi)' == 'Metal' ">$(DefineConstants);DNA_GPU_METAL</DefineConstants>
     <DefineConstants Condition=" '$(GpuApi)' == 'None' ">$(DefineConstants);DNA_GPU_NONE</DefineConstants>
+    <DefineConstants Condition=" '$(GpuApi)' == 'Vulkan' ">$(DefineConstants);DNA_GPU_VULKAN</DefineConstants>
   </PropertyGroup>
 
   <Target Name="_CheckGpuApi" BeforeTargets="CoreCompile">
-    <Error Condition=" '$(GpuApi)' != 'Metal' AND '$(GpuApi)' != 'None' " Text="GpuApi is '$(GpuApi)', but it can only be Metal or None" />
+    <Error Condition=" '$(GpuApi)' != 'Metal' AND '$(GpuApi)' != 'None' AND '$(GpuApi)' != 'Vulkan' " Text="GpuApi is '$(GpuApi)', but it can only be Metal, None or Vulkan" />
   </Target>
 
   <Import Project="$(MSBuildThisFileDirectory)Shaders/Shaders.targets" />

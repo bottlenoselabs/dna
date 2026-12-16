@@ -30,7 +30,7 @@ static const float2 corners[6] = { float2(0, 0), float2(1, 0), float2(0, 1), flo
 DNA_ARGUMENTS(ParticleCloud, cloud);
 
 [shader("compute")]
-[numthreads(64, 1, 1)]
+[numthreads(dnaGroupWidth, dnaGroupHeight, 1)]
 void moveParticle(uint3 threadPosition : SV_DispatchThreadID)
 {
     uint index = threadPosition.x;

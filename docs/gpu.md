@@ -186,7 +186,7 @@ struct ParticleCloud
 DNA_ARGUMENTS(ParticleCloud, cloud);
 
 [shader("compute")]
-[numthreads(64, 1, 1)]
+[numthreads(dnaGroupWidth, dnaGroupHeight, 1)]
 void moveParticle(uint3 position : SV_DispatchThreadID)
 {
     uint index = position.x;
@@ -197,7 +197,7 @@ void moveParticle(uint3 position : SV_DispatchThreadID)
 }
 ```
 
-- **Groups:** the GPU runs a shader in groups, and `GroupWidth` is how many runs are in one. Write the same size in `numthreads`. Use 64 if you don't know what to choose. A pipeline without a `GroupWidth` is an error, and so are groups of more than 1,024.
+- **Groups:** the GPU runs a shader in groups, and `GroupWidth` is how many runs are in one. Write `numthreads(dnaGroupWidth, dnaGroupHeight, 1)`: `Dna.slang` gives the shader the pipeline's sizes there, so they're only written in C#. Use 64 if you don't know what to choose. A pipeline without a `GroupWidth` is an error, and so are groups of more than 1,024.
 - **The count is rounded up** to whole groups, so the shader can run more often than you asked for. Put the count in the arguments and check the index, as above. Without the check, the shader writes past the end.
 - **Pictures:** for a shader that runs once for each pixel, call `Compute` with a width and a height, and set `GroupHeight` too. Groups of 8 by 8 work well. The index's `xy` is the pixel then.
 - **Waiting:** DNA makes each `Compute` wait for the GPU's earlier work, and later work wait for it. It can read what the one before wrote, and a draw can read what it wrote.
@@ -214,14 +214,19 @@ picture.Store(position, color);
 
 ## Where it runs
 
-It runs on macOS 27 and newer with a Metal 4 GPU (Apple silicon), and calls only the operating system: Objective-C's runtime, AppKit for the window, a `CAMetalLayer`, and Metal 4. Windows and Linux will use Vulkan 1.3, with GPU addresses. On older versions of macOS and computers without Metal 4, `GpuDevice.Initialize` returns `ErrorCode.NotSupported`, and the GPU tests are skipped.
+It runs on macOS 27 and newer with a Metal 4 GPU (Apple silicon), and calls only the operating system: Objective-C's runtime, AppKit for the window, a `CAMetalLayer`, and Metal 4. On older versions of macOS and computers without Metal 4, `GpuDevice.Initialize` returns `ErrorCode.NotSupported`, and the GPU tests are skipped.
+
+On Windows and Linux, it will run with Vulkan 1.3 and GPU addresses. Vulkan already draws and computes without a window, and writes [pictures of the frames](game.md#pictures-of-the-frames), but it can't open a window yet. It needs a GPU with these features of Vulkan 1.3: buffer device addresses, descriptor indexing that can update descriptors after they're bound, scalar block layout, timeline semaphores, synchronization2, dynamic rendering and maintenance4. Without them, `GpuDevice.Initialize` returns `ErrorCode.NotSupported`. On a Mac, Vulkan runs on Metal through [MoltenVK](https://github.com/KhronosGroup/MoltenVK), which is how it's tested there: `brew install molten-vk vulkan-loader`.
+
+When checks are on and Vulkan's validation layer is installed, DNA turns it on, and logs what it finds as warnings and errors that start with `Vulkan:`. If the layer is installed but can't be loaded, DNA logs a warning and runs without it.
 
 The graphics API is chosen when the game is built, not while it runs, so a game has no code for the APIs it doesn't use, and pays nothing to choose between them. `GpuApi` in the project file, or `-p:GpuApi=` on the command line, names it, and `GpuDevice.Api` says which one a game was built with:
 
 - `Metal`, the default on macOS.
+- `Vulkan`, on Windows, Linux, and macOS through MoltenVK. It isn't a default yet, because it can't open a window.
 - `None`, the default on Windows and Linux until there's Vulkan: a game without a GPU, for tests, CI and AI tools. Everything works and is checked as with a GPU, but nothing is drawn or computed. Heaps are memory from the engine's budget, so their `Get` and `GetSpan` work, and `GpuAddress` is a number that's never used. Shaders aren't compiled, timelines reach each value when it's submitted, and `ReadPixels` gives zeros. With a window, the window stays empty, and frames don't wait for its display.
 
-A game is built for the computer that builds it, so Windows and Linux will get Vulkan by default once it's there. Each API has a folder in `Gpu/`, such as `Gpu/Apple/` for Metal and `Gpu/None/`, with a static class `GpuBackend` that has the same functions in each, and only that folder's files are built: a game has no code for the APIs it doesn't use, and a game built with `None` doesn't link Metal. `GpuDevice`, `GpuCommands` and the other types keep the objects, check what the game asks, and call `GpuBackend`. For code that has to differ, `DNA_GPU_METAL` or `DNA_GPU_NONE` is defined.
+A game is built for the computer that builds it, so Windows and Linux will get Vulkan by default once it opens a window. Each API has a folder in `Gpu/`: `Gpu/Apple/` for Metal, `Gpu/Vulkan/` and `Gpu/None/`, with a static class `GpuBackend` that has the same functions in each, and only that folder's files are built: a game has no code for the APIs it doesn't use, and a game built with `None` doesn't link Metal. `GpuDevice`, `GpuCommands` and the other types keep the objects, check what the game asks, and call `GpuBackend`. For code that has to differ, `DNA_GPU_METAL`, `DNA_GPU_VULKAN` or `DNA_GPU_NONE` is defined.
 
 The tests that look at what the GPU drew or computed are skipped with `None`; the others, such as the checks of what a game asks and the objects' lifetimes, run with both.
 
@@ -241,9 +246,10 @@ var pipelineOptions = new GpuRenderPipelineOptions
 
 - **slangc** has to be on the `PATH`, or named with `-p:SlangCompiler=`, to build with a GPU. Get it from [Slang's releases](https://github.com/shader-slang/slang/releases): Homebrew's `slang` is a different program. A build with `GpuApi` `None` doesn't compile shaders, and doesn't need it.
 - **Only the `.slang` files are in the repository.** What `slangc` makes is in `obj/`, and is built into the game, so there are no shader files to ship. The asset pipeline will cook them instead, later.
-- **`Dna.slang`,** in `src/cs/build/Shaders`, is included with `#include "Dna.slang"`. Its `DNA_ARGUMENTS` puts the arguments where the graphics API expects them: by value at `buffer(0)` for Metal. `DNA_GPU_METAL` is defined for Metal, as in C#.
+- **`Dna.slang`,** in `src/cs/build/Shaders`, is included with `#include "Dna.slang"`. Its `DNA_ARGUMENTS` puts the arguments where the graphics API expects them: by value at `buffer(0)` for Metal, and as a pointer in a push constant for Vulkan, so the shader reads them the same way with both. `DNA_GPU_METAL` or `DNA_GPU_VULKAN` is defined, as in C#. It also gives Vulkan one table of all the textures and samplers, so `.Handle` works with both.
 - **Matrices** are column-major, as in Metal: write `mul(matrix, vector)`, and put a `Matrix4x4` in the arguments as it is.
 - **For Metal,** `Shader` is Metal Shading Language, compiled while the game runs. A shader that doesn't compile returns `ErrorCode.NotParsed` with the compiler's message, and a name that isn't in the shader returns `ErrorCode.NotFound`.
+- **For Vulkan,** `Shader` is SPIR-V. Anything else, or SPIR-V that the driver doesn't take, returns `ErrorCode.NotParsed`, and a name that isn't in the shader returns `ErrorCode.NotFound`. A fragment function has to return on every path, also after `discard`.
 
 The shaders will eventually be in C#.
 
