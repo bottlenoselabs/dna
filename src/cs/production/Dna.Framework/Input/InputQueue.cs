@@ -10,6 +10,7 @@ internal struct InputQueue
     private ArrayFixed<InputEvent> _events;
     private long _readCount;
     private long _frameCount;
+    private long _frameStart;
     private long _addedCount;
     private bool _isLosingEvents;
     private bool _isLossReported;
@@ -40,9 +41,18 @@ internal struct InputQueue
 
     public void BeginFrame(out bool isLossNew)
     {
+        _frameStart = _frameCount;
         _frameCount = _addedCount;
         isLossNew = _isLosingEvents && !_isLossReported;
         _isLossReported |= isLossNew;
+    }
+
+    public readonly void Record(ref InputRecording recording)
+    {
+        for (var number = _frameStart; number < _frameCount; number++)
+        {
+            recording.WriteEvent(GetEvent(number));
+        }
     }
 
     public bool TryTake(out InputEvent inputEvent)

@@ -99,7 +99,7 @@ Everything takes a few seconds, so nothing skips tests automatically. If a full 
 
 CI (`.github/workflows/main.yml`) runs on Windows and Linux for every pull request, and on macOS too after a merge to `main`, because macOS runners are scarce on GitHub's free plan. Pull requests that only change Markdown skip it. Windows and Linux build without a GPU, `GpuApi` `None`, so the GPU's tests there check everything but what's drawn and computed. On a Mac, a change to the GPU's checks can be tested the same way with `dotnet test -p:GpuApi=None`.
 
-CI also plays every example and the Planet game, built without a GPU, on Windows and Linux for every pull request, and on macOS after a merge. `.github/scripts/play-test.sh` runs each one for 600 frames of a sixtieth of a second without a window, and fails if it doesn't end with exit code 0, or if it logs a warning, an error or memory it never freed. To play one the same way:
+CI also plays every example and the Planet game, built without a GPU, on Windows and Linux for every pull request, and on macOS after a merge. `.github/scripts/play-test.sh` runs each one for 600 frames of a sixtieth of a second without a window, records its input and replays it. It fails if the game doesn't end with exit code 0, or if it logs a warning, an error or memory it never freed. To play one the same way:
 
 ```bash
 dotnet build src/cs/examples/Triangle -c Release -p:GpuApi=None

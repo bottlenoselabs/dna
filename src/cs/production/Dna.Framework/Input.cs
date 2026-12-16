@@ -9,6 +9,7 @@ public static class Input
     private static MemoryLock _lock;
     private static InputQueue _queue;
     private static InputState _state;
+    private static bool _isReplaying;
 
     public static bool PollEvent(out InputEvent inputEvent)
     {
@@ -66,6 +67,27 @@ public static class Input
         }
     }
 
+    internal static void Record(ref InputRecording recording)
+    {
+        _lock.Enter();
+        _queue.Record(ref recording);
+        _lock.Exit();
+    }
+
+    internal static void BeginReplay()
+    {
+        _lock.Enter();
+        _isReplaying = true;
+        _lock.Exit();
+    }
+
+    internal static void Replay(in InputEvent inputEvent)
+    {
+        _lock.Enter();
+        _ = _queue.TryAdd(inputEvent, 0);
+        _lock.Exit();
+    }
+
     public static bool IsInitialized => _queue.IsAlive;
 
     public static Result Initialize()
@@ -92,6 +114,7 @@ public static class Input
         _lock.Enter();
         _queue.Destroy();
         _state = default;
+        _isReplaying = false;
         _lock.Exit();
     }
 
@@ -189,7 +212,12 @@ public static class Input
 
     private static void AddEvent(in InputEvent inputEvent)
     {
-        _ = _queue.TryAdd(inputEvent, _state.HeldCount);
+        _ = TryAddEvent(inputEvent, _state.HeldCount);
+    }
+
+    private static bool TryAddEvent(in InputEvent inputEvent, int reservedCount)
+    {
+        return !_isReplaying && _queue.TryAdd(inputEvent, reservedCount);
     }
 
     private static void ChangeKey(Key key, bool isDown)
@@ -242,7 +270,7 @@ public static class Input
         }
 
         var releaseCount = _state.HeldCount + 1;
-        if (_queue.TryAdd(inputEvent, releaseCount))
+        if (TryAddEvent(inputEvent, releaseCount))
         {
             buttons.Hold(index);
         }
