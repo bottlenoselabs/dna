@@ -1,18 +1,42 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-using System.Diagnostics.CodeAnalysis;
-
 namespace bottlenoselabs.Dna.Framework;
 
 internal struct InputQueue
 {
-    private InputEventBuffer _events;
+    public const int Capacity = 1024;
+
+    private ArrayFixed<InputEvent> _events;
     private long _readCount;
     private long _frameCount;
     private long _addedCount;
     private bool _isLosingEvents;
     private bool _isLossReported;
+
+    public readonly bool IsAlive => _events.IsAlive;
+
+    public bool Create(MemoryAllocator allocator)
+    {
+        _events = ArrayFixed.Create<InputEvent>(allocator, Capacity);
+        if (!_events.IsAlive)
+        {
+            return false;
+        }
+
+        for (var i = 0; i < Capacity; i++)
+        {
+            _ = _events.Add(default);
+        }
+
+        return true;
+    }
+
+    public void Destroy()
+    {
+        _events.Destroy();
+        this = default;
+    }
 
     public void BeginFrame(out bool isLossNew)
     {
@@ -38,12 +62,18 @@ internal struct InputQueue
 
     public bool TryAdd(in InputEvent inputEvent, int reservedCount)
     {
+        if (!IsAlive)
+        {
+            Checks.Fail("An input event came before the platform was initialized, or after it was shut down."u8);
+            return false;
+        }
+
         if (TryMerge(inputEvent))
         {
             return true;
         }
 
-        var freeCount = InputEventBuffer.Length - (_addedCount - _readCount);
+        var freeCount = Capacity - (_addedCount - _readCount);
         if (freeCount <= reservedCount)
         {
             _isLosingEvents = true;
@@ -76,9 +106,8 @@ internal struct InputQueue
         return true;
     }
 
-    [UnscopedRef]
-    private ref InputEvent GetEvent(long number)
+    private readonly ref InputEvent GetEvent(long number)
     {
-        return ref _events[(int)(number % InputEventBuffer.Length)];
+        return ref _events[(int)(number % Capacity)];
     }
 }

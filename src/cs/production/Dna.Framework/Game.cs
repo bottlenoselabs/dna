@@ -347,6 +347,5 @@ public static class Game
         _firstFrameTimestamp = 0;
         _frameTime = default;
         Window = default;
-        Input.Reset();
     }
 }
