@@ -6,7 +6,7 @@ using System.Diagnostics.CodeAnalysis;
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly partial struct GpuMemoryInfo : IStringFormattable
+public readonly struct GpuMemoryInfo : IStringFormattable
 {
     private const long Megabyte = 1024 * 1024;
 
@@ -31,7 +31,7 @@ public readonly partial struct GpuMemoryInfo : IStringFormattable
         get
         {
             Read();
-            return Volatile.Read(ref _state.IsRead) != 0 && _state.MetalDevice != 0;
+            return Volatile.Read(ref _state.IsRead) != 0 && _state.Budget > 0;
         }
     }
 
@@ -47,7 +47,7 @@ public readonly partial struct GpuMemoryInfo : IStringFormattable
     public long GetUsed()
     {
         Read();
-        return OperatingSystem.IsMacOS() ? GetUsedOnMacOS() : 0;
+        return GpuBackend.GetUsedMemory(_state);
     }
 
     [UnscopedRef]
@@ -106,11 +106,7 @@ public readonly partial struct GpuMemoryInfo : IStringFormattable
         _state.Lock.Enter();
         if (_state.IsRead == 0)
         {
-            if (OperatingSystem.IsMacOS())
-            {
-                ReadOnMacOS(ref _state);
-            }
-
+            _state.Budget = GpuBackend.ReadMemoryBudget(ref _state);
             Volatile.Write(ref _state.IsRead, 1);
         }
 

@@ -33,6 +33,7 @@ public sealed class ComputeTests : IDisposable
     [Fact]
     public void AShaderWritesThroughItsArguments()
     {
+        TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
         var pipeline = CreatePipeline("add"u8);
         var values = WriteValues();
@@ -58,6 +59,7 @@ public sealed class ComputeTests : IDisposable
     [InlineData(GroupSize + 1, GroupSize * 2)]
     public void TheShaderRunsInWholeGroups(int count, int expectedRuns)
     {
+        TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
         var pipeline = CreatePipeline("countRuns"u8);
         var values = _heap.GetSpan<uint>(ValuesOffset, ValueCount);
@@ -73,6 +75,7 @@ public sealed class ComputeTests : IDisposable
     [Fact]
     public void EachComputeSeesWhatTheOneBeforeWrote()
     {
+        TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
         var pipeline = CreatePipeline("add"u8);
         var values = WriteValues();
@@ -103,6 +106,7 @@ public sealed class ComputeTests : IDisposable
     [Fact]
     public void ADrawSeesVerticesThatAComputeShaderWrote()
     {
+        TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
         var moveCorners = CreatePipeline("makeTriangle"u8, 3);
         var target = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
@@ -134,6 +138,7 @@ public sealed class ComputeTests : IDisposable
     [Fact]
     public void ADrawSeesATextureThatAComputeShaderWrote()
     {
+        TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
         var paint = CreatePipeline("paint"u8, 8, 8);
         var textureOptions = new GpuTextureOptions
@@ -201,6 +206,7 @@ public sealed class ComputeTests : IDisposable
     [InlineData("vertexMain")]
     public void TheEntryPointHasToBeAComputeFunction(string entryPoint)
     {
+        TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
         var pipelineOptions = new GpuComputePipelineOptions
         {
@@ -240,6 +246,7 @@ public sealed class ComputeTests : IDisposable
     [Fact]
     public void AShaderThatDoesntCompileIsAnError()
     {
+        TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
         var pipelineOptions = new GpuComputePipelineOptions
         {

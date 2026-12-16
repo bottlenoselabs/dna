@@ -20,6 +20,8 @@ public static class GpuDevice
 
     public static bool IsInitialized { get; private set; }
 
+    public static GpuApi Api => GpuBackend.Api;
+
     internal static ObjectPool<GpuHeapState> Heaps { get; private set; }
 
     internal static ObjectPool<GpuTextureState> Textures { get; private set; }
@@ -239,7 +241,7 @@ public static class GpuDevice
         in GpuTimeline completion,
         ulong completionValue)
     {
-        GpuBackend.Submit(commands.State, completion.State, completionValue);
+        GpuBackend.Submit(commands.State, ref completion.State, completionValue);
     }
 
     public static void SubmitAndPresent(
@@ -248,7 +250,7 @@ public static class GpuDevice
         in GpuTimeline completion,
         ulong completionValue)
     {
-        GpuBackend.SubmitAndPresent(commands.State, frame.State, completion.State, completionValue);
+        GpuBackend.SubmitAndPresent(commands.State, frame.State, ref completion.State, completionValue);
         frame.Release();
     }
 

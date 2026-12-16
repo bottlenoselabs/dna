@@ -37,6 +37,7 @@ src/cs/
         Apple/               macOS: Objective-C's runtime and AppKit, called from C# with objc_msgSend
       GpuDevice.cs, Gpu/     The GPU. See docs/gpu.md
         Apple/               Metal 4, built when GpuApi is Metal. See docs/gpu.md
+        None/                No GPU, built when GpuApi is None
     Dna.Framework.Generators/  The source generator for memory call sites
     Dna.Analyzers/           DNA's rules, a folder for each, such as DnaGame0001/ and DnaReadability0001/
     Dna.Analyzers.CodeFixes/ Their fixes, for editors and `dotnet format`
@@ -96,4 +97,4 @@ dotnet test -c Release
 
 Everything takes a few seconds, so nothing skips tests automatically. If a full run gets slower than about 15 seconds, that's the time to add it.
 
-CI (`.github/workflows/main.yml`) runs on Windows and Linux for every pull request, and on macOS too after a merge to `main`, because macOS runners are scarce on GitHub's free plan. Pull requests that only change Markdown skip it.
+CI (`.github/workflows/main.yml`) runs on Windows and Linux for every pull request, and on macOS too after a merge to `main`, because macOS runners are scarce on GitHub's free plan. Pull requests that only change Markdown skip it. Windows and Linux build without a GPU, `GpuApi` `None`, so the GPU's tests there check everything but what's drawn and computed. On a Mac, a change to the GPU's checks can be tested the same way with `dotnet test -p:GpuApi=None`.

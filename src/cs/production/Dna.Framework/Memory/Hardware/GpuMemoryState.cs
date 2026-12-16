@@ -3,12 +3,12 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal struct GpuMemoryState
+[StructLayout(LayoutKind.Auto)]
+internal partial struct GpuMemoryState
 {
     public MemoryLock Lock;
     public int IsGpuMade;
     public int IsRead;
     public int IsUnified;
-    public nint MetalDevice;
     public long Budget;
 }

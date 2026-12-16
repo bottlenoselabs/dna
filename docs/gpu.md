@@ -195,7 +195,14 @@ picture.write(color, position);
 
 It runs on macOS 27 and newer with a Metal 4 GPU (Apple silicon), and calls only the operating system: Objective-C's runtime, AppKit for the window, a `CAMetalLayer`, and Metal 4. Windows and Linux would use Vulkan 1.4 with `VK_EXT_descriptor_heap`. On older versions of macOS and computers without Metal 4, `GpuDevice.Initialize` returns `ErrorCode.NotSupported`, and the GPU tests are skipped.
 
-The graphics API is chosen when the game is built, not while it runs, so a game has no code for the APIs it doesn't use, and pays nothing to choose between them. `GpuApi` in the project file names it. It's `Metal` for now, the only one there is; Vulkan will come next, and then each computer will build for its own operating system's API by default. Each API has a folder in `Gpu/`, such as `Gpu/Apple/` for Metal, with a static class `GpuBackend` that has the same functions in each, and only that folder's files are built. `GpuDevice`, `GpuCommands` and the other types keep the objects, check what the game asks, and call `GpuBackend`. For code that has to differ, `DNA_GPU_METAL` is defined when the API is Metal.
+The graphics API is chosen when the game is built, not while it runs, so a game has no code for the APIs it doesn't use, and pays nothing to choose between them. `GpuApi` in the project file, or `-p:GpuApi=` on the command line, names it, and `GpuDevice.Api` says which one a game was built with:
+
+- `Metal`, the default on macOS.
+- `None`, the default on Windows and Linux until there's Vulkan: a game without a GPU, for tests, CI and AI tools. Everything works and is checked as with a GPU, but nothing is drawn or computed. Heaps are memory from the engine's budget, so their `Get` and `GetSpan` work, and `GpuAddress` is a number that's never used. Shaders aren't compiled, timelines reach each value when it's submitted, and `ReadPixels` gives zeros. With a window, the window stays empty, and frames don't wait for its display.
+
+A game is built for the computer that builds it, so Windows and Linux will get Vulkan by default once it's there. Each API has a folder in `Gpu/`, such as `Gpu/Apple/` for Metal and `Gpu/None/`, with a static class `GpuBackend` that has the same functions in each, and only that folder's files are built: a game has no code for the APIs it doesn't use, and a game built with `None` doesn't link Metal. `GpuDevice`, `GpuCommands` and the other types keep the objects, check what the game asks, and call `GpuBackend`. For code that has to differ, `DNA_GPU_METAL` or `DNA_GPU_NONE` is defined.
+
+The tests that look at what the GPU drew or computed are skipped with `None`; the others, such as the checks of what a game asks and the objects' lifetimes, run with both.
 
 The shaders are Metal Shading Language for now, version 4.0, compiled while the game runs. A shader that doesn't compile returns `ErrorCode.NotParsed` with the compiler's message, and a name that isn't in the shader returns `ErrorCode.NotFound`. The shaders will eventually be in C#.
 

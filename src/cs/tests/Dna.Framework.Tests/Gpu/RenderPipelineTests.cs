@@ -21,6 +21,7 @@ public sealed class RenderPipelineTests : IDisposable
         string fragmentEntryPoint,
         ErrorCode expected)
     {
+        Assert.SkipWhen(expected != ErrorCode.None && !TestGpu.Draws, "Built without a GPU, so shaders aren't compiled.");
         InitializeOrSkip();
         var pipelineOptions = new GpuRenderPipelineOptions
         {
@@ -37,6 +38,7 @@ public sealed class RenderPipelineTests : IDisposable
     [Fact]
     public void AShaderThatDoesntCompileIsAnError()
     {
+        TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
         var pipelineOptions = new GpuRenderPipelineOptions
         {
