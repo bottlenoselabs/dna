@@ -64,7 +64,7 @@ internal struct InputQueue
     {
         if (!IsAlive)
         {
-            Checks.Fail("An input event came before the platform was initialized, or after it was shut down."u8);
+            Checks.Fail("An input event came before the input was initialized, or after it was shut down."u8);
             return false;
         }
 

@@ -202,6 +202,31 @@ public sealed class InputTests : IDisposable
     }
 
     [Fact]
+    public void TheInputNeedsTheMemory()
+    {
+        Input.Shutdown();
+        Memory.Shutdown();
+
+        var result = Input.Initialize();
+
+        TestMemory.InitializeShared();
+        Assert.Equal(ErrorCode.NotInitialized, result.Error.Code);
+        Assert.False(Input.IsInitialized);
+        Assert.False(Input.Initialize().IsError);
+    }
+
+    [Fact]
+    public void ThePlatformNeedsTheInput()
+    {
+        Input.Shutdown();
+
+        var result = Platform.Initialize();
+
+        Assert.Equal(ErrorCode.NotInitialized, result.Error.Code);
+        Assert.False(Input.Initialize().IsError);
+    }
+
+    [Fact]
     public void AnEventBeforeTheInputIsInitializedIsAProblem()
     {
         Input.Shutdown();
@@ -210,7 +235,7 @@ public sealed class InputTests : IDisposable
         Input.BeginFrame();
 
         Assert.False(Input.PollEvent(out _));
-        Assert.Contains("before the platform was initialized", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+        Assert.Contains("before the input was initialized", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
         Assert.False(Input.Initialize().IsError);
     }
 

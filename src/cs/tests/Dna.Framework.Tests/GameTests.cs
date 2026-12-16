@@ -106,6 +106,28 @@ public sealed class GameTests : IDisposable
     }
 
     [Fact]
+    public void AGameWithoutAWindowGetsPushedInput()
+    {
+        Memory.Shutdown();
+        var gpu = InitializeGpuAlone();
+        Assert.SkipWhen(gpu == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        var gameOptions = new GameOptions
+        {
+            HasWindow = false,
+            Width = 16,
+            Height = 16,
+            FrameCount = 2
+        };
+
+        Assert.Equal(0, Game.Run<PushedInputGame>(gameOptions));
+
+        var keyDown = Assert.Single(PushedInputGame.Events);
+        Assert.Equal(InputEventType.KeyDown, keyDown.Type);
+        Assert.Equal(Key.W, keyDown.Key);
+        Assert.False(Input.IsInitialized);
+    }
+
+    [Fact]
     public void AGameCanRunAFixedNumberOfFramesOfAFixedTime()
     {
         Memory.Shutdown();
