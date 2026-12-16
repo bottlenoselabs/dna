@@ -61,9 +61,9 @@ There are no packages. Every project in `src/cs` gets `build/Dna.props` and `bui
 
 A game imports `build/Game/Sdk.props` at the top of its project file and `build/Game/Sdk.targets` at the bottom, as `examples/Triangle` does. They wrap `Microsoft.NET.Sdk`, reference DNA Framework, and turn on the game code rules. `examples/Directory.Build.props` and `examples/Directory.Build.targets` stop the examples from getting the settings twice.
 
-A game and DNA Framework can also be built with [Zero C#](https://onurgumus.github.io/zero-csharp/), from the same project files, with `-p:IsZeroCSharp=true`. They then wrap `ZeroCSharp.Sdk`, whose version is in the repository's `global.json`, in place of `Microsoft.NET.Sdk`, and the build goes to `artifacts/zero-cs`. `build/ZeroCSharp` has what Zero C# needs on top: .NET's implicit usings, which Zero C# turns off, stand-ins for attributes of .NET that Zero C# doesn't have, and in `Framework/` stand-ins that only DNA Framework uses: `Debugger`, which asks the operating system whether a native debugger is attached, and `AppContext`, which has no switches. Each stand-in is compiled only for Zero C#. Checks are turned on or off with Zero C#'s `--feature` instead, from `IsEnabledChecks`. CA1305 is off for Zero C# only, because .NET's analyzer for it crashes on Zero C#'s library. This is work in progress: DNA Framework and the Triangle example build with Zero C# on macOS, and the other games don't yet. CI builds the Triangle with Zero C# on macOS, in Debug and Release, for every pull request, and plays it as below. Zero C# can't run the tests, so they run with .NET only.
+A game and DNA Framework can also be built with [Zero C#](https://onurgumus.github.io/zero-csharp/), from the same project files, with `-p:IsZeroCSharp=true`. They then wrap `ZeroCSharp.Sdk`, whose version is in the repository's `global.json`, in place of `Microsoft.NET.Sdk`, and the build goes to `artifacts/zero-cs`. `build/ZeroCSharp` has what Zero C# needs on top: .NET's implicit usings, which Zero C# turns off, stand-ins for attributes of .NET that Zero C# doesn't have, and in `Framework/` stand-ins that only DNA Framework uses: `Debugger`, which asks the operating system whether a native debugger is attached, and `AppContext`, which has no switches. Each stand-in is compiled only for Zero C#. Checks are turned on or off with Zero C#'s `--feature` instead, from `IsEnabledChecks`. CA1305 is off for Zero C# only, because .NET's analyzer for it crashes on Zero C#'s library. This is work in progress: DNA Framework and the Triangle example build with Zero C# on macOS, and the other games don't yet. CI doesn't build with Zero C#, because it has no Mac: test it on a Mac before you push, as [below](#on-a-mac). Zero C# can't run the tests, so they run with .NET only.
 
-Shaders are `.slang` files, and every project that uses DNA Framework compiles its own with `slangc` when it's built with a GPU: `build/Shaders/Shaders.targets` runs it for each file into `obj/`, and writes a `Shaders` class with what it made. `build/Shaders/Dna.slang` is what every shader includes. The macOS jobs in CI download a pinned `slangc` with `.github/scripts/install-slang.sh`. See [Shaders](docs/gpu.md#shaders).
+Shaders are `.slang` files, and every project that uses DNA Framework compiles its own with `slangc` when it's built with a GPU: `build/Shaders/Shaders.targets` runs it for each file into `obj/`, and writes a `Shaders` class with what it made. `build/Shaders/Dna.slang` is what every shader includes. CI's Vulkan job downloads a pinned `slangc` with `.github/scripts/install-slang.sh`. See [Shaders](docs/gpu.md#shaders).
 
 Native functions are called directly, not looked up when the game starts, with NativeAOT and with Zero C#. Each library DNA Framework calls is named once, in `Platform/NativeLibraries.cs`. For NativeAOT, `build/Framework.targets` lists each macOS library as `DirectPInvoke`. Zero C#'s linker can't read the libraries' descriptions in Xcode's SDK, so `build/ZeroCSharp/Apple` has stand-ins, `.tbd` files that list only the functions DNA Framework calls. Zero C# also keeps code for Linux in a build for macOS, so a function from `libc` must be in `libSystem.tbd` too. When you call a new native function, add it to the stand-in: `NativeLibraryTests` fails until you do.
 
@@ -101,11 +101,32 @@ dotnet test -c Release
 
 Everything takes a few seconds, so nothing skips tests automatically. If a full run gets slower than about 15 seconds, that's the time to add it.
 
-CI (`.github/workflows/main.yml`) runs on Windows and Linux for every pull request, and on macOS too after a merge to `main`, because macOS runners are scarce on GitHub's free plan. Pull requests that only change Markdown skip it. Windows and Linux build without a GPU, `GpuApi` `None`, so the GPU's tests there check everything but what's drawn and computed. On Windows, where Vulkan is the default, CI sets `GpuApi` to `None`, because GitHub's Windows runners have no Vulkan driver. On a Mac, a change to the GPU's checks can be tested the same way with `dotnet test -p:GpuApi=None`. CI also builds everything with Vulkan on Linux, and runs the framework's tests there on Mesa's Vulkan, which draws on the CPU, so the GPU's tests check what's drawn and computed too, and it publishes the Triangle with NativeAOT and plays it there. On a Mac, `dotnet test --project src/cs/tests/Dna.Framework.Tests -p:GpuApi=Vulkan` does the same. It needs the Vulkan SDK, installed as [docs/gpu.md](docs/gpu.md#where-it-runs) says.
+CI (`.github/workflows/main.yml`) runs on Windows and Linux for every pull request and every merge to `main`. It doesn't run on macOS, because GitHub's free plan has too few Macs for its jobs to start reliably: test on a Mac [before you push](#on-a-mac). Pull requests that only change Markdown skip it. Windows and Linux build without a GPU, `GpuApi` `None`, so the GPU's tests there check everything but what's drawn and computed. On Windows, where Vulkan is the default, CI sets `GpuApi` to `None`, because GitHub's Windows runners have no Vulkan driver. On a Mac, a change to the GPU's checks can be tested the same way with `dotnet test -p:GpuApi=None`. CI also builds everything with Vulkan on Linux, and runs the framework's tests there on Mesa's Vulkan, which draws on the CPU, so the GPU's tests check what's drawn and computed too, and it publishes the Triangle with NativeAOT and plays it there. On a Mac, `dotnet test --project src/cs/tests/Dna.Framework.Tests -p:GpuApi=Vulkan` does the same. It needs the Vulkan SDK, installed as [docs/gpu.md](docs/gpu.md#where-it-runs) says.
 
-CI also plays every example and the Planet game, built without a GPU, on Windows and Linux for every pull request, and on macOS after a merge. `.github/scripts/play-test.sh` runs each one for 600 frames of a sixtieth of a second without a window, records its input and replays it. It fails if a replay's [state](docs/input.md#checking-that-a-replay-plays-the-same) differs from its recording's, if the game doesn't end with exit code 0, or if it logs a warning, an error or memory it never freed. On macOS, `.github/scripts/stop-test.sh` also stops each one with Ctrl+C after 3 seconds, and checks that it ends the same way, with its recording written to the end. To play one the same way:
+CI also plays every example and the Planet game, built without a GPU, on Windows and Linux. `.github/scripts/play-test.sh` runs each one for 600 frames of a sixtieth of a second without a window, records its input and replays it. It fails if a replay's [state](docs/input.md#checking-that-a-replay-plays-the-same) differs from its recording's, if the game doesn't end with exit code 0, or if it logs a warning, an error or memory it never freed. To play one the same way:
 
 ```bash
 dotnet build src/cs/examples/Triangle -c Release -p:GpuApi=None
 .github/scripts/play-test.sh Triangle dotnet artifacts/bin/Examples.Triangle/release/Examples.Triangle.dll
+```
+
+### On a Mac
+
+CI has no Mac, so before you push, test on one what CI would have, from the repository's root: everything, as above, with Metal, which is the default there, then:
+
+```bash
+dotnet build src/cs/examples/Triangle -c Release -p:GpuApi=None
+.github/scripts/play-test.sh Triangle dotnet artifacts/bin/Examples.Triangle/release/Examples.Triangle.dll
+.github/scripts/stop-test.sh Triangle dotnet artifacts/bin/Examples.Triangle/release/Examples.Triangle.dll
+```
+
+Play and stop each example and the Planet game that way. `.github/scripts/stop-test.sh` stops a game with Ctrl+C after 3 seconds, and checks that it ends as `play-test.sh` expects, with its recording written to the end.
+
+Then build the Triangle with Zero C# without a GPU, and play and stop it, in Debug as below and in Release the same way, then build it with Metal:
+
+```bash
+dotnet build src/cs/examples/Triangle -c Debug -p:IsZeroCSharp=true -p:GpuApi=None
+.github/scripts/play-test.sh "Triangle in Debug" artifacts/zero-cs/bin/Examples.Triangle/debug/Examples.Triangle
+.github/scripts/stop-test.sh "Triangle in Debug" artifacts/zero-cs/bin/Examples.Triangle/debug/Examples.Triangle
+dotnet build src/cs/examples/Triangle -c Release -p:IsZeroCSharp=true -p:GpuApi=Metal
 ```

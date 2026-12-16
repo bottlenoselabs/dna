@@ -25,54 +25,9 @@ jobs:
     uses: "bottlenoselabs/sdk/.github/workflows/cs-build.yml@52d28a24fb6b925d9e785c9764f7274fcf258606"
     with:
       path: "./src/cs"
-      runs-on: ${{ github.event_name == 'pull_request' && '["windows-latest", "ubuntu-latest"]' || '["windows-latest", "ubuntu-latest", "macos-latest"]' }}
-      before-build-script: '[[ "$RUNNER_OS" != "macOS" ]] || .github/scripts/install-slang.sh; [[ "$RUNNER_OS" != "Windows" ]] || echo "GpuApi=None" >> "$GITHUB_ENV"'
-      before-build-script-name: "Install Slang for Metal, and build Windows without a GPU"
-
-  zero-csharp-job:
-    name: "Zero C#: macos-latest"
-    runs-on: macos-latest
-    timeout-minutes: 15
-    defaults:
-      run:
-        shell: bash
-    steps:
-
-      - name: "Clone Git repository"
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: "Set up .NET"
-        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          global-json-file: "global.json"
-
-      - name: "Install Slang"
-        run: .github/scripts/install-slang.sh
-
-      - name: "Build the Triangle without a GPU, in Debug"
-        run: dotnet build ./src/cs/examples/Triangle --nologo --verbosity minimal --configuration Debug -p:IsZeroCSharp=true -p:GpuApi=None
-
-      - name: "Play the Triangle, in Debug"
-        timeout-minutes: 2
-        run: .github/scripts/play-test.sh "Triangle in Debug" artifacts/zero-cs/bin/Examples.Triangle/debug/Examples.Triangle
-
-      - name: "Stop the Triangle with Ctrl+C, in Debug"
-        timeout-minutes: 1
-        run: .github/scripts/stop-test.sh "Triangle in Debug" artifacts/zero-cs/bin/Examples.Triangle/debug/Examples.Triangle
-
-      - name: "Build the Triangle without a GPU, in Release"
-        run: dotnet build ./src/cs/examples/Triangle --nologo --verbosity minimal --configuration Release -p:IsZeroCSharp=true -p:GpuApi=None
-
-      - name: "Play the Triangle, in Release"
-        timeout-minutes: 2
-        run: .github/scripts/play-test.sh "Triangle in Release" artifacts/zero-cs/bin/Examples.Triangle/release/Examples.Triangle
-
-      - name: "Stop the Triangle with Ctrl+C, in Release"
-        timeout-minutes: 1
-        run: .github/scripts/stop-test.sh "Triangle in Release" artifacts/zero-cs/bin/Examples.Triangle/release/Examples.Triangle
-
-      - name: "Build the Triangle with Metal, in Release"
-        run: dotnet build ./src/cs/examples/Triangle --nologo --verbosity minimal --configuration Release -p:IsZeroCSharp=true -p:GpuApi=Metal
+      runs-on: '["windows-latest", "ubuntu-latest"]'
+      before-build-script: '[[ "$RUNNER_OS" != "Windows" ]] || echo "GpuApi=None" >> "$GITHUB_ENV"'
+      before-build-script-name: "Build Windows without a GPU"
 
   vulkan-job:
     name: "Vulkan: ubuntu-latest"
@@ -119,7 +74,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(github.event_name == 'pull_request' && '["windows-latest", "ubuntu-latest"]' || '["windows-latest", "ubuntu-latest", "macos-latest"]') }}
+        os: ["windows-latest", "ubuntu-latest"]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     defaults:
@@ -147,15 +102,5 @@ jobs:
           status=0
           for game in Examples.Triangle Examples.Sprite Examples.Cubes Examples.Particles Games.Planet; do
             .github/scripts/play-test.sh "$game" dotnet "artifacts/bin/$game/release/$game.dll" || status=1
-          done
-          exit $status
-
-      - name: "Stop the games with Ctrl+C"
-        if: runner.os == 'macOS'
-        timeout-minutes: 3
-        run: |
-          status=0
-          for game in Examples.Triangle Examples.Sprite Examples.Cubes Examples.Particles Games.Planet; do
-            .github/scripts/stop-test.sh "$game" dotnet "artifacts/bin/$game/release/$game.dll" || status=1
           done
           exit $status
