@@ -53,6 +53,22 @@ public readonly partial struct File
         return new File(value);
     }
 
+    public static Result CreateFolder(ReadOnlySpan<byte> path)
+    {
+        if (!IsPathValid(path))
+        {
+            return Error.Create(ErrorCode.FileUnwritable, "A folder's path has to be 1 to {0} bytes, without a 0 byte: '{1}'."u8, MaximumPathLength, path);
+        }
+
+        var isThere = OperatingSystem.IsWindows() ? CreateFolderOnWindows(path) : CreateFolderOnUnix(path);
+        if (!isThere)
+        {
+            return Error.Create(ErrorCode.FileUnwritable, "The folder '{0}' couldn't be created, and isn't there."u8, path);
+        }
+
+        return Result.Success;
+    }
+
     public static Result<int> Read(ReadOnlySpan<byte> path, Span<byte> destination)
     {
         var opened = Open(path);

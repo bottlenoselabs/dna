@@ -29,6 +29,7 @@ public static class Game
     private static bool _hasWindow;
     private static InputRecording _recording;
     private static InputReplay _replay;
+    private static GamePictures _pictures;
 
     public static bool IsRunning { get; private set; }
 
@@ -190,6 +191,12 @@ public static class Game
         {
             GpuDevice.Submit(_frame.Commands, _completion, _submittedCount);
         }
+
+        var pictureFrame = number - _firstFrameNumber + 1;
+        if (_pictures.IsDue(pictureFrame))
+        {
+            WritePicture(pictureFrame);
+        }
     }
 
     private static bool RunWithWindow<TGame>()
@@ -299,6 +306,12 @@ public static class Game
         }
 
         _hasWindow = options.HasWindow && !commandLine.IsWithoutWindow;
+        var pictureFolder = commandLine.PictureFolder.IsEmpty ? options.PictureFolder : commandLine.PictureFolder;
+        if (_hasWindow && !pictureFolder.IsEmpty)
+        {
+            return new Error(ErrorCode.NotSupported, "Pictures can only be written by a game without a window: add --no-window."u8);
+        }
+
         if (_hasWindow)
         {
             result = CreateWindow(options);
@@ -320,7 +333,34 @@ public static class Game
         }
 
         result = CreateFrameObjects();
-        return result.IsError || _hasWindow ? result : CreateRenderTextures(options);
+        if (result.IsError)
+        {
+            return result.Error;
+        }
+
+        if (_hasWindow)
+        {
+            return Result.Success;
+        }
+
+        result = CreateRenderTextures(options);
+        if (result.IsError)
+        {
+            return result.Error;
+        }
+
+        if (pictureFolder.IsEmpty)
+        {
+            return Result.Success;
+        }
+
+        var pictureInterval = commandLine.HasPictureInterval ? commandLine.PictureInterval : options.PictureInterval;
+        if (pictureInterval < 0)
+        {
+            return Error.Create(ErrorCode.OutOfRange, "The number of frames between pictures can't be less than 0, and the options ask for {0}."u8, pictureInterval);
+        }
+
+        return GamePictures.Create(pictureFolder, pictureInterval, _renderTextures[0], out _pictures);
     }
 
     private static Result CreateWindow(scoped in GameOptions options)
@@ -426,6 +466,17 @@ public static class Game
         }
     }
 
+    private static void WritePicture(long frame)
+    {
+        _completion.Wait(_submittedCount);
+        var written = _pictures.Write(frame, _frame.RenderTarget);
+        if (written.IsError)
+        {
+            Log.Write(LogLevel.Error, "The game's pictures stop here, because frame {0}'s couldn't be written: {1}"u8, frame, written.Error);
+            _pictures.Destroy();
+        }
+    }
+
     private static void StopRecording()
     {
         if (!_recording.Destroy())
@@ -451,6 +502,7 @@ public static class Game
         StopRecording();
         _replay.Destroy();
         StopSignals.Shutdown();
+        _pictures.Destroy();
         Input.Shutdown();
         Memory.Shutdown();
         _commandPools = default;

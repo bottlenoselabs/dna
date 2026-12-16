@@ -5,6 +5,7 @@ name="$1"
 shift
 
 recording=$(mktemp)
+pictures=$(mktemp -d)/pictures
 status=0
 
 play() {
@@ -29,7 +30,20 @@ play() {
   fi
 }
 
-play "recorded its input" "$@" --no-window --frames 600 --frame-time 0.0166667 --record "$recording"
+play "recorded its input" "$@" --no-window --frames 600 --frame-time 0.0166667 --record "$recording" --pictures "$pictures" --picture-every 300
+
+for frame in 000300 000600; do
+  if [[ "$(head -c 4 "$pictures/$frame.png" 2> /dev/null | tail -c 3)" != "PNG" ]]; then
+    echo "::error::$name didn't write a picture of frame $frame."
+    status=1
+  fi
+done
+
+count=$(find "$pictures" -type f | wc -l | tr -d ' ')
+if [[ "$count" != "2" ]]; then
+  echo "::error::$name wrote $count pictures, not 2."
+  status=1
+fi
 
 frames=$(grep -c " Time " "$recording" || true)
 if [[ "$frames" != "600" ]]; then
@@ -39,5 +53,5 @@ fi
 
 play "replayed its input" "$@" --no-window --replay "$recording"
 
-rm -f "$recording"
+rm -rf "$recording" "$(dirname "$pictures")"
 exit $status

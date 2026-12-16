@@ -44,6 +44,17 @@ public sealed class GameCommandLineTests
         Assert.Equal("in put.txt", Encoding.UTF8.GetString(commandLine.ReplayInput));
     }
 
+    [Fact]
+    public void TheCommandLineChoosesAFolderForPictures()
+    {
+        var result = GameCommandLine.Read(ToArguments("--pictures", "out/pictures", "--picture-every=60"), out var commandLine);
+
+        Assert.False(result.IsError);
+        Assert.Equal("out/pictures", Encoding.UTF8.GetString(commandLine.PictureFolder));
+        Assert.True(commandLine.HasPictureInterval);
+        Assert.Equal(60, commandLine.PictureInterval);
+    }
+
     [Theory]
     [InlineData("0.0166667", 166667)]
     [InlineData(".25", 2500000)]
@@ -77,6 +88,11 @@ public sealed class GameCommandLineTests
     [InlineData("--record")]
     [InlineData("--record=")]
     [InlineData("--replay", "")]
+    [InlineData("--pictures")]
+    [InlineData("--pictures=")]
+    [InlineData("--picture-every", "0")]
+    [InlineData("--picture-every", "-60")]
+    [InlineData("--picture-every", "often")]
     public void AValueThatIsntANumberIsAnError(params string[] arguments)
     {
         var result = GameCommandLine.Read(ToArguments(arguments), out _);

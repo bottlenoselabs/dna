@@ -12,6 +12,9 @@ internal ref struct GameCommandLine
     public long FrameCount;
     public ReadOnlySpan<byte> RecordInput;
     public ReadOnlySpan<byte> ReplayInput;
+    public ReadOnlySpan<byte> PictureFolder;
+    public bool HasPictureInterval;
+    public long PictureInterval;
 
     public static Result Read(ReadOnlySpan<byte> arguments, out GameCommandLine commandLine)
     {
@@ -31,7 +34,9 @@ internal ref struct GameCommandLine
             var isFrameTime = name.SequenceEqual("--frame-time"u8);
             var isRecord = name.SequenceEqual("--record"u8);
             var isReplay = name.SequenceEqual("--replay"u8);
-            if (!isFrameCount && !isFrameTime && !isRecord && !isReplay)
+            var isPictures = name.SequenceEqual("--pictures"u8);
+            var isPictureInterval = name.SequenceEqual("--picture-every"u8);
+            if (!isFrameCount && !isFrameTime && !isRecord && !isReplay && !isPictures && !isPictureInterval)
             {
                 continue;
             }
@@ -40,6 +45,21 @@ internal ref struct GameCommandLine
             if ((isRecord || isReplay) && value.IsEmpty)
             {
                 return new Error(ErrorCode.NotParsed, "The command line's --record and --replay need a file, such as --record input.txt."u8);
+            }
+
+            if (isPictures && value.IsEmpty)
+            {
+                return new Error(ErrorCode.NotParsed, "The command line's --pictures needs a folder, such as --pictures pictures."u8);
+            }
+
+            if (isPictures)
+            {
+                commandLine.PictureFolder = value;
+            }
+
+            if (isPictureInterval && !ReadPictureInterval(value, ref commandLine))
+            {
+                return new Error(ErrorCode.NotParsed, "The command line's --picture-every needs a whole number of frames, 1 or more, such as --picture-every 60."u8);
             }
 
             if (isRecord)
@@ -90,6 +110,18 @@ internal ref struct GameCommandLine
 
         commandLine.HasFrameCount = true;
         commandLine.FrameCount = count;
+        return true;
+    }
+
+    private static bool ReadPictureInterval(ReadOnlySpan<byte> value, ref GameCommandLine commandLine)
+    {
+        if (!IsDigits(value) || value.IsEmpty || StringUtf8.ReadInteger(value, out long interval) != value.Length || interval < 1)
+        {
+            return false;
+        }
+
+        commandLine.HasPictureInterval = true;
+        commandLine.PictureInterval = interval;
         return true;
     }
 

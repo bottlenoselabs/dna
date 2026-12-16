@@ -29,4 +29,8 @@ public readonly ref struct GameOptions
     public ReadOnlySpan<byte> RecordInput { get; init; }
 
     public ReadOnlySpan<byte> ReplayInput { get; init; }
+
+    public ReadOnlySpan<byte> PictureFolder { get; init; }
+
+    public long PictureInterval { get; init; }
 }

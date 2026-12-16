@@ -118,4 +118,27 @@ public sealed class FileTests : IDisposable
         Assert.Equal(ErrorCode.Destroyed, file.GetSize().Error.Code);
         file.Close();
     }
+
+    [Fact]
+    public void AFolderIsCreatedOnceAndThenIsThere()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "dna-folder-" + Guid.NewGuid().ToString("N"));
+
+        var created = File.CreateFolder(Encoding.UTF8.GetBytes(folder));
+        var createdAgain = File.CreateFolder(Encoding.UTF8.GetBytes(folder));
+        var isThere = Directory.Exists(folder);
+        Directory.Delete(folder);
+
+        Assert.False(created.IsError);
+        Assert.False(createdAgain.IsError);
+        Assert.True(isThere);
+    }
+
+    [Fact]
+    public void AFolderCantBeWhereAFileIs()
+    {
+        System.IO.File.WriteAllText(_path, "File");
+
+        Assert.Equal(ErrorCode.FileUnwritable, File.CreateFolder(PathBytes).Error.Code);
+    }
 }
