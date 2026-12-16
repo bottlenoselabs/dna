@@ -26,7 +26,7 @@ public partial struct CpuMemoryInfo
         var status = new MemoryStatusEx { Length = (uint)sizeof(MemoryStatusEx) };
         unsafe
         {
-            return GlobalMemoryStatusEx(&status) ? status : default;
+            return GlobalMemoryStatusEx(&status) != 0 ? status : default;
         }
     }
 
@@ -34,6 +34,5 @@ public partial struct CpuMemoryInfo
     private static safe partial nuint GetLargePageMinimum();
 
     [LibraryImport("kernel32.dll", EntryPoint = "GlobalMemoryStatusEx")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static unsafe partial bool GlobalMemoryStatusEx(MemoryStatusEx* status);
+    private static unsafe partial int GlobalMemoryStatusEx(MemoryStatusEx* status);
 }

@@ -34,7 +34,7 @@ internal partial struct CpuInfo
             var buffer = (byte*)NativeMemory.Alloc(length);
             unsafe
             {
-                if (GetLogicalProcessorInformationEx(RelationAll, buffer, &length))
+                if (GetLogicalProcessorInformationEx(RelationAll, buffer, &length) != 0)
                 {
                     ReadLogicalProcessorInformation(new ReadOnlySpan<byte>(buffer, (int)length));
                 }
@@ -175,8 +175,7 @@ internal partial struct CpuInfo
         uint* dataSize);
 
     [LibraryImport("kernel32.dll", EntryPoint = "GetLogicalProcessorInformationEx")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static unsafe partial bool GetLogicalProcessorInformationEx(
+    private static unsafe partial int GetLogicalProcessorInformationEx(
         int relationship,
         byte* buffer,
         uint* length);
