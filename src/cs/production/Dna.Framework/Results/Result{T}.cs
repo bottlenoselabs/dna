@@ -1,14 +1,13 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-using System.Diagnostics.CodeAnalysis;
-
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
 public readonly struct Result<T>
+    where T : struct
 {
-    private readonly T? _value;
+    private readonly T _value;
     private readonly Error _error;
     private readonly bool _isSuccess;
 
@@ -23,10 +22,9 @@ public readonly struct Result<T>
         _error = error;
     }
 
-    [MemberNotNullWhen(false, nameof(Value))]
     public bool IsError => !_isSuccess;
 
-    public T? Value
+    public T Value
     {
         get
         {
@@ -56,7 +54,7 @@ public readonly struct Result<T>
         return _isSuccess ? Result.Success : _error;
     }
 
-    public bool TryGetValue([MaybeNullWhen(false)] out T value)
+    public bool TryGetValue(out T value)
     {
         value = _value;
         return _isSuccess;
