@@ -1,7 +1,6 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-using System.Buffers.Text;
 using System.Runtime.Versioning;
 
 namespace bottlenoselabs.Dna.Framework;
@@ -25,7 +24,8 @@ public partial struct CpuMemoryInfo
             }
 
             var value = line[key.Length..].TrimStart((byte)' ');
-            if (!Utf8Parser.TryParse(value, out long number, out var length))
+            var length = StringUtf8.ReadInteger(value, out long number);
+            if (length == 0)
             {
                 return 0;
             }

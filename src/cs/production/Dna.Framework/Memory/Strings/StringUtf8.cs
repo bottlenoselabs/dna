@@ -176,6 +176,52 @@ internal static class StringUtf8
         return written;
     }
 
+    public static int ReadInteger(
+        ReadOnlySpan<byte> utf8,
+        out int value)
+    {
+        var length = ReadInteger(utf8, out long number);
+        if (number is < int.MinValue or > int.MaxValue)
+        {
+            value = 0;
+            return 0;
+        }
+
+        value = (int)number;
+        return length;
+    }
+
+    public static int ReadInteger(
+        ReadOnlySpan<byte> utf8,
+        out long value)
+    {
+        value = 0;
+        var isNegative = !utf8.IsEmpty && utf8[0] == (byte)'-';
+        var index = !utf8.IsEmpty && (isNegative || utf8[0] == (byte)'+') ? 1 : 0;
+        var start = index;
+        var limit = isNegative ? (ulong)long.MaxValue + 1 : long.MaxValue;
+        ulong magnitude = 0;
+        while (index < utf8.Length && (uint)(utf8[index] - '0') <= 9)
+        {
+            var digit = (uint)(utf8[index] - '0');
+            if (magnitude > (limit - digit) / 10)
+            {
+                return 0;
+            }
+
+            magnitude = (magnitude * 10) + digit;
+            index++;
+        }
+
+        if (index == start)
+        {
+            return 0;
+        }
+
+        value = isNegative ? (long)(0 - magnitude) : (long)magnitude;
+        return index;
+    }
+
     public static ulong GetHash(ReadOnlySpan<byte> utf8)
     {
         var hash = 0xCBF29CE484222325;

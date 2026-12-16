@@ -1,6 +1,7 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Buffers.Text;
 using System.Text;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
@@ -18,6 +19,32 @@ public sealed class StringUtf8Tests
         [0x80], [0xC0, 0x80], [0xC1, 0xBF], [0xC2], [0xE0, 0x80, 0x80], [0xE0, 0xA0], [0xED, 0xA0, 0x80], [0xEF, 0xBF],
         [0xF0, 0x80, 0x80, 0x80], [0xF0, 0x90, 0x80], [0xF4, 0x90, 0x80, 0x80], [0xF5, 0x80], [0xFF, 0x41], [0x41, 0xE2, 0x82, 0x41]
     ];
+
+    private static readonly string[] Integers =
+    [
+        "", "0", "7", "42", "-42", "+42", "-", "+", "--1", "007", "12abc", "abc", " 1", "1 ", "4-7", "3,5", "16384 kB",
+        "2147483647", "2147483648", "-2147483648", "-2147483649", "9223372036854775807", "9223372036854775808",
+        "-9223372036854775808", "-9223372036854775809", "99999999999999999999", "0x10", "1.5"
+    ];
+
+    [Fact]
+    public void WholeNumbersAreReadAsDotNetReadsThem()
+    {
+        foreach (var text in Integers)
+        {
+            var utf8 = Encoding.UTF8.GetBytes(text);
+            var isLong = Utf8Parser.TryParse(utf8, out long expectedLong, out var expectedLongLength);
+            var isInt = Utf8Parser.TryParse(utf8, out int expectedInt, out var expectedIntLength);
+
+            var longLength = StringUtf8.ReadInteger(utf8, out long actualLong);
+            var intLength = StringUtf8.ReadInteger(utf8, out int actualInt);
+
+            Assert.Equal(isLong ? expectedLongLength : 0, longLength);
+            Assert.Equal(isLong ? expectedLong : 0, actualLong);
+            Assert.Equal(isInt ? expectedIntLength : 0, intLength);
+            Assert.Equal(isInt ? expectedInt : 0, actualInt);
+        }
+    }
 
     [Fact]
     public void TextIsWrittenAsUtf8AsDotNetWritesIt()
