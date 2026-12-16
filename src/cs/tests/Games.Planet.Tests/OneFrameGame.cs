@@ -51,6 +51,9 @@ internal struct OneFrameGame : IGame
             renderTarget.ReadPixels(Pixels);
         }
 
+        numbers.Destroy();
+        text.Destroy();
+        planet.Destroy();
         return 0;
     }
 }
