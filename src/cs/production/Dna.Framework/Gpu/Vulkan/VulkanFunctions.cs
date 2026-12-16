@@ -19,6 +19,8 @@ internal static class VulkanFunctions
 
     public static delegate* unmanaged<nint, VkPhysicalDeviceFeatures2*, void> GetPhysicalDeviceFeatures2;
 
+    public static delegate* unmanaged<nint, VkPhysicalDeviceProperties2*, void> GetPhysicalDeviceProperties2;
+
     public static delegate* unmanaged<nint, uint*, VkQueueFamilyProperties*, void> GetPhysicalDeviceQueueFamilyProperties;
 
     public static delegate* unmanaged<nint, VkPhysicalDeviceMemoryProperties*, void> GetPhysicalDeviceMemoryProperties;
@@ -181,6 +183,7 @@ internal static class VulkanFunctions
         EnumeratePhysicalDevices = (delegate* unmanaged<nint, uint*, nint*, int>)VulkanLoader.GetFunction(instance, "vkEnumeratePhysicalDevices"u8);
         GetPhysicalDeviceProperties = (delegate* unmanaged<nint, VkPhysicalDeviceProperties*, void>)VulkanLoader.GetFunction(instance, "vkGetPhysicalDeviceProperties"u8);
         GetPhysicalDeviceFeatures2 = (delegate* unmanaged<nint, VkPhysicalDeviceFeatures2*, void>)VulkanLoader.GetFunction(instance, "vkGetPhysicalDeviceFeatures2"u8);
+        GetPhysicalDeviceProperties2 = (delegate* unmanaged<nint, VkPhysicalDeviceProperties2*, void>)VulkanLoader.GetFunction(instance, "vkGetPhysicalDeviceProperties2"u8);
         GetPhysicalDeviceQueueFamilyProperties = (delegate* unmanaged<nint, uint*, VkQueueFamilyProperties*, void>)VulkanLoader.GetFunction(instance, "vkGetPhysicalDeviceQueueFamilyProperties"u8);
         GetPhysicalDeviceMemoryProperties = (delegate* unmanaged<nint, VkPhysicalDeviceMemoryProperties*, void>)VulkanLoader.GetFunction(instance, "vkGetPhysicalDeviceMemoryProperties"u8);
         CreateDevice = (delegate* unmanaged<nint, VkDeviceCreateInfo*, void*, nint*, int>)VulkanLoader.GetFunction(instance, "vkCreateDevice"u8);
@@ -189,6 +192,7 @@ internal static class VulkanFunctions
             EnumeratePhysicalDevices != null &&
             GetPhysicalDeviceProperties != null &&
             GetPhysicalDeviceFeatures2 != null &&
+            GetPhysicalDeviceProperties2 != null &&
             GetPhysicalDeviceQueueFamilyProperties != null &&
             GetPhysicalDeviceMemoryProperties != null &&
             CreateDevice != null &&

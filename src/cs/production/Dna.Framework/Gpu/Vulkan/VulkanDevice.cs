@@ -300,12 +300,15 @@ internal static class VulkanDevice
         }
 
         var bestScore = 0;
+        var bestDescriptorCount = 0u;
         for (var i = 0; i < count; i++)
         {
-            var score = ScorePhysicalDevice(devices[i], out var queueFamily);
-            if (score > bestScore)
+            var score = ScorePhysicalDevice(devices[i], out var queueFamily, out var descriptorCount);
+            var isBetter = score > bestScore || (score > 0 && score == bestScore && descriptorCount > bestDescriptorCount);
+            if (isBetter)
             {
                 bestScore = score;
+                bestDescriptorCount = descriptorCount;
                 PhysicalDevice = devices[i];
                 QueueFamily = queueFamily;
             }
@@ -320,16 +323,28 @@ internal static class VulkanDevice
         return true;
     }
 
-    private static int ScorePhysicalDevice(nint physicalDevice, out uint queueFamily)
+    private static int ScorePhysicalDevice(
+        nint physicalDevice,
+        out uint queueFamily,
+        out uint descriptorCount)
     {
         queueFamily = 0;
-        VkPhysicalDeviceProperties properties;
+        var maintenance3 = new VkPhysicalDeviceMaintenance3Properties
+        {
+            Type = VkStructureType.PhysicalDeviceMaintenance3Properties
+        };
+        var properties = new VkPhysicalDeviceProperties2
+        {
+            Type = VkStructureType.PhysicalDeviceProperties2,
+            Next = &maintenance3
+        };
         unsafe
         {
-            VulkanFunctions.GetPhysicalDeviceProperties(physicalDevice, &properties);
+            VulkanFunctions.GetPhysicalDeviceProperties2(physicalDevice, &properties);
         }
 
-        if (properties.ApiVersion < Version13 || !FindQueueFamily(physicalDevice, out queueFamily))
+        descriptorCount = maintenance3.MaxPerSetDescriptors;
+        if (properties.Properties.ApiVersion < Version13 || !FindQueueFamily(physicalDevice, out queueFamily))
         {
             return 0;
         }
@@ -357,7 +372,7 @@ internal static class VulkanDevice
             return 0;
         }
 
-        return properties.DeviceType switch
+        return properties.Properties.DeviceType switch
         {
             DiscreteGpu => 3,
             IntegratedGpu => 2,
