@@ -45,9 +45,12 @@ public sealed class InputRecordingTests : IDisposable
             HasWindow = false,
             Width = 16,
             Height = 16,
-            FrameTime = TimeSpan.FromTicks(166667),
-            FrameCount = 3,
-            RecordInput = Encoding.UTF8.GetBytes(_path)
+            Automation = new GameAutomationOptions
+            {
+                FrameTime = TimeSpan.FromTicks(166667),
+                FrameCount = 3,
+                RecordInput = Encoding.UTF8.GetBytes(_path)
+            }
         };
 
         Assert.Equal(0, Game.Run<RecordedGame>(gameOptions));
@@ -66,9 +69,12 @@ public sealed class InputRecordingTests : IDisposable
             HasWindow = false,
             Width = 16,
             Height = 16,
-            FrameTime = TimeSpan.FromTicks(166667),
-            FrameCount = 3,
-            RecordInput = Encoding.UTF8.GetBytes(_path)
+            Automation = new GameAutomationOptions
+            {
+                FrameTime = TimeSpan.FromTicks(166667),
+                FrameCount = 3,
+                RecordInput = Encoding.UTF8.GetBytes(_path)
+            }
         };
         Assert.Equal(0, Game.Run<RecordedGame>(recordOptions));
         var recordedEvents = RecordedGame.Events.ToArray();
@@ -78,7 +84,10 @@ public sealed class InputRecordingTests : IDisposable
             HasWindow = false,
             Width = 16,
             Height = 16,
-            ReplayInput = Encoding.UTF8.GetBytes(_path)
+            Automation = new GameAutomationOptions
+            {
+                ReplayInput = Encoding.UTF8.GetBytes(_path)
+            }
         };
 
         Assert.Equal(0, Game.Run<RecordedGame>(replayOptions));
@@ -100,8 +109,11 @@ public sealed class InputRecordingTests : IDisposable
             HasWindow = false,
             Width = 16,
             Height = 16,
-            FrameTime = frameTime,
-            ReplayInput = Encoding.UTF8.GetBytes(_path)
+            Automation = new GameAutomationOptions
+            {
+                FrameTime = frameTime,
+                ReplayInput = Encoding.UTF8.GetBytes(_path)
+            }
         };
 
         Assert.Equal(0, Game.Run<RecordedGame>(gameOptions));
@@ -122,7 +134,10 @@ public sealed class InputRecordingTests : IDisposable
         var gameOptions = new GameOptions
         {
             HasWindow = false,
-            ReplayInput = Encoding.UTF8.GetBytes(_path)
+            Automation = new GameAutomationOptions
+            {
+                ReplayInput = Encoding.UTF8.GetBytes(_path)
+            }
         };
 
         AssertCantStart(gameOptions, reason);
@@ -136,7 +151,10 @@ public sealed class InputRecordingTests : IDisposable
         var gameOptions = new GameOptions
         {
             HasWindow = false,
-            ReplayInput = Encoding.UTF8.GetBytes(_path)
+            Automation = new GameAutomationOptions
+            {
+                ReplayInput = Encoding.UTF8.GetBytes(_path)
+            }
         };
 
         AssertCantStart(gameOptions, "couldn't be opened");
@@ -149,7 +167,10 @@ public sealed class InputRecordingTests : IDisposable
         var gameOptions = new GameOptions
         {
             HasWindow = false,
-            RecordInput = Encoding.UTF8.GetBytes(path)
+            Automation = new GameAutomationOptions
+            {
+                RecordInput = Encoding.UTF8.GetBytes(path)
+            }
         };
 
         AssertCantStart(gameOptions, "couldn't be created");

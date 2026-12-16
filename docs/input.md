@@ -105,7 +105,7 @@ A game can write down its input, and play it again later, such as to find a bug 
 ./MyGame --replay input.txt
 ```
 
-`GameOptions.RecordInput` and `ReplayInput` do the same, and the command line wins over them. The file's path is relative to the folder that the game is started in.
+`GameOptions.Automation.RecordInput` and `ReplayInput` do the same, and the command line wins over them. The file's path is relative to the folder that the game is started in.
 
 A recording is text, so people and AI tools can read and write it too. Each line is for a frame, by its number, counted from 1:
 

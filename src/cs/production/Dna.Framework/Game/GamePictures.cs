@@ -15,6 +15,11 @@ internal struct GamePictures
 
     public readonly bool IsAlive => !_png.IsEmpty;
 
+    public static bool IsPossible(bool hasWindow)
+    {
+        return !hasWindow && GpuDevice.Api != GpuApi.None;
+    }
+
     public static Result Create(
         ReadOnlySpan<byte> folder,
         long interval,

@@ -250,13 +250,13 @@ public static class Game
             return commandLineRead.Error;
         }
 
-        var frameTime = commandLine.HasFrameTime ? commandLine.FrameTime : options.FrameTime;
+        var frameTime = commandLine.HasFrameTime ? commandLine.FrameTime : options.Automation.FrameTime;
         if (frameTime < TimeSpan.Zero)
         {
             return Error.Create(ErrorCode.OutOfRange, "A frame's time can't be less than 0, and the options ask for {0} ms."u8, frameTime.TotalMilliseconds);
         }
 
-        var frameCount = commandLine.HasFrameCount ? commandLine.FrameCount : options.FrameCount;
+        var frameCount = commandLine.HasFrameCount ? commandLine.FrameCount : options.Automation.FrameCount;
         if (frameCount < 0)
         {
             return Error.Create(ErrorCode.OutOfRange, "The number of frames to run can't be less than 0, and the options ask for {0}."u8, frameCount);
@@ -283,7 +283,7 @@ public static class Game
             return result.Error;
         }
 
-        var replayInput = commandLine.ReplayInput.IsEmpty ? options.ReplayInput : commandLine.ReplayInput;
+        var replayInput = commandLine.ReplayInput.IsEmpty ? options.Automation.ReplayInput : commandLine.ReplayInput;
         if (!replayInput.IsEmpty)
         {
             result = InputReplay.Create(replayInput, out _replay);
@@ -295,7 +295,7 @@ public static class Game
             Input.BeginReplay();
         }
 
-        var recordInput = commandLine.RecordInput.IsEmpty ? options.RecordInput : commandLine.RecordInput;
+        var recordInput = commandLine.RecordInput.IsEmpty ? options.Automation.RecordInput : commandLine.RecordInput;
         if (!recordInput.IsEmpty)
         {
             result = InputRecording.Create(recordInput, out _recording);
@@ -306,12 +306,6 @@ public static class Game
         }
 
         _hasWindow = options.HasWindow && !commandLine.IsWithoutWindow;
-        var pictureFolder = commandLine.PictureFolder.IsEmpty ? options.PictureFolder : commandLine.PictureFolder;
-        if (_hasWindow && !pictureFolder.IsEmpty)
-        {
-            return new Error(ErrorCode.NotSupported, "Pictures can only be written by a game without a window: add --no-window."u8);
-        }
-
         if (_hasWindow)
         {
             result = CreateWindow(options);
@@ -338,6 +332,12 @@ public static class Game
             return result.Error;
         }
 
+        var pictureInterval = commandLine.HasPictureInterval ? commandLine.PictureInterval : options.Automation.PictureInterval;
+        if (pictureInterval < 0)
+        {
+            return Error.Create(ErrorCode.OutOfRange, "The number of frames between pictures can't be less than 0, and the options ask for {0}."u8, pictureInterval);
+        }
+
         if (_hasWindow)
         {
             return Result.Success;
@@ -349,15 +349,10 @@ public static class Game
             return result.Error;
         }
 
-        if (pictureFolder.IsEmpty)
+        var pictureFolder = commandLine.PictureFolder.IsEmpty ? options.Automation.PictureFolder : commandLine.PictureFolder;
+        if (pictureFolder.IsEmpty || !GamePictures.IsPossible(_hasWindow))
         {
             return Result.Success;
-        }
-
-        var pictureInterval = commandLine.HasPictureInterval ? commandLine.PictureInterval : options.PictureInterval;
-        if (pictureInterval < 0)
-        {
-            return Error.Create(ErrorCode.OutOfRange, "The number of frames between pictures can't be less than 0, and the options ask for {0}."u8, pictureInterval);
         }
 
         return GamePictures.Create(pictureFolder, pictureInterval, _renderTextures[0], out _pictures);

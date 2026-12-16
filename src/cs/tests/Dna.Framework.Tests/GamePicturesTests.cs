@@ -31,13 +31,17 @@ public sealed class GamePicturesTests : IDisposable
     public void AGameWritesAPictureOfEveryNthFrame()
     {
         Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        TestGpu.SkipUnlessItDraws();
         var gameOptions = new GameOptions
         {
             HasWindow = false,
             Width = WindowlessGame.Width,
             Height = WindowlessGame.Height,
-            PictureFolder = Encoding.UTF8.GetBytes(_folder),
-            PictureInterval = 2
+            Automation = new GameAutomationOptions
+            {
+                PictureFolder = Encoding.UTF8.GetBytes(_folder),
+                PictureInterval = 2
+            }
         };
 
         Assert.Equal(WindowlessGame.ExitCode, Game.Run<WindowlessGame>(gameOptions));
@@ -51,12 +55,16 @@ public sealed class GamePicturesTests : IDisposable
     public void APictureIsWhatTheFrameDrew()
     {
         Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        TestGpu.SkipUnlessItDraws();
         var gameOptions = new GameOptions
         {
             HasWindow = false,
             Width = WindowlessGame.Width,
             Height = WindowlessGame.Height,
-            PictureFolder = Encoding.UTF8.GetBytes(_folder + "/")
+            Automation = new GameAutomationOptions
+            {
+                PictureFolder = Encoding.UTF8.GetBytes(_folder + "/")
+            }
         };
 
         Assert.Equal(WindowlessGame.ExitCode, Game.Run<WindowlessGame>(gameOptions));
@@ -67,26 +75,35 @@ public sealed class GamePicturesTests : IDisposable
         Assert.Equal(WindowlessGame.Width, last.Width);
         Assert.Equal(WindowlessGame.Height, last.Height);
         Assert.All(first.Pixels, static value => Assert.Equal(0, value));
-        if (TestGpu.Draws)
-        {
-            Assert.All(last.Pixels.Chunk(3), static pixel => Assert.Equal([0, 0, 255], pixel));
-        }
+        Assert.All(last.Pixels.Chunk(3), static pixel => Assert.Equal([0, 0, 255], pixel));
     }
 
     [Fact]
-    public void AGameWithAWindowCantWritePictures()
+    public void AGameWithoutAGpuWritesNoPictures()
     {
+        Assert.SkipWhen(TestGpu.Draws, "Built with a GPU, so pictures are written.");
         var gameOptions = new GameOptions
         {
-            PictureFolder = Encoding.UTF8.GetBytes(_folder)
+            HasWindow = false,
+            Width = WindowlessGame.Width,
+            Height = WindowlessGame.Height,
+            Automation = new GameAutomationOptions
+            {
+                PictureFolder = Encoding.UTF8.GetBytes(_folder)
+            }
         };
 
-        Assert.NotEqual(0, Game.Run<UnusedGame>(gameOptions));
+        Assert.Equal(WindowlessGame.ExitCode, Game.Run<WindowlessGame>(gameOptions));
 
-        var message = Assert.Single(LogMessages.Messages);
-        Assert.Contains("without a window", message, StringComparison.Ordinal);
         Assert.False(Directory.Exists(_folder));
-        Assert.False(Memory.IsInitialized);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void PicturesAreOnlyWrittenWithoutAWindowAndWithAGpu()
+    {
+        Assert.False(GamePictures.IsPossible(true));
+        Assert.Equal(TestGpu.Draws, GamePictures.IsPossible(false));
     }
 
     private static ErrorCode InitializeGpuAlone()

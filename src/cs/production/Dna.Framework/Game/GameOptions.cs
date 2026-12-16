@@ -22,15 +22,5 @@ public readonly ref struct GameOptions
 
     public GpuFormat SwapchainFormat { get; init; } = GpuFormat.Bgra8Srgb;
 
-    public TimeSpan FrameTime { get; init; }
-
-    public long FrameCount { get; init; }
-
-    public ReadOnlySpan<byte> RecordInput { get; init; }
-
-    public ReadOnlySpan<byte> ReplayInput { get; init; }
-
-    public ReadOnlySpan<byte> PictureFolder { get; init; }
-
-    public long PictureInterval { get; init; }
+    public GameAutomationOptions Automation { get; init; } = new();
 }
