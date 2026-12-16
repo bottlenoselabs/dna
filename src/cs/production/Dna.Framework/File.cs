@@ -4,63 +4,73 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly partial struct File
+public static partial class File
 {
     public const int MaximumPathLength = 1024;
 
     private const nint None = -1;
 
-    private readonly nint _value;
-    private readonly bool _isOpen;
-
-    private File(nint value)
+    public static Result<FileWriter> Create(FileFolder folder, ReadOnlySpan<byte> path)
     {
-        _value = value;
-        _isOpen = true;
-    }
-
-    public bool IsOpen => _isOpen;
-
-    public static Result<File> Create(ReadOnlySpan<byte> path)
-    {
-        if (!IsPathValid(path))
+        Span<byte> systemPath = stackalloc byte[MaximumPathLength];
+        var length = WritePath(
+            folder,
+            path,
+            ErrorCode.FileUnwritable,
+            systemPath,
+            out var error);
+        if (length < 0)
         {
-            return Error.Create(ErrorCode.FileUnwritable, "A file's path has to be 1 to {0} bytes, without a 0 byte: '{1}'."u8, MaximumPathLength, path);
+            return new Result<FileWriter>(error);
         }
 
-        var value = OperatingSystem.IsWindows() ? CreateOnWindows(path) : CreateOnUnix(path);
+        var value = OperatingSystem.IsWindows() ? CreateOnWindows(systemPath[..length]) : CreateOnUnix(systemPath[..length]);
         if (value == None)
         {
             return Error.Create(ErrorCode.FileUnwritable, "The file '{0}' couldn't be created."u8, path);
         }
 
-        return new File(value);
+        return new FileWriter(value);
     }
 
-    public static Result<File> Open(ReadOnlySpan<byte> path)
+    public static Result<FileReader> Open(FileFolder folder, ReadOnlySpan<byte> path)
     {
-        if (!IsPathValid(path))
+        Span<byte> systemPath = stackalloc byte[MaximumPathLength];
+        var length = WritePath(
+            folder,
+            path,
+            ErrorCode.FileUnreadable,
+            systemPath,
+            out var error);
+        if (length < 0)
         {
-            return Error.Create(ErrorCode.FileUnreadable, "A file's path has to be 1 to {0} bytes, without a 0 byte: '{1}'."u8, MaximumPathLength, path);
+            return new Result<FileReader>(error);
         }
 
-        var value = OperatingSystem.IsWindows() ? OpenOnWindows(path) : OpenOnUnix(path);
+        var value = OperatingSystem.IsWindows() ? OpenOnWindows(systemPath[..length]) : OpenOnUnix(systemPath[..length]);
         if (value == None)
         {
             return Error.Create(ErrorCode.FileMissing, "The file '{0}' couldn't be opened."u8, path);
         }
 
-        return new File(value);
+        return new FileReader(value);
     }
 
-    public static Result CreateFolder(ReadOnlySpan<byte> path)
+    public static Result CreateFolder(FileFolder folder, ReadOnlySpan<byte> path)
     {
-        if (!IsPathValid(path))
+        Span<byte> systemPath = stackalloc byte[MaximumPathLength];
+        var length = WritePath(
+            folder,
+            path,
+            ErrorCode.FileUnwritable,
+            systemPath,
+            out var error);
+        if (length < 0)
         {
-            return Error.Create(ErrorCode.FileUnwritable, "A folder's path has to be 1 to {0} bytes, without a 0 byte: '{1}'."u8, MaximumPathLength, path);
+            return Result.FromError(error);
         }
 
-        var isThere = OperatingSystem.IsWindows() ? CreateFolderOnWindows(path) : CreateFolderOnUnix(path);
+        var isThere = OperatingSystem.IsWindows() ? CreateFolderOnWindows(systemPath[..length]) : CreateFolderOnUnix(systemPath[..length]);
         if (!isThere)
         {
             return Error.Create(ErrorCode.FileUnwritable, "The folder '{0}' couldn't be created, and isn't there."u8, path);
@@ -69,55 +79,59 @@ public readonly partial struct File
         return Result.Success;
     }
 
-    public static Result<int> Read(ReadOnlySpan<byte> path, Span<byte> destination)
+    public static Result<int> Read(
+        FileFolder folder,
+        ReadOnlySpan<byte> path,
+        Span<byte> destination)
     {
-        var opened = Open(path);
+        var opened = Open(folder, path);
         if (opened.IsError)
         {
             return opened.Error;
         }
 
-        var file = opened.Value;
-        var read = file.Read(destination, 0);
-        file.Close();
+        var reader = opened.Value;
+        var read = reader.Read(destination, 0);
+        reader.Close();
         return read.IsError ? read.Error : new Result<int>(read.Value);
     }
 
     public static Result ReadAll(
+        FileFolder folder,
         ReadOnlySpan<byte> path,
         MemoryAllocator allocator,
         out MemoryBlock block)
     {
         block = default;
-        var opened = Open(path);
+        var opened = Open(folder, path);
         if (opened.IsError)
         {
             return opened.Error;
         }
 
-        var file = opened.Value;
-        var size = file.GetSize();
+        var reader = opened.Value;
+        var size = reader.GetSize();
         if (size.IsError || size.Value > int.MaxValue)
         {
-            file.Close();
+            reader.Close();
             return Error.Create(ErrorCode.FileUnreadable, "The file '{0}' is bigger than {1} bytes, or its size couldn't be read."u8, path, int.MaxValue);
         }
 
         if (size.Value == 0)
         {
-            file.Close();
+            reader.Close();
             return Result.Success;
         }
 
         block = allocator.Allocate((int)size.Value);
         if (block.IsEmpty)
         {
-            file.Close();
+            reader.Close();
             return Error.Create(ErrorCode.OutOfMemory, "There's no memory left for the {0} bytes of the file '{1}'."u8, size.Value, path);
         }
 
-        var read = file.Read(block.Bytes, 0);
-        file.Close();
+        var read = reader.Read(block.Bytes, 0);
+        reader.Close();
         if (read.IsError || read.Value != block.Length)
         {
             allocator.Free(block);
@@ -128,73 +142,62 @@ public readonly partial struct File
         return Result.Success;
     }
 
-    public Result<long> GetSize()
+    internal static long GetOpenedSize(nint file)
     {
-        if (!_isOpen)
-        {
-            return new Error(ErrorCode.Destroyed, "A file's size was asked for, but it isn't open."u8);
-        }
-
-        var size = OperatingSystem.IsWindows() ? GetSizeOnWindows(_value) : GetSizeOnUnix(_value);
-        if (size < 0)
-        {
-            return new Error(ErrorCode.FileUnreadable, "A file's size couldn't be read."u8);
-        }
-
-        return new Result<long>(size);
+        return OperatingSystem.IsWindows() ? GetSizeOnWindows(file) : GetSizeOnUnix(file);
     }
 
-    public Result<int> Read(Span<byte> destination, long offset)
+    internal static int ReadOpened(
+        nint file,
+        Span<byte> destination,
+        long offset)
     {
-        if (!_isOpen)
-        {
-            return new Error(ErrorCode.Destroyed, "A file was read, but it isn't open."u8);
-        }
-
-        if (offset < 0)
-        {
-            return Error.Create(ErrorCode.OutOfRange, "A file can't be read from before its start, at {0}."u8, offset);
-        }
-
-        var length = OperatingSystem.IsWindows() ? ReadOnWindows(_value, destination, offset) : ReadOnUnix(_value, destination, offset);
-        if (length < 0)
-        {
-            return new Error(ErrorCode.FileUnreadable, "A file couldn't be read."u8);
-        }
-
-        return new Result<int>(length);
+        return OperatingSystem.IsWindows() ? ReadOnWindows(file, destination, offset) : ReadOnUnix(file, destination, offset);
     }
 
-    public Result Write(ReadOnlySpan<byte> bytes)
+    internal static bool WriteOpened(nint file, ReadOnlySpan<byte> bytes)
     {
-        if (!_isOpen)
-        {
-            return new Error(ErrorCode.Destroyed, "A file was written to, but it isn't open."u8);
-        }
-
-        var isWritten = OperatingSystem.IsWindows() ? WriteOnWindows(_value, bytes) : WriteOnUnix(_value, bytes);
-        return isWritten ? Result.Success : new Error(ErrorCode.FileUnwritable, "A file couldn't be written to."u8);
+        return OperatingSystem.IsWindows() ? WriteOnWindows(file, bytes) : WriteOnUnix(file, bytes);
     }
 
-    public void Close()
+    internal static void CloseOpened(nint file)
     {
-        if (!_isOpen)
-        {
-            return;
-        }
-
         if (OperatingSystem.IsWindows())
         {
-            CloseOnWindows(_value);
+            CloseOnWindows(file);
         }
         else
         {
-            CloseOnUnix(_value);
+            CloseOnUnix(file);
         }
     }
 
-    private static bool IsPathValid(ReadOnlySpan<byte> path)
+    private static int WritePath(
+        FileFolder folder,
+        ReadOnlySpan<byte> path,
+        ErrorCode invalidCode,
+        Span<byte> destination,
+        out Error error)
     {
-        return !path.IsEmpty && path.Length <= MaximumPathLength && !path.Contains((byte)0);
+        if (folder == FileFolder.Game)
+        {
+            return WriteGamePath(path, destination, out error);
+        }
+
+        error = default;
+        if (folder != FileFolder.System)
+        {
+            error = Error.Create(ErrorCode.OutOfRange, "There's no file folder {0}."u8, (int)folder);
+            return -1;
+        }
+
+        if (path.IsEmpty || path.Length > MaximumPathLength || path.Contains((byte)0))
+        {
+            error = Error.Create(invalidCode, "A file's path has to be 1 to {0} bytes, without a 0 byte: '{1}'."u8, MaximumPathLength, path);
+            return -1;
+        }
+
+        path.CopyTo(destination);
+        return path.Length;
     }
 }

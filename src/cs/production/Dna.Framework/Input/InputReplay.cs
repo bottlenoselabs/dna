@@ -19,7 +19,7 @@ internal struct InputReplay
     public static Result Create(ReadOnlySpan<byte> path, out InputReplay replay)
     {
         replay = default;
-        var read = File.ReadAll(path, Memory.Allocator, out var text);
+        var read = File.ReadAll(FileFolder.System, path, Memory.Allocator, out var text);
         if (read.IsError)
         {
             return read.Error;

@@ -40,7 +40,7 @@ internal struct GamePictures
             return Error.Create(ErrorCode.OutOfRange, "Pictures can be at most {0} pixels on a side, and the game's are {1} by {2}."u8, Png.MaximumSide, width, height);
         }
 
-        var folderCreated = File.CreateFolder(folder);
+        var folderCreated = File.CreateFolder(FileFolder.System, folder);
         if (folderCreated.IsError)
         {
             return folderCreated.Error;
@@ -83,15 +83,15 @@ internal struct GamePictures
             return Error.Create(ErrorCode.OutOfRange, "The path of frame {0}'s picture is longer than {1} bytes."u8, frame, File.MaximumPathLength);
         }
 
-        var created = File.Create(path[..pathLength]);
+        var created = File.Create(FileFolder.System, path[..pathLength]);
         if (created.IsError)
         {
             return created.Error;
         }
 
-        var file = created.Value;
-        var written = file.Write(_png.Bytes[..pngLength]);
-        file.Close();
+        var writer = created.Value;
+        var written = writer.Write(_png.Bytes[..pngLength]);
+        writer.Close();
         return written.IsError ? written.Error : Result.Success;
     }
 

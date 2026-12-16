@@ -20,7 +20,7 @@ internal partial struct CpuInfo
         Span<byte> path = stackalloc byte[LinuxPathLength];
         Span<byte> value = stackalloc byte[LinuxValueLength];
         Span<byte> intelPerformanceCpus = stackalloc byte[LinuxValueLength];
-        var intelRead = File.Read("/sys/devices/cpu_core/cpus"u8, intelPerformanceCpus);
+        var intelRead = File.Read(FileFolder.System, "/sys/devices/cpu_core/cpus"u8, intelPerformanceCpus);
         var intelLength = intelRead.IsError ? 0 : intelRead.Value;
         var hasIntelPerformanceCpus = intelLength > 0;
         intelPerformanceCpus = intelPerformanceCpus[..intelLength].TrimEnd("\n "u8);
@@ -152,7 +152,7 @@ internal partial struct CpuInfo
         ReadOnlySpan<byte> path,
         Span<byte> destination)
     {
-        var read = File.Read(path, destination);
+        var read = File.Read(FileFolder.System, path, destination);
         return read.IsError || read.Value == 0 ? default : destination[..read.Value].Trim(" \t\r\n"u8);
     }
 
