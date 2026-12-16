@@ -8,12 +8,12 @@ public readonly partial struct Thread
     private const uint WaitForever = 0xFFFFFFFF;
 
     private static int StartOnWindows(
-        delegate*<void> function,
+        nint start,
         out nint thread)
     {
         unsafe
         {
-            thread = CreateThreadOnWindows(0, StackSize, &EnterOnWindows, (nint)function, 0, null);
+            thread = CreateThreadOnWindows(0, StackSize, &EnterOnWindows, start, 0, null);
         }
 
         return thread != 0 ? 0 : GetLastErrorOnWindows();
@@ -26,11 +26,12 @@ public readonly partial struct Thread
     }
 
     [UnmanagedCallersOnly]
-    private static uint EnterOnWindows(nint function)
+    private static uint EnterOnWindows(nint start)
     {
+        var function = Enter(start);
         unsafe
         {
-            ((delegate*<void>)function)();
+            function();
         }
 
         return 0;

@@ -8,7 +8,7 @@ public readonly partial struct Thread
     private const int Interrupted = -1;
 
     private static int StartOnUnix(
-        delegate*<void> function,
+        nint start,
         out nint thread)
     {
         ThreadAttributes attributes;
@@ -22,7 +22,7 @@ public readonly partial struct Thread
                 SetUserInteractiveOnMacOS(&attributes);
             }
 
-            var result = CreateThreadOnUnix(&started, &attributes, &EnterOnUnix, (nint)function);
+            var result = CreateThreadOnUnix(&started, &attributes, &EnterOnUnix, start);
             _ = DestroyAttributesOnUnix(&attributes);
             thread = started;
             return result;
@@ -30,12 +30,13 @@ public readonly partial struct Thread
     }
 
     [UnmanagedCallersOnly]
-    private static nint EnterOnUnix(nint function)
+    private static nint EnterOnUnix(nint start)
     {
+        var function = Enter(start);
         var pool = OperatingSystem.IsMacOS() ? ObjectiveC.PushAutoreleasePool() : 0;
         unsafe
         {
-            ((delegate*<void>)function)();
+            function();
         }
 
         if (OperatingSystem.IsMacOS())

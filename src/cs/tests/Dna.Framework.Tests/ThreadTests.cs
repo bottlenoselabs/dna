@@ -13,6 +13,7 @@ public sealed unsafe class ThreadTests
     private static bool _isStartedThreadMain;
     private static MemoryLock _lock;
     private static int _count;
+    private static int _isReleased;
 
     [Fact]
     public void AFunctionRunsOnAThreadOfItsOwn()
@@ -23,9 +24,26 @@ public sealed unsafe class ThreadTests
         Assert.False(thread.IsError);
         thread.Value.Join();
         Assert.NotEqual(0UL, _startedThreadId);
+        Assert.Equal(_startedThreadId, thread.Value.Id);
         Assert.NotEqual(Thread.CurrentId, _startedThreadId);
         Assert.Equal(Thread.CurrentId, Thread.CurrentId);
         Assert.False(_isStartedThreadMain);
+    }
+
+    [Fact]
+    public void ThreadsHaveIdsOfTheirOwn()
+    {
+        _isReleased = 0;
+        var first = Thread.Start(&WaitForRelease).Value;
+        var second = Thread.Start(&WaitForRelease).Value;
+        Volatile.Write(ref _isReleased, 1);
+        first.Join();
+        second.Join();
+
+        Assert.NotEqual(0UL, first.Id);
+        Assert.NotEqual(0UL, second.Id);
+        Assert.NotEqual(first.Id, second.Id);
+        Assert.NotEqual(Thread.CurrentId, first.Id);
     }
 
     [Fact]
@@ -70,6 +88,15 @@ public sealed unsafe class ThreadTests
     {
         _startedThreadId = Thread.CurrentId;
         _isStartedThreadMain = (OperatingSystem.IsMacOS() || OperatingSystem.IsLinux()) && Thread.IsMain;
+    }
+
+    private static void WaitForRelease()
+    {
+        var backOff = default(ThreadBackOff);
+        while (Volatile.Read(ref _isReleased) == 0)
+        {
+            backOff.Wait();
+        }
     }
 
     private static void CountUnderLock()

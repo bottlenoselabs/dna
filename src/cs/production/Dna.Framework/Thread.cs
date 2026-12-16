@@ -15,11 +15,17 @@ public readonly partial struct Thread
     private static ulong _currentId;
 
     private readonly nint _value;
+    private readonly ulong _id;
 
-    private Thread(nint value)
+    private Thread(
+        nint value,
+        ulong id)
     {
         _value = value;
+        _id = id;
     }
+
+    public ulong Id => _id;
 
     public static ulong CurrentId
     {
@@ -40,15 +46,28 @@ public readonly partial struct Thread
 
     internal static Result<Thread> Start(delegate*<void> function)
     {
-        var result = OperatingSystem.IsWindows()
-            ? StartOnWindows(function, out var thread)
-            : StartOnUnix(function, out thread);
+        var start = new ThreadStart { Function = function };
+        int result;
+        nint thread;
+        unsafe
+        {
+            result = OperatingSystem.IsWindows()
+                ? StartOnWindows((nint)(&start), out thread)
+                : StartOnUnix((nint)(&start), out thread);
+        }
+
         if (result != 0)
         {
             return Error.Create(ErrorCode.NativeFunctionFailed, "A thread couldn't be started: the system gave error {0}."u8, result);
         }
 
-        return new Thread(thread);
+        var backOff = default(ThreadBackOff);
+        while (Volatile.Read(ref start.IsStarted) == 0)
+        {
+            backOff.Wait();
+        }
+
+        return new Thread(thread, start.Id);
     }
 
     internal void Join()
@@ -93,6 +112,18 @@ public readonly partial struct Thread
         }
 
         _ = YieldOnUnix();
+    }
+
+    private static delegate*<void> Enter(nint argument)
+    {
+        unsafe
+        {
+            var start = (ThreadStart*)argument;
+            var function = start->Function;
+            start->Id = CurrentId;
+            Volatile.Write(ref start->IsStarted, 1);
+            return function;
+        }
     }
 
     private static ulong GetCurrentIdFromSystem()
