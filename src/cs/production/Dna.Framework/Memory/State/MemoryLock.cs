@@ -14,10 +14,10 @@ internal struct MemoryLock
             return;
         }
 
-        var wait = default(SpinWait);
+        var backOff = default(ThreadBackOff);
         do
         {
-            wait.SpinOnce();
+            backOff.Wait();
         }
         while (Volatile.Read(ref _isTaken) != 0 || Interlocked.CompareExchange(ref _isTaken, 1, 0) != 0);
     }

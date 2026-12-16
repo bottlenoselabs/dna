@@ -199,7 +199,7 @@ public static partial class Memory
 
     internal static ref MemoryThreadState GetThread()
     {
-        var managedThreadId = Environment.CurrentManagedThreadId;
+        var threadId = Threads.CurrentId;
         ref var memory = ref State;
         ref var thread = ref Unsafe.NullRef<MemoryThreadState>();
         memory.ThreadsLock.Enter();
@@ -208,7 +208,7 @@ public static partial class Memory
             var count = memory.ThreadCount;
             for (var i = 0; i < count; i++)
             {
-                if (memory.GetThread(i).ManagedThreadId == managedThreadId)
+                if (memory.GetThread(i).ThreadId == threadId)
                 {
                     memory.ThreadsLock.Exit();
                     return ref memory.GetThread(i);
@@ -220,7 +220,7 @@ public static partial class Memory
                 thread = ref memory.GetThread(count);
                 thread = default;
                 thread.Index = count;
-                thread.ManagedThreadId = managedThreadId;
+                thread.ThreadId = threadId;
                 Volatile.Write(ref memory.ThreadCount, count + 1);
             }
         }

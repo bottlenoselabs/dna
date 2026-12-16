@@ -1,0 +1,105 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+using System.Runtime.Versioning;
+
+namespace bottlenoselabs.Dna.Framework;
+
+internal static partial class Threads
+{
+    private const long NanosecondsPerMillisecond = 1_000_000;
+    private const long NanosecondsPerSecond = 1_000_000_000;
+    private const nuint StackSize = 8 * 1024 * 1024;
+
+    [ThreadStatic]
+    private static ulong _currentId;
+
+    public static ulong CurrentId
+    {
+        get
+        {
+            if (_currentId == 0)
+            {
+                _currentId = GetCurrentIdFromSystem();
+            }
+
+            return _currentId;
+        }
+    }
+
+    [SupportedOSPlatform("macos")]
+    [SupportedOSPlatform("linux")]
+    public static bool IsMain => OperatingSystem.IsMacOS() ? IsMainOnMacOS() != 0 : GetCurrentIdOnLinux() == GetProcessIdOnLinux();
+
+    public static Result<SystemThread> Start(delegate*<void> function)
+    {
+        var result = OperatingSystem.IsWindows()
+            ? StartOnWindows(function, out var thread)
+            : StartOnUnix(function, out thread);
+        if (result != 0)
+        {
+            return Error.Create(ErrorCode.NativeFunctionFailed, "A thread couldn't be started: the system gave error {0}."u8, result);
+        }
+
+        return new SystemThread(thread);
+    }
+
+    public static void Join(SystemThread thread)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            JoinOnWindows(thread.Value);
+            return;
+        }
+
+        _ = JoinOnUnix(thread.Value, 0);
+    }
+
+    public static void Sleep(int milliseconds)
+    {
+        if (milliseconds <= 0)
+        {
+            return;
+        }
+
+        if (OperatingSystem.IsWindows())
+        {
+            SleepOnWindows((uint)milliseconds);
+            return;
+        }
+
+        var nanoseconds = milliseconds * NanosecondsPerMillisecond;
+        var time = new ThreadSleepTime
+        {
+            Seconds = nanoseconds / NanosecondsPerSecond,
+            Nanoseconds = nanoseconds % NanosecondsPerSecond
+        };
+        SleepOnUnix(time);
+    }
+
+    public static void Yield()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            _ = YieldOnWindows();
+            return;
+        }
+
+        _ = YieldOnUnix();
+    }
+
+    private static ulong GetCurrentIdFromSystem()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return GetCurrentIdOnWindows();
+        }
+
+        if (OperatingSystem.IsMacOS())
+        {
+            return GetCurrentIdOnMacOS();
+        }
+
+        return (ulong)GetCurrentIdOnLinux();
+    }
+}
