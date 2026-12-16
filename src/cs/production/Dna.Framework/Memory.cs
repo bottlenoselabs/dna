@@ -127,7 +127,7 @@ public static partial class Memory
             memory.Budgets[i].Destroy();
         }
 
-        MemoryRegistryFunctions.ReleaseLiveBlocks();
+        MemoryRegistryFunctions.Destroy();
     }
 
     public static MemoryBudget FindBudget(StringName name)

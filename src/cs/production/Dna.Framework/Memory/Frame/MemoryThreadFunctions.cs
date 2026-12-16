@@ -13,8 +13,12 @@ internal static class MemoryThreadFunctions
 
     public static ref MemoryThreadState Find()
     {
-        ref var memory = ref MemoryRegistryFunctions.GetState();
-        var generation = memory.Generation;
+        if (!Memory.IsInitialized)
+        {
+            return ref Unsafe.NullRef<MemoryThreadState>();
+        }
+
+        var generation = MemoryRegistryFunctions.MemoryGeneration;
         if (_generation == generation && _thread != 0)
         {
             unsafe
@@ -23,7 +27,7 @@ internal static class MemoryThreadFunctions
             }
         }
 
-        ref var thread = ref Memory.IsInitialized ? ref Memory.GetThread() : ref Unsafe.NullRef<MemoryThreadState>();
+        ref var thread = ref Memory.GetThread();
         if (Unsafe.IsNullRef(ref thread))
         {
             return ref thread;

@@ -12,7 +12,11 @@ internal static class MemoryRegistryFunctions
 
     private const string NoMemoryForRecords = "The engine couldn't reserve memory for its memory module's own records.";
 
-    private static readonly MemoryRegistryState* Registry = Create();
+    private static MemoryRegistryState* _registry;
+    private static int _memoryGeneration;
+    private static uint _lastIdGeneration;
+
+    public static int MemoryGeneration => Volatile.Read(ref _memoryGeneration);
 
     private static ref MemoryRegistryState RegistryState
     {
@@ -20,7 +24,7 @@ internal static class MemoryRegistryFunctions
         {
             unsafe
             {
-                return ref *Registry;
+                return ref *_registry;
             }
         }
     }
@@ -52,29 +56,27 @@ internal static class MemoryRegistryFunctions
 
     public static bool IsStateAlive()
     {
-        return Volatile.Read(ref RegistryState.GetState().IsAlive) != 0;
+        return _registry != null && Volatile.Read(ref RegistryState.GetState().IsAlive) != 0;
     }
 
     public static bool IsAlive(Id<MemoryBudgetState> id)
     {
-        return RegistryState.Budgets.IsAlive(id);
+        return _registry != null && RegistryState.Budgets.IsAlive(id);
     }
 
     public static bool IsAlive(Id<MemoryAllocatorState> id)
     {
-        return RegistryState.Allocators.IsAlive(id);
+        return _registry != null && RegistryState.Allocators.IsAlive(id);
     }
 
     public static void BeginMemory()
     {
+        _registry = Create();
         ref var registry = ref RegistryState;
-        registry.Lock.Enter();
-        ref var state = ref registry.GetState();
-        var generation = state.Generation + 1;
-        state = default;
-        state.Generation = generation;
-        Volatile.Write(ref state.IsAlive, 1);
-        registry.Lock.Exit();
+        registry.Budgets.StartGenerationsAfter(_lastIdGeneration);
+        registry.Allocators.StartGenerationsAfter(_lastIdGeneration);
+        _ = Interlocked.Increment(ref _memoryGeneration);
+        Volatile.Write(ref registry.GetState().IsAlive, 1);
     }
 
     public static void EndMemory()
@@ -134,7 +136,7 @@ internal static class MemoryRegistryFunctions
         registry.Lock.Exit();
     }
 
-    public static void ReleaseLiveBlocks()
+    public static void Destroy()
     {
         ref var registry = ref RegistryState;
         for (var i = 0; i < MemoryLiveBlockShards.Count; i++)
@@ -143,6 +145,14 @@ internal static class MemoryRegistryFunctions
             shard.Lock.Enter();
             shard.Release();
             shard.Lock.Exit();
+        }
+
+        _lastIdGeneration = Math.Max(registry.Budgets.GetHighestGeneration(), registry.Allocators.GetHighestGeneration());
+        var records = _registry;
+        _registry = null;
+        unsafe
+        {
+            NativeMemory.Free(records);
         }
     }
 
@@ -153,7 +163,7 @@ internal static class MemoryRegistryFunctions
 
     public static int GetCallSite(ReadOnlySpan<byte> file, int line)
     {
-        return RegistryState.CallSites.Get(file, line);
+        return _registry != null ? RegistryState.CallSites.Get(file, line) : 0;
     }
 
     public static bool TryFindCallSite(
@@ -161,6 +171,13 @@ internal static class MemoryRegistryFunctions
         out ReadOnlySpan<byte> file,
         out int line)
     {
+        if (_registry == null)
+        {
+            file = default;
+            line = 0;
+            return false;
+        }
+
         return RegistryState.CallSites.TryFind(id, out file, out line);
     }
 

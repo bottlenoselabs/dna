@@ -174,7 +174,7 @@ public sealed class MemoryCallSiteGenerator : IIncrementalGenerator
         _ = source.Append("    file static class MemoryCallSites\n    {\n");
         for (var i = 0; i < callSites.Length; i++)
         {
-            _ = source.Append("        private static int _callSite").Append(i.ToString(CultureInfo.InvariantCulture)).Append(";\n");
+            _ = source.Append("        private static long _callSite").Append(i.ToString(CultureInfo.InvariantCulture)).Append(";\n");
         }
 
         for (var i = 0; i < callSites.Length; i++)

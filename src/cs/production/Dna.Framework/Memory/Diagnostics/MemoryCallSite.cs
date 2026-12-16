@@ -30,18 +30,25 @@ public readonly struct MemoryCallSite : IStringFormattable
 
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static MemoryCallSite Get(
-        ref int id,
+        ref long cachedId,
         ReadOnlySpan<byte> file,
         int line)
     {
-        var known = Volatile.Read(ref id);
-        if (known == 0)
+        var generation = MemoryRegistryFunctions.MemoryGeneration;
+        var cached = Volatile.Read(ref cachedId);
+        var id = (int)cached;
+        if (id != 0 && (int)(cached >> 32) == generation)
         {
-            known = MemoryRegistryFunctions.GetCallSite(file, line);
-            Volatile.Write(ref id, known);
+            return new MemoryCallSite(id);
         }
 
-        return new MemoryCallSite(known);
+        id = MemoryRegistryFunctions.GetCallSite(file, line);
+        if (id != 0)
+        {
+            Volatile.Write(ref cachedId, ((long)generation << 32) | (uint)id);
+        }
+
+        return new MemoryCallSite(id);
     }
 
     [UnscopedRef]

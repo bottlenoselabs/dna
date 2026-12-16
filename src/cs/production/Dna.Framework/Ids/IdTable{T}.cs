@@ -10,6 +10,7 @@ internal struct IdTable<T>
     private uint _capacity;
     private uint _highestSlot;
     private uint _firstFreeSlot;
+    private uint _firstGeneration;
 
     public readonly uint HighestSlot
     {
@@ -33,6 +34,22 @@ internal struct IdTable<T>
         _capacity = capacity;
     }
 
+    public void StartGenerationsAfter(uint generation)
+    {
+        _firstGeneration = IdSlot<T>.IsTaken(generation) ? generation + 1 : generation;
+    }
+
+    public readonly uint GetHighestGeneration()
+    {
+        var highest = _firstGeneration;
+        for (var slot = 1u; slot <= HighestSlot; slot++)
+        {
+            highest = Math.Max(highest, Volatile.Read(ref GetSlot(slot).Generation));
+        }
+
+        return highest;
+    }
+
     public Id<T> Add(in T state)
     {
         var slotNumber = TakeSlot();
@@ -42,7 +59,7 @@ internal struct IdTable<T>
         }
 
         ref var slot = ref GetSlot(slotNumber);
-        var generation = slot.Generation + 1;
+        var generation = (slot.Generation == 0 ? _firstGeneration : slot.Generation) + 1;
         slot.State = state;
         Volatile.Write(ref slot.Generation, generation);
         return new Id<T>(slotNumber, generation);
