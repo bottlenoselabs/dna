@@ -19,9 +19,7 @@ public readonly struct GpuHeap
 
     public long Size => State.Size;
 
-    internal nint Buffer => State.Buffer;
-
-    private ref GpuHeapState State
+    internal ref GpuHeapState State
     {
         get
         {
@@ -62,7 +60,7 @@ public readonly struct GpuHeap
     {
         if (GpuDevice.Remove(GpuDevice.Heaps, _id, out var state))
         {
-            GpuDevice.DestroyAllocation(state.Buffer);
+            GpuBackend.DestroyHeap(state);
         }
     }
 }

@@ -81,7 +81,7 @@ internal static class Mipmaps
         var descriptor = Objects.New("MTL4RenderPassDescriptor"u8);
         var colorAttachments = ObjectiveC.Send(descriptor, Selectors.ColorAttachments);
         var colorAttachment = ObjectiveC.Send(colorAttachments, Selectors.ObjectAtIndexedSubscript, 0);
-        ObjectiveC.SendVoid(colorAttachment, Selectors.SetTexture, texture.Texture);
+        ObjectiveC.SendVoid(colorAttachment, Selectors.SetTexture, texture.State.Texture);
         ObjectiveC.SendVoid(colorAttachment, Selectors.SetLevel, level);
         ObjectiveC.SendVoid(colorAttachment, Selectors.SetLoadAction, LoadActionDontCare);
         ObjectiveC.SendVoid(colorAttachment, Selectors.SetStoreAction, StoreActionStore);
@@ -91,7 +91,7 @@ internal static class Mipmaps
         var sourceLevel = level - 1;
         ObjectiveC.SendVoid(encoder, Selectors.BarrierAfterQueueStages, MetalStages.ShadersAndCopies, MetalStages.Fragment, VisibleToGpu);
         ObjectiveC.SendVoid(encoder, Selectors.SetArgumentTableAtStages, state.ArgumentTable, MetalStages.Fragment);
-        ObjectiveC.SendVoid(encoder, Selectors.SetRenderPipelineState, pipeline.Pipeline);
+        ObjectiveC.SendVoid(encoder, Selectors.SetRenderPipelineState, pipeline.State.Pipeline);
         MetalMessages.SendVoid(encoder, Selectors.DrawPrimitivesInstanced, PrimitiveTriangle, 0, 3, 1, sourceLevel);
         ObjectiveC.SendVoid(encoder, Selectors.BarrierAfterStages, MetalStages.Fragment, MetalStages.ShadersAndCopies, VisibleToGpu);
         ObjectiveC.SendVoid(encoder, Selectors.EndEncoding);

@@ -6,8 +6,6 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public readonly struct GpuTimeline
 {
-    private const ulong WaitForeverMilliseconds = ulong.MaxValue;
-
     private readonly Id<GpuTimelineState> _id;
 
     internal GpuTimeline(Id<GpuTimelineState> id)
@@ -17,11 +15,9 @@ public readonly struct GpuTimeline
 
     public bool IsAlive => GpuDevice.Timelines.IsAlive && GpuDevice.Timelines.Contains(_id);
 
-    public ulong CompletedValue => (ulong)ObjectiveC.Send(SharedEvent, Selectors.SignaledValue);
+    public ulong CompletedValue => GpuBackend.GetCompletedValue(State);
 
-    internal nint SharedEvent => State.SharedEvent;
-
-    private ref GpuTimelineState State
+    internal ref GpuTimelineState State
     {
         get
         {
@@ -37,14 +33,14 @@ public readonly struct GpuTimeline
 
     public void Wait(ulong value)
     {
-        _ = ObjectiveC.SendByte(SharedEvent, Selectors.WaitUntilSignaledValueTimeoutMS, (nint)value, unchecked((nint)WaitForeverMilliseconds));
+        GpuBackend.WaitForTimeline(State, value);
     }
 
     public void Destroy()
     {
         if (GpuDevice.Remove(GpuDevice.Timelines, _id, out var state))
         {
-            Objects.Release(state.SharedEvent);
+            GpuBackend.DestroyTimeline(state);
         }
     }
 }

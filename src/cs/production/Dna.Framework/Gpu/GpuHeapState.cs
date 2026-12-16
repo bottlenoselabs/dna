@@ -3,9 +3,10 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal struct GpuRenderPipelineState
+[StructLayout(LayoutKind.Auto)]
+internal partial struct GpuHeapState
 {
-    public nint Pipeline;
-    public nint DepthState;
-    public GpuCompare DepthCompare;
+    public byte* CpuAddress;
+    public ulong GpuAddress;
+    public long Size;
 }

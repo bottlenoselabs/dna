@@ -3,10 +3,8 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal struct GpuHeapState
+internal partial struct GpuTextureState
 {
-    public nint Buffer;
-    public byte* CpuAddress;
-    public ulong GpuAddress;
-    public long Size;
+    public nint Texture;
+    public nint Drawable;
 }

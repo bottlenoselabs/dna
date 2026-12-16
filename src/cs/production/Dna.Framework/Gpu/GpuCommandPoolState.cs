@@ -3,8 +3,10 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal struct GpuTextureState
+[StructLayout(LayoutKind.Auto)]
+internal partial struct GpuCommandPoolState
 {
-    public nint Texture;
-    public nint Drawable;
+    public bool IsInRenderPass;
+    public bool HasDepth;
+    public float ClearDepth;
 }

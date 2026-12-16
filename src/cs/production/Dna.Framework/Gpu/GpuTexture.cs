@@ -8,11 +8,6 @@ public readonly struct GpuTexture
 {
     internal const int BytesPerPixel = 4;
 
-    private const nint PixelFormatBgra8Srgb = 81;
-    private const nint PixelFormatRgba8Unorm = 70;
-    private const nint PixelFormatRgba8Srgb = 71;
-    private const nint PixelFormatDepth32Float = 252;
-
     private readonly Id<GpuTextureState> _id;
 
     internal GpuTexture(Id<GpuTextureState> id)
@@ -22,23 +17,19 @@ public readonly struct GpuTexture
 
     public bool IsAlive => GpuDevice.Textures.IsAlive && GpuDevice.Textures.Contains(_id);
 
-    public int Width => (int)ObjectiveC.Send(Texture, Selectors.Width);
+    public int Width => State.Width;
 
-    public int Height => (int)ObjectiveC.Send(Texture, Selectors.Height);
+    public int Height => State.Height;
 
-    public int MipmapCount => (int)ObjectiveC.Send(Texture, Selectors.MipmapLevelCount);
+    public int MipmapCount => State.MipmapCount;
 
-    public ulong GpuId => (ulong)ObjectiveC.Send(Texture, Selectors.GpuResourceID);
+    public ulong GpuId => State.GpuId;
 
-    public GpuFormat Format => FromPixelFormat(ObjectiveC.Send(Texture, Selectors.PixelFormat));
-
-    internal nint Texture => State.Texture;
+    public GpuFormat Format => State.Format;
 
     internal bool IsNone => _id.IsNone;
 
-    internal bool IsDrawable => State.Drawable != 0;
-
-    private ref GpuTextureState State
+    internal ref GpuTextureState State
     {
         get
         {
@@ -54,49 +45,14 @@ public readonly struct GpuTexture
 
     public void ReadPixels(Span<byte> destination)
     {
-        var width = Width;
-        var region = new MTLRegion
-        {
-            Width = (nuint)width,
-            Height = (nuint)Height,
-            Depth = 1
-        };
-        fixed (byte* destinationPointer = destination)
-        {
-            MetalMessages.SendVoid(Texture, Selectors.GetBytesBytesPerRowFromRegionMipmapLevel, (nint)destinationPointer, width * BytesPerPixel, region, 0);
-        }
+        GpuBackend.ReadPixels(State, destination);
     }
 
     public void Destroy()
     {
-        if (IsAlive && State.Drawable == 0 && GpuDevice.Remove(GpuDevice.Textures, _id, out var state))
+        if (IsAlive && !State.IsSwapchain && GpuDevice.Remove(GpuDevice.Textures, _id, out var state))
         {
-            GpuDevice.DestroyAllocation(state.Texture);
+            GpuBackend.DestroyTexture(state);
         }
-    }
-
-    internal static nint ToPixelFormat(GpuFormat format)
-    {
-        return format switch
-        {
-            GpuFormat.Bgra8Srgb => PixelFormatBgra8Srgb,
-            GpuFormat.Rgba8Unorm => PixelFormatRgba8Unorm,
-            GpuFormat.Rgba8Srgb => PixelFormatRgba8Srgb,
-            GpuFormat.Depth32Float => PixelFormatDepth32Float,
-            GpuFormat.None => 0,
-            _ => 0
-        };
-    }
-
-    private static GpuFormat FromPixelFormat(nint pixelFormat)
-    {
-        return pixelFormat switch
-        {
-            PixelFormatBgra8Srgb => GpuFormat.Bgra8Srgb,
-            PixelFormatRgba8Unorm => GpuFormat.Rgba8Unorm,
-            PixelFormatRgba8Srgb => GpuFormat.Rgba8Srgb,
-            PixelFormatDepth32Float => GpuFormat.Depth32Float,
-            _ => GpuFormat.None
-        };
     }
 }

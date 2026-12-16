@@ -31,13 +31,12 @@ public readonly struct GpuCommandPool
 
     public void Reset()
     {
-        ObjectiveC.SendVoid(State.Allocator, Selectors.Reset);
+        GpuBackend.ResetCommandPool(State);
     }
 
     public GpuCommands Begin()
     {
-        ref var state = ref State;
-        ObjectiveC.SendVoid(state.CommandBuffer, Selectors.BeginCommandBufferWithAllocator, state.Allocator);
+        GpuBackend.BeginCommands(State);
         return new GpuCommands(_id);
     }
 
@@ -45,9 +44,7 @@ public readonly struct GpuCommandPool
     {
         if (GpuDevice.Remove(GpuDevice.CommandPools, _id, out var state))
         {
-            Objects.Release(state.ArgumentTable);
-            Objects.Release(state.CommandBuffer);
-            Objects.Release(state.Allocator);
+            GpuBackend.DestroyCommandPool(state);
         }
     }
 }

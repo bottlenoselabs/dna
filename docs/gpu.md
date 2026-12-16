@@ -195,6 +195,8 @@ picture.write(color, position);
 
 It runs on macOS 27 and newer with a Metal 4 GPU (Apple silicon), and calls only the operating system: Objective-C's runtime, AppKit for the window, a `CAMetalLayer`, and Metal 4. Windows and Linux would use Vulkan 1.4 with `VK_EXT_descriptor_heap`. On older versions of macOS and computers without Metal 4, `GpuDevice.Initialize` returns `ErrorCode.NotSupported`, and the GPU tests are skipped.
 
+The graphics API is chosen when the game is built, not while it runs, so a game has no code for the APIs it doesn't use, and pays nothing to choose between them. `GpuApi` in the project file names it. It's `Metal` for now, the only one there is; Vulkan will come next, and then each computer will build for its own operating system's API by default. Each API has a folder in `Gpu/`, such as `Gpu/Apple/` for Metal, with a static class `GpuBackend` that has the same functions in each, and only that folder's files are built. `GpuDevice`, `GpuCommands` and the other types keep the objects, check what the game asks, and call `GpuBackend`. For code that has to differ, `DNA_GPU_METAL` is defined when the API is Metal.
+
 The shaders are Metal Shading Language for now, version 4.0, compiled while the game runs. A shader that doesn't compile returns `ErrorCode.NotParsed` with the compiler's message, and a name that isn't in the shader returns `ErrorCode.NotFound`. The shaders will eventually be in C#.
 
 Run an example with `dotnet run --project src/cs/examples/Triangle`, or `Sprite`, `Cubes` or `Particles` instead of `Triangle`. It opens a window.

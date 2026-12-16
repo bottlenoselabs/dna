@@ -15,11 +15,7 @@ public readonly struct GpuComputePipeline
 
     public bool IsAlive => GpuDevice.ComputePipelines.IsAlive && GpuDevice.ComputePipelines.Contains(_id);
 
-    internal nint Pipeline => State.Pipeline;
-
-    internal MTLSize GroupSize => State.GroupSize;
-
-    private ref GpuComputePipelineState State
+    internal ref GpuComputePipelineState State
     {
         get
         {
@@ -37,7 +33,7 @@ public readonly struct GpuComputePipeline
     {
         if (GpuDevice.Remove(GpuDevice.ComputePipelines, _id, out var state))
         {
-            Objects.Release(state.Pipeline);
+            GpuBackend.DestroyComputePipeline(state);
         }
     }
 }

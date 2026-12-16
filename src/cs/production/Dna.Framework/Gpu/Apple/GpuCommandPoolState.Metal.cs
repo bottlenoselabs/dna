@@ -3,13 +3,11 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal struct GpuCommandPoolState
+internal partial struct GpuCommandPoolState
 {
     public nint Allocator;
     public nint CommandBuffer;
     public nint ArgumentTable;
     public nint Encoder;
     public bool IsDrawingToTexture;
-    public bool HasDepth;
-    public float ClearDepth;
 }

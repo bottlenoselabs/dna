@@ -30,6 +30,18 @@
       Text="MinimumLogLevel is '$(MinimumLogLevel)', but it can only be Debug, Info, Warning, Error or None" />
   </Target>
 
+  <PropertyGroup Condition=" '$(GpuApi)' == '' ">
+    <GpuApi>Metal</GpuApi>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <DefineConstants Condition=" '$(GpuApi)' == 'Metal' ">$(DefineConstants);DNA_GPU_METAL</DefineConstants>
+  </PropertyGroup>
+
+  <Target Name="_CheckGpuApi" BeforeTargets="CoreCompile">
+    <Error Condition=" '$(GpuApi)' != 'Metal' " Text="GpuApi is '$(GpuApi)', but it can only be Metal" />
+  </Target>
+
   <PropertyGroup>
     <InterceptorsNamespaces>$(InterceptorsNamespaces);bottlenoselabs.Dna.Generated</InterceptorsNamespaces>
   </PropertyGroup>

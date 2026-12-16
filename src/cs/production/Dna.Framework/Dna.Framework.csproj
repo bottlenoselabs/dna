@@ -12,6 +12,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="Gpu/Apple/**" Condition=" '$(GpuApi)' != 'Metal' " />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="Dna.Framework.Tests" />
   </ItemGroup>
 

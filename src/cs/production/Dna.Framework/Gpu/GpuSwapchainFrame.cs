@@ -17,9 +17,7 @@ public readonly struct GpuSwapchainFrame
 
     public GpuTexture RenderTarget => new(_id);
 
-    internal nint Drawable => State.Drawable;
-
-    private ref GpuTextureState State
+    internal ref GpuTextureState State
     {
         get
         {
@@ -37,7 +35,7 @@ public readonly struct GpuSwapchainFrame
     {
         if (GpuDevice.Remove(GpuDevice.Textures, _id, out var state))
         {
-            Objects.Release(state.Drawable);
+            GpuBackend.ReleaseFrame(state);
         }
     }
 }
