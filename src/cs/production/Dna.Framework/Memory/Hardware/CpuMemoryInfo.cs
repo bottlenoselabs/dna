@@ -1,10 +1,12 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public partial struct CpuMemoryInfo : IUtf8SpanFormattable
+public partial struct CpuMemoryInfo : IStringFormattable
 {
     private const int DefaultCacheLineSize = 64;
     private const long Megabyte = 1024 * 1024;
@@ -70,17 +72,27 @@ public partial struct CpuMemoryInfo : IUtf8SpanFormattable
         return available > 0 ? Math.Min(available, TotalRam) : TotalRam;
     }
 
-    public readonly bool TryFormat(
-        Span<byte> utf8Destination,
-        out int bytesWritten,
-        ReadOnlySpan<char> format,
-        IFormatProvider? provider)
+    public static implicit operator StringFormatValue(in CpuMemoryInfo value)
+    {
+        return StringFormatValue.From(in value);
+    }
+
+    [UnscopedRef]
+    public readonly StringFormatValue ToStringFormatValue()
+    {
+        return StringFormatValue.From(in this);
+    }
+
+    public readonly int Write(
+        Span<byte> destination,
+        ReadOnlySpan<byte> format,
+        out bool isWhole)
     {
         var template = LargePageSize > 0
             ? "CPU memory: {0} MB of RAM, {1} MB available; pages of {2} KB and large pages of {4} KB; cache lines of {3} bytes"u8
             : "CPU memory: {0} MB of RAM, {1} MB available; pages of {2} KB; cache lines of {3} bytes"u8;
-        bytesWritten = StringUtf8.Format(
-            utf8Destination,
+        return StringUtf8.Format(
+            destination,
             template,
             5,
             TotalRam / Megabyte,
@@ -88,8 +100,7 @@ public partial struct CpuMemoryInfo : IUtf8SpanFormattable
             PageSize / 1024,
             CacheLineSize,
             LargePageSize / 1024,
-            default(StringNoValue),
-            out var isWhole);
-        return isWhole;
+            default,
+            out isWhole);
     }
 }

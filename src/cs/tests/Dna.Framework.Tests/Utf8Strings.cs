@@ -1,7 +1,6 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-using System.Globalization;
 using System.Text;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
@@ -10,11 +9,10 @@ internal static class Utf8Strings
 {
     private const int MaximumLength = 4096;
 
-    public static string ToString<T>(in T value)
-        where T : IUtf8SpanFormattable, allows ref struct
+    public static string ToString(in StringFormatValue value, ReadOnlySpan<byte> format = default)
     {
         var text = new byte[MaximumLength];
-        _ = value.TryFormat(text, out var length, default, CultureInfo.InvariantCulture);
+        var length = value.Write(text, format, out _);
         return Encoding.UTF8.GetString(text, 0, length);
     }
 }

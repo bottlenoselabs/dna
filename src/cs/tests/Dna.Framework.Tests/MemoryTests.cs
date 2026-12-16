@@ -455,7 +455,7 @@ public sealed unsafe class MemoryTests
         Assert.True(text.Append("Héllo"u8));
         Assert.True(text.Append(", "u8));
         Assert.True(text.Append(42));
-        Assert.True(text.Append(0.5f, "0.00"));
+        Assert.True(text.Append(0.5f, "0.00"u8));
 
         Assert.Equal("Héllo, 420.50", Utf8Strings.ToString(text));
         Assert.Equal(14, text.Length);

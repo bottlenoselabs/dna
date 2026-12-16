@@ -1,10 +1,12 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly partial struct GpuMemoryInfo : IUtf8SpanFormattable
+public readonly partial struct GpuMemoryInfo : IStringFormattable
 {
     private const long Megabyte = 1024 * 1024;
 
@@ -48,37 +50,45 @@ public readonly partial struct GpuMemoryInfo : IUtf8SpanFormattable
         return OperatingSystem.IsMacOS() ? GetUsedOnMacOS() : 0;
     }
 
-    public bool TryFormat(
-        Span<byte> utf8Destination,
-        out int bytesWritten,
-        ReadOnlySpan<char> format,
-        IFormatProvider? provider)
+    [UnscopedRef]
+    public StringFormatValue ToStringFormatValue()
+    {
+        return StringFormatValue.From(in this);
+    }
+
+    public int Write(
+        Span<byte> destination,
+        ReadOnlySpan<byte> format,
+        out bool isWhole)
     {
         if (!IsKnown)
         {
             var kind = IsUnified ? "unified with RAM"u8 : "unknown"u8;
-            bytesWritten = StringUtf8.Format(
-                utf8Destination,
+            return StringUtf8.Format(
+                destination,
                 "GPU memory: {0}, and its budget is read once the game has a GPU device"u8,
                 1,
-                new StringFormatValue(kind),
-                default(StringNoValue),
-                default(StringNoValue),
-                default(StringNoValue),
-                out var isWhole);
-            return isWhole;
+                kind,
+                default,
+                default,
+                default,
+                out isWhole);
         }
 
-        bytesWritten = StringUtf8.Format(
-            utf8Destination,
+        return StringUtf8.Format(
+            destination,
             "GPU memory: {0}, a budget of {1} MB, {2} MB used"u8,
             3,
-            new StringFormatValue(IsUnified ? "unified with RAM"u8 : "its own"u8),
+            IsUnified ? "unified with RAM"u8 : "its own"u8,
             Budget / Megabyte,
             GetUsed() / Megabyte,
-            default(StringNoValue),
-            out var isFormatted);
-        return isFormatted;
+            default,
+            out isWhole);
+    }
+
+    public static implicit operator StringFormatValue(in GpuMemoryInfo value)
+    {
+        return StringFormatValue.From(in value);
     }
 
     internal static void OnGpuDeviceMade()

@@ -1,10 +1,12 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly struct MemoryBudget : IUtf8SpanFormattable
+public readonly struct MemoryBudget : IStringFormattable
 {
     private readonly Handle<MemoryBudgetState> _handle;
 
@@ -33,13 +35,24 @@ public readonly struct MemoryBudget : IUtf8SpanFormattable
 
     private ref MemoryBudgetState State => ref MemoryRegistryFunctions.GetBudget(_handle);
 
-    public bool TryFormat(
-        Span<byte> utf8Destination,
-        out int bytesWritten,
-        ReadOnlySpan<char> format,
-        IFormatProvider? provider)
+    [UnscopedRef]
+    public StringFormatValue ToStringFormatValue()
     {
-        return Name.TryFormat(utf8Destination, out bytesWritten, format, provider);
+        return StringFormatValue.From(in this);
+    }
+
+    public int Write(
+        Span<byte> destination,
+        ReadOnlySpan<byte> format,
+        out bool isWhole)
+    {
+        var name = Name;
+        return StringUtf8.Write(name.AsUtf8(), destination, out isWhole);
+    }
+
+    public static implicit operator StringFormatValue(in MemoryBudget value)
+    {
+        return StringFormatValue.From(in value);
     }
 
     internal static MemoryBudget Create(

@@ -24,85 +24,64 @@ public static class Checks
         End();
     }
 
-    public static void Fail<T0>(
+    public static void Fail(
         ReadOnlySpan<byte> template,
-        T0 value0)
-        where T0 : IUtf8SpanFormattable, allows ref struct
+        in StringFormatValue value0)
     {
         Log.Write(LogLevel.Critical, template, value0);
         End();
     }
 
-    public static void Fail<T0, T1>(
+    public static void Fail(
         ReadOnlySpan<byte> template,
-        T0 value0,
-        T1 value1)
-        where T0 : IUtf8SpanFormattable, allows ref struct
-        where T1 : IUtf8SpanFormattable, allows ref struct
+        in StringFormatValue value0,
+        in StringFormatValue value1)
     {
         Log.Write(LogLevel.Critical, template, value0, value1);
         End();
     }
 
-    public static void Fail<T0, T1, T2>(
+    public static void Fail(
         ReadOnlySpan<byte> template,
-        T0 value0,
-        T1 value1,
-        T2 value2)
-        where T0 : IUtf8SpanFormattable, allows ref struct
-        where T1 : IUtf8SpanFormattable, allows ref struct
-        where T2 : IUtf8SpanFormattable, allows ref struct
+        in StringFormatValue value0,
+        in StringFormatValue value1,
+        in StringFormatValue value2)
     {
         Log.Write(LogLevel.Critical, template, value0, value1, value2);
         End();
     }
 
-    public static void Fail<T0, T1, T2, T3>(
+    public static void Fail(
         ReadOnlySpan<byte> template,
-        T0 value0,
-        T1 value1,
-        T2 value2,
-        T3 value3)
-        where T0 : IUtf8SpanFormattable, allows ref struct
-        where T1 : IUtf8SpanFormattable, allows ref struct
-        where T2 : IUtf8SpanFormattable, allows ref struct
-        where T3 : IUtf8SpanFormattable, allows ref struct
+        in StringFormatValue value0,
+        in StringFormatValue value1,
+        in StringFormatValue value2,
+        in StringFormatValue value3)
     {
         Log.Write(LogLevel.Critical, template, value0, value1, value2, value3);
         End();
     }
 
-    public static void Fail<T0, T1, T2, T3, T4>(
+    public static void Fail(
         ReadOnlySpan<byte> template,
-        T0 value0,
-        T1 value1,
-        T2 value2,
-        T3 value3,
-        T4 value4)
-        where T0 : IUtf8SpanFormattable, allows ref struct
-        where T1 : IUtf8SpanFormattable, allows ref struct
-        where T2 : IUtf8SpanFormattable, allows ref struct
-        where T3 : IUtf8SpanFormattable, allows ref struct
-        where T4 : IUtf8SpanFormattable, allows ref struct
+        in StringFormatValue value0,
+        in StringFormatValue value1,
+        in StringFormatValue value2,
+        in StringFormatValue value3,
+        in StringFormatValue value4)
     {
         Log.Write(LogLevel.Critical, template, value0, value1, value2, value3, value4);
         End();
     }
 
-    public static void Fail<T0, T1, T2, T3, T4, T5>(
+    public static void Fail(
         ReadOnlySpan<byte> template,
-        T0 value0,
-        T1 value1,
-        T2 value2,
-        T3 value3,
-        T4 value4,
-        T5 value5)
-        where T0 : IUtf8SpanFormattable, allows ref struct
-        where T1 : IUtf8SpanFormattable, allows ref struct
-        where T2 : IUtf8SpanFormattable, allows ref struct
-        where T3 : IUtf8SpanFormattable, allows ref struct
-        where T4 : IUtf8SpanFormattable, allows ref struct
-        where T5 : IUtf8SpanFormattable, allows ref struct
+        in StringFormatValue value0,
+        in StringFormatValue value1,
+        in StringFormatValue value2,
+        in StringFormatValue value3,
+        in StringFormatValue value4,
+        in StringFormatValue value5)
     {
         Log.Write(LogLevel.Critical, template, value0, value1, value2, value3, value4, value5);
         End();

@@ -1,10 +1,12 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly struct Result : IUtf8SpanFormattable
+public readonly struct Result : IStringFormattable
 {
     private readonly Error _error;
 
@@ -25,19 +27,29 @@ public readonly struct Result : IUtf8SpanFormattable
         return new Result(error);
     }
 
+    public static implicit operator StringFormatValue(in Result value)
+    {
+        return StringFormatValue.From(in value);
+    }
+
     public static Result FromError(Error error)
     {
         return new Result(error);
     }
 
-    public bool TryFormat(
-        Span<byte> utf8Destination,
-        out int bytesWritten,
-        ReadOnlySpan<char> format,
-        IFormatProvider? provider)
+    [UnscopedRef]
+    public StringFormatValue ToStringFormatValue()
+    {
+        return StringFormatValue.From(in this);
+    }
+
+    public int Write(
+        Span<byte> destination,
+        ReadOnlySpan<byte> format,
+        out bool isWhole)
     {
         return IsError
-            ? _error.TryFormat(utf8Destination, out bytesWritten, format, provider)
-            : StringUtf8.TryFormat("Success"u8, utf8Destination, out bytesWritten);
+            ? _error.Write(destination, format, out isWhole)
+            : StringUtf8.Write("Success"u8, destination, out isWhole);
     }
 }

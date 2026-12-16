@@ -1,11 +1,13 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
 [AllowCopy]
-public readonly struct Error : IUtf8SpanFormattable
+public readonly struct Error : IStringFormattable
 {
     private readonly ErrorThreadTexts* _texts;
     private readonly long _sequence;
@@ -40,82 +42,77 @@ public readonly struct Error : IUtf8SpanFormattable
 
     public ErrorCode Code { get; }
 
-    public static Error Create<T0>(
-        ErrorCode code,
-        ReadOnlySpan<byte> template,
-        T0 value0)
-        where T0 : IUtf8SpanFormattable
+    public static implicit operator StringFormatValue(in Error value)
     {
-        return Create(code, template, 1, value0, default(StringNoValue), default(StringNoValue), default(StringNoValue));
+        return StringFormatValue.From(in value);
     }
 
-    public static Error Create<T0, T1>(
+    public static Error Create(
         ErrorCode code,
         ReadOnlySpan<byte> template,
-        T0 value0,
-        T1 value1)
-        where T0 : IUtf8SpanFormattable
-        where T1 : IUtf8SpanFormattable
+        in StringFormatValue value0)
     {
-        return Create(code, template, 2, value0, value1, default(StringNoValue), default(StringNoValue));
+        return Create(code, template, 1, value0, default(StringFormatValue), default(StringFormatValue), default(StringFormatValue));
     }
 
-    public static Error Create<T0, T1, T2>(
+    public static Error Create(
         ErrorCode code,
         ReadOnlySpan<byte> template,
-        T0 value0,
-        T1 value1,
-        T2 value2)
-        where T0 : IUtf8SpanFormattable
-        where T1 : IUtf8SpanFormattable
-        where T2 : IUtf8SpanFormattable
+        in StringFormatValue value0,
+        in StringFormatValue value1)
     {
-        return Create(code, template, 3, value0, value1, value2, default(StringNoValue));
+        return Create(code, template, 2, value0, value1, default(StringFormatValue), default(StringFormatValue));
     }
 
-    public static Error Create<T0, T1, T2, T3>(
+    public static Error Create(
         ErrorCode code,
         ReadOnlySpan<byte> template,
-        T0 value0,
-        T1 value1,
-        T2 value2,
-        T3 value3)
-        where T0 : IUtf8SpanFormattable
-        where T1 : IUtf8SpanFormattable
-        where T2 : IUtf8SpanFormattable
-        where T3 : IUtf8SpanFormattable
+        in StringFormatValue value0,
+        in StringFormatValue value1,
+        in StringFormatValue value2)
+    {
+        return Create(code, template, 3, value0, value1, value2, default(StringFormatValue));
+    }
+
+    public static Error Create(
+        ErrorCode code,
+        ReadOnlySpan<byte> template,
+        in StringFormatValue value0,
+        in StringFormatValue value1,
+        in StringFormatValue value2,
+        in StringFormatValue value3)
     {
         return Create(code, template, 4, value0, value1, value2, value3);
     }
 
-    public bool TryFormat(
-        Span<byte> utf8Destination,
-        out int bytesWritten,
-        ReadOnlySpan<char> format,
-        IFormatProvider? provider)
+    [UnscopedRef]
+    public StringFormatValue ToStringFormatValue()
     {
-        if (ErrorTexts.TryRead(_texts, _sequence, utf8Destination, out bytesWritten))
-        {
-            return true;
-        }
-
-        var name = ErrorTexts.GetName(Code);
-        bytesWritten = name.TryCopyTo(utf8Destination) ? name.Length : 0;
-        return bytesWritten == name.Length;
+        return StringFormatValue.From(in this);
     }
 
-    private static Error Create<T0, T1, T2, T3>(
+    public int Write(
+        Span<byte> destination,
+        ReadOnlySpan<byte> format,
+        out bool isWhole)
+    {
+        if (ErrorTexts.TryRead(_texts, _sequence, destination, out var length))
+        {
+            isWhole = true;
+            return length;
+        }
+
+        return StringUtf8.Write(ErrorTexts.GetName(Code), destination, out isWhole);
+    }
+
+    private static Error Create(
         ErrorCode code,
         ReadOnlySpan<byte> template,
         int valueCount,
-        T0 value0,
-        T1 value1,
-        T2 value2,
-        T3 value3)
-        where T0 : IUtf8SpanFormattable
-        where T1 : IUtf8SpanFormattable
-        where T2 : IUtf8SpanFormattable
-        where T3 : IUtf8SpanFormattable
+        in StringFormatValue value0,
+        in StringFormatValue value1,
+        in StringFormatValue value2,
+        in StringFormatValue value3)
     {
         var texts = ErrorTexts.BeginWrite(out var sequence, out var destination);
         var length = StringUtf8.Format(destination, template, valueCount, value0, value1, value2, value3, out _);

@@ -81,7 +81,8 @@ internal partial struct CpuInfo
         ReadOnlySpan<byte> utf8,
         Span<char> destination)
     {
-        if (!StringUtf8.TryFormat(utf8, destination[..^1], out var length))
+        var length = StringUtf8.Write(utf8, destination[..^1], out var isWhole);
+        if (!isWhole)
         {
             return false;
         }

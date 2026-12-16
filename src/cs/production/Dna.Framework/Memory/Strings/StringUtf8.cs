@@ -2,16 +2,12 @@
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
 using System.Buffers;
-using System.Buffers.Text;
-using System.Globalization;
 using System.Text.Unicode;
 
 namespace bottlenoselabs.Dna.Framework;
 
 internal static class StringUtf8
 {
-    private const int MaximumFormatLength = 32;
-
     public static int Write(
         ReadOnlySpan<byte> utf8,
         Span<byte> destination,
@@ -38,53 +34,68 @@ internal static class StringUtf8
         return length;
     }
 
-    public static int Write<T>(
-        T value,
-        ReadOnlySpan<char> format,
-        Span<byte> destination,
+    public static int Write(
+        ReadOnlySpan<byte> utf8,
+        Span<char> destination,
         out bool isWhole)
-        where T : IUtf8SpanFormattable, allows ref struct
     {
-        isWhole = value.TryFormat(destination, out var length, format, CultureInfo.InvariantCulture);
-        return isWhole ? length : 0;
+        var status = Utf8.ToUtf16(utf8, destination, out _, out var length);
+        isWhole = status == OperationStatus.Done;
+        return length;
     }
 
-    public static int Format<T0, T1, T2, T3>(
+    public static int Write(
+        char character,
+        Span<byte> destination,
+        out bool isWhole)
+    {
+        var code = char.IsSurrogate(character) ? '�' : character;
+        Span<byte> bytes = stackalloc byte[3];
+        var length = 0;
+        if (code < 0x80)
+        {
+            bytes[length++] = (byte)code;
+        }
+        else if (code < 0x800)
+        {
+            bytes[length++] = (byte)(0xC0 | (code >> 6));
+            bytes[length++] = (byte)(0x80 | (code & 0x3F));
+        }
+        else
+        {
+            bytes[length++] = (byte)(0xE0 | (code >> 12));
+            bytes[length++] = (byte)(0x80 | ((code >> 6) & 0x3F));
+            bytes[length++] = (byte)(0x80 | (code & 0x3F));
+        }
+
+        return Write(bytes[..length], destination, out isWhole);
+    }
+
+    public static int Format(
         Span<byte> destination,
         ReadOnlySpan<byte> template,
         int valueCount,
-        T0 value0,
-        T1 value1,
-        T2 value2,
-        T3 value3,
+        in StringFormatValue value0,
+        in StringFormatValue value1,
+        in StringFormatValue value2,
+        in StringFormatValue value3,
         out bool isWhole)
-        where T0 : IUtf8SpanFormattable, allows ref struct
-        where T1 : IUtf8SpanFormattable, allows ref struct
-        where T2 : IUtf8SpanFormattable, allows ref struct
-        where T3 : IUtf8SpanFormattable, allows ref struct
     {
-        return Format(destination, template, valueCount, value0, value1, value2, value3, default(StringNoValue), default(StringNoValue), out isWhole);
+        return Format(destination, template, valueCount, value0, value1, value2, value3, default, default, out isWhole);
     }
 
-    public static int Format<T0, T1, T2, T3, T4, T5>(
+    public static int Format(
         Span<byte> destination,
         ReadOnlySpan<byte> template,
         int valueCount,
-        T0 value0,
-        T1 value1,
-        T2 value2,
-        T3 value3,
-        T4 value4,
-        T5 value5,
+        in StringFormatValue value0,
+        in StringFormatValue value1,
+        in StringFormatValue value2,
+        in StringFormatValue value3,
+        in StringFormatValue value4,
+        in StringFormatValue value5,
         out bool isWhole)
-        where T0 : IUtf8SpanFormattable, allows ref struct
-        where T1 : IUtf8SpanFormattable, allows ref struct
-        where T2 : IUtf8SpanFormattable, allows ref struct
-        where T3 : IUtf8SpanFormattable, allows ref struct
-        where T4 : IUtf8SpanFormattable, allows ref struct
-        where T5 : IUtf8SpanFormattable, allows ref struct
     {
-        Span<char> format = stackalloc char[MaximumFormatLength];
         var written = 0;
         var index = 0;
         isWhole = true;
@@ -111,28 +122,27 @@ internal static class StringUtf8
             var end = rest.IndexOf((byte)'}');
             if (end < 0)
             {
-                Checks.Fail("A template has a '{{' without a '}}': {0}"u8, new StringFormatValue(template));
+                Checks.Fail("A template has a '{{' without a '}}': {0}"u8, template);
                 break;
             }
 
             index += end + 1;
             var placeholder = rest[1..end];
-            if (!TryReadPlaceholder(placeholder, valueCount, format, out var valueIndex, out var formatLength))
+            if (!TryReadPlaceholder(placeholder, valueCount, out var valueIndex, out var valueFormat))
             {
-                Checks.Fail("A template has '{{{0}}}', but it was given {1} values: {2}"u8, new StringFormatValue(placeholder), valueCount, new StringFormatValue(template));
+                Checks.Fail("A template has '{{{0}}}', but it was given {1} values: {2}"u8, placeholder, valueCount, template);
                 continue;
             }
 
-            var valueFormat = format[..formatLength];
             var free = destination[written..];
             written += valueIndex switch
             {
-                0 => Write(value0, valueFormat, free, out isWhole),
-                1 => Write(value1, valueFormat, free, out isWhole),
-                2 => Write(value2, valueFormat, free, out isWhole),
-                3 => Write(value3, valueFormat, free, out isWhole),
-                4 => Write(value4, valueFormat, free, out isWhole),
-                _ => Write(value5, valueFormat, free, out isWhole),
+                0 => value0.Write(free, valueFormat, out isWhole),
+                1 => value1.Write(free, valueFormat, out isWhole),
+                2 => value2.Write(free, valueFormat, out isWhole),
+                3 => value3.Write(free, valueFormat, out isWhole),
+                4 => value4.Write(free, valueFormat, out isWhole),
+                _ => value5.Write(free, valueFormat, out isWhole),
             };
         }
 
@@ -153,42 +163,19 @@ internal static class StringUtf8
     private static bool TryReadPlaceholder(
         ReadOnlySpan<byte> placeholder,
         int valueCount,
-        Span<char> format,
         out int valueIndex,
-        out int formatLength)
+        out ReadOnlySpan<byte> format)
     {
         var colon = placeholder.IndexOf((byte)':');
         var digits = colon < 0 ? placeholder : placeholder[..colon];
-        var formatBytes = colon < 0 ? default : placeholder[(colon + 1)..];
-        formatLength = formatBytes.Length;
-        var isIndex = Utf8Parser.TryParse(digits, out valueIndex, out var consumed) && consumed == digits.Length;
-        if (!isIndex || valueIndex < 0 || valueIndex >= valueCount || formatLength > format.Length)
+        format = colon < 0 ? default : placeholder[(colon + 1)..];
+        valueIndex = 0;
+        if (digits.Length != 1 || digits[0] is < (byte)'0' or > (byte)'9')
         {
             return false;
         }
 
-        for (var i = 0; i < formatLength; i++)
-        {
-            format[i] = (char)formatBytes[i];
-        }
-
-        return true;
-    }
-
-    public static bool TryFormat(
-        ReadOnlySpan<byte> utf8,
-        Span<char> destination,
-        out int charsWritten)
-    {
-        return Utf8.ToUtf16(utf8, destination, out _, out charsWritten) == OperationStatus.Done;
-    }
-
-    public static bool TryFormat(
-        ReadOnlySpan<byte> utf8,
-        Span<byte> destination,
-        out int bytesWritten)
-    {
-        bytesWritten = utf8.TryCopyTo(destination) ? utf8.Length : 0;
-        return bytesWritten == utf8.Length;
+        valueIndex = digits[0] - '0';
+        return valueIndex < valueCount;
     }
 }

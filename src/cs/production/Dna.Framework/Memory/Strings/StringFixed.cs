@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly struct StringFixed : IEquatable<StringFixed>, IUtf8SpanFormattable
+public readonly struct StringFixed : IEquatable<StringFixed>
 {
     private readonly MemoryAllocator _allocator;
     private readonly StringFixedState* _state;
@@ -40,6 +40,11 @@ public readonly struct StringFixed : IEquatable<StringFixed>, IUtf8SpanFormattab
     }
 
     private Span<byte> Bytes => State.Block.Bytes[sizeof(StringFixedState)..];
+
+    public static implicit operator StringFormatValue(StringFixed value)
+    {
+        return value.ToStringFormatValue();
+    }
 
     public static bool operator ==(in StringFixed left, in StringFixed right)
     {
@@ -79,6 +84,11 @@ public readonly struct StringFixed : IEquatable<StringFixed>, IUtf8SpanFormattab
         return Bytes[..State.Length];
     }
 
+    public StringFormatValue ToStringFormatValue()
+    {
+        return new StringFormatValue(AsUtf8());
+    }
+
     public void Clear()
     {
         State.Length = 0;
@@ -90,53 +100,42 @@ public readonly struct StringFixed : IEquatable<StringFixed>, IUtf8SpanFormattab
         return Advance(length, isWhole);
     }
 
-    public bool Append<T>(T value, ReadOnlySpan<char> format = default)
-        where T : IUtf8SpanFormattable
+    public bool Append(in StringFormatValue value, ReadOnlySpan<byte> format = default)
     {
-        var length = StringUtf8.Write(value, format, GetFree(), out var isWhole);
+        var length = value.Write(GetFree(), format, out var isWhole);
         return Advance(length, isWhole);
     }
 
-    public bool AppendFormat<T0>(
+    public bool AppendFormat(
         ReadOnlySpan<byte> template,
-        T0 value0)
-        where T0 : IUtf8SpanFormattable
+        in StringFormatValue value0)
     {
-        return AppendFormat(template, 1, value0, default(StringNoValue), default(StringNoValue), default(StringNoValue));
+        return AppendFormat(template, 1, value0, default(StringFormatValue), default(StringFormatValue), default(StringFormatValue));
     }
 
-    public bool AppendFormat<T0, T1>(
+    public bool AppendFormat(
         ReadOnlySpan<byte> template,
-        T0 value0,
-        T1 value1)
-        where T0 : IUtf8SpanFormattable
-        where T1 : IUtf8SpanFormattable
+        in StringFormatValue value0,
+        in StringFormatValue value1)
     {
-        return AppendFormat(template, 2, value0, value1, default(StringNoValue), default(StringNoValue));
+        return AppendFormat(template, 2, value0, value1, default(StringFormatValue), default(StringFormatValue));
     }
 
-    public bool AppendFormat<T0, T1, T2>(
+    public bool AppendFormat(
         ReadOnlySpan<byte> template,
-        T0 value0,
-        T1 value1,
-        T2 value2)
-        where T0 : IUtf8SpanFormattable
-        where T1 : IUtf8SpanFormattable
-        where T2 : IUtf8SpanFormattable
+        in StringFormatValue value0,
+        in StringFormatValue value1,
+        in StringFormatValue value2)
     {
-        return AppendFormat(template, 3, value0, value1, value2, default(StringNoValue));
+        return AppendFormat(template, 3, value0, value1, value2, default(StringFormatValue));
     }
 
-    public bool AppendFormat<T0, T1, T2, T3>(
+    public bool AppendFormat(
         ReadOnlySpan<byte> template,
-        T0 value0,
-        T1 value1,
-        T2 value2,
-        T3 value3)
-        where T0 : IUtf8SpanFormattable
-        where T1 : IUtf8SpanFormattable
-        where T2 : IUtf8SpanFormattable
-        where T3 : IUtf8SpanFormattable
+        in StringFormatValue value0,
+        in StringFormatValue value1,
+        in StringFormatValue value2,
+        in StringFormatValue value3)
     {
         return AppendFormat(template, 4, value0, value1, value2, value3);
     }
@@ -144,24 +143,6 @@ public readonly struct StringFixed : IEquatable<StringFixed>, IUtf8SpanFormattab
     public bool Equals(StringFixed other)
     {
         return AsUtf8().SequenceEqual(other.AsUtf8());
-    }
-
-    public bool TryFormat(
-        Span<char> destination,
-        out int charsWritten,
-        ReadOnlySpan<char> format,
-        IFormatProvider? provider)
-    {
-        return StringUtf8.TryFormat(AsUtf8(), destination, out charsWritten);
-    }
-
-    public bool TryFormat(
-        Span<byte> utf8Destination,
-        out int bytesWritten,
-        ReadOnlySpan<char> format,
-        IFormatProvider? provider)
-    {
-        return StringUtf8.TryFormat(AsUtf8(), utf8Destination, out bytesWritten);
     }
 
     public void Destroy()
@@ -173,17 +154,13 @@ public readonly struct StringFixed : IEquatable<StringFixed>, IUtf8SpanFormattab
         }
     }
 
-    private bool AppendFormat<T0, T1, T2, T3>(
+    private bool AppendFormat(
         ReadOnlySpan<byte> template,
         int valueCount,
-        T0 value0,
-        T1 value1,
-        T2 value2,
-        T3 value3)
-        where T0 : IUtf8SpanFormattable
-        where T1 : IUtf8SpanFormattable
-        where T2 : IUtf8SpanFormattable
-        where T3 : IUtf8SpanFormattable
+        in StringFormatValue value0,
+        in StringFormatValue value1,
+        in StringFormatValue value2,
+        in StringFormatValue value3)
     {
         var length = StringUtf8.Format(GetFree(), template, valueCount, value0, value1, value2, value3, out var isWhole);
         return Advance(length, isWhole);

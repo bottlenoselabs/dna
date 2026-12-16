@@ -14,85 +14,64 @@ public static partial class Log
     }
 
     [Conditional("DNA_LOG_ERROR")]
-    public static void Error<T0>(
+    public static void Error(
         ReadOnlySpan<byte> template,
-        T0 value0)
-        where T0 : IUtf8SpanFormattable, allows ref struct
+        in StringFormatValue value0)
     {
         Write(LogLevel.Error, template, value0);
     }
 
     [Conditional("DNA_LOG_ERROR")]
-    public static void Error<T0, T1>(
+    public static void Error(
         ReadOnlySpan<byte> template,
-        T0 value0,
-        T1 value1)
-        where T0 : IUtf8SpanFormattable, allows ref struct
-        where T1 : IUtf8SpanFormattable, allows ref struct
+        in StringFormatValue value0,
+        in StringFormatValue value1)
     {
         Write(LogLevel.Error, template, value0, value1);
     }
 
     [Conditional("DNA_LOG_ERROR")]
-    public static void Error<T0, T1, T2>(
+    public static void Error(
         ReadOnlySpan<byte> template,
-        T0 value0,
-        T1 value1,
-        T2 value2)
-        where T0 : IUtf8SpanFormattable, allows ref struct
-        where T1 : IUtf8SpanFormattable, allows ref struct
-        where T2 : IUtf8SpanFormattable, allows ref struct
+        in StringFormatValue value0,
+        in StringFormatValue value1,
+        in StringFormatValue value2)
     {
         Write(LogLevel.Error, template, value0, value1, value2);
     }
 
     [Conditional("DNA_LOG_ERROR")]
-    public static void Error<T0, T1, T2, T3>(
+    public static void Error(
         ReadOnlySpan<byte> template,
-        T0 value0,
-        T1 value1,
-        T2 value2,
-        T3 value3)
-        where T0 : IUtf8SpanFormattable, allows ref struct
-        where T1 : IUtf8SpanFormattable, allows ref struct
-        where T2 : IUtf8SpanFormattable, allows ref struct
-        where T3 : IUtf8SpanFormattable, allows ref struct
+        in StringFormatValue value0,
+        in StringFormatValue value1,
+        in StringFormatValue value2,
+        in StringFormatValue value3)
     {
         Write(LogLevel.Error, template, value0, value1, value2, value3);
     }
 
     [Conditional("DNA_LOG_ERROR")]
-    public static void Error<T0, T1, T2, T3, T4>(
+    public static void Error(
         ReadOnlySpan<byte> template,
-        T0 value0,
-        T1 value1,
-        T2 value2,
-        T3 value3,
-        T4 value4)
-        where T0 : IUtf8SpanFormattable, allows ref struct
-        where T1 : IUtf8SpanFormattable, allows ref struct
-        where T2 : IUtf8SpanFormattable, allows ref struct
-        where T3 : IUtf8SpanFormattable, allows ref struct
-        where T4 : IUtf8SpanFormattable, allows ref struct
+        in StringFormatValue value0,
+        in StringFormatValue value1,
+        in StringFormatValue value2,
+        in StringFormatValue value3,
+        in StringFormatValue value4)
     {
         Write(LogLevel.Error, template, value0, value1, value2, value3, value4);
     }
 
     [Conditional("DNA_LOG_ERROR")]
-    public static void Error<T0, T1, T2, T3, T4, T5>(
+    public static void Error(
         ReadOnlySpan<byte> template,
-        T0 value0,
-        T1 value1,
-        T2 value2,
-        T3 value3,
-        T4 value4,
-        T5 value5)
-        where T0 : IUtf8SpanFormattable, allows ref struct
-        where T1 : IUtf8SpanFormattable, allows ref struct
-        where T2 : IUtf8SpanFormattable, allows ref struct
-        where T3 : IUtf8SpanFormattable, allows ref struct
-        where T4 : IUtf8SpanFormattable, allows ref struct
-        where T5 : IUtf8SpanFormattable, allows ref struct
+        in StringFormatValue value0,
+        in StringFormatValue value1,
+        in StringFormatValue value2,
+        in StringFormatValue value3,
+        in StringFormatValue value4,
+        in StringFormatValue value5)
     {
         Write(LogLevel.Error, template, value0, value1, value2, value3, value4, value5);
     }

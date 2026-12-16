@@ -10,7 +10,7 @@ public static partial class Log
 
     private static ReadOnlySpan<byte> Ellipsis => "…"u8;
 
-    private static StringNoValue NoValue => default;
+    private static StringFormatValue NoValue => default;
 
     public static LogLevel MinimumLevel { get; set; }
 
@@ -40,106 +40,79 @@ public static partial class Log
         Terminal.Write(line[..length]);
     }
 
-    internal static void Write<T0>(
+    internal static void Write(
         LogLevel level,
         ReadOnlySpan<byte> template,
-        T0 value0)
-        where T0 : IUtf8SpanFormattable, allows ref struct
+        in StringFormatValue value0)
     {
         Write(level, template, 1, value0, NoValue, NoValue, NoValue, NoValue, NoValue);
     }
 
-    internal static void Write<T0, T1>(
+    internal static void Write(
         LogLevel level,
         ReadOnlySpan<byte> template,
-        T0 value0,
-        T1 value1)
-        where T0 : IUtf8SpanFormattable, allows ref struct
-        where T1 : IUtf8SpanFormattable, allows ref struct
+        in StringFormatValue value0,
+        in StringFormatValue value1)
     {
         Write(level, template, 2, value0, value1, NoValue, NoValue, NoValue, NoValue);
     }
 
-    internal static void Write<T0, T1, T2>(
+    internal static void Write(
         LogLevel level,
         ReadOnlySpan<byte> template,
-        T0 value0,
-        T1 value1,
-        T2 value2)
-        where T0 : IUtf8SpanFormattable, allows ref struct
-        where T1 : IUtf8SpanFormattable, allows ref struct
-        where T2 : IUtf8SpanFormattable, allows ref struct
+        in StringFormatValue value0,
+        in StringFormatValue value1,
+        in StringFormatValue value2)
     {
         Write(level, template, 3, value0, value1, value2, NoValue, NoValue, NoValue);
     }
 
-    internal static void Write<T0, T1, T2, T3>(
+    internal static void Write(
         LogLevel level,
         ReadOnlySpan<byte> template,
-        T0 value0,
-        T1 value1,
-        T2 value2,
-        T3 value3)
-        where T0 : IUtf8SpanFormattable, allows ref struct
-        where T1 : IUtf8SpanFormattable, allows ref struct
-        where T2 : IUtf8SpanFormattable, allows ref struct
-        where T3 : IUtf8SpanFormattable, allows ref struct
+        in StringFormatValue value0,
+        in StringFormatValue value1,
+        in StringFormatValue value2,
+        in StringFormatValue value3)
     {
         Write(level, template, 4, value0, value1, value2, value3, NoValue, NoValue);
     }
 
-    internal static void Write<T0, T1, T2, T3, T4>(
+    internal static void Write(
         LogLevel level,
         ReadOnlySpan<byte> template,
-        T0 value0,
-        T1 value1,
-        T2 value2,
-        T3 value3,
-        T4 value4)
-        where T0 : IUtf8SpanFormattable, allows ref struct
-        where T1 : IUtf8SpanFormattable, allows ref struct
-        where T2 : IUtf8SpanFormattable, allows ref struct
-        where T3 : IUtf8SpanFormattable, allows ref struct
-        where T4 : IUtf8SpanFormattable, allows ref struct
+        in StringFormatValue value0,
+        in StringFormatValue value1,
+        in StringFormatValue value2,
+        in StringFormatValue value3,
+        in StringFormatValue value4)
     {
         Write(level, template, 5, value0, value1, value2, value3, value4, NoValue);
     }
 
-    internal static void Write<T0, T1, T2, T3, T4, T5>(
+    internal static void Write(
         LogLevel level,
         ReadOnlySpan<byte> template,
-        T0 value0,
-        T1 value1,
-        T2 value2,
-        T3 value3,
-        T4 value4,
-        T5 value5)
-        where T0 : IUtf8SpanFormattable, allows ref struct
-        where T1 : IUtf8SpanFormattable, allows ref struct
-        where T2 : IUtf8SpanFormattable, allows ref struct
-        where T3 : IUtf8SpanFormattable, allows ref struct
-        where T4 : IUtf8SpanFormattable, allows ref struct
-        where T5 : IUtf8SpanFormattable, allows ref struct
+        in StringFormatValue value0,
+        in StringFormatValue value1,
+        in StringFormatValue value2,
+        in StringFormatValue value3,
+        in StringFormatValue value4,
+        in StringFormatValue value5)
     {
         Write(level, template, 6, value0, value1, value2, value3, value4, value5);
     }
 
-    private static void Write<T0, T1, T2, T3, T4, T5>(
+    private static void Write(
         LogLevel level,
         ReadOnlySpan<byte> template,
         int valueCount,
-        T0 value0,
-        T1 value1,
-        T2 value2,
-        T3 value3,
-        T4 value4,
-        T5 value5)
-        where T0 : IUtf8SpanFormattable, allows ref struct
-        where T1 : IUtf8SpanFormattable, allows ref struct
-        where T2 : IUtf8SpanFormattable, allows ref struct
-        where T3 : IUtf8SpanFormattable, allows ref struct
-        where T4 : IUtf8SpanFormattable, allows ref struct
-        where T5 : IUtf8SpanFormattable, allows ref struct
+        in StringFormatValue value0,
+        in StringFormatValue value1,
+        in StringFormatValue value2,
+        in StringFormatValue value3,
+        in StringFormatValue value4,
+        in StringFormatValue value5)
     {
         if (level < MinimumLevel && level != LogLevel.Critical)
         {
