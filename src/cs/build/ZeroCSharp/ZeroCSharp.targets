@@ -1,0 +1,21 @@
+<Project>
+
+  <ItemGroup>
+    <Using Include="System" />
+    <Using Include="System.Collections.Generic" />
+    <Using Include="System.IO" />
+    <Using Include="System.Threading" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)*.cs" Visible="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Update="@(ProjectReference)">
+      <SkipGetTargetFrameworkProperties Condition=" '%(OutputItemType)' == 'Analyzer' ">true</SkipGetTargetFrameworkProperties>
+      <UndefineProperties Condition=" '%(OutputItemType)' == 'Analyzer' ">%(UndefineProperties);TargetFramework;ZeroTarget;ZeroTargets;IsZeroCSharp</UndefineProperties>
+    </ProjectReference>
+  </ItemGroup>
+
+</Project>

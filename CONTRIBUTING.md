@@ -24,6 +24,7 @@ src/cs/
     Game/                    A game's Sdk.props and Sdk.targets, settings and platform packaging
     Publish/                 Publish settings
     Tests/                   xUnit and settings for the tests
+    ZeroCSharp/              Settings and stand-ins for building with Zero C#
   production/
     Dna.Framework/           DNA Framework. Every game references it
       Game.cs, Game/         Running a game on its own thread, and its frames and clock. See docs/game.md and docs/time.md
@@ -55,6 +56,8 @@ A part of DNA gets a project of its own when something can be used without it. D
 There are no packages. Every project in `src/cs` gets `build/Dna.props` and `build/Dna.targets` through `src/cs/Directory.Build.props` and `src/cs/Directory.Build.targets`, and references the other projects it needs by path. Test projects, those named `*.Tests`, also get the test settings, through `src/cs/tests/Directory.Build.props`.
 
 A game imports `build/Game/Sdk.props` at the top of its project file and `build/Game/Sdk.targets` at the bottom, as `examples/Triangle` does. They wrap `Microsoft.NET.Sdk`, reference DNA Framework, and turn on the game code rules. `examples/Directory.Build.props` and `examples/Directory.Build.targets` stop the examples from getting the settings twice.
+
+A game and DNA Framework can also be built with [Zero C#](https://onurgumus.github.io/zero-csharp/), from the same project files, with `-p:IsZeroCSharp=true`. They then wrap `ZeroCSharp.Sdk`, whose version is in the repository's `global.json`, in place of `Microsoft.NET.Sdk`, and the build goes to `artifacts/zero-cs`. `build/ZeroCSharp` has what Zero C# needs on top: .NET's implicit usings, which Zero C# turns off, and stand-ins for attributes of .NET that Zero C# doesn't have. Each stand-in is compiled only for Zero C#. This is work in progress: DNA Framework doesn't build with Zero C# yet.
 
 The game settings must never put Bottlenose Labs' name on other people's games: no company, authors, copyright, icon or file header by default. This repository sets its own in `src/cs/Directory.Build.props` and `.editorconfig`.
 

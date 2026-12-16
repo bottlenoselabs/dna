@@ -10,7 +10,7 @@
     <OptimizationPreference Condition=" '$(OptimizationPreference)' == '' ">Speed</OptimizationPreference>
   </PropertyGroup>
 
-  <PropertyGroup Condition=" '$(_IsExecutable)' == 'true' AND '$(_IsWebAssembly)' != 'true' ">
+  <PropertyGroup Condition=" '$(_IsExecutable)' == 'true' AND '$(_IsWebAssembly)' != 'true' AND '$(IsZeroCSharp)' != 'true' ">
     <EnableAotAnalyzer Condition=" '$(EnableAotAnalyzer)' == '' ">true</EnableAotAnalyzer>
     <EnableTrimAnalyzer Condition=" '$(EnableTrimAnalyzer)' == '' ">true</EnableTrimAnalyzer>
     <EnableSingleFileAnalyzer Condition=" '$(EnableSingleFileAnalyzer)' == '' ">true</EnableSingleFileAnalyzer>
