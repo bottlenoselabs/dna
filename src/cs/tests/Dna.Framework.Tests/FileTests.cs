@@ -19,15 +19,15 @@ public sealed class FileTests : IDisposable
     [Fact]
     public void AFileHasWhatWasWrittenToIt()
     {
-        var created = File.Create(PathBytes);
+        var created = File.Create(FileFolder.System, PathBytes);
         Assert.False(created.IsError);
-        var file = created.Value;
-        Assert.True(file.IsOpen);
-        Assert.False(file.Write("Hello, "u8).IsError);
-        Assert.False(file.Write("日本語"u8).IsError);
-        file.Close();
+        var writer = created.Value;
+        Assert.True(writer.IsOpen);
+        Assert.False(writer.Write("Hello, "u8).IsError);
+        Assert.False(writer.Write("日本語"u8).IsError);
+        writer.Close();
 
-        var read = File.ReadAll(PathBytes, Memory.Allocator, out var block);
+        var read = File.ReadAll(FileFolder.System, PathBytes, Memory.Allocator, out var block);
 
         Assert.False(read.IsError);
         Assert.Equal("Hello, 日本語", Encoding.UTF8.GetString(block.Bytes));
@@ -38,18 +38,18 @@ public sealed class FileTests : IDisposable
     public void AFileIsReadFromAnyOffset()
     {
         System.IO.File.WriteAllText(_path, "0123456789");
-        var opened = File.Open(PathBytes);
+        var opened = File.Open(FileFolder.System, PathBytes);
         Assert.False(opened.IsError);
-        var file = opened.Value;
+        var reader = opened.Value;
         var destination = new byte[4];
 
-        var size = file.GetSize();
-        var middle = file.Read(destination, 3);
+        var size = reader.GetSize();
+        var middle = reader.Read(destination, 3);
         var middleText = Encoding.UTF8.GetString(destination);
-        var end = file.Read(destination, 8);
-        var past = file.Read(destination, 20);
-        var start = file.Read(destination, 0);
-        file.Close();
+        var end = reader.Read(destination, 8);
+        var past = reader.Read(destination, 20);
+        var start = reader.Read(destination, 0);
+        reader.Close();
 
         Assert.Equal(10, size.Value);
         Assert.Equal(4, middle.Value);
@@ -58,7 +58,7 @@ public sealed class FileTests : IDisposable
         Assert.Equal(0, past.Value);
         Assert.Equal(4, start.Value);
         Assert.Equal("0123", Encoding.UTF8.GetString(destination));
-        Assert.Equal(ErrorCode.OutOfRange, file.Read(destination, -1).Error.Code);
+        Assert.Equal(ErrorCode.OutOfRange, reader.Read(destination, -1).Error.Code);
     }
 
     [Fact]
@@ -67,7 +67,7 @@ public sealed class FileTests : IDisposable
         System.IO.File.WriteAllText(_path, "Hello, world");
         var destination = new byte[5];
 
-        var read = File.Read(PathBytes, destination);
+        var read = File.Read(FileFolder.System, PathBytes, destination);
 
         Assert.Equal(5, read.Value);
         Assert.Equal("Hello", Encoding.UTF8.GetString(destination));
@@ -77,11 +77,11 @@ public sealed class FileTests : IDisposable
     public void CreatingAFileEmptiesIt()
     {
         System.IO.File.WriteAllText(_path, "Old");
-        var created = File.Create(PathBytes);
+        var created = File.Create(FileFolder.System, PathBytes);
         Assert.False(created.IsError);
         created.Value.Close();
 
-        var read = File.ReadAll(PathBytes, Memory.Allocator, out var block);
+        var read = File.ReadAll(FileFolder.System, PathBytes, Memory.Allocator, out var block);
 
         Assert.False(read.IsError);
         Assert.True(block.IsEmpty);
@@ -90,11 +90,11 @@ public sealed class FileTests : IDisposable
     [Fact]
     public void AMissingFileCantBeRead()
     {
-        var read = File.ReadAll(PathBytes, Memory.Allocator, out var block);
+        var read = File.ReadAll(FileFolder.System, PathBytes, Memory.Allocator, out var block);
 
         Assert.Equal(ErrorCode.FileMissing, read.Error.Code);
         Assert.True(block.IsEmpty);
-        Assert.Equal(ErrorCode.FileMissing, File.Read(PathBytes, new byte[1]).Error.Code);
+        Assert.Equal(ErrorCode.FileMissing, File.Read(FileFolder.System, PathBytes, new byte[1]).Error.Code);
     }
 
     [Theory]
@@ -102,21 +102,30 @@ public sealed class FileTests : IDisposable
     [InlineData("a\0b")]
     public void APathMustBeAPath(string path)
     {
-        Assert.Equal(ErrorCode.FileUnwritable, File.Create(Encoding.UTF8.GetBytes(path)).Error.Code);
-        Assert.Equal(ErrorCode.FileUnreadable, File.Open(Encoding.UTF8.GetBytes(path)).Error.Code);
-        Assert.Equal(ErrorCode.FileUnreadable, File.ReadAll(Encoding.UTF8.GetBytes(path), Memory.Allocator, out _).Error.Code);
+        Assert.Equal(ErrorCode.FileUnwritable, File.Create(FileFolder.System, Encoding.UTF8.GetBytes(path)).Error.Code);
+        Assert.Equal(ErrorCode.FileUnreadable, File.Open(FileFolder.System, Encoding.UTF8.GetBytes(path)).Error.Code);
+        Assert.Equal(ErrorCode.FileUnreadable, File.ReadAll(FileFolder.System, Encoding.UTF8.GetBytes(path), Memory.Allocator, out _).Error.Code);
     }
 
     [Fact]
     public void AFileThatIsntOpenIsAnError()
     {
-        var file = default(File);
+        var reader = default(FileReader);
+        var writer = default(FileWriter);
 
-        Assert.False(file.IsOpen);
-        Assert.Equal(ErrorCode.Destroyed, file.Write("Hello"u8).Error.Code);
-        Assert.Equal(ErrorCode.Destroyed, file.Read(new byte[1], 0).Error.Code);
-        Assert.Equal(ErrorCode.Destroyed, file.GetSize().Error.Code);
-        file.Close();
+        Assert.False(reader.IsOpen);
+        Assert.False(writer.IsOpen);
+        Assert.Equal(ErrorCode.Destroyed, writer.Write("Hello"u8).Error.Code);
+        Assert.Equal(ErrorCode.Destroyed, reader.Read(new byte[1], 0).Error.Code);
+        Assert.Equal(ErrorCode.Destroyed, reader.GetSize().Error.Code);
+        reader.Close();
+        writer.Close();
+    }
+
+    [Fact]
+    public void AFolderThatIsntOneIsAnError()
+    {
+        Assert.Equal(ErrorCode.OutOfRange, File.Open((FileFolder)99, PathBytes).Error.Code);
     }
 
     [Fact]
@@ -124,8 +133,8 @@ public sealed class FileTests : IDisposable
     {
         var folder = Path.Combine(Path.GetTempPath(), "dna-folder-" + Guid.NewGuid().ToString("N"));
 
-        var created = File.CreateFolder(Encoding.UTF8.GetBytes(folder));
-        var createdAgain = File.CreateFolder(Encoding.UTF8.GetBytes(folder));
+        var created = File.CreateFolder(FileFolder.System, Encoding.UTF8.GetBytes(folder));
+        var createdAgain = File.CreateFolder(FileFolder.System, Encoding.UTF8.GetBytes(folder));
         var isThere = Directory.Exists(folder);
         Directory.Delete(folder);
 
@@ -139,6 +148,6 @@ public sealed class FileTests : IDisposable
     {
         System.IO.File.WriteAllText(_path, "File");
 
-        Assert.Equal(ErrorCode.FileUnwritable, File.CreateFolder(PathBytes).Error.Code);
+        Assert.Equal(ErrorCode.FileUnwritable, File.CreateFolder(FileFolder.System, PathBytes).Error.Code);
     }
 }

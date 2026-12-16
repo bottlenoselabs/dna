@@ -5,7 +5,7 @@ using System.Text;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-public sealed class GameFolderTests : IDisposable
+public sealed class FileGameFolderTests : IDisposable
 {
     private readonly string _folderName = "dna-game-folder-" + Guid.NewGuid().ToString("N");
 
@@ -27,7 +27,7 @@ public sealed class GameFolderTests : IDisposable
     [InlineData(".hidden/a..b")]
     public void APathInTheGameFolderIsValid(string path)
     {
-        Assert.True(GameFolder.IsPathValid(Encoding.UTF8.GetBytes(path)));
+        Assert.True(File.IsGamePathValid(Encoding.UTF8.GetBytes(path)));
     }
 
     [Theory]
@@ -44,7 +44,7 @@ public sealed class GameFolderTests : IDisposable
     [InlineData("a\0b")]
     public void APathOutsideTheGameFolderIsntValid(string path)
     {
-        Assert.False(GameFolder.IsPathValid(Encoding.UTF8.GetBytes(path)));
+        Assert.False(File.IsGamePathValid(Encoding.UTF8.GetBytes(path)));
     }
 
     [Theory]
@@ -61,7 +61,7 @@ public sealed class GameFolderTests : IDisposable
     {
         var destination = new byte[File.MaximumPathLength];
 
-        var length = GameFolder.Join(Encoding.UTF8.GetBytes(folder), "Shaders/Planet.shader"u8, isWindows, destination);
+        var length = File.Join(Encoding.UTF8.GetBytes(folder), "Shaders/Planet.shader"u8, isWindows, destination);
 
         Assert.Equal(expected, Encoding.UTF8.GetString(destination, 0, length));
     }
@@ -71,7 +71,7 @@ public sealed class GameFolderTests : IDisposable
     {
         var destination = new byte[16];
 
-        Assert.Equal(-1, GameFolder.Join("/games/planet/"u8, "Shaders/Planet.shader"u8, false, destination));
+        Assert.Equal(-1, File.Join("/games/planet/"u8, "Shaders/Planet.shader"u8, false, destination));
     }
 
     [Theory]
@@ -82,7 +82,7 @@ public sealed class GameFolderTests : IDisposable
     [InlineData("/games/dotnet/dotnetgame", false)]
     public void TheDotNetHostIsKnownByItsName(string executable, bool isHost)
     {
-        Assert.Equal(isHost, GameFolder.IsDotNetHost(Encoding.UTF8.GetBytes(executable)));
+        Assert.Equal(isHost, File.IsDotNetHost(Encoding.UTF8.GetBytes(executable)));
     }
 
     [Theory]
@@ -92,7 +92,7 @@ public sealed class GameFolderTests : IDisposable
     [InlineData("", "")]
     public void TheGamesAssemblyIsTheFirstDllOnTheCommandLine(string arguments, string expected)
     {
-        var assembly = GameFolder.FindAssembly(Encoding.UTF8.GetBytes(arguments));
+        var assembly = File.FindAssembly(Encoding.UTF8.GetBytes(arguments));
 
         Assert.Equal(expected, Encoding.UTF8.GetString(assembly));
     }
@@ -103,7 +103,7 @@ public sealed class GameFolderTests : IDisposable
         Directory.CreateDirectory(FolderPath);
         System.IO.File.WriteAllText(Path.Combine(FolderPath, "hello.txt"), "Hello, 日本語");
 
-        var read = GameFolder.ReadAll(Encoding.UTF8.GetBytes(_folderName + "/hello.txt"), Memory.Allocator, out var block);
+        var read = File.ReadAll(FileFolder.Game, Encoding.UTF8.GetBytes(_folderName + "/hello.txt"), Memory.Allocator, out var block);
 
         Assert.False(read.IsError, Utf8Strings.ToString(read.Error));
         Assert.Equal("Hello, 日本語", Encoding.UTF8.GetString(block.Bytes));
@@ -116,11 +116,11 @@ public sealed class GameFolderTests : IDisposable
         Directory.CreateDirectory(FolderPath);
         System.IO.File.WriteAllText(Path.Combine(FolderPath, "size.txt"), "0123456789");
 
-        var opened = GameFolder.Open(Encoding.UTF8.GetBytes(_folderName + "/size.txt"));
+        var opened = File.Open(FileFolder.Game, Encoding.UTF8.GetBytes(_folderName + "/size.txt"));
         Assert.False(opened.IsError, Utf8Strings.ToString(opened.Error));
-        var file = opened.Value;
-        var size = file.GetSize();
-        file.Close();
+        var reader = opened.Value;
+        var size = reader.GetSize();
+        reader.Close();
 
         Assert.Equal(10, size.Value);
     }
@@ -128,7 +128,7 @@ public sealed class GameFolderTests : IDisposable
     [Fact]
     public void AMissingFileInTheGameFolderIsAnError()
     {
-        var read = GameFolder.ReadAll(Encoding.UTF8.GetBytes(_folderName + "/missing.txt"), Memory.Allocator, out var block);
+        var read = File.ReadAll(FileFolder.Game, Encoding.UTF8.GetBytes(_folderName + "/missing.txt"), Memory.Allocator, out var block);
 
         Assert.Equal(ErrorCode.FileMissing, read.Error.Code);
         Assert.True(block.IsEmpty);
@@ -137,7 +137,7 @@ public sealed class GameFolderTests : IDisposable
     [Fact]
     public void APathOutsideTheGameFolderIsAnError()
     {
-        var opened = GameFolder.Open("../secret.txt"u8);
+        var opened = File.Open(FileFolder.Game, "../secret.txt"u8);
 
         Assert.Equal(ErrorCode.NotParsed, opened.Error.Code);
         Assert.Contains("../secret.txt", Utf8Strings.ToString(opened.Error), StringComparison.Ordinal);

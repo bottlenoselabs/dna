@@ -3,40 +3,11 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-[PublicAPI]
-public static partial class GameFolder
+public static partial class File
 {
-    public static Result<File> Open(ReadOnlySpan<byte> path)
+    internal static bool IsGamePathValid(ReadOnlySpan<byte> path)
     {
-        Span<byte> systemPath = stackalloc byte[File.MaximumPathLength];
-        var length = WriteSystemPath(path, systemPath, out var error);
-        if (length < 0)
-        {
-            return new Result<File>(error);
-        }
-
-        return File.Open(systemPath[..length]);
-    }
-
-    public static Result ReadAll(
-        ReadOnlySpan<byte> path,
-        MemoryAllocator allocator,
-        out MemoryBlock block)
-    {
-        block = default;
-        Span<byte> systemPath = stackalloc byte[File.MaximumPathLength];
-        var length = WriteSystemPath(path, systemPath, out var error);
-        if (length < 0)
-        {
-            return Result.FromError(error);
-        }
-
-        return File.ReadAll(systemPath[..length], allocator, out block);
-    }
-
-    internal static bool IsPathValid(ReadOnlySpan<byte> path)
-    {
-        if (path.IsEmpty || path.Length > File.MaximumPathLength || path.IndexOfAny((byte)0, (byte)'\\', (byte)':') >= 0)
+        if (path.IsEmpty || path.Length > MaximumPathLength || path.IndexOfAny((byte)0, (byte)'\\', (byte)':') >= 0)
         {
             return false;
         }
@@ -158,19 +129,19 @@ public static partial class GameFolder
         return (uint)((character | 0x20) - 'a') < 26;
     }
 
-    private static int WriteSystemPath(
+    private static int WriteGamePath(
         ReadOnlySpan<byte> path,
         Span<byte> destination,
         out Error error)
     {
         error = default;
-        if (!IsPathValid(path))
+        if (!IsGamePathValid(path))
         {
             error = Error.Create(ErrorCode.NotParsed, "'{0}' isn't a path in the game's folder: it has to use / between its parts, without ., .., \\, : or a / at its start or end."u8, path);
             return -1;
         }
 
-        Span<byte> executable = stackalloc byte[File.MaximumPathLength];
+        Span<byte> executable = stackalloc byte[MaximumPathLength];
         var executableLength = ReadExecutablePath(executable);
         if (executableLength <= 0)
         {
@@ -189,7 +160,7 @@ public static partial class GameFolder
         var length = Join(folder, path, OperatingSystem.IsWindows(), destination);
         if (length < 0)
         {
-            error = Error.Create(ErrorCode.OutOfRange, "The path of '{0}' in the game's folder is longer than {1} bytes."u8, path, File.MaximumPathLength);
+            error = Error.Create(ErrorCode.OutOfRange, "The path of '{0}' in the game's folder is longer than {1} bytes."u8, path, MaximumPathLength);
         }
 
         return length;

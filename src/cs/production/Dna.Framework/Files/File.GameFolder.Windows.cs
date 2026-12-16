@@ -5,7 +5,7 @@ using System.Runtime.Versioning;
 
 namespace bottlenoselabs.Dna.Framework;
 
-public static partial class GameFolder
+public static partial class File
 {
     private const int MaximumWindowsPathLength = 32768;
 

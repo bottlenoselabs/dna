@@ -5,7 +5,7 @@ using System.Runtime.Versioning;
 
 namespace bottlenoselabs.Dna.Framework;
 
-public static partial class GameFolder
+public static partial class File
 {
     [SupportedOSPlatform("macos")]
     private static int ReadExecutablePathOnMacOS(Span<byte> destination)
