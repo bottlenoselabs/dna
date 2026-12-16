@@ -72,7 +72,7 @@ internal struct InputRecording
 
     private bool Flush()
     {
-        var isWritten = _file.Write(_buffer.Bytes[.._length]);
+        var isWritten = !_file.Write(_buffer.Bytes[.._length]).IsError;
         _length = 0;
         return isWritten;
     }

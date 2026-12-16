@@ -3,7 +3,8 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal readonly partial struct File
+[PublicAPI]
+public readonly partial struct File
 {
     public const int MaximumPathLength = 1024;
 
@@ -52,6 +53,20 @@ internal readonly partial struct File
         return new File(value);
     }
 
+    public static Result<int> Read(ReadOnlySpan<byte> path, Span<byte> destination)
+    {
+        var opened = Open(path);
+        if (opened.IsError)
+        {
+            return opened.Error;
+        }
+
+        var file = opened.Value;
+        var read = file.Read(destination, 0);
+        file.Close();
+        return read.IsError ? read.Error : new Result<int>(read.Value);
+    }
+
     public static Result ReadAll(
         ReadOnlySpan<byte> path,
         MemoryAllocator allocator,
@@ -66,28 +81,28 @@ internal readonly partial struct File
 
         var file = opened.Value;
         var size = file.GetSize();
-        if (size is < 0 or > int.MaxValue)
+        if (size.IsError || size.Value > int.MaxValue)
         {
             file.Close();
             return Error.Create(ErrorCode.FileUnreadable, "The file '{0}' is bigger than {1} bytes, or its size couldn't be read."u8, path, int.MaxValue);
         }
 
-        if (size == 0)
+        if (size.Value == 0)
         {
             file.Close();
             return Result.Success;
         }
 
-        block = allocator.Allocate((int)size);
+        block = allocator.Allocate((int)size.Value);
         if (block.IsEmpty)
         {
             file.Close();
-            return Error.Create(ErrorCode.OutOfMemory, "There's no memory left for the {0} bytes of the file '{1}'."u8, size, path);
+            return Error.Create(ErrorCode.OutOfMemory, "There's no memory left for the {0} bytes of the file '{1}'."u8, size.Value, path);
         }
 
-        var isRead = file.Read(block.Bytes);
+        var read = file.Read(block.Bytes, 0);
         file.Close();
-        if (!isRead)
+        if (read.IsError || read.Value != block.Length)
         {
             allocator.Free(block);
             block = default;
@@ -97,24 +112,52 @@ internal readonly partial struct File
         return Result.Success;
     }
 
-    public long GetSize()
+    public Result<long> GetSize()
     {
         if (!_isOpen)
         {
-            return -1;
+            return new Error(ErrorCode.Destroyed, "A file's size was asked for, but it isn't open."u8);
         }
 
-        return OperatingSystem.IsWindows() ? GetSizeOnWindows(_value) : GetSizeOnUnix(_value);
+        var size = OperatingSystem.IsWindows() ? GetSizeOnWindows(_value) : GetSizeOnUnix(_value);
+        if (size < 0)
+        {
+            return new Error(ErrorCode.FileUnreadable, "A file's size couldn't be read."u8);
+        }
+
+        return new Result<long>(size);
     }
 
-    public bool Read(Span<byte> destination)
+    public Result<int> Read(Span<byte> destination, long offset)
     {
-        return _isOpen && (OperatingSystem.IsWindows() ? ReadOnWindows(_value, destination) : ReadOnUnix(_value, destination));
+        if (!_isOpen)
+        {
+            return new Error(ErrorCode.Destroyed, "A file was read, but it isn't open."u8);
+        }
+
+        if (offset < 0)
+        {
+            return Error.Create(ErrorCode.OutOfRange, "A file can't be read from before its start, at {0}."u8, offset);
+        }
+
+        var length = OperatingSystem.IsWindows() ? ReadOnWindows(_value, destination, offset) : ReadOnUnix(_value, destination, offset);
+        if (length < 0)
+        {
+            return new Error(ErrorCode.FileUnreadable, "A file couldn't be read."u8);
+        }
+
+        return new Result<int>(length);
     }
 
-    public bool Write(ReadOnlySpan<byte> bytes)
+    public Result Write(ReadOnlySpan<byte> bytes)
     {
-        return _isOpen && (OperatingSystem.IsWindows() ? WriteOnWindows(_value, bytes) : WriteOnUnix(_value, bytes));
+        if (!_isOpen)
+        {
+            return new Error(ErrorCode.Destroyed, "A file was written to, but it isn't open."u8);
+        }
+
+        var isWritten = OperatingSystem.IsWindows() ? WriteOnWindows(_value, bytes) : WriteOnUnix(_value, bytes);
+        return isWritten ? Result.Success : new Error(ErrorCode.FileUnwritable, "A file couldn't be written to."u8);
     }
 
     public void Close()

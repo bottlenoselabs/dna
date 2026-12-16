@@ -5,7 +5,7 @@ using System.Runtime.Versioning;
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal readonly partial struct File
+public readonly partial struct File
 {
     private const int ReadOnlyFlag = 0;
     private const int OwnerReadWriteOthersReadMode = 420;
@@ -48,7 +48,10 @@ internal readonly partial struct File
     }
 
     [UnsupportedOSPlatform("windows")]
-    private static bool ReadOnUnix(nint file, Span<byte> destination)
+    private static int ReadOnUnix(
+        nint file,
+        Span<byte> destination,
+        long offset)
     {
         var length = 0;
         fixed (byte* start = destination)
@@ -57,10 +60,15 @@ internal readonly partial struct File
             {
                 unsafe
                 {
-                    var count = ReadFile((int)file, start + length, destination.Length - length, length);
-                    if (count <= 0)
+                    var count = ReadFile((int)file, start + length, destination.Length - length, offset + length);
+                    if (count < 0)
                     {
-                        return false;
+                        return -1;
+                    }
+
+                    if (count == 0)
+                    {
+                        return length;
                     }
 
                     length += (int)count;
@@ -68,7 +76,7 @@ internal readonly partial struct File
             }
         }
 
-        return true;
+        return length;
     }
 
     [UnsupportedOSPlatform("windows")]

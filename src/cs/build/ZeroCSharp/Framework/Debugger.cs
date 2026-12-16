@@ -75,13 +75,13 @@ internal static partial class Debugger
     private static bool IsTracedOnLinux()
     {
         Span<byte> status = stackalloc byte[LinuxStatusMaximumSize];
-        var length = LinuxFile.Read("/proc/self/status\0"u8, status);
-        if (length <= 0)
+        var read = bottlenoselabs.Dna.Framework.File.Read("/proc/self/status"u8, status);
+        if (read.IsError || read.Value == 0)
         {
             return false;
         }
 
-        var text = status[..length];
+        var text = status[..read.Value];
         var key = "TracerPid:"u8;
         var start = text.IndexOf(key);
         if (start < 0)

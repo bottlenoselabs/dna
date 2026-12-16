@@ -5,7 +5,7 @@ using System.Runtime.Versioning;
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal readonly partial struct File
+public readonly partial struct File
 {
     private const uint GenericRead = 0x80000000;
     private const uint GenericWrite = 0x40000000;
@@ -56,28 +56,49 @@ internal readonly partial struct File
     }
 
     [SupportedOSPlatform("windows")]
-    private static bool ReadOnWindows(nint file, Span<byte> destination)
+    private static int ReadOnWindows(
+        nint file,
+        Span<byte> destination,
+        long offset)
     {
+        var size = GetSizeOnWindows(file);
+        if (size < 0)
+        {
+            return -1;
+        }
+
+        var end = (int)Math.Clamp(size - offset, 0, destination.Length);
         var length = 0;
         fixed (byte* start = destination)
         {
-            while (length < destination.Length)
+            while (length < end)
             {
+                var position = (ulong)(offset + length);
+                var overlapped = new FileOverlapped
+                {
+                    Offset = (uint)position,
+                    OffsetHigh = (uint)(position >> 32)
+                };
                 uint count;
                 unsafe
                 {
-                    var request = (uint)Math.Min(destination.Length - length, MaximumChunk);
-                    if (ReadWindowsFile(file, start + length, request, &count, 0) == 0 || count == 0)
+                    var request = (uint)Math.Min(end - length, MaximumChunk);
+                    if (ReadWindowsFile(file, start + length, request, &count, &overlapped) == 0)
                     {
-                        return false;
+                        return -1;
                     }
+                }
+
+                if (count == 0)
+                {
+                    return length;
                 }
 
                 length += (int)count;
             }
         }
 
-        return true;
+        return length;
     }
 
     [SupportedOSPlatform("windows")]
@@ -132,7 +153,7 @@ internal readonly partial struct File
         byte* buffer,
         uint count,
         uint* read,
-        nint overlapped);
+        FileOverlapped* overlapped);
 
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "WriteFile")]
     private static unsafe partial int WriteWindowsFile(

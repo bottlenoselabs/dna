@@ -9,7 +9,7 @@ public partial struct CpuMemoryInfo
 {
     private const int LinuxMemoryInfoMaximumSize = 8192;
 
-    private static int _linuxMemoryInfo = LinuxFile.None;
+    private static File _linuxMemoryInfo;
 
     internal static long GetLinuxMemoryInfoValue(ReadOnlySpan<byte> text, ReadOnlySpan<byte> key)
     {
@@ -39,11 +39,13 @@ public partial struct CpuMemoryInfo
     [SupportedOSPlatform("linux")]
     private void GetOnLinux()
     {
-        _linuxMemoryInfo = LinuxFile.Open("/proc/meminfo\0"u8);
-        if (_linuxMemoryInfo == LinuxFile.None)
+        var opened = File.Open("/proc/meminfo"u8);
+        if (opened.IsError)
         {
             return;
         }
+
+        _linuxMemoryInfo = opened.Value;
 
         Span<byte> text = stackalloc byte[LinuxMemoryInfoMaximumSize];
         text = text[..ReadLinuxMemoryInfo(text)];
@@ -61,6 +63,7 @@ public partial struct CpuMemoryInfo
     [SupportedOSPlatform("linux")]
     private static int ReadLinuxMemoryInfo(Span<byte> text)
     {
-        return Math.Max(LinuxFile.Read(_linuxMemoryInfo, text), 0);
+        var read = _linuxMemoryInfo.Read(text, 0);
+        return read.IsError ? 0 : read.Value;
     }
 }
