@@ -71,6 +71,20 @@ public sealed class NativeLibraryTests
         Assert.Empty(missing);
     }
 
+    [Fact]
+    public void EveryLibraryCalledOnWindowsIsCalledDirectlyInZeroCSharp()
+    {
+        var targets = System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "ZeroCSharp.targets"));
+        var dllImports = targets.Split("<ZeroDllImports>")[1].Split("</ZeroDllImports>")[0].Split(';');
+        var missing = GetImports()
+            .Select(import => import.Library)
+            .Where(library => _librariesOnWindows.Contains(library))
+            .Distinct()
+            .Where(library => !dllImports.Contains(library));
+
+        Assert.Empty(missing);
+    }
+
     private static List<(string Library, string Function)> GetImports()
     {
         var imports = new List<(string Library, string Function)>();
