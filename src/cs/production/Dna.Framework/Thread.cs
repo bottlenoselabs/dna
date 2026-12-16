@@ -1,0 +1,143 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+using System.Runtime.Versioning;
+
+namespace bottlenoselabs.Dna.Framework;
+
+public readonly partial struct Thread
+{
+    private const long NanosecondsPerMillisecond = 1_000_000;
+    private const long NanosecondsPerSecond = 1_000_000_000;
+    private const nuint StackSize = 8 * 1024 * 1024;
+
+    [ThreadStatic]
+    private static ulong _currentId;
+
+    private readonly nint _value;
+    private readonly ulong _id;
+
+    private Thread(
+        nint value,
+        ulong id)
+    {
+        _value = value;
+        _id = id;
+    }
+
+    public ulong Id => _id;
+
+    public static ulong CurrentId
+    {
+        get
+        {
+            if (_currentId == 0)
+            {
+                _currentId = GetCurrentIdFromSystem();
+            }
+
+            return _currentId;
+        }
+    }
+
+    [SupportedOSPlatform("macos")]
+    [SupportedOSPlatform("linux")]
+    public static bool IsMain => OperatingSystem.IsMacOS() ? IsMainOnMacOS() != 0 : GetCurrentIdOnLinux() == GetProcessIdOnLinux();
+
+    internal static Result<Thread> Start(delegate*<void> function)
+    {
+        var start = new ThreadStart { Function = function };
+        int result;
+        nint thread;
+        unsafe
+        {
+            result = OperatingSystem.IsWindows()
+                ? StartOnWindows((nint)(&start), out thread)
+                : StartOnUnix((nint)(&start), out thread);
+        }
+
+        if (result != 0)
+        {
+            return Error.Create(ErrorCode.NativeFunctionFailed, "A thread couldn't be started: the system gave error {0}."u8, result);
+        }
+
+        var backOff = default(ThreadBackOff);
+        while (Volatile.Read(ref start.IsStarted) == 0)
+        {
+            backOff.Wait();
+        }
+
+        return new Thread(thread, start.Id);
+    }
+
+    internal void Join()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            JoinOnWindows(_value);
+            return;
+        }
+
+        _ = JoinOnUnix(_value, 0);
+    }
+
+    internal static void Sleep(int milliseconds)
+    {
+        if (milliseconds <= 0)
+        {
+            return;
+        }
+
+        if (OperatingSystem.IsWindows())
+        {
+            SleepOnWindows((uint)milliseconds);
+            return;
+        }
+
+        var nanoseconds = milliseconds * NanosecondsPerMillisecond;
+        var time = new ThreadSleepTime
+        {
+            Seconds = nanoseconds / NanosecondsPerSecond,
+            Nanoseconds = nanoseconds % NanosecondsPerSecond
+        };
+        SleepOnUnix(time);
+    }
+
+    internal static void Yield()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            _ = YieldOnWindows();
+            return;
+        }
+
+        _ = YieldOnUnix();
+    }
+
+    private static delegate*<void> Enter(nint argument)
+    {
+        unsafe
+        {
+            var start = (ThreadStart*)argument;
+            var function = start->Function;
+            start->Id = CurrentId;
+            Volatile.Write(ref start->IsStarted, 1);
+            return function;
+        }
+    }
+
+    private static ulong GetCurrentIdFromSystem()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return GetCurrentIdOnWindows();
+        }
+
+        if (OperatingSystem.IsMacOS())
+        {
+            return GetCurrentIdOnMacOS();
+        }
+
+        return (ulong)GetCurrentIdOnLinux();
+    }
+}

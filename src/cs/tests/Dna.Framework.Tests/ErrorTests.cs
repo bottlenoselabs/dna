@@ -3,8 +3,10 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-public sealed class ErrorTests
+public sealed unsafe class ErrorTests
 {
+    private static Error _threadError;
+
     [Fact]
     public void AnErrorKeepsItsCodeAndText()
     {
@@ -49,12 +51,11 @@ public sealed class ErrorTests
     [Fact]
     public void AnErrorIsReadOnAnotherThread()
     {
-        var error = default(Error);
-        var thread = new Thread(() => error = Error.Create(ErrorCode.NotSupported, "Thread {0}"u8, 2));
-        thread.Start();
-        thread.Join();
+        _threadError = default;
+        var thread = Thread.Start(&CreateErrorOnThread);
+        thread.Value.Join();
 
-        Assert.Equal("Thread 2", Format(error));
+        Assert.Equal("Thread 2", Format(_threadError));
     }
 
     [Fact]
@@ -75,6 +76,11 @@ public sealed class ErrorTests
     public void ADefaultErrorHasNoText()
     {
         Assert.Equal(string.Empty, Format(default));
+    }
+
+    private static void CreateErrorOnThread()
+    {
+        _threadError = Error.Create(ErrorCode.NotSupported, "Thread {0}"u8, 2);
     }
 
     private static string Format(Error error)

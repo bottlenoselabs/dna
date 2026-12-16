@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 internal struct MemoryThreadState
 {
     public int Index;
-    public int ManagedThreadId;
+    public ulong ThreadId;
     public Handle<MemoryAllocatorState> SingleFrameStack;
     public Handle<MemoryAllocatorState> EvenFrameStack;
     public Handle<MemoryAllocatorState> OddFrameStack;

@@ -49,7 +49,7 @@ public readonly struct Window
             return;
         }
 
-        if (!AppleThread.IsMain)
+        if (OperatingSystem.IsMacOS() && !Thread.IsMain)
         {
             Checks.Fail("A Window was destroyed on another thread than the one that the program starts on."u8);
             return;
