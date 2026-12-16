@@ -22,6 +22,9 @@ public static class Game
     private static long _frameTimestamp;
     private static long _firstFrameTimestamp;
     private static TimeSpan _frameTime;
+    private static TimeSpan _fixedFrameTime;
+    private static long _frameLimit;
+    private static long _firstFrameNumber;
     private static int _exitCode;
     private static bool _hasWindow;
 
@@ -96,6 +99,11 @@ public static class Game
         }
 
         if (_hasWindow && (Platform.IsQuitRequested || Window.IsCloseRequested))
+        {
+            return false;
+        }
+
+        if (_frameLimit > 0 && _frameCount - _firstFrameNumber + 1 >= _frameLimit)
         {
             return false;
         }
@@ -194,6 +202,19 @@ public static class Game
 
     private static Result Initialize(scoped in GameOptions options)
     {
+        if (options.FrameTime < TimeSpan.Zero)
+        {
+            return Error.Create(ErrorCode.OutOfRange, "A frame's time can't be less than 0, and the options ask for {0} ms."u8, options.FrameTime.TotalMilliseconds);
+        }
+
+        if (options.FrameCount < 0)
+        {
+            return Error.Create(ErrorCode.OutOfRange, "The number of frames to run can't be less than 0, and the options ask for {0}."u8, options.FrameCount);
+        }
+
+        _fixedFrameTime = options.FrameTime;
+        _frameLimit = options.FrameCount;
+        _firstFrameNumber = _frameCount + 1;
         var result = Memory.Initialize(options.Memory);
         if (result.IsError)
         {
@@ -308,6 +329,11 @@ public static class Game
             _firstFrameTimestamp = _frameTimestamp;
         }
 
+        if (_fixedFrameTime > TimeSpan.Zero)
+        {
+            return _fixedFrameTime;
+        }
+
         var lastFrameTime = _frameTime;
         _frameTime = Stopwatch.GetElapsedTime(_firstFrameTimestamp, _frameTimestamp);
         return _frameTime - lastFrameTime;
@@ -346,6 +372,9 @@ public static class Game
         _frameTimestamp = 0;
         _firstFrameTimestamp = 0;
         _frameTime = default;
+        _fixedFrameTime = default;
+        _frameLimit = 0;
+        _firstFrameNumber = 0;
         Window = default;
     }
 }

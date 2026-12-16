@@ -102,6 +102,52 @@ public sealed class GameTests : IDisposable
     }
 
     [Fact]
+    public void AGameCanRunAFixedNumberOfFramesOfAFixedTime()
+    {
+        Memory.Shutdown();
+        var gpu = InitializeGpuAlone();
+        Assert.SkipWhen(gpu == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        var frameTime = TimeSpan.FromSeconds(1.0 / 60);
+        var gameOptions = new GameOptions
+        {
+            HasWindow = false,
+            Width = 16,
+            Height = 16,
+            FrameTime = frameTime,
+            FrameCount = 3
+        };
+
+        for (var i = 0; i < 2; i++)
+        {
+            Assert.Equal(0, Game.Run<TimedGame>(gameOptions));
+
+            Assert.Equal([frameTime, frameTime, frameTime], TimedGame.ElapsedTimes);
+        }
+    }
+
+    [Fact]
+    public void AFrameTimeBelowZeroIsntAllowed()
+    {
+        Memory.Shutdown();
+        var gameOptions = new GameOptions { FrameTime = TimeSpan.FromMilliseconds(-1) };
+
+        AssertCantStart(gameOptions, "A frame's time can't be less than 0");
+
+        Assert.False(Memory.IsInitialized);
+    }
+
+    [Fact]
+    public void AFrameCountBelowZeroIsntAllowed()
+    {
+        Memory.Shutdown();
+        var gameOptions = new GameOptions { FrameCount = -1 };
+
+        AssertCantStart(gameOptions, "The number of frames to run can't be less than 0");
+
+        Assert.False(Memory.IsInitialized);
+    }
+
+    [Fact]
     public void AWindowlessGameNeedsASizeThatWorks()
     {
         Memory.Shutdown();

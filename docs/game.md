@@ -81,12 +81,33 @@ return Game.Run<MyGame>(gameOptions);
 
 - The game draws to textures instead, of `Width` by `Height` pixels. `TryGetRenderTarget` always returns `true`.
 - To look at a picture, call `GpuDevice.WaitIdle` after the frame's `End`, then `ReadPixels` on its render target. Do that before the next frames, because they draw over it.
-- Frames don't wait for a display, so the game runs as fast as the computer can. `ElapsedTime` is still the real time.
+- Frames don't wait for a display, so the game runs as fast as the computer can. `ElapsedTime` is still the real time, unless the options set a [frame time](#runs-that-repeat).
 - There's no thread for the game: its `Run` is called on the thread that calls `Game.Run`, which can be any thread.
-- Nobody can close the window, so the game has to end by itself. There's no keyboard or mouse either.
+- Nobody can close the window, so the game has to end by itself, or after a [number of frames](#runs-that-repeat). There's no keyboard or mouse either.
 - `Game.Window` isn't alive, and `Game.IsRunningWhileHidden` does nothing.
 
 It still needs a GPU.
+
+## Runs that repeat
+
+A test or a tool can choose how long each frame takes, and how many frames the game runs:
+
+```csharp
+var gameOptions = new GameOptions
+{
+    HasWindow = false,
+    Width = 1280,
+    Height = 720,
+    FrameTime = TimeSpan.FromSeconds(1.0 / 60),
+    FrameCount = 600
+};
+return Game.Run<MyGame>(gameOptions);
+```
+
+- With `FrameTime`, every frame's `ElapsedTime` is that time, the first one too, however long the frame really takes. A game that moves with a [`GameClock`](time.md) then plays the same each time, given the same [input](input.md#fake-input) and random numbers.
+- Frames still wait for a window's display. Without a window, they run as fast as the computer can, so 600 frames of a sixtieth of a second take much less than 10 seconds.
+- With `FrameCount`, `BeginFrame` returns `false` after that many frames, as it does when the player closes the window. The game then ends as usual.
+- Both are 0 by default: real time, and no limit. Below 0, the game doesn't start.
 
 ## Frame memory
 
