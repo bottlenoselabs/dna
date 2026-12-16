@@ -79,7 +79,7 @@ public static partial class Memory
             timestamps[i] = events[i].Timestamp;
         }
 
-        timestamps[..count].Sort(events);
+        Sorting.SortByKey(timestamps[..count], events);
         var newest = events[Math.Max(0, count - destination.Length)..];
         newest.CopyTo(destination);
         Allocator.Free(timestampsScratch);
