@@ -112,7 +112,7 @@ public sealed class ComputeTests : IDisposable
         var target = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
         var pipelineOptions = new GpuRenderPipelineOptions
         {
-            ShaderSource = TriangleShader.Source,
+            Shader = Shaders.Triangle,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = GpuFormat.Rgba8Unorm
@@ -152,14 +152,19 @@ public sealed class ComputeTests : IDisposable
         var target = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
         var pipelineOptions = new GpuRenderPipelineOptions
         {
-            ShaderSource = PictureShader.Source,
+            Shader = Shaders.Picture,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = GpuFormat.Rgba8Unorm
         };
         var drawPicture = GpuDevice.CreateRenderPipeline(pipelineOptions).Value;
+        var pixelated = GpuDevice.CreateSampler(new GpuSamplerOptions { Filter = GpuFilter.Nearest }).Value;
         _heap.Get<Numbers>(0) = new Numbers { Texture = texture.GpuId };
-        _heap.Get<Picture>(SecondArgumentsOffset) = new Picture { Texture = texture.GpuId };
+        _heap.Get<Picture>(SecondArgumentsOffset) = new Picture
+        {
+            Texture = texture.GpuId,
+            Pixelated = pixelated.GpuId
+        };
 
         var commands = _commandPool.Begin();
         commands.Compute(paint, _heap.GpuAddressAt(0), Size, Size);
@@ -210,7 +215,7 @@ public sealed class ComputeTests : IDisposable
         InitializeOrSkip();
         var pipelineOptions = new GpuComputePipelineOptions
         {
-            ShaderSource = NumbersShader.Source,
+            Shader = Shaders.Numbers,
             EntryPoint = System.Text.Encoding.UTF8.GetBytes(entryPoint),
             GroupWidth = GroupSize
         };
@@ -232,7 +237,7 @@ public sealed class ComputeTests : IDisposable
         InitializeOrSkip();
         var pipelineOptions = new GpuComputePipelineOptions
         {
-            ShaderSource = NumbersShader.Source,
+            Shader = Shaders.Numbers,
             EntryPoint = "add"u8,
             GroupWidth = width,
             GroupHeight = height
@@ -250,7 +255,7 @@ public sealed class ComputeTests : IDisposable
         InitializeOrSkip();
         var pipelineOptions = new GpuComputePipelineOptions
         {
-            ShaderSource = "kernel"u8,
+            Shader = "kernel"u8,
             EntryPoint = "computeMain"u8,
             GroupWidth = GroupSize
         };
@@ -299,7 +304,7 @@ public sealed class ComputeTests : IDisposable
     {
         var pipelineOptions = new GpuComputePipelineOptions
         {
-            ShaderSource = NumbersShader.Source,
+            Shader = Shaders.Numbers,
             EntryPoint = entryPoint,
             GroupWidth = groupWidth,
             GroupHeight = groupHeight

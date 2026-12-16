@@ -25,7 +25,7 @@ internal static class Mipmaps
 
         var pipelineOptions = new GpuRenderPipelineOptions
         {
-            ShaderSource = MipmapShader.Source,
+            Shader = MipmapShader.Source,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = format

@@ -9,5 +9,6 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 internal struct Picture
 {
     public ulong Texture;
+    public ulong Pixelated;
     public float Mipmap;
 }

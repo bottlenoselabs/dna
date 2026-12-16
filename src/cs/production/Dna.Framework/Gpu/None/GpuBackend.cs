@@ -81,6 +81,17 @@ internal static class GpuBackend
     {
     }
 
+    public static Result CreateSampler(in GpuSamplerOptions options, out GpuSamplerState state)
+    {
+        state = default;
+        state.GpuId = Interlocked.Increment(ref _lastTextureId);
+        return Result.Success;
+    }
+
+    public static void DestroySampler(in GpuSamplerState state)
+    {
+    }
+
     public static Result PrepareMipmaps(GpuFormat format)
     {
         return Result.Success;

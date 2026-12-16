@@ -273,6 +273,20 @@ internal static class Selectors
 
     public static readonly nint GpuResourceID = ObjectiveC.Selector("gpuResourceID"u8);
 
+    public static readonly nint SetMinFilter = ObjectiveC.Selector("setMinFilter:"u8);
+
+    public static readonly nint SetMagFilter = ObjectiveC.Selector("setMagFilter:"u8);
+
+    public static readonly nint SetMipFilter = ObjectiveC.Selector("setMipFilter:"u8);
+
+    public static readonly nint SetSAddressMode = ObjectiveC.Selector("setSAddressMode:"u8);
+
+    public static readonly nint SetTAddressMode = ObjectiveC.Selector("setTAddressMode:"u8);
+
+    public static readonly nint SetSupportArgumentBuffers = ObjectiveC.Selector("setSupportArgumentBuffers:"u8);
+
+    public static readonly nint NewSamplerStateWithDescriptor = ObjectiveC.Selector("newSamplerStateWithDescriptor:"u8);
+
     public static readonly nint ComputeCommandEncoder = ObjectiveC.Selector("computeCommandEncoder"u8);
 
     public static readonly nint CopyFromBufferToTexture = ObjectiveC.Selector("copyFromBuffer:sourceOffset:sourceBytesPerRow:sourceBytesPerImage:sourceSize:toTexture:destinationSlice:destinationLevel:destinationOrigin:"u8);

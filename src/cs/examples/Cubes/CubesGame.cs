@@ -21,7 +21,7 @@ internal struct CubesGame : IGame
         CubeModel.CopyTo(heap.GetSpan<CubeVertex>(VerticesOffset, CubeModel.VertexCount), heap.GetSpan<ushort>(IndicesOffset, CubeModel.IndexCount));
         var pipelineOptions = new GpuRenderPipelineOptions
         {
-            ShaderSource = CubeShader.Source,
+            Shader = Shaders.Cube,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = GpuFormat.Bgra8Srgb,

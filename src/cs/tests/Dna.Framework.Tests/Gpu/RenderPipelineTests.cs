@@ -25,7 +25,7 @@ public sealed class RenderPipelineTests : IDisposable
         InitializeOrSkip();
         var pipelineOptions = new GpuRenderPipelineOptions
         {
-            ShaderSource = TriangleShader.Source,
+            Shader = Shaders.Triangle,
             VertexEntryPoint = System.Text.Encoding.UTF8.GetBytes(vertexEntryPoint),
             FragmentEntryPoint = System.Text.Encoding.UTF8.GetBytes(fragmentEntryPoint),
             ColorFormat = GpuFormat.Rgba8Unorm
@@ -42,7 +42,7 @@ public sealed class RenderPipelineTests : IDisposable
         InitializeOrSkip();
         var pipelineOptions = new GpuRenderPipelineOptions
         {
-            ShaderSource = "vertex"u8,
+            Shader = "vertex"u8,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = GpuFormat.Rgba8Unorm

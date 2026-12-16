@@ -42,20 +42,28 @@ heap.Get<Cube>(argumentsOffset) = new Cube
 commands.Draw(heap.GpuAddressAt(argumentsOffset), vertexCount);
 ```
 
-The shader declares the same struct, where a GPU address is a pointer:
+The shader declares the same struct, where a GPU address is a pointer, and `DNA_ARGUMENTS` names its arguments:
 
-```metal
+```slang
+#include "Dna.slang"
+
 struct Cube
 {
     float4x4 modelToScreen;
-    device const CubeVertex* vertices;
+    CubeVertex* vertices;
 };
 
-vertex Rasterized vertexMain(uint vertexIndex [[vertex_id]], constant Cube& cube [[buffer(0)]])
+DNA_ARGUMENTS(Cube, cube);
+
+[shader("vertex")]
+Rasterized vertexMain(uint vertexIndex : SV_VertexID)
+{
+    CubeVertex cubeVertex = cube.vertices[vertexIndex];
 ```
 
 - Name the struct after what it describes, such as `Cube` or `Sprite`.
-- Both structs need the same fields in the same order. Nothing checks this, and a difference gives wrong pictures instead of an error. Watch out for `Vector3`: it takes 12 bytes in C#, and a `float3` takes 16 in a shader.
+- All the shader functions in a file get the same arguments. Put a shader that needs other arguments in a file of its own.
+- Both structs need the same fields in the same order. Nothing checks this, and a difference gives wrong pictures instead of an error. Watch out for `Vector3`: it takes 12 bytes in C#, and a `float3` takes 16 in the arguments. Use `Vector4` and `float4` there. What the arguments point to, such as vertices, is laid out as in C#.
 - Don't change the arguments while the GPU may still read them. The `Sprite` and `Cubes` examples keep two copies, and write to them in turn.
 
 ## Textures
@@ -75,20 +83,28 @@ var picture = GpuDevice.CreateTexture(textureOptions).Value;
 commands.CopyToTexture(heap, pixelsOffset, picture);
 commands.GenerateMipmaps(picture);
 
-heap.Get<Sprite>(argumentsOffset) = new Sprite { Picture = picture.GpuId };
+var pixelated = GpuDevice.CreateSampler(new GpuSamplerOptions { Filter = GpuFilter.Nearest }).Value;
+
+heap.Get<Sprite>(argumentsOffset) = new Sprite
+{
+    Picture = picture.GpuId,
+    Pixelated = pixelated.GpuId
+};
 ```
 
-`GpuId` is a `ulong` in C#, and a `texture2d<float>` in the shader's struct. The sampler is part of the shader:
+`GpuId` is a `ulong` in C#. In the shader's struct, a texture's is a `Texture2D<float4>.Handle`, and a sampler's is a `SamplerState.Handle`:
 
-```metal
+```slang
 struct Sprite
 {
-    texture2d<float> picture;
+    Texture2D<float4>.Handle picture;
+    SamplerState.Handle pixelated;
 };
 
-constexpr sampler pixelated(filter::nearest);
-float4 color = sprite.picture.sample(pixelated, textureCoordinate);
+float4 color = sprite.picture.Sample(sprite.pixelated, textureCoordinate);
 ```
+
+- **Samplers** say how a shader reads a texture between its pixels and past its edges. `Filter` is `Nearest` for sharp pixels, or `Linear` to blend them. `MipmapFilter` is `None` to read only the full size, or `Nearest` or `Linear` to read the mipmaps. `Wrap` is `Clamp`, `Repeat` or `Mirror`. Make a few when the game starts and keep them: there can be 1,024 at once.
 
 - **Pixels** come from a heap: 4 bytes each, row after row from the top, with nothing between the rows. Until the GPU is done with the copy, don't change them or destroy the heap. What's in a texture before its first copy is undefined.
 - **Formats:** use `Rgba8Srgb` for pictures, and `Rgba8Unorm` for numbers that aren't colors, such as a mask.
@@ -108,7 +124,7 @@ var depth = GpuDevice.CreateRenderTexture(width, height, GpuFormat.Depth32Float)
 
 var pipelineOptions = new GpuRenderPipelineOptions
 {
-    ShaderSource = CubeShader.Source,
+    Shader = Shaders.Cube,
     VertexEntryPoint = "vertexMain"u8,
     FragmentEntryPoint = "fragmentMain"u8,
     ColorFormat = GpuFormat.Bgra8Srgb,
@@ -139,7 +155,7 @@ The triangles of a model share corners. With indexes, each corner is in memory o
 commands.DrawIndexed(heap.GpuAddressAt(argumentsOffset), heap.GpuAddressAt(indicesOffset), indexCount, GpuIndexFormat.UInt16);
 ```
 
-The indexes are in a heap, like everything else. The shader gets each index as its `vertex_id`, and reads the vertex through its arguments. Use `UInt16` for models with up to 65,535 vertices, since it takes half the memory, and `UInt32` for larger ones. Indexes have to start at a multiple of their size.
+The indexes are in a heap, like everything else. The shader gets each index as its `SV_VertexID`, and reads the vertex through its arguments. Use `UInt16` for models with up to 65,535 vertices, since it takes half the memory, and `UInt32` for larger ones. Indexes have to start at a multiple of their size.
 
 ## Compute
 
@@ -148,7 +164,7 @@ A compute shader runs many times at once on the GPU, and writes its results thro
 ```csharp
 var pipelineOptions = new GpuComputePipelineOptions
 {
-    ShaderSource = ParticleShader.Source,
+    Shader = Shaders.Particle,
     EntryPoint = "moveParticle"u8,
     GroupWidth = 64
 };
@@ -159,16 +175,21 @@ commands.Compute(moveParticles, heap.GpuAddressAt(argumentsOffset), particleCoun
 
 Each run gets its own index, from 0:
 
-```metal
+```slang
 struct ParticleCloud
 {
-    device Particle* particles;
+    Particle* particles;
     uint particleCount;
     float stepSeconds;
 };
 
-kernel void moveParticle(uint index [[thread_position_in_grid]], constant ParticleCloud& cloud [[buffer(0)]])
+DNA_ARGUMENTS(ParticleCloud, cloud);
+
+[shader("compute")]
+[numthreads(64, 1, 1)]
+void moveParticle(uint3 position : SV_DispatchThreadID)
 {
+    uint index = position.x;
     if (index < cloud.particleCount)
     {
         cloud.particles[index].position += cloud.particles[index].velocity * cloud.stepSeconds;
@@ -176,24 +197,24 @@ kernel void moveParticle(uint index [[thread_position_in_grid]], constant Partic
 }
 ```
 
-- **Groups:** the GPU runs a shader in groups, and `GroupWidth` is how many runs are in one. Use 64 if you don't know what to choose. A pipeline without a `GroupWidth` is an error, and so are groups of more than 1,024.
+- **Groups:** the GPU runs a shader in groups, and `GroupWidth` is how many runs are in one. Write the same size in `numthreads`. Use 64 if you don't know what to choose. A pipeline without a `GroupWidth` is an error, and so are groups of more than 1,024.
 - **The count is rounded up** to whole groups, so the shader can run more often than you asked for. Put the count in the arguments and check the index, as above. Without the check, the shader writes past the end.
-- **Pictures:** for a shader that runs once for each pixel, call `Compute` with a width and a height, and set `GroupHeight` too. Groups of 8 by 8 work well. The index is a `uint2` then.
+- **Pictures:** for a shader that runs once for each pixel, call `Compute` with a width and a height, and set `GroupHeight` too. Groups of 8 by 8 work well. The index's `xy` is the pixel then.
 - **Waiting:** DNA makes each `Compute` wait for the GPU's earlier work, and later work wait for it. It can read what the one before wrote, and a draw can read what it wrote.
 - **On the CPU,** read the results from the heap after the timeline says that the GPU is done.
 - Call `Compute` outside a render pass.
 
-A compute shader can also write a texture that was created with `IsWrittenByShaders`. Its format has to be `Rgba8Unorm`. The arguments take its `GpuId`, as for a texture that's read, and the shader declares it as `texture2d<float, access::write>`:
+A compute shader can also write a texture that was created with `IsWrittenByShaders`. Its format has to be `Rgba8Unorm`. The arguments take its `GpuId`, as for a texture that's read, and the shader declares it as a `WTexture2D<float4>.Handle`:
 
-```metal
-picture.write(color, position);
+```slang
+picture.Store(position, color);
 ```
 
 `examples/Particles` moves and draws 100,000 particles that follow the mouse.
 
 ## Where it runs
 
-It runs on macOS 27 and newer with a Metal 4 GPU (Apple silicon), and calls only the operating system: Objective-C's runtime, AppKit for the window, a `CAMetalLayer`, and Metal 4. Windows and Linux would use Vulkan 1.4 with `VK_EXT_descriptor_heap`. On older versions of macOS and computers without Metal 4, `GpuDevice.Initialize` returns `ErrorCode.NotSupported`, and the GPU tests are skipped.
+It runs on macOS 27 and newer with a Metal 4 GPU (Apple silicon), and calls only the operating system: Objective-C's runtime, AppKit for the window, a `CAMetalLayer`, and Metal 4. Windows and Linux will use Vulkan 1.3, with GPU addresses. On older versions of macOS and computers without Metal 4, `GpuDevice.Initialize` returns `ErrorCode.NotSupported`, and the GPU tests are skipped.
 
 The graphics API is chosen when the game is built, not while it runs, so a game has no code for the APIs it doesn't use, and pays nothing to choose between them. `GpuApi` in the project file, or `-p:GpuApi=` on the command line, names it, and `GpuDevice.Api` says which one a game was built with:
 
@@ -204,6 +225,26 @@ A game is built for the computer that builds it, so Windows and Linux will get V
 
 The tests that look at what the GPU drew or computed are skipped with `None`; the others, such as the checks of what a game asks and the objects' lifetimes, run with both.
 
-The shaders are Metal Shading Language for now, version 4.0, compiled while the game runs. A shader that doesn't compile returns `ErrorCode.NotParsed` with the compiler's message, and a name that isn't in the shader returns `ErrorCode.NotFound`. The shaders will eventually be in C#.
+## Shaders
+
+Shaders are written in [Slang](https://shader-slang.org), in `.slang` files in the game's project, such as `Shaders/Cube.slang`. When the game is built, `slangc` compiles each one for the game's graphics API, and the game gets them in a class named `Shaders`, in its root namespace:
+
+```csharp
+var pipelineOptions = new GpuRenderPipelineOptions
+{
+    Shader = Shaders.Cube,
+    VertexEntryPoint = "vertexMain"u8,
+    FragmentEntryPoint = "fragmentMain"u8,
+    ColorFormat = GpuFormat.Bgra8Srgb
+};
+```
+
+- **slangc** has to be on the `PATH`, or named with `-p:SlangCompiler=`, to build with a GPU. Get it from [Slang's releases](https://github.com/shader-slang/slang/releases): Homebrew's `slang` is a different program. A build with `GpuApi` `None` doesn't compile shaders, and doesn't need it.
+- **Only the `.slang` files are in the repository.** What `slangc` makes is in `obj/`, and is built into the game, so there are no shader files to ship. The asset pipeline will cook them instead, later.
+- **`Dna.slang`,** in `src/cs/build/Shaders`, is included with `#include "Dna.slang"`. Its `DNA_ARGUMENTS` puts the arguments where the graphics API expects them: by value at `buffer(0)` for Metal. `DNA_GPU_METAL` is defined for Metal, as in C#.
+- **Matrices** are column-major, as in Metal: write `mul(matrix, vector)`, and put a `Matrix4x4` in the arguments as it is.
+- **For Metal,** `Shader` is Metal Shading Language, compiled while the game runs. A shader that doesn't compile returns `ErrorCode.NotParsed` with the compiler's message, and a name that isn't in the shader returns `ErrorCode.NotFound`.
+
+The shaders will eventually be in C#.
 
 Run an example with `dotnet run --project src/cs/examples/Triangle`, or `Sprite`, `Cubes` or `Particles` instead of `Triangle`. It opens a window.

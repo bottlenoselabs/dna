@@ -11,6 +11,7 @@ public static class GpuDevice
 
     private const int MaximumHeapCount = 1024;
     private const int MaximumTextureCount = 16384;
+    private const int MaximumSamplerCount = 1024;
     private const int MaximumRenderPipelineCount = 4096;
     private const int MaximumComputePipelineCount = 4096;
     private const int MaximumTimelineCount = 256;
@@ -25,6 +26,8 @@ public static class GpuDevice
     internal static ObjectPool<GpuHeapState> Heaps { get; private set; }
 
     internal static ObjectPool<GpuTextureState> Textures { get; private set; }
+
+    internal static ObjectPool<GpuSamplerState> Samplers { get; private set; }
 
     internal static ObjectPool<GpuRenderPipelineState> RenderPipelines { get; private set; }
 
@@ -184,6 +187,24 @@ public static class GpuDevice
         return new GpuComputePipeline(id);
     }
 
+    public static Result<GpuSampler> CreateSampler(in GpuSamplerOptions options)
+    {
+        var created = GpuBackend.CreateSampler(options, out var state);
+        if (created.IsError)
+        {
+            return created.Error;
+        }
+
+        var id = Add(Samplers, state);
+        if (id.IsNone)
+        {
+            GpuBackend.DestroySampler(state);
+            return Error.Create(ErrorCode.OutOfRange, "There can be {0} GPU samplers at most."u8, MaximumSamplerCount);
+        }
+
+        return new GpuSampler(id);
+    }
+
     public static Result<GpuTimeline> CreateTimeline()
     {
         var created = GpuBackend.CreateTimeline(out var state);
@@ -320,11 +341,12 @@ public static class GpuDevice
         var allocator = Memory.Allocator;
         Heaps = ObjectPool.Create<GpuHeapState>(allocator, MaximumHeapCount);
         Textures = ObjectPool.Create<GpuTextureState>(allocator, MaximumTextureCount);
+        Samplers = ObjectPool.Create<GpuSamplerState>(allocator, MaximumSamplerCount);
         RenderPipelines = ObjectPool.Create<GpuRenderPipelineState>(allocator, MaximumRenderPipelineCount);
         ComputePipelines = ObjectPool.Create<GpuComputePipelineState>(allocator, MaximumComputePipelineCount);
         Timelines = ObjectPool.Create<GpuTimelineState>(allocator, MaximumTimelineCount);
         CommandPools = ObjectPool.Create<GpuCommandPoolState>(allocator, MaximumCommandPoolCount);
-        var isCreated = Heaps.IsAlive && Textures.IsAlive && RenderPipelines.IsAlive && ComputePipelines.IsAlive && Timelines.IsAlive && CommandPools.IsAlive;
+        var isCreated = Heaps.IsAlive && Textures.IsAlive && Samplers.IsAlive && RenderPipelines.IsAlive && ComputePipelines.IsAlive && Timelines.IsAlive && CommandPools.IsAlive;
         error = isCreated ? default : new Error(ErrorCode.OutOfMemory, "There's no memory left to keep track of the GPU's objects."u8);
         return isCreated;
     }
@@ -363,6 +385,14 @@ public static class GpuDevice
             }
         }
 
+        if (Samplers.IsAlive)
+        {
+            foreach (var entry in Samplers)
+            {
+                new GpuSampler(entry.Id).Destroy();
+            }
+        }
+
         if (Textures.IsAlive)
         {
             foreach (var entry in Textures)
@@ -390,12 +420,14 @@ public static class GpuDevice
         Timelines.Destroy();
         ComputePipelines.Destroy();
         RenderPipelines.Destroy();
+        Samplers.Destroy();
         Textures.Destroy();
         Heaps.Destroy();
         CommandPools = default;
         Timelines = default;
         ComputePipelines = default;
         RenderPipelines = default;
+        Samplers = default;
         Textures = default;
         Heaps = default;
     }

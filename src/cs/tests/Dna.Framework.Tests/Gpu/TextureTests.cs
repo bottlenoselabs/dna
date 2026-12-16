@@ -17,6 +17,7 @@ public sealed class TextureTests : IDisposable
 
     private GpuHeap _heap;
     private GpuRenderPipeline _pipeline;
+    private GpuSampler _pixelated;
     private GpuTimeline _completion;
     private GpuCommandPool _commandPool;
     private GpuTexture _target;
@@ -195,12 +196,18 @@ public sealed class TextureTests : IDisposable
         _target = GpuDevice.CreateRenderTexture(Size, Size, format).Value;
         var pipelineOptions = new GpuRenderPipelineOptions
         {
-            ShaderSource = PictureShader.Source,
+            Shader = Shaders.Picture,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = format
         };
         _pipeline = GpuDevice.CreateRenderPipeline(pipelineOptions).Value;
+        var samplerOptions = new GpuSamplerOptions
+        {
+            Filter = GpuFilter.Nearest,
+            MipmapFilter = GpuMipmapFilter.Nearest
+        };
+        _pixelated = GpuDevice.CreateSampler(samplerOptions).Value;
     }
 
     private uint[] WritePixels()
@@ -224,6 +231,7 @@ public sealed class TextureTests : IDisposable
         _heap.Get<Picture>(argumentsOffset) = new Picture
         {
             Texture = picture.GpuId,
+            Pixelated = _pixelated.GpuId,
             Mipmap = mipmap
         };
         var renderPass = new GpuRenderPass

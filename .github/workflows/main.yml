@@ -26,6 +26,8 @@ jobs:
     with:
       path: "./src/cs"
       runs-on: ${{ github.event_name == 'pull_request' && '["windows-latest", "ubuntu-latest"]' || '["windows-latest", "ubuntu-latest", "macos-latest"]' }}
+      before-build-script: '[[ "$RUNNER_OS" != "macOS" ]] || .github/scripts/install-slang.sh'
+      before-build-script-name: "Install Slang for Metal"
 
   zero-csharp-job:
     name: "Zero C#: macos-latest"
@@ -43,6 +45,9 @@ jobs:
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: "global.json"
+
+      - name: "Install Slang"
+        run: .github/scripts/install-slang.sh
 
       - name: "Build the Triangle without a GPU, in Debug"
         run: dotnet build ./src/cs/examples/Triangle --nologo --verbosity minimal --configuration Debug -p:IsZeroCSharp=true -p:GpuApi=None

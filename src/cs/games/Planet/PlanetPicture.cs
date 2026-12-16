@@ -36,7 +36,7 @@ internal struct PlanetPicture
         planet.Heights.AsSpan().CopyTo(heap.GetSpan<float>(HeightsOffset, PlanetGrid.CellCount));
         var pipelineOptions = new GpuRenderPipelineOptions
         {
-            ShaderSource = PlanetShader.Source,
+            Shader = Shaders.Planet,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = GpuFormat.Bgra8Srgb,
