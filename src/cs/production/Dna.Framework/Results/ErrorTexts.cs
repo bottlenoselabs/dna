@@ -51,7 +51,12 @@ internal static class ErrorTexts
         }
 
         var length = Math.Min(entry.Length, ErrorTextBytes.Length);
-        var isCopied = ((ReadOnlySpan<byte>)entry.Bytes)[..length].TryCopyTo(destination);
+        var isCopied = length <= destination.Length;
+        if (isCopied)
+        {
+            ((ReadOnlySpan<byte>)entry.Bytes)[..length].CopyTo(destination);
+        }
+
         Interlocked.MemoryBarrier();
         if (!isCopied || Volatile.Read(ref entry.Sequence) != sequence)
         {

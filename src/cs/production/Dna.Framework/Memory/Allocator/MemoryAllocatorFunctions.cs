@@ -343,7 +343,7 @@ internal static class MemoryAllocatorFunctions
             {
                 unsafe
                 {
-                    Buffer.MemoryCopy(raw + oldOffset, aligned, keptSize, keptSize);
+                    NativeMemory.Copy(raw + oldOffset, aligned, keptSize);
                 }
             }
 
@@ -374,7 +374,7 @@ internal static class MemoryAllocatorFunctions
     {
         unsafe
         {
-            Unsafe.WriteUnaligned(aligned - OffsetSize, (uint)(aligned - raw));
+            Unsafe.WriteUnaligned(ref *(aligned - OffsetSize), (uint)(aligned - raw));
         }
     }
 
@@ -382,7 +382,7 @@ internal static class MemoryAllocatorFunctions
     {
         unsafe
         {
-            return Unsafe.ReadUnaligned<uint>(address - OffsetSize);
+            return Unsafe.ReadUnaligned<uint>(ref *(address - OffsetSize));
         }
     }
 }
