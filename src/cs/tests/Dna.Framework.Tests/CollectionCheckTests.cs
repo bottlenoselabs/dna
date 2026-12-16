@@ -166,4 +166,15 @@ public sealed class CollectionCheckTests : IDisposable
         Assert.Contains("'Collections' was destroyed with 2 blocks", message, StringComparison.Ordinal);
         Assert.Contains(nameof(CollectionCheckTests) + ".cs", message, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void AHashKeyForALargerTypeIsAProblem()
+    {
+        var map = HashMap.Create<Guid, int, HashKey<Guid>>(Memory.Allocator);
+
+        _ = map.Add(Guid.Empty, 1);
+
+        Assert.Contains("was given a type of 16 bytes", LogMessages.Messages.First(), StringComparison.Ordinal);
+        map.Destroy();
+    }
 }

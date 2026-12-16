@@ -103,6 +103,6 @@ internal readonly struct TileKey(int x, int y) : IHashKey<TileKey>
 var tiles = HashMap.Create<TileKey, Tile>(Memory.Allocator);
 ```
 
-For any other key, name the `IHashKey<T>` to use as the last type parameter. `HashKey<T>` is the one for whole numbers, such as `HashMap<int, int, HashKey<int>>` and `HashSet<int, HashKey<int>>`. Write your own to hash a type that you can't change, or to hash one type in a different way.
+For any other key, name the `IHashKey<T>` to use as the last type parameter. `HashKey<T>` is the one for whole numbers, of 1, 2, 4 or 8 bytes, such as `HashMap<int, int, HashKey<int>>` and `HashSet<int, HashKey<int>>`. Write your own to hash a type that you can't change, or to hash one type in a different way.
 
 Keys that are equal must have the same hash. The map mixes the hash's bits itself, so `GetHash` only has to tell keys apart. Don't use .NET's `HashCode` in it: its hashes differ each time the game runs, and so would the order that `foreach` gives the entries in.
