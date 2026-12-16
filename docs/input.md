@@ -94,4 +94,4 @@ Input.PushEvent(press);
 - The game gets it with `PollEvent` in the next frame, together with the player's own events. Any thread can push events, also while the game runs.
 - Fake and real events follow the same rules. Pressing a key that's already held does nothing, and neither does releasing or repeating one that isn't.
 - To click somewhere, push a `MouseMove` with its `MousePosition` first. The other events get the position that the mouse has at that moment, not the one that's pushed with them.
-- An event without a `Type`, or without the `Key` or `MouseButton` that it's for, isn't added. In Debug builds, the [log](logging.md) says so.
+- An event without a `Type`, or without the `Key` or `MouseButton` that it's for, isn't added. The [log](logging.md) says so.

@@ -8,6 +8,8 @@ internal static class MemoryRegistryFunctions
     public const uint MaximumBudgetCount = 4095;
     public const uint MaximumAllocatorCount = 65535;
 
+    private const nuint RecordAlignment = 64;
+
     private const string NoMemoryForRecords = "The engine couldn't reserve memory for its memory module's own records.";
 
     private static readonly MemoryRegistryState* Registry = Create();
@@ -115,11 +117,12 @@ internal static class MemoryRegistryFunctions
         ref var state = ref GetAllocator(id);
         if (Volatile.Read(ref state.TrackedCount) > 0)
         {
+            var isFromSystem = state.Source.IsNone;
             for (var i = 0; i < MemoryLiveBlockShards.Count; i++)
             {
                 ref var shard = ref registry.LiveBlocks[i];
                 shard.Lock.Enter();
-                _ = shard.RemoveAll(id.Slot);
+                _ = isFromSystem ? shard.FreeAll(id.Slot) : shard.RemoveAll(id.Slot);
                 shard.Lock.Exit();
             }
 
@@ -129,6 +132,18 @@ internal static class MemoryRegistryFunctions
         registry.Lock.Enter();
         _ = registry.Allocators.Remove(id);
         registry.Lock.Exit();
+    }
+
+    public static void ReleaseLiveBlocks()
+    {
+        ref var registry = ref RegistryState;
+        for (var i = 0; i < MemoryLiveBlockShards.Count; i++)
+        {
+            ref var shard = ref registry.LiveBlocks[i];
+            shard.Lock.Enter();
+            shard.Release();
+            shard.Lock.Exit();
+        }
     }
 
     public static uint GetHighestAllocatorId()
@@ -212,28 +227,30 @@ internal static class MemoryRegistryFunctions
 
     private static MemoryRegistryState* Create()
     {
-        var registry = (MemoryRegistryState*)ReserveMetadata((nuint)sizeof(MemoryRegistryState));
+        var stateOffset = AlignRecords((nuint)sizeof(MemoryRegistryState));
+        var budgetsOffset = AlignRecords(stateOffset + (nuint)sizeof(MemoryState));
+        var allocatorsOffset = AlignRecords(budgetsOffset + IdTable<MemoryBudgetState>.GetSize(MaximumBudgetCount));
+        var callSitesOffset = AlignRecords(allocatorsOffset + IdTable<MemoryAllocatorState>.GetSize(MaximumAllocatorCount));
+        var size = callSitesOffset + MemoryCallSites.GetSize();
         unsafe
         {
-            registry->State = (MemoryState*)ReserveMetadata((nuint)sizeof(MemoryState));
-            registry->Budgets.Initialize(ReserveMetadata(IdTable<MemoryBudgetState>.GetSize(MaximumBudgetCount)), MaximumBudgetCount);
-            registry->Allocators.Initialize(ReserveMetadata(IdTable<MemoryAllocatorState>.GetSize(MaximumAllocatorCount)), MaximumAllocatorCount);
-            registry->CallSites.Initialize(ReserveMetadata(MemoryCallSites.GetSize()));
-        }
-        return registry;
-    }
-
-    private static byte* ReserveMetadata(nuint size)
-    {
-        unsafe
-        {
-            var address = (byte*)NativeMemory.AllocZeroed(size);
-            if (address == null)
+            var records = (byte*)NativeMemory.AllocZeroed(size);
+            if (records == null)
             {
                 Environment.FailFast(NoMemoryForRecords);
             }
 
-            return address;
+            var registry = (MemoryRegistryState*)records;
+            registry->State = (MemoryState*)(records + stateOffset);
+            registry->Budgets.Initialize(records + budgetsOffset, MaximumBudgetCount);
+            registry->Allocators.Initialize(records + allocatorsOffset, MaximumAllocatorCount);
+            registry->CallSites.Initialize(records + callSitesOffset);
+            return registry;
         }
+    }
+
+    private static nuint AlignRecords(nuint offset)
+    {
+        return (offset + RecordAlignment - 1) & ~(RecordAlignment - 1);
     }
 }

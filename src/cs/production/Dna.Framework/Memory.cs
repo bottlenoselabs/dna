@@ -111,11 +111,13 @@ public static partial class Memory
         ref var memory = ref State;
         memory.ThreadsLock.Enter();
         MemoryRegistryFunctions.EndMemory();
+        FreeThreads(ref memory);
         memory.ThreadsLock.Exit();
         for (var id = MemoryRegistryFunctions.GetHighestAllocatorId(); id > 0; id--)
         {
             if (MemoryRegistryFunctions.TryGetAllocatorId(id, out var allocator))
             {
+                MemoryAllocatorFunctions.ReportLeaks(allocator);
                 MemoryAllocatorFunctions.Destroy(allocator);
             }
         }
@@ -124,6 +126,8 @@ public static partial class Memory
         {
             memory.Budgets[i].Destroy();
         }
+
+        MemoryRegistryFunctions.ReleaseLiveBlocks();
     }
 
     public static MemoryBudget FindBudget(StringName name)
@@ -322,6 +326,27 @@ public static partial class Memory
         memory.FrameAllocator = MemoryFrame.Create(memory.FramesAllocator, "Frame"u8);
         memory.ThreadsBlock = memory.Allocator.Allocate<MemoryThreadState>(MemoryState.MaximumThreadCount);
         memory.Threads = (MemoryThreadState*)memory.ThreadsBlock.Address;
+    }
+
+    private static void FreeThreads(ref MemoryState memory)
+    {
+        Volatile.Write(ref memory.IsRecordingEvents, 0);
+        var size = (nuint)memory.EventCapacity * (nuint)sizeof(MemoryEvent);
+        for (var i = 0; i < memory.ThreadCount; i++)
+        {
+            ref var thread = ref memory.GetThread(i);
+            var events = (byte*)thread.Events;
+            if (events != null)
+            {
+                Volatile.Write(ref thread.Events, 0);
+                _ = MemoryAllocatorFunctions.FreeFrom(memory.Allocator.Id, events, size, 0);
+            }
+        }
+
+        memory.Threads = null;
+        memory.ThreadCount = 0;
+        memory.Allocator.Free(memory.ThreadsBlock);
+        memory.ThreadsBlock = default;
     }
 
     private static MemoryBudget CreateBudget(
