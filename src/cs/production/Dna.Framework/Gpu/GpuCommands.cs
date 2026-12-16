@@ -6,16 +6,6 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public readonly struct GpuCommands
 {
-    private const nint LoadActionClear = 2;
-    private const nint StoreActionDontCare = 0;
-    private const nint StoreActionStore = 1;
-    private const nint VertexAndFragmentStages = 3;
-    private const nint PrimitiveTriangle = 3;
-    private const nint IndexTypeUInt16 = 0;
-    private const nint IndexTypeUInt32 = 1;
-    private const nint ArgumentsIndex = 0;
-    private const nint VisibleToGpu = 1;
-
     private readonly Id<GpuCommandPoolState> _id;
 
     internal GpuCommands(Id<GpuCommandPoolState> id)
@@ -23,9 +13,7 @@ public readonly struct GpuCommands
         _id = id;
     }
 
-    internal nint CommandBuffer => State.CommandBuffer;
-
-    private ref GpuCommandPoolState State
+    internal ref GpuCommandPoolState State
     {
         get
         {
@@ -42,70 +30,39 @@ public readonly struct GpuCommands
     public void BeginRenderPass(in GpuRenderPass renderPass)
     {
         ref var state = ref State;
-        var pool = ObjectiveC.PushAutoreleasePool();
-        var descriptor = Objects.New("MTL4RenderPassDescriptor"u8);
-        var colorAttachments = ObjectiveC.Send(descriptor, Selectors.ColorAttachments);
-        var colorAttachment = ObjectiveC.Send(colorAttachments, Selectors.ObjectAtIndexedSubscript, 0);
-        ObjectiveC.SendVoid(colorAttachment, Selectors.SetTexture, renderPass.ColorTarget.Texture);
-        ObjectiveC.SendVoid(colorAttachment, Selectors.SetLoadAction, LoadActionClear);
-        ObjectiveC.SendVoid(colorAttachment, Selectors.SetStoreAction, StoreActionStore);
-        var clearColor = renderPass.ClearColor;
-        var metalClearColor = new MTLClearColor
-        {
-            Red = clearColor.X,
-            Green = clearColor.Y,
-            Blue = clearColor.Z,
-            Alpha = clearColor.W
-        };
-        MetalMessages.SendVoid(colorAttachment, Selectors.SetClearColor, metalClearColor);
         state.HasDepth = !renderPass.DepthTarget.IsNone;
         state.ClearDepth = renderPass.ClearDepth;
         if (state.HasDepth)
         {
             CheckDepthTarget(renderPass);
-            var depthAttachment = ObjectiveC.Send(descriptor, Selectors.DepthAttachment);
-            ObjectiveC.SendVoid(depthAttachment, Selectors.SetTexture, renderPass.DepthTarget.Texture);
-            ObjectiveC.SendVoid(depthAttachment, Selectors.SetLoadAction, LoadActionClear);
-            ObjectiveC.SendVoid(depthAttachment, Selectors.SetStoreAction, StoreActionDontCare);
-            MetalMessages.SendVoid(depthAttachment, Selectors.SetClearDepth, (double)renderPass.ClearDepth);
         }
 
-        state.Encoder = Objects.Retain(ObjectiveC.Send(state.CommandBuffer, Selectors.RenderCommandEncoderWithDescriptor, descriptor));
-        Objects.Release(descriptor);
-        ObjectiveC.PopAutoreleasePool(pool);
-        state.IsDrawingToTexture = !renderPass.ColorTarget.IsDrawable;
-        if (state.HasDepth)
-        {
-            ObjectiveC.SendVoid(state.Encoder, Selectors.BarrierAfterQueueStages, MetalStages.Fragment, MetalStages.Fragment, VisibleToGpu);
-        }
-
-        ObjectiveC.SendVoid(state.Encoder, Selectors.SetArgumentTableAtStages, state.ArgumentTable, VertexAndFragmentStages);
+        GpuBackend.BeginRenderPass(ref state, renderPass);
+        state.IsInRenderPass = true;
     }
 
     public void BindPipeline(GpuRenderPipeline pipeline)
     {
         ref var state = ref State;
-        var depthState = pipeline.DepthState;
-        if (depthState != 0 && !state.HasDepth)
+        ref var pipelineState = ref pipeline.State;
+        var usesDepth = pipelineState.UsesDepth;
+        if (usesDepth && !state.HasDepth)
         {
             Checks.Fail("A pipeline that uses depth was bound in a render pass without a DepthTarget, so nothing hides what's behind it."u8);
-            depthState = 0;
+            usesDepth = false;
         }
 
-        if (depthState != 0)
+        if (usesDepth)
         {
-            CheckClearDepth(pipeline.DepthCompare, state.ClearDepth);
+            CheckClearDepth(pipelineState.DepthCompare, state.ClearDepth);
         }
 
-        ObjectiveC.SendVoid(state.Encoder, Selectors.SetRenderPipelineState, pipeline.Pipeline);
-        ObjectiveC.SendVoid(state.Encoder, Selectors.SetDepthStencilState, depthState);
+        GpuBackend.BindRenderPipeline(state, pipelineState, usesDepth);
     }
 
     public void Draw(ulong arguments, int vertexCount)
     {
-        ref var state = ref State;
-        ObjectiveC.SendVoid(state.ArgumentTable, Selectors.SetAddressAtIndex, (nint)arguments, ArgumentsIndex);
-        ObjectiveC.SendVoid(state.Encoder, Selectors.DrawPrimitivesVertexStartVertexCount, PrimitiveTriangle, 0, vertexCount);
+        GpuBackend.Draw(State, arguments, vertexCount);
     }
 
     public void DrawIndexed(
@@ -114,37 +71,21 @@ public readonly struct GpuCommands
         int indexCount,
         GpuIndexFormat indexFormat)
     {
-        var isWide = indexFormat == GpuIndexFormat.UInt32;
-        var indexSize = isWide ? sizeof(uint) : sizeof(ushort);
+        var indexSize = indexFormat == GpuIndexFormat.UInt32 ? sizeof(uint) : sizeof(ushort);
         if (indices % (ulong)indexSize != 0)
         {
             Checks.Fail("Indexes of {0} bytes have to start at a multiple of {0} bytes."u8, indexSize);
             return;
         }
 
-        ref var state = ref State;
-        ObjectiveC.SendVoid(state.ArgumentTable, Selectors.SetAddressAtIndex, (nint)arguments, ArgumentsIndex);
-        MetalMessages.SendVoid(
-            state.Encoder,
-            Selectors.DrawIndexedPrimitives,
-            PrimitiveTriangle,
-            indexCount,
-            isWide ? IndexTypeUInt32 : IndexTypeUInt16,
-            (nint)indices,
-            (nint)indexCount * indexSize);
+        GpuBackend.DrawIndexed(State, arguments, indices, indexCount, indexFormat);
     }
 
     public void EndRenderPass()
     {
         ref var state = ref State;
-        if (state.IsDrawingToTexture)
-        {
-            ObjectiveC.SendVoid(state.Encoder, Selectors.BarrierAfterStages, MetalStages.Fragment, MetalStages.AfterDrawing, VisibleToGpu);
-        }
-
-        ObjectiveC.SendVoid(state.Encoder, Selectors.EndEncoding);
-        Objects.Release(state.Encoder);
-        state.Encoder = 0;
+        GpuBackend.EndRenderPass(ref state);
+        state.IsInRenderPass = false;
     }
 
     public void Compute(
@@ -172,20 +113,7 @@ public readonly struct GpuCommands
             return;
         }
 
-        ref var state = ref State;
-        var groupSize = pipeline.GroupSize;
-        var groupCount = new MTLSize
-        {
-            Width = ((nuint)width + groupSize.Width - 1) / groupSize.Width,
-            Height = ((nuint)height + groupSize.Height - 1) / groupSize.Height,
-            Depth = 1
-        };
-        var encoder = BeginComputing(MetalStages.Dispatch);
-        ObjectiveC.SendVoid(encoder, Selectors.SetComputePipelineState, pipeline.Pipeline);
-        ObjectiveC.SendVoid(encoder, Selectors.SetArgumentTable, state.ArgumentTable);
-        ObjectiveC.SendVoid(state.ArgumentTable, Selectors.SetAddressAtIndex, (nint)arguments, ArgumentsIndex);
-        MetalMessages.SendVoid(encoder, Selectors.DispatchThreadgroups, groupCount, groupSize);
-        EndComputing(encoder, MetalStages.Dispatch);
+        GpuBackend.Compute(State, pipeline.State, arguments, width, height);
     }
 
     public void CopyToTexture(
@@ -193,41 +121,17 @@ public readonly struct GpuCommands
         long offset,
         GpuTexture texture)
     {
-        var width = texture.Width;
-        var height = texture.Height;
-        var bytesPerRow = (long)width * GpuTexture.BytesPerPixel;
-        var length = bytesPerRow * height;
+        var length = (long)texture.Width * GpuTexture.BytesPerPixel * texture.Height;
         if (offset < 0 || offset > heap.Size - length || offset % GpuTexture.BytesPerPixel != 0)
         {
             Checks.Fail("A texture's {0} bytes can't be copied from {1} in a heap of {2}: they don't fit, or they don't start at a whole pixel."u8, length, offset, heap.Size);
             return;
         }
 
-        if (!IsOutsideRenderPass())
+        if (IsOutsideRenderPass())
         {
-            return;
+            GpuBackend.CopyToTexture(State, heap.State, offset, texture.State);
         }
-
-        var size = new MTLSize
-        {
-            Width = (nuint)width,
-            Height = (nuint)height,
-            Depth = 1
-        };
-        var encoder = BeginComputing(MetalStages.Blit);
-        MetalMessages.SendVoid(
-            encoder,
-            Selectors.CopyFromBufferToTexture,
-            heap.Buffer,
-            (nint)offset,
-            (nint)bytesPerRow,
-            (nint)length,
-            size,
-            texture.Texture,
-            0,
-            0,
-            default);
-        EndComputing(encoder, MetalStages.Blit);
     }
 
     public void GenerateMipmaps(GpuTexture texture)
@@ -240,18 +144,18 @@ public readonly struct GpuCommands
 
         if (IsOutsideRenderPass())
         {
-            Mipmaps.Generate(State, texture);
+            GpuBackend.GenerateMipmaps(State, texture);
         }
     }
 
     public void End()
     {
-        ObjectiveC.SendVoid(State.CommandBuffer, Selectors.EndCommandBuffer);
+        GpuBackend.EndCommands(State);
     }
 
     internal void Abandon()
     {
-        if (State.Encoder != 0)
+        if (State.IsInRenderPass)
         {
             EndRenderPass();
         }
@@ -295,30 +199,14 @@ public readonly struct GpuCommands
         }
     }
 
-    private static void EndComputing(nint encoder, nint stage)
-    {
-        ObjectiveC.SendVoid(encoder, Selectors.BarrierAfterStages, stage, MetalStages.ShadersAndCopies, VisibleToGpu);
-        ObjectiveC.SendVoid(encoder, Selectors.EndEncoding);
-        Objects.Release(encoder);
-    }
-
     private bool IsOutsideRenderPass()
     {
-        if (State.Encoder == 0)
+        if (!State.IsInRenderPass)
         {
             return true;
         }
 
         Checks.Fail("Compute, CopyToTexture and GenerateMipmaps don't work in a render pass: call them before BeginRenderPass, or after EndRenderPass."u8);
         return false;
-    }
-
-    private nint BeginComputing(nint stage)
-    {
-        var pool = ObjectiveC.PushAutoreleasePool();
-        var encoder = Objects.Retain(ObjectiveC.Send(State.CommandBuffer, Selectors.ComputeCommandEncoder));
-        ObjectiveC.PopAutoreleasePool(pool);
-        ObjectiveC.SendVoid(encoder, Selectors.BarrierAfterQueueStages, MetalStages.ShadersAndCopies, stage, VisibleToGpu);
-        return encoder;
     }
 }

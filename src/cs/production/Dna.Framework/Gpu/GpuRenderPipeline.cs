@@ -15,13 +15,7 @@ public readonly struct GpuRenderPipeline
 
     public bool IsAlive => GpuDevice.RenderPipelines.IsAlive && GpuDevice.RenderPipelines.Contains(_id);
 
-    internal nint Pipeline => State.Pipeline;
-
-    internal nint DepthState => State.DepthState;
-
-    internal GpuCompare DepthCompare => State.DepthCompare;
-
-    private ref GpuRenderPipelineState State
+    internal ref GpuRenderPipelineState State
     {
         get
         {
@@ -39,8 +33,7 @@ public readonly struct GpuRenderPipeline
     {
         if (GpuDevice.Remove(GpuDevice.RenderPipelines, _id, out var state))
         {
-            Objects.Release(state.Pipeline);
-            Objects.Release(state.DepthState);
+            GpuBackend.DestroyRenderPipeline(state);
         }
     }
 }
