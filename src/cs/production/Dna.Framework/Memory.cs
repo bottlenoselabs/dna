@@ -80,6 +80,21 @@ public static partial class Memory
             return Error.Create(ErrorCode.OutOfRange, "The memory budgets add up to {0} bytes and the minimum is {1}: both need to be more than nothing."u8, recommended, options.MinimumSize);
         }
 
+        if (options.MaximumAllocatorCount is < 1 or > MemoryRegistryFunctions.MaximumAllocatorCount)
+        {
+            return Error.Create(ErrorCode.OutOfRange, "The memory can have from 1 to {0} allocators, and the options ask for {1}."u8, MemoryRegistryFunctions.MaximumAllocatorCount, options.MaximumAllocatorCount);
+        }
+
+        if (options.MaximumCallSiteCount is < 0 or > MemoryRegistryFunctions.MaximumCallSiteCount)
+        {
+            return Error.Create(ErrorCode.OutOfRange, "The memory can know from 0 to {0} places that allocate, and the options ask for {1}."u8, MemoryRegistryFunctions.MaximumCallSiteCount, options.MaximumCallSiteCount);
+        }
+
+        if (options.EventsPerThread < 0)
+        {
+            return Error.Create(ErrorCode.OutOfRange, "The memory can keep no events or more for each thread, and the options ask for {0}."u8, options.EventsPerThread);
+        }
+
         if (options.MinimumSize > totalRam)
         {
             return Error.Create(ErrorCode.OutOfMemory, "The game needs at least {0} MB of memory, and this computer has {1} MB."u8, options.MinimumSize / Megabyte, totalRam / Megabyte);
@@ -235,8 +250,12 @@ public static partial class Memory
             return ref thread;
         }
 
-        var events = Allocator.Allocate<MemoryEvent>(memory.EventCapacity);
-        Volatile.Write(ref thread.Events, (nint)events.Address);
+        if (memory.EventCapacity > 0)
+        {
+            var events = Allocator.Allocate<MemoryEvent>(memory.EventCapacity);
+            Volatile.Write(ref thread.Events, (nint)events.Address);
+        }
+
         return ref thread;
     }
 
@@ -297,12 +316,13 @@ public static partial class Memory
         long size,
         long recommendedSize)
     {
-        MemoryRegistryFunctions.BeginMemory();
+        var callSiteCount = Checks.IsEnabled ? options.MaximumCallSiteCount : 0;
+        MemoryRegistryFunctions.BeginMemory(options.MaximumAllocatorCount, callSiteCount);
         ref var memory = ref State;
         memory.Size = size;
         memory.RecommendedSize = recommendedSize;
         memory.MinimumSize = options.MinimumSize;
-        memory.EventCapacity = Math.Max(options.EventsPerThread, 1);
+        memory.EventCapacity = options.EventsPerThread;
         memory.IsRecordingEvents = options.IsRecordingEvents ?? Checks.IsEnabled ? 1 : 0;
 
         var scale = (double)size / recommendedSize;

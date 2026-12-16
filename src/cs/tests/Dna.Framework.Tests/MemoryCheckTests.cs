@@ -112,6 +112,31 @@ public sealed unsafe class MemoryCheckTests : IDisposable
     }
 
     [Fact]
+    public void OneAllocatorMoreThanTheOptionsAllowIsAProblem()
+    {
+        var options = new MemoryOptions
+        {
+            Size = null,
+            EngineBudget = 64 * Megabyte,
+            EntitiesBudget = 16 * Megabyte,
+            JobsBudget = 16 * Megabyte,
+            FramesBudget = 16 * Megabyte,
+            MaximumAllocatorCount = 16
+        };
+        using var memory = CreateFrom(options);
+
+        for (var i = 0; i < 16; i++)
+        {
+            if (!Memory.CreateAllocator(Memory.EngineBudget, "Game"u8).IsAlive)
+            {
+                break;
+            }
+        }
+
+        Assert.Contains("has 16 memory allocators at most", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void FrameMemoryUsedAfterItsFrameIsAProblem()
     {
         using var memory = CreateMemory();
