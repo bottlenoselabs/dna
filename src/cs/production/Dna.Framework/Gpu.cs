@@ -72,7 +72,7 @@ public static class Gpu
             return new Error(ErrorCode.NotInitialized, "Initialize the memory before the GPU."u8);
         }
 
-        if (!OperatingSystem.IsMacOSVersionAtLeast(MinimumMacOSVersion))
+        if (!OperatingSystem.IsMacOS() || MacOS.GetMajorVersion() < MinimumMacOSVersion)
         {
             return new Error(ErrorCode.NotSupported, "The GPU module needs macOS 27 or newer."u8);
         }
