@@ -1,6 +1,6 @@
 # Files and paths
 
-`File` reads and writes a file, such as a [recording of the input](input.md#recording-and-replaying). Shaders and fonts are still in the code. This page is how DNA will name the game's own files, with the asset pipeline. It's decided now so that everything that names a file follows it from the start.
+`File` reads and writes a file, such as a [recording of the input](input.md#recording-and-replaying), by the operating system's own path. `GameFolder` reads the game's own files, by a path in [one form for every operating system](#one-form-for-every-path). Shaders and fonts are still in the code; the asset pipeline will cook them into the game's folder.
 
 ## Reading and writing a file
 
@@ -25,7 +25,7 @@ if (written.IsError)
 - `Write` adds bytes at the end of what's written. `Read(destination, offset)` reads from anywhere in the file, and gives how many bytes it read: fewer than asked for at the end of the file. `GetSize` gives its size in bytes.
 - `File.Read(path, destination)` reads the start of a file, and `File.ReadAll(path, allocator, out block)` reads a whole file into a block from a memory allocator, which the game frees.
 - Close a file when it's done. When something fails, the result has the error, such as `ErrorCode.FileMissing`, or `Destroyed` for a file that isn't open.
-- For now, a path is the operating system's own, relative to the working directory. Paths in the form below, relative to the game's folder, come with the assets.
+- A path given to `File` is the operating system's own, relative to the working directory, such as one from the game's command line.
 
 ## One form for every path
 
@@ -47,6 +47,23 @@ The memory's call sites already follow this: the leak report names each file rel
 ## The game's folder
 
 The game's folder is the folder of its executable, which DNA asks the operating system for: `_NSGetExecutablePath` on macOS, `/proc/self/exe` on Linux and `GetModuleFileNameW` on Windows. It's never the working directory: a game started from Finder, Explorer or Steam has another one, and on Windows each drive has its own.
+
+A game started with `dotnet Game.dll` has `dotnet` as its executable. Then the game's folder is the folder of the first `.dll` on its command line. When that path is relative, it's relative to the working directory, so such a game mustn't change its working directory. `dotnet run` and a published game start the game's own executable, so this doesn't apply to them.
+
+```csharp
+var read = GameFolder.ReadAll("Shaders/Triangle.shader"u8, Memory.Allocator, out var block);
+if (read.IsError)
+{
+    Log.Write(LogLevel.Error, "No shader: {0}"u8, read.Error);
+    return;
+}
+
+Memory.Allocator.Free(block);
+```
+
+- `GameFolder.ReadAll(path, allocator, out block)` reads a whole file from the game's folder, and `GameFolder.Open(path)` opens one to read, like `File`'s.
+- A path that doesn't follow [the form](#one-form-for-every-path), such as `../secret.txt`, is `ErrorCode.NotParsed`, and a missing file `ErrorCode.FileMissing`.
+- DNA asks the operating system for the folder each time, and keeps nothing.
 
 ## Assets are named by their path
 
