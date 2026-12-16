@@ -58,7 +58,9 @@ There are no packages. Every project in `src/cs` gets `build/Dna.props` and `bui
 
 A game imports `build/Game/Sdk.props` at the top of its project file and `build/Game/Sdk.targets` at the bottom, as `examples/Triangle` does. They wrap `Microsoft.NET.Sdk`, reference DNA Framework, and turn on the game code rules. `examples/Directory.Build.props` and `examples/Directory.Build.targets` stop the examples from getting the settings twice.
 
-A game and DNA Framework can also be built with [Zero C#](https://onurgumus.github.io/zero-csharp/), from the same project files, with `-p:IsZeroCSharp=true`. They then wrap `ZeroCSharp.Sdk`, whose version is in the repository's `global.json`, in place of `Microsoft.NET.Sdk`, and the build goes to `artifacts/zero-cs`. `build/ZeroCSharp` has what Zero C# needs on top: .NET's implicit usings, which Zero C# turns off, stand-ins for attributes of .NET that Zero C# doesn't have, and in `Framework/` stand-ins that only DNA Framework uses: `Debugger`, which asks the operating system whether a native debugger is attached, and `AppContext`, which has no switches. Each stand-in is compiled only for Zero C#. Checks are turned on or off with Zero C#'s `--feature` instead, from `IsEnabledChecks`. This is work in progress: DNA Framework builds with Zero C#, and the games don't yet.
+A game and DNA Framework can also be built with [Zero C#](https://onurgumus.github.io/zero-csharp/), from the same project files, with `-p:IsZeroCSharp=true`. They then wrap `ZeroCSharp.Sdk`, whose version is in the repository's `global.json`, in place of `Microsoft.NET.Sdk`, and the build goes to `artifacts/zero-cs`. `build/ZeroCSharp` has what Zero C# needs on top: .NET's implicit usings, which Zero C# turns off, stand-ins for attributes of .NET that Zero C# doesn't have, and in `Framework/` stand-ins that only DNA Framework uses: `Debugger`, which asks the operating system whether a native debugger is attached, and `AppContext`, which has no switches. Each stand-in is compiled only for Zero C#. Checks are turned on or off with Zero C#'s `--feature` instead, from `IsEnabledChecks`. CA1305 is off for Zero C# only, because .NET's analyzer for it crashes on Zero C#'s library. This is work in progress: DNA Framework and the Triangle example build with Zero C# on macOS, and the other games don't yet.
+
+Native functions are called directly, not looked up when the game starts, with NativeAOT and with Zero C#. Each library DNA Framework calls is named once, in `Platform/NativeLibraries.cs`. For NativeAOT, `build/Framework.targets` lists each macOS library as `DirectPInvoke`. Zero C#'s linker can't read the libraries' descriptions in Xcode's SDK, so `build/ZeroCSharp/Apple` has stand-ins, `.tbd` files that list only the functions DNA Framework calls. Zero C# also keeps code for Linux in a build for macOS, so a function from `libc` must be in `libSystem.tbd` too. When you call a new native function, add it to the stand-in: `NativeLibraryTests` fails until you do.
 
 The game settings must never put Bottlenose Labs' name on other people's games: no company, authors, copyright, icon or file header by default. This repository sets its own in `src/cs/Directory.Build.props` and `.editorconfig`.
 
@@ -70,6 +72,10 @@ Rules in the build are how we keep code readable. They're warnings on your compu
 
 1. An analyzer that's built into .NET. Turn it on in `build/CodeAnalysis/CodeAnalysis.globalconfig`, as a `warning`.
 2. Our own, in `production/Dna.Analyzers`, so we have full control: `DnaReadability` rules for all C# code, and `DnaGame` rules for game code. Add it to `AnalyzerReleases.Unshipped.md` and [docs/rules.md](docs/rules.md). Never change or reuse a number that was released, because it's in people's `.editorconfig`.
+
+## Memory
+
+Keep data in DNA Framework's memory: its collections, such as `ArrayFixed<T>` and `HashMap<TKey, TValue>`, and its allocators. They're counted and checked, and they're freed with `Destroy()`. Static fields hold small things only, such as a count, a flag or a collection. A large struct in a static field, such as a buffer for hundreds of items, isn't allowed: Zero C# 0.25.0 compiles some writes to statics far into a type's static data to the wrong address, so the game crashes.
 
 ## Testing
 

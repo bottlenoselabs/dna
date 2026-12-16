@@ -6,7 +6,7 @@
   </PropertyGroup>
 
   <PropertyGroup Condition=" '$(_IsExecutable)' == 'true' AND '$(_IsWebAssembly)' != 'true' AND '$(Configuration)' == 'Release' ">
-    <PublishAot Condition=" '$(PublishAot)' == '' ">true</PublishAot>
+    <PublishAot Condition=" '$(PublishAot)' == '' AND '$(IsZeroCSharp)' != 'true' ">true</PublishAot>
     <OptimizationPreference Condition=" '$(OptimizationPreference)' == '' ">Speed</OptimizationPreference>
   </PropertyGroup>
 
