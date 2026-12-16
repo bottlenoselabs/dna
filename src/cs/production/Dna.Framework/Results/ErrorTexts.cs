@@ -88,12 +88,15 @@ internal static class ErrorTexts
 
     private static ErrorThreadTexts* GetCurrent()
     {
-        if (_current == 0)
+        unsafe
         {
-            _current = (nint)NativeMemory.AllocZeroed((nuint)sizeof(ErrorThreadTexts));
-        }
+            if (_current == 0)
+            {
+                _current = (nint)NativeMemory.AllocZeroed((nuint)sizeof(ErrorThreadTexts));
+            }
 
-        return (ErrorThreadTexts*)_current;
+            return (ErrorThreadTexts*)_current;
+        }
     }
 
     private static ref ErrorTextEntry GetEntry(ErrorThreadTexts* texts, long sequence)

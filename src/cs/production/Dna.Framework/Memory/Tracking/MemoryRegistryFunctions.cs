@@ -271,12 +271,15 @@ internal static class MemoryRegistryFunctions
 
     private static byte* ReserveMetadata(nuint size)
     {
-        var address = (byte*)NativeMemory.AllocZeroed(size);
-        if (address == null)
+        unsafe
         {
-            Environment.FailFast(NoMemoryForRecords);
-        }
+            var address = (byte*)NativeMemory.AllocZeroed(size);
+            if (address == null)
+            {
+                Environment.FailFast(NoMemoryForRecords);
+            }
 
-        return address;
+            return address;
+        }
     }
 }

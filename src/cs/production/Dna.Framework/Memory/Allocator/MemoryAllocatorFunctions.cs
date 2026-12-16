@@ -64,29 +64,32 @@ internal static class MemoryAllocatorFunctions
         nuint alignment,
         int callSite)
     {
-        if (!MemoryRegistryFunctions.IsAlive(sourceHandle))
+        unsafe
         {
-            return null;
-        }
+            if (!MemoryRegistryFunctions.IsAlive(sourceHandle))
+            {
+                return null;
+            }
 
-        var address = AllocateAligned(size, alignment);
-        if (address == null)
-        {
-            return null;
-        }
+            var address = AllocateAligned(size, alignment);
+            if (address == null)
+            {
+                return null;
+            }
 
-        NativeMemory.Clear(address, size);
-        ref var source = ref MemoryRegistryFunctions.GetAllocator(sourceHandle);
-        AddAllocated(ref source, (long)size);
-        _ = Interlocked.Add(ref source.CapacityBytes, (long)size);
-        GetBudget(ref source).Add((long)size);
-        if (Checks.IsEnabled)
-        {
-            Track(sourceHandle.Id, address, callSite);
-        }
+            NativeMemory.Clear(address, size);
+            ref var source = ref MemoryRegistryFunctions.GetAllocator(sourceHandle);
+            AddAllocated(ref source, (long)size);
+            _ = Interlocked.Add(ref source.CapacityBytes, (long)size);
+            GetBudget(ref source).Add((long)size);
+            if (Checks.IsEnabled)
+            {
+                Track(sourceHandle.Id, address, callSite);
+            }
 
-        Record(ref source, sourceHandle.Id, MemoryEventKind.Allocate, (long)size, callSite);
-        return address;
+            Record(ref source, sourceHandle.Id, MemoryEventKind.Allocate, (long)size, callSite);
+            return address;
+        }
     }
 
     public static byte* ReallocateFrom(
@@ -97,40 +100,43 @@ internal static class MemoryAllocatorFunctions
         nuint alignment,
         int callSite)
     {
-        ref var source = ref MemoryRegistryFunctions.GetAllocator(sourceHandle);
-        if (Checks.IsEnabled && !Untrack(sourceHandle.Id, address))
+        unsafe
         {
-            Checks.Fail("A block was given to the allocator '{0}' to grow that it isn't lending: it was given back already, or it's from another allocator."u8, source.Name);
-            return null;
-        }
-
-        var moved = ReallocateAligned(address, oldSize, size, alignment);
-        if (moved == null)
-        {
-            if (Checks.IsEnabled)
+            ref var source = ref MemoryRegistryFunctions.GetAllocator(sourceHandle);
+            if (Checks.IsEnabled && !Untrack(sourceHandle.Id, address))
             {
-                Track(sourceHandle.Id, address, callSite);
+                Checks.Fail("A block was given to the allocator '{0}' to grow that it isn't lending: it was given back already, or it's from another allocator."u8, source.Name);
+                return null;
             }
 
-            return null;
-        }
+            var moved = ReallocateAligned(address, oldSize, size, alignment);
+            if (moved == null)
+            {
+                if (Checks.IsEnabled)
+                {
+                    Track(sourceHandle.Id, address, callSite);
+                }
 
-        if (size > oldSize)
-        {
-            NativeMemory.Clear(moved + oldSize, size - oldSize);
-        }
+                return null;
+            }
 
-        var change = (long)size - (long)oldSize;
-        _ = Interlocked.Add(ref source.AllocatedBytes, change);
-        _ = Interlocked.Add(ref source.CapacityBytes, change);
-        GetBudget(ref source).Add(change);
-        if (Checks.IsEnabled)
-        {
-            Track(sourceHandle.Id, moved, callSite);
-        }
+            if (size > oldSize)
+            {
+                NativeMemory.Clear(moved + oldSize, size - oldSize);
+            }
 
-        Record(ref source, sourceHandle.Id, MemoryEventKind.Allocate, (long)size, callSite);
-        return moved;
+            var change = (long)size - (long)oldSize;
+            _ = Interlocked.Add(ref source.AllocatedBytes, change);
+            _ = Interlocked.Add(ref source.CapacityBytes, change);
+            GetBudget(ref source).Add(change);
+            if (Checks.IsEnabled)
+            {
+                Track(sourceHandle.Id, moved, callSite);
+            }
+
+            Record(ref source, sourceHandle.Id, MemoryEventKind.Allocate, (long)size, callSite);
+            return moved;
+        }
     }
 
     public static bool FreeFrom(
@@ -139,29 +145,32 @@ internal static class MemoryAllocatorFunctions
         nuint size,
         int callSite)
     {
-        if (!MemoryRegistryFunctions.IsAlive(sourceHandle))
+        unsafe
         {
+            if (!MemoryRegistryFunctions.IsAlive(sourceHandle))
+            {
+                FreeAligned(address);
+                return true;
+            }
+
+            ref var source = ref MemoryRegistryFunctions.GetAllocator(sourceHandle);
+            if (Checks.IsEnabled && !Untrack(sourceHandle.Id, address))
+            {
+                return false;
+            }
+
+            if (Checks.IsEnabled)
+            {
+                NativeMemory.Fill(address, size, FreedPattern);
+            }
+
             FreeAligned(address);
+            AddFreed(ref source, (long)size);
+            _ = Interlocked.Add(ref source.CapacityBytes, -(long)size);
+            GetBudget(ref source).Add(-(long)size);
+            Record(ref source, sourceHandle.Id, MemoryEventKind.Free, (long)size, callSite);
             return true;
         }
-
-        ref var source = ref MemoryRegistryFunctions.GetAllocator(sourceHandle);
-        if (Checks.IsEnabled && !Untrack(sourceHandle.Id, address))
-        {
-            return false;
-        }
-
-        if (Checks.IsEnabled)
-        {
-            NativeMemory.Fill(address, size, FreedPattern);
-        }
-
-        FreeAligned(address);
-        AddFreed(ref source, (long)size);
-        _ = Interlocked.Add(ref source.CapacityBytes, -(long)size);
-        GetBudget(ref source).Add(-(long)size);
-        Record(ref source, sourceHandle.Id, MemoryEventKind.Free, (long)size, callSite);
-        return true;
     }
 
     public static bool IsValidRequest(int size, int alignment)
@@ -302,15 +311,18 @@ internal static class MemoryAllocatorFunctions
 
     private static byte* AllocateAligned(nuint size, nuint alignment)
     {
-        var raw = (byte*)NativeMemory.Alloc(GetUnalignedSize(size, alignment));
-        if (raw == null)
+        unsafe
         {
-            return null;
-        }
+            var raw = (byte*)NativeMemory.Alloc(GetUnalignedSize(size, alignment));
+            if (raw == null)
+            {
+                return null;
+            }
 
-        var aligned = Align(raw, alignment);
-        SetOffset(aligned, raw);
-        return aligned;
+            var aligned = Align(raw, alignment);
+            SetOffset(aligned, raw);
+            return aligned;
+        }
     }
 
     private static byte* ReallocateAligned(
@@ -342,7 +354,10 @@ internal static class MemoryAllocatorFunctions
 
     private static void FreeAligned(byte* address)
     {
-        NativeMemory.Free(address - GetOffset(address));
+        unsafe
+        {
+            NativeMemory.Free(address - GetOffset(address));
+        }
     }
 
     private static nuint GetUnalignedSize(nuint size, nuint alignment)

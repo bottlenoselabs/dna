@@ -14,7 +14,10 @@ internal readonly struct MemoryCallSiteCounts
 
     public static MemoryCallSiteCounts Create()
     {
-        return new MemoryCallSiteCounts((int*)NativeMemory.AllocZeroed(MemoryCallSites.MaximumCount, sizeof(int)));
+        unsafe
+        {
+            return new MemoryCallSiteCounts((int*)NativeMemory.AllocZeroed(MemoryCallSites.MaximumCount, sizeof(int)));
+        }
     }
 
     public void Add(int callSite)
@@ -50,6 +53,9 @@ internal readonly struct MemoryCallSiteCounts
 
     public void Destroy()
     {
-        NativeMemory.Free(_counts);
+        unsafe
+        {
+            NativeMemory.Free(_counts);
+        }
     }
 }

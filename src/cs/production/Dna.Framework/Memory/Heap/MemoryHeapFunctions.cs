@@ -24,21 +24,24 @@ internal static class MemoryHeapFunctions
         nuint size,
         nuint alignment)
     {
-        var chunkSize = GetChunkSize(size);
-        state.Lock.Enter();
-        var payload = TakeChunk(ref state, chunkSize, alignment);
-        if (payload == null && AddRegion(ref state))
+        unsafe
         {
-            payload = TakeChunk(ref state, chunkSize, alignment);
-        }
+            var chunkSize = GetChunkSize(size);
+            state.Lock.Enter();
+            var payload = TakeChunk(ref state, chunkSize, alignment);
+            if (payload == null && AddRegion(ref state))
+            {
+                payload = TakeChunk(ref state, chunkSize, alignment);
+            }
 
-        state.Lock.Exit();
-        if (payload != null)
-        {
-            NativeMemory.Clear(payload, size);
-        }
+            state.Lock.Exit();
+            if (payload != null)
+            {
+                NativeMemory.Clear(payload, size);
+            }
 
-        return payload;
+            return payload;
+        }
     }
 
     public static void Free(ref MemoryAllocatorState state, byte* payload)

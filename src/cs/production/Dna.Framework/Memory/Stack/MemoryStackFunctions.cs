@@ -109,9 +109,12 @@ internal static class MemoryStackFunctions
 
     private static void Fill(byte* start, nuint length)
     {
-        if (Checks.IsEnabled && length > 0)
+        unsafe
         {
-            NativeMemory.Fill(start, length, MemoryAllocatorFunctions.FreedPattern);
+            if (Checks.IsEnabled && length > 0)
+            {
+                NativeMemory.Fill(start, length, MemoryAllocatorFunctions.FreedPattern);
+            }
         }
     }
 }
