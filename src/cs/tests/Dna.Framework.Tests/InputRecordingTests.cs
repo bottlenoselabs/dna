@@ -124,6 +124,76 @@ public sealed class InputRecordingTests : IDisposable
         Assert.Equal(Key.Space, inputEvent.Key);
     }
 
+    [Fact]
+    public void ARecordingHasEachFramesStateHash()
+    {
+        Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+
+        Assert.Equal(0, Game.Run<HashedGame>(CreateRecordOptions()));
+
+        var lines = System.IO.File.ReadAllLines(_path);
+        var states = lines.Where(line => line.Contains(" State ", StringComparison.Ordinal)).ToArray();
+        Assert.Equal(["1 ", "2 ", "3 ", "4 ", "5 "], states.Select(line => line[..2]));
+        Assert.Equal(5, states.Distinct().Count());
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void AReplayOfTheSameGameHasTheSameStates()
+    {
+        Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        Assert.Equal(0, Game.Run<HashedGame>(CreateRecordOptions()));
+
+        Assert.Equal(0, Game.Run<HashedGame>(CreateReplayOptions()));
+
+        Assert.Equal(5, HashedGame.FrameCount);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void AReplayStopsWithAnErrorWhereTheStateDiffers()
+    {
+        Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        Assert.Equal(0, Game.Run<HashedGame>(CreateRecordOptions()));
+        HashedGame.DifferentFrame = 3;
+
+        var exitCode = Game.Run<HashedGame>(CreateReplayOptions());
+        HashedGame.DifferentFrame = 0;
+
+        Assert.Equal(1, exitCode);
+        Assert.Equal(3, HashedGame.FrameCount);
+        var message = Assert.Single(LogMessages.Messages);
+        Assert.Contains("The replay stops at frame 3, because the game's state differs", message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AReplayStopsWithAnErrorWhenTheGameHashesNoState()
+    {
+        Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        Assert.Equal(0, Game.Run<HashedGame>(CreateRecordOptions()));
+        HashedGame.IsHashing = false;
+
+        var exitCode = Game.Run<HashedGame>(CreateReplayOptions());
+        HashedGame.IsHashing = true;
+
+        Assert.Equal(1, exitCode);
+        Assert.Equal(1, HashedGame.FrameCount);
+        var message = Assert.Single(LogMessages.Messages);
+        Assert.Contains("The replay stops at frame 1, because the game added nothing", message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AReplayWithoutStatesIsntChecked()
+    {
+        Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        System.IO.File.WriteAllText(_path, "5 Time 0.01\n");
+
+        Assert.Equal(0, Game.Run<HashedGame>(CreateReplayOptions()));
+
+        Assert.Equal(5, HashedGame.FrameCount);
+        Assert.Empty(LogMessages.Messages);
+    }
+
     [Theory]
     [InlineData("1 Time 0.5\n2 Jump\n", "Line 2 ")]
     [InlineData("2 KeyDown A\n1 KeyUp A\n", "Line 2 ")]
@@ -174,6 +244,36 @@ public sealed class InputRecordingTests : IDisposable
         };
 
         AssertCantStart(gameOptions, "couldn't be created");
+    }
+
+    private GameOptions CreateRecordOptions()
+    {
+        return new GameOptions
+        {
+            HasWindow = false,
+            Width = 16,
+            Height = 16,
+            Automation = new GameAutomationOptions
+            {
+                FrameTime = TimeSpan.FromMilliseconds(10),
+                FrameCount = 5,
+                RecordInput = Encoding.UTF8.GetBytes(_path)
+            }
+        };
+    }
+
+    private GameOptions CreateReplayOptions()
+    {
+        return new GameOptions
+        {
+            HasWindow = false,
+            Width = 16,
+            Height = 16,
+            Automation = new GameAutomationOptions
+            {
+                ReplayInput = Encoding.UTF8.GetBytes(_path)
+            }
+        };
     }
 
     private static ErrorCode InitializeGpuAlone()

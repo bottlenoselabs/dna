@@ -8,6 +8,8 @@ internal struct InputReplay
     private MemoryBlock _text;
     private bool _isAlive;
     private int _position;
+    private long _stateFrame;
+    private ulong _stateHash;
     private Vector2 _mousePosition;
 
     public readonly bool IsAlive => _isAlive;
@@ -43,7 +45,7 @@ internal struct InputReplay
         {
             var line = GetLine(text, _position, out var next);
             var mousePosition = _mousePosition;
-            var kind = InputText.ReadLine(line, ref mousePosition, out var lineFrame, out var lineTime, out var inputEvent);
+            var kind = InputText.ReadLine(line, ref mousePosition, out var lineFrame, out var lineTime, out var lineStateHash, out var inputEvent);
             if (kind != InputTextLine.Empty && lineFrame > frame)
             {
                 return;
@@ -55,11 +57,22 @@ internal struct InputReplay
             {
                 elapsedTime = lineTime;
             }
+            else if (kind == InputTextLine.State)
+            {
+                _stateFrame = lineFrame;
+                _stateHash = lineStateHash;
+            }
             else if (kind == InputTextLine.Event)
             {
                 Input.Replay(inputEvent);
             }
         }
+    }
+
+    public readonly bool TryGetStateHash(long frame, out ulong stateHash)
+    {
+        stateHash = _stateHash;
+        return _stateFrame == frame && frame != 0;
     }
 
     public void Destroy()
@@ -81,10 +94,10 @@ internal struct InputReplay
         {
             lineNumber++;
             var line = GetLine(text, position, out position);
-            var kind = InputText.ReadLine(line, ref mousePosition, out var frame, out _, out _);
+            var kind = InputText.ReadLine(line, ref mousePosition, out var frame, out _, out _, out _);
             if (kind == InputTextLine.Damaged)
             {
-                return Error.Create(ErrorCode.NotParsed, "Line {0} of the input recording '{1}' isn't a frame's time or input event: '{2}'."u8, lineNumber, path, line);
+                return Error.Create(ErrorCode.NotParsed, "Line {0} of the input recording '{1}' isn't a frame's time, state or input event: '{2}'."u8, lineNumber, path, line);
             }
 
             if (kind != InputTextLine.Empty && frame < frameCount)

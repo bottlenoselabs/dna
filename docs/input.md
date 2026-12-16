@@ -118,9 +118,11 @@ A recording is text, so people and AI tools can read and write it too. Each line
 3 Time 0.0172413
 3 KeyUp W
 3 MouseWheel 0 1.5
+3 State 5f1d3a0c9b2e7d48
 ```
 
 - `Time` is the frame's `ElapsedTime`, in seconds.
+- `State` is the hash of the game's state at the end of the frame, in 16 hexadecimal digits. See [Checking that a replay plays the same](#checking-that-a-replay-plays-the-same).
 - An event is its `InputEventType`, then its `Key` or `MouseButton`, by name. `MouseMove` has the position, then the movement, and `MouseWheel` has the wheel's turn.
 - The other events have the mouse's position at the end, but only if it changed without a `MouseMove`. Otherwise the mouse is where the last `MouseMove` put it, or at 0, 0.
 - Lines go in the order of their frames. Blank lines and lines that start with `#` are skipped.
@@ -128,3 +130,18 @@ A recording is text, so people and AI tools can read and write it too. Each line
 While it replays, the game gets the recording's events in their frames, and nothing else: the player's input and pushed events are ignored. Each frame with a `Time` gets that `ElapsedTime`. A frame without one gets its usual time, so a written replay can leave them out. After the recording's last frame, `BeginFrame` returns `false`, as if the player closed the window, and the game ends as usual. A replay that can't be read stops the game before it starts, and the [log](logging.md) says which line is wrong.
 
 A replay plays the same as the recording only if the game does the same with the same input and times. Random numbers, for one, have to come from the same seed. A game can also record while it replays, to compare the two files.
+
+### Checking that a replay plays the same
+
+A game can say what its state is, so that a replay checks it. In each frame, it adds the values that matter to the frame's state hash:
+
+```csharp
+frame.AddToStateHash(clock.StepCount);
+frame.AddToStateHash(planet.Ice);
+frame.AddToStateHash(camera.LookingAt);
+frame.End();
+```
+
+`AddToStateHash` takes a value or a span of values of any unmanaged type, and hashes their bytes. Add whole numbers, floats and vectors, not structs with gaps between their fields, whose bytes can differ when their values don't. While the game records, each frame's hash is written as a `State` line. While it replays, the game's hash is compared with the recording's at the end of each frame. If they differ, or if the game added nothing, the [log](logging.md) says which frame, `BeginFrame` returns `false`, and `Game.Run` returns 1 so that a test or a CI job fails. A recording without `State` lines, such as a written one, isn't checked.
+
+When the game isn't recording or replaying, `AddToStateHash` does nothing, so it costs almost nothing to leave in.

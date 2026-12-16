@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal struct InputRecording
 {
-    private const int FrameLength = InputText.MaximumLineLength * (InputQueue.Capacity + 1);
+    private const int FrameLength = InputText.MaximumLineLength * (InputQueue.Capacity + 2);
     private const int BufferLength = FrameLength * 2;
 
     private MemoryBlock _buffer;
@@ -54,6 +54,11 @@ internal struct InputRecording
     public void WriteEvent(in InputEvent inputEvent)
     {
         _length += InputText.WriteEvent(_frame, inputEvent, ref _mousePosition, _buffer.Bytes[_length..]);
+    }
+
+    public void WriteState(ulong stateHash)
+    {
+        _length += InputText.WriteState(_frame, stateHash, _buffer.Bytes[_length..]);
     }
 
     public bool Destroy()

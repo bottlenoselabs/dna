@@ -10,4 +10,18 @@ internal struct GameFrameState
     public GpuCommands Commands;
     public GpuSwapchainFrame SwapchainFrame;
     public GpuTexture RenderTarget;
+    public ulong StateHash;
+    public bool IsStateHashed;
+    public bool IsStateChecked;
+
+    public void AddToStateHash(ReadOnlySpan<byte> bytes)
+    {
+        if (!IsStateChecked)
+        {
+            return;
+        }
+
+        StateHash = GameStateHash.Add(IsStateHashed ? StateHash : GameStateHash.Empty, bytes);
+        IsStateHashed = true;
+    }
 }
