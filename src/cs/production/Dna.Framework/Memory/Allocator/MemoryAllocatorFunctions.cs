@@ -9,7 +9,7 @@ internal static class MemoryAllocatorFunctions
 {
     public const byte FreedPattern = 0xDD;
 
-    public static readonly int MaximumAlignment = Environment.SystemPageSize;
+    public static readonly int MaximumAlignment = CpuMemoryInfo.Current.PageSize;
 
     private const int LeakTextLength = 2048;
 

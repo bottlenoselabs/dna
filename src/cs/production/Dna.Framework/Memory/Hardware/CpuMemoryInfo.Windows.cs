@@ -21,6 +21,17 @@ public partial struct CpuMemoryInfo
         return (long)GetMemoryStatus().AvailPhys;
     }
 
+    private static int GetPageSizeOnWindows()
+    {
+        SystemInfo info;
+        unsafe
+        {
+            GetSystemInfo(&info);
+        }
+
+        return (int)info.PageSize;
+    }
+
     private static MemoryStatusEx GetMemoryStatus()
     {
         var status = new MemoryStatusEx { Length = (uint)sizeof(MemoryStatusEx) };
@@ -32,6 +43,9 @@ public partial struct CpuMemoryInfo
 
     [LibraryImport("kernel32.dll", EntryPoint = "GetLargePageMinimum")]
     private static safe partial nuint GetLargePageMinimum();
+
+    [LibraryImport("kernel32.dll", EntryPoint = "GetSystemInfo")]
+    private static unsafe partial void GetSystemInfo(SystemInfo* info);
 
     [LibraryImport("kernel32.dll", EntryPoint = "GlobalMemoryStatusEx")]
     private static unsafe partial int GlobalMemoryStatusEx(MemoryStatusEx* status);
