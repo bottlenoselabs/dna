@@ -30,7 +30,7 @@ src/cs/
       Game.cs, Game/         Running a game on its own thread, and its frames and clock. See docs/game.md and docs/time.md
       Input.cs, Input/       The keyboard and the mouse. See docs/input.md
       Memory.cs, Memory/     Memory, and UTF-8 strings
-      Thread.cs, Thread/     The operating system's threads: starting, joining, sleeping and waiting for a lock
+      Thread.cs, Threading/  The operating system's threads: starting, joining, sleeping and waiting for a lock
       Collections/           Collections. See docs/collections.md
       Logs/                  The log. See docs/logging.md
       Platform.cs, Platform/ Windows, and the operating system's other services
