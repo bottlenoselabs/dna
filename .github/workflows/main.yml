@@ -26,3 +26,26 @@ jobs:
     with:
       path: "./src/cs"
       runs-on: ${{ github.event_name == 'pull_request' && '["windows-latest", "ubuntu-latest"]' || '["windows-latest", "ubuntu-latest", "macos-latest"]' }}
+
+  zero-csharp-job:
+    name: "Zero C#: macos-latest"
+    runs-on: macos-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+
+      - name: "Clone Git repository"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: "Set up .NET"
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: "global.json"
+
+      - name: "Build the Triangle in Debug"
+        run: dotnet build ./src/cs/examples/Triangle --nologo --verbosity minimal --configuration Debug -p:IsZeroCSharp=true
+
+      - name: "Build the Triangle in Release"
+        run: dotnet build ./src/cs/examples/Triangle --nologo --verbosity minimal --configuration Release -p:IsZeroCSharp=true
