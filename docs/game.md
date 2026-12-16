@@ -109,6 +109,17 @@ return Game.Run<MyGame>(gameOptions);
 - With `FrameCount`, `BeginFrame` returns `false` after that many frames, as it does when the player closes the window. The game then ends as usual.
 - Both are 0 by default: real time, and no limit. Below 0, the game doesn't start.
 
+Every game also reads them from its command line, so a test, CI or a tool can run any game this way without changing it:
+
+```bash
+./MyGame --no-window --frames 600 --frame-time 0.0166667
+```
+
+- `--no-window` runs the game [without a window](#without-a-window), at the size of `GameOptions.Width` and `Height`.
+- `--frames` is the number of frames to run, as `FrameCount`.
+- `--frame-time` is each frame's time in seconds, as `FrameTime`, such as `0.0166667` for a sixtieth of a second. Digits after the seventh decimal place are left out.
+- They win over `GameOptions`, and each one can also be written as `--frames=600`. A value that isn't a number of 0 or more stops the game before it starts, with an error. The game can use the command line's other arguments as it likes.
+
 ## Frame memory
 
 `Memory.Frame` is memory for one frame. There's nothing to free:
