@@ -26,3 +26,52 @@ jobs:
     with:
       path: "./src/cs"
       runs-on: ${{ github.event_name == 'pull_request' && '["windows-latest", "ubuntu-latest"]' || '["windows-latest", "ubuntu-latest", "macos-latest"]' }}
+
+  zero-csharp-job:
+    name: "Zero C#: macos-latest"
+    runs-on: macos-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+
+      - name: "Clone Git repository"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: "Set up .NET"
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: "global.json"
+
+      - name: "Build the Triangle in Debug"
+        run: dotnet build ./src/cs/examples/Triangle --nologo --verbosity minimal --configuration Debug -p:IsZeroCSharp=true
+
+      - name: "Build the Triangle in Release"
+        run: dotnet build ./src/cs/examples/Triangle --nologo --verbosity minimal --configuration Release -p:IsZeroCSharp=true
+
+      - name: "Run the Triangle without a GPU"
+        run: |
+          status=0
+          for configuration in debug release; do
+            program="artifacts/zero-cs/bin/Examples.Triangle/$configuration/Examples.Triangle"
+            exit_code=0
+            output=$(perl -e 'alarm 60; exec @ARGV' "$program" 2>&1) || exit_code=$?
+            echo "== $configuration: exit code $exit_code"
+            echo "$output"
+            expected="error: The game couldn't start: The GPU module needs macOS 27 or newer\.|error: The game couldn't start: This GPU doesn't support Metal 4\."
+            if [[ "$exit_code" != "1" ]]; then
+              echo "::error::The $configuration Triangle should end with exit code 1 when there's no GPU, and ended with $exit_code."
+              status=1
+            fi
+            if ! grep -qE "$expected" <<< "$output"; then
+              echo "::error::The $configuration Triangle didn't say that there's no GPU it can use."
+              status=1
+            fi
+            problems=$(grep -E " (warning|error|critical): |^leak: " <<< "$output" | grep -vE "$expected" || true)
+            if [[ -n "$problems" ]]; then
+              echo "::error::The $configuration Triangle wrote problems besides the missing GPU: $problems"
+              status=1
+            fi
+          done
+          exit $status

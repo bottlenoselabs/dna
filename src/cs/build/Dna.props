@@ -10,9 +10,13 @@
   </PropertyGroup>
 
   <PropertyGroup>
+    <_IsRoslynProject Condition=" $(MSBuildProjectName.EndsWith('Analyzers')) OR $(MSBuildProjectName.EndsWith('CodeFixes')) OR $(MSBuildProjectName.EndsWith('Generators')) ">true</_IsRoslynProject>
+  </PropertyGroup>
+
+  <PropertyGroup>
     <UseArtifactsOutput>true</UseArtifactsOutput>
     <ArtifactsPath>$(_DnaRootPath)/artifacts</ArtifactsPath>
-    <ArtifactsPath Condition=" '$(IsZeroCSharp)' == 'true' ">$(_DnaRootPath)/artifacts/zero-cs</ArtifactsPath>
+    <ArtifactsPath Condition=" '$(IsZeroCSharp)' == 'true' AND '$(_IsRoslynProject)' != 'true' ">$(_DnaRootPath)/artifacts/zero-cs</ArtifactsPath>
     <DefaultItemExcludes>$(DefaultItemExcludes);artifacts/**</DefaultItemExcludes>
   </PropertyGroup>
 
