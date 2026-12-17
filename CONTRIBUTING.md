@@ -19,7 +19,7 @@ src/cs/
     Dna.props, Dna.targets   Imported before and after each project file
     Framework.targets        DNA Framework's settings, and its source generator, for projects that use it
     Analyzers.targets        DNA's analyzers, as project references
-    Assetyard/               Cooking a project's assets with Assetyard when it's built
+    Assetyard/               Naming a project's cooked assets, and cooking them when it's published
     CodeAnalysis/            .NET's analyzers and code style rules
     Compilation/             NativeAOT for Release, for x64 CPUs with AVX2
     Game/                    A game's Sdk.props and Sdk.targets, settings and platform packaging
@@ -50,7 +50,7 @@ src/cs/
   examples/Sprite/           A picture that moves with the keyboard
   examples/Triangle/         A triangle in a window
   games/Planet/              A miniature planet, the game that shows what DNA needs next
-  tools/Assetyard/           The asset pipeline, which cooks assets when a game is built. See docs/assets.md
+  tools/Assetyard/           The asset pipeline, which cooks assets. See docs/assets.md
   tests/                     Unit tests, one project for each project they test
 ```
 
@@ -66,7 +66,7 @@ A game imports `build/Game/Sdk.props` at the top of its project file and `build/
 
 A game and DNA Framework can also be built with [Zero C#](https://onurgumus.github.io/zero-csharp/), from the same project files, with `-p:IsZeroCSharp=true`. They then wrap `ZeroCSharp.Sdk`, whose version is in the repository's `global.json`, in place of `Microsoft.NET.Sdk`, and the build goes to `artifacts/zero-cs`. `build/ZeroCSharp` has what Zero C# needs on top: .NET's implicit usings, which Zero C# turns off, stand-ins for attributes of .NET that Zero C# doesn't have, and in `Framework/` stand-ins that only DNA Framework uses: `Debugger`, which asks the operating system whether a native debugger is attached, and `AppContext`, which has no switches. .NET functions that Zero C#'s types lack are added to them with extension blocks, so a game calls them the same way: `float.Lerp` and `Rune.DecodeFromUtf8`. They give the same results as .NET's, to the bit: `float.Lerp` rounds once, as .NET's does with a fused multiply-add. In `Windows/`, a game for Windows gets `fabsf`, the C function that Zero C#'s `Math.Abs(float)` calls and Windows' C library doesn't have. Without it, the linker takes `fabsf` from Visual Studio's C++ library, if it finds one, and fails. Each stand-in is compiled only for Zero C#. Zero C#'s SDK doesn't pass `InterceptorsNamespaces` to bflat, so `ZeroCSharp.targets` gives it DNA's namespace as a compiler feature, for the interceptors that count memory by call site. Checks are turned on or off with Zero C#'s `--feature` instead, from `IsEnabledChecks`. CA1305 is off for Zero C# only, because .NET's analyzer for it crashes on Zero C#'s library. This is work in progress: DNA Framework and the Triangle example build with Zero C# on macOS. On Windows with Vulkan, so do the other examples and the Planet game. CI doesn't build with Zero C#, because it has no Mac and its Windows runners have no Vulkan driver: test it on a Mac before you push, as [below](#on-a-mac). Zero C# can't run the tests, so they run with .NET only.
 
-Assets are cooked by Assetyard, a tool in `src/cs/tools/Assetyard`. `build/Assetyard/Assetyard.targets` builds it and runs it before each project that has an `Assets/Raw` folder is built, for the build's `GpuApi`, and copies what it cooked to the project's output. Tools such as Assetyard are .NET programs that run on the computer that builds, so they don't get the game settings, DNA Framework or Zero C#. Its `Shaders/Dna.slang` is what every shader includes. CI's Vulkan job downloads a pinned `slangc` with `.github/scripts/install-slang.sh`. See [Assets](docs/assets.md) and [Shaders](docs/gpu.md#shaders).
+Assets are cooked by Assetyard, a tool in `src/cs/tools/Assetyard`. Building a project doesn't cook its assets: you run Assetyard, and later DNA Engine's editor will. For each project that has an `Assets/Raw` folder, `build/Assetyard/Assetyard.targets` writes the cooked folder's path to `CookedAssets.txt` in the project's output when it's built. When it's published, with .NET, NativeAOT or Zero C#, it builds Assetyard, cooks for the build's `GpuApi`, and copies what it cooked next to the executable. CI cooks everything in `src/cs` before it builds. Tools such as Assetyard are .NET programs that run on the computer that builds, so they don't get the game settings, DNA Framework or Zero C#. Its `Shaders/Dna.slang` is what every shader includes. CI's Vulkan job downloads a pinned `slangc` with `.github/scripts/install-slang.sh`. See [Assets](docs/assets.md) and [Shaders](docs/gpu.md#shaders).
 
 Native functions are called directly, not looked up when the game starts, with NativeAOT and with Zero C#. Each library DNA Framework calls is named once, in `Platform/NativeLibraries.cs`. For NativeAOT, `build/Framework.targets` lists each macOS library as `DirectPInvoke`. Zero C#'s linker can't read the libraries' descriptions in Xcode's SDK, so `build/ZeroCSharp/Apple` has stand-ins, `.tbd` files that list only the functions DNA Framework calls. Zero C# also keeps code for Linux in a build for macOS, so a function from `libc` must be in `libSystem.tbd` too. When you call a new native function, add it to the stand-in: `NativeLibraryTests` fails until you do. On Windows, Zero C# binds each library in `ZeroDllImports` in `build/ZeroCSharp/ZeroCSharp.targets` with the import library bflat brings, and links Vulkan's loader with `vulkan-1.lib` from the Vulkan SDK, as NativeAOT does. A function from a library that isn't listed fails to compile, so `NativeLibraryTests` fails until a new library is added there too.
 
@@ -86,6 +86,12 @@ Rules in the build are how we keep code readable. They're warnings on your compu
 Keep data in DNA Framework's memory: its collections, such as `ArrayFixed<T>` and `HashMap<TKey, TValue>`, and its allocators. They're counted and checked, and they're freed with `Destroy()`. Static fields hold small things only, such as a count, a flag or a collection. A large struct in a static field, such as a buffer for hundreds of items, isn't allowed: Zero C# 0.25.0 compiles some writes to statics far into a type's static data to the wrong address, so the game crashes.
 
 ## Testing
+
+The tests read cooked shaders, so cook the assets first, from `src/cs`, and again after you change one. Cook for the `GpuApi` you test with, such as `--gpu-api Vulkan` for `-p:GpuApi=Vulkan`:
+
+```bash
+dotnet run --project tools/Assetyard -- cook
+```
 
 While you work, run only the tests for what you change, from `src/cs`: one test project, or some of its classes:
 
@@ -109,6 +115,7 @@ CI (`.github/workflows/main.yml`) runs on Windows and Linux for every pull reque
 CI also plays every example and the Planet game, built without a GPU, on Windows and Linux. `.github/scripts/play-test.sh` runs each one for 600 frames of a sixtieth of a second without a window, records its input and replays it. It fails if a replay's [state](docs/input.md#checking-that-a-replay-plays-the-same) differs from its recording's, if the game doesn't end with exit code 0, or if it logs a warning, an error or memory it never freed. CI then publishes the Planet with NativeAOT and replays a recording from its .NET build, which fails if their math rounds differently. To play one the same way:
 
 ```bash
+dotnet run --project src/cs/tools/Assetyard -- cook src/cs/examples/Triangle --gpu-api None
 dotnet build src/cs/examples/Triangle -c Release -p:GpuApi=None
 .github/scripts/play-test.sh Triangle dotnet artifacts/bin/Examples.Triangle/release/Examples.Triangle.dll
 ```
@@ -118,6 +125,7 @@ dotnet build src/cs/examples/Triangle -c Release -p:GpuApi=None
 CI has no Mac, so before you push, test on one what CI would have, from the repository's root: everything, as above, with Metal, which is the default there, then:
 
 ```bash
+dotnet run --project src/cs/tools/Assetyard -- cook src/cs --gpu-api None
 dotnet build src/cs/examples/Triangle -c Release -p:GpuApi=None
 .github/scripts/play-test.sh Triangle dotnet artifacts/bin/Examples.Triangle/release/Examples.Triangle.dll
 .github/scripts/stop-test.sh Triangle dotnet artifacts/bin/Examples.Triangle/release/Examples.Triangle.dll

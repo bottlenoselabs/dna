@@ -12,13 +12,16 @@ DNA isn't a package you install. You clone or fork the repository and build your
 
 ## Run the triangle
 
-Clone the repository and run the triangle example:
+Clone the repository, cook the triangle's shader with [Assetyard](assets.md), and run the triangle example:
 
 ```bash
 git clone https://github.com/bottlenoselabs/dna.git
 cd dna
+dotnet run --project src/cs/tools/Assetyard -- cook src/cs/examples/Triangle
 dotnet run --project src/cs/examples/Triangle
 ```
+
+Building a game doesn't cook its assets: run `cook` again after you change one, or keep `watch` running instead, and the game [reloads what it cooks](assets.md#watching-while-a-game-runs).
 
 A window opens with a triangle in red, green and blue. Close it or press Escape to quit.
 

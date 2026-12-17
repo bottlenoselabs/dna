@@ -625,7 +625,7 @@ internal static class GpuBackend
         ref GpuRenderPipelineState state,
         out Error error)
     {
-        var library = CompileLibrary(options.Shader, out error);
+        var library = CompileLibrary(options.Shader.Bytes, out error);
         if (library == 0)
         {
             return false;
@@ -678,7 +678,7 @@ internal static class GpuBackend
         out Error error)
     {
         state = default;
-        var library = CompileLibrary(options.Shader, out error);
+        var library = CompileLibrary(options.Shader.Bytes, out error);
         if (library == 0)
         {
             return false;

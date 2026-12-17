@@ -7,5 +7,6 @@ namespace bottlenoselabs.Dna.Framework;
 public enum FileFolder
 {
     Game,
-    System
+    System,
+    Assets
 }

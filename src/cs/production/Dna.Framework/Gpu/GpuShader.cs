@@ -4,28 +4,89 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
+[AllowCopy]
 public readonly struct GpuShader
 {
     private readonly MemoryBlock _block;
+    private readonly int _pathLength;
 
-    private GpuShader(MemoryBlock block)
+    private GpuShader(MemoryBlock block, int pathLength)
     {
         _block = block;
+        _pathLength = pathLength;
     }
 
-    public ReadOnlySpan<byte> Bytes => _block.Bytes;
+    public ReadOnlySpan<byte> Bytes => _block.IsEmpty ? default : _block.Bytes[_pathLength..];
+
+    internal ReadOnlySpan<byte> Path => _block.IsEmpty ? default : _block.Bytes[.._pathLength];
 
     public static GpuShader ReadFromFile(ReadOnlySpan<byte> path)
     {
-        var file = Files.Open(FileFolder.Game, path);
-        var read = file.ReadAll(Memory.Allocator, out var block);
-        file.Close();
-        if (read.IsError && file.IsOpen)
+        var opened = Files.OpenWithoutLog(FileFolder.Assets, path);
+        if (opened.IsError)
         {
-            Log.Error("The shader '{0}' couldn't be read: {1}"u8, path, read.Error);
+            LogNotOpened(path, opened.Error);
+            return default;
         }
 
-        return new GpuShader(block);
+        var file = opened.Value;
+        var size = file.GetSize();
+        if (size.IsError)
+        {
+            file.Close();
+            Log.Error("The shader '{0}' couldn't be read: {1}"u8, path, size.Error);
+            return default;
+        }
+
+        if (size.Value > int.MaxValue - path.Length)
+        {
+            file.Close();
+            Log.Error("The shader '{0}' is {1} bytes, more than can be read."u8, path, size.Value);
+            return default;
+        }
+
+        var block = Memory.Allocator.Allocate(path.Length + (int)size.Value);
+        if (block.IsEmpty)
+        {
+            file.Close();
+            Log.Error("There's no memory left for the {0} bytes of the shader '{1}'."u8, size.Value, path);
+            return default;
+        }
+
+        path.CopyTo(block.Bytes);
+        var read = file.Read(block.Bytes[path.Length..], 0);
+        file.Close();
+        if (read.IsError || read.Value != size.Value)
+        {
+            Memory.Allocator.Free(block);
+            Log.Error("The shader '{0}' couldn't be read to its end."u8, path);
+            return default;
+        }
+
+        return new GpuShader(block, path.Length);
+    }
+
+    public static GpuShader FromBytes(ReadOnlySpan<byte> bytes)
+    {
+        if (bytes.IsEmpty)
+        {
+            return default;
+        }
+
+        var block = Memory.Allocator.Allocate(bytes.Length);
+        if (block.IsEmpty)
+        {
+            Log.Error("There's no memory left for the {0} bytes of a shader."u8, bytes.Length);
+            return default;
+        }
+
+        bytes.CopyTo(block.Bytes);
+        return new GpuShader(block, 0);
+    }
+
+    internal static GpuShader FromBlock(MemoryBlock block)
+    {
+        return new GpuShader(block, 0);
     }
 
     public void Destroy()
@@ -34,5 +95,42 @@ public readonly struct GpuShader
         {
             Memory.Allocator.Free(_block);
         }
+    }
+
+    private static void LogNotOpened(ReadOnlySpan<byte> path, in Error error)
+    {
+        Span<byte> folder = stackalloc byte[Files.MaximumPathLength];
+        var folderLength = error.Code == ErrorCode.FileMissing ? Files.ReadCookedAssetsFolder(folder) : -1;
+        if (folderLength > 0)
+        {
+            var cookedFolder = folder[..folderLength];
+            var projectFolder = GetParent(GetParent(GetParent(cookedFolder)));
+            Log.Error(
+                "The shader '{0}' isn't cooked in '{1}'. Cook the game's assets first, from the repository's folder: dotnet run --project src/cs/tools/Assetyard -- cook {2} --gpu-api {3}"u8,
+                path,
+                cookedFolder,
+                projectFolder,
+                GetApiName());
+            return;
+        }
+
+        Log.Error("The shader '{0}' couldn't be opened: {1}"u8, path, error);
+    }
+
+    private static ReadOnlySpan<byte> GetParent(ReadOnlySpan<byte> folder)
+    {
+        var trimmed = folder.TrimEnd("/\\"u8);
+        var end = trimmed.LastIndexOfAny((byte)'/', (byte)'\\');
+        return end < 0 ? folder : trimmed[..end];
+    }
+
+    private static ReadOnlySpan<byte> GetApiName()
+    {
+        return GpuDevice.Api switch
+        {
+            GpuApi.Metal => "Metal"u8,
+            GpuApi.Vulkan => "Vulkan"u8,
+            _ => "None"u8
+        };
     }
 }

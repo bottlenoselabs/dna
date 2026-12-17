@@ -1,10 +1,14 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Globalization;
+
 namespace bottlenoselabs.Assetyard;
 
 internal static class Cooker
 {
+    public const string ChangesFileName = ".cooked";
+
     private static readonly string[] SkippedFolders = ["bin", "obj", "artifacts", ".git", "Cooked"];
 
     public static int Cook(CookOptions options)
@@ -15,8 +19,18 @@ internal static class Cooker
             return CommandLine.Failure;
         }
 
+        return Cook(FindRawFolders(options.Folder), options);
+    }
+
+    public static List<string> FindRawFolders(string folder)
+    {
         var rawFolders = new List<string>();
-        FindRawFolders(options.Folder, rawFolders);
+        FindRawFolders(folder, rawFolders);
+        return rawFolders;
+    }
+
+    public static int Cook(List<string> rawFolders, CookOptions options)
+    {
         var isCooked = true;
         foreach (var rawFolder in rawFolders)
         {
@@ -63,11 +77,13 @@ internal static class Cooker
             }
 
             _ = Directory.CreateDirectory(Path.GetDirectoryName(cookedPath)!);
-            if (isShader)
+            if (isShader && !ShaderCooker.Cook(rawPath, cookedPath, options))
             {
-                isCooked &= ShaderCooker.Cook(rawPath, cookedPath, options);
+                isCooked = false;
+                continue;
             }
-            else
+
+            if (!isShader)
             {
                 File.Copy(rawPath, cookedPath, true);
             }
@@ -78,10 +94,19 @@ internal static class Cooker
         RemoveStaleFiles(cookedFolder, cookedPaths);
         if (cookedCount > 0)
         {
+            WriteChanges(cookedFolder);
             Console.WriteLine($"assetyard: Cooked {cookedCount} {(cookedCount == 1 ? "asset" : "assets")} in {rawFolder} for {options.GpuApi}.");
         }
 
         return isCooked;
+    }
+
+    private static void WriteChanges(string cookedFolder)
+    {
+        var changesPath = Path.Combine(cookedFolder, ChangesFileName);
+        var writingPath = changesPath + ".writing";
+        File.WriteAllText(writingPath, DateTime.UtcNow.Ticks.ToString(CultureInfo.InvariantCulture));
+        File.Move(writingPath, changesPath, true);
     }
 
     private static bool IsUpToDate(
@@ -112,7 +137,7 @@ internal static class Cooker
 
         foreach (var cookedPath in Directory.EnumerateFiles(cookedFolder, "*", SearchOption.AllDirectories))
         {
-            if (!cookedPaths.Contains(cookedPath))
+            if (!cookedPaths.Contains(cookedPath) && Path.GetFileName(cookedPath) != ChangesFileName)
             {
                 File.Delete(cookedPath);
             }

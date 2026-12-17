@@ -342,13 +342,13 @@ internal static partial class GpuBackend
 
     public static Result CreateRenderPipeline(scoped in GpuRenderPipelineOptions options, ref GpuRenderPipelineState state)
     {
-        if (!VulkanShaders.CreateModule(options.Shader, out var module, out var error))
+        if (!VulkanShaders.CreateModule(options.Shader.Bytes, out var module, out var error))
         {
             return Result.FromError(error);
         }
 
-        var hasEntryPoints = VulkanShaders.HasEntryPoint(options.Shader, options.VertexEntryPoint, VulkanShaders.VertexStage, out error) &&
-            VulkanShaders.HasEntryPoint(options.Shader, options.FragmentEntryPoint, VulkanShaders.FragmentStage, out error);
+        var hasEntryPoints = VulkanShaders.HasEntryPoint(options.Shader.Bytes, options.VertexEntryPoint, VulkanShaders.VertexStage, out error) &&
+            VulkanShaders.HasEntryPoint(options.Shader.Bytes, options.FragmentEntryPoint, VulkanShaders.FragmentStage, out error);
         if (hasEntryPoints)
         {
             state.Pipeline = CreateGraphicsPipeline(module, options, state.UsesDepth, false);
@@ -390,12 +390,12 @@ internal static partial class GpuBackend
             return Error.Create(ErrorCode.NotSupported, "The compute pipeline's groups are {0} by {1}, and this GPU runs {2} times in a group at most."u8, options.GroupWidth, groupHeight, Vulkan.MaximumGroupInvocations);
         }
 
-        if (!VulkanShaders.CreateModule(options.Shader, out var module, out var error))
+        if (!VulkanShaders.CreateModule(options.Shader.Bytes, out var module, out var error))
         {
             return Result.FromError(error);
         }
 
-        if (!VulkanShaders.HasEntryPoint(options.Shader, options.EntryPoint, VulkanShaders.ComputeStage, out error))
+        if (!VulkanShaders.HasEntryPoint(options.Shader.Bytes, options.EntryPoint, VulkanShaders.ComputeStage, out error))
         {
             VulkanShaders.DestroyModule(module);
             return Result.FromError(error);

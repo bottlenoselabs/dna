@@ -13,7 +13,10 @@ internal static class CommandLine
         Cooks a game's assets: from the files you edit, in Assets/Raw, to the files the game loads, in Assets/Cooked/<GPU API>.
 
         Usage: assetyard cook [<folder>] [--gpu-api Metal|Vulkan|None] [--slangc <path>]
+               assetyard watch [<folder>] [--gpu-api Metal|Vulkan|None] [--slangc <path>]
 
+          cook         Cooks what changed, then stops.
+          watch        Cooks what changed, then again each time a raw file changes, until Ctrl+C. A game that was built, not published, reloads its shaders when they're cooked.
           <folder>     Cooks every Assets/Raw in this folder and the folders in it. The working directory if left out.
           --gpu-api    The GPU API to cook shaders for. The same default as DNA's build: Metal on macOS, Vulkan on Windows, None elsewhere.
           --slangc     The Slang compiler to cook shaders with. slangc on the PATH if left out.
@@ -27,7 +30,8 @@ internal static class CommandLine
             return arguments.Length == 0 ? Misused : Success;
         }
 
-        if (arguments[0] != "cook")
+        var command = arguments[0];
+        if (command is not "cook" and not "watch")
         {
             return Misuse($"There's no command '{arguments[0]}'.");
         }
@@ -57,7 +61,7 @@ internal static class CommandLine
             }
             else if (argument.StartsWith('-', StringComparison.Ordinal) || folder != null)
             {
-                return Misuse($"'{argument}' isn't an option of cook.");
+                return Misuse($"'{argument}' isn't an option of {command}.");
             }
             else
             {
@@ -71,7 +75,7 @@ internal static class CommandLine
             GpuApi = gpuApi,
             SlangCompiler = slangCompiler
         };
-        return Cooker.Cook(options);
+        return command == "watch" ? Watcher.Watch(options) : Cooker.Cook(options);
     }
 
     private static GpuApi GetDefaultGpuApi()

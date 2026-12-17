@@ -145,6 +145,11 @@ public static partial class Files
             return WriteGamePath(path, destination, out error);
         }
 
+        if (folder == FileFolder.Assets)
+        {
+            return WriteAssetsPath(path, destination, out error);
+        }
+
         error = default;
         if (folder != FileFolder.System)
         {

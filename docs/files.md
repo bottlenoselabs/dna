@@ -16,6 +16,7 @@ if (written.IsError)
 
 - **Each call names the folder that the path starts in:**
   - `FileFolder.Game` is the [game's folder](#the-games-folder), with a path in [DNA's form](#one-form-for-every-path), such as `Shaders/Triangle.shader`. A path that isn't in that form, such as `../secret.txt`, is `ErrorCode.NotParsed`.
+  - `FileFolder.Assets` is where the game's [cooked assets](assets.md#when-it-cooks) are, with a path in DNA's form too, such as `Shaders/Triangle.shader`: the project's `Assets/Cooked/<GPU API>` folder in a game that's built, and the game's folder in a published one.
   - `FileFolder.System` takes the operating system's own path, relative to the working directory, such as one from the game's command line.
   - Later, there will be others, such as a folder for the player's saves.
 - **Creating and opening:** `Files.Create` makes a file, or empties the one that's there, and gives a `FileWriter` to write to it. `Files.Open` gives a `FileReader` to read one. `Files` only opens and creates them: what's done with a file is done with its reader or writer.

@@ -3,13 +3,24 @@
   <PropertyGroup>
     <_DnaAssetyardProject>$(MSBuildThisFileDirectory)../../tools/Assetyard/Assetyard.csproj</_DnaAssetyardProject>
     <_DnaRawAssetsFolder>$(MSBuildProjectDirectory)/Assets/Raw</_DnaRawAssetsFolder>
-    <_DnaCookedAssetsFolder>$(MSBuildProjectDirectory)/Assets/Cooked/$(GpuApi)</_DnaCookedAssetsFolder>
+    <_DnaCookedAssetsFolder>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', 'Assets', 'Cooked', '$(GpuApi)'))</_DnaCookedAssetsFolder>
     <DefaultItemExcludes>$(DefaultItemExcludes);Assets/Cooked/**</DefaultItemExcludes>
   </PropertyGroup>
 
-  <Target Name="_DnaCookAssets" BeforeTargets="AssignTargetPaths" Condition=" Exists('$(_DnaRawAssetsFolder)') ">
-    <MSBuild Projects="$(_DnaAssetyardProject)" Targets="Restore" Properties="MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" RemoveProperties="IsZeroCSharp;GpuApi;RuntimeIdentifier;PublishAot;SelfContained;TargetFramework" />
-    <MSBuild Projects="$(_DnaAssetyardProject)" Targets="Build" Properties="Configuration=Release" RemoveProperties="IsZeroCSharp;GpuApi;RuntimeIdentifier;PublishAot;SelfContained;TargetFramework">
+  <Target Name="_DnaNameCookedAssets" BeforeTargets="AssignTargetPaths" Condition=" Exists('$(_DnaRawAssetsFolder)') ">
+    <PropertyGroup>
+      <_DnaCookedAssetsFile>$(IntermediateOutputPath)CookedAssets.txt</_DnaCookedAssetsFile>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(_DnaCookedAssetsFile)" Lines="$(_DnaCookedAssetsFolder)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <FileWrites Include="$(_DnaCookedAssetsFile)" />
+      <None Include="$(_DnaCookedAssetsFile)" Link="CookedAssets.txt" CopyToOutputDirectory="IfDifferent" CopyToPublishDirectory="Never" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="_DnaCookAssetsForPublish" AfterTargets="ComputeResolvedFilesToPublishList" Condition=" Exists('$(_DnaRawAssetsFolder)') ">
+    <MSBuild Projects="$(_DnaAssetyardProject)" Targets="Restore" Properties="MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" RemoveProperties="IsZeroCSharp;GpuApi;RuntimeIdentifier;PublishAot;SelfContained;TargetFramework;PublishDir;_IsPublishing" />
+    <MSBuild Projects="$(_DnaAssetyardProject)" Targets="Build" Properties="Configuration=Release" RemoveProperties="IsZeroCSharp;GpuApi;RuntimeIdentifier;PublishAot;SelfContained;TargetFramework;PublishDir;_IsPublishing">
       <Output TaskParameter="TargetOutputs" ItemName="_DnaAssetyardAssembly" />
     </MSBuild>
     <PropertyGroup>
@@ -18,8 +29,8 @@
     </PropertyGroup>
     <Exec Command="$(_DnaAssetyardCommand)" />
     <ItemGroup>
-      <_DnaCookedAsset Include="$(_DnaCookedAssetsFolder)/**/*" />
-      <None Include="@(_DnaCookedAsset)" Link="%(_DnaCookedAsset.RecursiveDir)%(_DnaCookedAsset.Filename)%(_DnaCookedAsset.Extension)" CopyToOutputDirectory="IfDifferent" CopyToPublishDirectory="IfDifferent" />
+      <_DnaCookedAsset Include="$(_DnaCookedAssetsFolder)**/*" Exclude="$(_DnaCookedAssetsFolder).cooked" />
+      <ResolvedFileToPublish Include="@(_DnaCookedAsset)" RelativePath="%(_DnaCookedAsset.RecursiveDir)%(_DnaCookedAsset.Filename)%(_DnaCookedAsset.Extension)" CopyToPublishDirectory="IfDifferent" />
     </ItemGroup>
   </Target>
 

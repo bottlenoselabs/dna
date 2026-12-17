@@ -110,14 +110,16 @@ public sealed class ComputeTests : IDisposable
         InitializeOrSkip();
         var moveCorners = CreatePipeline("makeTriangle"u8, 3);
         var target = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+        var shader = Shaders.Triangle;
         var pipelineOptions = new GpuRenderPipelineOptions
         {
-            Shader = Shaders.Triangle,
+            Shader = shader,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = GpuFormat.Rgba8Unorm
         };
         var drawTriangle = GpuDevice.CreateRenderPipeline(pipelineOptions).Value;
+        shader.Destroy();
         _heap.GetSpan<TriangleVertex>(VerticesOffset, 3).Clear();
         _heap.Get<Numbers>(0) = new Numbers { Values = _heap.GpuAddressAt(VerticesOffset) };
         _heap.Get<Triangle>(SecondArgumentsOffset) = new Triangle { Vertices = _heap.GpuAddressAt(VerticesOffset) };
@@ -150,14 +152,16 @@ public sealed class ComputeTests : IDisposable
         };
         var texture = GpuDevice.CreateTexture(textureOptions).Value;
         var target = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+        var shader = Shaders.Picture;
         var pipelineOptions = new GpuRenderPipelineOptions
         {
-            Shader = Shaders.Picture,
+            Shader = shader,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = GpuFormat.Rgba8Unorm
         };
         var drawPicture = GpuDevice.CreateRenderPipeline(pipelineOptions).Value;
+        shader.Destroy();
         var pixelated = GpuDevice.CreateSampler(new GpuSamplerOptions { Filter = GpuFilter.Nearest }).Value;
         _heap.Get<Numbers>(0) = new Numbers { Texture = texture.GpuId };
         _heap.Get<Picture>(SecondArgumentsOffset) = new Picture
@@ -213,13 +217,15 @@ public sealed class ComputeTests : IDisposable
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
+        var shader = Shaders.Numbers;
         var pipelineOptions = new GpuComputePipelineOptions
         {
-            Shader = Shaders.Numbers,
+            Shader = shader,
             EntryPoint = System.Text.Encoding.UTF8.GetBytes(entryPoint),
             GroupWidth = GroupSize
         };
         var pipeline = GpuDevice.CreateComputePipeline(pipelineOptions);
+        shader.Destroy();
 
         Assert.True(pipeline.IsError);
         Assert.Equal(ErrorCode.NotFound, pipeline.Error.Code);
@@ -235,14 +241,16 @@ public sealed class ComputeTests : IDisposable
     public void GroupsHaveToHaveASizeThatWorks(int width, int height)
     {
         InitializeOrSkip();
+        var shader = Shaders.Numbers;
         var pipelineOptions = new GpuComputePipelineOptions
         {
-            Shader = Shaders.Numbers,
+            Shader = shader,
             EntryPoint = "add"u8,
             GroupWidth = width,
             GroupHeight = height
         };
         var pipeline = GpuDevice.CreateComputePipeline(pipelineOptions);
+        shader.Destroy();
 
         Assert.True(pipeline.IsError);
         Assert.Equal(ErrorCode.OutOfRange, pipeline.Error.Code);
@@ -253,13 +261,15 @@ public sealed class ComputeTests : IDisposable
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
+        var shader = GpuShader.FromBytes("kernel"u8);
         var pipelineOptions = new GpuComputePipelineOptions
         {
-            Shader = "kernel"u8,
+            Shader = shader,
             EntryPoint = "computeMain"u8,
             GroupWidth = GroupSize
         };
         var pipeline = GpuDevice.CreateComputePipeline(pipelineOptions);
+        shader.Destroy();
 
         Assert.True(pipeline.IsError);
         Assert.Equal(ErrorCode.NotParsed, pipeline.Error.Code);
@@ -302,14 +312,17 @@ public sealed class ComputeTests : IDisposable
         int groupWidth = GroupSize,
         int groupHeight = 1)
     {
+        var shader = Shaders.Numbers;
         var pipelineOptions = new GpuComputePipelineOptions
         {
-            Shader = Shaders.Numbers,
+            Shader = shader,
             EntryPoint = entryPoint,
             GroupWidth = groupWidth,
             GroupHeight = groupHeight
         };
-        return GpuDevice.CreateComputePipeline(pipelineOptions).Value;
+        var created = GpuDevice.CreateComputePipeline(pipelineOptions);
+        shader.Destroy();
+        return created.Value;
     }
 
     private void InitializeOrSkip()

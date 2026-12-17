@@ -26,8 +26,8 @@ jobs:
     with:
       path: "./src/cs"
       runs-on: '["windows-latest", "ubuntu-latest"]'
-      before-build-script: '[[ "$RUNNER_OS" != "Windows" ]] || echo "GpuApi=None" >> "$GITHUB_ENV"'
-      before-build-script-name: "Build Windows without a GPU"
+      before-build-script: '[[ "$RUNNER_OS" != "Windows" ]] || echo "GpuApi=None" >> "$GITHUB_ENV"; dotnet run --project ./src/cs/tools/Assetyard --configuration Release -- cook ./src/cs --gpu-api None'
+      before-build-script-name: "Cook the assets, and build Windows, without a GPU"
 
   vulkan-job:
     name: "Vulkan: ubuntu-latest"
@@ -53,6 +53,9 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends libvulkan1 mesa-vulkan-drivers
+
+      - name: "Cook the assets with Vulkan"
+        run: dotnet run --project ./src/cs/tools/Assetyard --configuration Release -- cook ./src/cs --gpu-api Vulkan
 
       - name: "Build with Vulkan"
         run: CI=true dotnet build ./src/cs --nologo --verbosity minimal -p:GpuApi=Vulkan
@@ -89,6 +92,9 @@ jobs:
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: "global.json"
+
+      - name: "Cook the assets without a GPU"
+        run: dotnet run --project ./src/cs/tools/Assetyard --configuration Release -- cook ./src/cs --gpu-api None
 
       - name: "Build the games without a GPU"
         run: |

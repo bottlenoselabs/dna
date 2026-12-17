@@ -1,0 +1,27 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Framework;
+
+[StructLayout(LayoutKind.Auto)]
+internal struct GpuShaderReload
+{
+    public Id<GpuRenderPipelineState> RenderPipeline;
+    public Id<GpuComputePipelineState> ComputePipeline;
+    public MemoryBlock Texts;
+    public int PathLength;
+    public int FirstEntryPointLength;
+    public ulong Hash;
+    public GpuFormat ColorFormat;
+    public GpuCompare DepthCompare;
+    public bool IsDepthWritten;
+    public bool IsCompute;
+    public int GroupWidth;
+    public int GroupHeight;
+
+    public readonly ReadOnlySpan<byte> Path => Texts.Bytes[..PathLength];
+
+    public readonly ReadOnlySpan<byte> FirstEntryPoint => Texts.Bytes.Slice(PathLength, FirstEntryPointLength);
+
+    public readonly ReadOnlySpan<byte> SecondEntryPoint => Texts.Bytes[(PathLength + FirstEntryPointLength)..];
+}
