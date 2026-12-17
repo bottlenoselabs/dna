@@ -37,7 +37,7 @@ public sealed unsafe class JobsTests : IDisposable
     }
 
     [Fact]
-    public void AJobForEachRunsEachIndexOnce()
+    public void BatchesRunEachItemOnce()
     {
         const int count = 10_001;
         var counts = new int[count];
@@ -45,14 +45,14 @@ public sealed unsafe class JobsTests : IDisposable
         {
             var countingJob = new CountingJob { Counts = pointer };
 
-            Jobs.ScheduleForEach(countingJob, count, 7).Wait();
+            Jobs.ScheduleBatches(countingJob, count, 7).Wait();
         }
 
         Assert.All(counts, static value => Assert.Equal(1, value));
     }
 
     [Fact]
-    public void AJobForEachUsesTheWorkers()
+    public void BatchesRunOnTheWorkers()
     {
         const int count = 64;
         var counts = new int[count];
@@ -68,7 +68,7 @@ public sealed unsafe class JobsTests : IDisposable
             for (var i = 0; i < 100 && threadIds.Distinct().Count() < 2; i++)
             {
                 Array.Clear(threadIds);
-                Jobs.ScheduleForEach(countingJob, count, 1).Wait();
+                Jobs.ScheduleBatches(countingJob, count, 1).Wait();
             }
         }
 
@@ -76,12 +76,12 @@ public sealed unsafe class JobsTests : IDisposable
     }
 
     [Fact]
-    public void AJobForEachOfNothingIsDone()
+    public void BatchesOfNoItemsAreDone()
     {
         var counts = stackalloc int[1];
         var countingJob = new CountingJob { Counts = counts };
 
-        var job = Jobs.ScheduleForEach(countingJob, 0, 16);
+        var job = Jobs.ScheduleBatches(countingJob, 0, 16);
         job.Wait();
 
         Assert.True(job.IsDone);
@@ -161,7 +161,7 @@ public sealed unsafe class JobsTests : IDisposable
                 ThreadIds = threadIdsPointer
             };
 
-            Jobs.ScheduleForEach(countingJob, 10, 3).Wait();
+            Jobs.ScheduleBatches(countingJob, 10, 3).Wait();
         }
 
         Assert.All(counts, static value => Assert.Equal(1, value));
@@ -176,7 +176,7 @@ public sealed unsafe class JobsTests : IDisposable
         fixed (int* pointer = counts)
         {
             var countingJob = new CountingJob { Counts = pointer };
-            Jobs.ScheduleForEach(countingJob, counts.Length, 10).Wait();
+            Jobs.ScheduleBatches(countingJob, counts.Length, 10).Wait();
         }
 
         WaitForAllWorkersToSleep();
@@ -225,13 +225,13 @@ public sealed unsafe class JobsTests : IDisposable
     {
         var counts = stackalloc int[64];
         var countingJob = new CountingJob { Counts = counts };
-        Jobs.ScheduleForEach(countingJob, 64, 4).Wait();
+        Jobs.ScheduleBatches(countingJob, 64, 4).Wait();
 
         var before = GC.GetAllocatedBytesForCurrentThread();
         for (var i = 0; i < 100; i++)
         {
             var first = Jobs.Schedule(countingJob);
-            Jobs.ScheduleForEach(countingJob, 64, 4, first).Wait();
+            Jobs.ScheduleBatches(countingJob, 64, 4, first).Wait();
         }
 
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
@@ -257,12 +257,12 @@ public sealed unsafe class JobsTests : IDisposable
     }
 
     [Fact]
-    public void AJobForEachWithoutABatchSizeIsAProblem()
+    public void BatchesWithoutASizeAreAProblem()
     {
         var counts = stackalloc int[1];
         var countingJob = new CountingJob { Counts = counts };
 
-        var job = Jobs.ScheduleForEach(countingJob, 1, 0);
+        var job = Jobs.ScheduleBatches(countingJob, 1, 0);
 
         Assert.True(job.IsDone);
         Assert.Equal(0, counts[0]);

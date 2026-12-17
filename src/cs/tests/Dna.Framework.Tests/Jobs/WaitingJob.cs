@@ -10,7 +10,7 @@ internal readonly unsafe struct WaitingJob : IJob
     public void Execute()
     {
         var counting = new CountingJob { Counts = Counts + 1 };
-        var job = Jobs.ScheduleForEach(counting, 100, 10);
+        var job = Jobs.ScheduleBatches(counting, 100, 10);
         job.Wait();
         Counts[0] = job.IsDone ? 1 : -1;
     }

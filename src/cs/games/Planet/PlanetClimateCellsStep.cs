@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Games.Planet;
 
-internal readonly struct PlanetClimateCellsStep : IJobForEach
+internal readonly struct PlanetClimateCellsStep : IJobBatch
 {
     public Vector3 SunDirection { get; init; }
 

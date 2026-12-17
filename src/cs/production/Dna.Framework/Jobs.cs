@@ -149,22 +149,22 @@ public static class Jobs
         }
     }
 
-    public static Job ScheduleForEach<TJob>(
+    public static Job ScheduleBatches<TJob>(
         in TJob job,
-        int count,
+        int itemCount,
         int batchSize,
         Job after = default)
-        where TJob : unmanaged, IJobForEach
+        where TJob : unmanaged, IJobBatch
     {
-        if (count < 0 || batchSize <= 0)
+        if (itemCount < 0 || batchSize <= 0)
         {
-            Checks.Fail("A job for each of {0} items was scheduled in batches of {1}: neither can be less than 0, and batches need at least 1 item."u8, count, batchSize);
+            Checks.Fail("A job for {0} items was scheduled in batches of {1}: neither can be less than 0, and batches need at least 1 item."u8, itemCount, batchSize);
             return default;
         }
 
         unsafe
         {
-            return Add(job, &RunForEach<TJob>, count, batchSize, after);
+            return Add(job, &RunBatch<TJob>, itemCount, batchSize, after);
         }
     }
 
@@ -214,7 +214,7 @@ public static class Jobs
     private static Job Add<TJob>(
         in TJob job,
         delegate*<nint, int, int, void> function,
-        int count,
+        int itemCount,
         int batchSize,
         Job after)
         where TJob : unmanaged
@@ -255,9 +255,9 @@ public static class Jobs
         }
 
         slot.Function = function;
-        slot.Count = count;
+        slot.ItemCount = itemCount;
         slot.BatchSize = batchSize;
-        slot.BatchCount = Math.Max((count + batchSize - 1) / batchSize, 1);
+        slot.BatchCount = Math.Max((itemCount + batchSize - 1) / batchSize, 1);
         slot.NextBatch = 0;
         slot.UnfinishedBatchCount = slot.BatchCount;
         slot.FirstDependent = -1;
@@ -313,7 +313,7 @@ public static class Jobs
 
         state.Lock.Exit();
         var start = batch * slot.BatchSize;
-        var end = Math.Min(start + slot.BatchSize, slot.Count);
+        var end = Math.Min(start + slot.BatchSize, slot.ItemCount);
         unsafe
         {
             slot.Function(slot.Data, start, end);
@@ -429,11 +429,11 @@ public static class Jobs
         }
     }
 
-    private static void RunForEach<TJob>(
+    private static void RunBatch<TJob>(
         nint data,
         int start,
         int end)
-        where TJob : unmanaged, IJobForEach
+        where TJob : unmanaged, IJobBatch
     {
         unsafe
         {

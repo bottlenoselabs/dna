@@ -7,7 +7,7 @@ internal struct JobSlot
 {
     public delegate*<nint, int, int, void> Function;
     public nint Data;
-    public int Count;
+    public int ItemCount;
     public int BatchSize;
     public int BatchCount;
     public int NextBatch;

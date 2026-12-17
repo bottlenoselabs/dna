@@ -3,7 +3,7 @@
 `Jobs` runs work on all of the CPU's cores. A job is a struct with the data it needs and the code that uses it. `Jobs.Schedule` gives it to the workers, threads that `Game.Run` starts, and returns a `Job` to wait for:
 
 ```csharp
-internal readonly struct CoolingStep : IJobForEach
+internal readonly struct CoolingStep : IJobBatch
 {
     public ArrayFixed<float> Temperatures { get; init; }
 
@@ -29,12 +29,12 @@ var coolingStep = new CoolingStep
     Temperatures = temperatures,
     NextTemperatures = nextTemperatures
 };
-var job = Jobs.ScheduleForEach(coolingStep, temperatures.Count, batchSize: 1024);
+var job = Jobs.ScheduleBatches(coolingStep, temperatures.Count, batchSize: 1024);
 job.Wait();
 ```
 
 - **`IJob`** has `Execute()`, which runs once. Schedule it with `Jobs.Schedule`.
-- **`IJobForEach`** has `Execute(start, end)`, for the items from `start` up to `end`. `Jobs.ScheduleForEach` splits the items into batches of `batchSize`, and the workers take them as they're free. Get the spans once at the start of a batch, as above: a loop over a span is much faster than one that looks each item up.
+- **`IJobBatch`** has `Execute(start, end)`, which runs one batch: the items from `start` up to `end`. `Jobs.ScheduleBatches` splits `itemCount` items into batches of `batchSize`, and the workers take them as they're free. Get the spans once at the start of a batch, as above: a loop over a span is much faster than one that looks each item up.
 - **`after:`** makes a job wait for another before it starts: `Jobs.Schedule(second, after: first)`.
 - **`job.Wait()`** returns when the job is done. While it waits, the thread runs other jobs' batches, so a game that waits still does its share. `job.IsDone` tells without waiting.
 

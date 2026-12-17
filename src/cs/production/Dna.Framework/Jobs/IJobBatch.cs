@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public interface IJobForEach
+public interface IJobBatch
 {
     void Execute(
         int start,

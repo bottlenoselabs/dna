@@ -110,7 +110,7 @@ internal struct PlanetClimate
                 Ice = _ice,
                 IceOfDay = _iceOfDay
             };
-            job = Jobs.ScheduleForEach(cellsStep, PlanetGrid.CellCount, CellsPerBatch, job);
+            job = Jobs.ScheduleBatches(cellsStep, PlanetGrid.CellCount, CellsPerBatch, job);
         }
 
         job.Wait();

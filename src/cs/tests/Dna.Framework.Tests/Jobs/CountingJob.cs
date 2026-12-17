@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-internal readonly unsafe struct CountingJob : IJob, IJobForEach
+internal readonly unsafe struct CountingJob : IJob, IJobBatch
 {
     public int* Counts { get; init; }
 
