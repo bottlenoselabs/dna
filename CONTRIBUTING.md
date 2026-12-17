@@ -30,8 +30,7 @@ src/cs/
     Dna.Framework/           DNA Framework. Every game references it
       Game.cs, Game/         Running a game on its own thread, and its frames and clock. See docs/game.md and docs/time.md
       Input.cs, Input/       The keyboard and the mouse. See docs/input.md
-      Memory.cs, Memory/     Memory, and UTF-8 strings
-      Ids/                   Ids, which name objects in a table and tell when they're gone
+      Memory.cs, Memory/     Memory, UTF-8 strings, and ids, which name objects in a table and tell when they're gone
       Results/               Results and errors, in place of exceptions
       Files.cs, Files/       Files and folders, and watching a folder for changes. See docs/files.md
       Thread.cs, Threading/  The operating system's threads: starting, joining, sleeping and waiting for a lock
