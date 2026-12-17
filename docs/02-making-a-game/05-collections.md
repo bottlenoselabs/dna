@@ -7,6 +7,8 @@ DNA Framework's collections keep unmanaged structs in an allocator's memory. Use
 | `ArrayFixed<T>` | `T[]`, with a count | Fails a check, which ends the game |
 | `ArrayDynamic<T>` | `List<T>` | Grows to at least twice its size |
 | `Queue<T>` | `Queue<T>` | Grows to at least twice its size |
+| `DequeFixed<T>` | A `Queue<T>` that's added to and removed from at both ends, in a ring | Fails a check, which ends the game |
+| `DequeDynamic<T>` | The same, in a ring that grows | Grows to at least twice its size |
 | `ObjectPool<T>` | A list of objects that other objects refer to | Fails a check, which ends the game |
 | `HashSet<T>` | `HashSet<T>` | Grows to at least twice its size |
 | `HashMap<TKey, TValue>` | `Dictionary<TKey, TValue>` | Grows to at least twice its size |
@@ -37,7 +39,7 @@ scores.Destroy();
 - `Create` can fail, such as when there's no memory left. Then `IsAlive` is `false`, and using the collection for anything but `IsAlive` and `Destroy()` ends the game. The [log](07-logging.md) says why.
 - A collection is small: a copy of it is the same collection, so you can pass it by value. Don't use any copy after `Destroy()`.
 - Destroy every collection before the game ends. When it ends, a check fails for memory that was never given back, and the log lists where it came from.
-- Arrays, queues and object pools give their items by `ref`, and a map gives its values by `ref`, so you can change them in place. Adding to a collection can move its items, so don't keep a `ref` or a `Span<T>` from before. To keep track of one item, put it in an [object pool](#object-pools) and keep its id.
+- Arrays, queues, deques and object pools give their items by `ref`, and a map gives its values by `ref`, so you can change them in place. Adding to a collection can move its items, so don't keep a `ref` or a `Span<T>` from before. To keep track of one item, put it in an [object pool](#object-pools) and keep its id.
 - The items of an array that you search with `IndexOf` or `Contains` have to be `IEquatable<T>`.
 - Using a collection makes no garbage. Growing allocates memory, so for a collection that's used while a game plays, pass `Create` the capacity that it needs.
 - Collections have no locks. Don't change one on a thread while another thread uses it.
@@ -73,6 +75,33 @@ enemies.Destroy();
 - You can remove items in a `foreach` over the pool.
 - Only use an id with the pool that gave it. Another pool of the same type can't always tell that it isn't its own.
 - An id can be the key of a map or a set, such as `HashMap<Id<Enemy>, int>`.
+
+## Deques
+
+A deque keeps its items in a ring in an array, so pushing and popping at either end doesn't move the others. `DequeFixed<T>`'s array never grows, which suits a history that keeps the last items, such as a graph of the last two years:
+
+```csharp
+var temperatures = DequeFixed.Create<float>(Memory.Allocator, 720);
+
+if (temperatures.IsFull)
+{
+    _ = temperatures.PopFront();
+}
+
+_ = temperatures.PushBack(temperature);
+
+var newest = temperatures.PeekBack();
+var oldest = temperatures[0];
+
+temperatures.Destroy();
+```
+
+`DequeDynamic<T>` grows when it's full, as `ArrayDynamic<T>` does, and `Reserve` makes room beforehand.
+
+- `PushBack` and `PushFront` add an item at the back or the front, and `PopBack` and `PopFront` take one away. When a `DequeFixed<T>` is full, pushing fails a check, so pop first to make room.
+- `deque[0]` is the front, and `deque[deque.Count - 1]` is the back.
+- `foreach` goes from the front to the back.
+- `AsSpans` gives the items as two spans, from the front: the second is empty unless the items go round the end of the array. [`Ui.PlotLines`](10-ui.md#widgets) takes either deque as it is.
 
 ## Names that .NET has too
 

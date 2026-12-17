@@ -13,7 +13,8 @@ internal struct PlanetPicture
     private const long TilesSize = PlanetGrid.CellCount * 64L;
     private const long HeightsOffset = TilesOffset + TilesSize;
     private const long IceOffset = HeightsOffset + CellNumbersSize;
-    private const long HeapSize = IceOffset + (FramesInFlight * 2 * CellNumbersSize);
+    private const long CellNumbersPerFrame = 3;
+    private const long HeapSize = IceOffset + (FramesInFlight * CellNumbersPerFrame * CellNumbersSize);
 
 
     private static readonly Vector4 SpaceColor = new(0.004f, 0.005f, 0.012f, 1);
@@ -73,24 +74,33 @@ internal struct PlanetPicture
         GpuTexture renderTarget,
         in PlanetCamera camera,
         in Planet planet,
-        in PlanetDaylight daylight)
+        in PlanetDaylight daylight,
+        bool isTemperatureShown)
     {
         var slot = _drawCount % FramesInFlight;
         var globeOffset = slot * GlobeSize;
-        var iceOffset = IceOffset + (slot * 2 * CellNumbersSize);
+        var iceOffset = IceOffset + (slot * CellNumbersPerFrame * CellNumbersSize);
         var iceOfDayOffset = iceOffset + CellNumbersSize;
+        var temperaturesOffset = iceOfDayOffset + CellNumbersSize;
         _drawCount++;
         planet.Ice.CopyTo(_heap.GetSpan<float>(iceOffset, PlanetGrid.CellCount));
         planet.IceOfDay.CopyTo(_heap.GetSpan<float>(iceOfDayOffset, PlanetGrid.CellCount));
+        if (isTemperatureShown)
+        {
+            WriteTemperatures(planet, _heap.GetSpan<float>(temperaturesOffset, PlanetGrid.CellCount));
+        }
+
         _heap.Get<Globe>(globeOffset) = new Globe
         {
             WorldToScreen = camera.GetWorldToScreen(renderTarget.Width, renderTarget.Height),
             SunDirection = new Vector4(daylight.SunDirection, 0),
             FractionOfAverageDaylight = daylight.FractionOfAverage,
+            IsTemperatureShown = isTemperatureShown ? 1 : 0,
             Tiles = _heap.GpuAddressAt(TilesOffset),
             Heights = _heap.GpuAddressAt(HeightsOffset),
             Ice = _heap.GpuAddressAt(iceOffset),
-            IceOfDay = _heap.GpuAddressAt(iceOfDayOffset)
+            IceOfDay = _heap.GpuAddressAt(iceOfDayOffset),
+            Temperatures = _heap.GpuAddressAt(temperaturesOffset)
         };
         var renderPass = new GpuRenderPass
         {
@@ -103,6 +113,14 @@ internal struct PlanetPicture
         commands.Draw(_heap.GpuAddressAt(globeOffset), PlanetGrid.CellCount * VerticesPerTile);
         Ui.Draw(commands);
         commands.EndRenderPass();
+    }
+
+    private static void WriteTemperatures(in Planet planet, Span<float> temperatures)
+    {
+        for (var cell = 0; cell < temperatures.Length; cell++)
+        {
+            temperatures[cell] = planet.GetTemperature(cell);
+        }
     }
 
     private static void WriteTiles(Span<PlanetTile> tiles)
