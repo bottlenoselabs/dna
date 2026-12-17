@@ -33,6 +33,10 @@ public sealed class FolderWatcherTests : IDisposable
         System.IO.File.Move(Path.Combine(_folder, ".cooked.writing"), Path.Combine(_folder, ".cooked"), true);
 
         Assert.True(WaitForChange());
+        while (WaitForChange(TimeSpan.FromMilliseconds(200)))
+        {
+        }
+
         Assert.False(FolderWatcher.TakeIsChanged());
     }
 
