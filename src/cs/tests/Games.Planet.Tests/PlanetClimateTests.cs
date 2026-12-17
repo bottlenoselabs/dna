@@ -33,30 +33,6 @@ public sealed class PlanetClimateTests : IDisposable
     }
 
     [Fact]
-    public void TheAveragesGiveEachCellItsShareOfTheArea()
-    {
-        var totalArea = Enumerable.Range(0, PlanetGrid.CellCount).Sum(static cell => (double)PlanetGrid.GetArea(cell));
-        var temperature = Enumerable.Range(0, PlanetGrid.CellCount).Sum(cell => PlanetGrid.GetArea(cell) * _climate.GetTemperature(cell)) / totalArea;
-        var ice = Enumerable.Range(0, PlanetGrid.CellCount).Sum(cell => PlanetGrid.GetArea(cell) * _climate.Ice[cell]) / totalArea;
-
-        Assert.Equal(temperature, _climate.AverageTemperature, 0.01);
-        Assert.Equal(ice, _climate.FractionOfIce, 0.001);
-    }
-
-    [Fact]
-    public void TheAveragesChangeOnceADay()
-    {
-        var first = _climate.AverageTemperature;
-
-        Step(PlanetClimate.StepsPerDay - 1);
-        Assert.Equal(first, _climate.AverageTemperature);
-
-        Step(1);
-        Assert.NotEqual(first, _climate.AverageTemperature);
-        Assert.Equal(PlanetClimate.StepsPerDay, _climate.StepCount);
-    }
-
-    [Fact]
     public void SpreadingHeatNeitherMakesNorLosesAny()
     {
         Step(100);
@@ -124,6 +100,35 @@ public sealed class PlanetClimateTests : IDisposable
     }
 
     [Fact]
+    public void MoreCarbonDioxideKeepsMoreHeatIn()
+    {
+        var withFirst = PlanetClimate.GetGreenhouseEffect(PlanetAir.FirstCarbonDioxide);
+        var withDouble = PlanetClimate.GetGreenhouseEffect(2 * PlanetAir.FirstCarbonDioxide);
+        var withHalf = PlanetClimate.GetGreenhouseEffect(PlanetAir.FirstCarbonDioxide / 2);
+        var withNone = PlanetClimate.GetGreenhouseEffect(0);
+
+        Assert.Equal(0.7f, withFirst, 0.0001f);
+        Assert.Equal(withDouble - withFirst, withFirst - withHalf, 0.0001f);
+        Assert.True(withDouble > withFirst);
+        Assert.True(withNone < withHalf);
+        Assert.True(PlanetClimate.GetWattsToSpace(15, withDouble) < PlanetClimate.GetWattsToSpace(15, withFirst));
+    }
+
+    [Fact]
+    public void MoreCarbonDioxideWarmsThePlanet()
+    {
+        var withMore = new PlanetClimate(_heights, _cells, _plants);
+        withMore.SetCarbonDioxide(4 * PlanetAir.FirstCarbonDioxide);
+        Step(ref _climate, PlanetClimate.StepsPerDay * 60);
+        Step(ref withMore, PlanetClimate.StepsPerDay * 60);
+        var averageWithFirst = GetAverageTemperature(_climate, -1, 1);
+        var averageWithMore = GetAverageTemperature(withMore, -1, 1);
+        withMore.Destroy();
+
+        Assert.True(averageWithMore > averageWithFirst + 0.5f);
+    }
+
+    [Fact]
     public void PlantsMakeTheLandReflectLessSunlight()
     {
         var land = Enumerable.Range(0, PlanetGrid.CellCount).Where(cell => _heights[cell] > 0 && Math.Abs(PlanetGrid.GetCenter(cell).Y) < 0.3f).ToArray();
@@ -139,24 +144,40 @@ public sealed class PlanetClimateTests : IDisposable
 
     private void Step(int count)
     {
+        Step(ref _climate, count);
+    }
+
+    private static void Step(
+        ref PlanetClimate climate,
+        int count)
+    {
         while (count > 0)
         {
-            var runCount = Math.Min(count, _climate.StepsLeftInDay);
+            var runCount = Math.Min(count, climate.StepsLeftInDay);
             var job = default(Job);
             for (var step = 0; step < runCount; step++)
             {
-                job = _climate.ScheduleStep(step, job);
+                job = climate.ScheduleStep(step, job);
             }
 
             job.Wait();
-            _ = _climate.EndRun(runCount);
+            climate.EndRun(runCount);
             count -= runCount;
         }
     }
 
     private float GetAverageTemperature(float lowestY, float highestY)
     {
-        return GetCells(lowestY, highestY).Average(cell => _climate.GetTemperature(cell));
+        return GetAverageTemperature(_climate, lowestY, highestY);
+    }
+
+    private static float GetAverageTemperature(
+        in PlanetClimate climate,
+        float lowestY,
+        float highestY)
+    {
+        var copy = climate;
+        return GetCells(lowestY, highestY).Average(cell => copy.GetTemperature(cell));
     }
 
     private float GetAverageIce(float lowestY, float highestY)

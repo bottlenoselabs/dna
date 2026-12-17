@@ -19,6 +19,7 @@ public static class Jobs
     private static MemoryBlock _slotsBlock;
     private static MemoryBlock _dataBlock;
     private static MemoryBlock _linksBlock;
+    private static MemoryBlock _sumsBlock;
     private static QueueFixed<int> _ready;
     private static ArrayFixed<Thread> _workers;
 
@@ -69,9 +70,10 @@ public static class Jobs
         _slotsBlock = _allocator.Allocate<JobSlot>(MaximumJobCount);
         _dataBlock = _allocator.Allocate(MaximumJobCount * MaximumJobSize);
         _linksBlock = _allocator.Allocate<JobLink>(MaximumJobCount * MaximumDependencyCount);
+        _sumsBlock = _allocator.Allocate<JobSumRecord>(MaximumJobCount);
         _ready = QueueFixed.Create<int>(_allocator, MaximumJobCount);
         _workers = ArrayFixed.Create<Thread>(_allocator, Math.Max(workerCount, 1));
-        if (_stateBlock.IsEmpty || _slotsBlock.IsEmpty || _dataBlock.IsEmpty || _linksBlock.IsEmpty || !_ready.IsAlive || !_workers.IsAlive)
+        if (_stateBlock.IsEmpty || _slotsBlock.IsEmpty || _dataBlock.IsEmpty || _linksBlock.IsEmpty || _sumsBlock.IsEmpty || !_ready.IsAlive || !_workers.IsAlive)
         {
             Shutdown();
             return new Error(ErrorCode.OutOfMemory, "There's no memory left for the jobs."u8);
@@ -92,8 +94,16 @@ public static class Jobs
             links[i].Next = i + 1 < links.Length ? i + 1 : -1;
         }
 
+        _sumsBlock.Bytes.Clear();
+        var sums = _sumsBlock.AsSpan<JobSumRecord>();
+        for (var i = 0; i < sums.Length; i++)
+        {
+            sums[i].NextFree = i + 1 < sums.Length ? i + 1 : -1;
+        }
+
         State.FirstFree = 0;
         State.FirstFreeLink = 0;
+        State.FirstFreeSum = 0;
         for (var i = 0; i < workerCount; i++)
         {
             Result<Thread> worker;
@@ -135,8 +145,17 @@ public static class Jobs
             }
         }
 
+        if (!_sumsBlock.IsEmpty)
+        {
+            foreach (ref readonly var sum in _sumsBlock.AsSpan<JobSumRecord>())
+            {
+                _allocator.Free(sum.Partials);
+            }
+        }
+
         _workers.Destroy();
         _ready.Destroy();
+        _allocator.Free(_sumsBlock);
         _allocator.Free(_linksBlock);
         _allocator.Free(_dataBlock);
         _allocator.Free(_slotsBlock);
@@ -144,6 +163,7 @@ public static class Jobs
         _allocator.Destroy();
         _workers = default;
         _ready = default;
+        _sumsBlock = default;
         _linksBlock = default;
         _dataBlock = default;
         _slotsBlock = default;
@@ -158,7 +178,7 @@ public static class Jobs
     {
         unsafe
         {
-            return Add(job, &RunJob<TJob>, 1, 1, after);
+            return Add(job, &RunJob<TJob>, null, 0, 1, 1, after, out _);
         }
     }
 
@@ -177,7 +197,33 @@ public static class Jobs
 
         unsafe
         {
-            return Add(job, &RunBatch<TJob>, itemCount, batchSize, after);
+            return Add(job, &RunBatch<TJob>, null, 0, itemCount, batchSize, after, out _);
+        }
+    }
+
+    public static JobSum<TSum> ScheduleSum<TJob, TSum>(
+        in TJob job,
+        int itemCount,
+        int batchSize,
+        Job after = default)
+        where TJob : unmanaged, IJobSum<TSum>
+        where TSum : unmanaged
+    {
+        if (itemCount < 0 || batchSize <= 0)
+        {
+            Checks.Fail("A sum of {0} items was scheduled in batches of {1}: neither can be less than 0, and batches need at least 1 item."u8, itemCount, batchSize);
+            return default;
+        }
+
+        unsafe
+        {
+            var added = Add(job, &RunSum<TJob, TSum>, &CompleteSum<TJob, TSum>, sizeof(TSum), itemCount, batchSize, after, out var record);
+            if (record == 0)
+            {
+                return default;
+            }
+
+            return new JobSum<TSum>(added, record, GetSum(record - 1).Generation);
         }
     }
 
@@ -204,7 +250,9 @@ public static class Jobs
         var index = TakeFreeSlot();
         ref var slot = ref GetSlot(index);
         slot.Function = null;
+        slot.Complete = null;
         slot.Data = 0;
+        slot.Partials = 0;
         slot.ItemCount = 0;
         slot.BatchSize = 0;
         slot.BatchCount = 0;
@@ -270,14 +318,54 @@ public static class Jobs
         }
     }
 
+    internal static TSum TakeSum<TSum>(
+        int record,
+        int generation)
+        where TSum : unmanaged
+    {
+        if (!IsInitialized || record == 0)
+        {
+            Checks.Fail("A sum's result was taken from a sum that wasn't scheduled, or after the jobs were shut down."u8);
+            return default;
+        }
+
+        ref var state = ref State;
+        state.Lock.Enter();
+        ref var sum = ref GetSum(record - 1);
+        if (sum.Generation != generation)
+        {
+            state.Lock.Exit();
+            Checks.Fail("A sum's result was taken twice."u8);
+            return default;
+        }
+
+        TSum result;
+        unsafe
+        {
+            result = *(TSum*)sum.Partials.Address;
+        }
+
+        _allocator.Free(sum.Partials);
+        sum.Partials = default;
+        sum.Generation++;
+        sum.NextFree = state.FirstFreeSum;
+        state.FirstFreeSum = record - 1;
+        state.Lock.Exit();
+        return result;
+    }
+
     private static Job Add<TJob>(
         in TJob job,
-        delegate*<nint, int, int, void> function,
+        delegate*<nint, nint, int, int, int, void> function,
+        delegate*<nint, nint, int, void> complete,
+        int partialSize,
         int itemCount,
         int batchSize,
-        Job after)
+        Job after,
+        out int record)
         where TJob : unmanaged
     {
+        record = 0;
         if (!IsInitialized)
         {
             Checks.Fail("A job was scheduled before the jobs were initialized."u8);
@@ -290,8 +378,32 @@ public static class Jobs
             return default;
         }
 
+        var batchCount = Math.Max((itemCount + batchSize - 1) / batchSize, 1);
         ref var state = ref State;
         EnterWithFreeSlot();
+        var partials = default(MemoryBlock);
+        if (partialSize > 0)
+        {
+            if (state.FirstFreeSum < 0)
+            {
+                state.Lock.Exit();
+                Checks.Fail("A sum was scheduled while {0} sums' results weren't taken yet: take each sum's result."u8, MaximumJobCount);
+                return default;
+            }
+
+            partials = _allocator.Allocate(batchCount * partialSize);
+            if (partials.IsEmpty)
+            {
+                state.Lock.Exit();
+                return default;
+            }
+
+            record = state.FirstFreeSum + 1;
+            ref var sum = ref GetSum(record - 1);
+            state.FirstFreeSum = sum.NextFree;
+            sum.Partials = partials;
+        }
+
         var index = TakeFreeSlot();
         ref var slot = ref GetSlot(index);
         unsafe
@@ -302,9 +414,15 @@ public static class Jobs
         }
 
         slot.Function = function;
+        slot.Complete = complete;
+        unsafe
+        {
+            slot.Partials = (nint)partials.Address;
+        }
+
         slot.ItemCount = itemCount;
         slot.BatchSize = batchSize;
-        slot.BatchCount = Math.Max((itemCount + batchSize - 1) / batchSize, 1);
+        slot.BatchCount = batchCount;
         slot.NextBatch = 0;
         slot.UnfinishedBatchCount = slot.BatchCount;
         slot.UnfinishedDependencyCount = 0;
@@ -321,7 +439,6 @@ public static class Jobs
             _ = Interlocked.Increment(ref state.WaitingJobCount);
         }
 
-        var batchCount = slot.BatchCount;
         state.Lock.Exit();
         if (isReady)
         {
@@ -360,11 +477,19 @@ public static class Jobs
         var end = Math.Min(start + slot.BatchSize, slot.ItemCount);
         unsafe
         {
-            slot.Function(slot.Data, start, end);
+            slot.Function(slot.Data, slot.Partials, batch, start, end);
         }
 
         if (Interlocked.Decrement(ref slot.UnfinishedBatchCount) == 0)
         {
+            unsafe
+            {
+                if (slot.Complete != null)
+                {
+                    slot.Complete(slot.Data, slot.Partials, slot.BatchCount);
+                }
+            }
+
             Finish(index);
         }
 
@@ -545,6 +670,14 @@ public static class Jobs
         }
     }
 
+    private static ref JobSumRecord GetSum(int index)
+    {
+        unsafe
+        {
+            return ref ((JobSumRecord*)_sumsBlock.Address)[index];
+        }
+    }
+
     private static ref JobSlot GetSlot(int index)
     {
         unsafe
@@ -555,6 +688,8 @@ public static class Jobs
 
     private static void RunJob<TJob>(
         nint data,
+        nint partials,
+        int batch,
         int start,
         int end)
         where TJob : unmanaged, IJob
@@ -567,6 +702,8 @@ public static class Jobs
 
     private static void RunBatch<TJob>(
         nint data,
+        nint partials,
+        int batch,
         int start,
         int end)
         where TJob : unmanaged, IJobBatch
@@ -574,6 +711,38 @@ public static class Jobs
         unsafe
         {
             ((TJob*)data)->Execute(start, end);
+        }
+    }
+
+    private static void RunSum<TJob, TSum>(
+        nint data,
+        nint partials,
+        int batch,
+        int start,
+        int end)
+        where TJob : unmanaged, IJobSum<TSum>
+        where TSum : unmanaged
+    {
+        unsafe
+        {
+            ((TJob*)data)->Sum(start, end, out ((TSum*)partials)[batch]);
+        }
+    }
+
+    private static void CompleteSum<TJob, TSum>(
+        nint data,
+        nint partials,
+        int batchCount)
+        where TJob : unmanaged, IJobSum<TSum>
+        where TSum : unmanaged
+    {
+        unsafe
+        {
+            var sums = (TSum*)partials;
+            for (var batch = 1; batch < batchCount; batch++)
+            {
+                ((TJob*)data)->Add(ref sums[0], in sums[batch]);
+            }
         }
     }
 }

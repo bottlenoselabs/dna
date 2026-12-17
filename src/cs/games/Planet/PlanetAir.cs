@@ -10,6 +10,10 @@ internal struct PlanetAir
     public const float SpreadPerStep = 0.02f;
     public const float FractionOfExcessRainedPerStep = 0.1f;
     public const float WetnessChangePerStep = PlanetClimate.DaysPerStep / DaysOfWetness;
+    public const long CarbonPerPartPerMillion = 2_130_000_000;
+    public const float FirstCarbonDioxide = 600;
+    public const float FirstOxygen = 209_500;
+    public const long FirstCarbon = (long)FirstCarbonDioxide * CarbonPerPartPerMillion;
 
     private const float DaysOfWetness = 30;
     private const float MoistureAtFifteenDegrees = 25;
@@ -24,7 +28,6 @@ internal struct PlanetAir
 
     private readonly ArrayFixed<float> _heights;
     private readonly ArrayFixed<PlanetNeighbors> _neighbors;
-    private readonly ArrayFixed<float> _shares;
     private readonly ArrayFixed<PlanetAirFlow> _flows;
     private readonly ArrayFixed<float> _rainStartsAt;
     private ArrayFixed<float> _moisture;
@@ -37,17 +40,13 @@ internal struct PlanetAir
     {
         _heights = heights;
         _neighbors = cells.Neighbors;
-        _shares = cells.Shares;
         _flows = ArrayFixed.Create<PlanetAirFlow>(Memory.Allocator, PlanetGrid.CellCount);
         _rainStartsAt = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
         _moisture = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
         _nextMoisture = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
         _wetness = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
         Fill(cells);
-        Measure();
     }
-
-    public float AverageRainPerDay { get; private set; }
 
     public readonly ArrayFixed<float> Wetness => _wetness;
 
@@ -82,18 +81,11 @@ internal struct PlanetAir
         return Jobs.ScheduleBatches(airStep, PlanetGrid.CellCount, PlanetClimate.CellsPerBatch, after);
     }
 
-    public void EndRun(
-        int count,
-        bool isEndOfDay)
+    public void EndRun(int count)
     {
         if (count % 2 == 1)
         {
             (_moisture, _nextMoisture) = (_nextMoisture, _moisture);
-        }
-
-        if (isEndOfDay)
-        {
-            Measure();
         }
     }
 
@@ -104,6 +96,11 @@ internal struct PlanetAir
         _moisture.Destroy();
         _nextMoisture.Destroy();
         _wetness.Destroy();
+    }
+
+    internal static float GetPartsPerMillion(long carbon)
+    {
+        return (float)((double)carbon / CarbonPerPartPerMillion);
     }
 
     internal static float GetCapacity(float temperature)
@@ -165,19 +162,6 @@ internal struct PlanetAir
         }
 
         return neighborsOfNeighbor.Above == cell ? flowsOfNeighbor.W : 0;
-    }
-
-    private void Measure()
-    {
-        ReadOnlySpan<float> shares = _shares.AsSpan();
-        ReadOnlySpan<float> wetness = _wetness.AsSpan();
-        var rain = 0f;
-        for (var cell = 0; cell < shares.Length; cell++)
-        {
-            rain += shares[cell] * wetness[cell];
-        }
-
-        AverageRainPerDay = rain;
     }
 
     private readonly void Fill(in PlanetCells cells)

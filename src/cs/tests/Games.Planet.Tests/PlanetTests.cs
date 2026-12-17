@@ -51,6 +51,31 @@ public sealed class PlanetTests : IDisposable
     }
 
     [Fact]
+    public void TheAveragesGiveEachCellItsShareOfTheArea()
+    {
+        var planet = Planet.Create(1);
+        AssertAveragesOfCells(planet);
+        Step(ref planet, PlanetClimate.StepsPerDay * 3);
+        AssertAveragesOfCells(planet);
+        planet.Destroy();
+    }
+
+    [Fact]
+    public void TheAveragesChangeOnceADay()
+    {
+        var planet = Planet.Create(1);
+        var first = planet.AverageTemperature;
+
+        Step(ref planet, PlanetClimate.StepsPerDay - 1);
+        Assert.Equal(first, planet.AverageTemperature);
+
+        Step(ref planet, 1);
+        Assert.NotEqual(first, planet.AverageTemperature);
+        Assert.Equal(PlanetClimate.StepsPerDay, planet.StepCount);
+        planet.Destroy();
+    }
+
+    [Fact]
     public void StepsInARunStopAtTheEndOfTheDay()
     {
         var planet = Planet.Create(1);
@@ -123,5 +148,27 @@ public sealed class PlanetTests : IDisposable
         Assert.Equal(expected.AverageTemperature, actual.AverageTemperature);
         Assert.Equal(expected.AverageRainPerDay, actual.AverageRainPerDay);
         Assert.Equal(expected.FractionOfLandWithPlants, actual.FractionOfLandWithPlants);
+        Assert.Equal(expected.CarbonOfCells.ToArray(), actual.CarbonOfCells.ToArray());
+        Assert.Equal(expected.CarbonInAir, actual.CarbonInAir);
+    }
+
+    private static void AssertAveragesOfCells(in Planet planet)
+    {
+        var copy = planet;
+        var ice = planet.Ice.ToArray();
+        var plants = planet.Plants.ToArray();
+        var heights = planet.Heights.AsSpan().ToArray();
+        var totalArea = Enumerable.Range(0, PlanetGrid.CellCount).Sum(static cell => (double)PlanetGrid.GetArea(cell));
+        var land = Enumerable.Range(0, PlanetGrid.CellCount).Where(cell => heights[cell] > 0).ToArray();
+        var landArea = land.Sum(static cell => (double)PlanetGrid.GetArea(cell));
+        var temperature = Enumerable.Range(0, PlanetGrid.CellCount).Sum(cell => PlanetGrid.GetArea(cell) * copy.GetTemperature(cell)) / totalArea;
+        var fractionOfIce = Enumerable.Range(0, PlanetGrid.CellCount).Sum(cell => PlanetGrid.GetArea(cell) * ice[cell]) / totalArea;
+        var rain = Enumerable.Range(0, PlanetGrid.CellCount).Sum(cell => PlanetGrid.GetArea(cell) * copy.GetRainPerDay(cell)) / totalArea;
+        var fractionOfLandWithPlants = land.Sum(cell => PlanetGrid.GetArea(cell) * plants[cell]) / landArea;
+
+        Assert.Equal(temperature, planet.AverageTemperature, 0.01);
+        Assert.Equal(fractionOfIce, planet.FractionOfIce, 0.001);
+        Assert.Equal(rain, planet.AverageRainPerDay, 0.001);
+        Assert.Equal(fractionOfLandWithPlants, planet.FractionOfLandWithPlants, 0.001);
     }
 }

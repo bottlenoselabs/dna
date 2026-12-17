@@ -23,7 +23,10 @@ internal struct PlanetClimate
     private const float SpreadOfHeat = 0.55f;
     private const float WattsPerDegreeBetweenCells = SpreadOfHeat / (PlanetGrid.RadiansPerCell * PlanetGrid.RadiansPerCell);
 
-    private const float GreenhouseEffect = 0.7f;
+    private const float GreenhouseEffectOfFirstCarbonDioxide = 0.7f;
+    private const float GreenhouseEffectPerDoubling = 0.05f;
+    private const float LogOfTwo = 0.6931472f;
+    private const float LeastCarbonDioxide = 1;
     private const float StefanBoltzmann = 5.670374e-8f;
     private const float KelvinAtZeroCelsius = 273.15f;
 
@@ -43,12 +46,12 @@ internal struct PlanetClimate
     private readonly ArrayFixed<float> _plants;
     private readonly ArrayFixed<PlanetNeighbors> _neighbors;
     private readonly ArrayFixed<Vector3> _centers;
-    private readonly ArrayFixed<float> _shares;
     private ArrayFixed<float> _seaLevelTemperatures;
     private ArrayFixed<float> _nextSeaLevelTemperatures;
     private readonly ArrayFixed<float> _ice;
     private readonly ArrayFixed<float> _iceOfDay;
     private int _stepOfYear;
+    private float _greenhouseEffect;
 
     public PlanetClimate(
         ArrayFixed<float> heights,
@@ -59,20 +62,17 @@ internal struct PlanetClimate
         _plants = plants;
         _neighbors = cells.Neighbors;
         _centers = cells.Centers;
-        _shares = cells.Shares;
         _seaLevelTemperatures = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
         _nextSeaLevelTemperatures = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
         _ice = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
         _iceOfDay = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
+        _greenhouseEffect = GreenhouseEffectOfFirstCarbonDioxide;
         Fill();
-        Measure();
     }
 
     public long StepCount { get; private set; }
 
-    public float AverageTemperature { get; private set; }
-
-    public float FractionOfIce { get; private set; }
+    public readonly float GreenhouseEffect => _greenhouseEffect;
 
     public readonly int StepsLeftInDay => StepsPerDay - (_stepOfYear % StepsPerDay);
 
@@ -115,6 +115,7 @@ internal struct PlanetClimate
         var cellsStep = new PlanetClimateCellsStep
         {
             SunDirection = PlanetSun.GetDirection((stepOfYear + 0.5f) / StepsPerDay),
+            GreenhouseEffect = _greenhouseEffect,
             Heights = _heights,
             Plants = _plants,
             Temperatures = GetSeaLevelTemperatures(stepInRun),
@@ -127,7 +128,12 @@ internal struct PlanetClimate
         return Jobs.ScheduleBatches(cellsStep, PlanetGrid.CellCount, CellsPerBatch, after);
     }
 
-    public bool EndRun(int count)
+    public void SetCarbonDioxide(float carbonDioxide)
+    {
+        _greenhouseEffect = GetGreenhouseEffect(carbonDioxide);
+    }
+
+    public void EndRun(int count)
     {
         if (count % 2 == 1)
         {
@@ -136,13 +142,6 @@ internal struct PlanetClimate
 
         _stepOfYear = (_stepOfYear + count) % StepsPerYear;
         StepCount += count;
-        var isEndOfDay = _stepOfYear % StepsPerDay == 0;
-        if (isEndOfDay)
-        {
-            Measure();
-        }
-
-        return isEndOfDay;
     }
 
     public void Destroy()
@@ -153,11 +152,19 @@ internal struct PlanetClimate
         _iceOfDay.Destroy();
     }
 
-    internal static float GetWattsToSpace(float temperature)
+    internal static float GetGreenhouseEffect(float carbonDioxide)
+    {
+        var doublings = Maths.Log(Math.Max(carbonDioxide, LeastCarbonDioxide) / PlanetAir.FirstCarbonDioxide) / LogOfTwo;
+        return GreenhouseEffectOfFirstCarbonDioxide + (GreenhouseEffectPerDoubling * doublings);
+    }
+
+    internal static float GetWattsToSpace(
+        float temperature,
+        float greenhouseEffect)
     {
         var kelvin = temperature + KelvinAtZeroCelsius;
         var squared = kelvin * kelvin;
-        return StefanBoltzmann * squared * squared / (1 + GreenhouseEffect);
+        return StefanBoltzmann * squared * squared / (1 + greenhouseEffect);
     }
 
     internal static float GetWattsFromNeighbors(
@@ -187,22 +194,6 @@ internal struct PlanetClimate
         var temperature = GetTemperature(seaLevelTemperature, height);
         var firstIce = height == 0 ? SeaStartsToFreeze : SnowStartsToStay;
         return Math.Clamp((firstIce - temperature) / (firstIce - AllIsFrozen), 0, 1);
-    }
-
-    private void Measure()
-    {
-        ReadOnlySpan<float> shares = _shares.AsSpan();
-        ReadOnlySpan<float> ice = _ice.AsSpan();
-        var temperature = 0f;
-        var fractionOfIce = 0f;
-        for (var cell = 0; cell < shares.Length; cell++)
-        {
-            temperature += shares[cell] * GetTemperature(cell);
-            fractionOfIce += shares[cell] * ice[cell];
-        }
-
-        AverageTemperature = temperature;
-        FractionOfIce = fractionOfIce;
     }
 
     private readonly void Fill()

@@ -7,6 +7,8 @@ internal readonly struct PlanetClimateCellsStep : IJobBatch
 {
     public Vector3 SunDirection { get; init; }
 
+    public float GreenhouseEffect { get; init; }
+
     public ArrayFixed<float> Heights { get; init; }
 
     public ArrayFixed<float> Plants { get; init; }
@@ -28,6 +30,7 @@ internal readonly struct PlanetClimateCellsStep : IJobBatch
         int end)
     {
         var sunDirection = SunDirection;
+        var greenhouseEffect = GreenhouseEffect;
         ReadOnlySpan<float> heights = Heights.AsSpan();
         ReadOnlySpan<float> plants = Plants.AsSpan();
         ReadOnlySpan<float> temperatures = Temperatures.AsSpan();
@@ -43,7 +46,7 @@ internal readonly struct PlanetClimateCellsStep : IJobBatch
             var fractionReflectedByGround = isSea ? PlanetClimate.FractionReflectedBySea : float.Lerp(PlanetClimate.FractionReflectedByLand, PlanetClimate.FractionReflectedByPlants, plants[cell]);
             var fractionReflected = float.Lerp(fractionReflectedByGround, PlanetClimate.FractionReflectedByIce, ice[cell]);
             var watts = PlanetSun.GetWatts(centers[cell], sunDirection) * (1 - fractionReflected);
-            watts -= PlanetClimate.GetWattsToSpace(temperature);
+            watts -= PlanetClimate.GetWattsToSpace(temperature, greenhouseEffect);
             watts += PlanetClimate.GetWattsFromNeighbors(temperatures, neighbors[cell], temperature);
             var next = temperature + (watts * (isSea ? PlanetClimate.DegreesPerWattOfSea : PlanetClimate.DegreesPerWattOfLand));
             nextTemperatures[cell] = next;
