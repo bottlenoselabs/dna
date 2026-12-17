@@ -25,7 +25,7 @@ internal struct ParticleCloud
         for (var i = 0; i < particles.Length; i++)
         {
             var distance = radius * MathF.Sqrt((i + 1f) / particles.Length);
-            var (sine, cosine) = MathF.SinCos(i * AngleBetweenParticles);
+            var (sine, cosine) = Maths.SinCos(i * AngleBetweenParticles);
             var offsetFromCenter = new Vector2(cosine, sine) * distance;
             particles[i] = new Particle
             {

@@ -12,9 +12,9 @@ internal static class PlanetSun
     {
         var fractionOfYear = days / PlanetClimate.DaysPerYear;
         var fractionOfDay = days - MathF.Floor(days);
-        var latitudeUnderSun = TiltOfThePlanet * MathF.Sin(fractionOfYear * MathF.Tau);
-        var (sineOfLatitude, cosineOfLatitude) = MathF.SinCos(latitudeUnderSun);
-        var (sineOfTurn, cosineOfTurn) = MathF.SinCos(fractionOfDay * MathF.Tau);
+        var latitudeUnderSun = TiltOfThePlanet * Maths.Sin(fractionOfYear * MathF.Tau);
+        var (sineOfLatitude, cosineOfLatitude) = Maths.SinCos(latitudeUnderSun);
+        var (sineOfTurn, cosineOfTurn) = Maths.SinCos(fractionOfDay * MathF.Tau);
         return new Vector3(cosineOfLatitude * cosineOfTurn, sineOfLatitude, cosineOfLatitude * sineOfTurn);
     }
 

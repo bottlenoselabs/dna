@@ -24,3 +24,4 @@ DnaGame0012 | bottlenoselabs.Dna.Game | Warning | LargeCopyAnalyzer: a copy of a
 DnaGame0013 | bottlenoselabs.Dna.Game | Warning | FinallyAnalyzer: finally, using, lock, or foreach over a disposable enumerator
 DnaGame0014 | bottlenoselabs.Dna.Game | Warning | DisposableAnalyzer: a disposable type
 DnaGame0015 | bottlenoselabs.Dna.Game | Warning | ObjectEqualityAnalyzer: Equals(object), GetHashCode or HashCode
+DnaGame0016 | bottlenoselabs.Dna.Game | Warning | MathFunctionAnalyzer: a math function from the C library

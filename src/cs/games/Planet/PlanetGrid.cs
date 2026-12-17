@@ -26,8 +26,8 @@ internal static class PlanetGrid
         var side = GetSide(cell / CellsPerSide);
         var column = cell % CellsPerEdge;
         var row = cell % CellsPerSide / CellsPerEdge;
-        var right = MathF.Tan(GetAngle(column + fractionRight));
-        var up = MathF.Tan(GetAngle(row + fractionUp));
+        var right = Maths.Tan(GetAngle(column + fractionRight));
+        var up = Maths.Tan(GetAngle(row + fractionUp));
         return Vector3.Normalize(side.Outwards + (side.Right * right) + (side.Up * up));
     }
 
@@ -68,7 +68,7 @@ internal static class PlanetGrid
 
     private static int GetCellAlongEdge(float tangent)
     {
-        var fraction = (MathF.Atan(tangent) / QuarterTurn) + 0.5f;
+        var fraction = (Maths.Atan(tangent) / QuarterTurn) + 0.5f;
         return Math.Clamp((int)(fraction * CellsPerEdge), 0, CellsPerEdge - 1);
     }
 

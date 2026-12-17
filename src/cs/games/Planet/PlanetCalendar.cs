@@ -32,8 +32,8 @@ internal static class PlanetCalendar
 
     public static float GetHour(Vector3 place, Vector3 sunDirection)
     {
-        var placeAngle = MathF.Atan2(place.Z, place.X);
-        var sunAngle = MathF.Atan2(sunDirection.Z, sunDirection.X);
+        var placeAngle = Maths.Atan2(place.Z, place.X);
+        var sunAngle = Maths.Atan2(sunDirection.Z, sunDirection.X);
         var hoursAfterNoon = (sunAngle - placeAngle) / MathF.Tau * HoursPerDay;
         var hour = (HoursPerDay / 2) + hoursAfterNoon;
         return hour - (MathF.Floor(hour / HoursPerDay) * HoursPerDay);
