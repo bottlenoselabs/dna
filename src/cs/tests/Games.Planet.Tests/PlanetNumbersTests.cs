@@ -7,21 +7,18 @@ namespace bottlenoselabs.Dna.Games.Planet.Tests;
 public sealed class PlanetNumbersTests : IDisposable
 {
     private readonly Planet _planet;
-    private readonly PlanetText _text;
     private readonly PlanetNumbers _numbers;
 
     public PlanetNumbersTests()
     {
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
         _planet = Planet.Create(1);
-        _text = PlanetText.Create();
         _numbers = PlanetNumbers.Create();
     }
 
     public void Dispose()
     {
         _numbers.Destroy();
-        _text.Destroy();
         _planet.Destroy();
         Memory.Shutdown();
     }
@@ -32,16 +29,18 @@ public sealed class PlanetNumbersTests : IDisposable
         var clock = PlanetTime.CreateClock();
 
         _numbers.Write(
-            _text,
             _planet,
             clock,
             _planet.GetSunDirection(0));
 
-        Assert.Equal("YEAR 1   DAY 1   SPRING", PlanetTextReader.ReadRow(_text, 0));
-        Assert.Equal("12:00 WHERE YOU LOOK", PlanetTextReader.ReadRow(_text, 1));
-        Assert.Equal("SPEED 1X", PlanetTextReader.ReadRow(_text, 2));
-        Assert.Matches(@"^AVERAGE   1\d\.\d°C$", PlanetTextReader.ReadRow(_text, 4));
-        Assert.Matches(@"^ICE       \d+%$", PlanetTextReader.ReadRow(_text, 5));
+        var rows = ReadRows();
+        Assert.Equal(6, rows.Length);
+        Assert.Equal("YEAR 1   DAY 1   SPRING", rows[0]);
+        Assert.Equal("12:00 WHERE YOU LOOK", rows[1]);
+        Assert.Equal("SPEED 1X", rows[2]);
+        Assert.Equal(string.Empty, rows[3]);
+        Assert.Matches(@"^AVERAGE   1\d\.\d°C$", rows[4]);
+        Assert.Matches(@"^ICE       \d+%$", rows[5]);
     }
 
     [Fact]
@@ -67,19 +66,21 @@ public sealed class PlanetNumbersTests : IDisposable
         clock.IsPaused = true;
 
         _numbers.Write(
-            _text,
             _planet,
             clock,
             _planet.GetSunDirection(0));
 
-        Assert.Equal("PAUSED", PlanetTextReader.ReadRow(_text, 2));
+        Assert.Equal("PAUSED", ReadRows()[2]);
+    }
+
+    private string[] ReadRows()
+    {
+        return System.Text.Encoding.UTF8.GetString(_numbers.Text).Split('\n');
     }
 
     private void WriteAgain(in GameClock clock, Vector3 lookingAt)
     {
-        _text.Clear();
         _numbers.Write(
-            _text,
             _planet,
             clock,
             lookingAt);

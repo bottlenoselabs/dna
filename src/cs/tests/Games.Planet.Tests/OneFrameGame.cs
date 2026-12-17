@@ -26,14 +26,12 @@ internal struct OneFrameGame : IGame
         var clock = PlanetTime.CreateClock();
         clock.Speed = 240;
         var daylight = new PlanetDaylight();
-        var text = PlanetText.Create();
         var numbers = PlanetNumbers.Create();
         daylight.Update(
             planet,
             clock,
             TimeSpan.FromSeconds(1));
         numbers.Write(
-            text,
             planet,
             clock,
             camera.LookingAt);
@@ -45,14 +43,13 @@ internal struct OneFrameGame : IGame
                 camera,
                 planet,
                 daylight,
-                text);
+                numbers);
             frame.End();
             GpuDevice.WaitIdle();
             renderTarget.ReadPixels(Pixels);
         }
 
         numbers.Destroy();
-        text.Destroy();
         planet.Destroy();
         return 0;
     }
