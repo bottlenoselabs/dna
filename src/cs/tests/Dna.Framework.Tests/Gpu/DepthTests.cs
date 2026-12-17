@@ -252,16 +252,19 @@ public sealed class DepthTests : IDisposable
 
     private static GpuRenderPipeline CreatePipeline(GpuCompare compare, bool isDepthWritten)
     {
+        var shader = Shaders.Triangle;
         var pipelineOptions = new GpuRenderPipelineOptions
         {
-            Shader = Shaders.Triangle,
+            Shader = shader,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = GpuFormat.Rgba8Unorm,
             DepthCompare = compare,
             IsDepthWritten = isDepthWritten
         };
-        return GpuDevice.CreateRenderPipeline(pipelineOptions).Value;
+        var created = GpuDevice.CreateRenderPipeline(pipelineOptions);
+        shader.Destroy();
+        return created.Value;
     }
 
     private static void WriteTriangle(

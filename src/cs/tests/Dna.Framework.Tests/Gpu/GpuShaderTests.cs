@@ -19,7 +19,7 @@ public sealed class GpuShaderTests : IDisposable
     [Fact]
     public void AShaderHasTheBytesOfItsCookedFile()
     {
-        var expected = System.IO.File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Shaders", "Triangle.shader"));
+        var expected = System.IO.File.ReadAllBytes(Path.Combine(Shaders.CookedFolder, "Shaders", "Triangle.shader"));
 
         var shader = GpuShader.ReadFromFile("Shaders/Triangle.shader"u8);
         var bytes = shader.Bytes.ToArray();

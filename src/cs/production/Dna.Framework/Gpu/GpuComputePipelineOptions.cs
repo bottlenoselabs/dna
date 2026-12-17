@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public readonly ref struct GpuComputePipelineOptions
 {
-    public ReadOnlySpan<byte> Shader { get; init; }
+    public GpuShader Shader { get; init; }
 
     public ReadOnlySpan<byte> EntryPoint { get; init; }
 

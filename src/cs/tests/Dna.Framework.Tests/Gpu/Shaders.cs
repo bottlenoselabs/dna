@@ -7,18 +7,18 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 
 internal static class Shaders
 {
-    public static byte[] Numbers => Read(nameof(Numbers));
+    public static GpuShader Numbers => Read(nameof(Numbers));
 
-    public static byte[] Picture => Read(nameof(Picture));
+    public static GpuShader Picture => Read(nameof(Picture));
 
-    public static byte[] Triangle => Read(nameof(Triangle));
+    public static GpuShader Triangle => Read(nameof(Triangle));
 
-    private static byte[] Read(string name)
+    public static string CookedFolder => System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "CookedAssets.txt")).Trim();
+
+    private static GpuShader Read(string name)
     {
         var shader = GpuShader.ReadFromFile(Encoding.UTF8.GetBytes($"Shaders/{name}.shader"));
-        var bytes = shader.Bytes.ToArray();
-        shader.Destroy();
-        Assert.True(bytes.Length > 0 || GpuDevice.Api == GpuApi.None, $"The shader {name} is empty.");
-        return bytes;
+        Assert.True(!shader.Bytes.IsEmpty || GpuDevice.Api == GpuApi.None, $"The shader {name} is empty.");
+        return shader;
     }
 }

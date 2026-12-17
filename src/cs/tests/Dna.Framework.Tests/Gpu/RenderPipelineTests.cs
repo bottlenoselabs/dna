@@ -23,14 +23,16 @@ public sealed class RenderPipelineTests : IDisposable
     {
         Assert.SkipWhen(expected != ErrorCode.None && !TestGpu.Draws, "Built without a GPU, so shaders aren't compiled.");
         InitializeOrSkip();
+        var shader = Shaders.Triangle;
         var pipelineOptions = new GpuRenderPipelineOptions
         {
-            Shader = Shaders.Triangle,
+            Shader = shader,
             VertexEntryPoint = System.Text.Encoding.UTF8.GetBytes(vertexEntryPoint),
             FragmentEntryPoint = System.Text.Encoding.UTF8.GetBytes(fragmentEntryPoint),
             ColorFormat = GpuFormat.Rgba8Unorm
         };
         var pipeline = GpuDevice.CreateRenderPipeline(pipelineOptions);
+        shader.Destroy();
 
         Assert.Equal(expected, pipeline.IsError ? pipeline.Error.Code : ErrorCode.None);
     }
@@ -40,14 +42,16 @@ public sealed class RenderPipelineTests : IDisposable
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
+        var shader = GpuShader.FromBytes("vertex"u8);
         var pipelineOptions = new GpuRenderPipelineOptions
         {
-            Shader = "vertex"u8,
+            Shader = shader,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = GpuFormat.Rgba8Unorm
         };
         var pipeline = GpuDevice.CreateRenderPipeline(pipelineOptions);
+        shader.Destroy();
 
         Assert.True(pipeline.IsError);
         Assert.Equal(ErrorCode.NotParsed, pipeline.Error.Code);

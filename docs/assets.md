@@ -24,7 +24,10 @@ Assets/
 
 ## When it cooks
 
-Every game and test project that has an `Assets/Raw` folder cooks its assets when it's built, for the build's `GpuApi`, so a game that's built always has its latest assets. The build copies them next to the game's executable, where the game [opens them by their path](files.md), such as `Shaders/Cube.shader`. Later, a published game will have its assets in its executable.
+Every game and test project that has an `Assets/Raw` folder cooks its assets when it's built, for the build's `GpuApi`, so a game that's built always has its latest assets. The game [opens them by their path](files.md) in `FileFolder.Assets`, such as `Shaders/Cube.shader`:
+
+- **A game that's built,** with `dotnet build` or `dotnet run`, reads them from its project's `Assets/Cooked/<GPU API>` folder. The build writes that folder's full path to `CookedAssets.txt`, next to the game's executable. Nothing is copied, so the game sees what Assetyard cooks while it runs.
+- **A published game,** from `dotnet publish`, has its cooked assets next to its executable, and no `CookedAssets.txt`. Later, it will have them in its executable.
 
 You can also run Assetyard yourself, from `src/cs/tools/Assetyard`:
 
@@ -37,4 +40,17 @@ dotnet run --project src/cs/tools/Assetyard -- cook src/cs/examples/Cubes --gpu-
 - **`--slangc <path>`** is the Slang compiler, `slangc` on the `PATH` if left out. The build passes `-p:SlangCompiler=` on to it.
 - It exits with 0 when everything cooked, 1 when something didn't, and 2 when its command line is wrong.
 
-Later, Assetyard will watch the raw files while a game runs, and the game will reload what it cooks.
+## Watching while a game runs
+
+`watch` cooks what changed, and then again each time a raw file changes, until you press Ctrl+C. Run it in a terminal next to the game:
+
+```shell
+dotnet run --project src/cs/tools/Assetyard -- watch src/cs/examples/Cubes
+dotnet run --project src/cs/examples/Cubes
+```
+
+- **It waits for the operating system** to say that a file in `Assets/Raw` changed, so it does nothing in between. It cooks a moment after the last change, so that saving several files cooks once.
+- **A game that's built reloads its shaders.** Each time Assetyard cooks, it writes the time to `Assets/Cooked/<GPU API>/.cooked`. A few times a second, `Game.BeginFrame` reads that file, and when it changed, the game reads the shaders of its pipelines again. Each pipeline whose shader is different is made again, under the same `GpuRenderPipeline` or `GpuComputePipeline`, so the game's code doesn't change. The log says which shaders were reloaded.
+- **A shader that doesn't compile** stays as it was in the game, and the log says why. Assetyard's message has its line and column.
+- **A published game** has no `CookedAssets.txt`, so it doesn't look for changes.
+- **Only shaders are reloaded** for now, and only those of pipelines made from `GpuShader.ReadFromFile`. Changes to `Dna.slang` need Assetyard to be built again, by `dotnet run`.

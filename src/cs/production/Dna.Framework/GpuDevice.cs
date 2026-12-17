@@ -57,6 +57,7 @@ public static class GpuDevice
             return initialized.Error;
         }
 
+        GpuShaderReloads.Initialize();
         IsInitialized = true;
         return Result.Success;
     }
@@ -64,6 +65,7 @@ public static class GpuDevice
     public static void Shutdown()
     {
         GpuBackend.WaitIdle();
+        GpuShaderReloads.Shutdown();
         DestroyPools();
         GpuBackend.Shutdown();
         IsInitialized = false;
@@ -142,11 +144,7 @@ public static class GpuDevice
 
     public static Result<GpuRenderPipeline> CreateRenderPipeline(scoped in GpuRenderPipelineOptions options)
     {
-        var state = new GpuRenderPipelineState
-        {
-            DepthCompare = options.DepthCompare,
-            UsesDepth = options.DepthCompare != GpuCompare.None || options.IsDepthWritten
-        };
+        var state = GetRenderPipelineState(options);
         var created = GpuBackend.CreateRenderPipeline(options, ref state);
         if (created.IsError)
         {
@@ -160,6 +158,7 @@ public static class GpuDevice
             return Error.Create(ErrorCode.OutOfRange, "There can be {0} GPU render pipelines at most."u8, MaximumRenderPipelineCount);
         }
 
+        GpuShaderReloads.Add(options, id);
         return new GpuRenderPipeline(id);
     }
 
@@ -184,6 +183,7 @@ public static class GpuDevice
             return Error.Create(ErrorCode.OutOfRange, "There can be {0} GPU compute pipelines at most."u8, MaximumComputePipelineCount);
         }
 
+        GpuShaderReloads.Add(options, id);
         return new GpuComputePipeline(id);
     }
 
@@ -273,6 +273,29 @@ public static class GpuDevice
     {
         GpuBackend.SubmitAndPresent(commands.State, frame.State, ref completion.State, completionValue);
         frame.Release();
+    }
+
+    internal static GpuRenderPipelineState GetRenderPipelineState(scoped in GpuRenderPipelineOptions options)
+    {
+        return new GpuRenderPipelineState
+        {
+            DepthCompare = options.DepthCompare,
+            UsesDepth = options.DepthCompare != GpuCompare.None || options.IsDepthWritten
+        };
+    }
+
+    internal static void Replace<T>(
+        ObjectPool<T> pool,
+        Id<T> id,
+        in T state,
+        out T old)
+        where T : unmanaged
+    {
+        _lock.Enter();
+        ref var current = ref pool.Get(id);
+        old = current;
+        current = state;
+        _lock.Exit();
     }
 
     internal static bool Remove<T>(

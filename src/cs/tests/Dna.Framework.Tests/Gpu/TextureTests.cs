@@ -194,14 +194,16 @@ public sealed class TextureTests : IDisposable
         _completion = GpuDevice.CreateTimeline().Value;
         _commandPool = GpuDevice.CreateCommandPool().Value;
         _target = GpuDevice.CreateRenderTexture(Size, Size, format).Value;
+        var shader = Shaders.Picture;
         var pipelineOptions = new GpuRenderPipelineOptions
         {
-            Shader = Shaders.Picture,
+            Shader = shader,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = format
         };
         _pipeline = GpuDevice.CreateRenderPipeline(pipelineOptions).Value;
+        shader.Destroy();
         var samplerOptions = new GpuSamplerOptions
         {
             Filter = GpuFilter.Nearest,
