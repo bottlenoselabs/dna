@@ -5,8 +5,8 @@ What we plan to work on, in order. There are no dates, and the order can change.
 ## Now
 
 - **Ui.** DNA's own immediate-mode UI, with ImGui's ideas, in C#, for tools such as a debug menu, and later for a game's own menus and HUD. Today it has windows, text, buttons, checkboxes, sliders, collapsing headers and line plots. See [Ui](../02-making-a-game/10-ui.md).
-- **Jobs.** Work that runs on all of the CPU's cores, with workers that sleep when there's none. The Planet's climate steps its cells with them. Next come jobs that wait for more than one other, and fibers underneath, so a job can wait for another without holding up its thread. See [Jobs](../02-making-a-game/11-jobs.md).
-- **A game: a miniature planet.** Its air, climate, plants and animals keep each other going. It's in `src/cs/games/Planet`, and shows what DNA needs next. Today it has land, sea, day and night, seasons with ice and snow, and a window with its numbers, graphs of its last two years, and a view of temperature (T). Next come plants and air, then animals.
+- **Jobs.** Work that runs on all of the CPU's cores, with workers that sleep when there's none. The Planet's air, climate and plants step their cells with them, and a job can wait for more than one. Next come fibers underneath, so a job can wait for another without holding up its thread. See [Jobs](../02-making-a-game/11-jobs.md).
+- **A game: a miniature planet.** Its air, climate, plants and animals keep each other going. It's in `src/cs/games/Planet`, and shows what DNA needs next. Today it has land, sea, day and night, seasons with ice and snow, air that carries water from the sea and rains it on the land, plants that grow where it's warm and wet and make the land darker, and a window with its numbers, graphs of its last two years, and a view of temperature (T). Next come animals.
 
 ## Next
 

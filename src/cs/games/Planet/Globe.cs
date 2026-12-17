@@ -14,5 +14,6 @@ internal struct Globe
     public ulong Heights;
     public ulong Ice;
     public ulong IceOfDay;
+    public ulong Plants;
     public ulong Temperatures;
 }

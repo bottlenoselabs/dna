@@ -113,6 +113,93 @@ public sealed unsafe class JobsTests : IDisposable
     }
 
     [Fact]
+    public void ACombinedJobIsDoneWhenBothJobsAre()
+    {
+        var isStarted = stackalloc int[2];
+        var isReleased = stackalloc int[2];
+        var firstJob = new BlockingJob
+        {
+            IsStarted = isStarted,
+            IsReleased = isReleased
+        };
+        var secondJob = new BlockingJob
+        {
+            IsStarted = isStarted + 1,
+            IsReleased = isReleased + 1
+        };
+        var first = Jobs.Schedule(firstJob);
+        var second = Jobs.Schedule(secondJob);
+
+        var combined = Jobs.Combine(first, second);
+        Volatile.Write(ref isReleased[0], 1);
+        first.Wait();
+        var isDoneBeforeTheSecond = combined.IsDone;
+        Volatile.Write(ref isReleased[1], 1);
+        combined.Wait();
+
+        Assert.False(isDoneBeforeTheSecond);
+        Assert.True(second.IsDone);
+        Assert.True(combined.IsDone);
+    }
+
+    [Fact]
+    public void CombiningJobsThatAreDoneGivesAJobThatIsDone()
+    {
+        var counts = stackalloc int[1];
+        var countingJob = new CountingJob { Counts = counts };
+        var first = Jobs.Schedule(countingJob);
+        first.Wait();
+
+        var combined = Jobs.Combine(first, default);
+
+        Assert.True(combined.IsDone);
+        Assert.Equal(default, combined);
+    }
+
+    [Fact]
+    public void JobsAfterCombinedJobsRunInOrder()
+    {
+        const int stepCount = Jobs.MaximumJobCount;
+        var numbers = stackalloc int[4];
+        var air = numbers;
+        var climate = numbers + 1;
+        var plants = numbers + 2;
+        var errors = numbers + 3;
+        var job = default(Job);
+        for (var step = 0; step < stepCount; step++)
+        {
+            var airStep = new StepJob
+            {
+                Counter = air,
+                Errors = errors,
+                Step = step
+            };
+            var climateStep = new StepJob
+            {
+                Counter = climate,
+                Errors = errors,
+                Step = step
+            };
+            var plantsStep = new StepJob
+            {
+                Counter = plants,
+                Before = air,
+                OtherBefore = climate,
+                Errors = errors,
+                Step = step
+            };
+            var airJob = Jobs.Schedule(airStep, job);
+            var climateJob = Jobs.Schedule(climateStep, job);
+            job = Jobs.Schedule(plantsStep, Jobs.Combine(airJob, climateJob));
+        }
+
+        job.Wait();
+
+        Assert.Equal(0, *errors);
+        Assert.Equal(stepCount, *plants);
+    }
+
+    [Fact]
     public void MoreJobsThanThereIsRoomForAllRun()
     {
         const int count = Jobs.MaximumJobCount * 3;

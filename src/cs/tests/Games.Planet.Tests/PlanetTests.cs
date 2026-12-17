@@ -10,10 +10,12 @@ public sealed class PlanetTests : IDisposable
     public PlanetTests()
     {
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
+        Assert.False(Jobs.Initialize().IsError);
     }
 
     public void Dispose()
     {
+        Jobs.Shutdown();
         Memory.Shutdown();
     }
 
@@ -46,5 +48,80 @@ public sealed class PlanetTests : IDisposable
         first.Destroy();
         same.Destroy();
         other.Destroy();
+    }
+
+    [Fact]
+    public void StepsInARunStopAtTheEndOfTheDay()
+    {
+        var planet = Planet.Create(1);
+        Step(ref planet, PlanetClimate.StepsPerDay - 3);
+        var first = planet.AverageTemperature;
+
+        Assert.Equal(3, planet.Step(10));
+        Assert.NotEqual(first, planet.AverageTemperature);
+        Assert.Equal(PlanetClimate.StepsPerDay, planet.StepCount);
+        Assert.Equal(PlanetClimate.StepsPerDay, planet.Step(PlanetClimate.StepsPerDay * 2));
+        Assert.Equal(2 * PlanetClimate.StepsPerDay, planet.StepCount);
+        planet.Destroy();
+    }
+
+    [Fact]
+    public void StepsInARunGiveTheSamePlanetAsOneAtATime()
+    {
+        const int stepCount = (PlanetClimate.StepsPerDay * 3) + 7;
+        var oneAtATime = Planet.Create(1);
+        Step(ref oneAtATime, stepCount);
+        var inRuns = Planet.Create(1);
+        var left = stepCount;
+        while (left > 0)
+        {
+            left -= inRuns.Step(Math.Min(left, 5));
+        }
+
+        AssertSame(oneAtATime, inRuns);
+        oneAtATime.Destroy();
+        inRuns.Destroy();
+    }
+
+    [Fact]
+    public void TheWorkersGiveTheSamePlanetAsOneThread()
+    {
+        const int stepCount = PlanetClimate.StepsPerDay * 3;
+        var withWorkers = Planet.Create(1);
+        Step(ref withWorkers, stepCount);
+        Jobs.Shutdown();
+        Assert.False(Jobs.Initialize(0).IsError);
+        var withOneThread = Planet.Create(1);
+        Step(ref withOneThread, stepCount);
+
+        AssertSame(withWorkers, withOneThread);
+        withWorkers.Destroy();
+        withOneThread.Destroy();
+    }
+
+    private static void Step(
+        ref Planet planet,
+        int count)
+    {
+        for (var step = 0; step < count; step++)
+        {
+            planet.Step();
+        }
+    }
+
+    private static void AssertSame(
+        in Planet expected,
+        in Planet actual)
+    {
+        var expectedPlanet = expected;
+        var actualPlanet = actual;
+        Assert.Equal(Enumerable.Range(0, PlanetGrid.CellCount).Select(expectedPlanet.GetTemperature), Enumerable.Range(0, PlanetGrid.CellCount).Select(actualPlanet.GetTemperature));
+        Assert.Equal(Enumerable.Range(0, PlanetGrid.CellCount).Select(expectedPlanet.GetRainPerDay), Enumerable.Range(0, PlanetGrid.CellCount).Select(actualPlanet.GetRainPerDay));
+        Assert.Equal(expected.Ice.ToArray(), actual.Ice.ToArray());
+        Assert.Equal(expected.IceOfDay.ToArray(), actual.IceOfDay.ToArray());
+        Assert.Equal(expected.Plants.ToArray(), actual.Plants.ToArray());
+        Assert.Equal(expected.AverageTemperature, actual.AverageTemperature);
+        Assert.Equal(expected.AverageRainPerDay, actual.AverageRainPerDay);
+        Assert.Equal(expected.FractionOfLandWithPlants, actual.FractionOfLandWithPlants);
     }
 }

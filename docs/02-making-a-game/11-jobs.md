@@ -36,7 +36,21 @@ job.Wait();
 - **`IJob`** has `Execute()`, which runs once. Schedule it with `Jobs.Schedule`.
 - **`IJobBatch`** has `Execute(start, end)`, which runs one batch: the items from `start` up to `end`. `Jobs.ScheduleBatches` splits `itemCount` items into batches of `batchSize`, and the workers take them as they're free. Get the spans once at the start of a batch, as above: a loop over a span is much faster than one that looks each item up.
 - **`after:`** makes a job wait for another before it starts: `Jobs.Schedule(second, after: first)`.
+- **`Jobs.Combine(first, second)`** gives a job that's done when both are, so a job can wait for two: `Jobs.Schedule(third, after: Jobs.Combine(first, second))`. Combine its result again to wait for more. Combining jobs that are done gives a job that's done.
 - **`job.Wait()`** returns when the job is done. While it waits, the thread runs other jobs' batches, so a game that waits still does its share. `job.IsDone` tells without waiting.
+
+In the Planet game, the air and the climate of each step run at the same time, because neither writes what the other reads. The plants grow after both, and the next step's air and climate wait for the plants:
+
+```csharp
+for (var step = 0; step < count; step++)
+{
+    var airJob = air.ScheduleStep(step, climate, plants.Cover, after: plantsJob);
+    var climateJob = climate.ScheduleStep(step, after: plantsJob);
+    plantsJob = plants.ScheduleStep(step, climate, air, after: Jobs.Combine(airJob, climateJob));
+}
+
+plantsJob.Wait();
+```
 
 A job is copied when it's scheduled, so it can be a local. It's unmanaged, at most `Jobs.MaximumJobSize` bytes, and it holds its data with what points to memory, such as an [`ArrayFixed<T>`](05-collections.md). The batches of a job run at the same time, so each writes only its own items, and reads only what no batch writes. Then the results are the same however many workers there are, and a [replay](02-input.md#recording-and-replaying) plays the same on every computer.
 

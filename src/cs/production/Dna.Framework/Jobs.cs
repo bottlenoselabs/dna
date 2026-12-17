@@ -11,11 +11,14 @@ public static class Jobs
     public const int MaximumWorkerCount = 63;
 
     private const int YieldsBeforeSleeping = 64;
+    private const int MaximumDependencyCount = 2;
+    private const int MaximumWakesAfterFinishing = 8;
 
     private static MemoryAllocator _allocator;
     private static MemoryBlock _stateBlock;
     private static MemoryBlock _slotsBlock;
     private static MemoryBlock _dataBlock;
+    private static MemoryBlock _linksBlock;
     private static QueueFixed<int> _ready;
     private static ArrayFixed<Thread> _workers;
 
@@ -65,9 +68,10 @@ public static class Jobs
         _stateBlock = _allocator.Allocate<JobsState>(1);
         _slotsBlock = _allocator.Allocate<JobSlot>(MaximumJobCount);
         _dataBlock = _allocator.Allocate(MaximumJobCount * MaximumJobSize);
+        _linksBlock = _allocator.Allocate<JobLink>(MaximumJobCount * MaximumDependencyCount);
         _ready = QueueFixed.Create<int>(_allocator, MaximumJobCount);
         _workers = ArrayFixed.Create<Thread>(_allocator, Math.Max(workerCount, 1));
-        if (_stateBlock.IsEmpty || _slotsBlock.IsEmpty || _dataBlock.IsEmpty || !_ready.IsAlive || !_workers.IsAlive)
+        if (_stateBlock.IsEmpty || _slotsBlock.IsEmpty || _dataBlock.IsEmpty || _linksBlock.IsEmpty || !_ready.IsAlive || !_workers.IsAlive)
         {
             Shutdown();
             return new Error(ErrorCode.OutOfMemory, "There's no memory left for the jobs."u8);
@@ -78,11 +82,18 @@ public static class Jobs
         var slots = _slotsBlock.AsSpan<JobSlot>();
         for (var i = 0; i < slots.Length; i++)
         {
-            slots[i].FirstDependent = -1;
+            slots[i].FirstLink = -1;
             slots[i].NextFree = i + 1 < slots.Length ? i + 1 : -1;
         }
 
+        var links = _linksBlock.AsSpan<JobLink>();
+        for (var i = 0; i < links.Length; i++)
+        {
+            links[i].Next = i + 1 < links.Length ? i + 1 : -1;
+        }
+
         State.FirstFree = 0;
+        State.FirstFreeLink = 0;
         for (var i = 0; i < workerCount; i++)
         {
             Result<Thread> worker;
@@ -126,12 +137,14 @@ public static class Jobs
 
         _workers.Destroy();
         _ready.Destroy();
+        _allocator.Free(_linksBlock);
         _allocator.Free(_dataBlock);
         _allocator.Free(_slotsBlock);
         _allocator.Free(_stateBlock);
         _allocator.Destroy();
         _workers = default;
         _ready = default;
+        _linksBlock = default;
         _dataBlock = default;
         _slotsBlock = default;
         _stateBlock = default;
@@ -166,6 +179,52 @@ public static class Jobs
         {
             return Add(job, &RunBatch<TJob>, itemCount, batchSize, after);
         }
+    }
+
+    public static Job Combine(
+        Job first,
+        Job second)
+    {
+        if (!IsInitialized)
+        {
+            Checks.Fail("Jobs were combined before the jobs were initialized."u8);
+            return default;
+        }
+
+        ref var state = ref State;
+        EnterWithFreeSlot();
+        var isFirstDone = first.IsDone;
+        var isSecondDone = second.IsDone;
+        if (isFirstDone && isSecondDone)
+        {
+            state.Lock.Exit();
+            return default;
+        }
+
+        var index = TakeFreeSlot();
+        ref var slot = ref GetSlot(index);
+        slot.Function = null;
+        slot.Data = 0;
+        slot.ItemCount = 0;
+        slot.BatchSize = 0;
+        slot.BatchCount = 0;
+        slot.NextBatch = 0;
+        slot.UnfinishedBatchCount = 0;
+        slot.UnfinishedDependencyCount = 0;
+        if (!isFirstDone)
+        {
+            Link(first.Slot - 1, index);
+        }
+
+        if (!isSecondDone)
+        {
+            Link(second.Slot - 1, index);
+        }
+
+        _ = Interlocked.Increment(ref state.WaitingJobCount);
+        var generation = slot.Generation;
+        state.Lock.Exit();
+        return new Job(index + 1, generation);
     }
 
     internal static bool IsDone(
@@ -232,21 +291,9 @@ public static class Jobs
         }
 
         ref var state = ref State;
-        state.Lock.Enter();
-        while (state.FirstFree < 0)
-        {
-            state.Lock.Exit();
-            if (!TryRunBatch())
-            {
-                Thread.Yield();
-            }
-
-            state.Lock.Enter();
-        }
-
-        var index = state.FirstFree;
+        EnterWithFreeSlot();
+        var index = TakeFreeSlot();
         ref var slot = ref GetSlot(index);
-        state.FirstFree = slot.NextFree;
         unsafe
         {
             var data = _dataBlock.Address + ((nint)index * MaximumJobSize);
@@ -260,8 +307,7 @@ public static class Jobs
         slot.BatchCount = Math.Max((itemCount + batchSize - 1) / batchSize, 1);
         slot.NextBatch = 0;
         slot.UnfinishedBatchCount = slot.BatchCount;
-        slot.FirstDependent = -1;
-        slot.NextDependent = -1;
+        slot.UnfinishedDependencyCount = 0;
         var generation = slot.Generation;
         var isReady = after.IsDone;
         if (isReady)
@@ -271,9 +317,7 @@ public static class Jobs
         }
         else
         {
-            ref var before = ref GetSlot(after.Slot - 1);
-            slot.NextDependent = before.FirstDependent;
-            before.FirstDependent = index;
+            Link(after.Slot - 1, index);
             _ = Interlocked.Increment(ref state.WaitingJobCount);
         }
 
@@ -330,38 +374,122 @@ public static class Jobs
     private static void Finish(int index)
     {
         ref var state = ref State;
-        state.Lock.Enter();
-        ref var slot = ref GetSlot(index);
+        Span<int> woken = stackalloc int[MaximumWakesAfterFinishing];
+        var wokenCount = 0;
         var batchCount = 0;
-        var dependent = slot.FirstDependent;
-        while (dependent >= 0)
+        state.Lock.Enter();
+        GetSlot(index).NextFinished = -1;
+        var finished = index;
+        while (finished >= 0)
         {
-            ref var next = ref GetSlot(dependent);
-            _ = _ready.Enqueue(dependent);
-            _ = Interlocked.Decrement(ref state.WaitingJobCount);
-            batchCount += next.BatchCount;
-            dependent = next.NextDependent;
+            ref var slot = ref GetSlot(finished);
+            var nextFinished = slot.NextFinished;
+            var link = slot.FirstLink;
+            while (link >= 0)
+            {
+                ref var linked = ref GetLink(link);
+                ref var dependent = ref GetSlot(linked.Dependent);
+                dependent.UnfinishedDependencyCount--;
+                if (dependent.UnfinishedDependencyCount == 0)
+                {
+                    _ = Interlocked.Decrement(ref state.WaitingJobCount);
+                    if (dependent.BatchCount == 0)
+                    {
+                        dependent.NextFinished = nextFinished;
+                        nextFinished = linked.Dependent;
+                    }
+                    else
+                    {
+                        _ = _ready.Enqueue(linked.Dependent);
+                        batchCount += dependent.BatchCount;
+                    }
+                }
+
+                var nextLink = linked.Next;
+                linked.Next = state.FirstFreeLink;
+                state.FirstFreeLink = link;
+                link = nextLink;
+            }
+
+            slot.FirstLink = -1;
+            slot.NextFree = state.FirstFree;
+            state.FirstFree = finished;
+            _ = Interlocked.Increment(ref slot.Generation);
+            if (Volatile.Read(ref slot.WaiterCount) > 0)
+            {
+                if (wokenCount < woken.Length)
+                {
+                    woken[wokenCount++] = finished;
+                }
+                else
+                {
+                    WakeWaiters(finished);
+                }
+            }
+
+            finished = nextFinished;
         }
 
         Volatile.Write(ref state.ReadyJobCount, _ready.Count);
-        slot.FirstDependent = -1;
-        slot.NextFree = state.FirstFree;
-        state.FirstFree = index;
-        _ = Interlocked.Increment(ref slot.Generation);
-        var hasWaiters = Volatile.Read(ref slot.WaiterCount) > 0;
         state.Lock.Exit();
-        if (hasWaiters)
+        for (var i = 0; i < wokenCount; i++)
         {
-            unsafe
-            {
-                ThreadSignal.WakeAll((int*)Unsafe.AsPointer(ref slot.Generation));
-            }
+            WakeWaiters(woken[i]);
         }
 
         if (batchCount > 0)
         {
             WakeWorkers(batchCount);
         }
+    }
+
+    private static void WakeWaiters(int index)
+    {
+        unsafe
+        {
+            ThreadSignal.WakeAll((int*)Unsafe.AsPointer(ref GetSlot(index).Generation));
+        }
+    }
+
+    private static void EnterWithFreeSlot()
+    {
+        ref var state = ref State;
+        state.Lock.Enter();
+        while (state.FirstFree < 0)
+        {
+            state.Lock.Exit();
+            if (!TryRunBatch())
+            {
+                Thread.Yield();
+            }
+
+            state.Lock.Enter();
+        }
+    }
+
+    private static int TakeFreeSlot()
+    {
+        ref var state = ref State;
+        var index = state.FirstFree;
+        ref var slot = ref GetSlot(index);
+        state.FirstFree = slot.NextFree;
+        slot.FirstLink = -1;
+        return index;
+    }
+
+    private static void Link(
+        int before,
+        int dependent)
+    {
+        ref var state = ref State;
+        var index = state.FirstFreeLink;
+        ref var link = ref GetLink(index);
+        state.FirstFreeLink = link.Next;
+        ref var beforeSlot = ref GetSlot(before);
+        link.Dependent = dependent;
+        link.Next = beforeSlot.FirstLink;
+        beforeSlot.FirstLink = index;
+        GetSlot(dependent).UnfinishedDependencyCount++;
     }
 
     private static void WakeWorkers(int batchCount)
@@ -406,6 +534,14 @@ public static class Jobs
             }
 
             _ = Interlocked.Decrement(ref state.SleepingCount);
+        }
+    }
+
+    private static ref JobLink GetLink(int index)
+    {
+        unsafe
+        {
+            return ref ((JobLink*)_linksBlock.Address)[index];
         }
     }
 
