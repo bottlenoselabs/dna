@@ -190,6 +190,11 @@ internal static class GpuBackend
         ObjectiveC.SendVoid(descriptor, Selectors.SetMipFilter, mipmapFilter);
         ObjectiveC.SendVoid(descriptor, Selectors.SetSAddressMode, wrap);
         ObjectiveC.SendVoid(descriptor, Selectors.SetTAddressMode, wrap);
+        if (options.DepthCompare != GpuCompare.None)
+        {
+            ObjectiveC.SendVoid(descriptor, Selectors.SetCompareFunction, ToCompareFunction(options.DepthCompare));
+        }
+
         ObjectiveC.SendVoid(descriptor, Selectors.SetSupportArgumentBuffers, 1);
         var sampler = ObjectiveC.Send(_device, Selectors.NewSamplerStateWithDescriptor, descriptor);
         Objects.Release(descriptor);
@@ -327,21 +332,27 @@ internal static class GpuBackend
     {
         var pool = ObjectiveC.PushAutoreleasePool();
         var descriptor = Objects.New("MTL4RenderPassDescriptor"u8);
-        var colorAttachments = ObjectiveC.Send(descriptor, Selectors.ColorAttachments);
-        var colorAttachment = ObjectiveC.Send(colorAttachments, Selectors.ObjectAtIndexedSubscript, 0);
-        ref var colorTarget = ref renderPass.ColorTarget.State;
-        ObjectiveC.SendVoid(colorAttachment, Selectors.SetTexture, colorTarget.Texture);
-        ObjectiveC.SendVoid(colorAttachment, Selectors.SetLoadAction, LoadActionClear);
-        ObjectiveC.SendVoid(colorAttachment, Selectors.SetStoreAction, StoreActionStore);
-        var clearColor = renderPass.ClearColor;
-        var metalClearColor = new MTLClearColor
+        var isDrawingToTexture = state.HasDepth && renderPass.IsDepthKept;
+        if (state.HasColor)
         {
-            Red = clearColor.X,
-            Green = clearColor.Y,
-            Blue = clearColor.Z,
-            Alpha = clearColor.W
-        };
-        MetalMessages.SendVoid(colorAttachment, Selectors.SetClearColor, metalClearColor);
+            var colorAttachments = ObjectiveC.Send(descriptor, Selectors.ColorAttachments);
+            var colorAttachment = ObjectiveC.Send(colorAttachments, Selectors.ObjectAtIndexedSubscript, 0);
+            ref var colorTarget = ref renderPass.ColorTarget.State;
+            ObjectiveC.SendVoid(colorAttachment, Selectors.SetTexture, colorTarget.Texture);
+            ObjectiveC.SendVoid(colorAttachment, Selectors.SetLoadAction, LoadActionClear);
+            ObjectiveC.SendVoid(colorAttachment, Selectors.SetStoreAction, StoreActionStore);
+            var clearColor = renderPass.ClearColor;
+            var metalClearColor = new MTLClearColor
+            {
+                Red = clearColor.X,
+                Green = clearColor.Y,
+                Blue = clearColor.Z,
+                Alpha = clearColor.W
+            };
+            MetalMessages.SendVoid(colorAttachment, Selectors.SetClearColor, metalClearColor);
+            isDrawingToTexture |= !colorTarget.IsSwapchain;
+        }
+
         if (state.HasDepth)
         {
             var depthAttachment = ObjectiveC.Send(descriptor, Selectors.DepthAttachment);
@@ -354,7 +365,7 @@ internal static class GpuBackend
         state.Encoder = Objects.Retain(ObjectiveC.Send(state.CommandBuffer, Selectors.RenderCommandEncoderWithDescriptor, descriptor));
         Objects.Release(descriptor);
         ObjectiveC.PopAutoreleasePool(pool);
-        state.IsDrawingToTexture = !colorTarget.IsSwapchain || (state.HasDepth && renderPass.IsDepthKept);
+        state.IsDrawingToTexture = isDrawingToTexture;
         if (state.HasDepth)
         {
             ObjectiveC.SendVoid(state.Encoder, Selectors.BarrierAfterQueueStages, MetalStages.Fragment, MetalStages.Fragment, VisibleToGpu);
@@ -641,8 +652,9 @@ internal static class GpuBackend
             return false;
         }
 
+        var hasFragment = !options.FragmentEntryPoint.IsEmpty;
         if (!HasFunction(library, options.VertexEntryPoint, VertexFunction, out error) ||
-            !HasFunction(library, options.FragmentEntryPoint, FragmentFunction, out error))
+            (hasFragment && !HasFunction(library, options.FragmentEntryPoint, FragmentFunction, out error)))
         {
             Objects.Release(library);
             return false;
@@ -650,13 +662,21 @@ internal static class GpuBackend
 
         nint nativeError = 0;
         var vertexFunction = CreateFunctionDescriptor(library, options.VertexEntryPoint);
-        var fragmentFunction = CreateFunctionDescriptor(library, options.FragmentEntryPoint);
+        var fragmentFunction = hasFragment ? CreateFunctionDescriptor(library, options.FragmentEntryPoint) : 0;
         var pipelineDescriptor = Objects.New("MTL4RenderPipelineDescriptor"u8);
         ObjectiveC.SendVoid(pipelineDescriptor, Selectors.SetVertexFunctionDescriptor, vertexFunction);
-        ObjectiveC.SendVoid(pipelineDescriptor, Selectors.SetFragmentFunctionDescriptor, fragmentFunction);
-        var colorAttachments = ObjectiveC.Send(pipelineDescriptor, Selectors.ColorAttachments);
-        var colorAttachment = ObjectiveC.Send(colorAttachments, Selectors.ObjectAtIndexedSubscript, 0);
-        ObjectiveC.SendVoid(colorAttachment, Selectors.SetPixelFormat, ToPixelFormat(options.ColorFormat));
+        if (hasFragment)
+        {
+            ObjectiveC.SendVoid(pipelineDescriptor, Selectors.SetFragmentFunctionDescriptor, fragmentFunction);
+        }
+
+        if (state.HasColor)
+        {
+            var colorAttachments = ObjectiveC.Send(pipelineDescriptor, Selectors.ColorAttachments);
+            var colorAttachment = ObjectiveC.Send(colorAttachments, Selectors.ObjectAtIndexedSubscript, 0);
+            ObjectiveC.SendVoid(colorAttachment, Selectors.SetPixelFormat, ToPixelFormat(options.ColorFormat));
+        }
+
         var pipelineState = ObjectiveC.Send(_compiler, Selectors.NewRenderPipelineStateWithDescriptorCompilerTaskOptionsError, pipelineDescriptor, 0, (nint)(&nativeError));
         Objects.Release(pipelineDescriptor);
         Objects.Release(fragmentFunction);

@@ -104,6 +104,8 @@ internal static partial class GpuBackend
             AddressModeU = address,
             AddressModeV = address,
             AddressModeW = address,
+            CompareEnable = options.DepthCompare != GpuCompare.None ? 1u : 0u,
+            CompareOp = ToCompare(options.DepthCompare),
             MaxLod = options.MipmapFilter == GpuMipmapFilter.None ? NoMipmapsLod : AllMipmapsLod
         };
         ulong sampler = 0;

@@ -306,6 +306,7 @@ internal static class Selectors
     public static readonly nint SetClearDepth = ObjectiveC.Selector("setClearDepth:"u8);
 
     public static readonly nint SetDepthCompareFunction = ObjectiveC.Selector("setDepthCompareFunction:"u8);
+    public static readonly nint SetCompareFunction = ObjectiveC.Selector("setCompareFunction:"u8);
 
     public static readonly nint SetDepthWriteEnabled = ObjectiveC.Selector("setDepthWriteEnabled:"u8);
 

@@ -60,13 +60,13 @@ internal static partial class GpuBackend
 
     public static void BeginRenderPass(ref GpuCommandPoolState state, in GpuRenderPass renderPass)
     {
-        ref var colorTarget = ref renderPass.ColorTarget.State;
+        ref var size = ref state.HasColor ? ref renderPass.ColorTarget.State : ref renderPass.DepthTarget.State;
         var commands = state.CommandBuffer;
         Barrier(commands);
         var colorAttachment = new VkRenderingAttachmentInfo
         {
             Type = VkStructureType.RenderingAttachmentInfo,
-            ImageView = colorTarget.View,
+            ImageView = state.HasColor ? size.View : 0,
             ImageLayout = GeneralLayout,
             LoadOp = LoadClear,
             StoreOp = StoreStore,
@@ -83,23 +83,23 @@ internal static partial class GpuBackend
         };
         var area = new VkRect2D
         {
-            Width = (uint)colorTarget.Width,
-            Height = (uint)colorTarget.Height
+            Width = (uint)size.Width,
+            Height = (uint)size.Height
         };
         var renderingInfo = new VkRenderingInfo
         {
             Type = VkStructureType.RenderingInfo,
             RenderArea = area,
             LayerCount = 1,
-            ColorAttachmentCount = 1,
+            ColorAttachmentCount = state.HasColor ? 1u : 0u,
             ColorAttachments = &colorAttachment,
             DepthAttachment = state.HasDepth ? &depthAttachment : null
         };
         var viewport = new VkViewport
         {
-            Y = colorTarget.Height,
-            Width = colorTarget.Width,
-            Height = -colorTarget.Height,
+            Y = size.Height,
+            Width = size.Width,
+            Height = -size.Height,
             MaxDepth = 1
         };
         unsafe

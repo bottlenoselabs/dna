@@ -21,10 +21,10 @@ internal static partial class GpuBackend
         }
 
         var hasEntryPoints = VulkanShaders.HasEntryPoint(options.Shader.Bytes, options.VertexEntryPoint, VulkanShaders.VertexStage, out error) &&
-            VulkanShaders.HasEntryPoint(options.Shader.Bytes, options.FragmentEntryPoint, VulkanShaders.FragmentStage, out error);
+            (options.FragmentEntryPoint.IsEmpty || VulkanShaders.HasEntryPoint(options.Shader.Bytes, options.FragmentEntryPoint, VulkanShaders.FragmentStage, out error));
         if (hasEntryPoints)
         {
-            state.Pipeline = CreateGraphicsPipeline(module, options, state.UsesDepth, false);
+            state.Pipeline = state.HasColor ? CreateGraphicsPipeline(module, options, state.UsesDepth, false) : 0;
             state.DepthPipeline = CreateGraphicsPipeline(module, options, state.UsesDepth, true);
         }
 
@@ -34,7 +34,7 @@ internal static partial class GpuBackend
             return Result.FromError(error);
         }
 
-        if (state.Pipeline == 0 || state.DepthPipeline == 0)
+        if ((state.HasColor && state.Pipeline == 0) || state.DepthPipeline == 0)
         {
             DestroyRenderPipeline(state);
             return new Error(ErrorCode.NativeFunctionFailed, "Vulkan couldn't create the pipeline."u8);
@@ -104,6 +104,8 @@ internal static partial class GpuBackend
             return 0;
         }
 
+        var hasColor = options.ColorFormat != GpuFormat.None;
+        var stageCount = options.FragmentEntryPoint.IsEmpty ? 1 : 2;
         Span<VkPipelineShaderStageCreateInfo> stages = stackalloc VkPipelineShaderStageCreateInfo[2];
         Span<uint> dynamicStates = stackalloc uint[2];
         dynamicStates[0] = DynamicViewport;
@@ -166,7 +168,7 @@ internal static partial class GpuBackend
             var colorBlend = new VkPipelineColorBlendStateCreateInfo
             {
                 Type = VkStructureType.PipelineColorBlendStateCreateInfo,
-                AttachmentCount = 1,
+                AttachmentCount = hasColor ? 1u : 0u,
                 Attachments = &blendAttachment
             };
             var dynamicState = new VkPipelineDynamicStateCreateInfo
@@ -179,7 +181,7 @@ internal static partial class GpuBackend
             var rendering = new VkPipelineRenderingCreateInfo
             {
                 Type = VkStructureType.PipelineRenderingCreateInfo,
-                ColorAttachmentCount = 1,
+                ColorAttachmentCount = hasColor ? 1u : 0u,
                 ColorAttachmentFormats = &colorFormat,
                 DepthAttachmentFormat = hasDepthTarget ? FormatDepth32Float : 0
             };
@@ -187,7 +189,7 @@ internal static partial class GpuBackend
             {
                 Type = VkStructureType.GraphicsPipelineCreateInfo,
                 Next = &rendering,
-                StageCount = (uint)stages.Length,
+                StageCount = (uint)stageCount,
                 Stages = stagesPointer,
                 VertexInputState = &vertexInput,
                 InputAssemblyState = &inputAssembly,

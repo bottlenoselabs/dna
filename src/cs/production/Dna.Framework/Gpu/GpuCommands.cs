@@ -30,8 +30,10 @@ public readonly struct GpuCommands
     public void BeginRenderPass(in GpuRenderPass renderPass)
     {
         ref var state = ref State;
+        state.HasColor = !renderPass.ColorTarget.IsNone;
         state.HasDepth = !renderPass.DepthTarget.IsNone;
         state.ClearDepth = renderPass.ClearDepth;
+        state.IsSkippingDraws = false;
         if (state.HasDepth)
         {
             CheckDepthTarget(renderPass);
@@ -46,6 +48,12 @@ public readonly struct GpuCommands
         ref var state = ref State;
         ref var pipelineState = ref pipeline.State;
         var usesDepth = pipelineState.UsesDepth;
+        state.IsSkippingDraws = !CheckColor(pipelineState.HasColor, state.HasColor);
+        if (state.IsSkippingDraws)
+        {
+            return;
+        }
+
         if (usesDepth && !state.HasDepth)
         {
             Checks.Fail("A pipeline that uses depth was bound in a render pass without a DepthTarget, so nothing hides what's behind it."u8);
@@ -65,7 +73,7 @@ public readonly struct GpuCommands
         int vertexCount,
         int instanceCount = 1)
     {
-        if (!CheckInstanceCount(instanceCount))
+        if (!CheckInstanceCount(instanceCount) || State.IsSkippingDraws)
         {
             return;
         }
@@ -80,7 +88,7 @@ public readonly struct GpuCommands
         GpuIndexFormat indexFormat,
         int instanceCount = 1)
     {
-        if (!CheckInstanceCount(instanceCount))
+        if (!CheckInstanceCount(instanceCount) || State.IsSkippingDraws)
         {
             return;
         }
@@ -213,6 +221,13 @@ public readonly struct GpuCommands
         {
             Checks.Fail("A DepthTarget has to be a depth texture, from CreateRenderTexture with GpuFormat.Depth32Float."u8);
         }
+        else if (color.IsNone)
+        {
+            if (!renderPass.IsDepthKept)
+            {
+                Checks.Fail("A render pass without a ColorTarget only draws depth, so set IsDepthKept, or the depth is gone when it ends."u8);
+            }
+        }
         else if (depth.Width != color.Width || depth.Height != color.Height)
         {
             Checks.Fail("A DepthTarget has to be as large as the ColorTarget: it's {0} by {1}, not {2} by {3}."u8, depth.Width, depth.Height, color.Width, color.Height);
@@ -227,6 +242,19 @@ public readonly struct GpuCommands
         }
 
         Checks.Fail("Compute, CopyToTexture and GenerateMipmaps don't work in a render pass: call them before BeginRenderPass, or after EndRenderPass."u8);
+        return false;
+    }
+
+    private static bool CheckColor(bool pipelineHasColor, bool renderPassHasColor)
+    {
+        if (pipelineHasColor == renderPassHasColor)
+        {
+            return true;
+        }
+
+        Checks.Fail(pipelineHasColor
+            ? "A pipeline with a ColorFormat was bound in a render pass without a ColorTarget, so its draws are skipped."u8
+            : "A pipeline without a ColorFormat was bound in a render pass with a ColorTarget, so its draws are skipped."u8);
         return false;
     }
 

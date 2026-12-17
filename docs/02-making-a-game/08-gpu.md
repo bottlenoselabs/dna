@@ -148,6 +148,42 @@ var renderPass = new GpuRenderPass
 - **A later render pass can read a kept depth,** such as for fog, soft particles or outlines. Give the depth texture's `GpuId` to its shader, as a `Texture2D<float>.Handle`, and read it with `Load`. Keeping the depth costs memory bandwidth, so keep it only when a shader reads it.
 - **A pipeline** without `DepthCompare` and `IsDepthWritten` draws over everything, such as for a menu. For things you can see through, set `DepthCompare` but not `IsDepthWritten`.
 
+## Shadows
+
+A shadow map is the depth of what the light sees. Draw it in a render pass with only a `DepthTarget`, which has its own size, and keep its depth:
+
+```csharp
+var shadowMap = GpuDevice.CreateRenderTexture(2048, 2048, GpuFormat.Depth32Float).Value;
+
+var casterOptions = new GpuRenderPipelineOptions
+{
+    Shader = shader,
+    VertexEntryPoint = "casterMain"u8,
+    DepthCompare = GpuCompare.Greater,
+    IsDepthWritten = true
+};
+
+var shadowPass = new GpuRenderPass
+{
+    DepthTarget = shadowMap,
+    IsDepthKept = true
+};
+```
+
+- **A pipeline without a `ColorFormat`** only draws depth, and doesn't need a `FragmentEntryPoint`. It can only be bound in a render pass without a `ColorTarget`, and a pipeline with a `ColorFormat` only in one with a `ColorTarget`. Otherwise its draws are skipped, and the log says why.
+- **A render pass without a `ColorTarget`** has to set `IsDepthKept`, or the log says that its depth is lost.
+- **A later render pass** finds where each pixel is in the light's view, and compares its depth with the shadow map's through a sampler with a `DepthCompare`. In the shader, the sampler is a `SamplerComparisonState.Handle`:
+
+```csharp
+var comparison = GpuDevice.CreateSampler(new GpuSamplerOptions { DepthCompare = GpuCompare.GreaterOrEqual }).Value;
+```
+
+```slang
+float light = scene.shadowMap.SampleCmpLevelZero(scene.comparison, coordinate, depthSeenByTheLight);
+```
+
+`light` is 1 where the comparison holds, so where nothing is nearer to the light, and 0 in the shadow. With reversed depth, that's `GreaterOrEqual`. With a `Linear` filter, it's the share of the 4 nearest pixels that are lit, which softens the shadow's edges.
+
 ## Indexed draws
 
 The triangles of a model share corners. With indexes, each corner is in memory once, and 3 indexes make a triangle:

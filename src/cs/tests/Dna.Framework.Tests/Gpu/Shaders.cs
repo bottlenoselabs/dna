@@ -15,6 +15,8 @@ internal static class Shaders
 
     public static GpuShader Picture => Read(nameof(Picture));
 
+    public static GpuShader Shadow => Read(nameof(Shadow));
+
     public static GpuShader Triangle => Read(nameof(Triangle));
 
     public static string CookedFolder => System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "CookedAssets.txt")).Trim();
