@@ -20,7 +20,7 @@ public sealed class ObjectArgumentAnalyzer : DiagnosticAnalyzer
         "bottlenoselabs.Dna.Readability",
         DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        helpLinkUri: "https://github.com/bottlenoselabs/dna/blob/main/docs/rules.md#readability-rules");
+        helpLinkUri: "https://github.com/bottlenoselabs/dna/blob/main/docs/03-working-on-dna/01-rules.md#readability-rules");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Descriptor];
 

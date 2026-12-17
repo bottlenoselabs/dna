@@ -7,5 +7,5 @@ contact_links:
     url: https://github.com/bottlenoselabs/dna/discussions/categories/q-a
     about: Ask how to do something with DNA, or why it works the way it does.
   - name: Getting started
-    url: https://github.com/bottlenoselabs/dna/blob/main/docs/getting-started.md
+    url: https://github.com/bottlenoselabs/dna/blob/main/docs/01-start-here/01-getting-started.md
     about: How to get DNA and run the triangle.

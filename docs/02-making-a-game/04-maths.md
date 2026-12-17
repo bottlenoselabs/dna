@@ -9,7 +9,7 @@ var heading = Maths.Atan2(direction.Y, direction.X);
 
 ## Why
 
-`MathF.Sin`, and the other functions of `MathF`, `Math`, `float` and `double` like it, come from the operating system's C library. Windows, macOS and Linux each have their own, and so does Zero C#, and they can differ in the last bit. A game that uses them can play differently on another platform, and a [recording](input.md#recording-and-replaying) made there doesn't replay the same. `DnaGame0016`, one of the [game code rules](rules.md#game-code-rules), finds them.
+`MathF.Sin`, and the other functions of `MathF`, `Math`, `float` and `double` like it, come from the operating system's C library. Windows, macOS and Linux each have their own, and so does Zero C#, and they can differ in the last bit. A game that uses them can play differently on another platform, and a [recording](02-input.md#recording-and-replaying) made there doesn't replay the same. `DnaGame0016`, one of the [game code rules](../03-working-on-dna/01-rules.md#game-code-rules), finds them.
 
 `Maths` is written in C#. It computes in `double`, with only `+`, `-`, `*`, `/`, `Math.Sqrt`, `Math.Floor` and `Math.Round`, which give the same bits everywhere, and rounds to `float` once at the end. Its results are the same with .NET's JIT, with NativeAOT and with Zero C#, on every operating system and CPU.
 

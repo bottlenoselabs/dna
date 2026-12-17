@@ -1,6 +1,6 @@
 # Time
 
-`frame.ElapsedTime` is how long it's been since the last frame, and it's zero in the first one, unless the game's options set a [frame time](game.md#runs-that-repeat). Use it for what only has to look right, such as a camera that moves smoothly.
+`frame.ElapsedTime` is how long it's been since the last frame, and it's zero in the first one, unless the game's options set a [frame time](01-game.md#runs-that-repeat). Use it for what only has to look right, such as a camera that moves smoothly.
 
 ## Steps
 
@@ -29,7 +29,7 @@ while (Game.BeginFrame(out var frame))
 - `StepFraction` is how far the clock is from the last step to the next, from 0 to 1. Draw between the last two steps with it, as above, so movement looks smooth. The picture is then up to one step behind.
 - `StepCount` and `Time` are how many steps there were, and how long that is in the game.
 
-A frame can have no steps, so don't handle [input events](input.md) inside of a step. Poll them once for each frame, and keep what the player wants until the next step uses it.
+A frame can have no steps, so don't handle [input events](02-input.md) inside of a step. Poll them once for each frame, and keep what the player wants until the next step uses it.
 
 The clock counts in whole numbers, so it doesn't get less accurate the longer a game runs.
 
