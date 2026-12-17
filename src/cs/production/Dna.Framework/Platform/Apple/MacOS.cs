@@ -32,7 +32,7 @@ internal static partial class MacOS
     }
 
     [LibraryImport(NativeLibraries.System, EntryPoint = "sysctlbyname")]
-    private static unsafe partial int SysctlByName(
+    public static unsafe partial int SysctlByName(
         byte* name,
         void* value,
         nuint* size,

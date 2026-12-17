@@ -91,7 +91,7 @@ internal static partial class FolderWatcher
 
         if (_stopEvent != 0)
         {
-            _ = CloseWindowsHandle(_stopEvent);
+            _ = Kernel32.CloseHandle(_stopEvent);
             _stopEvent = 0;
         }
     }
@@ -124,7 +124,4 @@ internal static partial class FolderWatcher
         nint* handles,
         int isWaitingForAll,
         uint milliseconds);
-
-    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "CloseHandle")]
-    private static safe partial int CloseWindowsHandle(nint handle);
 }

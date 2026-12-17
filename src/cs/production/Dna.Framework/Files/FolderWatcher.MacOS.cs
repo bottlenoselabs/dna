@@ -9,11 +9,7 @@ internal static partial class FolderWatcher
 {
     private const int EventsOnlyFlag = 0x8000;
     private const short NodeFilter = -4;
-    private const short UserFilter = -10;
-    private const ushort AddFlag = 0x1;
-    private const ushort ClearFlag = 0x20;
     private const uint WriteNote = 0x2;
-    private const uint TriggerNote = 0x01000000;
     private const nuint StopEvent = 1;
 
     private static int _queue = -1;
@@ -32,11 +28,11 @@ internal static partial class FolderWatcher
         {
             unsafe
             {
-                _folder = OpenFolder(pathBytes, EventsOnlyFlag);
+                _folder = Unix.Open(pathBytes, EventsOnlyFlag);
             }
         }
 
-        _queue = _folder < 0 ? -1 : CreateQueue();
+        _queue = _folder < 0 ? -1 : KernelQueue.Create();
         if (_queue < 0)
         {
             CloseOnMacOS();
@@ -44,9 +40,9 @@ internal static partial class FolderWatcher
         }
 
         Span<QueueEvent> changes = stackalloc QueueEvent[2];
-        changes[0] = CreateEvent((nuint)_folder, NodeFilter, AddFlag | ClearFlag, WriteNote);
-        changes[1] = CreateEvent(StopEvent, UserFilter, AddFlag | ClearFlag, 0);
-        if (!ChangeQueue(changes))
+        changes[0] = KernelQueue.CreateEvent((nuint)_folder, NodeFilter, KernelQueue.AddFlag | KernelQueue.ClearFlag, WriteNote);
+        changes[1] = KernelQueue.CreateEvent(StopEvent, KernelQueue.UserFilter, KernelQueue.AddFlag | KernelQueue.ClearFlag, 0);
+        if (!KernelQueue.Change(_queue, changes))
         {
             CloseOnMacOS();
             return Error.Create(ErrorCode.NativeFunctionFailed, "A kqueue couldn't be told to watch the folder '{0}'."u8, folder);
@@ -59,21 +55,17 @@ internal static partial class FolderWatcher
     private static void WakeOnMacOS()
     {
         Span<QueueEvent> changes = stackalloc QueueEvent[1];
-        changes[0] = CreateEvent(StopEvent, UserFilter, 0, TriggerNote);
-        _ = ChangeQueue(changes);
+        changes[0] = KernelQueue.CreateEvent(StopEvent, KernelQueue.UserFilter, 0, KernelQueue.TriggerNote);
+        _ = KernelQueue.Change(_queue, changes);
     }
 
     private static void WatchOnMacOS()
     {
-        QueueEvent caught;
         while (true)
         {
-            unsafe
+            if (!KernelQueue.WaitForEvent(_queue, out var caught) || caught.Filter == KernelQueue.UserFilter)
             {
-                if (WaitForEvents(_queue, null, 0, &caught, 1, 0) < 0 || caught.Filter == UserFilter)
-                {
-                    return;
-                }
+                return;
             }
 
             SetIsChanged();
@@ -84,60 +76,14 @@ internal static partial class FolderWatcher
     {
         if (_queue >= 0)
         {
-            _ = CloseDescriptor(_queue);
+            _ = Unix.Close(_queue);
             _queue = -1;
         }
 
         if (_folder >= 0)
         {
-            _ = CloseDescriptor(_folder);
+            _ = Unix.Close(_folder);
             _folder = -1;
         }
     }
-
-    private static QueueEvent CreateEvent(
-        nuint identifier,
-        short filter,
-        ushort flags,
-        uint filterFlags)
-    {
-        return new QueueEvent
-        {
-            Identifier = identifier,
-            Filter = filter,
-            Flags = flags,
-            FilterFlags = filterFlags
-        };
-    }
-
-    private static bool ChangeQueue(Span<QueueEvent> changes)
-    {
-        fixed (QueueEvent* start = changes)
-        {
-            unsafe
-            {
-                return WaitForEvents(_queue, start, changes.Length, null, 0, 0) >= 0;
-            }
-        }
-    }
-
-    [LibraryImport(NativeLibraries.C, EntryPoint = "open")]
-    private static unsafe partial int OpenFolder(
-        byte* path,
-        int flags);
-
-    [LibraryImport(NativeLibraries.C, EntryPoint = "kqueue")]
-    private static safe partial int CreateQueue();
-
-    [LibraryImport(NativeLibraries.C, EntryPoint = "kevent")]
-    private static unsafe partial int WaitForEvents(
-        int queue,
-        QueueEvent* changes,
-        int changeCount,
-        QueueEvent* events,
-        int eventCount,
-        nint timeout);
-
-    [LibraryImport(NativeLibraries.C, EntryPoint = "close")]
-    private static safe partial int CloseDescriptor(int descriptor);
 }

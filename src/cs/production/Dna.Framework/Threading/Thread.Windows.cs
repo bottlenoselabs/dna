@@ -22,7 +22,7 @@ public readonly partial struct Thread
     private static void JoinOnWindows(nint thread)
     {
         _ = WaitForObjectOnWindows(thread, WaitForever);
-        _ = CloseHandleOnWindows(thread);
+        _ = Kernel32.CloseHandle(thread);
     }
 
     [UnmanagedCallersOnly]
@@ -51,9 +51,6 @@ public readonly partial struct Thread
         nint handle,
         uint milliseconds);
 
-    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "CloseHandle")]
-    private static safe partial int CloseHandleOnWindows(nint handle);
-
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetLastError")]
     private static safe partial int GetLastErrorOnWindows();
 
@@ -62,7 +59,4 @@ public readonly partial struct Thread
 
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "SwitchToThread")]
     private static safe partial int YieldOnWindows();
-
-    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetCurrentThreadId")]
-    private static safe partial uint GetCurrentIdOnWindows();
 }

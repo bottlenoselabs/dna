@@ -17,7 +17,7 @@ internal partial struct CpuInfo
         {
             unsafe
             {
-                return SysctlByName(nameBytes, &value, &size, null, 0) == 0 ? value : 0;
+                return MacOS.SysctlByName(nameBytes, &value, &size, null, 0) == 0 ? value : 0;
             }
         }
     }
@@ -57,7 +57,7 @@ internal partial struct CpuInfo
             var text = stackalloc byte[(int)size];
             unsafe
             {
-                if (SysctlByName(nameBytes, text, &size, null, 0) != 0)
+                if (MacOS.SysctlByName(nameBytes, text, &size, null, 0) != 0)
                 {
                     return;
                 }
@@ -74,15 +74,7 @@ internal partial struct CpuInfo
         nuint size = 0;
         unsafe
         {
-            return SysctlByName(name, null, &size, null, 0) == 0 ? size : 0;
+            return MacOS.SysctlByName(name, null, &size, null, 0) == 0 ? size : 0;
         }
     }
-
-    [LibraryImport(NativeLibraries.System, EntryPoint = "sysctlbyname")]
-    private static unsafe partial int SysctlByName(
-        byte* name,
-        void* value,
-        nuint* size,
-        void* newValue,
-        nuint newSize);
 }

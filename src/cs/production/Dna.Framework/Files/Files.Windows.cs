@@ -136,7 +136,7 @@ public static partial class Files
                 unsafe
                 {
                     var request = (uint)Math.Min(bytes.Length - length, MaximumChunk);
-                    if (WriteWindowsFile(file, start + length, request, &count, 0) == 0 || count == 0)
+                    if (Kernel32.WriteFile(file, start + length, request, &count, 0) == 0 || count == 0)
                     {
                         return false;
                     }
@@ -152,7 +152,7 @@ public static partial class Files
     [SupportedOSPlatform("windows")]
     private static void CloseOnWindows(nint file)
     {
-        _ = CloseHandle(file);
+        _ = Kernel32.CloseHandle(file);
     }
 
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "CreateFileW")]
@@ -185,15 +185,4 @@ public static partial class Files
         uint count,
         uint* read,
         FileOverlapped* overlapped);
-
-    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "WriteFile")]
-    private static unsafe partial int WriteWindowsFile(
-        nint file,
-        byte* buffer,
-        uint count,
-        uint* written,
-        nint overlapped);
-
-    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "CloseHandle")]
-    private static safe partial int CloseHandle(nint file);
 }

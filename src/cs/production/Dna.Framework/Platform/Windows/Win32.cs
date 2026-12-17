@@ -52,7 +52,7 @@ internal static partial class Win32
 
     public static nint ModuleHandle => _instance;
 
-    public static bool IsOnItsThread => IsInitialized && GetCurrentThreadId() == _threadId;
+    public static bool IsOnItsThread => IsInitialized && Kernel32.GetCurrentThreadId() == _threadId;
 
     public static Result Initialize()
     {
@@ -86,7 +86,7 @@ internal static partial class Win32
             return new Error(ErrorCode.NativeFunctionFailed, "Windows couldn't register DNA's class of windows."u8);
         }
 
-        _threadId = GetCurrentThreadId();
+        _threadId = Kernel32.GetCurrentThreadId();
         return Result.Success;
     }
 
@@ -357,9 +357,6 @@ internal static partial class Win32
 
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetModuleHandleW")]
     private static unsafe partial nint GetModuleHandle(char* name);
-
-    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetCurrentThreadId")]
-    private static safe partial uint GetCurrentThreadId();
 
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetCurrentProcess")]
     private static safe partial nint GetCurrentProcess();
