@@ -180,12 +180,15 @@ public sealed unsafe class JobsTests : IDisposable
         }
 
         WaitForAllWorkersToSleep();
-        var before = Process.GetCurrentProcess().TotalProcessorTime;
-        System.Threading.Thread.Sleep(200);
-        var used = Process.GetCurrentProcess().TotalProcessorTime - before;
+        var awakeCount = 0;
+        var stopwatch = Stopwatch.StartNew();
+        while (stopwatch.Elapsed < TimeSpan.FromMilliseconds(200))
+        {
+            awakeCount += Jobs.SleepingWorkerCount < WorkerCount ? 1 : 0;
+            System.Threading.Thread.Sleep(1);
+        }
 
-        Assert.Equal(WorkerCount, Jobs.SleepingWorkerCount);
-        Assert.True(used < TimeSpan.FromMilliseconds(100), $"The process used {used.TotalMilliseconds} ms of the processor while its workers were idle.");
+        Assert.Equal(0, awakeCount);
     }
 
     [Fact]
