@@ -7,11 +7,9 @@ internal struct InputQueue
 {
     public const int Capacity = 1024;
 
-    private ArrayFixed<InputEvent> _events;
-    private long _readCount;
-    private long _frameCount;
-    private long _frameStart;
-    private long _addedCount;
+    private QueueFixed<InputEvent> _events;
+    private int _takeableCount;
+    private int _newCount;
     private bool _isLosingEvents;
     private bool _isLossReported;
 
@@ -19,18 +17,8 @@ internal struct InputQueue
 
     public bool Create(MemoryAllocator allocator)
     {
-        _events = ArrayFixed.Create<InputEvent>(allocator, Capacity);
-        if (!_events.IsAlive)
-        {
-            return false;
-        }
-
-        for (var i = 0; i < Capacity; i++)
-        {
-            _ = _events.Add(default);
-        }
-
-        return true;
+        _events = QueueFixed.Create<InputEvent>(allocator, Capacity);
+        return _events.IsAlive;
     }
 
     public void Destroy()
@@ -41,23 +29,29 @@ internal struct InputQueue
 
     public void BeginFrame(out bool isLossNew)
     {
-        _frameStart = _frameCount;
-        _frameCount = _addedCount;
+        if (!IsAlive)
+        {
+            isLossNew = false;
+            return;
+        }
+
+        _newCount = _events.Count - _takeableCount;
+        _takeableCount = _events.Count;
         isLossNew = _isLosingEvents && !_isLossReported;
         _isLossReported |= isLossNew;
     }
 
     public readonly void Record(ref InputRecording recording)
     {
-        for (var number = _frameStart; number < _frameCount; number++)
+        for (var index = _takeableCount - _newCount; index < _takeableCount; index++)
         {
-            recording.WriteEvent(GetEvent(number));
+            recording.WriteEvent(_events[index]);
         }
     }
 
     public bool TryTake(out InputEvent inputEvent)
     {
-        if (_readCount == _frameCount)
+        if (_takeableCount == 0)
         {
             inputEvent = default;
             _isLosingEvents = false;
@@ -65,8 +59,9 @@ internal struct InputQueue
             return false;
         }
 
-        inputEvent = GetEvent(_readCount);
-        _readCount++;
+        inputEvent = _events.Dequeue();
+        _takeableCount--;
+        _newCount = Math.Min(_newCount, _takeableCount);
         return true;
     }
 
@@ -83,26 +78,24 @@ internal struct InputQueue
             return true;
         }
 
-        var freeCount = Capacity - (_addedCount - _readCount);
+        var freeCount = Capacity - _events.Count;
         if (freeCount <= reservedCount)
         {
             _isLosingEvents = true;
             return false;
         }
 
-        GetEvent(_addedCount) = inputEvent;
-        _addedCount++;
-        return true;
+        return _events.Enqueue(inputEvent);
     }
 
-    private bool TryMerge(in InputEvent inputEvent)
+    private readonly bool TryMerge(in InputEvent inputEvent)
     {
-        if (_addedCount == _frameCount || inputEvent.Type is not (InputEventType.MouseMove or InputEventType.MouseWheel))
+        if (_events.Count == _takeableCount || inputEvent.Type is not (InputEventType.MouseMove or InputEventType.MouseWheel))
         {
             return false;
         }
 
-        ref var last = ref GetEvent(_addedCount - 1);
+        ref var last = ref _events.PeekBack();
         if (last.Type != inputEvent.Type)
         {
             return false;
@@ -114,10 +107,5 @@ internal struct InputQueue
             MouseWheel = last.MouseWheel + inputEvent.MouseWheel
         };
         return true;
-    }
-
-    private readonly ref InputEvent GetEvent(long number)
-    {
-        return ref _events[(int)(number % Capacity)];
     }
 }

@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static class DequeFunctions
+internal static class RingFunctions
 {
     public static bool IsCapacityValid<T>(int capacity)
         where T : unmanaged
@@ -11,13 +11,13 @@ internal static class DequeFunctions
         return capacity >= 1 && (long)capacity * sizeof(T) <= int.MaxValue;
     }
 
-    public static DequeState* Create<T>(
+    public static RingState* Create<T>(
         MemoryAllocator allocator,
         int capacity,
         MemoryCallSite callSite)
         where T : unmanaged
     {
-        var header = allocator.Allocate(sizeof(DequeState), MemoryAllocator.DefaultAlignment, callSite);
+        var header = allocator.Allocate(sizeof(RingState), MemoryAllocator.DefaultAlignment, callSite);
         if (header.IsEmpty)
         {
             return null;
@@ -30,16 +30,16 @@ internal static class DequeFunctions
             return null;
         }
 
-        ref var state = ref header.GetRef<DequeState>(0);
+        ref var state = ref header.GetRef<RingState>(0);
         state.Header = header;
         state.Data = data;
         state.Head = 0;
         state.Count = 0;
         state.Capacity = capacity;
-        return (DequeState*)header.Address;
+        return (RingState*)header.Address;
     }
 
-    public static ref T GetItem<T>(ref DequeState state, int index)
+    public static ref T GetItem<T>(ref RingState state, int index)
         where T : unmanaged
     {
         if (!ArrayFunctions.CheckIndex(index, state.Count))
@@ -50,14 +50,14 @@ internal static class DequeFunctions
         return ref state.Data.GetRef<T>(GetSlot(state, index));
     }
 
-    public static void PushBack<T>(ref DequeState state, T item)
+    public static void PushBack<T>(ref RingState state, T item)
         where T : unmanaged
     {
         state.Data.GetRef<T>(GetSlot(state, state.Count)) = item;
         state.Count++;
     }
 
-    public static void PushFront<T>(ref DequeState state, T item)
+    public static void PushFront<T>(ref RingState state, T item)
         where T : unmanaged
     {
         state.Head = GetSlot(state, state.Capacity - 1);
@@ -65,7 +65,7 @@ internal static class DequeFunctions
         state.Count++;
     }
 
-    public static T PopFront<T>(ref DequeState state)
+    public static T PopFront<T>(ref RingState state)
         where T : unmanaged
     {
         var item = state.Data.GetRef<T>(state.Head);
@@ -74,7 +74,7 @@ internal static class DequeFunctions
         return item;
     }
 
-    public static T PopBack<T>(ref DequeState state)
+    public static T PopBack<T>(ref RingState state)
         where T : unmanaged
     {
         var item = state.Data.GetRef<T>(GetSlot(state, state.Count - 1));
@@ -82,20 +82,20 @@ internal static class DequeFunctions
         return item;
     }
 
-    public static ref T PeekFront<T>(ref DequeState state)
+    public static ref T PeekFront<T>(ref RingState state)
         where T : unmanaged
     {
         return ref state.Data.GetRef<T>(state.Head);
     }
 
-    public static ref T PeekBack<T>(ref DequeState state)
+    public static ref T PeekBack<T>(ref RingState state)
         where T : unmanaged
     {
         return ref state.Data.GetRef<T>(GetSlot(state, Math.Max(state.Count, 1) - 1));
     }
 
     public static void AsSpans<T>(
-        in DequeState state,
+        in RingState state,
         out Span<T> first,
         out Span<T> second)
         where T : unmanaged
@@ -106,7 +106,7 @@ internal static class DequeFunctions
         second = items[..(state.Count - firstCount)];
     }
 
-    public static void MoveTo<T>(ref DequeState state, MemoryBlock data)
+    public static void MoveTo<T>(ref RingState state, MemoryBlock data)
         where T : unmanaged
     {
         AsSpans<T>(state, out var first, out var second);
@@ -119,7 +119,7 @@ internal static class DequeFunctions
     }
 
     private static int GetSlot(
-        in DequeState state,
+        in RingState state,
         int offset)
     {
         var slot = state.Head + offset;

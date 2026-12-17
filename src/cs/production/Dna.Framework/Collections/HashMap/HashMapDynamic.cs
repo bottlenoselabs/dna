@@ -4,21 +4,21 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public static class HashMap
+public static class HashMapDynamic
 {
     public const int DefaultCapacity = 8;
 
-    public static HashMap<TKey, TValue> Create<TKey, TValue>(
+    public static HashMapDynamic<TKey, TValue> Create<TKey, TValue>(
         MemoryAllocator allocator,
         int capacity = DefaultCapacity,
         MemoryCallSite callSite = default)
         where TKey : unmanaged, IHashKey<TKey>
         where TValue : unmanaged
     {
-        return new HashMap<TKey, TValue>(Create<TKey, TValue, TKey>(allocator, capacity, callSite));
+        return new HashMapDynamic<TKey, TValue>(Create<TKey, TValue, TKey>(allocator, capacity, callSite));
     }
 
-    public static HashMap<TKey, TValue, THashKey> Create<TKey, TValue, THashKey>(
+    public static HashMapDynamic<TKey, TValue, THashKey> Create<TKey, TValue, THashKey>(
         MemoryAllocator allocator,
         int capacity = DefaultCapacity,
         MemoryCallSite callSite = default)
@@ -29,7 +29,7 @@ public static class HashMap
         var slots = HashMapFunctions.GetSlotCount(capacity, sizeof(HashMapEntry<TKey, TValue>));
         if (capacity < 0 || slots == 0)
         {
-            Checks.Fail("A HashMap was asked for a capacity of {0} items at {1}."u8, capacity, callSite);
+            Checks.Fail("A HashMapDynamic was asked for a capacity of {0} items at {1}."u8, capacity, callSite);
             return default;
         }
 
@@ -51,6 +51,6 @@ public static class HashMap
         state.Data = data;
         state.Count = 0;
         state.Capacity = slots;
-        return new HashMap<TKey, TValue, THashKey>(allocator, (HashMapState*)header.Address);
+        return new HashMapDynamic<TKey, TValue, THashKey>(allocator, (HashMapState*)header.Address);
     }
 }

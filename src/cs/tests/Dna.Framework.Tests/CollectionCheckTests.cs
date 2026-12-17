@@ -129,13 +129,26 @@ public sealed class CollectionCheckTests : IDisposable
     }
 
     [Fact]
+    public void AFullFixedQueueEnqueuesNothing()
+    {
+        var queue = QueueFixed.Create<int>(Memory.Allocator, 1);
+        Assert.True(queue.Enqueue(1));
+
+        Assert.False(queue.Enqueue(2));
+
+        Assert.Equal(1, queue.Count);
+        Assert.Contains("is full", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+        queue.Destroy();
+    }
+
+    [Fact]
     public void DequeuingFromAnEmptyQueueIsAProblem()
     {
-        var queue = Queue.Create<int>(Memory.Allocator);
+        var queue = QueueDynamic.Create<int>(Memory.Allocator);
 
         Assert.Equal(0, queue.Dequeue());
 
-        Assert.Contains("empty Queue", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+        Assert.Contains("empty QueueDynamic", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
         queue.Destroy();
     }
 
@@ -145,14 +158,15 @@ public sealed class CollectionCheckTests : IDisposable
 
         Assert.False(ArrayFixed.Create<int>(Memory.Allocator, -1).IsAlive);
         Assert.False(ArrayDynamic.Create<int>(Memory.Allocator, -1).IsAlive);
-        Assert.False(Queue.Create<int>(Memory.Allocator, -1).IsAlive);
+        Assert.False(QueueFixed.Create<int>(Memory.Allocator, -1).IsAlive);
+        Assert.False(QueueDynamic.Create<int>(Memory.Allocator, -1).IsAlive);
         Assert.False(DequeFixed.Create<int>(Memory.Allocator, -1).IsAlive);
         Assert.False(DequeDynamic.Create<int>(Memory.Allocator, -1).IsAlive);
         Assert.False(ObjectPool.Create<int>(Memory.Allocator, -1).IsAlive);
-        Assert.False(HashMap.Create<int, int, HashKey<int>>(Memory.Allocator, -1).IsAlive);
-        Assert.False(HashSet.Create<int, HashKey<int>>(Memory.Allocator, -1).IsAlive);
+        Assert.False(HashMapDynamic.Create<int, int, HashKey<int>>(Memory.Allocator, -1).IsAlive);
+        Assert.False(HashSetDynamic.Create<int, HashKey<int>>(Memory.Allocator, -1).IsAlive);
 
-        Assert.Equal(8, LogMessages.Messages.Count);
+        Assert.Equal(9, LogMessages.Messages.Count);
     }
 
     [Fact]
@@ -160,12 +174,13 @@ public sealed class CollectionCheckTests : IDisposable
     {
         _ = Assert.Throws<NullReferenceException>(static () => default(ArrayFixed<int>).Add(1));
         _ = Assert.Throws<NullReferenceException>(static () => default(ArrayDynamic<int>).Add(1));
-        _ = Assert.Throws<NullReferenceException>(static () => default(Queue<int>).Enqueue(1));
+        _ = Assert.Throws<NullReferenceException>(static () => default(QueueFixed<int>).Enqueue(1));
+        _ = Assert.Throws<NullReferenceException>(static () => default(QueueDynamic<int>).Enqueue(1));
         _ = Assert.Throws<NullReferenceException>(static () => default(DequeFixed<int>).PushBack(1));
         _ = Assert.Throws<NullReferenceException>(static () => default(DequeDynamic<int>).PushBack(1));
         _ = Assert.Throws<NullReferenceException>(static () => default(ObjectPool<int>).Add(1));
-        _ = Assert.Throws<NullReferenceException>(static () => default(HashMap<int, int, HashKey<int>>).Set(1, 1));
-        _ = Assert.Throws<NullReferenceException>(static () => default(HashSet<int, HashKey<int>>).Add(1));
+        _ = Assert.Throws<NullReferenceException>(static () => default(HashMapDynamic<int, int, HashKey<int>>).Set(1, 1));
+        _ = Assert.Throws<NullReferenceException>(static () => default(HashSetDynamic<int, HashKey<int>>).Add(1));
 
         Assert.All(LogMessages.Messages, static message => Assert.Contains("was used before it was made", message, StringComparison.Ordinal));
         Assert.NotEmpty(LogMessages.Messages);
@@ -176,12 +191,13 @@ public sealed class CollectionCheckTests : IDisposable
     {
         default(ArrayFixed<int>).Destroy();
         default(ArrayDynamic<int>).Destroy();
-        default(Queue<int>).Destroy();
+        default(QueueFixed<int>).Destroy();
+        default(QueueDynamic<int>).Destroy();
         default(DequeFixed<int>).Destroy();
         default(DequeDynamic<int>).Destroy();
         default(ObjectPool<int>).Destroy();
-        default(HashMap<int, int, HashKey<int>>).Destroy();
-        default(HashSet<int, HashKey<int>>).Destroy();
+        default(HashMapDynamic<int, int, HashKey<int>>).Destroy();
+        default(HashSetDynamic<int, HashKey<int>>).Destroy();
 
         Assert.Empty(LogMessages.Messages);
     }
@@ -191,16 +207,18 @@ public sealed class CollectionCheckTests : IDisposable
     {
         var allocator = Memory.CreateAllocator(Memory.EngineBudget, "Collections"u8);
         var array = ArrayDynamic.Create<int>(allocator, 1);
-        var queue = Queue.Create<int>(allocator, 1);
+        var queue = QueueDynamic.Create<int>(allocator, 1);
+        var fixedQueue = QueueFixed.Create<int>(allocator, 100);
         var deque = DequeFixed.Create<int>(allocator, 100);
         var dynamicDeque = DequeDynamic.Create<int>(allocator, 1);
         var pool = ObjectPool.Create<int>(allocator, 100);
-        var map = HashMap.Create<int, int, HashKey<int>>(allocator, 1);
-        var set = HashSet.Create<int, HashKey<int>>(allocator, 1);
+        var map = HashMapDynamic.Create<int, int, HashKey<int>>(allocator, 1);
+        var set = HashSetDynamic.Create<int, HashKey<int>>(allocator, 1);
         for (var i = 0; i < 100; i++)
         {
             Assert.True(array.Add(i));
             Assert.True(queue.Enqueue(i));
+            Assert.True(fixedQueue.Enqueue(i));
             Assert.True(deque.PushFront(i));
             Assert.True(dynamicDeque.PushFront(i));
             Assert.False(pool.Add(i).IsNone);
@@ -210,6 +228,7 @@ public sealed class CollectionCheckTests : IDisposable
 
         array.Destroy();
         queue.Destroy();
+        fixedQueue.Destroy();
         deque.Destroy();
         dynamicDeque.Destroy();
         pool.Destroy();
@@ -236,7 +255,7 @@ public sealed class CollectionCheckTests : IDisposable
     [Fact]
     public void AHashKeyForALargerTypeIsAProblem()
     {
-        var map = HashMap.Create<Guid, int, HashKey<Guid>>(Memory.Allocator);
+        var map = HashMapDynamic.Create<Guid, int, HashKey<Guid>>(Memory.Allocator);
 
         _ = map.Add(Guid.Empty, 1);
 

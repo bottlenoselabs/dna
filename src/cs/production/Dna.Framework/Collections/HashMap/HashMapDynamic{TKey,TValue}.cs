@@ -4,13 +4,13 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly struct HashMap<TKey, TValue>
+public readonly struct HashMapDynamic<TKey, TValue>
     where TKey : unmanaged, IHashKey<TKey>
     where TValue : unmanaged
 {
-    private readonly HashMap<TKey, TValue, TKey> _items;
+    private readonly HashMapDynamic<TKey, TValue, TKey> _items;
 
-    internal HashMap(HashMap<TKey, TValue, TKey> items)
+    internal HashMapDynamic(HashMapDynamic<TKey, TValue, TKey> items)
     {
         _items = items;
     }

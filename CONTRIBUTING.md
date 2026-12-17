@@ -49,7 +49,7 @@ Rules in the build are how we keep code readable. They're warnings on your compu
 
 ## Memory
 
-Keep data in DNA Framework's memory: its collections, such as `ArrayFixed<T>` and `HashMap<TKey, TValue>`, and its allocators. They're counted and checked, and they're freed with `Destroy()`. Static fields hold small things only, such as a count, a flag or a collection. A large struct in a static field, such as a buffer for hundreds of items, isn't allowed: Zero C# 0.25.0 compiles some writes to statics far into a type's static data to the wrong address, so the game crashes.
+Keep data in DNA Framework's memory: its collections, such as `ArrayFixed<T>` and `HashMapDynamic<TKey, TValue>`, and its allocators. They're counted and checked, and they're freed with `Destroy()`. Static fields hold small things only, such as a count, a flag or a collection. A large struct in a static field, such as a buffer for hundreds of items, isn't allowed: Zero C# 0.25.0 compiles some writes to statics far into a type's static data to the wrong address, so the game crashes.
 
 ## Testing
 

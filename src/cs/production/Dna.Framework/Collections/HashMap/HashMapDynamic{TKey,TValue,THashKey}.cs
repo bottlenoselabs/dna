@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly struct HashMap<TKey, TValue, THashKey>
+public readonly struct HashMapDynamic<TKey, TValue, THashKey>
     where TKey : unmanaged
     where TValue : unmanaged
     where THashKey : unmanaged, IHashKey<TKey>
@@ -12,7 +12,7 @@ public readonly struct HashMap<TKey, TValue, THashKey>
     private readonly MemoryAllocator _allocator;
     private readonly HashMapState* _state;
 
-    internal HashMap(MemoryAllocator allocator, HashMapState* state)
+    internal HashMapDynamic(MemoryAllocator allocator, HashMapState* state)
     {
         _allocator = allocator;
         _state = state;
@@ -32,7 +32,7 @@ public readonly struct HashMap<TKey, TValue, THashKey>
         {
             if (Checks.IsEnabled && _state == null)
             {
-                Checks.Fail("A HashMap or HashSet was used before it was made, or after making it failed."u8);
+                Checks.Fail("A HashMapDynamic or HashSetDynamic was used before it was made, or after making it failed."u8);
             }
 
             unsafe
@@ -158,7 +158,7 @@ public readonly struct HashMap<TKey, TValue, THashKey>
         var data = slots == 0 ? default : _allocator.Allocate(slots * entrySize, MemoryAllocator.DefaultAlignment);
         if (data.IsEmpty)
         {
-            Checks.Fail("A HashMap of {0} items couldn't grow to {1}, as its allocator had no more memory."u8, Capacity, capacity);
+            Checks.Fail("A HashMapDynamic of {0} items couldn't grow to {1}, as its allocator had no more memory."u8, Capacity, capacity);
             return false;
         }
 

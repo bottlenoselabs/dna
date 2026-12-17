@@ -4,14 +4,14 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public ref struct DequeIterator<T>
+public ref struct RingIterator<T>
     where T : unmanaged
 {
     private readonly Span<T> _first;
     private readonly Span<T> _second;
     private int _index;
 
-    internal DequeIterator(Span<T> first, Span<T> second)
+    internal RingIterator(Span<T> first, Span<T> second)
     {
         _first = first;
         _second = second;

@@ -4,26 +4,26 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public static class HashSet
+public static class HashSetDynamic
 {
     public const int DefaultCapacity = 8;
 
-    public static HashSet<T> Create<T>(
+    public static HashSetDynamic<T> Create<T>(
         MemoryAllocator allocator,
         int capacity = DefaultCapacity,
         MemoryCallSite callSite = default)
         where T : unmanaged, IHashKey<T>
     {
-        return new HashSet<T>(HashMap.Create<T, HashSetValue, T>(allocator, capacity, callSite));
+        return new HashSetDynamic<T>(HashMapDynamic.Create<T, HashSetValue, T>(allocator, capacity, callSite));
     }
 
-    public static HashSet<T, THashKey> Create<T, THashKey>(
+    public static HashSetDynamic<T, THashKey> Create<T, THashKey>(
         MemoryAllocator allocator,
         int capacity = DefaultCapacity,
         MemoryCallSite callSite = default)
         where T : unmanaged
         where THashKey : unmanaged, IHashKey<T>
     {
-        return new HashSet<T, THashKey>(HashMap.Create<T, HashSetValue, THashKey>(allocator, capacity, callSite));
+        return new HashSetDynamic<T, THashKey>(HashMapDynamic.Create<T, HashSetValue, THashKey>(allocator, capacity, callSite));
     }
 }

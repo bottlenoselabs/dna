@@ -12,13 +12,13 @@ public static class DequeFixed
         MemoryCallSite callSite = default)
         where T : unmanaged
     {
-        if (!DequeFunctions.IsCapacityValid<T>(capacity))
+        if (!RingFunctions.IsCapacityValid<T>(capacity))
         {
             Checks.Fail("A DequeFixed was asked for a capacity of {0} items at {1}."u8, capacity, callSite);
             return default;
         }
 
-        var state = DequeFunctions.Create<T>(allocator, capacity, callSite);
+        var state = RingFunctions.Create<T>(allocator, capacity, callSite);
         return state == null ? default : new DequeFixed<T>(allocator, state);
     }
 }
