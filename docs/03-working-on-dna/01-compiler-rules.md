@@ -1,8 +1,8 @@
-# Rules
+# Compiler Rules
 
 DNA's own analyzers check what .NET's don't. Each rule is a warning by default when developing locally and an error with `CI=true` on GitHub Actions.
 
-## Game code rules
+## Game Code Rules
 
 With `IsEnabledGameCodeRules` set to `true`, the game code rules keep C# to what doesn't need the garbage collector, exceptions or `finally`: structs, ref structs and static classes, UTF-8 text, `Span<T>`, memory from DNA Framework's allocators, and function pointers. Games built on `src/cs/build/Game` have them on, and so does DNA Framework. Generated code, the arguments of attributes, constants such as `const string`, and the signatures of `Equals` and `GetHashCode` overrides aren't checked.
 
@@ -40,7 +40,7 @@ DNA Framework compiles with C# 15's [updated memory safety rules](https://github
 
 `DnaGame0017` finds `System.Numerics`' `Vector`, `Vector2`, `Vector3`, `Vector4`, `Quaternion`, `Plane`, `Matrix3x2` and `Matrix4x4`. Zero C# has its own `System.Numerics`, with other formulas, so its results differ from .NET's, and a recording made with one doesn't replay with the other. Use DNA's, from `bottlenoselabs.Dna.Framework`, which have the same names. See [Maths](maths.md#vectors-quaternions-and-matrices).
 
-## Readability rules
+## Readability Rules
 
 These check all of DNA's C#, except generated code.
 
