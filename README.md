@@ -16,6 +16,7 @@ A C# game framework, engine and tools, inspired by [FNA](https://github.com/FNA-
 - [Time](docs/time.md)
 - [Collections](docs/collections.md)
 - [Graphics & Compute](docs/gpu.md)
+- [Assets](docs/assets.md)
 - [Logging](docs/logging.md)
 - [Files and paths](docs/files.md)
 - [Rules](docs/rules.md)

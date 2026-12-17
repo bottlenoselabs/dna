@@ -33,15 +33,18 @@ internal struct PlanetTextPicture
             glyphs[glyph] = PlanetFont.GetPixels(glyph);
         }
 
+        var shader = GpuShader.ReadFromFile("Shaders/PlanetText.shader"u8);
+
         var pipelineOptions = new GpuRenderPipelineOptions
         {
-            Shader = Shaders.PlanetText,
+            Shader = shader.Bytes,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = GpuFormat.Bgra8Srgb,
             DepthCompare = GpuCompare.None
         };
         var pipelineResult = GpuDevice.CreateRenderPipeline(pipelineOptions);
+        shader.Destroy();
         if (pipelineResult.IsError)
         {
             heap.Destroy();

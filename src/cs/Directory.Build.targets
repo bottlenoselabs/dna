@@ -1,10 +1,10 @@
 <Project>
 
-  <Import Project="$(_DnaBuildDirectoryPath)/Framework.targets" Condition=" '$(_IsRoslynProject)' != 'true' " />
+  <Import Project="$(_DnaBuildDirectoryPath)/Framework.targets" Condition=" '$(_IsRoslynProject)' != 'true' AND '$(_IsToolProject)' != 'true' " />
 
   <Import Project="$(_DnaBuildDirectoryPath)/Dna.targets" />
   <Import Project="$(_DnaBuildDirectoryPath)/Analyzers.targets" />
 
-  <Import Project="$(_DnaBuildDirectoryPath)/ZeroCSharp/ZeroCSharp.targets" Condition=" '$(IsZeroCSharp)' == 'true' AND '$(_IsRoslynProject)' != 'true' " />
+  <Import Project="$(_DnaBuildDirectoryPath)/ZeroCSharp/ZeroCSharp.targets" Condition=" '$(IsZeroCSharp)' == 'true' AND '$(_IsRoslynProject)' != 'true' AND '$(_IsToolProject)' != 'true' " />
 
 </Project>

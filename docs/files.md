@@ -1,23 +1,16 @@
 # Files and paths
 
-`File` reads and writes files: the game's own, by a path in [one form for every operating system](#one-form-for-every-path), and others by the operating system's own path, such as a [recording of the input](input.md#recording-and-replaying). Shaders and fonts are still in the code; the asset pipeline will cook them into the game's folder.
+`Files` opens and creates files: the game's own, by a path in [one form for every operating system](#one-form-for-every-path), and others by the operating system's own path, such as a [recording of the input](input.md#recording-and-replaying). [Assetyard](assets.md) cooks the game's assets into its folder.
 
 ## Reading and writing a file
 
 ```csharp
-var created = File.Create(FileFolder.System, "scores.txt"u8);
-if (created.IsError)
-{
-    Log.Write(LogLevel.Error, "No scores: {0}"u8, created.Error);
-    return;
-}
-
-var writer = created.Value;
+var writer = Files.Create(FileFolder.System, "scores.txt"u8);
 var written = writer.Write("1200\n"u8);
 writer.Close();
 if (written.IsError)
 {
-    Log.Write(LogLevel.Error, "No scores: {0}"u8, written.Error);
+    return;
 }
 ```
 
@@ -25,10 +18,11 @@ if (written.IsError)
   - `FileFolder.Game` is the [game's folder](#the-games-folder), with a path in [DNA's form](#one-form-for-every-path), such as `Shaders/Triangle.shader`. A path that isn't in that form, such as `../secret.txt`, is `ErrorCode.NotParsed`.
   - `FileFolder.System` takes the operating system's own path, relative to the working directory, such as one from the game's command line.
   - Later, there will be others, such as a folder for the player's saves.
-- **Creating and opening:** `File.Create` makes a file, or empties the one that's there, and gives a `FileWriter` to write to it. `File.Open` gives a `FileReader` to read one.
+- **Creating and opening:** `Files.Create` makes a file, or empties the one that's there, and gives a `FileWriter` to write to it. `Files.Open` gives a `FileReader` to read one. `Files` only opens and creates them: what's done with a file is done with its reader or writer.
 - **Writing and reading:** a `FileWriter`'s `Write` adds bytes at the end of what's written. A `FileReader`'s `Read(destination, offset)` reads from anywhere in the file, and gives how many bytes it read: fewer than asked for at the end of the file. `GetSize` gives its size in bytes.
-- **Whole files:** `File.Read(folder, path, destination)` reads the start of a file, and `File.ReadAll(folder, path, allocator, out block)` reads a whole file into a block from a memory allocator, which the game frees.
-- **Closing:** close a reader or writer when it's done. When something fails, the result has the error, such as `ErrorCode.FileMissing`, or `Destroyed` for a file that isn't open.
+- **Whole files:** a `FileReader`'s `ReadAll(allocator, out block)` reads the whole file into a block from a memory allocator, which the game frees.
+- **When a file can't be opened or created,** `Files.Open` or `Files.Create` logs an error that names it, and gives a reader or writer that isn't open, whose `IsOpen` is false. Everything done with it then returns that error, such as `ErrorCode.FileMissing`, without logging it again. So check the result where the file is used, as above, and not after opening it.
+- **Closing:** close a reader or writer when it's done. Closing one that isn't open does nothing. When something else fails, the result has the error, or `Destroyed` for a reader or writer that was never opened, such as `default(FileReader)`.
 
 ## One form for every path
 
@@ -54,10 +48,11 @@ The game's folder is the folder of its executable, which DNA asks the operating 
 A game started with `dotnet Game.dll` has `dotnet` as its executable. Then the game's folder is the folder of the first `.dll` on its command line. When that path is relative, it's relative to the working directory, so such a game mustn't change its working directory. `dotnet run` and a published game start the game's own executable, so this doesn't apply to them.
 
 ```csharp
-var read = File.ReadAll(FileFolder.Game, "Shaders/Triangle.shader"u8, Memory.Allocator, out var block);
+var file = Files.Open(FileFolder.Game, "Textures/Grass.png"u8);
+var read = file.ReadAll(Memory.Allocator, out var block);
+file.Close();
 if (read.IsError)
 {
-    Log.Write(LogLevel.Error, "No shader: {0}"u8, read.Error);
     return;
 }
 

@@ -34,9 +34,11 @@ internal struct PlanetPicture
         var heap = heapResult.Value;
         WriteTiles(heap.GetSpan<PlanetTile>(TilesOffset, PlanetGrid.CellCount));
         planet.Heights.AsSpan().CopyTo(heap.GetSpan<float>(HeightsOffset, PlanetGrid.CellCount));
+        var shader = GpuShader.ReadFromFile("Shaders/Planet.shader"u8);
+
         var pipelineOptions = new GpuRenderPipelineOptions
         {
-            Shader = Shaders.Planet,
+            Shader = shader.Bytes,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = GpuFormat.Bgra8Srgb,
@@ -44,6 +46,7 @@ internal struct PlanetPicture
             IsDepthWritten = true
         };
         var pipelineResult = GpuDevice.CreateRenderPipeline(pipelineOptions);
+        shader.Destroy();
         if (pipelineResult.IsError)
         {
             heap.Destroy();

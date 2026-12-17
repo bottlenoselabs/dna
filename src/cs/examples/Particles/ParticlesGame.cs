@@ -19,21 +19,24 @@ internal struct ParticlesGame : IGame
     public static int Run()
     {
         var heap = GpuDevice.CreateHeap(HeapSize).Value;
+        var shader = GpuShader.ReadFromFile("Shaders/Particle.shader"u8);
+
         var movePipelineOptions = new GpuComputePipelineOptions
         {
-            Shader = Shaders.Particle,
+            Shader = shader.Bytes,
             EntryPoint = "moveParticle"u8,
             GroupWidth = GroupSize
         };
         var movePipeline = GpuDevice.CreateComputePipeline(movePipelineOptions).Value;
         var drawPipelineOptions = new GpuRenderPipelineOptions
         {
-            Shader = Shaders.Particle,
+            Shader = shader.Bytes,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = GpuFormat.Bgra8Srgb
         };
         var drawPipeline = GpuDevice.CreateRenderPipeline(drawPipelineOptions).Value;
+        shader.Destroy();
 
         var clearColor = new Vector4(0.005f, 0.005f, 0.01f, 1);
         var clock = new GameClock(StepsPerSecond);

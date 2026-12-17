@@ -44,4 +44,10 @@
     </ItemGroup>
   </Target>
 
+  <Target Name="_DnaZeroCSharpInterceptors" BeforeTargets="ZeroNativeCommand" Condition=" '$(InterceptorsNamespaces)' != '' ">
+    <ItemGroup>
+      <_ZeroArg Include="--compiler-feature &quot;InterceptorsNamespaces=$(InterceptorsNamespaces.Trim(';'))&quot;" />
+    </ItemGroup>
+  </Target>
+
 </Project>

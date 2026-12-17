@@ -39,7 +39,7 @@ public partial struct CpuMemoryInfo
     [SupportedOSPlatform("linux")]
     private void GetOnLinux()
     {
-        var opened = File.Open(FileFolder.System, "/proc/meminfo"u8);
+        var opened = Files.OpenWithoutLog(FileFolder.System, "/proc/meminfo"u8);
         if (opened.IsError)
         {
             return;

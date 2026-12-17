@@ -7,6 +7,7 @@ namespace bottlenoselabs.Dna.Framework;
 public readonly struct FileReader
 {
     private readonly nint _value;
+    private readonly ErrorCode _openError;
     private readonly bool _isOpen;
 
     internal FileReader(nint value)
@@ -15,16 +16,21 @@ public readonly struct FileReader
         _isOpen = true;
     }
 
+    internal FileReader(ErrorCode openError)
+    {
+        _openError = openError;
+    }
+
     public bool IsOpen => _isOpen;
 
     public Result<long> GetSize()
     {
         if (!_isOpen)
         {
-            return new Error(ErrorCode.Destroyed, "A file's size was asked for, but it isn't open."u8);
+            return NotOpen("A file's size was asked for, but it isn't open."u8);
         }
 
-        var size = File.GetOpenedSize(_value);
+        var size = Files.GetOpenedSize(_value);
         if (size < 0)
         {
             return new Error(ErrorCode.FileUnreadable, "A file's size couldn't be read."u8);
@@ -37,7 +43,7 @@ public readonly struct FileReader
     {
         if (!_isOpen)
         {
-            return new Error(ErrorCode.Destroyed, "A file was read, but it isn't open."u8);
+            return NotOpen("A file was read, but it isn't open."u8);
         }
 
         if (offset < 0)
@@ -45,7 +51,7 @@ public readonly struct FileReader
             return Error.Create(ErrorCode.OutOfRange, "A file can't be read from before its start, at {0}."u8, offset);
         }
 
-        var length = File.ReadOpened(_value, destination, offset);
+        var length = Files.ReadOpened(_value, destination, offset);
         if (length < 0)
         {
             return new Error(ErrorCode.FileUnreadable, "A file couldn't be read."u8);
@@ -54,11 +60,52 @@ public readonly struct FileReader
         return new Result<int>(length);
     }
 
+    public Result ReadAll(MemoryAllocator allocator, out MemoryBlock block)
+    {
+        block = default;
+        var size = GetSize();
+        if (size.IsError)
+        {
+            return size.Error;
+        }
+
+        if (size.Value > int.MaxValue)
+        {
+            return Error.Create(ErrorCode.FileUnreadable, "A file of {0} bytes is bigger than the {1} that can be read at once."u8, size.Value, int.MaxValue);
+        }
+
+        if (size.Value == 0)
+        {
+            return Result.Success;
+        }
+
+        block = allocator.Allocate((int)size.Value);
+        if (block.IsEmpty)
+        {
+            return Error.Create(ErrorCode.OutOfMemory, "There's no memory left for the {0} bytes of a file."u8, size.Value);
+        }
+
+        var read = Read(block.Bytes, 0);
+        if (read.IsError || read.Value != block.Length)
+        {
+            allocator.Free(block);
+            block = default;
+            return new Error(ErrorCode.FileUnreadable, "A file couldn't be read to its end."u8);
+        }
+
+        return Result.Success;
+    }
+
     public void Close()
     {
         if (_isOpen)
         {
-            File.CloseOpened(_value);
+            Files.CloseOpened(_value);
         }
+    }
+
+    private Error NotOpen(ReadOnlySpan<byte> message)
+    {
+        return _openError == ErrorCode.None ? new Error(ErrorCode.Destroyed, message) : new Error(_openError, "A file was used, but it couldn't be opened."u8);
     }
 }

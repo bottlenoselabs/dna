@@ -124,7 +124,7 @@ var depth = GpuDevice.CreateRenderTexture(width, height, GpuFormat.Depth32Float)
 
 var pipelineOptions = new GpuRenderPipelineOptions
 {
-    Shader = Shaders.Cube,
+    Shader = shader.Bytes,
     VertexEntryPoint = "vertexMain"u8,
     FragmentEntryPoint = "fragmentMain"u8,
     ColorFormat = GpuFormat.Bgra8Srgb,
@@ -164,7 +164,7 @@ A compute shader runs many times at once on the GPU, and writes its results thro
 ```csharp
 var pipelineOptions = new GpuComputePipelineOptions
 {
-    Shader = Shaders.Particle,
+    Shader = shader.Bytes,
     EntryPoint = "moveParticle"u8,
     GroupWidth = 64
 };
@@ -234,21 +234,27 @@ The tests that look at what the GPU drew or computed are skipped with `None`; th
 
 ## Shaders
 
-Shaders are written in [Slang](https://shader-slang.org), in `.slang` files in the game's project, such as `Shaders/Cube.slang`. When the game is built, `slangc` compiles each one for the game's graphics API, and the game gets them in a class named `Shaders`, in its root namespace:
+Shaders are written in [Slang](https://shader-slang.org), in `.slang` files in the game's `Assets/Raw` folder, such as `Assets/Raw/Shaders/Cube.slang`. When the game is built, [Assetyard](assets.md) cooks each one for the game's graphics API into `Shaders/Cube.shader` in the game's folder, and the game reads it with `GpuShader.ReadFromFile`:
 
 ```csharp
+var shader = GpuShader.ReadFromFile("Shaders/Cube.shader"u8);
 var pipelineOptions = new GpuRenderPipelineOptions
 {
-    Shader = Shaders.Cube,
+    Shader = shader.Bytes,
     VertexEntryPoint = "vertexMain"u8,
     FragmentEntryPoint = "fragmentMain"u8,
     ColorFormat = GpuFormat.Bgra8Srgb
 };
+var pipeline = GpuDevice.CreateRenderPipeline(pipelineOptions).Value;
+shader.Destroy();
 ```
 
-- **slangc** has to be on the `PATH`, or named with `-p:SlangCompiler=`, to build with a GPU. Get it from [Slang's releases](https://github.com/shader-slang/slang/releases): Homebrew's `slang` is a different program. A build with `GpuApi` `None` doesn't compile shaders, and doesn't need it.
-- **Only the `.slang` files are in the repository.** What `slangc` makes is in `obj/`, and is built into the game, so there are no shader files to ship. The asset pipeline will cook them instead, later.
-- **`Dna.slang`,** in `src/cs/build/Shaders`, is included with `#include "Dna.slang"`. Its `DNA_ARGUMENTS` puts the arguments where the graphics API expects them: by value at `buffer(0)` for Metal, and as a pointer in a push constant for Vulkan, so the shader reads them the same way with both. `DNA_GPU_METAL` or `DNA_GPU_VULKAN` is defined, as in C#. It also gives Vulkan one table of all the textures and samplers, so `.Handle` works with both.
+- **slangc** has to be on the `PATH`, or named with `-p:SlangCompiler=`, to build with a GPU. Get it from [Slang's releases](https://github.com/shader-slang/slang/releases): Homebrew's `slang` is a different program. A build with `GpuApi` `None` doesn't compile shaders, and doesn't need it: its shader files are empty.
+- **Only the `.slang` files are in the repository.** What Assetyard cooks is in `Assets/Cooked`, which git ignores, and is copied next to the game's executable. Later, a published game will have its assets in its executable.
+- **A shader that doesn't compile** fails the build with Slang's message, its file, line and column, and the game keeps the shader it had before.
+- **`GpuShader.ReadFromFile`** reads a shader from the [game's folder](files.md#the-games-folder) into memory from `Memory.Allocator`. A shader that can't be read is logged as an error, and has no bytes, so making a pipeline with it returns an error. With `GpuApi` `None`, the pipeline is made anyway, and the logged error is how you find out.
+- **The pipeline keeps what it needs,** so call the shader's `Destroy` once the pipelines that use it are made.
+- **`Dna.slang`,** in `src/cs/tools/Assetyard/Shaders`, is included with `#include "Dna.slang"`. Its `DNA_ARGUMENTS` puts the arguments where the graphics API expects them: by value at `buffer(0)` for Metal, and as a pointer in a push constant for Vulkan, so the shader reads them the same way with both. `DNA_GPU_METAL` or `DNA_GPU_VULKAN` is defined, as in C#. It also gives Vulkan one table of all the textures and samplers, so `.Handle` works with both.
 - **Matrices** are column-major, as in Metal: write `mul(matrix, vector)`, and put a `Matrix4x4` in the arguments as it is.
 - **For Metal,** `Shader` is Metal Shading Language, compiled while the game runs. A shader that doesn't compile returns `ErrorCode.NotParsed` with the compiler's message, and a name that isn't in the shader returns `ErrorCode.NotFound`.
 - **For Vulkan,** `Shader` is SPIR-V. Anything else, or SPIR-V that the driver doesn't take, returns `ErrorCode.NotParsed`, and a name that isn't in the shader returns `ErrorCode.NotFound`. A fragment function has to return on every path, also after `discard`.
