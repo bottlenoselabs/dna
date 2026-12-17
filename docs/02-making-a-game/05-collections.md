@@ -76,7 +76,7 @@ enemies.Destroy();
 
 ## Names that .NET has too
 
-`Queue<T>` and `HashSet<T>` are also the names of .NET's collections. In code with the [game code rules](../03-working-on-dna/01-rules.md#game-code-rules) on, they're always DNA's, because the build doesn't import `System.Collections.Generic` for it. Unlike .NET's, a copy is the same collection, and you have to free it with `Destroy()`.
+`Queue<T>` and `HashSet<T>` are also the names of .NET's collections. In code with the [game code rules](../03-working-on-dna/01-compiler-rules.md#game-code-rules) on, they're always DNA's, because the build doesn't import `System.Collections.Generic` for it. Unlike .NET's, a copy is the same collection, and you have to free it with `Destroy()`.
 
 Code without the rules, such as a tool, gets error `CS0104` when it uses one of these names with both namespaces imported. Write the namespace before the name, such as `bottlenoselabs.Dna.Framework.Queue<int>`, or remove the import that you don't need from the project with `<Using Remove="System.Collections.Generic" />`.
 

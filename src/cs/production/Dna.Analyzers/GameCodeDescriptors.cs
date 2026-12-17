@@ -8,7 +8,7 @@ namespace bottlenoselabs.Dna.Analyzers;
 internal static class GameCodeDescriptors
 {
     private const string Category = "bottlenoselabs.Dna.Game";
-    private const string HelpLink = "https://github.com/bottlenoselabs/dna/blob/main/docs/03-working-on-dna/01-rules.md#game-code-rules";
+    private const string HelpLink = "https://github.com/bottlenoselabs/dna/blob/main/docs/03-working-on-dna/01-compiler-rules.md#game-code-rules";
 
     public static DiagnosticDescriptor Create(
         string id,

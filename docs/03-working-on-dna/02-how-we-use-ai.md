@@ -1,4 +1,4 @@
-# AI
+# How we use AI
 
 DNA is made with the help of AI tools, mainly [Claude Code](https://claude.com/claude-code), for the primary purpose of writing code in a non-vibe-coded fashion. The hope is that by being upfront, honest, and transparent about how we use AI, you too will see the value it brings even if you disagree.
 

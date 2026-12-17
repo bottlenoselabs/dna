@@ -4,7 +4,7 @@ Thanks for helping. This page explains how the repository is laid out, how the b
 
 Bugs go in [issues](https://github.com/bottlenoselabs/dna/issues). Ideas go in [Discussions' Ideas](https://github.com/bottlenoselabs/dna/discussions/categories/ideas), and questions in [Q&A](https://github.com/bottlenoselabs/dna/discussions/categories/q-a). An idea becomes an issue once we agree on it, and only the maintainer opens those: an issue that isn't a bug is closed automatically. For anything bigger than a small fix, start a discussion first so we can agree on the approach.
 
-You can use AI tools, as long as you follow [how we use AI](docs/03-working-on-dna/02-ai.md): you're responsible for what you submit, and you must be able to explain and defend it. Commits name only you, with your GitHub handle and noreply email, and no AI attribution, and they're signed so GitHub shows them as Verified.
+You can use AI tools, as long as you follow [how we use AI](docs/03-working-on-dna/02-how-we-use-ai.md): you're responsible for what you submit, and you must be able to explain and defend it. Commits name only you, with your GitHub handle and noreply email, and no AI attribution, and they're signed so GitHub shows them as Verified.
 
 ## Layout
 
@@ -89,7 +89,7 @@ Code has no comments, not even XML documentation: the code says what it does. A 
 Rules in the build are how we keep code readable. They're warnings on your computer and errors in CI, so build with `CI=true dotnet build` in `src/cs` before you push. For a new rule, use the first of these that can do it. We don't add analyzers from others, such as StyleCop:
 
 1. An analyzer that's built into .NET. Turn it on in `build/CodeAnalysis/CodeAnalysis.globalconfig`, as a `warning`.
-2. Our own, in `production/Dna.Analyzers`, so we have full control: `DnaReadability` rules for all C# code, and `DnaGame` rules for game code. Add it to `AnalyzerReleases.Unshipped.md` and [docs/03-working-on-dna/01-rules.md](docs/03-working-on-dna/01-rules.md). Never change or reuse a number that was released, because it's in people's `.editorconfig`.
+2. Our own, in `production/Dna.Analyzers`, so we have full control: `DnaReadability` rules for all C# code, and `DnaGame` rules for game code. Add it to `AnalyzerReleases.Unshipped.md` and [docs/03-working-on-dna/01-compiler-rules.md](docs/03-working-on-dna/01-compiler-rules.md). Never change or reuse a number that was released, because it's in people's `.editorconfig`.
 
 ## Memory
 
