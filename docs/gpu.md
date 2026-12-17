@@ -234,7 +234,7 @@ The tests that look at what the GPU drew or computed are skipped with `None`; th
 
 ## Shaders
 
-Shaders are written in [Slang](https://shader-slang.org), in `.slang` files in the game's `Assets/Raw` folder, such as `Assets/Raw/Shaders/Cube.slang`. When the game is built, [Assetyard](assets.md) cooks each one for the game's graphics API into `Shaders/Cube.shader`, and the game reads it with `GpuShader.ReadFromFile`:
+Shaders are written in [Slang](https://shader-slang.org), in `.slang` files in the game's `Assets/Raw` folder, such as `Assets/Raw/Shaders/Cube.slang`. [Assetyard](assets.md) cooks each one for the game's graphics API into `Shaders/Cube.shader`, and the game reads it with `GpuShader.ReadFromFile`:
 
 ```csharp
 var shader = GpuShader.ReadFromFile("Shaders/Cube.shader"u8);
@@ -250,7 +250,7 @@ shader.Destroy();
 ```
 
 - **slangc** has to be on the `PATH`, or named with `-p:SlangCompiler=`, to build with a GPU. Get it from [Slang's releases](https://github.com/shader-slang/slang/releases): Homebrew's `slang` is a different program. A build with `GpuApi` `None` doesn't compile shaders, and doesn't need it: its shader files are empty.
-- **Only the `.slang` files are in the repository.** What Assetyard cooks is in `Assets/Cooked`, which git ignores, and is copied next to the game's executable. Later, a published game will have its assets in its executable.
+- **Only the `.slang` files are in the repository.** What Assetyard cooks is in `Assets/Cooked`, which git ignores. Building a game doesn't cook it: [run Assetyard](assets.md#when-it-cooks), or publish the game.
 - **A shader that doesn't compile** fails the build with Slang's message, its file, line and column, and the game keeps the shader it had before.
 - **`GpuShader.ReadFromFile`** reads a shader from the [game's assets](assets.md#when-it-cooks) into memory from `Memory.Allocator`. `GpuShader.FromBytes` makes one from bytes the game already has, such as a shader in its code. A shader that can't be read is logged as an error, and has no bytes, so making a pipeline with it returns an error. With `GpuApi` `None`, the pipeline is made anyway, and the logged error is how you find out.
 - **The pipeline keeps what it needs,** so call the shader's `Destroy` once the pipelines that use it are made.

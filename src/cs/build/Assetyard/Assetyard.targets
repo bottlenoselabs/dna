@@ -7,23 +7,30 @@
     <DefaultItemExcludes>$(DefaultItemExcludes);Assets/Cooked/**</DefaultItemExcludes>
   </PropertyGroup>
 
-  <Target Name="_DnaCookAssets" BeforeTargets="AssignTargetPaths" Condition=" Exists('$(_DnaRawAssetsFolder)') ">
-    <MSBuild Projects="$(_DnaAssetyardProject)" Targets="Restore" Properties="MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" RemoveProperties="IsZeroCSharp;GpuApi;RuntimeIdentifier;PublishAot;SelfContained;TargetFramework" />
-    <MSBuild Projects="$(_DnaAssetyardProject)" Targets="Build" Properties="Configuration=Release" RemoveProperties="IsZeroCSharp;GpuApi;RuntimeIdentifier;PublishAot;SelfContained;TargetFramework">
-      <Output TaskParameter="TargetOutputs" ItemName="_DnaAssetyardAssembly" />
-    </MSBuild>
+  <Target Name="_DnaNameCookedAssets" BeforeTargets="AssignTargetPaths" Condition=" Exists('$(_DnaRawAssetsFolder)') ">
     <PropertyGroup>
-      <_DnaAssetyardCommand>&quot;$(DOTNET_HOST_PATH)&quot; &quot;@(_DnaAssetyardAssembly)&quot; cook &quot;$(MSBuildProjectDirectory)&quot; --gpu-api $(GpuApi)</_DnaAssetyardCommand>
       <_DnaCookedAssetsFile>$(IntermediateOutputPath)CookedAssets.txt</_DnaCookedAssetsFile>
-      <_DnaAssetyardCommand Condition=" '$(SlangCompiler)' != '' ">$(_DnaAssetyardCommand) --slangc &quot;$(SlangCompiler)&quot;</_DnaAssetyardCommand>
     </PropertyGroup>
-    <Exec Command="$(_DnaAssetyardCommand)" />
     <WriteLinesToFile File="$(_DnaCookedAssetsFile)" Lines="$(_DnaCookedAssetsFolder)" Overwrite="true" WriteOnlyWhenDifferent="true" />
     <ItemGroup>
       <FileWrites Include="$(_DnaCookedAssetsFile)" />
       <None Include="$(_DnaCookedAssetsFile)" Link="CookedAssets.txt" CopyToOutputDirectory="IfDifferent" CopyToPublishDirectory="Never" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="_DnaCookAssetsForPublish" AfterTargets="ComputeResolvedFilesToPublishList" Condition=" Exists('$(_DnaRawAssetsFolder)') ">
+    <MSBuild Projects="$(_DnaAssetyardProject)" Targets="Restore" Properties="MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" RemoveProperties="IsZeroCSharp;GpuApi;RuntimeIdentifier;PublishAot;SelfContained;TargetFramework;PublishDir;_IsPublishing" />
+    <MSBuild Projects="$(_DnaAssetyardProject)" Targets="Build" Properties="Configuration=Release" RemoveProperties="IsZeroCSharp;GpuApi;RuntimeIdentifier;PublishAot;SelfContained;TargetFramework;PublishDir;_IsPublishing">
+      <Output TaskParameter="TargetOutputs" ItemName="_DnaAssetyardAssembly" />
+    </MSBuild>
+    <PropertyGroup>
+      <_DnaAssetyardCommand>&quot;$(DOTNET_HOST_PATH)&quot; &quot;@(_DnaAssetyardAssembly)&quot; cook &quot;$(MSBuildProjectDirectory)&quot; --gpu-api $(GpuApi)</_DnaAssetyardCommand>
+      <_DnaAssetyardCommand Condition=" '$(SlangCompiler)' != '' ">$(_DnaAssetyardCommand) --slangc &quot;$(SlangCompiler)&quot;</_DnaAssetyardCommand>
+    </PropertyGroup>
+    <Exec Command="$(_DnaAssetyardCommand)" />
+    <ItemGroup>
       <_DnaCookedAsset Include="$(_DnaCookedAssetsFolder)**/*" Exclude="$(_DnaCookedAssetsFolder).cooked" />
-      <None Include="@(_DnaCookedAsset)" Link="%(_DnaCookedAsset.RecursiveDir)%(_DnaCookedAsset.Filename)%(_DnaCookedAsset.Extension)" CopyToOutputDirectory="Never" CopyToPublishDirectory="IfDifferent" />
+      <ResolvedFileToPublish Include="@(_DnaCookedAsset)" RelativePath="%(_DnaCookedAsset.RecursiveDir)%(_DnaCookedAsset.Filename)%(_DnaCookedAsset.Extension)" CopyToPublishDirectory="IfDifferent" />
     </ItemGroup>
   </Target>
 

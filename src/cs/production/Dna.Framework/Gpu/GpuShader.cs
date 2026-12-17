@@ -22,11 +22,19 @@ public readonly struct GpuShader
 
     public static GpuShader ReadFromFile(ReadOnlySpan<byte> path)
     {
-        var file = Files.Open(FileFolder.Assets, path);
+        var opened = Files.OpenWithoutLog(FileFolder.Assets, path);
+        if (opened.IsError)
+        {
+            LogNotOpened(path, opened.Error);
+            return default;
+        }
+
+        var file = opened.Value;
         var size = file.GetSize();
         if (size.IsError)
         {
             file.Close();
+            Log.Error("The shader '{0}' couldn't be read: {1}"u8, path, size.Error);
             return default;
         }
 
@@ -87,5 +95,42 @@ public readonly struct GpuShader
         {
             Memory.Allocator.Free(_block);
         }
+    }
+
+    private static void LogNotOpened(ReadOnlySpan<byte> path, in Error error)
+    {
+        Span<byte> folder = stackalloc byte[Files.MaximumPathLength];
+        var folderLength = error.Code == ErrorCode.FileMissing ? Files.ReadCookedAssetsFolder(folder) : -1;
+        if (folderLength > 0)
+        {
+            var cookedFolder = folder[..folderLength];
+            var projectFolder = GetParent(GetParent(GetParent(cookedFolder)));
+            Log.Error(
+                "The shader '{0}' isn't cooked in '{1}'. Cook the game's assets first, from the repository's folder: dotnet run --project src/cs/tools/Assetyard -- cook {2} --gpu-api {3}"u8,
+                path,
+                cookedFolder,
+                projectFolder,
+                GetApiName());
+            return;
+        }
+
+        Log.Error("The shader '{0}' couldn't be opened: {1}"u8, path, error);
+    }
+
+    private static ReadOnlySpan<byte> GetParent(ReadOnlySpan<byte> folder)
+    {
+        var trimmed = folder.TrimEnd("/\\"u8);
+        var end = trimmed.LastIndexOfAny((byte)'/', (byte)'\\');
+        return end < 0 ? folder : trimmed[..end];
+    }
+
+    private static ReadOnlySpan<byte> GetApiName()
+    {
+        return GpuDevice.Api switch
+        {
+            GpuApi.Metal => "Metal"u8,
+            GpuApi.Vulkan => "Vulkan"u8,
+            _ => "None"u8
+        };
     }
 }

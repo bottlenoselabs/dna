@@ -39,5 +39,7 @@ public sealed class GpuShaderTests : IDisposable
         Assert.Equal(0, length);
         var message = Assert.Single(LogMessages.Messages);
         Assert.Contains("Shaders/Missing.shader", message, StringComparison.Ordinal);
+        Assert.Contains("isn't cooked", message, StringComparison.Ordinal);
+        Assert.Contains("Assetyard -- cook", message, StringComparison.Ordinal);
     }
 }

@@ -24,20 +24,21 @@ Assets/
 
 ## When it cooks
 
-Every game and test project that has an `Assets/Raw` folder cooks its assets when it's built, for the build's `GpuApi`, so a game that's built always has its latest assets. The game [opens them by their path](files.md) in `FileFolder.Assets`, such as `Shaders/Cube.shader`:
-
-- **A game that's built,** with `dotnet build` or `dotnet run`, reads them from its project's `Assets/Cooked/<GPU API>` folder. The build writes that folder's full path to `CookedAssets.txt`, next to the game's executable. Nothing is copied, so the game sees what Assetyard cooks while it runs.
-- **A published game,** from `dotnet publish`, has its cooked assets next to its executable, and no `CookedAssets.txt`. Later, it will have them in its executable.
-
-You can also run Assetyard yourself, from `src/cs/tools/Assetyard`:
+Assetyard cooks when you run it, and when a game is published. Building a game doesn't cook its assets: later, DNA Engine's editor will run Assetyard for you while you work. Until then, run it yourself, from the repository's folder:
 
 ```shell
-dotnet run --project src/cs/tools/Assetyard -- cook src/cs/examples/Cubes --gpu-api Vulkan
+dotnet run --project src/cs/tools/Assetyard -- cook src/cs/examples/Cubes
 ```
 
+The game [opens its assets by their path](files.md) in `FileFolder.Assets`, such as `Shaders/Cube.shader`:
+
+- **A game that's built,** with `dotnet build` or `dotnet run`, reads them from its project's `Assets/Cooked/<GPU API>` folder. The build writes that folder's full path to `CookedAssets.txt`, next to the game's executable. Nothing is copied, so the game sees what Assetyard cooks while it runs. A shader that isn't cooked is an error that says how to cook it.
+- **A published game,** from `dotnet publish`, with .NET, NativeAOT or Zero C#, cooks its assets for the build's `GpuApi` first, and has them next to its executable, without `CookedAssets.txt`. Later, it will have them in its executable.
+- **Tests** that read assets, such as DNA Framework's, need them cooked before `dotnet test`. CI cooks everything in `src/cs` before it builds.
+
 - **`cook [<folder>]`** cooks every `Assets/Raw` in the folder and the folders in it, or in the working directory.
-- **`--gpu-api Metal|Vulkan|None`** is the graphics API to cook for, with the same default as the build: Metal on macOS, Vulkan on Windows, and None elsewhere.
-- **`--slangc <path>`** is the Slang compiler, `slangc` on the `PATH` if left out. The build passes `-p:SlangCompiler=` on to it.
+- **`--gpu-api Metal|Vulkan|None`** is the graphics API to cook for, with the same default as the build: Metal on macOS, Vulkan on Windows, and None elsewhere. Cook for the `GpuApi` you build with, such as `--gpu-api Vulkan` for `-p:GpuApi=Vulkan`.
+- **`--slangc <path>`** is the Slang compiler, `slangc` on the `PATH` if left out. Publishing passes `-p:SlangCompiler=` on to it.
 - It exits with 0 when everything cooked, 1 when something didn't, and 2 when its command line is wrong.
 
 ## Watching while a game runs
