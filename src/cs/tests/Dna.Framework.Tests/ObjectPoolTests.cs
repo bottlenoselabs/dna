@@ -132,7 +132,7 @@ public sealed class ObjectPoolTests
     public void AnIdCanBeAKey()
     {
         var pool = ObjectPool.Create<int>(Memory.Allocator, 2);
-        var names = HashMap.Create<Id<int>, int>(Memory.Allocator);
+        var names = HashMapDynamic.Create<Id<int>, int>(Memory.Allocator);
         var old = pool.Add(1);
         Assert.True(names.Set(old, 10));
         Assert.True(pool.Remove(old));

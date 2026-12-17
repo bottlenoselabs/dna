@@ -8,9 +8,9 @@ public readonly struct DequeFixed<T>
     where T : unmanaged
 {
     private readonly MemoryAllocator _allocator;
-    private readonly DequeState* _state;
+    private readonly RingState* _state;
 
-    internal DequeFixed(MemoryAllocator allocator, DequeState* state)
+    internal DequeFixed(MemoryAllocator allocator, RingState* state)
     {
         _allocator = allocator;
         _state = state;
@@ -26,7 +26,7 @@ public readonly struct DequeFixed<T>
 
     public bool IsAlive => _state != null && _allocator.IsAlive;
 
-    private ref DequeState State
+    private ref RingState State
     {
         get
         {
@@ -42,7 +42,7 @@ public readonly struct DequeFixed<T>
         }
     }
 
-    public ref T this[int index] => ref DequeFunctions.GetItem<T>(ref State, index);
+    public ref T this[int index] => ref RingFunctions.GetItem<T>(ref State, index);
 
     public bool PushBack(in T item)
     {
@@ -53,7 +53,7 @@ public readonly struct DequeFixed<T>
             return false;
         }
 
-        DequeFunctions.PushBack(ref state, item);
+        RingFunctions.PushBack(ref state, item);
         return true;
     }
 
@@ -66,7 +66,7 @@ public readonly struct DequeFixed<T>
             return false;
         }
 
-        DequeFunctions.PushFront(ref state, item);
+        RingFunctions.PushFront(ref state, item);
         return true;
     }
 
@@ -78,7 +78,7 @@ public readonly struct DequeFixed<T>
             return default;
         }
 
-        return DequeFunctions.PopFront<T>(ref State);
+        return RingFunctions.PopFront<T>(ref State);
     }
 
     public T PopBack()
@@ -89,7 +89,7 @@ public readonly struct DequeFixed<T>
             return default;
         }
 
-        return DequeFunctions.PopBack<T>(ref State);
+        return RingFunctions.PopBack<T>(ref State);
     }
 
     public ref T PeekFront()
@@ -99,7 +99,7 @@ public readonly struct DequeFixed<T>
             Checks.Fail("An empty DequeFixed was peeked at."u8);
         }
 
-        return ref DequeFunctions.PeekFront<T>(ref State);
+        return ref RingFunctions.PeekFront<T>(ref State);
     }
 
     public ref T PeekBack()
@@ -109,12 +109,12 @@ public readonly struct DequeFixed<T>
             Checks.Fail("An empty DequeFixed was peeked at."u8);
         }
 
-        return ref DequeFunctions.PeekBack<T>(ref State);
+        return ref RingFunctions.PeekBack<T>(ref State);
     }
 
     public void AsSpans(out Span<T> first, out Span<T> second)
     {
-        DequeFunctions.AsSpans(
+        RingFunctions.AsSpans(
             State,
             out first,
             out second);
@@ -126,10 +126,10 @@ public readonly struct DequeFixed<T>
         State.Count = 0;
     }
 
-    public DequeIterator<T> GetEnumerator()
+    public RingIterator<T> GetEnumerator()
     {
         AsSpans(out var first, out var second);
-        return new DequeIterator<T>(first, second);
+        return new RingIterator<T>(first, second);
     }
 
     public void Destroy()

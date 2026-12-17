@@ -4,14 +4,14 @@
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(GC))]
-public sealed class HashSetTests
+public sealed class HashSetDynamicTests
 {
     private const int RepeatCount = 1000;
 
     [Fact]
     public void AnItemIsInTheSetOnce()
     {
-        var set = HashSet.Create<int, HashKey<int>>(Memory.Allocator);
+        var set = HashSetDynamic.Create<int, HashKey<int>>(Memory.Allocator);
 
         Assert.True(set.Add(3));
         Assert.False(set.Add(3));
@@ -28,7 +28,7 @@ public sealed class HashSetTests
     [Fact]
     public void ForeachGivesEachItem()
     {
-        var set = HashSet.Create<int, HashKey<int>>(Memory.Allocator, 1);
+        var set = HashSetDynamic.Create<int, HashKey<int>>(Memory.Allocator, 1);
         for (var i = 0; i < 100; i++)
         {
             Assert.True(set.Add(i));
@@ -47,7 +47,7 @@ public sealed class HashSetTests
     [Fact]
     public void ANameIsInTheSetOnce()
     {
-        var set = HashSet.Create<StringName>(Memory.Allocator);
+        var set = HashSetDynamic.Create<StringName>(Memory.Allocator);
 
         Assert.True(set.Add("Player"u8));
         Assert.False(set.Add("Player"u8));
@@ -59,7 +59,7 @@ public sealed class HashSetTests
     [Fact]
     public void UsingASetMakesNoGarbage()
     {
-        var set = HashSet.Create<int, HashKey<int>>(Memory.Allocator);
+        var set = HashSetDynamic.Create<int, HashKey<int>>(Memory.Allocator);
         Use(set);
 
         var before = GC.GetAllocatedBytesForCurrentThread();
@@ -74,7 +74,7 @@ public sealed class HashSetTests
         set.Destroy();
     }
 
-    private static int Use(HashSet<int, HashKey<int>> set)
+    private static int Use(HashSetDynamic<int, HashKey<int>> set)
     {
         for (var i = 0; i < 64; i++)
         {

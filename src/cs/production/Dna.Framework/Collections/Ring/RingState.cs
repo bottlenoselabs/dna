@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal struct QueueState
+internal struct RingState
 {
     public MemoryBlock Header;
     public MemoryBlock Data;

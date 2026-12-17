@@ -4,13 +4,12 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly struct HashSet<T, THashKey>
-    where T : unmanaged
-    where THashKey : unmanaged, IHashKey<T>
+public readonly struct HashSetDynamic<T>
+    where T : unmanaged, IHashKey<T>
 {
-    private readonly HashMap<T, HashSetValue, THashKey> _items;
+    private readonly HashMapDynamic<T, HashSetValue, T> _items;
 
-    internal HashSet(HashMap<T, HashSetValue, THashKey> items)
+    internal HashSetDynamic(HashMapDynamic<T, HashSetValue, T> items)
     {
         _items = items;
     }

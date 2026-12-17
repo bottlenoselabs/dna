@@ -6,14 +6,14 @@ using System.Runtime.CompilerServices;
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(GC))]
-public sealed class HashMapTests
+public sealed class HashMapDynamicTests
 {
     private const int RepeatCount = 1000;
 
     [Fact]
     public void ValuesAreFoundByTheirKeys()
     {
-        var map = HashMap.Create<int, long, HashKey<int>>(Memory.Allocator, 2);
+        var map = HashMapDynamic.Create<int, long, HashKey<int>>(Memory.Allocator, 2);
 
         for (var i = 0; i < 1000; i++)
         {
@@ -35,9 +35,9 @@ public sealed class HashMapTests
     [Fact]
     public void WholeNumbersOfEverySizeAreKeys()
     {
-        var longs = HashMap.Create<long, int, HashKey<long>>(Memory.Allocator);
-        var bytes = HashMap.Create<byte, int, HashKey<byte>>(Memory.Allocator);
-        var shorts = HashMap.Create<short, int, HashKey<short>>(Memory.Allocator);
+        var longs = HashMapDynamic.Create<long, int, HashKey<long>>(Memory.Allocator);
+        var bytes = HashMapDynamic.Create<byte, int, HashKey<byte>>(Memory.Allocator);
+        var shorts = HashMapDynamic.Create<short, int, HashKey<short>>(Memory.Allocator);
 
         Assert.True(longs.Add(1L << 40, 1));
         Assert.True(longs.Add((1L << 40) + 1, 2));
@@ -59,7 +59,7 @@ public sealed class HashMapTests
     [Fact]
     public void SetReplacesAndAddKeepsTheValue()
     {
-        var map = HashMap.Create<int, int, HashKey<int>>(Memory.Allocator);
+        var map = HashMapDynamic.Create<int, int, HashKey<int>>(Memory.Allocator);
 
         Assert.True(map.Add(1, 10));
         Assert.False(map.Add(1, 20));
@@ -74,7 +74,7 @@ public sealed class HashMapTests
     [Fact]
     public void AValueCanBeChangedInPlace()
     {
-        var map = HashMap.Create<int, int, HashKey<int>>(Memory.Allocator);
+        var map = HashMapDynamic.Create<int, int, HashKey<int>>(Memory.Allocator);
         Assert.True(map.Set(5, 1));
 
         map.GetValueRefOrNullRef(5) += 41;
@@ -88,7 +88,7 @@ public sealed class HashMapTests
     [Fact]
     public void KeysWithTheSameHashAreAllFoundAfterRemovals()
     {
-        var map = HashMap.Create<CollectionKey, int>(Memory.Allocator);
+        var map = HashMapDynamic.Create<CollectionKey, int>(Memory.Allocator);
         for (var i = 0; i < 50; i++)
         {
             Assert.True(map.Set(new CollectionKey(i, i % 3), i));
@@ -112,7 +112,7 @@ public sealed class HashMapTests
     [Fact]
     public void ForeachGivesEachKeyAndItsValue()
     {
-        var map = HashMap.Create<int, int, HashKey<int>>(Memory.Allocator);
+        var map = HashMapDynamic.Create<int, int, HashKey<int>>(Memory.Allocator);
         for (var i = 1; i <= 5; i++)
         {
             Assert.True(map.Set(i, i));
@@ -136,7 +136,7 @@ public sealed class HashMapTests
     [Fact]
     public void ClearEmptiesTheMap()
     {
-        var map = HashMap.Create<int, int, HashKey<int>>(Memory.Allocator);
+        var map = HashMapDynamic.Create<int, int, HashKey<int>>(Memory.Allocator);
         Assert.True(map.Set(1, 1));
 
         map.Clear();
@@ -153,7 +153,7 @@ public sealed class HashMapTests
     [Fact]
     public void AValueOfTheMapCanBeSetForAnotherKeyAsTheMapGrows()
     {
-        var map = HashMap.Create<int, int, HashKey<int>>(Memory.Allocator, 1);
+        var map = HashMapDynamic.Create<int, int, HashKey<int>>(Memory.Allocator, 1);
         Assert.True(map.Set(0, 42));
 
         for (var i = 1; i < 100; i++)
@@ -169,7 +169,7 @@ public sealed class HashMapTests
     [Fact]
     public void NamesAreKeys()
     {
-        var map = HashMap.Create<StringName, int>(Memory.Allocator);
+        var map = HashMapDynamic.Create<StringName, int>(Memory.Allocator);
         Assert.True(map.Set("Health"u8, 100));
         Assert.True(map.Set("Energy"u8, 50));
         Assert.True(map.Set("Health"u8, 90));
@@ -184,7 +184,7 @@ public sealed class HashMapTests
     [Fact]
     public void KeysAreInTheSameOrderInEveryRun()
     {
-        var map = HashMap.Create<StringName, int>(Memory.Allocator);
+        var map = HashMapDynamic.Create<StringName, int>(Memory.Allocator);
         Assert.True(map.Set("Health"u8, 1));
         Assert.True(map.Set("Energy"u8, 2));
         Assert.True(map.Set("Armor"u8, 3));
@@ -203,7 +203,7 @@ public sealed class HashMapTests
     [Fact]
     public void NumbersThatDifferOnlyInTheirUpperHalfAreDifferentKeys()
     {
-        var map = HashMap.Create<long, int, HashKey<long>>(Memory.Allocator);
+        var map = HashMapDynamic.Create<long, int, HashKey<long>>(Memory.Allocator);
         for (var i = 0; i < 100; i++)
         {
             Assert.True(map.Add((long)i << 32, i));
@@ -219,7 +219,7 @@ public sealed class HashMapTests
     [Fact]
     public void UsingAMapMakesNoGarbage()
     {
-        var map = HashMap.Create<int, int, HashKey<int>>(Memory.Allocator);
+        var map = HashMapDynamic.Create<int, int, HashKey<int>>(Memory.Allocator);
         Use(map);
 
         var before = GC.GetAllocatedBytesForCurrentThread();
@@ -234,7 +234,7 @@ public sealed class HashMapTests
         map.Destroy();
     }
 
-    private static int Use(HashMap<int, int, HashKey<int>> map)
+    private static int Use(HashMapDynamic<int, int, HashKey<int>> map)
     {
         for (var i = 0; i < 64; i++)
         {

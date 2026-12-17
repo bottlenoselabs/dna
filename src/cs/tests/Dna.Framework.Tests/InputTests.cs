@@ -312,6 +312,35 @@ public sealed class InputTests : IDisposable
     }
 
     [Fact]
+    public void EventsStayInOrderWhileTheQueueGoesRoundItsArray()
+    {
+        const int eventsPerFrame = (InputQueue.Capacity / 2) + 100;
+        var isDown = false;
+        for (var frame = 0; frame < 3; frame++)
+        {
+            for (var i = 0; i < eventsPerFrame; i++)
+            {
+                isDown = !isDown;
+                Input.SetKey(Key.A, isDown);
+            }
+
+            Input.BeginFrame();
+            var count = 0;
+            var expectsDown = true;
+            while (Input.PollEvent(out var inputEvent))
+            {
+                Assert.Equal(expectsDown ? InputEventType.KeyDown : InputEventType.KeyUp, inputEvent.Type);
+                expectsDown = !expectsDown;
+                count++;
+            }
+
+            Assert.Equal(eventsPerFrame, count);
+        }
+
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
     public void InputMakesNoGarbage()
     {
         var before = GC.GetAllocatedBytesForCurrentThread();

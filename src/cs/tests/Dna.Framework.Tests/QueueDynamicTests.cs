@@ -4,14 +4,14 @@
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(GC))]
-public sealed class QueueTests
+public sealed class QueueDynamicTests
 {
     private const int RepeatCount = 1000;
 
     [Fact]
     public void ItemsLeaveInTheOrderTheyCame()
     {
-        var queue = Queue.Create<int>(Memory.Allocator, 2);
+        var queue = QueueDynamic.Create<int>(Memory.Allocator, 2);
 
         for (var i = 0; i < 10; i++)
         {
@@ -32,7 +32,7 @@ public sealed class QueueTests
     [Fact]
     public void AQueueThatWrapsAroundGrowsInOrder()
     {
-        var queue = Queue.Create<int>(Memory.Allocator, 4);
+        var queue = QueueDynamic.Create<int>(Memory.Allocator, 4);
         for (var i = 0; i < 4; i++)
         {
             Assert.True(queue.Enqueue(i));
@@ -58,7 +58,7 @@ public sealed class QueueTests
     [Fact]
     public void ForeachGivesEachItemByReference()
     {
-        var queue = Queue.Create<int>(Memory.Allocator);
+        var queue = QueueDynamic.Create<int>(Memory.Allocator);
         Assert.True(queue.Enqueue(1));
         Assert.True(queue.Enqueue(2));
 
@@ -76,7 +76,7 @@ public sealed class QueueTests
     [Fact]
     public void TheFirstItemCanBeAddedAgainAsTheQueueGrows()
     {
-        var queue = Queue.Create<int>(Memory.Allocator, 1);
+        var queue = QueueDynamic.Create<int>(Memory.Allocator, 1);
         Assert.True(queue.Enqueue(7));
 
         Assert.True(queue.Enqueue(queue.Peek()));
@@ -89,7 +89,7 @@ public sealed class QueueTests
     [Fact]
     public void UsingAQueueMakesNoGarbage()
     {
-        var queue = Queue.Create<int>(Memory.Allocator);
+        var queue = QueueDynamic.Create<int>(Memory.Allocator);
         Use(queue);
 
         var before = GC.GetAllocatedBytesForCurrentThread();
@@ -104,7 +104,7 @@ public sealed class QueueTests
         queue.Destroy();
     }
 
-    private static int Use(Queue<int> queue)
+    private static int Use(QueueDynamic<int> queue)
     {
         for (var i = 0; i < 64; i++)
         {

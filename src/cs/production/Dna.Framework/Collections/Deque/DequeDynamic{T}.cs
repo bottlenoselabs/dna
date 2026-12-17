@@ -8,9 +8,9 @@ public readonly struct DequeDynamic<T>
     where T : unmanaged
 {
     private readonly MemoryAllocator _allocator;
-    private readonly DequeState* _state;
+    private readonly RingState* _state;
 
-    internal DequeDynamic(MemoryAllocator allocator, DequeState* state)
+    internal DequeDynamic(MemoryAllocator allocator, RingState* state)
     {
         _allocator = allocator;
         _state = state;
@@ -26,7 +26,7 @@ public readonly struct DequeDynamic<T>
 
     public bool IsAlive => _state != null && _allocator.IsAlive;
 
-    private ref DequeState State
+    private ref RingState State
     {
         get
         {
@@ -42,7 +42,7 @@ public readonly struct DequeDynamic<T>
         }
     }
 
-    public ref T this[int index] => ref DequeFunctions.GetItem<T>(ref State, index);
+    public ref T this[int index] => ref RingFunctions.GetItem<T>(ref State, index);
 
     public bool PushBack(in T item)
     {
@@ -52,7 +52,7 @@ public readonly struct DequeDynamic<T>
             return false;
         }
 
-        DequeFunctions.PushBack(ref State, pushed);
+        RingFunctions.PushBack(ref State, pushed);
         return true;
     }
 
@@ -64,7 +64,7 @@ public readonly struct DequeDynamic<T>
             return false;
         }
 
-        DequeFunctions.PushFront(ref State, pushed);
+        RingFunctions.PushFront(ref State, pushed);
         return true;
     }
 
@@ -85,7 +85,7 @@ public readonly struct DequeDynamic<T>
         }
 
         var old = state.Data;
-        DequeFunctions.MoveTo<T>(ref state, data);
+        RingFunctions.MoveTo<T>(ref state, data);
         _allocator.Free(old);
         return true;
     }
@@ -98,7 +98,7 @@ public readonly struct DequeDynamic<T>
             return default;
         }
 
-        return DequeFunctions.PopFront<T>(ref State);
+        return RingFunctions.PopFront<T>(ref State);
     }
 
     public T PopBack()
@@ -109,7 +109,7 @@ public readonly struct DequeDynamic<T>
             return default;
         }
 
-        return DequeFunctions.PopBack<T>(ref State);
+        return RingFunctions.PopBack<T>(ref State);
     }
 
     public ref T PeekFront()
@@ -119,7 +119,7 @@ public readonly struct DequeDynamic<T>
             Checks.Fail("An empty DequeDynamic was peeked at."u8);
         }
 
-        return ref DequeFunctions.PeekFront<T>(ref State);
+        return ref RingFunctions.PeekFront<T>(ref State);
     }
 
     public ref T PeekBack()
@@ -129,12 +129,12 @@ public readonly struct DequeDynamic<T>
             Checks.Fail("An empty DequeDynamic was peeked at."u8);
         }
 
-        return ref DequeFunctions.PeekBack<T>(ref State);
+        return ref RingFunctions.PeekBack<T>(ref State);
     }
 
     public void AsSpans(out Span<T> first, out Span<T> second)
     {
-        DequeFunctions.AsSpans(
+        RingFunctions.AsSpans(
             State,
             out first,
             out second);
@@ -146,10 +146,10 @@ public readonly struct DequeDynamic<T>
         State.Count = 0;
     }
 
-    public DequeIterator<T> GetEnumerator()
+    public RingIterator<T> GetEnumerator()
     {
         AsSpans(out var first, out var second);
-        return new DequeIterator<T>(first, second);
+        return new RingIterator<T>(first, second);
     }
 
     public void Destroy()
