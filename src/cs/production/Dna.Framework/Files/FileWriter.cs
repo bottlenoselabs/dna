@@ -24,14 +24,14 @@ public readonly struct FileWriter
             return new Error(ErrorCode.Destroyed, "A file was written to, but it isn't open."u8);
         }
 
-        return File.WriteOpened(_value, bytes) ? Result.Success : new Error(ErrorCode.FileUnwritable, "A file couldn't be written to."u8);
+        return Files.WriteOpened(_value, bytes) ? Result.Success : new Error(ErrorCode.FileUnwritable, "A file couldn't be written to."u8);
     }
 
     public void Close()
     {
         if (_isOpen)
         {
-            File.CloseOpened(_value);
+            Files.CloseOpened(_value);
         }
     }
 }

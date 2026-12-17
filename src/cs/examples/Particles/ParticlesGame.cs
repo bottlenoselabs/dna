@@ -19,21 +19,38 @@ internal struct ParticlesGame : IGame
     public static int Run()
     {
         var heap = GpuDevice.CreateHeap(HeapSize).Value;
+        var shaderOpened = Files.Open(FileFolder.Game, "Shaders/Particle.shader"u8);
+        if (shaderOpened.IsError)
+        {
+            Log.Error("The particles' shader couldn't be read: {0}"u8, shaderOpened.Error);
+            return 1;
+        }
+
+        var shaderFile = shaderOpened.Value;
+        var shaderRead = shaderFile.ReadAll(Memory.Allocator, out var shader);
+        shaderFile.Close();
+        if (shaderRead.IsError)
+        {
+            Log.Error("The particles' shader couldn't be read: {0}"u8, shaderRead.Error);
+            return 1;
+        }
+
         var movePipelineOptions = new GpuComputePipelineOptions
         {
-            Shader = Shaders.Particle,
+            Shader = shader.Bytes,
             EntryPoint = "moveParticle"u8,
             GroupWidth = GroupSize
         };
         var movePipeline = GpuDevice.CreateComputePipeline(movePipelineOptions).Value;
         var drawPipelineOptions = new GpuRenderPipelineOptions
         {
-            Shader = Shaders.Particle,
+            Shader = shader.Bytes,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = GpuFormat.Bgra8Srgb
         };
         var drawPipeline = GpuDevice.CreateRenderPipeline(drawPipelineOptions).Value;
+        Memory.Allocator.Free(shader);
 
         var clearColor = new Vector4(0.005f, 0.005f, 0.01f, 1);
         var clock = new GameClock(StepsPerSecond);

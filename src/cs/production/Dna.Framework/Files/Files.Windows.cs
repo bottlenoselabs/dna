@@ -5,7 +5,7 @@ using System.Runtime.Versioning;
 
 namespace bottlenoselabs.Dna.Framework;
 
-public static partial class File
+public static partial class Files
 {
     private const uint GenericRead = 0x80000000;
     private const uint GenericWrite = 0x40000000;

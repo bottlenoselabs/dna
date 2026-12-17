@@ -19,6 +19,7 @@ src/cs/
     Dna.props, Dna.targets   Imported before and after each project file
     Framework.targets        DNA Framework's settings, and its source generator, for projects that use it
     Analyzers.targets        DNA's analyzers, as project references
+    Assetyard/               Cooking a project's assets with Assetyard when it's built
     CodeAnalysis/            .NET's analyzers and code style rules
     Compilation/             NativeAOT for Release
     Game/                    A game's Sdk.props and Sdk.targets, settings and platform packaging
@@ -48,6 +49,7 @@ src/cs/
   examples/Sprite/           A picture that moves with the keyboard
   examples/Triangle/         A triangle in a window
   games/Planet/              A miniature planet, the game that shows what DNA needs next
+  tools/Assetyard/           The asset pipeline, which cooks assets when a game is built. See docs/assets.md
   tests/                     Unit tests, one project for each project they test
 ```
 
@@ -63,7 +65,7 @@ A game imports `build/Game/Sdk.props` at the top of its project file and `build/
 
 A game and DNA Framework can also be built with [Zero C#](https://onurgumus.github.io/zero-csharp/), from the same project files, with `-p:IsZeroCSharp=true`. They then wrap `ZeroCSharp.Sdk`, whose version is in the repository's `global.json`, in place of `Microsoft.NET.Sdk`, and the build goes to `artifacts/zero-cs`. `build/ZeroCSharp` has what Zero C# needs on top: .NET's implicit usings, which Zero C# turns off, stand-ins for attributes of .NET that Zero C# doesn't have, and in `Framework/` stand-ins that only DNA Framework uses: `Debugger`, which asks the operating system whether a native debugger is attached, and `AppContext`, which has no switches. Each stand-in is compiled only for Zero C#. Checks are turned on or off with Zero C#'s `--feature` instead, from `IsEnabledChecks`. CA1305 is off for Zero C# only, because .NET's analyzer for it crashes on Zero C#'s library. This is work in progress: DNA Framework and the Triangle example build with Zero C# on macOS, and on Windows with Vulkan, and the other games don't yet. CI doesn't build with Zero C#, because it has no Mac and its Windows runners have no Vulkan driver: test it on a Mac before you push, as [below](#on-a-mac). Zero C# can't run the tests, so they run with .NET only.
 
-Shaders are `.slang` files, and every project that uses DNA Framework compiles its own with `slangc` when it's built with a GPU: `build/Shaders/Shaders.targets` runs it for each file into `obj/`, and writes a `Shaders` class with what it made. `build/Shaders/Dna.slang` is what every shader includes. CI's Vulkan job downloads a pinned `slangc` with `.github/scripts/install-slang.sh`. See [Shaders](docs/gpu.md#shaders).
+Assets are cooked by Assetyard, a tool in `src/cs/tools/Assetyard`. `build/Assetyard/Assetyard.targets` builds it and runs it before each project that has an `Assets/Raw` folder is built, for the build's `GpuApi`, and copies what it cooked to the project's output. Tools such as Assetyard are .NET programs that run on the computer that builds, so they don't get the game settings, DNA Framework or Zero C#. Its `Shaders/Dna.slang` is what every shader includes. CI's Vulkan job downloads a pinned `slangc` with `.github/scripts/install-slang.sh`. See [Assets](docs/assets.md) and [Shaders](docs/gpu.md#shaders).
 
 Native functions are called directly, not looked up when the game starts, with NativeAOT and with Zero C#. Each library DNA Framework calls is named once, in `Platform/NativeLibraries.cs`. For NativeAOT, `build/Framework.targets` lists each macOS library as `DirectPInvoke`. Zero C#'s linker can't read the libraries' descriptions in Xcode's SDK, so `build/ZeroCSharp/Apple` has stand-ins, `.tbd` files that list only the functions DNA Framework calls. Zero C# also keeps code for Linux in a build for macOS, so a function from `libc` must be in `libSystem.tbd` too. When you call a new native function, add it to the stand-in: `NativeLibraryTests` fails until you do. On Windows, Zero C# binds each library in `ZeroDllImports` in `build/ZeroCSharp/ZeroCSharp.targets` with the import library bflat brings, and links Vulkan's loader with `vulkan-1.lib` from the Vulkan SDK, as NativeAOT does. A function from a library that isn't listed fails to compile, so `NativeLibraryTests` fails until a new library is added there too.
 

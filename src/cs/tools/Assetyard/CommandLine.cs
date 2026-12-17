@@ -1,0 +1,92 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Assetyard;
+
+internal static class CommandLine
+{
+    public const int Success = 0;
+    public const int Failure = 1;
+    public const int Misused = 2;
+
+    private const string Usage = """
+        Cooks a game's assets: from the files you edit, in Assets/Raw, to the files the game loads, in Assets/Cooked/<GPU API>.
+
+        Usage: assetyard cook [<folder>] [--gpu-api Metal|Vulkan|None] [--slangc <path>]
+
+          <folder>     Cooks every Assets/Raw in this folder and the folders in it. The working directory if left out.
+          --gpu-api    The GPU API to cook shaders for. The same default as DNA's build: Metal on macOS, Vulkan on Windows, None elsewhere.
+          --slangc     The Slang compiler to cook shaders with. slangc on the PATH if left out.
+        """;
+
+    public static int Run(string[] arguments)
+    {
+        if (arguments.Length == 0 || arguments[0] is "--help" or "-h")
+        {
+            Console.WriteLine(Usage);
+            return arguments.Length == 0 ? Misused : Success;
+        }
+
+        if (arguments[0] != "cook")
+        {
+            return Misuse($"There's no command '{arguments[0]}'.");
+        }
+
+        string? folder = null;
+        var gpuApi = GetDefaultGpuApi();
+        var slangCompiler = "slangc";
+        for (var i = 1; i < arguments.Length; i++)
+        {
+            var argument = arguments[i];
+            if (argument is "--gpu-api" or "--slangc")
+            {
+                if (i + 1 >= arguments.Length)
+                {
+                    return Misuse($"{argument} needs a value.");
+                }
+
+                var value = arguments[++i];
+                if (argument == "--slangc")
+                {
+                    slangCompiler = value;
+                }
+                else if (!Enum.TryParse(value, true, out gpuApi) || !Enum.IsDefined(gpuApi))
+                {
+                    return Misuse($"--gpu-api is '{value}', but it can only be Metal, Vulkan or None.");
+                }
+            }
+            else if (argument.StartsWith('-', StringComparison.Ordinal) || folder != null)
+            {
+                return Misuse($"'{argument}' isn't an option of cook.");
+            }
+            else
+            {
+                folder = argument;
+            }
+        }
+
+        var options = new CookOptions
+        {
+            Folder = Path.GetFullPath(folder ?? Directory.GetCurrentDirectory()),
+            GpuApi = gpuApi,
+            SlangCompiler = slangCompiler
+        };
+        return Cooker.Cook(options);
+    }
+
+    private static GpuApi GetDefaultGpuApi()
+    {
+        if (OperatingSystem.IsMacOS())
+        {
+            return GpuApi.Metal;
+        }
+
+        return OperatingSystem.IsWindows() ? GpuApi.Vulkan : GpuApi.None;
+    }
+
+    private static int Misuse(string message)
+    {
+        Console.Error.WriteLine($"assetyard: {message} See assetyard --help.");
+        return Misused;
+    }
+}

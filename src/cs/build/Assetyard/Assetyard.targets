@@ -1,0 +1,25 @@
+<Project>
+
+  <PropertyGroup>
+    <_DnaAssetyardProject>$(MSBuildThisFileDirectory)../../tools/Assetyard/Assetyard.csproj</_DnaAssetyardProject>
+    <_DnaRawAssetsFolder>$(MSBuildProjectDirectory)/Assets/Raw</_DnaRawAssetsFolder>
+    <_DnaCookedAssetsFolder>$(MSBuildProjectDirectory)/Assets/Cooked/$(GpuApi)</_DnaCookedAssetsFolder>
+    <DefaultItemExcludes>$(DefaultItemExcludes);Assets/Cooked/**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <Target Name="_DnaCookAssets" BeforeTargets="AssignTargetPaths" Condition=" Exists('$(_DnaRawAssetsFolder)') ">
+    <MSBuild Projects="$(_DnaAssetyardProject)" Targets="Build" Properties="Configuration=Release" RemoveProperties="IsZeroCSharp;GpuApi;RuntimeIdentifier;PublishAot;SelfContained;TargetFramework">
+      <Output TaskParameter="TargetOutputs" ItemName="_DnaAssetyardAssembly" />
+    </MSBuild>
+    <PropertyGroup>
+      <_DnaAssetyardCommand>&quot;$(DOTNET_HOST_PATH)&quot; &quot;@(_DnaAssetyardAssembly)&quot; cook &quot;$(MSBuildProjectDirectory)&quot; --gpu-api $(GpuApi)</_DnaAssetyardCommand>
+      <_DnaAssetyardCommand Condition=" '$(SlangCompiler)' != '' ">$(_DnaAssetyardCommand) --slangc &quot;$(SlangCompiler)&quot;</_DnaAssetyardCommand>
+    </PropertyGroup>
+    <Exec Command="$(_DnaAssetyardCommand)" />
+    <ItemGroup>
+      <_DnaCookedAsset Include="$(_DnaCookedAssetsFolder)/**/*" />
+      <None Include="@(_DnaCookedAsset)" Link="%(_DnaCookedAsset.RecursiveDir)%(_DnaCookedAsset.Filename)%(_DnaCookedAsset.Extension)" CopyToOutputDirectory="IfDifferent" CopyToPublishDirectory="IfDifferent" />
+    </ItemGroup>
+  </Target>
+
+</Project>

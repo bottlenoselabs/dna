@@ -10,10 +10,6 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <GameAssetsDirectory>Assets</GameAssetsDirectory>
-  </PropertyGroup>
-
-  <PropertyGroup>
     <IsEnabledPlatformPackaging>false</IsEnabledPlatformPackaging>
     <GameMinimumMacOSVersion>27.0</GameMinimumMacOSVersion>
     <ApplicationManifest>$(_DnaBuildDirectoryPath)/Game/Packaging/app.manifest</ApplicationManifest>

@@ -25,14 +25,31 @@ internal struct SpriteGame : IGame
         };
         var picture = GpuDevice.CreateTexture(textureOptions).Value;
         var pixelated = GpuDevice.CreateSampler(new GpuSamplerOptions { Filter = GpuFilter.Nearest }).Value;
+        var shaderOpened = Files.Open(FileFolder.Game, "Shaders/Sprite.shader"u8);
+        if (shaderOpened.IsError)
+        {
+            Log.Error("The sprite's shader couldn't be read: {0}"u8, shaderOpened.Error);
+            return 1;
+        }
+
+        var shaderFile = shaderOpened.Value;
+        var shaderRead = shaderFile.ReadAll(Memory.Allocator, out var shader);
+        shaderFile.Close();
+        if (shaderRead.IsError)
+        {
+            Log.Error("The sprite's shader couldn't be read: {0}"u8, shaderRead.Error);
+            return 1;
+        }
+
         var pipelineOptions = new GpuRenderPipelineOptions
         {
-            Shader = Shaders.Sprite,
+            Shader = shader.Bytes,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = GpuFormat.Bgra8Srgb
         };
         var pipeline = GpuDevice.CreateRenderPipeline(pipelineOptions).Value;
+        Memory.Allocator.Free(shader);
 
         var clearColor = new Vector4(0.1f, 0.1f, 0.12f, 1);
         var clock = new GameClock(StepsPerSecond);

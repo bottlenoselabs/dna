@@ -10,7 +10,7 @@ What we plan to work on, in order. There are no dates, and the order can change.
 
 1. **A game: a miniature planet.** Its air, climate, plants and animals keep each other going. It's in `src/cs/games/Planet`, and shows what DNA needs next. Today it has land, sea, day and night, seasons with ice and snow, and numbers on the screen. Next come a graph and a view of temperature, then plants and air, then animals.
 2. **The engine.** An entity component system (ECS), jobs that run on all of the CPU's cores, and the rest of DNA Engine, which is in [bottlenoselabs/sdk](https://github.com/bottlenoselabs/sdk) for now.
-3. **Assets.** The asset pipeline, Assetyard, which is also in bottlenoselabs/sdk for now. It cooks raw assets into formats that suit the game, and reloads them while the game runs. Assets are named by their [paths](files.md), the same on every operating system.
+3. **Assets.** [Assetyard](assets.md) cooks shaders today. Next it watches raw assets and the game reloads them while it runs, a published game gets its assets in its executable, and fonts, pictures and models are cooked from bottlenoselabs/sdk's cookers. Assets are named by their [paths](files.md), the same on every operating system.
 
 ## Later
 

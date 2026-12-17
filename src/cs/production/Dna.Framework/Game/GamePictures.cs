@@ -40,7 +40,7 @@ internal struct GamePictures
             return Error.Create(ErrorCode.OutOfRange, "Pictures can be at most {0} pixels on a side, and the game's are {1} by {2}."u8, Png.MaximumSide, width, height);
         }
 
-        var folderCreated = File.CreateFolder(FileFolder.System, folder);
+        var folderCreated = Files.CreateFolder(FileFolder.System, folder);
         if (folderCreated.IsError)
         {
             return folderCreated.Error;
@@ -73,17 +73,17 @@ internal struct GamePictures
         renderTarget.ReadPixels(_pixels.Bytes);
         var pngLength = Png.Write(_pixels.Bytes, _width, _height, _isBgra, _png.Bytes);
 
-        Span<byte> path = stackalloc byte[File.MaximumPathLength + 1];
+        Span<byte> path = stackalloc byte[Files.MaximumPathLength + 1];
         var folder = _folder.Bytes;
         var isFolderEnded = folder[^1] is (byte)'/' or (byte)'\\';
         var template = isFolderEnded ? "{0}{1:D6}.png"u8 : "{0}/{1:D6}.png"u8;
         var pathLength = StringUtf8.Format(path, template, 2, folder, frame, default, default, out var isWhole);
-        if (!isWhole || pathLength > File.MaximumPathLength)
+        if (!isWhole || pathLength > Files.MaximumPathLength)
         {
-            return Error.Create(ErrorCode.OutOfRange, "The path of frame {0}'s picture is longer than {1} bytes."u8, frame, File.MaximumPathLength);
+            return Error.Create(ErrorCode.OutOfRange, "The path of frame {0}'s picture is longer than {1} bytes."u8, frame, Files.MaximumPathLength);
         }
 
-        var created = File.Create(FileFolder.System, path[..pathLength]);
+        var created = Files.Create(FileFolder.System, path[..pathLength]);
         if (created.IsError)
         {
             return created.Error;
