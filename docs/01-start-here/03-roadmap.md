@@ -4,6 +4,7 @@ What we plan to work on, in order. There are no dates, and the order can change.
 
 ## Now
 
+- **Ui.** DNA's own immediate-mode UI, with ImGui's ideas, in C#, for tools such as a debug menu, and later for a game's own menus and HUD. Today it draws rectangles and text. Next come windows and widgets, then graphs. See [Ui](../02-making-a-game/10-ui.md).
 - **A game: a miniature planet.** Its air, climate, plants and animals keep each other going. It's in `src/cs/games/Planet`, and shows what DNA needs next. Today it has land, sea, day and night, seasons with ice and snow, and numbers on the screen. Next come a graph and a view of temperature, then plants and air, then animals.
 
 ## Next

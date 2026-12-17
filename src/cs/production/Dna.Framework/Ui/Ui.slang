@@ -1,0 +1,79 @@
+#include "Dna.slang"
+
+struct UiQuad
+{
+    float2 topLeft;
+    float2 bottomRight;
+    float2 glyphTopLeft;
+    uint2 glyphPixels;
+    float4 color;
+};
+
+struct UiArguments
+{
+    float2 screenSize;
+    float scale;
+    float unused;
+    UiQuad* quads;
+};
+
+struct Rasterized
+{
+    float4 position : SV_Position;
+    float2 glyphPixel;
+    nointerpolation uint2 glyphPixels;
+    nointerpolation float4 color;
+};
+
+static const uint verticesPerQuad = 6;
+static const uint glyphWidth = 5;
+static const uint glyphHeight = 9;
+static const uint filled = 0x80000000;
+static const float2 corners[6] = { float2(0, 0), float2(1, 0), float2(1, 1), float2(0, 0), float2(1, 1), float2(0, 1) };
+
+DNA_ARGUMENTS(UiArguments, ui);
+
+bool isFilled(uint2 glyphPixels, int2 pixel)
+{
+    if ((glyphPixels.y & filled) != 0)
+    {
+        return true;
+    }
+
+    if (pixel.x < 0 || pixel.y < 0 || pixel.x >= glyphWidth || pixel.y >= glyphHeight)
+    {
+        return false;
+    }
+
+    uint bit = pixel.y * glyphWidth + pixel.x;
+    uint bits = bit < 32 ? glyphPixels.x : glyphPixels.y;
+    return ((bits >> (bit % 32)) & 1) != 0;
+}
+
+[shader("vertex")]
+Rasterized vertexMain(uint vertexIndex : SV_VertexID)
+{
+    UiQuad quad = ui.quads[vertexIndex / verticesPerQuad];
+    float2 corner = corners[vertexIndex % verticesPerQuad];
+    float2 screenPixel = lerp(quad.topLeft, quad.bottomRight, corner);
+    float2 clip = screenPixel / ui.screenSize * 2 - 1;
+
+    Rasterized rasterized;
+    rasterized.position = float4(clip.x, -clip.y, 0, 1);
+    rasterized.glyphPixel = (screenPixel - quad.glyphTopLeft) / ui.scale;
+    rasterized.glyphPixels = quad.glyphPixels;
+    rasterized.color = quad.color;
+    return rasterized;
+}
+
+[shader("fragment")]
+float4 fragmentMain(Rasterized rasterized) : SV_Target
+{
+    int2 pixel = int2(floor(rasterized.glyphPixel));
+    if (!isFilled(rasterized.glyphPixels, pixel))
+    {
+        discard;
+    }
+
+    return rasterized.color;
+}
