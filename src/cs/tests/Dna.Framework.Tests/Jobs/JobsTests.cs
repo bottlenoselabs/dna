@@ -54,25 +54,18 @@ public sealed unsafe class JobsTests : IDisposable
     [Fact]
     public void BatchesRunOnTheWorkers()
     {
-        const int count = 64;
-        var counts = new int[count];
-        var threadIds = new ulong[count];
-        fixed (int* countsPointer = counts)
-        fixed (ulong* threadIdsPointer = threadIds)
+        var arrivedCount = stackalloc int[1];
+        var threadIds = stackalloc ulong[2];
+        var meetingJob = new MeetingJob
         {
-            var countingJob = new CountingJob
-            {
-                Counts = countsPointer,
-                ThreadIds = threadIdsPointer
-            };
-            for (var i = 0; i < 100 && threadIds.Distinct().Count() < 2; i++)
-            {
-                Array.Clear(threadIds);
-                Jobs.ScheduleBatches(countingJob, count, 1).Wait();
-            }
-        }
+            ArrivedCount = arrivedCount,
+            ThreadIds = threadIds
+        };
 
-        Assert.True(threadIds.Distinct().Count() >= 2);
+        Jobs.ScheduleBatches(meetingJob, 2, 1).Wait();
+
+        Assert.Equal(2, *arrivedCount);
+        Assert.NotEqual(threadIds[0], threadIds[1]);
     }
 
     [Fact]
