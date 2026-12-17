@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Games.Planet.Tests;
 [Collection(nameof(Planet))]
 public sealed class PlanetHistoryTests : IDisposable
 {
-    private PlanetHistory _history;
+    private readonly PlanetHistory _history;
 
     public PlanetHistoryTests()
     {
@@ -26,9 +26,11 @@ public sealed class PlanetHistoryTests : IDisposable
         _history.Add(10, 5);
         _history.Add(11, 6);
 
-        Assert.Equal([10f, 11f], _history.Temperatures.ToArray());
-        Assert.Equal([5f, 6f], _history.PercentsOfIce.ToArray());
-        Assert.Equal(0, _history.Oldest);
+        Assert.Equal(2, _history.Temperatures.Count);
+        Assert.Equal(10, _history.Temperatures[0]);
+        Assert.Equal(11, _history.Temperatures[1]);
+        Assert.Equal(5, _history.PercentsOfIce[0]);
+        Assert.Equal(6, _history.PercentsOfIce[1]);
     }
 
     [Fact]
@@ -40,10 +42,9 @@ public sealed class PlanetHistoryTests : IDisposable
             _history.Add(day, 0);
         }
 
-        Assert.Equal(PlanetHistory.DayCount, _history.Temperatures.Length);
-        Assert.Equal(extraDays, _history.Oldest);
-        Assert.Equal(extraDays, _history.Temperatures[_history.Oldest]);
-        Assert.Equal(PlanetHistory.DayCount + extraDays - 1, _history.Temperatures[_history.Oldest - 1]);
+        Assert.Equal(PlanetHistory.DayCount, _history.Temperatures.Count);
+        Assert.Equal(extraDays, _history.Temperatures.PeekFront());
+        Assert.Equal(PlanetHistory.DayCount + extraDays - 1, _history.Temperatures.PeekBack());
     }
 
     [Fact]
@@ -57,9 +58,9 @@ public sealed class PlanetHistoryTests : IDisposable
             _history.Record(planet);
         }
 
-        Assert.Equal(3, _history.Temperatures.Length);
-        Assert.Equal(planet.AverageTemperature, _history.Temperatures[^1]);
-        Assert.Equal(planet.FractionOfIce * 100, _history.PercentsOfIce[^1]);
+        Assert.Equal(3, _history.Temperatures.Count);
+        Assert.Equal(planet.AverageTemperature, _history.Temperatures.PeekBack());
+        Assert.Equal(planet.FractionOfIce * 100, _history.PercentsOfIce.PeekBack());
         planet.Destroy();
     }
 

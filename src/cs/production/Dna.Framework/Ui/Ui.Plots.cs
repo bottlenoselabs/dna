@@ -20,6 +20,41 @@ public static partial class Ui
         ReadOnlySpan<float> values,
         in UiPlotOptions options)
     {
+        var start = values.IsEmpty ? 0 : ((options.Offset % values.Length) + values.Length) % values.Length;
+        PlotLines(
+            label,
+            values[start..],
+            values[..start],
+            options);
+    }
+
+    public static void PlotLines(ReadOnlySpan<byte> label, Deque<float> values)
+    {
+        PlotLines(
+            label,
+            values,
+            default);
+    }
+
+    public static void PlotLines(
+        ReadOnlySpan<byte> label,
+        Deque<float> values,
+        in UiPlotOptions options)
+    {
+        values.AsSpans(out var first, out var second);
+        PlotLines(
+            label,
+            first,
+            second,
+            options);
+    }
+
+    private static void PlotLines(
+        ReadOnlySpan<byte> label,
+        ReadOnlySpan<float> first,
+        ReadOnlySpan<float> second,
+        in UiPlotOptions options)
+    {
         var text = GetLabel(label);
         var frameSize = options.Size == Vector2.Zero ? new Vector2(SliderWidth, PlotHeight) : options.Size;
         var itemSize = new Vector2(frameSize.X + LabelSpacing + MeasureText(text).X, Math.Max(frameSize.Y, FrameHeight));
@@ -42,13 +77,14 @@ public static partial class Ui
         };
         var columnCount = (int)plot.Size.X;
         var rowCount = (int)plot.Size.Y;
-        if (values.IsEmpty || columnCount <= 0 || rowCount <= 0)
+        if ((first.IsEmpty && second.IsEmpty) || columnCount <= 0 || rowCount <= 0)
         {
             return;
         }
 
         GetPlotRange(
-            values,
+            first,
+            second,
             options,
             out var minimum,
             out var maximum);
@@ -57,8 +93,8 @@ public static partial class Ui
         for (var column = 0; column < columnCount; column++)
         {
             var value = SamplePlot(
-                values,
-                options.Offset,
+                first,
+                second,
                 column,
                 columnCount);
             if (float.IsNaN(value))
@@ -86,8 +122,8 @@ public static partial class Ui
         if (hoveredColumn >= 0)
         {
             var hoveredValue = SamplePlot(
-                values,
-                options.Offset,
+                first,
+                second,
                 hoveredColumn,
                 columnCount);
             _text.Clear();
@@ -97,7 +133,8 @@ public static partial class Ui
     }
 
     private static void GetPlotRange(
-        ReadOnlySpan<float> values,
+        ReadOnlySpan<float> first,
+        ReadOnlySpan<float> second,
         in UiPlotOptions options,
         out float minimum,
         out float maximum)
@@ -111,6 +148,15 @@ public static partial class Ui
 
         minimum = float.PositiveInfinity;
         maximum = float.NegativeInfinity;
+        WidenPlotRange(first, ref minimum, ref maximum);
+        WidenPlotRange(second, ref minimum, ref maximum);
+    }
+
+    private static void WidenPlotRange(
+        ReadOnlySpan<float> values,
+        ref float minimum,
+        ref float maximum)
+    {
         foreach (var value in values)
         {
             if (value < minimum)
@@ -126,20 +172,27 @@ public static partial class Ui
     }
 
     private static float SamplePlot(
-        ReadOnlySpan<float> values,
-        int offset,
+        ReadOnlySpan<float> first,
+        ReadOnlySpan<float> second,
         int column,
         int columnCount)
     {
-        var count = values.Length;
+        var count = first.Length + second.Length;
         var position = columnCount > 1 ? (float)column * (count - 1) / (columnCount - 1) : 0;
-        var first = (int)position;
-        var second = Math.Min(first + 1, count - 1);
-        var start = ((offset % count) + count) % count;
-        var firstValue = values[(start + first) % count];
-        var secondValue = values[(start + second) % count];
-        var between = position - first;
-        return between > 0 ? firstValue + ((secondValue - firstValue) * between) : firstValue;
+        var before = (int)position;
+        var after = Math.Min(before + 1, count - 1);
+        var beforeValue = GetPlotValue(first, second, before);
+        var afterValue = GetPlotValue(first, second, after);
+        var between = position - before;
+        return between > 0 ? beforeValue + ((afterValue - beforeValue) * between) : beforeValue;
+    }
+
+    private static float GetPlotValue(
+        ReadOnlySpan<float> first,
+        ReadOnlySpan<float> second,
+        int index)
+    {
+        return index < first.Length ? first[index] : second[index - first.Length];
     }
 
     private static int GetPlotRow(

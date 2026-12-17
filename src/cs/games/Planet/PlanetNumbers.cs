@@ -61,8 +61,7 @@ internal readonly struct PlanetNumbers
         Ui.Text("LAST 2 YEARS"u8);
         var plotOptions = new UiPlotOptions
         {
-            Size = PlotSize,
-            Offset = history.Oldest
+            Size = PlotSize
         };
         Ui.PlotLines(
             "AVERAGE °C"u8,

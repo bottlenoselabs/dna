@@ -281,6 +281,25 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
+    public void APlotOfADequeStartsAtItsFront()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        var values = Deque.Create<float>(Memory.Allocator, 2);
+        _ = values.PushBack(9);
+        _ = values.PushBack(0);
+        _ = values.PopFront();
+        _ = values.PushBack(1);
+
+        var pixels = ShowPlot(values);
+        values.Destroy();
+
+        Assert.True(IsPlotLine(pixels, PlotBottomLeft));
+        Assert.True(IsPlotLine(pixels, PlotTopRight));
+        Assert.False(IsPlotLine(pixels, PlotTopLeft));
+    }
+
+    [Fact]
     public void APlotLeavesAGapForAValueThatIsntANumber()
     {
         TestGpu.SkipUnlessItDraws();
@@ -517,6 +536,27 @@ public sealed class UiWidgetTests : IDisposable
         var pixel = pixels[((int)position.Y * Size) + (int)position.X];
         var green = (pixel >> 8) & 0xFF;
         return (pixel & 0xFF) > 240 && green is > 95 and < 125;
+    }
+
+    private uint[] ShowPlot(Deque<float> values)
+    {
+        Ui.BeginFrame(Size, Size, 1);
+        var windowOptions = new UiWindowOptions
+        {
+            Position = new Vector2(10, 10),
+            Size = new Vector2(100, 80)
+        };
+        Assert.True(Ui.BeginWindow("Plot"u8, windowOptions));
+        var plotOptions = new UiPlotOptions
+        {
+            Size = new Vector2(60, 30)
+        };
+        Ui.PlotLines(
+            "##plot"u8,
+            values,
+            plotOptions);
+        Ui.EndWindow();
+        return DrawAndRead();
     }
 
     private uint[] ShowPlot(float[] values, in UiPlotOptions options)

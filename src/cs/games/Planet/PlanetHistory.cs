@@ -3,26 +3,20 @@
 
 namespace bottlenoselabs.Dna.Games.Planet;
 
-internal struct PlanetHistory
+internal readonly struct PlanetHistory
 {
     public const int DayCount = 2 * PlanetClimate.DaysPerYear;
 
-    private ArrayFixed<float> _temperatures;
-    private ArrayFixed<float> _percentsOfIce;
-    private int _next;
+    public Deque<float> Temperatures { get; private init; }
 
-    public readonly ReadOnlySpan<float> Temperatures => _temperatures.AsSpan();
-
-    public readonly ReadOnlySpan<float> PercentsOfIce => _percentsOfIce.AsSpan();
-
-    public readonly int Oldest => _temperatures.Count < DayCount ? 0 : _next;
+    public Deque<float> PercentsOfIce { get; private init; }
 
     public static PlanetHistory Create()
     {
         return new PlanetHistory
         {
-            _temperatures = ArrayFixed.Create<float>(Memory.Allocator, DayCount),
-            _percentsOfIce = ArrayFixed.Create<float>(Memory.Allocator, DayCount)
+            Temperatures = Deque.Create<float>(Memory.Allocator, DayCount),
+            PercentsOfIce = Deque.Create<float>(Memory.Allocator, DayCount)
         };
     }
 
@@ -36,23 +30,19 @@ internal struct PlanetHistory
 
     public void Add(float temperature, float percentOfIce)
     {
-        if (_temperatures.Count < DayCount)
+        if (Temperatures.IsFull)
         {
-            _ = _temperatures.Add(temperature);
-            _ = _percentsOfIce.Add(percentOfIce);
-        }
-        else
-        {
-            _temperatures[_next] = temperature;
-            _percentsOfIce[_next] = percentOfIce;
+            _ = Temperatures.PopFront();
+            _ = PercentsOfIce.PopFront();
         }
 
-        _next = (_next + 1) % DayCount;
+        _ = Temperatures.PushBack(temperature);
+        _ = PercentsOfIce.PushBack(percentOfIce);
     }
 
     public void Destroy()
     {
-        _percentsOfIce.Destroy();
-        _temperatures.Destroy();
+        PercentsOfIce.Destroy();
+        Temperatures.Destroy();
     }
 }
