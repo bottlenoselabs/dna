@@ -6,6 +6,7 @@ namespace bottlenoselabs.Dna.Games.Planet;
 internal readonly struct PlanetNumbers
 {
     private const int TextCapacity = 256;
+    private const int FontPixelsPerScreen = 360;
     private const int MinutesPerHour = 60;
     private const int MinutesPerDay = PlanetCalendar.HoursPerDay * MinutesPerHour;
 
@@ -40,6 +41,21 @@ internal readonly struct PlanetNumbers
         _ = _text.Append("\n\n"u8);
         _ = _text.AppendFormat("AVERAGE   {0:F1}°C\n"u8, planet.AverageTemperature);
         _ = _text.AppendFormat("ICE       {0:F0}%"u8, planet.FractionOfIce * 100);
+    }
+
+    public static void BeginUi(GpuTexture renderTarget)
+    {
+        var scale = Math.Max(1, (int)MathF.Round((float)renderTarget.Height / FontPixelsPerScreen));
+        Ui.BeginFrame(renderTarget.Width, renderTarget.Height, scale);
+    }
+
+    public void Show()
+    {
+        if (Ui.BeginWindow("Planet"u8, default))
+        {
+            Ui.Text(Text);
+            Ui.EndWindow();
+        }
     }
 
     public void Destroy()

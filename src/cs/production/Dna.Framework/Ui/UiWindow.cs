@@ -17,4 +17,5 @@ internal struct UiWindow
     public int QuadCount;
     public bool IsCollapsed;
     public bool IsFitted;
+    public bool IsHidden;
 }

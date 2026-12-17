@@ -38,6 +38,7 @@ public static partial class Ui
         EndBackgroundRun();
         _windowIndex = index;
         ref var window = ref _windows[index];
+        window.IsHidden = window.LastFrame == 0 && options.Size == Vector2.Zero;
         window.LastFrame = _frameCount;
         window.QuadStart = _quads.Count;
         if (_isPressed && _windowUnderMouseId == id)
@@ -114,7 +115,7 @@ public static partial class Ui
         var topOrder = int.MinValue;
         foreach (ref readonly var window in _windows)
         {
-            if (window.LastFrame == _frameCount - 1 && window.Order > topOrder && Contains(GetWindowRectangle(window), _mousePosition))
+            if (window.LastFrame == _frameCount - 1 && !window.IsHidden && window.Order > topOrder && Contains(GetWindowRectangle(window), _mousePosition))
             {
                 topOrder = window.Order;
                 _windowUnderMouseId = window.Id;
@@ -126,7 +127,7 @@ public static partial class Ui
     {
         foreach (ref readonly var window in _windows)
         {
-            if (window.LastFrame == _frameCount && Contains(GetWindowRectangle(window), position))
+            if (window.LastFrame == _frameCount && !window.IsHidden && Contains(GetWindowRectangle(window), position))
             {
                 return true;
             }
@@ -277,7 +278,7 @@ public static partial class Ui
 
     private static void EndWindowQuads(ref UiWindow window)
     {
-        window.QuadCount = _quads.Count - window.QuadStart;
+        window.QuadCount = window.IsHidden ? 0 : _quads.Count - window.QuadStart;
         _backgroundStart = _quads.Count;
         _windowIndex = -1;
     }

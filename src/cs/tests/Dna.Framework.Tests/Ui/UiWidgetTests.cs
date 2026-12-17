@@ -36,6 +36,7 @@ public sealed class UiWidgetTests : IDisposable
     public void AButtonIsClickedWhenTheMouseIsPressedAndReleasedOnIt()
     {
         InitializeOrSkip();
+        _ = ShowButton();
 
         Assert.False(ShowButton());
         Click(ButtonCenter);
@@ -48,6 +49,7 @@ public sealed class UiWidgetTests : IDisposable
     public void AButtonIsntClickedWhenTheMouseIsPressedElsewhere()
     {
         InitializeOrSkip();
+        _ = ShowButton();
         _ = ShowButton();
 
         _ = Move(Outside);
@@ -63,6 +65,7 @@ public sealed class UiWidgetTests : IDisposable
     {
         InitializeOrSkip();
         _ = ShowTwoButtons(out _);
+        _ = ShowTwoButtons(out _);
 
         Click(ButtonCenter);
         Assert.True(ShowTwoButtons(out var isSecondClicked));
@@ -74,6 +77,7 @@ public sealed class UiWidgetTests : IDisposable
     {
         InitializeOrSkip();
         var isOn = false;
+        _ = ShowCheckbox(ref isOn);
         _ = ShowCheckbox(ref isOn);
 
         Click(ButtonCenter);
@@ -93,6 +97,7 @@ public sealed class UiWidgetTests : IDisposable
         InitializeOrSkip();
         var value = 2.5f;
         _ = ShowSlider(ref value);
+        _ = ShowSlider(ref value);
 
         _ = Move(new Vector2(x, 30));
         Press();
@@ -106,6 +111,7 @@ public sealed class UiWidgetTests : IDisposable
     {
         InitializeOrSkip();
         var value = 0;
+        _ = ShowWholeSlider(ref value);
         _ = ShowWholeSlider(ref value);
         _ = Move(new Vector2(14, 30));
         Press();
@@ -128,6 +134,7 @@ public sealed class UiWidgetTests : IDisposable
     {
         InitializeOrSkip();
         _ = ShowButton();
+        _ = ShowButton();
 
         _ = Move(TitleCenter);
         Press();
@@ -147,6 +154,7 @@ public sealed class UiWidgetTests : IDisposable
     public void TheArrowCollapsesAndOpensTheWindow()
     {
         InitializeOrSkip();
+        _ = ShowWindow();
         Assert.True(ShowWindow());
 
         Click(ArrowCenter);
@@ -160,6 +168,7 @@ public sealed class UiWidgetTests : IDisposable
     public void ACollapsingHeaderOpensAndClosesWhenItsClicked()
     {
         InitializeOrSkip();
+        _ = ShowHeader();
         Assert.False(ShowHeader());
 
         Click(ButtonCenter);
@@ -173,6 +182,7 @@ public sealed class UiWidgetTests : IDisposable
     public void TheUiSaysWhenTheMouseIsOnAWindow()
     {
         InitializeOrSkip();
+        _ = ShowButton();
         _ = ShowButton();
 
         Assert.True(Move(ButtonCenter));
@@ -198,6 +208,17 @@ public sealed class UiWidgetTests : IDisposable
         _ = ShowOverlappingWindows();
 
         Assert.False(IsBorder(ShowOverlappingWindows(), whereTheyOverlap));
+    }
+
+    [Fact]
+    public void AFittedWindowIsDrawnFromItsSecondFrame()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        var insideTheWindow = new Vector2(20, 20);
+
+        Assert.False(IsWindow(ShowFittedWindow(), insideTheWindow));
+        Assert.True(IsWindow(ShowFittedWindow(), insideTheWindow));
     }
 
     [Fact]
@@ -396,6 +417,24 @@ public sealed class UiWidgetTests : IDisposable
 
             Ui.EndWindow();
         }
+    }
+
+    private static bool IsWindow(uint[] pixels, Vector2 position)
+    {
+        return (pixels[((int)position.Y * Size) + (int)position.X] & 0xFFFFFF) != 0;
+    }
+
+    private uint[] ShowFittedWindow()
+    {
+        Ui.BeginFrame(Size, Size, 1);
+        var options = new UiWindowOptions
+        {
+            Position = new Vector2(10, 10)
+        };
+        Assert.True(Ui.BeginWindow("Fitted"u8, options));
+        Ui.Text("Fits its text"u8);
+        Ui.EndWindow();
+        return DrawAndRead();
     }
 
     private static bool IsBorder(uint[] pixels, Vector2 position)
