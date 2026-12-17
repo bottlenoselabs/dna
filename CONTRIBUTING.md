@@ -9,59 +9,16 @@ You can use AI tools, as long as you follow [how we use AI](docs/03-working-on-d
 ## Layout
 
 ```text
-.github/workflows/main.yml   CI: cooks the assets, builds src/cs, runs its tests and plays the games
-.github/workflows/issues.yml Closes issues that aren't bugs, unless the maintainer opened them
-.github/ISSUE_TEMPLATE/      The form for bugs, and links to Discussions for ideas and questions
-.github/pull_request_template.md  What a pull request says
-docs/                        What DNA is and how to use it, in the README's order
-  01-start-here/             Getting started, the principles and the roadmap
-  02-making-a-game/          DNA Framework, a part on each page
-  03-working-on-dna/         The rules the build checks, and how we use AI
+.github/          CI, which builds, tests and plays the games, and the templates for issues and pull requests
+docs/             What DNA is and how to use it, in the README's order
 src/cs/
-  build/                     The build settings, imported by every project
-    Dna.props, Dna.targets   Imported before and after each project file
-    Framework.targets        DNA Framework's settings, and its source generator, for projects that use it
-    Analyzers.targets        DNA's analyzers, as project references
-    Assetyard/               Naming a project's cooked assets, and cooking them when it's published
-    CodeAnalysis/            .NET's analyzers and code style rules
-    Compilation/             NativeAOT for Release, for x64 CPUs with AVX2
-    Game/                    A game's Sdk.props and Sdk.targets, settings and platform packaging
-    Publish/                 Publish settings
-    Tests/                   xUnit and settings for the tests
-    ZeroCSharp/              Settings and stand-ins for building with Zero C#
-  production/
-    Dna.Framework/           DNA Framework. Every game references it
-      Game.cs, Game/         Running a game on its own thread, and its frames and clock. See docs/02-making-a-game/01-game.md and docs/02-making-a-game/03-time.md
-      Input.cs, Input/       The keyboard and the mouse. See docs/02-making-a-game/02-input.md
-      Memory.cs, Memory/     Memory, UTF-8 strings, and ids, which name objects in a table and tell when they're gone
-      Results/               Results and errors, in place of exceptions
-      Files.cs, Files/       Files and folders, and watching a folder for changes. See docs/02-making-a-game/06-files.md
-      Thread.cs, Threading/  The operating system's threads: starting, joining, sleeping and waiting for a lock
-      Collections/           Collections. See docs/02-making-a-game/05-collections.md
-      Logs/                  The log. See docs/02-making-a-game/07-logging.md
-      Diagnostics/           Checks, and the attribute that allows copying a large struct
-      Annotations/           The attribute that marks the public API
-      Maths.cs, Maths/       Math functions, vectors, quaternions and matrices that give the same bits on every platform. See docs/02-making-a-game/04-maths.md
-      Platform.cs, Platform/ Windows, and the operating system's other services
-        Apple/               macOS: Objective-C's runtime and AppKit, called from C# with objc_msgSend, and kqueue
-        Linux/               Linux: its system calls, by number
-        Unix/                macOS and Linux: the C library's functions they both use
-        Windows/             Windows: Win32's windows and input, called from C# with P/Invoke
-      GpuDevice.cs, Gpu/     The GPU. See docs/02-making-a-game/08-gpu.md
-        Apple/               Metal 4, built when GpuApi is Metal. See docs/02-making-a-game/08-gpu.md
-        Vulkan/              Vulkan 1.3, built when GpuApi is Vulkan
-        None/                No GPU, built when GpuApi is None
-    Dna.Framework.Generators/  The source generator for memory call sites
-    Dna.Analyzers/           DNA's rules, a folder for each, such as DnaGame0001/ and DnaReadability0001/
-    Dna.Analyzers.CodeFixes/ Their fixes, for editors and `dotnet format`
-  benchmarks/Maths/          Times DNA's vectors and matrices against System.Numerics. See docs/maths.md
-  examples/Cubes/            Two cubes in 3D, where the near one hides the far one
-  examples/Particles/        100,000 particles that the GPU moves and draws
-  examples/Sprite/           A picture that moves with the keyboard
-  examples/Triangle/         A triangle in a window
-  games/Planet/              A miniature planet, the game that shows what DNA needs next
-  tools/Assetyard/           The asset pipeline, which cooks assets. See docs/02-making-a-game/09-assets.md
-  tests/                     Unit tests, one project for each project they test
+  build/          The build settings, imported by every project. See below
+  production/     DNA Framework, its source generator, and DNA's analyzers and their fixes
+  examples/       Small games, each showing a part of DNA: Triangle, Sprite, Cubes and Particles
+  games/          Planet, a miniature planet: the game that shows what DNA needs next
+  benchmarks/     Times DNA's vectors and matrices against System.Numerics
+  tools/          Assetyard, the asset pipeline. See docs/02-making-a-game/09-assets.md
+  tests/          Unit tests, one project for each project they test
 ```
 
 One type goes in each file. DNA Framework has one namespace, `bottlenoselabs.Dna.Framework`, and its folders only group files. In the other projects, each folder is a namespace, `bottlenoselabs.Dna.` and the project's name, then the folder's.
