@@ -88,27 +88,45 @@ internal struct PlanetClimate
 
     public void Step()
     {
-        var sunDirection = GetSunDirection(0.5f);
-        var cellsStep = new PlanetClimateCellsStep
-        {
-            SunDirection = sunDirection,
-            Heights = _heights,
-            Temperatures = _seaLevelTemperatures,
-            Centers = _centers,
-            Neighbors = _neighbors,
-            NextTemperatures = _nextSeaLevelTemperatures,
-            Ice = _ice,
-            IceOfDay = _iceOfDay
-        };
-        Jobs.ScheduleForEach(cellsStep, PlanetGrid.CellCount, CellsPerBatch).Wait();
+        _ = Step(1);
+    }
 
-        (_seaLevelTemperatures, _nextSeaLevelTemperatures) = (_nextSeaLevelTemperatures, _seaLevelTemperatures);
-        _stepOfYear = (_stepOfYear + 1) % StepsPerYear;
-        StepCount++;
+    public int Step(int maximumCount)
+    {
+        var count = Math.Min(maximumCount, StepsPerDay - (_stepOfYear % StepsPerDay));
+        var job = default(Job);
+        for (var step = 0; step < count; step++)
+        {
+            var isEven = step % 2 == 0;
+            var stepOfYear = (_stepOfYear + step) % StepsPerYear;
+            var cellsStep = new PlanetClimateCellsStep
+            {
+                SunDirection = PlanetSun.GetDirection((stepOfYear + 0.5f) / StepsPerDay),
+                Heights = _heights,
+                Temperatures = isEven ? _seaLevelTemperatures : _nextSeaLevelTemperatures,
+                Centers = _centers,
+                Neighbors = _neighbors,
+                NextTemperatures = isEven ? _nextSeaLevelTemperatures : _seaLevelTemperatures,
+                Ice = _ice,
+                IceOfDay = _iceOfDay
+            };
+            job = Jobs.ScheduleForEach(cellsStep, PlanetGrid.CellCount, CellsPerBatch, job);
+        }
+
+        job.Wait();
+        if (count % 2 == 1)
+        {
+            (_seaLevelTemperatures, _nextSeaLevelTemperatures) = (_nextSeaLevelTemperatures, _seaLevelTemperatures);
+        }
+
+        _stepOfYear = (_stepOfYear + count) % StepsPerYear;
+        StepCount += count;
         if (_stepOfYear % StepsPerDay == 0)
         {
             Measure();
         }
+
+        return count;
     }
 
     public void Destroy()

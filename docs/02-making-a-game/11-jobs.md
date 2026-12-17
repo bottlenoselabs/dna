@@ -44,6 +44,6 @@ Scheduling and waiting make no garbage. At most `Jobs.MaximumJobCount` jobs wait
 
 ## Workers
 
-There's a worker for each of the CPU's logical processors but one, because the game's own thread runs jobs too while it waits. `Jobs.WorkerCount` says how many. A worker with nothing to do sleeps until a job is scheduled, so it uses none of the computer's time.
+There's a worker for each of the CPU's logical processors but one, because the game's own thread runs jobs too while it waits. `Jobs.WorkerCount` says how many. A worker with nothing to do sleeps until a job is scheduled, so it uses none of the computer's time. Waking takes a few microseconds, so while a job is waiting for one that's running, a worker gives its turn to other threads for a short while before it sleeps: a chain of short jobs, such as a frame's steps, then goes from one to the next without waiting for the workers to wake.
 
 `Game.Run` initializes the jobs and shuts them down. Their memory comes from the memory's jobs budget, `MemoryOptions.JobsBudget`. A test that doesn't run a game initializes them itself, after the memory, with `Jobs.Initialize()`, or `Jobs.Initialize(0)` to run every job on the thread that waits for it.

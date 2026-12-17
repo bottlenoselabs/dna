@@ -56,9 +56,15 @@ internal struct PlanetGame : IGame
             }
 
             clock.Advance(frame.ElapsedTime);
+            var stepCount = 0;
             while (clock.TryStep())
             {
-                planet.Step();
+                stepCount++;
+            }
+
+            while (stepCount > 0)
+            {
+                stepCount -= planet.Step(stepCount);
                 history.Record(planet);
             }
 

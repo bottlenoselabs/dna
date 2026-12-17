@@ -189,6 +189,35 @@ public sealed unsafe class JobsTests : IDisposable
     }
 
     [Fact]
+    public void WorkersSleepWhileALongJobHasAnotherAfterIt()
+    {
+        var isStarted = stackalloc int[1];
+        var isReleased = stackalloc int[1];
+        var counts = stackalloc int[1];
+        var blockingJob = new BlockingJob
+        {
+            IsStarted = isStarted,
+            IsReleased = isReleased
+        };
+        var countingJob = new CountingJob { Counts = counts };
+        var first = Jobs.Schedule(blockingJob);
+        var second = Jobs.Schedule(countingJob, first);
+
+        var stopwatch = Stopwatch.StartNew();
+        while ((Volatile.Read(ref *isStarted) == 0 || Jobs.SleepingWorkerCount < WorkerCount - 1) && stopwatch.Elapsed < TimeSpan.FromSeconds(5))
+        {
+            System.Threading.Thread.Sleep(1);
+        }
+
+        var sleepingWorkerCount = Jobs.SleepingWorkerCount;
+        Volatile.Write(ref *isReleased, 1);
+        second.Wait();
+
+        Assert.Equal(WorkerCount - 1, sleepingWorkerCount);
+        Assert.Equal(1, counts[0]);
+    }
+
+    [Fact]
     public void SchedulingAndWaitingMakeNoGarbage()
     {
         var counts = stackalloc int[64];

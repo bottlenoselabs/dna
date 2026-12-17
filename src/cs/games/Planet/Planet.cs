@@ -45,6 +45,11 @@ internal struct Planet
         _climate.Step();
     }
 
+    public int Step(int maximumCount)
+    {
+        return _climate.Step(maximumCount);
+    }
+
     public void Destroy()
     {
         _climate.Destroy();

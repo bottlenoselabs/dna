@@ -9,5 +9,7 @@ internal struct JobsState
     public int FirstFree;
     public int Signal;
     public int SleepingCount;
+    public int WaitingJobCount;
+    public int ReadyJobCount;
     public int IsStopping;
 }

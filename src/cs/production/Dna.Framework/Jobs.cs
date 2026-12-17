@@ -10,6 +10,8 @@ public static class Jobs
     public const int MaximumJobSize = 256;
     public const int MaximumWorkerCount = 63;
 
+    private const int YieldsBeforeSleeping = 64;
+
     private static MemoryAllocator _allocator;
     private static MemoryBlock _stateBlock;
     private static MemoryBlock _slotsBlock;
@@ -177,12 +179,23 @@ public static class Jobs
         int slot,
         int generation)
     {
+        var yieldCount = 0;
         while (!IsDone(slot, generation))
         {
             if (TryRunBatch())
             {
+                yieldCount = 0;
                 continue;
             }
+
+            if (Volatile.Read(ref State.WaitingJobCount) > 0 && yieldCount < YieldsBeforeSleeping)
+            {
+                yieldCount++;
+                Thread.Yield();
+                continue;
+            }
+
+            yieldCount = 0;
 
             ref var waited = ref GetSlot(slot - 1);
             _ = Interlocked.Increment(ref waited.WaiterCount);
@@ -254,12 +267,14 @@ public static class Jobs
         if (isReady)
         {
             _ = _ready.Enqueue(index);
+            Volatile.Write(ref state.ReadyJobCount, _ready.Count);
         }
         else
         {
             ref var before = ref GetSlot(after.Slot - 1);
             slot.NextDependent = before.FirstDependent;
             before.FirstDependent = index;
+            _ = Interlocked.Increment(ref state.WaitingJobCount);
         }
 
         var batchCount = slot.BatchCount;
@@ -275,6 +290,11 @@ public static class Jobs
     private static bool TryRunBatch()
     {
         ref var state = ref State;
+        if (Volatile.Read(ref state.ReadyJobCount) == 0)
+        {
+            return false;
+        }
+
         state.Lock.Enter();
         if (_ready.IsEmpty)
         {
@@ -288,6 +308,7 @@ public static class Jobs
         if (slot.NextBatch == slot.BatchCount)
         {
             _ = _ready.Dequeue();
+            Volatile.Write(ref state.ReadyJobCount, _ready.Count);
         }
 
         state.Lock.Exit();
@@ -317,10 +338,12 @@ public static class Jobs
         {
             ref var next = ref GetSlot(dependent);
             _ = _ready.Enqueue(dependent);
+            _ = Interlocked.Decrement(ref state.WaitingJobCount);
             batchCount += next.BatchCount;
             dependent = next.NextDependent;
         }
 
+        Volatile.Write(ref state.ReadyJobCount, _ready.Count);
         slot.FirstDependent = -1;
         slot.NextFree = state.FirstFree;
         state.FirstFree = index;
@@ -357,13 +380,24 @@ public static class Jobs
     private static void RunWorker()
     {
         ref var state = ref State;
+        var yieldCount = 0;
         while (Volatile.Read(ref state.IsStopping) == 0)
         {
             var signal = Volatile.Read(ref state.Signal);
             if (TryRunBatch())
             {
+                yieldCount = 0;
                 continue;
             }
+
+            if (Volatile.Read(ref state.WaitingJobCount) > 0 && yieldCount < YieldsBeforeSleeping)
+            {
+                yieldCount++;
+                Thread.Yield();
+                continue;
+            }
+
+            yieldCount = 0;
 
             _ = Interlocked.Increment(ref state.SleepingCount);
             unsafe
