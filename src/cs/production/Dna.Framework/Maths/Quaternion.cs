@@ -1,6 +1,8 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Runtime.Intrinsics;
+
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
@@ -43,19 +45,19 @@ public struct Quaternion : IEquatable<Quaternion>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Quaternion operator +(Quaternion left, Quaternion right)
     {
-        return new Quaternion(left.X + right.X, left.Y + right.Y, left.Z + right.Z, left.W + right.W);
+        return FromVector128(ToVector128(left) + ToVector128(right));
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Quaternion operator -(Quaternion left, Quaternion right)
     {
-        return new Quaternion(left.X - right.X, left.Y - right.Y, left.Z - right.Z, left.W - right.W);
+        return FromVector128(ToVector128(left) - ToVector128(right));
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Quaternion operator -(Quaternion value)
     {
-        return new Quaternion(-value.X, -value.Y, -value.Z, -value.W);
+        return FromVector128(-ToVector128(value));
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -72,13 +74,13 @@ public struct Quaternion : IEquatable<Quaternion>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Quaternion operator *(Quaternion left, float right)
     {
-        return new Quaternion(left.X * right, left.Y * right, left.Z * right, left.W * right);
+        return FromVector128(ToVector128(left) * right);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Quaternion operator /(Quaternion left, float right)
     {
-        return new Quaternion(left.X / right, left.Y / right, left.Z / right, left.W / right);
+        return FromVector128(ToVector128(left) / right);
     }
 
     public static bool operator ==(Quaternion left, Quaternion right)
@@ -284,5 +286,23 @@ public struct Quaternion : IEquatable<Quaternion>
     public readonly bool Equals(Quaternion other)
     {
         return X == other.X && Y == other.Y && Z == other.Z && W == other.W;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static Vector128<float> ToVector128(Quaternion value)
+    {
+        unsafe
+        {
+            return Unsafe.BitCast<Quaternion, Vector128<float>>(value);
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static Quaternion FromVector128(Vector128<float> value)
+    {
+        unsafe
+        {
+            return Unsafe.BitCast<Vector128<float>, Quaternion>(value);
+        }
     }
 }

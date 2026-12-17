@@ -68,49 +68,49 @@ public struct Vector4 : IEquatable<Vector4>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Vector4 operator +(Vector4 left, Vector4 right)
     {
-        return new Vector4(left.X + right.X, left.Y + right.Y, left.Z + right.Z, left.W + right.W);
+        return FromVector128(left.AsVector128() + right.AsVector128());
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Vector4 operator -(Vector4 left, Vector4 right)
     {
-        return new Vector4(left.X - right.X, left.Y - right.Y, left.Z - right.Z, left.W - right.W);
+        return FromVector128(left.AsVector128() - right.AsVector128());
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Vector4 operator -(Vector4 value)
     {
-        return new Vector4(-value.X, -value.Y, -value.Z, -value.W);
+        return FromVector128(-value.AsVector128());
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Vector4 operator *(Vector4 left, Vector4 right)
     {
-        return new Vector4(left.X * right.X, left.Y * right.Y, left.Z * right.Z, left.W * right.W);
+        return FromVector128(left.AsVector128() * right.AsVector128());
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Vector4 operator *(Vector4 left, float right)
     {
-        return new Vector4(left.X * right, left.Y * right, left.Z * right, left.W * right);
+        return FromVector128(left.AsVector128() * right);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Vector4 operator *(float left, Vector4 right)
     {
-        return new Vector4(left * right.X, left * right.Y, left * right.Z, left * right.W);
+        return FromVector128(left * right.AsVector128());
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Vector4 operator /(Vector4 left, Vector4 right)
     {
-        return new Vector4(left.X / right.X, left.Y / right.Y, left.Z / right.Z, left.W / right.W);
+        return FromVector128(left.AsVector128() / right.AsVector128());
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Vector4 operator /(Vector4 left, float right)
     {
-        return new Vector4(left.X / right, left.Y / right, left.Z / right, left.W / right);
+        return FromVector128(left.AsVector128() / right);
     }
 
     public static bool operator ==(Vector4 left, Vector4 right)
@@ -290,14 +290,20 @@ public struct Vector4 : IEquatable<Vector4>
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static Vector4 FromVector128(Vector128<float> value)
+    internal static Vector4 FromVector128(Vector128<float> value)
     {
-        var result = default(Vector4);
         unsafe
         {
-            value.StoreUnsafe(ref result.X);
+            return Unsafe.BitCast<Vector128<float>, Vector4>(value);
         }
+    }
 
-        return result;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal readonly Vector128<float> AsVector128()
+    {
+        unsafe
+        {
+            return Unsafe.BitCast<Vector4, Vector128<float>>(this);
+        }
     }
 }
