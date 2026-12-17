@@ -35,12 +35,11 @@ public static partial class Ui
             return false;
         }
 
-        EndBackgroundRun();
         _windowIndex = index;
         ref var window = ref _windows[index];
         window.IsHidden = window.LastFrame == 0 && options.Size == Vector2.Zero;
         window.LastFrame = _frameCount;
-        window.QuadStart = _quads.Count;
+        window.QuadStart = _windowQuads.Count;
         if (_isPressed && _windowUnderMouseId == id)
         {
             _topOrder++;
@@ -141,11 +140,9 @@ public static partial class Ui
         return _windowIndex >= 0 && _windows[_windowIndex].Id == _windowUnderMouseId;
     }
 
-    private static int CopyWindowQuads(
-        ReadOnlySpan<UiQuad> quads,
-        Span<UiQuad> destination,
-        int count)
+    private static int CopyWindowQuads(Span<UiQuad> destination, int count)
     {
+        var quads = _windowQuads.AsSpan();
         var previousOrder = int.MinValue;
         while (true)
         {
@@ -278,8 +275,7 @@ public static partial class Ui
 
     private static void EndWindowQuads(ref UiWindow window)
     {
-        window.QuadCount = window.IsHidden ? 0 : _quads.Count - window.QuadStart;
-        _backgroundStart = _quads.Count;
+        window.QuadCount = window.IsHidden ? 0 : _windowQuads.Count - window.QuadStart;
         _windowIndex = -1;
     }
 

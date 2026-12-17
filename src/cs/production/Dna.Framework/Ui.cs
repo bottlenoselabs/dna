@@ -13,7 +13,6 @@ public static partial class Ui
 
     private const int VerticesPerQuad = 6;
     private const int MaximumClipDepth = 32;
-    private const int MaximumBackgroundRunCount = 64;
     private const long ArgumentsSize = 256;
     private const long QuadsSize = MaximumQuadCount * 48L;
     private const long QuadsOffset = Game.FramesInFlight * ArgumentsSize;
@@ -24,9 +23,8 @@ public static partial class Ui
     private static GpuRenderPipeline _pipeline;
     private static ArrayFixed<ulong> _glyphs;
     private static ArrayFixed<UiRectangle> _clips;
-    private static ArrayFixed<UiQuad> _quads;
-    private static ArrayFixed<UiQuadRun> _backgroundRuns;
-    private static int _backgroundStart;
+    private static ArrayFixed<UiQuad> _screenQuads;
+    private static ArrayFixed<UiQuad> _windowQuads;
     private static Vector2 _screenSize;
     private static float _scale = 1;
     private static long _frameCount;
@@ -72,8 +70,8 @@ public static partial class Ui
         }
 
         _clips = ArrayFixed.Create<UiRectangle>(Memory.Allocator, MaximumClipDepth);
-        _quads = ArrayFixed.Create<UiQuad>(Memory.Allocator, MaximumQuadCount);
-        _backgroundRuns = ArrayFixed.Create<UiQuadRun>(Memory.Allocator, MaximumBackgroundRunCount);
+        _screenQuads = ArrayFixed.Create<UiQuad>(Memory.Allocator, MaximumQuadCount);
+        _windowQuads = ArrayFixed.Create<UiQuad>(Memory.Allocator, MaximumQuadCount);
         _convertsToLinear = colorFormat is GpuFormat.Bgra8Srgb or GpuFormat.Rgba8Srgb;
         _frameCount = 0;
         _isFullLogged = false;
@@ -92,14 +90,14 @@ public static partial class Ui
 
         ShutdownWidgets();
         ShutdownWindows();
-        _backgroundRuns.Destroy();
-        _quads.Destroy();
+        _windowQuads.Destroy();
+        _screenQuads.Destroy();
         _clips.Destroy();
         _glyphs.Destroy();
         _pipeline.Destroy();
         _heap.Destroy();
-        _backgroundRuns = default;
-        _quads = default;
+        _windowQuads = default;
+        _screenQuads = default;
         _clips = default;
         _glyphs = default;
         _pipeline = default;
@@ -114,9 +112,8 @@ public static partial class Ui
         _screenSize = new Vector2(width, height);
         _scale = Math.Max(1, scale);
         _frameCount++;
-        _quads.Clear();
-        _backgroundRuns.Clear();
-        _backgroundStart = 0;
+        _screenQuads.Clear();
+        _windowQuads.Clear();
         _clips.Clear();
         BeginInput();
         BeginWindows();
@@ -200,8 +197,7 @@ public static partial class Ui
 
     public static void Draw(GpuCommands commands)
     {
-        EndBackgroundRun();
-        if (_quads.IsEmpty)
+        if (_screenQuads.IsEmpty && _windowQuads.IsEmpty)
         {
             return;
         }
@@ -209,15 +205,8 @@ public static partial class Ui
         var slot = _frameCount % Game.FramesInFlight;
         var quadsOffset = QuadsOffset + (slot * QuadsSize);
         var destination = _heap.GetSpan<UiQuad>(quadsOffset, MaximumQuadCount);
-        var quads = _quads.AsSpan();
-        var count = 0;
-        foreach (ref readonly var run in _backgroundRuns)
-        {
-            quads.Slice(run.Start, run.Count).CopyTo(destination[count..]);
-            count += run.Count;
-        }
-
-        count = CopyWindowQuads(quads, destination, count);
+        _screenQuads.AsSpan().CopyTo(destination);
+        var count = CopyWindowQuads(destination, _screenQuads.Count);
         var argumentsOffset = slot * ArgumentsSize;
         _heap.Get<UiArguments>(argumentsOffset) = new UiArguments
         {
@@ -228,25 +217,6 @@ public static partial class Ui
         };
         commands.BindPipeline(_pipeline);
         commands.Draw(_heap.GpuAddressAt(argumentsOffset), count * VerticesPerQuad);
-    }
-
-    private static void EndBackgroundRun()
-    {
-        var count = _quads.Count - _backgroundStart;
-        if (count > 0)
-        {
-            var run = new UiQuadRun
-            {
-                Start = _backgroundStart,
-                Count = count
-            };
-            if (!_backgroundRuns.Add(run))
-            {
-                Checks.Fail("The Ui has more than {0} runs of shapes between its windows."u8, MaximumBackgroundRunCount);
-            }
-        }
-
-        _backgroundStart = _quads.Count;
     }
 
     private static void AddQuad(
@@ -270,7 +240,7 @@ public static partial class Ui
             return;
         }
 
-        if (_quads.Count >= MaximumQuadCount)
+        if (_screenQuads.Count + _windowQuads.Count >= MaximumQuadCount)
         {
             if (!_isFullLogged)
             {
@@ -281,8 +251,9 @@ public static partial class Ui
             return;
         }
 
-        _ = _quads.Add(default);
-        ref var quad = ref _quads[_quads.Count - 1];
+        ref var quads = ref _windowIndex >= 0 ? ref _windowQuads : ref _screenQuads;
+        _ = quads.Add(default);
+        ref var quad = ref quads[quads.Count - 1];
         quad.TopLeft = topLeft;
         quad.BottomRight = bottomRight;
         quad.GlyphTopLeft = glyphTopLeft;

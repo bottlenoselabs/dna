@@ -211,6 +211,20 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
+    public void ShapesOutsideOfWindowsAreDrawnUnderThem()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        var insideTheWindow = new Vector2(40, 60);
+        var outsideTheWindow = new Vector2(100, 60);
+
+        var pixels = ShowWindowWithShapeAfterIt();
+
+        Assert.True(IsRed(pixels, outsideTheWindow));
+        Assert.False(IsRed(pixels, insideTheWindow));
+    }
+
+    [Fact]
     public void AFittedWindowIsDrawnFromItsSecondFrame()
     {
         TestGpu.SkipUnlessItDraws();
@@ -417,6 +431,30 @@ public sealed class UiWidgetTests : IDisposable
 
             Ui.EndWindow();
         }
+    }
+
+    private static bool IsRed(uint[] pixels, Vector2 position)
+    {
+        return (pixels[((int)position.Y * Size) + (int)position.X] & 0xFF) > 200;
+    }
+
+    private uint[] ShowWindowWithShapeAfterIt()
+    {
+        Ui.BeginFrame(Size, Size, 1);
+        var options = new UiWindowOptions
+        {
+            Position = new Vector2(10, 10),
+            Size = new Vector2(60, 80)
+        };
+        Assert.True(Ui.BeginWindow("Window"u8, options));
+        Ui.EndWindow();
+        var shape = new UiRectangle
+        {
+            Position = new Vector2(0, 50),
+            Size = new Vector2(Size, 20)
+        };
+        Ui.AddRectangle(shape, new Vector4(1, 0, 0, 1));
+        return DrawAndRead();
     }
 
     private static bool IsWindow(uint[] pixels, Vector2 position)
