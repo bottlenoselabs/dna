@@ -9,6 +9,8 @@ internal struct Planet
     private PlanetPlants _plants;
     private PlanetClimate _climate;
     private PlanetAir _air;
+    private PlanetTotals _totals;
+    private long _carbon;
 
     public ArrayFixed<float> Heights { get; private init; }
 
@@ -30,19 +32,35 @@ internal struct Planet
             _cells = cells,
             _plants = new PlanetPlants(heights, cells, plants),
             _climate = new PlanetClimate(heights, cells, plants),
-            _air = new PlanetAir(heights, cells)
+            _air = new PlanetAir(heights, cells),
+            _totals = MeasureFirst(heights, cells),
+            _carbon = PlanetAir.FirstCarbon
         };
     }
 
     public readonly long StepCount => _climate.StepCount;
 
-    public readonly float AverageTemperature => _climate.AverageTemperature;
+    public readonly float AverageTemperature => _totals.Temperature;
 
-    public readonly float FractionOfIce => _climate.FractionOfIce;
+    public readonly float FractionOfIce => _totals.Ice;
 
-    public readonly float AverageRainPerDay => _air.AverageRainPerDay;
+    public readonly float AverageRainPerDay => _totals.Rain;
 
-    public readonly float FractionOfLandWithPlants => _plants.FractionOfLand;
+    public readonly float FractionOfLandWithPlants => _totals.Land > 0 ? _totals.LandWithPlants / _totals.Land : 0;
+
+    public readonly long Carbon => _carbon;
+
+    public readonly long CarbonInPlants => _totals.CarbonInPlants;
+
+    public readonly long CarbonInAir => _carbon - _totals.CarbonInPlants;
+
+    public readonly float CarbonDioxide => PlanetAir.GetPartsPerMillion(CarbonInAir);
+
+    public readonly float Oxygen => PlanetAir.FirstOxygen + (PlanetAir.FirstCarbonDioxide - CarbonDioxide);
+
+    public readonly float GreenhouseEffect => _climate.GreenhouseEffect;
+
+    public readonly ReadOnlySpan<int> CarbonOfCells => _plants.Carbon.AsSpan();
 
     public readonly Vector3 GetSunDirection(float fractionOfStep)
     {
@@ -66,20 +84,66 @@ internal struct Planet
 
     public int Step(int maximumCount)
     {
-        var count = Math.Min(maximumCount, _climate.StepsLeftInDay);
+        var stepsLeftInDay = _climate.StepsLeftInDay;
+        var count = Math.Min(maximumCount, stepsLeftInDay);
+        var carbonDioxide = CarbonDioxide;
         var plantsJob = default(Job);
         for (var step = 0; step < count; step++)
         {
             var airJob = _air.ScheduleStep(step, _climate, _plants.Cover, plantsJob);
             var climateJob = _climate.ScheduleStep(step, plantsJob);
-            plantsJob = _plants.ScheduleStep(step, _climate, _air, Jobs.Combine(airJob, climateJob));
+            plantsJob = _plants.ScheduleStep(step, _climate, _air, carbonDioxide, Jobs.Combine(airJob, climateJob));
         }
 
-        plantsJob.Wait();
-        var isEndOfDay = _climate.EndRun(count);
-        _air.EndRun(count, isEndOfDay);
-        _plants.EndRun(isEndOfDay);
+        if (count == stepsLeftInDay)
+        {
+            var measure = CreateMeasure(count);
+            _totals = Jobs.ScheduleBatches<PlanetMeasure, PlanetTotals>(measure, PlanetGrid.CellCount, PlanetClimate.CellsPerBatch, plantsJob).TakeResult();
+            _climate.SetCarbonDioxide(CarbonDioxide);
+        }
+        else
+        {
+            plantsJob.Wait();
+        }
+
+        _climate.EndRun(count);
+        _air.EndRun(count);
         return count;
+    }
+
+    private static PlanetTotals MeasureFirst(
+        ArrayFixed<float> heights,
+        in PlanetCells cells)
+    {
+        var totals = default(PlanetTotals);
+        for (var cell = 0; cell < PlanetGrid.CellCount; cell++)
+        {
+            var share = cells.Shares[cell];
+            var height = heights[cell];
+            var seaLevelTemperature = PlanetClimate.GetFirstSeaLevelTemperature(cells.Centers[cell]);
+            totals.Temperature += share * PlanetClimate.GetTemperature(seaLevelTemperature, height);
+            totals.Ice += share * PlanetClimate.GetIce(seaLevelTemperature, height);
+            if (height > 0)
+            {
+                totals.Land += share;
+            }
+        }
+
+        return totals;
+    }
+
+    private readonly PlanetMeasure CreateMeasure(int stepInRun)
+    {
+        return new PlanetMeasure
+        {
+            Shares = _cells.Shares,
+            Heights = Heights,
+            SeaLevelTemperatures = _climate.GetSeaLevelTemperatures(stepInRun),
+            Ice = _climate.IceOfCells,
+            Wetness = _air.Wetness,
+            Cover = _plants.Cover,
+            Carbon = _plants.Carbon
+        };
     }
 
     public void Destroy()

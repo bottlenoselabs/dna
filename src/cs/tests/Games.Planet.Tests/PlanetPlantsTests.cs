@@ -35,6 +35,18 @@ public sealed class PlanetPlantsTests : IDisposable
         Assert.Equal(cover, PlanetPlants.GetCoverThatCanGrow(temperature, rainPerDay, ice), 0.001f);
     }
 
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(100, 0.5f)]
+    [InlineData(300, 0.75f)]
+    [InlineData(-5, 0)]
+    public void PlantsNeedCarbonDioxide(
+        float carbonDioxide,
+        float cover)
+    {
+        Assert.Equal(cover, PlanetPlants.GetCoverThatCarbonDioxideAllows(carbonDioxide), 0.001f);
+    }
+
     [Fact]
     public void PlantsGrowOnLandWhereItsWarmAndWet()
     {

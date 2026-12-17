@@ -52,9 +52,50 @@ for (var step = 0; step < count; step++)
 plantsJob.Wait();
 ```
 
+## Results
+
+A job can give a result, such as a total, a largest value or a count. An `IJobResult<TResult>` works out one batch's result, and merges one batch's result into the job's:
+
+```csharp
+internal readonly struct CarbonCount : IJobResult<long>
+{
+    public ArrayFixed<int> Carbon { get; init; }
+
+    public void Execute(
+        int start,
+        int end,
+        out long result)
+    {
+        ReadOnlySpan<int> carbon = Carbon.AsSpan();
+        result = 0;
+        for (var cell = start; cell < end; cell++)
+        {
+            result += carbon[cell];
+        }
+    }
+
+    public void Merge(
+        ref long result,
+        in long batchResult)
+    {
+        result += batchResult;
+    }
+}
+```
+
+```csharp
+var carbonCount = new CarbonCount { Carbon = carbon };
+var job = Jobs.ScheduleBatches<CarbonCount, long>(carbonCount, carbon.Count, batchSize: 512, after: plantsJob);
+var carbonInPlants = job.TakeResult();
+```
+
+`ScheduleBatches` with a result returns a `JobResult<TResult>`. Its `Job` is what other jobs can wait for, and `TakeResult()` waits, then gives the result and frees its memory: take each job's result once. The batches' results are merged in batch order, by the thread that finishes the last batch. So a sum of floats, which depends on the order of the adding, is the same however many workers there are. The Planet game measures its averages and its carbon this way at the end of each day.
+
+## What a job holds
+
 A job is copied when it's scheduled, so it can be a local. It's unmanaged, at most `Jobs.MaximumJobSize` bytes, and it holds its data with what points to memory, such as an [`ArrayFixed<T>`](05-collections.md). The batches of a job run at the same time, so each writes only its own items, and reads only what no batch writes. Then the results are the same however many workers there are, and a [replay](02-input.md#recording-and-replaying) plays the same on every computer.
 
-Scheduling and waiting make no garbage. At most `Jobs.MaximumJobCount` jobs wait or run at once: when there are more, `Schedule` runs batches itself until one is done.
+Scheduling, waiting and taking results make no garbage. At most `Jobs.MaximumJobCount` jobs wait or run at once: when there are more, `Schedule` runs batches itself until one is done.
 
 ## Workers
 

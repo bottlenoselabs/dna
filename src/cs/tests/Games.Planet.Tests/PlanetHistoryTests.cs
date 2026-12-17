@@ -25,8 +25,8 @@ public sealed class PlanetHistoryTests : IDisposable
     [Fact]
     public void TheHistoryKeepsOneDayAfterAnother()
     {
-        _history.Add(10, 5, 20);
-        _history.Add(11, 6, 21);
+        _history.Add(10, 5, 20, 600);
+        _history.Add(11, 6, 21, 590);
 
         Assert.Equal(2, _history.Temperatures.Count);
         Assert.Equal(10, _history.Temperatures[0]);
@@ -35,6 +35,8 @@ public sealed class PlanetHistoryTests : IDisposable
         Assert.Equal(6, _history.PercentsOfIce[1]);
         Assert.Equal(20, _history.PercentsOfLandWithPlants[0]);
         Assert.Equal(21, _history.PercentsOfLandWithPlants[1]);
+        Assert.Equal(600, _history.CarbonDioxide[0]);
+        Assert.Equal(590, _history.CarbonDioxide[1]);
     }
 
     [Fact]
@@ -43,7 +45,7 @@ public sealed class PlanetHistoryTests : IDisposable
         const int extraDays = 3;
         for (var day = 0; day < PlanetHistory.DayCount + extraDays; day++)
         {
-            _history.Add(day, 0, 0);
+            _history.Add(day, 0, 0, 0);
         }
 
         Assert.Equal(PlanetHistory.DayCount, _history.Temperatures.Count);
@@ -66,6 +68,7 @@ public sealed class PlanetHistoryTests : IDisposable
         Assert.Equal(planet.AverageTemperature, _history.Temperatures.PeekBack());
         Assert.Equal(planet.FractionOfIce * 100, _history.PercentsOfIce.PeekBack());
         Assert.Equal(planet.FractionOfLandWithPlants * 100, _history.PercentsOfLandWithPlants.PeekBack());
+        Assert.Equal(planet.CarbonDioxide, _history.CarbonDioxide.PeekBack());
         planet.Destroy();
     }
 
@@ -74,13 +77,13 @@ public sealed class PlanetHistoryTests : IDisposable
     {
         for (var day = 0; day < PlanetHistory.DayCount; day++)
         {
-            _history.Add(day, 0, 0);
+            _history.Add(day, 0, 0, 0);
         }
 
         var before = GC.GetAllocatedBytesForCurrentThread();
         for (var day = 0; day < 100; day++)
         {
-            _history.Add(day, 0, 0);
+            _history.Add(day, 0, 0, 0);
         }
 
         Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());

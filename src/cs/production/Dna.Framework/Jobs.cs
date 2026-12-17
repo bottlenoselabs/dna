@@ -19,6 +19,7 @@ public static class Jobs
     private static MemoryBlock _slotsBlock;
     private static MemoryBlock _dataBlock;
     private static MemoryBlock _linksBlock;
+    private static MemoryBlock _resultsBlock;
     private static QueueFixed<int> _ready;
     private static ArrayFixed<Thread> _workers;
 
@@ -69,9 +70,10 @@ public static class Jobs
         _slotsBlock = _allocator.Allocate<JobSlot>(MaximumJobCount);
         _dataBlock = _allocator.Allocate(MaximumJobCount * MaximumJobSize);
         _linksBlock = _allocator.Allocate<JobLink>(MaximumJobCount * MaximumDependencyCount);
+        _resultsBlock = _allocator.Allocate<JobResultRecord>(MaximumJobCount);
         _ready = QueueFixed.Create<int>(_allocator, MaximumJobCount);
         _workers = ArrayFixed.Create<Thread>(_allocator, Math.Max(workerCount, 1));
-        if (_stateBlock.IsEmpty || _slotsBlock.IsEmpty || _dataBlock.IsEmpty || _linksBlock.IsEmpty || !_ready.IsAlive || !_workers.IsAlive)
+        if (_stateBlock.IsEmpty || _slotsBlock.IsEmpty || _dataBlock.IsEmpty || _linksBlock.IsEmpty || _resultsBlock.IsEmpty || !_ready.IsAlive || !_workers.IsAlive)
         {
             Shutdown();
             return new Error(ErrorCode.OutOfMemory, "There's no memory left for the jobs."u8);
@@ -92,8 +94,16 @@ public static class Jobs
             links[i].Next = i + 1 < links.Length ? i + 1 : -1;
         }
 
+        _resultsBlock.Bytes.Clear();
+        var results = _resultsBlock.AsSpan<JobResultRecord>();
+        for (var i = 0; i < results.Length; i++)
+        {
+            results[i].NextFree = i + 1 < results.Length ? i + 1 : -1;
+        }
+
         State.FirstFree = 0;
         State.FirstFreeLink = 0;
+        State.FirstFreeResult = 0;
         for (var i = 0; i < workerCount; i++)
         {
             Result<Thread> worker;
@@ -135,8 +145,17 @@ public static class Jobs
             }
         }
 
+        if (!_resultsBlock.IsEmpty)
+        {
+            foreach (ref readonly var result in _resultsBlock.AsSpan<JobResultRecord>())
+            {
+                _allocator.Free(result.BatchResults);
+            }
+        }
+
         _workers.Destroy();
         _ready.Destroy();
+        _allocator.Free(_resultsBlock);
         _allocator.Free(_linksBlock);
         _allocator.Free(_dataBlock);
         _allocator.Free(_slotsBlock);
@@ -144,6 +163,7 @@ public static class Jobs
         _allocator.Destroy();
         _workers = default;
         _ready = default;
+        _resultsBlock = default;
         _linksBlock = default;
         _dataBlock = default;
         _slotsBlock = default;
@@ -158,7 +178,7 @@ public static class Jobs
     {
         unsafe
         {
-            return Add(job, &RunJob<TJob>, 1, 1, after);
+            return Add(job, &RunJob<TJob>, null, 0, 1, 1, after, out _);
         }
     }
 
@@ -177,7 +197,33 @@ public static class Jobs
 
         unsafe
         {
-            return Add(job, &RunBatch<TJob>, itemCount, batchSize, after);
+            return Add(job, &RunBatch<TJob>, null, 0, itemCount, batchSize, after, out _);
+        }
+    }
+
+    public static JobResult<TResult> ScheduleBatches<TJob, TResult>(
+        in TJob job,
+        int itemCount,
+        int batchSize,
+        Job after = default)
+        where TJob : unmanaged, IJobResult<TResult>
+        where TResult : unmanaged
+    {
+        if (itemCount < 0 || batchSize <= 0)
+        {
+            Checks.Fail("A job with a result for {0} items was scheduled in batches of {1}: neither can be less than 0, and batches need at least 1 item."u8, itemCount, batchSize);
+            return default;
+        }
+
+        unsafe
+        {
+            var added = Add(job, &RunBatchWithResult<TJob, TResult>, &MergeBatchResults<TJob, TResult>, sizeof(TResult), itemCount, batchSize, after, out var record);
+            if (record == 0)
+            {
+                return default;
+            }
+
+            return new JobResult<TResult>(added, record, GetResult(record - 1).Generation);
         }
     }
 
@@ -204,7 +250,9 @@ public static class Jobs
         var index = TakeFreeSlot();
         ref var slot = ref GetSlot(index);
         slot.Function = null;
+        slot.Complete = null;
         slot.Data = 0;
+        slot.BatchResults = 0;
         slot.ItemCount = 0;
         slot.BatchSize = 0;
         slot.BatchCount = 0;
@@ -270,14 +318,54 @@ public static class Jobs
         }
     }
 
+    internal static TResult TakeResult<TResult>(
+        int record,
+        int generation)
+        where TResult : unmanaged
+    {
+        if (!IsInitialized || record == 0)
+        {
+            Checks.Fail("A result was taken from a job that wasn't scheduled with one, or after the jobs were shut down."u8);
+            return default;
+        }
+
+        ref var state = ref State;
+        state.Lock.Enter();
+        ref var resultRecord = ref GetResult(record - 1);
+        if (resultRecord.Generation != generation)
+        {
+            state.Lock.Exit();
+            Checks.Fail("A job's result was taken twice."u8);
+            return default;
+        }
+
+        TResult result;
+        unsafe
+        {
+            result = *(TResult*)resultRecord.BatchResults.Address;
+        }
+
+        _allocator.Free(resultRecord.BatchResults);
+        resultRecord.BatchResults = default;
+        resultRecord.Generation++;
+        resultRecord.NextFree = state.FirstFreeResult;
+        state.FirstFreeResult = record - 1;
+        state.Lock.Exit();
+        return result;
+    }
+
     private static Job Add<TJob>(
         in TJob job,
-        delegate*<nint, int, int, void> function,
+        delegate*<nint, nint, int, int, int, void> function,
+        delegate*<nint, nint, int, void> complete,
+        int resultSize,
         int itemCount,
         int batchSize,
-        Job after)
+        Job after,
+        out int record)
         where TJob : unmanaged
     {
+        record = 0;
         if (!IsInitialized)
         {
             Checks.Fail("A job was scheduled before the jobs were initialized."u8);
@@ -290,8 +378,32 @@ public static class Jobs
             return default;
         }
 
+        var batchCount = Math.Max((itemCount + batchSize - 1) / batchSize, 1);
         ref var state = ref State;
         EnterWithFreeSlot();
+        var batchResults = default(MemoryBlock);
+        if (resultSize > 0)
+        {
+            if (state.FirstFreeResult < 0)
+            {
+                state.Lock.Exit();
+                Checks.Fail("A job with a result was scheduled while {0} jobs' results weren't taken yet: take each job's result."u8, MaximumJobCount);
+                return default;
+            }
+
+            batchResults = _allocator.Allocate(batchCount * resultSize);
+            if (batchResults.IsEmpty)
+            {
+                state.Lock.Exit();
+                return default;
+            }
+
+            record = state.FirstFreeResult + 1;
+            ref var resultRecord = ref GetResult(record - 1);
+            state.FirstFreeResult = resultRecord.NextFree;
+            resultRecord.BatchResults = batchResults;
+        }
+
         var index = TakeFreeSlot();
         ref var slot = ref GetSlot(index);
         unsafe
@@ -302,9 +414,15 @@ public static class Jobs
         }
 
         slot.Function = function;
+        slot.Complete = complete;
+        unsafe
+        {
+            slot.BatchResults = (nint)batchResults.Address;
+        }
+
         slot.ItemCount = itemCount;
         slot.BatchSize = batchSize;
-        slot.BatchCount = Math.Max((itemCount + batchSize - 1) / batchSize, 1);
+        slot.BatchCount = batchCount;
         slot.NextBatch = 0;
         slot.UnfinishedBatchCount = slot.BatchCount;
         slot.UnfinishedDependencyCount = 0;
@@ -321,7 +439,6 @@ public static class Jobs
             _ = Interlocked.Increment(ref state.WaitingJobCount);
         }
 
-        var batchCount = slot.BatchCount;
         state.Lock.Exit();
         if (isReady)
         {
@@ -360,11 +477,19 @@ public static class Jobs
         var end = Math.Min(start + slot.BatchSize, slot.ItemCount);
         unsafe
         {
-            slot.Function(slot.Data, start, end);
+            slot.Function(slot.Data, slot.BatchResults, batch, start, end);
         }
 
         if (Interlocked.Decrement(ref slot.UnfinishedBatchCount) == 0)
         {
+            unsafe
+            {
+                if (slot.Complete != null)
+                {
+                    slot.Complete(slot.Data, slot.BatchResults, slot.BatchCount);
+                }
+            }
+
             Finish(index);
         }
 
@@ -545,6 +670,14 @@ public static class Jobs
         }
     }
 
+    private static ref JobResultRecord GetResult(int index)
+    {
+        unsafe
+        {
+            return ref ((JobResultRecord*)_resultsBlock.Address)[index];
+        }
+    }
+
     private static ref JobSlot GetSlot(int index)
     {
         unsafe
@@ -555,6 +688,8 @@ public static class Jobs
 
     private static void RunJob<TJob>(
         nint data,
+        nint batchResults,
+        int batch,
         int start,
         int end)
         where TJob : unmanaged, IJob
@@ -567,6 +702,8 @@ public static class Jobs
 
     private static void RunBatch<TJob>(
         nint data,
+        nint batchResults,
+        int batch,
         int start,
         int end)
         where TJob : unmanaged, IJobBatch
@@ -574,6 +711,38 @@ public static class Jobs
         unsafe
         {
             ((TJob*)data)->Execute(start, end);
+        }
+    }
+
+    private static void RunBatchWithResult<TJob, TResult>(
+        nint data,
+        nint batchResults,
+        int batch,
+        int start,
+        int end)
+        where TJob : unmanaged, IJobResult<TResult>
+        where TResult : unmanaged
+    {
+        unsafe
+        {
+            ((TJob*)data)->Execute(start, end, out ((TResult*)batchResults)[batch]);
+        }
+    }
+
+    private static void MergeBatchResults<TJob, TResult>(
+        nint data,
+        nint batchResults,
+        int batchCount)
+        where TJob : unmanaged, IJobResult<TResult>
+        where TResult : unmanaged
+    {
+        unsafe
+        {
+            var results = (TResult*)batchResults;
+            for (var batch = 1; batch < batchCount; batch++)
+            {
+                ((TJob*)data)->Merge(ref results[0], in results[batch]);
+            }
         }
     }
 }

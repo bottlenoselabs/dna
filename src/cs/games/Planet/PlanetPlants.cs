@@ -12,6 +12,8 @@ internal struct PlanetPlants
     public const float RainForAllCover = 2;
     public const float GrowthPerStep = PlanetClimate.DaysPerStep / DaysToGrow;
     public const float DyingPerStep = PlanetClimate.DaysPerStep / DaysToDie;
+    public const float CarbonOfAllThePlanetCovered = 3e12f;
+    public const float CarbonDioxideForHalfCover = 100;
 
     private const float DaysToGrow = 60;
     private const float DaysToDie = 20;
@@ -19,6 +21,7 @@ internal struct PlanetPlants
     private readonly ArrayFixed<float> _heights;
     private readonly ArrayFixed<float> _shares;
     private readonly ArrayFixed<float> _cover;
+    private readonly ArrayFixed<int> _carbon;
 
     public PlanetPlants(
         ArrayFixed<float> heights,
@@ -28,35 +31,36 @@ internal struct PlanetPlants
         _heights = heights;
         _shares = cells.Shares;
         _cover = cover;
+        _carbon = ArrayFixed.Create<int>(Memory.Allocator, PlanetGrid.CellCount);
+        for (var cell = 0; cell < PlanetGrid.CellCount; cell++)
+        {
+            _ = _carbon.Add(0);
+        }
     }
 
-    public float FractionOfLand { get; private set; }
-
     public readonly ArrayFixed<float> Cover => _cover;
+
+    public readonly ArrayFixed<int> Carbon => _carbon;
 
     public readonly Job ScheduleStep(
         int stepInRun,
         in PlanetClimate climate,
         in PlanetAir air,
+        float carbonDioxide,
         Job after)
     {
         var plantsStep = new PlanetPlantsStep
         {
+            CoverThatCarbonDioxideAllows = GetCoverThatCarbonDioxideAllows(carbonDioxide),
             Heights = _heights,
+            Shares = _shares,
             SeaLevelTemperatures = climate.GetNextSeaLevelTemperatures(stepInRun),
             Ice = climate.IceOfCells,
             Wetness = air.Wetness,
+            Carbon = _carbon,
             Cover = _cover
         };
         return Jobs.ScheduleBatches(plantsStep, PlanetGrid.CellCount, PlanetClimate.CellsPerBatch, after);
-    }
-
-    public void EndRun(bool isEndOfDay)
-    {
-        if (isEndOfDay)
-        {
-            Measure();
-        }
     }
 
     public static ArrayFixed<float> CreateCover()
@@ -72,6 +76,7 @@ internal struct PlanetPlants
 
     public void Destroy()
     {
+        _carbon.Destroy();
         _cover.Destroy();
     }
 
@@ -86,22 +91,9 @@ internal struct PlanetPlants
         return warmth * coolness * water * (1 - ice);
     }
 
-    private void Measure()
+    internal static float GetCoverThatCarbonDioxideAllows(float carbonDioxide)
     {
-        ReadOnlySpan<float> shares = _shares.AsSpan();
-        ReadOnlySpan<float> heights = _heights.AsSpan();
-        ReadOnlySpan<float> cover = _cover.AsSpan();
-        var land = 0f;
-        var covered = 0f;
-        for (var cell = 0; cell < shares.Length; cell++)
-        {
-            if (heights[cell] > 0)
-            {
-                land += shares[cell];
-                covered += shares[cell] * cover[cell];
-            }
-        }
-
-        FractionOfLand = land > 0 ? covered / land : 0;
+        var partsPerMillion = Math.Max(carbonDioxide, 0);
+        return partsPerMillion / (partsPerMillion + CarbonDioxideForHalfCover);
     }
 }

@@ -1,0 +1,15 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Games.Planet;
+
+[AllowCopy]
+internal struct PlanetTotals
+{
+    public float Temperature;
+    public float Ice;
+    public float Rain;
+    public float Land;
+    public float LandWithPlants;
+    public long CarbonInPlants;
+}
