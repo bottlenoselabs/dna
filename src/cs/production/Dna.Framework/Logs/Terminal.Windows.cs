@@ -27,7 +27,7 @@ internal static partial class Terminal
             {
                 fixed (byte* start = utf8)
                 {
-                    _ = WriteWindowsFile(handle, start, (uint)utf8.Length, &written, 0);
+                    _ = Kernel32.WriteFile(handle, start, (uint)utf8.Length, &written, 0);
                 }
 
                 return;
@@ -50,14 +50,6 @@ internal static partial class Terminal
 
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetConsoleMode")]
     private static unsafe partial int GetConsoleMode(nint handle, uint* mode);
-
-    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "WriteFile")]
-    private static unsafe partial int WriteWindowsFile(
-        nint handle,
-        byte* buffer,
-        uint count,
-        uint* written,
-        nint overlapped);
 
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "WriteConsoleW")]
     private static unsafe partial int WriteConsole(

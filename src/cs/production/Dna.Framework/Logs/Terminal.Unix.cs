@@ -19,7 +19,7 @@ internal static partial class Terminal
             {
                 unsafe
                 {
-                    var count = WriteFile(StandardError, start + written, utf8.Length - written);
+                    var count = Unix.Write(StandardError, start + written, utf8.Length - written);
                     if (count <= 0)
                     {
                         return;
@@ -30,10 +30,4 @@ internal static partial class Terminal
             }
         }
     }
-
-    [LibraryImport(NativeLibraries.C, EntryPoint = "write")]
-    private static unsafe partial nint WriteFile(
-        int descriptor,
-        byte* buffer,
-        nint count);
 }

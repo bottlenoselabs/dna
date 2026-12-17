@@ -130,7 +130,7 @@ public readonly partial struct Thread
     {
         if (OperatingSystem.IsWindows())
         {
-            return GetCurrentIdOnWindows();
+            return Kernel32.GetCurrentThreadId();
         }
 
         if (OperatingSystem.IsMacOS())

@@ -34,8 +34,8 @@ internal static partial class FolderWatcher
         }
 
         var isArm64 = RuntimeInformation.ProcessArchitecture == Architecture.Arm64;
-        _changes = (int)SystemCall(isArm64 ? CreateChangeQueueCallOnArm64 : CreateChangeQueueCallOnX64, CloseOnExecFlag);
-        _stop = _changes < 0 ? -1 : (int)SystemCall(isArm64 ? CreateEventCounterCallOnArm64 : CreateEventCounterCallOnX64, 0, CloseOnExecFlag);
+        _changes = (int)Linux.SystemCall(isArm64 ? CreateChangeQueueCallOnArm64 : CreateChangeQueueCallOnX64, CloseOnExecFlag);
+        _stop = _changes < 0 ? -1 : (int)Linux.SystemCall(isArm64 ? CreateEventCounterCallOnArm64 : CreateEventCounterCallOnX64, 0, CloseOnExecFlag);
         var watch = -1L;
         if (_stop >= 0)
         {
@@ -43,7 +43,7 @@ internal static partial class FolderWatcher
             {
                 unsafe
                 {
-                    watch = SystemCall(
+                    watch = Linux.SystemCall(
                         isArm64 ? AddWatchCallOnArm64 : AddWatchCallOnX64,
                         _changes,
                         (long)pathBytes,
@@ -67,7 +67,7 @@ internal static partial class FolderWatcher
         ulong one = 1;
         unsafe
         {
-            _ = WriteDescriptor(_stop, &one, sizeof(ulong));
+            _ = Unix.Write(_stop, (byte*)&one, sizeof(ulong));
         }
     }
 
@@ -127,32 +127,16 @@ internal static partial class FolderWatcher
     {
         if (_changes >= 0)
         {
-            _ = CloseLinuxDescriptor(_changes);
+            _ = Unix.Close(_changes);
             _changes = -1;
         }
 
         if (_stop >= 0)
         {
-            _ = CloseLinuxDescriptor(_stop);
+            _ = Unix.Close(_stop);
             _stop = -1;
         }
     }
-
-    [LibraryImport(NativeLibraries.C, EntryPoint = "syscall")]
-    private static safe partial long SystemCall(long call, long first);
-
-    [LibraryImport(NativeLibraries.C, EntryPoint = "syscall")]
-    private static safe partial long SystemCall(
-        long call,
-        long first,
-        long second);
-
-    [LibraryImport(NativeLibraries.C, EntryPoint = "syscall")]
-    private static safe partial long SystemCall(
-        long call,
-        long first,
-        long second,
-        long third);
 
     [LibraryImport(NativeLibraries.C, EntryPoint = "poll")]
     private static unsafe partial int Poll(
@@ -165,13 +149,4 @@ internal static partial class FolderWatcher
         int descriptor,
         void* buffer,
         nuint count);
-
-    [LibraryImport(NativeLibraries.C, EntryPoint = "write")]
-    private static unsafe partial nint WriteDescriptor(
-        int descriptor,
-        void* buffer,
-        nuint count);
-
-    [LibraryImport(NativeLibraries.C, EntryPoint = "close")]
-    private static safe partial int CloseLinuxDescriptor(int descriptor);
 }

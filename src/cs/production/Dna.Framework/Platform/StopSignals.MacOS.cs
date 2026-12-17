@@ -12,10 +12,6 @@ internal static partial class StopSignals
     private const nint DefaultAction = 0;
     private const nint IgnoreAction = 1;
     private const short SignalFilter = -6;
-    private const short UserFilter = -10;
-    private const ushort AddFlag = 0x1;
-    private const ushort ClearFlag = 0x20;
-    private const uint TriggerNote = 0x01000000;
     private const nuint ShutdownEvent = 1;
 
     private static int _queue = -1;
@@ -26,17 +22,17 @@ internal static partial class StopSignals
     [SupportedOSPlatform("macos")]
     private static Result InitializeOnMacOS()
     {
-        _queue = CreateQueue();
+        _queue = KernelQueue.Create();
         if (_queue < 0)
         {
             return new Error(ErrorCode.NativeFunctionFailed, "A kqueue to catch Ctrl+C and SIGTERM couldn't be made."u8);
         }
 
         Span<QueueEvent> changes = stackalloc QueueEvent[3];
-        changes[0] = CreateEvent(InterruptSignal, SignalFilter, AddFlag, 0);
-        changes[1] = CreateEvent(TerminateSignal, SignalFilter, AddFlag, 0);
-        changes[2] = CreateEvent(ShutdownEvent, UserFilter, AddFlag | ClearFlag, 0);
-        if (!ChangeQueue(changes))
+        changes[0] = KernelQueue.CreateEvent(InterruptSignal, SignalFilter, KernelQueue.AddFlag, 0);
+        changes[1] = KernelQueue.CreateEvent(TerminateSignal, SignalFilter, KernelQueue.AddFlag, 0);
+        changes[2] = KernelQueue.CreateEvent(ShutdownEvent, KernelQueue.UserFilter, KernelQueue.AddFlag | KernelQueue.ClearFlag, 0);
+        if (!KernelQueue.Change(_queue, changes))
         {
             CloseQueue();
             return new Error(ErrorCode.NativeFunctionFailed, "A kqueue couldn't be told to watch Ctrl+C and SIGTERM."u8);
@@ -61,8 +57,8 @@ internal static partial class StopSignals
         RestoreAction(InterruptSignal, _interruptAction);
         RestoreAction(TerminateSignal, _terminateAction);
         Span<QueueEvent> changes = stackalloc QueueEvent[1];
-        changes[0] = CreateEvent(ShutdownEvent, UserFilter, 0, TriggerNote);
-        _ = ChangeQueue(changes);
+        changes[0] = KernelQueue.CreateEvent(ShutdownEvent, KernelQueue.UserFilter, 0, KernelQueue.TriggerNote);
+        _ = KernelQueue.Change(_queue, changes);
         _watcher.Join();
         _watcher = default;
         CloseQueue();
@@ -70,20 +66,16 @@ internal static partial class StopSignals
 
     private static void WatchOnMacOS()
     {
-        QueueEvent caught;
         while (true)
         {
-            unsafe
+            if (!KernelQueue.WaitForEvent(_queue, out var caught))
             {
-                if (WaitForEvents(_queue, null, 0, &caught, 1, 0) < 0)
-                {
-                    _ = SetAction(InterruptSignal, DefaultAction);
-                    _ = SetAction(TerminateSignal, DefaultAction);
-                    return;
-                }
+                _ = SetAction(InterruptSignal, DefaultAction);
+                _ = SetAction(TerminateSignal, DefaultAction);
+                return;
             }
 
-            if (caught.Filter == UserFilter)
+            if (caught.Filter == KernelQueue.UserFilter)
             {
                 return;
             }
@@ -96,37 +88,11 @@ internal static partial class StopSignals
         }
     }
 
-    private static QueueEvent CreateEvent(
-        nuint identifier,
-        short filter,
-        ushort flags,
-        uint filterFlags)
-    {
-        return new QueueEvent
-        {
-            Identifier = identifier,
-            Filter = filter,
-            Flags = flags,
-            FilterFlags = filterFlags
-        };
-    }
-
-    private static bool ChangeQueue(Span<QueueEvent> changes)
-    {
-        fixed (QueueEvent* start = changes)
-        {
-            unsafe
-            {
-                return WaitForEvents(_queue, start, changes.Length, null, 0, 0) >= 0;
-            }
-        }
-    }
-
     private static void CloseQueue()
     {
         if (_queue >= 0)
         {
-            _ = Close(_queue);
+            _ = Unix.Close(_queue);
             _queue = -1;
         }
     }
@@ -154,24 +120,9 @@ internal static partial class StopSignals
         }
     }
 
-    [LibraryImport(NativeLibraries.C, EntryPoint = "kqueue")]
-    private static safe partial int CreateQueue();
-
-    [LibraryImport(NativeLibraries.C, EntryPoint = "kevent")]
-    private static unsafe partial int WaitForEvents(
-        int queue,
-        QueueEvent* changes,
-        int changeCount,
-        QueueEvent* events,
-        int eventCount,
-        nint timeout);
-
     [LibraryImport(NativeLibraries.C, EntryPoint = "sigaction")]
     private static unsafe partial int ChangeAction(
         int signal,
         SignalAction* action,
         SignalAction* previous);
-
-    [LibraryImport(NativeLibraries.C, EntryPoint = "close")]
-    private static safe partial int Close(int descriptor);
 }

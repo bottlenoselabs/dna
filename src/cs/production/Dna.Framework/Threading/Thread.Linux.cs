@@ -11,11 +11,8 @@ public readonly partial struct Thread
     private static int GetCurrentIdOnLinux()
     {
         var call = RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? GetThreadIdCallOnArm64 : GetThreadIdCallOnX64;
-        return (int)SystemCallOnLinux(call);
+        return (int)Linux.SystemCall(call);
     }
-
-    [LibraryImport(NativeLibraries.C, EntryPoint = "syscall")]
-    private static safe partial long SystemCallOnLinux(long call);
 
     [LibraryImport(NativeLibraries.C, EntryPoint = "getpid")]
     private static safe partial int GetProcessIdOnLinux();

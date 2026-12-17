@@ -64,7 +64,7 @@ public static partial class Files
         {
             unsafe
             {
-                return OpenFile(pathBytes, ReadOnlyFlag);
+                return Unix.Open(pathBytes, ReadOnlyFlag);
             }
         }
     }
@@ -117,7 +117,7 @@ public static partial class Files
             {
                 unsafe
                 {
-                    var count = WriteFile((int)file, start + length, bytes.Length - length);
+                    var count = Unix.Write((int)file, start + length, bytes.Length - length);
                     if (count <= 0)
                     {
                         return false;
@@ -134,18 +134,13 @@ public static partial class Files
     [UnsupportedOSPlatform("windows")]
     private static void CloseOnUnix(nint file)
     {
-        _ = CloseFile((int)file);
+        _ = Unix.Close((int)file);
     }
 
     [LibraryImport(NativeLibraries.C, EntryPoint = "creat")]
     private static unsafe partial int CreateFile(
         byte* path,
         int mode);
-
-    [LibraryImport(NativeLibraries.C, EntryPoint = "open")]
-    private static unsafe partial int OpenFile(
-        byte* path,
-        int flags);
 
     [LibraryImport(NativeLibraries.C, EntryPoint = "lseek")]
     private static safe partial long Seek(
@@ -160,12 +155,6 @@ public static partial class Files
         nint count,
         long offset);
 
-    [LibraryImport(NativeLibraries.C, EntryPoint = "write")]
-    private static unsafe partial nint WriteFile(
-        int descriptor,
-        byte* buffer,
-        nint count);
-
     [LibraryImport(NativeLibraries.C, EntryPoint = "mkdir")]
     private static unsafe partial int MakeFolder(
         byte* path,
@@ -176,7 +165,4 @@ public static partial class Files
 
     [LibraryImport(NativeLibraries.C, EntryPoint = "closedir")]
     private static safe partial int CloseFolder(nint folder);
-
-    [LibraryImport(NativeLibraries.C, EntryPoint = "close")]
-    private static safe partial int CloseFile(int descriptor);
 }
