@@ -94,11 +94,19 @@ internal static class Cooker
         RemoveStaleFiles(cookedFolder, cookedPaths);
         if (cookedCount > 0)
         {
-            File.WriteAllText(Path.Combine(cookedFolder, ChangesFileName), DateTime.UtcNow.Ticks.ToString(CultureInfo.InvariantCulture));
+            WriteChanges(cookedFolder);
             Console.WriteLine($"assetyard: Cooked {cookedCount} {(cookedCount == 1 ? "asset" : "assets")} in {rawFolder} for {options.GpuApi}.");
         }
 
         return isCooked;
+    }
+
+    private static void WriteChanges(string cookedFolder)
+    {
+        var changesPath = Path.Combine(cookedFolder, ChangesFileName);
+        var writingPath = changesPath + ".writing";
+        File.WriteAllText(writingPath, DateTime.UtcNow.Ticks.ToString(CultureInfo.InvariantCulture));
+        File.Move(writingPath, changesPath, true);
     }
 
     private static bool IsUpToDate(

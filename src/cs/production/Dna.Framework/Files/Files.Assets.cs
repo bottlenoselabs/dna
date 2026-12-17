@@ -41,7 +41,7 @@ public static partial class Files
         return length;
     }
 
-    private static int ReadCookedAssetsFolder(Span<byte> destination)
+    internal static int ReadCookedAssetsFolder(Span<byte> destination)
     {
         var opened = OpenWithoutLog(FileFolder.Game, CookedAssetsFileName);
         if (opened.IsError)

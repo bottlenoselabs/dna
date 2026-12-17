@@ -42,6 +42,30 @@ public sealed class GpuShaderReloadTests : IDisposable
     }
 
     [Fact]
+    public void ABeganFrameReloadsAShaderWhenTheCookedFolderChanges()
+    {
+        InitializeOrSkip();
+        var pipeline = CreatePipeline(Read("Triangle"));
+        var reloadedCount = GpuShaderReloads.ReloadedCount;
+        Assert.True(FolderChanges.IsStarted);
+        var picture = Read("Picture");
+        System.IO.File.WriteAllBytes(CookedPath, picture.Length > 0 ? picture : "changed"u8.ToArray());
+        var changesPath = Path.Combine(Shaders.CookedFolder, ".cooked");
+        System.IO.File.WriteAllText(changesPath + ".writing", "test");
+        System.IO.File.Move(changesPath + ".writing", changesPath, true);
+
+        var start = System.Diagnostics.Stopwatch.GetTimestamp();
+        while (GpuShaderReloads.ReloadedCount == reloadedCount && System.Diagnostics.Stopwatch.GetElapsedTime(start) < TimeSpan.FromSeconds(5))
+        {
+            GpuShaderReloads.Poll();
+            System.Threading.Thread.Sleep(10);
+        }
+
+        Assert.Equal(reloadedCount + 1, GpuShaderReloads.ReloadedCount);
+        Assert.True(pipeline.IsAlive);
+    }
+
+    [Fact]
     public void AShaderThatDoesntChangeIsntReloaded()
     {
         InitializeOrSkip();

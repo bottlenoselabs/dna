@@ -1,32 +1,23 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-using System.Diagnostics;
-
 namespace bottlenoselabs.Dna.Framework;
 
 internal static class GpuShaderReloads
 {
-    private const double PollMilliseconds = 250;
-
     private static ArrayDynamic<GpuShaderReload> _reloads;
     private static bool _isEnabled;
-    private static long _polledAt;
-    private static ulong _changesHash;
 
     public static int ReloadedCount { get; private set; }
-
-    internal static ReadOnlySpan<byte> ChangesPath => ".cooked"u8;
 
     public static void Initialize()
     {
         _isEnabled = Files.HasCookedAssetsFolder();
-        _changesHash = _isEnabled ? ReadChangesHash() : 0;
-        _polledAt = Stopwatch.GetTimestamp();
     }
 
     public static void Shutdown()
     {
+        FolderChanges.Stop();
         if (_reloads.IsAlive)
         {
             foreach (ref var reload in _reloads.AsSpan())
@@ -67,20 +58,10 @@ internal static class GpuShaderReloads
 
     public static void Poll()
     {
-        if (!_isEnabled || !_reloads.IsAlive || _reloads.IsEmpty || Stopwatch.GetElapsedTime(_polledAt).TotalMilliseconds < PollMilliseconds)
+        if (FolderChanges.TakeIsChanged())
         {
-            return;
+            Reload();
         }
-
-        _polledAt = Stopwatch.GetTimestamp();
-        var changesHash = ReadChangesHash();
-        if (changesHash == _changesHash)
-        {
-            return;
-        }
-
-        _changesHash = changesHash;
-        Reload();
     }
 
     public static void Reload()
@@ -150,7 +131,7 @@ internal static class GpuShaderReloads
         ReadOnlySpan<byte> secondEntryPoint)
     {
         var path = shader.Path;
-        if (!_isEnabled || path.IsEmpty)
+        if (!_isEnabled || path.IsEmpty || !StartWatching())
         {
             return;
         }
@@ -177,6 +158,26 @@ internal static class GpuShaderReloads
         {
             Memory.Allocator.Free(texts);
         }
+    }
+
+    private static bool StartWatching()
+    {
+        if (FolderChanges.IsStarted)
+        {
+            return true;
+        }
+
+        Span<byte> folder = stackalloc byte[Files.MaximumPathLength];
+        var folderLength = Files.ReadCookedAssetsFolder(folder);
+        var started = folderLength > 0 ? FolderChanges.Start(folder[..folderLength]) : new Error(ErrorCode.FileMissing, "The cooked assets' folder isn't named."u8);
+        if (started.IsError)
+        {
+            _isEnabled = false;
+            Log.Warning("Shaders won't be reloaded when they're cooked again: {0}"u8, started.Error);
+            return false;
+        }
+
+        return true;
     }
 
     private static bool IsAlive(in GpuShaderReload reload)
@@ -225,20 +226,5 @@ internal static class GpuShaderReloads
         GpuDevice.Replace(GpuDevice.ComputePipelines, reload.ComputePipeline, state, out var old);
         GpuBackend.DestroyComputePipeline(old);
         return Result.Success;
-    }
-
-    private static ulong ReadChangesHash()
-    {
-        var opened = Files.OpenWithoutLog(FileFolder.Assets, ChangesPath);
-        if (opened.IsError)
-        {
-            return 0;
-        }
-
-        Span<byte> text = stackalloc byte[64];
-        var reader = opened.Value;
-        var read = reader.Read(text, 0);
-        reader.Close();
-        return read.IsError ? 0 : StringUtf8.GetHash(text[..read.Value]);
     }
 }
