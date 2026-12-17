@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/benchmarks/">
+    <Project Path="benchmarks/Maths/Benchmarks.Maths.csproj" />
+  </Folder>
   <Folder Name="/examples/">
     <Project Path="examples/Cubes/Examples.Cubes.csproj" />
     <Project Path="examples/Particles/Examples.Particles.csproj" />

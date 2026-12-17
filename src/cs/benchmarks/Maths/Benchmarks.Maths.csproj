@@ -1,0 +1,12 @@
+<Project>
+
+  <Import Project="../../build/Game/Sdk.props" />
+
+  <PropertyGroup>
+    <RootNamespace>bottlenoselabs.Dna.Benchmarks.Maths</RootNamespace>
+    <IsEnabledGameCodeRules>false</IsEnabledGameCodeRules>
+  </PropertyGroup>
+
+  <Import Project="../../build/Game/Sdk.targets" />
+
+</Project>

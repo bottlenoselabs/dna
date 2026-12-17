@@ -38,7 +38,7 @@ src/cs/
       Logs/                  The log. See docs/logging.md
       Diagnostics/           Checks, and the attribute that allows copying a large struct
       Annotations/           The attribute that marks the public API
-      Maths.cs               Math functions that give the same bits on every platform. See docs/maths.md
+      Maths.cs, Maths/       Math functions, vectors, quaternions and matrices that give the same bits on every platform. See docs/maths.md
       Platform.cs, Platform/ Windows, and the operating system's other services
         Apple/               macOS: Objective-C's runtime and AppKit, called from C# with objc_msgSend, and kqueue
         Linux/               Linux: its system calls, by number
@@ -51,6 +51,7 @@ src/cs/
     Dna.Framework.Generators/  The source generator for memory call sites
     Dna.Analyzers/           DNA's rules, a folder for each, such as DnaGame0001/ and DnaReadability0001/
     Dna.Analyzers.CodeFixes/ Their fixes, for editors and `dotnet format`
+  benchmarks/Maths/          Times DNA's vectors and matrices against System.Numerics. See docs/maths.md
   examples/Cubes/            Two cubes in 3D, where the near one hides the far one
   examples/Particles/        100,000 particles that the GPU moves and draws
   examples/Sprite/           A picture that moves with the keyboard
@@ -68,7 +69,7 @@ A part of DNA gets a project of its own when something can be used without it. D
 
 There are no packages. Every project in `src/cs` gets `build/Dna.props` and `build/Dna.targets` through `src/cs/Directory.Build.props` and `src/cs/Directory.Build.targets`, and references the other projects it needs by path. Test projects, those named `*.Tests`, also get the test settings, through `src/cs/tests/Directory.Build.props`.
 
-A game imports `build/Game/Sdk.props` at the top of its project file and `build/Game/Sdk.targets` at the bottom, as `examples/Triangle` does. They wrap `Microsoft.NET.Sdk`, reference DNA Framework, and turn on the game code rules. `Directory.Build.props` and `Directory.Build.targets` in `examples/` and `games/` stop the games from getting the settings twice.
+A game imports `build/Game/Sdk.props` at the top of its project file and `build/Game/Sdk.targets` at the bottom, as `examples/Triangle` does. They wrap `Microsoft.NET.Sdk`, reference DNA Framework, and turn on the game code rules. The `Directory.Build.props` and `Directory.Build.targets` in `examples/`, `games/` and `benchmarks/` stop their projects from getting the settings twice.
 
 A game and DNA Framework can also be built with [Zero C#](https://onurgumus.github.io/zero-csharp/), from the same project files, with `-p:IsZeroCSharp=true`. They then wrap `ZeroCSharp.Sdk`, whose version is in the repository's `global.json`, in place of `Microsoft.NET.Sdk`, and the build goes to `artifacts/zero-cs`. `build/ZeroCSharp` has what Zero C# needs on top: .NET's implicit usings, which Zero C# turns off, stand-ins for attributes of .NET that Zero C# doesn't have, and in `Framework/` stand-ins that only DNA Framework uses: `Debugger`, which asks the operating system whether a native debugger is attached, and `AppContext`, which has no switches. .NET functions that Zero C#'s types lack are added to them with extension blocks, so a game calls them the same way: `float.Lerp` and `Rune.DecodeFromUtf8`. They give the same results as .NET's, to the bit: `float.Lerp` rounds once, as .NET's does with a fused multiply-add. In `Windows/`, a game for Windows gets `fabsf`, the C function that Zero C#'s `Math.Abs(float)` calls and Windows' C library doesn't have. Without it, the linker takes `fabsf` from Visual Studio's C++ library, if it finds one, and fails. Each stand-in is compiled only for Zero C#. Zero C#'s SDK doesn't pass `InterceptorsNamespaces` to bflat, so `ZeroCSharp.targets` gives it DNA's namespace as a compiler feature, for the interceptors that count memory by call site. Checks are turned on or off with Zero C#'s `--feature` instead, from `IsEnabledChecks`. CA1305 is off for Zero C# only, because .NET's analyzer for it crashes on Zero C#'s library. This is work in progress: DNA Framework and the Triangle example build with Zero C# on macOS. On Windows with Vulkan, so do the other examples and the Planet game. CI doesn't build with Zero C#, because it has no Mac and its Windows runners have no Vulkan driver: test it on a Mac before you push, as [below](#on-a-mac). Zero C# can't run the tests, so they run with .NET only.
 

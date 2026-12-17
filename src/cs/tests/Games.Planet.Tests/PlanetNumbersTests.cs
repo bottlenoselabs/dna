@@ -75,7 +75,7 @@ public sealed class PlanetNumbersTests : IDisposable
         Assert.Equal("PAUSED", PlanetTextReader.ReadRow(_text, 2));
     }
 
-    private void WriteAgain(in GameClock clock, System.Numerics.Vector3 lookingAt)
+    private void WriteAgain(in GameClock clock, Vector3 lookingAt)
     {
         _text.Clear();
         _numbers.Write(
