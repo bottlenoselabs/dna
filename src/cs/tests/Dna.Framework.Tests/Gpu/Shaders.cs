@@ -11,6 +11,8 @@ internal static class Shaders
 
     public static GpuShader Numbers => Read(nameof(Numbers));
 
+    public static GpuShader DepthPicture => Read(nameof(DepthPicture));
+
     public static GpuShader Picture => Read(nameof(Picture));
 
     public static GpuShader Triangle => Read(nameof(Triangle));

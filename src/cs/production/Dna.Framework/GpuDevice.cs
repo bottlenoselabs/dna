@@ -113,7 +113,7 @@ public static class GpuDevice
     {
         if (options.Format == GpuFormat.Depth32Float)
         {
-            return new Error(ErrorCode.NotSupported, "Make a depth texture with CreateRenderTexture: it's only for drawing to."u8);
+            return new Error(ErrorCode.NotSupported, "Make a depth texture with CreateRenderTexture."u8);
         }
 
         if (options.IsWrittenByShaders && options.Format != GpuFormat.Rgba8Unorm)

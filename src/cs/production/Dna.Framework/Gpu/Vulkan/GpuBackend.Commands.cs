@@ -78,7 +78,7 @@ internal static partial class GpuBackend
             ImageView = state.HasDepth ? renderPass.DepthTarget.State.View : 0,
             ImageLayout = GeneralLayout,
             LoadOp = LoadClear,
-            StoreOp = StoreDontCare,
+            StoreOp = renderPass.IsDepthKept ? StoreStore : StoreDontCare,
             ClearValue = new Vector4(renderPass.ClearDepth, 0, 0, 0)
         };
         var area = new VkRect2D
