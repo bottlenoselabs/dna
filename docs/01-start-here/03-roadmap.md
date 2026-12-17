@@ -5,11 +5,12 @@ What we plan to work on, in order. There are no dates, and the order can change.
 ## Now
 
 - **Ui.** DNA's own immediate-mode UI, with ImGui's ideas, in C#, for tools such as a debug menu, and later for a game's own menus and HUD. Today it has windows, text, buttons, checkboxes, sliders, collapsing headers and line plots. See [Ui](../02-making-a-game/10-ui.md).
+- **Jobs.** Work that runs on all of the CPU's cores, with workers that sleep when there's none. The Planet's climate steps its cells with them. Next come jobs that wait for more than one other, and fibers underneath, so a job can wait for another without holding up its thread. See [Jobs](../02-making-a-game/11-jobs.md).
 - **A game: a miniature planet.** Its air, climate, plants and animals keep each other going. It's in `src/cs/games/Planet`, and shows what DNA needs next. Today it has land, sea, day and night, seasons with ice and snow, and a window with its numbers, graphs of its last two years, and a view of temperature (T). Next come plants and air, then animals.
 
 ## Next
 
-1. **The engine.** An entity component system (ECS), jobs that run on all of the CPU's cores, and the rest of DNA Engine, which is in [bottlenoselabs/sdk](https://github.com/bottlenoselabs/sdk) for now.
+1. **The engine.** An entity component system (ECS) on top of the jobs, and the rest of DNA Engine, which is in [bottlenoselabs/sdk](https://github.com/bottlenoselabs/sdk) for now.
 2. **Assets.** [Assetyard](../02-making-a-game/09-assets.md) cooks shaders today, and a game reloads them while it runs. Next a published game gets its assets in its executable, and fonts, pictures and models are cooked from bottlenoselabs/sdk's cookers. Assets are named by their [paths](../02-making-a-game/06-files.md), the same on every operating system.
 
 ## Later

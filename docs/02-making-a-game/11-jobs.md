@@ -1,0 +1,49 @@
+# Jobs
+
+`Jobs` runs work on all of the CPU's cores. A job is a struct with the data it needs and the code that uses it. `Jobs.Schedule` gives it to the workers, threads that `Game.Run` starts, and returns a `Job` to wait for:
+
+```csharp
+internal readonly struct CoolingStep : IJobForEach
+{
+    public ArrayFixed<float> Temperatures { get; init; }
+
+    public ArrayFixed<float> NextTemperatures { get; init; }
+
+    public void Execute(
+        int start,
+        int end)
+    {
+        ReadOnlySpan<float> temperatures = Temperatures.AsSpan();
+        var nextTemperatures = NextTemperatures.AsSpan();
+        for (var cell = start; cell < end; cell++)
+        {
+            nextTemperatures[cell] = temperatures[cell] * 0.99f;
+        }
+    }
+}
+```
+
+```csharp
+var coolingStep = new CoolingStep
+{
+    Temperatures = temperatures,
+    NextTemperatures = nextTemperatures
+};
+var job = Jobs.ScheduleForEach(coolingStep, temperatures.Count, batchSize: 1024);
+job.Wait();
+```
+
+- **`IJob`** has `Execute()`, which runs once. Schedule it with `Jobs.Schedule`.
+- **`IJobForEach`** has `Execute(start, end)`, for the items from `start` up to `end`. `Jobs.ScheduleForEach` splits the items into batches of `batchSize`, and the workers take them as they're free. Get the spans once at the start of a batch, as above: a loop over a span is much faster than one that looks each item up.
+- **`after:`** makes a job wait for another before it starts: `Jobs.Schedule(second, after: first)`.
+- **`job.Wait()`** returns when the job is done. While it waits, the thread runs other jobs' batches, so a game that waits still does its share. `job.IsDone` tells without waiting.
+
+A job is copied when it's scheduled, so it can be a local. It's unmanaged, at most `Jobs.MaximumJobSize` bytes, and it holds its data with what points to memory, such as an [`ArrayFixed<T>`](05-collections.md). The batches of a job run at the same time, so each writes only its own items, and reads only what no batch writes. Then the results are the same however many workers there are, and a [replay](02-input.md#recording-and-replaying) plays the same on every computer.
+
+Scheduling and waiting make no garbage. At most `Jobs.MaximumJobCount` jobs wait or run at once: when there are more, `Schedule` runs batches itself until one is done.
+
+## Workers
+
+There's a worker for each of the CPU's logical processors but one, because the game's own thread runs jobs too while it waits. `Jobs.WorkerCount` says how many. A worker with nothing to do sleeps until a job is scheduled, so it uses none of the computer's time.
+
+`Game.Run` initializes the jobs and shuts them down. Their memory comes from the memory's jobs budget, `MemoryOptions.JobsBudget`. A test that doesn't run a game initializes them itself, after the memory, with `Jobs.Initialize()`, or `Jobs.Initialize(0)` to run every job on the thread that waits for it.

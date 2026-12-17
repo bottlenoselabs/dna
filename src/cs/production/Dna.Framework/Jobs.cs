@@ -1,0 +1,409 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Framework;
+
+[PublicAPI]
+public static class Jobs
+{
+    public const int MaximumJobCount = 1024;
+    public const int MaximumJobSize = 256;
+    public const int MaximumWorkerCount = 63;
+
+    private static MemoryAllocator _allocator;
+    private static MemoryBlock _stateBlock;
+    private static MemoryBlock _slotsBlock;
+    private static MemoryBlock _dataBlock;
+    private static QueueFixed<int> _ready;
+    private static ArrayFixed<Thread> _workers;
+
+    public static bool IsInitialized => _ready.IsAlive;
+
+    public static int WorkerCount => IsInitialized ? _workers.Count : 0;
+
+    public static int DefaultWorkerCount => Math.Clamp(CpuInfo.Current.LogicalProcessorCount - 1, 0, MaximumWorkerCount);
+
+    internal static int SleepingWorkerCount => IsInitialized ? Volatile.Read(ref State.SleepingCount) : 0;
+
+    private static ref JobsState State
+    {
+        get
+        {
+            unsafe
+            {
+                return ref *(JobsState*)_stateBlock.Address;
+            }
+        }
+    }
+
+    public static Result Initialize()
+    {
+        return Initialize(DefaultWorkerCount);
+    }
+
+    public static Result Initialize(int workerCount)
+    {
+        if (IsInitialized)
+        {
+            Checks.Fail("The jobs are already initialized: shut them down before initializing them again."u8);
+            return Result.Success;
+        }
+
+        if (!Memory.IsInitialized)
+        {
+            return new Error(ErrorCode.NotInitialized, "Initialize the memory before the jobs."u8);
+        }
+
+        if (workerCount is < 0 or > MaximumWorkerCount)
+        {
+            return Error.Create(ErrorCode.OutOfRange, "The jobs can have from 0 to {0} workers, and {1} were asked for."u8, MaximumWorkerCount, workerCount);
+        }
+
+        _allocator = Memory.CreateAllocator(Memory.JobsBudget, "Jobs"u8);
+        _stateBlock = _allocator.Allocate<JobsState>(1);
+        _slotsBlock = _allocator.Allocate<JobSlot>(MaximumJobCount);
+        _dataBlock = _allocator.Allocate(MaximumJobCount * MaximumJobSize);
+        _ready = QueueFixed.Create<int>(_allocator, MaximumJobCount);
+        _workers = ArrayFixed.Create<Thread>(_allocator, Math.Max(workerCount, 1));
+        if (_stateBlock.IsEmpty || _slotsBlock.IsEmpty || _dataBlock.IsEmpty || !_ready.IsAlive || !_workers.IsAlive)
+        {
+            Shutdown();
+            return new Error(ErrorCode.OutOfMemory, "There's no memory left for the jobs."u8);
+        }
+
+        _stateBlock.Bytes.Clear();
+        _slotsBlock.Bytes.Clear();
+        var slots = _slotsBlock.AsSpan<JobSlot>();
+        for (var i = 0; i < slots.Length; i++)
+        {
+            slots[i].FirstDependent = -1;
+            slots[i].NextFree = i + 1 < slots.Length ? i + 1 : -1;
+        }
+
+        State.FirstFree = 0;
+        for (var i = 0; i < workerCount; i++)
+        {
+            Result<Thread> worker;
+            unsafe
+            {
+                worker = Thread.Start(&RunWorker);
+            }
+
+            if (worker.IsError)
+            {
+                Shutdown();
+                return worker.Error;
+            }
+
+            _ = _workers.Add(worker.Value);
+        }
+
+        return Result.Success;
+    }
+
+    public static void Shutdown()
+    {
+        if (!_stateBlock.IsEmpty)
+        {
+            ref var state = ref State;
+            Volatile.Write(ref state.IsStopping, 1);
+            _ = Interlocked.Increment(ref state.Signal);
+            unsafe
+            {
+                ThreadSignal.WakeAll((int*)Unsafe.AsPointer(ref state.Signal));
+            }
+        }
+
+        if (_workers.IsAlive)
+        {
+            foreach (ref readonly var worker in _workers)
+            {
+                worker.Join();
+            }
+        }
+
+        _workers.Destroy();
+        _ready.Destroy();
+        _allocator.Free(_dataBlock);
+        _allocator.Free(_slotsBlock);
+        _allocator.Free(_stateBlock);
+        _allocator.Destroy();
+        _workers = default;
+        _ready = default;
+        _dataBlock = default;
+        _slotsBlock = default;
+        _stateBlock = default;
+        _allocator = default;
+    }
+
+    public static Job Schedule<TJob>(
+        in TJob job,
+        Job after = default)
+        where TJob : unmanaged, IJob
+    {
+        unsafe
+        {
+            return Add(job, &RunJob<TJob>, 1, 1, after);
+        }
+    }
+
+    public static Job ScheduleForEach<TJob>(
+        in TJob job,
+        int count,
+        int batchSize,
+        Job after = default)
+        where TJob : unmanaged, IJobForEach
+    {
+        if (count < 0 || batchSize <= 0)
+        {
+            Checks.Fail("A job for each of {0} items was scheduled in batches of {1}: neither can be less than 0, and batches need at least 1 item."u8, count, batchSize);
+            return default;
+        }
+
+        unsafe
+        {
+            return Add(job, &RunForEach<TJob>, count, batchSize, after);
+        }
+    }
+
+    internal static bool IsDone(
+        int slot,
+        int generation)
+    {
+        return slot == 0 || !IsInitialized || Volatile.Read(ref GetSlot(slot - 1).Generation) != generation;
+    }
+
+    internal static void Wait(
+        int slot,
+        int generation)
+    {
+        while (!IsDone(slot, generation))
+        {
+            if (TryRunBatch())
+            {
+                continue;
+            }
+
+            ref var waited = ref GetSlot(slot - 1);
+            _ = Interlocked.Increment(ref waited.WaiterCount);
+            if (Volatile.Read(ref waited.Generation) == generation)
+            {
+                unsafe
+                {
+                    ThreadSignal.Wait((int*)Unsafe.AsPointer(ref waited.Generation), generation);
+                }
+            }
+
+            _ = Interlocked.Decrement(ref waited.WaiterCount);
+        }
+    }
+
+    private static Job Add<TJob>(
+        in TJob job,
+        delegate*<nint, int, int, void> function,
+        int count,
+        int batchSize,
+        Job after)
+        where TJob : unmanaged
+    {
+        if (!IsInitialized)
+        {
+            Checks.Fail("A job was scheduled before the jobs were initialized."u8);
+            return default;
+        }
+
+        if (Unsafe.SizeOf<TJob>() > MaximumJobSize)
+        {
+            Checks.Fail("A job of {0} bytes was scheduled, and jobs can have at most {1}."u8, Unsafe.SizeOf<TJob>(), MaximumJobSize);
+            return default;
+        }
+
+        ref var state = ref State;
+        state.Lock.Enter();
+        while (state.FirstFree < 0)
+        {
+            state.Lock.Exit();
+            if (!TryRunBatch())
+            {
+                Thread.Yield();
+            }
+
+            state.Lock.Enter();
+        }
+
+        var index = state.FirstFree;
+        ref var slot = ref GetSlot(index);
+        state.FirstFree = slot.NextFree;
+        unsafe
+        {
+            var data = _dataBlock.Address + ((nint)index * MaximumJobSize);
+            *(TJob*)data = job;
+            slot.Data = (nint)data;
+        }
+
+        slot.Function = function;
+        slot.Count = count;
+        slot.BatchSize = batchSize;
+        slot.BatchCount = Math.Max((count + batchSize - 1) / batchSize, 1);
+        slot.NextBatch = 0;
+        slot.UnfinishedBatchCount = slot.BatchCount;
+        slot.FirstDependent = -1;
+        slot.NextDependent = -1;
+        var generation = slot.Generation;
+        var isReady = after.IsDone;
+        if (isReady)
+        {
+            _ = _ready.Enqueue(index);
+        }
+        else
+        {
+            ref var before = ref GetSlot(after.Slot - 1);
+            slot.NextDependent = before.FirstDependent;
+            before.FirstDependent = index;
+        }
+
+        var batchCount = slot.BatchCount;
+        state.Lock.Exit();
+        if (isReady)
+        {
+            WakeWorkers(batchCount);
+        }
+
+        return new Job(index + 1, generation);
+    }
+
+    private static bool TryRunBatch()
+    {
+        ref var state = ref State;
+        state.Lock.Enter();
+        if (_ready.IsEmpty)
+        {
+            state.Lock.Exit();
+            return false;
+        }
+
+        var index = _ready.Peek();
+        ref var slot = ref GetSlot(index);
+        var batch = slot.NextBatch++;
+        if (slot.NextBatch == slot.BatchCount)
+        {
+            _ = _ready.Dequeue();
+        }
+
+        state.Lock.Exit();
+        var start = batch * slot.BatchSize;
+        var end = Math.Min(start + slot.BatchSize, slot.Count);
+        unsafe
+        {
+            slot.Function(slot.Data, start, end);
+        }
+
+        if (Interlocked.Decrement(ref slot.UnfinishedBatchCount) == 0)
+        {
+            Finish(index);
+        }
+
+        return true;
+    }
+
+    private static void Finish(int index)
+    {
+        ref var state = ref State;
+        state.Lock.Enter();
+        ref var slot = ref GetSlot(index);
+        var batchCount = 0;
+        var dependent = slot.FirstDependent;
+        while (dependent >= 0)
+        {
+            ref var next = ref GetSlot(dependent);
+            _ = _ready.Enqueue(dependent);
+            batchCount += next.BatchCount;
+            dependent = next.NextDependent;
+        }
+
+        slot.FirstDependent = -1;
+        slot.NextFree = state.FirstFree;
+        state.FirstFree = index;
+        _ = Interlocked.Increment(ref slot.Generation);
+        var hasWaiters = Volatile.Read(ref slot.WaiterCount) > 0;
+        state.Lock.Exit();
+        if (hasWaiters)
+        {
+            unsafe
+            {
+                ThreadSignal.WakeAll((int*)Unsafe.AsPointer(ref slot.Generation));
+            }
+        }
+
+        if (batchCount > 0)
+        {
+            WakeWorkers(batchCount);
+        }
+    }
+
+    private static void WakeWorkers(int batchCount)
+    {
+        ref var state = ref State;
+        _ = Interlocked.Increment(ref state.Signal);
+        if (Volatile.Read(ref state.SleepingCount) > 0)
+        {
+            unsafe
+            {
+                ThreadSignal.Wake((int*)Unsafe.AsPointer(ref state.Signal), Math.Min(batchCount, _workers.Count));
+            }
+        }
+    }
+
+    private static void RunWorker()
+    {
+        ref var state = ref State;
+        while (Volatile.Read(ref state.IsStopping) == 0)
+        {
+            var signal = Volatile.Read(ref state.Signal);
+            if (TryRunBatch())
+            {
+                continue;
+            }
+
+            _ = Interlocked.Increment(ref state.SleepingCount);
+            unsafe
+            {
+                ThreadSignal.Wait((int*)Unsafe.AsPointer(ref state.Signal), signal);
+            }
+
+            _ = Interlocked.Decrement(ref state.SleepingCount);
+        }
+    }
+
+    private static ref JobSlot GetSlot(int index)
+    {
+        unsafe
+        {
+            return ref ((JobSlot*)_slotsBlock.Address)[index];
+        }
+    }
+
+    private static void RunJob<TJob>(
+        nint data,
+        int start,
+        int end)
+        where TJob : unmanaged, IJob
+    {
+        unsafe
+        {
+            ((TJob*)data)->Execute();
+        }
+    }
+
+    private static void RunForEach<TJob>(
+        nint data,
+        int start,
+        int end)
+        where TJob : unmanaged, IJobForEach
+    {
+        unsafe
+        {
+            ((TJob*)data)->Execute(start, end);
+        }
+    }
+}
