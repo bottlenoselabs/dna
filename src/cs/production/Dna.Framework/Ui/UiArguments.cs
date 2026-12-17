@@ -8,6 +8,6 @@ internal struct UiArguments
 {
     public Vector2 ScreenSize;
     public float Scale;
-    public float Unused;
+    public float ConvertsToLinear;
     public ulong Quads;
 }

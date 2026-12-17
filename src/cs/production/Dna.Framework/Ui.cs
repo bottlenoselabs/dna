@@ -7,7 +7,7 @@ using System.Text;
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public static class Ui
+public static partial class Ui
 {
     public const int MaximumQuadCount = 8192;
 
@@ -23,11 +23,13 @@ public static class Ui
     private static GpuRenderPipeline _pipeline;
     private static ArrayFixed<ulong> _glyphs;
     private static ArrayFixed<UiRectangle> _clips;
+    private static ArrayFixed<UiQuad> _screenQuads;
+    private static ArrayFixed<UiQuad> _windowQuads;
     private static Vector2 _screenSize;
     private static float _scale = 1;
-    private static int _quadCount;
     private static long _frameCount;
     private static bool _isFullLogged;
+    private static bool _convertsToLinear;
 
     public static bool IsInitialized => _heap.IsAlive;
 
@@ -68,9 +70,14 @@ public static class Ui
         }
 
         _clips = ArrayFixed.Create<UiRectangle>(Memory.Allocator, MaximumClipDepth);
-        _quadCount = 0;
+        _screenQuads = ArrayFixed.Create<UiQuad>(Memory.Allocator, MaximumQuadCount);
+        _windowQuads = ArrayFixed.Create<UiQuad>(Memory.Allocator, MaximumQuadCount);
+        _convertsToLinear = colorFormat is GpuFormat.Bgra8Srgb or GpuFormat.Rgba8Srgb;
         _frameCount = 0;
         _isFullLogged = false;
+        InitializeInput();
+        InitializeWindows();
+        InitializeWidgets();
         return Result.Success;
     }
 
@@ -81,10 +88,16 @@ public static class Ui
             return;
         }
 
+        ShutdownWidgets();
+        ShutdownWindows();
+        _windowQuads.Destroy();
+        _screenQuads.Destroy();
         _clips.Destroy();
         _glyphs.Destroy();
         _pipeline.Destroy();
         _heap.Destroy();
+        _windowQuads = default;
+        _screenQuads = default;
         _clips = default;
         _glyphs = default;
         _pipeline = default;
@@ -98,9 +111,12 @@ public static class Ui
     {
         _screenSize = new Vector2(width, height);
         _scale = Math.Max(1, scale);
-        _quadCount = 0;
         _frameCount++;
+        _screenQuads.Clear();
+        _windowQuads.Clear();
         _clips.Clear();
+        BeginInput();
+        BeginWindows();
     }
 
     public static void AddRectangle(in UiRectangle rectangle, Vector4 color)
@@ -181,23 +197,27 @@ public static class Ui
 
     public static void Draw(GpuCommands commands)
     {
-        if (_quadCount == 0)
+        if (_screenQuads.IsEmpty && _windowQuads.IsEmpty)
         {
             return;
         }
 
-        var argumentsOffset = Slot * ArgumentsSize;
+        var slot = _frameCount % Game.FramesInFlight;
+        var quadsOffset = QuadsOffset + (slot * QuadsSize);
+        var destination = _heap.GetSpan<UiQuad>(quadsOffset, MaximumQuadCount);
+        _screenQuads.AsSpan().CopyTo(destination);
+        var count = CopyWindowQuads(destination, _screenQuads.Count);
+        var argumentsOffset = slot * ArgumentsSize;
         _heap.Get<UiArguments>(argumentsOffset) = new UiArguments
         {
             ScreenSize = _screenSize,
             Scale = _scale,
-            Quads = _heap.GpuAddressAt(QuadsOffset + (Slot * QuadsSize))
+            ConvertsToLinear = _convertsToLinear ? 1 : 0,
+            Quads = _heap.GpuAddressAt(quadsOffset)
         };
         commands.BindPipeline(_pipeline);
-        commands.Draw(_heap.GpuAddressAt(argumentsOffset), _quadCount * VerticesPerQuad);
+        commands.Draw(_heap.GpuAddressAt(argumentsOffset), count * VerticesPerQuad);
     }
-
-    private static long Slot => _frameCount % Game.FramesInFlight;
 
     private static void AddQuad(
         Vector2 topLeft,
@@ -220,7 +240,7 @@ public static class Ui
             return;
         }
 
-        if (_quadCount >= MaximumQuadCount)
+        if (_screenQuads.Count + _windowQuads.Count >= MaximumQuadCount)
         {
             if (!_isFullLogged)
             {
@@ -231,13 +251,14 @@ public static class Ui
             return;
         }
 
-        ref var quad = ref _heap.Get<UiQuad>(QuadsOffset + (Slot * QuadsSize) + ((long)_quadCount * Unsafe.SizeOf<UiQuad>()));
+        ref var quads = ref _windowIndex >= 0 ? ref _windowQuads : ref _screenQuads;
+        _ = quads.Add(default);
+        ref var quad = ref quads[quads.Count - 1];
         quad.TopLeft = topLeft;
         quad.BottomRight = bottomRight;
         quad.GlyphTopLeft = glyphTopLeft;
         quad.GlyphPixels = glyphPixels;
         quad.Color = color;
-        _quadCount++;
     }
 
     private static UiRectangle Intersect(in UiRectangle first, in UiRectangle second)
@@ -249,5 +270,11 @@ public static class Ui
             Position = topLeft,
             Size = Vector2.Max(Vector2.Zero, bottomRight - topLeft)
         };
+    }
+
+    private static bool Contains(in UiRectangle rectangle, Vector2 point)
+    {
+        var bottomRight = rectangle.Position + rectangle.Size;
+        return point.X >= rectangle.Position.X && point.Y >= rectangle.Position.Y && point.X < bottomRight.X && point.Y < bottomRight.Y;
     }
 }

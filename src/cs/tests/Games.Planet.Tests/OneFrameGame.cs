@@ -37,13 +37,16 @@ internal struct OneFrameGame : IGame
             camera.LookingAt);
         if (Game.BeginFrame(out var frame) && frame.TryGetRenderTarget(out var renderTarget))
         {
+            PlanetNumbers.BeginUi(renderTarget);
+            numbers.Show();
+            PlanetNumbers.BeginUi(renderTarget);
+            numbers.Show();
             picture.Draw(
                 frame.Commands,
                 renderTarget,
                 camera,
                 planet,
-                daylight,
-                numbers);
+                daylight);
             frame.End();
             GpuDevice.WaitIdle();
             renderTarget.ReadPixels(Pixels);

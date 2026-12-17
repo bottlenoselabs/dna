@@ -1,0 +1,536 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Framework.Tests;
+
+[Collection(nameof(GpuDevice))]
+public sealed class UiWidgetTests : IDisposable
+{
+    private const int Size = 128;
+    private const int BytesPerPixel = 4;
+
+    private static readonly UiWindowOptions WindowOptions = new() { Position = new Vector2(10, 10) };
+    private static readonly Vector2 ButtonCenter = new(20, 30);
+    private static readonly Vector2 TitleCenter = new(35, 15);
+    private static readonly Vector2 ArrowCenter = new(16, 16);
+    private static readonly Vector2 Outside = new(120, 120);
+
+    private GpuTimeline _completion;
+    private GpuCommandPool _commandPool;
+    private GpuTexture _color;
+    private ulong _completionValue;
+
+    public UiWidgetTests()
+    {
+        LogMessages.Capture();
+    }
+
+    public void Dispose()
+    {
+        Ui.Shutdown();
+        GpuDevice.Shutdown();
+        LogMessages.Release();
+    }
+
+    [Fact]
+    public void AButtonIsClickedWhenTheMouseIsPressedAndReleasedOnIt()
+    {
+        InitializeOrSkip();
+        _ = ShowButton();
+
+        Assert.False(ShowButton());
+        Click(ButtonCenter);
+        Assert.True(ShowButton());
+        Assert.False(ShowButton());
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void AButtonIsntClickedWhenTheMouseIsPressedElsewhere()
+    {
+        InitializeOrSkip();
+        _ = ShowButton();
+        _ = ShowButton();
+
+        _ = Move(Outside);
+        Press();
+        Assert.False(ShowButton());
+        _ = Move(ButtonCenter);
+        Release();
+        Assert.False(ShowButton());
+    }
+
+    [Fact]
+    public void ButtonsWithTheSameLabelAreToldApartByTheirIds()
+    {
+        InitializeOrSkip();
+        _ = ShowTwoButtons(out _);
+        _ = ShowTwoButtons(out _);
+
+        Click(ButtonCenter);
+        Assert.True(ShowTwoButtons(out var isSecondClicked));
+        Assert.False(isSecondClicked);
+    }
+
+    [Fact]
+    public void ACheckboxChangesWhenItsClicked()
+    {
+        InitializeOrSkip();
+        var isOn = false;
+        _ = ShowCheckbox(ref isOn);
+        _ = ShowCheckbox(ref isOn);
+
+        Click(ButtonCenter);
+        Assert.True(ShowCheckbox(ref isOn));
+        Assert.True(isOn);
+        Click(ButtonCenter);
+        Assert.True(ShowCheckbox(ref isOn));
+        Assert.False(isOn);
+    }
+
+    [Theory]
+    [InlineData(14, 0f)]
+    [InlineData(74, 5f)]
+    [InlineData(133, 10f)]
+    public void ASliderTakesTheValueWhereItsPressed(float x, float expected)
+    {
+        InitializeOrSkip();
+        var value = 2.5f;
+        _ = ShowSlider(ref value);
+        _ = ShowSlider(ref value);
+
+        _ = Move(new Vector2(x, 30));
+        Press();
+        _ = ShowSlider(ref value);
+
+        Assert.Equal(expected, value, 0.01f);
+    }
+
+    [Fact]
+    public void ASliderFollowsTheMouseWhileItsHeld()
+    {
+        InitializeOrSkip();
+        var value = 0;
+        _ = ShowWholeSlider(ref value);
+        _ = ShowWholeSlider(ref value);
+        _ = Move(new Vector2(14, 30));
+        Press();
+        _ = ShowWholeSlider(ref value);
+        Assert.Equal(0, value);
+
+        _ = Move(new Vector2(74, 200));
+        Assert.True(ShowWholeSlider(ref value));
+        Assert.Equal(2, value);
+        Release();
+        _ = ShowWholeSlider(ref value);
+        _ = Move(new Vector2(133, 30));
+        _ = ShowWholeSlider(ref value);
+
+        Assert.Equal(2, value);
+    }
+
+    [Fact]
+    public void DraggingTheTitleMovesTheWindow()
+    {
+        InitializeOrSkip();
+        _ = ShowButton();
+        _ = ShowButton();
+
+        _ = Move(TitleCenter);
+        Press();
+        _ = ShowButton();
+        _ = Move(TitleCenter + new Vector2(30, 20));
+        _ = ShowButton();
+        Release();
+        _ = ShowButton();
+
+        Click(ButtonCenter);
+        Assert.False(ShowButton());
+        Click(ButtonCenter + new Vector2(30, 20));
+        Assert.True(ShowButton());
+    }
+
+    [Fact]
+    public void TheArrowCollapsesAndOpensTheWindow()
+    {
+        InitializeOrSkip();
+        _ = ShowWindow();
+        Assert.True(ShowWindow());
+
+        Click(ArrowCenter);
+        Assert.False(ShowWindow());
+        Assert.False(ShowWindow());
+        Click(ArrowCenter);
+        Assert.True(ShowWindow());
+    }
+
+    [Fact]
+    public void ACollapsingHeaderOpensAndClosesWhenItsClicked()
+    {
+        InitializeOrSkip();
+        _ = ShowHeader();
+        Assert.False(ShowHeader());
+
+        Click(ButtonCenter);
+        Assert.True(ShowHeader());
+        Assert.True(ShowHeader());
+        Click(ButtonCenter);
+        Assert.False(ShowHeader());
+    }
+
+    [Fact]
+    public void TheUiSaysWhenTheMouseIsOnAWindow()
+    {
+        InitializeOrSkip();
+        _ = ShowButton();
+        _ = ShowButton();
+
+        Assert.True(Move(ButtonCenter));
+        Assert.True(Move(TitleCenter));
+        Assert.False(Move(Outside));
+        var keyDown = new InputEvent
+        {
+            Type = InputEventType.KeyDown,
+            MousePosition = ButtonCenter
+        };
+        Assert.False(Ui.HandleEvent(keyDown));
+    }
+
+    [Fact]
+    public void TheWindowClickedLastIsDrawnOnTop()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        var whereTheyOverlap = new Vector2(39, 60);
+
+        Assert.True(IsBorder(ShowOverlappingWindows(), whereTheyOverlap));
+        Click(new Vector2(20, 60));
+        _ = ShowOverlappingWindows();
+
+        Assert.False(IsBorder(ShowOverlappingWindows(), whereTheyOverlap));
+    }
+
+    [Fact]
+    public void ShapesOutsideOfWindowsAreDrawnUnderThem()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        var insideTheWindow = new Vector2(40, 60);
+        var outsideTheWindow = new Vector2(100, 60);
+
+        var pixels = ShowWindowWithShapeAfterIt();
+
+        Assert.True(IsRed(pixels, outsideTheWindow));
+        Assert.False(IsRed(pixels, insideTheWindow));
+    }
+
+    [Fact]
+    public void AFittedWindowIsDrawnFromItsSecondFrame()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        var insideTheWindow = new Vector2(20, 20);
+
+        Assert.False(IsWindow(ShowFittedWindow(), insideTheWindow));
+        Assert.True(IsWindow(ShowFittedWindow(), insideTheWindow));
+    }
+
+    [Fact]
+    public void AWidgetOutsideOfAWindowIsAProblem()
+    {
+        InitializeOrSkip();
+        Ui.BeginFrame(Size, Size, 1);
+
+        Assert.False(Ui.Button("Go"u8));
+
+        _ = Assert.Single(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void AWindowInsideAWindowIsAProblem()
+    {
+        InitializeOrSkip();
+        Ui.BeginFrame(Size, Size, 1);
+
+        Assert.True(Ui.BeginWindow("Outer"u8, WindowOptions));
+        Assert.False(Ui.BeginWindow("Inner"u8, WindowOptions));
+        Ui.EndWindow();
+
+        _ = Assert.Single(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void EndingAWindowThatIsntOpenIsAProblem()
+    {
+        InitializeOrSkip();
+        Ui.BeginFrame(Size, Size, 1);
+
+        Ui.EndWindow();
+
+        _ = Assert.Single(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void ShowingWidgetsMakesNoGarbage()
+    {
+        InitializeOrSkip();
+        var isOn = false;
+        var value = 0.5f;
+        ShowEverything(ref isOn, ref value);
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        for (var frame = 0; frame < 100; frame++)
+        {
+            ShowEverything(ref isOn, ref value);
+        }
+
+        Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());
+    }
+
+    private static Vector2 _mousePosition;
+
+    private static bool Move(Vector2 position)
+    {
+        _mousePosition = position;
+        var inputEvent = new InputEvent
+        {
+            Type = InputEventType.MouseMove,
+            MousePosition = position
+        };
+        return Ui.HandleEvent(inputEvent);
+    }
+
+    private static void Press()
+    {
+        var inputEvent = new InputEvent
+        {
+            Type = InputEventType.MouseButtonDown,
+            MouseButton = MouseButton.Left,
+            MousePosition = _mousePosition
+        };
+        _ = Ui.HandleEvent(inputEvent);
+    }
+
+    private static void Release()
+    {
+        var inputEvent = new InputEvent
+        {
+            Type = InputEventType.MouseButtonUp,
+            MouseButton = MouseButton.Left,
+            MousePosition = _mousePosition
+        };
+        _ = Ui.HandleEvent(inputEvent);
+    }
+
+    private static void Click(Vector2 position)
+    {
+        _ = Move(position);
+        Press();
+        Release();
+    }
+
+    private static bool ShowWindow()
+    {
+        Ui.BeginFrame(Size, Size, 1);
+        var isOpen = Ui.BeginWindow("Test"u8, WindowOptions);
+        if (isOpen)
+        {
+            Ui.Text("Hello"u8);
+            Ui.EndWindow();
+        }
+
+        return isOpen;
+    }
+
+    private static bool ShowButton()
+    {
+        Ui.BeginFrame(Size, Size, 1);
+        Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
+        var isClicked = Ui.Button("Go"u8);
+        Ui.EndWindow();
+        return isClicked;
+    }
+
+    private static bool ShowTwoButtons(out bool isSecondClicked)
+    {
+        Ui.BeginFrame(Size, Size, 1);
+        Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
+        Ui.PushId(0);
+        var isFirstClicked = Ui.Button("Go"u8);
+        Ui.PopId();
+        Ui.PushId(1);
+        isSecondClicked = Ui.Button("Go"u8);
+        Ui.PopId();
+        Ui.EndWindow();
+        return isFirstClicked;
+    }
+
+    private static bool ShowCheckbox(ref bool isOn)
+    {
+        Ui.BeginFrame(Size, Size, 1);
+        Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
+        var isChanged = Ui.Checkbox("On"u8, ref isOn);
+        Ui.EndWindow();
+        return isChanged;
+    }
+
+    private static bool ShowSlider(ref float value)
+    {
+        Ui.BeginFrame(Size, Size, 1);
+        Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
+        var isChanged = Ui.Slider(
+            "Value"u8,
+            ref value,
+            0,
+            10);
+        Ui.EndWindow();
+        return isChanged;
+    }
+
+    private static bool ShowWholeSlider(ref int value)
+    {
+        Ui.BeginFrame(Size, Size, 1);
+        Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
+        var isChanged = Ui.Slider(
+            "Value"u8,
+            ref value,
+            0,
+            4);
+        Ui.EndWindow();
+        return isChanged;
+    }
+
+    private static bool ShowHeader()
+    {
+        Ui.BeginFrame(Size, Size, 1);
+        Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
+        var isOpen = Ui.CollapsingHeader("More"u8);
+        Ui.EndWindow();
+        return isOpen;
+    }
+
+    private static void ShowEverything(ref bool isOn, ref float value)
+    {
+        Ui.BeginFrame(Size, Size, 1);
+        if (Ui.BeginWindow("Everything"u8, WindowOptions))
+        {
+            Ui.Text("Frame {0}"u8, 1);
+            _ = Ui.Button("Go"u8);
+            Ui.SameLine();
+            _ = Ui.Checkbox("On"u8, ref isOn);
+            _ = Ui.Slider(
+                "Value"u8,
+                ref value,
+                0,
+                1);
+            Ui.Separator();
+            if (Ui.CollapsingHeader("More"u8))
+            {
+                Ui.Text("Inside"u8);
+            }
+
+            Ui.EndWindow();
+        }
+    }
+
+    private static bool IsRed(uint[] pixels, Vector2 position)
+    {
+        return (pixels[((int)position.Y * Size) + (int)position.X] & 0xFF) > 200;
+    }
+
+    private uint[] ShowWindowWithShapeAfterIt()
+    {
+        Ui.BeginFrame(Size, Size, 1);
+        var options = new UiWindowOptions
+        {
+            Position = new Vector2(10, 10),
+            Size = new Vector2(60, 80)
+        };
+        Assert.True(Ui.BeginWindow("Window"u8, options));
+        Ui.EndWindow();
+        var shape = new UiRectangle
+        {
+            Position = new Vector2(0, 50),
+            Size = new Vector2(Size, 20)
+        };
+        Ui.AddRectangle(shape, new Vector4(1, 0, 0, 1));
+        return DrawAndRead();
+    }
+
+    private static bool IsWindow(uint[] pixels, Vector2 position)
+    {
+        return (pixels[((int)position.Y * Size) + (int)position.X] & 0xFFFFFF) != 0;
+    }
+
+    private uint[] ShowFittedWindow()
+    {
+        Ui.BeginFrame(Size, Size, 1);
+        var options = new UiWindowOptions
+        {
+            Position = new Vector2(10, 10)
+        };
+        Assert.True(Ui.BeginWindow("Fitted"u8, options));
+        Ui.Text("Fits its text"u8);
+        Ui.EndWindow();
+        return DrawAndRead();
+    }
+
+    private static bool IsBorder(uint[] pixels, Vector2 position)
+    {
+        var red = pixels[((int)position.Y * Size) + (int)position.X] & 0xFF;
+        return red is > 50 and < 80;
+    }
+
+    private void InitializeOrSkip()
+    {
+        var initialized = GpuDevice.Initialize(default);
+        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        Assert.False(initialized.IsError);
+        _completion = GpuDevice.CreateTimeline().Value;
+        _commandPool = GpuDevice.CreateCommandPool().Value;
+        _color = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
+    }
+
+    private uint[] ShowOverlappingWindows()
+    {
+        Ui.BeginFrame(Size, Size, 1);
+        var first = new UiWindowOptions
+        {
+            Position = new Vector2(10, 10),
+            Size = new Vector2(60, 80)
+        };
+        var second = new UiWindowOptions
+        {
+            Position = new Vector2(40, 40),
+            Size = new Vector2(60, 60)
+        };
+        Assert.True(Ui.BeginWindow("First"u8, first));
+        Ui.EndWindow();
+        Assert.True(Ui.BeginWindow("Second"u8, second));
+        Ui.EndWindow();
+        return DrawAndRead();
+    }
+
+    private uint[] DrawAndRead()
+    {
+        var commands = _commandPool.Begin();
+        var renderPass = new GpuRenderPass
+        {
+            ColorTarget = _color,
+            ClearColor = new Vector4(0, 0, 0, 1)
+        };
+        commands.BeginRenderPass(renderPass);
+        Ui.Draw(commands);
+        commands.EndRenderPass();
+        commands.End();
+        _completionValue++;
+        GpuDevice.Submit(commands, _completion, _completionValue);
+        _completion.Wait(_completionValue);
+        var pixels = new byte[Size * Size * BytesPerPixel];
+        _color.ReadPixels(pixels);
+        var result = new uint[Size * Size];
+        Buffer.BlockCopy(pixels, 0, result, 0, pixels.Length);
+        return result;
+    }
+}

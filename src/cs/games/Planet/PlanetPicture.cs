@@ -15,13 +15,8 @@ internal struct PlanetPicture
     private const long IceOffset = HeightsOffset + CellNumbersSize;
     private const long HeapSize = IceOffset + (FramesInFlight * 2 * CellNumbersSize);
 
-    private const int FontPixelsPerScreen = 360;
-    private const float TextMargin = 3;
 
     private static readonly Vector4 SpaceColor = new(0.004f, 0.005f, 0.012f, 1);
-    private static readonly Vector4 PanelColor = new(0.0123f, 0.0283f, 0.0670f, 1);
-    private static readonly Vector4 BorderColor = new(0.0601f, 0.0768f, 0.1287f, 1);
-    private static readonly Vector4 TextColor = new(1, 1, 1, 1);
 
     private GpuHeap _heap;
     private GpuRenderPipeline _pipeline;
@@ -78,8 +73,7 @@ internal struct PlanetPicture
         GpuTexture renderTarget,
         in PlanetCamera camera,
         in Planet planet,
-        in PlanetDaylight daylight,
-        in PlanetNumbers numbers)
+        in PlanetDaylight daylight)
     {
         var slot = _drawCount % FramesInFlight;
         var globeOffset = slot * GlobeSize;
@@ -107,37 +101,8 @@ internal struct PlanetPicture
         commands.BeginRenderPass(renderPass);
         commands.BindPipeline(_pipeline);
         commands.Draw(_heap.GpuAddressAt(globeOffset), PlanetGrid.CellCount * VerticesPerTile);
-        DrawNumbers(commands, renderTarget, numbers);
-        commands.EndRenderPass();
-    }
-
-    private static int GetUiScale(int screenHeight)
-    {
-        return Math.Max(1, (int)MathF.Round((float)screenHeight / FontPixelsPerScreen));
-    }
-
-    private static void DrawNumbers(
-        GpuCommands commands,
-        GpuTexture renderTarget,
-        in PlanetNumbers numbers)
-    {
-        Ui.BeginFrame(renderTarget.Width, renderTarget.Height, GetUiScale(renderTarget.Height));
-        var text = numbers.Text;
-        var textPosition = new Vector2(TextMargin * 2);
-        var panel = new UiRectangle
-        {
-            Position = new Vector2(TextMargin),
-            Size = Ui.MeasureText(text) + new Vector2(TextMargin * 2)
-        };
-        var border = new UiRectangle
-        {
-            Position = panel.Position - Vector2.One,
-            Size = panel.Size + new Vector2(2)
-        };
-        Ui.AddRectangle(border, BorderColor);
-        Ui.AddRectangle(panel, PanelColor);
-        Ui.AddText(textPosition, text, TextColor);
         Ui.Draw(commands);
+        commands.EndRenderPass();
     }
 
     private static void WriteTiles(Span<PlanetTile> tiles)

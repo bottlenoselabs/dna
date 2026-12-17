@@ -35,6 +35,11 @@ internal struct PlanetGame : IGame
                     return 0;
                 }
 
+                if (Ui.HandleEvent(inputEvent))
+                {
+                    continue;
+                }
+
                 PlanetTime.Handle(ref clock, inputEvent);
                 camera.Handle(inputEvent, screenHeight);
             }
@@ -62,13 +67,14 @@ internal struct PlanetGame : IGame
             if (frame.TryGetRenderTarget(out var renderTarget))
             {
                 screenHeight = renderTarget.Height;
+                PlanetNumbers.BeginUi(renderTarget);
+                numbers.Show();
                 picture.Draw(
                     frame.Commands,
                     renderTarget,
                     camera,
                     planet,
-                    daylight,
-                    numbers);
+                    daylight);
             }
 
             frame.End();
