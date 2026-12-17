@@ -7,6 +7,8 @@ namespace bottlenoselabs.Dna.Framework;
 internal partial struct GpuCommandPoolState
 {
     public bool IsInRenderPass;
+    public bool HasColor;
     public bool HasDepth;
+    public bool IsSkippingDraws;
     public float ClearDepth;
 }

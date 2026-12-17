@@ -11,4 +11,6 @@ public readonly struct GpuSamplerOptions
     public GpuMipmapFilter MipmapFilter { get; init; }
 
     public GpuWrap Wrap { get; init; }
+
+    public GpuCompare DepthCompare { get; init; }
 }

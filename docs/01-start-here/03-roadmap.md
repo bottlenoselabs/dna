@@ -4,13 +4,12 @@ What we plan to work on, in order. There are no dates, and the order can change.
 
 ## Now
 
-- **Graphics & Compute.** Instances, and depth that shaders can read, such as for shadows. See [Graphics & Compute](../02-making-a-game/08-gpu.md) for what works today.
+- **A game: a miniature planet.** Its air, climate, plants and animals keep each other going. It's in `src/cs/games/Planet`, and shows what DNA needs next. Today it has land, sea, day and night, seasons with ice and snow, and numbers on the screen. Next come a graph and a view of temperature, then plants and air, then animals.
 
 ## Next
 
-1. **A game: a miniature planet.** Its air, climate, plants and animals keep each other going. It's in `src/cs/games/Planet`, and shows what DNA needs next. Today it has land, sea, day and night, seasons with ice and snow, and numbers on the screen. Next come a graph and a view of temperature, then plants and air, then animals.
-2. **The engine.** An entity component system (ECS), jobs that run on all of the CPU's cores, and the rest of DNA Engine, which is in [bottlenoselabs/sdk](https://github.com/bottlenoselabs/sdk) for now.
-3. **Assets.** [Assetyard](../02-making-a-game/09-assets.md) cooks shaders today, and a game reloads them while it runs. Next a published game gets its assets in its executable, and fonts, pictures and models are cooked from bottlenoselabs/sdk's cookers. Assets are named by their [paths](../02-making-a-game/06-files.md), the same on every operating system.
+1. **The engine.** An entity component system (ECS), jobs that run on all of the CPU's cores, and the rest of DNA Engine, which is in [bottlenoselabs/sdk](https://github.com/bottlenoselabs/sdk) for now.
+2. **Assets.** [Assetyard](../02-making-a-game/09-assets.md) cooks shaders today, and a game reloads them while it runs. Next a published game gets its assets in its executable, and fonts, pictures and models are cooked from bottlenoselabs/sdk's cookers. Assets are named by their [paths](../02-making-a-game/06-files.md), the same on every operating system.
 
 ## Later
 

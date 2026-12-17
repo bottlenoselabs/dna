@@ -144,6 +144,21 @@ public static class GpuDevice
 
     public static Result<GpuRenderPipeline> CreateRenderPipeline(scoped in GpuRenderPipelineOptions options)
     {
+        if (options.ColorFormat == GpuFormat.Depth32Float)
+        {
+            return new Error(ErrorCode.NotSupported, "A pipeline's ColorFormat can't be a depth format: a DepthTarget gets the depth."u8);
+        }
+
+        if (options.ColorFormat != GpuFormat.None && options.FragmentEntryPoint.IsEmpty)
+        {
+            return new Error(ErrorCode.NotFound, "A pipeline with a ColorFormat needs a FragmentEntryPoint to choose the colors."u8);
+        }
+
+        if (options.ColorFormat == GpuFormat.None && options.DepthCompare == GpuCompare.None && !options.IsDepthWritten)
+        {
+            return new Error(ErrorCode.NotSupported, "A pipeline without a ColorFormat only draws depth, so it needs DepthCompare or IsDepthWritten."u8);
+        }
+
         var state = GetRenderPipelineState(options);
         var created = GpuBackend.CreateRenderPipeline(options, ref state);
         if (created.IsError)
@@ -280,7 +295,8 @@ public static class GpuDevice
         return new GpuRenderPipelineState
         {
             DepthCompare = options.DepthCompare,
-            UsesDepth = options.DepthCompare != GpuCompare.None || options.IsDepthWritten
+            UsesDepth = options.DepthCompare != GpuCompare.None || options.IsDepthWritten,
+            HasColor = options.ColorFormat != GpuFormat.None
         };
     }
 
