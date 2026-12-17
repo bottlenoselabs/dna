@@ -8,6 +8,7 @@
   </PropertyGroup>
 
   <Target Name="_DnaCookAssets" BeforeTargets="AssignTargetPaths" Condition=" Exists('$(_DnaRawAssetsFolder)') ">
+    <MSBuild Projects="$(_DnaAssetyardProject)" Targets="Restore" Properties="MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" RemoveProperties="IsZeroCSharp;GpuApi;RuntimeIdentifier;PublishAot;SelfContained;TargetFramework" />
     <MSBuild Projects="$(_DnaAssetyardProject)" Targets="Build" Properties="Configuration=Release" RemoveProperties="IsZeroCSharp;GpuApi;RuntimeIdentifier;PublishAot;SelfContained;TargetFramework">
       <Output TaskParameter="TargetOutputs" ItemName="_DnaAssetyardAssembly" />
     </MSBuild>
