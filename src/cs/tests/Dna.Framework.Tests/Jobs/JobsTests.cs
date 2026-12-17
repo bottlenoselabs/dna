@@ -129,6 +129,20 @@ public sealed unsafe class JobsTests : IDisposable
         };
         var first = Jobs.Schedule(firstJob);
         var second = Jobs.Schedule(secondJob);
+        var stopwatch = Stopwatch.StartNew();
+        while ((Volatile.Read(ref isStarted[0]) == 0 || Volatile.Read(ref isStarted[1]) == 0) && stopwatch.Elapsed < TimeSpan.FromSeconds(5))
+        {
+            System.Threading.Thread.Sleep(1);
+        }
+
+        var areBothStarted = Volatile.Read(ref isStarted[0]) == 1 && Volatile.Read(ref isStarted[1]) == 1;
+        if (!areBothStarted)
+        {
+            Volatile.Write(ref isReleased[0], 1);
+            Volatile.Write(ref isReleased[1], 1);
+        }
+
+        Assert.True(areBothStarted);
 
         var combined = Jobs.Combine(first, second);
         Volatile.Write(ref isReleased[0], 1);
