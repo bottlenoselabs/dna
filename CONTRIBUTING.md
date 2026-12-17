@@ -36,7 +36,9 @@ src/cs/
       Logs/                  The log. See docs/logging.md
       Maths.cs               Math functions that give the same bits on every platform. See docs/maths.md
       Platform.cs, Platform/ Windows, and the operating system's other services
-        Apple/               macOS: Objective-C's runtime and AppKit, called from C# with objc_msgSend
+        Apple/               macOS: Objective-C's runtime and AppKit, called from C# with objc_msgSend, and kqueue
+        Linux/               Linux: its system calls, by number
+        Unix/                macOS and Linux: the C library's functions they both use
         Windows/             Windows: Win32's windows and input, called from C# with P/Invoke
       GpuDevice.cs, Gpu/     The GPU. See docs/gpu.md
         Apple/               Metal 4, built when GpuApi is Metal. See docs/gpu.md
