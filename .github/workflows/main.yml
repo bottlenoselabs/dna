@@ -104,3 +104,11 @@ jobs:
             .github/scripts/play-test.sh "$game" dotnet "artifacts/bin/$game/release/$game.dll" || status=1
           done
           exit $status
+
+      - name: "Replay the Planet's recording from .NET with NativeAOT"
+        timeout-minutes: 5
+        run: |
+          dotnet publish ./src/cs/games/Planet --nologo --verbosity minimal -p:GpuApi=None
+          recording=$(mktemp)
+          dotnet artifacts/bin/Games.Planet/release/Games.Planet.dll --no-window --frame-count 600 --frame-time 0.0166667 --record-input "$recording"
+          artifacts/publish/Games.Planet/release/Games.Planet --no-window --replay-input "$recording"

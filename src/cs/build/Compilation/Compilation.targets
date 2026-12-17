@@ -10,6 +10,12 @@
     <OptimizationPreference Condition=" '$(OptimizationPreference)' == '' ">Speed</OptimizationPreference>
   </PropertyGroup>
 
+  <PropertyGroup Condition=" '$(PublishAot)' == 'true' ">
+    <_DnaAotRuntimeIdentifier>$(RuntimeIdentifier)</_DnaAotRuntimeIdentifier>
+    <_DnaAotRuntimeIdentifier Condition=" '$(_DnaAotRuntimeIdentifier)' == '' ">$(NETCoreSdkPortableRuntimeIdentifier)</_DnaAotRuntimeIdentifier>
+    <IlcInstructionSet Condition=" '$(IlcInstructionSet)' == '' AND $(_DnaAotRuntimeIdentifier.EndsWith('-x64')) ">x86-64-v3</IlcInstructionSet>
+  </PropertyGroup>
+
   <PropertyGroup Condition=" '$(_IsExecutable)' == 'true' AND '$(_IsWebAssembly)' != 'true' AND '$(IsZeroCSharp)' != 'true' ">
     <EnableAotAnalyzer Condition=" '$(EnableAotAnalyzer)' == '' ">true</EnableAotAnalyzer>
     <EnableTrimAnalyzer Condition=" '$(EnableTrimAnalyzer)' == '' ">true</EnableTrimAnalyzer>
