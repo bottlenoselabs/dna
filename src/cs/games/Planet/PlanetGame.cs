@@ -22,7 +22,6 @@ internal struct PlanetGame : IGame
         var camera = new PlanetCamera();
         var clock = PlanetTime.CreateClock();
         var daylight = new PlanetDaylight();
-        var text = PlanetText.Create();
         var numbers = PlanetNumbers.Create();
         var screenHeight = 1;
 
@@ -32,10 +31,7 @@ internal struct PlanetGame : IGame
             {
                 if (inputEvent.Type == InputEventType.KeyDown && inputEvent.Key == Key.Escape)
                 {
-                    Destroy(
-                        ref planet,
-                        ref text,
-                        ref numbers);
+                    Destroy(ref planet, ref numbers);
                     return 0;
                 }
 
@@ -58,9 +54,7 @@ internal struct PlanetGame : IGame
             frame.AddToStateHash(planet.Ice);
             frame.AddToStateHash(camera.LookingAt);
 
-            text.Clear();
             numbers.Write(
-                text,
                 planet,
                 clock,
                 camera.LookingAt);
@@ -74,26 +68,19 @@ internal struct PlanetGame : IGame
                     camera,
                     planet,
                     daylight,
-                    text);
+                    numbers);
             }
 
             frame.End();
         }
 
-        Destroy(
-            ref planet,
-            ref text,
-            ref numbers);
+        Destroy(ref planet, ref numbers);
         return 0;
     }
 
-    private static void Destroy(
-        ref Planet planet,
-        ref PlanetText text,
-        ref PlanetNumbers numbers)
+    private static void Destroy(ref Planet planet, ref PlanetNumbers numbers)
     {
         numbers.Destroy();
-        text.Destroy();
         planet.Destroy();
     }
 }

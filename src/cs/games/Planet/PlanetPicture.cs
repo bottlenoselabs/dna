@@ -15,12 +15,17 @@ internal struct PlanetPicture
     private const long IceOffset = HeightsOffset + CellNumbersSize;
     private const long HeapSize = IceOffset + (FramesInFlight * 2 * CellNumbersSize);
 
+    private const int FontPixelsPerScreen = 360;
+    private const float TextMargin = 3;
+
     private static readonly Vector4 SpaceColor = new(0.004f, 0.005f, 0.012f, 1);
+    private static readonly Vector4 PanelColor = new(0.0123f, 0.0283f, 0.0670f, 1);
+    private static readonly Vector4 BorderColor = new(0.0601f, 0.0768f, 0.1287f, 1);
+    private static readonly Vector4 TextColor = new(1, 1, 1, 1);
 
     private GpuHeap _heap;
     private GpuRenderPipeline _pipeline;
     private DepthTexture _depthTexture;
-    private PlanetTextPicture _textPicture;
     private long _drawCount;
 
     public static Result<PlanetPicture> Create(in Planet planet)
@@ -53,19 +58,18 @@ internal struct PlanetPicture
             return pipelineResult.Error;
         }
 
-        var textPictureResult = PlanetTextPicture.Create();
-        if (textPictureResult.IsError)
+        var ui = Ui.IsInitialized ? Result.Success : Ui.Initialize(GpuFormat.Bgra8Srgb);
+        if (ui.IsError)
         {
             pipelineResult.Value.Destroy();
             heap.Destroy();
-            return textPictureResult.Error;
+            return ui.Error;
         }
 
         return new PlanetPicture
         {
             _heap = heap,
-            _pipeline = pipelineResult.Value,
-            _textPicture = textPictureResult.Value
+            _pipeline = pipelineResult.Value
         };
     }
 
@@ -75,7 +79,7 @@ internal struct PlanetPicture
         in PlanetCamera camera,
         in Planet planet,
         in PlanetDaylight daylight,
-        in PlanetText text)
+        in PlanetNumbers numbers)
     {
         var slot = _drawCount % FramesInFlight;
         var globeOffset = slot * GlobeSize;
@@ -103,11 +107,37 @@ internal struct PlanetPicture
         commands.BeginRenderPass(renderPass);
         commands.BindPipeline(_pipeline);
         commands.Draw(_heap.GpuAddressAt(globeOffset), PlanetGrid.CellCount * VerticesPerTile);
-        _textPicture.Draw(
-            commands,
-            renderTarget,
-            text);
+        DrawNumbers(commands, renderTarget, numbers);
         commands.EndRenderPass();
+    }
+
+    private static int GetUiScale(int screenHeight)
+    {
+        return Math.Max(1, (int)MathF.Round((float)screenHeight / FontPixelsPerScreen));
+    }
+
+    private static void DrawNumbers(
+        GpuCommands commands,
+        GpuTexture renderTarget,
+        in PlanetNumbers numbers)
+    {
+        Ui.BeginFrame(renderTarget.Width, renderTarget.Height, GetUiScale(renderTarget.Height));
+        var text = numbers.Text;
+        var textPosition = new Vector2(TextMargin * 2);
+        var panel = new UiRectangle
+        {
+            Position = new Vector2(TextMargin),
+            Size = Ui.MeasureText(text) + new Vector2(TextMargin * 2)
+        };
+        var border = new UiRectangle
+        {
+            Position = panel.Position - Vector2.One,
+            Size = panel.Size + new Vector2(2)
+        };
+        Ui.AddRectangle(border, BorderColor);
+        Ui.AddRectangle(panel, PanelColor);
+        Ui.AddText(textPosition, text, TextColor);
+        Ui.Draw(commands);
     }
 
     private static void WriteTiles(Span<PlanetTile> tiles)

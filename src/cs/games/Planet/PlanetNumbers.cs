@@ -5,54 +5,45 @@ namespace bottlenoselabs.Dna.Games.Planet;
 
 internal readonly struct PlanetNumbers
 {
-    private const int LineCapacity = 64;
+    private const int TextCapacity = 256;
     private const int MinutesPerHour = 60;
     private const int MinutesPerDay = PlanetCalendar.HoursPerDay * MinutesPerHour;
 
-    private readonly StringFixed _line;
+    private readonly StringFixed _text;
 
-    private PlanetNumbers(StringFixed line)
+    private PlanetNumbers(StringFixed text)
     {
-        _line = line;
+        _text = text;
     }
+
+    public ReadOnlySpan<byte> Text => _text.AsUtf8();
 
     public static PlanetNumbers Create()
     {
-        return new PlanetNumbers(StringFixed.Create(Memory.Allocator, LineCapacity));
+        return new PlanetNumbers(StringFixed.Create(Memory.Allocator, TextCapacity));
     }
 
     public void Write(
-        in PlanetText text,
         in Planet planet,
         in GameClock clock,
         Vector3 lookingAt)
     {
-        _line.Clear();
-        _ = _line.AppendFormat("YEAR {0}   DAY {1}   "u8, PlanetCalendar.GetYear(planet.StepCount), PlanetCalendar.GetDayOfYear(planet.StepCount));
-        _ = _line.Append(PlanetCalendar.GetSeason(planet.StepCount));
-        text.Write(0, 0, _line.AsUtf8());
+        _text.Clear();
+        _ = _text.AppendFormat("YEAR {0}   DAY {1}   "u8, PlanetCalendar.GetYear(planet.StepCount), PlanetCalendar.GetDayOfYear(planet.StepCount));
+        _ = _text.Append(PlanetCalendar.GetSeason(planet.StepCount));
+        _ = _text.Append("\n"u8);
 
         var hour = PlanetCalendar.GetHour(lookingAt, planet.GetSunDirection(clock.StepFraction));
         var minutes = (int)(hour * MinutesPerHour) % MinutesPerDay;
-        _line.Clear();
-        _ = _line.AppendFormat("{0:00}:{1:00} WHERE YOU LOOK"u8, minutes / MinutesPerHour, minutes % MinutesPerHour);
-        text.Write(0, 1, _line.AsUtf8());
-
-        _line.Clear();
-        _ = clock.IsPaused ? _line.Append("PAUSED"u8) : _line.AppendFormat("SPEED {0}X"u8, clock.Speed);
-        text.Write(0, 2, _line.AsUtf8());
-
-        _line.Clear();
-        _ = _line.AppendFormat("AVERAGE   {0:F1}°C"u8, planet.AverageTemperature);
-        text.Write(0, 4, _line.AsUtf8());
-
-        _line.Clear();
-        _ = _line.AppendFormat("ICE       {0:F0}%"u8, planet.FractionOfIce * 100);
-        text.Write(0, 5, _line.AsUtf8());
+        _ = _text.AppendFormat("{0:00}:{1:00} WHERE YOU LOOK\n"u8, minutes / MinutesPerHour, minutes % MinutesPerHour);
+        _ = clock.IsPaused ? _text.Append("PAUSED"u8) : _text.AppendFormat("SPEED {0}X"u8, clock.Speed);
+        _ = _text.Append("\n\n"u8);
+        _ = _text.AppendFormat("AVERAGE   {0:F1}°C\n"u8, planet.AverageTemperature);
+        _ = _text.AppendFormat("ICE       {0:F0}%"u8, planet.FractionOfIce * 100);
     }
 
     public void Destroy()
     {
-        _line.Destroy();
+        _text.Destroy();
     }
 }
