@@ -23,6 +23,7 @@ With `IsEnabledGameCodeRules` set to `true`, the game code rules keep C# to what
 | `DnaGame0013` | Code that compiles to a `finally` block: `finally`, `using`, `lock`, and `foreach` over an enumerator that's disposable, a class or an interface. `foreach` over an array or a span is fine |
 | `DnaGame0014` | A type that implements `IDisposable` or `IAsyncDisposable`, or a ref struct with a public `Dispose()` |
 | `DnaGame0015` | A call to `Equals(object)`, `GetHashCode()` or `System.HashCode` |
+| `DnaGame0016` | A math function from the C library, such as `MathF.Sin`, `Math.Pow` or `float.Atan2` |
 
 `DnaGame0012` finds copies of structs larger than 16 bytes, the most that x64 Linux and macOS, and every arm64 platform, pass in registers. A copy is a struct that's already somewhere, such as a local, a parameter or a field, being assigned, passed to a parameter without `ref`, `in` or `ref readonly`, returned, or used in `foreach` without `ref`. Making a struct, with `new` or `default`, isn't a copy. To allow copies of a struct, mark it `[AllowCopy]`, from `bottlenoselabs.Dna.Framework`. For a struct from another assembly, such as `Matrix4x4`, add `[assembly: AllowCopy(typeof(Matrix4x4))]`.
 
@@ -33,6 +34,8 @@ Games can't use `unsafe` code: `src/cs/build/Game` turns it off. DNA Framework i
 DNA Framework compiles with C# 15's [updated memory safety rules](https://github.com/dotnet/csharplang/blob/main/proposals/unsafe-evolution.md), as Zero C# does, so they need `LangVersion` set to `preview`. Using a pointer is fine, but reading or writing through one needs an `unsafe` block. Keep the block to the lines that need it. A method marked `unsafe` must be called from one too, so mark only what the caller has to get right, such as an operating system function that takes a pointer. An `extern` function is marked `safe` or `unsafe`. `unsafe` on a type does nothing, and it's an error.
 
 `DnaGame0015` finds calls that compile for every struct, but box the ones that don't override `object`'s methods, so they make garbage and are slow. DNA's own structs don't override them. To compare, use `==` or an `Equals` that takes the same type, from `IEquatable<T>`. A struct needs neither if nothing compares it. To hash a key for a map or a set, use [`IHashKey<T>`](collections.md#hash-keys).
+
+`DnaGame0016` finds the functions of `Math`, `MathF`, `float`, `double` and `Half` that come from the operating system's C library, such as `Sin`, `Atan2`, `Exp`, `Log` and `Pow`. Their results can differ in the last bit between Windows, macOS, Linux and Zero C#, so a replay can too. Use [`Maths`](maths.md) instead.
 
 ## Readability rules
 

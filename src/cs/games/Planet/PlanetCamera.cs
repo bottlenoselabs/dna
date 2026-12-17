@@ -59,7 +59,7 @@ internal struct PlanetCamera
     private void Turn(Vector2 movement, int screenHeight)
     {
         var distanceToSurface = _distance - 1;
-        var visibleHeight = 2 * distanceToSurface * MathF.Tan(FieldOfView / 2);
+        var visibleHeight = 2 * distanceToSurface * Maths.Tan(FieldOfView / 2);
         var radiansPerPixel = visibleHeight / screenHeight;
         _turn = MathF.IEEERemainder(_turn + (movement.X * radiansPerPixel), MathF.Tau);
         _tilt = Math.Clamp(_tilt + (movement.Y * radiansPerPixel), -MathF.PI / 2, MathF.PI / 2);
@@ -67,7 +67,7 @@ internal struct PlanetCamera
 
     private void Zoom(float notches)
     {
-        var distanceToSurface = (_distance - 1) * MathF.Pow(ZoomPerNotch, notches);
+        var distanceToSurface = (_distance - 1) * Maths.Pow(ZoomPerNotch, notches);
         _distance = Math.Clamp(1 + distanceToSurface, ClosestDistance, FarthestDistance);
     }
 }

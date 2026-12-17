@@ -53,6 +53,7 @@ public sealed class GameCodeRulesTests
     [InlineData("static class C { static int M() { return F().Current; static System.Collections.Generic.IEnumerator<int> F() { yield return 1; } } }", "DnaGame0009 DnaGame0005")]
     [InlineData("static class C { static void M() => throw new System.InvalidOperationException(); }", "DnaGame0010 DnaGame0011")]
     [InlineData("struct S { static bool M() { var b = new System.Text.StringBuilder(); return b.Length > 0; } }", "DnaGame0005 DnaGame0011 DnaGame0005")]
+    [InlineData("static class C { static float M(float a) => System.MathF.Sin(a); }", "DnaGame0016")]
     public async Task EachFindingIsReportedOnce(
         string code,
         string ids)
