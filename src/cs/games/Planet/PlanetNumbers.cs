@@ -41,7 +41,9 @@ internal readonly struct PlanetNumbers
         _ = clock.IsPaused ? _text.Append("PAUSED"u8) : _text.AppendFormat("SPEED {0}X"u8, clock.Speed);
         _ = _text.Append("\n\n"u8);
         _ = _text.AppendFormat("AVERAGE   {0:F1}°C\n"u8, planet.AverageTemperature);
-        _ = _text.AppendFormat("ICE       {0:F0}%"u8, planet.FractionOfIce * 100);
+        _ = _text.AppendFormat("ICE       {0:F0}%\n"u8, planet.FractionOfIce * 100);
+        _ = _text.AppendFormat("RAIN      {0:F1} MM A DAY\n"u8, planet.AverageRainPerDay);
+        _ = _text.AppendFormat("PLANTS    {0:F0}% OF LAND"u8, planet.FractionOfLandWithPlants * 100);
     }
 
     public static void BeginUi(GpuTexture renderTarget)
@@ -70,6 +72,10 @@ internal readonly struct PlanetNumbers
         Ui.PlotLines(
             "ICE %"u8,
             history.PercentsOfIce,
+            plotOptions);
+        Ui.PlotLines(
+            "PLANTS %"u8,
+            history.PercentsOfLandWithPlants,
             plotOptions);
         _ = Ui.Checkbox("TEMPERATURE (T)"u8, ref isTemperatureShown);
         if (isTemperatureShown)

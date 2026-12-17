@@ -13,7 +13,7 @@ internal struct PlanetPicture
     private const long TilesSize = PlanetGrid.CellCount * 64L;
     private const long HeightsOffset = TilesOffset + TilesSize;
     private const long IceOffset = HeightsOffset + CellNumbersSize;
-    private const long CellNumbersPerFrame = 3;
+    private const long CellNumbersPerFrame = 4;
     private const long HeapSize = IceOffset + (FramesInFlight * CellNumbersPerFrame * CellNumbersSize);
 
 
@@ -81,10 +81,12 @@ internal struct PlanetPicture
         var globeOffset = slot * GlobeSize;
         var iceOffset = IceOffset + (slot * CellNumbersPerFrame * CellNumbersSize);
         var iceOfDayOffset = iceOffset + CellNumbersSize;
-        var temperaturesOffset = iceOfDayOffset + CellNumbersSize;
+        var plantsOffset = iceOfDayOffset + CellNumbersSize;
+        var temperaturesOffset = plantsOffset + CellNumbersSize;
         _drawCount++;
         planet.Ice.CopyTo(_heap.GetSpan<float>(iceOffset, PlanetGrid.CellCount));
         planet.IceOfDay.CopyTo(_heap.GetSpan<float>(iceOfDayOffset, PlanetGrid.CellCount));
+        planet.Plants.CopyTo(_heap.GetSpan<float>(plantsOffset, PlanetGrid.CellCount));
         if (isTemperatureShown)
         {
             WriteTemperatures(planet, _heap.GetSpan<float>(temperaturesOffset, PlanetGrid.CellCount));
@@ -100,6 +102,7 @@ internal struct PlanetPicture
             Heights = _heap.GpuAddressAt(HeightsOffset),
             Ice = _heap.GpuAddressAt(iceOffset),
             IceOfDay = _heap.GpuAddressAt(iceOfDayOffset),
+            Plants = _heap.GpuAddressAt(plantsOffset),
             Temperatures = _heap.GpuAddressAt(temperaturesOffset)
         };
         var renderPass = new GpuRenderPass

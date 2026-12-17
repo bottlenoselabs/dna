@@ -15,6 +15,7 @@ struct Globe
     float* heights;
     float* ice;
     float* iceOfDay;
+    float* plants;
     float* temperatures;
 };
 
@@ -29,23 +30,20 @@ static const uint quadCorners[6] = { 0, 1, 2, 0, 2, 3 };
 
 DNA_ARGUMENTS(Globe, globe);
 
-float3 getGroundColor(float height)
+float3 getGroundColor(float height, float plants)
 {
     const float3 sea = float3(0.02, 0.13, 0.35);
     const float3 sand = float3(0.6, 0.5, 0.28);
-    const float3 grass = float3(0.12, 0.36, 0.08);
+    const float3 dirt = float3(0.42, 0.33, 0.2);
     const float3 rock = float3(0.3, 0.25, 0.2);
+    const float3 green = float3(0.08, 0.3, 0.05);
     if (height <= 0)
     {
         return sea;
     }
 
-    if (height < 0.06)
-    {
-        return sand;
-    }
-
-    return lerp(grass, rock, smoothstep(0.35, 0.7, height));
+    float3 bare = height < 0.06 ? sand : lerp(dirt, rock, smoothstep(0.35, 0.7, height));
+    return lerp(bare, green, plants);
 }
 
 float3 getTemperatureColor(float temperature)
@@ -118,7 +116,7 @@ Rasterized vertexMain(uint vertexIndex : SV_VertexID)
     const float averageLightOfWalls = 0.8;
     float average = globe.fractionOfAverageDaylight;
     float ice = lerp(globe.ice[tileIndex], globe.iceOfDay[tileIndex], average);
-    float3 ground = lerp(getGroundColor(height), snow, ice);
+    float3 ground = lerp(getGroundColor(height, globe.plants[tileIndex]), snow, ice);
     float3 sunDirection = globe.sunDirection.xyz;
     float sunAboveHorizon = saturate(dot(center, sunDirection) * sharpnessOfHorizon);
     float now = saturate(dot(normal, sunDirection)) * sunAboveHorizon;

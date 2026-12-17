@@ -14,7 +14,8 @@ internal struct JobSlot
     public int UnfinishedBatchCount;
     public int Generation;
     public int WaiterCount;
-    public int FirstDependent;
-    public int NextDependent;
+    public int UnfinishedDependencyCount;
+    public int FirstLink;
+    public int NextFinished;
     public int NextFree;
 }

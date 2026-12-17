@@ -11,12 +11,15 @@ internal readonly struct PlanetHistory
 
     public DequeFixed<float> PercentsOfIce { get; private init; }
 
+    public DequeFixed<float> PercentsOfLandWithPlants { get; private init; }
+
     public static PlanetHistory Create()
     {
         return new PlanetHistory
         {
             Temperatures = DequeFixed.Create<float>(Memory.Allocator, DayCount),
-            PercentsOfIce = DequeFixed.Create<float>(Memory.Allocator, DayCount)
+            PercentsOfIce = DequeFixed.Create<float>(Memory.Allocator, DayCount),
+            PercentsOfLandWithPlants = DequeFixed.Create<float>(Memory.Allocator, DayCount)
         };
     }
 
@@ -24,24 +27,33 @@ internal readonly struct PlanetHistory
     {
         if (planet.StepCount % PlanetClimate.StepsPerDay == 0)
         {
-            Add(planet.AverageTemperature, planet.FractionOfIce * 100);
+            Add(
+                planet.AverageTemperature,
+                planet.FractionOfIce * 100,
+                planet.FractionOfLandWithPlants * 100);
         }
     }
 
-    public void Add(float temperature, float percentOfIce)
+    public void Add(
+        float temperature,
+        float percentOfIce,
+        float percentOfLandWithPlants)
     {
         if (Temperatures.IsFull)
         {
             _ = Temperatures.PopFront();
             _ = PercentsOfIce.PopFront();
+            _ = PercentsOfLandWithPlants.PopFront();
         }
 
         _ = Temperatures.PushBack(temperature);
         _ = PercentsOfIce.PushBack(percentOfIce);
+        _ = PercentsOfLandWithPlants.PushBack(percentOfLandWithPlants);
     }
 
     public void Destroy()
     {
+        PercentsOfLandWithPlants.Destroy();
         PercentsOfIce.Destroy();
         Temperatures.Destroy();
     }

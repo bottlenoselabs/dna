@@ -25,14 +25,16 @@ public sealed class PlanetHistoryTests : IDisposable
     [Fact]
     public void TheHistoryKeepsOneDayAfterAnother()
     {
-        _history.Add(10, 5);
-        _history.Add(11, 6);
+        _history.Add(10, 5, 20);
+        _history.Add(11, 6, 21);
 
         Assert.Equal(2, _history.Temperatures.Count);
         Assert.Equal(10, _history.Temperatures[0]);
         Assert.Equal(11, _history.Temperatures[1]);
         Assert.Equal(5, _history.PercentsOfIce[0]);
         Assert.Equal(6, _history.PercentsOfIce[1]);
+        Assert.Equal(20, _history.PercentsOfLandWithPlants[0]);
+        Assert.Equal(21, _history.PercentsOfLandWithPlants[1]);
     }
 
     [Fact]
@@ -41,7 +43,7 @@ public sealed class PlanetHistoryTests : IDisposable
         const int extraDays = 3;
         for (var day = 0; day < PlanetHistory.DayCount + extraDays; day++)
         {
-            _history.Add(day, 0);
+            _history.Add(day, 0, 0);
         }
 
         Assert.Equal(PlanetHistory.DayCount, _history.Temperatures.Count);
@@ -63,6 +65,7 @@ public sealed class PlanetHistoryTests : IDisposable
         Assert.Equal(3, _history.Temperatures.Count);
         Assert.Equal(planet.AverageTemperature, _history.Temperatures.PeekBack());
         Assert.Equal(planet.FractionOfIce * 100, _history.PercentsOfIce.PeekBack());
+        Assert.Equal(planet.FractionOfLandWithPlants * 100, _history.PercentsOfLandWithPlants.PeekBack());
         planet.Destroy();
     }
 
@@ -71,13 +74,13 @@ public sealed class PlanetHistoryTests : IDisposable
     {
         for (var day = 0; day < PlanetHistory.DayCount; day++)
         {
-            _history.Add(day, 0);
+            _history.Add(day, 0, 0);
         }
 
         var before = GC.GetAllocatedBytesForCurrentThread();
         for (var day = 0; day < 100; day++)
         {
-            _history.Add(day, 0);
+            _history.Add(day, 0, 0);
         }
 
         Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());
