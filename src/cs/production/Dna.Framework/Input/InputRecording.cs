@@ -19,7 +19,7 @@ internal struct InputRecording
     public static Result Create(ReadOnlySpan<byte> path, out InputRecording recording)
     {
         recording = default;
-        var created = Files.Create(FileFolder.System, path);
+        var created = Files.CreateWithoutLog(FileFolder.System, path);
         if (created.IsError)
         {
             return created.Error;

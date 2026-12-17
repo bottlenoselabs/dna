@@ -75,7 +75,7 @@ internal static partial class Debugger
     private static bool IsTracedOnLinux()
     {
         Span<byte> status = stackalloc byte[LinuxStatusMaximumSize];
-        var opened = Files.Open(FileFolder.System, "/proc/self/status"u8);
+        var opened = Files.OpenWithoutLog(FileFolder.System, "/proc/self/status"u8);
         if (opened.IsError)
         {
             return false;

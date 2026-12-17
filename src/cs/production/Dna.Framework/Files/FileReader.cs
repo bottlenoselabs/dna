@@ -7,6 +7,7 @@ namespace bottlenoselabs.Dna.Framework;
 public readonly struct FileReader
 {
     private readonly nint _value;
+    private readonly ErrorCode _openError;
     private readonly bool _isOpen;
 
     internal FileReader(nint value)
@@ -15,13 +16,18 @@ public readonly struct FileReader
         _isOpen = true;
     }
 
+    internal FileReader(ErrorCode openError)
+    {
+        _openError = openError;
+    }
+
     public bool IsOpen => _isOpen;
 
     public Result<long> GetSize()
     {
         if (!_isOpen)
         {
-            return new Error(ErrorCode.Destroyed, "A file's size was asked for, but it isn't open."u8);
+            return NotOpen("A file's size was asked for, but it isn't open."u8);
         }
 
         var size = Files.GetOpenedSize(_value);
@@ -37,7 +43,7 @@ public readonly struct FileReader
     {
         if (!_isOpen)
         {
-            return new Error(ErrorCode.Destroyed, "A file was read, but it isn't open."u8);
+            return NotOpen("A file was read, but it isn't open."u8);
         }
 
         if (offset < 0)
@@ -96,5 +102,10 @@ public readonly struct FileReader
         {
             Files.CloseOpened(_value);
         }
+    }
+
+    private Error NotOpen(ReadOnlySpan<byte> message)
+    {
+        return _openError == ErrorCode.None ? new Error(ErrorCode.Destroyed, message) : new Error(_openError, "A file was used, but it couldn't be opened."u8);
     }
 }

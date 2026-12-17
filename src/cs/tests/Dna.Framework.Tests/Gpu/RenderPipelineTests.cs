@@ -53,6 +53,23 @@ public sealed class RenderPipelineTests : IDisposable
         Assert.Equal(ErrorCode.NotParsed, pipeline.Error.Code);
     }
 
+    [Fact]
+    public void AShaderWithoutBytesIsAnError()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        var pipelineOptions = new GpuRenderPipelineOptions
+        {
+            Shader = default,
+            VertexEntryPoint = "vertexMain"u8,
+            FragmentEntryPoint = "fragmentMain"u8,
+            ColorFormat = GpuFormat.Rgba8Unorm
+        };
+        var pipeline = GpuDevice.CreateRenderPipeline(pipelineOptions);
+
+        Assert.True(pipeline.IsError);
+    }
+
     private static void InitializeOrSkip()
     {
         var initialized = GpuDevice.Initialize(default);

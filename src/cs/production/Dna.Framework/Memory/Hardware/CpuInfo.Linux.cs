@@ -150,7 +150,7 @@ internal partial struct CpuInfo
         ReadOnlySpan<byte> path,
         Span<byte> destination)
     {
-        var opened = Files.Open(FileFolder.System, path);
+        var opened = Files.OpenWithoutLog(FileFolder.System, path);
         if (opened.IsError)
         {
             return default;

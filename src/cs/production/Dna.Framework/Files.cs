@@ -10,7 +10,31 @@ public static partial class Files
 
     private const nint None = -1;
 
-    public static Result<FileWriter> Create(FileFolder folder, ReadOnlySpan<byte> path)
+    public static FileWriter Create(FileFolder folder, ReadOnlySpan<byte> path)
+    {
+        var created = CreateWithoutLog(folder, path);
+        if (created.IsError)
+        {
+            Log.Error("{0}"u8, created.Error);
+            return new FileWriter(created.Error.Code);
+        }
+
+        return created.Value;
+    }
+
+    public static FileReader Open(FileFolder folder, ReadOnlySpan<byte> path)
+    {
+        var opened = OpenWithoutLog(folder, path);
+        if (opened.IsError)
+        {
+            Log.Error("{0}"u8, opened.Error);
+            return new FileReader(opened.Error.Code);
+        }
+
+        return opened.Value;
+    }
+
+    internal static Result<FileWriter> CreateWithoutLog(FileFolder folder, ReadOnlySpan<byte> path)
     {
         Span<byte> systemPath = stackalloc byte[MaximumPathLength];
         var length = WritePath(
@@ -33,7 +57,7 @@ public static partial class Files
         return new FileWriter(value);
     }
 
-    public static Result<FileReader> Open(FileFolder folder, ReadOnlySpan<byte> path)
+    internal static Result<FileReader> OpenWithoutLog(FileFolder folder, ReadOnlySpan<byte> path)
     {
         Span<byte> systemPath = stackalloc byte[MaximumPathLength];
         var length = WritePath(

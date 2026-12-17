@@ -5,14 +5,21 @@ using System.Text;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
+[Collection(nameof(Checks))]
 public sealed class FilesGameFolderTests : IDisposable
 {
     private readonly string _folderName = "dna-game-folder-" + Guid.NewGuid().ToString("N");
+
+    public FilesGameFolderTests()
+    {
+        LogMessages.Capture();
+    }
 
     private string FolderPath => Path.Combine(AppContext.BaseDirectory, _folderName);
 
     public void Dispose()
     {
+        LogMessages.Release();
         if (Directory.Exists(FolderPath))
         {
             Directory.Delete(FolderPath, true);
@@ -103,9 +110,7 @@ public sealed class FilesGameFolderTests : IDisposable
         Directory.CreateDirectory(FolderPath);
         System.IO.File.WriteAllText(Path.Combine(FolderPath, "hello.txt"), "Hello, 日本語");
 
-        var opened = Files.Open(FileFolder.Game, Encoding.UTF8.GetBytes(_folderName + "/hello.txt"));
-        Assert.False(opened.IsError, Utf8Strings.ToString(opened.Error));
-        var reader = opened.Value;
+        var reader = Files.Open(FileFolder.Game, Encoding.UTF8.GetBytes(_folderName + "/hello.txt"));
         var read = reader.ReadAll(Memory.Allocator, out var block);
         reader.Close();
 
@@ -120,9 +125,7 @@ public sealed class FilesGameFolderTests : IDisposable
         Directory.CreateDirectory(FolderPath);
         System.IO.File.WriteAllText(Path.Combine(FolderPath, "size.txt"), "0123456789");
 
-        var opened = Files.Open(FileFolder.Game, Encoding.UTF8.GetBytes(_folderName + "/size.txt"));
-        Assert.False(opened.IsError, Utf8Strings.ToString(opened.Error));
-        var reader = opened.Value;
+        var reader = Files.Open(FileFolder.Game, Encoding.UTF8.GetBytes(_folderName + "/size.txt"));
         var size = reader.GetSize();
         reader.Close();
 
@@ -132,17 +135,18 @@ public sealed class FilesGameFolderTests : IDisposable
     [Fact]
     public void AMissingFileInTheGameFolderIsAnError()
     {
-        var opened = Files.Open(FileFolder.Game, Encoding.UTF8.GetBytes(_folderName + "/missing.txt"));
+        var reader = Files.Open(FileFolder.Game, Encoding.UTF8.GetBytes(_folderName + "/missing.txt"));
 
-        Assert.Equal(ErrorCode.FileMissing, opened.Error.Code);
+        Assert.Equal(ErrorCode.FileMissing, reader.GetSize().Error.Code);
+        Assert.Contains("missing.txt", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
     }
 
     [Fact]
     public void APathOutsideTheGameFolderIsAnError()
     {
-        var opened = Files.Open(FileFolder.Game, "../secret.txt"u8);
+        var reader = Files.Open(FileFolder.Game, "../secret.txt"u8);
 
-        Assert.Equal(ErrorCode.NotParsed, opened.Error.Code);
-        Assert.Contains("../secret.txt", Utf8Strings.ToString(opened.Error), StringComparison.Ordinal);
+        Assert.Equal(ErrorCode.NotParsed, reader.GetSize().Error.Code);
+        Assert.Contains("../secret.txt", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
     }
 }

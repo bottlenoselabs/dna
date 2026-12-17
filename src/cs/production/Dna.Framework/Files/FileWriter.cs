@@ -7,6 +7,7 @@ namespace bottlenoselabs.Dna.Framework;
 public readonly struct FileWriter
 {
     private readonly nint _value;
+    private readonly ErrorCode _createError;
     private readonly bool _isOpen;
 
     internal FileWriter(nint value)
@@ -15,13 +16,18 @@ public readonly struct FileWriter
         _isOpen = true;
     }
 
+    internal FileWriter(ErrorCode createError)
+    {
+        _createError = createError;
+    }
+
     public bool IsOpen => _isOpen;
 
     public Result Write(ReadOnlySpan<byte> bytes)
     {
         if (!_isOpen)
         {
-            return new Error(ErrorCode.Destroyed, "A file was written to, but it isn't open."u8);
+            return _createError == ErrorCode.None ? new Error(ErrorCode.Destroyed, "A file was written to, but it isn't open."u8) : new Error(_createError, "A file was written to, but it couldn't be created."u8);
         }
 
         return Files.WriteOpened(_value, bytes) ? Result.Success : new Error(ErrorCode.FileUnwritable, "A file couldn't be written to."u8);

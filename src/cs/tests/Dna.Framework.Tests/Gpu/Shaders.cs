@@ -15,15 +15,10 @@ internal static class Shaders
 
     private static byte[] Read(string name)
     {
-        var path = Encoding.UTF8.GetBytes($"Shaders/{name}.shader");
-        var opened = Files.Open(FileFolder.Game, path);
-        Assert.False(opened.IsError, Utf8Strings.ToString(opened.Error));
-        var reader = opened.Value;
-        var read = reader.ReadAll(Memory.Allocator, out var block);
-        reader.Close();
-        Assert.False(read.IsError, Utf8Strings.ToString(read.Error));
-        var bytes = block.Bytes.ToArray();
-        Memory.Allocator.Free(block);
+        var shader = GpuShader.ReadFromFile(Encoding.UTF8.GetBytes($"Shaders/{name}.shader"));
+        var bytes = shader.Bytes.ToArray();
+        shader.Destroy();
+        Assert.True(bytes.Length > 0 || GpuDevice.Api == GpuApi.None, $"The shader {name} is empty.");
         return bytes;
     }
 }

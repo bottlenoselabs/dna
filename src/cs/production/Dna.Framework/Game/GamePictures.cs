@@ -83,7 +83,7 @@ internal struct GamePictures
             return Error.Create(ErrorCode.OutOfRange, "The path of frame {0}'s picture is longer than {1} bytes."u8, frame, Files.MaximumPathLength);
         }
 
-        var created = Files.Create(FileFolder.System, path[..pathLength]);
+        var created = Files.CreateWithoutLog(FileFolder.System, path[..pathLength]);
         if (created.IsError)
         {
             return created.Error;

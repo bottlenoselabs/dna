@@ -10,7 +10,7 @@ internal static partial class CommandLine
     [SupportedOSPlatform("linux")]
     private static int ReadOnLinux(Span<byte> destination)
     {
-        var opened = Files.Open(FileFolder.System, "/proc/self/cmdline"u8);
+        var opened = Files.OpenWithoutLog(FileFolder.System, "/proc/self/cmdline"u8);
         if (opened.IsError)
         {
             return 0;

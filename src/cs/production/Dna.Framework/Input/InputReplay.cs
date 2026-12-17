@@ -19,7 +19,7 @@ internal struct InputReplay
     public static Result Create(ReadOnlySpan<byte> path, out InputReplay replay)
     {
         replay = default;
-        var opened = Files.Open(FileFolder.System, path);
+        var opened = Files.OpenWithoutLog(FileFolder.System, path);
         if (opened.IsError)
         {
             return opened.Error;

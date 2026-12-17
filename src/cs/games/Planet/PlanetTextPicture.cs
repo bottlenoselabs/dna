@@ -33,21 +33,7 @@ internal struct PlanetTextPicture
             glyphs[glyph] = PlanetFont.GetPixels(glyph);
         }
 
-        var shaderOpened = Files.Open(FileFolder.Game, "Shaders/PlanetText.shader"u8);
-        if (shaderOpened.IsError)
-        {
-            heap.Destroy();
-            return shaderOpened.Error;
-        }
-
-        var shaderFile = shaderOpened.Value;
-        var shaderRead = shaderFile.ReadAll(Memory.Allocator, out var shader);
-        shaderFile.Close();
-        if (shaderRead.IsError)
-        {
-            heap.Destroy();
-            return shaderRead.Error;
-        }
+        var shader = GpuShader.ReadFromFile("Shaders/PlanetText.shader"u8);
 
         var pipelineOptions = new GpuRenderPipelineOptions
         {
@@ -58,7 +44,7 @@ internal struct PlanetTextPicture
             DepthCompare = GpuCompare.None
         };
         var pipelineResult = GpuDevice.CreateRenderPipeline(pipelineOptions);
-        Memory.Allocator.Free(shader);
+        shader.Destroy();
         if (pipelineResult.IsError)
         {
             heap.Destroy();

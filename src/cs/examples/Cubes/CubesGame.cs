@@ -19,21 +19,7 @@ internal struct CubesGame : IGame
     {
         var heap = GpuDevice.CreateHeap(HeapSize).Value;
         CubeModel.CopyTo(heap.GetSpan<CubeVertex>(VerticesOffset, CubeModel.VertexCount), heap.GetSpan<ushort>(IndicesOffset, CubeModel.IndexCount));
-        var shaderOpened = Files.Open(FileFolder.Game, "Shaders/Cube.shader"u8);
-        if (shaderOpened.IsError)
-        {
-            Log.Error("The cube's shader couldn't be read: {0}"u8, shaderOpened.Error);
-            return 1;
-        }
-
-        var shaderFile = shaderOpened.Value;
-        var shaderRead = shaderFile.ReadAll(Memory.Allocator, out var shader);
-        shaderFile.Close();
-        if (shaderRead.IsError)
-        {
-            Log.Error("The cube's shader couldn't be read: {0}"u8, shaderRead.Error);
-            return 1;
-        }
+        var shader = GpuShader.ReadFromFile("Shaders/Cube.shader"u8);
 
         var pipelineOptions = new GpuRenderPipelineOptions
         {
@@ -45,7 +31,7 @@ internal struct CubesGame : IGame
             IsDepthWritten = true
         };
         var pipeline = GpuDevice.CreateRenderPipeline(pipelineOptions).Value;
-        Memory.Allocator.Free(shader);
+        shader.Destroy();
 
         var clearColor = new Vector4(0.1f, 0.1f, 0.12f, 1);
         var time = TimeSpan.Zero;

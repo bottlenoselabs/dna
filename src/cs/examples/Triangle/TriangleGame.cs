@@ -29,21 +29,7 @@ internal struct TriangleGame : IGame
         };
         heap.Get<Triangle>(0) = new Triangle { Vertices = heap.GpuAddressAt(VerticesOffset) };
 
-        var shaderOpened = Files.Open(FileFolder.Game, "Shaders/Triangle.shader"u8);
-        if (shaderOpened.IsError)
-        {
-            Log.Error("The triangle's shader couldn't be read: {0}"u8, shaderOpened.Error);
-            return 1;
-        }
-
-        var shaderFile = shaderOpened.Value;
-        var shaderRead = shaderFile.ReadAll(Memory.Allocator, out var shader);
-        shaderFile.Close();
-        if (shaderRead.IsError)
-        {
-            Log.Error("The triangle's shader couldn't be read: {0}"u8, shaderRead.Error);
-            return 1;
-        }
+        var shader = GpuShader.ReadFromFile("Shaders/Triangle.shader"u8);
 
         var pipelineOptions = new GpuRenderPipelineOptions
         {
@@ -53,7 +39,7 @@ internal struct TriangleGame : IGame
             ColorFormat = GpuFormat.Bgra8Srgb
         };
         var pipeline = GpuDevice.CreateRenderPipeline(pipelineOptions).Value;
-        Memory.Allocator.Free(shader);
+        shader.Destroy();
         var clearColor = new Vector4(0.1f, 0.1f, 0.12f, 1);
 
         while (Game.BeginFrame(out var frame))
