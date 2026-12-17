@@ -5,7 +5,7 @@ using System.Runtime.Versioning;
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static partial class FolderChanges
+internal static partial class FolderWatcher
 {
     private const uint FileNameChanges = 0x1;
     private const uint LastWriteChanges = 0x10;

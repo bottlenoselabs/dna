@@ -5,7 +5,7 @@ using System.Runtime.Versioning;
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static partial class FolderChanges
+internal static partial class FolderWatcher
 {
     private const int CloseOnExecFlag = 0x80000;
     private const uint CloseWriteMask = 0x8;

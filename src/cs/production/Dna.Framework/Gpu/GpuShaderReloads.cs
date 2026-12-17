@@ -17,7 +17,7 @@ internal static class GpuShaderReloads
 
     public static void Shutdown()
     {
-        FolderChanges.Stop();
+        FolderWatcher.Stop();
         if (_reloads.IsAlive)
         {
             foreach (ref var reload in _reloads.AsSpan())
@@ -58,7 +58,7 @@ internal static class GpuShaderReloads
 
     public static void Poll()
     {
-        if (FolderChanges.TakeIsChanged())
+        if (FolderWatcher.TakeIsChanged())
         {
             Reload();
         }
@@ -162,14 +162,14 @@ internal static class GpuShaderReloads
 
     private static bool StartWatching()
     {
-        if (FolderChanges.IsStarted)
+        if (FolderWatcher.IsStarted)
         {
             return true;
         }
 
         Span<byte> folder = stackalloc byte[Files.MaximumPathLength];
         var folderLength = Files.ReadCookedAssetsFolder(folder);
-        var started = folderLength > 0 ? FolderChanges.Start(folder[..folderLength]) : new Error(ErrorCode.FileMissing, "The cooked assets' folder isn't named."u8);
+        var started = folderLength > 0 ? FolderWatcher.Start(folder[..folderLength]) : new Error(ErrorCode.FileMissing, "The cooked assets' folder isn't named."u8);
         if (started.IsError)
         {
             _isEnabled = false;

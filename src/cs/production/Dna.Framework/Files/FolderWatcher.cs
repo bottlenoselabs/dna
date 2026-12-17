@@ -3,9 +3,9 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static partial class FolderChanges
+internal static partial class FolderWatcher
 {
-    private static Thread _watcher;
+    private static Thread _thread;
     private static int _isChanged;
     private static bool _isStarted;
 
@@ -43,14 +43,14 @@ internal static partial class FolderChanges
             return Result.FromError(started.Error);
         }
 
-        var watcher = Thread.Start(&Watch);
-        if (watcher.IsError)
+        var thread = Thread.Start(&Watch);
+        if (thread.IsError)
         {
             Close();
-            return watcher.Error;
+            return thread.Error;
         }
 
-        _watcher = watcher.Value;
+        _thread = thread.Value;
         _isStarted = true;
         return Result.Success;
     }
@@ -80,8 +80,8 @@ internal static partial class FolderChanges
             WakeOnWindows();
         }
 
-        _watcher.Join();
-        _watcher = default;
+        _thread.Join();
+        _thread = default;
         Close();
         _isStarted = false;
     }

@@ -5,7 +5,7 @@ using System.Runtime.Versioning;
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static partial class FolderChanges
+internal static partial class FolderWatcher
 {
     private const int EventsOnlyFlag = 0x8000;
     private const short NodeFilter = -4;
