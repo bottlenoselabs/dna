@@ -47,6 +47,15 @@ They're as fast as `System.Numerics`, or faster:
 | `Quaternion` product | 2.7 / 2.8 / 6.1 | 3.2 / 3.2 / 4.0 |
 | `Matrix4x4` product | 5.1 / 5.1 / 42 | 3.9 / 4.0 / 5.0 |
 
+On a Mac with an Apple M4, in nanoseconds:
+
+| Operation | `System.Numerics`, .NET / NativeAOT / Zero C# | DNA, .NET / NativeAOT / Zero C# |
+| --- | --- | --- |
+| `Vector3.Transform` with a `Quaternion` | 2.1 / 2.2 / 2.8 | 1.9 / 1.9 / 2.0 |
+| `Vector4.Transform` with a `Matrix4x4` | 1.0 / 1.0 / 2.7 | 1.4 / 1.4 / 1.3 |
+| `Quaternion` product | 1.0 / 1.0 / 2.0 | 1.9 / 1.9 / 1.9 |
+| `Matrix4x4` product | 2.9 / 2.9 / 14 | 3.0 / 3.0 / 3.0 |
+
 Their results are within a few millionths of what .NET's `System.Numerics` gives, but not always the same bits. `Matrix3x2.CreateRotation` is more accurate for large angles than `System.Numerics`', and doesn't round angles near a quarter turn to exactly 0 or 1. `Matrix4x4.CreatePerspectiveFieldOfView` ends the game, with a [log](07-logging.md) message, when it's given a field of view outside 0 to pi, or distances that aren't 0 < near < far. `Matrix4x4.Invert` and `Matrix3x2.Invert` return `false`, and a matrix of NaN, for a matrix that can't be inverted. Matrices aren't `IEquatable<T>`, to be passed with `in`: compare them with `==`.
 
 The tests in `MathsTypesTests.cs` compare them with `System.Numerics`, check their layout, and hash their results.
