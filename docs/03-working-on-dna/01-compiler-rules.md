@@ -38,7 +38,7 @@ DNA Framework compiles with C# 15's [updated memory safety rules](https://github
 
 `DnaGame0016` finds the functions of `Math`, `MathF`, `float`, `double` and `Half` that come from the operating system's C library, such as `Sin`, `Atan2`, `Exp`, `Log` and `Pow`. Their results can differ in the last bit between Windows, macOS, Linux and Zero C#, so a replay can too. Use [`Maths`](../02-making-a-game/04-maths.md) instead.
 
-`DnaGame0017` finds `System.Numerics`' `Vector`, `Vector2`, `Vector3`, `Vector4`, `Quaternion`, `Plane`, `Matrix3x2` and `Matrix4x4`. Zero C# has its own `System.Numerics`, with other formulas, so its results differ from .NET's, and a recording made with one doesn't replay with the other. Use DNA's, from `bottlenoselabs.Dna.Framework`, which have the same names. See [Maths](maths.md#vectors-quaternions-and-matrices).
+`DnaGame0017` finds `System.Numerics`' `Vector`, `Vector2`, `Vector3`, `Vector4`, `Quaternion`, `Plane`, `Matrix3x2` and `Matrix4x4`. Zero C# has its own `System.Numerics`, with other formulas, so its results differ from .NET's, and a recording made with one doesn't replay with the other. Use DNA's, from `bottlenoselabs.Dna.Framework`, which have the same names. See [Maths](../02-making-a-game/04-maths.md#vectors-quaternions-and-matrices).
 
 ## Readability Rules
 
