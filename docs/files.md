@@ -15,7 +15,7 @@ if (written.IsError)
 ```
 
 - **Each call names the folder that the path starts in:**
-  - `FileFolder.Game` is the [game's folder](#the-games-folder), with a path in [DNA's form](#one-form-for-every-path), such as `Shaders/Triangle.shader`. A path that isn't in that form, such as `../secret.txt`, is `ErrorCode.NotParsed`.
+  - `FileFolder.Game` is the [game's folder](#the-games-folder), with a path in [DNA's form](#one-form-for-every-path), such as `Levels/First.level`. A path that isn't in that form, such as `../secret.txt`, is `ErrorCode.NotParsed`.
   - `FileFolder.Assets` is where the game's [cooked assets](assets.md#when-it-cooks) are, with a path in DNA's form too, such as `Shaders/Triangle.shader`: the project's `Assets/Cooked/<GPU API>` folder in a game that's built, and the game's folder in a published one.
   - `FileFolder.System` takes the operating system's own path, relative to the working directory, such as one from the game's command line.
   - Later, there will be others, such as a folder for the player's saves.
@@ -64,6 +64,6 @@ DNA asks the operating system for the folder each time, and keeps nothing.
 
 ## Assets are named by their path
 
-An asset's name is its path, kept as a hash, like a `StringName`. Upper and lower case give the same hash, so `Textures/Grass.png` and `textures/grass.png` are the same asset. That's what macOS and Windows do with file names, and Linux doesn't. So that a game works the same everywhere, cooking stops when two files differ only in case.
+This is planned, and not there yet. An asset's name will be its path, kept as a hash, like a `StringName`. Upper and lower case will give the same hash, so `Textures/Grass.png` and `textures/grass.png` will be the same asset. That's what macOS and Windows do with file names, and Linux doesn't. So that a game works the same everywhere, cooking will stop when two files differ only in case.
 
 An asset name may get a type of its own, such as `StringAssetName`, if it needs more than a `StringName` has.

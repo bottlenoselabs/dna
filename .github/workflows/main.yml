@@ -21,13 +21,38 @@ concurrency:
 jobs:
 
   build-job:
-    name: "Solution"
-    uses: "bottlenoselabs/sdk/.github/workflows/cs-build.yml@52d28a24fb6b925d9e785c9764f7274fcf258606"
-    with:
-      path: "./src/cs"
-      runs-on: '["windows-latest", "ubuntu-latest"]'
-      before-build-script: '[[ "$RUNNER_OS" != "Windows" ]] || echo "GpuApi=None" >> "$GITHUB_ENV"; dotnet run --project ./src/cs/tools/Assetyard --configuration Release -- cook ./src/cs --gpu-api None'
-      before-build-script-name: "Cook the assets, and build Windows, without a GPU"
+    name: "Build and test: ${{ matrix.os }}"
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ["windows-latest", "ubuntu-latest"]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+
+      - name: "Clone Git repository"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: "Set up .NET"
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: "global.json"
+
+      - name: "Build Windows without a GPU"
+        if: runner.os == 'Windows'
+        run: echo "GpuApi=None" >> "$GITHUB_ENV"
+
+      - name: "Cook the assets without a GPU"
+        run: dotnet run --project ./src/cs/tools/Assetyard --configuration Release -- cook ./src/cs --gpu-api None
+
+      - name: "Build"
+        run: dotnet build ./src/cs --nologo --verbosity minimal --configuration Release
+
+      - name: "Test"
+        run: dotnet test ./src/cs --nologo --verbosity minimal --configuration Release --no-build
 
   vulkan-job:
     name: "Vulkan: ubuntu-latest"
