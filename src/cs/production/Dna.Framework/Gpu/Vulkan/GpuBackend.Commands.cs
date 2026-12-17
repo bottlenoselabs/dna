@@ -127,12 +127,13 @@ internal static partial class GpuBackend
     public static void Draw(
         in GpuCommandPoolState state,
         ulong arguments,
-        int vertexCount)
+        int vertexCount,
+        int instanceCount)
     {
         PushArguments(state.CommandBuffer, arguments);
         unsafe
         {
-            VulkanCommands.Draw(state.CommandBuffer, (uint)vertexCount, 1, 0, 0);
+            VulkanCommands.Draw(state.CommandBuffer, (uint)vertexCount, (uint)instanceCount, 0, 0);
         }
     }
 
@@ -141,7 +142,8 @@ internal static partial class GpuBackend
         ulong arguments,
         ulong indices,
         int indexCount,
-        GpuIndexFormat indexFormat)
+        GpuIndexFormat indexFormat,
+        int instanceCount)
     {
         if (!FindHeap(indices, out var buffer, out var offset))
         {
@@ -153,7 +155,7 @@ internal static partial class GpuBackend
         unsafe
         {
             VulkanCommands.BindIndexBuffer(state.CommandBuffer, buffer, offset, indexFormat == GpuIndexFormat.UInt32 ? IndexUInt32 : IndexUInt16);
-            VulkanCommands.DrawIndexed(state.CommandBuffer, (uint)indexCount, 1, 0, 0, 0);
+            VulkanCommands.DrawIndexed(state.CommandBuffer, (uint)indexCount, (uint)instanceCount, 0, 0, 0);
         }
     }
 

@@ -9,6 +9,11 @@ struct CubeVertex
 struct Cube
 {
     float4x4 modelToScreen;
+};
+
+struct CubeScene
+{
+    Cube* cubes;
     CubeVertex* vertices;
 };
 
@@ -18,12 +23,13 @@ struct Rasterized
     float4 color;
 };
 
-DNA_ARGUMENTS(Cube, cube);
+DNA_ARGUMENTS(CubeScene, scene);
 
 [shader("vertex")]
-Rasterized vertexMain(uint vertexIndex : SV_VertexID)
+Rasterized vertexMain(uint vertexIndex : SV_VertexID, uint instanceIndex : SV_InstanceID)
 {
-    CubeVertex cubeVertex = cube.vertices[vertexIndex];
+    Cube cube = scene.cubes[instanceIndex];
+    CubeVertex cubeVertex = scene.vertices[vertexIndex];
     Rasterized rasterized;
     rasterized.position = mul(cube.modelToScreen, cubeVertex.position);
     rasterized.color = cubeVertex.color;

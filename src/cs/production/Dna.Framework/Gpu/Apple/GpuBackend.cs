@@ -375,10 +375,18 @@ internal static class GpuBackend
     public static void Draw(
         in GpuCommandPoolState state,
         ulong arguments,
-        int vertexCount)
+        int vertexCount,
+        int instanceCount)
     {
         ObjectiveC.SendVoid(state.ArgumentTable, Selectors.SetAddressAtIndex, (nint)arguments, ArgumentsIndex);
-        ObjectiveC.SendVoid(state.Encoder, Selectors.DrawPrimitivesVertexStartVertexCount, PrimitiveTriangle, 0, vertexCount);
+        MetalMessages.SendVoid(
+            state.Encoder,
+            Selectors.DrawPrimitivesInstanced,
+            PrimitiveTriangle,
+            0,
+            vertexCount,
+            instanceCount,
+            0);
     }
 
     public static void DrawIndexed(
@@ -386,19 +394,21 @@ internal static class GpuBackend
         ulong arguments,
         ulong indices,
         int indexCount,
-        GpuIndexFormat indexFormat)
+        GpuIndexFormat indexFormat,
+        int instanceCount)
     {
         var isWide = indexFormat == GpuIndexFormat.UInt32;
         var indexSize = isWide ? sizeof(uint) : sizeof(ushort);
         ObjectiveC.SendVoid(state.ArgumentTable, Selectors.SetAddressAtIndex, (nint)arguments, ArgumentsIndex);
         MetalMessages.SendVoid(
             state.Encoder,
-            Selectors.DrawIndexedPrimitives,
+            Selectors.DrawIndexedPrimitivesInstanced,
             PrimitiveTriangle,
             indexCount,
             isWide ? IndexTypeUInt32 : IndexTypeUInt16,
             (nint)indices,
-            (nint)indexCount * indexSize);
+            (nint)indexCount * indexSize,
+            instanceCount);
     }
 
     public static void EndRenderPass(ref GpuCommandPoolState state)

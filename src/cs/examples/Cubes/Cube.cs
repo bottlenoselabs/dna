@@ -7,5 +7,4 @@ namespace bottlenoselabs.Dna.Examples.Cubes;
 internal struct Cube
 {
     public Matrix4x4 ModelToScreen;
-    public ulong Vertices;
 }

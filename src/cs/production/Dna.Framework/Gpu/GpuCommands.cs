@@ -60,17 +60,31 @@ public readonly struct GpuCommands
         GpuBackend.BindRenderPipeline(state, pipelineState, usesDepth);
     }
 
-    public void Draw(ulong arguments, int vertexCount)
+    public void Draw(
+        ulong arguments,
+        int vertexCount,
+        int instanceCount = 1)
     {
-        GpuBackend.Draw(State, arguments, vertexCount);
+        if (!CheckInstanceCount(instanceCount))
+        {
+            return;
+        }
+
+        GpuBackend.Draw(State, arguments, vertexCount, instanceCount);
     }
 
     public void DrawIndexed(
         ulong arguments,
         ulong indices,
         int indexCount,
-        GpuIndexFormat indexFormat)
+        GpuIndexFormat indexFormat,
+        int instanceCount = 1)
     {
+        if (!CheckInstanceCount(instanceCount))
+        {
+            return;
+        }
+
         var indexSize = indexFormat == GpuIndexFormat.UInt32 ? sizeof(uint) : sizeof(ushort);
         if (indices % (ulong)indexSize != 0)
         {
@@ -78,7 +92,13 @@ public readonly struct GpuCommands
             return;
         }
 
-        GpuBackend.DrawIndexed(State, arguments, indices, indexCount, indexFormat);
+        GpuBackend.DrawIndexed(
+            State,
+            arguments,
+            indices,
+            indexCount,
+            indexFormat,
+            instanceCount);
     }
 
     public void EndRenderPass()
@@ -208,5 +228,16 @@ public readonly struct GpuCommands
 
         Checks.Fail("Compute, CopyToTexture and GenerateMipmaps don't work in a render pass: call them before BeginRenderPass, or after EndRenderPass."u8);
         return false;
+    }
+
+    private static bool CheckInstanceCount(int instanceCount)
+    {
+        if (instanceCount < 0)
+        {
+            Checks.Fail("A draw's instance count, {0}, can't be less than 0."u8, instanceCount);
+            return false;
+        }
+
+        return true;
     }
 }
