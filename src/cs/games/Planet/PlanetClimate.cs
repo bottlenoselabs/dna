@@ -13,7 +13,7 @@ internal struct PlanetClimate
     public const float DaysPerStep = 1f / StepsPerDay;
 
     private const float SecondsPerYear = 31_557_600;
-    private const float SecondsPerStep = SecondsPerYear / StepsPerYear;
+    internal const float SecondsPerStep = SecondsPerYear / StepsPerYear;
 
     private const float JoulesPerDegreeOfSea = 6e7f;
     private const float JoulesPerDegreeOfLand = 1.2e7f;
@@ -23,12 +23,6 @@ internal struct PlanetClimate
     private const float SpreadOfHeat = 0.55f;
     private const float WattsPerDegreeBetweenCells = SpreadOfHeat / (PlanetGrid.RadiansPerCell * PlanetGrid.RadiansPerCell);
 
-    private const float GreenhouseEffectOfFirstCarbonDioxide = 0.7f;
-    private const float GreenhouseEffectPerDoubling = 0.05f;
-    private const float LogOfTwo = 0.6931472f;
-    private const float LeastCarbonDioxide = 1;
-    private const float StefanBoltzmann = 5.670374e-8f;
-    private const float KelvinAtZeroCelsius = 273.15f;
 
     internal const float FractionReflectedBySea = 0.28f;
     internal const float FractionReflectedByLand = 0.3f;
@@ -50,8 +44,9 @@ internal struct PlanetClimate
     private ArrayFixed<float> _nextSeaLevelTemperatures;
     private readonly ArrayFixed<float> _ice;
     private readonly ArrayFixed<float> _iceOfDay;
+    private readonly ArrayFixed<PlanetLayerTemperatures> _layerTemperatures;
     private int _stepOfYear;
-    private float _greenhouseEffect;
+    private float _fractionLetThroughByCarbonDioxide;
 
     public PlanetClimate(
         ArrayFixed<float> heights,
@@ -66,13 +61,14 @@ internal struct PlanetClimate
         _nextSeaLevelTemperatures = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
         _ice = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
         _iceOfDay = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
-        _greenhouseEffect = GreenhouseEffectOfFirstCarbonDioxide;
+        _layerTemperatures = ArrayFixed.Create<PlanetLayerTemperatures>(Memory.Allocator, PlanetGrid.CellCount);
+        _fractionLetThroughByCarbonDioxide = PlanetLayers.GetFractionLetThroughByCarbonDioxide(PlanetAir.FirstCarbonDioxide);
         Fill();
     }
 
     public long StepCount { get; private set; }
 
-    public readonly float GreenhouseEffect => _greenhouseEffect;
+    public readonly float FractionLetThroughByCarbonDioxide => _fractionLetThroughByCarbonDioxide;
 
     public readonly int StepsLeftInDay => StepsPerDay - (_stepOfYear % StepsPerDay);
 
@@ -102,6 +98,11 @@ internal struct PlanetClimate
         return stepInRun % 2 == 0 ? _nextSeaLevelTemperatures : _seaLevelTemperatures;
     }
 
+    public readonly PlanetLayerTemperatures GetLayerTemperatures(int cell)
+    {
+        return _layerTemperatures[cell];
+    }
+
     public readonly float GetWattsFromNeighbors(int cell)
     {
         return GetWattsFromNeighbors(_seaLevelTemperatures.AsSpan(), _neighbors[cell], _seaLevelTemperatures[cell]);
@@ -109,13 +110,16 @@ internal struct PlanetClimate
 
     public readonly Job ScheduleStep(
         int stepInRun,
+        ArrayFixed<float> moisture,
         Job after)
     {
         var stepOfYear = (_stepOfYear + stepInRun) % StepsPerYear;
         var cellsStep = new PlanetClimateCellsStep
         {
             SunDirection = PlanetSun.GetDirection((stepOfYear + 0.5f) / StepsPerDay),
-            GreenhouseEffect = _greenhouseEffect,
+            FractionLetThroughByCarbonDioxide = _fractionLetThroughByCarbonDioxide,
+            Moisture = moisture,
+            LayerTemperatures = _layerTemperatures,
             Heights = _heights,
             Plants = _plants,
             Temperatures = GetSeaLevelTemperatures(stepInRun),
@@ -130,7 +134,7 @@ internal struct PlanetClimate
 
     public void SetCarbonDioxide(float carbonDioxide)
     {
-        _greenhouseEffect = GetGreenhouseEffect(carbonDioxide);
+        _fractionLetThroughByCarbonDioxide = PlanetLayers.GetFractionLetThroughByCarbonDioxide(carbonDioxide);
     }
 
     public void EndRun(int count)
@@ -150,21 +154,7 @@ internal struct PlanetClimate
         _nextSeaLevelTemperatures.Destroy();
         _ice.Destroy();
         _iceOfDay.Destroy();
-    }
-
-    internal static float GetGreenhouseEffect(float carbonDioxide)
-    {
-        var doublings = Maths.Log(Math.Max(carbonDioxide, LeastCarbonDioxide) / PlanetAir.FirstCarbonDioxide) / LogOfTwo;
-        return GreenhouseEffectOfFirstCarbonDioxide + (GreenhouseEffectPerDoubling * doublings);
-    }
-
-    internal static float GetWattsToSpace(
-        float temperature,
-        float greenhouseEffect)
-    {
-        var kelvin = temperature + KelvinAtZeroCelsius;
-        var squared = kelvin * kelvin;
-        return StefanBoltzmann * squared * squared / (1 + greenhouseEffect);
+        _layerTemperatures.Destroy();
     }
 
     internal static float GetWattsFromNeighbors(
@@ -205,6 +195,9 @@ internal struct PlanetClimate
             _ = _nextSeaLevelTemperatures.Add(temperature);
             _ = _ice.Add(GetIce(temperature, _heights[cell]));
             _ = _iceOfDay.Add(_ice[cell]);
+            var moisture = PlanetAir.GetFirstMoisture(GetTemperature(temperature, _heights[cell]));
+            var fractionAbsorbed = PlanetLayers.GetFractionAbsorbed(_fractionLetThroughByCarbonDioxide, moisture);
+            _ = _layerTemperatures.Add(PlanetLayers.GetBalanced(temperature, fractionAbsorbed));
         }
     }
 }

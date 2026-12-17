@@ -58,7 +58,14 @@ internal struct Planet
 
     public readonly float Oxygen => PlanetAir.FirstOxygen + (PlanetAir.FirstCarbonDioxide - CarbonDioxide);
 
-    public readonly float GreenhouseEffect => _climate.GreenhouseEffect;
+    public readonly float WholeLayers => _totals.WholeLayers;
+
+    public readonly float FractionLetThroughByCarbonDioxide => _climate.FractionLetThroughByCarbonDioxide;
+
+    public readonly PlanetLayerTemperatures GetLayerTemperatures(int cell)
+    {
+        return _climate.GetLayerTemperatures(cell);
+    }
 
     public readonly ReadOnlySpan<int> CarbonOfCells => _plants.Carbon.AsSpan();
 
@@ -91,7 +98,7 @@ internal struct Planet
         for (var step = 0; step < count; step++)
         {
             var airJob = _air.ScheduleStep(step, _climate, _plants.Cover, plantsJob);
-            var climateJob = _climate.ScheduleStep(step, plantsJob);
+            var climateJob = _climate.ScheduleStep(step, _air.GetMoistureOfStep(step), plantsJob);
             plantsJob = _plants.ScheduleStep(step, _climate, _air, carbonDioxide, Jobs.Combine(airJob, climateJob));
         }
 
@@ -123,6 +130,8 @@ internal struct Planet
             var seaLevelTemperature = PlanetClimate.GetFirstSeaLevelTemperature(cells.Centers[cell]);
             totals.Temperature += share * PlanetClimate.GetTemperature(seaLevelTemperature, height);
             totals.Ice += share * PlanetClimate.GetIce(seaLevelTemperature, height);
+            var moisture = PlanetAir.GetFirstMoisture(PlanetClimate.GetTemperature(seaLevelTemperature, height));
+            totals.WholeLayers += share * PlanetLayers.GetWholeLayers(PlanetLayers.GetFractionAbsorbed(PlanetLayers.GetFractionLetThroughByCarbonDioxide(PlanetAir.FirstCarbonDioxide), moisture));
             if (height > 0)
             {
                 totals.Land += share;
@@ -142,7 +151,9 @@ internal struct Planet
             Ice = _climate.IceOfCells,
             Wetness = _air.Wetness,
             Cover = _plants.Cover,
-            Carbon = _plants.Carbon
+            Carbon = _plants.Carbon,
+            Moisture = _air.GetMoistureOfStep(stepInRun),
+            FractionLetThroughByCarbonDioxide = _climate.FractionLetThroughByCarbonDioxide
         };
     }
 
