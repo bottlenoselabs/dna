@@ -25,7 +25,7 @@ internal struct PlanetCamera
 
     public readonly Vector3 LookingAt => Vector3.Transform(Vector3.UnitZ, Quaternion.Inverse(Rotation));
 
-    private readonly Quaternion Rotation => Quaternion.CreateFromAxisAngle(Vector3.UnitX, _tilt) * Quaternion.CreateFromAxisAngle(Vector3.UnitY, _turn);
+    private readonly Quaternion Rotation => Maths.QuaternionFromAxisAngle(Vector3.UnitX, _tilt) * Maths.QuaternionFromAxisAngle(Vector3.UnitY, _turn);
 
     public void Handle(in InputEvent inputEvent, int screenHeight)
     {
@@ -49,7 +49,7 @@ internal struct PlanetCamera
     public readonly Matrix4x4 GetWorldToScreen(int width, int height)
     {
         var worldToCamera = Matrix4x4.CreateFromQuaternion(Rotation) * Matrix4x4.CreateTranslation(0, 0, -_distance);
-        var cameraToScreen = Matrix4x4.CreatePerspectiveFieldOfView(FieldOfView, (float)width / height, NearDistance, FarDistance);
+        var cameraToScreen = Maths.Matrix4x4PerspectiveFieldOfView(FieldOfView, (float)width / height, NearDistance, FarDistance);
         var nearIsOne = Matrix4x4.Identity;
         nearIsOne.M33 = -1;
         nearIsOne.M43 = 1;

@@ -14,7 +14,7 @@ internal static class CubesCamera
     public static Matrix4x4 GetWorldToScreen(int width, int height)
     {
         var worldToCamera = Matrix4x4.CreateLookAt(Position, Vector3.Zero, Vector3.UnitY);
-        var cameraToScreen = Matrix4x4.CreatePerspectiveFieldOfView(FieldOfView, (float)width / height, NearDistance, FarDistance);
+        var cameraToScreen = Maths.Matrix4x4PerspectiveFieldOfView(FieldOfView, (float)width / height, NearDistance, FarDistance);
         var nearIsOne = Matrix4x4.Identity;
         nearIsOne.M33 = -1;
         nearIsOne.M43 = 1;

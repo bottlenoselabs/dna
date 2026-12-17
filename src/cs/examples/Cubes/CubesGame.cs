@@ -53,8 +53,8 @@ internal struct CubesGame : IGame
             {
                 var angle = (float)time.TotalSeconds * RadiansPerSecond;
                 var worldToScreen = CubesCamera.GetWorldToScreen(renderTarget.Width, renderTarget.Height);
-                var largeCube = Matrix4x4.CreateRotationY(angle / 2);
-                var smallCube = Matrix4x4.CreateScale(SmallCubeScale) * Matrix4x4.CreateRotationX(angle) * Matrix4x4.CreateTranslation(OrbitDistance, 0, 0) * Matrix4x4.CreateRotationY(angle);
+                var largeCube = Maths.Matrix4x4RotationY(angle / 2);
+                var smallCube = Matrix4x4.CreateScale(SmallCubeScale) * Maths.Matrix4x4RotationX(angle) * Matrix4x4.CreateTranslation(OrbitDistance, 0, 0) * Maths.Matrix4x4RotationY(angle);
                 var firstCubeOffset = frameCount % FramesInFlight * CubeCount * CubeSize;
                 var cubes = heap.GpuAddressAt(firstCubeOffset);
                 WriteCube(heap, firstCubeOffset, largeCube, worldToScreen);

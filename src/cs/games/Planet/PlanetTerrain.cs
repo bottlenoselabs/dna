@@ -9,7 +9,7 @@ internal static class PlanetTerrain
     private const float FirstFrequency = 1.6f;
     private const int LayerCount = 5;
 
-    private static readonly Quaternion TurnPerLayer = Quaternion.CreateFromAxisAngle(Vector3.Normalize(new Vector3(1, 2, 3)), 1);
+    private static readonly Quaternion TurnPerLayer = Maths.QuaternionFromAxisAngle(Vector3.Normalize(new Vector3(1, 2, 3)), 1);
 
     public static void Fill(ArrayFixed<float> heights, uint seed)
     {

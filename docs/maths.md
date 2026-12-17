@@ -1,6 +1,6 @@
 # Maths
 
-`Maths`, in DNA Framework, has the math functions whose results would otherwise differ between platforms: `Sin`, `Cos`, `SinCos`, `Tan`, `Asin`, `Acos`, `Atan`, `Atan2`, `Exp`, `Log` and `Pow`. They take and return `float`, as `MathF`'s do:
+`Maths`, in DNA Framework, has the math functions whose results would otherwise differ between platforms: `Sin`, `Cos`, `SinCos`, `Tan`, `Asin`, `Acos`, `Atan`, `Atan2`, `Exp`, `Log` and `Pow`, and [rotations and perspectives](#rotations-and-perspectives) for `System.Numerics`. The functions take and return `float`, as `MathF`'s do:
 
 ```csharp
 var (sine, cosine) = Maths.SinCos(angle);
@@ -19,6 +19,25 @@ Each function is within one bit of `(float)Math.X((double)x)`, .NET's `double` r
 
 The tests in `MathsTests.cs` check the accuracy against `Math`, and a hash of the results on fixed inputs, so a change that alters a result fails on every platform.
 
-## What's still platform dependent
+## Rotations and perspectives
 
-`System.Numerics` calls `MathF` in a few places: `Matrix3x2.CreateRotation`, `Matrix4x4.CreateRotationX`, `Y` and `Z`, `CreateFromAxisAngle`, `CreateFromYawPitchRoll` and `CreatePerspectiveFieldOfView`, and `Quaternion.CreateFromAxisAngle`, `CreateFromYawPitchRoll` and `Slerp`. What they return can differ in the last bit between platforms.
+`System.Numerics` calls `MathF` to make rotations and perspectives, so `Maths` has its own, named for what they return:
+
+| `Maths` | In place of |
+| --- | --- |
+| `Matrix3x2Rotation` | `Matrix3x2.CreateRotation` |
+| `Matrix4x4RotationX`, `Y` and `Z` | `Matrix4x4.CreateRotationX`, `Y` and `Z` |
+| `Matrix4x4FromAxisAngle` | `Matrix4x4.CreateFromAxisAngle` |
+| `Matrix4x4FromYawPitchRoll` | `Matrix4x4.CreateFromYawPitchRoll` |
+| `Matrix4x4PerspectiveFieldOfView` | `Matrix4x4.CreatePerspectiveFieldOfView` |
+| `QuaternionFromAxisAngle` | `Quaternion.CreateFromAxisAngle` |
+| `QuaternionFromYawPitchRoll` | `Quaternion.CreateFromYawPitchRoll` |
+| `QuaternionSlerp` | `Quaternion.Slerp` |
+
+```csharp
+var rotation = Maths.QuaternionFromAxisAngle(Vector3.UnitY, turn);
+var cameraToScreen = Maths.Matrix4x4PerspectiveFieldOfView(fieldOfView, aspectRatio, nearDistance, farDistance);
+```
+
+They give what `System.Numerics` gives, to within a few millionths, and compute with plain `float` arithmetic, so a CPU's fused multiply-add doesn't change them either. `Matrix3x2Rotation` is more accurate for large angles than `Matrix3x2.CreateRotation`, and doesn't round angles near a quarter turn to exactly 0 or 1. For a rotation about a point, combine one with `CreateTranslation`. `Matrix4x4PerspectiveFieldOfView` ends the game, with a [log](logging.md) message, when it's given a field of view outside 0 to pi, or distances that aren't 0 < near < far. The tests in `MathsNumericsTests.cs` compare them with `System.Numerics`, and hash their results.
+

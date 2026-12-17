@@ -14,12 +14,25 @@ public sealed class MathFunctionAnalyzer : DiagnosticAnalyzer
     public static readonly DiagnosticDescriptor Descriptor = GameCodeDescriptors.Create(
         "DnaGame0016",
         "Games don't use the C library's math functions",
-        "'{0}' comes from the operating system's C library, so its result can differ on each platform: use Maths, from bottlenoselabs.Dna.Framework");
+        "'{0}' uses the operating system's C library, so its result can differ on each platform: use Maths, from bottlenoselabs.Dna.Framework");
 
     private static readonly ImmutableHashSet<string> Types = ImmutableHashSet.Create(
         "System.Math",
         "System.MathF",
         "System.Half");
+
+    private static readonly ImmutableHashSet<string> NumericsNames = ImmutableHashSet.Create(
+        "Matrix3x2.CreateRotation",
+        "Matrix4x4.CreateRotationX",
+        "Matrix4x4.CreateRotationY",
+        "Matrix4x4.CreateRotationZ",
+        "Matrix4x4.CreateFromAxisAngle",
+        "Matrix4x4.CreateFromYawPitchRoll",
+        "Matrix4x4.CreatePerspectiveFieldOfView",
+        "Matrix4x4.CreatePerspectiveFieldOfViewLeftHanded",
+        "Quaternion.CreateFromAxisAngle",
+        "Quaternion.CreateFromYawPitchRoll",
+        "Quaternion.Slerp");
 
     private static readonly ImmutableHashSet<string> Names = ImmutableHashSet.Create(
         "Sin",
@@ -84,7 +97,8 @@ public sealed class MathFunctionAnalyzer : DiagnosticAnalyzer
         var method = ((IInvocationOperation)context.Operation).TargetMethod;
         var type = method.ContainingType;
         var isMathType = type.SpecialType is SpecialType.System_Single or SpecialType.System_Double || Types.Contains(type.ToDisplayString());
-        if (Names.Contains(method.Name) && isMathType)
+        var isNumerics = type.ContainingNamespace.ToDisplayString() == "System.Numerics" && NumericsNames.Contains($"{type.Name}.{method.Name}");
+        if ((Names.Contains(method.Name) && isMathType) || isNumerics)
         {
             GameCodeReports.Report(context, context.Operation.Syntax, Descriptor, $"{type.Name}.{method.Name}");
         }
