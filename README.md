@@ -25,7 +25,7 @@ A modern C# game development SDK: framework, engine and tools, built from the gr
 **Working on DNA**
 
 - [Contributing](CONTRIBUTING.md)
-- [Rules](docs/03-working-on-dna/01-compiler-rules.md)
+- [Compiler Rules](docs/03-working-on-dna/01-compiler-rules.md)
 - [How we use AI](docs/03-working-on-dna/02-how-we-use-ai.md)
 
 MIT licensed. See [LICENSE](LICENSE).
