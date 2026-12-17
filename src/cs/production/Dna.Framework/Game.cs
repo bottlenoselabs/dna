@@ -8,7 +8,7 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public static class Game
 {
-    private const int FramesInFlight = 2;
+    internal const int FramesInFlight = 2;
     private const int RunningHiddenFrameMilliseconds = 16;
     private const int IdleHiddenFrameMilliseconds = 100;
     private const int FailedExitCode = 1;
@@ -523,6 +523,7 @@ public static class Game
 
     private static void Shutdown()
     {
+        Ui.Shutdown();
         GpuDevice.Shutdown();
         _commandPools.Destroy();
         _renderTextures.Destroy();

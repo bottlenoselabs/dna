@@ -18,6 +18,7 @@ Assets/
 - **`Assets/Raw`,** in the game's project folder, has the files you edit.
 - **`Assets/Cooked/<GPU API>`** has what Assetyard makes from them, a folder for each [graphics API](08-gpu.md#where-it-runs), since a game is built for one. Each file keeps its path, and a `.slang` file becomes a `.shader`.
 - **Shaders** are compiled by `slangc` for the graphics API: Metal Shading Language for Metal, and SPIR-V for Vulkan. For `None`, a shader is an empty file, and `slangc` isn't needed. See [Shaders](08-gpu.md#shaders).
+- **DNA's own shaders,** such as the [Ui](10-ui.md)'s, are cooked into every `Assets/Cooked/<GPU API>`, under `Dna/`, so a game has them without doing anything.
 - **Other files** are copied as they are, for now. Fonts, pictures and models will be cooked later.
 - **Only what changed is cooked.** A file whose raw file is newer than its cooked one is cooked again, and a cooked file whose raw file is gone is removed.
 - **A file that doesn't cook** is an error with its file, and line and column if there are any, and its cooked file stays the one from before.

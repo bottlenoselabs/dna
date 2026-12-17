@@ -9,7 +9,11 @@ internal static class Cooker
 {
     public const string ChangesFileName = ".cooked";
 
+    private const string DnaFolderName = "Dna";
+
     private static readonly string[] SkippedFolders = ["bin", "obj", "artifacts", ".git", "Cooked"];
+
+    public static string DnaAssetsFolder { get; } = Path.Combine(AppContext.BaseDirectory, DnaFolderName);
 
     public static int Cook(CookOptions options)
     {
@@ -63,8 +67,42 @@ internal static class Cooker
         var assetsFolder = Path.GetDirectoryName(rawFolder)!;
         var cookedFolder = Path.Combine(assetsFolder, "Cooked", options.GpuApi.ToString());
         var cookedPaths = new HashSet<string>(StringComparer.Ordinal);
+        var isCooked = CookFiles(
+            rawFolder,
+            cookedFolder,
+            options,
+            cookedPaths,
+            out var cookedCount);
+        if (Directory.Exists(DnaAssetsFolder))
+        {
+            isCooked &= CookFiles(
+                DnaAssetsFolder,
+                Path.Combine(cookedFolder, DnaFolderName),
+                options,
+                cookedPaths,
+                out var dnaCookedCount);
+            cookedCount += dnaCookedCount;
+        }
+
+        RemoveStaleFiles(cookedFolder, cookedPaths);
+        if (cookedCount > 0)
+        {
+            WriteChanges(cookedFolder);
+            Console.WriteLine($"assetyard: Cooked {cookedCount} {(cookedCount == 1 ? "asset" : "assets")} in {rawFolder} for {options.GpuApi}.");
+        }
+
+        return isCooked;
+    }
+
+    private static bool CookFiles(
+        string rawFolder,
+        string cookedFolder,
+        CookOptions options,
+        HashSet<string> cookedPaths,
+        out int cookedCount)
+    {
         var isCooked = true;
-        var cookedCount = 0;
+        cookedCount = 0;
         foreach (var rawPath in Directory.EnumerateFiles(rawFolder, "*", SearchOption.AllDirectories))
         {
             var relativePath = Path.GetRelativePath(rawFolder, rawPath);
@@ -89,13 +127,6 @@ internal static class Cooker
             }
 
             cookedCount++;
-        }
-
-        RemoveStaleFiles(cookedFolder, cookedPaths);
-        if (cookedCount > 0)
-        {
-            WriteChanges(cookedFolder);
-            Console.WriteLine($"assetyard: Cooked {cookedCount} {(cookedCount == 1 ? "asset" : "assets")} in {rawFolder} for {options.GpuApi}.");
         }
 
         return isCooked;
