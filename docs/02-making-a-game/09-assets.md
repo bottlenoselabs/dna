@@ -16,8 +16,8 @@ Assets/
 ```
 
 - **`Assets/Raw`,** in the game's project folder, has the files you edit.
-- **`Assets/Cooked/<GPU API>`** has what Assetyard makes from them, a folder for each [graphics API](gpu.md#where-it-runs), since a game is built for one. Each file keeps its path, and a `.slang` file becomes a `.shader`.
-- **Shaders** are compiled by `slangc` for the graphics API: Metal Shading Language for Metal, and SPIR-V for Vulkan. For `None`, a shader is an empty file, and `slangc` isn't needed. See [Shaders](gpu.md#shaders).
+- **`Assets/Cooked/<GPU API>`** has what Assetyard makes from them, a folder for each [graphics API](08-gpu.md#where-it-runs), since a game is built for one. Each file keeps its path, and a `.slang` file becomes a `.shader`.
+- **Shaders** are compiled by `slangc` for the graphics API: Metal Shading Language for Metal, and SPIR-V for Vulkan. For `None`, a shader is an empty file, and `slangc` isn't needed. See [Shaders](08-gpu.md#shaders).
 - **Other files** are copied as they are, for now. Fonts, pictures and models will be cooked later.
 - **Only what changed is cooked.** A file whose raw file is newer than its cooked one is cooked again, and a cooked file whose raw file is gone is removed.
 - **A file that doesn't cook** is an error with its file, and line and column if there are any, and its cooked file stays the one from before.
@@ -30,7 +30,7 @@ Assetyard cooks when you run it, and when a game is published. Building a game d
 dotnet run --project src/cs/tools/Assetyard -- cook src/cs/examples/Cubes
 ```
 
-The game [opens its assets by their path](files.md) in `FileFolder.Assets`, such as `Shaders/Cube.shader`:
+The game [opens its assets by their path](06-files.md) in `FileFolder.Assets`, such as `Shaders/Cube.shader`:
 
 - **A game that's built,** with `dotnet build` or `dotnet run`, reads them from its project's `Assets/Cooked/<GPU API>` folder. The build writes that folder's full path to `CookedAssets.txt`, next to the game's executable. Nothing is copied, so the game sees what Assetyard cooks while it runs. A shader that isn't cooked is an error that says how to cook it.
 - **A published game,** from `dotnet publish`, with .NET, NativeAOT or Zero C#, cooks its assets for the build's `GpuApi` first, and has them next to its executable, without `CookedAssets.txt`. Later, it will have them in its executable.

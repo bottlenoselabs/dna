@@ -42,11 +42,11 @@ internal struct MyGame : IGame
 }
 ```
 
-- `Game.Run` initializes the memory, the [input](input.md), the platform, a window and the GPU. If one of them fails, it shuts down the ones before it, [logs](logging.md) why, and returns 1. Set the memory's budgets with `GameOptions.Memory`.
+- `Game.Run` initializes the memory, the [input](02-input.md), the platform, a window and the GPU. If one of them fails, it shuts down the ones before it, [logs](07-logging.md) why, and returns 1. Set the memory's budgets with `GameOptions.Memory`.
 - When the game's `Run` returns, `Game.Run` waits for the GPU, destroys the GPU objects that are left, shuts everything down in the opposite order, and returns the same number. It's the program's exit code, where 0 means that all went well.
-- `BeginFrame` waits until the GPU is at most one frame behind, frees the last frame's [frame memory](#frame-memory), updates the [input](input.md), and gives the next frame. It returns `false` when the player closes the window or quits.
+- `BeginFrame` waits until the GPU is at most one frame behind, frees the last frame's [frame memory](#frame-memory), updates the [input](02-input.md), and gives the next frame. It returns `false` when the player closes the window or quits.
 - `TryGetRenderTarget` gives the texture to draw to. It returns `false` while the player can't see the window, such as when it's minimized or covered. See [While the window is hidden](#while-the-window-is-hidden). `Commands` can still be used, for work that doesn't draw to the window.
-- `ElapsedTime` is how long it's been since the last frame. See [Time](time.md) to move the game with it.
+- `ElapsedTime` is how long it's been since the last frame. See [Time](03-time.md) to move the game with it.
 - `End` sends the frame to the GPU and shows it. Each `BeginFrame` that returns `true` needs an `End`, also before a `continue`. Without one, the frame isn't shown.
 
 ## The game's thread
@@ -83,10 +83,10 @@ return Game.Run<MyGame>(gameOptions);
 - To look at a picture, call `GpuDevice.WaitIdle` after the frame's `End`, then `ReadPixels` on its render target. Do that before the next frames, because they draw over it.
 - Frames don't wait for a display, so the game runs as fast as the computer can. `ElapsedTime` is still the real time, unless the options set a [frame time](#runs-that-repeat).
 - There's no thread for the game: its `Run` is called on the thread that calls `Game.Run`, which can be any thread.
-- Nobody can close the window, so the game has to end by itself, after a [number of frames](#runs-that-repeat), or when it's [stopped with Ctrl+C](#stopping-with-ctrlc). There's no keyboard or mouse either, but [fake input](input.md#fake-input) works.
+- Nobody can close the window, so the game has to end by itself, after a [number of frames](#runs-that-repeat), or when it's [stopped with Ctrl+C](#stopping-with-ctrlc). There's no keyboard or mouse either, but [fake input](02-input.md#fake-input) works.
 - `Game.Window` isn't alive, and `Game.IsRunningWhileHidden` does nothing.
 
-It still needs a GPU, unless the game is [built without one](gpu.md#where-it-runs).
+It still needs a GPU, unless the game is [built without one](08-gpu.md#where-it-runs).
 
 ## Runs that repeat
 
@@ -107,7 +107,7 @@ var gameOptions = new GameOptions
 return Game.Run<MyGame>(gameOptions);
 ```
 
-- With `FrameTime`, every frame's `ElapsedTime` is that time, the first one too, however long the frame really takes. A game that moves with a [`GameClock`](time.md) then plays the same each time, given the same [input](input.md#fake-input) and random numbers.
+- With `FrameTime`, every frame's `ElapsedTime` is that time, the first one too, however long the frame really takes. A game that moves with a [`GameClock`](03-time.md) then plays the same each time, given the same [input](02-input.md#fake-input) and random numbers.
 - Frames still wait for a window's display. Without a window, they run as fast as the computer can, so 600 frames of a sixtieth of a second take much less than 10 seconds.
 - With `FrameCount`, `BeginFrame` returns `false` after that many frames, as it does when the player closes the window. The game then ends as usual.
 - Both are 0 by default: real time, and no limit. Below 0, the game doesn't start.
@@ -121,7 +121,7 @@ Every game also reads them from its command line, so a test, CI or a tool can ru
 - `--no-window` runs the game [without a window](#without-a-window), at the size of `GameOptions.Width` and `Height`.
 - `--frame-count` is the number of frames to run, as `FrameCount`.
 - `--frame-time` is each frame's time in seconds, as `FrameTime`, such as `0.0166667` for a sixtieth of a second. Digits after the seventh decimal place are left out.
-- `--record-input` and `--replay-input` [record or replay the input](input.md#recording-and-replaying), in a file. A replay also [checks that the game plays the same](input.md#checking-that-a-replay-plays-the-same).
+- `--record-input` and `--replay-input` [record or replay the input](02-input.md#recording-and-replaying), in a file. A replay also [checks that the game plays the same](02-input.md#checking-that-a-replay-plays-the-same).
 - `--picture-folder` and `--picture-interval` [write pictures of the frames](#pictures-of-the-frames).
 - Each one is named after its option in `GameOptions.Automation`, in lower case with dashes, such as `FrameCount` and `--frame-count`. They win over the options, and each one can also be written as `--frame-count=600`. A value that isn't a number of 0 or more stops the game before it starts, with an error. The game can use the command line's other arguments as it likes.
 
@@ -137,12 +137,12 @@ A game without a window can write pictures of its frames, so that a person, a te
 - `GameOptions.Automation.PictureFolder` and `PictureInterval` do the same, and the command line wins over them.
 - Each picture is a PNG named by its frame, counted from 1, such as `pictures/000060.png`. It's the frame as the player would see it, without transparency, at `GameOptions.Width` by `Height`. It isn't compressed, so 1280 by 720 is about 2.8 MB.
 - The game waits for the GPU to finish each frame that gets a picture, so that frame takes longer. With a [frame time](#runs-that-repeat), the game plays the same either way.
-- Pictures are only written by a game without a window that has a GPU. With a window, whose pictures can't be read back, or [built without a GPU](gpu.md#where-it-runs), which draws nothing, the options do nothing, so the same command line works for every build.
-- If a picture can't be written, the [log](logging.md) says why, and the game goes on without pictures.
+- Pictures are only written by a game without a window that has a GPU. With a window, whose pictures can't be read back, or [built without a GPU](08-gpu.md#where-it-runs), which draws nothing, the options do nothing, so the same command line works for every build.
+- If a picture can't be written, the [log](07-logging.md) says why, and the game goes on without pictures.
 
 ## Stopping with Ctrl+C
 
-On macOS and Windows, Ctrl+C in the terminal asks the game to stop, with a window or without one. On macOS, so does `kill` with SIGINT or SIGTERM, which is how CI and other tools end a program. `BeginFrame` then returns `false`, as it does when the player closes the window, so the game ends as usual: it [writes the rest of a recording](input.md#recording-and-replaying), frees its memory and returns its exit code. The [log](logging.md) says why it stopped.
+On macOS and Windows, Ctrl+C in the terminal asks the game to stop, with a window or without one. On macOS, so does `kill` with SIGINT or SIGTERM, which is how CI and other tools end a program. `BeginFrame` then returns `false`, as it does when the player closes the window, so the game ends as usual: it [writes the rest of a recording](02-input.md#recording-and-replaying), frees its memory and returns its exit code. The [log](07-logging.md) says why it stopped.
 
 - A second Ctrl+C, or a second signal, isn't caught, so it ends a game that doesn't stop.
 - On Windows, closing the console, logging off and shutting down still end the game at once.
@@ -160,4 +160,4 @@ It's only there until the next `BeginFrame`. `AllocateForNextFrame` keeps it for
 
 ## Without `Game`
 
-Tools and tests can initialize only what they need, such as `Memory` alone. See [Graphics & Compute](gpu.md#initializing) for the order. Handle the window's events with `Platform.PumpEvents`, on the main thread. `Game.Run` fails if one of them is already initialized.
+Tools and tests can initialize only what they need, such as `Memory` alone. See [Graphics & Compute](08-gpu.md#initializing) for the order. Handle the window's events with `Platform.PumpEvents`, on the main thread. `Game.Run` fails if one of them is already initialized.

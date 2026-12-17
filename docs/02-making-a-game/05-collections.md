@@ -34,7 +34,7 @@ enemies.Destroy();
 scores.Destroy();
 ```
 
-- `Create` can fail, such as when there's no memory left. Then `IsAlive` is `false`, and using the collection for anything but `IsAlive` and `Destroy()` ends the game. The [log](logging.md) says why.
+- `Create` can fail, such as when there's no memory left. Then `IsAlive` is `false`, and using the collection for anything but `IsAlive` and `Destroy()` ends the game. The [log](07-logging.md) says why.
 - A collection is small: a copy of it is the same collection, so you can pass it by value. Don't use any copy after `Destroy()`.
 - Destroy every collection before the game ends. When it ends, a check fails for memory that was never given back, and the log lists where it came from.
 - Arrays, queues and object pools give their items by `ref`, and a map gives its values by `ref`, so you can change them in place. Adding to a collection can move its items, so don't keep a `ref` or a `Span<T>` from before. To keep track of one item, put it in an [object pool](#object-pools) and keep its id.
@@ -76,7 +76,7 @@ enemies.Destroy();
 
 ## Names that .NET has too
 
-`Queue<T>` and `HashSet<T>` are also the names of .NET's collections. In code with the [game code rules](rules.md#game-code-rules) on, they're always DNA's, because the build doesn't import `System.Collections.Generic` for it. Unlike .NET's, a copy is the same collection, and you have to free it with `Destroy()`.
+`Queue<T>` and `HashSet<T>` are also the names of .NET's collections. In code with the [game code rules](../03-working-on-dna/01-compiler-rules.md#game-code-rules) on, they're always DNA's, because the build doesn't import `System.Collections.Generic` for it. Unlike .NET's, a copy is the same collection, and you have to free it with `Destroy()`.
 
 Code without the rules, such as a tool, gets error `CS0104` when it uses one of these names with both namespaces imported. Write the namespace before the name, such as `bottlenoselabs.Dna.Framework.Queue<int>`, or remove the import that you don't need from the project with `<Using Remove="System.Collections.Generic" />`.
 

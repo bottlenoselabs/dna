@@ -8,13 +8,13 @@ DNA Graphics & Compute follows the ideas of [NoGraphicsAPI](https://github.com/s
 
 ## Initializing
 
-[`Game.Run`](game.md) does this for a game. Without it, initialize the memory first, then the input, then the platform, then the GPU, and shut them down in the opposite order. `Input.Initialize`, `Platform.Initialize` and `GpuDevice.Initialize` return `ErrorCode.NotInitialized` without the memory, because it's where they keep track of events, windows and GPU objects. `Platform.Initialize` also needs the input, because it's where the window's events go. A game that draws without a window doesn't need the platform.
+[`Game.Run`](01-game.md) does this for a game. Without it, initialize the memory first, then the input, then the platform, then the GPU, and shut them down in the opposite order. `Input.Initialize`, `Platform.Initialize` and `GpuDevice.Initialize` return `ErrorCode.NotInitialized` without the memory, because it's where they keep track of events, windows and GPU objects. `Platform.Initialize` also needs the input, because it's where the window's events go. A game that draws without a window doesn't need the platform.
 
 ## GPU objects
 
-Heaps, textures, samplers, pipelines, timelines and command pools are [ids](collections.md#object-pools), and so is a window. A copy is the same object, and `IsAlive` tells whether it's still there:
+Heaps, textures, samplers, pipelines, timelines and command pools are [ids](05-collections.md#object-pools), and so is a window. A copy is the same object, and `IsAlive` tells whether it's still there:
 
-- After `Destroy()`, no copy is alive. Destroying an object again does nothing. Using it for anything else ends the game, and the [log](logging.md) says why.
+- After `Destroy()`, no copy is alive. Destroying an object again does nothing. Using it for anything else ends the game, and the [log](07-logging.md) says why.
 - A swapchain frame's `RenderTarget` is alive until `GpuDevice.SubmitAndPresent` presents the frame. Ask for it again each frame.
 - `GpuDevice.Shutdown` destroys the objects that are left. Don't keep ids from before it: after the GPU is initialized again, one could lead to a new object.
 - `Destroy()` doesn't wait for the GPU. Wait until it's done with an object first, with a timeline or `GpuDevice.WaitIdle`.
@@ -113,7 +113,7 @@ float4 color = sprite.picture.Sample(sprite.pixelated, textureCoordinate);
 - **Waiting:** DNA makes the GPU finish copies and mipmaps before later draws sample the texture, and finish drawing to a render texture before later fragment shaders sample it. Vertex shaders don't wait for a render texture.
 - Copy and generate mipmaps outside a render pass. A texture can be up to 16,384 pixels wide and high.
 
-`examples/Sprite` draws a picture that moves with WASD or the arrow keys, with [input events](input.md) and a [`GameClock`](time.md).
+`examples/Sprite` draws a picture that moves with WASD or the arrow keys, with [input events](02-input.md) and a [`GameClock`](03-time.md).
 
 ## Depth
 
@@ -142,7 +142,7 @@ var renderPass = new GpuRenderPass
 
 - **The direction is your choice.** A depth goes from 0 to 1, and `ClearDepth` and `DepthCompare` decide which end is near. Graphics APIs usually describe near as 0 and far as 1.
 - **We recommend the opposite: near is 1 and far is 0.** This is known as reversed depth, and engines such as Unity and Godot use it too. Floating-point numbers are most precise close to 0, and perspective squeezes everything that's far away into a small range. With far at 0, that range gets the precision, so far surfaces flicker less. Use `GpuCompare.Greater`, and leave `ClearDepth` at 0. The matrices from `Matrix4x4.CreatePerspectiveFieldOfView` have near at 0: `examples/Cubes` shows how to turn them around.
-- **For near at 0 and far at 1,** set `ClearDepth` to 1 and use `GpuCompare.Less`. If you forget `ClearDepth`, nothing is drawn, and the [log](logging.md) says why.
+- **For near at 0 and far at 1,** set `ClearDepth` to 1 and use `GpuCompare.Less`. If you forget `ClearDepth`, nothing is drawn, and the [log](07-logging.md) says why.
 - **The size** has to be the same as the `ColorTarget`'s, so make a new depth texture when the window's size changes. Call `GpuDevice.WaitIdle` before you destroy the old one.
 - **Each render pass** clears the depth, and doesn't keep it afterwards. Shaders can't sample a depth texture yet. One depth texture is enough for all frames, because DNA makes the GPU finish one render pass's depth before the next one starts.
 - **A pipeline** without `DepthCompare` and `IsDepthWritten` draws over everything, such as for a menu. For things you can see through, set `DepthCompare` but not `IsDepthWritten`.
@@ -216,7 +216,7 @@ picture.Store(position, color);
 
 It runs on macOS 27 and newer with a Metal 4 GPU (Apple silicon), and calls only the operating system: Objective-C's runtime, AppKit for the window, a `CAMetalLayer`, and Metal 4. On older versions of macOS and computers without Metal 4, `GpuDevice.Initialize` returns `ErrorCode.NotSupported`, and the GPU tests are skipped.
 
-On Windows and Linux, it runs with Vulkan 1.3 and GPU addresses. On Windows, Vulkan draws in the game's window. On Linux, it draws and computes without a window, and writes [pictures of the frames](game.md#pictures-of-the-frames), because DNA can't open windows there yet. A window shows each frame at the display's refresh rate. It needs a GPU with these features of Vulkan 1.3: buffer device addresses, descriptor indexing that can update descriptors after they're bound, scalar block layout, timeline semaphores, synchronization2, dynamic rendering and maintenance4. Without them, `GpuDevice.Initialize` returns `ErrorCode.NotSupported`. Of the GPUs that have them, DNA picks a discrete one over an integrated one, and of two alike, the one that can hold more textures and samplers in one table. DNA calls Vulkan's loader directly: `vulkan-1.dll` on Windows and `libvulkan.so.1` on Linux, which come with the GPU's driver. A computer without them can't run a game built with Vulkan. A game published with NativeAOT links the loader when it's built, so it needs the [Vulkan SDK](https://vulkan.lunarg.com) on Windows, for `vulkan-1.lib`, with `VULKAN_SDK` set as its installer does; players only need `vulkan-1.dll`. On a Mac, Vulkan runs on Metal, only for developing and testing DNA, with or without a window. macOS has no Vulkan loader of its own, so a game would have to ship the loader and a driver inside its bundle; a game for the Mac uses Metal instead. Install the [Vulkan SDK](https://vulkan.lunarg.com/sdk/home) with its system global installation, which puts the loader, two drivers and the validation layer in `/usr/local`, where DNA finds them. DNA picks KosmicKrisp, Mesa's driver, over [MoltenVK](https://github.com/KhronosGroup/MoltenVK), because it holds DNA's whole table of textures and samplers, where MoltenVK holds 32 samplers and 512 textures. To test with MoltenVK, set `VK_DRIVER_FILES` to `/usr/local/share/vulkan/icd.d/MoltenVK_icd.json`.
+On Windows and Linux, it runs with Vulkan 1.3 and GPU addresses. On Windows, Vulkan draws in the game's window. On Linux, it draws and computes without a window, and writes [pictures of the frames](01-game.md#pictures-of-the-frames), because DNA can't open windows there yet. A window shows each frame at the display's refresh rate. It needs a GPU with these features of Vulkan 1.3: buffer device addresses, descriptor indexing that can update descriptors after they're bound, scalar block layout, timeline semaphores, synchronization2, dynamic rendering and maintenance4. Without them, `GpuDevice.Initialize` returns `ErrorCode.NotSupported`. Of the GPUs that have them, DNA picks a discrete one over an integrated one, and of two alike, the one that can hold more textures and samplers in one table. DNA calls Vulkan's loader directly: `vulkan-1.dll` on Windows and `libvulkan.so.1` on Linux, which come with the GPU's driver. A computer without them can't run a game built with Vulkan. A game published with NativeAOT links the loader when it's built, so it needs the [Vulkan SDK](https://vulkan.lunarg.com) on Windows, for `vulkan-1.lib`, with `VULKAN_SDK` set as its installer does; players only need `vulkan-1.dll`. On a Mac, Vulkan runs on Metal, only for developing and testing DNA, with or without a window. macOS has no Vulkan loader of its own, so a game would have to ship the loader and a driver inside its bundle; a game for the Mac uses Metal instead. Install the [Vulkan SDK](https://vulkan.lunarg.com/sdk/home) with its system global installation, which puts the loader, two drivers and the validation layer in `/usr/local`, where DNA finds them. DNA picks KosmicKrisp, Mesa's driver, over [MoltenVK](https://github.com/KhronosGroup/MoltenVK), because it holds DNA's whole table of textures and samplers, where MoltenVK holds 32 samplers and 512 textures. To test with MoltenVK, set `VK_DRIVER_FILES` to `/usr/local/share/vulkan/icd.d/MoltenVK_icd.json`.
 
 Each call that records a command, such as a draw, skips .NET's GC transition when checks are off. When they're on, it can't, because the validation layer calls back into C# to log what it finds.
 
@@ -234,7 +234,7 @@ The tests that look at what the GPU drew or computed are skipped with `None`; th
 
 ## Shaders
 
-Shaders are written in [Slang](https://shader-slang.org), in `.slang` files in the game's `Assets/Raw` folder, such as `Assets/Raw/Shaders/Cube.slang`. [Assetyard](assets.md) cooks each one for the game's graphics API into `Shaders/Cube.shader`, and the game reads it with `GpuShader.ReadFromFile`:
+Shaders are written in [Slang](https://shader-slang.org), in `.slang` files in the game's `Assets/Raw` folder, such as `Assets/Raw/Shaders/Cube.slang`. [Assetyard](09-assets.md) cooks each one for the game's graphics API into `Shaders/Cube.shader`, and the game reads it with `GpuShader.ReadFromFile`:
 
 ```csharp
 var shader = GpuShader.ReadFromFile("Shaders/Cube.shader"u8);
@@ -250,11 +250,11 @@ shader.Destroy();
 ```
 
 - **slangc** has to be on the `PATH` to cook shaders for a GPU, or publish a game with one. Assetyard can also be given it with `--slangc`, and publishing with `-p:SlangCompiler=`. Get it from [Slang's releases](https://github.com/shader-slang/slang/releases): Homebrew's `slang` is a different program. Cooking for `GpuApi` `None` doesn't compile shaders, and doesn't need it: its shader files are empty.
-- **Only the `.slang` files are in the repository.** What Assetyard cooks is in `Assets/Cooked`, which git ignores. Building a game doesn't cook it: [run Assetyard](assets.md#when-it-cooks), or publish the game.
+- **Only the `.slang` files are in the repository.** What Assetyard cooks is in `Assets/Cooked`, which git ignores. Building a game doesn't cook it: [run Assetyard](09-assets.md#when-it-cooks), or publish the game.
 - **A shader that doesn't compile** fails cooking with Slang's message, its file, line and column, and the game keeps the shader it had before.
-- **`GpuShader.ReadFromFile`** reads a shader from the [game's assets](assets.md#when-it-cooks) into memory from `Memory.Allocator`. `GpuShader.FromBytes` makes one from bytes the game already has, such as a shader in its code. A shader that can't be read is logged as an error, and has no bytes, so making a pipeline with it returns an error. With `GpuApi` `None`, the pipeline is made anyway, and the logged error is how you find out.
+- **`GpuShader.ReadFromFile`** reads a shader from the [game's assets](09-assets.md#when-it-cooks) into memory from `Memory.Allocator`. `GpuShader.FromBytes` makes one from bytes the game already has, such as a shader in its code. A shader that can't be read is logged as an error, and has no bytes, so making a pipeline with it returns an error. With `GpuApi` `None`, the pipeline is made anyway, and the logged error is how you find out.
 - **The pipeline keeps what it needs,** so call the shader's `Destroy` once the pipelines that use it are made.
-- **While `assetyard watch` runs,** a game that's built [reloads its shaders](assets.md#watching-while-a-game-runs) when they're cooked again.
+- **While `assetyard watch` runs,** a game that's built [reloads its shaders](09-assets.md#watching-while-a-game-runs) when they're cooked again.
 - **`Dna.slang`,** in `src/cs/tools/Assetyard/Shaders`, is included with `#include "Dna.slang"`. Its `DNA_ARGUMENTS` puts the arguments where the graphics API expects them: by value at `buffer(0)` for Metal, and as a pointer in a push constant for Vulkan, so the shader reads them the same way with both. `DNA_GPU_METAL` or `DNA_GPU_VULKAN` is defined, as in C#. It also gives Vulkan one table of all the textures and samplers, so `.Handle` works with both.
 - **Matrices** are column-major, as in Metal: write `mul(matrix, vector)`, and put a `Matrix4x4` in the arguments as it is.
 - **For Metal,** `Shader` is Metal Shading Language, compiled while the game runs. A shader that doesn't compile returns `ErrorCode.NotParsed` with the compiler's message, and a name that isn't in the shader returns `ErrorCode.NotFound`.

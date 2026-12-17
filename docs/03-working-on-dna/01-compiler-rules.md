@@ -1,8 +1,8 @@
-# Rules
+# Compiler Rules
 
 DNA's own analyzers check what .NET's don't. Each rule is a warning by default when developing locally and an error with `CI=true` on GitHub Actions.
 
-## Game code rules
+## Game Code Rules
 
 With `IsEnabledGameCodeRules` set to `true`, the game code rules keep C# to what doesn't need the garbage collector, exceptions or `finally`: structs, ref structs and static classes, UTF-8 text, `Span<T>`, memory from DNA Framework's allocators, and function pointers. Games built on `src/cs/build/Game` have them on, and so does DNA Framework. Generated code, the arguments of attributes, constants such as `const string`, and the signatures of `Equals` and `GetHashCode` overrides aren't checked.
 
@@ -12,7 +12,7 @@ With `IsEnabledGameCodeRules` set to `true`, the game code rules keep C# to what
 | `DnaGame0002` | `object` or `dynamic` |
 | `DnaGame0003` | A C# string: its type, a literal, an interpolated string, `nameof`, or what a method or property from another assembly gives |
 | `DnaGame0004` | An array: its type, `new T[]`, a collection expression that makes one, or a `params` array |
-| `DnaGame0005` | A class or interface from `System.Collections`, such as `List<T>` or `Dictionary<TKey, TValue>`, a collection from `System.Collections.Immutable`, such as `ImmutableArray<T>`, and `StringBuilder`. `EqualityComparer<T>` and `Comparer<T>` are allowed. Use [DNA's collections](collections.md) |
+| `DnaGame0005` | A class or interface from `System.Collections`, such as `List<T>` or `Dictionary<TKey, TValue>`, a collection from `System.Collections.Immutable`, such as `ImmutableArray<T>`, and `StringBuilder`. `EqualityComparer<T>` and `Comparer<T>` are allowed. Use [DNA's collections](../02-making-a-game/05-collections.md) |
 | `DnaGame0006` | LINQ |
 | `DnaGame0007` | A delegate, a lambda, or a method used as a delegate. Function pointers, `delegate*`, are allowed |
 | `DnaGame0008` | Boxing: a struct converted to `object` or an interface |
@@ -34,13 +34,13 @@ Games can't use `unsafe` code: `src/cs/build/Game` turns it off. DNA Framework i
 
 DNA Framework compiles with C# 15's [updated memory safety rules](https://github.com/dotnet/csharplang/blob/main/proposals/unsafe-evolution.md), as Zero C# does, so they need `LangVersion` set to `preview`. Using a pointer is fine, but reading or writing through one needs an `unsafe` block. Keep the block to the lines that need it. A method marked `unsafe` must be called from one too, so mark only what the caller has to get right, such as an operating system function that takes a pointer. An `extern` function is marked `safe` or `unsafe`. `unsafe` on a type does nothing, and it's an error.
 
-`DnaGame0015` finds calls that compile for every struct, but box the ones that don't override `object`'s methods, so they make garbage and are slow. DNA's own structs don't override them. To compare, use `==` or an `Equals` that takes the same type, from `IEquatable<T>`. A struct needs neither if nothing compares it. To hash a key for a map or a set, use [`IHashKey<T>`](collections.md#hash-keys).
+`DnaGame0015` finds calls that compile for every struct, but box the ones that don't override `object`'s methods, so they make garbage and are slow. DNA's own structs don't override them. To compare, use `==` or an `Equals` that takes the same type, from `IEquatable<T>`. A struct needs neither if nothing compares it. To hash a key for a map or a set, use [`IHashKey<T>`](../02-making-a-game/05-collections.md#hash-keys).
 
-`DnaGame0016` finds the functions of `Math`, `MathF`, `float`, `double` and `Half` that come from the operating system's C library, such as `Sin`, `Atan2`, `Exp`, `Log` and `Pow`. Their results can differ in the last bit between Windows, macOS, Linux and Zero C#, so a replay can too. Use [`Maths`](maths.md) instead.
+`DnaGame0016` finds the functions of `Math`, `MathF`, `float`, `double` and `Half` that come from the operating system's C library, such as `Sin`, `Atan2`, `Exp`, `Log` and `Pow`. Their results can differ in the last bit between Windows, macOS, Linux and Zero C#, so a replay can too. Use [`Maths`](../02-making-a-game/04-maths.md) instead.
 
-`DnaGame0017` finds `System.Numerics`' `Vector`, `Vector2`, `Vector3`, `Vector4`, `Quaternion`, `Plane`, `Matrix3x2` and `Matrix4x4`. Zero C# has its own `System.Numerics`, with other formulas, so its results differ from .NET's, and a recording made with one doesn't replay with the other. Use DNA's, from `bottlenoselabs.Dna.Framework`, which have the same names. See [Maths](maths.md#vectors-quaternions-and-matrices).
+`DnaGame0017` finds `System.Numerics`' `Vector`, `Vector2`, `Vector3`, `Vector4`, `Quaternion`, `Plane`, `Matrix3x2` and `Matrix4x4`. Zero C# has its own `System.Numerics`, with other formulas, so its results differ from .NET's, and a recording made with one doesn't replay with the other. Use DNA's, from `bottlenoselabs.Dna.Framework`, which have the same names. See [Maths](../02-making-a-game/04-maths.md#vectors-quaternions-and-matrices).
 
-## Readability rules
+## Readability Rules
 
 These check all of DNA's C#, except generated code.
 

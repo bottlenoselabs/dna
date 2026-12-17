@@ -1,27 +1,31 @@
 # DNA
 
-A C# game framework, engine and tools, inspired by [FNA](https://github.com/FNA-XNA/FNA), [Veldrid](https://github.com/veldrid/veldrid) and [BRUTAL](https://github.com/ahwootech/BRUTAL), and reinvented for making games in modern C#. Games publish as native programs, with [NativeAOT](https://learn.microsoft.com/dotnet/core/deploying/native-aot) or [Zero C#](https://onurgumus.github.io/zero-csharp/).
-
-## Principles
-
-- **The game manages its memory.** Budgets made in advance. No generating garbage and collecting it while a game plays.
-- **No graphics API.** The ideas of [No Graphics API](https://github.com/sebbbi/NoGraphicsAPI), in C#: GPU memory and pointers, instead of a legacy graphics API and its pipeline states.
-- **Assets cooked for the game.** An asset pipeline system that you can extend: it cooks raw assets into formats that suit the game at run time, and reloads them while the game runs.
+A modern C# game development SDK: framework, engine and tools, built from the ground up for human-led AI assistance. Prototype with .NET's JIT, then publish games as native programs, with [NativeAOT](https://learn.microsoft.com/dotnet/core/deploying/native-aot) or [Zero C#](https://onurgumus.github.io/zero-csharp/).
 
 ## Documentation
 
-- [Getting started](docs/getting-started.md)
-- [Game](docs/game.md)
-- [Input](docs/input.md)
-- [Time](docs/time.md)
-- [Collections](docs/collections.md)
-- [Graphics & Compute](docs/gpu.md)
-- [Assets](docs/assets.md)
-- [Logging](docs/logging.md)
-- [Files and paths](docs/files.md)
-- [Rules](docs/rules.md)
-- [Roadmap](docs/roadmap.md)
-- [How we use AI](docs/ai.md)
+**Start here**
+
+- [Getting started](docs/01-start-here/01-getting-started.md)
+- [Principles](docs/01-start-here/02-principles.md)
+- [Roadmap](docs/01-start-here/03-roadmap.md)
+
+**Making a game**
+
+- [Game](docs/02-making-a-game/01-game.md)
+- [Input](docs/02-making-a-game/02-input.md)
+- [Time](docs/02-making-a-game/03-time.md)
+- [Maths](docs/02-making-a-game/04-maths.md)
+- [Collections](docs/02-making-a-game/05-collections.md)
+- [Files and paths](docs/02-making-a-game/06-files.md)
+- [Logging](docs/02-making-a-game/07-logging.md)
+- [Graphics & Compute](docs/02-making-a-game/08-gpu.md)
+- [Assets](docs/02-making-a-game/09-assets.md)
+
+**Working on DNA**
+
 - [Contributing](CONTRIBUTING.md)
+- [Compiler Rules](docs/03-working-on-dna/01-compiler-rules.md)
+- [How we use AI](docs/03-working-on-dna/02-how-we-use-ai.md)
 
 MIT licensed. See [LICENSE](LICENSE).
