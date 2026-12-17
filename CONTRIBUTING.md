@@ -8,18 +8,17 @@ You can use AI tools, as long as you follow [how we use AI](docs/03-working-on-d
 
 ## Layout
 
-```text
-.github/          CI, which builds, tests and plays the games, and the templates for issues and pull requests
-docs/             What DNA is and how to use it, in the README's order
-src/cs/
-  build/          The build settings, imported by every project. See below
-  production/     DNA Framework, its source generator, and DNA's analyzers and their fixes
-  examples/       Small games, each showing a part of DNA: Triangle, Sprite, Cubes and Particles
-  games/          Planet, a miniature planet: the game that shows what DNA needs next
-  benchmarks/     Times DNA's vectors and matrices against System.Numerics
-  tools/          Assetyard, the asset pipeline. See docs/02-making-a-game/09-assets.md
-  tests/          Unit tests, one project for each project they test
-```
+| Folder | What's in it |
+| --- | --- |
+| `.github/` | CI, which builds, tests and plays the games, and the templates for issues and pull requests |
+| `docs/` | What DNA is and how to use it, in the README's order |
+| `src/cs/build/` | The build settings, imported by every project. See [How the build works](#how-the-build-works) |
+| `src/cs/production/` | DNA Framework, its source generator, and DNA's analyzers and their fixes |
+| `src/cs/examples/` | Small games, each showing a part of DNA: Triangle, Sprite, Cubes and Particles |
+| `src/cs/games/` | Planet, a miniature planet: the game that shows what DNA needs next |
+| `src/cs/benchmarks/` | Times DNA's vectors and matrices against System.Numerics. See [Maths](docs/02-making-a-game/04-maths.md) |
+| `src/cs/tools/` | Assetyard, the asset pipeline. See [Assets](docs/02-making-a-game/09-assets.md) |
+| `src/cs/tests/` | Unit tests, one project for each project they test |
 
 One type goes in each file. DNA Framework has one namespace, `bottlenoselabs.Dna.Framework`, and its folders only group files. In the other projects, each folder is a namespace, `bottlenoselabs.Dna.` and the project's name, then the folder's.
 
@@ -54,20 +53,20 @@ Keep data in DNA Framework's memory: its collections, such as `ArrayFixed<T>` an
 
 ## Testing
 
-The tests read cooked shaders, so cook the assets first, from `src/cs`, and again after you change one. Cook for the `GpuApi` you test with, such as `--gpu-api Vulkan` for `-p:GpuApi=Vulkan`:
+From `src/cs`, cook the assets first, because the tests read cooked shaders. Cook again after you change a shader, and for the `GpuApi` you test with, such as `--gpu-api Vulkan` for `-p:GpuApi=Vulkan`:
 
 ```bash
 dotnet run --project tools/Assetyard -- cook
 ```
 
-While you work, run only the tests for what you change, from `src/cs`: one test project, or some of its classes:
+While you work, run only the tests for what you change: one test project, or some of its classes:
 
 ```bash
 dotnet test --project tests/Dna.Framework.Tests
 dotnet test --project tests/Dna.Framework.Tests --filter-class "*DepthTests"
 ```
 
-Before you push, run everything:
+Before you push, run everything. It takes seconds, so no tests skip automatically:
 
 ```bash
 CI=true dotnet build
@@ -75,21 +74,21 @@ dotnet test
 dotnet test -c Release
 ```
 
-Everything takes a few seconds, so nothing skips tests automatically. If a full run gets slower than about 15 seconds, that's the time to add it.
+### What CI runs
 
-CI (`.github/workflows/main.yml`) runs on Windows and Linux for every pull request and every merge to `main`. It doesn't run on macOS, because GitHub's free plan has too few Macs for its jobs to start reliably: test on a Mac [before you push](#on-a-mac). Pull requests that only change Markdown skip it. Windows and Linux build without a GPU, `GpuApi` `None`, so the GPU's tests there check everything but what's drawn and computed. On Windows, where Vulkan is the default, CI sets `GpuApi` to `None`, because GitHub's Windows runners have no Vulkan driver. On a Mac, a change to the GPU's checks can be tested the same way with `dotnet test -p:GpuApi=None`. CI also builds everything with Vulkan on Linux, and runs the framework's tests there on Mesa's Vulkan, which draws on the CPU, so the GPU's tests check what's drawn and computed too, and it publishes the Triangle with NativeAOT and plays it there. On a Mac, `dotnet test --project src/cs/tests/Dna.Framework.Tests -p:GpuApi=Vulkan` does the same. It needs the Vulkan SDK, installed as [docs/02-making-a-game/08-gpu.md](docs/02-making-a-game/08-gpu.md#where-it-runs) says.
+CI runs on Windows and Linux for every pull request and every merge to `main`, unless only Markdown changed. It has no Mac, because GitHub's free plan has too few: test on one [before you push](#on-a-mac).
 
-CI also plays every example and the Planet game, built without a GPU, on Windows and Linux. `.github/scripts/play-test.sh` runs each one for 600 frames of a sixtieth of a second without a window, records its input and replays it. It fails if a replay's [state](docs/02-making-a-game/02-input.md#checking-that-a-replay-plays-the-same) differs from its recording's, if the game doesn't end with exit code 0, or if it logs a warning, an error or memory it never freed. CI then publishes the Planet with NativeAOT and replays a recording from its .NET build, which fails if their math rounds differently. To play one the same way:
+| Job | What it checks | The same on a Mac |
+| --- | --- | --- |
+| Build and test | Everything, built without a GPU (`GpuApi` `None`), so the GPU's tests check all but what's drawn and computed. GitHub's Windows runners have no Vulkan driver | `dotnet test -p:GpuApi=None` |
+| Vulkan | The framework's tests on Mesa's Vulkan for Linux, which draws on the CPU, and the Triangle published with NativeAOT and played | `dotnet test --project tests/Dna.Framework.Tests -p:GpuApi=Vulkan`, with the [Vulkan SDK](docs/02-making-a-game/08-gpu.md#where-it-runs) |
+| Play test | Every example and the Planet game, built without a GPU, play 600 frames without a window, record their input and replay it. Then the Planet, published with NativeAOT, replays what its .NET build recorded | The scripts below |
 
-```bash
-dotnet run --project src/cs/tools/Assetyard -- cook src/cs/examples/Triangle --gpu-api None
-dotnet build src/cs/examples/Triangle -c Release -p:GpuApi=None
-.github/scripts/play-test.sh Triangle dotnet artifacts/bin/Examples.Triangle/release/Examples.Triangle.dll
-```
+A play test fails if a replay's [state](docs/02-making-a-game/02-input.md#checking-that-a-replay-plays-the-same) differs from its recording's, if the game doesn't end with exit code 0, or if it logs a warning, an error or memory it never freed. The Planet's replay also fails if NativeAOT's math rounds differently from .NET's.
 
 ### On a Mac
 
-CI has no Mac, so before you push, test on one what CI would have, from the repository's root: everything, as above, with Metal, which is the default there, then:
+Before you push, from the repository's root: run everything, as above, with Metal, which is the default there. Then play and stop each example and the Planet game without a GPU, as the Triangle is here. `stop-test.sh` stops a game with Ctrl+C after 3 seconds, and checks that it ends as `play-test.sh` expects:
 
 ```bash
 dotnet run --project src/cs/tools/Assetyard -- cook src/cs --gpu-api None
@@ -98,9 +97,7 @@ dotnet build src/cs/examples/Triangle -c Release -p:GpuApi=None
 .github/scripts/stop-test.sh Triangle dotnet artifacts/bin/Examples.Triangle/release/Examples.Triangle.dll
 ```
 
-Play and stop each example and the Planet game that way. `.github/scripts/stop-test.sh` stops a game with Ctrl+C after 3 seconds, and checks that it ends as `play-test.sh` expects, with its recording written to the end.
-
-Then build the Triangle with Zero C# without a GPU, and play and stop it, in Debug as below and in Release the same way, then build it with Metal:
+Then play and stop the Triangle built with Zero C# without a GPU, in Debug and in Release, and build it with Metal:
 
 ```bash
 dotnet build src/cs/examples/Triangle -c Debug -p:IsZeroCSharp=true -p:GpuApi=None
