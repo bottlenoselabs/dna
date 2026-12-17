@@ -77,6 +77,18 @@ public static partial class Maths
         return (float)AtanOf(value);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static float Min(float left, float right)
+    {
+        return left < right ? left : right;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static float Max(float left, float right)
+    {
+        return left > right ? left : right;
+    }
+
     public static float Atan2(
         float y,
         float x)

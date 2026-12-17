@@ -23,9 +23,10 @@ With `IsEnabledGameCodeRules` set to `true`, the game code rules keep C# to what
 | `DnaGame0013` | Code that compiles to a `finally` block: `finally`, `using`, `lock`, and `foreach` over an enumerator that's disposable, a class or an interface. `foreach` over an array or a span is fine |
 | `DnaGame0014` | A type that implements `IDisposable` or `IAsyncDisposable`, or a ref struct with a public `Dispose()` |
 | `DnaGame0015` | A call to `Equals(object)`, `GetHashCode()` or `System.HashCode` |
-| `DnaGame0016` | A math function from the C library, such as `MathF.Sin`, `Math.Pow` or `float.Atan2` |
+| `DnaGame0016` | A math function that uses the C library, such as `MathF.Sin`, `Math.Pow` or `float.Atan2` |
+| `DnaGame0017` | A vector, quaternion, plane or matrix type from `System.Numerics` |
 
-`DnaGame0012` finds copies of structs larger than 16 bytes, the most that x64 Linux and macOS, and every arm64 platform, pass in registers. A copy is a struct that's already somewhere, such as a local, a parameter or a field, being assigned, passed to a parameter without `ref`, `in` or `ref readonly`, returned, or used in `foreach` without `ref`. Making a struct, with `new` or `default`, isn't a copy. To allow copies of a struct, mark it `[AllowCopy]`, from `bottlenoselabs.Dna.Framework`. For a struct from another assembly, such as `Matrix4x4`, add `[assembly: AllowCopy(typeof(Matrix4x4))]`.
+`DnaGame0012` finds copies of structs larger than 16 bytes, the most that x64 Linux and macOS, and every arm64 platform, pass in registers. A copy is a struct that's already somewhere, such as a local, a parameter or a field, being assigned, passed to a parameter without `ref`, `in` or `ref readonly`, returned, or used in `foreach` without `ref`. Making a struct, with `new` or `default`, isn't a copy. To allow copies of a struct, mark it `[AllowCopy]`, from `bottlenoselabs.Dna.Framework`. For a struct from another assembly, add `[assembly: AllowCopy(typeof(TheStruct))]`.
 
 `DnaGame0013` and `DnaGame0014` go together, for [Zero C#](https://onurgumus.github.io/zero-csharp/), which has no `catch` or `finally`. `IDisposable` exists for `using`, and `using` is a `finally` block. Without exceptions, a `finally` block only runs code at the end of a scope, so write that code where it belongs: before each `return`. What has to be freed has a `Destroy()` method that the game calls.
 
@@ -36,6 +37,8 @@ DNA Framework compiles with C# 15's [updated memory safety rules](https://github
 `DnaGame0015` finds calls that compile for every struct, but box the ones that don't override `object`'s methods, so they make garbage and are slow. DNA's own structs don't override them. To compare, use `==` or an `Equals` that takes the same type, from `IEquatable<T>`. A struct needs neither if nothing compares it. To hash a key for a map or a set, use [`IHashKey<T>`](collections.md#hash-keys).
 
 `DnaGame0016` finds the functions of `Math`, `MathF`, `float`, `double` and `Half` that come from the operating system's C library, such as `Sin`, `Atan2`, `Exp`, `Log` and `Pow`. Their results can differ in the last bit between Windows, macOS, Linux and Zero C#, so a replay can too. Use [`Maths`](maths.md) instead.
+
+`DnaGame0017` finds `System.Numerics`' `Vector`, `Vector2`, `Vector3`, `Vector4`, `Quaternion`, `Plane`, `Matrix3x2` and `Matrix4x4`. Zero C# has its own `System.Numerics`, with other formulas, so its results differ from .NET's, and a recording made with one doesn't replay with the other. Use DNA's, from `bottlenoselabs.Dna.Framework`, which have the same names. See [Maths](maths.md#vectors-quaternions-and-matrices).
 
 ## Readability rules
 

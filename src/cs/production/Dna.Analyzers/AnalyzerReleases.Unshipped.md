@@ -25,3 +25,4 @@ DnaGame0013 | bottlenoselabs.Dna.Game | Warning | FinallyAnalyzer: finally, usin
 DnaGame0014 | bottlenoselabs.Dna.Game | Warning | DisposableAnalyzer: a disposable type
 DnaGame0015 | bottlenoselabs.Dna.Game | Warning | ObjectEqualityAnalyzer: Equals(object), GetHashCode or HashCode
 DnaGame0016 | bottlenoselabs.Dna.Game | Warning | MathFunctionAnalyzer: a math function from the C library
+DnaGame0017 | bottlenoselabs.Dna.Game | Warning | NumericsAnalyzer: a vector or matrix type from System.Numerics

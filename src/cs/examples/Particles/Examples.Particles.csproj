@@ -7,7 +7,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Using Include="System.Numerics" />
     <Using Include="System.Runtime.InteropServices" />
   </ItemGroup>
 

@@ -7,6 +7,7 @@ using bottlenoselabs.Dna.Analyzers.DnaGame0004;
 using bottlenoselabs.Dna.Analyzers.DnaGame0005;
 using bottlenoselabs.Dna.Analyzers.DnaGame0007;
 using bottlenoselabs.Dna.Analyzers.DnaGame0009;
+using bottlenoselabs.Dna.Analyzers.DnaGame0017;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -41,6 +42,11 @@ internal static class GameCodeTypes
         if (space == "System.Collections.Immutable")
         {
             return CollectionAnalyzer.Descriptor;
+        }
+
+        if (NumericsAnalyzer.IsFound(type))
+        {
+            return NumericsAnalyzer.Descriptor;
         }
 
         if (type.IsValueType)
