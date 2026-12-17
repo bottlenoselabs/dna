@@ -4,14 +4,14 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly struct JobSum<TSum>
-    where TSum : unmanaged
+public readonly struct JobResult<TResult>
+    where TResult : unmanaged
 {
     private readonly Job _job;
     private readonly int _record;
     private readonly int _generation;
 
-    internal JobSum(
+    internal JobResult(
         Job job,
         int record,
         int generation)
@@ -30,9 +30,9 @@ public readonly struct JobSum<TSum>
         _job.Wait();
     }
 
-    public TSum TakeResult()
+    public TResult TakeResult()
     {
         _job.Wait();
-        return Jobs.TakeSum<TSum>(_record, _generation);
+        return Jobs.TakeResult<TResult>(_record, _generation);
     }
 }

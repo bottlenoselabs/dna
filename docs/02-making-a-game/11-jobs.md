@@ -52,50 +52,50 @@ for (var step = 0; step < count; step++)
 plantsJob.Wait();
 ```
 
-## Sums
+## Results
 
-A sum adds up items on all the cores. An `IJobSum<TSum>` sums one batch into its own `TSum`, and adds one batch's sum to the total:
+A job can give a result, such as a total, a largest value or a count. An `IJobResult<TResult>` works out one batch's result, and merges one batch's result into the job's:
 
 ```csharp
-internal readonly struct CarbonSum : IJobSum<long>
+internal readonly struct CarbonCount : IJobResult<long>
 {
     public ArrayFixed<int> Carbon { get; init; }
 
-    public void Sum(
+    public void Execute(
         int start,
         int end,
-        out long sum)
+        out long result)
     {
         ReadOnlySpan<int> carbon = Carbon.AsSpan();
-        sum = 0;
+        result = 0;
         for (var cell = start; cell < end; cell++)
         {
-            sum += carbon[cell];
+            result += carbon[cell];
         }
     }
 
-    public void Add(
-        ref long total,
-        in long batchSum)
+    public void Merge(
+        ref long result,
+        in long batchResult)
     {
-        total += batchSum;
+        result += batchResult;
     }
 }
 ```
 
 ```csharp
-var carbonSum = new CarbonSum { Carbon = carbon };
-var sum = Jobs.ScheduleSum<CarbonSum, long>(carbonSum, carbon.Count, batchSize: 512, after: plantsJob);
-var carbonInPlants = sum.TakeResult();
+var carbonCount = new CarbonCount { Carbon = carbon };
+var job = Jobs.ScheduleBatches<CarbonCount, long>(carbonCount, carbon.Count, batchSize: 512, after: plantsJob);
+var carbonInPlants = job.TakeResult();
 ```
 
-`ScheduleSum` returns a `JobSum<TSum>`. Its `Job` is what other jobs can wait for, and `TakeResult()` waits, then gives the total and frees its memory: take each sum's result once. The batches' sums are added in batch order, by the thread that finishes the last batch. So a sum of floats, which depends on the order of the adding, is the same however many workers there are. The Planet game sums its averages and its carbon this way at the end of each day.
+`ScheduleBatches` with a result returns a `JobResult<TResult>`. Its `Job` is what other jobs can wait for, and `TakeResult()` waits, then gives the result and frees its memory: take each job's result once. The batches' results are merged in batch order, by the thread that finishes the last batch. So a sum of floats, which depends on the order of the adding, is the same however many workers there are. The Planet game measures its averages and its carbon this way at the end of each day.
 
 ## What a job holds
 
 A job is copied when it's scheduled, so it can be a local. It's unmanaged, at most `Jobs.MaximumJobSize` bytes, and it holds its data with what points to memory, such as an [`ArrayFixed<T>`](05-collections.md). The batches of a job run at the same time, so each writes only its own items, and reads only what no batch writes. Then the results are the same however many workers there are, and a [replay](02-input.md#recording-and-replaying) plays the same on every computer.
 
-Scheduling, waiting and summing make no garbage. At most `Jobs.MaximumJobCount` jobs wait or run at once: when there are more, `Schedule` runs batches itself until one is done.
+Scheduling, waiting and taking results make no garbage. At most `Jobs.MaximumJobCount` jobs wait or run at once: when there are more, `Schedule` runs batches itself until one is done.
 
 ## Workers
 

@@ -97,8 +97,8 @@ internal struct Planet
 
         if (count == stepsLeftInDay)
         {
-            var totalsSum = CreateTotalsSum(count);
-            _totals = Jobs.ScheduleSum<PlanetTotalsSum, PlanetTotals>(totalsSum, PlanetGrid.CellCount, PlanetClimate.CellsPerBatch, plantsJob).TakeResult();
+            var measure = CreateMeasure(count);
+            _totals = Jobs.ScheduleBatches<PlanetMeasure, PlanetTotals>(measure, PlanetGrid.CellCount, PlanetClimate.CellsPerBatch, plantsJob).TakeResult();
             _climate.SetCarbonDioxide(CarbonDioxide);
         }
         else
@@ -132,9 +132,9 @@ internal struct Planet
         return totals;
     }
 
-    private readonly PlanetTotalsSum CreateTotalsSum(int stepInRun)
+    private readonly PlanetMeasure CreateMeasure(int stepInRun)
     {
-        return new PlanetTotalsSum
+        return new PlanetMeasure
         {
             Shares = _cells.Shares,
             Heights = Heights,

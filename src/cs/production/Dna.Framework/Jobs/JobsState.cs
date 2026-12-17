@@ -8,7 +8,7 @@ internal struct JobsState
     public MemoryLock Lock;
     public int FirstFree;
     public int FirstFreeLink;
-    public int FirstFreeSum;
+    public int FirstFreeResult;
     public int Signal;
     public int SleepingCount;
     public int WaitingJobCount;

@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Games.Planet;
 
-internal readonly struct PlanetTotalsSum : IJobSum<PlanetTotals>
+internal readonly struct PlanetMeasure : IJobResult<PlanetTotals>
 {
     public ArrayFixed<float> Shares { get; init; }
 
@@ -19,10 +19,10 @@ internal readonly struct PlanetTotalsSum : IJobSum<PlanetTotals>
 
     public ArrayFixed<int> Carbon { get; init; }
 
-    public void Sum(
+    public void Execute(
         int start,
         int end,
-        out PlanetTotals sum)
+        out PlanetTotals totals)
     {
         ReadOnlySpan<float> shares = Shares.AsSpan();
         ReadOnlySpan<float> heights = Heights.AsSpan();
@@ -31,33 +31,33 @@ internal readonly struct PlanetTotalsSum : IJobSum<PlanetTotals>
         ReadOnlySpan<float> wetness = Wetness.AsSpan();
         ReadOnlySpan<float> cover = Cover.AsSpan();
         ReadOnlySpan<int> carbon = Carbon.AsSpan();
-        sum = default;
+        totals = default;
         for (var cell = start; cell < end; cell++)
         {
             var share = shares[cell];
             var height = heights[cell];
-            sum.Temperature += share * PlanetClimate.GetTemperature(seaLevelTemperatures[cell], height);
-            sum.Ice += share * ice[cell];
-            sum.Rain += share * wetness[cell];
+            totals.Temperature += share * PlanetClimate.GetTemperature(seaLevelTemperatures[cell], height);
+            totals.Ice += share * ice[cell];
+            totals.Rain += share * wetness[cell];
             if (height > 0)
             {
-                sum.Land += share;
-                sum.LandWithPlants += share * cover[cell];
+                totals.Land += share;
+                totals.LandWithPlants += share * cover[cell];
             }
 
-            sum.CarbonInPlants += carbon[cell];
+            totals.CarbonInPlants += carbon[cell];
         }
     }
 
-    public void Add(
-        ref PlanetTotals total,
-        in PlanetTotals batchSum)
+    public void Merge(
+        ref PlanetTotals totals,
+        in PlanetTotals batchTotals)
     {
-        total.Temperature += batchSum.Temperature;
-        total.Ice += batchSum.Ice;
-        total.Rain += batchSum.Rain;
-        total.Land += batchSum.Land;
-        total.LandWithPlants += batchSum.LandWithPlants;
-        total.CarbonInPlants += batchSum.CarbonInPlants;
+        totals.Temperature += batchTotals.Temperature;
+        totals.Ice += batchTotals.Ice;
+        totals.Rain += batchTotals.Rain;
+        totals.Land += batchTotals.Land;
+        totals.LandWithPlants += batchTotals.LandWithPlants;
+        totals.CarbonInPlants += batchTotals.CarbonInPlants;
     }
 }

@@ -4,13 +4,13 @@
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(Checks))]
-public sealed unsafe class JobSumTests : IDisposable
+public sealed unsafe class JobResultTests : IDisposable
 {
     private const int WorkerCount = 3;
     private const int ItemCount = 10_001;
     private const int BatchSize = 64;
 
-    public JobSumTests()
+    public JobResultTests()
     {
         LogMessages.Capture();
         Assert.False(Jobs.Initialize(WorkerCount).IsError);
@@ -23,7 +23,7 @@ public sealed unsafe class JobSumTests : IDisposable
     }
 
     [Fact]
-    public void ASumAddsEveryItem()
+    public void AResultMergesEveryBatch()
     {
         var values = new int[ItemCount];
         for (var index = 0; index < values.Length; index++)
@@ -35,7 +35,7 @@ public sealed unsafe class JobSumTests : IDisposable
         fixed (int* pointer = values)
         {
             var summingJob = new SummingJob { Values = pointer };
-            totals = Jobs.ScheduleSum<SummingJob, SummingJobTotals>(summingJob, ItemCount, BatchSize).TakeResult();
+            totals = Jobs.ScheduleBatches<SummingJob, SummingJobTotals>(summingJob, ItemCount, BatchSize).TakeResult();
         }
 
         Assert.Equal((long)ItemCount * (ItemCount - 1) / 2, totals.Count);
@@ -43,7 +43,7 @@ public sealed unsafe class JobSumTests : IDisposable
     }
 
     [Fact]
-    public void ASumAddsTheBatchesInOrderWithAnyNumberOfWorkers()
+    public void BatchResultsAreMergedInOrderWithAnyNumberOfWorkers()
     {
         var values = new int[ItemCount];
         var fractions = new float[ItemCount];
@@ -79,7 +79,7 @@ public sealed unsafe class JobSumTests : IDisposable
 
                 for (var run = 0; run < 20; run++)
                 {
-                    var totals = Jobs.ScheduleSum<SummingJob, SummingJobTotals>(summingJob, ItemCount, BatchSize).TakeResult();
+                    var totals = Jobs.ScheduleBatches<SummingJob, SummingJobTotals>(summingJob, ItemCount, BatchSize).TakeResult();
                     Assert.Equal(BitConverter.SingleToInt32Bits(expected), BitConverter.SingleToInt32Bits(totals.Fraction));
                 }
             }
@@ -87,21 +87,21 @@ public sealed unsafe class JobSumTests : IDisposable
     }
 
     [Fact]
-    public void ASumOfNoItemsIsWhatTheJobSumsForNoItems()
+    public void AResultForNoItemsIsWhatTheJobGivesForNoItems()
     {
         var values = stackalloc int[1];
         var summingJob = new SummingJob { Values = values };
 
-        var sum = Jobs.ScheduleSum<SummingJob, SummingJobTotals>(summingJob, 0, BatchSize);
-        var totals = sum.TakeResult();
+        var job = Jobs.ScheduleBatches<SummingJob, SummingJobTotals>(summingJob, 0, BatchSize);
+        var totals = job.TakeResult();
 
-        Assert.True(sum.IsDone);
+        Assert.True(job.IsDone);
         Assert.Equal(0, totals.Count);
         Assert.Equal(1, totals.BatchCount);
     }
 
     [Fact]
-    public void ASumRunsAfterTheJobItWaitsFor()
+    public void AJobWithAResultRunsAfterTheJobItWaitsFor()
     {
         var counts = new int[ItemCount];
         SummingJobTotals totals;
@@ -110,70 +110,70 @@ public sealed unsafe class JobSumTests : IDisposable
             var countingJob = new CountingJob { Counts = pointer };
             var summingJob = new SummingJob { Values = pointer };
             var counting = Jobs.ScheduleBatches(countingJob, ItemCount, BatchSize);
-            totals = Jobs.ScheduleSum<SummingJob, SummingJobTotals>(summingJob, ItemCount, BatchSize, counting).TakeResult();
+            totals = Jobs.ScheduleBatches<SummingJob, SummingJobTotals>(summingJob, ItemCount, BatchSize, counting).TakeResult();
         }
 
         Assert.Equal(ItemCount, totals.Count);
     }
 
     [Fact]
-    public void AJobCanWaitForASum()
+    public void AJobCanWaitForAJobWithAResult()
     {
         var values = stackalloc int[1];
         var counts = stackalloc int[1];
         var summingJob = new SummingJob { Values = values };
         var countingJob = new CountingJob { Counts = counts };
 
-        var sum = Jobs.ScheduleSum<SummingJob, SummingJobTotals>(summingJob, 1, BatchSize);
-        Jobs.Schedule(countingJob, sum.Job).Wait();
+        var job = Jobs.ScheduleBatches<SummingJob, SummingJobTotals>(summingJob, 1, BatchSize);
+        Jobs.Schedule(countingJob, job.Job).Wait();
 
-        Assert.True(sum.IsDone);
+        Assert.True(job.IsDone);
         Assert.Equal(1, counts[0]);
-        _ = sum.TakeResult();
+        _ = job.TakeResult();
     }
 
     [Fact]
-    public void TakingASumTwiceIsAProblem()
+    public void TakingAResultTwiceIsAProblem()
     {
         var values = stackalloc int[1];
         values[0] = 5;
         var summingJob = new SummingJob { Values = values };
-        var sum = Jobs.ScheduleSum<SummingJob, SummingJobTotals>(summingJob, 1, BatchSize);
-        _ = sum.TakeResult();
+        var job = Jobs.ScheduleBatches<SummingJob, SummingJobTotals>(summingJob, 1, BatchSize);
+        _ = job.TakeResult();
 
-        var again = sum.TakeResult();
+        var again = job.TakeResult();
 
         Assert.Equal(0, again.Count);
         Assert.Contains("taken twice", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
     }
 
     [Fact]
-    public void TakingADefaultSumIsAProblem()
+    public void TakingADefaultJobsResultIsAProblem()
     {
-        var totals = default(JobSum<SummingJobTotals>).TakeResult();
+        var totals = default(JobResult<SummingJobTotals>).TakeResult();
 
         Assert.Equal(0, totals.Count);
-        Assert.Contains("wasn't scheduled", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+        Assert.Contains("wasn't scheduled with one", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
     }
 
     [Fact]
-    public void ASumWithoutABatchSizeIsAProblem()
+    public void AJobWithAResultWithoutABatchSizeIsAProblem()
     {
         var values = stackalloc int[1];
         var summingJob = new SummingJob { Values = values };
 
-        var sum = Jobs.ScheduleSum<SummingJob, SummingJobTotals>(summingJob, 1, 0);
+        var job = Jobs.ScheduleBatches<SummingJob, SummingJobTotals>(summingJob, 1, 0);
 
-        Assert.True(sum.IsDone);
+        Assert.True(job.IsDone);
         Assert.Contains("batches of 0", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
     }
 
     [Fact]
-    public void ASumThatIsntTakenIsFreedWhenTheJobsShutDown()
+    public void AResultThatIsntTakenIsFreedWhenTheJobsShutDown()
     {
         var values = stackalloc int[1];
         var summingJob = new SummingJob { Values = values };
-        Jobs.ScheduleSum<SummingJob, SummingJobTotals>(summingJob, 1, BatchSize).Wait();
+        Jobs.ScheduleBatches<SummingJob, SummingJobTotals>(summingJob, 1, BatchSize).Wait();
 
         Jobs.Shutdown();
 
@@ -181,16 +181,16 @@ public sealed unsafe class JobSumTests : IDisposable
     }
 
     [Fact]
-    public void SummingMakesNoGarbage()
+    public void ResultsMakeNoGarbage()
     {
         var values = stackalloc int[256];
         var summingJob = new SummingJob { Values = values };
-        _ = Jobs.ScheduleSum<SummingJob, SummingJobTotals>(summingJob, 256, 16).TakeResult();
+        _ = Jobs.ScheduleBatches<SummingJob, SummingJobTotals>(summingJob, 256, 16).TakeResult();
 
         var before = GC.GetAllocatedBytesForCurrentThread();
         for (var i = 0; i < 100; i++)
         {
-            _ = Jobs.ScheduleSum<SummingJob, SummingJobTotals>(summingJob, 256, 16).TakeResult();
+            _ = Jobs.ScheduleBatches<SummingJob, SummingJobTotals>(summingJob, 256, 16).TakeResult();
         }
 
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);

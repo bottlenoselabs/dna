@@ -3,9 +3,16 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal struct JobSumRecord
+[PublicAPI]
+public interface IJobResult<TResult>
+    where TResult : unmanaged
 {
-    public MemoryBlock Partials;
-    public int Generation;
-    public int NextFree;
+    void Execute(
+        int start,
+        int end,
+        out TResult result);
+
+    void Merge(
+        ref TResult result,
+        in TResult batchResult);
 }

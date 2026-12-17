@@ -3,16 +3,9 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-[PublicAPI]
-public interface IJobSum<TSum>
-    where TSum : unmanaged
+internal struct JobResultRecord
 {
-    void Sum(
-        int start,
-        int end,
-        out TSum sum);
-
-    void Add(
-        ref TSum total,
-        in TSum batchSum);
+    public MemoryBlock BatchResults;
+    public int Generation;
+    public int NextFree;
 }

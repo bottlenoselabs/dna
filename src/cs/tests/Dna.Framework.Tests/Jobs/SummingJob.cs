@@ -3,36 +3,36 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-internal readonly unsafe struct SummingJob : IJobSum<SummingJobTotals>
+internal readonly unsafe struct SummingJob : IJobResult<SummingJobTotals>
 {
     public int* Values { get; init; }
 
     public float* Fractions { get; init; }
 
-    public void Sum(
+    public void Execute(
         int start,
         int end,
-        out SummingJobTotals sum)
+        out SummingJobTotals result)
     {
-        sum = default;
+        result = default;
         for (var index = start; index < end; index++)
         {
-            sum.Count += Values[index];
+            result.Count += Values[index];
             if (Fractions != null)
             {
-                sum.Fraction += Fractions[index];
+                result.Fraction += Fractions[index];
             }
         }
 
-        sum.BatchCount = 1;
+        result.BatchCount = 1;
     }
 
-    public void Add(
-        ref SummingJobTotals total,
-        in SummingJobTotals batchSum)
+    public void Merge(
+        ref SummingJobTotals result,
+        in SummingJobTotals batchResult)
     {
-        total.Count += batchSum.Count;
-        total.Fraction += batchSum.Fraction;
-        total.BatchCount += batchSum.BatchCount;
+        result.Count += batchResult.Count;
+        result.Fraction += batchResult.Fraction;
+        result.BatchCount += batchResult.BatchCount;
     }
 }
