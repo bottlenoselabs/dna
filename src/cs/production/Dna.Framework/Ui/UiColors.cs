@@ -22,4 +22,6 @@ internal static class UiColors
     public static readonly Vector4 CheckMark = new(0.26f, 0.59f, 0.98f, 1);
     public static readonly Vector4 SliderGrab = new(0.24f, 0.52f, 0.88f, 1);
     public static readonly Vector4 SliderGrabHeld = new(0.26f, 0.59f, 0.98f, 1);
+    public static readonly Vector4 PlotLine = new(0.61f, 0.61f, 0.61f, 1);
+    public static readonly Vector4 PlotLineHovered = new(1, 0.43f, 0.35f, 1);
 }

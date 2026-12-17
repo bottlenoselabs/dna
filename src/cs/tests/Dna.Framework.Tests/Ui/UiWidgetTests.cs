@@ -14,6 +14,10 @@ public sealed class UiWidgetTests : IDisposable
     private static readonly Vector2 TitleCenter = new(35, 15);
     private static readonly Vector2 ArrowCenter = new(16, 16);
     private static readonly Vector2 Outside = new(120, 120);
+    private static readonly float[] PlotValues = [0, 2, 1, 3];
+    private static readonly Vector2 PlotBottomLeft = new(17, 54);
+    private static readonly Vector2 PlotTopLeft = new(17, 29);
+    private static readonly Vector2 PlotTopRight = new(70, 29);
 
     private GpuTimeline _completion;
     private GpuCommandPool _commandPool;
@@ -236,6 +240,74 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
+    public void APlotDrawsALineThroughItsValues()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        var pixels = ShowPlot([0, 1], default);
+
+        Assert.True(IsPlotLine(pixels, PlotBottomLeft));
+        Assert.True(IsPlotLine(pixels, PlotTopRight));
+        Assert.False(IsPlotLine(pixels, PlotTopLeft));
+    }
+
+    [Fact]
+    public void APlotTakesItsRangeFromItsOptions()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        var options = new UiPlotOptions
+        {
+            Minimum = 0,
+            Maximum = 2
+        };
+        var pixels = ShowPlot([0, 1], options);
+
+        Assert.True(IsPlotLine(pixels, PlotBottomLeft));
+        Assert.True(IsPlotLine(pixels, new Vector2(PlotTopRight.X, 42)));
+        Assert.False(IsPlotLine(pixels, PlotTopRight));
+    }
+
+    [Fact]
+    public void APlotStartsAtItsOffset()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        var options = new UiPlotOptions { Offset = 1 };
+        var pixels = ShowPlot([1, 0], options);
+
+        Assert.True(IsPlotLine(pixels, PlotBottomLeft));
+        Assert.True(IsPlotLine(pixels, PlotTopRight));
+    }
+
+    [Fact]
+    public void APlotLeavesAGapForAValueThatIsntANumber()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        var pixels = ShowPlot([0, float.NaN, 1], default);
+
+        Assert.True(IsPlotLine(pixels, PlotBottomLeft));
+        Assert.False(IsPlotLine(pixels, new Vector2(44, 42)));
+        Assert.True(IsPlotLine(pixels, PlotTopRight));
+    }
+
+    [Fact]
+    public void APlotShowsWhereTheMouseIs()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        _ = ShowPlot([0, 1], default);
+        _ = Move(new Vector2(40, 40));
+        _ = ShowPlot([0, 1], default);
+
+        var pixels = ShowPlot([0, 1], default);
+
+        Assert.True(IsHoveredPlotLine(pixels, new Vector2(40, 43)));
+        Assert.True(IsPlotLine(pixels, PlotTopRight));
+    }
+
+    [Fact]
     public void AWidgetOutsideOfAWindowIsAProblem()
     {
         InitializeOrSkip();
@@ -424,6 +496,7 @@ public sealed class UiWidgetTests : IDisposable
                 0,
                 1);
             Ui.Separator();
+            Ui.PlotLines("Values"u8, PlotValues);
             if (Ui.CollapsingHeader("More"u8))
             {
                 Ui.Text("Inside"u8);
@@ -431,6 +504,43 @@ public sealed class UiWidgetTests : IDisposable
 
             Ui.EndWindow();
         }
+    }
+
+    private static bool IsPlotLine(uint[] pixels, Vector2 position)
+    {
+        var red = pixels[((int)position.Y * Size) + (int)position.X] & 0xFF;
+        return red is > 140 and < 170;
+    }
+
+    private static bool IsHoveredPlotLine(uint[] pixels, Vector2 position)
+    {
+        var pixel = pixels[((int)position.Y * Size) + (int)position.X];
+        var green = (pixel >> 8) & 0xFF;
+        return (pixel & 0xFF) > 240 && green is > 95 and < 125;
+    }
+
+    private uint[] ShowPlot(float[] values, in UiPlotOptions options)
+    {
+        Ui.BeginFrame(Size, Size, 1);
+        var windowOptions = new UiWindowOptions
+        {
+            Position = new Vector2(10, 10),
+            Size = new Vector2(100, 80)
+        };
+        Assert.True(Ui.BeginWindow("Plot"u8, windowOptions));
+        var plotOptions = new UiPlotOptions
+        {
+            Minimum = options.Minimum,
+            Maximum = options.Maximum,
+            Size = new Vector2(60, 30),
+            Offset = options.Offset
+        };
+        Ui.PlotLines(
+            "##plot"u8,
+            values,
+            plotOptions);
+        Ui.EndWindow();
+        return DrawAndRead();
     }
 
     private static bool IsRed(uint[] pixels, Vector2 position)
