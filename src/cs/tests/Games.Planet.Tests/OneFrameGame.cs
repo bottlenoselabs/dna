@@ -8,7 +8,11 @@ internal struct OneFrameGame : IGame
     public const int Width = 640;
     public const int Height = 360;
 
+    private const int DaysBeforeTheFrame = 3;
+
     public static byte[] Pixels { get; } = new byte[Width * Height * 4];
+
+    public static bool IsTemperatureShown { get; set; }
 
     public static int Run()
     {
@@ -27,6 +31,15 @@ internal struct OneFrameGame : IGame
         clock.Speed = 240;
         var daylight = new PlanetDaylight();
         var numbers = PlanetNumbers.Create();
+        var history = PlanetHistory.Create();
+        var isTemperatureShown = IsTemperatureShown;
+        history.Record(planet);
+        for (var step = 0; step < DaysBeforeTheFrame * PlanetClimate.StepsPerDay; step++)
+        {
+            planet.Step();
+            history.Record(planet);
+        }
+
         daylight.Update(
             planet,
             clock,
@@ -38,20 +51,22 @@ internal struct OneFrameGame : IGame
         if (Game.BeginFrame(out var frame) && frame.TryGetRenderTarget(out var renderTarget))
         {
             PlanetNumbers.BeginUi(renderTarget);
-            numbers.Show();
+            numbers.Show(history, ref isTemperatureShown);
             PlanetNumbers.BeginUi(renderTarget);
-            numbers.Show();
+            numbers.Show(history, ref isTemperatureShown);
             picture.Draw(
                 frame.Commands,
                 renderTarget,
                 camera,
                 planet,
-                daylight);
+                daylight,
+                isTemperatureShown);
             frame.End();
             GpuDevice.WaitIdle();
             renderTarget.ReadPixels(Pixels);
         }
 
+        history.Destroy();
         numbers.Destroy();
         planet.Destroy();
         return 0;

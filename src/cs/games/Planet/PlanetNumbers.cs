@@ -7,6 +7,7 @@ internal readonly struct PlanetNumbers
 {
     private const int TextCapacity = 256;
     private const int FontPixelsPerScreen = 360;
+    private static readonly Vector2 PlotSize = new(100, 24);
     private const int MinutesPerHour = 60;
     private const int MinutesPerDay = PlanetCalendar.HoursPerDay * MinutesPerHour;
 
@@ -49,13 +50,35 @@ internal readonly struct PlanetNumbers
         Ui.BeginFrame(renderTarget.Width, renderTarget.Height, scale);
     }
 
-    public void Show()
+    public void Show(in PlanetHistory history, ref bool isTemperatureShown)
     {
-        if (Ui.BeginWindow("Planet"u8, default))
+        if (!Ui.BeginWindow("Planet"u8, default))
         {
-            Ui.Text(Text);
-            Ui.EndWindow();
+            return;
         }
+
+        Ui.Text(Text);
+        Ui.Text("LAST 2 YEARS"u8);
+        var plotOptions = new UiPlotOptions
+        {
+            Size = PlotSize,
+            Offset = history.Oldest
+        };
+        Ui.PlotLines(
+            "AVERAGE °C"u8,
+            history.Temperatures,
+            plotOptions);
+        Ui.PlotLines(
+            "ICE %"u8,
+            history.PercentsOfIce,
+            plotOptions);
+        _ = Ui.Checkbox("TEMPERATURE (T)"u8, ref isTemperatureShown);
+        if (isTemperatureShown)
+        {
+            Ui.Text("BLUE -30°C  WHITE 0°C  RED 30°C"u8);
+        }
+
+        Ui.EndWindow();
     }
 
     public void Destroy()

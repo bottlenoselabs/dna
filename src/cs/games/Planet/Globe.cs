@@ -9,8 +9,10 @@ internal struct Globe
     public Matrix4x4 WorldToScreen;
     public Vector4 SunDirection;
     public float FractionOfAverageDaylight;
+    public int IsTemperatureShown;
     public ulong Tiles;
     public ulong Heights;
     public ulong Ice;
     public ulong IceOfDay;
+    public ulong Temperatures;
 }

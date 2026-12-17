@@ -10,10 +10,12 @@ struct Globe
     float4x4 worldToScreen;
     float4 sunDirection;
     float fractionOfAverageDaylight;
+    uint isTemperatureShown;
     PlanetTile* tiles;
     float* heights;
     float* ice;
     float* iceOfDay;
+    float* temperatures;
 };
 
 struct Rasterized
@@ -44,6 +46,20 @@ float3 getGroundColor(float height)
     }
 
     return lerp(grass, rock, smoothstep(0.35, 0.7, height));
+}
+
+float3 getTemperatureColor(float temperature)
+{
+    const float3 coldInSrgb = float3(0.1, 0.25, 0.85);
+    const float3 freezingInSrgb = float3(0.95, 0.95, 0.95);
+    const float3 hotInSrgb = float3(0.85, 0.1, 0.05);
+    const float coldest = -30;
+    const float hottest = 30;
+    const float gamma = 2.2;
+    float coldness = saturate(temperature / coldest);
+    float hotness = saturate(temperature / hottest);
+    float3 colorInSrgb = temperature < 0 ? lerp(freezingInSrgb, coldInSrgb, coldness) : lerp(freezingInSrgb, hotInSrgb, hotness);
+    return pow(colorInSrgb, gamma);
 }
 
 float getDaylight(float3 normal, float3 sunDirection)
@@ -110,6 +126,12 @@ Rasterized vertexMain(uint vertexIndex : SV_VertexID)
     float light = lerp(now, averageOfDay, average);
     float leastLight = lerp(nightLight, leastAverageLight, average);
     float3 color = ground * lerp(leastLight, 1, light);
+    if (globe.isTemperatureShown != 0)
+    {
+        const float lightOfWalls = 0.8;
+        float3 temperatureColor = getTemperatureColor(globe.temperatures[tileIndex]);
+        color = temperatureColor * (isWall ? lightOfWalls : 1);
+    }
 
     Rasterized rasterized;
     rasterized.position = mul(globe.worldToScreen, float4(position, 1));

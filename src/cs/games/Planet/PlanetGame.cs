@@ -23,6 +23,9 @@ internal struct PlanetGame : IGame
         var clock = PlanetTime.CreateClock();
         var daylight = new PlanetDaylight();
         var numbers = PlanetNumbers.Create();
+        var history = PlanetHistory.Create();
+        history.Record(planet);
+        var isTemperatureShown = false;
         var screenHeight = 1;
 
         while (Game.BeginFrame(out var frame))
@@ -31,13 +34,21 @@ internal struct PlanetGame : IGame
             {
                 if (inputEvent.Type == InputEventType.KeyDown && inputEvent.Key == Key.Escape)
                 {
-                    Destroy(ref planet, ref numbers);
+                    Destroy(
+                        ref planet,
+                        ref numbers,
+                        ref history);
                     return 0;
                 }
 
                 if (Ui.HandleEvent(inputEvent))
                 {
                     continue;
+                }
+
+                if (inputEvent.Type == InputEventType.KeyDown && inputEvent.Key == Key.T)
+                {
+                    isTemperatureShown = !isTemperatureShown;
                 }
 
                 PlanetTime.Handle(ref clock, inputEvent);
@@ -48,6 +59,7 @@ internal struct PlanetGame : IGame
             while (clock.TryStep())
             {
                 planet.Step();
+                history.Record(planet);
             }
 
             daylight.Update(
@@ -68,24 +80,32 @@ internal struct PlanetGame : IGame
             {
                 screenHeight = renderTarget.Height;
                 PlanetNumbers.BeginUi(renderTarget);
-                numbers.Show();
+                numbers.Show(history, ref isTemperatureShown);
                 picture.Draw(
                     frame.Commands,
                     renderTarget,
                     camera,
                     planet,
-                    daylight);
+                    daylight,
+                    isTemperatureShown);
             }
 
             frame.End();
         }
 
-        Destroy(ref planet, ref numbers);
+        Destroy(
+            ref planet,
+            ref numbers,
+            ref history);
         return 0;
     }
 
-    private static void Destroy(ref Planet planet, ref PlanetNumbers numbers)
+    private static void Destroy(
+        ref Planet planet,
+        ref PlanetNumbers numbers,
+        ref PlanetHistory history)
     {
+        history.Destroy();
         numbers.Destroy();
         planet.Destroy();
     }

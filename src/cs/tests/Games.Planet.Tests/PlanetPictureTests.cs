@@ -24,14 +24,51 @@ public sealed class PlanetPictureTests
         const int middleY = OneFrameGame.Height / 2;
         Assert.True(IsSpace(5, OneFrameGame.Height - 5));
         Assert.False(IsSpace(middleX, middleY));
-        var halfWidth = Enumerable.Range(0, OneFrameGame.Width).Count(static x => !IsSpace(x, middleY)) / 2;
-        var halfHeight = Enumerable.Range(0, OneFrameGame.Height).Count(static y => !IsSpace(middleX, y)) / 2;
+        var halfWidth = Enumerable.Range(middleX, middleX).Count(static x => !IsSpace(x, middleY));
+        var halfHeight = Enumerable.Range(middleY, middleY).Count(static y => !IsSpace(middleX, y));
         Assert.InRange(halfWidth, 100, 170);
         Assert.InRange(halfWidth - halfHeight, -8, 8);
         Assert.Contains(Enumerable.Range(0, OneFrameGame.Height), static y => IsSnow(middleX, y));
         Assert.DoesNotContain(Enumerable.Range(middleY, middleY), static y => IsSnow(middleX, y));
         var textPixels = Enumerable.Range(0, 100).Sum(static y => Enumerable.Range(0, 200).Count(x => IsText(x, y)));
         Assert.InRange(textPixels, 200, 10000);
+    }
+
+    [Fact]
+    public void TheTemperatureViewIsColdAtThePoleAndWarmInTheMiddle()
+    {
+        InitializeGpuOrSkip();
+        var gameOptions = new GameOptions
+        {
+            HasWindow = false,
+            Width = OneFrameGame.Width,
+            Height = OneFrameGame.Height
+        };
+
+        OneFrameGame.IsTemperatureShown = true;
+        var exitCode = Game.Run<OneFrameGame>(gameOptions);
+        OneFrameGame.IsTemperatureShown = false;
+
+        Assert.Equal(0, exitCode);
+        Assert.SkipWhen(GpuDevice.Api == GpuApi.None, "Built without a GPU, so the planet ran but wasn't drawn.");
+        const int middleX = OneFrameGame.Width / 2;
+        const int middleY = OneFrameGame.Height / 2;
+        const int belowTheTop = 4;
+        var top = Enumerable.Range(0, OneFrameGame.Height).First(static y => !IsSpace(middleX, y));
+        Assert.True(IsCold(middleX, top + belowTheTop));
+        Assert.True(IsWarm(middleX, middleY));
+    }
+
+    private static bool IsCold(int x, int y)
+    {
+        var pixel = OneFrameGame.Pixels.AsSpan(((y * OneFrameGame.Width) + x) * 4, 4);
+        return pixel[0] > pixel[2] + 20;
+    }
+
+    private static bool IsWarm(int x, int y)
+    {
+        var pixel = OneFrameGame.Pixels.AsSpan(((y * OneFrameGame.Width) + x) * 4, 4);
+        return pixel[2] > pixel[0] + 20;
     }
 
     private static bool IsText(int x, int y)

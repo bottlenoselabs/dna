@@ -35,6 +35,11 @@ internal struct Planet
         return _climate.GetSunDirection(fractionOfStep);
     }
 
+    public readonly float GetTemperature(int cell)
+    {
+        return _climate.GetTemperature(cell);
+    }
+
     public void Step()
     {
         _climate.Step();
