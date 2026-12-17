@@ -9,13 +9,15 @@ internal struct PlanetClimate
     public const int StepsPerDay = 40;
     public const int StepsPerYear = DaysPerYear * StepsPerDay;
 
+    private const int CellsPerBatch = 1024;
+
     private const float SecondsPerYear = 31_557_600;
     private const float SecondsPerStep = SecondsPerYear / StepsPerYear;
 
     private const float JoulesPerDegreeOfSea = 6e7f;
     private const float JoulesPerDegreeOfLand = 1.2e7f;
-    private const float DegreesPerWattOfSea = SecondsPerStep / JoulesPerDegreeOfSea;
-    private const float DegreesPerWattOfLand = SecondsPerStep / JoulesPerDegreeOfLand;
+    internal const float DegreesPerWattOfSea = SecondsPerStep / JoulesPerDegreeOfSea;
+    internal const float DegreesPerWattOfLand = SecondsPerStep / JoulesPerDegreeOfLand;
 
     private const float SpreadOfHeat = 0.55f;
     private const float WattsPerDegreeBetweenCells = SpreadOfHeat / (PlanetGrid.RadiansPerCell * PlanetGrid.RadiansPerCell);
@@ -24,9 +26,9 @@ internal struct PlanetClimate
     private const float StefanBoltzmann = 5.670374e-8f;
     private const float KelvinAtZeroCelsius = 273.15f;
 
-    private const float FractionReflectedBySea = 0.28f;
-    private const float FractionReflectedByLand = 0.3f;
-    private const float FractionReflectedByIce = 0.5f;
+    internal const float FractionReflectedBySea = 0.28f;
+    internal const float FractionReflectedByLand = 0.3f;
+    internal const float FractionReflectedByIce = 0.5f;
     private const float SeaStartsToFreeze = 0;
     private const float SnowStartsToStay = 2;
     private const float AllIsFrozen = -6;
@@ -86,35 +88,45 @@ internal struct PlanetClimate
 
     public void Step()
     {
-        var sunDirection = GetSunDirection(0.5f);
-        ReadOnlySpan<float> heights = _heights.AsSpan();
-        ReadOnlySpan<float> temperatures = _seaLevelTemperatures.AsSpan();
-        ReadOnlySpan<Vector3> centers = _centers.AsSpan();
-        ReadOnlySpan<PlanetNeighbors> neighbors = _neighbors.AsSpan();
-        var nextTemperatures = _nextSeaLevelTemperatures.AsSpan();
-        var ice = _ice.AsSpan();
-        var iceOfDay = _iceOfDay.AsSpan();
-        for (var cell = 0; cell < temperatures.Length; cell++)
+        _ = Step(1);
+    }
+
+    public int Step(int maximumCount)
+    {
+        var count = Math.Min(maximumCount, StepsPerDay - (_stepOfYear % StepsPerDay));
+        var job = default(Job);
+        for (var step = 0; step < count; step++)
         {
-            var temperature = temperatures[cell];
-            var isSea = heights[cell] == 0;
-            var fractionReflected = float.Lerp(isSea ? FractionReflectedBySea : FractionReflectedByLand, FractionReflectedByIce, ice[cell]);
-            var watts = PlanetSun.GetWatts(centers[cell], sunDirection) * (1 - fractionReflected);
-            watts -= GetWattsToSpace(temperature);
-            watts += GetWattsFromNeighbors(temperatures, neighbors[cell], temperature);
-            var next = temperature + (watts * (isSea ? DegreesPerWattOfSea : DegreesPerWattOfLand));
-            nextTemperatures[cell] = next;
-            ice[cell] = GetIce(next, heights[cell]);
-            iceOfDay[cell] += (ice[cell] - iceOfDay[cell]) / StepsPerDay;
+            var isEven = step % 2 == 0;
+            var stepOfYear = (_stepOfYear + step) % StepsPerYear;
+            var cellsStep = new PlanetClimateCellsStep
+            {
+                SunDirection = PlanetSun.GetDirection((stepOfYear + 0.5f) / StepsPerDay),
+                Heights = _heights,
+                Temperatures = isEven ? _seaLevelTemperatures : _nextSeaLevelTemperatures,
+                Centers = _centers,
+                Neighbors = _neighbors,
+                NextTemperatures = isEven ? _nextSeaLevelTemperatures : _seaLevelTemperatures,
+                Ice = _ice,
+                IceOfDay = _iceOfDay
+            };
+            job = Jobs.ScheduleBatches(cellsStep, PlanetGrid.CellCount, CellsPerBatch, job);
         }
 
-        (_seaLevelTemperatures, _nextSeaLevelTemperatures) = (_nextSeaLevelTemperatures, _seaLevelTemperatures);
-        _stepOfYear = (_stepOfYear + 1) % StepsPerYear;
-        StepCount++;
+        job.Wait();
+        if (count % 2 == 1)
+        {
+            (_seaLevelTemperatures, _nextSeaLevelTemperatures) = (_nextSeaLevelTemperatures, _seaLevelTemperatures);
+        }
+
+        _stepOfYear = (_stepOfYear + count) % StepsPerYear;
+        StepCount += count;
         if (_stepOfYear % StepsPerDay == 0)
         {
             Measure();
         }
+
+        return count;
     }
 
     public void Destroy()
@@ -128,14 +140,14 @@ internal struct PlanetClimate
         _iceOfDay.Destroy();
     }
 
-    private static float GetWattsToSpace(float temperature)
+    internal static float GetWattsToSpace(float temperature)
     {
         var kelvin = temperature + KelvinAtZeroCelsius;
         var squared = kelvin * kelvin;
         return StefanBoltzmann * squared * squared / (1 + GreenhouseEffect);
     }
 
-    private static float GetWattsFromNeighbors(
+    internal static float GetWattsFromNeighbors(
         ReadOnlySpan<float> temperatures,
         PlanetNeighbors neighbors,
         float temperature)
@@ -144,7 +156,7 @@ internal struct PlanetClimate
         return (sum - (4 * temperature)) * WattsPerDegreeBetweenCells;
     }
 
-    private static float GetIce(float seaLevelTemperature, float height)
+    internal static float GetIce(float seaLevelTemperature, float height)
     {
         var temperature = seaLevelTemperature - (height * DegreesLostAtHighestLand);
         var firstIce = height == 0 ? SeaStartsToFreeze : SnowStartsToStay;

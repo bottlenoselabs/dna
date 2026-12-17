@@ -12,6 +12,7 @@ public sealed class PlanetClimateTests : IDisposable
     public PlanetClimateTests()
     {
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
+        Assert.False(Jobs.Initialize().IsError);
         _heights = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
         PlanetTerrain.Fill(_heights, 1);
         _climate = new PlanetClimate(_heights);
@@ -21,6 +22,7 @@ public sealed class PlanetClimateTests : IDisposable
     {
         _climate.Destroy();
         _heights.Destroy();
+        Jobs.Shutdown();
         Memory.Shutdown();
     }
 
@@ -113,6 +115,63 @@ public sealed class PlanetClimateTests : IDisposable
         var sea = cells.Select((cell, index) => (cell, index)).Where(pair => _heights[pair.cell] == 0).Average(pair => warmest[pair.index] - coldest[pair.index]);
         Assert.True(land > 2 * sea);
         Assert.True(land > 0.5f);
+    }
+
+    [Fact]
+    public void TheWorkersGiveTheSameClimateAsOneThread()
+    {
+        Step(PlanetClimate.StepsPerDay);
+        var temperatures = Enumerable.Range(0, PlanetGrid.CellCount).Select(_climate.GetTemperature).ToArray();
+        var ice = _climate.Ice.ToArray();
+        var iceOfDay = _climate.IceOfDay.ToArray();
+        var averageTemperature = _climate.AverageTemperature;
+        _climate.Destroy();
+        Jobs.Shutdown();
+        Assert.False(Jobs.Initialize(0).IsError);
+        _climate = new PlanetClimate(_heights);
+
+        Step(PlanetClimate.StepsPerDay);
+
+        Assert.Equal(temperatures, Enumerable.Range(0, PlanetGrid.CellCount).Select(_climate.GetTemperature));
+        Assert.Equal(ice, _climate.Ice.ToArray());
+        Assert.Equal(iceOfDay, _climate.IceOfDay.ToArray());
+        Assert.Equal(averageTemperature, _climate.AverageTemperature);
+    }
+
+    [Fact]
+    public void StepsInARunStopAtTheEndOfTheDay()
+    {
+        Step(PlanetClimate.StepsPerDay - 3);
+        var first = _climate.AverageTemperature;
+
+        Assert.Equal(3, _climate.Step(10));
+        Assert.NotEqual(first, _climate.AverageTemperature);
+        Assert.Equal(PlanetClimate.StepsPerDay, _climate.StepCount);
+        Assert.Equal(PlanetClimate.StepsPerDay, _climate.Step(PlanetClimate.StepsPerDay * 2));
+        Assert.Equal(2 * PlanetClimate.StepsPerDay, _climate.StepCount);
+    }
+
+    [Fact]
+    public void StepsInARunGiveTheSameClimateAsOneAtATime()
+    {
+        Step(PlanetClimate.StepsPerDay + 7);
+        var temperatures = Enumerable.Range(0, PlanetGrid.CellCount).Select(_climate.GetTemperature).ToArray();
+        var ice = _climate.Ice.ToArray();
+        var iceOfDay = _climate.IceOfDay.ToArray();
+        var averageTemperature = _climate.AverageTemperature;
+        _climate.Destroy();
+        _climate = new PlanetClimate(_heights);
+
+        var stepCount = PlanetClimate.StepsPerDay + 7;
+        while (stepCount > 0)
+        {
+            stepCount -= _climate.Step(Math.Min(stepCount, 5));
+        }
+
+        Assert.Equal(temperatures, Enumerable.Range(0, PlanetGrid.CellCount).Select(_climate.GetTemperature));
+        Assert.Equal(ice, _climate.Ice.ToArray());
+        Assert.Equal(iceOfDay, _climate.IceOfDay.ToArray());
+        Assert.Equal(averageTemperature, _climate.AverageTemperature);
     }
 
     private void Step(int count)

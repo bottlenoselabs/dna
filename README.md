@@ -22,6 +22,7 @@ A modern C# game development SDK: framework, engine and tools, built from the gr
 - [Graphics & Compute](docs/02-making-a-game/08-gpu.md)
 - [Assets](docs/02-making-a-game/09-assets.md)
 - [Ui](docs/02-making-a-game/10-ui.md)
+- [Jobs](docs/02-making-a-game/11-jobs.md)
 
 **Working on DNA**
 

@@ -23,4 +23,12 @@ internal static partial class Linux
         long first,
         long second,
         long third);
+
+    [LibraryImport(NativeLibraries.C, EntryPoint = "syscall")]
+    public static safe partial long SystemCall(
+        long call,
+        long first,
+        long second,
+        long third,
+        long fourth);
 }

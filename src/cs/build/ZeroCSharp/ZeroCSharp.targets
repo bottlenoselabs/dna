@@ -35,7 +35,7 @@
   </ItemGroup>
 
   <PropertyGroup Condition=" '$(ZeroTarget)' == 'win-x64' ">
-    <ZeroDllImports>$(ZeroDllImports);kernel32.dll;user32.dll;advapi32.dll</ZeroDllImports>
+    <ZeroDllImports>$(ZeroDllImports);kernel32.dll;user32.dll;advapi32.dll;ntdll.dll</ZeroDllImports>
   </PropertyGroup>
 
   <Target Name="_DnaZeroCSharpFeatures" BeforeTargets="ZeroNativeCommand" Condition=" '$(IsEnabledChecks)' != '' ">
