@@ -19,8 +19,8 @@ internal struct PlanetPicture
     private const float TextMargin = 3;
 
     private static readonly Vector4 SpaceColor = new(0.004f, 0.005f, 0.012f, 1);
-    private static readonly Vector4 PanelColor = new(0.0123f, 0.0283f, 0.0670f, 1);
-    private static readonly Vector4 BorderColor = new(0.0601f, 0.0768f, 0.1287f, 1);
+    private static readonly Vector4 PanelColor = new(0.114f, 0.184f, 0.287f, 1);
+    private static readonly Vector4 BorderColor = new(0.272f, 0.307f, 0.394f, 1);
     private static readonly Vector4 TextColor = new(1, 1, 1, 1);
 
     private GpuHeap _heap;

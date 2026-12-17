@@ -13,7 +13,7 @@ struct UiArguments
 {
     float2 screenSize;
     float scale;
-    float unused;
+    float convertsToLinear;
     UiQuad* quads;
 };
 
@@ -32,6 +32,13 @@ static const uint filled = 0x80000000;
 static const float2 corners[6] = { float2(0, 0), float2(1, 0), float2(1, 1), float2(0, 0), float2(1, 1), float2(0, 1) };
 
 DNA_ARGUMENTS(UiArguments, ui);
+
+float3 toLinear(float3 srgb)
+{
+    float3 low = srgb / 12.92;
+    float3 high = pow((srgb + 0.055) / 1.055, 2.4);
+    return select(srgb <= 0.04045, low, high);
+}
 
 bool isFilled(uint2 glyphPixels, int2 pixel)
 {
@@ -62,7 +69,9 @@ Rasterized vertexMain(uint vertexIndex : SV_VertexID)
     rasterized.position = float4(clip.x, -clip.y, 0, 1);
     rasterized.glyphPixel = (screenPixel - quad.glyphTopLeft) / ui.scale;
     rasterized.glyphPixels = quad.glyphPixels;
-    rasterized.color = quad.color;
+    float3 linearColor = toLinear(quad.color.rgb);
+    float3 color = ui.convertsToLinear != 0 ? linearColor : quad.color.rgb;
+    rasterized.color = float4(color, quad.color.a);
     return rasterized;
 }
 
