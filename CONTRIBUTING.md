@@ -20,7 +20,7 @@ src/cs/
     Framework.targets        DNA Framework's settings, and its source generator, for projects that use it
     Analyzers.targets        DNA's analyzers, as project references
     CodeAnalysis/            .NET's analyzers and code style rules
-    Compilation/             NativeAOT for Release
+    Compilation/             NativeAOT for Release, for x64 CPUs with AVX2
     Game/                    A game's Sdk.props and Sdk.targets, settings and platform packaging
     Publish/                 Publish settings
     Tests/                   xUnit and settings for the tests
@@ -103,7 +103,7 @@ Everything takes a few seconds, so nothing skips tests automatically. If a full 
 
 CI (`.github/workflows/main.yml`) runs on Windows and Linux for every pull request and every merge to `main`. It doesn't run on macOS, because GitHub's free plan has too few Macs for its jobs to start reliably: test on a Mac [before you push](#on-a-mac). Pull requests that only change Markdown skip it. Windows and Linux build without a GPU, `GpuApi` `None`, so the GPU's tests there check everything but what's drawn and computed. On Windows, where Vulkan is the default, CI sets `GpuApi` to `None`, because GitHub's Windows runners have no Vulkan driver. On a Mac, a change to the GPU's checks can be tested the same way with `dotnet test -p:GpuApi=None`. CI also builds everything with Vulkan on Linux, and runs the framework's tests there on Mesa's Vulkan, which draws on the CPU, so the GPU's tests check what's drawn and computed too, and it publishes the Triangle with NativeAOT and plays it there. On a Mac, `dotnet test --project src/cs/tests/Dna.Framework.Tests -p:GpuApi=Vulkan` does the same. It needs the Vulkan SDK, installed as [docs/gpu.md](docs/gpu.md#where-it-runs) says.
 
-CI also plays every example and the Planet game, built without a GPU, on Windows and Linux. `.github/scripts/play-test.sh` runs each one for 600 frames of a sixtieth of a second without a window, records its input and replays it. It fails if a replay's [state](docs/input.md#checking-that-a-replay-plays-the-same) differs from its recording's, if the game doesn't end with exit code 0, or if it logs a warning, an error or memory it never freed. To play one the same way:
+CI also plays every example and the Planet game, built without a GPU, on Windows and Linux. `.github/scripts/play-test.sh` runs each one for 600 frames of a sixtieth of a second without a window, records its input and replays it. It fails if a replay's [state](docs/input.md#checking-that-a-replay-plays-the-same) differs from its recording's, if the game doesn't end with exit code 0, or if it logs a warning, an error or memory it never freed. CI then publishes the Planet with NativeAOT and replays a recording from its .NET build, which fails if their math rounds differently. To play one the same way:
 
 ```bash
 dotnet build src/cs/examples/Triangle -c Release -p:GpuApi=None

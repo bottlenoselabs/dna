@@ -54,6 +54,8 @@ Copy `src/cs/examples/Triangle` to a folder of its own, such as `games/MyGame` a
 dotnet publish games/MyGame -c Release
 ```
 
+For x64, it's published for CPUs with AVX2, from about 2013 for Intel and 2015 for AMD, so that its math is the same as .NET's on them and [a recording replays the same](input.md#checking-that-a-replay-plays-the-same). It doesn't start on older ones.
+
 To also put it in a `.app` on macOS, or an AppDir on Linux, with its name and icon:
 
 ```bash
