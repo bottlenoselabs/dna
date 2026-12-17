@@ -7,7 +7,8 @@ DNA Framework's collections keep unmanaged structs in an allocator's memory. Use
 | `ArrayFixed<T>` | `T[]`, with a count | Fails a check, which ends the game |
 | `ArrayDynamic<T>` | `List<T>` | Grows to at least twice its size |
 | `Queue<T>` | `Queue<T>` | Grows to at least twice its size |
-| `Deque<T>` | A `Queue<T>` that's added to and removed from at both ends, in a ring | Fails a check, which ends the game |
+| `DequeFixed<T>` | A `Queue<T>` that's added to and removed from at both ends, in a ring | Fails a check, which ends the game |
+| `DequeDynamic<T>` | The same, in a ring that grows | Grows to at least twice its size |
 | `ObjectPool<T>` | A list of objects that other objects refer to | Fails a check, which ends the game |
 | `HashSet<T>` | `HashSet<T>` | Grows to at least twice its size |
 | `HashMap<TKey, TValue>` | `Dictionary<TKey, TValue>` | Grows to at least twice its size |
@@ -77,10 +78,10 @@ enemies.Destroy();
 
 ## Deques
 
-A deque keeps its items in a ring, in an array that never grows, so pushing and popping at either end never moves the others. It suits a history that keeps the last items, such as a graph of the last two years:
+A deque keeps its items in a ring in an array, so pushing and popping at either end doesn't move the others. `DequeFixed<T>`'s array never grows, which suits a history that keeps the last items, such as a graph of the last two years:
 
 ```csharp
-var temperatures = Deque.Create<float>(Memory.Allocator, 720);
+var temperatures = DequeFixed.Create<float>(Memory.Allocator, 720);
 
 if (temperatures.IsFull)
 {
@@ -95,10 +96,12 @@ var oldest = temperatures[0];
 temperatures.Destroy();
 ```
 
-- `PushBack` and `PushFront` add an item at the back or the front, and `PopBack` and `PopFront` take one away. When it's full, pushing fails a check, so pop first to make room.
+`DequeDynamic<T>` grows when it's full, as `ArrayDynamic<T>` does, and `Reserve` makes room beforehand.
+
+- `PushBack` and `PushFront` add an item at the back or the front, and `PopBack` and `PopFront` take one away. When a `DequeFixed<T>` is full, pushing fails a check, so pop first to make room.
 - `deque[0]` is the front, and `deque[deque.Count - 1]` is the back.
 - `foreach` goes from the front to the back.
-- `AsSpans` gives the items as two spans, from the front: the second is empty unless the items go round the end of the array. [`Ui.PlotLines`](10-ui.md#widgets) takes a deque as it is.
+- `AsSpans` gives the items as two spans, from the front: the second is empty unless the items go round the end of the array. [`Ui.PlotLines`](10-ui.md#widgets) takes either deque as it is.
 
 ## Names that .NET has too
 

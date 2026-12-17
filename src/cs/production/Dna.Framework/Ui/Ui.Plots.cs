@@ -28,7 +28,7 @@ public static partial class Ui
             options);
     }
 
-    public static void PlotLines(ReadOnlySpan<byte> label, Deque<float> values)
+    public static void PlotLines(ReadOnlySpan<byte> label, DequeFixed<float> values)
     {
         PlotLines(
             label,
@@ -38,7 +38,28 @@ public static partial class Ui
 
     public static void PlotLines(
         ReadOnlySpan<byte> label,
-        Deque<float> values,
+        DequeFixed<float> values,
+        in UiPlotOptions options)
+    {
+        values.AsSpans(out var first, out var second);
+        PlotLines(
+            label,
+            first,
+            second,
+            options);
+    }
+
+    public static void PlotLines(ReadOnlySpan<byte> label, DequeDynamic<float> values)
+    {
+        PlotLines(
+            label,
+            values,
+            default);
+    }
+
+    public static void PlotLines(
+        ReadOnlySpan<byte> label,
+        DequeDynamic<float> values,
         in UiPlotOptions options)
     {
         values.AsSpans(out var first, out var second);

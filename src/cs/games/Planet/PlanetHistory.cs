@@ -7,16 +7,16 @@ internal readonly struct PlanetHistory
 {
     public const int DayCount = 2 * PlanetClimate.DaysPerYear;
 
-    public Deque<float> Temperatures { get; private init; }
+    public DequeFixed<float> Temperatures { get; private init; }
 
-    public Deque<float> PercentsOfIce { get; private init; }
+    public DequeFixed<float> PercentsOfIce { get; private init; }
 
     public static PlanetHistory Create()
     {
         return new PlanetHistory
         {
-            Temperatures = Deque.Create<float>(Memory.Allocator, DayCount),
-            PercentsOfIce = Deque.Create<float>(Memory.Allocator, DayCount)
+            Temperatures = DequeFixed.Create<float>(Memory.Allocator, DayCount),
+            PercentsOfIce = DequeFixed.Create<float>(Memory.Allocator, DayCount)
         };
     }
 

@@ -4,14 +4,14 @@
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(GC))]
-public sealed class DequeTests
+public sealed class DequeFixedTests
 {
     private const int RepeatCount = 1000;
 
     [Fact]
     public void ItemsCanBePushedAndPoppedAtBothEnds()
     {
-        var deque = Deque.Create<int>(Memory.Allocator, 4);
+        var deque = DequeFixed.Create<int>(Memory.Allocator, 4);
 
         Assert.True(deque.PushBack(2));
         Assert.True(deque.PushBack(3));
@@ -33,7 +33,7 @@ public sealed class DequeTests
     [Fact]
     public void ADequeWrapsAroundItsArray()
     {
-        var deque = Deque.Create<int>(Memory.Allocator, 4);
+        var deque = DequeFixed.Create<int>(Memory.Allocator, 4);
         for (var i = 0; i < 10; i++)
         {
             if (deque.IsFull)
@@ -57,7 +57,7 @@ public sealed class DequeTests
     [Fact]
     public void ADequeThatDoesntWrapIsOneSpan()
     {
-        var deque = Deque.Create<int>(Memory.Allocator, 4);
+        var deque = DequeFixed.Create<int>(Memory.Allocator, 4);
         Assert.True(deque.PushBack(1));
         Assert.True(deque.PushBack(2));
 
@@ -71,7 +71,7 @@ public sealed class DequeTests
     [Fact]
     public void ItemsAreGivenByReference()
     {
-        var deque = Deque.Create<int>(Memory.Allocator, 4);
+        var deque = DequeFixed.Create<int>(Memory.Allocator, 4);
         Assert.True(deque.PushBack(1));
         Assert.True(deque.PushFront(2));
 
@@ -90,7 +90,7 @@ public sealed class DequeTests
     [Fact]
     public void ClearingEmptiesTheDeque()
     {
-        var deque = Deque.Create<int>(Memory.Allocator, 2);
+        var deque = DequeFixed.Create<int>(Memory.Allocator, 2);
         Assert.True(deque.PushFront(1));
 
         deque.Clear();
@@ -104,7 +104,7 @@ public sealed class DequeTests
     [Fact]
     public void UsingADequeMakesNoGarbage()
     {
-        var deque = Deque.Create<int>(Memory.Allocator, 64);
+        var deque = DequeFixed.Create<int>(Memory.Allocator, 64);
         Use(deque);
 
         var before = GC.GetAllocatedBytesForCurrentThread();
@@ -119,7 +119,7 @@ public sealed class DequeTests
         deque.Destroy();
     }
 
-    private static int Use(Deque<int> deque)
+    private static int Use(DequeFixed<int> deque)
     {
         for (var i = 0; i < 32; i++)
         {
@@ -141,7 +141,7 @@ public sealed class DequeTests
         return sum;
     }
 
-    private static List<int> ToList(Deque<int> deque)
+    private static List<int> ToList(DequeFixed<int> deque)
     {
         var items = new List<int>();
         foreach (var item in deque)

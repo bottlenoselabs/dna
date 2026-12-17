@@ -285,7 +285,7 @@ public sealed class UiWidgetTests : IDisposable
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
-        var values = Deque.Create<float>(Memory.Allocator, 2);
+        var values = DequeFixed.Create<float>(Memory.Allocator, 2);
         _ = values.PushBack(9);
         _ = values.PushBack(0);
         _ = values.PopFront();
@@ -538,7 +538,7 @@ public sealed class UiWidgetTests : IDisposable
         return (pixel & 0xFF) > 240 && green is > 95 and < 125;
     }
 
-    private uint[] ShowPlot(Deque<float> values)
+    private uint[] ShowPlot(DequeFixed<float> values)
     {
         Ui.BeginFrame(Size, Size, 1);
         var windowOptions = new UiWindowOptions
