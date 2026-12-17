@@ -7,6 +7,8 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 
 internal static class Shaders
 {
+    public static GpuShader Instances => Read(nameof(Instances));
+
     public static GpuShader Numbers => Read(nameof(Numbers));
 
     public static GpuShader Picture => Read(nameof(Picture));

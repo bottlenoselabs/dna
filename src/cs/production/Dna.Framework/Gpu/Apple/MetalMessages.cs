@@ -62,4 +62,15 @@ internal static partial class MetalMessages
         nint argument2,
         nint argument3,
         nint argument4);
+
+    [LibraryImport(NativeLibraries.ObjectiveC, EntryPoint = "objc_msgSend")]
+    public static safe partial void SendVoid(
+        nint receiver,
+        nint selector,
+        nint argument0,
+        nint argument1,
+        nint argument2,
+        nint argument3,
+        nint argument4,
+        nint argument5);
 }

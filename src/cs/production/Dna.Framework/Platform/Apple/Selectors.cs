@@ -185,8 +185,6 @@ internal static class Selectors
 
     public static readonly nint SetAddressAtIndex = ObjectiveC.Selector("setAddress:atIndex:"u8);
 
-    public static readonly nint DrawPrimitivesVertexStartVertexCount = ObjectiveC.Selector("drawPrimitives:vertexStart:vertexCount:"u8);
-
     public static readonly nint EndEncoding = ObjectiveC.Selector("endEncoding"u8);
 
     public static readonly nint CommitCount = ObjectiveC.Selector("commit:count:"u8);
@@ -315,7 +313,7 @@ internal static class Selectors
 
     public static readonly nint SetDepthStencilState = ObjectiveC.Selector("setDepthStencilState:"u8);
 
-    public static readonly nint DrawIndexedPrimitives = ObjectiveC.Selector("drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferLength:"u8);
+    public static readonly nint DrawIndexedPrimitivesInstanced = ObjectiveC.Selector("drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferLength:instanceCount:"u8);
 
     public static readonly nint SetComputeFunctionDescriptor = ObjectiveC.Selector("setComputeFunctionDescriptor:"u8);
 

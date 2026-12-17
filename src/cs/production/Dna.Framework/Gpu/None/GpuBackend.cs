@@ -181,7 +181,8 @@ internal static class GpuBackend
     public static void Draw(
         in GpuCommandPoolState state,
         ulong arguments,
-        int vertexCount)
+        int vertexCount,
+        int instanceCount)
     {
     }
 
@@ -190,7 +191,8 @@ internal static class GpuBackend
         ulong arguments,
         ulong indices,
         int indexCount,
-        GpuIndexFormat indexFormat)
+        GpuIndexFormat indexFormat,
+        int instanceCount)
     {
     }
 

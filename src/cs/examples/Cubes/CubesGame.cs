@@ -6,7 +6,9 @@ namespace bottlenoselabs.Dna.Examples.Cubes;
 internal struct CubesGame : IGame
 {
     private const long HeapSize = 4096;
-    private const long CubeSize = 256;
+    private const long FrameSize = 256;
+    private const long CubesOffset = 64;
+    private const long CubeSize = 64;
     private const long VerticesOffset = 1024;
     private const long IndicesOffset = 2048;
     private const int CubeCount = 2;
@@ -55,10 +57,15 @@ internal struct CubesGame : IGame
                 var worldToScreen = CubesCamera.GetWorldToScreen(renderTarget.Width, renderTarget.Height);
                 var largeCube = Matrix4x4.CreateRotationY(angle / 2);
                 var smallCube = Matrix4x4.CreateScale(SmallCubeScale) * Matrix4x4.CreateRotationX(angle) * Matrix4x4.CreateTranslation(OrbitDistance, 0, 0) * Matrix4x4.CreateRotationY(angle);
-                var firstCubeOffset = frameCount % FramesInFlight * CubeCount * CubeSize;
-                var cubes = heap.GpuAddressAt(firstCubeOffset);
-                WriteCube(heap, firstCubeOffset, largeCube, worldToScreen);
-                WriteCube(heap, firstCubeOffset + CubeSize, smallCube, worldToScreen);
+                var sceneOffset = frameCount % FramesInFlight * FrameSize;
+                var cubesOffset = sceneOffset + CubesOffset;
+                WriteCube(heap, cubesOffset, largeCube, worldToScreen);
+                WriteCube(heap, cubesOffset + CubeSize, smallCube, worldToScreen);
+                heap.Get<CubeScene>(sceneOffset) = new CubeScene
+                {
+                    Cubes = heap.GpuAddressAt(cubesOffset),
+                    Vertices = heap.GpuAddressAt(VerticesOffset)
+                };
 
                 var commands = frame.Commands;
                 var renderPass = new GpuRenderPass
@@ -69,10 +76,12 @@ internal struct CubesGame : IGame
                 };
                 commands.BeginRenderPass(renderPass);
                 commands.BindPipeline(pipeline);
-                for (var i = 0; i < CubeCount; i++)
-                {
-                    commands.DrawIndexed(cubes + (ulong)(i * CubeSize), heap.GpuAddressAt(IndicesOffset), CubeModel.IndexCount, GpuIndexFormat.UInt16);
-                }
+                commands.DrawIndexed(
+                    heap.GpuAddressAt(sceneOffset),
+                    heap.GpuAddressAt(IndicesOffset),
+                    CubeModel.IndexCount,
+                    GpuIndexFormat.UInt16,
+                    CubeCount);
 
                 commands.EndRenderPass();
             }
@@ -90,10 +99,6 @@ internal struct CubesGame : IGame
         in Matrix4x4 modelToWorld,
         in Matrix4x4 worldToScreen)
     {
-        heap.Get<Cube>(offset) = new Cube
-        {
-            ModelToScreen = modelToWorld * worldToScreen,
-            Vertices = heap.GpuAddressAt(VerticesOffset)
-        };
+        heap.Get<Cube>(offset) = new Cube { ModelToScreen = modelToWorld * worldToScreen };
     }
 }

@@ -157,6 +157,46 @@ commands.DrawIndexed(heap.GpuAddressAt(argumentsOffset), heap.GpuAddressAt(indic
 
 The indexes are in a heap, like everything else. The shader gets each index as its `SV_VertexID`, and reads the vertex through its arguments. Use `UInt16` for models with up to 65,535 vertices, since it takes half the memory, and `UInt32` for larger ones. Indexes have to start at a multiple of their size.
 
+## Instances
+
+To draw the same model many times, such as trees or cubes, draw it once with an instance count:
+
+```csharp
+commands.DrawIndexed(
+    heap.GpuAddressAt(argumentsOffset),
+    heap.GpuAddressAt(indicesOffset),
+    indexCount,
+    GpuIndexFormat.UInt16,
+    treeCount);
+```
+
+`Draw` takes one too. The shader runs for every vertex of every instance, and gets the instance's number, from 0, as its `SV_InstanceID`. Its arguments point at an array with what is different about each one:
+
+```slang
+struct Tree
+{
+    float4x4 modelToScreen;
+};
+
+struct Forest
+{
+    Tree* trees;
+    TreeVertex* vertices;
+};
+
+DNA_ARGUMENTS(Forest, forest);
+
+[shader("vertex")]
+Rasterized vertexMain(uint vertexIndex : SV_VertexID, uint instanceIndex : SV_InstanceID)
+{
+    Tree tree = forest.trees[instanceIndex];
+    TreeVertex treeVertex = forest.vertices[vertexIndex];
+    ...
+}
+```
+
+A draw without an instance count is one instance, and an instance count of 0 draws nothing. The [Cubes](../../src/cs/examples/Cubes) example draws its two cubes this way.
+
 ## Compute
 
 A compute shader runs many times at once on the GPU, and writes its results through its arguments. The game chooses how many times:
