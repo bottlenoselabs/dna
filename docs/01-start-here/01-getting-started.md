@@ -4,11 +4,11 @@ DNA isn't a package you install. You clone or fork the repository and build your
 
 ## What you need
 
-- The .NET SDK whose version is in [`global.json`](../../global.json), from [dot.net](https://dotnet.microsoft.com/download/dotnet).
-- Git.
-- To cook shaders for a GPU, or publish a game with one: `slangc`, the [Slang](https://shader-slang.org) shader compiler, on the `PATH`, for [Assetyard](../02-making-a-game/09-assets.md) to cook shaders with. Get it from [Slang's releases](https://github.com/shader-slang/slang/releases): Homebrew's `slang` is a different program.
-- To render: a Mac with Apple silicon and macOS 27 or newer, or a Windows PC whose GPU driver has Vulkan 1.3. The rest builds on Linux too.
-- To publish on Windows: the [Vulkan SDK](https://vulkan.lunarg.com), whose `vulkan-1.lib` the game links.
+- [.NET SDK](https://dotnet.microsoft.com/download/dotnet), the version in [`global.json`](../../global.json)
+- [Git](https://git-scm.com)
+- [Slang](https://github.com/shader-slang/slang/releases)'s `slangc` on the `PATH`, to cook shaders for a GPU. Not Homebrew's `slang`, which is another program
+- To render: a Mac with Apple silicon and macOS 27 or newer, or Windows with a Vulkan 1.3 driver. Linux builds and runs without a GPU
+- [Vulkan SDK](https://vulkan.lunarg.com), to publish on Windows
 
 ## Run the triangle
 
