@@ -14,6 +14,7 @@ public sealed class DepthTests : IDisposable
     private const long ArgumentsSize = 256;
     private const long VerticesOffset = 1024;
     private const long IndicesOffset = 2048;
+    private const long PictureOffset = 3072;
     private const float Far = 0.25f;
     private const float Near = 0.75f;
     private const uint Red = 0xFF0000FF;
@@ -151,6 +152,41 @@ public sealed class DepthTests : IDisposable
         Assert.All(Finish(commands), static pixel => Assert.Equal(Green, pixel));
     }
 
+    [Fact]
+    public void ALaterRenderPassCanReadAKeptDepth()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        var trianglePipeline = CreatePipeline(GpuCompare.Greater, isDepthWritten: true);
+        var picturePipeline = CreateDepthPicturePipeline();
+        _heap.Get<DepthPicture>(PictureOffset) = new DepthPicture { Depth = _depth.GpuId };
+
+        var commands = _commandPool.Begin();
+        var renderPass = new GpuRenderPass
+        {
+            ColorTarget = _color,
+            ClearColor = BlackColor,
+            DepthTarget = _depth,
+            IsDepthKept = true
+        };
+        commands.BeginRenderPass(renderPass);
+        commands.BindPipeline(trianglePipeline);
+        DrawTriangle(commands, RedColor, Near);
+        commands.EndRenderPass();
+        BeginRenderPass(commands, default, 0);
+        commands.BindPipeline(picturePipeline);
+        commands.Draw(_heap.GpuAddressAt(PictureOffset), 3);
+        commands.EndRenderPass();
+
+        var expectedRed = (int)MathF.Round(Near * 255);
+        Assert.All(Finish(commands), pixel =>
+        {
+            Assert.InRange((int)(pixel & 0xFF), expectedRed - 1, expectedRed + 1);
+            Assert.Equal(Black, pixel & 0xFFFFFF00);
+        });
+        Assert.Empty(LogMessages.Messages);
+    }
+
     [Theory]
     [InlineData(GpuIndexFormat.UInt16)]
     [InlineData(GpuIndexFormat.UInt32)]
@@ -233,7 +269,7 @@ public sealed class DepthTests : IDisposable
     }
 
     [Fact]
-    public void ADepthTextureIsOnlyForDrawingTo()
+    public void ADepthTextureIsMadeWithCreateRenderTexture()
     {
         InitializeOrSkip();
         var textureOptions = new GpuTextureOptions
@@ -260,6 +296,21 @@ public sealed class DepthTests : IDisposable
             ColorFormat = GpuFormat.Rgba8Unorm,
             DepthCompare = compare,
             IsDepthWritten = isDepthWritten
+        };
+        var created = GpuDevice.CreateRenderPipeline(pipelineOptions);
+        shader.Destroy();
+        return created.Value;
+    }
+
+    private static GpuRenderPipeline CreateDepthPicturePipeline()
+    {
+        var shader = Shaders.DepthPicture;
+        var pipelineOptions = new GpuRenderPipelineOptions
+        {
+            Shader = shader,
+            VertexEntryPoint = "vertexMain"u8,
+            FragmentEntryPoint = "fragmentMain"u8,
+            ColorFormat = GpuFormat.Rgba8Unorm
         };
         var created = GpuDevice.CreateRenderPipeline(pipelineOptions);
         shader.Destroy();

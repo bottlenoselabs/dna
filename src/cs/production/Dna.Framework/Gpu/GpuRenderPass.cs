@@ -14,4 +14,6 @@ public readonly struct GpuRenderPass
     public GpuTexture DepthTarget { get; init; }
 
     public float ClearDepth { get; init; }
+
+    public bool IsDepthKept { get; init; }
 }

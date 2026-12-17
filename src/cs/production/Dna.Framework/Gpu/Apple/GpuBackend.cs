@@ -128,8 +128,8 @@ internal static class GpuBackend
     {
         var isDepth = options.Format == GpuFormat.Depth32Float;
         var storage = isRenderTarget && !isDepth ? SharedStorage : PrivateStorage;
-        var usage = isDepth ? RenderTargetUsage : ShaderReadUsage;
-        if (!isDepth && (isRenderTarget || options.HasMipmaps))
+        var usage = ShaderReadUsage;
+        if (isDepth || isRenderTarget || options.HasMipmaps)
         {
             usage |= RenderTargetUsage;
         }
@@ -347,14 +347,14 @@ internal static class GpuBackend
             var depthAttachment = ObjectiveC.Send(descriptor, Selectors.DepthAttachment);
             ObjectiveC.SendVoid(depthAttachment, Selectors.SetTexture, renderPass.DepthTarget.State.Texture);
             ObjectiveC.SendVoid(depthAttachment, Selectors.SetLoadAction, LoadActionClear);
-            ObjectiveC.SendVoid(depthAttachment, Selectors.SetStoreAction, StoreActionDontCare);
+            ObjectiveC.SendVoid(depthAttachment, Selectors.SetStoreAction, renderPass.IsDepthKept ? StoreActionStore : StoreActionDontCare);
             MetalMessages.SendVoid(depthAttachment, Selectors.SetClearDepth, (double)renderPass.ClearDepth);
         }
 
         state.Encoder = Objects.Retain(ObjectiveC.Send(state.CommandBuffer, Selectors.RenderCommandEncoderWithDescriptor, descriptor));
         Objects.Release(descriptor);
         ObjectiveC.PopAutoreleasePool(pool);
-        state.IsDrawingToTexture = !colorTarget.IsSwapchain;
+        state.IsDrawingToTexture = !colorTarget.IsSwapchain || (state.HasDepth && renderPass.IsDepthKept);
         if (state.HasDepth)
         {
             ObjectiveC.SendVoid(state.Encoder, Selectors.BarrierAfterQueueStages, MetalStages.Fragment, MetalStages.Fragment, VisibleToGpu);

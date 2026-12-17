@@ -29,7 +29,7 @@ internal static partial class GpuBackend
         var isDepth = options.Format == GpuFormat.Depth32Float;
         var largestSide = (uint)Math.Max(options.Width, options.Height);
         var mipmapCount = options.HasMipmaps ? BitOperations.Log2(largestSide) + 1 : 1;
-        var usage = isDepth ? DepthTargetUsage : SampledUsage | TransferSourceUsage | TransferDestinationUsage;
+        var usage = isDepth ? DepthTargetUsage | SampledUsage : SampledUsage | TransferSourceUsage | TransferDestinationUsage;
         if (!isDepth && isRenderTarget)
         {
             usage |= ColorTargetUsage;
@@ -60,10 +60,7 @@ internal static partial class GpuBackend
 
         state.MipmapCount = mipmapCount;
         state.GpuId = slot;
-        if (!isDepth)
-        {
-            WriteTextureDescriptor(TextureBinding, TextureDescriptor, slot, state.View);
-        }
+        WriteTextureDescriptor(TextureBinding, TextureDescriptor, slot, state.View);
 
         if (state.WritableView != 0)
         {
