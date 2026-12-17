@@ -19,8 +19,9 @@ internal struct PlanetPicture
     private const float TextMargin = 3;
 
     private static readonly Vector4 SpaceColor = new(0.004f, 0.005f, 0.012f, 1);
-    private static readonly Vector4 PanelColor = new(0, 0, 0, 1);
-    private static readonly Vector4 TextColor = new(0.9f, 0.92f, 0.95f, 1);
+    private static readonly Vector4 PanelColor = new(0.0123f, 0.0283f, 0.0670f, 1);
+    private static readonly Vector4 BorderColor = new(0.0601f, 0.0768f, 0.1287f, 1);
+    private static readonly Vector4 TextColor = new(1, 1, 1, 1);
 
     private GpuHeap _heap;
     private GpuRenderPipeline _pipeline;
@@ -128,6 +129,12 @@ internal struct PlanetPicture
             Position = new Vector2(TextMargin),
             Size = Ui.MeasureText(text) + new Vector2(TextMargin * 2)
         };
+        var border = new UiRectangle
+        {
+            Position = panel.Position - Vector2.One,
+            Size = panel.Size + new Vector2(2)
+        };
+        Ui.AddRectangle(border, BorderColor);
         Ui.AddRectangle(panel, PanelColor);
         Ui.AddText(textPosition, text, TextColor);
         Ui.Draw(commands);
