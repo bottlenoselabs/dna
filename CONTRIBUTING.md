@@ -9,7 +9,7 @@ You can use AI tools, as long as you follow [how we use AI](docs/ai.md): you're 
 ## Layout
 
 ```text
-.github/workflows/main.yml   CI: builds src/cs and runs its tests, with the reusable workflow of bottlenoselabs/sdk
+.github/workflows/main.yml   CI: cooks the assets, builds src/cs, runs its tests and plays the games
 .github/workflows/issues.yml Closes issues that aren't bugs, unless the maintainer opened them
 .github/ISSUE_TEMPLATE/      The form for bugs, and links to Discussions for ideas and questions
 .github/pull_request_template.md  What a pull request says
@@ -31,9 +31,14 @@ src/cs/
       Game.cs, Game/         Running a game on its own thread, and its frames and clock. See docs/game.md and docs/time.md
       Input.cs, Input/       The keyboard and the mouse. See docs/input.md
       Memory.cs, Memory/     Memory, and UTF-8 strings
+      Ids/                   Ids, which name objects in a table and tell when they're gone
+      Results/               Results and errors, in place of exceptions
+      Files.cs, Files/       Files and folders, and watching a folder for changes. See docs/files.md
       Thread.cs, Threading/  The operating system's threads: starting, joining, sleeping and waiting for a lock
       Collections/           Collections. See docs/collections.md
       Logs/                  The log. See docs/logging.md
+      Diagnostics/           Checks, and the attribute that allows copying a large struct
+      Annotations/           The attribute that marks the public API
       Maths.cs               Math functions that give the same bits on every platform. See docs/maths.md
       Platform.cs, Platform/ Windows, and the operating system's other services
         Apple/               macOS: Objective-C's runtime and AppKit, called from C# with objc_msgSend
@@ -62,7 +67,7 @@ A part of DNA gets a project of its own when something can be used without it. D
 
 There are no packages. Every project in `src/cs` gets `build/Dna.props` and `build/Dna.targets` through `src/cs/Directory.Build.props` and `src/cs/Directory.Build.targets`, and references the other projects it needs by path. Test projects, those named `*.Tests`, also get the test settings, through `src/cs/tests/Directory.Build.props`.
 
-A game imports `build/Game/Sdk.props` at the top of its project file and `build/Game/Sdk.targets` at the bottom, as `examples/Triangle` does. They wrap `Microsoft.NET.Sdk`, reference DNA Framework, and turn on the game code rules. `examples/Directory.Build.props` and `examples/Directory.Build.targets` stop the examples from getting the settings twice.
+A game imports `build/Game/Sdk.props` at the top of its project file and `build/Game/Sdk.targets` at the bottom, as `examples/Triangle` does. They wrap `Microsoft.NET.Sdk`, reference DNA Framework, and turn on the game code rules. `Directory.Build.props` and `Directory.Build.targets` in `examples/` and `games/` stop the games from getting the settings twice.
 
 A game and DNA Framework can also be built with [Zero C#](https://onurgumus.github.io/zero-csharp/), from the same project files, with `-p:IsZeroCSharp=true`. They then wrap `ZeroCSharp.Sdk`, whose version is in the repository's `global.json`, in place of `Microsoft.NET.Sdk`, and the build goes to `artifacts/zero-cs`. `build/ZeroCSharp` has what Zero C# needs on top: .NET's implicit usings, which Zero C# turns off, stand-ins for attributes of .NET that Zero C# doesn't have, and in `Framework/` stand-ins that only DNA Framework uses: `Debugger`, which asks the operating system whether a native debugger is attached, and `AppContext`, which has no switches. .NET functions that Zero C#'s types lack are added to them with extension blocks, so a game calls them the same way: `float.Lerp` and `Rune.DecodeFromUtf8`. They give the same results as .NET's, to the bit: `float.Lerp` rounds once, as .NET's does with a fused multiply-add. In `Windows/`, a game for Windows gets `fabsf`, the C function that Zero C#'s `Math.Abs(float)` calls and Windows' C library doesn't have. Without it, the linker takes `fabsf` from Visual Studio's C++ library, if it finds one, and fails. Each stand-in is compiled only for Zero C#. Zero C#'s SDK doesn't pass `InterceptorsNamespaces` to bflat, so `ZeroCSharp.targets` gives it DNA's namespace as a compiler feature, for the interceptors that count memory by call site. Checks are turned on or off with Zero C#'s `--feature` instead, from `IsEnabledChecks`. CA1305 is off for Zero C# only, because .NET's analyzer for it crashes on Zero C#'s library. This is work in progress: DNA Framework and the Triangle example build with Zero C# on macOS. On Windows with Vulkan, so do the other examples and the Planet game. CI doesn't build with Zero C#, because it has no Mac and its Windows runners have no Vulkan driver: test it on a Mac before you push, as [below](#on-a-mac). Zero C# can't run the tests, so they run with .NET only.
 

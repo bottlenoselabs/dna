@@ -12,7 +12,7 @@ DNA Graphics & Compute follows the ideas of [NoGraphicsAPI](https://github.com/s
 
 ## GPU objects
 
-Heaps, textures, pipelines, timelines and command pools are [ids](collections.md#object-pools), and so is a window. A copy is the same object, and `IsAlive` tells whether it's still there:
+Heaps, textures, samplers, pipelines, timelines and command pools are [ids](collections.md#object-pools), and so is a window. A copy is the same object, and `IsAlive` tells whether it's still there:
 
 - After `Destroy()`, no copy is alive. Destroying an object again does nothing. Using it for anything else ends the game, and the [log](logging.md) says why.
 - A swapchain frame's `RenderTarget` is alive until `GpuDevice.SubmitAndPresent` presents the frame. Ask for it again each frame.
@@ -249,9 +249,9 @@ var pipeline = GpuDevice.CreateRenderPipeline(pipelineOptions).Value;
 shader.Destroy();
 ```
 
-- **slangc** has to be on the `PATH`, or named with `-p:SlangCompiler=`, to build with a GPU. Get it from [Slang's releases](https://github.com/shader-slang/slang/releases): Homebrew's `slang` is a different program. A build with `GpuApi` `None` doesn't compile shaders, and doesn't need it: its shader files are empty.
+- **slangc** has to be on the `PATH` to cook shaders for a GPU, or publish a game with one. Assetyard can also be given it with `--slangc`, and publishing with `-p:SlangCompiler=`. Get it from [Slang's releases](https://github.com/shader-slang/slang/releases): Homebrew's `slang` is a different program. Cooking for `GpuApi` `None` doesn't compile shaders, and doesn't need it: its shader files are empty.
 - **Only the `.slang` files are in the repository.** What Assetyard cooks is in `Assets/Cooked`, which git ignores. Building a game doesn't cook it: [run Assetyard](assets.md#when-it-cooks), or publish the game.
-- **A shader that doesn't compile** fails the build with Slang's message, its file, line and column, and the game keeps the shader it had before.
+- **A shader that doesn't compile** fails cooking with Slang's message, its file, line and column, and the game keeps the shader it had before.
 - **`GpuShader.ReadFromFile`** reads a shader from the [game's assets](assets.md#when-it-cooks) into memory from `Memory.Allocator`. `GpuShader.FromBytes` makes one from bytes the game already has, such as a shader in its code. A shader that can't be read is logged as an error, and has no bytes, so making a pipeline with it returns an error. With `GpuApi` `None`, the pipeline is made anyway, and the logged error is how you find out.
 - **The pipeline keeps what it needs,** so call the shader's `Destroy` once the pipelines that use it are made.
 - **While `assetyard watch` runs,** a game that's built [reloads its shaders](assets.md#watching-while-a-game-runs) when they're cooked again.
