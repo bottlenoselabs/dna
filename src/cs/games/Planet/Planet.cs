@@ -6,12 +6,12 @@ namespace bottlenoselabs.Dna.Games.Planet;
 internal struct Planet
 {
     private readonly World _world;
-    private readonly PlanetCells _cells;
-    private readonly PlanetPlants _plants;
-    private PlanetClimate _climate;
-    private PlanetAir _air;
-    private PlanetGrazers _grazers;
-    private PlanetTotals _totals;
+    private readonly Cells _cells;
+    private readonly Plants _plants;
+    private Climate _climate;
+    private Air _air;
+    private Grazers _grazers;
+    private Totals _totals;
     private readonly long _carbon;
 
     public ArrayFixed<float> Heights { get; private init; }
@@ -20,47 +20,47 @@ internal struct Planet
 
     public readonly ReadOnlySpan<float> IceOfDay => _climate.IceOfDay;
 
-    public readonly ReadOnlySpan<float> Plants => _plants.Cover.AsSpan();
+    public readonly ReadOnlySpan<float> PlantCover => _plants.Cover.AsSpan();
 
-    public readonly ReadOnlySpan<PlanetNeighbors> Neighbors => _cells.Neighbors.AsSpan();
+    public readonly ReadOnlySpan<Neighbors> Neighbors => _cells.Neighbors.AsSpan();
 
     public readonly ReadOnlySpan<Vector3> Winds => _air.Winds;
 
-    public readonly ReadOnlySpan<float> Clouds => _air.Clouds;
+    public readonly ReadOnlySpan<float> CloudCover => _air.CloudCover;
 
     public readonly ReadOnlySpan<float> CloudsOfDay => _air.CloudsOfDay;
 
     private Planet(
         ArrayFixed<float> heights,
-        in PlanetCells cells,
+        in Cells cells,
         ArrayFixed<float> cover)
     {
         Heights = heights;
         _world = World.Create("Planet"u8);
         _cells = cells;
-        _plants = new PlanetPlants(heights, cells, cover);
-        _climate = new PlanetClimate(heights, cells, cover);
-        _air = new PlanetAir(heights, cells);
+        _plants = new Plants(heights, cells, cover);
+        _climate = new Climate(heights, cells, cover);
+        _air = new Air(heights, cells);
         _totals = MeasureFirst(heights, cells);
-        _carbon = PlanetAir.FirstCarbon;
-        var surfaceOfPlanet = new PlanetSurface
+        _carbon = Air.FirstCarbon;
+        var surfaceOfPlanet = new Surface
         {
             Heights = heights,
             Neighbors = cells.Neighbors,
             Shares = cells.Shares,
             SeaLevelTemperatures = _climate.SeaLevelTemperaturesOfDay,
-            Plants = _plants.Carbon,
-            Cover = _plants.Cover
+            PlantCarbon = _plants.Carbon,
+            PlantCover = _plants.Cover
         };
         _world.Set(surfaceOfPlanet);
-        _grazers = new PlanetGrazers(_world);
+        _grazers = new Grazers(_world);
     }
 
     public static Planet Create(uint seed)
     {
-        var heights = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
-        PlanetTerrain.Fill(heights, seed);
-        return new Planet(heights, PlanetCells.Create(), PlanetPlants.CreateCover());
+        var heights = ArrayFixed.Create<float>(Memory.Allocator, Grid.CellCount);
+        Terrain.Fill(heights, seed);
+        return new Planet(heights, Cells.Create(), Plants.CreateCover());
     }
 
     public readonly World World => _world;
@@ -89,17 +89,17 @@ internal struct Planet
 
     public readonly long CarbonInAir => _carbon - _totals.CarbonInPlants - _grazers.Carbon;
 
-    public readonly long OxygenInAir => PlanetAir.FirstOxygen + (PlanetAir.FirstCarbon - CarbonInAir);
+    public readonly long OxygenInAir => Air.FirstOxygen + (Air.FirstCarbon - CarbonInAir);
 
-    public readonly float AirPressure => PlanetAir.GetPressure(PlanetAir.AllTheAir);
+    public readonly float AirPressure => Air.GetPressure(Air.AllTheAir);
 
-    public readonly float CarbonDioxide => PlanetAir.GetPressure(CarbonInAir);
+    public readonly float CarbonDioxide => Air.GetPressure(CarbonInAir);
 
-    public readonly float Oxygen => PlanetAir.GetPressure(OxygenInAir);
+    public readonly float Oxygen => Air.GetPressure(OxygenInAir);
 
-    public readonly float FractionOfCarbonDioxide => (float)((double)CarbonInAir / PlanetAir.AllTheAir);
+    public readonly float FractionOfCarbonDioxide => (float)((double)CarbonInAir / Air.AllTheAir);
 
-    public readonly float FractionOfOxygen => (float)((double)OxygenInAir / PlanetAir.AllTheAir);
+    public readonly float FractionOfOxygen => (float)((double)OxygenInAir / Air.AllTheAir);
 
     public readonly float WholeLayers => _totals.WholeLayers;
 
@@ -107,7 +107,7 @@ internal struct Planet
 
     public readonly float FractionLetThroughByCarbonDioxide => _climate.FractionLetThroughByCarbonDioxide;
 
-    public readonly PlanetLayerTemperatures GetLayerTemperatures(int cell)
+    public readonly LayerTemperatures GetLayerTemperatures(int cell)
     {
         return _climate.GetLayerTemperatures(cell);
     }
@@ -159,7 +159,7 @@ internal struct Planet
             plantsJob.Wait();
             _grazers.LiveADay(FractionOfOxygen);
             var measure = CreateMeasure(count);
-            _totals = Jobs.ScheduleBatches<PlanetMeasure, PlanetTotals>(measure, PlanetGrid.CellCount, PlanetClimate.CellsPerBatch).TakeResult();
+            _totals = Jobs.ScheduleBatches<Measure, Totals>(measure, Grid.CellCount, Climate.CellsPerBatch).TakeResult();
             _climate.SetCarbonDioxide(CarbonDioxide);
             _air.UpdateWind(_climate.SeaLevelTemperaturesOfDay, _climate.GetSunDirection(count));
         }
@@ -173,21 +173,21 @@ internal struct Planet
         return count;
     }
 
-    private static PlanetTotals MeasureFirst(
+    private static Totals MeasureFirst(
         ArrayFixed<float> heights,
-        in PlanetCells cells)
+        in Cells cells)
     {
-        var totals = default(PlanetTotals);
-        for (var cell = 0; cell < PlanetGrid.CellCount; cell++)
+        var totals = default(Totals);
+        for (var cell = 0; cell < Grid.CellCount; cell++)
         {
             var share = cells.Shares[cell];
             var height = heights[cell];
-            var seaLevelTemperature = PlanetClimate.GetFirstSeaLevelTemperature(cells.Centers[cell]);
-            totals.Temperature += share * PlanetClimate.GetTemperature(seaLevelTemperature, height);
-            totals.Ice += share * PlanetClimate.GetIce(seaLevelTemperature, height);
-            var moisture = PlanetAir.GetFirstMoisture(PlanetClimate.GetTemperature(seaLevelTemperature, height));
-            var clouds = PlanetClouds.GetCover(moisture, seaLevelTemperature, height);
-            totals.WholeLayers += share * PlanetLayers.GetWholeLayers(PlanetLayers.GetFractionAbsorbed(PlanetLayers.GetFractionLetThroughByCarbonDioxide(PlanetAir.FirstCarbonDioxide), moisture, clouds));
+            var seaLevelTemperature = Climate.GetFirstSeaLevelTemperature(cells.Centers[cell]);
+            totals.Temperature += share * Climate.GetTemperature(seaLevelTemperature, height);
+            totals.Ice += share * Climate.GetIce(seaLevelTemperature, height);
+            var moisture = Air.GetFirstMoisture(Climate.GetTemperature(seaLevelTemperature, height));
+            var clouds = Clouds.GetCover(moisture, seaLevelTemperature, height);
+            totals.WholeLayers += share * Layers.GetWholeLayers(Layers.GetFractionAbsorbed(Layers.GetFractionLetThroughByCarbonDioxide(Air.FirstCarbonDioxide), moisture, clouds));
             totals.Clouds += share * clouds;
             if (height > 0)
             {
@@ -198,9 +198,9 @@ internal struct Planet
         return totals;
     }
 
-    private readonly PlanetMeasure CreateMeasure(int stepInRun)
+    private readonly Measure CreateMeasure(int stepInRun)
     {
-        return new PlanetMeasure
+        return new Measure
         {
             Shares = _cells.Shares,
             Heights = Heights,

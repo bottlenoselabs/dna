@@ -25,7 +25,7 @@ internal struct OneFrameGame : IGame
     public static int Run()
     {
         var planet = Planet.Create(1);
-        var pictureResult = PlanetPicture.Create(planet);
+        var pictureResult = Picture.Create(planet);
         if (pictureResult.IsError)
         {
             Log.Error("The planet couldn't be drawn: {0}"u8, pictureResult.Error);
@@ -34,22 +34,22 @@ internal struct OneFrameGame : IGame
         }
 
         var picture = pictureResult.Value;
-        var camera = new PlanetCamera();
-        var clock = PlanetTime.CreateClock();
+        var camera = new Camera();
+        var clock = Time.CreateClock();
         clock.Speed = 240;
-        var daylight = new PlanetDaylight();
-        var numbers = PlanetNumbers.Create();
-        var history = PlanetHistory.Create();
-        var view = new PlanetView
+        var daylight = new Daylight();
+        var numbers = Numbers.Create();
+        var history = History.Create();
+        var view = new View
         {
             IsTemperatureShown = IsTemperatureShown,
             AreCloudsShown = AreCloudsShown,
             IsWindShown = IsWindShown,
             AreGrazersShown = AreGrazersShown
         };
-        var cloudDrift = new PlanetCloudDrift(CloudDriftDays);
+        var cloudDrift = new CloudDrift(CloudDriftDays);
         history.Record(planet);
-        for (var step = 0; step < DaysBeforeTheFrame * PlanetClimate.StepsPerDay; step++)
+        for (var step = 0; step < DaysBeforeTheFrame * Climate.StepsPerDay; step++)
         {
             planet.Step();
             history.Record(planet);
@@ -65,12 +65,12 @@ internal struct OneFrameGame : IGame
             camera.LookingAt);
         if (Game.BeginFrame(out var frame) && frame.TryGetRenderTarget(out var renderTarget))
         {
-            var screenWidth = PlanetNumbers.BeginUi(renderTarget);
+            var screenWidth = Numbers.BeginUi(renderTarget);
             numbers.Show(
                 history,
                 screenWidth,
                 ref view);
-            screenWidth = PlanetNumbers.BeginUi(renderTarget);
+            screenWidth = Numbers.BeginUi(renderTarget);
             numbers.Show(
                 history,
                 screenWidth,
