@@ -1,6 +1,6 @@
 # DNA
 
-A modern C# game development SDK: framework, engine and tools, built from the ground up for human-led AI assistance. Prototype with .NET's JIT, then publish games as native programs, with [NativeAOT](https://learn.microsoft.com/dotnet/core/deploying/native-aot) or [Zero C#](https://onurgumus.github.io/zero-csharp/).
+A modern C# game development SDK: framework, engine and tools, built from the ground up for human-led AI assistance. Prototype with .NET's JIT, then publish games as native programs with [Zero C#](https://onurgumus.github.io/zero-csharp/).
 
 ## Documentation
 

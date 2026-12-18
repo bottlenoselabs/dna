@@ -19,8 +19,8 @@
   </Target>
 
   <Target Name="_DnaCookAssetsForPublish" AfterTargets="ComputeResolvedFilesToPublishList" Condition=" Exists('$(_DnaRawAssetsFolder)') ">
-    <MSBuild Projects="$(_DnaAssetyardProject)" Targets="Restore" Properties="MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" RemoveProperties="IsZeroCSharp;GpuApi;RuntimeIdentifier;PublishAot;SelfContained;TargetFramework;PublishDir;_IsPublishing" />
-    <MSBuild Projects="$(_DnaAssetyardProject)" Targets="Build" Properties="Configuration=Release" RemoveProperties="IsZeroCSharp;GpuApi;RuntimeIdentifier;PublishAot;SelfContained;TargetFramework;PublishDir;_IsPublishing">
+    <MSBuild Projects="$(_DnaAssetyardProject)" Targets="Restore" Properties="MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" RemoveProperties="IsZeroCSharp;GpuApi;RuntimeIdentifier;SelfContained;TargetFramework;PublishDir;_IsPublishing" />
+    <MSBuild Projects="$(_DnaAssetyardProject)" Targets="Build" Properties="Configuration=Release" RemoveProperties="IsZeroCSharp;GpuApi;RuntimeIdentifier;SelfContained;TargetFramework;PublishDir;_IsPublishing">
       <Output TaskParameter="TargetOutputs" ItemName="_DnaAssetyardAssembly" />
     </MSBuild>
     <PropertyGroup>

@@ -35,7 +35,7 @@ dotnet run --project src/cs/tools/Assetyard -- cook src/cs/examples/Cubes
 The game [opens its assets by their path](06-files.md) in `FileFolder.Assets`, such as `Shaders/Cube.shader`:
 
 - **A game that's built,** with `dotnet build` or `dotnet run`, reads them from its project's `Assets/Cooked/<GPU API>` folder. The build writes that folder's full path to `CookedAssets.txt`, next to the game's executable. Nothing is copied, so the game sees what Assetyard cooks while it runs. A shader that isn't cooked is an error that says how to cook it.
-- **A published game,** from `dotnet publish`, with .NET, NativeAOT or Zero C#, cooks its assets for the build's `GpuApi` first, and has them next to its executable, without `CookedAssets.txt`. Later, it will have them in its executable.
+- **A published game,** from `dotnet publish`, which builds it with Zero C#, cooks its assets for the build's `GpuApi` first, and has them next to its executable, without `CookedAssets.txt`. Later, it will have them in its executable.
 - **Tests** that read assets, such as DNA Framework's, need them cooked before `dotnet test`. CI cooks everything in `src/cs` before it builds.
 
 - **`cook [<folder>]`** cooks every `Assets/Raw` in the folder and the folders in it, or in the working directory.

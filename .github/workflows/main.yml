@@ -91,20 +91,11 @@ jobs:
       - name: "Publish the Triangle with Vulkan"
         run: |
           dotnet publish ./src/cs/examples/Triangle --nologo --verbosity minimal -p:GpuApi=Vulkan
-          ldd artifacts/publish/Examples.Triangle/release/Examples.Triangle | grep libvulkan.so.1
+          ldd artifacts/zero-cs/publish/Examples.Triangle/release/Examples.Triangle | grep libvulkan.so.1
 
       - name: "Play the published Triangle with Vulkan"
         timeout-minutes: 2
-        run: .github/scripts/play-test.sh "Triangle with Vulkan" artifacts/publish/Examples.Triangle/release/Examples.Triangle
-
-      - name: "Build the Triangle with Zero C# and Vulkan"
-        run: |
-          dotnet build ./src/cs/examples/Triangle --nologo --verbosity minimal --configuration Release -p:IsZeroCSharp=true -p:GpuApi=Vulkan
-          ldd artifacts/zero-cs/bin/Examples.Triangle/release/Examples.Triangle | grep libvulkan.so.1
-
-      - name: "Play the Triangle with Zero C# and Vulkan"
-        timeout-minutes: 2
-        run: .github/scripts/play-test.sh "Triangle with Zero C# and Vulkan" artifacts/zero-cs/bin/Examples.Triangle/release/Examples.Triangle
+        run: .github/scripts/play-test.sh "Triangle with Vulkan" artifacts/zero-cs/publish/Examples.Triangle/release/Examples.Triangle
 
   play-test-job:
     name: "Play test: ${{ matrix.os }}"
@@ -144,14 +135,6 @@ jobs:
             .github/scripts/play-test.sh "$game" dotnet "artifacts/bin/$game/release/$game.dll" || status=1
           done
           exit $status
-
-      - name: "Replay the Planet's recording from .NET with NativeAOT"
-        timeout-minutes: 5
-        run: |
-          dotnet publish ./src/cs/games/Planet --nologo --verbosity minimal -p:GpuApi=None
-          recording=$(mktemp)
-          dotnet artifacts/bin/Games.Planet/release/Games.Planet.dll --no-window --frame-count 600 --frame-time 0.0166667 --record-input "$recording"
-          artifacts/publish/Games.Planet/release/Games.Planet --no-window --replay-input "$recording"
 
   zero-csharp-job:
     name: "Zero C#: ${{ matrix.os }}"
@@ -194,12 +177,13 @@ jobs:
           done
           exit $status
 
-      - name: "Replay the Planet's recording from .NET with Zero C#"
+      - name: "Replay the Planet's recording from .NET with the published Planet"
         timeout-minutes: 5
         run: |
           extension=""
           if [[ "$RUNNER_OS" == "Windows" ]]; then extension=".exe"; fi
           dotnet build ./src/cs/games/Planet --nologo --verbosity minimal --configuration Release -p:GpuApi=None
+          dotnet publish ./src/cs/games/Planet --nologo --verbosity minimal -p:GpuApi=None
           recording=$(mktemp)
           dotnet artifacts/bin/Games.Planet/release/Games.Planet.dll --no-window --frame-count 600 --frame-time 0.0166667 --record-input "$recording"
-          "artifacts/zero-cs/bin/Games.Planet/release/Games.Planet$extension" --no-window --replay-input "$recording"
+          "artifacts/zero-cs/publish/Games.Planet/release/Games.Planet$extension" --no-window --replay-input "$recording"

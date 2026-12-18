@@ -18,7 +18,7 @@ How people and AI tools work on DNA.
 
 - **DESIGN-2. Less is more.** Write the smallest thing that does what's needed now. Delete code nothing uses: Git keeps it.
 
-- **DESIGN-3. Our own code, in C#.** Native code is only the operating system's and the graphics API's, and there are no NuGet packages. Take ideas from other projects, never their code, and describe the idea rather than point to the project.
+- **DESIGN-3. Our own code, in C#.** Native code is only the operating system's, the graphics API's, and what Zero C# compiles from C#, such as a plugin. There are no NuGet packages. Take ideas from other projects, never their code, and describe the idea rather than point to the project.
 
 - **DESIGN-4. Data first.** Decide how data is laid out and flows before writing the code, because waiting for memory is what's slow most often. Data is plain structs that functions work on many at a time, and a game's things are [entities](../02-making-a-game/12-entities.md).
 
@@ -117,7 +117,7 @@ How people and AI tools work on DNA.
 
 - **BUILD-3. No packages.** Projects reference each other by path and get their settings from `src/cs/build`. See [Build and CI](04-build-and-ci.md#projects-and-settings).
 
-- **BUILD-4. Zero C# builds from the same project files,** with `-p:IsZeroCSharp=true`. What it needs on top is in `build/ZeroCSharp`. See [Build and CI](04-build-and-ci.md#zero-c).
+- **BUILD-4. Zero C# builds from the same project files,** with `-p:IsZeroCSharp=true`, and `dotnet publish` always uses it. What it needs on top is in `build/ZeroCSharp`. See [Build and CI](04-build-and-ci.md#zero-c).
 
 - **BUILD-5. Assets are cooked by Assetyard.** Building doesn't cook; publishing does, for the build's `GpuApi`. See [Build and CI](04-build-and-ci.md#assets).
 
@@ -151,7 +151,7 @@ How people and AI tools work on DNA.
   dotnet run --project tools/Assetyard -- cook
   ```
 
-- **TEST-5. CI runs on Windows and Linux.** It builds, tests and plays every game, with .NET, NativeAOT and Zero C#. See [CI](04-build-and-ci.md#ci).
+- **TEST-5. CI runs on Windows and Linux.** It builds, tests and plays every game, with .NET and Zero C#. See [CI](04-build-and-ci.md#ci).
 
 - **TEST-6. CI has no Mac, so test on yours before you push.** Play and stop every game, with .NET and Zero C#. See [On a Mac](04-build-and-ci.md#on-a-mac).
 

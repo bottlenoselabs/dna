@@ -60,19 +60,6 @@ public sealed class NativeLibraryTests
     }
 
     [Fact]
-    public void EveryLibraryCalledOnMacOSIsCalledDirectlyInNativeAot()
-    {
-        var targets = System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Framework.targets"));
-        var missing = GetImports()
-            .Select(import => import.Library)
-            .Where(library => _librariesOnMacOS.Contains(library))
-            .Distinct()
-            .Where(library => !targets.Contains($"<DirectPInvoke Include=\"{library}\"", StringComparison.Ordinal));
-
-        Assert.Empty(missing);
-    }
-
-    [Fact]
     public void EveryLibraryCalledOnWindowsIsCalledDirectlyInZeroCSharp()
     {
         var targets = System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "ZeroCSharp.targets"));
