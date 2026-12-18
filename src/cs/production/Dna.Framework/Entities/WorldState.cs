@@ -3,65 +3,48 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-[PublicAPI]
-public static class Entities
+internal struct WorldState
 {
-    public const int MaximumComponentCount = 64;
-
     private const int FirstRecordCapacity = 256;
     private const int FirstTableCapacity = 16;
     private const int FirstRowCapacity = 16;
 
-    private static MemoryAllocator _allocator;
-    private static ArrayDynamic<EntityRecord> _records;
-    private static ArrayDynamic<EntityTableState> _tables;
-    private static ArrayDynamic<int> _componentSizes;
-    private static ulong _dataMask;
-    private static int _firstFree;
-    private static int _count;
-    private static int _unfinishedBatchCount;
+    public MemoryBlock Header;
 
-    public static bool IsInitialized => _records.IsAlive;
+    private MemoryAllocator _allocator;
+    private ArrayDynamic<EntityRecord> _records;
+    private ArrayDynamic<EntityTableState> _tables;
+    private ArrayDynamic<int> _componentSizes;
+    private ulong _dataMask;
+    private int _firstFree;
+    private int _count;
+    private int _unfinishedBatchCount;
 
-    public static int Count => _count;
+    public readonly int Count => _count;
 
-    public static int ComponentCount => IsInitialized ? _componentSizes.Count : 0;
+    public readonly int ComponentCount => _componentSizes.Count;
 
-    public static Result Initialize()
+    public bool Initialize(
+        MemoryAllocator allocator,
+        in MemoryBlock header)
     {
-        if (IsInitialized)
-        {
-            Checks.Fail("The entities are already initialized: shut them down before initializing them again."u8);
-            return Result.Success;
-        }
-
-        if (!Memory.IsInitialized)
-        {
-            return new Error(ErrorCode.NotInitialized, "Initialize the memory before the entities."u8);
-        }
-
-        _allocator = Memory.CreateAllocator(Memory.EntitiesBudget, "Entities"u8);
+        Header = header;
+        _allocator = allocator;
         _records = ArrayDynamic.Create<EntityRecord>(_allocator, FirstRecordCapacity);
         _tables = ArrayDynamic.Create<EntityTableState>(_allocator, FirstTableCapacity);
-        _componentSizes = ArrayDynamic.Create<int>(_allocator, MaximumComponentCount);
+        _componentSizes = ArrayDynamic.Create<int>(_allocator, World.MaximumComponentCount);
         _dataMask = 0;
         _firstFree = 0;
         _count = 0;
         _unfinishedBatchCount = 0;
-        if (!_records.IsAlive || !_tables.IsAlive || !_componentSizes.IsAlive || !_records.Add(default) || GetTable(0) != 0)
-        {
-            Shutdown();
-            return new Error(ErrorCode.OutOfMemory, "There's no memory left for the entities."u8);
-        }
-
-        return Result.Success;
+        return _records.IsAlive && _tables.IsAlive && _componentSizes.IsAlive && _records.Add(default) && GetTable(0) == 0;
     }
 
-    public static void Shutdown()
+    public void Destroy()
     {
         if (Volatile.Read(ref _unfinishedBatchCount) != 0)
         {
-            Checks.Fail("The entities were shut down while a job ran on them: wait for the job first."u8);
+            Checks.Fail("A world was destroyed while a job ran on its entities: wait for the job first."u8);
         }
 
         if (_tables.IsAlive)
@@ -75,25 +58,20 @@ public static class Entities
         _componentSizes.Destroy();
         _tables.Destroy();
         _records.Destroy();
-        _allocator.Destroy();
         _componentSizes = default;
         _dataMask = 0;
         _tables = default;
         _records = default;
         _allocator = default;
+        Header = default;
         _firstFree = 0;
         _count = 0;
         _unfinishedBatchCount = 0;
     }
 
-    public static EntityComponent<T> RegisterComponent<T>()
+    public EntityComponent<T> RegisterComponent<T>()
         where T : unmanaged
     {
-        if (!CheckInitialized())
-        {
-            return default;
-        }
-
         var index = Register(sizeof(T));
         if (index < 0)
         {
@@ -104,18 +82,13 @@ public static class Entities
         return new EntityComponent<T>(index);
     }
 
-    public static EntityTag RegisterTag()
+    public EntityTag RegisterTag()
     {
-        if (!CheckInitialized())
-        {
-            return default;
-        }
-
         var index = Register(0);
         return index < 0 ? default : new EntityTag(index);
     }
 
-    public static Entity Create()
+    public Entity CreateEntity()
     {
         if (!CanChange())
         {
@@ -125,7 +98,7 @@ public static class Entities
         return CreateIn(0);
     }
 
-    public static Entity Create<T>(
+    public Entity CreateEntity<T>(
         EntityComponent<T> component,
         in T value)
         where T : unmanaged
@@ -145,7 +118,7 @@ public static class Entities
         return entity;
     }
 
-    public static Entity Create<T1, T2>(
+    public Entity CreateEntity<T1, T2>(
         EntityComponent<T1> first,
         in T1 firstValue,
         EntityComponent<T2> second,
@@ -169,9 +142,9 @@ public static class Entities
         return entity;
     }
 
-    public static bool Destroy(Entity entity)
+    public bool DestroyEntity(Entity entity)
     {
-        if (!CanChange() || !IsAlive(entity))
+        if (!CanChange() || !Contains(entity))
         {
             return false;
         }
@@ -189,9 +162,9 @@ public static class Entities
         return true;
     }
 
-    public static bool IsAlive(Entity entity)
+    public bool Contains(Entity entity)
     {
-        if (entity.IsNone || !IsInitialized || entity.Slot >= _records.Count)
+        if (entity.IsNone || entity.Slot >= _records.Count)
         {
             return false;
         }
@@ -200,26 +173,26 @@ public static class Entities
         return record.Row >= 0 && record.Generation == entity.Generation;
     }
 
-    public static bool Has<T>(
+    public bool Has<T>(
         Entity entity,
         EntityComponent<T> component)
         where T : unmanaged
     {
-        return IsAlive(entity) && (_tables[_records[entity.Slot].Table].Mask & component.Bit) != 0;
+        return Contains(entity) && (_tables[_records[entity.Slot].Table].Mask & component.Bit) != 0;
     }
 
-    public static bool Has(
+    public bool Has(
         Entity entity,
         EntityTag tag)
     {
-        return IsAlive(entity) && (_tables[_records[entity.Slot].Table].Mask & tag.Bit) != 0;
+        return Contains(entity) && (_tables[_records[entity.Slot].Table].Mask & tag.Bit) != 0;
     }
 
-    public static bool Add(
+    public bool Add(
         Entity entity,
         EntityTag tag)
     {
-        if (!IsAlive(entity) || !CheckComponent(tag.Bit))
+        if (!Contains(entity) || !CheckComponent(tag.Bit))
         {
             Checks.Fail("A tag was added to an entity that was destroyed, or isn't one."u8);
             return false;
@@ -233,7 +206,7 @@ public static class Entities
         return Move(entity, _tables[_records[entity.Slot].Table].Mask | tag.Bit);
     }
 
-    public static bool Remove(
+    public bool Remove(
         Entity entity,
         EntityTag tag)
     {
@@ -245,7 +218,7 @@ public static class Entities
         return Move(entity, _tables[_records[entity.Slot].Table].Mask & ~tag.Bit);
     }
 
-    public static ref T Get<T>(
+    public ref T Get<T>(
         Entity entity,
         EntityComponent<T> component)
         where T : unmanaged
@@ -260,13 +233,13 @@ public static class Entities
         return ref GetColumn<T>(ref _tables[record.Table], component.Index)[record.Row];
     }
 
-    public static void Set<T>(
+    public void Set<T>(
         Entity entity,
         EntityComponent<T> component,
         in T value)
         where T : unmanaged
     {
-        if (!IsAlive(entity) || !CheckComponent(component.Bit))
+        if (!Contains(entity) || !CheckComponent(component.Bit))
         {
             Checks.Fail("A component was set on an entity that was destroyed, or isn't one."u8);
             return;
@@ -283,7 +256,7 @@ public static class Entities
         Get(entity, component) = value;
     }
 
-    public static bool Remove<T>(
+    public bool Remove<T>(
         Entity entity,
         EntityComponent<T> component)
         where T : unmanaged
@@ -296,18 +269,7 @@ public static class Entities
         return Move(entity, _tables[_records[entity.Slot].Table].Mask & ~component.Bit);
     }
 
-    public static EntityQuery Query<T>(EntityComponent<T> component)
-        where T : unmanaged
-    {
-        return default(EntityQuery).With(component);
-    }
-
-    public static EntityQuery Query(EntityTag tag)
-    {
-        return default(EntityQuery).With(tag);
-    }
-
-    public static int CountOf(in EntityQuery query)
+    public int CountOf(in EntityQuery query)
     {
         var count = 0;
         for (var table = FindTable(query, 0); table >= 0; table = FindTable(query, table + 1))
@@ -318,24 +280,14 @@ public static class Entities
         return count;
     }
 
-    public static EntityTables GetTables(in EntityQuery query)
-    {
-        _ = CheckInitialized();
-        return new EntityTables(query);
-    }
-
-    public static Job Schedule<TJob>(
+    public Job Schedule<TJob>(
+        WorldState* self,
         in TJob job,
         in EntityQuery query,
         int batchSize,
         Job after = default)
         where TJob : unmanaged, IEntityJob
     {
-        if (!CheckInitialized())
-        {
-            return default;
-        }
-
         if (batchSize <= 0 || !Jobs.IsInitialized)
         {
             Checks.Fail("A job on entities was scheduled in batches of {0} items, before the jobs were initialized or with batches of no items."u8, batchSize);
@@ -349,6 +301,7 @@ public static class Entities
             var batch = new EntityJobBatch<TJob>
             {
                 Job = job,
+                World = self,
                 Table = table
             };
             var count = _tables[table].Count;
@@ -360,20 +313,15 @@ public static class Entities
         return isScheduled ? scheduled : after;
     }
 
-    internal static void FinishBatch()
+    internal void FinishBatch()
     {
         _ = Interlocked.Decrement(ref _unfinishedBatchCount);
     }
 
-    internal static int FindTable(
+    internal int FindTable(
         in EntityQuery query,
         int first)
     {
-        if (!IsInitialized)
-        {
-            return -1;
-        }
-
         var tables = _tables.AsSpan();
         for (var table = first; table < tables.Length; table++)
         {
@@ -386,23 +334,23 @@ public static class Entities
         return -1;
     }
 
-    internal static int GetColumnCount(int table)
+    internal int GetColumnCount(int table)
     {
         return BitOperations.PopCount(_tables[table].Mask & _dataMask);
     }
 
-    internal static int GetRowCount(int table)
+    internal int GetRowCount(int table)
     {
         return _tables[table].Count;
     }
 
-    internal static ReadOnlySpan<Entity> GetEntitiesOfTable(int table)
+    internal ReadOnlySpan<Entity> GetEntitiesOfTable(int table)
     {
         ref readonly var found = ref _tables[table];
         return found.EntityBlock.AsSpan<Entity>()[..found.Count];
     }
 
-    internal static Span<T> GetColumnOfTable<T>(
+    internal Span<T> GetColumnOfTable<T>(
         int table,
         EntityComponent<T> component)
         where T : unmanaged
@@ -417,11 +365,11 @@ public static class Entities
         return GetColumn<T>(ref found, component.Index);
     }
 
-    private static int Register(int size)
+    private int Register(int size)
     {
-        if (_componentSizes.Count == MaximumComponentCount)
+        if (_componentSizes.Count == World.MaximumComponentCount)
         {
-            Checks.Fail("There can be at most {0} components and tags, and one more was registered."u8, MaximumComponentCount);
+            Checks.Fail("A world can have at most {0} components and tags, and one more was registered."u8, World.MaximumComponentCount);
             return -1;
         }
 
@@ -441,18 +389,7 @@ public static class Entities
         return second.IsDone ? first : Jobs.Combine(first, second);
     }
 
-    private static bool CheckInitialized()
-    {
-        if (!IsInitialized)
-        {
-            Checks.Fail("The entities were used before they were initialized."u8);
-            return false;
-        }
-
-        return true;
-    }
-
-    private static bool CheckComponent(ulong bit)
+    private bool CheckComponent(ulong bit)
     {
         if (bit == 0 || BitOperations.TrailingZeroCount(bit) >= _componentSizes.Count)
         {
@@ -463,23 +400,18 @@ public static class Entities
         return true;
     }
 
-    private static bool CanChange()
+    private bool CanChange()
     {
-        if (!CheckInitialized())
-        {
-            return false;
-        }
-
         if (Volatile.Read(ref _unfinishedBatchCount) != 0)
         {
-            Checks.Fail("Entities were made, destroyed, or given or lost components while a job ran on them: wait for the job first."u8);
+            Checks.Fail("Entities were made, destroyed, or given or lost components while a job ran on their world: wait for the job first."u8);
             return false;
         }
 
         return true;
     }
 
-    private static Entity CreateIn(int table)
+    private Entity CreateIn(int table)
     {
         Entity entity;
         if (_firstFree != 0)
@@ -520,7 +452,7 @@ public static class Entities
         return entity;
     }
 
-    private static int GetTable(ulong mask)
+    private int GetTable(ulong mask)
     {
         var tables = _tables.AsSpan();
         for (var table = 0; table < tables.Length; table++)
@@ -552,7 +484,7 @@ public static class Entities
         return _tables.Count - 1;
     }
 
-    private static int AddRow(
+    private int AddRow(
         int table,
         Entity entity)
     {
@@ -569,7 +501,7 @@ public static class Entities
         return row;
     }
 
-    private static bool Grow(ref EntityTableState table)
+    private bool Grow(ref EntityTableState table)
     {
         var capacity = Math.Max(FirstRowCapacity, table.Capacity * 2);
         var entityBlock = _allocator.Reallocate(table.EntityBlock, capacity * sizeof(Entity));
@@ -598,7 +530,7 @@ public static class Entities
         return true;
     }
 
-    private static void RemoveRow(
+    private void RemoveRow(
         int table,
         int row)
     {
@@ -624,7 +556,7 @@ public static class Entities
         found.Count = last;
     }
 
-    private static bool Move(
+    private bool Move(
         Entity entity,
         ulong mask)
     {
@@ -662,7 +594,7 @@ public static class Entities
         return true;
     }
 
-    private static ref MemoryBlock GetColumnBlock(
+    private ref MemoryBlock GetColumnBlock(
         ref EntityTableState table,
         int component)
     {
@@ -670,7 +602,7 @@ public static class Entities
         return ref table.Columns.GetRef<MemoryBlock>(column);
     }
 
-    private static Span<T> GetColumn<T>(
+    private Span<T> GetColumn<T>(
         ref EntityTableState table,
         int component)
         where T : unmanaged
@@ -678,7 +610,7 @@ public static class Entities
         return GetColumnBlock(ref table, component).AsSpan<T>()[..table.Count];
     }
 
-    private static void FreeTable(in EntityTableState table)
+    private void FreeTable(in EntityTableState table)
     {
         if (!table.Columns.IsEmpty)
         {

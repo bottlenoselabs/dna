@@ -8,13 +8,18 @@ internal readonly struct EntityJobBatch<TJob> : IJobBatch
 {
     public TJob Job { get; init; }
 
+    public WorldState* World { get; init; }
+
     public int Table { get; init; }
 
     public void Execute(
         int start,
         int end)
     {
-        Job.Execute(new EntityTable(Table), start, end);
-        Entities.FinishBatch();
+        Job.Execute(new EntityTable(World, Table), start, end);
+        unsafe
+        {
+            World->FinishBatch();
+        }
     }
 }

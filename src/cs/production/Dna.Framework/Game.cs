@@ -58,9 +58,9 @@ public static class Game
             return FailedExitCode;
         }
 
-        if (Memory.IsInitialized || Jobs.IsInitialized || Entities.IsInitialized || Input.IsInitialized || Platform.IsInitialized || GpuDevice.IsInitialized)
+        if (Memory.IsInitialized || Jobs.IsInitialized || Input.IsInitialized || Platform.IsInitialized || GpuDevice.IsInitialized)
         {
-            return Fail(new Error(ErrorCode.NotSupported, "The game initializes the memory, the jobs, the entities, the input, the platform and the GPU itself, and one of them already is."u8));
+            return Fail(new Error(ErrorCode.NotSupported, "The game initializes the memory, the jobs, the input, the platform and the GPU itself, and one of them already is."u8));
         }
 
         var result = Initialize(options);
@@ -287,12 +287,6 @@ public static class Game
         }
 
         result = Jobs.Initialize();
-        if (result.IsError)
-        {
-            return result.Error;
-        }
-
-        result = Entities.Initialize();
         if (result.IsError)
         {
             return result.Error;
@@ -535,7 +529,6 @@ public static class Game
 
     private static void Shutdown()
     {
-        Entities.Shutdown();
         Jobs.Shutdown();
         Ui.Shutdown();
         GpuDevice.Shutdown();

@@ -11,12 +11,10 @@ public sealed class PlanetTests : IDisposable
     {
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
         Assert.False(Jobs.Initialize().IsError);
-        Assert.False(Entities.Initialize().IsError);
     }
 
     public void Dispose()
     {
-        Entities.Shutdown();
         Jobs.Shutdown();
         Memory.Shutdown();
     }
