@@ -188,7 +188,8 @@ internal struct Picture
         }
 
         var firstHungryGrazer = 0;
-        var grazerCount = view.AreGrazersShown ? planet.WriteGrazers(_heap.GetSpan<Vector4>(grazersOffset, MostGrazersDrawn), out firstHungryGrazer) : 0;
+        var firstHunter = 0;
+        var grazerCount = view.AreGrazersShown ? planet.WriteAnimals(_heap.GetSpan<Vector4>(grazersOffset, MostGrazersDrawn), out firstHungryGrazer, out firstHunter) : 0;
         _heap.Get<Globe>(globeOffset) = new Globe
         {
             WorldToScreen = camera.GetWorldToScreen(renderTarget.Width, renderTarget.Height),
@@ -207,7 +208,8 @@ internal struct Picture
             Winds = _heap.GpuAddressAt(windsOffset),
             Grazers = _heap.GpuAddressAt(grazersOffset),
             CloudDriftDays = cloudDrift.Days,
-            FirstHungryGrazer = firstHungryGrazer
+            FirstHungryGrazer = firstHungryGrazer,
+            FirstHunter = firstHunter
         };
         var renderPass = new GpuRenderPass
         {

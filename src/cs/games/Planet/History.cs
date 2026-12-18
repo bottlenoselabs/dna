@@ -17,6 +17,8 @@ internal readonly struct History
 
     public DequeFixed<float> Grazers { get; private init; }
 
+    public DequeFixed<float> Hunters { get; private init; }
+
     public DequeFixed<float> PercentsOfCarbonDioxide { get; private init; }
 
     public DequeFixed<float> PercentsOfOxygen { get; private init; }
@@ -30,6 +32,7 @@ internal readonly struct History
             PercentsOfClouds = DequeFixed.Create<float>(Memory.Allocator, DayCount),
             PercentsOfLandWithPlants = DequeFixed.Create<float>(Memory.Allocator, DayCount),
             Grazers = DequeFixed.Create<float>(Memory.Allocator, DayCount),
+            Hunters = DequeFixed.Create<float>(Memory.Allocator, DayCount),
             PercentsOfCarbonDioxide = DequeFixed.Create<float>(Memory.Allocator, DayCount),
             PercentsOfOxygen = DequeFixed.Create<float>(Memory.Allocator, DayCount)
         };
@@ -45,6 +48,7 @@ internal readonly struct History
                 planet.FractionOfClouds * 100,
                 planet.FractionOfLandWithPlants * 100,
                 planet.GrazerCount,
+                planet.HunterCount,
                 planet.FractionOfCarbonDioxide * 100,
                 planet.FractionOfOxygen * 100);
         }
@@ -56,6 +60,7 @@ internal readonly struct History
         float percentOfClouds,
         float percentOfLandWithPlants,
         float grazers,
+        float hunters,
         float percentOfCarbonDioxide,
         float percentOfOxygen)
     {
@@ -66,6 +71,7 @@ internal readonly struct History
             _ = PercentsOfClouds.PopFront();
             _ = PercentsOfLandWithPlants.PopFront();
             _ = Grazers.PopFront();
+            _ = Hunters.PopFront();
             _ = PercentsOfCarbonDioxide.PopFront();
             _ = PercentsOfOxygen.PopFront();
         }
@@ -75,6 +81,7 @@ internal readonly struct History
         _ = PercentsOfClouds.PushBack(percentOfClouds);
         _ = PercentsOfLandWithPlants.PushBack(percentOfLandWithPlants);
         _ = Grazers.PushBack(grazers);
+        _ = Hunters.PushBack(hunters);
         _ = PercentsOfCarbonDioxide.PushBack(percentOfCarbonDioxide);
         _ = PercentsOfOxygen.PushBack(percentOfOxygen);
     }
@@ -83,6 +90,7 @@ internal readonly struct History
     {
         PercentsOfOxygen.Destroy();
         PercentsOfCarbonDioxide.Destroy();
+        Hunters.Destroy();
         Grazers.Destroy();
         PercentsOfLandWithPlants.Destroy();
         PercentsOfClouds.Destroy();

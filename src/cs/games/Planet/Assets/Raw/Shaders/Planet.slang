@@ -32,6 +32,7 @@ struct Globe
     float4* grazers;
     float cloudDriftDays;
     uint firstHungryGrazer;
+    uint firstHunter;
 };
 
 struct Rasterized
@@ -58,7 +59,7 @@ struct RasterizedGrazer
 {
     float4 position : SV_Position;
     nointerpolation float brightness;
-    nointerpolation uint isHungry;
+    nointerpolation uint kind;
 };
 
 static const float pi = 3.14159265358979323846;
@@ -375,10 +376,13 @@ RasterizedGrazer grazersVertexMain(uint vertexIndex : SV_VertexID)
     const float lowestLand = 1.004;
     const float landHeight = 0.09;
     const float aboveGround = 0.002;
-    const float halfWidth = 0.005;
+    const float grazerHalfWidth = 0.005;
+    const float hunterHalfWidth = 0.008;
     const float2 cornerOffsets[4] = { float2(-1, -1), float2(1, -1), float2(1, 1), float2(-1, 1) };
 
     uint grazerIndex = vertexIndex / verticesPerGrazer;
+    uint kind = grazerIndex >= globe.firstHunter ? 2 : (grazerIndex >= globe.firstHungryGrazer ? 1 : 0);
+    float halfWidth = kind == 2 ? hunterHalfWidth : grazerHalfWidth;
     uint corner = quadCorners[vertexIndex % verticesPerGrazer];
     float4 grazer = globe.grazers[grazerIndex];
     float3 up = grazer.xyz;
@@ -392,7 +396,7 @@ RasterizedGrazer grazersVertexMain(uint vertexIndex : SV_VertexID)
     RasterizedGrazer rasterized;
     rasterized.position = mul(globe.worldToScreen, float4(position, 1));
     rasterized.brightness = getBrightness(up, up, 1);
-    rasterized.isHungry = grazerIndex >= globe.firstHungryGrazer ? 1 : 0;
+    rasterized.kind = kind;
     return rasterized;
 }
 
@@ -401,6 +405,7 @@ float4 grazersFragmentMain(RasterizedGrazer rasterized) : SV_Target
 {
     const float3 fed = float3(0.95, 0.85, 0.6);
     const float3 hungry = float3(0.9, 0.25, 0.15);
-    float3 grazer = rasterized.isHungry != 0 ? hungry : fed;
-    return float4(grazer * rasterized.brightness, 1);
+    const float3 hunter = float3(0.25, 0.15, 0.35);
+    float3 animal = rasterized.kind == 2 ? hunter : (rasterized.kind == 1 ? hungry : fed);
+    return float4(animal * rasterized.brightness, 1);
 }

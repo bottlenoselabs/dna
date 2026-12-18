@@ -78,6 +78,7 @@ internal struct PlanetGame : IGame
             frame.AddToStateHash(planet.CloudCover);
             frame.AddToStateHash(planet.GrazerCount);
             frame.AddToStateHash(planet.HerdCount);
+            frame.AddToStateHash(planet.HunterCount);
             frame.AddToStateHash(planet.CarbonInGrazers);
             frame.AddToStateHash(camera.LookingAt);
 

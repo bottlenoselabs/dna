@@ -54,6 +54,7 @@ internal struct Planet
         };
         _world.Set(surfaceOfPlanet);
         Grazers.AddSystems(_world);
+        Hunters.AddSystems(_world);
     }
 
     public static Planet Create(uint seed)
@@ -87,9 +88,17 @@ internal struct Planet
 
     public readonly int HerdCount => _world.Get<GrazerTotals>().HerdCount;
 
+    public readonly int LargestHerdCount => _world.Get<GrazerTotals>().LargestHerdCount;
+
     public readonly bool HaveGrazersArrived => _world.Get<GrazerTotals>().HaveArrived;
 
-    public readonly long CarbonInAir => _carbon - _totals.CarbonInPlants - CarbonInGrazers;
+    public readonly int HunterCount => _world.Get<HunterTotals>().Count;
+
+    public readonly long CarbonInHunters => _world.Get<HunterTotals>().Carbon;
+
+    public readonly bool HaveHuntersArrived => _world.Get<HunterTotals>().HaveArrived;
+
+    public readonly long CarbonInAir => _carbon - _totals.CarbonInPlants - CarbonInGrazers - CarbonInHunters;
 
     public readonly long OxygenInAir => Air.FirstOxygen + (Air.FirstCarbon - CarbonInAir);
 
@@ -126,11 +135,16 @@ internal struct Planet
         return _climate.GetTemperature(cell);
     }
 
-    public readonly int WriteGrazers(
+    public readonly int WriteAnimals(
         Span<Vector4> places,
-        out int firstHungry)
+        out int firstHungry,
+        out int firstHunter)
     {
-        return Grazers.WritePlaces(_world, places, out firstHungry);
+        return Grazers.WritePlaces(
+            _world,
+            places,
+            out firstHungry,
+            out firstHunter);
     }
 
     public readonly float GetRainPerDay(int cell)

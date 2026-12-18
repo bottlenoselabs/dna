@@ -25,8 +25,8 @@ public sealed class HistoryTests : IDisposable
     [Fact]
     public void TheHistoryKeepsOneDayAfterAnother()
     {
-        _history.Add(10, 5, 40, 20, 100, 12, 1);
-        _history.Add(11, 6, 41, 21, 101, 11, 2);
+        _history.Add(10, 5, 40, 20, 100, 3, 12, 1);
+        _history.Add(11, 6, 41, 21, 101, 4, 11, 2);
 
         Assert.Equal(2, _history.Temperatures.Count);
         Assert.Equal(10, _history.Temperatures[0]);
@@ -39,6 +39,8 @@ public sealed class HistoryTests : IDisposable
         Assert.Equal(21, _history.PercentsOfLandWithPlants[1]);
         Assert.Equal(100, _history.Grazers[0]);
         Assert.Equal(101, _history.Grazers[1]);
+        Assert.Equal(3, _history.Hunters[0]);
+        Assert.Equal(4, _history.Hunters[1]);
         Assert.Equal(12, _history.PercentsOfCarbonDioxide[0]);
         Assert.Equal(11, _history.PercentsOfCarbonDioxide[1]);
         Assert.Equal(1, _history.PercentsOfOxygen[0]);
@@ -51,7 +53,7 @@ public sealed class HistoryTests : IDisposable
         const int extraDays = 3;
         for (var day = 0; day < History.DayCount + extraDays; day++)
         {
-            _history.Add(day, 0, 0, 0, 0, 0, 0);
+            _history.Add(day, 0, 0, 0, 0, 0, 0, 0);
         }
 
         Assert.Equal(History.DayCount, _history.Temperatures.Count);
@@ -85,13 +87,13 @@ public sealed class HistoryTests : IDisposable
     {
         for (var day = 0; day < History.DayCount; day++)
         {
-            _history.Add(day, 0, 0, 0, 0, 0, 0);
+            _history.Add(day, 0, 0, 0, 0, 0, 0, 0);
         }
 
         var before = GC.GetAllocatedBytesForCurrentThread();
         for (var day = 0; day < 100; day++)
         {
-            _history.Add(day, 0, 0, 0, 0, 0, 0);
+            _history.Add(day, 0, 0, 0, 0, 0, 0, 0);
         }
 
         Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());
