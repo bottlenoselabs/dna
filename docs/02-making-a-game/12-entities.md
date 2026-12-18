@@ -31,13 +31,13 @@ A `World` is a handle, so copying it gives the same world. `IsAlive` tells wheth
 A component is an unmanaged struct, and its type names it. There's nothing to register:
 
 ```csharp
-internal struct PlanetPlace
+internal struct Place
 {
     public int Cell;
     public Vector3 Direction;
 }
 
-internal struct PlanetGrazer
+internal struct Grazer
 {
     public int Carbon;
     public int Days;
@@ -49,15 +49,15 @@ The first time a struct is used as a component or a [tag](#tags), in any world, 
 ## Making and changing entities
 
 ```csharp
-var placeOfGrazer = new PlanetPlace
+var placeOfGrazer = new Place
 {
     Cell = cell,
     Direction = direction
 };
-var newGrazer = new PlanetGrazer { Carbon = 1_000_000 };
+var newGrazer = new Grazer { Carbon = 1_000_000 };
 var entity = world.CreateEntity().Set(placeOfGrazer).Set(newGrazer);
 
-entity.Get<PlanetGrazer>().Carbon -= eaten;
+entity.Get<Grazer>().Carbon -= eaten;
 entity.Set(new Sleeping { Days = 3 });
 entity.Remove<Sleeping>();
 entity.Destroy();
@@ -78,13 +78,13 @@ An `Entity` knows its world, so it's used on its own, and an entity of one world
 A tag is a component with no data: an entity has it or doesn't. It sorts entities, such as the grazers that are hungry, without a field that every one of them carries and every loop has to check. A tag is a struct with nothing in it, which an entity is given with `Add`, not `Set`:
 
 ```csharp
-internal readonly struct PlanetHungry;
+internal readonly struct Hungry;
 ```
 
 ```csharp
-entity.Add<PlanetHungry>();
-entity.Has<PlanetHungry>();
-entity.Remove<PlanetHungry>();
+entity.Add<Hungry>();
+entity.Has<Hungry>();
+entity.Remove<Hungry>();
 ```
 
 `Add` and `Remove` move the entity to another table, as `Set` and `Remove` do for components. A table has no column for a tag, so a tag takes no memory for each entity. A struct is a tag or a component, from the first time it's used: setting a tag, or adding a component without a value, is a failed check.
@@ -94,9 +94,9 @@ entity.Remove<PlanetHungry>();
 A query names the components and tags that entities must have, and those they mustn't:
 
 ```csharp
-var grazers = world.Query<PlanetPlace, PlanetGrazer>();
-var hungryGrazers = grazers.With<PlanetHungry>();
-var fedGrazers = grazers.Without<PlanetHungry>();
+var grazers = world.Query<Place, Grazer>();
+var hungryGrazers = grazers.With<Hungry>();
+var fedGrazers = grazers.Without<Hungry>();
 ```
 
 `Query` takes up to three types, and `With` and `Without` add more. A world keeps each query that it's asked for, with the tables that it matches, and adds each new table that does, so going through a query doesn't search for them. Asking for the same query again gives the one the world kept, so it costs a search of the world's queries, and nothing more: keep a query that's used often, as the Planet's grazers do. `With` and `Without` give another query, and don't change the one they're asked on. `world.Query()` finds every entity.
@@ -106,7 +106,7 @@ A `foreach` over a query goes through its tables that have entities. An `EntityT
 ```csharp
 foreach (var table in grazers)
 {
-    foreach (ref readonly var placeOfGrazer in table.GetSpan<PlanetPlace>())
+    foreach (ref readonly var placeOfGrazer in table.GetSpan<Place>())
     {
         counts[placeOfGrazer.Cell]++;
     }
@@ -120,14 +120,14 @@ foreach (var table in grazers)
 A singleton is data that a world has once, such as the Planet's cells, which every grazer reads, instead of a component of each entity. It's a value of a component that the world keeps apart from its entities, so no query finds it, and entities can still have the same component:
 
 ```csharp
-var surface = new PlanetSurface
+var surface = new Surface
 {
     Heights = heights,
     Neighbors = cells.Neighbors
 };
 world.Set(surface);
 
-ref readonly var found = ref world.Get<PlanetSurface>();
+ref readonly var found = ref world.Get<Surface>();
 ```
 
 - **`world.Set`** sets the world's value of the component, and makes it if the world doesn't have one yet.
@@ -150,9 +150,9 @@ internal readonly struct GrazingStep : IEntityJob
         int start,
         int end)
     {
-        ReadOnlySpan<PlanetPlace> places = table.GetSpan<PlanetPlace>();
-        var grazers = table.GetSpan<PlanetGrazer>();
-        ReadOnlySpan<float> heights = table.GetSingleton<PlanetSurface>().Heights.AsSpan();
+        ReadOnlySpan<Place> places = table.GetSpan<Place>();
+        var grazers = table.GetSpan<Grazer>();
+        ReadOnlySpan<float> heights = table.GetSingleton<Surface>().Heights.AsSpan();
         ReadOnlySpan<int> foodOfEach = FoodOfEach.AsSpan();
         for (var row = start; row < end; row++)
         {

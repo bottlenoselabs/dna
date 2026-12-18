@@ -29,7 +29,7 @@ public sealed class PlanetTests : IDisposable
 
         var heights = planet.Heights.AsSpan().ToArray();
 
-        Assert.Equal(PlanetGrid.CellCount, heights.Length);
+        Assert.Equal(Grid.CellCount, heights.Length);
         Assert.Equal(0, heights.Min());
         Assert.Equal(1, heights.Max());
         Assert.InRange(heights.Count(static height => height == 0) / (float)heights.Length, 0.61f, 0.63f);
@@ -55,7 +55,7 @@ public sealed class PlanetTests : IDisposable
     {
         var planet = Planet.Create(1);
         AssertAveragesOfCells(planet);
-        Step(ref planet, PlanetClimate.StepsPerDay * 3);
+        Step(ref planet, Climate.StepsPerDay * 3);
         AssertAveragesOfCells(planet);
         planet.Destroy();
     }
@@ -66,12 +66,12 @@ public sealed class PlanetTests : IDisposable
         var planet = Planet.Create(1);
         var first = planet.AverageTemperature;
 
-        Step(ref planet, PlanetClimate.StepsPerDay - 1);
+        Step(ref planet, Climate.StepsPerDay - 1);
         Assert.Equal(first, planet.AverageTemperature);
 
         Step(ref planet, 1);
         Assert.NotEqual(first, planet.AverageTemperature);
-        Assert.Equal(PlanetClimate.StepsPerDay, planet.StepCount);
+        Assert.Equal(Climate.StepsPerDay, planet.StepCount);
         planet.Destroy();
     }
 
@@ -79,21 +79,21 @@ public sealed class PlanetTests : IDisposable
     public void StepsInARunStopAtTheEndOfTheDay()
     {
         var planet = Planet.Create(1);
-        Step(ref planet, PlanetClimate.StepsPerDay - 3);
+        Step(ref planet, Climate.StepsPerDay - 3);
         var first = planet.AverageTemperature;
 
         Assert.Equal(3, planet.Step(10));
         Assert.NotEqual(first, planet.AverageTemperature);
-        Assert.Equal(PlanetClimate.StepsPerDay, planet.StepCount);
-        Assert.Equal(PlanetClimate.StepsPerDay, planet.Step(PlanetClimate.StepsPerDay * 2));
-        Assert.Equal(2 * PlanetClimate.StepsPerDay, planet.StepCount);
+        Assert.Equal(Climate.StepsPerDay, planet.StepCount);
+        Assert.Equal(Climate.StepsPerDay, planet.Step(Climate.StepsPerDay * 2));
+        Assert.Equal(2 * Climate.StepsPerDay, planet.StepCount);
         planet.Destroy();
     }
 
     [Fact]
     public void StepsInARunGiveTheSamePlanetAsOneAtATime()
     {
-        const int stepCount = (PlanetClimate.StepsPerDay * 3) + 7;
+        const int stepCount = (Climate.StepsPerDay * 3) + 7;
         var oneAtATime = Planet.Create(1);
         Step(ref oneAtATime, stepCount);
         var inRuns = Planet.Create(1);
@@ -111,7 +111,7 @@ public sealed class PlanetTests : IDisposable
     [Fact]
     public void TheWorkersGiveTheSamePlanetAsOneThread()
     {
-        const int stepCount = PlanetClimate.StepsPerDay * 3;
+        const int stepCount = Climate.StepsPerDay * 3;
         var withWorkers = Planet.Create(1);
         Step(ref withWorkers, stepCount);
         Jobs.Shutdown();
@@ -140,11 +140,11 @@ public sealed class PlanetTests : IDisposable
     {
         var expectedPlanet = expected;
         var actualPlanet = actual;
-        Assert.Equal(Enumerable.Range(0, PlanetGrid.CellCount).Select(expectedPlanet.GetTemperature), Enumerable.Range(0, PlanetGrid.CellCount).Select(actualPlanet.GetTemperature));
-        Assert.Equal(Enumerable.Range(0, PlanetGrid.CellCount).Select(expectedPlanet.GetRainPerDay), Enumerable.Range(0, PlanetGrid.CellCount).Select(actualPlanet.GetRainPerDay));
+        Assert.Equal(Enumerable.Range(0, Grid.CellCount).Select(expectedPlanet.GetTemperature), Enumerable.Range(0, Grid.CellCount).Select(actualPlanet.GetTemperature));
+        Assert.Equal(Enumerable.Range(0, Grid.CellCount).Select(expectedPlanet.GetRainPerDay), Enumerable.Range(0, Grid.CellCount).Select(actualPlanet.GetRainPerDay));
         Assert.Equal(expected.Ice.ToArray(), actual.Ice.ToArray());
         Assert.Equal(expected.IceOfDay.ToArray(), actual.IceOfDay.ToArray());
-        Assert.Equal(expected.Plants.ToArray(), actual.Plants.ToArray());
+        Assert.Equal(expected.PlantCover.ToArray(), actual.PlantCover.ToArray());
         Assert.Equal(expected.AverageTemperature, actual.AverageTemperature);
         Assert.Equal(expected.AverageRainPerDay, actual.AverageRainPerDay);
         Assert.Equal(expected.FractionOfLandWithPlants, actual.FractionOfLandWithPlants);
@@ -158,15 +158,15 @@ public sealed class PlanetTests : IDisposable
     {
         var copy = planet;
         var ice = planet.Ice.ToArray();
-        var plants = planet.Plants.ToArray();
+        var plants = planet.PlantCover.ToArray();
         var heights = planet.Heights.AsSpan().ToArray();
-        var totalArea = Enumerable.Range(0, PlanetGrid.CellCount).Sum(static cell => (double)PlanetGrid.GetArea(cell));
-        var land = Enumerable.Range(0, PlanetGrid.CellCount).Where(cell => heights[cell] > 0).ToArray();
-        var landArea = land.Sum(static cell => (double)PlanetGrid.GetArea(cell));
-        var temperature = Enumerable.Range(0, PlanetGrid.CellCount).Sum(cell => PlanetGrid.GetArea(cell) * copy.GetTemperature(cell)) / totalArea;
-        var fractionOfIce = Enumerable.Range(0, PlanetGrid.CellCount).Sum(cell => PlanetGrid.GetArea(cell) * ice[cell]) / totalArea;
-        var rain = Enumerable.Range(0, PlanetGrid.CellCount).Sum(cell => PlanetGrid.GetArea(cell) * copy.GetRainPerDay(cell)) / totalArea;
-        var fractionOfLandWithPlants = land.Sum(cell => PlanetGrid.GetArea(cell) * plants[cell]) / landArea;
+        var totalArea = Enumerable.Range(0, Grid.CellCount).Sum(static cell => (double)Grid.GetArea(cell));
+        var land = Enumerable.Range(0, Grid.CellCount).Where(cell => heights[cell] > 0).ToArray();
+        var landArea = land.Sum(static cell => (double)Grid.GetArea(cell));
+        var temperature = Enumerable.Range(0, Grid.CellCount).Sum(cell => Grid.GetArea(cell) * copy.GetTemperature(cell)) / totalArea;
+        var fractionOfIce = Enumerable.Range(0, Grid.CellCount).Sum(cell => Grid.GetArea(cell) * ice[cell]) / totalArea;
+        var rain = Enumerable.Range(0, Grid.CellCount).Sum(cell => Grid.GetArea(cell) * copy.GetRainPerDay(cell)) / totalArea;
+        var fractionOfLandWithPlants = land.Sum(cell => Grid.GetArea(cell) * plants[cell]) / landArea;
 
         Assert.Equal(temperature, planet.AverageTemperature, 0.01);
         Assert.Equal(fractionOfIce, planet.FractionOfIce, 0.001);

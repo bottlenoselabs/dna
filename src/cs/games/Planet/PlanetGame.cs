@@ -10,7 +10,7 @@ internal struct PlanetGame : IGame
     public static int Run()
     {
         var planet = Planet.Create(Seed);
-        var pictureResult = PlanetPicture.Create(planet);
+        var pictureResult = Picture.Create(planet);
         if (pictureResult.IsError)
         {
             Log.Error("The planet couldn't be drawn: {0}"u8, pictureResult.Error);
@@ -19,14 +19,14 @@ internal struct PlanetGame : IGame
         }
 
         var picture = pictureResult.Value;
-        var camera = new PlanetCamera();
-        var clock = PlanetTime.CreateClock();
-        var daylight = new PlanetDaylight();
-        var cloudDrift = new PlanetCloudDrift();
-        var numbers = PlanetNumbers.Create();
-        var history = PlanetHistory.Create();
+        var camera = new Camera();
+        var clock = Time.CreateClock();
+        var daylight = new Daylight();
+        var cloudDrift = new CloudDrift();
+        var numbers = Numbers.Create();
+        var history = History.Create();
         history.Record(planet);
-        var view = PlanetView.CreateDefault();
+        var view = View.CreateDefault();
         var screenHeight = 1;
 
         while (Game.BeginFrame(out var frame))
@@ -48,7 +48,7 @@ internal struct PlanetGame : IGame
                 }
 
                 view.Handle(inputEvent);
-                PlanetTime.Handle(ref clock, inputEvent);
+                Time.Handle(ref clock, inputEvent);
                 camera.Handle(inputEvent, screenHeight);
             }
 
@@ -73,9 +73,9 @@ internal struct PlanetGame : IGame
 
             frame.AddToStateHash(clock.StepCount);
             frame.AddToStateHash(planet.Ice);
-            frame.AddToStateHash(planet.Plants);
+            frame.AddToStateHash(planet.PlantCover);
             frame.AddToStateHash(planet.CarbonOfCells);
-            frame.AddToStateHash(planet.Clouds);
+            frame.AddToStateHash(planet.CloudCover);
             frame.AddToStateHash(planet.GrazerCount);
             frame.AddToStateHash(planet.CarbonInGrazers);
             frame.AddToStateHash(camera.LookingAt);
@@ -88,7 +88,7 @@ internal struct PlanetGame : IGame
             if (frame.TryGetRenderTarget(out var renderTarget))
             {
                 screenHeight = renderTarget.Height;
-                var screenWidth = PlanetNumbers.BeginUi(renderTarget);
+                var screenWidth = Numbers.BeginUi(renderTarget);
                 numbers.Show(
                     history,
                     screenWidth,
@@ -115,8 +115,8 @@ internal struct PlanetGame : IGame
 
     private static void Destroy(
         ref Planet planet,
-        ref PlanetNumbers numbers,
-        ref PlanetHistory history)
+        ref Numbers numbers,
+        ref History history)
     {
         history.Destroy();
         numbers.Destroy();
