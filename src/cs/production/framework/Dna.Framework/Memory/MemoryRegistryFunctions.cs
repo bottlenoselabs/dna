@@ -12,6 +12,8 @@ internal static class MemoryRegistryFunctions
     private const nuint RecordAlignment = 64;
 
     private const string NoMemoryForRecords = "The engine couldn't reserve memory for its memory module's own records.";
+    private const string NoMemoryForPluginState = "The engine couldn't reserve memory for the state that a module shares with plugins.";
+    private const string TooManyPluginStates = "The engine's modules share more states with plugins than the plugin registry can keep.";
 
     private static MemoryPluginRegistry* _pluginRegistry;
 
@@ -66,6 +68,79 @@ internal static class MemoryRegistryFunctions
     public static void AttachPluginRegistry(nint address)
     {
         _pluginRegistry = (MemoryPluginRegistry*)address;
+    }
+
+    public static nint GetPluginState(
+        StringName name,
+        int sizeBytes,
+        out bool isNew)
+    {
+        CreatePluginRegistry();
+        ref var pluginRegistry = ref PluginRegistry;
+        pluginRegistry.StatesLock.Enter();
+        var index = FindPluginState(ref pluginRegistry, name);
+        isNew = index < 0;
+        if (isNew)
+        {
+            index = AddPluginState(ref pluginRegistry, name, sizeBytes);
+        }
+
+        var address = pluginRegistry.States[index].Address;
+        var foundSizeBytes = pluginRegistry.States[index].SizeBytes;
+        pluginRegistry.StatesLock.Exit();
+        if (foundSizeBytes != sizeBytes)
+        {
+            Checks.Fail(
+                "The state '{0}' is {1} bytes for the game and {2} bytes for its plugin: build the plugin with the game's DNA Framework."u8,
+                name,
+                foundSizeBytes,
+                sizeBytes);
+        }
+
+        return address;
+    }
+
+    private static int FindPluginState(ref MemoryPluginRegistry pluginRegistry, StringName name)
+    {
+        for (var i = 0; i < pluginRegistry.StateCount; i++)
+        {
+            if (pluginRegistry.States[i].Name == name)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    private static int AddPluginState(
+        ref MemoryPluginRegistry pluginRegistry,
+        StringName name,
+        int sizeBytes)
+    {
+        if (pluginRegistry.StateCount >= MemoryPluginStates.MaximumCount)
+        {
+            Environment.FailFast(TooManyPluginStates);
+        }
+
+        nint address;
+        unsafe
+        {
+            address = (nint)NativeMemory.AllocZeroed((nuint)sizeBytes);
+        }
+
+        if (address == 0)
+        {
+            Environment.FailFast(NoMemoryForPluginState);
+        }
+
+        var index = pluginRegistry.StateCount;
+        ref var state = ref pluginRegistry.States[index];
+        state.Name = name;
+        state.Address = address;
+        state.SizeBytes = sizeBytes;
+        pluginRegistry.StateCount++;
+        return index;
     }
 
     private static ref MemoryRegistryState RegistryState

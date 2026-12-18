@@ -9,8 +9,6 @@ public static partial class Ui
     private const uint FirstHash = 2166136261;
     private const uint HashPrime = 16777619;
 
-    private static ArrayFixed<uint> _ids;
-
     public static void PushId(ReadOnlySpan<byte> utf8)
     {
         PushHash(GetId(utf8));
@@ -29,18 +27,20 @@ public static partial class Ui
 
     public static void PopId()
     {
-        if (_ids.Count <= 1)
+        ref var state = ref State;
+        if (state.Ids.Count <= 1)
         {
             Checks.Fail("Ui.PopId was called more times than Ui.PushId."u8);
             return;
         }
 
-        _ids.RemoveAt(_ids.Count - 1);
+        state.Ids.RemoveAt(state.Ids.Count - 1);
     }
 
     private static uint GetId(ReadOnlySpan<byte> utf8)
     {
-        var hash = _ids.IsEmpty ? FirstHash : _ids[^1];
+        ref var state = ref State;
+        var hash = state.Ids.IsEmpty ? FirstHash : state.Ids[^1];
         foreach (var value in utf8)
         {
             hash = (hash ^ value) * HashPrime;
@@ -51,7 +51,7 @@ public static partial class Ui
 
     private static void PushHash(uint id)
     {
-        if (!_ids.Add(id))
+        if (!State.Ids.Add(id))
         {
             Checks.Fail("Ui.PushId was called {0} times without Ui.PopId, more than it can hold."u8, MaximumIdDepth);
         }

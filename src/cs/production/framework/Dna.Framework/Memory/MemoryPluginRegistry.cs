@@ -8,4 +8,7 @@ internal struct MemoryPluginRegistry
     public MemoryRegistryState Records;
     public int Generation;
     public uint LastIdGeneration;
+    public MemoryLock StatesLock;
+    public int StateCount;
+    public MemoryPluginStates States;
 }

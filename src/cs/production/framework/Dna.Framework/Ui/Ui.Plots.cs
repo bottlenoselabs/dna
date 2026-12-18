@@ -76,6 +76,7 @@ public static partial class Ui
         ReadOnlySpan<float> second,
         in UiPlotOptions options)
     {
+        ref var state = ref State;
         var text = GetLabel(label);
         var frameSize = options.Size == Vector2.Zero ? new Vector2(SliderWidth, PlotHeight) : options.Size;
         var itemSize = new Vector2(frameSize.X + LabelSpacing + MeasureText(text).X, Math.Max(frameSize.Y, FrameHeight));
@@ -109,7 +110,7 @@ public static partial class Ui
             options,
             out var minimum,
             out var maximum);
-        var hoveredColumn = IsHovered(plot) ? (int)(_mousePosition.X - plot.Position.X) : -1;
+        var hoveredColumn = IsHovered(plot) ? (int)(state.MousePosition.X - plot.Position.X) : -1;
         var previousRow = -1;
         for (var column = 0; column < columnCount; column++)
         {
@@ -147,9 +148,9 @@ public static partial class Ui
                 second,
                 hoveredColumn,
                 columnCount);
-            _text.Clear();
-            _ = _text.AppendFormat("{0:F2}"u8, hoveredValue);
-            AddText(plot.Position, _text.AsUtf8(), UiColors.Text);
+            state.Text.Clear();
+            _ = state.Text.AppendFormat("{0:F2}"u8, hoveredValue);
+            AddText(plot.Position, state.Text.AsUtf8(), UiColors.Text);
         }
     }
 

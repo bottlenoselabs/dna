@@ -33,4 +33,55 @@ public sealed unsafe class MemoryPluginRegistryTests
         Assert.True(Memory.IsInitialized);
         Assert.Equal(game, Memory.PluginRegistryAddress);
     }
+
+    [Fact]
+    public void AStateIsFoundAgainByItsName()
+    {
+        var first = Memory.GetPluginState<long>("MemoryPluginRegistryTests"u8, out _);
+        *first = 42;
+        var second = Memory.GetPluginState<long>("MemoryPluginRegistryTests"u8, out var isNew);
+
+        Assert.False(isNew);
+        Assert.True(first == second);
+        Assert.Equal(42, *second);
+    }
+
+    [Fact]
+    public void AnotherPluginRegistryHasItsOwnStates()
+    {
+        var game = Memory.PluginRegistryAddress;
+        var inGame = Memory.GetPluginState<long>("MemoryPluginRegistryTests"u8, out _);
+        var other = (MemoryPluginRegistry*)NativeMemory.AllocZeroed((nuint)sizeof(MemoryPluginRegistry));
+
+        Memory.AttachPluginRegistry((nint)other);
+        var inOther = Memory.GetPluginState<long>("MemoryPluginRegistryTests"u8, out var isNew);
+        Memory.AttachPluginRegistry(game);
+        NativeMemory.Free(inOther);
+        NativeMemory.Free(other);
+
+        Assert.True(isNew);
+        Assert.True(inGame != inOther);
+    }
+
+    [Fact]
+    public void TheUiKeepsItsStateInThePluginRegistry()
+    {
+        _ = Ui.IsInitialized;
+
+        Assert.Equal(sizeof(UiState), FindStateSizeBytes("Ui"u8));
+    }
+
+    private static int FindStateSizeBytes(ReadOnlySpan<byte> name)
+    {
+        var registry = (MemoryPluginRegistry*)Memory.PluginRegistryAddress;
+        for (var i = 0; i < registry->StateCount; i++)
+        {
+            if (registry->States[i].Name.AsUtf8().SequenceEqual(name))
+            {
+                return registry->States[i].SizeBytes;
+            }
+        }
+
+        return 0;
+    }
 }

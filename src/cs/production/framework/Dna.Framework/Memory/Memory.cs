@@ -122,6 +122,15 @@ public static partial class Memory
         MemoryRegistryFunctions.AttachPluginRegistry(address);
     }
 
+    internal static T* GetPluginState<T>(StringName name, out bool isNew)
+        where T : unmanaged
+    {
+        unsafe
+        {
+            return (T*)MemoryRegistryFunctions.GetPluginState(name, sizeof(T), out isNew);
+        }
+    }
+
     public static void Shutdown()
     {
         if (!IsInitialized)

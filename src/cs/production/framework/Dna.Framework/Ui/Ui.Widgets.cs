@@ -19,18 +19,6 @@ public static partial class Ui
     private const float ArrowStart = (FrameHeight - ArrowWidth) / 2;
     private const float ArrowAlong = (FrameHeight - ArrowLength) / 2;
 
-    private static ArrayFixed<UiHeader> _headers;
-    private static StringFixed _text;
-    private static Vector2 _contentTopLeft;
-    private static Vector2 _contentMax;
-    private static Vector2 _cursor;
-    private static float _contentWidth;
-    private static float _indent;
-    private static float _previousItemRight;
-    private static float _previousItemTop;
-    private static float _lineBottom;
-    private static bool _isSameLine;
-
     public static void Text(ReadOnlySpan<byte> utf8)
     {
         if (TryPlaceItem(MeasureText(utf8), out var item))
@@ -43,9 +31,10 @@ public static partial class Ui
         ReadOnlySpan<byte> template,
         in StringFormatValue value0)
     {
-        _text.Clear();
-        _ = _text.AppendFormat(template, value0);
-        Text(_text.AsUtf8());
+        ref var state = ref State;
+        state.Text.Clear();
+        _ = state.Text.AppendFormat(template, value0);
+        Text(state.Text.AsUtf8());
     }
 
     public static void Text(
@@ -53,9 +42,10 @@ public static partial class Ui
         in StringFormatValue value0,
         in StringFormatValue value1)
     {
-        _text.Clear();
-        _ = _text.AppendFormat(template, value0, value1);
-        Text(_text.AsUtf8());
+        ref var state = ref State;
+        state.Text.Clear();
+        _ = state.Text.AppendFormat(template, value0, value1);
+        Text(state.Text.AsUtf8());
     }
 
     public static void Text(
@@ -64,9 +54,10 @@ public static partial class Ui
         in StringFormatValue value1,
         in StringFormatValue value2)
     {
-        _text.Clear();
-        _ = _text.AppendFormat(template, value0, value1, value2);
-        Text(_text.AsUtf8());
+        ref var state = ref State;
+        state.Text.Clear();
+        _ = state.Text.AppendFormat(template, value0, value1, value2);
+        Text(state.Text.AsUtf8());
     }
 
     public static bool Button(ReadOnlySpan<byte> label)
@@ -161,8 +152,9 @@ public static partial class Ui
 
     public static bool CollapsingHeader(ReadOnlySpan<byte> label)
     {
+        ref var state = ref State;
         var text = GetLabel(label);
-        var width = Math.Max(_contentWidth - _indent, FrameHeight + MeasureText(text).X + FramePaddingX);
+        var width = Math.Max(state.ContentWidth - state.Indent, FrameHeight + MeasureText(text).X + FramePaddingX);
         if (!TryPlaceItem(new Vector2(width, FrameHeight), out var item))
         {
             return false;
@@ -190,7 +182,8 @@ public static partial class Ui
 
     public static void Separator()
     {
-        if (TryPlaceItem(new Vector2(_contentWidth - _indent, 1), out var item))
+        ref var state = ref State;
+        if (TryPlaceItem(new Vector2(state.ContentWidth - state.Indent, 1), out var item))
         {
             AddRectangle(item, UiColors.Border);
         }
@@ -198,25 +191,27 @@ public static partial class Ui
 
     public static void SameLine()
     {
-        _isSameLine = true;
+        State.IsSameLine = true;
     }
 
     public static void Indent()
     {
-        _indent += IndentWidth;
-        _cursor = new Vector2(_contentTopLeft.X + _indent, _cursor.Y);
+        ref var state = ref State;
+        state.Indent += IndentWidth;
+        state.Cursor = new Vector2(state.ContentTopLeft.X + state.Indent, state.Cursor.Y);
     }
 
     public static void Unindent()
     {
-        if (_indent < IndentWidth)
+        ref var state = ref State;
+        if (state.Indent < IndentWidth)
         {
             Checks.Fail("Ui.Unindent was called more times than Ui.Indent."u8);
             return;
         }
 
-        _indent -= IndentWidth;
-        _cursor = new Vector2(_contentTopLeft.X + _indent, _cursor.Y);
+        state.Indent -= IndentWidth;
+        state.Cursor = new Vector2(state.ContentTopLeft.X + state.Indent, state.Cursor.Y);
     }
 
     private static bool Slider(
@@ -226,6 +221,7 @@ public static partial class Ui
         float maximum,
         bool isWhole)
     {
+        ref var state = ref State;
         var text = GetLabel(label);
         var textWidth = MeasureText(text).X;
         if (!TryPlaceItem(new Vector2(SliderWidth + LabelSpacing + textWidth, FrameHeight), out var item))
@@ -247,7 +243,7 @@ public static partial class Ui
         var isChanged = false;
         if (isHeld && range > 0)
         {
-            var grabbed = (_mousePosition.X - frame.Position.X - (GrabWidth / 2)) / (SliderWidth - GrabWidth);
+            var grabbed = (state.MousePosition.X - frame.Position.X - (GrabWidth / 2)) / (SliderWidth - GrabWidth);
             var newValue = minimum + (Math.Clamp(grabbed, 0, 1) * range);
             newValue = isWhole ? MathF.Round(newValue) : newValue;
             isChanged = newValue != value;
@@ -262,9 +258,9 @@ public static partial class Ui
         };
         AddRectangle(frame, GetFrameColor(isHovered, isHeld));
         AddRectangle(grab, isHeld ? UiColors.SliderGrabHeld : UiColors.SliderGrab);
-        _text.Clear();
-        _ = isWhole ? _text.AppendFormat("{0}"u8, (int)MathF.Round(value)) : _text.AppendFormat("{0:F2}"u8, value);
-        var valueText = _text.AsUtf8();
+        state.Text.Clear();
+        _ = isWhole ? state.Text.AppendFormat("{0}"u8, (int)MathF.Round(value)) : state.Text.AppendFormat("{0:F2}"u8, value);
+        var valueText = state.Text.AsUtf8();
         var valueX = (SliderWidth - MeasureText(valueText).X) / 2;
         AddText(frame.Position + new Vector2(valueX, FramePaddingY), valueText, UiColors.Text);
         AddText(item.Position + new Vector2(SliderWidth + LabelSpacing, FramePaddingY), text, UiColors.Text);
@@ -278,38 +274,41 @@ public static partial class Ui
 
     private static ref UiHeader FindOrAddHeader(uint id, out bool isFound)
     {
-        for (var i = 0; i < _headers.Count; i++)
+        ref var state = ref State;
+        for (var i = 0; i < state.Headers.Count; i++)
         {
-            if (_headers[i].Id == id)
+            if (state.Headers[i].Id == id)
             {
                 isFound = true;
-                return ref _headers[i];
+                return ref state.Headers[i];
             }
         }
 
         var header = new UiHeader { Id = id };
-        isFound = _headers.Add(header);
+        isFound = state.Headers.Add(header);
         if (!isFound)
         {
             Checks.Fail("The Ui has {0} collapsing headers, as many as it can hold."u8, MaximumHeaderCount);
             return ref Unsafe.NullRef<UiHeader>();
         }
 
-        return ref _headers[_headers.Count - 1];
+        return ref state.Headers[state.Headers.Count - 1];
     }
 
     private static void InitializeWidgets()
     {
-        _headers = ArrayFixed.Create<UiHeader>(Memory.Allocator, MaximumHeaderCount);
-        _text = StringFixed.Create(Memory.Allocator, TextCapacity);
+        ref var state = ref State;
+        state.Headers = ArrayFixed.Create<UiHeader>(Memory.Allocator, MaximumHeaderCount);
+        state.Text = StringFixed.Create(Memory.Allocator, TextCapacity);
     }
 
     private static void ShutdownWidgets()
     {
-        _text.Destroy();
-        _headers.Destroy();
-        _text = default;
-        _headers = default;
+        ref var state = ref State;
+        state.Text.Destroy();
+        state.Headers.Destroy();
+        state.Text = default;
+        state.Headers = default;
     }
 
     private static void AddArrow(Vector2 topLeft, bool isDown)
@@ -330,49 +329,52 @@ public static partial class Ui
 
     private static void BeginLayout(Vector2 topLeft, float contentWidth)
     {
-        _contentTopLeft = topLeft;
-        _contentMax = topLeft;
-        _cursor = topLeft;
-        _contentWidth = contentWidth;
-        _indent = 0;
-        _previousItemRight = topLeft.X;
-        _previousItemTop = topLeft.Y;
-        _lineBottom = topLeft.Y;
-        _isSameLine = false;
+        ref var state = ref State;
+        state.ContentTopLeft = topLeft;
+        state.ContentMax = topLeft;
+        state.Cursor = topLeft;
+        state.ContentWidth = contentWidth;
+        state.Indent = 0;
+        state.PreviousItemRight = topLeft.X;
+        state.PreviousItemTop = topLeft.Y;
+        state.LineBottom = topLeft.Y;
+        state.IsSameLine = false;
     }
 
     private static Vector2 EndLayout()
     {
-        if (_indent > 0)
+        ref var state = ref State;
+        if (state.Indent > 0)
         {
             Checks.Fail("Each Ui.Indent needs a Ui.Unindent before Ui.EndWindow."u8);
-            _indent = 0;
+            state.Indent = 0;
         }
 
-        return _contentMax - _contentTopLeft;
+        return state.ContentMax - state.ContentTopLeft;
     }
 
     private static bool TryPlaceItem(Vector2 size, out UiRectangle item)
     {
-        if (_windowIndex < 0)
+        ref var state = ref State;
+        if (state.WindowIndex < 0)
         {
             Checks.Fail("The Ui's widgets go between a Ui.BeginWindow that returned true and Ui.EndWindow."u8);
             item = default;
             return false;
         }
 
-        var position = _isSameLine ? new Vector2(_previousItemRight + ItemSpacingX, _previousItemTop) : _cursor;
+        var position = state.IsSameLine ? new Vector2(state.PreviousItemRight + ItemSpacingX, state.PreviousItemTop) : state.Cursor;
         item = new UiRectangle
         {
             Position = position,
             Size = size
         };
-        _lineBottom = _isSameLine ? Math.Max(_lineBottom, position.Y + size.Y) : position.Y + size.Y;
-        _previousItemRight = position.X + size.X;
-        _previousItemTop = position.Y;
-        _cursor = new Vector2(_contentTopLeft.X + _indent, _lineBottom + ItemSpacingY);
-        _contentMax = Vector2.Max(_contentMax, position + size);
-        _isSameLine = false;
+        state.LineBottom = state.IsSameLine ? Math.Max(state.LineBottom, position.Y + size.Y) : position.Y + size.Y;
+        state.PreviousItemRight = position.X + size.X;
+        state.PreviousItemTop = position.Y;
+        state.Cursor = new Vector2(state.ContentTopLeft.X + state.Indent, state.LineBottom + ItemSpacingY);
+        state.ContentMax = Vector2.Max(state.ContentMax, position + size);
+        state.IsSameLine = false;
         return true;
     }
 }

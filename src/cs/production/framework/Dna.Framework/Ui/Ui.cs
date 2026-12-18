@@ -19,25 +19,33 @@ public static partial class Ui
     private const long GlyphsOffset = QuadsOffset + (GpuDevice.FramesInFlight * QuadsSize);
     private const long HeapSize = GlyphsOffset + UiFont.GlyphsSize;
 
-    private static GpuHeap _heap;
-    private static GpuRenderPipeline _pipeline;
-    private static ArrayFixed<UiRectangle> _clips;
-    private static ArrayFixed<UiQuad> _screenQuads;
-    private static ArrayFixed<UiQuad> _windowQuads;
-    private static Vector2 _screenSize;
-    private static float _scale = 1;
-    private static long _frameCount;
-    private static bool _isFullLogged;
-    private static bool _convertsToLinear;
+    private static UiState* _state;
 
-    public static bool IsInitialized => _heap.IsAlive;
+    public static bool IsInitialized => State.Heap.IsAlive;
 
-    public static Vector2 Size => _screenSize / _scale;
+    public static Vector2 Size => State.ScreenSize / State.Scale;
 
-    public static float Scale => _scale;
+    public static float Scale => State.Scale;
+
+    internal static ref UiState State
+    {
+        get
+        {
+            unsafe
+            {
+                if (_state == null)
+                {
+                    _state = FindState();
+                }
+
+                return ref *_state;
+            }
+        }
+    }
 
     public static Result Initialize(GpuFormat colorFormat)
     {
+        ref var state = ref State;
         var font = UiFont.Load("Dna/Ui/Monogram.font"u8);
         if (font.IsError)
         {
@@ -68,16 +76,16 @@ public static partial class Ui
             return pipeline.Error;
         }
 
-        _heap = heap.Value;
-        _pipeline = pipeline.Value;
-        UiFont.Bits.CopyTo(_heap.GetSpan<uint>(GlyphsOffset, UiFont.MaximumGlyphCount * UiFont.WordsPerGlyph));
+        state.Heap = heap.Value;
+        state.Pipeline = pipeline.Value;
+        UiFont.Bits.CopyTo(state.Heap.GetSpan<uint>(GlyphsOffset, UiFont.MaximumGlyphCount * UiFont.WordsPerGlyph));
 
-        _clips = ArrayFixed.Create<UiRectangle>(Memory.Allocator, MaximumClipDepth);
-        _screenQuads = ArrayFixed.Create<UiQuad>(Memory.Allocator, MaximumQuadCount);
-        _windowQuads = ArrayFixed.Create<UiQuad>(Memory.Allocator, MaximumQuadCount);
-        _convertsToLinear = colorFormat is GpuFormat.Bgra8Srgb or GpuFormat.Rgba8Srgb;
-        _frameCount = 0;
-        _isFullLogged = false;
+        state.Clips = ArrayFixed.Create<UiRectangle>(Memory.Allocator, MaximumClipDepth);
+        state.ScreenQuads = ArrayFixed.Create<UiQuad>(Memory.Allocator, MaximumQuadCount);
+        state.WindowQuads = ArrayFixed.Create<UiQuad>(Memory.Allocator, MaximumQuadCount);
+        state.ConvertsToLinear = colorFormat is GpuFormat.Bgra8Srgb or GpuFormat.Rgba8Srgb;
+        state.FrameCount = 0;
+        state.IsFullLogged = false;
         InitializeInput();
         InitializeWindows();
         InitializeWidgets();
@@ -86,6 +94,7 @@ public static partial class Ui
 
     public static void Shutdown()
     {
+        ref var state = ref State;
         if (!IsInitialized)
         {
             return;
@@ -93,17 +102,17 @@ public static partial class Ui
 
         ShutdownWidgets();
         ShutdownWindows();
-        _windowQuads.Destroy();
-        _screenQuads.Destroy();
-        _clips.Destroy();
+        state.WindowQuads.Destroy();
+        state.ScreenQuads.Destroy();
+        state.Clips.Destroy();
         UiFont.Unload();
-        _pipeline.Destroy();
-        _heap.Destroy();
-        _windowQuads = default;
-        _screenQuads = default;
-        _clips = default;
-        _pipeline = default;
-        _heap = default;
+        state.Pipeline.Destroy();
+        state.Heap.Destroy();
+        state.WindowQuads = default;
+        state.ScreenQuads = default;
+        state.Clips = default;
+        state.Pipeline = default;
+        state.Heap = default;
     }
 
     public static void BeginFrame(
@@ -111,22 +120,25 @@ public static partial class Ui
         int height,
         int scale)
     {
-        _screenSize = new Vector2(width, height);
-        _scale = Math.Max(1, scale);
-        _frameCount++;
-        _screenQuads.Clear();
-        _windowQuads.Clear();
-        _clips.Clear();
+        ref var state = ref State;
+        state.ScreenSize = new Vector2(width, height);
+        state.Scale = Math.Max(1, scale);
+        state.FrameCount++;
+        state.ScreenQuads.Clear();
+        state.WindowQuads.Clear();
+        state.Clips.Clear();
         BeginInput();
         BeginWindows();
     }
 
     public static void AddRectangle(in UiRectangle rectangle, Vector4 color)
     {
-        var topLeft = rectangle.Position * _scale;
+        ref var state = ref State;
+        var topLeft = rectangle.Position * state.Scale;
         AddQuad(
+            ref state,
             topLeft,
-            topLeft + (rectangle.Size * _scale),
+            topLeft + (rectangle.Size * state.Scale),
             0,
             true,
             color);
@@ -137,8 +149,9 @@ public static partial class Ui
         ReadOnlySpan<byte> utf8,
         Vector4 color)
     {
-        var glyphSize = new Vector2(UiFont.Width, UiFont.Height) * _scale;
-        var lineStart = position * _scale;
+        ref var state = ref State;
+        var glyphSize = new Vector2(UiFont.Width, UiFont.Height) * state.Scale;
+        var lineStart = position * state.Scale;
         var glyphTopLeft = lineStart;
         var remaining = utf8;
         while (!remaining.IsEmpty && Rune.DecodeFromUtf8(remaining, out var rune, out var length) == OperationStatus.Done)
@@ -146,15 +159,16 @@ public static partial class Ui
             remaining = remaining[length..];
             if (rune.Value == '\n')
             {
-                lineStart.Y += UiFont.LineHeight * _scale;
+                lineStart.Y += UiFont.LineHeight * state.Scale;
                 glyphTopLeft = lineStart;
                 continue;
             }
 
-            var glyph = UiFont.GetGlyph(rune);
-            if (!UiFont.IsBlank(glyph))
+            var glyph = UiFont.GetGlyph(state.Font, rune);
+            if (!UiFont.IsBlank(state.Font, glyph))
             {
                 AddQuad(
+                    ref state,
                     glyphTopLeft,
                     glyphTopLeft + glyphSize,
                     (uint)glyph,
@@ -162,7 +176,7 @@ public static partial class Ui
                     color);
             }
 
-            glyphTopLeft.X += UiFont.Advance * _scale;
+            glyphTopLeft.X += UiFont.Advance * state.Scale;
         }
     }
 
@@ -181,8 +195,9 @@ public static partial class Ui
 
     public static void PushClip(in UiRectangle rectangle)
     {
-        var clip = _clips.IsEmpty ? rectangle : Intersect(rectangle, _clips[^1]);
-        if (!_clips.Add(clip))
+        ref var state = ref State;
+        var clip = state.Clips.IsEmpty ? rectangle : Intersect(rectangle, state.Clips[^1]);
+        if (!state.Clips.Add(clip))
         {
             Checks.Fail("Ui.PushClip was called {0} times without Ui.PopClip, more than it can hold."u8, MaximumClipDepth);
         }
@@ -190,41 +205,44 @@ public static partial class Ui
 
     public static void PopClip()
     {
-        if (_clips.IsEmpty)
+        ref var state = ref State;
+        if (state.Clips.IsEmpty)
         {
             Checks.Fail("Ui.PopClip was called more times than Ui.PushClip."u8);
             return;
         }
 
-        _clips.RemoveAt(_clips.Count - 1);
+        state.Clips.RemoveAt(state.Clips.Count - 1);
     }
 
     public static void Draw(GpuCommands commands)
     {
-        if (_screenQuads.IsEmpty && _windowQuads.IsEmpty)
+        ref var state = ref State;
+        if (state.ScreenQuads.IsEmpty && state.WindowQuads.IsEmpty)
         {
             return;
         }
 
-        var slot = _frameCount % GpuDevice.FramesInFlight;
+        var slot = state.FrameCount % GpuDevice.FramesInFlight;
         var quadsOffset = QuadsOffset + (slot * QuadsSize);
-        var destination = _heap.GetSpan<UiQuad>(quadsOffset, MaximumQuadCount);
-        _screenQuads.AsSpan().CopyTo(destination);
-        var count = CopyWindowQuads(destination, _screenQuads.Count);
+        var destination = state.Heap.GetSpan<UiQuad>(quadsOffset, MaximumQuadCount);
+        state.ScreenQuads.AsSpan().CopyTo(destination);
+        var count = CopyWindowQuads(destination, state.ScreenQuads.Count);
         var argumentsOffset = slot * ArgumentsSize;
-        _heap.Get<UiArguments>(argumentsOffset) = new UiArguments
+        state.Heap.Get<UiArguments>(argumentsOffset) = new UiArguments
         {
-            ScreenSize = _screenSize,
-            Scale = _scale,
-            ConvertsToLinear = _convertsToLinear ? 1 : 0,
-            Quads = _heap.GpuAddressAt(quadsOffset),
-            Glyphs = _heap.GpuAddressAt(GlyphsOffset)
+            ScreenSize = state.ScreenSize,
+            Scale = state.Scale,
+            ConvertsToLinear = state.ConvertsToLinear ? 1 : 0,
+            Quads = state.Heap.GpuAddressAt(quadsOffset),
+            Glyphs = state.Heap.GpuAddressAt(GlyphsOffset)
         };
-        commands.BindPipeline(_pipeline);
-        commands.Draw(_heap.GpuAddressAt(argumentsOffset), count * VerticesPerQuad);
+        commands.BindPipeline(state.Pipeline);
+        commands.Draw(state.Heap.GpuAddressAt(argumentsOffset), count * VerticesPerQuad);
     }
 
     private static void AddQuad(
+        ref UiState state,
         Vector2 topLeft,
         Vector2 bottomRight,
         uint glyph,
@@ -232,11 +250,11 @@ public static partial class Ui
         Vector4 color)
     {
         var glyphTopLeft = topLeft;
-        if (!_clips.IsEmpty)
+        if (!state.Clips.IsEmpty)
         {
-            ref readonly var clip = ref _clips[^1];
-            var clipTopLeft = clip.Position * _scale;
-            var clipBottomRight = clipTopLeft + (clip.Size * _scale);
+            ref readonly var clip = ref state.Clips[^1];
+            var clipTopLeft = clip.Position * state.Scale;
+            var clipBottomRight = clipTopLeft + (clip.Size * state.Scale);
             topLeft = Vector2.Max(topLeft, clipTopLeft);
             bottomRight = Vector2.Min(bottomRight, clipBottomRight);
         }
@@ -246,18 +264,18 @@ public static partial class Ui
             return;
         }
 
-        if (_screenQuads.Count + _windowQuads.Count >= MaximumQuadCount)
+        if (state.ScreenQuads.Count + state.WindowQuads.Count >= MaximumQuadCount)
         {
-            if (!_isFullLogged)
+            if (!state.IsFullLogged)
             {
-                _isFullLogged = true;
+                state.IsFullLogged = true;
                 Log.Warning("The Ui has {0} shapes in a frame, as many as it can draw, so it leaves out the rest."u8, MaximumQuadCount);
             }
 
             return;
         }
 
-        ref var quads = ref _windowIndex >= 0 ? ref _windowQuads : ref _screenQuads;
+        ref var quads = ref state.WindowIndex >= 0 ? ref state.WindowQuads : ref state.ScreenQuads;
         _ = quads.Add(default);
         ref var quad = ref quads[quads.Count - 1];
         quad.TopLeft = topLeft;
@@ -266,6 +284,21 @@ public static partial class Ui
         quad.Glyph = glyph;
         quad.IsFilled = isFilled ? 1u : 0u;
         quad.Color = color;
+    }
+
+    private static UiState* FindState()
+    {
+        var state = Memory.GetPluginState<UiState>("Ui"u8, out var isNew);
+        if (isNew)
+        {
+            unsafe
+            {
+                state->Scale = 1;
+                state->WindowIndex = -1;
+            }
+        }
+
+        return state;
     }
 
     private static UiRectangle Intersect(in UiRectangle first, in UiRectangle second)

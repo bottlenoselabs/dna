@@ -21,15 +21,11 @@ internal static class UiFont
     private const int BitsPerWord = 32;
     private const int UnknownCharacter = '?';
 
-    private static ArrayFixed<int> _codePoints;
-    private static ArrayFixed<uint> _bits;
-    private static int _unknownGlyph;
+    public static bool IsLoaded => Ui.State.Font.CodePoints.IsAlive;
 
-    public static bool IsLoaded => _codePoints.IsAlive;
+    public static int GlyphCount => IsLoaded ? Ui.State.Font.CodePoints.Count : 0;
 
-    public static int GlyphCount => IsLoaded ? _codePoints.Count : 0;
-
-    public static ReadOnlySpan<uint> Bits => _bits.AsSpan();
+    public static ReadOnlySpan<uint> Bits => Ui.State.Font.Bits.AsSpan();
 
     public static Result Load(ReadOnlySpan<byte> path)
     {
@@ -59,32 +55,43 @@ internal static class UiFont
 
     public static void Unload()
     {
-        _bits.Destroy();
-        _codePoints.Destroy();
-        _bits = default;
-        _codePoints = default;
-        _unknownGlyph = 0;
+        ref var font = ref Ui.State.Font;
+        font.Bits.Destroy();
+        font.CodePoints.Destroy();
+        font.Bits = default;
+        font.CodePoints = default;
+        font.UnknownGlyph = 0;
     }
 
     public static int GetGlyph(Rune rune)
     {
-        if (!IsLoaded)
+        return GetGlyph(Ui.State.Font, rune);
+    }
+
+    public static int GetGlyph(in UiFontState font, Rune rune)
+    {
+        if (!font.CodePoints.IsAlive)
         {
             return 0;
         }
 
-        var glyph = _codePoints.AsSpan().BinarySearch(rune.Value);
-        return glyph >= 0 ? glyph : _unknownGlyph;
+        var glyph = font.CodePoints.AsSpan().BinarySearch(rune.Value);
+        return glyph >= 0 ? glyph : font.UnknownGlyph;
     }
 
     public static bool IsBlank(int glyph)
     {
-        if (!IsLoaded)
+        return IsBlank(Ui.State.Font, glyph);
+    }
+
+    public static bool IsBlank(in UiFontState font, int glyph)
+    {
+        if (!font.CodePoints.IsAlive)
         {
             return true;
         }
 
-        var bits = _bits.AsSpan().Slice(glyph * WordsPerGlyph, WordsPerGlyph);
+        var bits = font.Bits.AsSpan().Slice(glyph * WordsPerGlyph, WordsPerGlyph);
         return bits[0] == 0 && bits[1] == 0 && bits[2] == 0;
     }
 
@@ -99,7 +106,7 @@ internal static class UiFont
         }
 
         var bit = (row * Width) + column;
-        var word = _bits[(glyph * WordsPerGlyph) + (bit / BitsPerWord)];
+        var word = Ui.State.Font.Bits[(glyph * WordsPerGlyph) + (bit / BitsPerWord)];
         return ((word >> (bit % BitsPerWord)) & 1) != 0;
     }
 
@@ -130,6 +137,7 @@ internal static class UiFont
 
     private static bool Read(ReadOnlySpan<byte> bytes)
     {
+        ref var font = ref Ui.State.Font;
         if (bytes.Length < HeaderSize)
         {
             return false;
@@ -143,21 +151,21 @@ internal static class UiFont
             return false;
         }
 
-        _codePoints = ArrayFixed.Create<int>(Memory.Allocator, count);
-        _bits = ArrayFixed.Create<uint>(Memory.Allocator, count * WordsPerGlyph);
+        font.CodePoints = ArrayFixed.Create<int>(Memory.Allocator, count);
+        font.Bits = ArrayFixed.Create<uint>(Memory.Allocator, count * WordsPerGlyph);
         var codePoints = bytes[HeaderSize..];
         var bits = codePoints[(count * sizeof(int))..];
         for (var glyph = 0; glyph < count; glyph++)
         {
-            _ = _codePoints.Add(BinaryPrimitives.ReadInt32LittleEndian(codePoints[(glyph * sizeof(int))..]));
+            _ = font.CodePoints.Add(BinaryPrimitives.ReadInt32LittleEndian(codePoints[(glyph * sizeof(int))..]));
         }
 
         for (var word = 0; word < count * WordsPerGlyph; word++)
         {
-            _ = _bits.Add(BinaryPrimitives.ReadUInt32LittleEndian(bits[(word * sizeof(uint))..]));
+            _ = font.Bits.Add(BinaryPrimitives.ReadUInt32LittleEndian(bits[(word * sizeof(uint))..]));
         }
 
-        _unknownGlyph = Math.Max(_codePoints.AsSpan().BinarySearch(UnknownCharacter), 0);
+        font.UnknownGlyph = Math.Max(font.CodePoints.AsSpan().BinarySearch(UnknownCharacter), 0);
         return true;
     }
 }

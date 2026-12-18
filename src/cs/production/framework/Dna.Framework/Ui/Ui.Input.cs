@@ -5,48 +5,37 @@ namespace bottlenoselabs.Dna.Framework;
 
 public static partial class Ui
 {
-    private static Vector2 _mousePixels;
-    private static Vector2 _mousePosition;
-    private static Vector2 _mouseMovement;
-    private static bool _isMouseDown;
-    private static bool _isPressedSoon;
-    private static bool _isReleasedSoon;
-    private static bool _isPressed;
-    private static bool _isReleased;
-    private static float _wheelSoon;
-    private static float _wheel;
-    private static uint _heldId;
-
     public static bool HandleEvent(in InputEvent inputEvent)
     {
+        ref var state = ref State;
         if (!IsInitialized)
         {
             return false;
         }
 
-        _mousePixels = inputEvent.MousePosition;
-        var isOverUi = IsOverWindow(_mousePixels / _scale);
+        state.MousePixels = inputEvent.MousePosition;
+        var isOverUi = IsOverWindow(state.MousePixels / state.Scale);
         switch (inputEvent.Type)
         {
             case InputEventType.MouseMove:
-                return isOverUi || _heldId != 0;
+                return isOverUi || state.HeldId != 0;
             case InputEventType.MouseWheel:
-                _wheelSoon += inputEvent.MouseWheel.Y;
-                return isOverUi || _heldId != 0;
+                state.WheelSoon += inputEvent.MouseWheel.Y;
+                return isOverUi || state.HeldId != 0;
             case InputEventType.MouseButtonDown:
                 if (inputEvent.MouseButton == MouseButton.Left)
                 {
-                    _isMouseDown = true;
-                    _isPressedSoon = true;
+                    state.IsMouseDown = true;
+                    state.IsPressedSoon = true;
                 }
 
                 return isOverUi;
             case InputEventType.MouseButtonUp:
-                var wasHeld = _heldId != 0;
+                var wasHeld = state.HeldId != 0;
                 if (inputEvent.MouseButton == MouseButton.Left)
                 {
-                    _isMouseDown = false;
-                    _isReleasedSoon = true;
+                    state.IsMouseDown = false;
+                    state.IsReleasedSoon = true;
                 }
 
                 return isOverUi || wasHeld;
@@ -57,44 +46,47 @@ public static partial class Ui
 
     private static void InitializeInput()
     {
-        _mousePixels = new Vector2(-1);
-        _mousePosition = _mousePixels;
-        _mouseMovement = Vector2.Zero;
-        _isMouseDown = false;
-        _isPressedSoon = false;
-        _isReleasedSoon = false;
-        _isPressed = false;
-        _isReleased = false;
-        _wheelSoon = 0;
-        _wheel = 0;
-        _heldId = 0;
+        ref var state = ref State;
+        state.MousePixels = new Vector2(-1);
+        state.MousePosition = state.MousePixels;
+        state.MouseMovement = Vector2.Zero;
+        state.IsMouseDown = false;
+        state.IsPressedSoon = false;
+        state.IsReleasedSoon = false;
+        state.IsPressed = false;
+        state.IsReleased = false;
+        state.WheelSoon = 0;
+        state.Wheel = 0;
+        state.HeldId = 0;
     }
 
     private static void BeginInput()
     {
-        var mousePosition = _mousePixels / _scale;
-        _mouseMovement = mousePosition - _mousePosition;
-        _mousePosition = mousePosition;
-        _isPressed = _isPressedSoon;
-        _isReleased = _isReleasedSoon;
-        _isPressedSoon = false;
-        _isReleasedSoon = false;
-        _wheel = _wheelSoon;
-        _wheelSoon = 0;
-        if (_heldId != 0 && !_isMouseDown && !_isReleased)
+        ref var state = ref State;
+        var mousePosition = state.MousePixels / state.Scale;
+        state.MouseMovement = mousePosition - state.MousePosition;
+        state.MousePosition = mousePosition;
+        state.IsPressed = state.IsPressedSoon;
+        state.IsReleased = state.IsReleasedSoon;
+        state.IsPressedSoon = false;
+        state.IsReleasedSoon = false;
+        state.Wheel = state.WheelSoon;
+        state.WheelSoon = 0;
+        if (state.HeldId != 0 && !state.IsMouseDown && !state.IsReleased)
         {
-            _heldId = 0;
+            state.HeldId = 0;
         }
     }
 
     private static bool IsHovered(in UiRectangle rectangle)
     {
-        if (!IsInWindowUnderMouse() || !Contains(rectangle, _mousePosition))
+        ref var state = ref State;
+        if (!IsInWindowUnderMouse() || !Contains(rectangle, state.MousePosition))
         {
             return false;
         }
 
-        return _clips.IsEmpty || Contains(_clips[^1], _mousePosition);
+        return state.Clips.IsEmpty || Contains(state.Clips[^1], state.MousePosition);
     }
 
     private static bool Press(
@@ -103,19 +95,20 @@ public static partial class Ui
         out bool isHovered,
         out bool isHeld)
     {
-        isHovered = IsHovered(rectangle) && (_heldId == 0 || _heldId == id);
-        if (isHovered && _isPressed)
+        ref var state = ref State;
+        isHovered = IsHovered(rectangle) && (state.HeldId == 0 || state.HeldId == id);
+        if (isHovered && state.IsPressed)
         {
-            _heldId = id;
+            state.HeldId = id;
         }
 
-        isHeld = _heldId == id;
-        if (!isHeld || !_isReleased)
+        isHeld = state.HeldId == id;
+        if (!isHeld || !state.IsReleased)
         {
             return false;
         }
 
-        _heldId = 0;
+        state.HeldId = 0;
         return isHovered;
     }
 }
