@@ -24,7 +24,7 @@ The purpose of this handbook is to lay down workflow rules for how humans or AI 
 
 - **DESIGN-5. Gentle on the player's computer.** A game never stalls or slows the computer: frames make no garbage, workers with nothing to do sleep instead of spinning, background threads run at a low priority, and work that can wait goes to a [job](../02-making-a-game/11-jobs.md).
 
-- **DESIGN-6. A system has performance goals.** Say what it must handle, such as how many entities in how many milliseconds a step, and measure it. A system that misses its goals isn't finished.
+- **DESIGN-6. A system has performance goals.** Say what it must handle, such as how many entities in how many milliseconds a step, and measure it. A system that misses its goals isn't finished. Its costs are where a reader can see them, not hidden behind a call that looks cheap. A game pays only for what it uses, such as the one graphics API it's built with, or checks it leaves out. A step costs as much as what's active in it, such as the entities a system runs on, not everything that exists.
 
 - **DESIGN-7. The same input gives the same game.** A replay of a recording must reach the same state on every computer, with .NET, NativeAOT and Zero C#. That's why maths goes through DNA's [`Maths`](../02-making-a-game/04-maths.md) and vectors, not the C library or `System.Numerics`. It lets tests and tools play a game without a window or a GPU.
 
@@ -45,6 +45,8 @@ The purpose of this handbook is to lay down workflow rules for how humans or AI 
 - **DESIGN-15. Ask why a bug got through.** When you fix one, ask whether a rule, a test or a check would have found it sooner, and add it.
 
 - **DESIGN-16. The game never waits for its window.** A game keeps running while its window is hidden, covered or resized, because a multiplayer game that stops falls behind the others.
+
+- **DESIGN-17. Fast iterations.** The loop of changing something, building it and trying it stays fast, for people and AI tools alike. Builds stay quick: nothing that costs compile time without a reason, such as heavy generics or a generator that rewrites much of the code. A full test run takes seconds. Assets, such as shaders, reload while the game runs, and a recording replays a session instead of playing it again. A game starts quickly, because every check pays for its start.
 
 ## API
 
