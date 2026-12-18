@@ -13,7 +13,7 @@ public sealed class PlanetCloudDriftTests
         var clock = PlanetTime.CreateClock();
         var drift = new PlanetCloudDrift();
 
-        Update(ref drift, ref clock, 0, 60 * PlanetTime.SecondsPerDay);
+        Update(ref drift, ref clock, 60 * PlanetTime.SecondsPerDay);
 
         Assert.InRange(drift.Days, 0.99f, 1.01f);
     }
@@ -25,21 +25,24 @@ public sealed class PlanetCloudDriftTests
         clock.IsPaused = true;
         var drift = new PlanetCloudDrift();
 
-        Update(ref drift, ref clock, 0, 60);
+        Update(ref drift, ref clock, 60);
 
         Assert.Equal(0, drift.Days);
     }
 
-    [Fact]
-    public void CloudsDontDriftWhileDaysAreShownAsTheirAverage()
+    [Theory]
+    [InlineData(60)]
+    [InlineData(240)]
+    public void FastCloudsDriftAtMostADayEachSecond(int speed)
     {
         var clock = PlanetTime.CreateClock();
-        clock.Speed = 240;
+        clock.Speed = speed;
         var drift = new PlanetCloudDrift();
 
-        Update(ref drift, ref clock, 1, 60);
+        Update(ref drift, ref clock, 60);
 
-        Assert.Equal(0, drift.Days);
+        Assert.InRange(drift.Days, 0.97f, 1.01f);
+        Assert.True(clock.StepCount > PlanetClimate.StepsPerDay * 5);
     }
 
     [Fact]
@@ -49,7 +52,7 @@ public sealed class PlanetCloudDriftTests
         Update(ref clock, 600);
         var drift = new PlanetCloudDrift(0.25f);
 
-        Update(ref drift, ref clock, 0, 1);
+        Update(ref drift, ref clock, 1);
 
         Assert.InRange(drift.Days, 0.25f, 0.26f);
     }
@@ -57,13 +60,12 @@ public sealed class PlanetCloudDriftTests
     private static void Update(
         ref PlanetCloudDrift drift,
         ref GameClock clock,
-        float fractionOfAverageDaylight,
         int frameCount)
     {
         for (var frame = 0; frame < frameCount; frame++)
         {
             Update(ref clock, 1);
-            drift.Update(clock, fractionOfAverageDaylight);
+            drift.Update(clock, Frame);
         }
     }
 

@@ -6,6 +6,7 @@ namespace bottlenoselabs.Dna.Games.Planet;
 internal struct PlanetCloudDrift
 {
     private const float DaysBeforeStartingAgain = 64;
+    private const float MostDaysPerSecond = 1;
 
     private double _lastSteps;
     private bool _isStarted;
@@ -19,13 +20,14 @@ internal struct PlanetCloudDrift
 
     public void Update(
         in GameClock clock,
-        float fractionOfAverageDaylight)
+        TimeSpan elapsedTime)
     {
         var steps = clock.StepCount + (double)clock.StepFraction;
         var elapsedSteps = _isStarted ? steps - _lastSteps : 0;
         _lastSteps = steps;
         _isStarted = true;
         var elapsedDays = (float)(elapsedSteps / PlanetClimate.StepsPerDay);
-        Days = (Days + (elapsedDays * (1 - fractionOfAverageDaylight))) % DaysBeforeStartingAgain;
+        var mostDays = (float)elapsedTime.TotalSeconds * MostDaysPerSecond;
+        Days = (Days + Math.Min(elapsedDays, mostDays)) % DaysBeforeStartingAgain;
     }
 }

@@ -69,7 +69,7 @@ internal struct PlanetGame : IGame
                 planet,
                 clock,
                 frame.ElapsedTime);
-            cloudDrift.Update(clock, daylight.FractionOfAverage);
+            cloudDrift.Update(clock, frame.ElapsedTime);
 
             frame.AddToStateHash(clock.StepCount);
             frame.AddToStateHash(planet.Ice);
