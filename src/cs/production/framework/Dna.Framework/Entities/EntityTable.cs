@@ -53,12 +53,12 @@ public readonly struct EntityTable
         return ref World.GetSingleton<T>();
     }
 
-    internal bool HasComponent(int component)
+    public bool HasComponent(int component)
     {
         return World.HasComponentOfTable(_index, component);
     }
 
-    internal void DescribeComponent(
+    public void DescribeComponent(
         int component,
         int row,
         EntityFields fields)
@@ -70,7 +70,7 @@ public readonly struct EntityTable
             fields);
     }
 
-    internal Entity GetTarget(
+    public Entity GetTarget(
         int component,
         int row)
     {

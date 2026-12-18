@@ -684,7 +684,7 @@ internal struct WorldState
         int table,
         int component)
     {
-        return _tables[table].Mask.Has(component);
+        return component >= 0 && component < World.MaximumComponentCount && _tables[table].Mask.Has(component);
     }
 
     internal readonly void DescribeComponentOfTable(
@@ -694,7 +694,7 @@ internal struct WorldState
         EntityFields fields)
     {
         ref readonly var found = ref _tables[table];
-        if (!found.Mask.Has(component) || !EntityComponents.DataMask.Has(component) || EntityComponents.IsRelationship(component) || row < 0 || row >= found.Count)
+        if (!HasComponentOfTable(table, component) || !EntityComponents.DataMask.Has(component) || EntityComponents.IsRelationship(component) || row < 0 || row >= found.Count)
         {
             return;
         }
@@ -709,7 +709,7 @@ internal struct WorldState
         int row)
     {
         ref readonly var found = ref _tables[table];
-        if (!found.Mask.Has(component) || !EntityComponents.IsRelationship(component) || row < 0 || row >= found.Count)
+        if (!HasComponentOfTable(table, component) || !EntityComponents.IsRelationship(component) || row < 0 || row >= found.Count)
         {
             return default;
         }

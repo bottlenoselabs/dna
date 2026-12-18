@@ -83,7 +83,7 @@ public readonly struct EntityFields
         _ = _text.Append(typeName);
     }
 
-    internal static void Write(
+    public static void Write(
         StringFixed text,
         Entity entity)
     {

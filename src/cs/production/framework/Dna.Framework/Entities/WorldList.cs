@@ -3,7 +3,8 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static class WorldList
+[PublicAPI]
+public static class WorldList
 {
     private static MemoryLock _lock;
     private static WorldState* _first;
@@ -12,7 +13,7 @@ internal static class WorldList
 
     public static int Count => Volatile.Read(ref _count);
 
-    public static void Add(WorldState* world)
+    internal static void Add(WorldState* world)
     {
         _lock.Enter();
         unsafe
@@ -34,7 +35,7 @@ internal static class WorldList
         _lock.Exit();
     }
 
-    public static void Remove(WorldState* world)
+    internal static void Remove(WorldState* world)
     {
         _lock.Enter();
         unsafe

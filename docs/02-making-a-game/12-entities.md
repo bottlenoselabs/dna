@@ -276,6 +276,14 @@ The [in-game editor](13-in-game-editor.md)'s Entities section shows what's in ea
 
 The names and fields come from the source generator: the fields and properties that the game's code can read, not private ones, written as numbers, `True` or `False`, vectors, entities by their number, such as `#12`, and enums by their names. A field of another type, such as an `ArrayFixed<float>`, shows its type. A struct that the generator didn't see shows its number and no fields.
 
+The editor reads a world with functions that a game can call too:
+
+- `WorldList.Read` gives the worlds that are alive, and `WorldList.Count` how many there are.
+- A world has `SystemCount`, with `GetSystemName`, `GetSystemPhase` and `DescribeSystem` for each system, and `TableCount`, with `GetTable` for each table.
+- A component is asked for by its number, from 0 up to `EntityComponents.Count`. `World.GetComponentName` gives its name, `EntityComponents.IsTag` and `IsRelationship` say what kind it is, and a number that isn't a component's has no name and is neither.
+- A world has `HasSingleton` and `DescribeSingleton`, and a table has `HasComponent`, `DescribeComponent` for a row's fields, and `GetTarget` for a row's relationship.
+- The `Describe` functions write into an `EntityFields`, which is made from a `StringFixed`, and `EntityFields.Write` writes an entity as its number.
+
 ## Memory
 
 Each world has its own allocator, named after the world, so the memory's diagnostics show what each world uses. All worlds share the memory's entities budget, `MemoryOptions.EntitiesBudget`. A world's memory grows as its tables do, and destroying the world gives all of it back. Making, changing and destroying entities, queries, jobs and systems make no garbage. Make worlds after the memory is initialized, and schedule jobs on entities after the [jobs](11-jobs.md) are: `Game.Run` initializes both before it calls the game's `Run`, and a test that doesn't run a game initializes them itself.

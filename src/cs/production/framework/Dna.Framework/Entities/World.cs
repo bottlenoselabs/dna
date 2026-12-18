@@ -161,45 +161,45 @@ public readonly struct World
         return State.Schedule(job, query, batchSize, after);
     }
 
-    internal int SystemCount => State.SystemCount;
+    public int SystemCount => State.SystemCount;
 
-    internal int TableCount => State.TableCount;
+    public int TableCount => State.TableCount;
 
-    internal SystemPhase GetSystemPhase(int system)
+    public SystemPhase GetSystemPhase(int system)
     {
         return State.GetSystemPhase(system);
     }
 
-    internal ReadOnlySpan<byte> GetSystemName(int system)
+    public ReadOnlySpan<byte> GetSystemName(int system)
     {
         return State.GetSystemName(system);
     }
 
-    internal void DescribeSystem(
+    public void DescribeSystem(
         int system,
         EntityFields fields)
     {
         State.DescribeSystem(system, fields);
     }
 
-    internal ReadOnlySpan<byte> GetComponentName(int component)
+    public ReadOnlySpan<byte> GetComponentName(int component)
     {
         return State.GetComponentName(component);
     }
 
-    internal bool HasSingleton(int component)
+    public bool HasSingleton(int component)
     {
         return State.HasSingleton(component);
     }
 
-    internal void DescribeSingleton(
+    public void DescribeSingleton(
         int component,
         EntityFields fields)
     {
         State.DescribeSingleton(component, fields);
     }
 
-    internal EntityTable GetTable(int table)
+    public EntityTable GetTable(int table)
     {
         return new EntityTable(_state, table);
     }

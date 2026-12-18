@@ -3,7 +3,8 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static class EntityComponents
+[PublicAPI]
+public static class EntityComponents
 {
     private const int Unknown = 0;
     private const int TagSize = 1;
@@ -16,11 +17,11 @@ internal static class EntityComponents
 
     public static int Count => Volatile.Read(ref _count);
 
-    public static ref readonly EntityMask DataMask => ref _dataMask;
+    internal static ref readonly EntityMask DataMask => ref _dataMask;
 
-    public static ref readonly EntityMask RelationshipMask => ref _relationshipMask;
+    internal static ref readonly EntityMask RelationshipMask => ref _relationshipMask;
 
-    public static int Add()
+    internal static int Add()
     {
         var index = Interlocked.Increment(ref _count) - 1;
         if (index >= World.MaximumComponentCount)
@@ -33,7 +34,7 @@ internal static class EntityComponents
         return index;
     }
 
-    public static int GetSize(int index)
+    internal static int GetSize(int index)
     {
         var encodedSize = _sizes[index];
         return encodedSize == RelationshipCode ? sizeof(Entity) : encodedSize - 1;
@@ -41,27 +42,27 @@ internal static class EntityComponents
 
     public static bool IsRelationship(int index)
     {
-        return index >= 0 && _sizes[index] == RelationshipCode;
+        return index >= 0 && index < World.MaximumComponentCount && _sizes[index] == RelationshipCode;
     }
 
     public static bool IsTag(int index)
     {
-        return index >= 0 && _sizes[index] == TagSize;
+        return index >= 0 && index < World.MaximumComponentCount && _sizes[index] == TagSize;
     }
 
-    public static bool CheckData(
+    internal static bool CheckData(
         int index,
         int size)
     {
         return Check(index, size + TagSize, "A tag or a relationship was set or read as if it were a component: add it instead."u8);
     }
 
-    public static bool CheckTag(int index)
+    internal static bool CheckTag(int index)
     {
         return Check(index, TagSize, "A component or a relationship was added without a value or a target, as if it were a tag."u8);
     }
 
-    public static bool CheckRelationship(int index)
+    internal static bool CheckRelationship(int index)
     {
         return Check(index, RelationshipCode, "A component or a tag was added with a target, as if it were a relationship."u8);
     }
