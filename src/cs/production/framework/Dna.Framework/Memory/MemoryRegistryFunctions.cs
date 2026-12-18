@@ -13,11 +13,60 @@ internal static class MemoryRegistryFunctions
 
     private const string NoMemoryForRecords = "The engine couldn't reserve memory for its memory module's own records.";
 
-    private static MemoryRegistryState* _registry;
-    private static int _memoryGeneration;
-    private static uint _lastIdGeneration;
+    private static MemoryPluginRegistry* _pluginRegistry;
 
-    public static int MemoryGeneration => Volatile.Read(ref _memoryGeneration);
+    public static int MemoryGeneration
+    {
+        get
+        {
+            unsafe
+            {
+                return _pluginRegistry != null ? Volatile.Read(ref _pluginRegistry->Generation) : 0;
+            }
+        }
+    }
+
+    public static nint PluginRegistryAddress => (nint)_pluginRegistry;
+
+    private static ref MemoryPluginRegistry PluginRegistry
+    {
+        get
+        {
+            unsafe
+            {
+                return ref *_pluginRegistry;
+            }
+        }
+    }
+
+    private static bool HasRegistry
+    {
+        get
+        {
+            unsafe
+            {
+                return _pluginRegistry != null && _pluginRegistry->Records.State != null;
+            }
+        }
+    }
+
+    public static void CreatePluginRegistry()
+    {
+        if (_pluginRegistry != null)
+        {
+            return;
+        }
+
+        unsafe
+        {
+            _pluginRegistry = (MemoryPluginRegistry*)NativeMemory.AllocZeroed((nuint)sizeof(MemoryPluginRegistry));
+        }
+    }
+
+    public static void AttachPluginRegistry(nint address)
+    {
+        _pluginRegistry = (MemoryPluginRegistry*)address;
+    }
 
     private static ref MemoryRegistryState RegistryState
     {
@@ -25,7 +74,7 @@ internal static class MemoryRegistryFunctions
         {
             unsafe
             {
-                return ref *_registry;
+                return ref _pluginRegistry->Records;
             }
         }
     }
@@ -57,30 +106,31 @@ internal static class MemoryRegistryFunctions
 
     public static bool IsStateAlive()
     {
-        return _registry != null && Volatile.Read(ref RegistryState.GetState().IsAlive) != 0;
+        return HasRegistry && Volatile.Read(ref RegistryState.GetState().IsAlive) != 0;
     }
 
     public static bool IsAlive(Id<MemoryBudgetState> id)
     {
-        return _registry != null && RegistryState.Budgets.IsAlive(id);
+        return HasRegistry && RegistryState.Budgets.IsAlive(id);
     }
 
     public static bool IsAlive(Id<MemoryAllocatorState> id)
     {
-        return _registry != null && RegistryState.Allocators.IsAlive(id);
+        return HasRegistry && RegistryState.Allocators.IsAlive(id);
     }
 
-    public static int AllocatorCapacity => _registry != null ? (int)RegistryState.Allocators.Capacity : 0;
+    public static int AllocatorCapacity => HasRegistry ? (int)RegistryState.Allocators.Capacity : 0;
 
-    public static int CallSiteCapacity => _registry != null ? RegistryState.CallSites.Capacity : 0;
+    public static int CallSiteCapacity => HasRegistry ? RegistryState.CallSites.Capacity : 0;
 
     public static void BeginMemory(int allocatorCapacity, int callSiteCapacity)
     {
-        _registry = Create(allocatorCapacity, callSiteCapacity);
+        ref var pluginRegistry = ref PluginRegistry;
         ref var registry = ref RegistryState;
-        registry.Budgets.StartGenerationsAfter(_lastIdGeneration);
-        registry.Allocators.StartGenerationsAfter(_lastIdGeneration);
-        _ = Interlocked.Increment(ref _memoryGeneration);
+        Create(ref registry, allocatorCapacity, callSiteCapacity);
+        registry.Budgets.StartGenerationsAfter(pluginRegistry.LastIdGeneration);
+        registry.Allocators.StartGenerationsAfter(pluginRegistry.LastIdGeneration);
+        _ = Interlocked.Increment(ref pluginRegistry.Generation);
         Volatile.Write(ref registry.GetState().IsAlive, 1);
     }
 
@@ -152,9 +202,9 @@ internal static class MemoryRegistryFunctions
             shard.Lock.Exit();
         }
 
-        _lastIdGeneration = Math.Max(registry.Budgets.GetHighestGeneration(), registry.Allocators.GetHighestGeneration());
-        var records = _registry;
-        _registry = null;
+        PluginRegistry.LastIdGeneration = Math.Max(registry.Budgets.GetHighestGeneration(), registry.Allocators.GetHighestGeneration());
+        var records = registry.State;
+        registry = default;
         unsafe
         {
             NativeMemory.Free(records);
@@ -168,7 +218,7 @@ internal static class MemoryRegistryFunctions
 
     public static int GetCallSite(ReadOnlySpan<byte> file, int line)
     {
-        return _registry != null ? RegistryState.CallSites.Get(file, line) : 0;
+        return HasRegistry ? RegistryState.CallSites.Get(file, line) : 0;
     }
 
     public static bool TryFindCallSite(
@@ -176,7 +226,7 @@ internal static class MemoryRegistryFunctions
         out ReadOnlySpan<byte> file,
         out int line)
     {
-        if (_registry == null)
+        if (!HasRegistry)
         {
             file = default;
             line = 0;
@@ -247,10 +297,12 @@ internal static class MemoryRegistryFunctions
         return ref RegistryState.LiveBlocks[index];
     }
 
-    private static MemoryRegistryState* Create(int allocatorCapacity, int callSiteCapacity)
+    private static void Create(
+        ref MemoryRegistryState registry,
+        int allocatorCapacity,
+        int callSiteCapacity)
     {
-        var stateOffset = AlignRecords((nuint)sizeof(MemoryRegistryState));
-        var budgetsOffset = AlignRecords(stateOffset + (nuint)sizeof(MemoryState));
+        var budgetsOffset = AlignRecords((nuint)sizeof(MemoryState));
         var allocatorsOffset = AlignRecords(budgetsOffset + IdTable<MemoryBudgetState>.GetSize(MaximumBudgetCount));
         var callSitesOffset = AlignRecords(allocatorsOffset + IdTable<MemoryAllocatorState>.GetSize((uint)allocatorCapacity));
         var size = callSitesOffset + MemoryCallSites.GetSize(callSiteCapacity);
@@ -262,12 +314,10 @@ internal static class MemoryRegistryFunctions
                 Environment.FailFast(NoMemoryForRecords);
             }
 
-            var registry = (MemoryRegistryState*)records;
-            registry->State = (MemoryState*)(records + stateOffset);
-            registry->Budgets.Initialize(records + budgetsOffset, MaximumBudgetCount);
-            registry->Allocators.Initialize(records + allocatorsOffset, (uint)allocatorCapacity);
-            registry->CallSites.Initialize(records + callSitesOffset, callSiteCapacity);
-            return registry;
+            registry.State = (MemoryState*)records;
+            registry.Budgets.Initialize(records + budgetsOffset, MaximumBudgetCount);
+            registry.Allocators.Initialize(records + allocatorsOffset, (uint)allocatorCapacity);
+            registry.CallSites.Initialize(records + callSitesOffset, callSiteCapacity);
         }
     }
 

@@ -54,6 +54,8 @@ public static partial class Memory
         }
     }
 
+    internal static nint PluginRegistryAddress => MemoryRegistryFunctions.PluginRegistryAddress;
+
     private static ref MemoryState State => ref MemoryRegistryFunctions.GetState();
 
     public static Result Initialize(in MemoryOptions options)
@@ -110,8 +112,14 @@ public static partial class Memory
             size = totalRam;
         }
 
+        MemoryRegistryFunctions.CreatePluginRegistry();
         Initialize(options, size, recommended);
         return Result.Success;
+    }
+
+    internal static void AttachPluginRegistry(nint address)
+    {
+        MemoryRegistryFunctions.AttachPluginRegistry(address);
     }
 
     public static void Shutdown()
