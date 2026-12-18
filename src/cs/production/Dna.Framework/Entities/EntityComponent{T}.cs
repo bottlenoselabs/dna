@@ -17,6 +17,4 @@ public readonly struct EntityComponent<T>
     public bool IsNone => _number == 0;
 
     internal int Index => _number - 1;
-
-    internal ulong Bit => IsNone ? 0 : 1UL << Index;
 }

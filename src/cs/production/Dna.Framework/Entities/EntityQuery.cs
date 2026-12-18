@@ -6,66 +6,76 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public readonly struct EntityQuery
 {
-    internal EntityQuery(
-        ulong mask,
-        ulong excludedMask)
+    private readonly WorldState* _world;
+    private readonly int _index;
+
+    internal EntityQuery(WorldState* world, int index)
     {
-        Mask = mask;
-        ExcludedMask = excludedMask;
+        _world = world;
+        _index = index;
     }
 
-    internal ulong Mask { get; }
+    public bool IsNone => _world == null;
 
-    internal ulong ExcludedMask { get; }
+    public int Count => IsNone ? 0 : World.CountOfQuery(_index);
+
+    internal int Index => _index;
+
+    private ref WorldState World
+    {
+        get
+        {
+            unsafe
+            {
+                return ref *_world;
+            }
+        }
+    }
 
     public EntityQuery With<T>(EntityComponent<T> component)
         where T : unmanaged
     {
-        if (component.IsNone)
-        {
-            Checks.Fail("A query was given a component that wasn't registered."u8);
-            return this;
-        }
-
-        return new EntityQuery(Mask | component.Bit, ExcludedMask);
+        return Change(component.Index, component.IsNone, false);
     }
 
     public EntityQuery Without<T>(EntityComponent<T> component)
         where T : unmanaged
     {
-        if (component.IsNone)
-        {
-            Checks.Fail("A query was given a component that wasn't registered."u8);
-            return this;
-        }
-
-        return new EntityQuery(Mask, ExcludedMask | component.Bit);
+        return Change(component.Index, component.IsNone, true);
     }
 
     public EntityQuery With(EntityTag tag)
     {
-        if (tag.IsNone)
-        {
-            Checks.Fail("A query was given a tag that wasn't registered."u8);
-            return this;
-        }
-
-        return new EntityQuery(Mask | tag.Bit, ExcludedMask);
+        return Change(tag.Index, tag.IsNone, false);
     }
 
     public EntityQuery Without(EntityTag tag)
     {
-        if (tag.IsNone)
+        return Change(tag.Index, tag.IsNone, true);
+    }
+
+    public EntityQueryIterator GetEnumerator()
+    {
+        return new EntityQueryIterator(_world, _index);
+    }
+
+    internal bool IsOf(WorldState* world)
+    {
+        return _world == world;
+    }
+
+    private EntityQuery Change(
+        int index,
+        bool isNone,
+        bool isExcluded)
+    {
+        if (IsNone || isNone)
         {
-            Checks.Fail("A query was given a tag that wasn't registered."u8);
+            Checks.Fail("A query was given a component or tag that wasn't registered, or the query wasn't made by a world."u8);
             return this;
         }
 
-        return new EntityQuery(Mask, ExcludedMask | tag.Bit);
-    }
-
-    internal bool Matches(ulong mask)
-    {
-        return (mask & Mask) == Mask && (mask & ExcludedMask) == 0;
+        World.ChangeQuery(_index, index, isExcluded);
+        return this;
     }
 }

@@ -4,16 +4,18 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public struct EntityTableIterator
+public struct EntityQueryIterator
 {
     private readonly WorldState* _world;
-    private readonly EntityQuery _query;
+    private readonly int _query;
+    private int _position;
     private int _table;
 
-    internal EntityTableIterator(WorldState* world, EntityQuery query)
+    internal EntityQueryIterator(WorldState* world, int query)
     {
         _world = world;
         _query = query;
+        _position = -1;
         _table = -1;
     }
 
@@ -28,7 +30,7 @@ public struct EntityTableIterator
 
         unsafe
         {
-            _table = _world->FindTable(_query, _table + 1);
+            _table = _world->FindTableOfQuery(_query, ref _position);
         }
 
         return _table >= 0;

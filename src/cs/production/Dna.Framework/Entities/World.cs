@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public readonly struct World
 {
-    public const int MaximumComponentCount = 64;
+    public const int MaximumComponentCount = 256;
 
     private readonly MemoryAllocator _allocator;
     private readonly WorldState* _state;
@@ -182,30 +182,20 @@ public readonly struct World
         return State.Remove(entity, component);
     }
 
-    public EntityQuery Query<T>(EntityComponent<T> component)
-        where T : unmanaged
+    public EntityQuery CreateQuery()
     {
-        return default(EntityQuery).With(component);
-    }
+        if (!CheckAlive())
+        {
+            return default;
+        }
 
-    public EntityQuery Query(EntityTag tag)
-    {
-        return default(EntityQuery).With(tag);
-    }
-
-    public int CountOf(in EntityQuery query)
-    {
-        return State.CountOf(query);
-    }
-
-    public EntityTables GetTables(in EntityQuery query)
-    {
-        return CheckAlive() ? new EntityTables(_state, query) : default;
+        var index = State.CreateQuery();
+        return index < 0 ? default : new EntityQuery(_state, index);
     }
 
     public Job Schedule<TJob>(
         in TJob job,
-        in EntityQuery query,
+        EntityQuery query,
         int batchSize,
         Job after = default)
         where TJob : unmanaged, IEntityJob

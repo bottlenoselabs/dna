@@ -47,7 +47,7 @@ var place = world.RegisterComponent<PlanetPlace>();
 var grazer = world.RegisterComponent<PlanetGrazer>();
 ```
 
-A world can have at most `World.MaximumComponentCount`, 64, components and [tags](#tags) together. Each registration is a new component of that world, even of a struct that's registered already.
+A world can have at most `World.MaximumComponentCount`, 256, components and [tags](#tags) together. Each registration is a new component of that world, even of a struct that's registered already.
 
 ## Tags
 
@@ -61,7 +61,7 @@ world.Has(entity, hungry);
 world.Remove(entity, hungry);
 ```
 
-`Add` and `Remove` return whether they changed anything, and they move the entity to another table, as `Set` and `Remove` do for components. A table has no column for a tag, so a tag takes no memory for each entity. Queries find or leave out entities with a tag, as they do for components: `world.Query(place).With(hungry)`, or `.Without(hungry)`.
+`Add` and `Remove` return whether they changed anything, and they move the entity to another table, as `Set` and `Remove` do for components. A table has no column for a tag, so a tag takes no memory for each entity. Queries find or leave out entities with a tag, as they do for components: `.With(hungry)`, or `.Without(hungry)`.
 
 ## Making and changing entities
 
@@ -90,11 +90,14 @@ world.DestroyEntity(entity);
 
 ## Queries
 
-A query names the components that entities must have, with `With`, and those they mustn't, with `Without`. `GetTables` goes through every table that matches. An `EntityTable` has a span for each of its components, and one of its entities, all in the same order:
+A query names the components that entities must have, with `With`, and those they mustn't, with `Without`. Make each query once, when you register the components, and keep it: the world keeps the tables that it matches, and adds each new table that does, so going through a query doesn't search for them. A `foreach` over a query goes through its tables that have entities. An `EntityTable` has a span for each of its components, and one of its entities, all in the same order:
 
 ```csharp
-var query = world.Query(place).With(grazer);
-foreach (var table in world.GetTables(query))
+var grazers = world.CreateQuery().With(place).With(grazer);
+```
+
+```csharp
+foreach (var table in grazers)
 {
     foreach (ref readonly var placeOfGrazer in table.GetSpan(place))
     {
@@ -103,7 +106,7 @@ foreach (var table in world.GetTables(query))
 }
 ```
 
-`world.Query(place).Without(grazer)` would find the entities with a place that aren't grazers. `world.CountOf(query)` counts the entities a query finds. Don't make or destroy entities, or add or remove components, while going through a query's tables: note what to change, and change it after, as the Planet game does with the grazers that die and have young.
+`world.CreateQuery().With(place).Without(grazer)` would find the entities with a place that aren't grazers. `Count` counts the entities a query finds. An `EntityQuery` is a handle to the query that its world keeps until the world is destroyed, so copying it gives the same query, and `With` and `Without` change it, and return it. Don't make or destroy entities, or add or remove components, while going through a query's tables: note what to change, and change it after, as the Planet game does with the grazers that die and have young.
 
 ## Jobs on entities
 
@@ -141,10 +144,10 @@ var grazingStep = new GrazingStep
     Grazer = grazer,
     FoodOfEach = foodOfEach
 };
-world.Schedule(grazingStep, query, batchSize: 256, after: plantsJob).Wait();
+world.Schedule(grazingStep, grazers, batchSize: 256, after: plantsJob).Wait();
 ```
 
-The job is a [job](11-jobs.md#what-a-job-holds) like any other: unmanaged, copied when it's scheduled, and each row written only by its own batch. `Schedule` returns a `Job` that's done when every table's batches are, and `after:` when no entity has the components. While it runs, making or destroying entities, or adding or removing components, is a failed check: wait for it first.
+The job is a [job](11-jobs.md#what-a-job-holds) like any other: unmanaged, copied when it's scheduled, and each row written only by its own batch. `Schedule` returns a `Job` that's done when every table's batches are, and `after:` when no entity has the components. While it runs, making or destroying entities, adding or removing components, or changing a query, is a failed check: wait for it first.
 
 ## Memory
 
