@@ -4,18 +4,18 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public struct EntityChunkIterator
+public struct EntityTableIterator
 {
     private readonly EntityQuery _query;
     private int _table;
 
-    internal EntityChunkIterator(EntityQuery query)
+    internal EntityTableIterator(EntityQuery query)
     {
         _query = query;
         _table = -1;
     }
 
-    public readonly EntityChunk Current => new(_table);
+    public readonly EntityTable Current => new(_table);
 
     public bool MoveNext()
     {

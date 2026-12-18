@@ -109,10 +109,10 @@ public sealed unsafe class EntitiesTests : IDisposable
         var query = Entities.Query(_position).With(_speed);
 
         var found = new List<int>();
-        foreach (var chunk in Entities.GetChunks(query))
+        foreach (var table in Entities.GetTables(query))
         {
-            Assert.Equal(chunk.Count, chunk.GetEntities().Length);
-            foreach (var position in chunk.GetSpan(_position))
+            Assert.Equal(table.Count, table.GetEntities().Length);
+            foreach (var position in table.GetSpan(_position))
             {
                 found.Add(position.X);
             }
@@ -131,9 +131,9 @@ public sealed unsafe class EntitiesTests : IDisposable
         var query = Entities.Query(_speed).Without(_position);
 
         var found = new List<int>();
-        foreach (var chunk in Entities.GetChunks(query))
+        foreach (var table in Entities.GetTables(query))
         {
-            foreach (var speed in chunk.GetSpan(_speed))
+            foreach (var speed in table.GetSpan(_speed))
             {
                 found.Add(speed.Value);
             }

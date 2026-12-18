@@ -62,24 +62,24 @@ Entities.Destroy(entity);
 
 ## Queries
 
-A query names the components that entities must have, with `With`, and those they mustn't, with `Without`. `GetChunks` goes through every table that matches, each a chunk with a span for each component and the entities themselves:
+A query names the components that entities must have, with `With`, and those they mustn't, with `Without`. `GetTables` goes through every table that matches. An `EntityTable` has a span for each of its components, and one of its entities, all in the same order:
 
 ```csharp
 var query = Entities.Query(place).With(grazer);
-foreach (var chunk in Entities.GetChunks(query))
+foreach (var table in Entities.GetTables(query))
 {
-    foreach (ref readonly var placeOfGrazer in chunk.GetSpan(place))
+    foreach (ref readonly var placeOfGrazer in table.GetSpan(place))
     {
         counts[placeOfGrazer.Cell]++;
     }
 }
 ```
 
-`Entities.Query(place).Without(grazer)` would find the entities with a place that aren't grazers. `Entities.CountOf(query)` counts the entities a query finds. Don't make or destroy entities, or add or remove components, while going through a query's chunks: note what to change, and change it after, as the Planet game does with the grazers that die and have young.
+`Entities.Query(place).Without(grazer)` would find the entities with a place that aren't grazers. `Entities.CountOf(query)` counts the entities a query finds. Don't make or destroy entities, or add or remove components, while going through a query's tables: note what to change, and change it after, as the Planet game does with the grazers that die and have young.
 
 ## Jobs on entities
 
-An `IEntityJob` runs on part of a chunk, the rows from `start` up to `end`. `Entities.Schedule` splits each table into batches and gives them to the [workers](11-jobs.md):
+An `IEntityJob` runs on part of a table, the rows from `start` up to `end`. `Entities.Schedule` splits each table into batches and gives them to the [workers](11-jobs.md):
 
 ```csharp
 internal readonly struct GrazingStep : IEntityJob
@@ -91,12 +91,12 @@ internal readonly struct GrazingStep : IEntityJob
     public ArrayFixed<int> FoodOfEach { get; init; }
 
     public void Execute(
-        in EntityChunk chunk,
+        in EntityTable table,
         int start,
         int end)
     {
-        ReadOnlySpan<PlanetPlace> places = chunk.GetSpan(Place);
-        var grazers = chunk.GetSpan(Grazer);
+        ReadOnlySpan<PlanetPlace> places = table.GetSpan(Place);
+        var grazers = table.GetSpan(Grazer);
         ReadOnlySpan<int> foodOfEach = FoodOfEach.AsSpan();
         for (var row = start; row < end; row++)
         {

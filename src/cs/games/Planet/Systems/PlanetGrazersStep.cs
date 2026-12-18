@@ -26,12 +26,12 @@ internal readonly struct PlanetGrazersStep : IEntityJob
     public int Day { get; init; }
 
     public void Execute(
-        in EntityChunk chunk,
+        in EntityTable table,
         int start,
         int end)
     {
-        var places = chunk.GetSpan(Place);
-        var grazers = chunk.GetSpan(Grazer);
+        var places = table.GetSpan(Place);
+        var grazers = table.GetSpan(Grazer);
         ReadOnlySpan<float> heights = Heights.AsSpan();
         ReadOnlySpan<float> seaLevelTemperatures = SeaLevelTemperatures.AsSpan();
         ReadOnlySpan<int> foodOfEach = FoodOfEach.AsSpan();

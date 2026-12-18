@@ -3,11 +3,26 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal struct EntityTable
+[PublicAPI]
+public readonly struct EntityTable
 {
-    public ulong Mask;
-    public int Count;
-    public int Capacity;
-    public MemoryBlock EntityBlock;
-    public MemoryBlock Columns;
+    private readonly int _index;
+
+    internal EntityTable(int index)
+    {
+        _index = index;
+    }
+
+    public int Count => Entities.GetRowCount(_index);
+
+    public ReadOnlySpan<Entity> GetEntities()
+    {
+        return Entities.GetEntitiesOfTable(_index);
+    }
+
+    public Span<T> GetSpan<T>(EntityComponent<T> component)
+        where T : unmanaged
+    {
+        return Entities.GetColumnOfTable(_index, component);
+    }
 }

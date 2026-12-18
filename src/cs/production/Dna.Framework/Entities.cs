@@ -14,7 +14,7 @@ public static class Entities
 
     private static MemoryAllocator _allocator;
     private static ArrayDynamic<EntityRecord> _records;
-    private static ArrayDynamic<EntityTable> _tables;
+    private static ArrayDynamic<EntityTableState> _tables;
     private static ArrayDynamic<int> _componentSizes;
     private static int _firstFree;
     private static int _count;
@@ -41,7 +41,7 @@ public static class Entities
 
         _allocator = Memory.CreateAllocator(Memory.EntitiesBudget, "Entities"u8);
         _records = ArrayDynamic.Create<EntityRecord>(_allocator, FirstRecordCapacity);
-        _tables = ArrayDynamic.Create<EntityTable>(_allocator, FirstTableCapacity);
+        _tables = ArrayDynamic.Create<EntityTableState>(_allocator, FirstTableCapacity);
         _componentSizes = ArrayDynamic.Create<int>(_allocator, MaximumComponentCount);
         _firstFree = 0;
         _count = 0;
@@ -262,10 +262,10 @@ public static class Entities
         return count;
     }
 
-    public static EntityChunks GetChunks(in EntityQuery query)
+    public static EntityTables GetTables(in EntityQuery query)
     {
         _ = CheckInitialized();
-        return new EntityChunks(query);
+        return new EntityTables(query);
     }
 
     public static Job Schedule<TJob>(
@@ -349,7 +349,7 @@ public static class Entities
         ref var found = ref _tables[table];
         if ((found.Mask & component.Bit) == 0)
         {
-            Checks.Fail("A chunk of entities was asked for a component that they don't have: add it to the query."u8);
+            Checks.Fail("A table of entities was asked for a component that they don't have: add it to the query."u8);
             return default;
         }
 
@@ -465,7 +465,7 @@ public static class Entities
         }
 
         columns.Bytes.Clear();
-        var added = new EntityTable
+        var added = new EntityTableState
         {
             Mask = mask,
             Columns = columns
@@ -496,7 +496,7 @@ public static class Entities
         return row;
     }
 
-    private static bool Grow(ref EntityTable table)
+    private static bool Grow(ref EntityTableState table)
     {
         var capacity = Math.Max(FirstRowCapacity, table.Capacity * 2);
         var entityBlock = _allocator.Reallocate(table.EntityBlock, capacity * sizeof(Entity));
@@ -590,7 +590,7 @@ public static class Entities
     }
 
     private static ref MemoryBlock GetColumnBlock(
-        ref EntityTable table,
+        ref EntityTableState table,
         int component)
     {
         var column = BitOperations.PopCount(table.Mask & ((1UL << component) - 1));
@@ -598,14 +598,14 @@ public static class Entities
     }
 
     private static Span<T> GetColumn<T>(
-        ref EntityTable table,
+        ref EntityTableState table,
         int component)
         where T : unmanaged
     {
         return GetColumnBlock(ref table, component).AsSpan<T>()[..table.Count];
     }
 
-    private static void FreeTable(in EntityTable table)
+    private static void FreeTable(in EntityTableState table)
     {
         if (!table.Columns.IsEmpty)
         {

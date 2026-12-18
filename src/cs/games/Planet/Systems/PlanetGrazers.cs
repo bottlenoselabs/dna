@@ -105,9 +105,9 @@ internal struct PlanetGrazers
     {
         var count = 0;
         ReadOnlySpan<float> heights = _heights.AsSpan();
-        foreach (var chunk in Entities.GetChunks(Query))
+        foreach (var table in Entities.GetTables(Query))
         {
-            foreach (ref readonly var place in chunk.GetSpan(_place))
+            foreach (ref readonly var place in table.GetSpan(_place))
             {
                 if (count == places.Length)
                 {
@@ -127,9 +127,9 @@ internal struct PlanetGrazers
         if (Entities.IsInitialized)
         {
             _dying.Clear();
-            foreach (var chunk in Entities.GetChunks(Query))
+            foreach (var table in Entities.GetTables(Query))
             {
-                foreach (var entity in chunk.GetEntities())
+                foreach (var entity in table.GetEntities())
                 {
                     _ = _dying.Add(entity);
                 }
@@ -202,9 +202,9 @@ internal struct PlanetGrazers
     {
         var counts = _counts.AsSpan();
         counts.Clear();
-        foreach (var chunk in Entities.GetChunks(Entities.Query(_place)))
+        foreach (var table in Entities.GetTables(Entities.Query(_place)))
         {
-            foreach (ref readonly var place in chunk.GetSpan(_place))
+            foreach (ref readonly var place in table.GetSpan(_place))
             {
                 counts[place.Cell]++;
             }
@@ -215,10 +215,10 @@ internal struct PlanetGrazers
     {
         _dying.Clear();
         _parents.Clear();
-        foreach (var chunk in Entities.GetChunks(Query))
+        foreach (var table in Entities.GetTables(Query))
         {
-            var entities = chunk.GetEntities();
-            ReadOnlySpan<PlanetGrazer> grazers = chunk.GetSpan(_grazer);
+            var entities = table.GetEntities();
+            ReadOnlySpan<PlanetGrazer> grazers = table.GetSpan(_grazer);
             for (var row = 0; row < entities.Length; row++)
             {
                 if (grazers[row].Fate == PlanetFate.Dies)
@@ -313,9 +313,9 @@ internal struct PlanetGrazers
     {
         _count = 0;
         _carbon = 0;
-        foreach (var chunk in Entities.GetChunks(Query))
+        foreach (var table in Entities.GetTables(Query))
         {
-            foreach (ref readonly var grazer in chunk.GetSpan(_grazer))
+            foreach (ref readonly var grazer in table.GetSpan(_grazer))
             {
                 _count++;
                 _carbon += grazer.Carbon;

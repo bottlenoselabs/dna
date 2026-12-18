@@ -14,7 +14,7 @@ internal readonly struct EntityJobBatch<TJob> : IJobBatch
         int start,
         int end)
     {
-        Job.Execute(new EntityChunk(Table), start, end);
+        Job.Execute(new EntityTable(Table), start, end);
         Entities.FinishBatch();
     }
 }

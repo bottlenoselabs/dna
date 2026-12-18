@@ -7,7 +7,7 @@ namespace bottlenoselabs.Dna.Framework;
 public interface IEntityJob
 {
     void Execute(
-        in EntityChunk chunk,
+        in EntityTable table,
         int start,
         int end);
 }

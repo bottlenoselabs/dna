@@ -10,12 +10,12 @@ internal readonly struct MovingJob : IEntityJob
     public EntityComponent<TestSpeed> Speed { get; init; }
 
     public void Execute(
-        in EntityChunk chunk,
+        in EntityTable table,
         int start,
         int end)
     {
-        var positions = chunk.GetSpan(Position);
-        ReadOnlySpan<TestSpeed> speeds = chunk.GetSpan(Speed);
+        var positions = table.GetSpan(Position);
+        ReadOnlySpan<TestSpeed> speeds = table.GetSpan(Speed);
         for (var row = start; row < end; row++)
         {
             positions[row].X += speeds[row].Value;

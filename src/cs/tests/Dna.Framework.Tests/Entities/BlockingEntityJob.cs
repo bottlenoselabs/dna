@@ -8,7 +8,7 @@ internal readonly unsafe struct BlockingEntityJob : IEntityJob
     public int* IsReleased { get; init; }
 
     public void Execute(
-        in EntityChunk chunk,
+        in EntityTable table,
         int start,
         int end)
     {
