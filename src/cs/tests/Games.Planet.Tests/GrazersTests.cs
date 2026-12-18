@@ -98,12 +98,13 @@ public sealed class GrazersTests : IDisposable
             StepADay(ref planet);
         }
 
-        var places = new Vector4[planet.GrazerCount];
-        var count = planet.WriteGrazers(places, out var firstHungry);
+        var places = new Vector4[planet.GrazerCount + planet.HunterCount];
+        var count = planet.WriteAnimals(places, out var firstHungry, out var firstHunter);
 
-        Assert.Equal(planet.GrazerCount, count);
+        Assert.Equal(planet.GrazerCount + planet.HunterCount, count);
         Assert.InRange(planet.HungryGrazerCount, 1, planet.GrazerCount - 1);
-        Assert.Equal(count - planet.HungryGrazerCount, firstHungry);
+        Assert.Equal(planet.GrazerCount - planet.HungryGrazerCount, firstHungry);
+        Assert.Equal(planet.GrazerCount, firstHunter);
         planet.Destroy();
     }
 
@@ -134,7 +135,7 @@ public sealed class GrazersTests : IDisposable
     }
 
     [Fact]
-    public void GrazersArriveInHerdsAndTheirYoungJoinThem()
+    public void GrazersArriveInHerdsWhichTheirYoungJoinAndWhichSplitWhenTheyGrowLarge()
     {
         var planet = Planet.Create(1);
         while (!planet.HaveGrazersArrived)
@@ -164,9 +165,43 @@ public sealed class GrazersTests : IDisposable
         planet.Destroy();
 
         Assert.True(grazerCount > Grazers.FirstCount, $"{grazerCount} grazers.");
-        Assert.InRange(herdCount, 1, Grazers.HerdCount);
+        Assert.InRange(herdCount, Grazers.HerdCount + 1, grazerCount);
         Assert.Equal(grazerCount, inHerds);
         Assert.Equal(grazerCount, countedInHerds);
+    }
+
+    [Fact]
+    public void AHerdMigratesToLandWithPlantsAndNoGrazers()
+    {
+        var planet = Planet.Create(1);
+        while (!planet.HaveGrazersArrived)
+        {
+            StepADay(ref planet);
+        }
+
+        var world = planet.World;
+        foreach (var table in world.Query<Grazer>())
+        {
+            var entities = table.GetEntities();
+            for (var row = entities.Length - 1; row >= 0; row--)
+            {
+                entities[row].Destroy();
+            }
+        }
+
+        var days = 0;
+        while (world.Query<Grazer>().Count == 0 && days <= Grazers.DaysBetweenMigrations)
+        {
+            StepADay(ref planet);
+            days++;
+        }
+
+        var grazerCount = planet.GrazerCount;
+        var herdCount = planet.HerdCount;
+        planet.Destroy();
+
+        Assert.Equal(Grazers.MigratingCount, grazerCount);
+        Assert.Equal(1, herdCount);
     }
 
     [Fact]
@@ -179,7 +214,7 @@ public sealed class GrazersTests : IDisposable
         }
 
         var world = planet.World;
-        Assert.Equal(planet.GrazerCount + planet.HerdCount, world.Count);
+        Assert.Equal(planet.GrazerCount + planet.HunterCount + world.Query<Herd>().Count, world.Count);
         planet.Destroy();
 
         Assert.False(world.IsAlive);
@@ -205,9 +240,9 @@ public sealed class GrazersTests : IDisposable
 
     private static Vector4[] GetPlaces(in Planet planet)
     {
-        var places = new Vector4[planet.GrazerCount + 1];
-        var count = planet.WriteGrazers(places, out _);
-        return places[..count];
+        var places = new Vector4[planet.GrazerCount + planet.HunterCount + 1];
+        _ = planet.WriteAnimals(places, out _, out var firstHunter);
+        return places[..firstHunter];
     }
 
     private static void StepADay(ref Planet planet)

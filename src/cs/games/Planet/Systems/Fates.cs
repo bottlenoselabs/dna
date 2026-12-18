@@ -6,11 +6,15 @@ namespace bottlenoselabs.Dna.Games.Planet;
 internal struct Fates : ISystem
 {
     private readonly EntityQuery _grazers;
+    private readonly EntityQuery _herds;
+    private readonly ArrayDynamic<Vector3> _middles;
     private uint _seedCount;
 
     public Fates(World world)
     {
         _grazers = world.Query<Place, Grazer>().With<ChildOf>();
+        _herds = world.Query<Herd>();
+        _middles = ArrayDynamic.Create<Vector3>(Memory.Allocator);
         _seedCount = 0;
     }
 
@@ -37,14 +41,85 @@ internal struct Fates : ISystem
         }
 
         ref var totals = ref world.Get<GrazerTotals>();
-        if (!totals.HaveArrived && world.Get<Day>().FractionOfOxygen >= Grazers.OxygenToArrive)
+        ref readonly var day = ref world.Get<Day>();
+        if (!totals.HaveArrived && day.FractionOfOxygen >= Grazers.OxygenToArrive)
         {
             totals.HaveArrived = Arrive(world);
+        }
+        else if (totals.HaveArrived && day.Number % Grazers.DaysBetweenMigrations == 0)
+        {
+            Migrate(world);
         }
     }
 
     public readonly void Destroy()
     {
+        _middles.Destroy();
+    }
+
+    private void Migrate(World world)
+    {
+        _middles.Clear();
+        foreach (var table in _herds)
+        {
+            foreach (ref readonly var herd in table.GetSpan<Herd>())
+            {
+                _ = _middles.Add(Grid.GetCenter(herd.Middle));
+            }
+        }
+
+        ref readonly var surface = ref world.Get<Surface>();
+        var plants = surface.PlantCarbon;
+        var best = -1;
+        var most = Grazers.CarbonToMigrateTo;
+        for (var cell = 0; cell < Grid.CellCount; cell++)
+        {
+            if (plants[cell] <= most || surface.Heights[cell] == 0 || IsNearAHerd(Grid.GetCenter(cell)))
+            {
+                continue;
+            }
+
+            best = cell;
+            most = plants[cell];
+        }
+
+        if (best < 0)
+        {
+            return;
+        }
+
+        var migrating = new Herd
+        {
+            Middle = best
+        };
+        var migrated = world.CreateEntity().Set(migrating);
+        ref readonly var neighbors = ref surface.Neighbors.AsSpan()[best];
+        Span<int> cells = [best, neighbors.Left, neighbors.Right, neighbors.Below, neighbors.Above];
+        for (var index = 0; index < Grazers.MigratingCount; index++)
+        {
+            var cell = cells[index % cells.Length];
+            if (surface.Heights[cell] == 0)
+            {
+                cell = best;
+            }
+
+            plants[cell] -= Grazers.CarbonOfAGrazer;
+            surface.PlantCover[cell] = Plants.GetCover(plants[cell], surface.Shares[cell]);
+            Add(world, cell, Grazers.CarbonOfAGrazer, migrated);
+        }
+    }
+
+    private readonly bool IsNearAHerd(Vector3 center)
+    {
+        foreach (ref readonly var middle in _middles.AsSpan())
+        {
+            if (Vector3.DistanceSquared(center, middle) < Grazers.FarthestFromHerd * Grazers.FarthestFromHerd)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private bool Arrive(World world)
@@ -88,7 +163,11 @@ internal struct Fates : ISystem
             if (index % grazersPerHerd == 0)
             {
                 var middle = Math.Min(index + (grazersPerHerd / 2), arrived - 1);
-                herd = world.CreateEntity().Set(new Herd { Home = cells[middle] });
+                var arriving = new Herd
+                {
+                    Middle = cells[middle]
+                };
+                herd = world.CreateEntity().Set(arriving);
             }
 
             var cell = cells[index];

@@ -41,7 +41,7 @@ internal readonly struct GrazersStep : IEntityJob
                 continue;
             }
 
-            MoveTowardFood(surface, ref place, herds[row].Get<Herd>().Home, grazer.Seed ^ (uint)day.Number, food);
+            MoveTowardFood(surface, ref place, herds[row].Get<Herd>().Middle, grazer.Seed ^ (uint)day.Number, food);
             var isHungry = grazer.Gained < 0;
             if (isHungry && !entity.Has<Hungry>())
             {
@@ -54,29 +54,29 @@ internal readonly struct GrazersStep : IEntityJob
         }
     }
 
-    private static void MoveTowardHome(
+    private static void MoveTowardHerd(
         in Surface surface,
         in Neighbors neighbors,
-        int home,
+        int middle,
         ref int best)
     {
-        var homeCenter = Grid.GetCenter(home);
-        var nearest = Vector3.DistanceSquared(Grid.GetCenter(best), homeCenter);
-        if (nearest <= Grazers.FarthestFromHome * Grazers.FarthestFromHome)
+        var middleCenter = Grid.GetCenter(middle);
+        var nearest = Vector3.DistanceSquared(Grid.GetCenter(best), middleCenter);
+        if (nearest <= Grazers.FarthestFromHerd * Grazers.FarthestFromHerd)
         {
             return;
         }
 
-        FindNearerHome(surface, neighbors.Left, homeCenter, ref best, ref nearest);
-        FindNearerHome(surface, neighbors.Right, homeCenter, ref best, ref nearest);
-        FindNearerHome(surface, neighbors.Below, homeCenter, ref best, ref nearest);
-        FindNearerHome(surface, neighbors.Above, homeCenter, ref best, ref nearest);
+        FindNearerHerd(surface, neighbors.Left, middleCenter, ref best, ref nearest);
+        FindNearerHerd(surface, neighbors.Right, middleCenter, ref best, ref nearest);
+        FindNearerHerd(surface, neighbors.Below, middleCenter, ref best, ref nearest);
+        FindNearerHerd(surface, neighbors.Above, middleCenter, ref best, ref nearest);
     }
 
-    private static void FindNearerHome(
+    private static void FindNearerHerd(
         in Surface surface,
         int cell,
-        Vector3 homeCenter,
+        Vector3 middleCenter,
         ref int best,
         ref float nearest)
     {
@@ -85,7 +85,7 @@ internal readonly struct GrazersStep : IEntityJob
             return;
         }
 
-        var distance = Vector3.DistanceSquared(Grid.GetCenter(cell), homeCenter);
+        var distance = Vector3.DistanceSquared(Grid.GetCenter(cell), middleCenter);
         if (distance < nearest)
         {
             best = cell;
@@ -96,7 +96,7 @@ internal readonly struct GrazersStep : IEntityJob
     private void MoveTowardFood(
         in Surface surface,
         ref Place place,
-        int home,
+        int middle,
         uint seed,
         int food)
     {
@@ -115,7 +115,7 @@ internal readonly struct GrazersStep : IEntityJob
         FindMoreFood(surface, neighbors.Above, ref best, ref mostFood);
         if (best == place.Cell)
         {
-            MoveTowardHome(surface, neighbors, home, ref best);
+            MoveTowardHerd(surface, neighbors, middle, ref best);
         }
         if (best != place.Cell)
         {

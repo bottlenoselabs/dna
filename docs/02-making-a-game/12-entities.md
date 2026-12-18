@@ -94,7 +94,7 @@ entity.Remove<Hungry>();
 A relationship ties an entity to another, its target, such as a grazer to its herd. It's an empty struct, like a tag, that's added with a target. DNA has `ChildOf`, and a game can make its own:
 
 ```csharp
-var herd = world.CreateEntity().Set(new Herd { Home = cell });
+var herd = world.CreateEntity().Set(new Herd { Middle = cell });
 var grazer = world.CreateEntity().Set(place).Set(body).Add<ChildOf>(herd);
 
 var itsHerd = grazer.GetTarget<ChildOf>();

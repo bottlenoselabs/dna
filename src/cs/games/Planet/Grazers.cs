@@ -18,7 +18,11 @@ internal static class Grazers
     public const int DaysToLive = 3 * Climate.DaysPerYear;
     public const int FirstCount = 100;
     public const int HerdCount = 5;
-    public const float FarthestFromHome = 0.5f;
+    public const int LargestHerd = 300;
+    public const int DaysBetweenMigrations = 90;
+    public const int MigratingCount = 20;
+    public const int CarbonToMigrateTo = 4 * CarbonToHaveYoung;
+    public const float FarthestFromHerd = 0.5f;
     public const float ChanceToMove = 0.5f;
     public const float MoreFoodToMove = 1.2f;
 
@@ -35,13 +39,16 @@ internal static class Grazers
     public static int WritePlaces(
         World world,
         Span<Vector4> places,
-        out int firstHungry)
+        out int firstHungry,
+        out int firstHunter)
     {
         var grazers = world.Query<Place, Grazer>();
         var count = 0;
         WritePlaces(world, grazers.Without<Hungry>(), places, ref count);
         firstHungry = count;
         WritePlaces(world, grazers.With<Hungry>(), places, ref count);
+        firstHunter = count;
+        WritePlaces(world, world.Query<Place, Hunter>(), places, ref count);
         return count;
     }
 

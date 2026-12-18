@@ -31,47 +31,119 @@ internal readonly struct Counting : ISystem
         }
 
         totals.HungryCount = _hungryGrazers.Count;
-        totals.HerdCount = CountHerds();
+        totals.HerdCount = CountHerds(world, out totals.LargestHerdCount);
     }
 
     public void Destroy()
     {
     }
 
-    private readonly int CountHerds()
+    private static Vector3 GetAcross(Vector3 direction)
+    {
+        var across = Vector3.Cross(direction, Vector3.UnitY);
+        return across.LengthSquared() > 0.01f ? across : Vector3.Cross(direction, Vector3.UnitX);
+    }
+
+    private readonly void Split()
+    {
+        foreach (var table in _grazers.With<ChildOf>())
+        {
+            var entities = table.GetEntities();
+            var herds = table.GetTargets<ChildOf>();
+            ReadOnlySpan<Place> places = table.GetSpan<Place>();
+            for (var row = 0; row < entities.Length; row++)
+            {
+                ref readonly var herd = ref herds[row].Get<Herd>();
+                if (herd.Splitting.IsNone)
+                {
+                    continue;
+                }
+
+                var middle = Vector3.Normalize(herd.Direction);
+                if (Vector3.Dot(places[row].Direction - middle, GetAcross(middle)) > 0)
+                {
+                    _ = entities[row].Add<ChildOf>(herd.Splitting);
+                }
+            }
+        }
+    }
+
+    private readonly int CountHerds(
+        World world,
+        out int largestCount)
     {
         foreach (var table in _herds)
         {
             foreach (ref var herd in table.GetSpan<Herd>())
             {
                 herd.Count = 0;
+                herd.Direction = Vector3.Zero;
+                herd.Nearest = float.MaxValue;
+                herd.Splitting = default;
             }
         }
 
         foreach (var table in _grazers.With<ChildOf>())
         {
-            foreach (var herd in table.GetTargets<ChildOf>())
+            var herds = table.GetTargets<ChildOf>();
+            ReadOnlySpan<Place> places = table.GetSpan<Place>();
+            for (var row = 0; row < herds.Length; row++)
             {
-                herd.Get<Herd>().Count++;
+                ref var herd = ref herds[row].Get<Herd>();
+                herd.Count++;
+                herd.Direction += places[row].Direction;
+            }
+        }
+
+        foreach (var table in _grazers.With<ChildOf>())
+        {
+            var herds = table.GetTargets<ChildOf>();
+            ReadOnlySpan<Place> places = table.GetSpan<Place>();
+            for (var row = 0; row < herds.Length; row++)
+            {
+                ref var herd = ref herds[row].Get<Herd>();
+                var distance = Vector3.DistanceSquared(Vector3.Normalize(herd.Direction), places[row].Direction);
+                if (distance < herd.Nearest)
+                {
+                    herd.Nearest = distance;
+                    herd.Middle = places[row].Cell;
+                }
             }
         }
 
         var herdCount = 0;
+        var isSplitting = false;
+        largestCount = 0;
         foreach (var table in _herds)
         {
             var herds = table.GetEntities();
-            ReadOnlySpan<Herd> counts = table.GetSpan<Herd>();
+            var found = table.GetSpan<Herd>();
             for (var row = 0; row < herds.Length; row++)
             {
-                if (counts[row].Count == 0)
+                ref var herd = ref found[row];
+                if (herd.Count == 0)
                 {
                     herds[row].Destroy();
+                    continue;
                 }
-                else
+
+                herdCount++;
+                largestCount = Math.Max(largestCount, herd.Count);
+                if (herd.Count > Grazers.LargestHerd)
                 {
-                    herdCount++;
+                    var split = new Herd
+                    {
+                        Middle = herd.Middle
+                    };
+                    herd.Splitting = world.CreateEntity().Set(split);
+                    isSplitting = true;
                 }
             }
+        }
+
+        if (isSplitting)
+        {
+            Split();
         }
 
         return herdCount;

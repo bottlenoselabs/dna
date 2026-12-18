@@ -5,6 +5,9 @@ namespace bottlenoselabs.Dna.Games.Planet;
 
 internal struct Herd
 {
-    public int Home;
     public int Count;
+    public int Middle;
+    public Vector3 Direction;
+    public float Nearest;
+    public Entity Splitting;
 }
