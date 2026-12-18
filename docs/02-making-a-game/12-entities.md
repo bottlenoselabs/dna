@@ -89,6 +89,37 @@ entity.Remove<Hungry>();
 
 `Add` and `Remove` move the entity to another table, as `Set` and `Remove` do for components. A table has no column for a tag, so a tag takes no memory for each entity. A struct is a tag or a component, from the first time it's used: setting a tag, or adding a component without a value, is a failed check.
 
+## Relationships
+
+A relationship ties an entity to another, its target, such as a grazer to its herd. It's an empty struct, like a tag, that's added with a target. DNA has `ChildOf`, and a game can make its own:
+
+```csharp
+var herd = world.CreateEntity().Set(new Herd { Home = cell });
+var grazer = world.CreateEntity().Set(place).Set(body).Add<ChildOf>(herd);
+
+var itsHerd = grazer.GetTarget<ChildOf>();
+```
+
+- **`entity.Add<R>(target)`** adds the relationship, or gives it another target if the entity has it already: an entity has one target for each relationship. A target that was destroyed, is of another world, or is the entity itself, is a failed check.
+- **`entity.GetTarget<R>()`** gives the target, or no entity if it hasn't the relationship. `Has<R>()` and `Remove<R>()` work as they do for tags, and so do `With<R>()` and `Without<R>()` in queries.
+- **`table.GetTargets<R>()`** gives the target of each row, in a loop over a query or in a [job](#jobs-on-entities):
+
+```csharp
+foreach (var table in grazers.With<ChildOf>())
+{
+    foreach (var herd in table.GetTargets<ChildOf>())
+    {
+        herd.Get<Herd>().Count++;
+    }
+}
+```
+
+- **Destroying a target** destroys the entities that are its `ChildOf`, and theirs, and takes other relationships to it away from the entities that have them.
+
+As with components, a struct is a relationship from its first use with a target, and using it as a component or a tag after that is a failed check.
+
+The target is kept in a column, as a component's value is, so the children of every herd are in the same table, rather than a table for each herd as in Flecs. A query can't ask for the children of one target: go through the targets instead. The world counts how many entities have each entity as a target, so destroying an entity that's no one's target costs no more than before.
+
 ## Queries
 
 A query names the components and tags that entities must have, and those they mustn't:

@@ -10,7 +10,7 @@ internal struct Fates : ISystem
 
     public Fates(World world)
     {
-        _grazers = world.Query<Place, Grazer>();
+        _grazers = world.Query<Place, Grazer>().With<ChildOf>();
         _seedCount = 0;
     }
 
@@ -19,6 +19,7 @@ internal struct Fates : ISystem
         foreach (var table in _grazers)
         {
             ReadOnlySpan<Place> places = table.GetSpan<Place>();
+            var herds = table.GetTargets<ChildOf>();
             var grazers = table.GetSpan<Grazer>();
             for (var row = 0; row < grazers.Length; row++)
             {
@@ -31,7 +32,7 @@ internal struct Fates : ISystem
                 var carbonOfYoung = grazer.Carbon / 2;
                 grazer.Carbon -= carbonOfYoung;
                 grazer.Fate = Fate.Lives;
-                Add(world, places[row].Cell, carbonOfYoung);
+                Add(world, places[row].Cell, carbonOfYoung, herds[row]);
             }
         }
 
@@ -61,6 +62,7 @@ internal struct Fates : ISystem
         }
 
         var cellsBetween = Math.Max(cellsWithFood / Grazers.FirstCount, 1);
+        Span<int> cells = stackalloc int[Grazers.FirstCount];
         var seen = 0;
         var arrived = 0;
         for (var cell = 0; cell < Grid.CellCount && arrived < Grazers.FirstCount; cell++)
@@ -72,13 +74,27 @@ internal struct Fates : ISystem
 
             if (seen % cellsBetween == 0)
             {
-                plants[cell] -= Grazers.CarbonOfAGrazer;
-                cover[cell] = Plants.GetCover(plants[cell], surface.Shares[cell]);
-                Add(world, cell, Grazers.CarbonOfAGrazer);
+                cells[arrived] = cell;
                 arrived++;
             }
 
             seen++;
+        }
+
+        const int grazersPerHerd = Grazers.FirstCount / Grazers.HerdCount;
+        var herd = default(Entity);
+        for (var index = 0; index < arrived; index++)
+        {
+            if (index % grazersPerHerd == 0)
+            {
+                var middle = Math.Min(index + (grazersPerHerd / 2), arrived - 1);
+                herd = world.CreateEntity().Set(new Herd { Home = cells[middle] });
+            }
+
+            var cell = cells[index];
+            plants[cell] -= Grazers.CarbonOfAGrazer;
+            cover[cell] = Plants.GetCover(plants[cell], surface.Shares[cell]);
+            Add(world, cell, Grazers.CarbonOfAGrazer, herd);
         }
 
         return arrived > 0;
@@ -87,7 +103,8 @@ internal struct Fates : ISystem
     private void Add(
         World world,
         int cell,
-        int carbon)
+        int carbon,
+        Entity herd)
     {
         _seedCount++;
         var seed = Noise.Mix(_seedCount);
@@ -101,6 +118,6 @@ internal struct Fates : ISystem
             Carbon = carbon,
             Seed = seed
         };
-        _ = world.CreateEntity().Set(place).Set(grazer);
+        _ = world.CreateEntity().Set(place).Set(grazer).Add<ChildOf>(herd);
     }
 }

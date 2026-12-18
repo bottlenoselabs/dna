@@ -7,14 +7,18 @@ internal static class EntityComponents
 {
     private const int Unknown = 0;
     private const int TagSize = 1;
+    private const int RelationshipCode = -1;
 
     private static EntityComponentSizes _sizes;
     private static EntityMask _dataMask;
+    private static EntityMask _relationshipMask;
     private static int _count;
 
     public static int Count => Volatile.Read(ref _count);
 
     public static ref readonly EntityMask DataMask => ref _dataMask;
+
+    public static ref readonly EntityMask RelationshipMask => ref _relationshipMask;
 
     public static int Add()
     {
@@ -31,19 +35,30 @@ internal static class EntityComponents
 
     public static int GetSize(int index)
     {
-        return _sizes[index] - 1;
+        var encodedSize = _sizes[index];
+        return encodedSize == RelationshipCode ? sizeof(Entity) : encodedSize - 1;
+    }
+
+    public static bool IsRelationship(int index)
+    {
+        return index >= 0 && _sizes[index] == RelationshipCode;
     }
 
     public static bool CheckData(
         int index,
         int size)
     {
-        return Check(index, size + TagSize, "A tag was set with a value, as if it were a component: add it instead."u8);
+        return Check(index, size + TagSize, "A tag or a relationship was set or read as if it were a component: add it instead."u8);
     }
 
     public static bool CheckTag(int index)
     {
-        return Check(index, TagSize, "A component was added without a value, as if it were a tag: set it instead."u8);
+        return Check(index, TagSize, "A component or a relationship was added without a value or a target, as if it were a tag."u8);
+    }
+
+    public static bool CheckRelationship(int index)
+    {
+        return Check(index, RelationshipCode, "A component or a tag was added with a target, as if it were a relationship."u8);
     }
 
     private static bool Check(
@@ -59,6 +74,11 @@ internal static class EntityComponents
         var found = Interlocked.CompareExchange(ref _sizes[index], encodedSize, Unknown);
         if (found == Unknown)
         {
+            if (encodedSize == RelationshipCode)
+            {
+                _relationshipMask.AddAtomically(index);
+            }
+
             if (encodedSize != TagSize)
             {
                 _dataMask.AddAtomically(index);

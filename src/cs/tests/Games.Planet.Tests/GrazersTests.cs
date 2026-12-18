@@ -134,6 +134,42 @@ public sealed class GrazersTests : IDisposable
     }
 
     [Fact]
+    public void GrazersArriveInHerdsAndTheirYoungJoinThem()
+    {
+        var planet = Planet.Create(1);
+        while (!planet.HaveGrazersArrived)
+        {
+            StepADay(ref planet);
+        }
+
+        Assert.Equal(Grazers.HerdCount, planet.HerdCount);
+        for (var day = 0; day < 60; day++)
+        {
+            StepADay(ref planet);
+        }
+
+        var world = planet.World;
+        var grazerCount = planet.GrazerCount;
+        var herdCount = planet.HerdCount;
+        var inHerds = world.Query<Grazer>().With<ChildOf>().Count;
+        var countedInHerds = 0;
+        foreach (var table in world.Query<Herd>())
+        {
+            foreach (ref readonly var herd in table.GetSpan<Herd>())
+            {
+                countedInHerds += herd.Count;
+            }
+        }
+
+        planet.Destroy();
+
+        Assert.True(grazerCount > Grazers.FirstCount, $"{grazerCount} grazers.");
+        Assert.InRange(herdCount, 1, Grazers.HerdCount);
+        Assert.Equal(grazerCount, inHerds);
+        Assert.Equal(grazerCount, countedInHerds);
+    }
+
+    [Fact]
     public void DestroyingAPlanetDestroysTheWorldOfItsGrazers()
     {
         var planet = Planet.Create(1);
@@ -143,7 +179,7 @@ public sealed class GrazersTests : IDisposable
         }
 
         var world = planet.World;
-        Assert.Equal(planet.GrazerCount, world.Count);
+        Assert.Equal(planet.GrazerCount + planet.HerdCount, world.Count);
         planet.Destroy();
 
         Assert.False(world.IsAlive);

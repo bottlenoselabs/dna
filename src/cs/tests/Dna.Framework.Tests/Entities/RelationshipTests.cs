@@ -1,0 +1,181 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Framework.Tests;
+
+public sealed unsafe class RelationshipTests : IDisposable
+{
+    private readonly World _world;
+
+    public RelationshipTests()
+    {
+        LogMessages.Capture();
+        _world = World.Create("Relationships"u8);
+    }
+
+    public void Dispose()
+    {
+        _world.Destroy();
+        LogMessages.Release();
+    }
+
+    [Fact]
+    public void AnEntityHasTheTargetItWasGiven()
+    {
+        var parent = _world.CreateEntity();
+        var child = _world.CreateEntity().Add<ChildOf>(parent);
+
+        Assert.True(child.Has<ChildOf>());
+        Assert.Equal(parent, child.GetTarget<ChildOf>());
+        Assert.True(parent.GetTarget<ChildOf>().IsNone);
+    }
+
+    [Fact]
+    public void AnotherTargetTakesThePlaceOfTheFirst()
+    {
+        var first = _world.CreateEntity();
+        var second = _world.CreateEntity();
+        var child = _world.CreateEntity().Add<ChildOf>(first).Add<ChildOf>(second);
+
+        first.Destroy();
+
+        Assert.True(child.IsAlive);
+        Assert.Equal(second, child.GetTarget<ChildOf>());
+    }
+
+    [Fact]
+    public void RemovingARelationshipTakesItsTargetAway()
+    {
+        var parent = _world.CreateEntity();
+        var child = _world.CreateEntity().Add<ChildOf>(parent).Remove<ChildOf>();
+
+        parent.Destroy();
+
+        Assert.True(child.IsAlive);
+        Assert.False(child.Has<ChildOf>());
+        Assert.True(child.GetTarget<ChildOf>().IsNone);
+    }
+
+    [Fact]
+    public void DestroyingAParentDestroysItsChildrenAndTheirs()
+    {
+        var parent = _world.CreateEntity();
+        var child = _world.CreateEntity().Set(new TestSpeed { Value = 1 }).Add<ChildOf>(parent);
+        var grandchild = _world.CreateEntity().Add<ChildOf>(child);
+        var other = _world.CreateEntity().Set(new TestSpeed { Value = 2 });
+
+        parent.Destroy();
+
+        Assert.False(child.IsAlive);
+        Assert.False(grandchild.IsAlive);
+        Assert.True(other.IsAlive);
+        Assert.Equal(1, _world.Count);
+    }
+
+    [Fact]
+    public void DestroyingATargetTakesOtherRelationshipsToItAway()
+    {
+        var liked = _world.CreateEntity();
+        var liking = _world.CreateEntity().Add<TestLikes>(liked);
+
+        liked.Destroy();
+
+        Assert.True(liking.IsAlive);
+        Assert.False(liking.Has<TestLikes>());
+    }
+
+    [Fact]
+    public void EntitiesThatAreChildrenOfEachOtherAreDestroyedTogether()
+    {
+        var first = _world.CreateEntity();
+        var second = _world.CreateEntity().Add<ChildOf>(first);
+        _ = first.Add<ChildOf>(second);
+
+        first.Destroy();
+
+        Assert.False(first.IsAlive);
+        Assert.False(second.IsAlive);
+        Assert.Equal(0, _world.Count);
+    }
+
+    [Fact]
+    public void ATableGivesTheTargetsOfItsRows()
+    {
+        var first = _world.CreateEntity();
+        var second = _world.CreateEntity();
+        _ = _world.CreateEntity().Set(new TestSpeed { Value = 1 }).Add<ChildOf>(first);
+        _ = _world.CreateEntity().Set(new TestSpeed { Value = 2 }).Add<ChildOf>(second);
+        var targets = new List<Entity>();
+
+        foreach (var table in _world.Query<TestSpeed>().With<ChildOf>())
+        {
+            foreach (var target in table.GetTargets<ChildOf>())
+            {
+                targets.Add(target);
+            }
+        }
+
+        Assert.Equal([first, second], targets);
+    }
+
+    [Fact]
+    public void ARelationshipAddedWhileASystemRunsIsAddedAfterIt()
+    {
+        _world.Set(default(TestRecord));
+        var parent = _world.CreateEntity();
+        var child = _world.CreateEntity();
+        var adoptingSystem = new AdoptingSystem
+        {
+            Parent = parent,
+            Child = child
+        };
+        _world.AddSystem(adoptingSystem);
+
+        _world.Progress();
+
+        Assert.Equal(0, _world.Get<TestRecord>().CountDuringRun);
+        Assert.Equal(parent, child.GetTarget<ChildOf>());
+        parent.Destroy();
+        Assert.False(child.IsAlive);
+    }
+
+    [Fact]
+    public void AnEntityThatIsItsOwnTargetIsAProblem()
+    {
+        var entity = _world.CreateEntity();
+
+        _ = entity.Add<ChildOf>(entity);
+
+        Assert.False(entity.Has<ChildOf>());
+        Assert.Contains(LogMessages.Messages, static message => message.Contains("the entity itself", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AddingARelationshipWithoutATargetIsAProblem()
+    {
+        var target = _world.CreateEntity();
+        _ = _world.CreateEntity().Add<TestFollows>(target);
+        var entity = _world.CreateEntity();
+
+        _ = entity.Add<TestFollows>();
+
+        Assert.False(entity.Has<TestFollows>());
+        Assert.Contains(LogMessages.Messages, static message => message.Contains("without a value or a target", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void DestroyingEntitiesWithRelationshipsMakesNoGarbage()
+    {
+        var parent = _world.CreateEntity();
+        _ = _world.CreateEntity().Add<ChildOf>(parent);
+        parent.Destroy();
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        parent = _world.CreateEntity();
+        var child = _world.CreateEntity().Add<ChildOf>(parent);
+        _ = _world.CreateEntity().Add<ChildOf>(child);
+        parent.Destroy();
+
+        Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());
+    }
+}

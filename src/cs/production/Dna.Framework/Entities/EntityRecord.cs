@@ -9,4 +9,6 @@ internal struct EntityRecord
     public int Row;
     public uint Generation;
     public int NextFree;
+    public int SourceCount;
+    public bool IsDying;
 }

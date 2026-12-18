@@ -85,6 +85,8 @@ internal struct Planet
 
     public readonly int HungryGrazerCount => _world.Get<GrazerTotals>().HungryCount;
 
+    public readonly int HerdCount => _world.Get<GrazerTotals>().HerdCount;
+
     public readonly bool HaveGrazersArrived => _world.Get<GrazerTotals>().HaveArrived;
 
     public readonly long CarbonInAir => _carbon - _totals.CarbonInPlants - CarbonInGrazers;
