@@ -3,17 +3,8 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-[PublicAPI]
-public readonly struct EntityTag
+[InlineArray(World.MaximumComponentCount)]
+internal struct EntityComponentSizes
 {
-    private readonly int _number;
-
-    internal EntityTag(int index)
-    {
-        _number = index + 1;
-    }
-
-    public bool IsNone => _number == 0;
-
-    internal int Index => _number - 1;
+    private int _first;
 }

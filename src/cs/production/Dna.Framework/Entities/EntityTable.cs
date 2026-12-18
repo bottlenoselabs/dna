@@ -35,15 +35,15 @@ public readonly struct EntityTable
         return World.GetEntitiesOfTable(_index);
     }
 
-    public Span<T> GetSpan<T>(EntityComponent<T> component)
+    public Span<T> GetSpan<T>()
         where T : unmanaged
     {
-        return World.GetColumnOfTable(_index, component);
+        return World.GetColumnOfTable<T>(_index);
     }
 
-    public ref readonly T GetSingleton<T>(EntityComponent<T> component)
+    public ref readonly T GetSingleton<T>()
         where T : unmanaged
     {
-        return ref World.GetSingleton(component);
+        return ref World.GetSingleton<T>();
     }
 }

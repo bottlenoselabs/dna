@@ -10,9 +10,11 @@ Keeping the data apart from the code that uses it lets a game add a kind of thin
 
 Entities with the same set of components are kept together, in a table with a column for each component and a row for each entity, as in a spreadsheet. A system that goes through a table reads each column from start to end, which is the fastest way for the CPU to read memory, and [jobs](11-jobs.md) can split the rows among the CPU's cores. Giving an entity a component or taking one away moves it to the table of its new set of components, so it costs more than changing a component's values.
 
+DNA's ECS follows the API of [Flecs](https://www.flecs.dev/flecs/), where it suits C# without delegates, strings or garbage.
+
 ## Worlds
 
-A `World` holds entities, the components they can have and their tables. A game makes the worlds it needs, each with a name, and destroys each when it's done with it:
+A `World` holds entities, their tables, and the queries and [singletons](#singletons) that use them. A game makes the worlds it needs, each with a name, and destroys each when it's done with it:
 
 ```csharp
 var world = World.Create("Planet"u8);
@@ -20,13 +22,13 @@ var world = World.Create("Planet"u8);
 world.Destroy();
 ```
 
-The Planet game makes a world for each planet, and destroying the planet destroys its world. Worlds don't share anything: an entity, a component or a tag of one world means nothing in another, so two planets have their own grazers. Destroying a world destroys its entities with it.
+The Planet game makes a world for each planet, and destroying the planet destroys its world. Worlds don't share entities, so two planets have their own grazers. Destroying a world destroys its entities with it, and an `Entity` of a world that was destroyed can't be used any more.
 
 A `World` is a handle, so copying it gives the same world. `IsAlive` tells whether it's made and not destroyed yet, and using a world that isn't is a [failed check](07-logging.md#checks).
 
 ## Components
 
-A component is an unmanaged struct. Register each one once in its world, and keep what `RegisterComponent` returns, an `EntityComponent<T>`, to name it:
+A component is an unmanaged struct, and its type names it. There's nothing to register:
 
 ```csharp
 internal struct PlanetPlace
@@ -42,26 +44,7 @@ internal struct PlanetGrazer
 }
 ```
 
-```csharp
-var place = world.RegisterComponent<PlanetPlace>();
-var grazer = world.RegisterComponent<PlanetGrazer>();
-```
-
-A world can have at most `World.MaximumComponentCount`, 256, components and [tags](#tags) together. Each registration is a new component of that world, even of a struct that's registered already.
-
-## Tags
-
-A tag is a component with no data: an entity has it or doesn't. It sorts entities, such as the grazers that are hungry, without a field that every one of them carries and every loop has to check. Register a tag once, as a component:
-
-```csharp
-var hungry = world.RegisterTag();
-
-world.Add(entity, hungry);
-world.Has(entity, hungry);
-world.Remove(entity, hungry);
-```
-
-`Add` and `Remove` return whether they changed anything, and they move the entity to another table, as `Set` and `Remove` do for components. A table has no column for a tag, so a tag takes no memory for each entity. Queries find or leave out entities with a tag, as they do for components: `.With(hungry)`, or `.Without(hungry)`.
+The first time a struct is used as a component or a [tag](#tags), in any world, DNA gives it a number, and every world uses the same one. There can be at most `World.MaximumComponentCount`, 256, kinds of components and tags in a game.
 
 ## Making and changing entities
 
@@ -72,61 +55,84 @@ var placeOfGrazer = new PlanetPlace
     Direction = direction
 };
 var newGrazer = new PlanetGrazer { Carbon = 1_000_000 };
-var entity = world.CreateEntity(place, placeOfGrazer, grazer, newGrazer);
+var entity = world.CreateEntity().Set(placeOfGrazer).Set(newGrazer);
 
-world.Get(entity, grazer).Carbon -= eaten;
-world.Set(entity, sleeping, new Sleeping { Days = 3 });
-world.Remove(entity, sleeping);
-world.DestroyEntity(entity);
+entity.Get<PlanetGrazer>().Carbon -= eaten;
+entity.Set(new Sleeping { Days = 3 });
+entity.Remove<Sleeping>();
+entity.Destroy();
 ```
 
-- **`CreateEntity`** makes an entity with no components, one or two. `Set` adds more.
-- **`Get`** gives a `ref` to the entity's component, to read or change in place. Asking for a component that the entity doesn't have is a [failed check](07-logging.md#checks). `Has` tells whether it has it.
-- **`Set`** sets a component, and adds it if the entity doesn't have it yet. **`Remove`** takes one away. Both move the entity to the table of its new components.
-- **`DestroyEntity`** removes the entity. The last entity of its table takes its place, so a table has no gaps.
-- **`Contains`** tells whether an entity is still in the world. An `Entity` that was destroyed stays destroyed: a new entity in its place is a different `Entity`, so an old one never finds it. `default(Entity)` is none, and `IsNone` says so.
+- **`CreateEntity`** makes an entity with no components.
+- **`Set`** sets a component, and adds it if the entity doesn't have it yet. **`Remove`** takes one away. Both move the entity to the table of its new components, and both return the entity, so calls can follow one another.
+- **`Get`** gives a `ref` to the entity's component, to read or change in place. Asking for a component that the entity doesn't have is a failed check. `Has` tells whether it has it.
+- **`Destroy`** removes the entity. The last entity of its table takes its place, so a table has no gaps.
+- **`IsAlive`** tells whether an entity is still there. An `Entity` that was destroyed stays destroyed: a new entity in its place is a different `Entity`, so an old one never finds it. `default(Entity)` is none, and `IsNone` says so.
+
+An `Entity` knows its world, so it's used on its own, and an entity of one world is never one of another's.
 
 `Get` and the spans below point into a table, so use them before making, destroying, or adding or removing components, which can move the table.
 
-## Queries
+## Tags
 
-A query names the components that entities must have, with `With`, and those they mustn't, with `Without`. Make each query once, when you register the components, and keep it: the world keeps the tables that it matches, and adds each new table that does, so going through a query doesn't search for them. A `foreach` over a query goes through its tables that have entities. An `EntityTable` has a span for each of its components, and one of its entities, all in the same order:
+A tag is a component with no data: an entity has it or doesn't. It sorts entities, such as the grazers that are hungry, without a field that every one of them carries and every loop has to check. A tag is a struct with nothing in it, which an entity is given with `Add`, not `Set`:
 
 ```csharp
-var grazers = world.CreateQuery().With(place).With(grazer);
+internal readonly struct PlanetHungry;
 ```
+
+```csharp
+entity.Add<PlanetHungry>();
+entity.Has<PlanetHungry>();
+entity.Remove<PlanetHungry>();
+```
+
+`Add` and `Remove` move the entity to another table, as `Set` and `Remove` do for components. A table has no column for a tag, so a tag takes no memory for each entity. A struct is a tag or a component, from the first time it's used: setting a tag, or adding a component without a value, is a failed check.
+
+## Queries
+
+A query names the components and tags that entities must have, and those they mustn't:
+
+```csharp
+var grazers = world.Query<PlanetPlace, PlanetGrazer>();
+var hungryGrazers = grazers.With<PlanetHungry>();
+var fedGrazers = grazers.Without<PlanetHungry>();
+```
+
+`Query` takes up to three types, and `With` and `Without` add more. A world keeps each query that it's asked for, with the tables that it matches, and adds each new table that does, so going through a query doesn't search for them. Asking for the same query again gives the one the world kept, so it costs a search of the world's queries, and nothing more: keep a query that's used often, as the Planet's grazers do. `With` and `Without` give another query, and don't change the one they're asked on. `world.Query()` finds every entity.
+
+A `foreach` over a query goes through its tables that have entities. An `EntityTable` has a span for each of its components, and one of its entities, all in the same order:
 
 ```csharp
 foreach (var table in grazers)
 {
-    foreach (ref readonly var placeOfGrazer in table.GetSpan(place))
+    foreach (ref readonly var placeOfGrazer in table.GetSpan<PlanetPlace>())
     {
         counts[placeOfGrazer.Cell]++;
     }
 }
 ```
 
-`world.CreateQuery().With(place).Without(grazer)` would find the entities with a place that aren't grazers. `Count` counts the entities a query finds. An `EntityQuery` is a handle to the query that its world keeps until the world is destroyed, so copying it gives the same query, and `With` and `Without` change it, and return it. Don't make or destroy entities, or add or remove components, while going through a query's tables: note what to change, and change it after, as the Planet game does with the grazers that die and have young.
+`Count` counts the entities a query finds. Don't make or destroy entities, or add or remove components, while going through a query's tables: note what to change, and change it after, as the Planet game does with the grazers that die and have young.
 
 ## Singletons
 
-A singleton is data that a world has once, such as the Planet's cells, which every grazer reads, instead of a component of each entity. It's a value of a registered component that the world keeps apart from its entities, so no query finds it, and an entity can still have the same component:
+A singleton is data that a world has once, such as the Planet's cells, which every grazer reads, instead of a component of each entity. It's a value of a component that the world keeps apart from its entities, so no query finds it, and entities can still have the same component:
 
 ```csharp
-var surface = world.RegisterComponent<PlanetSurface>();
-var surfaceOfPlanet = new PlanetSurface
+var surface = new PlanetSurface
 {
     Heights = heights,
     Neighbors = cells.Neighbors
 };
-world.SetSingleton(surface, surfaceOfPlanet);
+world.Set(surface);
 
-ref readonly var found = ref world.GetSingleton(surface);
+ref readonly var found = ref world.Get<PlanetSurface>();
 ```
 
-- **`SetSingleton`** sets the world's value of the component, and makes it if the world doesn't have one yet.
-- **`GetSingleton`** gives a `ref` to it, to read or change in place. Asking for one that wasn't set is a [failed check](07-logging.md#checks). `HasSingleton` tells whether it was.
-- **`RemoveSingleton`** takes it away.
+- **`world.Set`** sets the world's value of the component, and makes it if the world doesn't have one yet.
+- **`world.Get`** gives a `ref` to it, to read or change in place. Asking for one that wasn't set is a failed check. `world.Has` tells whether it was.
+- **`world.Remove`** takes it away.
 
 A system reads the singletons it needs from its world, rather than the game passing them to it each time. A [job on entities](#jobs-on-entities) reads one with `table.GetSingleton`, which gives a `ref readonly`, as every batch reads it at once.
 
@@ -137,12 +143,6 @@ An `IEntityJob` runs on part of a table, the rows from `start` up to `end`. `wor
 ```csharp
 internal readonly struct GrazingStep : IEntityJob
 {
-    public EntityComponent<PlanetPlace> Place { get; init; }
-
-    public EntityComponent<PlanetGrazer> Grazer { get; init; }
-
-    public EntityComponent<PlanetSurface> Surface { get; init; }
-
     public ArrayFixed<int> FoodOfEach { get; init; }
 
     public void Execute(
@@ -150,9 +150,9 @@ internal readonly struct GrazingStep : IEntityJob
         int start,
         int end)
     {
-        ReadOnlySpan<PlanetPlace> places = table.GetSpan(Place);
-        var grazers = table.GetSpan(Grazer);
-        ReadOnlySpan<float> heights = table.GetSingleton(Surface).Heights.AsSpan();
+        ReadOnlySpan<PlanetPlace> places = table.GetSpan<PlanetPlace>();
+        var grazers = table.GetSpan<PlanetGrazer>();
+        ReadOnlySpan<float> heights = table.GetSingleton<PlanetSurface>().Heights.AsSpan();
         ReadOnlySpan<int> foodOfEach = FoodOfEach.AsSpan();
         for (var row = start; row < end; row++)
         {
@@ -167,17 +167,11 @@ internal readonly struct GrazingStep : IEntityJob
 ```
 
 ```csharp
-var grazingStep = new GrazingStep
-{
-    Place = place,
-    Grazer = grazer,
-    Surface = surface,
-    FoodOfEach = foodOfEach
-};
+var grazingStep = new GrazingStep { FoodOfEach = foodOfEach };
 world.Schedule(grazingStep, grazers, batchSize: 256, after: plantsJob).Wait();
 ```
 
-The job is a [job](11-jobs.md#what-a-job-holds) like any other: unmanaged, copied when it's scheduled, and each row written only by its own batch. `Schedule` returns a `Job` that's done when every table's batches are, and `after:` when no entity has the components. While it runs, making or destroying entities, adding or removing components, setting or removing a singleton, or changing a query, is a failed check: wait for it first.
+The job is a [job](11-jobs.md#what-a-job-holds) like any other: unmanaged, copied when it's scheduled, and each row written only by its own batch. `Schedule` returns a `Job` that's done when every table's batches are, and `after:` when no entity has the components. While it runs, making or destroying entities, adding or removing components, or setting or removing a singleton, is a failed check: wait for it first.
 
 ## Memory
 

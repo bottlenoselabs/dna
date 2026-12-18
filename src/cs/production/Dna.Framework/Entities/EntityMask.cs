@@ -34,6 +34,23 @@ internal struct EntityMask
         _words[index >> 6] |= 1UL << index;
     }
 
+    public void AddAtomically(int index)
+    {
+        ref var word = ref _words[index >> 6];
+        var bit = 1UL << index;
+        var found = Volatile.Read(ref word);
+        while (true)
+        {
+            var before = Interlocked.CompareExchange(ref word, found | bit, found);
+            if (before == found)
+            {
+                return;
+            }
+
+            found = before;
+        }
+    }
+
     public void Remove(int index)
     {
         _words[index >> 6] &= ~(1UL << index);

@@ -1,0 +1,31 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Framework;
+
+internal static class EntityComponentIndex<T>
+    where T : unmanaged
+{
+    private static int _number;
+
+    public static int Value
+    {
+        get
+        {
+            var number = Volatile.Read(ref _number);
+            return number != 0 ? number - 1 : Add();
+        }
+    }
+
+    private static int Add()
+    {
+        var index = EntityComponents.Add();
+        if (index < 0)
+        {
+            return -1;
+        }
+
+        var found = Interlocked.CompareExchange(ref _number, index + 1, 0);
+        return found == 0 ? index : found - 1;
+    }
+}

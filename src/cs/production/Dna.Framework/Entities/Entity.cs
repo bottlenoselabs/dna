@@ -6,17 +6,41 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public readonly struct Entity : IEquatable<Entity>, IHashKey<Entity>
 {
-    internal Entity(int slot, uint generation)
+    private readonly WorldState* _world;
+
+    internal Entity(
+        WorldState* world,
+        int slot,
+        uint generation)
     {
+        _world = world;
         Slot = slot;
         Generation = generation;
     }
 
-    public bool IsNone => Slot == 0;
+    public bool IsNone => _world == null;
+
+    public bool IsAlive => !IsNone && World.Contains(this);
 
     internal int Slot { get; }
 
     internal uint Generation { get; }
+
+    private ref WorldState World
+    {
+        get
+        {
+            if (Checks.IsEnabled && _world == null)
+            {
+                Checks.Fail("An entity was used that is none: it wasn't made by a world, or making it failed."u8);
+            }
+
+            unsafe
+            {
+                return ref *_world;
+            }
+        }
+    }
 
     public static bool operator ==(Entity left, Entity right)
     {
@@ -35,11 +59,57 @@ public readonly struct Entity : IEquatable<Entity>, IHashKey<Entity>
 
     static ulong IHashKey<Entity>.GetHash(in Entity key)
     {
-        return ((ulong)key.Generation << 32) | (uint)key.Slot;
+        return ((ulong)key.Generation << 32) ^ (uint)key.Slot ^ (ulong)(nuint)key._world;
     }
 
     public bool Equals(Entity other)
     {
-        return Slot == other.Slot && Generation == other.Generation;
+        return _world == other._world && Slot == other.Slot && Generation == other.Generation;
+    }
+
+    public Entity Set<T>(in T value)
+        where T : unmanaged
+    {
+        World.Set(this, value);
+        return this;
+    }
+
+    public Entity Add<T>()
+        where T : unmanaged
+    {
+        World.Add<T>(this);
+        return this;
+    }
+
+    public Entity Remove<T>()
+        where T : unmanaged
+    {
+        World.Remove<T>(this);
+        return this;
+    }
+
+    public bool Has<T>()
+        where T : unmanaged
+    {
+        return !IsNone && World.Has<T>(this);
+    }
+
+    public ref T Get<T>()
+        where T : unmanaged
+    {
+        return ref World.Get<T>(this);
+    }
+
+    public void Destroy()
+    {
+        if (!IsNone)
+        {
+            World.DestroyEntity(this);
+        }
+    }
+
+    internal bool IsOf(WorldState* world)
+    {
+        return _world == world;
     }
 }

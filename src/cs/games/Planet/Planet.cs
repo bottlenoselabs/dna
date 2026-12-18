@@ -43,7 +43,6 @@ internal struct Planet
         _air = new PlanetAir(heights, cells);
         _totals = MeasureFirst(heights, cells);
         _carbon = PlanetAir.FirstCarbon;
-        var surface = _world.RegisterComponent<PlanetSurface>();
         var surfaceOfPlanet = new PlanetSurface
         {
             Heights = heights,
@@ -53,8 +52,8 @@ internal struct Planet
             Plants = _plants.Carbon,
             Cover = _plants.Cover
         };
-        _world.SetSingleton(surface, surfaceOfPlanet);
-        _grazers = new PlanetGrazers(_world, surface);
+        _world.Set(surfaceOfPlanet);
+        _grazers = new PlanetGrazers(_world);
     }
 
     public static Planet Create(uint seed)
