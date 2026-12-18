@@ -27,22 +27,30 @@ public static partial class InGameEditor
         Ui.Text("{0} entities"u8, world.Count);
         if (Ui.CollapsingHeader("Systems"u8))
         {
+            Ui.Indent();
             ShowSystems(world);
+            Ui.Unindent();
         }
 
         if (Ui.CollapsingHeader("Singletons"u8))
         {
+            Ui.Indent();
             ShowSingletons(world);
+            Ui.Unindent();
         }
 
         if (Ui.CollapsingHeader("Tables"u8))
         {
+            Ui.Indent();
             ShowTables(world);
+            Ui.Unindent();
         }
 
         if (Ui.CollapsingHeader("Entities"u8))
         {
+            Ui.Indent();
             ShowEntities(world);
+            Ui.Unindent();
         }
 
         Ui.Unindent();
@@ -97,14 +105,55 @@ public static partial class InGameEditor
 
     private static void ShowTables(World world)
     {
+        var digits = 1;
+        for (var i = 0; i < world.TableCount; i++)
+        {
+            digits = Math.Max(digits, CountDigits(world.GetTable(i).Count));
+        }
+
         for (var i = 0; i < world.TableCount; i++)
         {
             var table = world.GetTable(i);
+            if (table.Count == 0 && !HasComponents(table))
+            {
+                continue;
+            }
+
             _label.Clear();
+            for (var space = CountDigits(table.Count); space < digits; space++)
+            {
+                _ = _label.Append(" "u8);
+            }
+
             _ = _label.AppendFormat("{0}  "u8, table.Count);
             AppendComponentNames(world, table);
             Ui.Text(_label.AsUtf8());
         }
+    }
+
+    private static int CountDigits(int number)
+    {
+        var digits = 1;
+        while (number >= 10)
+        {
+            number /= 10;
+            digits++;
+        }
+
+        return digits;
+    }
+
+    private static bool HasComponents(EntityTable table)
+    {
+        for (var component = 0; component < EntityComponents.Count; component++)
+        {
+            if (table.HasComponent(component))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static void ShowEntities(World world)

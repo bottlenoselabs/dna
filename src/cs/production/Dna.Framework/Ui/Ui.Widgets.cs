@@ -14,6 +14,10 @@ public static partial class Ui
     private const float SliderWidth = 120;
     private const float GrabWidth = 6;
     private const float IndentWidth = 12;
+    private const int ArrowWidth = 7;
+    private const int ArrowLength = (ArrowWidth + 1) / 2;
+    private const float ArrowStart = (FrameHeight - ArrowWidth) / 2;
+    private const float ArrowAlong = (FrameHeight - ArrowLength) / 2;
 
     private static ArrayFixed<UiHeader> _headers;
     private static StringFixed _text;
@@ -179,7 +183,7 @@ public static partial class Ui
         var color = isHeld ? UiColors.HeaderHeld : isHovered ? UiColors.HeaderHovered : UiColors.Header;
         var isOpen = isFound && header.IsOpen;
         AddRectangle(item, color);
-        AddText(item.Position + new Vector2(ArrowOffset, FramePaddingY), isOpen ? "v"u8 : ">"u8, UiColors.Text);
+        AddArrow(item.Position, isOpen);
         AddText(item.Position + new Vector2(FrameHeight, FramePaddingY), text, UiColors.Text);
         return isOpen;
     }
@@ -306,6 +310,22 @@ public static partial class Ui
         _headers.Destroy();
         _text = default;
         _headers = default;
+    }
+
+    private static void AddArrow(Vector2 topLeft, bool isDown)
+    {
+        for (var i = 0; i < ArrowLength; i++)
+        {
+            var across = (ArrowWidth / 2) - i;
+            var line = new UiRectangle
+            {
+                Position = isDown
+                    ? topLeft + new Vector2(ArrowStart + i, ArrowAlong + i)
+                    : topLeft + new Vector2(ArrowAlong + i, ArrowStart + i),
+                Size = isDown ? new Vector2((across * 2) + 1, 1) : new Vector2(1, (across * 2) + 1)
+            };
+            AddRectangle(line, UiColors.Text);
+        }
     }
 
     private static void BeginLayout(Vector2 topLeft, float contentWidth)

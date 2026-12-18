@@ -472,6 +472,25 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
+    public void DraggingAFittedWindowDownKeepsItsHeight()
+    {
+        InitializeOrSkip();
+        _ = ShowButtons(ManyButtons, WindowOptions);
+        _ = ShowButtons(ManyButtons, WindowOptions);
+
+        _ = Move(TitleCenter);
+        Press();
+        _ = ShowButtons(ManyButtons, WindowOptions);
+        _ = Move(TitleCenter + new Vector2(0, 20));
+        _ = ShowButtons(ManyButtons, WindowOptions);
+        Release();
+        _ = ShowButtons(ManyButtons, WindowOptions);
+        _ = ShowButtons(ManyButtons, WindowOptions);
+
+        Assert.True(Move(new Vector2(20, 120)));
+    }
+
+    [Fact]
     public void ShowingWidgetsMakesNoGarbage()
     {
         InitializeOrSkip();

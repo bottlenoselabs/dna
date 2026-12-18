@@ -11,7 +11,6 @@ public static partial class Ui
     private const float FramePaddingY = 2;
     private const float FrameHeight = UiFont.Height + (FramePaddingY * 2);
     private const float TitleHeight = FrameHeight;
-    private const float ArrowOffset = (FrameHeight - UiFont.Width) / 2;
     private const float FirstWindowOffset = 16;
     private const float MinimumWindowWidth = 32;
     private const float ScreenMargin = 16;
@@ -201,6 +200,7 @@ public static partial class Ui
             Position = options.Position == Vector2.Zero ? new Vector2(offset) : options.Position,
             Order = _topOrder
         };
+        window.HighestTop = window.Position.Y;
         if (!_windows.Add(window))
         {
             Checks.Fail("The Ui has {0} windows, as many as it can hold."u8, MaximumWindowCount);
@@ -232,7 +232,7 @@ public static partial class Ui
         var width = Math.Max(window.ContentSize.X + (WindowPadding * 2) + scrollbarWidth, window.TitleWidth);
         var height = TitleHeight + window.ContentSize.Y + (WindowPadding * 2);
         var lowest = TitleHeight + FrameHeight + (WindowPadding * 2);
-        var highest = Math.Max(Size.Y - window.Position.Y - ScreenMargin, lowest);
+        var highest = Math.Max(Size.Y - window.HighestTop - ScreenMargin, lowest);
         return new Vector2(Math.Max(width, MinimumWindowWidth), Math.Min(height, highest));
     }
 
@@ -310,6 +310,7 @@ public static partial class Ui
         if (isMoving && !_isPressed)
         {
             window.Position += _mouseMovement;
+            window.HighestTop = Math.Min(window.HighestTop, window.Position.Y);
         }
     }
 
@@ -328,8 +329,7 @@ public static partial class Ui
         var isOnTop = window.Order == _topOrder;
         AddRectangle(border, UiColors.Border);
         AddRectangle(title, isOnTop ? UiColors.TitleOnTop : UiColors.Title);
-        var arrowPosition = window.Position + new Vector2(ArrowOffset, FramePaddingY);
-        AddText(arrowPosition, window.IsCollapsed ? ">"u8 : "v"u8, UiColors.Text);
+        AddArrow(window.Position, !window.IsCollapsed);
         PushClip(title);
         AddText(window.Position + new Vector2(TitleHeight, FramePaddingY), label, UiColors.Text);
         PopClip();

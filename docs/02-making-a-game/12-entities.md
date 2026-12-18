@@ -272,7 +272,7 @@ A job can't make entities, as an entity's id would depend on which worker made i
 
 ## Inspecting
 
-The [in-game editor](13-in-game-editor.md)'s World section shows what's in a world while the game runs: its systems, by phase, its singletons, its tables, empty ones too, with how many entities each has, and its entities, four at a time, with each component's fields and each relationship's target. A game shows it with `InGameEditor.ShowWorld(world)`.
+The [in-game editor](13-in-game-editor.md)'s World section shows what's in a world while the game runs: its systems, by phase, its singletons, its tables, with how many entities each has, empty ones too, except the table of entities with no components while it has none, and its entities, four at a time, with each component's fields and each relationship's target. A game shows it with `InGameEditor.ShowWorld(world)`.
 
 The names and fields come from the source generator: the fields and properties that the game's code can read, not private ones, written as numbers, `True` or `False`, vectors, entities by their number, such as `#12`, and enums by their names. A field of another type, such as an `ArrayFixed<float>`, shows its type. A struct that the generator didn't see shows its number and no fields.
 
