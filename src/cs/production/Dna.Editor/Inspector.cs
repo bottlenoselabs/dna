@@ -90,6 +90,12 @@ public static class Inspector
 
     private static void ShowSystems(World world)
     {
+        if (world.SystemCount == 0)
+        {
+            Ui.Text("No systems"u8);
+            return;
+        }
+
         for (var i = 0; i < world.SystemCount; i++)
         {
             _label.Clear();
@@ -105,12 +111,15 @@ public static class Inspector
 
     private static void ShowSingletons(World world)
     {
+        var isEmpty = true;
         for (var component = 0; component < EntityComponents.Count; component++)
         {
             if (!world.HasSingleton(component))
             {
                 continue;
             }
+
+            isEmpty = false;
 
             _label.Clear();
             AppendName(_label, world.GetComponentName(component), component);
@@ -119,6 +128,11 @@ public static class Inspector
             world.DescribeSingleton(component, new EntityFields(_text));
             ShowFields();
         }
+
+        if (isEmpty)
+        {
+            Ui.Text("No singletons"u8);
+        }
     }
 
     private static void ShowTables(World world)
@@ -126,11 +140,6 @@ public static class Inspector
         for (var i = 0; i < world.TableCount; i++)
         {
             var table = world.GetTable(i);
-            if (table.Count == 0)
-            {
-                continue;
-            }
-
             _label.Clear();
             _ = _label.AppendFormat("{0}  "u8, table.Count);
             AppendComponentNames(world, table);
@@ -141,6 +150,12 @@ public static class Inspector
     private static void ShowEntities(World world)
     {
         var count = world.Count;
+        if (count == 0)
+        {
+            Ui.Text("No entities"u8);
+            return;
+        }
+
         _firstEntity = Math.Clamp(_firstEntity, 0, Math.Max(count - 1, 0) / EntitiesPerPage * EntitiesPerPage);
         if (Ui.Button("Previous"u8))
         {
@@ -246,6 +261,11 @@ public static class Inspector
 
             AppendName(_label, world.GetComponentName(component), component);
             isFirst = false;
+        }
+
+        if (isFirst)
+        {
+            _ = _label.Append("no components"u8);
         }
     }
 
