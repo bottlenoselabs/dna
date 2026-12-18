@@ -11,6 +11,8 @@ internal struct WorldState
     private const int FirstQueryCapacity = 8;
 
     public MemoryBlock Header;
+    public WorldState* Previous;
+    public WorldState* Next;
 
     private MemoryAllocator _allocator;
     private ArrayDynamic<EntityRecord> _records;
@@ -29,6 +31,8 @@ internal struct WorldState
     private int _unfinishedBatchCount;
 
     public readonly int Count => _count;
+
+    public readonly MemoryAllocator Allocator => _allocator;
 
     private readonly bool IsDeferring => _isDeferring || EntityJobCommands.World == Self;
 

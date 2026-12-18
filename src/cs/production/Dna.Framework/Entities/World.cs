@@ -65,6 +65,7 @@ public readonly struct World
             return default;
         }
 
+        WorldList.Add((WorldState*)header.Address);
         return new World(allocator, (WorldState*)header.Address);
     }
 
@@ -76,6 +77,7 @@ public readonly struct World
         }
 
         var header = State.Header;
+        WorldList.Remove(_state);
         State.Destroy();
         _allocator.Free(header);
         _allocator.Destroy();

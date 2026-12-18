@@ -44,7 +44,7 @@ internal struct Grazer
 }
 ```
 
-DNA Framework's source generator finds the structs that a game uses as components, [tags](#tags), [relationships](#relationships) and [systems](#systems), from the calls that use them, such as `Set`, `Add` and `AddSystem`. Before the game starts, it gives each a number, in the order of their names, so that the numbers are the same each time the game runs, and every world uses the same ones. A struct that the generator doesn't see, such as one used only through a type parameter, gets its number the first time it's used. The generator also writes down each struct's name and how to write its fields as text, for the [inspector](#inspecting). There can be at most `World.MaximumComponentCount`, 256, kinds of components, tags and relationships in a game.
+DNA Framework's source generator finds the structs that a game uses as components, [tags](#tags), [relationships](#relationships) and [systems](#systems), from the calls that use them, such as `Set`, `Add` and `AddSystem`. Before the game starts, it gives each a number, in the order of their names, so that the numbers are the same each time the game runs, and every world uses the same ones. A struct that the generator doesn't see, such as one used only through a type parameter, gets its number the first time it's used. The generator also writes down each struct's name and how to write its fields as text, for the [in-game editor](#inspecting). There can be at most `World.MaximumComponentCount`, 256, kinds of components, tags and relationships in a game.
 
 ## Making and changing entities
 
@@ -272,22 +272,9 @@ A job can't make entities, as an entity's id would depend on which worker made i
 
 ## Inspecting
 
-DNA Editor's `Inspector` is a window that shows what's in a world while the game runs: its systems, by phase, its singletons, its tables, empty ones too, with how many entities each has, and its entities, four at a time, with each component's fields and each relationship's target. A game references `src/cs/production/Dna.Editor/Dna.Editor.csproj`, initializes the inspector, passes it the input, shows it with its other [Ui](10-ui.md) windows, and shuts it down:
+The [in-game editor](13-in-game-editor.md)'s Entities section shows what's in each world that's alive while the game runs: its systems, by phase, its singletons, its tables, with how many entities each has, empty ones too, except the table of entities with no components while it has none, and its entities, four at a time, with each component's fields and each relationship's target. A game shows it with `InGameEditor.ShowEntities()`, and doesn't need to pass it its worlds: a world joins the list when it's made and leaves when it's destroyed.
 
-```csharp
-Inspector.Initialize();
-
-if (Inspector.HandleEvent(inputEvent) || Ui.HandleEvent(inputEvent))
-{
-    continue;
-}
-
-Inspector.Show(world, options);
-
-Inspector.Shutdown();
-```
-
-F1 shows or hides it, and the game chooses where it opens with `UiWindowOptions`. The names and fields come from the source generator: the fields and properties that the game's code can read, not private ones, written as numbers, `True` or `False`, vectors, entities by their number, such as `#12`, and enums by their names. A field of another type, such as an `ArrayFixed<float>`, shows its type. A struct that the generator didn't see shows its number and no fields. The Planet opens the inspector with F1.
+The names and fields come from the source generator: the fields and properties that the game's code can read, not private ones, written as numbers, `True` or `False`, vectors, entities by their number, such as `#12`, and enums by their names. A field of another type, such as an `ArrayFixed<float>`, shows its type. A struct that the generator didn't see shows its number and no fields.
 
 ## Memory
 

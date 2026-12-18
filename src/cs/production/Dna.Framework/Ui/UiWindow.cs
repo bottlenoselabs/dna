@@ -12,6 +12,7 @@ internal struct UiWindow
     public Vector2 ContentSize;
     public float TitleWidth;
     public float Scroll;
+    public float HighestTop;
     public long LastFrame;
     public int Order;
     public int QuadStart;

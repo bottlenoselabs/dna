@@ -3,89 +3,90 @@
 
 namespace bottlenoselabs.Dna.Editor;
 
-public static class Inspector
+public static partial class InGameEditor
 {
-    private const int TextCapacity = 2048;
-    private const int LabelCapacity = 256;
     private const int EntitiesPerPage = 4;
+    private const int MaximumWorldCount = 16;
 
-    private static StringFixed _text;
-    private static StringFixed _label;
-    private static bool _isShown;
-    private static int _firstEntity;
+    private static MemoryBlock _firstEntities;
+    private static MemoryBlock _worlds;
 
-    public static bool IsShown => _isShown;
-
-    public static Result Initialize()
+    public static void ShowEntities()
     {
-        if (!Memory.IsInitialized)
-        {
-            return new Error(ErrorCode.NotInitialized, "Initialize the memory before the inspector."u8);
-        }
-
-        _text = StringFixed.Create(Memory.Allocator, TextCapacity);
-        _label = StringFixed.Create(Memory.Allocator, LabelCapacity);
-        if (!_text.IsAlive || !_label.IsAlive)
-        {
-            Shutdown();
-            return new Error(ErrorCode.OutOfMemory, "There's no memory left for the inspector."u8);
-        }
-
-        return Result.Success;
-    }
-
-    public static void Shutdown()
-    {
-        _text.Destroy();
-        _text = default;
-        _label.Destroy();
-        _label = default;
-        _isShown = false;
-        _firstEntity = 0;
-    }
-
-    public static bool HandleEvent(in InputEvent inputEvent)
-    {
-        if (inputEvent.Type != InputEventType.KeyDown || inputEvent.Key != Key.F1)
-        {
-            return false;
-        }
-
-        _isShown = !_isShown;
-        return true;
-    }
-
-    public static void Show(
-        World world,
-        in UiWindowOptions options)
-    {
-        if (!_isShown || !_text.IsAlive || !world.IsAlive || !Ui.BeginWindow("Inspector (F1)"u8, options))
+        if (!_text.IsAlive || !Ui.CollapsingHeader("Entities"u8))
         {
             return;
         }
 
-        Ui.Text("World {0}, {1} entities"u8, world.Name, world.Count);
+        Ui.Indent();
+        var worlds = _worlds.AsSpan<World>();
+        var count = WorldList.Read(worlds);
+        if (count == 0)
+        {
+            Ui.Text("No worlds"u8);
+        }
+
+        for (var i = 0; i < count; i++)
+        {
+            Ui.PushId(i);
+            ShowWorld(worlds[i], ref _firstEntities.AsSpan<int>()[i]);
+            Ui.PopId();
+        }
+
+        var hidden = WorldList.Count - count;
+        if (hidden > 0)
+        {
+            Ui.Text("and {0} more worlds"u8, hidden);
+        }
+
+        Ui.Unindent();
+    }
+
+    private static void ShowWorld(World world, ref int firstEntity)
+    {
+        if (!world.IsAlive)
+        {
+            return;
+        }
+
+        _label.Clear();
+        _ = _label.AppendFormat("World: {0}"u8, world.Name);
+        if (!Ui.CollapsingHeader(_label.AsUtf8()))
+        {
+            return;
+        }
+
+        Ui.Indent();
+        Ui.Text("{0} entities"u8, world.Count);
         if (Ui.CollapsingHeader("Systems"u8))
         {
+            Ui.Indent();
             ShowSystems(world);
+            Ui.Unindent();
         }
 
         if (Ui.CollapsingHeader("Singletons"u8))
         {
+            Ui.Indent();
             ShowSingletons(world);
+            Ui.Unindent();
         }
 
         if (Ui.CollapsingHeader("Tables"u8))
         {
+            Ui.Indent();
             ShowTables(world);
+            Ui.Unindent();
         }
 
         if (Ui.CollapsingHeader("Entities"u8))
         {
-            ShowEntities(world);
+            Ui.Indent();
+            ShowWorldEntities(world, ref firstEntity);
+            Ui.Unindent();
         }
 
-        Ui.EndWindow();
+        Ui.Unindent();
     }
 
     private static void ShowSystems(World world)
@@ -137,17 +138,58 @@ public static class Inspector
 
     private static void ShowTables(World world)
     {
+        var digits = 1;
+        for (var i = 0; i < world.TableCount; i++)
+        {
+            digits = Math.Max(digits, CountDigits(world.GetTable(i).Count));
+        }
+
         for (var i = 0; i < world.TableCount; i++)
         {
             var table = world.GetTable(i);
+            if (table.Count == 0 && !HasComponents(table))
+            {
+                continue;
+            }
+
             _label.Clear();
+            for (var space = CountDigits(table.Count); space < digits; space++)
+            {
+                _ = _label.Append(" "u8);
+            }
+
             _ = _label.AppendFormat("{0}  "u8, table.Count);
             AppendComponentNames(world, table);
             Ui.Text(_label.AsUtf8());
         }
     }
 
-    private static void ShowEntities(World world)
+    private static int CountDigits(int number)
+    {
+        var digits = 1;
+        while (number >= 10)
+        {
+            number /= 10;
+            digits++;
+        }
+
+        return digits;
+    }
+
+    private static bool HasComponents(EntityTable table)
+    {
+        for (var component = 0; component < EntityComponents.Count; component++)
+        {
+            if (table.HasComponent(component))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static void ShowWorldEntities(World world, ref int firstEntity)
     {
         var count = world.Count;
         if (count == 0)
@@ -156,23 +198,23 @@ public static class Inspector
             return;
         }
 
-        _firstEntity = Math.Clamp(_firstEntity, 0, Math.Max(count - 1, 0) / EntitiesPerPage * EntitiesPerPage);
+        firstEntity = Math.Clamp(firstEntity, 0, Math.Max(count - 1, 0) / EntitiesPerPage * EntitiesPerPage);
         if (Ui.Button("Previous"u8))
         {
-            _firstEntity = Math.Max(_firstEntity - EntitiesPerPage, 0);
+            firstEntity = Math.Max(firstEntity - EntitiesPerPage, 0);
         }
 
         Ui.SameLine();
-        if (Ui.Button("Next"u8) && _firstEntity + EntitiesPerPage < count)
+        if (Ui.Button("Next"u8) && firstEntity + EntitiesPerPage < count)
         {
-            _firstEntity += EntitiesPerPage;
+            firstEntity += EntitiesPerPage;
         }
 
         Ui.SameLine();
         Ui.Text(
             "{0} to {1} of {2}"u8,
-            count == 0 ? 0 : _firstEntity + 1,
-            Math.Min(_firstEntity + EntitiesPerPage, count),
+            count == 0 ? 0 : firstEntity + 1,
+            Math.Min(firstEntity + EntitiesPerPage, count),
             count);
 
         var skipped = 0;
@@ -181,13 +223,13 @@ public static class Inspector
         {
             var table = world.GetTable(i);
             var entities = table.GetEntities();
-            if (skipped + entities.Length <= _firstEntity)
+            if (skipped + entities.Length <= firstEntity)
             {
                 skipped += entities.Length;
                 continue;
             }
 
-            for (var row = _firstEntity - skipped; row < entities.Length && shown < EntitiesPerPage; row++)
+            for (var row = firstEntity - skipped; row < entities.Length && shown < EntitiesPerPage; row++)
             {
                 ShowEntity(
                     world,
@@ -197,7 +239,7 @@ public static class Inspector
                 shown++;
             }
 
-            skipped = _firstEntity;
+            skipped = firstEntity;
         }
     }
 

@@ -15,6 +15,7 @@ public sealed class UiWidgetTests : IDisposable
     private static readonly Vector2 TitleCenter = new(35, 15);
     private static readonly Vector2 ArrowCenter = new(16, 16);
     private static readonly Vector2 Outside = new(120, 120);
+    private static readonly Vector2 InsideIndentedButton = new(40, 30);
     private const int ManyButtons = 20;
     private const int FewButtons = 2;
 
@@ -366,6 +367,45 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
+    public void AnIndentedWidgetStartsFurtherRight()
+    {
+        InitializeOrSkip();
+        _ = ShowIndentedButton();
+
+        Click(ButtonCenter);
+        Assert.False(ShowIndentedButton());
+        Click(InsideIndentedButton);
+        Assert.True(ShowIndentedButton());
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void UnindentingMoreThanIndentingIsAProblem()
+    {
+        InitializeOrSkip();
+        Ui.BeginFrame(Size, Size, 1);
+        Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
+
+        Ui.Unindent();
+        Ui.EndWindow();
+
+        _ = Assert.Single(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void EndingAWindowStillIndentedIsAProblem()
+    {
+        InitializeOrSkip();
+        Ui.BeginFrame(Size, Size, 1);
+        Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
+
+        Ui.Indent();
+        Ui.EndWindow();
+
+        _ = Assert.Single(LogMessages.Messages);
+    }
+
+    [Fact]
     public void TheWheelScrollsAWindowTallerThanTheScreen()
     {
         InitializeOrSkip();
@@ -429,6 +469,25 @@ public sealed class UiWidgetTests : IDisposable
 
         Assert.True(IsWindow(pixels, new Vector2(20, 100)));
         Assert.False(IsWindow(pixels, new Vector2(20, 120)));
+    }
+
+    [Fact]
+    public void DraggingAFittedWindowDownKeepsItsHeight()
+    {
+        InitializeOrSkip();
+        _ = ShowButtons(ManyButtons, WindowOptions);
+        _ = ShowButtons(ManyButtons, WindowOptions);
+
+        _ = Move(TitleCenter);
+        Press();
+        _ = ShowButtons(ManyButtons, WindowOptions);
+        _ = Move(TitleCenter + new Vector2(0, 20));
+        _ = ShowButtons(ManyButtons, WindowOptions);
+        Release();
+        _ = ShowButtons(ManyButtons, WindowOptions);
+        _ = ShowButtons(ManyButtons, WindowOptions);
+
+        Assert.True(Move(new Vector2(20, 120)));
     }
 
     [Fact]
@@ -523,6 +582,17 @@ public sealed class UiWidgetTests : IDisposable
 
         Ui.EndWindow();
         return clicked;
+    }
+
+    private static bool ShowIndentedButton()
+    {
+        Ui.BeginFrame(Size, Size, 1);
+        Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
+        Ui.Indent();
+        var isClicked = Ui.Button("Go"u8);
+        Ui.Unindent();
+        Ui.EndWindow();
+        return isClicked;
     }
 
     private static void Click(Vector2 position)
@@ -630,7 +700,9 @@ public sealed class UiWidgetTests : IDisposable
             Ui.PlotLines("Values"u8, PlotValues);
             if (Ui.CollapsingHeader("More"u8))
             {
+                Ui.Indent();
                 Ui.Text("Inside"u8);
+                Ui.Unindent();
             }
 
             Ui.EndWindow();

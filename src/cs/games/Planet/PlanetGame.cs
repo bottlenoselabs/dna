@@ -9,10 +9,10 @@ internal struct PlanetGame : IGame
 
     public static int Run()
     {
-        var inspectorResult = Inspector.Initialize();
-        if (inspectorResult.IsError)
+        var editorResult = InGameEditor.Initialize();
+        if (editorResult.IsError)
         {
-            Log.Error("The inspector couldn't start: {0}"u8, inspectorResult.Error);
+            Log.Error("The in-game editor couldn't start: {0}"u8, editorResult.Error);
             return 1;
         }
 
@@ -22,7 +22,7 @@ internal struct PlanetGame : IGame
         {
             Log.Error("The planet couldn't be drawn: {0}"u8, pictureResult.Error);
             planet.Destroy();
-            Inspector.Shutdown();
+            InGameEditor.Shutdown();
             return 1;
         }
 
@@ -50,7 +50,7 @@ internal struct PlanetGame : IGame
                     return 0;
                 }
 
-                if (Inspector.HandleEvent(inputEvent) || Ui.HandleEvent(inputEvent))
+                if (InGameEditor.HandleEvent(inputEvent) || Ui.HandleEvent(inputEvent))
                 {
                     continue;
                 }
@@ -103,7 +103,7 @@ internal struct PlanetGame : IGame
                     history,
                     screenWidth,
                     ref view);
-                Numbers.ShowInspector(planet.World);
+                Numbers.ShowEditor(ref clock);
                 picture.Draw(
                     frame.Commands,
                     renderTarget,
@@ -132,6 +132,6 @@ internal struct PlanetGame : IGame
         history.Destroy();
         numbers.Destroy();
         planet.Destroy();
-        Inspector.Shutdown();
+        InGameEditor.Shutdown();
     }
 }

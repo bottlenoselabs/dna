@@ -13,7 +13,7 @@ You can use AI tools, as long as you follow [how we use AI](docs/03-working-on-d
 | `.github/` | CI, which builds, tests and plays the games, and the templates for issues and pull requests |
 | `docs/` | What DNA is and how to use it, in the README's order |
 | `src/cs/build/` | The build settings, imported by every project. See [How the build works](#how-the-build-works) |
-| `src/cs/production/` | DNA Framework, its source generators, DNA's analyzers and their fixes, and DNA Editor, the windows that a game opens while it runs, such as the inspector |
+| `src/cs/production/` | DNA Framework, its source generators, DNA's analyzers and their fixes, and DNA Editor, the in-game editor, a window that a game opens while it runs |
 | `src/cs/examples/` | Small games, each showing a part of DNA: Triangle, Sprite, Cubes and Particles |
 | `src/cs/games/` | Planet, a miniature planet: the game that shows what DNA needs next |
 | `src/cs/benchmarks/` | Times DNA's vectors and matrices against System.Numerics. See [Maths](docs/02-making-a-game/04-maths.md) |
