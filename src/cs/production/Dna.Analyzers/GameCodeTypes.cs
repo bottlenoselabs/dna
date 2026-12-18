@@ -119,6 +119,24 @@ internal static class GameCodeTypes
         return false;
     }
 
+    public static bool IsInAttributeDeclaration(
+        SyntaxNode node,
+        SemanticModel model)
+    {
+        for (var current = node.Parent; current != null; current = current.Parent)
+        {
+            switch (current)
+            {
+                case BlockSyntax or ArrowExpressionClauseSyntax:
+                    return false;
+                case TypeDeclarationSyntax type:
+                    return IsAttribute(type, model);
+            }
+        }
+
+        return false;
+    }
+
     public static bool IsConstantDeclaration(SyntaxNode node)
     {
         for (var current = node.Parent; current != null; current = current.Parent)
@@ -142,6 +160,21 @@ internal static class GameCodeTypes
         for (SyntaxNode? current = node; current != null; current = current.Parent)
         {
             if (current is AttributeSyntax)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsAttribute(
+        TypeDeclarationSyntax declaration,
+        SemanticModel model)
+    {
+        for (var type = model.GetDeclaredSymbol(declaration); type != null; type = type.BaseType)
+        {
+            if (type.ToDisplayString() == "System.Attribute")
             {
                 return true;
             }

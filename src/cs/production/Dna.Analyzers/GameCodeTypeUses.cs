@@ -45,6 +45,7 @@ internal sealed class GameCodeTypeUses(
             GameCodeTypes.IsInAttribute(node) ||
             node.Parent is NameEqualsSyntax or TypeConstraintSyntax or ArrayCreationExpressionSyntax ||
             GameCodeTypes.IsInObjectOverrideSignature(node) ||
+            GameCodeTypes.IsInAttributeDeclaration(node, context.SemanticModel) ||
             GameCodeTypes.IsConstantDeclaration(node))
         {
             return;
