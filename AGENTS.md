@@ -1,6 +1,6 @@
 # Instructions for AI tools
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) first.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) first, and follow [the handbook](docs/03-working-on-dna/03-handbook.md): how we make DNA, with a number for each guideline, such as `DESIGN-4`, to cite in reviews and pull requests.
 
 - **Build** with `CI=true dotnet build` in `src/cs`, or rule failures are only warnings. Fix the code: never suppress a rule. `dotnet test` doesn't need `CI=true`.
 - **Test** only what you change while you work, and everything in Debug and Release before a push. See [Testing](CONTRIBUTING.md#testing).

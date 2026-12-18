@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping. This page explains how the repository is laid out, how the build works, and how to test a change.
+Thanks for helping. This page explains how the repository is laid out, how the build works, and how to test a change. The [handbook](docs/03-working-on-dna/03-handbook.md) explains how we make DNA: the ideas behind it, and the guidelines that come from them.
 
 Bugs go in [issues](https://github.com/bottlenoselabs/dna/issues). Ideas go in [Discussions' Ideas](https://github.com/bottlenoselabs/dna/discussions/categories/ideas), and questions in [Q&A](https://github.com/bottlenoselabs/dna/discussions/categories/q-a). An idea becomes an issue once we agree on it, and only the maintainer opens those: an issue that isn't a bug is closed automatically. For anything bigger than a small fix, start a discussion first so we can agree on the approach.
 
