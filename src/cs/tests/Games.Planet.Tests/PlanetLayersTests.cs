@@ -51,17 +51,20 @@ public sealed class PlanetLayersTests
     }
 
     [Fact]
-    public void TheLayersKeepTheHeatTheyAreGiven()
+    public void ThinAirSettlesWithoutOvershooting()
     {
+        var balanced = PlanetLayers.GetBalanced(30, 0.5f);
         var layers = PlanetLayers.GetBalanced(0, 0.5f);
-        var before = layers;
 
-        var wattsOfSurface = PlanetLayers.Exchange(ref layers, 30, 0.5f);
+        for (var step = 0; step < 100; step++)
+        {
+            _ = PlanetLayers.Exchange(ref layers, 30, 0.5f);
+            Assert.True(layers.Lower <= balanced.Lower + 0.01f);
+            Assert.True(layers.Upper <= balanced.Upper + 0.01f);
+        }
 
-        var wattsOfLayers = ((layers.Lower - before.Lower) + (layers.Upper - before.Upper)) / PlanetLayers.DegreesPerWattOfLayer;
-        var toSpace = PlanetLayers.GetWattsToSpace(before, 30, 0.5f);
-        Assert.Equal(-wattsOfSurface, wattsOfLayers + toSpace, 0.5f);
-        Assert.True(layers.Lower > before.Lower);
+        Assert.Equal(balanced.Lower, layers.Lower, 0.01f);
+        Assert.Equal(balanced.Upper, layers.Upper, 0.01f);
     }
 
     [Fact]

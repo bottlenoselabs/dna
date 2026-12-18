@@ -54,9 +54,17 @@ internal struct Planet
 
     public readonly long CarbonInAir => _carbon - _totals.CarbonInPlants;
 
-    public readonly float CarbonDioxide => PlanetAir.GetPartsPerMillion(CarbonInAir);
+    public readonly long OxygenInAir => PlanetAir.FirstOxygen + (PlanetAir.FirstCarbon - CarbonInAir);
 
-    public readonly float Oxygen => PlanetAir.FirstOxygen + (PlanetAir.FirstCarbonDioxide - CarbonDioxide);
+    public readonly float AirPressure => PlanetAir.GetPressure(PlanetAir.AllTheAir);
+
+    public readonly float CarbonDioxide => PlanetAir.GetPressure(CarbonInAir);
+
+    public readonly float Oxygen => PlanetAir.GetPressure(OxygenInAir);
+
+    public readonly float FractionOfCarbonDioxide => (float)((double)CarbonInAir / PlanetAir.AllTheAir);
+
+    public readonly float FractionOfOxygen => (float)((double)OxygenInAir / PlanetAir.AllTheAir);
 
     public readonly float WholeLayers => _totals.WholeLayers;
 
