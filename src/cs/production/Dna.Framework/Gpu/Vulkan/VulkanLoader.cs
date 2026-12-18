@@ -16,12 +16,12 @@ internal static partial class VulkanLoader
         {
             unsafe
             {
-                if (OperatingSystem.IsWindows())
+                if (TargetSystem.IsWindows)
                 {
                     return GetInstanceFunctionOnWindows(instance, namePointer);
                 }
 
-                return OperatingSystem.IsMacOS()
+                return TargetSystem.IsMacOS
                     ? GetInstanceFunctionOnMacOS(instance, namePointer)
                     : GetInstanceFunctionOnLinux(instance, namePointer);
             }

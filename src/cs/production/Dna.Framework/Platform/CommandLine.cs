@@ -9,17 +9,17 @@ internal static partial class CommandLine
 
     public static int Read(Span<byte> destination)
     {
-        if (OperatingSystem.IsMacOS())
+        if (TargetSystem.IsMacOS)
         {
             return ReadOnMacOS(destination);
         }
 
-        if (OperatingSystem.IsLinux())
+        if (TargetSystem.IsLinux)
         {
             return ReadOnLinux(destination);
         }
 
-        return OperatingSystem.IsWindows() ? ReadOnWindows(destination) : 0;
+        return TargetSystem.IsWindows ? ReadOnWindows(destination) : 0;
     }
 
     private static bool Append(

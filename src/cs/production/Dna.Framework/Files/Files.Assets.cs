@@ -32,7 +32,7 @@ public static partial class Files
             return -1;
         }
 
-        var length = Join(folder[..folderLength], path, OperatingSystem.IsWindows(), destination);
+        var length = Join(folder[..folderLength], path, TargetSystem.IsWindows, destination);
         if (length < 0)
         {
             error = Error.Create(ErrorCode.OutOfRange, "The path of the asset '{0}' is longer than {1} bytes."u8, path, MaximumPathLength);

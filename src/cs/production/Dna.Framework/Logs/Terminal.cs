@@ -7,7 +7,7 @@ internal static partial class Terminal
 {
     public static void Write(ReadOnlySpan<byte> utf8)
     {
-        if (OperatingSystem.IsWindows())
+        if (TargetSystem.IsWindows)
         {
             WriteOnWindows(utf8);
         }

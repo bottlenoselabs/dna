@@ -1,0 +1,26 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+using System.Diagnostics.CodeAnalysis;
+using System.Runtime.Versioning;
+
+namespace bottlenoselabs.Dna.Framework;
+
+internal static class TargetSystem
+{
+    public const string IsMacOSSwitch = "bottlenoselabs.Dna.Framework.IsMacOS";
+    public const string IsLinuxSwitch = "bottlenoselabs.Dna.Framework.IsLinux";
+    public const string IsWindowsSwitch = "bottlenoselabs.Dna.Framework.IsWindows";
+
+    [FeatureSwitchDefinition(IsMacOSSwitch)]
+    [SupportedOSPlatformGuard("macos")]
+    public static bool IsMacOS => OperatingSystem.IsMacOS();
+
+    [FeatureSwitchDefinition(IsLinuxSwitch)]
+    [SupportedOSPlatformGuard("linux")]
+    public static bool IsLinux => OperatingSystem.IsLinux();
+
+    [FeatureSwitchDefinition(IsWindowsSwitch)]
+    [SupportedOSPlatformGuard("windows")]
+    public static bool IsWindows => OperatingSystem.IsWindows();
+}

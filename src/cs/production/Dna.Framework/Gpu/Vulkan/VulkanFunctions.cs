@@ -233,7 +233,7 @@ internal static class VulkanFunctions
         GetPhysicalDeviceSurfaceFormats = (delegate* unmanaged<nint, ulong, uint*, VkSurfaceFormat*, int>)VulkanLoader.GetFunction(instance, "vkGetPhysicalDeviceSurfaceFormatsKHR"u8);
         CreateWin32Surface = (delegate* unmanaged<nint, VkWin32SurfaceCreateInfo*, void*, ulong*, int>)VulkanLoader.GetFunction(instance, "vkCreateWin32SurfaceKHR"u8);
         CreateMetalSurface = (delegate* unmanaged<nint, VkMetalSurfaceCreateInfo*, void*, ulong*, int>)VulkanLoader.GetFunction(instance, "vkCreateMetalSurfaceEXT"u8);
-        var isPlatformLoaded = OperatingSystem.IsWindows() ? CreateWin32Surface != null : CreateMetalSurface != null;
+        var isPlatformLoaded = TargetSystem.IsWindows ? CreateWin32Surface != null : CreateMetalSurface != null;
         return isPlatformLoaded &&
             DestroySurface != null &&
             GetPhysicalDeviceSurfaceSupport != null &&
