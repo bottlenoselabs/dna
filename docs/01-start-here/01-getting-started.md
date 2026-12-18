@@ -65,4 +65,4 @@ To also put it in a `.app` on macOS, or an AppDir on Linux, with its name and ic
 dotnet publish games/MyGame -c Release -p:IsEnabledPlatformPackaging=true
 ```
 
-To build and test as CI does, before you send a change upstream, see [Testing](../../CONTRIBUTING.md#testing).
+To build and test as CI does, before you send a change upstream, see [Testing](../03-working-on-dna/02-handbook.md#testing) in the handbook.
