@@ -494,6 +494,63 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
+    public void ChangesFromTheJobsOfASystemAreMadeAfterItInTheOrderOfTheirRows()
+    {
+        _world.Set(default(TestRecord));
+        var target = _world.CreateEntity();
+        var entities = stackalloc Entity[8];
+        for (var index = 0; index < 8; index++)
+        {
+            entities[index] = _world.CreateEntity().Set(new TestSpeed { Value = index + 1 });
+        }
+
+        _world.AddSystem(new JobChangingSystem { Target = target });
+
+        _world.Progress();
+
+        Assert.Equal(9, _world.Get<TestRecord>().CountDuringRun);
+        Assert.Equal(8, target.Get<TestPosition>().X);
+        Assert.False(entities[0].IsAlive);
+        Assert.True(entities[1].Has<TestSleeping>());
+        Assert.False(entities[2].Has<TestSpeed>());
+        Assert.Equal(8, _world.Count);
+    }
+
+    [Fact]
+    public void ChangingEntitiesFromAJobThatNoSystemScheduledIsAProblem()
+    {
+        var target = _world.CreateEntity();
+        var entity = _world.CreateEntity().Set(new TestSpeed { Value = 1 });
+        var changingJob = new ChangingJob { Target = target };
+
+        _world.Schedule(changingJob, _world.Query<TestSpeed>(), 1).Wait();
+
+        Assert.True(entity.IsAlive);
+        Assert.False(target.Has<TestPosition>());
+        Assert.Contains(LogMessages.Messages, static message => message.Contains("no system scheduled", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ChangesFromJobsMakeNoGarbage()
+    {
+        _world.Set(default(TestRecord));
+        var target = _world.CreateEntity();
+        for (var index = 0; index < 64; index++)
+        {
+            _ = _world.CreateEntity().Set(new TestSpeed { Value = 4 + index });
+        }
+
+        _world.AddSystem(new JobChangingSystem { Target = target });
+        _world.Progress();
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        _world.Progress();
+        _world.Progress();
+
+        Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());
+    }
+
+    [Fact]
     public void DestroyingAWorldDestroysItsSystems()
     {
         var world = World.Create("Systems"u8);

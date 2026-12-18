@@ -171,7 +171,7 @@ var grazingStep = new GrazingStep { FoodOfEach = foodOfEach };
 world.Schedule(grazingStep, grazers, batchSize: 256, after: plantsJob).Wait();
 ```
 
-The job is a [job](11-jobs.md#what-a-job-holds) like any other: unmanaged, copied when it's scheduled, and each row written only by its own batch. `Schedule` returns a `Job` that's done when every table's batches are, and `after:` when no entity has the components. While it runs, making or destroying entities, adding or removing components, or setting or removing a singleton, is a failed check: wait for it first.
+The job is a [job](11-jobs.md#what-a-job-holds) like any other: unmanaged, copied when it's scheduled, and each row written only by its own batch. `Schedule` returns a `Job` that's done when every table's batches are, and `after:` when no entity has the components. While it runs, making or destroying entities, adding or removing components, or setting or removing a singleton, is a failed check: wait for it first. A job that a [system](#systems) schedules can change the entities it runs on, as below.
 
 ## Systems
 
@@ -226,6 +226,18 @@ world.Progress();
 - **The game's input to its systems,** such as the time or the day, goes in [singletons](#singletons), which the game sets before it calls `Progress`, and their output too, which the game reads after it.
 
 While a system runs, destroying an entity, adding or removing a component or a tag, and setting a component that an entity doesn't have yet, which would move the entity to another table, wait until the system ends, so the system's queries go through the same tables from start to end. The world then makes them in the order they were asked for. Setting a component that the entity already has, and making an entity, are done at once. A system that adds a grazer's young makes the entity and sets its components, and finds it in its queries from the next system on.
+
+A [job on entities](#jobs-on-entities) that a system schedules can change entities too: destroy them, add or remove components and tags, and set components, by the same rules. Each batch keeps its own changes, and the world makes them after the system ends, after the system's own, in the order of the job's tables and rows, whichever worker ran each batch, so a game does the same each time it's played. The Planet's grazers die, and grow hungry or fed, in the job that feeds them:
+
+```csharp
+if (grazer.Fate == Fate.Dies)
+{
+    entity.Destroy();
+    continue;
+}
+```
+
+A job can't make entities, as an entity's id would depend on which worker made it first. A system must wait for its jobs before it ends, and a job that no system scheduled can't change entities: both are failed checks.
 
 ## Memory
 

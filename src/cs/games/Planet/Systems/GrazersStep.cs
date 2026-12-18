@@ -14,6 +14,7 @@ internal readonly struct GrazersStep : IEntityJob
         int start,
         int end)
     {
+        var entities = table.GetEntities();
         var places = table.GetSpan<Place>();
         var grazers = table.GetSpan<Grazer>();
         ref readonly var surface = ref table.GetSingleton<Surface>();
@@ -32,9 +33,22 @@ internal readonly struct GrazersStep : IEntityJob
             grazer.Days++;
             var temperature = Climate.GetTemperature(seaLevelTemperatures[cell], heights[cell]);
             grazer.Fate = Grazers.GetFate(grazer, temperature, day.FractionOfOxygen);
-            if (grazer.Fate != Fate.Dies)
+            var entity = entities[row];
+            if (grazer.Fate == Fate.Dies)
             {
-                MoveTowardFood(surface, ref place, grazer.Seed ^ (uint)day.Number, food);
+                entity.Destroy();
+                continue;
+            }
+
+            MoveTowardFood(surface, ref place, grazer.Seed ^ (uint)day.Number, food);
+            var isHungry = grazer.Gained < 0;
+            if (isHungry && !entity.Has<Hungry>())
+            {
+                _ = entity.Add<Hungry>();
+            }
+            else if (!isHungry && entity.Has<Hungry>())
+            {
+                _ = entity.Remove<Hungry>();
             }
         }
     }
