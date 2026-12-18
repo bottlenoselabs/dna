@@ -90,8 +90,6 @@ internal struct Planet
 
     public readonly int LargestHerdCount => _world.Get<GrazerTotals>().LargestHerdCount;
 
-    public readonly bool HaveGrazersArrived => _world.Get<GrazerTotals>().HaveArrived;
-
     public readonly int HunterCount => _world.Get<HunterTotals>().Count;
 
     public readonly long CarbonInHunters => _world.Get<HunterTotals>().Carbon;
@@ -105,8 +103,6 @@ internal struct Planet
     public readonly float AirPressure => Air.GetPressure(Air.AllTheAir);
 
     public readonly float CarbonDioxide => Air.GetPressure(CarbonInAir);
-
-    public readonly float Oxygen => Air.GetPressure(OxygenInAir);
 
     public readonly float FractionOfCarbonDioxide => (float)((double)CarbonInAir / Air.AllTheAir);
 
@@ -145,11 +141,6 @@ internal struct Planet
             places,
             out firstHungry,
             out firstHunter);
-    }
-
-    public readonly float GetRainPerDay(int cell)
-    {
-        return _air.Wetness[cell];
     }
 
     public void Step()

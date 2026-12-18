@@ -11,10 +11,6 @@
     <Using Include="System.Runtime.InteropServices" />
   </ItemGroup>
 
-  <ItemGroup>
-    <InternalsVisibleTo Include="Games.Planet.Tests" />
-  </ItemGroup>
-
   <Import Project="../../build/Game/Sdk.targets" />
 
 </Project>
