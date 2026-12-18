@@ -41,6 +41,12 @@ public readonly struct EntityTable
         return World.GetColumnOfTable<T>(_index);
     }
 
+    public ReadOnlySpan<Entity> GetTargets<T>()
+        where T : unmanaged
+    {
+        return World.GetTargetsOfTable<T>(_index);
+    }
+
     public ref readonly T GetSingleton<T>()
         where T : unmanaged
     {

@@ -81,6 +81,19 @@ public readonly struct Entity : IEquatable<Entity>, IHashKey<Entity>
         return this;
     }
 
+    public Entity Add<T>(Entity target)
+        where T : unmanaged
+    {
+        World.AddRelationship<T>(this, target);
+        return this;
+    }
+
+    public Entity GetTarget<T>()
+        where T : unmanaged
+    {
+        return IsNone ? default : World.GetTarget<T>(this);
+    }
+
     public Entity Remove<T>()
         where T : unmanaged
     {

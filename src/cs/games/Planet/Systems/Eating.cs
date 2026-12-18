@@ -15,7 +15,7 @@ internal readonly struct Eating : ISystem
     public Eating(World world)
     {
         _places = world.Query<Place>();
-        _grazers = world.Query<Place, Grazer>();
+        _grazers = world.Query<Place, Grazer>().With<ChildOf>();
         _counts = Grazers.CreateCellNumbers();
         _foodOfEach = Grazers.CreateCellNumbers();
     }

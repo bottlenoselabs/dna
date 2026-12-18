@@ -17,6 +17,8 @@ internal static class Grazers
     public const float LeastOxygen = 0.015f;
     public const int DaysToLive = 3 * Climate.DaysPerYear;
     public const int FirstCount = 100;
+    public const int HerdCount = 5;
+    public const float FarthestFromHome = 0.5f;
     public const float ChanceToMove = 0.5f;
     public const float MoreFoodToMove = 1.2f;
 

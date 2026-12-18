@@ -7,6 +7,7 @@ internal struct GrazerTotals
 {
     public int Count;
     public int HungryCount;
+    public int HerdCount;
     public long Carbon;
     public bool HaveArrived;
 }

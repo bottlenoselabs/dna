@@ -48,10 +48,33 @@ internal readonly struct Numbers
         _ = _text.AppendFormat("Clouds    {0:F0}%\n"u8, planet.FractionOfClouds * 100);
         _ = _text.AppendFormat("Plants    {0:F0}% of land\n"u8, planet.FractionOfLandWithPlants * 100);
         _ = _text.AppendFormat("Grazers   {0}, {1} hungry\n"u8, planet.GrazerCount, planet.HungryGrazerCount);
+        WriteHerds(planet);
         _ = _text.AppendFormat("Blankets  {0:F2} layers\n"u8, planet.WholeLayers);
         _ = _text.AppendFormat("Air       {0:F1} hPa\n"u8, planet.AirPressure / 100);
         _ = _text.AppendFormat("CO₂       {0:F1}%\n"u8, planet.FractionOfCarbonDioxide * 100);
         _ = _text.AppendFormat("O₂        {0:F1}%"u8, planet.FractionOfOxygen * 100);
+    }
+
+    private void WriteHerds(in Planet planet)
+    {
+        if (planet.HerdCount == 0)
+        {
+            return;
+        }
+
+        _ = _text.Append("Herds    "u8);
+        foreach (var table in planet.World.Query<Herd>())
+        {
+            foreach (ref readonly var herd in table.GetSpan<Herd>())
+            {
+                if (herd.Count > 0)
+                {
+                    _ = _text.AppendFormat(" {0}"u8, herd.Count);
+                }
+            }
+        }
+
+        _ = _text.Append("\n"u8);
     }
 
     public static float BeginUi(GpuTexture renderTarget)

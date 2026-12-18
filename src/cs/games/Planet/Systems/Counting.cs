@@ -7,11 +7,13 @@ internal readonly struct Counting : ISystem
 {
     private readonly EntityQuery _grazers;
     private readonly EntityQuery _hungryGrazers;
+    private readonly EntityQuery _herds;
 
     public Counting(World world)
     {
         _grazers = world.Query<Place, Grazer>();
         _hungryGrazers = _grazers.With<Hungry>();
+        _herds = world.Query<Herd>();
     }
 
     public void Run(World world)
@@ -29,9 +31,49 @@ internal readonly struct Counting : ISystem
         }
 
         totals.HungryCount = _hungryGrazers.Count;
+        totals.HerdCount = CountHerds();
     }
 
     public void Destroy()
     {
+    }
+
+    private readonly int CountHerds()
+    {
+        foreach (var table in _herds)
+        {
+            foreach (ref var herd in table.GetSpan<Herd>())
+            {
+                herd.Count = 0;
+            }
+        }
+
+        foreach (var table in _grazers.With<ChildOf>())
+        {
+            foreach (var herd in table.GetTargets<ChildOf>())
+            {
+                herd.Get<Herd>().Count++;
+            }
+        }
+
+        var herdCount = 0;
+        foreach (var table in _herds)
+        {
+            var herds = table.GetEntities();
+            ReadOnlySpan<Herd> counts = table.GetSpan<Herd>();
+            for (var row = 0; row < herds.Length; row++)
+            {
+                if (counts[row].Count == 0)
+                {
+                    herds[row].Destroy();
+                }
+                else
+                {
+                    herdCount++;
+                }
+            }
+        }
+
+        return herdCount;
     }
 }

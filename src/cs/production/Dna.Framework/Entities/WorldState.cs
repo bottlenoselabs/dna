@@ -20,6 +20,7 @@ internal struct WorldState
     private ArrayDynamic<SystemState> _systems;
     private EntityCommandList _commands;
     private ArrayDynamic<MemoryBlock> _jobCommands;
+    private ArrayDynamic<EntityCommand> _sources;
     private bool _isDeferring;
     private bool _isProgressing;
     private int _firstFree;
@@ -45,13 +46,14 @@ internal struct WorldState
         _systems = ArrayDynamic.Create<SystemState>(_allocator);
         _commands = default;
         _jobCommands = ArrayDynamic.Create<MemoryBlock>(_allocator);
+        _sources = ArrayDynamic.Create<EntityCommand>(_allocator);
         _isDeferring = false;
         _isProgressing = false;
         _firstFree = 0;
         _count = 0;
         _unfinishedBatchCount = 0;
         var empty = default(EntityMask);
-        return _records.IsAlive && _tables.IsAlive && _queries.IsAlive && _singletons.IsAlive && _systems.IsAlive && _jobCommands.IsAlive && _records.Add(default) && GetTable(empty) == 0;
+        return _records.IsAlive && _tables.IsAlive && _queries.IsAlive && _singletons.IsAlive && _systems.IsAlive && _jobCommands.IsAlive && _sources.IsAlive && _records.Add(default) && GetTable(empty) == 0;
     }
 
     public void Destroy()
@@ -84,6 +86,8 @@ internal struct WorldState
 
         _jobCommands.Destroy();
         _jobCommands = default;
+        _sources.Destroy();
+        _sources = default;
         _isDeferring = false;
         _isProgressing = false;
         if (_tables.IsAlive)
@@ -167,6 +171,8 @@ internal struct WorldState
         record.Table = 0;
         record.Row = row;
         record.NextFree = 0;
+        record.SourceCount = 0;
+        record.IsDying = false;
         _count++;
         return entity;
     }
@@ -184,14 +190,23 @@ internal struct WorldState
             return;
         }
 
-        if (!CanChange())
+        if (!CanChange() || _records[entity.Slot].IsDying)
         {
             return;
         }
 
+        _records[entity.Slot].IsDying = true;
+        if (_records[entity.Slot].SourceCount > 0)
+        {
+            ReleaseSources(entity);
+        }
+
+        ReleaseTargets(entity);
         ref var record = ref _records[entity.Slot];
         var table = record.Table;
         var row = record.Row;
+        record.IsDying = false;
+        record.SourceCount = 0;
         record.Generation++;
         record.Table = 0;
         record.Row = -1;
@@ -296,7 +311,7 @@ internal struct WorldState
         where T : unmanaged
     {
         var index = EntityComponentIndex<T>.Value;
-        if (!HasIndex(entity, index) || EntityComponents.GetSize(index) == 0)
+        if (!HasIndex(entity, index) || EntityComponents.GetSize(index) == 0 || EntityComponents.IsRelationship(index))
         {
             Checks.Fail("An entity was asked for a component that it doesn't have, or the entity was destroyed."u8);
             return ref Unsafe.NullRef<T>();
@@ -304,6 +319,55 @@ internal struct WorldState
 
         ref readonly var record = ref _records[entity.Slot];
         return ref GetColumn<T>(ref _tables[record.Table], index)[record.Row];
+    }
+
+    public void AddRelationship<T>(
+        Entity entity,
+        Entity target)
+        where T : unmanaged
+    {
+        var index = EntityComponentIndex<T>.Value;
+        if (!EntityComponents.CheckRelationship(index) || !CheckAlive(entity))
+        {
+            return;
+        }
+
+        if (!Contains(target) || target == entity)
+        {
+            Checks.Fail("A relationship's target was destroyed, is of another world, or is the entity itself."u8);
+            return;
+        }
+
+        if (IsDeferring)
+        {
+            unsafe
+            {
+                Defer(EntityCommandKind.Set, entity, index, MemoryMarshal.AsBytes(new ReadOnlySpan<Entity>(in target)));
+            }
+
+            return;
+        }
+
+        if (!CanChange() || (!HasIndex(entity, index) && !MoveWith(entity, index)))
+        {
+            return;
+        }
+
+        SetTarget(entity, index, target);
+    }
+
+    public readonly Entity GetTarget<T>(Entity entity)
+        where T : unmanaged
+    {
+        var index = EntityComponentIndex<T>.Value;
+        if (!EntityComponents.IsRelationship(index) || !HasIndex(entity, index))
+        {
+            return default;
+        }
+
+        ref readonly var record = ref _records[entity.Slot];
+        ref readonly var table = ref _tables[record.Table];
+        return ReadColumnBlock(in table, index).AsSpan<Entity>()[record.Row];
     }
 
     public void SetSingleton<T>(in T value)
@@ -577,12 +641,26 @@ internal struct WorldState
         return found.EntityBlock.AsSpan<Entity>()[..found.Count];
     }
 
+    internal readonly ReadOnlySpan<Entity> GetTargetsOfTable<T>(int table)
+        where T : unmanaged
+    {
+        var index = EntityComponentIndex<T>.Value;
+        ref readonly var found = ref _tables[table];
+        if (!EntityComponents.IsRelationship(index) || !found.Mask.Has(index))
+        {
+            Checks.Fail("A table of entities was asked for the targets of a relationship that they don't have: add it to the query."u8);
+            return default;
+        }
+
+        return ReadColumnBlock(in found, index).AsSpan<Entity>()[..found.Count];
+    }
+
     internal Span<T> GetColumnOfTable<T>(int table)
         where T : unmanaged
     {
         var index = EntityComponentIndex<T>.Value;
         ref var found = ref _tables[table];
-        if (index < 0 || !found.Mask.Has(index) || EntityComponents.GetSize(index) == 0)
+        if (index < 0 || !found.Mask.Has(index) || EntityComponents.GetSize(index) == 0 || EntityComponents.IsRelationship(index))
         {
             Checks.Fail("A table of entities was asked for a component that they don't have: add it to the query."u8);
             return default;
@@ -601,6 +679,14 @@ internal struct WorldState
         }
 
         return second.IsDone ? first : Jobs.Combine(first, second);
+    }
+
+    private static ref readonly MemoryBlock ReadColumnBlock(
+        in EntityTableState table,
+        int component)
+    {
+        var column = table.Mask.CountSharedBelow(EntityComponents.DataMask, component);
+        return ref table.Columns.GetRef<MemoryBlock>(column);
     }
 
     private static ref MemoryBlock GetColumnBlock(
@@ -778,6 +864,22 @@ internal struct WorldState
         int component,
         ReadOnlySpan<byte> value)
     {
+        if (EntityComponents.IsRelationship(component))
+        {
+            Entity target;
+            unsafe
+            {
+                target = MemoryMarshal.Read<Entity>(value);
+            }
+
+            if (Contains(target) && (HasIndex(entity, component) || MoveWith(entity, component)))
+            {
+                SetTarget(entity, component, target);
+            }
+
+            return;
+        }
+
         if (!HasIndex(entity, component) && !MoveWith(entity, component))
         {
             return;
@@ -945,6 +1047,11 @@ internal struct WorldState
         Entity entity,
         int component)
     {
+        if (EntityComponents.IsRelationship(component))
+        {
+            ReleaseTarget(entity, component);
+        }
+
         var mask = _tables[_records[entity.Slot].Table].Mask;
         mask.Remove(component);
         return Move(entity, mask);
@@ -984,11 +1091,113 @@ internal struct WorldState
             sourceBytes.Slice(fromRow * size, size).CopyTo(targetBytes.Slice(toRow * size, size));
         }
 
+        ref readonly var relationshipMask = ref EntityComponents.RelationshipMask;
+        for (var component = target.Mask.FindShared(relationshipMask, 0); component >= 0; component = target.Mask.FindShared(relationshipMask, component + 1))
+        {
+            if (!source.Mask.Has(component))
+            {
+                GetColumnBlock(ref target, component).AsSpan<Entity>()[toRow] = default;
+            }
+        }
+
         RemoveRow(from, fromRow);
         ref var record = ref _records[entity.Slot];
         record.Table = to;
         record.Row = toRow;
         return true;
+    }
+
+    private void SetTarget(
+        Entity entity,
+        int component,
+        Entity target)
+    {
+        ref readonly var record = ref _records[entity.Slot];
+        ref var slot = ref GetColumnBlock(ref _tables[record.Table], component).AsSpan<Entity>()[record.Row];
+        if (Contains(slot))
+        {
+            _records[slot.Slot].SourceCount--;
+        }
+
+        slot = target;
+        _records[target.Slot].SourceCount++;
+    }
+
+    private void ReleaseTarget(
+        Entity entity,
+        int component)
+    {
+        ref readonly var record = ref _records[entity.Slot];
+        ref var slot = ref GetColumnBlock(ref _tables[record.Table], component).AsSpan<Entity>()[record.Row];
+        if (Contains(slot))
+        {
+            _records[slot.Slot].SourceCount--;
+        }
+
+        slot = default;
+    }
+
+    private void ReleaseTargets(Entity entity)
+    {
+        var mask = _tables[_records[entity.Slot].Table].Mask;
+        ref readonly var relationshipMask = ref EntityComponents.RelationshipMask;
+        for (var component = mask.FindShared(relationshipMask, 0); component >= 0; component = mask.FindShared(relationshipMask, component + 1))
+        {
+            ReleaseTarget(entity, component);
+        }
+    }
+
+    private void ReleaseSources(Entity target)
+    {
+        var first = _sources.Count;
+        ref readonly var relationshipMask = ref EntityComponents.RelationshipMask;
+        for (var table = 0; table < _tables.Count; table++)
+        {
+            ref var found = ref _tables[table];
+            for (var component = found.Mask.FindShared(relationshipMask, 0); component >= 0; component = found.Mask.FindShared(relationshipMask, component + 1))
+            {
+                ReadOnlySpan<Entity> targets = GetColumnBlock(ref found, component).AsSpan<Entity>()[..found.Count];
+                ReadOnlySpan<Entity> entities = found.EntityBlock.AsSpan<Entity>()[..found.Count];
+                for (var row = 0; row < targets.Length; row++)
+                {
+                    if (targets[row] == target && !_records[entities[row].Slot].IsDying)
+                    {
+                        var source = new EntityCommand
+                        {
+                            Entity = entities[row],
+                            Component = component
+                        };
+                        _ = _sources.Add(source);
+                    }
+                }
+            }
+        }
+
+        var childOf = EntityComponentIndex<ChildOf>.Value;
+        var last = _sources.Count;
+        for (var index = first; index < last; index++)
+        {
+            var source = _sources[index].Entity;
+            var component = _sources[index].Component;
+            if (!HasIndex(source, component))
+            {
+                continue;
+            }
+
+            if (component == childOf)
+            {
+                DestroyEntity(source);
+            }
+            else
+            {
+                _ = MoveWithout(source, component);
+            }
+        }
+
+        while (_sources.Count > first)
+        {
+            _sources.RemoveAt(_sources.Count - 1);
+        }
     }
 
     private readonly void FreeTable(in EntityTableState table)
