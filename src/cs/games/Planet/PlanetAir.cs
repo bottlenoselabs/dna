@@ -36,6 +36,9 @@ internal struct PlanetAir
     private ArrayFixed<float> _moisture;
     private ArrayFixed<float> _nextMoisture;
     private readonly ArrayFixed<float> _wetness;
+    private ArrayFixed<float> _clouds;
+    private ArrayFixed<float> _nextClouds;
+    private readonly ArrayFixed<float> _cloudsOfDay;
 
     public PlanetAir(
         ArrayFixed<float> heights,
@@ -48,10 +51,17 @@ internal struct PlanetAir
         _moisture = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
         _nextMoisture = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
         _wetness = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
+        _clouds = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
+        _nextClouds = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
+        _cloudsOfDay = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
         Fill(cells);
     }
 
     public readonly ArrayFixed<float> Wetness => _wetness;
+
+    public readonly ReadOnlySpan<float> Clouds => _clouds.AsSpan();
+
+    public readonly ReadOnlySpan<float> CloudsOfDay => _cloudsOfDay.AsSpan();
 
     public readonly float GetMoisture(int cell)
     {
@@ -79,7 +89,9 @@ internal struct PlanetAir
             Plants = plants,
             Moisture = GetMoistureOfStep(stepInRun),
             NextMoisture = GetNextMoistureOfStep(stepInRun),
-            Wetness = _wetness
+            Wetness = _wetness,
+            NextClouds = GetNextCloudsOfStep(stepInRun),
+            CloudsOfDay = _cloudsOfDay
         };
         return Jobs.ScheduleBatches(airStep, PlanetGrid.CellCount, PlanetClimate.CellsPerBatch, after);
     }
@@ -89,6 +101,7 @@ internal struct PlanetAir
         if (count % 2 == 1)
         {
             (_moisture, _nextMoisture) = (_nextMoisture, _moisture);
+            (_clouds, _nextClouds) = (_nextClouds, _clouds);
         }
     }
 
@@ -99,6 +112,9 @@ internal struct PlanetAir
         _moisture.Destroy();
         _nextMoisture.Destroy();
         _wetness.Destroy();
+        _clouds.Destroy();
+        _nextClouds.Destroy();
+        _cloudsOfDay.Destroy();
     }
 
     public readonly ArrayFixed<float> GetMoistureOfStep(int stepInRun)
@@ -109,6 +125,16 @@ internal struct PlanetAir
     public readonly ArrayFixed<float> GetNextMoistureOfStep(int stepInRun)
     {
         return stepInRun % 2 == 0 ? _nextMoisture : _moisture;
+    }
+
+    public readonly ArrayFixed<float> GetCloudsOfStep(int stepInRun)
+    {
+        return stepInRun % 2 == 0 ? _clouds : _nextClouds;
+    }
+
+    public readonly ArrayFixed<float> GetNextCloudsOfStep(int stepInRun)
+    {
+        return stepInRun % 2 == 0 ? _nextClouds : _clouds;
     }
 
     internal static float GetFirstMoisture(float temperature)
@@ -221,6 +247,10 @@ internal struct PlanetAir
             _ = _moisture.Add(moisture);
             _ = _nextMoisture.Add(moisture);
             _ = _wetness.Add(0);
+            var clouds = PlanetClouds.GetCover(moisture, GetCapacity(temperature));
+            _ = _clouds.Add(clouds);
+            _ = _nextClouds.Add(clouds);
+            _ = _cloudsOfDay.Add(clouds);
         }
 
         flowsOut.Destroy();

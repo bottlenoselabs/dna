@@ -5,6 +5,14 @@ struct PlanetTile
     float4 corners[4];
 };
 
+struct PlanetNeighbors
+{
+    uint left;
+    uint right;
+    uint below;
+    uint above;
+};
+
 struct Globe
 {
     float4x4 worldToScreen;
@@ -17,12 +25,23 @@ struct Globe
     float* iceOfDay;
     float* plants;
     float* temperatures;
+    PlanetNeighbors* neighbors;
+    float* clouds;
+    float* cloudsOfDay;
 };
 
 struct Rasterized
 {
     float4 position : SV_Position;
     nointerpolation float4 color;
+};
+
+struct RasterizedCloud
+{
+    float4 position : SV_Position;
+    float3 direction;
+    float cover;
+    float brightness;
 };
 
 static const float pi = 3.14159265358979323846;
@@ -74,6 +93,88 @@ float getDaylight(float3 normal, float3 sunDirection)
     return saturate(averageOfDay * brightnessOfAverage);
 }
 
+float getBrightness(float3 normal, float3 center, float averageLightOfDay)
+{
+    const float nightLight = 0.03;
+    const float leastAverageLight = 0.25;
+    const float sharpnessOfHorizon = 20;
+    float average = globe.fractionOfAverageDaylight;
+    float3 sunDirection = globe.sunDirection.xyz;
+    float sunAboveHorizon = saturate(dot(center, sunDirection) * sharpnessOfHorizon);
+    float now = saturate(dot(normal, sunDirection)) * sunAboveHorizon;
+    float averageOfDay = getDaylight(center, sunDirection) * averageLightOfDay;
+    float light = lerp(now, averageOfDay, average);
+    float leastLight = lerp(nightLight, leastAverageLight, average);
+    return lerp(leastLight, 1, light);
+}
+
+float getCloudsOfCell(uint cell)
+{
+    return lerp(globe.clouds[cell], globe.cloudsOfDay[cell], globe.fractionOfAverageDaylight);
+}
+
+float getCloudsAtCorner(uint cell, uint corner)
+{
+    PlanetNeighbors neighbors = globe.neighbors[cell];
+    bool isLeft = corner == 0 || corner == 3;
+    bool isBelow = corner < 2;
+    uint sideways = isLeft ? neighbors.left : neighbors.right;
+    uint upOrDown = isBelow ? neighbors.below : neighbors.above;
+    float sum = getCloudsOfCell(cell) + getCloudsOfCell(sideways) + getCloudsOfCell(upOrDown);
+    return sum / 3;
+}
+
+float getRandom(int3 corner)
+{
+    uint hash = uint(corner.x) * 73856093u;
+    hash ^= uint(corner.y) * 19349663u;
+    hash ^= uint(corner.z) * 83492791u;
+    hash ^= hash >> 13;
+    hash *= 0x5bd1e995u;
+    hash ^= hash >> 15;
+    return float(hash & 0xFFFFFFu) / 16777216.0;
+}
+
+float getValueNoise(float3 position)
+{
+    int3 corner = int3(floor(position));
+    float3 inside = position - floor(position);
+    float3 blend = inside * inside * (3 - 2 * inside);
+    float bottomFront = lerp(getRandom(corner), getRandom(corner + int3(1, 0, 0)), blend.x);
+    float bottomBack = lerp(getRandom(corner + int3(0, 0, 1)), getRandom(corner + int3(1, 0, 1)), blend.x);
+    float topFront = lerp(getRandom(corner + int3(0, 1, 0)), getRandom(corner + int3(1, 1, 0)), blend.x);
+    float topBack = lerp(getRandom(corner + int3(0, 1, 1)), getRandom(corner + int3(1, 1, 1)), blend.x);
+    float bottom = lerp(bottomFront, bottomBack, blend.z);
+    float top = lerp(topFront, topBack, blend.z);
+    return lerp(bottom, top, blend.y);
+}
+
+float getCloudPattern(float3 direction)
+{
+    const float firstSize = 12;
+    const uint octaveCount = 4;
+    float size = firstSize;
+    float weight = 1;
+    float sum = 0;
+    float weights = 0;
+    for (uint octave = 0; octave < octaveCount; octave++)
+    {
+        sum += getValueNoise(direction * size) * weight;
+        weights += weight;
+        size *= 2;
+        weight /= 2;
+    }
+
+    return sum / weights;
+}
+
+float getShareBelow(float pattern)
+{
+    const float lowest = 0.25;
+    const float highest = 0.75;
+    return smoothstep(lowest, highest, pattern);
+}
+
 [shader("vertex")]
 Rasterized vertexMain(uint vertexIndex : SV_VertexID)
 {
@@ -110,20 +211,11 @@ Rasterized vertexMain(uint vertexIndex : SV_VertexID)
     }
 
     const float3 snow = float3(0.8, 0.85, 0.9);
-    const float nightLight = 0.03;
-    const float leastAverageLight = 0.25;
-    const float sharpnessOfHorizon = 20;
     const float averageLightOfWalls = 0.8;
-    float average = globe.fractionOfAverageDaylight;
-    float ice = lerp(globe.ice[tileIndex], globe.iceOfDay[tileIndex], average);
+    float ice = lerp(globe.ice[tileIndex], globe.iceOfDay[tileIndex], globe.fractionOfAverageDaylight);
     float3 ground = lerp(getGroundColor(height, globe.plants[tileIndex]), snow, ice);
-    float3 sunDirection = globe.sunDirection.xyz;
-    float sunAboveHorizon = saturate(dot(center, sunDirection) * sharpnessOfHorizon);
-    float now = saturate(dot(normal, sunDirection)) * sunAboveHorizon;
-    float averageOfDay = getDaylight(center, sunDirection) * (isWall ? averageLightOfWalls : 1);
-    float light = lerp(now, averageOfDay, average);
-    float leastLight = lerp(nightLight, leastAverageLight, average);
-    float3 color = ground * lerp(leastLight, 1, light);
+    float brightness = getBrightness(normal, center, isWall ? averageLightOfWalls : 1);
+    float3 color = ground * brightness;
     if (globe.isTemperatureShown != 0)
     {
         const float lightOfWalls = 0.8;
@@ -141,4 +233,35 @@ Rasterized vertexMain(uint vertexIndex : SV_VertexID)
 float4 fragmentMain(Rasterized rasterized) : SV_Target
 {
     return rasterized.color;
+}
+
+[shader("vertex")]
+RasterizedCloud cloudsVertexMain(uint vertexIndex : SV_VertexID)
+{
+    const uint verticesPerCloud = 6;
+    const float height = 1.1;
+
+    uint tileIndex = vertexIndex / verticesPerCloud;
+    uint corner = quadCorners[vertexIndex % verticesPerCloud];
+    float3 direction = globe.tiles[tileIndex].corners[corner].xyz;
+
+    RasterizedCloud rasterized;
+    rasterized.position = mul(globe.worldToScreen, float4(direction * height, 1));
+    rasterized.direction = direction;
+    rasterized.cover = getCloudsAtCorner(tileIndex, corner);
+    rasterized.brightness = getBrightness(direction, direction, 1);
+    return rasterized;
+}
+
+[shader("fragment")]
+float4 cloudsFragmentMain(RasterizedCloud rasterized) : SV_Target
+{
+    const float3 cloud = float3(0.9, 0.9, 0.9);
+    float shareBelow = getShareBelow(getCloudPattern(normalize(rasterized.direction)));
+    if (shareBelow >= rasterized.cover)
+    {
+        discard;
+    }
+
+    return float4(cloud * rasterized.brightness, 1);
 }

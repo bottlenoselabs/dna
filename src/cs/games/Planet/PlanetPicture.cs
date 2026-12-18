@@ -7,13 +7,16 @@ internal struct PlanetPicture
 {
     private const int FramesInFlight = 2;
     private const int VerticesPerTile = 30;
+    private const int VerticesPerCloud = 6;
     private const long GlobeSize = 256;
     private const long CellNumbersSize = PlanetGrid.CellCount * 4L;
     private const long TilesOffset = 1024;
     private const long TilesSize = PlanetGrid.CellCount * 64L;
     private const long HeightsOffset = TilesOffset + TilesSize;
-    private const long IceOffset = HeightsOffset + CellNumbersSize;
-    private const long CellNumbersPerFrame = 4;
+    private const long NeighborsOffset = HeightsOffset + CellNumbersSize;
+    private const long NeighborsSize = PlanetGrid.CellCount * 16L;
+    private const long IceOffset = NeighborsOffset + NeighborsSize;
+    private const long CellNumbersPerFrame = 6;
     private const long HeapSize = IceOffset + (FramesInFlight * CellNumbersPerFrame * CellNumbersSize);
 
 
@@ -21,6 +24,7 @@ internal struct PlanetPicture
 
     private GpuHeap _heap;
     private GpuRenderPipeline _pipeline;
+    private GpuRenderPipeline _cloudsPipeline;
     private DepthTexture _depthTexture;
     private long _drawCount;
 
@@ -35,6 +39,7 @@ internal struct PlanetPicture
         var heap = heapResult.Value;
         WriteTiles(heap.GetSpan<PlanetTile>(TilesOffset, PlanetGrid.CellCount));
         planet.Heights.AsSpan().CopyTo(heap.GetSpan<float>(HeightsOffset, PlanetGrid.CellCount));
+        planet.Neighbors.CopyTo(heap.GetSpan<PlanetNeighbors>(NeighborsOffset, PlanetGrid.CellCount));
         var shader = GpuShader.ReadFromFile("Shaders/Planet.shader"u8);
 
         var pipelineOptions = new GpuRenderPipelineOptions
@@ -47,16 +52,35 @@ internal struct PlanetPicture
             IsDepthWritten = true
         };
         var pipelineResult = GpuDevice.CreateRenderPipeline(pipelineOptions);
-        shader.Destroy();
         if (pipelineResult.IsError)
         {
+            shader.Destroy();
             heap.Destroy();
             return pipelineResult.Error;
+        }
+
+        var cloudsPipelineOptions = new GpuRenderPipelineOptions
+        {
+            Shader = shader,
+            VertexEntryPoint = "cloudsVertexMain"u8,
+            FragmentEntryPoint = "cloudsFragmentMain"u8,
+            ColorFormat = GpuFormat.Bgra8Srgb,
+            DepthCompare = GpuCompare.Greater,
+            IsDepthWritten = true
+        };
+        var cloudsPipelineResult = GpuDevice.CreateRenderPipeline(cloudsPipelineOptions);
+        shader.Destroy();
+        if (cloudsPipelineResult.IsError)
+        {
+            pipelineResult.Value.Destroy();
+            heap.Destroy();
+            return cloudsPipelineResult.Error;
         }
 
         var ui = Ui.IsInitialized ? Result.Success : Ui.Initialize(GpuFormat.Bgra8Srgb);
         if (ui.IsError)
         {
+            cloudsPipelineResult.Value.Destroy();
             pipelineResult.Value.Destroy();
             heap.Destroy();
             return ui.Error;
@@ -65,7 +89,8 @@ internal struct PlanetPicture
         return new PlanetPicture
         {
             _heap = heap,
-            _pipeline = pipelineResult.Value
+            _pipeline = pipelineResult.Value,
+            _cloudsPipeline = cloudsPipelineResult.Value
         };
     }
 
@@ -75,7 +100,8 @@ internal struct PlanetPicture
         in PlanetCamera camera,
         in Planet planet,
         in PlanetDaylight daylight,
-        bool isTemperatureShown)
+        bool isTemperatureShown,
+        bool areCloudsShown)
     {
         var slot = _drawCount % FramesInFlight;
         var globeOffset = slot * GlobeSize;
@@ -83,6 +109,9 @@ internal struct PlanetPicture
         var iceOfDayOffset = iceOffset + CellNumbersSize;
         var plantsOffset = iceOfDayOffset + CellNumbersSize;
         var temperaturesOffset = plantsOffset + CellNumbersSize;
+        var cloudsOffset = temperaturesOffset + CellNumbersSize;
+        var cloudsOfDayOffset = cloudsOffset + CellNumbersSize;
+        var isCloudsDrawn = areCloudsShown && !isTemperatureShown;
         _drawCount++;
         planet.Ice.CopyTo(_heap.GetSpan<float>(iceOffset, PlanetGrid.CellCount));
         planet.IceOfDay.CopyTo(_heap.GetSpan<float>(iceOfDayOffset, PlanetGrid.CellCount));
@@ -90,6 +119,12 @@ internal struct PlanetPicture
         if (isTemperatureShown)
         {
             WriteTemperatures(planet, _heap.GetSpan<float>(temperaturesOffset, PlanetGrid.CellCount));
+        }
+
+        if (isCloudsDrawn)
+        {
+            planet.Clouds.CopyTo(_heap.GetSpan<float>(cloudsOffset, PlanetGrid.CellCount));
+            planet.CloudsOfDay.CopyTo(_heap.GetSpan<float>(cloudsOfDayOffset, PlanetGrid.CellCount));
         }
 
         _heap.Get<Globe>(globeOffset) = new Globe
@@ -103,7 +138,10 @@ internal struct PlanetPicture
             Ice = _heap.GpuAddressAt(iceOffset),
             IceOfDay = _heap.GpuAddressAt(iceOfDayOffset),
             Plants = _heap.GpuAddressAt(plantsOffset),
-            Temperatures = _heap.GpuAddressAt(temperaturesOffset)
+            Temperatures = _heap.GpuAddressAt(temperaturesOffset),
+            Neighbors = _heap.GpuAddressAt(NeighborsOffset),
+            Clouds = _heap.GpuAddressAt(cloudsOffset),
+            CloudsOfDay = _heap.GpuAddressAt(cloudsOfDayOffset)
         };
         var renderPass = new GpuRenderPass
         {
@@ -114,6 +152,12 @@ internal struct PlanetPicture
         commands.BeginRenderPass(renderPass);
         commands.BindPipeline(_pipeline);
         commands.Draw(_heap.GpuAddressAt(globeOffset), PlanetGrid.CellCount * VerticesPerTile);
+        if (isCloudsDrawn)
+        {
+            commands.BindPipeline(_cloudsPipeline);
+            commands.Draw(_heap.GpuAddressAt(globeOffset), PlanetGrid.CellCount * VerticesPerCloud);
+        }
+
         Ui.Draw(commands);
         commands.EndRenderPass();
     }

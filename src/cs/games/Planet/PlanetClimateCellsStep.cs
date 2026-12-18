@@ -29,6 +29,8 @@ internal readonly struct PlanetClimateCellsStep : IJobBatch
 
     public ArrayFixed<float> IceOfDay { get; init; }
 
+    public ArrayFixed<float> Clouds { get; init; }
+
     public void Execute(
         int start,
         int end)
@@ -45,19 +47,23 @@ internal readonly struct PlanetClimateCellsStep : IJobBatch
         var nextTemperatures = NextTemperatures.AsSpan();
         var ice = Ice.AsSpan();
         var iceOfDay = IceOfDay.AsSpan();
+        ReadOnlySpan<float> clouds = Clouds.AsSpan();
         for (var cell = start; cell < end; cell++)
         {
             var temperature = temperatures[cell];
-            var isSea = heights[cell] == 0;
+            var height = heights[cell];
+            var isSea = height == 0;
+            var cloudsOfCell = clouds[cell];
             var fractionReflectedByGround = isSea ? PlanetClimate.FractionReflectedBySea : float.Lerp(PlanetClimate.FractionReflectedByLand, PlanetClimate.FractionReflectedByPlants, plants[cell]);
-            var fractionReflected = float.Lerp(fractionReflectedByGround, PlanetClimate.FractionReflectedByIce, ice[cell]);
+            var fractionReflectedBelowClouds = float.Lerp(fractionReflectedByGround, PlanetClimate.FractionReflectedByIce, ice[cell]);
+            var fractionReflected = float.Lerp(fractionReflectedBelowClouds, PlanetClouds.FractionReflected, cloudsOfCell);
             var watts = PlanetSun.GetWatts(centers[cell], sunDirection) * (1 - fractionReflected);
-            var fractionAbsorbed = PlanetLayers.GetFractionAbsorbed(fractionLetThroughByCarbonDioxide, moisture[cell]);
+            var fractionAbsorbed = PlanetLayers.GetFractionAbsorbed(fractionLetThroughByCarbonDioxide, moisture[cell], cloudsOfCell);
             watts += PlanetLayers.Exchange(ref layerTemperatures[cell], temperature, fractionAbsorbed);
             watts += PlanetClimate.GetWattsFromNeighbors(temperatures, neighbors[cell], temperature);
             var next = temperature + (watts * (isSea ? PlanetClimate.DegreesPerWattOfSea : PlanetClimate.DegreesPerWattOfLand));
             nextTemperatures[cell] = next;
-            ice[cell] = PlanetClimate.GetIce(next, heights[cell]);
+            ice[cell] = PlanetClimate.GetIce(next, height);
             iceOfDay[cell] += (ice[cell] - iceOfDay[cell]) / PlanetClimate.StepsPerDay;
         }
     }
