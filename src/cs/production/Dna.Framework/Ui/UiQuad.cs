@@ -9,6 +9,7 @@ internal struct UiQuad
     public Vector2 TopLeft;
     public Vector2 BottomRight;
     public Vector2 GlyphTopLeft;
-    public ulong GlyphPixels;
+    public uint Glyph;
+    public uint IsFilled;
     public Vector4 Color;
 }

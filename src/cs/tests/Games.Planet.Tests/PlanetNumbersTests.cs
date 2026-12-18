@@ -35,18 +35,18 @@ public sealed class PlanetNumbersTests : IDisposable
 
         var rows = ReadRows();
         Assert.Equal(12, rows.Length);
-        Assert.Equal("YEAR 1   DAY 1   SPRING", rows[0]);
-        Assert.Equal("12:00 WHERE YOU LOOK", rows[1]);
-        Assert.Equal("SPEED 1X", rows[2]);
+        Assert.Equal("Year 1   Day 1   Spring", rows[0]);
+        Assert.Equal("12:00 where you look", rows[1]);
+        Assert.Equal("Speed 1×", rows[2]);
         Assert.Equal(string.Empty, rows[3]);
-        Assert.Matches(@"^AVERAGE   1\d\.\d°C$", rows[4]);
-        Assert.Matches(@"^ICE       \d+%$", rows[5]);
-        Assert.Matches(@"^RAIN      \d\.\d MM A DAY$", rows[6]);
-        Assert.Equal("PLANTS    0% OF LAND", rows[7]);
-        Assert.Matches(@"^BLANKETS  0\.\d\d LAYERS$", rows[8]);
-        Assert.Equal("AIR       5.1 HPA", rows[9]);
-        Assert.Equal("CO2       11.8%", rows[10]);
-        Assert.Equal("OXYGEN    1.0%", rows[11]);
+        Assert.Matches(@"^Average   1\d\.\d °C$", rows[4]);
+        Assert.Matches(@"^Ice       \d+%$", rows[5]);
+        Assert.Matches(@"^Rain      \d\.\d mm/day$", rows[6]);
+        Assert.Equal("Plants    0% of land", rows[7]);
+        Assert.Matches(@"^Blankets  0\.\d\d layers$", rows[8]);
+        Assert.Equal("Air       5.1 hPa", rows[9]);
+        Assert.Equal("CO₂       11.8%", rows[10]);
+        Assert.Equal("O₂        1.0%", rows[11]);
     }
 
     [Fact]
@@ -76,7 +76,7 @@ public sealed class PlanetNumbersTests : IDisposable
             clock,
             _planet.GetSunDirection(0));
 
-        Assert.Equal("PAUSED", ReadRows()[2]);
+        Assert.Equal("Paused", ReadRows()[2]);
     }
 
     private string[] ReadRows()

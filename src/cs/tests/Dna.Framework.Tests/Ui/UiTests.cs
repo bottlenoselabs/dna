@@ -61,13 +61,13 @@ public sealed class UiTests : IDisposable
 
         Ui.AddText(new Vector2(1, 0), "H"u8, WhiteColor);
 
-        var shape = UiFont.GetPixels(UiFont.GetGlyph(new System.Text.Rune('H')));
+        var glyph = UiFont.GetGlyph(new System.Text.Rune('H'));
         var pixels = DrawAndRead();
         AssertPixels(pixels, (x, y) =>
         {
             var column = (x / scale) - 1;
             var row = y / scale;
-            var isLetter = column is >= 0 and < UiFont.Width && row < UiFont.Height && (shape & (1ul << ((row * UiFont.Width) + column))) != 0;
+            var isLetter = UiFont.IsFilled(glyph, column, row);
             return isLetter ? White : Black;
         });
         Assert.Empty(LogMessages.Messages);
@@ -105,24 +105,29 @@ public sealed class UiTests : IDisposable
     [Fact]
     public void TextIsMeasuredInItsColumnsAndLines()
     {
-        Assert.Equal(new Vector2(11, 20), Ui.MeasureText("Ab\nc"u8));
-        Assert.Equal(new Vector2(5, 9), Ui.MeasureText("x"u8));
+        Assert.Equal(new Vector2(11, 24), Ui.MeasureText("Ab\nc"u8));
+        Assert.Equal(new Vector2(5, 12), Ui.MeasureText("x"u8));
         Assert.Equal(Vector2.Zero, Ui.MeasureText(default));
     }
 
     [Fact]
     public void EveryPrintableCharacterHasItsOwnGlyph()
     {
+        Assert.False(UiFont.Load("Dna/Ui/Monogram.font"u8).IsError);
         var unknown = UiFont.GetGlyph(new System.Text.Rune('?'));
         for (var character = ' '; character <= '~'; character++)
         {
             var glyph = UiFont.GetGlyph(new System.Text.Rune(character));
             Assert.True(character == '?' || glyph != unknown, $"'{character}' has no glyph.");
-            Assert.True(character == ' ' || UiFont.GetPixels(glyph) != 0, $"'{character}' has no pixels.");
+            Assert.True(character == ' ' || !UiFont.IsBlank(glyph), $"'{character}' has no pixels.");
         }
 
         Assert.NotEqual(unknown, UiFont.GetGlyph(new System.Text.Rune('°')));
-        Assert.Equal(unknown, UiFont.GetGlyph(new System.Text.Rune('€')));
+        Assert.NotEqual(unknown, UiFont.GetGlyph(new System.Text.Rune('µ')));
+        Assert.NotEqual(unknown, UiFont.GetGlyph(new System.Text.Rune('²')));
+        Assert.NotEqual(unknown, UiFont.GetGlyph(new System.Text.Rune('₂')));
+        Assert.Equal(unknown, UiFont.GetGlyph(new System.Text.Rune('≈')));
+        UiFont.Unload();
     }
 
     [Fact]

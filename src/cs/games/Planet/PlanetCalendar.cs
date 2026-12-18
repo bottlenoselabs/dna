@@ -23,10 +23,10 @@ internal static class PlanetCalendar
     {
         return (GetDaysIntoYear(stepCount) / DaysPerSeason) switch
         {
-            0 => "SPRING"u8,
-            1 => "SUMMER"u8,
-            2 => "AUTUMN"u8,
-            _ => "WINTER"u8
+            0 => "Spring"u8,
+            1 => "Summer"u8,
+            2 => "Autumn"u8,
+            _ => "Winter"u8
         };
     }
 

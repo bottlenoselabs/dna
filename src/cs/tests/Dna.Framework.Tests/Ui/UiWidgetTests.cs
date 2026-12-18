@@ -15,9 +15,9 @@ public sealed class UiWidgetTests : IDisposable
     private static readonly Vector2 ArrowCenter = new(16, 16);
     private static readonly Vector2 Outside = new(120, 120);
     private static readonly float[] PlotValues = [0, 2, 1, 3];
-    private static readonly Vector2 PlotBottomLeft = new(17, 54);
-    private static readonly Vector2 PlotTopLeft = new(17, 29);
-    private static readonly Vector2 PlotTopRight = new(70, 29);
+    private static readonly Vector2 PlotBottomLeft = new(17, 57);
+    private static readonly Vector2 PlotTopLeft = new(17, 32);
+    private static readonly Vector2 PlotTopRight = new(70, 32);
 
     private GpuTimeline _completion;
     private GpuCommandPool _commandPool;
@@ -264,7 +264,7 @@ public sealed class UiWidgetTests : IDisposable
         var pixels = ShowPlot([0, 1], options);
 
         Assert.True(IsPlotLine(pixels, PlotBottomLeft));
-        Assert.True(IsPlotLine(pixels, new Vector2(PlotTopRight.X, 42)));
+        Assert.True(IsPlotLine(pixels, new Vector2(PlotTopRight.X, 45)));
         Assert.False(IsPlotLine(pixels, PlotTopRight));
     }
 
@@ -307,7 +307,7 @@ public sealed class UiWidgetTests : IDisposable
         var pixels = ShowPlot([0, float.NaN, 1], default);
 
         Assert.True(IsPlotLine(pixels, PlotBottomLeft));
-        Assert.False(IsPlotLine(pixels, new Vector2(44, 42)));
+        Assert.False(IsPlotLine(pixels, new Vector2(44, 45)));
         Assert.True(IsPlotLine(pixels, PlotTopRight));
     }
 
@@ -317,12 +317,12 @@ public sealed class UiWidgetTests : IDisposable
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
         _ = ShowPlot([0, 1], default);
-        _ = Move(new Vector2(40, 40));
+        _ = Move(new Vector2(40, 43));
         _ = ShowPlot([0, 1], default);
 
         var pixels = ShowPlot([0, 1], default);
 
-        Assert.True(IsHoveredPlotLine(pixels, new Vector2(40, 43)));
+        Assert.True(IsHoveredPlotLine(pixels, new Vector2(40, 46)));
         Assert.True(IsPlotLine(pixels, PlotTopRight));
     }
 

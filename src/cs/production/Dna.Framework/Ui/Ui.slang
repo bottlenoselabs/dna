@@ -5,7 +5,8 @@ struct UiQuad
     float2 topLeft;
     float2 bottomRight;
     float2 glyphTopLeft;
-    uint2 glyphPixels;
+    uint glyph;
+    uint isFilled;
     float4 color;
 };
 
@@ -15,20 +16,22 @@ struct UiArguments
     float scale;
     float convertsToLinear;
     UiQuad* quads;
+    uint* glyphs;
 };
 
 struct Rasterized
 {
     float4 position : SV_Position;
     float2 glyphPixel;
-    nointerpolation uint2 glyphPixels;
+    nointerpolation uint glyph;
+    nointerpolation uint isFilled;
     nointerpolation float4 color;
 };
 
 static const uint verticesPerQuad = 6;
-static const uint glyphWidth = 5;
-static const uint glyphHeight = 9;
-static const uint filled = 0x80000000;
+static const uint glyphWidth = 7;
+static const uint glyphHeight = 12;
+static const uint wordsPerGlyph = 3;
 static const float2 corners[6] = { float2(0, 0), float2(1, 0), float2(1, 1), float2(0, 0), float2(1, 1), float2(0, 1) };
 
 DNA_ARGUMENTS(UiArguments, ui);
@@ -40,9 +43,9 @@ float3 toLinear(float3 srgb)
     return select(srgb <= 0.04045, low, high);
 }
 
-bool isFilled(uint2 glyphPixels, int2 pixel)
+bool isFilled(uint glyph, uint isFilled, int2 pixel)
 {
-    if ((glyphPixels.y & filled) != 0)
+    if (isFilled != 0)
     {
         return true;
     }
@@ -53,7 +56,7 @@ bool isFilled(uint2 glyphPixels, int2 pixel)
     }
 
     uint bit = pixel.y * glyphWidth + pixel.x;
-    uint bits = bit < 32 ? glyphPixels.x : glyphPixels.y;
+    uint bits = ui.glyphs[glyph * wordsPerGlyph + bit / 32];
     return ((bits >> (bit % 32)) & 1) != 0;
 }
 
@@ -68,7 +71,8 @@ Rasterized vertexMain(uint vertexIndex : SV_VertexID)
     Rasterized rasterized;
     rasterized.position = float4(clip.x, -clip.y, 0, 1);
     rasterized.glyphPixel = (screenPixel - quad.glyphTopLeft) / ui.scale;
-    rasterized.glyphPixels = quad.glyphPixels;
+    rasterized.glyph = quad.glyph;
+    rasterized.isFilled = quad.isFilled;
     float3 linearColor = toLinear(quad.color.rgb);
     float3 color = ui.convertsToLinear != 0 ? linearColor : quad.color.rgb;
     rasterized.color = float4(color, quad.color.a);
@@ -79,7 +83,7 @@ Rasterized vertexMain(uint vertexIndex : SV_VertexID)
 float4 fragmentMain(Rasterized rasterized) : SV_Target
 {
     int2 pixel = int2(floor(rasterized.glyphPixel));
-    if (!isFilled(rasterized.glyphPixels, pixel))
+    if (!isFilled(rasterized.glyph, rasterized.isFilled, pixel))
     {
         discard;
     }
