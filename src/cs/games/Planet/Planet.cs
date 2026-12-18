@@ -125,6 +125,7 @@ internal struct Planet
             var measure = CreateMeasure(count);
             _totals = Jobs.ScheduleBatches<PlanetMeasure, PlanetTotals>(measure, PlanetGrid.CellCount, PlanetClimate.CellsPerBatch, plantsJob).TakeResult();
             _climate.SetCarbonDioxide(CarbonDioxide);
+            _air.UpdateWind(_climate.SeaLevelTemperaturesOfDay, _climate.GetSunDirection(count));
         }
         else
         {

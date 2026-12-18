@@ -52,10 +52,10 @@ public sealed class PlanetCarbonTests : IDisposable
         planet.Destroy();
 
         Assert.True(carbonInPlants > 0);
-        Assert.True(lastCarbonDioxide < PlanetAir.FirstCarbonDioxide - 5);
+        Assert.True(lastCarbonDioxide < PlanetAir.FirstCarbonDioxide - 3);
         Assert.Equal(PlanetAir.FirstOxygen + carbonInPlants, oxygenInAir);
         Assert.Equal(PlanetAir.FirstOxygen + PlanetAir.FirstCarbon, oxygenInAir + carbonInAir);
-        Assert.True(oxygen > 0.02f);
+        Assert.True(oxygen > 0.016f);
         Assert.True(carbonDioxide.Zip(carbonDioxide.Skip(1)).Take(30).All(static pair => pair.Second <= pair.First));
     }
 

@@ -44,6 +44,7 @@ internal struct PlanetClimate
     private ArrayFixed<float> _nextSeaLevelTemperatures;
     private readonly ArrayFixed<float> _ice;
     private readonly ArrayFixed<float> _iceOfDay;
+    private readonly ArrayFixed<float> _temperaturesOfDay;
     private readonly ArrayFixed<PlanetLayerTemperatures> _layerTemperatures;
     private int _stepOfYear;
     private float _fractionLetThroughByCarbonDioxide;
@@ -61,6 +62,7 @@ internal struct PlanetClimate
         _nextSeaLevelTemperatures = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
         _ice = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
         _iceOfDay = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
+        _temperaturesOfDay = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
         _layerTemperatures = ArrayFixed.Create<PlanetLayerTemperatures>(Memory.Allocator, PlanetGrid.CellCount);
         _fractionLetThroughByCarbonDioxide = PlanetLayers.GetFractionLetThroughByCarbonDioxide(PlanetAir.FirstCarbonDioxide);
         Fill();
@@ -77,6 +79,8 @@ internal struct PlanetClimate
     public readonly ReadOnlySpan<float> Ice => _ice.AsSpan();
 
     public readonly ReadOnlySpan<float> IceOfDay => _iceOfDay.AsSpan();
+
+    public readonly ArrayFixed<float> SeaLevelTemperaturesOfDay => _temperaturesOfDay;
 
     public readonly Vector3 GetSunDirection(float fractionOfStep)
     {
@@ -129,6 +133,7 @@ internal struct PlanetClimate
             NextTemperatures = GetNextSeaLevelTemperatures(stepInRun),
             Ice = _ice,
             IceOfDay = _iceOfDay,
+            TemperaturesOfDay = _temperaturesOfDay,
             Clouds = clouds
         };
         return Jobs.ScheduleBatches(cellsStep, PlanetGrid.CellCount, CellsPerBatch, after);
@@ -156,6 +161,7 @@ internal struct PlanetClimate
         _nextSeaLevelTemperatures.Destroy();
         _ice.Destroy();
         _iceOfDay.Destroy();
+        _temperaturesOfDay.Destroy();
         _layerTemperatures.Destroy();
     }
 
@@ -197,6 +203,7 @@ internal struct PlanetClimate
             _ = _nextSeaLevelTemperatures.Add(temperature);
             _ = _ice.Add(GetIce(temperature, _heights[cell]));
             _ = _iceOfDay.Add(_ice[cell]);
+            _ = _temperaturesOfDay.Add(temperature);
             var moisture = PlanetAir.GetFirstMoisture(GetTemperature(temperature, _heights[cell]));
             var clouds = PlanetClouds.GetCover(moisture, temperature, _heights[cell]);
             var fractionAbsorbed = PlanetLayers.GetFractionAbsorbed(_fractionLetThroughByCarbonDioxide, moisture, clouds);

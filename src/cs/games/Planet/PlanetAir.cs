@@ -10,8 +10,6 @@ internal struct PlanetAir
     public const float SpreadPerStep = 0.02f;
     public const float FractionOfExcessRainedPerStep = 0.1f;
     public const float WetnessChangePerStep = PlanetClimate.DaysPerStep / DaysOfWetness;
-    public const float CellsMovedByWindPerStep = 0.08f;
-    public const float RadiansPerDayOfFastestWind = CellsMovedByWindPerStep * PlanetClimate.StepsPerDay * PlanetGrid.RadiansPerCell;
     public const long EarthsAirAsCarbon = 2_130_000_000_000_000;
     public const float PressureOfEarthsAir = 101_325;
     public const float FractionOfEarthsAir = 0.005f;
@@ -25,14 +23,17 @@ internal struct PlanetAir
     private const float MoistureGrowthPerDegree = 0.065f;
     private const float LeastMoisture = 0.5f;
     private const float FirstFractionOfCapacity = 0.75f;
-    private const float RainStartsOnAverage = 0.8f;
-    private const float RainStartsSoonerOrLater = 0.15f;
-    private const float RisingAndSinkingAirPerRadian = 6;
-    private const float WindBandsPerRadian = 3;
+    private const int LatitudeBandCount = 90;
 
     private readonly ArrayFixed<float> _heights;
     private readonly ArrayFixed<PlanetNeighbors> _neighbors;
+    private readonly ArrayFixed<Vector3> _centers;
+    private readonly ArrayFixed<PlanetWindPlace> _places;
+    private readonly ArrayFixed<int> _bands;
+    private readonly ArrayFixed<float> _cellsInBands;
+    private readonly ArrayFixed<float> _temperaturesOfBands;
     private readonly ArrayFixed<Vector3> _winds;
+    private readonly ArrayFixed<Vector4> _flowsOut;
     private readonly ArrayFixed<PlanetAirFlow> _flows;
     private readonly ArrayFixed<float> _rainStartsAt;
     private ArrayFixed<float> _moisture;
@@ -48,7 +49,13 @@ internal struct PlanetAir
     {
         _heights = heights;
         _neighbors = cells.Neighbors;
+        _centers = cells.Centers;
+        _places = ArrayFixed.Create<PlanetWindPlace>(Memory.Allocator, PlanetGrid.CellCount);
+        _bands = ArrayFixed.Create<int>(Memory.Allocator, PlanetGrid.CellCount);
+        _cellsInBands = ArrayFixed.Create<float>(Memory.Allocator, LatitudeBandCount);
+        _temperaturesOfBands = ArrayFixed.Create<float>(Memory.Allocator, LatitudeBandCount);
         _winds = ArrayFixed.Create<Vector3>(Memory.Allocator, PlanetGrid.CellCount);
+        _flowsOut = ArrayFixed.Create<Vector4>(Memory.Allocator, PlanetGrid.CellCount);
         _flows = ArrayFixed.Create<PlanetAirFlow>(Memory.Allocator, PlanetGrid.CellCount);
         _rainStartsAt = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
         _moisture = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
@@ -57,7 +64,7 @@ internal struct PlanetAir
         _clouds = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
         _nextClouds = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
         _cloudsOfDay = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
-        Fill(cells);
+        Fill();
     }
 
     public readonly ArrayFixed<float> Wetness => _wetness;
@@ -101,6 +108,16 @@ internal struct PlanetAir
         return Jobs.ScheduleBatches(airStep, PlanetGrid.CellCount, PlanetClimate.CellsPerBatch, after);
     }
 
+    public void UpdateWind(
+        ArrayFixed<float> temperaturesOfDay,
+        Vector3 sunDirection)
+    {
+        MeasureBands(temperaturesOfDay.AsSpan());
+        var windStep = CreateWindStep(temperaturesOfDay, sunDirection);
+        var windJob = Jobs.ScheduleBatches(windStep, PlanetGrid.CellCount, PlanetClimate.CellsPerBatch);
+        Jobs.ScheduleBatches(CreateFlowStep(), PlanetGrid.CellCount, PlanetClimate.CellsPerBatch, windJob).Wait();
+    }
+
     public void EndRun(int count)
     {
         if (count % 2 == 1)
@@ -112,7 +129,12 @@ internal struct PlanetAir
 
     public void Destroy()
     {
+        _places.Destroy();
+        _bands.Destroy();
+        _cellsInBands.Destroy();
+        _temperaturesOfBands.Destroy();
         _winds.Destroy();
+        _flowsOut.Destroy();
         _flows.Destroy();
         _rainStartsAt.Destroy();
         _moisture.Destroy();
@@ -169,87 +191,77 @@ internal struct PlanetAir
         return comingIn - (flow.Out * moistureOfCell);
     }
 
-    private static Vector3 GetWind(Vector3 center)
+    private readonly PlanetWindStep CreateWindStep(
+        ArrayFixed<float> temperaturesOfDay,
+        Vector3 sunDirection)
     {
-        var latitude = Maths.Asin(center.Y);
-        var east = Vector3.Normalize(Vector3.Cross(Vector3.UnitY, center));
-        var eastwardSpeed = -Maths.Cos(WindBandsPerRadian * latitude);
-        return east * eastwardSpeed;
+        return new PlanetWindStep
+        {
+            LatitudeOfRisingAir = PlanetWind.GetLatitudeOfRisingAir(sunDirection),
+            Centers = _centers,
+            Places = _places,
+            Neighbors = _neighbors,
+            Heights = _heights,
+            Bands = _bands,
+            TemperaturesOfBands = _temperaturesOfBands,
+            TemperaturesOfDay = temperaturesOfDay,
+            Winds = _winds,
+            FlowsOut = _flowsOut,
+            RainStartsAt = _rainStartsAt
+        };
     }
 
-    private static float GetFlowTowards(
-        Vector3 center,
-        Vector3 wind,
-        Vector3 neighborCenter)
+    private readonly PlanetAirFlowStep CreateFlowStep()
     {
-        var towardsNeighbor = neighborCenter - center;
-        var alongTheGround = towardsNeighbor - (center * Vector3.Dot(towardsNeighbor, center));
-        var direction = Vector3.Normalize(alongTheGround);
-        return Math.Max(Vector3.Dot(wind, direction), 0) * CellsMovedByWindPerStep;
+        return new PlanetAirFlowStep
+        {
+            Neighbors = _neighbors,
+            FlowsOut = _flowsOut,
+            Flows = _flows
+        };
     }
 
-    private static float GetFlowFrom(
-        ReadOnlySpan<Vector4> flowsOut,
-        ReadOnlySpan<PlanetNeighbors> neighbors,
-        int neighbor,
-        int cell)
+    private readonly void MeasureBands(ReadOnlySpan<float> temperaturesOfDay)
     {
-        var neighborsOfNeighbor = neighbors[neighbor];
-        var flowsOfNeighbor = flowsOut[neighbor];
-        if (neighborsOfNeighbor.Left == cell)
-        {
-            return flowsOfNeighbor.X;
-        }
-
-        if (neighborsOfNeighbor.Right == cell)
-        {
-            return flowsOfNeighbor.Y;
-        }
-
-        if (neighborsOfNeighbor.Below == cell)
-        {
-            return flowsOfNeighbor.Z;
-        }
-
-        return neighborsOfNeighbor.Above == cell ? flowsOfNeighbor.W : 0;
-    }
-
-    private readonly void Fill(in PlanetCells cells)
-    {
-        ReadOnlySpan<Vector3> centers = cells.Centers.AsSpan();
-        ReadOnlySpan<PlanetNeighbors> neighbors = _neighbors.AsSpan();
-        var flowsOut = ArrayFixed.Create<Vector4>(Memory.Allocator, PlanetGrid.CellCount);
+        var temperaturesOfBands = _temperaturesOfBands.AsSpan();
+        temperaturesOfBands.Clear();
+        ReadOnlySpan<int> bands = _bands.AsSpan();
         for (var cell = 0; cell < PlanetGrid.CellCount; cell++)
         {
-            var center = centers[cell];
-            var wind = GetWind(center);
-            _ = _winds.Add(wind);
-            var cellNeighbors = neighbors[cell];
-            _ = flowsOut.Add(new Vector4(
-                GetFlowTowards(center, wind, centers[cellNeighbors.Left]),
-                GetFlowTowards(center, wind, centers[cellNeighbors.Right]),
-                GetFlowTowards(center, wind, centers[cellNeighbors.Below]),
-                GetFlowTowards(center, wind, centers[cellNeighbors.Above])));
+            temperaturesOfBands[bands[cell]] += temperaturesOfDay[cell];
         }
 
-        ReadOnlySpan<Vector4> flowsOutOfCells = flowsOut.AsSpan();
+        for (var band = 0; band < LatitudeBandCount; band++)
+        {
+            temperaturesOfBands[band] /= Math.Max(_cellsInBands[band], 1);
+        }
+    }
+
+    private readonly void Fill()
+    {
+        var firstTemperatures = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
+        for (var band = 0; band < LatitudeBandCount; band++)
+        {
+            _ = _cellsInBands.Add(0);
+            _ = _temperaturesOfBands.Add(0);
+        }
+
         for (var cell = 0; cell < PlanetGrid.CellCount; cell++)
         {
-            var center = centers[cell];
-            var cellNeighbors = neighbors[cell];
-            var flowOut = flowsOutOfCells[cell];
-            var flow = new PlanetAirFlow
-            {
-                InFromLeft = GetFlowFrom(flowsOutOfCells, neighbors, cellNeighbors.Left, cell),
-                InFromRight = GetFlowFrom(flowsOutOfCells, neighbors, cellNeighbors.Right, cell),
-                InFromBelow = GetFlowFrom(flowsOutOfCells, neighbors, cellNeighbors.Below, cell),
-                InFromAbove = GetFlowFrom(flowsOutOfCells, neighbors, cellNeighbors.Above, cell),
-                Out = flowOut.X + flowOut.Y + flowOut.Z + flowOut.W
-            };
-            _ = _flows.Add(flow);
-            var latitude = Maths.Asin(center.Y);
-            _ = _rainStartsAt.Add(RainStartsOnAverage - (RainStartsSoonerOrLater * Maths.Cos(RisingAndSinkingAirPerRadian * latitude)));
-            var temperature = PlanetClimate.GetTemperature(PlanetClimate.GetFirstSeaLevelTemperature(center), _heights[cell]);
+            var center = _centers[cell];
+            var place = PlanetWindPlace.Create(_centers.AsSpan(), cell, _neighbors[cell]);
+            _ = _places.Add(place);
+            var latitude = place.Latitude;
+            var band = Math.Clamp((int)(((latitude / MathF.PI) + 0.5f) * LatitudeBandCount), 0, LatitudeBandCount - 1);
+            _ = _bands.Add(band);
+            _cellsInBands[band] += 1;
+            var seaLevelTemperature = PlanetClimate.GetFirstSeaLevelTemperature(center);
+            _ = firstTemperatures.Add(seaLevelTemperature);
+            _ = _winds.Add(default);
+            _ = _flowsOut.Add(default);
+            _ = _flows.Add(default);
+            _ = _rainStartsAt.Add(0);
+            var temperature = PlanetClimate.GetTemperature(seaLevelTemperature, _heights[cell]);
             var moisture = GetFirstMoisture(temperature);
             _ = _moisture.Add(moisture);
             _ = _nextMoisture.Add(moisture);
@@ -260,6 +272,9 @@ internal struct PlanetAir
             _ = _cloudsOfDay.Add(clouds);
         }
 
-        flowsOut.Destroy();
+        MeasureBands(firstTemperatures.AsSpan());
+        CreateWindStep(firstTemperatures, PlanetSun.GetDirection(0)).Execute(0, PlanetGrid.CellCount);
+        CreateFlowStep().Execute(0, PlanetGrid.CellCount);
+        firstTemperatures.Destroy();
     }
 }

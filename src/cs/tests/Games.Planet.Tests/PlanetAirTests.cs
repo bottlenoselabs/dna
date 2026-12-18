@@ -52,6 +52,46 @@ public sealed class PlanetAirTests : IDisposable
     }
 
     [Fact]
+    public void WindBlowsIntoWhereItsWarmerThanTheRestOfItsLatitude()
+    {
+        var warmSpot = Vector3.Normalize(new Vector3(1, 0.7f, 0.3f));
+        var temperatures = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
+        for (var cell = 0; cell < PlanetGrid.CellCount; cell++)
+        {
+            var isWarm = Vector3.Dot(PlanetGrid.GetCenter(cell), warmSpot) > 0.97f;
+            _ = temperatures.Add(isWarm ? 25 : 15);
+        }
+
+        _air.UpdateWind(temperatures, Vector3.UnitX);
+        var air = _air;
+        var aroundTheSpot = Enumerable.Range(0, PlanetGrid.CellCount).Where(cell => Vector3.Dot(PlanetGrid.GetCenter(cell), warmSpot) is > 0.96f and < 0.98f).ToArray();
+        var inward = aroundTheSpot.Average(cell => Vector3.Dot(air.Winds[cell] - GetCirculation(cell), Vector3.Normalize(warmSpot - PlanetGrid.GetCenter(cell))));
+        temperatures.Destroy();
+
+        Assert.True(inward > 0.3f, $"{inward} m/s inward.");
+    }
+
+    [Fact]
+    public void TheWindChangesWithTheSeasons()
+    {
+        var temperatures = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
+        for (var cell = 0; cell < PlanetGrid.CellCount; cell++)
+        {
+            _ = temperatures.Add(15);
+        }
+
+        var nearTheEquator = PlanetGrid.GetCell(Vector3.Normalize(new Vector3(1, 0.05f, 0)));
+        _air.UpdateWind(temperatures, PlanetSun.GetDirection(PlanetClimate.DaysPerYear / 4));
+        var inNorthernSummer = _air.Winds[nearTheEquator].Y;
+        _air.UpdateWind(temperatures, PlanetSun.GetDirection(PlanetClimate.DaysPerYear * 3 / 4));
+        var inNorthernWinter = _air.Winds[nearTheEquator].Y;
+        temperatures.Destroy();
+
+        Assert.True(inNorthernSummer > 0);
+        Assert.True(inNorthernWinter < 0);
+    }
+
+    [Fact]
     public void WindNeitherMakesNorLosesWater()
     {
         var sum = 0.0;
@@ -92,5 +132,20 @@ public sealed class PlanetAirTests : IDisposable
     private static IEnumerable<int> GetCells(float lowestY, float highestY)
     {
         return Enumerable.Range(0, PlanetGrid.CellCount).Where(cell => PlanetGrid.GetCenter(cell).Y >= lowestY && PlanetGrid.GetCenter(cell).Y <= highestY);
+    }
+
+    private static Vector3 GetCirculation(int cell)
+    {
+        var center = PlanetGrid.GetCenter(cell);
+        var east = Vector3.Normalize(Vector3.Cross(Vector3.UnitY, center));
+        var latitude = Maths.Asin(center.Y);
+        var place = new PlanetWindPlace
+        {
+            East = east,
+            North = Vector3.Cross(center, east),
+            Latitude = latitude,
+            CosineOfLatitude = Maths.Cos(latitude)
+        };
+        return PlanetWind.GetCirculation(place, 0, out _);
     }
 }
