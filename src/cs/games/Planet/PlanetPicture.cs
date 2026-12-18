@@ -18,11 +18,11 @@ internal struct PlanetPicture
     private const long HeightsOffset = TilesOffset + TilesSize;
     private const long NeighborsOffset = HeightsOffset + CellNumbersSize;
     private const long NeighborsSize = PlanetGrid.CellCount * 16L;
-    private const long WindsOffset = NeighborsOffset + NeighborsSize;
     private const long WindsSize = PlanetGrid.CellCount * 16L;
-    private const long IceOffset = WindsOffset + WindsSize;
+    private const long IceOffset = NeighborsOffset + NeighborsSize;
     private const long CellNumbersPerFrame = 6;
-    private const long HeapSize = IceOffset + (FramesInFlight * CellNumbersPerFrame * CellNumbersSize);
+    private const long FrameSize = (CellNumbersPerFrame * CellNumbersSize) + WindsSize;
+    private const long HeapSize = IceOffset + (FramesInFlight * FrameSize);
 
 
     private static readonly Vector4 SpaceColor = new(0.004f, 0.005f, 0.012f, 1);
@@ -46,7 +46,6 @@ internal struct PlanetPicture
         WriteTiles(heap.GetSpan<PlanetTile>(TilesOffset, PlanetGrid.CellCount));
         planet.Heights.AsSpan().CopyTo(heap.GetSpan<float>(HeightsOffset, PlanetGrid.CellCount));
         planet.Neighbors.CopyTo(heap.GetSpan<PlanetNeighbors>(NeighborsOffset, PlanetGrid.CellCount));
-        WriteWinds(planet.Winds, heap.GetSpan<Vector4>(WindsOffset, PlanetGrid.CellCount));
         var shader = GpuShader.ReadFromFile("Shaders/Planet.shader"u8);
 
         var pipelineOptions = new GpuRenderPipelineOptions
@@ -133,12 +132,13 @@ internal struct PlanetPicture
     {
         var slot = _drawCount % FramesInFlight;
         var globeOffset = slot * GlobeSize;
-        var iceOffset = IceOffset + (slot * CellNumbersPerFrame * CellNumbersSize);
+        var iceOffset = IceOffset + (slot * FrameSize);
         var iceOfDayOffset = iceOffset + CellNumbersSize;
         var plantsOffset = iceOfDayOffset + CellNumbersSize;
         var temperaturesOffset = plantsOffset + CellNumbersSize;
         var cloudsOffset = temperaturesOffset + CellNumbersSize;
         var cloudsOfDayOffset = cloudsOffset + CellNumbersSize;
+        var windsOffset = cloudsOfDayOffset + CellNumbersSize;
         var isCloudsDrawn = view.AreCloudsShown && !view.IsTemperatureShown;
         _drawCount++;
         planet.Ice.CopyTo(_heap.GetSpan<float>(iceOffset, PlanetGrid.CellCount));
@@ -153,6 +153,11 @@ internal struct PlanetPicture
         {
             planet.Clouds.CopyTo(_heap.GetSpan<float>(cloudsOffset, PlanetGrid.CellCount));
             planet.CloudsOfDay.CopyTo(_heap.GetSpan<float>(cloudsOfDayOffset, PlanetGrid.CellCount));
+        }
+
+        if (isCloudsDrawn || view.IsWindShown)
+        {
+            WriteWinds(planet.Winds, _heap.GetSpan<Vector4>(windsOffset, PlanetGrid.CellCount));
         }
 
         _heap.Get<Globe>(globeOffset) = new Globe
@@ -170,7 +175,7 @@ internal struct PlanetPicture
             Neighbors = _heap.GpuAddressAt(NeighborsOffset),
             Clouds = _heap.GpuAddressAt(cloudsOffset),
             CloudsOfDay = _heap.GpuAddressAt(cloudsOfDayOffset),
-            Winds = _heap.GpuAddressAt(WindsOffset),
+            Winds = _heap.GpuAddressAt(windsOffset),
             CloudDriftDays = cloudDrift.Days
         };
         var renderPass = new GpuRenderPass
@@ -210,7 +215,7 @@ internal struct PlanetPicture
     {
         for (var cell = 0; cell < winds.Length; cell++)
         {
-            radiansPerDay[cell] = new Vector4(winds[cell] * PlanetAir.RadiansPerDayOfFastestWind, 0);
+            radiansPerDay[cell] = new Vector4(PlanetWind.GetRadiansPerDay(winds[cell]), 0);
         }
     }
 

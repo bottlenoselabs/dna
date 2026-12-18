@@ -31,6 +31,8 @@ internal readonly struct PlanetClimateCellsStep : IJobBatch
 
     public ArrayFixed<float> Clouds { get; init; }
 
+    public ArrayFixed<float> TemperaturesOfDay { get; init; }
+
     public void Execute(
         int start,
         int end)
@@ -48,6 +50,7 @@ internal readonly struct PlanetClimateCellsStep : IJobBatch
         var ice = Ice.AsSpan();
         var iceOfDay = IceOfDay.AsSpan();
         ReadOnlySpan<float> clouds = Clouds.AsSpan();
+        var temperaturesOfDay = TemperaturesOfDay.AsSpan();
         for (var cell = start; cell < end; cell++)
         {
             var temperature = temperatures[cell];
@@ -65,6 +68,7 @@ internal readonly struct PlanetClimateCellsStep : IJobBatch
             nextTemperatures[cell] = next;
             ice[cell] = PlanetClimate.GetIce(next, height);
             iceOfDay[cell] += (ice[cell] - iceOfDay[cell]) / PlanetClimate.StepsPerDay;
+            temperaturesOfDay[cell] += (next - temperaturesOfDay[cell]) / PlanetClimate.StepsPerDay;
         }
     }
 }

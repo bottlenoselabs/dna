@@ -6,10 +6,10 @@ namespace bottlenoselabs.Dna.Games.Planet.Tests;
 public sealed class PlanetCloudsTests
 {
     [Fact]
-    public void DryAirHasNoClouds()
+    public void DryAirHasFewClouds()
     {
         Assert.Equal(0, PlanetClouds.GetCover(0, 20));
-        Assert.Equal(0, PlanetClouds.GetCover(3, 20));
+        Assert.InRange(PlanetClouds.GetCover(3, 20), 0.05f, 0.1f);
     }
 
     [Fact]
