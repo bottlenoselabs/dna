@@ -9,7 +9,7 @@ internal readonly struct Numbers
     private const int FontPixelsPerScreen = 360;
     private const float HistoryWindowWidth = 172;
     private const float HistoryWindowMargin = 16;
-    private static readonly Vector2 InspectorPosition = new(236, 16);
+    private static readonly Vector2 EditorPosition = new(236, 16);
     private static readonly Vector2 PlotSize = new(100, 24);
     private const int MinutesPerHour = 60;
     private const int MinutesPerDay = Calendar.HoursPerDay * MinutesPerHour;
@@ -113,13 +113,21 @@ internal readonly struct Numbers
         }
     }
 
-    public static void ShowInspector(World world)
+    public static void ShowEditor(World world, ref GameClock clock)
     {
-        var inspectorOptions = new UiWindowOptions
+        var editorOptions = new UiWindowOptions
         {
-            Position = InspectorPosition
+            Position = EditorPosition
         };
-        Inspector.Show(world, inspectorOptions);
+        if (!InGameEditor.Begin(editorOptions))
+        {
+            return;
+        }
+
+        InGameEditor.ShowTime(ref clock);
+        InGameEditor.ShowWorld(world);
+        InGameEditor.ShowMemory();
+        InGameEditor.End();
     }
 
     private static void ShowHistory(in History history)

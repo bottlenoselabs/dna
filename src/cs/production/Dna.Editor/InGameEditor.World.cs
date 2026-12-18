@@ -3,68 +3,28 @@
 
 namespace bottlenoselabs.Dna.Editor;
 
-public static class Inspector
+public static partial class InGameEditor
 {
-    private const int TextCapacity = 2048;
-    private const int LabelCapacity = 256;
     private const int EntitiesPerPage = 4;
 
-    private static StringFixed _text;
-    private static StringFixed _label;
-    private static bool _isShown;
     private static int _firstEntity;
 
-    public static bool IsShown => _isShown;
-
-    public static Result Initialize()
+    public static void ShowWorld(World world)
     {
-        if (!Memory.IsInitialized)
-        {
-            return new Error(ErrorCode.NotInitialized, "Initialize the memory before the inspector."u8);
-        }
-
-        _text = StringFixed.Create(Memory.Allocator, TextCapacity);
-        _label = StringFixed.Create(Memory.Allocator, LabelCapacity);
-        if (!_text.IsAlive || !_label.IsAlive)
-        {
-            Shutdown();
-            return new Error(ErrorCode.OutOfMemory, "There's no memory left for the inspector."u8);
-        }
-
-        return Result.Success;
-    }
-
-    public static void Shutdown()
-    {
-        _text.Destroy();
-        _text = default;
-        _label.Destroy();
-        _label = default;
-        _isShown = false;
-        _firstEntity = 0;
-    }
-
-    public static bool HandleEvent(in InputEvent inputEvent)
-    {
-        if (inputEvent.Type != InputEventType.KeyDown || inputEvent.Key != Key.F1)
-        {
-            return false;
-        }
-
-        _isShown = !_isShown;
-        return true;
-    }
-
-    public static void Show(
-        World world,
-        in UiWindowOptions options)
-    {
-        if (!_isShown || !_text.IsAlive || !world.IsAlive || !Ui.BeginWindow("Inspector (F1)"u8, options))
+        if (!_text.IsAlive || !world.IsAlive)
         {
             return;
         }
 
-        Ui.Text("World {0}, {1} entities"u8, world.Name, world.Count);
+        _label.Clear();
+        _ = _label.AppendFormat("World {0}"u8, world.Name);
+        if (!Ui.CollapsingHeader(_label.AsUtf8()))
+        {
+            return;
+        }
+
+        Ui.Indent();
+        Ui.Text("{0} entities"u8, world.Count);
         if (Ui.CollapsingHeader("Systems"u8))
         {
             ShowSystems(world);
@@ -85,7 +45,7 @@ public static class Inspector
             ShowEntities(world);
         }
 
-        Ui.EndWindow();
+        Ui.Unindent();
     }
 
     private static void ShowSystems(World world)

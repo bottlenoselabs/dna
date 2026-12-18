@@ -13,6 +13,7 @@ public static partial class Ui
     private const float CheckInset = 3;
     private const float SliderWidth = 120;
     private const float GrabWidth = 6;
+    private const float IndentWidth = 12;
 
     private static ArrayFixed<UiHeader> _headers;
     private static StringFixed _text;
@@ -20,6 +21,7 @@ public static partial class Ui
     private static Vector2 _contentMax;
     private static Vector2 _cursor;
     private static float _contentWidth;
+    private static float _indent;
     private static float _previousItemRight;
     private static float _previousItemTop;
     private static float _lineBottom;
@@ -156,7 +158,7 @@ public static partial class Ui
     public static bool CollapsingHeader(ReadOnlySpan<byte> label)
     {
         var text = GetLabel(label);
-        var width = Math.Max(_contentWidth, FrameHeight + MeasureText(text).X + FramePaddingX);
+        var width = Math.Max(_contentWidth - _indent, FrameHeight + MeasureText(text).X + FramePaddingX);
         if (!TryPlaceItem(new Vector2(width, FrameHeight), out var item))
         {
             return false;
@@ -184,7 +186,7 @@ public static partial class Ui
 
     public static void Separator()
     {
-        if (TryPlaceItem(new Vector2(_contentWidth, 1), out var item))
+        if (TryPlaceItem(new Vector2(_contentWidth - _indent, 1), out var item))
         {
             AddRectangle(item, UiColors.Border);
         }
@@ -193,6 +195,24 @@ public static partial class Ui
     public static void SameLine()
     {
         _isSameLine = true;
+    }
+
+    public static void Indent()
+    {
+        _indent += IndentWidth;
+        _cursor = new Vector2(_contentTopLeft.X + _indent, _cursor.Y);
+    }
+
+    public static void Unindent()
+    {
+        if (_indent < IndentWidth)
+        {
+            Checks.Fail("Ui.Unindent was called more times than Ui.Indent."u8);
+            return;
+        }
+
+        _indent -= IndentWidth;
+        _cursor = new Vector2(_contentTopLeft.X + _indent, _cursor.Y);
     }
 
     private static bool Slider(
@@ -294,6 +314,7 @@ public static partial class Ui
         _contentMax = topLeft;
         _cursor = topLeft;
         _contentWidth = contentWidth;
+        _indent = 0;
         _previousItemRight = topLeft.X;
         _previousItemTop = topLeft.Y;
         _lineBottom = topLeft.Y;
@@ -302,6 +323,12 @@ public static partial class Ui
 
     private static Vector2 EndLayout()
     {
+        if (_indent > 0)
+        {
+            Checks.Fail("Each Ui.Indent needs a Ui.Unindent before Ui.EndWindow."u8);
+            _indent = 0;
+        }
+
         return _contentMax - _contentTopLeft;
     }
 
@@ -323,7 +350,7 @@ public static partial class Ui
         _lineBottom = _isSameLine ? Math.Max(_lineBottom, position.Y + size.Y) : position.Y + size.Y;
         _previousItemRight = position.X + size.X;
         _previousItemTop = position.Y;
-        _cursor = new Vector2(_contentTopLeft.X, _lineBottom + ItemSpacingY);
+        _cursor = new Vector2(_contentTopLeft.X + _indent, _lineBottom + ItemSpacingY);
         _contentMax = Vector2.Max(_contentMax, position + size);
         _isSameLine = false;
         return true;
