@@ -13,7 +13,9 @@ internal readonly struct PlanetHistory
 
     public DequeFixed<float> PercentsOfLandWithPlants { get; private init; }
 
-    public DequeFixed<float> CarbonDioxide { get; private init; }
+    public DequeFixed<float> PercentsOfCarbonDioxide { get; private init; }
+
+    public DequeFixed<float> PercentsOfOxygen { get; private init; }
 
     public static PlanetHistory Create()
     {
@@ -22,7 +24,8 @@ internal readonly struct PlanetHistory
             Temperatures = DequeFixed.Create<float>(Memory.Allocator, DayCount),
             PercentsOfIce = DequeFixed.Create<float>(Memory.Allocator, DayCount),
             PercentsOfLandWithPlants = DequeFixed.Create<float>(Memory.Allocator, DayCount),
-            CarbonDioxide = DequeFixed.Create<float>(Memory.Allocator, DayCount)
+            PercentsOfCarbonDioxide = DequeFixed.Create<float>(Memory.Allocator, DayCount),
+            PercentsOfOxygen = DequeFixed.Create<float>(Memory.Allocator, DayCount)
         };
     }
 
@@ -34,7 +37,8 @@ internal readonly struct PlanetHistory
                 planet.AverageTemperature,
                 planet.FractionOfIce * 100,
                 planet.FractionOfLandWithPlants * 100,
-                planet.CarbonDioxide);
+                planet.FractionOfCarbonDioxide * 100,
+                planet.FractionOfOxygen * 100);
         }
     }
 
@@ -42,25 +46,29 @@ internal readonly struct PlanetHistory
         float temperature,
         float percentOfIce,
         float percentOfLandWithPlants,
-        float carbonDioxide)
+        float percentOfCarbonDioxide,
+        float percentOfOxygen)
     {
         if (Temperatures.IsFull)
         {
             _ = Temperatures.PopFront();
             _ = PercentsOfIce.PopFront();
             _ = PercentsOfLandWithPlants.PopFront();
-            _ = CarbonDioxide.PopFront();
+            _ = PercentsOfCarbonDioxide.PopFront();
+            _ = PercentsOfOxygen.PopFront();
         }
 
         _ = Temperatures.PushBack(temperature);
         _ = PercentsOfIce.PushBack(percentOfIce);
         _ = PercentsOfLandWithPlants.PushBack(percentOfLandWithPlants);
-        _ = CarbonDioxide.PushBack(carbonDioxide);
+        _ = PercentsOfCarbonDioxide.PushBack(percentOfCarbonDioxide);
+        _ = PercentsOfOxygen.PushBack(percentOfOxygen);
     }
 
     public void Destroy()
     {
-        CarbonDioxide.Destroy();
+        PercentsOfOxygen.Destroy();
+        PercentsOfCarbonDioxide.Destroy();
         PercentsOfLandWithPlants.Destroy();
         PercentsOfIce.Destroy();
         Temperatures.Destroy();

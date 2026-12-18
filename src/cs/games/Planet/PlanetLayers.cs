@@ -7,10 +7,11 @@ internal static class PlanetLayers
 {
     public const int Count = 2;
 
-    private const float JoulesPerDegreeOfAllTheAir = 1e7f;
+    private const float JoulesPerDegreeOfEarthsAir = 1.03e7f;
+    private const float JoulesPerDegreeOfAllTheAir = JoulesPerDegreeOfEarthsAir * PlanetAir.FractionOfEarthsAir;
     internal const float DegreesPerWattOfLayer = PlanetClimate.SecondsPerStep * Count / JoulesPerDegreeOfAllTheAir;
 
-    private const float CarbonDioxideThatStartsToAbsorb = 0.15f;
+    private const float CarbonDioxideThatStartsToAbsorb = 0.015f;
     private const float CarbonDioxideStrength = 0.058f;
     private const float MoistureThatStartsToAbsorb = 14;
 
@@ -19,8 +20,8 @@ internal static class PlanetLayers
 
     public static float GetFractionLetThroughByCarbonDioxide(float carbonDioxide)
     {
-        var partsPerMillion = Math.Max(carbonDioxide, 0);
-        return Maths.Pow(1 + (partsPerMillion / CarbonDioxideThatStartsToAbsorb), -CarbonDioxideStrength);
+        var pressure = Math.Max(carbonDioxide, 0);
+        return Maths.Pow(1 + (pressure / CarbonDioxideThatStartsToAbsorb), -CarbonDioxideStrength);
     }
 
     public static float GetFractionLetThroughByWater(float moisture)
@@ -46,6 +47,12 @@ internal static class PlanetLayers
         var kelvin = temperature + KelvinAtZeroCelsius;
         var squared = kelvin * kelvin;
         return StefanBoltzmann * squared * squared;
+    }
+
+    public static float GetWattsGivenOffPerDegree(float temperature)
+    {
+        var kelvin = temperature + KelvinAtZeroCelsius;
+        return 4 * StefanBoltzmann * kelvin * kelvin * kelvin;
     }
 
     public static float GetTemperatureGivingOff(float watts)
@@ -87,9 +94,18 @@ internal static class PlanetLayers
         var upIntoUpper = (letThrough * givenOffBySurface) + givenOffByLower;
         var wattsOfLower = (fractionAbsorbed * (givenOffBySurface + givenOffByUpper)) - (2 * givenOffByLower);
         var wattsOfUpper = (fractionAbsorbed * upIntoUpper) - (2 * givenOffByUpper);
-        layers.Lower += wattsOfLower * DegreesPerWattOfLayer;
-        layers.Upper += wattsOfUpper * DegreesPerWattOfLayer;
+        layers.Lower += GetChange(wattsOfLower, layers.Lower, fractionAbsorbed);
+        layers.Upper += GetChange(wattsOfUpper, layers.Upper, fractionAbsorbed);
         var downOntoSurface = givenOffByLower + (letThrough * givenOffByUpper);
         return downOntoSurface - givenOffBySurface;
+    }
+
+    private static float GetChange(
+        float watts,
+        float temperature,
+        float fractionAbsorbed)
+    {
+        var wattsLostPerDegree = 2 * fractionAbsorbed * GetWattsGivenOffPerDegree(temperature);
+        return watts * DegreesPerWattOfLayer / (1 + (DegreesPerWattOfLayer * wattsLostPerDegree));
     }
 }

@@ -26,7 +26,10 @@ public sealed class PlanetCarbonTests : IDisposable
         Assert.Equal(0, planet.CarbonInPlants);
         Assert.Equal(PlanetAir.FirstCarbon, planet.CarbonInAir);
         Assert.Equal(PlanetAir.FirstCarbonDioxide, planet.CarbonDioxide, 0.01f);
-        Assert.Equal(PlanetAir.FirstOxygen, planet.Oxygen, 0.01f);
+        Assert.Equal(PlanetAir.FirstOxygen, planet.OxygenInAir);
+        Assert.Equal(0.01f, planet.FractionOfOxygen, 0.0001f);
+        Assert.InRange(planet.FractionOfCarbonDioxide, 0.1f, 0.15f);
+        Assert.Equal(planet.AirPressure * planet.FractionOfCarbonDioxide, planet.CarbonDioxide, 0.01f);
         planet.Destroy();
     }
 
@@ -42,13 +45,17 @@ public sealed class PlanetCarbonTests : IDisposable
         }
 
         var carbonInPlants = planet.CarbonInPlants;
-        var oxygen = planet.Oxygen;
+        var oxygen = planet.FractionOfOxygen;
+        var oxygenInAir = planet.OxygenInAir;
+        var carbonInAir = planet.CarbonInAir;
         var lastCarbonDioxide = planet.CarbonDioxide;
         planet.Destroy();
 
         Assert.True(carbonInPlants > 0);
-        Assert.True(lastCarbonDioxide < PlanetAir.FirstCarbonDioxide - 10);
-        Assert.Equal(PlanetAir.FirstCarbonDioxide - lastCarbonDioxide, oxygen - PlanetAir.FirstOxygen, 0.1f);
+        Assert.True(lastCarbonDioxide < PlanetAir.FirstCarbonDioxide - 5);
+        Assert.Equal(PlanetAir.FirstOxygen + carbonInPlants, oxygenInAir);
+        Assert.Equal(PlanetAir.FirstOxygen + PlanetAir.FirstCarbon, oxygenInAir + carbonInAir);
+        Assert.True(oxygen > 0.02f);
         Assert.True(carbonDioxide.Zip(carbonDioxide.Skip(1)).Take(30).All(static pair => pair.Second <= pair.First));
     }
 

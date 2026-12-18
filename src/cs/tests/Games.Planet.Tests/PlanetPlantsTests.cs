@@ -37,8 +37,8 @@ public sealed class PlanetPlantsTests : IDisposable
 
     [Theory]
     [InlineData(0, 0)]
-    [InlineData(100, 0.5f)]
-    [InlineData(300, 0.75f)]
+    [InlineData(10, 0.5f)]
+    [InlineData(30, 0.75f)]
     [InlineData(-5, 0)]
     public void PlantsNeedCarbonDioxide(
         float carbonDioxide,

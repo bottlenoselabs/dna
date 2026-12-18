@@ -13,7 +13,7 @@ internal struct PlanetPlants
     public const float GrowthPerStep = PlanetClimate.DaysPerStep / DaysToGrow;
     public const float DyingPerStep = PlanetClimate.DaysPerStep / DaysToDie;
     public const float CarbonOfAllThePlanetCovered = 3e12f;
-    public const float CarbonDioxideForHalfCover = 100;
+    public const float CarbonDioxideForHalfCover = 10;
 
     private const float DaysToGrow = 60;
     private const float DaysToDie = 20;
@@ -93,7 +93,7 @@ internal struct PlanetPlants
 
     internal static float GetCoverThatCarbonDioxideAllows(float carbonDioxide)
     {
-        var partsPerMillion = Math.Max(carbonDioxide, 0);
-        return partsPerMillion / (partsPerMillion + CarbonDioxideForHalfCover);
+        var pressure = Math.Max(carbonDioxide, 0);
+        return pressure / (pressure + CarbonDioxideForHalfCover);
     }
 }

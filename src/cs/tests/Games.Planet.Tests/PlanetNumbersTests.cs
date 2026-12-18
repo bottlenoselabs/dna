@@ -34,7 +34,7 @@ public sealed class PlanetNumbersTests : IDisposable
             _planet.GetSunDirection(0));
 
         var rows = ReadRows();
-        Assert.Equal(11, rows.Length);
+        Assert.Equal(12, rows.Length);
         Assert.Equal("YEAR 1   DAY 1   SPRING", rows[0]);
         Assert.Equal("12:00 WHERE YOU LOOK", rows[1]);
         Assert.Equal("SPEED 1X", rows[2]);
@@ -43,9 +43,10 @@ public sealed class PlanetNumbersTests : IDisposable
         Assert.Matches(@"^ICE       \d+%$", rows[5]);
         Assert.Matches(@"^RAIN      \d\.\d MM A DAY$", rows[6]);
         Assert.Equal("PLANTS    0% OF LAND", rows[7]);
-        Assert.Equal("CO2       600 PPM", rows[8]);
-        Assert.Matches(@"^BLANKETS  0\.\d\d LAYERS$", rows[9]);
-        Assert.Equal("OXYGEN    20.95%", rows[10]);
+        Assert.Matches(@"^BLANKETS  0\.\d\d LAYERS$", rows[8]);
+        Assert.Equal("AIR       5.1 HPA", rows[9]);
+        Assert.Equal("CO2       11.8%", rows[10]);
+        Assert.Equal("OXYGEN    1.0%", rows[11]);
     }
 
     [Fact]

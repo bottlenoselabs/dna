@@ -10,10 +10,13 @@ internal struct PlanetAir
     public const float SpreadPerStep = 0.02f;
     public const float FractionOfExcessRainedPerStep = 0.1f;
     public const float WetnessChangePerStep = PlanetClimate.DaysPerStep / DaysOfWetness;
-    public const long CarbonPerPartPerMillion = 2_130_000_000;
-    public const float FirstCarbonDioxide = 600;
-    public const float FirstOxygen = 209_500;
-    public const long FirstCarbon = (long)FirstCarbonDioxide * CarbonPerPartPerMillion;
+    public const long EarthsAirAsCarbon = 2_130_000_000_000_000;
+    public const float PressureOfEarthsAir = 101_325;
+    public const float FractionOfEarthsAir = 0.005f;
+    public const long AllTheAir = (long)(EarthsAirAsCarbon * (double)FractionOfEarthsAir);
+    public const float FirstCarbonDioxide = 60;
+    public const long FirstCarbon = (long)(FirstCarbonDioxide / (double)PressureOfEarthsAir * EarthsAirAsCarbon);
+    public const long FirstOxygen = AllTheAir / 100;
 
     private const float DaysOfWetness = 30;
     private const float MoistureAtFifteenDegrees = 25;
@@ -113,9 +116,9 @@ internal struct PlanetAir
         return FirstFractionOfCapacity * GetCapacity(temperature);
     }
 
-    internal static float GetPartsPerMillion(long carbon)
+    internal static float GetPressure(long amount)
     {
-        return (float)((double)carbon / CarbonPerPartPerMillion);
+        return (float)(amount * (double)PressureOfEarthsAir / EarthsAirAsCarbon);
     }
 
     internal static float GetCapacity(float temperature)
