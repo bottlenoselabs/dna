@@ -14,7 +14,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Remove="Gpu/Apple/**" Condition=" '$(GpuApi)' != 'Metal' " />
+    <Compile Remove="Gpu/Metal/**" Condition=" '$(GpuApi)' != 'Metal' " />
     <Compile Remove="Gpu/None/**" Condition=" '$(GpuApi)' != 'None' " />
     <Compile Remove="Gpu/Vulkan/**" Condition=" '$(GpuApi)' != 'Vulkan' " />
   </ItemGroup>
