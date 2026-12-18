@@ -15,7 +15,7 @@ public readonly struct EntityQuery
         _index = index;
     }
 
-    public bool IsNone => _world == null;
+    public bool IsNone => _world == null || _index < 0;
 
     public int Count => IsNone ? 0 : World.CountOfQuery(_index);
 
@@ -32,50 +32,38 @@ public readonly struct EntityQuery
         }
     }
 
-    public EntityQuery With<T>(EntityComponent<T> component)
+    public EntityQuery With<T>()
         where T : unmanaged
     {
-        return Change(component.Index, component.IsNone, false);
+        return Find(EntityComponentIndex<T>.Value, false);
     }
 
-    public EntityQuery Without<T>(EntityComponent<T> component)
+    public EntityQuery Without<T>()
         where T : unmanaged
     {
-        return Change(component.Index, component.IsNone, true);
-    }
-
-    public EntityQuery With(EntityTag tag)
-    {
-        return Change(tag.Index, tag.IsNone, false);
-    }
-
-    public EntityQuery Without(EntityTag tag)
-    {
-        return Change(tag.Index, tag.IsNone, true);
+        return Find(EntityComponentIndex<T>.Value, true);
     }
 
     public EntityQueryIterator GetEnumerator()
     {
-        return new EntityQueryIterator(_world, _index);
+        return new EntityQueryIterator(IsNone ? null : _world, _index);
     }
 
     internal bool IsOf(WorldState* world)
     {
-        return _world == world;
+        return !IsNone && _world == world;
     }
 
-    private EntityQuery Change(
-        int index,
-        bool isNone,
+    private EntityQuery Find(
+        int component,
         bool isExcluded)
     {
-        if (IsNone || isNone)
+        if (IsNone)
         {
-            Checks.Fail("A query was given a component or tag that wasn't registered, or the query wasn't made by a world."u8);
+            Checks.Fail("A query was used that no world made, or making it failed."u8);
             return this;
         }
 
-        World.ChangeQuery(_index, index, isExcluded);
-        return this;
+        return new EntityQuery(_world, World.FindQuery(_index, component, isExcluded));
     }
 }

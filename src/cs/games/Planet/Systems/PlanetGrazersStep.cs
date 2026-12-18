@@ -5,12 +5,6 @@ namespace bottlenoselabs.Dna.Games.Planet;
 
 internal readonly struct PlanetGrazersStep : IEntityJob
 {
-    public EntityComponent<PlanetPlace> Place { get; init; }
-
-    public EntityComponent<PlanetGrazer> Grazer { get; init; }
-
-    public EntityComponent<PlanetSurface> Surface { get; init; }
-
     public ArrayFixed<int> Counts { get; init; }
 
     public ArrayFixed<int> FoodOfEach { get; init; }
@@ -24,9 +18,9 @@ internal readonly struct PlanetGrazersStep : IEntityJob
         int start,
         int end)
     {
-        var places = table.GetSpan(Place);
-        var grazers = table.GetSpan(Grazer);
-        ref readonly var surface = ref table.GetSingleton(Surface);
+        var places = table.GetSpan<PlanetPlace>();
+        var grazers = table.GetSpan<PlanetGrazer>();
+        ref readonly var surface = ref table.GetSingleton<PlanetSurface>();
         ReadOnlySpan<float> heights = surface.Heights.AsSpan();
         ReadOnlySpan<float> seaLevelTemperatures = surface.SeaLevelTemperatures.AsSpan();
         ReadOnlySpan<int> foodOfEach = FoodOfEach.AsSpan();

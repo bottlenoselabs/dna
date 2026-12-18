@@ -23,8 +23,6 @@ public readonly struct World
 
     public int Count => State.Count;
 
-    public int ComponentCount => State.ComponentCount;
-
     private ref WorldState State
     {
         get
@@ -83,140 +81,59 @@ public readonly struct World
         _allocator.Destroy();
     }
 
-    public EntityComponent<T> RegisterComponent<T>()
-        where T : unmanaged
-    {
-        return State.RegisterComponent<T>();
-    }
-
-    public EntityTag RegisterTag()
-    {
-        return State.RegisterTag();
-    }
-
     public Entity CreateEntity()
     {
         return State.CreateEntity();
     }
 
-    public Entity CreateEntity<T>(
-        EntityComponent<T> component,
-        in T value)
+    public void Set<T>(in T value)
         where T : unmanaged
     {
-        return State.CreateEntity(component, value);
+        State.SetSingleton(value);
     }
 
-    public Entity CreateEntity<T1, T2>(
-        EntityComponent<T1> first,
-        in T1 firstValue,
-        EntityComponent<T2> second,
-        in T2 secondValue)
+    public bool Has<T>()
+        where T : unmanaged
+    {
+        return State.HasSingleton<T>();
+    }
+
+    public ref T Get<T>()
+        where T : unmanaged
+    {
+        return ref State.GetSingleton<T>();
+    }
+
+    public bool Remove<T>()
+        where T : unmanaged
+    {
+        return State.RemoveSingleton<T>();
+    }
+
+    public EntityQuery Query()
+    {
+        return Find(-1);
+    }
+
+    public EntityQuery Query<T>()
+        where T : unmanaged
+    {
+        return Find(EntityComponentIndex<T>.Value);
+    }
+
+    public EntityQuery Query<T1, T2>()
         where T1 : unmanaged
         where T2 : unmanaged
     {
-        return State.CreateEntity(first, firstValue, second, secondValue);
+        return Query<T1>().With<T2>();
     }
 
-    public bool DestroyEntity(Entity entity)
+    public EntityQuery Query<T1, T2, T3>()
+        where T1 : unmanaged
+        where T2 : unmanaged
+        where T3 : unmanaged
     {
-        return State.DestroyEntity(entity);
-    }
-
-    public bool Contains(Entity entity)
-    {
-        return State.Contains(entity);
-    }
-
-    public bool Has<T>(
-        Entity entity,
-        EntityComponent<T> component)
-        where T : unmanaged
-    {
-        return State.Has(entity, component);
-    }
-
-    public bool Has(
-        Entity entity,
-        EntityTag tag)
-    {
-        return State.Has(entity, tag);
-    }
-
-    public bool Add(
-        Entity entity,
-        EntityTag tag)
-    {
-        return State.Add(entity, tag);
-    }
-
-    public bool Remove(
-        Entity entity,
-        EntityTag tag)
-    {
-        return State.Remove(entity, tag);
-    }
-
-    public ref T Get<T>(
-        Entity entity,
-        EntityComponent<T> component)
-        where T : unmanaged
-    {
-        return ref State.Get(entity, component);
-    }
-
-    public void Set<T>(
-        Entity entity,
-        EntityComponent<T> component,
-        in T value)
-        where T : unmanaged
-    {
-        State.Set(entity, component, value);
-    }
-
-    public bool Remove<T>(
-        Entity entity,
-        EntityComponent<T> component)
-        where T : unmanaged
-    {
-        return State.Remove(entity, component);
-    }
-
-    public void SetSingleton<T>(
-        EntityComponent<T> component,
-        in T value)
-        where T : unmanaged
-    {
-        State.SetSingleton(component, value);
-    }
-
-    public bool HasSingleton<T>(EntityComponent<T> component)
-        where T : unmanaged
-    {
-        return State.HasSingleton(component);
-    }
-
-    public ref T GetSingleton<T>(EntityComponent<T> component)
-        where T : unmanaged
-    {
-        return ref State.GetSingleton(component);
-    }
-
-    public bool RemoveSingleton<T>(EntityComponent<T> component)
-        where T : unmanaged
-    {
-        return State.RemoveSingleton(component);
-    }
-
-    public EntityQuery CreateQuery()
-    {
-        if (!CheckAlive())
-        {
-            return default;
-        }
-
-        var index = State.CreateQuery();
-        return index < 0 ? default : new EntityQuery(_state, index);
+        return Query<T1>().With<T2>().With<T3>();
     }
 
     public Job Schedule<TJob>(
@@ -226,7 +143,12 @@ public readonly struct World
         Job after = default)
         where TJob : unmanaged, IEntityJob
     {
-        return State.Schedule(_state, job, query, batchSize, after);
+        return State.Schedule(job, query, batchSize, after);
+    }
+
+    private EntityQuery Find(int component)
+    {
+        return CheckAlive() ? new EntityQuery(_state, State.FindQuery(-1, component, false)) : default;
     }
 
     private bool CheckAlive()

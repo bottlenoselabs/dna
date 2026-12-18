@@ -5,17 +5,13 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 
 internal readonly struct MovingJob : IEntityJob
 {
-    public EntityComponent<TestPosition> Position { get; init; }
-
-    public EntityComponent<TestSpeed> Speed { get; init; }
-
     public void Execute(
         in EntityTable table,
         int start,
         int end)
     {
-        var positions = table.GetSpan(Position);
-        ReadOnlySpan<TestSpeed> speeds = table.GetSpan(Speed);
+        var positions = table.GetSpan<TestPosition>();
+        ReadOnlySpan<TestSpeed> speeds = table.GetSpan<TestSpeed>();
         for (var row = start; row < end; row++)
         {
             positions[row].X += speeds[row].Value;
