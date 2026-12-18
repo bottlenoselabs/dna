@@ -5,7 +5,7 @@ using System.Reflection;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-public sealed class TargetSystemTests
+public sealed class TargetPlatformTests
 {
     private const byte CallCode = 0x28;
     private const byte CallVirtualCode = 0x6F;
@@ -14,21 +14,21 @@ public sealed class TargetSystemTests
     private const int MethodSpecificationTable = 0x2B;
 
     [Fact]
-    public void EachSwitchIsTheSystemItRunsOn()
+    public void EachSwitchIsThePlatformItRunsOn()
     {
-        Assert.Equal(OperatingSystem.IsMacOS(), TargetSystem.IsMacOS);
-        Assert.Equal(OperatingSystem.IsLinux(), TargetSystem.IsLinux);
-        Assert.Equal(OperatingSystem.IsWindows(), TargetSystem.IsWindows);
+        Assert.Equal(OperatingSystem.IsMacOS(), TargetPlatform.IsMacOS);
+        Assert.Equal(OperatingSystem.IsLinux(), TargetPlatform.IsLinux);
+        Assert.Equal(OperatingSystem.IsWindows(), TargetPlatform.IsWindows);
     }
 
     [Fact]
-    public void OnlyTargetSystemAsksWhichSystemItRunsOn()
+    public void OnlyTargetPlatformAsksWhichPlatformItRunsOn()
     {
         var callers = new List<string>();
         var flags = BindingFlags.Static | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
-        foreach (var type in typeof(TargetSystem).Assembly.GetTypes())
+        foreach (var type in typeof(TargetPlatform).Assembly.GetTypes())
         {
-            if (type == typeof(TargetSystem))
+            if (type == typeof(TargetPlatform))
             {
                 continue;
             }

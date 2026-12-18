@@ -14,15 +14,15 @@ internal partial struct CpuInfo : IStringFormattable
 
     private CpuInfo(int logicalProcessorCount)
     {
-        if (TargetSystem.IsMacOS)
+        if (TargetPlatform.IsMacOS)
         {
             GetOnMacOS();
         }
-        else if (TargetSystem.IsWindows)
+        else if (TargetPlatform.IsWindows)
         {
             GetOnWindows();
         }
-        else if (TargetSystem.IsLinux)
+        else if (TargetPlatform.IsLinux)
         {
             GetOnLinux();
         }

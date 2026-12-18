@@ -6,7 +6,7 @@ using System.Runtime.Versioning;
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static class TargetSystem
+internal static class TargetPlatform
 {
     public const string IsMacOSSwitch = "bottlenoselabs.Dna.Framework.IsMacOS";
     public const string IsLinuxSwitch = "bottlenoselabs.Dna.Framework.IsLinux";

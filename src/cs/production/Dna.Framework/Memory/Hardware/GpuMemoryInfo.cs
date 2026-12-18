@@ -12,7 +12,7 @@ public readonly struct GpuMemoryInfo : IStringFormattable
 
     private static GpuMemoryState _state = new()
     {
-        IsUnified = TargetSystem.IsMacOS && RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? 1 : 0
+        IsUnified = TargetPlatform.IsMacOS && RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? 1 : 0
     };
 
     public static GpuMemoryInfo Current => default;

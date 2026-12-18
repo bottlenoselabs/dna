@@ -42,7 +42,7 @@ public readonly partial struct Thread
 
     [SupportedOSPlatform("macos")]
     [SupportedOSPlatform("linux")]
-    public static bool IsMain => TargetSystem.IsMacOS ? IsMainOnMacOS() != 0 : TargetSystem.IsLinux && GetCurrentIdOnLinux() == GetProcessIdOnLinux();
+    public static bool IsMain => TargetPlatform.IsMacOS ? IsMainOnMacOS() != 0 : TargetPlatform.IsLinux && GetCurrentIdOnLinux() == GetProcessIdOnLinux();
 
     internal static Result<Thread> Start(delegate*<void> function)
     {
@@ -51,7 +51,7 @@ public readonly partial struct Thread
         nint thread;
         unsafe
         {
-            result = TargetSystem.IsWindows
+            result = TargetPlatform.IsWindows
                 ? StartOnWindows((nint)(&start), out thread)
                 : StartOnUnix((nint)(&start), out thread);
         }
@@ -72,7 +72,7 @@ public readonly partial struct Thread
 
     internal void Join()
     {
-        if (TargetSystem.IsWindows)
+        if (TargetPlatform.IsWindows)
         {
             JoinOnWindows(_value);
             return;
@@ -88,7 +88,7 @@ public readonly partial struct Thread
             return;
         }
 
-        if (TargetSystem.IsWindows)
+        if (TargetPlatform.IsWindows)
         {
             SleepOnWindows((uint)milliseconds);
             return;
@@ -105,7 +105,7 @@ public readonly partial struct Thread
 
     internal static void Yield()
     {
-        if (TargetSystem.IsWindows)
+        if (TargetPlatform.IsWindows)
         {
             _ = YieldOnWindows();
             return;
@@ -128,16 +128,16 @@ public readonly partial struct Thread
 
     private static ulong GetCurrentIdFromSystem()
     {
-        if (TargetSystem.IsWindows)
+        if (TargetPlatform.IsWindows)
         {
             return Kernel32.GetCurrentThreadId();
         }
 
-        if (TargetSystem.IsMacOS)
+        if (TargetPlatform.IsMacOS)
         {
             return GetCurrentIdOnMacOS();
         }
 
-        return TargetSystem.IsLinux ? (ulong)GetCurrentIdOnLinux() : 0;
+        return TargetPlatform.IsLinux ? (ulong)GetCurrentIdOnLinux() : 0;
     }
 }

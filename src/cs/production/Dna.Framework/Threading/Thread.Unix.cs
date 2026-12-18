@@ -17,7 +17,7 @@ public readonly partial struct Thread
         {
             _ = InitializeAttributesOnUnix(&attributes);
             _ = SetStackSizeOnUnix(&attributes, StackSize);
-            if (TargetSystem.IsMacOS)
+            if (TargetPlatform.IsMacOS)
             {
                 SetUserInteractiveOnMacOS(&attributes);
             }
@@ -33,13 +33,13 @@ public readonly partial struct Thread
     private static nint EnterOnUnix(nint start)
     {
         var function = Enter(start);
-        var pool = TargetSystem.IsMacOS ? ObjectiveC.PushAutoreleasePool() : 0;
+        var pool = TargetPlatform.IsMacOS ? ObjectiveC.PushAutoreleasePool() : 0;
         unsafe
         {
             function();
         }
 
-        if (TargetSystem.IsMacOS)
+        if (TargetPlatform.IsMacOS)
         {
             ObjectiveC.PopAutoreleasePool(pool);
         }

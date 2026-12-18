@@ -21,15 +21,15 @@ internal static partial class FolderWatcher
 
         Volatile.Write(ref _isChanged, 0);
         Result started;
-        if (TargetSystem.IsMacOS)
+        if (TargetPlatform.IsMacOS)
         {
             started = StartOnMacOS(folder);
         }
-        else if (TargetSystem.IsLinux)
+        else if (TargetPlatform.IsLinux)
         {
             started = StartOnLinux(folder);
         }
-        else if (TargetSystem.IsWindows)
+        else if (TargetPlatform.IsWindows)
         {
             started = StartOnWindows(folder);
         }
@@ -67,15 +67,15 @@ internal static partial class FolderWatcher
             return;
         }
 
-        if (TargetSystem.IsMacOS)
+        if (TargetPlatform.IsMacOS)
         {
             WakeOnMacOS();
         }
-        else if (TargetSystem.IsLinux)
+        else if (TargetPlatform.IsLinux)
         {
             WakeOnLinux();
         }
-        else if (TargetSystem.IsWindows)
+        else if (TargetPlatform.IsWindows)
         {
             WakeOnWindows();
         }
@@ -88,15 +88,15 @@ internal static partial class FolderWatcher
 
     private static void Watch()
     {
-        if (TargetSystem.IsMacOS)
+        if (TargetPlatform.IsMacOS)
         {
             WatchOnMacOS();
         }
-        else if (TargetSystem.IsLinux)
+        else if (TargetPlatform.IsLinux)
         {
             WatchOnLinux();
         }
-        else if (TargetSystem.IsWindows)
+        else if (TargetPlatform.IsWindows)
         {
             WatchOnWindows();
         }
@@ -109,15 +109,15 @@ internal static partial class FolderWatcher
 
     private static void Close()
     {
-        if (TargetSystem.IsMacOS)
+        if (TargetPlatform.IsMacOS)
         {
             CloseOnMacOS();
         }
-        else if (TargetSystem.IsLinux)
+        else if (TargetPlatform.IsLinux)
         {
             CloseOnLinux();
         }
-        else if (TargetSystem.IsWindows)
+        else if (TargetPlatform.IsWindows)
         {
             CloseOnWindows();
         }

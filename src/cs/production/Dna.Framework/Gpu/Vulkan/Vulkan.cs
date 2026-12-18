@@ -305,7 +305,7 @@ internal static class Vulkan
 
     private static ReadOnlySpan<byte> GetSurfaceExtension()
     {
-        return TargetSystem.IsWindows ? "VK_KHR_win32_surface"u8 : "VK_EXT_metal_surface"u8;
+        return TargetPlatform.IsWindows ? "VK_KHR_win32_surface"u8 : "VK_EXT_metal_surface"u8;
     }
 
     private static bool CreateSurface(Window window, out Error error)
@@ -317,7 +317,7 @@ internal static class Vulkan
             return false;
         }
 
-        var result = TargetSystem.IsWindows ? CreateWindowsSurface(window, out var surface) : CreateMetalSurface(window, out surface);
+        var result = TargetPlatform.IsWindows ? CreateWindowsSurface(window, out var surface) : CreateMetalSurface(window, out surface);
         if (result != 0)
         {
             error = Error.Create(ErrorCode.NativeFunctionFailed, "Vulkan couldn't make a surface for the window: it failed with {0}."u8, result);

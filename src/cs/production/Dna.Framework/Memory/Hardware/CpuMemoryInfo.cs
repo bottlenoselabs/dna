@@ -17,16 +17,16 @@ public partial struct CpuMemoryInfo : IStringFormattable
         L1DataCacheSize = cpu.L1DataCacheSize;
         L2CacheSize = cpu.L2CacheSize;
         L3CacheSize = cpu.L3CacheSize;
-        PageSize = TargetSystem.IsWindows ? GetPageSizeOnWindows() : GetPageSizeOnUnix();
-        if (TargetSystem.IsMacOS)
+        PageSize = TargetPlatform.IsWindows ? GetPageSizeOnWindows() : GetPageSizeOnUnix();
+        if (TargetPlatform.IsMacOS)
         {
             TotalRam = CpuInfo.GetSysctlNumber("hw.memsize\0"u8);
         }
-        else if (TargetSystem.IsWindows)
+        else if (TargetPlatform.IsWindows)
         {
             GetOnWindows();
         }
-        else if (TargetSystem.IsLinux)
+        else if (TargetPlatform.IsLinux)
         {
             GetOnLinux();
         }
@@ -51,15 +51,15 @@ public partial struct CpuMemoryInfo : IStringFormattable
     public readonly long GetAvailableRam()
     {
         long available = 0;
-        if (TargetSystem.IsMacOS)
+        if (TargetPlatform.IsMacOS)
         {
             available = GetAvailableRamOnMacOS();
         }
-        else if (TargetSystem.IsWindows)
+        else if (TargetPlatform.IsWindows)
         {
             available = GetAvailableRamOnWindows();
         }
-        else if (TargetSystem.IsLinux)
+        else if (TargetPlatform.IsLinux)
         {
             available = GetAvailableRamOnLinux();
         }

@@ -51,7 +51,7 @@
     </ItemGroup>
   </Target>
 
-  <Target Name="_DnaZeroCSharpTargetSystem" BeforeTargets="ZeroNativeCommand">
+  <Target Name="_DnaZeroCSharpTargetPlatform" BeforeTargets="ZeroNativeCommand">
     <ItemGroup>
       <_ZeroArg Include="--feature bottlenoselabs.Dna.Framework.IsMacOS=$(ZeroTarget.StartsWith('osx-').ToString().ToLowerInvariant())" />
       <_ZeroArg Include="--feature bottlenoselabs.Dna.Framework.IsLinux=$(ZeroTarget.StartsWith('linux-').ToString().ToLowerInvariant())" />

@@ -52,7 +52,7 @@ internal static class GpuBackend
 
     public static Result Initialize(in GpuOptions options)
     {
-        if (!TargetSystem.IsMacOS || MacOS.GetMajorVersion() < MinimumMacOSVersion)
+        if (!TargetPlatform.IsMacOS || MacOS.GetMajorVersion() < MinimumMacOSVersion)
         {
             return new Error(ErrorCode.NotSupported, "The GPU module needs macOS 27 or newer."u8);
         }
@@ -554,7 +554,7 @@ internal static class GpuBackend
 
     public static long ReadMemoryBudget(ref GpuMemoryState state)
     {
-        if (!TargetSystem.IsMacOS)
+        if (!TargetPlatform.IsMacOS)
         {
             return 0;
         }

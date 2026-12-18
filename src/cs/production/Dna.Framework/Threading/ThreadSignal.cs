@@ -9,13 +9,13 @@ internal static partial class ThreadSignal
         int* address,
         int value)
     {
-        if (TargetSystem.IsWindows)
+        if (TargetPlatform.IsWindows)
         {
             WaitOnWindows(address, value);
             return;
         }
 
-        if (TargetSystem.IsMacOS)
+        if (TargetPlatform.IsMacOS)
         {
             WaitOnMacOS(address, value);
             return;
@@ -28,13 +28,13 @@ internal static partial class ThreadSignal
         int* address,
         int count)
     {
-        if (TargetSystem.IsWindows)
+        if (TargetPlatform.IsWindows)
         {
             WakeOnWindows(address, count);
             return;
         }
 
-        if (TargetSystem.IsMacOS)
+        if (TargetPlatform.IsMacOS)
         {
             WakeOnMacOS(address, count);
             return;
@@ -45,13 +45,13 @@ internal static partial class ThreadSignal
 
     public static unsafe void WakeAll(int* address)
     {
-        if (TargetSystem.IsWindows)
+        if (TargetPlatform.IsWindows)
         {
             WakeAllOnWindows(address);
             return;
         }
 
-        if (TargetSystem.IsMacOS)
+        if (TargetPlatform.IsMacOS)
         {
             WakeAllOnMacOS(address);
             return;
