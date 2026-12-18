@@ -14,6 +14,8 @@ This repository sets its own company, authors and file header in `src/cs/Directo
 
 With `-p:IsZeroCSharp=true`, a game and DNA Framework wrap `ZeroCSharp.Sdk`, whose version is in the repository's `global.json`, in place of `Microsoft.NET.Sdk`, and the build goes to `artifacts/zero-cs`.
 
+Publishing always uses Zero C#. `dotnet publish` sets `_IsPublishing`, and `build/ZeroCSharp/ZeroCSharp.props` turns `IsZeroCSharp` on from it, before the SDK is chosen: in a game's `Sdk.props`, and in DNA Framework's and DNA Editor's project files. A published game has its executable and its cooked assets, and no `.dll`, because Zero C# compiled them all into the executable.
+
 `build/ZeroCSharp` has what Zero C# needs on top, each compiled only for Zero C#, and not for DNA Editor, which sees DNA Framework's:
 
 - .NET's implicit usings, which Zero C# turns off, and stand-ins for attributes of .NET that Zero C# doesn't have.
@@ -25,24 +27,25 @@ With `-p:IsZeroCSharp=true`, a game and DNA Framework wrap `ZeroCSharp.Sdk`, who
 
 - Gives bflat DNA's namespace as a compiler feature, for the interceptors that count memory by call site, because Zero C#'s SDK doesn't pass `InterceptorsNamespaces`.
 - Turns checks on or off with Zero C#'s `--feature`, from `IsEnabledChecks`, and sets `TargetPlatform`'s switches from `ZeroTarget`, so a build has only its own platform's code.
-- Builds for x64 CPUs with AVX2 (`ZeroInstructionSet` `x86-64-v3`), as NativeAOT does, so that the math is the same as .NET's.
+- Builds for x64 CPUs with AVX2 (`ZeroInstructionSet` `x86-64-v3`), so that the math is the same as .NET's JIT gives on them.
+- Stops a build with Vulkan for Windows when the Vulkan SDK, which has `vulkan-1.lib`, isn't installed.
 - Turns off CA1305, because .NET's analyzer for it crashes on Zero C#'s library.
 
 The examples and the Planet build with Zero C# on macOS, Linux and Windows, without a GPU and with each system's graphics API. Zero C# can't run the tests, so they run with .NET only.
 
 ## Native libraries
 
-Native functions are called directly, not looked up when the game starts, with NativeAOT and with Zero C#. Each library DNA Framework calls is named once, in `Platform/NativeLibraries.cs`.
+Native functions are called directly, not looked up when the game starts. Each library DNA Framework calls is named once, in `Platform/NativeLibraries.cs`.
 
-- **macOS:** for NativeAOT, `build/Framework.targets` lists each library as `DirectPInvoke`. Zero C#'s linker can't read the libraries' descriptions in Xcode's SDK, so `build/ZeroCSharp/Apple` has stand-ins, `.tbd` files that list only the functions DNA Framework calls. Zero C# also keeps code for Linux in a build for macOS, so a function from `libc` must be in `libSystem.tbd` too. Vulkan's loader, in `/usr/local/lib`, has a stand-in, `libvulkan.tbd`.
+- **macOS:** Zero C#'s linker can't read the libraries' descriptions in Xcode's SDK, so `build/ZeroCSharp/Apple` has stand-ins, `.tbd` files that list only the functions DNA Framework calls. Zero C# also keeps code for Linux in a build for macOS, so a function from `libc` must be in `libSystem.tbd` too. Vulkan's loader, in `/usr/local/lib`, has a stand-in, `libvulkan.tbd`.
 - **Linux:** Zero C# binds `libc` itself, and links Vulkan's loader, `libvulkan.so.1`, from where Debian and Ubuntu install it.
-- **Windows:** Zero C# binds each library in `ZeroDllImports` in `build/ZeroCSharp/ZeroCSharp.targets` with the import library bflat brings, and links Vulkan's loader with `vulkan-1.lib` from the Vulkan SDK, as NativeAOT does.
+- **Windows:** Zero C# binds each library in `ZeroDllImports` in `build/ZeroCSharp/ZeroCSharp.targets` with the import library bflat brings, and links Vulkan's loader with `vulkan-1.lib` from the Vulkan SDK.
 
 When you call a new native function, add it to the `.tbd` stand-in, and add a new library to `ZeroDllImports`: `NativeLibraryTests` fails until you do.
 
 ## Assets
 
-Building a project doesn't cook its assets: you run Assetyard, in `src/cs/tools/Assetyard`, and later DNA Engine's editor will. For each project that has an `Assets/Raw` folder, `build/Assetyard/Assetyard.targets` writes the cooked folder's path to `CookedAssets.txt` in the project's output when it's built. When it's published, with .NET, NativeAOT or Zero C#, it builds Assetyard, cooks for the build's `GpuApi`, and copies what it cooked next to the executable.
+Building a project doesn't cook its assets: you run Assetyard, in `src/cs/tools/Assetyard`, and later DNA Engine's editor will. For each project that has an `Assets/Raw` folder, `build/Assetyard/Assetyard.targets` writes the cooked folder's path to `CookedAssets.txt` in the project's output when it's built. When it's published, it builds Assetyard, cooks for the build's `GpuApi`, and copies what it cooked next to the executable.
 
 Tools such as Assetyard are .NET programs that run on the computer that builds, so they don't get the game settings, DNA Framework or Zero C#. Assetyard's `Shaders/Dna.slang` is what every shader includes. See [Assets](../02-making-a-game/09-assets.md) and [Shaders](../02-making-a-game/08-gpu.md#shaders).
 
@@ -53,11 +56,11 @@ CI runs on Windows and Linux for every pull request and every merge to `main`, u
 | Job | What it runs | The same on a Mac |
 | --- | --- | --- |
 | Build and test | Everything, built without a GPU (`GpuApi` `None`), so the GPU's tests check all but what's drawn and computed. GitHub's Windows runners have no Vulkan driver. | `dotnet test -p:GpuApi=None` |
-| Vulkan | On Linux, the framework's tests on Mesa's Vulkan, which draws on the CPU, and the Triangle published with NativeAOT, and built with Zero C#, and played. It downloads a pinned `slangc` with `.github/scripts/install-slang.sh`. | `dotnet test --project tests/Dna.Framework.Tests -p:GpuApi=Vulkan`, with the [Vulkan SDK](../02-making-a-game/08-gpu.md#where-it-runs) |
-| Play test | Every example and the Planet, built without a GPU, play 600 frames without a window, record their input and replay it. Then the Planet, published with NativeAOT, replays what its .NET build recorded. | The scripts [below](#on-a-mac) |
-| Zero C# | The same play test, built with Zero C#, then the Planet built with Zero C# replays what its .NET build recorded. | The Zero C# part [below](#on-a-mac) |
+| Vulkan | On Linux, the framework's tests on Mesa's Vulkan, which draws on the CPU, and the Triangle published with Vulkan and played. It downloads a pinned `slangc` with `.github/scripts/install-slang.sh`. | `dotnet test --project tests/Dna.Framework.Tests -p:GpuApi=Vulkan`, with the [Vulkan SDK](../02-making-a-game/08-gpu.md#where-it-runs) |
+| Play test | Every example and the Planet, built without a GPU, play 600 frames without a window, record their input and replay it. | The scripts [below](#on-a-mac) |
+| Zero C# | The same play test, built with Zero C#. Then the Planet, published, replays what its .NET build recorded. | The Zero C# part [below](#on-a-mac) |
 
-A play test fails if a replay's [state](../02-making-a-game/02-input.md#checking-that-a-replay-plays-the-same) differs from its recording's, if the game doesn't end with exit code 0, or if it logs a warning, an error or memory it never freed. The Planet's replays also fail if NativeAOT's or Zero C#'s math rounds differently from .NET's.
+A play test fails if a replay's [state](../02-making-a-game/02-input.md#checking-that-a-replay-plays-the-same) differs from its recording's, if the game doesn't end with exit code 0, or if it logs a warning, an error or memory it never freed. The Planet's replay also fails if Zero C#'s math rounds differently from .NET's.
 
 ## On a Mac
 

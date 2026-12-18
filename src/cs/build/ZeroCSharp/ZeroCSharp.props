@@ -1,0 +1,7 @@
+<Project>
+
+  <PropertyGroup>
+    <IsZeroCSharp Condition=" '$(IsZeroCSharp)' == '' AND '$(_IsPublishing)' == 'true' ">true</IsZeroCSharp>
+  </PropertyGroup>
+
+</Project>
