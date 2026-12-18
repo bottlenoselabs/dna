@@ -109,10 +109,10 @@ public sealed unsafe class WorldTests : IDisposable
         _ = _world.CreateEntity(_speed, default(TestSpeed));
         _ = _world.CreateEntity(_position, new TestPosition { X = 1 }, _speed, new TestSpeed { Value = 1 });
         _ = _world.CreateEntity(_speed, new TestSpeed { Value = 2 }, _position, new TestPosition { X = 2 });
-        var query = _world.Query(_position).With(_speed);
+        var query = _world.CreateQuery().With(_position).With(_speed);
 
         var found = new List<int>();
-        foreach (var table in _world.GetTables(query))
+        foreach (var table in query)
         {
             Assert.Equal(table.Count, table.GetEntities().Length);
             foreach (var position in table.GetSpan(_position))
@@ -122,8 +122,8 @@ public sealed unsafe class WorldTests : IDisposable
         }
 
         Assert.Equal([1, 2], found);
-        Assert.Equal(2, _world.CountOf(query));
-        Assert.Equal(3, _world.CountOf(_world.Query(_speed)));
+        Assert.Equal(2, query.Count);
+        Assert.Equal(3, _world.CreateQuery().With(_speed).Count);
     }
 
     [Fact]
@@ -131,10 +131,10 @@ public sealed unsafe class WorldTests : IDisposable
     {
         _ = _world.CreateEntity(_speed, new TestSpeed { Value = 1 });
         _ = _world.CreateEntity(_speed, new TestSpeed { Value = 2 }, _position, default(TestPosition));
-        var query = _world.Query(_speed).Without(_position);
+        var query = _world.CreateQuery().With(_speed).Without(_position);
 
         var found = new List<int>();
-        foreach (var table in _world.GetTables(query))
+        foreach (var table in query)
         {
             foreach (var speed in table.GetSpan(_speed))
             {
@@ -143,7 +143,7 @@ public sealed unsafe class WorldTests : IDisposable
         }
 
         Assert.Equal([1], found);
-        Assert.Equal(1, _world.CountOf(query));
+        Assert.Equal(1, query.Count);
     }
 
     [Fact]
@@ -171,7 +171,7 @@ public sealed unsafe class WorldTests : IDisposable
         Assert.True(_world.Add(tagOnly, _sleeping));
 
         var columnCounts = new List<int>();
-        foreach (var table in _world.GetTables(_world.Query(_sleeping)))
+        foreach (var table in _world.CreateQuery().With(_sleeping))
         {
             columnCounts.Add(table.ColumnCount);
         }
@@ -186,9 +186,9 @@ public sealed unsafe class WorldTests : IDisposable
         var asleep = _world.CreateEntity(_speed, new TestSpeed { Value = 2 });
         Assert.True(_world.Add(asleep, _sleeping));
 
-        Assert.Equal([1], GetSpeeds(_world.Query(_speed).Without(_sleeping)));
-        Assert.Equal([2], GetSpeeds(_world.Query(_speed).With(_sleeping)));
-        Assert.Equal(1, _world.CountOf(_world.Query(_sleeping)));
+        Assert.Equal([1], GetSpeeds(_world.CreateQuery().With(_speed).Without(_sleeping)));
+        Assert.Equal([2], GetSpeeds(_world.CreateQuery().With(_speed).With(_sleeping)));
+        Assert.Equal(1, _world.CreateQuery().With(_sleeping).Count);
         Assert.True(_world.Contains(awake));
     }
 
@@ -213,7 +213,7 @@ public sealed unsafe class WorldTests : IDisposable
             Position = _position,
             Speed = _speed
         };
-        _world.Schedule(movingJob, _world.Query(_position).With(_speed), 64).Wait();
+        _world.Schedule(movingJob, _world.CreateQuery().With(_position).With(_speed), 64).Wait();
 
         for (var i = 0; i < count; i++)
         {
@@ -230,7 +230,7 @@ public sealed unsafe class WorldTests : IDisposable
             Speed = _speed
         };
 
-        var job = _world.Schedule(movingJob, _world.Query(_position), 64);
+        var job = _world.Schedule(movingJob, _world.CreateQuery().With(_position), 64);
 
         Assert.True(job.IsDone);
     }
@@ -241,7 +241,7 @@ public sealed unsafe class WorldTests : IDisposable
         _ = _world.CreateEntity(_position, default(TestPosition), _speed, default(TestSpeed));
         var isReleased = stackalloc int[1];
         var blockingJob = new BlockingEntityJob { IsReleased = isReleased };
-        var job = _world.Schedule(blockingJob, _world.Query(_position), 1);
+        var job = _world.Schedule(blockingJob, _world.CreateQuery().With(_position), 1);
 
         var created = _world.CreateEntity();
         Volatile.Write(ref *isReleased, 1);
@@ -267,7 +267,7 @@ public sealed unsafe class WorldTests : IDisposable
         Assert.Equal(1, other.ComponentCount);
         Assert.Equal(1, _world.Get(entity, _speed).Value);
         Assert.Equal(2, other.Get(otherEntity, otherSpeed).Value);
-        Assert.Equal(2, other.CountOf(other.Query(otherSpeed)));
+        Assert.Equal(2, other.CreateQuery().With(otherSpeed).Count);
         other.Destroy();
 
         Assert.False(other.IsAlive);
@@ -298,13 +298,89 @@ public sealed unsafe class WorldTests : IDisposable
         world.Destroy();
 
         var tableCount = 0;
-        foreach (var table in world.GetTables(default(EntityQuery).With(_speed)))
+        foreach (var table in world.CreateQuery())
         {
             tableCount += table.Count;
         }
 
         Assert.Equal(0, tableCount);
         Assert.Contains(LogMessages.Messages, static message => message.Contains("after it was destroyed", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AQueryKeepsTheTablesMadeAfterIt()
+    {
+        var query = _world.CreateQuery().With(_speed);
+        var before = query.Count;
+        var entity = _world.CreateEntity(_speed, new TestSpeed { Value = 1 });
+        _world.Set(entity, _position, new TestPosition { X = 2 });
+        _ = _world.CreateEntity(_position, new TestPosition { X = 3 }, _speed, new TestSpeed { Value = 4 });
+        Assert.True(_world.Add(entity, _sleeping));
+
+        Assert.Equal(0, before);
+        Assert.Equal(2, query.Count);
+        Assert.Equal([1, 4], GetSpeeds(query).Order());
+    }
+
+    [Fact]
+    public void AQueryThatIsChangedFindsItsTablesAgain()
+    {
+        _ = _world.CreateEntity(_speed, new TestSpeed { Value = 1 });
+        _ = _world.CreateEntity(_position, default(TestPosition), _speed, new TestSpeed { Value = 2 });
+        var query = _world.CreateQuery().With(_speed);
+        var before = query.Count;
+
+        _ = query.Without(_position);
+
+        Assert.Equal(2, before);
+        Assert.Equal([1], GetSpeeds(query));
+    }
+
+    [Fact]
+    public void AWorldHasUpToTheMostComponentsAndTags()
+    {
+        var world = World.Create("Many"u8);
+        var tags = new List<EntityTag>();
+        while (world.ComponentCount < World.MaximumComponentCount - 1)
+        {
+            tags.Add(world.RegisterTag());
+        }
+
+        var last = world.RegisterComponent<TestSpeed>();
+        var entity = world.CreateEntity(last, new TestSpeed { Value = 5 });
+        foreach (var tag in tags)
+        {
+            Assert.True(world.Add(entity, tag));
+        }
+
+        var query = world.CreateQuery().With(last).With(tags[^1]).With(tags[63]).With(tags[64]);
+        var oneMore = world.RegisterTag();
+
+        Assert.Equal(256, World.MaximumComponentCount);
+        Assert.Equal(1, query.Count);
+        Assert.Equal(5, world.Get(entity, last).Value);
+        Assert.True(world.Has(entity, tags[200]));
+        Assert.True(oneMore.IsNone);
+        Assert.Contains(LogMessages.Messages, static message => message.Contains("at most 256", StringComparison.Ordinal));
+        world.Destroy();
+    }
+
+    [Fact]
+    public void AJobWithAQueryOfAnotherWorldIsAProblem()
+    {
+        var other = World.Create("Other"u8);
+        var otherPosition = other.RegisterComponent<TestPosition>();
+        var movingJob = new MovingJob
+        {
+            Position = _position,
+            Speed = _speed
+        };
+
+        var job = _world.Schedule(movingJob, other.CreateQuery().With(otherPosition), 64);
+
+        Assert.True(job.IsDone);
+        Assert.Contains(LogMessages.Messages, static message => message.Contains("another world", StringComparison.Ordinal));
+        other.Destroy();
     }
 
     [Fact]
@@ -316,10 +392,10 @@ public sealed unsafe class WorldTests : IDisposable
         Assert.Contains(LogMessages.Messages, static message => message.Contains("doesn't have", StringComparison.Ordinal));
     }
 
-    private List<int> GetSpeeds(in EntityQuery query)
+    private List<int> GetSpeeds(EntityQuery query)
     {
         var speeds = new List<int>();
-        foreach (var table in _world.GetTables(query))
+        foreach (var table in query)
         {
             foreach (var speed in table.GetSpan(_speed))
             {

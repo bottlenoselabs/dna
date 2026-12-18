@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal struct EntityTableState
 {
-    public ulong Mask;
+    public EntityMask Mask;
     public int Count;
     public int Capacity;
     public MemoryBlock EntityBlock;

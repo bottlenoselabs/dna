@@ -8,14 +8,16 @@ internal struct WorldState
     private const int FirstRecordCapacity = 256;
     private const int FirstTableCapacity = 16;
     private const int FirstRowCapacity = 16;
+    private const int FirstQueryCapacity = 8;
 
     public MemoryBlock Header;
 
     private MemoryAllocator _allocator;
     private ArrayDynamic<EntityRecord> _records;
     private ArrayDynamic<EntityTableState> _tables;
+    private ArrayDynamic<EntityQueryState> _queries;
     private ArrayDynamic<int> _componentSizes;
-    private ulong _dataMask;
+    private EntityMask _dataMask;
     private int _firstFree;
     private int _count;
     private int _unfinishedBatchCount;
@@ -32,12 +34,14 @@ internal struct WorldState
         _allocator = allocator;
         _records = ArrayDynamic.Create<EntityRecord>(_allocator, FirstRecordCapacity);
         _tables = ArrayDynamic.Create<EntityTableState>(_allocator, FirstTableCapacity);
+        _queries = ArrayDynamic.Create<EntityQueryState>(_allocator, FirstQueryCapacity);
         _componentSizes = ArrayDynamic.Create<int>(_allocator, World.MaximumComponentCount);
-        _dataMask = 0;
+        _dataMask = default;
         _firstFree = 0;
         _count = 0;
         _unfinishedBatchCount = 0;
-        return _records.IsAlive && _tables.IsAlive && _componentSizes.IsAlive && _records.Add(default) && GetTable(0) == 0;
+        var empty = default(EntityMask);
+        return _records.IsAlive && _tables.IsAlive && _queries.IsAlive && _componentSizes.IsAlive && _records.Add(default) && GetTable(empty) == 0;
     }
 
     public void Destroy()
@@ -55,11 +59,21 @@ internal struct WorldState
             }
         }
 
+        if (_queries.IsAlive)
+        {
+            foreach (ref readonly var query in _queries.AsSpan())
+            {
+                query.Tables.Destroy();
+            }
+        }
+
         _componentSizes.Destroy();
+        _queries.Destroy();
         _tables.Destroy();
         _records.Destroy();
         _componentSizes = default;
-        _dataMask = 0;
+        _dataMask = default;
+        _queries = default;
         _tables = default;
         _records = default;
         _allocator = default;
@@ -78,7 +92,7 @@ internal struct WorldState
             return default;
         }
 
-        _dataMask |= 1UL << index;
+        _dataMask.Add(index);
         return new EntityComponent<T>(index);
     }
 
@@ -103,12 +117,14 @@ internal struct WorldState
         in T value)
         where T : unmanaged
     {
-        if (!CanChange() || !CheckComponent(component.Bit))
+        if (!CanChange() || !CheckComponent(component.Index))
         {
             return default;
         }
 
-        var table = GetTable(component.Bit);
+        var mask = default(EntityMask);
+        mask.Add(component.Index);
+        var table = GetTable(mask);
         var entity = table < 0 ? default : CreateIn(table);
         if (!entity.IsNone)
         {
@@ -126,12 +142,15 @@ internal struct WorldState
         where T1 : unmanaged
         where T2 : unmanaged
     {
-        if (!CanChange() || !CheckComponent(first.Bit) || !CheckComponent(second.Bit))
+        if (!CanChange() || !CheckComponent(first.Index) || !CheckComponent(second.Index))
         {
             return default;
         }
 
-        var table = GetTable(first.Bit | second.Bit);
+        var mask = default(EntityMask);
+        mask.Add(first.Index);
+        mask.Add(second.Index);
+        var table = GetTable(mask);
         var entity = table < 0 ? default : CreateIn(table);
         if (!entity.IsNone)
         {
@@ -178,21 +197,21 @@ internal struct WorldState
         EntityComponent<T> component)
         where T : unmanaged
     {
-        return Contains(entity) && (_tables[_records[entity.Slot].Table].Mask & component.Bit) != 0;
+        return HasIndex(entity, component.Index);
     }
 
     public bool Has(
         Entity entity,
         EntityTag tag)
     {
-        return Contains(entity) && (_tables[_records[entity.Slot].Table].Mask & tag.Bit) != 0;
+        return HasIndex(entity, tag.Index);
     }
 
     public bool Add(
         Entity entity,
         EntityTag tag)
     {
-        if (!Contains(entity) || !CheckComponent(tag.Bit))
+        if (!Contains(entity) || !CheckComponent(tag.Index))
         {
             Checks.Fail("A tag was added to an entity that was destroyed, or isn't one."u8);
             return false;
@@ -203,7 +222,7 @@ internal struct WorldState
             return false;
         }
 
-        return Move(entity, _tables[_records[entity.Slot].Table].Mask | tag.Bit);
+        return MoveWith(entity, tag.Index);
     }
 
     public bool Remove(
@@ -215,7 +234,7 @@ internal struct WorldState
             return false;
         }
 
-        return Move(entity, _tables[_records[entity.Slot].Table].Mask & ~tag.Bit);
+        return MoveWithout(entity, tag.Index);
     }
 
     public ref T Get<T>(
@@ -239,7 +258,7 @@ internal struct WorldState
         in T value)
         where T : unmanaged
     {
-        if (!Contains(entity) || !CheckComponent(component.Bit))
+        if (!Contains(entity) || !CheckComponent(component.Index))
         {
             Checks.Fail("A component was set on an entity that was destroyed, or isn't one."u8);
             return;
@@ -247,7 +266,7 @@ internal struct WorldState
 
         if (!Has(entity, component))
         {
-            if (!CanChange() || !Move(entity, _tables[_records[entity.Slot].Table].Mask | component.Bit))
+            if (!CanChange() || !MoveWith(entity, component.Index))
             {
                 return;
             }
@@ -266,13 +285,53 @@ internal struct WorldState
             return false;
         }
 
-        return Move(entity, _tables[_records[entity.Slot].Table].Mask & ~component.Bit);
+        return MoveWithout(entity, component.Index);
     }
 
-    public int CountOf(in EntityQuery query)
+    public int CreateQuery()
+    {
+        var query = new EntityQueryState
+        {
+            Tables = ArrayDynamic.Create<int>(_allocator, FirstTableCapacity)
+        };
+        if (!query.Tables.IsAlive || !_queries.Add(query))
+        {
+            query.Tables.Destroy();
+            return -1;
+        }
+
+        var index = _queries.Count - 1;
+        FindTablesOfQuery(index);
+        return index;
+    }
+
+    public void ChangeQuery(
+        int query,
+        int component,
+        bool isExcluded)
+    {
+        if (!CheckComponent(component) || !CanChange())
+        {
+            return;
+        }
+
+        ref var found = ref _queries[query];
+        if (isExcluded)
+        {
+            found.Excluded.Add(component);
+        }
+        else
+        {
+            found.Included.Add(component);
+        }
+
+        FindTablesOfQuery(query);
+    }
+
+    public int CountOfQuery(int query)
     {
         var count = 0;
-        for (var table = FindTable(query, 0); table >= 0; table = FindTable(query, table + 1))
+        foreach (var table in _queries[query].Tables.AsSpan())
         {
             count += _tables[table].Count;
         }
@@ -280,10 +339,26 @@ internal struct WorldState
         return count;
     }
 
+    public int FindTableOfQuery(
+        int query,
+        ref int position)
+    {
+        var tables = _queries[query].Tables.AsSpan();
+        for (position++; position < tables.Length; position++)
+        {
+            if (_tables[tables[position]].Count > 0)
+            {
+                return tables[position];
+            }
+        }
+
+        return -1;
+    }
+
     public Job Schedule<TJob>(
         WorldState* self,
         in TJob job,
-        in EntityQuery query,
+        EntityQuery query,
         int batchSize,
         Job after = default)
         where TJob : unmanaged, IEntityJob
@@ -294,17 +369,28 @@ internal struct WorldState
             return default;
         }
 
+        if (!query.IsOf(self))
+        {
+            Checks.Fail("A job on entities was scheduled with a query of another world, or one that no world made."u8);
+            return default;
+        }
+
         var scheduled = default(Job);
         var isScheduled = false;
-        for (var table = FindTable(query, 0); table >= 0; table = FindTable(query, table + 1))
+        foreach (var table in _queries[query.Index].Tables.AsSpan())
         {
+            var count = _tables[table].Count;
+            if (count == 0)
+            {
+                continue;
+            }
+
             var batch = new EntityJobBatch<TJob>
             {
                 Job = job,
                 World = self,
                 Table = table
             };
-            var count = _tables[table].Count;
             _ = Interlocked.Add(ref _unfinishedBatchCount, (count + batchSize - 1) / batchSize);
             scheduled = Join(scheduled, Jobs.ScheduleBatches(batch, count, batchSize, after));
             isScheduled = true;
@@ -318,25 +404,9 @@ internal struct WorldState
         _ = Interlocked.Decrement(ref _unfinishedBatchCount);
     }
 
-    internal int FindTable(
-        in EntityQuery query,
-        int first)
-    {
-        var tables = _tables.AsSpan();
-        for (var table = first; table < tables.Length; table++)
-        {
-            if (query.Matches(tables[table].Mask) && tables[table].Count > 0)
-            {
-                return table;
-            }
-        }
-
-        return -1;
-    }
-
     internal int GetColumnCount(int table)
     {
-        return BitOperations.PopCount(_tables[table].Mask & _dataMask);
+        return _tables[table].Mask.CountShared(_dataMask);
     }
 
     internal int GetRowCount(int table)
@@ -356,25 +426,13 @@ internal struct WorldState
         where T : unmanaged
     {
         ref var found = ref _tables[table];
-        if ((found.Mask & component.Bit) == 0)
+        if (component.IsNone || !found.Mask.Has(component.Index))
         {
             Checks.Fail("A table of entities was asked for a component that they don't have: add it to the query."u8);
             return default;
         }
 
         return GetColumn<T>(ref found, component.Index);
-    }
-
-    private int Register(int size)
-    {
-        if (_componentSizes.Count == World.MaximumComponentCount)
-        {
-            Checks.Fail("A world can have at most {0} components and tags, and one more was registered."u8, World.MaximumComponentCount);
-            return -1;
-        }
-
-        _ = _componentSizes.Add(size);
-        return _componentSizes.Count - 1;
     }
 
     private static Job Join(
@@ -389,9 +447,21 @@ internal struct WorldState
         return second.IsDone ? first : Jobs.Combine(first, second);
     }
 
-    private bool CheckComponent(ulong bit)
+    private int Register(int size)
     {
-        if (bit == 0 || BitOperations.TrailingZeroCount(bit) >= _componentSizes.Count)
+        if (_componentSizes.Count == World.MaximumComponentCount)
+        {
+            Checks.Fail("A world can have at most {0} components and tags, and one more was registered."u8, World.MaximumComponentCount);
+            return -1;
+        }
+
+        _ = _componentSizes.Add(size);
+        return _componentSizes.Count - 1;
+    }
+
+    private bool CheckComponent(int index)
+    {
+        if (index < 0 || index >= _componentSizes.Count)
         {
             Checks.Fail("A component was used that wasn't registered."u8);
             return false;
@@ -409,6 +479,27 @@ internal struct WorldState
         }
 
         return true;
+    }
+
+    private bool HasIndex(
+        Entity entity,
+        int index)
+    {
+        return index >= 0 && Contains(entity) && _tables[_records[entity.Slot].Table].Mask.Has(index);
+    }
+
+    private void FindTablesOfQuery(int query)
+    {
+        ref var found = ref _queries[query];
+        found.Tables.Clear();
+        var tables = _tables.AsSpan();
+        for (var table = 0; table < tables.Length; table++)
+        {
+            if (found.Matches(tables[table].Mask))
+            {
+                _ = found.Tables.Add(table);
+            }
+        }
     }
 
     private Entity CreateIn(int table)
@@ -452,18 +543,18 @@ internal struct WorldState
         return entity;
     }
 
-    private int GetTable(ulong mask)
+    private int GetTable(in EntityMask mask)
     {
         var tables = _tables.AsSpan();
         for (var table = 0; table < tables.Length; table++)
         {
-            if (tables[table].Mask == mask)
+            if (tables[table].Mask.IsSameAs(mask))
             {
                 return table;
             }
         }
 
-        var columns = _allocator.Allocate<MemoryBlock>(Math.Max(BitOperations.PopCount(mask & _dataMask), 1));
+        var columns = _allocator.Allocate<MemoryBlock>(Math.Max(mask.CountShared(_dataMask), 1));
         if (columns.IsEmpty)
         {
             return -1;
@@ -481,7 +572,16 @@ internal struct WorldState
             return -1;
         }
 
-        return _tables.Count - 1;
+        var index = _tables.Count - 1;
+        foreach (ref var query in _queries.AsSpan())
+        {
+            if (query.Matches(mask))
+            {
+                _ = query.Tables.Add(index);
+            }
+        }
+
+        return index;
     }
 
     private int AddRow(
@@ -512,11 +612,9 @@ internal struct WorldState
 
         table.EntityBlock = entityBlock;
         var columns = table.Columns.AsSpan<MemoryBlock>();
-        var mask = table.Mask & _dataMask;
-        for (var column = 0; mask != 0; column++)
+        var column = 0;
+        for (var component = table.Mask.FindShared(_dataMask, 0); component >= 0; component = table.Mask.FindShared(_dataMask, component + 1))
         {
-            var component = BitOperations.TrailingZeroCount(mask);
-            mask &= mask - 1;
             var grown = _allocator.Reallocate(columns[column], capacity * _componentSizes[component]);
             if (grown.IsEmpty)
             {
@@ -524,6 +622,7 @@ internal struct WorldState
             }
 
             columns[column] = grown;
+            column++;
         }
 
         table.Capacity = capacity;
@@ -543,22 +642,40 @@ internal struct WorldState
             entities[row] = moved;
             _records[moved.Slot].Row = row;
             var columns = found.Columns.AsSpan<MemoryBlock>();
-            var mask = found.Mask & _dataMask;
-            for (var column = 0; mask != 0; column++)
+            var column = 0;
+            for (var component = found.Mask.FindShared(_dataMask, 0); component >= 0; component = found.Mask.FindShared(_dataMask, component + 1))
             {
-                var size = _componentSizes[BitOperations.TrailingZeroCount(mask)];
-                mask &= mask - 1;
+                var size = _componentSizes[component];
                 var bytes = columns[column].Bytes;
                 bytes.Slice(last * size, size).CopyTo(bytes.Slice(row * size, size));
+                column++;
             }
         }
 
         found.Count = last;
     }
 
+    private bool MoveWith(
+        Entity entity,
+        int component)
+    {
+        var mask = _tables[_records[entity.Slot].Table].Mask;
+        mask.Add(component);
+        return Move(entity, mask);
+    }
+
+    private bool MoveWithout(
+        Entity entity,
+        int component)
+    {
+        var mask = _tables[_records[entity.Slot].Table].Mask;
+        mask.Remove(component);
+        return Move(entity, mask);
+    }
+
     private bool Move(
         Entity entity,
-        ulong mask)
+        in EntityMask mask)
     {
         var to = GetTable(mask);
         if (to < 0)
@@ -576,11 +693,13 @@ internal struct WorldState
 
         ref var source = ref _tables[from];
         ref var target = ref _tables[to];
-        var shared = source.Mask & target.Mask & _dataMask;
-        while (shared != 0)
+        for (var component = source.Mask.FindShared(_dataMask, 0); component >= 0; component = source.Mask.FindShared(_dataMask, component + 1))
         {
-            var component = BitOperations.TrailingZeroCount(shared);
-            shared &= shared - 1;
+            if (!target.Mask.Has(component))
+            {
+                continue;
+            }
+
             var size = _componentSizes[component];
             var sourceBytes = GetColumnBlock(ref source, component).Bytes;
             var targetBytes = GetColumnBlock(ref target, component).Bytes;
@@ -598,7 +717,7 @@ internal struct WorldState
         ref EntityTableState table,
         int component)
     {
-        var column = BitOperations.PopCount(table.Mask & _dataMask & ((1UL << component) - 1));
+        var column = table.Mask.CountSharedBelow(_dataMask, component);
         return ref table.Columns.GetRef<MemoryBlock>(column);
     }
 
