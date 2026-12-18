@@ -91,6 +91,13 @@ internal struct PlanetPlants
         return warmth * coolness * water * (1 - ice);
     }
 
+    internal static float GetCover(
+        int carbon,
+        float share)
+    {
+        return carbon / (share * CarbonOfAllThePlanetCovered);
+    }
+
     internal static float GetCoverThatCarbonDioxideAllows(float carbonDioxide)
     {
         var pressure = Math.Max(carbonDioxide, 0);

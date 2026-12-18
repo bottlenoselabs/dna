@@ -9,6 +9,7 @@ internal struct Planet
     private PlanetPlants _plants;
     private PlanetClimate _climate;
     private PlanetAir _air;
+    private PlanetGrazers _grazers;
     private PlanetTotals _totals;
     private long _carbon;
 
@@ -41,6 +42,7 @@ internal struct Planet
             _plants = new PlanetPlants(heights, cells, plants),
             _climate = new PlanetClimate(heights, cells, plants),
             _air = new PlanetAir(heights, cells),
+            _grazers = new PlanetGrazers(heights, cells),
             _totals = MeasureFirst(heights, cells),
             _carbon = PlanetAir.FirstCarbon
         };
@@ -60,7 +62,13 @@ internal struct Planet
 
     public readonly long CarbonInPlants => _totals.CarbonInPlants;
 
-    public readonly long CarbonInAir => _carbon - _totals.CarbonInPlants;
+    public readonly long CarbonInGrazers => _grazers.Carbon;
+
+    public readonly int GrazerCount => _grazers.Count;
+
+    public readonly bool HaveGrazersArrived => _grazers.HaveArrived;
+
+    public readonly long CarbonInAir => _carbon - _totals.CarbonInPlants - _grazers.Carbon;
 
     public readonly long OxygenInAir => PlanetAir.FirstOxygen + (PlanetAir.FirstCarbon - CarbonInAir);
 
@@ -97,6 +105,11 @@ internal struct Planet
         return _climate.GetTemperature(cell);
     }
 
+    public readonly int WriteGrazers(Span<Vector4> places)
+    {
+        return _grazers.WritePlaces(places);
+    }
+
     public readonly float GetRainPerDay(int cell)
     {
         return _air.Wetness[cell];
@@ -122,8 +135,10 @@ internal struct Planet
 
         if (count == stepsLeftInDay)
         {
+            plantsJob.Wait();
+            _grazers.LiveADay(_plants.Carbon, _plants.Cover, _climate.SeaLevelTemperaturesOfDay, FractionOfOxygen);
             var measure = CreateMeasure(count);
-            _totals = Jobs.ScheduleBatches<PlanetMeasure, PlanetTotals>(measure, PlanetGrid.CellCount, PlanetClimate.CellsPerBatch, plantsJob).TakeResult();
+            _totals = Jobs.ScheduleBatches<PlanetMeasure, PlanetTotals>(measure, PlanetGrid.CellCount, PlanetClimate.CellsPerBatch).TakeResult();
             _climate.SetCarbonDioxide(CarbonDioxide);
             _air.UpdateWind(_climate.SeaLevelTemperaturesOfDay, _climate.GetSunDirection(count));
         }
@@ -181,6 +196,7 @@ internal struct Planet
 
     public void Destroy()
     {
+        _grazers.Destroy();
         _air.Destroy();
         _climate.Destroy();
         _plants.Destroy();

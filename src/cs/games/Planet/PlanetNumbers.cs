@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Games.Planet;
 
 internal readonly struct PlanetNumbers
 {
-    private const int TextCapacity = 320;
+    private const int TextCapacity = 384;
     private const int FontPixelsPerScreen = 360;
     private const float HistoryWindowWidth = 172;
     private const float HistoryWindowMargin = 16;
@@ -47,6 +47,7 @@ internal readonly struct PlanetNumbers
         _ = _text.AppendFormat("Rain      {0:F1} mm/day\n"u8, planet.AverageRainPerDay);
         _ = _text.AppendFormat("Clouds    {0:F0}%\n"u8, planet.FractionOfClouds * 100);
         _ = _text.AppendFormat("Plants    {0:F0}% of land\n"u8, planet.FractionOfLandWithPlants * 100);
+        _ = _text.AppendFormat("Grazers   {0}\n"u8, planet.GrazerCount);
         _ = _text.AppendFormat("Blankets  {0:F2} layers\n"u8, planet.WholeLayers);
         _ = _text.AppendFormat("Air       {0:F1} hPa\n"u8, planet.AirPressure / 100);
         _ = _text.AppendFormat("CO₂       {0:F1}%\n"u8, planet.FractionOfCarbonDioxide * 100);
@@ -79,6 +80,12 @@ internal readonly struct PlanetNumbers
             if (view.IsWindShown)
             {
                 Ui.Text("Each arrow: a day of wind"u8);
+            }
+
+            _ = Ui.Checkbox("Grazers (G)"u8, ref view.AreGrazersShown);
+            if (view.AreGrazersShown)
+            {
+                Ui.Text("Each dot: a herd of grazers"u8);
             }
             Ui.EndWindow();
         }
@@ -115,6 +122,10 @@ internal readonly struct PlanetNumbers
         Ui.PlotLines(
             "Plants %"u8,
             history.PercentsOfLandWithPlants,
+            plotOptions);
+        Ui.PlotLines(
+            "Grazers"u8,
+            history.Grazers,
             plotOptions);
         Ui.PlotLines(
             "CO₂ %"u8,
