@@ -39,6 +39,19 @@ public sealed class PlanetAirTests : IDisposable
     }
 
     [Fact]
+    public void TradeWindsBlowWestAndWesterliesBlowEast()
+    {
+        var equator = PlanetGrid.GetCell(Vector3.Normalize(new Vector3(1, 0.05f, 0)));
+        var middleNorth = PlanetGrid.GetCell(Vector3.Normalize(new Vector3(1, 1, 0)));
+        var middleSouth = PlanetGrid.GetCell(Vector3.Normalize(new Vector3(1, -1, 0)));
+        var east = Vector3.Normalize(Vector3.Cross(Vector3.UnitY, Vector3.UnitX));
+
+        Assert.True(Vector3.Dot(_air.Winds[equator], east) < -0.9f);
+        Assert.True(Vector3.Dot(_air.Winds[middleNorth], east) > 0.5f);
+        Assert.True(Vector3.Dot(_air.Winds[middleSouth], east) > 0.5f);
+    }
+
+    [Fact]
     public void WindNeitherMakesNorLosesWater()
     {
         var sum = 0.0;

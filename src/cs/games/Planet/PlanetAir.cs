@@ -10,6 +10,8 @@ internal struct PlanetAir
     public const float SpreadPerStep = 0.02f;
     public const float FractionOfExcessRainedPerStep = 0.1f;
     public const float WetnessChangePerStep = PlanetClimate.DaysPerStep / DaysOfWetness;
+    public const float CellsMovedByWindPerStep = 0.08f;
+    public const float RadiansPerDayOfFastestWind = CellsMovedByWindPerStep * PlanetClimate.StepsPerDay * PlanetGrid.RadiansPerCell;
     public const long EarthsAirAsCarbon = 2_130_000_000_000_000;
     public const float PressureOfEarthsAir = 101_325;
     public const float FractionOfEarthsAir = 0.005f;
@@ -23,7 +25,6 @@ internal struct PlanetAir
     private const float MoistureGrowthPerDegree = 0.065f;
     private const float LeastMoisture = 0.5f;
     private const float FirstFractionOfCapacity = 0.75f;
-    private const float CellsMovedByWindPerStep = 0.08f;
     private const float RainStartsOnAverage = 0.8f;
     private const float RainStartsSoonerOrLater = 0.15f;
     private const float RisingAndSinkingAirPerRadian = 6;
@@ -31,6 +32,7 @@ internal struct PlanetAir
 
     private readonly ArrayFixed<float> _heights;
     private readonly ArrayFixed<PlanetNeighbors> _neighbors;
+    private readonly ArrayFixed<Vector3> _winds;
     private readonly ArrayFixed<PlanetAirFlow> _flows;
     private readonly ArrayFixed<float> _rainStartsAt;
     private ArrayFixed<float> _moisture;
@@ -46,6 +48,7 @@ internal struct PlanetAir
     {
         _heights = heights;
         _neighbors = cells.Neighbors;
+        _winds = ArrayFixed.Create<Vector3>(Memory.Allocator, PlanetGrid.CellCount);
         _flows = ArrayFixed.Create<PlanetAirFlow>(Memory.Allocator, PlanetGrid.CellCount);
         _rainStartsAt = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
         _moisture = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
@@ -58,6 +61,8 @@ internal struct PlanetAir
     }
 
     public readonly ArrayFixed<float> Wetness => _wetness;
+
+    public readonly ReadOnlySpan<Vector3> Winds => _winds.AsSpan();
 
     public readonly ReadOnlySpan<float> Clouds => _clouds.AsSpan();
 
@@ -107,6 +112,7 @@ internal struct PlanetAir
 
     public void Destroy()
     {
+        _winds.Destroy();
         _flows.Destroy();
         _rainStartsAt.Destroy();
         _moisture.Destroy();
@@ -217,6 +223,7 @@ internal struct PlanetAir
         {
             var center = centers[cell];
             var wind = GetWind(center);
+            _ = _winds.Add(wind);
             var cellNeighbors = neighbors[cell];
             _ = flowsOut.Add(new Vector4(
                 GetFlowTowards(center, wind, centers[cellNeighbors.Left]),

@@ -63,19 +63,23 @@ internal readonly struct PlanetNumbers
     public void Show(
         in PlanetHistory history,
         float screenWidth,
-        ref bool isTemperatureShown,
-        ref bool areCloudsShown)
+        ref PlanetView view)
     {
         if (Ui.BeginWindow("Planet"u8, default))
         {
             Ui.Text(Text);
-            _ = Ui.Checkbox("Temperature (T)"u8, ref isTemperatureShown);
-            if (isTemperatureShown)
+            _ = Ui.Checkbox("Temperature (T)"u8, ref view.IsTemperatureShown);
+            if (view.IsTemperatureShown)
             {
                 Ui.Text("Blue -30 °C  white 0 °C  red 30 °C"u8);
             }
 
-            _ = Ui.Checkbox("Clouds (C)"u8, ref areCloudsShown);
+            _ = Ui.Checkbox("Clouds (C)"u8, ref view.AreCloudsShown);
+            _ = Ui.Checkbox("Wind (W)"u8, ref view.IsWindShown);
+            if (view.IsWindShown)
+            {
+                Ui.Text("Each arrow: a day of wind"u8);
+            }
             Ui.EndWindow();
         }
 
