@@ -22,4 +22,5 @@ internal struct Globe
     public ulong Winds;
     public ulong Grazers;
     public float CloudDriftDays;
+    public int FirstHungryGrazer;
 }

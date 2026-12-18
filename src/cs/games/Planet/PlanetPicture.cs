@@ -187,7 +187,8 @@ internal struct PlanetPicture
             WriteWinds(planet.Winds, _heap.GetSpan<Vector4>(windsOffset, PlanetGrid.CellCount));
         }
 
-        var grazerCount = view.AreGrazersShown ? planet.WriteGrazers(_heap.GetSpan<Vector4>(grazersOffset, MostGrazersDrawn)) : 0;
+        var firstHungryGrazer = 0;
+        var grazerCount = view.AreGrazersShown ? planet.WriteGrazers(_heap.GetSpan<Vector4>(grazersOffset, MostGrazersDrawn), out firstHungryGrazer) : 0;
         _heap.Get<Globe>(globeOffset) = new Globe
         {
             WorldToScreen = camera.GetWorldToScreen(renderTarget.Width, renderTarget.Height),
@@ -205,7 +206,8 @@ internal struct PlanetPicture
             CloudsOfDay = _heap.GpuAddressAt(cloudsOfDayOffset),
             Winds = _heap.GpuAddressAt(windsOffset),
             Grazers = _heap.GpuAddressAt(grazersOffset),
-            CloudDriftDays = cloudDrift.Days
+            CloudDriftDays = cloudDrift.Days,
+            FirstHungryGrazer = firstHungryGrazer
         };
         var renderPass = new GpuRenderPass
         {

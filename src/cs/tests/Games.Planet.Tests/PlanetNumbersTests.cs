@@ -46,7 +46,7 @@ public sealed class PlanetNumbersTests : IDisposable
         Assert.Matches(@"^Rain      \d\.\d mm/day$", rows[6]);
         Assert.Matches(@"^Clouds    \d+%$", rows[7]);
         Assert.Equal("Plants    0% of land", rows[8]);
-        Assert.Equal("Grazers   0", rows[9]);
+        Assert.Equal("Grazers   0, 0 hungry", rows[9]);
         Assert.Matches(@"^Blankets  0\.\d\d layers$", rows[10]);
         Assert.Equal("Air       5.1 hPa", rows[11]);
         Assert.Equal("CO₂       11.8%", rows[12]);

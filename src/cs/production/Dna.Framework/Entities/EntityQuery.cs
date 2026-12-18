@@ -42,6 +42,28 @@ public readonly struct EntityQuery
         return new EntityQuery(Mask, ExcludedMask | component.Bit);
     }
 
+    public EntityQuery With(EntityTag tag)
+    {
+        if (tag.IsNone)
+        {
+            Checks.Fail("A query was given a tag that wasn't registered."u8);
+            return this;
+        }
+
+        return new EntityQuery(Mask | tag.Bit, ExcludedMask);
+    }
+
+    public EntityQuery Without(EntityTag tag)
+    {
+        if (tag.IsNone)
+        {
+            Checks.Fail("A query was given a tag that wasn't registered."u8);
+            return this;
+        }
+
+        return new EntityQuery(Mask, ExcludedMask | tag.Bit);
+    }
+
     internal bool Matches(ulong mask)
     {
         return (mask & Mask) == Mask && (mask & ExcludedMask) == 0;

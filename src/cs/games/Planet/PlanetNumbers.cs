@@ -47,7 +47,7 @@ internal readonly struct PlanetNumbers
         _ = _text.AppendFormat("Rain      {0:F1} mm/day\n"u8, planet.AverageRainPerDay);
         _ = _text.AppendFormat("Clouds    {0:F0}%\n"u8, planet.FractionOfClouds * 100);
         _ = _text.AppendFormat("Plants    {0:F0}% of land\n"u8, planet.FractionOfLandWithPlants * 100);
-        _ = _text.AppendFormat("Grazers   {0}\n"u8, planet.GrazerCount);
+        _ = _text.AppendFormat("Grazers   {0}, {1} hungry\n"u8, planet.GrazerCount, planet.HungryGrazerCount);
         _ = _text.AppendFormat("Blankets  {0:F2} layers\n"u8, planet.WholeLayers);
         _ = _text.AppendFormat("Air       {0:F1} hPa\n"u8, planet.AirPressure / 100);
         _ = _text.AppendFormat("CO₂       {0:F1}%\n"u8, planet.FractionOfCarbonDioxide * 100);
@@ -86,6 +86,7 @@ internal readonly struct PlanetNumbers
             if (view.AreGrazersShown)
             {
                 Ui.Text("Each dot: a herd of grazers"u8);
+                Ui.Text("Red: hungry today"u8);
             }
             Ui.EndWindow();
         }

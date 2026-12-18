@@ -8,6 +8,7 @@ public sealed unsafe class EntitiesTests : IDisposable
 {
     private readonly EntityComponent<TestPosition> _position;
     private readonly EntityComponent<TestSpeed> _speed;
+    private readonly EntityTag _sleeping;
 
     public EntitiesTests()
     {
@@ -16,6 +17,7 @@ public sealed unsafe class EntitiesTests : IDisposable
         Assert.False(Entities.Initialize().IsError);
         _position = Entities.RegisterComponent<TestPosition>();
         _speed = Entities.RegisterComponent<TestSpeed>();
+        _sleeping = Entities.RegisterTag();
     }
 
     public void Dispose()
@@ -40,7 +42,7 @@ public sealed unsafe class EntitiesTests : IDisposable
         Assert.False(Entities.Has(entity, _speed));
         Assert.Equal(2, Entities.Get(entity, _position).Y);
         Assert.Equal(1, Entities.Count);
-        Assert.Equal(2, Entities.ComponentCount);
+        Assert.Equal(3, Entities.ComponentCount);
     }
 
     [Fact]
@@ -144,6 +146,52 @@ public sealed unsafe class EntitiesTests : IDisposable
     }
 
     [Fact]
+    public void ATagCanBeAddedAndRemovedAndKeepsTheComponents()
+    {
+        var entity = Entities.Create(_speed, new TestSpeed { Value = 7 });
+
+        Assert.True(Entities.Add(entity, _sleeping));
+        Assert.False(Entities.Add(entity, _sleeping));
+
+        Assert.True(Entities.Has(entity, _sleeping));
+        Assert.Equal(7, Entities.Get(entity, _speed).Value);
+        Assert.True(Entities.Remove(entity, _sleeping));
+        Assert.False(Entities.Remove(entity, _sleeping));
+        Assert.False(Entities.Has(entity, _sleeping));
+        Assert.Equal(7, Entities.Get(entity, _speed).Value);
+    }
+
+    [Fact]
+    public void ATagHasNoColumn()
+    {
+        var entity = Entities.Create(_speed, default(TestSpeed));
+        Assert.True(Entities.Add(entity, _sleeping));
+        var tagOnly = Entities.Create();
+        Assert.True(Entities.Add(tagOnly, _sleeping));
+
+        var columnCounts = new List<int>();
+        foreach (var table in Entities.GetTables(Entities.Query(_sleeping)))
+        {
+            columnCounts.Add(table.ColumnCount);
+        }
+
+        Assert.Equal([0, 1], columnCounts.Order());
+    }
+
+    [Fact]
+    public void AQueryFindsOrLeavesOutEntitiesWithATag()
+    {
+        var awake = Entities.Create(_speed, new TestSpeed { Value = 1 });
+        var asleep = Entities.Create(_speed, new TestSpeed { Value = 2 });
+        Assert.True(Entities.Add(asleep, _sleeping));
+
+        Assert.Equal([1], GetSpeeds(Entities.Query(_speed).Without(_sleeping)));
+        Assert.Equal([2], GetSpeeds(Entities.Query(_speed).With(_sleeping)));
+        Assert.Equal(1, Entities.CountOf(Entities.Query(_sleeping)));
+        Assert.True(Entities.IsAlive(awake));
+    }
+
+    [Fact]
     public void AJobRunsOnEachEntityOfAQuery()
     {
         const int count = 10_000;
@@ -209,5 +257,19 @@ public sealed unsafe class EntitiesTests : IDisposable
 
         Assert.True(System.Runtime.CompilerServices.Unsafe.IsNullRef(ref Entities.Get(entity, _position)));
         Assert.Contains(LogMessages.Messages, static message => message.Contains("doesn't have", StringComparison.Ordinal));
+    }
+
+    private List<int> GetSpeeds(in EntityQuery query)
+    {
+        var speeds = new List<int>();
+        foreach (var table in Entities.GetTables(query))
+        {
+            foreach (var speed in table.GetSpan(_speed))
+            {
+                speeds.Add(speed.Value);
+            }
+        }
+
+        return speeds;
     }
 }

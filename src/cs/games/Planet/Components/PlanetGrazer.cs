@@ -7,6 +7,7 @@ internal struct PlanetGrazer
 {
     public int Carbon;
     public int Days;
+    public int Gained;
     public uint Seed;
     public PlanetFate Fate;
 }

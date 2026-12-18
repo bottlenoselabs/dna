@@ -15,6 +15,8 @@ public readonly struct EntityTable
 
     public int Count => Entities.GetRowCount(_index);
 
+    internal int ColumnCount => Entities.GetColumnCount(_index);
+
     public ReadOnlySpan<Entity> GetEntities()
     {
         return Entities.GetEntitiesOfTable(_index);
