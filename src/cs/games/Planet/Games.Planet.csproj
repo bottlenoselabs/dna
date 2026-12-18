@@ -8,7 +8,12 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Using Include="bottlenoselabs.Dna.Editor" />
     <Using Include="System.Runtime.InteropServices" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../production/Dna.Editor/Dna.Editor.csproj" />
   </ItemGroup>
 
   <Import Project="../../build/Game/Sdk.targets" />

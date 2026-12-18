@@ -9,4 +9,5 @@ internal struct SystemState
     public SystemPhase Phase;
     public delegate*<nint, World, void> Run;
     public delegate*<nint, void> Destroy;
+    public EntityTypeFunctions Describer;
 }

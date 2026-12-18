@@ -13,7 +13,7 @@ You can use AI tools, as long as you follow [how we use AI](docs/03-working-on-d
 | `.github/` | CI, which builds, tests and plays the games, and the templates for issues and pull requests |
 | `docs/` | What DNA is and how to use it, in the README's order |
 | `src/cs/build/` | The build settings, imported by every project. See [How the build works](#how-the-build-works) |
-| `src/cs/production/` | DNA Framework, its source generator, and DNA's analyzers and their fixes |
+| `src/cs/production/` | DNA Framework, its source generators, DNA's analyzers and their fixes, and DNA Editor, the windows that a game opens while it runs, such as the inspector |
 | `src/cs/examples/` | Small games, each showing a part of DNA: Triangle, Sprite, Cubes and Particles |
 | `src/cs/games/` | Planet, a miniature planet: the game that shows what DNA needs next |
 | `src/cs/benchmarks/` | Times DNA's vectors and matrices against System.Numerics. See [Maths](docs/02-making-a-game/04-maths.md) |
@@ -45,7 +45,7 @@ Code has no comments, not even XML documentation: the code says what it does. A 
 Rules in the build are how we keep code readable. They're warnings on your computer and errors in CI, so build with `CI=true dotnet build` in `src/cs` before you push. For a new rule, use the first of these that can do it. We don't add analyzers from others, such as StyleCop:
 
 1. An analyzer that's built into .NET. Turn it on in `build/CodeAnalysis/CodeAnalysis.globalconfig`, as a `warning`.
-2. Our own, in `production/Dna.Analyzers`, so we have full control: `DnaReadability` rules for all C# code, and `DnaGame` rules for game code. Add it to `AnalyzerReleases.Unshipped.md` and [docs/03-working-on-dna/01-compiler-rules.md](docs/03-working-on-dna/01-compiler-rules.md). Never change or reuse a number that was released, because it's in people's `.editorconfig`.
+2. Our own, in `production/Dna.Analyzers`, so we have full control: `DnaReadability` rules for all C# code, and `DnaGame` rules for game code. Add it to `AnalyzerReleases.Unshipped.md` and [docs/03-working-on-dna/01-compiler-rules.md](docs/03-working-on-dna/01-compiler-rules.md). `DnaEntities` rules come from DNA Framework's source generator, in `production/Dna.Framework.Generators`, which has its own `AnalyzerReleases.Unshipped.md`. Never change or reuse a number that was released, because it's in people's `.editorconfig`.
 
 ## Memory
 

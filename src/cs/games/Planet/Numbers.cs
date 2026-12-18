@@ -9,6 +9,7 @@ internal readonly struct Numbers
     private const int FontPixelsPerScreen = 360;
     private const float HistoryWindowWidth = 172;
     private const float HistoryWindowMargin = 16;
+    private static readonly Vector2 InspectorPosition = new(236, 16);
     private static readonly Vector2 PlotSize = new(100, 24);
     private const int MinutesPerHour = 60;
     private const int MinutesPerDay = Calendar.HoursPerDay * MinutesPerHour;
@@ -110,6 +111,15 @@ internal readonly struct Numbers
             ShowHistory(history);
             Ui.EndWindow();
         }
+    }
+
+    public static void ShowInspector(World world)
+    {
+        var inspectorOptions = new UiWindowOptions
+        {
+            Position = InspectorPosition
+        };
+        Inspector.Show(world, inspectorOptions);
     }
 
     private static void ShowHistory(in History history)
