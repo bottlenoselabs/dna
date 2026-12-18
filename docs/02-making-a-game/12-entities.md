@@ -4,7 +4,7 @@ DNA's entity component system (ECS) is a way to make a game out of many things t
 
 - **An entity** is one thing in the game, such as an animal, a spark or a unit. It's only an id, an `Entity`: its data is in its components.
 - **A component** is a piece of data that an entity can have, such as where it is or how much it has eaten: a struct with fields and no code. An entity has any number of components, and can be given more or have some taken away while the game runs. What an entity is comes from the components it has, not from a type: a grazer is an entity with a place and a body.
-- **A system** is the code that runs on every entity with a certain set of components, such as "every entity with a place and a body eats". In DNA, a system is a loop over a [query](#queries), or a [job](#jobs-on-entities) on one, and the game calls it in the order it wants.
+- **A system** is the code that runs on every entity with a certain set of components, such as "every entity with a place and a body eats". In DNA, a [system](#systems) is a struct that a world keeps and runs, each time the game asks, in the order of its phase, with loops over [queries](#queries) or [jobs](#jobs-on-entities) on them.
 
 Keeping the data apart from the code that uses it lets a game add a kind of thing by giving entities other components, instead of writing a new type for it, and lets the code that runs on many things read their data quickly.
 
@@ -173,6 +173,60 @@ world.Schedule(grazingStep, grazers, batchSize: 256, after: plantsJob).Wait();
 
 The job is a [job](11-jobs.md#what-a-job-holds) like any other: unmanaged, copied when it's scheduled, and each row written only by its own batch. `Schedule` returns a `Job` that's done when every table's batches are, and `after:` when no entity has the components. While it runs, making or destroying entities, adding or removing components, or setting or removing a singleton, is a failed check: wait for it first.
 
+## Systems
+
+An `ISystem` is a struct with the queries and memory it needs, which a world keeps and runs. The Planet counts its grazers with one:
+
+```csharp
+internal readonly struct Counting : ISystem
+{
+    private readonly EntityQuery _grazers;
+    private readonly EntityQuery _hungryGrazers;
+
+    public Counting(World world)
+    {
+        _grazers = world.Query<Place, Grazer>();
+        _hungryGrazers = _grazers.With<Hungry>();
+    }
+
+    public void Run(World world)
+    {
+        ref var totals = ref world.Get<GrazerTotals>();
+        totals.Count = 0;
+        totals.Carbon = 0;
+        foreach (var table in _grazers)
+        {
+            foreach (ref readonly var grazer in table.GetSpan<Grazer>())
+            {
+                totals.Count++;
+                totals.Carbon += grazer.Carbon;
+            }
+        }
+
+        totals.HungryCount = _hungryGrazers.Count;
+    }
+
+    public void Destroy()
+    {
+    }
+}
+```
+
+```csharp
+world.AddSystem(new Eating(world), SystemPhase.OnUpdate);
+world.AddSystem(new Fates(world), SystemPhase.PostUpdate);
+world.AddSystem(new Counting(world), SystemPhase.OnStore);
+
+world.Progress();
+```
+
+- **`world.AddSystem`** copies the system into the world, in a phase: `OnLoad`, `PostLoad`, `PreUpdate`, `OnUpdate`, the default, `OnValidate`, `PostUpdate`, `PreStore` and `OnStore`, as in Flecs. Adding one while the world's systems run is a failed check.
+- **`world.Progress`** runs the systems once, in the order of their phases, and those in the same phase in the order they were added. The game calls it when it wants them to run, such as once a frame, or, in the Planet, once a day.
+- **The system's fields** stay between runs, as it's the world's copy that runs. Its `Destroy` frees what it made, and the world calls it when it's destroyed.
+- **The game's input to its systems,** such as the time or the day, goes in [singletons](#singletons), which the game sets before it calls `Progress`, and their output too, which the game reads after it.
+
+While a system runs, destroying an entity, adding or removing a component or a tag, and setting a component that an entity doesn't have yet, which would move the entity to another table, wait until the system ends, so the system's queries go through the same tables from start to end. The world then makes them in the order they were asked for. Setting a component that the entity already has, and making an entity, are done at once. A system that adds a grazer's young makes the entity and sets its components, and finds it in its queries from the next system on.
+
 ## Memory
 
-Each world has its own allocator, named after the world, so the memory's diagnostics show what each world uses. All worlds share the memory's entities budget, `MemoryOptions.EntitiesBudget`. A world's memory grows as its tables do, and destroying the world gives all of it back. Making, changing and destroying entities, queries and jobs make no garbage. Make worlds after the memory is initialized, and schedule jobs on entities after the [jobs](11-jobs.md) are: `Game.Run` initializes both before it calls the game's `Run`, and a test that doesn't run a game initializes them itself.
+Each world has its own allocator, named after the world, so the memory's diagnostics show what each world uses. All worlds share the memory's entities budget, `MemoryOptions.EntitiesBudget`. A world's memory grows as its tables do, and destroying the world gives all of it back. Making, changing and destroying entities, queries, jobs and systems make no garbage. Make worlds after the memory is initialized, and schedule jobs on entities after the [jobs](11-jobs.md) are: `Game.Run` initializes both before it calls the game's `Run`, and a test that doesn't run a game initializes them itself.

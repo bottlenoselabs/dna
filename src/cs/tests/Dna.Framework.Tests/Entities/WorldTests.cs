@@ -430,6 +430,95 @@ public sealed unsafe class WorldTests : IDisposable
         other.Destroy();
     }
 
+    [Fact]
+    public void SystemsRunInTheOrderOfTheirPhasesThenAsTheyWereAdded()
+    {
+        _world.Set(default(TestRecord));
+        _world.AddSystem(new RecordingSystem { Number = 3 }, SystemPhase.OnStore);
+        _world.AddSystem(new RecordingSystem { Number = 1 });
+        _world.AddSystem(new RecordingSystem { Number = 2 }, SystemPhase.OnUpdate);
+        _world.AddSystem(new RecordingSystem { Number = 4 }, SystemPhase.PreUpdate);
+
+        _world.Progress();
+
+        Assert.Equal(4123, _world.Get<TestRecord>().Order);
+    }
+
+    [Fact]
+    public void ASystemKeepsItsDataBetweenRuns()
+    {
+        _world.Set(default(TestRecord));
+        _world.AddSystem(default(RecordingSystem));
+
+        _world.Progress();
+        _world.Progress();
+        _world.Progress();
+
+        Assert.Equal(3, _world.Get<TestRecord>().Runs);
+    }
+
+    [Fact]
+    public void ChangesWhileASystemRunsAreMadeAfterIt()
+    {
+        _world.Set(default(TestRecord));
+        var dying = _world.CreateEntity().Set(new TestSpeed { Value = 1 });
+        var sleepy = _world.CreateEntity().Set(new TestSpeed { Value = 2 });
+        var moving = _world.CreateEntity().Set(new TestSpeed { Value = 3 });
+        _world.AddSystem(default(ChangingSystem));
+
+        _world.Progress();
+
+        Assert.Equal(3, _world.Get<TestRecord>().CountDuringRun);
+        Assert.False(dying.IsAlive);
+        Assert.True(sleepy.Has<TestSleeping>());
+        Assert.False(moving.Has<TestSpeed>());
+        Assert.Equal(3, moving.Get<TestPosition>().X);
+        Assert.Equal([2, 9], GetSpeeds(_world.Query<TestSpeed>()).Order());
+        Assert.Equal(3, _world.Count);
+    }
+
+    [Fact]
+    public void RunningSystemsMakesNoGarbage()
+    {
+        _world.Set(default(TestRecord));
+        _ = _world.CreateEntity().Set(new TestSpeed { Value = 2 });
+        _world.AddSystem(default(ChangingSystem));
+        _world.AddSystem(default(RecordingSystem));
+        _world.Progress();
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        _world.Progress();
+        _world.Progress();
+
+        Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());
+    }
+
+    [Fact]
+    public void DestroyingAWorldDestroysItsSystems()
+    {
+        var world = World.Create("Systems"u8);
+        var destroyCount = stackalloc int[1];
+        world.AddSystem(new RecordingSystem { DestroyCount = destroyCount });
+        world.AddSystem(new RecordingSystem { DestroyCount = destroyCount }, SystemPhase.OnStore);
+
+        world.Destroy();
+
+        Assert.Equal(2, *destroyCount);
+    }
+
+    [Fact]
+    public void AddingASystemWhileSystemsRunIsAProblem()
+    {
+        _world.Set(default(TestRecord));
+        _world.AddSystem(default(AddingSystem));
+
+        _world.Progress();
+        _world.Progress();
+
+        Assert.Equal(0, _world.Get<TestRecord>().Runs);
+        Assert.Contains(LogMessages.Messages, static message => message.Contains("while its systems ran", StringComparison.Ordinal));
+    }
+
     private static List<int> GetSpeeds(EntityQuery query)
     {
         var speeds = new List<int>();
