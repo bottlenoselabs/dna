@@ -13,6 +13,8 @@ public static partial class Ui
     private static bool _isReleasedSoon;
     private static bool _isPressed;
     private static bool _isReleased;
+    private static float _wheelSoon;
+    private static float _wheel;
     private static uint _heldId;
 
     public static bool HandleEvent(in InputEvent inputEvent)
@@ -27,7 +29,9 @@ public static partial class Ui
         switch (inputEvent.Type)
         {
             case InputEventType.MouseMove:
+                return isOverUi || _heldId != 0;
             case InputEventType.MouseWheel:
+                _wheelSoon += inputEvent.MouseWheel.Y;
                 return isOverUi || _heldId != 0;
             case InputEventType.MouseButtonDown:
                 if (inputEvent.MouseButton == MouseButton.Left)
@@ -61,6 +65,8 @@ public static partial class Ui
         _isReleasedSoon = false;
         _isPressed = false;
         _isReleased = false;
+        _wheelSoon = 0;
+        _wheel = 0;
         _heldId = 0;
     }
 
@@ -73,6 +79,8 @@ public static partial class Ui
         _isReleased = _isReleasedSoon;
         _isPressedSoon = false;
         _isReleasedSoon = false;
+        _wheel = _wheelSoon;
+        _wheelSoon = 0;
         if (_heldId != 0 && !_isMouseDown && !_isReleased)
         {
             _heldId = 0;
