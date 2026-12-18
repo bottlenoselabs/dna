@@ -42,7 +42,7 @@ internal struct MyGame : IGame
 }
 ```
 
-- `Game.Run` initializes the memory, the [jobs](11-jobs.md), the [input](02-input.md), the platform, a window and the GPU. If one of them fails, it shuts down the ones before it, [logs](07-logging.md) why, and returns 1. Set the memory's budgets with `GameOptions.Memory`.
+- `Game.Run` initializes the memory, the [jobs](11-jobs.md), the [input](02-input.md), the display, which opens the window, and the GPU. If one of them fails, it shuts down the ones before it, [logs](07-logging.md) why, and returns 1. Set the memory's budgets with `GameOptions.Memory`.
 - When the game's `Run` returns, `Game.Run` waits for the GPU, destroys the GPU objects that are left, shuts everything down in the opposite order, and returns the same number. It's the program's exit code, where 0 means that all went well.
 - `BeginFrame` waits until the GPU is at most one frame behind, frees the last frame's [frame memory](#frame-memory), updates the [input](02-input.md), and gives the next frame. It returns `false` when the player closes the window or quits.
 - `TryGetRenderTarget` gives the texture to draw to. It returns `false` while the player can't see the window, such as when it's minimized or covered. See [While the window is hidden](#while-the-window-is-hidden). `Commands` can still be used, for work that doesn't draw to the window.
@@ -53,7 +53,7 @@ internal struct MyGame : IGame
 
 Call `Game.Run` on the thread that the program starts on, the main thread, because macOS only allows windows there. The main thread then handles the window's events, and the game's `Run` gets a thread of its own. So the game goes on while the player moves or resizes the window, when macOS and Windows keep the main thread to themselves. The picture gets the window's new size in the next frame.
 
-Begin and end frames on the game's thread. The window is `Game.Window`. Any thread can read `IsVisible` and `IsCloseRequested`, but only the main thread can destroy a window.
+Begin and end frames on the game's thread. The window is `Display.Window`. Any thread can read its `IsVisible` and `IsCloseRequested`.
 
 ## While the window is hidden
 
@@ -84,7 +84,7 @@ return Game.Run<MyGame>(gameOptions);
 - Frames don't wait for a display, so the game runs as fast as the computer can. `ElapsedTime` is still the real time, unless the options set a [frame time](#runs-that-repeat).
 - There's no thread for the game: its `Run` is called on the thread that calls `Game.Run`, which can be any thread.
 - Nobody can close the window, so the game has to end by itself, after a [number of frames](#runs-that-repeat), or when it's [stopped with Ctrl+C](#stopping-with-ctrlc). There's no keyboard or mouse either, but [fake input](02-input.md#fake-input) works.
-- `Game.Window` isn't alive, and `Game.IsRunningWhileHidden` does nothing.
+- `Display.Window` isn't alive, and `Game.IsRunningWhileHidden` does nothing.
 
 It still needs a GPU, unless the game is [built without one](08-gpu.md#where-it-runs).
 
@@ -160,4 +160,4 @@ It's only there until the next `BeginFrame`. `AllocateForNextFrame` keeps it for
 
 ## Without `Game`
 
-Tools and tests can initialize only what they need, such as `Memory` alone. See [Graphics & Compute](08-gpu.md#initializing) for the order. Handle the window's events with `Platform.PumpEvents`, on the main thread. `Game.Run` fails if one of them is already initialized.
+Tools and tests can initialize only what they need, such as `Memory` alone. See [Graphics & Compute](08-gpu.md#initializing) for the order. Handle the window's events with `Display.PumpEvents`, on the main thread. `Game.Run` fails if one of them is already initialized.

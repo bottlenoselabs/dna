@@ -195,18 +195,18 @@ internal static partial class Win32
         {
             Window = window
         };
-        var id = Platform.Windows.Add(state);
+        var id = Display.Windows.Add(state);
         _wakeWindow = window;
         _ = User32.ShowWindow(window, ShowDefault);
-        UpdateWindow(ref Platform.Windows.Get(id));
+        UpdateWindow(ref Display.Windows.Get(id));
         return new Window(id);
     }
 
     public static void DestroyWindow(Id<WindowState> id)
     {
-        ref var state = ref Platform.Windows.Get(id);
+        ref var state = ref Display.Windows.Get(id);
         var window = state.Window;
-        _ = Platform.Windows.Remove(id);
+        _ = Display.Windows.Remove(id);
         if (_wakeWindow == window)
         {
             _wakeWindow = 0;
@@ -252,12 +252,12 @@ internal static partial class Win32
     private static bool FindWindow(nint window, out Id<WindowState> id)
     {
         id = default;
-        if (!Platform.Windows.IsAlive)
+        if (!Display.Windows.IsAlive)
         {
             return false;
         }
 
-        foreach (var entry in Platform.Windows)
+        foreach (var entry in Display.Windows)
         {
             if (entry.Value.Window == window)
             {
@@ -322,10 +322,10 @@ internal static partial class Win32
         switch (message)
         {
             case CloseMessage:
-                Volatile.Write(ref Platform.Windows.Get(id).IsCloseRequested, true);
+                Volatile.Write(ref Display.Windows.Get(id).IsCloseRequested, true);
                 return 0;
             case SizeMessage:
-                UpdateWindow(ref Platform.Windows.Get(id));
+                UpdateWindow(ref Display.Windows.Get(id));
                 return 0;
             case DpiChangedMessage:
                 MoveToSuggestedRect(window, lParam);

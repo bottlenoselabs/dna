@@ -33,8 +33,6 @@ public static class Game
 
     public static bool IsRunning { get; private set; }
 
-    public static Window Window { get; private set; }
-
     public static bool IsRunningWhileHidden
     {
         get;
@@ -43,7 +41,7 @@ public static class Game
             field = value;
             if (IsRunning && _hasWindow)
             {
-                Platform.SetRunningWhileHidden(value);
+                Display.SetRunningWhileHidden(value);
             }
         }
     }
@@ -57,9 +55,9 @@ public static class Game
             return FailedExitCode;
         }
 
-        if (Memory.IsInitialized || Jobs.IsInitialized || Input.IsInitialized || Platform.IsInitialized || GpuDevice.IsInitialized)
+        if (Memory.IsInitialized || Jobs.IsInitialized || Input.IsInitialized || Display.IsInitialized || GpuDevice.IsInitialized)
         {
-            return Fail(new Error(ErrorCode.NotSupported, "The game initializes the memory, the jobs, the input, the platform and the GPU itself, and one of them already is."u8));
+            return Fail(new Error(ErrorCode.NotSupported, "The game initializes the memory, the jobs, the input, the display and the GPU itself, and one of them already is."u8));
         }
 
         var result = Initialize(options);
@@ -102,7 +100,7 @@ public static class Game
             _completion.Wait(_submittedCount - GpuDevice.FramesInFlight + 1);
         }
 
-        if (_hasWindow && (Platform.IsQuitRequested || Window.IsCloseRequested))
+        if (_hasWindow && (Display.IsQuitRequested || Display.Window.IsCloseRequested))
         {
             return false;
         }
@@ -125,7 +123,7 @@ public static class Game
         }
 
         GpuShaderReloads.Poll();
-        var swapchainFrame = _hasWindow && Window.IsVisible ? GpuDevice.Acquire() : default;
+        var swapchainFrame = _hasWindow && Display.Window.IsVisible ? GpuDevice.Acquire() : default;
         if (_hasWindow && !swapchainFrame.IsAcquired)
         {
             WaitForHiddenFrame();
@@ -217,8 +215,8 @@ public static class Game
     private static bool RunWithWindow<TGame>()
         where TGame : IGame
     {
-        Platform.SetRunningWhileHidden(IsRunningWhileHidden);
-        return Platform.RunGame(&RunThread<TGame>);
+        Display.SetRunningWhileHidden(IsRunningWhileHidden);
+        return Display.RunGame(&RunThread<TGame>);
     }
 
     private static bool RunWithoutWindow<TGame>()
@@ -338,7 +336,7 @@ public static class Game
 
         var gpuOptions = new GpuOptions
         {
-            Window = Window,
+            Window = Display.Window,
             SwapchainFormat = options.SwapchainFormat
         };
         result = GpuDevice.Initialize(gpuOptions);
@@ -381,26 +379,13 @@ public static class Game
 
     private static Result CreateWindow(scoped in GameOptions options)
     {
-        var result = Platform.Initialize();
-        if (result.IsError)
-        {
-            return result.Error;
-        }
-
         var windowOptions = new WindowOptions
         {
             Title = options.Title,
             Width = options.Width,
             Height = options.Height
         };
-        var window = Window.Create(windowOptions);
-        if (window.IsError)
-        {
-            return window.Error;
-        }
-
-        Window = window.Value;
-        return Result.Success;
+        return Display.Initialize(windowOptions);
     }
 
     private static Result CreateRenderTextures(scoped in GameOptions options)
@@ -534,8 +519,7 @@ public static class Game
         GpuDevice.Shutdown();
         _commandPools.Destroy();
         _renderTextures.Destroy();
-        Window.Destroy();
-        Platform.Shutdown();
+        Display.Shutdown();
         StopRecording();
         _replay.Destroy();
         StopSignals.Shutdown();
@@ -554,6 +538,5 @@ public static class Game
         _frameLimit = 0;
         _firstFrameNumber = 0;
         _isReplayDifferent = false;
-        Window = default;
     }
 }
