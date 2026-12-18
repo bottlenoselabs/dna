@@ -3,17 +3,17 @@
 
 namespace bottlenoselabs.Dna.Games.Planet;
 
-internal readonly struct PlanetGrazerCells
+internal readonly struct PlanetSurface
 {
     public ArrayFixed<float> Heights { get; init; }
 
     public ArrayFixed<PlanetNeighbors> Neighbors { get; init; }
 
+    public ArrayFixed<float> Shares { get; init; }
+
     public ArrayFixed<float> SeaLevelTemperatures { get; init; }
 
     public ArrayFixed<int> Plants { get; init; }
 
-    public ArrayFixed<int> Counts { get; init; }
-
-    public ArrayFixed<int> FoodOfEach { get; init; }
+    public ArrayFixed<float> Cover { get; init; }
 }

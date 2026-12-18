@@ -384,6 +384,87 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
+    public void AWorldHasOneOfASingleton()
+    {
+        var wind = _world.RegisterComponent<TestSpeed>();
+        var hadWind = _world.HasSingleton(wind);
+        _world.SetSingleton(wind, new TestSpeed { Value = 3 });
+        _world.GetSingleton(wind).Value += 4;
+
+        Assert.False(hadWind);
+        Assert.True(_world.HasSingleton(wind));
+        Assert.Equal(7, _world.GetSingleton(wind).Value);
+        Assert.Equal(0, _world.Count);
+        Assert.Equal(0, _world.CreateQuery().With(wind).Count);
+        Assert.True(_world.RemoveSingleton(wind));
+        Assert.False(_world.RemoveSingleton(wind));
+        Assert.False(_world.HasSingleton(wind));
+    }
+
+    [Fact]
+    public void ASingletonIsApartFromTheEntitiesWithItsComponent()
+    {
+        var entity = _world.CreateEntity(_speed, new TestSpeed { Value = 1 });
+        _world.SetSingleton(_speed, new TestSpeed { Value = 2 });
+        _world.Get(entity, _speed).Value = 3;
+
+        Assert.Equal(2, _world.GetSingleton(_speed).Value);
+        Assert.Equal(1, _world.CreateQuery().With(_speed).Count);
+    }
+
+    [Fact]
+    public void AJobReadsASingleton()
+    {
+        var wind = _world.RegisterComponent<TestSpeed>();
+        _world.SetSingleton(wind, new TestSpeed { Value = 5 });
+        var entities = new Entity[300];
+        for (var i = 0; i < entities.Length; i++)
+        {
+            entities[i] = _world.CreateEntity(_position, new TestPosition { X = i });
+        }
+
+        var windJob = new WindJob
+        {
+            Position = _position,
+            Wind = wind
+        };
+        _world.Schedule(windJob, _world.CreateQuery().With(_position), 64).Wait();
+
+        for (var i = 0; i < entities.Length; i++)
+        {
+            Assert.Equal(i + 5, _world.Get(entities[i], _position).X);
+        }
+    }
+
+    [Fact]
+    public void ASingletonDoesntChangeWhileAJobRunsOnItsWorld()
+    {
+        var wind = _world.RegisterComponent<TestSpeed>();
+        _world.SetSingleton(wind, new TestSpeed { Value = 1 });
+        _ = _world.CreateEntity(_position, default(TestPosition));
+        var isReleased = stackalloc int[1];
+        var blockingJob = new BlockingEntityJob { IsReleased = isReleased };
+        var job = _world.Schedule(blockingJob, _world.CreateQuery().With(_position), 1);
+
+        _world.SetSingleton(wind, new TestSpeed { Value = 2 });
+        var isRemoved = _world.RemoveSingleton(wind);
+        Volatile.Write(ref *isReleased, 1);
+        job.Wait();
+
+        Assert.False(isRemoved);
+        Assert.Equal(1, _world.GetSingleton(wind).Value);
+    }
+
+    [Fact]
+    public void ASingletonThatWasntSetIsAProblem()
+    {
+        var wind = _world.RegisterComponent<TestSpeed>();
+
+        Assert.True(System.Runtime.CompilerServices.Unsafe.IsNullRef(ref _world.GetSingleton(wind)));
+        Assert.Contains(LogMessages.Messages, static message => message.Contains("set it first", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void AComponentAnEntityDoesntHaveIsAProblem()
     {
         var entity = _world.CreateEntity(_speed, default(TestSpeed));

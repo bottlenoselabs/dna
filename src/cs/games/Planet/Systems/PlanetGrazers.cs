@@ -27,13 +27,11 @@ internal struct PlanetGrazers
     private readonly EntityComponent<PlanetPlace> _place;
     private readonly EntityComponent<PlanetGrazer> _grazer;
     private readonly EntityTag _hungry;
+    private readonly EntityComponent<PlanetSurface> _surface;
     private readonly EntityQuery _places;
     private readonly EntityQuery _grazers;
     private readonly EntityQuery _fedGrazers;
     private readonly EntityQuery _hungryGrazers;
-    private readonly ArrayFixed<float> _heights;
-    private readonly ArrayFixed<float> _shares;
-    private readonly ArrayFixed<PlanetNeighbors> _neighbors;
     private readonly ArrayFixed<int> _counts;
     private readonly ArrayFixed<int> _foodOfEach;
     private readonly ArrayDynamic<Entity> _dying;
@@ -49,10 +47,10 @@ internal struct PlanetGrazers
 
     public PlanetGrazers(
         World world,
-        ArrayFixed<float> heights,
-        in PlanetCells cells)
+        EntityComponent<PlanetSurface> surface)
     {
         _world = world;
+        _surface = surface;
         _place = world.RegisterComponent<PlanetPlace>();
         _grazer = world.RegisterComponent<PlanetGrazer>();
         _hungry = world.RegisterTag();
@@ -60,9 +58,6 @@ internal struct PlanetGrazers
         _grazers = world.CreateQuery().With(_place).With(_grazer);
         _fedGrazers = world.CreateQuery().With(_place).With(_grazer).Without(_hungry);
         _hungryGrazers = world.CreateQuery().With(_place).With(_grazer).With(_hungry);
-        _heights = heights;
-        _shares = cells.Shares;
-        _neighbors = cells.Neighbors;
         _counts = CreateCellNumbers();
         _foodOfEach = CreateCellNumbers();
         _dying = ArrayDynamic.Create<Entity>(Memory.Allocator);
@@ -79,19 +74,16 @@ internal struct PlanetGrazers
 
     public readonly bool HaveArrived => _haveArrived;
 
-    public void LiveADay(
-        ArrayFixed<int> plants,
-        ArrayFixed<float> cover,
-        ArrayFixed<float> seaLevelTemperatures,
-        float fractionOfOxygen)
+    public void LiveADay(float fractionOfOxygen)
     {
         CountInCells();
+        ref readonly var surface = ref _world.GetSingleton(_surface);
         var grazingStep = new PlanetGrazingStep
         {
             Counts = _counts,
-            Shares = _shares,
-            Plants = plants,
-            Cover = cover,
+            Shares = surface.Shares,
+            Plants = surface.Plants,
+            Cover = surface.Cover,
             FoodOfEach = _foodOfEach
         };
         var grazing = Jobs.ScheduleBatches(grazingStep, PlanetGrid.CellCount, PlanetClimate.CellsPerBatch);
@@ -99,15 +91,9 @@ internal struct PlanetGrazers
         {
             Place = _place,
             Grazer = _grazer,
-            Cells = new PlanetGrazerCells
-            {
-                Heights = _heights,
-                Neighbors = _neighbors,
-                SeaLevelTemperatures = seaLevelTemperatures,
-                Plants = plants,
-                Counts = _counts,
-                FoodOfEach = _foodOfEach
-            },
+            Surface = _surface,
+            Counts = _counts,
+            FoodOfEach = _foodOfEach,
             FractionOfOxygen = fractionOfOxygen,
             Day = _day
         };
@@ -115,7 +101,7 @@ internal struct PlanetGrazers
         ApplyFates();
         if (!_haveArrived && fractionOfOxygen >= OxygenToArrive)
         {
-            Arrive(plants, cover);
+            Arrive(surface);
         }
 
         Measure();
@@ -212,7 +198,7 @@ internal struct PlanetGrazers
         Span<Vector4> places,
         ref int count)
     {
-        ReadOnlySpan<float> heights = _heights.AsSpan();
+        ReadOnlySpan<float> heights = _world.GetSingleton(_surface).Heights.AsSpan();
         foreach (var table in query)
         {
             foreach (ref readonly var place in table.GetSpan(_place))
@@ -302,10 +288,10 @@ internal struct PlanetGrazers
         Add(cell, carbonOfYoung);
     }
 
-    private void Arrive(
-        ArrayFixed<int> plants,
-        ArrayFixed<float> cover)
+    private void Arrive(in PlanetSurface surface)
     {
+        var plants = surface.Plants;
+        var cover = surface.Cover;
         var cellsWithFood = 0;
         for (var cell = 0; cell < PlanetGrid.CellCount; cell++)
         {
@@ -328,7 +314,7 @@ internal struct PlanetGrazers
             if (seen % cellsBetween == 0)
             {
                 plants[cell] -= CarbonOfAGrazer;
-                cover[cell] = PlanetPlants.GetCover(plants[cell], _shares[cell]);
+                cover[cell] = PlanetPlants.GetCover(plants[cell], surface.Shares[cell]);
                 Add(cell, CarbonOfAGrazer);
                 arrived++;
             }

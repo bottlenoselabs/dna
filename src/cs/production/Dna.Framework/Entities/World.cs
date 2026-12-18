@@ -182,6 +182,32 @@ public readonly struct World
         return State.Remove(entity, component);
     }
 
+    public void SetSingleton<T>(
+        EntityComponent<T> component,
+        in T value)
+        where T : unmanaged
+    {
+        State.SetSingleton(component, value);
+    }
+
+    public bool HasSingleton<T>(EntityComponent<T> component)
+        where T : unmanaged
+    {
+        return State.HasSingleton(component);
+    }
+
+    public ref T GetSingleton<T>(EntityComponent<T> component)
+        where T : unmanaged
+    {
+        return ref State.GetSingleton(component);
+    }
+
+    public bool RemoveSingleton<T>(EntityComponent<T> component)
+        where T : unmanaged
+    {
+        return State.RemoveSingleton(component);
+    }
+
     public EntityQuery CreateQuery()
     {
         if (!CheckAlive())
