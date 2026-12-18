@@ -36,7 +36,7 @@ internal struct Planet
         PlanetTerrain.Fill(heights, seed);
         var cells = PlanetCells.Create();
         var plants = PlanetPlants.CreateCover();
-        var world = World.Create();
+        var world = World.Create("Planet"u8);
         return new Planet
         {
             Heights = heights,

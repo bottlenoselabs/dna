@@ -12,10 +12,10 @@ Entities with the same set of components are kept together, in a table with a co
 
 ## Worlds
 
-A `World` holds entities, the components they can have and their tables. A game makes the worlds it needs, and destroys each when it's done with it:
+A `World` holds entities, the components they can have and their tables. A game makes the worlds it needs, each with a name, and destroys each when it's done with it:
 
 ```csharp
-var world = World.Create();
+var world = World.Create("Planet"u8);
 
 world.Destroy();
 ```
@@ -148,4 +148,4 @@ The job is a [job](11-jobs.md#what-a-job-holds) like any other: unmanaged, copie
 
 ## Memory
 
-Each world has its own allocator, from the memory's entities budget, `MemoryOptions.EntitiesBudget`, and grows as its tables do. Destroying the world gives all of it back. Making, changing and destroying entities, queries and jobs make no garbage. Make worlds after the memory is initialized, and schedule jobs on entities after the [jobs](11-jobs.md) are: `Game.Run` initializes both before it calls the game's `Run`, and a test that doesn't run a game initializes them itself.
+Each world has its own allocator, named after the world, so the memory's diagnostics show what each world uses. All worlds share the memory's entities budget, `MemoryOptions.EntitiesBudget`. A world's memory grows as its tables do, and destroying the world gives all of it back. Making, changing and destroying entities, queries and jobs make no garbage. Make worlds after the memory is initialized, and schedule jobs on entities after the [jobs](11-jobs.md) are: `Game.Run` initializes both before it calls the game's `Run`, and a test that doesn't run a game initializes them itself.

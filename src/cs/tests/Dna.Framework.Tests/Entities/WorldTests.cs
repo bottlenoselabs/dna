@@ -15,7 +15,7 @@ public sealed unsafe class WorldTests : IDisposable
     {
         LogMessages.Capture();
         Assert.False(Jobs.Initialize(3).IsError);
-        _world = World.Create();
+        _world = World.Create("Test"u8);
         _position = _world.RegisterComponent<TestPosition>();
         _speed = _world.RegisterComponent<TestSpeed>();
         _sleeping = _world.RegisterTag();
@@ -254,12 +254,14 @@ public sealed unsafe class WorldTests : IDisposable
     [Fact]
     public void WorldsKeepTheirOwnEntitiesAndComponents()
     {
-        var other = World.Create();
+        var other = World.Create("Other"u8);
         var otherSpeed = other.RegisterComponent<TestSpeed>();
         var entity = _world.CreateEntity(_speed, new TestSpeed { Value = 1 });
         var otherEntity = other.CreateEntity(otherSpeed, new TestSpeed { Value = 2 });
         _ = other.CreateEntity(otherSpeed, new TestSpeed { Value = 3 });
 
+        Assert.True(_world.Name == "Test"u8);
+        Assert.True(other.Name == "Other"u8);
         Assert.Equal(1, _world.Count);
         Assert.Equal(2, other.Count);
         Assert.Equal(1, other.ComponentCount);
@@ -275,7 +277,7 @@ public sealed unsafe class WorldTests : IDisposable
     [Fact]
     public void DestroyingAWorldGivesBackItsMemory()
     {
-        var world = World.Create();
+        var world = World.Create("Speeds"u8);
         var speed = world.RegisterComponent<TestSpeed>();
         for (var i = 0; i < 1000; i++)
         {
@@ -292,7 +294,7 @@ public sealed unsafe class WorldTests : IDisposable
     [Fact]
     public void AWorldThatWasDestroyedIsAProblem()
     {
-        var world = World.Create();
+        var world = World.Create("Destroyed"u8);
         world.Destroy();
 
         var tableCount = 0;

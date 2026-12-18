@@ -19,6 +19,8 @@ public readonly struct World
 
     public bool IsAlive => _state != null && _allocator.IsAlive;
 
+    public StringName Name => _allocator.Name;
+
     public int Count => State.Count;
 
     public int ComponentCount => State.ComponentCount;
@@ -39,9 +41,9 @@ public readonly struct World
         }
     }
 
-    public static World Create()
+    public static World Create(StringName name)
     {
-        var allocator = Memory.CreateAllocator(Memory.EntitiesBudget, "World"u8);
+        var allocator = Memory.CreateAllocator(Memory.EntitiesBudget, name);
         if (!allocator.IsAlive)
         {
             return default;
@@ -61,7 +63,7 @@ public readonly struct World
             state.Destroy();
             allocator.Free(header);
             allocator.Destroy();
-            Checks.Fail("There's no memory left for another world."u8);
+            Checks.Fail("There's no memory left for the world '{0}'."u8, name);
             return default;
         }
 
