@@ -16,12 +16,11 @@ public static partial class Ui
     private const long ArgumentsSize = 256;
     private const long QuadsSize = MaximumQuadCount * 48L;
     private const long QuadsOffset = Game.FramesInFlight * ArgumentsSize;
-    private const long HeapSize = QuadsOffset + (Game.FramesInFlight * QuadsSize);
-    private const ulong Filled = 1ul << 63;
+    private const long GlyphsOffset = QuadsOffset + (Game.FramesInFlight * QuadsSize);
+    private const long HeapSize = GlyphsOffset + UiFont.GlyphsSize;
 
     private static GpuHeap _heap;
     private static GpuRenderPipeline _pipeline;
-    private static ArrayFixed<ulong> _glyphs;
     private static ArrayFixed<UiRectangle> _clips;
     private static ArrayFixed<UiQuad> _screenQuads;
     private static ArrayFixed<UiQuad> _windowQuads;
@@ -39,9 +38,16 @@ public static partial class Ui
 
     public static Result Initialize(GpuFormat colorFormat)
     {
+        var font = UiFont.Load("Dna/Ui/Monogram.font"u8);
+        if (font.IsError)
+        {
+            return font.Error;
+        }
+
         var heap = GpuDevice.CreateHeap(HeapSize);
         if (heap.IsError)
         {
+            UiFont.Unload();
             return heap.Error;
         }
 
@@ -58,16 +64,13 @@ public static partial class Ui
         if (pipeline.IsError)
         {
             heap.Value.Destroy();
+            UiFont.Unload();
             return pipeline.Error;
         }
 
         _heap = heap.Value;
         _pipeline = pipeline.Value;
-        _glyphs = ArrayFixed.Create<ulong>(Memory.Allocator, UiFont.GlyphCount);
-        for (var glyph = 0; glyph < UiFont.GlyphCount; glyph++)
-        {
-            _ = _glyphs.Add(UiFont.GetPixels(glyph));
-        }
+        UiFont.Bits.CopyTo(_heap.GetSpan<uint>(GlyphsOffset, UiFont.MaximumGlyphCount * UiFont.WordsPerGlyph));
 
         _clips = ArrayFixed.Create<UiRectangle>(Memory.Allocator, MaximumClipDepth);
         _screenQuads = ArrayFixed.Create<UiQuad>(Memory.Allocator, MaximumQuadCount);
@@ -93,13 +96,12 @@ public static partial class Ui
         _windowQuads.Destroy();
         _screenQuads.Destroy();
         _clips.Destroy();
-        _glyphs.Destroy();
+        UiFont.Unload();
         _pipeline.Destroy();
         _heap.Destroy();
         _windowQuads = default;
         _screenQuads = default;
         _clips = default;
-        _glyphs = default;
         _pipeline = default;
         _heap = default;
     }
@@ -125,7 +127,8 @@ public static partial class Ui
         AddQuad(
             topLeft,
             topLeft + (rectangle.Size * _scale),
-            Filled,
+            0,
+            true,
             color);
     }
 
@@ -154,7 +157,8 @@ public static partial class Ui
                 AddQuad(
                     glyphTopLeft,
                     glyphTopLeft + glyphSize,
-                    _glyphs[glyph],
+                    (uint)glyph,
+                    false,
                     color);
             }
 
@@ -213,7 +217,8 @@ public static partial class Ui
             ScreenSize = _screenSize,
             Scale = _scale,
             ConvertsToLinear = _convertsToLinear ? 1 : 0,
-            Quads = _heap.GpuAddressAt(quadsOffset)
+            Quads = _heap.GpuAddressAt(quadsOffset),
+            Glyphs = _heap.GpuAddressAt(GlyphsOffset)
         };
         commands.BindPipeline(_pipeline);
         commands.Draw(_heap.GpuAddressAt(argumentsOffset), count * VerticesPerQuad);
@@ -222,7 +227,8 @@ public static partial class Ui
     private static void AddQuad(
         Vector2 topLeft,
         Vector2 bottomRight,
-        ulong glyphPixels,
+        uint glyph,
+        bool isFilled,
         Vector4 color)
     {
         var glyphTopLeft = topLeft;
@@ -257,7 +263,8 @@ public static partial class Ui
         quad.TopLeft = topLeft;
         quad.BottomRight = bottomRight;
         quad.GlyphTopLeft = glyphTopLeft;
-        quad.GlyphPixels = glyphPixels;
+        quad.Glyph = glyph;
+        quad.IsFilled = isFilled ? 1u : 0u;
         quad.Color = color;
     }
 

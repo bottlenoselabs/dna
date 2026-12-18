@@ -107,7 +107,9 @@ internal static class Cooker
         {
             var relativePath = Path.GetRelativePath(rawFolder, rawPath);
             var isShader = ShaderCooker.IsShader(rawPath);
-            var cookedPath = Path.Combine(cookedFolder, isShader ? Path.ChangeExtension(relativePath, ShaderCooker.CookedExtension) : relativePath);
+            var isFont = FontCooker.IsFont(rawPath);
+            var cookedRelativePath = isShader ? Path.ChangeExtension(relativePath, ShaderCooker.CookedExtension) : isFont ? FontCooker.GetCookedPath(relativePath) : relativePath;
+            var cookedPath = Path.Combine(cookedFolder, cookedRelativePath);
             _ = cookedPaths.Add(cookedPath);
             if (IsUpToDate(rawPath, cookedPath, isShader))
             {
@@ -121,7 +123,13 @@ internal static class Cooker
                 continue;
             }
 
-            if (!isShader)
+            if (isFont && !FontCooker.Cook(rawPath, cookedPath))
+            {
+                isCooked = false;
+                continue;
+            }
+
+            if (!isShader && !isFont)
             {
                 File.Copy(rawPath, cookedPath, true);
             }

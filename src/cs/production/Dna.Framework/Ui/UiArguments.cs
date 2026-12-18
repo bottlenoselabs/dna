@@ -10,4 +10,5 @@ internal struct UiArguments
     public float Scale;
     public float ConvertsToLinear;
     public ulong Quads;
+    public ulong Glyphs;
 }

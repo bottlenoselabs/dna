@@ -31,23 +31,23 @@ internal readonly struct PlanetNumbers
         Vector3 lookingAt)
     {
         _text.Clear();
-        _ = _text.AppendFormat("YEAR {0}   DAY {1}   "u8, PlanetCalendar.GetYear(planet.StepCount), PlanetCalendar.GetDayOfYear(planet.StepCount));
+        _ = _text.AppendFormat("Year {0}   Day {1}   "u8, PlanetCalendar.GetYear(planet.StepCount), PlanetCalendar.GetDayOfYear(planet.StepCount));
         _ = _text.Append(PlanetCalendar.GetSeason(planet.StepCount));
         _ = _text.Append("\n"u8);
 
         var hour = PlanetCalendar.GetHour(lookingAt, planet.GetSunDirection(clock.StepFraction));
         var minutes = (int)(hour * MinutesPerHour) % MinutesPerDay;
-        _ = _text.AppendFormat("{0:00}:{1:00} WHERE YOU LOOK\n"u8, minutes / MinutesPerHour, minutes % MinutesPerHour);
-        _ = clock.IsPaused ? _text.Append("PAUSED"u8) : _text.AppendFormat("SPEED {0}X"u8, clock.Speed);
+        _ = _text.AppendFormat("{0:00}:{1:00} where you look\n"u8, minutes / MinutesPerHour, minutes % MinutesPerHour);
+        _ = clock.IsPaused ? _text.Append("Paused"u8) : _text.AppendFormat("Speed {0}×"u8, clock.Speed);
         _ = _text.Append("\n\n"u8);
-        _ = _text.AppendFormat("AVERAGE   {0:F1}°C\n"u8, planet.AverageTemperature);
-        _ = _text.AppendFormat("ICE       {0:F0}%\n"u8, planet.FractionOfIce * 100);
-        _ = _text.AppendFormat("RAIN      {0:F1} MM A DAY\n"u8, planet.AverageRainPerDay);
-        _ = _text.AppendFormat("PLANTS    {0:F0}% OF LAND\n"u8, planet.FractionOfLandWithPlants * 100);
-        _ = _text.AppendFormat("BLANKETS  {0:F2} LAYERS\n"u8, planet.WholeLayers);
-        _ = _text.AppendFormat("AIR       {0:F1} HPA\n"u8, planet.AirPressure / 100);
-        _ = _text.AppendFormat("CO2       {0:F1}%\n"u8, planet.FractionOfCarbonDioxide * 100);
-        _ = _text.AppendFormat("OXYGEN    {0:F1}%"u8, planet.FractionOfOxygen * 100);
+        _ = _text.AppendFormat("Average   {0:F1} °C\n"u8, planet.AverageTemperature);
+        _ = _text.AppendFormat("Ice       {0:F0}%\n"u8, planet.FractionOfIce * 100);
+        _ = _text.AppendFormat("Rain      {0:F1} mm/day\n"u8, planet.AverageRainPerDay);
+        _ = _text.AppendFormat("Plants    {0:F0}% of land\n"u8, planet.FractionOfLandWithPlants * 100);
+        _ = _text.AppendFormat("Blankets  {0:F2} layers\n"u8, planet.WholeLayers);
+        _ = _text.AppendFormat("Air       {0:F1} hPa\n"u8, planet.AirPressure / 100);
+        _ = _text.AppendFormat("CO₂       {0:F1}%\n"u8, planet.FractionOfCarbonDioxide * 100);
+        _ = _text.AppendFormat("O₂        {0:F1}%"u8, planet.FractionOfOxygen * 100);
     }
 
     public static void BeginUi(GpuTexture renderTarget)
@@ -64,35 +64,35 @@ internal readonly struct PlanetNumbers
         }
 
         Ui.Text(Text);
-        Ui.Text("LAST 2 YEARS"u8);
+        Ui.Text("Last 2 years"u8);
         var plotOptions = new UiPlotOptions
         {
             Size = PlotSize
         };
         Ui.PlotLines(
-            "AVERAGE °C"u8,
+            "Average °C"u8,
             history.Temperatures,
             plotOptions);
         Ui.PlotLines(
-            "ICE %"u8,
+            "Ice %"u8,
             history.PercentsOfIce,
             plotOptions);
         Ui.PlotLines(
-            "PLANTS %"u8,
+            "Plants %"u8,
             history.PercentsOfLandWithPlants,
             plotOptions);
         Ui.PlotLines(
-            "CO2 %"u8,
+            "CO₂ %"u8,
             history.PercentsOfCarbonDioxide,
             plotOptions);
         Ui.PlotLines(
-            "OXYGEN %"u8,
+            "O₂ %"u8,
             history.PercentsOfOxygen,
             plotOptions);
-        _ = Ui.Checkbox("TEMPERATURE (T)"u8, ref isTemperatureShown);
+        _ = Ui.Checkbox("Temperature (T)"u8, ref isTemperatureShown);
         if (isTemperatureShown)
         {
-            Ui.Text("BLUE -30°C  WHITE 0°C  RED 30°C"u8);
+            Ui.Text("Blue -30 °C  white 0 °C  red 30 °C"u8);
         }
 
         Ui.EndWindow();

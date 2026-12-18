@@ -2,56 +2,105 @@
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
 using System.Buffers;
+using System.Buffers.Binary;
 using System.Text;
 
 namespace bottlenoselabs.Dna.Framework;
 
 internal static class UiFont
 {
-    public const int Width = 5;
-    public const int Height = 9;
-    public const int Advance = Width + 1;
-    public const int LineHeight = Height + 2;
-    public const int GlyphCount = LastPrintable - FirstPrintable + 2;
+    public const int Width = 7;
+    public const int Height = 12;
+    public const int Advance = 6;
+    public const int LineHeight = Height;
+    public const int WordsPerGlyph = 3;
+    public const int MaximumGlyphCount = 1024;
+    public const long GlyphsSize = MaximumGlyphCount * WordsPerGlyph * sizeof(uint);
 
-    private const int FirstPrintable = ' ';
-    private const int LastPrintable = '~';
-    private const int Degree = '°';
-    private const int DegreeGlyph = GlyphCount - 1;
-    private const int UnknownGlyph = '?' - FirstPrintable;
+    private const int HeaderSize = 3 * sizeof(int);
+    private const int BitsPerWord = 32;
+    private const int UnknownCharacter = '?';
+
+    private static ArrayFixed<int> _codePoints;
+    private static ArrayFixed<uint> _bits;
+    private static int _unknownGlyph;
+
+    public static bool IsLoaded => _codePoints.IsAlive;
+
+    public static int GlyphCount => IsLoaded ? _codePoints.Count : 0;
+
+    public static ReadOnlySpan<uint> Bits => _bits.AsSpan();
+
+    public static Result Load(ReadOnlySpan<byte> path)
+    {
+        var opened = Files.OpenWithoutLog(FileFolder.Assets, path);
+        if (opened.IsError)
+        {
+            return opened.Error;
+        }
+
+        var file = opened.Value;
+        var read = file.ReadAll(Memory.Allocator, out var block);
+        file.Close();
+        if (read.IsError)
+        {
+            return read.Error;
+        }
+
+        var isRead = Read(block.Bytes);
+        Memory.Allocator.Free(block);
+        if (!isRead)
+        {
+            return Error.Create(ErrorCode.FileDamaged, "The font '{0}' isn't one the Ui can draw: glyphs of {1} by {2} pixels, and at most {3} of them."u8, path, Width, Height, MaximumGlyphCount);
+        }
+
+        return Result.Success;
+    }
+
+    public static void Unload()
+    {
+        _bits.Destroy();
+        _codePoints.Destroy();
+        _bits = default;
+        _codePoints = default;
+        _unknownGlyph = 0;
+    }
 
     public static int GetGlyph(Rune rune)
     {
-        return rune.Value switch
+        if (!IsLoaded)
         {
-            >= FirstPrintable and <= LastPrintable => rune.Value - FirstPrintable,
-            Degree => DegreeGlyph,
-            _ => UnknownGlyph
-        };
+            return 0;
+        }
+
+        var glyph = _codePoints.AsSpan().BinarySearch(rune.Value);
+        return glyph >= 0 ? glyph : _unknownGlyph;
     }
 
     public static bool IsBlank(int glyph)
     {
-        return glyph == 0;
-    }
-
-    public static ulong GetPixels(int glyph)
-    {
-        var character = glyph == DegreeGlyph ? Degree : glyph + FirstPrintable;
-        var shape = GetShape(character);
-        var pixels = 0ul;
-        for (var row = 0; row < Height; row++)
+        if (!IsLoaded)
         {
-            for (var column = 0; column < Width; column++)
-            {
-                if (shape[(row * (Width + 1)) + column] == (byte)'#')
-                {
-                    pixels |= 1ul << ((row * Width) + column);
-                }
-            }
+            return true;
         }
 
-        return pixels;
+        var bits = _bits.AsSpan().Slice(glyph * WordsPerGlyph, WordsPerGlyph);
+        return bits[0] == 0 && bits[1] == 0 && bits[2] == 0;
+    }
+
+    public static bool IsFilled(
+        int glyph,
+        int column,
+        int row)
+    {
+        if (!IsLoaded || column is < 0 or >= Width || row is < 0 or >= Height)
+        {
+            return false;
+        }
+
+        var bit = (row * Width) + column;
+        var word = _bits[(glyph * WordsPerGlyph) + (bit / BitsPerWord)];
+        return ((word >> (bit % BitsPerWord)) & 1) != 0;
     }
 
     public static int CountColumns(ReadOnlySpan<byte> utf8, out int lineCount)
@@ -79,107 +128,36 @@ internal static class UiFont
         return widest;
     }
 
-    private static ReadOnlySpan<byte> GetShape(int character)
+    private static bool Read(ReadOnlySpan<byte> bytes)
     {
-        return character switch
+        if (bytes.Length < HeaderSize)
         {
-            ' ' => "..... ..... ..... ..... ..... ..... ..... ..... ....."u8,
-            '!' => "..#.. ..#.. ..#.. ..#.. ..#.. ..... ..#.. ..... ....."u8,
-            '"' => ".#.#. .#.#. ..... ..... ..... ..... ..... ..... ....."u8,
-            '#' => ".#.#. .#.#. ##### .#.#. ##### .#.#. .#.#. ..... ....."u8,
-            '$' => "..#.. .#### #.#.. .###. ..#.# ####. ..#.. ..... ....."u8,
-            '%' => "##... ##..# ...#. ..#.. .#... #..## ...## ..... ....."u8,
-            '&' => ".##.. #..#. #.#.. .#... #.#.# #..#. .##.# ..... ....."u8,
-            '\'' => "..#.. ..#.. ..... ..... ..... ..... ..... ..... ....."u8,
-            '(' => "...#. ..#.. .#... .#... .#... ..#.. ...#. ..... ....."u8,
-            ')' => ".#... ..#.. ...#. ...#. ...#. ..#.. .#... ..... ....."u8,
-            '*' => "..... ..#.. #.#.# .###. #.#.# ..#.. ..... ..... ....."u8,
-            '+' => "..... ..#.. ..#.. ##### ..#.. ..#.. ..... ..... ....."u8,
-            ',' => "..... ..... ..... ..... ..... .##.. .##.. ..#.. .#..."u8,
-            '-' => "..... ..... ..... ##### ..... ..... ..... ..... ....."u8,
-            '.' => "..... ..... ..... ..... ..... .##.. .##.. ..... ....."u8,
-            '/' => "....# ....# ...#. ..#.. .#... #.... #.... ..... ....."u8,
-            '0' => ".###. #...# #..## #.#.# ##..# #...# .###. ..... ....."u8,
-            '1' => "..#.. .##.. ..#.. ..#.. ..#.. ..#.. .###. ..... ....."u8,
-            '2' => ".###. #...# ....# ...#. ..#.. .#... ##### ..... ....."u8,
-            '3' => "##### ...#. ..#.. ...#. ....# #...# .###. ..... ....."u8,
-            '4' => "...#. ..##. .#.#. #..#. ##### ...#. ...#. ..... ....."u8,
-            '5' => "##### #.... ####. ....# ....# #...# .###. ..... ....."u8,
-            '6' => "..##. .#... #.... ####. #...# #...# .###. ..... ....."u8,
-            '7' => "##### ....# ...#. ..#.. .#... .#... .#... ..... ....."u8,
-            '8' => ".###. #...# #...# .###. #...# #...# .###. ..... ....."u8,
-            '9' => ".###. #...# #...# .#### ....# ...#. .##.. ..... ....."u8,
-            ':' => "..... .##.. .##.. ..... .##.. .##.. ..... ..... ....."u8,
-            ';' => "..... .##.. .##.. ..... .##.. .##.. ..#.. .#... ....."u8,
-            '<' => "...#. ..#.. .#... #.... .#... ..#.. ...#. ..... ....."u8,
-            '=' => "..... ..... ##### ..... ##### ..... ..... ..... ....."u8,
-            '>' => ".#... ..#.. ...#. ....# ...#. ..#.. .#... ..... ....."u8,
-            '?' => ".###. #...# ....# ...#. ..#.. ..... ..#.. ..... ....."u8,
-            '@' => ".###. #...# #.### #.#.# #.### #.... .###. ..... ....."u8,
-            'A' => ".###. #...# #...# ##### #...# #...# #...# ..... ....."u8,
-            'B' => "####. #...# #...# ####. #...# #...# ####. ..... ....."u8,
-            'C' => ".###. #...# #.... #.... #.... #...# .###. ..... ....."u8,
-            'D' => "####. #...# #...# #...# #...# #...# ####. ..... ....."u8,
-            'E' => "##### #.... #.... ####. #.... #.... ##### ..... ....."u8,
-            'F' => "##### #.... #.... ####. #.... #.... #.... ..... ....."u8,
-            'G' => ".###. #...# #.... #.### #...# #...# .#### ..... ....."u8,
-            'H' => "#...# #...# #...# ##### #...# #...# #...# ..... ....."u8,
-            'I' => ".###. ..#.. ..#.. ..#.. ..#.. ..#.. .###. ..... ....."u8,
-            'J' => "..### ...#. ...#. ...#. ...#. #..#. .##.. ..... ....."u8,
-            'K' => "#...# #..#. #.#.. ##... #.#.. #..#. #...# ..... ....."u8,
-            'L' => "#.... #.... #.... #.... #.... #.... ##### ..... ....."u8,
-            'M' => "#...# ##.## #.#.# #.#.# #...# #...# #...# ..... ....."u8,
-            'N' => "#...# #...# ##..# #.#.# #..## #...# #...# ..... ....."u8,
-            'O' => ".###. #...# #...# #...# #...# #...# .###. ..... ....."u8,
-            'P' => "####. #...# #...# ####. #.... #.... #.... ..... ....."u8,
-            'Q' => ".###. #...# #...# #...# #.#.# #..#. .##.# ..... ....."u8,
-            'R' => "####. #...# #...# ####. #.#.. #..#. #...# ..... ....."u8,
-            'S' => ".#### #.... #.... .###. ....# ....# ####. ..... ....."u8,
-            'T' => "##### ..#.. ..#.. ..#.. ..#.. ..#.. ..#.. ..... ....."u8,
-            'U' => "#...# #...# #...# #...# #...# #...# .###. ..... ....."u8,
-            'V' => "#...# #...# #...# #...# #...# .#.#. ..#.. ..... ....."u8,
-            'W' => "#...# #...# #...# #.#.# #.#.# #.#.# .#.#. ..... ....."u8,
-            'X' => "#...# #...# .#.#. ..#.. .#.#. #...# #...# ..... ....."u8,
-            'Y' => "#...# #...# .#.#. ..#.. ..#.. ..#.. ..#.. ..... ....."u8,
-            'Z' => "##### ....# ...#. ..#.. .#... #.... ##### ..... ....."u8,
-            '[' => ".###. .#... .#... .#... .#... .#... .###. ..... ....."u8,
-            '\\' => "#.... #.... .#... ..#.. ...#. ....# ....# ..... ....."u8,
-            ']' => ".###. ...#. ...#. ...#. ...#. ...#. .###. ..... ....."u8,
-            '^' => "..#.. .#.#. #...# ..... ..... ..... ..... ..... ....."u8,
-            '_' => "..... ..... ..... ..... ..... ..... ..... ##### ....."u8,
-            '`' => ".#... ..#.. ..... ..... ..... ..... ..... ..... ....."u8,
-            'a' => "..... ..... .###. ....# .#### #...# .#### ..... ....."u8,
-            'b' => "#.... #.... ####. #...# #...# #...# ####. ..... ....."u8,
-            'c' => "..... ..... .###. #.... #.... #...# .###. ..... ....."u8,
-            'd' => "....# ....# .#### #...# #...# #...# .#### ..... ....."u8,
-            'e' => "..... ..... .###. #...# ##### #.... .###. ..... ....."u8,
-            'f' => "..##. .#..# .#... ###.. .#... .#... .#... ..... ....."u8,
-            'g' => "..... ..... .#### #...# #...# #...# .#### ....# .###."u8,
-            'h' => "#.... #.... ####. #...# #...# #...# #...# ..... ....."u8,
-            'i' => "..#.. ..... .##.. ..#.. ..#.. ..#.. .###. ..... ....."u8,
-            'j' => "...#. ..... ..##. ...#. ...#. ...#. ...#. #..#. .##.."u8,
-            'k' => "#.... #.... #..#. #.#.. ##... #.#.. #..#. ..... ....."u8,
-            'l' => ".##.. ..#.. ..#.. ..#.. ..#.. ..#.. .###. ..... ....."u8,
-            'm' => "..... ..... ##.#. #.#.# #.#.# #.#.# #.#.# ..... ....."u8,
-            'n' => "..... ..... ####. #...# #...# #...# #...# ..... ....."u8,
-            'o' => "..... ..... .###. #...# #...# #...# .###. ..... ....."u8,
-            'p' => "..... ..... ####. #...# #...# #...# ####. #.... #...."u8,
-            'q' => "..... ..... .#### #...# #...# #...# .#### ....# ....#"u8,
-            'r' => "..... ..... #.##. ##..# #.... #.... #.... ..... ....."u8,
-            's' => "..... ..... .#### #.... .###. ....# ####. ..... ....."u8,
-            't' => ".#... .#... ###.. .#... .#... .#..# ..##. ..... ....."u8,
-            'u' => "..... ..... #...# #...# #...# #..## .##.# ..... ....."u8,
-            'v' => "..... ..... #...# #...# #...# .#.#. ..#.. ..... ....."u8,
-            'w' => "..... ..... #...# #...# #.#.# #.#.# .#.#. ..... ....."u8,
-            'x' => "..... ..... #...# .#.#. ..#.. .#.#. #...# ..... ....."u8,
-            'y' => "..... ..... #...# #...# #...# #...# .#### ....# .###."u8,
-            'z' => "..... ..... ##### ...#. ..#.. .#... ##### ..... ....."u8,
-            '{' => "...#. ..#.. ..#.. .#... ..#.. ..#.. ...#. ..... ....."u8,
-            '|' => "..#.. ..#.. ..#.. ..#.. ..#.. ..#.. ..#.. ..#.. ....."u8,
-            '}' => ".#... ..#.. ..#.. ...#. ..#.. ..#.. .#... ..... ....."u8,
-            '~' => "..... ..... .#... #.#.# ...#. ..... ..... ..... ....."u8,
-            '°' => ".##.. #..#. #..#. .##.. ..... ..... ..... ..... ....."u8,
-            _ => "..... ..... ..... ..... ..... ..... ..... ..... ....."u8
-        };
+            return false;
+        }
+
+        var width = BinaryPrimitives.ReadInt32LittleEndian(bytes);
+        var height = BinaryPrimitives.ReadInt32LittleEndian(bytes[4..]);
+        var count = BinaryPrimitives.ReadInt32LittleEndian(bytes[8..]);
+        if (width != Width || height != Height || count is <= 0 or > MaximumGlyphCount || bytes.Length != HeaderSize + (count * (1 + WordsPerGlyph) * sizeof(uint)))
+        {
+            return false;
+        }
+
+        _codePoints = ArrayFixed.Create<int>(Memory.Allocator, count);
+        _bits = ArrayFixed.Create<uint>(Memory.Allocator, count * WordsPerGlyph);
+        var codePoints = bytes[HeaderSize..];
+        var bits = codePoints[(count * sizeof(int))..];
+        for (var glyph = 0; glyph < count; glyph++)
+        {
+            _ = _codePoints.Add(BinaryPrimitives.ReadInt32LittleEndian(codePoints[(glyph * sizeof(int))..]));
+        }
+
+        for (var word = 0; word < count * WordsPerGlyph; word++)
+        {
+            _ = _bits.Add(BinaryPrimitives.ReadUInt32LittleEndian(bits[(word * sizeof(uint))..]));
+        }
+
+        _unknownGlyph = Math.Max(_codePoints.AsSpan().BinarySearch(UnknownCharacter), 0);
+        return true;
     }
 }

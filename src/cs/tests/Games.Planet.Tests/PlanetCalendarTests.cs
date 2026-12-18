@@ -9,12 +9,12 @@ public sealed class PlanetCalendarTests
     private const int StepsPerDay = PlanetClimate.StepsPerDay;
 
     [Theory]
-    [InlineData(0, 1, 1, "SPRING")]
-    [InlineData(StepsPerDay - 1, 1, 1, "SPRING")]
-    [InlineData(StepsPerDay * 90, 1, 91, "SUMMER")]
-    [InlineData(StepsPerDay * 200, 1, 201, "AUTUMN")]
-    [InlineData(StepsPerDay * 359, 1, 360, "WINTER")]
-    [InlineData(StepsPerDay * 360, 2, 1, "SPRING")]
+    [InlineData(0, 1, 1, "Spring")]
+    [InlineData(StepsPerDay - 1, 1, 1, "Spring")]
+    [InlineData(StepsPerDay * 90, 1, 91, "Summer")]
+    [InlineData(StepsPerDay * 200, 1, 201, "Autumn")]
+    [InlineData(StepsPerDay * 359, 1, 360, "Winter")]
+    [InlineData(StepsPerDay * 360, 2, 1, "Spring")]
     public void StepsMakeYearsDaysAndSeasons(
         long stepCount,
         int year,

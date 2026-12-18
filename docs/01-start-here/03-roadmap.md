@@ -11,7 +11,7 @@ What we plan to work on, in order. There are no dates, and the order can change.
 ## Next
 
 1. **The engine.** An entity component system (ECS) on top of the jobs, and the rest of DNA Engine, which is in [bottlenoselabs/sdk](https://github.com/bottlenoselabs/sdk) for now.
-2. **Assets.** [Assetyard](../02-making-a-game/09-assets.md) cooks shaders today, and a game reloads them while it runs. Next a published game gets its assets in its executable, and fonts, pictures and models are cooked from bottlenoselabs/sdk's cookers. Assets are named by their [paths](../02-making-a-game/06-files.md), the same on every operating system.
+2. **Assets.** [Assetyard](../02-making-a-game/09-assets.md) cooks shaders and bitmap fonts today, and a game reloads them while it runs. Next a published game gets its assets in its executable, and pictures and models are cooked from bottlenoselabs/sdk's cookers. Assets are named by their [paths](../02-making-a-game/06-files.md), the same on every operating system.
 
 ## Later
 
