@@ -48,7 +48,7 @@ public static partial class Files
             return new Result<FileWriter>(error);
         }
 
-        var value = OperatingSystem.IsWindows() ? CreateOnWindows(systemPath[..length]) : CreateOnUnix(systemPath[..length]);
+        var value = TargetPlatform.IsWindows ? CreateOnWindows(systemPath[..length]) : CreateOnUnix(systemPath[..length]);
         if (value == None)
         {
             return Error.Create(ErrorCode.FileUnwritable, "The file '{0}' couldn't be created."u8, path);
@@ -71,7 +71,7 @@ public static partial class Files
             return new Result<FileReader>(error);
         }
 
-        var value = OperatingSystem.IsWindows() ? OpenOnWindows(systemPath[..length]) : OpenOnUnix(systemPath[..length]);
+        var value = TargetPlatform.IsWindows ? OpenOnWindows(systemPath[..length]) : OpenOnUnix(systemPath[..length]);
         if (value == None)
         {
             return Error.Create(ErrorCode.FileMissing, "The file '{0}' couldn't be opened."u8, path);
@@ -94,7 +94,7 @@ public static partial class Files
             return Result.FromError(error);
         }
 
-        var isThere = OperatingSystem.IsWindows() ? CreateFolderOnWindows(systemPath[..length]) : CreateFolderOnUnix(systemPath[..length]);
+        var isThere = TargetPlatform.IsWindows ? CreateFolderOnWindows(systemPath[..length]) : CreateFolderOnUnix(systemPath[..length]);
         if (!isThere)
         {
             return Error.Create(ErrorCode.FileUnwritable, "The folder '{0}' couldn't be created, and isn't there."u8, path);
@@ -105,7 +105,7 @@ public static partial class Files
 
     internal static long GetOpenedSize(nint file)
     {
-        return OperatingSystem.IsWindows() ? GetSizeOnWindows(file) : GetSizeOnUnix(file);
+        return TargetPlatform.IsWindows ? GetSizeOnWindows(file) : GetSizeOnUnix(file);
     }
 
     internal static int ReadOpened(
@@ -113,17 +113,17 @@ public static partial class Files
         Span<byte> destination,
         long offset)
     {
-        return OperatingSystem.IsWindows() ? ReadOnWindows(file, destination, offset) : ReadOnUnix(file, destination, offset);
+        return TargetPlatform.IsWindows ? ReadOnWindows(file, destination, offset) : ReadOnUnix(file, destination, offset);
     }
 
     internal static bool WriteOpened(nint file, ReadOnlySpan<byte> bytes)
     {
-        return OperatingSystem.IsWindows() ? WriteOnWindows(file, bytes) : WriteOnUnix(file, bytes);
+        return TargetPlatform.IsWindows ? WriteOnWindows(file, bytes) : WriteOnUnix(file, bytes);
     }
 
     internal static void CloseOpened(nint file)
     {
-        if (OperatingSystem.IsWindows())
+        if (TargetPlatform.IsWindows)
         {
             CloseOnWindows(file);
         }

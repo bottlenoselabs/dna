@@ -157,7 +157,7 @@ public static partial class Files
             folder = GetFolder(FindAssembly(arguments[..Math.Max(argumentsLength, 0)]));
         }
 
-        var length = Join(folder, path, OperatingSystem.IsWindows(), destination);
+        var length = Join(folder, path, TargetPlatform.IsWindows, destination);
         if (length < 0)
         {
             error = Error.Create(ErrorCode.OutOfRange, "The path of '{0}' in the game's folder is longer than {1} bytes."u8, path, MaximumPathLength);
@@ -168,16 +168,16 @@ public static partial class Files
 
     private static int ReadExecutablePath(Span<byte> destination)
     {
-        if (OperatingSystem.IsMacOS())
+        if (TargetPlatform.IsMacOS)
         {
             return ReadExecutablePathOnMacOS(destination);
         }
 
-        if (OperatingSystem.IsLinux())
+        if (TargetPlatform.IsLinux)
         {
             return ReadExecutablePathOnLinux(destination);
         }
 
-        return OperatingSystem.IsWindows() ? ReadExecutablePathOnWindows(destination) : -1;
+        return TargetPlatform.IsWindows ? ReadExecutablePathOnWindows(destination) : -1;
     }
 }

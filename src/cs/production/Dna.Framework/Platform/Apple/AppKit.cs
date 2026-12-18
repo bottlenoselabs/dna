@@ -35,7 +35,7 @@ internal static class AppKit
 
     public static Result Initialize()
     {
-        if (OperatingSystem.IsMacOS() && !Thread.IsMain)
+        if (TargetPlatform.IsMacOS && !Thread.IsMain)
         {
             return new Error(ErrorCode.NotSupported, "macOS only allows windows on the thread that the program starts on."u8);
         }

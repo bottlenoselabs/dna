@@ -10,7 +10,7 @@ public static class Platform
 
     public static bool IsInitialized => Windows.IsAlive;
 
-    internal static bool IsQuitRequested => OperatingSystem.IsMacOS() && AppKit.IsQuitRequested;
+    internal static bool IsQuitRequested => TargetPlatform.IsMacOS && AppKit.IsQuitRequested;
 
     internal static ObjectPool<WindowState> Windows { get; private set; }
 
@@ -31,7 +31,7 @@ public static class Platform
             return new Error(ErrorCode.NotInitialized, "Initialize the input before the platform."u8);
         }
 
-        if (!OperatingSystem.IsMacOS() && !OperatingSystem.IsWindows())
+        if (!TargetPlatform.IsMacOS && !TargetPlatform.IsWindows)
         {
             return new Error(ErrorCode.NotSupported, "DNA can't open windows on Linux yet."u8);
         }
@@ -42,7 +42,7 @@ public static class Platform
             return new Error(ErrorCode.OutOfMemory, "There's no memory left to keep track of windows."u8);
         }
 
-        var result = OperatingSystem.IsWindows() ? Win32.Initialize() : AppKit.Initialize();
+        var result = TargetPlatform.IsWindows ? Win32.Initialize() : TargetPlatform.IsMacOS ? AppKit.Initialize() : Result.Success;
         if (!result.IsError)
         {
             return Result.Success;
@@ -65,11 +65,11 @@ public static class Platform
             DestroyWindow(entry.Id);
         }
 
-        if (OperatingSystem.IsWindows())
+        if (TargetPlatform.IsWindows)
         {
             Win32.Shutdown();
         }
-        else
+        else if (TargetPlatform.IsMacOS)
         {
             AppKit.Shutdown();
         }
@@ -80,11 +80,11 @@ public static class Platform
 
     public static bool PumpEvents()
     {
-        if (OperatingSystem.IsWindows())
+        if (TargetPlatform.IsWindows)
         {
             Win32.PumpEvents();
         }
-        else
+        else if (TargetPlatform.IsMacOS)
         {
             AppKit.PumpEvents();
         }
@@ -99,16 +99,21 @@ public static class Platform
             return new Error(ErrorCode.NotSupported, "DNA has one window for now."u8);
         }
 
-        return OperatingSystem.IsWindows() ? Win32.CreateWindow(options) : AppKit.CreateWindow(options);
+        if (TargetPlatform.IsWindows)
+        {
+            return Win32.CreateWindow(options);
+        }
+
+        return TargetPlatform.IsMacOS ? AppKit.CreateWindow(options) : new Error(ErrorCode.NotSupported, "DNA can't open windows on Linux yet."u8);
     }
 
     internal static void DestroyWindow(Id<WindowState> id)
     {
-        if (OperatingSystem.IsWindows())
+        if (TargetPlatform.IsWindows)
         {
             Win32.DestroyWindow(id);
         }
-        else
+        else if (TargetPlatform.IsMacOS)
         {
             AppKit.DestroyWindow(id);
         }
@@ -116,21 +121,21 @@ public static class Platform
 
     internal static bool IsOnWindowThread()
     {
-        return OperatingSystem.IsWindows() ? Win32.IsOnItsThread : !OperatingSystem.IsMacOS() || Thread.IsMain;
+        return TargetPlatform.IsWindows ? Win32.IsOnItsThread : !TargetPlatform.IsMacOS || Thread.IsMain;
     }
 
     internal static bool RunGame(delegate*<void> run)
     {
-        return OperatingSystem.IsWindows() ? Win32.RunGame(run) : AppKit.RunGame(run);
+        return TargetPlatform.IsWindows ? Win32.RunGame(run) : TargetPlatform.IsMacOS && AppKit.RunGame(run);
     }
 
     internal static void SetRunningWhileHidden(bool isRunning)
     {
-        if (OperatingSystem.IsWindows())
+        if (TargetPlatform.IsWindows)
         {
             Win32.SetPowerThrottling(!isRunning);
         }
-        else
+        else if (TargetPlatform.IsMacOS)
         {
             AppKit.SetActivity(isRunning);
         }

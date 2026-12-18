@@ -97,6 +97,15 @@ jobs:
         timeout-minutes: 2
         run: .github/scripts/play-test.sh "Triangle with Vulkan" artifacts/publish/Examples.Triangle/release/Examples.Triangle
 
+      - name: "Build the Triangle with Zero C# and Vulkan"
+        run: |
+          dotnet build ./src/cs/examples/Triangle --nologo --verbosity minimal --configuration Release -p:IsZeroCSharp=true -p:GpuApi=Vulkan
+          ldd artifacts/zero-cs/bin/Examples.Triangle/release/Examples.Triangle | grep libvulkan.so.1
+
+      - name: "Play the Triangle with Zero C# and Vulkan"
+        timeout-minutes: 2
+        run: .github/scripts/play-test.sh "Triangle with Zero C# and Vulkan" artifacts/zero-cs/bin/Examples.Triangle/release/Examples.Triangle
+
   play-test-job:
     name: "Play test: ${{ matrix.os }}"
     strategy:
@@ -143,3 +152,54 @@ jobs:
           recording=$(mktemp)
           dotnet artifacts/bin/Games.Planet/release/Games.Planet.dll --no-window --frame-count 600 --frame-time 0.0166667 --record-input "$recording"
           artifacts/publish/Games.Planet/release/Games.Planet --no-window --replay-input "$recording"
+
+  zero-csharp-job:
+    name: "Zero C#: ${{ matrix.os }}"
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ["windows-latest", "ubuntu-latest"]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+
+      - name: "Clone Git repository"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: "Set up .NET"
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: "global.json"
+
+      - name: "Cook the assets without a GPU"
+        run: dotnet run --project ./src/cs/tools/Assetyard --configuration Release -- cook ./src/cs --gpu-api None
+
+      - name: "Build the games with Zero C# without a GPU"
+        run: |
+          for project in examples/Triangle examples/Sprite examples/Cubes examples/Particles games/Planet; do
+            dotnet build "./src/cs/$project" --nologo --verbosity minimal --configuration Release -p:IsZeroCSharp=true -p:GpuApi=None || exit 1
+          done
+
+      - name: "Play the games built with Zero C#"
+        timeout-minutes: 5
+        run: |
+          status=0
+          extension=""
+          if [[ "$RUNNER_OS" == "Windows" ]]; then extension=".exe"; fi
+          for game in Examples.Triangle Examples.Sprite Examples.Cubes Examples.Particles Games.Planet; do
+            .github/scripts/play-test.sh "$game" "artifacts/zero-cs/bin/$game/release/$game$extension" || status=1
+          done
+          exit $status
+
+      - name: "Replay the Planet's recording from .NET with Zero C#"
+        timeout-minutes: 5
+        run: |
+          extension=""
+          if [[ "$RUNNER_OS" == "Windows" ]]; then extension=".exe"; fi
+          dotnet build ./src/cs/games/Planet --nologo --verbosity minimal --configuration Release -p:GpuApi=None
+          recording=$(mktemp)
+          dotnet artifacts/bin/Games.Planet/release/Games.Planet.dll --no-window --frame-count 600 --frame-time 0.0166667 --record-input "$recording"
+          "artifacts/zero-cs/bin/Games.Planet/release/Games.Planet$extension" --no-window --replay-input "$recording"

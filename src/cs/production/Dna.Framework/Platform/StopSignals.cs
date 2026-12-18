@@ -19,7 +19,7 @@ internal static partial class StopSignals
         }
 
         Volatile.Write(ref _isRequested, 0);
-        if (OperatingSystem.IsMacOS())
+        if (TargetPlatform.IsMacOS)
         {
             var caught = InitializeOnMacOS();
             if (caught.IsError)
@@ -27,7 +27,7 @@ internal static partial class StopSignals
                 return caught.Error;
             }
         }
-        else if (OperatingSystem.IsWindows())
+        else if (TargetPlatform.IsWindows)
         {
             var caught = InitializeOnWindows();
             if (caught.IsError)
@@ -47,11 +47,11 @@ internal static partial class StopSignals
             return;
         }
 
-        if (OperatingSystem.IsMacOS())
+        if (TargetPlatform.IsMacOS)
         {
             ShutdownOnMacOS();
         }
-        else if (OperatingSystem.IsWindows())
+        else if (TargetPlatform.IsWindows)
         {
             ShutdownOnWindows();
         }

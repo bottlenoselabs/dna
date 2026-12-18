@@ -21,15 +21,15 @@ internal static partial class FolderWatcher
 
         Volatile.Write(ref _isChanged, 0);
         Result started;
-        if (OperatingSystem.IsMacOS())
+        if (TargetPlatform.IsMacOS)
         {
             started = StartOnMacOS(folder);
         }
-        else if (OperatingSystem.IsLinux())
+        else if (TargetPlatform.IsLinux)
         {
             started = StartOnLinux(folder);
         }
-        else if (OperatingSystem.IsWindows())
+        else if (TargetPlatform.IsWindows)
         {
             started = StartOnWindows(folder);
         }
@@ -67,15 +67,15 @@ internal static partial class FolderWatcher
             return;
         }
 
-        if (OperatingSystem.IsMacOS())
+        if (TargetPlatform.IsMacOS)
         {
             WakeOnMacOS();
         }
-        else if (OperatingSystem.IsLinux())
+        else if (TargetPlatform.IsLinux)
         {
             WakeOnLinux();
         }
-        else if (OperatingSystem.IsWindows())
+        else if (TargetPlatform.IsWindows)
         {
             WakeOnWindows();
         }
@@ -88,15 +88,15 @@ internal static partial class FolderWatcher
 
     private static void Watch()
     {
-        if (OperatingSystem.IsMacOS())
+        if (TargetPlatform.IsMacOS)
         {
             WatchOnMacOS();
         }
-        else if (OperatingSystem.IsLinux())
+        else if (TargetPlatform.IsLinux)
         {
             WatchOnLinux();
         }
-        else if (OperatingSystem.IsWindows())
+        else if (TargetPlatform.IsWindows)
         {
             WatchOnWindows();
         }
@@ -109,15 +109,15 @@ internal static partial class FolderWatcher
 
     private static void Close()
     {
-        if (OperatingSystem.IsMacOS())
+        if (TargetPlatform.IsMacOS)
         {
             CloseOnMacOS();
         }
-        else if (OperatingSystem.IsLinux())
+        else if (TargetPlatform.IsLinux)
         {
             CloseOnLinux();
         }
-        else if (OperatingSystem.IsWindows())
+        else if (TargetPlatform.IsWindows)
         {
             CloseOnWindows();
         }

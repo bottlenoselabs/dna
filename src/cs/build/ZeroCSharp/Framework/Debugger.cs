@@ -20,23 +20,23 @@ internal static partial class Debugger
     {
         get
         {
-            if (OperatingSystem.IsWindows())
+            if (TargetPlatform.IsWindows)
             {
                 return IsDebuggerPresent() != 0;
             }
 
-            if (OperatingSystem.IsMacOS())
+            if (TargetPlatform.IsMacOS)
             {
                 return IsTracedOnMacOS();
             }
 
-            return OperatingSystem.IsLinux() && IsTracedOnLinux();
+            return TargetPlatform.IsLinux && IsTracedOnLinux();
         }
     }
 
     public static void Break()
     {
-        if (OperatingSystem.IsWindows())
+        if (TargetPlatform.IsWindows)
         {
             DebugBreak();
             return;
