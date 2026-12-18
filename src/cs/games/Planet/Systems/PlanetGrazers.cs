@@ -81,12 +81,15 @@ internal struct PlanetGrazers
         {
             Place = _place,
             Grazer = _grazer,
-            Heights = _heights,
-            Neighbors = _neighbors,
-            Counts = _counts,
-            Plants = plants,
-            FoodOfEach = _foodOfEach,
-            SeaLevelTemperatures = seaLevelTemperatures,
+            Cells = new PlanetGrazerCells
+            {
+                Heights = _heights,
+                Neighbors = _neighbors,
+                SeaLevelTemperatures = seaLevelTemperatures,
+                Plants = plants,
+                Counts = _counts,
+                FoodOfEach = _foodOfEach
+            },
             FractionOfOxygen = fractionOfOxygen,
             Day = _day
         };

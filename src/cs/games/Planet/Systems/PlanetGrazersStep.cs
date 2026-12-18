@@ -9,17 +9,7 @@ internal readonly struct PlanetGrazersStep : IEntityJob
 
     public EntityComponent<PlanetGrazer> Grazer { get; init; }
 
-    public ArrayFixed<float> Heights { get; init; }
-
-    public ArrayFixed<PlanetNeighbors> Neighbors { get; init; }
-
-    public ArrayFixed<int> Counts { get; init; }
-
-    public ArrayFixed<int> Plants { get; init; }
-
-    public ArrayFixed<int> FoodOfEach { get; init; }
-
-    public ArrayFixed<float> SeaLevelTemperatures { get; init; }
+    public PlanetGrazerCells Cells { get; init; }
 
     public float FractionOfOxygen { get; init; }
 
@@ -32,9 +22,9 @@ internal readonly struct PlanetGrazersStep : IEntityJob
     {
         var places = table.GetSpan(Place);
         var grazers = table.GetSpan(Grazer);
-        ReadOnlySpan<float> heights = Heights.AsSpan();
-        ReadOnlySpan<float> seaLevelTemperatures = SeaLevelTemperatures.AsSpan();
-        ReadOnlySpan<int> foodOfEach = FoodOfEach.AsSpan();
+        ReadOnlySpan<float> heights = Cells.Heights.AsSpan();
+        ReadOnlySpan<float> seaLevelTemperatures = Cells.SeaLevelTemperatures.AsSpan();
+        ReadOnlySpan<int> foodOfEach = Cells.FoodOfEach.AsSpan();
         for (var row = start; row < end; row++)
         {
             ref var grazer = ref grazers[row];
@@ -63,7 +53,7 @@ internal readonly struct PlanetGrazersStep : IEntityJob
             return;
         }
 
-        ref readonly var neighbors = ref Neighbors.AsSpan()[place.Cell];
+        ref readonly var neighbors = ref Cells.Neighbors.AsSpan()[place.Cell];
         var best = place.Cell;
         var mostFood = food * PlanetGrazers.MoreFoodToMove;
         FindMoreFood(neighbors.Left, ref best, ref mostFood);
@@ -82,12 +72,12 @@ internal readonly struct PlanetGrazersStep : IEntityJob
         ref int best,
         ref float mostFood)
     {
-        if (Heights[cell] == 0)
+        if (Cells.Heights[cell] == 0)
         {
             return;
         }
 
-        var food = PlanetGrazers.GetFoodOfEach(Plants[cell], Counts[cell] + 1);
+        var food = PlanetGrazers.GetFoodOfEach(Cells.Plants[cell], Cells.Counts[cell] + 1);
         if (food > mostFood)
         {
             best = cell;
