@@ -17,6 +17,7 @@ internal struct WorldState
     private ArrayDynamic<EntityTableState> _tables;
     private ArrayDynamic<EntityQueryState> _queries;
     private ArrayDynamic<int> _componentSizes;
+    private ArrayDynamic<MemoryBlock> _singletons;
     private EntityMask _dataMask;
     private int _firstFree;
     private int _count;
@@ -36,12 +37,13 @@ internal struct WorldState
         _tables = ArrayDynamic.Create<EntityTableState>(_allocator, FirstTableCapacity);
         _queries = ArrayDynamic.Create<EntityQueryState>(_allocator, FirstQueryCapacity);
         _componentSizes = ArrayDynamic.Create<int>(_allocator, World.MaximumComponentCount);
+        _singletons = ArrayDynamic.Create<MemoryBlock>(_allocator);
         _dataMask = default;
         _firstFree = 0;
         _count = 0;
         _unfinishedBatchCount = 0;
         var empty = default(EntityMask);
-        return _records.IsAlive && _tables.IsAlive && _queries.IsAlive && _componentSizes.IsAlive && _records.Add(default) && GetTable(empty) == 0;
+        return _records.IsAlive && _tables.IsAlive && _queries.IsAlive && _componentSizes.IsAlive && _singletons.IsAlive && _records.Add(default) && GetTable(empty) == 0;
     }
 
     public void Destroy()
@@ -67,10 +69,20 @@ internal struct WorldState
             }
         }
 
+        if (_singletons.IsAlive)
+        {
+            foreach (ref readonly var singleton in _singletons.AsSpan())
+            {
+                _allocator.Free(singleton);
+            }
+        }
+
+        _singletons.Destroy();
         _componentSizes.Destroy();
         _queries.Destroy();
         _tables.Destroy();
         _records.Destroy();
+        _singletons = default;
         _componentSizes = default;
         _dataMask = default;
         _queries = default;
@@ -286,6 +298,69 @@ internal struct WorldState
         }
 
         return MoveWithout(entity, component.Index);
+    }
+
+    public void SetSingleton<T>(
+        EntityComponent<T> component,
+        in T value)
+        where T : unmanaged
+    {
+        if (!CheckComponent(component.Index) || !CanChange())
+        {
+            return;
+        }
+
+        while (_singletons.Count <= component.Index)
+        {
+            if (!_singletons.Add(default))
+            {
+                return;
+            }
+        }
+
+        ref var block = ref _singletons[component.Index];
+        if (block.IsEmpty)
+        {
+            block = _allocator.Allocate(Math.Max(sizeof(T), 1));
+            if (block.IsEmpty)
+            {
+                return;
+            }
+        }
+
+        block.GetRef<T>(0) = value;
+    }
+
+    public bool HasSingleton<T>(EntityComponent<T> component)
+        where T : unmanaged
+    {
+        return component.Index >= 0 && component.Index < _singletons.Count && !_singletons[component.Index].IsEmpty;
+    }
+
+    public ref T GetSingleton<T>(EntityComponent<T> component)
+        where T : unmanaged
+    {
+        if (!HasSingleton(component))
+        {
+            Checks.Fail("A world was asked for a singleton that it doesn't have: set it first."u8);
+            return ref Unsafe.NullRef<T>();
+        }
+
+        return ref _singletons[component.Index].GetRef<T>(0);
+    }
+
+    public bool RemoveSingleton<T>(EntityComponent<T> component)
+        where T : unmanaged
+    {
+        if (!HasSingleton(component) || !CanChange())
+        {
+            return false;
+        }
+
+        ref var block = ref _singletons[component.Index];
+        _allocator.Free(block);
+        block = default;
+        return true;
     }
 
     public int CreateQuery()

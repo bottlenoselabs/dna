@@ -40,4 +40,10 @@ public readonly struct EntityTable
     {
         return World.GetColumnOfTable(_index, component);
     }
+
+    public ref readonly T GetSingleton<T>(EntityComponent<T> component)
+        where T : unmanaged
+    {
+        return ref World.GetSingleton(component);
+    }
 }

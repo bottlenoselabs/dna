@@ -9,7 +9,11 @@ internal readonly struct PlanetGrazersStep : IEntityJob
 
     public EntityComponent<PlanetGrazer> Grazer { get; init; }
 
-    public PlanetGrazerCells Cells { get; init; }
+    public EntityComponent<PlanetSurface> Surface { get; init; }
+
+    public ArrayFixed<int> Counts { get; init; }
+
+    public ArrayFixed<int> FoodOfEach { get; init; }
 
     public float FractionOfOxygen { get; init; }
 
@@ -22,9 +26,10 @@ internal readonly struct PlanetGrazersStep : IEntityJob
     {
         var places = table.GetSpan(Place);
         var grazers = table.GetSpan(Grazer);
-        ReadOnlySpan<float> heights = Cells.Heights.AsSpan();
-        ReadOnlySpan<float> seaLevelTemperatures = Cells.SeaLevelTemperatures.AsSpan();
-        ReadOnlySpan<int> foodOfEach = Cells.FoodOfEach.AsSpan();
+        ref readonly var surface = ref table.GetSingleton(Surface);
+        ReadOnlySpan<float> heights = surface.Heights.AsSpan();
+        ReadOnlySpan<float> seaLevelTemperatures = surface.SeaLevelTemperatures.AsSpan();
+        ReadOnlySpan<int> foodOfEach = FoodOfEach.AsSpan();
         for (var row = start; row < end; row++)
         {
             ref var grazer = ref grazers[row];
@@ -38,12 +43,13 @@ internal readonly struct PlanetGrazersStep : IEntityJob
             grazer.Fate = PlanetGrazers.GetFate(grazer, temperature, FractionOfOxygen);
             if (grazer.Fate != PlanetFate.Dies)
             {
-                MoveTowardFood(ref place, grazer.Seed, food);
+                MoveTowardFood(surface, ref place, grazer.Seed, food);
             }
         }
     }
 
     private void MoveTowardFood(
+        in PlanetSurface surface,
         ref PlanetPlace place,
         uint seed,
         int food)
@@ -54,13 +60,13 @@ internal readonly struct PlanetGrazersStep : IEntityJob
             return;
         }
 
-        ref readonly var neighbors = ref Cells.Neighbors.AsSpan()[place.Cell];
+        ref readonly var neighbors = ref surface.Neighbors.AsSpan()[place.Cell];
         var best = place.Cell;
         var mostFood = food * PlanetGrazers.MoreFoodToMove;
-        FindMoreFood(neighbors.Left, ref best, ref mostFood);
-        FindMoreFood(neighbors.Right, ref best, ref mostFood);
-        FindMoreFood(neighbors.Below, ref best, ref mostFood);
-        FindMoreFood(neighbors.Above, ref best, ref mostFood);
+        FindMoreFood(surface, neighbors.Left, ref best, ref mostFood);
+        FindMoreFood(surface, neighbors.Right, ref best, ref mostFood);
+        FindMoreFood(surface, neighbors.Below, ref best, ref mostFood);
+        FindMoreFood(surface, neighbors.Above, ref best, ref mostFood);
         if (best != place.Cell)
         {
             place.Cell = best;
@@ -69,16 +75,17 @@ internal readonly struct PlanetGrazersStep : IEntityJob
     }
 
     private void FindMoreFood(
+        in PlanetSurface surface,
         int cell,
         ref int best,
         ref float mostFood)
     {
-        if (Cells.Heights[cell] == 0)
+        if (surface.Heights[cell] == 0)
         {
             return;
         }
 
-        var food = PlanetGrazers.GetFoodOfEach(Cells.Plants[cell], Cells.Counts[cell] + 1);
+        var food = PlanetGrazers.GetFoodOfEach(surface.Plants[cell], Counts[cell] + 1);
         if (food > mostFood)
         {
             best = cell;

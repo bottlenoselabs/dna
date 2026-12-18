@@ -5,14 +5,14 @@ namespace bottlenoselabs.Dna.Games.Planet;
 
 internal struct Planet
 {
-    private World _world;
-    private PlanetCells _cells;
-    private PlanetPlants _plants;
+    private readonly World _world;
+    private readonly PlanetCells _cells;
+    private readonly PlanetPlants _plants;
     private PlanetClimate _climate;
     private PlanetAir _air;
     private PlanetGrazers _grazers;
     private PlanetTotals _totals;
-    private long _carbon;
+    private readonly long _carbon;
 
     public ArrayFixed<float> Heights { get; private init; }
 
@@ -30,25 +30,38 @@ internal struct Planet
 
     public readonly ReadOnlySpan<float> CloudsOfDay => _air.CloudsOfDay;
 
+    private Planet(
+        ArrayFixed<float> heights,
+        in PlanetCells cells,
+        ArrayFixed<float> cover)
+    {
+        Heights = heights;
+        _world = World.Create("Planet"u8);
+        _cells = cells;
+        _plants = new PlanetPlants(heights, cells, cover);
+        _climate = new PlanetClimate(heights, cells, cover);
+        _air = new PlanetAir(heights, cells);
+        _totals = MeasureFirst(heights, cells);
+        _carbon = PlanetAir.FirstCarbon;
+        var surface = _world.RegisterComponent<PlanetSurface>();
+        var surfaceOfPlanet = new PlanetSurface
+        {
+            Heights = heights,
+            Neighbors = cells.Neighbors,
+            Shares = cells.Shares,
+            SeaLevelTemperatures = _climate.SeaLevelTemperaturesOfDay,
+            Plants = _plants.Carbon,
+            Cover = _plants.Cover
+        };
+        _world.SetSingleton(surface, surfaceOfPlanet);
+        _grazers = new PlanetGrazers(_world, surface);
+    }
+
     public static Planet Create(uint seed)
     {
         var heights = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
         PlanetTerrain.Fill(heights, seed);
-        var cells = PlanetCells.Create();
-        var plants = PlanetPlants.CreateCover();
-        var world = World.Create("Planet"u8);
-        return new Planet
-        {
-            Heights = heights,
-            _world = world,
-            _cells = cells,
-            _plants = new PlanetPlants(heights, cells, plants),
-            _climate = new PlanetClimate(heights, cells, plants),
-            _air = new PlanetAir(heights, cells),
-            _grazers = new PlanetGrazers(world, heights, cells),
-            _totals = MeasureFirst(heights, cells),
-            _carbon = PlanetAir.FirstCarbon
-        };
+        return new Planet(heights, PlanetCells.Create(), PlanetPlants.CreateCover());
     }
 
     public readonly World World => _world;
@@ -145,7 +158,7 @@ internal struct Planet
         if (count == stepsLeftInDay)
         {
             plantsJob.Wait();
-            _grazers.LiveADay(_plants.Carbon, _plants.Cover, _climate.SeaLevelTemperaturesOfDay, FractionOfOxygen);
+            _grazers.LiveADay(FractionOfOxygen);
             var measure = CreateMeasure(count);
             _totals = Jobs.ScheduleBatches<PlanetMeasure, PlanetTotals>(measure, PlanetGrid.CellCount, PlanetClimate.CellsPerBatch).TakeResult();
             _climate.SetCarbonDioxide(CarbonDioxide);

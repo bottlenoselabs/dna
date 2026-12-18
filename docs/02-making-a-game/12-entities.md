@@ -108,6 +108,28 @@ foreach (var table in grazers)
 
 `world.CreateQuery().With(place).Without(grazer)` would find the entities with a place that aren't grazers. `Count` counts the entities a query finds. An `EntityQuery` is a handle to the query that its world keeps until the world is destroyed, so copying it gives the same query, and `With` and `Without` change it, and return it. Don't make or destroy entities, or add or remove components, while going through a query's tables: note what to change, and change it after, as the Planet game does with the grazers that die and have young.
 
+## Singletons
+
+A singleton is data that a world has once, such as the Planet's cells, which every grazer reads, instead of a component of each entity. It's a value of a registered component that the world keeps apart from its entities, so no query finds it, and an entity can still have the same component:
+
+```csharp
+var surface = world.RegisterComponent<PlanetSurface>();
+var surfaceOfPlanet = new PlanetSurface
+{
+    Heights = heights,
+    Neighbors = cells.Neighbors
+};
+world.SetSingleton(surface, surfaceOfPlanet);
+
+ref readonly var found = ref world.GetSingleton(surface);
+```
+
+- **`SetSingleton`** sets the world's value of the component, and makes it if the world doesn't have one yet.
+- **`GetSingleton`** gives a `ref` to it, to read or change in place. Asking for one that wasn't set is a [failed check](07-logging.md#checks). `HasSingleton` tells whether it was.
+- **`RemoveSingleton`** takes it away.
+
+A system reads the singletons it needs from its world, rather than the game passing them to it each time. A [job on entities](#jobs-on-entities) reads one with `table.GetSingleton`, which gives a `ref readonly`, as every batch reads it at once.
+
 ## Jobs on entities
 
 An `IEntityJob` runs on part of a table, the rows from `start` up to `end`. `world.Schedule` splits each table into batches and gives them to the [workers](11-jobs.md):
@@ -119,6 +141,8 @@ internal readonly struct GrazingStep : IEntityJob
 
     public EntityComponent<PlanetGrazer> Grazer { get; init; }
 
+    public EntityComponent<PlanetSurface> Surface { get; init; }
+
     public ArrayFixed<int> FoodOfEach { get; init; }
 
     public void Execute(
@@ -128,10 +152,15 @@ internal readonly struct GrazingStep : IEntityJob
     {
         ReadOnlySpan<PlanetPlace> places = table.GetSpan(Place);
         var grazers = table.GetSpan(Grazer);
+        ReadOnlySpan<float> heights = table.GetSingleton(Surface).Heights.AsSpan();
         ReadOnlySpan<int> foodOfEach = FoodOfEach.AsSpan();
         for (var row = start; row < end; row++)
         {
-            grazers[row].Carbon += foodOfEach[places[row].Cell];
+            var cell = places[row].Cell;
+            if (heights[cell] > 0)
+            {
+                grazers[row].Carbon += foodOfEach[cell];
+            }
         }
     }
 }
@@ -142,12 +171,13 @@ var grazingStep = new GrazingStep
 {
     Place = place,
     Grazer = grazer,
+    Surface = surface,
     FoodOfEach = foodOfEach
 };
 world.Schedule(grazingStep, grazers, batchSize: 256, after: plantsJob).Wait();
 ```
 
-The job is a [job](11-jobs.md#what-a-job-holds) like any other: unmanaged, copied when it's scheduled, and each row written only by its own batch. `Schedule` returns a `Job` that's done when every table's batches are, and `after:` when no entity has the components. While it runs, making or destroying entities, adding or removing components, or changing a query, is a failed check: wait for it first.
+The job is a [job](11-jobs.md#what-a-job-holds) like any other: unmanaged, copied when it's scheduled, and each row written only by its own batch. `Schedule` returns a `Job` that's done when every table's batches are, and `after:` when no entity has the components. While it runs, making or destroying entities, adding or removing components, setting or removing a singleton, or changing a query, is a failed check: wait for it first.
 
 ## Memory
 
