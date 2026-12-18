@@ -1,6 +1,6 @@
 # Compiler Rules
 
-DNA's own analyzers check what .NET's don't. Each rule is a warning by default when developing locally and an error with `CI=true` on GitHub Actions.
+DNA's own analyzers check what .NET's don't. Each rule is a warning by default when developing locally and an error with `CI=true` on GitHub Actions, except the entity rules, which are always errors.
 
 ## Game Code Rules
 
@@ -39,6 +39,17 @@ DNA Framework compiles with C# 15's [updated memory safety rules](https://github
 `DnaGame0016` finds the functions of `Math`, `MathF`, `float`, `double` and `Half` that come from the operating system's C library, such as `Sin`, `Atan2`, `Exp`, `Log` and `Pow`. Their results can differ in the last bit between Windows, macOS, Linux and Zero C#, so a replay can too. Use [`Maths`](../02-making-a-game/04-maths.md) instead.
 
 `DnaGame0017` finds `System.Numerics`' `Vector`, `Vector2`, `Vector3`, `Vector4`, `Quaternion`, `Plane`, `Matrix3x2` and `Matrix4x4`. Zero C# has its own `System.Numerics`, with other formulas, so its results differ from .NET's, and a recording made with one doesn't replay with the other. Use DNA's, from `bottlenoselabs.Dna.Framework`, which have the same names. See [Maths](../02-making-a-game/04-maths.md#vectors-quaternions-and-matrices).
+
+## Entity Rules
+
+DNA Framework's source generator finds the structs that a game uses with its [entities](../02-making-a-game/12-entities.md#components), from the calls that use them. These rules are errors, because the game would fail a check the first time it ran the code.
+
+| Rule | What it finds |
+| --- | --- |
+| `DnaEntities0001` | A struct used as two of a component, a tag, a relationship and a system, such as one given a value with `Set` in one place and added with `Add<T>()` in another |
+| `DnaEntities0002` | A tag or a relationship with fields, which would never be kept, as they have no value |
+
+A struct used through a type parameter, such as `Set(default(T))` in a generic method, isn't checked here: the world checks it when the game runs.
 
 ## Readability Rules
 

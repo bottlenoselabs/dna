@@ -179,7 +179,7 @@ public sealed unsafe class WorldTests : IDisposable
     {
         var entity = _world.CreateEntity().Add<TestMarker>();
 
-        _ = entity.Set(default(TestMarker));
+        SetAsComponent<TestMarker>(entity);
 
         Assert.True(entity.Has<TestMarker>());
         Assert.Contains(LogMessages.Messages, static message => message.Contains("add it instead", StringComparison.Ordinal));
@@ -588,5 +588,11 @@ public sealed unsafe class WorldTests : IDisposable
         }
 
         return speeds;
+    }
+
+    private static void SetAsComponent<T>(Entity entity)
+        where T : unmanaged
+    {
+        _ = entity.Set(default(T));
     }
 }

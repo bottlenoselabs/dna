@@ -17,6 +17,7 @@ internal struct WorldState
     private ArrayDynamic<EntityTableState> _tables;
     private ArrayDynamic<EntityQueryState> _queries;
     private ArrayDynamic<MemoryBlock> _singletons;
+    private MemoryBlock _describers;
     private ArrayDynamic<SystemState> _systems;
     private EntityCommandList _commands;
     private ArrayDynamic<MemoryBlock> _jobCommands;
@@ -43,6 +44,11 @@ internal struct WorldState
         _tables = ArrayDynamic.Create<EntityTableState>(_allocator, FirstTableCapacity);
         _queries = ArrayDynamic.Create<EntityQueryState>(_allocator, FirstQueryCapacity);
         _singletons = ArrayDynamic.Create<MemoryBlock>(_allocator);
+        _describers = _allocator.Allocate<EntityTypeFunctions>(World.MaximumComponentCount);
+        if (!_describers.IsEmpty)
+        {
+            EntityTypes.WriteDescribers(_describers.AsSpan<EntityTypeFunctions>());
+        }
         _systems = ArrayDynamic.Create<SystemState>(_allocator);
         _commands = default;
         _jobCommands = ArrayDynamic.Create<MemoryBlock>(_allocator);
@@ -53,7 +59,7 @@ internal struct WorldState
         _count = 0;
         _unfinishedBatchCount = 0;
         var empty = default(EntityMask);
-        return _records.IsAlive && _tables.IsAlive && _queries.IsAlive && _singletons.IsAlive && _systems.IsAlive && _jobCommands.IsAlive && _sources.IsAlive && _records.Add(default) && GetTable(empty) == 0;
+        return _records.IsAlive && _tables.IsAlive && _queries.IsAlive && _singletons.IsAlive && !_describers.IsEmpty && _systems.IsAlive && _jobCommands.IsAlive && _sources.IsAlive && _records.Add(default) && GetTable(empty) == 0;
     }
 
     public void Destroy()
@@ -115,10 +121,12 @@ internal struct WorldState
         }
 
         _singletons.Destroy();
+        _allocator.Free(_describers);
         _queries.Destroy();
         _tables.Destroy();
         _records.Destroy();
         _singletons = default;
+        _describers = default;
         _queries = default;
         _tables = default;
         _records = default;
@@ -461,7 +469,8 @@ internal struct WorldState
         var added = new SystemState
         {
             Data = data,
-            Phase = phase
+            Phase = phase,
+            Describer = SystemDescriber<T>.Functions
         };
         unsafe
         {
@@ -625,6 +634,85 @@ internal struct WorldState
         _ = Interlocked.Decrement(ref _unfinishedBatchCount);
     }
 
+    internal readonly int SystemCount => _systems.Count;
+
+    internal readonly int TableCount => _tables.Count;
+
+    internal readonly SystemPhase GetSystemPhase(int system)
+    {
+        return _systems[system].Phase;
+    }
+
+    internal readonly ReadOnlySpan<byte> GetSystemName(int system)
+    {
+        return _systems[system].Describer.GetName();
+    }
+
+    internal readonly void DescribeSystem(
+        int system,
+        EntityFields fields)
+    {
+        ref readonly var found = ref _systems[system];
+        found.Describer.Describe((nint)found.Data.Address, fields);
+    }
+
+    internal readonly ReadOnlySpan<byte> GetComponentName(int component)
+    {
+        return component >= 0 && component < World.MaximumComponentCount ? ReadDescriber(component).GetName() : default;
+    }
+
+    internal readonly bool HasSingleton(int component)
+    {
+        return component >= 0 && component < _singletons.Count && !_singletons[component].IsEmpty;
+    }
+
+    internal readonly void DescribeSingleton(
+        int component,
+        EntityFields fields)
+    {
+        if (HasSingleton(component))
+        {
+            ReadDescriber(component).Describe((nint)_singletons[component].Address, fields);
+        }
+    }
+
+    internal readonly bool HasComponentOfTable(
+        int table,
+        int component)
+    {
+        return _tables[table].Mask.Has(component);
+    }
+
+    internal readonly void DescribeComponentOfTable(
+        int table,
+        int component,
+        int row,
+        EntityFields fields)
+    {
+        ref readonly var found = ref _tables[table];
+        if (!found.Mask.Has(component) || !EntityComponents.DataMask.Has(component) || EntityComponents.IsRelationship(component) || row < 0 || row >= found.Count)
+        {
+            return;
+        }
+
+        var address = (nint)ReadColumnBlock(in found, component).Address;
+        ReadDescriber(component).Describe(address + ((nint)row * EntityComponents.GetSize(component)), fields);
+    }
+
+    internal readonly Entity GetTargetOfTable(
+        int table,
+        int component,
+        int row)
+    {
+        ref readonly var found = ref _tables[table];
+        if (!found.Mask.Has(component) || !EntityComponents.IsRelationship(component) || row < 0 || row >= found.Count)
+        {
+            return default;
+        }
+
+        return ReadColumnBlock(in found, component).AsSpan<Entity>()[row];
+    }
+
     internal readonly int GetColumnCount(int table)
     {
         return _tables[table].Mask.CountShared(EntityComponents.DataMask);
@@ -667,6 +755,11 @@ internal struct WorldState
         }
 
         return GetColumn<T>(ref found, index);
+    }
+
+    private readonly ref readonly EntityTypeFunctions ReadDescriber(int component)
+    {
+        return ref _describers.GetRef<EntityTypeFunctions>(component);
     }
 
     private static Job Join(

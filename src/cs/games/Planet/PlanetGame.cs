@@ -9,12 +9,20 @@ internal struct PlanetGame : IGame
 
     public static int Run()
     {
+        var inspectorResult = Inspector.Initialize();
+        if (inspectorResult.IsError)
+        {
+            Log.Error("The inspector couldn't start: {0}"u8, inspectorResult.Error);
+            return 1;
+        }
+
         var planet = Planet.Create(Seed);
         var pictureResult = Picture.Create(planet);
         if (pictureResult.IsError)
         {
             Log.Error("The planet couldn't be drawn: {0}"u8, pictureResult.Error);
             planet.Destroy();
+            Inspector.Shutdown();
             return 1;
         }
 
@@ -42,7 +50,7 @@ internal struct PlanetGame : IGame
                     return 0;
                 }
 
-                if (Ui.HandleEvent(inputEvent))
+                if (Inspector.HandleEvent(inputEvent) || Ui.HandleEvent(inputEvent))
                 {
                     continue;
                 }
@@ -95,6 +103,7 @@ internal struct PlanetGame : IGame
                     history,
                     screenWidth,
                     ref view);
+                Numbers.ShowInspector(planet.World);
                 picture.Draw(
                     frame.Commands,
                     renderTarget,
@@ -123,5 +132,6 @@ internal struct PlanetGame : IGame
         history.Destroy();
         numbers.Destroy();
         planet.Destroy();
+        Inspector.Shutdown();
     }
 }

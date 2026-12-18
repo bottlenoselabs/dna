@@ -52,4 +52,31 @@ public readonly struct EntityTable
     {
         return ref World.GetSingleton<T>();
     }
+
+    internal bool HasComponent(int component)
+    {
+        return World.HasComponentOfTable(_index, component);
+    }
+
+    internal void DescribeComponent(
+        int component,
+        int row,
+        EntityFields fields)
+    {
+        World.DescribeComponentOfTable(
+            _index,
+            component,
+            row,
+            fields);
+    }
+
+    internal Entity GetTarget(
+        int component,
+        int row)
+    {
+        return World.GetTargetOfTable(
+            _index,
+            component,
+            row);
+    }
 }

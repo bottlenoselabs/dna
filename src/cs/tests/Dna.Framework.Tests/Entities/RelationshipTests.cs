@@ -157,7 +157,7 @@ public sealed unsafe class RelationshipTests : IDisposable
         _ = _world.CreateEntity().Add<TestFollows>(target);
         var entity = _world.CreateEntity();
 
-        _ = entity.Add<TestFollows>();
+        AddAsTag<TestFollows>(entity);
 
         Assert.False(entity.Has<TestFollows>());
         Assert.Contains(LogMessages.Messages, static message => message.Contains("without a value or a target", StringComparison.Ordinal));
@@ -177,5 +177,11 @@ public sealed unsafe class RelationshipTests : IDisposable
         parent.Destroy();
 
         Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());
+    }
+
+    private static void AddAsTag<T>(Entity entity)
+        where T : unmanaged
+    {
+        _ = entity.Add<T>();
     }
 }

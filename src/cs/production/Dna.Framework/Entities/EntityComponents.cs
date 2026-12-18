@@ -44,6 +44,11 @@ internal static class EntityComponents
         return index >= 0 && _sizes[index] == RelationshipCode;
     }
 
+    public static bool IsTag(int index)
+    {
+        return index >= 0 && _sizes[index] == TagSize;
+    }
+
     public static bool CheckData(
         int index,
         int size)

@@ -44,7 +44,7 @@ internal struct Grazer
 }
 ```
 
-The first time a struct is used as a component or a [tag](#tags), in any world, DNA gives it a number, and every world uses the same one. There can be at most `World.MaximumComponentCount`, 256, kinds of components and tags in a game.
+DNA Framework's source generator finds the structs that a game uses as components, [tags](#tags), [relationships](#relationships) and [systems](#systems), from the calls that use them, such as `Set`, `Add` and `AddSystem`. Before the game starts, it gives each a number, in the order of their names, so that the numbers are the same each time the game runs, and every world uses the same ones. A struct that the generator doesn't see, such as one used only through a type parameter, gets its number the first time it's used. The generator also writes down each struct's name and how to write its fields as text, for the [inspector](#inspecting). There can be at most `World.MaximumComponentCount`, 256, kinds of components, tags and relationships in a game.
 
 ## Making and changing entities
 
@@ -87,7 +87,7 @@ entity.Has<Hungry>();
 entity.Remove<Hungry>();
 ```
 
-`Add` and `Remove` move the entity to another table, as `Set` and `Remove` do for components. A table has no column for a tag, so a tag takes no memory for each entity. A struct is a tag or a component, from the first time it's used: setting a tag, or adding a component without a value, is a failed check.
+`Add` and `Remove` move the entity to another table, as `Set` and `Remove` do for components. A table has no column for a tag, so a tag takes no memory for each entity. A struct is a tag or a component, not both. Setting a tag, or adding a component without a value, is a build error, [`DnaEntities0001`](../03-working-on-dna/01-compiler-rules.md#entity-rules), and a tag with fields is one too, `DnaEntities0002`. Where the generator can't see the struct, such as through a type parameter, it's a failed check when the game runs.
 
 ## Relationships
 
@@ -116,7 +116,7 @@ foreach (var table in grazers.With<ChildOf>())
 
 - **Destroying a target** destroys the entities that are its `ChildOf`, and theirs, and takes other relationships to it away from the entities that have them.
 
-As with components, a struct is a relationship from its first use with a target, and using it as a component or a tag after that is a failed check.
+As with tags, a struct that's a relationship can't be a component or a tag too, and it has no fields.
 
 The target is kept in a column, as a component's value is, so the children of every herd are in the same table, rather than a table for each herd as in Flecs. A query can't ask for the children of one target: go through the targets instead. The world counts how many entities have each entity as a target, so destroying an entity that's no one's target costs no more than before.
 
@@ -269,6 +269,25 @@ if (grazer.Fate == Fate.Dies)
 ```
 
 A job can't make entities, as an entity's id would depend on which worker made it first. A system must wait for its jobs before it ends, and a job that no system scheduled can't change entities: both are failed checks.
+
+## Inspecting
+
+DNA Editor's `Inspector` is a window that shows what's in a world while the game runs: its systems, by phase, its singletons, its tables, with how many entities each has, and its entities, four at a time, with each component's fields and each relationship's target. A game references `src/cs/production/Dna.Editor/Dna.Editor.csproj`, initializes the inspector, passes it the input, shows it with its other [Ui](10-ui.md) windows, and shuts it down:
+
+```csharp
+Inspector.Initialize();
+
+if (Inspector.HandleEvent(inputEvent) || Ui.HandleEvent(inputEvent))
+{
+    continue;
+}
+
+Inspector.Show(world, options);
+
+Inspector.Shutdown();
+```
+
+F1 shows or hides it, and the game chooses where it opens with `UiWindowOptions`. The names and fields come from the source generator: the fields and properties that the game's code can read, not private ones, written as numbers, `True` or `False`, vectors, entities by their number, such as `#12`, and enums by their names. A field of another type, such as an `ArrayFixed<float>`, shows its type. A struct that the generator didn't see shows its number and no fields. The Planet opens the inspector with F1.
 
 ## Memory
 
