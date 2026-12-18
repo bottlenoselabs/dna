@@ -74,21 +74,21 @@ public sealed class PlanetCarbonTests : IDisposable
     }
 
     [Fact]
-    public void TheGreenhouseEffectFollowsTheCarbonDioxide()
+    public void TheCarbonDioxideBlanketFollowsTheCarbonDioxide()
     {
         var planet = Planet.Create(1);
-        Assert.Equal(PlanetClimate.GetGreenhouseEffect(PlanetAir.FirstCarbonDioxide), planet.GreenhouseEffect);
+        Assert.Equal(PlanetLayers.GetFractionLetThroughByCarbonDioxide(PlanetAir.FirstCarbonDioxide), planet.FractionLetThroughByCarbonDioxide);
         for (var day = 0; day < 60; day++)
         {
             StepADay(ref planet);
         }
 
         var carbonDioxide = planet.CarbonDioxide;
-        var greenhouseEffect = planet.GreenhouseEffect;
+        var letThrough = planet.FractionLetThroughByCarbonDioxide;
         planet.Destroy();
 
-        Assert.Equal(PlanetClimate.GetGreenhouseEffect(carbonDioxide), greenhouseEffect);
-        Assert.True(greenhouseEffect < PlanetClimate.GetGreenhouseEffect(PlanetAir.FirstCarbonDioxide));
+        Assert.Equal(PlanetLayers.GetFractionLetThroughByCarbonDioxide(carbonDioxide), letThrough);
+        Assert.True(letThrough > PlanetLayers.GetFractionLetThroughByCarbonDioxide(PlanetAir.FirstCarbonDioxide));
     }
 
     private static void StepADay(ref Planet planet)

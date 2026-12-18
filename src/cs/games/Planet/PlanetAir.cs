@@ -19,7 +19,7 @@ internal struct PlanetAir
     private const float MoistureAtFifteenDegrees = 25;
     private const float MoistureGrowthPerDegree = 0.065f;
     private const float LeastMoisture = 0.5f;
-    private const float FirstFractionOfCapacity = 0.5f;
+    private const float FirstFractionOfCapacity = 0.75f;
     private const float CellsMovedByWindPerStep = 0.08f;
     private const float RainStartsOnAverage = 0.8f;
     private const float RainStartsSoonerOrLater = 0.15f;
@@ -74,8 +74,8 @@ internal struct PlanetAir
             Flows = _flows,
             RainStartsAt = _rainStartsAt,
             Plants = plants,
-            Moisture = stepInRun % 2 == 0 ? _moisture : _nextMoisture,
-            NextMoisture = stepInRun % 2 == 0 ? _nextMoisture : _moisture,
+            Moisture = GetMoistureOfStep(stepInRun),
+            NextMoisture = GetNextMoistureOfStep(stepInRun),
             Wetness = _wetness
         };
         return Jobs.ScheduleBatches(airStep, PlanetGrid.CellCount, PlanetClimate.CellsPerBatch, after);
@@ -96,6 +96,21 @@ internal struct PlanetAir
         _moisture.Destroy();
         _nextMoisture.Destroy();
         _wetness.Destroy();
+    }
+
+    public readonly ArrayFixed<float> GetMoistureOfStep(int stepInRun)
+    {
+        return stepInRun % 2 == 0 ? _moisture : _nextMoisture;
+    }
+
+    public readonly ArrayFixed<float> GetNextMoistureOfStep(int stepInRun)
+    {
+        return stepInRun % 2 == 0 ? _nextMoisture : _moisture;
+    }
+
+    internal static float GetFirstMoisture(float temperature)
+    {
+        return FirstFractionOfCapacity * GetCapacity(temperature);
     }
 
     internal static float GetPartsPerMillion(long carbon)
@@ -199,7 +214,7 @@ internal struct PlanetAir
             var latitude = Maths.Asin(center.Y);
             _ = _rainStartsAt.Add(RainStartsOnAverage - (RainStartsSoonerOrLater * Maths.Cos(RisingAndSinkingAirPerRadian * latitude)));
             var temperature = PlanetClimate.GetTemperature(PlanetClimate.GetFirstSeaLevelTemperature(center), _heights[cell]);
-            var moisture = FirstFractionOfCapacity * GetCapacity(temperature);
+            var moisture = GetFirstMoisture(temperature);
             _ = _moisture.Add(moisture);
             _ = _nextMoisture.Add(moisture);
             _ = _wetness.Add(0);

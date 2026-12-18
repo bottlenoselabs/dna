@@ -7,7 +7,11 @@ internal readonly struct PlanetClimateCellsStep : IJobBatch
 {
     public Vector3 SunDirection { get; init; }
 
-    public float GreenhouseEffect { get; init; }
+    public float FractionLetThroughByCarbonDioxide { get; init; }
+
+    public ArrayFixed<float> Moisture { get; init; }
+
+    public ArrayFixed<PlanetLayerTemperatures> LayerTemperatures { get; init; }
 
     public ArrayFixed<float> Heights { get; init; }
 
@@ -30,7 +34,9 @@ internal readonly struct PlanetClimateCellsStep : IJobBatch
         int end)
     {
         var sunDirection = SunDirection;
-        var greenhouseEffect = GreenhouseEffect;
+        var fractionLetThroughByCarbonDioxide = FractionLetThroughByCarbonDioxide;
+        ReadOnlySpan<float> moisture = Moisture.AsSpan();
+        var layerTemperatures = LayerTemperatures.AsSpan();
         ReadOnlySpan<float> heights = Heights.AsSpan();
         ReadOnlySpan<float> plants = Plants.AsSpan();
         ReadOnlySpan<float> temperatures = Temperatures.AsSpan();
@@ -46,7 +52,8 @@ internal readonly struct PlanetClimateCellsStep : IJobBatch
             var fractionReflectedByGround = isSea ? PlanetClimate.FractionReflectedBySea : float.Lerp(PlanetClimate.FractionReflectedByLand, PlanetClimate.FractionReflectedByPlants, plants[cell]);
             var fractionReflected = float.Lerp(fractionReflectedByGround, PlanetClimate.FractionReflectedByIce, ice[cell]);
             var watts = PlanetSun.GetWatts(centers[cell], sunDirection) * (1 - fractionReflected);
-            watts -= PlanetClimate.GetWattsToSpace(temperature, greenhouseEffect);
+            var fractionAbsorbed = PlanetLayers.GetFractionAbsorbed(fractionLetThroughByCarbonDioxide, moisture[cell]);
+            watts += PlanetLayers.Exchange(ref layerTemperatures[cell], temperature, fractionAbsorbed);
             watts += PlanetClimate.GetWattsFromNeighbors(temperatures, neighbors[cell], temperature);
             var next = temperature + (watts * (isSea ? PlanetClimate.DegreesPerWattOfSea : PlanetClimate.DegreesPerWattOfLand));
             nextTemperatures[cell] = next;

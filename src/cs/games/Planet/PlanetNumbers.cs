@@ -45,6 +45,7 @@ internal readonly struct PlanetNumbers
         _ = _text.AppendFormat("RAIN      {0:F1} MM A DAY\n"u8, planet.AverageRainPerDay);
         _ = _text.AppendFormat("PLANTS    {0:F0}% OF LAND\n"u8, planet.FractionOfLandWithPlants * 100);
         _ = _text.AppendFormat("CO2       {0:F0} PPM\n"u8, planet.CarbonDioxide);
+        _ = _text.AppendFormat("BLANKETS  {0:F2} LAYERS\n"u8, planet.WholeLayers);
         _ = _text.AppendFormat("OXYGEN    {0:F2}%"u8, planet.Oxygen / 10_000);
     }
 

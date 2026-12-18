@@ -19,6 +19,10 @@ internal readonly struct PlanetMeasure : IJobResult<PlanetTotals>
 
     public ArrayFixed<int> Carbon { get; init; }
 
+    public ArrayFixed<float> Moisture { get; init; }
+
+    public float FractionLetThroughByCarbonDioxide { get; init; }
+
     public void Execute(
         int start,
         int end,
@@ -31,6 +35,8 @@ internal readonly struct PlanetMeasure : IJobResult<PlanetTotals>
         ReadOnlySpan<float> wetness = Wetness.AsSpan();
         ReadOnlySpan<float> cover = Cover.AsSpan();
         ReadOnlySpan<int> carbon = Carbon.AsSpan();
+        ReadOnlySpan<float> moisture = Moisture.AsSpan();
+        var fractionLetThroughByCarbonDioxide = FractionLetThroughByCarbonDioxide;
         totals = default;
         for (var cell = start; cell < end; cell++)
         {
@@ -39,6 +45,7 @@ internal readonly struct PlanetMeasure : IJobResult<PlanetTotals>
             totals.Temperature += share * PlanetClimate.GetTemperature(seaLevelTemperatures[cell], height);
             totals.Ice += share * ice[cell];
             totals.Rain += share * wetness[cell];
+            totals.WholeLayers += share * PlanetLayers.GetWholeLayers(PlanetLayers.GetFractionAbsorbed(fractionLetThroughByCarbonDioxide, moisture[cell]));
             if (height > 0)
             {
                 totals.Land += share;
@@ -58,6 +65,7 @@ internal readonly struct PlanetMeasure : IJobResult<PlanetTotals>
         totals.Rain += batchTotals.Rain;
         totals.Land += batchTotals.Land;
         totals.LandWithPlants += batchTotals.LandWithPlants;
+        totals.WholeLayers += batchTotals.WholeLayers;
         totals.CarbonInPlants += batchTotals.CarbonInPlants;
     }
 }

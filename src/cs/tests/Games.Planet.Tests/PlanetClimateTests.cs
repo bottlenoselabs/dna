@@ -9,6 +9,7 @@ public sealed class PlanetClimateTests : IDisposable
     private readonly ArrayFixed<float> _heights;
     private readonly PlanetCells _cells;
     private readonly ArrayFixed<float> _plants;
+    private readonly ArrayFixed<float> _moisture;
     private PlanetClimate _climate;
 
     public PlanetClimateTests()
@@ -20,11 +21,17 @@ public sealed class PlanetClimateTests : IDisposable
         _cells = PlanetCells.Create();
         _plants = PlanetPlants.CreateCover();
         _climate = new PlanetClimate(_heights, _cells, _plants);
+        _moisture = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
+        for (var cell = 0; cell < PlanetGrid.CellCount; cell++)
+        {
+            _ = _moisture.Add(PlanetAir.GetFirstMoisture(_climate.GetTemperature(cell)));
+        }
     }
 
     public void Dispose()
     {
         _climate.Destroy();
+        _moisture.Destroy();
         _plants.Destroy();
         _cells.Destroy();
         _heights.Destroy();
@@ -100,32 +107,49 @@ public sealed class PlanetClimateTests : IDisposable
     }
 
     [Fact]
-    public void MoreCarbonDioxideKeepsMoreHeatIn()
-    {
-        var withFirst = PlanetClimate.GetGreenhouseEffect(PlanetAir.FirstCarbonDioxide);
-        var withDouble = PlanetClimate.GetGreenhouseEffect(2 * PlanetAir.FirstCarbonDioxide);
-        var withHalf = PlanetClimate.GetGreenhouseEffect(PlanetAir.FirstCarbonDioxide / 2);
-        var withNone = PlanetClimate.GetGreenhouseEffect(0);
-
-        Assert.Equal(0.7f, withFirst, 0.0001f);
-        Assert.Equal(withDouble - withFirst, withFirst - withHalf, 0.0001f);
-        Assert.True(withDouble > withFirst);
-        Assert.True(withNone < withHalf);
-        Assert.True(PlanetClimate.GetWattsToSpace(15, withDouble) < PlanetClimate.GetWattsToSpace(15, withFirst));
-    }
-
-    [Fact]
     public void MoreCarbonDioxideWarmsThePlanet()
     {
         var withMore = new PlanetClimate(_heights, _cells, _plants);
         withMore.SetCarbonDioxide(4 * PlanetAir.FirstCarbonDioxide);
-        Step(ref _climate, PlanetClimate.StepsPerDay * 60);
-        Step(ref withMore, PlanetClimate.StepsPerDay * 60);
+        Step(ref _climate, _moisture, PlanetClimate.StepsPerDay * 60);
+        Step(ref withMore, _moisture, PlanetClimate.StepsPerDay * 60);
         var averageWithFirst = GetAverageTemperature(_climate, -1, 1);
         var averageWithMore = GetAverageTemperature(withMore, -1, 1);
         withMore.Destroy();
 
         Assert.True(averageWithMore > averageWithFirst + 0.5f);
+    }
+
+    [Fact]
+    public void DryAirLetsMoreHeatOut()
+    {
+        var dry = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
+        for (var cell = 0; cell < PlanetGrid.CellCount; cell++)
+        {
+            _ = dry.Add(_moisture[cell] / 4);
+        }
+
+        var withDryAir = new PlanetClimate(_heights, _cells, _plants);
+        Step(ref _climate, _moisture, PlanetClimate.StepsPerDay * 30);
+        Step(ref withDryAir, dry, PlanetClimate.StepsPerDay * 30);
+        var averageWithWetAir = GetAverageTemperature(_climate, -1, 1);
+        var averageWithDryAir = GetAverageTemperature(withDryAir, -1, 1);
+        withDryAir.Destroy();
+        dry.Destroy();
+
+        Assert.True(averageWithDryAir < averageWithWetAir - 1);
+    }
+
+    [Fact]
+    public void TheAirIsColderHigherUp()
+    {
+        Step(PlanetClimate.StepsPerDay * 30);
+
+        var surface = GetAverageTemperature(-1, 1);
+        var lower = Enumerable.Range(0, PlanetGrid.CellCount).Average(cell => _climate.GetLayerTemperatures(cell).Lower);
+        var upper = Enumerable.Range(0, PlanetGrid.CellCount).Average(cell => _climate.GetLayerTemperatures(cell).Upper);
+        Assert.True(lower < surface);
+        Assert.True(upper < lower);
     }
 
     [Fact]
@@ -144,11 +168,12 @@ public sealed class PlanetClimateTests : IDisposable
 
     private void Step(int count)
     {
-        Step(ref _climate, count);
+        Step(ref _climate, _moisture, count);
     }
 
     private static void Step(
         ref PlanetClimate climate,
+        ArrayFixed<float> moisture,
         int count)
     {
         while (count > 0)
@@ -157,7 +182,7 @@ public sealed class PlanetClimateTests : IDisposable
             var job = default(Job);
             for (var step = 0; step < runCount; step++)
             {
-                job = climate.ScheduleStep(step, job);
+                job = climate.ScheduleStep(step, moisture, job);
             }
 
             job.Wait();
