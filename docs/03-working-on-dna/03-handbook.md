@@ -6,7 +6,7 @@ The purpose of this handbook is to lay down workflow rules for how humans or AI 
 
 - **META-1. Each guideline has a short name and a number that never changes.** A guideline that's removed keeps its number, and the number isn't used again, so `DESIGN-4` means the same thing in an old pull request.
 
-- **META-2. Write it down.** A workflow rule that's only in someone's head can't be followed by anyone else, or by an AI tool. When a pull request settles a question that will come up again, add it here.
+- **META-2. Write it down.** A workflow rule that's only in someone's head can't be followed by anyone else, or by an AI tool. When a pull request settles a question that will come up again, add it here. That's why Claude Code's own memory is off in this repository, in `.claude/settings.json`: what an AI tool would remember goes here, or in an issue if it's work for later.
 
 - **META-3. A rule a computer can check deterministically becomes a C# analyzer,** as [CONTRIBUTING](../../CONTRIBUTING.md#code-style-rules) says, and the guideline here points to it.
 
