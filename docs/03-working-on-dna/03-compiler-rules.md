@@ -4,7 +4,7 @@ DNA's own analyzers check what .NET's don't. Each rule is a warning by default w
 
 ## Game Code Rules
 
-With `IsEnabledGameCodeRules` set to `true`, the game code rules keep C# to what doesn't need the garbage collector, exceptions or `finally`: structs, ref structs and static classes, UTF-8 text, `Span<T>`, memory from DNA Framework's allocators, and function pointers. Games built on `src/cs/build/Game` have them on, and so does DNA Framework. Generated code, the arguments of attributes, constants such as `const string`, and the signatures of `Equals` and `GetHashCode` overrides aren't checked.
+With `IsEnabledGameCodeRules` set to `true`, the game code rules keep C# to what doesn't need the garbage collector, exceptions or `finally`: structs, ref structs and static classes, UTF-8 text, `Span<T>`, memory from DNA Framework's allocators, and function pointers. Games built on `src/cs/build/Game` have them on, and so does DNA Framework. Generated code, constants such as `const string`, and the signatures of `Equals` and `GetHashCode` overrides aren't checked, and neither are attributes, which are constants in the assembly's metadata: their arguments where they're used, and what an attribute declares outside its methods' bodies.
 
 | Rule | What it finds |
 | --- | --- |
