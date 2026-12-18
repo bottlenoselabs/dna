@@ -14,6 +14,10 @@ public static partial class Ui
     private const float ArrowOffset = (FrameHeight - UiFont.Width) / 2;
     private const float FirstWindowOffset = 16;
     private const float MinimumWindowWidth = 32;
+    private const float ScreenMargin = 16;
+    private const float ScrollbarWidth = 6;
+    private const float MinimumGrabHeight = 8;
+    private const float LinesPerWheelNotch = 3;
 
     private static ArrayFixed<UiWindow> _windows;
     private static int _windowIndex = -1;
@@ -64,8 +68,18 @@ public static partial class Ui
             Size = window.Size - new Vector2(0, TitleHeight)
         };
         AddRectangle(body, UiColors.WindowBackground);
+        var contentWidth = window.Size.X - (WindowPadding * 2);
+        if (Scroll(ref window, body))
+        {
+            contentWidth -= ScrollbarWidth;
+            body = body with
+            {
+                Size = body.Size - new Vector2(ScrollbarWidth, 0)
+            };
+        }
+
         PushClip(body);
-        BeginLayout(body.Position + new Vector2(WindowPadding), window.Size.X - (WindowPadding * 2));
+        BeginLayout(body.Position + new Vector2(WindowPadding, WindowPadding - window.Scroll), contentWidth);
         return true;
     }
 
@@ -214,9 +228,57 @@ public static partial class Ui
 
     private static Vector2 GetFittedSize(in UiWindow window)
     {
-        var width = Math.Max(window.ContentSize.X + (WindowPadding * 2), window.TitleWidth);
+        var scrollbarWidth = window.IsScrolling ? ScrollbarWidth : 0;
+        var width = Math.Max(window.ContentSize.X + (WindowPadding * 2) + scrollbarWidth, window.TitleWidth);
         var height = TitleHeight + window.ContentSize.Y + (WindowPadding * 2);
-        return new Vector2(Math.Max(width, MinimumWindowWidth), height);
+        var lowest = TitleHeight + FrameHeight + (WindowPadding * 2);
+        var highest = Math.Max(Size.Y - window.Position.Y - ScreenMargin, lowest);
+        return new Vector2(Math.Max(width, MinimumWindowWidth), Math.Min(height, highest));
+    }
+
+    private static bool Scroll(ref UiWindow window, in UiRectangle body)
+    {
+        var visibleHeight = body.Size.Y - (WindowPadding * 2);
+        var hiddenHeight = window.ContentSize.Y - visibleHeight;
+        window.IsScrolling = hiddenHeight > 0;
+        if (!window.IsScrolling)
+        {
+            window.Scroll = 0;
+            return false;
+        }
+
+        if (window.Id == _windowUnderMouseId)
+        {
+            window.Scroll -= _wheel * LinesPerWheelNotch * UiFont.LineHeight;
+        }
+
+        var track = new UiRectangle
+        {
+            Position = new Vector2(body.Position.X + body.Size.X - ScrollbarWidth, body.Position.Y),
+            Size = new Vector2(ScrollbarWidth, body.Size.Y)
+        };
+        var grabHeight = Math.Max(track.Size.Y * visibleHeight / window.ContentSize.Y, MinimumGrabHeight);
+        var grabRange = Math.Max(track.Size.Y - grabHeight, 1);
+        _ = Press(
+            GetId("#scrollbar"u8),
+            track,
+            out var isHovered,
+            out var isHeld);
+        if (isHeld)
+        {
+            var grabbed = (_mousePosition.Y - track.Position.Y - (grabHeight / 2)) / grabRange;
+            window.Scroll = Math.Clamp(grabbed, 0, 1) * hiddenHeight;
+        }
+
+        window.Scroll = Math.Clamp(window.Scroll, 0, hiddenHeight);
+        var grab = new UiRectangle
+        {
+            Position = track.Position + new Vector2(1, window.Scroll / hiddenHeight * grabRange),
+            Size = new Vector2(ScrollbarWidth - 2, grabHeight)
+        };
+        AddRectangle(track, GetFrameColor(isHovered, false));
+        AddRectangle(grab, isHeld ? UiColors.SliderGrabHeld : UiColors.SliderGrab);
+        return true;
     }
 
     private static void HandleTitle(ref UiWindow window)

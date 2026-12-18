@@ -11,9 +11,13 @@ public sealed class UiWidgetTests : IDisposable
 
     private static readonly UiWindowOptions WindowOptions = new() { Position = new Vector2(10, 10) };
     private static readonly Vector2 ButtonCenter = new(20, 30);
+    private static readonly Vector2 InsideFirstButton = new(20, 35);
     private static readonly Vector2 TitleCenter = new(35, 15);
     private static readonly Vector2 ArrowCenter = new(16, 16);
     private static readonly Vector2 Outside = new(120, 120);
+    private const int ManyButtons = 20;
+    private const int FewButtons = 2;
+
     private static readonly float[] PlotValues = [0, 2, 1, 3];
     private static readonly Vector2 PlotBottomLeft = new(17, 57);
     private static readonly Vector2 PlotTopLeft = new(17, 32);
@@ -362,6 +366,72 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
+    public void TheWheelScrollsAWindowTallerThanTheScreen()
+    {
+        InitializeOrSkip();
+        _ = ShowButtons(ManyButtons, WindowOptions);
+        _ = ShowButtons(ManyButtons, WindowOptions);
+        Assert.Equal(0, ClickAfterAFrame(ManyButtons, WindowOptions, InsideFirstButton));
+
+        _ = Move(InsideFirstButton);
+        Turn(-1);
+        _ = ShowButtons(ManyButtons, WindowOptions);
+
+        Assert.Equal(2, ClickAfterAFrame(ManyButtons, WindowOptions, InsideFirstButton));
+    }
+
+    [Fact]
+    public void TheWheelLeavesAWindowThatFitsWhereItIs()
+    {
+        InitializeOrSkip();
+        _ = ShowButtons(FewButtons, WindowOptions);
+        _ = ShowButtons(FewButtons, WindowOptions);
+
+        _ = Move(ButtonCenter);
+        Turn(-1);
+        _ = ShowButtons(FewButtons, WindowOptions);
+
+        Assert.Equal(0, ClickAfterAFrame(FewButtons, WindowOptions, ButtonCenter));
+    }
+
+    [Fact]
+    public void DraggingTheScrollbarScrollsToTheEnd()
+    {
+        InitializeOrSkip();
+        var options = new UiWindowOptions
+        {
+            Position = new Vector2(10, 10),
+            Size = new Vector2(60, 80)
+        };
+        _ = ShowButtons(ManyButtons, options);
+        _ = ShowButtons(ManyButtons, options);
+
+        _ = Move(new Vector2(67, 30));
+        Press();
+        _ = ShowButtons(ManyButtons, options);
+        _ = Move(new Vector2(67, 89));
+        _ = ShowButtons(ManyButtons, options);
+        Release();
+        _ = ShowButtons(ManyButtons, options);
+
+        Assert.Equal(ManyButtons - 1, ClickAfterAFrame(ManyButtons, options, new Vector2(20, 82)));
+    }
+
+    [Fact]
+    public void AFittedWindowStopsAboveTheBottomOfTheScreen()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        _ = ShowButtons(ManyButtons, WindowOptions);
+        _ = ShowButtons(ManyButtons, WindowOptions);
+
+        var pixels = DrawAndRead();
+
+        Assert.True(IsWindow(pixels, new Vector2(20, 100)));
+        Assert.False(IsWindow(pixels, new Vector2(20, 120)));
+    }
+
+    [Fact]
     public void ShowingWidgetsMakesNoGarbage()
     {
         InitializeOrSkip();
@@ -411,6 +481,48 @@ public sealed class UiWidgetTests : IDisposable
             MousePosition = _mousePosition
         };
         _ = Ui.HandleEvent(inputEvent);
+    }
+
+    private static void Turn(float notches)
+    {
+        var inputEvent = new InputEvent
+        {
+            Type = InputEventType.MouseWheel,
+            MouseWheel = new Vector2(0, notches),
+            MousePosition = _mousePosition
+        };
+        _ = Ui.HandleEvent(inputEvent);
+    }
+
+    private static int ClickAfterAFrame(
+        int count,
+        in UiWindowOptions options,
+        Vector2 position)
+    {
+        _ = Move(position);
+        _ = ShowButtons(count, options);
+        Click(position);
+        return ShowButtons(count, options);
+    }
+
+    private static int ShowButtons(int count, in UiWindowOptions options)
+    {
+        Ui.BeginFrame(Size, Size, 1);
+        Assert.True(Ui.BeginWindow("Buttons"u8, options));
+        var clicked = -1;
+        for (var i = 0; i < count; i++)
+        {
+            Ui.PushId(i);
+            if (Ui.Button("Go"u8))
+            {
+                clicked = i;
+            }
+
+            Ui.PopId();
+        }
+
+        Ui.EndWindow();
+        return clicked;
     }
 
     private static void Click(Vector2 position)

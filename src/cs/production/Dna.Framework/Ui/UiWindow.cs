@@ -11,6 +11,7 @@ internal struct UiWindow
     public Vector2 Size;
     public Vector2 ContentSize;
     public float TitleWidth;
+    public float Scroll;
     public long LastFrame;
     public int Order;
     public int QuadStart;
@@ -18,4 +19,5 @@ internal struct UiWindow
     public bool IsCollapsed;
     public bool IsFitted;
     public bool IsHidden;
+    public bool IsScrolling;
 }
