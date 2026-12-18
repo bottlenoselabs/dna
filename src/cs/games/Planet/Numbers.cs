@@ -113,7 +113,7 @@ internal readonly struct Numbers
         }
     }
 
-    public static void ShowEditor(World world, ref GameClock clock)
+    public static void ShowEditor(ref GameClock clock)
     {
         var editorOptions = new UiWindowOptions
         {
@@ -125,7 +125,7 @@ internal readonly struct Numbers
         }
 
         InGameEditor.ShowTime(ref clock);
-        InGameEditor.ShowWorld(world);
+        InGameEditor.ShowEntities();
         InGameEditor.ShowMemory();
         InGameEditor.End();
     }

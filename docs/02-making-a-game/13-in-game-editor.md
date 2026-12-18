@@ -17,7 +17,7 @@ if (InGameEditor.HandleEvent(inputEvent) || Ui.HandleEvent(inputEvent))
 if (InGameEditor.Begin(options))
 {
     InGameEditor.ShowTime(ref clock);
-    InGameEditor.ShowWorld(world);
+    InGameEditor.ShowEntities();
     InGameEditor.ShowMemory();
     InGameEditor.End();
 }
@@ -49,7 +49,7 @@ if (Ui.CollapsingHeader("Cheats"u8))
 | Section | What it shows |
 |---|---|
 | `ShowTime(ref clock)` | The [clock](03-time.md)'s steps and game time. Paused pauses it, Step pauses it and adds one step, and Slower and Faster halve and double its speed, from 1/16 to 256 times real time. Frames go on while it's paused, so the camera and the Ui still move |
-| `ShowWorld(world)` | What's in a [world](12-entities.md#inspecting): its systems, singletons, tables and entities |
+| `ShowEntities()` | Every [world](12-entities.md#inspecting) that's alive, in the order they were made, each under its own header with its systems, singletons, tables and entities |
 | `ShowMemory()` | How much of the [memory](01-game.md) the game uses, each budget's use, limit and peak, and how many times it went over, and under Allocators, each allocator's use, peak and how many blocks it's lending. A count of blocks that only grows is a leak |
 
 The Planet opens the editor with F1.

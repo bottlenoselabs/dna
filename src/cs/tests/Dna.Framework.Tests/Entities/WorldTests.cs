@@ -576,6 +576,40 @@ public sealed unsafe class WorldTests : IDisposable
         Assert.Contains(LogMessages.Messages, static message => message.Contains("while its systems ran", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void TheWorldListHasEachLiveWorldInTheOrderTheyWereMade()
+    {
+        var first = World.Create("Listed first"u8);
+        var second = World.Create("Listed second"u8);
+
+        var listed = GetListedNames();
+        var firstIndex = listed.IndexOf("Listed first");
+        Assert.True(firstIndex >= 0);
+        Assert.True(listed.IndexOf("Listed second") > firstIndex);
+
+        first.Destroy();
+        listed = GetListedNames();
+        Assert.DoesNotContain("Listed first", listed);
+        Assert.Contains("Listed second", listed);
+
+        second.Destroy();
+        Assert.DoesNotContain("Listed second", GetListedNames());
+    }
+
+    private static List<string> GetListedNames()
+    {
+        var worlds = new World[1024];
+        var count = WorldList.Read(worlds);
+        var names = new List<string>();
+        for (var i = 0; i < count; i++)
+        {
+            var name = worlds[i].Name;
+            names.Add(System.Text.Encoding.UTF8.GetString(name.AsUtf8()));
+        }
+
+        return names;
+    }
+
     private static List<int> GetSpeeds(EntityQuery query)
     {
         var speeds = new List<int>();

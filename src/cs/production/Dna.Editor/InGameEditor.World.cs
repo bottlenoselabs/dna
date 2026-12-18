@@ -6,18 +6,51 @@ namespace bottlenoselabs.Dna.Editor;
 public static partial class InGameEditor
 {
     private const int EntitiesPerPage = 4;
+    private const int MaximumWorldCount = 16;
 
-    private static int _firstEntity;
+    private static MemoryBlock _firstEntities;
+    private static MemoryBlock _worlds;
 
-    public static void ShowWorld(World world)
+    public static void ShowEntities()
     {
-        if (!_text.IsAlive || !world.IsAlive)
+        if (!_text.IsAlive || !Ui.CollapsingHeader("Entities"u8))
+        {
+            return;
+        }
+
+        Ui.Indent();
+        var worlds = _worlds.AsSpan<World>();
+        var count = WorldList.Read(worlds);
+        if (count == 0)
+        {
+            Ui.Text("No worlds"u8);
+        }
+
+        for (var i = 0; i < count; i++)
+        {
+            Ui.PushId(i);
+            ShowWorld(worlds[i], ref _firstEntities.AsSpan<int>()[i]);
+            Ui.PopId();
+        }
+
+        var hidden = WorldList.Count - count;
+        if (hidden > 0)
+        {
+            Ui.Text("and {0} more worlds"u8, hidden);
+        }
+
+        Ui.Unindent();
+    }
+
+    private static void ShowWorld(World world, ref int firstEntity)
+    {
+        if (!world.IsAlive)
         {
             return;
         }
 
         _label.Clear();
-        _ = _label.AppendFormat("World {0}"u8, world.Name);
+        _ = _label.AppendFormat("World: {0}"u8, world.Name);
         if (!Ui.CollapsingHeader(_label.AsUtf8()))
         {
             return;
@@ -49,7 +82,7 @@ public static partial class InGameEditor
         if (Ui.CollapsingHeader("Entities"u8))
         {
             Ui.Indent();
-            ShowEntities(world);
+            ShowWorldEntities(world, ref firstEntity);
             Ui.Unindent();
         }
 
@@ -156,7 +189,7 @@ public static partial class InGameEditor
         return false;
     }
 
-    private static void ShowEntities(World world)
+    private static void ShowWorldEntities(World world, ref int firstEntity)
     {
         var count = world.Count;
         if (count == 0)
@@ -165,23 +198,23 @@ public static partial class InGameEditor
             return;
         }
 
-        _firstEntity = Math.Clamp(_firstEntity, 0, Math.Max(count - 1, 0) / EntitiesPerPage * EntitiesPerPage);
+        firstEntity = Math.Clamp(firstEntity, 0, Math.Max(count - 1, 0) / EntitiesPerPage * EntitiesPerPage);
         if (Ui.Button("Previous"u8))
         {
-            _firstEntity = Math.Max(_firstEntity - EntitiesPerPage, 0);
+            firstEntity = Math.Max(firstEntity - EntitiesPerPage, 0);
         }
 
         Ui.SameLine();
-        if (Ui.Button("Next"u8) && _firstEntity + EntitiesPerPage < count)
+        if (Ui.Button("Next"u8) && firstEntity + EntitiesPerPage < count)
         {
-            _firstEntity += EntitiesPerPage;
+            firstEntity += EntitiesPerPage;
         }
 
         Ui.SameLine();
         Ui.Text(
             "{0} to {1} of {2}"u8,
-            count == 0 ? 0 : _firstEntity + 1,
-            Math.Min(_firstEntity + EntitiesPerPage, count),
+            count == 0 ? 0 : firstEntity + 1,
+            Math.Min(firstEntity + EntitiesPerPage, count),
             count);
 
         var skipped = 0;
@@ -190,13 +223,13 @@ public static partial class InGameEditor
         {
             var table = world.GetTable(i);
             var entities = table.GetEntities();
-            if (skipped + entities.Length <= _firstEntity)
+            if (skipped + entities.Length <= firstEntity)
             {
                 skipped += entities.Length;
                 continue;
             }
 
-            for (var row = _firstEntity - skipped; row < entities.Length && shown < EntitiesPerPage; row++)
+            for (var row = firstEntity - skipped; row < entities.Length && shown < EntitiesPerPage; row++)
             {
                 ShowEntity(
                     world,
@@ -206,7 +239,7 @@ public static partial class InGameEditor
                 shown++;
             }
 
-            skipped = _firstEntity;
+            skipped = firstEntity;
         }
     }
 

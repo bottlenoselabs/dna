@@ -24,11 +24,15 @@ public static partial class InGameEditor
         _text = StringFixed.Create(Memory.Allocator, TextCapacity);
         _label = StringFixed.Create(Memory.Allocator, LabelCapacity);
         _allocators = Memory.Allocator.Allocate<MemoryAllocatorStatistics>(MaximumAllocatorCount);
-        if (!_text.IsAlive || !_label.IsAlive || _allocators.IsEmpty)
+        _worlds = Memory.Allocator.Allocate<World>(MaximumWorldCount);
+        _firstEntities = Memory.Allocator.Allocate<int>(MaximumWorldCount);
+        if (!_text.IsAlive || !_label.IsAlive || _allocators.IsEmpty || _worlds.IsEmpty || _firstEntities.IsEmpty)
         {
             Shutdown();
             return new Error(ErrorCode.OutOfMemory, "There's no memory left for the in-game editor."u8);
         }
+
+        _firstEntities.AsSpan<int>().Clear();
 
         return Result.Success;
     }
@@ -41,8 +45,11 @@ public static partial class InGameEditor
         _label = default;
         Memory.Allocator.Free(_allocators);
         _allocators = default;
+        Memory.Allocator.Free(_worlds);
+        _worlds = default;
+        Memory.Allocator.Free(_firstEntities);
+        _firstEntities = default;
         _isShown = false;
-        _firstEntity = 0;
     }
 
     public static bool HandleEvent(in InputEvent inputEvent)

@@ -103,7 +103,7 @@ internal struct PlanetGame : IGame
                     history,
                     screenWidth,
                     ref view);
-                Numbers.ShowEditor(planet.World, ref clock);
+                Numbers.ShowEditor(ref clock);
                 picture.Draw(
                     frame.Commands,
                     renderTarget,
