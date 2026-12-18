@@ -24,6 +24,5 @@
     <Project Path="tests/Dna.Analyzers.Tests/Dna.Analyzers.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Generators.Tests/Dna.Framework.Generators.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Tests/Dna.Framework.Tests.csproj" />
-    <Project Path="tests/Games.Planet.Tests/Games.Planet.Tests.csproj" />
   </Folder>
 </Solution>

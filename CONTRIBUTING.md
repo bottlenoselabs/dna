@@ -59,6 +59,8 @@ From `src/cs`, cook the assets first, because the tests read cooked shaders. Coo
 dotnet run --project tools/Assetyard -- cook
 ```
 
+The examples and the Planet game have no tests: they show what DNA needs, and they're checked by playing them, as [below](#on-a-mac), and by CI's play test.
+
 While you work, run only the tests for what you change: one test project, or some of its classes:
 
 ```bash

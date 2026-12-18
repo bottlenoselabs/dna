@@ -74,16 +74,6 @@ internal static class Layers
         };
     }
 
-    public static float GetWattsToSpace(
-        in LayerTemperatures layers,
-        float surfaceTemperature,
-        float fractionAbsorbed)
-    {
-        var letThrough = 1 - fractionAbsorbed;
-        var upIntoUpper = (letThrough * GetWattsGivenOff(surfaceTemperature)) + (fractionAbsorbed * GetWattsGivenOff(layers.Lower));
-        return (letThrough * upIntoUpper) + (fractionAbsorbed * GetWattsGivenOff(layers.Upper));
-    }
-
     public static float Exchange(
         ref LayerTemperatures layers,
         float surfaceTemperature,
