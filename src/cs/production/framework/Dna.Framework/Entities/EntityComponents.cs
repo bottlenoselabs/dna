@@ -10,23 +10,37 @@ public static class EntityComponents
     private const int TagSize = 1;
     private const int RelationshipCode = -1;
 
-    private static EntityComponentSizes _sizes;
-    private static EntityMask _dataMask;
-    private static EntityMask _relationshipMask;
-    private static int _count;
+    private static EntityComponentsState* _state;
 
-    public static int Count => Volatile.Read(ref _count);
+    public static int Count => Volatile.Read(ref State.Count);
 
-    internal static ref readonly EntityMask DataMask => ref _dataMask;
+    internal static ref readonly EntityMask DataMask => ref State.DataMask;
 
-    internal static ref readonly EntityMask RelationshipMask => ref _relationshipMask;
+    internal static ref readonly EntityMask RelationshipMask => ref State.RelationshipMask;
+
+    private static ref EntityComponentsState State
+    {
+        get
+        {
+            unsafe
+            {
+                if (_state == null)
+                {
+                    _state = Memory.GetPluginState<EntityComponentsState>("EntityComponents"u8, out _);
+                }
+
+                return ref *_state;
+            }
+        }
+    }
 
     internal static int Add()
     {
-        var index = Interlocked.Increment(ref _count) - 1;
+        ref var state = ref State;
+        var index = Interlocked.Increment(ref state.Count) - 1;
         if (index >= World.MaximumComponentCount)
         {
-            _ = Interlocked.Decrement(ref _count);
+            _ = Interlocked.Decrement(ref state.Count);
             Checks.Fail("There can be at most {0} kinds of components and tags, and one more was used."u8, World.MaximumComponentCount);
             return -1;
         }
@@ -36,18 +50,18 @@ public static class EntityComponents
 
     internal static int GetSize(int index)
     {
-        var encodedSize = _sizes[index];
+        var encodedSize = State.Sizes[index];
         return encodedSize == RelationshipCode ? sizeof(Entity) : encodedSize - 1;
     }
 
     public static bool IsRelationship(int index)
     {
-        return index >= 0 && index < World.MaximumComponentCount && _sizes[index] == RelationshipCode;
+        return index >= 0 && index < World.MaximumComponentCount && State.Sizes[index] == RelationshipCode;
     }
 
     public static bool IsTag(int index)
     {
-        return index >= 0 && index < World.MaximumComponentCount && _sizes[index] == TagSize;
+        return index >= 0 && index < World.MaximumComponentCount && State.Sizes[index] == TagSize;
     }
 
     internal static bool CheckData(
@@ -72,22 +86,23 @@ public static class EntityComponents
         int encodedSize,
         ReadOnlySpan<byte> mismatch)
     {
+        ref var state = ref State;
         if (index < 0)
         {
             return false;
         }
 
-        var found = Interlocked.CompareExchange(ref _sizes[index], encodedSize, Unknown);
+        var found = Interlocked.CompareExchange(ref state.Sizes[index], encodedSize, Unknown);
         if (found == Unknown)
         {
             if (encodedSize == RelationshipCode)
             {
-                _relationshipMask.AddAtomically(index);
+                state.RelationshipMask.AddAtomically(index);
             }
 
             if (encodedSize != TagSize)
             {
-                _dataMask.AddAtomically(index);
+                state.DataMask.AddAtomically(index);
             }
 
             return true;

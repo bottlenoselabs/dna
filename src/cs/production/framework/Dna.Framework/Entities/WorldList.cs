@@ -6,38 +6,53 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public static class WorldList
 {
-    private static MemoryLock _lock;
-    private static WorldState* _first;
-    private static WorldState* _last;
-    private static int _count;
+    private static WorldListState* _state;
 
-    public static int Count => Volatile.Read(ref _count);
+    public static int Count => Volatile.Read(ref State.Count);
+
+    private static ref WorldListState State
+    {
+        get
+        {
+            unsafe
+            {
+                if (_state == null)
+                {
+                    _state = Memory.GetPluginState<WorldListState>("WorldList"u8, out _);
+                }
+
+                return ref *_state;
+            }
+        }
+    }
 
     internal static void Add(WorldState* world)
     {
-        _lock.Enter();
+        ref var state = ref State;
+        state.Lock.Enter();
         unsafe
         {
-            world->Previous = _last;
+            world->Previous = state.Last;
             world->Next = null;
-            if (_last != null)
+            if (state.Last != null)
             {
-                _last->Next = world;
+                state.Last->Next = world;
             }
             else
             {
-                _first = world;
+                state.First = world;
             }
         }
 
-        _last = world;
-        _count++;
-        _lock.Exit();
+        state.Last = world;
+        state.Count++;
+        state.Lock.Exit();
     }
 
     internal static void Remove(WorldState* world)
     {
-        _lock.Enter();
+        ref var state = ref State;
+        state.Lock.Enter();
         unsafe
         {
             if (world->Previous != null)
@@ -46,7 +61,7 @@ public static class WorldList
             }
             else
             {
-                _first = world->Next;
+                state.First = world->Next;
             }
 
             if (world->Next != null)
@@ -55,30 +70,31 @@ public static class WorldList
             }
             else
             {
-                _last = world->Previous;
+                state.Last = world->Previous;
             }
 
             world->Previous = null;
             world->Next = null;
         }
 
-        _count--;
-        _lock.Exit();
+        state.Count--;
+        state.Lock.Exit();
     }
 
     public static int Read(Span<World> destination)
     {
-        _lock.Enter();
+        ref var state = ref State;
+        state.Lock.Enter();
         var count = 0;
         unsafe
         {
-            for (var world = _first; world != null && count < destination.Length; world = world->Next)
+            for (var world = state.First; world != null && count < destination.Length; world = world->Next)
             {
                 destination[count++] = new World(world->Allocator, world);
             }
         }
 
-        _lock.Exit();
+        state.Lock.Exit();
         return count;
     }
 }

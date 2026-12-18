@@ -71,6 +71,16 @@ public sealed unsafe class MemoryPluginRegistryTests
         Assert.Equal(sizeof(UiState), FindStateSizeBytes("Ui"u8));
     }
 
+    [Fact]
+    public void TheWorldsAndTheComponentsKeepTheirStateInThePluginRegistry()
+    {
+        _ = WorldList.Count;
+        _ = EntityComponents.Count;
+
+        Assert.Equal(sizeof(WorldListState), FindStateSizeBytes("WorldList"u8));
+        Assert.Equal(sizeof(EntityComponentsState), FindStateSizeBytes("EntityComponents"u8));
+    }
+
     private static int FindStateSizeBytes(ReadOnlySpan<byte> name)
     {
         var registry = (MemoryPluginRegistry*)Memory.PluginRegistryAddress;
