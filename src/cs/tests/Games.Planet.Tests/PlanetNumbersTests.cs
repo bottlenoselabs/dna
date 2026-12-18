@@ -12,7 +12,6 @@ public sealed class PlanetNumbersTests : IDisposable
     public PlanetNumbersTests()
     {
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
-        Assert.False(Entities.Initialize().IsError);
         _planet = Planet.Create(1);
         _numbers = PlanetNumbers.Create();
     }
@@ -21,7 +20,6 @@ public sealed class PlanetNumbersTests : IDisposable
     {
         _numbers.Destroy();
         _planet.Destroy();
-        Entities.Shutdown();
         Memory.Shutdown();
     }
 

@@ -6,25 +6,38 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public readonly struct EntityTable
 {
+    private readonly WorldState* _world;
     private readonly int _index;
 
-    internal EntityTable(int index)
+    internal EntityTable(WorldState* world, int index)
     {
+        _world = world;
         _index = index;
     }
 
-    public int Count => Entities.GetRowCount(_index);
+    public int Count => World.GetRowCount(_index);
 
-    internal int ColumnCount => Entities.GetColumnCount(_index);
+    internal int ColumnCount => World.GetColumnCount(_index);
+
+    private ref WorldState World
+    {
+        get
+        {
+            unsafe
+            {
+                return ref *_world;
+            }
+        }
+    }
 
     public ReadOnlySpan<Entity> GetEntities()
     {
-        return Entities.GetEntitiesOfTable(_index);
+        return World.GetEntitiesOfTable(_index);
     }
 
     public Span<T> GetSpan<T>(EntityComponent<T> component)
         where T : unmanaged
     {
-        return Entities.GetColumnOfTable(_index, component);
+        return World.GetColumnOfTable(_index, component);
     }
 }

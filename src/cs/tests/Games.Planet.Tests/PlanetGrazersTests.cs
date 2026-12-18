@@ -12,12 +12,10 @@ public sealed class PlanetGrazersTests : IDisposable
     {
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
         Assert.False(Jobs.Initialize().IsError);
-        Assert.False(Entities.Initialize().IsError);
     }
 
     public void Dispose()
     {
-        Entities.Shutdown();
         Jobs.Shutdown();
         Memory.Shutdown();
     }
@@ -136,7 +134,7 @@ public sealed class PlanetGrazersTests : IDisposable
     }
 
     [Fact]
-    public void DestroyingAPlanetDestroysItsGrazers()
+    public void DestroyingAPlanetDestroysTheWorldOfItsGrazers()
     {
         var planet = Planet.Create(1);
         while (!planet.HaveGrazersArrived)
@@ -144,10 +142,11 @@ public sealed class PlanetGrazersTests : IDisposable
             StepADay(ref planet);
         }
 
-        Assert.Equal(planet.GrazerCount, Entities.Count);
+        var world = planet.World;
+        Assert.Equal(planet.GrazerCount, world.Count);
         planet.Destroy();
 
-        Assert.Equal(0, Entities.Count);
+        Assert.False(world.IsAlive);
     }
 
     [Fact]

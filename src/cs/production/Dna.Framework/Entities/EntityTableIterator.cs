@@ -6,20 +6,31 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public struct EntityTableIterator
 {
+    private readonly WorldState* _world;
     private readonly EntityQuery _query;
     private int _table;
 
-    internal EntityTableIterator(EntityQuery query)
+    internal EntityTableIterator(WorldState* world, EntityQuery query)
     {
+        _world = world;
         _query = query;
         _table = -1;
     }
 
-    public readonly EntityTable Current => new(_table);
+    public readonly EntityTable Current => new(_world, _table);
 
     public bool MoveNext()
     {
-        _table = Entities.FindTable(_query, _table + 1);
+        if (_world == null)
+        {
+            return false;
+        }
+
+        unsafe
+        {
+            _table = _world->FindTable(_query, _table + 1);
+        }
+
         return _table >= 0;
     }
 }

@@ -5,6 +5,7 @@ namespace bottlenoselabs.Dna.Games.Planet;
 
 internal struct Planet
 {
+    private World _world;
     private PlanetCells _cells;
     private PlanetPlants _plants;
     private PlanetClimate _climate;
@@ -35,18 +36,22 @@ internal struct Planet
         PlanetTerrain.Fill(heights, seed);
         var cells = PlanetCells.Create();
         var plants = PlanetPlants.CreateCover();
+        var world = World.Create();
         return new Planet
         {
             Heights = heights,
+            _world = world,
             _cells = cells,
             _plants = new PlanetPlants(heights, cells, plants),
             _climate = new PlanetClimate(heights, cells, plants),
             _air = new PlanetAir(heights, cells),
-            _grazers = new PlanetGrazers(heights, cells),
+            _grazers = new PlanetGrazers(world, heights, cells),
             _totals = MeasureFirst(heights, cells),
             _carbon = PlanetAir.FirstCarbon
         };
     }
+
+    public readonly World World => _world;
 
     public readonly long StepCount => _climate.StepCount;
 
@@ -201,6 +206,7 @@ internal struct Planet
     public void Destroy()
     {
         _grazers.Destroy();
+        _world.Destroy();
         _air.Destroy();
         _climate.Destroy();
         _plants.Destroy();

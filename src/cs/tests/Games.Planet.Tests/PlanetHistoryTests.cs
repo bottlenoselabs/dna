@@ -12,14 +12,12 @@ public sealed class PlanetHistoryTests : IDisposable
     {
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
         Assert.False(Jobs.Initialize().IsError);
-        Assert.False(Entities.Initialize().IsError);
         _history = PlanetHistory.Create();
     }
 
     public void Dispose()
     {
         _history.Destroy();
-        Entities.Shutdown();
         Jobs.Shutdown();
         Memory.Shutdown();
     }
