@@ -11,10 +11,12 @@ public sealed class PlanetTests : IDisposable
     {
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
         Assert.False(Jobs.Initialize().IsError);
+        Assert.False(Entities.Initialize().IsError);
     }
 
     public void Dispose()
     {
+        Entities.Shutdown();
         Jobs.Shutdown();
         Memory.Shutdown();
     }
@@ -150,6 +152,8 @@ public sealed class PlanetTests : IDisposable
         Assert.Equal(expected.FractionOfLandWithPlants, actual.FractionOfLandWithPlants);
         Assert.Equal(expected.CarbonOfCells.ToArray(), actual.CarbonOfCells.ToArray());
         Assert.Equal(expected.CarbonInAir, actual.CarbonInAir);
+        Assert.Equal(expected.GrazerCount, actual.GrazerCount);
+        Assert.Equal(expected.CarbonInGrazers, actual.CarbonInGrazers);
     }
 
     private static void AssertAveragesOfCells(in Planet planet)

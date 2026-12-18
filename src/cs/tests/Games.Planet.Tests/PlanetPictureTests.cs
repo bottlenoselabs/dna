@@ -24,7 +24,7 @@ public sealed class PlanetPictureTests
         const int middleY = OneFrameGame.Height / 2;
         Assert.True(IsSpace(5, OneFrameGame.Height - 5));
         Assert.False(IsSpace(middleX, middleY));
-        const int belowTheWindows = 40;
+        const int belowTheWindows = 100;
         var halfWidth = Enumerable.Range(middleX, middleX).TakeWhile(static x => !IsSpace(x, middleY + belowTheWindows)).Count();
         var halfHeight = Enumerable.Range(middleY, middleY).TakeWhile(static y => !IsSpace(middleX, y)).Count();
         var halfWidthOfCircle = MathF.Sqrt((halfHeight * halfHeight) - (belowTheWindows * belowTheWindows));
@@ -108,6 +108,32 @@ public sealed class PlanetPictureTests
         Assert.SkipWhen(GpuDevice.Api == GpuApi.None, "Built without a GPU, so the planet ran but wasn't drawn.");
         Assert.Equal(0, arrowPixelsWithout);
         Assert.True(arrowPixelsWith > 500, $"{arrowPixelsWith} arrow pixels.");
+    }
+
+    [Fact]
+    public void GrazersAreDrawnWhenShown()
+    {
+        InitializeGpuOrSkip();
+        var gameOptions = new GameOptions
+        {
+            HasWindow = false,
+            Width = OneFrameGame.Width,
+            Height = OneFrameGame.Height
+        };
+
+        OneFrameGame.DaysBeforeTheFrame = 150;
+        var withoutGrazers = Game.Run<OneFrameGame>(gameOptions);
+        var pixelsWithout = OneFrameGame.Pixels.ToArray();
+        OneFrameGame.AreGrazersShown = true;
+        var withGrazers = Game.Run<OneFrameGame>(gameOptions);
+        OneFrameGame.AreGrazersShown = false;
+        OneFrameGame.DaysBeforeTheFrame = 3;
+
+        Assert.Equal(0, withoutGrazers);
+        Assert.Equal(0, withGrazers);
+        Assert.SkipWhen(GpuDevice.Api == GpuApi.None, "Built without a GPU, so the planet ran but wasn't drawn.");
+        var changed = Enumerable.Range(0, OneFrameGame.Width * OneFrameGame.Height).Count(pixel => pixelsWithout[pixel * 4] != OneFrameGame.Pixels[pixel * 4]);
+        Assert.True(changed > 300, $"{changed} pixels changed.");
     }
 
     [Fact]

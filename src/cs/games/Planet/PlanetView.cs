@@ -8,12 +8,14 @@ internal struct PlanetView
     public bool IsTemperatureShown;
     public bool AreCloudsShown;
     public bool IsWindShown;
+    public bool AreGrazersShown;
 
     public static PlanetView CreateDefault()
     {
         return new PlanetView
         {
-            AreCloudsShown = true
+            AreCloudsShown = true,
+            AreGrazersShown = true
         };
     }
 
@@ -34,6 +36,9 @@ internal struct PlanetView
                 break;
             case Key.W:
                 IsWindShown = !IsWindShown;
+                break;
+            case Key.G:
+                AreGrazersShown = !AreGrazersShown;
                 break;
         }
     }

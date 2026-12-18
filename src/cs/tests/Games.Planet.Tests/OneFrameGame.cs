@@ -8,8 +8,6 @@ internal struct OneFrameGame : IGame
     public const int Width = 640;
     public const int Height = 360;
 
-    private const int DaysBeforeTheFrame = 3;
-
     public static byte[] Pixels { get; } = new byte[Width * Height * 4];
 
     public static bool IsTemperatureShown { get; set; }
@@ -17,6 +15,10 @@ internal struct OneFrameGame : IGame
     public static bool AreCloudsShown { get; set; }
 
     public static bool IsWindShown { get; set; }
+
+    public static bool AreGrazersShown { get; set; }
+
+    public static int DaysBeforeTheFrame { get; set; } = 3;
 
     public static float CloudDriftDays { get; set; }
 
@@ -42,7 +44,8 @@ internal struct OneFrameGame : IGame
         {
             IsTemperatureShown = IsTemperatureShown,
             AreCloudsShown = AreCloudsShown,
-            IsWindShown = IsWindShown
+            IsWindShown = IsWindShown,
+            AreGrazersShown = AreGrazersShown
         };
         var cloudDrift = new PlanetCloudDrift(CloudDriftDays);
         history.Record(planet);

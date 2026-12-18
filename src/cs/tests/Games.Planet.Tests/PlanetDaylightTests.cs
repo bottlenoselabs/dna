@@ -13,12 +13,14 @@ public sealed class PlanetDaylightTests : IDisposable
     public PlanetDaylightTests()
     {
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
+        Assert.False(Entities.Initialize().IsError);
         _planet = Planet.Create(1);
     }
 
     public void Dispose()
     {
         _planet.Destroy();
+        Entities.Shutdown();
         Memory.Shutdown();
     }
 

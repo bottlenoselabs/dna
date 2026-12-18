@@ -29,6 +29,7 @@ struct Globe
     float* clouds;
     float* cloudsOfDay;
     float4* winds;
+    float4* grazers;
     float cloudDriftDays;
 };
 
@@ -50,6 +51,12 @@ struct RasterizedCloud
 struct RasterizedArrow
 {
     float4 position : SV_Position;
+};
+
+struct RasterizedGrazer
+{
+    float4 position : SV_Position;
+    nointerpolation float brightness;
 };
 
 static const float pi = 3.14159265358979323846;
@@ -357,4 +364,38 @@ float4 windFragmentMain(RasterizedArrow rasterized) : SV_Target
 {
     const float3 arrow = float3(1.0, 0.3, 0.0);
     return float4(arrow, 1);
+}
+
+[shader("vertex")]
+RasterizedGrazer grazersVertexMain(uint vertexIndex : SV_VertexID)
+{
+    const uint verticesPerGrazer = 6;
+    const float lowestLand = 1.004;
+    const float landHeight = 0.09;
+    const float aboveGround = 0.002;
+    const float halfWidth = 0.005;
+    const float2 cornerOffsets[4] = { float2(-1, -1), float2(1, -1), float2(1, 1), float2(-1, 1) };
+
+    uint grazerIndex = vertexIndex / verticesPerGrazer;
+    uint corner = quadCorners[vertexIndex % verticesPerGrazer];
+    float4 grazer = globe.grazers[grazerIndex];
+    float3 up = grazer.xyz;
+    float height = lowestLand + grazer.w * landHeight + aboveGround;
+    float3 notUp = abs(up.y) < 0.9 ? float3(0, 1, 0) : float3(1, 0, 0);
+    float3 across = normalize(cross(up, notUp));
+    float3 along = cross(up, across);
+    float2 offset = cornerOffsets[corner] * halfWidth;
+    float3 position = up * height + across * offset.x + along * offset.y;
+
+    RasterizedGrazer rasterized;
+    rasterized.position = mul(globe.worldToScreen, float4(position, 1));
+    rasterized.brightness = getBrightness(up, up, 1);
+    return rasterized;
+}
+
+[shader("fragment")]
+float4 grazersFragmentMain(RasterizedGrazer rasterized) : SV_Target
+{
+    const float3 grazer = float3(0.95, 0.85, 0.6);
+    return float4(grazer * rasterized.brightness, 1);
 }

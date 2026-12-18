@@ -15,6 +15,8 @@ internal readonly struct PlanetHistory
 
     public DequeFixed<float> PercentsOfLandWithPlants { get; private init; }
 
+    public DequeFixed<float> Grazers { get; private init; }
+
     public DequeFixed<float> PercentsOfCarbonDioxide { get; private init; }
 
     public DequeFixed<float> PercentsOfOxygen { get; private init; }
@@ -27,6 +29,7 @@ internal readonly struct PlanetHistory
             PercentsOfIce = DequeFixed.Create<float>(Memory.Allocator, DayCount),
             PercentsOfClouds = DequeFixed.Create<float>(Memory.Allocator, DayCount),
             PercentsOfLandWithPlants = DequeFixed.Create<float>(Memory.Allocator, DayCount),
+            Grazers = DequeFixed.Create<float>(Memory.Allocator, DayCount),
             PercentsOfCarbonDioxide = DequeFixed.Create<float>(Memory.Allocator, DayCount),
             PercentsOfOxygen = DequeFixed.Create<float>(Memory.Allocator, DayCount)
         };
@@ -41,6 +44,7 @@ internal readonly struct PlanetHistory
                 planet.FractionOfIce * 100,
                 planet.FractionOfClouds * 100,
                 planet.FractionOfLandWithPlants * 100,
+                planet.GrazerCount,
                 planet.FractionOfCarbonDioxide * 100,
                 planet.FractionOfOxygen * 100);
         }
@@ -51,6 +55,7 @@ internal readonly struct PlanetHistory
         float percentOfIce,
         float percentOfClouds,
         float percentOfLandWithPlants,
+        float grazers,
         float percentOfCarbonDioxide,
         float percentOfOxygen)
     {
@@ -60,6 +65,7 @@ internal readonly struct PlanetHistory
             _ = PercentsOfIce.PopFront();
             _ = PercentsOfClouds.PopFront();
             _ = PercentsOfLandWithPlants.PopFront();
+            _ = Grazers.PopFront();
             _ = PercentsOfCarbonDioxide.PopFront();
             _ = PercentsOfOxygen.PopFront();
         }
@@ -68,6 +74,7 @@ internal readonly struct PlanetHistory
         _ = PercentsOfIce.PushBack(percentOfIce);
         _ = PercentsOfClouds.PushBack(percentOfClouds);
         _ = PercentsOfLandWithPlants.PushBack(percentOfLandWithPlants);
+        _ = Grazers.PushBack(grazers);
         _ = PercentsOfCarbonDioxide.PushBack(percentOfCarbonDioxide);
         _ = PercentsOfOxygen.PushBack(percentOfOxygen);
     }
@@ -76,6 +83,7 @@ internal readonly struct PlanetHistory
     {
         PercentsOfOxygen.Destroy();
         PercentsOfCarbonDioxide.Destroy();
+        Grazers.Destroy();
         PercentsOfLandWithPlants.Destroy();
         PercentsOfClouds.Destroy();
         PercentsOfIce.Destroy();

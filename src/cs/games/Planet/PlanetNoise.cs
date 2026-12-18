@@ -40,7 +40,12 @@ internal static class PlanetNoise
         return (float)mixed / uint.MaxValue;
     }
 
-    private static uint Mix(uint value)
+    public static float GetFraction(uint value)
+    {
+        return (value >> 8) / (float)(1 << 24);
+    }
+
+    public static uint Mix(uint value)
     {
         var mixed = (value + 0x9E3779B9) * 0x85EBCA6B;
         mixed = (mixed ^ (mixed >> 15)) * 0xC2B2AE35;

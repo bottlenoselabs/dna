@@ -14,6 +14,7 @@ public sealed class PlanetAirTests : IDisposable
     {
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
         Assert.False(Jobs.Initialize().IsError);
+        Assert.False(Entities.Initialize().IsError);
         _heights = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
         PlanetTerrain.Fill(_heights, 1);
         _cells = PlanetCells.Create();
@@ -25,6 +26,7 @@ public sealed class PlanetAirTests : IDisposable
         _air.Destroy();
         _cells.Destroy();
         _heights.Destroy();
+        Entities.Shutdown();
         Jobs.Shutdown();
         Memory.Shutdown();
     }

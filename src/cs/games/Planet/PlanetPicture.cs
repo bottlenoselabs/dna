@@ -9,6 +9,8 @@ internal struct PlanetPicture
     private const int VerticesPerTile = 30;
     private const int VerticesPerCloud = 6;
     private const int VerticesPerArrow = 9;
+    private const int VerticesPerGrazer = 6;
+    private const int MostGrazersDrawn = 16384;
     private const int CellsBetweenArrows = 4;
     private const int ArrowCount = PlanetGrid.CellCount / (CellsBetweenArrows * CellsBetweenArrows);
     private const long GlobeSize = 256;
@@ -19,9 +21,10 @@ internal struct PlanetPicture
     private const long NeighborsOffset = HeightsOffset + CellNumbersSize;
     private const long NeighborsSize = PlanetGrid.CellCount * 16L;
     private const long WindsSize = PlanetGrid.CellCount * 16L;
+    private const long GrazersSize = MostGrazersDrawn * 16L;
     private const long IceOffset = NeighborsOffset + NeighborsSize;
     private const long CellNumbersPerFrame = 6;
-    private const long FrameSize = (CellNumbersPerFrame * CellNumbersSize) + WindsSize;
+    private const long FrameSize = (CellNumbersPerFrame * CellNumbersSize) + WindsSize + GrazersSize;
     private const long HeapSize = IceOffset + (FramesInFlight * FrameSize);
 
 
@@ -31,6 +34,7 @@ internal struct PlanetPicture
     private GpuRenderPipeline _pipeline;
     private GpuRenderPipeline _cloudsPipeline;
     private GpuRenderPipeline _windPipeline;
+    private GpuRenderPipeline _grazersPipeline;
     private DepthTexture _depthTexture;
     private long _drawCount;
 
@@ -93,18 +97,39 @@ internal struct PlanetPicture
             IsDepthWritten = true
         };
         var windPipelineResult = GpuDevice.CreateRenderPipeline(windPipelineOptions);
-        shader.Destroy();
         if (windPipelineResult.IsError)
         {
+            shader.Destroy();
             cloudsPipelineResult.Value.Destroy();
             pipelineResult.Value.Destroy();
             heap.Destroy();
             return windPipelineResult.Error;
         }
 
+        var grazersPipelineOptions = new GpuRenderPipelineOptions
+        {
+            Shader = shader,
+            VertexEntryPoint = "grazersVertexMain"u8,
+            FragmentEntryPoint = "grazersFragmentMain"u8,
+            ColorFormat = GpuFormat.Bgra8Srgb,
+            DepthCompare = GpuCompare.Greater,
+            IsDepthWritten = true
+        };
+        var grazersPipelineResult = GpuDevice.CreateRenderPipeline(grazersPipelineOptions);
+        shader.Destroy();
+        if (grazersPipelineResult.IsError)
+        {
+            windPipelineResult.Value.Destroy();
+            cloudsPipelineResult.Value.Destroy();
+            pipelineResult.Value.Destroy();
+            heap.Destroy();
+            return grazersPipelineResult.Error;
+        }
+
         var ui = Ui.IsInitialized ? Result.Success : Ui.Initialize(GpuFormat.Bgra8Srgb);
         if (ui.IsError)
         {
+            grazersPipelineResult.Value.Destroy();
             windPipelineResult.Value.Destroy();
             cloudsPipelineResult.Value.Destroy();
             pipelineResult.Value.Destroy();
@@ -117,7 +142,8 @@ internal struct PlanetPicture
             _heap = heap,
             _pipeline = pipelineResult.Value,
             _cloudsPipeline = cloudsPipelineResult.Value,
-            _windPipeline = windPipelineResult.Value
+            _windPipeline = windPipelineResult.Value,
+            _grazersPipeline = grazersPipelineResult.Value
         };
     }
 
@@ -139,6 +165,7 @@ internal struct PlanetPicture
         var cloudsOffset = temperaturesOffset + CellNumbersSize;
         var cloudsOfDayOffset = cloudsOffset + CellNumbersSize;
         var windsOffset = cloudsOfDayOffset + CellNumbersSize;
+        var grazersOffset = windsOffset + WindsSize;
         var isCloudsDrawn = view.AreCloudsShown && !view.IsTemperatureShown;
         _drawCount++;
         planet.Ice.CopyTo(_heap.GetSpan<float>(iceOffset, PlanetGrid.CellCount));
@@ -160,6 +187,7 @@ internal struct PlanetPicture
             WriteWinds(planet.Winds, _heap.GetSpan<Vector4>(windsOffset, PlanetGrid.CellCount));
         }
 
+        var grazerCount = view.AreGrazersShown ? planet.WriteGrazers(_heap.GetSpan<Vector4>(grazersOffset, MostGrazersDrawn)) : 0;
         _heap.Get<Globe>(globeOffset) = new Globe
         {
             WorldToScreen = camera.GetWorldToScreen(renderTarget.Width, renderTarget.Height),
@@ -176,6 +204,7 @@ internal struct PlanetPicture
             Clouds = _heap.GpuAddressAt(cloudsOffset),
             CloudsOfDay = _heap.GpuAddressAt(cloudsOfDayOffset),
             Winds = _heap.GpuAddressAt(windsOffset),
+            Grazers = _heap.GpuAddressAt(grazersOffset),
             CloudDriftDays = cloudDrift.Days
         };
         var renderPass = new GpuRenderPass
@@ -187,6 +216,12 @@ internal struct PlanetPicture
         commands.BeginRenderPass(renderPass);
         commands.BindPipeline(_pipeline);
         commands.Draw(_heap.GpuAddressAt(globeOffset), PlanetGrid.CellCount * VerticesPerTile);
+        if (grazerCount > 0)
+        {
+            commands.BindPipeline(_grazersPipeline);
+            commands.Draw(_heap.GpuAddressAt(globeOffset), grazerCount * VerticesPerGrazer);
+        }
+
         if (isCloudsDrawn)
         {
             commands.BindPipeline(_cloudsPipeline);

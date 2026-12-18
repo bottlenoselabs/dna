@@ -10,10 +10,12 @@ public sealed class PlanetCarbonTests : IDisposable
     {
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
         Assert.False(Jobs.Initialize().IsError);
+        Assert.False(Entities.Initialize().IsError);
     }
 
     public void Dispose()
     {
+        Entities.Shutdown();
         Jobs.Shutdown();
         Memory.Shutdown();
     }
@@ -45,6 +47,7 @@ public sealed class PlanetCarbonTests : IDisposable
         }
 
         var carbonInPlants = planet.CarbonInPlants;
+        var carbonInGrazers = planet.CarbonInGrazers;
         var oxygen = planet.FractionOfOxygen;
         var oxygenInAir = planet.OxygenInAir;
         var carbonInAir = planet.CarbonInAir;
@@ -53,7 +56,7 @@ public sealed class PlanetCarbonTests : IDisposable
 
         Assert.True(carbonInPlants > 0);
         Assert.True(lastCarbonDioxide < PlanetAir.FirstCarbonDioxide - 3);
-        Assert.Equal(PlanetAir.FirstOxygen + carbonInPlants, oxygenInAir);
+        Assert.Equal(PlanetAir.FirstOxygen + carbonInPlants + carbonInGrazers, oxygenInAir);
         Assert.Equal(PlanetAir.FirstOxygen + PlanetAir.FirstCarbon, oxygenInAir + carbonInAir);
         Assert.True(oxygen > 0.016f);
         Assert.True(carbonDioxide.Zip(carbonDioxide.Skip(1)).Take(30).All(static pair => pair.Second <= pair.First));
@@ -73,9 +76,11 @@ public sealed class PlanetCarbonTests : IDisposable
             }
 
             Assert.Equal(carbonInCells, planet.CarbonInPlants);
-            Assert.Equal(PlanetAir.FirstCarbon, planet.CarbonInAir + planet.CarbonInPlants);
+            Assert.Equal(PlanetAir.FirstCarbon, planet.CarbonInAir + planet.CarbonInPlants + planet.CarbonInGrazers);
             Assert.Equal(PlanetAir.FirstCarbon, planet.Carbon);
         }
+
+        Assert.True(planet.GrazerCount > PlanetGrazers.FirstCount, $"{planet.GrazerCount} grazers.");
 
         planet.Destroy();
     }
