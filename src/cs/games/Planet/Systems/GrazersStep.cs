@@ -9,10 +9,6 @@ internal readonly struct GrazersStep : IEntityJob
 
     public ArrayFixed<int> FoodOfEach { get; init; }
 
-    public float FractionOfOxygen { get; init; }
-
-    public int Day { get; init; }
-
     public void Execute(
         in EntityTable table,
         int start,
@@ -21,6 +17,7 @@ internal readonly struct GrazersStep : IEntityJob
         var places = table.GetSpan<Place>();
         var grazers = table.GetSpan<Grazer>();
         ref readonly var surface = ref table.GetSingleton<Surface>();
+        ref readonly var day = ref table.GetSingleton<Day>();
         ReadOnlySpan<float> heights = surface.Heights.AsSpan();
         ReadOnlySpan<float> seaLevelTemperatures = surface.SeaLevelTemperatures.AsSpan();
         ReadOnlySpan<int> foodOfEach = FoodOfEach.AsSpan();
@@ -34,10 +31,10 @@ internal readonly struct GrazersStep : IEntityJob
             grazer.Carbon += grazer.Gained;
             grazer.Days++;
             var temperature = Climate.GetTemperature(seaLevelTemperatures[cell], heights[cell]);
-            grazer.Fate = Grazers.GetFate(grazer, temperature, FractionOfOxygen);
+            grazer.Fate = Grazers.GetFate(grazer, temperature, day.FractionOfOxygen);
             if (grazer.Fate != Fate.Dies)
             {
-                MoveTowardFood(surface, ref place, grazer.Seed, food);
+                MoveTowardFood(surface, ref place, grazer.Seed ^ (uint)day.Number, food);
             }
         }
     }
@@ -48,7 +45,7 @@ internal readonly struct GrazersStep : IEntityJob
         uint seed,
         int food)
     {
-        var random = Noise.Mix(seed ^ (uint)Day);
+        var random = Noise.Mix(seed);
         if (Noise.GetFraction(random) >= Grazers.ChanceToMove)
         {
             return;

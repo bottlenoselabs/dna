@@ -9,6 +9,7 @@ internal struct WorldState
     private const int FirstTableCapacity = 16;
     private const int FirstRowCapacity = 16;
     private const int FirstQueryCapacity = 8;
+    private const int FirstCommandsCapacity = 1024;
 
     public MemoryBlock Header;
 
@@ -17,6 +18,11 @@ internal struct WorldState
     private ArrayDynamic<EntityTableState> _tables;
     private ArrayDynamic<EntityQueryState> _queries;
     private ArrayDynamic<MemoryBlock> _singletons;
+    private ArrayDynamic<SystemState> _systems;
+    private MemoryBlock _commands;
+    private int _commandsLength;
+    private bool _isDeferring;
+    private bool _isProgressing;
     private int _firstFree;
     private int _count;
     private int _unfinishedBatchCount;
@@ -35,11 +41,16 @@ internal struct WorldState
         _tables = ArrayDynamic.Create<EntityTableState>(_allocator, FirstTableCapacity);
         _queries = ArrayDynamic.Create<EntityQueryState>(_allocator, FirstQueryCapacity);
         _singletons = ArrayDynamic.Create<MemoryBlock>(_allocator);
+        _systems = ArrayDynamic.Create<SystemState>(_allocator);
+        _commands = default;
+        _commandsLength = 0;
+        _isDeferring = false;
+        _isProgressing = false;
         _firstFree = 0;
         _count = 0;
         _unfinishedBatchCount = 0;
         var empty = default(EntityMask);
-        return _records.IsAlive && _tables.IsAlive && _queries.IsAlive && _singletons.IsAlive && _records.Add(default) && GetTable(empty) == 0;
+        return _records.IsAlive && _tables.IsAlive && _queries.IsAlive && _singletons.IsAlive && _systems.IsAlive && _records.Add(default) && GetTable(empty) == 0;
     }
 
     public void Destroy()
@@ -49,6 +60,26 @@ internal struct WorldState
             Checks.Fail("A world was destroyed while a job ran on its entities: wait for the job first."u8);
         }
 
+        if (_systems.IsAlive)
+        {
+            foreach (ref readonly var system in _systems.AsSpan())
+            {
+                unsafe
+                {
+                    system.Destroy((nint)system.Data.Address);
+                }
+
+                _allocator.Free(system.Data);
+            }
+        }
+
+        _systems.Destroy();
+        _systems = default;
+        _allocator.Free(_commands);
+        _commands = default;
+        _commandsLength = 0;
+        _isDeferring = false;
+        _isProgressing = false;
         if (_tables.IsAlive)
         {
             foreach (ref readonly var table in _tables.AsSpan())
@@ -136,7 +167,18 @@ internal struct WorldState
 
     public void DestroyEntity(Entity entity)
     {
-        if (!Contains(entity) || !CanChange())
+        if (!Contains(entity))
+        {
+            return;
+        }
+
+        if (_isDeferring)
+        {
+            Defer(EntityCommandKind.Destroy, entity, -1, default);
+            return;
+        }
+
+        if (!CanChange())
         {
             return;
         }
@@ -175,9 +217,22 @@ internal struct WorldState
             return;
         }
 
-        if (!HasIndex(entity, index) && (!CanChange() || !MoveWith(entity, index)))
+        if (!HasIndex(entity, index))
         {
-            return;
+            if (_isDeferring)
+            {
+                unsafe
+                {
+                    Defer(EntityCommandKind.Set, entity, index, MemoryMarshal.AsBytes(new ReadOnlySpan<T>(in value)));
+                }
+
+                return;
+            }
+
+            if (!CanChange() || !MoveWith(entity, index))
+            {
+                return;
+            }
         }
 
         Get<T>(entity) = value;
@@ -187,24 +242,42 @@ internal struct WorldState
         where T : unmanaged
     {
         var index = EntityComponentIndex<T>.Value;
-        if (!EntityComponents.CheckTag(index) || !CheckAlive(entity) || HasIndex(entity, index) || !CanChange())
+        if (!EntityComponents.CheckTag(index) || !CheckAlive(entity) || HasIndex(entity, index))
         {
             return;
         }
 
-        _ = MoveWith(entity, index);
+        if (_isDeferring)
+        {
+            Defer(EntityCommandKind.Add, entity, index, default);
+            return;
+        }
+
+        if (CanChange())
+        {
+            _ = MoveWith(entity, index);
+        }
     }
 
     public void Remove<T>(Entity entity)
         where T : unmanaged
     {
         var index = EntityComponentIndex<T>.Value;
-        if (!HasIndex(entity, index) || !CanChange())
+        if (!HasIndex(entity, index))
         {
             return;
         }
 
-        _ = MoveWithout(entity, index);
+        if (_isDeferring)
+        {
+            Defer(EntityCommandKind.Remove, entity, index, default);
+            return;
+        }
+
+        if (CanChange())
+        {
+            _ = MoveWithout(entity, index);
+        }
     }
 
     public readonly bool Has<T>(Entity entity)
@@ -288,6 +361,75 @@ internal struct WorldState
         _allocator.Free(block);
         block = default;
         return true;
+    }
+
+    public void AddSystem<T>(
+        in T system,
+        SystemPhase phase)
+        where T : unmanaged, ISystem
+    {
+        if (_isProgressing)
+        {
+            Checks.Fail("A system was added to a world while its systems ran."u8);
+            return;
+        }
+
+        var data = _allocator.Allocate(Math.Max(sizeof(T), 1));
+        if (data.IsEmpty)
+        {
+            return;
+        }
+
+        data.GetRef<T>(0) = system;
+        var systems = _systems.AsSpan();
+        var position = systems.Length;
+        while (position > 0 && systems[position - 1].Phase > phase)
+        {
+            position--;
+        }
+
+        var added = new SystemState
+        {
+            Data = data,
+            Phase = phase
+        };
+        unsafe
+        {
+            added.Run = &SystemFunctions<T>.Run;
+            added.Destroy = &SystemFunctions<T>.Destroy;
+        }
+
+        if (!_systems.Insert(position, added))
+        {
+            _allocator.Free(data);
+        }
+    }
+
+    public void Progress(World world)
+    {
+        if (_isProgressing)
+        {
+            Checks.Fail("A world's systems were run while they ran."u8);
+            return;
+        }
+
+        _isProgressing = true;
+        for (var index = 0; index < _systems.Count; index++)
+        {
+            ref readonly var system = ref _systems[index];
+            var data = (nint)system.Data.Address;
+            _isDeferring = true;
+            unsafe
+            {
+                var run = system.Run;
+                run(data, world);
+            }
+
+            _isDeferring = false;
+            ApplyDeferred();
+        }
+
+        _isProgressing = false;
     }
 
     public int FindQuery(
@@ -483,6 +625,100 @@ internal struct WorldState
         int index)
     {
         return index >= 0 && Contains(entity) && _tables[_records[entity.Slot].Table].Mask.Has(index);
+    }
+
+    private void Defer(
+        EntityCommandKind kind,
+        Entity entity,
+        int component,
+        ReadOnlySpan<byte> value)
+    {
+        var command = new EntityCommand
+        {
+            Entity = entity,
+            Kind = kind,
+            Component = component,
+            Size = value.Length
+        };
+        var needed = _commandsLength + sizeof(EntityCommand) + value.Length;
+        if (needed > _commands.Length)
+        {
+            var grown = _allocator.Reallocate(_commands, Math.Max(needed, Math.Max(_commands.Length * 2, FirstCommandsCapacity)));
+            if (grown.IsEmpty)
+            {
+                Checks.Fail("There's no memory left for a change to an entity while a system runs."u8);
+                return;
+            }
+
+            _commands = grown;
+        }
+
+        var bytes = _commands.Bytes;
+        unsafe
+        {
+            MemoryMarshal.AsBytes(new ReadOnlySpan<EntityCommand>(in command)).CopyTo(bytes[_commandsLength..]);
+        }
+
+        _commandsLength += sizeof(EntityCommand);
+        value.CopyTo(bytes[_commandsLength..]);
+        _commandsLength += value.Length;
+    }
+
+    private void ApplyDeferred()
+    {
+        var offset = 0;
+        while (offset < _commandsLength)
+        {
+            var command = default(EntityCommand);
+            unsafe
+            {
+                _commands.Bytes.Slice(offset, sizeof(EntityCommand)).CopyTo(MemoryMarshal.AsBytes(new Span<EntityCommand>(ref command)));
+            }
+
+            offset += sizeof(EntityCommand);
+            var value = _commands.Bytes.Slice(offset, command.Size);
+            offset += command.Size;
+            if (!Contains(command.Entity) || !CanChange())
+            {
+                continue;
+            }
+
+            var has = command.Component >= 0 && HasIndex(command.Entity, command.Component);
+            switch (command.Kind)
+            {
+                case EntityCommandKind.Set:
+                    SetBytes(command.Entity, command.Component, value);
+                    break;
+                case EntityCommandKind.Add when !has:
+                    _ = MoveWith(command.Entity, command.Component);
+                    break;
+                case EntityCommandKind.Remove when has:
+                    _ = MoveWithout(command.Entity, command.Component);
+                    break;
+                case EntityCommandKind.Destroy:
+                    DestroyEntity(command.Entity);
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        _commandsLength = 0;
+    }
+
+    private void SetBytes(
+        Entity entity,
+        int component,
+        ReadOnlySpan<byte> value)
+    {
+        if (!HasIndex(entity, component) && !MoveWith(entity, component))
+        {
+            return;
+        }
+
+        ref readonly var record = ref _records[entity.Slot];
+        var column = GetColumnBlock(ref _tables[record.Table], component).Bytes;
+        value.CopyTo(column.Slice(record.Row * value.Length, value.Length));
     }
 
     private int CreateQuery(

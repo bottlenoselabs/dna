@@ -11,7 +11,7 @@ public readonly struct World
     private readonly MemoryAllocator _allocator;
     private readonly WorldState* _state;
 
-    private World(MemoryAllocator allocator, WorldState* state)
+    internal World(MemoryAllocator allocator, WorldState* state)
     {
         _allocator = allocator;
         _state = state;
@@ -108,6 +108,19 @@ public readonly struct World
         where T : unmanaged
     {
         return State.RemoveSingleton<T>();
+    }
+
+    public void AddSystem<T>(
+        in T system,
+        SystemPhase phase = SystemPhase.OnUpdate)
+        where T : unmanaged, ISystem
+    {
+        State.AddSystem(system, phase);
+    }
+
+    public void Progress()
+    {
+        State.Progress(this);
     }
 
     public EntityQuery Query()

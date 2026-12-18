@@ -10,7 +10,7 @@ internal struct Planet
     private readonly Plants _plants;
     private Climate _climate;
     private Air _air;
-    private Grazers _grazers;
+    private int _day;
     private Totals _totals;
     private readonly long _carbon;
 
@@ -53,7 +53,7 @@ internal struct Planet
             PlantCover = _plants.Cover
         };
         _world.Set(surfaceOfPlanet);
-        _grazers = new Grazers(_world);
+        Grazers.AddSystems(_world);
     }
 
     public static Planet Create(uint seed)
@@ -79,15 +79,15 @@ internal struct Planet
 
     public readonly long CarbonInPlants => _totals.CarbonInPlants;
 
-    public readonly long CarbonInGrazers => _grazers.Carbon;
+    public readonly long CarbonInGrazers => _world.Get<GrazerTotals>().Carbon;
 
-    public readonly int GrazerCount => _grazers.Count;
+    public readonly int GrazerCount => _world.Get<GrazerTotals>().Count;
 
-    public readonly int HungryGrazerCount => _grazers.HungryCount;
+    public readonly int HungryGrazerCount => _world.Get<GrazerTotals>().HungryCount;
 
-    public readonly bool HaveGrazersArrived => _grazers.HaveArrived;
+    public readonly bool HaveGrazersArrived => _world.Get<GrazerTotals>().HaveArrived;
 
-    public readonly long CarbonInAir => _carbon - _totals.CarbonInPlants - _grazers.Carbon;
+    public readonly long CarbonInAir => _carbon - _totals.CarbonInPlants - CarbonInGrazers;
 
     public readonly long OxygenInAir => Air.FirstOxygen + (Air.FirstCarbon - CarbonInAir);
 
@@ -128,7 +128,7 @@ internal struct Planet
         Span<Vector4> places,
         out int firstHungry)
     {
-        return _grazers.WritePlaces(places, out firstHungry);
+        return Grazers.WritePlaces(_world, places, out firstHungry);
     }
 
     public readonly float GetRainPerDay(int cell)
@@ -157,7 +157,14 @@ internal struct Planet
         if (count == stepsLeftInDay)
         {
             plantsJob.Wait();
-            _grazers.LiveADay(FractionOfOxygen);
+            var day = new Day
+            {
+                Number = _day,
+                FractionOfOxygen = FractionOfOxygen
+            };
+            _world.Set(day);
+            _world.Progress();
+            _day++;
             var measure = CreateMeasure(count);
             _totals = Jobs.ScheduleBatches<Measure, Totals>(measure, Grid.CellCount, Climate.CellsPerBatch).TakeResult();
             _climate.SetCarbonDioxide(CarbonDioxide);
@@ -217,7 +224,6 @@ internal struct Planet
 
     public void Destroy()
     {
-        _grazers.Destroy();
         _world.Destroy();
         _air.Destroy();
         _climate.Destroy();
