@@ -92,6 +92,24 @@ public sealed class PlanetGrazersTests : IDisposable
     }
 
     [Fact]
+    public void SomeGrazersAreHungryAndAreDrawnAfterTheFedOnes()
+    {
+        var planet = Planet.Create(1);
+        for (var day = 0; day < 150; day++)
+        {
+            StepADay(ref planet);
+        }
+
+        var places = new Vector4[planet.GrazerCount];
+        var count = planet.WriteGrazers(places, out var firstHungry);
+
+        Assert.Equal(planet.GrazerCount, count);
+        Assert.InRange(planet.HungryGrazerCount, 1, planet.GrazerCount - 1);
+        Assert.Equal(count - planet.HungryGrazerCount, firstHungry);
+        planet.Destroy();
+    }
+
+    [Fact]
     public void TheWorkersGiveTheSameGrazersAsOneThread()
     {
         const int dayCount = 90;
@@ -153,7 +171,7 @@ public sealed class PlanetGrazersTests : IDisposable
     private static Vector4[] GetPlaces(in Planet planet)
     {
         var places = new Vector4[planet.GrazerCount + 1];
-        var count = planet.WriteGrazers(places);
+        var count = planet.WriteGrazers(places, out _);
         return places[..count];
     }
 

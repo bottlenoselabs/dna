@@ -16,6 +16,7 @@ public static class Entities
     private static ArrayDynamic<EntityRecord> _records;
     private static ArrayDynamic<EntityTableState> _tables;
     private static ArrayDynamic<int> _componentSizes;
+    private static ulong _dataMask;
     private static int _firstFree;
     private static int _count;
     private static int _unfinishedBatchCount;
@@ -43,6 +44,7 @@ public static class Entities
         _records = ArrayDynamic.Create<EntityRecord>(_allocator, FirstRecordCapacity);
         _tables = ArrayDynamic.Create<EntityTableState>(_allocator, FirstTableCapacity);
         _componentSizes = ArrayDynamic.Create<int>(_allocator, MaximumComponentCount);
+        _dataMask = 0;
         _firstFree = 0;
         _count = 0;
         _unfinishedBatchCount = 0;
@@ -75,6 +77,7 @@ public static class Entities
         _records.Destroy();
         _allocator.Destroy();
         _componentSizes = default;
+        _dataMask = 0;
         _tables = default;
         _records = default;
         _allocator = default;
@@ -91,14 +94,25 @@ public static class Entities
             return default;
         }
 
-        if (_componentSizes.Count == MaximumComponentCount)
+        var index = Register(sizeof(T));
+        if (index < 0)
         {
-            Checks.Fail("There can be at most {0} components, and one more was registered."u8, MaximumComponentCount);
             return default;
         }
 
-        _ = _componentSizes.Add(sizeof(T));
-        return new EntityComponent<T>(_componentSizes.Count - 1);
+        _dataMask |= 1UL << index;
+        return new EntityComponent<T>(index);
+    }
+
+    public static EntityTag RegisterTag()
+    {
+        if (!CheckInitialized())
+        {
+            return default;
+        }
+
+        var index = Register(0);
+        return index < 0 ? default : new EntityTag(index);
     }
 
     public static Entity Create()
@@ -194,6 +208,43 @@ public static class Entities
         return IsAlive(entity) && (_tables[_records[entity.Slot].Table].Mask & component.Bit) != 0;
     }
 
+    public static bool Has(
+        Entity entity,
+        EntityTag tag)
+    {
+        return IsAlive(entity) && (_tables[_records[entity.Slot].Table].Mask & tag.Bit) != 0;
+    }
+
+    public static bool Add(
+        Entity entity,
+        EntityTag tag)
+    {
+        if (!IsAlive(entity) || !CheckComponent(tag.Bit))
+        {
+            Checks.Fail("A tag was added to an entity that was destroyed, or isn't one."u8);
+            return false;
+        }
+
+        if (Has(entity, tag) || !CanChange())
+        {
+            return false;
+        }
+
+        return Move(entity, _tables[_records[entity.Slot].Table].Mask | tag.Bit);
+    }
+
+    public static bool Remove(
+        Entity entity,
+        EntityTag tag)
+    {
+        if (!Has(entity, tag) || !CanChange())
+        {
+            return false;
+        }
+
+        return Move(entity, _tables[_records[entity.Slot].Table].Mask & ~tag.Bit);
+    }
+
     public static ref T Get<T>(
         Entity entity,
         EntityComponent<T> component)
@@ -249,6 +300,11 @@ public static class Entities
         where T : unmanaged
     {
         return default(EntityQuery).With(component);
+    }
+
+    public static EntityQuery Query(EntityTag tag)
+    {
+        return default(EntityQuery).With(tag);
     }
 
     public static int CountOf(in EntityQuery query)
@@ -330,6 +386,11 @@ public static class Entities
         return -1;
     }
 
+    internal static int GetColumnCount(int table)
+    {
+        return BitOperations.PopCount(_tables[table].Mask & _dataMask);
+    }
+
     internal static int GetRowCount(int table)
     {
         return _tables[table].Count;
@@ -354,6 +415,18 @@ public static class Entities
         }
 
         return GetColumn<T>(ref found, component.Index);
+    }
+
+    private static int Register(int size)
+    {
+        if (_componentSizes.Count == MaximumComponentCount)
+        {
+            Checks.Fail("There can be at most {0} components and tags, and one more was registered."u8, MaximumComponentCount);
+            return -1;
+        }
+
+        _ = _componentSizes.Add(size);
+        return _componentSizes.Count - 1;
     }
 
     private static Job Join(
@@ -458,7 +531,7 @@ public static class Entities
             }
         }
 
-        var columns = _allocator.Allocate<MemoryBlock>(Math.Max(BitOperations.PopCount(mask), 1));
+        var columns = _allocator.Allocate<MemoryBlock>(Math.Max(BitOperations.PopCount(mask & _dataMask), 1));
         if (columns.IsEmpty)
         {
             return -1;
@@ -507,7 +580,7 @@ public static class Entities
 
         table.EntityBlock = entityBlock;
         var columns = table.Columns.AsSpan<MemoryBlock>();
-        var mask = table.Mask;
+        var mask = table.Mask & _dataMask;
         for (var column = 0; mask != 0; column++)
         {
             var component = BitOperations.TrailingZeroCount(mask);
@@ -538,7 +611,7 @@ public static class Entities
             entities[row] = moved;
             _records[moved.Slot].Row = row;
             var columns = found.Columns.AsSpan<MemoryBlock>();
-            var mask = found.Mask;
+            var mask = found.Mask & _dataMask;
             for (var column = 0; mask != 0; column++)
             {
                 var size = _componentSizes[BitOperations.TrailingZeroCount(mask)];
@@ -571,7 +644,7 @@ public static class Entities
 
         ref var source = ref _tables[from];
         ref var target = ref _tables[to];
-        var shared = source.Mask & target.Mask;
+        var shared = source.Mask & target.Mask & _dataMask;
         while (shared != 0)
         {
             var component = BitOperations.TrailingZeroCount(shared);
@@ -593,7 +666,7 @@ public static class Entities
         ref EntityTableState table,
         int component)
     {
-        var column = BitOperations.PopCount(table.Mask & ((1UL << component) - 1));
+        var column = BitOperations.PopCount(table.Mask & _dataMask & ((1UL << component) - 1));
         return ref table.Columns.GetRef<MemoryBlock>(column);
     }
 

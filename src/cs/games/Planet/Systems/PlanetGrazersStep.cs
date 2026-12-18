@@ -31,7 +31,8 @@ internal readonly struct PlanetGrazersStep : IEntityJob
             ref var place = ref places[row];
             var cell = place.Cell;
             var food = foodOfEach[cell];
-            grazer.Carbon += food - PlanetGrazers.GetBreathed(grazer.Carbon);
+            grazer.Gained = food - PlanetGrazers.GetBreathed(grazer.Carbon);
+            grazer.Carbon += grazer.Gained;
             grazer.Days++;
             var temperature = PlanetClimate.GetTemperature(seaLevelTemperatures[cell], heights[cell]);
             grazer.Fate = PlanetGrazers.GetFate(grazer, temperature, FractionOfOxygen);

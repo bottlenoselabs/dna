@@ -31,6 +31,7 @@ struct Globe
     float4* winds;
     float4* grazers;
     float cloudDriftDays;
+    uint firstHungryGrazer;
 };
 
 struct Rasterized
@@ -57,6 +58,7 @@ struct RasterizedGrazer
 {
     float4 position : SV_Position;
     nointerpolation float brightness;
+    nointerpolation uint isHungry;
 };
 
 static const float pi = 3.14159265358979323846;
@@ -390,12 +392,15 @@ RasterizedGrazer grazersVertexMain(uint vertexIndex : SV_VertexID)
     RasterizedGrazer rasterized;
     rasterized.position = mul(globe.worldToScreen, float4(position, 1));
     rasterized.brightness = getBrightness(up, up, 1);
+    rasterized.isHungry = grazerIndex >= globe.firstHungryGrazer ? 1 : 0;
     return rasterized;
 }
 
 [shader("fragment")]
 float4 grazersFragmentMain(RasterizedGrazer rasterized) : SV_Target
 {
-    const float3 grazer = float3(0.95, 0.85, 0.6);
+    const float3 fed = float3(0.95, 0.85, 0.6);
+    const float3 hungry = float3(0.9, 0.25, 0.15);
+    float3 grazer = rasterized.isHungry != 0 ? hungry : fed;
     return float4(grazer * rasterized.brightness, 1);
 }

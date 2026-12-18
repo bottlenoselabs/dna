@@ -25,6 +25,7 @@ internal struct PlanetGrazers
 
     private readonly EntityComponent<PlanetPlace> _place;
     private readonly EntityComponent<PlanetGrazer> _grazer;
+    private readonly EntityTag _hungry;
     private readonly ArrayFixed<float> _heights;
     private readonly ArrayFixed<float> _shares;
     private readonly ArrayFixed<PlanetNeighbors> _neighbors;
@@ -32,10 +33,13 @@ internal struct PlanetGrazers
     private readonly ArrayFixed<int> _foodOfEach;
     private readonly ArrayDynamic<Entity> _dying;
     private readonly ArrayDynamic<Entity> _parents;
+    private readonly ArrayDynamic<Entity> _becomingHungry;
+    private readonly ArrayDynamic<Entity> _becomingFed;
     private uint _seedCount;
     private int _day;
     private bool _haveArrived;
     private int _count;
+    private int _hungryCount;
     private long _carbon;
 
     public PlanetGrazers(
@@ -44,6 +48,7 @@ internal struct PlanetGrazers
     {
         _place = Entities.RegisterComponent<PlanetPlace>();
         _grazer = Entities.RegisterComponent<PlanetGrazer>();
+        _hungry = Entities.RegisterTag();
         _heights = heights;
         _shares = cells.Shares;
         _neighbors = cells.Neighbors;
@@ -51,9 +56,13 @@ internal struct PlanetGrazers
         _foodOfEach = CreateCellNumbers();
         _dying = ArrayDynamic.Create<Entity>(Memory.Allocator);
         _parents = ArrayDynamic.Create<Entity>(Memory.Allocator);
+        _becomingHungry = ArrayDynamic.Create<Entity>(Memory.Allocator);
+        _becomingFed = ArrayDynamic.Create<Entity>(Memory.Allocator);
     }
 
     public readonly int Count => _count;
+
+    public readonly int HungryCount => _hungryCount;
 
     public readonly long Carbon => _carbon;
 
@@ -104,24 +113,14 @@ internal struct PlanetGrazers
         _day++;
     }
 
-    public readonly int WritePlaces(Span<Vector4> places)
+    public readonly int WritePlaces(
+        Span<Vector4> places,
+        out int firstHungry)
     {
         var count = 0;
-        ReadOnlySpan<float> heights = _heights.AsSpan();
-        foreach (var table in Entities.GetTables(Query))
-        {
-            foreach (ref readonly var place in table.GetSpan(_place))
-            {
-                if (count == places.Length)
-                {
-                    return count;
-                }
-
-                places[count] = new Vector4(place.Direction, heights[place.Cell]);
-                count++;
-            }
-        }
-
+        WritePlaces(Query.Without(_hungry), places, ref count);
+        firstHungry = count;
+        WritePlaces(Query.With(_hungry), places, ref count);
         return count;
     }
 
@@ -144,6 +143,8 @@ internal struct PlanetGrazers
             }
         }
 
+        _becomingFed.Destroy();
+        _becomingHungry.Destroy();
         _parents.Destroy();
         _dying.Destroy();
         _foodOfEach.Destroy();
@@ -214,35 +215,88 @@ internal struct PlanetGrazers
         }
     }
 
+    private readonly void WritePlaces(
+        in EntityQuery query,
+        Span<Vector4> places,
+        ref int count)
+    {
+        ReadOnlySpan<float> heights = _heights.AsSpan();
+        foreach (var table in Entities.GetTables(query))
+        {
+            foreach (ref readonly var place in table.GetSpan(_place))
+            {
+                if (count == places.Length)
+                {
+                    return;
+                }
+
+                places[count] = new Vector4(place.Direction, heights[place.Cell]);
+                count++;
+            }
+        }
+    }
+
     private void ApplyFates()
     {
         _dying.Clear();
         _parents.Clear();
-        foreach (var table in Entities.GetTables(Query))
-        {
-            var entities = table.GetEntities();
-            ReadOnlySpan<PlanetGrazer> grazers = table.GetSpan(_grazer);
-            for (var row = 0; row < entities.Length; row++)
-            {
-                if (grazers[row].Fate == PlanetFate.Dies)
-                {
-                    _ = _dying.Add(entities[row]);
-                }
-                else if (grazers[row].Fate == PlanetFate.HasYoung)
-                {
-                    _ = _parents.Add(entities[row]);
-                }
-            }
-        }
-
+        _becomingHungry.Clear();
+        _becomingFed.Clear();
+        FindFates(Query.Without(_hungry), false);
+        FindFates(Query.With(_hungry), true);
         foreach (var entity in _dying.AsSpan())
         {
             _ = Entities.Destroy(entity);
         }
 
+        foreach (var entity in _becomingHungry.AsSpan())
+        {
+            _ = Entities.Add(entity, _hungry);
+        }
+
+        foreach (var entity in _becomingFed.AsSpan())
+        {
+            _ = Entities.Remove(entity, _hungry);
+        }
+
         foreach (var parent in _parents.AsSpan())
         {
             HaveYoung(parent);
+        }
+    }
+
+    private readonly void FindFates(
+        in EntityQuery query,
+        bool isHungry)
+    {
+        foreach (var table in Entities.GetTables(query))
+        {
+            var entities = table.GetEntities();
+            ReadOnlySpan<PlanetGrazer> grazers = table.GetSpan(_grazer);
+            for (var row = 0; row < entities.Length; row++)
+            {
+                ref readonly var grazer = ref grazers[row];
+                if (grazer.Fate == PlanetFate.Dies)
+                {
+                    _ = _dying.Add(entities[row]);
+                    continue;
+                }
+
+                if (grazer.Fate == PlanetFate.HasYoung)
+                {
+                    _ = _parents.Add(entities[row]);
+                }
+
+                var isHungryToday = grazer.Gained < 0;
+                if (isHungryToday && !isHungry)
+                {
+                    _ = _becomingHungry.Add(entities[row]);
+                }
+                else if (!isHungryToday && isHungry)
+                {
+                    _ = _becomingFed.Add(entities[row]);
+                }
+            }
         }
     }
 
@@ -315,6 +369,7 @@ internal struct PlanetGrazers
     private void Measure()
     {
         _count = 0;
+        _hungryCount = 0;
         _carbon = 0;
         foreach (var table in Entities.GetTables(Query))
         {
@@ -324,5 +379,7 @@ internal struct PlanetGrazers
                 _carbon += grazer.Carbon;
             }
         }
+
+        _hungryCount = Entities.CountOf(Query.With(_hungry));
     }
 }

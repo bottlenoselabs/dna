@@ -33,7 +33,21 @@ var place = Entities.RegisterComponent<PlanetPlace>();
 var grazer = Entities.RegisterComponent<PlanetGrazer>();
 ```
 
-There can be at most `Entities.MaximumComponentCount`, 64. Each registration is a new component, so two games, or two planets in one game, that register the same struct don't share each other's entities.
+There can be at most `Entities.MaximumComponentCount`, 64, components and [tags](#tags) together. Each registration is a new component, so two games, or two planets in one game, that register the same struct don't share each other's entities.
+
+## Tags
+
+A tag is a component with no data: an entity has it or doesn't. It sorts entities, such as the grazers that are hungry, without a field that every one of them carries and every loop has to check. Register a tag once, as a component:
+
+```csharp
+var hungry = Entities.RegisterTag();
+
+Entities.Add(entity, hungry);
+Entities.Has(entity, hungry);
+Entities.Remove(entity, hungry);
+```
+
+`Add` and `Remove` return whether they changed anything, and they move the entity to another table, as `Set` and `Remove` do for components. A table has no column for a tag, so a tag takes no memory for each entity. Queries find or leave out entities with a tag, as they do for components: `Entities.Query(place).With(hungry)`, or `.Without(hungry)`.
 
 ## Making and changing entities
 

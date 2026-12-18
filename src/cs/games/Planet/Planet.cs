@@ -66,6 +66,8 @@ internal struct Planet
 
     public readonly int GrazerCount => _grazers.Count;
 
+    public readonly int HungryGrazerCount => _grazers.HungryCount;
+
     public readonly bool HaveGrazersArrived => _grazers.HaveArrived;
 
     public readonly long CarbonInAir => _carbon - _totals.CarbonInPlants - _grazers.Carbon;
@@ -105,9 +107,11 @@ internal struct Planet
         return _climate.GetTemperature(cell);
     }
 
-    public readonly int WriteGrazers(Span<Vector4> places)
+    public readonly int WriteGrazers(
+        Span<Vector4> places,
+        out int firstHungry)
     {
-        return _grazers.WritePlaces(places);
+        return _grazers.WritePlaces(places, out firstHungry);
     }
 
     public readonly float GetRainPerDay(int cell)
