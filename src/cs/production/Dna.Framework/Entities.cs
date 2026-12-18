@@ -254,7 +254,7 @@ public static class Entities
     public static int CountOf(in EntityQuery query)
     {
         var count = 0;
-        for (var table = FindTable(query.Mask, 0); table >= 0; table = FindTable(query.Mask, table + 1))
+        for (var table = FindTable(query, 0); table >= 0; table = FindTable(query, table + 1))
         {
             count += _tables[table].Count;
         }
@@ -264,7 +264,8 @@ public static class Entities
 
     public static EntityChunks GetChunks(in EntityQuery query)
     {
-        return new EntityChunks(CheckInitialized() ? query.Mask : 0);
+        _ = CheckInitialized();
+        return new EntityChunks(query);
     }
 
     public static Job Schedule<TJob>(
@@ -287,7 +288,7 @@ public static class Entities
 
         var scheduled = default(Job);
         var isScheduled = false;
-        for (var table = FindTable(query.Mask, 0); table >= 0; table = FindTable(query.Mask, table + 1))
+        for (var table = FindTable(query, 0); table >= 0; table = FindTable(query, table + 1))
         {
             var batch = new EntityJobBatch<TJob>
             {
@@ -309,7 +310,7 @@ public static class Entities
     }
 
     internal static int FindTable(
-        ulong mask,
+        in EntityQuery query,
         int first)
     {
         if (!IsInitialized)
@@ -320,7 +321,7 @@ public static class Entities
         var tables = _tables.AsSpan();
         for (var table = first; table < tables.Length; table++)
         {
-            if ((tables[table].Mask & mask) == mask && tables[table].Count > 0)
+            if (query.Matches(tables[table].Mask) && tables[table].Count > 0)
             {
                 return table;
             }

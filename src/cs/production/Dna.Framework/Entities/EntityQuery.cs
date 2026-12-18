@@ -6,12 +6,17 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public readonly struct EntityQuery
 {
-    internal EntityQuery(ulong mask)
+    internal EntityQuery(
+        ulong mask,
+        ulong excludedMask)
     {
         Mask = mask;
+        ExcludedMask = excludedMask;
     }
 
     internal ulong Mask { get; }
+
+    internal ulong ExcludedMask { get; }
 
     public EntityQuery With<T>(EntityComponent<T> component)
         where T : unmanaged
@@ -22,6 +27,23 @@ public readonly struct EntityQuery
             return this;
         }
 
-        return new EntityQuery(Mask | component.Bit);
+        return new EntityQuery(Mask | component.Bit, ExcludedMask);
+    }
+
+    public EntityQuery Without<T>(EntityComponent<T> component)
+        where T : unmanaged
+    {
+        if (component.IsNone)
+        {
+            Checks.Fail("A query was given a component that wasn't registered."u8);
+            return this;
+        }
+
+        return new EntityQuery(Mask, ExcludedMask | component.Bit);
+    }
+
+    internal bool Matches(ulong mask)
+    {
+        return (mask & Mask) == Mask && (mask & ExcludedMask) == 0;
     }
 }

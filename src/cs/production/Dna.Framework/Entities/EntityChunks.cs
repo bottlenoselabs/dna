@@ -6,15 +6,15 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public readonly struct EntityChunks
 {
-    private readonly ulong _mask;
+    private readonly EntityQuery _query;
 
-    internal EntityChunks(ulong mask)
+    internal EntityChunks(EntityQuery query)
     {
-        _mask = mask;
+        _query = query;
     }
 
     public EntityChunkIterator GetEnumerator()
     {
-        return new EntityChunkIterator(_mask);
+        return new EntityChunkIterator(_query);
     }
 }

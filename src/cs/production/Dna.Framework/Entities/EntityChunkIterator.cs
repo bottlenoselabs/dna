@@ -6,12 +6,12 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public struct EntityChunkIterator
 {
-    private readonly ulong _mask;
+    private readonly EntityQuery _query;
     private int _table;
 
-    internal EntityChunkIterator(ulong mask)
+    internal EntityChunkIterator(EntityQuery query)
     {
-        _mask = mask;
+        _query = query;
         _table = -1;
     }
 
@@ -19,7 +19,7 @@ public struct EntityChunkIterator
 
     public bool MoveNext()
     {
-        _table = Entities.FindTable(_mask, _table + 1);
+        _table = Entities.FindTable(_query, _table + 1);
         return _table >= 0;
     }
 }

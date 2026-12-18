@@ -124,6 +124,26 @@ public sealed unsafe class EntitiesTests : IDisposable
     }
 
     [Fact]
+    public void AQueryCanLeaveOutEntitiesWithAComponent()
+    {
+        _ = Entities.Create(_speed, new TestSpeed { Value = 1 });
+        _ = Entities.Create(_speed, new TestSpeed { Value = 2 }, _position, default(TestPosition));
+        var query = Entities.Query(_speed).Without(_position);
+
+        var found = new List<int>();
+        foreach (var chunk in Entities.GetChunks(query))
+        {
+            foreach (var speed in chunk.GetSpan(_speed))
+            {
+                found.Add(speed.Value);
+            }
+        }
+
+        Assert.Equal([1], found);
+        Assert.Equal(1, Entities.CountOf(query));
+    }
+
+    [Fact]
     public void AJobRunsOnEachEntityOfAQuery()
     {
         const int count = 10_000;

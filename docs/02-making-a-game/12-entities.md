@@ -1,6 +1,14 @@
 # Entities
 
-`Entities` keeps a game's things, such as animals, sparks or units: each is an `Entity` with components, structs of data. Entities with the same components are kept together, in a table with a column for each component, so code that goes through them reads memory in order, and [jobs](11-jobs.md) can split them among the CPU's cores.
+`Entities` is DNA's entity component system (ECS): a way to make a game out of many things that have data, and code that runs on all the things with the same data.
+
+- **An entity** is one thing in the game, such as an animal, a spark or a unit. It's only an id, an `Entity`: its data is in its components.
+- **A component** is a piece of data that an entity can have, such as where it is or how much it has eaten: a struct with fields and no code. An entity has any number of components, and can be given more or have some taken away while the game runs. What an entity is comes from the components it has, not from a type: a grazer is an entity with a place and a body.
+- **A system** is the code that runs on every entity with a certain set of components, such as "every entity with a place and a body eats". In DNA, a system is a loop over a [query](#queries), or a [job](#jobs-on-entities) on one, and the game calls it in the order it wants.
+
+Keeping the data apart from the code that uses it lets a game add a kind of thing by giving entities other components, instead of writing a new type for it, and lets the code that runs on many things read their data quickly.
+
+Entities with the same set of components are kept together, in a table with a column for each component and a row for each entity, as in a spreadsheet. A system that goes through a table reads each column from start to end, which is the fastest way for the CPU to read memory, and [jobs](11-jobs.md) can split the rows among the CPU's cores. Giving an entity a component or taking one away moves it to the table of its new set of components, so it costs more than changing a component's values.
 
 ## Components
 
@@ -54,7 +62,7 @@ Entities.Destroy(entity);
 
 ## Queries
 
-A query names the components that entities must have. `GetChunks` goes through every table that has them, each a chunk with a span for each component and the entities themselves:
+A query names the components that entities must have, with `With`, and those they mustn't, with `Without`. `GetChunks` goes through every table that matches, each a chunk with a span for each component and the entities themselves:
 
 ```csharp
 var query = Entities.Query(place).With(grazer);
@@ -67,7 +75,7 @@ foreach (var chunk in Entities.GetChunks(query))
 }
 ```
 
-`Entities.CountOf(query)` counts them. Don't make or destroy entities, or add or remove components, while going through a query's chunks: note what to change, and change it after, as the Planet game does with the grazers that die and have young.
+`Entities.Query(place).Without(grazer)` would find the entities with a place that aren't grazers. `Entities.CountOf(query)` counts the entities a query finds. Don't make or destroy entities, or add or remove components, while going through a query's chunks: note what to change, and change it after, as the Planet game does with the grazers that die and have young.
 
 ## Jobs on entities
 
