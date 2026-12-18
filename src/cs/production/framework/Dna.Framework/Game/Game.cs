@@ -55,11 +55,6 @@ public static class Game
             return FailedExitCode;
         }
 
-        if (Memory.IsInitialized || Jobs.IsInitialized || Input.IsInitialized || Display.IsInitialized || GpuDevice.IsInitialized)
-        {
-            return Fail(new Error(ErrorCode.NotSupported, "The game initializes the memory, the jobs, the input, the display and the GPU itself, and one of them already is."u8));
-        }
-
         var result = Initialize(options);
         if (result.IsError)
         {
@@ -278,19 +273,20 @@ public static class Game
         _fixedFrameTime = frameTime;
         _frameLimit = frameCount;
         _firstFrameNumber = _frameCount + 1;
-        var result = Memory.Initialize(options.Memory);
-        if (result.IsError)
+        _hasWindow = options.HasWindow && !commandLine.IsWithoutWindow;
+        var modulesOptions = new ModulesOptions
         {
-            return result.Error;
-        }
-
-        result = Jobs.Initialize();
-        if (result.IsError)
-        {
-            return result.Error;
-        }
-
-        result = Input.Initialize();
+            Memory = options.Memory,
+            HasWindow = _hasWindow,
+            Window = new WindowOptions
+            {
+                Title = options.Title,
+                Width = options.Width,
+                Height = options.Height
+            },
+            SwapchainFormat = options.SwapchainFormat
+        };
+        var result = Modules.Initialize(modulesOptions);
         if (result.IsError)
         {
             return result.Error;
@@ -324,27 +320,6 @@ public static class Game
             }
         }
 
-        _hasWindow = options.HasWindow && !commandLine.IsWithoutWindow;
-        if (_hasWindow)
-        {
-            result = CreateWindow(options);
-            if (result.IsError)
-            {
-                return result.Error;
-            }
-        }
-
-        var gpuOptions = new GpuOptions
-        {
-            Window = Display.Window,
-            SwapchainFormat = options.SwapchainFormat
-        };
-        result = GpuDevice.Initialize(gpuOptions);
-        if (result.IsError)
-        {
-            return result.Error;
-        }
-
         result = CreateFrameObjects();
         if (result.IsError)
         {
@@ -375,17 +350,6 @@ public static class Game
         }
 
         return GamePictures.Create(pictureFolder, pictureInterval, _renderTextures[0], out _pictures);
-    }
-
-    private static Result CreateWindow(scoped in GameOptions options)
-    {
-        var windowOptions = new WindowOptions
-        {
-            Title = options.Title,
-            Width = options.Width,
-            Height = options.Height
-        };
-        return Display.Initialize(windowOptions);
     }
 
     private static Result CreateRenderTextures(scoped in GameOptions options)
@@ -514,18 +478,14 @@ public static class Game
 
     private static void Shutdown()
     {
-        Jobs.Shutdown();
-        Ui.Shutdown();
-        GpuDevice.Shutdown();
+        GpuDevice.WaitIdle();
         _commandPools.Destroy();
         _renderTextures.Destroy();
-        Display.Shutdown();
-        StopRecording();
-        _replay.Destroy();
-        StopSignals.Shutdown();
         _pictures.Destroy();
-        Input.Shutdown();
-        Memory.Shutdown();
+        _replay.Destroy();
+        StopRecording();
+        StopSignals.Shutdown();
+        Modules.Shutdown();
         _commandPools = default;
         _renderTextures = default;
         _completion = default;

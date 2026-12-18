@@ -8,7 +8,7 @@ DNA Graphics & Compute follows the ideas of [NoGraphicsAPI](https://github.com/s
 
 ## Initializing
 
-[`Game.Run`](01-game.md) does this for a game. Without it, initialize the memory first, then the input, then the display, then the GPU, and shut them down in the opposite order. `Input.Initialize`, `Display.Initialize` and `GpuDevice.Initialize` return `ErrorCode.NotInitialized` without the memory, because it's where they keep track of events, windows and GPU objects. `Display.Initialize` opens the window, `Display.Window`, and also needs the input, because it's where the window's events go. A game that draws without a window doesn't need the display.
+[`Game.Run`](01-game.md) does this for a game, and `Modules.Initialize` does it without one. Without them, initialize the memory first, then the input, then the display, then the GPU, and shut them down in the opposite order. `Input.Initialize`, `Display.Initialize` and `GpuDevice.Initialize` return `ErrorCode.NotInitialized` without the memory, because it's where they keep track of events, windows and GPU objects. `Display.Initialize` opens the window, `Display.Window`, and also needs the input, because it's where the window's events go. A game that draws without a window doesn't need the display.
 
 ## GPU objects
 

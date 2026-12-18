@@ -42,7 +42,7 @@ internal struct MyGame : IGame
 }
 ```
 
-- `Game.Run` initializes the memory, the [jobs](11-jobs.md), the [input](02-input.md), the display, which opens the window, and the GPU. If one of them fails, it shuts down the ones before it, [logs](07-logging.md) why, and returns 1. Set the memory's budgets with `GameOptions.Memory`.
+- `Game.Run` initializes DNA Framework with `Modules.Initialize`: the memory, the [jobs](11-jobs.md), the [input](02-input.md), the display, which opens the window, and the GPU, in that order. If one of them fails, it shuts down the ones before it, [logs](07-logging.md) why, and returns 1. Set the memory's budgets with `GameOptions.Memory`.
 - When the game's `Run` returns, `Game.Run` waits for the GPU, destroys the GPU objects that are left, shuts everything down in the opposite order, and returns the same number. It's the program's exit code, where 0 means that all went well.
 - `BeginFrame` waits until the GPU is at most one frame behind, frees the last frame's [frame memory](#frame-memory), updates the [input](02-input.md), and gives the next frame. It returns `false` when the player closes the window or quits.
 - `TryGetRenderTarget` gives the texture to draw to. It returns `false` while the player can't see the window, such as when it's minimized or covered. See [While the window is hidden](#while-the-window-is-hidden). `Commands` can still be used, for work that doesn't draw to the window.
@@ -160,4 +160,4 @@ It's only there until the next `BeginFrame`. `AllocateForNextFrame` keeps it for
 
 ## Without `Game`
 
-Tools and tests can initialize only what they need, such as `Memory` alone. See [Graphics & Compute](08-gpu.md#initializing) for the order. Handle the window's events with `Display.PumpEvents`, on the main thread. `Game.Run` fails if one of them is already initialized.
+Tools and tests can initialize all of DNA Framework without a game, with `Modules.Initialize` and `Modules.Shutdown`, or only what they need, such as `Memory` alone. See [Graphics & Compute](08-gpu.md#initializing) for the order. Handle the window's events with `Display.PumpEvents`, on the main thread. `Game.Run` fails if one of them is already initialized.
