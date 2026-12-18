@@ -51,7 +51,7 @@ Copy `src/cs/examples/Triangle` to a folder of its own, such as `games/MyGame` a
 </Project>
 ```
 
-`build/Game` references DNA Framework as a project, so a change to DNA's source is in your game's next build. It also turns on the [game code rules](../03-working-on-dna/01-compiler-rules.md#game-code-rules). To publish a native program:
+`build/Game` references DNA Framework as a project, so a change to DNA's source is in your game's next build. It also turns on the [game code rules](../03-working-on-dna/03-compiler-rules.md#game-code-rules). To publish a native program:
 
 ```bash
 dotnet publish games/MyGame -c Release
@@ -65,4 +65,4 @@ To also put it in a `.app` on macOS, or an AppDir on Linux, with its name and ic
 dotnet publish games/MyGame -c Release -p:IsEnabledPlatformPackaging=true
 ```
 
-To build and test as CI does, before you send a change upstream, see [Testing](../../CONTRIBUTING.md#testing).
+To build and test as CI does, before you send a change upstream, see [Testing](../03-working-on-dna/02-handbook.md#testing) in the handbook.
