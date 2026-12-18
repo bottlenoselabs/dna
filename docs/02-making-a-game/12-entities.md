@@ -87,7 +87,7 @@ entity.Has<Hungry>();
 entity.Remove<Hungry>();
 ```
 
-`Add` and `Remove` move the entity to another table, as `Set` and `Remove` do for components. A table has no column for a tag, so a tag takes no memory for each entity. A struct is a tag or a component, not both. Setting a tag, or adding a component without a value, is a build error, [`DnaEntities0001`](../03-working-on-dna/01-compiler-rules.md#entity-rules), and a tag with fields is one too, `DnaEntities0002`. Where the generator can't see the struct, such as through a type parameter, it's a failed check when the game runs.
+`Add` and `Remove` move the entity to another table, as `Set` and `Remove` do for components. A table has no column for a tag, so a tag takes no memory for each entity. A struct is a tag or a component, not both. Setting a tag, or adding a component without a value, is a build error, [`DnaEntities0001`](../03-working-on-dna/03-compiler-rules.md#entity-rules), and a tag with fields is one too, `DnaEntities0002`. Where the generator can't see the struct, such as through a type parameter, it's a failed check when the game runs.
 
 ## Relationships
 

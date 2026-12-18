@@ -19,7 +19,7 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
     private const string FrameworkNamespace = "bottlenoselabs.Dna.Framework";
     private const string FrameworkPrefix = "global::" + FrameworkNamespace + ".";
     private const string Category = "bottlenoselabs.Dna.Entities";
-    private const string HelpLink = "https://github.com/bottlenoselabs/dna/blob/main/docs/03-working-on-dna/01-compiler-rules.md#entity-rules";
+    private const string HelpLink = "https://github.com/bottlenoselabs/dna/blob/main/docs/03-working-on-dna/03-compiler-rules.md#entity-rules";
     private const string Indent = "            ";
 
     private static readonly DiagnosticDescriptor TwoKinds = new(

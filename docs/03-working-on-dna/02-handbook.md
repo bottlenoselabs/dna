@@ -80,7 +80,7 @@ The purpose of this handbook is to lay down workflow rules for how humans or AI 
 
 - **CODE-3. Never suppress a rule.** Fix the code. If a rule is wrong, change the rule in its own pull request.
 
-- **CODE-4. One line does one thing.** Three or more parameters go one per line, and an object with two or more properties is made in a local, one property per line ([`DnaReadability`](01-compiler-rules.md#readability-rules)).
+- **CODE-4. One line does one thing.** Three or more parameters go one per line, and an object with two or more properties is made in a local, one property per line ([`DnaReadability`](03-compiler-rules.md#readability-rules)).
 
 - **CODE-5. Readable maths.** Name the steps of a formula, in C# and in shaders, instead of writing it on one dense line, and avoid bit tricks. Use vectors, not pairs of numbers such as `speedX` and `speedY`, and name a vector for what it is: a position, from a known origin, a displacement, such as `blobToPixel`, a direction, of length 1, or a velocity. Never `speed` for a vector.
 
@@ -110,7 +110,7 @@ The purpose of this handbook is to lay down workflow rules for how humans or AI 
 
 - **WORK-3. Follow the [pull request template](../../.github/pull_request_template.md).** Tick only what you checked, and leave the last box for the person. Say how you tested it, with what you saw. No list of things to check: the checklist says that, and open questions go to the person in the conversation.
 
-- **WORK-4. Commits name only the person,** with their GitHub handle and noreply email, and they're signed. No AI attribution. See [How we use AI](02-how-we-use-ai.md).
+- **WORK-4. Commits name only the person,** with their GitHub handle and noreply email, and they're signed. No AI attribution. See [How we use AI](01-how-we-use-ai.md).
 
 - **WORK-5. Issues are for bugs.** Ideas go to Discussions, and only the maintainer turns them into issues.
 
