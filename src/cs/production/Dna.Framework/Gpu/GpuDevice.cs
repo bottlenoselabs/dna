@@ -6,6 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public static class GpuDevice
 {
+    internal const int FramesInFlight = 2;
     private const int MaximumGroupSize = 1024;
     private const int MaximumTextureSize = 16384;
 

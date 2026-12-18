@@ -195,7 +195,7 @@ public sealed unsafe class MemoryTests
             MinimumSize = 8 * Megabyte
         };
         options.AddBudget("Level"u8, 32 * Megabyte);
-        var recommended = 64 * Megabyte + (GpuMemoryInfo.Current.IsUnified ? 32 * Megabyte : 0);
+        var recommended = 64 * Megabyte + (CpuMemoryInfo.Current.IsSharedWithGpu ? 32 * Megabyte : 0);
         options.Size = recommended / 2;
 
         using var memory = CreateFrom(options);

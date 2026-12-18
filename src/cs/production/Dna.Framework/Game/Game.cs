@@ -8,7 +8,6 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public static class Game
 {
-    internal const int FramesInFlight = 2;
     private const int RunningHiddenFrameMilliseconds = 16;
     private const int IdleHiddenFrameMilliseconds = 100;
     private const int FailedExitCode = 1;
@@ -98,9 +97,9 @@ public static class Game
             AbandonFrame();
         }
 
-        if (_submittedCount >= FramesInFlight)
+        if (_submittedCount >= GpuDevice.FramesInFlight)
         {
-            _completion.Wait(_submittedCount - FramesInFlight + 1);
+            _completion.Wait(_submittedCount - GpuDevice.FramesInFlight + 1);
         }
 
         if (_hasWindow && (Platform.IsQuitRequested || Window.IsCloseRequested))
@@ -144,7 +143,8 @@ public static class Game
         }
 
         Memory.BeginFrame();
-        var frameIndex = (int)(_submittedCount % FramesInFlight);
+        GpuMemoryInfo.MeasureBudget();
+        var frameIndex = (int)(_submittedCount % GpuDevice.FramesInFlight);
         var commandPool = _commandPools[frameIndex];
         commandPool.Reset();
         _frame = new GameFrameState
@@ -405,13 +405,13 @@ public static class Game
 
     private static Result CreateRenderTextures(scoped in GameOptions options)
     {
-        _renderTextures = ArrayFixed.Create<GpuTexture>(Memory.Allocator, FramesInFlight);
+        _renderTextures = ArrayFixed.Create<GpuTexture>(Memory.Allocator, GpuDevice.FramesInFlight);
         if (!_renderTextures.IsAlive)
         {
             return new Error(ErrorCode.OutOfMemory, "There's no memory left for the game's pictures."u8);
         }
 
-        for (var i = 0; i < FramesInFlight; i++)
+        for (var i = 0; i < GpuDevice.FramesInFlight; i++)
         {
             var renderTexture = GpuDevice.CreateRenderTexture(options.Width, options.Height, options.SwapchainFormat);
             if (renderTexture.IsError)
@@ -434,13 +434,13 @@ public static class Game
         }
 
         _completion = completion.Value;
-        _commandPools = ArrayFixed.Create<GpuCommandPool>(Memory.Allocator, FramesInFlight);
+        _commandPools = ArrayFixed.Create<GpuCommandPool>(Memory.Allocator, GpuDevice.FramesInFlight);
         if (!_commandPools.IsAlive)
         {
             return new Error(ErrorCode.OutOfMemory, "There's no memory left for the game's frames."u8);
         }
 
-        for (var i = 0; i < FramesInFlight; i++)
+        for (var i = 0; i < GpuDevice.FramesInFlight; i++)
         {
             var commandPool = GpuDevice.CreateCommandPool();
             if (commandPool.IsError)

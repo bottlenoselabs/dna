@@ -18,6 +18,7 @@ public partial struct CpuMemoryInfo : IStringFormattable
         L2CacheSize = cpu.L2CacheSize;
         L3CacheSize = cpu.L3CacheSize;
         PageSize = TargetPlatform.IsWindows ? GetPageSizeOnWindows() : GetPageSizeOnUnix();
+        IsSharedWithGpu = TargetPlatform.IsMacOS && RuntimeInformation.ProcessArchitecture == Architecture.Arm64;
         if (TargetPlatform.IsMacOS)
         {
             TotalRam = CpuInfo.GetSysctlNumber("hw.memsize\0"u8);
@@ -47,6 +48,8 @@ public partial struct CpuMemoryInfo : IStringFormattable
     public long LargePageSize { get; private set; }
 
     public long TotalRam { get; private set; }
+
+    public bool IsSharedWithGpu { get; }
 
     public readonly long GetAvailableRam()
     {

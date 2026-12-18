@@ -90,7 +90,6 @@ public static partial class Memory
     public static void WriteJson(Utf8JsonWriter writer)
     {
         var cpu = Cpu;
-        var gpu = Gpu;
         writer.WriteStartObject();
         writer.WriteNumber("frame"u8, FrameNumber);
         writer.WriteNumber("size"u8, Size);
@@ -106,12 +105,7 @@ public static partial class Memory
         writer.WriteNumber("l1DataCacheSize"u8, cpu.L1DataCacheSize);
         writer.WriteNumber("l2CacheSize"u8, cpu.L2CacheSize);
         writer.WriteNumber("l3CacheSize"u8, cpu.L3CacheSize);
-        writer.WriteEndObject();
-        writer.WriteStartObject("gpu"u8);
-        writer.WriteBoolean("isKnown"u8, gpu.IsKnown);
-        writer.WriteBoolean("isUnified"u8, gpu.IsUnified);
-        writer.WriteNumber("budget"u8, gpu.Budget);
-        writer.WriteNumber("used"u8, gpu.GetUsed());
+        writer.WriteBoolean("isSharedWithGpu"u8, cpu.IsSharedWithGpu);
         writer.WriteEndObject();
         writer.WriteStartArray("budgets"u8);
         var budgets = Budgets;

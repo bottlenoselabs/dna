@@ -15,8 +15,8 @@ public static partial class Ui
     private const int MaximumClipDepth = 32;
     private const long ArgumentsSize = 256;
     private const long QuadsSize = MaximumQuadCount * 48L;
-    private const long QuadsOffset = Game.FramesInFlight * ArgumentsSize;
-    private const long GlyphsOffset = QuadsOffset + (Game.FramesInFlight * QuadsSize);
+    private const long QuadsOffset = GpuDevice.FramesInFlight * ArgumentsSize;
+    private const long GlyphsOffset = QuadsOffset + (GpuDevice.FramesInFlight * QuadsSize);
     private const long HeapSize = GlyphsOffset + UiFont.GlyphsSize;
 
     private static GpuHeap _heap;
@@ -206,7 +206,7 @@ public static partial class Ui
             return;
         }
 
-        var slot = _frameCount % Game.FramesInFlight;
+        var slot = _frameCount % GpuDevice.FramesInFlight;
         var quadsOffset = QuadsOffset + (slot * QuadsSize);
         var destination = _heap.GetSpan<UiQuad>(quadsOffset, MaximumQuadCount);
         _screenQuads.AsSpan().CopyTo(destination);

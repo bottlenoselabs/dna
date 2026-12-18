@@ -7,7 +7,6 @@ namespace bottlenoselabs.Dna.Framework;
 
 public static partial class Files
 {
-    private const int ReadOnlyFlag = 0;
     private const int OwnerReadWriteOthersReadMode = 420;
     private const int SeekEnd = 2;
     private const int FolderMode = 493;
@@ -57,16 +56,7 @@ public static partial class Files
     [UnsupportedOSPlatform("windows")]
     private static nint OpenOnUnix(ReadOnlySpan<byte> path)
     {
-        Span<byte> terminated = stackalloc byte[MaximumPathLength + 1];
-        path.CopyTo(terminated);
-        terminated[path.Length] = 0;
-        fixed (byte* pathBytes = terminated)
-        {
-            unsafe
-            {
-                return Unix.Open(pathBytes, ReadOnlyFlag);
-            }
-        }
+        return Unix.OpenToRead(path);
     }
 
     [UnsupportedOSPlatform("windows")]
@@ -81,30 +71,7 @@ public static partial class Files
         Span<byte> destination,
         long offset)
     {
-        var length = 0;
-        fixed (byte* start = destination)
-        {
-            while (length < destination.Length)
-            {
-                unsafe
-                {
-                    var count = ReadFile((int)file, start + length, destination.Length - length, offset + length);
-                    if (count < 0)
-                    {
-                        return -1;
-                    }
-
-                    if (count == 0)
-                    {
-                        return length;
-                    }
-
-                    length += (int)count;
-                }
-            }
-        }
-
-        return length;
+        return Unix.ReadAt((int)file, destination, offset);
     }
 
     [UnsupportedOSPlatform("windows")]
@@ -147,13 +114,6 @@ public static partial class Files
         int descriptor,
         long offset,
         int whence);
-
-    [LibraryImport(NativeLibraries.C, EntryPoint = "pread")]
-    private static unsafe partial nint ReadFile(
-        int descriptor,
-        byte* buffer,
-        nint count,
-        long offset);
 
     [LibraryImport(NativeLibraries.C, EntryPoint = "mkdir")]
     private static unsafe partial int MakeFolder(

@@ -9,6 +9,7 @@ internal static class Png
 
     private const int StoredBlockLength = 65535;
     private const int BytesPerPixel = 3;
+    private const int TextureBytesPerPixel = 4;
     private const int SignatureLength = 8;
     private const int ChunkOverhead = 12;
     private const int HeaderLength = 13;
@@ -61,12 +62,12 @@ internal static class Png
             RawLeft = raw,
             AdlerA = 1
         };
-        var rowLength = width * GpuTexture.BytesPerPixel;
+        var rowLength = width * TextureBytesPerPixel;
         for (var y = 0; y < height; y++)
         {
             Put(destination, ref stream, 0);
             var row = pixels.Slice(y * rowLength, rowLength);
-            for (var x = 0; x < rowLength; x += GpuTexture.BytesPerPixel)
+            for (var x = 0; x < rowLength; x += TextureBytesPerPixel)
             {
                 Put(destination, ref stream, isBgra ? row[x + 2] : row[x]);
                 Put(destination, ref stream, row[x + 1]);
