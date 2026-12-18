@@ -272,7 +272,7 @@ A job can't make entities, as an entity's id would depend on which worker made i
 
 ## Inspecting
 
-DNA Editor's `Inspector` is a window that shows what's in a world while the game runs: its systems, by phase, its singletons, its tables, with how many entities each has, and its entities, four at a time, with each component's fields and each relationship's target. A game references `src/cs/production/Dna.Editor/Dna.Editor.csproj`, initializes the inspector, passes it the input, shows it with its other [Ui](10-ui.md) windows, and shuts it down:
+DNA Editor's `Inspector` is a window that shows what's in a world while the game runs: its systems, by phase, its singletons, its tables, empty ones too, with how many entities each has, and its entities, four at a time, with each component's fields and each relationship's target. A game references `src/cs/production/Dna.Editor/Dna.Editor.csproj`, initializes the inspector, passes it the input, shows it with its other [Ui](10-ui.md) windows, and shuts it down:
 
 ```csharp
 Inspector.Initialize();
