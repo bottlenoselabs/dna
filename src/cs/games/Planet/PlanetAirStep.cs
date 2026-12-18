@@ -23,6 +23,10 @@ internal readonly struct PlanetAirStep : IJobBatch
 
     public ArrayFixed<float> Wetness { get; init; }
 
+    public ArrayFixed<float> NextClouds { get; init; }
+
+    public ArrayFixed<float> CloudsOfDay { get; init; }
+
     public void Execute(
         int start,
         int end)
@@ -36,6 +40,8 @@ internal readonly struct PlanetAirStep : IJobBatch
         ReadOnlySpan<float> moisture = Moisture.AsSpan();
         var nextMoisture = NextMoisture.AsSpan();
         var wetness = Wetness.AsSpan();
+        var nextClouds = NextClouds.AsSpan();
+        var cloudsOfDay = CloudsOfDay.AsSpan();
         for (var cell = start; cell < end; cell++)
         {
             var height = heights[cell];
@@ -56,7 +62,11 @@ internal readonly struct PlanetAirStep : IJobBatch
             var next = moistureOfCell + evaporation + movedByWind + spread;
             var rainStarts = rainStartsAt[cell] * capacity;
             var rain = Math.Max(next - rainStarts, 0) * PlanetAir.FractionOfExcessRainedPerStep;
-            nextMoisture[cell] = next - rain;
+            var moistureLeft = next - rain;
+            nextMoisture[cell] = moistureLeft;
+            var clouds = PlanetClouds.GetCover(moistureLeft, capacity);
+            nextClouds[cell] = clouds;
+            cloudsOfDay[cell] += (clouds - cloudsOfDay[cell]) / PlanetClimate.StepsPerDay;
 
             var rainPerDay = rain / PlanetClimate.DaysPerStep;
             wetness[cell] += (rainPerDay - wetness[cell]) * PlanetAir.WetnessChangePerStep;

@@ -85,7 +85,15 @@ public sealed class PlanetLayersTests
     {
         Assert.Equal(1, PlanetLayers.GetFractionLetThroughByWater(0));
         Assert.True(PlanetLayers.GetFractionLetThroughByWater(20) < PlanetLayers.GetFractionLetThroughByWater(5));
-        Assert.True(PlanetLayers.GetFractionAbsorbed(1, 20) > PlanetLayers.GetFractionAbsorbed(1, 5));
-        Assert.True(PlanetLayers.GetFractionAbsorbed(0.5f, 5) > PlanetLayers.GetFractionAbsorbed(1, 5));
+        Assert.True(PlanetLayers.GetFractionAbsorbed(1, 20, 0) > PlanetLayers.GetFractionAbsorbed(1, 5, 0));
+        Assert.True(PlanetLayers.GetFractionAbsorbed(0.5f, 5, 0) > PlanetLayers.GetFractionAbsorbed(1, 5, 0));
+    }
+
+    [Fact]
+    public void CloudsLetLessThrough()
+    {
+        Assert.True(PlanetLayers.GetFractionAbsorbed(1, 5, 1) > PlanetLayers.GetFractionAbsorbed(1, 5, 0.5f));
+        Assert.True(PlanetLayers.GetFractionAbsorbed(1, 5, 0.5f) > PlanetLayers.GetFractionAbsorbed(1, 5, 0));
+        Assert.Equal(0, PlanetLayers.GetFractionAbsorbed(1, 0, 0));
     }
 }

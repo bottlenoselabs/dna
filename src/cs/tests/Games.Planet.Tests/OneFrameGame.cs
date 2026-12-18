@@ -14,6 +14,8 @@ internal struct OneFrameGame : IGame
 
     public static bool IsTemperatureShown { get; set; }
 
+    public static bool AreCloudsShown { get; set; }
+
     public static int Run()
     {
         var planet = Planet.Create(1);
@@ -33,6 +35,7 @@ internal struct OneFrameGame : IGame
         var numbers = PlanetNumbers.Create();
         var history = PlanetHistory.Create();
         var isTemperatureShown = IsTemperatureShown;
+        var areCloudsShown = AreCloudsShown;
         history.Record(planet);
         for (var step = 0; step < DaysBeforeTheFrame * PlanetClimate.StepsPerDay; step++)
         {
@@ -50,17 +53,26 @@ internal struct OneFrameGame : IGame
             camera.LookingAt);
         if (Game.BeginFrame(out var frame) && frame.TryGetRenderTarget(out var renderTarget))
         {
-            PlanetNumbers.BeginUi(renderTarget);
-            numbers.Show(history, ref isTemperatureShown);
-            PlanetNumbers.BeginUi(renderTarget);
-            numbers.Show(history, ref isTemperatureShown);
+            var screenWidth = PlanetNumbers.BeginUi(renderTarget);
+            numbers.Show(
+                history,
+                screenWidth,
+                ref isTemperatureShown,
+                ref areCloudsShown);
+            screenWidth = PlanetNumbers.BeginUi(renderTarget);
+            numbers.Show(
+                history,
+                screenWidth,
+                ref isTemperatureShown,
+                ref areCloudsShown);
             picture.Draw(
                 frame.Commands,
                 renderTarget,
                 camera,
                 planet,
                 daylight,
-                isTemperatureShown);
+                isTemperatureShown,
+                areCloudsShown);
             frame.End();
             GpuDevice.WaitIdle();
             renderTarget.ReadPixels(Pixels);

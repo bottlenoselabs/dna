@@ -26,6 +26,7 @@ internal struct PlanetGame : IGame
         var history = PlanetHistory.Create();
         history.Record(planet);
         var isTemperatureShown = false;
+        var areCloudsShown = true;
         var screenHeight = 1;
 
         while (Game.BeginFrame(out var frame))
@@ -49,6 +50,11 @@ internal struct PlanetGame : IGame
                 if (inputEvent.Type == InputEventType.KeyDown && inputEvent.Key == Key.T)
                 {
                     isTemperatureShown = !isTemperatureShown;
+                }
+
+                if (inputEvent.Type == InputEventType.KeyDown && inputEvent.Key == Key.C)
+                {
+                    areCloudsShown = !areCloudsShown;
                 }
 
                 PlanetTime.Handle(ref clock, inputEvent);
@@ -77,6 +83,7 @@ internal struct PlanetGame : IGame
             frame.AddToStateHash(planet.Ice);
             frame.AddToStateHash(planet.Plants);
             frame.AddToStateHash(planet.CarbonOfCells);
+            frame.AddToStateHash(planet.Clouds);
             frame.AddToStateHash(camera.LookingAt);
 
             numbers.Write(
@@ -87,15 +94,20 @@ internal struct PlanetGame : IGame
             if (frame.TryGetRenderTarget(out var renderTarget))
             {
                 screenHeight = renderTarget.Height;
-                PlanetNumbers.BeginUi(renderTarget);
-                numbers.Show(history, ref isTemperatureShown);
+                var screenWidth = PlanetNumbers.BeginUi(renderTarget);
+                numbers.Show(
+                    history,
+                    screenWidth,
+                    ref isTemperatureShown,
+                    ref areCloudsShown);
                 picture.Draw(
                     frame.Commands,
                     renderTarget,
                     camera,
                     planet,
                     daylight,
-                    isTemperatureShown);
+                    isTemperatureShown,
+                    areCloudsShown);
             }
 
             frame.End();

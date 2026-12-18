@@ -20,6 +20,12 @@ internal struct Planet
 
     public readonly ReadOnlySpan<float> Plants => _plants.Cover.AsSpan();
 
+    public readonly ReadOnlySpan<PlanetNeighbors> Neighbors => _cells.Neighbors.AsSpan();
+
+    public readonly ReadOnlySpan<float> Clouds => _air.Clouds;
+
+    public readonly ReadOnlySpan<float> CloudsOfDay => _air.CloudsOfDay;
+
     public static Planet Create(uint seed)
     {
         var heights = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
@@ -68,6 +74,8 @@ internal struct Planet
 
     public readonly float WholeLayers => _totals.WholeLayers;
 
+    public readonly float FractionOfClouds => _totals.Clouds;
+
     public readonly float FractionLetThroughByCarbonDioxide => _climate.FractionLetThroughByCarbonDioxide;
 
     public readonly PlanetLayerTemperatures GetLayerTemperatures(int cell)
@@ -106,7 +114,7 @@ internal struct Planet
         for (var step = 0; step < count; step++)
         {
             var airJob = _air.ScheduleStep(step, _climate, _plants.Cover, plantsJob);
-            var climateJob = _climate.ScheduleStep(step, _air.GetMoistureOfStep(step), plantsJob);
+            var climateJob = _climate.ScheduleStep(step, _air.GetMoistureOfStep(step), _air.GetCloudsOfStep(step), plantsJob);
             plantsJob = _plants.ScheduleStep(step, _climate, _air, carbonDioxide, Jobs.Combine(airJob, climateJob));
         }
 
@@ -139,7 +147,9 @@ internal struct Planet
             totals.Temperature += share * PlanetClimate.GetTemperature(seaLevelTemperature, height);
             totals.Ice += share * PlanetClimate.GetIce(seaLevelTemperature, height);
             var moisture = PlanetAir.GetFirstMoisture(PlanetClimate.GetTemperature(seaLevelTemperature, height));
-            totals.WholeLayers += share * PlanetLayers.GetWholeLayers(PlanetLayers.GetFractionAbsorbed(PlanetLayers.GetFractionLetThroughByCarbonDioxide(PlanetAir.FirstCarbonDioxide), moisture));
+            var clouds = PlanetClouds.GetCover(moisture, seaLevelTemperature, height);
+            totals.WholeLayers += share * PlanetLayers.GetWholeLayers(PlanetLayers.GetFractionAbsorbed(PlanetLayers.GetFractionLetThroughByCarbonDioxide(PlanetAir.FirstCarbonDioxide), moisture, clouds));
+            totals.Clouds += share * clouds;
             if (height > 0)
             {
                 totals.Land += share;
@@ -161,6 +171,7 @@ internal struct Planet
             Cover = _plants.Cover,
             Carbon = _plants.Carbon,
             Moisture = _air.GetMoistureOfStep(stepInRun),
+            Clouds = _air.GetCloudsOfStep(stepInRun),
             FractionLetThroughByCarbonDioxide = _climate.FractionLetThroughByCarbonDioxide
         };
     }

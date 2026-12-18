@@ -12,5 +12,6 @@ internal struct PlanetTotals
     public float Land;
     public float LandWithPlants;
     public float WholeLayers;
+    public float Clouds;
     public long CarbonInPlants;
 }

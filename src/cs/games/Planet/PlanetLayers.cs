@@ -13,7 +13,7 @@ internal static class PlanetLayers
 
     private const float CarbonDioxideThatStartsToAbsorb = 0.015f;
     private const float CarbonDioxideStrength = 0.058f;
-    private const float MoistureThatStartsToAbsorb = 14;
+    private const float MoistureThatStartsToAbsorb = 17;
 
     private const float StefanBoltzmann = 5.670374e-8f;
     private const float KelvinAtZeroCelsius = 273.15f;
@@ -32,9 +32,11 @@ internal static class PlanetLayers
 
     public static float GetFractionAbsorbed(
         float fractionLetThroughByCarbonDioxide,
-        float moisture)
+        float moisture,
+        float clouds)
     {
-        return 1 - (fractionLetThroughByCarbonDioxide * GetFractionLetThroughByWater(moisture));
+        var letThroughByClouds = 1 - (PlanetClouds.FractionOfInfraredAbsorbed * clouds);
+        return 1 - (fractionLetThroughByCarbonDioxide * GetFractionLetThroughByWater(moisture) * letThroughByClouds);
     }
 
     public static float GetWholeLayers(float fractionAbsorbed)

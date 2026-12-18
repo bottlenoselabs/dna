@@ -24,16 +24,16 @@ internal struct PlanetClimate
     private const float WattsPerDegreeBetweenCells = SpreadOfHeat / (PlanetGrid.RadiansPerCell * PlanetGrid.RadiansPerCell);
 
 
-    internal const float FractionReflectedBySea = 0.28f;
+    internal const float FractionReflectedBySea = 0.06f;
     internal const float FractionReflectedByLand = 0.3f;
     internal const float FractionReflectedByPlants = 0.15f;
-    internal const float FractionReflectedByIce = 0.5f;
+    internal const float FractionReflectedByIce = 0.6f;
     private const float SeaStartsToFreeze = 0;
     private const float SnowStartsToStay = 2;
     private const float AllIsFrozen = -6;
 
     private const float DegreesLostAtHighestLand = 15;
-    private const float FirstTemperatureAtEquator = 29;
+    private const float FirstTemperatureAtEquator = 30.5f;
     private const float FirstDegreesLostAtPoles = 35;
 
     private readonly ArrayFixed<float> _heights;
@@ -111,6 +111,7 @@ internal struct PlanetClimate
     public readonly Job ScheduleStep(
         int stepInRun,
         ArrayFixed<float> moisture,
+        ArrayFixed<float> clouds,
         Job after)
     {
         var stepOfYear = (_stepOfYear + stepInRun) % StepsPerYear;
@@ -127,7 +128,8 @@ internal struct PlanetClimate
             Neighbors = _neighbors,
             NextTemperatures = GetNextSeaLevelTemperatures(stepInRun),
             Ice = _ice,
-            IceOfDay = _iceOfDay
+            IceOfDay = _iceOfDay,
+            Clouds = clouds
         };
         return Jobs.ScheduleBatches(cellsStep, PlanetGrid.CellCount, CellsPerBatch, after);
     }
@@ -196,7 +198,8 @@ internal struct PlanetClimate
             _ = _ice.Add(GetIce(temperature, _heights[cell]));
             _ = _iceOfDay.Add(_ice[cell]);
             var moisture = PlanetAir.GetFirstMoisture(GetTemperature(temperature, _heights[cell]));
-            var fractionAbsorbed = PlanetLayers.GetFractionAbsorbed(_fractionLetThroughByCarbonDioxide, moisture);
+            var clouds = PlanetClouds.GetCover(moisture, temperature, _heights[cell]);
+            var fractionAbsorbed = PlanetLayers.GetFractionAbsorbed(_fractionLetThroughByCarbonDioxide, moisture, clouds);
             _ = _layerTemperatures.Add(PlanetLayers.GetBalanced(temperature, fractionAbsorbed));
         }
     }

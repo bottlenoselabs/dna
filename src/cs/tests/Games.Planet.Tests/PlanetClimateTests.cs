@@ -10,6 +10,7 @@ public sealed class PlanetClimateTests : IDisposable
     private readonly PlanetCells _cells;
     private readonly ArrayFixed<float> _plants;
     private readonly ArrayFixed<float> _moisture;
+    private readonly ArrayFixed<float> _clouds;
     private PlanetClimate _climate;
 
     public PlanetClimateTests()
@@ -26,11 +27,14 @@ public sealed class PlanetClimateTests : IDisposable
         {
             _ = _moisture.Add(PlanetAir.GetFirstMoisture(_climate.GetTemperature(cell)));
         }
+
+        _clouds = CreateClouds(_moisture);
     }
 
     public void Dispose()
     {
         _climate.Destroy();
+        _clouds.Destroy();
         _moisture.Destroy();
         _plants.Destroy();
         _cells.Destroy();
@@ -111,8 +115,8 @@ public sealed class PlanetClimateTests : IDisposable
     {
         var withMore = new PlanetClimate(_heights, _cells, _plants);
         withMore.SetCarbonDioxide(4 * PlanetAir.FirstCarbonDioxide);
-        Step(ref _climate, _moisture, PlanetClimate.StepsPerDay * 60);
-        Step(ref withMore, _moisture, PlanetClimate.StepsPerDay * 60);
+        Step(ref _climate, _moisture, _clouds, PlanetClimate.StepsPerDay * 60);
+        Step(ref withMore, _moisture, _clouds, PlanetClimate.StepsPerDay * 60);
         var averageWithFirst = GetAverageTemperature(_climate, -1, 1);
         var averageWithMore = GetAverageTemperature(withMore, -1, 1);
         withMore.Destroy();
@@ -130,8 +134,8 @@ public sealed class PlanetClimateTests : IDisposable
         }
 
         var withDryAir = new PlanetClimate(_heights, _cells, _plants);
-        Step(ref _climate, _moisture, PlanetClimate.StepsPerDay * 30);
-        Step(ref withDryAir, dry, PlanetClimate.StepsPerDay * 30);
+        Step(ref _climate, _moisture, _clouds, PlanetClimate.StepsPerDay * 30);
+        Step(ref withDryAir, dry, _clouds, PlanetClimate.StepsPerDay * 30);
         var averageWithWetAir = GetAverageTemperature(_climate, -1, 1);
         var averageWithDryAir = GetAverageTemperature(withDryAir, -1, 1);
         withDryAir.Destroy();
@@ -166,14 +170,68 @@ public sealed class PlanetClimateTests : IDisposable
         Assert.True(withPlants > withoutPlants);
     }
 
+    [Fact]
+    public void CloudsCoolThePlanetByDayAndWarmItByNight()
+    {
+        var overcast = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
+        var clear = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
+        for (var cell = 0; cell < PlanetGrid.CellCount; cell++)
+        {
+            _ = overcast.Add(1);
+            _ = clear.Add(0);
+        }
+
+        var underClouds = new PlanetClimate(_heights, _cells, _plants);
+        var underClearSky = new PlanetClimate(_heights, _cells, _plants);
+        var nightSide = Enumerable.Range(0, PlanetGrid.CellCount).Where(cell => Vector3.Dot(PlanetGrid.GetCenter(cell), underClouds.GetSunDirection(0)) < -0.5f).ToArray();
+        var nightLossUnderClouds = GetNightLoss(ref underClouds, _moisture, overcast, nightSide);
+        var nightLossUnderClearSky = GetNightLoss(ref underClearSky, _moisture, clear, nightSide);
+        Step(ref underClouds, _moisture, overcast, PlanetClimate.StepsPerDay * 30);
+        Step(ref underClearSky, _moisture, clear, PlanetClimate.StepsPerDay * 30);
+        var averageUnderClouds = GetAverageTemperature(underClouds, -1, 1);
+        var averageUnderClearSky = GetAverageTemperature(underClearSky, -1, 1);
+        underClouds.Destroy();
+        underClearSky.Destroy();
+        overcast.Destroy();
+        clear.Destroy();
+
+        Assert.True(averageUnderClouds < averageUnderClearSky - 1);
+        Assert.True(nightLossUnderClouds < nightLossUnderClearSky);
+    }
+
+    private static float GetNightLoss(
+        ref PlanetClimate climate,
+        ArrayFixed<float> moisture,
+        ArrayFixed<float> clouds,
+        int[] cells)
+    {
+        var copy = climate;
+        var before = cells.Average(cell => copy.GetTemperature(cell));
+        Step(ref climate, moisture, clouds, 1);
+        copy = climate;
+        return before - cells.Average(cell => copy.GetTemperature(cell));
+    }
+
+    private ArrayFixed<float> CreateClouds(ArrayFixed<float> moisture)
+    {
+        var clouds = ArrayFixed.Create<float>(Memory.Allocator, PlanetGrid.CellCount);
+        for (var cell = 0; cell < PlanetGrid.CellCount; cell++)
+        {
+            _ = clouds.Add(PlanetClouds.GetCover(moisture[cell], PlanetAir.GetCapacity(_climate.GetTemperature(cell))));
+        }
+
+        return clouds;
+    }
+
     private void Step(int count)
     {
-        Step(ref _climate, _moisture, count);
+        Step(ref _climate, _moisture, _clouds, count);
     }
 
     private static void Step(
         ref PlanetClimate climate,
         ArrayFixed<float> moisture,
+        ArrayFixed<float> clouds,
         int count)
     {
         while (count > 0)
@@ -182,7 +240,7 @@ public sealed class PlanetClimateTests : IDisposable
             var job = default(Job);
             for (var step = 0; step < runCount; step++)
             {
-                job = climate.ScheduleStep(step, moisture, job);
+                job = climate.ScheduleStep(step, moisture, clouds, job);
             }
 
             job.Wait();

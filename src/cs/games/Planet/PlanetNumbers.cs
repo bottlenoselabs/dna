@@ -7,6 +7,8 @@ internal readonly struct PlanetNumbers
 {
     private const int TextCapacity = 320;
     private const int FontPixelsPerScreen = 360;
+    private const float HistoryWindowWidth = 172;
+    private const float HistoryWindowMargin = 16;
     private static readonly Vector2 PlotSize = new(100, 24);
     private const int MinutesPerHour = 60;
     private const int MinutesPerDay = PlanetCalendar.HoursPerDay * MinutesPerHour;
@@ -43,6 +45,7 @@ internal readonly struct PlanetNumbers
         _ = _text.AppendFormat("Average   {0:F1} °C\n"u8, planet.AverageTemperature);
         _ = _text.AppendFormat("Ice       {0:F0}%\n"u8, planet.FractionOfIce * 100);
         _ = _text.AppendFormat("Rain      {0:F1} mm/day\n"u8, planet.AverageRainPerDay);
+        _ = _text.AppendFormat("Clouds    {0:F0}%\n"u8, planet.FractionOfClouds * 100);
         _ = _text.AppendFormat("Plants    {0:F0}% of land\n"u8, planet.FractionOfLandWithPlants * 100);
         _ = _text.AppendFormat("Blankets  {0:F2} layers\n"u8, planet.WholeLayers);
         _ = _text.AppendFormat("Air       {0:F1} hPa\n"u8, planet.AirPressure / 100);
@@ -50,21 +53,45 @@ internal readonly struct PlanetNumbers
         _ = _text.AppendFormat("O₂        {0:F1}%"u8, planet.FractionOfOxygen * 100);
     }
 
-    public static void BeginUi(GpuTexture renderTarget)
+    public static float BeginUi(GpuTexture renderTarget)
     {
         var scale = Math.Max(1, (int)MathF.Round((float)renderTarget.Height / FontPixelsPerScreen));
         Ui.BeginFrame(renderTarget.Width, renderTarget.Height, scale);
+        return (float)renderTarget.Width / scale;
     }
 
-    public void Show(in PlanetHistory history, ref bool isTemperatureShown)
+    public void Show(
+        in PlanetHistory history,
+        float screenWidth,
+        ref bool isTemperatureShown,
+        ref bool areCloudsShown)
     {
-        if (!Ui.BeginWindow("Planet"u8, default))
+        if (Ui.BeginWindow("Planet"u8, default))
         {
-            return;
+            Ui.Text(Text);
+            _ = Ui.Checkbox("Temperature (T)"u8, ref isTemperatureShown);
+            if (isTemperatureShown)
+            {
+                Ui.Text("Blue -30 °C  white 0 °C  red 30 °C"u8);
+            }
+
+            _ = Ui.Checkbox("Clouds (C)"u8, ref areCloudsShown);
+            Ui.EndWindow();
         }
 
-        Ui.Text(Text);
-        Ui.Text("Last 2 years"u8);
+        var historyOptions = new UiWindowOptions
+        {
+            Position = new Vector2(screenWidth - HistoryWindowWidth - HistoryWindowMargin, HistoryWindowMargin)
+        };
+        if (Ui.BeginWindow("Last 2 years"u8, historyOptions))
+        {
+            ShowHistory(history);
+            Ui.EndWindow();
+        }
+    }
+
+    private static void ShowHistory(in PlanetHistory history)
+    {
         var plotOptions = new UiPlotOptions
         {
             Size = PlotSize
@@ -78,6 +105,10 @@ internal readonly struct PlanetNumbers
             history.PercentsOfIce,
             plotOptions);
         Ui.PlotLines(
+            "Clouds %"u8,
+            history.PercentsOfClouds,
+            plotOptions);
+        Ui.PlotLines(
             "Plants %"u8,
             history.PercentsOfLandWithPlants,
             plotOptions);
@@ -89,13 +120,6 @@ internal readonly struct PlanetNumbers
             "O₂ %"u8,
             history.PercentsOfOxygen,
             plotOptions);
-        _ = Ui.Checkbox("Temperature (T)"u8, ref isTemperatureShown);
-        if (isTemperatureShown)
-        {
-            Ui.Text("Blue -30 °C  white 0 °C  red 30 °C"u8);
-        }
-
-        Ui.EndWindow();
     }
 
     public void Destroy()
