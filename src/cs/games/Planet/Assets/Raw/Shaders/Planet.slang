@@ -28,6 +28,8 @@ struct Globe
     PlanetNeighbors* neighbors;
     float* clouds;
     float* cloudsOfDay;
+    float4* winds;
+    float cloudDriftDays;
 };
 
 struct Rasterized
@@ -40,8 +42,14 @@ struct RasterizedCloud
 {
     float4 position : SV_Position;
     float3 direction;
+    float3 wind;
     float cover;
     float brightness;
+};
+
+struct RasterizedArrow
+{
+    float4 position : SV_Position;
 };
 
 static const float pi = 3.14159265358979323846;
@@ -124,6 +132,17 @@ float getCloudsAtCorner(uint cell, uint corner)
     return sum / 3;
 }
 
+float3 getWindAtCorner(uint cell, uint corner)
+{
+    PlanetNeighbors neighbors = globe.neighbors[cell];
+    bool isLeft = corner == 0 || corner == 3;
+    bool isBelow = corner < 2;
+    uint sideways = isLeft ? neighbors.left : neighbors.right;
+    uint upOrDown = isBelow ? neighbors.below : neighbors.above;
+    float3 sum = globe.winds[cell].xyz + globe.winds[sideways].xyz + globe.winds[upOrDown].xyz;
+    return sum / 3;
+}
+
 float getRandom(int3 corner)
 {
     uint hash = uint(corner.x) * 73856093u;
@@ -149,7 +168,7 @@ float getValueNoise(float3 position)
     return lerp(bottom, top, blend.y);
 }
 
-float getCloudPattern(float3 direction)
+float getCloudPattern(float3 direction, float3 offset)
 {
     const float firstSize = 12;
     const uint octaveCount = 4;
@@ -159,13 +178,29 @@ float getCloudPattern(float3 direction)
     float weights = 0;
     for (uint octave = 0; octave < octaveCount; octave++)
     {
-        sum += getValueNoise(direction * size) * weight;
+        sum += getValueNoise(direction * size + offset) * weight;
         weights += weight;
         size *= 2;
         weight /= 2;
     }
 
     return sum / weights;
+}
+
+float getDriftingCloudPattern(float3 direction, float3 wind)
+{
+    const float daysPerDrift = 2;
+    const float3 secondOffset = float3(17.3, 10.4, 5.2);
+    float phase = frac(globe.cloudDriftDays / daysPerDrift);
+    float secondPhase = frac(phase + 0.5);
+    float3 firstFrom = normalize(direction - wind * (phase * daysPerDrift));
+    float3 secondFrom = normalize(direction - wind * (secondPhase * daysPerDrift));
+    float first = getCloudPattern(firstFrom, float3(0, 0, 0));
+    float second = getCloudPattern(secondFrom, secondOffset);
+    float weightOfSecond = abs(phase * 2 - 1);
+    float blended = lerp(first, second, weightOfSecond);
+    float spreadOfBlend = sqrt(weightOfSecond * weightOfSecond + (1 - weightOfSecond) * (1 - weightOfSecond));
+    return 0.5 + (blended - 0.5) / spreadOfBlend;
 }
 
 float getShareBelow(float pattern)
@@ -248,6 +283,7 @@ RasterizedCloud cloudsVertexMain(uint vertexIndex : SV_VertexID)
     RasterizedCloud rasterized;
     rasterized.position = mul(globe.worldToScreen, float4(direction * height, 1));
     rasterized.direction = direction;
+    rasterized.wind = getWindAtCorner(tileIndex, corner);
     rasterized.cover = getCloudsAtCorner(tileIndex, corner);
     rasterized.brightness = getBrightness(direction, direction, 1);
     return rasterized;
@@ -257,11 +293,68 @@ RasterizedCloud cloudsVertexMain(uint vertexIndex : SV_VertexID)
 float4 cloudsFragmentMain(RasterizedCloud rasterized) : SV_Target
 {
     const float3 cloud = float3(0.9, 0.9, 0.9);
-    float shareBelow = getShareBelow(getCloudPattern(normalize(rasterized.direction)));
+    float shareBelow = getShareBelow(getDriftingCloudPattern(normalize(rasterized.direction), rasterized.wind));
     if (shareBelow >= rasterized.cover)
     {
         discard;
     }
 
     return float4(cloud * rasterized.brightness, 1);
+}
+
+[shader("vertex")]
+RasterizedArrow windVertexMain(uint vertexIndex : SV_VertexID)
+{
+    const uint verticesPerArrow = 9;
+    const uint cellsPerEdge = 64;
+    const uint cellsBetweenArrows = 4;
+    const uint arrowsPerEdge = cellsPerEdge / cellsBetweenArrows;
+    const float height = 1.115;
+    const float halfWidthOfShaft = 0.003;
+    const float halfWidthOfHead = 0.009;
+    const float shareOfShaft = 0.6;
+
+    uint arrowIndex = vertexIndex / verticesPerArrow;
+    uint vertexOfArrow = vertexIndex % verticesPerArrow;
+    uint side = arrowIndex / (arrowsPerEdge * arrowsPerEdge);
+    uint arrowOfSide = arrowIndex % (arrowsPerEdge * arrowsPerEdge);
+    uint row = arrowOfSide / arrowsPerEdge * cellsBetweenArrows + cellsBetweenArrows / 2;
+    uint column = arrowOfSide % arrowsPerEdge * cellsBetweenArrows + cellsBetweenArrows / 2;
+    uint cell = (side * cellsPerEdge + row) * cellsPerEdge + column;
+
+    PlanetTile tile = globe.tiles[cell];
+    float3 center = normalize(tile.corners[0].xyz + tile.corners[2].xyz);
+    float3 aDayOfWind = globe.winds[cell].xyz;
+    float speed = length(aDayOfWind);
+    float3 along = speed > 1e-6 ? aDayOfWind / speed : float3(0, 0, 0);
+    float3 across = speed > 1e-6 ? normalize(cross(center, along)) : float3(0, 0, 0);
+    float3 tail = center - aDayOfWind * 0.5;
+    float3 neck = tail + aDayOfWind * shareOfShaft;
+    float3 tip = center + aDayOfWind * 0.5;
+
+    float3 shaft[6] = {
+        tail - across * halfWidthOfShaft,
+        tail + across * halfWidthOfShaft,
+        neck + across * halfWidthOfShaft,
+        tail - across * halfWidthOfShaft,
+        neck + across * halfWidthOfShaft,
+        neck - across * halfWidthOfShaft
+    };
+    float3 head[3] = {
+        neck - across * halfWidthOfHead,
+        neck + across * halfWidthOfHead,
+        tip
+    };
+    float3 position = vertexOfArrow < 6 ? shaft[vertexOfArrow] : head[vertexOfArrow - 6];
+
+    RasterizedArrow rasterized;
+    rasterized.position = mul(globe.worldToScreen, float4(normalize(position) * height, 1));
+    return rasterized;
+}
+
+[shader("fragment")]
+float4 windFragmentMain(RasterizedArrow rasterized) : SV_Target
+{
+    const float3 arrow = float3(1.0, 0.3, 0.0);
+    return float4(arrow, 1);
 }

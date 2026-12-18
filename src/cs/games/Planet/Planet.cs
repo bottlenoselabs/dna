@@ -22,6 +22,8 @@ internal struct Planet
 
     public readonly ReadOnlySpan<PlanetNeighbors> Neighbors => _cells.Neighbors.AsSpan();
 
+    public readonly ReadOnlySpan<Vector3> Winds => _air.Winds;
+
     public readonly ReadOnlySpan<float> Clouds => _air.Clouds;
 
     public readonly ReadOnlySpan<float> CloudsOfDay => _air.CloudsOfDay;

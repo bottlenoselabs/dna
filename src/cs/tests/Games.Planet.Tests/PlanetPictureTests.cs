@@ -85,6 +85,77 @@ public sealed class PlanetPictureTests
         Assert.True(cloudPixelsWith > cloudPixelsWithout + 1000, $"{cloudPixelsWith} cloud pixels with clouds, {cloudPixelsWithout} without.");
     }
 
+    [Fact]
+    public void WindArrowsAreDrawnWhenShown()
+    {
+        InitializeGpuOrSkip();
+        var gameOptions = new GameOptions
+        {
+            HasWindow = false,
+            Width = OneFrameGame.Width,
+            Height = OneFrameGame.Height
+        };
+
+        var withoutWind = Game.Run<OneFrameGame>(gameOptions);
+        var arrowPixelsWithout = CountPixels(IsArrow);
+        OneFrameGame.IsWindShown = true;
+        var withWind = Game.Run<OneFrameGame>(gameOptions);
+        OneFrameGame.IsWindShown = false;
+        var arrowPixelsWith = CountPixels(IsArrow);
+
+        Assert.Equal(0, withoutWind);
+        Assert.Equal(0, withWind);
+        Assert.SkipWhen(GpuDevice.Api == GpuApi.None, "Built without a GPU, so the planet ran but wasn't drawn.");
+        Assert.Equal(0, arrowPixelsWithout);
+        Assert.True(arrowPixelsWith > 500, $"{arrowPixelsWith} arrow pixels.");
+    }
+
+    [Fact]
+    public void CloudsMoveAsTheyDrift()
+    {
+        InitializeGpuOrSkip();
+        var gameOptions = new GameOptions
+        {
+            HasWindow = false,
+            Width = OneFrameGame.Width,
+            Height = OneFrameGame.Height
+        };
+
+        OneFrameGame.AreCloudsShown = true;
+        var first = Game.Run<OneFrameGame>(gameOptions);
+        var firstPixels = OneFrameGame.Pixels.ToArray();
+        OneFrameGame.CloudDriftDays = 0.25f;
+        var second = Game.Run<OneFrameGame>(gameOptions);
+        OneFrameGame.CloudDriftDays = 0;
+        OneFrameGame.AreCloudsShown = false;
+
+        Assert.Equal(0, first);
+        Assert.Equal(0, second);
+        Assert.SkipWhen(GpuDevice.Api == GpuApi.None, "Built without a GPU, so the planet ran but wasn't drawn.");
+        var changed = Enumerable.Range(0, OneFrameGame.Width * OneFrameGame.Height).Count(pixel => firstPixels[pixel * 4] != OneFrameGame.Pixels[pixel * 4]);
+        Assert.True(changed > 1000, $"{changed} pixels changed.");
+    }
+
+    private static int CountPixels(Func<int, int, bool> isCounted)
+    {
+        var count = 0;
+        for (var y = 0; y < OneFrameGame.Height; y++)
+        {
+            for (var x = 0; x < OneFrameGame.Width; x++)
+            {
+                count += isCounted(x, y) ? 1 : 0;
+            }
+        }
+
+        return count;
+    }
+
+    private static bool IsArrow(int x, int y)
+    {
+        var pixel = OneFrameGame.Pixels.AsSpan(((y * OneFrameGame.Width) + x) * 4, 4);
+        return pixel[2] > 200 && pixel[1] > 80 && pixel[1] < 180 && pixel[0] < 40;
+    }
+
     private static int CountCloudPixels()
     {
         const int middleX = OneFrameGame.Width / 2;

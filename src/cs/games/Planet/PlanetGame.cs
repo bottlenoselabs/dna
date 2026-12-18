@@ -22,11 +22,11 @@ internal struct PlanetGame : IGame
         var camera = new PlanetCamera();
         var clock = PlanetTime.CreateClock();
         var daylight = new PlanetDaylight();
+        var cloudDrift = new PlanetCloudDrift();
         var numbers = PlanetNumbers.Create();
         var history = PlanetHistory.Create();
         history.Record(planet);
-        var isTemperatureShown = false;
-        var areCloudsShown = true;
+        var view = PlanetView.CreateDefault();
         var screenHeight = 1;
 
         while (Game.BeginFrame(out var frame))
@@ -47,16 +47,7 @@ internal struct PlanetGame : IGame
                     continue;
                 }
 
-                if (inputEvent.Type == InputEventType.KeyDown && inputEvent.Key == Key.T)
-                {
-                    isTemperatureShown = !isTemperatureShown;
-                }
-
-                if (inputEvent.Type == InputEventType.KeyDown && inputEvent.Key == Key.C)
-                {
-                    areCloudsShown = !areCloudsShown;
-                }
-
+                view.Handle(inputEvent);
                 PlanetTime.Handle(ref clock, inputEvent);
                 camera.Handle(inputEvent, screenHeight);
             }
@@ -78,6 +69,7 @@ internal struct PlanetGame : IGame
                 planet,
                 clock,
                 frame.ElapsedTime);
+            cloudDrift.Update(clock, frame.ElapsedTime);
 
             frame.AddToStateHash(clock.StepCount);
             frame.AddToStateHash(planet.Ice);
@@ -98,16 +90,15 @@ internal struct PlanetGame : IGame
                 numbers.Show(
                     history,
                     screenWidth,
-                    ref isTemperatureShown,
-                    ref areCloudsShown);
+                    ref view);
                 picture.Draw(
                     frame.Commands,
                     renderTarget,
                     camera,
                     planet,
                     daylight,
-                    isTemperatureShown,
-                    areCloudsShown);
+                    cloudDrift,
+                    view);
             }
 
             frame.End();
