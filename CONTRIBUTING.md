@@ -78,7 +78,7 @@ dotnet test -c Release
 
 ### What CI runs
 
-CI runs on Windows and Linux for every pull request and every merge to `main`, unless only Markdown changed. It has no Mac, because GitHub's free plan has too few: test on one [before you push](#on-a-mac).
+CI runs on Windows and Linux for every pull request and every merge to `main`, unless only Markdown changed. A push that changes no files, such as a commit with a new message only, doesn't start it either: run it with `gh workflow run Main`. It has no Mac, because GitHub's free plan has too few: test on one [before you push](#on-a-mac).
 
 | Job | What it checks | The same on a Mac |
 | --- | --- | --- |
