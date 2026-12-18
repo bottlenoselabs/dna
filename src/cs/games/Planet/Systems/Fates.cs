@@ -5,21 +5,36 @@ namespace bottlenoselabs.Dna.Games.Planet;
 
 internal struct Fates : ISystem
 {
-    private readonly EntityQuery _fedGrazers;
-    private readonly EntityQuery _hungryGrazers;
+    private readonly EntityQuery _grazers;
     private uint _seedCount;
 
     public Fates(World world)
     {
-        _fedGrazers = world.Query<Place, Grazer>().Without<Hungry>();
-        _hungryGrazers = world.Query<Place, Grazer, Hungry>();
+        _grazers = world.Query<Place, Grazer>();
         _seedCount = 0;
     }
 
     public void Run(World world)
     {
-        ApplyFates(world, _fedGrazers, false);
-        ApplyFates(world, _hungryGrazers, true);
+        foreach (var table in _grazers)
+        {
+            ReadOnlySpan<Place> places = table.GetSpan<Place>();
+            var grazers = table.GetSpan<Grazer>();
+            for (var row = 0; row < grazers.Length; row++)
+            {
+                ref var grazer = ref grazers[row];
+                if (grazer.Fate != Fate.HasYoung)
+                {
+                    continue;
+                }
+
+                var carbonOfYoung = grazer.Carbon / 2;
+                grazer.Carbon -= carbonOfYoung;
+                grazer.Fate = Fate.Lives;
+                Add(world, places[row].Cell, carbonOfYoung);
+            }
+        }
+
         ref var totals = ref world.Get<GrazerTotals>();
         if (!totals.HaveArrived && world.Get<Day>().FractionOfOxygen >= Grazers.OxygenToArrive)
         {
@@ -29,47 +44,6 @@ internal struct Fates : ISystem
 
     public readonly void Destroy()
     {
-    }
-
-    private void ApplyFates(
-        World world,
-        EntityQuery query,
-        bool isHungry)
-    {
-        foreach (var table in query)
-        {
-            var entities = table.GetEntities();
-            ReadOnlySpan<Place> places = table.GetSpan<Place>();
-            var grazers = table.GetSpan<Grazer>();
-            for (var row = 0; row < entities.Length; row++)
-            {
-                var entity = entities[row];
-                ref var grazer = ref grazers[row];
-                if (grazer.Fate == Fate.Dies)
-                {
-                    entity.Destroy();
-                    continue;
-                }
-
-                if (grazer.Fate == Fate.HasYoung)
-                {
-                    var carbonOfYoung = grazer.Carbon / 2;
-                    grazer.Carbon -= carbonOfYoung;
-                    grazer.Fate = Fate.Lives;
-                    Add(world, places[row].Cell, carbonOfYoung);
-                }
-
-                var isHungryToday = grazer.Gained < 0;
-                if (isHungryToday && !isHungry)
-                {
-                    _ = entity.Add<Hungry>();
-                }
-                else if (!isHungryToday && isHungry)
-                {
-                    _ = entity.Remove<Hungry>();
-                }
-            }
-        }
     }
 
     private bool Arrive(World world)

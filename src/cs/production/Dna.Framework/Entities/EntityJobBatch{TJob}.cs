@@ -12,11 +12,18 @@ internal readonly struct EntityJobBatch<TJob> : IJobBatch
 
     public int Table { get; init; }
 
+    public EntityCommandList* Commands { get; init; }
+
+    public int BatchSize { get; init; }
+
     public void Execute(
         int start,
         int end)
     {
+        var commands = Commands == null ? null : Commands + (start / BatchSize);
+        EntityJobCommands.Begin(World, commands);
         Job.Execute(new EntityTable(World, Table), start, end);
+        EntityJobCommands.End();
         unsafe
         {
             World->FinishBatch();

@@ -9,7 +9,6 @@ internal struct WorldState
     private const int FirstTableCapacity = 16;
     private const int FirstRowCapacity = 16;
     private const int FirstQueryCapacity = 8;
-    private const int FirstCommandsCapacity = 1024;
 
     public MemoryBlock Header;
 
@@ -19,8 +18,8 @@ internal struct WorldState
     private ArrayDynamic<EntityQueryState> _queries;
     private ArrayDynamic<MemoryBlock> _singletons;
     private ArrayDynamic<SystemState> _systems;
-    private MemoryBlock _commands;
-    private int _commandsLength;
+    private EntityCommandList _commands;
+    private ArrayDynamic<MemoryBlock> _jobCommands;
     private bool _isDeferring;
     private bool _isProgressing;
     private int _firstFree;
@@ -28,6 +27,8 @@ internal struct WorldState
     private int _unfinishedBatchCount;
 
     public readonly int Count => _count;
+
+    private readonly bool IsDeferring => _isDeferring || EntityJobCommands.World == Self;
 
     private readonly WorldState* Self => (WorldState*)Header.Address;
 
@@ -43,14 +44,14 @@ internal struct WorldState
         _singletons = ArrayDynamic.Create<MemoryBlock>(_allocator);
         _systems = ArrayDynamic.Create<SystemState>(_allocator);
         _commands = default;
-        _commandsLength = 0;
+        _jobCommands = ArrayDynamic.Create<MemoryBlock>(_allocator);
         _isDeferring = false;
         _isProgressing = false;
         _firstFree = 0;
         _count = 0;
         _unfinishedBatchCount = 0;
         var empty = default(EntityMask);
-        return _records.IsAlive && _tables.IsAlive && _queries.IsAlive && _singletons.IsAlive && _systems.IsAlive && _records.Add(default) && GetTable(empty) == 0;
+        return _records.IsAlive && _tables.IsAlive && _queries.IsAlive && _singletons.IsAlive && _systems.IsAlive && _jobCommands.IsAlive && _records.Add(default) && GetTable(empty) == 0;
     }
 
     public void Destroy()
@@ -75,9 +76,14 @@ internal struct WorldState
 
         _systems.Destroy();
         _systems = default;
-        _allocator.Free(_commands);
-        _commands = default;
-        _commandsLength = 0;
+        _commands.Free(_allocator);
+        if (_jobCommands.IsAlive)
+        {
+            FreeJobCommands();
+        }
+
+        _jobCommands.Destroy();
+        _jobCommands = default;
         _isDeferring = false;
         _isProgressing = false;
         if (_tables.IsAlive)
@@ -172,7 +178,7 @@ internal struct WorldState
             return;
         }
 
-        if (_isDeferring)
+        if (IsDeferring)
         {
             Defer(EntityCommandKind.Destroy, entity, -1, default);
             return;
@@ -219,7 +225,7 @@ internal struct WorldState
 
         if (!HasIndex(entity, index))
         {
-            if (_isDeferring)
+            if (IsDeferring)
             {
                 unsafe
                 {
@@ -247,7 +253,7 @@ internal struct WorldState
             return;
         }
 
-        if (_isDeferring)
+        if (IsDeferring)
         {
             Defer(EntityCommandKind.Add, entity, index, default);
             return;
@@ -268,7 +274,7 @@ internal struct WorldState
             return;
         }
 
-        if (_isDeferring)
+        if (IsDeferring)
         {
             Defer(EntityCommandKind.Remove, entity, index, default);
             return;
@@ -426,6 +432,12 @@ internal struct WorldState
             }
 
             _isDeferring = false;
+            if (Volatile.Read(ref _unfinishedBatchCount) != 0)
+            {
+                Checks.Fail("A system ended while a job that it scheduled ran on its world's entities: wait for the job in the system."u8);
+                continue;
+            }
+
             ApplyDeferred();
         }
 
@@ -511,6 +523,7 @@ internal struct WorldState
             return default;
         }
 
+        var commands = _isDeferring ? CreateJobCommands(query, batchSize) : null;
         var scheduled = default(Job);
         var isScheduled = false;
         foreach (var table in _queries[query.Index].Tables.AsSpan())
@@ -521,13 +534,21 @@ internal struct WorldState
                 continue;
             }
 
+            var batchCount = (count + batchSize - 1) / batchSize;
             var batch = new EntityJobBatch<TJob>
             {
                 Job = job,
                 World = Self,
-                Table = table
+                Table = table,
+                Commands = commands,
+                BatchSize = batchSize
             };
-            _ = Interlocked.Add(ref _unfinishedBatchCount, (count + batchSize - 1) / batchSize);
+            if (commands != null)
+            {
+                commands += batchCount;
+            }
+
+            _ = Interlocked.Add(ref _unfinishedBatchCount, batchCount);
             scheduled = Join(scheduled, Jobs.ScheduleBatches(batch, count, batchSize, after));
             isScheduled = true;
         }
@@ -640,44 +661,77 @@ internal struct WorldState
             Component = component,
             Size = value.Length
         };
-        var needed = _commandsLength + sizeof(EntityCommand) + value.Length;
-        if (needed > _commands.Length)
+        if (EntityJobCommands.World != Self)
         {
-            var grown = _allocator.Reallocate(_commands, Math.Max(needed, Math.Max(_commands.Length * 2, FirstCommandsCapacity)));
-            if (grown.IsEmpty)
-            {
-                Checks.Fail("There's no memory left for a change to an entity while a system runs."u8);
-                return;
-            }
-
-            _commands = grown;
+            _ = _commands.Write(_allocator, command, value);
+            return;
         }
 
-        var bytes = _commands.Bytes;
+        var commands = EntityJobCommands.Commands;
+        if (commands == null)
+        {
+            Checks.Fail("Entities were changed from a job that no system scheduled: only the jobs of a system can change entities, and its changes are made after it ends."u8);
+            return;
+        }
+
         unsafe
         {
-            MemoryMarshal.AsBytes(new ReadOnlySpan<EntityCommand>(in command)).CopyTo(bytes[_commandsLength..]);
+            _ = commands->Write(_allocator, command, value);
+        }
+    }
+
+    private EntityCommandList* CreateJobCommands(
+        EntityQuery query,
+        int batchSize)
+    {
+        var batchCount = 0;
+        foreach (var table in _queries[query.Index].Tables.AsSpan())
+        {
+            batchCount += (_tables[table].Count + batchSize - 1) / batchSize;
         }
 
-        _commandsLength += sizeof(EntityCommand);
-        value.CopyTo(bytes[_commandsLength..]);
-        _commandsLength += value.Length;
+        if (batchCount == 0)
+        {
+            return null;
+        }
+
+        var block = _allocator.Allocate<EntityCommandList>(batchCount);
+        if (block.IsEmpty)
+        {
+            return null;
+        }
+
+        block.Bytes.Clear();
+        if (!_jobCommands.Add(block))
+        {
+            _allocator.Free(block);
+            return null;
+        }
+
+        return (EntityCommandList*)block.Address;
     }
 
     private void ApplyDeferred()
     {
-        var offset = 0;
-        while (offset < _commandsLength)
+        Apply(ref _commands);
+        _commands.Length = 0;
+        foreach (ref readonly var block in _jobCommands.AsSpan())
         {
-            var command = default(EntityCommand);
-            unsafe
+            foreach (ref var commands in block.AsSpan<EntityCommandList>())
             {
-                _commands.Bytes.Slice(offset, sizeof(EntityCommand)).CopyTo(MemoryMarshal.AsBytes(new Span<EntityCommand>(ref command)));
+                Apply(ref commands);
             }
+        }
 
-            offset += sizeof(EntityCommand);
-            var value = _commands.Bytes.Slice(offset, command.Size);
-            offset += command.Size;
+        FreeJobCommands();
+    }
+
+    private void Apply(ref EntityCommandList commands)
+    {
+        var offset = 0;
+        while (offset < commands.Length)
+        {
+            offset = commands.Read(offset, out var command, out var value);
             if (!Contains(command.Entity) || !CanChange())
             {
                 continue;
@@ -702,8 +756,21 @@ internal struct WorldState
                     break;
             }
         }
+    }
 
-        _commandsLength = 0;
+    private void FreeJobCommands()
+    {
+        foreach (ref readonly var block in _jobCommands.AsSpan())
+        {
+            foreach (ref var commands in block.AsSpan<EntityCommandList>())
+            {
+                commands.Free(_allocator);
+            }
+
+            _allocator.Free(block);
+        }
+
+        _jobCommands.Clear();
     }
 
     private void SetBytes(
