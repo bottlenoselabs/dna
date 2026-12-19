@@ -27,9 +27,9 @@ mkdir -p "$folder"
 curl --fail --silent --show-error --location --output "$folder/$archive" "https://github.com/shader-slang/slang/releases/download/v$version/$archive"
 
 if command -v sha256sum > /dev/null; then
-  actual=$(sha256sum "$folder/$archive" | cut -d ' ' -f 1)
+  actual=$(sha256sum < "$folder/$archive" | cut -d ' ' -f 1)
 else
-  actual=$(shasum -a 256 "$folder/$archive" | cut -d ' ' -f 1)
+  actual=$(shasum -a 256 < "$folder/$archive" | cut -d ' ' -f 1)
 fi
 
 if [[ "$actual" != "$sha256" ]]; then
@@ -37,6 +37,10 @@ if [[ "$actual" != "$sha256" ]]; then
   exit 1
 fi
 
-unzip -q -o "$folder/$archive" -d "$folder"
+if command -v unzip > /dev/null; then
+  unzip -q -o "$folder/$archive" -d "$folder"
+else
+  powershell.exe -NoProfile -NonInteractive -Command "Expand-Archive -Force -LiteralPath '$(cygpath -w "$folder/$archive")' -DestinationPath '$(cygpath -w "$folder")'"
+fi
 echo "$folder/bin" >> "${GITHUB_PATH:-/dev/null}"
 "$folder/bin/slangc" -v
