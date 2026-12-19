@@ -49,7 +49,7 @@ When you call a new native function, add it to the `.tbd` stand-in, and add a ne
 
 Building a project doesn't cook its assets: you run Assetyard, in `src/cs/production/tools/Assetyard`, and later DNA Engine's editor will. For each project that has an `Assets/Raw` folder, `build/Assetyard/Assetyard.targets` writes the cooked folder's path to `CookedAssets.txt` in the project's output when it's built. When it's published, it builds Assetyard, cooks for the build's `GpuApi`, and copies what it cooked next to the executable.
 
-Tools, the projects in `src/cs/production/tools` such as Assetyard, are .NET programs that run on the computer that builds, so they don't get the game settings, DNA Framework or Zero C#. Assetyard's `Shaders/Dna.slang` is what every shader includes. See [Assets](../02-making-a-game/09-assets.md) and [Shaders](../02-making-a-game/08-gpu.md#shaders).
+Tools, the projects in `src/cs/production/tools` such as Assetyard, are .NET programs that run on the computer that builds, so they don't get the game settings, DNA Framework or Zero C#. Neither do a tool's tests, such as `tests/Assetyard.Tests`. Assetyard's `Shaders/Dna.slang` is what every shader includes. See [Assets](../02-making-a-game/09-assets.md) and [Shaders](../02-making-a-game/08-gpu.md#shaders).
 
 ## CI
 
