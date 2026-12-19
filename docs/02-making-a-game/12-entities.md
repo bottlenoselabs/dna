@@ -114,6 +114,7 @@ foreach (var table in grazers.With<ChildOf>())
 }
 ```
 
+- **`Get` finds its entity's table and row on each call.** For many rows with few targets, such as 5,000 grazers in 30 herds, keep what's counted in a `HashMapDynamic<Entity, Herd>`, with the target as its key, and set each target's component once at the end, as the Planet's `Counting` does. On an Apple M4, with Zero C#, finding a herd in the map took about 11 nanoseconds, and `Get` about 35.
 - **Destroying a target** destroys the entities that are its `ChildOf`, and theirs, and takes other relationships to it away from the entities that have them.
 
 As with tags, a struct that's a relationship can't be a component or a tag too, and it has no fields.
