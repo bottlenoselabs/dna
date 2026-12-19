@@ -35,8 +35,8 @@
     </PropertyGroup>
     <Exec Condition=" '$(_GamePackageOS)' != '' "
           Command="bash &quot;$(_GamePackagingDirectory)/Package.sh&quot; $(_GamePackageOS) &quot;$(PublishDir)&quot; &quot;$(AssemblyName)&quot; &quot;$(GameDisplayName)&quot; &quot;$(GameBundleIdentifier)&quot; &quot;$(_GameBundleVersion)&quot; &quot;$(GameMinimumMacOSVersion)&quot; &quot;$(GameIcon)&quot; &quot;$(GameCameraUsageDescription)&quot;" />
-    <Message Condition=" '$(_GamePackageOS)' == 'osx' " Importance="high" Text="$(MSBuildProjectName) -> $(PublishDir)$(AssemblyName).app" />
-    <Message Condition=" '$(_GamePackageOS)' == 'linux' " Importance="high" Text="$(MSBuildProjectName) -> $(PublishDir)$(AssemblyName).AppDir" />
+    <Message Condition=" '$(_GamePackageOS)' == 'osx' " Importance="high" Text="$(MSBuildProjectName) -> $(PublishDir)$(GameDisplayName).app" />
+    <Message Condition=" '$(_GamePackageOS)' == 'linux' " Importance="high" Text="$(MSBuildProjectName) -> $(PublishDir)$(GameDisplayName).AppDir" />
   </Target>
 
 </Project>
