@@ -75,6 +75,6 @@ To build and test as CI does, before you send a change upstream, see [Testing](.
 
 DNA Engine is built on DNA Framework. It's where a game's things are described in data, not in code that each game writes: entities with components that the engine draws and moves, and assets that Assetyard cooks. Its 2D engine comes first. See the [roadmap](02-roadmap.md#next).
 
-Each level is built on the ones under it, and each arrow goes from what calls to what's called. The game is at the top: it calls DNA, and nothing in DNA calls it.
+Each level is built on the ones under it, and each solid arrow goes from what calls to what's called. The game is at the top: it calls DNA, and nothing in DNA calls it. The dashed arrow says that the in-game editor runs in the game: the game [loads it](../02-making-a-game/14-plugins.md#loading-one) as a plugin.
 
-![DNA's levels, from the top: the game and the in-game editor, a plugin; DNA Engine 2D, next, and DNA Engine 3D, later; DNA Framework; and the operating system and drivers on the hardware. The game calls both engines and DNA Framework, the in-game editor and both engines call DNA Framework, and DNA Framework calls the operating system and drivers.](framework-and-engine.svg)
+![DNA's levels, from the top: the game and the in-game editor, a plugin that runs in the game; DNA Engine 2D, next, and DNA Engine 3D, later; DNA Framework; and the operating system and drivers on the hardware. The game calls both engines and DNA Framework, the in-game editor and both engines call DNA Framework, and DNA Framework calls the operating system and drivers.](framework-and-engine.svg)
