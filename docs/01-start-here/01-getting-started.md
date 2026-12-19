@@ -7,7 +7,7 @@ DNA isn't a package you install. You clone or fork the repository and build your
 - [.NET SDK](https://dotnet.microsoft.com/download/dotnet), the version in [`global.json`](../../global.json)
 - [Git](https://git-scm.com)
 - [Slang](https://github.com/shader-slang/slang/releases)'s `slangc` on the `PATH`, to cook shaders
-- To render: a Mac with Apple silicon and macOS 27 or newer, or Windows with a Vulkan 1.3 driver. Linux runs without a window for now ([#76](https://github.com/bottlenoselabs/dna/issues/76))
+- To render: a Mac with Apple silicon and macOS 27 or newer, or Windows with a Vulkan 1.3 driver. Linux renders with a Vulkan 1.3 driver too, but without a window for now ([#76](https://github.com/bottlenoselabs/dna/issues/76)). Without a Vulkan driver, build with `-p:GpuApi=None`
 - [Vulkan SDK](https://vulkan.lunarg.com), to publish on Windows
 
 ## Run the triangle

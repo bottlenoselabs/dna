@@ -41,8 +41,7 @@ jobs:
         with:
           global-json-file: "global.json"
 
-      - name: "Build Windows without a GPU"
-        if: runner.os == 'Windows'
+      - name: "Build without a GPU"
         run: echo "GpuApi=None" >> "$GITHUB_ENV"
 
       - name: "Cook the assets without a GPU"
