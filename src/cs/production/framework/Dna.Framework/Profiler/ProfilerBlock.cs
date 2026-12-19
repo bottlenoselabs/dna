@@ -10,7 +10,9 @@ public readonly struct ProfilerBlock(
     float countPerFrame,
     float secondsPerFrame,
     float selfSecondsPerFrame,
-    float slowestSeconds)
+    float slowestSeconds,
+    float goalSeconds,
+    long overGoalFrameCount)
 {
     public StringName Name { get; } = name;
 
@@ -23,4 +25,8 @@ public readonly struct ProfilerBlock(
     public float SelfSecondsPerFrame { get; } = selfSecondsPerFrame;
 
     public float SlowestSeconds { get; } = slowestSeconds;
+
+    public float GoalSeconds { get; } = goalSeconds;
+
+    public long OverGoalFrameCount { get; } = overGoalFrameCount;
 }

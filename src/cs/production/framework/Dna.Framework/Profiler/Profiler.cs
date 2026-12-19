@@ -183,8 +183,13 @@ public static partial class Profiler
 
     private static void Clear(ref ProfilerState state)
     {
-        state.Nodes[FrameNode] = default;
-        state.Nodes[FrameNode].Name = "Frame"u8;
+        ref var frame = ref state.Nodes[FrameNode];
+        frame = default;
+        frame.Name = "Frame"u8;
+        frame.GoalTicks = GetGoalTicks(
+            ref state.Goals,
+            state.GoalCount,
+            frame.Name);
         state.NodeCount = 1;
         state.OpenCount = 0;
         state.SkippedCount = 0;
@@ -254,6 +259,11 @@ public static partial class Profiler
 
             ref var slowestTicks = ref node.SlowestTicks[state.Window];
             slowestTicks = Math.Max(slowestTicks, node.TicksInFrame);
+            if (node.GoalTicks > 0 && node.TicksInFrame > node.GoalTicks)
+            {
+                node.OverGoalFrameCount++;
+            }
+
             node.Count += node.CountInFrame;
             node.Ticks += node.TicksInFrame;
             node.LastFrame = state.FrameNumber;
@@ -303,6 +313,10 @@ public static partial class Profiler
         node = default;
         node.Name = shortName;
         node.Parent = state.CurrentNode;
+        node.GoalTicks = GetGoalTicks(
+            ref state.Goals,
+            state.GoalCount,
+            node.Name);
         if (parent.LastChild == FrameNode)
         {
             parent.FirstChild = added;
@@ -390,13 +404,16 @@ public static partial class Profiler
         var secondsPerFrame = (float)(node.Ticks * secondsPerTick / frameCount);
         var selfSecondsPerFrame = (float)((node.Ticks - childTicks) * secondsPerTick / frameCount);
         var slowestSeconds = (float)(slowestTicks * secondsPerTick);
+        var goalSeconds = (float)(node.GoalTicks * secondsPerTick);
         return new ProfilerBlock(
             node.Name,
             depth,
             countPerFrame,
             secondsPerFrame,
             selfSecondsPerFrame,
-            slowestSeconds);
+            slowestSeconds,
+            goalSeconds,
+            node.OverGoalFrameCount);
     }
 
     private static long GetSlowestTicks(ref ProfilerSlowestTicks windows)

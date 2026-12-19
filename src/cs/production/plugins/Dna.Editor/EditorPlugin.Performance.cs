@@ -8,6 +8,7 @@ public partial struct EditorPlugin
     private const float MillisecondsPerSecond = 1000;
     private const float HundredthsPerOne = 100;
     private const int NumberDigitCount = 4;
+    private const int CountDigitCount = 7;
 
     private const float PlotDecadeFactor = 10;
     private const float LargestPlotDecade = 100_000;
@@ -34,6 +35,13 @@ public partial struct EditorPlugin
         else if (Ui.Button("Start"u8))
         {
             Profiler.Start();
+        }
+
+        var timedFrameCount = Profiler.TimedFrameCount;
+        if (timedFrameCount > 0)
+        {
+            Ui.SameLine();
+            Ui.Text("{0} frames"u8, timedFrameCount);
         }
 
         ShowFrames();
@@ -108,7 +116,7 @@ public partial struct EditorPlugin
             return;
         }
 
-        Ui.Text("     ms     self    times  slowest"u8);
+        Ui.Text("     ms     self    times  slowest     goal     over"u8);
         for (var i = 0; i < blocks.Length; i++)
         {
             ref readonly var block = ref blocks[i];
@@ -117,6 +125,7 @@ public partial struct EditorPlugin
             AppendNumber(block.SelfSecondsPerFrame * MillisecondsPerSecond);
             AppendNumber(block.CountPerFrame);
             AppendNumber(block.SlowestSeconds * MillisecondsPerSecond);
+            AppendGoal(block.GoalSeconds, block.OverGoalFrameCount);
             for (var depth = 0; depth < block.Depth; depth++)
             {
                 _ = _label.Append("  "u8);
@@ -135,7 +144,7 @@ public partial struct EditorPlugin
             return;
         }
 
-        Ui.Text("     ms  batches    times  slowest"u8);
+        Ui.Text("     ms  batches    times  slowest     goal     over"u8);
         for (var i = 0; i < jobs.Length; i++)
         {
             ref readonly var job = ref jobs[i];
@@ -144,6 +153,7 @@ public partial struct EditorPlugin
             AppendNumber(job.BatchCountPerFrame);
             AppendNumber(job.CountPerFrame);
             AppendNumber(job.SlowestSeconds * MillisecondsPerSecond);
+            AppendGoal(job.GoalSeconds, job.OverGoalFrameCount);
             _ = _label.AppendFormat("{0}"u8, job.Name);
             Ui.Text(_label.AsUtf8());
         }
@@ -175,6 +185,43 @@ public partial struct EditorPlugin
 
             Ui.Text(_label.AsUtf8());
         }
+    }
+
+    private static void AppendGoal(float goalSeconds, long overGoalFrameCount)
+    {
+        if (goalSeconds > 0)
+        {
+            AppendNumber(goalSeconds * MillisecondsPerSecond);
+        }
+        else
+        {
+            _ = _label.Append("         "u8);
+        }
+
+        if (overGoalFrameCount > 0)
+        {
+            AppendCount(overGoalFrameCount);
+        }
+        else
+        {
+            _ = _label.Append("         "u8);
+        }
+    }
+
+    private static void AppendCount(long count)
+    {
+        var digitCount = 1;
+        for (var limit = 10L; count >= limit && digitCount < CountDigitCount; limit *= 10)
+        {
+            digitCount++;
+        }
+
+        for (var i = digitCount; i < CountDigitCount; i++)
+        {
+            _ = _label.Append(" "u8);
+        }
+
+        _ = _label.AppendFormat("{0}  "u8, count);
     }
 
     private static void AppendNumber(float value)
