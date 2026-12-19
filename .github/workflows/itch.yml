@@ -5,10 +5,10 @@ on:
     inputs:
       game:
         description: "The game's folder"
-        default: "src/cs/games/EarthOS"
+        default: "src/cs/games/PlanetOS"
       page:
         description: "The game's itch.io page, as user/game"
-        default: "bottlenoselabs/earthos"
+        default: "bottlenoselabs/planetos"
       dry-run:
         description: "Publish only, and push nothing to itch.io"
         type: boolean

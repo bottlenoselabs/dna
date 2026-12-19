@@ -67,4 +67,4 @@ Each section is a collapsing header with the section under it.
 | Entities | Every [world](12-entities.md#inspecting) that's alive, in the order they were made, each under its own header with its systems, singletons, tables and entities |
 | Memory | How much of the [memory](01-game.md) the game uses, each budget's use, limit and peak, and how many times it went over, and under Allocators, each allocator's use, peak and how many blocks it's lending. A count of blocks that only grows is a leak |
 
-earthOS opens the editor with F1.
+planetOS opens the editor with F1.

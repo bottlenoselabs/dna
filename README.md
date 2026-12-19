@@ -35,6 +35,6 @@ A modern C# game development SDK: framework, engine and tools, built from the gr
 - [Handbook](docs/03-working-on-dna/02-handbook.md)
 - [Compiler Rules](docs/03-working-on-dna/03-compiler-rules.md)
 - [Build and CI](docs/03-working-on-dna/04-build-and-ci.md)
-- [earthOS](docs/03-working-on-dna/05-earthos.md)
+- [planetOS](docs/03-working-on-dna/05-planetos.md)
 
 MIT licensed. See [LICENSE](LICENSE).

@@ -22,7 +22,7 @@ var world = World.Create("Planet"u8);
 world.Destroy();
 ```
 
-earthOS makes a world for each planet, and destroying the planet destroys its world. Worlds don't share entities, so two planets have their own grazers. Destroying a world destroys its entities with it, and an `Entity` of a world that was destroyed can't be used any more.
+planetOS makes a world for each planet, and destroying the planet destroys its world. Worlds don't share entities, so two planets have their own grazers. Destroying a world destroys its entities with it, and an `Entity` of a world that was destroyed can't be used any more.
 
 A `World` is a handle, so copying it gives the same world. `IsAlive` tells whether it's made and not destroyed yet, and using a world that isn't is a [failed check](07-logging.md#checks).
 
@@ -114,7 +114,7 @@ foreach (var table in grazers.With<ChildOf>())
 }
 ```
 
-- **`Get` finds its entity's table and row on each call.** For many rows with few targets, such as 5,000 grazers in 30 herds, keep what's counted in a `HashMapDynamic<Entity, Herd>`, with the target as its key, and set each target's component once at the end, as earthOS's `Counting` does. On an Apple M4, with Zero C#, finding a herd in the map took about 11 nanoseconds, and `Get` about 35.
+- **`Get` finds its entity's table and row on each call.** For many rows with few targets, such as 5,000 grazers in 30 herds, keep what's counted in a `HashMapDynamic<Entity, Herd>`, with the target as its key, and set each target's component once at the end, as planetOS's `Counting` does. On an Apple M4, with Zero C#, finding a herd in the map took about 11 nanoseconds, and `Get` about 35.
 - **Destroying a target** destroys the entities that are its `ChildOf`, and theirs, and takes other relationships to it away from the entities that have them.
 
 As with tags, a struct that's a relationship can't be a component or a tag too, and it has no fields.
@@ -131,7 +131,7 @@ var hungryGrazers = grazers.With<Hungry>();
 var fedGrazers = grazers.Without<Hungry>();
 ```
 
-`Query` takes up to three types, and `With` and `Without` add more. A world keeps each query that it's asked for, with the tables that it matches, and adds each new table that does, so going through a query doesn't search for them. Asking for the same query again gives the one the world kept, so it costs a search of the world's queries, and nothing more: keep a query that's used often, as earthOS's grazers do. `With` and `Without` give another query, and don't change the one they're asked on. `world.Query()` finds every entity.
+`Query` takes up to three types, and `With` and `Without` add more. A world keeps each query that it's asked for, with the tables that it matches, and adds each new table that does, so going through a query doesn't search for them. Asking for the same query again gives the one the world kept, so it costs a search of the world's queries, and nothing more: keep a query that's used often, as planetOS's grazers do. `With` and `Without` give another query, and don't change the one they're asked on. `world.Query()` finds every entity.
 
 A `foreach` over a query goes through its tables that have entities. An `EntityTable` has a span for each of its components, and one of its entities, all in the same order:
 
@@ -145,11 +145,11 @@ foreach (var table in grazers)
 }
 ```
 
-`Count` counts the entities a query finds. Don't make or destroy entities, or add or remove components, while going through a query's tables: note what to change, and change it after, as earthOS does with the grazers that die and have young.
+`Count` counts the entities a query finds. Don't make or destroy entities, or add or remove components, while going through a query's tables: note what to change, and change it after, as planetOS does with the grazers that die and have young.
 
 ## Singletons
 
-A singleton is data that a world has once, such as earthOS's cells, which every grazer reads, instead of a component of each entity. It's a value of a component that the world keeps apart from its entities, so no query finds it, and entities can still have the same component:
+A singleton is data that a world has once, such as planetOS's cells, which every grazer reads, instead of a component of each entity. It's a value of a component that the world keeps apart from its entities, so no query finds it, and entities can still have the same component:
 
 ```csharp
 var surface = new Surface
@@ -207,7 +207,7 @@ The job is a [job](11-jobs.md#what-a-job-holds) like any other: unmanaged, copie
 
 ## Systems
 
-An `ISystem` is a struct with the queries and memory it needs, which a world keeps and runs. earthOS counts its grazers with one:
+An `ISystem` is a struct with the queries and memory it needs, which a world keeps and runs. planetOS counts its grazers with one:
 
 ```csharp
 internal readonly struct Counting : ISystem
@@ -253,14 +253,14 @@ world.Progress();
 ```
 
 - **`world.AddSystem`** copies the system into the world, in a phase: `OnLoad`, `PostLoad`, `PreUpdate`, `OnUpdate`, the default, `OnValidate`, `PostUpdate`, `PreStore` and `OnStore`, as in Flecs. Adding one while the world's systems run is a failed check.
-- **`world.Progress`** runs the systems once, in the order of their phases, and those in the same phase in the order they were added. The game calls it when it wants them to run, such as once a frame, or, in earthOS, once a day.
+- **`world.Progress`** runs the systems once, in the order of their phases, and those in the same phase in the order they were added. The game calls it when it wants them to run, such as once a frame, or, in planetOS, once a day.
 - **The system's fields** stay between runs, as it's the world's copy that runs. Its `Destroy` frees what it made, and the world calls it when it's destroyed.
 - **While the [profiler](15-profiler.md) records,** `Progress` times the world, each phase and each system, as blocks with their names.
 - **The game's input to its systems,** such as the time or the day, goes in [singletons](#singletons), which the game sets before it calls `Progress`, and their output too, which the game reads after it.
 
 While a system runs, destroying an entity, adding or removing a component or a tag, and setting a component that an entity doesn't have yet, which would move the entity to another table, wait until the system ends, so the system's queries go through the same tables from start to end. The world then makes them in the order they were asked for. Setting a component that the entity already has, and making an entity, are done at once. A system that adds a grazer's young makes the entity and sets its components, and finds it in its queries from the next system on.
 
-A [job on entities](#jobs-on-entities) that a system schedules can change entities too: destroy them, add or remove components and tags, and set components, by the same rules. Each batch keeps its own changes, and the world makes them after the system ends, after the system's own, in the order of the job's tables and rows, whichever worker ran each batch, so a game does the same each time it's played. earthOS's grazers die, and grow hungry or fed, in the job that feeds them:
+A [job on entities](#jobs-on-entities) that a system schedules can change entities too: destroy them, add or remove components and tags, and set components, by the same rules. Each batch keeps its own changes, and the world makes them after the system ends, after the system's own, in the order of the job's tables and rows, whichever worker ran each batch, so a game does the same each time it's played. planetOS's grazers die, and grow hungry or fed, in the job that feeds them:
 
 ```csharp
 if (grazer.Fate == Fate.Dies)
