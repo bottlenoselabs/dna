@@ -65,6 +65,7 @@ public sealed unsafe class PluginTests
     [Fact]
     public void DestroyShutsThePluginDownOnceAndFreesItsMemory()
     {
+        UseTheMemoryOnThisThread();
         var allocatedBefore = Memory.Allocator.AllocatedBytes;
         var plugin = Plugin.Load<CountedPlugin>().Value;
 
@@ -96,14 +97,13 @@ public sealed unsafe class PluginTests
     [Fact]
     public void APluginThatCantStartGivesItsErrorAndKeepsNoMemory()
     {
-        var first = Plugin.Load<FailingPlugin>();
-        var allocatedAfterFirst = Memory.Allocator.AllocatedBytes;
+        UseTheMemoryOnThisThread();
+        var allocatedBefore = Memory.Allocator.AllocatedBytes;
 
-        var second = Plugin.Load<FailingPlugin>();
+        var loaded = Plugin.Load<FailingPlugin>();
 
-        Assert.True(first.IsError);
-        Assert.Equal(ErrorCode.NotSupported, second.Error.Code);
-        Assert.Equal(allocatedAfterFirst, Memory.Allocator.AllocatedBytes);
+        Assert.Equal(ErrorCode.NotSupported, loaded.Error.Code);
+        Assert.Equal(allocatedBefore, Memory.Allocator.AllocatedBytes);
     }
 
     [Fact]
@@ -166,6 +166,12 @@ public sealed unsafe class PluginTests
 
         Assert.True(Plugin.AreCompiledIntoGame);
         Assert.Contains($"--feature {Plugin.AreCompiledIntoGameSwitch}=false", targets, StringComparison.Ordinal);
+    }
+
+    private static void UseTheMemoryOnThisThread()
+    {
+        var block = Memory.Allocator.Allocate<byte>(1);
+        Memory.Allocator.Free(block);
     }
 
     private static PluginLoadState CreateLoad(PluginState* plugin)
