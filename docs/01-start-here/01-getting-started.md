@@ -77,4 +77,4 @@ DNA Engine is built on DNA Framework. It's where a game's things are described i
 
 Each level is built on the ones under it, and each arrow goes from what calls to what's called. The game is at the top: it calls DNA, and nothing in DNA calls it.
 
-![DNA's levels, from the top: the game and the in-game editor, a plugin; DNA Engine 2D; DNA Framework; and the operating system and graphics API on the hardware. The game calls DNA Engine 2D and DNA Framework, the in-game editor and DNA Engine 2D call DNA Framework, and DNA Framework calls the operating system and graphics API.](framework-and-engine.svg)
+![DNA's levels, from the top: the game and the in-game editor, a plugin; DNA Engine 2D, next, and DNA Engine 3D, later; DNA Framework; and the operating system and drivers on the hardware. The game calls both engines and DNA Framework, the in-game editor and both engines call DNA Framework, and DNA Framework calls the operating system and drivers.](framework-and-engine.svg)
