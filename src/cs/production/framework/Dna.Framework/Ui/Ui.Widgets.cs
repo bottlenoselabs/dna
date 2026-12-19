@@ -90,18 +90,25 @@ public static partial class Ui
             return false;
         }
 
+        var id = GetId(label);
         var isClicked = Press(
-            GetId(label),
+            id,
             item,
             out var isHovered,
             out var isHeld);
+        var isKeyPressed = Focus(id, item, out var isFocused);
         AddBorderedRectangle(
             item,
             UiSizes.RadiusMedium,
             isHovered || isHeld ? UiColors.Divider : UiColors.BackgroundRaised,
             UiColors.BorderStrong);
         AddText(item.Position + new Vector2(ButtonPaddingX, RowTextTop), text, UiColors.Text);
-        return isClicked;
+        if (isFocused)
+        {
+            AddFocusOutline(item, UiSizes.RadiusMedium, ControlFocusOffset);
+        }
+
+        return isClicked || isKeyPressed;
     }
 
     public static bool Checkbox(ReadOnlySpan<byte> label, ref bool value)
@@ -113,11 +120,13 @@ public static partial class Ui
             return false;
         }
 
+        var id = GetId(label);
         var isClicked = Press(
-            GetId(label),
+            id,
             item,
             out _,
             out _);
+        isClicked |= Focus(id, item, out var isFocused);
         if (isClicked)
         {
             value = !value;
@@ -147,6 +156,11 @@ public static partial class Ui
         }
 
         AddText(item.Position + new Vector2(CheckboxSize + LabelSpacing, RowTextTop), text, UiColors.Text);
+        if (isFocused)
+        {
+            AddFocusOutline(box, UiSizes.RadiusSmall, ControlFocusOffset);
+        }
+
         return isClicked;
     }
 
@@ -198,6 +212,7 @@ public static partial class Ui
             item,
             out _,
             out _);
+        isClicked |= Focus(id, item, out var isFocused);
         if (isClicked)
         {
             SetOpen(id, !IsOpen(id));
@@ -212,6 +227,11 @@ public static partial class Ui
         AddRoundRectangle(item, UiSizes.RadiusMedium, UiColors.BackgroundRaised);
         AddIcon(arrow, isOpen ? UiIcon.ChevronDown : UiIcon.ChevronRight, UiColors.TextMuted);
         AddText(item.Position + new Vector2(HeaderTitleLeft, HeaderTextTop), text, UiColors.TextMuted);
+        if (isFocused)
+        {
+            AddFocusOutline(item, UiSizes.RadiusMedium, RowFocusOffset);
+        }
+
         return isOpen;
     }
 
