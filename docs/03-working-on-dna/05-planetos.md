@@ -1,6 +1,6 @@
 # planetOS
 
-planetOS is the game in `src/cs/games/PlanetOS`: a miniature planet whose air, climate, plants and animals keep each other going. It shows what DNA needs next, as the [roadmap](../01-start-here/03-roadmap.md) says, and it's where DNA is measured in a game. Players get it from [itch.io](https://bottlenoselabs.itch.io/planetos).
+planetOS is the game in `src/cs/games/PlanetOS`: a miniature planet whose air, climate, plants and animals keep each other going. It shows what DNA needs next, as the [roadmap](../01-start-here/02-roadmap.md) says, and it's where DNA is measured in a game. Players get it from [itch.io](https://bottlenoselabs.itch.io/planetos).
 
 ## Performance goals
 
