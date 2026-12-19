@@ -181,7 +181,11 @@ public sealed class UiQuadCountTests : IDisposable
             Ui.BeginFrame(Size, Size, 1);
             Ui.AddText(Vector2.Zero, FirstCharacters, WhiteColor);
 
-            UiTestFont.AssertDrawn(expected, DrawAndRead(), Size);
+            UiTestFont.AssertDrawn(
+                expected,
+                DrawAndRead(),
+                Size,
+                1);
         }
 
         Assert.Empty(LogMessages.Messages);

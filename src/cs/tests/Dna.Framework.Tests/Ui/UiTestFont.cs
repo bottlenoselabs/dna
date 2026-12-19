@@ -8,9 +8,8 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 
 internal sealed class UiTestFont
 {
-    public const int LargestDifference = 3;
-
     private const int BytesPerPixel = 4;
+    private const int RoundingOfAPixel = 1;
 
     private readonly byte[] _atlas;
     private readonly int _width;
@@ -45,15 +44,27 @@ internal sealed class UiTestFont
         return new UiTestFont(bytes[^(width * height * BytesPerPixel)..], width, height);
     }
 
+    public static int GetLargestDifference(int scale)
+    {
+        ref var font = ref Ui.State.Font;
+        var glyph = font.Glyphs[font.UnknownGlyph];
+        var cell = font.Cells[font.UnknownGlyph];
+        var pixelsPerTexel = glyph.Size.X * scale / (cell.Z - cell.X);
+        var levelsOfInkForOneOfTheAtlas = font.DistanceRange * pixelsPerTexel;
+        return (int)MathF.Ceiling(levelsOfInkForOneOfTheAtlas) + RoundingOfAPixel;
+    }
+
     public static void AssertDrawn(
         byte[] expected,
         uint[] pixels,
-        int size)
+        int size,
+        int scale)
     {
+        var largestDifference = GetLargestDifference(scale);
         for (var pixel = 0; pixel < pixels.Length; pixel++)
         {
             var drawn = (int)(pixels[pixel] & 0xFF);
-            Assert.True(Math.Abs(drawn - expected[pixel]) <= LargestDifference, $"The pixel at {pixel % size}, {pixel / size} has {drawn} of 255 of the text's color, not {expected[pixel]}.");
+            Assert.True(Math.Abs(drawn - expected[pixel]) <= largestDifference, $"The pixel at {pixel % size}, {pixel / size} has {drawn} of 255 of the text's color, not {expected[pixel]}.");
         }
     }
 

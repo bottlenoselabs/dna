@@ -59,7 +59,11 @@ public sealed class UiTextTests : IDisposable
 
         Ui.AddText(Inset, "Hg₂"u8, WhiteColor);
 
-        UiTestFont.AssertDrawn(expected, DrawAndRead(), Size);
+        UiTestFont.AssertDrawn(
+            expected,
+            DrawAndRead(),
+            Size,
+            scale);
         Assert.Contains(expected, inked => inked > 127);
         Assert.Empty(LogMessages.Messages);
     }
@@ -85,7 +89,11 @@ public sealed class UiTextTests : IDisposable
 
             Ui.AddText(Inset, text, WhiteColor);
 
-            UiTestFont.AssertDrawn(expected, DrawAndRead(), Size);
+            UiTestFont.AssertDrawn(
+                expected,
+                DrawAndRead(),
+                Size,
+                2);
             for (var character = 0; character < characters.Length; character++)
             {
                 var left = (1 + (character * Advance)) * 2;
@@ -166,6 +174,7 @@ public sealed class UiTextTests : IDisposable
 
         var pixels = DrawAndRead();
         var twoCharacters = 2 * Advance * scale;
+        var largestDifference = UiTestFont.GetLargestDifference(scale);
         var inkedCount = 0;
         for (var pixel = 0; pixel < pixels.Length; pixel++)
         {
@@ -174,7 +183,7 @@ public sealed class UiTextTests : IDisposable
             {
                 var here = (int)(pixels[pixel] & 0xFF);
                 var twoCharactersOn = (int)(pixels[pixel + twoCharacters] & 0xFF);
-                Assert.InRange(twoCharactersOn - here, -UiTestFont.LargestDifference, UiTestFont.LargestDifference);
+                Assert.InRange(twoCharactersOn - here, -largestDifference, largestDifference);
                 inkedCount += here > 127 ? 1 : 0;
             }
         }
@@ -193,6 +202,7 @@ public sealed class UiTextTests : IDisposable
         Ui.AddText(Inset + new Vector2(2 * Advance, 0), "cd"u8, WhiteColor);
 
         var pixels = DrawAndRead();
+        var largestDifference = UiTestFont.GetLargestDifference(2);
         var inkedCount = 0;
         for (var pixel = 0; pixel < Size * LineHeight * 2; pixel++)
         {
@@ -201,7 +211,7 @@ public sealed class UiTextTests : IDisposable
             {
                 var besideTheFirstLine = (int)(pixels[pixel + (2 * Advance * 2)] & 0xFF);
                 var onTheSecondLine = (int)(pixels[pixel + (Size * LineHeight * 2)] & 0xFF);
-                Assert.InRange(onTheSecondLine - besideTheFirstLine, -UiTestFont.LargestDifference, UiTestFont.LargestDifference);
+                Assert.InRange(onTheSecondLine - besideTheFirstLine, -largestDifference, largestDifference);
                 inkedCount += onTheSecondLine > 127 ? 1 : 0;
             }
         }
