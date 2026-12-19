@@ -17,4 +17,6 @@ public readonly ref struct GpuRenderPipelineOptions
     public GpuCompare DepthCompare { get; init; }
 
     public bool IsDepthWritten { get; init; }
+
+    public GpuBlend Blend { get; init; }
 }

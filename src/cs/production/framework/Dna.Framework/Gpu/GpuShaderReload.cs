@@ -15,6 +15,7 @@ internal struct GpuShaderReload
     public GpuFormat ColorFormat;
     public GpuCompare DepthCompare;
     public bool IsDepthWritten;
+    public GpuBlend Blend;
     public bool IsCompute;
     public int GroupWidth;
     public int GroupHeight;

@@ -39,7 +39,8 @@ internal static class GpuShaderReloads
             RenderPipeline = id,
             ColorFormat = options.ColorFormat,
             DepthCompare = options.DepthCompare,
-            IsDepthWritten = options.IsDepthWritten
+            IsDepthWritten = options.IsDepthWritten,
+            Blend = options.Blend
         };
         Add(ref reload, options.Shader, options.VertexEntryPoint, options.FragmentEntryPoint);
     }
@@ -194,7 +195,8 @@ internal static class GpuShaderReloads
             FragmentEntryPoint = reload.SecondEntryPoint,
             ColorFormat = reload.ColorFormat,
             DepthCompare = reload.DepthCompare,
-            IsDepthWritten = reload.IsDepthWritten
+            IsDepthWritten = reload.IsDepthWritten,
+            Blend = reload.Blend
         };
         var state = GpuDevice.GetRenderPipelineState(options);
         var created = GpuBackend.CreateRenderPipeline(options, ref state);

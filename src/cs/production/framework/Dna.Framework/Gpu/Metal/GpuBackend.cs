@@ -24,6 +24,9 @@ internal static class GpuBackend
     private const nint CompareGreater = 4;
     private const nint CompareGreaterOrEqual = 6;
     private const nint CompareAlways = 7;
+    private const nint BlendStateEnabled = 1;
+    private const nint BlendFactorSourceAlpha = 4;
+    private const nint BlendFactorOneMinusSourceAlpha = 5;
     private const nint PixelFormatBgra8Srgb = 81;
     private const nint PixelFormatRgba8Unorm = 70;
     private const nint PixelFormatRgba8Srgb = 71;
@@ -675,6 +678,13 @@ internal static class GpuBackend
             var colorAttachments = ObjectiveC.Send(pipelineDescriptor, Selectors.ColorAttachments);
             var colorAttachment = ObjectiveC.Send(colorAttachments, Selectors.ObjectAtIndexedSubscript, 0);
             ObjectiveC.SendVoid(colorAttachment, Selectors.SetPixelFormat, ToPixelFormat(options.ColorFormat));
+            if (options.Blend == GpuBlend.Alpha)
+            {
+                ObjectiveC.SendVoid(colorAttachment, Selectors.SetBlendingState, BlendStateEnabled);
+                ObjectiveC.SendVoid(colorAttachment, Selectors.SetSourceRgbBlendFactor, BlendFactorSourceAlpha);
+                ObjectiveC.SendVoid(colorAttachment, Selectors.SetDestinationRgbBlendFactor, BlendFactorOneMinusSourceAlpha);
+                ObjectiveC.SendVoid(colorAttachment, Selectors.SetDestinationAlphaBlendFactor, BlendFactorOneMinusSourceAlpha);
+            }
         }
 
         var pipelineState = ObjectiveC.Send(_compiler, Selectors.NewRenderPipelineStateWithDescriptorCompilerTaskOptionsError, pipelineDescriptor, 0, (nint)(&nativeError));
