@@ -12,7 +12,7 @@ internal static class UiFont
     public const int Width = 7;
     public const int Height = 12;
     public const int Advance = 6;
-    public const int LineHeight = Height;
+    public const int LineHeight = 16;
     public const int WordsPerGlyph = 3;
     public const int MaximumGlyphCount = 1024;
     public const long GlyphsSize = MaximumGlyphCount * WordsPerGlyph * sizeof(uint);

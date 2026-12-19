@@ -105,7 +105,7 @@ public sealed class UiTests : IDisposable
     [Fact]
     public void TextIsMeasuredInItsColumnsAndLines()
     {
-        Assert.Equal(new Vector2(11, 24), Ui.MeasureText("Ab\nc"u8));
+        Assert.Equal(new Vector2(11, 28), Ui.MeasureText("Ab\nc"u8));
         Assert.Equal(new Vector2(5, 12), Ui.MeasureText("x"u8));
         Assert.Equal(Vector2.Zero, Ui.MeasureText(default));
     }

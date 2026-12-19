@@ -6,24 +6,30 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 [Collection(nameof(GpuDevice))]
 public sealed class UiWidgetTests : IDisposable
 {
-    private const int Size = 128;
+    private const int Size = 256;
     private const int BytesPerPixel = 4;
 
     private static readonly UiWindowOptions WindowOptions = new() { Position = new Vector2(10, 10) };
-    private static readonly Vector2 ButtonCenter = new(20, 30);
-    private static readonly Vector2 InsideFirstButton = new(20, 35);
-    private static readonly Vector2 TitleCenter = new(35, 15);
-    private static readonly Vector2 ArrowCenter = new(16, 16);
+    private static readonly Vector2 ButtonCenter = new(35, 62);
+    private static readonly Vector2 InsideFirstButton = new(35, 66);
+    private static readonly Vector2 TitleCenter = new(50, 24);
+    private static readonly Vector2 ArrowCenter = new(24, 24);
     private static readonly Vector2 Outside = new(120, 120);
-    private static readonly Vector2 InsideIndentedButton = new(40, 30);
+    private static readonly Vector2 InsideIndentedButton = new(50, 62);
+    private static readonly Vector2 InsideTheScreenAtItsBottom = new(35, 230);
+    private static readonly Vector2 BelowAFittedWindow = new(35, 250);
+    private const int BodyTop = 38;
+    private const int ButtonLeft = 22;
+    private const int ButtonRight = 49;
     private const int ManyButtons = 20;
     private const int FewButtons = 2;
 
     private static readonly float[] PlotValues = [0, 2, 1, 3];
-    private static readonly Vector2 PlotBottomLeft = new(17, 57);
-    private static readonly Vector2 PlotTopLeft = new(17, 32);
-    private static readonly Vector2 PlotTopRight = new(70, 32);
-    private const int PlotColumnCount = 54;
+    private static readonly Vector2 PlotBottomLeft = new(23, 78);
+    private static readonly Vector2 PlotTopLeft = new(23, 51);
+    private static readonly Vector2 PlotTopRight = new(80, 51);
+    private static readonly Vector2 PlotMiddle = new(52, 65);
+    private const int PlotColumnCount = 58;
 
     private GpuTimeline _completion;
     private GpuCommandPool _commandPool;
@@ -99,9 +105,9 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Theory]
-    [InlineData(14, 0f)]
-    [InlineData(74, 5f)]
-    [InlineData(133, 10f)]
+    [InlineData(22, 0f)]
+    [InlineData(82, 5f)]
+    [InlineData(141, 10f)]
     public void ASliderTakesTheValueWhereItsPressed(float x, float expected)
     {
         InitializeOrSkip();
@@ -109,7 +115,7 @@ public sealed class UiWidgetTests : IDisposable
         _ = ShowSlider(ref value);
         _ = ShowSlider(ref value);
 
-        _ = Move(new Vector2(x, 30));
+        _ = Move(new Vector2(x, ButtonCenter.Y));
         Press();
         _ = ShowSlider(ref value);
 
@@ -123,17 +129,17 @@ public sealed class UiWidgetTests : IDisposable
         var value = 0;
         _ = ShowWholeSlider(ref value);
         _ = ShowWholeSlider(ref value);
-        _ = Move(new Vector2(14, 30));
+        _ = Move(new Vector2(22, ButtonCenter.Y));
         Press();
         _ = ShowWholeSlider(ref value);
         Assert.Equal(0, value);
 
-        _ = Move(new Vector2(74, 200));
+        _ = Move(new Vector2(82, 200));
         Assert.True(ShowWholeSlider(ref value));
         Assert.Equal(2, value);
         Release();
         _ = ShowWholeSlider(ref value);
-        _ = Move(new Vector2(133, 30));
+        _ = Move(new Vector2(141, ButtonCenter.Y));
         _ = ShowWholeSlider(ref value);
 
         Assert.Equal(2, value);
@@ -270,7 +276,7 @@ public sealed class UiWidgetTests : IDisposable
         var pixels = ShowPlot([0, 1], options);
 
         Assert.True(IsPlotLine(pixels, PlotBottomLeft));
-        Assert.True(IsPlotLine(pixels, new Vector2(PlotTopRight.X, 45)));
+        Assert.True(IsPlotLine(pixels, new Vector2(PlotTopRight.X, PlotMiddle.Y)));
         Assert.False(IsPlotLine(pixels, PlotTopRight));
     }
 
@@ -313,7 +319,7 @@ public sealed class UiWidgetTests : IDisposable
         var pixels = ShowPlot([0, float.NaN, 1], default);
 
         Assert.True(IsPlotLine(pixels, PlotBottomLeft));
-        Assert.False(IsPlotLine(pixels, new Vector2(44, 45)));
+        Assert.False(IsPlotLine(pixels, PlotMiddle));
         Assert.True(IsPlotLine(pixels, PlotTopRight));
     }
 
@@ -352,10 +358,10 @@ public sealed class UiWidgetTests : IDisposable
         InitializeOrSkip();
         var options = new UiPlotOptions { HasColumnPerValue = true };
         _ = ShowPlot([0, 1], options);
-        _ = Move(new Vector2(PlotBottomLeft.X + 10, 43));
+        _ = Move(new Vector2(PlotBottomLeft.X + 10, PlotMiddle.Y));
         _ = ShowPlot([0, 1], options);
         var onAGap = ShowPlot([0, 1], options);
-        _ = Move(new Vector2(PlotTopRight.X, 43));
+        _ = Move(new Vector2(PlotTopRight.X, PlotMiddle.Y));
         _ = ShowPlot([0, 1], options);
         var onAValue = ShowPlot([0, 1], options);
 
@@ -369,12 +375,12 @@ public sealed class UiWidgetTests : IDisposable
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
         _ = ShowPlot([0, 1], default);
-        _ = Move(new Vector2(40, 43));
+        _ = Move(PlotMiddle);
         _ = ShowPlot([0, 1], default);
 
         var pixels = ShowPlot([0, 1], default);
 
-        Assert.True(IsHoveredPlotLine(pixels, new Vector2(40, 46)));
+        Assert.True(IsColor(pixels, PlotMiddle, UiColors.Text));
         Assert.True(IsPlotLine(pixels, PlotTopRight));
     }
 
@@ -488,20 +494,20 @@ public sealed class UiWidgetTests : IDisposable
         var options = new UiWindowOptions
         {
             Position = new Vector2(10, 10),
-            Size = new Vector2(60, 80)
+            Size = new Vector2(80, 120)
         };
         _ = ShowButtons(ManyButtons, options);
         _ = ShowButtons(ManyButtons, options);
 
-        _ = Move(new Vector2(67, 30));
+        _ = Move(new Vector2(86, 60));
         Press();
         _ = ShowButtons(ManyButtons, options);
-        _ = Move(new Vector2(67, 89));
+        _ = Move(new Vector2(86, 129));
         _ = ShowButtons(ManyButtons, options);
         Release();
         _ = ShowButtons(ManyButtons, options);
 
-        Assert.Equal(ManyButtons - 1, ClickAfterAFrame(ManyButtons, options, new Vector2(20, 82)));
+        Assert.Equal(ManyButtons - 1, ClickAfterAFrame(ManyButtons, options, new Vector2(35, 106)));
     }
 
     [Fact]
@@ -514,8 +520,8 @@ public sealed class UiWidgetTests : IDisposable
 
         var pixels = DrawAndRead();
 
-        Assert.True(IsWindow(pixels, new Vector2(20, 100)));
-        Assert.False(IsWindow(pixels, new Vector2(20, 120)));
+        Assert.True(IsWindow(pixels, InsideTheScreenAtItsBottom));
+        Assert.False(IsWindow(pixels, BelowAFittedWindow));
     }
 
     [Fact]
@@ -534,7 +540,21 @@ public sealed class UiWidgetTests : IDisposable
         _ = ShowButtons(ManyButtons, WindowOptions);
         _ = ShowButtons(ManyButtons, WindowOptions);
 
-        Assert.True(Move(new Vector2(20, 120)));
+        Assert.True(Move(BelowAFittedWindow));
+    }
+
+    [Fact]
+    public void TextOnTheSameLineAsAButtonIsLevelWithItsLabel()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        _ = ShowButtonWithTextBesideIt();
+
+        var pixels = ShowButtonWithTextBesideIt();
+
+        var labelTop = FindTopOfText(pixels, ButtonLeft, ButtonRight);
+        Assert.True(labelTop > BodyTop);
+        Assert.Equal(labelTop, FindTopOfText(pixels, ButtonRight, Size));
     }
 
     [Fact]
@@ -756,10 +776,21 @@ public sealed class UiWidgetTests : IDisposable
         }
     }
 
+    private static bool IsColor(
+        uint[] pixels,
+        Vector2 position,
+        Vector4 color)
+    {
+        var red = (uint)MathF.Round(color.X * 255);
+        var green = (uint)MathF.Round(color.Y * 255);
+        var blue = (uint)MathF.Round(color.Z * 255);
+        var pixel = pixels[((int)position.Y * Size) + (int)position.X];
+        return (pixel & 0xFFFFFF) == (red | (green << 8) | (blue << 16));
+    }
+
     private static bool IsPlotLine(uint[] pixels, Vector2 position)
     {
-        var red = pixels[((int)position.Y * Size) + (int)position.X] & 0xFF;
-        return red is > 140 and < 170;
+        return IsColor(pixels, position, UiColors.Accent);
     }
 
     private static int CountPlotTextPixels(uint[] pixels)
@@ -767,11 +798,9 @@ public sealed class UiWidgetTests : IDisposable
         var count = 0;
         for (var y = (int)PlotTopLeft.Y; y <= (int)PlotBottomLeft.Y; y++)
         {
-            for (var x = (int)PlotTopLeft.X; x <= (int)PlotTopRight.X; x++)
+            for (var x = (int)PlotTopLeft.X; x < (int)PlotTopRight.X; x++)
             {
-                var pixel = pixels[(y * Size) + x];
-                var green = (pixel >> 8) & 0xFF;
-                if ((pixel & 0xFF) > 240 && green > 240)
+                if (IsColor(pixels, new Vector2(x, y), UiColors.Text))
                 {
                     count++;
                 }
@@ -781,11 +810,34 @@ public sealed class UiWidgetTests : IDisposable
         return count;
     }
 
-    private static bool IsHoveredPlotLine(uint[] pixels, Vector2 position)
+    private static int FindTopOfText(
+        uint[] pixels,
+        int left,
+        int right)
     {
-        var pixel = pixels[((int)position.Y * Size) + (int)position.X];
-        var green = (pixel >> 8) & 0xFF;
-        return (pixel & 0xFF) > 240 && green is > 95 and < 125;
+        for (var y = BodyTop; y < Size; y++)
+        {
+            for (var x = left; x < right; x++)
+            {
+                if (IsColor(pixels, new Vector2(x, y), UiColors.Text))
+                {
+                    return y;
+                }
+            }
+        }
+
+        return -1;
+    }
+
+    private uint[] ShowButtonWithTextBesideIt()
+    {
+        Ui.BeginFrame(Size, Size, 1);
+        Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
+        _ = Ui.Button("H"u8);
+        Ui.SameLine();
+        Ui.Text("H"u8);
+        Ui.EndWindow();
+        return DrawAndRead();
     }
 
     private uint[] ShowPlot(DequeFixed<float> values)
@@ -794,7 +846,7 @@ public sealed class UiWidgetTests : IDisposable
         var windowOptions = new UiWindowOptions
         {
             Position = new Vector2(10, 10),
-            Size = new Vector2(100, 80)
+            Size = new Vector2(100, 90)
         };
         Assert.True(Ui.BeginWindow("Plot"u8, windowOptions));
         var plotOptions = new UiPlotOptions
@@ -815,7 +867,7 @@ public sealed class UiWidgetTests : IDisposable
         var windowOptions = new UiWindowOptions
         {
             Position = new Vector2(10, 10),
-            Size = new Vector2(100, 80)
+            Size = new Vector2(100, 90)
         };
         Assert.True(Ui.BeginWindow("Plot"u8, windowOptions));
         var plotOptions = new UiPlotOptions
@@ -878,8 +930,7 @@ public sealed class UiWidgetTests : IDisposable
 
     private static bool IsBorder(uint[] pixels, Vector2 position)
     {
-        var red = pixels[((int)position.Y * Size) + (int)position.X] & 0xFF;
-        return red is > 50 and < 80;
+        return IsColor(pixels, position, UiColors.BorderStrong);
     }
 
     private void InitializeOrSkip()

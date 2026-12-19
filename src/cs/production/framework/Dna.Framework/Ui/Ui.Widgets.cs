@@ -7,23 +7,41 @@ public static partial class Ui
 {
     private const int MaximumHeaderCount = 128;
     private const int TextCapacity = 256;
-    private const float ItemSpacingX = 4;
-    private const float ItemSpacingY = 3;
-    private const float LabelSpacing = 4;
-    private const float CheckInset = 3;
+    private const float ItemSpacingX = UiSizes.Space2;
+    private const float ItemSpacingY = UiSizes.Space1;
+    private const float LabelSpacing = UiSizes.Space2;
+    private const float IndentWidth = UiSizes.Space4;
+    private const float TextInsetY = (UiFont.LineHeight - UiFont.Height) / 2;
+    private const float RowTextTop = (UiSizes.RowHeight - UiFont.Height) / 2;
+    private const float HeaderTextTop = (UiSizes.HeaderHeight - UiFont.Height) / 2;
+    private const float ButtonPaddingX = UiSizes.Space2;
+    private const float CheckboxSize = 14;
+    private const float CheckboxTop = (UiSizes.RowHeight - CheckboxSize) / 2;
+    private const int CheckLongLegLength = 6;
+    private const int CheckShortLegLength = 3;
+    private const float CheckStrokeHeight = 2;
     private const float SliderWidth = 120;
-    private const float GrabWidth = 6;
-    private const float IndentWidth = 12;
+    private const float SliderRailHeight = 4;
+    private const float SliderRailTop = (UiSizes.RowHeight - SliderRailHeight) / 2;
+    private const float SliderThumbSize = 12;
+    private const float SliderThumbTop = (UiSizes.RowHeight - SliderThumbSize) / 2;
+    private const float SliderValueWidth = 40;
+    private const float SeparatorHeight = 16;
+    private const float SeparatorLineTop = SeparatorHeight / 2;
+    private const float HeaderArrowLeft = UiSizes.Space2;
+    private const float HeaderArrowSize = UiFont.Height;
+    private const float HeaderTitleLeft = HeaderArrowLeft + HeaderArrowSize + UiSizes.Space2;
     private const int ArrowWidth = 7;
     private const int ArrowLength = (ArrowWidth + 1) / 2;
-    private const float ArrowStart = (FrameHeight - ArrowWidth) / 2;
-    private const float ArrowAlong = (FrameHeight - ArrowLength) / 2;
+
+    private static readonly Vector2 CheckCorner = new(5, 9);
 
     public static void Text(ReadOnlySpan<byte> utf8)
     {
-        if (TryPlaceItem(MeasureText(utf8), out var item))
+        var lines = MeasureText(utf8) + new Vector2(0, TextInsetY * 2);
+        if (TryPlaceItem(lines, out var item))
         {
-            AddText(item.Position, utf8, UiColors.Text);
+            AddText(item.Position + new Vector2(0, TextInsetY), utf8, UiColors.Text);
         }
     }
 
@@ -63,8 +81,8 @@ public static partial class Ui
     public static bool Button(ReadOnlySpan<byte> label)
     {
         var text = GetLabel(label);
-        var size = MeasureText(text) + new Vector2(FramePaddingX * 2, FramePaddingY * 2);
-        if (!TryPlaceItem(new Vector2(size.X, Math.Max(size.Y, FrameHeight)), out var item))
+        var size = MeasureText(text) + new Vector2(ButtonPaddingX * 2, RowTextTop * 2);
+        if (!TryPlaceItem(new Vector2(size.X, Math.Max(size.Y, UiSizes.RowHeight)), out var item))
         {
             return false;
         }
@@ -74,9 +92,8 @@ public static partial class Ui
             item,
             out var isHovered,
             out var isHeld);
-        var color = isHeld ? UiColors.ButtonHeld : isHovered ? UiColors.ButtonHovered : UiColors.Button;
-        AddRectangle(item, color);
-        AddText(item.Position + new Vector2(FramePaddingX, FramePaddingY), text, UiColors.Text);
+        AddBorderedRectangle(item, isHovered || isHeld ? UiColors.Divider : UiColors.BackgroundRaised, UiColors.BorderStrong);
+        AddText(item.Position + new Vector2(ButtonPaddingX, RowTextTop), text, UiColors.Text);
         return isClicked;
     }
 
@@ -84,7 +101,7 @@ public static partial class Ui
     {
         var text = GetLabel(label);
         var textWidth = MeasureText(text).X;
-        if (!TryPlaceItem(new Vector2(FrameHeight + LabelSpacing + textWidth, FrameHeight), out var item))
+        if (!TryPlaceItem(new Vector2(CheckboxSize + LabelSpacing + textWidth, UiSizes.RowHeight), out var item))
         {
             return false;
         }
@@ -92,8 +109,8 @@ public static partial class Ui
         var isClicked = Press(
             GetId(label),
             item,
-            out var isHovered,
-            out var isHeld);
+            out _,
+            out _);
         if (isClicked)
         {
             value = !value;
@@ -101,21 +118,20 @@ public static partial class Ui
 
         var box = new UiRectangle
         {
-            Position = item.Position,
-            Size = new Vector2(FrameHeight)
+            Position = item.Position + new Vector2(0, CheckboxTop),
+            Size = new Vector2(CheckboxSize)
         };
-        AddRectangle(box, GetFrameColor(isHovered, isHeld));
         if (value)
         {
-            var check = new UiRectangle
-            {
-                Position = box.Position + new Vector2(CheckInset),
-                Size = box.Size - new Vector2(CheckInset * 2)
-            };
-            AddRectangle(check, UiColors.CheckMark);
+            AddRectangle(box, UiColors.Accent);
+            AddCheckMark(box.Position);
+        }
+        else
+        {
+            AddBorderedRectangle(box, UiColors.BackgroundViewport, UiColors.BorderStrong);
         }
 
-        AddText(item.Position + new Vector2(FrameHeight + LabelSpacing, FramePaddingY), text, UiColors.Text);
+        AddText(item.Position + new Vector2(CheckboxSize + LabelSpacing, RowTextTop), text, UiColors.Text);
         return isClicked;
     }
 
@@ -154,8 +170,8 @@ public static partial class Ui
     {
         ref var state = ref State;
         var text = GetLabel(label);
-        var width = Math.Max(state.ContentWidth - state.Indent, FrameHeight + MeasureText(text).X + FramePaddingX);
-        if (!TryPlaceItem(new Vector2(width, FrameHeight), out var item))
+        var width = Math.Max(state.ContentWidth - state.Indent, HeaderTitleLeft + MeasureText(text).X + UiSizes.Space1);
+        if (!TryPlaceItem(new Vector2(width, UiSizes.HeaderHeight), out var item))
         {
             return false;
         }
@@ -165,27 +181,36 @@ public static partial class Ui
         var isClicked = Press(
             id,
             item,
-            out var isHovered,
-            out var isHeld);
+            out _,
+            out _);
         if (isClicked && isFound)
         {
             header.IsOpen = !header.IsOpen;
         }
 
-        var color = isHeld ? UiColors.HeaderHeld : isHovered ? UiColors.HeaderHovered : UiColors.Header;
         var isOpen = isFound && header.IsOpen;
-        AddRectangle(item, color);
-        AddArrow(item.Position, isOpen);
-        AddText(item.Position + new Vector2(FrameHeight, FramePaddingY), text, UiColors.Text);
+        var arrow = new UiRectangle
+        {
+            Position = item.Position + new Vector2(HeaderArrowLeft, HeaderTextTop),
+            Size = new Vector2(HeaderArrowSize)
+        };
+        AddRectangle(item, UiColors.BackgroundRaised);
+        AddArrow(arrow, isOpen, UiColors.TextMuted);
+        AddText(item.Position + new Vector2(HeaderTitleLeft, HeaderTextTop), text, UiColors.TextMuted);
         return isOpen;
     }
 
     public static void Separator()
     {
         ref var state = ref State;
-        if (TryPlaceItem(new Vector2(state.ContentWidth - state.Indent, 1), out var item))
+        if (TryPlaceItem(new Vector2(state.ContentWidth - state.Indent, SeparatorHeight), out var item))
         {
-            AddRectangle(item, UiColors.Border);
+            var line = new UiRectangle
+            {
+                Position = item.Position + new Vector2(0, SeparatorLineTop),
+                Size = new Vector2(item.Size.X, UiSizes.BorderWidth)
+            };
+            AddRectangle(line, UiColors.Divider);
         }
     }
 
@@ -223,27 +248,29 @@ public static partial class Ui
     {
         ref var state = ref State;
         var text = GetLabel(label);
-        var textWidth = MeasureText(text).X;
-        if (!TryPlaceItem(new Vector2(SliderWidth + LabelSpacing + textWidth, FrameHeight), out var item))
+        var valueRight = SliderWidth + LabelSpacing + SliderValueWidth;
+        var labelLeft = valueRight + LabelSpacing;
+        if (!TryPlaceItem(new Vector2(labelLeft + MeasureText(text).X, UiSizes.RowHeight), out var item))
         {
             return false;
         }
 
-        var frame = new UiRectangle
+        var track = new UiRectangle
         {
             Position = item.Position,
-            Size = new Vector2(SliderWidth, FrameHeight)
+            Size = new Vector2(SliderWidth, UiSizes.RowHeight)
         };
         _ = Press(
             GetId(label),
-            frame,
-            out var isHovered,
+            track,
+            out _,
             out var isHeld);
         var range = maximum - minimum;
+        var thumbTravel = SliderWidth - SliderThumbSize;
         var isChanged = false;
         if (isHeld && range > 0)
         {
-            var grabbed = (state.MousePosition.X - frame.Position.X - (GrabWidth / 2)) / (SliderWidth - GrabWidth);
+            var grabbed = (state.MousePosition.X - track.Position.X - (SliderThumbSize / 2)) / thumbTravel;
             var newValue = minimum + (Math.Clamp(grabbed, 0, 1) * range);
             newValue = isWhole ? MathF.Round(newValue) : newValue;
             isChanged = newValue != value;
@@ -251,25 +278,31 @@ public static partial class Ui
         }
 
         var fraction = range > 0 ? Math.Clamp((value - minimum) / range, 0, 1) : 0;
-        var grab = new UiRectangle
+        var thumbLeft = fraction * thumbTravel;
+        var rail = new UiRectangle
         {
-            Position = frame.Position + new Vector2(fraction * (SliderWidth - GrabWidth), 1),
-            Size = new Vector2(GrabWidth, FrameHeight - 2)
+            Position = track.Position + new Vector2(0, SliderRailTop),
+            Size = new Vector2(SliderWidth, SliderRailHeight)
         };
-        AddRectangle(frame, GetFrameColor(isHovered, isHeld));
-        AddRectangle(grab, isHeld ? UiColors.SliderGrabHeld : UiColors.SliderGrab);
+        var fill = rail with
+        {
+            Size = new Vector2(thumbLeft + (SliderThumbSize / 2), SliderRailHeight)
+        };
+        var thumb = new UiRectangle
+        {
+            Position = track.Position + new Vector2(thumbLeft, SliderThumbTop),
+            Size = new Vector2(SliderThumbSize)
+        };
+        AddRectangle(rail, UiColors.BorderStrong);
+        AddRectangle(fill, UiColors.Accent);
+        AddBorderedRectangle(thumb, UiColors.Text, UiColors.BackgroundViewport);
         state.Text.Clear();
         _ = isWhole ? state.Text.AppendFormat("{0}"u8, (int)MathF.Round(value)) : state.Text.AppendFormat("{0:F2}"u8, value);
         var valueText = state.Text.AsUtf8();
-        var valueX = (SliderWidth - MeasureText(valueText).X) / 2;
-        AddText(frame.Position + new Vector2(valueX, FramePaddingY), valueText, UiColors.Text);
-        AddText(item.Position + new Vector2(SliderWidth + LabelSpacing, FramePaddingY), text, UiColors.Text);
+        var valueLeft = valueRight - MeasureText(valueText).X;
+        AddText(item.Position + new Vector2(valueLeft, RowTextTop), valueText, UiColors.TextMuted);
+        AddText(item.Position + new Vector2(labelLeft, RowTextTop), text, UiColors.Text);
         return isChanged;
-    }
-
-    private static Vector4 GetFrameColor(bool isHovered, bool isHeld)
-    {
-        return isHeld ? UiColors.FrameHeld : isHovered ? UiColors.FrameHovered : UiColors.Frame;
     }
 
     private static ref UiHeader FindOrAddHeader(uint id, out bool isFound)
@@ -311,19 +344,63 @@ public static partial class Ui
         state.Headers = default;
     }
 
-    private static void AddArrow(Vector2 topLeft, bool isDown)
+    private static void AddBorderedRectangle(
+        in UiRectangle rectangle,
+        Vector4 color,
+        Vector4 borderColor)
     {
+        var inside = new UiRectangle
+        {
+            Position = rectangle.Position + new Vector2(UiSizes.BorderWidth),
+            Size = rectangle.Size - new Vector2(UiSizes.BorderWidth * 2)
+        };
+        AddRectangle(rectangle, borderColor);
+        AddRectangle(inside, color);
+    }
+
+    private static void AddCheckMark(Vector2 boxTopLeft)
+    {
+        var corner = boxTopLeft + CheckCorner;
+        var strokeSize = new Vector2(1, CheckStrokeHeight);
+        for (var i = 0; i < CheckLongLegLength; i++)
+        {
+            var longLeg = new UiRectangle
+            {
+                Position = corner + new Vector2(i, -i),
+                Size = strokeSize
+            };
+            AddRectangle(longLeg, UiColors.OnAccent);
+        }
+
+        for (var i = 1; i < CheckShortLegLength; i++)
+        {
+            var shortLeg = new UiRectangle
+            {
+                Position = corner + new Vector2(-i, -i),
+                Size = strokeSize
+            };
+            AddRectangle(shortLeg, UiColors.OnAccent);
+        }
+    }
+
+    private static void AddArrow(
+        in UiRectangle box,
+        bool isDown,
+        Vector4 color)
+    {
+        var start = MathF.Floor((box.Size.X - ArrowWidth) / 2);
+        var along = MathF.Floor((box.Size.X - ArrowLength) / 2);
         for (var i = 0; i < ArrowLength; i++)
         {
             var across = (ArrowWidth / 2) - i;
             var line = new UiRectangle
             {
                 Position = isDown
-                    ? topLeft + new Vector2(ArrowStart + i, ArrowAlong + i)
-                    : topLeft + new Vector2(ArrowAlong + i, ArrowStart + i),
+                    ? box.Position + new Vector2(start + i, along + i)
+                    : box.Position + new Vector2(along + i, start + i),
                 Size = isDown ? new Vector2((across * 2) + 1, 1) : new Vector2(1, (across * 2) + 1)
             };
-            AddRectangle(line, UiColors.Text);
+            AddRectangle(line, color);
         }
     }
 
@@ -336,7 +413,7 @@ public static partial class Ui
         state.ContentWidth = contentWidth;
         state.Indent = 0;
         state.PreviousItemRight = topLeft.X;
-        state.PreviousItemTop = topLeft.Y;
+        state.LineTop = topLeft.Y;
         state.LineBottom = topLeft.Y;
         state.IsSameLine = false;
     }
@@ -363,15 +440,26 @@ public static partial class Ui
             return false;
         }
 
-        var position = state.IsSameLine ? new Vector2(state.PreviousItemRight + ItemSpacingX, state.PreviousItemTop) : state.Cursor;
+        var position = state.Cursor;
+        if (state.IsSameLine)
+        {
+            var lineHeight = state.LineBottom - state.LineTop;
+            var down = Math.Max(0, MathF.Floor((lineHeight - size.Y) / 2));
+            position = new Vector2(state.PreviousItemRight + ItemSpacingX, state.LineTop + down);
+        }
+        else
+        {
+            state.LineTop = position.Y;
+            state.LineBottom = position.Y;
+        }
+
         item = new UiRectangle
         {
             Position = position,
             Size = size
         };
-        state.LineBottom = state.IsSameLine ? Math.Max(state.LineBottom, position.Y + size.Y) : position.Y + size.Y;
+        state.LineBottom = Math.Max(state.LineBottom, position.Y + size.Y);
         state.PreviousItemRight = position.X + size.X;
-        state.PreviousItemTop = position.Y;
         state.Cursor = new Vector2(state.ContentTopLeft.X + state.Indent, state.LineBottom + ItemSpacingY);
         state.ContentMax = Vector2.Max(state.ContentMax, position + size);
         state.IsSameLine = false;

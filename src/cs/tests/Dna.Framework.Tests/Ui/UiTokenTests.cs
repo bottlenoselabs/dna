@@ -1,0 +1,84 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+using System.Globalization;
+using System.Reflection;
+using System.Text;
+using System.Text.Json;
+
+namespace bottlenoselabs.Dna.Framework.Tests;
+
+public sealed class UiTokenTests
+{
+    [Fact]
+    public void EveryColorIsADesignToken()
+    {
+        var tokens = ReadTokens("color");
+        var fields = typeof(UiColors).GetFields(BindingFlags.Public | BindingFlags.Static);
+
+        Assert.NotEmpty(fields);
+        foreach (var field in fields)
+        {
+            var name = GetTokenName(field.Name);
+            Assert.True(tokens.TryGetValue(name, out var value), $"UiColors.{field.Name} has no design token '{name}'.");
+            Assert.Equal(ParseColor(value), (Vector4)field.GetValue(null)!);
+        }
+    }
+
+    [Theory]
+    [InlineData("space-1", UiSizes.Space1)]
+    [InlineData("space-2", UiSizes.Space2)]
+    [InlineData("space-3", UiSizes.Space3)]
+    [InlineData("space-4", UiSizes.Space4)]
+    public void EverySpaceIsADesignToken(string name, float size)
+    {
+        var tokens = ReadTokens("spacing");
+
+        Assert.Equal(string.Create(CultureInfo.InvariantCulture, $"{size}px"), tokens[name]);
+    }
+
+    [Theory]
+    [InlineData("BackgroundPanel", "bg-panel")]
+    [InlineData("TextMuted", "text-muted")]
+    [InlineData("Accent", "accent")]
+    public void AColorIsNamedAsItsDesignToken(string fieldName, string tokenName)
+    {
+        Assert.Equal(tokenName, GetTokenName(fieldName));
+    }
+
+    private static Dictionary<string, string> ReadTokens(string group)
+    {
+        var json = System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "DesignTokens.json"));
+        using var document = JsonDocument.Parse(json);
+        return document.RootElement
+            .GetProperty(group)
+            .GetProperty("tokens")
+            .EnumerateArray()
+            .ToDictionary(token => token.GetProperty("name").GetString()!, token => token.GetProperty("value").GetString()!);
+    }
+
+    private static string GetTokenName(string fieldName)
+    {
+        var name = new StringBuilder();
+        foreach (var character in fieldName)
+        {
+            if (char.IsUpper(character) && name.Length > 0)
+            {
+                _ = name.Append('-');
+            }
+
+            _ = name.Append(char.ToLowerInvariant(character));
+        }
+
+        return name.Replace("background", "bg").ToString();
+    }
+
+    private static Vector4 ParseColor(string hex)
+    {
+        Assert.Matches("^#[0-9a-f]{6}$", hex);
+        var red = int.Parse(hex.AsSpan(1, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+        var green = int.Parse(hex.AsSpan(3, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+        var blue = int.Parse(hex.AsSpan(5, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+        return new Vector4(red / 255f, green / 255f, blue / 255f, 1);
+    }
+}
