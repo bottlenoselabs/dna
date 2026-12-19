@@ -56,7 +56,7 @@ How people and AI tools work on DNA.
 
 ## API
 
-- **API-1. Modules are static.** A part of DNA that a game has once, such as `Memory` or `Input`, is a static class with `Initialize`, which returns a `Result`, and `Shutdown`, in the folder with its name. `Modules.Initialize` starts the ones every game needs, in order. A game has all of DNA Framework. What it can go without, such as the in-game editor, `Dna.Editor`, is a [plugin](../02-making-a-game/14-plugins.md): a project of its own that uses only what a game can, with no `InternalsVisibleTo`, loaded with `Plugin.Load`.
+- **API-1. Modules are static.** A part of DNA that a game has once, such as `Memory` or `Input`, is a static class with `Initialize`, which returns a `Result`, and `Shutdown`, in the folder with its name. `Modules.Initialize` starts the ones every game needs, in order. A game has all of DNA Framework. What it can go without, such as the in-game editor, `Dna.Editor`, is a [plugin](../02-making-a-game/14-plugins.md): a project of its own that uses only what a game can, with no `InternalsVisibleTo`, loaded with `Plugin.Load`. DNA Engine's parts, such as [`Dna.Engine2D`](../02-making-a-game/16-engine-2d.md), use only what a game can too, but aren't plugins: a game references the one it's made with.
 
 - **API-2. `Create` and `Destroy`.** What's made and freed is a struct, with `IsAlive`. `IsAlive` and `Destroy` are safe on a `default` one.
 
@@ -112,6 +112,7 @@ How people and AI tools work on DNA.
   - `docs/`: what DNA is and how to use it, in the README's order.
   - `src/cs/build/`: the build settings, imported by every project.
   - `src/cs/production/framework/`: DNA Framework, its source generators, and DNA's analyzers.
+  - `src/cs/production/engine-2d/`: DNA Engine 2D, on top of DNA Framework.
   - `src/cs/production/plugins/`: what a game can go without, such as DNA Editor, the in-game editor.
   - `src/cs/production/tools/`: programs that run on the computer that builds, such as Assetyard, the asset pipeline, and Itch, which pushes a game to itch.io.
   - `src/cs/examples/`: small games, each showing a part of DNA.

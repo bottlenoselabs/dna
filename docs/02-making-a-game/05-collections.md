@@ -155,3 +155,17 @@ var tiles = HashMapDynamic.Create<TileKey, Tile>(Memory.Allocator);
 For any other key, name the `IHashKey<T>` to use as the last type parameter. `HashKey<T>` is the one for whole numbers, of 1, 2, 4 or 8 bytes, such as `HashMapDynamic<int, int, HashKey<int>>` and `HashSetDynamic<int, HashKey<int>>`. Write your own to hash a type that you can't change, or to hash one type in a different way.
 
 Keys that are equal must have the same hash. The map mixes the hash's bits itself, so `GetHash` only has to tell keys apart. Don't use .NET's `HashCode` or an address in it: they differ each time the game runs, and so would the order that `foreach` gives the entries in.
+
+## Sorting
+
+`Sorting.SortByKey` sorts keys from the smallest to the largest, and moves each key's item with it. A key is a `ulong` that the game makes so that what comes first has the smaller one, such as a depth in its high bits and an id in its low bits:
+
+```csharp
+Sorting.SortByKey(keys, items);
+Sorting.SortByKey(keys, items, keysScratch, itemsScratch);
+```
+
+- **Without scratch memory,** it's a heapsort, which needs no other memory. Items with the same key can change places.
+- **With scratch memory,** a span for the keys and one for the items, each at least as long as the keys, it's a radix sort: it goes through the keys once for each of their 8 bytes, and skips a byte that's the same in every key. Items with the same key keep their order. It's the faster of the two for many keys: [DNA Engine 2D](16-engine-2d.md#what-it-measured) orders 10,000 sprites with it in 0.16 milliseconds, where the heapsort took 0.52.
+- **Both sort the spans they're given** and make no garbage.
+- **There's one key for each item.** A different count, or scratch memory that's too short, is a [failed check](07-logging.md#checks).
