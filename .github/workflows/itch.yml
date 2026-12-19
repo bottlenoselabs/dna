@@ -1,0 +1,77 @@
+name: "itch.io"
+
+on:
+  workflow_dispatch:
+    inputs:
+      game:
+        description: "The game's folder"
+        default: "src/cs/games/PlanetOS"
+      page:
+        description: "The game's itch.io page, as user/game"
+        default: "bottlenoselabs/planetos"
+      dry-run:
+        description: "Publish only, and push nothing to itch.io"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: "${{ github.workflow }}"
+  cancel-in-progress: false
+
+jobs:
+
+  push-job:
+    name: "Push: ${{ matrix.os }}"
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ["macos-latest", "windows-latest"]
+    runs-on: ${{ matrix.os }}
+    environment: "itch"
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+      GAME: ${{ inputs.game }}
+      PAGE: ${{ inputs.page }}
+      IS_DRY_RUN: ${{ inputs.dry-run }}
+    steps:
+
+      - name: "Check for itch.io's key"
+        if: ${{ !inputs.dry-run }}
+        run: |
+          if [[ -z "$BUTLER_API_KEY" ]]; then
+            echo "::error::Add your itch.io API key, from https://itch.io/user/settings/api-keys, as the secret BUTLER_API_KEY of the repository's environment 'itch'."
+            exit 1
+          fi
+
+      - name: "Clone Git repository"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: "Set up .NET"
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: "global.json"
+
+      - name: "Install Slang"
+        run: .github/scripts/install-slang.sh
+
+      - name: "Install butler"
+        run: .github/scripts/install-butler.sh
+
+      - name: "Install the Vulkan SDK"
+        if: runner.os == 'Windows'
+        run: .github/scripts/install-vulkan-sdk.sh
+
+      - name: "Publish and push"
+        run: |
+          if [[ "$IS_DRY_RUN" == "true" ]]; then
+            dotnet src/cs/production/tools/Itch/Itch.cs "$GAME" "$PAGE" --dry-run
+          else
+            dotnet src/cs/production/tools/Itch/Itch.cs "$GAME" "$PAGE"
+          fi

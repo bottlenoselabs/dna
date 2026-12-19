@@ -29,14 +29,18 @@
   <Target Name="_GamePlatformPackage" AfterTargets="Publish" Condition=" '$(IsEnabledPlatformPackaging)' == 'true' ">
     <PropertyGroup>
       <_GameRuntimeIdentifier>$(RuntimeIdentifier)</_GameRuntimeIdentifier>
+      <_GameRuntimeIdentifier Condition=" '$(_GameRuntimeIdentifier)' == '' ">$(ZeroTarget)</_GameRuntimeIdentifier>
       <_GameRuntimeIdentifier Condition=" '$(_GameRuntimeIdentifier)' == '' ">$(NETCoreSdkPortableRuntimeIdentifier)</_GameRuntimeIdentifier>
       <_GamePackageOS Condition=" $(_GameRuntimeIdentifier.StartsWith('osx')) ">osx</_GamePackageOS>
+      <_GamePackageOS Condition=" $(_GameRuntimeIdentifier.StartsWith('win')) ">win</_GamePackageOS>
       <_GamePackageOS Condition=" $(_GameRuntimeIdentifier.StartsWith('linux')) ">linux</_GamePackageOS>
     </PropertyGroup>
-    <Exec Condition=" '$(_GamePackageOS)' != '' "
+    <Exec Condition=" '$(_GamePackageOS)' == 'osx' OR '$(_GamePackageOS)' == 'linux' "
           Command="bash &quot;$(_GamePackagingDirectory)/Package.sh&quot; $(_GamePackageOS) &quot;$(PublishDir)&quot; &quot;$(AssemblyName)&quot; &quot;$(GameDisplayName)&quot; &quot;$(GameBundleIdentifier)&quot; &quot;$(_GameBundleVersion)&quot; &quot;$(GameMinimumMacOSVersion)&quot; &quot;$(GameIcon)&quot; &quot;$(GameCameraUsageDescription)&quot;" />
-    <Message Condition=" '$(_GamePackageOS)' == 'osx' " Importance="high" Text="$(MSBuildProjectName) -> $(PublishDir)$(AssemblyName).app" />
-    <Message Condition=" '$(_GamePackageOS)' == 'linux' " Importance="high" Text="$(MSBuildProjectName) -> $(PublishDir)$(AssemblyName).AppDir" />
+    <Move Condition=" '$(_GamePackageOS)' == 'win' " SourceFiles="$(PublishDir)$(AssemblyName).exe" DestinationFiles="$(PublishDir)$(GameDisplayName).exe" />
+    <Message Condition=" '$(_GamePackageOS)' == 'osx' " Importance="high" Text="$(MSBuildProjectName) -> $(PublishDir)$(GameDisplayName).app" />
+    <Message Condition=" '$(_GamePackageOS)' == 'linux' " Importance="high" Text="$(MSBuildProjectName) -> $(PublishDir)$(GameDisplayName).AppDir" />
+    <Message Condition=" '$(_GamePackageOS)' == 'win' " Importance="high" Text="$(MSBuildProjectName) -> $(PublishDir)$(GameDisplayName).exe" />
   </Target>
 
 </Project>

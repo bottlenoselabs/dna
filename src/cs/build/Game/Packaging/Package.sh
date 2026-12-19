@@ -30,7 +30,7 @@ xml_escape() {
 
 case "$os" in
     osx)
-        app="$executable.app"
+        app="$display_name.app"
         rm -rf "$app"
         move_published_files "$app/Contents/MacOS" "$app"
         mkdir -p "$app/Contents/Resources"
@@ -100,7 +100,7 @@ EOF
         ;;
 
     linux)
-        appdir="$executable.AppDir"
+        appdir="$display_name.AppDir"
         rm -rf "$appdir"
         move_published_files "$appdir/usr/bin" "$appdir"
 

@@ -39,7 +39,7 @@ job.Wait();
 - **`Jobs.Combine(first, second)`** gives a job that's done when both are, so a job can wait for two: `Jobs.Schedule(third, after: Jobs.Combine(first, second))`. Combine its result again to wait for more. Combining jobs that are done gives a job that's done.
 - **`job.Wait()`** returns when the job is done. While it waits, the thread runs other jobs' batches, so a game that waits still does its share. So a job mustn't wait for something that the code calling `Wait` only does after `Wait` returns: that code may be the one running it. `job.IsDone` tells without waiting.
 
-In the Planet game, the air and the climate of each step run at the same time, because neither writes what the other reads. The plants grow after both, and the next step's air and climate wait for the plants:
+In planetOS, the air and the climate of each step run at the same time, because neither writes what the other reads. The plants grow after both, and the next step's air and climate wait for the plants:
 
 ```csharp
 for (var step = 0; step < count; step++)
@@ -89,7 +89,7 @@ var job = Jobs.ScheduleBatches<CarbonCount, long>(carbonCount, carbon.Count, bat
 var carbonInPlants = job.TakeResult();
 ```
 
-`ScheduleBatches` with a result returns a `JobResult<TResult>`. Its `Job` is what other jobs can wait for, and `TakeResult()` waits, then gives the result and frees its memory: take each job's result once. The batches' results are merged in batch order, by the thread that finishes the last batch. So a sum of floats, which depends on the order of the adding, is the same however many workers there are. The Planet game measures its averages and its carbon this way at the end of each day.
+`ScheduleBatches` with a result returns a `JobResult<TResult>`. Its `Job` is what other jobs can wait for, and `TakeResult()` waits, then gives the result and frees its memory: take each job's result once. The batches' results are merged in batch order, by the thread that finishes the last batch. So a sum of floats, which depends on the order of the adding, is the same however many workers there are. planetOS measures its averages and its carbon this way at the end of each day.
 
 ## What a job holds
 
@@ -105,6 +105,6 @@ While the [profiler](15-profiler.md#jobs-and-workers) records, it times each bat
 
 There's a worker for each of the CPU's logical processors but one, because the game's own thread runs jobs too while it waits. `Jobs.WorkerCount` says how many. A worker with nothing to do sleeps until a job is scheduled, so it uses none of the computer's time. Waking takes a few microseconds, so while a job is waiting for one that's running, a worker gives its turn to other threads for a short while before it sleeps: a chain of short jobs, such as a frame's steps, then goes from one to the next without waiting for the workers to wake.
 
-On a CPU with performance and efficiency cores, the workers use both, at the priority of the game's own thread. In the Planet, keeping a frame's work to the performance cores made it slower, and it took almost twice the energy: see [Workers and cores](../03-working-on-dna/05-the-planet.md#workers-and-cores). The threads that only watch, for a changed file or for Ctrl+C, run at a low priority.
+On a CPU with performance and efficiency cores, the workers use both, at the priority of the game's own thread. In planetOS, keeping a frame's work to the performance cores made it slower, and it took almost twice the energy: see [Workers and cores](../03-working-on-dna/05-planetos.md#workers-and-cores). The threads that only watch, for a changed file or for Ctrl+C, run at a low priority.
 
 `Game.Run` initializes the jobs and shuts them down. Their memory comes from the memory's jobs budget, `MemoryOptions.JobsBudget`. A test that doesn't run a game initializes them itself, after the memory, with `Jobs.Initialize()`, or `Jobs.Initialize(0)` to run every job on the thread that waits for it.

@@ -91,6 +91,12 @@
     </ItemGroup>
   </Target>
 
+  <Target Name="_DnaZeroCSharpWindowsApp" BeforeTargets="ZeroNativeCommand" Condition=" '$(_DnaIsGame)' == 'true' AND '$(IsEnabledPlatformPackaging)' == 'true' AND '$(ZeroTarget)' == 'win-x64' AND '$(IsPluginLibrary)' != 'true' ">
+    <ItemGroup>
+      <_ZeroArg Include="--target WinExe" />
+    </ItemGroup>
+  </Target>
+
   <Target Name="_DnaZeroCSharpPlugins" BeforeTargets="ZeroNativeCommand" Condition=" '$(_DnaIsGame)' == 'true' ">
     <ItemGroup>
       <_ZeroArg Include="--feature bottlenoselabs.Dna.Framework.ArePluginsCompiledIntoGame=false" />
