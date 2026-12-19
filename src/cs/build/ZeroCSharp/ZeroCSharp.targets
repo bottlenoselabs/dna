@@ -46,6 +46,10 @@
     <ZeroDllImports>$(ZeroDllImports);kernel32.dll;user32.dll;advapi32.dll;ntdll.dll</ZeroDllImports>
   </PropertyGroup>
 
+  <PropertyGroup Condition=" '$(_DnaIsGame)' == 'true' AND '$(Configuration)' == 'Debug' ">
+    <ZeroLeakReport>true</ZeroLeakReport>
+  </PropertyGroup>
+
   <Target Name="_DnaCheckVulkanSdk" BeforeTargets="ZeroNativeCommand" Condition=" '$(_DnaIsGame)' == 'true' AND '$(GpuApi)' == 'Vulkan' AND '$(ZeroTarget)' == 'win-x64' ">
     <Error Condition=" '$(VULKAN_SDK)' == '' OR !Exists('$(VULKAN_SDK)/Lib/vulkan-1.lib') " Text="Zero C# links vulkan-1.lib from the Vulkan SDK on Windows: install it from https://vulkan.lunarg.com, so that VULKAN_SDK is set" />
   </Target>
