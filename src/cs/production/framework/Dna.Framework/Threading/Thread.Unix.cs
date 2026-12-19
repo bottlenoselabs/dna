@@ -101,9 +101,4 @@ public readonly partial struct Thread
     private static unsafe partial int SleepForUnix(
         ThreadSleepTime* time,
         ThreadSleepTime* remaining);
-
-    [SupportedOSPlatform("linux")]
-    [SupportedOSPlatform("macos")]
-    [LibraryImport(NativeLibraries.C, EntryPoint = "sched_yield")]
-    private static safe partial int YieldOnUnix();
 }

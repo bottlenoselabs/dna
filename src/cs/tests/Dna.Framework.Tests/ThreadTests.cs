@@ -108,16 +108,22 @@ public sealed unsafe class ThreadTests
     }
 
     [Fact]
-    public void BackingOffEndsInShortSleeps()
+    public void BackingOffSpinsThenSleeps()
     {
         var backOff = default(ThreadBackOff);
-        var start = Stopwatch.GetTimestamp();
+        var spinCount = 0;
+        while (backOff.IsSpinning())
+        {
+            spinCount++;
+        }
 
-        for (var i = 0; i < 40; i++)
+        var start = Stopwatch.GetTimestamp();
+        for (var i = 0; i < 10; i++)
         {
             backOff.Wait();
         }
 
+        Assert.True(spinCount > 0);
         Assert.True(Stopwatch.GetElapsedTime(start).TotalMilliseconds >= 9);
     }
 

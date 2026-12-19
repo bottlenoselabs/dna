@@ -110,8 +110,4 @@ public readonly partial struct Thread
     [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "Sleep")]
     private static safe partial void SleepOnWindows(uint milliseconds);
-
-    [SupportedOSPlatform("windows")]
-    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "SwitchToThread")]
-    private static safe partial int YieldOnWindows();
 }
