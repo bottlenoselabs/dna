@@ -10,12 +10,14 @@ namespace bottlenoselabs.Dna.Framework;
 public static partial class Ui
 {
     public const int DefaultMaximumQuadCount = 8192;
+    public const int DefaultMaximumStateCount = 4096;
 
     private const int VerticesPerQuad = 6;
     private const int MaximumQuadRunCount = 128;
     private const int MaximumClipDepth = 32;
     private const int QuadSize = 92;
     private const int LargestMaximumQuadCount = int.MaxValue / QuadSize;
+    private const int LargestMaximumStateCount = 1_000_000;
     private const long ArgumentsSize = 256;
     private const long GlyphCellsOffset = GpuDevice.FramesInFlight * ArgumentsSize;
     private const long QuadsOffset = GlyphCellsOffset + UiFont.CellsSize;
@@ -25,6 +27,8 @@ public static partial class Ui
     public static bool IsInitialized => State.Heap.IsAlive;
 
     public static int MaximumQuadCount => IsInitialized ? State.Quads.Capacity : 0;
+
+    public static int MaximumStateCount => IsInitialized ? State.MaximumStateCount : 0;
 
     public static Vector2 Size => State.ScreenSize / State.Scale;
 
@@ -48,14 +52,21 @@ public static partial class Ui
 
     public static Result Initialize(GpuFormat colorFormat)
     {
-        return Initialize(colorFormat, DefaultMaximumQuadCount);
+        return Initialize(colorFormat, default);
     }
 
-    public static Result Initialize(GpuFormat colorFormat, int maximumQuadCount)
+    public static Result Initialize(GpuFormat colorFormat, in UiOptions options)
     {
+        var maximumQuadCount = options.MaximumQuadCount == 0 ? DefaultMaximumQuadCount : options.MaximumQuadCount;
         if (maximumQuadCount is < 1 or > LargestMaximumQuadCount)
         {
             return Error.Create(ErrorCode.OutOfRange, "The Ui can have from 1 to {0} shapes in a frame, and {1} were asked for."u8, LargestMaximumQuadCount, maximumQuadCount);
+        }
+
+        var maximumStateCount = options.MaximumStateCount == 0 ? DefaultMaximumStateCount : options.MaximumStateCount;
+        if (maximumStateCount is < 1 or > LargestMaximumStateCount)
+        {
+            return Error.Create(ErrorCode.OutOfRange, "The Ui can keep the state of 1 to {0} widgets, and {1} were asked for."u8, LargestMaximumStateCount, maximumStateCount);
         }
 
         ref var state = ref State;
@@ -123,7 +134,7 @@ public static partial class Ui
         state.IsFullLogged = false;
         InitializeInput();
         InitializeWindows();
-        InitializeWidgets();
+        InitializeWidgets(maximumStateCount);
         return Result.Success;
     }
 
