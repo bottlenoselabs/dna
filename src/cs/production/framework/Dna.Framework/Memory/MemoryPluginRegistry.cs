@@ -11,4 +11,6 @@ internal struct MemoryPluginRegistry
     public MemoryLock StatesLock;
     public int StateCount;
     public MemoryPluginStates States;
+    public int StatesSizeBytes;
+    public MemoryPluginStateBytes StateBytes;
 }

@@ -12,7 +12,8 @@ internal static class MemoryRegistryFunctions
     private const nuint RecordAlignment = 64;
 
     private const string NoMemoryForRecords = "The engine couldn't reserve memory for its memory module's own records.";
-    private const string NoMemoryForPluginState = "The engine couldn't reserve memory for the state that a module shares with plugins.";
+    private const string NoMemoryForPluginRegistry = "The engine couldn't reserve memory for the plugin registry, where its modules share their state with plugins.";
+    private const string NoRoomForPluginState = "The states that the engine's modules share with plugins need more memory than the plugin registry has for them.";
     private const string TooManyPluginStates = "The engine's modules share more states with plugins than the plugin registry can keep.";
 
     private static MemoryPluginRegistry* _pluginRegistry;
@@ -62,6 +63,11 @@ internal static class MemoryRegistryFunctions
         unsafe
         {
             _pluginRegistry = (MemoryPluginRegistry*)NativeMemory.AllocZeroed((nuint)sizeof(MemoryPluginRegistry));
+        }
+
+        if (_pluginRegistry == null)
+        {
+            Environment.FailFast(NoMemoryForPluginRegistry);
         }
     }
 
@@ -123,23 +129,26 @@ internal static class MemoryRegistryFunctions
             Environment.FailFast(TooManyPluginStates);
         }
 
-        nint address;
+        nuint firstByte;
         unsafe
         {
-            address = (nint)NativeMemory.AllocZeroed((nuint)sizeBytes);
+            firstByte = (nuint)Unsafe.AsPointer(ref pluginRegistry.StateBytes[0]);
         }
 
-        if (address == 0)
+        var address = AlignRecords(firstByte + (nuint)pluginRegistry.StatesSizeBytes);
+        var end = address + (nuint)sizeBytes;
+        if (end > firstByte + MemoryPluginStateBytes.SizeBytes)
         {
-            Environment.FailFast(NoMemoryForPluginState);
+            Environment.FailFast(NoRoomForPluginState);
         }
 
         var index = pluginRegistry.StateCount;
         ref var state = ref pluginRegistry.States[index];
         state.Name = name;
-        state.Address = address;
+        state.Address = (nint)address;
         state.SizeBytes = sizeBytes;
         pluginRegistry.StateCount++;
+        pluginRegistry.StatesSizeBytes = (int)(end - firstByte);
         return index;
     }
 
