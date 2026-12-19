@@ -497,8 +497,20 @@ internal struct WorldState
         }
 
         _isProgressing = true;
+        var isTimed = Profiler.IsRecording;
+        if (isTimed)
+        {
+            var name = world.Name;
+            Profiler.Begin(name.AsUtf8());
+        }
+
         for (var index = 0; index < _systems.Count; index++)
         {
+            if (isTimed)
+            {
+                BeginTimingSystem(index);
+            }
+
             ref readonly var system = ref _systems[index];
             var data = (nint)system.Data.Address;
             _isDeferring = true;
@@ -512,13 +524,46 @@ internal struct WorldState
             if (Volatile.Read(ref _unfinishedBatchCount) != 0)
             {
                 Checks.Fail("A system ended while a job that it scheduled ran on its world's entities: wait for the job in the system."u8);
-                continue;
+            }
+            else
+            {
+                ApplyDeferred();
             }
 
-            ApplyDeferred();
+            if (isTimed)
+            {
+                EndTimingSystem(index);
+            }
+        }
+
+        if (isTimed)
+        {
+            Profiler.End();
         }
 
         _isProgressing = false;
+    }
+
+    private readonly void BeginTimingSystem(int index)
+    {
+        ref readonly var system = ref _systems[index];
+        var isFirstOfPhase = index == 0 || _systems[index - 1].Phase != system.Phase;
+        if (isFirstOfPhase)
+        {
+            Profiler.Begin(SystemPhaseFunctions.GetName(system.Phase));
+        }
+
+        Profiler.Begin(system.Describer.GetName());
+    }
+
+    private readonly void EndTimingSystem(int index)
+    {
+        Profiler.End();
+        var isLastOfPhase = index == _systems.Count - 1 || _systems[index + 1].Phase != _systems[index].Phase;
+        if (isLastOfPhase)
+        {
+            Profiler.End();
+        }
     }
 
     public int FindQuery(

@@ -100,7 +100,7 @@ public partial struct EditorPlugin
         for (var i = 0; i < world.SystemCount; i++)
         {
             _label.Clear();
-            _ = _label.Append(GetPhaseName(world.GetSystemPhase(i)));
+            _ = _label.Append(SystemPhaseFunctions.GetName(world.GetSystemPhase(i)));
             _ = _label.Append("  "u8);
             AppendName(_label, world.GetSystemName(i), i);
             Ui.Text(_label.AsUtf8());
@@ -329,20 +329,5 @@ public partial struct EditorPlugin
         int number)
     {
         _ = name.IsEmpty ? text.AppendFormat("#{0}"u8, number) : text.Append(name);
-    }
-
-    private static ReadOnlySpan<byte> GetPhaseName(SystemPhase phase)
-    {
-        return phase switch
-        {
-            SystemPhase.OnLoad => "OnLoad"u8,
-            SystemPhase.PostLoad => "PostLoad"u8,
-            SystemPhase.PreUpdate => "PreUpdate"u8,
-            SystemPhase.OnUpdate => "OnUpdate"u8,
-            SystemPhase.OnValidate => "OnValidate"u8,
-            SystemPhase.PostUpdate => "PostUpdate"u8,
-            SystemPhase.PreStore => "PreStore"u8,
-            _ => "OnStore"u8
-        };
     }
 }

@@ -161,9 +161,11 @@ internal struct Planet
             plantsJob = _plants.ScheduleStep(step, _climate, _air, carbonDioxide, Jobs.Combine(airJob, climateJob));
         }
 
+        Profiler.Begin("Air, climate and plants"u8);
+        plantsJob.Wait();
+        Profiler.End();
         if (count == stepsLeftInDay)
         {
-            plantsJob.Wait();
             var day = new Day
             {
                 Number = _day,
@@ -172,14 +174,12 @@ internal struct Planet
             _world.Set(day);
             _world.Progress();
             _day++;
+            Profiler.Begin("Measure"u8);
             var measure = CreateMeasure(count);
             _totals = Jobs.ScheduleBatches<Measure, Totals>(measure, Grid.CellCount, Climate.CellsPerBatch).TakeResult();
+            Profiler.End();
             _climate.SetCarbonDioxide(CarbonDioxide);
             _air.UpdateWind(_climate.SeaLevelTemperaturesOfDay, _climate.GetSunDirection(count));
-        }
-        else
-        {
-            plantsJob.Wait();
         }
 
         _climate.EndRun(count);

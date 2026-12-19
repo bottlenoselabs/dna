@@ -69,11 +69,14 @@ internal struct PlanetGame : IGame
                 stepCount++;
             }
 
+            Profiler.Begin("Steps"u8);
             while (stepCount > 0)
             {
                 stepCount -= planet.Step(stepCount);
                 history.Record(planet);
             }
+
+            Profiler.End();
 
             daylight.Update(
                 planet,
@@ -81,6 +84,7 @@ internal struct PlanetGame : IGame
                 frame.ElapsedTime);
             cloudDrift.Update(clock, frame.ElapsedTime);
 
+            Profiler.Begin("State hash"u8);
             frame.AddToStateHash(clock.StepCount);
             frame.AddToStateHash(planet.Ice);
             frame.AddToStateHash(planet.PlantCover);
@@ -91,6 +95,7 @@ internal struct PlanetGame : IGame
             frame.AddToStateHash(planet.HunterCount);
             frame.AddToStateHash(planet.CarbonInGrazers);
             frame.AddToStateHash(camera.LookingAt);
+            Profiler.End();
 
             numbers.Write(
                 planet,
@@ -100,12 +105,15 @@ internal struct PlanetGame : IGame
             if (frame.TryGetRenderTarget(out var renderTarget))
             {
                 screenHeight = renderTarget.Height;
+                Profiler.Begin("Ui"u8);
                 var screenWidth = Numbers.BeginUi(renderTarget);
                 numbers.Show(
                     history,
                     screenWidth,
                     ref view);
                 Numbers.ShowEditor(editor, ref clock);
+                Profiler.End();
+                Profiler.Begin("Picture"u8);
                 picture.Draw(
                     frame.Commands,
                     renderTarget,
@@ -114,6 +122,7 @@ internal struct PlanetGame : IGame
                     daylight,
                     cloudDrift,
                     view);
+                Profiler.End();
             }
 
             frame.End();

@@ -77,6 +77,7 @@ A plugin's library has its own copy of DNA Framework's code, which works on the 
 - **Memory:** `Memory.Allocator` and the budgets are the game's, so what a plugin allocates counts as the game's.
 - **Ui:** a plugin's windows and widgets are drawn with the game's.
 - **Entities:** a plugin sees every [world](12-entities.md) that's alive, and what's in it.
+- **Profiler:** a plugin starts and stops the game's [profiler](15-profiler.md), and reads what it timed.
 
 The rest is the game's alone today. `Game`, `Input`, `Jobs` and the GPU aren't initialized in a library, so a plugin gets its input from `HandleEvent` and draws with the `Ui`. A plugin can't have components of its own yet either, because each copy of DNA Framework numbers its components.
 

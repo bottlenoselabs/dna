@@ -13,4 +13,6 @@ public readonly struct UiPlotOptions
     public Vector2 Size { get; init; }
 
     public int Offset { get; init; }
+
+    public bool HasColumnPerValue { get; init; }
 }

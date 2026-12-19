@@ -254,6 +254,7 @@ world.Progress();
 - **`world.AddSystem`** copies the system into the world, in a phase: `OnLoad`, `PostLoad`, `PreUpdate`, `OnUpdate`, the default, `OnValidate`, `PostUpdate`, `PreStore` and `OnStore`, as in Flecs. Adding one while the world's systems run is a failed check.
 - **`world.Progress`** runs the systems once, in the order of their phases, and those in the same phase in the order they were added. The game calls it when it wants them to run, such as once a frame, or, in the Planet, once a day.
 - **The system's fields** stay between runs, as it's the world's copy that runs. Its `Destroy` frees what it made, and the world calls it when it's destroyed.
+- **While the [profiler](15-profiler.md) records,** `Progress` times the world, each phase and each system, as blocks with their names.
 - **The game's input to its systems,** such as the time or the day, goes in [singletons](#singletons), which the game sets before it calls `Progress`, and their output too, which the game reads after it.
 
 While a system runs, destroying an entity, adding or removing a component or a tag, and setting a component that an entity doesn't have yet, which would move the entity to another table, wait until the system ends, so the system's queries go through the same tables from start to end. The world then makes them in the order they were asked for. Setting a component that the entity already has, and making an entity, are done at once. A system that adds a grazer's young makes the entity and sets its components, and finds it in its queries from the next system on.
