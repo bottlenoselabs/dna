@@ -82,7 +82,7 @@ A frame took 7.3 milliseconds on average, and the slowest took 64.
 
 ## Workers and cores
 
-The Planet's [workers](../02-making-a-game/11-jobs.md#workers) run on all of the CPU's cores, at the priority of the game's own thread. On a Mac with an Apple M4, which has 4 performance cores and 6 efficiency cores, that's 9 workers. Nothing else that was tried was faster, and fewer workers took more energy.
+The Planet's [workers](../02-making-a-game/11-jobs.md#workers) run on all of the CPU's cores, at the priority of the game's own thread. On a Mac with an Apple M4, which has 4 performance cores and 6 efficiency cores, that's 9 workers, and the game's own thread is the tenth that runs a frame's work: a thread for each core. Fewer workers were slower and took more energy, a lower class for them wasn't faster, and one worker more or fewer made little difference.
 
 With Zero C#, without a window, started with `taskpolicy -a`, at 256 times real time, while other programs used about one of the Mac's cores or less. First with a frame every 18.6 milliseconds, as a window paces them, in 900 frames, twice:
 
@@ -106,6 +106,7 @@ Then as fast as the Mac goes, in 2,000 frames, three times. The times are in mil
 - **The efficiency cores make a frame's work faster and cheaper.** A batch of cells takes 11 microseconds on a performance core and about 20 on an efficiency core. The workers take batches as they're free, so a slower core takes fewer and holds nothing up.
 - **A light load costs about the same with 9 workers as with 3.** At 1, 16 and 64 times real time, a frame took 0.5, 1.5 and 6 millijoules, which is 0.02, 0.08 and 0.3 watts, and the two were within 7% of each other. macOS runs the threads on the efficiency cores at a low speed by itself. Without workers, the game's thread took 21 millijoules a frame at 64 times, on a performance core.
 - **A lower class for the workers doesn't make a frame faster.** With 6 of them at the utility class, a frame took 5% longer, for 4% less energy. At the background class a batch takes 43 microseconds, and the slow batches hold each step up.
+- **One worker more or fewer makes little difference.** In runs of their own, a frame took 5.2, 5.2, 5.1 and 5.2 milliseconds with 8, 9, 10 and 11 workers. Ten workers, one for each core beside the game's thread, made a frame up to 3% shorter than nine did in six of seven pairs of runs, and 4% longer in the seventh, for about 1% less energy. Beside two busy programs a frame took 6.5 milliseconds with either, and beside four it took from 8 to 12.
 - **A thread can't be pinned to a core on a Mac:** macOS answers that it isn't supported. Three workers, which stay on the performance cores, are the closest to it.
 - **With other programs busy, more workers help less.** Beside two programs that each keep a core busy, a frame took 6.7 milliseconds with 9 workers and 8.1 with 3. Beside four, it took 9.3 and 9.1.
 - **Windows and Linux aren't measured.** There the workers have the priority that the system gives the game.
