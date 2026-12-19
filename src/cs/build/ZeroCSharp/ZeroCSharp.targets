@@ -88,7 +88,7 @@
 
   <Target Name="_DnaZeroCSharpPlugins" BeforeTargets="ZeroNativeCommand" Condition=" '$(_DnaIsGame)' == 'true' ">
     <ItemGroup>
-      <_ZeroArg Include="--feature bottlenoselabs.Dna.Framework.ArePluginsLibraries=true" />
+      <_ZeroArg Include="--feature bottlenoselabs.Dna.Framework.ArePluginsCompiledIntoGame=false" />
     </ItemGroup>
   </Target>
 

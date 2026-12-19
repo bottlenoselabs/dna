@@ -157,7 +157,15 @@ public sealed unsafe class PluginTests
     public void TheEntryPointHasOneName()
     {
         Assert.Equal(Plugin.EntryPoint, Encoding.UTF8.GetString(Plugin.EntryPointName));
-        Assert.False(Plugin.AreLibraries);
+    }
+
+    [Fact]
+    public void OnlyZeroCSharpBuildsAGameWithoutItsPlugins()
+    {
+        var targets = System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "ZeroCSharp.targets"));
+
+        Assert.True(Plugin.AreCompiledIntoGame);
+        Assert.Contains($"--feature {Plugin.AreCompiledIntoGameSwitch}=false", targets, StringComparison.Ordinal);
     }
 
     private static PluginLoadState CreateLoad(PluginState* plugin)

@@ -10,7 +10,7 @@ public struct Plugin
 {
     public const string EntryPoint = "dna_plugin_load";
 
-    internal const string AreLibrariesSwitch = "bottlenoselabs.Dna.Framework.ArePluginsLibraries";
+    internal const string AreCompiledIntoGameSwitch = "bottlenoselabs.Dna.Framework.ArePluginsCompiledIntoGame";
 
     private PluginState* _state;
 
@@ -30,8 +30,8 @@ public struct Plugin
         }
     }
 
-    [FeatureSwitchDefinition(AreLibrariesSwitch)]
-    internal static bool AreLibraries => false;
+    [FeatureSwitchDefinition(AreCompiledIntoGameSwitch)]
+    internal static bool AreCompiledIntoGame => true;
 
     internal static ReadOnlySpan<byte> EntryPointName => "dna_plugin_load"u8;
 
@@ -52,7 +52,7 @@ public struct Plugin
         ref var state = ref block.GetRef<PluginState>(0);
         state = default;
         state.Block = block;
-        var result = AreLibraries ? PluginLibrary.Load(TPlugin.LibraryName, ref state) : PluginFunctions<TPlugin>.Initialize(ref state);
+        var result = AreCompiledIntoGame ? PluginFunctions<TPlugin>.Initialize(ref state) : PluginLibrary.Load(TPlugin.LibraryName, ref state);
         if (result.IsError)
         {
             Memory.Allocator.Free(block);
