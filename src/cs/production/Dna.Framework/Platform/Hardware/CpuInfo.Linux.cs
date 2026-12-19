@@ -150,16 +150,8 @@ internal partial struct CpuInfo
         ReadOnlySpan<byte> path,
         Span<byte> destination)
     {
-        var opened = Files.OpenWithoutLog(FileFolder.System, path);
-        if (opened.IsError)
-        {
-            return default;
-        }
-
-        var reader = opened.Value;
-        var read = reader.Read(destination, 0);
-        reader.Close();
-        return read.IsError || read.Value == 0 ? default : destination[..read.Value].Trim(" \t\r\n"u8);
+        var length = Unix.ReadFile(path, destination);
+        return length <= 0 ? default : destination[..length].Trim(" \t\r\n"u8);
     }
 
     private static int GetFirstInLinuxList(ReadOnlySpan<byte> list)

@@ -7,14 +7,12 @@ namespace bottlenoselabs.Dna.Framework;
 public static partial class Memory
 {
     internal const int DefaultBudgetCount = 5;
-    private const int GpuMeasureFrames = 30;
     private const long Megabyte = MemoryOptions.Megabyte;
 
     public static bool IsInitialized => MemoryRegistryFunctions.IsStateAlive();
 
     public static CpuMemoryInfo Cpu => CpuMemoryInfo.Current;
 
-    public static GpuMemoryInfo Gpu => GpuMemoryInfo.Current;
 
     public static long Size => IsInitialized ? State.Size : 0;
 
@@ -67,7 +65,7 @@ public static partial class Memory
         }
 
         var totalRam = CpuMemoryInfo.Current.TotalRam;
-        var isUnified = GpuMemoryInfo.Current.IsUnified;
+        var isUnified = CpuMemoryInfo.Current.IsSharedWithGpu;
         var recommended = options.EngineBudget + options.EntitiesBudget + options.JobsBudget + options.FramesBudget + (isUnified ? options.GpuBudget : 0);
         var budgetOptions = options.Budgets;
         for (var i = 0; i < budgetOptions.Length; i++)
@@ -293,10 +291,6 @@ public static partial class Memory
         }
 
         Volatile.Write(ref memory.Frame, frame);
-        if (frame % GpuMeasureFrames == 1 && Gpu.IsKnown)
-        {
-            GpuBudget.SetMeasured(Gpu.GetUsed());
-        }
     }
 
     internal static void OnOverBudget(MemoryBudget budget, long committed)
@@ -326,7 +320,7 @@ public static partial class Memory
         memory.IsRecordingEvents = options.IsRecordingEvents ?? Checks.IsEnabled ? 1 : 0;
 
         var scale = (double)size / recommendedSize;
-        var isUnified = GpuMemoryInfo.Current.IsUnified;
+        var isUnified = CpuMemoryInfo.Current.IsSharedWithGpu;
         AddBudget(CreateBudget("Engine"u8, options.EngineBudget, scale));
         AddBudget(CreateBudget("Entities"u8, options.EntitiesBudget, scale));
         AddBudget(CreateBudget("Jobs"u8, options.JobsBudget, scale));

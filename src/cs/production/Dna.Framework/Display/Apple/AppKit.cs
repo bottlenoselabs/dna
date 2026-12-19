@@ -138,11 +138,11 @@ internal static class AppKit
             Window = window,
             Layer = layer
         };
-        var id = Platform.Windows.Add(state);
+        var id = Display.Windows.Add(state);
         ObjectiveC.SendVoid(window, Selectors.Center);
         ObjectiveC.SendVoid(window, Selectors.MakeKeyAndOrderFront, 0);
         ObjectiveC.SendVoid(_application, Selectors.Activate);
-        UpdateWindow(ref Platform.Windows.Get(id));
+        UpdateWindow(ref Display.Windows.Get(id));
         ObjectiveC.PopAutoreleasePool(pool);
         return new Window(id);
     }
@@ -161,12 +161,12 @@ internal static class AppKit
 
     public static void DestroyWindow(Id<WindowState> id)
     {
-        ref var state = ref Platform.Windows.Get(id);
+        ref var state = ref Display.Windows.Get(id);
         ObjectiveC.SendVoid(state.Window, Selectors.SetDelegate, 0);
         ObjectiveC.SendVoid(state.Window, Selectors.Close);
         Objects.Release(state.Window);
         Objects.Release(state.Layer);
-        _ = Platform.Windows.Remove(id);
+        _ = Display.Windows.Remove(id);
     }
 
     private static bool HandleEvent(nint untilDate)
@@ -214,7 +214,7 @@ internal static class AppKit
 
     private static void UpdateWindows()
     {
-        foreach (var entry in Platform.Windows)
+        foreach (var entry in Display.Windows)
         {
             UpdateWindow(ref entry.Value);
         }
@@ -313,7 +313,7 @@ internal static class AppKit
         nint selector,
         nint sender)
     {
-        foreach (var entry in Platform.Windows)
+        foreach (var entry in Display.Windows)
         {
             if (entry.Value.Window == sender)
             {

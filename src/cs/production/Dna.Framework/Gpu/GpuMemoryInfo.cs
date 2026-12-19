@@ -9,10 +9,11 @@ namespace bottlenoselabs.Dna.Framework;
 public readonly struct GpuMemoryInfo : IStringFormattable
 {
     private const long Megabyte = 1024 * 1024;
+    private const int MeasureFrames = 30;
 
     private static GpuMemoryState _state = new()
     {
-        IsUnified = TargetPlatform.IsMacOS && RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? 1 : 0
+        IsUnified = CpuMemoryInfo.Current.IsSharedWithGpu ? 1 : 0
     };
 
     public static GpuMemoryInfo Current => default;
@@ -89,6 +90,14 @@ public readonly struct GpuMemoryInfo : IStringFormattable
     public static implicit operator StringFormatValue(in GpuMemoryInfo value)
     {
         return StringFormatValue.From(in value);
+    }
+
+    internal static void MeasureBudget()
+    {
+        if (Memory.FrameNumber % MeasureFrames == 1 && Current.IsKnown)
+        {
+            Memory.GpuBudget.SetMeasured(Current.GetUsed());
+        }
     }
 
     internal static void OnGpuDeviceMade()

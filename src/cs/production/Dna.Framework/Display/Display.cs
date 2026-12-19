@@ -4,31 +4,33 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public static class Platform
+public static class Display
 {
     private const int MaximumWindowCount = 1;
 
     public static bool IsInitialized => Windows.IsAlive;
 
+    public static Window Window { get; private set; }
+
     internal static bool IsQuitRequested => TargetPlatform.IsMacOS && AppKit.IsQuitRequested;
 
     internal static ObjectPool<WindowState> Windows { get; private set; }
 
-    public static Result Initialize()
+    public static Result Initialize(scoped in WindowOptions options)
     {
         if (IsInitialized)
         {
-            return new Error(ErrorCode.NotSupported, "The platform is already initialized."u8);
+            return new Error(ErrorCode.NotSupported, "The display is already initialized."u8);
         }
 
         if (!Memory.IsInitialized)
         {
-            return new Error(ErrorCode.NotInitialized, "Initialize the memory before the platform."u8);
+            return new Error(ErrorCode.NotInitialized, "Initialize the memory before the display."u8);
         }
 
         if (!Input.IsInitialized)
         {
-            return new Error(ErrorCode.NotInitialized, "Initialize the input before the platform."u8);
+            return new Error(ErrorCode.NotInitialized, "Initialize the input before the display."u8);
         }
 
         if (!TargetPlatform.IsMacOS && !TargetPlatform.IsWindows)
@@ -43,14 +45,22 @@ public static class Platform
         }
 
         var result = TargetPlatform.IsWindows ? Win32.Initialize() : TargetPlatform.IsMacOS ? AppKit.Initialize() : Result.Success;
-        if (!result.IsError)
+        if (result.IsError)
         {
-            return Result.Success;
+            Windows.Destroy();
+            Windows = default;
+            return Result.FromError(result.Error);
         }
 
-        Windows.Destroy();
-        Windows = default;
-        return Result.FromError(result.Error);
+        var window = CreateWindow(options);
+        if (window.IsError)
+        {
+            Shutdown();
+            return window.Error;
+        }
+
+        Window = window.Value;
+        return Result.Success;
     }
 
     public static void Shutdown()
@@ -60,11 +70,18 @@ public static class Platform
             return;
         }
 
+        if (!IsOnWindowThread())
+        {
+            Checks.Fail("The display was shut down on another thread than the one that initialized it."u8);
+            return;
+        }
+
         foreach (var entry in Windows)
         {
             DestroyWindow(entry.Id);
         }
 
+        Window = default;
         if (TargetPlatform.IsWindows)
         {
             Win32.Shutdown();
@@ -92,13 +109,8 @@ public static class Platform
         return !IsQuitRequested;
     }
 
-    internal static Result<Window> CreateWindow(scoped in WindowOptions options)
+    private static Result<Window> CreateWindow(scoped in WindowOptions options)
     {
-        if (Windows.Count == Windows.Capacity)
-        {
-            return new Error(ErrorCode.NotSupported, "DNA has one window for now."u8);
-        }
-
         if (TargetPlatform.IsWindows)
         {
             return Win32.CreateWindow(options);
@@ -107,7 +119,7 @@ public static class Platform
         return TargetPlatform.IsMacOS ? AppKit.CreateWindow(options) : new Error(ErrorCode.NotSupported, "DNA can't open windows on Linux yet."u8);
     }
 
-    internal static void DestroyWindow(Id<WindowState> id)
+    private static void DestroyWindow(Id<WindowState> id)
     {
         if (TargetPlatform.IsWindows)
         {
@@ -119,7 +131,7 @@ public static class Platform
         }
     }
 
-    internal static bool IsOnWindowThread()
+    private static bool IsOnWindowThread()
     {
         return TargetPlatform.IsWindows ? Win32.IsOnItsThread : !TargetPlatform.IsMacOS || Thread.IsMain;
     }

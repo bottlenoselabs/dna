@@ -25,7 +25,7 @@ internal struct WindowlessGame : IGame
     {
         DrawnCount = 0;
         ThreadId = Environment.CurrentManagedThreadId;
-        HadWindow = Game.Window.IsAlive;
+        HadWindow = Display.Window.IsAlive;
         Game.IsRunningWhileHidden = true;
         GpuTexture lastRenderTarget = default;
         var allocatedBefore = 0L;

@@ -8,7 +8,7 @@ DNA Graphics & Compute follows the ideas of [NoGraphicsAPI](https://github.com/s
 
 ## Initializing
 
-[`Game.Run`](01-game.md) does this for a game. Without it, initialize the memory first, then the input, then the platform, then the GPU, and shut them down in the opposite order. `Input.Initialize`, `Platform.Initialize` and `GpuDevice.Initialize` return `ErrorCode.NotInitialized` without the memory, because it's where they keep track of events, windows and GPU objects. `Platform.Initialize` also needs the input, because it's where the window's events go. A game that draws without a window doesn't need the platform.
+[`Game.Run`](01-game.md) does this for a game. Without it, initialize the memory first, then the input, then the display, then the GPU, and shut them down in the opposite order. `Input.Initialize`, `Display.Initialize` and `GpuDevice.Initialize` return `ErrorCode.NotInitialized` without the memory, because it's where they keep track of events, windows and GPU objects. `Display.Initialize` opens the window, `Display.Window`, and also needs the input, because it's where the window's events go. A game that draws without a window doesn't need the display.
 
 ## GPU objects
 
@@ -305,7 +305,7 @@ The graphics API is chosen when the game is built, not while it runs, so a game 
 - `Vulkan`, the default on Windows. Also on Linux, and on macOS for developing DNA.
 - `None`, the default on Linux until it has windows: a game without a GPU, for tests, CI and AI tools. Everything works and is checked as with a GPU, but nothing is drawn or computed. Heaps are memory from the engine's budget, so their `Get` and `GetSpan` work, and `GpuAddress` is a number that's never used. Shaders aren't compiled, timelines reach each value when it's submitted, and `ReadPixels` gives zeros. With a window, the window stays empty, and frames don't wait for its display.
 
-A game is built for the computer that builds it, so Linux will get Vulkan by default once DNA opens windows there. Each API has a folder in `Gpu/`: `Gpu/Apple/` for Metal, `Gpu/Vulkan/` and `Gpu/None/`, with a static class `GpuBackend` that has the same functions in each, and only that folder's files are built: a game has no code for the APIs it doesn't use, and a game built with `None` doesn't link Metal. `GpuDevice`, `GpuCommands` and the other types keep the objects, check what the game asks, and call `GpuBackend`. For code that has to differ, `DNA_GPU_METAL`, `DNA_GPU_VULKAN` or `DNA_GPU_NONE` is defined.
+A game is built for the computer that builds it, so Linux will get Vulkan by default once DNA opens windows there. Each API has a folder in `Gpu/`, `Gpu/Metal/`, `Gpu/Vulkan/` and `Gpu/None/`, with a static class `GpuBackend` that has the same functions in each, and only that folder's files are built: a game has no code for the APIs it doesn't use, and a game built with `None` doesn't link Metal. `GpuDevice`, `GpuCommands` and the other types keep the objects, check what the game asks, and call `GpuBackend`. For code that has to differ, `DNA_GPU_METAL`, `DNA_GPU_VULKAN` or `DNA_GPU_NONE` is defined.
 
 The tests that look at what the GPU drew or computed are skipped with `None`; the others, such as the checks of what a game asks and the objects' lifetimes, run with both.
 

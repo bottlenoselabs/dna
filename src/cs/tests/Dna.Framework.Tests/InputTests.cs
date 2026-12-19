@@ -215,11 +215,11 @@ public sealed class InputTests : IDisposable
     }
 
     [Fact]
-    public void ThePlatformNeedsTheInput()
+    public void TheDisplayNeedsTheInput()
     {
         Input.Shutdown();
 
-        var result = Platform.Initialize();
+        var result = Display.Initialize(default);
 
         Assert.Equal(ErrorCode.NotInitialized, result.Error.Code);
         Assert.False(Input.Initialize().IsError);
