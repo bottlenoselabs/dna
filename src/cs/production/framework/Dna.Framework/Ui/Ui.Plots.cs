@@ -114,11 +114,12 @@ public static partial class Ui
         var previousRow = -1;
         for (var column = 0; column < columnCount; column++)
         {
-            var value = SamplePlot(
+            var value = GetColumnValue(
                 first,
                 second,
                 column,
-                columnCount);
+                columnCount,
+                options.HasColumnPerValue);
             if (float.IsNaN(value))
             {
                 previousRow = -1;
@@ -141,17 +142,25 @@ public static partial class Ui
             previousRow = row;
         }
 
-        if (hoveredColumn >= 0)
+        if (hoveredColumn < 0)
         {
-            var hoveredValue = SamplePlot(
-                first,
-                second,
-                hoveredColumn,
-                columnCount);
-            state.Text.Clear();
-            _ = state.Text.AppendFormat("{0:F2}"u8, hoveredValue);
-            AddText(plot.Position, state.Text.AsUtf8(), UiColors.Text);
+            return;
         }
+
+        var hoveredValue = GetColumnValue(
+            first,
+            second,
+            hoveredColumn,
+            columnCount,
+            options.HasColumnPerValue);
+        if (float.IsNaN(hoveredValue))
+        {
+            return;
+        }
+
+        state.Text.Clear();
+        _ = state.Text.AppendFormat("{0:F2}"u8, hoveredValue);
+        AddText(plot.Position, state.Text.AsUtf8(), UiColors.Text);
     }
 
     private static void GetPlotRange(
@@ -191,6 +200,28 @@ public static partial class Ui
                 maximum = value;
             }
         }
+    }
+
+    private static float GetColumnValue(
+        ReadOnlySpan<float> first,
+        ReadOnlySpan<float> second,
+        int column,
+        int columnCount,
+        bool hasColumnPerValue)
+    {
+        if (!hasColumnPerValue)
+        {
+            return SamplePlot(
+                first,
+                second,
+                column,
+                columnCount);
+        }
+
+        var count = first.Length + second.Length;
+        var emptyColumnCount = columnCount - count;
+        var index = column - emptyColumnCount;
+        return index < 0 ? float.NaN : GetPlotValue(first, second, index);
     }
 
     private static float SamplePlot(

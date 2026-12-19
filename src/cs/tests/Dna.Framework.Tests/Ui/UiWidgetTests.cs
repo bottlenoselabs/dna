@@ -23,6 +23,7 @@ public sealed class UiWidgetTests : IDisposable
     private static readonly Vector2 PlotBottomLeft = new(17, 57);
     private static readonly Vector2 PlotTopLeft = new(17, 32);
     private static readonly Vector2 PlotTopRight = new(70, 32);
+    private const int PlotColumnCount = 54;
 
     private GpuTimeline _completion;
     private GpuCommandPool _commandPool;
@@ -314,6 +315,52 @@ public sealed class UiWidgetTests : IDisposable
         Assert.True(IsPlotLine(pixels, PlotBottomLeft));
         Assert.False(IsPlotLine(pixels, new Vector2(44, 45)));
         Assert.True(IsPlotLine(pixels, PlotTopRight));
+    }
+
+    [Fact]
+    public void APlotWithAColumnPerValueDrawsItsLastValueAtTheRightAndNothingBeforeItsFirst()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        var options = new UiPlotOptions { HasColumnPerValue = true };
+        var pixels = ShowPlot([0, 1], options);
+
+        Assert.True(IsPlotLine(pixels, PlotTopRight));
+        Assert.True(IsPlotLine(pixels, new Vector2(PlotTopRight.X - 1, PlotBottomLeft.Y)));
+        Assert.False(IsPlotLine(pixels, new Vector2(PlotTopRight.X - 2, PlotBottomLeft.Y)));
+        Assert.False(IsPlotLine(pixels, PlotBottomLeft));
+    }
+
+    [Fact]
+    public void APlotWithAColumnPerValueLeavesOutTheFirstValuesThatDontFit()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        var options = new UiPlotOptions { HasColumnPerValue = true };
+        var values = new float[PlotColumnCount + 1];
+        values[0] = 1;
+        var pixels = ShowPlot(values, options);
+
+        Assert.True(IsPlotLine(pixels, PlotBottomLeft));
+        Assert.False(IsPlotLine(pixels, PlotTopLeft));
+    }
+
+    [Fact]
+    public void APlotShowsNoValueWhereTheMouseIsOnAGap()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        var options = new UiPlotOptions { HasColumnPerValue = true };
+        _ = ShowPlot([0, 1], options);
+        _ = Move(new Vector2(PlotBottomLeft.X + 10, 43));
+        _ = ShowPlot([0, 1], options);
+        var onAGap = ShowPlot([0, 1], options);
+        _ = Move(new Vector2(PlotTopRight.X, 43));
+        _ = ShowPlot([0, 1], options);
+        var onAValue = ShowPlot([0, 1], options);
+
+        Assert.Equal(0, CountPlotTextPixels(onAGap));
+        Assert.True(CountPlotTextPixels(onAValue) > 0);
     }
 
     [Fact]
@@ -715,6 +762,25 @@ public sealed class UiWidgetTests : IDisposable
         return red is > 140 and < 170;
     }
 
+    private static int CountPlotTextPixels(uint[] pixels)
+    {
+        var count = 0;
+        for (var y = (int)PlotTopLeft.Y; y <= (int)PlotBottomLeft.Y; y++)
+        {
+            for (var x = (int)PlotTopLeft.X; x <= (int)PlotTopRight.X; x++)
+            {
+                var pixel = pixels[(y * Size) + x];
+                var green = (pixel >> 8) & 0xFF;
+                if ((pixel & 0xFF) > 240 && green > 240)
+                {
+                    count++;
+                }
+            }
+        }
+
+        return count;
+    }
+
     private static bool IsHoveredPlotLine(uint[] pixels, Vector2 position)
     {
         var pixel = pixels[((int)position.Y * Size) + (int)position.X];
@@ -757,7 +823,8 @@ public sealed class UiWidgetTests : IDisposable
             Minimum = options.Minimum,
             Maximum = options.Maximum,
             Size = new Vector2(60, 30),
-            Offset = options.Offset
+            Offset = options.Offset,
+            HasColumnPerValue = options.HasColumnPerValue
         };
         Ui.PlotLines(
             "##plot"u8,
