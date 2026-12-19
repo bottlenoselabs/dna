@@ -630,9 +630,12 @@ public sealed unsafe class MemoryTests
             Format(text, ++frame, 1.25);
         }
 
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
-        Assert.Equal($"Frame {RepeatCount} took 1.250 ms", Utf8Strings.ToString(text));
+        var allocatedBytes = GC.GetAllocatedBytesForCurrentThread() - before;
+        var formatted = Utf8Strings.ToString(text);
         text.Destroy();
+
+        Assert.Equal(0, allocatedBytes);
+        Assert.Equal($"Frame {RepeatCount} took 1.250 ms", formatted);
     }
 
     [Fact]
