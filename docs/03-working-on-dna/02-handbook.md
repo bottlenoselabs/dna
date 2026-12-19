@@ -159,6 +159,8 @@ How people and AI tools work on DNA.
 
 - **TEST-7. On a Mac, time a game as an app.** Without a window, macOS gives a game's threads an ordinary program's priority, whatever they ask for, so other programs slow it more. Start it with `taskpolicy -a` when you measure how long something takes.
 
+- **TEST-8. Test on the computer itself.** Run tests and games on your own computer and in CI, never in Docker or an emulator: they're too slow for fast iterations (DESIGN-17). So we don't test Zero C# targets that a Mac builds only in Docker, such as `wasm`.
+
 ## Working together
 
 - **WORK-1. One pull request at a time,** small, about one thing, and from `main`. Start a discussion first for anything bigger than a small fix.
