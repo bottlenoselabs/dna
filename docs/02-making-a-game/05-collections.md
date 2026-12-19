@@ -11,7 +11,9 @@ DNA Framework's collections keep unmanaged structs in an allocator's memory. Use
 | `DequeFixed<T>` | A queue that's added to and removed from at both ends, in a ring that never grows | Fails a check, which ends the game |
 | `DequeDynamic<T>` | The same, in a ring that grows | Grows to at least twice its size |
 | `ObjectPool<T>` | A list of objects that other objects refer to | Fails a check, which ends the game |
+| `HashSetFixed<T, THashKey>` | `HashSet<T>`, for as many items as it's made for | Fails a check, which ends the game |
 | `HashSetDynamic<T>` | `HashSet<T>` | Grows to at least twice its size |
+| `HashMapFixed<TKey, TValue, THashKey>` | `Dictionary<TKey, TValue>`, for as many keys as it's made for | Fails a check, which ends the game |
 | `HashMapDynamic<TKey, TValue>` | `Dictionary<TKey, TValue>` | Grows to at least twice its size |
 
 A collection whose name ends in `Fixed` never grows, and one whose name ends in `Dynamic` grows when it's full, so its type says which it does. Make one with `Create` and an allocator, and free it with `Destroy()`:
@@ -104,6 +106,27 @@ temperatures.Destroy();
 - `deque[0]` is the front, and `deque[deque.Count - 1]` is the back.
 - `foreach` goes from the front to the back.
 - `AsSpans` gives the items as two spans, from the front: the second is empty unless the items go round the end of the array. [`Ui.PlotLines`](10-ui.md#widgets) takes either deque as it is.
+
+## Fixed maps and sets
+
+`HashMapFixed<TKey, TValue, THashKey>` is a map for as many keys as it's made for, and `HashSetFixed<T, THashKey>` is a set for as many items. Each takes its memory once, so adding a key to the map never moves a value, and a `ref` to one stays good:
+
+```csharp
+var states = HashMapFixed.Create<uint, Vector2, HashKey<uint>>(Memory.Allocator, 4096);
+_ = states.Set(id, new Vector2(1, 0));
+ref var state = ref states.GetValueRefOrNullRef(id);
+
+var selected = HashSetFixed.Create<uint, HashKey<uint>>(Memory.Allocator, 256);
+_ = selected.Add(id);
+```
+
+- `Capacity` is the count it was made with, and `IsFull` says when it has that many. A key that's there can still be set.
+- A new key in a full map, or a new item in a full set, fails a check, so ask `IsFull` first where being full isn't a bug.
+- Removing a key can move the values of other keys, in either map, so don't keep a `ref` to a value after a `Remove`.
+- A map's memory is a slot for each key and at least a third more, rounded up to a power of two: 4,096 values of 8 bytes with a `uint` for a key take 160 KB.
+- Each always names its [hash key](#hash-keys). A key that hashes itself is named twice, as in `HashMapFixed<TileKey, Tile, TileKey>` and `HashSetFixed<TileKey, TileKey>`.
+
+The [`Ui`](10-ui.md#limits) keeps its widgets' state in a fixed map.
 
 ## Hash keys
 
