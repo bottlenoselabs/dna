@@ -9,20 +9,22 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public static partial class Ui
 {
-    public const int MaximumQuadCount = 8192;
+    public const int DefaultMaximumQuadCount = 8192;
 
     private const int VerticesPerQuad = 6;
     private const int MaximumQuadRunCount = 128;
     private const int MaximumClipDepth = 32;
+    private const int QuadSize = 92;
+    private const int LargestMaximumQuadCount = int.MaxValue / QuadSize;
     private const long ArgumentsSize = 256;
-    private const long QuadsSize = MaximumQuadCount * 92L;
-    private const long QuadsOffset = GpuDevice.FramesInFlight * ArgumentsSize;
-    private const long GlyphsOffset = QuadsOffset + (GpuDevice.FramesInFlight * QuadsSize);
-    private const long HeapSize = GlyphsOffset + UiFont.GlyphsSize;
+    private const long GlyphsOffset = GpuDevice.FramesInFlight * ArgumentsSize;
+    private const long QuadsOffset = GlyphsOffset + UiFont.GlyphsSize;
 
     private static UiState* _state;
 
     public static bool IsInitialized => State.Heap.IsAlive;
+
+    public static int MaximumQuadCount => IsInitialized ? State.Quads.Capacity : 0;
 
     public static Vector2 Size => State.ScreenSize / State.Scale;
 
@@ -46,6 +48,16 @@ public static partial class Ui
 
     public static Result Initialize(GpuFormat colorFormat)
     {
+        return Initialize(colorFormat, DefaultMaximumQuadCount);
+    }
+
+    public static Result Initialize(GpuFormat colorFormat, int maximumQuadCount)
+    {
+        if (maximumQuadCount is < 1 or > LargestMaximumQuadCount)
+        {
+            return Error.Create(ErrorCode.OutOfRange, "The Ui can have from 1 to {0} shapes in a frame, and {1} were asked for."u8, LargestMaximumQuadCount, maximumQuadCount);
+        }
+
         ref var state = ref State;
         var font = UiFont.Load("Dna/Ui/Monogram.font"u8);
         if (font.IsError)
@@ -60,7 +72,8 @@ public static partial class Ui
             return icons.Error;
         }
 
-        var heap = GpuDevice.CreateHeap(HeapSize);
+        var quadsSize = (long)maximumQuadCount * QuadSize;
+        var heap = GpuDevice.CreateHeap(QuadsOffset + (GpuDevice.FramesInFlight * quadsSize));
         if (heap.IsError)
         {
             UiIconAtlas.Unload();
@@ -92,7 +105,7 @@ public static partial class Ui
         UiFont.Bits.CopyTo(state.Heap.GetSpan<uint>(GlyphsOffset, UiFont.MaximumGlyphCount * UiFont.WordsPerGlyph));
 
         state.Clips = ArrayFixed.Create<UiRectangle>(Memory.Allocator, MaximumClipDepth);
-        state.Quads = ArrayFixed.Create<UiQuad>(Memory.Allocator, MaximumQuadCount);
+        state.Quads = ArrayFixed.Create<UiQuad>(Memory.Allocator, maximumQuadCount);
         state.QuadRuns = ArrayFixed.Create<UiQuadRun>(Memory.Allocator, MaximumQuadRunCount);
         state.ConvertsToLinear = colorFormat is GpuFormat.Bgra8Srgb or GpuFormat.Rgba8Srgb;
         state.FrameCount = 0;
@@ -287,8 +300,9 @@ public static partial class Ui
         }
 
         var slot = state.FrameCount % GpuDevice.FramesInFlight;
-        var quadsOffset = QuadsOffset + (slot * QuadsSize);
-        var destination = state.Heap.GetSpan<UiQuad>(quadsOffset, MaximumQuadCount);
+        var quadsSize = (long)state.Quads.Capacity * QuadSize;
+        var quadsOffset = QuadsOffset + (slot * quadsSize);
+        var destination = state.Heap.GetSpan<UiQuad>(quadsOffset, state.Quads.Capacity);
         var count = CopyQuadRuns(
             destination,
             0,
@@ -359,12 +373,12 @@ public static partial class Ui
             return ref Unsafe.NullRef<UiQuad>();
         }
 
-        if (state.Quads.Count >= MaximumQuadCount)
+        if (state.Quads.Count >= state.Quads.Capacity)
         {
             if (!state.IsFullLogged)
             {
                 state.IsFullLogged = true;
-                Log.Warning("The Ui has {0} shapes in a frame, as many as it can draw, so it leaves out the rest."u8, MaximumQuadCount);
+                Log.Warning("The Ui has {0} shapes in a frame, as many as it was initialized for, so it leaves out the rest: give Ui.Initialize a larger count."u8, state.Quads.Capacity);
             }
 
             return ref Unsafe.NullRef<UiQuad>();
