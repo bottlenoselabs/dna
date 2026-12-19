@@ -24,7 +24,7 @@ How people and AI tools work on DNA.
 
 - **DESIGN-5. Gentle on the player's computer.** Frames make no garbage, idle workers sleep, background threads run at a low priority, and work that can wait is a [job](../02-making-a-game/11-jobs.md).
 
-- **DESIGN-6. A system has performance goals,** such as how many entities in how many milliseconds, and it's measured against them, as [the Planet](05-the-planet.md#performance-goals) is. A game pays only for what it uses, and a step costs only what's active in it.
+- **DESIGN-6. A system has performance goals,** such as how many entities in how many milliseconds, and it's measured against them, as [earthOS](05-earthos.md#performance-goals) is. A game pays only for what it uses, and a step costs only what's active in it.
 
 - **DESIGN-7. The same input gives the same game.** A replay reaches the same state on every computer and compiler, so maths goes through DNA's [`Maths`](../02-making-a-game/04-maths.md), not the C library or `System.Numerics`.
 
@@ -96,7 +96,7 @@ How people and AI tools work on DNA.
 
 - **CODE-8. Memory is DNA's.** Use DNA's [collections](../02-making-a-game/05-collections.md) and allocators. Static fields hold small things only, because Zero C# 0.25.0 miscompiles writes far into a type's static data.
 
-- **CODE-9. A game's layout.** Components in `Components/` and systems in `Systems/`, one per file, in one namespace. Types don't carry the game's name: `Grazer`, not `PlanetGrazer`.
+- **CODE-9. A game's layout.** Components in `Components/` and systems in `Systems/`, one per file, in one namespace. Types don't carry the game's name: `Grazer`, not `EarthOSGrazer`.
 
 - **CODE-10. Zero C#'s stand-ins match .NET.** What `build/ZeroCSharp` adds has .NET's names and shape. Whether something missing gets a stand-in is decided with the maintainer.
 
@@ -111,7 +111,7 @@ How people and AI tools work on DNA.
   - `src/cs/production/plugins/`: what a game can go without, such as DNA Editor, the in-game editor.
   - `src/cs/production/tools/`: programs that run on the computer that builds, such as Assetyard, the asset pipeline, and Itch, which pushes a game to itch.io.
   - `src/cs/examples/`: small games, each showing a part of DNA.
-  - `src/cs/games/`: Planet, the game that shows what DNA needs next.
+  - `src/cs/games/`: earthOS, the game that shows what DNA needs next.
   - `src/cs/benchmarks/`: DNA's maths timed against `System.Numerics`.
   - `src/cs/tests/`: unit tests, one project for each project they test.
 
@@ -155,7 +155,7 @@ How people and AI tools work on DNA.
   dotnet run --project production/tools/Assetyard -- cook
   ```
 
-- **TEST-5. CI runs on Windows and Linux.** It builds and tests everything, and plays the Planet, with .NET and Zero C#. See [CI](04-build-and-ci.md#ci).
+- **TEST-5. CI runs on Windows and Linux.** It builds and tests everything, and plays earthOS, with .NET and Zero C#. See [CI](04-build-and-ci.md#ci).
 
 - **TEST-6. CI has no Mac, so test on yours before you push.** Play and stop every game, with .NET and Zero C#. See [On a Mac](04-build-and-ci.md#on-a-mac).
 

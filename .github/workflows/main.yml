@@ -120,12 +120,12 @@ jobs:
       - name: "Cook the assets without a GPU"
         run: dotnet run --project ./src/cs/production/tools/Assetyard --configuration Release -- cook ./src/cs --gpu-api None
 
-      - name: "Build the Planet without a GPU"
-        run: dotnet build ./src/cs/games/Planet --nologo --verbosity minimal --configuration Release -p:GpuApi=None
+      - name: "Build earthOS without a GPU"
+        run: dotnet build ./src/cs/games/EarthOS --nologo --verbosity minimal --configuration Release -p:GpuApi=None
 
-      - name: "Play the Planet"
+      - name: "Play earthOS"
         timeout-minutes: 5
-        run: .github/scripts/play-test.sh "Games.Planet" dotnet artifacts/bin/Games.Planet/release/Games.Planet.dll
+        run: .github/scripts/play-test.sh "Games.EarthOS" dotnet artifacts/bin/Games.EarthOS/release/Games.EarthOS.dll
 
   zero-csharp-job:
     name: "Zero C#: ${{ matrix.os }}"
@@ -151,33 +151,33 @@ jobs:
       - name: "Cook the assets without a GPU"
         run: dotnet run --project ./src/cs/production/tools/Assetyard --configuration Release -- cook ./src/cs --gpu-api None
 
-      - name: "Build the Planet with Zero C# without a GPU"
-        run: dotnet build ./src/cs/games/Planet --nologo --verbosity minimal --configuration Release -p:IsZeroCSharp=true -p:GpuApi=None
+      - name: "Build earthOS with Zero C# without a GPU"
+        run: dotnet build ./src/cs/games/EarthOS --nologo --verbosity minimal --configuration Release -p:IsZeroCSharp=true -p:GpuApi=None
 
-      - name: "Play the Planet built with Zero C#"
+      - name: "Play earthOS built with Zero C#"
         timeout-minutes: 5
         run: |
           extension=""
           if [[ "$RUNNER_OS" == "Windows" ]]; then extension=".exe"; fi
-          .github/scripts/play-test.sh "Games.Planet" "artifacts/zero-cs/bin/Games.Planet/release/Games.Planet$extension"
+          .github/scripts/play-test.sh "Games.EarthOS" "artifacts/zero-cs/bin/Games.EarthOS/release/Games.EarthOS$extension"
 
-      - name: "Replay the Planet's recording from .NET with the published Planet"
+      - name: "Replay earthOS's recording from .NET with the published earthOS"
         timeout-minutes: 5
         run: |
           extension=""
           if [[ "$RUNNER_OS" == "Windows" ]]; then extension=".exe"; fi
-          dotnet build ./src/cs/games/Planet --nologo --verbosity minimal --configuration Release -p:GpuApi=None
-          dotnet publish ./src/cs/games/Planet --nologo --verbosity minimal -p:GpuApi=None
+          dotnet build ./src/cs/games/EarthOS --nologo --verbosity minimal --configuration Release -p:GpuApi=None
+          dotnet publish ./src/cs/games/EarthOS --nologo --verbosity minimal -p:GpuApi=None
           recording=$(mktemp)
-          dotnet artifacts/bin/Games.Planet/release/Games.Planet.dll --no-window --frame-count 600 --frame-time 0.0166667 --record-input "$recording"
-          "artifacts/zero-cs/publish/Games.Planet/release/Games.Planet$extension" --no-window --replay-input "$recording"
+          dotnet artifacts/bin/Games.EarthOS/release/Games.EarthOS.dll --no-window --frame-count 600 --frame-time 0.0166667 --record-input "$recording"
+          "artifacts/zero-cs/publish/Games.EarthOS/release/Games.EarthOS$extension" --no-window --replay-input "$recording"
 
-      - name: "Build the Planet with Zero C# in Debug, where it lists the memory that it never freed"
-        run: dotnet build ./src/cs/games/Planet --nologo --verbosity minimal --configuration Debug -p:IsZeroCSharp=true -p:GpuApi=None
+      - name: "Build earthOS with Zero C# in Debug, where it lists the memory that it never freed"
+        run: dotnet build ./src/cs/games/EarthOS --nologo --verbosity minimal --configuration Debug -p:IsZeroCSharp=true -p:GpuApi=None
 
-      - name: "Play the Planet built with Zero C# in Debug"
+      - name: "Play earthOS built with Zero C# in Debug"
         timeout-minutes: 5
         run: |
           extension=""
           if [[ "$RUNNER_OS" == "Windows" ]]; then extension=".exe"; fi
-          .github/scripts/play-test.sh "Games.Planet in Debug" "artifacts/zero-cs/bin/Games.Planet/debug/Games.Planet$extension"
+          .github/scripts/play-test.sh "Games.EarthOS in Debug" "artifacts/zero-cs/bin/Games.EarthOS/debug/Games.EarthOS$extension"

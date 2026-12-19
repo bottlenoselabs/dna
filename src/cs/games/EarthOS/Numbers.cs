@@ -1,0 +1,170 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Games.EarthOS;
+
+internal readonly struct Numbers
+{
+    private const int TextCapacity = 384;
+    private const int FontPixelsPerScreen = 720;
+    private const float HistoryWindowWidth = 192;
+    private const float HistoryWindowMargin = 16;
+    private static readonly Vector2 EditorPosition = new(256, 16);
+    private static readonly Vector2 PlotSize = new(100, 24);
+    private const int MinutesPerHour = 60;
+    private const int MinutesPerDay = Calendar.HoursPerDay * MinutesPerHour;
+
+    private readonly StringFixed _text;
+
+    private Numbers(StringFixed text)
+    {
+        _text = text;
+    }
+
+    public ReadOnlySpan<byte> Text => _text.AsUtf8();
+
+    public static Numbers Create()
+    {
+        return new Numbers(StringFixed.Create(Memory.Allocator, TextCapacity));
+    }
+
+    public void Write(
+        in Planet planet,
+        in GameClock clock,
+        Vector3 lookingAt)
+    {
+        _text.Clear();
+        _ = _text.AppendFormat("Year {0}   Day {1}   "u8, Calendar.GetYear(planet.StepCount), Calendar.GetDayOfYear(planet.StepCount));
+        _ = _text.Append(Calendar.GetSeason(planet.StepCount));
+        _ = _text.Append("\n"u8);
+
+        var hour = Calendar.GetHour(lookingAt, planet.GetSunDirection(clock.StepFraction));
+        var minutes = (int)(hour * MinutesPerHour) % MinutesPerDay;
+        _ = _text.AppendFormat("{0:00}:{1:00} where you look\n\n"u8, minutes / MinutesPerHour, minutes % MinutesPerHour);
+        _ = _text.AppendFormat("Average   {0:F1} °C\n"u8, planet.AverageTemperature);
+        _ = _text.AppendFormat("Ice       {0:F0}%\n"u8, planet.FractionOfIce * 100);
+        _ = _text.AppendFormat("Rain      {0:F1} mm/day\n"u8, planet.AverageRainPerDay);
+        _ = _text.AppendFormat("Clouds    {0:F0}%\n"u8, planet.FractionOfClouds * 100);
+        _ = _text.AppendFormat("Plants    {0:F0}% of land\n"u8, planet.FractionOfLandWithPlants * 100);
+        _ = _text.AppendFormat("Grazers   {0}, {1} hungry\n"u8, planet.GrazerCount, planet.HungryGrazerCount);
+        if (planet.HerdCount > 0)
+        {
+            _ = _text.AppendFormat("Herds     {0}, largest {1}\n"u8, planet.HerdCount, planet.LargestHerdCount);
+        }
+
+        if (planet.HaveHuntersArrived)
+        {
+            _ = _text.AppendFormat("Hunters   {0}\n"u8, planet.HunterCount);
+        }
+        _ = _text.AppendFormat("Blankets  {0:F2} layers\n"u8, planet.WholeLayers);
+        _ = _text.AppendFormat("Air       {0:F1} hPa\n"u8, planet.AirPressure / 100);
+        _ = _text.AppendFormat("CO₂       {0:F1}%\n"u8, planet.FractionOfCarbonDioxide * 100);
+        _ = _text.AppendFormat("O₂        {0:F1}%"u8, planet.FractionOfOxygen * 100);
+    }
+
+    public static float BeginUi(GpuTexture renderTarget)
+    {
+        var scale = Math.Max(1, (int)MathF.Round((float)renderTarget.Height / FontPixelsPerScreen));
+        Ui.BeginFrame(renderTarget.Width, renderTarget.Height, scale);
+        return (float)renderTarget.Width / scale;
+    }
+
+    public void Show(
+        in History history,
+        float screenWidth,
+        ref View view)
+    {
+        if (Ui.BeginWindow("Planet"u8, default))
+        {
+            Ui.Text(Text);
+            _ = Ui.Checkbox("Temperature (T)"u8, ref view.IsTemperatureShown);
+            if (view.IsTemperatureShown)
+            {
+                Ui.Text("Blue -30 °C  white 0 °C  red 30 °C"u8);
+            }
+
+            _ = Ui.Checkbox("Clouds (C)"u8, ref view.AreCloudsShown);
+            _ = Ui.Checkbox("Wind (W)"u8, ref view.IsWindShown);
+            if (view.IsWindShown)
+            {
+                Ui.Text("Each arrow: a day of wind"u8);
+            }
+
+            _ = Ui.Checkbox("Grazers (G)"u8, ref view.AreGrazersShown);
+            if (view.AreGrazersShown)
+            {
+                Ui.Text("Each dot: a herd of grazers"u8);
+                Ui.Text("Red: hungry today"u8);
+                Ui.Text("Large and dark: a pack of hunters"u8);
+            }
+            Ui.EndWindow();
+        }
+
+        var historyOptions = new UiWindowOptions
+        {
+            Position = new Vector2(screenWidth - HistoryWindowWidth - HistoryWindowMargin, HistoryWindowMargin)
+        };
+        if (Ui.BeginWindow("Last 2 years"u8, historyOptions))
+        {
+            ShowHistory(history);
+            Ui.EndWindow();
+        }
+    }
+
+    public static void ShowEditor(Plugin editor, ref GameClock clock)
+    {
+        var editorOptions = new UiWindowOptions
+        {
+            Position = EditorPosition
+        };
+        if (editor.BeginWindow(ref clock, editorOptions))
+        {
+            editor.EndWindow();
+        }
+    }
+
+    private static void ShowHistory(in History history)
+    {
+        var plotOptions = new UiPlotOptions
+        {
+            Size = PlotSize
+        };
+        Ui.PlotLines(
+            "Average °C"u8,
+            history.Temperatures,
+            plotOptions);
+        Ui.PlotLines(
+            "Ice %"u8,
+            history.PercentsOfIce,
+            plotOptions);
+        Ui.PlotLines(
+            "Clouds %"u8,
+            history.PercentsOfClouds,
+            plotOptions);
+        Ui.PlotLines(
+            "Plants %"u8,
+            history.PercentsOfLandWithPlants,
+            plotOptions);
+        Ui.PlotLines(
+            "Grazers"u8,
+            history.Grazers,
+            plotOptions);
+        Ui.PlotLines(
+            "Hunters"u8,
+            history.Hunters,
+            plotOptions);
+        Ui.PlotLines(
+            "CO₂ %"u8,
+            history.PercentsOfCarbonDioxide,
+            plotOptions);
+        Ui.PlotLines(
+            "O₂ %"u8,
+            history.PercentsOfOxygen,
+            plotOptions);
+    }
+
+    public void Destroy()
+    {
+        _text.Destroy();
+    }
+}

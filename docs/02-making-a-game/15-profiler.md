@@ -50,7 +50,7 @@ Profiler.SetJobGoal("AirStep"u8, TimeSpan.FromMilliseconds(40));
 - **There's room for 64 goals for blocks, and 64 for jobs.** Past that, a goal isn't kept, and the profiler logs a warning.
 - **`Frame` has the whole frame's time, with its wait for the display.** With a window, a frame is as long as the display's, so a goal says more on the game's own blocks, such as its steps.
 
-The Planet's goals are on [its page](../03-working-on-dna/05-the-planet.md#performance-goals).
+earthOS's goals are on [its page](../03-working-on-dna/05-earthos.md#performance-goals).
 
 ## Starting and stopping
 
@@ -87,7 +87,7 @@ long timedFrameCount = Profiler.TimedFrameCount;
 | `GoalSeconds` | Its [goal](#goals), or 0 if it has none |
 | `OverGoalFrameCount` | How many frames it took longer than its goal in, since the profiler was started |
 
-A block that runs once in many frames, such as the Planet's world, which progresses once a day, averages to almost nothing. `SlowestSeconds` is what it costs the frame it runs in.
+A block that runs once in many frames, such as the planet's world in earthOS, which progresses once a day, averages to almost nothing. `SlowestSeconds` is what it costs the frame it runs in.
 
 - **`Jobs`** is the jobs that finished in the last 240 frames, in the order they first finished, with `Other jobs` last. A job is counted in the frame it finishes in. Like `Blocks`, it's written again every 30 frames.
 
@@ -123,7 +123,7 @@ The goals are 5 nanoseconds for a block or a job's batch while the profiler is s
 | A block, with the profiler [left out](#leaving-it-out) | 0 |
 | A block, while it's stopped | 3 |
 | A block, while it records | 36 |
-| A frame of the Planet's 16 blocks, while it records | 620 |
+| A frame of earthOS's 16 blocks, while it records | 620 |
 | A batch, with the profiler left out | 0 |
 | A batch, while it's stopped | 1 |
 | A batch, while it records | 33 |
@@ -138,7 +138,7 @@ A game is built with the profiler. To leave it out, set this in the project file
 <IsEnabledProfiler>false</IsEnabledProfiler>
 ```
 
-Then `Profiler.IsEnabled` is `false`, nothing is timed, and the in-game editor has no Performance section. A game built with Zero C#, as every published game is, then has nothing of the profiler: not its code, not the calls to `Begin` and `End`, not the blocks' and the jobs' names, not the goals, and not its 82 KB. That's about 11 KB less in the executable, and 8 KB in the editor's library. What the game makes to give to the profiler stays, such as each goal's `TimeSpan`, unless it asks `Profiler.IsEnabled` first, as the Planet's `Goals.cs` does. A game built with .NET keeps the calls, and each returns at once.
+Then `Profiler.IsEnabled` is `false`, nothing is timed, and the in-game editor has no Performance section. A game built with Zero C#, as every published game is, then has nothing of the profiler: not its code, not the calls to `Begin` and `End`, not the blocks' and the jobs' names, not the goals, and not its 82 KB. That's about 11 KB less in the executable, and 8 KB in the editor's library. What the game makes to give to the profiler stays, such as each goal's `TimeSpan`, unless it asks `Profiler.IsEnabled` first, as earthOS's `Goals.cs` does. A game built with .NET keeps the calls, and each returns at once.
 
 To leave it out of a published game only, give it to `dotnet publish`:
 

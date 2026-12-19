@@ -5,7 +5,7 @@ on:
     inputs:
       game:
         description: "The game's folder"
-        default: "src/cs/games/Planet"
+        default: "src/cs/games/EarthOS"
       page:
         description: "The game's itch.io page, as user/game"
         default: "bottlenoselabs/earthos"
