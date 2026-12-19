@@ -68,3 +68,13 @@ dotnet publish games/MyGame -c Release -p:IsEnabledPlatformPackaging=true
 It's published for the platform that `ZeroTarget` names, such as `-p:ZeroTarget=win-x64`, or for the computer that builds it.
 
 To build and test as CI does, before you send a change upstream, see [Testing](../03-working-on-dna/02-handbook.md#testing) in the handbook.
+
+## Framework and engine
+
+"Framework" means two things in games. In one, the framework owns the game's loop, and the game fills it in with functions that the framework calls. In the other, the framework is the parts that a game and its tools share, underneath them both. DNA Framework is the second, and never the first: the game owns its loop, and calls DNA when it's ready, so it knows what runs and on which thread.
+
+DNA Engine is built on DNA Framework. It's where a game's things are described in data, not in code that each game writes: entities with components that the engine draws and moves, and assets that Assetyard cooks. Its 2D engine comes first. See the [roadmap](02-roadmap.md#next).
+
+Each level is built on the ones under it, and each solid arrow goes from what calls to what's called. The game is at the top: it calls DNA, and nothing in DNA calls it. The dashed arrow says that the in-game editor runs in the game: the game [loads it](../02-making-a-game/14-plugins.md#loading-one) as a plugin.
+
+![DNA's levels, from the top: the game and the in-game editor, a plugin that runs in the game; DNA Engine 2D, next, and DNA Engine 3D, later; DNA Framework; and the operating system and drivers on the hardware. The game calls both engines and DNA Framework, the in-game editor and both engines call DNA Framework, and DNA Framework calls the operating system and drivers.](framework-and-engine.svg)

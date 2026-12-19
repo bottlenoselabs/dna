@@ -7,8 +7,7 @@ A modern C# game development SDK: framework, engine and tools, built from the gr
 **Start here**
 
 - [Getting started](docs/01-start-here/01-getting-started.md)
-- [Principles](docs/01-start-here/02-principles.md)
-- [Roadmap](docs/01-start-here/03-roadmap.md)
+- [Roadmap](docs/01-start-here/02-roadmap.md)
 
 **Making a game**
 

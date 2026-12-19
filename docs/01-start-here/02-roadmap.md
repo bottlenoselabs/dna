@@ -13,7 +13,7 @@ What we plan to work on, in order. There are no dates, and the order can change.
 
 ## Next
 
-1. **The engine.** The rest of DNA Engine, on top of the entities and the jobs. It's in [bottlenoselabs/sdk](https://github.com/bottlenoselabs/sdk) for now.
+1. **The 2D engine.** DNA Engine's 2D part, `Dna.Engine2D`, on top of DNA Framework, with its entities and jobs: sprites, tile maps, cameras, animation and collision, driven by a new 2D game. The 3D engine comes after it. sdk's engine is in [bottlenoselabs/sdk](https://github.com/bottlenoselabs/sdk) for now.
 2. **Assets.** [Assetyard](../02-making-a-game/09-assets.md) cooks shaders, fonts and icons today, and a game reloads them while it runs. Next a published game gets its assets in its executable, and pictures and models are cooked from bottlenoselabs/sdk's cookers. Assets are named by their [paths](../02-making-a-game/06-files.md), the same on every operating system.
 
 ## Later

@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="550" viewBox="0 0 880 550" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="10" height="10" fill="#ffffff"/>
+      <line x1="0" y1="0" x2="0" y2="10" stroke="#d0d0d0" stroke-width="3"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#000000"/>
+    </marker>
+  </defs>
+
+  <rect width="880" height="550" fill="#ffffff"/>
+
+  <g font-size="15" font-weight="bold" fill="#555555">
+    <text x="20" y="65">Game</text>
+    <text x="20" y="185">Engine</text>
+    <text x="20" y="310">Framework</text>
+    <text x="20" y="455">OS and</text>
+    <text x="20" y="475">hardware</text>
+  </g>
+
+  <g stroke="#888888" stroke-width="1.5" stroke-dasharray="2 5">
+    <line x1="20" y1="120" x2="860" y2="120"/>
+    <line x1="20" y1="240" x2="860" y2="240"/>
+    <line x1="20" y1="370" x2="860" y2="370"/>
+  </g>
+
+  <g stroke="#000000" stroke-width="1">
+    <rect x="160" y="30" width="410" height="60" fill="#ffffff"/>
+    <rect x="640" y="30" width="200" height="60" fill="url(#hatch)" stroke-width="2.5"/>
+    <rect x="160" y="150" width="170" height="60" fill="#ffffff"/>
+    <rect x="350" y="150" width="170" height="60" fill="#ffffff"/>
+    <rect x="160" y="270" width="680" height="70" fill="#dcdcdc"/>
+    <rect x="160" y="400" width="680" height="60" fill="#9a9a9a"/>
+    <rect x="160" y="460" width="680" height="60" fill="#5f5f5f"/>
+  </g>
+
+  <g text-anchor="middle" fill="#000000">
+    <text x="365" y="57" font-size="17" font-weight="bold">The game</text>
+    <text x="365" y="77" font-size="13">owns its loop</text>
+    <text x="740" y="57" font-size="17" font-weight="bold">In-game editor</text>
+    <text x="740" y="77" font-size="13">a plugin</text>
+    <text x="245" y="177" font-size="17" font-weight="bold">DNA Engine 2D</text>
+    <text x="245" y="197" font-size="13">next</text>
+    <text x="435" y="177" font-size="17" font-weight="bold">DNA Engine 3D</text>
+    <text x="435" y="197" font-size="13">later</text>
+    <text x="500" y="301" font-size="17" font-weight="bold">DNA Framework</text>
+    <text x="500" y="322" font-size="13">memory, jobs, entities, input, GPU, UI</text>
+    <text x="500" y="427" font-size="17" font-weight="bold">Operating system and drivers</text>
+    <text x="500" y="447" font-size="13">Windows, macOS, Linux</text>
+  </g>
+  <g text-anchor="middle" fill="#ffffff">
+    <text x="500" y="487" font-size="17" font-weight="bold">Hardware</text>
+    <text x="500" y="507" font-size="13">CPU, GPU</text>
+  </g>
+
+  <g stroke="#000000" stroke-width="1.5" marker-end="url(#arrow)">
+    <line x1="245" y1="90" x2="245" y2="148"/>
+    <line x1="435" y1="90" x2="435" y2="148"/>
+    <line x1="545" y1="90" x2="545" y2="268"/>
+    <line x1="740" y1="90" x2="740" y2="268"/>
+    <line x1="245" y1="210" x2="245" y2="268"/>
+    <line x1="435" y1="210" x2="435" y2="268"/>
+    <line x1="640" y1="66" x2="572" y2="66" stroke-dasharray="5 4"/>
+    <line x1="500" y1="340" x2="500" y2="398"/>
+  </g>
+  <text x="605" y="56" font-size="12" text-anchor="middle" fill="#000000">runs in</text>
+</svg>
