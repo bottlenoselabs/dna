@@ -8,8 +8,12 @@ internal struct UiQuad
 {
     public Vector2 TopLeft;
     public Vector2 BottomRight;
-    public Vector2 GlyphTopLeft;
+    public Vector2 ShapeTopLeft;
+    public Vector2 ShapeBottomRight;
+    public Vector4 CornerRadii;
+    public Vector4 Color;
+    public Vector4 BorderColor;
+    public float BorderWidth;
     public uint Glyph;
     public uint IsFilled;
-    public Vector4 Color;
 }

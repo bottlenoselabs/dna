@@ -92,7 +92,11 @@ public static partial class Ui
             item,
             out var isHovered,
             out var isHeld);
-        AddBorderedRectangle(item, isHovered || isHeld ? UiColors.Divider : UiColors.BackgroundRaised, UiColors.BorderStrong);
+        AddBorderedRectangle(
+            item,
+            UiSizes.RadiusMedium,
+            isHovered || isHeld ? UiColors.Divider : UiColors.BackgroundRaised,
+            UiColors.BorderStrong);
         AddText(item.Position + new Vector2(ButtonPaddingX, RowTextTop), text, UiColors.Text);
         return isClicked;
     }
@@ -123,12 +127,16 @@ public static partial class Ui
         };
         if (value)
         {
-            AddRectangle(box, UiColors.Accent);
+            AddRoundRectangle(box, UiSizes.RadiusSmall, UiColors.Accent);
             AddCheckMark(box.Position);
         }
         else
         {
-            AddBorderedRectangle(box, UiColors.BackgroundViewport, UiColors.BorderStrong);
+            AddBorderedRectangle(
+                box,
+                UiSizes.RadiusSmall,
+                UiColors.BackgroundViewport,
+                UiColors.BorderStrong);
         }
 
         AddText(item.Position + new Vector2(CheckboxSize + LabelSpacing, RowTextTop), text, UiColors.Text);
@@ -194,7 +202,7 @@ public static partial class Ui
             Position = item.Position + new Vector2(HeaderArrowLeft, HeaderTextTop),
             Size = new Vector2(HeaderArrowSize)
         };
-        AddRectangle(item, UiColors.BackgroundRaised);
+        AddRoundRectangle(item, UiSizes.RadiusMedium, UiColors.BackgroundRaised);
         AddArrow(arrow, isOpen, UiColors.TextMuted);
         AddText(item.Position + new Vector2(HeaderTitleLeft, HeaderTextTop), text, UiColors.TextMuted);
         return isOpen;
@@ -293,9 +301,13 @@ public static partial class Ui
             Position = track.Position + new Vector2(thumbLeft, SliderThumbTop),
             Size = new Vector2(SliderThumbSize)
         };
-        AddRectangle(rail, UiColors.BorderStrong);
-        AddRectangle(fill, UiColors.Accent);
-        AddBorderedRectangle(thumb, UiColors.Text, UiColors.BackgroundViewport);
+        AddRoundRectangle(rail, UiSizes.RadiusSmall, UiColors.BorderStrong);
+        AddRoundRectangle(fill, UiSizes.RadiusSmall, UiColors.Accent);
+        AddBorderedRectangle(
+            thumb,
+            SliderThumbSize / 2,
+            UiColors.Text,
+            UiColors.BackgroundViewport);
         state.Text.Clear();
         _ = isWhole ? state.Text.AppendFormat("{0}"u8, (int)MathF.Round(value)) : state.Text.AppendFormat("{0:F2}"u8, value);
         var valueText = state.Text.AsUtf8();
@@ -344,18 +356,28 @@ public static partial class Ui
         state.Headers = default;
     }
 
+    private static void AddRoundRectangle(
+        in UiRectangle rectangle,
+        float radius,
+        Vector4 color)
+    {
+        var options = new UiRectangleOptions { Corners = UiCorners.CreateRound(radius) };
+        AddRectangle(rectangle, color, options);
+    }
+
     private static void AddBorderedRectangle(
         in UiRectangle rectangle,
+        float radius,
         Vector4 color,
         Vector4 borderColor)
     {
-        var inside = new UiRectangle
+        var options = new UiRectangleOptions
         {
-            Position = rectangle.Position + new Vector2(UiSizes.BorderWidth),
-            Size = rectangle.Size - new Vector2(UiSizes.BorderWidth * 2)
+            Corners = UiCorners.CreateRound(radius),
+            BorderWidth = UiSizes.BorderWidth,
+            BorderColor = borderColor
         };
-        AddRectangle(rectangle, borderColor);
-        AddRectangle(inside, color);
+        AddRectangle(rectangle, color, options);
     }
 
     private static void AddCheckMark(Vector2 boxTopLeft)

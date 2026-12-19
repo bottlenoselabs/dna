@@ -14,7 +14,7 @@ public static partial class Ui
     private const int VerticesPerQuad = 6;
     private const int MaximumClipDepth = 32;
     private const long ArgumentsSize = 256;
-    private const long QuadsSize = MaximumQuadCount * 48L;
+    private const long QuadsSize = MaximumQuadCount * 92L;
     private const long QuadsOffset = GpuDevice.FramesInFlight * ArgumentsSize;
     private const long GlyphsOffset = QuadsOffset + (GpuDevice.FramesInFlight * QuadsSize);
     private const long HeapSize = GlyphsOffset + UiFont.GlyphsSize;
@@ -65,7 +65,8 @@ public static partial class Ui
             Shader = shader,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
-            ColorFormat = colorFormat
+            ColorFormat = colorFormat,
+            Blend = GpuBlend.Alpha
         };
         var pipeline = GpuDevice.CreateRenderPipeline(pipelineOptions);
         shader.Destroy();
@@ -133,15 +134,32 @@ public static partial class Ui
 
     public static void AddRectangle(in UiRectangle rectangle, Vector4 color)
     {
+        AddRectangle(rectangle, color, default);
+    }
+
+    public static void AddRectangle(
+        in UiRectangle rectangle,
+        Vector4 color,
+        in UiRectangleOptions options)
+    {
         ref var state = ref State;
         var topLeft = rectangle.Position * state.Scale;
-        AddQuad(
+        ref var quad = ref AddQuad(
             ref state,
             topLeft,
             topLeft + (rectangle.Size * state.Scale),
-            0,
-            true,
-            color);
+            out var isAdded);
+        if (!isAdded)
+        {
+            return;
+        }
+
+        var corners = options.Corners;
+        quad.CornerRadii = new Vector4(corners.TopLeft, corners.TopRight, corners.BottomRight, corners.BottomLeft) * state.Scale;
+        quad.Color = color;
+        quad.BorderColor = options.BorderColor;
+        quad.BorderWidth = options.BorderWidth * state.Scale;
+        quad.IsFilled = 1;
     }
 
     public static void AddText(
@@ -167,13 +185,16 @@ public static partial class Ui
             var glyph = UiFont.GetGlyph(state.Font, rune);
             if (!UiFont.IsBlank(state.Font, glyph))
             {
-                AddQuad(
+                ref var quad = ref AddQuad(
                     ref state,
                     glyphTopLeft,
                     glyphTopLeft + glyphSize,
-                    (uint)glyph,
-                    false,
-                    color);
+                    out var isAdded);
+                if (isAdded)
+                {
+                    quad.Color = color;
+                    quad.Glyph = (uint)glyph;
+                }
             }
 
             glyphTopLeft.X += UiFont.Advance * state.Scale;
@@ -241,15 +262,15 @@ public static partial class Ui
         commands.Draw(state.Heap.GpuAddressAt(argumentsOffset), count * VerticesPerQuad);
     }
 
-    private static void AddQuad(
+    private static ref UiQuad AddQuad(
         ref UiState state,
-        Vector2 topLeft,
-        Vector2 bottomRight,
-        uint glyph,
-        bool isFilled,
-        Vector4 color)
+        Vector2 shapeTopLeft,
+        Vector2 shapeBottomRight,
+        out bool isAdded)
     {
-        var glyphTopLeft = topLeft;
+        var topLeft = shapeTopLeft;
+        var bottomRight = shapeBottomRight;
+        isAdded = false;
         if (!state.Clips.IsEmpty)
         {
             ref readonly var clip = ref state.Clips[^1];
@@ -261,7 +282,7 @@ public static partial class Ui
 
         if (topLeft.X >= bottomRight.X || topLeft.Y >= bottomRight.Y)
         {
-            return;
+            return ref Unsafe.NullRef<UiQuad>();
         }
 
         if (state.ScreenQuads.Count + state.WindowQuads.Count >= MaximumQuadCount)
@@ -272,7 +293,7 @@ public static partial class Ui
                 Log.Warning("The Ui has {0} shapes in a frame, as many as it can draw, so it leaves out the rest."u8, MaximumQuadCount);
             }
 
-            return;
+            return ref Unsafe.NullRef<UiQuad>();
         }
 
         ref var quads = ref state.WindowIndex >= 0 ? ref state.WindowQuads : ref state.ScreenQuads;
@@ -280,10 +301,10 @@ public static partial class Ui
         ref var quad = ref quads[quads.Count - 1];
         quad.TopLeft = topLeft;
         quad.BottomRight = bottomRight;
-        quad.GlyphTopLeft = glyphTopLeft;
-        quad.Glyph = glyph;
-        quad.IsFilled = isFilled ? 1u : 0u;
-        quad.Color = color;
+        quad.ShapeTopLeft = shapeTopLeft;
+        quad.ShapeBottomRight = shapeBottomRight;
+        isAdded = true;
+        return ref quad;
     }
 
     private static UiState* FindState()

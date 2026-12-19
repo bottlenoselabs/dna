@@ -7,6 +7,7 @@ public static partial class Ui
 {
     private const int MaximumWindowCount = 32;
     private const float WindowPadding = UiSizes.Space3;
+    private const float WindowInnerRadius = UiSizes.RadiusLarge - UiSizes.BorderWidth;
     private const float WindowButtonSize = 20;
     private const float WindowButtonInset = (UiSizes.HeaderHeight - WindowButtonSize) / 2;
     private const float WindowTitleLeft = WindowButtonInset + WindowButtonSize + UiSizes.Space1;
@@ -15,7 +16,7 @@ public static partial class Ui
     private const float ScreenMargin = UiSizes.Space4;
     private const float ScrollbarWidth = UiSizes.Space2;
     private const float ScrollbarThumbWidth = UiSizes.Space1;
-    private const float ScrollbarThumbLeft = (ScrollbarWidth - ScrollbarThumbWidth) / 2;
+    private const float ScrollbarThumbInset = (ScrollbarWidth - ScrollbarThumbWidth) / 2;
     private const float MinimumScrollbarThumbHeight = UiSizes.Space2;
     private const float LinesPerWheelNotch = 3;
 
@@ -63,7 +64,6 @@ public static partial class Ui
             Position = window.Position + new Vector2(0, UiSizes.HeaderHeight),
             Size = window.Size - new Vector2(0, UiSizes.HeaderHeight)
         };
-        AddRectangle(body, UiColors.BackgroundPanel);
         var contentWidth = window.Size.X - (WindowPadding * 2);
         if (Scroll(ref window, body))
         {
@@ -260,8 +260,8 @@ public static partial class Ui
 
         var track = new UiRectangle
         {
-            Position = new Vector2(body.Position.X + body.Size.X - ScrollbarWidth, body.Position.Y),
-            Size = new Vector2(ScrollbarWidth, body.Size.Y)
+            Position = new Vector2(body.Position.X + body.Size.X - ScrollbarWidth, body.Position.Y + ScrollbarThumbInset),
+            Size = new Vector2(ScrollbarWidth, body.Size.Y - (ScrollbarThumbInset * 2))
         };
         var thumbHeight = Math.Max(track.Size.Y * visibleHeight / window.ContentSize.Y, MinimumScrollbarThumbHeight);
         var thumbTravel = Math.Max(track.Size.Y - thumbHeight, 1);
@@ -279,10 +279,10 @@ public static partial class Ui
         window.Scroll = Math.Clamp(window.Scroll, 0, hiddenHeight);
         var thumb = new UiRectangle
         {
-            Position = track.Position + new Vector2(ScrollbarThumbLeft, window.Scroll / hiddenHeight * thumbTravel),
+            Position = track.Position + new Vector2(ScrollbarThumbInset, window.Scroll / hiddenHeight * thumbTravel),
             Size = new Vector2(ScrollbarThumbWidth, thumbHeight)
         };
-        AddRectangle(thumb, UiColors.BorderStrong);
+        AddRoundRectangle(thumb, ScrollbarThumbWidth / 2, UiColors.BorderStrong);
         return true;
     }
 
@@ -320,7 +320,7 @@ public static partial class Ui
         ReadOnlySpan<byte> label,
         bool isButtonHovered)
     {
-        var border = new UiRectangle
+        var frame = new UiRectangle
         {
             Position = window.Position - new Vector2(UiSizes.BorderWidth),
             Size = window.Size + new Vector2(UiSizes.BorderWidth * 2)
@@ -331,11 +331,20 @@ public static partial class Ui
             Size = new Vector2(window.Size.X, UiSizes.HeaderHeight)
         };
         var button = GetWindowButton(window);
-        AddRectangle(border, UiColors.BorderStrong);
-        AddRectangle(title, UiColors.BackgroundRaised);
+        AddBorderedRectangle(
+            frame,
+            UiSizes.RadiusLarge,
+            window.IsCollapsed ? UiColors.BackgroundRaised : UiColors.BackgroundPanel,
+            UiColors.BorderStrong);
+        if (!window.IsCollapsed)
+        {
+            var titleOptions = new UiRectangleOptions { Corners = UiCorners.CreateRoundTop(WindowInnerRadius) };
+            AddRectangle(title, UiColors.BackgroundRaised, titleOptions);
+        }
+
         if (isButtonHovered)
         {
-            AddRectangle(button, UiColors.Divider);
+            AddRoundRectangle(button, UiSizes.RadiusSmall, UiColors.Divider);
         }
 
         AddArrow(button, !window.IsCollapsed, isButtonHovered ? UiColors.Text : UiColors.TextMuted);
