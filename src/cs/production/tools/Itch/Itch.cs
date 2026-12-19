@@ -5,14 +5,15 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
-if (args.Length == 0 || args.Length > 2 || (args.Length == 2 && args[1] != "--dry-run"))
+if (args.Length < 2 || args.Length > 3 || (args.Length == 3 && args[2] != "--dry-run"))
 {
-    Console.Error.WriteLine("Usage: dotnet Itch.cs <game folder> [--dry-run]");
+    Console.Error.WriteLine("Usage: dotnet Itch.cs <game folder> <itch.io page, such as user/game> [--dry-run]");
     return 1;
 }
 
 var gameFolder = Path.GetFullPath(args[0]);
-var isDryRun = args.Length == 2;
+var itchPage = args[1];
+var isDryRun = args.Length == 3;
 var projects = Directory.GetFiles(gameFolder, "*.csproj");
 if (projects.Length != 1)
 {
@@ -21,13 +22,6 @@ if (projects.Length != 1)
 }
 
 var project = projects[0];
-var itchProject = Run("dotnet", ["msbuild", project, "-getProperty:ItchProject"]).Trim();
-if (itchProject.Length == 0)
-{
-    Console.Error.WriteLine($"error: {project} has no ItchProject, such as <ItchProject>user/game</ItchProject>.");
-    return 1;
-}
-
 var changes = Run("git", ["status", "--porcelain"]);
 if (!isDryRun && changes.Length != 0)
 {
@@ -55,7 +49,7 @@ if (Start("dotnet", publishArguments) != 0)
     return 1;
 }
 
-var itchTarget = $"{itchProject}:{channel}";
+var itchTarget = $"{itchPage}:{channel}";
 if (isDryRun)
 {
     Console.WriteLine($"Dry run: {publishFolder} would be pushed to {itchTarget} as {version}");

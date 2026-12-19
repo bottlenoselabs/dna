@@ -6,7 +6,6 @@
     <RootNamespace>bottlenoselabs.Dna.Games.Planet</RootNamespace>
     <Optimize>true</Optimize>
     <GameDisplayName>earthOS</GameDisplayName>
-    <ItchProject>bottlenoselabs/earthos</ItchProject>
   </PropertyGroup>
 
   <ItemGroup>

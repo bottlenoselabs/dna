@@ -88,19 +88,13 @@ dotnet build src/cs/examples/Triangle -c Release -p:IsZeroCSharp=true -p:GpuApi=
 
 ## Publishing to itch.io
 
-A game is published to its [itch.io](https://itch.io) page by hand, never on a push. `production/tools/Itch/Itch.cs` is a file-based program: it publishes the game for the computer it runs on, packaged for players as `dotnet publish -p:IsEnabledPlatformPackaging=true` does, and pushes it with itch.io's [butler](https://itch.io/docs/butler/) to a channel named for the platform, such as `osx-arm64` or `windows-x64`. Its version is the commit's date and hash, such as `2026.12.19-b708f8b3`, so every platform's build of a commit has the same one. It doesn't push a commit with changes that aren't committed.
+A game is published to its [itch.io](https://itch.io) page by hand, never on a push. `production/tools/Itch/Itch.cs` is a file-based program: given the game's folder and its page, such as `bottlenoselabs/earthos`, it publishes the game for the computer it runs on, packaged for players as `dotnet publish -p:IsEnabledPlatformPackaging=true` does, and pushes it with itch.io's [butler](https://itch.io/docs/butler/) to a channel named for the platform, such as `osx-arm64` or `windows-x64`. Its version is the commit's date and hash, such as `2026.12.19-b708f8b3`, so every platform's build of a commit has the same one. It doesn't push a commit with changes that aren't committed.
 
-The game names its page in its project file, as the Planet does:
-
-```xml
-<ItchProject>bottlenoselabs/earthos</ItchProject>
-```
-
-To push every platform from one place, run the workflow `itch.io` from GitHub's Actions tab, with the game's folder. It builds on a Mac and on Windows, each with its own graphics API, and pushes both. With "dry run" ticked, it publishes and pushes nothing. It needs the secret `BUTLER_API_KEY`, an [API key](https://itch.io/user/settings/api-keys) of an account that can edit the page, in the repository's environment `itch`. A fork adds its own key and names its own page. Linux joins when a game has a window there ([#76](https://github.com/bottlenoselabs/dna/issues/76)).
+To push every platform from one place, run the workflow `itch.io` from GitHub's Actions tab, with the game's folder and page, which are the Planet's unless you change them. It builds on a Mac and on Windows, each with its own graphics API, and pushes both. With "dry run" ticked, it publishes and pushes nothing. It needs the secret `BUTLER_API_KEY`, an [API key](https://itch.io/user/settings/api-keys) of an account that can edit the page, in the repository's environment `itch`. A fork adds its own key and changes the page in `.github/workflows/itch.yml`, or types its own when it runs it. Linux joins when a game has a window there ([#76](https://github.com/bottlenoselabs/dna/issues/76)).
 
 To push only your own platform, from the repository's root, with [butler](https://itch.io/docs/butler/installing.html) on the `PATH` and logged in with `butler login`:
 
 ```bash
-dotnet src/cs/production/tools/Itch/Itch.cs src/cs/games/Planet --dry-run
-dotnet src/cs/production/tools/Itch/Itch.cs src/cs/games/Planet
+dotnet src/cs/production/tools/Itch/Itch.cs src/cs/games/Planet bottlenoselabs/earthos --dry-run
+dotnet src/cs/production/tools/Itch/Itch.cs src/cs/games/Planet bottlenoselabs/earthos
 ```

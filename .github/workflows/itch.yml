@@ -6,6 +6,9 @@ on:
       game:
         description: "The game's folder"
         default: "src/cs/games/Planet"
+      page:
+        description: "The game's itch.io page, as user/game"
+        default: "bottlenoselabs/earthos"
       dry-run:
         description: "Publish only, and push nothing to itch.io"
         type: boolean
@@ -35,6 +38,7 @@ jobs:
     env:
       BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
       GAME: ${{ inputs.game }}
+      PAGE: ${{ inputs.page }}
       IS_DRY_RUN: ${{ inputs.dry-run }}
     steps:
 
@@ -67,7 +71,7 @@ jobs:
       - name: "Publish and push"
         run: |
           if [[ "$IS_DRY_RUN" == "true" ]]; then
-            dotnet src/cs/production/tools/Itch/Itch.cs "$GAME" --dry-run
+            dotnet src/cs/production/tools/Itch/Itch.cs "$GAME" "$PAGE" --dry-run
           else
-            dotnet src/cs/production/tools/Itch/Itch.cs "$GAME"
+            dotnet src/cs/production/tools/Itch/Itch.cs "$GAME" "$PAGE"
           fi
