@@ -169,10 +169,11 @@ public sealed class UiQuadCountTests : IDisposable
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip(Few);
-        Assert.Equal(1, UiFont.GetGlyph(new System.Text.Rune((char)FirstCharacters[0])));
+        Assert.Equal(1, UiFont.GetCell(UiTextStyle.Label, new System.Text.Rune((char)FirstCharacters[0])));
         var expected = UiTestFont.Read().Draw(
             Vector2.Zero,
             FirstCharacters,
+            UiTextStyle.Label,
             1,
             Size);
 
@@ -185,7 +186,7 @@ public sealed class UiQuadCountTests : IDisposable
                 expected,
                 DrawAndRead(),
                 Size,
-                1);
+                UiTestFont.GetLargestDifference(UiTextStyle.Label, 1));
         }
 
         Assert.Empty(LogMessages.Messages);

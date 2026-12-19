@@ -11,9 +11,8 @@ public static partial class Ui
     private const float ItemSpacingY = UiSizes.Space1;
     private const float LabelSpacing = UiSizes.Space2;
     private const float IndentWidth = UiSizes.Space4;
-    private const float TextInsetY = (UiFont.LineHeight - UiFont.Height) / 2;
-    private const float RowTextTop = (UiSizes.RowHeight - UiFont.Height) / 2;
-    private const float HeaderTextTop = (UiSizes.HeaderHeight - UiFont.Height) / 2;
+    private const float RowTextTop = (UiSizes.RowHeight - UiTextStyles.LabelHeight) / 2;
+    private const float HeaderTextTop = (UiSizes.HeaderHeight - UiTextStyles.LabelHeight) / 2;
     private const float ButtonPaddingX = UiSizes.Space2;
     private const float CheckboxSize = 14;
     private const float CheckboxTop = (UiSizes.RowHeight - CheckboxSize) / 2;
@@ -32,10 +31,21 @@ public static partial class Ui
 
     public static void Text(ReadOnlySpan<byte> utf8)
     {
-        var lines = MeasureText(utf8) + new Vector2(0, TextInsetY * 2);
+        Text(utf8, UiTextStyle.Label);
+    }
+
+    public static void Text(ReadOnlySpan<byte> utf8, UiTextStyle style)
+    {
+        var spaceInALine = UiTextStyles.GetLineHeight(style) - UiTextStyles.GetHeight(style);
+        var lines = MeasureText(utf8, style) + new Vector2(0, spaceInALine);
         if (TryPlaceItem(lines, out var item))
         {
-            AddText(item.Position + new Vector2(0, TextInsetY), utf8, UiColors.Text);
+            var spaceAbove = MathF.Floor(spaceInALine / 2);
+            AddText(
+                item.Position + new Vector2(0, spaceAbove),
+                utf8,
+                style,
+                UiColors.Text);
         }
     }
 
@@ -310,8 +320,12 @@ public static partial class Ui
         state.Text.Clear();
         _ = isWhole ? state.Text.AppendFormat("{0}"u8, (int)MathF.Round(value)) : state.Text.AppendFormat("{0:F2}"u8, value);
         var valueText = state.Text.AsUtf8();
-        var valueLeft = valueRight - MeasureText(valueText).X;
-        AddText(item.Position + new Vector2(valueLeft, RowTextTop), valueText, UiColors.TextMuted);
+        var valueLeft = valueRight - MeasureText(valueText, UiTextStyle.Value).X;
+        AddText(
+            item.Position + new Vector2(valueLeft, RowTextTop),
+            valueText,
+            UiTextStyle.Value,
+            UiColors.TextMuted);
         AddText(item.Position + new Vector2(labelLeft, RowTextTop), text, UiColors.Text);
         return isChanged;
     }

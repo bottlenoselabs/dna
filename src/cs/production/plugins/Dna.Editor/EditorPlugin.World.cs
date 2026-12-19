@@ -160,7 +160,7 @@ public partial struct EditorPlugin
 
             _ = _label.AppendFormat("{0}  "u8, table.Count);
             AppendComponentNames(world, table);
-            Ui.Text(_label.AsUtf8());
+            Ui.Text(_label.AsUtf8(), UiTextStyle.Value);
         }
     }
 

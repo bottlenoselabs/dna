@@ -78,7 +78,7 @@ internal readonly struct Numbers
     {
         if (Ui.BeginWindow("Planet"u8, default))
         {
-            Ui.Text(Text);
+            Ui.Text(Text, UiTextStyle.Value);
             _ = Ui.Checkbox("Temperature (T)"u8, ref view.IsTemperatureShown);
             if (view.IsTemperatureShown)
             {

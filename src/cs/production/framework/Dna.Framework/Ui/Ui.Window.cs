@@ -281,7 +281,7 @@ public static partial class Ui
 
         if (window.Id == state.WindowUnderMouseId)
         {
-            window.Scroll -= state.Wheel * LinesPerWheelNotch * UiFont.LineHeight;
+            window.Scroll -= state.Wheel * LinesPerWheelNotch * UiTextStyles.LabelLineHeight;
         }
 
         var track = new UiRectangle

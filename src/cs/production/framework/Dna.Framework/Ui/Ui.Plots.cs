@@ -164,7 +164,11 @@ public static partial class Ui
 
         state.Text.Clear();
         _ = state.Text.AppendFormat("{0:F2}"u8, hoveredValue);
-        AddText(plot.Position + new Vector2(UiSizes.Space1, 0), state.Text.AsUtf8(), UiColors.Text);
+        AddText(
+            plot.Position + new Vector2(UiSizes.Space1, 0),
+            state.Text.AsUtf8(),
+            UiTextStyle.Value,
+            UiColors.Text);
     }
 
     private static void GetPlotRange(

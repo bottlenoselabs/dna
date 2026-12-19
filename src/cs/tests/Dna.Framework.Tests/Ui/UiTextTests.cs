@@ -53,17 +53,18 @@ public sealed class UiTextTests : IDisposable
         var expected = UiTestFont.Read().Draw(
             Inset,
             "Hg₂"u8,
+            UiTextStyle.Value,
             scale,
             Size);
         Ui.BeginFrame(Size, Size, scale);
 
-        Ui.AddText(Inset, "Hg₂"u8, WhiteColor);
+        AddValue(Inset, "Hg₂"u8, WhiteColor);
 
         UiTestFont.AssertDrawn(
             expected,
             DrawAndRead(),
             Size,
-            scale);
+            UiTestFont.GetLargestDifference(UiTextStyle.Value, scale));
         Assert.Contains(expected, inked => inked > 127);
         Assert.Empty(LogMessages.Messages);
     }
@@ -74,7 +75,7 @@ public sealed class UiTextTests : IDisposable
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
         var font = UiTestFont.Read();
-        var codePoints = Ui.State.Font.CodePoints.AsSpan().ToArray();
+        var codePoints = UiTestFont.GetCodePoints(UiTextStyle.Value);
         Assert.Equal(391, codePoints.Length);
 
         foreach (var characters in codePoints.Chunk(CharactersPerPicture))
@@ -83,17 +84,18 @@ public sealed class UiTextTests : IDisposable
             var expected = font.Draw(
                 Inset,
                 text,
+                UiTextStyle.Value,
                 2,
                 Size);
             Ui.BeginFrame(Size, Size, 2);
 
-            Ui.AddText(Inset, text, WhiteColor);
+            AddValue(Inset, text, WhiteColor);
 
             UiTestFont.AssertDrawn(
                 expected,
                 DrawAndRead(),
                 Size,
-                2);
+                UiTestFont.GetLargestDifference(UiTextStyle.Value, 2));
             for (var character = 0; character < characters.Length; character++)
             {
                 var left = (1 + (character * Advance)) * 2;
@@ -112,7 +114,7 @@ public sealed class UiTextTests : IDisposable
         InitializeOrSkip();
         Ui.BeginFrame(Size, Size, 4);
 
-        Ui.AddText(Inset, "L"u8, WhiteColor);
+        AddValue(Inset, "L"u8, WhiteColor);
 
         var pixels = DrawAndRead();
         Assert.InRange(pixels[(20 * Size) + 11] & 0xFF, Inked, 255u);
@@ -134,7 +136,7 @@ public sealed class UiTextTests : IDisposable
         InitializeOrSkip();
         Ui.BeginFrame(Size, Size, scale);
 
-        Ui.AddText(Inset, "L"u8, WhiteColor);
+        AddValue(Inset, "L"u8, WhiteColor);
 
         var pixels = DrawAndRead();
         var footX = (int)(4.6f * scale);
@@ -150,7 +152,7 @@ public sealed class UiTextTests : IDisposable
         InitializeOrSkip();
         Ui.BeginFrame(Size, Size, 4);
 
-        Ui.AddText(Inset, "Lp"u8, WhiteColor);
+        AddValue(Inset, "Lp"u8, WhiteColor);
 
         var pixels = DrawAndRead();
         var belowTheLetters = (1 + Baseline) * 4;
@@ -170,11 +172,11 @@ public sealed class UiTextTests : IDisposable
         InitializeOrSkip();
         Ui.BeginFrame(Size, Size, scale);
 
-        Ui.AddText(Inset, "g|g|"u8, WhiteColor);
+        AddValue(Inset, "g|g|"u8, WhiteColor);
 
         var pixels = DrawAndRead();
         var twoCharacters = 2 * Advance * scale;
-        var largestDifference = UiTestFont.GetLargestDifference(scale);
+        var largestDifference = UiTestFont.GetLargestDifference(UiTextStyle.Value, scale);
         var inkedCount = 0;
         for (var pixel = 0; pixel < pixels.Length; pixel++)
         {
@@ -198,11 +200,11 @@ public sealed class UiTextTests : IDisposable
         InitializeOrSkip();
         Ui.BeginFrame(Size, Size, 2);
 
-        Ui.AddText(Inset, "ab\ncd"u8, WhiteColor);
-        Ui.AddText(Inset + new Vector2(2 * Advance, 0), "cd"u8, WhiteColor);
+        AddValue(Inset, "ab\ncd"u8, WhiteColor);
+        AddValue(Inset + new Vector2(2 * Advance, 0), "cd"u8, WhiteColor);
 
         var pixels = DrawAndRead();
-        var largestDifference = UiTestFont.GetLargestDifference(2);
+        var largestDifference = UiTestFont.GetLargestDifference(UiTextStyle.Value, 2);
         var inkedCount = 0;
         for (var pixel = 0; pixel < Size * LineHeight * 2; pixel++)
         {
@@ -226,7 +228,7 @@ public sealed class UiTextTests : IDisposable
         InitializeOrSkip();
         Ui.BeginFrame(Size, Size, 4);
 
-        Ui.AddText(Inset, "L"u8, RedColor);
+        AddValue(Inset, "L"u8, RedColor);
 
         var pixels = DrawAndRead();
         Assert.Equal(Red, pixels[(20 * Size) + 11]);
@@ -242,7 +244,7 @@ public sealed class UiTextTests : IDisposable
 
         var aboveTheFoot = new UiRectangle { Size = new Vector2(Size, 8) };
         Ui.PushClip(aboveTheFoot);
-        Ui.AddText(Inset, "L"u8, WhiteColor);
+        AddValue(Inset, "L"u8, WhiteColor);
         Ui.PopClip();
 
         var pixels = DrawAndRead();
@@ -257,7 +259,7 @@ public sealed class UiTextTests : IDisposable
         InitializeOrSkip();
         Ui.BeginFrame(Size, Size, 1);
 
-        Ui.AddText(Inset, " L L "u8, WhiteColor);
+        AddValue(Inset, " L L "u8, WhiteColor);
 
         Assert.Equal(2, Ui.State.Quads.Count);
         Assert.Equal(Ui.State.Quads[0].ShapeTopLeft + new Vector2(2 * Advance, 0), Ui.State.Quads[1].ShapeTopLeft);
@@ -269,16 +271,16 @@ public sealed class UiTextTests : IDisposable
         InitializeOrSkip();
         Ui.BeginFrame(Size, Size, 1);
 
-        Ui.AddText(Inset, "≈"u8, WhiteColor);
-        Ui.AddText(Inset, "≈語"u8, WhiteColor);
-        Ui.AddText(Inset, "?"u8, WhiteColor);
+        AddValue(Inset, "≈"u8, WhiteColor);
+        AddValue(Inset, "≈語"u8, WhiteColor);
+        AddValue(Inset, "?"u8, WhiteColor);
 
         var quads = Ui.State.Quads.AsSpan();
         Assert.Equal(4, quads.Length);
-        Assert.Equal((uint)UiFont.GetGlyph(new Rune('?')), quads[0].Index);
+        Assert.Equal((uint)UiFont.GetCell(UiTextStyle.Value, new Rune('?')), quads[0].Index);
         Assert.Equal(quads[3].Index, quads[0].Index);
         Assert.Equal(quads[3].ShapeTopLeft, quads[0].ShapeTopLeft);
-        Assert.Equal(new Vector2(2 * Advance, 12), Ui.MeasureText("≈語"u8));
+        Assert.Equal(new Vector2(2 * Advance, 12), Ui.MeasureText("≈語"u8, UiTextStyle.Value));
         var warning = Assert.Single(LogMessages.Messages);
         Assert.Contains("U+2248", warning, StringComparison.Ordinal);
     }
@@ -287,21 +289,21 @@ public sealed class UiTextTests : IDisposable
     public void EveryPrintableCharacterHasItsOwnGlyph()
     {
         InitializeOrSkip();
-        var unknown = UiFont.GetGlyph(new Rune('?'));
+        var unknown = UiFont.GetCell(UiTextStyle.Value, new Rune('?'));
 
         for (var character = ' '; character <= '~'; character++)
         {
-            var glyph = UiFont.GetGlyph(new Rune(character));
+            var glyph = UiFont.GetCell(UiTextStyle.Value, new Rune(character));
             Assert.True(character == '?' || glyph != unknown, $"'{character}' has no glyph.");
-            Assert.True(character == ' ' || Ui.State.Font.Glyphs[glyph].Size.X > 0, $"'{character}' has no cell.");
+            Assert.True(character == ' ' || Ui.State.Font.Cells[glyph].Z > Ui.State.Font.Cells[glyph].X, $"'{character}' has no cell.");
         }
 
-        Assert.NotEqual(unknown, UiFont.GetGlyph(new Rune('°')));
-        Assert.NotEqual(unknown, UiFont.GetGlyph(new Rune('µ')));
-        Assert.NotEqual(unknown, UiFont.GetGlyph(new Rune('²')));
-        Assert.NotEqual(unknown, UiFont.GetGlyph(new Rune('₂')));
-        Assert.NotEqual(unknown, UiFont.GetGlyph(new Rune('×')));
-        Assert.NotEqual(unknown, UiFont.GetGlyph(new Rune('я')));
+        Assert.NotEqual(unknown, UiFont.GetCell(UiTextStyle.Value, new Rune('°')));
+        Assert.NotEqual(unknown, UiFont.GetCell(UiTextStyle.Value, new Rune('µ')));
+        Assert.NotEqual(unknown, UiFont.GetCell(UiTextStyle.Value, new Rune('²')));
+        Assert.NotEqual(unknown, UiFont.GetCell(UiTextStyle.Value, new Rune('₂')));
+        Assert.NotEqual(unknown, UiFont.GetCell(UiTextStyle.Value, new Rune('×')));
+        Assert.NotEqual(unknown, UiFont.GetCell(UiTextStyle.Value, new Rune('я')));
         Assert.Empty(LogMessages.Messages);
     }
 
@@ -310,11 +312,11 @@ public sealed class UiTextTests : IDisposable
     {
         InitializeOrSkip();
 
-        Assert.Equal(new Vector2(2 * Advance, LineHeight + 12), Ui.MeasureText("Ab\nc"u8));
-        Assert.Equal(new Vector2(3 * Advance, LineHeight + 12), Ui.MeasureText("A\nbcd"u8));
-        Assert.Equal(new Vector2(Advance, 12), Ui.MeasureText("x"u8));
-        Assert.Equal(new Vector2(0, LineHeight + 12), Ui.MeasureText("\n"u8));
-        Assert.Equal(Vector2.Zero, Ui.MeasureText(default));
+        Assert.Equal(new Vector2(2 * Advance, LineHeight + 12), Ui.MeasureText("Ab\nc"u8, UiTextStyle.Value));
+        Assert.Equal(new Vector2(3 * Advance, LineHeight + 12), Ui.MeasureText("A\nbcd"u8, UiTextStyle.Value));
+        Assert.Equal(new Vector2(Advance, 12), Ui.MeasureText("x"u8, UiTextStyle.Value));
+        Assert.Equal(new Vector2(0, LineHeight + 12), Ui.MeasureText("\n"u8, UiTextStyle.Value));
+        Assert.Equal(Vector2.Zero, Ui.MeasureText(default, UiTextStyle.Value));
     }
 
     [Fact]
@@ -322,19 +324,19 @@ public sealed class UiTextTests : IDisposable
     {
         InitializeOrSkip();
 
-        foreach (var codePoint in Ui.State.Font.CodePoints.AsSpan())
+        foreach (var codePoint in UiTestFont.GetCodePoints(UiTextStyle.Value))
         {
             var text = Encoding.UTF8.GetBytes(char.ConvertFromUtf32(codePoint));
-            Assert.Equal(new Vector2(Advance, 12), Ui.MeasureText(text));
+            Assert.Equal(new Vector2(Advance, 12), Ui.MeasureText(text, UiTextStyle.Value));
         }
     }
 
     [Fact]
     public void BeforeTheUiIsInitializedTextIsNothing()
     {
-        Assert.Equal(Vector2.Zero, Ui.MeasureText("Ab\nc"u8));
+        Assert.Equal(Vector2.Zero, Ui.MeasureText("Ab\nc"u8, UiTextStyle.Value));
 
-        Ui.AddText(Inset, "Ab\nc"u8, WhiteColor);
+        AddValue(Inset, "Ab\nc"u8, WhiteColor);
 
         Assert.Empty(LogMessages.Messages);
     }
@@ -342,18 +344,16 @@ public sealed class UiTextTests : IDisposable
     [Fact]
     public void TheCookedFontIsRead()
     {
-        var font = default(UiFontState);
-
-        var isRead = UiFont.TryRead(UiTestFont.ReadFile(), ref font, out var pixels);
+        var isRead = UiFont.TryRead(UiTestFont.ReadFile(UiFontFace.Mono), out var header);
 
         Assert.True(isRead);
-        Assert.Equal(391, font.CodePoints.Count);
-        Assert.Equal(391, font.Glyphs.Count);
-        Assert.Equal(391, font.Cells.Count);
-        Assert.Equal(font.AtlasSize.X * font.AtlasSize.Y * BytesPerPixel, pixels.Length);
-        Assert.Equal(4, font.DistanceRange);
-        Assert.Equal('?', font.CodePoints[font.UnknownGlyph]);
-        Destroy(ref font);
+        Assert.Equal(391, header.GlyphCount);
+        Assert.Equal(512, header.Width);
+        Assert.Equal(480, header.Height);
+        Assert.Equal(32, header.EmSize);
+        Assert.Equal(4, header.DistanceRange);
+        Assert.Equal(1.025f, header.Ascender);
+        Assert.Equal(-0.275f, header.Descender);
     }
 
     [Theory]
@@ -370,13 +370,11 @@ public sealed class UiTextTests : IDisposable
     [InlineData(32, 31)]
     public void AFontWithANumberThatCantBeIsntRead(int offset, int value)
     {
-        var bytes = UiTestFont.ReadFile();
+        var bytes = UiTestFont.ReadFile(UiFontFace.Mono);
         BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(offset), value);
-        var font = default(UiFontState);
 
-        var isRead = UiFont.TryRead(bytes, ref font, out _);
+        var isRead = UiFont.TryRead(bytes, out _);
 
-        Destroy(ref font);
         Assert.False(isRead);
     }
 
@@ -388,47 +386,46 @@ public sealed class UiTextTests : IDisposable
     [InlineData(-1)]
     public void AFontThatIsCutShortIsntRead(int length)
     {
-        var bytes = UiTestFont.ReadFile();
-        var font = default(UiFontState);
+        var bytes = UiTestFont.ReadFile(UiFontFace.Mono);
 
-        var isRead = UiFont.TryRead(bytes.AsSpan(0, length < 0 ? bytes.Length + length : length), ref font, out _);
+        var isRead = UiFont.TryRead(bytes.AsSpan(0, length < 0 ? bytes.Length + length : length), out _);
 
-        Destroy(ref font);
         Assert.False(isRead);
     }
 
     [Fact]
     public void AFontWithMoreBytesThanItsAtlasIsntRead()
     {
-        byte[] bytes = [.. UiTestFont.ReadFile(), 0];
-        var font = default(UiFontState);
+        byte[] bytes = [.. UiTestFont.ReadFile(UiFontFace.Mono), 0];
 
-        var isRead = UiFont.TryRead(bytes, ref font, out _);
+        var isRead = UiFont.TryRead(bytes, out _);
 
-        Destroy(ref font);
         Assert.False(isRead);
     }
 
     [Fact]
     public void AFontWithACellOutsideItsAtlasIsntRead()
     {
-        var bytes = UiTestFont.ReadFile();
+        var bytes = UiTestFont.ReadFile(UiFontFace.Mono);
         var glyphsOffset = 28 + (391 * sizeof(int));
         var cellYOffset = glyphsOffset + (33 * 16) + 10;
         BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(cellYOffset), 470);
-        var font = default(UiFontState);
 
-        var isRead = UiFont.TryRead(bytes, ref font, out _);
+        var isRead = UiFont.TryRead(bytes, out _);
 
-        Destroy(ref font);
         Assert.False(isRead);
     }
 
-    private static void Destroy(ref UiFontState font)
+    private static void AddValue(
+        Vector2 position,
+        ReadOnlySpan<byte> utf8,
+        Vector4 color)
     {
-        font.Cells.Destroy();
-        font.Glyphs.Destroy();
-        font.CodePoints.Destroy();
+        Ui.AddText(
+            position,
+            utf8,
+            UiTextStyle.Value,
+            color);
     }
 
     private void InitializeOrSkip()
