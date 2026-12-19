@@ -6,13 +6,12 @@ namespace bottlenoselabs.Dna.Framework;
 public readonly partial struct Thread
 {
     private const uint UserInteractive = 0x21;
+    private const uint Utility = 0x11;
 
-    private static unsafe void SetUserInteractiveOnMacOS(ThreadAttributes* attributes)
+    private static void SetCurrentWorkOnMacOS(ThreadWork work)
     {
-        unsafe
-        {
-            _ = SetQualityOfServiceOnMacOS(attributes, UserInteractive, 0);
-        }
+        var qualityOfService = work == ThreadWork.Background ? Utility : UserInteractive;
+        _ = SetQualityOfServiceOnMacOS(qualityOfService, 0);
     }
 
     private static ulong GetCurrentIdOnMacOS()
@@ -29,9 +28,8 @@ public readonly partial struct Thread
     [LibraryImport(NativeLibraries.System, EntryPoint = "pthread_main_np")]
     private static safe partial int IsMainOnMacOS();
 
-    [LibraryImport(NativeLibraries.System, EntryPoint = "pthread_attr_set_qos_class_np")]
-    private static unsafe partial int SetQualityOfServiceOnMacOS(
-        ThreadAttributes* attributes,
+    [LibraryImport(NativeLibraries.System, EntryPoint = "pthread_set_qos_class_self_np")]
+    private static safe partial int SetQualityOfServiceOnMacOS(
         uint qualityOfService,
         int relativePriority);
 

@@ -117,7 +117,7 @@ public static class Jobs
             Result<Thread> worker;
             unsafe
             {
-                worker = Thread.Start(&RunWorker);
+                worker = Thread.Start(&RunWorker, ThreadWork.Frame);
             }
 
             if (worker.IsError)

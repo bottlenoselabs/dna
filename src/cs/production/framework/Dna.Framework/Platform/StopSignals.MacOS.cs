@@ -38,7 +38,7 @@ internal static partial class StopSignals
             return new Error(ErrorCode.NativeFunctionFailed, "A kqueue couldn't be told to watch Ctrl+C and SIGTERM."u8);
         }
 
-        var watcher = Thread.Start(&WatchOnMacOS);
+        var watcher = Thread.Start(&WatchOnMacOS, ThreadWork.Background);
         if (watcher.IsError)
         {
             CloseQueue();

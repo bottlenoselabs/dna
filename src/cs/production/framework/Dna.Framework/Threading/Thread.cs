@@ -44,9 +44,15 @@ public readonly partial struct Thread
     [SupportedOSPlatform("linux")]
     public static bool IsMain => TargetPlatform.IsMacOS ? IsMainOnMacOS() != 0 : TargetPlatform.IsLinux && GetCurrentIdOnLinux() == GetProcessIdOnLinux();
 
-    internal static Result<Thread> Start(delegate*<void> function)
+    internal static Result<Thread> Start(
+        delegate*<void> function,
+        ThreadWork work)
     {
-        var start = new ThreadStart { Function = function };
+        var start = new ThreadStart
+        {
+            Function = function,
+            Work = work
+        };
         int result;
         nint thread;
         unsafe
@@ -120,9 +126,26 @@ public readonly partial struct Thread
         {
             var start = (ThreadStart*)argument;
             var function = start->Function;
+            SetCurrentWork(start->Work);
             start->Id = CurrentId;
             Volatile.Write(ref start->IsStarted, 1);
             return function;
+        }
+    }
+
+    private static void SetCurrentWork(ThreadWork work)
+    {
+        if (TargetPlatform.IsMacOS)
+        {
+            SetCurrentWorkOnMacOS(work);
+        }
+        else if (TargetPlatform.IsWindows)
+        {
+            SetCurrentWorkOnWindows(work);
+        }
+        else if (TargetPlatform.IsLinux)
+        {
+            SetCurrentWorkOnLinux(work);
         }
     }
 
