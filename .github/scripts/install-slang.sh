@@ -37,6 +37,10 @@ if [[ "$actual" != "$sha256" ]]; then
   exit 1
 fi
 
-unzip -q -o "$folder/$archive" -d "$folder"
+if command -v unzip > /dev/null; then
+  unzip -q -o "$folder/$archive" -d "$folder"
+else
+  powershell.exe -NoProfile -NonInteractive -Command "Expand-Archive -Force -LiteralPath '$(cygpath -w "$folder/$archive")' -DestinationPath '$(cygpath -w "$folder")'"
+fi
 echo "$folder/bin" >> "${GITHUB_PATH:-/dev/null}"
 "$folder/bin/slangc" -v
