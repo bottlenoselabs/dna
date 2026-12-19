@@ -16,7 +16,7 @@ With `-p:IsZeroCSharp=true`, a game and DNA Framework wrap `ZeroCSharp.Sdk`, who
 
 Publishing always uses Zero C#. `dotnet publish` sets `_IsPublishing`, and `build/ZeroCSharp/ZeroCSharp.props` turns `IsZeroCSharp` on from it, before the SDK is chosen: in a game's `Sdk.props`, and in DNA Framework's and DNA Editor's project files. A published game has its executable, its cooked assets and its [plugins](../02-making-a-game/14-plugins.md)' libraries, and no .NET `.dll`, because Zero C# compiled them all into the executable.
 
-`build/ZeroCSharp` has what Zero C# needs on top, each compiled only for Zero C#, and not for DNA Editor, which sees DNA Framework's:
+`build/ZeroCSharp` has what Zero C# needs on top, each compiled only for Zero C#:
 
 - .NET's implicit usings, which Zero C# turns off, and stand-ins for attributes of .NET that Zero C# doesn't have.
 - In `Framework/`, stand-ins that only DNA Framework uses: `Debugger`, which asks the operating system whether a native debugger is attached, `AppContext`, which has no switches, and `SupportedOSPlatformGuardAttribute`, which tells .NET's analyzer that `TargetPlatform` is a check of the platform.
