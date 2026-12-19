@@ -671,7 +671,13 @@ internal struct WorldState
             }
 
             _ = Interlocked.Add(ref _unfinishedBatchCount, batchCount);
-            scheduled = Join(scheduled, Jobs.ScheduleBatches(batch, count, batchSize, after));
+            var tableJob = Jobs.ScheduleBatches(
+                batch,
+                JobTypeName<TJob>.Value,
+                count,
+                batchSize,
+                after);
+            scheduled = Join(scheduled, tableJob);
             isScheduled = true;
         }
 

@@ -1,6 +1,8 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Diagnostics;
+
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
@@ -22,6 +24,12 @@ public static class Jobs
     private static MemoryBlock _resultsBlock;
     private static QueueFixed<int> _ready;
     private static ArrayFixed<Thread> _workers;
+
+    [ThreadStatic]
+    private static int _workerNumber;
+
+    [ThreadStatic]
+    private static long _batchTicks;
 
     public static bool IsInitialized => _ready.IsAlive;
 
@@ -121,6 +129,7 @@ public static class Jobs
             _ = _workers.Add(worker.Value);
         }
 
+        Profiler.SetWorkerCount(workerCount);
         return Result.Success;
     }
 
@@ -145,6 +154,7 @@ public static class Jobs
             }
         }
 
+        Profiler.SetWorkerCount(0);
         if (!_resultsBlock.IsEmpty)
         {
             foreach (ref readonly var result in _resultsBlock.AsSpan<JobResultRecord>())
@@ -178,7 +188,7 @@ public static class Jobs
     {
         unsafe
         {
-            return Add(job, &RunJob<TJob>, null, 0, 1, 1, after, out _);
+            return Add(job, JobTypeName<TJob>.Value, &RunJob<TJob>, null, 0, 1, 1, after, out _);
         }
     }
 
@@ -189,16 +199,7 @@ public static class Jobs
         Job after = default)
         where TJob : unmanaged, IJobBatch
     {
-        if (itemCount < 0 || batchSize <= 0)
-        {
-            Checks.Fail("A job for {0} items was scheduled in batches of {1}: neither can be less than 0, and batches need at least 1 item."u8, itemCount, batchSize);
-            return default;
-        }
-
-        unsafe
-        {
-            return Add(job, &RunBatch<TJob>, null, 0, itemCount, batchSize, after, out _);
-        }
+        return ScheduleBatches(job, JobTypeName<TJob>.Value, itemCount, batchSize, after);
     }
 
     public static JobResult<TResult> ScheduleBatches<TJob, TResult>(
@@ -217,7 +218,7 @@ public static class Jobs
 
         unsafe
         {
-            var added = Add(job, &RunBatchWithResult<TJob, TResult>, &MergeBatchResults<TJob, TResult>, sizeof(TResult), itemCount, batchSize, after, out var record);
+            var added = Add(job, JobTypeName<TJob>.Value, &RunBatchWithResult<TJob, TResult>, &MergeBatchResults<TJob, TResult>, sizeof(TResult), itemCount, batchSize, after, out var record);
             if (record == 0)
             {
                 return default;
@@ -273,6 +274,26 @@ public static class Jobs
         var generation = slot.Generation;
         state.Lock.Exit();
         return new Job(index + 1, generation);
+    }
+
+    internal static Job ScheduleBatches<TJob>(
+        in TJob job,
+        in StringName name,
+        int itemCount,
+        int batchSize,
+        Job after)
+        where TJob : unmanaged, IJobBatch
+    {
+        if (itemCount < 0 || batchSize <= 0)
+        {
+            Checks.Fail("A job for {0} items was scheduled in batches of {1}: neither can be less than 0, and batches need at least 1 item."u8, itemCount, batchSize);
+            return default;
+        }
+
+        unsafe
+        {
+            return Add(job, name, &RunBatch<TJob>, null, 0, itemCount, batchSize, after, out _);
+        }
     }
 
     internal static bool IsDone(
@@ -356,6 +377,7 @@ public static class Jobs
 
     private static Job Add<TJob>(
         in TJob job,
+        in StringName name,
         delegate*<nint, nint, int, int, int, void> function,
         delegate*<nint, nint, int, void> complete,
         int resultSize,
@@ -415,6 +437,8 @@ public static class Jobs
 
         slot.Function = function;
         slot.Complete = complete;
+        slot.Name = name;
+        slot.Ticks = 0;
         unsafe
         {
             slot.BatchResults = (nint)batchResults.Address;
@@ -475,9 +499,16 @@ public static class Jobs
         state.Lock.Exit();
         var start = batch * slot.BatchSize;
         var end = Math.Min(start + slot.BatchSize, slot.ItemCount);
+        var isTimed = Profiler.IsRecording;
+        var timing = isTimed ? BeginTimingBatch() : default;
         unsafe
         {
             slot.Function(slot.Data, slot.BatchResults, batch, start, end);
+        }
+
+        if (isTimed)
+        {
+            EndTimingBatch(ref slot, timing);
         }
 
         if (Interlocked.Decrement(ref slot.UnfinishedBatchCount) == 0)
@@ -490,10 +521,35 @@ public static class Jobs
                 }
             }
 
+            if (isTimed)
+            {
+                Profiler.AddJob(slot.Name, Volatile.Read(ref slot.Ticks), slot.BatchCount);
+            }
+
             Finish(index);
         }
 
         return true;
+    }
+
+    private static JobBatchTiming BeginTimingBatch()
+    {
+        var timing = default(JobBatchTiming);
+        timing.BatchTicksBefore = _batchTicks;
+        timing.StartTicks = Stopwatch.GetTimestamp();
+        return timing;
+    }
+
+    private static void EndTimingBatch(
+        ref JobSlot slot,
+        JobBatchTiming timing)
+    {
+        var ticks = Stopwatch.GetTimestamp() - timing.StartTicks;
+        var ticksInOtherBatches = _batchTicks - timing.BatchTicksBefore;
+        var ownTicks = ticks - ticksInOtherBatches;
+        _batchTicks = timing.BatchTicksBefore + ticks;
+        _ = Interlocked.Add(ref slot.Ticks, ownTicks);
+        Profiler.AddBatch(_workerNumber, ownTicks);
     }
 
     private static void Finish(int index)
@@ -633,6 +689,7 @@ public static class Jobs
     private static void RunWorker()
     {
         ref var state = ref State;
+        _workerNumber = Interlocked.Increment(ref state.StartedWorkerCount);
         var yieldCount = 0;
         while (Volatile.Read(ref state.IsStopping) == 0)
         {

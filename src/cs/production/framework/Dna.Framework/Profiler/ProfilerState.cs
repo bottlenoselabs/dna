@@ -8,6 +8,7 @@ internal struct ProfilerState
     public bool IsWanted;
     public bool IsRecording;
     public bool IsFull;
+    public bool IsFullOfJobs;
     public ulong ThreadId;
     public long FrameStartTicks;
     public long FrameNumber;
@@ -19,8 +20,17 @@ internal struct ProfilerState
     public int AveragedFrameCount;
     public int BlockCount;
     public int FrameCount;
+    public int WorkerCount;
+    public int ListedWorkerCount;
+    public int JobNodeCount;
+    public int JobCount;
+    public MemoryLock JobsLock;
     public ProfilerOpenBlocks Open;
     public ProfilerNodes Nodes;
     public ProfilerBlocks Blocks;
     public ProfilerFrameSeconds FrameSeconds;
+    public ProfilerJobNodes JobNodes;
+    public ProfilerJobs Jobs;
+    public ProfilerWorkerNodes WorkerNodes;
+    public ProfilerWorkers Workers;
 }
