@@ -446,10 +446,12 @@ public sealed unsafe class MemoryTests
             AllocateAndFree(stack, pool, heap);
         }
 
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        var allocatedBytes = GC.GetAllocatedBytesForCurrentThread() - before;
         heap.Destroy();
         pool.Destroy();
         stack.Destroy();
+
+        Assert.Equal(0, allocatedBytes);
     }
 
     [Fact]
@@ -577,9 +579,12 @@ public sealed unsafe class MemoryTests
             Format(text, ++frame, milliseconds);
         }
 
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
-        Assert.Equal($"Frame {RepeatCount} took 1.250 ms", Utf8Strings.ToString(text));
+        var allocatedBytes = GC.GetAllocatedBytesForCurrentThread() - before;
+        var formatted = Utf8Strings.ToString(text);
         text.Destroy();
+
+        Assert.Equal(0, allocatedBytes);
+        Assert.Equal($"Frame {RepeatCount} took 1.250 ms", formatted);
     }
 
     [Fact]
