@@ -29,7 +29,7 @@ Assets/
 Assetyard cooks when you run it, and when a game is published. Building a game doesn't cook its assets: later, DNA Engine's editor will run Assetyard for you while you work. Until then, run it yourself, from the repository's folder:
 
 ```shell
-dotnet run --project src/cs/tools/Assetyard -- cook src/cs/examples/Cubes
+dotnet run --project src/cs/production/tools/Assetyard -- cook src/cs/examples/Cubes
 ```
 
 The game [opens its assets by their path](06-files.md) in `FileFolder.Assets`, such as `Shaders/Cube.shader`:
@@ -48,7 +48,7 @@ The game [opens its assets by their path](06-files.md) in `FileFolder.Assets`, s
 `watch` cooks what changed, and then again each time a raw file changes, until you press Ctrl+C. Run it in a terminal next to the game:
 
 ```shell
-dotnet run --project src/cs/tools/Assetyard -- watch src/cs/examples/Cubes
+dotnet run --project src/cs/production/tools/Assetyard -- watch src/cs/examples/Cubes
 dotnet run --project src/cs/examples/Cubes
 ```
 

@@ -1,6 +1,6 @@
 <Project>
 
-  <Import Project="$(MSBuildThisFileDirectory)../../build/ZeroCSharp/ZeroCSharp.props" />
+  <Import Project="$(MSBuildThisFileDirectory)../../../build/ZeroCSharp/ZeroCSharp.props" />
 
   <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" Condition=" '$(IsZeroCSharp)' != 'true' " />
   <Import Project="Sdk.props" Sdk="ZeroCSharp.Sdk" Condition=" '$(IsZeroCSharp)' == 'true' " />
@@ -20,7 +20,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="../../build/CodeAnalysis/PublicAPIAttribute.cs" Link="PublicAPIAttribute.cs" />
+    <Compile Include="../../../build/CodeAnalysis/PublicAPIAttribute.cs" Link="PublicAPIAttribute.cs" />
   </ItemGroup>
 
   <ItemGroup>

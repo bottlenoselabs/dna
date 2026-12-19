@@ -11,7 +11,7 @@
 
   <PropertyGroup>
     <_IsRoslynProject Condition=" $(MSBuildProjectName.EndsWith('Analyzers')) OR $(MSBuildProjectName.EndsWith('CodeFixes')) OR $(MSBuildProjectName.EndsWith('Generators')) ">true</_IsRoslynProject>
-    <_IsToolProject Condition=" $(MSBuildProjectDirectory.Replace('\', '/').Contains('/src/cs/tools/')) ">true</_IsToolProject>
+    <_IsToolProject Condition=" $(MSBuildProjectDirectory.Replace('\', '/').Contains('/src/cs/production/tools/')) ">true</_IsToolProject>
   </PropertyGroup>
 
   <PropertyGroup>

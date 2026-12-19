@@ -106,11 +106,12 @@ How people and AI tools work on DNA.
   - `.github/`: CI, and the templates for issues and pull requests.
   - `docs/`: what DNA is and how to use it, in the README's order.
   - `src/cs/build/`: the build settings, imported by every project.
-  - `src/cs/production/`: DNA Framework, its source generators, DNA's analyzers, and DNA Editor.
+  - `src/cs/production/framework/`: DNA Framework, its source generators, and DNA's analyzers.
+  - `src/cs/production/plugins/`: what a game can go without, such as DNA Editor, the in-game editor.
+  - `src/cs/production/tools/`: programs that run on the computer that builds, such as Assetyard, the asset pipeline.
   - `src/cs/examples/`: small games, each showing a part of DNA.
   - `src/cs/games/`: Planet, the game that shows what DNA needs next.
   - `src/cs/benchmarks/`: DNA's maths timed against `System.Numerics`.
-  - `src/cs/tools/`: Assetyard, the asset pipeline.
   - `src/cs/tests/`: unit tests, one project for each project they test.
 
 - **BUILD-2. A project of its own when something can be used without it.** The engine and the asset pipeline depend on DNA Framework, never the other way around.
@@ -148,7 +149,7 @@ How people and AI tools work on DNA.
 - **TEST-4. Cook the assets first,** and again after you change a shader, for the `GpuApi` you test with:
 
   ```bash
-  dotnet run --project tools/Assetyard -- cook
+  dotnet run --project production/tools/Assetyard -- cook
   ```
 
 - **TEST-5. CI runs on Windows and Linux.** It builds, tests and plays every game, with .NET and Zero C#. See [CI](04-build-and-ci.md#ci).

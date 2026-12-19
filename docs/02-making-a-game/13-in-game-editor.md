@@ -4,7 +4,7 @@ DNA Editor's `InGameEditor` is a window over the game for the people making it, 
 
 ## Showing it
 
-A game references `src/cs/production/Dna.Editor/Dna.Editor.csproj`, initializes the editor, passes it the input, shows it with its other [Ui](10-ui.md) windows, and shuts it down:
+A game references `src/cs/production/plugins/Dna.Editor/Dna.Editor.csproj`, initializes the editor, passes it the input, shows it with its other [Ui](10-ui.md) windows, and shuts it down:
 
 ```csharp
 InGameEditor.Initialize();

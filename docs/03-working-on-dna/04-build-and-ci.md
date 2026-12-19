@@ -45,9 +45,9 @@ When you call a new native function, add it to the `.tbd` stand-in, and add a ne
 
 ## Assets
 
-Building a project doesn't cook its assets: you run Assetyard, in `src/cs/tools/Assetyard`, and later DNA Engine's editor will. For each project that has an `Assets/Raw` folder, `build/Assetyard/Assetyard.targets` writes the cooked folder's path to `CookedAssets.txt` in the project's output when it's built. When it's published, it builds Assetyard, cooks for the build's `GpuApi`, and copies what it cooked next to the executable.
+Building a project doesn't cook its assets: you run Assetyard, in `src/cs/production/tools/Assetyard`, and later DNA Engine's editor will. For each project that has an `Assets/Raw` folder, `build/Assetyard/Assetyard.targets` writes the cooked folder's path to `CookedAssets.txt` in the project's output when it's built. When it's published, it builds Assetyard, cooks for the build's `GpuApi`, and copies what it cooked next to the executable.
 
-Tools such as Assetyard are .NET programs that run on the computer that builds, so they don't get the game settings, DNA Framework or Zero C#. Assetyard's `Shaders/Dna.slang` is what every shader includes. See [Assets](../02-making-a-game/09-assets.md) and [Shaders](../02-making-a-game/08-gpu.md#shaders).
+Tools, the projects in `src/cs/production/tools` such as Assetyard, are .NET programs that run on the computer that builds, so they don't get the game settings, DNA Framework or Zero C#. Assetyard's `Shaders/Dna.slang` is what every shader includes. See [Assets](../02-making-a-game/09-assets.md) and [Shaders](../02-making-a-game/08-gpu.md#shaders).
 
 ## CI
 
@@ -67,7 +67,7 @@ A play test fails if a replay's [state](../02-making-a-game/02-input.md#checking
 From the repository's root, run everything as in [TEST-1](02-handbook.md#testing), with Metal, which is the default there. Then play and stop each example and the Planet without a GPU, as the Triangle is here. `stop-test.sh` stops a game with Ctrl+C after 3 seconds, and checks that it ends as `play-test.sh` expects:
 
 ```bash
-dotnet run --project src/cs/tools/Assetyard -- cook src/cs --gpu-api None
+dotnet run --project src/cs/production/tools/Assetyard -- cook src/cs --gpu-api None
 dotnet build src/cs/examples/Triangle -c Release -p:GpuApi=None
 .github/scripts/play-test.sh Triangle dotnet artifacts/bin/Examples.Triangle/release/Examples.Triangle.dll
 .github/scripts/stop-test.sh Triangle dotnet artifacts/bin/Examples.Triangle/release/Examples.Triangle.dll

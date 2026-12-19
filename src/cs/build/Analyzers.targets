@@ -5,8 +5,8 @@
     <_IsDnaAnalyzersProject Condition=" $(MSBuildProjectName.StartsWith('Dna.Analyzers')) AND !$(MSBuildProjectName.EndsWith('.Tests')) ">true</_IsDnaAnalyzersProject>
   </PropertyGroup>
   <ItemGroup Condition=" '$(IsEnabledAnalyzers)' == 'true' AND '$(_IsDnaAnalyzersProject)' != 'true' ">
-    <ProjectReference Include="$(MSBuildThisFileDirectory)../production/Dna.Analyzers/Dna.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
-    <ProjectReference Include="$(MSBuildThisFileDirectory)../production/Dna.Analyzers.CodeFixes/Dna.Analyzers.CodeFixes.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../production/framework/Dna.Analyzers/Dna.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../production/framework/Dna.Analyzers.CodeFixes/Dna.Analyzers.CodeFixes.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup>

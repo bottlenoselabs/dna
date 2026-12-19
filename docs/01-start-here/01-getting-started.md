@@ -17,7 +17,7 @@ Clone the repository, cook the triangle's shader with [Assetyard](../02-making-a
 ```bash
 git clone https://github.com/bottlenoselabs/dna.git
 cd dna
-dotnet run --project src/cs/tools/Assetyard -- cook src/cs/examples/Triangle
+dotnet run --project src/cs/production/tools/Assetyard -- cook src/cs/examples/Triangle
 dotnet run --project src/cs/examples/Triangle
 ```
 

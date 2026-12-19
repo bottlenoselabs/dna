@@ -106,7 +106,7 @@ public readonly struct GpuShader
             var cookedFolder = folder[..folderLength];
             var projectFolder = GetParent(GetParent(GetParent(cookedFolder)));
             Log.Error(
-                "The shader '{0}' isn't cooked in '{1}'. Cook the game's assets first, from the repository's folder: dotnet run --project src/cs/tools/Assetyard -- cook {2} --gpu-api {3}"u8,
+                "The shader '{0}' isn't cooked in '{1}'. Cook the game's assets first, from the repository's folder: dotnet run --project src/cs/production/tools/Assetyard -- cook {2} --gpu-api {3}"u8,
                 path,
                 cookedFolder,
                 projectFolder,

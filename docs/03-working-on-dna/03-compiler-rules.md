@@ -97,6 +97,6 @@ The fix for `DnaReadability0003` names the variable after its type, so you may w
 A rule that a computer can check is an analyzer, as [META-3](02-handbook.md#about-the-handbook) says. Use the first of these that can check it:
 
 1. An analyzer that's built into .NET. Turn it on in `build/CodeAnalysis/CodeAnalysis.globalconfig`, as a `warning`.
-2. Our own, in `production/Dna.Analyzers`: `DnaReadability` rules for all C# code, and `DnaGame` rules for game code. Add it to `AnalyzerReleases.Unshipped.md` and to this page. `DnaEntities` rules come from DNA Framework's source generator, in `production/Dna.Framework.Generators`, which has its own `AnalyzerReleases.Unshipped.md`.
+2. Our own, in `production/framework/Dna.Analyzers`: `DnaReadability` rules for all C# code, and `DnaGame` rules for game code. Add it to `AnalyzerReleases.Unshipped.md` and to this page. `DnaEntities` rules come from DNA Framework's source generator, in `production/framework/Dna.Framework.Generators`, which has its own `AnalyzerReleases.Unshipped.md`.
 
 Never change or reuse the number of a rule that was released, because it's in people's `.editorconfig`.

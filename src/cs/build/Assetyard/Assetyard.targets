@@ -1,7 +1,7 @@
 <Project>
 
   <PropertyGroup>
-    <_DnaAssetyardProject>$(MSBuildThisFileDirectory)../../tools/Assetyard/Assetyard.csproj</_DnaAssetyardProject>
+    <_DnaAssetyardProject>$(MSBuildThisFileDirectory)../../production/tools/Assetyard/Assetyard.csproj</_DnaAssetyardProject>
     <_DnaRawAssetsFolder>$(MSBuildProjectDirectory)/Assets/Raw</_DnaRawAssetsFolder>
     <_DnaCookedAssetsFolder>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', 'Assets', 'Cooked', '$(GpuApi)'))</_DnaCookedAssetsFolder>
     <DefaultItemExcludes>$(DefaultItemExcludes);Assets/Cooked/**</DefaultItemExcludes>
