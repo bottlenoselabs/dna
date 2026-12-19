@@ -93,7 +93,7 @@ internal static class AppKit
     {
         _runGame = run;
         _isGameDone = false;
-        var thread = Thread.Start(&RunGameThread);
+        var thread = Thread.Start(&RunGameThread, ThreadWork.Frame);
         if (thread.IsError)
         {
             return false;

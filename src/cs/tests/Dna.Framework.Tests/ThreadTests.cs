@@ -11,6 +11,7 @@ public sealed unsafe class ThreadTests
 
     private static ulong _startedThreadId;
     private static bool _isStartedThreadMain;
+    private static int _startedPriority;
     private static MemoryLock _lock;
     private static int _count;
     private static int _isReleased;
@@ -19,7 +20,7 @@ public sealed unsafe class ThreadTests
     public void AFunctionRunsOnAThreadOfItsOwn()
     {
         _startedThreadId = 0;
-        var thread = Thread.Start(&RecordThread);
+        var thread = Thread.Start(&RecordThread, ThreadWork.Frame);
 
         Assert.False(thread.IsError);
         thread.Value.Join();
@@ -34,8 +35,8 @@ public sealed unsafe class ThreadTests
     public void ThreadsHaveIdsOfTheirOwn()
     {
         _isReleased = 0;
-        var first = Thread.Start(&WaitForRelease).Value;
-        var second = Thread.Start(&WaitForRelease).Value;
+        var first = Thread.Start(&WaitForRelease, ThreadWork.Frame).Value;
+        var second = Thread.Start(&WaitForRelease, ThreadWork.Frame).Value;
         Volatile.Write(ref _isReleased, 1);
         first.Join();
         second.Join();
@@ -44,6 +45,30 @@ public sealed unsafe class ThreadTests
         Assert.NotEqual(0UL, second.Id);
         Assert.NotEqual(first.Id, second.Id);
         Assert.NotEqual(Thread.CurrentId, first.Id);
+    }
+
+    [Fact]
+    public void AThreadForAFramesWorkRunsAtTheGamesPriority()
+    {
+        _startedPriority = int.MinValue;
+        var thread = Thread.Start(&RecordPriority, ThreadWork.Frame);
+
+        Assert.False(thread.IsError);
+        thread.Value.Join();
+        Assert.Equal(ThreadPriorities.GetFrame(), _startedPriority);
+    }
+
+    [Fact]
+    public void AThreadForBackgroundWorkRunsAtALowPriority()
+    {
+        _startedPriority = int.MinValue;
+        var priorityBefore = ThreadPriorities.GetCurrent();
+        var thread = Thread.Start(&RecordPriority, ThreadWork.Background);
+
+        Assert.False(thread.IsError);
+        thread.Value.Join();
+        Assert.Equal(ThreadPriorities.Background, _startedPriority);
+        Assert.Equal(priorityBefore, ThreadPriorities.GetCurrent());
     }
 
     [Fact]
@@ -72,8 +97,8 @@ public sealed unsafe class ThreadTests
     public void ALockKeepsThreadsApart()
     {
         _count = 0;
-        var first = Thread.Start(&CountUnderLock);
-        var second = Thread.Start(&CountUnderLock);
+        var first = Thread.Start(&CountUnderLock, ThreadWork.Frame);
+        var second = Thread.Start(&CountUnderLock, ThreadWork.Frame);
 
         CountUnderLock();
         first.Value.Join();
@@ -100,6 +125,11 @@ public sealed unsafe class ThreadTests
     {
         _startedThreadId = Thread.CurrentId;
         _isStartedThreadMain = (OperatingSystem.IsMacOS() || OperatingSystem.IsLinux()) && Thread.IsMain;
+    }
+
+    private static void RecordPriority()
+    {
+        _startedPriority = ThreadPriorities.GetCurrent();
     }
 
     private static void WaitForRelease()

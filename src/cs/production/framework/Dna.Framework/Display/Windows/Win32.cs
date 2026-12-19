@@ -120,7 +120,7 @@ internal static partial class Win32
     {
         _runGame = run;
         _isGameDone = false;
-        var thread = Thread.Start(&RunGameThread);
+        var thread = Thread.Start(&RunGameThread, ThreadWork.Frame);
         if (thread.IsError)
         {
             return false;

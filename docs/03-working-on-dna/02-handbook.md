@@ -157,6 +157,8 @@ How people and AI tools work on DNA.
 
 - **TEST-6. CI has no Mac, so test on yours before you push.** Play and stop every game, with .NET and Zero C#. See [On a Mac](04-build-and-ci.md#on-a-mac).
 
+- **TEST-7. On a Mac, time a game as an app.** Without a window, macOS gives a game's threads an ordinary program's priority, whatever they ask for, so other programs slow it more. Start it with `taskpolicy -a` when you measure how long something takes.
+
 ## Working together
 
 - **WORK-1. One pull request at a time,** small, about one thing, and from `main`. Start a discussion first for anything bigger than a small fix.

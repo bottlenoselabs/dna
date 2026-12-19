@@ -6,6 +6,10 @@ namespace bottlenoselabs.Dna.Framework;
 public readonly partial struct Thread
 {
     private const uint WaitForever = 0xFFFFFFFF;
+    private const int ThreadPowerThrottling = 3;
+    private const uint PowerThrottlingVersion = 1;
+    private const uint ExecutionSpeedThrottling = 1;
+    private const int LowestPriority = -2;
 
     private static int StartOnWindows(
         nint start,
@@ -23,6 +27,28 @@ public readonly partial struct Thread
     {
         _ = WaitForObjectOnWindows(thread, WaitForever);
         _ = Kernel32.CloseHandle(thread);
+    }
+
+    private static void SetCurrentWorkOnWindows(ThreadWork work)
+    {
+        if (work != ThreadWork.Background)
+        {
+            return;
+        }
+
+        var thread = GetCurrentOnWindows();
+        var throttling = new Win32PowerThrottlingState
+        {
+            Version = PowerThrottlingVersion,
+            ControlMask = ExecutionSpeedThrottling,
+            StateMask = ExecutionSpeedThrottling
+        };
+        unsafe
+        {
+            _ = SetInformationOnWindows(thread, ThreadPowerThrottling, &throttling, (uint)sizeof(Win32PowerThrottlingState));
+        }
+
+        _ = SetPriorityOnWindows(thread, LowestPriority);
     }
 
     [UnmanagedCallersOnly]
@@ -45,6 +71,21 @@ public readonly partial struct Thread
         nint argument,
         uint flags,
         uint* id);
+
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetCurrentThread")]
+    private static safe partial nint GetCurrentOnWindows();
+
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "SetThreadInformation")]
+    private static unsafe partial int SetInformationOnWindows(
+        nint thread,
+        int informationClass,
+        void* information,
+        uint size);
+
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "SetThreadPriority")]
+    private static safe partial int SetPriorityOnWindows(
+        nint thread,
+        int priority);
 
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "WaitForSingleObject")]
     private static safe partial uint WaitForObjectOnWindows(

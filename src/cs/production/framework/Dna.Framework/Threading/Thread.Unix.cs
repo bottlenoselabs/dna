@@ -17,11 +17,6 @@ public readonly partial struct Thread
         {
             _ = InitializeAttributesOnUnix(&attributes);
             _ = SetStackSizeOnUnix(&attributes, StackSize);
-            if (TargetPlatform.IsMacOS)
-            {
-                SetUserInteractiveOnMacOS(&attributes);
-            }
-
             var result = CreateThreadOnUnix(&started, &attributes, &EnterOnUnix, start);
             _ = DestroyAttributesOnUnix(&attributes);
             thread = started;

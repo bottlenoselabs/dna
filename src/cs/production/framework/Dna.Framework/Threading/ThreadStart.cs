@@ -6,6 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 internal struct ThreadStart
 {
     public delegate*<void> Function;
+    public ThreadWork Work;
     public ulong Id;
     public int IsStarted;
 }

@@ -43,7 +43,7 @@ internal static partial class FolderWatcher
             return Result.FromError(started.Error);
         }
 
-        var thread = Thread.Start(&Watch);
+        var thread = Thread.Start(&Watch, ThreadWork.Background);
         if (thread.IsError)
         {
             Close();
