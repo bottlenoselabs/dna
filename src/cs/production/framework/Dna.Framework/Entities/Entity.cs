@@ -59,7 +59,7 @@ public readonly struct Entity : IEquatable<Entity>, IHashKey<Entity>
 
     static ulong IHashKey<Entity>.GetHash(in Entity key)
     {
-        return ((ulong)key.Generation << 32) ^ (uint)key.Slot ^ (ulong)(nuint)key._world;
+        return ((ulong)key.Generation << 32) | (uint)key.Slot;
     }
 
     public bool Equals(Entity other)

@@ -281,6 +281,56 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
+    public void EntitiesAsKeysAreInTheSameOrderInEveryWorld()
+    {
+        var other = World.Create("Other"u8);
+        var map = HashMapDynamic.Create<Entity, int>(Memory.Allocator);
+        var otherMap = HashMapDynamic.Create<Entity, int>(Memory.Allocator);
+        for (var i = 0; i < 100; i++)
+        {
+            Assert.True(map.Add(_world.CreateEntity(), i));
+            Assert.True(otherMap.Add(other.CreateEntity(), i));
+        }
+
+        var order = new List<int>();
+        foreach (var entry in map)
+        {
+            order.Add(entry.Value);
+        }
+
+        var otherOrder = new List<int>();
+        foreach (var entry in otherMap)
+        {
+            otherOrder.Add(entry.Value);
+        }
+
+        Assert.Equal(order, otherOrder);
+        map.Destroy();
+        otherMap.Destroy();
+        other.Destroy();
+    }
+
+    [Fact]
+    public void EntitiesOfTwoWorldsAreDifferentKeys()
+    {
+        var other = World.Create("Other"u8);
+        var map = HashMapDynamic.Create<Entity, int>(Memory.Allocator);
+        var entity = _world.CreateEntity();
+        var otherEntity = other.CreateEntity();
+
+        Assert.True(map.Add(entity, 1));
+        Assert.True(map.Add(otherEntity, 2));
+
+        Assert.Equal(2, map.Count);
+        Assert.True(map.TryGetValue(entity, out var value));
+        Assert.True(map.TryGetValue(otherEntity, out var otherValue));
+        Assert.Equal(1, value);
+        Assert.Equal(2, otherValue);
+        map.Destroy();
+        other.Destroy();
+    }
+
+    [Fact]
     public void DestroyingAWorldGivesBackItsMemory()
     {
         var world = World.Create("Speeds"u8);
