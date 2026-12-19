@@ -321,7 +321,7 @@ When checks are on and Vulkan's validation layer is installed, DNA turns it on, 
 
 The graphics API is chosen when the game is built, not while it runs, so a game has no code for the APIs it doesn't use, and pays nothing to choose between them. `GpuApi` in the project file, or `-p:GpuApi=` on the command line, names it, and `GpuDevice.Api` says which one a game was built with:
 
-- `Metal`, the default on macOS.
+- `Metal`, the default on macOS. Metal is only on macOS, so building for another platform with it, such as with `-p:ZeroTarget=linux-x64` on a Mac, is an error.
 - `Vulkan`, the default on Windows. Also on Linux, and on macOS for developing DNA.
 - `None`, the default on Linux until it has windows: a game without a GPU, for tests, CI and AI tools. Everything works and is checked as with a GPU, but nothing is drawn or computed. Heaps are memory from the engine's budget, so their `Get` and `GetSpan` work, and `GpuAddress` is a number that's never used. Shaders aren't compiled, timelines reach each value when it's submitted, and `ReadPixels` gives zeros. With a window, the window stays empty, and frames don't wait for its display.
 
