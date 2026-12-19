@@ -16,6 +16,8 @@
 
   <Import Project="$(MSBuildThisFileDirectory)Licenses.targets" />
 
+  <Import Project="$(MSBuildThisFileDirectory)Version.targets" />
+
   <Import Project="$(MSBuildThisFileDirectory)Packaging/Packaging.targets" />
 
 </Project>

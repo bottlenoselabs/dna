@@ -11,6 +11,8 @@ internal readonly struct Numbers
     private const float HistoryWindowMargin = 16;
     private static readonly Vector2 EditorPosition = new(288, 16);
     private static readonly Vector2 PlotSize = new(100, 24);
+    private const float VersionMargin = 16;
+    private static readonly Vector4 VersionColor = new(0x9A / 255f, 0xA1 / 255f, 0xAC / 255f, 1);
     private const int MinutesPerHour = 60;
     private const int MinutesPerDay = Calendar.HoursPerDay * MinutesPerHour;
 
@@ -109,6 +111,17 @@ internal readonly struct Numbers
             ShowHistory(history);
             Ui.EndWindow();
         }
+    }
+
+    public static void ShowVersion()
+    {
+        var name = "planetOS "u8;
+        var nameSize = Ui.MeasureText(name);
+        var versionSize = Ui.MeasureText(GameBuild.Version);
+        var labelSize = new Vector2(nameSize.X + versionSize.X, versionSize.Y);
+        var labelTopLeft = Ui.Size - labelSize - new Vector2(VersionMargin, VersionMargin);
+        Ui.AddText(labelTopLeft, name, VersionColor);
+        Ui.AddText(labelTopLeft + new Vector2(nameSize.X, 0), GameBuild.Version, VersionColor);
     }
 
     public static void ShowEditor(Plugin editor, ref GameClock clock)

@@ -1,0 +1,40 @@
+<Project>
+
+  <PropertyGroup>
+    <_GameVersionSourcePath>$(IntermediateOutputPath)GameBuild.g.cs</_GameVersionSourcePath>
+  </PropertyGroup>
+
+  <Target Name="GameVersion">
+    <Exec Command="git show -s --no-show-signature --date=short --pretty=fuller HEAD"
+          WorkingDirectory="$(MSBuildProjectDirectory)"
+          ConsoleToMSBuild="true"
+          StandardOutputImportance="low"
+          StandardErrorImportance="low"
+          IgnoreExitCode="true"
+          ContinueOnError="true">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_GameCommit" />
+    </Exec>
+    <PropertyGroup>
+      <_GameCommitPattern>(?s)^commit ([0-9a-f]{8}).*?CommitDate:\s+(\d{4})-(\d{2})-(\d{2}).*</_GameCommitPattern>
+      <_GameCommitMetadata Condition=" $([System.Text.RegularExpressions.Regex]::IsMatch($(_GameCommit), $(_GameCommitPattern))) ">$([System.Text.RegularExpressions.Regex]::Replace($(_GameCommit), $(_GameCommitPattern), '$2.$3.$4.$1'))</_GameCommitMetadata>
+      <GameVersion>$(Version)</GameVersion>
+      <GameVersion Condition=" '$(_GameCommitMetadata)' != '' ">$(Version)+$(_GameCommitMetadata)</GameVersion>
+    </PropertyGroup>
+  </Target>
+
+  <Target Name="_GameVersionSource" DependsOnTargets="GameVersion" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <_GameVersionSourceLine Include="namespace $(RootNamespace)%3B" />
+      <_GameVersionSourceLine Include="internal static class GameBuild" />
+      <_GameVersionSourceLine Include="{" />
+      <_GameVersionSourceLine Include="    public static System.ReadOnlySpan&lt;byte&gt; Version =&gt; &quot;$(GameVersion)&quot;u8%3B" />
+      <_GameVersionSourceLine Include="}" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(_GameVersionSourcePath)" Lines="@(_GameVersionSourceLine)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <Compile Include="$(_GameVersionSourcePath)" />
+      <FileWrites Include="$(_GameVersionSourcePath)" />
+    </ItemGroup>
+  </Target>
+
+</Project>

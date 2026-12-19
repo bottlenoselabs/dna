@@ -30,9 +30,7 @@ if (!isDryRun && changes.Length != 0)
     return 1;
 }
 
-var commitDate = Run("git", ["log", "-1", "--format=%cd", "--date=format:%Y.%m.%d"]).Trim();
-var commitHash = Run("git", ["log", "-1", "--format=%H"]).Trim();
-var version = $"{commitDate}-{commitHash[..8]}";
+var version = Run("dotnet", ["msbuild", project, "-t:GameVersion", "-getProperty:GameVersion"]).Trim();
 var runtimeIdentifier = RuntimeInformation.RuntimeIdentifier;
 var channel = runtimeIdentifier.Replace("win-", "windows-", StringComparison.Ordinal);
 var repositoryFolder = Run("git", ["rev-parse", "--show-toplevel"]).Trim();
