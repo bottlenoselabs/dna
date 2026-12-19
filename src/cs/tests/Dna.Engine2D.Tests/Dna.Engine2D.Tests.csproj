@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>bottlenoselabs.Dna.Engine2D.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <IsEnabledChecks>true</IsEnabledChecks>
+    <MinimumLogLevel>Info</MinimumLogLevel>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../production/engine-2d/Dna.Engine2D/Dna.Engine2D.csproj" />
+    <ProjectReference Include="../../production/framework/Dna.Framework/Dna.Framework.csproj" />
+  </ItemGroup>
+
+</Project>

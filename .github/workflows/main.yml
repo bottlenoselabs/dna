@@ -85,7 +85,9 @@ jobs:
         run: CI=true dotnet build ./src/cs --nologo --verbosity minimal -p:GpuApi=Vulkan
 
       - name: "Test with Vulkan"
-        run: dotnet test --project ./src/cs/tests/Dna.Framework.Tests --no-build -p:GpuApi=Vulkan
+        run: |
+          dotnet test --project ./src/cs/tests/Dna.Framework.Tests --no-build -p:GpuApi=Vulkan
+          dotnet test --project ./src/cs/tests/Dna.Engine2D.Tests --no-build -p:GpuApi=Vulkan
 
       - name: "Publish the Triangle with Vulkan"
         run: |
