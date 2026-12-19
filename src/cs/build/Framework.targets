@@ -47,7 +47,13 @@
   </PropertyGroup>
 
   <Target Name="_CheckGpuApi" BeforeTargets="CoreCompile">
+    <PropertyGroup>
+      <_DnaBuiltFor Condition=" '$(IsZeroCSharp)' == 'true' AND '$(ZeroTarget)' != '' AND '$(ZeroTarget)' != 'dotnet' ">$(ZeroTarget)</_DnaBuiltFor>
+      <_DnaBuiltFor Condition=" '$(_DnaBuiltFor)' == '' ">$(RuntimeIdentifier)</_DnaBuiltFor>
+      <_DnaBuiltFor Condition=" '$(_DnaBuiltFor)' == '' ">$([System.Runtime.InteropServices.RuntimeInformation]::RuntimeIdentifier)</_DnaBuiltFor>
+    </PropertyGroup>
     <Error Condition=" '$(GpuApi)' != 'Metal' AND '$(GpuApi)' != 'None' AND '$(GpuApi)' != 'Vulkan' " Text="GpuApi is '$(GpuApi)', but it can only be Metal, None or Vulkan" />
+    <Error Condition=" '$(GpuApi)' == 'Metal' AND !$(_DnaBuiltFor.StartsWith('osx')) " Text="GpuApi is Metal, which is only on macOS, but the game is built for '$(_DnaBuiltFor)': use Vulkan or None" />
   </Target>
 
   <Import Project="$(MSBuildThisFileDirectory)Assetyard/Assetyard.targets" />
