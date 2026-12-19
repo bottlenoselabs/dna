@@ -105,4 +105,6 @@ While the [profiler](15-profiler.md#jobs-and-workers) records, it times each bat
 
 There's a worker for each of the CPU's logical processors but one, because the game's own thread runs jobs too while it waits. `Jobs.WorkerCount` says how many. A worker with nothing to do sleeps until a job is scheduled, so it uses none of the computer's time. Waking takes a few microseconds, so while a job is waiting for one that's running, a worker gives its turn to other threads for a short while before it sleeps: a chain of short jobs, such as a frame's steps, then goes from one to the next without waiting for the workers to wake.
 
+On a CPU with performance and efficiency cores, the workers use both, at the priority of the game's own thread. In the Planet, keeping a frame's work to the performance cores made it slower, and it took almost twice the energy: see [Workers and cores](../03-working-on-dna/05-the-planet.md#workers-and-cores). The threads that only watch, for a changed file or for Ctrl+C, run at a low priority.
+
 `Game.Run` initializes the jobs and shuts them down. Their memory comes from the memory's jobs budget, `MemoryOptions.JobsBudget`. A test that doesn't run a game initializes them itself, after the memory, with `Jobs.Initialize()`, or `Jobs.Initialize(0)` to run every job on the thread that waits for it.
