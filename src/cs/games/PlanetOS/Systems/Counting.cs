@@ -8,14 +8,12 @@ internal readonly struct Counting : ISystem
     private readonly EntityQuery _grazers;
     private readonly EntityQuery _hungryGrazers;
     private readonly EntityQuery _herds;
-    private readonly HashMapDynamic<Entity, Herd> _countedHerds;
 
     public Counting(World world)
     {
         _grazers = world.Query<Place, Grazer>();
         _hungryGrazers = _grazers.With<Hungry>();
         _herds = world.Query<Herd>();
-        _countedHerds = HashMapDynamic.Create<Entity, Herd>(Memory.Allocator);
     }
 
     public void Run(World world)
@@ -38,7 +36,6 @@ internal readonly struct Counting : ISystem
 
     public void Destroy()
     {
-        _countedHerds.Destroy();
     }
 
     private static Vector3 GetAcross(Vector3 direction)
@@ -56,7 +53,7 @@ internal readonly struct Counting : ISystem
             ReadOnlySpan<Place> places = table.GetSpan<Place>();
             for (var row = 0; row < entities.Length; row++)
             {
-                ref readonly var herd = ref _countedHerds.GetValueRefOrNullRef(herds[row]);
+                ref readonly var herd = ref herds[row].Get<Herd>();
                 if (herd.Splitting.IsNone)
                 {
                     continue;
@@ -75,19 +72,14 @@ internal readonly struct Counting : ISystem
         World world,
         out int largestCount)
     {
-        _countedHerds.Clear();
         foreach (var table in _herds)
         {
-            var herds = table.GetEntities();
-            ReadOnlySpan<Herd> found = table.GetSpan<Herd>();
-            for (var row = 0; row < herds.Length; row++)
+            foreach (ref var herd in table.GetSpan<Herd>())
             {
-                var empty = new Herd
-                {
-                    Middle = found[row].Middle,
-                    Nearest = float.MaxValue
-                };
-                _ = _countedHerds.Add(herds[row], empty);
+                herd.Count = 0;
+                herd.Direction = Vector3.Zero;
+                herd.Nearest = float.MaxValue;
+                herd.Splitting = default;
             }
         }
 
@@ -97,7 +89,7 @@ internal readonly struct Counting : ISystem
             ReadOnlySpan<Place> places = table.GetSpan<Place>();
             for (var row = 0; row < herds.Length; row++)
             {
-                ref var herd = ref _countedHerds.GetValueRefOrNullRef(herds[row]);
+                ref var herd = ref herds[row].Get<Herd>();
                 herd.Count++;
                 herd.Direction += places[row].Direction;
             }
@@ -109,7 +101,7 @@ internal readonly struct Counting : ISystem
             ReadOnlySpan<Place> places = table.GetSpan<Place>();
             for (var row = 0; row < herds.Length; row++)
             {
-                ref var herd = ref _countedHerds.GetValueRefOrNullRef(herds[row]);
+                ref var herd = ref herds[row].Get<Herd>();
                 var distance = Vector3.DistanceSquared(Vector3.Normalize(herd.Direction), places[row].Direction);
                 if (distance < herd.Nearest)
                 {
@@ -124,13 +116,14 @@ internal readonly struct Counting : ISystem
         largestCount = 0;
         foreach (var table in _herds)
         {
-            var herds = table.GetEntities();
-            for (var row = 0; row < herds.Length; row++)
+            var entities = table.GetEntities();
+            var herds = table.GetSpan<Herd>();
+            for (var row = 0; row < entities.Length; row++)
             {
-                ref var herd = ref _countedHerds.GetValueRefOrNullRef(herds[row]);
+                ref var herd = ref herds[row];
                 if (herd.Count == 0)
                 {
-                    herds[row].Destroy();
+                    entities[row].Destroy();
                     continue;
                 }
 
@@ -145,8 +138,6 @@ internal readonly struct Counting : ISystem
                     herd.Splitting = world.CreateEntity().Set(split);
                     isSplitting = true;
                 }
-
-                _ = herds[row].Set(herd);
             }
         }
 
