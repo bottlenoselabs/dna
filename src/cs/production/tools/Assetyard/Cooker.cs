@@ -102,9 +102,16 @@ internal static class Cooker
         out int cookedCount)
     {
         var isCooked = true;
+        var iconFolders = new SortedSet<string>(StringComparer.Ordinal);
         cookedCount = 0;
         foreach (var rawPath in Directory.EnumerateFiles(rawFolder, "*", SearchOption.AllDirectories))
         {
+            if (IconCooker.TryGetFolder(rawFolder, rawPath, out var iconFolder))
+            {
+                _ = iconFolders.Add(iconFolder);
+                continue;
+            }
+
             var relativePath = Path.GetRelativePath(rawFolder, rawPath);
             var isShader = ShaderCooker.IsShader(rawPath);
             var isFont = FontCooker.IsFont(rawPath);
@@ -132,6 +139,25 @@ internal static class Cooker
             if (!isShader && !isFont)
             {
                 File.Copy(rawPath, cookedPath, true);
+            }
+
+            cookedCount++;
+        }
+
+        foreach (var iconFolder in iconFolders)
+        {
+            var cookedPath = Path.Combine(cookedFolder, Path.GetRelativePath(rawFolder, iconFolder));
+            _ = cookedPaths.Add(cookedPath);
+            if (IconCooker.IsUpToDate(iconFolder, cookedPath))
+            {
+                continue;
+            }
+
+            _ = Directory.CreateDirectory(Path.GetDirectoryName(cookedPath)!);
+            if (!IconCooker.Cook(iconFolder, cookedPath))
+            {
+                isCooked = false;
+                continue;
             }
 
             cookedCount++;

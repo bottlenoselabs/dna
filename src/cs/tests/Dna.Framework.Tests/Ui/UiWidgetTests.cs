@@ -15,6 +15,12 @@ public sealed class UiWidgetTests : IDisposable
     private static readonly Vector2 TitleCenter = new(50, 24);
     private static readonly Vector2 ArrowCenter = new(24, 24);
     private static readonly Vector2 Outside = new(120, 120);
+    private static readonly Vector2 OnTheWindowsArrowDown = new(20, 22);
+    private static readonly Vector2 OnTheWindowsArrowRight = new(22, 20);
+    private static readonly Vector2 OnTheHeadersArrowDown = new(32, 62);
+    private static readonly Vector2 OnTheHeadersArrowRight = new(34, 60);
+    private static readonly Vector2 OnTheCheckMark = new(30, 62);
+    private static readonly Vector2 BesideTheCheckMark = new(24, 57);
     private static readonly Vector2 InsideIndentedButton = new(50, 62);
     private static readonly Vector2 InsideTheScreenAtItsBottom = new(35, 230);
     private static readonly Vector2 BelowAFittedWindow = new(35, 250);
@@ -104,6 +110,25 @@ public sealed class UiWidgetTests : IDisposable
         Assert.False(isOn);
     }
 
+    [Fact]
+    public void ACheckboxThatIsOnShowsACheckMark()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        var isOn = false;
+        _ = ShowCheckbox(ref isOn);
+        _ = ShowCheckbox(ref isOn);
+        var off = DrawAndRead();
+        isOn = true;
+        _ = ShowCheckbox(ref isOn);
+        var on = DrawAndRead();
+
+        Assert.True(IsColor(off, OnTheCheckMark, UiColors.BackgroundViewport));
+        Assert.True(IsColor(off, BesideTheCheckMark, UiColors.BackgroundViewport));
+        Assert.True(IsColor(on, OnTheCheckMark, UiColors.OnAccent));
+        Assert.True(IsColor(on, BesideTheCheckMark, UiColors.Accent));
+    }
+
     [Theory]
     [InlineData(22, 0f)]
     [InlineData(82, 5f)]
@@ -181,6 +206,26 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
+    public void TheWindowsArrowPointsDownWhenItsOpenAndRightWhenItsCollapsed()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        _ = ShowWindow();
+        _ = ShowWindow();
+        var open = DrawAndRead();
+        Click(ArrowCenter);
+        _ = ShowWindow();
+        _ = Move(Outside);
+        _ = ShowWindow();
+        var collapsed = DrawAndRead();
+
+        Assert.True(IsInk(open, OnTheWindowsArrowDown));
+        Assert.False(IsInk(open, OnTheWindowsArrowRight));
+        Assert.False(IsInk(collapsed, OnTheWindowsArrowDown));
+        Assert.True(IsInk(collapsed, OnTheWindowsArrowRight));
+    }
+
+    [Fact]
     public void ACollapsingHeaderOpensAndClosesWhenItsClicked()
     {
         InitializeOrSkip();
@@ -192,6 +237,25 @@ public sealed class UiWidgetTests : IDisposable
         Assert.True(ShowHeader());
         Click(ButtonCenter);
         Assert.False(ShowHeader());
+    }
+
+    [Fact]
+    public void AHeadersArrowPointsRightWhenItsClosedAndDownWhenItsOpen()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        _ = ShowHeader();
+        _ = ShowHeader();
+        var closed = DrawAndRead();
+        Click(ButtonCenter);
+        _ = ShowHeader();
+        _ = ShowHeader();
+        var open = DrawAndRead();
+
+        Assert.True(IsInk(closed, OnTheHeadersArrowRight));
+        Assert.False(IsInk(closed, OnTheHeadersArrowDown));
+        Assert.False(IsInk(open, OnTheHeadersArrowRight));
+        Assert.True(IsInk(open, OnTheHeadersArrowDown));
     }
 
     [Fact]
@@ -786,6 +850,13 @@ public sealed class UiWidgetTests : IDisposable
         var blue = (uint)MathF.Round(color.Z * 255);
         var pixel = pixels[((int)position.Y * Size) + (int)position.X];
         return (pixel & 0xFFFFFF) == (red | (green << 8) | (blue << 16));
+    }
+
+    private static bool IsInk(uint[] pixels, Vector2 position)
+    {
+        var pixel = pixels[((int)position.Y * Size) + (int)position.X];
+        var color = new Vector4(pixel & 0xFF, (pixel >> 8) & 0xFF, (pixel >> 16) & 0xFF, byte.MaxValue) / byte.MaxValue;
+        return Vector4.DistanceSquared(color, UiColors.TextMuted) < Vector4.DistanceSquared(color, UiColors.BackgroundRaised);
     }
 
     private static bool IsPlotLine(uint[] pixels, Vector2 position)

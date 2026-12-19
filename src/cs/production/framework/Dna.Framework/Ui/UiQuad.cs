@@ -14,6 +14,6 @@ internal struct UiQuad
     public Vector4 Color;
     public Vector4 BorderColor;
     public float BorderWidth;
-    public uint Glyph;
-    public uint IsFilled;
+    public uint Index;
+    public UiQuadKind Kind;
 }

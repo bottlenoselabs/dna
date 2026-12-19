@@ -52,9 +52,17 @@ public static partial class Ui
             return font.Error;
         }
 
+        var icons = UiIconAtlas.Load("Dna/Ui/Ui.icons"u8);
+        if (icons.IsError)
+        {
+            UiFont.Unload();
+            return icons.Error;
+        }
+
         var heap = GpuDevice.CreateHeap(HeapSize);
         if (heap.IsError)
         {
+            UiIconAtlas.Unload();
             UiFont.Unload();
             return heap.Error;
         }
@@ -73,6 +81,7 @@ public static partial class Ui
         if (pipeline.IsError)
         {
             heap.Value.Destroy();
+            UiIconAtlas.Unload();
             UiFont.Unload();
             return pipeline.Error;
         }
@@ -106,6 +115,7 @@ public static partial class Ui
         state.WindowQuads.Destroy();
         state.ScreenQuads.Destroy();
         state.Clips.Destroy();
+        UiIconAtlas.Unload();
         UiFont.Unload();
         state.Pipeline.Destroy();
         state.Heap.Destroy();
@@ -159,7 +169,40 @@ public static partial class Ui
         quad.Color = color;
         quad.BorderColor = options.BorderColor;
         quad.BorderWidth = options.BorderWidth * state.Scale;
-        quad.IsFilled = 1;
+        quad.Kind = UiQuadKind.Rectangle;
+    }
+
+    public static void AddIcon(
+        in UiRectangle rectangle,
+        UiIcon icon,
+        Vector4 color)
+    {
+        ref var state = ref State;
+        if (icon == UiIcon.None)
+        {
+            return;
+        }
+
+        if ((int)icon > state.Icons.IconCount)
+        {
+            Checks.Fail("The icon {0} isn't one of the {1} that were cooked, so cook the assets again."u8, (int)icon, state.Icons.IconCount);
+            return;
+        }
+
+        var topLeft = rectangle.Position * state.Scale;
+        ref var quad = ref AddQuad(
+            ref state,
+            topLeft,
+            topLeft + (rectangle.Size * state.Scale),
+            out var isAdded);
+        if (!isAdded)
+        {
+            return;
+        }
+
+        quad.Color = color;
+        quad.Index = (uint)icon;
+        quad.Kind = UiQuadKind.Icon;
     }
 
     public static void AddText(
@@ -193,7 +236,7 @@ public static partial class Ui
                 if (isAdded)
                 {
                     quad.Color = color;
-                    quad.Glyph = (uint)glyph;
+                    quad.Index = (uint)glyph;
                 }
             }
 
@@ -256,7 +299,13 @@ public static partial class Ui
             Scale = state.Scale,
             ConvertsToLinear = state.ConvertsToLinear ? 1 : 0,
             Quads = state.Heap.GpuAddressAt(quadsOffset),
-            Glyphs = state.Heap.GpuAddressAt(GlyphsOffset)
+            Glyphs = state.Heap.GpuAddressAt(GlyphsOffset),
+            Icons = state.Icons.Texture.GpuId,
+            IconSampler = state.Icons.Sampler.GpuId,
+            IconCellSize = state.Icons.CellSize,
+            IconColumnCount = (uint)state.Icons.ColumnCount,
+            IconRowCount = (uint)state.Icons.RowCount,
+            IconDistanceRange = state.Icons.DistanceRange
         };
         commands.BindPipeline(state.Pipeline);
         commands.Draw(state.Heap.GpuAddressAt(argumentsOffset), count * VerticesPerQuad);

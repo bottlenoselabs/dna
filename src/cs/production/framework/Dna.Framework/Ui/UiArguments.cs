@@ -11,4 +11,10 @@ internal struct UiArguments
     public float ConvertsToLinear;
     public ulong Quads;
     public ulong Glyphs;
+    public ulong Icons;
+    public ulong IconSampler;
+    public float IconCellSize;
+    public uint IconColumnCount;
+    public uint IconRowCount;
+    public float IconDistanceRange;
 }

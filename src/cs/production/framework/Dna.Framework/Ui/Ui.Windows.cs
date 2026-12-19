@@ -347,7 +347,11 @@ public static partial class Ui
             AddRoundRectangle(button, UiSizes.RadiusSmall, UiColors.Divider);
         }
 
-        AddArrow(button, !window.IsCollapsed, isButtonHovered ? UiColors.Text : UiColors.TextMuted);
+        AddCenteredIcon(
+            button,
+            window.IsCollapsed ? UiIcon.ChevronRight : UiIcon.ChevronDown,
+            UiSizes.Chevron,
+            isButtonHovered ? UiColors.Text : UiColors.TextMuted);
         PushClip(title);
         AddText(window.Position + new Vector2(WindowTitleLeft, HeaderTextTop), label, UiColors.Text);
         PopClip();

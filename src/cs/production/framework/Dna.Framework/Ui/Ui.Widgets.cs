@@ -17,9 +17,6 @@ public static partial class Ui
     private const float ButtonPaddingX = UiSizes.Space2;
     private const float CheckboxSize = 14;
     private const float CheckboxTop = (UiSizes.RowHeight - CheckboxSize) / 2;
-    private const int CheckLongLegLength = 6;
-    private const int CheckShortLegLength = 3;
-    private const float CheckStrokeHeight = 2;
     private const float SliderWidth = 120;
     private const float SliderRailHeight = 4;
     private const float SliderRailTop = (UiSizes.RowHeight - SliderRailHeight) / 2;
@@ -29,12 +26,9 @@ public static partial class Ui
     private const float SeparatorHeight = 16;
     private const float SeparatorLineTop = SeparatorHeight / 2;
     private const float HeaderArrowLeft = UiSizes.Space2;
-    private const float HeaderArrowSize = UiFont.Height;
+    private const float HeaderArrowSize = UiSizes.Chevron;
+    private const float HeaderArrowTop = (UiSizes.HeaderHeight - HeaderArrowSize) / 2;
     private const float HeaderTitleLeft = HeaderArrowLeft + HeaderArrowSize + UiSizes.Space2;
-    private const int ArrowWidth = 7;
-    private const int ArrowLength = (ArrowWidth + 1) / 2;
-
-    private static readonly Vector2 CheckCorner = new(5, 9);
 
     public static void Text(ReadOnlySpan<byte> utf8)
     {
@@ -128,7 +122,11 @@ public static partial class Ui
         if (value)
         {
             AddRoundRectangle(box, UiSizes.RadiusSmall, UiColors.Accent);
-            AddCheckMark(box.Position);
+            AddCenteredIcon(
+                box,
+                UiIcon.Check,
+                UiSizes.Icon,
+                UiColors.OnAccent);
         }
         else
         {
@@ -199,11 +197,11 @@ public static partial class Ui
         var isOpen = isFound && header.IsOpen;
         var arrow = new UiRectangle
         {
-            Position = item.Position + new Vector2(HeaderArrowLeft, HeaderTextTop),
+            Position = item.Position + new Vector2(HeaderArrowLeft, HeaderArrowTop),
             Size = new Vector2(HeaderArrowSize)
         };
         AddRoundRectangle(item, UiSizes.RadiusMedium, UiColors.BackgroundRaised);
-        AddArrow(arrow, isOpen, UiColors.TextMuted);
+        AddIcon(arrow, isOpen ? UiIcon.ChevronDown : UiIcon.ChevronRight, UiColors.TextMuted);
         AddText(item.Position + new Vector2(HeaderTitleLeft, HeaderTextTop), text, UiColors.TextMuted);
         return isOpen;
     }
@@ -380,50 +378,18 @@ public static partial class Ui
         AddRectangle(rectangle, color, options);
     }
 
-    private static void AddCheckMark(Vector2 boxTopLeft)
-    {
-        var corner = boxTopLeft + CheckCorner;
-        var strokeSize = new Vector2(1, CheckStrokeHeight);
-        for (var i = 0; i < CheckLongLegLength; i++)
-        {
-            var longLeg = new UiRectangle
-            {
-                Position = corner + new Vector2(i, -i),
-                Size = strokeSize
-            };
-            AddRectangle(longLeg, UiColors.OnAccent);
-        }
-
-        for (var i = 1; i < CheckShortLegLength; i++)
-        {
-            var shortLeg = new UiRectangle
-            {
-                Position = corner + new Vector2(-i, -i),
-                Size = strokeSize
-            };
-            AddRectangle(shortLeg, UiColors.OnAccent);
-        }
-    }
-
-    private static void AddArrow(
+    private static void AddCenteredIcon(
         in UiRectangle box,
-        bool isDown,
+        UiIcon icon,
+        float size,
         Vector4 color)
     {
-        var start = MathF.Floor((box.Size.X - ArrowWidth) / 2);
-        var along = MathF.Floor((box.Size.X - ArrowLength) / 2);
-        for (var i = 0; i < ArrowLength; i++)
+        var centered = new UiRectangle
         {
-            var across = (ArrowWidth / 2) - i;
-            var line = new UiRectangle
-            {
-                Position = isDown
-                    ? box.Position + new Vector2(start + i, along + i)
-                    : box.Position + new Vector2(along + i, start + i),
-                Size = isDown ? new Vector2((across * 2) + 1, 1) : new Vector2(1, (across * 2) + 1)
-            };
-            AddRectangle(line, color);
-        }
+            Position = box.Position + ((box.Size - new Vector2(size)) / 2),
+            Size = new Vector2(size)
+        };
+        AddIcon(centered, icon, color);
     }
 
     private static void BeginLayout(Vector2 topLeft, float contentWidth)
