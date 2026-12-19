@@ -22,7 +22,7 @@ How people and AI tools work on DNA.
 
 - **DESIGN-4. Data first.** Decide how data is laid out and flows before writing the code, because waiting for memory is what's slow most often. Data is plain structs that functions work on many at a time, and a game's things are [entities](../02-making-a-game/12-entities.md).
 
-- **DESIGN-5. Gentle on the player's computer.** Frames make no garbage, idle workers sleep, background threads run at a low priority, and work that can wait is a [job](../02-making-a-game/11-jobs.md).
+- **DESIGN-5. Gentle on the player's computer.** Frames make no garbage, idle workers sleep, background threads run at a low priority or throttled, and work that can wait is a [job](../02-making-a-game/11-jobs.md).
 
 - **DESIGN-6. A system has performance goals,** such as how many entities in how many milliseconds, and it's measured against them, as [planetOS](05-planetos.md#performance-goals) is. A game pays only for what it uses, and a step costs only what's active in it.
 

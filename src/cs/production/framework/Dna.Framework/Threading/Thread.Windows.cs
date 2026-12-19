@@ -11,7 +11,6 @@ public readonly partial struct Thread
     private const int ThreadPowerThrottling = 3;
     private const uint PowerThrottlingVersion = 1;
     private const uint ExecutionSpeedThrottling = 1;
-    private const int LowestPriority = -2;
 
     [SupportedOSPlatform("windows")]
     private static int StartOnWindows(
@@ -52,8 +51,6 @@ public readonly partial struct Thread
         {
             _ = SetInformationOnWindows(thread, ThreadPowerThrottling, &throttling, (uint)sizeof(Win32PowerThrottlingState));
         }
-
-        _ = SetPriorityOnWindows(thread, LowestPriority);
     }
 
     [SupportedOSPlatform("windows")]
@@ -90,12 +87,6 @@ public readonly partial struct Thread
         int informationClass,
         void* information,
         uint size);
-
-    [SupportedOSPlatform("windows")]
-    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "SetThreadPriority")]
-    private static safe partial int SetPriorityOnWindows(
-        nint thread,
-        int priority);
 
     [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "WaitForSingleObject")]

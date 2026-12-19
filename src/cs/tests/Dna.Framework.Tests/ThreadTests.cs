@@ -12,6 +12,7 @@ public sealed unsafe class ThreadTests
     private static ulong _startedThreadId;
     private static bool _isStartedThreadMain;
     private static int _startedPriority;
+    private static bool _isStartedThrottled;
     private static MemoryLock _lock;
     private static int _count;
     private static int _isReleased;
@@ -61,6 +62,12 @@ public sealed unsafe class ThreadTests
     [Fact]
     public void AThreadForBackgroundWorkRunsAtALowPriority()
     {
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Skip("Windows runs a thread with a lower priority only when no core has anything else to run, so it throttles background work instead.");
+            return;
+        }
+
         _startedPriority = int.MinValue;
         var priorityBefore = ThreadPriorities.GetCurrent();
         var thread = Thread.Start(&RecordPriority, ThreadWork.Background);
@@ -69,6 +76,51 @@ public sealed unsafe class ThreadTests
         thread.Value.Join();
         Assert.Equal(ThreadPriorities.Background, _startedPriority);
         Assert.Equal(priorityBefore, ThreadPriorities.GetCurrent());
+    }
+
+    [Fact]
+    public void OnWindowsAThreadForBackgroundWorkIsThrottledAtItsStartersPriority()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Skip("Power throttling is Windows's.");
+            return;
+        }
+
+        _startedPriority = int.MinValue;
+        _isStartedThrottled = false;
+        var priorityBefore = ThreadPriorities.GetCurrent();
+        var thread = Thread.Start(&RecordPriority, ThreadWork.Background);
+
+        Assert.False(thread.IsError);
+        thread.Value.Join();
+        Assert.Equal(priorityBefore, _startedPriority);
+        Assert.True(_isStartedThrottled);
+        Assert.Equal(priorityBefore, ThreadPriorities.GetCurrent());
+        Assert.False(WindowsThreadThrottling.IsCurrentThrottled());
+    }
+
+    [Fact]
+    public void AThreadForBackgroundWorkRunsWhileEveryCoreIsBusy()
+    {
+        _isReleased = 0;
+        var busyThreads = new Thread[Environment.ProcessorCount];
+        for (var i = 0; i < busyThreads.Length; i++)
+        {
+            busyThreads[i] = Thread.Start(&SpinUntilReleased, ThreadWork.Frame).Value;
+        }
+
+        var start = Stopwatch.GetTimestamp();
+        var thread = Thread.Start(&RecordPriority, ThreadWork.Background).Value;
+        thread.Join();
+        var elapsed = Stopwatch.GetElapsedTime(start);
+        Volatile.Write(ref _isReleased, 1);
+        foreach (var busyThread in busyThreads)
+        {
+            busyThread.Join();
+        }
+
+        Assert.InRange(elapsed, TimeSpan.Zero, TimeSpan.FromSeconds(3));
     }
 
     [Fact]
@@ -136,6 +188,14 @@ public sealed unsafe class ThreadTests
     private static void RecordPriority()
     {
         _startedPriority = ThreadPriorities.GetCurrent();
+        _isStartedThrottled = OperatingSystem.IsWindows() && WindowsThreadThrottling.IsCurrentThrottled();
+    }
+
+    private static void SpinUntilReleased()
+    {
+        while (Volatile.Read(ref _isReleased) == 0)
+        {
+        }
     }
 
     private static void WaitForRelease()

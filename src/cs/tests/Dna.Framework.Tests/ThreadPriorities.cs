@@ -10,7 +10,6 @@ internal static partial class ThreadPriorities
     private const int UserInteractiveOnMacOS = 0x21;
     private const int UtilityOnMacOS = 0x11;
     private const int BackgroundNiceValueOnLinux = 10;
-    private const int LowestOnWindows = -2;
     private const int PriorityOfProcessOnLinux = 0;
     private const int CallingThreadOnLinux = 0;
 
@@ -18,12 +17,7 @@ internal static partial class ThreadPriorities
     {
         get
         {
-            if (OperatingSystem.IsMacOS())
-            {
-                return UtilityOnMacOS;
-            }
-
-            return OperatingSystem.IsLinux() ? BackgroundNiceValueOnLinux : LowestOnWindows;
+            return OperatingSystem.IsMacOS() ? UtilityOnMacOS : BackgroundNiceValueOnLinux;
         }
     }
 
