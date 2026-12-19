@@ -74,7 +74,7 @@ public sealed class IconCookerTests : IDisposable
     [InlineData(29.5f, 0)]
     public void AValueIsHalfOnTheEdgeAndGrowsInwardOverTheRange(float texelY, byte expected)
     {
-        var shape = new IconShape { StrokeWidth = 2 };
+        var shape = new Shape { StrokeWidth = 2 };
         Assert.True(SvgPathReader.TryRead("M0 8h16", shape.Subpaths, out _));
 
         Assert.Equal(expected, IconCooker.GetValue([shape], new Vector2(24, texelY)));
@@ -94,13 +94,13 @@ public sealed class IconCookerTests : IDisposable
         var inkedCount = 0;
         for (var index = 0; index < paths.Count; index++)
         {
-            var shapes = new List<IconShape>();
+            var shapes = new List<Shape>();
             Assert.True(IconReader.TryRead(paths[index], shapes, out var problem), problem);
             var cell = ReadCell(bytes, index + 1);
             for (var pixel = 0; pixel < size * size; pixel++)
             {
                 var center = new Vector2((pixel % size) + 0.5f, (pixel / size) + 0.5f);
-                var fromPath = Math.Clamp(0.5f - (IconDistance.GetDistance(shapes, center * IconReader.CanvasSize / size) * size / IconReader.CanvasSize), 0, 1);
+                var fromPath = Math.Clamp(0.5f - (ShapeDistance.GetDistance(shapes, center * IconReader.CanvasSize / size) * size / IconReader.CanvasSize), 0, 1);
                 var fromCell = Math.Clamp(0.5f + ((Sample(cell, center * IconCooker.CellSize / size) - 0.5f) * IconCooker.DistanceRange * size / IconCooker.CellSize), 0, 1);
                 inkFromPath += fromPath;
                 inkFromCell += fromCell;

@@ -3,9 +3,9 @@
 
 namespace bottlenoselabs.Assetyard;
 
-internal sealed class IconShape
+internal sealed class Shape
 {
-    public List<IconSubpath> Subpaths { get; } = [];
+    public List<Subpath> Subpaths { get; } = [];
 
     public bool IsFilled { get; set; }
 

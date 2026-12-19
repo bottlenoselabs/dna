@@ -82,7 +82,7 @@ internal static class IconCooker
         BinaryPrimitives.WriteInt32LittleEndian(header[16..], DistanceRange);
         for (var index = 0; index < paths.Count; index++)
         {
-            var shapes = new List<IconShape>();
+            var shapes = new List<Shape>();
             if (!IconReader.TryRead(paths[index], shapes, out var problem))
             {
                 Console.Error.WriteLine($"assetyard: The icon '{paths[index]}' {problem}.");
@@ -98,16 +98,15 @@ internal static class IconCooker
         return true;
     }
 
-    public static byte GetValue(List<IconShape> shapes, Vector2 texel)
+    public static byte GetValue(List<Shape> shapes, Vector2 texel)
     {
         var point = (texel + new Vector2(0.5f)) * IconReader.CanvasSize / CellSize;
-        var texelsOutside = IconDistance.GetDistance(shapes, point) * CellSize / IconReader.CanvasSize;
-        var value = 0.5f - (texelsOutside / DistanceRange);
-        return (byte)MathF.Round(Math.Clamp(value, 0, 1) * byte.MaxValue);
+        var texelsOutside = ShapeDistance.GetDistance(shapes, point) * CellSize / IconReader.CanvasSize;
+        return ShapeDistance.GetValue(texelsOutside, DistanceRange);
     }
 
     private static void WriteCell(
-        List<IconShape> shapes,
+        List<Shape> shapes,
         Span<byte> pixels,
         int width)
     {

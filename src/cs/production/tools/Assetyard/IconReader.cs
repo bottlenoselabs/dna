@@ -17,7 +17,7 @@ internal static class IconReader
 
     public static bool TryRead(
         string path,
-        List<IconShape> shapes,
+        List<Shape> shapes,
         out string problem)
     {
         XDocument document;
@@ -52,7 +52,7 @@ internal static class IconReader
                 return false;
             }
 
-            var shape = new IconShape();
+            var shape = new Shape();
             if (!TryReadPath(element, shape, out problem))
             {
                 return false;
@@ -67,7 +67,7 @@ internal static class IconReader
 
     private static bool TryReadPath(
         XElement element,
-        IconShape shape,
+        Shape shape,
         out string problem)
     {
         var strokeWidth = 1f;

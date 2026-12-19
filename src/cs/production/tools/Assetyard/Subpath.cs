@@ -5,7 +5,7 @@ using System.Numerics;
 
 namespace bottlenoselabs.Assetyard;
 
-internal sealed class IconSubpath
+internal sealed class Subpath
 {
     public List<Vector2> Points { get; } = [];
 
