@@ -21,7 +21,10 @@ internal static partial class ThreadSignal
             return;
         }
 
-        WaitOnLinux(address, value);
+        if (TargetPlatform.IsLinux)
+        {
+            WaitOnLinux(address, value);
+        }
     }
 
     public static unsafe void Wake(
@@ -40,7 +43,10 @@ internal static partial class ThreadSignal
             return;
         }
 
-        WakeOnLinux(address, count);
+        if (TargetPlatform.IsLinux)
+        {
+            WakeOnLinux(address, count);
+        }
     }
 
     public static unsafe void WakeAll(int* address)
@@ -57,6 +63,9 @@ internal static partial class ThreadSignal
             return;
         }
 
-        WakeOnLinux(address, int.MaxValue);
+        if (TargetPlatform.IsLinux)
+        {
+            WakeOnLinux(address, int.MaxValue);
+        }
     }
 }
