@@ -1,0 +1,1045 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Framework.Tests;
+
+[Collection(nameof(GpuDevice))]
+public sealed class UiFocusTests : IDisposable
+{
+    private const int Size = 256;
+    private const int BytesPerPixel = 4;
+    private const int NoButton = -1;
+    private const int FewButtons = 3;
+    private const int ManyButtons = 6;
+    private const int FirstButtonOfTheSecondWindow = 2;
+    private const int LastButtonOfTheSecondWindow = 3;
+
+    private static readonly UiWindowOptions WindowOptions = new() { Position = new Vector2(10, 10) };
+    private static readonly UiWindowOptions SecondWindowOptions = new() { Position = new Vector2(10, 120) };
+
+    private static readonly UiWindowOptions LowWindowOptions = new()
+    {
+        Position = new Vector2(10, 10),
+        Size = new Vector2(120, 100)
+    };
+
+    private static readonly UiWindowOptions UnderWindowOptions = new()
+    {
+        Position = new Vector2(10, 10),
+        Size = new Vector2(120, 120)
+    };
+
+    private static readonly UiWindowOptions OverWindowOptions = new()
+    {
+        Position = new Vector2(60, 20),
+        Size = new Vector2(120, 120)
+    };
+
+    private static readonly byte[][] Labels = ["A"u8.ToArray(), "B"u8.ToArray(), "C"u8.ToArray(), "D"u8.ToArray(), "E"u8.ToArray(), "F"u8.ToArray()];
+    private static readonly Vector2 Outside = new(200, 200);
+    private static readonly Vector2 OnTheLastRowOfTheLowWindow = new(30, 80);
+    private static readonly Vector2 OnTheFirstRowOfTheLowWindow = new(30, 60);
+    private static readonly Vector2 OnTheTitleOfTheWindowOver = new(125, 44);
+    private static readonly Vector2 LeftOfTheOutline = new(18, 62);
+    private static readonly Vector2 OnTheOutlinesOuterPixel = new(19, 62);
+    private static readonly Vector2 OnTheOutlinesInnerPixel = new(20, 62);
+    private static readonly Vector2 BetweenTheOutlineAndTheWidget = new(21, 62);
+    private static readonly Vector2 OnTheWidgetsBorder = new(22, 62);
+    private static readonly Vector2 AboveTheOutline = new(30, 46);
+    private static readonly Vector2 OnTheOutlinesTopPixel = new(30, 47);
+    private static readonly Vector2 OnTheOutlinesLowerTopPixel = new(30, 48);
+    private static readonly Vector2 UnderTheOutlinesTop = new(30, 49);
+    private static readonly Vector2 AboveTheBoxesOutline = new(29, 51);
+    private static readonly Vector2 OnTheBoxesOutlinesTopPixel = new(29, 52);
+    private static readonly Vector2 OnTheBoxesOutlinesLowerTopPixel = new(29, 53);
+    private static readonly Vector2 UnderTheBoxesOutlinesTop = new(29, 54);
+    private static readonly Vector2 RightOfTheDropdown = new(142, 62);
+    private static readonly Vector2 OnTheOutlineRightOfTheDropdown = new(143, 62);
+    private static readonly Vector2 OnTheOutlinesLastPixelRightOfTheDropdown = new(144, 62);
+    private static readonly Vector2 RightOfTheDropdownsOutline = new(145, 62);
+    private static readonly Vector2 LeftOfTheHeader = new(21, 64);
+    private static readonly Vector2 OnTheHeadersOuterPixel = new(22, 64);
+    private static readonly Vector2 OnTheHeadersSecondPixel = new(23, 64);
+    private static readonly Vector2 InsideTheHeadersOutline = new(24, 64);
+
+    private GpuTimeline _completion;
+    private GpuCommandPool _commandPool;
+    private GpuTexture _color;
+    private ulong _completionValue;
+
+    public UiFocusTests()
+    {
+        LogMessages.Capture();
+    }
+
+    public void Dispose()
+    {
+        Ui.Shutdown();
+        GpuDevice.Shutdown();
+        LogMessages.Release();
+    }
+
+    [Theory]
+    [InlineData(Key.Enter)]
+    [InlineData(Key.KeypadEnter)]
+    [InlineData(Key.Space)]
+    [InlineData(Key.Escape)]
+    [InlineData(Key.LeftShift)]
+    [InlineData(Key.W)]
+    public void AKeyIsTheGamesBeforeFocusStarts(Key key)
+    {
+        InitializeOrSkip();
+        _ = ShowButtons(FewButtons);
+
+        Assert.False(Down(key));
+        Assert.False(Repeat(key));
+        Assert.False(Up(key));
+
+        Assert.Equal(NoButton, ShowButtons(FewButtons));
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void TabStartsFocusOnTheFirstWidgetAndIsTheUis()
+    {
+        InitializeOrSkip();
+        _ = ShowButtons(FewButtons);
+
+        Assert.True(Down(Key.Tab));
+        Assert.False(Up(Key.Tab));
+
+        Assert.Equal(NoButton, ShowButtons(FewButtons));
+        Assert.Equal(0, PressFocused());
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void TabIsTheGamesWhenNoWidgetCanBeFocused()
+    {
+        InitializeOrSkip();
+
+        Assert.False(Down(Key.Tab));
+        ShowWindowWithoutAFocusableWidget();
+        Assert.False(Down(Key.Tab));
+        ShowWindowWithoutAFocusableWidget();
+
+        Assert.False(Down(Key.Enter));
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void TabMovesFocusToTheNextWidgetAndFromTheLastToTheFirst()
+    {
+        InitializeOrSkip();
+        StartFocus(FewButtons);
+
+        for (var index = 1; index <= FewButtons; index++)
+        {
+            Assert.True(Down(Key.Tab));
+            Assert.Equal(NoButton, ShowButtons(FewButtons));
+            Assert.Equal(index % FewButtons, PressFocused());
+        }
+
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Theory]
+    [InlineData(Key.LeftShift)]
+    [InlineData(Key.RightShift)]
+    public void TabWithShiftMovesFocusToThePreviousWidgetAndFromTheFirstToTheLast(Key shift)
+    {
+        InitializeOrSkip();
+        StartFocus(FewButtons);
+
+        Assert.False(Down(shift));
+        for (var index = FewButtons - 1; index >= 0; index--)
+        {
+            Assert.True(Down(Key.Tab));
+            Assert.Equal(NoButton, ShowButtons(FewButtons));
+            Assert.Equal(index, PressFocused());
+        }
+
+        Assert.False(Up(shift));
+        Assert.True(Down(Key.Tab));
+        _ = ShowButtons(FewButtons);
+        Assert.Equal(1, PressFocused());
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void AHeldShiftStillMovesFocusBackwards()
+    {
+        InitializeOrSkip();
+        StartFocus(FewButtons);
+
+        Assert.False(Down(Key.LeftShift));
+        Assert.False(Repeat(Key.LeftShift));
+        Assert.True(Down(Key.Tab));
+        _ = ShowButtons(FewButtons);
+
+        Assert.Equal(FewButtons - 1, PressFocused());
+    }
+
+    [Fact]
+    public void AHeldTabKeepsMovingFocus()
+    {
+        InitializeOrSkip();
+        StartFocus(FewButtons);
+
+        Assert.True(Repeat(Key.Tab));
+        _ = ShowButtons(FewButtons);
+        Assert.True(Repeat(Key.Tab));
+        _ = ShowButtons(FewButtons);
+
+        Assert.Equal(2, PressFocused());
+    }
+
+    [Fact]
+    public void FocusMovesOnceBetweenTwoFrames()
+    {
+        InitializeOrSkip();
+        StartFocus(FewButtons);
+
+        Assert.True(Down(Key.Tab));
+        Assert.True(Down(Key.Tab));
+        _ = ShowButtons(FewButtons);
+
+        Assert.Equal(1, PressFocused());
+    }
+
+    [Fact]
+    public void FocusThatMovedIsntMovedBackBeforeTheNextFrame()
+    {
+        InitializeOrSkip();
+        StartFocus(FewButtons);
+
+        Assert.True(Down(Key.Tab));
+        Assert.False(Down(Key.LeftShift));
+        Assert.True(Down(Key.Tab));
+        Assert.False(Up(Key.LeftShift));
+        _ = ShowButtons(FewButtons);
+
+        Assert.Equal(1, PressFocused());
+    }
+
+    [Fact]
+    public void TabGoesThroughTheWidgetsOfEveryWindowInTheOrderTheyreShown()
+    {
+        InitializeOrSkip();
+        _ = ShowTwoWindows();
+        Assert.True(Down(Key.Tab));
+        _ = ShowTwoWindows();
+
+        for (var index = 1; index <= LastButtonOfTheSecondWindow + 1; index++)
+        {
+            Assert.True(Down(Key.Tab));
+            Assert.Equal(NoButton, ShowTwoWindows());
+            Assert.True(Down(Key.Enter));
+            Assert.Equal(index % (LastButtonOfTheSecondWindow + 1), ShowTwoWindows());
+        }
+
+        Assert.False(Down(Key.LeftShift));
+        Assert.True(Down(Key.Tab));
+        _ = ShowTwoWindows();
+        Assert.True(Down(Key.Enter));
+        Assert.Equal(LastButtonOfTheSecondWindow, ShowTwoWindows());
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void TabSkipsWhatCantBeFocused()
+    {
+        InitializeOrSkip();
+        _ = ShowButtonsAroundASlider();
+        Assert.True(Down(Key.Tab));
+        _ = ShowButtonsAroundASlider();
+
+        Assert.True(Down(Key.Tab));
+        _ = ShowButtonsAroundASlider();
+        Assert.True(Down(Key.Enter));
+
+        Assert.Equal(1, ShowButtonsAroundASlider());
+    }
+
+    [Theory]
+    [InlineData(Key.Enter)]
+    [InlineData(Key.KeypadEnter)]
+    [InlineData(Key.Space)]
+    public void AKeyPressesTheFocusedButtonOnceAndIsTheUis(Key key)
+    {
+        InitializeOrSkip();
+        StartFocus(FewButtons);
+
+        Assert.True(Down(key));
+        Assert.Equal(0, ShowButtons(FewButtons));
+        Assert.True(Repeat(key));
+        Assert.Equal(NoButton, ShowButtons(FewButtons));
+        Assert.False(Up(key));
+        Assert.Equal(NoButton, ShowButtons(FewButtons));
+        Assert.True(Down(key));
+        Assert.Equal(0, ShowButtons(FewButtons));
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void AKeyPressesTheWidgetThatWasFocusedWhenItWasPressed()
+    {
+        InitializeOrSkip();
+        StartFocus(FewButtons);
+
+        Assert.True(Down(Key.Enter));
+        Assert.True(Down(Key.Tab));
+
+        Assert.Equal(0, ShowButtons(FewButtons));
+        Assert.Equal(1, PressFocused());
+    }
+
+    [Fact]
+    public void EnterChangesAFocusedCheckbox()
+    {
+        InitializeOrSkip();
+        var isOn = false;
+        _ = ShowCheckbox(ref isOn);
+        Assert.True(Down(Key.Tab));
+        Assert.False(ShowCheckbox(ref isOn));
+
+        Assert.True(Down(Key.Enter));
+        Assert.True(ShowCheckbox(ref isOn));
+        Assert.True(isOn);
+        Assert.False(ShowCheckbox(ref isOn));
+        Assert.True(Down(Key.Space));
+        Assert.True(ShowCheckbox(ref isOn));
+
+        Assert.False(isOn);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void EnterOpensAndClosesAFocusedHeader()
+    {
+        InitializeOrSkip();
+        _ = ShowHeader();
+        Assert.True(Down(Key.Tab));
+        Assert.False(ShowHeader());
+
+        Assert.True(Down(Key.Enter));
+        Assert.True(ShowHeader());
+        Assert.True(ShowHeader());
+        Assert.True(Down(Key.Enter));
+
+        Assert.False(ShowHeader());
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void TabGoesIntoAnOpenHeader()
+    {
+        InitializeOrSkip();
+        _ = ShowHeaderWithAButton(out _);
+        Assert.True(Down(Key.Tab));
+        _ = ShowHeaderWithAButton(out _);
+        Assert.True(Down(Key.Enter));
+        Assert.True(ShowHeaderWithAButton(out _));
+
+        Assert.True(Down(Key.Tab));
+        _ = ShowHeaderWithAButton(out _);
+        Assert.True(Down(Key.Enter));
+        Assert.True(ShowHeaderWithAButton(out var isButtonClicked));
+
+        Assert.True(isButtonClicked);
+    }
+
+    [Fact]
+    public void EnterOpensAndClosesAFocusedDropdownsList()
+    {
+        InitializeOrSkip();
+        _ = ShowDropdown();
+        Assert.True(Down(Key.Tab));
+        Assert.False(ShowDropdown());
+
+        Assert.True(Down(Key.Enter));
+        Assert.True(ShowDropdown());
+        Assert.True(ShowDropdown());
+        Assert.True(Down(Key.Enter));
+
+        Assert.False(ShowDropdown());
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void EscapeClosesAListThenEndsFocusThenIsTheGames()
+    {
+        InitializeOrSkip();
+        _ = ShowDropdown();
+        Assert.True(Down(Key.Tab));
+        _ = ShowDropdown();
+        Assert.True(Down(Key.Enter));
+        Assert.True(ShowDropdown());
+
+        Assert.True(Down(Key.Escape));
+        Assert.False(ShowDropdown());
+        Assert.True(Down(Key.Enter));
+        Assert.True(ShowDropdown());
+        Assert.True(Down(Key.Escape));
+        Assert.False(ShowDropdown());
+        Assert.True(Down(Key.Escape));
+        Assert.False(ShowDropdown());
+
+        Assert.False(Down(Key.Escape));
+        Assert.False(Down(Key.Enter));
+        Assert.False(ShowDropdown());
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void MovingFocusClosesAnOpenList()
+    {
+        InitializeOrSkip();
+        _ = ShowDropdownAndAButton();
+        Assert.True(Down(Key.Tab));
+        _ = ShowDropdownAndAButton();
+        Assert.True(Down(Key.Enter));
+        Assert.True(ShowDropdownAndAButton());
+
+        Assert.True(Down(Key.Tab));
+
+        Assert.False(ShowDropdownAndAButton());
+        Assert.False(ShowDropdownAndAButton());
+    }
+
+    [Theory]
+    [InlineData(MouseButton.Left, 30, 62)]
+    [InlineData(MouseButton.Right, 30, 62)]
+    [InlineData(MouseButton.Left, 200, 200)]
+    public void AMousePressEndsFocus(
+        MouseButton button,
+        float x,
+        float y)
+    {
+        InitializeOrSkip();
+        StartFocus(FewButtons);
+        var press = new InputEvent
+        {
+            Type = InputEventType.MouseButtonDown,
+            MouseButton = button,
+            MousePosition = new Vector2(x, y)
+        };
+        var release = press with { Type = InputEventType.MouseButtonUp };
+
+        _ = Ui.HandleEvent(press);
+        _ = Ui.HandleEvent(release);
+        _ = ShowButtons(FewButtons);
+
+        Assert.False(Down(Key.Enter));
+        Assert.False(Down(Key.Escape));
+        Assert.Equal(NoButton, ShowButtons(FewButtons));
+        Assert.True(Down(Key.Tab));
+        _ = ShowButtons(FewButtons);
+        Assert.Equal(0, PressFocused());
+    }
+
+    [Theory]
+    [InlineData(Key.W)]
+    [InlineData(Key.F1)]
+    [InlineData(Key.LeftArrow)]
+    [InlineData(Key.DownArrow)]
+    [InlineData(Key.Home)]
+    [InlineData(Key.LeftShift)]
+    [InlineData(Key.LeftControl)]
+    [InlineData(Key.LeftAlt)]
+    public void AKeyTheUiDoesntUseIsTheGamesWhileAWidgetIsFocused(Key key)
+    {
+        InitializeOrSkip();
+        StartFocus(FewButtons);
+
+        Assert.False(Down(key));
+        Assert.False(Repeat(key));
+        Assert.False(Up(key));
+
+        Assert.Equal(NoButton, ShowButtons(FewButtons));
+        Assert.Equal(0, PressFocused());
+    }
+
+    [Theory]
+    [InlineData(Key.Tab)]
+    [InlineData(Key.Enter)]
+    [InlineData(Key.KeypadEnter)]
+    [InlineData(Key.Space)]
+    [InlineData(Key.Escape)]
+    public void AReleasedKeyIsTheGamesWhileAWidgetIsFocused(Key key)
+    {
+        InitializeOrSkip();
+        StartFocus(FewButtons);
+
+        Assert.False(Up(key));
+
+        Assert.Equal(NoButton, ShowButtons(FewButtons));
+        Assert.Equal(0, PressFocused());
+    }
+
+    [Fact]
+    public void AHeldEscapeIsTheUisWhileAWidgetIsFocusedAndDoesNothing()
+    {
+        InitializeOrSkip();
+        StartFocus(FewButtons);
+
+        Assert.True(Repeat(Key.Escape));
+
+        Assert.Equal(0, PressFocused());
+    }
+
+    [Fact]
+    public void AGameCanStartFocusWithAnotherKey()
+    {
+        InitializeOrSkip();
+        Assert.Equal(Key.Tab, Ui.FocusKey);
+        _ = ShowButtons(FewButtons);
+
+        Ui.FocusKey = Key.LeftAlt;
+
+        Assert.Equal(Key.LeftAlt, Ui.FocusKey);
+        Assert.False(Down(Key.Tab));
+        Assert.False(Repeat(Key.LeftAlt));
+        Assert.True(Down(Key.LeftAlt));
+        _ = ShowButtons(FewButtons);
+        Assert.Equal(0, PressFocused());
+        Assert.False(Down(Key.LeftAlt));
+        Assert.True(Down(Key.Tab));
+        _ = ShowButtons(FewButtons);
+        Assert.Equal(1, PressFocused());
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void NoKeyStartsFocusWhenAGameTurnsItOff()
+    {
+        InitializeOrSkip();
+        _ = ShowButtons(FewButtons);
+
+        Ui.FocusKey = Key.None;
+
+        Assert.False(Down(Key.Tab));
+        Assert.False(Down(Key.None));
+        _ = ShowButtons(FewButtons);
+        Assert.False(Down(Key.Enter));
+        Assert.Equal(NoButton, ShowButtons(FewButtons));
+    }
+
+    [Fact]
+    public void AUiThatWasShutDownStartsFocusWithTabAgainAndFocusesNothing()
+    {
+        InitializeOrSkip();
+        Ui.FocusKey = Key.LeftAlt;
+        StartFocusWith(Key.LeftAlt);
+        Assert.False(Down(Key.LeftShift));
+        Ui.Shutdown();
+
+        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
+
+        Assert.Equal(Key.Tab, Ui.FocusKey);
+        Assert.False(Down(Key.Tab));
+        Assert.False(Down(Key.LeftAlt));
+        _ = ShowButtons(FewButtons);
+        Assert.False(Down(Key.Enter));
+        Assert.True(Down(Key.Tab));
+        _ = ShowButtons(FewButtons);
+        Assert.True(Down(Key.Tab));
+        _ = ShowButtons(FewButtons);
+        Assert.Equal(1, PressFocused());
+    }
+
+    [Fact]
+    public void FocusEndsWhenItsWidgetIsntShown()
+    {
+        InitializeOrSkip();
+        StartFocus(FewButtons);
+        Assert.True(Down(Key.Tab));
+        _ = ShowButtons(FewButtons);
+        Assert.True(Down(Key.Tab));
+        _ = ShowButtons(FewButtons);
+
+        _ = ShowButtons(FewButtons - 1);
+
+        Assert.False(Down(Key.Enter));
+        Assert.Equal(NoButton, ShowButtons(FewButtons));
+        Assert.True(Down(Key.Tab));
+        _ = ShowButtons(FewButtons);
+        Assert.Equal(0, PressFocused());
+    }
+
+    [Fact]
+    public void FocusDoesntComeBackWhenItsWidgetIsShownAgain()
+    {
+        InitializeOrSkip();
+        StartFocus(FewButtons);
+        Assert.True(Down(Key.Tab));
+        _ = ShowButtons(FewButtons);
+        Assert.True(Down(Key.Tab));
+        _ = ShowButtons(FewButtons);
+
+        _ = ShowButtons(FewButtons - 1);
+        _ = ShowButtons(FewButtons);
+
+        Assert.False(Down(Key.Enter));
+        Assert.Equal(NoButton, ShowButtons(FewButtons));
+    }
+
+    [Fact]
+    public void TheWindowOfTheWidgetThatTakesFocusComesToTheTop()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        ShowTwoWindowsOverEachOther();
+        ShowTwoWindowsOverEachOther();
+        var before = DrawAndRead();
+
+        Assert.True(Down(Key.Tab));
+        ShowTwoWindowsOverEachOther();
+        var focused = DrawAndRead();
+        Assert.True(Down(Key.Tab));
+        ShowTwoWindowsOverEachOther();
+        var moved = DrawAndRead();
+
+        Assert.True(IsColor(before, OnTheTitleOfTheWindowOver, UiColors.BackgroundRaised));
+        Assert.True(IsColor(focused, OnTheTitleOfTheWindowOver, UiColors.BackgroundPanel));
+        Assert.True(IsColor(moved, OnTheTitleOfTheWindowOver, UiColors.BackgroundRaised));
+    }
+
+    [Fact]
+    public void TheWidgetThatTakesFocusIsScrolledIntoItsWindow()
+    {
+        InitializeOrSkip();
+        _ = ShowLowWindow();
+        _ = ShowLowWindow();
+        Assert.True(Down(Key.Tab));
+        _ = ShowLowWindow();
+
+        Assert.True(Down(Key.Tab));
+        _ = ShowLowWindow();
+        Assert.True(Down(Key.Tab));
+        _ = ShowLowWindow();
+        _ = ShowLowWindow();
+        Assert.Equal(2, ClickInTheLowWindow(OnTheLastRowOfTheLowWindow));
+
+        StartFocusInTheLowWindow();
+        Assert.False(Down(Key.LeftShift));
+        Assert.True(Down(Key.Tab));
+        _ = ShowLowWindow();
+        _ = ShowLowWindow();
+        Assert.Equal(ManyButtons - 1, ClickInTheLowWindow(OnTheLastRowOfTheLowWindow));
+
+        StartFocusInTheLowWindow();
+        _ = ShowLowWindow();
+        Assert.Equal(0, ClickInTheLowWindow(OnTheFirstRowOfTheLowWindow));
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void AFocusedButtonHasAnAccentOutlineTwoPixelsWideOnePixelOutsideOfIt()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        _ = ShowButtons(FewButtons);
+        _ = ShowButtons(FewButtons);
+        var before = DrawAndRead();
+
+        Assert.True(Down(Key.Tab));
+        _ = ShowButtons(FewButtons);
+        var focused = DrawAndRead();
+        Assert.True(Down(Key.Escape));
+        _ = ShowButtons(FewButtons);
+        var after = DrawAndRead();
+
+        Assert.True(IsColor(before, OnTheOutlinesOuterPixel, UiColors.BackgroundPanel));
+        Assert.True(IsColor(before, OnTheOutlinesInnerPixel, UiColors.BackgroundPanel));
+        Assert.True(IsColor(focused, LeftOfTheOutline, UiColors.BackgroundPanel));
+        Assert.True(IsColor(focused, OnTheOutlinesOuterPixel, UiColors.Accent));
+        Assert.True(IsColor(focused, OnTheOutlinesInnerPixel, UiColors.Accent));
+        Assert.True(IsColor(focused, BetweenTheOutlineAndTheWidget, UiColors.BackgroundPanel));
+        Assert.True(IsColor(focused, OnTheWidgetsBorder, UiColors.BorderStrong));
+        Assert.True(IsColor(focused, AboveTheOutline, UiColors.BackgroundPanel));
+        Assert.True(IsColor(focused, OnTheOutlinesTopPixel, UiColors.Accent));
+        Assert.True(IsColor(focused, OnTheOutlinesLowerTopPixel, UiColors.Accent));
+        Assert.True(IsColor(focused, UnderTheOutlinesTop, UiColors.BackgroundPanel));
+        Assert.True(IsColor(after, OnTheOutlinesOuterPixel, UiColors.BackgroundPanel));
+        Assert.True(IsColor(after, OnTheOutlinesInnerPixel, UiColors.BackgroundPanel));
+    }
+
+    [Fact]
+    public void OnlyTheFocusedWidgetHasAnOutline()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        StartFocus(FewButtons);
+
+        Assert.True(Down(Key.Tab));
+        _ = ShowButtons(FewButtons);
+        var pixels = DrawAndRead();
+
+        Assert.True(IsColor(pixels, OnTheOutlinesOuterPixel, UiColors.BackgroundPanel));
+        Assert.True(IsColor(pixels, OnTheOutlinesInnerPixel, UiColors.BackgroundPanel));
+    }
+
+    [Fact]
+    public void AFocusedCheckboxHasAnOutlineAroundItsBoxWhetherItsOnOrOff()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        var isOn = false;
+        _ = ShowCheckbox(ref isOn);
+        Assert.True(Down(Key.Tab));
+        _ = ShowCheckbox(ref isOn);
+        var off = DrawAndRead();
+
+        isOn = true;
+        _ = ShowCheckbox(ref isOn);
+        var on = DrawAndRead();
+
+        Assert.True(IsColor(off, LeftOfTheOutline, UiColors.BackgroundPanel));
+        Assert.True(IsColor(off, OnTheOutlinesOuterPixel, UiColors.Accent));
+        Assert.True(IsColor(off, OnTheOutlinesInnerPixel, UiColors.Accent));
+        Assert.True(IsColor(off, BetweenTheOutlineAndTheWidget, UiColors.BackgroundPanel));
+        Assert.True(IsColor(off, OnTheWidgetsBorder, UiColors.BorderStrong));
+        Assert.True(IsColor(on, OnTheOutlinesOuterPixel, UiColors.Accent));
+        Assert.True(IsColor(on, OnTheOutlinesInnerPixel, UiColors.Accent));
+        Assert.True(IsColor(on, BetweenTheOutlineAndTheWidget, UiColors.BackgroundPanel));
+        Assert.True(IsColor(on, OnTheWidgetsBorder, UiColors.Accent));
+        Assert.True(IsColor(on, AboveTheBoxesOutline, UiColors.BackgroundPanel));
+        Assert.True(IsColor(on, OnTheBoxesOutlinesTopPixel, UiColors.Accent));
+        Assert.True(IsColor(on, OnTheBoxesOutlinesLowerTopPixel, UiColors.Accent));
+        Assert.True(IsColor(on, UnderTheBoxesOutlinesTop, UiColors.BackgroundPanel));
+    }
+
+    [Fact]
+    public void AFocusedDropdownHasAnOutlineAroundItsButton()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        _ = ShowDropdown();
+        Assert.True(Down(Key.Tab));
+
+        _ = ShowDropdown();
+        var pixels = DrawAndRead();
+
+        Assert.True(IsColor(pixels, OnTheOutlinesOuterPixel, UiColors.Accent));
+        Assert.True(IsColor(pixels, OnTheOutlinesInnerPixel, UiColors.Accent));
+        Assert.True(IsColor(pixels, BetweenTheOutlineAndTheWidget, UiColors.BackgroundPanel));
+        Assert.True(IsColor(pixels, RightOfTheDropdown, UiColors.BackgroundPanel));
+        Assert.True(IsColor(pixels, OnTheOutlineRightOfTheDropdown, UiColors.Accent));
+        Assert.True(IsColor(pixels, OnTheOutlinesLastPixelRightOfTheDropdown, UiColors.Accent));
+        Assert.True(IsColor(pixels, RightOfTheDropdownsOutline, UiColors.BackgroundPanel));
+    }
+
+    [Fact]
+    public void AFocusedHeaderHasAnOutlineInsideOfIt()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        _ = ShowHeader();
+        Assert.True(Down(Key.Tab));
+
+        _ = ShowHeader();
+        var pixels = DrawAndRead();
+
+        Assert.True(IsColor(pixels, LeftOfTheHeader, UiColors.BackgroundPanel));
+        Assert.True(IsColor(pixels, OnTheHeadersOuterPixel, UiColors.Accent));
+        Assert.True(IsColor(pixels, OnTheHeadersSecondPixel, UiColors.Accent));
+        Assert.True(IsColor(pixels, InsideTheHeadersOutline, UiColors.BackgroundRaised));
+    }
+
+    [Fact]
+    public void MovingFocusAndPressingWithAKeyMakesNoGarbage()
+    {
+        InitializeOrSkip();
+        StartFocus(FewButtons);
+        Assert.True(Down(Key.Tab));
+        _ = ShowButtons(FewButtons);
+        _ = PressFocused();
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        for (var frame = 0; frame < 100; frame++)
+        {
+            _ = Down(Key.Tab);
+            _ = Down(Key.Enter);
+            _ = ShowButtons(FewButtons);
+        }
+
+        Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());
+    }
+
+    private static bool Down(Key key)
+    {
+        return Send(InputEventType.KeyDown, key);
+    }
+
+    private static bool Repeat(Key key)
+    {
+        return Send(InputEventType.KeyRepeat, key);
+    }
+
+    private static bool Up(Key key)
+    {
+        return Send(InputEventType.KeyUp, key);
+    }
+
+    private static bool Send(InputEventType type, Key key)
+    {
+        var inputEvent = new InputEvent
+        {
+            Type = type,
+            Key = key,
+            MousePosition = Outside
+        };
+        return Ui.HandleEvent(inputEvent);
+    }
+
+    private static void Click(Vector2 position)
+    {
+        var move = new InputEvent
+        {
+            Type = InputEventType.MouseMove,
+            MousePosition = position
+        };
+        var press = new InputEvent
+        {
+            Type = InputEventType.MouseButtonDown,
+            MouseButton = MouseButton.Left,
+            MousePosition = position
+        };
+        var release = press with { Type = InputEventType.MouseButtonUp };
+        _ = Ui.HandleEvent(move);
+        _ = Ui.HandleEvent(press);
+        _ = Ui.HandleEvent(release);
+    }
+
+    private static void StartFocus(int buttonCount)
+    {
+        _ = ShowButtons(buttonCount);
+        Assert.True(Down(Key.Tab));
+        Assert.Equal(NoButton, ShowButtons(buttonCount));
+    }
+
+    private static void StartFocusWith(Key key)
+    {
+        _ = ShowButtons(FewButtons);
+        Assert.True(Down(key));
+        Assert.Equal(NoButton, ShowButtons(FewButtons));
+    }
+
+    private static void StartFocusInTheLowWindow()
+    {
+        _ = ShowLowWindow();
+        Assert.False(Up(Key.LeftShift));
+        Assert.True(Down(Key.Tab));
+        _ = ShowLowWindow();
+    }
+
+    private static int PressFocused()
+    {
+        Assert.True(Down(Key.Enter));
+        return ShowButtons(FewButtons);
+    }
+
+    private static int ClickInTheLowWindow(Vector2 position)
+    {
+        Click(position);
+        return ShowLowWindow();
+    }
+
+    private static int ShowButtons(int count)
+    {
+        UiTestFrame.Begin(Size, Size, 1);
+        Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
+        var clicked = ShowButtons(0, count);
+        Ui.EndWindow();
+        return clicked;
+    }
+
+    private static int ShowButtons(int first, int count)
+    {
+        var clicked = NoButton;
+        for (var index = first; index < first + count; index++)
+        {
+            if (Ui.Button(Labels[index]))
+            {
+                clicked = index;
+            }
+        }
+
+        return clicked;
+    }
+
+    private static int ShowLowWindow()
+    {
+        UiTestFrame.Begin(Size, Size, 1);
+        Assert.True(Ui.BeginWindow("Test"u8, LowWindowOptions));
+        var clicked = ShowButtons(0, ManyButtons);
+        Ui.EndWindow();
+        return clicked;
+    }
+
+    private static int ShowTwoWindows()
+    {
+        UiTestFrame.Begin(Size, Size, 1);
+        Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
+        var clickedInFirst = ShowButtons(0, FirstButtonOfTheSecondWindow);
+        Ui.EndWindow();
+        Assert.True(Ui.BeginWindow("Second"u8, SecondWindowOptions));
+        var clickedInSecond = ShowButtons(FirstButtonOfTheSecondWindow, 2);
+        Ui.EndWindow();
+        return clickedInFirst == NoButton ? clickedInSecond : clickedInFirst;
+    }
+
+    private static void ShowTwoWindowsOverEachOther()
+    {
+        UiTestFrame.Begin(Size, Size, 1);
+        Assert.True(Ui.BeginWindow("Under"u8, UnderWindowOptions));
+        _ = Ui.Button("A"u8);
+        Ui.EndWindow();
+        Assert.True(Ui.BeginWindow("Over"u8, OverWindowOptions));
+        _ = Ui.Button("B"u8);
+        Ui.EndWindow();
+    }
+
+    private static int ShowButtonsAroundASlider()
+    {
+        var value = 0f;
+        UiTestFrame.Begin(Size, Size, 1);
+        Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
+        var clicked = ShowButtons(0, 1);
+        Ui.Text("Hello"u8);
+        _ = Ui.Slider(
+            "Value"u8,
+            ref value,
+            0,
+            1);
+        Ui.Separator();
+        if (Ui.Button(Labels[1]))
+        {
+            clicked = 1;
+        }
+
+        Ui.EndWindow();
+        return clicked;
+    }
+
+    private static void ShowWindowWithoutAFocusableWidget()
+    {
+        var value = 0f;
+        UiTestFrame.Begin(Size, Size, 1);
+        Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
+        Ui.Text("Hello"u8);
+        _ = Ui.Slider(
+            "Value"u8,
+            ref value,
+            0,
+            1);
+        Ui.EndWindow();
+    }
+
+    private static bool ShowCheckbox(ref bool isOn)
+    {
+        UiTestFrame.Begin(Size, Size, 1);
+        Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
+        var isChanged = Ui.Checkbox("On"u8, ref isOn);
+        Ui.EndWindow();
+        return isChanged;
+    }
+
+    private static bool ShowHeader()
+    {
+        UiTestFrame.Begin(Size, Size, 1);
+        Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
+        var isOpen = Ui.CollapsingHeader("More"u8);
+        Ui.EndWindow();
+        return isOpen;
+    }
+
+    private static bool ShowHeaderWithAButton(out bool isButtonClicked)
+    {
+        UiTestFrame.Begin(Size, Size, 1);
+        Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
+        var isOpen = Ui.CollapsingHeader("More"u8);
+        isButtonClicked = isOpen && Ui.Button("Go"u8);
+        Ui.EndWindow();
+        return isOpen;
+    }
+
+    private static bool ShowDropdown()
+    {
+        UiTestFrame.Begin(Size, Size, 1);
+        Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
+        var isOpen = ShowOptions();
+        Ui.EndWindow();
+        return isOpen;
+    }
+
+    private static bool ShowDropdownAndAButton()
+    {
+        UiTestFrame.Begin(Size, Size, 1);
+        Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
+        var isOpen = ShowOptions();
+        _ = Ui.Button("Go"u8);
+        Ui.EndWindow();
+        return isOpen;
+    }
+
+    private static bool ShowOptions()
+    {
+        if (!Ui.BeginDropdown("Count"u8, "One"u8))
+        {
+            return false;
+        }
+
+        _ = Ui.DropdownOption("One"u8, true);
+        _ = Ui.DropdownOption("Two"u8, false);
+        Ui.EndDropdown();
+        return true;
+    }
+
+    private static bool IsColor(
+        uint[] pixels,
+        Vector2 position,
+        Vector4 color)
+    {
+        var red = (uint)MathF.Round(color.X * 255);
+        var green = (uint)MathF.Round(color.Y * 255);
+        var blue = (uint)MathF.Round(color.Z * 255);
+        var pixel = pixels[((int)position.Y * Size) + (int)position.X];
+        return (pixel & 0xFFFFFF) == (red | (green << 8) | (blue << 16));
+    }
+
+    private void InitializeOrSkip()
+    {
+        var initialized = GpuDevice.Initialize(default);
+        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        Assert.False(initialized.IsError);
+        _completion = GpuDevice.CreateTimeline().Value;
+        _commandPool = GpuDevice.CreateCommandPool().Value;
+        _color = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
+    }
+
+    private uint[] DrawAndRead()
+    {
+        _commandPool.Reset();
+        var commands = _commandPool.Begin();
+        var renderPass = new GpuRenderPass
+        {
+            ColorTarget = _color,
+            ClearColor = new Vector4(0, 0, 0, 1)
+        };
+        commands.BeginRenderPass(renderPass);
+        Ui.Draw(commands);
+        commands.EndRenderPass();
+        commands.End();
+        _completionValue++;
+        GpuDevice.Submit(commands, _completion, _completionValue);
+        _completion.Wait(_completionValue);
+        var pixels = new byte[Size * Size * BytesPerPixel];
+        _color.ReadPixels(pixels);
+        var result = new uint[Size * Size];
+        Buffer.BlockCopy(pixels, 0, result, 0, pixels.Length);
+        return result;
+    }
+}
