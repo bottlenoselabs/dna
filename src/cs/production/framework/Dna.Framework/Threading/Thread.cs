@@ -124,20 +124,6 @@ public readonly partial struct Thread
         }
     }
 
-    internal static void Yield()
-    {
-        if (TargetPlatform.IsWindows)
-        {
-            _ = YieldOnWindows();
-            return;
-        }
-
-        if (TargetPlatform.IsUnix)
-        {
-            _ = YieldOnUnix();
-        }
-    }
-
     private static delegate*<void> Enter(nint argument)
     {
         unsafe

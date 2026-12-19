@@ -12,7 +12,6 @@ public static class Jobs
     public const int MaximumJobSize = 256;
     public const int MaximumWorkerCount = 63;
 
-    private const int YieldsBeforeSleeping = 64;
     private const int MaximumDependencyCount = 2;
     private const int MaximumWakesAfterFinishing = 8;
 
@@ -307,23 +306,21 @@ public static class Jobs
         int slot,
         int generation)
     {
-        var yieldCount = 0;
+        var backOff = default(ThreadBackOff);
         while (!IsDone(slot, generation))
         {
             if (TryRunBatch())
             {
-                yieldCount = 0;
+                backOff = default;
                 continue;
             }
 
-            if (Volatile.Read(ref State.WaitingJobCount) > 0 && yieldCount < YieldsBeforeSleeping)
+            if (Volatile.Read(ref State.WaitingJobCount) > 0 && backOff.IsSpinning())
             {
-                yieldCount++;
-                Thread.Yield();
                 continue;
             }
 
-            yieldCount = 0;
+            backOff = default;
 
             ref var waited = ref GetSlot(slot - 1);
             _ = Interlocked.Increment(ref waited.WaiterCount);
@@ -636,12 +633,17 @@ public static class Jobs
     {
         ref var state = ref State;
         state.Lock.Enter();
+        var backOff = default(ThreadBackOff);
         while (state.FirstFree < 0)
         {
             state.Lock.Exit();
-            if (!TryRunBatch())
+            if (TryRunBatch())
             {
-                Thread.Yield();
+                backOff = default;
+            }
+            else
+            {
+                backOff.Wait();
             }
 
             state.Lock.Enter();
@@ -690,24 +692,22 @@ public static class Jobs
     {
         ref var state = ref State;
         _workerNumber = Interlocked.Increment(ref state.StartedWorkerCount);
-        var yieldCount = 0;
+        var backOff = default(ThreadBackOff);
         while (Volatile.Read(ref state.IsStopping) == 0)
         {
             var signal = Volatile.Read(ref state.Signal);
             if (TryRunBatch())
             {
-                yieldCount = 0;
+                backOff = default;
                 continue;
             }
 
-            if (Volatile.Read(ref state.WaitingJobCount) > 0 && yieldCount < YieldsBeforeSleeping)
+            if (Volatile.Read(ref state.WaitingJobCount) > 0 && backOff.IsSpinning())
             {
-                yieldCount++;
-                Thread.Yield();
                 continue;
             }
 
-            yieldCount = 0;
+            backOff = default;
 
             _ = Interlocked.Increment(ref state.SleepingCount);
             unsafe
