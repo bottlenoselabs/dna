@@ -1,6 +1,6 @@
 # In-game editor
 
-DNA Editor's `InGameEditor` is a window over the game for the people making it, not its players. It shows how the game is doing while it runs and lets them change it: pause it, step it once, make it slower or faster, and look at its memory and its worlds. F1 shows or hides it.
+DNA Editor's `EditorPlugin` is a window over the game for the people making it, not its players. It shows how the game is doing while it runs and lets them change it: pause it, step it once, make it slower or faster, and look at its memory and its worlds. F1 shows or hides it.
 
 ## Showing it
 
@@ -16,7 +16,7 @@ The in-game editor is a [plugin](14-plugins.md). A game names DNA Editor's proje
 Then it loads the editor, passes it the input, shows its window with its other [Ui](10-ui.md) windows, and destroys it:
 
 ```csharp
-var editorResult = Plugin.Load<InGameEditor>();
+var editorResult = Plugin.Load<EditorPlugin>();
 var editor = editorResult.Value;
 
 if (editor.HandleEvent(inputEvent) || Ui.HandleEvent(inputEvent))

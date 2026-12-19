@@ -15,7 +15,7 @@ A game names the plugin's project in its project file:
 It loads the plugin by its type, once, when it starts:
 
 ```csharp
-var editorResult = Plugin.Load<InGameEditor>();
+var editorResult = Plugin.Load<EditorPlugin>();
 if (editorResult.IsError)
 {
     Log.Error("The in-game editor couldn't start: {0}"u8, editorResult.Error);
@@ -46,14 +46,14 @@ The game's code is the same for both:
 A plugin's project references DNA Framework. It has one struct with `IPlugin`'s functions, and the function that its library exports:
 
 ```csharp
-public partial struct InGameEditor : IPlugin
+public partial struct EditorPlugin : IPlugin
 {
     public static ReadOnlySpan<byte> LibraryName => "bottlenoselabs.Dna.Editor"u8;
 
     [UnmanagedCallersOnly(EntryPoint = Plugin.EntryPoint)]
     public static void Load(PluginLoad load)
     {
-        load.Attach<InGameEditor>();
+        load.Attach<EditorPlugin>();
     }
 
     public static Result Initialize()

@@ -9,7 +9,7 @@ internal struct PlanetGame : IGame
 
     public static int Run()
     {
-        var editorResult = Plugin.Load<InGameEditor>();
+        var editorResult = Plugin.Load<EditorPlugin>();
         if (editorResult.IsError)
         {
             Log.Error("The in-game editor couldn't start: {0}"u8, editorResult.Error);

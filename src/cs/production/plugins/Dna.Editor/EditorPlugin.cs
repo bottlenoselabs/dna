@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 
 namespace bottlenoselabs.Dna.Editor;
 
-public partial struct InGameEditor : IPlugin
+public partial struct EditorPlugin : IPlugin
 {
     private const int TextCapacity = 2048;
     private const int LabelCapacity = 256;
@@ -19,7 +19,7 @@ public partial struct InGameEditor : IPlugin
     [UnmanagedCallersOnly(EntryPoint = Plugin.EntryPoint)]
     public static void Load(PluginLoad load)
     {
-        load.Attach<InGameEditor>();
+        load.Attach<EditorPlugin>();
     }
 
     public static Result Initialize()

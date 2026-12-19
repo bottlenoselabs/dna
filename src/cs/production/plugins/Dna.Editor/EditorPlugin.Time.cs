@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Editor;
 
-public partial struct InGameEditor
+public partial struct EditorPlugin
 {
     private const double SlowestSpeed = 1.0 / 16;
     private const double FastestSpeed = 256;

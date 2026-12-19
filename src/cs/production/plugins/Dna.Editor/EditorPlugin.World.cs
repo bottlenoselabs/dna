@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Editor;
 
-public partial struct InGameEditor
+public partial struct EditorPlugin
 {
     private const int EntitiesPerPage = 4;
     private const int MaximumWorldCount = 16;

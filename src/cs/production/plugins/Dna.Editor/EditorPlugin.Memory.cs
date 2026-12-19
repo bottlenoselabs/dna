@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Editor;
 
-public partial struct InGameEditor
+public partial struct EditorPlugin
 {
     private const int MaximumAllocatorCount = 64;
     private const long Kilobyte = 1024;
