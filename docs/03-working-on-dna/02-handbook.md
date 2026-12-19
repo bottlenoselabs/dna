@@ -153,7 +153,7 @@ How people and AI tools work on DNA.
   dotnet run --project production/tools/Assetyard -- cook
   ```
 
-- **TEST-5. CI runs on Windows and Linux.** It builds, tests and plays every game, with .NET and Zero C#. See [CI](04-build-and-ci.md#ci).
+- **TEST-5. CI runs on Windows and Linux.** It builds and tests everything, and plays the Planet, with .NET and Zero C#. See [CI](04-build-and-ci.md#ci).
 
 - **TEST-6. CI has no Mac, so test on yours before you push.** Play and stop every game, with .NET and Zero C#. See [On a Mac](04-build-and-ci.md#on-a-mac).
 

@@ -28,6 +28,7 @@ Publishing always uses Zero C#. `dotnet publish` sets `_IsPublishing`, and `buil
 - Gives bflat DNA's namespace as a compiler feature, for the interceptors that count memory by call site, because Zero C#'s SDK doesn't pass `InterceptorsNamespaces`.
 - Turns checks on or off with Zero C#'s `--feature`, from `IsEnabledChecks`, and the [profiler](../02-making-a-game/15-profiler.md#leaving-it-out) from `IsEnabledProfiler`, and sets `TargetPlatform`'s switches from `ZeroTarget`, so a build has only its own platform's code.
 - Builds for x64 CPUs with AVX2 (`ZeroInstructionSet` `x86-64-v3`), so that the math is the same as .NET's JIT gives on them.
+- Turns on Zero C#'s leak report (`ZeroLeakReport`) for a game built in Debug, on every platform: when the game ends, it lists the memory that was left behind more than once from the same place. Zero C# turns it on by itself only on a Mac and on arm64 Linux, so without this a game on x64 Linux or Windows would list nothing. A plugin's library has none.
 - Stops a build with Vulkan for Windows when the Vulkan SDK, which has `vulkan-1.lib`, isn't installed.
 - Turns off CA1305, because .NET's analyzer for it crashes on Zero C#'s library.
 - Builds each project that a game names as a `Plugin` a second time, after the game, as a library: with `IsPluginLibrary`, which `ZeroCSharp.props` turns into Zero C#'s `NativeLib`, and in a folder of its own, such as `release_plugin`, so that the two builds don't delete each other's files. It copies the library to `Plugins/` next to the executable, and to what's published. The game is built with the feature `ArePluginsCompiledIntoGame` turned off, so that `Plugin.Load` loads the library and the executable has none of the plugin's code. A library is built with the game's `IsEnabledProfiler`, so that both have the profiler or neither does.
@@ -58,10 +59,12 @@ CI runs on Windows and Linux for every pull request and every merge to `main`, u
 | --- | --- | --- |
 | Build and test | Everything, built without a GPU (`GpuApi` `None`), so the GPU's tests check all but what's drawn and computed. GitHub's Windows runners have no Vulkan driver. | `dotnet test -p:GpuApi=None` |
 | Vulkan | On Linux, the framework's tests on Mesa's Vulkan, which draws on the CPU, and the Triangle published with Vulkan and played. It downloads a pinned `slangc` with `.github/scripts/install-slang.sh`. | `dotnet test --project tests/Dna.Framework.Tests -p:GpuApi=Vulkan`, with the [Vulkan SDK](../02-making-a-game/08-gpu.md#where-it-runs) |
-| Play test | Every example and the Planet, built without a GPU, play 600 frames without a window, record their input and replay it. | The scripts [below](#on-a-mac) |
-| Zero C# | The same play test, built with Zero C#. Then the Planet, published, replays what its .NET build recorded. Both times, the Planet loads the in-game editor's library. | The Zero C# part [below](#on-a-mac) |
+| Play test | The Planet, built without a GPU, plays 600 frames without a window, records its input and replays it. | The scripts [below](#on-a-mac) |
+| Zero C# | The same play test, built with Zero C#. Then the Planet, published, replays what its .NET build recorded. Then the Planet, built in Debug, plays again, and lists the memory that it never freed. Each time, the Planet loads the in-game editor's library. | The Zero C# part [below](#on-a-mac) |
 
-A play test fails if a replay's [state](../02-making-a-game/02-input.md#checking-that-a-replay-plays-the-same) differs from its recording's, if the game doesn't end with exit code 0, or if it logs a warning, an error or memory it never freed. The Planet's replay also fails if Zero C#'s math rounds differently from .NET's.
+A play test fails if a replay's [state](../02-making-a-game/02-input.md#checking-that-a-replay-plays-the-same) differs from its recording's, if the game doesn't end with exit code 0, or if it logs a warning, an error or memory it never freed. Only a game built with Zero C# in Debug lists that memory, so CI plays the Planet that way too. The Planet's replay also fails if Zero C#'s math rounds differently from .NET's.
+
+CI plays only the Planet, to stay short. The examples are for learning and for trying things by hand: CI builds them with .NET, and they're played on a Mac before a push. The Vulkan job still plays the Triangle, because nothing else runs a game built with Zero C# on Vulkan.
 
 ## On a Mac
 

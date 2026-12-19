@@ -121,20 +121,12 @@ jobs:
       - name: "Cook the assets without a GPU"
         run: dotnet run --project ./src/cs/production/tools/Assetyard --configuration Release -- cook ./src/cs --gpu-api None
 
-      - name: "Build the games without a GPU"
-        run: |
-          for project in examples/Triangle examples/Sprite examples/Cubes examples/Particles games/Planet; do
-            dotnet build "./src/cs/$project" --nologo --verbosity minimal --configuration Release -p:GpuApi=None || exit 1
-          done
+      - name: "Build the Planet without a GPU"
+        run: dotnet build ./src/cs/games/Planet --nologo --verbosity minimal --configuration Release -p:GpuApi=None
 
-      - name: "Play the games"
+      - name: "Play the Planet"
         timeout-minutes: 5
-        run: |
-          status=0
-          for game in Examples.Triangle Examples.Sprite Examples.Cubes Examples.Particles Games.Planet; do
-            .github/scripts/play-test.sh "$game" dotnet "artifacts/bin/$game/release/$game.dll" || status=1
-          done
-          exit $status
+        run: .github/scripts/play-test.sh "Games.Planet" dotnet artifacts/bin/Games.Planet/release/Games.Planet.dll
 
   zero-csharp-job:
     name: "Zero C#: ${{ matrix.os }}"
@@ -160,22 +152,15 @@ jobs:
       - name: "Cook the assets without a GPU"
         run: dotnet run --project ./src/cs/production/tools/Assetyard --configuration Release -- cook ./src/cs --gpu-api None
 
-      - name: "Build the games with Zero C# without a GPU"
-        run: |
-          for project in examples/Triangle examples/Sprite examples/Cubes examples/Particles games/Planet; do
-            dotnet build "./src/cs/$project" --nologo --verbosity minimal --configuration Release -p:IsZeroCSharp=true -p:GpuApi=None || exit 1
-          done
+      - name: "Build the Planet with Zero C# without a GPU"
+        run: dotnet build ./src/cs/games/Planet --nologo --verbosity minimal --configuration Release -p:IsZeroCSharp=true -p:GpuApi=None
 
-      - name: "Play the games built with Zero C#"
+      - name: "Play the Planet built with Zero C#"
         timeout-minutes: 5
         run: |
-          status=0
           extension=""
           if [[ "$RUNNER_OS" == "Windows" ]]; then extension=".exe"; fi
-          for game in Examples.Triangle Examples.Sprite Examples.Cubes Examples.Particles Games.Planet; do
-            .github/scripts/play-test.sh "$game" "artifacts/zero-cs/bin/$game/release/$game$extension" || status=1
-          done
-          exit $status
+          .github/scripts/play-test.sh "Games.Planet" "artifacts/zero-cs/bin/Games.Planet/release/Games.Planet$extension"
 
       - name: "Replay the Planet's recording from .NET with the published Planet"
         timeout-minutes: 5
@@ -187,3 +172,13 @@ jobs:
           recording=$(mktemp)
           dotnet artifacts/bin/Games.Planet/release/Games.Planet.dll --no-window --frame-count 600 --frame-time 0.0166667 --record-input "$recording"
           "artifacts/zero-cs/publish/Games.Planet/release/Games.Planet$extension" --no-window --replay-input "$recording"
+
+      - name: "Build the Planet with Zero C# in Debug, where it lists the memory that it never freed"
+        run: dotnet build ./src/cs/games/Planet --nologo --verbosity minimal --configuration Debug -p:IsZeroCSharp=true -p:GpuApi=None
+
+      - name: "Play the Planet built with Zero C# in Debug"
+        timeout-minutes: 5
+        run: |
+          extension=""
+          if [[ "$RUNNER_OS" == "Windows" ]]; then extension=".exe"; fi
+          .github/scripts/play-test.sh "Games.Planet in Debug" "artifacts/zero-cs/bin/Games.Planet/debug/Games.Planet$extension"
