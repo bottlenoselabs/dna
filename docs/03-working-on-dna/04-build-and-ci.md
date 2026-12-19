@@ -57,7 +57,7 @@ CI runs on Windows and Linux for every pull request and every merge to `main`, u
 
 | Job | What it runs | The same on a Mac |
 | --- | --- | --- |
-| Build and test | Everything, built without a GPU (`GpuApi` `None`), so the GPU's tests check all but what's drawn and computed. GitHub's Windows runners have no Vulkan driver. | `dotnet test -p:GpuApi=None` |
+| Build and test | Everything, built without a GPU (`GpuApi` `None`), so the GPU's tests check all but what's drawn and computed. GitHub's runners have no Vulkan driver, so it names `None` on both. | `dotnet test -p:GpuApi=None` |
 | Vulkan | On Linux, the framework's tests on Mesa's Vulkan, which draws on the CPU, and the Triangle published with Vulkan and played. It downloads a pinned `slangc` with `.github/scripts/install-slang.sh`. | `dotnet test --project tests/Dna.Framework.Tests -p:GpuApi=Vulkan`, with the [Vulkan SDK](../02-making-a-game/08-gpu.md#where-it-runs) |
 | Play test | The Planet, built without a GPU, plays 600 frames without a window, records its input and replays it. | The scripts [below](#on-a-mac) |
 | Zero C# | The same play test, built with Zero C#. Then the Planet, published, replays what its .NET build recorded. Then the Planet, built in Debug, plays again, and lists the memory that it never freed. Each time, the Planet loads the in-game editor's library. | The Zero C# part [below](#on-a-mac) |

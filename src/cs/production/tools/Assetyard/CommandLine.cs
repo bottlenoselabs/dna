@@ -80,12 +80,7 @@ internal static class CommandLine
 
     private static GpuApi GetDefaultGpuApi()
     {
-        if (OperatingSystem.IsMacOS())
-        {
-            return GpuApi.Metal;
-        }
-
-        return OperatingSystem.IsWindows() ? GpuApi.Vulkan : GpuApi.None;
+        return OperatingSystem.IsMacOS() ? GpuApi.Metal : GpuApi.Vulkan;
     }
 
     private static int Misuse(string message)
