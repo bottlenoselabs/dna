@@ -25,6 +25,7 @@
     <Project Path="production/tools/Assetyard/Assetyard.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Assetyard.Tests/Assetyard.Tests.csproj" />
     <Project Path="tests/Dna.Analyzers.Tests/Dna.Analyzers.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Generators.Tests/Dna.Framework.Generators.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Tests/Dna.Framework.Tests.csproj" />
