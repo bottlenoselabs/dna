@@ -57,7 +57,7 @@ public sealed class UiQuadCountTests : IDisposable
     {
         InitializeGpuOrSkip();
 
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm, MoreThanTheDefault).IsError);
+        Assert.False(InitializeUi(MoreThanTheDefault).IsError);
         Assert.Equal(MoreThanTheDefault, Ui.MaximumQuadCount);
         Ui.Shutdown();
 
@@ -66,14 +66,13 @@ public sealed class UiQuadCountTests : IDisposable
     }
 
     [Theory]
-    [InlineData(0)]
     [InlineData(-1)]
     [InlineData(OneMoreThanTheLargest)]
     public void ACountOutOfRangeIsAnError(int maximumQuadCount)
     {
         InitializeGpuOrSkip();
 
-        var initialized = Ui.Initialize(GpuFormat.Rgba8Unorm, maximumQuadCount);
+        var initialized = InitializeUi(maximumQuadCount);
 
         Assert.True(initialized.IsError);
         Assert.Equal(ErrorCode.OutOfRange, initialized.Error.Code);
@@ -86,11 +85,11 @@ public sealed class UiQuadCountTests : IDisposable
     public void AShapeTakesItsBytesOfTheGpuHeapForEachFrameInFlight()
     {
         InitializeGpuOrSkip();
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm, Few).IsError);
+        Assert.False(InitializeUi(Few).IsError);
         var sizeWithFew = Ui.State.Heap.Size;
         Ui.Shutdown();
 
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm, MoreThanTheDefault).IsError);
+        Assert.False(InitializeUi(MoreThanTheDefault).IsError);
 
         var bytesPerShape = Unsafe.SizeOf<UiQuad>() * GpuDevice.FramesInFlight;
         Assert.Equal((MoreThanTheDefault - Few) * bytesPerShape, Ui.State.Heap.Size - sizeWithFew);
@@ -241,6 +240,12 @@ public sealed class UiQuadCountTests : IDisposable
         return result;
     }
 
+    private static Result InitializeUi(int maximumQuadCount)
+    {
+        var options = new UiOptions { MaximumQuadCount = maximumQuadCount };
+        return Ui.Initialize(GpuFormat.Rgba8Unorm, options);
+    }
+
     private void InitializeGpuOrSkip()
     {
         var initialized = GpuDevice.Initialize(default);
@@ -256,7 +261,7 @@ public sealed class UiQuadCountTests : IDisposable
         _nextCommandPool = GpuDevice.CreateCommandPool().Value;
         _color = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
         _nextColor = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm, maximumQuadCount).IsError);
+        Assert.False(InitializeUi(maximumQuadCount).IsError);
     }
 
     private void Submit(GpuCommands commands)

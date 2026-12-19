@@ -3,8 +3,10 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal struct UiHeader
+[PublicAPI]
+public readonly struct UiOptions
 {
-    public uint Id;
-    public bool IsOpen;
+    public int MaximumQuadCount { get; init; }
+
+    public int MaximumStateCount { get; init; }
 }

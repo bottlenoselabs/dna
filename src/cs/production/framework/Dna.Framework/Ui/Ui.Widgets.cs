@@ -5,7 +5,6 @@ namespace bottlenoselabs.Dna.Framework;
 
 public static partial class Ui
 {
-    private const int MaximumHeaderCount = 128;
     private const int TextCapacity = 256;
     private const float ItemSpacingX = UiSizes.Space2;
     private const float ItemSpacingY = UiSizes.Space1;
@@ -194,18 +193,17 @@ public static partial class Ui
         }
 
         var id = GetId(label);
-        ref var header = ref FindOrAddHeader(id, out var isFound);
         var isClicked = Press(
             id,
             item,
             out _,
             out _);
-        if (isClicked && isFound)
+        if (isClicked)
         {
-            header.IsOpen = !header.IsOpen;
+            SetOpen(id, !IsOpen(id));
         }
 
-        var isOpen = isFound && header.IsOpen;
+        var isOpen = IsOpen(id);
         var arrow = new UiRectangle
         {
             Position = item.Position + new Vector2(HeaderArrowLeft, HeaderArrowTop),
@@ -330,33 +328,29 @@ public static partial class Ui
         return isChanged;
     }
 
-    private static ref UiHeader FindOrAddHeader(uint id, out bool isFound)
+    internal static bool IsOpen(uint id)
     {
-        ref var state = ref State;
-        for (var i = 0; i < state.Headers.Count; i++)
-        {
-            if (state.Headers[i].Id == id)
-            {
-                isFound = true;
-                return ref state.Headers[i];
-            }
-        }
-
-        var header = new UiHeader { Id = id };
-        isFound = state.Headers.Add(header);
-        if (!isFound)
-        {
-            Checks.Fail("The Ui has {0} collapsing headers, as many as it can hold."u8, MaximumHeaderCount);
-            return ref Unsafe.NullRef<UiHeader>();
-        }
-
-        return ref state.Headers[state.Headers.Count - 1];
+        return State.WidgetStates.TryGetValue(id, out var numbers) && numbers.X != 0;
     }
 
-    private static void InitializeWidgets()
+    internal static void SetOpen(uint id, bool isOpen)
     {
         ref var state = ref State;
-        state.Headers = ArrayFixed.Create<UiHeader>(Memory.Allocator, MaximumHeaderCount);
+        var numbers = new Vector2(isOpen ? 1 : 0, 0);
+        if (!state.WidgetStates.ContainsKey(id) && state.WidgetStates.Count == state.MaximumStateCount)
+        {
+            Checks.Fail("The Ui keeps the state of {0} widgets, as many as it was initialized for: give Ui.Initialize a larger count."u8, state.MaximumStateCount);
+            return;
+        }
+
+        _ = state.WidgetStates.Set(id, numbers);
+    }
+
+    private static void InitializeWidgets(int maximumStateCount)
+    {
+        ref var state = ref State;
+        state.WidgetStates = HashMapDynamic.Create<uint, Vector2, HashKey<uint>>(Memory.Allocator, maximumStateCount);
+        state.MaximumStateCount = maximumStateCount;
         state.Text = StringFixed.Create(Memory.Allocator, TextCapacity);
     }
 
@@ -364,9 +358,10 @@ public static partial class Ui
     {
         ref var state = ref State;
         state.Text.Destroy();
-        state.Headers.Destroy();
+        state.WidgetStates.Destroy();
         state.Text = default;
-        state.Headers = default;
+        state.WidgetStates = default;
+        state.MaximumStateCount = 0;
     }
 
     private static void AddRoundRectangle(
