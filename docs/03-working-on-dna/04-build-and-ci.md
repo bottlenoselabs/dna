@@ -14,9 +14,9 @@ This repository sets its own company, authors and file header in `src/cs/Directo
 
 With `-p:IsZeroCSharp=true`, a game and DNA Framework wrap `ZeroCSharp.Sdk`, whose version is in the repository's `global.json`, in place of `Microsoft.NET.Sdk`, and the build goes to `artifacts/zero-cs`.
 
-Publishing always uses Zero C#. `dotnet publish` sets `_IsPublishing`, and `build/ZeroCSharp/ZeroCSharp.props` turns `IsZeroCSharp` on from it, before the SDK is chosen: in a game's `Sdk.props`, and in DNA Framework's and DNA Editor's project files. A published game has its executable and its cooked assets, and no `.dll`, because Zero C# compiled them all into the executable.
+Publishing always uses Zero C#. `dotnet publish` sets `_IsPublishing`, and `build/ZeroCSharp/ZeroCSharp.props` turns `IsZeroCSharp` on from it, before the SDK is chosen: in a game's `Sdk.props`, and in DNA Framework's and DNA Editor's project files. A published game has its executable, its cooked assets and its [plugins](../02-making-a-game/14-plugins.md)' libraries, and no .NET `.dll`, because Zero C# compiled them all into the executable.
 
-`build/ZeroCSharp` has what Zero C# needs on top, each compiled only for Zero C#, and not for DNA Editor, which sees DNA Framework's:
+`build/ZeroCSharp` has what Zero C# needs on top, each compiled only for Zero C#:
 
 - .NET's implicit usings, which Zero C# turns off, and stand-ins for attributes of .NET that Zero C# doesn't have.
 - In `Framework/`, stand-ins that only DNA Framework uses: `Debugger`, which asks the operating system whether a native debugger is attached, `AppContext`, which has no switches, and `SupportedOSPlatformGuardAttribute`, which tells .NET's analyzer that `TargetPlatform` is a check of the platform.
@@ -30,6 +30,7 @@ Publishing always uses Zero C#. `dotnet publish` sets `_IsPublishing`, and `buil
 - Builds for x64 CPUs with AVX2 (`ZeroInstructionSet` `x86-64-v3`), so that the math is the same as .NET's JIT gives on them.
 - Stops a build with Vulkan for Windows when the Vulkan SDK, which has `vulkan-1.lib`, isn't installed.
 - Turns off CA1305, because .NET's analyzer for it crashes on Zero C#'s library.
+- Builds each project that a game names as a `Plugin` a second time, after the game, as a library: with `IsPluginLibrary`, which `ZeroCSharp.props` turns into Zero C#'s `NativeLib`, and in a folder of its own, such as `release_plugin`, so that the two builds don't delete each other's files. It copies the library to `Plugins/` next to the executable, and to what's published. The game is built with the feature `ArePluginsCompiledIntoGame` turned off, so that `Plugin.Load` loads the library and the executable has none of the plugin's code.
 
 The examples and the Planet build with Zero C# on macOS, Linux and Windows, without a GPU and with each system's graphics API. Zero C# can't run the tests, so they run with .NET only.
 
@@ -45,9 +46,9 @@ When you call a new native function, add it to the `.tbd` stand-in, and add a ne
 
 ## Assets
 
-Building a project doesn't cook its assets: you run Assetyard, in `src/cs/tools/Assetyard`, and later DNA Engine's editor will. For each project that has an `Assets/Raw` folder, `build/Assetyard/Assetyard.targets` writes the cooked folder's path to `CookedAssets.txt` in the project's output when it's built. When it's published, it builds Assetyard, cooks for the build's `GpuApi`, and copies what it cooked next to the executable.
+Building a project doesn't cook its assets: you run Assetyard, in `src/cs/production/tools/Assetyard`, and later DNA Engine's editor will. For each project that has an `Assets/Raw` folder, `build/Assetyard/Assetyard.targets` writes the cooked folder's path to `CookedAssets.txt` in the project's output when it's built. When it's published, it builds Assetyard, cooks for the build's `GpuApi`, and copies what it cooked next to the executable.
 
-Tools such as Assetyard are .NET programs that run on the computer that builds, so they don't get the game settings, DNA Framework or Zero C#. Assetyard's `Shaders/Dna.slang` is what every shader includes. See [Assets](../02-making-a-game/09-assets.md) and [Shaders](../02-making-a-game/08-gpu.md#shaders).
+Tools, the projects in `src/cs/production/tools` such as Assetyard, are .NET programs that run on the computer that builds, so they don't get the game settings, DNA Framework or Zero C#. Assetyard's `Shaders/Dna.slang` is what every shader includes. See [Assets](../02-making-a-game/09-assets.md) and [Shaders](../02-making-a-game/08-gpu.md#shaders).
 
 ## CI
 
@@ -58,7 +59,7 @@ CI runs on Windows and Linux for every pull request and every merge to `main`, u
 | Build and test | Everything, built without a GPU (`GpuApi` `None`), so the GPU's tests check all but what's drawn and computed. GitHub's Windows runners have no Vulkan driver. | `dotnet test -p:GpuApi=None` |
 | Vulkan | On Linux, the framework's tests on Mesa's Vulkan, which draws on the CPU, and the Triangle published with Vulkan and played. It downloads a pinned `slangc` with `.github/scripts/install-slang.sh`. | `dotnet test --project tests/Dna.Framework.Tests -p:GpuApi=Vulkan`, with the [Vulkan SDK](../02-making-a-game/08-gpu.md#where-it-runs) |
 | Play test | Every example and the Planet, built without a GPU, play 600 frames without a window, record their input and replay it. | The scripts [below](#on-a-mac) |
-| Zero C# | The same play test, built with Zero C#. Then the Planet, published, replays what its .NET build recorded. | The Zero C# part [below](#on-a-mac) |
+| Zero C# | The same play test, built with Zero C#. Then the Planet, published, replays what its .NET build recorded. Both times, the Planet loads the in-game editor's library. | The Zero C# part [below](#on-a-mac) |
 
 A play test fails if a replay's [state](../02-making-a-game/02-input.md#checking-that-a-replay-plays-the-same) differs from its recording's, if the game doesn't end with exit code 0, or if it logs a warning, an error or memory it never freed. The Planet's replay also fails if Zero C#'s math rounds differently from .NET's.
 
@@ -67,7 +68,7 @@ A play test fails if a replay's [state](../02-making-a-game/02-input.md#checking
 From the repository's root, run everything as in [TEST-1](02-handbook.md#testing), with Metal, which is the default there. Then play and stop each example and the Planet without a GPU, as the Triangle is here. `stop-test.sh` stops a game with Ctrl+C after 3 seconds, and checks that it ends as `play-test.sh` expects:
 
 ```bash
-dotnet run --project src/cs/tools/Assetyard -- cook src/cs --gpu-api None
+dotnet run --project src/cs/production/tools/Assetyard -- cook src/cs --gpu-api None
 dotnet build src/cs/examples/Triangle -c Release -p:GpuApi=None
 .github/scripts/play-test.sh Triangle dotnet artifacts/bin/Examples.Triangle/release/Examples.Triangle.dll
 .github/scripts/stop-test.sh Triangle dotnet artifacts/bin/Examples.Triangle/release/Examples.Triangle.dll

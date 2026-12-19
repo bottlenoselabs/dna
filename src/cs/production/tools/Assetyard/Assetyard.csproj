@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <AssemblyName>Assetyard</AssemblyName>
+    <RootNamespace>bottlenoselabs.Assetyard</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="Shaders/Dna.slang" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../framework/Dna.Framework/**/*.slang" LinkBase="Dna" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../framework/Dna.Framework/**/*.font.json" LinkBase="Dna" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

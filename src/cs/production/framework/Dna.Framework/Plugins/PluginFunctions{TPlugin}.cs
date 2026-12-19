@@ -1,0 +1,41 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Framework;
+
+internal static class PluginFunctions<TPlugin>
+    where TPlugin : IPlugin
+{
+    public static Result Initialize(ref PluginState plugin)
+    {
+        unsafe
+        {
+            plugin.Shutdown = &Shutdown;
+            plugin.HandleEvent = &HandleEvent;
+            plugin.BeginWindow = &BeginWindow;
+            plugin.EndWindow = &EndWindow;
+        }
+
+        return TPlugin.Initialize();
+    }
+
+    private static void Shutdown()
+    {
+        TPlugin.Shutdown();
+    }
+
+    private static bool HandleEvent(in InputEvent inputEvent)
+    {
+        return TPlugin.HandleEvent(inputEvent);
+    }
+
+    private static bool BeginWindow(ref GameClock clock, in UiWindowOptions options)
+    {
+        return TPlugin.BeginWindow(ref clock, options);
+    }
+
+    private static void EndWindow()
+    {
+        TPlugin.EndWindow();
+    }
+}

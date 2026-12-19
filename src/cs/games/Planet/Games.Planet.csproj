@@ -13,7 +13,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../production/Dna.Editor/Dna.Editor.csproj" />
+    <Plugin Include="../../production/plugins/Dna.Editor/Dna.Editor.csproj" />
   </ItemGroup>
 
   <Import Project="../../build/Game/Sdk.targets" />

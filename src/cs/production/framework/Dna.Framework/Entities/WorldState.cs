@@ -1,0 +1,1313 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Framework;
+
+internal struct WorldState
+{
+    private const int FirstRecordCapacity = 256;
+    private const int FirstTableCapacity = 16;
+    private const int FirstRowCapacity = 16;
+    private const int FirstQueryCapacity = 8;
+
+    public MemoryBlock Header;
+    public WorldState* Previous;
+    public WorldState* Next;
+
+    private MemoryAllocator _allocator;
+    private ArrayDynamic<EntityRecord> _records;
+    private ArrayDynamic<EntityTableState> _tables;
+    private ArrayDynamic<EntityQueryState> _queries;
+    private ArrayDynamic<MemoryBlock> _singletons;
+    private MemoryBlock _describers;
+    private ArrayDynamic<SystemState> _systems;
+    private EntityCommandList _commands;
+    private ArrayDynamic<MemoryBlock> _jobCommands;
+    private ArrayDynamic<EntityCommand> _sources;
+    private bool _isDeferring;
+    private bool _isProgressing;
+    private int _firstFree;
+    private int _count;
+    private int _unfinishedBatchCount;
+
+    public readonly int Count => _count;
+
+    public readonly MemoryAllocator Allocator => _allocator;
+
+    private readonly bool IsDeferring => _isDeferring || EntityJobCommands.World == Self;
+
+    private readonly WorldState* Self => (WorldState*)Header.Address;
+
+    public bool Initialize(
+        MemoryAllocator allocator,
+        in MemoryBlock header)
+    {
+        Header = header;
+        _allocator = allocator;
+        _records = ArrayDynamic.Create<EntityRecord>(_allocator, FirstRecordCapacity);
+        _tables = ArrayDynamic.Create<EntityTableState>(_allocator, FirstTableCapacity);
+        _queries = ArrayDynamic.Create<EntityQueryState>(_allocator, FirstQueryCapacity);
+        _singletons = ArrayDynamic.Create<MemoryBlock>(_allocator);
+        _describers = _allocator.Allocate<EntityTypeFunctions>(World.MaximumComponentCount);
+        if (!_describers.IsEmpty)
+        {
+            EntityTypes.WriteDescribers(_describers.AsSpan<EntityTypeFunctions>());
+        }
+        _systems = ArrayDynamic.Create<SystemState>(_allocator);
+        _commands = default;
+        _jobCommands = ArrayDynamic.Create<MemoryBlock>(_allocator);
+        _sources = ArrayDynamic.Create<EntityCommand>(_allocator);
+        _isDeferring = false;
+        _isProgressing = false;
+        _firstFree = 0;
+        _count = 0;
+        _unfinishedBatchCount = 0;
+        var empty = default(EntityMask);
+        return _records.IsAlive && _tables.IsAlive && _queries.IsAlive && _singletons.IsAlive && !_describers.IsEmpty && _systems.IsAlive && _jobCommands.IsAlive && _sources.IsAlive && _records.Add(default) && GetTable(empty) == 0;
+    }
+
+    public void Destroy()
+    {
+        if (Volatile.Read(ref _unfinishedBatchCount) != 0)
+        {
+            Checks.Fail("A world was destroyed while a job ran on its entities: wait for the job first."u8);
+        }
+
+        if (_systems.IsAlive)
+        {
+            foreach (ref readonly var system in _systems.AsSpan())
+            {
+                unsafe
+                {
+                    system.Destroy((nint)system.Data.Address);
+                }
+
+                _allocator.Free(system.Data);
+            }
+        }
+
+        _systems.Destroy();
+        _systems = default;
+        _commands.Free(_allocator);
+        if (_jobCommands.IsAlive)
+        {
+            FreeJobCommands();
+        }
+
+        _jobCommands.Destroy();
+        _jobCommands = default;
+        _sources.Destroy();
+        _sources = default;
+        _isDeferring = false;
+        _isProgressing = false;
+        if (_tables.IsAlive)
+        {
+            foreach (ref readonly var table in _tables.AsSpan())
+            {
+                FreeTable(table);
+            }
+        }
+
+        if (_queries.IsAlive)
+        {
+            foreach (ref readonly var query in _queries.AsSpan())
+            {
+                query.Tables.Destroy();
+            }
+        }
+
+        if (_singletons.IsAlive)
+        {
+            foreach (ref readonly var singleton in _singletons.AsSpan())
+            {
+                _allocator.Free(singleton);
+            }
+        }
+
+        _singletons.Destroy();
+        _allocator.Free(_describers);
+        _queries.Destroy();
+        _tables.Destroy();
+        _records.Destroy();
+        _singletons = default;
+        _describers = default;
+        _queries = default;
+        _tables = default;
+        _records = default;
+        _allocator = default;
+        Header = default;
+        _firstFree = 0;
+        _count = 0;
+        _unfinishedBatchCount = 0;
+    }
+
+    public Entity CreateEntity()
+    {
+        if (!CanChange())
+        {
+            return default;
+        }
+
+        Entity entity;
+        if (_firstFree != 0)
+        {
+            entity = new Entity(Self, _firstFree, _records[_firstFree].Generation);
+        }
+        else if (_records.Add(default))
+        {
+            entity = new Entity(Self, _records.Count - 1, 0);
+        }
+        else
+        {
+            Checks.Fail("There's no memory left for another entity."u8);
+            return default;
+        }
+
+        var row = AddRow(0, entity);
+        if (row < 0)
+        {
+            if (_firstFree == 0)
+            {
+                _records.RemoveAt(_records.Count - 1);
+            }
+
+            return default;
+        }
+
+        ref var record = ref _records[entity.Slot];
+        if (_firstFree == entity.Slot)
+        {
+            _firstFree = record.NextFree;
+        }
+
+        record.Table = 0;
+        record.Row = row;
+        record.NextFree = 0;
+        record.SourceCount = 0;
+        record.IsDying = false;
+        _count++;
+        return entity;
+    }
+
+    public void DestroyEntity(Entity entity)
+    {
+        if (!Contains(entity))
+        {
+            return;
+        }
+
+        if (IsDeferring)
+        {
+            Defer(EntityCommandKind.Destroy, entity, -1, default);
+            return;
+        }
+
+        if (!CanChange() || _records[entity.Slot].IsDying)
+        {
+            return;
+        }
+
+        _records[entity.Slot].IsDying = true;
+        if (_records[entity.Slot].SourceCount > 0)
+        {
+            ReleaseSources(entity);
+        }
+
+        ReleaseTargets(entity);
+        ref var record = ref _records[entity.Slot];
+        var table = record.Table;
+        var row = record.Row;
+        record.IsDying = false;
+        record.SourceCount = 0;
+        record.Generation++;
+        record.Table = 0;
+        record.Row = -1;
+        record.NextFree = _firstFree;
+        _firstFree = entity.Slot;
+        _count--;
+        RemoveRow(table, row);
+    }
+
+    public readonly bool Contains(Entity entity)
+    {
+        if (!entity.IsOf(Self) || entity.Slot <= 0 || entity.Slot >= _records.Count)
+        {
+            return false;
+        }
+
+        ref readonly var record = ref _records[entity.Slot];
+        return record.Row >= 0 && record.Generation == entity.Generation;
+    }
+
+    public void Set<T>(
+        Entity entity,
+        in T value)
+        where T : unmanaged
+    {
+        var index = EntityComponentIndex<T>.Value;
+        if (!EntityComponents.CheckData(index, sizeof(T)) || !CheckAlive(entity))
+        {
+            return;
+        }
+
+        if (!HasIndex(entity, index))
+        {
+            if (IsDeferring)
+            {
+                unsafe
+                {
+                    Defer(EntityCommandKind.Set, entity, index, MemoryMarshal.AsBytes(new ReadOnlySpan<T>(in value)));
+                }
+
+                return;
+            }
+
+            if (!CanChange() || !MoveWith(entity, index))
+            {
+                return;
+            }
+        }
+
+        Get<T>(entity) = value;
+    }
+
+    public void Add<T>(Entity entity)
+        where T : unmanaged
+    {
+        var index = EntityComponentIndex<T>.Value;
+        if (!EntityComponents.CheckTag(index) || !CheckAlive(entity) || HasIndex(entity, index))
+        {
+            return;
+        }
+
+        if (IsDeferring)
+        {
+            Defer(EntityCommandKind.Add, entity, index, default);
+            return;
+        }
+
+        if (CanChange())
+        {
+            _ = MoveWith(entity, index);
+        }
+    }
+
+    public void Remove<T>(Entity entity)
+        where T : unmanaged
+    {
+        var index = EntityComponentIndex<T>.Value;
+        if (!HasIndex(entity, index))
+        {
+            return;
+        }
+
+        if (IsDeferring)
+        {
+            Defer(EntityCommandKind.Remove, entity, index, default);
+            return;
+        }
+
+        if (CanChange())
+        {
+            _ = MoveWithout(entity, index);
+        }
+    }
+
+    public readonly bool Has<T>(Entity entity)
+        where T : unmanaged
+    {
+        return HasIndex(entity, EntityComponentIndex<T>.Value);
+    }
+
+    public ref T Get<T>(Entity entity)
+        where T : unmanaged
+    {
+        var index = EntityComponentIndex<T>.Value;
+        if (!HasIndex(entity, index) || EntityComponents.GetSize(index) == 0 || EntityComponents.IsRelationship(index))
+        {
+            Checks.Fail("An entity was asked for a component that it doesn't have, or the entity was destroyed."u8);
+            return ref Unsafe.NullRef<T>();
+        }
+
+        ref readonly var record = ref _records[entity.Slot];
+        return ref GetColumn<T>(ref _tables[record.Table], index)[record.Row];
+    }
+
+    public void AddRelationship<T>(
+        Entity entity,
+        Entity target)
+        where T : unmanaged
+    {
+        var index = EntityComponentIndex<T>.Value;
+        if (!EntityComponents.CheckRelationship(index) || !CheckAlive(entity))
+        {
+            return;
+        }
+
+        if (!Contains(target) || target == entity)
+        {
+            Checks.Fail("A relationship's target was destroyed, is of another world, or is the entity itself."u8);
+            return;
+        }
+
+        if (IsDeferring)
+        {
+            unsafe
+            {
+                Defer(EntityCommandKind.Set, entity, index, MemoryMarshal.AsBytes(new ReadOnlySpan<Entity>(in target)));
+            }
+
+            return;
+        }
+
+        if (!CanChange() || (!HasIndex(entity, index) && !MoveWith(entity, index)))
+        {
+            return;
+        }
+
+        SetTarget(entity, index, target);
+    }
+
+    public readonly Entity GetTarget<T>(Entity entity)
+        where T : unmanaged
+    {
+        var index = EntityComponentIndex<T>.Value;
+        if (!EntityComponents.IsRelationship(index) || !HasIndex(entity, index))
+        {
+            return default;
+        }
+
+        ref readonly var record = ref _records[entity.Slot];
+        ref readonly var table = ref _tables[record.Table];
+        return ReadColumnBlock(in table, index).AsSpan<Entity>()[record.Row];
+    }
+
+    public void SetSingleton<T>(in T value)
+        where T : unmanaged
+    {
+        var index = EntityComponentIndex<T>.Value;
+        if (!EntityComponents.CheckData(index, sizeof(T)) || !CanChange())
+        {
+            return;
+        }
+
+        while (_singletons.Count <= index)
+        {
+            if (!_singletons.Add(default))
+            {
+                return;
+            }
+        }
+
+        ref var block = ref _singletons[index];
+        if (block.IsEmpty)
+        {
+            block = _allocator.Allocate(Math.Max(sizeof(T), 1));
+            if (block.IsEmpty)
+            {
+                return;
+            }
+        }
+
+        block.GetRef<T>(0) = value;
+    }
+
+    public readonly bool HasSingleton<T>()
+        where T : unmanaged
+    {
+        var index = EntityComponentIndex<T>.Value;
+        return index >= 0 && index < _singletons.Count && !_singletons[index].IsEmpty;
+    }
+
+    public ref T GetSingleton<T>()
+        where T : unmanaged
+    {
+        if (!HasSingleton<T>())
+        {
+            Checks.Fail("A world was asked for a singleton that it doesn't have: set it first."u8);
+            return ref Unsafe.NullRef<T>();
+        }
+
+        return ref _singletons[EntityComponentIndex<T>.Value].GetRef<T>(0);
+    }
+
+    public bool RemoveSingleton<T>()
+        where T : unmanaged
+    {
+        if (!HasSingleton<T>() || !CanChange())
+        {
+            return false;
+        }
+
+        ref var block = ref _singletons[EntityComponentIndex<T>.Value];
+        _allocator.Free(block);
+        block = default;
+        return true;
+    }
+
+    public void AddSystem<T>(
+        in T system,
+        SystemPhase phase)
+        where T : unmanaged, ISystem
+    {
+        if (_isProgressing)
+        {
+            Checks.Fail("A system was added to a world while its systems ran."u8);
+            return;
+        }
+
+        var data = _allocator.Allocate(Math.Max(sizeof(T), 1));
+        if (data.IsEmpty)
+        {
+            return;
+        }
+
+        data.GetRef<T>(0) = system;
+        var systems = _systems.AsSpan();
+        var position = systems.Length;
+        while (position > 0 && systems[position - 1].Phase > phase)
+        {
+            position--;
+        }
+
+        var added = new SystemState
+        {
+            Data = data,
+            Phase = phase,
+            Describer = SystemDescriber<T>.Functions
+        };
+        unsafe
+        {
+            added.Run = &SystemFunctions<T>.Run;
+            added.Destroy = &SystemFunctions<T>.Destroy;
+        }
+
+        if (!_systems.Insert(position, added))
+        {
+            _allocator.Free(data);
+        }
+    }
+
+    public void Progress(World world)
+    {
+        if (_isProgressing)
+        {
+            Checks.Fail("A world's systems were run while they ran."u8);
+            return;
+        }
+
+        _isProgressing = true;
+        for (var index = 0; index < _systems.Count; index++)
+        {
+            ref readonly var system = ref _systems[index];
+            var data = (nint)system.Data.Address;
+            _isDeferring = true;
+            unsafe
+            {
+                var run = system.Run;
+                run(data, world);
+            }
+
+            _isDeferring = false;
+            if (Volatile.Read(ref _unfinishedBatchCount) != 0)
+            {
+                Checks.Fail("A system ended while a job that it scheduled ran on its world's entities: wait for the job in the system."u8);
+                continue;
+            }
+
+            ApplyDeferred();
+        }
+
+        _isProgressing = false;
+    }
+
+    public int FindQuery(
+        int query,
+        int component,
+        bool isExcluded)
+    {
+        if (component < 0 && query >= 0)
+        {
+            return query;
+        }
+
+        var included = query < 0 ? default : _queries[query].Included;
+        var excluded = query < 0 ? default : _queries[query].Excluded;
+        if (component >= 0 && isExcluded)
+        {
+            excluded.Add(component);
+        }
+        else if (component >= 0)
+        {
+            included.Add(component);
+        }
+
+        var queries = _queries.AsSpan();
+        for (var found = 0; found < queries.Length; found++)
+        {
+            if (queries[found].Included.IsSameAs(included) && queries[found].Excluded.IsSameAs(excluded))
+            {
+                return found;
+            }
+        }
+
+        return CreateQuery(included, excluded);
+    }
+
+    public readonly int CountOfQuery(int query)
+    {
+        var count = 0;
+        foreach (var table in _queries[query].Tables.AsSpan())
+        {
+            count += _tables[table].Count;
+        }
+
+        return count;
+    }
+
+    public readonly int FindTableOfQuery(
+        int query,
+        ref int position)
+    {
+        var tables = _queries[query].Tables.AsSpan();
+        for (position++; position < tables.Length; position++)
+        {
+            if (_tables[tables[position]].Count > 0)
+            {
+                return tables[position];
+            }
+        }
+
+        return -1;
+    }
+
+    public Job Schedule<TJob>(
+        in TJob job,
+        EntityQuery query,
+        int batchSize,
+        Job after = default)
+        where TJob : unmanaged, IEntityJob
+    {
+        if (batchSize <= 0 || !Jobs.IsInitialized)
+        {
+            Checks.Fail("A job on entities was scheduled in batches of {0} items, before the jobs were initialized or with batches of no items."u8, batchSize);
+            return default;
+        }
+
+        if (!query.IsOf(Self))
+        {
+            Checks.Fail("A job on entities was scheduled with a query of another world, or one that no world made."u8);
+            return default;
+        }
+
+        var commands = _isDeferring ? CreateJobCommands(query, batchSize) : null;
+        var scheduled = default(Job);
+        var isScheduled = false;
+        foreach (var table in _queries[query.Index].Tables.AsSpan())
+        {
+            var count = _tables[table].Count;
+            if (count == 0)
+            {
+                continue;
+            }
+
+            var batchCount = (count + batchSize - 1) / batchSize;
+            var batch = new EntityJobBatch<TJob>
+            {
+                Job = job,
+                World = Self,
+                Table = table,
+                Commands = commands,
+                BatchSize = batchSize
+            };
+            if (commands != null)
+            {
+                commands += batchCount;
+            }
+
+            _ = Interlocked.Add(ref _unfinishedBatchCount, batchCount);
+            scheduled = Join(scheduled, Jobs.ScheduleBatches(batch, count, batchSize, after));
+            isScheduled = true;
+        }
+
+        return isScheduled ? scheduled : after;
+    }
+
+    internal void FinishBatch()
+    {
+        _ = Interlocked.Decrement(ref _unfinishedBatchCount);
+    }
+
+    internal readonly int SystemCount => _systems.Count;
+
+    internal readonly int TableCount => _tables.Count;
+
+    internal readonly SystemPhase GetSystemPhase(int system)
+    {
+        return _systems[system].Phase;
+    }
+
+    internal readonly ReadOnlySpan<byte> GetSystemName(int system)
+    {
+        return _systems[system].Describer.GetName();
+    }
+
+    internal readonly void DescribeSystem(
+        int system,
+        EntityFields fields)
+    {
+        ref readonly var found = ref _systems[system];
+        found.Describer.Describe((nint)found.Data.Address, fields);
+    }
+
+    internal readonly ReadOnlySpan<byte> GetComponentName(int component)
+    {
+        return component >= 0 && component < World.MaximumComponentCount ? ReadDescriber(component).GetName() : default;
+    }
+
+    internal readonly bool HasSingleton(int component)
+    {
+        return component >= 0 && component < _singletons.Count && !_singletons[component].IsEmpty;
+    }
+
+    internal readonly void DescribeSingleton(
+        int component,
+        EntityFields fields)
+    {
+        if (HasSingleton(component))
+        {
+            ReadDescriber(component).Describe((nint)_singletons[component].Address, fields);
+        }
+    }
+
+    internal readonly bool HasComponentOfTable(
+        int table,
+        int component)
+    {
+        return component >= 0 && component < World.MaximumComponentCount && _tables[table].Mask.Has(component);
+    }
+
+    internal readonly void DescribeComponentOfTable(
+        int table,
+        int component,
+        int row,
+        EntityFields fields)
+    {
+        ref readonly var found = ref _tables[table];
+        if (!HasComponentOfTable(table, component) || !EntityComponents.DataMask.Has(component) || EntityComponents.IsRelationship(component) || row < 0 || row >= found.Count)
+        {
+            return;
+        }
+
+        var address = (nint)ReadColumnBlock(in found, component).Address;
+        ReadDescriber(component).Describe(address + ((nint)row * EntityComponents.GetSize(component)), fields);
+    }
+
+    internal readonly Entity GetTargetOfTable(
+        int table,
+        int component,
+        int row)
+    {
+        ref readonly var found = ref _tables[table];
+        if (!HasComponentOfTable(table, component) || !EntityComponents.IsRelationship(component) || row < 0 || row >= found.Count)
+        {
+            return default;
+        }
+
+        return ReadColumnBlock(in found, component).AsSpan<Entity>()[row];
+    }
+
+    internal readonly int GetColumnCount(int table)
+    {
+        return _tables[table].Mask.CountShared(EntityComponents.DataMask);
+    }
+
+    internal readonly int GetRowCount(int table)
+    {
+        return _tables[table].Count;
+    }
+
+    internal readonly ReadOnlySpan<Entity> GetEntitiesOfTable(int table)
+    {
+        ref readonly var found = ref _tables[table];
+        return found.EntityBlock.AsSpan<Entity>()[..found.Count];
+    }
+
+    internal readonly ReadOnlySpan<Entity> GetTargetsOfTable<T>(int table)
+        where T : unmanaged
+    {
+        var index = EntityComponentIndex<T>.Value;
+        ref readonly var found = ref _tables[table];
+        if (!EntityComponents.IsRelationship(index) || !found.Mask.Has(index))
+        {
+            Checks.Fail("A table of entities was asked for the targets of a relationship that they don't have: add it to the query."u8);
+            return default;
+        }
+
+        return ReadColumnBlock(in found, index).AsSpan<Entity>()[..found.Count];
+    }
+
+    internal Span<T> GetColumnOfTable<T>(int table)
+        where T : unmanaged
+    {
+        var index = EntityComponentIndex<T>.Value;
+        ref var found = ref _tables[table];
+        if (index < 0 || !found.Mask.Has(index) || EntityComponents.GetSize(index) == 0 || EntityComponents.IsRelationship(index))
+        {
+            Checks.Fail("A table of entities was asked for a component that they don't have: add it to the query."u8);
+            return default;
+        }
+
+        return GetColumn<T>(ref found, index);
+    }
+
+    private readonly ref readonly EntityTypeFunctions ReadDescriber(int component)
+    {
+        return ref _describers.GetRef<EntityTypeFunctions>(component);
+    }
+
+    private static Job Join(
+        Job first,
+        Job second)
+    {
+        if (first.IsDone)
+        {
+            return second;
+        }
+
+        return second.IsDone ? first : Jobs.Combine(first, second);
+    }
+
+    private static ref readonly MemoryBlock ReadColumnBlock(
+        in EntityTableState table,
+        int component)
+    {
+        var column = table.Mask.CountSharedBelow(EntityComponents.DataMask, component);
+        return ref table.Columns.GetRef<MemoryBlock>(column);
+    }
+
+    private static ref MemoryBlock GetColumnBlock(
+        ref EntityTableState table,
+        int component)
+    {
+        var column = table.Mask.CountSharedBelow(EntityComponents.DataMask, component);
+        return ref table.Columns.GetRef<MemoryBlock>(column);
+    }
+
+    private static Span<T> GetColumn<T>(
+        ref EntityTableState table,
+        int component)
+        where T : unmanaged
+    {
+        return GetColumnBlock(ref table, component).AsSpan<T>()[..table.Count];
+    }
+
+    private readonly bool CheckAlive(Entity entity)
+    {
+        if (!Contains(entity))
+        {
+            Checks.Fail("An entity that was destroyed, or is of another world, was given a component or tag."u8);
+            return false;
+        }
+
+        return true;
+    }
+
+    private bool CanChange()
+    {
+        if (Volatile.Read(ref _unfinishedBatchCount) != 0)
+        {
+            Checks.Fail("Entities were made, destroyed, or given or lost components while a job ran on their world: wait for the job first."u8);
+            return false;
+        }
+
+        return true;
+    }
+
+    private readonly bool HasIndex(
+        Entity entity,
+        int index)
+    {
+        return index >= 0 && Contains(entity) && _tables[_records[entity.Slot].Table].Mask.Has(index);
+    }
+
+    private void Defer(
+        EntityCommandKind kind,
+        Entity entity,
+        int component,
+        ReadOnlySpan<byte> value)
+    {
+        var command = new EntityCommand
+        {
+            Entity = entity,
+            Kind = kind,
+            Component = component,
+            Size = value.Length
+        };
+        if (EntityJobCommands.World != Self)
+        {
+            _ = _commands.Write(_allocator, command, value);
+            return;
+        }
+
+        var commands = EntityJobCommands.Commands;
+        if (commands == null)
+        {
+            Checks.Fail("Entities were changed from a job that no system scheduled: only the jobs of a system can change entities, and its changes are made after it ends."u8);
+            return;
+        }
+
+        unsafe
+        {
+            _ = commands->Write(_allocator, command, value);
+        }
+    }
+
+    private EntityCommandList* CreateJobCommands(
+        EntityQuery query,
+        int batchSize)
+    {
+        var batchCount = 0;
+        foreach (var table in _queries[query.Index].Tables.AsSpan())
+        {
+            batchCount += (_tables[table].Count + batchSize - 1) / batchSize;
+        }
+
+        if (batchCount == 0)
+        {
+            return null;
+        }
+
+        var block = _allocator.Allocate<EntityCommandList>(batchCount);
+        if (block.IsEmpty)
+        {
+            return null;
+        }
+
+        block.Bytes.Clear();
+        if (!_jobCommands.Add(block))
+        {
+            _allocator.Free(block);
+            return null;
+        }
+
+        return (EntityCommandList*)block.Address;
+    }
+
+    private void ApplyDeferred()
+    {
+        Apply(ref _commands);
+        _commands.Length = 0;
+        foreach (ref readonly var block in _jobCommands.AsSpan())
+        {
+            foreach (ref var commands in block.AsSpan<EntityCommandList>())
+            {
+                Apply(ref commands);
+            }
+        }
+
+        FreeJobCommands();
+    }
+
+    private void Apply(ref EntityCommandList commands)
+    {
+        var offset = 0;
+        while (offset < commands.Length)
+        {
+            offset = commands.Read(offset, out var command, out var value);
+            if (!Contains(command.Entity) || !CanChange())
+            {
+                continue;
+            }
+
+            var has = command.Component >= 0 && HasIndex(command.Entity, command.Component);
+            switch (command.Kind)
+            {
+                case EntityCommandKind.Set:
+                    SetBytes(command.Entity, command.Component, value);
+                    break;
+                case EntityCommandKind.Add when !has:
+                    _ = MoveWith(command.Entity, command.Component);
+                    break;
+                case EntityCommandKind.Remove when has:
+                    _ = MoveWithout(command.Entity, command.Component);
+                    break;
+                case EntityCommandKind.Destroy:
+                    DestroyEntity(command.Entity);
+                    break;
+                default:
+                    break;
+            }
+        }
+    }
+
+    private void FreeJobCommands()
+    {
+        foreach (ref readonly var block in _jobCommands.AsSpan())
+        {
+            foreach (ref var commands in block.AsSpan<EntityCommandList>())
+            {
+                commands.Free(_allocator);
+            }
+
+            _allocator.Free(block);
+        }
+
+        _jobCommands.Clear();
+    }
+
+    private void SetBytes(
+        Entity entity,
+        int component,
+        ReadOnlySpan<byte> value)
+    {
+        if (EntityComponents.IsRelationship(component))
+        {
+            Entity target;
+            unsafe
+            {
+                target = MemoryMarshal.Read<Entity>(value);
+            }
+
+            if (Contains(target) && (HasIndex(entity, component) || MoveWith(entity, component)))
+            {
+                SetTarget(entity, component, target);
+            }
+
+            return;
+        }
+
+        if (!HasIndex(entity, component) && !MoveWith(entity, component))
+        {
+            return;
+        }
+
+        ref readonly var record = ref _records[entity.Slot];
+        var column = GetColumnBlock(ref _tables[record.Table], component).Bytes;
+        value.CopyTo(column.Slice(record.Row * value.Length, value.Length));
+    }
+
+    private int CreateQuery(
+        in EntityMask included,
+        in EntityMask excluded)
+    {
+        var query = new EntityQueryState
+        {
+            Included = included,
+            Excluded = excluded,
+            Tables = ArrayDynamic.Create<int>(_allocator, FirstTableCapacity)
+        };
+        if (!query.Tables.IsAlive || !_queries.Add(query))
+        {
+            query.Tables.Destroy();
+            return -1;
+        }
+
+        var index = _queries.Count - 1;
+        ref var created = ref _queries[index];
+        var tables = _tables.AsSpan();
+        for (var table = 0; table < tables.Length; table++)
+        {
+            if (created.Matches(tables[table].Mask))
+            {
+                _ = created.Tables.Add(table);
+            }
+        }
+
+        return index;
+    }
+
+    private int GetTable(in EntityMask mask)
+    {
+        var tables = _tables.AsSpan();
+        for (var table = 0; table < tables.Length; table++)
+        {
+            if (tables[table].Mask.IsSameAs(mask))
+            {
+                return table;
+            }
+        }
+
+        var columns = _allocator.Allocate<MemoryBlock>(Math.Max(mask.CountShared(EntityComponents.DataMask), 1));
+        if (columns.IsEmpty)
+        {
+            return -1;
+        }
+
+        columns.Bytes.Clear();
+        var added = new EntityTableState
+        {
+            Mask = mask,
+            Columns = columns
+        };
+        if (!_tables.Add(added))
+        {
+            _allocator.Free(columns);
+            return -1;
+        }
+
+        var index = _tables.Count - 1;
+        foreach (ref var query in _queries.AsSpan())
+        {
+            if (query.Matches(mask))
+            {
+                _ = query.Tables.Add(index);
+            }
+        }
+
+        return index;
+    }
+
+    private int AddRow(
+        int table,
+        Entity entity)
+    {
+        ref var found = ref _tables[table];
+        if (found.Count == found.Capacity && !Grow(ref found))
+        {
+            Checks.Fail("There's no memory left for another entity with these components."u8);
+            return -1;
+        }
+
+        var row = found.Count;
+        found.EntityBlock.AsSpan<Entity>()[row] = entity;
+        found.Count++;
+        return row;
+    }
+
+    private bool Grow(ref EntityTableState table)
+    {
+        var capacity = Math.Max(FirstRowCapacity, table.Capacity * 2);
+        var entityBlock = _allocator.Reallocate(table.EntityBlock, capacity * sizeof(Entity));
+        if (entityBlock.IsEmpty)
+        {
+            return false;
+        }
+
+        table.EntityBlock = entityBlock;
+        var columns = table.Columns.AsSpan<MemoryBlock>();
+        ref readonly var dataMask = ref EntityComponents.DataMask;
+        var column = 0;
+        for (var component = table.Mask.FindShared(dataMask, 0); component >= 0; component = table.Mask.FindShared(dataMask, component + 1))
+        {
+            var grown = _allocator.Reallocate(columns[column], capacity * EntityComponents.GetSize(component));
+            if (grown.IsEmpty)
+            {
+                return false;
+            }
+
+            columns[column] = grown;
+            column++;
+        }
+
+        table.Capacity = capacity;
+        return true;
+    }
+
+    private void RemoveRow(
+        int table,
+        int row)
+    {
+        ref var found = ref _tables[table];
+        var last = found.Count - 1;
+        if (row != last)
+        {
+            var entities = found.EntityBlock.AsSpan<Entity>();
+            var moved = entities[last];
+            entities[row] = moved;
+            _records[moved.Slot].Row = row;
+            var columns = found.Columns.AsSpan<MemoryBlock>();
+            ref readonly var dataMask = ref EntityComponents.DataMask;
+            var column = 0;
+            for (var component = found.Mask.FindShared(dataMask, 0); component >= 0; component = found.Mask.FindShared(dataMask, component + 1))
+            {
+                var size = EntityComponents.GetSize(component);
+                var bytes = columns[column].Bytes;
+                bytes.Slice(last * size, size).CopyTo(bytes.Slice(row * size, size));
+                column++;
+            }
+        }
+
+        found.Count = last;
+    }
+
+    private bool MoveWith(
+        Entity entity,
+        int component)
+    {
+        var mask = _tables[_records[entity.Slot].Table].Mask;
+        mask.Add(component);
+        return Move(entity, mask);
+    }
+
+    private bool MoveWithout(
+        Entity entity,
+        int component)
+    {
+        if (EntityComponents.IsRelationship(component))
+        {
+            ReleaseTarget(entity, component);
+        }
+
+        var mask = _tables[_records[entity.Slot].Table].Mask;
+        mask.Remove(component);
+        return Move(entity, mask);
+    }
+
+    private bool Move(
+        Entity entity,
+        in EntityMask mask)
+    {
+        var to = GetTable(mask);
+        if (to < 0)
+        {
+            return false;
+        }
+
+        var from = _records[entity.Slot].Table;
+        var fromRow = _records[entity.Slot].Row;
+        var toRow = AddRow(to, entity);
+        if (toRow < 0)
+        {
+            return false;
+        }
+
+        ref var source = ref _tables[from];
+        ref var target = ref _tables[to];
+        ref readonly var dataMask = ref EntityComponents.DataMask;
+        for (var component = source.Mask.FindShared(dataMask, 0); component >= 0; component = source.Mask.FindShared(dataMask, component + 1))
+        {
+            if (!target.Mask.Has(component))
+            {
+                continue;
+            }
+
+            var size = EntityComponents.GetSize(component);
+            var sourceBytes = GetColumnBlock(ref source, component).Bytes;
+            var targetBytes = GetColumnBlock(ref target, component).Bytes;
+            sourceBytes.Slice(fromRow * size, size).CopyTo(targetBytes.Slice(toRow * size, size));
+        }
+
+        ref readonly var relationshipMask = ref EntityComponents.RelationshipMask;
+        for (var component = target.Mask.FindShared(relationshipMask, 0); component >= 0; component = target.Mask.FindShared(relationshipMask, component + 1))
+        {
+            if (!source.Mask.Has(component))
+            {
+                GetColumnBlock(ref target, component).AsSpan<Entity>()[toRow] = default;
+            }
+        }
+
+        RemoveRow(from, fromRow);
+        ref var record = ref _records[entity.Slot];
+        record.Table = to;
+        record.Row = toRow;
+        return true;
+    }
+
+    private void SetTarget(
+        Entity entity,
+        int component,
+        Entity target)
+    {
+        ref readonly var record = ref _records[entity.Slot];
+        ref var slot = ref GetColumnBlock(ref _tables[record.Table], component).AsSpan<Entity>()[record.Row];
+        if (Contains(slot))
+        {
+            _records[slot.Slot].SourceCount--;
+        }
+
+        slot = target;
+        _records[target.Slot].SourceCount++;
+    }
+
+    private void ReleaseTarget(
+        Entity entity,
+        int component)
+    {
+        ref readonly var record = ref _records[entity.Slot];
+        ref var slot = ref GetColumnBlock(ref _tables[record.Table], component).AsSpan<Entity>()[record.Row];
+        if (Contains(slot))
+        {
+            _records[slot.Slot].SourceCount--;
+        }
+
+        slot = default;
+    }
+
+    private void ReleaseTargets(Entity entity)
+    {
+        var mask = _tables[_records[entity.Slot].Table].Mask;
+        ref readonly var relationshipMask = ref EntityComponents.RelationshipMask;
+        for (var component = mask.FindShared(relationshipMask, 0); component >= 0; component = mask.FindShared(relationshipMask, component + 1))
+        {
+            ReleaseTarget(entity, component);
+        }
+    }
+
+    private void ReleaseSources(Entity target)
+    {
+        var first = _sources.Count;
+        ref readonly var relationshipMask = ref EntityComponents.RelationshipMask;
+        for (var table = 0; table < _tables.Count; table++)
+        {
+            ref var found = ref _tables[table];
+            for (var component = found.Mask.FindShared(relationshipMask, 0); component >= 0; component = found.Mask.FindShared(relationshipMask, component + 1))
+            {
+                ReadOnlySpan<Entity> targets = GetColumnBlock(ref found, component).AsSpan<Entity>()[..found.Count];
+                ReadOnlySpan<Entity> entities = found.EntityBlock.AsSpan<Entity>()[..found.Count];
+                for (var row = 0; row < targets.Length; row++)
+                {
+                    if (targets[row] == target && !_records[entities[row].Slot].IsDying)
+                    {
+                        var source = new EntityCommand
+                        {
+                            Entity = entities[row],
+                            Component = component
+                        };
+                        _ = _sources.Add(source);
+                    }
+                }
+            }
+        }
+
+        var childOf = EntityComponentIndex<ChildOf>.Value;
+        var last = _sources.Count;
+        for (var index = first; index < last; index++)
+        {
+            var source = _sources[index].Entity;
+            var component = _sources[index].Component;
+            if (!HasIndex(source, component))
+            {
+                continue;
+            }
+
+            if (component == childOf)
+            {
+                DestroyEntity(source);
+            }
+            else
+            {
+                _ = MoveWithout(source, component);
+            }
+        }
+
+        while (_sources.Count > first)
+        {
+            _sources.RemoveAt(_sources.Count - 1);
+        }
+    }
+
+    private readonly void FreeTable(in EntityTableState table)
+    {
+        if (!table.Columns.IsEmpty)
+        {
+            foreach (ref readonly var column in table.Columns.AsSpan<MemoryBlock>())
+            {
+                _allocator.Free(column);
+            }
+        }
+
+        _allocator.Free(table.EntityBlock);
+        _allocator.Free(table.Columns);
+    }
+}

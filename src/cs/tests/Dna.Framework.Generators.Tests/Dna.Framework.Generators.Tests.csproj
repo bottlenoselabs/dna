@@ -10,8 +10,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../production/Dna.Framework.Generators/Dna.Framework.Generators.csproj" />
-    <ProjectReference Include="../../production/Dna.Framework/Dna.Framework.csproj" />
+    <ProjectReference Include="../../production/framework/Dna.Framework.Generators/Dna.Framework.Generators.csproj" />
+    <ProjectReference Include="../../production/framework/Dna.Framework/Dna.Framework.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,0 +1,186 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+using System.Text;
+
+namespace bottlenoselabs.Dna.Framework.Tests;
+
+[Collection(nameof(MemoryTests))]
+public sealed unsafe class PluginTests
+{
+    public PluginTests()
+    {
+        CountedPlugin.Reset();
+    }
+
+    [Fact]
+    public void APluginIsInitializedWhenItsLoaded()
+    {
+        var loaded = Plugin.Load<CountedPlugin>();
+        var plugin = loaded.Value;
+        var isAlive = plugin.IsAlive;
+        plugin.Destroy();
+
+        Assert.False(loaded.IsError);
+        Assert.True(isAlive);
+        Assert.Equal(1, CountedPlugin.InitializeCount);
+    }
+
+    [Fact]
+    public void APluginGetsTheGamesEventsItsClockAndWhereItsWindowOpens()
+    {
+        var plugin = Plugin.Load<CountedPlugin>().Value;
+        var clock = new GameClock(60);
+        var f1 = new InputEvent
+        {
+            Type = InputEventType.KeyDown,
+            Key = Key.F1
+        };
+        var escape = new InputEvent
+        {
+            Type = InputEventType.KeyDown,
+            Key = Key.Escape
+        };
+        var options = new UiWindowOptions
+        {
+            Position = new Vector2(16, 16)
+        };
+
+        var isF1Handled = plugin.HandleEvent(f1);
+        var isEscapeHandled = plugin.HandleEvent(escape);
+        var hasWindow = plugin.BeginWindow(ref clock, options);
+        var hasWindowWithoutAPosition = plugin.BeginWindow(ref clock, default);
+        plugin.EndWindow();
+        plugin.Destroy();
+
+        Assert.True(isF1Handled);
+        Assert.False(isEscapeHandled);
+        Assert.Equal(2, CountedPlugin.EventCount);
+        Assert.True(hasWindow);
+        Assert.False(hasWindowWithoutAPosition);
+        Assert.True(clock.IsPaused);
+        Assert.Equal(1, CountedPlugin.EndWindowCount);
+    }
+
+    [Fact]
+    public void DestroyShutsThePluginDownOnceAndFreesItsMemory()
+    {
+        UseTheMemoryOnThisThread();
+        var allocatedBefore = Memory.Allocator.AllocatedBytes;
+        var plugin = Plugin.Load<CountedPlugin>().Value;
+
+        plugin.Destroy();
+        plugin.Destroy();
+
+        Assert.False(plugin.IsAlive);
+        Assert.Equal(1, CountedPlugin.ShutdownCount);
+        Assert.Equal(allocatedBefore, Memory.Allocator.AllocatedBytes);
+    }
+
+    [Fact]
+    public void ADefaultPluginDoesNothing()
+    {
+        var plugin = default(Plugin);
+        var clock = new GameClock(60);
+
+        var isHandled = plugin.HandleEvent(default);
+        var hasWindow = plugin.BeginWindow(ref clock, default);
+        plugin.EndWindow();
+        plugin.Destroy();
+
+        Assert.False(plugin.IsAlive);
+        Assert.False(isHandled);
+        Assert.False(hasWindow);
+        Assert.False(clock.IsPaused);
+    }
+
+    [Fact]
+    public void APluginThatCantStartGivesItsErrorAndKeepsNoMemory()
+    {
+        UseTheMemoryOnThisThread();
+        var allocatedBefore = Memory.Allocator.AllocatedBytes;
+
+        var loaded = Plugin.Load<FailingPlugin>();
+
+        Assert.Equal(ErrorCode.NotSupported, loaded.Error.Code);
+        Assert.Equal(allocatedBefore, Memory.Allocator.AllocatedBytes);
+    }
+
+    [Fact]
+    public void ALibraryThatAttachesStartsItsPluginInTheGamesMemory()
+    {
+        var plugin = default(PluginState);
+        var load = CreateLoad(&plugin);
+
+        new PluginLoad(&load).Attach<CountedPlugin>();
+        new PluginLoad(&load).Attach<CountedPlugin>();
+        var isF1Handled = plugin.HandleEvent(new InputEvent { Key = Key.F1 });
+        plugin.Shutdown();
+
+        Assert.True(load.IsAttached);
+        Assert.False(load.Result.IsError);
+        Assert.True(isF1Handled);
+        Assert.Equal(1, CountedPlugin.InitializeCount);
+        Assert.Equal(1, CountedPlugin.ShutdownCount);
+    }
+
+    [Fact]
+    public void ALibraryBuiltWithAnotherFrameworkDoesntStart()
+    {
+        var plugin = default(PluginState);
+        var load = CreateLoad(&plugin);
+        load.PluginRegistrySizeBytes++;
+
+        new PluginLoad(&load).Attach<CountedPlugin>();
+        default(PluginLoad).Attach<CountedPlugin>();
+
+        Assert.True(load.IsAttached);
+        Assert.Equal(ErrorCode.WrongVersion, load.Result.Error.Code);
+        Assert.Equal(0, CountedPlugin.InitializeCount);
+        Assert.True(plugin.BeginWindow == null);
+    }
+
+    [Fact]
+    public void ALibraryThatIsntInTheGamesFolderGivesAnError()
+    {
+        var plugin = default(PluginState);
+
+        var missing = PluginLibrary.Load("PluginTests.Missing"u8, ref plugin);
+        var unnamed = PluginLibrary.Load(default, ref plugin);
+
+        Assert.Equal(ErrorCode.NativeLibraryMissing, missing.Error.Code);
+        Assert.Contains("Plugins/PluginTests.Missing", Utf8Strings.ToString(missing.Error), StringComparison.Ordinal);
+        Assert.Equal(ErrorCode.OutOfRange, unnamed.Error.Code);
+    }
+
+    [Fact]
+    public void TheEntryPointHasOneName()
+    {
+        Assert.Equal(Plugin.EntryPoint, Encoding.UTF8.GetString(Plugin.EntryPointName));
+    }
+
+    [Fact]
+    public void OnlyZeroCSharpBuildsAGameWithoutItsPlugins()
+    {
+        var targets = System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "ZeroCSharp.targets"));
+
+        Assert.True(Plugin.AreCompiledIntoGame);
+        Assert.Contains($"--feature {Plugin.AreCompiledIntoGameSwitch}=false", targets, StringComparison.Ordinal);
+    }
+
+    private static void UseTheMemoryOnThisThread()
+    {
+        var block = Memory.Allocator.Allocate<byte>(1);
+        Memory.Allocator.Free(block);
+    }
+
+    private static PluginLoadState CreateLoad(PluginState* plugin)
+    {
+        var load = default(PluginLoadState);
+        load.PluginRegistry = Memory.PluginRegistryAddress;
+        load.PluginRegistrySizeBytes = sizeof(MemoryPluginRegistry);
+        load.PluginStateSizeBytes = sizeof(PluginState);
+        load.Plugin = plugin;
+        return load;
+    }
+}

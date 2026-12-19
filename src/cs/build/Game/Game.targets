@@ -6,7 +6,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="$(_DnaBuildDirectoryPath)/../production/Dna.Framework/Dna.Framework.csproj" />
+    <ProjectReference Include="$(_DnaBuildDirectoryPath)/../production/framework/Dna.Framework/Dna.Framework.csproj" />
+    <ProjectReference Include="@(Plugin)" />
   </ItemGroup>
 
   <ItemGroup Condition=" '$(IsEnabledRuntimeMarshalling)' != 'true' ">

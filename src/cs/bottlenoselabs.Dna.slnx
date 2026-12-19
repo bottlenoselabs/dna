@@ -11,15 +11,18 @@
   <Folder Name="/games/">
     <Project Path="games/Planet/Games.Planet.csproj" />
   </Folder>
-  <Folder Name="/production/">
-    <Project Path="production/Dna.Analyzers/Dna.Analyzers.csproj" />
-    <Project Path="production/Dna.Analyzers.CodeFixes/Dna.Analyzers.CodeFixes.csproj" />
-    <Project Path="production/Dna.Editor/Dna.Editor.csproj" />
-    <Project Path="production/Dna.Framework/Dna.Framework.csproj" />
-    <Project Path="production/Dna.Framework.Generators/Dna.Framework.Generators.csproj" />
+  <Folder Name="/production/" />
+  <Folder Name="/production/framework/">
+    <Project Path="production/framework/Dna.Analyzers/Dna.Analyzers.csproj" />
+    <Project Path="production/framework/Dna.Analyzers.CodeFixes/Dna.Analyzers.CodeFixes.csproj" />
+    <Project Path="production/framework/Dna.Framework/Dna.Framework.csproj" />
+    <Project Path="production/framework/Dna.Framework.Generators/Dna.Framework.Generators.csproj" />
   </Folder>
-  <Folder Name="/tools/">
-    <Project Path="tools/Assetyard/Assetyard.csproj" />
+  <Folder Name="/production/plugins/">
+    <Project Path="production/plugins/Dna.Editor/Dna.Editor.csproj" />
+  </Folder>
+  <Folder Name="/production/tools/">
+    <Project Path="production/tools/Assetyard/Assetyard.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Dna.Analyzers.Tests/Dna.Analyzers.Tests.csproj" />

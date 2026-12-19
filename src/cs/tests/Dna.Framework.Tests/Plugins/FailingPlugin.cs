@@ -1,0 +1,32 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Framework.Tests;
+
+internal struct FailingPlugin : IPlugin
+{
+    public static ReadOnlySpan<byte> LibraryName => "FailingPlugin"u8;
+
+    public static Result Initialize()
+    {
+        return new Error(ErrorCode.NotSupported, "This plugin never starts."u8);
+    }
+
+    public static void Shutdown()
+    {
+    }
+
+    public static bool HandleEvent(in InputEvent inputEvent)
+    {
+        return false;
+    }
+
+    public static bool BeginWindow(ref GameClock clock, in UiWindowOptions options)
+    {
+        return false;
+    }
+
+    public static void EndWindow()
+    {
+    }
+}

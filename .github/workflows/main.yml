@@ -46,7 +46,7 @@ jobs:
         run: echo "GpuApi=None" >> "$GITHUB_ENV"
 
       - name: "Cook the assets without a GPU"
-        run: dotnet run --project ./src/cs/tools/Assetyard --configuration Release -- cook ./src/cs --gpu-api None
+        run: dotnet run --project ./src/cs/production/tools/Assetyard --configuration Release -- cook ./src/cs --gpu-api None
 
       - name: "Build"
         run: dotnet build ./src/cs --nologo --verbosity minimal --configuration Release
@@ -80,7 +80,7 @@ jobs:
           sudo apt-get install --yes --no-install-recommends libvulkan1 mesa-vulkan-drivers
 
       - name: "Cook the assets with Vulkan"
-        run: dotnet run --project ./src/cs/tools/Assetyard --configuration Release -- cook ./src/cs --gpu-api Vulkan
+        run: dotnet run --project ./src/cs/production/tools/Assetyard --configuration Release -- cook ./src/cs --gpu-api Vulkan
 
       - name: "Build with Vulkan"
         run: CI=true dotnet build ./src/cs --nologo --verbosity minimal -p:GpuApi=Vulkan
@@ -119,7 +119,7 @@ jobs:
           global-json-file: "global.json"
 
       - name: "Cook the assets without a GPU"
-        run: dotnet run --project ./src/cs/tools/Assetyard --configuration Release -- cook ./src/cs --gpu-api None
+        run: dotnet run --project ./src/cs/production/tools/Assetyard --configuration Release -- cook ./src/cs --gpu-api None
 
       - name: "Build the games without a GPU"
         run: |
@@ -158,7 +158,7 @@ jobs:
           global-json-file: "global.json"
 
       - name: "Cook the assets without a GPU"
-        run: dotnet run --project ./src/cs/tools/Assetyard --configuration Release -- cook ./src/cs --gpu-api None
+        run: dotnet run --project ./src/cs/production/tools/Assetyard --configuration Release -- cook ./src/cs --gpu-api None
 
       - name: "Build the games with Zero C# without a GPU"
         run: |

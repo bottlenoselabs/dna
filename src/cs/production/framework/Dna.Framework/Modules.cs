@@ -1,0 +1,87 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Framework;
+
+[PublicAPI]
+public static class Modules
+{
+    public static bool IsInitialized { get; private set; }
+
+    public static Result Initialize(scoped in ModulesOptions options)
+    {
+        if (IsInitialized)
+        {
+            Checks.Fail("The modules are already initialized: shut them down before initializing them again."u8);
+            return Result.Success;
+        }
+
+        if (Memory.IsInitialized || Jobs.IsInitialized || Input.IsInitialized || Display.IsInitialized || GpuDevice.IsInitialized)
+        {
+            return new Error(ErrorCode.NotSupported, "The modules are initialized together, the memory, the jobs, the input, the display and the GPU, and one of them already is."u8);
+        }
+
+        IsInitialized = true;
+        var result = Start(options);
+        if (result.IsError)
+        {
+            Shutdown();
+            return result.Error;
+        }
+
+        return Result.Success;
+    }
+
+    public static void Shutdown()
+    {
+        if (!IsInitialized)
+        {
+            return;
+        }
+
+        Ui.Shutdown();
+        GpuDevice.Shutdown();
+        Display.Shutdown();
+        Input.Shutdown();
+        Jobs.Shutdown();
+        Memory.Shutdown();
+        IsInitialized = false;
+    }
+
+    private static Result Start(scoped in ModulesOptions options)
+    {
+        var result = Memory.Initialize(options.Memory);
+        if (result.IsError)
+        {
+            return result.Error;
+        }
+
+        result = Jobs.Initialize();
+        if (result.IsError)
+        {
+            return result.Error;
+        }
+
+        result = Input.Initialize();
+        if (result.IsError)
+        {
+            return result.Error;
+        }
+
+        if (options.HasWindow)
+        {
+            result = Display.Initialize(options.Window);
+            if (result.IsError)
+            {
+                return result.Error;
+            }
+        }
+
+        var gpuOptions = new GpuOptions
+        {
+            Window = Display.Window,
+            SwapchainFormat = options.SwapchainFormat
+        };
+        return GpuDevice.Initialize(gpuOptions);
+    }
+}

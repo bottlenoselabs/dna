@@ -11,7 +11,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../production/Dna.Framework/Dna.Framework.csproj" />
+    <ProjectReference Include="../../production/framework/Dna.Framework/Dna.Framework.csproj" />
   </ItemGroup>
 
   <ItemGroup>

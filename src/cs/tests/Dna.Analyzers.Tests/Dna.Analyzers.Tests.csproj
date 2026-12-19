@@ -10,9 +10,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../production/Dna.Analyzers/Dna.Analyzers.csproj" />
-    <ProjectReference Include="../../production/Dna.Analyzers.CodeFixes/Dna.Analyzers.CodeFixes.csproj" />
-    <ProjectReference Include="../../production/Dna.Framework/Dna.Framework.csproj" />
+    <ProjectReference Include="../../production/framework/Dna.Analyzers/Dna.Analyzers.csproj" />
+    <ProjectReference Include="../../production/framework/Dna.Analyzers.CodeFixes/Dna.Analyzers.CodeFixes.csproj" />
+    <ProjectReference Include="../../production/framework/Dna.Framework/Dna.Framework.csproj" />
   </ItemGroup>
 
 </Project>

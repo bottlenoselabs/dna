@@ -9,20 +9,21 @@ internal struct PlanetGame : IGame
 
     public static int Run()
     {
-        var editorResult = InGameEditor.Initialize();
+        var editorResult = Plugin.Load<EditorPlugin>();
         if (editorResult.IsError)
         {
             Log.Error("The in-game editor couldn't start: {0}"u8, editorResult.Error);
             return 1;
         }
 
+        var editor = editorResult.Value;
         var planet = Planet.Create(Seed);
         var pictureResult = Picture.Create(planet);
         if (pictureResult.IsError)
         {
             Log.Error("The planet couldn't be drawn: {0}"u8, pictureResult.Error);
             planet.Destroy();
-            InGameEditor.Shutdown();
+            editor.Destroy();
             return 1;
         }
 
@@ -46,11 +47,12 @@ internal struct PlanetGame : IGame
                     Destroy(
                         ref planet,
                         ref numbers,
-                        ref history);
+                        ref history,
+                        ref editor);
                     return 0;
                 }
 
-                if (InGameEditor.HandleEvent(inputEvent) || Ui.HandleEvent(inputEvent))
+                if (editor.HandleEvent(inputEvent) || Ui.HandleEvent(inputEvent))
                 {
                     continue;
                 }
@@ -103,7 +105,7 @@ internal struct PlanetGame : IGame
                     history,
                     screenWidth,
                     ref view);
-                Numbers.ShowEditor(ref clock);
+                Numbers.ShowEditor(editor, ref clock);
                 picture.Draw(
                     frame.Commands,
                     renderTarget,
@@ -120,18 +122,20 @@ internal struct PlanetGame : IGame
         Destroy(
             ref planet,
             ref numbers,
-            ref history);
+            ref history,
+            ref editor);
         return 0;
     }
 
     private static void Destroy(
         ref Planet planet,
         ref Numbers numbers,
-        ref History history)
+        ref History history,
+        ref Plugin editor)
     {
         history.Destroy();
         numbers.Destroy();
         planet.Destroy();
-        InGameEditor.Shutdown();
+        editor.Destroy();
     }
 }

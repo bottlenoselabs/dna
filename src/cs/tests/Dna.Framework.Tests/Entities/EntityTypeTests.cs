@@ -89,6 +89,23 @@ public sealed class EntityTypeTests : IDisposable
     }
 
     [Fact]
+    public void ANumberThatIsNoComponentsShowsNothing()
+    {
+        var target = _world.CreateEntity();
+        _ = _world.CreateEntity().Add<TestFollows>(target);
+        var table = FindTable(EntityComponentIndex<TestFollows>.Value);
+
+        table.DescribeComponent(World.MaximumComponentCount, 0, new EntityFields(_text));
+
+        Assert.False(table.HasComponent(-1));
+        Assert.False(table.HasComponent(World.MaximumComponentCount));
+        Assert.True(table.GetTarget(World.MaximumComponentCount, 0).IsNone);
+        Assert.False(EntityComponents.IsTag(World.MaximumComponentCount));
+        Assert.False(EntityComponents.IsRelationship(World.MaximumComponentCount));
+        Assert.Equal(string.Empty, GetText());
+    }
+
+    [Fact]
     public void ASingletonIsDescribedByItsFields()
     {
         var record = new TestRecord
