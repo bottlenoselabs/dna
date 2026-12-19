@@ -5,7 +5,7 @@ using bottlenoselabs.Dna.Games.Planet;
 
 var gameOptions = new GameOptions
 {
-    Title = "Planet"u8,
+    Title = "earthOS"u8,
     Width = 1280,
     Height = 720
 };

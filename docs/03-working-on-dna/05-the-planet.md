@@ -1,6 +1,6 @@
 # The Planet
 
-The Planet is the game in `src/cs/games/Planet`: a miniature planet whose air, climate, plants and animals keep each other going. It shows what DNA needs next, as the [roadmap](../01-start-here/03-roadmap.md) says, and it's where DNA is measured in a game.
+The Planet is the game in `src/cs/games/Planet`: a miniature planet whose air, climate, plants and animals keep each other going. It shows what DNA needs next, as the [roadmap](../01-start-here/03-roadmap.md) says, and it's where DNA is measured in a game. Players know it as earthOS, its name on the window, the app and [itch.io](https://bottlenoselabs.itch.io/earthos); the code and these docs call it the Planet.
 
 ## Performance goals
 
