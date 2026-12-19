@@ -104,7 +104,7 @@ How people and AI tools work on DNA.
 
 - **BUILD-1. Where things are:**
   - `.github/`: CI, publishing to itch.io, and the templates for issues and pull requests.
-  - `design/ux/`: the design system that the `Ui` and the in-game editor follow: its rules, tokens, components and icons.
+  - `design/ux/`: the design system that the `Ui` and the in-game editor follow: its rules, tokens, components, icons and fonts.
   - `docs/`: what DNA is and how to use it, in the README's order.
   - `src/cs/build/`: the build settings, imported by every project.
   - `src/cs/production/framework/`: DNA Framework, its source generators, and DNA's analyzers.
