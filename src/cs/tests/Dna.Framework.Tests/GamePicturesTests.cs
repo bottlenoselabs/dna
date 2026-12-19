@@ -23,6 +23,7 @@ public sealed class GamePicturesTests : IDisposable
             Directory.Delete(_folder, true);
         }
 
+        Game.IsRunningWhileHidden = false;
         LogMessages.Release();
         TestMemory.InitializeShared();
     }
