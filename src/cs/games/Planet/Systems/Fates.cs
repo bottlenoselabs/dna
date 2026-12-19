@@ -59,22 +59,24 @@ internal struct Fates : ISystem
 
     private void Migrate(World world)
     {
+        ref readonly var surface = ref world.Get<Surface>();
+        var centers = surface.Centers.AsSpan();
         _middles.Clear();
         foreach (var table in _herds)
         {
             foreach (ref readonly var herd in table.GetSpan<Herd>())
             {
-                _ = _middles.Add(Grid.GetCenter(herd.Middle));
+                _ = _middles.Add(centers[herd.Middle]);
             }
         }
 
-        ref readonly var surface = ref world.Get<Surface>();
-        var plants = surface.PlantCarbon;
+        var plants = surface.PlantCarbon.AsSpan();
+        var heights = surface.Heights.AsSpan();
         var best = -1;
         var most = Grazers.CarbonToMigrateTo;
         for (var cell = 0; cell < Grid.CellCount; cell++)
         {
-            if (plants[cell] <= most || surface.Heights[cell] == 0 || IsNearAHerd(Grid.GetCenter(cell)))
+            if (plants[cell] <= most || heights[cell] == 0 || IsNearAHerd(centers[cell]))
             {
                 continue;
             }
@@ -98,7 +100,7 @@ internal struct Fates : ISystem
         for (var index = 0; index < Grazers.MigratingCount; index++)
         {
             var cell = cells[index % cells.Length];
-            if (surface.Heights[cell] == 0)
+            if (heights[cell] == 0)
             {
                 cell = best;
             }
@@ -125,7 +127,7 @@ internal struct Fates : ISystem
     private bool Arrive(World world)
     {
         ref readonly var surface = ref world.Get<Surface>();
-        var plants = surface.PlantCarbon;
+        var plants = surface.PlantCarbon.AsSpan();
         var cover = surface.PlantCover;
         var cellsWithFood = 0;
         for (var cell = 0; cell < Grid.CellCount; cell++)
