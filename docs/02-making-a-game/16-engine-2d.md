@@ -93,7 +93,7 @@ var camera = new Camera2D
 };
 ```
 
-The camera isn't a component: the game passes one to each `Draw`, so it can draw a world more than once, such as for a map in a corner. A `Size` that isn't above zero is a [failed check](07-logging.md#checks).
+The camera isn't a component: the game passes one to `Draw`. A `Size` that isn't above zero is a [failed check](07-logging.md#checks).
 
 ## Drawing
 
@@ -120,6 +120,7 @@ renderer.Destroy();
 ```
 
 - **`Draw`** goes in the game's own render pass, so the game draws what it likes before and after it, such as the [Ui](10-ui.md) on top. It draws every sprite of the world that has a `WorldTransform2D` and isn't hidden.
+- **A renderer draws once a frame.** It writes the sprites into one half of its memory, then the other, for the two frames that the GPU can be drawing, so a second `Draw` in the same frame would write over sprites that the GPU may still be reading. A second view of a world, such as a map drawn to a render texture with a camera of its own, has a `Renderer2D` of its own, and a render pass of its own with that renderer's depth target.
 - **The render pass needs a depth target,** which `GetDepthTarget` gives: a depth texture as large as the render target, that the renderer keeps and makes again when the size changes. A [pipeline](08-gpu.md#depth) without `DepthCompare`, such as the Ui's, draws over the sprites.
 - **`Renderer2DOptions.MaximumSpriteCount`** is the most sprites it draws in a frame, 16,384 unless the game says otherwise, and at most 1,000,000. When a world has more, it leaves out the rest and logs a warning once.
 - **`Renderer2DOptions.Filter`** is `Nearest`, for pictures made of pixels that stay sharp, or `Linear`, to blend them.
