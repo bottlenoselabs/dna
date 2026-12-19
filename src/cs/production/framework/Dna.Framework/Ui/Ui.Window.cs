@@ -334,6 +334,11 @@ public static partial class Ui
             title,
             out _,
             out var isMoving);
+        if (isMoving && !isButtonHovered && state.IsDoublePressed)
+        {
+            window.IsCollapsed = !window.IsCollapsed;
+        }
+
         if (isMoving && !state.IsPressed)
         {
             window.Position += state.MouseMovement;

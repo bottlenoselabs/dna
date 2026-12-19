@@ -103,7 +103,7 @@ public sealed class UiQuadCountTests : IDisposable
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip(MoreThanTheDefault);
         Assert.True(MoreThanTheDefault > Ui.DefaultMaximumQuadCount);
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
 
         AddPixels(MoreThanTheDefault, RedColor);
 
@@ -117,7 +117,7 @@ public sealed class UiQuadCountTests : IDisposable
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip(Few);
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
 
         AddPixels(Few + 50, RedColor);
 
@@ -131,11 +131,11 @@ public sealed class UiQuadCountTests : IDisposable
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip(Few);
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
         AddPixels(Few + 50, RedColor);
         _ = DrawAndRead();
 
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
         AddPixels(Few, WhiteColor);
 
         var pixels = DrawAndRead();
@@ -149,10 +149,10 @@ public sealed class UiQuadCountTests : IDisposable
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip(MoreThanTheDefault);
 
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
         AddPixels(MoreThanTheDefault, RedColor);
         var first = Record(_commandPool, _color);
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
         AddPixels(MoreThanTheDefault, WhiteColor);
         var second = Record(_nextCommandPool, _nextColor);
         Submit(first);
@@ -179,7 +179,7 @@ public sealed class UiQuadCountTests : IDisposable
 
         for (var frame = 0; frame < GpuDevice.FramesInFlight; frame++)
         {
-            Ui.BeginFrame(Size, Size, 1);
+            UiTestFrame.Begin(Size, Size, 1);
             Ui.AddText(Vector2.Zero, FirstCharacters, WhiteColor);
 
             UiTestFont.AssertDrawn(

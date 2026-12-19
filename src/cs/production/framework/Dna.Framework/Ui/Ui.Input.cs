@@ -5,6 +5,9 @@ namespace bottlenoselabs.Dna.Framework;
 
 public static partial class Ui
 {
+    private const long DoubleClickTicks = TimeSpan.TicksPerSecond / 2;
+    private const float DoubleClickDistance = 4;
+
     public static bool HandleEvent(in InputEvent inputEvent)
     {
         ref var state = ref State;
@@ -27,6 +30,7 @@ public static partial class Ui
                 {
                     state.IsMouseDown = true;
                     state.IsPressedSoon = true;
+                    CountPress(ref state);
                 }
 
                 return isOverUi;
@@ -63,6 +67,10 @@ public static partial class Ui
         state.IsReleasedSoon = false;
         state.IsPressed = false;
         state.IsReleased = false;
+        state.Time = TimeSpan.Zero;
+        state.IsFirstOfTwoPressed = false;
+        state.IsDoublePressedSoon = false;
+        state.IsDoublePressed = false;
         state.WheelSoon = 0;
         state.Wheel = 0;
         state.HeldId = 0;
@@ -78,12 +86,25 @@ public static partial class Ui
         state.IsReleased = state.IsReleasedSoon;
         state.IsPressedSoon = false;
         state.IsReleasedSoon = false;
+        state.IsDoublePressed = state.IsDoublePressedSoon;
+        state.IsDoublePressedSoon = false;
         state.Wheel = state.WheelSoon;
         state.WheelSoon = 0;
         if (state.HeldId != 0 && !state.IsMouseDown && !state.IsReleased)
         {
             state.HeldId = 0;
         }
+    }
+
+    private static void CountPress(ref UiState state)
+    {
+        var sinceLastPress = state.Time - state.LastPressTime;
+        var fromLastPress = (state.MousePixels - state.LastPressPixels) / state.Scale;
+        var isSecondOfTwo = state.IsFirstOfTwoPressed && sinceLastPress.Ticks <= DoubleClickTicks && fromLastPress.Length() <= DoubleClickDistance;
+        state.IsDoublePressedSoon |= isSecondOfTwo;
+        state.IsFirstOfTwoPressed = !isSecondOfTwo;
+        state.LastPressTime = state.Time;
+        state.LastPressPixels = state.MousePixels;
     }
 
     private static bool IsHovered(in UiRectangle rectangle)

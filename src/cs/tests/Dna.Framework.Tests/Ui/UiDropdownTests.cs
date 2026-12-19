@@ -672,7 +672,7 @@ public sealed class UiDropdownTests : IDisposable
     public void AnOptionOutsideOfAListIsAProblem()
     {
         InitializeOrSkip();
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
 
         Assert.False(Ui.DropdownOption("One"u8, false));
@@ -685,7 +685,7 @@ public sealed class UiDropdownTests : IDisposable
     public void EndingADropdownThatIsntOpenIsAProblem()
     {
         InitializeOrSkip();
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
         Assert.False(Ui.BeginDropdown("Count"u8, "One"u8));
 
@@ -701,7 +701,7 @@ public sealed class UiDropdownTests : IDisposable
         InitializeOrSkip();
         var current = 0;
         OpenDropdown(ref current);
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
         Assert.True(Ui.BeginDropdown("Count"u8, "One"u8));
 
@@ -718,7 +718,7 @@ public sealed class UiDropdownTests : IDisposable
         InitializeOrSkip();
         var current = 0;
         OpenDropdown(ref current);
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
         Assert.True(Ui.BeginDropdown("Count"u8, "One"u8));
 
@@ -734,7 +734,7 @@ public sealed class UiDropdownTests : IDisposable
     public void BeginningWindowsMoreTimesInAFrameThanTheUiHoldsIsAProblem()
     {
         InitializeOrSkip();
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
 
         for (var i = 0; i < WindowsInAFrame; i++)
         {
@@ -757,7 +757,7 @@ public sealed class UiDropdownTests : IDisposable
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
         var options = new UiWindowOptions { Size = new Vector2(60, 60) };
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, options));
         Ui.EndWindow();
 
@@ -852,7 +852,7 @@ public sealed class UiDropdownTests : IDisposable
 
     private static bool ShowDropdown(ref int current, in UiWindowOptions options)
     {
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, options));
         var isOpen = ShowOptions(ref current, Names);
         Ui.EndWindow();
@@ -861,7 +861,7 @@ public sealed class UiDropdownTests : IDisposable
 
     private static bool ShowManyOptions(ref int current)
     {
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
         var isOpen = ShowOptions(ref current, ManyNames);
         Ui.EndWindow();
@@ -889,7 +889,7 @@ public sealed class UiDropdownTests : IDisposable
 
     private static bool ShowDropdownWithValue(ReadOnlySpan<byte> value)
     {
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
         var isOpen = Ui.BeginDropdown("Count"u8, value);
         if (isOpen)
@@ -903,7 +903,7 @@ public sealed class UiDropdownTests : IDisposable
 
     private static void ShowDropdownWithALongOption(in UiWindowOptions options, byte[] longName)
     {
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, options));
         if (Ui.BeginDropdown("Count"u8, "One"u8))
         {
@@ -917,7 +917,7 @@ public sealed class UiDropdownTests : IDisposable
 
     private static bool ShowDropdownOnALowScreen(ref int current)
     {
-        Ui.BeginFrame(Size, LowScreenHeight, 1);
+        UiTestFrame.Begin(Size, LowScreenHeight, 1);
         Assert.True(Ui.BeginWindow("Test"u8, HighWindowOptions));
         var isOpen = ShowOptions(ref current, Names);
         Ui.EndWindow();
@@ -926,7 +926,7 @@ public sealed class UiDropdownTests : IDisposable
 
     private static void ShowWindowWithoutTheDropdown()
     {
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
         Ui.Text("Hello"u8);
         Ui.EndWindow();
@@ -934,7 +934,7 @@ public sealed class UiDropdownTests : IDisposable
 
     private static bool ShowTwoDropdowns(out bool isSecondOpen, out bool isFirstChosen)
     {
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
         isFirstChosen = false;
         var isFirstOpen = Ui.BeginDropdown("A"u8, "One"u8);
@@ -958,7 +958,7 @@ public sealed class UiDropdownTests : IDisposable
 
     private static bool ShowDropdownOverAWindow(ref int current, out bool isButtonClicked)
     {
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
         var isOpen = ShowOptions(ref current, Names);
         Ui.EndWindow();
@@ -975,7 +975,7 @@ public sealed class UiDropdownTests : IDisposable
 
     private static bool ShowDropdownWithAButtonUnderIt(ref int current)
     {
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
         var isOpen = ShowOptions(ref current, Names);
         _ = Ui.Button("Go"u8);
@@ -985,7 +985,7 @@ public sealed class UiDropdownTests : IDisposable
 
     private static bool ShowDropdownWithAButtonBesideIt(ref int current, out bool isButtonClicked)
     {
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
         var isOpen = ShowOptions(ref current, Names);
         Ui.SameLine();
