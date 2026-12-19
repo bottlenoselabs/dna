@@ -7,6 +7,10 @@ public sealed class CookerTests : IDisposable
 {
     private const string Dot = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M8 8h0" fill="none" stroke="black" stroke-width="2" stroke-linecap="round"/></svg>""";
 
+    private const string Characters = "{\"characters\": \"Ab1\"}";
+
+    private static readonly string DnaFont = Path.Combine(Cooker.DnaAssetsFolder, "Ui", "IBMPlexMono-Regular.ttf");
+
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("assetyard-tests-");
 
     public void Dispose()
@@ -48,6 +52,60 @@ public sealed class CookerTests : IDisposable
     {
         var iconFolder = _folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Raw", "Game.icons")).FullName;
         File.WriteAllText(Path.Combine(iconFolder, "dot.svg"), "Not an icon.");
+
+        Assert.Equal(CommandLine.Failure, Cooker.Cook(CreateOptions()));
+    }
+
+    [Fact]
+    public void AFontCooksIntoOneFileWithItsNameFromItsSettingsAndItsOutlines()
+    {
+        var fontFolder = _folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Raw", "Fonts")).FullName;
+        File.WriteAllText(Path.Combine(fontFolder, "Game.font.json"), Characters);
+        File.Copy(DnaFont, Path.Combine(fontFolder, "Game.ttf"));
+        var cookedFolder = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "None");
+
+        Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
+
+        Assert.Equal(["Game.font"], Directory.EnumerateFiles(Path.Combine(cookedFolder, "Fonts")).Select(Path.GetFileName));
+        Assert.Equal(["IBMPlexMono-Regular.font", "Ui.icons", "Ui.shader"], Directory.EnumerateFiles(Path.Combine(cookedFolder, "Dna", "Ui")).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void AFontIsCookedAgainOnlyAfterItsSettingsOrItsOutlinesChange()
+    {
+        var fontFolder = _folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Raw")).FullName;
+        File.WriteAllText(Path.Combine(fontFolder, "Game.font.json"), Characters);
+        File.Copy(DnaFont, Path.Combine(fontFolder, "Game.ttf"));
+        var cookedPath = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "None", "Game.font");
+        Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
+        var later = DateTime.UtcNow.AddMinutes(1);
+        File.SetLastWriteTimeUtc(cookedPath, later);
+
+        Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
+        Assert.Equal(later, File.GetLastWriteTimeUtc(cookedPath));
+
+        File.SetLastWriteTimeUtc(Path.Combine(fontFolder, "Game.ttf"), later.AddMinutes(1));
+        Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
+        Assert.NotEqual(later, File.GetLastWriteTimeUtc(cookedPath));
+    }
+
+    [Fact]
+    public void AFontWithoutSettingsFailsTheCook()
+    {
+        var fontFolder = _folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Raw")).FullName;
+        File.Copy(DnaFont, Path.Combine(fontFolder, "Game.ttf"));
+
+        Assert.Equal(CommandLine.Failure, Cooker.Cook(CreateOptions()));
+
+        Assert.False(File.Exists(Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "None", "Game.ttf")));
+    }
+
+    [Fact]
+    public void AFontThatCantBeCookedFailsTheCook()
+    {
+        var fontFolder = _folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Raw")).FullName;
+        File.WriteAllText(Path.Combine(fontFolder, "Game.font.json"), Characters);
+        File.WriteAllText(Path.Combine(fontFolder, "Game.ttf"), "Not a font.");
 
         Assert.Equal(CommandLine.Failure, Cooker.Cook(CreateOptions()));
     }

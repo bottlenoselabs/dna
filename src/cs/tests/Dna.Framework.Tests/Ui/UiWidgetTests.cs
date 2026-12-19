@@ -25,6 +25,7 @@ public sealed class UiWidgetTests : IDisposable
     private static readonly Vector2 InsideTheScreenAtItsBottom = new(35, 230);
     private static readonly Vector2 BelowAFittedWindow = new(35, 250);
     private const int BodyTop = 38;
+    private const uint MostlyText = 160;
     private const int ButtonLeft = 22;
     private const int ButtonRight = 49;
     private const int ManyButtons = 20;
@@ -859,6 +860,12 @@ public sealed class UiWidgetTests : IDisposable
         return Vector4.DistanceSquared(color, UiColors.TextMuted) < Vector4.DistanceSquared(color, UiColors.BackgroundRaised);
     }
 
+    private static bool IsText(uint[] pixels, Vector2 position)
+    {
+        var red = pixels[((int)position.Y * Size) + (int)position.X] & 0xFF;
+        return red > MostlyText;
+    }
+
     private static bool IsPlotLine(uint[] pixels, Vector2 position)
     {
         return IsColor(pixels, position, UiColors.Accent);
@@ -871,7 +878,7 @@ public sealed class UiWidgetTests : IDisposable
         {
             for (var x = (int)PlotTopLeft.X; x < (int)PlotTopRight.X; x++)
             {
-                if (IsColor(pixels, new Vector2(x, y), UiColors.Text))
+                if (IsText(pixels, new Vector2(x, y)))
                 {
                     count++;
                 }
@@ -890,7 +897,7 @@ public sealed class UiWidgetTests : IDisposable
         {
             for (var x = left; x < right; x++)
             {
-                if (IsColor(pixels, new Vector2(x, y), UiColors.Text))
+                if (IsText(pixels, new Vector2(x, y)))
                 {
                     return y;
                 }

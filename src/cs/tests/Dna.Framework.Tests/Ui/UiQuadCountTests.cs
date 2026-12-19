@@ -170,13 +170,18 @@ public sealed class UiQuadCountTests : IDisposable
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip(Few);
         Assert.Equal(1, UiFont.GetGlyph(new System.Text.Rune((char)FirstCharacters[0])));
+        var expected = UiTestFont.Read().Draw(
+            Vector2.Zero,
+            FirstCharacters,
+            1,
+            Size);
 
         for (var frame = 0; frame < GpuDevice.FramesInFlight; frame++)
         {
             Ui.BeginFrame(Size, Size, 1);
             Ui.AddText(Vector2.Zero, FirstCharacters, WhiteColor);
 
-            AssertTheFirstCharacters(DrawAndRead());
+            UiTestFont.AssertDrawn(expected, DrawAndRead(), Size);
         }
 
         Assert.Empty(LogMessages.Messages);
@@ -205,31 +210,6 @@ public sealed class UiQuadCountTests : IDisposable
             var expected = i < count ? color : Black;
             Assert.True(expected == pixels[i], $"The pixel {i} is {pixels[i]:X8}, not {expected:X8}.");
         }
-    }
-
-    private static void AssertTheFirstCharacters(uint[] pixels)
-    {
-        for (var i = 0; i < pixels.Length; i++)
-        {
-            var x = i % Size;
-            var y = i / Size;
-            var expected = IsInAFirstCharacter(x, y) ? White : Black;
-            Assert.True(expected == pixels[i], $"The pixel at {x}, {y} is {pixels[i]:X8}, not {expected:X8}.");
-        }
-    }
-
-    private static bool IsInAFirstCharacter(int x, int y)
-    {
-        for (var i = 0; i < FirstCharacters.Length; i++)
-        {
-            var glyph = UiFont.GetGlyph(new System.Text.Rune((char)FirstCharacters[i]));
-            if (UiFont.IsFilled(glyph, x - (i * UiFont.Advance), y))
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private static GpuCommands Record(GpuCommandPool commandPool, GpuTexture color)

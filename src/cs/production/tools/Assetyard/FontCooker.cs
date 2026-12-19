@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
 using System.Buffers.Binary;
+using System.Numerics;
 using System.Text;
 using System.Text.Json;
 
@@ -10,122 +11,270 @@ namespace bottlenoselabs.Assetyard;
 internal static class FontCooker
 {
     public const string CookedExtension = ".font";
-    public const int GlyphWidth = 7;
-    public const int GlyphHeight = 12;
-    public const int WordsPerGlyph = 3;
+    public const int EmSize = 32;
+    public const int DistanceRange = 4;
+    public const int HeaderSize = (5 * sizeof(int)) + (2 * sizeof(float));
+    public const int GlyphSize = sizeof(float) + (6 * sizeof(ushort));
+    public const int BytesPerPixel = 4;
+    public const int LargestSide = 4096;
 
-    private const string RawExtension = ".font.json";
+    private const string SettingsExtension = ".font.json";
+    private const string OutlinesExtension = ".ttf";
+    private const string CharactersName = "characters";
+    private const float Padding = (DistanceRange / 2f) + 0.5f;
 
-    public static bool IsFont(string path)
+    public static bool IsSettings(string path)
     {
-        return path.EndsWith(RawExtension, StringComparison.OrdinalIgnoreCase);
+        return path.EndsWith(SettingsExtension, StringComparison.OrdinalIgnoreCase);
     }
 
-    public static string GetCookedPath(string relativePath)
+    public static bool IsOutlines(string path)
     {
-        return relativePath[..^RawExtension.Length] + CookedExtension;
+        return path.EndsWith(OutlinesExtension, StringComparison.OrdinalIgnoreCase);
     }
 
-    public static bool Cook(
-        string rawPath,
-        string cookedPath)
+    public static string GetCookedPath(string settingsPath)
     {
-        Dictionary<string, int[]>? rows;
-        try
+        return settingsPath[..^SettingsExtension.Length] + CookedExtension;
+    }
+
+    public static string GetOutlinesPath(string settingsPath)
+    {
+        return settingsPath[..^SettingsExtension.Length] + OutlinesExtension;
+    }
+
+    public static string GetSettingsPath(string outlinesPath)
+    {
+        return outlinesPath[..^OutlinesExtension.Length] + SettingsExtension;
+    }
+
+    public static bool IsUpToDate(string settingsPath, string cookedPath)
+    {
+        var outlinesPath = GetOutlinesPath(settingsPath);
+        if (!File.Exists(cookedPath) || !File.Exists(outlinesPath))
         {
-            rows = JsonSerializer.Deserialize<Dictionary<string, int[]>>(File.ReadAllText(rawPath, Encoding.UTF8));
-        }
-        catch (JsonException exception)
-        {
-            Console.Error.WriteLine($"assetyard: The font '{rawPath}' isn't JSON that maps each character to its rows: {exception.Message}");
             return false;
         }
 
-        if (rows == null || rows.Count == 0)
+        var cookedTime = File.GetLastWriteTimeUtc(cookedPath);
+        return cookedTime >= File.GetLastWriteTimeUtc(settingsPath) && cookedTime >= File.GetLastWriteTimeUtc(outlinesPath);
+    }
+
+    public static bool Cook(string settingsPath, string cookedPath)
+    {
+        var outlinesPath = GetOutlinesPath(settingsPath);
+        if (!File.Exists(outlinesPath))
         {
-            Console.Error.WriteLine($"assetyard: The font '{rawPath}' has no characters.");
+            Console.Error.WriteLine($"assetyard: The font settings '{settingsPath}' need the font '{Path.GetFileName(outlinesPath)}' beside them.");
             return false;
         }
 
-        var glyphs = new SortedDictionary<int, uint[]>();
-        foreach (var (character, glyphRows) in rows)
+        if (!TryReadCharacters(settingsPath, out var codePoints))
         {
-            if (!TryGetCodePoint(character, out var codePoint))
+            return false;
+        }
+
+        if (!TrueTypeReader.TryRead(File.ReadAllBytes(outlinesPath), out var font, out var problem))
+        {
+            Console.Error.WriteLine($"assetyard: The font '{outlinesPath}' {problem}.");
+            return false;
+        }
+
+        var glyphs = new List<FontGlyph>();
+        foreach (var codePoint in codePoints)
+        {
+            if (!font.TryGetGlyph(codePoint, out var glyphIndex))
             {
-                Console.Error.WriteLine($"assetyard: The font '{rawPath}' has '{character}', which isn't one character.");
+                Console.Error.WriteLine($"assetyard: The font '{outlinesPath}' has no '{new Rune(codePoint)}' (U+{codePoint:X4}), which '{Path.GetFileName(settingsPath)}' asks for.");
                 return false;
             }
 
-            if (!TryGetBits(glyphRows, out var bits))
+            var glyph = new FontGlyph
             {
-                Console.Error.WriteLine($"assetyard: The character '{character}' in the font '{rawPath}' needs {GlyphHeight} rows of at most {GlyphWidth} pixels.");
+                CodePoint = codePoint,
+                Advance = (float)font.GetAdvance(glyphIndex) / font.UnitsPerEm
+            };
+            if (!TrueTypeOutline.TryRead(
+                font,
+                glyphIndex,
+                glyph.Shape,
+                out problem))
+            {
+                Console.Error.WriteLine($"assetyard: The font '{outlinesPath}' {problem}.");
                 return false;
             }
 
-            glyphs[codePoint] = bits;
+            SetCell(glyph, (float)EmSize / font.UnitsPerEm);
+            glyphs.Add(glyph);
         }
 
-        var bytes = new byte[(3 + (glyphs.Count * (1 + WordsPerGlyph))) * sizeof(uint)];
-        var span = bytes.AsSpan();
-        BinaryPrimitives.WriteInt32LittleEndian(span, GlyphWidth);
-        BinaryPrimitives.WriteInt32LittleEndian(span[4..], GlyphHeight);
-        BinaryPrimitives.WriteInt32LittleEndian(span[8..], glyphs.Count);
-        var codePointsOffset = 12;
-        var bitsOffset = codePointsOffset + (glyphs.Count * sizeof(int));
-        var index = 0;
-        foreach (var (codePoint, bits) in glyphs)
+        if (!TryPlace(
+            glyphs,
+            out var width,
+            out var height))
         {
-            BinaryPrimitives.WriteInt32LittleEndian(span[(codePointsOffset + (index * sizeof(int)))..], codePoint);
-            for (var word = 0; word < WordsPerGlyph; word++)
-            {
-                BinaryPrimitives.WriteUInt32LittleEndian(span[(bitsOffset + (((index * WordsPerGlyph) + word) * sizeof(uint)))..], bits[word]);
-            }
-
-            index++;
+            Console.Error.WriteLine($"assetyard: The font settings '{settingsPath}' ask for more characters than fit in an atlas of {LargestSide} by {LargestSide} pixels.");
+            return false;
         }
 
+        var bytes = new byte[HeaderSize + (glyphs.Count * (sizeof(int) + GlyphSize)) + (width * height * BytesPerPixel)];
+        var header = bytes.AsSpan(0, HeaderSize);
+        BinaryPrimitives.WriteInt32LittleEndian(header, glyphs.Count);
+        BinaryPrimitives.WriteInt32LittleEndian(header[4..], width);
+        BinaryPrimitives.WriteInt32LittleEndian(header[8..], height);
+        BinaryPrimitives.WriteInt32LittleEndian(header[12..], EmSize);
+        BinaryPrimitives.WriteInt32LittleEndian(header[16..], DistanceRange);
+        BinaryPrimitives.WriteSingleLittleEndian(header[20..], (float)font.Ascender / font.UnitsPerEm);
+        BinaryPrimitives.WriteSingleLittleEndian(header[24..], (float)font.Descender / font.UnitsPerEm);
+        var codePointsOffset = HeaderSize;
+        var glyphsOffset = codePointsOffset + (glyphs.Count * sizeof(int));
+        var pixelsOffset = glyphsOffset + (glyphs.Count * GlyphSize);
+        for (var index = 0; index < glyphs.Count; index++)
+        {
+            var glyph = glyphs[index];
+            BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(codePointsOffset + (index * sizeof(int))), glyph.CodePoint);
+            WriteGlyph(glyph, bytes.AsSpan(glyphsOffset + (index * GlyphSize), GlyphSize));
+        }
+
+        var unitsPerTexel = (float)font.UnitsPerEm / EmSize;
+        _ = Parallel.For(0, glyphs.Count, index => WriteCell(
+            glyphs[index],
+            unitsPerTexel,
+            bytes.AsSpan(pixelsOffset),
+            width));
         File.WriteAllBytes(cookedPath, bytes);
         return true;
     }
 
-    private static bool TryGetCodePoint(string character, out int codePoint)
+    public static byte GetValue(
+        Shape shape,
+        Vector2 texel,
+        float unitsPerTexel)
     {
-        codePoint = 0;
-        var status = Rune.DecodeFromUtf16(character, out var rune, out var length);
-        if (status != System.Buffers.OperationStatus.Done || length != character.Length)
+        var texelCenter = texel + new Vector2(0.5f);
+        var point = new Vector2(texelCenter.X, -texelCenter.Y) * unitsPerTexel;
+        var texelsOutside = ShapeDistance.GetDistance([shape], point) / unitsPerTexel;
+        return ShapeDistance.GetValue(texelsOutside, DistanceRange);
+    }
+
+    public static bool TryPlace(
+        List<FontGlyph> glyphs,
+        out int width,
+        out int height)
+    {
+        var area = 0L;
+        var widest = 1;
+        foreach (var glyph in glyphs)
         {
+            area += glyph.Width * glyph.Height;
+            widest = Math.Max(widest, glyph.Width);
+        }
+
+        var squareSide = (uint)Math.Ceiling(Math.Sqrt(area));
+        width = (int)BitOperations.RoundUpToPowerOf2(Math.Max(squareSide, (uint)widest));
+        var tallestFirst = new List<FontGlyph>(glyphs);
+        tallestFirst.Sort((first, second) => first.Height != second.Height ? second.Height.CompareTo(first.Height) : first.CodePoint.CompareTo(second.CodePoint));
+        var x = 0;
+        var y = 0;
+        var rowHeight = 0;
+        foreach (var glyph in tallestFirst)
+        {
+            if (x + glyph.Width > width)
+            {
+                x = 0;
+                y += rowHeight;
+                rowHeight = 0;
+            }
+
+            glyph.X = x;
+            glyph.Y = y;
+            x += glyph.Width;
+            rowHeight = Math.Max(rowHeight, glyph.Height);
+        }
+
+        height = Math.Max(y + rowHeight, 1);
+        return width <= LargestSide && height <= LargestSide;
+    }
+
+    private static bool TryReadCharacters(string settingsPath, out SortedSet<int> codePoints)
+    {
+        codePoints = [];
+        string? characters = null;
+        try
+        {
+            var settings = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(settingsPath, Encoding.UTF8));
+            _ = settings?.TryGetValue(CharactersName, out characters);
+        }
+        catch (JsonException exception)
+        {
+            Console.Error.WriteLine($"assetyard: The font settings '{settingsPath}' aren't JSON such as {{\"{CharactersName}\": \"ABC\"}}: {exception.Message}");
             return false;
         }
 
-        codePoint = rune.Value;
+        if (string.IsNullOrEmpty(characters))
+        {
+            Console.Error.WriteLine($"assetyard: The font settings '{settingsPath}' need the characters to cook, such as {{\"{CharactersName}\": \"ABC\"}}.");
+            return false;
+        }
+
+        foreach (var rune in characters.EnumerateRunes())
+        {
+            _ = codePoints.Add(rune.Value);
+        }
+
         return true;
     }
 
-    private static bool TryGetBits(int[]? rows, out uint[] bits)
+    private static void SetCell(FontGlyph glyph, float texelsPerUnit)
     {
-        bits = new uint[WordsPerGlyph];
-        if (rows == null || rows.Length != GlyphHeight)
+        var least = new Vector2(float.MaxValue);
+        var most = new Vector2(float.MinValue);
+        foreach (var subpath in glyph.Shape.Subpaths)
         {
-            return false;
-        }
-
-        for (var row = 0; row < GlyphHeight; row++)
-        {
-            if (rows[row] < 0 || rows[row] >= 1 << GlyphWidth)
+            foreach (var point in subpath.Points)
             {
-                return false;
-            }
-
-            for (var column = 0; column < GlyphWidth; column++)
-            {
-                if ((rows[row] & (1 << column)) != 0)
-                {
-                    var bit = (row * GlyphWidth) + column;
-                    bits[bit / 32] |= 1u << (bit % 32);
-                }
+                least = Vector2.Min(least, point);
+                most = Vector2.Max(most, point);
             }
         }
 
-        return true;
+        if (least.X > most.X)
+        {
+            return;
+        }
+
+        glyph.Left = (int)MathF.Floor((least.X * texelsPerUnit) - Padding);
+        glyph.Top = (int)MathF.Floor((-most.Y * texelsPerUnit) - Padding);
+        var right = (int)MathF.Ceiling((most.X * texelsPerUnit) + Padding);
+        var bottom = (int)MathF.Ceiling((-least.Y * texelsPerUnit) + Padding);
+        glyph.Width = right - glyph.Left;
+        glyph.Height = bottom - glyph.Top;
+    }
+
+    private static void WriteGlyph(FontGlyph glyph, Span<byte> bytes)
+    {
+        BinaryPrimitives.WriteSingleLittleEndian(bytes, glyph.Advance);
+        BinaryPrimitives.WriteInt16LittleEndian(bytes[4..], (short)glyph.Left);
+        BinaryPrimitives.WriteInt16LittleEndian(bytes[6..], (short)glyph.Top);
+        BinaryPrimitives.WriteUInt16LittleEndian(bytes[8..], (ushort)glyph.X);
+        BinaryPrimitives.WriteUInt16LittleEndian(bytes[10..], (ushort)glyph.Y);
+        BinaryPrimitives.WriteUInt16LittleEndian(bytes[12..], (ushort)glyph.Width);
+        BinaryPrimitives.WriteUInt16LittleEndian(bytes[14..], (ushort)glyph.Height);
+    }
+
+    private static void WriteCell(
+        FontGlyph glyph,
+        float unitsPerTexel,
+        Span<byte> pixels,
+        int width)
+    {
+        for (var y = 0; y < glyph.Height; y++)
+        {
+            for (var x = 0; x < glyph.Width; x++)
+            {
+                var pixel = pixels.Slice((((glyph.Y + y) * width) + glyph.X + x) * BytesPerPixel, BytesPerPixel);
+                pixel.Fill(GetValue(glyph.Shape, new Vector2(glyph.Left + x, glyph.Top + y), unitsPerTexel));
+            }
+        }
     }
 }

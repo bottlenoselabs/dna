@@ -26,8 +26,8 @@ public sealed class UiDropdownTests : IDisposable
     private static readonly UiWindowOptions HighWindowOptions = new() { Position = new Vector2(10, -4) };
     private static readonly byte[] WiderThanTheScreen = Encoding.UTF8.GetBytes(new string('W', 60));
     private static readonly byte[][] Names = ["One"u8.ToArray(), "Two"u8.ToArray(), "Three"u8.ToArray()];
-    private static readonly byte[][] ManyNames = [.. Enumerable.Range(0, ManyOptions).Select(index => Encoding.UTF8.GetBytes($"Option {index}"))];
-    private static readonly byte[] LongName = Encoding.UTF8.GetBytes(new string('W', 30));
+    private static readonly byte[][] ManyNames = [.. Enumerable.Range(0, ManyOptions).Select(index => Encoding.UTF8.GetBytes($"Row {index}"))];
+    private static readonly byte[] LongName = Encoding.UTF8.GetBytes(new string('W', 25));
     private static readonly Vector2 OnTheDropdown = new(60, 62);
     private static readonly Vector2 OnTheDropdownsArrow = new(128, 60);
     private static readonly Vector2 BesideTheDropdownsArrow = new(130, 58);
@@ -1035,7 +1035,7 @@ public sealed class UiDropdownTests : IDisposable
         {
             for (var x = left; x < right; x++)
             {
-                if (IsColor(pixels, new Vector2(x, y), UiColors.Text))
+                if (IsInk(pixels, new Vector2(x, y)))
                 {
                     count++;
                 }

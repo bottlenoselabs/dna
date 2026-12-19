@@ -9,23 +9,21 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal static class UiFont
 {
-    public const int Width = 7;
     public const int Height = 12;
-    public const int Advance = 6;
     public const int LineHeight = 16;
-    public const int WordsPerGlyph = 3;
     public const int MaximumGlyphCount = 1024;
-    public const long GlyphsSize = MaximumGlyphCount * WordsPerGlyph * sizeof(uint);
+    public const long CellsSize = MaximumGlyphCount * CellSize;
 
-    private const int HeaderSize = 3 * sizeof(int);
-    private const int BitsPerWord = 32;
+    private const int CellSize = 4 * sizeof(float);
+    private const int HeaderSize = (5 * sizeof(int)) + (2 * sizeof(float));
+    private const int GlyphSize = sizeof(float) + (6 * sizeof(ushort));
     private const int UnknownCharacter = '?';
 
     public static bool IsLoaded => Ui.State.Font.CodePoints.IsAlive;
 
     public static int GlyphCount => IsLoaded ? Ui.State.Font.CodePoints.Count : 0;
 
-    public static ReadOnlySpan<uint> Bits => Ui.State.Font.Bits.AsSpan();
+    public static ReadOnlySpan<Vector4> Cells => Ui.State.Font.Cells.AsSpan();
 
     public static Result Load(ReadOnlySpan<byte> path)
     {
@@ -43,90 +41,79 @@ internal static class UiFont
             return read.Error;
         }
 
-        var isRead = Read(block.Bytes);
-        Memory.Allocator.Free(block);
-        if (!isRead)
+        ref var font = ref Ui.State.Font;
+        if (!TryRead(block.Bytes, ref font, out var pixels))
         {
-            return Error.Create(ErrorCode.FileDamaged, "The font '{0}' isn't one the Ui can draw: glyphs of {1} by {2} pixels, and at most {3} of them."u8, path, Width, Height, MaximumGlyphCount);
+            Memory.Allocator.Free(block);
+            Unload();
+            return Error.Create(ErrorCode.FileDamaged, "The font '{0}' isn't an atlas of at most {1} characters that the Ui can draw."u8, path, MaximumGlyphCount);
         }
 
+        var texture = UiAtlas.CreateTexture(
+            pixels,
+            (int)font.AtlasSize.X,
+            (int)font.AtlasSize.Y);
+        Memory.Allocator.Free(block);
+        if (texture.IsError)
+        {
+            Unload();
+            return texture.Error;
+        }
+
+        font.Texture = texture.Value;
         return Result.Success;
     }
 
     public static void Unload()
     {
         ref var font = ref Ui.State.Font;
-        font.Bits.Destroy();
+        font.Texture.Destroy();
+        font.Cells.Destroy();
+        font.Glyphs.Destroy();
         font.CodePoints.Destroy();
-        font.Bits = default;
-        font.CodePoints = default;
-        font.UnknownGlyph = 0;
+        font = default;
     }
 
     public static int GetGlyph(Rune rune)
     {
-        return GetGlyph(Ui.State.Font, rune);
+        return GetGlyph(ref Ui.State.Font, rune);
     }
 
-    public static int GetGlyph(in UiFontState font, Rune rune)
+    public static int GetGlyph(ref UiFontState font, Rune rune)
     {
-        if (!font.CodePoints.IsAlive)
-        {
-            return 0;
-        }
-
         var glyph = font.CodePoints.AsSpan().BinarySearch(rune.Value);
-        return glyph >= 0 ? glyph : font.UnknownGlyph;
-    }
-
-    public static bool IsBlank(int glyph)
-    {
-        return IsBlank(Ui.State.Font, glyph);
-    }
-
-    public static bool IsBlank(in UiFontState font, int glyph)
-    {
-        if (!font.CodePoints.IsAlive)
+        if (glyph >= 0)
         {
-            return true;
+            return glyph;
         }
 
-        var bits = font.Bits.AsSpan().Slice(glyph * WordsPerGlyph, WordsPerGlyph);
-        return bits[0] == 0 && bits[1] == 0 && bits[2] == 0;
-    }
-
-    public static bool IsFilled(
-        int glyph,
-        int column,
-        int row)
-    {
-        if (!IsLoaded || column is < 0 or >= Width || row is < 0 or >= Height)
+        if (!font.IsMissingLogged)
         {
-            return false;
+            font.IsMissingLogged = true;
+            Log.Warning("The Ui's font has no U+{0:X4}, so it draws '?' in its place: add the character to the font's settings, and cook the assets again."u8, rune.Value);
         }
 
-        var bit = (row * Width) + column;
-        var word = Ui.State.Font.Bits[(glyph * WordsPerGlyph) + (bit / BitsPerWord)];
-        return ((word >> (bit % BitsPerWord)) & 1) != 0;
+        return font.UnknownGlyph;
     }
 
-    public static int CountColumns(ReadOnlySpan<byte> utf8, out int lineCount)
+    public static float MeasureWidth(ReadOnlySpan<byte> utf8, out int lineCount)
     {
-        var columns = 0;
-        var widest = 0;
-        lineCount = utf8.IsEmpty ? 0 : 1;
-        var remaining = utf8;
+        ref var font = ref Ui.State.Font;
+        var width = 0f;
+        var widest = 0f;
+        lineCount = utf8.IsEmpty || !font.CodePoints.IsAlive ? 0 : 1;
+        var remaining = lineCount == 0 ? default : utf8;
         while (!remaining.IsEmpty && Rune.DecodeFromUtf8(remaining, out var rune, out var length) == OperationStatus.Done)
         {
             if (rune.Value == '\n')
             {
-                columns = 0;
+                width = 0;
                 lineCount++;
             }
             else
             {
-                columns++;
-                widest = Math.Max(widest, columns);
+                width += font.Glyphs[GetGlyph(ref font, rune)].Advance;
+                widest = Math.Max(widest, width);
             }
 
             remaining = remaining[length..];
@@ -135,37 +122,73 @@ internal static class UiFont
         return widest;
     }
 
-    private static bool Read(ReadOnlySpan<byte> bytes)
+    public static bool TryRead(
+        ReadOnlySpan<byte> bytes,
+        ref UiFontState font,
+        out ReadOnlySpan<byte> pixels)
     {
-        ref var font = ref Ui.State.Font;
+        pixels = default;
         if (bytes.Length < HeaderSize)
         {
             return false;
         }
 
-        var width = BinaryPrimitives.ReadInt32LittleEndian(bytes);
-        var height = BinaryPrimitives.ReadInt32LittleEndian(bytes[4..]);
-        var count = BinaryPrimitives.ReadInt32LittleEndian(bytes[8..]);
-        if (width != Width || height != Height || count is <= 0 or > MaximumGlyphCount || bytes.Length != HeaderSize + (count * (1 + WordsPerGlyph) * sizeof(uint)))
+        var count = BinaryPrimitives.ReadInt32LittleEndian(bytes);
+        var width = BinaryPrimitives.ReadInt32LittleEndian(bytes[4..]);
+        var height = BinaryPrimitives.ReadInt32LittleEndian(bytes[8..]);
+        var emSize = BinaryPrimitives.ReadInt32LittleEndian(bytes[12..]);
+        var distanceRange = BinaryPrimitives.ReadInt32LittleEndian(bytes[16..]);
+        var ascender = BinaryPrimitives.ReadSingleLittleEndian(bytes[20..]);
+        var descender = BinaryPrimitives.ReadSingleLittleEndian(bytes[24..]);
+        if (count is < 1 or > MaximumGlyphCount || width is < 1 or > UiAtlas.LargestSide || height is < 1 or > UiAtlas.LargestSide || emSize < 1 || distanceRange < 1)
         {
             return false;
         }
 
+        var glyphsOffset = HeaderSize + (count * sizeof(int));
+        var pixelsOffset = glyphsOffset + (count * GlyphSize);
+        if (bytes.Length != pixelsOffset + (width * height * GpuTexture.BytesPerPixel))
+        {
+            return false;
+        }
+
+        var pixelsPerTexel = (float)Height / emSize;
+        var lineInEms = ascender - descender;
+        var lineAboveTheText = (lineInEms - 1) / 2;
+        var baseline = MathF.Floor((ascender - lineAboveTheText) * Height);
+        var isAtlas = true;
+        var previousCodePoint = -1;
         font.CodePoints = ArrayFixed.Create<int>(Memory.Allocator, count);
-        font.Bits = ArrayFixed.Create<uint>(Memory.Allocator, count * WordsPerGlyph);
-        var codePoints = bytes[HeaderSize..];
-        var bits = codePoints[(count * sizeof(int))..];
-        for (var glyph = 0; glyph < count; glyph++)
+        font.Glyphs = ArrayFixed.Create<UiGlyph>(Memory.Allocator, count);
+        font.Cells = ArrayFixed.Create<Vector4>(Memory.Allocator, count);
+        for (var index = 0; index < count; index++)
         {
-            _ = font.CodePoints.Add(BinaryPrimitives.ReadInt32LittleEndian(codePoints[(glyph * sizeof(int))..]));
+            var codePoint = BinaryPrimitives.ReadInt32LittleEndian(bytes[(HeaderSize + (index * sizeof(int)))..]);
+            var cooked = bytes.Slice(glyphsOffset + (index * GlyphSize), GlyphSize);
+            var advance = BinaryPrimitives.ReadSingleLittleEndian(cooked);
+            var left = BinaryPrimitives.ReadInt16LittleEndian(cooked[4..]);
+            var top = BinaryPrimitives.ReadInt16LittleEndian(cooked[6..]);
+            var cellX = BinaryPrimitives.ReadUInt16LittleEndian(cooked[8..]);
+            var cellY = BinaryPrimitives.ReadUInt16LittleEndian(cooked[10..]);
+            var cellWidth = BinaryPrimitives.ReadUInt16LittleEndian(cooked[12..]);
+            var cellHeight = BinaryPrimitives.ReadUInt16LittleEndian(cooked[14..]);
+            isAtlas &= codePoint > previousCodePoint && cellX + cellWidth <= width && cellY + cellHeight <= height;
+            previousCodePoint = codePoint;
+            var glyph = new UiGlyph
+            {
+                TopLeft = (new Vector2(left, top) * pixelsPerTexel) + new Vector2(0, baseline),
+                Size = new Vector2(cellWidth, cellHeight) * pixelsPerTexel,
+                Advance = MathF.Round(advance * Height)
+            };
+            _ = font.CodePoints.Add(codePoint);
+            _ = font.Glyphs.Add(glyph);
+            _ = font.Cells.Add(new Vector4(cellX, cellY, cellX + cellWidth, cellY + cellHeight));
         }
 
-        for (var word = 0; word < count * WordsPerGlyph; word++)
-        {
-            _ = font.Bits.Add(BinaryPrimitives.ReadUInt32LittleEndian(bits[(word * sizeof(uint))..]));
-        }
-
+        font.AtlasSize = new Vector2(width, height);
+        font.DistanceRange = distanceRange;
         font.UnknownGlyph = Math.Max(font.CodePoints.AsSpan().BinarySearch(UnknownCharacter), 0);
-        return true;
+        pixels = bytes[pixelsOffset..];
+        return isAtlas;
     }
 }

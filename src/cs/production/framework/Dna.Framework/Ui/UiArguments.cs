@@ -7,12 +7,14 @@ namespace bottlenoselabs.Dna.Framework;
 internal struct UiArguments
 {
     public Vector2 ScreenSize;
-    public float Scale;
-    public float ConvertsToLinear;
+    public Vector2 FontAtlasSize;
     public ulong Quads;
-    public ulong Glyphs;
+    public ulong GlyphCells;
+    public ulong Font;
     public ulong Icons;
-    public ulong IconSampler;
+    public ulong AtlasSampler;
+    public float ConvertsToLinear;
+    public float FontDistanceRange;
     public float IconCellSize;
     public uint IconColumnCount;
     public uint IconRowCount;
