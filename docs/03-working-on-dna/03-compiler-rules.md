@@ -92,11 +92,42 @@ dotnet format analyzers src/cs/bottlenoselabs.Dna.slnx --diagnostics DnaReadabil
 
 The fix for `DnaReadability0003` names the variable after its type, so you may want a better name. It leaves an object where it is when moving it could change the order in which code runs.
 
+## Platform Rules
+
+These check all of DNA's C#, except generated code. A file whose name ends with a platform, such as `Terminal.Windows.cs`, holds code for that platform, as [CODE-7](02-handbook.md#code) says. `.Unix.cs` is for Linux and macOS.
+
+| Rule | What it finds |
+| --- | --- |
+| `DnaPlatform0001` | A method, property or constructor in a platform's file that isn't marked `[SupportedOSPlatform]` for that platform |
+
+Mark the member, or a type around it, with its platform. A `.Unix.cs` file needs both, or only the one that a member is for:
+
+```csharp
+[SupportedOSPlatform("linux")]
+[SupportedOSPlatform("macos")]
+private static nint OpenOnUnix(ReadOnlySpan<byte> path)
+```
+
+Then .NET's own `CA1416` checks every call: code for one platform is only called after asking `TargetPlatform` about it, and never from an `else` that stands for the platforms that are left:
+
+```csharp
+if (TargetPlatform.IsWindows)
+{
+    CloseOnWindows(file);
+}
+else if (TargetPlatform.IsUnix)
+{
+    CloseOnUnix(file);
+}
+```
+
+A test of one platform's code, such as how Windows splits a command line, is marked for that platform too. It still runs on every computer.
+
 ## Adding a Rule
 
 A rule that a computer can check is an analyzer, as [META-3](02-handbook.md#about-the-handbook) says. Use the first of these that can check it:
 
 1. An analyzer that's built into .NET. Turn it on in `build/CodeAnalysis/CodeAnalysis.globalconfig`, as a `warning`.
-2. Our own, in `production/framework/Dna.Analyzers`: `DnaReadability` rules for all C# code, and `DnaGame` rules for game code. Add it to `AnalyzerReleases.Unshipped.md` and to this page. `DnaEntities` rules come from DNA Framework's source generator, in `production/framework/Dna.Framework.Generators`, which has its own `AnalyzerReleases.Unshipped.md`.
+2. Our own, in `production/framework/Dna.Analyzers`: `DnaReadability` and `DnaPlatform` rules for all C# code, and `DnaGame` rules for game code. Add it to `AnalyzerReleases.Unshipped.md` and to this page. `DnaEntities` rules come from DNA Framework's source generator, in `production/framework/Dna.Framework.Generators`, which has its own `AnalyzerReleases.Unshipped.md`.
 
 Never change or reuse the number of a rule that was released, because it's in people's `.editorconfig`.
