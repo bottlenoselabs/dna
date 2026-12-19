@@ -27,6 +27,18 @@ public sealed class ProfilerTests : IDisposable
     }
 
     [Fact]
+    public void TheBuildFilesSpellTheSwitchAsTheProfilerDoes()
+    {
+        var targets = System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "ZeroCSharp.targets"));
+        var isInTheGamesSettings = AppContext.TryGetSwitch(Profiler.IsEnabledSwitch, out var isEnabled);
+
+        Assert.True(isInTheGamesSettings);
+        Assert.True(isEnabled);
+        Assert.True(Profiler.IsEnabled);
+        Assert.Contains($"--feature {Profiler.IsEnabledSwitch}=$(IsEnabledProfiler)", targets, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void NothingIsTimedUntilTheProfilerIsStarted()
     {
         var frameCountBefore = Profiler.FrameSeconds.Length;

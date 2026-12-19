@@ -18,7 +18,7 @@
     <ProjectReference Update="@(ProjectReference)">
       <SkipGetTargetFrameworkProperties Condition=" '%(OutputItemType)' == 'Analyzer' ">true</SkipGetTargetFrameworkProperties>
       <UndefineProperties Condition=" '%(OutputItemType)' == 'Analyzer' ">%(UndefineProperties);TargetFramework;ZeroTarget;ZeroTargets;IsZeroCSharp</UndefineProperties>
-      <UndefineProperties>%(UndefineProperties);IsPluginLibrary</UndefineProperties>
+      <UndefineProperties>%(UndefineProperties);IsPluginLibrary;IsEnabledProfiler</UndefineProperties>
     </ProjectReference>
   </ItemGroup>
 
@@ -51,7 +51,7 @@
   </Target>
 
   <Target Name="_DnaBuildPluginLibraries" AfterTargets="ZeroNativeBuild" BeforeTargets="IncrementalClean" Condition=" '$(_DnaIsGame)' == 'true' AND '@(Plugin)' != '' ">
-    <MSBuild Projects="@(Plugin)" Targets="_DnaBuildPluginLibrary" Properties="IsPluginLibrary=true;Configuration=$(Configuration)">
+    <MSBuild Projects="@(Plugin)" Targets="_DnaBuildPluginLibrary" Properties="IsPluginLibrary=true;Configuration=$(Configuration);IsEnabledProfiler=$(IsEnabledProfiler)">
       <Output TaskParameter="TargetOutputs" ItemName="_DnaPluginLibrary" />
     </MSBuild>
     <PropertyGroup>
@@ -72,9 +72,10 @@
     </ItemGroup>
   </Target>
 
-  <Target Name="_DnaZeroCSharpFeatures" BeforeTargets="ZeroNativeCommand" Condition=" '$(IsEnabledChecks)' != '' ">
+  <Target Name="_DnaZeroCSharpFeatures" BeforeTargets="ZeroNativeCommand">
     <ItemGroup>
-      <_ZeroArg Include="--feature bottlenoselabs.Dna.Framework.IsEnabledChecks=$(IsEnabledChecks)" />
+      <_ZeroArg Include="--feature bottlenoselabs.Dna.Framework.IsEnabledChecks=$(IsEnabledChecks)" Condition=" '$(IsEnabledChecks)' != '' " />
+      <_ZeroArg Include="--feature bottlenoselabs.Dna.Framework.IsEnabledProfiler=$(IsEnabledProfiler)" Condition=" '$(IsEnabledProfiler)' != '' " />
     </ItemGroup>
   </Target>
 

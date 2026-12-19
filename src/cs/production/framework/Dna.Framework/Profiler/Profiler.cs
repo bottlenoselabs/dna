@@ -2,12 +2,14 @@
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
 public static class Profiler
 {
+    public const string IsEnabledSwitch = "bottlenoselabs.Dna.Framework.IsEnabledProfiler";
     public const int AverageFrameCount = 30;
     public const int MaximumFrameCount = 240;
     public const int MaximumBlockCount = 256;
@@ -15,14 +17,24 @@ public static class Profiler
 
     private const int FrameNode = 0;
 
+    private static readonly bool IsEnabledValue = !AppContext.TryGetSwitch(IsEnabledSwitch, out var isEnabled) || isEnabled;
+
     private static ProfilerState* _state;
 
-    public static bool IsRecording => State.IsRecording;
+    [FeatureSwitchDefinition(IsEnabledSwitch)]
+    public static bool IsEnabled => IsEnabledValue;
+
+    public static bool IsRecording => IsEnabled && State.IsRecording;
 
     public static ReadOnlySpan<float> FrameSeconds
     {
         get
         {
+            if (!IsEnabled)
+            {
+                return default;
+            }
+
             ref var state = ref State;
             return ((ReadOnlySpan<float>)state.FrameSeconds)[..state.FrameCount];
         }
@@ -32,6 +44,11 @@ public static class Profiler
     {
         get
         {
+            if (!IsEnabled)
+            {
+                return default;
+            }
+
             ref var state = ref State;
             return ((ReadOnlySpan<ProfilerBlock>)state.Blocks)[..state.BlockCount];
         }
@@ -55,16 +72,27 @@ public static class Profiler
 
     public static void Start()
     {
-        State.IsWanted = true;
+        if (IsEnabled)
+        {
+            State.IsWanted = true;
+        }
     }
 
     public static void Stop()
     {
-        State.IsWanted = false;
+        if (IsEnabled)
+        {
+            State.IsWanted = false;
+        }
     }
 
     public static void Begin(ReadOnlySpan<byte> name)
     {
+        if (!IsEnabled)
+        {
+            return;
+        }
+
         ref var state = ref State;
         if (!state.IsRecording || state.ThreadId != Thread.CurrentId)
         {
@@ -93,6 +121,11 @@ public static class Profiler
 
     public static void End()
     {
+        if (!IsEnabled)
+        {
+            return;
+        }
+
         ref var state = ref State;
         if (!state.IsRecording || state.ThreadId != Thread.CurrentId)
         {
@@ -122,6 +155,11 @@ public static class Profiler
 
     internal static void MarkFrame()
     {
+        if (!IsEnabled)
+        {
+            return;
+        }
+
         ref var state = ref State;
         if (!state.IsRecording && !state.IsWanted)
         {
