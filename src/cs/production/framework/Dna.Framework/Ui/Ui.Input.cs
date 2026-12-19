@@ -39,6 +39,14 @@ public static partial class Ui
                 }
 
                 return isOverUi || wasHeld;
+            case InputEventType.KeyDown:
+                if (inputEvent.Key != Key.Escape || state.OpenPopupId == 0)
+                {
+                    return false;
+                }
+
+                ClosePopup();
+                return true;
             default:
                 return false;
         }

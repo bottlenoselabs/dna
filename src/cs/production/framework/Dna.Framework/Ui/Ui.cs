@@ -12,6 +12,7 @@ public static partial class Ui
     public const int MaximumQuadCount = 8192;
 
     private const int VerticesPerQuad = 6;
+    private const int MaximumQuadRunCount = 128;
     private const int MaximumClipDepth = 32;
     private const long ArgumentsSize = 256;
     private const long QuadsSize = MaximumQuadCount * 92L;
@@ -91,8 +92,8 @@ public static partial class Ui
         UiFont.Bits.CopyTo(state.Heap.GetSpan<uint>(GlyphsOffset, UiFont.MaximumGlyphCount * UiFont.WordsPerGlyph));
 
         state.Clips = ArrayFixed.Create<UiRectangle>(Memory.Allocator, MaximumClipDepth);
-        state.ScreenQuads = ArrayFixed.Create<UiQuad>(Memory.Allocator, MaximumQuadCount);
-        state.WindowQuads = ArrayFixed.Create<UiQuad>(Memory.Allocator, MaximumQuadCount);
+        state.Quads = ArrayFixed.Create<UiQuad>(Memory.Allocator, MaximumQuadCount);
+        state.QuadRuns = ArrayFixed.Create<UiQuadRun>(Memory.Allocator, MaximumQuadRunCount);
         state.ConvertsToLinear = colorFormat is GpuFormat.Bgra8Srgb or GpuFormat.Rgba8Srgb;
         state.FrameCount = 0;
         state.IsFullLogged = false;
@@ -112,15 +113,15 @@ public static partial class Ui
 
         ShutdownWidgets();
         ShutdownWindows();
-        state.WindowQuads.Destroy();
-        state.ScreenQuads.Destroy();
+        state.QuadRuns.Destroy();
+        state.Quads.Destroy();
         state.Clips.Destroy();
         UiIconAtlas.Unload();
         UiFont.Unload();
         state.Pipeline.Destroy();
         state.Heap.Destroy();
-        state.WindowQuads = default;
-        state.ScreenQuads = default;
+        state.QuadRuns = default;
+        state.Quads = default;
         state.Clips = default;
         state.Pipeline = default;
         state.Heap = default;
@@ -135,11 +136,12 @@ public static partial class Ui
         state.ScreenSize = new Vector2(width, height);
         state.Scale = Math.Max(1, scale);
         state.FrameCount++;
-        state.ScreenQuads.Clear();
-        state.WindowQuads.Clear();
+        state.Quads.Clear();
+        state.QuadRuns.Clear();
         state.Clips.Clear();
         BeginInput();
         BeginWindows();
+        StartQuadRun(-1);
     }
 
     public static void AddRectangle(in UiRectangle rectangle, Vector4 color)
@@ -261,10 +263,7 @@ public static partial class Ui
     {
         ref var state = ref State;
         var clip = state.Clips.IsEmpty ? rectangle : Intersect(rectangle, state.Clips[^1]);
-        if (!state.Clips.Add(clip))
-        {
-            Checks.Fail("Ui.PushClip was called {0} times without Ui.PopClip, more than it can hold."u8, MaximumClipDepth);
-        }
+        AddClip(clip);
     }
 
     public static void PopClip()
@@ -282,7 +281,7 @@ public static partial class Ui
     public static void Draw(GpuCommands commands)
     {
         ref var state = ref State;
-        if (state.ScreenQuads.IsEmpty && state.WindowQuads.IsEmpty)
+        if (state.Quads.IsEmpty)
         {
             return;
         }
@@ -290,8 +289,11 @@ public static partial class Ui
         var slot = state.FrameCount % GpuDevice.FramesInFlight;
         var quadsOffset = QuadsOffset + (slot * QuadsSize);
         var destination = state.Heap.GetSpan<UiQuad>(quadsOffset, MaximumQuadCount);
-        state.ScreenQuads.AsSpan().CopyTo(destination);
-        var count = CopyWindowQuads(destination, state.ScreenQuads.Count);
+        var count = CopyQuadRuns(
+            destination,
+            0,
+            -1);
+        count = CopyWindowQuads(destination, count);
         var argumentsOffset = slot * ArgumentsSize;
         state.Heap.Get<UiArguments>(argumentsOffset) = new UiArguments
         {
@@ -334,7 +336,7 @@ public static partial class Ui
             return ref Unsafe.NullRef<UiQuad>();
         }
 
-        if (state.ScreenQuads.Count + state.WindowQuads.Count >= MaximumQuadCount)
+        if (state.Quads.Count >= MaximumQuadCount)
         {
             if (!state.IsFullLogged)
             {
@@ -345,15 +347,60 @@ public static partial class Ui
             return ref Unsafe.NullRef<UiQuad>();
         }
 
-        ref var quads = ref state.WindowIndex >= 0 ? ref state.WindowQuads : ref state.ScreenQuads;
-        _ = quads.Add(default);
-        ref var quad = ref quads[quads.Count - 1];
+        _ = state.Quads.Add(default);
+        ref var quad = ref state.Quads[state.Quads.Count - 1];
         quad.TopLeft = topLeft;
         quad.BottomRight = bottomRight;
         quad.ShapeTopLeft = shapeTopLeft;
         quad.ShapeBottomRight = shapeBottomRight;
         isAdded = true;
         return ref quad;
+    }
+
+    private static void AddClip(in UiRectangle clip)
+    {
+        if (!State.Clips.Add(clip))
+        {
+            Checks.Fail("Ui.PushClip was called {0} times without Ui.PopClip, more than it can hold."u8, MaximumClipDepth);
+        }
+    }
+
+    private static void StartQuadRun(int windowIndex)
+    {
+        ref var state = ref State;
+        var run = new UiQuadRun
+        {
+            WindowIndex = windowIndex,
+            QuadStart = state.Quads.Count
+        };
+        if (!state.QuadRuns.Add(run))
+        {
+            Checks.Fail("The Ui began and ended windows {0} times in a frame, more than it can hold."u8, MaximumQuadRunCount);
+        }
+    }
+
+    private static int CopyQuadRuns(
+        Span<UiQuad> destination,
+        int count,
+        int windowIndex)
+    {
+        ref var state = ref State;
+        var quads = state.Quads.AsSpan();
+        var runs = state.QuadRuns.AsSpan();
+        for (var i = 0; i < runs.Length; i++)
+        {
+            if (runs[i].WindowIndex != windowIndex)
+            {
+                continue;
+            }
+
+            var end = i + 1 < runs.Length ? runs[i + 1].QuadStart : quads.Length;
+            var run = quads[runs[i].QuadStart..end];
+            run.CopyTo(destination[count..]);
+            count += run.Length;
+        }
+
+        return count;
     }
 
     private static UiState* FindState()

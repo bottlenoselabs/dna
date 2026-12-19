@@ -175,8 +175,9 @@ public static partial class Ui
     public static bool CollapsingHeader(ReadOnlySpan<byte> label)
     {
         ref var state = ref State;
+        ref var layout = ref GetLayout(ref state);
         var text = GetLabel(label);
-        var width = Math.Max(state.ContentWidth - state.Indent, HeaderTitleLeft + MeasureText(text).X + UiSizes.Space1);
+        var width = Math.Max(layout.ContentWidth - layout.Indent, HeaderTitleLeft + MeasureText(text).X + UiSizes.Space1);
         if (!TryPlaceItem(new Vector2(width, UiSizes.HeaderHeight), out var item))
         {
             return false;
@@ -208,8 +209,8 @@ public static partial class Ui
 
     public static void Separator()
     {
-        ref var state = ref State;
-        if (TryPlaceItem(new Vector2(state.ContentWidth - state.Indent, SeparatorHeight), out var item))
+        ref var layout = ref GetLayout(ref State);
+        if (TryPlaceItem(new Vector2(layout.ContentWidth - layout.Indent, SeparatorHeight), out var item))
         {
             var line = new UiRectangle
             {
@@ -222,27 +223,27 @@ public static partial class Ui
 
     public static void SameLine()
     {
-        State.IsSameLine = true;
+        GetLayout(ref State).IsSameLine = true;
     }
 
     public static void Indent()
     {
-        ref var state = ref State;
-        state.Indent += IndentWidth;
-        state.Cursor = new Vector2(state.ContentTopLeft.X + state.Indent, state.Cursor.Y);
+        ref var layout = ref GetLayout(ref State);
+        layout.Indent += IndentWidth;
+        layout.Cursor = new Vector2(layout.ContentTopLeft.X + layout.Indent, layout.Cursor.Y);
     }
 
     public static void Unindent()
     {
-        ref var state = ref State;
-        if (state.Indent < IndentWidth)
+        ref var layout = ref GetLayout(ref State);
+        if (layout.Indent < IndentWidth)
         {
             Checks.Fail("Ui.Unindent was called more times than Ui.Indent."u8);
             return;
         }
 
-        state.Indent -= IndentWidth;
-        state.Cursor = new Vector2(state.ContentTopLeft.X + state.Indent, state.Cursor.Y);
+        layout.Indent -= IndentWidth;
+        layout.Cursor = new Vector2(layout.ContentTopLeft.X + layout.Indent, layout.Cursor.Y);
     }
 
     private static bool Slider(
@@ -392,30 +393,39 @@ public static partial class Ui
         AddIcon(centered, icon, color);
     }
 
-    private static void BeginLayout(Vector2 topLeft, float contentWidth)
+    private static ref UiLayout GetLayout(ref UiState state)
     {
-        ref var state = ref State;
-        state.ContentTopLeft = topLeft;
-        state.ContentMax = topLeft;
-        state.Cursor = topLeft;
-        state.ContentWidth = contentWidth;
-        state.Indent = 0;
-        state.PreviousItemRight = topLeft.X;
-        state.LineTop = topLeft.Y;
-        state.LineBottom = topLeft.Y;
-        state.IsSameLine = false;
+        return ref IsInPopup(ref state) ? ref state.PopupLayout : ref state.WindowLayout;
+    }
+
+    private static void BeginLayout(
+        Vector2 topLeft,
+        float contentWidth,
+        float itemSpacingY)
+    {
+        ref var layout = ref GetLayout(ref State);
+        layout.ContentTopLeft = topLeft;
+        layout.ContentMax = topLeft;
+        layout.Cursor = topLeft;
+        layout.ContentWidth = contentWidth;
+        layout.ItemSpacingY = itemSpacingY;
+        layout.Indent = 0;
+        layout.PreviousItemRight = topLeft.X;
+        layout.LineTop = topLeft.Y;
+        layout.LineBottom = topLeft.Y;
+        layout.IsSameLine = false;
     }
 
     private static Vector2 EndLayout()
     {
-        ref var state = ref State;
-        if (state.Indent > 0)
+        ref var layout = ref GetLayout(ref State);
+        if (layout.Indent > 0)
         {
             Checks.Fail("Each Ui.Indent needs a Ui.Unindent before Ui.EndWindow."u8);
-            state.Indent = 0;
+            layout.Indent = 0;
         }
 
-        return state.ContentMax - state.ContentTopLeft;
+        return layout.ContentMax - layout.ContentTopLeft;
     }
 
     private static bool TryPlaceItem(Vector2 size, out UiRectangle item)
@@ -428,17 +438,18 @@ public static partial class Ui
             return false;
         }
 
-        var position = state.Cursor;
-        if (state.IsSameLine)
+        ref var layout = ref GetLayout(ref state);
+        var position = layout.Cursor;
+        if (layout.IsSameLine)
         {
-            var lineHeight = state.LineBottom - state.LineTop;
+            var lineHeight = layout.LineBottom - layout.LineTop;
             var down = Math.Max(0, MathF.Floor((lineHeight - size.Y) / 2));
-            position = new Vector2(state.PreviousItemRight + ItemSpacingX, state.LineTop + down);
+            position = new Vector2(layout.PreviousItemRight + ItemSpacingX, layout.LineTop + down);
         }
         else
         {
-            state.LineTop = position.Y;
-            state.LineBottom = position.Y;
+            layout.LineTop = position.Y;
+            layout.LineBottom = position.Y;
         }
 
         item = new UiRectangle
@@ -446,11 +457,11 @@ public static partial class Ui
             Position = position,
             Size = size
         };
-        state.LineBottom = Math.Max(state.LineBottom, position.Y + size.Y);
-        state.PreviousItemRight = position.X + size.X;
-        state.Cursor = new Vector2(state.ContentTopLeft.X + state.Indent, state.LineBottom + ItemSpacingY);
-        state.ContentMax = Vector2.Max(state.ContentMax, position + size);
-        state.IsSameLine = false;
+        layout.LineBottom = Math.Max(layout.LineBottom, position.Y + size.Y);
+        layout.PreviousItemRight = position.X + size.X;
+        layout.Cursor = new Vector2(layout.ContentTopLeft.X + layout.Indent, layout.LineBottom + layout.ItemSpacingY);
+        layout.ContentMax = Vector2.Max(layout.ContentMax, position + size);
+        layout.IsSameLine = false;
         return true;
     }
 }

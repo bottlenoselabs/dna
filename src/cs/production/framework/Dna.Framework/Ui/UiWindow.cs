@@ -15,8 +15,7 @@ internal struct UiWindow
     public float HighestTop;
     public long LastFrame;
     public int Order;
-    public int QuadStart;
-    public int QuadCount;
+    public bool IsPopup;
     public bool IsCollapsed;
     public bool IsFitted;
     public bool IsHidden;
