@@ -307,10 +307,33 @@ public static partial class Ui
             IconCellSize = state.Icons.CellSize,
             IconColumnCount = (uint)state.Icons.ColumnCount,
             IconRowCount = (uint)state.Icons.RowCount,
-            IconDistanceRange = state.Icons.DistanceRange
+            IconDistanceRange = state.Icons.DistanceRange,
+            ShadowDeviation = UiShadow.Deviation * state.Scale
         };
         commands.BindPipeline(state.Pipeline);
         commands.Draw(state.Heap.GpuAddressAt(argumentsOffset), count * VerticesPerQuad);
+    }
+
+    private static void AddShadow(in UiRectangle caster)
+    {
+        ref var state = ref State;
+        var topLeft = (caster.Position + new Vector2(0, UiShadow.OffsetY)) * state.Scale;
+        var bottomRight = topLeft + (caster.Size * state.Scale);
+        var reach = new Vector2(UiShadow.Reach * state.Scale);
+        ref var quad = ref AddQuad(
+            ref state,
+            topLeft - reach,
+            bottomRight + reach,
+            out var isAdded);
+        if (!isAdded)
+        {
+            return;
+        }
+
+        quad.ShapeTopLeft = topLeft;
+        quad.ShapeBottomRight = bottomRight;
+        quad.Color = UiShadow.Color;
+        quad.Kind = UiQuadKind.Shadow;
     }
 
     private static ref UiQuad AddQuad(

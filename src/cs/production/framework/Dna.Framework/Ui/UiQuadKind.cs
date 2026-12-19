@@ -7,5 +7,6 @@ internal enum UiQuadKind : uint
 {
     Glyph,
     Rectangle,
-    Icon
+    Icon,
+    Shadow
 }

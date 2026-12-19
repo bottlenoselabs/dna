@@ -357,6 +357,7 @@ public static partial class Ui
             Size = new Vector2(window.Size.X, UiSizes.HeaderHeight)
         };
         var button = GetWindowButton(window);
+        AddShadow(frame);
         AddBorderedRectangle(
             frame,
             UiSizes.RadiusLarge,

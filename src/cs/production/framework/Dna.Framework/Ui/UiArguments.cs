@@ -17,4 +17,5 @@ internal struct UiArguments
     public uint IconColumnCount;
     public uint IconRowCount;
     public float IconDistanceRange;
+    public float ShadowDeviation;
 }
