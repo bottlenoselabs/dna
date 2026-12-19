@@ -228,6 +228,7 @@ internal struct WorldState
         RemoveRow(table, row);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public readonly bool Contains(Entity entity)
     {
         if (!entity.IsOf(Self) || entity.Slot <= 0 || entity.Slot >= _records.Count)
@@ -323,14 +324,18 @@ internal struct WorldState
         where T : unmanaged
     {
         var index = EntityComponentIndex<T>.Value;
-        if (!HasIndex(entity, index) || EntityComponents.GetSize(index) == 0 || EntityComponents.IsRelationship(index))
+        if (index >= 0 && Contains(entity))
         {
-            Checks.Fail("An entity was asked for a component that it doesn't have, or the entity was destroyed."u8);
-            return ref Unsafe.NullRef<T>();
+            ref readonly var record = ref _records[entity.Slot];
+            ref var table = ref _tables[record.Table];
+            if (table.Mask.Has(index) && EntityComponents.IsData(index, sizeof(T)))
+            {
+                return ref GetColumnBlock(ref table, index).GetRef<T>(record.Row);
+            }
         }
 
-        ref readonly var record = ref _records[entity.Slot];
-        return ref GetColumn<T>(ref _tables[record.Table], index)[record.Row];
+        Checks.Fail("An entity was asked for a component that it doesn't have, or the entity was destroyed."u8);
+        return ref Unsafe.NullRef<T>();
     }
 
     public void AddRelationship<T>(
@@ -875,6 +880,7 @@ internal struct WorldState
         return true;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private readonly bool HasIndex(
         Entity entity,
         int index)

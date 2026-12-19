@@ -24,6 +24,7 @@ internal struct EntityMask
         }
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public readonly bool Has(int index)
     {
         return (_words[index >> 6] & (1UL << index)) != 0;

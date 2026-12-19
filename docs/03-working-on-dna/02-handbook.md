@@ -102,6 +102,8 @@ How people and AI tools work on DNA.
 
 - **CODE-11. A thread never gives its turn away.** One that waits looks again for 50 microseconds, as `ThreadBackOff` does, then sleeps. On a Mac, a thread that yields can wait 10 milliseconds for a core: see [Workers](../02-making-a-game/11-jobs.md#workers).
 
+- **CODE-12. Zero C# inlines little.** It often calls even a one-line function, such as a state's getter. Where a function is called for every item, as an array's indexer and `Entity.Get` are, measure it, and mark the small functions under it `[MethodImpl(MethodImplOptions.AggressiveInlining)]` only if that helps.
+
 ## Repository and build
 
 - **BUILD-1. Where things are:**

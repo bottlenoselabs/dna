@@ -54,6 +54,13 @@ public static class EntityComponents
         return encodedSize == RelationshipCode ? sizeof(Entity) : encodedSize - 1;
     }
 
+    internal static bool IsData(
+        int index,
+        int size)
+    {
+        return State.Sizes[index] == size + TagSize;
+    }
+
     public static bool IsRelationship(int index)
     {
         return index >= 0 && index < World.MaximumComponentCount && State.Sizes[index] == RelationshipCode;
