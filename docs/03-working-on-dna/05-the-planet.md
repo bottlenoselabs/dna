@@ -56,28 +56,29 @@ The `over` column then says in how many frames each block and job took longer th
 
 ## What it measured
 
-With Zero C#, on a Mac with an Apple M4, without a window, in 25,499 frames, which is 30 of the planet's years. Other programs kept one to two of the Mac's ten cores busy, and the game ran at an ordinary program's priority: it wasn't started with `taskpolicy -a`, as [TEST-7](02-handbook.md#testing) now says. The times are in milliseconds:
+With Zero C#, on a Mac with an Apple M4, without a window, started with `taskpolicy -a`, as [TEST-7](02-handbook.md#testing) says, in 25,469 frames, which is 30 of the planet's years. Other programs used less than one of the Mac's ten cores. The times are in milliseconds:
 
 | Block or job | Goal | The slowest of 240 frames, usually | Frames over the goal |
 |---|---|---|---|
-| `Steps` | 12 | 13.5 | 626 |
-| `Air, climate and plants` | 9 | 11.6 | 1,288 |
-| `Planet` | 2.5 | 2.3 | 959 |
-| `Eating` | 0.8 | 0.6 | 26 |
-| `Hunting` | 0.8 | 1.5 | 2,403 |
-| `Fates` | 0.3 | 0.2 | 3 |
-| `Counting` | 0.6 | 0.4 | 54 |
-| `Measure` | 0.3 | 0.2 | 16 |
-| `Ui` | 1 | 0.2 | 0 |
-| `Picture` | 1 | 0.2 | 0 |
-| `AirStep` | 40 | 39.4 | 405 |
-| `ClimateCellsStep` | 25 | 25.4 | 406 |
-| `PlantsStep` | 4 | 2.4 | 4 |
+| `Steps` | 12 | 7.4 | 5 |
+| `Air, climate and plants` | 9 | 6.3 | 8 |
+| `Planet` | 2.5 | 0.9 | 0 |
+| `Eating` | 0.8 | 0.4 | 0 |
+| `Hunting` | 0.8 | 0.2 | 0 |
+| `Fates` | 0.3 | 0.2 | 5 |
+| `Counting` | 0.6 | 0.4 | 41 |
+| `Measure` | 0.3 | 0.1 | 0 |
+| `Ui` | 1 | 0.1 | 0 |
+| `Picture` | 1 | 0.1 | 0 |
+| `AirStep` | 40 | 29.0 | 0 |
+| `ClimateCellsStep` | 25 | 17.2 | 1 |
+| `PlantsStep` | 4 | 1.9 | 1 |
 
-A frame took 7.3 milliseconds on average, and the slowest took 64.
+A frame took 6.3 milliseconds on average, and the slowest took 18.
 
-- **`Hunting` is over its goal in about as many frames in every run:** in 2,403 to 2,860, in six runs of the same 30 years. In the slowest frame of 240 it usually takes 1.5 milliseconds, and it took up to 8.
-- **How often the cells' steps are over changes from run to run.** The planet does the same work in every run, and other programs were running on the Mac in each. In the six runs, `Air, climate and plants` was over its goal in 1,288 to 9,879 frames, and `Steps` in 626 to 6,399. The table has the run with the fewest. In two replays of the same three years, 2,517 frames, a few minutes apart, `Air, climate and plants` was over in 11 frames and in 522, and `Hunting` in 173 and in 206.
+- **`Hunting` is within its goal in every frame,** in five runs of the same 30 years. In the slowest frame of 240 it usually takes 0.2 milliseconds, and it took up to 0.6.
+- **The Mac's speed changes from run to run.** The planet does the same work in every run, and a frame took 5.9 to 7.3 milliseconds on average. In the two slower runs the game used half the power of the others. `Counting` was over its goal in 4 to 148 frames, and `Fates` in 1 to 13, most in the slower runs. The table has a run in between, at 6.3 milliseconds.
+- **Other programs make the cells' steps go over.** In the five runs, `Air, climate and plants` was over its goal in 7 to 33 frames, and `Steps` in 2 to 12. In five earlier runs, while other programs used one to one and a half of the Mac's cores, `Air, climate and plants` was over in 635 to 1,974 frames.
 - **The state hash** isn't made without a recording or a replay. In the replays it took up to 0.8 milliseconds.
 
 ## Workers and cores
