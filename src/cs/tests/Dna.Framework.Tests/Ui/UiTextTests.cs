@@ -1,0 +1,468 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+using System.Buffers.Binary;
+using System.Text;
+
+namespace bottlenoselabs.Dna.Framework.Tests;
+
+[Collection(nameof(GpuDevice))]
+public sealed class UiTextTests : IDisposable
+{
+    private const int Size = 96;
+    private const int BytesPerPixel = 4;
+    private const int Advance = 7;
+    private const int LineHeight = 16;
+    private const int Baseline = 10;
+    private const int CharactersPerPicture = 6;
+    private const uint Red = 0xFF0000FF;
+    private const uint Black = 0xFF000000;
+    private const uint Inked = 240;
+    private const uint Bare = 15;
+
+    private static readonly Vector4 RedColor = new(1, 0, 0, 1);
+    private static readonly Vector4 WhiteColor = new(1, 1, 1, 1);
+    private static readonly Vector2 Inset = new(1, 1);
+
+    private GpuTimeline _completion;
+    private GpuCommandPool _commandPool;
+    private GpuTexture _color;
+    private ulong _completionValue;
+
+    public UiTextTests()
+    {
+        LogMessages.Capture();
+    }
+
+    public void Dispose()
+    {
+        Ui.Shutdown();
+        GpuDevice.Shutdown();
+        LogMessages.Release();
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void TextIsDrawnFromItsCharactersCellsInTheFontsAtlasAtTheScale(int scale)
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        var expected = UiTestFont.Read().Draw(
+            Inset,
+            "Hg₂"u8,
+            scale,
+            Size);
+        Ui.BeginFrame(Size, Size, scale);
+
+        Ui.AddText(Inset, "Hg₂"u8, WhiteColor);
+
+        UiTestFont.AssertDrawn(
+            expected,
+            DrawAndRead(),
+            Size,
+            scale);
+        Assert.Contains(expected, inked => inked > 127);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void EveryCharacterOfTheFontIsDrawnFromItsOwnCell()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        var font = UiTestFont.Read();
+        var codePoints = Ui.State.Font.CodePoints.AsSpan().ToArray();
+        Assert.Equal(391, codePoints.Length);
+
+        foreach (var characters in codePoints.Chunk(CharactersPerPicture))
+        {
+            var text = Encoding.UTF8.GetBytes(string.Concat(characters.Select(char.ConvertFromUtf32)));
+            var expected = font.Draw(
+                Inset,
+                text,
+                2,
+                Size);
+            Ui.BeginFrame(Size, Size, 2);
+
+            Ui.AddText(Inset, text, WhiteColor);
+
+            UiTestFont.AssertDrawn(
+                expected,
+                DrawAndRead(),
+                Size,
+                2);
+            for (var character = 0; character < characters.Length; character++)
+            {
+                var left = (1 + (character * Advance)) * 2;
+                var inkedCount = Enumerable.Range(0, Size * Size).Count(pixel => pixel % Size >= left && pixel % Size < left + (Advance * 2) && expected[pixel] > 127);
+                Assert.True(characters[character] == ' ' ? inkedCount == 0 : inkedCount >= 4, $"U+{characters[character]:X4} has ink on {inkedCount} pixels.");
+            }
+        }
+
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void ALetterIsTheRightWayUpAndTheRightWayAround()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        Ui.BeginFrame(Size, Size, 4);
+
+        Ui.AddText(Inset, "L"u8, WhiteColor);
+
+        var pixels = DrawAndRead();
+        Assert.InRange(pixels[(20 * Size) + 11] & 0xFF, Inked, 255u);
+        Assert.InRange(pixels[(42 * Size) + 11] & 0xFF, Inked, 255u);
+        Assert.InRange(pixels[(42 * Size) + 25] & 0xFF, Inked, 255u);
+        Assert.InRange(pixels[(20 * Size) + 25] & 0xFF, 0u, Bare);
+        Assert.InRange(pixels[(20 * Size) + 6] & 0xFF, 0u, Bare);
+        Assert.InRange(pixels[(42 * Size) + 33] & 0xFF, 0u, Bare);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void ALetterStandsOnAWholePixelAtEveryScale(int scale)
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        Ui.BeginFrame(Size, Size, scale);
+
+        Ui.AddText(Inset, "L"u8, WhiteColor);
+
+        var pixels = DrawAndRead();
+        var footX = (int)(4.6f * scale);
+        var belowTheLetter = (1 + Baseline) * scale;
+        Assert.InRange(pixels[((belowTheLetter - 1) * Size) + footX] & 0xFF, 200u, 255u);
+        Assert.InRange(pixels[(belowTheLetter * Size) + footX] & 0xFF, 0u, Bare);
+    }
+
+    [Fact]
+    public void ALetterWithATailReachesBelowTheOthers()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        Ui.BeginFrame(Size, Size, 4);
+
+        Ui.AddText(Inset, "Lp"u8, WhiteColor);
+
+        var pixels = DrawAndRead();
+        var belowTheLetters = (1 + Baseline) * 4;
+        var inkedBelow = Enumerable.Range(0, Size * Size).Where(pixel => pixel / Size >= belowTheLetters && (pixels[pixel] & 0xFF) > 127).ToArray();
+        Assert.NotEmpty(inkedBelow);
+        Assert.All(inkedBelow, pixel => Assert.InRange(pixel % Size, (1 + Advance) * 4, (1 + (2 * Advance)) * 4));
+        Assert.All(inkedBelow, pixel => Assert.InRange(pixel / Size, belowTheLetters, (1 + LineHeight - 2) * 4));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void ACharacterIsAWholeNumberOfPixelsAfterTheOneBeforeItAtEveryScale(int scale)
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        Ui.BeginFrame(Size, Size, scale);
+
+        Ui.AddText(Inset, "g|g|"u8, WhiteColor);
+
+        var pixels = DrawAndRead();
+        var twoCharacters = 2 * Advance * scale;
+        var largestDifference = UiTestFont.GetLargestDifference(scale);
+        var inkedCount = 0;
+        for (var pixel = 0; pixel < pixels.Length; pixel++)
+        {
+            var isInTheFirstTwo = pixel % Size >= scale && pixel % Size < scale + twoCharacters;
+            if (isInTheFirstTwo && pixel % Size < Size - twoCharacters)
+            {
+                var here = (int)(pixels[pixel] & 0xFF);
+                var twoCharactersOn = (int)(pixels[pixel + twoCharacters] & 0xFF);
+                Assert.InRange(twoCharactersOn - here, -largestDifference, largestDifference);
+                inkedCount += here > 127 ? 1 : 0;
+            }
+        }
+
+        Assert.InRange(inkedCount, 8 * scale, pixels.Length);
+    }
+
+    [Fact]
+    public void ANewLineStartsALineBelowTheFirstCharacter()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        Ui.BeginFrame(Size, Size, 2);
+
+        Ui.AddText(Inset, "ab\ncd"u8, WhiteColor);
+        Ui.AddText(Inset + new Vector2(2 * Advance, 0), "cd"u8, WhiteColor);
+
+        var pixels = DrawAndRead();
+        var largestDifference = UiTestFont.GetLargestDifference(2);
+        var inkedCount = 0;
+        for (var pixel = 0; pixel < Size * LineHeight * 2; pixel++)
+        {
+            var isInTheFirstTwo = pixel % Size >= 2 && pixel % Size < 2 + (2 * Advance * 2);
+            if (isInTheFirstTwo)
+            {
+                var besideTheFirstLine = (int)(pixels[pixel + (2 * Advance * 2)] & 0xFF);
+                var onTheSecondLine = (int)(pixels[pixel + (Size * LineHeight * 2)] & 0xFF);
+                Assert.InRange(onTheSecondLine - besideTheFirstLine, -largestDifference, largestDifference);
+                inkedCount += onTheSecondLine > 127 ? 1 : 0;
+            }
+        }
+
+        Assert.InRange(inkedCount, 16, pixels.Length);
+    }
+
+    [Fact]
+    public void TextTakesItsColor()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        Ui.BeginFrame(Size, Size, 4);
+
+        Ui.AddText(Inset, "L"u8, RedColor);
+
+        var pixels = DrawAndRead();
+        Assert.Equal(Red, pixels[(20 * Size) + 11]);
+        Assert.Equal(Black, pixels[(20 * Size) + 25]);
+    }
+
+    [Fact]
+    public void TextIsLeftOutOutsideTheClip()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        Ui.BeginFrame(Size, Size, 4);
+
+        var aboveTheFoot = new UiRectangle { Size = new Vector2(Size, 8) };
+        Ui.PushClip(aboveTheFoot);
+        Ui.AddText(Inset, "L"u8, WhiteColor);
+        Ui.PopClip();
+
+        var pixels = DrawAndRead();
+        Assert.InRange(pixels[(20 * Size) + 11] & 0xFF, Inked, 255u);
+        Assert.Equal(Black, pixels[(42 * Size) + 11]);
+        Assert.Equal(Black, pixels[(42 * Size) + 25]);
+    }
+
+    [Fact]
+    public void ASpaceMovesOnWithoutAShape()
+    {
+        InitializeOrSkip();
+        Ui.BeginFrame(Size, Size, 1);
+
+        Ui.AddText(Inset, " L L "u8, WhiteColor);
+
+        Assert.Equal(2, Ui.State.Quads.Count);
+        Assert.Equal(Ui.State.Quads[0].ShapeTopLeft + new Vector2(2 * Advance, 0), Ui.State.Quads[1].ShapeTopLeft);
+    }
+
+    [Fact]
+    public void ACharacterThatTheFontDoesntHaveIsAQuestionMarkAndOneWarning()
+    {
+        InitializeOrSkip();
+        Ui.BeginFrame(Size, Size, 1);
+
+        Ui.AddText(Inset, "≈"u8, WhiteColor);
+        Ui.AddText(Inset, "≈語"u8, WhiteColor);
+        Ui.AddText(Inset, "?"u8, WhiteColor);
+
+        var quads = Ui.State.Quads.AsSpan();
+        Assert.Equal(4, quads.Length);
+        Assert.Equal((uint)UiFont.GetGlyph(new Rune('?')), quads[0].Index);
+        Assert.Equal(quads[3].Index, quads[0].Index);
+        Assert.Equal(quads[3].ShapeTopLeft, quads[0].ShapeTopLeft);
+        Assert.Equal(new Vector2(2 * Advance, 12), Ui.MeasureText("≈語"u8));
+        var warning = Assert.Single(LogMessages.Messages);
+        Assert.Contains("U+2248", warning, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void EveryPrintableCharacterHasItsOwnGlyph()
+    {
+        InitializeOrSkip();
+        var unknown = UiFont.GetGlyph(new Rune('?'));
+
+        for (var character = ' '; character <= '~'; character++)
+        {
+            var glyph = UiFont.GetGlyph(new Rune(character));
+            Assert.True(character == '?' || glyph != unknown, $"'{character}' has no glyph.");
+            Assert.True(character == ' ' || Ui.State.Font.Glyphs[glyph].Size.X > 0, $"'{character}' has no cell.");
+        }
+
+        Assert.NotEqual(unknown, UiFont.GetGlyph(new Rune('°')));
+        Assert.NotEqual(unknown, UiFont.GetGlyph(new Rune('µ')));
+        Assert.NotEqual(unknown, UiFont.GetGlyph(new Rune('²')));
+        Assert.NotEqual(unknown, UiFont.GetGlyph(new Rune('₂')));
+        Assert.NotEqual(unknown, UiFont.GetGlyph(new Rune('×')));
+        Assert.NotEqual(unknown, UiFont.GetGlyph(new Rune('я')));
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void TextIsMeasuredInItsWidestLineAndItsLines()
+    {
+        InitializeOrSkip();
+
+        Assert.Equal(new Vector2(2 * Advance, LineHeight + 12), Ui.MeasureText("Ab\nc"u8));
+        Assert.Equal(new Vector2(3 * Advance, LineHeight + 12), Ui.MeasureText("A\nbcd"u8));
+        Assert.Equal(new Vector2(Advance, 12), Ui.MeasureText("x"u8));
+        Assert.Equal(new Vector2(0, LineHeight + 12), Ui.MeasureText("\n"u8));
+        Assert.Equal(Vector2.Zero, Ui.MeasureText(default));
+    }
+
+    [Fact]
+    public void EveryCharacterIsAsWideAsTheOthersSoThatColumnsLineUp()
+    {
+        InitializeOrSkip();
+
+        foreach (var codePoint in Ui.State.Font.CodePoints.AsSpan())
+        {
+            var text = Encoding.UTF8.GetBytes(char.ConvertFromUtf32(codePoint));
+            Assert.Equal(new Vector2(Advance, 12), Ui.MeasureText(text));
+        }
+    }
+
+    [Fact]
+    public void BeforeTheUiIsInitializedTextIsNothing()
+    {
+        Assert.Equal(Vector2.Zero, Ui.MeasureText("Ab\nc"u8));
+
+        Ui.AddText(Inset, "Ab\nc"u8, WhiteColor);
+
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void TheCookedFontIsRead()
+    {
+        var font = default(UiFontState);
+
+        var isRead = UiFont.TryRead(UiTestFont.ReadFile(), ref font, out var pixels);
+
+        Assert.True(isRead);
+        Assert.Equal(391, font.CodePoints.Count);
+        Assert.Equal(391, font.Glyphs.Count);
+        Assert.Equal(391, font.Cells.Count);
+        Assert.Equal(font.AtlasSize.X * font.AtlasSize.Y * BytesPerPixel, pixels.Length);
+        Assert.Equal(4, font.DistanceRange);
+        Assert.Equal('?', font.CodePoints[font.UnknownGlyph]);
+        Destroy(ref font);
+    }
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(0, 1025)]
+    [InlineData(4, 0)]
+    [InlineData(4, 4097)]
+    [InlineData(8, 0)]
+    [InlineData(8, 4097)]
+    [InlineData(8, 479)]
+    [InlineData(12, 0)]
+    [InlineData(16, 0)]
+    [InlineData(28, 127)]
+    [InlineData(32, 31)]
+    public void AFontWithANumberThatCantBeIsntRead(int offset, int value)
+    {
+        var bytes = UiTestFont.ReadFile();
+        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(offset), value);
+        var font = default(UiFontState);
+
+        var isRead = UiFont.TryRead(bytes, ref font, out _);
+
+        Destroy(ref font);
+        Assert.False(isRead);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(27)]
+    [InlineData(28)]
+    [InlineData(5000)]
+    [InlineData(-1)]
+    public void AFontThatIsCutShortIsntRead(int length)
+    {
+        var bytes = UiTestFont.ReadFile();
+        var font = default(UiFontState);
+
+        var isRead = UiFont.TryRead(bytes.AsSpan(0, length < 0 ? bytes.Length + length : length), ref font, out _);
+
+        Destroy(ref font);
+        Assert.False(isRead);
+    }
+
+    [Fact]
+    public void AFontWithMoreBytesThanItsAtlasIsntRead()
+    {
+        byte[] bytes = [.. UiTestFont.ReadFile(), 0];
+        var font = default(UiFontState);
+
+        var isRead = UiFont.TryRead(bytes, ref font, out _);
+
+        Destroy(ref font);
+        Assert.False(isRead);
+    }
+
+    [Fact]
+    public void AFontWithACellOutsideItsAtlasIsntRead()
+    {
+        var bytes = UiTestFont.ReadFile();
+        var glyphsOffset = 28 + (391 * sizeof(int));
+        var cellYOffset = glyphsOffset + (33 * 16) + 10;
+        BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(cellYOffset), 470);
+        var font = default(UiFontState);
+
+        var isRead = UiFont.TryRead(bytes, ref font, out _);
+
+        Destroy(ref font);
+        Assert.False(isRead);
+    }
+
+    private static void Destroy(ref UiFontState font)
+    {
+        font.Cells.Destroy();
+        font.Glyphs.Destroy();
+        font.CodePoints.Destroy();
+    }
+
+    private void InitializeOrSkip()
+    {
+        var initialized = GpuDevice.Initialize(default);
+        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        Assert.False(initialized.IsError);
+        _completion = GpuDevice.CreateTimeline().Value;
+        _commandPool = GpuDevice.CreateCommandPool().Value;
+        _color = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+        var ui = Ui.Initialize(GpuFormat.Rgba8Unorm);
+        Assert.False(ui.IsError);
+    }
+
+    private uint[] DrawAndRead()
+    {
+        _commandPool.Reset();
+        var commands = _commandPool.Begin();
+        var renderPass = new GpuRenderPass
+        {
+            ColorTarget = _color,
+            ClearColor = new Vector4(0, 0, 0, 1)
+        };
+        commands.BeginRenderPass(renderPass);
+        Ui.Draw(commands);
+        commands.EndRenderPass();
+        commands.End();
+        _completionValue++;
+        GpuDevice.Submit(commands, _completion, _completionValue);
+        _completion.Wait(_completionValue);
+        var pixels = new byte[Size * Size * BytesPerPixel];
+        _color.ReadPixels(pixels);
+        var result = new uint[Size * Size];
+        Buffer.BlockCopy(pixels, 0, result, 0, pixels.Length);
+        return result;
+    }
+}

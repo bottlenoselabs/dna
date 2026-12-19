@@ -10,14 +10,14 @@ internal sealed class SvgPathReader
     private const int LinesPerCurve = 16;
     private const float LargestArcStep = MathF.PI / 32;
 
-    private readonly List<IconSubpath> _subpaths;
+    private readonly List<Subpath> _subpaths;
     private SvgPathScanner _scanner;
     private Vector2 _current;
     private Vector2 _start;
     private Vector2 _lastControl;
     private bool _isAfterCurve;
 
-    private SvgPathReader(string data, List<IconSubpath> subpaths)
+    private SvgPathReader(string data, List<Subpath> subpaths)
     {
         _scanner = new SvgPathScanner(data);
         _subpaths = subpaths;
@@ -25,7 +25,7 @@ internal sealed class SvgPathReader
 
     public static bool TryRead(
         string data,
-        List<IconSubpath> subpaths,
+        List<Subpath> subpaths,
         out string problem)
     {
         var reader = new SvgPathReader(data, subpaths);
@@ -101,7 +101,7 @@ internal sealed class SvgPathReader
             return false;
         }
 
-        var subpath = new IconSubpath();
+        var subpath = new Subpath();
         subpath.Points.Add(to);
         _subpaths.Add(subpath);
         _current = to;
@@ -217,7 +217,7 @@ internal sealed class SvgPathReader
     {
         if (_subpaths.Count == 0 || _subpaths[^1].IsClosed)
         {
-            var subpath = new IconSubpath();
+            var subpath = new Subpath();
             subpath.Points.Add(_current);
             _subpaths.Add(subpath);
         }

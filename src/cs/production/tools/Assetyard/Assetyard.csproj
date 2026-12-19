@@ -17,6 +17,7 @@
     <None Include="../../framework/Dna.Framework/**/*.slang" LinkBase="Dna" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../framework/Dna.Framework/**/*.font.json" LinkBase="Dna" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../../../design/ux/assets/Icons/*.svg" LinkBase="Dna/Ui/Ui.icons" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../../../design/ux/assets/Fonts/*.ttf" LinkBase="Dna/Ui" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

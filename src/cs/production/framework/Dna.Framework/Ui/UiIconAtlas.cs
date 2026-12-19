@@ -8,7 +8,6 @@ namespace bottlenoselabs.Dna.Framework;
 internal static class UiIconAtlas
 {
     private const int HeaderSize = 5 * sizeof(int);
-    private const int LargestSide = 4096;
 
     public static Result Load(ReadOnlySpan<byte> path)
     {
@@ -34,21 +33,24 @@ internal static class UiIconAtlas
             return Error.Create(ErrorCode.FileDamaged, "The icons '{0}' aren't an atlas the Ui can draw."u8, path);
         }
 
-        var created = CreateTexture(block.Bytes[HeaderSize..], ref icons);
+        var texture = UiAtlas.CreateTexture(
+            block.Bytes[HeaderSize..],
+            icons.ColumnCount * icons.CellSize,
+            icons.RowCount * icons.CellSize);
         Memory.Allocator.Free(block);
-        if (created.IsError)
+        if (texture.IsError)
         {
             icons = default;
-            return created.Error;
+            return texture.Error;
         }
 
+        icons.Texture = texture.Value;
         return Result.Success;
     }
 
     public static void Unload()
     {
         ref var icons = ref Ui.State.Icons;
-        icons.Sampler.Destroy();
         icons.Texture.Destroy();
         icons = default;
     }
@@ -65,7 +67,7 @@ internal static class UiIconAtlas
         icons.RowCount = BinaryPrimitives.ReadInt32LittleEndian(bytes[8..]);
         icons.IconCount = BinaryPrimitives.ReadInt32LittleEndian(bytes[12..]);
         icons.DistanceRange = BinaryPrimitives.ReadInt32LittleEndian(bytes[16..]);
-        if (icons.CellSize is < 1 or > LargestSide || icons.ColumnCount is < 1 or > LargestSide || icons.RowCount is < 1 or > LargestSide)
+        if (icons.CellSize is < 1 or > UiAtlas.LargestSide || icons.ColumnCount is < 1 or > UiAtlas.LargestSide || icons.RowCount is < 1 or > UiAtlas.LargestSide)
         {
             return false;
         }
@@ -73,68 +75,7 @@ internal static class UiIconAtlas
         var width = (long)icons.ColumnCount * icons.CellSize;
         var height = (long)icons.RowCount * icons.CellSize;
         var cellCount = icons.ColumnCount * icons.RowCount;
-        var isAtlas = width <= LargestSide && height <= LargestSide && bytes.Length == HeaderSize + (width * height * GpuTexture.BytesPerPixel);
+        var isAtlas = width <= UiAtlas.LargestSide && height <= UiAtlas.LargestSide && bytes.Length == HeaderSize + (width * height * GpuTexture.BytesPerPixel);
         return isAtlas && icons.IconCount >= 1 && icons.IconCount < cellCount && icons.DistanceRange >= 1;
-    }
-
-    private static Result CreateTexture(ReadOnlySpan<byte> pixels, ref UiIconAtlasState icons)
-    {
-        var textureOptions = new GpuTextureOptions
-        {
-            Width = icons.ColumnCount * icons.CellSize,
-            Height = icons.RowCount * icons.CellSize,
-            Format = GpuFormat.Rgba8Unorm
-        };
-        var texture = GpuDevice.CreateTexture(textureOptions);
-        if (texture.IsError)
-        {
-            return texture.Error;
-        }
-
-        var sampler = GpuDevice.CreateSampler(new GpuSamplerOptions { Filter = GpuFilter.Linear });
-        if (sampler.IsError)
-        {
-            texture.Value.Destroy();
-            return sampler.Error;
-        }
-
-        var copied = CopyToTexture(pixels, texture.Value);
-        if (copied.IsError)
-        {
-            sampler.Value.Destroy();
-            texture.Value.Destroy();
-            return copied.Error;
-        }
-
-        icons.Texture = texture.Value;
-        icons.Sampler = sampler.Value;
-        return Result.Success;
-    }
-
-    private static Result CopyToTexture(ReadOnlySpan<byte> pixels, GpuTexture texture)
-    {
-        var createdHeap = GpuDevice.CreateHeap(pixels.Length);
-        var createdCommandPool = GpuDevice.CreateCommandPool();
-        var createdCompletion = GpuDevice.CreateTimeline();
-        var isCreated = createdHeap.TryGetValue(out var heap) & createdCommandPool.TryGetValue(out var commandPool) & createdCompletion.TryGetValue(out var completion);
-        if (isCreated)
-        {
-            pixels.CopyTo(heap.GetSpan<byte>(0, pixels.Length));
-            var commands = commandPool.Begin();
-            commands.CopyToTexture(heap, 0, texture);
-            commands.End();
-            GpuDevice.Submit(commands, completion, 1);
-            completion.Wait(1);
-        }
-
-        completion.Destroy();
-        commandPool.Destroy();
-        heap.Destroy();
-        if (createdHeap.IsError)
-        {
-            return createdHeap.Error;
-        }
-
-        return createdCommandPool.IsError ? createdCommandPool.Error : createdCompletion.ToResult();
     }
 }

@@ -5,9 +5,9 @@ using System.Numerics;
 
 namespace bottlenoselabs.Assetyard;
 
-internal static class IconDistance
+internal static class ShapeDistance
 {
-    public static float GetDistance(List<IconShape> shapes, Vector2 point)
+    public static float GetDistance(List<Shape> shapes, Vector2 point)
     {
         var distance = float.MaxValue;
         foreach (var shape in shapes)
@@ -28,8 +28,14 @@ internal static class IconDistance
         return distance;
     }
 
+    public static byte GetValue(float texelsOutside, float distanceRange)
+    {
+        var value = 0.5f - (texelsOutside / distanceRange);
+        return (byte)MathF.Round(Math.Clamp(value, 0, 1) * byte.MaxValue);
+    }
+
     private static float GetDistanceToLines(
-        IconShape shape,
+        Shape shape,
         Vector2 point,
         bool isEverySubpathClosed)
     {
@@ -62,7 +68,7 @@ internal static class IconDistance
         return Vector2.Distance(point, start + (startToEnd * along));
     }
 
-    private static bool IsInside(IconShape shape, Vector2 point)
+    private static bool IsInside(Shape shape, Vector2 point)
     {
         var turns = 0;
         foreach (var subpath in shape.Subpaths)

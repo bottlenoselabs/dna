@@ -73,11 +73,11 @@ public sealed class IconReaderTests : IDisposable
         Assert.Contains(problemPart, problem, StringComparison.Ordinal);
     }
 
-    private List<IconShape> Read(string elements)
+    private List<Shape> Read(string elements)
     {
         var path = Path.Combine(_folder.FullName, "icon.svg");
         File.WriteAllText(path, SvgStart + elements + SvgEnd);
-        var shapes = new List<IconShape>();
+        var shapes = new List<Shape>();
         Assert.True(IconReader.TryRead(path, shapes, out var problem), problem);
         return shapes;
     }

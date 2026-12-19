@@ -7,9 +7,9 @@ internal readonly struct Numbers
 {
     private const int TextCapacity = 384;
     private const int FontPixelsPerScreen = 720;
-    private const float HistoryWindowWidth = 192;
+    private const float HistoryWindowWidth = 202;
     private const float HistoryWindowMargin = 16;
-    private static readonly Vector2 EditorPosition = new(256, 16);
+    private static readonly Vector2 EditorPosition = new(288, 16);
     private static readonly Vector2 PlotSize = new(100, 24);
     private const int MinutesPerHour = 60;
     private const int MinutesPerDay = Calendar.HoursPerDay * MinutesPerHour;

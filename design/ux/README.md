@@ -145,7 +145,7 @@ Labels are short and sentence case: "Cast shadows", "Bake lighting", "Add compon
 
 ## Fonts
 
-IBM Plex Sans for interface text and IBM Plex Mono for values, both loaded from Google Fonts. No font files are stored in this system; a page that uses it links the two families itself.
+IBM Plex Sans for interface text and IBM Plex Mono for values. The font files that DNA cooks are in `assets/Fonts`, as IBM publishes them in [IBM/plex](https://github.com/IBM/plex) under the SIL Open Font License 1.1, whose text is beside them. IBM Plex Mono Regular is there so far, and the others come as the `Ui` draws with them.
 
 ## Iconography
 

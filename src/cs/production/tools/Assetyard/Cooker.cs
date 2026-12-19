@@ -112,13 +112,19 @@ internal static class Cooker
                 continue;
             }
 
+            if (FontCooker.IsOutlines(rawPath))
+            {
+                isCooked &= HasFontSettings(rawPath);
+                continue;
+            }
+
             var relativePath = Path.GetRelativePath(rawFolder, rawPath);
             var isShader = ShaderCooker.IsShader(rawPath);
-            var isFont = FontCooker.IsFont(rawPath);
+            var isFont = FontCooker.IsSettings(rawPath);
             var cookedRelativePath = isShader ? Path.ChangeExtension(relativePath, ShaderCooker.CookedExtension) : isFont ? FontCooker.GetCookedPath(relativePath) : relativePath;
             var cookedPath = Path.Combine(cookedFolder, cookedRelativePath);
             _ = cookedPaths.Add(cookedPath);
-            if (IsUpToDate(rawPath, cookedPath, isShader))
+            if (isFont ? FontCooker.IsUpToDate(rawPath, cookedPath) : IsUpToDate(rawPath, cookedPath, isShader))
             {
                 continue;
             }
@@ -164,6 +170,18 @@ internal static class Cooker
         }
 
         return isCooked;
+    }
+
+    private static bool HasFontSettings(string outlinesPath)
+    {
+        var settingsPath = FontCooker.GetSettingsPath(outlinesPath);
+        if (File.Exists(settingsPath))
+        {
+            return true;
+        }
+
+        Console.Error.WriteLine($"assetyard: The font '{outlinesPath}' needs '{Path.GetFileName(settingsPath)}' beside it with the characters to cook, such as {{\"characters\": \"ABC\"}}.");
+        return false;
     }
 
     private static void WriteChanges(string cookedFolder)

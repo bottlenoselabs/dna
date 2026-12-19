@@ -17,12 +17,14 @@ struct UiQuad
 struct UiArguments
 {
     float2 screenSize;
-    float scale;
-    float convertsToLinear;
+    float2 fontAtlasSize;
     UiQuad* quads;
-    uint* glyphs;
+    float4* glyphCells;
+    Texture2D<float4>.Handle font;
     Texture2D<float4>.Handle icons;
-    SamplerState.Handle iconSampler;
+    SamplerState.Handle atlasSampler;
+    float convertsToLinear;
+    float fontDistanceRange;
     float iconCellSize;
     uint iconColumnCount;
     uint iconRowCount;
@@ -47,9 +49,6 @@ static const uint glyphKind = 0;
 static const uint iconKind = 2;
 static const uint shadowKind = 3;
 static const uint verticesPerQuad = 6;
-static const uint glyphWidth = 7;
-static const uint glyphHeight = 12;
-static const uint wordsPerGlyph = 3;
 static const float2 corners[6] = { float2(0, 0), float2(1, 0), float2(1, 1), float2(0, 0), float2(1, 1), float2(0, 1) };
 
 DNA_ARGUMENTS(UiArguments, ui);
@@ -65,18 +64,6 @@ float4 toTargetColor(float4 color)
 {
     float3 linearColor = toLinear(color.rgb);
     return float4(ui.convertsToLinear != 0 ? linearColor : color.rgb, color.a);
-}
-
-bool isGlyphPixel(uint glyph, int2 pixel)
-{
-    if (pixel.x < 0 || pixel.y < 0 || pixel.x >= glyphWidth || pixel.y >= glyphHeight)
-    {
-        return false;
-    }
-
-    uint bit = pixel.y * glyphWidth + pixel.x;
-    uint bits = ui.glyphs[glyph * wordsPerGlyph + bit / 32];
-    return ((bits >> (bit % 32)) & 1) != 0;
 }
 
 float distanceToEdge(float2 shapePixel, float2 shapeSize, float4 cornerRadii)
@@ -98,15 +85,29 @@ float getMiddle(float3 values)
     return max(smallerOfTwo, min(largerOfTwo, values.b));
 }
 
+float getCoverage(float3 distances, float distanceRange, float pixelsPerTexel)
+{
+    float texelsInside = (getMiddle(distances) - 0.5) * distanceRange;
+    return saturate(0.5 + texelsInside * pixelsPerTexel);
+}
+
+float getGlyphCoverage(uint glyph, float2 shapePixel, float2 shapeSize)
+{
+    float4 cell = ui.glyphCells[glyph];
+    float2 texel = lerp(cell.xy, cell.zw, shapePixel / shapeSize);
+    float3 distances = ui.font.SampleLevel(ui.atlasSampler, texel / ui.fontAtlasSize, 0).rgb;
+    float pixelsPerTexel = shapeSize.x / (cell.z - cell.x);
+    return getCoverage(distances, ui.fontDistanceRange, pixelsPerTexel);
+}
+
 float getIconCoverage(uint icon, float2 shapePixel, float2 shapeSize)
 {
     float2 cell = float2(icon % ui.iconColumnCount, icon / ui.iconColumnCount);
     float2 cellCount = float2(ui.iconColumnCount, ui.iconRowCount);
     float2 coordinate = (cell + shapePixel / shapeSize) / cellCount;
-    float3 distances = ui.icons.SampleLevel(ui.iconSampler, coordinate, 0).rgb;
-    float texelsInside = (getMiddle(distances) - 0.5) * ui.iconDistanceRange;
+    float3 distances = ui.icons.SampleLevel(ui.atlasSampler, coordinate, 0).rgb;
     float pixelsPerTexel = shapeSize.x / ui.iconCellSize;
-    return saturate(0.5 + texelsInside * pixelsPerTexel);
+    return getCoverage(distances, ui.iconDistanceRange, pixelsPerTexel);
 }
 
 float2 getBellCurveShareBelow(float2 deviations)
@@ -153,13 +154,8 @@ float4 fragmentMain(Rasterized rasterized) : SV_Target
 {
     if (rasterized.kind == glyphKind)
     {
-        int2 glyphPixel = int2(floor(rasterized.shapePixel / ui.scale));
-        if (!isGlyphPixel(rasterized.index, glyphPixel))
-        {
-            discard;
-        }
-
-        return rasterized.color;
+        float inked = getGlyphCoverage(rasterized.index, rasterized.shapePixel, rasterized.shapeSize);
+        return float4(rasterized.color.rgb, rasterized.color.a * inked);
     }
 
     if (rasterized.kind == iconKind)

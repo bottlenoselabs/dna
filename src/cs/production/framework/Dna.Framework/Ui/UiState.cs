@@ -39,4 +39,5 @@ internal struct UiState
     public UiLayout PopupLayout;
     public UiFontState Font;
     public UiIconAtlasState Icons;
+    public GpuSampler AtlasSampler;
 }

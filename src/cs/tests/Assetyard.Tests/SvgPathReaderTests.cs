@@ -161,9 +161,9 @@ public sealed class SvgPathReaderTests
         Assert.Contains(problemPart, problem, StringComparison.Ordinal);
     }
 
-    private static List<IconSubpath> Read(string data)
+    private static List<Subpath> Read(string data)
     {
-        var subpaths = new List<IconSubpath>();
+        var subpaths = new List<Subpath>();
         Assert.True(SvgPathReader.TryRead(data, subpaths, out var problem), problem);
         return subpaths;
     }

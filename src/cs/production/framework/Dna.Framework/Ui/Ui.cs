@@ -17,8 +17,8 @@ public static partial class Ui
     private const int QuadSize = 92;
     private const int LargestMaximumQuadCount = int.MaxValue / QuadSize;
     private const long ArgumentsSize = 256;
-    private const long GlyphsOffset = GpuDevice.FramesInFlight * ArgumentsSize;
-    private const long QuadsOffset = GlyphsOffset + UiFont.GlyphsSize;
+    private const long GlyphCellsOffset = GpuDevice.FramesInFlight * ArgumentsSize;
+    private const long QuadsOffset = GlyphCellsOffset + UiFont.CellsSize;
 
     private static UiState* _state;
 
@@ -59,7 +59,7 @@ public static partial class Ui
         }
 
         ref var state = ref State;
-        var font = UiFont.Load("Dna/Ui/Monogram.font"u8);
+        var font = UiFont.Load("Dna/Ui/IBMPlexMono-Regular.font"u8);
         if (font.IsError)
         {
             return font.Error;
@@ -72,10 +72,19 @@ public static partial class Ui
             return icons.Error;
         }
 
+        var sampler = GpuDevice.CreateSampler(new GpuSamplerOptions { Filter = GpuFilter.Linear });
+        if (sampler.IsError)
+        {
+            UiIconAtlas.Unload();
+            UiFont.Unload();
+            return sampler.Error;
+        }
+
         var quadsSize = (long)maximumQuadCount * QuadSize;
         var heap = GpuDevice.CreateHeap(QuadsOffset + (GpuDevice.FramesInFlight * quadsSize));
         if (heap.IsError)
         {
+            sampler.Value.Destroy();
             UiIconAtlas.Unload();
             UiFont.Unload();
             return heap.Error;
@@ -95,6 +104,7 @@ public static partial class Ui
         if (pipeline.IsError)
         {
             heap.Value.Destroy();
+            sampler.Value.Destroy();
             UiIconAtlas.Unload();
             UiFont.Unload();
             return pipeline.Error;
@@ -102,7 +112,8 @@ public static partial class Ui
 
         state.Heap = heap.Value;
         state.Pipeline = pipeline.Value;
-        UiFont.Bits.CopyTo(state.Heap.GetSpan<uint>(GlyphsOffset, UiFont.MaximumGlyphCount * UiFont.WordsPerGlyph));
+        state.AtlasSampler = sampler.Value;
+        UiFont.Cells.CopyTo(state.Heap.GetSpan<Vector4>(GlyphCellsOffset, UiFont.MaximumGlyphCount));
 
         state.Clips = ArrayFixed.Create<UiRectangle>(Memory.Allocator, MaximumClipDepth);
         state.Quads = ArrayFixed.Create<UiQuad>(Memory.Allocator, maximumQuadCount);
@@ -131,11 +142,13 @@ public static partial class Ui
         state.Clips.Destroy();
         UiIconAtlas.Unload();
         UiFont.Unload();
+        state.AtlasSampler.Destroy();
         state.Pipeline.Destroy();
         state.Heap.Destroy();
         state.QuadRuns = default;
         state.Quads = default;
         state.Clips = default;
+        state.AtlasSampler = default;
         state.Pipeline = default;
         state.Heap = default;
     }
@@ -226,48 +239,49 @@ public static partial class Ui
         Vector4 color)
     {
         ref var state = ref State;
-        var glyphSize = new Vector2(UiFont.Width, UiFont.Height) * state.Scale;
+        ref var font = ref state.Font;
         var lineStart = position * state.Scale;
-        var glyphTopLeft = lineStart;
+        var pen = lineStart;
         var remaining = utf8;
-        while (!remaining.IsEmpty && Rune.DecodeFromUtf8(remaining, out var rune, out var length) == OperationStatus.Done)
+        while (font.CodePoints.IsAlive && !remaining.IsEmpty && Rune.DecodeFromUtf8(remaining, out var rune, out var length) == OperationStatus.Done)
         {
             remaining = remaining[length..];
             if (rune.Value == '\n')
             {
                 lineStart.Y += UiFont.LineHeight * state.Scale;
-                glyphTopLeft = lineStart;
+                pen = lineStart;
                 continue;
             }
 
-            var glyph = UiFont.GetGlyph(state.Font, rune);
-            if (!UiFont.IsBlank(state.Font, glyph))
+            var index = UiFont.GetGlyph(ref font, rune);
+            ref readonly var glyph = ref font.Glyphs[index];
+            if (glyph.Size.X > 0)
             {
+                var topLeft = pen + (glyph.TopLeft * state.Scale);
                 ref var quad = ref AddQuad(
                     ref state,
-                    glyphTopLeft,
-                    glyphTopLeft + glyphSize,
+                    topLeft,
+                    topLeft + (glyph.Size * state.Scale),
                     out var isAdded);
                 if (isAdded)
                 {
                     quad.Color = color;
-                    quad.Index = (uint)glyph;
+                    quad.Index = (uint)index;
                 }
             }
 
-            glyphTopLeft.X += UiFont.Advance * state.Scale;
+            pen.X += glyph.Advance * state.Scale;
         }
     }
 
     public static Vector2 MeasureText(ReadOnlySpan<byte> utf8)
     {
-        var columns = UiFont.CountColumns(utf8, out var lineCount);
+        var width = UiFont.MeasureWidth(utf8, out var lineCount);
         if (lineCount == 0)
         {
             return Vector2.Zero;
         }
 
-        var width = Math.Max(0, (columns * UiFont.Advance) - 1);
         var height = ((lineCount - 1) * UiFont.LineHeight) + UiFont.Height;
         return new Vector2(width, height);
     }
@@ -312,12 +326,14 @@ public static partial class Ui
         state.Heap.Get<UiArguments>(argumentsOffset) = new UiArguments
         {
             ScreenSize = state.ScreenSize,
-            Scale = state.Scale,
-            ConvertsToLinear = state.ConvertsToLinear ? 1 : 0,
+            FontAtlasSize = state.Font.AtlasSize,
             Quads = state.Heap.GpuAddressAt(quadsOffset),
-            Glyphs = state.Heap.GpuAddressAt(GlyphsOffset),
+            GlyphCells = state.Heap.GpuAddressAt(GlyphCellsOffset),
+            Font = state.Font.Texture.GpuId,
             Icons = state.Icons.Texture.GpuId,
-            IconSampler = state.Icons.Sampler.GpuId,
+            AtlasSampler = state.AtlasSampler.GpuId,
+            ConvertsToLinear = state.ConvertsToLinear ? 1 : 0,
+            FontDistanceRange = state.Font.DistanceRange,
             IconCellSize = state.Icons.CellSize,
             IconColumnCount = (uint)state.Icons.ColumnCount,
             IconRowCount = (uint)state.Icons.RowCount,
