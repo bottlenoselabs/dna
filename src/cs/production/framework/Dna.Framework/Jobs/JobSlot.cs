@@ -9,6 +9,8 @@ internal struct JobSlot
     public delegate*<nint, nint, int, void> Complete;
     public nint Data;
     public nint BatchResults;
+    public long Ticks;
+    public StringName Name;
     public int ItemCount;
     public int BatchSize;
     public int BatchCount;

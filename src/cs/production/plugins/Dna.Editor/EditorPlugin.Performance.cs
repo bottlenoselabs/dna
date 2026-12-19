@@ -38,6 +38,8 @@ public partial struct EditorPlugin
 
         ShowFrames();
         ShowBlocks();
+        ShowJobs();
+        ShowWorkers();
         Ui.Unindent();
     }
 
@@ -121,6 +123,56 @@ public partial struct EditorPlugin
             }
 
             _ = _label.AppendFormat("{0}"u8, block.Name);
+            Ui.Text(_label.AsUtf8());
+        }
+    }
+
+    private static void ShowJobs()
+    {
+        var jobs = Profiler.Jobs;
+        if (jobs.IsEmpty || !Ui.CollapsingHeader("Jobs"u8))
+        {
+            return;
+        }
+
+        Ui.Text("     ms  batches    times  slowest"u8);
+        for (var i = 0; i < jobs.Length; i++)
+        {
+            ref readonly var job = ref jobs[i];
+            _label.Clear();
+            AppendNumber(job.SecondsPerFrame * MillisecondsPerSecond);
+            AppendNumber(job.BatchCountPerFrame);
+            AppendNumber(job.CountPerFrame);
+            AppendNumber(job.SlowestSeconds * MillisecondsPerSecond);
+            _ = _label.AppendFormat("{0}"u8, job.Name);
+            Ui.Text(_label.AsUtf8());
+        }
+    }
+
+    private static void ShowWorkers()
+    {
+        var workers = Profiler.Workers;
+        if (workers.IsEmpty || !Ui.CollapsingHeader("Workers"u8))
+        {
+            return;
+        }
+
+        Ui.Text("     ms  batches"u8);
+        for (var i = 0; i < workers.Length; i++)
+        {
+            ref readonly var worker = ref workers[i];
+            _label.Clear();
+            AppendNumber(worker.SecondsPerFrame * MillisecondsPerSecond);
+            AppendNumber(worker.BatchCountPerFrame);
+            if (i == 0)
+            {
+                _ = _label.Append("Game's thread"u8);
+            }
+            else
+            {
+                _ = _label.AppendFormat("Worker {0}"u8, i);
+            }
+
             Ui.Text(_label.AsUtf8());
         }
     }

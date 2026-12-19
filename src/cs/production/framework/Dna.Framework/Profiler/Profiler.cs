@@ -7,7 +7,7 @@ using System.Diagnostics.CodeAnalysis;
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public static class Profiler
+public static partial class Profiler
 {
     public const string IsEnabledSwitch = "bottlenoselabs.Dna.Framework.IsEnabledProfiler";
     public const int AverageFrameCount = 30;
@@ -195,6 +195,7 @@ public static class Profiler
         state.FrameNumber = 0;
         state.Window = 0;
         state.IsFull = false;
+        ClearJobs(ref state);
     }
 
     private static void EndFrame(ref ProfilerState state, long ticks)
@@ -214,11 +215,31 @@ public static class Profiler
         frame.TicksInFrame = frameTicks;
         state.FrameNumber++;
         AddFrameToNodes(ref state);
+        AddFrameToJobs(ref state);
+        AddFrameToWorkers(ref state);
         state.AveragedFrameCount++;
         if (state.AveragedFrameCount == AverageFrameCount)
         {
             WriteBlocks(ref state);
+            WriteJobs(ref state);
+            WriteWorkers(ref state);
+            BeginAverage(ref state);
         }
+    }
+
+    private static void BeginAverage(ref ProfilerState state)
+    {
+        state.Window = (state.Window + 1) % ProfilerSlowestTicks.Length;
+        state.AveragedFrameCount = 0;
+        for (var i = 0; i < state.NodeCount; i++)
+        {
+            ref var node = ref state.Nodes[i];
+            node.Count = 0;
+            node.Ticks = 0;
+            node.SlowestTicks[state.Window] = 0;
+        }
+
+        BeginAverageOfJobs(ref state);
     }
 
     private static void AddFrameToNodes(ref ProfilerState state)
@@ -345,17 +366,7 @@ public static class Profiler
             index = state.Nodes[index].NextSibling;
         }
 
-        state.Window = (state.Window + 1) % ProfilerSlowestTicks.Length;
-        for (var i = 0; i < state.NodeCount; i++)
-        {
-            ref var node = ref state.Nodes[i];
-            node.Count = 0;
-            node.Ticks = 0;
-            node.SlowestTicks[state.Window] = 0;
-        }
-
         state.BlockCount = blockCount;
-        state.AveragedFrameCount = 0;
     }
 
     private static ProfilerBlock CreateBlock(
@@ -372,12 +383,7 @@ public static class Profiler
             child = state.Nodes[child].NextSibling;
         }
 
-        var slowestTicks = 0L;
-        for (var window = 0; window < ProfilerSlowestTicks.Length; window++)
-        {
-            slowestTicks = Math.Max(slowestTicks, node.SlowestTicks[window]);
-        }
-
+        var slowestTicks = GetSlowestTicks(ref node.SlowestTicks);
         var frameCount = state.AveragedFrameCount;
         var secondsPerTick = 1.0 / Stopwatch.Frequency;
         var countPerFrame = (float)node.Count / frameCount;
@@ -391,5 +397,16 @@ public static class Profiler
             secondsPerFrame,
             selfSecondsPerFrame,
             slowestSeconds);
+    }
+
+    private static long GetSlowestTicks(ref ProfilerSlowestTicks windows)
+    {
+        var slowestTicks = 0L;
+        for (var window = 0; window < ProfilerSlowestTicks.Length; window++)
+        {
+            slowestTicks = Math.Max(slowestTicks, windows[window]);
+        }
+
+        return slowestTicks;
     }
 }

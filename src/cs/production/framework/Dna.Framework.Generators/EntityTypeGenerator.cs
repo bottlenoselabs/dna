@@ -60,6 +60,18 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
         context.RegisterSourceOutput(uses, static (sourceContext, found) => Emit(sourceContext, found));
     }
 
+    internal static bool IsClosed(ITypeSymbol type)
+    {
+        return type switch
+        {
+            ITypeParameterSymbol => false,
+            INamedTypeSymbol named => named.TypeArguments.All(IsClosed) && (named.ContainingType == null || IsClosed(named.ContainingType)),
+            IArrayTypeSymbol array => IsClosed(array.ElementType),
+            IPointerTypeSymbol pointer => IsClosed(pointer.PointedAtType),
+            _ => true
+        };
+    }
+
     private static ImmutableArray<EntityTypeUse> GetUses(GeneratorSyntaxContext context, CancellationToken cancellationToken)
     {
         var invocation = (InvocationExpressionSyntax)context.Node;
@@ -115,18 +127,6 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
             ("EntityTable", "GetSpan" or "GetSingleton") => EntityTypeKind.Component,
             ("EntityTable", "GetTargets") => EntityTypeKind.Relationship,
             _ => null
-        };
-    }
-
-    private static bool IsClosed(ITypeSymbol type)
-    {
-        return type switch
-        {
-            ITypeParameterSymbol => false,
-            INamedTypeSymbol named => named.TypeArguments.All(IsClosed) && (named.ContainingType == null || IsClosed(named.ContainingType)),
-            IArrayTypeSymbol array => IsClosed(array.ElementType),
-            IPointerTypeSymbol pointer => IsClosed(pointer.PointedAtType),
-            _ => true
         };
     }
 

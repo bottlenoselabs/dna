@@ -14,4 +14,5 @@ internal struct JobsState
     public int WaitingJobCount;
     public int ReadyJobCount;
     public int IsStopping;
+    public int StartedWorkerCount;
 }
