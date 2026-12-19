@@ -40,9 +40,7 @@ internal readonly struct Numbers
 
         var hour = Calendar.GetHour(lookingAt, planet.GetSunDirection(clock.StepFraction));
         var minutes = (int)(hour * MinutesPerHour) % MinutesPerDay;
-        _ = _text.AppendFormat("{0:00}:{1:00} where you look\n"u8, minutes / MinutesPerHour, minutes % MinutesPerHour);
-        _ = clock.IsPaused ? _text.Append("Paused"u8) : _text.AppendFormat("Speed {0}×"u8, clock.Speed);
-        _ = _text.Append("\n\n"u8);
+        _ = _text.AppendFormat("{0:00}:{1:00} where you look\n\n"u8, minutes / MinutesPerHour, minutes % MinutesPerHour);
         _ = _text.AppendFormat("Average   {0:F1} °C\n"u8, planet.AverageTemperature);
         _ = _text.AppendFormat("Ice       {0:F0}%\n"u8, planet.FractionOfIce * 100);
         _ = _text.AppendFormat("Rain      {0:F1} mm/day\n"u8, planet.AverageRainPerDay);
