@@ -26,6 +26,7 @@ public static partial class Ui
                 state.WheelSoon += inputEvent.MouseWheel.Y;
                 return isOverUi || state.HeldId != 0;
             case InputEventType.MouseButtonDown:
+                state.FocusedId = 0;
                 if (inputEvent.MouseButton == MouseButton.Left)
                 {
                     state.IsMouseDown = true;
@@ -44,13 +45,21 @@ public static partial class Ui
 
                 return isOverUi || wasHeld;
             case InputEventType.KeyDown:
-                if (inputEvent.Key != Key.Escape || state.OpenPopupId == 0)
-                {
-                    return false;
-                }
-
-                ClosePopup();
-                return true;
+                return HandleKeyDown(
+                    ref state,
+                    inputEvent.Key,
+                    false);
+            case InputEventType.KeyRepeat:
+                return HandleKeyDown(
+                    ref state,
+                    inputEvent.Key,
+                    true);
+            case InputEventType.KeyUp:
+                TrackShift(
+                    ref state,
+                    inputEvent.Key,
+                    false);
+                return false;
             default:
                 return false;
         }
@@ -74,6 +83,7 @@ public static partial class Ui
         state.WheelSoon = 0;
         state.Wheel = 0;
         state.HeldId = 0;
+        InitializeFocus();
     }
 
     private static void BeginInput()
@@ -94,6 +104,8 @@ public static partial class Ui
         {
             state.HeldId = 0;
         }
+
+        BeginFocus();
     }
 
     private static void CountPress(ref UiState state)

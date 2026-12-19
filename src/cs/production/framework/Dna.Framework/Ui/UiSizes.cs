@@ -12,6 +12,7 @@ internal static class UiSizes
     public const float RowHeight = 24;
     public const float HeaderHeight = 28;
     public const float BorderWidth = 1;
+    public const float FocusWidth = 2;
     public const float RadiusSmall = 2;
     public const float RadiusMedium = 4;
     public const float RadiusLarge = 8;

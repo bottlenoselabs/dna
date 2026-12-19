@@ -40,8 +40,14 @@ public static partial class Ui
             button,
             out var isHovered,
             out var isHeld);
+        isClicked |= Focus(id, item, out var isFocused);
         DrawDropdownButton(button, value, isHovered || isHeld);
         AddText(item.Position + new Vector2(DropdownWidth + LabelSpacing, RowTextTop), text, UiColors.Text);
+        if (isFocused)
+        {
+            AddFocusOutline(button, UiSizes.RadiusMedium, ControlFocusOffset);
+        }
+
         if (!HandlePopup(
             id,
             isClicked,
