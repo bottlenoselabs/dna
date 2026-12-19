@@ -15,4 +15,6 @@ internal static class UiSizes
     public const float RadiusSmall = 2;
     public const float RadiusMedium = 4;
     public const float RadiusLarge = 8;
+    public const float Icon = 16;
+    public const float Chevron = 12;
 }

@@ -10,8 +10,8 @@ struct UiQuad
     float4 color;
     float4 borderColor;
     float borderWidth;
-    uint glyph;
-    uint isFilled;
+    uint index;
+    uint kind;
 };
 
 struct UiArguments
@@ -21,6 +21,12 @@ struct UiArguments
     float convertsToLinear;
     UiQuad* quads;
     uint* glyphs;
+    Texture2D<float4>.Handle icons;
+    SamplerState.Handle iconSampler;
+    float iconCellSize;
+    uint iconColumnCount;
+    uint iconRowCount;
+    float iconDistanceRange;
 };
 
 struct Rasterized
@@ -32,10 +38,12 @@ struct Rasterized
     nointerpolation float4 color;
     nointerpolation float4 borderColor;
     nointerpolation float borderWidth;
-    nointerpolation uint glyph;
-    nointerpolation uint isFilled;
+    nointerpolation uint index;
+    nointerpolation uint kind;
 };
 
+static const uint glyphKind = 0;
+static const uint iconKind = 2;
 static const uint verticesPerQuad = 6;
 static const uint glyphWidth = 7;
 static const uint glyphHeight = 12;
@@ -81,6 +89,24 @@ float distanceToEdge(float2 shapePixel, float2 shapeSize, float4 cornerRadii)
     return outside + inside - radius;
 }
 
+float getMiddle(float3 values)
+{
+    float smallerOfTwo = min(values.r, values.g);
+    float largerOfTwo = max(values.r, values.g);
+    return max(smallerOfTwo, min(largerOfTwo, values.b));
+}
+
+float getIconCoverage(uint icon, float2 shapePixel, float2 shapeSize)
+{
+    float2 cell = float2(icon % ui.iconColumnCount, icon / ui.iconColumnCount);
+    float2 cellCount = float2(ui.iconColumnCount, ui.iconRowCount);
+    float2 coordinate = (cell + shapePixel / shapeSize) / cellCount;
+    float3 distances = ui.icons.SampleLevel(ui.iconSampler, coordinate, 0).rgb;
+    float texelsInside = (getMiddle(distances) - 0.5) * ui.iconDistanceRange;
+    float pixelsPerTexel = shapeSize.x / ui.iconCellSize;
+    return saturate(0.5 + texelsInside * pixelsPerTexel);
+}
+
 [shader("vertex")]
 Rasterized vertexMain(uint vertexIndex : SV_VertexID)
 {
@@ -98,23 +124,29 @@ Rasterized vertexMain(uint vertexIndex : SV_VertexID)
     rasterized.color = toTargetColor(quad.color);
     rasterized.borderColor = toTargetColor(quad.borderColor);
     rasterized.borderWidth = quad.borderWidth;
-    rasterized.glyph = quad.glyph;
-    rasterized.isFilled = quad.isFilled;
+    rasterized.index = quad.index;
+    rasterized.kind = quad.kind;
     return rasterized;
 }
 
 [shader("fragment")]
 float4 fragmentMain(Rasterized rasterized) : SV_Target
 {
-    if (rasterized.isFilled == 0)
+    if (rasterized.kind == glyphKind)
     {
         int2 glyphPixel = int2(floor(rasterized.shapePixel / ui.scale));
-        if (!isGlyphPixel(rasterized.glyph, glyphPixel))
+        if (!isGlyphPixel(rasterized.index, glyphPixel))
         {
             discard;
         }
 
         return rasterized.color;
+    }
+
+    if (rasterized.kind == iconKind)
+    {
+        float inked = getIconCoverage(rasterized.index, rasterized.shapePixel, rasterized.shapeSize);
+        return float4(rasterized.color.rgb, rasterized.color.a * inked);
     }
 
     float distance = distanceToEdge(rasterized.shapePixel, rasterized.shapeSize, rasterized.cornerRadii);

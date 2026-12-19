@@ -43,4 +43,5 @@ internal struct UiState
     public float LineBottom;
     public bool IsSameLine;
     public UiFontState Font;
+    public UiIconAtlasState Icons;
 }
