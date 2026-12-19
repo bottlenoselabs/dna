@@ -9,7 +9,8 @@ internal static partial class Terminal
 {
     private const int StandardError = 2;
 
-    [UnsupportedOSPlatform("windows")]
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
     private static void WriteOnUnix(ReadOnlySpan<byte> utf8)
     {
         fixed (byte* start = utf8)

@@ -57,9 +57,18 @@ public readonly partial struct Thread
         nint thread;
         unsafe
         {
-            result = TargetPlatform.IsWindows
-                ? StartOnWindows((nint)(&start), out thread)
-                : StartOnUnix((nint)(&start), out thread);
+            if (TargetPlatform.IsWindows)
+            {
+                result = StartOnWindows((nint)(&start), out thread);
+            }
+            else if (TargetPlatform.IsUnix)
+            {
+                result = StartOnUnix((nint)(&start), out thread);
+            }
+            else
+            {
+                return new Error(ErrorCode.NotSupported, "DNA can't start threads on this platform."u8);
+            }
         }
 
         if (result != 0)
@@ -84,7 +93,10 @@ public readonly partial struct Thread
             return;
         }
 
-        _ = JoinOnUnix(_value, 0);
+        if (TargetPlatform.IsUnix)
+        {
+            _ = JoinOnUnix(_value, 0);
+        }
     }
 
     internal static void Sleep(int milliseconds)
@@ -106,7 +118,10 @@ public readonly partial struct Thread
             Seconds = nanoseconds / NanosecondsPerSecond,
             Nanoseconds = nanoseconds % NanosecondsPerSecond
         };
-        SleepOnUnix(time);
+        if (TargetPlatform.IsUnix)
+        {
+            SleepOnUnix(time);
+        }
     }
 
     internal static void Yield()
@@ -117,7 +132,10 @@ public readonly partial struct Thread
             return;
         }
 
-        _ = YieldOnUnix();
+        if (TargetPlatform.IsUnix)
+        {
+            _ = YieldOnUnix();
+        }
     }
 
     private static delegate*<void> Enter(nint argument)

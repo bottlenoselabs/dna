@@ -1,6 +1,7 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Runtime.Versioning;
 using System.Text;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
@@ -40,6 +41,7 @@ public sealed class CommandLineTests
     [InlineData("game.exe \"a\"\"b\"", new[] { "a\"b" })]
     [InlineData("game.exe \"\" x", new[] { "", "x" })]
     [InlineData("game.exe é😀", new[] { "é😀" })]
+    [SupportedOSPlatform("windows")]
     public void AWindowsCommandLineIsSplitAsWindowsDoes(string commandLine, string[] expected)
     {
         var arguments = new byte[CommandLine.MaximumLength];
@@ -50,6 +52,7 @@ public sealed class CommandLineTests
     }
 
     [Fact]
+    [SupportedOSPlatform("windows")]
     public void ACommandLineThatDoesntFitIsntRead()
     {
         var arguments = new byte[8];

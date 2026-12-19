@@ -22,19 +22,26 @@ internal static class AnalyzerRunner
         DiagnosticAnalyzer analyzer,
         string code,
         bool isEnabled = true,
-        OutputKind outputKind = OutputKind.DynamicallyLinkedLibrary)
+        OutputKind outputKind = OutputKind.DynamicallyLinkedLibrary,
+        string path = "/project/Game.cs")
     {
-        return RunAsync([analyzer], code, isEnabled, outputKind);
+        return RunAsync(
+            [analyzer],
+            code,
+            isEnabled,
+            outputKind,
+            path);
     }
 
     public static async Task<ImmutableArray<Diagnostic>> RunAsync(
         ImmutableArray<DiagnosticAnalyzer> analyzers,
         string code,
         bool isEnabled = true,
-        OutputKind outputKind = OutputKind.DynamicallyLinkedLibrary)
+        OutputKind outputKind = OutputKind.DynamicallyLinkedLibrary,
+        string path = "/project/Game.cs")
     {
         var cancellationToken = TestContext.Current.CancellationToken;
-        var tree = CSharpSyntaxTree.ParseText(code, new CSharpParseOptions(LanguageVersion.Latest), "/project/Game.cs", cancellationToken: cancellationToken);
+        var tree = CSharpSyntaxTree.ParseText(code, new CSharpParseOptions(LanguageVersion.Latest), path, cancellationToken: cancellationToken);
         var compilation = CSharpCompilation.Create(
             "Game",
             [tree],

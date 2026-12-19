@@ -26,9 +26,11 @@ public partial struct CpuMemoryInfo
         return pageCount * PageSize;
     }
 
+    [SupportedOSPlatform("macos")]
     [LibraryImport(NativeLibraries.System, EntryPoint = "mach_host_self")]
     private static safe partial uint MachHostSelf();
 
+    [SupportedOSPlatform("macos")]
     [LibraryImport(NativeLibraries.System, EntryPoint = "host_statistics64")]
     private static unsafe partial int HostStatistics64(
         uint host,

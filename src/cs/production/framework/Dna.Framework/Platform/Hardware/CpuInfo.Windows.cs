@@ -77,6 +77,7 @@ internal partial struct CpuInfo
         SetName(name[..length]);
     }
 
+    [SupportedOSPlatform("windows")]
     private static bool TryWriteWindowsText(
         ReadOnlySpan<byte> utf8,
         Span<char> destination)
@@ -91,6 +92,7 @@ internal partial struct CpuInfo
         return true;
     }
 
+    [SupportedOSPlatform("windows")]
     private void ReadLogicalProcessorInformation(ReadOnlySpan<byte> entries)
     {
 
@@ -154,6 +156,7 @@ internal partial struct CpuInfo
         PerformanceCoreCount = highestClass > lowestClass ? highestClassCount : 0;
     }
 
+    [SupportedOSPlatform("windows")]
     private static uint GetLogicalProcessorInformationLength()
     {
         uint length = 0;
@@ -164,6 +167,7 @@ internal partial struct CpuInfo
         return length;
     }
 
+    [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Advapi32, EntryPoint = "RegGetValueW")]
     private static unsafe partial int RegGetValue(
         nint key,
@@ -174,6 +178,7 @@ internal partial struct CpuInfo
         void* data,
         uint* dataSize);
 
+    [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetLogicalProcessorInformationEx")]
     private static unsafe partial int GetLogicalProcessorInformationEx(
         int relationship,

@@ -45,12 +45,15 @@ internal static partial class Terminal
         }
     }
 
+    [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetStdHandle")]
     private static safe partial nint GetStdHandle(int standardHandle);
 
+    [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetConsoleMode")]
     private static unsafe partial int GetConsoleMode(nint handle, uint* mode);
 
+    [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "WriteConsoleW")]
     private static unsafe partial int WriteConsole(
         nint handle,

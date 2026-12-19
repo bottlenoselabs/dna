@@ -154,17 +154,20 @@ internal partial struct CpuInfo
         return length <= 0 ? default : destination[..length].Trim(" \t\r\n"u8);
     }
 
+    [SupportedOSPlatform("linux")]
     private static int GetFirstInLinuxList(ReadOnlySpan<byte> list)
     {
         return StringUtf8.ReadInteger(list, out int first) > 0 ? first : -1;
     }
 
+    [SupportedOSPlatform("linux")]
     private static int GetLastInLinuxList(ReadOnlySpan<byte> list)
     {
         var start = list.LastIndexOfAny((byte)',', (byte)'-') + 1;
         return StringUtf8.ReadInteger(list[start..], out int last) > 0 ? last : Environment.ProcessorCount - 1;
     }
 
+    [SupportedOSPlatform("linux")]
     private static bool IsInLinuxList(
         ReadOnlySpan<byte> list,
         int cpu)
@@ -189,11 +192,13 @@ internal partial struct CpuInfo
         return false;
     }
 
+    [SupportedOSPlatform("linux")]
     private static int ParseLinuxNumber(ReadOnlySpan<byte> text)
     {
         return !text.IsEmpty && StringUtf8.ReadInteger(text, out int number) == text.Length ? number : 0;
     }
 
+    [SupportedOSPlatform("linux")]
     private static long ParseLinuxSize(ReadOnlySpan<byte> text)
     {
         if (text.IsEmpty)

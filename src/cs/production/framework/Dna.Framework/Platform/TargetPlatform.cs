@@ -23,4 +23,8 @@ internal static class TargetPlatform
     [FeatureSwitchDefinition(IsWindowsSwitch)]
     [SupportedOSPlatformGuard("windows")]
     public static bool IsWindows => OperatingSystem.IsWindows();
+
+    [SupportedOSPlatformGuard("linux")]
+    [SupportedOSPlatformGuard("macos")]
+    public static bool IsUnix => IsLinux || IsMacOS;
 }

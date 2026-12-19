@@ -31,6 +31,7 @@ public static partial class Files
         return isWhole ? written : -1;
     }
 
+    [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetModuleFileNameW")]
     private static unsafe partial uint GetModuleFileName(
         nint module,

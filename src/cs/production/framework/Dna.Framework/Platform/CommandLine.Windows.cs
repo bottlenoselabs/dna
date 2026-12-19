@@ -7,6 +7,7 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal static partial class CommandLine
 {
+    [SupportedOSPlatform("windows")]
     public static int SplitOnWindows(ReadOnlySpan<char> commandLine, Span<byte> destination)
     {
         var index = SkipProgramName(commandLine);
@@ -40,6 +41,7 @@ internal static partial class CommandLine
         }
     }
 
+    [SupportedOSPlatform("windows")]
     private static int SkipProgramName(ReadOnlySpan<char> commandLine)
     {
         if (commandLine.IsEmpty)
@@ -57,6 +59,7 @@ internal static partial class CommandLine
         return end < 0 ? commandLine.Length : end;
     }
 
+    [SupportedOSPlatform("windows")]
     private static bool SplitArgument(
         ReadOnlySpan<char> commandLine,
         ref int index,
@@ -87,6 +90,7 @@ internal static partial class CommandLine
         return true;
     }
 
+    [SupportedOSPlatform("windows")]
     private static bool WriteBackslashes(
         ReadOnlySpan<char> commandLine,
         ref int index,
@@ -119,6 +123,7 @@ internal static partial class CommandLine
         return WriteByte((byte)'"', destination, ref length);
     }
 
+    [SupportedOSPlatform("windows")]
     private static bool WriteQuote(
         ReadOnlySpan<char> commandLine,
         ref int index,
@@ -137,6 +142,7 @@ internal static partial class CommandLine
         return true;
     }
 
+    [SupportedOSPlatform("windows")]
     private static bool WriteCharacter(
         ReadOnlySpan<char> commandLine,
         ref int index,
@@ -150,6 +156,7 @@ internal static partial class CommandLine
         return Write(characters, destination, ref length);
     }
 
+    [SupportedOSPlatform("windows")]
     private static bool Write(
         ReadOnlySpan<char> characters,
         Span<byte> destination,
@@ -159,6 +166,7 @@ internal static partial class CommandLine
         return isWhole;
     }
 
+    [SupportedOSPlatform("windows")]
     private static bool WriteByte(
         byte value,
         Span<byte> destination,
@@ -173,6 +181,7 @@ internal static partial class CommandLine
         return true;
     }
 
+    [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetCommandLineW")]
     private static unsafe partial char* GetCommandLine();
 }

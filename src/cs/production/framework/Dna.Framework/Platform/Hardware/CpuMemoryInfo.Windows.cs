@@ -21,6 +21,7 @@ public partial struct CpuMemoryInfo
         return (long)GetMemoryStatus().AvailPhys;
     }
 
+    [SupportedOSPlatform("windows")]
     private static int GetPageSizeOnWindows()
     {
         SystemInfo info;
@@ -32,6 +33,7 @@ public partial struct CpuMemoryInfo
         return (int)info.PageSize;
     }
 
+    [SupportedOSPlatform("windows")]
     private static MemoryStatusEx GetMemoryStatus()
     {
         var status = new MemoryStatusEx { Length = (uint)sizeof(MemoryStatusEx) };
@@ -41,12 +43,15 @@ public partial struct CpuMemoryInfo
         }
     }
 
+    [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetLargePageMinimum")]
     private static safe partial nuint GetLargePageMinimum();
 
+    [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetSystemInfo")]
     private static unsafe partial void GetSystemInfo(SystemInfo* info);
 
+    [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GlobalMemoryStatusEx")]
     private static unsafe partial int GlobalMemoryStatusEx(MemoryStatusEx* status);
 }

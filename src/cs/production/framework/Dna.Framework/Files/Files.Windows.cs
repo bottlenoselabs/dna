@@ -155,6 +155,7 @@ public static partial class Files
         _ = Kernel32.CloseHandle(file);
     }
 
+    [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "CreateFileW")]
     private static unsafe partial nint CreateWindowsFile(
         char* path,
@@ -165,19 +166,23 @@ public static partial class Files
         uint attributes,
         nint template);
 
+    [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "CreateDirectoryW")]
     private static unsafe partial int CreateWindowsFolder(
         char* path,
         nint security);
 
+    [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetFileAttributesW")]
     private static unsafe partial uint GetFileAttributes(char* path);
 
+    [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetFileSizeEx")]
     private static unsafe partial int GetFileSize(
         nint file,
         long* size);
 
+    [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "ReadFile")]
     private static unsafe partial int ReadWindowsFile(
         nint file,

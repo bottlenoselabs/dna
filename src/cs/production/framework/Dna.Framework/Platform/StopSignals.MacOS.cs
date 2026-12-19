@@ -64,6 +64,7 @@ internal static partial class StopSignals
         CloseQueue();
     }
 
+    [SupportedOSPlatform("macos")]
     private static void WatchOnMacOS()
     {
         while (true)
@@ -88,6 +89,7 @@ internal static partial class StopSignals
         }
     }
 
+    [SupportedOSPlatform("macos")]
     private static void CloseQueue()
     {
         if (_queue >= 0)
@@ -97,6 +99,7 @@ internal static partial class StopSignals
         }
     }
 
+    [SupportedOSPlatform("macos")]
     private static SignalAction SetAction(int signal, nint handler)
     {
         var action = new SignalAction
@@ -112,6 +115,7 @@ internal static partial class StopSignals
         return previous;
     }
 
+    [SupportedOSPlatform("macos")]
     private static void RestoreAction(int signal, SignalAction action)
     {
         unsafe
@@ -120,6 +124,7 @@ internal static partial class StopSignals
         }
     }
 
+    [SupportedOSPlatform("macos")]
     [LibraryImport(NativeLibraries.C, EntryPoint = "sigaction")]
     private static unsafe partial int ChangeAction(
         int signal,
