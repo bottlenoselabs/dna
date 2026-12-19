@@ -8,8 +8,8 @@ internal struct UiState
     public GpuHeap Heap;
     public GpuRenderPipeline Pipeline;
     public ArrayFixed<UiRectangle> Clips;
-    public ArrayFixed<UiQuad> ScreenQuads;
-    public ArrayFixed<UiQuad> WindowQuads;
+    public ArrayFixed<UiQuad> Quads;
+    public ArrayFixed<UiQuadRun> QuadRuns;
     public Vector2 ScreenSize;
     public float Scale;
     public long FrameCount;
@@ -29,19 +29,14 @@ internal struct UiState
     public ArrayFixed<uint> Ids;
     public ArrayFixed<UiWindow> Windows;
     public int WindowIndex;
+    public int OuterWindowIndex;
     public int TopOrder;
     public uint WindowUnderMouseId;
+    public uint OpenPopupId;
     public ArrayFixed<UiHeader> Headers;
     public StringFixed Text;
-    public Vector2 ContentTopLeft;
-    public Vector2 ContentMax;
-    public Vector2 Cursor;
-    public float ContentWidth;
-    public float Indent;
-    public float PreviousItemRight;
-    public float LineTop;
-    public float LineBottom;
-    public bool IsSameLine;
+    public UiLayout WindowLayout;
+    public UiLayout PopupLayout;
     public UiFontState Font;
     public UiIconAtlasState Icons;
 }

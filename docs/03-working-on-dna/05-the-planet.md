@@ -48,7 +48,7 @@ artifacts/zero-cs/bin/Games.Planet/release/Games.Planet
 Then:
 
 1. Open the editor with F1.
-2. In Time, press Faster until the speed is 256×.
+2. In Time, choose 256× as the Speed.
 3. In Performance, press Start.
 4. Leave it for 30 of the planet's years, which is 25,300 frames, or 7 minutes at 60 frames a second.
 

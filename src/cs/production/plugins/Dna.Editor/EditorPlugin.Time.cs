@@ -33,19 +33,29 @@ public partial struct EditorPlugin
             clock.StepOnce();
         }
 
-        if (Ui.Button("Slower"u8))
-        {
-            clock.Speed = Math.Max(clock.Speed / 2, SlowestSpeed);
-        }
-
-        Ui.SameLine();
-        if (Ui.Button("Faster"u8))
-        {
-            clock.Speed = Math.Min(clock.Speed * 2, FastestSpeed);
-        }
-
-        Ui.SameLine();
-        Ui.Text("Speed {0}×"u8, clock.Speed);
+        ShowSpeed(ref clock);
         Ui.Unindent();
+    }
+
+    private static void ShowSpeed(ref GameClock clock)
+    {
+        _label.Clear();
+        _ = _label.AppendFormat("{0}×"u8, clock.Speed);
+        if (!Ui.BeginDropdown("Speed"u8, _label.AsUtf8()))
+        {
+            return;
+        }
+
+        for (var speed = SlowestSpeed; speed <= FastestSpeed; speed *= 2)
+        {
+            _label.Clear();
+            _ = _label.AppendFormat("{0}×"u8, speed);
+            if (Ui.DropdownOption(_label.AsUtf8(), speed == clock.Speed))
+            {
+                clock.Speed = speed;
+            }
+        }
+
+        Ui.EndDropdown();
     }
 }

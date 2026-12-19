@@ -37,10 +37,10 @@ public static partial class Ui
         }
 
         state.WindowIndex = index;
+        StartQuadRun(index);
         ref var window = ref state.Windows[index];
         window.IsHidden = window.LastFrame == 0 && options.Size == Vector2.Zero;
         window.LastFrame = state.FrameCount;
-        window.QuadStart = state.WindowQuads.Count;
         if (state.IsPressed && state.WindowUnderMouseId == id)
         {
             state.TopOrder++;
@@ -55,7 +55,7 @@ public static partial class Ui
         if (window.IsCollapsed)
         {
             state.Ids.RemoveAt(state.Ids.Count - 1);
-            EndWindowQuads(ref window);
+            EndWindowQuads();
             return false;
         }
 
@@ -65,7 +65,10 @@ public static partial class Ui
             Size = window.Size - new Vector2(0, UiSizes.HeaderHeight)
         };
         var contentWidth = window.Size.X - (WindowPadding * 2);
-        if (Scroll(ref window, body))
+        if (Scroll(
+            ref window,
+            body,
+            WindowPadding))
         {
             contentWidth -= ScrollbarWidth;
             body = body with
@@ -75,7 +78,10 @@ public static partial class Ui
         }
 
         PushClip(body);
-        BeginLayout(body.Position + new Vector2(WindowPadding, WindowPadding - window.Scroll), contentWidth);
+        BeginLayout(
+            body.Position + new Vector2(WindowPadding, WindowPadding - window.Scroll),
+            contentWidth,
+            ItemSpacingY);
         return true;
     }
 
@@ -89,6 +95,12 @@ public static partial class Ui
         }
 
         ref var window = ref state.Windows[state.WindowIndex];
+        if (window.IsPopup)
+        {
+            Checks.Fail("Ui.EndWindow was called before Ui.EndDropdown."u8);
+            return;
+        }
+
         window.ContentSize = EndLayout();
         if (window.IsFitted)
         {
@@ -97,17 +109,18 @@ public static partial class Ui
 
         PopClip();
         state.Ids.RemoveAt(state.Ids.Count - 1);
-        EndWindowQuads(ref window);
+        EndWindowQuads();
     }
 
     private static void InitializeWindows()
     {
         ref var state = ref State;
-        state.Windows = ArrayFixed.Create<UiWindow>(Memory.Allocator, MaximumWindowCount);
+        state.Windows = ArrayFixed.Create<UiWindow>(Memory.Allocator, MaximumWindowCount + PopupCount);
         state.Ids = ArrayFixed.Create<uint>(Memory.Allocator, MaximumIdDepth);
         state.WindowIndex = -1;
         state.TopOrder = 0;
         state.WindowUnderMouseId = 0;
+        InitializePopups();
     }
 
     private static void ShutdownWindows()
@@ -124,16 +137,24 @@ public static partial class Ui
         ref var state = ref State;
         state.WindowIndex = -1;
         state.Ids.Clear();
-        state.WindowUnderMouseId = 0;
-        var topOrder = int.MinValue;
-        foreach (ref readonly var window in state.Windows)
+        ClosePopupThatWasntShown();
+        var top = -1;
+        for (var i = 0; i < state.Windows.Count; i++)
         {
-            if (window.LastFrame == state.FrameCount - 1 && !window.IsHidden && window.Order > topOrder && Contains(GetWindowRectangle(window), state.MousePosition))
+            ref readonly var window = ref state.Windows[i];
+            var isUnderMouse = window.LastFrame == state.FrameCount - 1 && !window.IsHidden && Contains(GetWindowRectangle(window), state.MousePosition);
+            if (isUnderMouse && (top < 0 || IsOver(window, state.Windows[top])))
             {
-                topOrder = window.Order;
-                state.WindowUnderMouseId = window.Id;
+                top = i;
             }
         }
+
+        state.WindowUnderMouseId = top < 0 ? 0 : state.Windows[top].Id;
+    }
+
+    private static bool IsOver(in UiWindow window, in UiWindow other)
+    {
+        return window.IsPopup == other.IsPopup ? window.Order > other.Order : window.IsPopup;
     }
 
     private static bool IsOverWindow(Vector2 position)
@@ -159,16 +180,16 @@ public static partial class Ui
     private static int CopyWindowQuads(Span<UiQuad> destination, int count)
     {
         ref var state = ref State;
-        var quads = state.WindowQuads.AsSpan();
-        var previousOrder = int.MinValue;
+        var previous = -1;
         while (true)
         {
             var next = -1;
             for (var i = 0; i < state.Windows.Count; i++)
             {
                 ref readonly var window = ref state.Windows[i];
-                var isDrawn = window.LastFrame == state.FrameCount && window.Order > previousOrder;
-                if (isDrawn && (next < 0 || window.Order < state.Windows[next].Order))
+                var isDrawn = window.LastFrame == state.FrameCount && !window.IsHidden;
+                var isOverPrevious = previous < 0 || IsOver(window, state.Windows[previous]);
+                if (isDrawn && isOverPrevious && (next < 0 || IsOver(state.Windows[next], window)))
                 {
                     next = i;
                 }
@@ -179,10 +200,11 @@ public static partial class Ui
                 return count;
             }
 
-            ref readonly var nextWindow = ref state.Windows[next];
-            quads.Slice(nextWindow.QuadStart, nextWindow.QuadCount).CopyTo(destination[count..]);
-            count += nextWindow.QuadCount;
-            previousOrder = nextWindow.Order;
+            count = CopyQuadRuns(
+                destination,
+                count,
+                next);
+            previous = next;
         }
     }
 
@@ -197,7 +219,8 @@ public static partial class Ui
             }
         }
 
-        var offset = FirstWindowOffset * (state.Windows.Count + 1);
+        var windowCount = state.Windows.Count - PopupCount;
+        var offset = FirstWindowOffset * (windowCount + 1);
         state.TopOrder++;
         var window = new UiWindow
         {
@@ -241,10 +264,13 @@ public static partial class Ui
         return new Vector2(Math.Max(width, MinimumWindowWidth), Math.Min(height, highest));
     }
 
-    private static bool Scroll(ref UiWindow window, in UiRectangle body)
+    private static bool Scroll(
+        ref UiWindow window,
+        in UiRectangle body,
+        float padding)
     {
         ref var state = ref State;
-        var visibleHeight = body.Size.Y - (WindowPadding * 2);
+        var visibleHeight = body.Size.Y - (padding * 2);
         var hiddenHeight = window.ContentSize.Y - visibleHeight;
         window.IsScrolling = hiddenHeight > 0;
         if (!window.IsScrolling)
@@ -366,11 +392,10 @@ public static partial class Ui
         };
     }
 
-    private static void EndWindowQuads(ref UiWindow window)
+    private static void EndWindowQuads()
     {
-        ref var state = ref State;
-        window.QuadCount = window.IsHidden ? 0 : state.WindowQuads.Count - window.QuadStart;
-        state.WindowIndex = -1;
+        State.WindowIndex = -1;
+        StartQuadRun(-1);
     }
 
     private static UiRectangle GetWindowRectangle(in UiWindow window)

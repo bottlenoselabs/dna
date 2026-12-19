@@ -43,6 +43,11 @@ internal struct PlanetGame : IGame
         {
             while (Input.PollEvent(out var inputEvent))
             {
+                if (editor.HandleEvent(inputEvent) || Ui.HandleEvent(inputEvent))
+                {
+                    continue;
+                }
+
                 if (inputEvent.Type == InputEventType.KeyDown && inputEvent.Key == Key.Escape)
                 {
                     Destroy(
@@ -51,11 +56,6 @@ internal struct PlanetGame : IGame
                         ref history,
                         ref editor);
                     return 0;
-                }
-
-                if (editor.HandleEvent(inputEvent) || Ui.HandleEvent(inputEvent))
-                {
-                    continue;
                 }
 
                 view.Handle(inputEvent);
