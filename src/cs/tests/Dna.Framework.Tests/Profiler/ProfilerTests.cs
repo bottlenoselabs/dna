@@ -339,6 +339,28 @@ public sealed class ProfilerTests : IDisposable
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
     }
 
+    [Fact]
+    public void AWorldsPhasesAndSystemsAreTimed()
+    {
+        var world = World.Create("Systems"u8);
+        world.Set(default(TestRecord));
+        world.AddSystem(new RecordingSystem { Number = 1 });
+        world.AddSystem(new RecordingSystem { Number = 2 });
+        world.AddSystem(new RecordingSystem { Number = 3 }, SystemPhase.OnStore);
+        Start();
+        for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
+        {
+            world.Progress();
+            Profiler.MarkFrame();
+        }
+
+        var blocks = ListBlocks();
+        world.Destroy();
+
+        Assert.Equal(["Frame x1", "  Systems x1", "    OnUpdate x1", "      RecordingSystem x2", "    OnStore x1", "      RecordingSystem x1"], blocks);
+        Assert.Empty(LogMessages.Messages);
+    }
+
     private static void Start()
     {
         Profiler.Start();
