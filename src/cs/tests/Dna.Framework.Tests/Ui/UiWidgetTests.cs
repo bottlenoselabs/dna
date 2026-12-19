@@ -1,6 +1,8 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Text;
+
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(GpuDevice))]
@@ -146,6 +148,26 @@ public sealed class UiWidgetTests : IDisposable
         _ = ShowSlider(ref value);
 
         Assert.Equal(expected, value, 0.01f);
+    }
+
+    [Fact]
+    public void ASlidersNumberIsAValueThatEndsWhereAnotherSlidersDoes()
+    {
+        InitializeOrSkip();
+        var value = 2.5f;
+        var whole = 2;
+        var two = (uint)UiFont.GetCell(UiTextStyle.Value, new Rune('2'));
+        var widthOfACharacter = Ui.MeasureText("2"u8, UiTextStyle.Value).X;
+        _ = ShowSlider(ref value);
+        _ = ShowSlider(ref value);
+        var firstOfFour = Assert.Single(Ui.State.Quads.AsSpan().ToArray(), quad => quad.Kind == UiQuadKind.Glyph && quad.Index == two);
+        _ = ShowWholeSlider(ref whole);
+
+        _ = ShowWholeSlider(ref whole);
+
+        var onlyOne = Assert.Single(Ui.State.Quads.AsSpan().ToArray(), quad => quad.Kind == UiQuadKind.Glyph && quad.Index == two);
+        Assert.Equal(firstOfFour.ShapeTopLeft.X + (3 * widthOfACharacter), onlyOne.ShapeTopLeft.X);
+        Assert.Equal(firstOfFour.ShapeTopLeft.Y, onlyOne.ShapeTopLeft.Y);
     }
 
     [Fact]
