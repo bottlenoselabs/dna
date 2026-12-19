@@ -116,7 +116,7 @@ public partial struct EditorPlugin
             return;
         }
 
-        Ui.Text("     ms     self    times  slowest     goal     over"u8);
+        Ui.Text("     ms     self    times  slowest     goal     over"u8, UiTextStyle.Value);
         for (var i = 0; i < blocks.Length; i++)
         {
             ref readonly var block = ref blocks[i];
@@ -132,7 +132,7 @@ public partial struct EditorPlugin
             }
 
             _ = _label.AppendFormat("{0}"u8, block.Name);
-            Ui.Text(_label.AsUtf8());
+            Ui.Text(_label.AsUtf8(), UiTextStyle.Value);
         }
     }
 
@@ -144,7 +144,7 @@ public partial struct EditorPlugin
             return;
         }
 
-        Ui.Text("     ms  batches    times  slowest     goal     over"u8);
+        Ui.Text("     ms  batches    times  slowest     goal     over"u8, UiTextStyle.Value);
         for (var i = 0; i < jobs.Length; i++)
         {
             ref readonly var job = ref jobs[i];
@@ -155,7 +155,7 @@ public partial struct EditorPlugin
             AppendNumber(job.SlowestSeconds * MillisecondsPerSecond);
             AppendGoal(job.GoalSeconds, job.OverGoalFrameCount);
             _ = _label.AppendFormat("{0}"u8, job.Name);
-            Ui.Text(_label.AsUtf8());
+            Ui.Text(_label.AsUtf8(), UiTextStyle.Value);
         }
     }
 
@@ -167,7 +167,7 @@ public partial struct EditorPlugin
             return;
         }
 
-        Ui.Text("     ms  batches"u8);
+        Ui.Text("     ms  batches"u8, UiTextStyle.Value);
         for (var i = 0; i < workers.Length; i++)
         {
             ref readonly var worker = ref workers[i];
@@ -183,7 +183,7 @@ public partial struct EditorPlugin
                 _ = _label.AppendFormat("Worker {0}"u8, i);
             }
 
-            Ui.Text(_label.AsUtf8());
+            Ui.Text(_label.AsUtf8(), UiTextStyle.Value);
         }
     }
 

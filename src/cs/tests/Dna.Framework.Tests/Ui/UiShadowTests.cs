@@ -54,7 +54,7 @@ public sealed class UiShadowTests : IDisposable
     };
 
     private static readonly Vector2 OnTheWindowsArrow = new(74, 54);
-    private static readonly Vector2 InTheWindowsTitle = new(110, 50);
+    private static readonly Vector2 InTheWindowsTitle = new(140, 50);
     private static readonly Vector2 InTheWindowsBody = new(110, 100);
     private static readonly Vector2 UnderTheWindow = new(110, 124);
     private static readonly Vector2 UnderTheCollapsedWindow = new(110, 72);

@@ -42,6 +42,30 @@ public sealed class FontCookerTests : IDisposable
         }
     }
 
+    [Theory]
+    [InlineData("IBMPlexSans-Regular", 0.641f)]
+    [InlineData("IBMPlexSans-SemiBold", 0.672f)]
+    public void TheUisOtherFontsCookTheSameCharactersWithTheirOwnWidths(string name, float advanceOfAnA)
+    {
+        var mono = new CookedFont(DnaFont);
+
+        var font = new CookedFont(Cook(Path.Combine(DnaFolder, name + ".font.json")));
+
+        Assert.Equal(mono.GlyphCount, font.GlyphCount);
+        Assert.Equal(mono.EmSize, font.EmSize);
+        Assert.Equal(mono.DistanceRange, font.DistanceRange);
+        Assert.Equal(mono.Ascender, font.Ascender, 4);
+        Assert.Equal(mono.Descender, font.Descender, 4);
+        Assert.InRange(font.Width, 1, 512);
+        Assert.InRange(font.Height, 1, 1024);
+        for (var index = 0; index < font.GlyphCount; index++)
+        {
+            Assert.Equal(mono.GetCodePoint(index), font.GetCodePoint(index));
+        }
+
+        Assert.Equal(advanceOfAnA, font.FindGlyph('A').Advance, 3);
+    }
+
     [Fact]
     public void AGlyphsCellHoldsItsOutlineAndHowFarItsDistancesReach()
     {

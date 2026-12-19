@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
 using System.Buffers;
+using System.Buffers.Binary;
 using System.Text;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
@@ -10,6 +11,8 @@ internal sealed class UiTestFont
 {
     private const int BytesPerPixel = 4;
     private const int RoundingOfAPixel = 1;
+    private const int HeaderSize = 28;
+    private const int GlyphSize = 16;
 
     private readonly byte[] _atlas;
     private readonly int _width;
@@ -25,9 +28,9 @@ internal sealed class UiTestFont
         _height = height;
     }
 
-    public static byte[] ReadFile()
+    public static byte[] ReadFile(UiFontFace face)
     {
-        var file = Files.Open(FileFolder.Assets, "Dna/Ui/IBMPlexMono-Regular.font"u8);
+        var file = Files.Open(FileFolder.Assets, UiTextStyles.GetPath(face));
         var read = file.ReadAll(Memory.Allocator, out var block);
         file.Close();
         Assert.False(read.IsError);
@@ -36,19 +39,77 @@ internal sealed class UiTestFont
         return bytes;
     }
 
-    public static UiTestFont Read()
+    public static UiGlyph[] ReadGlyphsInTexelsAndEms(UiFontFace face)
     {
-        var bytes = ReadFile();
-        var width = (int)Ui.State.Font.AtlasSize.X;
-        var height = (int)Ui.State.Font.AtlasSize.Y;
-        return new UiTestFont(bytes[^(width * height * BytesPerPixel)..], width, height);
+        var bytes = ReadFile(face);
+        var glyphCount = BinaryPrimitives.ReadInt32LittleEndian(bytes);
+        var glyphsOffset = HeaderSize + (glyphCount * sizeof(int));
+        var glyphs = new UiGlyph[glyphCount];
+        for (var index = 0; index < glyphCount; index++)
+        {
+            var cooked = bytes.AsSpan(glyphsOffset + (index * GlyphSize), GlyphSize);
+            glyphs[index].Advance = BinaryPrimitives.ReadSingleLittleEndian(cooked);
+            glyphs[index].TopLeft = new Vector2(BinaryPrimitives.ReadInt16LittleEndian(cooked[4..]), BinaryPrimitives.ReadInt16LittleEndian(cooked[6..]));
+            glyphs[index].Size = new Vector2(BinaryPrimitives.ReadUInt16LittleEndian(cooked[12..]), BinaryPrimitives.ReadUInt16LittleEndian(cooked[14..]));
+        }
+
+        return glyphs;
     }
 
-    public static int GetLargestDifference(int scale)
+    public static Vector2[] ReadCellsTopLeft(UiFontFace face)
+    {
+        var bytes = ReadFile(face);
+        var glyphCount = BinaryPrimitives.ReadInt32LittleEndian(bytes);
+        var glyphsOffset = HeaderSize + (glyphCount * sizeof(int));
+        var cells = new Vector2[glyphCount];
+        for (var index = 0; index < glyphCount; index++)
+        {
+            var cooked = bytes.AsSpan(glyphsOffset + (index * GlyphSize), GlyphSize);
+            cells[index] = new Vector2(BinaryPrimitives.ReadUInt16LittleEndian(cooked[8..]), BinaryPrimitives.ReadUInt16LittleEndian(cooked[10..]));
+        }
+
+        return cells;
+    }
+
+    public static int[] GetCodePoints(UiTextStyle style)
     {
         ref var font = ref Ui.State.Font;
-        var glyph = font.Glyphs[font.UnknownGlyph];
-        var cell = font.Cells[font.UnknownGlyph];
+        var face = font.Faces[font.Styles[(int)style].Face];
+        return font.CodePoints.AsSpan().Slice(face.FirstGlyph, face.GlyphCount).ToArray();
+    }
+
+    public static UiTestFont Read()
+    {
+        var width = (int)Ui.State.Font.AtlasSize.X;
+        var height = (int)Ui.State.Font.AtlasSize.Y;
+        var atlas = new byte[width * height * BytesPerPixel];
+        var top = 0;
+        for (var face = 0; face < UiTextStyles.FaceCount; face++)
+        {
+            var bytes = ReadFile((UiFontFace)face);
+            var faceWidth = BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(4));
+            var faceHeight = BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(8));
+            var rowSize = faceWidth * BytesPerPixel;
+            var pixels = bytes.AsSpan(bytes.Length - (faceHeight * rowSize));
+            for (var row = 0; row < faceHeight; row++)
+            {
+                pixels.Slice(row * rowSize, rowSize).CopyTo(atlas.AsSpan((top + row) * width * BytesPerPixel));
+            }
+
+            top += faceHeight;
+        }
+
+        Assert.Equal(height, top);
+        return new UiTestFont(atlas, width, height);
+    }
+
+    public static int GetLargestDifference(UiTextStyle style, int scale)
+    {
+        ref var font = ref Ui.State.Font;
+        var textStyle = font.Styles[(int)style];
+        var face = font.Faces[textStyle.Face];
+        var glyph = font.Glyphs[textStyle.FirstGlyph + face.UnknownGlyph];
+        var cell = font.Cells[face.FirstGlyph + face.UnknownGlyph];
         var pixelsPerTexel = glyph.Size.X * scale / (cell.Z - cell.X);
         var levelsOfInkForOneOfTheAtlas = font.DistanceRange * pixelsPerTexel;
         return (int)MathF.Ceiling(levelsOfInkForOneOfTheAtlas) + RoundingOfAPixel;
@@ -58,9 +119,8 @@ internal sealed class UiTestFont
         byte[] expected,
         uint[] pixels,
         int size,
-        int scale)
+        int largestDifference)
     {
-        var largestDifference = GetLargestDifference(scale);
         for (var pixel = 0; pixel < pixels.Length; pixel++)
         {
             var drawn = (int)(pixels[pixel] & 0xFF);
@@ -71,24 +131,27 @@ internal sealed class UiTestFont
     public byte[] Draw(
         Vector2 position,
         ReadOnlySpan<byte> utf8,
+        UiTextStyle style,
         int scale,
         int size)
     {
         ref var font = ref Ui.State.Font;
+        var textStyle = font.Styles[(int)style];
+        var face = font.Faces[textStyle.Face];
         var coverage = new float[size * size];
         var pen = position * scale;
         var remaining = utf8;
         while (!remaining.IsEmpty && Rune.DecodeFromUtf8(remaining, out var rune, out var length) == OperationStatus.Done)
         {
             remaining = remaining[length..];
-            var index = UiFont.GetGlyph(rune);
-            var glyph = font.Glyphs[index];
+            var index = UiFont.GetGlyph(ref font, face, rune);
+            var glyph = font.Glyphs[textStyle.FirstGlyph + index];
             AddGlyph(
                 coverage,
                 size,
                 pen + (glyph.TopLeft * scale),
                 glyph.Size * scale,
-                font.Cells[index]);
+                font.Cells[face.FirstGlyph + index]);
             pen.X += glyph.Advance * scale;
         }
 

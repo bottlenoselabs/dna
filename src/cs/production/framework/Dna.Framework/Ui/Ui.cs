@@ -59,7 +59,7 @@ public static partial class Ui
         }
 
         ref var state = ref State;
-        var font = UiFont.Load("Dna/Ui/IBMPlexMono-Regular.font"u8);
+        var font = UiFont.Load();
         if (font.IsError)
         {
             return font.Error;
@@ -113,7 +113,7 @@ public static partial class Ui
         state.Heap = heap.Value;
         state.Pipeline = pipeline.Value;
         state.AtlasSampler = sampler.Value;
-        UiFont.Cells.CopyTo(state.Heap.GetSpan<Vector4>(GlyphCellsOffset, UiFont.MaximumGlyphCount));
+        UiFont.Cells.CopyTo(state.Heap.GetSpan<Vector4>(GlyphCellsOffset, UiFont.MaximumCellCount));
 
         state.Clips = ArrayFixed.Create<UiRectangle>(Memory.Allocator, MaximumClipDepth);
         state.Quads = ArrayFixed.Create<UiQuad>(Memory.Allocator, maximumQuadCount);
@@ -238,23 +238,43 @@ public static partial class Ui
         ReadOnlySpan<byte> utf8,
         Vector4 color)
     {
+        AddText(
+            position,
+            utf8,
+            UiTextStyle.Label,
+            color);
+    }
+
+    public static void AddText(
+        Vector2 position,
+        ReadOnlySpan<byte> utf8,
+        UiTextStyle style,
+        Vector4 color)
+    {
         ref var state = ref State;
         ref var font = ref state.Font;
+        if (!font.CodePoints.IsAlive)
+        {
+            return;
+        }
+
+        ref readonly var textStyle = ref font.Styles[(int)style];
+        ref readonly var face = ref font.Faces[textStyle.Face];
         var lineStart = position * state.Scale;
         var pen = lineStart;
         var remaining = utf8;
-        while (font.CodePoints.IsAlive && !remaining.IsEmpty && Rune.DecodeFromUtf8(remaining, out var rune, out var length) == OperationStatus.Done)
+        while (!remaining.IsEmpty && Rune.DecodeFromUtf8(remaining, out var rune, out var length) == OperationStatus.Done)
         {
             remaining = remaining[length..];
             if (rune.Value == '\n')
             {
-                lineStart.Y += UiFont.LineHeight * state.Scale;
+                lineStart.Y += textStyle.LineHeight * state.Scale;
                 pen = lineStart;
                 continue;
             }
 
-            var index = UiFont.GetGlyph(ref font, rune);
-            ref readonly var glyph = ref font.Glyphs[index];
+            var index = UiFont.GetGlyph(ref font, face, rune);
+            ref readonly var glyph = ref font.Glyphs[textStyle.FirstGlyph + index];
             if (glyph.Size.X > 0)
             {
                 var topLeft = pen + (glyph.TopLeft * state.Scale);
@@ -266,7 +286,7 @@ public static partial class Ui
                 if (isAdded)
                 {
                     quad.Color = color;
-                    quad.Index = (uint)index;
+                    quad.Index = (uint)(face.FirstGlyph + index);
                 }
             }
 
@@ -276,13 +296,18 @@ public static partial class Ui
 
     public static Vector2 MeasureText(ReadOnlySpan<byte> utf8)
     {
-        var width = UiFont.MeasureWidth(utf8, out var lineCount);
+        return MeasureText(utf8, UiTextStyle.Label);
+    }
+
+    public static Vector2 MeasureText(ReadOnlySpan<byte> utf8, UiTextStyle style)
+    {
+        var width = UiFont.MeasureWidth(utf8, style, out var lineCount);
         if (lineCount == 0)
         {
             return Vector2.Zero;
         }
 
-        var height = ((lineCount - 1) * UiFont.LineHeight) + UiFont.Height;
+        var height = ((lineCount - 1) * UiTextStyles.GetLineHeight(style)) + UiTextStyles.GetHeight(style);
         return new Vector2(width, height);
     }
 
