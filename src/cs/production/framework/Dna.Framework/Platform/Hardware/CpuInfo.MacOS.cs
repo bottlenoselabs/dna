@@ -9,6 +9,7 @@ internal partial struct CpuInfo
 {
     private const int MaximumSysctlTextLength = 1024;
 
+    [SupportedOSPlatform("macos")]
     internal static long GetSysctlNumber(ReadOnlySpan<byte> name)
     {
         long value = 0;
@@ -44,6 +45,7 @@ internal partial struct CpuInfo
         }
     }
 
+    [SupportedOSPlatform("macos")]
     private void GetSysctlName(ReadOnlySpan<byte> name)
     {
         fixed (byte* nameBytes = name)
@@ -69,6 +71,7 @@ internal partial struct CpuInfo
         }
     }
 
+    [SupportedOSPlatform("macos")]
     private static nuint GetSysctlSize(byte* name)
     {
         nuint size = 0;

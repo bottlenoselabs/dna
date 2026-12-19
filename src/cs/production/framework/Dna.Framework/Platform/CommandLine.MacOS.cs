@@ -28,9 +28,11 @@ internal static partial class CommandLine
         return length;
     }
 
+    [SupportedOSPlatform("macos")]
     [LibraryImport(NativeLibraries.System, EntryPoint = "_NSGetArgc")]
     private static unsafe partial int* GetArgumentCount();
 
+    [SupportedOSPlatform("macos")]
     [LibraryImport(NativeLibraries.System, EntryPoint = "_NSGetArgv")]
     private static unsafe partial byte*** GetArguments();
 }

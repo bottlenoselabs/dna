@@ -4,6 +4,7 @@
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 using System.Text.Json;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
@@ -51,6 +52,7 @@ public sealed unsafe class MemoryTests
     [InlineData("MemTotal:       16314276 kB\nHugepagesize:       2048 kB\n", "Hugepagesize:", 2048L * 1024)]
     [InlineData("MemTotal:       16314276 kB\n", "MemAvailable:", 0L)]
     [InlineData("MemAvailable:   lots kB\n", "MemAvailable:", 0L)]
+    [SupportedOSPlatform("linux")]
     public void LinuxMemoryInfoGivesItsNumbersInBytes(
         string text,
         string key,

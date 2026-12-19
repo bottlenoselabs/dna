@@ -48,7 +48,16 @@ public static partial class Files
             return new Result<FileWriter>(error);
         }
 
-        var value = TargetPlatform.IsWindows ? CreateOnWindows(systemPath[..length]) : CreateOnUnix(systemPath[..length]);
+        var value = None;
+        if (TargetPlatform.IsWindows)
+        {
+            value = CreateOnWindows(systemPath[..length]);
+        }
+        else if (TargetPlatform.IsUnix)
+        {
+            value = CreateOnUnix(systemPath[..length]);
+        }
+
         if (value == None)
         {
             return Error.Create(ErrorCode.FileUnwritable, "The file '{0}' couldn't be created."u8, path);
@@ -71,7 +80,16 @@ public static partial class Files
             return new Result<FileReader>(error);
         }
 
-        var value = TargetPlatform.IsWindows ? OpenOnWindows(systemPath[..length]) : OpenOnUnix(systemPath[..length]);
+        var value = None;
+        if (TargetPlatform.IsWindows)
+        {
+            value = OpenOnWindows(systemPath[..length]);
+        }
+        else if (TargetPlatform.IsUnix)
+        {
+            value = OpenOnUnix(systemPath[..length]);
+        }
+
         if (value == None)
         {
             return Error.Create(ErrorCode.FileMissing, "The file '{0}' couldn't be opened."u8, path);
@@ -94,7 +112,16 @@ public static partial class Files
             return Result.FromError(error);
         }
 
-        var isThere = TargetPlatform.IsWindows ? CreateFolderOnWindows(systemPath[..length]) : CreateFolderOnUnix(systemPath[..length]);
+        var isThere = false;
+        if (TargetPlatform.IsWindows)
+        {
+            isThere = CreateFolderOnWindows(systemPath[..length]);
+        }
+        else if (TargetPlatform.IsUnix)
+        {
+            isThere = CreateFolderOnUnix(systemPath[..length]);
+        }
+
         if (!isThere)
         {
             return Error.Create(ErrorCode.FileUnwritable, "The folder '{0}' couldn't be created, and isn't there."u8, path);
@@ -105,7 +132,12 @@ public static partial class Files
 
     internal static long GetOpenedSize(nint file)
     {
-        return TargetPlatform.IsWindows ? GetSizeOnWindows(file) : GetSizeOnUnix(file);
+        if (TargetPlatform.IsWindows)
+        {
+            return GetSizeOnWindows(file);
+        }
+
+        return TargetPlatform.IsUnix ? GetSizeOnUnix(file) : -1;
     }
 
     internal static int ReadOpened(
@@ -113,12 +145,22 @@ public static partial class Files
         Span<byte> destination,
         long offset)
     {
-        return TargetPlatform.IsWindows ? ReadOnWindows(file, destination, offset) : ReadOnUnix(file, destination, offset);
+        if (TargetPlatform.IsWindows)
+        {
+            return ReadOnWindows(file, destination, offset);
+        }
+
+        return TargetPlatform.IsUnix ? ReadOnUnix(file, destination, offset) : -1;
     }
 
     internal static bool WriteOpened(nint file, ReadOnlySpan<byte> bytes)
     {
-        return TargetPlatform.IsWindows ? WriteOnWindows(file, bytes) : WriteOnUnix(file, bytes);
+        if (TargetPlatform.IsWindows)
+        {
+            return WriteOnWindows(file, bytes);
+        }
+
+        return TargetPlatform.IsUnix && WriteOnUnix(file, bytes);
     }
 
     internal static void CloseOpened(nint file)
@@ -127,7 +169,7 @@ public static partial class Files
         {
             CloseOnWindows(file);
         }
-        else
+        else if (TargetPlatform.IsUnix)
         {
             CloseOnUnix(file);
         }

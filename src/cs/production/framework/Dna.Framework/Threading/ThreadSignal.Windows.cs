@@ -1,10 +1,13 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Runtime.Versioning;
+
 namespace bottlenoselabs.Dna.Framework;
 
 internal static partial class ThreadSignal
 {
+    [SupportedOSPlatform("windows")]
     private static void WaitOnWindows(
         int* address,
         int value)
@@ -15,6 +18,7 @@ internal static partial class ThreadSignal
         }
     }
 
+    [SupportedOSPlatform("windows")]
     private static void WakeOnWindows(
         int* address,
         int count)
@@ -28,6 +32,7 @@ internal static partial class ThreadSignal
         }
     }
 
+    [SupportedOSPlatform("windows")]
     private static void WakeAllOnWindows(int* address)
     {
         unsafe
@@ -36,6 +41,7 @@ internal static partial class ThreadSignal
         }
     }
 
+    [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Ntdll, EntryPoint = "RtlWaitOnAddress")]
     private static unsafe partial int WaitOnAddressOnWindows(
         int* address,
@@ -43,9 +49,11 @@ internal static partial class ThreadSignal
         nuint size,
         long* timeout);
 
+    [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Ntdll, EntryPoint = "RtlWakeAddressSingle")]
     private static unsafe partial void WakeOneOnWindows(int* address);
 
+    [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Ntdll, EntryPoint = "RtlWakeAddressAll")]
     private static unsafe partial void WakeAllByAddressOnWindows(int* address);
 }

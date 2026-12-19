@@ -59,6 +59,7 @@ internal static partial class FolderWatcher
         _ = KernelQueue.Change(_queue, changes);
     }
 
+    [SupportedOSPlatform("macos")]
     private static void WatchOnMacOS()
     {
         while (true)
@@ -72,6 +73,7 @@ internal static partial class FolderWatcher
         }
     }
 
+    [SupportedOSPlatform("macos")]
     private static void CloseOnMacOS()
     {
         if (_queue >= 0)

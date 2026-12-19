@@ -11,7 +11,8 @@ public static partial class Files
     private const int SeekEnd = 2;
     private const int FolderMode = 493;
 
-    [UnsupportedOSPlatform("windows")]
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
     private static nint CreateOnUnix(ReadOnlySpan<byte> path)
     {
         Span<byte> terminated = stackalloc byte[MaximumPathLength + 1];
@@ -26,7 +27,8 @@ public static partial class Files
         }
     }
 
-    [UnsupportedOSPlatform("windows")]
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
     private static bool CreateFolderOnUnix(ReadOnlySpan<byte> path)
     {
         Span<byte> terminated = stackalloc byte[MaximumPathLength + 1];
@@ -53,19 +55,22 @@ public static partial class Files
         }
     }
 
-    [UnsupportedOSPlatform("windows")]
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
     private static nint OpenOnUnix(ReadOnlySpan<byte> path)
     {
         return Unix.OpenToRead(path);
     }
 
-    [UnsupportedOSPlatform("windows")]
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
     private static long GetSizeOnUnix(nint file)
     {
         return Seek((int)file, 0, SeekEnd);
     }
 
-    [UnsupportedOSPlatform("windows")]
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
     private static int ReadOnUnix(
         nint file,
         Span<byte> destination,
@@ -74,7 +79,8 @@ public static partial class Files
         return Unix.ReadAt((int)file, destination, offset);
     }
 
-    [UnsupportedOSPlatform("windows")]
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
     private static bool WriteOnUnix(nint file, ReadOnlySpan<byte> bytes)
     {
         var length = 0;
@@ -98,31 +104,42 @@ public static partial class Files
         return true;
     }
 
-    [UnsupportedOSPlatform("windows")]
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
     private static void CloseOnUnix(nint file)
     {
         _ = Unix.Close((int)file);
     }
 
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
     [LibraryImport(NativeLibraries.C, EntryPoint = "creat")]
     private static unsafe partial int CreateFile(
         byte* path,
         int mode);
 
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
     [LibraryImport(NativeLibraries.C, EntryPoint = "lseek")]
     private static safe partial long Seek(
         int descriptor,
         long offset,
         int whence);
 
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
     [LibraryImport(NativeLibraries.C, EntryPoint = "mkdir")]
     private static unsafe partial int MakeFolder(
         byte* path,
         int mode);
 
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
     [LibraryImport(NativeLibraries.C, EntryPoint = "opendir")]
     private static unsafe partial nint OpenFolder(byte* path);
 
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
     [LibraryImport(NativeLibraries.C, EntryPoint = "closedir")]
     private static safe partial int CloseFolder(nint folder);
 }

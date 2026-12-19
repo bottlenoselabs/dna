@@ -17,7 +17,15 @@ public partial struct CpuMemoryInfo : IStringFormattable
         L1DataCacheSize = cpu.L1DataCacheSize;
         L2CacheSize = cpu.L2CacheSize;
         L3CacheSize = cpu.L3CacheSize;
-        PageSize = TargetPlatform.IsWindows ? GetPageSizeOnWindows() : GetPageSizeOnUnix();
+        if (TargetPlatform.IsWindows)
+        {
+            PageSize = GetPageSizeOnWindows();
+        }
+        else if (TargetPlatform.IsUnix)
+        {
+            PageSize = GetPageSizeOnUnix();
+        }
+
         IsSharedWithGpu = TargetPlatform.IsMacOS && RuntimeInformation.ProcessArchitecture == Architecture.Arm64;
         if (TargetPlatform.IsMacOS)
         {

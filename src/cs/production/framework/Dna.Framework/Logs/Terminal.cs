@@ -11,7 +11,7 @@ internal static partial class Terminal
         {
             WriteOnWindows(utf8);
         }
-        else
+        else if (TargetPlatform.IsUnix)
         {
             WriteOnUnix(utf8);
         }

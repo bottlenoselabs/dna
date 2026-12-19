@@ -9,6 +9,7 @@ Rule ID | Category | Severity | Notes
 DnaReadability0001 | bottlenoselabs.Dna.Readability | Warning | ParameterLinesAnalyzer: parameters that should each be on their own line
 DnaReadability0002 | bottlenoselabs.Dna.Readability | Warning | MemberLinesAnalyzer: properties of a new object that should each be on their own line
 DnaReadability0003 | bottlenoselabs.Dna.Readability | Warning | ObjectArgumentAnalyzer: an object made inside a call
+DnaPlatform0001 | bottlenoselabs.Dna.Platform | Warning | PlatformFileAnalyzer: a method, property or constructor in a platform's file that doesn't say which platform it's for
 DnaGame0001 | bottlenoselabs.Dna.Game | Warning | ClassAnalyzer: a class that isn't static
 DnaGame0002 | bottlenoselabs.Dna.Game | Warning | ObjectAnalyzer: object or dynamic
 DnaGame0003 | bottlenoselabs.Dna.Game | Warning | StringAnalyzer: a C# string

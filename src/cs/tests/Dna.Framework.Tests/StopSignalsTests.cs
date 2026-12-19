@@ -1,6 +1,8 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Runtime.Versioning;
+
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(Checks))]
@@ -41,6 +43,7 @@ public sealed class StopSignalsTests : IDisposable
     }
 
     [Fact]
+    [SupportedOSPlatform("windows")]
     public void TheFirstCtrlCIsCaughtAndTheSecondIsnt()
     {
         Assert.False(StopSignals.Initialize().IsError);
@@ -56,6 +59,7 @@ public sealed class StopSignalsTests : IDisposable
     }
 
     [Fact]
+    [SupportedOSPlatform("windows")]
     public void ClosingTheConsoleIsntCaught()
     {
         Assert.False(StopSignals.Initialize().IsError);
@@ -69,6 +73,7 @@ public sealed class StopSignalsTests : IDisposable
     }
 
     [Fact]
+    [SupportedOSPlatform("windows")]
     public void CatchingStopSignalsAgainStartsOver()
     {
         Assert.False(StopSignals.Initialize().IsError);

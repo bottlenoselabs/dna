@@ -52,6 +52,7 @@ internal static partial class FolderWatcher
         _ = SetStopEvent(_stopEvent);
     }
 
+    [SupportedOSPlatform("windows")]
     private static void WatchOnWindows()
     {
         Span<nint> handles = stackalloc nint[2];
@@ -81,6 +82,7 @@ internal static partial class FolderWatcher
         }
     }
 
+    [SupportedOSPlatform("windows")]
     private static void CloseOnWindows()
     {
         if (_notification != InvalidHandle)
@@ -96,18 +98,22 @@ internal static partial class FolderWatcher
         }
     }
 
+    [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "FindFirstChangeNotificationW")]
     private static unsafe partial nint FindFirstChange(
         char* path,
         int isWatchingSubtree,
         uint filter);
 
+    [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "FindNextChangeNotification")]
     private static safe partial int FindNextChange(nint notification);
 
+    [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "FindCloseChangeNotification")]
     private static safe partial int FindCloseChange(nint notification);
 
+    [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "CreateEventW")]
     private static safe partial nint CreateStopEvent(
         nint attributes,
@@ -115,9 +121,11 @@ internal static partial class FolderWatcher
         int isSignaled,
         nint name);
 
+    [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "SetEvent")]
     private static safe partial int SetStopEvent(nint stopEvent);
 
+    [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "WaitForMultipleObjects")]
     private static unsafe partial uint WaitForObjects(
         uint count,

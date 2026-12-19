@@ -33,18 +33,21 @@ internal static partial class StopSignals
         }
     }
 
+    [SupportedOSPlatform("windows")]
     internal static bool HandleConsoleControl(uint controlType)
     {
         var isRequested = Request();
         return isRequested && controlType is ControlCEvent or ControlBreakEvent;
     }
 
+    [SupportedOSPlatform("windows")]
     [UnmanagedCallersOnly]
     private static int OnConsoleControl(uint controlType)
     {
         return HandleConsoleControl(controlType) ? 1 : 0;
     }
 
+    [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "SetConsoleCtrlHandler")]
     private static unsafe partial int SetConsoleControlHandler(
         delegate* unmanaged<uint, int> handler,

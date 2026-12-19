@@ -11,6 +11,7 @@ public partial struct CpuMemoryInfo
 
     private static int _linuxMemoryInfo = -1;
 
+    [SupportedOSPlatform("linux")]
     internal static long GetLinuxMemoryInfoValue(ReadOnlySpan<byte> text, ReadOnlySpan<byte> key)
     {
         while (!text.IsEmpty)

@@ -71,6 +71,7 @@ internal static partial class FolderWatcher
         }
     }
 
+    [SupportedOSPlatform("linux")]
     private static void WatchOnLinux()
     {
         var changesDescriptor = new PollDescriptor
@@ -123,6 +124,7 @@ internal static partial class FolderWatcher
         }
     }
 
+    [SupportedOSPlatform("linux")]
     private static void CloseOnLinux()
     {
         if (_changes >= 0)
@@ -138,12 +140,14 @@ internal static partial class FolderWatcher
         }
     }
 
+    [SupportedOSPlatform("linux")]
     [LibraryImport(NativeLibraries.C, EntryPoint = "poll")]
     private static unsafe partial int Poll(
         PollDescriptor* descriptors,
         nuint count,
         int timeout);
 
+    [SupportedOSPlatform("linux")]
     [LibraryImport(NativeLibraries.C, EntryPoint = "read")]
     private static unsafe partial nint ReadDescriptor(
         int descriptor,
