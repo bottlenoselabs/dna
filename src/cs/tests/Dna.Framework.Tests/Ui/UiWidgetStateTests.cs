@@ -93,10 +93,11 @@ public sealed class UiWidgetStateTests : IDisposable
     public void TheDefaultCountTakes160KilobytesOfMemory()
     {
         InitializeOrSkip(Ui.DefaultMaximumStateCount);
+        var slotSize = Unsafe.SizeOf<HashMapEntry<uint, Vector2>>();
 
-        var slotCount = Ui.State.WidgetStates.Capacity * 4 / 3;
+        var slotCount = HashMapFunctions.GetSlotCount(Ui.MaximumStateCount, slotSize);
 
-        Assert.Equal(160 * 1024, slotCount * Unsafe.SizeOf<HashMapEntry<uint, Vector2>>());
+        Assert.Equal(160 * 1024, slotCount * slotSize);
     }
 
     [Fact]

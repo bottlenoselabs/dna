@@ -39,8 +39,7 @@ internal struct UiState
     public int TopOrder;
     public uint WindowUnderMouseId;
     public uint OpenPopupId;
-    public HashMapDynamic<uint, Vector2, HashKey<uint>> WidgetStates;
-    public int MaximumStateCount;
+    public HashMapFixed<uint, Vector2, HashKey<uint>> WidgetStates;
     public StringFixed Text;
     public UiLayout WindowLayout;
     public UiLayout PopupLayout;

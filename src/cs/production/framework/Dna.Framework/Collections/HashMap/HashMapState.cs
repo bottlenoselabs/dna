@@ -9,4 +9,5 @@ internal struct HashMapState
     public MemoryBlock Data;
     public int Count;
     public int Capacity;
+    public int SlotCount;
 }
