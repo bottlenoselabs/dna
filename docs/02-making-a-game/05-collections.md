@@ -106,7 +106,7 @@ temperatures.Destroy();
 
 ## Hash keys
 
-Maps and sets compare and hash their keys with an `IHashKey<T>`. A struct that's made to be a key implements it for itself, as `StringName` does:
+Maps and sets compare and hash their keys with an `IHashKey<T>`. A struct that's made to be a key implements it for itself, as `StringName`, `Id<T>` and `Entity` do:
 
 ```csharp
 internal readonly struct TileKey(int x, int y) : IHashKey<TileKey>
@@ -130,4 +130,4 @@ var tiles = HashMapDynamic.Create<TileKey, Tile>(Memory.Allocator);
 
 For any other key, name the `IHashKey<T>` to use as the last type parameter. `HashKey<T>` is the one for whole numbers, of 1, 2, 4 or 8 bytes, such as `HashMapDynamic<int, int, HashKey<int>>` and `HashSetDynamic<int, HashKey<int>>`. Write your own to hash a type that you can't change, or to hash one type in a different way.
 
-Keys that are equal must have the same hash. The map mixes the hash's bits itself, so `GetHash` only has to tell keys apart. Don't use .NET's `HashCode` in it: its hashes differ each time the game runs, and so would the order that `foreach` gives the entries in.
+Keys that are equal must have the same hash. The map mixes the hash's bits itself, so `GetHash` only has to tell keys apart. Don't use .NET's `HashCode` or an address in it: they differ each time the game runs, and so would the order that `foreach` gives the entries in.
