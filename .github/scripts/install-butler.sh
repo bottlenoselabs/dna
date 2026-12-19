@@ -28,9 +28,9 @@ mkdir -p "$folder"
 curl --fail --silent --show-error --location --output "$folder/$archive" "https://broth.itch.zone/butler/$channel/$version/archive/default"
 
 if command -v sha256sum > /dev/null; then
-  actual=$(sha256sum "$folder/$archive" | cut -d ' ' -f 1)
+  actual=$(sha256sum < "$folder/$archive" | cut -d ' ' -f 1)
 else
-  actual=$(shasum -a 256 "$folder/$archive" | cut -d ' ' -f 1)
+  actual=$(shasum -a 256 < "$folder/$archive" | cut -d ' ' -f 1)
 fi
 
 if [[ "$actual" != "$sha256" ]]; then

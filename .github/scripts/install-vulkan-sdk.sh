@@ -18,7 +18,7 @@ folder="${RUNNER_TEMP:-/tmp}/vulkan-sdk-$version"
 mkdir -p "$folder"
 curl --fail --silent --show-error --location --output "$folder/$installer" "https://sdk.lunarg.com/sdk/download/$version/windows/$installer"
 
-actual=$(sha256sum "$folder/$installer" | cut -d ' ' -f 1)
+actual=$(sha256sum < "$folder/$installer" | cut -d ' ' -f 1)
 if [[ "$actual" != "$sha256" ]]; then
   echo "::error::$installer has the SHA-256 $actual, not $sha256."
   exit 1
