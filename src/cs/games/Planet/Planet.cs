@@ -47,6 +47,7 @@ internal struct Planet
         {
             Heights = heights,
             Neighbors = cells.Neighbors,
+            Centers = cells.Centers,
             Shares = cells.Shares,
             SeaLevelTemperatures = _climate.SeaLevelTemperaturesOfDay,
             PlantCarbon = _plants.Carbon,
