@@ -97,6 +97,10 @@ A job is copied when it's scheduled, so it can be a local. It's unmanaged, at mo
 
 Scheduling, waiting and taking results make no garbage. At most `Jobs.MaximumJobCount` jobs wait or run at once: when there are more, `Schedule` runs batches itself until one is done.
 
+## How long a job took
+
+While the [profiler](15-profiler.md#jobs-and-workers) records, it times each batch, and lists each job by its type's name, such as `ClimateCellsStep`, with how long its batches took and how many there were. It lists each worker too, with the time of the batches it ran. The [in-game editor](13-in-game-editor.md)'s Performance section shows both.
+
 ## Workers
 
 There's a worker for each of the CPU's logical processors but one, because the game's own thread runs jobs too while it waits. `Jobs.WorkerCount` says how many. A worker with nothing to do sleeps until a job is scheduled, so it uses none of the computer's time. Waking takes a few microseconds, so while a job is waiting for one that's running, a worker gives its turn to other threads for a short while before it sleeps: a chain of short jobs, such as a frame's steps, then goes from one to the next without waiting for the workers to wake.
