@@ -1,6 +1,6 @@
 # Profiler
 
-`Profiler` times each frame, the blocks of code in it that the game names, and its [jobs](11-jobs.md) and their workers, to show where a frame's time goes. The [in-game editor](13-in-game-editor.md)'s Performance section shows what it timed.
+`Profiler` times each frame, the blocks of code in it that the game names, and its [jobs](11-jobs.md) and their workers, to show where a frame's time goes, and counts the frames in which one took longer than its [goal](#goals). The [in-game editor](13-in-game-editor.md)'s Performance section shows what it timed.
 
 ## Timing a block
 
@@ -33,6 +33,25 @@ While the profiler records, each batch of a [job](11-jobs.md) is timed, on the t
 - **A worker's time is that of the batches it ran.** The game's thread runs batches too, while it waits for a job.
 - **There's room for 64 jobs with different names.** Past that, a job is listed with the `Other jobs`, and the profiler logs a warning the first time.
 
+## Goals
+
+A game says how long a block or a job may take in one frame, and the profiler counts the frames in which it took longer:
+
+```csharp
+Profiler.SetGoal("Hunting"u8, TimeSpan.FromMilliseconds(0.8));
+Profiler.SetJobGoal("AirStep"u8, TimeSpan.FromMilliseconds(40));
+```
+
+- **A block's goal is for every block with that name,** DNA's own too: a world, a phase or a system by its name.
+- **A job's goal is for its batches' time in a frame,** added up over the threads that ran them, and over each time it ran in the frame. It's how much of the computer the job may use, not how long the frame waits for it.
+- **Set goals on the game's thread,** such as before the first frame. A goal that's set before its block first runs is kept until then.
+- **The count starts again** when the profiler is started again, and when the goal is set again. The goals themselves stay.
+- **`TimeSpan.Zero` takes a goal away.**
+- **There's room for 64 goals for blocks, and 64 for jobs.** Past that, a goal isn't kept, and the profiler logs a warning.
+- **`Frame` has the whole frame's time, with its wait for the display.** With a window, a frame is as long as the display's, so a goal says more on the game's own blocks, such as its steps.
+
+The Planet's goals are on [its page](../03-working-on-dna/05-the-planet.md#performance-goals).
+
 ## Starting and stopping
 
 The profiler times nothing until it's started:
@@ -51,6 +70,7 @@ ReadOnlySpan<float> frames = Profiler.FrameSeconds;
 ReadOnlySpan<ProfilerBlock> blocks = Profiler.Blocks;
 ReadOnlySpan<ProfilerJob> jobs = Profiler.Jobs;
 ReadOnlySpan<ProfilerWorker> workers = Profiler.Workers;
+long timedFrameCount = Profiler.TimedFrameCount;
 ```
 
 - **`FrameSeconds`** is how long each of the last 240 frames took, from one `Game.BeginFrame` to the next, the oldest first.
@@ -64,6 +84,8 @@ ReadOnlySpan<ProfilerWorker> workers = Profiler.Workers;
 | `SecondsPerFrame` | How long it took in a frame, on average over 30 frames |
 | `SelfSecondsPerFrame` | The same, without the blocks in it |
 | `SlowestSeconds` | The longest it took in one frame, of the last 240 |
+| `GoalSeconds` | Its [goal](#goals), or 0 if it has none |
+| `OverGoalFrameCount` | How many frames it took longer than its goal in, since the profiler was started |
 
 A block that runs once in many frames, such as the Planet's world, which progresses once a day, averages to almost nothing. `SlowestSeconds` is what it costs the frame it runs in.
 
@@ -76,6 +98,8 @@ A block that runs once in many frames, such as the Planet's world, which progres
 | `BatchCountPerFrame` | How many batches it ran in a frame, on average over 30 frames |
 | `SecondsPerFrame` | How long its batches took in a frame, on average over 30 frames |
 | `SlowestSeconds` | The longest its batches took in one frame, of the last 240 |
+| `GoalSeconds` | Its [goal](#goals), or 0 if it has none |
+| `OverGoalFrameCount` | How many frames its batches took longer than its goal in, since the profiler was started |
 
 A job's batches run at the same time on many threads, and their times are added up. So a job can take longer than the frame it ran in: 8 milliseconds of batches on 8 threads take about 1 millisecond of the frame.
 
@@ -87,6 +111,8 @@ A job's batches run at the same time on many threads, and their times are added 
 | `SecondsPerFrame` | How long its batches took in a frame, on average over 30 frames |
 
 The workers' times add up to the jobs'.
+
+- **`TimedFrameCount`** is how many frames the profiler has timed since it was started, to compare an `OverGoalFrameCount` with.
 
 ## What it costs
 
@@ -102,7 +128,7 @@ The goals are 5 nanoseconds for a block or a job's batch while the profiler is s
 | A batch, while it's stopped | 1 |
 | A batch, while it records | 33 |
 
-Most of a block's or a batch's time is reading the clock twice. A block also costs about 1 nanosecond for each block that first ran before it in the same block, because the profiler finds a block by its name. A batch costs more, up to 90 nanoseconds, when every thread finishes very short batches of one job at once. The profiler keeps 68 KB, which isn't in the game's [memory](01-game.md) or its budgets.
+Most of a block's or a batch's time is reading the clock twice. A block also costs about 1 nanosecond for each block that first ran before it in the same block, because the profiler finds a block by its name. A batch costs more, up to 90 nanoseconds, when every thread finishes very short batches of one job at once. A goal adds nothing to a block or a batch: it's compared once a frame. The profiler keeps 82 KB, which isn't in the game's [memory](01-game.md) or its budgets.
 
 ## Leaving it out
 
@@ -112,7 +138,7 @@ A game is built with the profiler. To leave it out, set this in the project file
 <IsEnabledProfiler>false</IsEnabledProfiler>
 ```
 
-Then `Profiler.IsEnabled` is `false`, nothing is timed, and the in-game editor has no Performance section. A game built with Zero C#, as every published game is, then has nothing of the profiler: not its code, not the calls to `Begin` and `End`, not the blocks' and the jobs' names, and not its 68 KB. That's about 8 KB less in the executable, and 7 KB in the editor's library. A game built with .NET keeps the calls, and each returns at once.
+Then `Profiler.IsEnabled` is `false`, nothing is timed, and the in-game editor has no Performance section. A game built with Zero C#, as every published game is, then has nothing of the profiler: not its code, not the calls to `Begin` and `End`, not the blocks' and the jobs' names, not the goals, and not its 82 KB. That's about 11 KB less in the executable, and 8 KB in the editor's library. What the game makes to give to the profiler stays, such as each goal's `TimeSpan`, unless it asks `Profiler.IsEnabled` first, as the Planet's `Goals.cs` does. A game built with .NET keeps the calls, and each returns at once.
 
 To leave it out of a published game only, give it to `dotnet publish`:
 

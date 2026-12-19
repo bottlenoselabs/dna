@@ -1,0 +1,81 @@
+# The Planet
+
+The Planet is the game in `src/cs/games/Planet`: a miniature planet whose air, climate, plants and animals keep each other going. It shows what DNA needs next, as the [roadmap](../01-start-here/03-roadmap.md) says, and it's where DNA is measured in a game.
+
+## Performance goals
+
+The Planet holds 60 frames a second at its fastest speed: 256 times real time, which the [in-game editor](../02-making-a-game/13-in-game-editor.md)'s Time section goes up to. A frame then has 17 or 18 of the planet's steps, and at most one of its days.
+
+Each goal is the longest that a block of the Planet's code may take in one frame. Together they take 15 milliseconds of a frame's 16.7:
+
+| Block | Goal, in milliseconds | What it is |
+|---|---|---|
+| `Steps` | 12 | All of a frame's steps |
+| `Air, climate and plants` | 9 | The wait for 18 steps of the 24,576 cells: 0.5 milliseconds a step |
+| `Planet` | 2.5 | A day of the animals: 5,000 grazers and 400 hunters, the most the planet has in its first 30 years |
+| `Eating` | 0.8 | The grazers eat |
+| `Hunting` | 0.8 | The hunters follow the herds, catch grazers, have young and starve |
+| `Fates` | 0.3 | The grazers' young are born |
+| `Counting` | 0.6 | The grazers and their herds are counted |
+| `Measure` | 0.3 | The day's averages of the cells |
+| `State hash` | 1 | The cells are added to the frame's [state hash](../02-making-a-game/02-input.md#checking-that-a-replay-plays-the-same), while input is recorded or replayed |
+| `Ui` | 1 | The windows |
+| `Picture` | 1 | The planet is drawn |
+
+- `Steps` has the three blocks under it, and 0.2 milliseconds for the rest, such as the day's wind, which has no goal of its own.
+- `Planet` is the planet's [world](../02-making-a-game/12-entities.md), and the four after it are its systems.
+
+The cells' [jobs](../02-making-a-game/11-jobs.md) have goals too, for how much of the threads' time their batches may take in a frame. On 8 threads, the 9 milliseconds of the cells' steps are 72 milliseconds of the threads' time, and the three jobs get 69 of them:
+
+| Job | Goal, in milliseconds |
+|---|---|
+| `AirStep` | 40 |
+| `ClimateCellsStep` | 25 |
+| `PlantsStep` | 4 |
+
+`Goals.cs` gives them to the [profiler](../02-making-a-game/15-profiler.md#goals) before the first frame, in a game built with it.
+
+## Measuring it
+
+Build the Planet with Zero C#, and run it, from the repository's root:
+
+```bash
+dotnet run --project src/cs/production/tools/Assetyard -- cook src/cs
+dotnet build src/cs/games/Planet -c Release -p:IsZeroCSharp=true
+artifacts/zero-cs/bin/Games.Planet/release/Games.Planet
+```
+
+Then:
+
+1. Open the editor with F1.
+2. In Time, press Faster until the speed is 256×.
+3. In Performance, press Start.
+4. Leave it for 30 of the planet's years, which is 25,300 frames, or 7 minutes at 60 frames a second.
+
+The `over` column then says in how many frames each block and job took longer than its goal, out of the frames counted beside the Stop button.
+
+## What it measured
+
+With Zero C#, on a Mac with an Apple M4, without a window, in 25,499 frames, which is 30 of the planet's years. Other programs kept one to two of the Mac's ten cores busy. The times are in milliseconds:
+
+| Block or job | Goal | The slowest of 240 frames, usually | Frames over the goal |
+|---|---|---|---|
+| `Steps` | 12 | 13.5 | 626 |
+| `Air, climate and plants` | 9 | 11.6 | 1,288 |
+| `Planet` | 2.5 | 2.3 | 959 |
+| `Eating` | 0.8 | 0.6 | 26 |
+| `Hunting` | 0.8 | 1.5 | 2,403 |
+| `Fates` | 0.3 | 0.2 | 3 |
+| `Counting` | 0.6 | 0.4 | 54 |
+| `Measure` | 0.3 | 0.2 | 16 |
+| `Ui` | 1 | 0.2 | 0 |
+| `Picture` | 1 | 0.2 | 0 |
+| `AirStep` | 40 | 39.4 | 405 |
+| `ClimateCellsStep` | 25 | 25.4 | 406 |
+| `PlantsStep` | 4 | 2.4 | 4 |
+
+A frame took 7.3 milliseconds on average, and the slowest took 64.
+
+- **`Hunting` is over its goal in about as many frames in every run:** in 2,403 to 2,860, in six runs of the same 30 years. In the slowest frame of 240 it usually takes 1.5 milliseconds, and it took up to 8.
+- **How often the cells' steps are over changes from run to run.** The planet does the same work in every run, and other programs were running on the Mac in each. In the six runs, `Air, climate and plants` was over its goal in 1,288 to 9,879 frames, and `Steps` in 626 to 6,399. The table has the run with the fewest. In two replays of the same three years, 2,517 frames, a few minutes apart, `Air, climate and plants` was over in 11 frames and in 522, and `Hunting` in 173 and in 206.
+- **The state hash** isn't made without a recording or a replay. In the replays it took up to 0.8 milliseconds.
