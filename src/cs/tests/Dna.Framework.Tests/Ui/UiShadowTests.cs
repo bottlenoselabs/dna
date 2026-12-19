@@ -116,7 +116,7 @@ public sealed class UiShadowTests : IDisposable
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Under"u8, UnderOptions));
         Ui.EndWindow();
         Assert.True(Ui.BeginWindow("Over"u8, OverOptions));
@@ -227,7 +227,7 @@ public sealed class UiShadowTests : IDisposable
 
     private static void ShowWindow(in UiWindowOptions options, int scale)
     {
-        Ui.BeginFrame(Size, Size, scale);
+        UiTestFrame.Begin(Size, Size, scale);
         if (Ui.BeginWindow("Test"u8, options))
         {
             Ui.EndWindow();
@@ -236,7 +236,7 @@ public sealed class UiShadowTests : IDisposable
 
     private static bool ShowDropdown()
     {
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, DropdownWindowOptions));
         var isOpen = Ui.BeginDropdown("Count"u8, "One"u8);
         if (isOpen)

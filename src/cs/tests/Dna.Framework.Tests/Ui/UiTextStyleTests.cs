@@ -62,7 +62,7 @@ public sealed class UiTextStyleTests : IDisposable
             style,
             scale,
             Size);
-        Ui.BeginFrame(Size, Size, scale);
+        UiTestFrame.Begin(Size, Size, scale);
 
         Ui.AddText(
             Inset,
@@ -147,7 +147,7 @@ public sealed class UiTextStyleTests : IDisposable
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
-        Ui.BeginFrame(Size, Size, Scale);
+        UiTestFrame.Begin(Size, Size, Scale);
         Ui.AddText(
             Inset,
             "L"u8,
@@ -156,7 +156,7 @@ public sealed class UiTextStyleTests : IDisposable
 
         var oneLine = DrawAndRead();
 
-        Ui.BeginFrame(Size, Size, Scale);
+        UiTestFrame.Begin(Size, Size, Scale);
         Ui.AddText(
             Inset,
             "L\nL"u8,
@@ -183,7 +183,7 @@ public sealed class UiTextStyleTests : IDisposable
         float lineHeight)
     {
         InitializeOrSkip();
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
         var top = Ui.State.WindowLayout.Cursor;
         var quadCount = Ui.State.Quads.Count;
@@ -210,7 +210,7 @@ public sealed class UiTextStyleTests : IDisposable
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
         Ui.AddText(
             Inset,
             "WWi"u8,
@@ -220,7 +220,7 @@ public sealed class UiTextStyleTests : IDisposable
         Ui.Text("WWi"u8, UiTextStyle.Label);
         Ui.EndWindow();
         var labels = DrawAndRead();
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
         Ui.AddText(Inset, "WWi"u8, WhiteColor);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
         Ui.Text("WWi"u8);

@@ -156,11 +156,13 @@ public static partial class Ui
     public static void BeginFrame(
         int width,
         int height,
-        int scale)
+        int scale,
+        TimeSpan elapsedTime)
     {
         ref var state = ref State;
         state.ScreenSize = new Vector2(width, height);
         state.Scale = Math.Max(1, scale);
+        state.Time += elapsedTime;
         state.FrameCount++;
         state.Quads.Clear();
         state.QuadRuns.Clear();

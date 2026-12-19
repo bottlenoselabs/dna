@@ -41,7 +41,7 @@ public sealed class UiTests : IDisposable
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
 
         var rectangle = new UiRectangle
         {
@@ -60,7 +60,7 @@ public sealed class UiTests : IDisposable
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
 
         var options = new UiRectangleOptions { Corners = UiCorners.CreateRound(6) };
         Ui.AddRectangle(Circle, WhiteColor, options);
@@ -87,7 +87,7 @@ public sealed class UiTests : IDisposable
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
 
         var corners = new UiCorners
         {
@@ -115,7 +115,7 @@ public sealed class UiTests : IDisposable
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
 
         var topHalf = new UiRectangle { Size = new Vector2(Size, Size / 2) };
         var options = new UiRectangleOptions { Corners = UiCorners.CreateRound(6) };
@@ -136,7 +136,7 @@ public sealed class UiTests : IDisposable
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
 
         var rectangle = new UiRectangle
         {
@@ -164,7 +164,7 @@ public sealed class UiTests : IDisposable
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
-        Ui.BeginFrame(Size, Size, 2);
+        UiTestFrame.Begin(Size, Size, 2);
 
         var rectangle = new UiRectangle
         {
@@ -191,7 +191,7 @@ public sealed class UiTests : IDisposable
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
 
         var everything = new UiRectangle { Size = new Vector2(Size, Size) };
         Ui.AddRectangle(everything, RedColor);
@@ -208,7 +208,7 @@ public sealed class UiTests : IDisposable
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
 
         var outer = new UiRectangle
         {
@@ -236,7 +236,7 @@ public sealed class UiTests : IDisposable
     public void PoppingAClipThatWasntPushedIsAProblem()
     {
         InitializeOrSkip();
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
 
         Ui.PopClip();
 
@@ -247,7 +247,7 @@ public sealed class UiTests : IDisposable
     public void ShapesPastTheMostAreLeftOutWithAWarning()
     {
         InitializeOrSkip();
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
 
         var pixel = new UiRectangle { Size = Vector2.One };
         for (var i = 0; i <= Ui.MaximumQuadCount + 1; i++)

@@ -23,6 +23,12 @@ internal struct UiState
     public bool IsReleasedSoon;
     public bool IsPressed;
     public bool IsReleased;
+    public TimeSpan Time;
+    public TimeSpan LastPressTime;
+    public Vector2 LastPressPixels;
+    public bool IsFirstOfTwoPressed;
+    public bool IsDoublePressedSoon;
+    public bool IsDoublePressed;
     public float WheelSoon;
     public float Wheel;
     public uint HeldId;

@@ -47,7 +47,7 @@ public sealed class UiIconTests : IDisposable
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
 
         Ui.AddIcon(Everything, UiIcon.Close, WhiteColor);
 
@@ -71,7 +71,7 @@ public sealed class UiIconTests : IDisposable
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
 
         Ui.AddIcon(Everything, UiIcon.Check, WhiteColor);
 
@@ -87,7 +87,7 @@ public sealed class UiIconTests : IDisposable
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
 
         Ui.AddIcon(Everything, UiIcon.Add, WhiteColor);
 
@@ -103,7 +103,7 @@ public sealed class UiIconTests : IDisposable
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
 
         Ui.AddIcon(Everything, UiIcon.Close, RedColor);
 
@@ -116,7 +116,7 @@ public sealed class UiIconTests : IDisposable
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
 
         var bottomRight = new UiRectangle
         {
@@ -137,7 +137,7 @@ public sealed class UiIconTests : IDisposable
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
-        Ui.BeginFrame(Size, Size, 2);
+        UiTestFrame.Begin(Size, Size, 2);
 
         var half = new UiRectangle { Size = new Vector2(Size / 2, Size / 2) };
         Ui.AddIcon(half, UiIcon.Close, WhiteColor);
@@ -153,7 +153,7 @@ public sealed class UiIconTests : IDisposable
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
 
         var topHalf = new UiRectangle { Size = new Vector2(Size, Size / 2) };
         Ui.PushClip(topHalf);
@@ -173,7 +173,7 @@ public sealed class UiIconTests : IDisposable
 
         foreach (var icon in Enum.GetValues<UiIcon>())
         {
-            Ui.BeginFrame(Size, Size, 1);
+            UiTestFrame.Begin(Size, Size, 1);
             Ui.AddIcon(Everything, icon, WhiteColor);
             var inkedCount = DrawAndRead().Count(pixel => (pixel & 0xFF) > 127);
 
@@ -187,7 +187,7 @@ public sealed class UiIconTests : IDisposable
     public void AnIconThatWasntCookedIsAProblem()
     {
         InitializeOrSkip();
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
 
         Ui.AddIcon(Everything, (UiIcon)1000, WhiteColor);
 

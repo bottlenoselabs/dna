@@ -64,10 +64,14 @@ internal readonly struct Numbers
         _ = _text.AppendFormat("O₂        {0:F1}%"u8, planet.FractionOfOxygen * 100);
     }
 
-    public static float BeginUi(GpuTexture renderTarget)
+    public static float BeginUi(GpuTexture renderTarget, TimeSpan elapsedTime)
     {
         var scale = Math.Max(1, (int)MathF.Round((float)renderTarget.Height / FontPixelsPerScreen));
-        Ui.BeginFrame(renderTarget.Width, renderTarget.Height, scale);
+        Ui.BeginFrame(
+            renderTarget.Width,
+            renderTarget.Height,
+            scale,
+            elapsedTime);
         return (float)renderTarget.Width / scale;
     }
 

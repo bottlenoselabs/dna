@@ -56,7 +56,7 @@ public sealed class UiTextTests : IDisposable
             UiTextStyle.Value,
             scale,
             Size);
-        Ui.BeginFrame(Size, Size, scale);
+        UiTestFrame.Begin(Size, Size, scale);
 
         AddValue(Inset, "Hg₂"u8, WhiteColor);
 
@@ -87,7 +87,7 @@ public sealed class UiTextTests : IDisposable
                 UiTextStyle.Value,
                 2,
                 Size);
-            Ui.BeginFrame(Size, Size, 2);
+            UiTestFrame.Begin(Size, Size, 2);
 
             AddValue(Inset, text, WhiteColor);
 
@@ -112,7 +112,7 @@ public sealed class UiTextTests : IDisposable
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
-        Ui.BeginFrame(Size, Size, 4);
+        UiTestFrame.Begin(Size, Size, 4);
 
         AddValue(Inset, "L"u8, WhiteColor);
 
@@ -134,7 +134,7 @@ public sealed class UiTextTests : IDisposable
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
-        Ui.BeginFrame(Size, Size, scale);
+        UiTestFrame.Begin(Size, Size, scale);
 
         AddValue(Inset, "L"u8, WhiteColor);
 
@@ -150,7 +150,7 @@ public sealed class UiTextTests : IDisposable
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
-        Ui.BeginFrame(Size, Size, 4);
+        UiTestFrame.Begin(Size, Size, 4);
 
         AddValue(Inset, "Lp"u8, WhiteColor);
 
@@ -170,7 +170,7 @@ public sealed class UiTextTests : IDisposable
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
-        Ui.BeginFrame(Size, Size, scale);
+        UiTestFrame.Begin(Size, Size, scale);
 
         AddValue(Inset, "g|g|"u8, WhiteColor);
 
@@ -198,7 +198,7 @@ public sealed class UiTextTests : IDisposable
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
-        Ui.BeginFrame(Size, Size, 2);
+        UiTestFrame.Begin(Size, Size, 2);
 
         AddValue(Inset, "ab\ncd"u8, WhiteColor);
         AddValue(Inset + new Vector2(2 * Advance, 0), "cd"u8, WhiteColor);
@@ -226,7 +226,7 @@ public sealed class UiTextTests : IDisposable
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
-        Ui.BeginFrame(Size, Size, 4);
+        UiTestFrame.Begin(Size, Size, 4);
 
         AddValue(Inset, "L"u8, RedColor);
 
@@ -240,7 +240,7 @@ public sealed class UiTextTests : IDisposable
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
-        Ui.BeginFrame(Size, Size, 4);
+        UiTestFrame.Begin(Size, Size, 4);
 
         var aboveTheFoot = new UiRectangle { Size = new Vector2(Size, 8) };
         Ui.PushClip(aboveTheFoot);
@@ -257,7 +257,7 @@ public sealed class UiTextTests : IDisposable
     public void ASpaceMovesOnWithoutAShape()
     {
         InitializeOrSkip();
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
 
         AddValue(Inset, " L L "u8, WhiteColor);
 
@@ -269,7 +269,7 @@ public sealed class UiTextTests : IDisposable
     public void ACharacterThatTheFontDoesntHaveIsAQuestionMarkAndOneWarning()
     {
         InitializeOrSkip();
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
 
         AddValue(Inset, "≈"u8, WhiteColor);
         AddValue(Inset, "≈語"u8, WhiteColor);

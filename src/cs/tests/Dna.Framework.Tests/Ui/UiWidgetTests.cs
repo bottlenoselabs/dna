@@ -475,7 +475,7 @@ public sealed class UiWidgetTests : IDisposable
     public void AWidgetOutsideOfAWindowIsAProblem()
     {
         InitializeOrSkip();
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
 
         Assert.False(Ui.Button("Go"u8));
 
@@ -486,7 +486,7 @@ public sealed class UiWidgetTests : IDisposable
     public void AWindowInsideAWindowIsAProblem()
     {
         InitializeOrSkip();
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
 
         Assert.True(Ui.BeginWindow("Outer"u8, WindowOptions));
         Assert.False(Ui.BeginWindow("Inner"u8, WindowOptions));
@@ -499,7 +499,7 @@ public sealed class UiWidgetTests : IDisposable
     public void EndingAWindowThatIsntOpenIsAProblem()
     {
         InitializeOrSkip();
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
 
         Ui.EndWindow();
 
@@ -523,7 +523,7 @@ public sealed class UiWidgetTests : IDisposable
     public void UnindentingMoreThanIndentingIsAProblem()
     {
         InitializeOrSkip();
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
 
         Ui.Unindent();
@@ -536,7 +536,7 @@ public sealed class UiWidgetTests : IDisposable
     public void EndingAWindowStillIndentedIsAProblem()
     {
         InitializeOrSkip();
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
 
         Ui.Indent();
@@ -720,7 +720,7 @@ public sealed class UiWidgetTests : IDisposable
 
     private static int ShowButtons(int count, in UiWindowOptions options)
     {
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Buttons"u8, options));
         var clicked = -1;
         for (var i = 0; i < count; i++)
@@ -740,7 +740,7 @@ public sealed class UiWidgetTests : IDisposable
 
     private static bool ShowIndentedButton()
     {
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
         Ui.Indent();
         var isClicked = Ui.Button("Go"u8);
@@ -758,7 +758,7 @@ public sealed class UiWidgetTests : IDisposable
 
     private static bool ShowWindow()
     {
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
         var isOpen = Ui.BeginWindow("Test"u8, WindowOptions);
         if (isOpen)
         {
@@ -771,7 +771,7 @@ public sealed class UiWidgetTests : IDisposable
 
     private static bool ShowButton()
     {
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
         var isClicked = Ui.Button("Go"u8);
         Ui.EndWindow();
@@ -780,7 +780,7 @@ public sealed class UiWidgetTests : IDisposable
 
     private static bool ShowTwoButtons(out bool isSecondClicked)
     {
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
         Ui.PushId(0);
         var isFirstClicked = Ui.Button("Go"u8);
@@ -794,7 +794,7 @@ public sealed class UiWidgetTests : IDisposable
 
     private static bool ShowCheckbox(ref bool isOn)
     {
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
         var isChanged = Ui.Checkbox("On"u8, ref isOn);
         Ui.EndWindow();
@@ -803,7 +803,7 @@ public sealed class UiWidgetTests : IDisposable
 
     private static bool ShowSlider(ref float value)
     {
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
         var isChanged = Ui.Slider(
             "Value"u8,
@@ -816,7 +816,7 @@ public sealed class UiWidgetTests : IDisposable
 
     private static bool ShowWholeSlider(ref int value)
     {
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
         var isChanged = Ui.Slider(
             "Value"u8,
@@ -829,7 +829,7 @@ public sealed class UiWidgetTests : IDisposable
 
     private static bool ShowHeader()
     {
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
         var isOpen = Ui.CollapsingHeader("More"u8);
         Ui.EndWindow();
@@ -838,7 +838,7 @@ public sealed class UiWidgetTests : IDisposable
 
     private static void ShowEverything(ref bool isOn, ref float value)
     {
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
         if (Ui.BeginWindow("Everything"u8, WindowOptions))
         {
             Ui.Text("Frame {0}"u8, 1);
@@ -931,7 +931,7 @@ public sealed class UiWidgetTests : IDisposable
 
     private uint[] ShowButtonWithTextBesideIt()
     {
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
         _ = Ui.Button("H"u8);
         Ui.SameLine();
@@ -942,7 +942,7 @@ public sealed class UiWidgetTests : IDisposable
 
     private uint[] ShowPlot(DequeFixed<float> values)
     {
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
         var windowOptions = new UiWindowOptions
         {
             Position = new Vector2(10, 10),
@@ -963,7 +963,7 @@ public sealed class UiWidgetTests : IDisposable
 
     private uint[] ShowPlot(float[] values, in UiPlotOptions options)
     {
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
         var windowOptions = new UiWindowOptions
         {
             Position = new Vector2(10, 10),
@@ -993,7 +993,7 @@ public sealed class UiWidgetTests : IDisposable
 
     private uint[] ShowWindowWithShapeAfterIt()
     {
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
         var options = new UiWindowOptions
         {
             Position = new Vector2(10, 10),
@@ -1017,7 +1017,7 @@ public sealed class UiWidgetTests : IDisposable
 
     private uint[] ShowFittedWindow()
     {
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
         var options = new UiWindowOptions
         {
             Position = new Vector2(10, 10)
@@ -1046,7 +1046,7 @@ public sealed class UiWidgetTests : IDisposable
 
     private uint[] ShowOverlappingWindows()
     {
-        Ui.BeginFrame(Size, Size, 1);
+        UiTestFrame.Begin(Size, Size, 1);
         var first = new UiWindowOptions
         {
             Position = new Vector2(10, 10),
