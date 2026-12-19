@@ -49,6 +49,22 @@ internal struct MyGame : IGame
 - `ElapsedTime` is how long it's been since the last frame. See [Time](03-time.md) to move the game with it.
 - `End` sends the frame to the GPU and shows it. Each `BeginFrame` that returns `true` needs an `End`, also before a `continue`. Without one, the frame isn't shown.
 
+## Its version
+
+A game's version is MSBuild's `Version`, in its project file, which you raise by hand, such as at each milestone:
+
+```xml
+<Version>0.1.0</Version>
+```
+
+When it's built, the commit's date and the start of its hash are added, as `0.1.0+2026.12.19.4cc74ea9`. Every computer that builds the same commit gets the same version, and builds of one `Version` stay apart. Without Git, such as from a download of the source, it's `0.1.0`. The game reads it as `GameBuild.Version`, which DNA writes into its namespace before it's compiled, as UTF-8 text. planetOS shows it in the bottom-right corner, so that every picture of the game says which build it is.
+
+To read it from the command line:
+
+```bash
+dotnet msbuild games/MyGame -t:GameVersion -getProperty:GameVersion
+```
+
 ## The game's thread
 
 Call `Game.Run` on the thread that the program starts on, the main thread, because macOS only allows windows there. The main thread then handles the window's events, and the game's `Run` gets a thread of its own. So the game goes on while the player moves or resizes the window, when macOS and Windows keep the main thread to themselves. The picture gets the window's new size in the next frame.

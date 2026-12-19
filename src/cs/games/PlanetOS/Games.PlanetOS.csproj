@@ -6,6 +6,7 @@
     <RootNamespace>bottlenoselabs.Dna.Games.PlanetOS</RootNamespace>
     <Optimize>true</Optimize>
     <GameDisplayName>planetOS</GameDisplayName>
+    <Version>0.1.0</Version>
   </PropertyGroup>
 
   <ItemGroup>

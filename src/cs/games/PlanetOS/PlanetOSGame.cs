@@ -108,6 +108,7 @@ internal struct PlanetOSGame : IGame
                 screenHeight = renderTarget.Height;
                 Profiler.Begin("Ui"u8);
                 var screenWidth = Numbers.BeginUi(renderTarget);
+                Numbers.ShowVersion();
                 numbers.Show(
                     history,
                     screenWidth,
