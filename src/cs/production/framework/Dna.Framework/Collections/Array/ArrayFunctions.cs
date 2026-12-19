@@ -74,6 +74,24 @@ internal static class ArrayFunctions
         return state.Data.AsSpan<T>()[..state.Count];
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static ref T GetItem<T>(
+        in ArrayState state,
+        int index)
+        where T : unmanaged
+    {
+        if ((uint)index >= (uint)state.Count)
+        {
+            _ = CheckIndex(index, state.Count);
+            return ref GetItems<T>(state)[index];
+        }
+
+        unsafe
+        {
+            return ref ((T*)state.Data.Address)[index];
+        }
+    }
+
     public static void Add<T>(
         ref ArrayState state,
         in T item)

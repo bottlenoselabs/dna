@@ -129,6 +129,27 @@ public sealed class CollectionCheckTests : IDisposable
     }
 
     [Fact]
+    public void ReadingAnItemOutsideAnArrayIsAProblem()
+    {
+        var items = ArrayFixed.Create<int>(Memory.Allocator, 4);
+        var grown = ArrayDynamic.Create<int>(Memory.Allocator, 4);
+        Assert.True(items.Add(1));
+        Assert.True(grown.Add(1));
+
+        _ = Assert.Throws<IndexOutOfRangeException>(() => items[1]);
+        _ = Assert.Throws<IndexOutOfRangeException>(() => items[-1]);
+        _ = Assert.Throws<IndexOutOfRangeException>(() => grown[1]);
+        _ = Assert.Throws<IndexOutOfRangeException>(() => grown[4]);
+
+        Assert.Equal(1, items[0]);
+        Assert.Equal(1, grown[0]);
+        Assert.All(LogMessages.Messages, static message => Assert.Contains("The index", message, StringComparison.Ordinal));
+        Assert.Equal(4, LogMessages.Messages.Count);
+        items.Destroy();
+        grown.Destroy();
+    }
+
+    [Fact]
     public void AFullFixedQueueEnqueuesNothing()
     {
         var queue = QueueFixed.Create<int>(Memory.Allocator, 1);

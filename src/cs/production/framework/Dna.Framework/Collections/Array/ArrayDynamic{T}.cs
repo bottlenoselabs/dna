@@ -26,6 +26,7 @@ public readonly struct ArrayDynamic<T>
 
     private ref ArrayState State
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         get
         {
             if (Checks.IsEnabled && _state == null)
@@ -44,9 +45,7 @@ public readonly struct ArrayDynamic<T>
     {
         get
         {
-            var items = AsSpan();
-            _ = ArrayFunctions.CheckIndex(index, items.Length);
-            return ref items[index];
+            return ref ArrayFunctions.GetItem<T>(State, index);
         }
     }
 
