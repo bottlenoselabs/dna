@@ -75,22 +75,52 @@ To build and test as CI does, before you send a change upstream, see [Testing](.
 
 DNA Engine is built on DNA Framework. It's where a game's things are described in data, not in code that each game writes: entities with components that the engine draws and moves, and assets that Assetyard cooks. Its 2D engine comes first. See the [roadmap](02-roadmap.md#next).
 
-Each arrow goes from what calls to what's called:
+Each level is built on the ones under it. The game is at the top: it calls DNA, and nothing in DNA calls it.
 
 ```mermaid
 flowchart TB
-    Game["The game<br/>owns its loop"]
-    Engine2D["DNA Engine 2D<br/>sprites, tile maps, cameras, collision<br/>(next)"]
-    Editor["In-game editor<br/>a plugin"]
-    Framework["DNA Framework<br/>memory, jobs, entities, input, GPU, Ui"]
-    Platform["The operating system and the graphics API"]
+    subgraph games[" "]
+        direction LR
+        Game["The game"]
+        Editor["In-game editor"]
+    end
+    subgraph engine[" "]
+        direction LR
+        Engine2D["DNA Engine 2D (next)"]
+        Assetyard["Assetyard"]
+    end
+    subgraph framework[" "]
+        Framework["DNA Framework"]
+    end
+    subgraph api[" "]
+        direction LR
+        Metal["Metal"]
+        Vulkan["Vulkan"]
+    end
+    subgraph os[" "]
+        direction LR
+        MacOS["macOS"]
+        Windows["Windows"]
+        Linux["Linux"]
+    end
+    subgraph drivers[" "]
+        Drivers["Drivers"]
+    end
+    subgraph hardware[" "]
+        direction LR
+        Cpu["CPU"]
+        Gpu["GPU"]
+    end
 
-    Game -->|calls| Engine2D
-    Game -->|calls| Framework
-    Game -->|loads| Editor
-    Engine2D -->|calls| Framework
-    Editor -->|calls| Framework
-    Framework -->|calls| Platform
+    games ~~~ engine ~~~ framework ~~~ api ~~~ os ~~~ drivers ~~~ hardware
+
+    classDef box fill:#fff,stroke:#000,color:#000
+    class Game,Editor,Engine2D,Assetyard,Framework,Metal,Vulkan,MacOS,Windows,Linux,Drivers,Cpu,Gpu box
+    style games fill:none,stroke:#888,stroke-dasharray:5 5
+    style engine fill:none,stroke:#888,stroke-dasharray:5 5
+    style framework fill:none,stroke:#888,stroke-dasharray:5 5
+    style api fill:none,stroke:#888,stroke-dasharray:5 5
+    style os fill:none,stroke:#888,stroke-dasharray:5 5
+    style drivers fill:none,stroke:#888,stroke-dasharray:5 5
+    style hardware fill:none,stroke:#888,stroke-dasharray:5 5
 ```
-
-Nothing calls the game: no arrow points to it.
