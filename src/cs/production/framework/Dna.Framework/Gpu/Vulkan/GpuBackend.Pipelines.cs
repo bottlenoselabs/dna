@@ -10,6 +10,9 @@ internal static partial class GpuBackend
     private const uint ComputeShader = 0x20;
     private const uint TriangleList = 3;
     private const uint AllColorChannels = 0xF;
+    private const uint BlendFactorOne = 1;
+    private const uint BlendFactorSourceAlpha = 6;
+    private const uint BlendFactorOneMinusSourceAlpha = 7;
     private const uint DynamicViewport = 0;
     private const uint DynamicScissor = 1;
 
@@ -165,6 +168,15 @@ internal static partial class GpuBackend
             {
                 ColorWriteMask = AllColorChannels
             };
+            if (options.Blend == GpuBlend.Alpha)
+            {
+                blendAttachment.BlendEnable = 1;
+                blendAttachment.SourceColorBlendFactor = BlendFactorSourceAlpha;
+                blendAttachment.DestinationColorBlendFactor = BlendFactorOneMinusSourceAlpha;
+                blendAttachment.SourceAlphaBlendFactor = BlendFactorOne;
+                blendAttachment.DestinationAlphaBlendFactor = BlendFactorOneMinusSourceAlpha;
+            }
+
             var colorBlend = new VkPipelineColorBlendStateCreateInfo
             {
                 Type = VkStructureType.PipelineColorBlendStateCreateInfo,

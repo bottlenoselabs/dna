@@ -56,11 +56,30 @@ public sealed unsafe class MemoryPluginRegistryTests
         Memory.AttachPluginRegistry((nint)other);
         var inOther = Memory.GetPluginState<long>("MemoryPluginRegistryTests"u8, out var isNew);
         Memory.AttachPluginRegistry(game);
-        NativeMemory.Free(inOther);
         NativeMemory.Free(other);
 
         Assert.True(isNew);
         Assert.True(inGame != inOther);
+    }
+
+    [Fact]
+    public void EachStateHasItsOwnMemoryInsideItsPluginRegistry()
+    {
+        var game = Memory.PluginRegistryAddress;
+        var other = (MemoryPluginRegistry*)NativeMemory.AllocZeroed((nuint)sizeof(MemoryPluginRegistry));
+        var end = (byte*)other + sizeof(MemoryPluginRegistry);
+
+        Memory.AttachPluginRegistry((nint)other);
+        var first = Memory.GetPluginState<long>("First"u8, out _);
+        var second = Memory.GetPluginState<long>("Second"u8, out _);
+        *first = 1;
+        *second = 2;
+        var firstValue = *first;
+        Memory.AttachPluginRegistry(game);
+        NativeMemory.Free(other);
+
+        Assert.Equal(1, firstValue);
+        Assert.True(first > (long*)other && first + 1 <= second && (byte*)(second + 1) <= end);
     }
 
     [Fact]

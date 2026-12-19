@@ -26,13 +26,19 @@ public sealed class UiTokenTests
     }
 
     [Theory]
-    [InlineData("space-1", UiSizes.Space1)]
-    [InlineData("space-2", UiSizes.Space2)]
-    [InlineData("space-3", UiSizes.Space3)]
-    [InlineData("space-4", UiSizes.Space4)]
-    public void EverySpaceIsADesignToken(string name, float size)
+    [InlineData("spacing", "space-1", UiSizes.Space1)]
+    [InlineData("spacing", "space-2", UiSizes.Space2)]
+    [InlineData("spacing", "space-3", UiSizes.Space3)]
+    [InlineData("spacing", "space-4", UiSizes.Space4)]
+    [InlineData("radius", "radius-sm", UiSizes.RadiusSmall)]
+    [InlineData("radius", "radius-md", UiSizes.RadiusMedium)]
+    [InlineData("radius", "radius-lg", UiSizes.RadiusLarge)]
+    public void EverySpaceAndRadiusIsADesignToken(
+        string group,
+        string name,
+        float size)
     {
-        var tokens = ReadTokens("spacing");
+        var tokens = ReadTokens(group);
 
         Assert.Equal(string.Create(CultureInfo.InvariantCulture, $"{size}px"), tokens[name]);
     }

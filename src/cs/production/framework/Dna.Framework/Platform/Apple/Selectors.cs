@@ -153,6 +153,14 @@ internal static class Selectors
 
     public static readonly nint SetPixelFormat = ObjectiveC.Selector("setPixelFormat:"u8);
 
+    public static readonly nint SetBlendingState = ObjectiveC.Selector("setBlendingState:"u8);
+
+    public static readonly nint SetSourceRgbBlendFactor = ObjectiveC.Selector("setSourceRGBBlendFactor:"u8);
+
+    public static readonly nint SetDestinationRgbBlendFactor = ObjectiveC.Selector("setDestinationRGBBlendFactor:"u8);
+
+    public static readonly nint SetDestinationAlphaBlendFactor = ObjectiveC.Selector("setDestinationAlphaBlendFactor:"u8);
+
     public static readonly nint NewRenderPipelineStateWithDescriptorCompilerTaskOptionsError = ObjectiveC.Selector("newRenderPipelineStateWithDescriptor:compilerTaskOptions:error:"u8);
 
     public static readonly nint NewCommandAllocator = ObjectiveC.Selector("newCommandAllocator"u8);

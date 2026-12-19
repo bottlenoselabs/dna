@@ -14,6 +14,11 @@ public sealed class UiTests : IDisposable
 
     private static readonly Vector4 RedColor = new(1, 0, 0, 1);
     private static readonly Vector4 WhiteColor = new(1, 1, 1, 1);
+    private static readonly UiRectangle Circle = new()
+    {
+        Position = new Vector2(2, 2),
+        Size = new Vector2(12, 12)
+    };
 
     private GpuTimeline _completion;
     private GpuCommandPool _commandPool;
@@ -48,6 +53,154 @@ public sealed class UiTests : IDisposable
         var pixels = DrawAndRead();
         AssertPixels(pixels, (x, y) => x is >= 2 and < 6 && y is >= 3 and < 8 ? Red : Black);
         Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void ARectangleWithRoundCornersLeavesThemOutAndHasASmoothEdge()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        Ui.BeginFrame(Size, Size, 1);
+
+        var options = new UiRectangleOptions { Corners = UiCorners.CreateRound(6) };
+        Ui.AddRectangle(Circle, WhiteColor, options);
+
+        var pixels = DrawAndRead();
+        Assert.Equal(Black, pixels[(2 * Size) + 2]);
+        Assert.Equal(White, pixels[(8 * Size) + 8]);
+        Assert.InRange(pixels[(3 * Size) + 3] & 0xFF, 1u, 254u);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Theory]
+    [InlineData(6, 0, 0, 0, 2, 2)]
+    [InlineData(0, 6, 0, 0, 13, 2)]
+    [InlineData(0, 0, 6, 0, 13, 13)]
+    [InlineData(0, 0, 0, 6, 2, 13)]
+    public void EachCornerOfARectangleHasItsOwnRadius(
+        float topLeft,
+        float topRight,
+        float bottomRight,
+        float bottomLeft,
+        int roundX,
+        int roundY)
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        Ui.BeginFrame(Size, Size, 1);
+
+        var corners = new UiCorners
+        {
+            TopLeft = topLeft,
+            TopRight = topRight,
+            BottomRight = bottomRight,
+            BottomLeft = bottomLeft
+        };
+        var options = new UiRectangleOptions { Corners = corners };
+        Ui.AddRectangle(Circle, WhiteColor, options);
+
+        var pixels = DrawAndRead();
+        foreach (var y in (int[])[2, 13])
+        {
+            foreach (var x in (int[])[2, 13])
+            {
+                var expected = x == roundX && y == roundY ? Black : White;
+                Assert.True(expected == pixels[(y * Size) + x], $"The pixel at {x}, {y} is {pixels[(y * Size) + x]:X8}, not {expected:X8}.");
+            }
+        }
+    }
+
+    [Fact]
+    public void ARoundCornerStaysWhereItIsWhenTheRectangleIsClipped()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        Ui.BeginFrame(Size, Size, 1);
+
+        var topHalf = new UiRectangle { Size = new Vector2(Size, Size / 2) };
+        var options = new UiRectangleOptions { Corners = UiCorners.CreateRound(6) };
+        Ui.PushClip(topHalf);
+        Ui.AddRectangle(Circle, WhiteColor, options);
+        Ui.PopClip();
+
+        var pixels = DrawAndRead();
+        Assert.Equal(Black, pixels[(2 * Size) + 2]);
+        Assert.InRange(pixels[(3 * Size) + 3] & 0xFF, 1u, 254u);
+        Assert.InRange(pixels[(7 * Size) + 2] & 0xFF, 200u, 255u);
+        Assert.Equal(White, pixels[(7 * Size) + 8]);
+        Assert.Equal(Black, pixels[(8 * Size) + 8]);
+    }
+
+    [Fact]
+    public void ARectanglesBorderIsInsideItsEdge()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        Ui.BeginFrame(Size, Size, 1);
+
+        var rectangle = new UiRectangle
+        {
+            Position = new Vector2(2, 2),
+            Size = new Vector2(8, 8)
+        };
+        var options = new UiRectangleOptions
+        {
+            BorderWidth = 2,
+            BorderColor = WhiteColor
+        };
+        Ui.AddRectangle(rectangle, RedColor, options);
+
+        var pixels = DrawAndRead();
+        AssertPixels(pixels, (x, y) =>
+        {
+            var isInside = x is >= 2 and < 10 && y is >= 2 and < 10;
+            var isFill = x is >= 4 and < 8 && y is >= 4 and < 8;
+            return isFill ? Red : isInside ? White : Black;
+        });
+    }
+
+    [Fact]
+    public void ARectanglesCornersAndBorderGrowWithTheScale()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        Ui.BeginFrame(Size, Size, 2);
+
+        var rectangle = new UiRectangle
+        {
+            Position = new Vector2(1, 1),
+            Size = new Vector2(6, 6)
+        };
+        var options = new UiRectangleOptions
+        {
+            Corners = UiCorners.CreateRound(2),
+            BorderWidth = 1,
+            BorderColor = WhiteColor
+        };
+        Ui.AddRectangle(rectangle, RedColor, options);
+
+        var pixels = DrawAndRead();
+        Assert.Equal(Black, pixels[(2 * Size) + 2]);
+        Assert.Equal(White, pixels[(8 * Size) + 2]);
+        Assert.Equal(White, pixels[(8 * Size) + 3]);
+        Assert.Equal(Red, pixels[(8 * Size) + 4]);
+    }
+
+    [Fact]
+    public void AColorMixesWithWhatsUnderItByItsAlpha()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        Ui.BeginFrame(Size, Size, 1);
+
+        var everything = new UiRectangle { Size = new Vector2(Size, Size) };
+        Ui.AddRectangle(everything, RedColor);
+        Ui.AddRectangle(everything, new Vector4(1, 1, 1, 0.5f));
+
+        var pixel = DrawAndRead()[0];
+        Assert.Equal(255u, pixel & 0xFF);
+        Assert.InRange((pixel >> 8) & 0xFF, 127u, 128u);
+        Assert.InRange((pixel >> 16) & 0xFF, 127u, 128u);
     }
 
     [Theory]

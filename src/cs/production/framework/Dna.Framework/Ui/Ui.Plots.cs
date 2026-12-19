@@ -90,7 +90,11 @@ public static partial class Ui
             Position = item.Position,
             Size = frameSize
         };
-        AddBorderedRectangle(frame, UiColors.BackgroundViewport, UiColors.Divider);
+        AddBorderedRectangle(
+            frame,
+            UiSizes.RadiusSmall,
+            UiColors.BackgroundViewport,
+            UiColors.Divider);
         AddText(item.Position + new Vector2(frameSize.X + LabelSpacing, RowTextTop), text, UiColors.Text);
         var plot = new UiRectangle
         {
