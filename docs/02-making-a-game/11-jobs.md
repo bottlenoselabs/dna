@@ -103,7 +103,9 @@ While the [profiler](15-profiler.md#jobs-and-workers) records, it times each bat
 
 ## Workers
 
-There's a worker for each of the CPU's logical processors but one, because the game's own thread runs jobs too while it waits. `Jobs.WorkerCount` says how many. A worker with nothing to do sleeps until a job is scheduled, so it uses none of the computer's time. Waking takes a few microseconds, so while a job is waiting for one that's running, a worker gives its turn to other threads for a short while before it sleeps: a chain of short jobs, such as a frame's steps, then goes from one to the next without waiting for the workers to wake.
+There's a worker for each of the CPU's logical processors but one, because the game's own thread runs jobs too while it waits. `Jobs.WorkerCount` says how many. A worker with nothing to do sleeps until a job is scheduled, so it uses none of the computer's time. Waking takes a few microseconds, so while a job is waiting for one that's running, a worker keeps looking for a batch for 50 microseconds before it sleeps: a chain of short jobs, such as a frame's steps, then goes from one to the next without waiting for the workers to wake.
+
+A worker keeps its core while it looks. It doesn't give its turn to other threads, because on a Mac a thread that does can wait 10 milliseconds for a core when another program wants one: beside two busy programs, a frame of planetOS then took 11 milliseconds, and it takes 8 now. See [CODE-11](../03-working-on-dna/02-handbook.md#code).
 
 On a CPU with performance and efficiency cores, the workers use both, at the priority of the game's own thread. In planetOS, keeping a frame's work to the performance cores made it slower, and it took almost twice the energy: see [Workers and cores](../03-working-on-dna/05-planetos.md#workers-and-cores). The threads that only watch, for a changed file or for Ctrl+C, run at a low priority.
 

@@ -100,6 +100,8 @@ How people and AI tools work on DNA.
 
 - **CODE-10. Zero C#'s stand-ins match .NET.** What `build/ZeroCSharp` adds has .NET's names and shape. Whether something missing gets a stand-in is decided with the maintainer.
 
+- **CODE-11. A thread never gives its turn away.** One that waits looks again for 50 microseconds, as `ThreadBackOff` does, then sleeps. On a Mac, a thread that yields can wait 10 milliseconds for a core: see [Workers](../02-making-a-game/11-jobs.md#workers).
+
 ## Repository and build
 
 - **BUILD-1. Where things are:**
