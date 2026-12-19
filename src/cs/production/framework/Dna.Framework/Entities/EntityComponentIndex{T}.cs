@@ -10,6 +10,7 @@ internal static class EntityComponentIndex<T>
 
     public static int Value
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         get
         {
             var number = Volatile.Read(ref _number);

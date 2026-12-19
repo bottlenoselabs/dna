@@ -468,6 +468,32 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
+    public void ATagOrARelationshipReadAsAComponentIsAProblem()
+    {
+        var target = _world.CreateEntity();
+        var entity = _world.CreateEntity().Add<TestSleeping>().Add<TestLikes>(target);
+
+        Assert.True(entity.Has<TestSleeping>());
+        Assert.True(entity.Has<TestLikes>());
+        Assert.False(IsReadAsComponent<TestSleeping>(entity));
+        Assert.False(IsReadAsComponent<TestLikes>(entity));
+        Assert.Equal(2, LogMessages.Messages.Count(static message => message.Contains("doesn't have", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void AComponentOfADestroyedEntityIsAProblem()
+    {
+        var entity = _world.CreateEntity().Set(default(TestSpeed));
+        var other = _world.CreateEntity().Set(default(TestSpeed));
+        entity.Destroy();
+
+        Assert.False(entity.Has<TestSpeed>());
+        Assert.True(System.Runtime.CompilerServices.Unsafe.IsNullRef(ref entity.Get<TestSpeed>()));
+        Assert.False(System.Runtime.CompilerServices.Unsafe.IsNullRef(ref other.Get<TestSpeed>()));
+        Assert.Contains("the entity was destroyed", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void AComponentHasTheSameNumberInEveryWorld()
     {
         var other = World.Create("Other"u8);
@@ -678,5 +704,11 @@ public sealed unsafe class WorldTests : IDisposable
         where T : unmanaged
     {
         _ = entity.Set(default(T));
+    }
+
+    private static bool IsReadAsComponent<T>(Entity entity)
+        where T : unmanaged
+    {
+        return !System.Runtime.CompilerServices.Unsafe.IsNullRef(ref entity.Get<T>());
     }
 }
