@@ -146,7 +146,27 @@ var renderPass = new GpuRenderPass
 - **The size** has to be the same as the `ColorTarget`'s, so make a new depth texture when the window's size changes. Call `GpuDevice.WaitIdle` before you destroy the old one.
 - **Each render pass** clears the depth, and doesn't keep it afterwards unless `IsDepthKept` is true. One depth texture is enough for all frames, because DNA makes the GPU finish one render pass's depth before the next one starts.
 - **A later render pass can read a kept depth,** such as for fog, soft particles or outlines. Give the depth texture's `GpuId` to its shader, as a `Texture2D<float>.Handle`, and read it with `Load`. Keeping the depth costs memory bandwidth, so keep it only when a shader reads it.
-- **A pipeline** without `DepthCompare` and `IsDepthWritten` draws over everything, such as for a menu. For things you can see through, set `DepthCompare` but not `IsDepthWritten`.
+- **A pipeline** without `DepthCompare` and `IsDepthWritten` draws over everything, such as for a menu. For things you can see through, set `DepthCompare` but not `IsDepthWritten`, and [blend](#blending) them.
+
+## Blending
+
+A pipeline replaces the colors that are in the render target. With `Blend`, it mixes its colors with them:
+
+```csharp
+var pipelineOptions = new GpuRenderPipelineOptions
+{
+    Shader = shader,
+    VertexEntryPoint = "vertexMain"u8,
+    FragmentEntryPoint = "fragmentMain"u8,
+    ColorFormat = GpuFormat.Bgra8Srgb,
+    Blend = GpuBlend.Alpha
+};
+```
+
+- **`GpuBlend.Alpha`** mixes by the alpha that the fragment shader returns: 1 covers what's there, 0 leaves it, and 0.5 is half of each. The shader returns its color as it is, not multiplied by its alpha.
+- **The order matters.** What's drawn later mixes with what was drawn before it, so draw what you can see through last, from far to near.
+- **A render target such as `Bgra8Srgb` mixes light,** not the numbers of its colors, so half of white over black is brighter than the gray half way between them.
+- The [Ui](10-ui.md) blends, for its round corners and for colors with an alpha.
 
 ## Shadows
 
