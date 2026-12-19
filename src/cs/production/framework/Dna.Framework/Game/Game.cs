@@ -77,6 +77,33 @@ public static class Game
 
     public static bool BeginFrame(out GameFrame frame)
     {
+        Profiler.MarkFrame();
+        Profiler.Begin("Game.BeginFrame"u8);
+        var isBegun = TryBeginFrame(out frame);
+        Profiler.End();
+        return isBegun;
+    }
+
+    internal static ref GameFrameState GetFrame(long number)
+    {
+        if (number == 0 || number != _frame.Number)
+        {
+            Checks.Fail("A frame was used after it was ended, or before it was begun."u8);
+            return ref Unsafe.NullRef<GameFrameState>();
+        }
+
+        return ref _frame;
+    }
+
+    internal static void EndFrame(long number)
+    {
+        Profiler.Begin("Game.EndFrame"u8);
+        SubmitFrame(number);
+        Profiler.End();
+    }
+
+    private static bool TryBeginFrame(out GameFrame frame)
+    {
         frame = default;
         if (!IsRunning)
         {
@@ -159,18 +186,7 @@ public static class Game
         return true;
     }
 
-    internal static ref GameFrameState GetFrame(long number)
-    {
-        if (number == 0 || number != _frame.Number)
-        {
-            Checks.Fail("A frame was used after it was ended, or before it was begun."u8);
-            return ref Unsafe.NullRef<GameFrameState>();
-        }
-
-        return ref _frame;
-    }
-
-    internal static void EndFrame(long number)
+    private static void SubmitFrame(long number)
     {
         if (number == 0 || number != _frame.Number)
         {

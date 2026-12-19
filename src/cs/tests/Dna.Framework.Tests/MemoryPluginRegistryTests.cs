@@ -81,6 +81,14 @@ public sealed unsafe class MemoryPluginRegistryTests
         Assert.Equal(sizeof(EntityComponentsState), FindStateSizeBytes("EntityComponents"u8));
     }
 
+    [Fact]
+    public void TheProfilerKeepsItsStateInThePluginRegistry()
+    {
+        _ = Profiler.IsRecording;
+
+        Assert.Equal(sizeof(ProfilerState), FindStateSizeBytes("Profiler"u8));
+    }
+
     private static int FindStateSizeBytes(ReadOnlySpan<byte> name)
     {
         var registry = (MemoryPluginRegistry*)Memory.PluginRegistryAddress;
