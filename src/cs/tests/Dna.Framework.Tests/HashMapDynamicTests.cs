@@ -167,6 +167,25 @@ public sealed class HashMapDynamicTests
     }
 
     [Fact]
+    public void AMapGrowsWhenItHasMoreItemsThanItsCapacity()
+    {
+        var map = HashMapDynamic.Create<int, int, HashKey<int>>(Memory.Allocator, 6);
+        for (var i = 0; i < 6; i++)
+        {
+            Assert.True(map.Set(i, i));
+        }
+
+        Assert.Equal(6, map.Capacity);
+        Assert.True(map.Set(6, 6));
+        Assert.Equal(12, map.Capacity);
+        Assert.True(map.Reserve(100));
+
+        Assert.Equal(192, map.Capacity);
+        Assert.Equal(7, map.Count);
+        map.Destroy();
+    }
+
+    [Fact]
     public void NamesAreKeys()
     {
         var map = HashMapDynamic.Create<StringName, int>(Memory.Allocator);

@@ -337,9 +337,9 @@ public static partial class Ui
     {
         ref var state = ref State;
         var numbers = new Vector2(isOpen ? 1 : 0, 0);
-        if (!state.WidgetStates.ContainsKey(id) && state.WidgetStates.Count == state.MaximumStateCount)
+        if (state.WidgetStates.IsFull && !state.WidgetStates.ContainsKey(id))
         {
-            Checks.Fail("The Ui keeps the state of {0} widgets, as many as it was initialized for: give Ui.Initialize a larger count."u8, state.MaximumStateCount);
+            Checks.Fail("The Ui keeps the state of {0} widgets, as many as it was initialized for: give Ui.Initialize a larger count."u8, state.WidgetStates.Capacity);
             return;
         }
 
@@ -349,8 +349,7 @@ public static partial class Ui
     private static void InitializeWidgets(int maximumStateCount)
     {
         ref var state = ref State;
-        state.WidgetStates = HashMapDynamic.Create<uint, Vector2, HashKey<uint>>(Memory.Allocator, maximumStateCount);
-        state.MaximumStateCount = maximumStateCount;
+        state.WidgetStates = HashMapFixed.Create<uint, Vector2, HashKey<uint>>(Memory.Allocator, maximumStateCount);
         state.Text = StringFixed.Create(Memory.Allocator, TextCapacity);
     }
 
@@ -361,7 +360,6 @@ public static partial class Ui
         state.WidgetStates.Destroy();
         state.Text = default;
         state.WidgetStates = default;
-        state.MaximumStateCount = 0;
     }
 
     private static void AddRoundRectangle(

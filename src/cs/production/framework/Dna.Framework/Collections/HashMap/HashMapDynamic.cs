@@ -33,24 +33,11 @@ public static class HashMapDynamic
             return default;
         }
 
-        var header = allocator.Allocate(sizeof(HashMapState), MemoryAllocator.DefaultAlignment, callSite);
-        if (header.IsEmpty)
-        {
-            return default;
-        }
-
-        var data = allocator.Allocate(slots * sizeof(HashMapEntry<TKey, TValue>), MemoryAllocator.DefaultAlignment, callSite);
-        if (data.IsEmpty)
-        {
-            allocator.Free(header, callSite);
-            return default;
-        }
-
-        ref var state = ref header.GetRef<HashMapState>(0);
-        state.Header = header;
-        state.Data = data;
-        state.Count = 0;
-        state.Capacity = slots;
-        return new HashMapDynamic<TKey, TValue, THashKey>(allocator, (HashMapState*)header.Address);
+        var state = HashMapFunctions.Create<TKey, TValue>(
+            allocator,
+            slots,
+            HashMapFunctions.GetCapacity(slots),
+            callSite);
+        return state == null ? default : new HashMapDynamic<TKey, TValue, THashKey>(allocator, state);
     }
 }

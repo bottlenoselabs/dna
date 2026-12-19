@@ -28,7 +28,7 @@ public static partial class Ui
 
     public static int MaximumQuadCount => IsInitialized ? State.Quads.Capacity : 0;
 
-    public static int MaximumStateCount => IsInitialized ? State.MaximumStateCount : 0;
+    public static int MaximumStateCount => IsInitialized ? State.WidgetStates.Capacity : 0;
 
     public static Vector2 Size => State.ScreenSize / State.Scale;
 
