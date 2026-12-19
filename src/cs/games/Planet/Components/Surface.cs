@@ -9,6 +9,8 @@ internal readonly struct Surface
 
     public ArrayFixed<Neighbors> Neighbors { get; init; }
 
+    public ArrayFixed<Vector3> Centers { get; init; }
+
     public ArrayFixed<float> Shares { get; init; }
 
     public ArrayFixed<float> SeaLevelTemperatures { get; init; }

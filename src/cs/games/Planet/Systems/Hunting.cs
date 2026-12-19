@@ -5,6 +5,8 @@ namespace bottlenoselabs.Dna.Games.Planet;
 
 internal struct Hunting : ISystem
 {
+    private const int NotSearched = -2;
+
     private readonly EntityQuery _grazers;
     private readonly EntityQuery _hunters;
     private readonly EntityQuery _herds;
@@ -13,6 +15,7 @@ internal struct Hunting : ISystem
     private readonly ArrayDynamic<Entity> _grazersByCell;
     private readonly ArrayFixed<int> _searched;
     private readonly ArrayFixed<int> _searchQueue;
+    private readonly ArrayFixed<int> _nearestGrazers;
     private uint _seedCount;
     private int _searchCount;
 
@@ -26,6 +29,7 @@ internal struct Hunting : ISystem
         _grazersByCell = ArrayDynamic.Create<Entity>(Memory.Allocator);
         _searched = Grazers.CreateCellNumbers();
         _searchQueue = Grazers.CreateCellNumbers();
+        _nearestGrazers = Grazers.CreateCellNumbers();
         _seedCount = 0;
         _searchCount = 0;
     }
@@ -33,6 +37,7 @@ internal struct Hunting : ISystem
     public void Run(World world)
     {
         var grazerCount = PutGrazersInCells();
+        _nearestGrazers.AsSpan().Fill(NotSearched);
         ref readonly var surface = ref world.Get<Surface>();
         ref readonly var day = ref world.Get<Day>();
         var largestHerd = FindLargestHerd();
@@ -100,6 +105,7 @@ internal struct Hunting : ISystem
 
     public readonly void Destroy()
     {
+        _nearestGrazers.Destroy();
         _searchQueue.Destroy();
         _searched.Destroy();
         _grazersByCell.Destroy();
@@ -264,10 +270,26 @@ internal struct Hunting : ISystem
         in Surface surface,
         int cell)
     {
+        var nearest = _nearestGrazers.AsSpan();
+        if (nearest[cell] == NotSearched)
+        {
+            nearest[cell] = SearchForGrazers(surface, cell);
+        }
+
+        return nearest[cell];
+    }
+
+    private int SearchForGrazers(
+        in Surface surface,
+        int cell)
+    {
         _searchCount++;
         var searched = _searched.AsSpan();
         var queue = _searchQueue.AsSpan();
         ReadOnlySpan<Neighbors> allNeighbors = surface.Neighbors.AsSpan();
+        ReadOnlySpan<float> heights = surface.Heights.AsSpan();
+        ReadOnlySpan<int> cellStarts = _cellStarts.AsSpan();
+        ReadOnlySpan<int> cellEnds = _cellEnds.AsSpan();
         searched[cell] = _searchCount;
         queue[0] = cell;
         var start = 0;
@@ -278,15 +300,15 @@ internal struct Hunting : ISystem
             for (var index = start; index < ringEnd; index++)
             {
                 ref readonly var neighbors = ref allNeighbors[queue[index]];
-                Search(surface, neighbors.Left, queue, ref end);
-                Search(surface, neighbors.Right, queue, ref end);
-                Search(surface, neighbors.Below, queue, ref end);
-                Search(surface, neighbors.Above, queue, ref end);
+                Search(heights, searched, neighbors.Left, queue, ref end);
+                Search(heights, searched, neighbors.Right, queue, ref end);
+                Search(heights, searched, neighbors.Below, queue, ref end);
+                Search(heights, searched, neighbors.Above, queue, ref end);
             }
 
             for (var index = ringEnd; index < end; index++)
             {
-                if (_cellEnds[queue[index]] > _cellStarts[queue[index]])
+                if (cellEnds[queue[index]] > cellStarts[queue[index]])
                 {
                     return queue[index];
                 }
@@ -299,17 +321,18 @@ internal struct Hunting : ISystem
     }
 
     private readonly void Search(
-        in Surface surface,
+        ReadOnlySpan<float> heights,
+        Span<int> searched,
         int cell,
         Span<int> queue,
         ref int end)
     {
-        if (_searched[cell] == _searchCount || surface.Heights[cell] == 0)
+        if (searched[cell] == _searchCount || heights[cell] == 0)
         {
             return;
         }
 
-        _searched[cell] = _searchCount;
+        searched[cell] = _searchCount;
         queue[end] = cell;
         end++;
     }
@@ -373,9 +396,9 @@ internal struct Hunting : ISystem
         int cell,
         int target)
     {
-        var targetCenter = Grid.GetCenter(target);
+        var targetCenter = surface.Centers[target];
         var best = cell;
-        var nearest = Vector3.DistanceSquared(Grid.GetCenter(cell), targetCenter);
+        var nearest = Vector3.DistanceSquared(surface.Centers[cell], targetCenter);
         FindNearer(surface, neighbors.Left, targetCenter, ref best, ref nearest);
         FindNearer(surface, neighbors.Right, targetCenter, ref best, ref nearest);
         FindNearer(surface, neighbors.Below, targetCenter, ref best, ref nearest);
@@ -395,7 +418,7 @@ internal struct Hunting : ISystem
             return;
         }
 
-        var distance = Vector3.DistanceSquared(Grid.GetCenter(cell), targetCenter);
+        var distance = Vector3.DistanceSquared(surface.Centers[cell], targetCenter);
         if (distance < nearest)
         {
             best = cell;
