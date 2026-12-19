@@ -103,13 +103,13 @@ How people and AI tools work on DNA.
 ## Repository and build
 
 - **BUILD-1. Where things are:**
-  - `.github/`: CI, and the templates for issues and pull requests.
+  - `.github/`: CI, publishing to itch.io, and the templates for issues and pull requests.
   - `design/ux/`: the design system that the `Ui` and the in-game editor follow: its rules, tokens, components and icons.
   - `docs/`: what DNA is and how to use it, in the README's order.
   - `src/cs/build/`: the build settings, imported by every project.
   - `src/cs/production/framework/`: DNA Framework, its source generators, and DNA's analyzers.
   - `src/cs/production/plugins/`: what a game can go without, such as DNA Editor, the in-game editor.
-  - `src/cs/production/tools/`: programs that run on the computer that builds, such as Assetyard, the asset pipeline.
+  - `src/cs/production/tools/`: programs that run on the computer that builds, such as Assetyard, the asset pipeline, and Itch, which pushes a game to itch.io.
   - `src/cs/examples/`: small games, each showing a part of DNA.
   - `src/cs/games/`: Planet, the game that shows what DNA needs next.
   - `src/cs/benchmarks/`: DNA's maths timed against `System.Numerics`.
@@ -126,6 +126,8 @@ How people and AI tools work on DNA.
 - **BUILD-6. Native functions are bound when the game is built.** Each library is named once, in `Platform/NativeLibraries.cs`, and `NativeLibraryTests` says what to add for a new one. See [Build and CI](04-build-and-ci.md#native-libraries).
 
 - **BUILD-7. Games don't carry our name.** The game settings put no company, authors, copyright, icon or file header on other people's games.
+
+- **BUILD-8. Games are published by hand.** A game goes to itch.io when someone runs the `itch.io` workflow or `Itch.cs`, never on a push, so a fork publishes its own games. See [Build and CI](04-build-and-ci.md#publishing-to-itchio).
 
 ## Testing
 
