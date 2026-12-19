@@ -340,6 +340,42 @@ public sealed class Renderer2DTests : IDisposable
     }
 
     [Fact]
+    public void ASecondRendererDrawsAnotherViewInTheSameFrame()
+    {
+        InitializeOrSkip(default);
+        var sprite = Sprite.Create(CreatePicture(Red)) with { Size = new Vector2(Size / 2, Size) };
+        _ = _world.CreateEntity().Set(Transform2D.Create(new Vector2(-2, 0))).Set(sprite);
+        var secondTarget = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+        var secondRenderer = Renderer2D.Create(GpuFormat.Rgba8Unorm).Value;
+        var camera = new Camera2D { Size = new Vector2(Size) };
+        var secondCamera = new Camera2D
+        {
+            Position = new Vector2(-4, 0),
+            Size = new Vector2(Size)
+        };
+        _world.Progress();
+
+        var commands = _commandPool.Begin();
+        DrawView(
+            commands,
+            ref _renderer,
+            _target,
+            camera);
+        DrawView(
+            commands,
+            ref secondRenderer,
+            secondTarget,
+            secondCamera);
+        Submit(commands);
+        var pixels = ReadPixels(_target);
+        var secondPixels = ReadPixels(secondTarget);
+        secondRenderer.Destroy();
+
+        AssertHalves(pixels, Red, Black);
+        AssertHalves(secondPixels, Black, Red);
+    }
+
+    [Fact]
     public void SpritesPastTheMostItWasMadeForAreLeftOut()
     {
         InitializeOrSkip(new Renderer2DOptions { MaximumSpriteCount = 1 });
@@ -489,25 +525,43 @@ public sealed class Renderer2DTests : IDisposable
         return Draw(camera);
     }
 
+    private static uint[] ReadPixels(GpuTexture target)
+    {
+        var bytes = new byte[Size * Size * BytesPerPixel];
+        target.ReadPixels(bytes);
+        var pixels = new uint[Size * Size];
+        Buffer.BlockCopy(bytes, 0, pixels, 0, bytes.Length);
+        return pixels;
+    }
+
     private uint[] Draw(Camera2D camera)
     {
         _world.Progress();
         var commands = _commandPool.Begin();
+        DrawView(
+            commands,
+            ref _renderer,
+            _target,
+            camera);
+        Submit(commands);
+        return ReadPixels(_target);
+    }
+
+    private void DrawView(
+        GpuCommands commands,
+        ref Renderer2D renderer,
+        GpuTexture target,
+        Camera2D camera)
+    {
         var renderPass = new GpuRenderPass
         {
-            ColorTarget = _target,
+            ColorTarget = target,
             ClearColor = new Vector4(0, 0, 0, 1),
-            DepthTarget = _renderer.GetDepthTarget(_target)
+            DepthTarget = renderer.GetDepthTarget(target)
         };
         commands.BeginRenderPass(renderPass);
-        _renderer.Draw(commands, _world, camera);
+        renderer.Draw(commands, _world, camera);
         commands.EndRenderPass();
-        Submit(commands);
-        var bytes = new byte[Size * Size * BytesPerPixel];
-        _target.ReadPixels(bytes);
-        var pixels = new uint[Size * Size];
-        Buffer.BlockCopy(bytes, 0, pixels, 0, bytes.Length);
-        return pixels;
     }
 
     private void Submit(GpuCommands commands)
