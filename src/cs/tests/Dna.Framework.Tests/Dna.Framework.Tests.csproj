@@ -17,6 +17,7 @@
   <ItemGroup>
     <None Include="../../build/ZeroCSharp/Apple/*.tbd" Link="Apple/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../build/ZeroCSharp/ZeroCSharp.targets" Link="ZeroCSharp.targets" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../../design/ux/tokens.json" Link="DesignTokens.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

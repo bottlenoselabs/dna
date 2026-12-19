@@ -39,7 +39,7 @@ internal struct UiState
     public float ContentWidth;
     public float Indent;
     public float PreviousItemRight;
-    public float PreviousItemTop;
+    public float LineTop;
     public float LineBottom;
     public bool IsSameLine;
     public UiFontState Font;

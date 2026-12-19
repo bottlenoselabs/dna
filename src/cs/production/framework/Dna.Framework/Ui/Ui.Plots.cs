@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Framework;
 
 public static partial class Ui
 {
-    private const float PlotHeight = 40;
+    private const float PlotHeight = 48;
 
     public static void PlotLines(ReadOnlySpan<byte> label, ReadOnlySpan<float> values)
     {
@@ -79,7 +79,7 @@ public static partial class Ui
         ref var state = ref State;
         var text = GetLabel(label);
         var frameSize = options.Size == Vector2.Zero ? new Vector2(SliderWidth, PlotHeight) : options.Size;
-        var itemSize = new Vector2(frameSize.X + LabelSpacing + MeasureText(text).X, Math.Max(frameSize.Y, FrameHeight));
+        var itemSize = new Vector2(frameSize.X + LabelSpacing + MeasureText(text).X, Math.Max(frameSize.Y, UiSizes.RowHeight));
         if (!TryPlaceItem(itemSize, out var item))
         {
             return;
@@ -90,12 +90,12 @@ public static partial class Ui
             Position = item.Position,
             Size = frameSize
         };
-        AddRectangle(frame, UiColors.Frame);
-        AddText(item.Position + new Vector2(frameSize.X + LabelSpacing, FramePaddingY), text, UiColors.Text);
+        AddBorderedRectangle(frame, UiColors.BackgroundViewport, UiColors.Divider);
+        AddText(item.Position + new Vector2(frameSize.X + LabelSpacing, RowTextTop), text, UiColors.Text);
         var plot = new UiRectangle
         {
-            Position = frame.Position + new Vector2(FramePaddingX, FramePaddingY),
-            Size = frameSize - new Vector2(FramePaddingX * 2, FramePaddingY * 2)
+            Position = frame.Position + new Vector2(UiSizes.BorderWidth),
+            Size = frameSize - new Vector2(UiSizes.BorderWidth * 2)
         };
         var columnCount = (int)plot.Size.X;
         var rowCount = (int)plot.Size.Y;
@@ -138,7 +138,7 @@ public static partial class Ui
                 Position = plot.Position + new Vector2(column, top),
                 Size = new Vector2(1, bottom - top + 1)
             };
-            AddRectangle(line, column == hoveredColumn ? UiColors.PlotLineHovered : UiColors.PlotLine);
+            AddRectangle(line, column == hoveredColumn ? UiColors.Text : UiColors.Accent);
             previousRow = row;
         }
 
@@ -160,7 +160,7 @@ public static partial class Ui
 
         state.Text.Clear();
         _ = state.Text.AppendFormat("{0:F2}"u8, hoveredValue);
-        AddText(plot.Position, state.Text.AsUtf8(), UiColors.Text);
+        AddText(plot.Position + new Vector2(UiSizes.Space1, 0), state.Text.AsUtf8(), UiColors.Text);
     }
 
     private static void GetPlotRange(
