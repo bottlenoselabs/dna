@@ -72,6 +72,7 @@ public static partial class Ui
         var screen = new UiRectangle { Size = Size };
         AddClip(screen);
         var frame = GetPopupFrame(popup, anchor);
+        AddShadow(frame);
         AddBorderedRectangle(
             frame,
             UiSizes.RadiusLarge,

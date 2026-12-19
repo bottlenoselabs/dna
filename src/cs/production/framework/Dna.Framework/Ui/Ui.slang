@@ -27,6 +27,7 @@ struct UiArguments
     uint iconColumnCount;
     uint iconRowCount;
     float iconDistanceRange;
+    float shadowDeviation;
 };
 
 struct Rasterized
@@ -44,6 +45,7 @@ struct Rasterized
 
 static const uint glyphKind = 0;
 static const uint iconKind = 2;
+static const uint shadowKind = 3;
 static const uint verticesPerQuad = 6;
 static const uint glyphWidth = 7;
 static const uint glyphHeight = 12;
@@ -107,6 +109,23 @@ float getIconCoverage(uint icon, float2 shapePixel, float2 shapeSize)
     return saturate(0.5 + texelsInside * pixelsPerTexel);
 }
 
+float2 getBellCurveShareBelow(float2 deviations)
+{
+    float2 distance = abs(deviations) / sqrt(2.0);
+    float2 series = 1 + distance * (0.278393 + distance * (0.230389 + distance * (0.000972 + distance * 0.078108)));
+    float2 seriesSquared = series * series;
+    float2 shareBeyond = 0.5 / (seriesSquared * seriesSquared);
+    return select(deviations < 0, shareBeyond, 1 - shareBeyond);
+}
+
+float getShadowCoverage(float2 shapePixel, float2 shapeSize)
+{
+    float2 shareAfterStart = getBellCurveShareBelow(shapePixel / ui.shadowDeviation);
+    float2 shareAfterEnd = getBellCurveShareBelow((shapePixel - shapeSize) / ui.shadowDeviation);
+    float2 shareInShape = shareAfterStart - shareAfterEnd;
+    return shareInShape.x * shareInShape.y;
+}
+
 [shader("vertex")]
 Rasterized vertexMain(uint vertexIndex : SV_VertexID)
 {
@@ -147,6 +166,12 @@ float4 fragmentMain(Rasterized rasterized) : SV_Target
     {
         float inked = getIconCoverage(rasterized.index, rasterized.shapePixel, rasterized.shapeSize);
         return float4(rasterized.color.rgb, rasterized.color.a * inked);
+    }
+
+    if (rasterized.kind == shadowKind)
+    {
+        float shaded = getShadowCoverage(rasterized.shapePixel, rasterized.shapeSize);
+        return float4(rasterized.color.rgb, rasterized.color.a * shaded);
     }
 
     float distance = distanceToEdge(rasterized.shapePixel, rasterized.shapeSize, rasterized.cornerRadii);

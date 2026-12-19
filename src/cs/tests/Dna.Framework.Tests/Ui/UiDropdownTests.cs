@@ -543,7 +543,7 @@ public sealed class UiDropdownTests : IDisposable
 
         var pixels = DrawAndRead();
 
-        Assert.True(IsColor(pixels, UnderTheDropdown, UiColors.BackgroundPanel));
+        Assert.True(IsDarker(pixels, UnderTheDropdown, UiColors.BackgroundPanel));
         Assert.True(IsColor(pixels, OnTheListsBorder, UiColors.BorderStrong));
         Assert.True(IsColor(pixels, InsideTheListsBorder, UiColors.BackgroundRaised));
         Assert.True(IsColor(pixels, AtTheRightOfTheSecondOption, UiColors.BackgroundRaised));
@@ -1004,6 +1004,18 @@ public sealed class UiDropdownTests : IDisposable
         var blue = (uint)MathF.Round(color.Z * 255);
         var pixel = pixels[((int)position.Y * Size) + (int)position.X];
         return (pixel & 0xFFFFFF) == (red | (green << 8) | (blue << 16));
+    }
+
+    private static bool IsDarker(
+        uint[] pixels,
+        Vector2 position,
+        Vector4 color)
+    {
+        var pixel = pixels[((int)position.Y * Size) + (int)position.X];
+        var isRedDarker = (pixel & 0xFF) < (uint)MathF.Round(color.X * 255);
+        var isGreenDarker = ((pixel >> 8) & 0xFF) < (uint)MathF.Round(color.Y * 255);
+        var isBlueDarker = ((pixel >> 16) & 0xFF) < (uint)MathF.Round(color.Z * 255);
+        return isRedDarker && isGreenDarker && isBlueDarker;
     }
 
     private static bool IsInk(uint[] pixels, Vector2 position)

@@ -43,6 +43,17 @@ public sealed class UiTokenTests
         Assert.Equal(string.Create(CultureInfo.InvariantCulture, $"{size}px"), tokens[name]);
     }
 
+    [Fact]
+    public void TheShadowIsTheDesignToken()
+    {
+        var tokens = ReadTokens("shadow");
+        var color = UiShadow.Color;
+        var shadow = string.Create(CultureInfo.InvariantCulture, $"0 {UiShadow.OffsetY}px {UiShadow.Blur}px rgba({color.X}, {color.Y}, {color.Z}, {color.W})");
+
+        Assert.Equal(shadow, tokens["shadow-float"]);
+        Assert.Equal(UiShadow.Blur / 2, UiShadow.Deviation);
+    }
+
     [Theory]
     [InlineData("BackgroundPanel", "bg-panel")]
     [InlineData("TextMuted", "text-muted")]
