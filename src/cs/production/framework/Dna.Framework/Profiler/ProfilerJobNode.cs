@@ -13,5 +13,7 @@ internal struct ProfilerJobNode
     public long BatchCount;
     public long Ticks;
     public long LastFrame;
+    public long GoalTicks;
+    public long OverGoalFrameCount;
     public ProfilerSlowestTicks SlowestTicks;
 }

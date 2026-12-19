@@ -94,8 +94,13 @@ public static partial class Profiler
     private static void ClearJobs(ref ProfilerState state)
     {
         state.JobsLock.Enter();
-        state.JobNodes[OtherJobsNode] = default;
-        state.JobNodes[OtherJobsNode].Name = "Other jobs"u8;
+        ref var otherJobs = ref state.JobNodes[OtherJobsNode];
+        otherJobs = default;
+        otherJobs.Name = "Other jobs"u8;
+        otherJobs.GoalTicks = GetGoalTicks(
+            ref state.JobGoals,
+            state.JobGoalCount,
+            otherJobs.Name);
         state.JobNodeCount = 1;
         state.JobCount = 0;
         state.IsFullOfJobs = false;
@@ -129,6 +134,10 @@ public static partial class Profiler
         ref var node = ref state.JobNodes[added];
         node = default;
         node.Name = name;
+        node.GoalTicks = GetGoalTicks(
+            ref state.JobGoals,
+            state.JobGoalCount,
+            name);
         return added;
     }
 
@@ -145,6 +154,11 @@ public static partial class Profiler
 
             ref var slowestTicks = ref node.SlowestTicks[state.Window];
             slowestTicks = Math.Max(slowestTicks, node.TicksInFrame);
+            if (node.GoalTicks > 0 && node.TicksInFrame > node.GoalTicks)
+            {
+                node.OverGoalFrameCount++;
+            }
+
             node.Count += node.CountInFrame;
             node.BatchCount += node.BatchCountInFrame;
             node.Ticks += node.TicksInFrame;
@@ -195,12 +209,15 @@ public static partial class Profiler
         var batchCountPerFrame = (float)node.BatchCount / frameCount;
         var secondsPerFrame = (float)(node.Ticks * secondsPerTick / frameCount);
         var slowestSeconds = (float)(GetSlowestTicks(ref node.SlowestTicks) * secondsPerTick);
+        var goalSeconds = (float)(node.GoalTicks * secondsPerTick);
         return new ProfilerJob(
             node.Name,
             countPerFrame,
             batchCountPerFrame,
             secondsPerFrame,
-            slowestSeconds);
+            slowestSeconds,
+            goalSeconds,
+            node.OverGoalFrameCount);
     }
 
     private static void WriteWorkers(ref ProfilerState state)
