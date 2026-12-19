@@ -18,6 +18,7 @@
     <ProjectReference Update="@(ProjectReference)">
       <SkipGetTargetFrameworkProperties Condition=" '%(OutputItemType)' == 'Analyzer' ">true</SkipGetTargetFrameworkProperties>
       <UndefineProperties Condition=" '%(OutputItemType)' == 'Analyzer' ">%(UndefineProperties);TargetFramework;ZeroTarget;ZeroTargets;IsZeroCSharp</UndefineProperties>
+      <UndefineProperties>%(UndefineProperties);IsPluginLibrary</UndefineProperties>
     </ProjectReference>
   </ItemGroup>
 
@@ -49,9 +50,25 @@
     <Error Condition=" '$(VULKAN_SDK)' == '' OR !Exists('$(VULKAN_SDK)/Lib/vulkan-1.lib') " Text="Zero C# links vulkan-1.lib from the Vulkan SDK on Windows: install it from https://vulkan.lunarg.com, so that VULKAN_SDK is set" />
   </Target>
 
-  <Target Name="_DnaPublishOnlyNativeCode" AfterTargets="ComputeResolvedFilesToPublishList" Condition=" '$(_DnaIsGame)' == 'true' ">
+  <Target Name="_DnaBuildPluginLibraries" AfterTargets="ZeroNativeBuild" BeforeTargets="IncrementalClean" Condition=" '$(_DnaIsGame)' == 'true' AND '@(Plugin)' != '' ">
+    <MSBuild Projects="@(Plugin)" Targets="_DnaBuildPluginLibrary" Properties="IsPluginLibrary=true;Configuration=$(Configuration)">
+      <Output TaskParameter="TargetOutputs" ItemName="_DnaPluginLibrary" />
+    </MSBuild>
+    <PropertyGroup>
+      <_DnaPluginsFolder>$([System.IO.Path]::GetDirectoryName('$(ZeroNativeOutput)'))/Plugins</_DnaPluginsFolder>
+    </PropertyGroup>
+    <Copy SourceFiles="@(_DnaPluginLibrary)" DestinationFolder="$(_DnaPluginsFolder)" SkipUnchangedFiles="true" />
+    <ItemGroup>
+      <FileWrites Include="@(_DnaPluginLibrary->'$(_DnaPluginsFolder)/%(Filename)%(Extension)')" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="_DnaBuildPluginLibrary" DependsOnTargets="Build" Returns="$(ZeroNativeOutput)" />
+
+  <Target Name="_DnaPublishOnlyNativeCode" AfterTargets="ComputeResolvedFilesToPublishList" DependsOnTargets="_DnaBuildPluginLibraries" Condition=" '$(_DnaIsGame)' == 'true' ">
     <ItemGroup>
       <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition=" '%(Extension)' == '.dll' " />
+      <ResolvedFileToPublish Include="@(_DnaPluginLibrary)" RelativePath="Plugins/%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>
   </Target>
 
@@ -66,6 +83,12 @@
       <_ZeroArg Include="--feature bottlenoselabs.Dna.Framework.IsMacOS=$(ZeroTarget.StartsWith('osx-').ToString().ToLowerInvariant())" />
       <_ZeroArg Include="--feature bottlenoselabs.Dna.Framework.IsLinux=$(ZeroTarget.StartsWith('linux-').ToString().ToLowerInvariant())" />
       <_ZeroArg Include="--feature bottlenoselabs.Dna.Framework.IsWindows=$(ZeroTarget.StartsWith('win-').ToString().ToLowerInvariant())" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="_DnaZeroCSharpPlugins" BeforeTargets="ZeroNativeCommand" Condition=" '$(_DnaIsGame)' == 'true' ">
+    <ItemGroup>
+      <_ZeroArg Include="--feature bottlenoselabs.Dna.Framework.ArePluginsLibraries=true" />
     </ItemGroup>
   </Target>
 

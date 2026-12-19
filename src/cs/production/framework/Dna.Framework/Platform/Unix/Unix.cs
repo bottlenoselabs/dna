@@ -7,6 +7,9 @@ internal static partial class Unix
 {
     private const int ReadOnlyFlag = 0;
     private const int MaximumPathLength = 1024;
+    private const int MaximumFunctionNameLength = 256;
+    private const int BindNowFlag = 2;
+    private const int LocalFlagOnMacOS = 4;
 
     public static int OpenToRead(ReadOnlySpan<byte> path)
     {
@@ -71,6 +74,45 @@ internal static partial class Unix
         return length;
     }
 
+    public static nint OpenLibrary(ReadOnlySpan<byte> path)
+    {
+        if (path.Length > MaximumPathLength)
+        {
+            return 0;
+        }
+
+        Span<byte> terminated = stackalloc byte[MaximumPathLength + 1];
+        path.CopyTo(terminated);
+        terminated[path.Length] = 0;
+        var flags = TargetPlatform.IsMacOS ? BindNowFlag | LocalFlagOnMacOS : BindNowFlag;
+        fixed (byte* pathBytes = terminated)
+        {
+            unsafe
+            {
+                return OpenLibrary(pathBytes, flags);
+            }
+        }
+    }
+
+    public static nint FindFunction(nint library, ReadOnlySpan<byte> name)
+    {
+        if (name.Length > MaximumFunctionNameLength)
+        {
+            return 0;
+        }
+
+        Span<byte> terminated = stackalloc byte[MaximumFunctionNameLength + 1];
+        name.CopyTo(terminated);
+        terminated[name.Length] = 0;
+        fixed (byte* nameBytes = terminated)
+        {
+            unsafe
+            {
+                return FindSymbol(library, nameBytes);
+            }
+        }
+    }
+
     [LibraryImport(NativeLibraries.C, EntryPoint = "open")]
     public static unsafe partial int Open(
         byte* path,
@@ -91,4 +133,10 @@ internal static partial class Unix
         byte* buffer,
         nint count,
         long offset);
+
+    [LibraryImport(NativeLibraries.C, EntryPoint = "dlopen")]
+    private static unsafe partial nint OpenLibrary(byte* path, int flags);
+
+    [LibraryImport(NativeLibraries.C, EntryPoint = "dlsym")]
+    private static unsafe partial nint FindSymbol(nint library, byte* name);
 }

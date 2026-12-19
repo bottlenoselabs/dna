@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Editor;
 
-public static partial class InGameEditor
+public partial struct InGameEditor
 {
     private const int EntitiesPerPage = 4;
     private const int MaximumWorldCount = 16;
@@ -11,7 +11,7 @@ public static partial class InGameEditor
     private static MemoryBlock _firstEntities;
     private static MemoryBlock _worlds;
 
-    public static void ShowEntities()
+    private static void ShowEntities()
     {
         if (!_text.IsAlive || !Ui.CollapsingHeader("Entities"u8))
         {

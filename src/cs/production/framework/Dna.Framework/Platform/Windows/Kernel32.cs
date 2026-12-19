@@ -18,4 +18,10 @@ internal static partial class Kernel32
 
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetCurrentThreadId")]
     public static safe partial uint GetCurrentThreadId();
+
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "LoadLibraryW")]
+    public static unsafe partial nint LoadLibrary(char* path);
+
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetProcAddress")]
+    public static unsafe partial nint GetProcAddress(nint library, byte* name);
 }

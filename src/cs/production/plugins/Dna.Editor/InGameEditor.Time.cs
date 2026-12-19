@@ -3,12 +3,12 @@
 
 namespace bottlenoselabs.Dna.Editor;
 
-public static partial class InGameEditor
+public partial struct InGameEditor
 {
     private const double SlowestSpeed = 1.0 / 16;
     private const double FastestSpeed = 256;
 
-    public static void ShowTime(ref GameClock clock)
+    private static void ShowTime(ref GameClock clock)
     {
         if (!Ui.CollapsingHeader("Time"u8))
         {

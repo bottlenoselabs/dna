@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Editor;
 
-public static partial class InGameEditor
+public partial struct InGameEditor
 {
     private const int MaximumAllocatorCount = 64;
     private const long Kilobyte = 1024;
@@ -12,7 +12,7 @@ public static partial class InGameEditor
 
     private static MemoryBlock _allocators;
 
-    public static void ShowMemory()
+    private static void ShowMemory()
     {
         if (!_text.IsAlive || !Ui.CollapsingHeader("Memory"u8))
         {

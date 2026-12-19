@@ -1,9 +1,11 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Runtime.InteropServices;
+
 namespace bottlenoselabs.Dna.Editor;
 
-public static partial class InGameEditor
+public partial struct InGameEditor : IPlugin
 {
     private const int TextCapacity = 2048;
     private const int LabelCapacity = 256;
@@ -12,7 +14,13 @@ public static partial class InGameEditor
     private static StringFixed _label;
     private static bool _isShown;
 
-    public static bool IsShown => _isShown;
+    public static ReadOnlySpan<byte> LibraryName => "bottlenoselabs.Dna.Editor"u8;
+
+    [UnmanagedCallersOnly(EntryPoint = Plugin.EntryPoint)]
+    public static void Load(PluginLoad load)
+    {
+        load.Attach<InGameEditor>();
+    }
 
     public static Result Initialize()
     {
@@ -63,12 +71,20 @@ public static partial class InGameEditor
         return true;
     }
 
-    public static bool Begin(in UiWindowOptions options)
+    public static bool BeginWindow(ref GameClock clock, in UiWindowOptions options)
     {
-        return _isShown && _text.IsAlive && Ui.BeginWindow("Editor (F1)"u8, options);
+        if (!_isShown || !_text.IsAlive || !Ui.BeginWindow("Editor (F1)"u8, options))
+        {
+            return false;
+        }
+
+        ShowTime(ref clock);
+        ShowEntities();
+        ShowMemory();
+        return true;
     }
 
-    public static void End()
+    public static void EndWindow()
     {
         Ui.EndWindow();
     }

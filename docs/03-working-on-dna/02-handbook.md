@@ -56,7 +56,7 @@ How people and AI tools work on DNA.
 
 ## API
 
-- **API-1. Modules are static.** A part of DNA that a game has once, such as `Memory` or `Input`, is a static class with `Initialize`, which returns a `Result`, and `Shutdown`, in the folder with its name. `Modules.Initialize` starts the ones every game needs, in order. A game has all of DNA Framework. What it can go without, such as the in-game editor, `Dna.Editor`, is a plugin: a project of its own that uses only what a game can, with no `InternalsVisibleTo`.
+- **API-1. Modules are static.** A part of DNA that a game has once, such as `Memory` or `Input`, is a static class with `Initialize`, which returns a `Result`, and `Shutdown`, in the folder with its name. `Modules.Initialize` starts the ones every game needs, in order. A game has all of DNA Framework. What it can go without, such as the in-game editor, `Dna.Editor`, is a [plugin](../02-making-a-game/14-plugins.md): a project of its own that uses only what a game can, with no `InternalsVisibleTo`, loaded with `Plugin.Load`.
 
 - **API-2. `Create` and `Destroy`.** What's made and freed is a struct, with `IsAlive`. `IsAlive` and `Destroy` are safe on a `default` one.
 

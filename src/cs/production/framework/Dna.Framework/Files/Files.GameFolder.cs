@@ -129,7 +129,7 @@ public static partial class Files
         return (uint)((character | 0x20) - 'a') < 26;
     }
 
-    private static int WriteGamePath(
+    internal static int WriteGamePath(
         ReadOnlySpan<byte> path,
         Span<byte> destination,
         out Error error)

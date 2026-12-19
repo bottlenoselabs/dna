@@ -113,21 +113,16 @@ internal readonly struct Numbers
         }
     }
 
-    public static void ShowEditor(ref GameClock clock)
+    public static void ShowEditor(Plugin editor, ref GameClock clock)
     {
         var editorOptions = new UiWindowOptions
         {
             Position = EditorPosition
         };
-        if (!InGameEditor.Begin(editorOptions))
+        if (editor.BeginWindow(ref clock, editorOptions))
         {
-            return;
+            editor.EndWindow();
         }
-
-        InGameEditor.ShowTime(ref clock);
-        InGameEditor.ShowEntities();
-        InGameEditor.ShowMemory();
-        InGameEditor.End();
     }
 
     private static void ShowHistory(in History history)

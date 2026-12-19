@@ -1,0 +1,110 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+using System.Diagnostics.CodeAnalysis;
+
+namespace bottlenoselabs.Dna.Framework;
+
+[PublicAPI]
+public struct Plugin
+{
+    public const string EntryPoint = "dna_plugin_load";
+
+    internal const string AreLibrariesSwitch = "bottlenoselabs.Dna.Framework.ArePluginsLibraries";
+
+    private PluginState* _state;
+
+    private Plugin(PluginState* state)
+    {
+        _state = state;
+    }
+
+    public readonly bool IsAlive
+    {
+        get
+        {
+            unsafe
+            {
+                return _state != null;
+            }
+        }
+    }
+
+    [FeatureSwitchDefinition(AreLibrariesSwitch)]
+    internal static bool AreLibraries => false;
+
+    internal static ReadOnlySpan<byte> EntryPointName => "dna_plugin_load"u8;
+
+    public static Result<Plugin> Load<TPlugin>()
+        where TPlugin : IPlugin
+    {
+        if (!Memory.IsInitialized)
+        {
+            return new Error(ErrorCode.NotInitialized, "Initialize the memory before loading a plugin."u8);
+        }
+
+        var block = Memory.Allocator.Allocate<PluginState>(1);
+        if (block.IsEmpty)
+        {
+            return new Error(ErrorCode.OutOfMemory, "There's no memory left to load a plugin."u8);
+        }
+
+        ref var state = ref block.GetRef<PluginState>(0);
+        state = default;
+        state.Block = block;
+        var result = AreLibraries ? PluginLibrary.Load(TPlugin.LibraryName, ref state) : PluginFunctions<TPlugin>.Initialize(ref state);
+        if (result.IsError)
+        {
+            Memory.Allocator.Free(block);
+            return result.Error;
+        }
+
+        unsafe
+        {
+            return new Plugin((PluginState*)block.Address);
+        }
+    }
+
+    public readonly bool HandleEvent(in InputEvent inputEvent)
+    {
+        unsafe
+        {
+            return _state != null && _state->HandleEvent(inputEvent);
+        }
+    }
+
+    public readonly bool BeginWindow(ref GameClock clock, in UiWindowOptions options)
+    {
+        unsafe
+        {
+            return _state != null && _state->BeginWindow(ref clock, options);
+        }
+    }
+
+    public readonly void EndWindow()
+    {
+        unsafe
+        {
+            if (_state != null)
+            {
+                _state->EndWindow();
+            }
+        }
+    }
+
+    public void Destroy()
+    {
+        unsafe
+        {
+            if (_state == null)
+            {
+                return;
+            }
+
+            _state->Shutdown();
+            Memory.Allocator.Free(_state->Block);
+        }
+
+        this = default;
+    }
+}
