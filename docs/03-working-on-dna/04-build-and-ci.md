@@ -26,11 +26,11 @@ Publishing always uses Zero C#. `dotnet publish` sets `_IsPublishing`, and `buil
 `ZeroCSharp.targets` also:
 
 - Gives bflat DNA's namespace as a compiler feature, for the interceptors that count memory by call site, because Zero C#'s SDK doesn't pass `InterceptorsNamespaces`.
-- Turns checks on or off with Zero C#'s `--feature`, from `IsEnabledChecks`, and sets `TargetPlatform`'s switches from `ZeroTarget`, so a build has only its own platform's code.
+- Turns checks on or off with Zero C#'s `--feature`, from `IsEnabledChecks`, and the [profiler](../02-making-a-game/15-profiler.md#leaving-it-out) from `IsEnabledProfiler`, and sets `TargetPlatform`'s switches from `ZeroTarget`, so a build has only its own platform's code.
 - Builds for x64 CPUs with AVX2 (`ZeroInstructionSet` `x86-64-v3`), so that the math is the same as .NET's JIT gives on them.
 - Stops a build with Vulkan for Windows when the Vulkan SDK, which has `vulkan-1.lib`, isn't installed.
 - Turns off CA1305, because .NET's analyzer for it crashes on Zero C#'s library.
-- Builds each project that a game names as a `Plugin` a second time, after the game, as a library: with `IsPluginLibrary`, which `ZeroCSharp.props` turns into Zero C#'s `NativeLib`, and in a folder of its own, such as `release_plugin`, so that the two builds don't delete each other's files. It copies the library to `Plugins/` next to the executable, and to what's published. The game is built with the feature `ArePluginsCompiledIntoGame` turned off, so that `Plugin.Load` loads the library and the executable has none of the plugin's code.
+- Builds each project that a game names as a `Plugin` a second time, after the game, as a library: with `IsPluginLibrary`, which `ZeroCSharp.props` turns into Zero C#'s `NativeLib`, and in a folder of its own, such as `release_plugin`, so that the two builds don't delete each other's files. It copies the library to `Plugins/` next to the executable, and to what's published. The game is built with the feature `ArePluginsCompiledIntoGame` turned off, so that `Plugin.Load` loads the library and the executable has none of the plugin's code. A library is built with the game's `IsEnabledProfiler`, so that both have the profiler or neither does.
 
 The examples and the Planet build with Zero C# on macOS, Linux and Windows, without a GPU and with each system's graphics API. Zero C# can't run the tests, so they run with .NET only.
 

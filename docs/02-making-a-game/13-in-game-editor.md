@@ -1,6 +1,6 @@
 # In-game editor
 
-DNA Editor's `EditorPlugin` is a window over the game for the people making it, not its players. It shows how the game is doing while it runs and lets them change it: pause it, step it once, make it slower or faster, and look at its memory and its worlds. F1 shows or hides it.
+DNA Editor's `EditorPlugin` is a window over the game for the people making it, not its players. It shows how the game is doing while it runs and lets them change it: pause it, step it once, make it slower or faster, see where its frames' time goes, and look at its memory and its worlds. F1 shows or hides it.
 
 ## Showing it
 
@@ -63,6 +63,7 @@ Each section is a collapsing header with the section under it.
 | Section | What it shows |
 |---|---|
 | Time | The [clock](03-time.md) that the game gives `BeginWindow`: its steps and game time. Paused pauses it, Step pauses it and adds one step, and Slower and Faster halve and double its speed, from 1/16 to 256 times real time. Frames go on while it's paused, so the camera and the Ui still move |
+| Performance | Where a frame's time goes, from the [profiler](15-profiler.md). Start starts it and Stop stops it, and it goes on while the section is closed or the editor is hidden. What it timed stays until it's started again. First the last 240 frames: their average time, how many of them that is a second, the slowest, and a plot with a column for each frame, the newest at the right. Its label says what the plot goes up to: the next of 1, 2, 5, 10, 20, 50 ms and so on above the slowest frame, so that it changes only when a frame is slower than that, or when the slowest has gone. Then each block of code that the game or DNA times, under the block it's in, with its milliseconds a frame, the same without the blocks in it, under self, how many times it ran a frame, and the longest it took in one frame. A game built [without the profiler](15-profiler.md#leaving-it-out) has no Performance section |
 | Entities | Every [world](12-entities.md#inspecting) that's alive, in the order they were made, each under its own header with its systems, singletons, tables and entities |
 | Memory | How much of the [memory](01-game.md) the game uses, each budget's use, limit and peak, and how many times it went over, and under Allocators, each allocator's use, peak and how many blocks it's lending. A count of blocks that only grows is a leak |
 
