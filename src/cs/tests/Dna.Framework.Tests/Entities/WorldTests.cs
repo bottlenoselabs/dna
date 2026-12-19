@@ -57,6 +57,31 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
+    public void EntitiesThatAreAliveHaveSlotsOfTheirOwnFromOne()
+    {
+        var first = _world.CreateEntity();
+        var second = _world.CreateEntity();
+
+        Assert.Equal(0, default(Entity).Slot);
+        Assert.Equal(1, first.Slot);
+        Assert.Equal(2, second.Slot);
+    }
+
+    [Fact]
+    public void ANewEntityGetsTheSlotOfADestroyedOne()
+    {
+        var old = _world.CreateEntity();
+        var kept = _world.CreateEntity();
+
+        old.Destroy();
+        var added = _world.CreateEntity();
+
+        Assert.Equal(old.Slot, added.Slot);
+        Assert.NotEqual(kept.Slot, added.Slot);
+        Assert.NotEqual(old, added);
+    }
+
+    [Fact]
     public void DestroyingAnEntityKeepsTheOthersComponents()
     {
         var entities = new Entity[5];
