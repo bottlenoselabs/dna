@@ -206,6 +206,7 @@ public static partial class Ui
         AddRoundRectangle(item, UiSizes.RadiusMedium, UiColors.BackgroundRaised);
         AddIcon(arrow, isOpen ? UiIcon.ChevronDown : UiIcon.ChevronRight, UiColors.TextMuted);
         AddText(item.Position + new Vector2(HeaderTitleLeft, HeaderTextTop), text, UiColors.TextMuted);
+        layout.LastItem.BadgeLeft = HeaderTitleLeft + MeasureText(text).X + UiSizes.Space2;
         if (isFocused)
         {
             AddFocusOutline(item, UiSizes.RadiusMedium, RowFocusOffset);

@@ -18,7 +18,14 @@ public partial struct EditorPlugin
 
     private static void ShowMemory()
     {
-        if (!_text.IsAlive || !Ui.CollapsingHeader("Memory"u8))
+        if (!_text.IsAlive)
+        {
+            return;
+        }
+
+        var isOpen = Ui.CollapsingHeader("Memory"u8);
+        Ui.Badge(CountBudgetsOver(), UiBadgeStatus.Error);
+        if (!isOpen)
         {
             return;
         }
@@ -77,6 +84,17 @@ public partial struct EditorPlugin
         }
 
         Ui.EndTable();
+    }
+
+    private static int CountBudgetsOver()
+    {
+        var count = 0;
+        foreach (var budget in Memory.Budgets)
+        {
+            count += budget.IsOver ? 1 : 0;
+        }
+
+        return count;
     }
 
     private static void AddMemoryUsed()

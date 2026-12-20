@@ -20,7 +20,14 @@ public partial struct EditorPlugin
 
     private static void ShowPerformance()
     {
-        if (!Profiler.IsEnabled || !Ui.CollapsingHeader("Performance"u8))
+        if (!Profiler.IsEnabled)
+        {
+            return;
+        }
+
+        var isOpen = Ui.CollapsingHeader("Performance"u8);
+        Ui.Badge(CountBlocksOverBudget(), UiBadgeStatus.Warning);
+        if (!isOpen)
         {
             return;
         }
@@ -54,6 +61,17 @@ public partial struct EditorPlugin
         ShowJobs();
         ShowWorkers();
         Ui.Unindent();
+    }
+
+    private static int CountBlocksOverBudget()
+    {
+        var count = 0;
+        foreach (ref readonly var block in Profiler.Blocks)
+        {
+            count += block.OverBudgetFrameCount > 0 ? 1 : 0;
+        }
+
+        return count;
     }
 
     private static void ShowFrames()
