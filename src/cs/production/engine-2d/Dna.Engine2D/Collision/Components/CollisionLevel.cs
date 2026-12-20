@@ -10,11 +10,15 @@ public struct CollisionLevel
 
     private static int LargestShapeInCellCount => int.MaxValue / Unsafe.SizeOf<CollisionShape>();
 
+    private MemoryBlock _shapes;
     private MemoryBlock _cellStarts;
     private MemoryBlock _shapesInCells;
     private CollisionGrid _grid;
+    private int _shapeCount;
 
     public readonly bool IsAlive => !_cellStarts.IsEmpty;
+
+    internal readonly ReadOnlySpan<CollisionShape> Shapes => _shapes.AsSpan<CollisionShape>()[.._shapeCount];
 
     public static Result<CollisionLevel> Create(ReadOnlySpan<Aabb2D> boxes, float cellSize)
     {
@@ -130,6 +134,7 @@ public struct CollisionLevel
     {
         Memory.Allocator.Free(_shapesInCells);
         Memory.Allocator.Free(_cellStarts);
+        Memory.Allocator.Free(_shapes);
         this = default;
     }
 
@@ -183,9 +188,10 @@ public struct CollisionLevel
             shapes,
             cellStarts.AsSpan<int>(),
             shapesInCells.AsSpan<CollisionShape>());
-        Memory.Allocator.Free(shapesBlock);
         return new CollisionLevel
         {
+            _shapes = shapesBlock,
+            _shapeCount = shapeCount,
             _cellStarts = cellStarts,
             _shapesInCells = shapesInCells,
             _grid = grid

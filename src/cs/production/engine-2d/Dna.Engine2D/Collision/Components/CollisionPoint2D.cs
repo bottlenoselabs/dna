@@ -6,6 +6,7 @@ namespace bottlenoselabs.Dna.Engine2D;
 [PublicAPI]
 public struct CollisionPoint2D
 {
+    internal Vector2 Start;
     internal Vector2 Position;
     internal bool IsPlaced;
 }

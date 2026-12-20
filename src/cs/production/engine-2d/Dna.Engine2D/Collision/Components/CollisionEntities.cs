@@ -7,9 +7,12 @@ namespace bottlenoselabs.Dna.Engine2D;
 public struct CollisionEntities
 {
     private CollisionBoxesBySize _boxesBySize;
+    private MemoryBlock _boxes;
     private MemoryBlock _entities;
 
     public int Count { get; private set; }
+
+    internal readonly ReadOnlySpan<CollisionShape> Boxes => _boxes.AsSpan<CollisionShape>()[..Count];
 
     public readonly bool TryHitSegment(
         Vector2 start,
@@ -31,10 +34,12 @@ public struct CollisionEntities
 
     internal void Set(
         in CollisionBoxesBySize boxesBySize,
+        in MemoryBlock boxes,
         in MemoryBlock entities,
         int count)
     {
         _boxesBySize = boxesBySize;
+        _boxes = boxes;
         _entities = entities;
         Count = count;
     }

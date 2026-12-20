@@ -9,6 +9,35 @@ public struct Camera2D
     public Vector2 Position;
     public Vector2 Size;
 
+    public readonly Matrix4x4 GetWorldToClip()
+    {
+        if (Size.X <= 0 || Size.Y <= 0)
+        {
+            Checks.Fail("A Camera2D needs a Size above zero for its matrix: how much of the world it shows."u8);
+            return Matrix4x4.Identity;
+        }
+
+        var worldToClip = new Vector2(2) / Size;
+        var cameraToClip = -Position * worldToClip;
+        return new Matrix4x4(
+            worldToClip.X,
+            0,
+            0,
+            0,
+            0,
+            worldToClip.Y,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            cameraToClip.X,
+            cameraToClip.Y,
+            0,
+            1);
+    }
+
     public readonly Vector2 GetWorldPosition(Vector2 positionInPicture, Vector2 pictureSize)
     {
         if (pictureSize.X <= 0 || pictureSize.Y <= 0)

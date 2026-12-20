@@ -36,6 +36,7 @@ internal struct CollisionDetectionNarrowphase : ISystem
                 var position = worldTransform.Matrix.Translation;
                 var isTested = !worldTransform.IsHidden && float.IsFinite(position.X) && float.IsFinite(position.Y);
                 var start = point.IsPlaced ? point.Position : position;
+                point.Start = start;
                 point.Position = position;
                 point.IsPlaced = isTested;
                 if (!isTested)
