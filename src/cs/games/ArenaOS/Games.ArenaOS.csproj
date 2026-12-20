@@ -1,0 +1,23 @@
+<Project>
+
+  <Import Project="../../build/Game/Sdk.props" />
+
+  <PropertyGroup>
+    <RootNamespace>bottlenoselabs.Dna.Games.ArenaOS</RootNamespace>
+    <GameDisplayName>arenaOS</GameDisplayName>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="bottlenoselabs.Dna.Editor" />
+    <Using Include="bottlenoselabs.Dna.Engine2D" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../production/engine-2d/Dna.Engine2D/Dna.Engine2D.csproj" />
+    <Plugin Include="../../production/plugins/Dna.Editor/Dna.Editor.csproj" />
+  </ItemGroup>
+
+  <Import Project="../../build/Game/Sdk.targets" />
+
+</Project>

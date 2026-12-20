@@ -129,6 +129,13 @@ jobs:
         timeout-minutes: 5
         run: .github/scripts/play-test.sh "Games.PlanetOS" dotnet artifacts/bin/Games.PlanetOS/release/Games.PlanetOS.dll
 
+      - name: "Build arenaOS without a GPU"
+        run: dotnet build ./src/cs/games/ArenaOS --nologo --verbosity minimal --configuration Release -p:GpuApi=None
+
+      - name: "Play arenaOS"
+        timeout-minutes: 5
+        run: .github/scripts/play-test.sh "Games.ArenaOS" dotnet artifacts/bin/Games.ArenaOS/release/Games.ArenaOS.dll
+
   zero-csharp-job:
     name: "Zero C#: ${{ matrix.os }}"
     strategy:
@@ -162,6 +169,16 @@ jobs:
           extension=""
           if [[ "$RUNNER_OS" == "Windows" ]]; then extension=".exe"; fi
           .github/scripts/play-test.sh "Games.PlanetOS" "artifacts/zero-cs/bin/Games.PlanetOS/release/Games.PlanetOS$extension"
+
+      - name: "Build arenaOS with Zero C# without a GPU"
+        run: dotnet build ./src/cs/games/ArenaOS --nologo --verbosity minimal --configuration Release -p:IsZeroCSharp=true -p:GpuApi=None
+
+      - name: "Play arenaOS built with Zero C#"
+        timeout-minutes: 5
+        run: |
+          extension=""
+          if [[ "$RUNNER_OS" == "Windows" ]]; then extension=".exe"; fi
+          .github/scripts/play-test.sh "Games.ArenaOS" "artifacts/zero-cs/bin/Games.ArenaOS/release/Games.ArenaOS$extension"
 
       - name: "Replay planetOS's recording from .NET with the published planetOS"
         timeout-minutes: 5

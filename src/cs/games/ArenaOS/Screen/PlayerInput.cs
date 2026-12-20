@@ -1,0 +1,67 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Games.ArenaOS;
+
+internal struct PlayerInput
+{
+    private Vector2 _mousePosition;
+    private bool _isRunningLeft;
+    private bool _isRunningRight;
+    private bool _isJumping;
+    private bool _isShooting;
+
+    public void Handle(in InputEvent inputEvent, bool isForUi)
+    {
+        switch (inputEvent.Type)
+        {
+            case InputEventType.KeyDown when !isForUi:
+                SetKey(inputEvent.Key, true);
+                break;
+            case InputEventType.KeyUp:
+                SetKey(inputEvent.Key, false);
+                break;
+            case InputEventType.MouseButtonDown when !isForUi && inputEvent.MouseButton == MouseButton.Left:
+                _isShooting = true;
+                break;
+            case InputEventType.MouseButtonUp when inputEvent.MouseButton == MouseButton.Left:
+                _isShooting = false;
+                break;
+        }
+
+        if (!isForUi)
+        {
+            _mousePosition = inputEvent.MousePosition;
+        }
+    }
+
+    public readonly Controls GetControls(Camera2D camera, Vector2 pictureSize)
+    {
+        var right = _isRunningRight ? 1 : 0;
+        var left = _isRunningLeft ? 1 : 0;
+        return new Controls
+        {
+            RunDirection = right - left,
+            IsJumping = _isJumping,
+            IsShooting = _isShooting,
+            AimAt = camera.GetWorldPosition(_mousePosition, pictureSize)
+        };
+    }
+
+    private void SetKey(Key key, bool isHeld)
+    {
+        switch (key)
+        {
+            case Key.A:
+                _isRunningLeft = isHeld;
+                break;
+            case Key.D:
+                _isRunningRight = isHeld;
+                break;
+            case Key.W:
+            case Key.Space:
+                _isJumping = isHeld;
+                break;
+        }
+    }
+}

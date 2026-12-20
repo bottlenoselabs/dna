@@ -1,0 +1,143 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Games.ArenaOS;
+
+internal struct ArenaOSGame : IGame
+{
+    private const int StepsPerSecond = 60;
+
+    private static readonly Vector4 BackgroundColor = new(0.007f, 0.009f, 0.016f, 1);
+
+    public static int Run()
+    {
+        var editorResult = Plugin.Load<EditorPlugin>();
+        if (editorResult.IsError)
+        {
+            Log.Error("The in-game editor couldn't start: {0}"u8, editorResult.Error);
+            return 1;
+        }
+
+        var editor = editorResult.Value;
+        var uiResult = Ui.Initialize(GpuFormat.Bgra8Srgb);
+        var rendererResult = Renderer2D.Create(GpuFormat.Bgra8Srgb);
+        if (uiResult.IsError || rendererResult.IsError)
+        {
+            Log.Error("The arena couldn't be drawn: {0}"u8, uiResult.IsError ? uiResult.Error : rendererResult.Error);
+            editor.Destroy();
+            return 1;
+        }
+
+        var renderer = rendererResult.Value;
+        var pictures = Pictures.Create();
+        var world = World.Create("Arena"u8);
+        Arena.Create(world, pictures);
+        var player = Characters.Create(world, pictures.Character, Arena.StartPosition);
+        var bullets = Bullets.Query(world);
+        Goals.Set();
+        var clock = new GameClock(StepsPerSecond);
+        var playerInput = default(PlayerInput);
+        var pictureSize = Vector2.One;
+        var camera = new Camera2D { Size = new Vector2(Arena.Height) };
+
+        while (Game.BeginFrame(out var frame))
+        {
+            var hasRenderTarget = frame.TryGetRenderTarget(out var renderTarget);
+            if (hasRenderTarget)
+            {
+                pictureSize = new Vector2(renderTarget.Width, renderTarget.Height);
+                camera.Size = new Vector2(Arena.Height * pictureSize.X / pictureSize.Y, Arena.Height);
+            }
+
+            while (Input.PollEvent(out var inputEvent))
+            {
+                var isForUi = editor.HandleEvent(inputEvent) || Ui.HandleEvent(inputEvent);
+                if (!isForUi && inputEvent.Type == InputEventType.KeyDown && inputEvent.Key == Key.Escape)
+                {
+                    Destroy(
+                        ref world,
+                        ref pictures,
+                        ref renderer,
+                        ref editor);
+                    return 0;
+                }
+
+                playerInput.Handle(inputEvent, isForUi);
+            }
+
+            player.Get<Controls>() = playerInput.GetControls(camera, pictureSize);
+            clock.Advance(frame.ElapsedTime);
+            world.Get<StepTime>().Seconds = clock.StepSeconds;
+            while (clock.TryStep())
+            {
+                world.Progress();
+            }
+
+            AddToStateHash(
+                frame,
+                clock,
+                bullets,
+                player);
+
+            var commands = frame.Commands;
+            pictures.CopyOnce(commands);
+            if (hasRenderTarget)
+            {
+                Hud.Show(
+                    editor,
+                    renderTarget,
+                    frame.ElapsedTime,
+                    world,
+                    ref clock);
+                var renderPass = new GpuRenderPass
+                {
+                    ColorTarget = renderTarget,
+                    ClearColor = BackgroundColor,
+                    DepthTarget = renderer.GetDepthTarget(renderTarget)
+                };
+                commands.BeginRenderPass(renderPass);
+                renderer.Draw(commands, world, camera);
+                Ui.Draw(commands);
+                commands.EndRenderPass();
+            }
+
+            frame.End();
+        }
+
+        Destroy(
+            ref world,
+            ref pictures,
+            ref renderer,
+            ref editor);
+        return 0;
+    }
+
+    private static void AddToStateHash(
+        GameFrame frame,
+        in GameClock clock,
+        EntityQuery bullets,
+        Entity player)
+    {
+        frame.AddToStateHash(clock.StepCount);
+        frame.AddToStateHash(player.Get<Transform2D>().Matrix.Translation);
+        frame.AddToStateHash(player.Get<Velocity>().UnitsPerSecond);
+        foreach (var table in bullets)
+        {
+            ReadOnlySpan<Transform2D> transforms = table.GetSpan<Transform2D>();
+            frame.AddToStateHash(transforms);
+        }
+    }
+
+    private static void Destroy(
+        ref World world,
+        ref Pictures pictures,
+        ref Renderer2D renderer,
+        ref Plugin editor)
+    {
+        GpuDevice.WaitIdle();
+        world.Destroy();
+        pictures.Destroy();
+        renderer.Destroy();
+        editor.Destroy();
+    }
+}

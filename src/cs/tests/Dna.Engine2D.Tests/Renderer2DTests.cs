@@ -321,6 +321,33 @@ public sealed class Renderer2DTests : IDisposable
     }
 
     [Fact]
+    public void ASpriteAtTheWorldPositionOfAPixelIsDrawnOnThatPixel()
+    {
+        InitializeOrSkip(default);
+        const int pixelX = 2;
+        const int pixelY = 5;
+        var camera = new Camera2D
+        {
+            Position = new Vector2(1000, 500),
+            Size = new Vector2(80, 40)
+        };
+        var middleOfPixel = new Vector2(pixelX + 0.5f, pixelY + 0.5f);
+        var position = camera.GetWorldPosition(middleOfPixel, new Vector2(Size));
+        var sprite = Sprite.Create(CreatePicture(Red)) with { Size = camera.Size / Size };
+        _ = _world.CreateEntity().Set(Transform2D.Create(position)).Set(sprite);
+
+        var pixels = Draw(camera);
+
+        for (var y = 0; y < Size; y++)
+        {
+            for (var x = 0; x < Size; x++)
+            {
+                Assert.Equal(x == pixelX && y == pixelY ? Red : Black, pixels[(y * Size) + x]);
+            }
+        }
+    }
+
+    [Fact]
     public void WhatWasDrawnChangesWithTheNextFrame()
     {
         InitializeOrSkip(default);

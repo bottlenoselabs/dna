@@ -2,7 +2,7 @@
 
 DNA Engine's 2D part is components that a game gives its [entities](12-entities.md), and the systems and the renderer that place and draw them. It's built on DNA Framework, in `src/cs/production/engine-2d/Dna.Engine2D`, and uses only what a game can.
 
-Today it has transforms with parents, sprites and a camera. Tile maps, animation and collision come next: see the [roadmap](../01-start-here/02-roadmap.md#now).
+Today it has transforms with parents, sprites and a camera. Tile maps, animation and collision come next: see the [roadmap](../01-start-here/02-roadmap.md#now). [arenaOS](../03-working-on-dna/06-arenaos.md) is the game it's made for, and each part lands with the part of arenaOS that uses it.
 
 ## Adding it to a game
 
@@ -94,6 +94,15 @@ var camera = new Camera2D
 ```
 
 The camera isn't a component: the game passes one to `Draw`. A `Size` that isn't above zero is a [failed check](07-logging.md#checks).
+
+`GetWorldPosition` gives the point of the world that's under a pixel of the picture, such as where the mouse points:
+
+```csharp
+var pictureSize = new Vector2(renderTarget.Width, renderTarget.Height);
+var aimAt = camera.GetWorldPosition(inputEvent.MousePosition, pictureSize);
+```
+
+It takes a position in pixels from the picture's top left, as [`MousePosition`](02-input.md#mouse) is, and the picture's size, which fails a check if it isn't above zero. A position outside the picture gives a point outside what the camera shows.
 
 ## Drawing
 
