@@ -18,7 +18,7 @@ internal struct Storming : ISystem
 
     public Storming(World world, GpuTexture bulletPicture)
     {
-        _bullets = Bullets.Query(world);
+        _bullets = BulletFunctions.Query(world);
         _bulletPicture = bulletPicture;
         _angle = 0;
         _madeCount = 0;
@@ -31,7 +31,7 @@ internal struct Storming : ISystem
             return;
         }
 
-        var missingCount = Bullets.MostInAStorm - _bullets.Count;
+        var missingCount = BulletFunctions.MostInAStorm - _bullets.Count;
         var count = Math.Min(missingCount, MostBulletsPerStep);
         for (var i = 0; i < count; i++)
         {
@@ -44,12 +44,13 @@ internal struct Storming : ISystem
             var (sin, cos) = Maths.SinCos(_angle);
             var unitsPerSecond = SlowestUnitsPerSecond + (_madeCount % SpeedCount * UnitsPerSecondBetweenSpeeds);
             _madeCount++;
-            Bullets.Create(
+            BulletFunctions.Create(
                 world,
                 _bulletPicture,
                 Vector2.Zero,
                 new Vector2(cos, sin),
-                unitsPerSecond);
+                unitsPerSecond,
+                default);
         }
     }
 

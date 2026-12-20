@@ -6,11 +6,12 @@ namespace bottlenoselabs.Dna.Games.ArenaOS;
 internal struct Pictures
 {
     private const int BytesPerPixel = 4;
-    private const int CharacterPixelCount = Characters.Width * Characters.Height;
-    private const int BulletPixelCount = Bullets.Width * Bullets.Height;
+    private const int CharacterPixelCount = CharacterFunctions.Width * CharacterFunctions.Height;
+    private const int BulletPixelCount = BulletFunctions.Width * BulletFunctions.Height;
     private const int TileSetWidth = Tiles.Size * Tiles.Count;
     private const int TileSetPixelCount = TileSetWidth * Tiles.Size;
-    private const long BulletOffset = CharacterPixelCount * BytesPerPixel;
+    private const long TargetOffset = CharacterPixelCount * BytesPerPixel;
+    private const long BulletOffset = TargetOffset + (CharacterPixelCount * BytesPerPixel);
     private const long TileSetOffset = BulletOffset + (BulletPixelCount * BytesPerPixel);
     private const long HeapSize = TileSetOffset + (TileSetPixelCount * BytesPerPixel);
     private const int CornerSize = 4;
@@ -22,6 +23,8 @@ internal struct Pictures
 
     private static readonly uint SuitColor = GetPixel(0xF2, 0xA0, 0x3D);
     private static readonly uint OutlineColor = GetPixel(0x5A, 0x32, 0x10);
+    private static readonly uint TargetSuitColor = GetPixel(0xE8, 0x5D, 0x75);
+    private static readonly uint TargetOutlineColor = GetPixel(0x5E, 0x1B, 0x2A);
     private static readonly uint VisorColor = GetPixel(0x7F, 0xE3, 0xF0);
     private static readonly uint BulletColor = GetPixel(0xFF, 0xE9, 0xA0);
     private static readonly uint WallColor = GetPixel(0x3A, 0x44, 0x54);
@@ -35,6 +38,8 @@ internal struct Pictures
 
     public GpuTexture Character { get; private set; }
 
+    public GpuTexture Target { get; private set; }
+
     public GpuTexture Bullet { get; private set; }
 
     public GpuTexture TileSet { get; private set; }
@@ -42,14 +47,16 @@ internal struct Pictures
     public static Pictures Create()
     {
         var pixels = GpuDevice.CreateHeap(HeapSize).Value;
-        WriteCharacter(pixels.GetSpan<uint>(0, CharacterPixelCount));
+        WriteCharacter(pixels.GetSpan<uint>(0, CharacterPixelCount), SuitColor, OutlineColor);
+        WriteCharacter(pixels.GetSpan<uint>(TargetOffset, CharacterPixelCount), TargetSuitColor, TargetOutlineColor);
         WriteBullet(pixels.GetSpan<uint>(BulletOffset, BulletPixelCount));
         WriteTileSet(pixels.GetSpan<uint>(TileSetOffset, TileSetPixelCount));
         return new Pictures
         {
             _pixels = pixels,
-            Character = CreateTexture(Characters.Width, Characters.Height),
-            Bullet = CreateTexture(Bullets.Width, Bullets.Height),
+            Character = CreateTexture(CharacterFunctions.Width, CharacterFunctions.Height),
+            Target = CreateTexture(CharacterFunctions.Width, CharacterFunctions.Height),
+            Bullet = CreateTexture(BulletFunctions.Width, BulletFunctions.Height),
             TileSet = CreateTexture(TileSetWidth, Tiles.Size)
         };
     }
@@ -62,6 +69,7 @@ internal struct Pictures
         }
 
         commands.CopyToTexture(_pixels, 0, Character);
+        commands.CopyToTexture(_pixels, TargetOffset, Target);
         commands.CopyToTexture(_pixels, BulletOffset, Bullet);
         commands.CopyToTexture(_pixels, TileSetOffset, TileSet);
         _isCopied = true;
@@ -70,6 +78,7 @@ internal struct Pictures
     public void Destroy()
     {
         Character.Destroy();
+        Target.Destroy();
         Bullet.Destroy();
         TileSet.Destroy();
         _pixels.Destroy();
@@ -86,18 +95,29 @@ internal struct Pictures
         return GpuDevice.CreateTexture(textureOptions).Value;
     }
 
-    private static void WriteCharacter(Span<uint> pixels)
+    private static void WriteCharacter(
+        Span<uint> pixels,
+        uint suitColor,
+        uint outlineColor)
     {
         for (var i = 0; i < pixels.Length; i++)
         {
-            pixels[i] = GetCharacterPixel(i % Characters.Width, i / Characters.Width);
+            pixels[i] = GetCharacterPixel(
+                i % CharacterFunctions.Width,
+                i / CharacterFunctions.Width,
+                suitColor,
+                outlineColor);
         }
     }
 
-    private static uint GetCharacterPixel(int x, int y)
+    private static uint GetCharacterPixel(
+        int x,
+        int y,
+        uint suitColor,
+        uint outlineColor)
     {
-        var fromSide = Math.Min(x, Characters.Width - 1 - x);
-        var fromTopOrBottom = Math.Min(y, Characters.Height - 1 - y);
+        var fromSide = Math.Min(x, CharacterFunctions.Width - 1 - x);
+        var fromTopOrBottom = Math.Min(y, CharacterFunctions.Height - 1 - y);
         var fromCorner = fromSide + fromTopOrBottom;
         if (fromCorner < CornerSize)
         {
@@ -106,21 +126,21 @@ internal struct Pictures
 
         if (fromSide < OutlineSize || fromTopOrBottom < OutlineSize || fromCorner < CornerSize + OutlineSize)
         {
-            return OutlineColor;
+            return outlineColor;
         }
 
         var isVisor = x >= VisorLeft && y >= VisorTop && y < VisorBottom;
-        return isVisor ? VisorColor : SuitColor;
+        return isVisor ? VisorColor : suitColor;
     }
 
     private static void WriteBullet(Span<uint> pixels)
     {
         for (var i = 0; i < pixels.Length; i++)
         {
-            var x = i % Bullets.Width;
-            var y = i / Bullets.Width;
-            var isAtAnEnd = x == 0 || x == Bullets.Width - 1;
-            var isAtAnEdge = y == 0 || y == Bullets.Height - 1;
+            var x = i % BulletFunctions.Width;
+            var y = i / BulletFunctions.Width;
+            var isAtAnEnd = x == 0 || x == BulletFunctions.Width - 1;
+            var isAtAnEdge = y == 0 || y == BulletFunctions.Height - 1;
             pixels[i] = isAtAnEnd && isAtAnEdge ? Nothing : BulletColor;
         }
     }

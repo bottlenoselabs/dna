@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Engine2D;
 
-internal struct WorldTransformUpdating : ISystem
+internal readonly struct WorldTransformUpdating : ISystem
 {
     public static TimeSpan Budget => TimeSpan.FromMilliseconds(0.5);
 
@@ -11,7 +11,6 @@ internal struct WorldTransformUpdating : ISystem
     private readonly EntityQuery _hiddenRoots;
     private readonly EntityQuery _children;
     private readonly EntityQuery _hiddenChildren;
-    private uint _runNumber;
 
     public WorldTransformUpdating(World world)
     {
@@ -26,11 +25,12 @@ internal struct WorldTransformUpdating : ISystem
 
     public void Run(World world)
     {
-        _runNumber = _runNumber == uint.MaxValue ? 1 : _runNumber + 1;
-        UpdateRoots(_roots, false, _runNumber);
-        UpdateRoots(_hiddenRoots, true, _runNumber);
-        UpdateChildren(_children, false, _runNumber);
-        UpdateChildren(_hiddenChildren, true, _runNumber);
+        ref var run = ref world.Get<WorldTransformRun>();
+        run.Number = run.Number == uint.MaxValue ? 1 : run.Number + 1;
+        UpdateRoots(_roots, false, run.Number);
+        UpdateRoots(_hiddenRoots, true, run.Number);
+        UpdateChildren(_children, false, run.Number);
+        UpdateChildren(_hiddenChildren, true, run.Number);
     }
 
     public void Destroy()

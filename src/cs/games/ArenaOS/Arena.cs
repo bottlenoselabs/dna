@@ -12,6 +12,7 @@ internal static class Arena
     private const int RowCount = 45;
     private const int WallTileCount = 2;
     private const int BlockCount = 12;
+    private const int TargetCount = 6;
     private const int BackdropColumnAndRowCount = 256;
     private const float CollisionCellSize = 2 * Tiles.Size;
 
@@ -22,11 +23,18 @@ internal static class Arena
         var half = new Vector2(Width, Height) / 2;
         world.Set(default(StepTime));
         world.Set(default(BulletStorm));
-        world.AddSystem(new Running(world), SystemPhase.OnUpdate);
+        world.Set(default(Crowd));
+        world.AddSystem(new NpcBehavior(world), SystemPhase.OnUpdate);
+        world.AddSystem(new MoveCharacters(world), SystemPhase.OnUpdate);
+        world.AddSystem(new Bullets(world), SystemPhase.OnUpdate);
         world.AddSystem(new Shooting(world, pictures.Bullet), SystemPhase.OnUpdate);
         world.AddSystem(new Storming(world, pictures.Bullet), SystemPhase.OnUpdate);
-        world.AddSystem(new Flying(world), SystemPhase.OnUpdate);
+        world.AddSystem(new Crowding(world, pictures.Target), SystemPhase.OnUpdate);
+        world.AddSystem(new NpcSpawn(world), SystemPhase.OnUpdate);
+        Collision2D.AddSystems(world);
+        world.AddSystem(new BulletHits(), SystemPhase.PostUpdate);
         Transforms2D.AddSystems(world);
+        AddTargets(world, pictures.Target);
 
         var wallTiles = CreateTileMap(pictures.TileSet, ColumnCount, RowCount);
         AddBlocks(world, wallTiles);
@@ -77,6 +85,27 @@ internal static class Arena
         blocks[10] = AddBlock(tiles, column: 54, row: 20, columnCount: 14, rowCount: 1);
         blocks[11] = AddBlock(tiles, column: 32, row: 27, columnCount: 16, rowCount: 1);
         world.Set(CollisionBoxes.Create(blocks, CollisionCellSize).Value);
+    }
+
+    private static void AddTargets(World world, GpuTexture picture)
+    {
+        Span<Vector2> columnsAndRows = stackalloc Vector2[TargetCount];
+        columnsAndRows[0] = new Vector2(40, 2);
+        columnsAndRows[1] = new Vector2(15, 9);
+        columnsAndRows[2] = new Vector2(65, 9);
+        columnsAndRows[3] = new Vector2(40, 15);
+        columnsAndRows[4] = new Vector2(61, 21);
+        columnsAndRows[5] = new Vector2(40, 28);
+        var half = new Vector2(Width, Height) / 2;
+        var tileToStanding = new Vector2(0, CharacterFunctions.HalfSize.Y) - half;
+        for (var i = 0; i < TargetCount; i++)
+        {
+            _ = CharacterFunctions.CreateTarget(
+                world,
+                picture,
+                (columnsAndRows[i] * Tiles.Size) + tileToStanding,
+                (NpcBehavior.StepsPerTurn / 2) + (i * NpcBehavior.StepsPerTurn));
+        }
     }
 
     private static Aabb2D AddBlock(

@@ -32,8 +32,9 @@ internal struct ArenaOSGame : IGame
         var pictures = Pictures.Create();
         var world = World.Create("Arena"u8);
         Arena.Create(world, pictures);
-        var player = Characters.Create(world, pictures.Character, Arena.StartPosition);
-        var bullets = Bullets.Query(world);
+        var player = CharacterFunctions.Create(world, pictures.Character, Arena.StartPosition);
+        var bullets = BulletFunctions.Query(world);
+        var characters = CharacterFunctions.Query(world);
         var clock = new GameClock(StepsPerSecond);
         var playerInput = default(PlayerInput);
         var pictureSize = Vector2.One;
@@ -76,7 +77,7 @@ internal struct ArenaOSGame : IGame
                 frame,
                 clock,
                 bullets,
-                player);
+                characters);
 
             var commands = frame.Commands;
             pictures.CopyOnce(commands);
@@ -115,11 +116,22 @@ internal struct ArenaOSGame : IGame
         GameFrame frame,
         in GameClock clock,
         EntityQuery bullets,
-        Entity player)
+        EntityQuery characters)
     {
         frame.AddToStateHash(clock.StepCount);
-        frame.AddToStateHash(player.Get<Transform2D>().Matrix.Translation);
-        frame.AddToStateHash(player.Get<Velocity>().UnitsPerSecond);
+        foreach (var table in characters)
+        {
+            ReadOnlySpan<Transform2D> transforms = table.GetSpan<Transform2D>();
+            ReadOnlySpan<Velocity> velocities = table.GetSpan<Velocity>();
+            ReadOnlySpan<Character> charactersOfTable = table.GetSpan<Character>();
+            frame.AddToStateHash(transforms);
+            frame.AddToStateHash(velocities);
+            for (var row = 0; row < charactersOfTable.Length; row++)
+            {
+                frame.AddToStateHash(charactersOfTable[row].Health);
+            }
+        }
+
         foreach (var table in bullets)
         {
             ReadOnlySpan<Transform2D> transforms = table.GetSpan<Transform2D>();

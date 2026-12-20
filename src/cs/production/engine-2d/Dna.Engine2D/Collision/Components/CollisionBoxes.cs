@@ -177,7 +177,7 @@ public struct CollisionBoxes
                 var end = cellStarts[cell + 1];
                 for (var i = cellStarts[cell]; i < end; i++)
                 {
-                    sweep.Test(boxesInCells[i]);
+                    sweep.Test(boxesInCells[i], i);
                 }
             }
         }

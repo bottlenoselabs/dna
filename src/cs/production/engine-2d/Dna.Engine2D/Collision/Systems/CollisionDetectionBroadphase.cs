@@ -1,0 +1,82 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Engine2D;
+
+internal struct CollisionDetectionBroadphase : ISystem
+{
+    public static TimeSpan Budget => TimeSpan.FromMilliseconds(0.1);
+
+    private readonly EntityQuery _entitiesWithBoxes;
+    private MemoryBlock _boxes;
+    private MemoryBlock _entities;
+    private CollisionBoxesBySize _boxesBySize;
+
+    public CollisionDetectionBroadphase(World world)
+    {
+        _entitiesWithBoxes = world.Query<WorldTransform2D, CollisionBox2D>();
+    }
+
+    public void Run(World world)
+    {
+        var mostCount = _entitiesWithBoxes.Count;
+        CollisionMemoryFunctions.Reserve<Aabb2D>(ref _boxes, mostCount);
+        CollisionMemoryFunctions.Reserve<Entity>(ref _entities, mostCount);
+        var boxes = _boxes.AsSpan<Aabb2D>();
+        var entities = _entities.AsSpan<Entity>();
+        var count = 0;
+        foreach (var table in _entitiesWithBoxes)
+        {
+            ReadOnlySpan<WorldTransform2D> worldTransforms = table.GetSpan<WorldTransform2D>();
+            ReadOnlySpan<CollisionBox2D> collisionBoxes = table.GetSpan<CollisionBox2D>();
+            var entitiesOfTable = table.GetEntities();
+            for (var row = 0; row < worldTransforms.Length; row++)
+            {
+                ref readonly var worldTransform = ref worldTransforms[row];
+                ref readonly var boxInEntity = ref collisionBoxes[row].Box;
+                var box = GetBoxInWorld(boxInEntity, worldTransform.Matrix);
+                var hasSize = HasSize(boxInEntity) && HasSize(box);
+                if (worldTransform.IsHidden || !hasSize)
+                {
+                    continue;
+                }
+
+                boxes[count] = box;
+                entities[count] = entitiesOfTable[row];
+                count++;
+            }
+        }
+
+        _boxesBySize.Fill(boxes[..count]);
+        world.Get<CollisionEntities>().Set(_boxesBySize, _entities, count);
+    }
+
+    public void Destroy()
+    {
+        _boxesBySize.Destroy();
+        Memory.Allocator.Free(_entities);
+        Memory.Allocator.Free(_boxes);
+    }
+
+    private static Aabb2D GetBoxInWorld(in Aabb2D boxInEntity, in Matrix3x2 entityToWorld)
+    {
+        var xAxis = new Vector2(entityToWorld.M11, entityToWorld.M12);
+        var yAxis = new Vector2(entityToWorld.M21, entityToWorld.M22);
+        var entityToLeft = xAxis * boxInEntity.Minimum.X;
+        var entityToRight = xAxis * boxInEntity.Maximum.X;
+        var entityToBottom = yAxis * boxInEntity.Minimum.Y;
+        var entityToTop = yAxis * boxInEntity.Maximum.Y;
+        var entity = entityToWorld.Translation;
+        return new Aabb2D
+        {
+            Minimum = entity + Vector2.Min(entityToLeft, entityToRight) + Vector2.Min(entityToBottom, entityToTop),
+            Maximum = entity + Vector2.Max(entityToLeft, entityToRight) + Vector2.Max(entityToBottom, entityToTop)
+        };
+    }
+
+    private static bool HasSize(in Aabb2D box)
+    {
+        var size = box.Maximum - box.Minimum;
+        return size.X > 0 && size.Y > 0 && float.IsFinite(size.X) && float.IsFinite(size.Y);
+    }
+}

@@ -6,6 +6,10 @@ namespace bottlenoselabs.Dna.Games.ArenaOS;
 internal struct Character
 {
     public Vector2 AimDirection;
+    public Vector2 StartPosition;
+    public float PushUnitsPerSecond;
     public int StepsUntilNextShot;
+    public int Health;
+    public int StepsUntilBack;
     public bool IsOnGround;
 }

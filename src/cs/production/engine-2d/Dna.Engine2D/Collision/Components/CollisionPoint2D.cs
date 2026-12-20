@@ -4,11 +4,8 @@
 namespace bottlenoselabs.Dna.Engine2D;
 
 [PublicAPI]
-public static class Transforms2D
+public struct CollisionPoint2D
 {
-    public static void AddSystems(World world)
-    {
-        world.AddSystem(new WorldTransformAdding(world), SystemPhase.PreStore);
-        world.AddSystem(new WorldTransformUpdating(world), SystemPhase.PreStore);
-    }
+    internal Vector2 Position;
+    internal bool IsPlaced;
 }

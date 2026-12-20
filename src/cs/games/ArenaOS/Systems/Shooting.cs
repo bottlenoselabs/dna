@@ -8,13 +8,14 @@ internal readonly struct Shooting : ISystem
     private const int StepsBetweenShots = 6;
     private const float MuzzleDistance = 22;
     private const float NearestAimSquared = 1;
+    private const int Damage = 1;
 
     private readonly EntityQuery _characters;
     private readonly GpuTexture _bulletPicture;
 
     public Shooting(World world, GpuTexture bulletPicture)
     {
-        _characters = world.Query<Controls, Character, Transform2D>();
+        _characters = world.Query<Controls, Character, Transform2D>().Without<Hidden>();
         _bulletPicture = bulletPicture;
     }
 
@@ -25,6 +26,7 @@ internal readonly struct Shooting : ISystem
             ReadOnlySpan<Controls> controls = table.GetSpan<Controls>();
             var characters = table.GetSpan<Character>();
             var transforms = table.GetSpan<Transform2D>();
+            var entities = table.GetEntities();
             for (var row = 0; row < characters.Length; row++)
             {
                 ref var character = ref characters[row];
@@ -44,12 +46,18 @@ internal readonly struct Shooting : ISystem
                 }
 
                 character.StepsUntilNextShot = StepsBetweenShots;
-                Bullets.Create(
+                var bullet = new Bullet
+                {
+                    Shooter = entities[row],
+                    Damage = Damage
+                };
+                BulletFunctions.Create(
                     world,
                     _bulletPicture,
                     position + (character.AimDirection * MuzzleDistance),
                     character.AimDirection,
-                    Bullets.UnitsPerSecond);
+                    BulletFunctions.UnitsPerSecond,
+                    bullet);
             }
         }
     }
