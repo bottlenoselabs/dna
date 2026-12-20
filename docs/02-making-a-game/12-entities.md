@@ -153,19 +153,16 @@ foreach (var table in grazers)
 A singleton is data that a world has once, such as planetOS's cells, which every grazer reads, instead of a component of each entity. It's a value of a component that the world keeps apart from its entities, so no query finds it, and entities can still have the same component:
 
 ```csharp
-var surface = new Surface
-{
-    Heights = heights,
-    Neighbors = cells.Neighbors
-};
-world.Set(surface);
+var cells = Cells.Create(seed);
+world.Set(cells);
 
-ref readonly var found = ref world.Get<Surface>();
+ref readonly var found = ref world.Get<Cells>();
 ```
 
 - **`world.Set`** sets the world's value of the component, and makes it if the world doesn't have one yet.
 - **`world.Get`** gives a `ref` to it, to read or change in place. Asking for one that wasn't set is a failed check. `world.Has` tells whether it was.
 - **`world.Remove`** takes it away.
+- **What a singleton made is the game's to destroy,** before it destroys the world: the world frees the singleton's value, not the arrays that the value has, such as the cells' heights.
 
 A system reads the singletons it needs from its world, rather than the game passing them to it each time. A [job on entities](#jobs-on-entities) reads one with `table.GetSingleton`, which gives a `ref readonly`, as every batch reads it at once.
 
@@ -185,7 +182,7 @@ internal readonly struct GrazingStep : IEntityJob
     {
         ReadOnlySpan<Place> places = table.GetSpan<Place>();
         var grazers = table.GetSpan<Grazer>();
-        ReadOnlySpan<float> heights = table.GetSingleton<Surface>().Heights.AsSpan();
+        ReadOnlySpan<float> heights = table.GetSingleton<Cells>().Heights.AsSpan();
         ReadOnlySpan<int> foodOfEach = FoodOfEach.AsSpan();
         for (var row = start; row < end; row++)
         {

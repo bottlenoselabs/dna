@@ -137,7 +137,7 @@ A game can say what its state is, so that a replay checks it. In each frame, it 
 
 ```csharp
 frame.AddToStateHash(clock.StepCount);
-frame.AddToStateHash(planet.Ice);
+frame.AddToStateHash(world.Get<Climate>().Ice);
 frame.AddToStateHash(camera.LookingAt);
 frame.End();
 ```
