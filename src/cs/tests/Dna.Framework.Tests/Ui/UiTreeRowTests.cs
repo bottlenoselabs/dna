@@ -96,6 +96,21 @@ public sealed class UiTreeRowTests : IDisposable
     }
 
     [Fact]
+    public void ATreeInAPanelStartsALevelInAndItsRowsSpanThePanel()
+    {
+        InitializeOrSkip();
+        Assert.False(ShowBranchInAPanel(out var header, out var branch, out _));
+        Click(branch.Position + (branch.Size / 2));
+
+        Assert.True(ShowBranchInAPanel(out header, out branch, out var inside));
+
+        Assert.Equal(header.Position.X, branch.Position.X);
+        Assert.Equal(header.Size.X, branch.Size.X);
+        Assert.Equal(header.Position.X + (UiSizes.Space4 * 2), inside.Position.X);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
     public void BranchesWithTheSameLabelUnderTwoBranchesOpenApart()
     {
         InitializeOrSkip();
@@ -193,6 +208,29 @@ public sealed class UiTreeRowTests : IDisposable
             Ui.EndTreeRow();
         }
 
+        Ui.EndWindow();
+        return isOpen;
+    }
+
+    private static bool ShowBranchInAPanel(
+        out UiRectangle header,
+        out UiRectangle branch,
+        out UiRectangle inside)
+    {
+        BeginFrame();
+        Assert.True(Ui.BeginPanel("Panel"u8));
+        header = Ui.State.WindowLayout.LastItem.Rectangle;
+        var isOpen = Ui.BeginTreeRow("Branch"u8);
+        branch = Ui.State.WindowLayout.LastItem.Rectangle;
+        inside = default;
+        if (isOpen)
+        {
+            Ui.Separator();
+            inside = Ui.State.WindowLayout.LastItem.Rectangle;
+            Ui.EndTreeRow();
+        }
+
+        Ui.EndPanel();
         Ui.EndWindow();
         return isOpen;
     }

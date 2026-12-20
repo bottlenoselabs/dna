@@ -55,8 +55,9 @@ public static partial class Ui
 
         ref var layout = ref GetLayout(ref state);
         PushHash(id);
+        var treeIndent = GetTreeIndent(layout);
         layout.TreeDepth++;
-        layout.Indent += IndentWidth;
+        layout.Indent += GetTreeIndent(layout) - treeIndent;
         layout.Cursor = new Vector2(layout.ContentTopLeft.X + layout.Indent, layout.Cursor.Y);
         return true;
     }
@@ -72,8 +73,9 @@ public static partial class Ui
         }
 
         state.Ids.RemoveAt(state.Ids.Count - 1);
+        var treeIndent = GetTreeIndent(layout);
         layout.TreeDepth--;
-        layout.Indent -= IndentWidth;
+        layout.Indent -= treeIndent - GetTreeIndent(layout);
         layout.Cursor = new Vector2(layout.ContentTopLeft.X + layout.Indent, layout.Cursor.Y);
     }
 
@@ -111,8 +113,8 @@ public static partial class Ui
         out UiRectangle row)
     {
         ref var layout = ref GetLayout(ref State);
-        var depthIndent = layout.TreeDepth * IndentWidth;
-        var rowIndent = layout.Indent - depthIndent;
+        var depthIndent = GetTreeRowIndent(layout);
+        var rowIndent = layout.Indent - GetTreeIndent(layout);
         if (!layout.IsSameLine)
         {
             layout.Cursor = new Vector2(layout.ContentTopLeft.X + rowIndent, layout.Cursor.Y);
@@ -131,7 +133,7 @@ public static partial class Ui
         bool isHovered,
         bool isFocused)
     {
-        var depthIndent = GetLayout(ref State).TreeDepth * IndentWidth;
+        var depthIndent = GetTreeRowIndent(GetLayout(ref State));
         if (options.IsSelected)
         {
             AddRoundRectangle(row, UiSizes.RadiusSmall, UiColors.ToggleOn);
@@ -166,7 +168,7 @@ public static partial class Ui
         UiIcon icon,
         in UiTreeRowOptions options)
     {
-        var depthIndent = GetLayout(ref State).TreeDepth * IndentWidth;
+        var depthIndent = GetTreeRowIndent(GetLayout(ref State));
         var arrowInRoom = (TreeRowArrowRoom - TreeRowArrowSize) / 2;
         var arrow = new UiRectangle
         {
@@ -185,11 +187,22 @@ public static partial class Ui
 
         Checks.Fail("Each Ui.BeginTreeRow that returned true needs a Ui.EndTreeRow before Ui.EndWindow."u8);
         ref var ids = ref State.Ids;
+        layout.Indent -= GetTreeIndent(layout);
         while (layout.TreeDepth > 0)
         {
             ids.RemoveAt(ids.Count - 1);
-            layout.Indent -= IndentWidth;
             layout.TreeDepth--;
         }
+    }
+
+    private static float GetTreeIndent(in UiLayout layout)
+    {
+        return layout.TreeDepth == 0 ? 0 : GetTreeRowIndent(layout);
+    }
+
+    private static float GetTreeRowIndent(in UiLayout layout)
+    {
+        var levelsBeforeTheTree = layout.PanelCount > 0 ? 1 : 0;
+        return (layout.TreeDepth + levelsBeforeTheTree) * IndentWidth;
     }
 }
