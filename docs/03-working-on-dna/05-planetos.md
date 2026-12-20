@@ -56,30 +56,31 @@ The `over` column then says in how many frames each block and job took longer th
 
 ## What it measured
 
-With Zero C#, on a Mac with an Apple M4, without a window, started with `taskpolicy -a`, as [TEST-7](02-handbook.md#testing) says, in 25,469 frames, which is 30 of the planet's years. Other programs used less than one of the Mac's ten cores. The times are in milliseconds:
+With Zero C#, on a MacBook Air with an Apple M4, which has no fan, without a window, started with `taskpolicy -a`, as [TEST-7](02-handbook.md#testing) says, in 25,469 frames, which is 30 of the planet's years. The Mac had rested for 17 minutes, as [TEST-9](02-handbook.md#testing) says, and other programs used less than one of its ten cores. The times are in milliseconds:
 
 | Block or job | Goal | The slowest of 240 frames, usually | Frames over the goal |
 |---|---|---|---|
-| `Steps` | 12 | 9.7 | 48 |
-| `Air, climate and plants` | 9 | 8.4 | 306 |
-| `Planet` | 2.5 | 0.9 | 2 |
-| `Eating` | 0.8 | 0.5 | 12 |
-| `Hunting` | 0.8 | 0.2 | 0 |
-| `Fates` | 0.3 | 0.1 | 0 |
-| `Counting` | 0.6 | 0.2 | 1 |
-| `Measure` | 0.3 | 0.1 | 12 |
+| `Steps` | 12 | 6.5 | 3 |
+| `Air, climate and plants` | 9 | 5.8 | 11 |
+| `Planet` | 2.5 | 0.5 | 0 |
+| `Eating` | 0.8 | 0.3 | 9 |
+| `Hunting` | 0.8 | 0.1 | 0 |
+| `Fates` | 0.3 | 0.04 | 0 |
+| `Counting` | 0.6 | 0.1 | 0 |
+| `Measure` | 0.3 | 0.1 | 3 |
 | `Ui` | 1 | 0.1 | 0 |
 | `Picture` | 1 | 0.1 | 0 |
-| `AirStep` | 40 | 36.9 | 421 |
-| `ClimateCellsStep` | 25 | 22.3 | 175 |
-| `PlantsStep` | 4 | 2.4 | 1 |
+| `AirStep` | 40 | 27.2 | 0 |
+| `ClimateCellsStep` | 25 | 16.3 | 1 |
+| `PlantsStep` | 4 | 1.8 | 0 |
 
-A frame took 7.0 milliseconds on average, and the slowest took 22.
+A frame took 5.5 milliseconds on average, and the slowest took 19.
 
-- **`Hunting` and `Fates` are within their goals in every frame,** in two runs of the same 30 years, and `Counting` was over in one frame of each. In the slowest frame of 240, `Counting` usually takes 0.23 to 0.25 milliseconds, and it took up to 0.70. `Fates` usually takes 0.07 to 0.08, and took up to 0.24. `Hunting` usually takes 0.21 to 0.24, and took up to 0.73.
-- **The Mac's speed changes from run to run.** The planet does the same work in every run, and a frame took 7.0 milliseconds on average in one and 7.7 in the other. The table has the faster run. The jobs' goals are for the threads' time, which is longer when the Mac is slower: `AirStep` was over its goal in 421 and 1,867 frames, and `ClimateCellsStep` in 175 and 564. In an earlier run, where a frame took 5.8 milliseconds, they were over in 0 and 7.
-- **Other programs make the cells' steps go over.** In the two runs, `Air, climate and plants` was over its goal in 306 and 934 frames, and `Steps` in 48 and 90. In a run beside two busy programs, where a frame took 8.8 milliseconds on average, they were over in 2,132 and 369.
-- **`Eating` and `Measure`, which wait for a job, went over too:** `Eating` in 12 and 10 frames, and `Measure` in 12 and 17, and they took up to 2.9 milliseconds. A thread that waits more than 50 microseconds for the jobs' lock sleeps for a millisecond, which it did about 4,400 times in each run.
+- **`Hunting`, `Fates` and `Counting` are within their goals in every frame,** in two runs of the same 30 years, the second started 7 seconds after the first ended. In the slowest frame of 240, `Counting` usually takes 0.14 to 0.17 milliseconds, and it took up to 0.30. `Fates` usually takes 0.04 to 0.05, and took up to 0.11. `Hunting` usually takes 0.10 to 0.13, and took up to 0.27.
+- **The Mac slows as it warms.** The planet does the same work in every run. In the first run, macOS's thermal level went from 0 to 1 after a minute and a half, and to 2 twenty seconds later: a frame took 5.4 milliseconds before and 5.7 after. The second run was at level 2 from its start, and a frame took 6.0 milliseconds, on 12 watts where the first had 17. The table has the first run. The jobs' goals are for the threads' time, which is longer when the Mac is slower: `AirStep` was over its goal in 0 and 2 frames, and `ClimateCellsStep` in 1 and 1.
+- **A Mac that has worked for hours is slower still.** Half an hour before, after hours of builds and tests, two runs one after the other took 6.7 and 8.2 milliseconds a frame, the second on 5 watts. `Air, climate and plants` was over its goal in 954 and 530 frames, `Steps` in 119 and 64, `AirStep` in 3,865 and 3,310, and `ClimateCellsStep` in 861 and 525. Their thermal level wasn't read.
+- **Other programs make the cells' steps go over, and so does a warm Mac.** In the two runs, `Air, climate and plants` was over its goal in 11 and 30 frames, and `Steps` in 3 and 6. In an older run beside two busy programs, where a frame took 8.8 milliseconds on average, they were over in 2,132 and 369 frames.
+- **`Eating` and `Measure`, which wait for a job, went over too:** `Eating` in 9 and 5 frames, and `Measure` in 3 and 4, and they took up to 1.5 milliseconds. A thread that waits more than 50 microseconds for the jobs' lock sleeps for a millisecond, which it did about 2,400 times in the first run and 3,100 in the second.
 - **The state hash** isn't made without a recording or a replay. In the replays it took up to 0.8 milliseconds.
 
 ## Workers and cores
