@@ -39,6 +39,7 @@ internal static class Hud
             Ui.Indent();
             Ui.Text("{0} bullets"u8, Bullets.Query(world).Count);
             _ = Ui.Checkbox("Bullet storm"u8, ref world.Get<BulletStorm>().IsOn);
+            Ui.Tooltip("Fills the arena with 10,000 bullets"u8);
             Ui.Unindent();
         }
 

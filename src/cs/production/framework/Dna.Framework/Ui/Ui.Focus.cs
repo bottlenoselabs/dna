@@ -231,6 +231,10 @@ public static partial class Ui
             ScrollTo(ref state.Windows[state.WindowIndex], rectangle);
         }
 
+        ref var item = ref GetLayout(ref state).LastItem;
+        item.Rectangle = rectangle;
+        item.Id = id;
+        item.IsFocused = isFocused;
         return isKeyPressed;
     }
 

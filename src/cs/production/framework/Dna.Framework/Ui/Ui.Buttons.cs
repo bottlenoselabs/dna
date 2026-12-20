@@ -133,6 +133,7 @@ public static partial class Ui
                 text,
                 isHovered,
                 isFocused);
+            GetLayout(ref State).LastItem.HasTooltip = true;
         }
         else
         {

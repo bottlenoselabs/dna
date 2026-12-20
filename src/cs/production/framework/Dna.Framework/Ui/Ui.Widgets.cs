@@ -464,6 +464,7 @@ public static partial class Ui
         layout.IsSameLine = false;
         layout.IsInForm = false;
         layout.IsRowFull = false;
+        layout.LastItem = default;
     }
 
     private static Vector2 EndLayout()
@@ -518,6 +519,9 @@ public static partial class Ui
         layout.ContentMax = Vector2.Max(layout.ContentMax, position + size);
         layout.IsSameLine = false;
         layout.IsRowFull = false;
+        layout.LastItem = default;
+        layout.LastItem.Rectangle = item;
+        layout.LastItem.IsPlaced = true;
         return true;
     }
 }

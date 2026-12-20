@@ -15,6 +15,37 @@ public static partial class Ui
     private const float TooltipTextTop = UiSizes.BorderWidth + TooltipPaddingY + ((UiTextStyles.LabelLineHeight - UiTextStyles.LabelHeight) / 2);
     private const float TooltipHeight = (UiSizes.BorderWidth * 2) + (TooltipPaddingY * 2) + UiTextStyles.LabelLineHeight;
 
+    public static void Tooltip(ReadOnlySpan<byte> text)
+    {
+        ref var state = ref State;
+        ref var item = ref GetLayout(ref state).LastItem;
+        if (state.WindowIndex < 0 || !item.IsPlaced)
+        {
+            Checks.Fail("Ui.Tooltip goes after the widget that it's for, in the same window or list."u8);
+            return;
+        }
+
+        if (item.HasTooltip)
+        {
+            Checks.Fail("Ui.Tooltip was called after a widget that has a tooltip already: an icon-only button shows its name."u8);
+            return;
+        }
+
+        item.HasTooltip = true;
+        if (text.IsEmpty)
+        {
+            return;
+        }
+
+        var id = item.Id == 0 ? GetId(text) : item.Id;
+        ShowTooltip(
+            id,
+            item.Rectangle,
+            text,
+            IsHovered(item.Rectangle),
+            item.IsFocused);
+    }
+
     private static void ShowTooltip(
         uint id,
         in UiRectangle anchor,
@@ -23,7 +54,8 @@ public static partial class Ui
         bool isFocused)
     {
         var isRested = isHovered && IsMouseRested(id);
-        if (isRested || (isFocused && !IsMouseOnAnother(id)))
+        var isListOpen = State.OpenPopupId != 0;
+        if (isRested || (isFocused && !isListOpen && !IsMouseOnAnother(id)))
         {
             AddTooltip(anchor, text);
         }
