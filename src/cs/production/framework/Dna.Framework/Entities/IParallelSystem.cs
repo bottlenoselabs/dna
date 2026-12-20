@@ -8,6 +8,8 @@ public interface IParallelSystem
 {
     static virtual TimeSpan Budget => default;
 
+    static virtual int ProgressesPerRun => 1;
+
     void Run(
         in EntityTable table,
         int start,

@@ -6,8 +6,6 @@ namespace bottlenoselabs.Dna.Framework;
 internal readonly struct ParallelSystemBatch<T> : IEntityJob
     where T : unmanaged, IParallelSystem
 {
-    public static TimeSpan Budget => T.Budget;
-
     public T System { get; init; }
 
     public void Execute(

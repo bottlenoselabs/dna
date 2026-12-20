@@ -13,6 +13,8 @@ internal readonly struct WindPlace
 
     public float CosineOfLatitude { get; init; }
 
+    public int Band { get; init; }
+
     public Vector3 TowardLeft { get; init; }
 
     public Vector3 TowardRight { get; init; }
@@ -39,6 +41,7 @@ internal readonly struct WindPlace
             North = Vector3.Cross(center, east),
             Latitude = latitude,
             CosineOfLatitude = Maths.Cos(latitude),
+            Band = Math.Clamp((int)(((latitude / MathF.PI) + 0.5f) * Air.LatitudeBandCount), 0, Air.LatitudeBandCount - 1),
             TowardLeft = GetToward(center, centers[neighbors.Left]),
             TowardRight = GetToward(center, centers[neighbors.Right]),
             TowardBelow = GetToward(center, centers[neighbors.Below]),

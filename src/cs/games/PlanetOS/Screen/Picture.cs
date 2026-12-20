@@ -49,8 +49,8 @@ internal struct Picture
         var heap = heapResult.Value;
         WriteTiles(heap.GetSpan<Tile>(TilesOffset, Grid.CellCount));
         ref readonly var cells = ref world.Get<Cells>();
-        cells.Heights.AsSpan().CopyTo(heap.GetSpan<float>(HeightsOffset, Grid.CellCount));
-        cells.Neighbors.AsSpan().CopyTo(heap.GetSpan<Neighbors>(NeighborsOffset, Grid.CellCount));
+        WriteHeights(cells.Ground, heap.GetSpan<float>(HeightsOffset, Grid.CellCount));
+        cells.Neighbors.CopyTo(heap.GetSpan<Neighbors>(NeighborsOffset, Grid.CellCount));
         var shader = GpuShader.ReadFromFile("Shaders/Planet.shader"u8);
 
         var pipelineOptions = new GpuRenderPipelineOptions
@@ -169,25 +169,25 @@ internal struct Picture
         var grazersOffset = windsOffset + WindsSize;
         var isCloudsDrawn = view.AreCloudsShown && !view.IsTemperatureShown;
         _drawCount++;
-        ref readonly var climate = ref world.Get<Climate>();
-        ref readonly var air = ref world.Get<Air>();
-        climate.Ice.CopyTo(_heap.GetSpan<float>(iceOffset, Grid.CellCount));
-        climate.IceOfDay.CopyTo(_heap.GetSpan<float>(iceOfDayOffset, Grid.CellCount));
-        world.Get<Plants>().Cover.AsSpan().CopyTo(_heap.GetSpan<float>(plantsOffset, Grid.CellCount));
+        ref readonly var cells = ref world.Get<Cells>();
+        var table = cells.Table;
+        table.GetSpan<Ice>().CopyTo(_heap.GetSpan<Ice>(iceOffset, Grid.CellCount));
+        table.GetSpan<IceOfDay>().CopyTo(_heap.GetSpan<IceOfDay>(iceOfDayOffset, Grid.CellCount));
+        table.GetSpan<PlantCover>().CopyTo(_heap.GetSpan<PlantCover>(plantsOffset, Grid.CellCount));
         if (view.IsTemperatureShown)
         {
-            WriteTemperatures(climate, _heap.GetSpan<float>(temperaturesOffset, Grid.CellCount));
+            WriteTemperatures(cells, _heap.GetSpan<float>(temperaturesOffset, Grid.CellCount));
         }
 
         if (isCloudsDrawn)
         {
-            air.CloudCover.CopyTo(_heap.GetSpan<float>(cloudsOffset, Grid.CellCount));
-            air.CloudsOfDay.CopyTo(_heap.GetSpan<float>(cloudsOfDayOffset, Grid.CellCount));
+            table.GetSpan<CloudCover>().CopyTo(_heap.GetSpan<CloudCover>(cloudsOffset, Grid.CellCount));
+            table.GetSpan<CloudsOfDay>().CopyTo(_heap.GetSpan<CloudsOfDay>(cloudsOfDayOffset, Grid.CellCount));
         }
 
         if (isCloudsDrawn || view.IsWindShown)
         {
-            WriteWinds(air.Winds, _heap.GetSpan<Vector4>(windsOffset, Grid.CellCount));
+            WriteWinds(table.GetSpan<AirMotion>(), _heap.GetSpan<Vector4>(windsOffset, Grid.CellCount));
         }
 
         var firstHungryGrazer = 0;
@@ -245,19 +245,29 @@ internal struct Picture
         commands.EndRenderPass();
     }
 
-    private static void WriteTemperatures(in Climate climate, Span<float> temperatures)
+    private static void WriteHeights(ReadOnlySpan<Ground> ground, Span<float> heights)
     {
-        for (var cell = 0; cell < temperatures.Length; cell++)
+        for (var cell = 0; cell < ground.Length; cell++)
         {
-            temperatures[cell] = climate.GetTemperature(cell);
+            heights[cell] = ground[cell].Height;
         }
     }
 
-    private static void WriteWinds(ReadOnlySpan<Vector3> winds, Span<Vector4> radiansPerDay)
+    private static void WriteTemperatures(in Cells cells, Span<float> temperatures)
     {
-        for (var cell = 0; cell < winds.Length; cell++)
+        ReadOnlySpan<Ground> ground = cells.Ground;
+        ReadOnlySpan<SeaLevelTemperature> seaLevelTemperatures = cells.Table.GetSpan<SeaLevelTemperature>();
+        for (var cell = 0; cell < temperatures.Length; cell++)
         {
-            radiansPerDay[cell] = new Vector4(Wind.GetRadiansPerDay(winds[cell]), 0);
+            temperatures[cell] = Climate.GetTemperature(seaLevelTemperatures[cell].Value, ground[cell].Height);
+        }
+    }
+
+    private static void WriteWinds(ReadOnlySpan<AirMotion> motions, Span<Vector4> radiansPerDay)
+    {
+        for (var cell = 0; cell < motions.Length; cell++)
+        {
+            radiansPerDay[cell] = new Vector4(Wind.GetRadiansPerDay(motions[cell].WindVelocity), 0);
         }
     }
 

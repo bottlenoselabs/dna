@@ -373,6 +373,26 @@ public sealed class ProfilerTests : IDisposable
         Assert.Empty(LogMessages.Messages);
     }
 
+    [Fact]
+    public void ASystemThatDidNotRunIsNotTimed()
+    {
+        var world = World.Create("Systems"u8);
+        world.Set(default(TestRecord));
+        world.AddSystem(new RecordingSystem { Number = 1 });
+        world.AddSystem(default(YearlySystem), SystemPhase.OnStore);
+        Start();
+        for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
+        {
+            world.Progress();
+            Profiler.MarkFrame();
+        }
+
+        var blocks = ListBlocks();
+        world.Destroy();
+
+        Assert.Equal(["Frame x1", "  Systems x1", "    OnUpdate x1", "      RecordingSystem x1"], blocks);
+    }
+
     private static void Start()
     {
         Profiler.Start();

@@ -5,7 +5,9 @@ namespace bottlenoselabs.Dna.Games.PlanetOS;
 
 internal readonly struct Eating : ISystem
 {
-    public static TimeSpan Budget => TimeSpan.FromMilliseconds(0.4);
+    public static TimeSpan Budget => TimeSpan.FromMilliseconds(0.1);
+
+    public static int ProgressesPerRun => Climate.StepsPerDay;
 
     private readonly EntityQuery _places;
 
@@ -16,34 +18,22 @@ internal readonly struct Eating : ISystem
 
     public void Run(World world)
     {
-        ref readonly var grazing = ref world.Get<Grazing>();
-        CountInCells(grazing.Counts);
-        ref readonly var plants = ref world.Get<Plants>();
-        var grazingStep = new GrazingStep
+        var grazing = world.Get<Cells>().Table.GetSpan<Grazing>();
+        foreach (ref var grazingOfCell in grazing)
         {
-            Counts = grazing.Counts,
-            Shares = world.Get<Cells>().Shares,
-            PlantCarbon = plants.Carbon,
-            PlantCover = plants.Cover,
-            FoodOfEach = grazing.FoodOfEach
-        };
-        Jobs.ScheduleBatches(grazingStep, Grid.CellCount, Climate.CellsPerBatch).Wait();
-    }
+            grazingOfCell.Count = 0;
+        }
 
-    public void Destroy()
-    {
-    }
-
-    private readonly void CountInCells(ArrayFixed<int> countsOfCells)
-    {
-        var counts = countsOfCells.AsSpan();
-        counts.Clear();
         foreach (var table in _places)
         {
             foreach (ref readonly var place in table.GetSpan<Place>())
             {
-                counts[place.Cell]++;
+                grazing[place.Cell].Count++;
             }
         }
+    }
+
+    public void Destroy()
+    {
     }
 }

@@ -8,6 +8,7 @@ internal struct SystemState
     public MemoryBlock Data;
     public SystemPhase Phase;
     public TimeSpan Budget;
+    public int ProgressesPerRun;
     public delegate*<nint, World, void> Run;
     public delegate*<nint, void> Destroy;
     public EntityTypeFunctions Describer;

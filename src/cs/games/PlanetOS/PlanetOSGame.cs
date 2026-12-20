@@ -86,15 +86,17 @@ internal struct PlanetOSGame : IGame
             cloudDrift.Update(clock, frame.ElapsedTime);
 
             Profiler.Begin("State hash"u8, TimeSpan.FromMilliseconds(1));
-            ref readonly var plants = ref world.Get<Plants>();
+            var cells = world.Get<Cells>().Table;
             ref readonly var grazers = ref world.Get<GrazerTotals>();
-            ReadOnlySpan<float> plantCover = plants.Cover.AsSpan();
-            ReadOnlySpan<int> plantCarbon = plants.Carbon.AsSpan();
+            ReadOnlySpan<Ice> ice = cells.GetSpan<Ice>();
+            ReadOnlySpan<PlantCover> plantCover = cells.GetSpan<PlantCover>();
+            ReadOnlySpan<PlantCarbon> plantCarbon = cells.GetSpan<PlantCarbon>();
+            ReadOnlySpan<CloudCover> cloudCover = cells.GetSpan<CloudCover>();
             frame.AddToStateHash(clock.StepCount);
-            frame.AddToStateHash(world.Get<Climate>().Ice);
+            frame.AddToStateHash(ice);
             frame.AddToStateHash(plantCover);
             frame.AddToStateHash(plantCarbon);
-            frame.AddToStateHash(world.Get<Air>().CloudCover);
+            frame.AddToStateHash(cloudCover);
             frame.AddToStateHash(grazers.Count);
             frame.AddToStateHash(grazers.HerdCount);
             frame.AddToStateHash(world.Get<HunterTotals>().Count);

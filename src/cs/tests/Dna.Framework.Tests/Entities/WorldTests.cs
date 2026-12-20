@@ -559,6 +559,31 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
+    public void ASystemRunsOnceInItsProgressesPerRun()
+    {
+        _world.Set(default(TestRecord));
+        _world.AddSystem(default(ThirdProgressSystem));
+        var runs = new int[7];
+
+        for (var progress = 0; progress < runs.Length; progress++)
+        {
+            _world.Progress();
+            runs[progress] = _world.Get<TestRecord>().Runs;
+        }
+
+        Assert.Equal([0, 0, 1, 1, 1, 2, 2], runs);
+    }
+
+    [Fact]
+    public void ASystemThatRunsInFewerThanOneProgressIsAProblem()
+    {
+        _world.AddSystem(default(UnrunnableSystem));
+
+        Assert.Equal(0, _world.SystemCount);
+        Assert.Contains(LogMessages.Messages, static message => message.Contains("fewer than one progress", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void ChangesWhileASystemRunsAreMadeAfterIt()
     {
         _world.Set(default(TestRecord));

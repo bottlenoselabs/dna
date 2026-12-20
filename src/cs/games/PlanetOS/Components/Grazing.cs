@@ -3,25 +3,8 @@
 
 namespace bottlenoselabs.Dna.Games.PlanetOS;
 
-[AllowCopy]
-internal readonly struct Grazing
+internal struct Grazing
 {
-    public ArrayFixed<int> Counts { get; private init; }
-
-    public ArrayFixed<int> FoodOfEach { get; private init; }
-
-    public static Grazing Create()
-    {
-        return new Grazing
-        {
-            Counts = Grazers.CreateCellNumbers(),
-            FoodOfEach = Grazers.CreateCellNumbers()
-        };
-    }
-
-    public void Destroy()
-    {
-        FoodOfEach.Destroy();
-        Counts.Destroy();
-    }
+    public int Count;
+    public int FoodOfEach;
 }

@@ -143,17 +143,16 @@ foreach (var table in grazers)
 
 ## Singletons
 
-A singleton is data that a world has once, such as planetOS's cells, which every grazer reads. No query finds it, and entities can still have the same component:
+A singleton is data that a world has once, such as planetOS's climate, which every cell reads. No query finds it, and entities can still have the same component:
 
 ```csharp
-var cells = Cells.Create(seed);
-world.Set(cells);
+world.Set(Climate.Create());
 
-ref readonly var found = ref world.Get<Cells>();
+ref var climate = ref world.Get<Climate>();
 ```
 
 - **`world.Set`, `Get`, `Has` and `Remove`** work on the world's value as an entity's do on its component. Asking for one that wasn't set is a failed check.
-- **What a singleton made is the game's to destroy,** before it destroys the world. The world frees the singleton's value, not the arrays that the value has, such as the cells' heights.
+- **What a singleton made is the game's to destroy,** before it destroys the world. The world frees the singleton's value, not the arrays that the value has, such as the air's temperatures of each latitude.
 
 A [job on entities](#jobs-on-entities) reads a singleton with `table.GetSingleton`, which gives a `ref readonly`.
 
@@ -173,15 +172,10 @@ internal readonly struct GrazingStep : IEntityJob
     {
         ReadOnlySpan<Place> places = table.GetSpan<Place>();
         var grazers = table.GetSpan<Grazer>();
-        ReadOnlySpan<float> heights = table.GetSingleton<Cells>().Heights.AsSpan();
         ReadOnlySpan<int> foodOfEach = FoodOfEach.AsSpan();
         for (var row = start; row < end; row++)
         {
-            var cell = places[row].Cell;
-            if (heights[cell] > 0)
-            {
-                grazers[row].Carbon += foodOfEach[cell];
-            }
+            grazers[row].Carbon += foodOfEach[places[row].Cell];
         }
     }
 }
@@ -246,6 +240,7 @@ world.Progress();
 
 - **`world.AddSystem`** copies the system into the world, in a phase: `OnLoad`, `PostLoad`, `PreUpdate`, `OnUpdate`, the default, `OnValidate`, `PostUpdate`, `PreStore` or `OnStore`. Adding one while the world's systems run is a failed check.
 - **`world.Progress`** runs the systems once, in the order of their phases, and those in the same phase in the order they were added. The game calls it when it wants them to run, such as once a frame.
+- **A system that runs less often** says in how many progresses it runs once, as it says its budget. planetOS's world progresses once a step, and its animals' systems run once a day, with `public static int ProgressesPerRun => Climate.StepsPerDay;`.
 - **The system's fields** stay between runs. Its `Destroy` frees what it made, and the world calls it when it's destroyed.
 - **The [profiler](15-profiler.md)** times the world, each phase and each system, as blocks with their names.
 - **The game's input to its systems,** such as the time, goes in [singletons](#singletons), which the game sets before it calls `Progress`. Their output does too, which the game reads after it.
@@ -262,10 +257,10 @@ internal readonly struct GrazersStep : IParallelSystem
     {
         var grazers = table.GetSpan<Grazer>();
         ReadOnlySpan<Place> places = table.GetSpan<Place>();
-        ReadOnlySpan<int> foodOfEach = table.GetSingleton<Grazing>().FoodOfEach.AsSpan();
+        ReadOnlySpan<Grazing> grazing = table.GetSingleton<Cells>().Table.GetSpan<Grazing>();
         for (var row = start; row < end; row++)
         {
-            grazers[row].Carbon += foodOfEach[places[row].Cell];
+            grazers[row].Carbon += grazing[places[row].Cell].FoodOfEach;
         }
     }
 }
@@ -276,7 +271,7 @@ world.AddSystem(default(GrazersStep), world.Query<Place, Grazer>().With<ChildOf>
 ```
 
 - **The world splits each table of the query into batches of rows,** runs them on the [workers](11-jobs.md#workers), and waits for them before the next system. A system's `Run` gets one batch: the rows from `start` up to `end`.
-- **Each row is written only by its own batch.** It can read any row and the singletons, which it gets with `table.GetSingleton`.
+- **Each row is written only by its own batch.** It can read any row, the singletons, which it gets with `table.GetSingleton`, and the rows of other tables.
 - **It has no memory of its own between runs,** and no `Destroy`. What it keeps goes in components and singletons.
 - **Its changes to entities follow the rules below,** and the world makes them in the order of the tables and rows, however they were split, so a game does the same on every computer.
 
