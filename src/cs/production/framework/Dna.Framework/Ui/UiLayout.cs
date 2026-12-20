@@ -14,5 +14,8 @@ internal struct UiLayout
     public float PreviousItemRight;
     public float LineTop;
     public float LineBottom;
+    public float FormLabelWidth;
     public bool IsSameLine;
+    public bool IsInForm;
+    public bool IsRowFull;
 }
