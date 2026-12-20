@@ -85,6 +85,80 @@ public sealed class UiButtonTests : IDisposable
         Assert.Empty(LogMessages.Messages);
     }
 
+    [Theory]
+    [InlineData(UiButtonKind.Default, UiButtonKind.Default)]
+    [InlineData(UiButtonKind.Primary, UiButtonKind.Default)]
+    [InlineData(UiButtonKind.Ghost, UiButtonKind.Ghost)]
+    [InlineData(UiButtonKind.Danger, UiButtonKind.Danger)]
+    public void ADisabledButtonIsDimmedAndUnlitUnderTheMouse(UiButtonKind kind, UiButtonKind drawnKind)
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        Move(OnTheButton);
+        _ = ShowDisabledButton(kind);
+        _ = ShowDisabledButton(kind);
+        var button = DrawAndRead();
+
+        var fill = GetFill(drawnKind, false);
+        ShowWhatAButtonDraws(fill, GetBorder(drawnKind, fill), UiColors.TextMuted);
+        var expected = DrawAndRead();
+
+        Assert.Equal(expected, button);
+    }
+
+    [Fact]
+    public void ADisabledButtonIsntClicked()
+    {
+        InitializeOrSkip();
+        _ = ShowDisabledButton(UiButtonKind.Default);
+        _ = ShowDisabledButton(UiButtonKind.Default);
+
+        Click(OnTheButton);
+
+        Assert.False(ShowDisabledButton(UiButtonKind.Default));
+        Assert.False(ShowDisabledButton(UiButtonKind.Default));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ADisabledToggleButtonIsDimmedAndAClickDoesntChangeIt(bool isOn)
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        _isOn = isOn;
+        Move(OnTheButton);
+        _ = ShowDisabledToggleButton();
+        _ = ShowDisabledToggleButton();
+        var button = DrawAndRead();
+        var fill = isOn ? UiColors.ToggleOn : UiColors.BackgroundRaised;
+        var border = isOn ? UiColors.ToggleOn : UiColors.BorderStrong;
+        var content = isOn ? UiColors.BorderStrong : UiColors.TextMuted;
+        ShowWhatAButtonDraws(fill, border, content);
+        var expected = DrawAndRead();
+
+        Click(OnTheButton);
+
+        Assert.Equal(expected, button);
+        Assert.False(ShowDisabledToggleButton());
+        Assert.Equal(isOn, _isOn);
+    }
+
+    [Fact]
+    public void TabSkipsADisabledButton()
+    {
+        InitializeOrSkip();
+        _ = ShowDisabledThenEnabledButton();
+        Assert.True(Down(Key.Tab));
+        _ = ShowDisabledThenEnabledButton();
+        Assert.True(Down(Key.Tab));
+        _ = ShowDisabledThenEnabledButton();
+
+        Assert.True(Down(Key.Enter));
+
+        Assert.True(ShowDisabledThenEnabledButton());
+    }
+
     [Fact]
     public void AButtonThatIsHeldStaysLitWhenTheMouseLeavesIt()
     {
@@ -469,7 +543,7 @@ public sealed class UiButtonTests : IDisposable
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
-        _ = Ui.Button("Go"u8, UiButtonKind.Primary);
+        _ = Ui.Button("Go"u8, new UiButtonOptions { Kind = UiButtonKind.Primary });
         Ui.SameLine();
         _ = Ui.Button("Step Forward"u8, UiIcon.Step);
         Ui.SameLine();
@@ -588,7 +662,43 @@ public sealed class UiButtonTests : IDisposable
     {
         UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
-        var isPressed = Ui.Button("Go"u8, kind);
+        var isPressed = Ui.Button("Go"u8, new UiButtonOptions { Kind = kind });
+        Ui.EndWindow();
+        return isPressed;
+    }
+
+    private static bool ShowDisabledButton(UiButtonKind kind)
+    {
+        UiTestFrame.Begin(Size, Size, 1);
+        Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
+        var options = new UiButtonOptions
+        {
+            Kind = kind,
+            IsDisabled = true
+        };
+        var isPressed = Ui.Button("Go"u8, options);
+        Ui.EndWindow();
+        return isPressed;
+    }
+
+    private bool ShowDisabledToggleButton()
+    {
+        UiTestFrame.Begin(Size, Size, 1);
+        Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
+        var isChanged = Ui.ToggleButton(
+            "Go"u8,
+            ref _isOn,
+            new UiButtonOptions { IsDisabled = true });
+        Ui.EndWindow();
+        return isChanged;
+    }
+
+    private static bool ShowDisabledThenEnabledButton()
+    {
+        UiTestFrame.Begin(Size, Size, 1);
+        Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
+        _ = Ui.Button("Go"u8, new UiButtonOptions { IsDisabled = true });
+        var isPressed = Ui.Button("Step Forward"u8, UiIcon.Step);
         Ui.EndWindow();
         return isPressed;
     }
@@ -608,7 +718,7 @@ public sealed class UiButtonTests : IDisposable
         var isPressed = Ui.Button(
             "Step Forward"u8,
             UiIcon.Step,
-            kind);
+            new UiButtonOptions { Kind = kind });
         Ui.EndWindow();
         return isPressed;
     }
@@ -653,7 +763,7 @@ public sealed class UiButtonTests : IDisposable
     {
         UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
-        _ = Ui.WideButton("Add component"u8, UiButtonKind.Primary);
+        _ = Ui.WideButton("Add component"u8, new UiButtonOptions { Kind = UiButtonKind.Primary });
         Ui.EndWindow();
     }
 
@@ -791,11 +901,11 @@ public sealed class UiButtonTests : IDisposable
             "Pause"u8,
             ref _isOn,
             UiIcon.Pause);
-        _ = Ui.Button("Build"u8, UiButtonKind.Primary);
+        _ = Ui.Button("Build"u8, new UiButtonOptions { Kind = UiButtonKind.Primary });
         Ui.SameLine();
-        _ = Ui.Button("Cancel"u8, UiButtonKind.Ghost);
+        _ = Ui.Button("Cancel"u8, new UiButtonOptions { Kind = UiButtonKind.Ghost });
         Ui.SameLine();
-        _ = Ui.Button("Delete"u8, UiButtonKind.Danger);
+        _ = Ui.Button("Delete"u8, new UiButtonOptions { Kind = UiButtonKind.Danger });
         _ = Ui.ToggleButton("Grid"u8, ref _isOn);
         _ = Ui.WideButton("Add component"u8);
         Ui.EndWindow();

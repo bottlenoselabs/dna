@@ -292,13 +292,21 @@ public partial struct EditorPlugin
         }
 
         firstEntity = Math.Clamp(firstEntity, 0, Math.Max(count - 1, 0) / EntitiesPerPage * EntitiesPerPage);
-        if (Ui.Button("Previous Page"u8, UiIcon.ChevronLeft))
+        var previousOptions = new UiButtonOptions { IsDisabled = firstEntity == 0 };
+        if (Ui.Button(
+            "Previous Page"u8,
+            UiIcon.ChevronLeft,
+            previousOptions))
         {
             firstEntity = Math.Max(firstEntity - EntitiesPerPage, 0);
         }
 
         Ui.SameLine();
-        if (Ui.Button("Next Page"u8, UiIcon.ChevronRight) && firstEntity + EntitiesPerPage < count)
+        var nextOptions = new UiButtonOptions { IsDisabled = firstEntity + EntitiesPerPage >= count };
+        if (Ui.Button(
+            "Next Page"u8,
+            UiIcon.ChevronRight,
+            nextOptions))
         {
             firstEntity += EntitiesPerPage;
         }
