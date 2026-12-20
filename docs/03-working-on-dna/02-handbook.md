@@ -195,7 +195,11 @@ How people and AI tools work on DNA.
 
 - **WORK-2. The docs change with the code,** in the same pull request. Most pull requests change none (DOCS-5).
 
-- **WORK-3. Follow the [pull request template](../../.github/pull_request_template.md),** because `gh` skips it. Tick only what you checked, leave the last box for the person, and say how you tested it, with what you saw. Open questions go to the person, not in the description.
+- **WORK-3. Follow the [pull request template](../../.github/pull_request_template.md),** because `gh` skips it.
+  - Tick only what you checked, and leave the last box for the person.
+  - Say how you tested it, with what you saw.
+  - A change to the Ui or to what's drawn has pictures: the problem from `main`, and the solution from the branch, replaying the same recording. `gh pr create --attach` uploads them.
+  - Open questions go to the person, not in the description.
 
 - **WORK-4. Commits name only the person, with their noreply email, and are signed.** No AI attribution, such as `Co-Authored-By`. You're responsible for what you submit, as [How we use AI](01-how-we-use-ai.md) says.
 
