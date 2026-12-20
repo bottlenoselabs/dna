@@ -24,18 +24,10 @@ internal static class Budgets
         SetBudget("State hash"u8, 1);
         SetBudget("Ui"u8, 1);
         SetBudget("Picture"u8, 1);
-        SetJobBudget("AirStep"u8, 40);
-        SetJobBudget("ClimateCellsStep"u8, 25);
-        SetJobBudget("PlantsStep"u8, 4);
     }
 
     private static void SetBudget(ReadOnlySpan<byte> name, double milliseconds)
     {
         Profiler.SetBudget(name, TimeSpan.FromMilliseconds(milliseconds));
-    }
-
-    private static void SetJobBudget(ReadOnlySpan<byte> name, double milliseconds)
-    {
-        Profiler.SetJobBudget(name, TimeSpan.FromMilliseconds(milliseconds));
     }
 }

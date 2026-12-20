@@ -5,6 +5,8 @@ namespace bottlenoselabs.Dna.Games.PlanetOS;
 
 internal readonly struct PlantsStep : IJobBatch
 {
+    public static TimeSpan Budget => TimeSpan.FromMilliseconds(4);
+
     public float CoverThatCarbonDioxideAllows { get; init; }
 
     public ArrayFixed<float> Heights { get; init; }

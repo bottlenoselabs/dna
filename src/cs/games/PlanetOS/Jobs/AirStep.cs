@@ -5,6 +5,8 @@ namespace bottlenoselabs.Dna.Games.PlanetOS;
 
 internal readonly struct AirStep : IJobBatch
 {
+    public static TimeSpan Budget => TimeSpan.FromMilliseconds(40);
+
     public ArrayFixed<float> Heights { get; init; }
 
     public ArrayFixed<float> SeaLevelTemperatures { get; init; }

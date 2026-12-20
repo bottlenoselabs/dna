@@ -679,6 +679,7 @@ internal struct WorldState
             var tableJob = Jobs.ScheduleBatches(
                 batch,
                 JobTypeName<TJob>.Value,
+                TJob.Budget,
                 count,
                 batchSize,
                 after);

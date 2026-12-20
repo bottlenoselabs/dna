@@ -5,6 +5,8 @@ namespace bottlenoselabs.Dna.Games.PlanetOS;
 
 internal readonly struct ClimateCellsStep : IJobBatch
 {
+    public static TimeSpan Budget => TimeSpan.FromMilliseconds(25);
+
     public Vector3 SunDirection { get; init; }
 
     public float FractionLetThroughByCarbonDioxide { get; init; }
