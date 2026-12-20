@@ -21,6 +21,8 @@ public static partial class Ui
     private const float SliderThumbSize = 12;
     private const float SliderThumbTop = (UiSizes.RowHeight - SliderThumbSize) / 2;
     private const float SliderValueWidth = 40;
+    private const float SliderStepsInItsRange = 100;
+    private const float SliderStepsWithShift = 10;
     private const float SeparatorHeight = 16;
     private const float SeparatorLineTop = SeparatorHeight / 2;
     private const float HeaderArrowLeft = UiSizes.Space2;
@@ -213,12 +215,14 @@ public static partial class Ui
             out _,
             out _);
         isClicked |= Focus(id, item, out var isFocused);
-        if (isClicked)
+        var isOpen = IsOpen(id);
+        var isOpenedOrClosedWithArrows = state.Keys.Id == id && (isOpen ? state.Keys.Arrows.X < 0 : state.Keys.Arrows.X > 0);
+        if (isClicked || isOpenedOrClosedWithArrows)
         {
-            SetOpen(id, !IsOpen(id));
+            SetOpen(id, !isOpen);
+            isOpen = IsOpen(id);
         }
 
-        var isOpen = IsOpen(id);
         var arrow = new UiRectangle
         {
             Position = item.Position + new Vector2(HeaderArrowLeft, HeaderArrowTop),
@@ -295,22 +299,35 @@ public static partial class Ui
             Position = item.Position,
             Size = new Vector2(SliderWidth, UiSizes.RowHeight)
         };
+        var id = GetId(label);
         _ = Press(
-            GetId(label),
+            id,
             track,
             out _,
             out var isHeld);
+        _ = Focus(id, item, out var isFocused);
         var range = maximum - minimum;
         var thumbTravel = SliderWidth - SliderThumbSize;
-        var isChanged = false;
+        var newValue = value;
         if (isHeld && range > 0)
         {
             var grabbed = (state.MousePosition.X - track.Position.X - (SliderThumbSize / 2)) / thumbTravel;
-            var newValue = minimum + (Math.Clamp(grabbed, 0, 1) * range);
-            newValue = isWhole ? MathF.Round(newValue) : newValue;
-            isChanged = newValue != value;
-            value = newValue;
+            newValue = minimum + (Math.Clamp(grabbed, 0, 1) * range);
         }
+        else if (state.Keys.Id == id && range > 0)
+        {
+            var step = isWhole ? 1 : range / SliderStepsInItsRange;
+            newValue = MoveWithKeys(
+                state.Keys,
+                value,
+                step,
+                minimum,
+                maximum);
+        }
+
+        newValue = isWhole ? MathF.Round(newValue) : newValue;
+        var isChanged = newValue != value;
+        value = newValue;
 
         var fraction = range > 0 ? Math.Clamp((value - minimum) / range, 0, 1) : 0;
         var thumbLeft = fraction * thumbTravel;
@@ -335,6 +352,11 @@ public static partial class Ui
             SliderThumbSize / 2,
             UiColors.Text,
             UiColors.BackgroundViewport);
+        if (isFocused)
+        {
+            AddFocusOutline(thumb, SliderThumbSize / 2, ThumbFocusOffset);
+        }
+
         state.Text.Clear();
         _ = isWhole ? state.Text.AppendFormat("{0}"u8, (int)MathF.Round(value)) : state.Text.AppendFormat("{0:F2}"u8, value);
         var valueText = state.Text.AsUtf8();
@@ -346,6 +368,27 @@ public static partial class Ui
             UiColors.TextMuted);
         AddText(item.Position + new Vector2(labelLeft, RowTextTop), text, UiColors.Text);
         return isChanged;
+    }
+
+    private static float MoveWithKeys(
+        in UiKeys keys,
+        float value,
+        float step,
+        float minimum,
+        float maximum)
+    {
+        if (keys.IsEndPressed)
+        {
+            return maximum;
+        }
+
+        if (keys.IsHomePressed)
+        {
+            return minimum;
+        }
+
+        var steps = keys.Arrows.X * (keys.IsShiftDown ? SliderStepsWithShift : 1);
+        return Math.Clamp(value + (steps * step), minimum, maximum);
     }
 
     internal static bool IsOpen(uint id)

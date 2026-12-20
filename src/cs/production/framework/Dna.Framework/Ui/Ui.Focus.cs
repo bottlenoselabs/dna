@@ -7,6 +7,7 @@ public static partial class Ui
 {
     private const float ControlFocusOffset = 1;
     private const float RowFocusOffset = -2;
+    private const float ThumbFocusOffset = 2;
 
     public static Key FocusKey
     {
@@ -19,15 +20,11 @@ public static partial class Ui
         ref var state = ref State;
         state.FocusKey = Key.Tab;
         state.FocusedId = 0;
-        state.FirstFocusableId = 0;
-        state.LastFocusableId = 0;
-        state.BeforeFocusedId = 0;
-        state.AfterFocusedId = 0;
-        state.IsFocusedShown = false;
+        state.Focusable = default;
         state.IsFocusMovedSoon = false;
         state.IsFocusMoved = false;
-        state.KeyPressedIdSoon = 0;
-        state.KeyPressedId = 0;
+        state.KeysSoon = default;
+        state.Keys = default;
         state.IsLeftShiftDown = false;
         state.IsRightShiftDown = false;
     }
@@ -38,13 +35,10 @@ public static partial class Ui
         EndFocusThatWasntShown(ref state);
         state.IsFocusMoved = state.IsFocusMovedSoon;
         state.IsFocusMovedSoon = false;
-        state.KeyPressedId = state.KeyPressedIdSoon;
-        state.KeyPressedIdSoon = 0;
-        state.FirstFocusableId = 0;
-        state.LastFocusableId = 0;
-        state.BeforeFocusedId = 0;
-        state.AfterFocusedId = 0;
-        state.IsFocusedShown = false;
+        state.Keys = state.KeysSoon;
+        state.KeysSoon = default;
+        state.Focusable = default;
+        state.IsHighlightedChosen = false;
     }
 
     private static bool HandleKeyDown(
@@ -65,10 +59,10 @@ public static partial class Ui
         EndFocusThatWasntShown(ref state);
         if (state.FocusedId == 0)
         {
-            var isStarted = !isRepeat && key != Key.None && key == state.FocusKey && state.FirstFocusableId != 0;
+            var isStarted = !isRepeat && key != Key.None && key == state.FocusKey && state.Focusable.FirstId != 0;
             if (isStarted)
             {
-                MoveFocus(ref state, state.FirstFocusableId);
+                MoveFocus(ref state, state.Focusable.FirstId);
             }
 
             return isStarted;
@@ -91,9 +85,27 @@ public static partial class Ui
             case Key.Space:
                 if (!isRepeat)
                 {
-                    state.KeyPressedIdSoon = state.FocusedId;
+                    GetKeysOfFocused(ref state).IsPressed = true;
                 }
 
+                return true;
+            case Key.LeftArrow:
+                AddArrow(ref state, new Vector2(-1, 0));
+                return true;
+            case Key.RightArrow:
+                AddArrow(ref state, new Vector2(1, 0));
+                return true;
+            case Key.UpArrow:
+                AddArrow(ref state, new Vector2(0, -1));
+                return true;
+            case Key.DownArrow:
+                AddArrow(ref state, new Vector2(0, 1));
+                return true;
+            case Key.Home:
+                GetKeysOfFocused(ref state).IsHomePressed = true;
+                return true;
+            case Key.End:
+                GetKeysOfFocused(ref state).IsEndPressed = true;
                 return true;
             default:
                 return false;
@@ -115,14 +127,32 @@ public static partial class Ui
         }
     }
 
-    private static uint GetNextFocusedId(ref UiState state)
+    private static ref UiKeys GetKeysOfFocused(ref UiState state)
     {
-        if (state.IsLeftShiftDown || state.IsRightShiftDown)
+        if (state.KeysSoon.Id != state.FocusedId)
         {
-            return state.BeforeFocusedId != 0 ? state.BeforeFocusedId : state.LastFocusableId;
+            state.KeysSoon = new UiKeys { Id = state.FocusedId };
         }
 
-        return state.AfterFocusedId != 0 ? state.AfterFocusedId : state.FirstFocusableId;
+        return ref state.KeysSoon;
+    }
+
+    private static void AddArrow(ref UiState state, Vector2 direction)
+    {
+        ref var keys = ref GetKeysOfFocused(ref state);
+        keys.Arrows += direction;
+        keys.IsShiftDown = state.IsLeftShiftDown || state.IsRightShiftDown;
+    }
+
+    private static uint GetNextFocusedId(ref UiState state)
+    {
+        ref readonly var focusable = ref state.Focusable;
+        if (state.IsLeftShiftDown || state.IsRightShiftDown)
+        {
+            return focusable.BeforeId != 0 ? focusable.BeforeId : focusable.LastId;
+        }
+
+        return focusable.AfterId != 0 ? focusable.AfterId : focusable.FirstId;
     }
 
     private static void MoveFocus(ref UiState state, uint id)
@@ -133,7 +163,7 @@ public static partial class Ui
         }
 
         state.FocusedId = id;
-        state.IsFocusedShown = true;
+        state.Focusable.IsShown = true;
         state.IsFocusMovedSoon = true;
         if (state.OpenPopupId != 0)
         {
@@ -143,10 +173,50 @@ public static partial class Ui
 
     private static void EndFocusThatWasntShown(ref UiState state)
     {
-        if (!state.IsFocusedShown)
+        if (!state.Focusable.IsShown)
         {
             state.FocusedId = 0;
         }
+    }
+
+    private static void NoteNeighbor(
+        ref UiNeighbors neighbors,
+        uint id,
+        bool isTheOneTheyreAround)
+    {
+        if (neighbors.FirstId == 0)
+        {
+            neighbors.FirstId = id;
+        }
+
+        if (isTheOneTheyreAround)
+        {
+            neighbors.IsShown = true;
+            neighbors.BeforeId = neighbors.LastId;
+        }
+        else if (neighbors.IsShown && neighbors.AfterId == 0)
+        {
+            neighbors.AfterId = id;
+        }
+
+        neighbors.LastId = id;
+    }
+
+    private static bool Focus(uint id, out bool isFocused)
+    {
+        ref var state = ref State;
+        isFocused = state.FocusedId == id;
+        NoteNeighbor(
+            ref state.Focusable,
+            id,
+            isFocused);
+        if (isFocused && state.IsFocusMoved)
+        {
+            state.TopOrder++;
+            state.Windows[state.WindowIndex].Order = state.TopOrder;
+        }
+
+        return state.Keys.Id == id && state.Keys.IsPressed;
     }
 
     private static bool Focus(
@@ -155,38 +225,21 @@ public static partial class Ui
         out bool isFocused)
     {
         ref var state = ref State;
-        isFocused = state.FocusedId == id;
-        if (state.FirstFocusableId == 0)
-        {
-            state.FirstFocusableId = id;
-        }
-
-        if (isFocused)
-        {
-            state.IsFocusedShown = true;
-            state.BeforeFocusedId = state.LastFocusableId;
-        }
-        else if (state.IsFocusedShown && state.AfterFocusedId == 0)
-        {
-            state.AfterFocusedId = id;
-        }
-
-        state.LastFocusableId = id;
+        var isKeyPressed = Focus(id, out isFocused);
         if (isFocused && state.IsFocusMoved)
         {
-            ref var window = ref state.Windows[state.WindowIndex];
-            state.TopOrder++;
-            window.Order = state.TopOrder;
-            ScrollTo(ref window, rectangle);
+            ScrollTo(ref state.Windows[state.WindowIndex], rectangle);
         }
 
-        return state.KeyPressedId == id;
+        return isKeyPressed;
     }
 
     private static void ScrollTo(ref UiWindow window, in UiRectangle rectangle)
     {
-        var top = window.Position.Y + UiSizes.HeaderHeight + WindowPadding;
-        var bottom = window.Position.Y + window.Size.Y - WindowPadding;
+        var titleHeight = window.IsPopup ? 0 : UiSizes.HeaderHeight;
+        var padding = window.IsPopup ? PopupPadding : WindowPadding;
+        var top = window.Position.Y + titleHeight + padding;
+        var bottom = window.Position.Y + window.Size.Y - padding;
         var hiddenAbove = top - rectangle.Position.Y;
         var hiddenBelow = rectangle.Position.Y + rectangle.Size.Y - bottom;
         if (hiddenAbove > 0)
@@ -210,9 +263,14 @@ public static partial class Ui
             Position = rectangle.Position - new Vector2(outside),
             Size = rectangle.Size + new Vector2(outside * 2)
         };
+        AddFocusOutline(outline, UiCorners.CreateRound(radius + outside));
+    }
+
+    private static void AddFocusOutline(in UiRectangle outline, in UiCorners corners)
+    {
         var options = new UiRectangleOptions
         {
-            Corners = UiCorners.CreateRound(radius + outside),
+            Corners = corners,
             BorderWidth = UiSizes.FocusWidth,
             BorderColor = UiColors.Accent
         };

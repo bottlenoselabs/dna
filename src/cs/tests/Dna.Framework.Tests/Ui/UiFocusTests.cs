@@ -13,6 +13,7 @@ public sealed class UiFocusTests : IDisposable
     private const int ManyButtons = 6;
     private const int FirstButtonOfTheSecondWindow = 2;
     private const int LastButtonOfTheSecondWindow = 3;
+    private const int ATitle = -2;
 
     private static readonly UiWindowOptions WindowOptions = new() { Position = new Vector2(10, 10) };
     private static readonly UiWindowOptions SecondWindowOptions = new() { Position = new Vector2(10, 120) };
@@ -36,6 +37,7 @@ public sealed class UiFocusTests : IDisposable
     };
 
     private static readonly byte[][] Labels = ["A"u8.ToArray(), "B"u8.ToArray(), "C"u8.ToArray(), "D"u8.ToArray(), "E"u8.ToArray(), "F"u8.ToArray()];
+    private static readonly int[] StopsAfterTheFirstWindowsTitle = [0, 1, ATitle, 2, 3, ATitle, 0];
     private static readonly Vector2 Outside = new(200, 200);
     private static readonly Vector2 OnTheLastRowOfTheLowWindow = new(30, 80);
     private static readonly Vector2 OnTheFirstRowOfTheLowWindow = new(30, 60);
@@ -85,6 +87,10 @@ public sealed class UiFocusTests : IDisposable
     [InlineData(Key.Space)]
     [InlineData(Key.Escape)]
     [InlineData(Key.LeftShift)]
+    [InlineData(Key.LeftArrow)]
+    [InlineData(Key.DownArrow)]
+    [InlineData(Key.Home)]
+    [InlineData(Key.End)]
     [InlineData(Key.W)]
     public void AKeyIsTheGamesBeforeFocusStarts(Key key)
     {
@@ -100,7 +106,7 @@ public sealed class UiFocusTests : IDisposable
     }
 
     [Fact]
-    public void TabStartsFocusOnTheFirstWidgetAndIsTheUis()
+    public void TabStartsFocusOnTheFirstWindowsTitleAndIsTheUis()
     {
         InitializeOrSkip();
         _ = ShowButtons(FewButtons);
@@ -109,49 +115,60 @@ public sealed class UiFocusTests : IDisposable
         Assert.False(Up(Key.Tab));
 
         Assert.Equal(NoButton, ShowButtons(FewButtons));
-        Assert.Equal(0, PressFocused());
+        Assert.True(Down(Key.Enter));
+        Assert.False(ShowWindowIfItsOpen());
         Assert.Empty(LogMessages.Messages);
     }
 
     [Fact]
-    public void TabIsTheGamesWhenNoWidgetCanBeFocused()
+    public void TabIsTheGamesWhenNoWindowIsShown()
     {
         InitializeOrSkip();
 
         Assert.False(Down(Key.Tab));
-        ShowWindowWithoutAFocusableWidget();
+        ShowNoWindow();
         Assert.False(Down(Key.Tab));
-        ShowWindowWithoutAFocusableWidget();
+        _ = ShowButtons(FewButtons);
+        ShowNoWindow();
+        Assert.False(Down(Key.Tab));
+        ShowNoWindow();
 
         Assert.False(Down(Key.Enter));
         Assert.Empty(LogMessages.Messages);
     }
 
     [Fact]
-    public void TabMovesFocusToTheNextWidgetAndFromTheLastToTheFirst()
+    public void TabMovesFocusToTheNextWidgetAndFromTheLastToTheTitleAndTheFirst()
     {
         InitializeOrSkip();
-        StartFocus(FewButtons);
+        FocusTheFirstButton(FewButtons);
 
-        for (var index = 1; index <= FewButtons; index++)
+        for (var index = 1; index < FewButtons; index++)
         {
             Assert.True(Down(Key.Tab));
             Assert.Equal(NoButton, ShowButtons(FewButtons));
-            Assert.Equal(index % FewButtons, PressFocused());
+            Assert.Equal(index, PressFocused());
         }
 
+        Assert.True(Down(Key.Tab));
+        Assert.Equal(NoButton, ShowButtons(FewButtons));
+        Assert.True(Down(Key.Tab));
+        Assert.Equal(NoButton, ShowButtons(FewButtons));
+        Assert.Equal(0, PressFocused());
         Assert.Empty(LogMessages.Messages);
     }
 
     [Theory]
     [InlineData(Key.LeftShift)]
     [InlineData(Key.RightShift)]
-    public void TabWithShiftMovesFocusToThePreviousWidgetAndFromTheFirstToTheLast(Key shift)
+    public void TabWithShiftMovesFocusToThePreviousWidgetAndFromTheTitleToTheLast(Key shift)
     {
         InitializeOrSkip();
-        StartFocus(FewButtons);
+        FocusTheFirstButton(FewButtons);
 
         Assert.False(Down(shift));
+        Assert.True(Down(Key.Tab));
+        Assert.Equal(NoButton, ShowButtons(FewButtons));
         for (var index = FewButtons - 1; index >= 0; index--)
         {
             Assert.True(Down(Key.Tab));
@@ -170,21 +187,23 @@ public sealed class UiFocusTests : IDisposable
     public void AHeldShiftStillMovesFocusBackwards()
     {
         InitializeOrSkip();
-        StartFocus(FewButtons);
+        FocusTheFirstButton(FewButtons);
+        Assert.True(Down(Key.Tab));
+        _ = ShowButtons(FewButtons);
 
         Assert.False(Down(Key.LeftShift));
         Assert.False(Repeat(Key.LeftShift));
         Assert.True(Down(Key.Tab));
         _ = ShowButtons(FewButtons);
 
-        Assert.Equal(FewButtons - 1, PressFocused());
+        Assert.Equal(0, PressFocused());
     }
 
     [Fact]
     public void AHeldTabKeepsMovingFocus()
     {
         InitializeOrSkip();
-        StartFocus(FewButtons);
+        FocusTheFirstButton(FewButtons);
 
         Assert.True(Repeat(Key.Tab));
         _ = ShowButtons(FewButtons);
@@ -198,7 +217,7 @@ public sealed class UiFocusTests : IDisposable
     public void FocusMovesOnceBetweenTwoFrames()
     {
         InitializeOrSkip();
-        StartFocus(FewButtons);
+        FocusTheFirstButton(FewButtons);
 
         Assert.True(Down(Key.Tab));
         Assert.True(Down(Key.Tab));
@@ -211,7 +230,7 @@ public sealed class UiFocusTests : IDisposable
     public void FocusThatMovedIsntMovedBackBeforeTheNextFrame()
     {
         InitializeOrSkip();
-        StartFocus(FewButtons);
+        FocusTheFirstButton(FewButtons);
 
         Assert.True(Down(Key.Tab));
         Assert.False(Down(Key.LeftShift));
@@ -223,22 +242,27 @@ public sealed class UiFocusTests : IDisposable
     }
 
     [Fact]
-    public void TabGoesThroughTheWidgetsOfEveryWindowInTheOrderTheyreShown()
+    public void TabGoesThroughTheTitleAndTheWidgetsOfEachWindowInTheOrderTheyreShown()
     {
         InitializeOrSkip();
         _ = ShowTwoWindows();
         Assert.True(Down(Key.Tab));
         _ = ShowTwoWindows();
 
-        for (var index = 1; index <= LastButtonOfTheSecondWindow + 1; index++)
+        foreach (var stop in StopsAfterTheFirstWindowsTitle)
         {
             Assert.True(Down(Key.Tab));
             Assert.Equal(NoButton, ShowTwoWindows());
-            Assert.True(Down(Key.Enter));
-            Assert.Equal(index % (LastButtonOfTheSecondWindow + 1), ShowTwoWindows());
+            if (stop != ATitle)
+            {
+                Assert.True(Down(Key.Enter));
+                Assert.Equal(stop, ShowTwoWindows());
+            }
         }
 
         Assert.False(Down(Key.LeftShift));
+        Assert.True(Down(Key.Tab));
+        _ = ShowTwoWindows();
         Assert.True(Down(Key.Tab));
         _ = ShowTwoWindows();
         Assert.True(Down(Key.Enter));
@@ -250,15 +274,17 @@ public sealed class UiFocusTests : IDisposable
     public void TabSkipsWhatCantBeFocused()
     {
         InitializeOrSkip();
-        _ = ShowButtonsAroundASlider();
+        _ = ShowButtonsAroundText();
         Assert.True(Down(Key.Tab));
-        _ = ShowButtonsAroundASlider();
+        _ = ShowButtonsAroundText();
+        Assert.True(Down(Key.Tab));
+        _ = ShowButtonsAroundText();
 
         Assert.True(Down(Key.Tab));
-        _ = ShowButtonsAroundASlider();
+        _ = ShowButtonsAroundText();
         Assert.True(Down(Key.Enter));
 
-        Assert.Equal(1, ShowButtonsAroundASlider());
+        Assert.Equal(1, ShowButtonsAroundText());
     }
 
     [Theory]
@@ -268,7 +294,7 @@ public sealed class UiFocusTests : IDisposable
     public void AKeyPressesTheFocusedButtonOnceAndIsTheUis(Key key)
     {
         InitializeOrSkip();
-        StartFocus(FewButtons);
+        FocusTheFirstButton(FewButtons);
 
         Assert.True(Down(key));
         Assert.Equal(0, ShowButtons(FewButtons));
@@ -285,7 +311,7 @@ public sealed class UiFocusTests : IDisposable
     public void AKeyPressesTheWidgetThatWasFocusedWhenItWasPressed()
     {
         InitializeOrSkip();
-        StartFocus(FewButtons);
+        FocusTheFirstButton(FewButtons);
 
         Assert.True(Down(Key.Enter));
         Assert.True(Down(Key.Tab));
@@ -299,6 +325,8 @@ public sealed class UiFocusTests : IDisposable
     {
         InitializeOrSkip();
         var isOn = false;
+        _ = ShowCheckbox(ref isOn);
+        Assert.True(Down(Key.Tab));
         _ = ShowCheckbox(ref isOn);
         Assert.True(Down(Key.Tab));
         Assert.False(ShowCheckbox(ref isOn));
@@ -318,9 +346,7 @@ public sealed class UiFocusTests : IDisposable
     public void EnterOpensAndClosesAFocusedHeader()
     {
         InitializeOrSkip();
-        _ = ShowHeader();
-        Assert.True(Down(Key.Tab));
-        Assert.False(ShowHeader());
+        FocusTheHeader();
 
         Assert.True(Down(Key.Enter));
         Assert.True(ShowHeader());
@@ -338,6 +364,8 @@ public sealed class UiFocusTests : IDisposable
         _ = ShowHeaderWithAButton(out _);
         Assert.True(Down(Key.Tab));
         _ = ShowHeaderWithAButton(out _);
+        Assert.True(Down(Key.Tab));
+        _ = ShowHeaderWithAButton(out _);
         Assert.True(Down(Key.Enter));
         Assert.True(ShowHeaderWithAButton(out _));
 
@@ -349,20 +377,19 @@ public sealed class UiFocusTests : IDisposable
         Assert.True(isButtonClicked);
     }
 
-    [Fact]
-    public void EnterOpensAndClosesAFocusedDropdownsList()
+    [Theory]
+    [InlineData(Key.Enter)]
+    [InlineData(Key.KeypadEnter)]
+    [InlineData(Key.Space)]
+    public void EnterAndSpaceOpenAFocusedDropdownsList(Key key)
     {
         InitializeOrSkip();
-        _ = ShowDropdown();
-        Assert.True(Down(Key.Tab));
-        Assert.False(ShowDropdown());
+        FocusTheDropdown();
 
-        Assert.True(Down(Key.Enter));
+        Assert.True(Down(key));
+
         Assert.True(ShowDropdown());
         Assert.True(ShowDropdown());
-        Assert.True(Down(Key.Enter));
-
-        Assert.False(ShowDropdown());
         Assert.Empty(LogMessages.Messages);
     }
 
@@ -370,9 +397,7 @@ public sealed class UiFocusTests : IDisposable
     public void EscapeClosesAListThenEndsFocusThenIsTheGames()
     {
         InitializeOrSkip();
-        _ = ShowDropdown();
-        Assert.True(Down(Key.Tab));
-        _ = ShowDropdown();
+        FocusTheDropdown();
         Assert.True(Down(Key.Enter));
         Assert.True(ShowDropdown());
 
@@ -398,6 +423,8 @@ public sealed class UiFocusTests : IDisposable
         _ = ShowDropdownAndAButton();
         Assert.True(Down(Key.Tab));
         _ = ShowDropdownAndAButton();
+        Assert.True(Down(Key.Tab));
+        _ = ShowDropdownAndAButton();
         Assert.True(Down(Key.Enter));
         Assert.True(ShowDropdownAndAButton());
 
@@ -417,7 +444,9 @@ public sealed class UiFocusTests : IDisposable
         float y)
     {
         InitializeOrSkip();
-        StartFocus(FewButtons);
+        FocusTheFirstButton(FewButtons);
+        Assert.True(Down(Key.Tab));
+        _ = ShowButtons(FewButtons);
         var press = new InputEvent
         {
             Type = InputEventType.MouseButtonDown,
@@ -435,22 +464,23 @@ public sealed class UiFocusTests : IDisposable
         Assert.Equal(NoButton, ShowButtons(FewButtons));
         Assert.True(Down(Key.Tab));
         _ = ShowButtons(FewButtons);
+        Assert.True(Down(Key.Tab));
+        _ = ShowButtons(FewButtons);
         Assert.Equal(0, PressFocused());
     }
 
     [Theory]
     [InlineData(Key.W)]
     [InlineData(Key.F1)]
-    [InlineData(Key.LeftArrow)]
-    [InlineData(Key.DownArrow)]
-    [InlineData(Key.Home)]
+    [InlineData(Key.PageDown)]
+    [InlineData(Key.Backspace)]
     [InlineData(Key.LeftShift)]
     [InlineData(Key.LeftControl)]
     [InlineData(Key.LeftAlt)]
     public void AKeyTheUiDoesntUseIsTheGamesWhileAWidgetIsFocused(Key key)
     {
         InitializeOrSkip();
-        StartFocus(FewButtons);
+        FocusTheFirstButton(FewButtons);
 
         Assert.False(Down(key));
         Assert.False(Repeat(key));
@@ -461,15 +491,42 @@ public sealed class UiFocusTests : IDisposable
     }
 
     [Theory]
+    [InlineData(Key.LeftArrow)]
+    [InlineData(Key.RightArrow)]
+    [InlineData(Key.UpArrow)]
+    [InlineData(Key.DownArrow)]
+    [InlineData(Key.Home)]
+    [InlineData(Key.End)]
+    public void AnArrowHomeOrEndIsTheUisWhileAWidgetIsFocusedAndDoesNothingToAButton(Key key)
+    {
+        InitializeOrSkip();
+        FocusTheFirstButton(FewButtons);
+
+        Assert.True(Down(key));
+        Assert.True(Repeat(key));
+        Assert.False(Up(key));
+
+        Assert.Equal(NoButton, ShowButtons(FewButtons));
+        Assert.Equal(0, PressFocused());
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Theory]
     [InlineData(Key.Tab)]
     [InlineData(Key.Enter)]
     [InlineData(Key.KeypadEnter)]
     [InlineData(Key.Space)]
     [InlineData(Key.Escape)]
+    [InlineData(Key.LeftArrow)]
+    [InlineData(Key.RightArrow)]
+    [InlineData(Key.UpArrow)]
+    [InlineData(Key.DownArrow)]
+    [InlineData(Key.Home)]
+    [InlineData(Key.End)]
     public void AReleasedKeyIsTheGamesWhileAWidgetIsFocused(Key key)
     {
         InitializeOrSkip();
-        StartFocus(FewButtons);
+        FocusTheFirstButton(FewButtons);
 
         Assert.False(Up(key));
 
@@ -481,7 +538,7 @@ public sealed class UiFocusTests : IDisposable
     public void AHeldEscapeIsTheUisWhileAWidgetIsFocusedAndDoesNothing()
     {
         InitializeOrSkip();
-        StartFocus(FewButtons);
+        FocusTheFirstButton(FewButtons);
 
         Assert.True(Repeat(Key.Escape));
 
@@ -502,11 +559,10 @@ public sealed class UiFocusTests : IDisposable
         Assert.False(Repeat(Key.LeftAlt));
         Assert.True(Down(Key.LeftAlt));
         _ = ShowButtons(FewButtons);
-        Assert.Equal(0, PressFocused());
         Assert.False(Down(Key.LeftAlt));
         Assert.True(Down(Key.Tab));
         _ = ShowButtons(FewButtons);
-        Assert.Equal(1, PressFocused());
+        Assert.Equal(0, PressFocused());
         Assert.Empty(LogMessages.Messages);
     }
 
@@ -532,6 +588,7 @@ public sealed class UiFocusTests : IDisposable
         Ui.FocusKey = Key.LeftAlt;
         StartFocusWith(Key.LeftAlt);
         Assert.False(Down(Key.LeftShift));
+        Assert.True(Down(Key.Enter));
         Ui.Shutdown();
 
         Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
@@ -545,14 +602,14 @@ public sealed class UiFocusTests : IDisposable
         _ = ShowButtons(FewButtons);
         Assert.True(Down(Key.Tab));
         _ = ShowButtons(FewButtons);
-        Assert.Equal(1, PressFocused());
+        Assert.Equal(0, PressFocused());
     }
 
     [Fact]
     public void FocusEndsWhenItsWidgetIsntShown()
     {
         InitializeOrSkip();
-        StartFocus(FewButtons);
+        FocusTheFirstButton(FewButtons);
         Assert.True(Down(Key.Tab));
         _ = ShowButtons(FewButtons);
         Assert.True(Down(Key.Tab));
@@ -564,6 +621,8 @@ public sealed class UiFocusTests : IDisposable
         Assert.Equal(NoButton, ShowButtons(FewButtons));
         Assert.True(Down(Key.Tab));
         _ = ShowButtons(FewButtons);
+        Assert.True(Down(Key.Tab));
+        _ = ShowButtons(FewButtons);
         Assert.Equal(0, PressFocused());
     }
 
@@ -571,7 +630,7 @@ public sealed class UiFocusTests : IDisposable
     public void FocusDoesntComeBackWhenItsWidgetIsShownAgain()
     {
         InitializeOrSkip();
-        StartFocus(FewButtons);
+        FocusTheFirstButton(FewButtons);
         Assert.True(Down(Key.Tab));
         _ = ShowButtons(FewButtons);
         Assert.True(Down(Key.Tab));
@@ -598,6 +657,8 @@ public sealed class UiFocusTests : IDisposable
         var focused = DrawAndRead();
         Assert.True(Down(Key.Tab));
         ShowTwoWindowsOverEachOther();
+        Assert.True(Down(Key.Tab));
+        ShowTwoWindowsOverEachOther();
         var moved = DrawAndRead();
 
         Assert.True(IsColor(before, OnTheTitleOfTheWindowOver, UiColors.BackgroundRaised));
@@ -610,6 +671,8 @@ public sealed class UiFocusTests : IDisposable
     {
         InitializeOrSkip();
         _ = ShowLowWindow();
+        _ = ShowLowWindow();
+        Assert.True(Down(Key.Tab));
         _ = ShowLowWindow();
         Assert.True(Down(Key.Tab));
         _ = ShowLowWindow();
@@ -630,6 +693,12 @@ public sealed class UiFocusTests : IDisposable
 
         StartFocusInTheLowWindow();
         _ = ShowLowWindow();
+        Assert.Equal(ManyButtons - 1, ClickInTheLowWindow(OnTheLastRowOfTheLowWindow));
+
+        StartFocusInTheLowWindow();
+        Assert.True(Down(Key.Tab));
+        _ = ShowLowWindow();
+        _ = ShowLowWindow();
         Assert.Equal(0, ClickInTheLowWindow(OnTheFirstRowOfTheLowWindow));
         Assert.Empty(LogMessages.Messages);
     }
@@ -643,6 +712,8 @@ public sealed class UiFocusTests : IDisposable
         _ = ShowButtons(FewButtons);
         var before = DrawAndRead();
 
+        Assert.True(Down(Key.Tab));
+        _ = ShowButtons(FewButtons);
         Assert.True(Down(Key.Tab));
         _ = ShowButtons(FewButtons);
         var focused = DrawAndRead();
@@ -670,7 +741,7 @@ public sealed class UiFocusTests : IDisposable
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
-        StartFocus(FewButtons);
+        FocusTheFirstButton(FewButtons);
 
         Assert.True(Down(Key.Tab));
         _ = ShowButtons(FewButtons);
@@ -686,6 +757,8 @@ public sealed class UiFocusTests : IDisposable
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
         var isOn = false;
+        _ = ShowCheckbox(ref isOn);
+        Assert.True(Down(Key.Tab));
         _ = ShowCheckbox(ref isOn);
         Assert.True(Down(Key.Tab));
         _ = ShowCheckbox(ref isOn);
@@ -715,8 +788,7 @@ public sealed class UiFocusTests : IDisposable
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
-        _ = ShowDropdown();
-        Assert.True(Down(Key.Tab));
+        FocusTheDropdown();
 
         _ = ShowDropdown();
         var pixels = DrawAndRead();
@@ -735,8 +807,7 @@ public sealed class UiFocusTests : IDisposable
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
-        _ = ShowHeader();
-        Assert.True(Down(Key.Tab));
+        FocusTheHeader();
 
         _ = ShowHeader();
         var pixels = DrawAndRead();
@@ -751,9 +822,7 @@ public sealed class UiFocusTests : IDisposable
     public void MovingFocusAndPressingWithAKeyMakesNoGarbage()
     {
         InitializeOrSkip();
-        StartFocus(FewButtons);
-        Assert.True(Down(Key.Tab));
-        _ = ShowButtons(FewButtons);
+        FocusTheFirstButton(FewButtons);
         _ = PressFocused();
 
         var before = GC.GetAllocatedBytesForCurrentThread();
@@ -761,7 +830,8 @@ public sealed class UiFocusTests : IDisposable
         {
             _ = Down(Key.Tab);
             _ = Down(Key.Enter);
-            _ = ShowButtons(FewButtons);
+            _ = Down(Key.RightArrow);
+            _ = ShowWindowIfItsOpen();
         }
 
         Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());
@@ -812,11 +882,31 @@ public sealed class UiFocusTests : IDisposable
         _ = Ui.HandleEvent(release);
     }
 
-    private static void StartFocus(int buttonCount)
+    private static void FocusTheFirstButton(int buttonCount)
     {
         _ = ShowButtons(buttonCount);
         Assert.True(Down(Key.Tab));
         Assert.Equal(NoButton, ShowButtons(buttonCount));
+        Assert.True(Down(Key.Tab));
+        Assert.Equal(NoButton, ShowButtons(buttonCount));
+    }
+
+    private static void FocusTheHeader()
+    {
+        _ = ShowHeader();
+        Assert.True(Down(Key.Tab));
+        _ = ShowHeader();
+        Assert.True(Down(Key.Tab));
+        Assert.False(ShowHeader());
+    }
+
+    private static void FocusTheDropdown()
+    {
+        _ = ShowDropdown();
+        Assert.True(Down(Key.Tab));
+        _ = ShowDropdown();
+        Assert.True(Down(Key.Tab));
+        Assert.False(ShowDropdown());
     }
 
     private static void StartFocusWith(Key key)
@@ -901,18 +991,12 @@ public sealed class UiFocusTests : IDisposable
         Ui.EndWindow();
     }
 
-    private static int ShowButtonsAroundASlider()
+    private static int ShowButtonsAroundText()
     {
-        var value = 0f;
         UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
         var clicked = ShowButtons(0, 1);
         Ui.Text("Hello"u8);
-        _ = Ui.Slider(
-            "Value"u8,
-            ref value,
-            0,
-            1);
         Ui.Separator();
         if (Ui.Button(Labels[1]))
         {
@@ -923,18 +1007,22 @@ public sealed class UiFocusTests : IDisposable
         return clicked;
     }
 
-    private static void ShowWindowWithoutAFocusableWidget()
+    private static void ShowNoWindow()
     {
-        var value = 0f;
         UiTestFrame.Begin(Size, Size, 1);
-        Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
-        Ui.Text("Hello"u8);
-        _ = Ui.Slider(
-            "Value"u8,
-            ref value,
-            0,
-            1);
-        Ui.EndWindow();
+    }
+
+    private static bool ShowWindowIfItsOpen()
+    {
+        UiTestFrame.Begin(Size, Size, 1);
+        var isOpen = Ui.BeginWindow("Test"u8, WindowOptions);
+        if (isOpen)
+        {
+            _ = ShowButtons(0, FewButtons);
+            Ui.EndWindow();
+        }
+
+        return isOpen;
     }
 
     private static bool ShowCheckbox(ref bool isOn)

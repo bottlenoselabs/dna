@@ -1,0 +1,1335 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+using System.Text;
+
+namespace bottlenoselabs.Dna.Framework.Tests;
+
+[Collection(nameof(GpuDevice))]
+public sealed class UiArrowKeyTests : IDisposable
+{
+    private const int Size = 256;
+    private const int BytesPerPixel = 4;
+    private const int NoOption = -1;
+    private const int NoButton = -1;
+    private const int ManyOptions = 20;
+    private const int ListIndex = 0;
+    private const int FirstWindowIndex = 1;
+    private const int WholeMaximum = 200;
+    private const int TallWindowsButtons = 12;
+    private const float InATallListsOptions = 60;
+    private const float Close = 0.0001f;
+
+    private static readonly UiWindowOptions WindowOptions = new() { Position = new Vector2(10, 10) };
+
+    private static readonly UiWindowOptions LowWindowOptions = new() { Position = new Vector2(10, 100) };
+
+    private static readonly UiWindowOptions SizedWindowOptions = new()
+    {
+        Position = new Vector2(10, 10),
+        Size = new Vector2(120, 100)
+    };
+
+    private static readonly byte[][] Names = ["One"u8.ToArray(), "Two"u8.ToArray(), "Three"u8.ToArray()];
+    private static readonly byte[][] NamesWithoutTheSecond = ["One"u8.ToArray(), "Three"u8.ToArray()];
+    private static readonly byte[][] ManyNames = [.. Enumerable.Range(0, ManyOptions).Select(index => Encoding.UTF8.GetBytes($"Row {index}"))];
+    private static readonly Vector2 Outside = new(200, 200);
+    private static readonly Vector2 WhereTheWindowStarts = new(10, 10);
+    private static readonly Vector2 OnTheFirstOption = new(130, 93);
+    private static readonly Vector2 OnTheSecondOption = new(130, 117);
+    private static readonly Vector2 OnTheThirdOption = new(130, 141);
+    private static readonly Vector2 OnTheFirstRowOfATallList = new(60, 93);
+    private static readonly Vector2 OnTheLastRowOfATallList = new(60, 235);
+    private static readonly Vector2 LeftOfTheThumbsOutline = new(16, 62);
+    private static readonly Vector2 OnTheThumbsOutlinesOuterEdge = new(18, 62);
+    private static readonly Vector2 OnTheThumbsOutline = new(19, 62);
+    private static readonly Vector2 OnTheThumbsOutlinesInnerEdge = new(20, 62);
+    private static readonly Vector2 BetweenTheOutlineAndTheThumb = new(21, 62);
+    private static readonly Vector2 OnTheTopOfTheThumbsOutline = new(28, 53);
+    private static readonly Vector2 OutsideOfTheThumbsRoundOutline = new(20, 54);
+    private static readonly Vector2 UnderTheTopOfTheThumbsOutline = new(28, 55);
+    private static readonly Vector2 OnTheWindowsBorderLeftOfTheTitle = new(9, 24);
+    private static readonly Vector2 OnTheTitlesFirstPixel = new(10, 24);
+    private static readonly Vector2 OnTheTitlesSecondPixel = new(11, 24);
+    private static readonly Vector2 InsideTheTitlesOutline = new(12, 24);
+    private static readonly Vector2 OnTheTitlesTopPixel = new(100, 10);
+    private static readonly Vector2 OnTheTitlesSecondTopPixel = new(100, 11);
+    private static readonly Vector2 UnderTheTitlesTopOutline = new(100, 12);
+    private static readonly Vector2 AboveTheTitlesBottomOutline = new(100, 35);
+    private static readonly Vector2 OnTheTitlesSecondLastPixel = new(100, 36);
+    private static readonly Vector2 OnTheTitlesLastPixel = new(100, 37);
+    private static readonly Vector2 UnderTheTitle = new(100, 38);
+    private static readonly Vector2 InTheTitlesBottomLeftCorner = new(10, 37);
+    private static readonly Vector2 OnTheOutlineInTheTitlesRoundCorner = new(12, 12);
+    private static readonly Vector2 InTheTitleBeforeItMoves = new(14, 24);
+    private static readonly Vector2 InTheTitleAfterItMoves = new(22, 24);
+
+    private GpuTimeline _completion;
+    private GpuCommandPool _commandPool;
+    private GpuTexture _color;
+    private ulong _completionValue;
+    private float _value;
+    private float _otherValue;
+    private int _whole;
+    private int _current;
+    private int _chosen = NoOption;
+    private bool _isListOpen;
+    private bool _isHeaderOpen;
+
+    public UiArrowKeyTests()
+    {
+        LogMessages.Capture();
+    }
+
+    public void Dispose()
+    {
+        Ui.Shutdown();
+        GpuDevice.Shutdown();
+        LogMessages.Release();
+    }
+
+    [Fact]
+    public void RightAndLeftMoveAFocusedSliderByAHundredthOfItsRange()
+    {
+        InitializeOrSkip();
+        _value = 5;
+        FocusTheSlider();
+
+        Assert.True(Down(Key.RightArrow));
+        Assert.True(ShowSlider(0, 10));
+        Assert.Equal(5.1f, _value, Close);
+        Assert.False(ShowSlider(0, 10));
+        Assert.Equal(5.1f, _value, Close);
+        Assert.True(Down(Key.LeftArrow));
+        Assert.True(ShowSlider(0, 10));
+
+        Assert.Equal(5, _value, Close);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Theory]
+    [InlineData(Key.LeftShift)]
+    [InlineData(Key.RightShift)]
+    public void WithShiftTheArrowsMoveASliderByATenthOfItsRange(Key shift)
+    {
+        InitializeOrSkip();
+        _value = 5;
+        FocusTheSlider();
+
+        Assert.False(Down(shift));
+        Assert.True(Down(Key.RightArrow));
+        Assert.True(ShowSlider(0, 10));
+        Assert.Equal(6, _value, Close);
+        Assert.True(Down(Key.LeftArrow));
+        Assert.True(Down(Key.LeftArrow));
+        Assert.True(ShowSlider(0, 10));
+        Assert.Equal(4, _value, Close);
+        Assert.False(Up(shift));
+        Assert.True(Down(Key.RightArrow));
+        Assert.True(ShowSlider(0, 10));
+
+        Assert.Equal(4.1f, _value, Close);
+    }
+
+    [Fact]
+    public void HomeAndEndMoveASliderToItsEnds()
+    {
+        InitializeOrSkip();
+        _value = 5;
+        FocusTheSlider();
+
+        Assert.True(Down(Key.End));
+        Assert.True(ShowSlider(-2, 10));
+        Assert.Equal(10, _value);
+        Assert.True(Down(Key.End));
+        Assert.False(ShowSlider(-2, 10));
+        Assert.True(Down(Key.Home));
+        Assert.True(ShowSlider(-2, 10));
+
+        Assert.Equal(-2, _value);
+    }
+
+    [Fact]
+    public void ASliderStopsAtItsEnds()
+    {
+        InitializeOrSkip();
+        _value = 9.95f;
+        FocusTheSlider();
+
+        Assert.True(Down(Key.RightArrow));
+        Assert.True(ShowSlider(0, 10));
+        Assert.Equal(10, _value);
+        Assert.True(Down(Key.RightArrow));
+        Assert.False(ShowSlider(0, 10));
+        Assert.Equal(10, _value);
+        Assert.True(Down(Key.Home));
+        _ = ShowSlider(0, 10);
+        Assert.True(Down(Key.LeftArrow));
+
+        Assert.False(ShowSlider(0, 10));
+        Assert.Equal(0, _value);
+    }
+
+    [Fact]
+    public void AHeldArrowKeepsMovingASliderAndTwoPressesBeforeAFrameMoveItTwice()
+    {
+        InitializeOrSkip();
+        _value = 5;
+        FocusTheSlider();
+
+        Assert.True(Repeat(Key.RightArrow));
+        Assert.True(ShowSlider(0, 10));
+        Assert.True(Repeat(Key.RightArrow));
+        Assert.True(ShowSlider(0, 10));
+        Assert.Equal(5.2f, _value, Close);
+        Assert.True(Down(Key.RightArrow));
+        Assert.True(Down(Key.RightArrow));
+        Assert.True(ShowSlider(0, 10));
+
+        Assert.Equal(5.4f, _value, Close);
+    }
+
+    [Theory]
+    [InlineData(Key.UpArrow)]
+    [InlineData(Key.DownArrow)]
+    [InlineData(Key.Enter)]
+    [InlineData(Key.Space)]
+    public void AKeyThatASliderDoesntUseIsTheUisAndDoesntMoveIt(Key key)
+    {
+        InitializeOrSkip();
+        _value = 5;
+        FocusTheSlider();
+
+        Assert.True(Down(key));
+
+        Assert.False(ShowSlider(0, 10));
+        Assert.Equal(5, _value);
+    }
+
+    [Theory]
+    [InlineData(3, 3)]
+    [InlineData(5, 1)]
+    public void ASliderWithoutARangeDoesntMove(float minimum, float maximum)
+    {
+        InitializeOrSkip();
+        _value = 3;
+        _ = ShowSlider(minimum, maximum);
+        Assert.True(Down(Key.Tab));
+        _ = ShowSlider(minimum, maximum);
+        Assert.True(Down(Key.Tab));
+        _ = ShowSlider(minimum, maximum);
+
+        Assert.True(Down(Key.RightArrow));
+        Assert.False(ShowSlider(minimum, maximum));
+        Assert.True(Down(Key.End));
+
+        Assert.False(ShowSlider(minimum, maximum));
+        Assert.Equal(3, _value);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void AWholeSliderMovesByOneAndByTenWithShift()
+    {
+        InitializeOrSkip();
+        _whole = 50;
+        _ = ShowWholeSlider();
+        Assert.True(Down(Key.Tab));
+        _ = ShowWholeSlider();
+        Assert.True(Down(Key.Tab));
+        _ = ShowWholeSlider();
+
+        Assert.True(Down(Key.RightArrow));
+        Assert.True(ShowWholeSlider());
+        Assert.Equal(51, _whole);
+        Assert.False(Down(Key.LeftShift));
+        Assert.True(Down(Key.RightArrow));
+        Assert.True(ShowWholeSlider());
+        Assert.Equal(61, _whole);
+        Assert.False(Up(Key.LeftShift));
+        Assert.True(Down(Key.LeftArrow));
+        Assert.True(ShowWholeSlider());
+        Assert.Equal(60, _whole);
+        Assert.True(Down(Key.End));
+        Assert.True(ShowWholeSlider());
+        Assert.Equal(WholeMaximum, _whole);
+        Assert.True(Down(Key.Home));
+        Assert.True(ShowWholeSlider());
+
+        Assert.Equal(0, _whole);
+    }
+
+    [Fact]
+    public void AnArrowMovesTheSliderThatHadFocusWhenItWasPressed()
+    {
+        InitializeOrSkip();
+        _value = 5;
+        _otherValue = 5;
+        ShowTwoSliders();
+        Assert.True(Down(Key.Tab));
+        ShowTwoSliders();
+        Assert.True(Down(Key.Tab));
+        ShowTwoSliders();
+
+        Assert.True(Down(Key.RightArrow));
+        Assert.True(Down(Key.Tab));
+        ShowTwoSliders();
+        Assert.Equal(5.1f, _value, Close);
+        Assert.Equal(5, _otherValue);
+        Assert.True(Down(Key.RightArrow));
+        ShowTwoSliders();
+
+        Assert.Equal(5.1f, _value, Close);
+        Assert.Equal(5.1f, _otherValue, Close);
+    }
+
+    [Fact]
+    public void OfTheKeysOfTwoWidgetsBeforeAFrameTheLastWidgetGetsItsOwn()
+    {
+        InitializeOrSkip();
+        _value = 5;
+        _otherValue = 5;
+        ShowTwoSliders();
+        Assert.True(Down(Key.Tab));
+        ShowTwoSliders();
+        Assert.True(Down(Key.Tab));
+        ShowTwoSliders();
+
+        Assert.True(Down(Key.RightArrow));
+        Assert.True(Down(Key.Tab));
+        Assert.True(Down(Key.RightArrow));
+        ShowTwoSliders();
+
+        Assert.Equal(5, _value);
+        Assert.Equal(5.1f, _otherValue, Close);
+    }
+
+    [Fact]
+    public void AnArrowOnASliderDoesntOpenTheDropdownOrTheHeaderInItsWindow()
+    {
+        InitializeOrSkip();
+        _value = 5;
+        ShowEveryWidget();
+        Assert.True(Down(Key.Tab));
+        ShowEveryWidget();
+        Assert.True(Down(Key.Tab));
+        ShowEveryWidget();
+
+        Assert.True(Down(Key.DownArrow));
+        Assert.True(Down(Key.RightArrow));
+        ShowEveryWidget();
+        ShowEveryWidget();
+
+        Assert.Equal(5.1f, _value, Close);
+        Assert.False(_isListOpen);
+        Assert.False(_isHeaderOpen);
+        Assert.Equal(0, Ui.State.WidgetStates.Count);
+    }
+
+    [Fact]
+    public void TabStopsOnASliderBetweenTwoButtons()
+    {
+        InitializeOrSkip();
+        _value = 5;
+        _ = ShowButtonsAroundASlider();
+        Assert.True(Down(Key.Tab));
+        _ = ShowButtonsAroundASlider();
+        Assert.True(Down(Key.Tab));
+        _ = ShowButtonsAroundASlider();
+
+        Assert.True(Down(Key.Tab));
+        _ = ShowButtonsAroundASlider();
+        Assert.True(Down(Key.Enter));
+        Assert.Equal(NoButton, ShowButtonsAroundASlider());
+        Assert.True(Down(Key.Tab));
+        _ = ShowButtonsAroundASlider();
+        Assert.True(Down(Key.Enter));
+
+        Assert.Equal(1, ShowButtonsAroundASlider());
+        Assert.Equal(5, _value);
+    }
+
+    [Fact]
+    public void AFocusedSliderHasAnOutlineTwoPixelsAroundItsThumb()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        _ = ShowSlider(0, 10);
+        _ = ShowSlider(0, 10);
+        var before = DrawAndRead();
+
+        Assert.True(Down(Key.Tab));
+        _ = ShowSlider(0, 10);
+        Assert.True(Down(Key.Tab));
+        _ = ShowSlider(0, 10);
+        var focused = DrawAndRead();
+
+        Assert.True(IsColor(before, OnTheThumbsOutline, UiColors.BackgroundPanel));
+        Assert.True(IsColor(before, OnTheTopOfTheThumbsOutline, UiColors.BackgroundPanel));
+        Assert.True(IsColor(focused, LeftOfTheThumbsOutline, UiColors.BackgroundPanel));
+        Assert.False(IsColor(focused, OnTheThumbsOutlinesOuterEdge, UiColors.BackgroundPanel));
+        Assert.True(IsColor(focused, OnTheThumbsOutline, UiColors.Accent));
+        Assert.False(IsColor(focused, OnTheThumbsOutlinesInnerEdge, UiColors.Accent));
+        Assert.True(IsColor(focused, BetweenTheOutlineAndTheThumb, UiColors.BackgroundPanel));
+        Assert.True(IsColor(focused, OnTheTopOfTheThumbsOutline, UiColors.Accent));
+        Assert.True(IsColor(focused, UnderTheTopOfTheThumbsOutline, UiColors.BackgroundPanel));
+        Assert.True(IsColor(focused, OutsideOfTheThumbsRoundOutline, UiColors.BackgroundPanel));
+    }
+
+    [Theory]
+    [InlineData(Key.UpArrow)]
+    [InlineData(Key.LeftArrow)]
+    [InlineData(Key.RightArrow)]
+    [InlineData(Key.Home)]
+    [InlineData(Key.End)]
+    public void OnlyDownOfTheArrowsOpensAFocusedDropdownsList(Key key)
+    {
+        InitializeOrSkip();
+        FocusTheDropdown();
+
+        Assert.True(Down(key));
+        Assert.False(ShowDropdown());
+        Assert.True(Down(Key.DownArrow));
+
+        Assert.True(ShowDropdown());
+        Assert.True(ShowDropdown());
+        Assert.Equal(NoOption, _chosen);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Theory]
+    [InlineData(Key.Enter)]
+    [InlineData(Key.KeypadEnter)]
+    [InlineData(Key.Space)]
+    public void DownMovesTheHighlightAndAKeyChoosesTheHighlightedOptionAndClosesTheList(Key key)
+    {
+        InitializeOrSkip();
+        FocusTheDropdown();
+        OpenTheList();
+
+        Assert.True(Down(Key.DownArrow));
+        Assert.True(ShowDropdown());
+        Assert.Equal(NoOption, _chosen);
+        Assert.True(Down(key));
+        Assert.True(ShowDropdown());
+
+        Assert.Equal(1, _chosen);
+        Assert.False(ShowDropdown());
+        Assert.True(Down(Key.DownArrow));
+        Assert.True(ShowDropdown());
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Theory]
+    [InlineData(Key.DownArrow)]
+    [InlineData(Key.Enter)]
+    [InlineData(Key.Space)]
+    public void TheCurrentOptionIsHighlightedWhenAKeyOpensTheList(Key key)
+    {
+        InitializeOrSkip();
+        _current = 2;
+        FocusTheDropdown();
+
+        Assert.True(Down(key));
+        Assert.True(ShowDropdown());
+        Assert.Equal(NoOption, _chosen);
+        Assert.True(ShowDropdown());
+        Assert.True(Down(Key.Enter));
+        Assert.True(ShowDropdown());
+
+        Assert.Equal(2, _chosen);
+        Assert.False(ShowDropdown());
+    }
+
+    [Fact]
+    public void TheHighlightStopsAtTheFirstAndTheLastOption()
+    {
+        InitializeOrSkip();
+        _current = 1;
+        FocusTheDropdown();
+        OpenTheList();
+
+        for (var press = 0; press < Names.Length; press++)
+        {
+            Assert.True(Down(Key.UpArrow));
+            Assert.True(ShowDropdown());
+        }
+
+        Assert.Equal(0, Choose());
+        OpenTheList();
+        for (var press = 0; press < Names.Length; press++)
+        {
+            Assert.True(Down(Key.DownArrow));
+            Assert.True(ShowDropdown());
+        }
+
+        Assert.Equal(2, Choose());
+    }
+
+    [Fact]
+    public void UpMovesTheHighlightToTheOptionBefore()
+    {
+        InitializeOrSkip();
+        _current = 2;
+        FocusTheDropdown();
+        OpenTheList();
+
+        Assert.True(Down(Key.UpArrow));
+        Assert.True(ShowDropdown());
+
+        Assert.Equal(1, Choose());
+    }
+
+    [Fact]
+    public void HomeAndEndHighlightTheFirstAndTheLastOption()
+    {
+        InitializeOrSkip();
+        _current = 1;
+        FocusTheDropdown();
+        OpenTheList();
+
+        Assert.True(Down(Key.End));
+        Assert.True(ShowDropdown());
+        Assert.Equal(2, Choose());
+        _current = 1;
+        OpenTheList();
+        Assert.True(Down(Key.Home));
+        Assert.True(ShowDropdown());
+
+        Assert.Equal(0, Choose());
+    }
+
+    [Fact]
+    public void TheHighlightMovesOnceAFrameAndAHeldArrowKeepsMovingIt()
+    {
+        InitializeOrSkip();
+        FocusManyOptions();
+        Assert.True(Down(Key.DownArrow));
+        Assert.True(ShowManyOptions());
+        Assert.True(ShowManyOptions());
+
+        Assert.True(Down(Key.DownArrow));
+        Assert.True(Down(Key.DownArrow));
+        Assert.True(ShowManyOptions());
+        Assert.True(Repeat(Key.DownArrow));
+        Assert.True(ShowManyOptions());
+        Assert.True(Repeat(Key.DownArrow));
+        Assert.True(ShowManyOptions());
+        Assert.True(Down(Key.Enter));
+        Assert.True(ShowManyOptions());
+
+        Assert.Equal(3, _chosen);
+    }
+
+    [Fact]
+    public void EscapeClosesTheListAndKeepsTheOldValueAndTheNextListStartsAtTheCurrentOption()
+    {
+        InitializeOrSkip();
+        FocusTheDropdown();
+        OpenTheList();
+        Assert.True(Down(Key.DownArrow));
+        Assert.True(ShowDropdown());
+
+        Assert.True(Down(Key.Escape));
+
+        Assert.False(ShowDropdown());
+        Assert.Equal(0, _current);
+        Assert.Equal(NoOption, _chosen);
+        OpenTheList();
+        Assert.Equal(0, Choose());
+    }
+
+    [Fact]
+    public void WithoutACurrentOptionDownHighlightsTheFirstAndUpTheLast()
+    {
+        InitializeOrSkip();
+        _current = NoOption;
+        FocusTheDropdown();
+        OpenTheList();
+
+        Assert.True(Down(Key.DownArrow));
+        Assert.True(ShowDropdown());
+        Assert.Equal(0, Choose());
+        _current = NoOption;
+        _chosen = NoOption;
+        OpenTheList();
+        Assert.True(Down(Key.UpArrow));
+        Assert.True(ShowDropdown());
+
+        Assert.Equal(2, Choose());
+    }
+
+    [Fact]
+    public void WithoutAHighlightedOptionEnterClosesTheListAndChoosesNone()
+    {
+        InitializeOrSkip();
+        _current = NoOption;
+        FocusTheDropdown();
+        OpenTheList();
+
+        Assert.True(Down(Key.Enter));
+
+        Assert.False(ShowDropdown());
+        Assert.Equal(NoOption, _chosen);
+        Assert.Equal(NoOption, _current);
+    }
+
+    [Fact]
+    public void AClickStillChoosesAnOptionOfAListThatAKeyOpened()
+    {
+        InitializeOrSkip();
+        FocusTheDropdown();
+        OpenTheList();
+
+        Click(OnTheThirdOption);
+        Assert.True(ShowDropdown());
+
+        Assert.Equal(2, _chosen);
+        Assert.False(ShowDropdown());
+    }
+
+    [Fact]
+    public void TheHighlightFollowsTheKeysAndNotTheMouseWhileTheDropdownHasFocus()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        FocusTheDropdown();
+        OpenTheList();
+        var opened = DrawAndRead();
+
+        Move(OnTheThirdOption);
+        Assert.True(ShowDropdown());
+        var withTheMouseOnTheThird = DrawAndRead();
+        Assert.True(Down(Key.DownArrow));
+        Assert.True(ShowDropdown());
+        var afterDown = DrawAndRead();
+
+        Assert.True(IsColor(opened, OnTheFirstOption, UiColors.Accent));
+        Assert.True(IsColor(opened, OnTheSecondOption, UiColors.BackgroundRaised));
+        Assert.True(IsColor(withTheMouseOnTheThird, OnTheFirstOption, UiColors.Accent));
+        Assert.True(IsColor(withTheMouseOnTheThird, OnTheThirdOption, UiColors.BackgroundRaised));
+        Assert.True(IsColor(afterDown, OnTheFirstOption, UiColors.BackgroundRaised));
+        Assert.True(IsColor(afterDown, OnTheSecondOption, UiColors.Accent));
+        Assert.True(IsColor(afterDown, OnTheThirdOption, UiColors.BackgroundRaised));
+    }
+
+    [Fact]
+    public void AListThatTheMouseOpenedHighlightsTheOptionUnderTheMouse()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        _ = ShowDropdown();
+        _ = ShowDropdown();
+        Click(new Vector2(60, 62));
+        Assert.True(ShowDropdown());
+        Assert.True(ShowDropdown());
+
+        Move(OnTheThirdOption);
+        Assert.True(ShowDropdown());
+        var pixels = DrawAndRead();
+
+        Assert.True(IsColor(pixels, OnTheFirstOption, UiColors.BackgroundRaised));
+        Assert.True(IsColor(pixels, OnTheThirdOption, UiColors.Accent));
+    }
+
+    [Fact]
+    public void ATallListScrollsToTheHighlightedOption()
+    {
+        InitializeOrSkip();
+        _current = ManyOptions - 1;
+        FocusManyOptions();
+
+        Assert.True(Down(Key.DownArrow));
+        Assert.True(ShowManyOptions());
+        Assert.True(ShowManyOptions());
+        Assert.True(ShowManyOptions());
+        _current = 0;
+        Click(OnTheLastRowOfATallList);
+        Assert.True(ShowManyOptions());
+        Assert.Equal(ManyOptions - 1, _chosen);
+
+        _chosen = NoOption;
+        FocusManyOptions();
+        Assert.True(Down(Key.DownArrow));
+        Assert.True(ShowManyOptions());
+        Assert.True(ShowManyOptions());
+        Assert.True(Down(Key.Home));
+        Assert.True(ShowManyOptions());
+        Assert.True(ShowManyOptions());
+        Click(OnTheFirstRowOfATallList);
+        Assert.True(ShowManyOptions());
+
+        Assert.Equal(0, _chosen);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Theory]
+    [InlineData(224)]
+    [InlineData(245)]
+    public void ATallListScrollsUntilTheHighlightedOptionIsItsLastRow(float insideOfTheLastRow)
+    {
+        InitializeOrSkip();
+        _current = ManyOptions / 2;
+        FocusManyOptions();
+
+        Assert.True(Down(Key.DownArrow));
+        Assert.True(ShowManyOptions());
+        Assert.True(ShowManyOptions());
+        Assert.True(ShowManyOptions());
+        _current = 0;
+        Click(new Vector2(InATallListsOptions, insideOfTheLastRow));
+        Assert.True(ShowManyOptions());
+
+        Assert.Equal(ManyOptions / 2, _chosen);
+    }
+
+    [Theory]
+    [InlineData(83)]
+    [InlineData(103)]
+    public void ATallListScrollsUntilTheHighlightedOptionIsItsFirstRow(float insideOfTheFirstRow)
+    {
+        InitializeOrSkip();
+        _current = ManyOptions - 1;
+        FocusManyOptions();
+        Assert.True(Down(Key.DownArrow));
+        Assert.True(ShowManyOptions());
+        Assert.True(ShowManyOptions());
+
+        for (var press = 0; press < 7; press++)
+        {
+            Assert.True(Down(Key.UpArrow));
+            Assert.True(ShowManyOptions());
+        }
+
+        Assert.True(ShowManyOptions());
+        Click(new Vector2(InATallListsOptions, insideOfTheFirstRow));
+        Assert.True(ShowManyOptions());
+
+        Assert.Equal(ManyOptions - 8, _chosen);
+    }
+
+    [Fact]
+    public void TheWheelScrollsAListThatAKeyOpenedAndAKeyScrollsItBackToTheHighlight()
+    {
+        InitializeOrSkip();
+        FocusManyOptions();
+        Assert.True(Down(Key.DownArrow));
+        Assert.True(ShowManyOptions());
+        Assert.True(ShowManyOptions());
+
+        Turn(OnTheFirstRowOfATallList, -1);
+        Assert.True(ShowManyOptions());
+        Assert.True(ShowManyOptions());
+        var scrolledByTheWheel = Ui.State.Windows[ListIndex].Scroll;
+        Assert.True(Down(Key.UpArrow));
+        Assert.True(ShowManyOptions());
+
+        Assert.True(scrolledByTheWheel > 0);
+        Assert.Equal(0, Ui.State.Windows[ListIndex].Scroll);
+    }
+
+    [Fact]
+    public void AHighlightedOptionThatIsntShownAnymoreIsForgotten()
+    {
+        InitializeOrSkip();
+        FocusTheDropdown();
+        OpenTheList();
+        Assert.True(Down(Key.DownArrow));
+        Assert.True(ShowDropdown());
+
+        Assert.True(ShowOptions(NamesWithoutTheSecond));
+        Assert.True(Down(Key.DownArrow));
+        Assert.True(ShowOptions(NamesWithoutTheSecond));
+        Assert.True(Down(Key.Enter));
+        Assert.True(ShowOptions(NamesWithoutTheSecond));
+
+        Assert.Equal(0, _chosen);
+        Assert.False(ShowOptions(NamesWithoutTheSecond));
+    }
+
+    [Fact]
+    public void AUiThatStartsAgainForgetsTheHighlightedOption()
+    {
+        InitializeOrSkip();
+        _current = ManyOptions - 1;
+        FocusManyOptions();
+        Assert.True(Down(Key.DownArrow));
+        Assert.True(ShowManyOptions());
+        Assert.True(Down(Key.Home));
+        Assert.True(ShowManyOptions());
+
+        Ui.Shutdown();
+        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
+        FocusManyOptions();
+        Assert.True(Down(Key.DownArrow));
+        Assert.True(ShowManyOptions());
+        Assert.True(ShowManyOptions());
+        Assert.True(Down(Key.Enter));
+        Assert.True(ShowManyOptions());
+
+        Assert.Equal(ManyOptions - 1, _chosen);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void RightOpensAFocusedHeaderAndLeftClosesIt()
+    {
+        InitializeOrSkip();
+        FocusTheHeader();
+
+        Assert.True(Down(Key.RightArrow));
+        Assert.True(ShowHeader());
+        Assert.True(ShowHeader());
+        Assert.True(Down(Key.RightArrow));
+        Assert.True(ShowHeader());
+        Assert.True(Down(Key.LeftArrow));
+        Assert.False(ShowHeader());
+        Assert.False(ShowHeader());
+        Assert.True(Down(Key.LeftArrow));
+
+        Assert.False(ShowHeader());
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Theory]
+    [InlineData(Key.LeftArrow)]
+    [InlineData(Key.UpArrow)]
+    [InlineData(Key.DownArrow)]
+    [InlineData(Key.Home)]
+    [InlineData(Key.End)]
+    public void AKeyThatDoesntOpenAHeaderKeepsNoStateForIt(Key key)
+    {
+        InitializeOrSkip();
+        FocusTheHeader();
+
+        Assert.True(Down(key));
+
+        Assert.False(ShowHeader());
+        Assert.Equal(0, Ui.State.WidgetStates.Count);
+    }
+
+    [Theory]
+    [InlineData(Key.Enter)]
+    [InlineData(Key.KeypadEnter)]
+    [InlineData(Key.Space)]
+    public void AKeyCollapsesTheWindowWhoseTitleHasFocusAndOpensItAgain(Key key)
+    {
+        InitializeOrSkip();
+        FocusTheTitle();
+
+        Assert.True(Down(key));
+        Assert.False(ShowWindow());
+        Assert.False(ShowWindow());
+        Assert.True(Repeat(key));
+        Assert.False(ShowWindow());
+        Assert.True(Down(key));
+
+        Assert.True(ShowWindow());
+        Assert.True(ShowWindow());
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Theory]
+    [InlineData(Key.LeftArrow, -8, 0)]
+    [InlineData(Key.RightArrow, 8, 0)]
+    [InlineData(Key.UpArrow, 0, -8)]
+    [InlineData(Key.DownArrow, 0, 8)]
+    public void AnArrowMovesTheWindowWhoseTitleHasFocusByEightPixels(
+        Key key,
+        float x,
+        float y)
+    {
+        InitializeOrSkip();
+        FocusTheTitle();
+
+        Assert.True(Down(key));
+        Assert.True(ShowWindow());
+
+        Assert.Equal(WhereTheWindowStarts + new Vector2(x, y), Ui.State.Windows[FirstWindowIndex].Position);
+        Assert.True(ShowWindow());
+        Assert.Equal(WhereTheWindowStarts + new Vector2(x, y), Ui.State.Windows[FirstWindowIndex].Position);
+    }
+
+    [Theory]
+    [InlineData(Key.LeftShift)]
+    [InlineData(Key.RightShift)]
+    public void WithShiftAnArrowMovesTheWindowByThirtyTwoPixels(Key shift)
+    {
+        InitializeOrSkip();
+        FocusTheTitle();
+
+        Assert.False(Down(shift));
+        Assert.True(Down(Key.RightArrow));
+        Assert.True(ShowWindow());
+        Assert.True(Down(Key.DownArrow));
+        Assert.True(ShowWindow());
+        Assert.False(Up(shift));
+        Assert.True(Down(Key.LeftArrow));
+        Assert.True(ShowWindow());
+
+        Assert.Equal(WhereTheWindowStarts + new Vector2(24, 32), Ui.State.Windows[FirstWindowIndex].Position);
+    }
+
+    [Fact]
+    public void AHeldArrowKeepsMovingAWindowAndTwoPressesBeforeAFrameMoveItTwice()
+    {
+        InitializeOrSkip();
+        FocusTheTitle();
+
+        Assert.True(Repeat(Key.RightArrow));
+        Assert.True(ShowWindow());
+        Assert.True(Repeat(Key.RightArrow));
+        Assert.True(ShowWindow());
+        Assert.True(Down(Key.DownArrow));
+        Assert.True(Down(Key.DownArrow));
+        Assert.True(Down(Key.RightArrow));
+        Assert.True(ShowWindow());
+
+        Assert.Equal(WhereTheWindowStarts + new Vector2(24, 16), Ui.State.Windows[FirstWindowIndex].Position);
+    }
+
+    [Theory]
+    [InlineData(Key.Home)]
+    [InlineData(Key.End)]
+    public void HomeAndEndDontMoveAWindow(Key key)
+    {
+        InitializeOrSkip();
+        FocusTheTitle();
+
+        Assert.True(Down(key));
+        Assert.True(ShowWindow());
+
+        Assert.Equal(WhereTheWindowStarts, Ui.State.Windows[FirstWindowIndex].Position);
+    }
+
+    [Fact]
+    public void AnArrowOnAWidgetDoesntMoveItsWindow()
+    {
+        InitializeOrSkip();
+        FocusTheTitle();
+        Assert.True(Down(Key.Tab));
+        Assert.True(ShowWindow());
+
+        Assert.True(Down(Key.RightArrow));
+        Assert.True(Down(Key.DownArrow));
+        Assert.True(ShowWindow());
+
+        Assert.Equal(WhereTheWindowStarts, Ui.State.Windows[FirstWindowIndex].Position);
+    }
+
+    [Fact]
+    public void AWindowThatAnArrowMovedUpIsAsTallAsTheScreenUnderItsNewTop()
+    {
+        InitializeOrSkip();
+        ShowATallWindow();
+        ShowATallWindow();
+        Assert.True(Down(Key.Tab));
+        ShowATallWindow();
+        var heightBefore = Ui.State.Windows[FirstWindowIndex].Size.Y;
+
+        Assert.True(Down(Key.UpArrow));
+        ShowATallWindow();
+        ShowATallWindow();
+
+        Assert.Equal(LowWindowOptions.Position.Y - 8, Ui.State.Windows[FirstWindowIndex].Position.Y);
+        Assert.Equal(heightBefore + 8, Ui.State.Windows[FirstWindowIndex].Size.Y);
+    }
+
+    [Fact]
+    public void AWindowThatAnArrowMovedIsDrawnWhereItMovedTo()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        FocusTheTitle();
+        var before = DrawAndRead();
+
+        Assert.True(Down(Key.RightArrow));
+        Assert.True(ShowWindow());
+        var after = DrawAndRead();
+
+        Assert.True(IsColor(before, InTheTitleBeforeItMoves, UiColors.BackgroundRaised));
+        Assert.True(IsColor(after, InTheTitleBeforeItMoves, default));
+        Assert.True(IsColor(after, InTheTitleAfterItMoves, UiColors.BackgroundRaised));
+    }
+
+    [Fact]
+    public void AFocusedTitleHasAnOutlineInsideOfItsEdge()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        Assert.True(ShowWindow());
+        Assert.True(ShowWindow());
+        var before = DrawAndRead();
+
+        Assert.True(Down(Key.Tab));
+        Assert.True(ShowWindow());
+        var focused = DrawAndRead();
+        Assert.True(Down(Key.Enter));
+        Assert.False(ShowWindow());
+        Assert.False(ShowWindow());
+        var collapsed = DrawAndRead();
+
+        Assert.True(IsColor(before, OnTheTitlesFirstPixel, UiColors.BackgroundRaised));
+        Assert.True(IsColor(before, OnTheTitlesTopPixel, UiColors.BackgroundRaised));
+        Assert.True(IsColor(focused, OnTheWindowsBorderLeftOfTheTitle, UiColors.BorderStrong));
+        Assert.True(IsColor(focused, OnTheTitlesFirstPixel, UiColors.Accent));
+        Assert.True(IsColor(focused, OnTheTitlesSecondPixel, UiColors.Accent));
+        Assert.True(IsColor(focused, InsideTheTitlesOutline, UiColors.BackgroundRaised));
+        Assert.True(IsColor(focused, OnTheTitlesTopPixel, UiColors.Accent));
+        Assert.True(IsColor(focused, OnTheTitlesSecondTopPixel, UiColors.Accent));
+        Assert.True(IsColor(focused, UnderTheTitlesTopOutline, UiColors.BackgroundRaised));
+        Assert.True(IsColor(focused, AboveTheTitlesBottomOutline, UiColors.BackgroundRaised));
+        Assert.True(IsColor(focused, OnTheTitlesSecondLastPixel, UiColors.Accent));
+        Assert.True(IsColor(focused, OnTheTitlesLastPixel, UiColors.Accent));
+        Assert.True(IsColor(focused, UnderTheTitle, UiColors.BackgroundPanel));
+        Assert.True(IsColor(focused, InTheTitlesBottomLeftCorner, UiColors.Accent));
+        Assert.True(IsColor(focused, OnTheOutlineInTheTitlesRoundCorner, UiColors.Accent));
+        Assert.True(IsColor(collapsed, OnTheTitlesFirstPixel, UiColors.Accent));
+        Assert.True(IsColor(collapsed, OnTheTitlesLastPixel, UiColors.Accent));
+        Assert.True(IsColor(collapsed, UnderTheTitle, UiColors.BorderStrong));
+        Assert.True(IsColor(collapsed, InTheTitlesBottomLeftCorner, default));
+    }
+
+    [Fact]
+    public void UsingTheArrowKeysMakesNoGarbage()
+    {
+        InitializeOrSkip();
+        _value = 5;
+        ShowEveryWidget();
+        Assert.True(Down(Key.Tab));
+        ShowEveryWidget();
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        for (var frame = 0; frame < 200; frame++)
+        {
+            _ = Down(frame % 5 == 0 ? Key.Tab : Key.DownArrow);
+            _ = Down(frame % 3 == 0 ? Key.RightArrow : Key.LeftArrow);
+            _ = Down(frame % 7 == 0 ? Key.Enter : Key.End);
+            ShowEveryWidget();
+        }
+
+        Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());
+    }
+
+    private static bool Down(Key key)
+    {
+        return Send(InputEventType.KeyDown, key);
+    }
+
+    private static bool Repeat(Key key)
+    {
+        return Send(InputEventType.KeyRepeat, key);
+    }
+
+    private static bool Up(Key key)
+    {
+        return Send(InputEventType.KeyUp, key);
+    }
+
+    private static bool Send(InputEventType type, Key key)
+    {
+        var inputEvent = new InputEvent
+        {
+            Type = type,
+            Key = key,
+            MousePosition = Outside
+        };
+        return Ui.HandleEvent(inputEvent);
+    }
+
+    private static void Move(Vector2 position)
+    {
+        var move = new InputEvent
+        {
+            Type = InputEventType.MouseMove,
+            MousePosition = position
+        };
+        _ = Ui.HandleEvent(move);
+    }
+
+    private static void Turn(Vector2 position, float notches)
+    {
+        var turn = new InputEvent
+        {
+            Type = InputEventType.MouseWheel,
+            MouseWheel = new Vector2(0, notches),
+            MousePosition = position
+        };
+        Move(position);
+        _ = Ui.HandleEvent(turn);
+    }
+
+    private static void Click(Vector2 position)
+    {
+        var press = new InputEvent
+        {
+            Type = InputEventType.MouseButtonDown,
+            MouseButton = MouseButton.Left,
+            MousePosition = position
+        };
+        var release = press with { Type = InputEventType.MouseButtonUp };
+        Move(position);
+        _ = Ui.HandleEvent(press);
+        _ = Ui.HandleEvent(release);
+    }
+
+    private static bool ShowWindow()
+    {
+        UiTestFrame.Begin(Size, Size, 1);
+        var isOpen = Ui.BeginWindow("Test"u8, SizedWindowOptions);
+        if (isOpen)
+        {
+            _ = Ui.Button("Go"u8);
+            Ui.EndWindow();
+        }
+
+        return isOpen;
+    }
+
+    private static void ShowATallWindow()
+    {
+        UiTestFrame.Begin(Size, Size, 1);
+        Assert.True(Ui.BeginWindow("Test"u8, LowWindowOptions));
+        for (var index = 0; index < TallWindowsButtons; index++)
+        {
+            _ = Ui.Button(ManyNames[index]);
+        }
+
+        Ui.EndWindow();
+    }
+
+    private static void FocusTheTitle()
+    {
+        Assert.True(ShowWindow());
+        Assert.True(ShowWindow());
+        Assert.True(Down(Key.Tab));
+        Assert.True(ShowWindow());
+    }
+
+    private static bool ShowHeader()
+    {
+        UiTestFrame.Begin(Size, Size, 1);
+        Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
+        var isOpen = Ui.CollapsingHeader("More"u8);
+        Ui.EndWindow();
+        return isOpen;
+    }
+
+    private static void FocusTheHeader()
+    {
+        _ = ShowHeader();
+        Assert.True(Down(Key.Tab));
+        _ = ShowHeader();
+        Assert.True(Down(Key.Tab));
+        Assert.False(ShowHeader());
+    }
+
+    private static bool IsColor(
+        uint[] pixels,
+        Vector2 position,
+        Vector4 color)
+    {
+        var red = (uint)MathF.Round(color.X * 255);
+        var green = (uint)MathF.Round(color.Y * 255);
+        var blue = (uint)MathF.Round(color.Z * 255);
+        var pixel = pixels[((int)position.Y * Size) + (int)position.X];
+        return (pixel & 0xFFFFFF) == (red | (green << 8) | (blue << 16));
+    }
+
+    private bool ShowSlider(float minimum, float maximum)
+    {
+        UiTestFrame.Begin(Size, Size, 1);
+        Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
+        var isChanged = Ui.Slider(
+            "Value"u8,
+            ref _value,
+            minimum,
+            maximum);
+        Ui.EndWindow();
+        return isChanged;
+    }
+
+    private void FocusTheSlider()
+    {
+        _ = ShowSlider(0, 10);
+        Assert.True(Down(Key.Tab));
+        _ = ShowSlider(0, 10);
+        Assert.True(Down(Key.Tab));
+        Assert.False(ShowSlider(0, 10));
+    }
+
+    private bool ShowWholeSlider()
+    {
+        UiTestFrame.Begin(Size, Size, 1);
+        Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
+        var isChanged = Ui.Slider(
+            "Count"u8,
+            ref _whole,
+            0,
+            WholeMaximum);
+        Ui.EndWindow();
+        return isChanged;
+    }
+
+    private void ShowTwoSliders()
+    {
+        UiTestFrame.Begin(Size, Size, 1);
+        Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
+        _ = Ui.Slider(
+            "Value"u8,
+            ref _value,
+            0,
+            10);
+        _ = Ui.Slider(
+            "Other"u8,
+            ref _otherValue,
+            0,
+            10);
+        Ui.EndWindow();
+    }
+
+    private int ShowButtonsAroundASlider()
+    {
+        UiTestFrame.Begin(Size, Size, 1);
+        Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
+        var clicked = Ui.Button("A"u8) ? 0 : NoButton;
+        _ = Ui.Slider(
+            "Value"u8,
+            ref _value,
+            0,
+            10);
+        if (Ui.Button("B"u8))
+        {
+            clicked = 1;
+        }
+
+        Ui.EndWindow();
+        return clicked;
+    }
+
+    private bool ShowDropdown()
+    {
+        return ShowOptions(Names);
+    }
+
+    private bool ShowManyOptions()
+    {
+        return ShowOptions(ManyNames);
+    }
+
+    private bool ShowOptions(byte[][] names)
+    {
+        UiTestFrame.Begin(Size, Size, 1);
+        Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
+        var isOpen = ShowOptionsInAWindow(names);
+        Ui.EndWindow();
+        return isOpen;
+    }
+
+    private bool ShowOptionsInAWindow(byte[][] names)
+    {
+        ReadOnlySpan<byte> value = _current < 0 ? "None"u8 : names[_current];
+        if (!Ui.BeginDropdown("Count"u8, value))
+        {
+            return false;
+        }
+
+        for (var index = 0; index < names.Length; index++)
+        {
+            if (Ui.DropdownOption(names[index], index == _current))
+            {
+                _current = index;
+                _chosen = index;
+            }
+        }
+
+        Ui.EndDropdown();
+        return true;
+    }
+
+    private void FocusTheDropdown()
+    {
+        _ = ShowDropdown();
+        Assert.True(Down(Key.Tab));
+        _ = ShowDropdown();
+        Assert.True(Down(Key.Tab));
+        Assert.False(ShowDropdown());
+    }
+
+    private void FocusManyOptions()
+    {
+        _ = ShowManyOptions();
+        Assert.True(Down(Key.Tab));
+        _ = ShowManyOptions();
+        Assert.True(Down(Key.Tab));
+        Assert.False(ShowManyOptions());
+    }
+
+    private void OpenTheList()
+    {
+        Assert.True(Down(Key.DownArrow));
+        Assert.True(ShowDropdown());
+        Assert.True(ShowDropdown());
+    }
+
+    private int Choose()
+    {
+        _chosen = NoOption;
+        Assert.True(Down(Key.Enter));
+        Assert.True(ShowDropdown());
+        Assert.False(ShowDropdown());
+        return _chosen;
+    }
+
+    private void ShowEveryWidget()
+    {
+        UiTestFrame.Begin(Size, Size, 1);
+        if (!Ui.BeginWindow("Test"u8, WindowOptions))
+        {
+            return;
+        }
+
+        _ = Ui.Slider(
+            "Value"u8,
+            ref _value,
+            0,
+            10);
+        _isListOpen = ShowOptionsInAWindow(Names);
+        _isHeaderOpen = Ui.CollapsingHeader("More"u8);
+        Ui.EndWindow();
+    }
+
+    private void InitializeOrSkip()
+    {
+        var initialized = GpuDevice.Initialize(default);
+        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        Assert.False(initialized.IsError);
+        _completion = GpuDevice.CreateTimeline().Value;
+        _commandPool = GpuDevice.CreateCommandPool().Value;
+        _color = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
+    }
+
+    private uint[] DrawAndRead()
+    {
+        _commandPool.Reset();
+        var commands = _commandPool.Begin();
+        var renderPass = new GpuRenderPass
+        {
+            ColorTarget = _color,
+            ClearColor = new Vector4(0, 0, 0, 1)
+        };
+        commands.BeginRenderPass(renderPass);
+        Ui.Draw(commands);
+        commands.EndRenderPass();
+        commands.End();
+        _completionValue++;
+        GpuDevice.Submit(commands, _completion, _completionValue);
+        _completion.Wait(_completionValue);
+        var pixels = new byte[Size * Size * BytesPerPixel];
+        _color.ReadPixels(pixels);
+        var result = new uint[Size * Size];
+        Buffer.BlockCopy(pixels, 0, result, 0, pixels.Length);
+        return result;
+    }
+}
