@@ -31,8 +31,9 @@ internal static class Arena
         world.AddSystem(new Storming(world, pictures.Bullet), SystemPhase.OnUpdate);
         world.AddSystem(new Crowding(world, pictures.Target), SystemPhase.OnUpdate);
         world.AddSystem(new NpcSpawn(world), SystemPhase.OnUpdate);
-        Transforms2D.AddSystems(world);
         Collision2D.AddSystems(world);
+        world.AddSystem(new BulletHits(), SystemPhase.PostUpdate);
+        Transforms2D.AddSystems(world);
         AddTargets(world, pictures.Target);
 
         var wallTiles = CreateTileMap(pictures.TileSet, ColumnCount, RowCount);

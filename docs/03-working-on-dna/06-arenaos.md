@@ -18,13 +18,14 @@ The player's character and six targets, in an arena with walls and platforms, an
 - **Its walls and platforms are a [tile map](../02-making-a-game/16-engine-2d.md#tile-maps),** in front of a backdrop that's another. The tiles are only drawn: `Arena` has a list of blocks, and makes each block's tiles and its [collision box](../02-making-a-game/16-engine-2d.md#collision) from it.
 - **The targets run back and forth and jump by a fixed rule,** with no input, so a replay plays the same. They don't shoot.
 - **A bullet ends at the first character on its way,** other than the one that shot it. It takes one of the character's five health, and pushes it a little. A character without health is gone, and it's back where it started two seconds later.
-- **Each character has a [`CollisionBox2D`](../02-making-a-game/16-engine-2d.md#collision), and each bullet a `CollisionPoint2D`.** The engine lists what the bullets hit in a step, and `Bullets` ends them in the next.
+- **Each character has a [`CollisionBox2D`](../02-making-a-game/16-engine-2d.md#collision), and each bullet a `CollisionPoint2D`.** The engine lists what the bullets hit in a step, and `BulletHits` ends them in the same step.
 - **Its world is `Arena`,** with these systems:
   - `NpcBehavior` gives the targets their controls.
   - `MoveCharacters` moves the characters and stops them at the blocks.
-  - `Bullets` ends the bullets that hit a block or a character, and moves the others.
+  - `Bullets` moves the bullets.
   - `Shooting` aims the characters and makes their bullets.
   - `NpcSpawn` brings back the characters that are gone.
+  - `BulletHits` ends the bullets that hit a block or a character, and hurts the character. It runs in the phase `PostUpdate`, after the engine has tested the bullets' paths.
 - **It moves in steps of a sixtieth of a second,** with a [`GameClock`](../02-making-a-game/03-time.md).
 - **Its pictures are made in code,** in `Screen/Pictures.cs`.
 
@@ -34,11 +35,12 @@ arenaOS is made to hold 60 frames a second with 64 characters and 10,000 bullets
 
 | Block | Budget, in milliseconds | What it is |
 |---|---|---|
-| `Bullets` | 0.2 | 10,000 bullets move a step, and those that hit a block or a character end |
+| `Bullets` | 0.1 | 10,000 bullets move a step |
+| `BulletHits` | 0.2 | The bullets that hit a block or a character end |
 | `MoveCharacters` | 0.1 | 64 characters move a step, and stop at the blocks |
 | `CollisionDetectionBroadphase` | 0.1 | The engine gathers the 64 characters' boxes |
 | `CollisionDetectionNarrowphase` | 0.5 | The engine tests the 10,000 bullets' paths against the blocks and the characters' boxes |
-| `WorldTransformUpdating` | 0.5 | The engine places the characters and the 10,000 bullets in the world |
+| `WorldTransformUpdating` | 0.5 | The engine places the characters and the 10,000 bullets in the world, before the bullets are tested and again before they're drawn |
 | `Sprites` | 1 | The engine writes their sprites into the GPU's memory |
 | `Draw order` | 0.3 | The engine sorts them into the order they're drawn in |
 | `Tile maps` | 0.2 | The engine finds and draws the tiles that the camera sees, of the walls and the backdrop |
@@ -49,7 +51,7 @@ arenaOS is made to hold 60 frames a second with 64 characters and 10,000 bullets
   - Bullet storm fills the arena with 10,000 bullets. They end at a character and don't hurt it.
   - Crowd fills the arena with 64 characters.
 
-`Bullets` and `MoveCharacters` state their [budgets](../02-making-a-game/15-profiler.md#budgets) in their structs, and the engine states its own six.
+`Bullets`, `BulletHits` and `MoveCharacters` state their [budgets](../02-making-a-game/15-profiler.md#budgets) in their structs, and the engine states its own six.
 
 ## Measuring it
 
@@ -76,15 +78,16 @@ With Zero C#, on a Mac with an Apple M4, without a window, started with `taskpol
 
 | Block | Budget | On average | The slowest of 240 frames | Frames over the budget |
 |---|---|---|---|---|
-| `Bullets` | 0.2 | 0.03 | 0.10 to 0.13 | 0 in five runs, 3 in one |
-| `MoveCharacters` | 0.1 | 0.006 | 0.01 to 0.02 | 0 |
-| `CollisionDetectionBroadphase` | 0.1 | 0.002 to 0.003 | 0.003 to 0.008 | 0 |
-| `CollisionDetectionNarrowphase` | 0.5 | 0.26 to 0.27 | 0.35 to 0.38 | 0 in four runs, 1 and 30 in the others |
-| `WorldTransformUpdating` | 0.5 | 0.009 | 0.009 to 0.02 | 0 |
-| `Sprites` | 1 | 0.04 | 0.05 to 0.12 | 0 |
-| `Draw order` | 0.3 | 0.09 | 0.10 | 0 in five runs, 1 in one |
-| `Tile maps` | 0.2 | 0.001 | 0.001 to 0.01 | 0 |
+| `Bullets` | 0.1 | 0.005 | 0.01 | 0 |
+| `BulletHits` | 0.2 | 0.02 | 0.10 | 0 |
+| `MoveCharacters` | 0.1 | 0.006 | 0.01 | 0 |
+| `CollisionDetectionBroadphase` | 0.1 | 0.002 | 0.003 | 0 |
+| `CollisionDetectionNarrowphase` | 0.5 | 0.26 to 0.27 | 0.35 to 0.36 | 0 |
+| `WorldTransformUpdating`, each of its two runs | 0.5 | 0.009 | 0.009 to 0.02 | 0 |
+| `Sprites` | 1 | 0.04 | 0.05 to 0.07 | 0 |
+| `Draw order` | 0.3 | 0.08 | 0.10 to 0.12 | 0 |
+| `Tile maps` | 0.2 | 0.001 | 0.001 to 0.007 | 0 |
 
-A frame took 0.92 to 0.96 milliseconds on average.
+A frame took 0.90 to 0.93 milliseconds on average.
 
-Other programs were busy in every run, with a load average of 4 to 5. The frames over a budget were all in two of the six runs. It isn't measured on a quiet Mac.
+Other programs were open in every run, with a load average of 2 to 3. It isn't measured on a quiet Mac.

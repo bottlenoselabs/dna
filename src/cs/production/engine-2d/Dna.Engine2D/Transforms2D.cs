@@ -8,7 +8,17 @@ public static class Transforms2D
 {
     public static void AddSystems(World world)
     {
-        world.AddSystem(new WorldTransformAdding(world), SystemPhase.PreStore);
-        world.AddSystem(new WorldTransformUpdating(world), SystemPhase.PreStore);
+        AddSystems(world, SystemPhase.PreStore);
+    }
+
+    internal static void AddSystems(World world, SystemPhase phase)
+    {
+        if (!world.Has<WorldTransformRun>())
+        {
+            world.Set(default(WorldTransformRun));
+        }
+
+        world.AddSystem(new WorldTransformAdding(world), phase);
+        world.AddSystem(new WorldTransformUpdating(world), phase);
     }
 }

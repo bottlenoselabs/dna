@@ -15,7 +15,8 @@ public static class Collision2D
 
         world.Set(default(CollisionEntities));
         world.Set(default(CollisionHits));
-        world.AddSystem(new CollisionDetectionBroadphase(world), SystemPhase.OnStore);
-        world.AddSystem(new CollisionDetectionNarrowphase(world), SystemPhase.OnStore);
+        Transforms2D.AddSystems(world, SystemPhase.OnValidate);
+        world.AddSystem(new CollisionDetectionBroadphase(world), SystemPhase.OnValidate);
+        world.AddSystem(new CollisionDetectionNarrowphase(world), SystemPhase.OnValidate);
     }
 }

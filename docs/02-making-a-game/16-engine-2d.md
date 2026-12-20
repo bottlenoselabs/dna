@@ -233,11 +233,12 @@ foreach (ref readonly var hit in world.Get<CollisionHits>().AsSpan())
 - **A box doesn't turn.** An entity that's turned has the box around its turned box, which is larger.
 - **A `CollisionPoint2D`** makes its entity a point that's tested along its path: from where it was in the world when the systems last ran, to where it is now. The first time, it's tested where it is, so a bullet that's made and moved in the same step isn't tested on the way.
 - **A point that's `Hidden` isn't tested,** and its path starts again where it shows. To move a point without testing the way, set its `CollisionPoint2D` again.
-- **`Collision2D.AddSystems`** adds two systems: `CollisionDetectionBroadphase` gathers the entities' boxes, and `CollisionDetectionNarrowphase` tests each point's path against them. They run in the phase `OnStore`, after the systems that `Transforms2D.AddSystems` adds, which they need. It adds the singletons `CollisionEntities` and `CollisionHits` too, and the world frees them all.
+- **`Collision2D.AddSystems`** adds two systems: `CollisionDetectionBroadphase` gathers the entities' boxes, and `CollisionDetectionNarrowphase` tests each point's path against them. They run in the phase `OnValidate`, after the game's systems in `OnUpdate` have moved things. It adds the singletons `CollisionEntities` and `CollisionHits` too, and the world frees them all.
+- **It places the entities in the world first,** in `OnValidate` too. So in a world with collision, `WorldTransformUpdating` runs twice in a step: before the points are tested, and in `PreStore` for what's drawn.
 - **The level is the world's `CollisionBoxes`,** which the game sets with `world.Set`, and destroys. A world without one has no level.
 - **`CollisionHits`** has the hits of the last run only. `CollisionHit.Point` is the entity whose point it is. `Entity` is the entity whose box was hit, and none for one of the level's boxes.
 - **A point has two hits at most:** the first entity's box on its path, then the level's box that stops it. An entity behind where the level stops the point isn't hit.
-- **The game reads the hits the next time its systems run,** as arenaOS's `Bullets` does before it moves the bullets. So a bullet that hit is drawn once past where it hit. An entity that was destroyed since is still named, so check `IsAlive`.
+- **The game reads the hits in the phase `PostUpdate`,** as arenaOS's `BulletHits` does, so a bullet ends in the step that it hits. What the game changes there, such as an entity that it hides, is placed in the world again in `PreStore`. An entity that was destroyed since is still named, so check `IsAlive`.
 - **Give a point and a box to different entities.** A point hits its own entity's box.
 - **`CollisionEntities.TryHitSegment`** asks the entities' boxes at any time, as a `CollisionBoxes`'s does. Its hit has no `Point`.
 
@@ -288,4 +289,4 @@ A frame took 0.58 milliseconds on average. How long the GPU takes to draw the sp
 | The same, with the backdrop 4,096 by 4,096 cells, then 16,384 by 16,384, in a run of each | 0.001 | 0.001 | 0 |
 | 64, the most a renderer draws, each 256 by 256, in three runs | 0.02 to 0.03 | 0.03 to 0.04 | 0 |
 
-The two `CollisionDetection` blocks were measured with arenaOS's crowd of 64 characters and its storm of 10,000 bullets, the same way, in six runs, beside other work, with a load average of 4 to 5. `CollisionDetectionBroadphase` took 0.002 to 0.003 milliseconds on average and 0.003 to 0.008 in the slowest of 240 frames, with no frame over its budget. `CollisionDetectionNarrowphase` took 0.26 to 0.27 and 0.35 to 0.38, with no frame over its budget in four runs, and 1 and 30 in the others.
+The two `CollisionDetection` blocks were measured with arenaOS's crowd of 64 characters and its storm of 10,000 bullets, the same way, in six runs, with a load average of 2 to 3. `CollisionDetectionBroadphase` took 0.002 milliseconds on average and 0.003 in the slowest of 240 frames. `CollisionDetectionNarrowphase` took 0.26 to 0.27 and 0.35 to 0.36. No frame was over a budget.

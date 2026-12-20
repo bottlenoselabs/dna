@@ -159,6 +159,100 @@ public sealed class CollisionHitsTests : IDisposable
     }
 
     [Fact]
+    public void APointMovedInOnUpdateIsTestedInTheSameRunEvenWhenItsSystemWasAddedLast()
+    {
+        var world = World.Create("Moving last"u8);
+        Collision2D.AddSystems(world);
+        world.AddSystem(new PointsMoving(world), SystemPhase.OnUpdate);
+        var box = new CollisionBox2D { Box = Aabb2D.Create(Vector2.Zero, HalfSize) };
+        _ = world.CreateEntity().Set(Transform2D.Create(new Vector2(100, 50))).Set(box);
+        var start = new Vector2(0, 50) - (2 * PointsMoving.Displacement);
+        _ = world.CreateEntity().Set(Transform2D.Create(start)).Set(default(CollisionPoint2D));
+        world.Progress();
+        world.Progress();
+        var countBeforeTheBox = world.Get<CollisionHits>().Count;
+        world.Progress();
+        var hits = world.Get<CollisionHits>().AsSpan();
+        var count = hits.Length;
+        var position = count == 1 ? hits[0].Position : default;
+        world.Get<CollisionBoxes>().Destroy();
+        world.Destroy();
+
+        Assert.Equal(0, countBeforeTheBox);
+        Assert.Equal(1, count);
+        Assert.Equal(new Vector2(90, 50), position);
+    }
+
+    [Fact]
+    public void ASystemInPostUpdateReadsTheHitsOfTheSameRunEvenWhenItWasAddedFirst()
+    {
+        var world = World.Create("Hits first"u8);
+        world.AddSystem(new HitPointsEnding(), SystemPhase.PostUpdate);
+        Collision2D.AddSystems(world);
+        Transforms2D.AddSystems(world);
+        var box = new CollisionBox2D { Box = Aabb2D.Create(Vector2.Zero, HalfSize) };
+        _ = world.CreateEntity().Set(Transform2D.Create(new Vector2(100, 50))).Set(box);
+        var point = world.CreateEntity().Set(Transform2D.Create(new Vector2(0, 50))).Set(default(CollisionPoint2D));
+        world.Progress();
+        var isAliveBeforeItHits = point.IsAlive;
+        Move(point, new Vector2(200, 50));
+        world.Progress();
+        var isAliveOnceItHit = point.IsAlive;
+        world.Get<CollisionBoxes>().Destroy();
+        world.Destroy();
+
+        Assert.True(isAliveBeforeItHits);
+        Assert.False(isAliveOnceItHit);
+    }
+
+    [Fact]
+    public void AnEntityHiddenInPostUpdateIsHiddenInTheWorldInTheSameRun()
+    {
+        _world.AddSystem(new HitEntitiesHiding(), SystemPhase.PostUpdate);
+        var box = CreateBox(new Vector2(100, 50));
+        _ = CreatePoint(new Vector2(102, 55));
+        _world.Progress();
+
+        Assert.True(box.Get<WorldTransform2D>().IsHidden);
+    }
+
+    [Fact]
+    public void AnEntityMovedInPostUpdateIsPlacedAgainInTheSameRunWithItsChildren()
+    {
+        _world.AddSystem(new HitEntitiesMoving(), SystemPhase.PostUpdate);
+        var parent = _world.CreateEntity().Set(Transform2D.Create(new Vector2(100, 0)));
+        var box = CreateBox(new Vector2(0, 50)).Add<ChildOf>(parent);
+        var child = _world.CreateEntity().Set(Transform2D.Create(new Vector2(5, 7))).Add<ChildOf>(box);
+        _ = CreatePoint(new Vector2(102, 55));
+        _world.Progress();
+
+        var hits = _world.Get<CollisionHits>().AsSpan();
+
+        Assert.Equal(1, hits.Length);
+        Assert.Equal(box, hits[0].Entity);
+        Assert.Equal(new Vector2(100, 50) + HitEntitiesMoving.Displacement, box.Get<WorldTransform2D>().Matrix.Translation);
+        Assert.Equal(new Vector2(105, 57) + HitEntitiesMoving.Displacement, child.Get<WorldTransform2D>().Matrix.Translation);
+    }
+
+    [Fact]
+    public void ItPlacesTheEntitiesInTheWorldWithoutTheTransformsSystems()
+    {
+        var world = World.Create("Collision alone"u8);
+        Collision2D.AddSystems(world);
+        var box = new CollisionBox2D { Box = Aabb2D.Create(Vector2.Zero, HalfSize) };
+        _ = world.CreateEntity().Set(Transform2D.Create(new Vector2(100, 50))).Set(box);
+        var point = world.CreateEntity().Set(Transform2D.Create(new Vector2(0, 50))).Set(default(CollisionPoint2D));
+        world.Progress();
+        Move(point, new Vector2(200, 50));
+        world.Progress();
+        var count = world.Get<CollisionHits>().Count;
+        world.Get<CollisionBoxes>().Destroy();
+        world.Destroy();
+
+        Assert.Equal(1, count);
+    }
+
+    [Fact]
     public void APointHitsTheWorldsCollisionBoxesAndTheHitHasNoEntity()
     {
         SetLevel(Aabb2D.Create(new Vector2(100, 50), HalfSize));
