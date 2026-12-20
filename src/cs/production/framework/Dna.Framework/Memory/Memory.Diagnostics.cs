@@ -93,7 +93,7 @@ public static partial class Memory
         writer.WriteStartObject();
         writer.WriteNumber("frame"u8, FrameNumber);
         writer.WriteNumber("size"u8, Size);
-        writer.WriteNumber("recommendedSize"u8, RecommendedSize);
+        writer.WriteNumber("givenBudgetBytes"u8, GivenBudgetBytes);
         writer.WriteNumber("minimumSize"u8, MinimumSize);
         writer.WriteBoolean("isStruggling"u8, IsStruggling);
         writer.WriteStartObject("cpu"u8);

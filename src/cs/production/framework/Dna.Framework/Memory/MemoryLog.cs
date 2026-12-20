@@ -23,6 +23,15 @@ internal static class MemoryLog
             ram);
     }
 
+    public static void BudgetsOverSize(long given, long size)
+    {
+        Log.Write(
+            LogLevel.Warning,
+            "The memory budgets add up to {0} MB, more than the game's {1} MB"u8,
+            given,
+            size);
+    }
+
     public static void OverBudget(
         in StringName name,
         long committed,

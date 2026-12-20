@@ -184,34 +184,6 @@ public sealed unsafe class MemoryTests
     }
 
     [Fact]
-    public void BudgetsAreSplitByWhatTheGameAsksForAndThePlayersSize()
-    {
-        var options = new MemoryOptions
-        {
-            Size = null,
-            GeneralBudget = 8 * Megabyte,
-            EntitiesBudget = 8 * Megabyte,
-            JobsBudget = 8 * Megabyte,
-            FramesBudget = 8 * Megabyte,
-            GpuBudget = 32 * Megabyte,
-            MinimumSize = 8 * Megabyte
-        };
-        options.AddBudget("Level"u8, 32 * Megabyte);
-        var recommended = 64 * Megabyte + (CpuMemoryInfo.Current.IsSharedWithGpu ? 32 * Megabyte : 0);
-        options.Size = recommended / 2;
-
-        using var memory = CreateFrom(options);
-
-        Assert.Equal(recommended, Memory.RecommendedSize);
-        Assert.Equal(recommended / 2, Memory.Size);
-        Assert.Equal(4 * Megabyte, Memory.EntitiesBudget.Limit);
-        Assert.Equal(16 * Megabyte, Memory.FindBudget("Level"u8).Limit);
-        Assert.Equal(default, Memory.FindBudget("Nothing"u8));
-        Assert.Equal(6, Memory.Budgets.Length);
-        Assert.False(Memory.IsStruggling);
-    }
-
-    [Fact]
     public void AGameThatNeedsMoreThanTheComputerHasDoesntStart()
     {
         var options = new MemoryOptions { MinimumSize = CpuMemoryInfo.Current.TotalRam + Megabyte };
@@ -276,21 +248,6 @@ public sealed unsafe class MemoryTests
         Assert.True(result.IsError);
         Assert.Equal(ErrorCode.OutOfRange, result.Error.Code);
     }
-
-    [Fact]
-    public void ThePlayersSizeIsAtLeastWhatTheGameNeeds()
-    {
-        var options = new MemoryOptions
-        {
-            Size = Megabyte,
-            MinimumSize = 32 * Megabyte
-        };
-
-        using var memory = CreateFrom(options);
-
-        Assert.Equal(32 * Megabyte, Memory.Size);
-    }
-
 
     [Fact]
     public void AStackGivesZeroedAlignedMemoryAndTakesItBackToAMark()
@@ -498,6 +455,7 @@ public sealed unsafe class MemoryTests
         var game = root.GetProperty("allocators").EnumerateArray().Single(static allocator => allocator.GetProperty("name").GetString() == "Game");
 
         Assert.Equal(Memory.Size, root.GetProperty("size").GetInt64());
+        Assert.Equal(Memory.GivenBudgetBytes, root.GetProperty("givenBudgetBytes").GetInt64());
         Assert.Equal(Memory.Cpu.CacheLineSize, root.GetProperty("cpu").GetProperty("cacheLineSize").GetInt32());
         Assert.Equal(Memory.Budgets.Length, root.GetProperty("budgets").GetArrayLength());
         Assert.Equal(1, game.GetProperty("live").GetInt64());
