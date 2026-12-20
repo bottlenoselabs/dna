@@ -70,7 +70,7 @@ Each section is a collapsing header with the section under it.
 In Performance:
 
 - **Record starts the profiler, and stops it.** It goes on while the section is closed or the editor is hidden.
-- **Each block that the game or DNA times** is under the block it's in. It has its milliseconds a frame, and the same without the blocks in it, under self. Then come the longest it took in one frame, its [goal](15-profiler.md#goals), and under over, in how many frames it took longer.
+- **Each block that the game or DNA times** is under the block it's in. It has its milliseconds a frame, and the same without the blocks in it, under self. Then come the longest it took in one frame, its [budget](15-profiler.md#budgets), and under over, in how many frames it took longer.
 - **Under Jobs,** each [job](11-jobs.md) has the milliseconds its batches took in a frame, added up over the threads that ran them.
 - **Under Workers,** each thread has the milliseconds of the batches it ran.
 - **A game built [without the profiler](15-profiler.md#leaving-it-out)** has no Performance section.

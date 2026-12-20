@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal struct ProfilerGoal
+internal struct ProfilerBudget
 {
     public StringName Name;
     public long Ticks;
