@@ -70,7 +70,7 @@ internal struct PlanetOSGame : IGame
                 stepCount++;
             }
 
-            Profiler.Begin("Steps"u8, TimeSpan.FromMilliseconds(12));
+            Profiler.Begin("Steps"u8);
             while (stepCount > 0)
             {
                 stepCount -= planet.Step(stepCount);

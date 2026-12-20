@@ -29,7 +29,6 @@ internal struct WorldState
     private int _firstFree;
     private int _count;
     private int _unfinishedBatchCount;
-    private TimeSpan _budget;
 
     public readonly int Count => _count;
 
@@ -492,26 +491,7 @@ internal struct WorldState
         if (!_systems.Insert(position, added))
         {
             _allocator.Free(data);
-            return;
         }
-
-        _budget = GetSystemsBudget();
-    }
-
-    private readonly TimeSpan GetSystemsBudget()
-    {
-        var budget = TimeSpan.Zero;
-        foreach (ref readonly var system in _systems.AsSpan())
-        {
-            if (system.Budget <= TimeSpan.Zero)
-            {
-                return default;
-            }
-
-            budget += system.Budget;
-        }
-
-        return budget;
     }
 
     public void Progress(World world)
@@ -527,7 +507,7 @@ internal struct WorldState
         if (isTimed)
         {
             var name = world.Name;
-            Profiler.Begin(name.AsUtf8(), _budget);
+            Profiler.Begin(name.AsUtf8());
         }
 
         for (var index = 0; index < _systems.Count; index++)

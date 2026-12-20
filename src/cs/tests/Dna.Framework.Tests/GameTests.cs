@@ -169,6 +169,47 @@ public sealed class GameTests : IDisposable
     }
 
     [Fact]
+    public void AGamesFrameBudgetIsTheBudgetOfTheProfilersFrame()
+    {
+        Memory.Shutdown();
+        var gpu = InitializeGpuAlone();
+        Assert.SkipWhen(gpu == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        var automation = new GameAutomationOptions
+        {
+            FrameCount = Profiler.AverageFrameCount + 2
+        };
+        var budgetedOptions = new GameOptions
+        {
+            HasWindow = false,
+            Width = 16,
+            Height = 16,
+            FrameBudget = TimeSpan.FromMilliseconds(16),
+            Automation = automation
+        };
+        var plainOptions = new GameOptions
+        {
+            HasWindow = false,
+            Width = 16,
+            Height = 16,
+            Automation = automation
+        };
+
+        Assert.Equal(0, Game.Run<BudgetedGame>(budgetedOptions));
+        var budgetSeconds = BudgetedGame.FrameBudgetSeconds;
+        var givenSeconds = BudgetedGame.GivenBudgetSeconds;
+        Assert.Equal(0, Game.Run<BudgetedGame>(plainOptions));
+        var plainBudgetSeconds = BudgetedGame.FrameBudgetSeconds;
+        var plainGivenSeconds = BudgetedGame.GivenBudgetSeconds;
+        Profiler.Stop();
+        Profiler.MarkFrame();
+
+        Assert.Equal(0.016f, budgetSeconds, 0.000001f);
+        Assert.Equal(0.001f, givenSeconds, 0.000001f);
+        Assert.Equal(0f, plainBudgetSeconds);
+        Assert.Equal(0.001f, plainGivenSeconds, 0.000001f);
+    }
+
+    [Fact]
     public void AFrameTimeBelowZeroIsntAllowed()
     {
         Memory.Shutdown();

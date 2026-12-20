@@ -120,6 +120,7 @@ public partial struct EditorPlugin
             return;
         }
 
+        ShowFrameBudget(blocks[0]);
         Ui.BeginTable();
         Ui.TableColumn("BLOCK"u8);
         Ui.TableColumnNumber("MS"u8, NumberColumnWidth);
@@ -151,6 +152,33 @@ public partial struct EditorPlugin
         }
 
         Ui.EndTable();
+    }
+
+    private static void ShowFrameBudget(in ProfilerBlock frame)
+    {
+        if (frame.BudgetSeconds <= 0)
+        {
+            return;
+        }
+
+        var budget = frame.BudgetSeconds * MillisecondsPerSecond;
+        var given = frame.GivenBudgetSeconds * MillisecondsPerSecond;
+        if (given > budget)
+        {
+            Ui.Text(
+                "Budget {0:F2} ms: {1:F2} given out, {2:F2} over"u8,
+                budget,
+                given,
+                given - budget);
+        }
+        else
+        {
+            Ui.Text(
+                "Budget {0:F2} ms: {1:F2} given out, {2:F2} left"u8,
+                budget,
+                given,
+                budget - given);
+        }
     }
 
     private static void ShowJobs()

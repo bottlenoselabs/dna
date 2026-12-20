@@ -214,6 +214,7 @@ public static partial class Profiler
         state.FrameNumber = 0;
         state.Window = 0;
         state.IsFull = false;
+        state.AreBudgetsAddedUp = false;
         ClearJobs(ref state);
     }
 
@@ -266,6 +267,11 @@ public static partial class Profiler
 
     private static void AddFrameToNodes(ref ProfilerState state)
     {
+        if (!state.AreBudgetsAddedUp)
+        {
+            AddUpBudgets(ref state);
+        }
+
         for (var i = 0; i < state.NodeCount; i++)
         {
             ref var node = ref state.Nodes[i];
@@ -276,7 +282,7 @@ public static partial class Profiler
 
             ref var slowestTicks = ref node.SlowestTicks[state.Window];
             slowestTicks = Math.Max(slowestTicks, node.TicksInFrame);
-            if (node.BudgetTicks > 0 && node.TicksInFrame > node.BudgetTicks)
+            if (i != FrameNode && node.BudgetTicks > 0 && node.TicksInFrame > node.BudgetTicks)
             {
                 node.OverBudgetFrameCount++;
             }
@@ -333,7 +339,8 @@ public static partial class Profiler
         node = default;
         node.Name = shortName;
         node.Parent = state.CurrentNode;
-        node.BudgetTicks = GetTicks(budget);
+        node.StatedBudgetTicks = GetTicks(budget);
+        state.AreBudgetsAddedUp = false;
         if (parent.LastChild == FrameNode)
         {
             parent.FirstChild = added;
@@ -422,6 +429,7 @@ public static partial class Profiler
         var selfSecondsPerFrame = (float)((node.Ticks - childTicks) * secondsPerTick / frameCount);
         var slowestSeconds = (float)(slowestTicks * secondsPerTick);
         var budgetSeconds = (float)(node.BudgetTicks * secondsPerTick);
+        var givenBudgetSeconds = (float)(node.GivenBudgetTicks * secondsPerTick);
         var allocationCountPerFrame = (float)node.AllocationCount / frameCount;
         var allocatedBytesPerFrame = (float)node.AllocatedBytes / frameCount;
         return new ProfilerBlock(
@@ -432,6 +440,7 @@ public static partial class Profiler
             selfSecondsPerFrame,
             slowestSeconds,
             budgetSeconds,
+            givenBudgetSeconds,
             node.OverBudgetFrameCount,
             allocationCountPerFrame,
             allocatedBytesPerFrame);

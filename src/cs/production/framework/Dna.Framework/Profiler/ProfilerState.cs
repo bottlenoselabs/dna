@@ -9,8 +9,10 @@ internal struct ProfilerState
     public bool IsRecording;
     public bool IsFull;
     public bool IsFullOfJobs;
+    public bool AreBudgetsAddedUp;
     public ulong ThreadId;
     public long FrameStartTicks;
+    public long FrameBudgetTicks;
     public MemoryThreadAllocations FrameStartAllocations;
     public nint ThreadAllocations;
     public long FrameNumber;
