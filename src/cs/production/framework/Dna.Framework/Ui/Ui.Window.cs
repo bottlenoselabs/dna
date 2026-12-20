@@ -19,6 +19,8 @@ public static partial class Ui
     private const float ScrollbarThumbInset = (ScrollbarWidth - ScrollbarThumbWidth) / 2;
     private const float MinimumScrollbarThumbHeight = UiSizes.Space2;
     private const float LinesPerWheelNotch = 3;
+    private const float WindowKeyStep = UiSizes.Space2;
+    private const float WindowShiftKeyStep = UiSizes.Space2 * 4;
 
     public static bool BeginWindow(ReadOnlySpan<byte> title, in UiWindowOptions options)
     {
@@ -50,8 +52,12 @@ public static partial class Ui
         var label = GetLabel(title);
         window.Size = GetWindowSize(ref window, options, label);
         PushHash(id);
-        HandleTitle(ref window, out var isButtonHovered);
-        DrawTitle(window, label, isButtonHovered);
+        HandleTitle(ref window, out var isButtonHovered, out var isFocused);
+        DrawTitle(
+            window,
+            label,
+            isButtonHovered,
+            isFocused);
         if (window.IsCollapsed)
         {
             state.Ids.RemoveAt(state.Ids.Count - 1);
@@ -312,7 +318,10 @@ public static partial class Ui
         return true;
     }
 
-    private static void HandleTitle(ref UiWindow window, out bool isButtonHovered)
+    private static void HandleTitle(
+        ref UiWindow window,
+        out bool isButtonHovered,
+        out bool isFocused)
     {
         ref var state = ref State;
         if (Press(
@@ -329,12 +338,15 @@ public static partial class Ui
             Position = window.Position,
             Size = new Vector2(window.Size.X, UiSizes.HeaderHeight)
         };
+        var id = GetId("#title"u8);
         _ = Press(
-            GetId("#title"u8),
+            id,
             title,
             out _,
             out var isMoving);
-        if (isMoving && !isButtonHovered && state.IsDoublePressed)
+        var isKeyPressed = Focus(id, out isFocused);
+        var isDoubleClicked = isMoving && !isButtonHovered && state.IsDoublePressed;
+        if (isDoubleClicked || isKeyPressed)
         {
             window.IsCollapsed = !window.IsCollapsed;
         }
@@ -342,14 +354,20 @@ public static partial class Ui
         if (isMoving && !state.IsPressed)
         {
             window.Position += state.MouseMovement;
-            window.HighestTop = Math.Min(window.HighestTop, window.Position.Y);
         }
+        else if (state.Keys.Id == id)
+        {
+            window.Position += state.Keys.Arrows * (state.Keys.IsShiftDown ? WindowShiftKeyStep : WindowKeyStep);
+        }
+
+        window.HighestTop = Math.Min(window.HighestTop, window.Position.Y);
     }
 
     private static void DrawTitle(
         in UiWindow window,
         ReadOnlySpan<byte> label,
-        bool isButtonHovered)
+        bool isButtonHovered,
+        bool isFocused)
     {
         var frame = new UiRectangle
         {
@@ -387,6 +405,10 @@ public static partial class Ui
         PushClip(title);
         AddText(window.Position + new Vector2(WindowTitleLeft, HeaderTextTop), label, UiColors.Text);
         PopClip();
+        if (isFocused)
+        {
+            AddFocusOutline(title, window.IsCollapsed ? UiCorners.CreateRound(WindowInnerRadius) : UiCorners.CreateRoundTop(WindowInnerRadius));
+        }
     }
 
     private static UiRectangle GetWindowButton(in UiWindow window)

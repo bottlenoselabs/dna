@@ -40,7 +40,7 @@ public static partial class Ui
             button,
             out var isHovered,
             out var isHeld);
-        isClicked |= Focus(id, item, out var isFocused);
+        var isKeyPressed = Focus(id, item, out var isFocused);
         DrawDropdownButton(button, value, isHovered || isHeld);
         AddText(item.Position + new Vector2(DropdownWidth + LabelSpacing, RowTextTop), text, UiColors.Text);
         if (isFocused)
@@ -48,9 +48,10 @@ public static partial class Ui
             AddFocusOutline(button, UiSizes.RadiusMedium, ControlFocusOffset);
         }
 
+        var isOpenedOrClosed = isClicked || HandleListKeys(id, isKeyPressed);
         if (!HandlePopup(
             id,
-            isClicked,
+            isOpenedOrClosed,
             isHovered))
         {
             return false;
@@ -76,13 +77,20 @@ public static partial class Ui
             return false;
         }
 
+        var id = GetId(label);
         var isClicked = Press(
-            GetId(label),
+            id,
             item,
-            out var isHovered,
+            out var isLit,
             out _);
-        var color = isHovered ? UiColors.OnAccent : UiColors.Text;
-        if (isHovered)
+        if (state.FocusedId == state.OpenPopupId)
+        {
+            isLit = Highlight(id, item, isCurrent);
+            isClicked |= isLit && state.IsHighlightedChosen;
+        }
+
+        var color = isLit ? UiColors.OnAccent : UiColors.Text;
+        if (isLit)
         {
             AddRoundRectangle(item, UiSizes.RadiusMedium, UiColors.Accent);
         }
@@ -115,6 +123,88 @@ public static partial class Ui
         }
 
         EndPopup();
+    }
+
+    private static bool HandleListKeys(uint id, bool isKeyPressed)
+    {
+        ref var state = ref State;
+        ref readonly var keys = ref state.Keys;
+        if (keys.Id != id)
+        {
+            return false;
+        }
+
+        if (state.OpenPopupId != id)
+        {
+            return isKeyPressed || keys.Arrows.Y > 0;
+        }
+
+        if (!state.Options.IsShown)
+        {
+            state.HighlightedId = 0;
+        }
+
+        state.HighlightedId = GetHighlightedIdAfterKeys(ref state);
+        state.IsScrollingToHighlighted = true;
+        state.IsHighlightedChosen = isKeyPressed;
+        return isKeyPressed && state.HighlightedId == 0;
+    }
+
+    private static uint GetHighlightedIdAfterKeys(ref UiState state)
+    {
+        ref readonly var keys = ref state.Keys;
+        ref readonly var options = ref state.Options;
+        var isDown = keys.Arrows.Y > 0;
+        var isUp = keys.Arrows.Y < 0;
+        var isNoneHighlighted = state.HighlightedId == 0;
+        if (keys.IsEndPressed || (isUp && isNoneHighlighted))
+        {
+            return options.LastId;
+        }
+
+        if (keys.IsHomePressed || (isDown && isNoneHighlighted))
+        {
+            return options.FirstId;
+        }
+
+        if (isDown && options.AfterId != 0)
+        {
+            return options.AfterId;
+        }
+
+        if (isUp && options.BeforeId != 0)
+        {
+            return options.BeforeId;
+        }
+
+        return state.HighlightedId;
+    }
+
+    private static bool Highlight(
+        uint id,
+        in UiRectangle item,
+        bool isCurrent)
+    {
+        ref var state = ref State;
+        if (state.HighlightedId == 0 && isCurrent)
+        {
+            state.HighlightedId = id;
+            state.IsScrollingToHighlighted = true;
+        }
+
+        var isHighlighted = state.HighlightedId == id;
+        NoteNeighbor(
+            ref state.Options,
+            id,
+            isHighlighted);
+        ref var list = ref state.Windows[PopupIndex];
+        if (isHighlighted && state.IsScrollingToHighlighted && !list.IsHidden)
+        {
+            ScrollTo(ref list, item);
+            state.IsScrollingToHighlighted = false;
+        }
+
+        return isHighlighted;
     }
 
     private static void DrawDropdownButton(

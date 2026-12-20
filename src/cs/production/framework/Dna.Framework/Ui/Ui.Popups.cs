@@ -20,6 +20,7 @@ public static partial class Ui
         _ = state.Windows.Add(popup);
         state.OpenPopupId = 0;
         state.OuterWindowIndex = -1;
+        state.HighlightedId = 0;
     }
 
     private static bool IsInPopup(ref UiState state)
@@ -96,6 +97,7 @@ public static partial class Ui
             };
         }
 
+        state.Options = default;
         PushClip(content);
         BeginLayout(
             content.Position - new Vector2(0, popup.Scroll),
@@ -119,6 +121,7 @@ public static partial class Ui
         ref var state = ref State;
         state.OpenPopupId = 0;
         state.Windows[PopupIndex].LastFrame = 0;
+        state.HighlightedId = 0;
     }
 
     private static void ClosePopupThatWasntShown()
