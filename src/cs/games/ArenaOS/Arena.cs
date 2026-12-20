@@ -5,10 +5,14 @@ namespace bottlenoselabs.Dna.Games.ArenaOS;
 
 internal static class Arena
 {
-    public const float Width = 1280;
-    public const float Height = 720;
+    public const float Width = ColumnCount * Tiles.Size;
+    public const float Height = RowCount * Tiles.Size;
 
-    private const float WallThickness = 32;
+    private const int ColumnCount = 80;
+    private const int RowCount = 45;
+    private const int WallTileCount = 2;
+    private const int BackdropColumnAndRowCount = 256;
+    private const float WallThickness = WallTileCount * Tiles.Size;
 
     public static readonly Vector2 StartPosition = new(-320, 0);
 
@@ -30,23 +34,58 @@ internal static class Arena
         world.AddSystem(new Flying(world), SystemPhase.OnUpdate);
         Transforms2D.AddSystems(world);
 
-        var middleOfWall = half - new Vector2(WallThickness / 2);
-        var acrossSize = new Vector2(Width, WallThickness);
-        var upSize = new Vector2(WallThickness, Height);
-        CreateWall(world, pictures.Wall, new Vector2(0, -middleOfWall.Y), acrossSize);
-        CreateWall(world, pictures.Wall, new Vector2(0, middleOfWall.Y), acrossSize);
-        CreateWall(world, pictures.Wall, new Vector2(-middleOfWall.X, 0), upSize);
-        CreateWall(world, pictures.Wall, new Vector2(middleOfWall.X, 0), upSize);
+        var wallTiles = CreateTileMap(pictures.TileSet, ColumnCount, RowCount);
+        for (var row = 0; row < RowCount; row++)
+        {
+            for (var column = 0; column < ColumnCount; column++)
+            {
+                var isInASideWall = column < WallTileCount || column >= ColumnCount - WallTileCount;
+                var isInTheFloorOrTheCeiling = row < WallTileCount || row >= RowCount - WallTileCount;
+                wallTiles.SetTile(column, row, isInASideWall || isInTheFloorOrTheCeiling ? Tiles.Wall : 0);
+            }
+        }
+
+        var backdrop = CreateTileMap(pictures.TileSet, BackdropColumnAndRowCount, BackdropColumnAndRowCount);
+        for (var row = 0; row < BackdropColumnAndRowCount; row++)
+        {
+            for (var column = 0; column < BackdropColumnAndRowCount; column++)
+            {
+                backdrop.SetTile(column, row, Tiles.Backdrop);
+            }
+        }
+
+        var tilesLeftOfArena = (BackdropColumnAndRowCount - ColumnCount) / 2;
+        var tilesUnderArena = (BackdropColumnAndRowCount - RowCount) / 2;
+        var bottomLeftOfBackdrop = -half - (new Vector2(tilesLeftOfArena, tilesUnderArena) * Tiles.Size);
+        _ = world.CreateEntity().Set(Transform2D.Create(-half) with { Depth = Depths.Walls }).Set(wallTiles);
+        _ = world.CreateEntity().Set(Transform2D.Create(bottomLeftOfBackdrop) with { Depth = Depths.Backdrop }).Set(backdrop);
     }
 
-    private static void CreateWall(
-        World world,
-        GpuTexture picture,
-        Vector2 position,
-        Vector2 size)
+    public static void Destroy(World world)
     {
-        var transform = Transform2D.Create(position) with { Depth = Depths.Walls };
-        var sprite = Sprite.Create(picture) with { Size = size };
-        _ = world.CreateEntity().Set(transform).Set(sprite);
+        foreach (var table in world.Query<TileMap>())
+        {
+            var tileMaps = table.GetSpan<TileMap>();
+            for (var i = 0; i < tileMaps.Length; i++)
+            {
+                tileMaps[i].Destroy();
+            }
+        }
+    }
+
+    private static TileMap CreateTileMap(
+        GpuTexture tileSet,
+        int columnCount,
+        int rowCount)
+    {
+        var options = new TileMapOptions
+        {
+            ColumnCount = columnCount,
+            RowCount = rowCount,
+            TileSet = tileSet,
+            TileSetColumnCount = Tiles.Count,
+            TileSetRowCount = 1
+        };
+        return TileMap.Create(options).Value;
     }
 }

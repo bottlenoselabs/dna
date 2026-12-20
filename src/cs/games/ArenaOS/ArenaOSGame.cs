@@ -135,6 +135,7 @@ internal struct ArenaOSGame : IGame
         ref Plugin editor)
     {
         GpuDevice.WaitIdle();
+        Arena.Destroy(world);
         world.Destroy();
         pictures.Destroy();
         renderer.Destroy();
