@@ -262,7 +262,7 @@ public sealed class UiTableTests : IDisposable
             Assert.True(Ui.BeginWindow("Test"u8, NarrowWindowOptions));
             Ui.BeginTable();
             Ui.TableColumn("NAME"u8);
-            Ui.TableNumberColumn("MS"u8, 100);
+            Ui.TableColumnNumber("MS"u8, 100);
             Ui.EndTable();
             Ui.EndWindow();
         }
@@ -641,7 +641,7 @@ public sealed class UiTableTests : IDisposable
 
         _ = Assert.Single(LogMessages.Messages);
         Ui.TableColumn("NAME"u8, NumberWidth);
-        Ui.TableNumberColumn("MS"u8, NumberWidth);
+        Ui.TableColumnNumber("MS"u8, NumberWidth);
         Assert.Equal(3, LogMessages.Messages.Count);
         Ui.EndWindow();
     }
@@ -758,7 +758,7 @@ public sealed class UiTableTests : IDisposable
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
         Ui.BeginTable();
         Ui.TableColumn("NAME"u8);
-        Ui.TableNumberColumn("MS"u8, NumberWidth);
+        Ui.TableColumnNumber("MS"u8, NumberWidth);
         Ui.TableRow();
         Ui.TableCell("Frame"u8);
         Assert.Empty(LogMessages.Messages);
@@ -781,7 +781,7 @@ public sealed class UiTableTests : IDisposable
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
         Ui.BeginTable();
         Ui.TableColumn("NAME"u8);
-        Ui.TableNumberColumn("MS"u8, NumberWidth);
+        Ui.TableColumnNumber("MS"u8, NumberWidth);
         Ui.TableRow();
         Ui.TableCell("Frame"u8);
         Assert.Empty(LogMessages.Messages);
@@ -801,7 +801,7 @@ public sealed class UiTableTests : IDisposable
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
         Ui.BeginTable();
         Ui.TableColumn("NAME"u8);
-        Ui.TableNumberColumn("MS"u8, NumberWidth);
+        Ui.TableColumnNumber("MS"u8, NumberWidth);
         Ui.TableRow();
         Ui.TableCell("Frame"u8);
         Ui.TableCell("1.62"u8);
@@ -1057,8 +1057,8 @@ public sealed class UiTableTests : IDisposable
         BeginWindow(OneFrame);
         Ui.BeginTable();
         Ui.TableColumn("NAME"u8);
-        Ui.TableNumberColumn("MS"u8, NumberWidth);
-        Ui.TableNumberColumn("TIMES"u8, NumberWidth);
+        Ui.TableColumnNumber("MS"u8, NumberWidth);
+        Ui.TableColumnNumber("TIMES"u8, NumberWidth);
         Ui.TableRow();
         Ui.TableCell("Frame"u8);
         Ui.TableCell("1.62"u8);
@@ -1124,7 +1124,7 @@ public sealed class UiTableTests : IDisposable
         Ui.BeginTable();
         Ui.TableColumn("A"u8);
         Ui.TableColumn("B"u8, 61);
-        Ui.TableNumberColumn("C"u8, 0);
+        Ui.TableColumnNumber("C"u8, 0);
         Ui.TableRow();
         Ui.TableCell("a"u8);
         Ui.TableCell("b"u8);
@@ -1193,7 +1193,7 @@ public sealed class UiTableTests : IDisposable
         Assert.True(Ui.BeginWindow("Test"u8, FittedWindowOptions));
         Ui.BeginTable();
         Ui.TableColumn("NAME"u8);
-        Ui.TableNumberColumn("MS"u8, NumberWidth);
+        Ui.TableColumnNumber("MS"u8, NumberWidth);
         Ui.TableRow();
         Ui.TableCell("Air, climate and plants"u8);
         Ui.TableCell("0.08"u8);
@@ -1221,7 +1221,7 @@ public sealed class UiTableTests : IDisposable
     {
         BeginWindow(OneFrame);
         Ui.BeginTable();
-        Ui.TableNumberColumn("MS"u8, NumberWidth);
+        Ui.TableColumnNumber("MS"u8, NumberWidth);
         Ui.TableRow();
         Ui.TableCell("{0:F2}"u8, 1.5f);
         Ui.EndTable();
@@ -1232,7 +1232,7 @@ public sealed class UiTableTests : IDisposable
     {
         BeginWindow(OneFrame);
         Ui.BeginTable();
-        Ui.TableNumberColumn("MS"u8, NumberWidth);
+        Ui.TableColumnNumber("MS"u8, NumberWidth);
         Ui.TableRow();
         Ui.TableCell("1.50"u8);
         Ui.EndTable();
@@ -1244,8 +1244,8 @@ public sealed class UiTableTests : IDisposable
         BeginWindow(OneFrame);
         Ui.BeginTable();
         Ui.TableColumn("NAME"u8);
-        Ui.TableNumberColumn("GOAL"u8, NumberWidth);
-        Ui.TableNumberColumn("TIMES"u8, NumberWidth);
+        Ui.TableColumnNumber("GOAL"u8, NumberWidth);
+        Ui.TableColumnNumber("TIMES"u8, NumberWidth);
         Ui.TableRow();
         Ui.TableCell("Frame"u8);
         Ui.TableCell(default);
@@ -1286,7 +1286,7 @@ public sealed class UiTableTests : IDisposable
     {
         BeginWindow(OneFrame);
         Ui.BeginTable();
-        Ui.TableNumberColumn("MS"u8, CutColumnWidth);
+        Ui.TableColumnNumber("MS"u8, CutColumnWidth);
         Ui.TableColumn("NOTE"u8);
         Ui.TableRow();
         Ui.TableCell(number);
@@ -1388,7 +1388,7 @@ public sealed class UiTableTests : IDisposable
         BeginWindow(OneFrame);
         Ui.BeginTable();
         Ui.TableColumn("NAME"u8, CutColumnWidth);
-        Ui.TableNumberColumn("MS"u8, NumberWidth);
+        Ui.TableColumnNumber("MS"u8, NumberWidth);
         Ui.TableColumn("NOTE"u8);
         for (var row = 0; row < 4; row++)
         {

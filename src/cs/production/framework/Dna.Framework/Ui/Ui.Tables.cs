@@ -64,7 +64,7 @@ public static partial class Ui
         AddTableColumn(label, width, false);
     }
 
-    public static void TableNumberColumn(ReadOnlySpan<byte> label, float width)
+    public static void TableColumnNumber(ReadOnlySpan<byte> label, float width)
     {
         AddTableColumn(label, width, true);
     }

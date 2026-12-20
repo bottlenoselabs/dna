@@ -121,12 +121,12 @@ public partial struct EditorPlugin
 
         Ui.BeginTable();
         Ui.TableColumn("BLOCK"u8);
-        Ui.TableNumberColumn("MS"u8, NumberColumnWidth);
-        Ui.TableNumberColumn("SELF"u8, NumberColumnWidth);
-        Ui.TableNumberColumn("TIMES"u8, NumberColumnWidth);
-        Ui.TableNumberColumn("SLOWEST"u8, NumberColumnWidth);
-        Ui.TableNumberColumn("GOAL"u8, NumberColumnWidth);
-        Ui.TableNumberColumn("OVER"u8, NumberColumnWidth);
+        Ui.TableColumnNumber("MS"u8, NumberColumnWidth);
+        Ui.TableColumnNumber("SELF"u8, NumberColumnWidth);
+        Ui.TableColumnNumber("TIMES"u8, NumberColumnWidth);
+        Ui.TableColumnNumber("SLOWEST"u8, NumberColumnWidth);
+        Ui.TableColumnNumber("GOAL"u8, NumberColumnWidth);
+        Ui.TableColumnNumber("OVER"u8, NumberColumnWidth);
         for (var i = 0; i < blocks.Length; i++)
         {
             ref readonly var block = ref blocks[i];
@@ -159,12 +159,12 @@ public partial struct EditorPlugin
 
         Ui.BeginTable();
         Ui.TableColumn("JOB"u8);
-        Ui.TableNumberColumn("MS"u8, NumberColumnWidth);
-        Ui.TableNumberColumn("BATCHES"u8, NumberColumnWidth);
-        Ui.TableNumberColumn("TIMES"u8, NumberColumnWidth);
-        Ui.TableNumberColumn("SLOWEST"u8, NumberColumnWidth);
-        Ui.TableNumberColumn("GOAL"u8, NumberColumnWidth);
-        Ui.TableNumberColumn("OVER"u8, NumberColumnWidth);
+        Ui.TableColumnNumber("MS"u8, NumberColumnWidth);
+        Ui.TableColumnNumber("BATCHES"u8, NumberColumnWidth);
+        Ui.TableColumnNumber("TIMES"u8, NumberColumnWidth);
+        Ui.TableColumnNumber("SLOWEST"u8, NumberColumnWidth);
+        Ui.TableColumnNumber("GOAL"u8, NumberColumnWidth);
+        Ui.TableColumnNumber("OVER"u8, NumberColumnWidth);
         for (var i = 0; i < jobs.Length; i++)
         {
             ref readonly var job = ref jobs[i];
@@ -190,8 +190,8 @@ public partial struct EditorPlugin
 
         Ui.BeginTable();
         Ui.TableColumn("THREAD"u8);
-        Ui.TableNumberColumn("MS"u8, NumberColumnWidth);
-        Ui.TableNumberColumn("BATCHES"u8, NumberColumnWidth);
+        Ui.TableColumnNumber("MS"u8, NumberColumnWidth);
+        Ui.TableColumnNumber("BATCHES"u8, NumberColumnWidth);
         for (var i = 0; i < workers.Length; i++)
         {
             ref readonly var worker = ref workers[i];
