@@ -1,6 +1,6 @@
 # Compiler Rules
 
-DNA's own analyzers check what .NET's don't. Each rule is a warning, and an error with `CI=true`, except the entity rules, which are always errors.
+DNA's own analyzers add rules for C# that the compiler doesn't have. Each rule is a warning, and an error with `CI=true`, except the entity rules, which are always errors.
 
 ## Game Code Rules
 
