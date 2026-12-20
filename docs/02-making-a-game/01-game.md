@@ -42,7 +42,7 @@ internal struct MyGame : IGame
 }
 ```
 
-- `Game.Run` initializes DNA Framework: the memory, the [jobs](11-jobs.md), the [input](02-input.md), the display, which opens the window, and the GPU. If one of them fails, it [logs](07-logging.md) why, and returns 1. Set the memory's budgets with `GameOptions.Memory`.
+- `Game.Run` initializes DNA Framework: the memory, the [jobs](11-jobs.md), the [input](02-input.md), the display, which opens the window, and the GPU. If one of them fails, it [logs](07-logging.md) why, and returns 1. `GameOptions.Memory` has the [memory's budgets](#memory-budgets).
 - When the game's `Run` returns, `Game.Run` shuts everything down, and returns the same number. It's the program's exit code, where 0 means that all went well.
 - `BeginFrame` gives the next frame. It returns `false` when the player closes the window or quits.
 - `TryGetRenderTarget` gives the texture to draw to. It returns `false` while the player can't see the window, such as when it's minimized or covered. `Commands` can still be used, for work that doesn't draw to the window.
@@ -150,6 +150,28 @@ On macOS and Windows, Ctrl+C in the terminal asks the game to stop. On macOS, so
 - A second Ctrl+C, or a second signal, ends a game that doesn't stop.
 - On Windows, closing the console, logging off and shutting down still end the game at once.
 - On Linux, Ctrl+C and signals still end the game at once, without shutting it down ([#51](https://github.com/bottlenoselabs/dna/issues/51)).
+
+## Memory budgets
+
+A game declares how much memory it may hold, and how much of it each budget gets:
+
+```csharp
+var gameOptions = new GameOptions
+{
+    Memory = new MemoryOptions
+    {
+        Size = 192 * MemoryOptions.Megabyte,
+        GeneralBudget = 32 * MemoryOptions.Megabyte,
+        EntitiesBudget = MemoryOptions.Megabyte
+    }
+};
+```
+
+- **`Size` is all of the game's memory,** and each budget takes its bytes from it: `GeneralBudget`, `EntitiesBudget` for [worlds](12-entities.md), `JobsBudget`, `FramesBudget` for [frame memory](#frame-memory), `GpuBudget`, and each one that the game adds with `AddBudget`.
+- **What the budgets don't take is left.** The [in-game editor](13-in-game-editor.md)'s Memory section shows how much they give out, and what's left or over. When they take more than `Size`, the game logs a warning.
+- **A game that declares no `Size` has the sum of its budgets.**
+- **`GpuBudget` takes from `Size` only where the GPU shares the computer's memory,** as on a Mac.
+- **On a computer with less memory than `Size`,** each budget gets less, in proportion.
 
 ## Frame memory
 

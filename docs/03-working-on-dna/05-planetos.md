@@ -38,6 +38,16 @@ The cells' [jobs](../02-making-a-game/11-jobs.md) have budgets too, for how much
 
 Each [budget](../02-making-a-game/15-profiler.md#budgets) is in the code, where its block, system or job is defined.
 
+planetOS also declares its [memory](../02-making-a-game/01-game.md#memory-budgets), in `Program.cs`: 192 MB, of which its budgets give out 164 on a Mac:
+
+| Budget | MB | The most that planetOS held, in MB |
+|---|---|---|
+| `General` | 32 | 21, while it saves pictures |
+| `Entities` | 1 | 0.02 |
+| `Jobs` | 2 | 0.4 |
+| `Frames` | 1 | None |
+| `GPU` | 128 | 22, without a window |
+
 ## Measuring it
 
 On a Mac, time it as [TEST-7 to TEST-9](02-handbook.md#testing) say. Build planetOS with Zero C#, and run it, from the repository's root:
