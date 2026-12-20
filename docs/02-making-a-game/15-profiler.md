@@ -36,7 +36,7 @@ While the profiler records, each batch of a [job](11-jobs.md) is timed, on the t
 A game says how long a block, a system or a job may take in one frame, and the profiler counts the frames in which it took longer. A block's budget is given when it begins:
 
 ```csharp
-Profiler.Begin("Steps"u8, TimeSpan.FromMilliseconds(12));
+Profiler.Begin("Picture"u8, TimeSpan.FromMilliseconds(1));
 ```
 
 A system and a job state their own, as a property of the struct:
@@ -45,10 +45,21 @@ A system and a job state their own, as a property of the struct:
 public static TimeSpan Budget => TimeSpan.FromMilliseconds(40);
 ```
 
+A game declares the budget of a whole frame in its options:
+
+```csharp
+var gameOptions = new GameOptions
+{
+    FrameTimeBudget = TimeSpan.FromSeconds(1.0 / 60)
+};
+```
+
 - **A block keeps the budget that it's first begun with,** until the profiler is started again.
-- **A world's budget is the sum of its systems' budgets,** when each of them states one. Otherwise it has none.
+- **A block with budgets in it has their sum,** as a world and a phase have their systems'. It has none when one of the blocks in it has none. A budget of its own isn't used, and the profiler logs a warning.
+- **`Frame` has the budget that the game declared,** and its `GivenBudgetSeconds` says how much of it the blocks' budgets give out. A budget counts once its block has run.
+- **`Frame` is never counted as over its budget,** because its time includes the wait for the display.
 - **A job's budget is for its batches' time in a frame,** added up over the threads that ran them. It's how much of the computer the job may use, not how long the frame waits for it.
-- **What's given no budget has none,** and neither have a phase, the `Other jobs` and `Frame`.
+- **What's given no budget has none,** and neither has the `Other jobs`.
 - **The count starts again** when the profiler is started again.
 
 ## Starting and stopping
@@ -86,6 +97,7 @@ A field that ends with `PerFrame` is an average over 30 frames. The others that 
 | `SelfSecondsPerFrame` | A block's `SecondsPerFrame`, without the blocks in it |
 | `SlowestSeconds` | The longest it took in one frame, of the last 240 |
 | `BudgetSeconds` | Its [budget](#budgets), or 0 if it has none |
+| `GivenBudgetSeconds` | Every budget stated in a block, added up. For `Frame`, what's left of its budget is `BudgetSeconds` less this |
 | `OverBudgetFrameCount` | How many frames it took longer than its budget in, since the profiler was started |
 | `AllocationCountPerFrame` | How many times a block, with the blocks in it, asked a heap, a pool, a stack or an allocator for [memory](01-game.md). Frame memory isn't counted, nor what other threads ask for |
 | `AllocatedBytesPerFrame` | How many bytes it asked for |

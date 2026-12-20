@@ -70,6 +70,7 @@ Each section is a collapsing header with the section under it.
 In Performance:
 
 - **Record starts the profiler, and stops it.** It goes on while the section is closed or the editor is hidden.
+- **Above the blocks is the frame's budget,** when the game [declared](15-profiler.md#budgets) one: how much of it the blocks' budgets give out, and what's left or over.
 - **Each block that the game or DNA times** is under the block it's in. It has its milliseconds a frame, and the same without the blocks in it, under self. Then come the longest it took in one frame, its [budget](15-profiler.md#budgets), and under over, in how many frames it took longer.
 - **A block's allocations and bytes** are the memory that it [asked for](15-profiler.md#what-it-timed) in a frame, and they're empty when it asked for none.
 - **Under Jobs,** each [job](11-jobs.md) has the milliseconds its batches took in a frame, added up over the threads that ran them.
