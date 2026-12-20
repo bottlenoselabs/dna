@@ -39,6 +39,7 @@ public static class Modules
             return;
         }
 
+        DebugDraw.Shutdown();
         Ui.Shutdown();
         GpuDevice.Shutdown();
         Display.Shutdown();
