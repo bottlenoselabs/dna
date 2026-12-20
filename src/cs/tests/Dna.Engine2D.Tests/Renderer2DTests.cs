@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Engine2D.Tests;
 
 [Collection(nameof(Memory))]
-public sealed class Renderer2DTests : IDisposable
+public sealed partial class Renderer2DTests : IDisposable
 {
     private const int Size = 8;
     private const int BytesPerPixel = 4;
