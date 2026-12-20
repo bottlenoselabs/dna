@@ -5,7 +5,9 @@ namespace bottlenoselabs.Dna.Games.PlanetOS;
 
 internal readonly struct GrazersStep : IParallelSystem
 {
-    public static TimeSpan Budget => TimeSpan.FromMilliseconds(0.4);
+    public static TimeSpan Budget => TimeSpan.FromMilliseconds(0.6);
+
+    public static int ProgressesPerRun => Climate.StepsPerDay;
 
     public void Run(
         in EntityTable table,
@@ -17,23 +19,21 @@ internal readonly struct GrazersStep : IParallelSystem
         var places = table.GetSpan<Place>();
         var grazers = table.GetSpan<Grazer>();
         ref readonly var cells = ref table.GetSingleton<Cells>();
-        ref readonly var plants = ref table.GetSingleton<Plants>();
         ref readonly var day = ref table.GetSingleton<Day>();
-        ReadOnlySpan<float> heights = cells.Heights.AsSpan();
-        ReadOnlySpan<float> seaLevelTemperatures = table.GetSingleton<Climate>().SeaLevelTemperaturesOfDay.AsSpan();
-        ref readonly var grazing = ref table.GetSingleton<Grazing>();
-        ReadOnlySpan<int> counts = grazing.Counts.AsSpan();
-        ReadOnlySpan<int> foodOfEach = grazing.FoodOfEach.AsSpan();
+        ReadOnlySpan<Ground> ground = cells.Ground;
+        ReadOnlySpan<SeaLevelTemperatureOfDay> seaLevelTemperatures = cells.Table.GetSpan<SeaLevelTemperatureOfDay>();
+        ReadOnlySpan<PlantCarbon> carbon = cells.Table.GetSpan<PlantCarbon>();
+        ReadOnlySpan<Grazing> grazing = cells.Table.GetSpan<Grazing>();
         for (var row = start; row < end; row++)
         {
             ref var grazer = ref grazers[row];
             ref var place = ref places[row];
             var cell = place.Cell;
-            var food = foodOfEach[cell];
+            var food = grazing[cell].FoodOfEach;
             grazer.Gained = food - Grazers.GetBreathed(grazer.Carbon);
             grazer.Carbon += grazer.Gained;
             grazer.Days++;
-            var temperature = Climate.GetTemperature(seaLevelTemperatures[cell], heights[cell]);
+            var temperature = Climate.GetTemperature(seaLevelTemperatures[cell].Value, ground[cell].Height);
             grazer.Fate = Grazers.GetFate(grazer, temperature, day.FractionOfOxygen);
             var entity = entities[row];
             if (grazer.Fate == Fate.Dies)
@@ -44,8 +44,8 @@ internal readonly struct GrazersStep : IParallelSystem
 
             MoveTowardFood(
                 cells,
-                plants,
-                counts,
+                carbon,
+                grazing,
                 ref place,
                 herds[row].Get<Herd>().Middle,
                 grazer.Seed ^ (uint)day.Number,
@@ -88,7 +88,7 @@ internal readonly struct GrazersStep : IParallelSystem
         ref int best,
         ref float nearest)
     {
-        if (cells.Heights[cell] == 0)
+        if (cells.Ground[cell].Height == 0)
         {
             return;
         }
@@ -103,8 +103,8 @@ internal readonly struct GrazersStep : IParallelSystem
 
     private static void MoveTowardFood(
         in Cells cells,
-        in Plants plants,
-        ReadOnlySpan<int> counts,
+        ReadOnlySpan<PlantCarbon> carbon,
+        ReadOnlySpan<Grazing> grazing,
         ref Place place,
         int middle,
         uint seed,
@@ -116,34 +116,34 @@ internal readonly struct GrazersStep : IParallelSystem
             return;
         }
 
-        ref readonly var neighbors = ref cells.Neighbors.AsSpan()[place.Cell];
+        ref readonly var neighbors = ref cells.Neighbors[place.Cell];
         var best = place.Cell;
         var mostFood = food * Grazers.MoreFoodToMove;
         FindMoreFood(
             cells,
-            plants,
-            counts,
+            carbon,
+            grazing,
             neighbors.Left,
             ref best,
             ref mostFood);
         FindMoreFood(
             cells,
-            plants,
-            counts,
+            carbon,
+            grazing,
             neighbors.Right,
             ref best,
             ref mostFood);
         FindMoreFood(
             cells,
-            plants,
-            counts,
+            carbon,
+            grazing,
             neighbors.Below,
             ref best,
             ref mostFood);
         FindMoreFood(
             cells,
-            plants,
-            counts,
+            carbon,
+            grazing,
             neighbors.Above,
             ref best,
             ref mostFood);
@@ -160,18 +160,18 @@ internal readonly struct GrazersStep : IParallelSystem
 
     private static void FindMoreFood(
         in Cells cells,
-        in Plants plants,
-        ReadOnlySpan<int> counts,
+        ReadOnlySpan<PlantCarbon> carbon,
+        ReadOnlySpan<Grazing> grazing,
         int cell,
         ref int best,
         ref float mostFood)
     {
-        if (cells.Heights[cell] == 0)
+        if (cells.Ground[cell].Height == 0)
         {
             return;
         }
 
-        var food = Grazers.GetFoodOfEach(plants.Carbon[cell], counts[cell] + 1);
+        var food = Grazers.GetFoodOfEach(carbon[cell].Value, grazing[cell].Count + 1);
         if (food > mostFood)
         {
             best = cell;

@@ -5,13 +5,15 @@ namespace bottlenoselabs.Dna.Games.PlanetOS;
 
 internal readonly struct Blowing : ISystem
 {
-    public static TimeSpan Budget => TimeSpan.FromMilliseconds(0.5);
+    public static TimeSpan Budget => TimeSpan.FromMilliseconds(0.1);
+
+    public static int ProgressesPerRun => Climate.StepsPerDay;
 
     public void Run(World world)
     {
         var daysOfYearGone = (world.Get<Day>().Number % Climate.DaysPerYear) + 1;
         var sunDirection = Sun.GetDirection(daysOfYearGone);
-        world.Get<Air>().UpdateWind(world.Get<Climate>().SeaLevelTemperaturesOfDay, sunDirection);
+        world.Get<Air>().Measure(world.Get<Cells>(), sunDirection);
     }
 
     public void Destroy()

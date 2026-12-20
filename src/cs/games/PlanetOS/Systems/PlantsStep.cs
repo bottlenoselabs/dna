@@ -3,55 +3,40 @@
 
 namespace bottlenoselabs.Dna.Games.PlanetOS;
 
-internal readonly struct PlantsStep : IJobBatch
+internal readonly struct PlantsStep : IParallelSystem
 {
-    public static TimeSpan Budget => TimeSpan.FromMilliseconds(4);
+    public static TimeSpan Budget => TimeSpan.FromMilliseconds(1);
 
-    public float CoverThatCarbonDioxideAllows { get; init; }
-
-    public ArrayFixed<float> Heights { get; init; }
-
-    public ArrayFixed<float> Shares { get; init; }
-
-    public ArrayFixed<float> SeaLevelTemperatures { get; init; }
-
-    public ArrayFixed<float> Ice { get; init; }
-
-    public ArrayFixed<float> Wetness { get; init; }
-
-    public ArrayFixed<int> Carbon { get; init; }
-
-    public ArrayFixed<float> Cover { get; init; }
-
-    public void Execute(
+    public void Run(
+        in EntityTable table,
         int start,
         int end)
     {
-        var coverThatCarbonDioxideAllows = CoverThatCarbonDioxideAllows;
-        ReadOnlySpan<float> heights = Heights.AsSpan();
-        ReadOnlySpan<float> shares = Shares.AsSpan();
-        ReadOnlySpan<float> seaLevelTemperatures = SeaLevelTemperatures.AsSpan();
-        ReadOnlySpan<float> ice = Ice.AsSpan();
-        ReadOnlySpan<float> wetness = Wetness.AsSpan();
-        var carbon = Carbon.AsSpan();
-        var cover = Cover.AsSpan();
+        var carbonDioxide = Air.GetPressure(table.GetSingleton<Totals>().CarbonInAir);
+        var coverThatCarbonDioxideAllows = Plants.GetCoverThatCarbonDioxideAllows(carbonDioxide);
+        ReadOnlySpan<Ground> ground = table.GetSpan<Ground>();
+        ReadOnlySpan<NextSeaLevelTemperature> seaLevelTemperatures = table.GetSpan<NextSeaLevelTemperature>();
+        ReadOnlySpan<Ice> ice = table.GetSpan<Ice>();
+        ReadOnlySpan<Wetness> wetness = table.GetSpan<Wetness>();
+        var carbon = table.GetSpan<PlantCarbon>();
+        var cover = table.GetSpan<PlantCover>();
         for (var cell = start; cell < end; cell++)
         {
-            var height = heights[cell];
+            var height = ground[cell].Height;
             if (height == 0)
             {
                 continue;
             }
 
-            var temperature = Climate.GetTemperature(seaLevelTemperatures[cell], height);
-            var canGrow = Plants.GetCoverThatCanGrow(temperature, wetness[cell], ice[cell]) * coverThatCarbonDioxideAllows;
-            var carbonWhenCovered = shares[cell] * Plants.CarbonOfAllThePlanetCovered;
-            var now = carbon[cell];
+            var temperature = Climate.GetTemperature(seaLevelTemperatures[cell].Value, height);
+            var canGrow = Plants.GetCoverThatCanGrow(temperature, wetness[cell].Value, ice[cell].Value) * coverThatCarbonDioxideAllows;
+            var carbonWhenCovered = ground[cell].Share * Plants.CarbonOfAllThePlanetCovered;
+            var now = carbon[cell].Value;
             var target = canGrow * carbonWhenCovered;
             var change = target > now ? Plants.GrowthPerStep : Plants.DyingPerStep;
             var next = now + (int)((target - now) * change);
-            carbon[cell] = next;
-            cover[cell] = next / carbonWhenCovered;
+            carbon[cell].Value = next;
+            cover[cell].Value = next / carbonWhenCovered;
         }
     }
 }

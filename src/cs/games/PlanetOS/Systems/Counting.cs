@@ -7,6 +7,8 @@ internal readonly struct Counting : ISystem
 {
     public static TimeSpan Budget => TimeSpan.FromMilliseconds(0.6);
 
+    public static int ProgressesPerRun => Climate.StepsPerDay;
+
     private readonly EntityQuery _grazers;
     private readonly EntityQuery _hungryGrazers;
     private readonly EntityQuery _herds;

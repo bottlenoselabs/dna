@@ -31,8 +31,11 @@ internal static class Grazers
     public static void AddSystems(World world)
     {
         world.Set(default(GrazerTotals));
-        world.Set(Grazing.Create());
         world.AddSystem(new Eating(world), SystemPhase.OnUpdate);
+        world.AddSystem(
+            default(GrazingStep),
+            world.Get<Cells>().Query,
+            SystemPhase.OnUpdate);
         world.AddSystem(
             default(GrazersStep),
             world.Query<Place, Grazer>().With<ChildOf>(),
@@ -114,7 +117,7 @@ internal static class Grazers
         Span<Vector4> places,
         ref int count)
     {
-        ReadOnlySpan<float> heights = world.Get<Cells>().Heights.AsSpan();
+        ReadOnlySpan<Ground> ground = world.Get<Cells>().Ground;
         foreach (var table in query)
         {
             foreach (ref readonly var place in table.GetSpan<Place>())
@@ -124,7 +127,7 @@ internal static class Grazers
                     return;
                 }
 
-                places[count] = new Vector4(place.Direction, heights[place.Cell]);
+                places[count] = new Vector4(place.Direction, ground[place.Cell].Height);
                 count++;
             }
         }

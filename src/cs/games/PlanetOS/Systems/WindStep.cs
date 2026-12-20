@@ -3,64 +3,45 @@
 
 namespace bottlenoselabs.Dna.Games.PlanetOS;
 
-internal readonly struct WindStep : IJobBatch
+internal readonly struct WindStep : IParallelSystem
 {
-    public float LatitudeOfRisingAir { get; init; }
+    public static TimeSpan Budget => TimeSpan.FromMilliseconds(0.3);
 
-    public ArrayFixed<Vector3> Centers { get; init; }
+    public static int ProgressesPerRun => Climate.StepsPerDay;
 
-    public ArrayFixed<WindPlace> Places { get; init; }
-
-    public ArrayFixed<Neighbors> Neighbors { get; init; }
-
-    public ArrayFixed<float> Heights { get; init; }
-
-    public ArrayFixed<int> Bands { get; init; }
-
-    public ArrayFixed<float> TemperaturesOfBands { get; init; }
-
-    public ArrayFixed<float> TemperaturesOfDay { get; init; }
-
-    public ArrayFixed<Vector3> Winds { get; init; }
-
-    public ArrayFixed<Vector4> FlowsOut { get; init; }
-
-    public ArrayFixed<float> RainStartsAt { get; init; }
-
-    public void Execute(
+    public void Run(
+        in EntityTable table,
         int start,
         int end)
     {
-        var latitudeOfRisingAir = LatitudeOfRisingAir;
-        ReadOnlySpan<Vector3> centers = Centers.AsSpan();
-        ReadOnlySpan<WindPlace> places = Places.AsSpan();
-        ReadOnlySpan<Neighbors> neighbors = Neighbors.AsSpan();
-        ReadOnlySpan<float> heights = Heights.AsSpan();
-        var winds = Winds.AsSpan();
-        var flowsOut = FlowsOut.AsSpan();
-        var rainStartsAt = RainStartsAt.AsSpan();
-        ReadOnlySpan<float> temperaturesOfDay = TemperaturesOfDay.AsSpan();
-        ReadOnlySpan<float> temperaturesOfBands = TemperaturesOfBands.AsSpan();
-        ReadOnlySpan<int> bands = Bands.AsSpan();
+        ref readonly var air = ref table.GetSingleton<Air>();
+        var latitudeOfRisingAir = air.LatitudeOfRisingAir;
+        ReadOnlySpan<float> temperaturesOfBands = air.TemperaturesOfBands;
+        ReadOnlySpan<Ground> ground = table.GetSpan<Ground>();
+        ReadOnlySpan<WindPlace> places = table.GetSpan<WindPlace>();
+        ReadOnlySpan<Neighbors> neighbors = table.GetSpan<Neighbors>();
+        ReadOnlySpan<SeaLevelTemperatureOfDay> temperaturesOfDay = table.GetSpan<SeaLevelTemperatureOfDay>();
+        var motions = table.GetSpan<AirMotion>();
         for (var cell = start; cell < end; cell++)
         {
-            var center = centers[cell];
+            var center = ground[cell].Center;
             ref readonly var place = ref places[cell];
             var cellNeighbors = neighbors[cell];
-            var leftToRight = GetWarmerThanItsLatitude(temperaturesOfDay, temperaturesOfBands, bands, cellNeighbors.Right) - GetWarmerThanItsLatitude(temperaturesOfDay, temperaturesOfBands, bands, cellNeighbors.Left);
-            var belowToAbove = GetWarmerThanItsLatitude(temperaturesOfDay, temperaturesOfBands, bands, cellNeighbors.Above) - GetWarmerThanItsLatitude(temperaturesOfDay, temperaturesOfBands, bands, cellNeighbors.Below);
+            var leftToRight = GetWarmerThanItsLatitude(temperaturesOfDay, temperaturesOfBands, places, cellNeighbors.Right) - GetWarmerThanItsLatitude(temperaturesOfDay, temperaturesOfBands, places, cellNeighbors.Left);
+            var belowToAbove = GetWarmerThanItsLatitude(temperaturesOfDay, temperaturesOfBands, places, cellNeighbors.Above) - GetWarmerThanItsLatitude(temperaturesOfDay, temperaturesOfBands, places, cellNeighbors.Below);
             var towardWarmth = GetDegreesPerMetreTowardWarmth(center, place, leftToRight, belowToAbove);
-            var fromHeat = Wind.GetWindFromHeat(center, towardWarmth, heights[cell] > 0);
-            var circulation = Wind.GetCirculation(place, latitudeOfRisingAir, out var rainStartsAtCell);
+            var fromHeat = Wind.GetWindFromHeat(center, towardWarmth, ground[cell].Height > 0);
+            var circulation = Wind.GetCirculation(place, latitudeOfRisingAir, out var rainStartsAt);
             var wind = Wind.GetNoFasterThanFastest(circulation + fromHeat);
-            winds[cell] = wind;
             var cellsPerStep = Wind.GetCellsPerStep(wind);
-            flowsOut[cell] = new Vector4(
+            ref var motion = ref motions[cell];
+            motion.WindVelocity = wind;
+            motion.FlowsOut = new Vector4(
                 Math.Max(Vector3.Dot(cellsPerStep, place.TowardLeft), 0),
                 Math.Max(Vector3.Dot(cellsPerStep, place.TowardRight), 0),
                 Math.Max(Vector3.Dot(cellsPerStep, place.TowardBelow), 0),
                 Math.Max(Vector3.Dot(cellsPerStep, place.TowardAbove), 0));
-            rainStartsAt[cell] = rainStartsAtCell;
+            motion.RainStartsAt = rainStartsAt;
         }
     }
 
@@ -76,11 +57,11 @@ internal readonly struct WindStep : IJobBatch
     }
 
     private static float GetWarmerThanItsLatitude(
-        ReadOnlySpan<float> temperaturesOfDay,
+        ReadOnlySpan<SeaLevelTemperatureOfDay> temperaturesOfDay,
         ReadOnlySpan<float> temperaturesOfBands,
-        ReadOnlySpan<int> bands,
+        ReadOnlySpan<WindPlace> places,
         int cell)
     {
-        return temperaturesOfDay[cell] - temperaturesOfBands[bands[cell]];
+        return temperaturesOfDay[cell].Value - temperaturesOfBands[places[cell].Band];
     }
 }

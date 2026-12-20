@@ -3,40 +3,35 @@
 
 namespace bottlenoselabs.Dna.Games.PlanetOS;
 
-internal readonly struct GrazingStep : IJobBatch
+internal readonly struct GrazingStep : IParallelSystem
 {
-    public ArrayFixed<int> Counts { get; init; }
+    public static TimeSpan Budget => TimeSpan.FromMilliseconds(0.1);
 
-    public ArrayFixed<float> Shares { get; init; }
+    public static int ProgressesPerRun => Climate.StepsPerDay;
 
-    public ArrayFixed<int> PlantCarbon { get; init; }
-
-    public ArrayFixed<float> PlantCover { get; init; }
-
-    public ArrayFixed<int> FoodOfEach { get; init; }
-
-    public void Execute(
+    public void Run(
+        in EntityTable table,
         int start,
         int end)
     {
-        ReadOnlySpan<int> counts = Counts.AsSpan();
-        ReadOnlySpan<float> shares = Shares.AsSpan();
-        var plants = PlantCarbon.AsSpan();
-        var cover = PlantCover.AsSpan();
-        var foodOfEach = FoodOfEach.AsSpan();
+        ReadOnlySpan<Ground> ground = table.GetSpan<Ground>();
+        var grazing = table.GetSpan<Grazing>();
+        var carbon = table.GetSpan<PlantCarbon>();
+        var cover = table.GetSpan<PlantCover>();
         for (var cell = start; cell < end; cell++)
         {
-            var count = counts[cell];
+            ref var grazingOfCell = ref grazing[cell];
+            var count = grazingOfCell.Count;
             if (count == 0)
             {
-                foodOfEach[cell] = 0;
+                grazingOfCell.FoodOfEach = 0;
                 continue;
             }
 
-            var food = Grazers.GetFoodOfEach(plants[cell], count);
-            foodOfEach[cell] = food;
-            plants[cell] -= food * count;
-            cover[cell] = Plants.GetCover(plants[cell], shares[cell]);
+            var food = Grazers.GetFoodOfEach(carbon[cell].Value, count);
+            grazingOfCell.FoodOfEach = food;
+            carbon[cell].Value -= food * count;
+            cover[cell].Value = Plants.GetCover(carbon[cell].Value, ground[cell].Share);
         }
     }
 }

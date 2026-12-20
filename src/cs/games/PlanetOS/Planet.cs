@@ -14,22 +14,26 @@ internal readonly struct Planet
 
     public static Planet Create(uint seed)
     {
-        var cells = Cells.Create(seed);
-        var plants = new Plants(cells, Plants.CreateCover());
-        var climate = new Climate(cells, plants.Cover);
-        var air = new Air(cells);
-        var totals = MeasureFirst(cells);
         var world = World.Create("Planet"u8);
+        var cells = Cells.Create(world, seed);
         world.Set(cells);
-        world.Set(plants);
-        world.Set(climate);
-        world.Set(air);
-        world.Set(totals);
+        world.Set(Climate.Create());
+        world.Set(new Air(cells));
+        world.Set(MeasureFirst(cells));
         world.Set(default(Day));
+        world.Get<Air>().Measure(cells, Sun.GetDirection(0));
+        new WindStep().Run(cells.Table, 0, Grid.CellCount);
+        new AirFlowStep().Run(cells.Table, 0, Grid.CellCount);
+        world.AddSystem(default(AirStep), cells.Query, SystemPhase.PreUpdate);
+        world.AddSystem(default(ClimateStep), cells.Query, SystemPhase.PreUpdate);
+        world.AddSystem(default(PlantsStep), cells.Query, SystemPhase.PreUpdate);
+        world.AddSystem(default(EndingStep), cells.Query, SystemPhase.PreUpdate);
         Grazers.AddSystems(world);
         Hunters.AddSystems(world);
         world.AddSystem(new Measuring(), SystemPhase.OnStore);
         world.AddSystem(new Blowing(), SystemPhase.OnStore);
+        world.AddSystem(default(WindStep), cells.Query, SystemPhase.OnStore);
+        world.AddSystem(default(AirFlowStep), cells.Query, SystemPhase.OnStore);
         return new Planet(world);
     }
 
@@ -38,31 +42,22 @@ internal readonly struct Planet
     public int Step(int maximumCount)
     {
         ref var climate = ref _world.Get<Climate>();
-        ref var air = ref _world.Get<Air>();
-        ref readonly var plants = ref _world.Get<Plants>();
-        ref readonly var totals = ref _world.Get<Totals>();
-        var stepsLeftInDay = climate.StepsLeftInDay;
-        var count = Math.Min(maximumCount, stepsLeftInDay);
-        var carbonDioxide = Air.GetPressure(totals.CarbonInAir);
-        var plantsJob = default(Job);
+        ref var day = ref _world.Get<Day>();
+        var count = Math.Min(maximumCount, climate.StepsLeftInDay);
         for (var step = 0; step < count; step++)
         {
-            var airJob = air.ScheduleStep(step, climate, plants.Cover, plantsJob);
-            var climateJob = climate.ScheduleStep(step, air.GetMoistureOfStep(step), air.GetCloudsOfStep(step), plantsJob);
-            plantsJob = plants.ScheduleStep(step, climate, air, carbonDioxide, Jobs.Combine(airJob, climateJob));
-        }
+            var isDayEnding = climate.StepsLeftInDay == 1;
+            if (isDayEnding)
+            {
+                day.FractionOfOxygen = Air.GetFractionOfOxygen(_world.Get<Totals>().CarbonInAir);
+            }
 
-        Profiler.Begin("Air, climate and plants"u8, TimeSpan.FromMilliseconds(9));
-        plantsJob.Wait();
-        Profiler.End();
-        climate.EndRun(count);
-        air.EndRun(count);
-        if (count == stepsLeftInDay)
-        {
-            ref var day = ref _world.Get<Day>();
-            day.FractionOfOxygen = Air.GetFractionOfOxygen(totals.CarbonInAir);
             _world.Progress();
-            day.Number++;
+            climate.EndStep();
+            if (isDayEnding)
+            {
+                day.Number++;
+            }
         }
 
         return count;
@@ -71,16 +66,17 @@ internal readonly struct Planet
     private static Totals MeasureFirst(in Cells cells)
     {
         var totals = default(Totals);
-        for (var cell = 0; cell < Grid.CellCount; cell++)
+        var fractionLetThrough = Layers.GetFractionLetThroughByCarbonDioxide(Air.FirstCarbonDioxide);
+        foreach (ref readonly var ground in cells.Ground)
         {
-            var share = cells.Shares[cell];
-            var height = cells.Heights[cell];
-            var seaLevelTemperature = Climate.GetFirstSeaLevelTemperature(cells.Centers[cell]);
+            var share = ground.Share;
+            var height = ground.Height;
+            var seaLevelTemperature = Climate.GetFirstSeaLevelTemperature(ground.Center);
             totals.Temperature += share * Climate.GetTemperature(seaLevelTemperature, height);
             totals.Ice += share * Climate.GetIce(seaLevelTemperature, height);
             var moisture = Air.GetFirstMoisture(Climate.GetTemperature(seaLevelTemperature, height));
             var clouds = Clouds.GetCover(moisture, seaLevelTemperature, height);
-            totals.WholeLayers += share * Layers.GetWholeLayers(Layers.GetFractionAbsorbed(Layers.GetFractionLetThroughByCarbonDioxide(Air.FirstCarbonDioxide), moisture, clouds));
+            totals.WholeLayers += share * Layers.GetWholeLayers(Layers.GetFractionAbsorbed(fractionLetThrough, moisture, clouds));
             totals.Clouds += share * clouds;
             if (height > 0)
             {
@@ -94,11 +90,7 @@ internal readonly struct Planet
 
     public void Destroy()
     {
-        _world.Get<Grazing>().Destroy();
         _world.Get<Air>().Destroy();
-        _world.Get<Climate>().Destroy();
-        _world.Get<Plants>().Destroy();
-        _world.Get<Cells>().Destroy();
         _world.Destroy();
     }
 }

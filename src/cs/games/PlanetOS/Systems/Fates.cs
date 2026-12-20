@@ -7,6 +7,8 @@ internal struct Fates : ISystem
 {
     public static TimeSpan Budget => TimeSpan.FromMilliseconds(0.3);
 
+    public static int ProgressesPerRun => Climate.StepsPerDay;
+
     private readonly EntityQuery _grazers;
     private readonly EntityQuery _herds;
     private readonly ArrayDynamic<Vector3> _middles;
@@ -62,30 +64,29 @@ internal struct Fates : ISystem
     private void Migrate(World world)
     {
         ref readonly var cellsOfPlanet = ref world.Get<Cells>();
-        ref readonly var plantsOfPlanet = ref world.Get<Plants>();
-        var centers = cellsOfPlanet.Centers.AsSpan();
+        ReadOnlySpan<Ground> ground = cellsOfPlanet.Ground;
         _middles.Clear();
         foreach (var table in _herds)
         {
             foreach (ref readonly var herd in table.GetSpan<Herd>())
             {
-                _ = _middles.Add(centers[herd.Middle]);
+                _ = _middles.Add(ground[herd.Middle].Center);
             }
         }
 
-        var plants = plantsOfPlanet.Carbon.AsSpan();
-        var heights = cellsOfPlanet.Heights.AsSpan();
+        var plants = cellsOfPlanet.Table.GetSpan<PlantCarbon>();
+        var cover = cellsOfPlanet.Table.GetSpan<PlantCover>();
         var best = -1;
         var most = Grazers.CarbonToMigrateTo;
         for (var cell = 0; cell < Grid.CellCount; cell++)
         {
-            if (plants[cell] <= most || heights[cell] == 0 || IsNearAHerd(centers[cell]))
+            if (plants[cell].Value <= most || ground[cell].Height == 0 || IsNearAHerd(ground[cell].Center))
             {
                 continue;
             }
 
             best = cell;
-            most = plants[cell];
+            most = plants[cell].Value;
         }
 
         if (best < 0)
@@ -98,18 +99,18 @@ internal struct Fates : ISystem
             Middle = best
         };
         var migrated = world.CreateEntity().Set(migrating);
-        ref readonly var neighbors = ref cellsOfPlanet.Neighbors.AsSpan()[best];
+        ref readonly var neighbors = ref cellsOfPlanet.Neighbors[best];
         Span<int> cells = [best, neighbors.Left, neighbors.Right, neighbors.Below, neighbors.Above];
         for (var index = 0; index < Grazers.MigratingCount; index++)
         {
             var cell = cells[index % cells.Length];
-            if (heights[cell] == 0)
+            if (ground[cell].Height == 0)
             {
                 cell = best;
             }
 
-            plants[cell] -= Grazers.CarbonOfAGrazer;
-            plantsOfPlanet.Cover[cell] = Plants.GetCover(plants[cell], cellsOfPlanet.Shares[cell]);
+            plants[cell].Value -= Grazers.CarbonOfAGrazer;
+            cover[cell].Value = Plants.GetCover(plants[cell].Value, ground[cell].Share);
             Add(world, cell, Grazers.CarbonOfAGrazer, migrated);
         }
     }
@@ -129,14 +130,14 @@ internal struct Fates : ISystem
 
     private bool Arrive(World world)
     {
-        ref readonly var plantsOfPlanet = ref world.Get<Plants>();
-        var plants = plantsOfPlanet.Carbon.AsSpan();
-        var cover = plantsOfPlanet.Cover;
-        var shares = world.Get<Cells>().Shares;
+        ref readonly var cellsOfPlanet = ref world.Get<Cells>();
+        ReadOnlySpan<Ground> ground = cellsOfPlanet.Ground;
+        var plants = cellsOfPlanet.Table.GetSpan<PlantCarbon>();
+        var cover = cellsOfPlanet.Table.GetSpan<PlantCover>();
         var cellsWithFood = 0;
         for (var cell = 0; cell < Grid.CellCount; cell++)
         {
-            if (plants[cell] >= Grazers.CarbonToHaveYoung)
+            if (plants[cell].Value >= Grazers.CarbonToHaveYoung)
             {
                 cellsWithFood++;
             }
@@ -148,7 +149,7 @@ internal struct Fates : ISystem
         var arrived = 0;
         for (var cell = 0; cell < Grid.CellCount && arrived < Grazers.FirstCount; cell++)
         {
-            if (plants[cell] < Grazers.CarbonToHaveYoung)
+            if (plants[cell].Value < Grazers.CarbonToHaveYoung)
             {
                 continue;
             }
@@ -177,8 +178,8 @@ internal struct Fates : ISystem
             }
 
             var cell = cells[index];
-            plants[cell] -= Grazers.CarbonOfAGrazer;
-            cover[cell] = Plants.GetCover(plants[cell], shares[cell]);
+            plants[cell].Value -= Grazers.CarbonOfAGrazer;
+            cover[cell].Value = Plants.GetCover(plants[cell].Value, ground[cell].Share);
             Add(world, cell, Grazers.CarbonOfAGrazer, herd);
         }
 

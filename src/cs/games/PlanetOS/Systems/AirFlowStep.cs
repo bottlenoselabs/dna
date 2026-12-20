@@ -3,44 +3,43 @@
 
 namespace bottlenoselabs.Dna.Games.PlanetOS;
 
-internal readonly struct AirFlowStep : IJobBatch
+internal readonly struct AirFlowStep : IParallelSystem
 {
-    public ArrayFixed<Neighbors> Neighbors { get; init; }
+    public static TimeSpan Budget => TimeSpan.FromMilliseconds(0.1);
 
-    public ArrayFixed<Vector4> FlowsOut { get; init; }
+    public static int ProgressesPerRun => Climate.StepsPerDay;
 
-    public ArrayFixed<AirFlow> Flows { get; init; }
-
-    public void Execute(
+    public void Run(
+        in EntityTable table,
         int start,
         int end)
     {
-        ReadOnlySpan<Neighbors> neighbors = Neighbors.AsSpan();
-        ReadOnlySpan<Vector4> flowsOut = FlowsOut.AsSpan();
-        var flows = Flows.AsSpan();
+        ReadOnlySpan<Neighbors> neighbors = table.GetSpan<Neighbors>();
+        ReadOnlySpan<AirMotion> motions = table.GetSpan<AirMotion>();
+        var flows = table.GetSpan<AirFlow>();
         for (var cell = start; cell < end; cell++)
         {
             var cellNeighbors = neighbors[cell];
-            var flowOut = flowsOut[cell];
+            var flowOut = motions[cell].FlowsOut;
             flows[cell] = new AirFlow
             {
-                InFromLeft = GetFlowFrom(flowsOut, neighbors, cellNeighbors.Left, cell),
-                InFromRight = GetFlowFrom(flowsOut, neighbors, cellNeighbors.Right, cell),
-                InFromBelow = GetFlowFrom(flowsOut, neighbors, cellNeighbors.Below, cell),
-                InFromAbove = GetFlowFrom(flowsOut, neighbors, cellNeighbors.Above, cell),
+                InFromLeft = GetFlowFrom(motions, neighbors, cellNeighbors.Left, cell),
+                InFromRight = GetFlowFrom(motions, neighbors, cellNeighbors.Right, cell),
+                InFromBelow = GetFlowFrom(motions, neighbors, cellNeighbors.Below, cell),
+                InFromAbove = GetFlowFrom(motions, neighbors, cellNeighbors.Above, cell),
                 Out = flowOut.X + flowOut.Y + flowOut.Z + flowOut.W
             };
         }
     }
 
     private static float GetFlowFrom(
-        ReadOnlySpan<Vector4> flowsOut,
+        ReadOnlySpan<AirMotion> motions,
         ReadOnlySpan<Neighbors> neighbors,
         int neighbor,
         int cell)
     {
         var neighborsOfNeighbor = neighbors[neighbor];
-        var flowsOfNeighbor = flowsOut[neighbor];
+        var flowsOfNeighbor = motions[neighbor].FlowsOut;
         if (neighborsOfNeighbor.Left == cell)
         {
             return flowsOfNeighbor.X;

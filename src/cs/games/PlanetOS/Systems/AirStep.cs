@@ -3,75 +3,54 @@
 
 namespace bottlenoselabs.Dna.Games.PlanetOS;
 
-internal readonly struct AirStep : IJobBatch
+internal readonly struct AirStep : IParallelSystem
 {
-    public static TimeSpan Budget => TimeSpan.FromMilliseconds(40);
+    public static TimeSpan Budget => TimeSpan.FromMilliseconds(4.5);
 
-    public ArrayFixed<float> Heights { get; init; }
-
-    public ArrayFixed<float> SeaLevelTemperatures { get; init; }
-
-    public ArrayFixed<Neighbors> Neighbors { get; init; }
-
-    public ArrayFixed<AirFlow> Flows { get; init; }
-
-    public ArrayFixed<float> RainStartsAt { get; init; }
-
-    public ArrayFixed<float> PlantCover { get; init; }
-
-    public ArrayFixed<float> Moisture { get; init; }
-
-    public ArrayFixed<float> NextMoisture { get; init; }
-
-    public ArrayFixed<float> Wetness { get; init; }
-
-    public ArrayFixed<float> NextClouds { get; init; }
-
-    public ArrayFixed<float> CloudsOfDay { get; init; }
-
-    public void Execute(
+    public void Run(
+        in EntityTable table,
         int start,
         int end)
     {
-        ReadOnlySpan<float> heights = Heights.AsSpan();
-        ReadOnlySpan<float> seaLevelTemperatures = SeaLevelTemperatures.AsSpan();
-        ReadOnlySpan<Neighbors> neighbors = Neighbors.AsSpan();
-        ReadOnlySpan<AirFlow> flows = Flows.AsSpan();
-        ReadOnlySpan<float> rainStartsAt = RainStartsAt.AsSpan();
-        ReadOnlySpan<float> plants = PlantCover.AsSpan();
-        ReadOnlySpan<float> moisture = Moisture.AsSpan();
-        var nextMoisture = NextMoisture.AsSpan();
-        var wetness = Wetness.AsSpan();
-        var nextClouds = NextClouds.AsSpan();
-        var cloudsOfDay = CloudsOfDay.AsSpan();
+        ReadOnlySpan<Ground> ground = table.GetSpan<Ground>();
+        ReadOnlySpan<SeaLevelTemperature> seaLevelTemperatures = table.GetSpan<SeaLevelTemperature>();
+        ReadOnlySpan<Neighbors> neighbors = table.GetSpan<Neighbors>();
+        ReadOnlySpan<AirFlow> flows = table.GetSpan<AirFlow>();
+        ReadOnlySpan<AirMotion> motions = table.GetSpan<AirMotion>();
+        ReadOnlySpan<PlantCover> plants = table.GetSpan<PlantCover>();
+        ReadOnlySpan<Moisture> moisture = table.GetSpan<Moisture>();
+        var nextMoisture = table.GetSpan<NextMoisture>();
+        var wetness = table.GetSpan<Wetness>();
+        var nextClouds = table.GetSpan<NextCloudCover>();
+        var cloudsOfDay = table.GetSpan<CloudsOfDay>();
         for (var cell = start; cell < end; cell++)
         {
-            var height = heights[cell];
+            var height = ground[cell].Height;
             var isSea = height == 0;
-            var temperature = Climate.GetTemperature(seaLevelTemperatures[cell], height);
+            var seaLevelTemperature = seaLevelTemperatures[cell].Value;
+            var temperature = Climate.GetTemperature(seaLevelTemperature, height);
             var capacity = Air.GetCapacity(temperature);
-            var moistureOfCell = moisture[cell];
+            var moistureOfCell = moisture[cell].Value;
             var dryness = Math.Max(1 - (moistureOfCell / capacity), 0);
-            var ice = Climate.GetIce(seaLevelTemperatures[cell], height);
-            var evaporationPerDay = isSea ? Air.SeaEvaporationPerDay * (1 - ice) : Air.PlantEvaporationPerDay * plants[cell];
+            var ice = Climate.GetIce(seaLevelTemperature, height);
+            var evaporationPerDay = isSea ? Air.SeaEvaporationPerDay * (1 - ice) : Air.PlantEvaporationPerDay * plants[cell].Value;
             var evaporation = evaporationPerDay * dryness * Climate.DaysPerStep;
-
             var cellNeighbors = neighbors[cell];
             var movedByWind = Air.GetMoistureMovedByWind(moisture, flows[cell], cellNeighbors, moistureOfCell);
-            var aroundTheCell = moisture[cellNeighbors.Left] + moisture[cellNeighbors.Right] + moisture[cellNeighbors.Below] + moisture[cellNeighbors.Above];
+            var aroundTheCell = moisture[cellNeighbors.Left].Value + moisture[cellNeighbors.Right].Value + moisture[cellNeighbors.Below].Value + moisture[cellNeighbors.Above].Value;
             var spread = (aroundTheCell - (4 * moistureOfCell)) * Air.SpreadPerStep;
-
             var next = moistureOfCell + evaporation + movedByWind + spread;
-            var rainStarts = rainStartsAt[cell] * capacity;
+            var rainStarts = motions[cell].RainStartsAt * capacity;
             var rain = Math.Max(next - rainStarts, 0) * Air.FractionOfExcessRainedPerStep;
             var moistureLeft = next - rain;
-            nextMoisture[cell] = moistureLeft;
+            nextMoisture[cell].Value = moistureLeft;
             var clouds = Clouds.GetCover(moistureLeft, capacity);
-            nextClouds[cell] = clouds;
-            cloudsOfDay[cell] += (clouds - cloudsOfDay[cell]) / Climate.StepsPerDay;
-
+            nextClouds[cell].Value = clouds;
+            ref var cloudsOfCellOfDay = ref cloudsOfDay[cell].Value;
+            cloudsOfCellOfDay += (clouds - cloudsOfCellOfDay) / Climate.StepsPerDay;
             var rainPerDay = rain / Climate.DaysPerStep;
-            wetness[cell] += (rainPerDay - wetness[cell]) * Air.WetnessChangePerStep;
+            ref var wetnessOfCell = ref wetness[cell].Value;
+            wetnessOfCell += (rainPerDay - wetnessOfCell) * Air.WetnessChangePerStep;
         }
     }
 }

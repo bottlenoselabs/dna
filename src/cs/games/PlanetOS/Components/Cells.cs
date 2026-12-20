@@ -6,45 +6,87 @@ namespace bottlenoselabs.Dna.Games.PlanetOS;
 [AllowCopy]
 internal readonly struct Cells
 {
-    public ArrayFixed<float> Heights { get; private init; }
+    public EntityQuery Query { get; private init; }
 
-    public ArrayFixed<Neighbors> Neighbors { get; private init; }
+    public EntityTable Table { get; private init; }
 
-    public ArrayFixed<Vector3> Centers { get; private init; }
+    public ReadOnlySpan<Ground> Ground => Table.GetSpan<Ground>();
 
-    public ArrayFixed<float> Shares { get; private init; }
+    public ReadOnlySpan<Neighbors> Neighbors => Table.GetSpan<Neighbors>();
 
-    public static Cells Create(uint seed)
+    public static Cells Create(World world, uint seed)
     {
-        var cells = new Cells
-        {
-            Heights = ArrayFixed.Create<float>(Memory.Allocator, Grid.CellCount),
-            Neighbors = ArrayFixed.Create<Neighbors>(Memory.Allocator, Grid.CellCount),
-            Centers = ArrayFixed.Create<Vector3>(Memory.Allocator, Grid.CellCount),
-            Shares = ArrayFixed.Create<float>(Memory.Allocator, Grid.CellCount)
-        };
-        Terrain.Fill(cells.Heights, seed);
+        var heights = ArrayFixed.Create<float>(Memory.Allocator, Grid.CellCount);
+        var centers = ArrayFixed.Create<Vector3>(Memory.Allocator, Grid.CellCount);
+        Terrain.Fill(heights, seed);
         var totalArea = 0f;
         for (var cell = 0; cell < Grid.CellCount; cell++)
         {
             totalArea += Grid.GetArea(cell);
+            _ = centers.Add(Grid.GetCenter(cell));
         }
 
         for (var cell = 0; cell < Grid.CellCount; cell++)
         {
-            _ = cells.Neighbors.Add(Grid.GetNeighbors(cell));
-            _ = cells.Centers.Add(Grid.GetCenter(cell));
-            _ = cells.Shares.Add(Grid.GetArea(cell) / totalArea);
+            var ground = new Ground
+            {
+                Height = heights[cell],
+                Share = Grid.GetArea(cell) / totalArea,
+                Center = centers[cell]
+            };
+            var neighbors = Grid.GetNeighbors(cell);
+            var place = WindPlace.Create(centers.AsSpan(), cell, neighbors);
+            Add(world, ground, neighbors, place);
+        }
+
+        heights.Destroy();
+        centers.Destroy();
+        var query = world.Query<Ground>();
+        var cells = default(Cells);
+        foreach (var table in query)
+        {
+            cells = new Cells
+            {
+                Query = query,
+                Table = table
+            };
         }
 
         return cells;
     }
 
-    public void Destroy()
+    private static void Add(
+        World world,
+        in Ground ground,
+        in Neighbors neighbors,
+        in WindPlace place)
     {
-        Heights.Destroy();
-        Neighbors.Destroy();
-        Centers.Destroy();
-        Shares.Destroy();
+        var seaLevelTemperature = Climate.GetFirstSeaLevelTemperature(ground.Center);
+        var temperature = Climate.GetTemperature(seaLevelTemperature, ground.Height);
+        var moisture = Air.GetFirstMoisture(temperature);
+        var cloudCover = Clouds.GetCover(moisture, Air.GetCapacity(temperature));
+        var ice = Climate.GetIce(seaLevelTemperature, ground.Height);
+        var layers = Climate.GetFirstLayerTemperatures(seaLevelTemperature, ground.Height, moisture);
+        _ = world.CreateEntity()
+            .Set(ground)
+            .Set(neighbors)
+            .Set(place)
+            .Set(default(AirMotion))
+            .Set(default(AirFlow))
+            .Set(new Moisture { Value = moisture })
+            .Set(new NextMoisture { Value = moisture })
+            .Set(default(Wetness))
+            .Set(new CloudCover { Value = cloudCover })
+            .Set(new NextCloudCover { Value = cloudCover })
+            .Set(new CloudsOfDay { Value = cloudCover })
+            .Set(new SeaLevelTemperature { Value = seaLevelTemperature })
+            .Set(new NextSeaLevelTemperature { Value = seaLevelTemperature })
+            .Set(new SeaLevelTemperatureOfDay { Value = seaLevelTemperature })
+            .Set(new Ice { Value = ice })
+            .Set(new IceOfDay { Value = ice })
+            .Set(layers)
+            .Set(default(PlantCover))
+            .Set(default(PlantCarbon))
+            .Set(default(Grazing));
     }
 }
