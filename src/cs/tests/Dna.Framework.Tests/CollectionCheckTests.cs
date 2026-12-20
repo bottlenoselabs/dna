@@ -267,7 +267,7 @@ public sealed class CollectionCheckTests : IDisposable
     [Fact]
     public void DestroyedCollectionsGiveTheirMemoryBack()
     {
-        var allocator = Memory.CreateAllocator(Memory.EngineBudget, "Collections"u8);
+        var allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Collections"u8);
         var array = ArrayDynamic.Create<int>(allocator, 1);
         var queue = QueueDynamic.Create<int>(allocator, 1);
         var fixedQueue = QueueFixed.Create<int>(allocator, 100);
@@ -310,7 +310,7 @@ public sealed class CollectionCheckTests : IDisposable
     [Fact]
     public void ACollectionThatIsNeverDestroyedIsALeak()
     {
-        var allocator = Memory.CreateAllocator(Memory.EngineBudget, "Collections"u8);
+        var allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Collections"u8);
         _ = ArrayDynamic.Create<int>(allocator);
 
         allocator.Destroy();

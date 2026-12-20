@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 internal struct MemoryLiveBlockShard
 {
     private const int FirstCapacity = 256;
-    private const string NoMemoryForBlocks = "The engine couldn't reserve memory for the blocks that its allocators lend.";
+    private const string NoMemoryForBlocks = "DNA couldn't reserve memory for the blocks that its allocators lend.";
 
     public MemoryLock Lock;
     public MemoryLiveBlock* Entries;

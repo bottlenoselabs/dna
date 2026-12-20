@@ -23,7 +23,7 @@ public struct MemoryOptions
 
     public long MinimumSize { get; set; } = 64 * Megabyte;
 
-    public long EngineBudget { get; set; } = 64 * Megabyte;
+    public long GeneralBudget { get; set; } = 64 * Megabyte;
 
     public long EntitiesBudget { get; set; } = 256 * Megabyte;
 

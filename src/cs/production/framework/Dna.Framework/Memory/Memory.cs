@@ -24,7 +24,7 @@ public static partial class Memory
 
     public static long FrameNumber => IsInitialized ? Volatile.Read(ref State.Frame) : 0;
 
-    public static MemoryBudget EngineBudget => GetBudget(0);
+    public static MemoryBudget GeneralBudget => GetBudget(0);
 
     public static MemoryBudget EntitiesBudget => GetBudget(1);
 
@@ -68,7 +68,7 @@ public static partial class Memory
 
         var totalRam = CpuMemoryInfo.Current.TotalRam;
         var isUnified = CpuMemoryInfo.Current.IsSharedWithGpu;
-        var recommended = options.EngineBudget + options.EntitiesBudget + options.JobsBudget + options.FramesBudget + (isUnified ? options.GpuBudget : 0);
+        var recommended = options.GeneralBudget + options.EntitiesBudget + options.JobsBudget + options.FramesBudget + (isUnified ? options.GpuBudget : 0);
         var budgetOptions = options.Budgets;
         for (var i = 0; i < budgetOptions.Length; i++)
         {
@@ -338,7 +338,7 @@ public static partial class Memory
 
         var scale = (double)size / recommendedSize;
         var isUnified = CpuMemoryInfo.Current.IsSharedWithGpu;
-        AddBudget(CreateBudget("Engine"u8, options.EngineBudget, scale));
+        AddBudget(CreateBudget("General"u8, options.GeneralBudget, scale));
         AddBudget(CreateBudget("Entities"u8, options.EntitiesBudget, scale));
         AddBudget(CreateBudget("Jobs"u8, options.JobsBudget, scale));
         AddBudget(CreateBudget("Frames"u8, options.FramesBudget, scale));
@@ -351,8 +351,8 @@ public static partial class Memory
         }
 
         memory.FrameSizePerThread = Math.Max(options.FrameSizePerThread, CpuMemoryInfo.Current.PageSize);
-        memory.Allocator = CreateAllocator(EngineBudget, "Engine"u8);
-        memory.Heap = CreateHeap(memory.Allocator, "Engine heap"u8);
+        memory.Allocator = CreateAllocator(GeneralBudget, "General"u8);
+        memory.Heap = CreateHeap(memory.Allocator, "General heap"u8);
         memory.FramesAllocator = CreateAllocator(FramesBudget, "Frames"u8);
         memory.FrameAllocator = MemoryFrame.Create(memory.FramesAllocator, "Frame"u8);
         memory.ThreadsBlock = memory.Allocator.Allocate<MemoryThreadState>(MemoryState.MaximumThreadCount);
@@ -419,7 +419,7 @@ public static partial class Memory
             return true;
         }
 
-        Checks.Fail("An allocator was asked of a memory budget that the memory doesn't have, or that the engine only measures. Initialize the memory first."u8);
+        Checks.Fail("An allocator was asked of a memory budget that the memory doesn't have, or that DNA only measures. Initialize the memory first."u8);
         return false;
     }
 

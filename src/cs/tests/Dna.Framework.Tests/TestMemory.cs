@@ -39,7 +39,7 @@ internal sealed class TestMemory : IDisposable
         var options = new MemoryOptions
         {
             Size = null,
-            EngineBudget = 256 * Megabyte,
+            GeneralBudget = 256 * Megabyte,
             EntitiesBudget = 1024 * Megabyte,
             JobsBudget = 256 * Megabyte,
             FramesBudget = 64 * Megabyte
