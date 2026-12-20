@@ -7,6 +7,8 @@ internal struct CollisionDetectionBroadphase : ISystem
 {
     public static TimeSpan Budget => TimeSpan.FromMilliseconds(0.1);
 
+    private const float SquareSlack = 1e-5f;
+
     private readonly EntityQuery _entitiesWithBoxes;
     private MemoryBlock _boxes;
     private MemoryBlock _entities;
@@ -20,9 +22,9 @@ internal struct CollisionDetectionBroadphase : ISystem
     public void Run(World world)
     {
         var mostCount = _entitiesWithBoxes.Count;
-        CollisionMemoryFunctions.Reserve<Aabb2D>(ref _boxes, mostCount);
+        CollisionMemoryFunctions.Reserve<CollisionShape>(ref _boxes, mostCount);
         CollisionMemoryFunctions.Reserve<Entity>(ref _entities, mostCount);
-        var boxes = _boxes.AsSpan<Aabb2D>();
+        var boxes = _boxes.AsSpan<CollisionShape>();
         var entities = _entities.AsSpan<Entity>();
         var count = 0;
         foreach (var table in _entitiesWithBoxes)
@@ -41,7 +43,7 @@ internal struct CollisionDetectionBroadphase : ISystem
                     continue;
                 }
 
-                boxes[count] = box;
+                boxes[count] = GetShapeInWorld(boxInEntity, box, worldTransform.Matrix);
                 entities[count] = entitiesOfTable[row];
                 count++;
             }
@@ -56,6 +58,29 @@ internal struct CollisionDetectionBroadphase : ISystem
         _boxesBySize.Destroy();
         Memory.Allocator.Free(_entities);
         Memory.Allocator.Free(_boxes);
+    }
+
+    private static CollisionShape GetShapeInWorld(
+        in Aabb2D boxInEntity,
+        in Aabb2D boxInWorld,
+        in Matrix3x2 entityToWorld)
+    {
+        var xAxis = new Vector2(entityToWorld.M11, entityToWorld.M12);
+        var yAxis = new Vector2(entityToWorld.M21, entityToWorld.M22);
+        var isAlongXAndY = xAxis.Y == 0 && yAxis.X == 0;
+        var xLength = xAxis.Length();
+        var yLength = yAxis.Length();
+        var isSquare = MathF.Abs(Vector2.Dot(xAxis, yAxis)) <= SquareSlack * xLength * yLength;
+        if (isAlongXAndY || !isSquare)
+        {
+            return CollisionShape.CreateBox(boxInWorld);
+        }
+
+        var centerInEntity = (boxInEntity.Minimum + boxInEntity.Maximum) / 2;
+        var halfSizeInEntity = (boxInEntity.Maximum - boxInEntity.Minimum) / 2;
+        var center = entityToWorld.Translation + (xAxis * centerInEntity.X) + (yAxis * centerInEntity.Y);
+        var halfSize = new Vector2(halfSizeInEntity.X * xLength, halfSizeInEntity.Y * yLength);
+        return CollisionShape.CreateTurnedBox(center, halfSize, xAxis / xLength);
     }
 
     private static Aabb2D GetBoxInWorld(in Aabb2D boxInEntity, in Matrix3x2 entityToWorld)

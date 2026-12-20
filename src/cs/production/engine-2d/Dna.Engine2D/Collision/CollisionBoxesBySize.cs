@@ -17,7 +17,7 @@ internal struct CollisionBoxesBySize
     private MemoryBlock _boxIndices;
     private int _gridCount;
 
-    public void Fill(ReadOnlySpan<Aabb2D> boxes)
+    public void Fill(ReadOnlySpan<CollisionShape> boxes)
     {
         CollisionMemoryFunctions.Reserve<CollisionWrappedGrid>(ref _grids, MostGrids);
         CollisionMemoryFunctions.Reserve<int>(ref _gridOfBoxes, boxes.Length);
@@ -39,7 +39,7 @@ internal struct CollisionBoxesBySize
         for (var i = 0; i < boxes.Length; i++)
         {
             ref readonly var grid = ref grids[gridOfBoxes[i]];
-            var cells = grid.GetCells(boxes[i]);
+            var cells = grid.GetCells(boxes[i].Bounds);
             for (var row = cells.FirstRow; row < cells.FirstRow + cells.RowCount; row++)
             {
                 for (var column = cells.FirstColumn; column < cells.FirstColumn + cells.ColumnCount; column++)
@@ -57,14 +57,14 @@ internal struct CollisionBoxesBySize
         }
 
         cellStarts[cellCount] = boxInCellCount;
-        CollisionMemoryFunctions.Reserve<Aabb2D>(ref _boxes, boxInCellCount);
+        CollisionMemoryFunctions.Reserve<CollisionShape>(ref _boxes, boxInCellCount);
         CollisionMemoryFunctions.Reserve<int>(ref _boxIndices, boxInCellCount);
-        var boxesInCells = _boxes.AsSpan<Aabb2D>();
+        var boxesInCells = _boxes.AsSpan<CollisionShape>();
         var boxIndices = _boxIndices.AsSpan<int>();
         for (var i = boxes.Length - 1; i >= 0; i--)
         {
             ref readonly var grid = ref grids[gridOfBoxes[i]];
-            var cells = grid.GetCells(boxes[i]);
+            var cells = grid.GetCells(boxes[i].Bounds);
             for (var row = cells.FirstRow; row < cells.FirstRow + cells.RowCount; row++)
             {
                 for (var column = cells.FirstColumn; column < cells.FirstColumn + cells.ColumnCount; column++)
@@ -83,7 +83,7 @@ internal struct CollisionBoxesBySize
     {
         ReadOnlySpan<CollisionWrappedGrid> grids = _grids.AsSpan<CollisionWrappedGrid>()[.._gridCount];
         ReadOnlySpan<int> cellStarts = _cellStarts.AsSpan<int>();
-        ReadOnlySpan<Aabb2D> boxesInCells = _boxes.AsSpan<Aabb2D>();
+        ReadOnlySpan<CollisionShape> boxesInCells = _boxes.AsSpan<CollisionShape>();
         for (var i = 0; i < grids.Length; i++)
         {
             ref readonly var grid = ref grids[i];
@@ -121,14 +121,14 @@ internal struct CollisionBoxesBySize
     }
 
     private static int FindGrids(
-        ReadOnlySpan<Aabb2D> boxes,
+        ReadOnlySpan<CollisionShape> boxes,
         Span<CollisionWrappedGrid> grids,
         Span<int> gridOfBoxes)
     {
         var gridCount = 0;
         for (var i = 0; i < boxes.Length; i++)
         {
-            var cellSize = CollisionWrappedGrid.GetCellSize(boxes[i]);
+            var cellSize = CollisionWrappedGrid.GetCellSize(boxes[i].Bounds);
             var grid = FindGrid(grids[..gridCount], cellSize);
             if (grid == gridCount)
             {

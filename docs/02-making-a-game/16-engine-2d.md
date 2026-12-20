@@ -171,13 +171,15 @@ renderer.Destroy();
 
 ## Collision
 
-Collision has shapes of its own, apart from what's drawn. A `CollisionBoxes` has a level's boxes that don't move, such as its ground, walls and platforms, and says where something that moves hits them:
+Collision has shapes of its own, apart from what's drawn. A `CollisionLevel` has a level's boxes and slopes that don't move, such as its ground, walls, platforms and hills, and says where something that moves hits them:
 
 ```csharp
 Span<Aabb2D> boxes = stackalloc Aabb2D[2];
 boxes[0] = Aabb2D.Create(groundCenter, groundHalfSize);
 boxes[1] = Aabb2D.Create(platformCenter, platformHalfSize);
-var level = CollisionBoxes.Create(boxes, 32).Value;
+Span<Slope2D> slopes = stackalloc Slope2D[1];
+slopes[0] = new Slope2D { Box = Aabb2D.Create(hillCenter, hillHalfSize), IsRisingRight = true };
+var level = CollisionLevel.Create(boxes, slopes, 32).Value;
 
 var displacement = velocity * stepSeconds;
 if (level.TryHitBox(position, halfSize, displacement, out var hit))
@@ -194,17 +196,19 @@ level.Destroy();
 ```
 
 - **An `Aabb2D`** is a box whose sides go along x and y, from `Minimum`, its bottom left corner, to `Maximum`, its top right. `Aabb2D.Create` makes one from its center and half its size.
-- **`CollisionBoxes.Create`** takes the boxes, which it copies, and a cell size, in the world's units: about as large as the largest thing that moves among the boxes. It returns an error for a cell size that isn't above zero, for a box whose `Maximum` isn't right of and above its `Minimum`, and for a cell size that's too small for how far apart the boxes are.
-- **`TryHitBox`** takes a box that moves, as its center and half its size, and its displacement: how far it moves in the step. It says whether one of the boxes stops it on the way.
+- **A `Slope2D`** is ground that rises across its `Box`, from one bottom corner to the opposite top corner: to the right when `IsRisingRight`, and to the left when not. It's solid under that line. Its box's size sets its steepness.
+- **`CollisionLevel.Create`** takes the boxes and the slopes, which it copies, and a cell size, in the world's units: about as large as the largest thing that moves among them. It returns an error for a cell size that isn't above zero, for a box whose `Maximum` isn't right of and above its `Minimum`, and for a cell size that's too small for how far apart the shapes are.
+- **`TryHitBox`** takes a box that moves, as its center and half its size, and its displacement: how far it moves in the step. It says whether one of the shapes stops it on the way. Give it `across` too, the direction of the box's bottom side, for a box that's turned, such as a character that lies flush with a slope.
 - **`TryHitSegment`** does the same for a point that moves, such as a bullet.
-- **`CollisionHit.Position`** is where the center, or the point, is when it touches the box that it hits first. **`Normal`** points out of the side that was hit: up for a box's top, which is ground to stand on.
-- **To slide along what was hit,** move to `Position`, and ask again with what's left of the displacement, without its part along the normal, as arenaOS's `MoveCharacters` does. Two hits are the most in a step.
-- **Touching isn't a hit.** A box that stands on the ground hits it only when its displacement goes down.
-- **A box that starts inside one of the boxes isn't stopped by it,** so it can get out. A segment that starts inside one hits where it starts, with a `Normal` of zero.
+- **`CollisionHit.Position`** is where the center, or the point, is when it touches the shape that it hits first. **`Normal`** points out of the side that was hit: up for a box's top, which is ground to stand on, and up and to one side for a slope.
+- **To slide along what was hit,** move to `Position`, and ask again with what's left of the displacement, without its part along the normal, as arenaOS's `MoveCharacters` does. Three times in a step is enough, with slopes.
+- **Touching isn't a hit.** A box that stands on the ground hits it only when its displacement goes down. Along a slope or a turned box's side, a box that's in by no more than rounding counts as touching.
+- **`OverlapsBox`** says whether a box, turned or not, is inside one of the shapes, such as before a character turns.
+- **A box that starts inside one of the shapes isn't stopped by it,** so it can get out. A segment that starts inside one hits where it starts, with a `Normal` of zero.
 - **An `Aabb2D` answers for itself too,** with `Overlaps`, `TryHitSegment` and `TryHitBox`, for the few boxes that move, such as a character's.
-- **A `CollisionBoxes` isn't a component.** Set it as the world's [singleton](12-entities.md#singletons), where the game's systems and the engine's find it.
-- **Its boxes don't change.** For a level that changes, destroy it and make another.
-- **A [tile map](#tile-maps) is only drawn.** The game adds a box for each thing that's solid, such as one for a platform that's many tiles wide.
+- **A `CollisionLevel` isn't a component.** Set it as the world's [singleton](12-entities.md#singletons), where the game's systems and the engine's find it.
+- **Its shapes don't change.** For a level that changes, destroy it and make another.
+- **A [tile map](#tile-maps) is only drawn.** The game adds a box or a slope for each thing that's solid, such as one box for a platform that's many tiles wide.
 - **The game destroys it.** Asking one that isn't alive is a [failed check](07-logging.md#checks).
 
 What moves, such as a character, is an entity with a `CollisionBox2D`. A point that moves, such as a bullet, is an entity with a `CollisionPoint2D`. Each time the world's systems run, `CollisionHits` lists what the points hit:
@@ -230,17 +234,17 @@ foreach (ref readonly var hit in world.Get<CollisionHits>().AsSpan())
 ```
 
 - **A `CollisionBox2D`** has a `Box`, an `Aabb2D` relative to its entity: `Aabb2D.Create(Vector2.Zero, halfSize)` is a box around it. The entity's transform moves, scales and mirrors the box. An entity that's [`Hidden`](#transforms) has none.
-- **A box doesn't turn.** An entity that's turned has the box around its turned box, which is larger.
+- **A box turns with its entity.** An entity that's skewed, by a turned parent and a child that's scaled more one way than the other, has the box around its box.
 - **A `CollisionPoint2D`** makes its entity a point that's tested along its path: from where it was in the world when the systems last ran, to where it is now. The first time, it's tested where it is, so a bullet that's made and moved in the same step isn't tested on the way.
 - **A point that's `Hidden` isn't tested,** and its path starts again where it shows. To move a point without testing the way, set its `CollisionPoint2D` again.
 - **`Collision2D.AddSystems`** adds two systems: `CollisionDetectionBroadphase` gathers the entities' boxes, and `CollisionDetectionNarrowphase` tests each point's path against them. They run in the phase `OnValidate`, after the game's systems in `OnUpdate` have moved things. It adds the singletons `CollisionEntities` and `CollisionHits` too, and the world frees them all.
 - **It places the entities in the world first,** in `OnValidate` too. So in a world with collision, `WorldTransformUpdating` runs twice in a step: before the points are tested, and in `PreStore` for what's drawn.
-- **The level is the world's `CollisionBoxes`,** which the game sets with `world.Set`, and destroys. A world without one has no level.
+- **The level is the world's `CollisionLevel`,** which the game sets with `world.Set`, and destroys. A world without one has no level.
 - **`CollisionHits`** has the hits of the last run only. `CollisionHit.Point` is the entity whose point it is. `Entity` is the entity whose box was hit, and none for one of the level's boxes.
 - **A point has two hits at most:** the first entity's box on its path, then the level's box that stops it. An entity behind where the level stops the point isn't hit.
 - **The game reads the hits in the phase `PostUpdate`,** as arenaOS's `BulletHits` does, so a bullet ends in the step that it hits. What the game changes there, such as an entity that it hides, is placed in the world again in `PreStore`. An entity that was destroyed since is still named, so check `IsAlive`.
 - **Give a point and a box to different entities.** A point hits its own entity's box.
-- **`CollisionEntities.TryHitSegment`** asks the entities' boxes at any time, as a `CollisionBoxes`'s does. Its hit has no `Point`.
+- **`CollisionEntities.TryHitSegment`** asks the entities' boxes at any time, as a `CollisionLevel`'s does. Its hit has no `Point`.
 
 ## Performance budgets
 
@@ -253,7 +257,7 @@ Each budget is the longest that a part may take in one frame. They're for a worl
 | `Draw order` | 0.3 | 10,000 sprites are sorted, and the order is copied into the GPU's memory |
 | `Tile maps` | 0.2 | The cells that the camera sees are found and drawn, for every tile map, whatever its size |
 | `CollisionDetectionBroadphase` | 0.1 | The boxes of 64 entities are gathered, in a step |
-| `CollisionDetectionNarrowphase` | 0.5 | 10,000 points are tested against a level's boxes and 64 entities' boxes, in a step |
+| `CollisionDetectionNarrowphase` | 0.5 | 10,000 points are tested against a level's boxes and slopes and 64 entities' boxes, in a step |
 
 `examples/Orbits` is the world that the sprites' budgets are measured with: a sun, 100 planets as its children, and 99 moons under each planet. The engine gives its budgets to the [profiler](15-profiler.md#budgets) itself, in every game that's made with it.
 
@@ -289,4 +293,4 @@ A frame took 0.58 milliseconds on average. How long the GPU takes to draw the sp
 | The same, with the backdrop 4,096 by 4,096 cells, then 16,384 by 16,384, in a run of each | 0.001 | 0.001 | 0 |
 | 64, the most a renderer draws, each 256 by 256, in three runs | 0.02 to 0.03 | 0.03 to 0.04 | 0 |
 
-The two `CollisionDetection` blocks were measured with arenaOS's crowd of 64 characters and its storm of 10,000 bullets, the same way, in six runs, with a load average of 2 to 3. `CollisionDetectionBroadphase` took 0.002 milliseconds on average and 0.003 in the slowest of 240 frames. `CollisionDetectionNarrowphase` took 0.26 to 0.27 and 0.35 to 0.36. No frame was over a budget.
+The two `CollisionDetection` blocks were measured with arenaOS's crowd of 64 characters and its storm of 10,000 bullets, the same way, in four runs, with a load average of 1.9 to 2.6. `CollisionDetectionBroadphase` took 0.003 milliseconds on average and 0.004 to 0.014 in the slowest of 240 frames. `CollisionDetectionNarrowphase` took 0.30 to 0.31 and 0.40 to 0.41, and 3 frames of one run were over its budget.

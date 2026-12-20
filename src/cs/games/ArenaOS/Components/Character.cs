@@ -11,5 +11,8 @@ internal struct Character
     public int StepsUntilNextShot;
     public int Health;
     public int StepsUntilBack;
-    public bool IsOnGround;
+    public Vector2 Across;
+    public Vector2 GroundNormal;
+
+    public readonly bool IsOnGround => GroundNormal != Vector2.Zero;
 }

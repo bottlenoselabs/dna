@@ -31,7 +31,9 @@ internal readonly struct NpcSpawn : ISystem
 
                 character.Health = CharacterFunctions.FullHealth;
                 character.PushUnitsPerSecond = 0;
-                transforms[row].Matrix.Translation = character.StartPosition;
+                character.Across = Vector2.UnitX;
+                character.GroundNormal = Vector2.Zero;
+                transforms[row].Matrix = CharacterFunctions.GetMatrix(character.StartPosition, character);
                 velocities[row].UnitsPerSecond = Vector2.Zero;
                 _ = entities[row].Remove<Hidden>();
             }

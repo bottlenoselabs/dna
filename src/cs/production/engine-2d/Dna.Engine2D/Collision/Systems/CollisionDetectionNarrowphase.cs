@@ -22,7 +22,7 @@ internal struct CollisionDetectionNarrowphase : ISystem
         CollisionMemoryFunctions.Reserve<CollisionHit>(ref _hits, MostHitsOfAPoint * _points.Count);
         var hits = _hits.AsSpan<CollisionHit>();
         var count = 0;
-        ref readonly var level = ref world.Get<CollisionBoxes>();
+        ref readonly var level = ref world.Get<CollisionLevel>();
         ref readonly var entities = ref world.Get<CollisionEntities>();
         foreach (var table in _points)
         {

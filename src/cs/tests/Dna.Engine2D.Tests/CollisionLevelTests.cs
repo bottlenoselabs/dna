@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Engine2D.Tests;
 
 [Collection(nameof(Memory))]
-public sealed class CollisionBoxesTests : IDisposable
+public sealed class CollisionLevelTests : IDisposable
 {
     private const float CellSize = 64;
 
@@ -12,7 +12,7 @@ public sealed class CollisionBoxesTests : IDisposable
 
     private uint _sample = 20261219;
 
-    public CollisionBoxesTests()
+    public CollisionLevelTests()
     {
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
     }
@@ -29,7 +29,7 @@ public sealed class CollisionBoxesTests : IDisposable
     [InlineData(float.PositiveInfinity)]
     public void ItCantBeMadeWithACellSizeThatIsntAboveZero(float cellSize)
     {
-        var result = CollisionBoxes.Create([CreateBox(0, 0, 10, 10)], cellSize);
+        var result = CollisionLevel.Create([CreateBox(0, 0, 10, 10)], cellSize);
 
         Assert.True(result.IsError);
         Assert.Equal(ErrorCode.OutOfRange, result.Error.Code);
@@ -46,7 +46,7 @@ public sealed class CollisionBoxesTests : IDisposable
         float right,
         float top)
     {
-        var result = CollisionBoxes.Create([CreateBox(0, 0, 10, 10), CreateBox(left, bottom, right, top)], CellSize);
+        var result = CollisionLevel.Create([CreateBox(0, 0, 10, 10), CreateBox(left, bottom, right, top)], CellSize);
 
         Assert.True(result.IsError);
         Assert.Equal(ErrorCode.OutOfRange, result.Error.Code);
@@ -55,7 +55,7 @@ public sealed class CollisionBoxesTests : IDisposable
     [Fact]
     public void ItCantBeMadeWithMoreCellsThanItHolds()
     {
-        var result = CollisionBoxes.Create([CreateBox(0, 0, 2000, 2000)], 1);
+        var result = CollisionLevel.Create([CreateBox(0, 0, 2000, 2000)], 1);
 
         Assert.True(result.IsError);
         Assert.Equal(ErrorCode.OutOfRange, result.Error.Code);
@@ -64,8 +64,8 @@ public sealed class CollisionBoxesTests : IDisposable
     [Fact]
     public void ItIsAliveUntilItIsDestroyed()
     {
-        var boxes = CollisionBoxes.Create([CreateBox(0, 0, 10, 10)], CellSize).Value;
-        var never = default(CollisionBoxes);
+        var boxes = CollisionLevel.Create([CreateBox(0, 0, 10, 10)], CellSize).Value;
+        var never = default(CollisionLevel);
 
         Assert.True(boxes.IsAlive);
         Assert.False(never.IsAlive);
@@ -79,7 +79,7 @@ public sealed class CollisionBoxesTests : IDisposable
     [Fact]
     public void WithoutBoxesNothingIsHit()
     {
-        var boxes = CollisionBoxes.Create([], CellSize).Value;
+        var boxes = CollisionLevel.Create([], CellSize).Value;
 
         var isSegmentHit = boxes.TryHitSegment(new Vector2(-100, 0), new Vector2(200, 0), out _);
         var isBoxHit = boxes.TryHitBox(
@@ -101,8 +101,8 @@ public sealed class CollisionBoxesTests : IDisposable
         var nearer = CreateBox(100, -10, 120, 10);
         var farther = CreateBox(300, -10, 320, 10);
         var boxes = isFartherBoxFirst
-            ? CollisionBoxes.Create([farther, nearer], CellSize).Value
-            : CollisionBoxes.Create([nearer, farther], CellSize).Value;
+            ? CollisionLevel.Create([farther, nearer], CellSize).Value
+            : CollisionLevel.Create([nearer, farther], CellSize).Value;
 
         var isSegmentHit = boxes.TryHitSegment(Vector2.Zero, new Vector2(1000, 0), out var segmentHit);
         var isBoxHit = boxes.TryHitBox(
@@ -144,8 +144,8 @@ public sealed class CollisionBoxesTests : IDisposable
             };
         }
 
-        var inManyCells = CollisionBoxes.Create(list, CellSize * step).Value;
-        var inOneCell = CollisionBoxes.Create(list, 1_000_000 * step).Value;
+        var inManyCells = CollisionLevel.Create(list, CellSize * step).Value;
+        var inOneCell = CollisionLevel.Create(list, 1_000_000 * step).Value;
         var hitCount = 0;
         var firstPathThatDiffers = -1;
         for (var i = 0; i < pathCount; i++)
@@ -200,7 +200,7 @@ public sealed class CollisionBoxesTests : IDisposable
         var rightSide = MathF.BitDecrement(4);
         var halfSize = new Vector2(35.3f, 1);
         var touchingItsRightSide = new Vector2(rightSide + halfSize.X, 5);
-        var boxes = CollisionBoxes.Create([CreateBox(0, 0, rightSide, 10), CreateBox(100, 0, 101, 10)], 1).Value;
+        var boxes = CollisionLevel.Create([CreateBox(0, 0, rightSide, 10), CreateBox(100, 0, 101, 10)], 1).Value;
 
         var isHit = boxes.TryHitBox(
             touchingItsRightSide,
@@ -223,8 +223,8 @@ public sealed class CollisionBoxesTests : IDisposable
         var under = CreateBox(0, -10, 100, 0);
         var ahead = CreateBox(100, -10, 200, 0);
         var boxes = isBoxAheadFirst
-            ? CollisionBoxes.Create([ahead, under], CellSize).Value
-            : CollisionBoxes.Create([under, ahead], CellSize).Value;
+            ? CollisionLevel.Create([ahead, under], CellSize).Value
+            : CollisionLevel.Create([under, ahead], CellSize).Value;
         var standingAtTheSeam = new Vector2(96, 6);
 
         var isHitWhenPushedDown = boxes.TryHitBox(
@@ -253,8 +253,8 @@ public sealed class CollisionBoxesTests : IDisposable
         var upper = CreateBox(100, 0, 110, 50);
         var lower = CreateBox(100, -50, 110, 0);
         var boxes = isLowerBoxFirst
-            ? CollisionBoxes.Create([lower, upper], CellSize).Value
-            : CollisionBoxes.Create([upper, lower], CellSize).Value;
+            ? CollisionLevel.Create([lower, upper], CellSize).Value
+            : CollisionLevel.Create([upper, lower], CellSize).Value;
         var besideTheSeam = new Vector2(96, 6);
 
         var isHitWhenPushedIn = boxes.TryHitBox(
@@ -301,7 +301,7 @@ public sealed class CollisionBoxesTests : IDisposable
             list[i] = CreateBox(offset, bottomLeft, bottomLeft + size);
         }
 
-        var boxes = CollisionBoxes.Create(list, 16 * step).Value;
+        var boxes = CollisionLevel.Create(list, 16 * step).Value;
         var center = offset + (new Vector2(100, 119) * step) - new Vector2(0, halfSize.Y);
         var hitCount = 0;
         var firstStepInside = -1;
@@ -383,7 +383,7 @@ public sealed class CollisionBoxesTests : IDisposable
     }
 
     private static Vector2 MoveAndSlide(
-        in CollisionBoxes boxes,
+        in CollisionLevel boxes,
         Vector2 center,
         Vector2 halfSize,
         Vector2 displacement,

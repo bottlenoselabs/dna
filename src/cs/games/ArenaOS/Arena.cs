@@ -11,7 +11,8 @@ internal static class Arena
     private const int ColumnCount = 80;
     private const int RowCount = 45;
     private const int WallTileCount = 2;
-    private const int BlockCount = 12;
+    private const int BlockCount = 14;
+    private const int SlopeCount = 4;
     private const int TargetCount = 6;
     private const int BackdropColumnAndRowCount = 256;
     private const float CollisionCellSize = 2 * Tiles.Size;
@@ -57,7 +58,7 @@ internal static class Arena
 
     public static void Destroy(World world)
     {
-        world.Get<CollisionBoxes>().Destroy();
+        world.Get<CollisionLevel>().Destroy();
         foreach (var table in world.Query<TileMap>())
         {
             var tileMaps = table.GetSpan<TileMap>();
@@ -84,7 +85,14 @@ internal static class Arena
         blocks[9] = AddBlock(tiles, column: 12, row: 20, columnCount: 14, rowCount: 1);
         blocks[10] = AddBlock(tiles, column: 54, row: 20, columnCount: 14, rowCount: 1);
         blocks[11] = AddBlock(tiles, column: 32, row: 27, columnCount: 16, rowCount: 1);
-        world.Set(CollisionBoxes.Create(blocks, CollisionCellSize).Value);
+        blocks[12] = AddBlock(tiles, column: 12, row: 2, columnCount: 6, rowCount: 2);
+        blocks[13] = AddBlock(tiles, column: 62, row: 2, columnCount: 6, rowCount: 2);
+        Span<Slope2D> slopes = stackalloc Slope2D[SlopeCount];
+        slopes[0] = AddSlope(tiles, column: 8, row: 2, columnCount: 4, rowCount: 2, isRisingRight: true);
+        slopes[1] = AddSlope(tiles, column: 18, row: 2, columnCount: 2, rowCount: 2, isRisingRight: false);
+        slopes[2] = AddSlope(tiles, column: 60, row: 2, columnCount: 2, rowCount: 2, isRisingRight: true);
+        slopes[3] = AddSlope(tiles, column: 68, row: 2, columnCount: 4, rowCount: 2, isRisingRight: false);
+        world.Set(CollisionLevel.Create(blocks, slopes, CollisionCellSize).Value);
     }
 
     private static void AddTargets(World world, GpuTexture picture)
@@ -130,6 +138,60 @@ internal static class Arena
             Minimum = bottomLeft,
             Maximum = bottomLeft + (new Vector2(columnCount, rowCount) * Tiles.Size)
         };
+    }
+
+    private static Slope2D AddSlope(
+        in TileMap tiles,
+        int column,
+        int row,
+        int columnCount,
+        int rowCount,
+        bool isRisingRight)
+    {
+        var isGentle = columnCount == 2 * rowCount;
+        for (var columnInSlope = 0; columnInSlope < columnCount; columnInSlope++)
+        {
+            var columnFromTheLowEnd = isRisingRight ? columnInSlope : columnCount - 1 - columnInSlope;
+            var surfaceRow = isGentle ? columnFromTheLowEnd / 2 : columnFromTheLowEnd;
+            for (var rowInSlope = 0; rowInSlope < surfaceRow; rowInSlope++)
+            {
+                tiles.SetTile(column + columnInSlope, row + rowInSlope, Tiles.Wall);
+            }
+
+            tiles.SetTile(column + columnInSlope, row + surfaceRow, GetSlopeTile(isGentle, isRisingRight, columnFromTheLowEnd));
+        }
+
+        var half = new Vector2(Width, Height) / 2;
+        var bottomLeft = (new Vector2(column, row) * Tiles.Size) - half;
+        var box = new Aabb2D
+        {
+            Minimum = bottomLeft,
+            Maximum = bottomLeft + (new Vector2(columnCount, rowCount) * Tiles.Size)
+        };
+        return new Slope2D
+        {
+            Box = box,
+            IsRisingRight = isRisingRight
+        };
+    }
+
+    private static int GetSlopeTile(
+        bool isGentle,
+        bool isRisingRight,
+        int columnFromTheLowEnd)
+    {
+        if (!isGentle)
+        {
+            return isRisingRight ? Tiles.SteepRisingRight : Tiles.SteepRisingLeft;
+        }
+
+        var isHigh = columnFromTheLowEnd % 2 == 1;
+        if (isRisingRight)
+        {
+            return isHigh ? Tiles.GentleRisingRightHigh : Tiles.GentleRisingRightLow;
+        }
+
+        return isHigh ? Tiles.GentleRisingLeftHigh : Tiles.GentleRisingLeftLow;
     }
 
     private static TileMap CreateTileMap(
