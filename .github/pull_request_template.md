@@ -1,6 +1,8 @@
-## What and why
+## Problem
 
 Closes #
+
+## Solution
 
 ## How I tested it
 
