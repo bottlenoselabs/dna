@@ -4,7 +4,7 @@ arenaOS is the game in `src/cs/games/ArenaOS`: a 2D arena shooter. It's the game
 
 ## What it has today
 
-The player's character and six targets, in an arena with walls and platforms, and bullets that hit them:
+The player's character and six targets, in an arena with walls, platforms and two hills, and bullets that hit them:
 
 | The player | What happens |
 |---|---|
@@ -15,13 +15,14 @@ The player's character and six targets, in an arena with walls and platforms, an
 | F1 | The [in-game editor](../02-making-a-game/13-in-game-editor.md) shows or hides |
 | Escape | The game ends |
 
-- **Its walls and platforms are a [tile map](../02-making-a-game/16-engine-2d.md#tile-maps),** in front of a backdrop that's another. The tiles are only drawn: `Arena` has a list of blocks, and makes each block's tiles and its [collision box](../02-making-a-game/16-engine-2d.md#collision) from it.
+- **Its walls, platforms and hills are a [tile map](../02-making-a-game/16-engine-2d.md#tile-maps),** in front of a backdrop that's another. The tiles are only drawn: `Arena` has a list of blocks and slopes, and makes the tiles and the [collision shapes](../02-making-a-game/16-engine-2d.md#collision) from it.
+- **Each hill has a steep slope and a gentle one,** which a character runs up and down without sliding. On a slope, a character turns to lie flush with it, a little each step, and stands upright again on flat ground and in the air. Its collision box turns with it, so bullets hit what's drawn.
 - **The targets run back and forth and jump by a fixed rule,** with no input, so a replay plays the same. They don't shoot.
 - **A bullet ends at the first character on its way,** other than the one that shot it. It takes one of the character's five health, and pushes it a little. A character without health is gone, and it's back where it started two seconds later.
 - **Each character has a [`CollisionBox2D`](../02-making-a-game/16-engine-2d.md#collision), and each bullet a `CollisionPoint2D`.** The engine lists what the bullets hit in a step, and `BulletHits` ends them in the same step.
 - **Its world is `Arena`,** with these systems:
   - `NpcBehavior` gives the targets their controls.
-  - `MoveCharacters` moves the characters and stops them at the blocks.
+  - `MoveCharacters` moves the characters along the ground, stops them at the blocks and slopes, and turns them to lie flush with the ground.
   - `Bullets` moves the bullets.
   - `Shooting` aims the characters and makes their bullets.
   - `NpcSpawn` brings back the characters that are gone.
@@ -37,9 +38,9 @@ arenaOS is made to hold 60 frames a second with 64 characters and 10,000 bullets
 |---|---|---|
 | `Bullets` | 0.1 | 10,000 bullets move a step |
 | `BulletHits` | 0.2 | The bullets that hit a block or a character end |
-| `MoveCharacters` | 0.1 | 64 characters move a step, and stop at the blocks |
+| `MoveCharacters` | 0.2 | 64 characters move a step, stop at the blocks and slopes, and turn to the ground |
 | `CollisionDetectionBroadphase` | 0.1 | The engine gathers the 64 characters' boxes |
-| `CollisionDetectionNarrowphase` | 0.5 | The engine tests the 10,000 bullets' paths against the blocks and the characters' boxes |
+| `CollisionDetectionNarrowphase` | 0.5 | The engine tests the 10,000 bullets' paths against the blocks, the slopes and the characters' boxes |
 | `WorldTransformUpdating` | 0.5 | The engine places the characters and the 10,000 bullets in the world, before the bullets are tested and again before they're drawn |
 | `Sprites` | 1 | The engine writes their sprites into the GPU's memory |
 | `Draw order` | 0.3 | The engine sorts them into the order they're drawn in |
@@ -74,20 +75,20 @@ The `over` column then says in how many frames each block took longer than its b
 
 ## What it measured
 
-With Zero C#, on a Mac with an Apple M4, without a window, started with `taskpolicy -a`, as [TEST-7](02-handbook.md#testing) says. The Mac's thermal level was 0, in six runs of 3,700 frames with the storm and the crowd on. The times are in milliseconds, from the fastest run to the slowest:
+With Zero C#, on a Mac with an Apple M4, without a window, started with `taskpolicy -a`, as [TEST-7](02-handbook.md#testing) says. The Mac's thermal level was 0, in four runs of 3,700 frames with the storm and the crowd on. The times are in milliseconds, from the fastest run to the slowest:
 
 | Block | Budget | On average | The slowest of 240 frames | Frames over the budget |
 |---|---|---|---|---|
-| `Bullets` | 0.1 | 0.005 | 0.01 | 0 |
-| `BulletHits` | 0.2 | 0.02 | 0.10 | 0 |
-| `MoveCharacters` | 0.1 | 0.006 | 0.01 | 0 |
-| `CollisionDetectionBroadphase` | 0.1 | 0.002 | 0.003 | 0 |
-| `CollisionDetectionNarrowphase` | 0.5 | 0.26 to 0.27 | 0.35 to 0.36 | 0 |
-| `WorldTransformUpdating`, each of its two runs | 0.5 | 0.009 | 0.009 to 0.02 | 0 |
-| `Sprites` | 1 | 0.04 | 0.05 to 0.07 | 0 |
-| `Draw order` | 0.3 | 0.08 | 0.10 to 0.12 | 0 |
+| `Bullets` | 0.1 | 0.005 | 0.02 to 0.03 | 0 |
+| `BulletHits` | 0.2 | 0.02 to 0.03 | 0.10 to 0.12 | 0 |
+| `MoveCharacters` | 0.2 | 0.015 to 0.018 | 0.05 to 0.07 | 0 |
+| `CollisionDetectionBroadphase` | 0.1 | 0.003 | 0.004 to 0.014 | 0 |
+| `CollisionDetectionNarrowphase` | 0.5 | 0.30 to 0.31 | 0.40 to 0.41 | 0 to 3 |
+| `WorldTransformUpdating`, each of its two runs | 0.5 | 0.009 | 0.01 to 0.02 | 0 |
+| `Sprites` | 1 | 0.04 | 0.05 to 0.06 | 0 |
+| `Draw order` | 0.3 | 0.08 to 0.09 | 0.10 to 0.12 | 0 to 1 |
 | `Tile maps` | 0.2 | 0.001 | 0.001 to 0.007 | 0 |
 
-A frame took 0.90 to 0.93 milliseconds on average.
+A frame took 0.96 to 1.69 milliseconds on average.
 
-Other programs were open in every run, with a load average of 2 to 3. It isn't measured on a quiet Mac.
+Other programs were open in every run, with a load average of 1.9 to 2.6. It isn't measured on a quiet Mac.
