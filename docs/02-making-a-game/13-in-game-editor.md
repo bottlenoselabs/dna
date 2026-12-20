@@ -58,7 +58,7 @@ if (editor.BeginWindow(ref clock, options))
 
 ## Sections
 
-Each section is a collapsing header with the section under it. The [keyboard](10-ui.md#keyboard) opens them too: Tab goes to a header, and Enter opens it.
+Each section is a collapsing header with the section under it. The [keyboard](10-ui.md#keyboard) opens them too: Tab goes to a header, and Enter or Right opens it.
 
 | Section | What it shows |
 |---|---|
