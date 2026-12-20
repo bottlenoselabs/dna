@@ -42,17 +42,6 @@ internal struct Planet
         world.Set(climate);
         world.Set(air);
         world.Set(totals);
-        var surface = new Surface
-        {
-            Heights = cells.Heights,
-            Neighbors = cells.Neighbors,
-            Centers = cells.Centers,
-            Shares = cells.Shares,
-            SeaLevelTemperatures = climate.SeaLevelTemperaturesOfDay,
-            PlantCarbon = plants.Carbon,
-            PlantCover = plants.Cover
-        };
-        world.Set(surface);
         Grazers.AddSystems(world);
         Hunters.AddSystems(world);
         return new Planet(world);

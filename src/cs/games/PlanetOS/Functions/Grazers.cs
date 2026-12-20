@@ -109,7 +109,7 @@ internal static class Grazers
         Span<Vector4> places,
         ref int count)
     {
-        ReadOnlySpan<float> heights = world.Get<Surface>().Heights.AsSpan();
+        ReadOnlySpan<float> heights = world.Get<Cells>().Heights.AsSpan();
         foreach (var table in query)
         {
             foreach (ref readonly var place in table.GetSpan<Place>())
