@@ -250,6 +250,36 @@ world.Progress();
 - **The [profiler](15-profiler.md)** times the world, each phase and each system, as blocks with their names.
 - **The game's input to its systems,** such as the time, goes in [singletons](#singletons), which the game sets before it calls `Progress`. Their output does too, which the game reads after it.
 
+An `IParallelSystem` runs on the rows of a query, on all of the CPU's cores. planetOS's grazers eat and move with one:
+
+```csharp
+internal readonly struct GrazersStep : IParallelSystem
+{
+    public void Run(
+        in EntityTable table,
+        int start,
+        int end)
+    {
+        var grazers = table.GetSpan<Grazer>();
+        ReadOnlySpan<Place> places = table.GetSpan<Place>();
+        ReadOnlySpan<int> foodOfEach = table.GetSingleton<Grazing>().FoodOfEach.AsSpan();
+        for (var row = start; row < end; row++)
+        {
+            grazers[row].Carbon += foodOfEach[places[row].Cell];
+        }
+    }
+}
+```
+
+```csharp
+world.AddSystem(default(GrazersStep), world.Query<Place, Grazer>().With<ChildOf>(), SystemPhase.OnUpdate);
+```
+
+- **The world splits each table of the query into batches of rows,** runs them on the [workers](11-jobs.md#workers), and waits for them before the next system. A system's `Run` gets one batch: the rows from `start` up to `end`.
+- **Each row is written only by its own batch.** It can read any row and the singletons, which it gets with `table.GetSingleton`.
+- **It has no memory of its own between runs,** and no `Destroy`. What it keeps goes in components and singletons.
+- **Its changes to entities follow the rules below,** and the world makes them in the order of the tables and rows, however they were split, so a game does the same on every computer.
+
 While a system runs:
 
 - **Some changes wait until it ends:** destroying an entity, adding or removing a component or a tag, and setting a component that an entity doesn't have yet. The world then makes them in the order they were asked for.
