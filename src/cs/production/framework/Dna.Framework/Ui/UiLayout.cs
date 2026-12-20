@@ -17,6 +17,7 @@ internal struct UiLayout
     public float LineBottom;
     public float FormLabelWidth;
     public int PanelCount;
+    public int TreeDepth;
     public bool IsSameLine;
     public bool IsInForm;
     public bool IsRowFull;
