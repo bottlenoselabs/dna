@@ -116,7 +116,7 @@ How people and AI tools work on DNA.
   - `src/cs/production/plugins/`: what a game can go without, such as DNA Editor, the in-game editor.
   - `src/cs/production/tools/`: programs that run on the computer that builds, such as Assetyard, the asset pipeline, and Itch, which pushes a game to itch.io.
   - `src/cs/examples/`: small games, each showing a part of DNA.
-  - `src/cs/games/`: planetOS, the game that shows what DNA needs next.
+  - `src/cs/games/`: the games that show what DNA needs next: planetOS, and arenaOS, which DNA Engine 2D is made for.
   - `src/cs/benchmarks/`: DNA's maths timed against `System.Numerics`.
   - `src/cs/tests/`: unit tests, one project for each project they test.
 
@@ -160,7 +160,7 @@ How people and AI tools work on DNA.
   dotnet run --project production/tools/Assetyard -- cook
   ```
 
-- **TEST-5. CI runs on Windows and Linux.** It builds and tests everything, and plays planetOS, with .NET and Zero C#. See [CI](04-build-and-ci.md#ci).
+- **TEST-5. CI runs on Windows and Linux.** It builds and tests everything, and plays planetOS and arenaOS, with .NET and Zero C#. See [CI](04-build-and-ci.md#ci).
 
 - **TEST-6. CI has no Mac, so test on yours before you push.** Play and stop every game, with .NET and Zero C#. See [On a Mac](04-build-and-ci.md#on-a-mac).
 

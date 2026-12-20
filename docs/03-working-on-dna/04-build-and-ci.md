@@ -33,7 +33,7 @@ Publishing always uses Zero C#. `dotnet publish` sets `_IsPublishing`, and `buil
 - Turns off CA1305, because .NET's analyzer for it crashes on Zero C#'s library.
 - Builds each project that a game names as a `Plugin` a second time, after the game, as a library: with `IsPluginLibrary`, which `ZeroCSharp.props` turns into Zero C#'s `NativeLib`, and in a folder of its own, such as `release_plugin`, so that the two builds don't delete each other's files. It copies the library to `Plugins/` next to the executable, and to what's published. The game is built with the feature `ArePluginsCompiledIntoGame` turned off, so that `Plugin.Load` loads the library and the executable has none of the plugin's code. A library is built with the game's `IsEnabledProfiler`, so that both have the profiler or neither does.
 
-The examples and planetOS build with Zero C# on macOS, Linux and Windows, without a GPU and with each system's graphics API. Zero C# can't run the tests, so they run with .NET only.
+The examples, planetOS and arenaOS build with Zero C# on macOS, Linux and Windows, without a GPU and with each system's graphics API. Zero C# can't run the tests, so they run with .NET only.
 
 ## Native libraries
 
@@ -59,16 +59,16 @@ CI runs on Windows and Linux for every pull request and every merge to `main`, u
 | --- | --- | --- |
 | Build and test | Everything, built without a GPU (`GpuApi` `None`), so the GPU's tests check all but what's drawn and computed. GitHub's runners have no Vulkan driver, so it names `None` on both. | `dotnet test -p:GpuApi=None` |
 | Vulkan | On Linux, the framework's and DNA Engine 2D's tests on Mesa's Vulkan, which draws on the CPU, and the Triangle published with Vulkan and played. It downloads a pinned `slangc` with `.github/scripts/install-slang.sh`. | `dotnet test --project tests/Dna.Framework.Tests -p:GpuApi=Vulkan`, and the same for `tests/Dna.Engine2D.Tests`, with the [Vulkan SDK](../02-making-a-game/08-gpu.md#where-it-runs) |
-| Play test | planetOS, built without a GPU, plays 600 frames without a window, records its input and replays it. | The scripts [below](#on-a-mac) |
-| Zero C# | The same play test, built with Zero C#. Then planetOS, published, replays what its .NET build recorded. Then planetOS, built in Debug, plays again, and lists the memory that it never freed. Each time, planetOS loads the in-game editor's library. | The Zero C# part [below](#on-a-mac) |
+| Play test | planetOS, built without a GPU, plays 600 frames without a window, records its input and replays it. Then arenaOS does the same. | The scripts [below](#on-a-mac) |
+| Zero C# | The same play tests, built with Zero C#. Then planetOS, published, replays what its .NET build recorded. Then planetOS, built in Debug, plays again, and lists the memory that it never freed. Each time, the game loads the in-game editor's library. | The Zero C# part [below](#on-a-mac) |
 
 A play test fails if a replay's [state](../02-making-a-game/02-input.md#checking-that-a-replay-plays-the-same) differs from its recording's, if the game doesn't end with exit code 0, or if it logs a warning, an error or memory it never freed. Only a game built with Zero C# in Debug lists that memory, so CI plays planetOS that way too. planetOS's replay also fails if Zero C#'s math rounds differently from .NET's.
 
-CI plays only planetOS, to stay short. The examples are for learning and for trying things by hand: CI builds them with .NET, and they're played on a Mac before a push. The Vulkan job still plays the Triangle, because nothing else runs a game built with Zero C# on Vulkan.
+CI plays only the games, planetOS and arenaOS, to stay short, and only planetOS published and in Debug. The examples are for learning and for trying things by hand: CI builds them with .NET, and they're played on a Mac before a push. The Vulkan job still plays the Triangle, because nothing else runs a game built with Zero C# on Vulkan.
 
 ## On a Mac
 
-From the repository's root, run everything as in [TEST-1](02-handbook.md#testing), with Metal, which is the default there. Then play and stop each example and planetOS without a GPU, as the Triangle is here. `stop-test.sh` stops a game with Ctrl+C after 3 seconds, and checks that it ends as `play-test.sh` expects:
+From the repository's root, run everything as in [TEST-1](02-handbook.md#testing), with Metal, which is the default there. Then play and stop each example, planetOS and arenaOS without a GPU, as the Triangle is here. `stop-test.sh` stops a game with Ctrl+C after 3 seconds, and checks that it ends as `play-test.sh` expects:
 
 ```bash
 dotnet run --project src/cs/production/tools/Assetyard -- cook src/cs --gpu-api None
@@ -77,7 +77,7 @@ dotnet build src/cs/examples/Triangle -c Release -p:GpuApi=None
 .github/scripts/stop-test.sh Triangle dotnet artifacts/bin/Examples.Triangle/release/Examples.Triangle.dll
 ```
 
-Then play and stop each example and planetOS built with Zero C# without a GPU, in Release, as the Triangle is here in Debug, and build them with Metal:
+Then play and stop each example, planetOS and arenaOS built with Zero C# without a GPU, in Release, as the Triangle is here in Debug, and build them with Metal:
 
 ```bash
 dotnet build src/cs/examples/Triangle -c Debug -p:IsZeroCSharp=true -p:GpuApi=None
