@@ -23,6 +23,11 @@ public partial struct EditorPlugin : IPlugin
         IsCollapsedAtFirst = true
     };
 
+    private static readonly UiPanelOptions SelectionOptions = new()
+    {
+        IsPadded = true
+    };
+
     private static StringFixed _text;
     private static StringFixed _label;
     private static bool _isShown;
@@ -56,7 +61,9 @@ public partial struct EditorPlugin : IPlugin
         }
 
         _firstEntities.AsSpan<int>().Clear();
-
+        _selectedWorld = 0;
+        _selectedSystem = 0;
+        _selectedSingleton = 0;
         return Result.Success;
     }
 

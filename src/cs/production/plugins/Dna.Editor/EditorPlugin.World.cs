@@ -10,10 +10,13 @@ public partial struct EditorPlugin
 
     private static MemoryBlock _firstEntities;
     private static MemoryBlock _worlds;
+    private static int _selectedWorld;
+    private static int _selectedSystem;
+    private static int _selectedSingleton;
 
     private static void ShowEntities()
     {
-        if (!_text.IsAlive || !Ui.BeginPanel("ENTITIES"u8, SectionOptions))
+        if (!_text.IsAlive || !Ui.BeginPanel("ENTITIES"u8, SubsectionOptions))
         {
             return;
         }
@@ -28,7 +31,10 @@ public partial struct EditorPlugin
         for (var i = 0; i < count; i++)
         {
             Ui.PushId(i);
-            ShowWorld(worlds[i], ref _firstEntities.AsSpan<int>()[i]);
+            ShowWorld(
+                worlds[i],
+                i,
+                ref _firstEntities.AsSpan<int>()[i]);
             Ui.PopId();
         }
 
@@ -38,10 +44,14 @@ public partial struct EditorPlugin
             Ui.Text("and {0} more worlds"u8, hidden);
         }
 
+        ShowSelection(worlds[..count]);
         Ui.EndPanel();
     }
 
-    private static void ShowWorld(World world, ref int firstEntity)
+    private static void ShowWorld(
+        World world,
+        int worldIndex,
+        ref int firstEntity)
     {
         if (!world.IsAlive)
         {
@@ -49,41 +59,51 @@ public partial struct EditorPlugin
         }
 
         _label.Clear();
-        _ = _label.AppendFormat("WORLD: {0}"u8, world.Name);
-        if (!Ui.BeginPanel(_label.AsUtf8(), SubsectionOptions))
+        _ = _label.AppendFormat("{0}"u8, world.Name);
+        if (!Ui.BeginTreeRow(_label.AsUtf8()))
         {
             return;
         }
 
-        Ui.Text("{0} entities"u8, world.Count);
-        if (Ui.BeginPanel("SYSTEMS"u8, SubsectionOptions))
+        if (BeginCountedTreeRow("Systems"u8, world.SystemCount))
         {
-            ShowSystems(world);
-            Ui.EndPanel();
+            ShowSystems(world, worldIndex);
+            Ui.EndTreeRow();
         }
 
-        if (Ui.BeginPanel("SINGLETONS"u8, SubsectionOptions))
+        if (BeginCountedTreeRow("Singletons"u8, CountSingletons(world)))
         {
-            ShowSingletons(world);
-            Ui.EndPanel();
+            ShowSingletons(world, worldIndex);
+            Ui.EndTreeRow();
         }
 
-        if (Ui.BeginPanel("TABLES"u8, SubsectionOptions))
+        if (BeginCountedTreeRow("Tables"u8, CountTables(world)))
         {
             ShowTables(world);
-            Ui.EndPanel();
+            Ui.EndTreeRow();
         }
 
-        if (Ui.BeginPanel("ENTITIES"u8, SubsectionOptions))
+        if (BeginCountedTreeRow("Entities"u8, world.Count))
         {
             ShowWorldEntities(world, ref firstEntity);
-            Ui.EndPanel();
+            Ui.EndTreeRow();
         }
 
-        Ui.EndPanel();
+        Ui.EndTreeRow();
     }
 
-    private static void ShowSystems(World world)
+    private static bool BeginCountedTreeRow(ReadOnlySpan<byte> label, int count)
+    {
+        _text.Clear();
+        _ = _text.AppendFormat("{0}"u8, count);
+        var options = new UiTreeRowOptions
+        {
+            Trailing = _text.AsUtf8()
+        };
+        return Ui.BeginTreeRow(label, options);
+    }
+
+    private static void ShowSystems(World world, int worldIndex)
     {
         if (world.SystemCount == 0)
         {
@@ -94,17 +114,24 @@ public partial struct EditorPlugin
         for (var i = 0; i < world.SystemCount; i++)
         {
             _label.Clear();
-            _ = _label.Append(SystemPhaseFunctions.GetName(world.GetSystemPhase(i)));
-            _ = _label.Append("  "u8);
             AppendName(_label, world.GetSystemName(i), i);
-            Ui.Text(_label.AsUtf8());
-            _text.Clear();
-            world.DescribeSystem(i, new EntityFields(_text));
-            ShowFields();
+            var isSelected = _selectedWorld == worldIndex && _selectedSystem == i + 1;
+            var options = new UiTreeRowOptions
+            {
+                IsSelected = isSelected,
+                Trailing = SystemPhaseFunctions.GetName(world.GetSystemPhase(i))
+            };
+            if (Ui.TreeRow(_label.AsUtf8(), options))
+            {
+                Select(
+                    worldIndex,
+                    isSelected ? 0 : i + 1,
+                    0);
+            }
         }
     }
 
-    private static void ShowSingletons(World world)
+    private static void ShowSingletons(World world, int worldIndex)
     {
         var isEmpty = true;
         for (var component = 0; component < EntityComponents.Count; component++)
@@ -115,19 +142,108 @@ public partial struct EditorPlugin
             }
 
             isEmpty = false;
-
             _label.Clear();
             AppendName(_label, world.GetComponentName(component), component);
-            Ui.Text(_label.AsUtf8());
-            _text.Clear();
-            world.DescribeSingleton(component, new EntityFields(_text));
-            ShowFields();
+            var isSelected = _selectedWorld == worldIndex && _selectedSingleton == component + 1;
+            var options = new UiTreeRowOptions
+            {
+                IsSelected = isSelected
+            };
+            if (Ui.TreeRow(_label.AsUtf8(), options))
+            {
+                Select(
+                    worldIndex,
+                    0,
+                    isSelected ? 0 : component + 1);
+            }
         }
 
         if (isEmpty)
         {
             Ui.Text("No singletons"u8);
         }
+    }
+
+    private static void Select(
+        int worldIndex,
+        int system,
+        int singleton)
+    {
+        _selectedWorld = worldIndex;
+        _selectedSystem = system;
+        _selectedSingleton = singleton;
+    }
+
+    private static void ShowSelection(ReadOnlySpan<World> worlds)
+    {
+        if ((_selectedSystem == 0 && _selectedSingleton == 0) || _selectedWorld >= worlds.Length)
+        {
+            return;
+        }
+
+        var world = worlds[_selectedWorld];
+        if (!world.IsAlive)
+        {
+            return;
+        }
+
+        _label.Clear();
+        _text.Clear();
+        if (_selectedSystem > 0)
+        {
+            var system = _selectedSystem - 1;
+            if (system >= world.SystemCount)
+            {
+                return;
+            }
+
+            AppendName(_label, world.GetSystemName(system), system);
+            world.DescribeSystem(system, new EntityFields(_text));
+        }
+        else
+        {
+            var component = _selectedSingleton - 1;
+            if (!world.HasSingleton(component))
+            {
+                return;
+            }
+
+            AppendName(_label, world.GetComponentName(component), component);
+            world.DescribeSingleton(component, new EntityFields(_text));
+        }
+
+        if (Ui.BeginPanel(_label.AsUtf8(), SelectionOptions))
+        {
+            ShowFields();
+            Ui.EndPanel();
+        }
+    }
+
+    private static int CountSingletons(World world)
+    {
+        var count = 0;
+        for (var component = 0; component < EntityComponents.Count; component++)
+        {
+            count += world.HasSingleton(component) ? 1 : 0;
+        }
+
+        return count;
+    }
+
+    private static int CountTables(World world)
+    {
+        var count = 0;
+        for (var i = 0; i < world.TableCount; i++)
+        {
+            count += IsShown(world.GetTable(i)) ? 1 : 0;
+        }
+
+        return count;
+    }
+
+    private static bool IsShown(EntityTable table)
+    {
+        return table.Count > 0 || HasComponents(table);
     }
 
     private static void ShowTables(World world)
@@ -138,7 +254,7 @@ public partial struct EditorPlugin
         for (var i = 0; i < world.TableCount; i++)
         {
             var table = world.GetTable(i);
-            if (table.Count == 0 && !HasComponents(table))
+            if (!IsShown(table))
             {
                 continue;
             }

@@ -428,12 +428,14 @@ public static partial class Ui
         layout.IsInForm = false;
         layout.IsRowFull = false;
         layout.PanelCount = 0;
+        layout.TreeDepth = 0;
         layout.LastItem = default;
     }
 
     private static Vector2 EndLayout()
     {
         ref var layout = ref GetLayout(ref State);
+        EndTreeRows(ref layout);
         EndPanels(ref layout);
         if (layout.Indent > 0)
         {
