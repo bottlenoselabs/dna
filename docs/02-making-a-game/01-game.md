@@ -163,4 +163,9 @@ It's only there until the next `BeginFrame`. `AllocateForNextFrame` keeps it for
 
 ## Without `Game`
 
-Tools and tests can initialize all of DNA Framework without a game, with `Modules.Initialize` and `Modules.Shutdown`, or only what they need, such as `Memory` alone. See [Graphics & Compute](08-gpu.md#initializing) for the order. Handle the window's events with `Display.PumpEvents`, on the main thread. `Game.Run` fails if one of them is already initialized.
+Tools and tests can initialize DNA Framework without a game:
+
+- **All of it,** with `Modules.Initialize` and `Modules.Shutdown`.
+- **Only what they need,** such as `Memory` alone. See [Graphics & Compute](08-gpu.md#initializing) for the order.
+- **The window's events** are handled with `Display.PumpEvents`, on the main thread.
+- **`Game.Run` fails** if one of them is already initialized.

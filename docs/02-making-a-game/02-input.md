@@ -53,7 +53,10 @@ A `KeyUp` or `MouseButtonUp` is never lost. When the player switches to another 
 
 ## Keys
 
-A `Key` is a place on the keyboard, named after what's there on a US keyboard. So `W`, `A`, `S` and `D` are in the same place on every keyboard, also on a French one, where they say Z, Q, S and D. Don't use keys to read text that the player types, because the letters would be wrong on other keyboards. DNA has nothing for text.
+A `Key` is a place on the keyboard, named after what's there on a US keyboard.
+
+- **`W`, `A`, `S` and `D` are in the same place on every keyboard,** also on a French one, where they say Z, Q, S and D.
+- **Don't use keys to read text that the player types,** because the letters would be wrong on other keyboards. DNA has nothing for text.
 
 | `Key` | On a Mac | On a PC |
 | --- | --- | --- |
@@ -123,7 +126,11 @@ A recording is text, so people and AI tools can read and write it too. Each line
 - An event is its `InputEventType`, then its `Key` or `MouseButton`, by name. `MouseMove` has the position, then the movement, and `MouseWheel` has the wheel's turn.
 - Lines go in the order of their frames. Blank lines and lines that start with `#` are skipped.
 
-While it replays, the game gets the recording's events in their frames, and nothing else: the player's input and pushed events are ignored. After the recording's last frame, `BeginFrame` returns `false`, and the game ends as usual. A replay that can't be read stops the game before it starts, and the [log](07-logging.md) says which line is wrong.
+While it replays:
+
+- **The game gets the recording's events** in their frames, and nothing else: the player's input and pushed events are ignored.
+- **After the recording's last frame,** `BeginFrame` returns `false`, and the game ends as usual.
+- **A replay that can't be read** stops the game before it starts, and the [log](07-logging.md) says which line is wrong.
 
 A replay plays the same as the recording only if the game does the same with the same input and times. Random numbers, for one, have to come from the same seed. A game can also record while it replays, to compare the two files.
 

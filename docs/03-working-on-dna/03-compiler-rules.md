@@ -4,7 +4,11 @@ DNA's own analyzers add rules for C# that the compiler doesn't have. Each rule i
 
 ## Game Code Rules
 
-The game code rules keep C# to what doesn't need the garbage collector, exceptions or `finally`: structs, ref structs and static classes, UTF-8 text, `Span<T>`, memory from DNA Framework's allocators, and function pointers. They're on where `IsEnabledGameCodeRules` is `true`: in games built on `src/cs/build/Game`, and in DNA Framework. Generated code, constants such as `const string`, attributes, and the signatures of `Equals` and `GetHashCode` overrides aren't checked.
+The game code rules keep C# to what doesn't need the garbage collector, exceptions or `finally`.
+
+- **What to use:** structs, ref structs and static classes, UTF-8 text, `Span<T>`, memory from DNA Framework's allocators, and function pointers.
+- **Where they're on:** in games built on `src/cs/build/Game`, and in DNA Framework. That's where `IsEnabledGameCodeRules` is `true`.
+- **What isn't checked:** generated code, constants such as `const string`, attributes, and the signatures of `Equals` and `GetHashCode` overrides.
 
 | Rule | What it finds |
 | --- | --- |
@@ -34,7 +38,12 @@ The game code rules keep C# to what doesn't need the garbage collector, exceptio
 
 Games can't use `unsafe` code: `src/cs/build/Game` turns it off.
 
-DNA Framework compiles with C# 15's [updated memory safety rules](https://github.com/dotnet/csharplang/blob/main/proposals/unsafe-evolution.md), as Zero C# does. Using a pointer is fine, but reading or writing through one needs an `unsafe` block. Keep the block to the lines that need it. A method marked `unsafe` must be called from one too, so mark only what the caller has to get right, such as an operating system function that takes a pointer. An `extern` function is marked `safe` or `unsafe`. `unsafe` on a type is an error.
+DNA Framework compiles with C# 15's [updated memory safety rules](https://github.com/dotnet/csharplang/blob/main/proposals/unsafe-evolution.md), as Zero C# does:
+
+- **Using a pointer is fine,** but reading or writing through one needs an `unsafe` block. Keep the block to the lines that need it.
+- **A method marked `unsafe`** must be called from an `unsafe` block too, so mark only what the caller has to get right, such as an operating system function that takes a pointer.
+- **An `extern` function** is marked `safe` or `unsafe`.
+- **`unsafe` on a type** is an error.
 
 ## Entity Rules
 

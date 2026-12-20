@@ -38,7 +38,10 @@ clock.IsPaused = true;
 clock.Speed = 0.5;
 ```
 
-A paused clock has no steps, and `Speed` makes the clock slower or faster than real time. `StepOnce` adds one step, also while the clock is paused, such as to look at a bug one step at a time. Frames go on as usual, so menus and the camera can still move with `frame.ElapsedTime`.
+- **A paused clock** has no steps.
+- **`Speed`** makes the clock slower or faster than real time.
+- **`StepOnce`** adds one step, also while the clock is paused, such as to look at a bug one step at a time.
+- **Frames go on as usual,** so menus and the camera can still move with `frame.ElapsedTime`.
 
 ## Long frames
 

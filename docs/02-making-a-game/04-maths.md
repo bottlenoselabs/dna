@@ -7,7 +7,9 @@ var (sine, cosine) = Maths.SinCos(angle);
 var heading = Maths.Atan2(direction.Y, direction.X);
 ```
 
-`MathF.Sin`, and the other functions of `MathF`, `Math`, `float` and `double` like it, can differ in the last bit between Windows, macOS, Linux and Zero C#. A game that uses them can play differently on another platform, and a [recording](02-input.md#recording-and-replaying) made there doesn't replay the same. `DnaGame0016`, one of the [game code rules](../03-working-on-dna/03-compiler-rules.md#game-code-rules), finds them.
+- **`MathF.Sin`,** and the other functions of `MathF`, `Math`, `float` and `double` like it, can differ in the last bit between Windows, macOS, Linux and Zero C#.
+- **A game that uses them** can play differently on another platform, and a [recording](02-input.md#recording-and-replaying) made there doesn't replay the same.
+- **`DnaGame0016`,** one of the [game code rules](../03-working-on-dna/03-compiler-rules.md#game-code-rules), finds them.
 
 Each function is within one bit of `(float)Math.X((double)x)`, .NET's `double` result rounded to `float`. Infinities, NaN and zeros give what `MathF` gives.
 

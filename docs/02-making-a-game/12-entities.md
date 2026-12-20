@@ -192,7 +192,10 @@ var grazingStep = new GrazingStep { FoodOfEach = foodOfEach };
 world.Schedule(grazingStep, grazers, batchSize: 256, after: plantsJob).Wait();
 ```
 
-The job is a [job](11-jobs.md#what-a-job-holds) like any other, and each row is written only by its own batch. `Schedule` returns a `Job` that's done when every table's batches are. While it runs, making or destroying entities, adding or removing components, or setting or removing a singleton, is a failed check: wait for it first. A job that a [system](#systems) schedules can change the entities it runs on.
+- **The job is a [job](11-jobs.md#what-a-job-holds) like any other,** and each row is written only by its own batch.
+- **`Schedule`** returns a `Job` that's done when every table's batches are.
+- **While it runs,** making or destroying entities, adding or removing components, or setting or removing a singleton, is a failed check: wait for it first.
+- **A job that a [system](#systems) schedules** can change the entities it runs on.
 
 ## Systems
 
@@ -247,9 +250,16 @@ world.Progress();
 - **The [profiler](15-profiler.md)** times the world, each phase and each system, as blocks with their names.
 - **The game's input to its systems,** such as the time, goes in [singletons](#singletons), which the game sets before it calls `Progress`. Their output does too, which the game reads after it.
 
-While a system runs, some changes wait until it ends: destroying an entity, adding or removing a component or a tag, and setting a component that an entity doesn't have yet. The world then makes them in the order they were asked for. Making an entity, and setting a component that the entity already has, are done at once. An entity that a system makes and sets components on is in the queries from the next system on.
+While a system runs:
 
-A [job on entities](#jobs-on-entities) that a system schedules can change entities too, by the same rules: destroy them, add or remove components and tags, and set components. The world makes the job's changes after the system's own, in the order of the job's tables and rows, so a game does the same each time it's played.
+- **Some changes wait until it ends:** destroying an entity, adding or removing a component or a tag, and setting a component that an entity doesn't have yet. The world then makes them in the order they were asked for.
+- **Others are done at once:** making an entity, and setting a component that the entity already has.
+- **An entity that a system makes** and sets components on is in the queries from the next system on.
+
+A [job on entities](#jobs-on-entities) that a system schedules can change entities too:
+
+- **By the same rules:** it can destroy them, add or remove components and tags, and set components.
+- **After the system's own changes:** the world makes the job's in the order of its tables and rows, so a game does the same each time it's played.
 
 A job can't make entities. A system must wait for its jobs before it ends, and a job that no system scheduled can't change entities: both are failed checks.
 

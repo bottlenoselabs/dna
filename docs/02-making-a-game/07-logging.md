@@ -69,7 +69,11 @@ Calls below it are left out of the build, with the code that works out their val
 
 ## Checks
 
-When a game uses something in a wrong way, such as a collection after `Destroy()`, a check fails. It writes why at the `critical` level, and ends the game. The list of calls under it shows where the mistake is. With a debugger attached, the game stops at the check first, so you can look around.
+When a game uses something in a wrong way, such as a collection after `Destroy()`, a check fails:
+
+- It writes why at the `critical` level, and ends the game.
+- The list of calls under it shows where the mistake is.
+- With a debugger attached, the game stops at the check first, so you can look around.
 
 What can fail for reasons a game should handle, such as a missing file or a shader that doesn't compile, doesn't fail a check. It gives back a result with an error, and the game decides what to do.
 

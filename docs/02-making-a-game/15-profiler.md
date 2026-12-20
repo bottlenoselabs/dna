@@ -112,7 +112,9 @@ A game is built with the profiler. To leave it out, set this in the project file
 <IsEnabledProfiler>false</IsEnabledProfiler>
 ```
 
-Then `Profiler.IsEnabled` is `false`, nothing is timed, and the in-game editor has no Performance section. A game built with Zero C#, as every published game is, then has nothing of the profiler in it. What the game makes to give to the profiler stays, such as each goal's `TimeSpan`, unless it asks `Profiler.IsEnabled` first.
+- **`Profiler.IsEnabled` is then `false`,** nothing is timed, and the in-game editor has no Performance section.
+- **A game built with Zero C#,** as every published game is, then has nothing of the profiler in it.
+- **What the game makes to give to the profiler stays,** such as each goal's `TimeSpan`, unless it asks `Profiler.IsEnabled` first.
 
 To leave it out of a published game only, give it to `dotnet publish`:
 

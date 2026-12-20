@@ -70,7 +70,13 @@ dotnet build src/cs/examples/Triangle -c Release -p:IsZeroCSharp=true -p:GpuApi=
 
 ## Publishing to itch.io
 
-A game is published to its [itch.io](https://itch.io) page by hand, never on a push. `production/tools/Itch/Itch.cs` takes the game's folder and its page, such as `bottlenoselabs/planetos`. It publishes the game for the computer it runs on, packaged for players, and pushes it with itch.io's [butler](https://itch.io/docs/butler/) to a channel named for the platform, such as `osx-arm64`. Its version on itch.io is the game's [version](../02-making-a-game/01-game.md#its-version). It doesn't push a commit with changes that aren't committed.
+A game is published to its [itch.io](https://itch.io) page by hand, never on a push, with `production/tools/Itch/Itch.cs`:
+
+- **It takes** the game's folder and its page, such as `bottlenoselabs/planetos`.
+- **It publishes the game** for the computer it runs on, packaged for players.
+- **It pushes it** with itch.io's [butler](https://itch.io/docs/butler/) to a channel named for the platform, such as `osx-arm64`.
+- **Its version on itch.io** is the game's [version](../02-making-a-game/01-game.md#its-version).
+- **It doesn't push a commit** with changes that aren't committed.
 
 To push only your own platform, from the repository's root, with [butler](https://itch.io/docs/butler/installing.html) on the `PATH` and logged in with `butler login`:
 
@@ -79,4 +85,9 @@ dotnet src/cs/production/tools/Itch/Itch.cs src/cs/games/PlanetOS bottlenoselabs
 dotnet src/cs/production/tools/Itch/Itch.cs src/cs/games/PlanetOS bottlenoselabs/planetos
 ```
 
-To push every platform from one place, run the workflow `itch.io` from GitHub's Actions tab, with the game's folder and page, which are planetOS's unless you change them. It builds on a Mac and on Windows, and pushes both. With "dry run" ticked, it publishes and pushes nothing. It needs the secret `BUTLER_API_KEY`, an [API key](https://itch.io/user/settings/api-keys) of an account that can edit the page, in the repository's environment `itch`. A fork adds its own key, and changes the page in `.github/workflows/itch.yml` or types its own when it runs the workflow.
+To push every platform from one place, run the workflow `itch.io` from GitHub's Actions tab, with the game's folder and page, which are planetOS's unless you change them:
+
+- **It builds on a Mac and on Windows,** and pushes both.
+- **With "dry run" ticked,** it publishes and pushes nothing.
+- **It needs the secret `BUTLER_API_KEY`,** an [API key](https://itch.io/user/settings/api-keys) of an account that can edit the page, in the repository's environment `itch`.
+- **A fork** adds its own key, and changes the page in `.github/workflows/itch.yml` or types its own when it runs the workflow.
