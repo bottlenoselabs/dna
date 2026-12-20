@@ -4,8 +4,10 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly struct UiPlotOptions
+public readonly ref struct UiPlotOptions
 {
+    public UiPlotKind Kind { get; init; }
+
     public float Minimum { get; init; }
 
     public float Maximum { get; init; }
@@ -15,4 +17,10 @@ public readonly struct UiPlotOptions
     public int Offset { get; init; }
 
     public bool HasColumnPerValue { get; init; }
+
+    public ReadOnlySpan<byte> Overlay { get; init; }
+
+    public float Threshold { get; init; }
+
+    public ReadOnlySpan<byte> ThresholdLabel { get; init; }
 }

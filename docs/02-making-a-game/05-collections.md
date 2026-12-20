@@ -97,7 +97,7 @@ temperatures.Destroy();
 - `PushBack` and `PushFront` add an item at the back or the front, and `PopBack` and `PopFront` take one away.
 - When a `DequeFixed<T>` is full, pushing fails a check, so pop first to make room. `Reserve` makes room in a `DequeDynamic<T>` beforehand.
 - `deque[0]` is the front, and `deque[deque.Count - 1]` is the back. `foreach` goes from the front to the back.
-- `AsSpans` gives the items as two spans, from the front. The second is empty unless the items go round the end of the deque's memory. [`Ui.PlotLines`](10-ui.md#widgets) takes either deque as it is.
+- `AsSpans` gives the items as two spans, from the front. The second is empty unless the items go round the end of the deque's memory. [`Ui.Plot`](10-ui.md#widgets) takes either deque as it is.
 
 ## Fixed maps and sets
 

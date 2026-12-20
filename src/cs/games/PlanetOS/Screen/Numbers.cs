@@ -10,7 +10,7 @@ internal readonly struct Numbers
     private const float HistoryWindowWidth = 202;
     private const float HistoryWindowMargin = 16;
     private static readonly Vector2 EditorPosition = new(288, 16);
-    private static readonly Vector2 PlotSize = new(100, 24);
+    private static readonly Vector2 PlotSize = new(178, 48);
     private const float VersionMargin = 16;
     private static readonly Vector4 VersionColor = new(0x9A / 255f, 0xA1 / 255f, 0xAC / 255f, 1);
     private const int MinutesPerHour = 60;
@@ -150,35 +150,35 @@ internal readonly struct Numbers
         {
             Size = PlotSize
         };
-        Ui.PlotLines(
+        Ui.Plot(
             "Average °C"u8,
             history.Temperatures,
             plotOptions);
-        Ui.PlotLines(
+        Ui.Plot(
             "Ice %"u8,
             history.PercentsOfIce,
             plotOptions);
-        Ui.PlotLines(
+        Ui.Plot(
             "Clouds %"u8,
             history.PercentsOfClouds,
             plotOptions);
-        Ui.PlotLines(
+        Ui.Plot(
             "Plants %"u8,
             history.PercentsOfLandWithPlants,
             plotOptions);
-        Ui.PlotLines(
+        Ui.Plot(
             "Grazers"u8,
             history.Grazers,
             plotOptions);
-        Ui.PlotLines(
+        Ui.Plot(
             "Hunters"u8,
             history.Hunters,
             plotOptions);
-        Ui.PlotLines(
+        Ui.Plot(
             "CO₂ %"u8,
             history.PercentsOfCarbonDioxide,
             plotOptions);
-        Ui.PlotLines(
+        Ui.Plot(
             "O₂ %"u8,
             history.PercentsOfOxygen,
             plotOptions);

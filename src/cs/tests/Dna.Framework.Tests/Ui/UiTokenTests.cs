@@ -88,6 +88,7 @@ public sealed class UiTokenTests
     [InlineData("BackgroundPanel", "bg-panel")]
     [InlineData("TextMuted", "text-muted")]
     [InlineData("Accent", "accent")]
+    [InlineData("Warning", "warning")]
     public void AColorIsNamedAsItsDesignToken(string fieldName, string tokenName)
     {
         Assert.Equal(tokenName, GetTokenName(fieldName));

@@ -35,7 +35,8 @@ public partial struct EditorPlugin : IPlugin
         _worlds = Memory.Allocator.Allocate<World>(MaximumWorldCount);
         _firstEntities = Memory.Allocator.Allocate<int>(MaximumWorldCount);
         _frameMilliseconds = Memory.Allocator.Allocate<float>(Profiler.MaximumFrameCount);
-        if (!_text.IsAlive || !_label.IsAlive || _allocators.IsEmpty || _worlds.IsEmpty || _firstEntities.IsEmpty || _frameMilliseconds.IsEmpty)
+        _memoryMegabytes = DequeFixed.Create<float>(Memory.Allocator, Profiler.MaximumFrameCount);
+        if (!_text.IsAlive || !_label.IsAlive || _allocators.IsEmpty || _worlds.IsEmpty || _firstEntities.IsEmpty || _frameMilliseconds.IsEmpty || !_memoryMegabytes.IsAlive)
         {
             Shutdown();
             return new Error(ErrorCode.OutOfMemory, "There's no memory left for the in-game editor."u8);
@@ -60,6 +61,8 @@ public partial struct EditorPlugin : IPlugin
         _firstEntities = default;
         Memory.Allocator.Free(_frameMilliseconds);
         _frameMilliseconds = default;
+        _memoryMegabytes.Destroy();
+        _memoryMegabytes = default;
         _isShown = false;
     }
 
@@ -76,6 +79,11 @@ public partial struct EditorPlugin : IPlugin
 
     public static bool BeginWindow(ref GameClock clock, in UiWindowOptions options)
     {
+        if (_memoryMegabytes.IsAlive)
+        {
+            AddMemoryUsed();
+        }
+
         if (!_isShown || !_text.IsAlive || !Ui.BeginWindow("Editor (F1)"u8, options))
         {
             return false;

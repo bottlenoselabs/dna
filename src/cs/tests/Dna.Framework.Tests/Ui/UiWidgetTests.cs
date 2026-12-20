@@ -38,7 +38,12 @@ public sealed class UiWidgetTests : IDisposable
     private static readonly Vector2 PlotTopLeft = new(23, 51);
     private static readonly Vector2 PlotTopRight = new(80, 51);
     private static readonly Vector2 PlotMiddle = new(52, 65);
+    private static readonly Vector2 PlotNearBottomLeft = new(30, 75);
+    private static readonly Vector2 PlotThresholdDash = new(24, 64);
+    private static readonly Vector2 PlotThresholdGap = new(27, 64);
     private const int PlotColumnCount = 58;
+    private const int PlotCornerTextWidth = 12;
+    private const uint BrighterThanAPlotLine = 0x80;
 
     private GpuTimeline _completion;
     private GpuCommandPool _commandPool;
@@ -457,18 +462,90 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
+    public void APlotNamesItsValuesAtItsTopLeftAndShowsItsOverlayAtItsTopRight()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        var options = new UiPlotOptions { Overlay = "9"u8 };
+
+        var named = ShowPlot(
+            "V"u8,
+            [0, 0],
+            options);
+        var plain = ShowPlot([0, 0], default);
+
+        Assert.True(CountTextPixels(named, PlotTopLeft) > 0);
+        Assert.True(CountTextPixels(named, PlotTopRight - new Vector2(PlotCornerTextWidth, 0)) > 0);
+        Assert.Equal(0, CountTextPixels(plain, PlotTopLeft));
+        Assert.Equal(0, CountTextPixels(plain, PlotTopRight - new Vector2(PlotCornerTextWidth, 0)));
+    }
+
+    [Fact]
+    public void ABarPlotFillsUnderEachValue()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        var bars = new UiPlotOptions { Kind = UiPlotKind.Bars };
+
+        var barPixels = ShowPlot([0, 1], bars);
+        var linePixels = ShowPlot([0, 1], default);
+
+        Assert.True(IsPlotLine(barPixels, new Vector2(PlotTopRight.X, PlotBottomLeft.Y)));
+        Assert.True(IsPlotLine(barPixels, PlotTopRight));
+        Assert.False(IsPlotLine(linePixels, new Vector2(PlotTopRight.X, PlotBottomLeft.Y)));
+    }
+
+    [Fact]
+    public void AThresholdWithALabelIsADashedLineInTheWarningColor()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        var labelled = new UiPlotOptions
+        {
+            Threshold = 0.5f,
+            ThresholdLabel = "B"u8
+        };
+        var unlabelled = new UiPlotOptions { Threshold = 0.5f };
+
+        var labelledPixels = ShowPlot([0, 1], labelled);
+        var unlabelledPixels = ShowPlot([0, 1], unlabelled);
+
+        Assert.True(IsColor(labelledPixels, PlotThresholdDash, UiColors.Warning));
+        Assert.False(IsColor(labelledPixels, PlotThresholdGap, UiColors.Warning));
+        Assert.False(IsColor(unlabelledPixels, PlotThresholdDash, UiColors.Warning));
+    }
+
+    [Fact]
+    public void AThresholdAboveTheValuesWidensTheRange()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        var options = new UiPlotOptions
+        {
+            Threshold = 2,
+            ThresholdLabel = "B"u8
+        };
+
+        var pixels = ShowPlot([0, 1], options);
+
+        Assert.True(IsPlotLine(pixels, new Vector2(PlotTopRight.X, PlotThresholdDash.Y)));
+        Assert.False(IsPlotLine(pixels, PlotTopRight));
+        Assert.True(IsColor(pixels, PlotTopRight, UiColors.Warning));
+    }
+
+    [Fact]
     public void APlotShowsWhereTheMouseIs()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
         _ = ShowPlot([0, 1], default);
-        _ = Move(PlotMiddle);
+        _ = Move(PlotNearBottomLeft);
         _ = ShowPlot([0, 1], default);
 
         var pixels = ShowPlot([0, 1], default);
 
-        Assert.True(IsColor(pixels, PlotMiddle, UiColors.Text));
-        Assert.True(IsPlotLine(pixels, PlotTopRight));
+        Assert.True(IsColor(pixels, PlotNearBottomLeft, UiColors.Text));
+        Assert.True(IsPlotLine(pixels, PlotBottomLeft));
     }
 
     [Fact]
@@ -851,7 +928,7 @@ public sealed class UiWidgetTests : IDisposable
                 0,
                 1);
             Ui.Separator();
-            Ui.PlotLines("Values"u8, PlotValues);
+            Ui.Plot("Values"u8, PlotValues);
             if (Ui.CollapsingHeader("More"u8))
             {
                 Ui.Indent();
@@ -891,6 +968,29 @@ public sealed class UiWidgetTests : IDisposable
     private static bool IsPlotLine(uint[] pixels, Vector2 position)
     {
         return IsColor(pixels, position, UiColors.Accent);
+    }
+
+    private static int CountTextPixels(uint[] pixels, Vector2 topLeft)
+    {
+        var count = 0;
+        for (var y = (int)topLeft.Y; y < (int)topLeft.Y + UiTextStyles.LabelHeight; y++)
+        {
+            for (var x = (int)topLeft.X; x < (int)topLeft.X + PlotCornerTextWidth; x++)
+            {
+                if (IsBrighterThanAPlotLine(pixels, new Vector2(x, y)))
+                {
+                    count++;
+                }
+            }
+        }
+
+        return count;
+    }
+
+    private static bool IsBrighterThanAPlotLine(uint[] pixels, Vector2 position)
+    {
+        var red = pixels[((int)position.Y * Size) + (int)position.X] & 0xFF;
+        return red > BrighterThanAPlotLine;
     }
 
     private static int CountPlotTextPixels(uint[] pixels)
@@ -953,7 +1053,7 @@ public sealed class UiWidgetTests : IDisposable
         {
             Size = new Vector2(60, 30)
         };
-        Ui.PlotLines(
+        Ui.Plot(
             "##plot"u8,
             values,
             plotOptions);
@@ -962,6 +1062,17 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     private uint[] ShowPlot(float[] values, in UiPlotOptions options)
+    {
+        return ShowPlot(
+            "##plot"u8,
+            values,
+            options);
+    }
+
+    private uint[] ShowPlot(
+        ReadOnlySpan<byte> label,
+        float[] values,
+        in UiPlotOptions options)
     {
         UiTestFrame.Begin(Size, Size, 1);
         var windowOptions = new UiWindowOptions
@@ -976,10 +1087,14 @@ public sealed class UiWidgetTests : IDisposable
             Maximum = options.Maximum,
             Size = new Vector2(60, 30),
             Offset = options.Offset,
-            HasColumnPerValue = options.HasColumnPerValue
+            HasColumnPerValue = options.HasColumnPerValue,
+            Kind = options.Kind,
+            Overlay = options.Overlay,
+            Threshold = options.Threshold,
+            ThresholdLabel = options.ThresholdLabel
         };
-        Ui.PlotLines(
-            "##plot"u8,
+        Ui.Plot(
+            label,
             values,
             plotOptions);
         Ui.EndWindow();
