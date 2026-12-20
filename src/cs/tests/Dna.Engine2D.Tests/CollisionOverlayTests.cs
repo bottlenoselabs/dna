@@ -64,6 +64,20 @@ public sealed class CollisionOverlayTests : IDisposable
     }
 
     [Fact]
+    public void HidingTheGameAddsNothingToTheOverlay()
+    {
+        InitializeOrSkip();
+        SetLevel([Aabb2D.Create(new Vector2(16, 4), new Vector2(16, 4))], []);
+        _world.Get<CollisionOverlay>().IsGameHidden = true;
+
+        Collision2D.AddOverlay(_world, Camera);
+
+        Assert.False(_world.Get<CollisionOverlay>().IsShown);
+        Assert.Equal(0, DebugDraw.TriangleCount);
+        Assert.Equal(0, DebugDraw.LineCount);
+    }
+
+    [Fact]
     public void TheLevelsBoxesAndSlopesAreFilledAndOutlined()
     {
         InitializeOrSkip();

@@ -36,6 +36,8 @@ public static partial class Collision2D
         Ui.Tooltip("Shows how far each collision point moved in the last step"u8);
         _ = Ui.Checkbox("Hits"u8, ref overlay.AreHitsShown);
         Ui.Tooltip("Shows where the last step's hits are, and their normals"u8);
+        _ = Ui.Checkbox("Hide the game"u8, ref overlay.IsGameHidden);
+        Ui.Tooltip("Draws only what collision sees, for a game that checks it"u8);
         Ui.Text("{0} boxes"u8, world.Get<CollisionEntities>().Count);
         Ui.Text("{0} hits"u8, world.Get<CollisionHits>().Count);
         Ui.EndPanel();

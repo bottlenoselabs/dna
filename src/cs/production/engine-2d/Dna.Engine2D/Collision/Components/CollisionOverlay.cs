@@ -10,6 +10,7 @@ public struct CollisionOverlay
     public bool AreBoxesShown;
     public bool ArePathsShown;
     public bool AreHitsShown;
+    public bool IsGameHidden;
 
     public readonly bool IsShown => IsLevelShown || AreBoxesShown || ArePathsShown || AreHitsShown;
 }

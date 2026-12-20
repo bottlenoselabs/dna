@@ -98,7 +98,11 @@ internal struct ArenaOSGame : IGame
                     DepthTarget = renderer.GetDepthTarget(renderTarget)
                 };
                 commands.BeginRenderPass(renderPass);
-                renderer.Draw(commands, world, camera);
+                if (!world.Get<CollisionOverlay>().IsGameHidden)
+                {
+                    renderer.Draw(commands, world, camera);
+                }
+
                 Collision2D.AddOverlay(world, camera);
                 DebugDraw.Draw(
                     commands,
