@@ -4,8 +4,10 @@
 namespace bottlenoselabs.Dna.Engine2D;
 
 [PublicAPI]
+[AllowCopy]
 public struct CollisionHit
 {
     public Vector2 Position;
     public Vector2 Normal;
+    public Entity Entity;
 }

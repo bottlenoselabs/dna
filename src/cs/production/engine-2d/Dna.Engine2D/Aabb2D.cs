@@ -31,7 +31,7 @@ public struct Aabb2D
         out CollisionHit hit)
     {
         var sweep = CollisionSweep.CreateForSegment(start, displacement);
-        sweep.Test(this);
+        sweep.Test(this, 0);
         hit = sweep.Hit;
         return sweep.IsHit;
     }
@@ -43,7 +43,7 @@ public struct Aabb2D
         out CollisionHit hit)
     {
         var sweep = CollisionSweep.CreateForBox(center, halfSize, displacement);
-        sweep.Test(this);
+        sweep.Test(this, 0);
         hit = sweep.Hit;
         return sweep.IsHit;
     }

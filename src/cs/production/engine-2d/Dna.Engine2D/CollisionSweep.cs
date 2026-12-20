@@ -6,6 +6,7 @@ namespace bottlenoselabs.Dna.Engine2D;
 internal struct CollisionSweep
 {
     public CollisionHit Hit;
+    public int HitIndex;
     public bool IsHit;
 
     private const float RoundingSlackPerUnit = 1f / 1_048_576;
@@ -47,7 +48,7 @@ internal struct CollisionSweep
         };
     }
 
-    public void Test(in Aabb2D box)
+    public void Test(in Aabb2D box, int index)
     {
         var isApartAcross = _bounds.Maximum.X < box.Minimum.X || box.Maximum.X < _bounds.Minimum.X;
         var isApartUp = _bounds.Maximum.Y < box.Minimum.Y || box.Maximum.Y < _bounds.Minimum.Y;
@@ -92,6 +93,7 @@ internal struct CollisionSweep
             if (startsInside && _isHitWhereItStartsInside && isFirstAtTheStart)
             {
                 IsHit = true;
+                HitIndex = index;
                 _time = 0;
                 _isCorner = false;
                 Hit = new CollisionHit { Position = _start };
@@ -109,6 +111,7 @@ internal struct CollisionSweep
         }
 
         IsHit = true;
+        HitIndex = index;
         _time = timeIn;
         _isCorner = isCorner;
         Hit.Position = _start + (_displacement * timeIn);
