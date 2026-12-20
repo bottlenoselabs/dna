@@ -55,9 +55,9 @@ public static partial class Memory
         }
 
         var scratch = Allocator.Allocate<MemoryEvent>((int)available);
-        var timestampsScratch = Allocator.Allocate<long>((int)available);
+        var timestampsScratch = Allocator.Allocate<ulong>((int)available);
         var events = scratch.AsSpan<MemoryEvent>();
-        var timestamps = timestampsScratch.AsSpan<long>();
+        var timestamps = timestampsScratch.AsSpan<ulong>();
         var count = 0;
         for (var i = 0; i < threadCount; i++)
         {
@@ -76,7 +76,7 @@ public static partial class Memory
         events = events[..count];
         for (var i = 0; i < count; i++)
         {
-            timestamps[i] = events[i].Timestamp;
+            timestamps[i] = (ulong)events[i].Timestamp;
         }
 
         Sorting.SortByKey(timestamps[..count], events);

@@ -254,6 +254,8 @@ Rasterized vertexMain(uint vertexIndex : SV_VertexID, uint instanceIndex : SV_In
 
 A draw without an instance count is one instance, and an instance count of 0 draws nothing. The [Cubes](../../src/cs/examples/Cubes) example draws its two cubes this way.
 
+What's different about an instance can be a texture's `GpuId` too, as a `Texture2D<float4>.Handle` in the instance's struct, so instances with different pictures are one draw. [DNA Engine 2D](16-engine-2d.md#sprites) draws its sprites this way.
+
 ## Compute
 
 A compute shader runs many times at once on the GPU, and writes its results through its arguments. The game chooses how many times:

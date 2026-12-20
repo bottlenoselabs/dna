@@ -68,6 +68,7 @@ entity.Destroy();
 - **`Get`** gives a `ref` to the entity's component, to read or change in place. Asking for a component that the entity doesn't have is a failed check. `Has` tells whether it has it.
 - **`Destroy`** removes the entity. The last entity of its table takes its place, so a table has no gaps.
 - **`IsAlive`** tells whether an entity is still there. An `Entity` that was destroyed stays destroyed: a new entity in its place is a different `Entity`, so an old one never finds it. `default(Entity)` is none, and `IsNone` says so.
+- **`Slot`** is the entity's number in its world, from 1, which no other entity that's alive has. A new entity can get the slot of one that was destroyed, so it tells apart only entities that are alive, such as in a key to [sort](05-collections.md#sorting) them by.
 
 An `Entity` knows its world, so it's used on its own, and an entity of one world is never one of another's.
 

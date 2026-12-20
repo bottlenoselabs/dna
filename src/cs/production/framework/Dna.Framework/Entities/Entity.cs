@@ -22,7 +22,7 @@ public readonly struct Entity : IEquatable<Entity>, IHashKey<Entity>
 
     public bool IsAlive => !IsNone && World.Contains(this);
 
-    internal int Slot { get; }
+    public int Slot { get; }
 
     internal uint Generation { get; }
 

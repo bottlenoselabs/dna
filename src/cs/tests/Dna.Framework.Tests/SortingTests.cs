@@ -8,33 +8,37 @@ public sealed class SortingTests
 {
     private static readonly int[] Counts = [0, 1, 2, 3, 7, 16, 100, 1000];
 
-    [Fact]
-    public void KeysAreSortedAsDotNetSortsThem()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void KeysAreSortedAsDotNetSortsThem(bool hasScratch)
     {
         foreach (var count in Counts)
         {
-            foreach (var range in new[] { 3L, 1_000_000L })
+            foreach (var range in new[] { 3UL, 1_000_000UL, ulong.MaxValue })
             {
                 var keys = CreateKeys(count, range);
                 var expected = keys.ToArray();
                 Array.Sort(expected);
 
-                Sorting.SortByKey(keys.AsSpan(), CreateItems(keys).AsSpan());
+                Sort(keys, CreateItems(keys), hasScratch);
 
                 Assert.Equal(expected, keys);
             }
         }
     }
 
-    [Fact]
-    public void ItemsMoveWithTheirKeys()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ItemsMoveWithTheirKeys(bool hasScratch)
     {
         foreach (var count in Counts)
         {
             var keys = CreateKeys(count, 50);
             var items = CreateItems(keys);
 
-            Sorting.SortByKey(keys.AsSpan(), items.AsSpan());
+            Sort(keys, items, hasScratch);
 
             for (var i = 0; i < count; i++)
             {
@@ -43,18 +47,32 @@ public sealed class SortingTests
         }
     }
 
-    [Fact]
-    public void SortedAndReversedKeysAreSorted()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SortedAndReversedKeysAreSorted(bool hasScratch)
     {
-        var sorted = Enumerable.Range(0, 100).Select(i => (long)i).ToArray();
+        var sorted = Enumerable.Range(0, 100).Select(i => (ulong)i).ToArray();
         var reversed = sorted.Reverse().ToArray();
 
-        Sorting.SortByKey(reversed.AsSpan(), CreateItems(reversed).AsSpan());
+        Sort(reversed, CreateItems(reversed), hasScratch);
         var stillSorted = sorted.ToArray();
-        Sorting.SortByKey(stillSorted.AsSpan(), CreateItems(stillSorted).AsSpan());
+        Sort(stillSorted, CreateItems(stillSorted), hasScratch);
 
         Assert.Equal(sorted, reversed);
         Assert.Equal(sorted, stillSorted);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AKeyWithItsTopBitSetIsTheLargest(bool hasScratch)
+    {
+        ulong[] keys = [ulong.MaxValue, 1, 1UL << 63, 0];
+
+        Sort(keys, CreateItems(keys), hasScratch);
+
+        Assert.Equal([0, 1, 1UL << 63, ulong.MaxValue], keys);
     }
 
     [Fact]
@@ -62,27 +80,112 @@ public sealed class SortingTests
     {
         var keys = CreateKeys(1000, 1_000_000);
         var items = CreateItems(keys);
+        var keysScratch = new ulong[keys.Length];
+        var itemsScratch = new ulong[keys.Length];
         Sorting.SortByKey(keys.AsSpan(), items.AsSpan());
+        Sorting.SortByKey(keys.AsSpan(), items.AsSpan(), keysScratch.AsSpan(), itemsScratch.AsSpan());
         keys = CreateKeys(1000, 1_000_000);
+        var otherKeys = CreateKeys(1000, 1_000_000);
 
         var before = GC.GetAllocatedBytesForCurrentThread();
         Sorting.SortByKey(keys.AsSpan(), items.AsSpan());
+        Sorting.SortByKey(otherKeys.AsSpan(), items.AsSpan(), keysScratch.AsSpan(), itemsScratch.AsSpan());
 
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
     }
 
-    private static long[] CreateKeys(int count, long range)
+    [Fact]
+    public void WithScratchMemoryItemsWithTheSameKeyStayInOrder()
     {
-        var keys = new long[count];
+        foreach (var count in Counts)
+        {
+            var keys = CreateKeys(count, 5);
+            var places = Enumerable.Range(0, count).ToArray();
+
+            Sorting.SortByKey(keys.AsSpan(), places.AsSpan(), new ulong[count], new int[count]);
+
+            for (var i = 1; i < count; i++)
+            {
+                Assert.True(keys[i - 1] < keys[i] || places[i - 1] < places[i]);
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(0xFFUL)]
+    [InlineData(0xFFFFUL)]
+    [InlineData(0xFF00FFUL)]
+    [InlineData(0xFF00_0000_0000_00FFUL)]
+    [InlineData(0x00FF_FFFF_0000_0000UL)]
+    public void WithScratchMemoryKeysThatDifferInSomeBytesAreSorted(ulong differing)
+    {
+        const ulong same = 0x1234_5678_9ABC_DEF0UL;
+        var keys = CreateKeys(1000, ulong.MaxValue).Select(key => (key & differing) | (same & ~differing)).ToArray();
+        var expected = keys.ToArray();
+        Array.Sort(expected);
+
+        Sort(keys, CreateItems(keys), hasScratch: true);
+
+        Assert.Equal(expected, keys);
+    }
+
+    [Fact]
+    public void ScratchMemoryCanBeLargerThanItNeeds()
+    {
+        var keys = CreateKeys(100, 1_000_000);
+        var items = CreateItems(keys);
+        var expected = keys.ToArray();
+        Array.Sort(expected);
+
+        Sorting.SortByKey(keys.AsSpan(), items.AsSpan(), new ulong[150], new ulong[120]);
+
+        Assert.Equal(expected, keys);
+        Assert.Equal(expected, items);
+    }
+
+    [Fact]
+    public void ScratchMemoryThatIsTooSmallIsAProblem()
+    {
+        LogMessages.Capture();
+        ulong[] keys = [3, 1, 2];
+        ulong[] items = [3, 1, 2];
+
+        Sorting.SortByKey(keys.AsSpan(), items.AsSpan(), new ulong[2], new ulong[3]);
+        Sorting.SortByKey(keys.AsSpan(), items.AsSpan(), new ulong[3], new ulong[2]);
+
+        var messageCount = LogMessages.Messages.Count;
+        LogMessages.Release();
+        Assert.Equal(2, messageCount);
+        Assert.Equal([3, 1, 2], keys);
+    }
+
+    private static void Sort(
+        ulong[] keys,
+        ulong[] items,
+        bool hasScratch)
+    {
+        if (hasScratch)
+        {
+            Sorting.SortByKey(keys.AsSpan(), items.AsSpan(), new ulong[keys.Length], new ulong[items.Length]);
+        }
+        else
+        {
+            Sorting.SortByKey(keys.AsSpan(), items.AsSpan());
+        }
+    }
+
+    private static ulong[] CreateKeys(int count, ulong range)
+    {
+        var keys = new ulong[count];
         for (var i = 0; i < count; i++)
         {
-            keys[i] = (long)(GetSample((ulong)i) % (ulong)range);
+            keys[i] = GetSample((ulong)i) % range;
         }
 
         return keys;
     }
 
-    private static long[] CreateItems(long[] keys)
+    private static ulong[] CreateItems(ulong[] keys)
     {
         return keys.ToArray();
     }
