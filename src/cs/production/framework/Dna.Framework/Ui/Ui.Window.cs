@@ -6,6 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 public static partial class Ui
 {
     private const int MaximumWindowCount = 32;
+    private const int FixedWindowCount = 2;
     private const float WindowPadding = UiSizes.Space3;
     private const float WindowInnerRadius = UiSizes.RadiusLarge - UiSizes.BorderWidth;
     private const float WindowButtonSize = 20;
@@ -107,6 +108,12 @@ public static partial class Ui
             return;
         }
 
+        if (window.IsMenuBar)
+        {
+            Checks.Fail("Ui.EndWindow was called without a Ui.BeginWindow that returned true: the menu bar ends with Ui.EndMenuBar."u8);
+            return;
+        }
+
         window.ContentSize = EndLayout();
         if (window.IsFitted)
         {
@@ -121,12 +128,13 @@ public static partial class Ui
     private static void InitializeWindows()
     {
         ref var state = ref State;
-        state.Windows = ArrayFixed.Create<UiWindow>(Memory.Allocator, MaximumWindowCount + PopupCount);
+        state.Windows = ArrayFixed.Create<UiWindow>(Memory.Allocator, MaximumWindowCount + FixedWindowCount);
         state.Ids = ArrayFixed.Create<uint>(Memory.Allocator, MaximumIdDepth);
         state.WindowIndex = -1;
         state.TopOrder = 0;
         state.WindowUnderMouseId = 0;
         InitializePopups();
+        InitializeMenuBar();
     }
 
     private static void ShutdownWindows()
@@ -160,7 +168,19 @@ public static partial class Ui
 
     private static bool IsOver(in UiWindow window, in UiWindow other)
     {
-        return window.IsPopup == other.IsPopup ? window.Order > other.Order : window.IsPopup;
+        var layer = GetLayer(window);
+        var otherLayer = GetLayer(other);
+        return layer == otherLayer ? window.Order > other.Order : layer > otherLayer;
+    }
+
+    private static int GetLayer(in UiWindow window)
+    {
+        if (window.IsPopup)
+        {
+            return 2;
+        }
+
+        return window.IsMenuBar ? 1 : 0;
     }
 
     private static bool IsOverWindow(Vector2 position)
@@ -225,7 +245,7 @@ public static partial class Ui
             }
         }
 
-        var windowCount = state.Windows.Count - PopupCount;
+        var windowCount = state.Windows.Count - FixedWindowCount;
         var offset = FirstWindowOffset * (windowCount + 1);
         state.TopOrder++;
         var window = new UiWindow
@@ -358,6 +378,11 @@ public static partial class Ui
         else if (state.Keys.Id == id)
         {
             window.Position += state.Keys.Arrows * (state.Keys.IsShiftDown ? WindowShiftKeyStep : WindowKeyStep);
+        }
+
+        if (IsMenuBarShown())
+        {
+            window.Position.Y = Math.Max(window.Position.Y, MenuBarHeight);
         }
 
         window.HighestTop = Math.Min(window.HighestTop, window.Position.Y);

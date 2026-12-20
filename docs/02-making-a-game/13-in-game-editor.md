@@ -81,6 +81,14 @@ Ui.Draw(commands);
 - **`Draw` draws what was added since the last `Draw`,** then forgets it. So a game adds shapes in the frame that draws them.
 - **A frame has up to 16,384 lines and 8,192 triangles.** The rest are left out, and the log warns once. `DebugDrawOptions` gives `DebugDraw.Initialize` more, as `UiOptions` does for the Ui.
 
+## The menu bar
+
+While the editor is shown, its [menu bar](10-ui.md#menus) is across the top of the screen, and the game's windows stay under it.
+
+- **View** shows or hides each section. Hide Editor hides the editor, as F1 does.
+- **Playback** does what Time's buttons do: it pauses and resumes the clock, steps forward, and makes it faster, slower or back to normal speed. It also starts and stops the profiler.
+- **File, Edit, Object and Help** have commands still to come, dimmed.
+
 ## Sections
 
 Each section is a panel, closed at first, that its header opens.

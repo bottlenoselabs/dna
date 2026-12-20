@@ -8,7 +8,7 @@ public sealed class UiButtonTests : IDisposable
 {
     private const int Size = 256;
     private const int BytesPerPixel = 4;
-    private const int FirstWindowIndex = 1;
+    private const int FirstWindowIndex = 2;
     private const float WindowPadding = 12;
     private const float ContentLeft = 22;
     private const float ContentRight = 234;

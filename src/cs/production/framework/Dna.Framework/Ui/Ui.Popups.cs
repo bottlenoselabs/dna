@@ -5,7 +5,6 @@ namespace bottlenoselabs.Dna.Framework;
 
 public static partial class Ui
 {
-    private const int PopupCount = 1;
     private const int PopupIndex = 0;
     private const float PopupPadding = UiSizes.Space1;
     private const float PopupGap = 2;
