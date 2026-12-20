@@ -12,8 +12,9 @@ public partial struct EditorPlugin
 
     private const float PlotDecadeFactor = 10;
     private const float LargestPlotDecade = 100_000;
+    private const float PlotHeadroom = 1.5f;
 
-    private static readonly Vector2 FramePlotSize = new(256, 40);
+    private static readonly Vector2 FramePlotSize = new(256, 48);
 
     private static MemoryBlock _frameMilliseconds;
 
@@ -80,17 +81,21 @@ public partial struct EditorPlugin
             average,
             framesPerSecond,
             slowest);
-        var plotMaximum = GetPlotMaximum(slowest);
+        var blocks = Profiler.Blocks;
+        var budget = blocks.IsEmpty ? 0 : blocks[0].BudgetSeconds * MillisecondsPerSecond;
+        _label.Clear();
+        _ = _label.AppendFormat("{0:F2} ms"u8, milliseconds[^1]);
         var plotOptions = new UiPlotOptions
         {
-            Maximum = plotMaximum,
+            Maximum = GetPlotMaximum(Math.Max(slowest, budget * PlotHeadroom)),
             Size = FramePlotSize,
-            HasColumnPerValue = true
+            HasColumnPerValue = true,
+            Overlay = _label.AsUtf8(),
+            Threshold = budget,
+            ThresholdLabel = budget > 0 ? "Budget"u8 : default
         };
-        _label.Clear();
-        _ = _label.AppendFormat("0 to {0} ms##frames"u8, plotMaximum);
-        Ui.PlotLines(
-            _label.AsUtf8(),
+        Ui.Plot(
+            "Frame time"u8,
             milliseconds,
             plotOptions);
     }

@@ -6,81 +6,84 @@ namespace bottlenoselabs.Dna.Framework;
 public static partial class Ui
 {
     private const float PlotHeight = 48;
+    private const float ThresholdDashLength = 4;
+    private const float ThresholdGapLength = 3;
+    private const float ThresholdLabelSpacing = 1;
 
-    public static void PlotLines(ReadOnlySpan<byte> label, ReadOnlySpan<float> values)
+    public static void Plot(ReadOnlySpan<byte> label, ReadOnlySpan<float> values)
     {
-        PlotLines(
+        Plot(
             label,
             values,
             default);
     }
 
-    public static void PlotLines(
+    public static void Plot(
         ReadOnlySpan<byte> label,
         ReadOnlySpan<float> values,
         in UiPlotOptions options)
     {
         var start = values.IsEmpty ? 0 : ((options.Offset % values.Length) + values.Length) % values.Length;
-        PlotLines(
+        Plot(
             label,
             values[start..],
             values[..start],
             options);
     }
 
-    public static void PlotLines(ReadOnlySpan<byte> label, DequeFixed<float> values)
+    public static void Plot(ReadOnlySpan<byte> label, DequeFixed<float> values)
     {
-        PlotLines(
+        Plot(
             label,
             values,
             default);
     }
 
-    public static void PlotLines(
+    public static void Plot(
         ReadOnlySpan<byte> label,
         DequeFixed<float> values,
         in UiPlotOptions options)
     {
         values.AsSpans(out var first, out var second);
-        PlotLines(
+        Plot(
             label,
             first,
             second,
             options);
     }
 
-    public static void PlotLines(ReadOnlySpan<byte> label, DequeDynamic<float> values)
+    public static void Plot(ReadOnlySpan<byte> label, DequeDynamic<float> values)
     {
-        PlotLines(
+        Plot(
             label,
             values,
             default);
     }
 
-    public static void PlotLines(
+    public static void Plot(
         ReadOnlySpan<byte> label,
         DequeDynamic<float> values,
         in UiPlotOptions options)
     {
         values.AsSpans(out var first, out var second);
-        PlotLines(
+        Plot(
             label,
             first,
             second,
             options);
     }
 
-    private static void PlotLines(
+    private static void Plot(
         ReadOnlySpan<byte> label,
         ReadOnlySpan<float> first,
         ReadOnlySpan<float> second,
         in UiPlotOptions options)
     {
         ref var state = ref State;
-        var text = GetLabel(label);
-        var frameSize = options.Size == Vector2.Zero ? new Vector2(SliderWidth, PlotHeight) : options.Size;
-        var itemSize = new Vector2(frameSize.X + LabelSpacing + MeasureText(text).X, Math.Max(frameSize.Y, UiSizes.RowHeight));
-        if (!TryPlaceItem(itemSize, out var item))
+        ref var layout = ref GetLayout(ref state);
+        var defaultSize = new Vector2(layout.ContentWidth - layout.Indent, PlotHeight);
+        var frameSize = options.Size == Vector2.Zero ? defaultSize : options.Size;
+        if (!TryPlaceItem(frameSize, out var item))
         {
             return;
         }
@@ -95,7 +98,6 @@ public static partial class Ui
             UiSizes.RadiusSmall,
             UiColors.BackgroundViewport,
             UiColors.Divider);
-        AddText(item.Position + new Vector2(frameSize.X + LabelSpacing, RowTextTop), text, UiColors.Text);
         var plot = new UiRectangle
         {
             Position = frame.Position + new Vector2(UiSizes.BorderWidth),
@@ -103,11 +105,51 @@ public static partial class Ui
         };
         var columnCount = (int)plot.Size.X;
         var rowCount = (int)plot.Size.Y;
-        if ((first.IsEmpty && second.IsEmpty) || columnCount <= 0 || rowCount <= 0)
+        var hasValues = !first.IsEmpty || !second.IsEmpty;
+        var hoveredValue = float.NaN;
+        if (hasValues && columnCount > 0 && rowCount > 0)
         {
-            return;
+            hoveredValue = AddPlotValues(
+                plot,
+                first,
+                second,
+                options);
         }
 
+        AddPlotCornerText(
+            plot,
+            GetLabel(label),
+            UiColors.TextMuted,
+            isAtTheRight: false);
+        if (!float.IsNaN(hoveredValue))
+        {
+            state.Text.Clear();
+            _ = state.Text.AppendFormat("{0:F2}"u8, hoveredValue);
+            AddPlotCornerText(
+                plot,
+                state.Text.AsUtf8(),
+                UiColors.Text,
+                isAtTheRight: true);
+        }
+        else
+        {
+            AddPlotCornerText(
+                plot,
+                options.Overlay,
+                UiColors.Text,
+                isAtTheRight: true);
+        }
+    }
+
+    private static float AddPlotValues(
+        in UiRectangle plot,
+        ReadOnlySpan<float> first,
+        ReadOnlySpan<float> second,
+        in UiPlotOptions options)
+    {
+        ref var state = ref State;
+        var columnCount = (int)plot.Size.X;
+        var rowCount = (int)plot.Size.Y;
         GetPlotRange(
             first,
             second,
@@ -115,6 +157,7 @@ public static partial class Ui
             out var minimum,
             out var maximum);
         var hoveredColumn = IsHovered(plot) ? (int)(state.MousePosition.X - plot.Position.X) : -1;
+        var isBars = options.Kind == UiPlotKind.Bars;
         var previousRow = -1;
         for (var column = 0; column < columnCount; column++)
         {
@@ -135,8 +178,8 @@ public static partial class Ui
                 minimum,
                 maximum,
                 rowCount);
-            var top = previousRow < 0 ? row : Math.Min(row, previousRow);
-            var bottom = previousRow < 0 ? row : Math.Max(row, previousRow);
+            var top = previousRow < 0 || isBars ? row : Math.Min(row, previousRow);
+            var bottom = isBars ? rowCount - 1 : previousRow < 0 ? row : Math.Max(row, previousRow);
             var line = new UiRectangle
             {
                 Position = plot.Position + new Vector2(column, top),
@@ -146,29 +189,97 @@ public static partial class Ui
             previousRow = row;
         }
 
-        if (hoveredColumn < 0)
+        if (!options.ThresholdLabel.IsEmpty)
         {
-            return;
+            AddPlotThreshold(
+                plot,
+                options,
+                minimum,
+                maximum);
         }
 
-        var hoveredValue = GetColumnValue(
+        if (hoveredColumn < 0)
+        {
+            return float.NaN;
+        }
+
+        return GetColumnValue(
             first,
             second,
             hoveredColumn,
             columnCount,
             options.HasColumnPerValue);
-        if (float.IsNaN(hoveredValue))
+    }
+
+    private static void AddPlotThreshold(
+        in UiRectangle plot,
+        in UiPlotOptions options,
+        float minimum,
+        float maximum)
+    {
+        var rowCount = (int)plot.Size.Y;
+        if (options.Threshold < minimum || options.Threshold > maximum)
         {
             return;
         }
 
-        state.Text.Clear();
-        _ = state.Text.AppendFormat("{0:F2}"u8, hoveredValue);
+        var row = GetPlotRow(
+            options.Threshold,
+            minimum,
+            maximum,
+            rowCount);
+        var dashStart = 0f;
+        while (dashStart < plot.Size.X)
+        {
+            var dash = new UiRectangle
+            {
+                Position = plot.Position + new Vector2(dashStart, row),
+                Size = new Vector2(Math.Min(ThresholdDashLength, plot.Size.X - dashStart), 1)
+            };
+            AddRectangle(dash, UiColors.Warning);
+            dashStart += ThresholdDashLength + ThresholdGapLength;
+        }
+
+        var size = MeasureText(options.ThresholdLabel, UiTextStyle.Value) + new Vector2(UiSizes.Space1 * 2, 0);
+        var below = row + ThresholdLabelSpacing;
+        var top = below + size.Y <= plot.Size.Y ? below : Math.Max(row - ThresholdLabelSpacing - size.Y, 0);
+        var box = new UiRectangle
+        {
+            Position = plot.Position + new Vector2((plot.Size.X - size.X) / 2, top),
+            Size = size
+        };
+        AddRectangle(box, UiColors.BackgroundViewport);
         AddText(
-            plot.Position + new Vector2(UiSizes.Space1, 0),
-            state.Text.AsUtf8(),
+            box.Position + new Vector2(UiSizes.Space1, 0),
+            options.ThresholdLabel,
             UiTextStyle.Value,
-            UiColors.Text);
+            UiColors.Warning);
+    }
+
+    private static void AddPlotCornerText(
+        in UiRectangle plot,
+        ReadOnlySpan<byte> text,
+        Vector4 color,
+        bool isAtTheRight)
+    {
+        if (text.IsEmpty)
+        {
+            return;
+        }
+
+        var size = MeasureText(text, UiTextStyle.Value) + new Vector2(UiSizes.Space1 * 2, 0);
+        var left = isAtTheRight ? plot.Size.X - size.X : 0;
+        var box = new UiRectangle
+        {
+            Position = plot.Position + new Vector2(left, 0),
+            Size = size
+        };
+        AddRectangle(box, UiColors.BackgroundViewport);
+        AddText(
+            box.Position + new Vector2(UiSizes.Space1, 0),
+            text,
+            UiTextStyle.Value,
+            color);
     }
 
     private static void GetPlotRange(
@@ -189,6 +300,11 @@ public static partial class Ui
         maximum = float.NegativeInfinity;
         WidenPlotRange(first, ref minimum, ref maximum);
         WidenPlotRange(second, ref minimum, ref maximum);
+        if (!options.ThresholdLabel.IsEmpty)
+        {
+            minimum = Math.Min(minimum, options.Threshold);
+            maximum = Math.Max(maximum, options.Threshold);
+        }
     }
 
     private static void WidenPlotRange(

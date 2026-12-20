@@ -11,7 +11,10 @@ public partial struct EditorPlugin
     private const long Megabyte = 1024 * Kilobyte;
     private const long Gigabyte = 1024 * Megabyte;
 
+    private static readonly Vector2 MemoryPlotSize = new(256, 48);
+
     private static MemoryBlock _allocators;
+    private static DequeFixed<float> _memoryMegabytes;
 
     private static void ShowMemory()
     {
@@ -46,6 +49,7 @@ public partial struct EditorPlugin
         _ = _label.Append(Memory.IsStruggling ? ", over a budget"u8 : default);
         Ui.Text(_label.AsUtf8());
         ShowMemoryBudget();
+        ShowMemoryPlot();
         Ui.BeginTable();
         Ui.TableColumn("BUDGET"u8);
         Ui.TableColumnNumber("USED"u8, BytesColumnWidth);
@@ -73,6 +77,48 @@ public partial struct EditorPlugin
         }
 
         Ui.EndTable();
+    }
+
+    private static void AddMemoryUsed()
+    {
+        var budgets = Memory.Budgets;
+        var allocated = 0L;
+        for (var i = 0; i < budgets.Length; i++)
+        {
+            allocated += budgets[i].Allocated;
+        }
+
+        if (_memoryMegabytes.IsFull)
+        {
+            _ = _memoryMegabytes.PopFront();
+        }
+
+        _ = _memoryMegabytes.PushBack((float)allocated / Megabyte);
+    }
+
+    private static void ShowMemoryPlot()
+    {
+        if (_memoryMegabytes.Count == 0)
+        {
+            return;
+        }
+
+        _label.Clear();
+        AppendBytes((long)(_memoryMegabytes.PeekBack() * Megabyte));
+        var plotOptions = new UiPlotOptions
+        {
+            Minimum = 0,
+            Maximum = (float)Math.Max(Memory.Size, Memory.GivenBudgetBytes) * PlotHeadroom / Megabyte,
+            Size = MemoryPlotSize,
+            HasColumnPerValue = true,
+            Overlay = _label.AsUtf8(),
+            Threshold = (float)Memory.Size / Megabyte,
+            ThresholdLabel = "Budget"u8
+        };
+        Ui.Plot(
+            "Memory used"u8,
+            _memoryMegabytes,
+            plotOptions);
     }
 
     private static void ShowMemoryBudget()
