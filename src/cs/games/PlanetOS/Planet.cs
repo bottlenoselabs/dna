@@ -6,7 +6,6 @@ namespace bottlenoselabs.Dna.Games.PlanetOS;
 internal struct Planet
 {
     private readonly World _world;
-    private int _day;
 
     private Planet(World world)
     {
@@ -42,8 +41,11 @@ internal struct Planet
         world.Set(climate);
         world.Set(air);
         world.Set(totals);
+        world.Set(default(Day));
         Grazers.AddSystems(world);
         Hunters.AddSystems(world);
+        world.AddSystem(new Measuring(), SystemPhase.OnStore);
+        world.AddSystem(new Blowing(), SystemPhase.OnStore);
         return new Planet(world);
     }
 
@@ -59,8 +61,6 @@ internal struct Planet
 
     public readonly float FractionOfLandWithPlants => _world.Get<Totals>().Land > 0 ? _world.Get<Totals>().LandWithPlants / _world.Get<Totals>().Land : 0;
 
-    public readonly long CarbonInPlants => _world.Get<Totals>().CarbonInPlants;
-
     public readonly long CarbonInGrazers => _world.Get<GrazerTotals>().Carbon;
 
     public readonly int GrazerCount => _world.Get<GrazerTotals>().Count;
@@ -73,21 +73,13 @@ internal struct Planet
 
     public readonly int HunterCount => _world.Get<HunterTotals>().Count;
 
-    public readonly long CarbonInHunters => _world.Get<HunterTotals>().Carbon;
-
     public readonly bool HaveHuntersArrived => _world.Get<HunterTotals>().HaveArrived;
-
-    public readonly long CarbonInAir => Air.FirstCarbon - CarbonInPlants - CarbonInGrazers - CarbonInHunters;
-
-    public readonly long OxygenInAir => Air.FirstOxygen + (Air.FirstCarbon - CarbonInAir);
 
     public readonly float AirPressure => Air.GetPressure(Air.AllTheAir);
 
-    public readonly float CarbonDioxide => Air.GetPressure(CarbonInAir);
+    public readonly float FractionOfCarbonDioxide => Air.GetFraction(_world.Get<Totals>().CarbonInAir);
 
-    public readonly float FractionOfCarbonDioxide => (float)((double)CarbonInAir / Air.AllTheAir);
-
-    public readonly float FractionOfOxygen => (float)((double)OxygenInAir / Air.AllTheAir);
+    public readonly float FractionOfOxygen => Air.GetFractionOfOxygen(_world.Get<Totals>().CarbonInAir);
 
     public readonly float WholeLayers => _world.Get<Totals>().WholeLayers;
 
@@ -122,9 +114,10 @@ internal struct Planet
         ref var climate = ref _world.Get<Climate>();
         ref var air = ref _world.Get<Air>();
         ref readonly var plants = ref _world.Get<Plants>();
+        ref readonly var totals = ref _world.Get<Totals>();
         var stepsLeftInDay = climate.StepsLeftInDay;
         var count = Math.Min(maximumCount, stepsLeftInDay);
-        var carbonDioxide = CarbonDioxide;
+        var carbonDioxide = Air.GetPressure(totals.CarbonInAir);
         var plantsJob = default(Job);
         for (var step = 0; step < count; step++)
         {
@@ -136,26 +129,16 @@ internal struct Planet
         Profiler.Begin("Air, climate and plants"u8);
         plantsJob.Wait();
         Profiler.End();
-        if (count == stepsLeftInDay)
-        {
-            var day = new Day
-            {
-                Number = _day,
-                FractionOfOxygen = FractionOfOxygen
-            };
-            _world.Set(day);
-            _world.Progress();
-            _day++;
-            Profiler.Begin("Measure"u8);
-            var measure = CreateMeasure(count);
-            _world.Get<Totals>() = Jobs.ScheduleBatches<Measure, Totals>(measure, Grid.CellCount, Climate.CellsPerBatch).TakeResult();
-            Profiler.End();
-            climate.SetCarbonDioxide(CarbonDioxide);
-            air.UpdateWind(climate.SeaLevelTemperaturesOfDay, climate.GetSunDirection(count));
-        }
-
         climate.EndRun(count);
         air.EndRun(count);
+        if (count == stepsLeftInDay)
+        {
+            ref var day = ref _world.Get<Day>();
+            day.FractionOfOxygen = Air.GetFractionOfOxygen(totals.CarbonInAir);
+            _world.Progress();
+            day.Number++;
+        }
+
         return count;
     }
 
@@ -179,28 +162,8 @@ internal struct Planet
             }
         }
 
+        totals.CarbonInAir = Air.FirstCarbon;
         return totals;
-    }
-
-    private readonly Measure CreateMeasure(int stepInRun)
-    {
-        ref readonly var cells = ref _world.Get<Cells>();
-        ref readonly var climate = ref _world.Get<Climate>();
-        ref readonly var air = ref _world.Get<Air>();
-        ref readonly var plants = ref _world.Get<Plants>();
-        return new Measure
-        {
-            Shares = cells.Shares,
-            Heights = cells.Heights,
-            SeaLevelTemperatures = climate.GetSeaLevelTemperatures(stepInRun),
-            Ice = climate.IceOfCells,
-            Wetness = air.Wetness,
-            Cover = plants.Cover,
-            Carbon = plants.Carbon,
-            Moisture = air.GetMoistureOfStep(stepInRun),
-            Clouds = air.GetCloudsOfStep(stepInRun),
-            FractionLetThroughByCarbonDioxide = climate.FractionLetThroughByCarbonDioxide
-        };
     }
 
     public void Destroy()

@@ -77,6 +77,8 @@ internal struct Climate
 
     public readonly ReadOnlySpan<float> IceOfDay => _iceOfDay.AsSpan();
 
+    public readonly ArrayFixed<float> SeaLevelTemperaturesOfCells => _seaLevelTemperatures;
+
     public readonly ArrayFixed<float> SeaLevelTemperaturesOfDay => _temperaturesOfDay;
 
     public readonly Vector3 GetSunDirection(float fractionOfStep)

@@ -65,9 +65,13 @@ internal struct Air
         Fill();
     }
 
+    public readonly ArrayFixed<float> MoistureOfCells => _moisture;
+
     public readonly ArrayFixed<float> Wetness => _wetness;
 
     public readonly ReadOnlySpan<Vector3> Winds => _winds.AsSpan();
+
+    public readonly ArrayFixed<float> CloudsOfCells => _clouds;
 
     public readonly ReadOnlySpan<float> CloudCover => _clouds.AsSpan();
 
@@ -166,6 +170,17 @@ internal struct Air
     internal static float GetPressure(long amount)
     {
         return (float)(amount * (double)PressureOfEarthsAir / EarthsAirAsCarbon);
+    }
+
+    internal static float GetFraction(long amount)
+    {
+        return (float)((double)amount / AllTheAir);
+    }
+
+    internal static float GetFractionOfOxygen(long carbonInAir)
+    {
+        var oxygen = FirstOxygen + (FirstCarbon - carbonInAir);
+        return GetFraction(oxygen);
     }
 
     internal static float GetCapacity(float temperature)

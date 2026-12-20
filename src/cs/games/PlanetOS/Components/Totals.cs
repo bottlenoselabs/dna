@@ -14,4 +14,5 @@ internal struct Totals
     public float WholeLayers;
     public float Clouds;
     public long CarbonInPlants;
+    public long CarbonInAir;
 }
