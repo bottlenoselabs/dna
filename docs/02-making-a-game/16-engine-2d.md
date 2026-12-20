@@ -207,6 +207,30 @@ level.Destroy();
 - **A [tile map](#tile-maps) is only drawn.** The game adds a box for each thing that's solid, such as one for a platform that's many tiles wide.
 - **The game destroys it.** Asking one that isn't alive is a [failed check](07-logging.md#checks).
 
+What moves, such as a character, is an entity with a `CollisionBox2D`. `CollisionEntities` says which entity a point that moves hits first:
+
+```csharp
+Transforms2D.AddSystems(world);
+Collision2D.AddSystems(world);
+
+var box = new CollisionBox2D { HalfSize = halfSize };
+var character = world.CreateEntity().Set(Transform2D.Create(position)).Set(box);
+
+world.Progress();
+
+ref readonly var entities = ref world.Get<CollisionEntities>();
+if (entities.TryHitSegment(start, displacement, out var hit) && hit.Entity.IsAlive)
+{
+    hit.Entity.Destroy();
+}
+```
+
+- **A `CollisionBox2D`** is a box around where its entity is in the world, with `HalfSize` to each side. It doesn't turn or grow with the entity. An entity that's [`Hidden`](#transforms) has none.
+- **`Collision2D.AddSystems`** adds `CollisionEntities` to the world as a [singleton](12-entities.md#singletons), and the system that gathers the boxes into it. The world frees both.
+- **The system runs in the phase `OnStore`,** after the systems that `Transforms2D.AddSystems` adds, which it needs.
+- **The boxes are where the entities were when the system last ran.** An entity that was destroyed since is still hit, so check `hit.Entity.IsAlive`.
+- **`CollisionEntities.TryHitSegment`** answers as a `CollisionBoxes`'s does. `CollisionHit.Entity` is the entity whose box was hit: a hit on a `CollisionBoxes` has none.
+
 ## Performance budgets
 
 Each budget is the longest that a part may take in one frame. They're for a world of 10,000 sprites that all move, with Zero C#, on a Mac with an Apple M4:
@@ -217,6 +241,7 @@ Each budget is the longest that a part may take in one frame. They're for a worl
 | `Sprites` | 1 | 10,000 sprites are written into the GPU's memory |
 | `Draw order` | 0.3 | 10,000 sprites are sorted, and the order is copied into the GPU's memory |
 | `Tile maps` | 0.2 | The cells that the camera sees are found and drawn, for every tile map, whatever its size |
+| `CollisionEntitiesUpdating` | 0.1 | The boxes of 64 entities are gathered, in a step |
 
 `examples/Orbits` is the world that the sprites' budgets are measured with: a sun, 100 planets as its children, and 99 moons under each planet. The engine gives its budgets to the [profiler](15-profiler.md#budgets) itself, in every game that's made with it.
 
@@ -230,7 +255,7 @@ artifacts/zero-cs/bin/Examples.Orbits/release/Examples.Orbits
 
 Then open the [in-game editor](13-in-game-editor.md) with F1, and press Record in its Performance section. The `over` column says in how many frames each block took longer than its budget.
 
-`Tile maps` is measured with [arenaOS](../03-working-on-dna/06-arenaos.md#measuring-it). Collision has no block: its time is in the game's system that asks, such as arenaOS's `Flying`.
+`Tile maps` and `CollisionEntitiesUpdating` are measured with [arenaOS](../03-working-on-dna/06-arenaos.md#measuring-it). Asking what's hit has no block: its time is in the game's system that asks, such as arenaOS's `Flying`.
 
 ## What it measured
 
@@ -251,3 +276,5 @@ A frame took 0.58 milliseconds on average. How long the GPU takes to draw the sp
 | arenaOS's two, in six runs | 0.0006 | 0.001 to 0.007 | 0 |
 | The same, with the backdrop 4,096 by 4,096 cells, then 16,384 by 16,384, in a run of each | 0.001 | 0.001 | 0 |
 | 64, the most a renderer draws, each 256 by 256, in three runs | 0.02 to 0.03 | 0.03 to 0.04 | 0 |
+
+`CollisionEntitiesUpdating` was measured with arenaOS's crowd of 64 characters, the same way, in six runs. It took 0.002 milliseconds on average and 0.003 to 0.01 in the slowest of 240 frames, with no frame over its budget.

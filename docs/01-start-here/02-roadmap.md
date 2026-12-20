@@ -11,7 +11,7 @@ What we plan to work on, in order. There are no dates, and the order can change.
 - **[Plugins](../02-making-a-game/14-plugins.md).** Parts that a game can go without, such as the in-game editor.
 - **[DNA Engine 2D](../02-making-a-game/16-engine-2d.md).** DNA Engine's 2D part, on top of DNA Framework. Next come slopes and animation. The 3D engine comes after it.
 - **[planetOS](../03-working-on-dna/05-planetos.md).** A miniature planet: the game that shows what DNA Framework needs next.
-- **[arenaOS](../03-working-on-dna/06-arenaos.md).** A 2D arena shooter: the game that DNA Engine 2D is made for. Next come more characters, and bullets that hit them.
+- **[arenaOS](../03-working-on-dna/06-arenaos.md).** A 2D arena shooter: the game that DNA Engine 2D is made for. Next come characters that shoot back.
 
 ## Next
 

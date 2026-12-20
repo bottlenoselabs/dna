@@ -4,7 +4,7 @@ arenaOS is the game in `src/cs/games/ArenaOS`: a 2D arena shooter. It's the game
 
 ## What it has today
 
-One character, in an arena with walls and platforms, and its bullets:
+The player's character and six targets, in an arena with walls and platforms, and bullets that hit them:
 
 | The player | What happens |
 |---|---|
@@ -16,27 +16,39 @@ One character, in an arena with walls and platforms, and its bullets:
 | Escape | The game ends |
 
 - **Its walls and platforms are a [tile map](../02-making-a-game/16-engine-2d.md#tile-maps),** in front of a backdrop that's another. The tiles are only drawn: `Arena` has a list of blocks, and makes each block's tiles and its [collision box](../02-making-a-game/16-engine-2d.md#collision) from it.
-- **Its world is `Arena`.** `Running` moves the characters and stops them at the blocks, `Shooting` aims them and makes their bullets, and `Flying` moves the bullets and ends those that reach a block.
+- **The targets run back and forth and jump by a fixed rule,** with no input, so a replay plays the same. They don't shoot.
+- **A bullet ends at the first character on its way,** other than the one that shot it. It takes one of the character's five health, and pushes it a little. A character without health is gone, and it's back where it started two seconds later.
+- **Each character has a [`CollisionBox2D`](../02-making-a-game/16-engine-2d.md#collision),** which is how a bullet finds the character that it hits.
+- **Its world is `Arena`,** with these systems:
+  - `Patrolling` gives the targets their controls.
+  - `Running` moves the characters and stops them at the blocks.
+  - `Shooting` aims them and makes their bullets.
+  - `Flying` moves the bullets and ends those that reach a block or a character.
+  - `Returning` brings back the characters that are gone.
 - **It moves in steps of a sixtieth of a second,** with a [`GameClock`](../02-making-a-game/03-time.md).
 - **Its pictures are made in code,** in `Screen/Pictures.cs`.
 
 ## Performance budgets
 
-arenaOS is made to hold 60 frames a second with 10,000 bullets at once. Each budget is the longest that a block of code may take in one frame, on a Mac with an Apple M4, with Zero C#:
+arenaOS is made to hold 60 frames a second with 64 characters and 10,000 bullets at once. Each budget is the longest that a block of code may take in one frame, on a Mac with an Apple M4, with Zero C#:
 
 | Block | Budget, in milliseconds | What it is |
 |---|---|---|
-| `Flying` | 0.5 | 10,000 bullets move a step, and those that reach a wall or a platform end |
-| `WorldTransformUpdating` | 0.5 | The engine places the 10,000 bullets in the world |
+| `Flying` | 0.5 | 10,000 bullets move a step, and those that reach a block or a character end |
+| `Running` | 0.1 | 64 characters move a step, and stop at the blocks |
+| `CollisionEntitiesUpdating` | 0.1 | The engine gathers the 64 characters' boxes |
+| `WorldTransformUpdating` | 0.5 | The engine places the characters and the 10,000 bullets in the world |
 | `Sprites` | 1 | The engine writes their sprites into the GPU's memory |
 | `Draw order` | 0.3 | The engine sorts them into the order they're drawn in |
 | `Tile maps` | 0.2 | The engine finds and draws the tiles that the camera sees, of the walls and the backdrop |
 
-- **The last four are [DNA Engine 2D's own budgets](../02-making-a-game/16-engine-2d.md#performance-budgets),** which a game that's made with it has to meet too.
-- **`Running` and `Shooting` have no budget,** because there's only one character to measure them with.
-- **One character can't shoot 10,000 bullets,** so the in-game editor has a cheat for it: the Bullet storm checkbox in its Arena section, which fills the arena with 10,000.
+- **The last five are [DNA Engine 2D's own budgets](../02-making-a-game/16-engine-2d.md#performance-budgets),** which a game that's made with it has to meet too.
+- **`Shooting` has no budget,** because only the player shoots.
+- **The player can't shoot 10,000 bullets, and six targets aren't 64 characters,** so the in-game editor's Arena section has a cheat for each:
+  - Bullet storm fills the arena with 10,000 bullets. They end at a character and don't hurt it.
+  - Crowd fills the arena with 64 characters.
 
-`Flying` states its [budget](../02-making-a-game/15-profiler.md#budgets) in its struct, and the engine states its own four.
+`Flying` and `Running` state their [budgets](../02-making-a-game/15-profiler.md#budgets) in their structs, and the engine states its own five.
 
 ## Measuring it
 
@@ -51,7 +63,7 @@ artifacts/zero-cs/bin/Games.ArenaOS/release/Games.ArenaOS
 Then:
 
 1. Open the editor with F1.
-2. In Arena, tick Bullet storm.
+2. In Arena, tick Bullet storm and Crowd.
 3. In Performance, press Record.
 4. Leave it for a minute, which is 3,600 frames at 60 frames a second.
 
@@ -59,14 +71,18 @@ The `over` column then says in how many frames each block took longer than its b
 
 ## What it measured
 
-With Zero C#, on a Mac with an Apple M4, without a window, started with `taskpolicy -a`, as [TEST-7](02-handbook.md#testing) says. The Mac's thermal level was 0, in six runs of 3,700 frames with the storm on. The times are in milliseconds, from the fastest run to the slowest:
+With Zero C#, on a Mac with an Apple M4, without a window, started with `taskpolicy -a`, as [TEST-7](02-handbook.md#testing) says. The Mac's thermal level was 0, in six runs of 3,700 frames with the storm and the crowd on. The times are in milliseconds, from the fastest run to the slowest:
 
 | Block | Budget | On average | The slowest of 240 frames | Frames over the budget |
 |---|---|---|---|---|
-| `Flying` | 0.5 | 0.14 | 0.15 to 0.16 | 0 |
+| `Flying` | 0.5 | 0.26 to 0.27 | 0.37 to 0.38 | 0 |
+| `Running` | 0.1 | 0.006 to 0.007 | 0.006 to 0.02 | 0 |
+| `CollisionEntitiesUpdating` | 0.1 | 0.002 | 0.003 to 0.01 | 0 |
 | `WorldTransformUpdating` | 0.5 | 0.01 | 0.01 to 0.02 | 0 |
-| `Sprites` | 1 | 0.04 | 0.04 to 0.06 | 0 |
-| `Draw order` | 0.3 | 0.08 to 0.09 | 0.09 to 0.11 | 0 |
-| `Tile maps` | 0.2 | 0.0006 | 0.001 to 0.007 | 0 |
+| `Sprites` | 1 | 0.04 | 0.05 | 0 |
+| `Draw order` | 0.3 | 0.09 | 0.10 | 0 |
+| `Tile maps` | 0.2 | 0.001 | 0.001 to 0.007 | 0 |
 
-A frame took 0.72 to 0.77 milliseconds on average. Other programs were busy in every run. It isn't measured on a quiet Mac.
+A frame took 0.91 to 1.11 milliseconds on average.
+
+Other programs were busy in every run, with a load average of 3 to 4. It isn't measured on a quiet Mac.
