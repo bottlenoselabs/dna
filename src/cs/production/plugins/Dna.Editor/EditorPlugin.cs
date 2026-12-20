@@ -64,6 +64,10 @@ public partial struct EditorPlugin : IPlugin
         _selectedWorld = 0;
         _selectedSystem = 0;
         _selectedSingleton = 0;
+        _isTimeShown = true;
+        _isPerformanceShown = true;
+        _isEntitiesShown = true;
+        _isMemoryShown = true;
         return Result.Success;
     }
 
@@ -104,20 +108,46 @@ public partial struct EditorPlugin : IPlugin
             AddMemoryUsed();
         }
 
-        if (!_isShown || !_text.IsAlive || !Ui.BeginWindow("Editor (F1)"u8, options))
+        if (!_isShown || !_text.IsAlive)
         {
             return false;
         }
 
-        ShowTime(ref clock);
-        ShowPerformance();
-        ShowEntities();
-        ShowMemory();
+        ShowMenuBar(ref clock);
+        if (!_isShown || !Ui.BeginWindow("Editor (F1)"u8, options))
+        {
+            return false;
+        }
+
+        ShowSections(ref clock);
         return true;
     }
 
     public static void EndWindow()
     {
         Ui.EndWindow();
+    }
+
+    private static void ShowSections(ref GameClock clock)
+    {
+        if (_isTimeShown)
+        {
+            ShowTime(ref clock);
+        }
+
+        if (_isPerformanceShown)
+        {
+            ShowPerformance();
+        }
+
+        if (_isEntitiesShown)
+        {
+            ShowEntities();
+        }
+
+        if (_isMemoryShown)
+        {
+            ShowMemory();
+        }
     }
 }

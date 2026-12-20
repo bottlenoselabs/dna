@@ -53,6 +53,9 @@ internal struct UiState
     public UiNeighbors Options;
     public bool IsHighlightedChosen;
     public bool IsScrollingToHighlighted;
+    public UiNeighbors MenuTitles;
+    public uint MenuToOpenId;
+    public bool IsMenuOpen;
     public HashMapFixed<uint, Vector2, HashKey<uint>> WidgetStates;
     public StringFixed Text;
     public UiTable Table;
