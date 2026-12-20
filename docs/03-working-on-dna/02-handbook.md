@@ -168,6 +168,8 @@ How people and AI tools work on DNA.
 
 - **TEST-8. Test on the computer itself.** Run tests and games on your own computer and in CI, never in Docker or an emulator: they're too slow for fast iterations (DESIGN-17). So we don't test Zero C# targets that a Mac builds only in Docker, such as `wasm`.
 
+- **TEST-9. On a Mac without a fan, time a game from rest.** A game that uses every core warms a MacBook Air in about two minutes, and macOS slows it from then on: planetOS's frames took a tenth longer, and half as long again after hours of builds. Let the Mac rest before a run, compare runs made in turns, and say how warm it was: `notifyutil -g com.apple.system.thermalpressurelevel` gives its thermal level.
+
 ## Working together
 
 - **WORK-1. One pull request at a time,** small, about one thing, and from `main`. Start a discussion first for anything bigger than a small fix.
