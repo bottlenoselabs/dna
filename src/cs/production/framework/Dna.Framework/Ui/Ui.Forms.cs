@@ -82,6 +82,12 @@ public static partial class Ui
             value,
             UiTextStyle.Value,
             UiColors.Text);
+        var shownValue = new UiRectangle
+        {
+            Position = row.Position + new Vector2(controlLeft, 0),
+            Size = new Vector2(valueWidth, UiSizes.RowHeight)
+        };
+        GetLayout(ref state).LastItem.Rectangle = shownValue;
     }
 
     public static void Field(

@@ -5,6 +5,7 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal struct UiLayout
 {
+    public UiItem LastItem;
     public Vector2 ContentTopLeft;
     public Vector2 ContentMax;
     public Vector2 Cursor;
