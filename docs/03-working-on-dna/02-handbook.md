@@ -2,15 +2,27 @@
 
 How people and AI tools work on DNA.
 
-## About the handbook
+## Docs
 
-- **META-1. Short, plain and numbered.** A guideline is a rule in bold and a sentence or two that a person reads in seconds. Details go on the page it links to. A number never changes and isn't used again, so `DESIGN-4` means the same thing in an old pull request.
+- **DOCS-1. The handbook's guidelines are numbered.** Each is a rule in bold and a sentence or two. Details go on the page it links to. A number never changes and isn't used again, so `DESIGN-4` means the same in an old pull request.
 
-- **META-2. Write it down.** A rule that's only in someone's head can't be followed, by people or AI tools. When a pull request settles a question that will come up again, add it here. That's why Claude Code's memory is off, in `.claude/settings.json`.
+- **DOCS-2. Short, plain sentences, and each one is needed.** A sentence says one thing. Take out a sentence, an example or a table's row: if a person can still use the thing, it stays out.
 
-- **META-3. What a computer can check is an analyzer,** .NET's own first, then ours, never others', such as StyleCop. See [adding a rule](03-compiler-rules.md#adding-a-rule).
+- **DOCS-3. A list, not a block of text.** A paragraph of more than fifty words becomes a list, with one thing in each bullet.
 
-- **META-4. When in doubt, do what the code around you does.** Being the same matters more than which way was picked.
+- **DOCS-4. Change a sentence before you add one.** A page gets longer only for something new that a person uses.
+
+- **DOCS-5. Most pull requests change no docs.** Change a page only when the pull request makes it wrong, or adds something that a person couldn't use without being told. In doubt, leave the docs as they are and say so to the person.
+
+- **DOCS-6. A page says what a thing is and how to use it, not how it works.** Leave out what's inside: the steps of an algorithm, sizes in pixels or bytes, the layout of a file that DNA writes, what each platform does. The code says how, and the pull request says why.
+
+- **DOCS-7. The docs aren't a changelog.** Don't add a sentence because something was done, fixed or tried. Git and the pull request keep that.
+
+- **DOCS-8. Each fact is in one place,** and other pages link to it.
+  - The roadmap has a line or two for each thing: its name, what it's for, what comes next, and a link to its page or issue, which has the rest.
+  - It changes when work starts, is done or changes order, not when a pull request adds a feature.
+
+- **DOCS-9. Write it down.** When a pull request settles a question that will come up again, add it here. A rule that's only in someone's head can't be followed, so Claude Code's memory is off, in `.claude/settings.json`.
 
 ## Design
 
@@ -26,7 +38,7 @@ How people and AI tools work on DNA.
 
 - **DESIGN-6. A system has performance goals,** such as how many entities in how many milliseconds, and it's measured against them, as [planetOS](05-planetos.md#performance-goals) is. A game pays only for what it uses, and a step costs only what's active in it.
 
-- **DESIGN-7. The same input gives the same game.** A replay reaches the same state on every computer and compiler, so maths goes through DNA's [`Maths`](../02-making-a-game/04-maths.md), not the C library or `System.Numerics`.
+- **DESIGN-7. The same input gives the same game.** A replay reaches the same state on every computer and compiler. So maths goes through DNA's [`Maths`](../02-making-a-game/04-maths.md), not the C library or `System.Numerics`.
 
 - **DESIGN-8. Nothing hidden.** No exceptions, `async`, `finally`, `using`, `lock` or `IDisposable`: errors are results, waiting is a job, and what's freed has a `Destroy()` that the game calls.
 
@@ -48,35 +60,37 @@ How people and AI tools work on DNA.
 
 - **DESIGN-17. Fast iterations.** Changing something, building it and trying it stays fast: quick builds, tests that take seconds, assets that reload while the game runs, and games that start quickly.
 
-- **DESIGN-18. The GPU is memory and pointers.** [Graphics & Compute](../02-making-a-game/08-gpu.md) follows No Graphics API, on explicit APIs only: a game partitions its own GPU heaps, shaders read through addresses, and DNA doesn't add back what these APIs removed.
+- **DESIGN-18. The GPU is memory and pointers.** [Graphics & Compute](../02-making-a-game/08-gpu.md) follows No Graphics API, on explicit APIs only. A game partitions its own GPU heaps, shaders read through addresses, and DNA doesn't add back what these APIs removed.
 
 - **DESIGN-19. Shared responsibility.** A problem you see is yours: fix it in its own pull request, or open an issue. A change is done when its design, docs, tests and performance are, and it leaves the code simpler.
 
-- **DESIGN-20. Write for the reader.** Code is read more than it's written, so write it plainly: a few clear lines over one clever one.
+- **DESIGN-20. Write for the reader.** Write code plainly: a few clear lines over one clever one.
 
 ## API
 
-- **API-1. Modules are static.** A part of DNA that a game has once, such as `Memory` or `Input`, is a static class with `Initialize`, which returns a `Result`, and `Shutdown`, in the folder with its name. `Modules.Initialize` starts the ones every game needs, in order. A game has all of DNA Framework. What it can go without, such as the in-game editor, `Dna.Editor`, is a [plugin](../02-making-a-game/14-plugins.md): a project of its own that uses only what a game can, with no `InternalsVisibleTo`, loaded with `Plugin.Load`. DNA Engine's parts, such as [`Dna.Engine2D`](../02-making-a-game/16-engine-2d.md), use only what a game can too, but aren't plugins: a game references the one it's made with.
+- **API-1. Modules are static.** A part of DNA that a game has once, such as `Memory` or `Input`, is a static class in the folder with its name. It has `Initialize`, which returns a `Result`, and `Shutdown`. `Modules.Initialize` starts the ones every game needs, in order.
 
-- **API-2. `Create` and `Destroy`.** What's made and freed is a struct, with `IsAlive`. `IsAlive` and `Destroy` are safe on a `default` one.
+- **API-2. What a game can go without is a [plugin](../02-making-a-game/14-plugins.md),** such as the in-game editor, loaded with `Plugin.Load`. A game has all of DNA Framework. DNA Engine's parts, such as [`Dna.Engine2D`](../02-making-a-game/16-engine-2d.md), aren't plugins: a game references the one it's made with. Both are projects of their own that use only what a game can, with no `InternalsVisibleTo`.
 
-- **API-3. Errors are results.** A call that can fail returns a `Result` or `Result<T>`, never `null`, `-1` or an exception, and `Try` is only for lookups. A failed check is a bug: it logs and stops the game.
+- **API-3. `Create` and `Destroy`.** What's made and freed is a struct, with `IsAlive`. `IsAlive` and `Destroy` are safe on a `default` one.
 
-- **API-4. Zero is the default.** `default(T)` means empty, none or not alive, and an id of 0 is no id.
+- **API-4. Errors are results.** A call that can fail returns a `Result` or `Result<T>`, never `null`, `-1` or an exception. `Try` is only for lookups. A failed check is a bug: it logs and stops the game.
 
-- **API-5. Counts, bytes and seconds.** `Count` for a number of things, `…Bytes` for a size, and `TimeSpan` or `…Seconds` for a time.
+- **API-5. Zero is the default.** `default(T)` means empty, none or not alive, and an id of 0 is no id.
 
-- **API-6. Parameters in order:** what the call works on, what it's given, options, helpers such as the allocator, then `out` results.
+- **API-6. Counts, bytes and seconds.** `Count` for a number of things, `…Bytes` for a size, and `TimeSpan` or `…Seconds` for a time.
 
-- **API-7. Plain words.** Name things for what they are: job, not `Task`; an id, `Id<T>`, not a handle; `…Fixed` or `…Dynamic` for collections; no `Native` prefix; `Gpu`, not `GPU`.
+- **API-7. Parameters in order:** what the call works on, what it's given, options, helpers such as the allocator, then `out` results.
 
-- **API-8. Safe to use.** Games get spans, `ref` returns and ids. Pointers stay inside DNA Framework.
+- **API-8. Plain words.** Name things for what they are: job, not `Task`; an id, `Id<T>`, not a handle; `…Fixed` or `…Dynamic` for collections; no `Native` prefix; `Gpu`, not `GPU`.
 
-- **API-9. Text is UTF-8,** never a C# string in game code. [Paths](../02-making-a-game/06-files.md) use `/`, relative to the game's folder.
+- **API-9. Safe to use.** Games get spans, `ref` returns and ids. Pointers stay inside DNA Framework.
 
-- **API-10. Types say what they are.** A module's types start with its name, such as `MemoryPool`. A `…Fixed` collection never moves its items, a queue and a deque are different types, and functions over a struct's state are in `…Functions`.
+- **API-10. Text is UTF-8,** never a C# string in game code. [Paths](../02-making-a-game/06-files.md) use `/`, relative to the game's folder.
 
-- **API-11. Waiting and jobs read as one API.** `Load` waits, and `LoadAsJob` gives a job, such as `LoadJob<T>`, with `IsDone` and `TakeResult`. Work that the caller adds to is built with an `…Builder`, whose `Schedule()` gives the job.
+- **API-11. Types say what they are.** A module's types start with its name, such as `MemoryPool`. A `…Fixed` collection never moves its items. A queue and a deque are different types. Functions over a struct's state are in `…Functions`.
+
+- **API-12. Waiting and jobs read as one API.** `Load` waits, and `LoadAsJob` gives a job, such as `LoadJob<T>`, with `IsDone` and `TakeResult`. Work that the caller adds to is built with an `…Builder`, whose `Schedule()` gives the job.
 
 ## Code
 
@@ -92,7 +106,7 @@ How people and AI tools work on DNA.
 
 - **CODE-6. Shaders are in Slang,** compiled for each graphics API when the game is cooked.
 
-- **CODE-7. The platform and the graphics API are chosen when the game is built.** Code for one platform goes in its own file, such as `Terminal.Windows.cs`, not `#if`. Ask `TargetPlatform`, never `OperatingSystem`, and name each platform: `else if (TargetPlatform.IsMacOS)`, not `else`. A platform's file marks its code with `[SupportedOSPlatform]`, so `CA1416` checks each call.
+- **CODE-7. The platform and the graphics API are chosen when the game is built.** Code for one platform goes in its own file, such as `Terminal.Windows.cs`, not `#if`. Ask `TargetPlatform`, never `OperatingSystem`. Name each platform: `else if (TargetPlatform.IsMacOS)`, not `else`. A platform's file marks its code with `[SupportedOSPlatform]`, so `CA1416` checks each call.
 
 - **CODE-8. Memory is DNA's.** Use DNA's [collections](../02-making-a-game/05-collections.md) and allocators. Static fields hold small things only, because Zero C# 0.25.0 miscompiles writes far into a type's static data.
 
@@ -103,6 +117,10 @@ How people and AI tools work on DNA.
 - **CODE-11. A thread never gives its turn away.** One that waits looks again for 50 microseconds, as `ThreadBackOff` does, then sleeps. On a Mac, a thread that yields can wait 10 milliseconds for a core: see [Workers](../02-making-a-game/11-jobs.md#workers).
 
 - **CODE-12. Zero C# inlines little.** It often calls even a one-line function, such as a state's getter. Where a function is called for every item, as an array's indexer and `Entity.Get` are, measure it, and mark the small functions under it `[MethodImpl(MethodImplOptions.AggressiveInlining)]` only if that helps.
+
+- **CODE-13. What a computer can check is an analyzer,** .NET's own first, then ours, never others', such as StyleCop. See [adding a rule](03-compiler-rules.md#adding-a-rule).
+
+- **CODE-14. When in doubt, do what the code around you does.** Being the same matters more than which way was picked.
 
 ## Repository and build
 
@@ -130,9 +148,7 @@ How people and AI tools work on DNA.
 
 - **BUILD-6. Native functions are bound when the game is built.** Each library is named once, in `Platform/NativeLibraries.cs`, and `NativeLibraryTests` says what to add for a new one. See [Build and CI](04-build-and-ci.md#native-libraries).
 
-- **BUILD-7. Games don't carry our name.** The game settings put no company, authors, copyright, icon or file header on other people's games.
-
-- **BUILD-8. Games are published by hand.** A game goes to itch.io when someone runs the `itch.io` workflow or `Itch.cs`, never on a push, so a fork publishes its own games. See [Build and CI](04-build-and-ci.md#publishing-to-itchio).
+- **BUILD-7. Games are published by hand.** A game goes to itch.io when someone runs the `itch.io` workflow or `Itch.cs`, never on a push, so a fork publishes its own games. See [Build and CI](04-build-and-ci.md#publishing-to-itchio).
 
 ## Testing
 
@@ -152,7 +168,7 @@ How people and AI tools work on DNA.
 
 - **TEST-2. Games are played, not unit tested.** They're recorded, replayed and looked at. Run them without a window, so nothing pops up.
 
-- **TEST-3. Run it, don't reason about it.** Don't guess which platform or configuration a test covers: run it there, and compare the numbers before calling two failures the same.
+- **TEST-3. Run it, don't reason about it.** Don't guess which platform or configuration a test covers: run it there. Compare the numbers before calling two failures the same.
 
 - **TEST-4. Cook the assets first,** and again after you change a shader, for the `GpuApi` you test with:
 
@@ -164,17 +180,20 @@ How people and AI tools work on DNA.
 
 - **TEST-6. CI has no Mac, so test on yours before you push.** Play and stop every game, with .NET and Zero C#. See [On a Mac](04-build-and-ci.md#on-a-mac).
 
-- **TEST-7. On a Mac, time a game as an app.** Without a window, macOS gives a game's threads an ordinary program's priority, whatever they ask for, so other programs slow it more. Start it with `taskpolicy -a` when you measure how long something takes.
+- **TEST-7. On a Mac, time a game as an app.** Start it with `taskpolicy -a` when you measure how long something takes. Without a window, macOS gives its threads an ordinary program's priority, so other programs slow it more.
 
-- **TEST-8. Test on the computer itself.** Run tests and games on your own computer and in CI, never in Docker or an emulator: they're too slow for fast iterations (DESIGN-17). So we don't test Zero C# targets that a Mac builds only in Docker, such as `wasm`.
+- **TEST-8. Test on the computer itself.**
+  - Run tests and games on your own computer and in CI, never in Docker or an emulator: they're too slow for fast iterations (DESIGN-17).
+  - So we don't test Zero C# targets that a Mac builds only in Docker, such as `wasm`.
+  - A hot computer slows itself down, which is thermal throttling. So give a time with how warm the computer was: on a Mac, `notifyutil -g com.apple.system.thermalpressurelevel` gives its thermal level.
 
-- **TEST-9. On a Mac without a fan, time a game from rest.** A game that uses every core warms a MacBook Air in about two minutes, and macOS slows it from then on: planetOS's frames took a tenth longer, and half as long again after hours of builds. Let the Mac rest before a run, compare runs made in turns, and say how warm it was: `notifyutil -g com.apple.system.thermalpressurelevel` gives its thermal level.
+- **TEST-9. On a computer without a fan, time a game from rest.** A game that uses every core warms a laptop without a fan, such as a MacBook Air, in about two minutes, and it's slowed from then on. Let the computer rest before a run, and compare runs made in turns.
 
 ## Working together
 
 - **WORK-1. One pull request at a time,** small, about one thing, and from `main`. Start a discussion first for anything bigger than a small fix.
 
-- **WORK-2. The docs change with the code,** in the same pull request, the roadmap too.
+- **WORK-2. The docs change with the code,** in the same pull request. Most pull requests change none (DOCS-5).
 
 - **WORK-3. Follow the [pull request template](../../.github/pull_request_template.md),** because `gh` skips it. Tick only what you checked, leave the last box for the person, and say how you tested it, with what you saw. Open questions go to the person, not in the description.
 
