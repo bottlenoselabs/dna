@@ -257,7 +257,11 @@ if (editor.BeginWindow(ref clock, options))
     editor.EndWindow();
 }
 
-renderer.Draw(commands, world, camera);
+if (!world.Get<CollisionOverlay>().IsGameHidden)
+{
+    renderer.Draw(commands, world, camera);
+}
+
 Collision2D.AddOverlay(world, camera);
 DebugDraw.Draw(commands, camera.GetWorldToClip(), pictureSize);
 Ui.Draw(commands);
@@ -265,6 +269,7 @@ Ui.Draw(commands);
 
 - **The section's checkboxes show** the level's boxes and slopes, each entity's box as it's turned, each point's path in the last step, and the last step's hits with their normals.
 - **They're the world's `CollisionOverlay`,** which a game can set too. With all of them off, `AddOverlay` adds nothing.
+- **Hide the game** is `CollisionOverlay.IsGameHidden`. The game reads it and leaves out what it draws, so only collision shows.
 - **Each shape is filled lightly and outlined,** over what's drawn.
 
 ## Performance budgets
