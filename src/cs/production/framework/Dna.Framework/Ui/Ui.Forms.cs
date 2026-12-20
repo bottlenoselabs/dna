@@ -9,6 +9,8 @@ public static partial class Ui
     private const float FormLabelGap = UiSizes.Space1;
     private const float FormSmallestControlWidth = 120;
 
+    private static ReadOnlySpan<byte> Ellipsis => "…"u8;
+
     public static void BeginForm()
     {
         BeginForm(default);
@@ -158,8 +160,25 @@ public static partial class Ui
             Position = position,
             Size = new Vector2(GetLayout(ref State).FormLabelWidth, UiSizes.RowHeight)
         };
-        PushClip(column);
-        AddText(position + new Vector2(0, RowTextTop), label, UiColors.TextMuted);
-        PopClip();
+        var textPosition = position + new Vector2(0, RowTextTop);
+        if (MeasureText(label).X <= column.Size.X)
+        {
+            AddText(textPosition, label, UiColors.TextMuted);
+            return;
+        }
+
+        var startLength = UiFont.CountBytesThatFit(
+            label,
+            UiTextStyle.Label,
+            column.Size.X - MeasureText(Ellipsis).X,
+            out var startWidth);
+        AddText(textPosition, label[..startLength], UiColors.TextMuted);
+        AddText(textPosition + new Vector2(startWidth, 0), Ellipsis, UiColors.TextMuted);
+        ShowTooltip(
+            GetId(label),
+            column,
+            label,
+            IsHovered(column),
+            false);
     }
 }

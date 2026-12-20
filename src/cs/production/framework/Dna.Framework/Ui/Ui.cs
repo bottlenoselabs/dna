@@ -360,6 +360,10 @@ public static partial class Ui
             0,
             -1);
         count = CopyWindowQuads(destination, count);
+        count = CopyQuadRuns(
+            destination,
+            count,
+            TooltipLayer);
         var argumentsOffset = slot * ArgumentsSize;
         state.Heap.Get<UiArguments>(argumentsOffset) = new UiArguments
         {

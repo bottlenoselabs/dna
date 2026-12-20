@@ -16,22 +16,25 @@ public partial struct EditorPlugin
         }
 
         Ui.Indent();
-        Ui.BeginForm();
-        Ui.Field("Steps"u8, "{0}"u8, clock.StepCount);
-        Ui.Field("Game time"u8, "{0:F1} s"u8, clock.Time.TotalSeconds);
         var isPaused = clock.IsPaused;
-        if (Ui.Checkbox("Paused"u8, ref isPaused))
+        if (Ui.ToggleButton(
+            UiIcon.Pause,
+            "Pause"u8,
+            ref isPaused))
         {
             clock.IsPaused = isPaused;
         }
 
         Ui.SameLine();
-        if (Ui.Button("Step"u8))
+        if (Ui.Button(UiIcon.Step, "Step Forward"u8))
         {
             clock.IsPaused = true;
             clock.StepOnce();
         }
 
+        Ui.BeginForm();
+        Ui.Field("Steps"u8, "{0}"u8, clock.StepCount);
+        Ui.Field("Game time"u8, "{0:F1} s"u8, clock.Time.TotalSeconds);
         ShowSpeed(ref clock);
         Ui.EndForm();
         Ui.Unindent();

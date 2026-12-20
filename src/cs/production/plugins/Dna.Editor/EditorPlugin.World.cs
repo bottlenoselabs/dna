@@ -199,13 +199,13 @@ public partial struct EditorPlugin
         }
 
         firstEntity = Math.Clamp(firstEntity, 0, Math.Max(count - 1, 0) / EntitiesPerPage * EntitiesPerPage);
-        if (Ui.Button("Previous"u8))
+        if (Ui.Button(UiIcon.ChevronLeft, "Previous Page"u8))
         {
             firstEntity = Math.Max(firstEntity - EntitiesPerPage, 0);
         }
 
         Ui.SameLine();
-        if (Ui.Button("Next"u8) && firstEntity + EntitiesPerPage < count)
+        if (Ui.Button(UiIcon.ChevronRight, "Next Page"u8) && firstEntity + EntitiesPerPage < count)
         {
             firstEntity += EntitiesPerPage;
         }

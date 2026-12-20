@@ -407,7 +407,8 @@ public static partial class Ui
         PopClip();
         if (isFocused)
         {
-            AddFocusOutline(title, window.IsCollapsed ? UiCorners.CreateRound(WindowInnerRadius) : UiCorners.CreateRoundTop(WindowInnerRadius));
+            var corners = window.IsCollapsed ? UiCorners.CreateRound(WindowInnerRadius) : UiCorners.CreateRoundTop(WindowInnerRadius);
+            AddFocusOutline(title, corners, UiColors.Accent);
         }
     }
 

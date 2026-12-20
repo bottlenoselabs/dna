@@ -32,6 +32,7 @@ internal struct UiState
     public float WheelSoon;
     public float Wheel;
     public uint HeldId;
+    public UiHover Hover;
     public Key FocusKey;
     public uint FocusedId;
     public UiNeighbors Focusable;

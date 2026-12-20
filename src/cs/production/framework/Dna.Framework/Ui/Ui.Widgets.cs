@@ -12,7 +12,6 @@ public static partial class Ui
     private const float IndentWidth = UiSizes.Space4;
     private const float RowTextTop = (UiSizes.RowHeight - UiTextStyles.LabelHeight) / 2;
     private const float HeaderTextTop = (UiSizes.HeaderHeight - UiTextStyles.LabelHeight) / 2;
-    private const float ButtonPaddingX = UiSizes.Space2;
     private const float CheckboxSize = 14;
     private const float CheckboxTop = (UiSizes.RowHeight - CheckboxSize) / 2;
     private const float SliderWidth = 120;
@@ -81,36 +80,6 @@ public static partial class Ui
         state.Text.Clear();
         _ = state.Text.AppendFormat(template, value0, value1, value2);
         Text(state.Text.AsUtf8());
-    }
-
-    public static bool Button(ReadOnlySpan<byte> label)
-    {
-        var text = GetLabel(label);
-        var size = MeasureText(text) + new Vector2(ButtonPaddingX * 2, RowTextTop * 2);
-        if (!TryPlaceItem(new Vector2(size.X, Math.Max(size.Y, UiSizes.RowHeight)), out var item))
-        {
-            return false;
-        }
-
-        var id = GetId(label);
-        var isClicked = Press(
-            id,
-            item,
-            out var isHovered,
-            out var isHeld);
-        var isKeyPressed = Focus(id, item, out var isFocused);
-        AddBorderedRectangle(
-            item,
-            UiSizes.RadiusMedium,
-            isHovered || isHeld ? UiColors.Divider : UiColors.BackgroundRaised,
-            UiColors.BorderStrong);
-        AddText(item.Position + new Vector2(ButtonPaddingX, RowTextTop), text, UiColors.Text);
-        if (isFocused)
-        {
-            AddFocusOutline(item, UiSizes.RadiusMedium, ControlFocusOffset);
-        }
-
-        return isClicked || isKeyPressed;
     }
 
     public static bool Checkbox(ReadOnlySpan<byte> label, ref bool value)
@@ -264,7 +233,7 @@ public static partial class Ui
         ref var layout = ref GetLayout(ref State);
         if (layout.IsRowFull)
         {
-            Checks.Fail("Ui.SameLine was called after a slider or a dropdown in a form, which fills its row."u8);
+            Checks.Fail("Ui.SameLine was called after a widget that fills its row: a wide button, or a slider or a dropdown in a form."u8);
             return;
         }
 

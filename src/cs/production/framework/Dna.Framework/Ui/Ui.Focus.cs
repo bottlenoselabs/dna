@@ -257,23 +257,42 @@ public static partial class Ui
         float radius,
         float offset)
     {
+        AddFocusOutline(
+            rectangle,
+            radius,
+            offset,
+            UiColors.Accent);
+    }
+
+    private static void AddFocusOutline(
+        in UiRectangle rectangle,
+        float radius,
+        float offset,
+        Vector4 color)
+    {
         var outside = offset + UiSizes.FocusWidth;
         var outline = new UiRectangle
         {
             Position = rectangle.Position - new Vector2(outside),
             Size = rectangle.Size + new Vector2(outside * 2)
         };
-        AddFocusOutline(outline, UiCorners.CreateRound(radius + outside));
+        AddFocusOutline(
+            outline,
+            UiCorners.CreateRound(radius + outside),
+            color);
     }
 
-    private static void AddFocusOutline(in UiRectangle outline, in UiCorners corners)
+    private static void AddFocusOutline(
+        in UiRectangle outline,
+        in UiCorners corners,
+        Vector4 color)
     {
         var options = new UiRectangleOptions
         {
             Corners = corners,
             BorderWidth = UiSizes.FocusWidth,
-            BorderColor = UiColors.Accent
+            BorderColor = color
         };
-        AddRectangle(outline, UiColors.Accent with { W = 0 }, options);
+        AddRectangle(outline, color with { W = 0 }, options);
     }
 }

@@ -83,6 +83,7 @@ public static partial class Ui
         state.WheelSoon = 0;
         state.Wheel = 0;
         state.HeldId = 0;
+        state.Hover = default;
         InitializeFocus();
     }
 
