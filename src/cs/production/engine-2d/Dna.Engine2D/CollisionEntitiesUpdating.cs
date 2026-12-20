@@ -5,6 +5,8 @@ namespace bottlenoselabs.Dna.Engine2D;
 
 internal struct CollisionEntitiesUpdating : ISystem
 {
+    public static TimeSpan Budget => TimeSpan.FromMilliseconds(0.1);
+
     private readonly EntityQuery _entitiesWithBoxes;
     private MemoryBlock _boxes;
     private MemoryBlock _entities;

@@ -5,16 +5,20 @@ namespace bottlenoselabs.Dna.Games.ArenaOS;
 
 internal readonly struct Running : ISystem
 {
+    public static TimeSpan Budget => TimeSpan.FromMilliseconds(0.1);
+
     private const float RunUnitsPerSecond = 340;
     private const float JumpUnitsPerSecond = 780;
     private const float GravityUnitsPerSecondSquared = 2200;
     private const int MostHitsInAStep = 2;
+    private const float PushKeptEachStep = 0.8f;
+    private const float SlowestPushUnitsPerSecond = 1;
 
     private readonly EntityQuery _characters;
 
     public Running(World world)
     {
-        _characters = world.Query<Controls, Character, Velocity>().With<Transform2D>();
+        _characters = world.Query<Controls, Character, Velocity>().With<Transform2D>().Without<Hidden>();
     }
 
     public void Run(World world)
@@ -31,7 +35,13 @@ internal readonly struct Running : ISystem
             {
                 ref var character = ref characters[row];
                 ref var velocity = ref velocities[row].UnitsPerSecond;
-                velocity.X = controls[row].RunDirection * RunUnitsPerSecond;
+                velocity.X = (controls[row].RunDirection * RunUnitsPerSecond) + character.PushUnitsPerSecond;
+                character.PushUnitsPerSecond *= PushKeptEachStep;
+                if (MathF.Abs(character.PushUnitsPerSecond) < SlowestPushUnitsPerSecond)
+                {
+                    character.PushUnitsPerSecond = 0;
+                }
+
                 if (character.IsOnGround && controls[row].IsJumping)
                 {
                     velocity.Y = JumpUnitsPerSecond;

@@ -12,7 +12,7 @@ internal static class Bullets
 
     public static EntityQuery Query(World world)
     {
-        return world.Query<Transform2D, Velocity>().With<Bullet>();
+        return world.Query<Transform2D, Velocity, Bullet>();
     }
 
     public static void Create(
@@ -20,7 +20,8 @@ internal static class Bullets
         GpuTexture picture,
         Vector2 position,
         Vector2 direction,
-        float unitsPerSecond)
+        float unitsPerSecond,
+        in Bullet bullet)
     {
         var transform = new Transform2D
         {
@@ -34,6 +35,6 @@ internal static class Bullets
             Depth = Depths.Bullets
         };
         var velocity = new Velocity { UnitsPerSecond = direction * unitsPerSecond };
-        _ = world.CreateEntity().Set(transform).Set(Sprite.Create(picture)).Set(velocity).Add<Bullet>();
+        _ = world.CreateEntity().Set(transform).Set(Sprite.Create(picture)).Set(velocity).Set(bullet);
     }
 }

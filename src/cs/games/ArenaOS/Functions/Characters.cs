@@ -7,8 +7,15 @@ internal static class Characters
 {
     public const int Width = 28;
     public const int Height = 48;
+    public const int FullHealth = 5;
+    public const int CountInACrowd = 64;
 
     public static readonly Vector2 HalfSize = new Vector2(Width, Height) / 2;
+
+    public static EntityQuery Query(World world)
+    {
+        return world.Query<Character, Transform2D, Velocity>();
+    }
 
     public static Entity Create(
         World world,
@@ -16,12 +23,29 @@ internal static class Characters
         Vector2 position)
     {
         var transform = Transform2D.Create(position) with { Depth = Depths.Characters };
-        var character = new Character { AimDirection = Vector2.UnitX };
+        var character = new Character
+        {
+            AimDirection = Vector2.UnitX,
+            StartPosition = position,
+            Health = FullHealth
+        };
+        var box = new CollisionBox2D { HalfSize = HalfSize };
         return world.CreateEntity()
             .Set(transform)
             .Set(Sprite.Create(picture))
             .Set(character)
+            .Set(box)
             .Set(default(Controls))
             .Set(default(Velocity));
+    }
+
+    public static Entity CreateTarget(
+        World world,
+        GpuTexture picture,
+        Vector2 position,
+        int patrolStepCount)
+    {
+        var patrol = new Patrol { StepCount = patrolStepCount };
+        return Create(world, picture, position).Set(patrol);
     }
 }

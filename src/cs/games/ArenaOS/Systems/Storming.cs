@@ -49,7 +49,8 @@ internal struct Storming : ISystem
                 _bulletPicture,
                 Vector2.Zero,
                 new Vector2(cos, sin),
-                unitsPerSecond);
+                unitsPerSecond,
+                default);
         }
     }
 
