@@ -237,7 +237,7 @@ foreach (ref readonly var hit in world.Get<CollisionHits>().AsSpan())
 - **A box turns with its entity.** An entity that's skewed, by a turned parent and a child that's scaled more one way than the other, has the box around its box.
 - **A `CollisionPoint2D`** makes its entity a point that's tested along its path: from where it was in the world when the systems last ran, to where it is now. The first time, it's tested where it is, so a bullet that's made and moved in the same step isn't tested on the way.
 - **A point that's `Hidden` isn't tested,** and its path starts again where it shows. To move a point without testing the way, set its `CollisionPoint2D` again.
-- **`Collision2D.AddSystems`** adds two systems: `CollisionDetectionBroadphase` gathers the entities' boxes, and `CollisionDetectionNarrowphase` tests each point's path against them. They run in the phase `OnValidate`, after the game's systems in `OnUpdate` have moved things. It adds the singletons `CollisionEntities` and `CollisionHits` too, and the world frees them all.
+- **`Collision2D.AddSystems`** adds two systems: `CollisionDetectionBroadphase` gathers the entities' boxes, and `CollisionDetectionNarrowphase` tests each point's path against them. They run in the phase `OnValidate`, after the game's systems in `OnUpdate` have moved things. It adds the singletons `CollisionEntities`, `CollisionHits` and `CollisionOverlay` too, and the world frees them all.
 - **It places the entities in the world first,** in `OnValidate` too. So in a world with collision, `WorldTransformUpdating` runs twice in a step: before the points are tested, and in `PreStore` for what's drawn.
 - **The level is the world's `CollisionLevel`,** which the game sets with `world.Set`, and destroys. A world without one has no level.
 - **`CollisionHits`** has the hits of the last run only. `CollisionHit.Point` is the entity whose point it is. `Entity` is the entity whose box was hit, and none for one of the level's boxes.
@@ -245,6 +245,32 @@ foreach (ref readonly var hit in world.Get<CollisionHits>().AsSpan())
 - **The game reads the hits in the phase `PostUpdate`,** as arenaOS's `BulletHits` does, so a bullet ends in the step that it hits. What the game changes there, such as an entity that it hides, is placed in the world again in `PreStore`. An entity that was destroyed since is still named, so check `IsAlive`.
 - **Give a point and a box to different entities.** A point hits its own entity's box.
 - **`CollisionEntities.TryHitSegment`** asks the entities' boxes at any time, as a `CollisionLevel`'s does. Its hit has no `Point`.
+
+### Seeing collision
+
+The engine has a Collision section for the [in-game editor](13-in-game-editor.md), and an overlay that it draws with [`DebugDraw`](13-in-game-editor.md#shapes-in-the-world):
+
+```csharp
+if (editor.BeginWindow(ref clock, options))
+{
+    Collision2D.ShowEditorSection(world);
+    editor.EndWindow();
+}
+
+if (!world.Get<CollisionOverlay>().IsGameHidden)
+{
+    renderer.Draw(commands, world, camera);
+}
+
+Collision2D.AddOverlay(world, camera);
+DebugDraw.Draw(commands, camera.GetWorldToClip(), pictureSize);
+Ui.Draw(commands);
+```
+
+- **The section's checkboxes show** the level's boxes and slopes, each entity's box as it's turned, each point's path in the last step, and the last step's hits with their normals.
+- **They're the world's `CollisionOverlay`,** which a game can set too. With all of them off, `AddOverlay` adds nothing.
+- **Hide the game** is `CollisionOverlay.IsGameHidden`. The game reads it and leaves out what it draws, so only collision shows.
+- **Each shape is filled lightly and outlined,** over what's drawn.
 
 ## Performance budgets
 

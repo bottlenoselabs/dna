@@ -32,8 +32,27 @@ public sealed class Camera2DTests
     }
 
     [Fact]
+    public void TheWorldToClipMatrixPutsWhatTheCameraShowsFromMinusOneToOne()
+    {
+        var worldToClip = _camera.GetWorldToClip();
+
+        AssertNear(new Vector4(0, 0, 0, 1), Vector4.Transform(new Vector2(1000, 500), worldToClip));
+        AssertNear(new Vector4(-1, 1, 0, 1), Vector4.Transform(new Vector2(680, 680), worldToClip));
+        AssertNear(new Vector4(1, -1, 0, 1), Vector4.Transform(new Vector2(1320, 320), worldToClip));
+    }
+
+    [Fact]
     public void APositionOutsideThePictureIsOutsideWhatTheCameraShows()
     {
         Assert.Equal(new Vector2(360, 860), _camera.GetWorldPosition(new Vector2(-640, -360), PictureSize));
+    }
+
+    private static void AssertNear(Vector4 expected, Vector4 actual)
+    {
+        const float tolerance = 1e-5f;
+        Assert.Equal(expected.X, actual.X, tolerance);
+        Assert.Equal(expected.Y, actual.Y, tolerance);
+        Assert.Equal(expected.Z, actual.Z, tolerance);
+        Assert.Equal(expected.W, actual.W, tolerance);
     }
 }

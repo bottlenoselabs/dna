@@ -50,7 +50,11 @@ internal struct CollisionDetectionBroadphase : ISystem
         }
 
         _boxesBySize.Fill(boxes[..count]);
-        world.Get<CollisionEntities>().Set(_boxesBySize, _entities, count);
+        world.Get<CollisionEntities>().Set(
+            _boxesBySize,
+            _boxes,
+            _entities,
+            count);
     }
 
     public void Destroy()

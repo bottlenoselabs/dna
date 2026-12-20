@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Engine2D;
 
 [PublicAPI]
-public static class Collision2D
+public static partial class Collision2D
 {
     public static void AddSystems(World world)
     {
@@ -15,6 +15,7 @@ public static class Collision2D
 
         world.Set(default(CollisionEntities));
         world.Set(default(CollisionHits));
+        world.Set(default(CollisionOverlay));
         Transforms2D.AddSystems(world, SystemPhase.OnValidate);
         world.AddSystem(new CollisionDetectionBroadphase(world), SystemPhase.OnValidate);
         world.AddSystem(new CollisionDetectionNarrowphase(world), SystemPhase.OnValidate);

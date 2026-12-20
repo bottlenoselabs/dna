@@ -60,6 +60,27 @@ if (editor.BeginWindow(ref clock, options))
 }
 ```
 
+## Shapes in the world
+
+`DebugDraw` draws lines and triangles in the world, over the game's picture and under its windows, to show what players don't see, such as [collision](16-engine-2d.md#seeing-collision). A game initializes it, as it does the [Ui](10-ui.md), adds shapes, and draws them before the Ui:
+
+```csharp
+DebugDraw.Initialize(GpuFormat.Bgra8Srgb);
+
+DebugDraw.AddLine(start, end, color);
+DebugDraw.AddTriangle(first, second, third, color);
+
+renderer.Draw(commands, world, camera);
+DebugDraw.Draw(commands, camera.GetWorldToClip(), pictureSize);
+Ui.Draw(commands);
+```
+
+- **Positions are in the world.** `Draw` takes the matrix from the world to the picture, such as a [`Camera2D`](16-engine-2d.md#the-camera)'s, and the picture's size in pixels.
+- **A line is as thick however near the camera is,** and lines are drawn over triangles.
+- **Colors are in sRGB,** and a color's alpha is how much of it covers what's under it.
+- **`Draw` draws what was added since the last `Draw`,** then forgets it. So a game adds shapes in the frame that draws them.
+- **A frame has up to 16,384 lines and 8,192 triangles.** The rest are left out, and the log warns once. `DebugDrawOptions` gives `DebugDraw.Initialize` more, as `UiOptions` does for the Ui.
+
 ## Sections
 
 Each section is a panel, closed at first, that its header opens.

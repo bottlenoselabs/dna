@@ -20,10 +20,12 @@ internal struct ArenaOSGame : IGame
 
         var editor = editorResult.Value;
         var uiResult = Ui.Initialize(GpuFormat.Bgra8Srgb);
+        var debugDrawResult = DebugDraw.Initialize(GpuFormat.Bgra8Srgb);
         var rendererResult = Renderer2D.Create(GpuFormat.Bgra8Srgb);
-        if (uiResult.IsError || rendererResult.IsError)
+        if (uiResult.IsError || debugDrawResult.IsError || rendererResult.IsError)
         {
-            Log.Error("The arena couldn't be drawn: {0}"u8, uiResult.IsError ? uiResult.Error : rendererResult.Error);
+            var error = uiResult.IsError ? uiResult.Error : debugDrawResult.IsError ? debugDrawResult.Error : rendererResult.Error;
+            Log.Error("The arena couldn't be drawn: {0}"u8, error);
             editor.Destroy();
             return 1;
         }
@@ -96,7 +98,16 @@ internal struct ArenaOSGame : IGame
                     DepthTarget = renderer.GetDepthTarget(renderTarget)
                 };
                 commands.BeginRenderPass(renderPass);
-                renderer.Draw(commands, world, camera);
+                if (!world.Get<CollisionOverlay>().IsGameHidden)
+                {
+                    renderer.Draw(commands, world, camera);
+                }
+
+                Collision2D.AddOverlay(world, camera);
+                DebugDraw.Draw(
+                    commands,
+                    camera.GetWorldToClip(),
+                    pictureSize);
                 Ui.Draw(commands);
                 commands.EndRenderPass();
             }
