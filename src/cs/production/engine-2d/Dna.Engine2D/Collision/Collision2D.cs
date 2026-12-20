@@ -8,9 +8,9 @@ public static class Collision2D
 {
     public static void AddSystems(World world)
     {
-        if (!world.Has<CollisionBoxes>())
+        if (!world.Has<CollisionLevel>())
         {
-            world.Set(default(CollisionBoxes));
+            world.Set(default(CollisionLevel));
         }
 
         world.Set(default(CollisionEntities));

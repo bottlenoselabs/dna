@@ -21,7 +21,7 @@ public sealed class CollisionHitsTests : IDisposable
 
     public void Dispose()
     {
-        _world.Get<CollisionBoxes>().Destroy();
+        _world.Get<CollisionLevel>().Destroy();
         _world.Destroy();
         Memory.Shutdown();
     }
@@ -175,7 +175,7 @@ public sealed class CollisionHitsTests : IDisposable
         var hits = world.Get<CollisionHits>().AsSpan();
         var count = hits.Length;
         var position = count == 1 ? hits[0].Position : default;
-        world.Get<CollisionBoxes>().Destroy();
+        world.Get<CollisionLevel>().Destroy();
         world.Destroy();
 
         Assert.Equal(0, countBeforeTheBox);
@@ -198,7 +198,7 @@ public sealed class CollisionHitsTests : IDisposable
         Move(point, new Vector2(200, 50));
         world.Progress();
         var isAliveOnceItHit = point.IsAlive;
-        world.Get<CollisionBoxes>().Destroy();
+        world.Get<CollisionLevel>().Destroy();
         world.Destroy();
 
         Assert.True(isAliveBeforeItHits);
@@ -246,7 +246,7 @@ public sealed class CollisionHitsTests : IDisposable
         Move(point, new Vector2(200, 50));
         world.Progress();
         var count = world.Get<CollisionHits>().Count;
-        world.Get<CollisionBoxes>().Destroy();
+        world.Get<CollisionLevel>().Destroy();
         world.Destroy();
 
         Assert.Equal(1, count);
@@ -275,7 +275,7 @@ public sealed class CollisionHitsTests : IDisposable
     {
         var world = World.Create("Level first"u8);
         ReadOnlySpan<Aabb2D> boxes = [Aabb2D.Create(new Vector2(100, 50), HalfSize)];
-        world.Set(CollisionBoxes.Create(boxes, 32).Value);
+        world.Set(CollisionLevel.Create(boxes, 32).Value);
         Transforms2D.AddSystems(world);
         Collision2D.AddSystems(world);
         var point = world.CreateEntity().Set(Transform2D.Create(new Vector2(0, 50))).Set(default(CollisionPoint2D));
@@ -283,7 +283,7 @@ public sealed class CollisionHitsTests : IDisposable
         Move(point, new Vector2(200, 50));
         world.Progress();
         var count = world.Get<CollisionHits>().Count;
-        world.Get<CollisionBoxes>().Destroy();
+        world.Get<CollisionLevel>().Destroy();
         world.Destroy();
 
         Assert.Equal(1, count);
@@ -511,7 +511,7 @@ public sealed class CollisionHitsTests : IDisposable
             levelBoxes[i] = Aabb2D.Create(center, new Vector2(GetSample(5, 80), GetSample(5, 80)));
         }
 
-        _world.Set(CollisionBoxes.Create(levelBoxes, 64).Value);
+        _world.Set(CollisionLevel.Create(levelBoxes, 64).Value);
         for (var i = 0; i < 64; i++)
         {
             var position = new Vector2(GetSample(-500, 500), GetSample(-500, 500));
@@ -535,7 +535,7 @@ public sealed class CollisionHitsTests : IDisposable
         }
 
         _world.Progress();
-        ref readonly var level = ref _world.Get<CollisionBoxes>();
+        ref readonly var level = ref _world.Get<CollisionLevel>();
         ref readonly var entities = ref _world.Get<CollisionEntities>();
         var hits = _world.Get<CollisionHits>().AsSpan();
         var next = 0;
@@ -596,7 +596,7 @@ public sealed class CollisionHitsTests : IDisposable
     private void SetLevel(in Aabb2D box)
     {
         ReadOnlySpan<Aabb2D> boxes = [box];
-        _world.Set(CollisionBoxes.Create(boxes, 32).Value);
+        _world.Set(CollisionLevel.Create(boxes, 32).Value);
     }
 
     private Entity CreatePoint(Vector2 position)

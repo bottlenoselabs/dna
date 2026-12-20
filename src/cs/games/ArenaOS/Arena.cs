@@ -57,7 +57,7 @@ internal static class Arena
 
     public static void Destroy(World world)
     {
-        world.Get<CollisionBoxes>().Destroy();
+        world.Get<CollisionLevel>().Destroy();
         foreach (var table in world.Query<TileMap>())
         {
             var tileMaps = table.GetSpan<TileMap>();
@@ -84,7 +84,7 @@ internal static class Arena
         blocks[9] = AddBlock(tiles, column: 12, row: 20, columnCount: 14, rowCount: 1);
         blocks[10] = AddBlock(tiles, column: 54, row: 20, columnCount: 14, rowCount: 1);
         blocks[11] = AddBlock(tiles, column: 32, row: 27, columnCount: 16, rowCount: 1);
-        world.Set(CollisionBoxes.Create(blocks, CollisionCellSize).Value);
+        world.Set(CollisionLevel.Create(blocks, CollisionCellSize).Value);
     }
 
     private static void AddTargets(World world, GpuTexture picture)

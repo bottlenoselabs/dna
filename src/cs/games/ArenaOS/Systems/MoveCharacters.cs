@@ -24,7 +24,7 @@ internal readonly struct MoveCharacters : ISystem
     public void Run(World world)
     {
         var stepSeconds = world.Get<StepTime>().Seconds;
-        ref readonly var blocks = ref world.Get<CollisionBoxes>();
+        ref readonly var blocks = ref world.Get<CollisionLevel>();
         foreach (var table in _characters)
         {
             ReadOnlySpan<Controls> controls = table.GetSpan<Controls>();
@@ -66,7 +66,7 @@ internal readonly struct MoveCharacters : ISystem
     }
 
     private static bool MoveUntilStopped(
-        in CollisionBoxes blocks,
+        in CollisionLevel blocks,
         ref Vector2 position,
         ref Vector2 velocity,
         float stepSeconds)

@@ -221,7 +221,7 @@ public sealed class CollisionEntitiesTests : IDisposable
     }
 
     [Fact]
-    public void AnEntityTurnedPartWayHasTheBoxAroundItsTurnedBox()
+    public void AnEntityTurnedPartWayHasItsBoxTurned()
     {
         var turnedAnEighth = Transform2D.Create(new Vector2(100, 50), QuarterTurn / 2, 1);
         _ = CreateEntity(turnedAnEighth, Aabb2D.Create(Vector2.Zero, new Vector2(10)));
@@ -229,13 +229,18 @@ public sealed class CollisionEntitiesTests : IDisposable
 
         ref readonly var entities = ref _world.Get<CollisionEntities>();
         var isHitFromTheLeft = entities.TryHitSegment(new Vector2(0, 50), new Vector2(200, 0), out var fromTheLeft);
-        var isHitAboveACorner = entities.TryHitSegment(new Vector2(113, 200), new Vector2(0, -140), out var aboveACorner);
+        var isHitAboveASide = entities.TryHitSegment(new Vector2(103, 200), new Vector2(0, -140), out var aboveASide);
+        var isHitInTheCornerOfTheBoxAroundIt = entities.TryHitSegment(new Vector2(108, 60), new Vector2(30, 0), out _);
 
         var halfDiagonal = 10 * MathF.Sqrt(2);
+        var upAndRight = Vector2.Normalize(Vector2.One);
         Assert.True(isHitFromTheLeft);
         Assert.Equal(100 - halfDiagonal, fromTheLeft.Position.X, Tolerance);
-        Assert.True(isHitAboveACorner);
-        Assert.Equal(50 + halfDiagonal, aboveACorner.Position.Y, Tolerance);
+        Assert.True(isHitAboveASide);
+        Assert.Equal(50 + halfDiagonal - 3, aboveASide.Position.Y, Tolerance);
+        Assert.Equal(upAndRight.X, aboveASide.Normal.X, Tolerance);
+        Assert.Equal(upAndRight.Y, aboveASide.Normal.Y, Tolerance);
+        Assert.False(isHitInTheCornerOfTheBoxAroundIt);
     }
 
     [Fact]
@@ -275,12 +280,14 @@ public sealed class CollisionEntitiesTests : IDisposable
     }
 
     [Fact]
-    public void ABoxInTheWorldIsTheBoxAroundItsFourCornersThere()
+    public void ABoxInTheWorldIsItsBoxMovedTurnedAndScaledThere()
     {
         var firstDifferent = -1;
         for (var i = 0; i < 200 && firstDifferent < 0; i++)
         {
-            var scale = Matrix3x2.CreateScale(GetSample(-3, 3), GetSample(-3, 3));
+            var scaleAcross = GetSample(0.2f, 3) * (GetSample(-1, 1) < 0 ? -1 : 1);
+            var scaleUp = GetSample(0.2f, 3) * (GetSample(-1, 1) < 0 ? -1 : 1);
+            var scale = Matrix3x2.CreateScale(scaleAcross, scaleUp);
             var rotation = Matrix3x2.CreateRotation(GetSample(-MathF.PI, MathF.PI));
             var translation = Matrix3x2.CreateTranslation(GetSample(-500, 500), GetSample(-500, 500));
             var transform = new Transform2D { Matrix = scale * rotation * translation };
@@ -293,20 +300,8 @@ public sealed class CollisionEntitiesTests : IDisposable
             var entity = CreateEntity(transform, boxInEntity);
             _world.Progress();
 
-            var expected = GetBoxAroundCorners(boxInEntity, transform.Matrix);
-            var center = (expected.Minimum + expected.Maximum) / 2;
-            var size = expected.Maximum - expected.Minimum;
-            var across = new Vector2(size.X, 0);
-            var up = new Vector2(0, size.Y);
-            ref readonly var entities = ref _world.Get<CollisionEntities>();
-            var isHitFromTheLeft = entities.TryHitSegment(center - across, across, out var fromTheLeft);
-            var isHitFromTheRight = entities.TryHitSegment(center + across, -across, out var fromTheRight);
-            var isHitFromBelow = entities.TryHitSegment(center - up, up, out var fromBelow);
-            var isHitFromAbove = entities.TryHitSegment(center + up, -up, out var fromAbove);
-            var isHit = isHitFromTheLeft && isHitFromTheRight && isHitFromBelow && isHitFromAbove;
-            var isSameAcross = MathF.Abs(fromTheLeft.Position.X - expected.Minimum.X) < Tolerance && MathF.Abs(fromTheRight.Position.X - expected.Maximum.X) < Tolerance;
-            var isSameUp = MathF.Abs(fromBelow.Position.Y - expected.Minimum.Y) < Tolerance && MathF.Abs(fromAbove.Position.Y - expected.Maximum.Y) < Tolerance;
-            if (!isHit || !isSameAcross || !isSameUp)
+            var isSame = IsHitOnEachSide(boxInEntity, transform.Matrix);
+            if (!isSame)
             {
                 firstDifferent = i;
             }
@@ -551,7 +546,7 @@ public sealed class CollisionEntitiesTests : IDisposable
         }
 
         _world.Progress();
-        var everyBox = CollisionBoxes.Create(boxes, worldSize * 4).Value;
+        var everyBox = CollisionLevel.Create(boxes, worldSize * 4).Value;
         ref readonly var collisionEntities = ref _world.Get<CollisionEntities>();
         var firstDifferent = -1;
         var hitCount = 0;
@@ -666,17 +661,33 @@ public sealed class CollisionEntitiesTests : IDisposable
         return hitCount;
     }
 
-    private static Aabb2D GetBoxAroundCorners(in Aabb2D boxInEntity, in Matrix3x2 entityToWorld)
+    private bool IsHitOnEachSide(in Aabb2D boxInEntity, in Matrix3x2 entityToWorld)
     {
-        var bottomLeft = Vector2.Transform(boxInEntity.Minimum, entityToWorld);
-        var bottomRight = Vector2.Transform(new Vector2(boxInEntity.Maximum.X, boxInEntity.Minimum.Y), entityToWorld);
-        var topLeft = Vector2.Transform(new Vector2(boxInEntity.Minimum.X, boxInEntity.Maximum.Y), entityToWorld);
-        var topRight = Vector2.Transform(boxInEntity.Maximum, entityToWorld);
-        return new Aabb2D
+        var centerInEntity = (boxInEntity.Minimum + boxInEntity.Maximum) / 2;
+        var halfSizeInEntity = (boxInEntity.Maximum - boxInEntity.Minimum) / 2;
+        var center = Vector2.Transform(centerInEntity, entityToWorld);
+        var centerToRight = Vector2.TransformNormal(new Vector2(halfSizeInEntity.X, 0), entityToWorld);
+        var centerToTop = Vector2.TransformNormal(new Vector2(0, halfSizeInEntity.Y), entityToWorld);
+        ref readonly var entities = ref _world.Get<CollisionEntities>();
+        var isSame = true;
+        for (var side = 0; side < 4; side++)
         {
-            Minimum = Vector2.Min(Vector2.Min(bottomLeft, bottomRight), Vector2.Min(topLeft, topRight)),
-            Maximum = Vector2.Max(Vector2.Max(bottomLeft, bottomRight), Vector2.Max(topLeft, topRight))
-        };
+            var centerToSide = side switch
+            {
+                0 => centerToRight,
+                1 => -centerToRight,
+                2 => centerToTop,
+                _ => -centerToTop
+            };
+            var isHit = entities.TryHitSegment(center + (centerToSide * 2), -centerToSide * 2, out var hit);
+            var expected = center + centerToSide;
+            var normal = Vector2.Normalize(centerToSide);
+            var isAtTheSide = Vector2.Distance(hit.Position, expected) < Tolerance;
+            var isNormalOutOfTheSide = Vector2.Distance(hit.Normal, normal) < Tolerance;
+            isSame = isSame && isHit && isAtTheSide && isNormalOutOfTheSide;
+        }
+
+        return isSame;
     }
 
     private Entity CreateEntity(Vector2 position, Vector2 halfSize)
