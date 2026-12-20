@@ -41,6 +41,11 @@ public readonly struct World
 
     public static World Create(StringName name)
     {
+        return Create(name, default);
+    }
+
+    public static World Create(StringName name, TimeSpan budget)
+    {
         var allocator = Memory.CreateAllocator(Memory.EntitiesBudget, name);
         if (!allocator.IsAlive)
         {
@@ -56,7 +61,7 @@ public readonly struct World
 
         ref var state = ref header.GetRef<WorldState>(0);
         state = default;
-        if (!state.Initialize(allocator, header))
+        if (!state.Initialize(allocator, header, budget))
         {
             state.Destroy();
             allocator.Free(header);

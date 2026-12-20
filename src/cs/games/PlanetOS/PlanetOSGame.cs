@@ -17,7 +17,6 @@ internal struct PlanetOSGame : IGame
         }
 
         var editor = editorResult.Value;
-        Budgets.Set();
         var planet = Planet.Create(Seed);
         var world = planet.World;
         var pictureResult = Picture.Create(world);
@@ -71,7 +70,7 @@ internal struct PlanetOSGame : IGame
                 stepCount++;
             }
 
-            Profiler.Begin("Steps"u8);
+            Profiler.Begin("Steps"u8, TimeSpan.FromMilliseconds(12));
             while (stepCount > 0)
             {
                 stepCount -= planet.Step(stepCount);
@@ -86,7 +85,7 @@ internal struct PlanetOSGame : IGame
                 frame.ElapsedTime);
             cloudDrift.Update(clock, frame.ElapsedTime);
 
-            Profiler.Begin("State hash"u8);
+            Profiler.Begin("State hash"u8, TimeSpan.FromMilliseconds(1));
             ref readonly var plants = ref world.Get<Plants>();
             ref readonly var grazers = ref world.Get<GrazerTotals>();
             ReadOnlySpan<float> plantCover = plants.Cover.AsSpan();
@@ -111,7 +110,7 @@ internal struct PlanetOSGame : IGame
             if (frame.TryGetRenderTarget(out var renderTarget))
             {
                 screenHeight = renderTarget.Height;
-                Profiler.Begin("Ui"u8);
+                Profiler.Begin("Ui"u8, TimeSpan.FromMilliseconds(1));
                 var screenWidth = Numbers.BeginUi(renderTarget, frame.ElapsedTime);
                 Numbers.ShowVersion();
                 numbers.Show(
@@ -120,7 +119,7 @@ internal struct PlanetOSGame : IGame
                     ref view);
                 Numbers.ShowEditor(editor, ref clock);
                 Profiler.End();
-                Profiler.Begin("Picture"u8);
+                Profiler.Begin("Picture"u8, TimeSpan.FromMilliseconds(1));
                 picture.Draw(
                     frame.Commands,
                     renderTarget,

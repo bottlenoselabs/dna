@@ -29,6 +29,7 @@ internal struct WorldState
     private int _firstFree;
     private int _count;
     private int _unfinishedBatchCount;
+    private TimeSpan _budget;
 
     public readonly int Count => _count;
 
@@ -40,10 +41,12 @@ internal struct WorldState
 
     public bool Initialize(
         MemoryAllocator allocator,
-        in MemoryBlock header)
+        in MemoryBlock header,
+        TimeSpan budget)
     {
         Header = header;
         _allocator = allocator;
+        _budget = budget;
         _records = ArrayDynamic.Create<EntityRecord>(_allocator, FirstRecordCapacity);
         _tables = ArrayDynamic.Create<EntityTableState>(_allocator, FirstTableCapacity);
         _queries = ArrayDynamic.Create<EntityQueryState>(_allocator, FirstQueryCapacity);
@@ -479,6 +482,7 @@ internal struct WorldState
         {
             Data = data,
             Phase = phase,
+            Budget = T.Budget,
             Describer = SystemDescriber<T>.Functions
         };
         unsafe
@@ -506,7 +510,7 @@ internal struct WorldState
         if (isTimed)
         {
             var name = world.Name;
-            Profiler.Begin(name.AsUtf8());
+            Profiler.Begin(name.AsUtf8(), _budget);
         }
 
         for (var index = 0; index < _systems.Count; index++)
@@ -558,7 +562,7 @@ internal struct WorldState
             Profiler.Begin(SystemPhaseFunctions.GetName(system.Phase));
         }
 
-        Profiler.Begin(system.Describer.GetName());
+        Profiler.Begin(system.Describer.GetName(), system.Budget);
     }
 
     private readonly void EndTimingSystem(int index)

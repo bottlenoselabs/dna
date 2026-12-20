@@ -5,6 +5,8 @@ namespace bottlenoselabs.Dna.Games.PlanetOS;
 
 internal readonly struct Measuring : ISystem
 {
+    public static TimeSpan Budget => TimeSpan.FromMilliseconds(0.3);
+
     public void Run(World world)
     {
         ref readonly var cells = ref world.Get<Cells>();

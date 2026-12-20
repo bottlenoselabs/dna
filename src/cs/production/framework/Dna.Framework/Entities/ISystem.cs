@@ -6,6 +6,8 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public interface ISystem
 {
+    static virtual TimeSpan Budget => default;
+
     void Run(World world);
 
     void Destroy();

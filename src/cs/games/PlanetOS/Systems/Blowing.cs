@@ -5,6 +5,8 @@ namespace bottlenoselabs.Dna.Games.PlanetOS;
 
 internal readonly struct Blowing : ISystem
 {
+    public static TimeSpan Budget => TimeSpan.FromMilliseconds(0.5);
+
     public void Run(World world)
     {
         var daysOfYearGone = (world.Get<Day>().Number % Climate.DaysPerYear) + 1;

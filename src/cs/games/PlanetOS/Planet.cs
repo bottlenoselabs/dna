@@ -19,7 +19,7 @@ internal readonly struct Planet
         var climate = new Climate(cells, plants.Cover);
         var air = new Air(cells);
         var totals = MeasureFirst(cells);
-        var world = World.Create("Planet"u8);
+        var world = World.Create("Planet"u8, TimeSpan.FromMilliseconds(3));
         world.Set(cells);
         world.Set(plants);
         world.Set(climate);
@@ -52,7 +52,7 @@ internal readonly struct Planet
             plantsJob = plants.ScheduleStep(step, climate, air, carbonDioxide, Jobs.Combine(airJob, climateJob));
         }
 
-        Profiler.Begin("Air, climate and plants"u8);
+        Profiler.Begin("Air, climate and plants"u8, TimeSpan.FromMilliseconds(9));
         plantsJob.Wait();
         Profiler.End();
         climate.EndRun(count);
