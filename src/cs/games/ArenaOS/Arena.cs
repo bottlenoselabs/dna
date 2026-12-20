@@ -26,10 +26,10 @@ internal static class Arena
         world.Set(default(Crowd));
         world.AddSystem(new NpcBehavior(world), SystemPhase.OnUpdate);
         world.AddSystem(new MoveCharacters(world), SystemPhase.OnUpdate);
+        world.AddSystem(new Bullets(world), SystemPhase.OnUpdate);
         world.AddSystem(new Shooting(world, pictures.Bullet), SystemPhase.OnUpdate);
         world.AddSystem(new Storming(world, pictures.Bullet), SystemPhase.OnUpdate);
         world.AddSystem(new Crowding(world, pictures.Target), SystemPhase.OnUpdate);
-        world.AddSystem(new Bullets(world), SystemPhase.OnUpdate);
         world.AddSystem(new NpcSpawn(world), SystemPhase.OnUpdate);
         Transforms2D.AddSystems(world);
         Collision2D.AddSystems(world);

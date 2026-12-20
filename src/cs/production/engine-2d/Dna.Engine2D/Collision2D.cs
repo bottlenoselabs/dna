@@ -8,7 +8,14 @@ public static class Collision2D
 {
     public static void AddSystems(World world)
     {
+        if (!world.Has<CollisionBoxes>())
+        {
+            world.Set(default(CollisionBoxes));
+        }
+
         world.Set(default(CollisionEntities));
+        world.Set(default(CollisionHits));
         world.AddSystem(new CollisionDetectionBroadphase(world), SystemPhase.OnStore);
+        world.AddSystem(new CollisionDetectionNarrowphase(world), SystemPhase.OnStore);
     }
 }

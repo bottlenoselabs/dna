@@ -35,6 +35,11 @@ internal static class BulletFunctions
             Depth = Depths.Bullets
         };
         var velocity = new Velocity { UnitsPerSecond = direction * unitsPerSecond };
-        _ = world.CreateEntity().Set(transform).Set(Sprite.Create(picture)).Set(velocity).Set(bullet);
+        _ = world.CreateEntity()
+            .Set(transform)
+            .Set(Sprite.Create(picture))
+            .Set(velocity)
+            .Set(bullet)
+            .Set(default(CollisionPoint2D));
     }
 }

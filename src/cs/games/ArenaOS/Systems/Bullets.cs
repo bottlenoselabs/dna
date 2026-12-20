@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Games.ArenaOS;
 
 internal readonly struct Bullets : ISystem
 {
-    public static TimeSpan Budget => TimeSpan.FromMilliseconds(0.5);
+    public static TimeSpan Budget => TimeSpan.FromMilliseconds(0.2);
 
     private const float PushUnitsPerSecond = 260;
     private const int StepsUntilBack = 120;
@@ -19,39 +19,41 @@ internal readonly struct Bullets : ISystem
 
     public void Run(World world)
     {
+        EndThoseThatHit(world);
         var stepSeconds = world.Get<StepTime>().Seconds;
-        ref readonly var blocks = ref world.Get<CollisionBoxes>();
-        ref readonly var characters = ref world.Get<CollisionEntities>();
         foreach (var table in _bullets)
         {
             var transforms = table.GetSpan<Transform2D>();
             ReadOnlySpan<Velocity> velocities = table.GetSpan<Velocity>();
-            ReadOnlySpan<Bullet> bullets = table.GetSpan<Bullet>();
-            var entities = table.GetEntities();
             for (var row = 0; row < transforms.Length; row++)
             {
                 ref var matrix = ref transforms[row].Matrix;
-                var start = matrix.Translation;
-                var velocity = velocities[row].UnitsPerSecond;
-                var displacement = velocity * stepSeconds;
-                var isStopped = blocks.TryHitSegment(start, displacement, out var blockHit);
-                var startToStop = isStopped ? blockHit.Position - start : displacement;
-                var isCharacterOnTheWay = characters.TryHitSegment(start, startToStop, out var characterHit);
-                var isCharacterHit = isCharacterOnTheWay && TryHit(characterHit.Entity, bullets[row], velocity);
-                if (isStopped || isCharacterHit)
-                {
-                    entities[row].Destroy();
-                }
-                else
-                {
-                    matrix.Translation += displacement;
-                }
+                matrix.Translation += velocities[row].UnitsPerSecond * stepSeconds;
             }
         }
     }
 
     public void Destroy()
     {
+    }
+
+    private static void EndThoseThatHit(World world)
+    {
+        foreach (ref readonly var hit in world.Get<CollisionHits>().AsSpan())
+        {
+            var bulletEntity = hit.Point;
+            if (!bulletEntity.IsAlive)
+            {
+                continue;
+            }
+
+            var isBlock = hit.Entity.IsNone;
+            var bulletVelocity = bulletEntity.Get<Velocity>().UnitsPerSecond;
+            if (isBlock || TryHit(hit.Entity, bulletEntity.Get<Bullet>(), bulletVelocity))
+            {
+                bulletEntity.Destroy();
+            }
+        }
     }
 
     private static bool TryHit(

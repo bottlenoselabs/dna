@@ -10,4 +10,5 @@ public struct CollisionHit
     public Vector2 Position;
     public Vector2 Normal;
     public Entity Entity;
+    public Entity Point;
 }
