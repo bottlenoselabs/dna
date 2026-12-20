@@ -121,6 +121,11 @@ public static partial class Profiler
         state.OpenCount++;
         state.CurrentNode = node;
         open.Node = node;
+        if (state.ThreadAllocations != 0)
+        {
+            open.StartAllocations = state.GetThreadAllocations();
+        }
+
         open.StartTicks = Stopwatch.GetTimestamp();
     }
 
@@ -155,6 +160,13 @@ public static partial class Profiler
         ref var node = ref state.Nodes[open.Node];
         node.CountInFrame++;
         node.TicksInFrame += ticks - open.StartTicks;
+        if (state.ThreadAllocations != 0)
+        {
+            ref var allocations = ref state.GetThreadAllocations();
+            node.AllocationCount += allocations.Count - open.StartAllocations.Count;
+            node.AllocatedBytes += allocations.Bytes - open.StartAllocations.Bytes;
+        }
+
         state.CurrentNode = node.Parent;
     }
 
@@ -184,6 +196,7 @@ public static partial class Profiler
         state.IsRecording = state.IsWanted;
         state.ThreadId = Thread.CurrentId;
         state.FrameStartTicks = ticks;
+        BeginFrameAllocations(ref state);
     }
 
     private static void Clear(ref ProfilerState state)
@@ -219,6 +232,7 @@ public static partial class Profiler
         ref var frame = ref state.Nodes[FrameNode];
         frame.CountInFrame = 1;
         frame.TicksInFrame = frameTicks;
+        EndFrameAllocations(ref state, ref frame);
         state.FrameNumber++;
         AddFrameToNodes(ref state);
         AddFrameToJobs(ref state);
@@ -242,6 +256,8 @@ public static partial class Profiler
             ref var node = ref state.Nodes[i];
             node.Count = 0;
             node.Ticks = 0;
+            node.AllocationCount = 0;
+            node.AllocatedBytes = 0;
             node.SlowestTicks[state.Window] = 0;
         }
 
@@ -406,6 +422,8 @@ public static partial class Profiler
         var selfSecondsPerFrame = (float)((node.Ticks - childTicks) * secondsPerTick / frameCount);
         var slowestSeconds = (float)(slowestTicks * secondsPerTick);
         var budgetSeconds = (float)(node.BudgetTicks * secondsPerTick);
+        var allocationCountPerFrame = (float)node.AllocationCount / frameCount;
+        var allocatedBytesPerFrame = (float)node.AllocatedBytes / frameCount;
         return new ProfilerBlock(
             node.Name,
             depth,
@@ -414,7 +432,9 @@ public static partial class Profiler
             selfSecondsPerFrame,
             slowestSeconds,
             budgetSeconds,
-            node.OverBudgetFrameCount);
+            node.OverBudgetFrameCount,
+            allocationCountPerFrame,
+            allocatedBytesPerFrame);
     }
 
     private static long GetSlowestTicks(ref ProfilerSlowestTicks windows)

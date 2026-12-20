@@ -8,6 +8,7 @@ public partial struct EditorPlugin
     private const float MillisecondsPerSecond = 1000;
     private const float HundredthsPerOne = 100;
     private const float NumberColumnWidth = 72;
+    private const float AllocationsColumnWidth = 96;
 
     private const float PlotDecadeFactor = 10;
     private const float LargestPlotDecade = 100_000;
@@ -127,6 +128,8 @@ public partial struct EditorPlugin
         Ui.TableColumnNumber("SLOWEST"u8, NumberColumnWidth);
         Ui.TableColumnNumber("BUDGET"u8, NumberColumnWidth);
         Ui.TableColumnNumber("OVER"u8, NumberColumnWidth);
+        Ui.TableColumnNumber("ALLOCATIONS"u8, AllocationsColumnWidth);
+        Ui.TableColumnNumber("BYTES"u8, BytesColumnWidth);
         for (var i = 0; i < blocks.Length; i++)
         {
             ref readonly var block = ref blocks[i];
@@ -144,6 +147,7 @@ public partial struct EditorPlugin
             ShowNumber(block.CountPerFrame);
             ShowNumber(block.SlowestSeconds * MillisecondsPerSecond);
             ShowTimeBudget(block.BudgetSeconds, block.OverBudgetFrameCount);
+            ShowAllocations(block.AllocationCountPerFrame, block.AllocatedBytesPerFrame);
         }
 
         Ui.EndTable();
@@ -229,6 +233,20 @@ public partial struct EditorPlugin
         }
         else
         {
+            Ui.TableCell(default);
+        }
+    }
+
+    private static void ShowAllocations(float countPerFrame, float bytesPerFrame)
+    {
+        if (countPerFrame > 0)
+        {
+            ShowNumber(countPerFrame);
+            ShowBytes((long)MathF.Round(bytesPerFrame));
+        }
+        else
+        {
+            Ui.TableCell(default);
             Ui.TableCell(default);
         }
     }

@@ -119,6 +119,7 @@ public readonly struct MemoryPool
             return null;
         }
 
+        MemoryThreadFunctions.AddAllocation(state.BlockSize);
         if (Checks.IsEnabled)
         {
             MemoryAllocatorFunctions.Track(_id.Slot, address, callSite.Id);

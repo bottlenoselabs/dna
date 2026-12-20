@@ -168,6 +168,11 @@ internal static class MemoryRegistryFunctions
         return ref RegistryState.GetState();
     }
 
+    public static ref MemoryThreadAllocations GetThreadAllocations(int threadIndex)
+    {
+        return ref PluginRegistry.ThreadAllocations[threadIndex];
+    }
+
     public static ref MemoryBudgetState GetBudget(Id<MemoryBudgetState> id)
     {
         return ref RegistryState.Budgets.GetState(id.Slot);

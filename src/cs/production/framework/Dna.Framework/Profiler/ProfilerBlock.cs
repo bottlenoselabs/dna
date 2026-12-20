@@ -12,7 +12,9 @@ public readonly struct ProfilerBlock(
     float selfSecondsPerFrame,
     float slowestSeconds,
     float budgetSeconds,
-    long overBudgetFrameCount)
+    long overBudgetFrameCount,
+    float allocationCountPerFrame,
+    float allocatedBytesPerFrame)
 {
     public StringName Name { get; } = name;
 
@@ -29,4 +31,8 @@ public readonly struct ProfilerBlock(
     public float BudgetSeconds { get; } = budgetSeconds;
 
     public long OverBudgetFrameCount { get; } = overBudgetFrameCount;
+
+    public float AllocationCountPerFrame { get; } = allocationCountPerFrame;
+
+    public float AllocatedBytesPerFrame { get; } = allocatedBytesPerFrame;
 }

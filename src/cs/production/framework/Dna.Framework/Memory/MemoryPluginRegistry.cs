@@ -13,4 +13,5 @@ internal struct MemoryPluginRegistry
     public MemoryPluginStates States;
     public int StatesSizeBytes;
     public MemoryPluginStateBytes StateBytes;
+    public MemoryRegistryThreadAllocations ThreadAllocations;
 }
