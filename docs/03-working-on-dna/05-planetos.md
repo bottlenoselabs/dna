@@ -15,7 +15,8 @@ Each budget is the longest that a block of planetOS's code may take in one frame
 | `Steps` | 12 | All of a frame's steps |
 | `Air, climate and plants` | 9 | The wait for 18 steps of the 24,576 cells: 0.5 milliseconds a step |
 | `Planet` | 3 | A day of the planet's world: the animals, 5,000 grazers and 400 hunters, the most the planet has in its first 30 years, then the day's measuring and wind |
-| `Eating` | 0.8 | The grazers eat |
+| `Eating` | 0.4 | The grazers are counted in each cell, and each cell's food is shared between them |
+| `GrazersStep` | 0.4 | The grazers eat and move, on all of the CPU's cores |
 | `Hunting` | 0.5 | The hunters follow the herds, catch grazers, have young and starve |
 | `Fates` | 0.3 | The grazers' young are born |
 | `Counting` | 0.6 | The grazers and their herds are counted |
@@ -26,7 +27,7 @@ Each budget is the longest that a block of planetOS's code may take in one frame
 | `Picture` | 1 | The planet is drawn |
 
 - `Steps` has the two blocks under it, and its budget is their sum.
-- `Planet` is the planet's [world](../02-making-a-game/12-entities.md), and the six after it are its systems, whose budgets add up to its own.
+- `Planet` is the planet's [world](../02-making-a-game/12-entities.md), and the seven after it are its systems, whose budgets add up to its own.
 
 The cells' [jobs](../02-making-a-game/11-jobs.md) have budgets too, for how much of the threads' time their batches may take in a frame. On 8 threads, the 9 milliseconds of the cells' steps are 72 milliseconds of the threads' time, and the three jobs get 69 of them:
 

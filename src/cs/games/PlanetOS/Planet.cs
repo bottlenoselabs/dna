@@ -94,6 +94,7 @@ internal readonly struct Planet
 
     public void Destroy()
     {
+        _world.Get<Grazing>().Destroy();
         _world.Get<Air>().Destroy();
         _world.Get<Climate>().Destroy();
         _world.Get<Plants>().Destroy();

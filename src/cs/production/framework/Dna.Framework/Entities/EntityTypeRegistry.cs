@@ -53,7 +53,7 @@ public readonly struct EntityTypeRegistry
     }
 
     public void AddSystem<T, TDescriber>()
-        where T : unmanaged, ISystem
+        where T : unmanaged
         where TDescriber : unmanaged, IEntityTypeDescriber<T>
     {
         SystemDescriber<T>.Functions = EntityDescriberFunctions<T, TDescriber>.Create();

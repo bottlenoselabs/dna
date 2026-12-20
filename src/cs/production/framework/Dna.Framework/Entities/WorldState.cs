@@ -468,13 +468,6 @@ internal struct WorldState
         }
 
         data.GetRef<T>(0) = system;
-        var systems = _systems.AsSpan();
-        var position = systems.Length;
-        while (position > 0 && systems[position - 1].Phase > phase)
-        {
-            position--;
-        }
-
         var added = new SystemState
         {
             Data = data,
@@ -488,9 +481,68 @@ internal struct WorldState
             added.Destroy = &SystemFunctions<T>.Destroy;
         }
 
+        InsertSystem(added);
+    }
+
+    public void AddSystem<T>(
+        in T system,
+        EntityQuery query,
+        SystemPhase phase)
+        where T : unmanaged, IParallelSystem
+    {
+        if (_isProgressing)
+        {
+            Checks.Fail("A system was added to a world while its systems ran."u8);
+            return;
+        }
+
+        if (!query.IsOf(Self))
+        {
+            Checks.Fail("A parallel system was added with a query of another world, or one that no world made."u8);
+            return;
+        }
+
+        var data = _allocator.Allocate(sizeof(ParallelSystemData<T>));
+        if (data.IsEmpty)
+        {
+            return;
+        }
+
+        data.GetRef<ParallelSystemData<T>>(0) = new ParallelSystemData<T>
+        {
+            System = system,
+            Query = query
+        };
+        var describer = SystemDescriber<T>.Functions;
+        JobTypeName<ParallelSystemBatch<T>>.Value = new StringName(describer.GetName());
+        var added = new SystemState
+        {
+            Data = data,
+            Phase = phase,
+            Budget = T.Budget,
+            Describer = describer
+        };
+        unsafe
+        {
+            added.Run = &ParallelSystemFunctions<T>.Run;
+            added.Destroy = &ParallelSystemFunctions<T>.Destroy;
+        }
+
+        InsertSystem(added);
+    }
+
+    private void InsertSystem(in SystemState added)
+    {
+        var systems = _systems.AsSpan();
+        var position = systems.Length;
+        while (position > 0 && systems[position - 1].Phase > added.Phase)
+        {
+            position--;
+        }
+
         if (!_systems.Insert(position, added))
         {
-            _allocator.Free(data);
+            _allocator.Free(added.Data);
         }
     }
 

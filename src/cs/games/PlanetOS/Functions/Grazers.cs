@@ -31,7 +31,12 @@ internal static class Grazers
     public static void AddSystems(World world)
     {
         world.Set(default(GrazerTotals));
+        world.Set(Grazing.Create());
         world.AddSystem(new Eating(world), SystemPhase.OnUpdate);
+        world.AddSystem(
+            default(GrazersStep),
+            world.Query<Place, Grazer>().With<ChildOf>(),
+            SystemPhase.OnUpdate);
         world.AddSystem(new Fates(world), SystemPhase.PostUpdate);
         world.AddSystem(new Counting(world), SystemPhase.OnStore);
     }

@@ -120,6 +120,18 @@ public readonly struct World
         State.AddSystem(system, phase);
     }
 
+    public void AddSystem<T>(
+        in T system,
+        EntityQuery query,
+        SystemPhase phase = SystemPhase.OnUpdate)
+        where T : unmanaged, IParallelSystem
+    {
+        State.AddSystem(
+            system,
+            query,
+            phase);
+    }
+
     public void Progress()
     {
         State.Progress(this);

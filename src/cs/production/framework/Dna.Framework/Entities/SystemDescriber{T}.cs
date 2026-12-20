@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 internal static class SystemDescriber<T>
-    where T : unmanaged, ISystem
+    where T : unmanaged
 {
     public static EntityTypeFunctions Functions;
 }

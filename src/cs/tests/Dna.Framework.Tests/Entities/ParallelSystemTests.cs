@@ -1,0 +1,142 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+using System.Text;
+
+namespace bottlenoselabs.Dna.Framework.Tests;
+
+[Collection(nameof(Checks))]
+public sealed class ParallelSystemTests : IDisposable
+{
+    private readonly World _world;
+
+    public ParallelSystemTests()
+    {
+        LogMessages.Capture();
+        Assert.False(Jobs.Initialize(3).IsError);
+        _world = World.Create("Parallel"u8);
+    }
+
+    public void Dispose()
+    {
+        _world.Destroy();
+        Jobs.Shutdown();
+        LogMessages.Release();
+    }
+
+    [Fact]
+    public void AParallelSystemRunsOnEveryRowOfEveryTableOfItsQuery()
+    {
+        var entities = CreateMoving(3000);
+        _world.AddSystem(new MovingSystem { Extra = 1 }, _world.Query<TestPosition, TestSpeed>());
+
+        _world.Progress();
+        _world.Progress();
+
+        for (var i = 0; i < entities.Length; i++)
+        {
+            Assert.Equal(2 * ((i % 7) + 2), entities[i].Get<TestPosition>().X);
+        }
+    }
+
+    [Fact]
+    public void AParallelSystemRunsInItsPhaseAfterTheSystemsBeforeIt()
+    {
+        var entities = CreateMoving(1000);
+        _world.AddSystem(
+            default(MovingSystem),
+            _world.Query<TestPosition, TestSpeed>(),
+            SystemPhase.PostUpdate);
+        _world.AddSystem(default(SpeedingSystem), SystemPhase.OnUpdate);
+
+        _world.Progress();
+
+        Assert.Equal(SystemPhase.OnUpdate, _world.GetSystemPhase(0));
+        Assert.Equal(SystemPhase.PostUpdate, _world.GetSystemPhase(1));
+        for (var i = 0; i < entities.Length; i++)
+        {
+            Assert.Equal((i % 7) + 11, entities[i].Get<TestPosition>().X);
+        }
+    }
+
+    [Fact]
+    public void WhatAParallelSystemChangesHappensAfterItRuns()
+    {
+        var entities = new Entity[900];
+        for (var i = 0; i < entities.Length; i++)
+        {
+            entities[i] = _world.CreateEntity().Set(new TestSpeed { Value = i });
+        }
+
+        _world.AddSystem(default(ChangingParallelSystem), _world.Query<TestSpeed>());
+
+        _world.Progress();
+
+        Assert.Equal(600, _world.Count);
+        for (var i = 0; i < entities.Length; i++)
+        {
+            Assert.Equal(i % 3 != 0, entities[i].IsAlive);
+            Assert.Equal(i % 3 == 1, entities[i].IsAlive && entities[i].Has<TestSleeping>());
+        }
+
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void AParallelSystemIsNamedAsOtherSystemsAre()
+    {
+        _world.AddSystem(default(MovingSystem), _world.Query<TestPosition>());
+
+        Assert.Equal(1, _world.SystemCount);
+        Assert.Equal("MovingSystem", Encoding.UTF8.GetString(_world.GetSystemName(0)));
+    }
+
+    [Fact]
+    public void AParallelSystemWithNoRowsDoesNothing()
+    {
+        _world.AddSystem(default(MovingSystem), _world.Query<TestPosition, TestSpeed>());
+
+        _world.Progress();
+
+        Assert.Equal(0, _world.Count);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void AQueryOfAnotherWorldIsAProblem()
+    {
+        var other = World.Create("Other"u8);
+
+        _world.AddSystem(default(MovingSystem), other.Query<TestPosition>());
+
+        Assert.Equal(0, _world.SystemCount);
+        Assert.Contains(LogMessages.Messages, static message => message.Contains("another world", StringComparison.Ordinal));
+        other.Destroy();
+    }
+
+    [Fact]
+    public void RunningAParallelSystemMakesNoGarbage()
+    {
+        _ = CreateMoving(3000);
+        _world.AddSystem(default(MovingSystem), _world.Query<TestPosition, TestSpeed>());
+        _world.Progress();
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        _world.Progress();
+        _world.Progress();
+
+        Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());
+    }
+
+    private Entity[] CreateMoving(int count)
+    {
+        var entities = new Entity[count];
+        for (var i = 0; i < count; i++)
+        {
+            var entity = _world.CreateEntity().Set(default(TestPosition)).Set(new TestSpeed { Value = (i % 7) + 1 });
+            entities[i] = i % 2 == 0 ? entity.Add<TestSleeping>() : entity;
+        }
+
+        return entities;
+    }
+}
