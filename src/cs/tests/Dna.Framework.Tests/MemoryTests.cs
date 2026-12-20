@@ -35,7 +35,6 @@ public sealed unsafe class MemoryTests
         TestGpu.SkipUnlessItDraws();
         var initialized = GpuDevice.Initialize(default);
         var gpu = GpuMemoryInfo.Current;
-        GpuMemoryInfo.OnGpuDeviceMade();
         var isKnown = gpu.IsKnown;
         var isUnified = gpu.IsUnified;
         var budget = gpu.Budget;

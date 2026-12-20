@@ -169,6 +169,30 @@ public sealed class GameTests : IDisposable
     }
 
     [Fact]
+    public void AGameMeasuresTheMemoryOfItsGpu()
+    {
+        Assert.SkipUnless(GpuDevice.Api == GpuApi.Metal, "Only Metal says how much of the GPU's memory is used.");
+        Memory.Shutdown();
+        var gpu = InitializeGpuAlone();
+        Assert.SkipWhen(gpu == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        var gameOptions = new GameOptions
+        {
+            HasWindow = false,
+            Width = 16,
+            Height = 16,
+            Automation = new GameAutomationOptions
+            {
+                FrameTime = TimeSpan.FromSeconds(1.0 / 60),
+                FrameCount = 2
+            }
+        };
+
+        Assert.Equal(0, Game.Run<GpuMeasuredGame>(gameOptions));
+
+        Assert.True(GpuMeasuredGame.GpuBytes > 0);
+    }
+
+    [Fact]
     public void AGamesFrameTimeBudgetIsTheBudgetOfTheProfilersFrame()
     {
         Memory.Shutdown();
