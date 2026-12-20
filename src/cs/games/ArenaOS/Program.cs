@@ -13,7 +13,7 @@ var gameOptions = new GameOptions
     {
         Size = 192 * MemoryOptions.Megabyte,
         GeneralBudget = 24 * MemoryOptions.Megabyte,
-        EntitiesBudget = MemoryOptions.Megabyte,
+        EntitiesBudget = 8 * MemoryOptions.Megabyte,
         JobsBudget = 2 * MemoryOptions.Megabyte,
         FramesBudget = MemoryOptions.Megabyte,
         GpuBudget = 128 * MemoryOptions.Megabyte
