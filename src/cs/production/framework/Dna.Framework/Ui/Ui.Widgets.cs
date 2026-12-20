@@ -116,12 +116,18 @@ public static partial class Ui
     public static bool Checkbox(ReadOnlySpan<byte> label, ref bool value)
     {
         var text = GetLabel(label);
-        var textWidth = MeasureText(text).X;
-        if (!TryPlaceItem(new Vector2(CheckboxSize + LabelSpacing + textWidth, UiSizes.RowHeight), out var item))
+        var width = CheckboxSize + LabelSpacing + MeasureText(text).X;
+        var left = GetControlColumnLeft();
+        if (!TryPlaceItem(new Vector2(left + width, UiSizes.RowHeight), out var row))
         {
             return false;
         }
 
+        var item = new UiRectangle
+        {
+            Position = row.Position + new Vector2(left, 0),
+            Size = new Vector2(width, UiSizes.RowHeight)
+        };
         var id = GetId(label);
         var isClicked = Press(
             id,
@@ -255,7 +261,14 @@ public static partial class Ui
 
     public static void SameLine()
     {
-        GetLayout(ref State).IsSameLine = true;
+        ref var layout = ref GetLayout(ref State);
+        if (layout.IsRowFull)
+        {
+            Checks.Fail("Ui.SameLine was called after a slider or a dropdown in a form, which fills its row."u8);
+            return;
+        }
+
+        layout.IsSameLine = true;
     }
 
     public static void Indent()
@@ -286,18 +299,15 @@ public static partial class Ui
         bool isWhole)
     {
         ref var state = ref State;
-        var text = GetLabel(label);
-        var valueRight = SliderWidth + LabelSpacing + SliderValueWidth;
-        var labelLeft = valueRight + LabelSpacing;
-        if (!TryPlaceItem(new Vector2(labelLeft + MeasureText(text).X, UiSizes.RowHeight), out var item))
+        if (!TryPlaceLabeledControl(GetLabel(label), SliderWidth + LabelSpacing + SliderValueWidth, out var control))
         {
             return false;
         }
 
         var track = new UiRectangle
         {
-            Position = item.Position,
-            Size = new Vector2(SliderWidth, UiSizes.RowHeight)
+            Position = control.Position,
+            Size = control.Size - new Vector2(LabelSpacing + SliderValueWidth, 0)
         };
         var id = GetId(label);
         _ = Press(
@@ -305,9 +315,9 @@ public static partial class Ui
             track,
             out _,
             out var isHeld);
-        _ = Focus(id, item, out var isFocused);
+        _ = Focus(id, control, out var isFocused);
         var range = maximum - minimum;
-        var thumbTravel = SliderWidth - SliderThumbSize;
+        var thumbTravel = track.Size.X - SliderThumbSize;
         var newValue = value;
         if (isHeld && range > 0)
         {
@@ -334,7 +344,7 @@ public static partial class Ui
         var rail = new UiRectangle
         {
             Position = track.Position + new Vector2(0, SliderRailTop),
-            Size = new Vector2(SliderWidth, SliderRailHeight)
+            Size = new Vector2(track.Size.X, SliderRailHeight)
         };
         var fill = rail with
         {
@@ -360,13 +370,12 @@ public static partial class Ui
         state.Text.Clear();
         _ = isWhole ? state.Text.AppendFormat("{0}"u8, (int)MathF.Round(value)) : state.Text.AppendFormat("{0:F2}"u8, value);
         var valueText = state.Text.AsUtf8();
-        var valueLeft = valueRight - MeasureText(valueText, UiTextStyle.Value).X;
+        var valueLeft = control.Size.X - MeasureText(valueText, UiTextStyle.Value).X;
         AddText(
-            item.Position + new Vector2(valueLeft, RowTextTop),
+            control.Position + new Vector2(valueLeft, RowTextTop),
             valueText,
             UiTextStyle.Value,
             UiColors.TextMuted);
-        AddText(item.Position + new Vector2(labelLeft, RowTextTop), text, UiColors.Text);
         return isChanged;
     }
 
@@ -484,6 +493,8 @@ public static partial class Ui
         layout.LineTop = topLeft.Y;
         layout.LineBottom = topLeft.Y;
         layout.IsSameLine = false;
+        layout.IsInForm = false;
+        layout.IsRowFull = false;
     }
 
     private static Vector2 EndLayout()
@@ -493,6 +504,11 @@ public static partial class Ui
         {
             Checks.Fail("Each Ui.Indent needs a Ui.Unindent before Ui.EndWindow."u8);
             layout.Indent = 0;
+        }
+
+        if (layout.IsInForm)
+        {
+            Checks.Fail("Ui.BeginForm needs a Ui.EndForm before Ui.EndWindow."u8);
         }
 
         return layout.ContentMax - layout.ContentTopLeft;
@@ -532,6 +548,7 @@ public static partial class Ui
         layout.Cursor = new Vector2(layout.ContentTopLeft.X + layout.Indent, layout.LineBottom + layout.ItemSpacingY);
         layout.ContentMax = Vector2.Max(layout.ContentMax, position + size);
         layout.IsSameLine = false;
+        layout.IsRowFull = false;
         return true;
     }
 }

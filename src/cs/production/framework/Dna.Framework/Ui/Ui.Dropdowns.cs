@@ -7,9 +7,8 @@ public static partial class Ui
 {
     private const float DropdownWidth = 120;
     private const float DropdownValueLeft = UiSizes.Space2;
-    private const float DropdownArrowLeft = DropdownWidth - UiSizes.Space1 - UiSizes.Chevron;
+    private const float DropdownArrowRight = UiSizes.Space1;
     private const float DropdownArrowTop = (UiSizes.RowHeight - UiSizes.Chevron) / 2;
-    private const float DropdownValueWidth = DropdownArrowLeft - UiSizes.Space1;
     private const float OptionPaddingX = UiSizes.Space2;
     private const float OptionMarkTop = (UiSizes.RowHeight - UiSizes.Icon) / 2;
     private const float OptionLabelLeft = OptionPaddingX + UiSizes.Icon + UiSizes.Space2;
@@ -23,26 +22,19 @@ public static partial class Ui
             return false;
         }
 
-        var text = GetLabel(label);
-        if (!TryPlaceItem(new Vector2(DropdownWidth + LabelSpacing + MeasureText(text).X, UiSizes.RowHeight), out var item))
+        if (!TryPlaceLabeledControl(GetLabel(label), DropdownWidth, out var button))
         {
             return false;
         }
 
-        var button = new UiRectangle
-        {
-            Position = item.Position,
-            Size = new Vector2(DropdownWidth, UiSizes.RowHeight)
-        };
         var id = GetId(label);
         var isClicked = Press(
             id,
             button,
             out var isHovered,
             out var isHeld);
-        var isKeyPressed = Focus(id, item, out var isFocused);
+        var isKeyPressed = Focus(id, button, out var isFocused);
         DrawDropdownButton(button, value, isHovered || isHeld);
-        AddText(item.Position + new Vector2(DropdownWidth + LabelSpacing, RowTextTop), text, UiColors.Text);
         if (isFocused)
         {
             AddFocusOutline(button, UiSizes.RadiusMedium, ControlFocusOffset);
@@ -212,14 +204,15 @@ public static partial class Ui
         ReadOnlySpan<byte> value,
         bool isLit)
     {
+        var arrowLeft = button.Size.X - DropdownArrowRight - UiSizes.Chevron;
         var valueArea = new UiRectangle
         {
             Position = button.Position,
-            Size = new Vector2(DropdownValueWidth, UiSizes.RowHeight)
+            Size = new Vector2(arrowLeft - UiSizes.Space1, UiSizes.RowHeight)
         };
         var arrow = new UiRectangle
         {
-            Position = button.Position + new Vector2(DropdownArrowLeft, DropdownArrowTop),
+            Position = button.Position + new Vector2(arrowLeft, DropdownArrowTop),
             Size = new Vector2(UiSizes.Chevron)
         };
         AddBorderedRectangle(
