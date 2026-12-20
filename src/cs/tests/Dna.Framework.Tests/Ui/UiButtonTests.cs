@@ -471,14 +471,14 @@ public sealed class UiButtonTests : IDisposable
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
         _ = Ui.Button("Go"u8, UiButtonKind.Primary);
         Ui.SameLine();
-        _ = Ui.Button(UiIcon.Step, "Step Forward"u8);
+        _ = Ui.Button("Step Forward"u8, UiIcon.Step);
         Ui.SameLine();
         _ = Ui.ToggleButton("Grid"u8, ref _isOn);
         Ui.SameLine();
         _ = Ui.ToggleButton(
-            UiIcon.Pause,
             "Pause"u8,
-            ref _isOn);
+            ref _isOn,
+            UiIcon.Pause);
         Ui.SameLine();
         Ui.Text("Text"u8);
         Ui.EndWindow();
@@ -606,8 +606,8 @@ public sealed class UiButtonTests : IDisposable
         UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
         var isPressed = Ui.Button(
-            UiIcon.Step,
             "Step Forward"u8,
+            UiIcon.Step,
             kind);
         Ui.EndWindow();
         return isPressed;
@@ -617,7 +617,7 @@ public sealed class UiButtonTests : IDisposable
     {
         UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
-        _ = Ui.Button(UiIcon.Step, "Step Forward"u8);
+        _ = Ui.Button("Step Forward"u8, UiIcon.Step);
         Ui.EndWindow();
     }
 
@@ -625,7 +625,7 @@ public sealed class UiButtonTests : IDisposable
     {
         UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, FittedWindowOptions));
-        _ = Ui.Button(UiIcon.Step, "Step Forward"u8);
+        _ = Ui.Button("Step Forward"u8, UiIcon.Step);
         Ui.EndWindow();
     }
 
@@ -633,9 +633,9 @@ public sealed class UiButtonTests : IDisposable
     {
         UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
-        _ = Ui.Button(UiIcon.Pause, "Pause"u8);
+        _ = Ui.Button("Pause"u8, UiIcon.Pause);
         Ui.SameLine();
-        var isPressed = Ui.Button(UiIcon.Step, "Step Forward"u8);
+        var isPressed = Ui.Button("Step Forward"u8, UiIcon.Step);
         Ui.EndWindow();
         return isPressed;
     }
@@ -661,7 +661,7 @@ public sealed class UiButtonTests : IDisposable
     {
         UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
-        _ = Ui.Button(UiIcon.Add, "Add"u8);
+        _ = Ui.Button("Add"u8, UiIcon.Add);
         Ui.SameLine();
         var isPressed = Ui.WideButton("Add component"u8);
         Ui.EndWindow();
@@ -774,9 +774,9 @@ public sealed class UiButtonTests : IDisposable
         UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
         var isChanged = Ui.ToggleButton(
-            UiIcon.Step,
             "Step Forward"u8,
-            ref _isOn);
+            ref _isOn,
+            UiIcon.Step);
         Ui.EndWindow();
         return isChanged;
     }
@@ -785,12 +785,12 @@ public sealed class UiButtonTests : IDisposable
     {
         UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
-        _ = Ui.Button(UiIcon.Step, "Step Forward"u8);
+        _ = Ui.Button("Step Forward"u8, UiIcon.Step);
         Ui.SameLine();
         _ = Ui.ToggleButton(
-            UiIcon.Pause,
             "Pause"u8,
-            ref _isOn);
+            ref _isOn,
+            UiIcon.Pause);
         _ = Ui.Button("Build"u8, UiButtonKind.Primary);
         Ui.SameLine();
         _ = Ui.Button("Cancel"u8, UiButtonKind.Ghost);

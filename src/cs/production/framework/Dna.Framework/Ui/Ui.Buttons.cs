@@ -23,17 +23,17 @@ public static partial class Ui
             false);
     }
 
-    public static bool Button(UiIcon icon, ReadOnlySpan<byte> name)
+    public static bool Button(ReadOnlySpan<byte> name, UiIcon icon)
     {
         return Button(
-            icon,
             name,
+            icon,
             UiButtonKind.Default);
     }
 
     public static bool Button(
-        UiIcon icon,
         ReadOnlySpan<byte> name,
+        UiIcon icon,
         UiButtonKind kind)
     {
         return ShowButton(
@@ -62,15 +62,15 @@ public static partial class Ui
     public static bool ToggleButton(ReadOnlySpan<byte> label, ref bool isOn)
     {
         return ToggleButton(
-            UiIcon.None,
             label,
-            ref isOn);
+            ref isOn,
+            UiIcon.None);
     }
 
     public static bool ToggleButton(
-        UiIcon icon,
         ReadOnlySpan<byte> name,
-        ref bool isOn)
+        ref bool isOn,
+        UiIcon icon)
     {
         var isChanged = ShowButton(
             name,

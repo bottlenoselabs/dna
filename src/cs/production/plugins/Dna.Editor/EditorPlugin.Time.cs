@@ -18,15 +18,15 @@ public partial struct EditorPlugin
         Ui.Indent();
         var isPaused = clock.IsPaused;
         if (Ui.ToggleButton(
-            UiIcon.Pause,
             "Pause"u8,
-            ref isPaused))
+            ref isPaused,
+            UiIcon.Pause))
         {
             clock.IsPaused = isPaused;
         }
 
         Ui.SameLine();
-        if (Ui.Button(UiIcon.Step, "Step Forward"u8))
+        if (Ui.Button("Step Forward"u8, UiIcon.Step))
         {
             clock.IsPaused = true;
             clock.StepOnce();

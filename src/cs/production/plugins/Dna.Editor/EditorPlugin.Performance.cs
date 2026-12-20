@@ -27,9 +27,9 @@ public partial struct EditorPlugin
         Ui.Indent();
         var isRecording = Profiler.IsRecording;
         if (Ui.ToggleButton(
-            UiIcon.Record,
             "Record"u8,
-            ref isRecording))
+            ref isRecording,
+            UiIcon.Record))
         {
             if (isRecording)
             {

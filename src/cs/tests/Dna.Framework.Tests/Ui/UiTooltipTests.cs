@@ -624,7 +624,7 @@ public sealed class UiTooltipTests : IDisposable
     {
         BeginFrame(elapsedTime);
         Assert.True(Ui.BeginWindow("Test"u8, windowOptions));
-        _ = Ui.Button(UiIcon.Step, "Step Forward"u8);
+        _ = Ui.Button("Step Forward"u8, UiIcon.Step);
         Ui.EndWindow();
     }
 
@@ -632,7 +632,7 @@ public sealed class UiTooltipTests : IDisposable
     {
         BeginFrame(elapsedTime);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
-        _ = Ui.Button(UiIcon.Step, "Step Forward##again"u8);
+        _ = Ui.Button("Step Forward##again"u8, UiIcon.Step);
         Ui.EndWindow();
     }
 
@@ -648,9 +648,9 @@ public sealed class UiTooltipTests : IDisposable
     {
         BeginFrame(elapsedTime);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
-        _ = Ui.Button(UiIcon.Pause, "Pause"u8);
+        _ = Ui.Button("Pause"u8, UiIcon.Pause);
         Ui.SameLine();
-        _ = Ui.Button(UiIcon.Step, "Step Forward"u8);
+        _ = Ui.Button("Step Forward"u8, UiIcon.Step);
         Ui.EndWindow();
     }
 
@@ -658,7 +658,7 @@ public sealed class UiTooltipTests : IDisposable
     {
         BeginFrame(elapsedTime);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
-        _ = Ui.Button(UiIcon.Step, "Step Forward"u8);
+        _ = Ui.Button("Step Forward"u8, UiIcon.Step);
         Ui.Text("One"u8);
         Ui.Text("Two"u8);
         Ui.EndWindow();
