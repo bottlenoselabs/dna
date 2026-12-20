@@ -41,12 +41,10 @@ internal struct WorldState
 
     public bool Initialize(
         MemoryAllocator allocator,
-        in MemoryBlock header,
-        TimeSpan budget)
+        in MemoryBlock header)
     {
         Header = header;
         _allocator = allocator;
-        _budget = budget;
         _records = ArrayDynamic.Create<EntityRecord>(_allocator, FirstRecordCapacity);
         _tables = ArrayDynamic.Create<EntityTableState>(_allocator, FirstTableCapacity);
         _queries = ArrayDynamic.Create<EntityQueryState>(_allocator, FirstQueryCapacity);
@@ -494,7 +492,26 @@ internal struct WorldState
         if (!_systems.Insert(position, added))
         {
             _allocator.Free(data);
+            return;
         }
+
+        _budget = GetSystemsBudget();
+    }
+
+    private readonly TimeSpan GetSystemsBudget()
+    {
+        var budget = TimeSpan.Zero;
+        foreach (ref readonly var system in _systems.AsSpan())
+        {
+            if (system.Budget <= TimeSpan.Zero)
+            {
+                return default;
+            }
+
+            budget += system.Budget;
+        }
+
+        return budget;
     }
 
     public void Progress(World world)

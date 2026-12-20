@@ -118,25 +118,29 @@ public sealed class ProfilerBudgetsTests : IDisposable
     }
 
     [Fact]
-    public void AWorldAndItsSystemsAreListedWithTheBudgetsThatTheyState()
+    public void AWorldsBudgetIsTheSumOfItsSystemsBudgetsWhenEachStatesOne()
     {
-        var budgetedWorld = World.Create("Budgeted"u8, OtherBudget);
-        budgetedWorld.Set(default(TestRecord));
+        var budgetedWorld = World.Create("Budgeted"u8);
         budgetedWorld.AddSystem(default(BudgetedSystem));
-        budgetedWorld.AddSystem(new RecordingSystem { Number = 1 });
-        var plainWorld = World.Create("Plain"u8);
-        plainWorld.AddSystem(default(BudgetedSystem), SystemPhase.OnStore);
+        budgetedWorld.AddSystem(default(OtherBudgetedSystem), SystemPhase.OnStore);
+        var mixedWorld = World.Create("Mixed"u8);
+        mixedWorld.Set(default(TestRecord));
+        mixedWorld.AddSystem(default(BudgetedSystem));
+        mixedWorld.AddSystem(new RecordingSystem { Number = 1 });
+        var emptyWorld = World.Create("Empty"u8);
         Start();
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
             budgetedWorld.Progress();
-            plainWorld.Progress();
+            mixedWorld.Progress();
+            emptyWorld.Progress();
             Profiler.MarkFrame();
         }
 
         var blocks = ListBlocks();
         budgetedWorld.Destroy();
-        plainWorld.Destroy();
+        mixedWorld.Destroy();
+        emptyWorld.Destroy();
 
         string[] expected =
         [
@@ -144,10 +148,13 @@ public sealed class ProfilerBudgetsTests : IDisposable
             "  Budgeted budget 0.003",
             "    OnUpdate",
             "      BudgetedSystem budget 0.001",
-            "      RecordingSystem",
-            "  Plain",
             "    OnStore",
-            "      BudgetedSystem budget 0.001"
+            "      OtherBudgetedSystem budget 0.002",
+            "  Mixed",
+            "    OnUpdate",
+            "      BudgetedSystem budget 0.001",
+            "      RecordingSystem",
+            "  Empty"
         ];
         Assert.Equal(expected, blocks);
         Assert.Empty(LogMessages.Messages);
@@ -156,7 +163,7 @@ public sealed class ProfilerBudgetsTests : IDisposable
     [Fact]
     public void AWorldAndASystemThatTakeLongerThanTheirBudgetsAreOverThemInEachFrame()
     {
-        var world = World.Create("Slow"u8, Budget);
+        var world = World.Create("Slow"u8);
         world.AddSystem(new BudgetedSystem { SpinTime = SpinTime });
         Start();
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)

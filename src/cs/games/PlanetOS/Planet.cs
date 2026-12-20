@@ -19,7 +19,7 @@ internal readonly struct Planet
         var climate = new Climate(cells, plants.Cover);
         var air = new Air(cells);
         var totals = MeasureFirst(cells);
-        var world = World.Create("Planet"u8, TimeSpan.FromMilliseconds(3));
+        var world = World.Create("Planet"u8);
         world.Set(cells);
         world.Set(plants);
         world.Set(climate);
