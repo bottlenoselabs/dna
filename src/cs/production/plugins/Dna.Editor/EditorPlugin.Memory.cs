@@ -6,6 +6,7 @@ namespace bottlenoselabs.Dna.Editor;
 public partial struct EditorPlugin
 {
     private const int MaximumAllocatorCount = 64;
+    private const float BytesColumnWidth = 88;
     private const long Kilobyte = 1024;
     private const long Megabyte = 1024 * Kilobyte;
     private const long Gigabyte = 1024 * Megabyte;
@@ -44,46 +45,65 @@ public partial struct EditorPlugin
         AppendBytes(Memory.Size);
         _ = _label.Append(Memory.IsStruggling ? ", over a budget"u8 : default);
         Ui.Text(_label.AsUtf8());
+        Ui.BeginTable();
+        Ui.TableColumn("BUDGET"u8);
+        Ui.TableColumnNumber("USED"u8, BytesColumnWidth);
+        Ui.TableColumnNumber("LIMIT"u8, BytesColumnWidth);
+        Ui.TableColumnNumber("PEAK"u8, BytesColumnWidth);
+        Ui.TableColumnNumber("OVER"u8, NumberColumnWidth);
         for (var i = 0; i < budgets.Length; i++)
         {
             var budget = budgets[i];
-            _label.Clear();
-            _ = _label.AppendFormat("{0}  "u8, budget.Name);
-            AppendBytes(budget.Allocated);
-            _ = _label.Append(" of "u8);
-            AppendBytes(budget.Limit);
-            _ = _label.Append(", peak "u8);
-            AppendBytes(budget.Peak);
+            Ui.TableRow();
+            Ui.TableCell("{0}"u8, budget.Name);
+            ShowBytes(budget.Allocated);
+            ShowBytes(budget.Limit);
+            ShowBytes(budget.Peak);
             if (budget.OverCount > 0)
             {
-                _ = _label.AppendFormat(", over {0} times"u8, budget.OverCount);
+                Ui.TableCell("{0}"u8, budget.OverCount);
             }
-
-            Ui.Text(_label.AsUtf8());
+            else
+            {
+                Ui.TableCell(default);
+            }
         }
+
+        Ui.EndTable();
     }
 
     private static void ShowAllocators()
     {
         var allocators = _allocators.AsSpan<MemoryAllocatorStatistics>();
         var count = Memory.GetStatistics(allocators);
+        Ui.BeginTable();
+        Ui.TableColumn("ALLOCATOR"u8);
+        Ui.TableColumnNumber("USED"u8, BytesColumnWidth);
+        Ui.TableColumnNumber("PEAK"u8, BytesColumnWidth);
+        Ui.TableColumnNumber("BLOCKS"u8, NumberColumnWidth);
         for (var i = 0; i < count; i++)
         {
             ref readonly var allocator = ref allocators[i];
-            _label.Clear();
-            _ = _label.AppendFormat("{0}  "u8, allocator.Name);
-            AppendBytes(allocator.AllocatedBytes);
-            _ = _label.Append(", peak "u8);
-            AppendBytes(allocator.PeakBytes);
-            _ = _label.AppendFormat(", {0} live"u8, allocator.LiveCount);
-            Ui.Text(_label.AsUtf8());
+            Ui.TableRow();
+            Ui.TableCell("{0}"u8, allocator.Name);
+            ShowBytes(allocator.AllocatedBytes);
+            ShowBytes(allocator.PeakBytes);
+            Ui.TableCell("{0}"u8, allocator.LiveCount);
         }
 
+        Ui.EndTable();
         var hidden = Memory.AllocatorCount - count;
         if (hidden > 0)
         {
             Ui.Text("and {0} more"u8, hidden);
         }
+    }
+
+    private static void ShowBytes(long bytes)
+    {
+        _label.Clear();
+        AppendBytes(bytes);
+        Ui.TableCell(_label.AsUtf8());
     }
 
     private static void AppendBytes(long bytes)
