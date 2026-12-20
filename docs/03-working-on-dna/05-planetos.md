@@ -4,13 +4,13 @@ planetOS is the game in `src/cs/games/PlanetOS`: a miniature planet whose air, c
 
 T shows the temperature, C hides the clouds, W shows the wind, and G hides the animals.
 
-## Performance goals
+## Performance budgets
 
 planetOS holds 60 frames a second at its fastest speed: 256 times real time, which the [in-game editor](../02-making-a-game/13-in-game-editor.md)'s Time section goes up to. A frame then has 17 or 18 of the planet's steps, and at most one of its days.
 
-Each goal is the longest that a block of planetOS's code may take in one frame. Together they take 15 milliseconds of a frame's 16.7:
+Each budget is the longest that a block of planetOS's code may take in one frame. Together they take 15 milliseconds of a frame's 16.7:
 
-| Block | Goal, in milliseconds | What it is |
+| Block | Budget, in milliseconds | What it is |
 |---|---|---|
 | `Steps` | 12 | All of a frame's steps |
 | `Air, climate and plants` | 9 | The wait for 18 steps of the 24,576 cells: 0.5 milliseconds a step |
@@ -28,15 +28,15 @@ Each goal is the longest that a block of planetOS's code may take in one frame. 
 - `Steps` has the two blocks under it, which take all of it.
 - `Planet` is the planet's [world](../02-making-a-game/12-entities.md), and the six after it are its systems, which take all of it.
 
-The cells' [jobs](../02-making-a-game/11-jobs.md) have goals too, for how much of the threads' time their batches may take in a frame. On 8 threads, the 9 milliseconds of the cells' steps are 72 milliseconds of the threads' time, and the three jobs get 69 of them:
+The cells' [jobs](../02-making-a-game/11-jobs.md) have budgets too, for how much of the threads' time their batches may take in a frame. On 8 threads, the 9 milliseconds of the cells' steps are 72 milliseconds of the threads' time, and the three jobs get 69 of them:
 
-| Job | Goal, in milliseconds |
+| Job | Budget, in milliseconds |
 |---|---|
 | `AirStep` | 40 |
 | `ClimateCellsStep` | 25 |
 | `PlantsStep` | 4 |
 
-`Goals.cs` gives them to the [profiler](../02-making-a-game/15-profiler.md#goals) before the first frame, in a game built with it.
+`Budgets.cs` gives them to the [profiler](../02-making-a-game/15-profiler.md#budgets) before the first frame, in a game built with it.
 
 ## Measuring it
 
@@ -55,15 +55,15 @@ Then:
 3. In Performance, press Record.
 4. Leave it for 30 of the planet's years, which is 25,300 frames, or 7 minutes at 60 frames a second.
 
-The `over` column then says in how many frames each block and job took longer than its goal, out of the frames counted beside the Record button.
+The `over` column then says in how many frames each block and job took longer than its budget, out of the frames counted beside the Record button.
 
 ## What it measured
 
-These times are from before the day's measuring and wind were systems, with the goals of that time. `Measure` is today's `Measuring`, and `Blowing` wasn't timed.
+These times are from before the day's measuring and wind were systems, with the budgets of that time. `Measure` is today's `Measuring`, and `Blowing` wasn't timed.
 
 With Zero C#, on a MacBook Air with an Apple M4, without a window, timed as [TEST-7 and TEST-9](02-handbook.md#testing) say, in 25,469 frames, which is 30 of the planet's years. The times are in milliseconds:
 
-| Block or job | Goal | The slowest of 240 frames, usually | Frames over the goal |
+| Block or job | Budget | The slowest of 240 frames, usually | Frames over the budget |
 |---|---|---|---|
 | `Steps` | 12 | 6.5 | 3 |
 | `Air, climate and plants` | 9 | 5.8 | 11 |
@@ -79,7 +79,7 @@ With Zero C#, on a MacBook Air with an Apple M4, without a window, timed as [TES
 | `ClimateCellsStep` | 25 | 16.3 | 1 |
 | `PlantsStep` | 4 | 1.8 | 0 |
 
-A frame took 5.5 milliseconds on average, and the slowest took 19. Other programs and a warm Mac make the cells' steps go over their goals. `Eating` and `Measure`, which wait for a job, go over too.
+A frame took 5.5 milliseconds on average, and the slowest took 19. Other programs and a warm Mac make the cells' steps go over their budgets. `Eating` and `Measure`, which wait for a job, go over too.
 
 ## Workers and cores
 
