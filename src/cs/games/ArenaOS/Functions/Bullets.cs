@@ -1,0 +1,39 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Games.ArenaOS;
+
+internal static class Bullets
+{
+    public const int Width = 14;
+    public const int Height = 4;
+    public const float UnitsPerSecond = 1100;
+    public const int MostInAStorm = 10_000;
+
+    public static EntityQuery Query(World world)
+    {
+        return world.Query<Transform2D, Velocity>().With<Bullet>();
+    }
+
+    public static void Create(
+        World world,
+        GpuTexture picture,
+        Vector2 position,
+        Vector2 direction,
+        float unitsPerSecond)
+    {
+        var transform = new Transform2D
+        {
+            Matrix = new Matrix3x2(
+                direction.X,
+                direction.Y,
+                -direction.Y,
+                direction.X,
+                position.X,
+                position.Y),
+            Depth = Depths.Bullets
+        };
+        var velocity = new Velocity { UnitsPerSecond = direction * unitsPerSecond };
+        _ = world.CreateEntity().Set(transform).Set(Sprite.Create(picture)).Set(velocity).Add<Bullet>();
+    }
+}

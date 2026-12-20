@@ -10,6 +10,7 @@
     <Project Path="examples/Triangle/Examples.Triangle.csproj" />
   </Folder>
   <Folder Name="/games/">
+    <Project Path="games/ArenaOS/Games.ArenaOS.csproj" />
     <Project Path="games/PlanetOS/Games.PlanetOS.csproj" />
   </Folder>
   <Folder Name="/production/" />
