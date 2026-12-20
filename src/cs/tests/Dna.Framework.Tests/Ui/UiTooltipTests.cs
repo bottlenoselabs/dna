@@ -90,6 +90,21 @@ public sealed class UiTooltipTests : IDisposable
     }
 
     [Fact]
+    public void ADisabledIconOnlyButtonStillShowsItsTooltip()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        ShowDisabledButton(OneFrame);
+        ShowDisabledButton(OneFrame);
+        Move(OnTheButton);
+        ShowDisabledButton(OneFrame);
+
+        ShowDisabledButton(TimeSpan.FromSeconds(Rest));
+
+        Assert.True(IsTooltipAt(DrawAndRead(), ButtonMiddle, Top));
+    }
+
+    [Fact]
     public void ATooltipGoesAwayWhenTheMouseLeavesAndWaitsAgainWhenItComesBack()
     {
         TestGpu.SkipUnlessItDraws();
@@ -625,6 +640,17 @@ public sealed class UiTooltipTests : IDisposable
         BeginFrame(elapsedTime);
         Assert.True(Ui.BeginWindow("Test"u8, windowOptions));
         _ = Ui.Button("Step Forward"u8, UiIcon.Step);
+        Ui.EndWindow();
+    }
+
+    private static void ShowDisabledButton(TimeSpan elapsedTime)
+    {
+        BeginFrame(elapsedTime);
+        Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
+        _ = Ui.Button(
+            "Step Forward"u8,
+            UiIcon.Step,
+            new UiButtonOptions { IsDisabled = true });
         Ui.EndWindow();
     }
 

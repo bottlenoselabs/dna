@@ -10,15 +10,15 @@ public static partial class Ui
 
     public static bool Button(ReadOnlySpan<byte> label)
     {
-        return Button(label, UiButtonKind.Default);
+        return Button(label, default);
     }
 
-    public static bool Button(ReadOnlySpan<byte> label, UiButtonKind kind)
+    public static bool Button(ReadOnlySpan<byte> label, in UiButtonOptions options)
     {
         return ShowButton(
             label,
             UiIcon.None,
-            kind,
+            options,
             false,
             false);
     }
@@ -28,33 +28,33 @@ public static partial class Ui
         return Button(
             name,
             icon,
-            UiButtonKind.Default);
+            default);
     }
 
     public static bool Button(
         ReadOnlySpan<byte> name,
         UiIcon icon,
-        UiButtonKind kind)
+        in UiButtonOptions options)
     {
         return ShowButton(
             name,
             icon,
-            kind,
+            options,
             false,
             false);
     }
 
     public static bool WideButton(ReadOnlySpan<byte> label)
     {
-        return WideButton(label, UiButtonKind.Default);
+        return WideButton(label, default);
     }
 
-    public static bool WideButton(ReadOnlySpan<byte> label, UiButtonKind kind)
+    public static bool WideButton(ReadOnlySpan<byte> label, in UiButtonOptions options)
     {
         return ShowButton(
             label,
             UiIcon.None,
-            kind,
+            options,
             false,
             true);
     }
@@ -64,7 +64,20 @@ public static partial class Ui
         return ToggleButton(
             label,
             ref isOn,
-            UiIcon.None);
+            UiIcon.None,
+            default);
+    }
+
+    public static bool ToggleButton(
+        ReadOnlySpan<byte> label,
+        ref bool isOn,
+        in UiButtonOptions options)
+    {
+        return ToggleButton(
+            label,
+            ref isOn,
+            UiIcon.None,
+            options);
     }
 
     public static bool ToggleButton(
@@ -72,10 +85,23 @@ public static partial class Ui
         ref bool isOn,
         UiIcon icon)
     {
+        return ToggleButton(
+            name,
+            ref isOn,
+            icon,
+            default);
+    }
+
+    public static bool ToggleButton(
+        ReadOnlySpan<byte> name,
+        ref bool isOn,
+        UiIcon icon,
+        in UiButtonOptions options)
+    {
         var isChanged = ShowButton(
             name,
             icon,
-            UiButtonKind.Default,
+            options,
             isOn,
             false);
         if (isChanged)
@@ -89,7 +115,7 @@ public static partial class Ui
     private static bool ShowButton(
         ReadOnlySpan<byte> label,
         UiIcon icon,
-        UiButtonKind kind,
+        in UiButtonOptions options,
         bool isOn,
         bool isWide)
     {
@@ -107,14 +133,34 @@ public static partial class Ui
         }
 
         var id = GetId(label);
-        var isClicked = Press(
-            id,
-            item,
-            out var isHovered,
-            out var isHeld);
-        var isKeyPressed = Focus(id, item, out var isFocused);
-        var fill = GetButtonFill(kind, isOn, isHovered || isHeld);
+        var isClicked = false;
+        var isKeyPressed = false;
+        var isHeld = false;
+        var isFocused = false;
+        bool isHovered;
+        if (options.IsDisabled)
+        {
+            isHovered = IsHovered(item) && State.HeldId == 0;
+        }
+        else
+        {
+            isClicked = Press(
+                id,
+                item,
+                out isHovered,
+                out isHeld);
+            isKeyPressed = Focus(id, item, out isFocused);
+        }
+
+        var kind = options.IsDisabled && options.Kind == UiButtonKind.Primary ? UiButtonKind.Default : options.Kind;
+        var isLit = !options.IsDisabled && (isHovered || isHeld);
+        var fill = GetButtonFill(kind, isOn, isLit);
         var content = GetButtonContent(kind, isOn);
+        if (options.IsDisabled)
+        {
+            content = isOn ? UiColors.BorderStrong : UiColors.TextMuted;
+        }
+
         AddBorderedRectangle(
             item,
             UiSizes.RadiusMedium,

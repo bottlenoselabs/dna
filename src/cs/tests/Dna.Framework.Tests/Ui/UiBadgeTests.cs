@@ -65,7 +65,7 @@ public sealed class UiBadgeTests : IDisposable
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
-        _ = Ui.Button("Go"u8, UiButtonKind.Primary);
+        _ = Ui.Button("Go"u8, new UiButtonOptions { Kind = UiButtonKind.Primary });
         Ui.Badge(1, UiBadgeStatus.Success);
         Ui.EndWindow();
 
