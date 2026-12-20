@@ -63,6 +63,7 @@ public static partial class Profiler
 
     internal static void AddJob(
         in StringName name,
+        TimeSpan budget,
         long ticks,
         int batchCount)
     {
@@ -73,7 +74,7 @@ public static partial class Profiler
 
         ref var state = ref State;
         state.JobsLock.Enter();
-        var index = FindOrAddJobNode(ref state, name);
+        var index = FindOrAddJobNode(ref state, name, budget);
         ref var node = ref state.JobNodes[index];
         node.CountInFrame++;
         node.BatchCountInFrame += batchCount;
@@ -97,10 +98,6 @@ public static partial class Profiler
         ref var otherJobs = ref state.JobNodes[OtherJobsNode];
         otherJobs = default;
         otherJobs.Name = "Other jobs"u8;
-        otherJobs.BudgetTicks = GetBudgetTicks(
-            ref state.JobBudgets,
-            state.JobBudgetCount,
-            otherJobs.Name);
         state.JobNodeCount = 1;
         state.JobCount = 0;
         state.IsFullOfJobs = false;
@@ -109,7 +106,10 @@ public static partial class Profiler
         state.ListedWorkerCount = 0;
     }
 
-    private static int FindOrAddJobNode(ref ProfilerState state, in StringName name)
+    private static int FindOrAddJobNode(
+        ref ProfilerState state,
+        in StringName name,
+        TimeSpan budget)
     {
         if (name.IsEmpty)
         {
@@ -134,10 +134,7 @@ public static partial class Profiler
         ref var node = ref state.JobNodes[added];
         node = default;
         node.Name = name;
-        node.BudgetTicks = GetBudgetTicks(
-            ref state.JobBudgets,
-            state.JobBudgetCount,
-            name);
+        node.BudgetTicks = GetTicks(budget);
         return added;
     }
 

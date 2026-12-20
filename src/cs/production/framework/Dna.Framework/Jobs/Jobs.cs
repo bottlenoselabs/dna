@@ -187,7 +187,7 @@ public static class Jobs
     {
         unsafe
         {
-            return Add(job, JobTypeName<TJob>.Value, &RunJob<TJob>, null, 0, 1, 1, after, out _);
+            return Add(job, JobTypeName<TJob>.Value, TJob.Budget, &RunJob<TJob>, null, 0, 1, 1, after, out _);
         }
     }
 
@@ -198,7 +198,7 @@ public static class Jobs
         Job after = default)
         where TJob : unmanaged, IJobBatch
     {
-        return ScheduleBatches(job, JobTypeName<TJob>.Value, itemCount, batchSize, after);
+        return ScheduleBatches(job, JobTypeName<TJob>.Value, TJob.Budget, itemCount, batchSize, after);
     }
 
     public static JobResult<TResult> ScheduleBatches<TJob, TResult>(
@@ -217,7 +217,7 @@ public static class Jobs
 
         unsafe
         {
-            var added = Add(job, JobTypeName<TJob>.Value, &RunBatchWithResult<TJob, TResult>, &MergeBatchResults<TJob, TResult>, sizeof(TResult), itemCount, batchSize, after, out var record);
+            var added = Add(job, JobTypeName<TJob>.Value, TJob.Budget, &RunBatchWithResult<TJob, TResult>, &MergeBatchResults<TJob, TResult>, sizeof(TResult), itemCount, batchSize, after, out var record);
             if (record == 0)
             {
                 return default;
@@ -278,6 +278,7 @@ public static class Jobs
     internal static Job ScheduleBatches<TJob>(
         in TJob job,
         in StringName name,
+        TimeSpan budget,
         int itemCount,
         int batchSize,
         Job after)
@@ -291,7 +292,7 @@ public static class Jobs
 
         unsafe
         {
-            return Add(job, name, &RunBatch<TJob>, null, 0, itemCount, batchSize, after, out _);
+            return Add(job, name, budget, &RunBatch<TJob>, null, 0, itemCount, batchSize, after, out _);
         }
     }
 
@@ -375,6 +376,7 @@ public static class Jobs
     private static Job Add<TJob>(
         in TJob job,
         in StringName name,
+        TimeSpan budget,
         delegate*<nint, nint, int, int, int, void> function,
         delegate*<nint, nint, int, void> complete,
         int resultSize,
@@ -435,6 +437,7 @@ public static class Jobs
         slot.Function = function;
         slot.Complete = complete;
         slot.Name = name;
+        slot.Budget = budget;
         slot.Ticks = 0;
         unsafe
         {
@@ -520,7 +523,7 @@ public static class Jobs
 
             if (isTimed)
             {
-                Profiler.AddJob(slot.Name, Volatile.Read(ref slot.Ticks), slot.BatchCount);
+                Profiler.AddJob(slot.Name, slot.Budget, Volatile.Read(ref slot.Ticks), slot.BatchCount);
             }
 
             Finish(index);

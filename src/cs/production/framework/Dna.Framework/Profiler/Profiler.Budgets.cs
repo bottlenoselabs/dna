@@ -42,46 +42,6 @@ public static partial class Profiler
         }
     }
 
-    public static void SetJobBudget(ReadOnlySpan<byte> name, TimeSpan budget)
-    {
-        if (!IsEnabled)
-        {
-            return;
-        }
-
-        ref var state = ref State;
-        StringName budgetName = name;
-        var ticks = GetTicks(budget);
-        state.JobsLock.Enter();
-        var isKept = KeepBudget(
-            ref state.JobBudgets,
-            ref state.JobBudgetCount,
-            budgetName,
-            ticks);
-        if (isKept)
-        {
-            SetBudgetOfJobNodes(ref state, budgetName, ticks);
-        }
-
-        state.JobsLock.Exit();
-    }
-
-    private static void SetBudgetOfJobNodes(
-        ref ProfilerState state,
-        in StringName name,
-        long ticks)
-    {
-        for (var i = 0; i < state.JobNodeCount; i++)
-        {
-            ref var node = ref state.JobNodes[i];
-            if (node.Name == name)
-            {
-                node.BudgetTicks = ticks;
-                node.OverBudgetFrameCount = 0;
-            }
-        }
-    }
-
     private static long GetTicks(TimeSpan budget)
     {
         var seconds = budget.Ticks / (double)TimeSpan.TicksPerSecond;

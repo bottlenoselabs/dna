@@ -6,6 +6,8 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public interface IJobBatch
 {
+    static virtual TimeSpan Budget => default;
+
     void Execute(
         int start,
         int end);

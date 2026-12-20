@@ -31,13 +31,11 @@ public sealed class ProfilerBudgetsTests : IDisposable
         foreach (var name in new[] { "Frame", "Step", "Air" })
         {
             Profiler.SetBudget(Encoding.UTF8.GetBytes(name), TimeSpan.Zero);
-            Profiler.SetJobBudget(Encoding.UTF8.GetBytes(name), TimeSpan.Zero);
         }
 
         for (var number = 0; number <= Profiler.MaximumBudgetCount; number++)
         {
             Profiler.SetBudget(GetNumberedName(number), TimeSpan.Zero);
-            Profiler.SetJobBudget(GetNumberedName(number), TimeSpan.Zero);
         }
 
         LogMessages.Release();
@@ -124,12 +122,11 @@ public sealed class ProfilerBudgetsTests : IDisposable
     [Fact]
     public void AJobIsListedWithItsBudgetAndTheFramesItsBatchesTookLongerIn()
     {
-        Profiler.SetJobBudget("Air"u8, Budget);
         Start();
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
-            Profiler.AddJob("Air"u8, frame < SlowFrameCount ? TicksOverBudget : TicksUnderBudget, 1);
-            Profiler.AddJob("Step"u8, TicksOverBudget, 1);
+            Profiler.AddJob("Air"u8, Budget, frame < SlowFrameCount ? TicksOverBudget : TicksUnderBudget, 1);
+            Profiler.AddJob("Step"u8, default, TicksOverBudget, 1);
             Profiler.MarkFrame();
         }
 
@@ -140,15 +137,14 @@ public sealed class ProfilerBudgetsTests : IDisposable
     [Fact]
     public void AJobsBudgetAddsUpItsRunsInAFrame()
     {
-        Profiler.SetJobBudget("Air"u8, Budget);
         Start();
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
-            Profiler.AddJob("Air"u8, TicksUnderBudget, 1);
-            Profiler.AddJob("Air"u8, TicksUnderBudget, 1);
+            Profiler.AddJob("Air"u8, Budget, TicksUnderBudget, 1);
+            Profiler.AddJob("Air"u8, Budget, TicksUnderBudget, 1);
             if (frame < SlowFrameCount)
             {
-                Profiler.AddJob("Air"u8, TicksUnderBudget, 1);
+                Profiler.AddJob("Air"u8, Budget, TicksUnderBudget, 1);
             }
 
             Profiler.MarkFrame();
@@ -166,7 +162,7 @@ public sealed class ProfilerBudgetsTests : IDisposable
         {
             Profiler.Begin("Air"u8);
             Profiler.End();
-            Profiler.AddJob("Air"u8, TicksOverBudget, 1);
+            Profiler.AddJob("Air"u8, default, TicksOverBudget, 1);
             Profiler.MarkFrame();
         }
 
@@ -178,14 +174,13 @@ public sealed class ProfilerBudgetsTests : IDisposable
     public void StartingAgainKeepsTheBudgetsAndForgetsTheFramesOverThem()
     {
         Profiler.SetBudget("Step"u8, Budget);
-        Profiler.SetJobBudget("Air"u8, Budget);
         Start();
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
             Profiler.Begin("Step"u8);
             Spin();
             Profiler.End();
-            Profiler.AddJob("Air"u8, TicksOverBudget, 1);
+            Profiler.AddJob("Air"u8, Budget, TicksOverBudget, 1);
             Profiler.MarkFrame();
         }
 
@@ -199,7 +194,7 @@ public sealed class ProfilerBudgetsTests : IDisposable
         {
             Profiler.Begin("Step"u8);
             Profiler.End();
-            Profiler.AddJob("Air"u8, TicksUnderBudget, 1);
+            Profiler.AddJob("Air"u8, Budget, TicksUnderBudget, 1);
             Profiler.MarkFrame();
         }
 
@@ -214,29 +209,24 @@ public sealed class ProfilerBudgetsTests : IDisposable
     public void ABudgetOfNoTimeTakesTheBudgetAwayWithTheFramesOverIt()
     {
         Profiler.SetBudget("Step"u8, Budget);
-        Profiler.SetJobBudget("Air"u8, Budget);
         Start();
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
             Profiler.Begin("Step"u8);
             Spin();
             Profiler.End();
-            Profiler.AddJob("Air"u8, TicksOverBudget, 1);
             Profiler.MarkFrame();
         }
 
         Profiler.SetBudget("Step"u8, TimeSpan.Zero);
-        Profiler.SetJobBudget("Air"u8, TimeSpan.Zero);
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
             Profiler.Begin("Step"u8);
             Profiler.End();
-            Profiler.AddJob("Air"u8, TicksOverBudget, 1);
             Profiler.MarkFrame();
         }
 
         Assert.Equal(["Frame", "  Step"], ListBlocks());
-        Assert.Equal(["Air"], ListJobs());
     }
 
     [Fact]
@@ -245,33 +235,25 @@ public sealed class ProfilerBudgetsTests : IDisposable
         for (var number = 0; number < Profiler.MaximumBudgetCount; number++)
         {
             Profiler.SetBudget(GetNumberedName(number), Budget);
-            Profiler.SetJobBudget(GetNumberedName(number), Budget);
         }
 
         var messageCountWhenFull = LogMessages.Messages.Count;
         Profiler.SetBudget("Step"u8, Budget);
-        Profiler.SetJobBudget("Air"u8, Budget);
         var messagesPastRoom = LogMessages.Messages.ToArray();
         Profiler.SetBudget(GetNumberedName(0), TimeSpan.Zero);
-        Profiler.SetJobBudget(GetNumberedName(0), TimeSpan.Zero);
         Profiler.SetBudget("Step"u8, Budget);
-        Profiler.SetJobBudget("Air"u8, Budget);
         Start();
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
             Profiler.Begin("Step"u8);
             Profiler.End();
-            Profiler.AddJob("Air"u8, TicksUnderBudget, 1);
             Profiler.MarkFrame();
         }
 
         Assert.Equal(0, messageCountWhenFull);
-        Assert.Equal(2, messagesPastRoom.Length);
-        Assert.Contains("64 budgets, so 'Step' has none", messagesPastRoom[0], StringComparison.Ordinal);
-        Assert.Contains("64 budgets, so 'Air' has none", messagesPastRoom[1], StringComparison.Ordinal);
-        Assert.Equal(2, LogMessages.Messages.Count);
+        Assert.Contains("64 budgets, so 'Step' has none", Assert.Single(messagesPastRoom), StringComparison.Ordinal);
+        _ = Assert.Single(LogMessages.Messages);
         Assert.Equal(["Frame", "  Step budget 0.001"], ListBlocks());
-        Assert.Equal(["Air budget 0.001"], ListJobs());
     }
 
     [Fact]
@@ -282,12 +264,11 @@ public sealed class ProfilerBudgetsTests : IDisposable
 
         var before = GC.GetAllocatedBytesForCurrentThread();
         Profiler.SetBudget("Step"u8, Budget);
-        Profiler.SetJobBudget("Air"u8, Budget);
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
             Profiler.Begin("Step"u8);
             Profiler.End();
-            Profiler.AddJob("Air"u8, TicksOverBudget, 1);
+            Profiler.AddJob("Air"u8, Budget, TicksOverBudget, 1);
             Profiler.MarkFrame();
         }
 

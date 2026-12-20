@@ -25,7 +25,6 @@ internal struct ProfilerState
     public int JobNodeCount;
     public int JobCount;
     public int BudgetCount;
-    public int JobBudgetCount;
     public MemoryLock JobsLock;
     public ProfilerOpenBlocks Open;
     public ProfilerNodes Nodes;
@@ -36,5 +35,4 @@ internal struct ProfilerState
     public ProfilerWorkerNodes WorkerNodes;
     public ProfilerWorkers Workers;
     public ProfilerBudgets Budgets;
-    public ProfilerBudgets JobBudgets;
 }
