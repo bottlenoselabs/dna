@@ -364,6 +364,74 @@ public sealed class UiFormTests : IDisposable
     }
 
     [Fact]
+    public void ALabelThatIsWiderThanItsColumnEndsWithAnEllipsisAfterTheLettersThatFit()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        var label = "Größe über alles hinaus"u8;
+        var ellipsisWidth = Ui.MeasureText("…"u8).X;
+        var startLength = 0;
+        for (var length = 1; length < label.Length; length++)
+        {
+            var isWhole = (label[length] & 0xC0) != 0x80;
+            if (isWhole && Ui.MeasureText(label[..length]).X + ellipsisWidth <= LabelWidth)
+            {
+                startLength = length;
+            }
+        }
+
+        ShowField(label, ""u8);
+        ShowField(label, ""u8);
+        var field = DrawAndRead();
+
+        ShowWhatACutLabelDraws(label[..startLength]);
+        var expected = DrawAndRead();
+
+        Assert.InRange(startLength, 6, label.Length - 6);
+        Assert.True(FindBrightestRed(field, ContentLeft, ContentLeft + LabelWidth) > PanelRed);
+        Assert.Equal(expected, field);
+    }
+
+    [Fact]
+    public void ALabelsLetterThatIsOnePixelTooWideForWhatIsLeftOfItsColumnIsLeftOut()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        var label = "Game time"u8;
+        var start = label[..3];
+        var startWithTheNextLetter = label[..4];
+        var widthWithTheNextLetter = Ui.MeasureText(startWithTheNextLetter).X + Ui.MeasureText("…"u8).X;
+        var options = new UiFormOptions { LabelWidth = widthWithTheNextLetter - 1 };
+        ShowFieldWithOptions(label, options);
+        ShowFieldWithOptions(label, options);
+        var field = DrawAndRead();
+
+        ShowWhatACutLabelDraws(start);
+        var expected = DrawAndRead();
+
+        Assert.True(Ui.MeasureText(startWithTheNextLetter).X - Ui.MeasureText(start).X >= 2);
+        Assert.Equal(expected, field);
+    }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(0.5f, false)]
+    public void ALabelThatIsAsWideAsItsColumnIsWhole(float narrowerBy, bool isWhole)
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        var options = new UiFormOptions { LabelWidth = Ui.MeasureText("Game time"u8).X - narrowerBy };
+        ShowFieldWithOptions("Game time"u8, options);
+        ShowFieldWithOptions("Game time"u8, options);
+        var field = DrawAndRead();
+
+        ShowWhatAWholeLabelDraws("Game time"u8);
+        var whole = DrawAndRead();
+
+        Assert.Equal(isWhole, whole.AsSpan().SequenceEqual(field));
+    }
+
+    [Fact]
     public void AFocusedDropdownsOutlineIsAroundItsButtonInAForm()
     {
         TestGpu.SkipUnlessItDraws();
@@ -627,6 +695,34 @@ public sealed class UiFormTests : IDisposable
         Ui.BeginForm();
         Ui.Field(label, value);
         Ui.EndForm();
+        Ui.EndWindow();
+    }
+
+    private static void ShowFieldWithOptions(ReadOnlySpan<byte> label, in UiFormOptions options)
+    {
+        UiTestFrame.Begin(Size, Size, 1);
+        Assert.True(Ui.BeginWindow("Test"u8, WideWindowOptions));
+        Ui.BeginForm(options);
+        Ui.Field(label, ""u8);
+        Ui.EndForm();
+        Ui.EndWindow();
+    }
+
+    private static void ShowWhatACutLabelDraws(ReadOnlySpan<byte> start)
+    {
+        UiTestFrame.Begin(Size, Size, 1);
+        Assert.True(Ui.BeginWindow("Test"u8, WideWindowOptions));
+        var position = new Vector2(ContentLeft, FirstRowTop + RowTextTop);
+        Ui.AddText(position, start, UiColors.TextMuted);
+        Ui.AddText(position + new Vector2(Ui.MeasureText(start).X, 0), "…"u8, UiColors.TextMuted);
+        Ui.EndWindow();
+    }
+
+    private static void ShowWhatAWholeLabelDraws(ReadOnlySpan<byte> label)
+    {
+        UiTestFrame.Begin(Size, Size, 1);
+        Assert.True(Ui.BeginWindow("Test"u8, WideWindowOptions));
+        Ui.AddText(new Vector2(ContentLeft, FirstRowTop + RowTextTop), label, UiColors.TextMuted);
         Ui.EndWindow();
     }
 
