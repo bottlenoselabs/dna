@@ -4,9 +4,9 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [InlineArray(Length)]
-internal struct ProfilerGoals
+internal struct ProfilerBudgets
 {
-    public const int Length = Profiler.MaximumGoalCount;
+    public const int Length = Profiler.MaximumBudgetCount;
 
-    private ProfilerGoal _element;
+    private ProfilerBudget _element;
 }

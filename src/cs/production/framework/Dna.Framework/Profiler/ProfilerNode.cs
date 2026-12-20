@@ -15,7 +15,7 @@ internal struct ProfilerNode
     public long Count;
     public long Ticks;
     public long LastFrame;
-    public long GoalTicks;
-    public long OverGoalFrameCount;
+    public long BudgetTicks;
+    public long OverBudgetFrameCount;
     public ProfilerSlowestTicks SlowestTicks;
 }

@@ -17,7 +17,7 @@ internal struct PlanetOSGame : IGame
         }
 
         var editor = editorResult.Value;
-        Goals.Set();
+        Budgets.Set();
         var planet = Planet.Create(Seed);
         var world = planet.World;
         var pictureResult = Picture.Create(world);

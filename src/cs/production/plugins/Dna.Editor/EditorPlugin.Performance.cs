@@ -125,7 +125,7 @@ public partial struct EditorPlugin
         Ui.TableColumnNumber("SELF"u8, NumberColumnWidth);
         Ui.TableColumnNumber("TIMES"u8, NumberColumnWidth);
         Ui.TableColumnNumber("SLOWEST"u8, NumberColumnWidth);
-        Ui.TableColumnNumber("GOAL"u8, NumberColumnWidth);
+        Ui.TableColumnNumber("BUDGET"u8, NumberColumnWidth);
         Ui.TableColumnNumber("OVER"u8, NumberColumnWidth);
         for (var i = 0; i < blocks.Length; i++)
         {
@@ -143,7 +143,7 @@ public partial struct EditorPlugin
             ShowNumber(block.SelfSecondsPerFrame * MillisecondsPerSecond);
             ShowNumber(block.CountPerFrame);
             ShowNumber(block.SlowestSeconds * MillisecondsPerSecond);
-            ShowGoal(block.GoalSeconds, block.OverGoalFrameCount);
+            ShowTimeBudget(block.BudgetSeconds, block.OverBudgetFrameCount);
         }
 
         Ui.EndTable();
@@ -163,7 +163,7 @@ public partial struct EditorPlugin
         Ui.TableColumnNumber("BATCHES"u8, NumberColumnWidth);
         Ui.TableColumnNumber("TIMES"u8, NumberColumnWidth);
         Ui.TableColumnNumber("SLOWEST"u8, NumberColumnWidth);
-        Ui.TableColumnNumber("GOAL"u8, NumberColumnWidth);
+        Ui.TableColumnNumber("BUDGET"u8, NumberColumnWidth);
         Ui.TableColumnNumber("OVER"u8, NumberColumnWidth);
         for (var i = 0; i < jobs.Length; i++)
         {
@@ -174,7 +174,7 @@ public partial struct EditorPlugin
             ShowNumber(job.BatchCountPerFrame);
             ShowNumber(job.CountPerFrame);
             ShowNumber(job.SlowestSeconds * MillisecondsPerSecond);
-            ShowGoal(job.GoalSeconds, job.OverGoalFrameCount);
+            ShowTimeBudget(job.BudgetSeconds, job.OverBudgetFrameCount);
         }
 
         Ui.EndTable();
@@ -212,20 +212,20 @@ public partial struct EditorPlugin
         Ui.EndTable();
     }
 
-    private static void ShowGoal(float goalSeconds, long overGoalFrameCount)
+    private static void ShowTimeBudget(float budgetSeconds, long overBudgetFrameCount)
     {
-        if (goalSeconds > 0)
+        if (budgetSeconds > 0)
         {
-            ShowNumber(goalSeconds * MillisecondsPerSecond);
+            ShowNumber(budgetSeconds * MillisecondsPerSecond);
         }
         else
         {
             Ui.TableCell(default);
         }
 
-        if (overGoalFrameCount > 0)
+        if (overBudgetFrameCount > 0)
         {
-            Ui.TableCell("{0}"u8, overGoalFrameCount);
+            Ui.TableCell("{0}"u8, overBudgetFrameCount);
         }
         else
         {

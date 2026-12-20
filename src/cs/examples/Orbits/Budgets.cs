@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Examples.Orbits;
 
-internal static class Goals
+internal static class Budgets
 {
     public static void Set()
     {
@@ -12,8 +12,8 @@ internal static class Goals
             return;
         }
 
-        Profiler.SetGoal("WorldTransformUpdating"u8, TimeSpan.FromMilliseconds(0.5));
-        Profiler.SetGoal("Sprites"u8, TimeSpan.FromMilliseconds(1));
-        Profiler.SetGoal("Draw order"u8, TimeSpan.FromMilliseconds(0.3));
+        Profiler.SetBudget("WorldTransformUpdating"u8, TimeSpan.FromMilliseconds(0.5));
+        Profiler.SetBudget("Sprites"u8, TimeSpan.FromMilliseconds(1));
+        Profiler.SetBudget("Draw order"u8, TimeSpan.FromMilliseconds(0.3));
     }
 }

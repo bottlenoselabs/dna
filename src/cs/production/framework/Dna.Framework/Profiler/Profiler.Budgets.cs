@@ -7,11 +7,11 @@ namespace bottlenoselabs.Dna.Framework;
 
 public static partial class Profiler
 {
-    public const int MaximumGoalCount = 64;
+    public const int MaximumBudgetCount = 64;
 
     public static long TimedFrameCount => IsEnabled ? State.FrameNumber : 0;
 
-    public static void SetGoal(ReadOnlySpan<byte> name, TimeSpan goal)
+    public static void SetBudget(ReadOnlySpan<byte> name, TimeSpan budget)
     {
         if (!IsEnabled)
         {
@@ -19,12 +19,12 @@ public static partial class Profiler
         }
 
         ref var state = ref State;
-        StringName goalName = name;
-        var ticks = GetTicks(goal);
-        var isKept = KeepGoal(
-            ref state.Goals,
-            ref state.GoalCount,
-            goalName,
+        StringName budgetName = name;
+        var ticks = GetTicks(budget);
+        var isKept = KeepBudget(
+            ref state.Budgets,
+            ref state.BudgetCount,
+            budgetName,
             ticks);
         if (!isKept)
         {
@@ -34,15 +34,15 @@ public static partial class Profiler
         for (var i = 0; i < state.NodeCount; i++)
         {
             ref var node = ref state.Nodes[i];
-            if (node.Name == goalName)
+            if (node.Name == budgetName)
             {
-                node.GoalTicks = ticks;
-                node.OverGoalFrameCount = 0;
+                node.BudgetTicks = ticks;
+                node.OverBudgetFrameCount = 0;
             }
         }
     }
 
-    public static void SetJobGoal(ReadOnlySpan<byte> name, TimeSpan goal)
+    public static void SetJobBudget(ReadOnlySpan<byte> name, TimeSpan budget)
     {
         if (!IsEnabled)
         {
@@ -50,23 +50,23 @@ public static partial class Profiler
         }
 
         ref var state = ref State;
-        StringName goalName = name;
-        var ticks = GetTicks(goal);
+        StringName budgetName = name;
+        var ticks = GetTicks(budget);
         state.JobsLock.Enter();
-        var isKept = KeepGoal(
-            ref state.JobGoals,
-            ref state.JobGoalCount,
-            goalName,
+        var isKept = KeepBudget(
+            ref state.JobBudgets,
+            ref state.JobBudgetCount,
+            budgetName,
             ticks);
         if (isKept)
         {
-            SetGoalOfJobNodes(ref state, goalName, ticks);
+            SetBudgetOfJobNodes(ref state, budgetName, ticks);
         }
 
         state.JobsLock.Exit();
     }
 
-    private static void SetGoalOfJobNodes(
+    private static void SetBudgetOfJobNodes(
         ref ProfilerState state,
         in StringName name,
         long ticks)
@@ -76,27 +76,27 @@ public static partial class Profiler
             ref var node = ref state.JobNodes[i];
             if (node.Name == name)
             {
-                node.GoalTicks = ticks;
-                node.OverGoalFrameCount = 0;
+                node.BudgetTicks = ticks;
+                node.OverBudgetFrameCount = 0;
             }
         }
     }
 
-    private static long GetTicks(TimeSpan goal)
+    private static long GetTicks(TimeSpan budget)
     {
-        var seconds = goal.Ticks / (double)TimeSpan.TicksPerSecond;
+        var seconds = budget.Ticks / (double)TimeSpan.TicksPerSecond;
         return Math.Max((long)(seconds * Stopwatch.Frequency), 0);
     }
 
-    private static bool KeepGoal(
-        ref ProfilerGoals goals,
-        ref int goalCount,
+    private static bool KeepBudget(
+        ref ProfilerBudgets budgets,
+        ref int budgetCount,
         in StringName name,
         long ticks)
     {
-        for (var i = 0; i < goalCount; i++)
+        for (var i = 0; i < budgetCount; i++)
         {
-            ref var kept = ref goals[i];
+            ref var kept = ref budgets[i];
             if (kept.Name != name)
             {
                 continue;
@@ -104,8 +104,8 @@ public static partial class Profiler
 
             if (ticks == 0)
             {
-                goalCount--;
-                ref var last = ref goals[goalCount];
+                budgetCount--;
+                ref var last = ref budgets[budgetCount];
                 kept.Name = last.Name;
                 kept.Ticks = last.Ticks;
                 return true;
@@ -120,30 +120,30 @@ public static partial class Profiler
             return true;
         }
 
-        if (goalCount == MaximumGoalCount)
+        if (budgetCount == MaximumBudgetCount)
         {
-            Log.Warning("The profiler has no room for more than {0} goals, so '{1}' has none."u8, MaximumGoalCount, name);
+            Log.Warning("The profiler has no room for more than {0} budgets, so '{1}' has none."u8, MaximumBudgetCount, name);
             return false;
         }
 
-        ref var goal = ref goals[goalCount];
-        goal.Name = name;
-        goal.Ticks = ticks;
-        goalCount++;
+        ref var budget = ref budgets[budgetCount];
+        budget.Name = name;
+        budget.Ticks = ticks;
+        budgetCount++;
         return true;
     }
 
-    private static long GetGoalTicks(
-        ref ProfilerGoals goals,
-        int goalCount,
+    private static long GetBudgetTicks(
+        ref ProfilerBudgets budgets,
+        int budgetCount,
         in StringName name)
     {
-        for (var i = 0; i < goalCount; i++)
+        for (var i = 0; i < budgetCount; i++)
         {
-            ref var goal = ref goals[i];
-            if (goal.Name == name)
+            ref var budget = ref budgets[i];
+            if (budget.Name == name)
             {
-                return goal.Ticks;
+                return budget.Ticks;
             }
         }
 
