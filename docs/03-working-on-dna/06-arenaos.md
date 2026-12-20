@@ -4,7 +4,7 @@ arenaOS is the game in `src/cs/games/ArenaOS`: a 2D arena shooter. It's the game
 
 ## What it has today
 
-One character, in an arena whose walls are a map of tiles, and its bullets:
+One character, in an arena with walls and platforms, and its bullets:
 
 | The player | What happens |
 |---|---|
@@ -15,8 +15,8 @@ One character, in an arena whose walls are a map of tiles, and its bullets:
 | F1 | The [in-game editor](../02-making-a-game/13-in-game-editor.md) shows or hides |
 | Escape | The game ends |
 
-- **Its walls are a [tile map](../02-making-a-game/16-engine-2d.md#tile-maps),** in front of a backdrop that's another. The tiles are only drawn: the character and the bullets stop at a box, the singleton `Walls`.
-- **Its world is `Arena`.** `Running` moves the characters, `Shooting` aims them and makes their bullets, and `Flying` moves the bullets and ends those that reach a wall.
+- **Its walls and platforms are a [tile map](../02-making-a-game/16-engine-2d.md#tile-maps),** in front of a backdrop that's another. The tiles are only drawn: `Arena` has a list of blocks, and makes each block's tiles and its [collision box](../02-making-a-game/16-engine-2d.md#collision) from it.
+- **Its world is `Arena`.** `Running` moves the characters and stops them at the blocks, `Shooting` aims them and makes their bullets, and `Flying` moves the bullets and ends those that reach a block.
 - **It moves in steps of a sixtieth of a second,** with a [`GameClock`](../02-making-a-game/03-time.md).
 - **Its pictures are made in code,** in `Screen/Pictures.cs`.
 
@@ -26,7 +26,7 @@ arenaOS is made to hold 60 frames a second with 10,000 bullets at once. Each goa
 
 | Block | Goal, in milliseconds | What it is |
 |---|---|---|
-| `Flying` | 0.5 | 10,000 bullets move a step, and those that reach a wall end |
+| `Flying` | 0.5 | 10,000 bullets move a step, and those that reach a wall or a platform end |
 | `WorldTransformUpdating` | 0.5 | The engine places the 10,000 bullets in the world |
 | `Sprites` | 1 | The engine writes their sprites into the GPU's memory |
 | `Draw order` | 0.3 | The engine sorts them into the order they're drawn in |
@@ -63,10 +63,10 @@ With Zero C#, on a Mac with an Apple M4, without a window, started with `taskpol
 
 | Block | Goal | On average | The slowest of 240 frames | Frames over the goal |
 |---|---|---|---|---|
-| `Flying` | 0.5 | 0.02 | 0.02 to 0.23 | 0 |
-| `WorldTransformUpdating` | 0.5 | 0.01 | 0.01 to 0.03 | 0 |
-| `Sprites` | 1 | 0.04 | 0.05 to 0.26 | 0 |
-| `Draw order` | 0.3 | 0.08 to 0.09 | 0.10 to 0.74 | 0 to 4 |
+| `Flying` | 0.5 | 0.14 | 0.15 to 0.16 | 0 |
+| `WorldTransformUpdating` | 0.5 | 0.01 | 0.01 to 0.02 | 0 |
+| `Sprites` | 1 | 0.04 | 0.04 to 0.06 | 0 |
+| `Draw order` | 0.3 | 0.08 to 0.09 | 0.09 to 0.11 | 0 |
 | `Tile maps` | 0.2 | 0.0006 | 0.001 to 0.007 | 0 |
 
-A frame took 0.51 to 0.57 milliseconds on average. Other programs were busy in every run, and they make `Draw order` go over its goal. It isn't measured on a quiet Mac.
+A frame took 0.72 to 0.77 milliseconds on average. Other programs were busy in every run. It isn't measured on a quiet Mac.

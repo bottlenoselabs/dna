@@ -15,7 +15,7 @@ internal readonly struct Flying : ISystem
     public void Run(World world)
     {
         var stepSeconds = world.Get<StepTime>().Seconds;
-        var walls = world.Get<Walls>();
+        ref readonly var blocks = ref world.Get<CollisionBoxes>();
         foreach (var table in _bullets)
         {
             var transforms = table.GetSpan<Transform2D>();
@@ -24,12 +24,14 @@ internal readonly struct Flying : ISystem
             for (var row = 0; row < transforms.Length; row++)
             {
                 ref var matrix = ref transforms[row].Matrix;
-                var position = matrix.Translation + (velocities[row].UnitsPerSecond * stepSeconds);
-                matrix.Translation = position;
-                var isInside = position.X > walls.Minimum.X && position.X < walls.Maximum.X && position.Y > walls.Minimum.Y && position.Y < walls.Maximum.Y;
-                if (!isInside)
+                var displacement = velocities[row].UnitsPerSecond * stepSeconds;
+                if (blocks.TryHitSegment(matrix.Translation, displacement, out _))
                 {
                     entities[row].Destroy();
+                }
+                else
+                {
+                    matrix.Translation += displacement;
                 }
             }
         }

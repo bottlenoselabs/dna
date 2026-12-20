@@ -1,6 +1,6 @@
 # DNA Engine 2D
 
-DNA Engine's 2D part is components that a game gives its [entities](12-entities.md), and the systems and the renderer that place and draw them. It's built on DNA Framework, in `src/cs/production/engine-2d/Dna.Engine2D`.
+DNA Engine's 2D part is components that a game gives its [entities](12-entities.md), the systems and the renderer that place and draw them, and the boxes that they collide with. It's built on DNA Framework, in `src/cs/production/engine-2d/Dna.Engine2D`.
 
 The [roadmap](../01-start-here/02-roadmap.md#now) says what comes next. [arenaOS](../03-working-on-dna/06-arenaos.md) is the game it's made for.
 
@@ -169,6 +169,44 @@ renderer.Destroy();
 - **It draws 64 tile maps in a frame at most,** `Renderer2D.MaximumTileMapCount`, counting only those that the camera sees a part of. When there are more, it leaves out the rest and logs a warning once.
 - **`Renderer2DOptions.Filter`** is `Nearest`, for pictures made of pixels that stay sharp, or `Linear`, to blend them.
 
+## Collision
+
+Collision has shapes of its own, apart from what's drawn. A `CollisionBoxes` has a level's boxes that don't move, such as its ground, walls and platforms, and says where something that moves hits them:
+
+```csharp
+Span<Aabb2D> boxes = stackalloc Aabb2D[2];
+boxes[0] = Aabb2D.Create(groundCenter, groundHalfSize);
+boxes[1] = Aabb2D.Create(platformCenter, platformHalfSize);
+var level = CollisionBoxes.Create(boxes, 32).Value;
+
+var displacement = velocity * stepSeconds;
+if (level.TryHitBox(position, halfSize, displacement, out var hit))
+{
+    position = hit.Position;
+    velocity = Vector2.Zero;
+}
+else
+{
+    position += displacement;
+}
+
+level.Destroy();
+```
+
+- **An `Aabb2D`** is a box whose sides go along x and y, from `Minimum`, its bottom left corner, to `Maximum`, its top right. `Aabb2D.Create` makes one from its center and half its size.
+- **`CollisionBoxes.Create`** takes the boxes, which it copies, and a cell size, in the world's units: about as large as the largest thing that moves among the boxes. It returns an error for a cell size that isn't above zero, for a box whose `Maximum` isn't right of and above its `Minimum`, and for a cell size that's too small for how far apart the boxes are.
+- **`TryHitBox`** takes a box that moves, as its center and half its size, and its displacement: how far it moves in the step. It says whether one of the boxes stops it on the way.
+- **`TryHitSegment`** does the same for a point that moves, such as a bullet.
+- **`CollisionHit.Position`** is where the center, or the point, is when it touches the box that it hits first. **`Normal`** points out of the side that was hit: up for a box's top, which is ground to stand on.
+- **To slide along what was hit,** move to `Position`, and ask again with what's left of the displacement, without its part along the normal, as arenaOS's `Running` does. Two hits are the most in a step.
+- **Touching isn't a hit.** A box that stands on the ground hits it only when its displacement goes down.
+- **A box that starts inside one of the boxes isn't stopped by it,** so it can get out. A segment that starts inside one hits where it starts, with a `Normal` of zero.
+- **An `Aabb2D` answers for itself too,** with `Overlaps`, `TryHitSegment` and `TryHitBox`, for the few boxes that move, such as a character's.
+- **A `CollisionBoxes` isn't a component.** Keep it where the game's systems find it, such as in a [singleton](12-entities.md#singletons).
+- **Its boxes don't change.** For a level that changes, destroy it and make another.
+- **A [tile map](#tile-maps) is only drawn.** The game adds a box for each thing that's solid, such as one for a platform that's many tiles wide.
+- **The game destroys it.** Asking one that isn't alive is a [failed check](07-logging.md#checks).
+
 ## Performance goals
 
 Each goal is the longest that a part may take in one frame. They're for a world of 10,000 sprites that all move, with Zero C#, on a Mac with an Apple M4:
@@ -192,7 +230,7 @@ artifacts/zero-cs/bin/Examples.Orbits/release/Examples.Orbits
 
 Then open the [in-game editor](13-in-game-editor.md) with F1, and press Record in its Performance section. The `over` column says in how many frames each block took longer than its goal.
 
-`Tile maps` is measured with [arenaOS](../03-working-on-dna/06-arenaos.md#measuring-it).
+`Tile maps` is measured with [arenaOS](../03-working-on-dna/06-arenaos.md#measuring-it). Collision has no block: its time is in the game's system that asks, such as arenaOS's `Flying`.
 
 ## What it measured
 
