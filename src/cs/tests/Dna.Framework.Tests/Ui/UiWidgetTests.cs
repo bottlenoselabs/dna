@@ -254,7 +254,7 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
-    public void ACollapsingHeaderOpensAndClosesWhenItsClicked()
+    public void ACollapsiblePanelOpensAndClosesWhenItsHeaderIsClicked()
     {
         InitializeOrSkip();
         _ = ShowHeader();
@@ -908,7 +908,7 @@ public sealed class UiWidgetTests : IDisposable
     {
         UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
-        var isOpen = Ui.CollapsingHeader("More"u8);
+        var isOpen = UiTestFrame.ShowCollapsedPanel("More"u8);
         Ui.EndWindow();
         return isOpen;
     }
@@ -929,11 +929,10 @@ public sealed class UiWidgetTests : IDisposable
                 1);
             Ui.Separator();
             Ui.Plot("Values"u8, PlotValues);
-            if (Ui.CollapsingHeader("More"u8))
+            if (Ui.BeginPanel("More"u8, UiTestFrame.CollapsedPanel))
             {
-                Ui.Indent();
                 Ui.Text("Inside"u8);
-                Ui.Unindent();
+                Ui.EndPanel();
             }
 
             Ui.EndWindow();

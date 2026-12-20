@@ -282,7 +282,7 @@ public sealed class UiWidgetStateTests : IDisposable
         UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
         Ui.PushId(index);
-        var isOpen = Ui.CollapsingHeader("More"u8);
+        var isOpen = UiTestFrame.ShowCollapsedPanel("More"u8);
         Ui.PopId();
         Ui.EndWindow();
         return isOpen;

@@ -34,16 +34,21 @@ internal static class Hud
             return;
         }
 
-        if (Ui.CollapsingHeader("Arena"u8))
+        var arenaOptions = new UiPanelOptions
         {
-            Ui.Indent();
+            IsCollapsible = true,
+            IsCollapsedAtFirst = true,
+            IsPadded = true
+        };
+        if (Ui.BeginPanel("ARENA"u8, arenaOptions))
+        {
             Ui.Text("{0} bullets"u8, BulletFunctions.Query(world).Count);
             _ = Ui.Checkbox("Bullet storm"u8, ref world.Get<BulletStorm>().IsOn);
             Ui.Tooltip("Fills the arena with 10,000 bullets"u8);
             Ui.Text("{0} characters"u8, CharacterFunctions.Query(world).Count);
             _ = Ui.Checkbox("Crowd"u8, ref world.Get<Crowd>().IsOn);
             Ui.Tooltip("Fills the arena with 64 characters"u8);
-            Ui.Unindent();
+            Ui.EndPanel();
         }
 
         editor.EndWindow();

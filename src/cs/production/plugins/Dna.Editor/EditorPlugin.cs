@@ -10,6 +10,19 @@ public partial struct EditorPlugin : IPlugin
     private const int TextCapacity = 2048;
     private const int LabelCapacity = 256;
 
+    private static readonly UiPanelOptions SectionOptions = new()
+    {
+        IsCollapsible = true,
+        IsCollapsedAtFirst = true,
+        IsPadded = true
+    };
+
+    private static readonly UiPanelOptions SubsectionOptions = new()
+    {
+        IsCollapsible = true,
+        IsCollapsedAtFirst = true
+    };
+
     private static StringFixed _text;
     private static StringFixed _label;
     private static bool _isShown;

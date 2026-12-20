@@ -41,15 +41,19 @@ Between `BeginWindow` and `EndWindow`, a game adds its own sections under the ed
 ```csharp
 if (editor.BeginWindow(ref clock, options))
 {
-    if (Ui.CollapsingHeader("Cheats"u8))
+    var cheatsOptions = new UiPanelOptions
     {
-        Ui.Indent();
+        IsCollapsible = true,
+        IsPadded = true
+    };
+    if (Ui.BeginPanel("CHEATS"u8, cheatsOptions))
+    {
         if (Ui.Button("Give 100 gold"u8))
         {
             gold += 100;
         }
 
-        Ui.Unindent();
+        Ui.EndPanel();
     }
 
     editor.EndWindow();
@@ -58,7 +62,7 @@ if (editor.BeginWindow(ref clock, options))
 
 ## Sections
 
-Each section is a collapsing header with the section under it.
+Each section is a panel, closed at first, that its header opens.
 
 | Section | What it shows |
 |---|---|

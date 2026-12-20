@@ -23,21 +23,21 @@ public partial struct EditorPlugin
             return;
         }
 
-        var isOpen = Ui.CollapsingHeader("Memory"u8);
+        var isOpen = Ui.BeginPanel("MEMORY"u8, SectionOptions);
         Ui.Badge(CountBudgetsOver(), UiBadgeStatus.Error);
         if (!isOpen)
         {
             return;
         }
 
-        Ui.Indent();
         ShowBudgets();
-        if (Ui.CollapsingHeader("Allocators"u8))
+        if (Ui.BeginPanel("ALLOCATORS"u8, SubsectionOptions))
         {
             ShowAllocators();
+            Ui.EndPanel();
         }
 
-        Ui.Unindent();
+        Ui.EndPanel();
     }
 
     private static void ShowBudgets()

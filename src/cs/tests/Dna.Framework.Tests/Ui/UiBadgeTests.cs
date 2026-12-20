@@ -125,7 +125,7 @@ public sealed class UiBadgeTests : IDisposable
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
 
         Ui.Badge(1);
-        _ = Ui.CollapsingHeader("Header"u8);
+        _ = UiTestFrame.ShowCollapsedPanel("Header"u8);
         Ui.Badge(1);
         Ui.BadgeDot(UiBadgeStatus.Error);
         Ui.EndWindow();
@@ -183,7 +183,7 @@ public sealed class UiBadgeTests : IDisposable
     {
         UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
-        _ = Ui.CollapsingHeader("Hh"u8);
+        _ = UiTestFrame.ShowCollapsedPanel("Hh"u8);
         Ui.Badge(count, status);
         Ui.EndWindow();
         return DrawAndRead();
@@ -193,7 +193,7 @@ public sealed class UiBadgeTests : IDisposable
     {
         UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
-        _ = Ui.CollapsingHeader("Hh"u8);
+        _ = UiTestFrame.ShowCollapsedPanel("Hh"u8);
         Ui.BadgeDot(UiBadgeStatus.Warning);
         Ui.EndWindow();
         return DrawAndRead();

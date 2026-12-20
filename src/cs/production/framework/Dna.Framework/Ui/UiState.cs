@@ -58,6 +58,7 @@ internal struct UiState
     public UiTable Table;
     public ArrayFixed<UiTableColumn> TableColumns;
     public StringFixed TableLabels;
+    public ArrayFixed<UiPanel> Panels;
     public UiLayout WindowLayout;
     public UiLayout PopupLayout;
     public UiFontState Font;
