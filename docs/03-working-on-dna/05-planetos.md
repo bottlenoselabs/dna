@@ -83,7 +83,7 @@ A frame took 5.5 milliseconds on average, and the slowest took 19. Other program
 
 ## Workers and cores
 
-planetOS's [workers](../02-making-a-game/11-jobs.md#workers) run on all of the CPU's cores, at the priority of the game's own thread. On a Mac with an Apple M4, which has 4 performance cores and 6 efficiency cores, that's 9 workers, and the game's own thread is the tenth that runs a frame's work.
+planetOS's [workers](../02-making-a-game/11-jobs.md#workers) run on all of the CPU's cores, at the priority of the game's own thread. On an Apple M4 with 4 performance cores and 6 efficiency cores, that's 9 workers, and the game's own thread is the tenth that runs a frame's work.
 
 - **Fewer workers were slower and took more energy:** with 3, which stay on the performance cores, the cells' steps took 7.9 milliseconds, not 5.8, and almost twice the energy.
 - **A lower class for the workers** wasn't faster.
