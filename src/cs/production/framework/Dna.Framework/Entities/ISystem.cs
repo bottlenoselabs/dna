@@ -8,6 +8,8 @@ public interface ISystem
 {
     static virtual TimeSpan Budget => default;
 
+    static virtual int ProgressesPerRun => 1;
+
     void Run(World world);
 
     void Destroy();

@@ -344,6 +344,33 @@ public sealed class ProfilerBudgetsTests : IDisposable
     }
 
     [Fact]
+    public void AParallelSystemsBudgetIsItsBlocksNotItsBatches()
+    {
+        Assert.False(Jobs.Initialize(3).IsError);
+        var world = World.Create("Parallel"u8);
+        for (var i = 0; i < 1000; i++)
+        {
+            _ = world.CreateEntity().Set(default(TestPosition));
+        }
+
+        world.AddSystem(default(BudgetedParallelSystem), world.Query<TestPosition>());
+        Start();
+        for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
+        {
+            world.Progress();
+            Profiler.MarkFrame();
+        }
+
+        var blocks = ListBlocks();
+        var jobs = ListJobs();
+        world.Destroy();
+        Jobs.Shutdown();
+
+        Assert.Equal(["Frame", "  Parallel budget 1", "    OnUpdate budget 1", "      BudgetedParallelSystem budget 1"], blocks);
+        Assert.Equal(["BudgetedParallelSystem"], jobs);
+    }
+
+    [Fact]
     public void AJobIsListedWithItsBudgetAndTheFramesItsBatchesTookLongerIn()
     {
         Start();

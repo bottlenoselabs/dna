@@ -103,6 +103,22 @@ public sealed class ParallelSystemTests : IDisposable
     }
 
     [Fact]
+    public void AParallelSystemRunsOnceInItsProgressesPerRun()
+    {
+        var entities = CreateMoving(1000);
+        _world.AddSystem(default(SecondProgressMovingSystem), _world.Query<TestPosition, TestSpeed>());
+
+        _world.Progress();
+        _world.Progress();
+        _world.Progress();
+
+        for (var i = 0; i < entities.Length; i++)
+        {
+            Assert.Equal((i % 7) + 1, entities[i].Get<TestPosition>().X);
+        }
+    }
+
+    [Fact]
     public void AQueryOfAnotherWorldIsAProblem()
     {
         var other = World.Create("Other"u8);

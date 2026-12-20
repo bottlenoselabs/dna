@@ -29,6 +29,7 @@ internal struct WorldState
     private int _firstFree;
     private int _count;
     private int _unfinishedBatchCount;
+    private long _progressCount;
 
     public readonly int Count => _count;
 
@@ -62,6 +63,7 @@ internal struct WorldState
         _firstFree = 0;
         _count = 0;
         _unfinishedBatchCount = 0;
+        _progressCount = 0;
         var empty = default(EntityMask);
         return _records.IsAlive && _tables.IsAlive && _queries.IsAlive && _singletons.IsAlive && !_describers.IsEmpty && _systems.IsAlive && _jobCommands.IsAlive && _sources.IsAlive && _records.Add(default) && GetTable(empty) == 0;
     }
@@ -473,6 +475,7 @@ internal struct WorldState
             Data = data,
             Phase = phase,
             Budget = T.Budget,
+            ProgressesPerRun = T.ProgressesPerRun,
             Describer = SystemDescriber<T>.Functions
         };
         unsafe
@@ -520,6 +523,7 @@ internal struct WorldState
             Data = data,
             Phase = phase,
             Budget = T.Budget,
+            ProgressesPerRun = T.ProgressesPerRun,
             Describer = describer
         };
         unsafe
@@ -533,6 +537,13 @@ internal struct WorldState
 
     private void InsertSystem(in SystemState added)
     {
+        if (added.ProgressesPerRun < 1)
+        {
+            Checks.Fail("A system was added that runs once in fewer than one progress."u8);
+            _allocator.Free(added.Data);
+            return;
+        }
+
         var systems = _systems.AsSpan();
         var position = systems.Length;
         while (position > 0 && systems[position - 1].Phase > added.Phase)
@@ -555,6 +566,7 @@ internal struct WorldState
         }
 
         _isProgressing = true;
+        _progressCount++;
         var isTimed = Profiler.IsRecording;
         if (isTimed)
         {
@@ -562,14 +574,20 @@ internal struct WorldState
             Profiler.Begin(name.AsUtf8());
         }
 
+        var timedPhase = -1;
         for (var index = 0; index < _systems.Count; index++)
         {
-            if (isTimed)
+            ref readonly var system = ref _systems[index];
+            if (_progressCount % system.ProgressesPerRun != 0)
             {
-                BeginTimingSystem(index);
+                continue;
             }
 
-            ref readonly var system = ref _systems[index];
+            if (isTimed)
+            {
+                timedPhase = BeginTimingSystem(system, timedPhase);
+            }
+
             var data = (nint)system.Data.Address;
             _isDeferring = true;
             unsafe
@@ -590,38 +608,40 @@ internal struct WorldState
 
             if (isTimed)
             {
-                EndTimingSystem(index);
+                Profiler.End();
             }
         }
 
         if (isTimed)
         {
+            if (timedPhase >= 0)
+            {
+                Profiler.End();
+            }
+
             Profiler.End();
         }
 
         _isProgressing = false;
     }
 
-    private readonly void BeginTimingSystem(int index)
+    private static int BeginTimingSystem(
+        in SystemState system,
+        int timedPhase)
     {
-        ref readonly var system = ref _systems[index];
-        var isFirstOfPhase = index == 0 || _systems[index - 1].Phase != system.Phase;
-        if (isFirstOfPhase)
+        var phase = (int)system.Phase;
+        if (phase != timedPhase)
         {
+            if (timedPhase >= 0)
+            {
+                Profiler.End();
+            }
+
             Profiler.Begin(SystemPhaseFunctions.GetName(system.Phase));
         }
 
         Profiler.Begin(system.Describer.GetName(), system.Budget);
-    }
-
-    private readonly void EndTimingSystem(int index)
-    {
-        Profiler.End();
-        var isLastOfPhase = index == _systems.Count - 1 || _systems[index + 1].Phase != _systems[index].Phase;
-        if (isLastOfPhase)
-        {
-            Profiler.End();
-        }
+        return phase;
     }
 
     public int FindQuery(
