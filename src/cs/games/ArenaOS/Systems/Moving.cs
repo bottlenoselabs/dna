@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Games.ArenaOS;
 
-internal readonly struct Running : ISystem
+internal readonly struct Moving : ISystem
 {
     public static TimeSpan Budget => TimeSpan.FromMilliseconds(0.1);
 
@@ -16,7 +16,7 @@ internal readonly struct Running : ISystem
 
     private readonly EntityQuery _characters;
 
-    public Running(World world)
+    public Moving(World world)
     {
         _characters = world.Query<Controls, Character, Velocity>().With<Transform2D>().Without<Hidden>();
     }

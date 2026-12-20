@@ -25,11 +25,11 @@ internal static class Arena
         world.Set(default(BulletStorm));
         world.Set(default(Crowd));
         world.AddSystem(new Patrolling(world), SystemPhase.OnUpdate);
-        world.AddSystem(new Running(world), SystemPhase.OnUpdate);
+        world.AddSystem(new Moving(world), SystemPhase.OnUpdate);
         world.AddSystem(new Shooting(world, pictures.Bullet), SystemPhase.OnUpdate);
         world.AddSystem(new Storming(world, pictures.Bullet), SystemPhase.OnUpdate);
         world.AddSystem(new Crowding(world, pictures.Target), SystemPhase.OnUpdate);
-        world.AddSystem(new Flying(world), SystemPhase.OnUpdate);
+        world.AddSystem(new BulletFlying(world), SystemPhase.OnUpdate);
         world.AddSystem(new Returning(world), SystemPhase.OnUpdate);
         Transforms2D.AddSystems(world);
         Collision2D.AddSystems(world);

@@ -198,7 +198,7 @@ level.Destroy();
 - **`TryHitBox`** takes a box that moves, as its center and half its size, and its displacement: how far it moves in the step. It says whether one of the boxes stops it on the way.
 - **`TryHitSegment`** does the same for a point that moves, such as a bullet.
 - **`CollisionHit.Position`** is where the center, or the point, is when it touches the box that it hits first. **`Normal`** points out of the side that was hit: up for a box's top, which is ground to stand on.
-- **To slide along what was hit,** move to `Position`, and ask again with what's left of the displacement, without its part along the normal, as arenaOS's `Running` does. Two hits are the most in a step.
+- **To slide along what was hit,** move to `Position`, and ask again with what's left of the displacement, without its part along the normal, as arenaOS's `Moving` does. Two hits are the most in a step.
 - **Touching isn't a hit.** A box that stands on the ground hits it only when its displacement goes down.
 - **A box that starts inside one of the boxes isn't stopped by it,** so it can get out. A segment that starts inside one hits where it starts, with a `Normal` of zero.
 - **An `Aabb2D` answers for itself too,** with `Overlaps`, `TryHitSegment` and `TryHitBox`, for the few boxes that move, such as a character's.
@@ -256,7 +256,7 @@ artifacts/zero-cs/bin/Examples.Orbits/release/Examples.Orbits
 
 Then open the [in-game editor](13-in-game-editor.md) with F1, and press Record in its Performance section. The `over` column says in how many frames each block took longer than its budget.
 
-`Tile maps` and `CollisionEntitiesUpdating` are measured with [arenaOS](../03-working-on-dna/06-arenaos.md#measuring-it). Asking what's hit has no block: its time is in the game's system that asks, such as arenaOS's `Flying`.
+`Tile maps` and `CollisionEntitiesUpdating` are measured with [arenaOS](../03-working-on-dna/06-arenaos.md#measuring-it). Asking what's hit has no block: its time is in the game's system that asks, such as arenaOS's `BulletFlying`.
 
 ## What it measured
 

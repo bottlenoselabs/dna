@@ -21,9 +21,9 @@ The player's character and six targets, in an arena with walls and platforms, an
 - **Each character has a [`CollisionBox2D`](../02-making-a-game/16-engine-2d.md#collision),** which is how a bullet finds the character that it hits.
 - **Its world is `Arena`,** with these systems:
   - `Patrolling` gives the targets their controls.
-  - `Running` moves the characters and stops them at the blocks.
+  - `Moving` moves the characters and stops them at the blocks.
   - `Shooting` aims them and makes their bullets.
-  - `Flying` moves the bullets and ends those that reach a block or a character.
+  - `BulletFlying` moves the bullets and ends those that reach a block or a character.
   - `Returning` brings back the characters that are gone.
 - **It moves in steps of a sixtieth of a second,** with a [`GameClock`](../02-making-a-game/03-time.md).
 - **Its pictures are made in code,** in `Screen/Pictures.cs`.
@@ -34,8 +34,8 @@ arenaOS is made to hold 60 frames a second with 64 characters and 10,000 bullets
 
 | Block | Budget, in milliseconds | What it is |
 |---|---|---|
-| `Flying` | 0.5 | 10,000 bullets move a step, and those that reach a block or a character end |
-| `Running` | 0.1 | 64 characters move a step, and stop at the blocks |
+| `BulletFlying` | 0.5 | 10,000 bullets move a step, and those that reach a block or a character end |
+| `Moving` | 0.1 | 64 characters move a step, and stop at the blocks |
 | `CollisionEntitiesUpdating` | 0.1 | The engine gathers the 64 characters' boxes |
 | `WorldTransformUpdating` | 0.5 | The engine places the characters and the 10,000 bullets in the world |
 | `Sprites` | 1 | The engine writes their sprites into the GPU's memory |
@@ -48,7 +48,7 @@ arenaOS is made to hold 60 frames a second with 64 characters and 10,000 bullets
   - Bullet storm fills the arena with 10,000 bullets. They end at a character and don't hurt it.
   - Crowd fills the arena with 64 characters.
 
-`Flying` and `Running` state their [budgets](../02-making-a-game/15-profiler.md#budgets) in their structs, and the engine states its own five.
+`BulletFlying` and `Moving` state their [budgets](../02-making-a-game/15-profiler.md#budgets) in their structs, and the engine states its own five.
 
 ## Measuring it
 
@@ -75,8 +75,8 @@ With Zero C#, on a Mac with an Apple M4, without a window, started with `taskpol
 
 | Block | Budget | On average | The slowest of 240 frames | Frames over the budget |
 |---|---|---|---|---|
-| `Flying` | 0.5 | 0.26 to 0.27 | 0.37 to 0.38 | 0 |
-| `Running` | 0.1 | 0.006 to 0.007 | 0.006 to 0.02 | 0 |
+| `BulletFlying` | 0.5 | 0.26 to 0.27 | 0.37 to 0.38 | 0 |
+| `Moving` | 0.1 | 0.006 to 0.007 | 0.006 to 0.02 | 0 |
 | `CollisionEntitiesUpdating` | 0.1 | 0.002 | 0.003 to 0.02 | 0 |
 | `WorldTransformUpdating` | 0.5 | 0.01 | 0.01 to 0.02 | 0 |
 | `Sprites` | 1 | 0.04 | 0.05 | 0 |
