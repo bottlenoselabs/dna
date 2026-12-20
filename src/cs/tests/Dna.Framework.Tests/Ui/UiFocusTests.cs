@@ -1038,7 +1038,7 @@ public sealed class UiFocusTests : IDisposable
     {
         UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
-        var isOpen = Ui.CollapsingHeader("More"u8);
+        var isOpen = UiTestFrame.ShowCollapsedPanel("More"u8);
         Ui.EndWindow();
         return isOpen;
     }
@@ -1047,8 +1047,14 @@ public sealed class UiFocusTests : IDisposable
     {
         UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
-        var isOpen = Ui.CollapsingHeader("More"u8);
-        isButtonClicked = isOpen && Ui.Button("Go"u8);
+        var isOpen = Ui.BeginPanel("More"u8, UiTestFrame.CollapsedPanel);
+        isButtonClicked = false;
+        if (isOpen)
+        {
+            isButtonClicked = Ui.Button("Go"u8);
+            Ui.EndPanel();
+        }
+
         Ui.EndWindow();
         return isOpen;
     }

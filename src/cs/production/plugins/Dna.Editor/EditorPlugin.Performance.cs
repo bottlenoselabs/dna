@@ -25,14 +25,13 @@ public partial struct EditorPlugin
             return;
         }
 
-        var isOpen = Ui.CollapsingHeader("Performance"u8);
+        var isOpen = Ui.BeginPanel("PERFORMANCE"u8, SectionOptions);
         Ui.Badge(CountBlocksOverBudget(), UiBadgeStatus.Warning);
         if (!isOpen)
         {
             return;
         }
 
-        Ui.Indent();
         var isRecording = Profiler.IsRecording;
         if (Ui.ToggleButton(
             "Record"u8,
@@ -60,7 +59,7 @@ public partial struct EditorPlugin
         ShowBlocks();
         ShowJobs();
         ShowWorkers();
-        Ui.Unindent();
+        Ui.EndPanel();
     }
 
     private static int CountBlocksOverBudget()
@@ -207,7 +206,7 @@ public partial struct EditorPlugin
     private static void ShowJobs()
     {
         var jobs = Profiler.Jobs;
-        if (jobs.IsEmpty || !Ui.CollapsingHeader("Jobs"u8))
+        if (jobs.IsEmpty || !Ui.BeginPanel("JOBS"u8, SubsectionOptions))
         {
             return;
         }
@@ -233,12 +232,13 @@ public partial struct EditorPlugin
         }
 
         Ui.EndTable();
+        Ui.EndPanel();
     }
 
     private static void ShowWorkers()
     {
         var workers = Profiler.Workers;
-        if (workers.IsEmpty || !Ui.CollapsingHeader("Workers"u8))
+        if (workers.IsEmpty || !Ui.BeginPanel("WORKERS"u8, SubsectionOptions))
         {
             return;
         }
@@ -265,6 +265,7 @@ public partial struct EditorPlugin
         }
 
         Ui.EndTable();
+        Ui.EndPanel();
     }
 
     private static void ShowTimeBudget(float budgetSeconds, long overBudgetFrameCount)

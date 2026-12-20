@@ -10,12 +10,11 @@ public partial struct EditorPlugin
 
     private static void ShowTime(ref GameClock clock)
     {
-        if (!Ui.CollapsingHeader("Time"u8))
+        if (!Ui.BeginPanel("TIME"u8, SectionOptions))
         {
             return;
         }
 
-        Ui.Indent();
         var isPaused = clock.IsPaused;
         if (Ui.ToggleButton(
             "Pause"u8,
@@ -37,7 +36,7 @@ public partial struct EditorPlugin
         Ui.Field("Game time"u8, "{0:F1} s"u8, clock.Time.TotalSeconds);
         ShowSpeed(ref clock);
         Ui.EndForm();
-        Ui.Unindent();
+        Ui.EndPanel();
     }
 
     private static void ShowSpeed(ref GameClock clock)

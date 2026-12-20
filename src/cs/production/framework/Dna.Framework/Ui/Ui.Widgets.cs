@@ -24,10 +24,6 @@ public static partial class Ui
     private const float SliderStepsWithShift = 10;
     private const float SeparatorHeight = 16;
     private const float SeparatorLineTop = SeparatorHeight / 2;
-    private const float HeaderArrowLeft = UiSizes.Space2;
-    private const float HeaderArrowSize = UiSizes.Chevron;
-    private const float HeaderArrowTop = (UiSizes.HeaderHeight - HeaderArrowSize) / 2;
-    private const float HeaderTitleLeft = HeaderArrowLeft + HeaderArrowSize + UiSizes.Space2;
 
     public static void Text(ReadOnlySpan<byte> utf8)
     {
@@ -170,49 +166,6 @@ public static partial class Ui
             true);
         value = (int)MathF.Round(number);
         return isChanged;
-    }
-
-    public static bool CollapsingHeader(ReadOnlySpan<byte> label)
-    {
-        ref var state = ref State;
-        ref var layout = ref GetLayout(ref state);
-        var text = GetLabel(label);
-        var width = Math.Max(layout.ContentWidth - layout.Indent, HeaderTitleLeft + MeasureText(text).X + UiSizes.Space1);
-        if (!TryPlaceItem(new Vector2(width, UiSizes.HeaderHeight), out var item))
-        {
-            return false;
-        }
-
-        var id = GetId(label);
-        var isClicked = Press(
-            id,
-            item,
-            out _,
-            out _);
-        isClicked |= Focus(id, item, out var isFocused);
-        var isOpen = IsOpen(id);
-        var isOpenedOrClosedWithArrows = state.Keys.Id == id && (isOpen ? state.Keys.Arrows.X < 0 : state.Keys.Arrows.X > 0);
-        if (isClicked || isOpenedOrClosedWithArrows)
-        {
-            SetOpen(id, !isOpen);
-            isOpen = IsOpen(id);
-        }
-
-        var arrow = new UiRectangle
-        {
-            Position = item.Position + new Vector2(HeaderArrowLeft, HeaderArrowTop),
-            Size = new Vector2(HeaderArrowSize)
-        };
-        AddRoundRectangle(item, UiSizes.RadiusMedium, UiColors.BackgroundRaised);
-        AddIcon(arrow, isOpen ? UiIcon.ChevronDown : UiIcon.ChevronRight, UiColors.TextMuted);
-        AddText(item.Position + new Vector2(HeaderTitleLeft, HeaderTextTop), text, UiColors.TextMuted);
-        layout.LastItem.BadgeLeft = HeaderTitleLeft + MeasureText(text).X + UiSizes.Space2;
-        if (isFocused)
-        {
-            AddFocusOutline(item, UiSizes.RadiusMedium, RowFocusOffset);
-        }
-
-        return isOpen;
     }
 
     public static void Separator()
@@ -396,10 +349,12 @@ public static partial class Ui
         state.Table = default;
         state.TableColumns = ArrayFixed.Create<UiTableColumn>(Memory.Allocator, MaximumTableColumnCount);
         state.TableLabels = StringFixed.Create(Memory.Allocator, TableLabelsCapacity);
+        InitializePanels();
     }
 
     private static void ShutdownWidgets()
     {
+        ShutdownPanels();
         ref var state = ref State;
         state.TableLabels.Destroy();
         state.TableColumns.Destroy();
@@ -472,12 +427,14 @@ public static partial class Ui
         layout.IsSameLine = false;
         layout.IsInForm = false;
         layout.IsRowFull = false;
+        layout.PanelCount = 0;
         layout.LastItem = default;
     }
 
     private static Vector2 EndLayout()
     {
         ref var layout = ref GetLayout(ref State);
+        EndPanels(ref layout);
         if (layout.Indent > 0)
         {
             Checks.Fail("Each Ui.Indent needs a Ui.Unindent before Ui.EndWindow."u8);

@@ -1110,7 +1110,7 @@ public sealed class UiArrowKeyTests : IDisposable
     {
         UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
-        var isOpen = Ui.CollapsingHeader("More"u8);
+        var isOpen = UiTestFrame.ShowCollapsedPanel("More"u8);
         Ui.EndWindow();
         return isOpen;
     }
@@ -1295,7 +1295,7 @@ public sealed class UiArrowKeyTests : IDisposable
             0,
             10);
         _isListOpen = ShowOptionsInAWindow(Names);
-        _isHeaderOpen = Ui.CollapsingHeader("More"u8);
+        _isHeaderOpen = UiTestFrame.ShowCollapsedPanel("More"u8);
         Ui.EndWindow();
     }
 

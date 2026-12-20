@@ -13,12 +13,11 @@ public partial struct EditorPlugin
 
     private static void ShowEntities()
     {
-        if (!_text.IsAlive || !Ui.CollapsingHeader("Entities"u8))
+        if (!_text.IsAlive || !Ui.BeginPanel("ENTITIES"u8, SectionOptions))
         {
             return;
         }
 
-        Ui.Indent();
         var worlds = _worlds.AsSpan<World>();
         var count = WorldList.Read(worlds);
         if (count == 0)
@@ -39,7 +38,7 @@ public partial struct EditorPlugin
             Ui.Text("and {0} more worlds"u8, hidden);
         }
 
-        Ui.Unindent();
+        Ui.EndPanel();
     }
 
     private static void ShowWorld(World world, ref int firstEntity)
@@ -50,43 +49,38 @@ public partial struct EditorPlugin
         }
 
         _label.Clear();
-        _ = _label.AppendFormat("World: {0}"u8, world.Name);
-        if (!Ui.CollapsingHeader(_label.AsUtf8()))
+        _ = _label.AppendFormat("WORLD: {0}"u8, world.Name);
+        if (!Ui.BeginPanel(_label.AsUtf8(), SubsectionOptions))
         {
             return;
         }
 
-        Ui.Indent();
         Ui.Text("{0} entities"u8, world.Count);
-        if (Ui.CollapsingHeader("Systems"u8))
+        if (Ui.BeginPanel("SYSTEMS"u8, SubsectionOptions))
         {
-            Ui.Indent();
             ShowSystems(world);
-            Ui.Unindent();
+            Ui.EndPanel();
         }
 
-        if (Ui.CollapsingHeader("Singletons"u8))
+        if (Ui.BeginPanel("SINGLETONS"u8, SubsectionOptions))
         {
-            Ui.Indent();
             ShowSingletons(world);
-            Ui.Unindent();
+            Ui.EndPanel();
         }
 
-        if (Ui.CollapsingHeader("Tables"u8))
+        if (Ui.BeginPanel("TABLES"u8, SubsectionOptions))
         {
-            Ui.Indent();
             ShowTables(world);
-            Ui.Unindent();
+            Ui.EndPanel();
         }
 
-        if (Ui.CollapsingHeader("Entities"u8))
+        if (Ui.BeginPanel("ENTITIES"u8, SubsectionOptions))
         {
-            Ui.Indent();
             ShowWorldEntities(world, ref firstEntity);
-            Ui.Unindent();
+            Ui.EndPanel();
         }
 
-        Ui.Unindent();
+        Ui.EndPanel();
     }
 
     private static void ShowSystems(World world)
