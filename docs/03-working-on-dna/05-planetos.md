@@ -8,7 +8,7 @@ T shows the temperature, C hides the clouds, W shows the wind, and G hides the a
 
 planetOS holds 60 frames a second at its fastest speed: 256 times real time, which the [in-game editor](../02-making-a-game/13-in-game-editor.md)'s Time section goes up to. A frame then has 17 or 18 of the planet's steps, and at most one of its days.
 
-Each budget is the longest that a block of planetOS's code may take in one frame. Together they take 15 milliseconds of a frame's 16.7:
+Each budget is the longest that a block of planetOS's code may take in one frame. planetOS declares a frame's budget of 16.7 milliseconds, and the blocks' budgets give out 15 of them:
 
 | Block | Budget, in milliseconds | What it is |
 |---|---|---|
@@ -25,7 +25,7 @@ Each budget is the longest that a block of planetOS's code may take in one frame
 | `Ui` | 1 | The windows |
 | `Picture` | 1 | The planet is drawn |
 
-- `Steps` has the two blocks under it, which take all of it.
+- `Steps` has the two blocks under it, and its budget is their sum.
 - `Planet` is the planet's [world](../02-making-a-game/12-entities.md), and the six after it are its systems, whose budgets add up to its own.
 
 The cells' [jobs](../02-making-a-game/11-jobs.md) have budgets too, for how much of the threads' time their batches may take in a frame. On 8 threads, the 9 milliseconds of the cells' steps are 72 milliseconds of the threads' time, and the three jobs get 69 of them:
