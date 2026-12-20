@@ -14,11 +14,11 @@ internal struct Daylight
     public float FractionOfAverage { get; private set; }
 
     public void Update(
-        in Planet planet,
+        World world,
         in GameClock clock,
         TimeSpan elapsedTime)
     {
-        SunDirection = planet.GetSunDirection(clock.StepFraction);
+        SunDirection = world.Get<Climate>().GetSunDirection(clock.StepFraction);
         var stepsPerSecond = clock.StepsPerSecond * (float)clock.Speed;
         var secondsPerDay = Climate.StepsPerDay / Math.Max(stepsPerSecond, float.Epsilon);
         var wanted = Math.Clamp((SecondsPerDayWithNight - secondsPerDay) / (SecondsPerDayWithNight - SecondsPerDayWithAverage), 0, 1);

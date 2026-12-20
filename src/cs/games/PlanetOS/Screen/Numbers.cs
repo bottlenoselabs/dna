@@ -31,37 +31,41 @@ internal readonly struct Numbers
     }
 
     public void Write(
-        in Planet planet,
+        World world,
         in GameClock clock,
         Vector3 lookingAt)
     {
+        ref readonly var climate = ref world.Get<Climate>();
+        ref readonly var totals = ref world.Get<Totals>();
+        ref readonly var grazers = ref world.Get<GrazerTotals>();
+        ref readonly var hunters = ref world.Get<HunterTotals>();
         _text.Clear();
-        _ = _text.AppendFormat("Year {0}   Day {1}   "u8, Calendar.GetYear(planet.StepCount), Calendar.GetDayOfYear(planet.StepCount));
-        _ = _text.Append(Calendar.GetSeason(planet.StepCount));
+        _ = _text.AppendFormat("Year {0}   Day {1}   "u8, Calendar.GetYear(climate.StepCount), Calendar.GetDayOfYear(climate.StepCount));
+        _ = _text.Append(Calendar.GetSeason(climate.StepCount));
         _ = _text.Append("\n"u8);
 
-        var hour = Calendar.GetHour(lookingAt, planet.GetSunDirection(clock.StepFraction));
+        var hour = Calendar.GetHour(lookingAt, climate.GetSunDirection(clock.StepFraction));
         var minutes = (int)(hour * MinutesPerHour) % MinutesPerDay;
         _ = _text.AppendFormat("{0:00}:{1:00} where you look\n\n"u8, minutes / MinutesPerHour, minutes % MinutesPerHour);
-        _ = _text.AppendFormat("Average   {0:F1} °C\n"u8, planet.AverageTemperature);
-        _ = _text.AppendFormat("Ice       {0:F0}%\n"u8, planet.FractionOfIce * 100);
-        _ = _text.AppendFormat("Rain      {0:F1} mm/day\n"u8, planet.AverageRainPerDay);
-        _ = _text.AppendFormat("Clouds    {0:F0}%\n"u8, planet.FractionOfClouds * 100);
-        _ = _text.AppendFormat("Plants    {0:F0}% of land\n"u8, planet.FractionOfLandWithPlants * 100);
-        _ = _text.AppendFormat("Grazers   {0}, {1} hungry\n"u8, planet.GrazerCount, planet.HungryGrazerCount);
-        if (planet.HerdCount > 0)
+        _ = _text.AppendFormat("Average   {0:F1} °C\n"u8, totals.Temperature);
+        _ = _text.AppendFormat("Ice       {0:F0}%\n"u8, totals.Ice * 100);
+        _ = _text.AppendFormat("Rain      {0:F1} mm/day\n"u8, totals.Rain);
+        _ = _text.AppendFormat("Clouds    {0:F0}%\n"u8, totals.Clouds * 100);
+        _ = _text.AppendFormat("Plants    {0:F0}% of land\n"u8, totals.FractionOfLandWithPlants * 100);
+        _ = _text.AppendFormat("Grazers   {0}, {1} hungry\n"u8, grazers.Count, grazers.HungryCount);
+        if (grazers.HerdCount > 0)
         {
-            _ = _text.AppendFormat("Herds     {0}, largest {1}\n"u8, planet.HerdCount, planet.LargestHerdCount);
+            _ = _text.AppendFormat("Herds     {0}, largest {1}\n"u8, grazers.HerdCount, grazers.LargestHerdCount);
         }
 
-        if (planet.HaveHuntersArrived)
+        if (hunters.HaveArrived)
         {
-            _ = _text.AppendFormat("Hunters   {0}\n"u8, planet.HunterCount);
+            _ = _text.AppendFormat("Hunters   {0}\n"u8, hunters.Count);
         }
-        _ = _text.AppendFormat("Blankets  {0:F2} layers\n"u8, planet.WholeLayers);
-        _ = _text.AppendFormat("Air       {0:F1} hPa\n"u8, planet.AirPressure / 100);
-        _ = _text.AppendFormat("CO₂       {0:F1}%\n"u8, planet.FractionOfCarbonDioxide * 100);
-        _ = _text.AppendFormat("O₂        {0:F1}%"u8, planet.FractionOfOxygen * 100);
+        _ = _text.AppendFormat("Blankets  {0:F2} layers\n"u8, totals.WholeLayers);
+        _ = _text.AppendFormat("Air       {0:F1} hPa\n"u8, Air.GetPressure(Air.AllTheAir) / 100);
+        _ = _text.AppendFormat("CO₂       {0:F1}%\n"u8, Air.GetFraction(totals.CarbonInAir) * 100);
+        _ = _text.AppendFormat("O₂        {0:F1}%"u8, Air.GetFractionOfOxygen(totals.CarbonInAir) * 100);
     }
 
     public static float BeginUi(GpuTexture renderTarget, TimeSpan elapsedTime)

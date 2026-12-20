@@ -23,12 +23,9 @@ internal struct Plants
     private readonly ArrayFixed<float> _cover;
     private readonly ArrayFixed<int> _carbon;
 
-    public Plants(
-        ArrayFixed<float> heights,
-        in Cells cells,
-        ArrayFixed<float> cover)
+    public Plants(in Cells cells, ArrayFixed<float> cover)
     {
-        _heights = heights;
+        _heights = cells.Heights;
         _shares = cells.Shares;
         _cover = cover;
         _carbon = ArrayFixed.Create<int>(Memory.Allocator, Grid.CellCount);

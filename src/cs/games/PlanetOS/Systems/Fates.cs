@@ -59,8 +59,9 @@ internal struct Fates : ISystem
 
     private void Migrate(World world)
     {
-        ref readonly var surface = ref world.Get<Surface>();
-        var centers = surface.Centers.AsSpan();
+        ref readonly var cellsOfPlanet = ref world.Get<Cells>();
+        ref readonly var plantsOfPlanet = ref world.Get<Plants>();
+        var centers = cellsOfPlanet.Centers.AsSpan();
         _middles.Clear();
         foreach (var table in _herds)
         {
@@ -70,8 +71,8 @@ internal struct Fates : ISystem
             }
         }
 
-        var plants = surface.PlantCarbon.AsSpan();
-        var heights = surface.Heights.AsSpan();
+        var plants = plantsOfPlanet.Carbon.AsSpan();
+        var heights = cellsOfPlanet.Heights.AsSpan();
         var best = -1;
         var most = Grazers.CarbonToMigrateTo;
         for (var cell = 0; cell < Grid.CellCount; cell++)
@@ -95,7 +96,7 @@ internal struct Fates : ISystem
             Middle = best
         };
         var migrated = world.CreateEntity().Set(migrating);
-        ref readonly var neighbors = ref surface.Neighbors.AsSpan()[best];
+        ref readonly var neighbors = ref cellsOfPlanet.Neighbors.AsSpan()[best];
         Span<int> cells = [best, neighbors.Left, neighbors.Right, neighbors.Below, neighbors.Above];
         for (var index = 0; index < Grazers.MigratingCount; index++)
         {
@@ -106,7 +107,7 @@ internal struct Fates : ISystem
             }
 
             plants[cell] -= Grazers.CarbonOfAGrazer;
-            surface.PlantCover[cell] = Plants.GetCover(plants[cell], surface.Shares[cell]);
+            plantsOfPlanet.Cover[cell] = Plants.GetCover(plants[cell], cellsOfPlanet.Shares[cell]);
             Add(world, cell, Grazers.CarbonOfAGrazer, migrated);
         }
     }
@@ -126,9 +127,10 @@ internal struct Fates : ISystem
 
     private bool Arrive(World world)
     {
-        ref readonly var surface = ref world.Get<Surface>();
-        var plants = surface.PlantCarbon.AsSpan();
-        var cover = surface.PlantCover;
+        ref readonly var plantsOfPlanet = ref world.Get<Plants>();
+        var plants = plantsOfPlanet.Carbon.AsSpan();
+        var cover = plantsOfPlanet.Cover;
+        var shares = world.Get<Cells>().Shares;
         var cellsWithFood = 0;
         for (var cell = 0; cell < Grid.CellCount; cell++)
         {
@@ -174,7 +176,7 @@ internal struct Fates : ISystem
 
             var cell = cells[index];
             plants[cell] -= Grazers.CarbonOfAGrazer;
-            cover[cell] = Plants.GetCover(plants[cell], surface.Shares[cell]);
+            cover[cell] = Plants.GetCover(plants[cell], shares[cell]);
             Add(world, cell, Grazers.CarbonOfAGrazer, herd);
         }
 

@@ -49,12 +49,9 @@ internal struct Climate
     private int _stepOfYear;
     private float _fractionLetThroughByCarbonDioxide;
 
-    public Climate(
-        ArrayFixed<float> heights,
-        in Cells cells,
-        ArrayFixed<float> plants)
+    public Climate(in Cells cells, ArrayFixed<float> plants)
     {
-        _heights = heights;
+        _heights = cells.Heights;
         _plants = plants;
         _neighbors = cells.Neighbors;
         _centers = cells.Centers;
@@ -80,6 +77,8 @@ internal struct Climate
 
     public readonly ReadOnlySpan<float> IceOfDay => _iceOfDay.AsSpan();
 
+    public readonly ArrayFixed<float> SeaLevelTemperaturesOfCells => _seaLevelTemperatures;
+
     public readonly ArrayFixed<float> SeaLevelTemperaturesOfDay => _temperaturesOfDay;
 
     public readonly Vector3 GetSunDirection(float fractionOfStep)
@@ -100,11 +99,6 @@ internal struct Climate
     public readonly ArrayFixed<float> GetNextSeaLevelTemperatures(int stepInRun)
     {
         return stepInRun % 2 == 0 ? _nextSeaLevelTemperatures : _seaLevelTemperatures;
-    }
-
-    public readonly LayerTemperatures GetLayerTemperatures(int cell)
-    {
-        return _layerTemperatures[cell];
     }
 
     public readonly float GetWattsFromNeighbors(int cell)

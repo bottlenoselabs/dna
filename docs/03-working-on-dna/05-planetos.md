@@ -12,18 +12,19 @@ Each goal is the longest that a block of planetOS's code may take in one frame. 
 |---|---|---|
 | `Steps` | 12 | All of a frame's steps |
 | `Air, climate and plants` | 9 | The wait for 18 steps of the 24,576 cells: 0.5 milliseconds a step |
-| `Planet` | 2.5 | A day of the animals: 5,000 grazers and 400 hunters, the most the planet has in its first 30 years |
+| `Planet` | 3 | A day of the planet's world: the animals, 5,000 grazers and 400 hunters, the most the planet has in its first 30 years, then the day's measuring and wind |
 | `Eating` | 0.8 | The grazers eat |
-| `Hunting` | 0.8 | The hunters follow the herds, catch grazers, have young and starve |
+| `Hunting` | 0.5 | The hunters follow the herds, catch grazers, have young and starve |
 | `Fates` | 0.3 | The grazers' young are born |
 | `Counting` | 0.6 | The grazers and their herds are counted |
-| `Measure` | 0.3 | The day's averages of the cells |
+| `Measuring` | 0.3 | The day's averages of the cells |
+| `Blowing` | 0.5 | The day's wind, from the day's temperatures |
 | `State hash` | 1 | The cells are added to the frame's [state hash](../02-making-a-game/02-input.md#checking-that-a-replay-plays-the-same), while input is recorded or replayed |
 | `Ui` | 1 | The windows |
 | `Picture` | 1 | The planet is drawn |
 
-- `Steps` has the three blocks under it, and 0.2 milliseconds for the rest, such as the day's wind, which has no goal of its own.
-- `Planet` is the planet's [world](../02-making-a-game/12-entities.md), and the four after it are its systems.
+- `Steps` has the two blocks under it, which take all of it.
+- `Planet` is the planet's [world](../02-making-a-game/12-entities.md), and the six after it are its systems, which take all of it.
 
 The cells' [jobs](../02-making-a-game/11-jobs.md) have goals too, for how much of the threads' time their batches may take in a frame. On 8 threads, the 9 milliseconds of the cells' steps are 72 milliseconds of the threads' time, and the three jobs get 69 of them:
 
@@ -55,6 +56,8 @@ Then:
 The `over` column then says in how many frames each block and job took longer than its goal, out of the frames counted beside the Stop button.
 
 ## What it measured
+
+These times are from before the day's measuring and wind were systems. `Measure` is today's `Measuring`. `Planet` had the animals' four systems and a goal of 2.5 milliseconds, `Hunting`'s goal was 0.8, and the wind, today's `Blowing`, wasn't timed.
 
 With Zero C#, on a MacBook Air with an Apple M4, which has no fan, without a window, started with `taskpolicy -a`, as [TEST-7](02-handbook.md#testing) says, in 25,469 frames, which is 30 of the planet's years. The Mac had rested for 17 minutes, as [TEST-9](02-handbook.md#testing) says, and other programs used less than one of its ten cores. The times are in milliseconds:
 

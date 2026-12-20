@@ -38,7 +38,8 @@ internal struct Hunting : ISystem
     {
         var grazerCount = PutGrazersInCells();
         _nearestGrazers.AsSpan().Fill(NotSearched);
-        ref readonly var surface = ref world.Get<Surface>();
+        ref readonly var cells = ref world.Get<Cells>();
+        var seaLevelTemperatures = world.Get<Climate>().SeaLevelTemperaturesOfDay;
         ref readonly var day = ref world.Get<Day>();
         var largestHerd = FindLargestHerd();
         var count = 0;
@@ -56,7 +57,7 @@ internal struct Hunting : ISystem
                 hunter.Days++;
                 hunter.DaysSinceMeal++;
                 hunter.Carbon -= Hunters.GetBreathed(hunter.Carbon);
-                var temperature = Climate.GetTemperature(surface.SeaLevelTemperatures[place.Cell], surface.Heights[place.Cell]);
+                var temperature = Climate.GetTemperature(seaLevelTemperatures[place.Cell], cells.Heights[place.Cell]);
                 var fate = Hunters.GetFate(hunter, temperature, day.FractionOfOxygen);
                 if (fate == Fate.Dies)
                 {
@@ -73,7 +74,7 @@ internal struct Hunting : ISystem
 
                 if (hunter.DaysSinceMeal >= Hunters.DaysBetweenMeals)
                 {
-                    Hunt(surface, herd, ref hunter, ref place, Noise.Mix(hunter.Seed ^ (uint)day.Number));
+                    Hunt(cells, herd, ref hunter, ref place, Noise.Mix(hunter.Seed ^ (uint)day.Number));
                 }
 
                 if (hunter.Carbon >= Hunters.CarbonToHaveYoung)
@@ -184,7 +185,7 @@ internal struct Hunting : ISystem
     }
 
     private void Hunt(
-        in Surface surface,
+        in Cells cells,
         Entity herd,
         ref Hunter hunter,
         ref Place place,
@@ -192,7 +193,7 @@ internal struct Hunting : ISystem
     {
         for (var move = 0; move <= Hunters.MovesPerDay; move++)
         {
-            ref readonly var neighbors = ref surface.Neighbors.AsSpan()[place.Cell];
+            ref readonly var neighbors = ref cells.Neighbors.AsSpan()[place.Cell];
             var prey = default(Entity);
             var chance = 0f;
             FindPrey(place.Cell, ref prey, ref chance);
@@ -222,17 +223,17 @@ internal struct Hunting : ISystem
                 return;
             }
 
-            var next = FindMostGrazers(surface, neighbors, place.Cell);
+            var next = FindMostGrazers(cells, neighbors, place.Cell);
             if (next == place.Cell)
             {
-                var nearest = FindNearestGrazers(surface, place.Cell);
+                var nearest = FindNearestGrazers(cells, place.Cell);
                 var target = nearest >= 0 ? nearest : (herd.IsNone ? place.Cell : herd.Get<Herd>().Middle);
-                next = GetCellTowards(surface, neighbors, place.Cell, target);
+                next = GetCellTowards(cells, neighbors, place.Cell, target);
             }
 
             if (next == place.Cell)
             {
-                next = GetLandNear(surface, neighbors, place.Cell, Noise.Mix(random + (uint)move));
+                next = GetLandNear(cells, neighbors, place.Cell, Noise.Mix(random + (uint)move));
             }
 
             place.Cell = next;
@@ -267,27 +268,27 @@ internal struct Hunting : ISystem
     }
 
     private int FindNearestGrazers(
-        in Surface surface,
+        in Cells cells,
         int cell)
     {
         var nearest = _nearestGrazers.AsSpan();
         if (nearest[cell] == NotSearched)
         {
-            nearest[cell] = SearchForGrazers(surface, cell);
+            nearest[cell] = SearchForGrazers(cells, cell);
         }
 
         return nearest[cell];
     }
 
     private int SearchForGrazers(
-        in Surface surface,
+        in Cells cells,
         int cell)
     {
         _searchCount++;
         var searched = _searched.AsSpan();
         var queue = _searchQueue.AsSpan();
-        ReadOnlySpan<Neighbors> allNeighbors = surface.Neighbors.AsSpan();
-        ReadOnlySpan<float> heights = surface.Heights.AsSpan();
+        ReadOnlySpan<Neighbors> allNeighbors = cells.Neighbors.AsSpan();
+        ReadOnlySpan<float> heights = cells.Heights.AsSpan();
         ReadOnlySpan<int> cellStarts = _cellStarts.AsSpan();
         ReadOnlySpan<int> cellEnds = _cellEnds.AsSpan();
         searched[cell] = _searchCount;
@@ -338,27 +339,27 @@ internal struct Hunting : ISystem
     }
 
     private readonly int FindMostGrazers(
-        in Surface surface,
+        in Cells cells,
         in Neighbors neighbors,
         int cell)
     {
         var best = cell;
         var most = 0;
-        FindMoreGrazers(surface, neighbors.Left, ref best, ref most);
-        FindMoreGrazers(surface, neighbors.Right, ref best, ref most);
-        FindMoreGrazers(surface, neighbors.Below, ref best, ref most);
-        FindMoreGrazers(surface, neighbors.Above, ref best, ref most);
+        FindMoreGrazers(cells, neighbors.Left, ref best, ref most);
+        FindMoreGrazers(cells, neighbors.Right, ref best, ref most);
+        FindMoreGrazers(cells, neighbors.Below, ref best, ref most);
+        FindMoreGrazers(cells, neighbors.Above, ref best, ref most);
         return best;
     }
 
     private readonly void FindMoreGrazers(
-        in Surface surface,
+        in Cells cells,
         int cell,
         ref int best,
         ref int most)
     {
         var count = _cellEnds[cell] - _cellStarts[cell];
-        if (surface.Heights[cell] > 0 && count > most)
+        if (cells.Heights[cell] > 0 && count > most)
         {
             best = cell;
             most = count;
@@ -366,7 +367,7 @@ internal struct Hunting : ISystem
     }
 
     private static int GetLandNear(
-        in Surface surface,
+        in Cells cells,
         in Neighbors neighbors,
         int cell,
         uint random)
@@ -381,7 +382,7 @@ internal struct Hunting : ISystem
                 2 => neighbors.Below,
                 _ => neighbors.Above
             };
-            if (surface.Heights[near] > 0)
+            if (cells.Heights[near] > 0)
             {
                 return near;
             }
@@ -391,34 +392,34 @@ internal struct Hunting : ISystem
     }
 
     private static int GetCellTowards(
-        in Surface surface,
+        in Cells cells,
         in Neighbors neighbors,
         int cell,
         int target)
     {
-        var targetCenter = surface.Centers[target];
+        var targetCenter = cells.Centers[target];
         var best = cell;
-        var nearest = Vector3.DistanceSquared(surface.Centers[cell], targetCenter);
-        FindNearer(surface, neighbors.Left, targetCenter, ref best, ref nearest);
-        FindNearer(surface, neighbors.Right, targetCenter, ref best, ref nearest);
-        FindNearer(surface, neighbors.Below, targetCenter, ref best, ref nearest);
-        FindNearer(surface, neighbors.Above, targetCenter, ref best, ref nearest);
+        var nearest = Vector3.DistanceSquared(cells.Centers[cell], targetCenter);
+        FindNearer(cells, neighbors.Left, targetCenter, ref best, ref nearest);
+        FindNearer(cells, neighbors.Right, targetCenter, ref best, ref nearest);
+        FindNearer(cells, neighbors.Below, targetCenter, ref best, ref nearest);
+        FindNearer(cells, neighbors.Above, targetCenter, ref best, ref nearest);
         return best;
     }
 
     private static void FindNearer(
-        in Surface surface,
+        in Cells cells,
         int cell,
         Vector3 targetCenter,
         ref int best,
         ref float nearest)
     {
-        if (surface.Heights[cell] == 0)
+        if (cells.Heights[cell] == 0)
         {
             return;
         }
 
-        var distance = Vector3.DistanceSquared(surface.Centers[cell], targetCenter);
+        var distance = Vector3.DistanceSquared(cells.Centers[cell], targetCenter);
         if (distance < nearest)
         {
             best = cell;

@@ -14,12 +14,13 @@ internal static class Goals
 
         SetGoal("Steps"u8, 12);
         SetGoal("Air, climate and plants"u8, 9);
-        SetGoal("Planet"u8, 2.5);
+        SetGoal("Planet"u8, 3);
         SetGoal("Eating"u8, 0.8);
-        SetGoal("Hunting"u8, 0.8);
+        SetGoal("Hunting"u8, 0.5);
         SetGoal("Fates"u8, 0.3);
         SetGoal("Counting"u8, 0.6);
-        SetGoal("Measure"u8, 0.3);
+        SetGoal("Measuring"u8, 0.3);
+        SetGoal("Blowing"u8, 0.5);
         SetGoal("State hash"u8, 1);
         SetGoal("Ui"u8, 1);
         SetGoal("Picture"u8, 1);

@@ -23,13 +23,13 @@ internal readonly struct Eating : ISystem
     public void Run(World world)
     {
         CountInCells();
-        ref readonly var surface = ref world.Get<Surface>();
+        ref readonly var plants = ref world.Get<Plants>();
         var grazingStep = new GrazingStep
         {
             Counts = _counts,
-            Shares = surface.Shares,
-            PlantCarbon = surface.PlantCarbon,
-            PlantCover = surface.PlantCover,
+            Shares = world.Get<Cells>().Shares,
+            PlantCarbon = plants.Carbon,
+            PlantCover = plants.Cover,
             FoodOfEach = _foodOfEach
         };
         var grazing = Jobs.ScheduleBatches(grazingStep, Grid.CellCount, Climate.CellsPerBatch);
