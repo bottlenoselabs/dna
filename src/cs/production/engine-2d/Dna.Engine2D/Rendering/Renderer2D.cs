@@ -62,7 +62,7 @@ public partial struct Renderer2D
             return heap.Error;
         }
 
-        var shader = GpuShader.ReadFromFile("Dna/Engine2D/Drawing/Sprites.shader"u8);
+        var shader = GpuShader.ReadFromFile("Dna/Engine2D/Rendering/Sprites.shader"u8);
         var cutOutOptions = new GpuRenderPipelineOptions
         {
             Shader = shader,
@@ -100,7 +100,7 @@ public partial struct Renderer2D
             return blendedPipeline.Error;
         }
 
-        var tileMapShader = GpuShader.ReadFromFile("Dna/Engine2D/Drawing/TileMaps.shader"u8);
+        var tileMapShader = GpuShader.ReadFromFile("Dna/Engine2D/Rendering/TileMaps.shader"u8);
         var tileMapPipeline = CreateTileMapPipeline(tileMapShader, colorFormat);
         tileMapShader.Destroy();
         if (tileMapPipeline.IsError)
