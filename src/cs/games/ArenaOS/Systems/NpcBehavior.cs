@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Games.ArenaOS;
 
-internal readonly struct Patrolling : ISystem
+internal readonly struct NpcBehavior : ISystem
 {
     public const int StepsPerTurn = 56;
 
@@ -13,7 +13,7 @@ internal readonly struct Patrolling : ISystem
 
     private readonly EntityQuery _targets;
 
-    public Patrolling(World world)
+    public NpcBehavior(World world)
     {
         _targets = world.Query<Patrol, Controls, Transform2D>().Without<Hidden>();
     }

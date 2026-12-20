@@ -24,13 +24,13 @@ internal static class Arena
         world.Set(default(StepTime));
         world.Set(default(BulletStorm));
         world.Set(default(Crowd));
-        world.AddSystem(new Patrolling(world), SystemPhase.OnUpdate);
-        world.AddSystem(new Moving(world), SystemPhase.OnUpdate);
+        world.AddSystem(new NpcBehavior(world), SystemPhase.OnUpdate);
+        world.AddSystem(new MoveCharacters(world), SystemPhase.OnUpdate);
         world.AddSystem(new Shooting(world, pictures.Bullet), SystemPhase.OnUpdate);
         world.AddSystem(new Storming(world, pictures.Bullet), SystemPhase.OnUpdate);
         world.AddSystem(new Crowding(world, pictures.Target), SystemPhase.OnUpdate);
-        world.AddSystem(new BulletFlying(world), SystemPhase.OnUpdate);
-        world.AddSystem(new Returning(world), SystemPhase.OnUpdate);
+        world.AddSystem(new Bullets(world), SystemPhase.OnUpdate);
+        world.AddSystem(new NpcSpawn(world), SystemPhase.OnUpdate);
         Transforms2D.AddSystems(world);
         Collision2D.AddSystems(world);
         AddTargets(world, pictures.Target);
@@ -96,14 +96,14 @@ internal static class Arena
         columnsAndRows[4] = new Vector2(61, 21);
         columnsAndRows[5] = new Vector2(40, 28);
         var half = new Vector2(Width, Height) / 2;
-        var tileToStanding = new Vector2(0, Characters.HalfSize.Y) - half;
+        var tileToStanding = new Vector2(0, CharacterFunctions.HalfSize.Y) - half;
         for (var i = 0; i < TargetCount; i++)
         {
-            _ = Characters.CreateTarget(
+            _ = CharacterFunctions.CreateTarget(
                 world,
                 picture,
                 (columnsAndRows[i] * Tiles.Size) + tileToStanding,
-                (Patrolling.StepsPerTurn / 2) + (i * Patrolling.StepsPerTurn));
+                (NpcBehavior.StepsPerTurn / 2) + (i * NpcBehavior.StepsPerTurn));
         }
     }
 

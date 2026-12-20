@@ -198,7 +198,7 @@ level.Destroy();
 - **`TryHitBox`** takes a box that moves, as its center and half its size, and its displacement: how far it moves in the step. It says whether one of the boxes stops it on the way.
 - **`TryHitSegment`** does the same for a point that moves, such as a bullet.
 - **`CollisionHit.Position`** is where the center, or the point, is when it touches the box that it hits first. **`Normal`** points out of the side that was hit: up for a box's top, which is ground to stand on.
-- **To slide along what was hit,** move to `Position`, and ask again with what's left of the displacement, without its part along the normal, as arenaOS's `Moving` does. Two hits are the most in a step.
+- **To slide along what was hit,** move to `Position`, and ask again with what's left of the displacement, without its part along the normal, as arenaOS's `MoveCharacters` does. Two hits are the most in a step.
 - **Touching isn't a hit.** A box that stands on the ground hits it only when its displacement goes down.
 - **A box that starts inside one of the boxes isn't stopped by it,** so it can get out. A segment that starts inside one hits where it starts, with a `Normal` of zero.
 - **An `Aabb2D` answers for itself too,** with `Overlaps`, `TryHitSegment` and `TryHitBox`, for the few boxes that move, such as a character's.
@@ -242,7 +242,7 @@ Each budget is the longest that a part may take in one frame. They're for a worl
 | `Sprites` | 1 | 10,000 sprites are written into the GPU's memory |
 | `Draw order` | 0.3 | 10,000 sprites are sorted, and the order is copied into the GPU's memory |
 | `Tile maps` | 0.2 | The cells that the camera sees are found and drawn, for every tile map, whatever its size |
-| `CollisionEntitiesUpdating` | 0.1 | The boxes of 64 entities are gathered, in a step |
+| `CollisionDetectionBroadphase` | 0.1 | The boxes of 64 entities are gathered, in a step |
 
 `examples/Orbits` is the world that the sprites' budgets are measured with: a sun, 100 planets as its children, and 99 moons under each planet. The engine gives its budgets to the [profiler](15-profiler.md#budgets) itself, in every game that's made with it.
 
@@ -256,7 +256,7 @@ artifacts/zero-cs/bin/Examples.Orbits/release/Examples.Orbits
 
 Then open the [in-game editor](13-in-game-editor.md) with F1, and press Record in its Performance section. The `over` column says in how many frames each block took longer than its budget.
 
-`Tile maps` and `CollisionEntitiesUpdating` are measured with [arenaOS](../03-working-on-dna/06-arenaos.md#measuring-it). Asking what's hit has no block: its time is in the game's system that asks, such as arenaOS's `BulletFlying`.
+`Tile maps` and `CollisionDetectionBroadphase` are measured with [arenaOS](../03-working-on-dna/06-arenaos.md#measuring-it). Asking what's hit has no block: its time is in the game's system that asks, such as arenaOS's `Bullets`.
 
 ## What it measured
 
@@ -278,4 +278,4 @@ A frame took 0.58 milliseconds on average. How long the GPU takes to draw the sp
 | The same, with the backdrop 4,096 by 4,096 cells, then 16,384 by 16,384, in a run of each | 0.001 | 0.001 | 0 |
 | 64, the most a renderer draws, each 256 by 256, in three runs | 0.02 to 0.03 | 0.03 to 0.04 | 0 |
 
-`CollisionEntitiesUpdating` was measured with arenaOS's crowd of 64 characters, the same way, in six runs. It took 0.002 milliseconds on average and 0.003 to 0.02 in the slowest of 240 frames, with no frame over its budget.
+`CollisionDetectionBroadphase` was measured with arenaOS's crowd of 64 characters, the same way, in six runs. It took 0.002 milliseconds on average and 0.003 to 0.02 in the slowest of 240 frames, with no frame over its budget.

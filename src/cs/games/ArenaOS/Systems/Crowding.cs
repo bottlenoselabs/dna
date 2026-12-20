@@ -19,8 +19,8 @@ internal struct Crowding : ISystem
 
     public Crowding(World world, GpuTexture picture)
     {
-        _characters = Characters.Query(world);
-        _crowd = Characters.Query(world).With<InCrowd>();
+        _characters = CharacterFunctions.Query(world);
+        _crowd = CharacterFunctions.Query(world).With<InCrowd>();
         _picture = picture;
         _madeCount = 0;
     }
@@ -41,14 +41,14 @@ internal struct Crowding : ISystem
             return;
         }
 
-        var missingCount = Characters.CountInACrowd - _characters.Count;
+        var missingCount = CharacterFunctions.CountInACrowd - _characters.Count;
         for (var i = 0; i < missingCount; i++)
         {
             var column = _madeCount % ColumnCount;
             var row = _madeCount / ColumnCount % RowCount;
             var columnsFromMiddle = column - (ColumnCount / 2);
             var position = new Vector2(columnsFromMiddle * UnitsBetweenColumns, LowestRow + (row * UnitsBetweenRows));
-            var character = Characters.CreateTarget(
+            var character = CharacterFunctions.CreateTarget(
                 world,
                 _picture,
                 position,

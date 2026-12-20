@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Engine2D;
 
-internal struct CollisionEntitiesUpdating : ISystem
+internal struct CollisionDetectionBroadphase : ISystem
 {
     public static TimeSpan Budget => TimeSpan.FromMilliseconds(0.1);
 
@@ -12,7 +12,7 @@ internal struct CollisionEntitiesUpdating : ISystem
     private MemoryBlock _entities;
     private CollisionBoxesBySize _boxesBySize;
 
-    public CollisionEntitiesUpdating(World world)
+    public CollisionDetectionBroadphase(World world)
     {
         _entitiesWithBoxes = world.Query<WorldTransform2D, CollisionBox2D>();
     }

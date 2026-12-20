@@ -9,6 +9,6 @@ public static class Collision2D
     public static void AddSystems(World world)
     {
         world.Set(default(CollisionEntities));
-        world.AddSystem(new CollisionEntitiesUpdating(world), SystemPhase.OnStore);
+        world.AddSystem(new CollisionDetectionBroadphase(world), SystemPhase.OnStore);
     }
 }

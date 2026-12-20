@@ -51,12 +51,12 @@ internal readonly struct Shooting : ISystem
                     Shooter = entities[row],
                     Damage = Damage
                 };
-                Bullets.Create(
+                BulletFunctions.Create(
                     world,
                     _bulletPicture,
                     position + (character.AimDirection * MuzzleDistance),
                     character.AimDirection,
-                    Bullets.UnitsPerSecond,
+                    BulletFunctions.UnitsPerSecond,
                     bullet);
             }
         }

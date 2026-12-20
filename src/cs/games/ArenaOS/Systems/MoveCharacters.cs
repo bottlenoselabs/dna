@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Games.ArenaOS;
 
-internal readonly struct Moving : ISystem
+internal readonly struct MoveCharacters : ISystem
 {
     public static TimeSpan Budget => TimeSpan.FromMilliseconds(0.1);
 
@@ -16,7 +16,7 @@ internal readonly struct Moving : ISystem
 
     private readonly EntityQuery _characters;
 
-    public Moving(World world)
+    public MoveCharacters(World world)
     {
         _characters = world.Query<Controls, Character, Velocity>().With<Transform2D>().Without<Hidden>();
     }
@@ -77,7 +77,7 @@ internal readonly struct Moving : ISystem
         {
             var isHit = blocks.TryHitBox(
                 position,
-                Characters.HalfSize,
+                CharacterFunctions.HalfSize,
                 displacement,
                 out var hit);
             if (!isHit)

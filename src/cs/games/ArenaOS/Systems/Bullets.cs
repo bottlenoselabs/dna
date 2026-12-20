@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Games.ArenaOS;
 
-internal readonly struct BulletFlying : ISystem
+internal readonly struct Bullets : ISystem
 {
     public static TimeSpan Budget => TimeSpan.FromMilliseconds(0.5);
 
@@ -12,9 +12,9 @@ internal readonly struct BulletFlying : ISystem
 
     private readonly EntityQuery _bullets;
 
-    public BulletFlying(World world)
+    public Bullets(World world)
     {
-        _bullets = Bullets.Query(world);
+        _bullets = BulletFunctions.Query(world);
     }
 
     public void Run(World world)

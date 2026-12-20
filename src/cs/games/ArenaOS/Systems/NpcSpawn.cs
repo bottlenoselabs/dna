@@ -3,13 +3,13 @@
 
 namespace bottlenoselabs.Dna.Games.ArenaOS;
 
-internal readonly struct Returning : ISystem
+internal readonly struct NpcSpawn : ISystem
 {
     private readonly EntityQuery _charactersThatAreOut;
 
-    public Returning(World world)
+    public NpcSpawn(World world)
     {
-        _charactersThatAreOut = Characters.Query(world).With<Hidden>();
+        _charactersThatAreOut = CharacterFunctions.Query(world).With<Hidden>();
     }
 
     public void Run(World world)
@@ -29,7 +29,7 @@ internal readonly struct Returning : ISystem
                     continue;
                 }
 
-                character.Health = Characters.FullHealth;
+                character.Health = CharacterFunctions.FullHealth;
                 character.PushUnitsPerSecond = 0;
                 transforms[row].Matrix.Translation = character.StartPosition;
                 velocities[row].UnitsPerSecond = Vector2.Zero;

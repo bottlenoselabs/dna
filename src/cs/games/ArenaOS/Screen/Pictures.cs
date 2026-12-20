@@ -6,8 +6,8 @@ namespace bottlenoselabs.Dna.Games.ArenaOS;
 internal struct Pictures
 {
     private const int BytesPerPixel = 4;
-    private const int CharacterPixelCount = Characters.Width * Characters.Height;
-    private const int BulletPixelCount = Bullets.Width * Bullets.Height;
+    private const int CharacterPixelCount = CharacterFunctions.Width * CharacterFunctions.Height;
+    private const int BulletPixelCount = BulletFunctions.Width * BulletFunctions.Height;
     private const int TileSetWidth = Tiles.Size * Tiles.Count;
     private const int TileSetPixelCount = TileSetWidth * Tiles.Size;
     private const long TargetOffset = CharacterPixelCount * BytesPerPixel;
@@ -54,9 +54,9 @@ internal struct Pictures
         return new Pictures
         {
             _pixels = pixels,
-            Character = CreateTexture(Characters.Width, Characters.Height),
-            Target = CreateTexture(Characters.Width, Characters.Height),
-            Bullet = CreateTexture(Bullets.Width, Bullets.Height),
+            Character = CreateTexture(CharacterFunctions.Width, CharacterFunctions.Height),
+            Target = CreateTexture(CharacterFunctions.Width, CharacterFunctions.Height),
+            Bullet = CreateTexture(BulletFunctions.Width, BulletFunctions.Height),
             TileSet = CreateTexture(TileSetWidth, Tiles.Size)
         };
     }
@@ -103,8 +103,8 @@ internal struct Pictures
         for (var i = 0; i < pixels.Length; i++)
         {
             pixels[i] = GetCharacterPixel(
-                i % Characters.Width,
-                i / Characters.Width,
+                i % CharacterFunctions.Width,
+                i / CharacterFunctions.Width,
                 suitColor,
                 outlineColor);
         }
@@ -116,8 +116,8 @@ internal struct Pictures
         uint suitColor,
         uint outlineColor)
     {
-        var fromSide = Math.Min(x, Characters.Width - 1 - x);
-        var fromTopOrBottom = Math.Min(y, Characters.Height - 1 - y);
+        var fromSide = Math.Min(x, CharacterFunctions.Width - 1 - x);
+        var fromTopOrBottom = Math.Min(y, CharacterFunctions.Height - 1 - y);
         var fromCorner = fromSide + fromTopOrBottom;
         if (fromCorner < CornerSize)
         {
@@ -137,10 +137,10 @@ internal struct Pictures
     {
         for (var i = 0; i < pixels.Length; i++)
         {
-            var x = i % Bullets.Width;
-            var y = i / Bullets.Width;
-            var isAtAnEnd = x == 0 || x == Bullets.Width - 1;
-            var isAtAnEdge = y == 0 || y == Bullets.Height - 1;
+            var x = i % BulletFunctions.Width;
+            var y = i / BulletFunctions.Width;
+            var isAtAnEnd = x == 0 || x == BulletFunctions.Width - 1;
+            var isAtAnEdge = y == 0 || y == BulletFunctions.Height - 1;
             pixels[i] = isAtAnEnd && isAtAnEdge ? Nothing : BulletColor;
         }
     }

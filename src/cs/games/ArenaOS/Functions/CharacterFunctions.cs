@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Games.ArenaOS;
 
-internal static class Characters
+internal static class CharacterFunctions
 {
     public const int Width = 28;
     public const int Height = 48;

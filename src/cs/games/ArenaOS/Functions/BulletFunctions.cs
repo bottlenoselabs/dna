@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Games.ArenaOS;
 
-internal static class Bullets
+internal static class BulletFunctions
 {
     public const int Width = 14;
     public const int Height = 4;
