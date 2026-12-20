@@ -138,12 +138,9 @@ public partial struct EditorPlugin
 
     private static void ShowTables(World world)
     {
-        var digits = 1;
-        for (var i = 0; i < world.TableCount; i++)
-        {
-            digits = Math.Max(digits, CountDigits(world.GetTable(i).Count));
-        }
-
+        Ui.BeginTable();
+        Ui.TableColumn("COMPONENTS"u8);
+        Ui.TableColumnNumber("ENTITIES"u8, NumberColumnWidth);
         for (var i = 0; i < world.TableCount; i++)
         {
             var table = world.GetTable(i);
@@ -152,28 +149,14 @@ public partial struct EditorPlugin
                 continue;
             }
 
+            Ui.TableRow();
             _label.Clear();
-            for (var space = CountDigits(table.Count); space < digits; space++)
-            {
-                _ = _label.Append(" "u8);
-            }
-
-            _ = _label.AppendFormat("{0}  "u8, table.Count);
             AppendComponentNames(world, table);
-            Ui.Text(_label.AsUtf8(), UiTextStyle.Value);
-        }
-    }
-
-    private static int CountDigits(int number)
-    {
-        var digits = 1;
-        while (number >= 10)
-        {
-            number /= 10;
-            digits++;
+            Ui.TableCell(_label.AsUtf8());
+            Ui.TableCell("{0}"u8, table.Count);
         }
 
-        return digits;
+        Ui.EndTable();
     }
 
     private static bool HasComponents(EntityTable table)
