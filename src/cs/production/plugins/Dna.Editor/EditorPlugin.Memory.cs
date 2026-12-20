@@ -7,6 +7,9 @@ public partial struct EditorPlugin
 {
     private const int MaximumAllocatorCount = 64;
     private const float BytesColumnWidth = 88;
+    private const float BytesAndPercentColumnWidth = 136;
+    private const long Percent = 100;
+    private const long TenPercent = 10;
     private const long Kilobyte = 1024;
     private const long Megabyte = 1024 * Kilobyte;
     private const long Gigabyte = 1024 * Megabyte;
@@ -59,9 +62,9 @@ public partial struct EditorPlugin
         ShowMemoryPlot();
         Ui.BeginTable();
         Ui.TableColumn("BUDGET"u8);
-        Ui.TableColumnNumber("USED"u8, BytesColumnWidth);
         Ui.TableColumnNumber("LIMIT"u8, BytesColumnWidth);
-        Ui.TableColumnNumber("LEFT"u8, BytesColumnWidth);
+        Ui.TableColumnNumber("USED"u8, BytesAndPercentColumnWidth);
+        Ui.TableColumnNumber("LEFT"u8, BytesAndPercentColumnWidth);
         Ui.TableColumnNumber("PEAK"u8, BytesColumnWidth);
         Ui.TableColumnNumber("OVER"u8, NumberColumnWidth);
         for (var i = 0; i < budgets.Length; i++)
@@ -69,9 +72,9 @@ public partial struct EditorPlugin
             var budget = budgets[i];
             Ui.TableRow();
             Ui.TableCell("{0}"u8, budget.Name);
-            ShowBytes(budget.Allocated);
             ShowBytes(budget.Limit);
-            ShowBytesLeft(budget.Limit - budget.Allocated);
+            ShowBytesOfLimit(budget.Allocated, budget.Limit);
+            ShowBytesLeft(budget.Limit - budget.Allocated, budget.Limit);
             ShowBytes(budget.Peak);
             if (budget.OverCount > 0)
             {
@@ -155,7 +158,7 @@ public partial struct EditorPlugin
         Ui.Text(_label.AsUtf8());
     }
 
-    private static void ShowBytesLeft(long bytes)
+    private static void ShowBytesLeft(long bytes, long limit)
     {
         if (bytes < 0)
         {
@@ -163,7 +166,21 @@ public partial struct EditorPlugin
             return;
         }
 
-        ShowBytes(bytes);
+        ShowBytesOfLimit(bytes, limit);
+    }
+
+    private static void ShowBytesOfLimit(long bytes, long limit)
+    {
+        _label.Clear();
+        AppendBytes(bytes);
+        if (limit > 0)
+        {
+            var percent = ((bytes * Percent) + (limit / 2)) / limit;
+            _ = _label.Append(percent < TenPercent ? "    "u8 : percent < Percent ? "   "u8 : "  "u8);
+            _ = _label.AppendFormat("{0}%"u8, percent);
+        }
+
+        Ui.TableCell(_label.AsUtf8());
     }
 
     private static void ShowAllocators()
