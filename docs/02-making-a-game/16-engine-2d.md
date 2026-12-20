@@ -213,7 +213,7 @@ What moves, such as a character, is an entity with a `CollisionBox2D`. `Collisio
 Transforms2D.AddSystems(world);
 Collision2D.AddSystems(world);
 
-var box = new CollisionBox2D { HalfSize = halfSize };
+var box = new CollisionBox2D { Box = Aabb2D.Create(Vector2.Zero, halfSize) };
 var character = world.CreateEntity().Set(Transform2D.Create(position)).Set(box);
 
 world.Progress();
@@ -225,7 +225,8 @@ if (entities.TryHitSegment(start, displacement, out var hit) && hit.Entity.IsAli
 }
 ```
 
-- **A `CollisionBox2D`** is a box around where its entity is in the world, with `HalfSize` to each side. It doesn't turn or grow with the entity. An entity that's [`Hidden`](#transforms) has none.
+- **A `CollisionBox2D`** has a `Box`, an `Aabb2D` relative to its entity: `Aabb2D.Create(Vector2.Zero, halfSize)` is a box around it. The entity's transform moves, scales and mirrors the box. An entity that's [`Hidden`](#transforms) has none.
+- **A box doesn't turn.** An entity that's turned has the box around its turned box, which is larger.
 - **`Collision2D.AddSystems`** adds `CollisionEntities` to the world as a [singleton](12-entities.md#singletons), and the system that gathers the boxes into it. The world frees both.
 - **The system runs in the phase `OnStore`,** after the systems that `Transforms2D.AddSystems` adds, which it needs.
 - **The boxes are where the entities were when the system last ran.** An entity that was destroyed since is still hit, so check `hit.Entity.IsAlive`.
@@ -277,4 +278,4 @@ A frame took 0.58 milliseconds on average. How long the GPU takes to draw the sp
 | The same, with the backdrop 4,096 by 4,096 cells, then 16,384 by 16,384, in a run of each | 0.001 | 0.001 | 0 |
 | 64, the most a renderer draws, each 256 by 256, in three runs | 0.02 to 0.03 | 0.03 to 0.04 | 0 |
 
-`CollisionEntitiesUpdating` was measured with arenaOS's crowd of 64 characters, the same way, in six runs. It took 0.002 milliseconds on average and 0.003 to 0.01 in the slowest of 240 frames, with no frame over its budget.
+`CollisionEntitiesUpdating` was measured with arenaOS's crowd of 64 characters, the same way, in six runs. It took 0.002 milliseconds on average and 0.003 to 0.02 in the slowest of 240 frames, with no frame over its budget.

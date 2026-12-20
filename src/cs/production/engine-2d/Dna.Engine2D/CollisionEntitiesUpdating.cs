@@ -33,9 +33,9 @@ internal struct CollisionEntitiesUpdating : ISystem
             for (var row = 0; row < worldTransforms.Length; row++)
             {
                 ref readonly var worldTransform = ref worldTransforms[row];
-                var box = Aabb2D.Create(worldTransform.Matrix.Translation, collisionBoxes[row].HalfSize);
-                var size = box.Maximum - box.Minimum;
-                var hasSize = size.X > 0 && size.Y > 0 && float.IsFinite(size.X) && float.IsFinite(size.Y);
+                ref readonly var boxInEntity = ref collisionBoxes[row].Box;
+                var box = GetBoxInWorld(boxInEntity, worldTransform.Matrix);
+                var hasSize = HasSize(boxInEntity) && HasSize(box);
                 if (worldTransform.IsHidden || !hasSize)
                 {
                     continue;
@@ -56,5 +56,27 @@ internal struct CollisionEntitiesUpdating : ISystem
         _boxesBySize.Destroy();
         Memory.Allocator.Free(_entities);
         Memory.Allocator.Free(_boxes);
+    }
+
+    private static Aabb2D GetBoxInWorld(in Aabb2D boxInEntity, in Matrix3x2 entityToWorld)
+    {
+        var xAxis = new Vector2(entityToWorld.M11, entityToWorld.M12);
+        var yAxis = new Vector2(entityToWorld.M21, entityToWorld.M22);
+        var entityToLeft = xAxis * boxInEntity.Minimum.X;
+        var entityToRight = xAxis * boxInEntity.Maximum.X;
+        var entityToBottom = yAxis * boxInEntity.Minimum.Y;
+        var entityToTop = yAxis * boxInEntity.Maximum.Y;
+        var entity = entityToWorld.Translation;
+        return new Aabb2D
+        {
+            Minimum = entity + Vector2.Min(entityToLeft, entityToRight) + Vector2.Min(entityToBottom, entityToTop),
+            Maximum = entity + Vector2.Max(entityToLeft, entityToRight) + Vector2.Max(entityToBottom, entityToTop)
+        };
+    }
+
+    private static bool HasSize(in Aabb2D box)
+    {
+        var size = box.Maximum - box.Minimum;
+        return size.X > 0 && size.Y > 0 && float.IsFinite(size.X) && float.IsFinite(size.Y);
     }
 }

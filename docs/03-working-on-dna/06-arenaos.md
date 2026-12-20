@@ -77,7 +77,7 @@ With Zero C#, on a Mac with an Apple M4, without a window, started with `taskpol
 |---|---|---|---|---|
 | `Flying` | 0.5 | 0.26 to 0.27 | 0.37 to 0.38 | 0 |
 | `Running` | 0.1 | 0.006 to 0.007 | 0.006 to 0.02 | 0 |
-| `CollisionEntitiesUpdating` | 0.1 | 0.002 | 0.003 to 0.01 | 0 |
+| `CollisionEntitiesUpdating` | 0.1 | 0.002 | 0.003 to 0.02 | 0 |
 | `WorldTransformUpdating` | 0.5 | 0.01 | 0.01 to 0.02 | 0 |
 | `Sprites` | 1 | 0.04 | 0.05 | 0 |
 | `Draw order` | 0.3 | 0.09 | 0.10 | 0 |

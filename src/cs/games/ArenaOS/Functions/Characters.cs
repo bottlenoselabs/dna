@@ -29,7 +29,7 @@ internal static class Characters
             StartPosition = position,
             Health = FullHealth
         };
-        var box = new CollisionBox2D { HalfSize = HalfSize };
+        var box = new CollisionBox2D { Box = Aabb2D.Create(Vector2.Zero, HalfSize) };
         return world.CreateEntity()
             .Set(transform)
             .Set(Sprite.Create(picture))
