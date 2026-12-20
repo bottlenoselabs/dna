@@ -5,53 +5,38 @@ namespace bottlenoselabs.Dna.Games.PlanetOS;
 
 internal readonly struct Eating : ISystem
 {
-    public static TimeSpan Budget => TimeSpan.FromMilliseconds(0.8);
-
-    private const int GrazersPerBatch = 256;
+    public static TimeSpan Budget => TimeSpan.FromMilliseconds(0.4);
 
     private readonly EntityQuery _places;
-    private readonly EntityQuery _grazers;
-    private readonly ArrayFixed<int> _counts;
-    private readonly ArrayFixed<int> _foodOfEach;
 
     public Eating(World world)
     {
         _places = world.Query<Place, Grazer>();
-        _grazers = world.Query<Place, Grazer>().With<ChildOf>();
-        _counts = Grazers.CreateCellNumbers();
-        _foodOfEach = Grazers.CreateCellNumbers();
     }
 
     public void Run(World world)
     {
-        CountInCells();
+        ref readonly var grazing = ref world.Get<Grazing>();
+        CountInCells(grazing.Counts);
         ref readonly var plants = ref world.Get<Plants>();
         var grazingStep = new GrazingStep
         {
-            Counts = _counts,
+            Counts = grazing.Counts,
             Shares = world.Get<Cells>().Shares,
             PlantCarbon = plants.Carbon,
             PlantCover = plants.Cover,
-            FoodOfEach = _foodOfEach
+            FoodOfEach = grazing.FoodOfEach
         };
-        var grazing = Jobs.ScheduleBatches(grazingStep, Grid.CellCount, Climate.CellsPerBatch);
-        var grazersStep = new GrazersStep
-        {
-            Counts = _counts,
-            FoodOfEach = _foodOfEach
-        };
-        world.Schedule(grazersStep, _grazers, GrazersPerBatch, grazing).Wait();
+        Jobs.ScheduleBatches(grazingStep, Grid.CellCount, Climate.CellsPerBatch).Wait();
     }
 
     public void Destroy()
     {
-        _foodOfEach.Destroy();
-        _counts.Destroy();
     }
 
-    private void CountInCells()
+    private readonly void CountInCells(ArrayFixed<int> countsOfCells)
     {
-        var counts = _counts.AsSpan();
+        var counts = countsOfCells.AsSpan();
         counts.Clear();
         foreach (var table in _places)
         {
