@@ -64,27 +64,29 @@ How people and AI tools work on DNA.
 
 ## API
 
-- **API-1. Modules are static.** A part of DNA that a game has once, such as `Memory` or `Input`, is a static class in the folder with its name. It has `Initialize`, which returns a `Result`, and `Shutdown`. `Modules.Initialize` starts the ones every game needs, in order. A game has all of DNA Framework. What it can go without, such as the in-game editor, is a [plugin](../02-making-a-game/14-plugins.md), loaded with `Plugin.Load`. DNA Engine's parts, such as [`Dna.Engine2D`](../02-making-a-game/16-engine-2d.md), aren't plugins: a game references the one it's made with. Both are projects of their own that use only what a game can, with no `InternalsVisibleTo`.
+- **API-1. Modules are static.** A part of DNA that a game has once, such as `Memory` or `Input`, is a static class in the folder with its name. It has `Initialize`, which returns a `Result`, and `Shutdown`. `Modules.Initialize` starts the ones every game needs, in order.
 
-- **API-2. `Create` and `Destroy`.** What's made and freed is a struct, with `IsAlive`. `IsAlive` and `Destroy` are safe on a `default` one.
+- **API-2. What a game can go without is a [plugin](../02-making-a-game/14-plugins.md),** such as the in-game editor, loaded with `Plugin.Load`. A game has all of DNA Framework. DNA Engine's parts, such as [`Dna.Engine2D`](../02-making-a-game/16-engine-2d.md), aren't plugins: a game references the one it's made with. Both are projects of their own that use only what a game can, with no `InternalsVisibleTo`.
 
-- **API-3. Errors are results.** A call that can fail returns a `Result` or `Result<T>`, never `null`, `-1` or an exception. `Try` is only for lookups. A failed check is a bug: it logs and stops the game.
+- **API-3. `Create` and `Destroy`.** What's made and freed is a struct, with `IsAlive`. `IsAlive` and `Destroy` are safe on a `default` one.
 
-- **API-4. Zero is the default.** `default(T)` means empty, none or not alive, and an id of 0 is no id.
+- **API-4. Errors are results.** A call that can fail returns a `Result` or `Result<T>`, never `null`, `-1` or an exception. `Try` is only for lookups. A failed check is a bug: it logs and stops the game.
 
-- **API-5. Counts, bytes and seconds.** `Count` for a number of things, `…Bytes` for a size, and `TimeSpan` or `…Seconds` for a time.
+- **API-5. Zero is the default.** `default(T)` means empty, none or not alive, and an id of 0 is no id.
 
-- **API-6. Parameters in order:** what the call works on, what it's given, options, helpers such as the allocator, then `out` results.
+- **API-6. Counts, bytes and seconds.** `Count` for a number of things, `…Bytes` for a size, and `TimeSpan` or `…Seconds` for a time.
 
-- **API-7. Plain words.** Name things for what they are: job, not `Task`; an id, `Id<T>`, not a handle; `…Fixed` or `…Dynamic` for collections; no `Native` prefix; `Gpu`, not `GPU`.
+- **API-7. Parameters in order:** what the call works on, what it's given, options, helpers such as the allocator, then `out` results.
 
-- **API-8. Safe to use.** Games get spans, `ref` returns and ids. Pointers stay inside DNA Framework.
+- **API-8. Plain words.** Name things for what they are: job, not `Task`; an id, `Id<T>`, not a handle; `…Fixed` or `…Dynamic` for collections; no `Native` prefix; `Gpu`, not `GPU`.
 
-- **API-9. Text is UTF-8,** never a C# string in game code. [Paths](../02-making-a-game/06-files.md) use `/`, relative to the game's folder.
+- **API-9. Safe to use.** Games get spans, `ref` returns and ids. Pointers stay inside DNA Framework.
 
-- **API-10. Types say what they are.** A module's types start with its name, such as `MemoryPool`. A `…Fixed` collection never moves its items. A queue and a deque are different types. Functions over a struct's state are in `…Functions`.
+- **API-10. Text is UTF-8,** never a C# string in game code. [Paths](../02-making-a-game/06-files.md) use `/`, relative to the game's folder.
 
-- **API-11. Waiting and jobs read as one API.** `Load` waits, and `LoadAsJob` gives a job, such as `LoadJob<T>`, with `IsDone` and `TakeResult`. Work that the caller adds to is built with an `…Builder`, whose `Schedule()` gives the job.
+- **API-11. Types say what they are.** A module's types start with its name, such as `MemoryPool`. A `…Fixed` collection never moves its items. A queue and a deque are different types. Functions over a struct's state are in `…Functions`.
+
+- **API-12. Waiting and jobs read as one API.** `Load` waits, and `LoadAsJob` gives a job, such as `LoadJob<T>`, with `IsDone` and `TakeResult`. Work that the caller adds to is built with an `…Builder`, whose `Schedule()` gives the job.
 
 ## Code
 
