@@ -60,6 +60,7 @@ public static class GpuDevice
 
         GpuShaderReloads.Initialize();
         IsInitialized = true;
+        GpuMemoryInfo.OnGpuDeviceMade();
         return Result.Success;
     }
 
