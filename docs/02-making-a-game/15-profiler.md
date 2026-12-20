@@ -33,19 +33,25 @@ While the profiler records, each batch of a [job](11-jobs.md) is timed, on the t
 
 ## Budgets
 
-A game says how long a block or a job may take in one frame, and the profiler counts the frames in which it took longer:
+A game says how long a block or a job may take in one frame, and the profiler counts the frames in which it took longer. A block's budget is set by its name:
 
 ```csharp
 Profiler.SetBudget("Hunting"u8, TimeSpan.FromMilliseconds(0.8));
-Profiler.SetJobBudget("AirStep"u8, TimeSpan.FromMilliseconds(40));
+```
+
+A job states its own, as a property of its struct:
+
+```csharp
+public static TimeSpan Budget => TimeSpan.FromMilliseconds(40);
 ```
 
 - **A block's budget is for every block with that name,** DNA's own too: a world, a phase or a system by its name.
 - **A job's budget is for its batches' time in a frame,** added up over the threads that ran them. It's how much of the computer the job may use, not how long the frame waits for it.
-- **Set budgets on the game's thread,** such as before the first frame.
-- **The count starts again** when the profiler is started again, and when the budget is set again.
-- **`TimeSpan.Zero` takes a budget away.**
-- **There's room for 64 budgets for blocks, and 64 for jobs.** Past that, a budget isn't kept, and the profiler logs a warning.
+- **A job without a `Budget` has none,** and neither have the `Other jobs`.
+- **Set a block's budget on the game's thread,** such as before the first frame.
+- **The count starts again** when the profiler is started again, and when a block's budget is set again.
+- **`TimeSpan.Zero` takes a block's budget away.**
+- **There's room for 64 blocks' budgets.** Past that, a budget isn't kept, and the profiler logs a warning.
 - **`Frame` has the whole frame's time, with its wait for the display.** With a window, a frame is as long as the display's, so a budget says more on the game's own blocks, such as its steps.
 
 ## Starting and stopping

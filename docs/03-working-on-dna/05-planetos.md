@@ -36,7 +36,7 @@ The cells' [jobs](../02-making-a-game/11-jobs.md) have budgets too, for how much
 | `ClimateCellsStep` | 25 |
 | `PlantsStep` | 4 |
 
-`Budgets.cs` gives them to the [profiler](../02-making-a-game/15-profiler.md#budgets) before the first frame, in a game built with it.
+Each job states its own [budget](../02-making-a-game/15-profiler.md#budgets), and `Budgets.cs` gives the blocks' to the profiler before the first frame, in a game built with it.
 
 ## Measuring it
 
