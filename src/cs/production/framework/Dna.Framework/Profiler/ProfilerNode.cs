@@ -14,6 +14,8 @@ internal struct ProfilerNode
     public long TicksInFrame;
     public long Count;
     public long Ticks;
+    public long AllocationCount;
+    public long AllocatedBytes;
     public long LastFrame;
     public long BudgetTicks;
     public long OverBudgetFrameCount;

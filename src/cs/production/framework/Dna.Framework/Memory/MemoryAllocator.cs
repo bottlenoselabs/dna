@@ -46,6 +46,7 @@ public readonly struct MemoryAllocator
             return default;
         }
 
+        MemoryThreadFunctions.AddAllocation(size);
         return new MemoryBlock(address, size, _id.Slot, 0);
     }
 
@@ -80,6 +81,7 @@ public readonly struct MemoryAllocator
             return default;
         }
 
+        MemoryThreadFunctions.AddAllocation(size);
         return new MemoryBlock(address, size, _id.Slot, 0);
     }
 

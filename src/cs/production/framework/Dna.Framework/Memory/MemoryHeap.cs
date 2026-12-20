@@ -112,6 +112,7 @@ public readonly struct MemoryHeap
         }
 
         MemoryAllocatorFunctions.AddAllocated(ref state, size);
+        MemoryThreadFunctions.AddAllocation(size);
         if (Checks.IsEnabled)
         {
             MemoryAllocatorFunctions.Track(_id.Slot, address, callSite.Id);
@@ -135,6 +136,7 @@ public readonly struct MemoryHeap
         }
 
         MemoryAllocatorFunctions.AddAllocated(ref state, size);
+        MemoryThreadFunctions.AddAllocation(size);
         return new MemoryBlock(address, size, state.Source.Slot, 0);
     }
 

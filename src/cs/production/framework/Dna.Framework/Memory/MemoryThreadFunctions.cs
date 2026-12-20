@@ -40,4 +40,27 @@ internal static class MemoryThreadFunctions
         }
         return ref thread;
     }
+
+    public static ref MemoryThreadAllocations FindAllocations()
+    {
+        ref var thread = ref Find();
+        if (Unsafe.IsNullRef(ref thread))
+        {
+            return ref Unsafe.NullRef<MemoryThreadAllocations>();
+        }
+
+        return ref MemoryRegistryFunctions.GetThreadAllocations(thread.Index);
+    }
+
+    public static void AddAllocation(long size)
+    {
+        ref var allocations = ref FindAllocations();
+        if (Unsafe.IsNullRef(ref allocations))
+        {
+            return;
+        }
+
+        allocations.Count++;
+        allocations.Bytes += size;
+    }
 }

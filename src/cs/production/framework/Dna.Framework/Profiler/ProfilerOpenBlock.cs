@@ -7,4 +7,5 @@ internal struct ProfilerOpenBlock
 {
     public int Node;
     public long StartTicks;
+    public MemoryThreadAllocations StartAllocations;
 }

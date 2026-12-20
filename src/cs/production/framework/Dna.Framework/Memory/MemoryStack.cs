@@ -152,6 +152,7 @@ public readonly struct MemoryStack
         {
             NativeMemory.Clear(address, (nuint)size);
         }
+        MemoryThreadFunctions.AddAllocation(size);
         MemoryAllocatorFunctions.Record(ref state, _id.Slot, MemoryEventKind.Allocate, size, callSite.Id);
         return new MemoryBlock(address, size, _id.Slot, 0);
     }

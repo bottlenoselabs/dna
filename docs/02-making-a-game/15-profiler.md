@@ -87,6 +87,8 @@ A field that ends with `PerFrame` is an average over 30 frames. The others that 
 | `SlowestSeconds` | The longest it took in one frame, of the last 240 |
 | `BudgetSeconds` | Its [budget](#budgets), or 0 if it has none |
 | `OverBudgetFrameCount` | How many frames it took longer than its budget in, since the profiler was started |
+| `AllocationCountPerFrame` | How many times a block, with the blocks in it, asked a heap, a pool, a stack or an allocator for [memory](01-game.md). Frame memory isn't counted, nor what other threads ask for |
+| `AllocatedBytesPerFrame` | How many bytes it asked for |
 | A job's `CountPerFrame` | How many times it finished in a frame. A job on entities counts once for each table of entities it ran on |
 
 - **A block that runs once in many frames averages to almost nothing.** `SlowestSeconds` is what it costs the frame it runs in.

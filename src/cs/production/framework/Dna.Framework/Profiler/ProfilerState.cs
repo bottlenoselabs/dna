@@ -11,6 +11,8 @@ internal struct ProfilerState
     public bool IsFullOfJobs;
     public ulong ThreadId;
     public long FrameStartTicks;
+    public MemoryThreadAllocations FrameStartAllocations;
+    public nint ThreadAllocations;
     public long FrameNumber;
     public int Window;
     public int NodeCount;
@@ -33,4 +35,12 @@ internal struct ProfilerState
     public ProfilerJobs Jobs;
     public ProfilerWorkerNodes WorkerNodes;
     public ProfilerWorkers Workers;
+
+    public readonly ref MemoryThreadAllocations GetThreadAllocations()
+    {
+        unsafe
+        {
+            return ref Unsafe.AsRef<MemoryThreadAllocations>((void*)ThreadAllocations);
+        }
+    }
 }
