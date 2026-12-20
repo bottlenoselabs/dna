@@ -308,7 +308,7 @@ public static class Game
             return result.Error;
         }
 
-        Profiler.SetFrameBudget(options.FrameBudget);
+        Profiler.SetFrameTimeBudget(options.FrameTimeBudget);
         result = StopSignals.Initialize();
         if (result.IsError)
         {

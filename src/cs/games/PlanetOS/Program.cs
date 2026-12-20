@@ -8,6 +8,6 @@ var gameOptions = new GameOptions
     Title = "planetOS"u8,
     Width = 1280,
     Height = 720,
-    FrameBudget = TimeSpan.FromSeconds(1.0 / 60)
+    FrameTimeBudget = TimeSpan.FromSeconds(1.0 / 60)
 };
 return Game.Run<PlanetOSGame>(gameOptions);

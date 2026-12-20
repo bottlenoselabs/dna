@@ -5,13 +5,13 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 
 internal struct BudgetedGame : IGame
 {
-    public static float FrameBudgetSeconds { get; private set; }
+    public static float FrameTimeBudgetSeconds { get; private set; }
 
     public static float GivenBudgetSeconds { get; private set; }
 
     public static int Run()
     {
-        FrameBudgetSeconds = 0;
+        FrameTimeBudgetSeconds = 0;
         GivenBudgetSeconds = 0;
         Profiler.Start();
         while (Game.BeginFrame(out var frame))
@@ -21,7 +21,7 @@ internal struct BudgetedGame : IGame
             var blocks = Profiler.Blocks;
             if (!blocks.IsEmpty)
             {
-                FrameBudgetSeconds = blocks[0].BudgetSeconds;
+                FrameTimeBudgetSeconds = blocks[0].BudgetSeconds;
                 GivenBudgetSeconds = blocks[0].GivenBudgetSeconds;
             }
 

@@ -120,7 +120,7 @@ public partial struct EditorPlugin
             return;
         }
 
-        ShowFrameBudget(blocks[0]);
+        ShowFrameTimeBudget(blocks[0]);
         Ui.BeginTable();
         Ui.TableColumn("BLOCK"u8);
         Ui.TableColumnNumber("MS"u8, NumberColumnWidth);
@@ -154,7 +154,7 @@ public partial struct EditorPlugin
         Ui.EndTable();
     }
 
-    private static void ShowFrameBudget(in ProfilerBlock frame)
+    private static void ShowFrameTimeBudget(in ProfilerBlock frame)
     {
         if (frame.BudgetSeconds <= 0)
         {

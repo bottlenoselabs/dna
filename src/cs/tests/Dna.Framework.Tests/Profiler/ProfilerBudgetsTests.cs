@@ -29,7 +29,7 @@ public sealed class ProfilerBudgetsTests : IDisposable
     {
         Profiler.Stop();
         Profiler.MarkFrame();
-        Profiler.SetFrameBudget(default);
+        Profiler.SetFrameTimeBudget(default);
         LogMessages.Release();
     }
 
@@ -222,7 +222,7 @@ public sealed class ProfilerBudgetsTests : IDisposable
     [Fact]
     public void TheFramesBudgetIsWhatWasDeclaredAndItAddsUpEveryBudgetGivenOut()
     {
-        Profiler.SetFrameBudget(Budget);
+        Profiler.SetFrameTimeBudget(Budget);
         Start();
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
@@ -250,7 +250,7 @@ public sealed class ProfilerBudgetsTests : IDisposable
     [Fact]
     public void AFrameWithoutBlocksHasItsBudgetAfterTheProfilerIsStartedAgain()
     {
-        Profiler.SetFrameBudget(Budget);
+        Profiler.SetFrameTimeBudget(Budget);
         Start();
         Profiler.Begin("Draw"u8);
         Profiler.End();

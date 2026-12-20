@@ -169,7 +169,7 @@ public sealed class GameTests : IDisposable
     }
 
     [Fact]
-    public void AGamesFrameBudgetIsTheBudgetOfTheProfilersFrame()
+    public void AGamesFrameTimeBudgetIsTheBudgetOfTheProfilersFrame()
     {
         Memory.Shutdown();
         var gpu = InitializeGpuAlone();
@@ -183,7 +183,7 @@ public sealed class GameTests : IDisposable
             HasWindow = false,
             Width = 16,
             Height = 16,
-            FrameBudget = TimeSpan.FromMilliseconds(16),
+            FrameTimeBudget = TimeSpan.FromMilliseconds(16),
             Automation = automation
         };
         var plainOptions = new GameOptions
@@ -195,10 +195,10 @@ public sealed class GameTests : IDisposable
         };
 
         Assert.Equal(0, Game.Run<BudgetedGame>(budgetedOptions));
-        var budgetSeconds = BudgetedGame.FrameBudgetSeconds;
+        var budgetSeconds = BudgetedGame.FrameTimeBudgetSeconds;
         var givenSeconds = BudgetedGame.GivenBudgetSeconds;
         Assert.Equal(0, Game.Run<BudgetedGame>(plainOptions));
-        var plainBudgetSeconds = BudgetedGame.FrameBudgetSeconds;
+        var plainBudgetSeconds = BudgetedGame.FrameTimeBudgetSeconds;
         var plainGivenSeconds = BudgetedGame.GivenBudgetSeconds;
         Profiler.Stop();
         Profiler.MarkFrame();

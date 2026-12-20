@@ -9,7 +9,7 @@ public static partial class Profiler
 {
     public static long TimedFrameCount => IsEnabled ? State.FrameNumber : 0;
 
-    internal static void SetFrameBudget(TimeSpan budget)
+    internal static void SetFrameTimeBudget(TimeSpan budget)
     {
         if (!IsEnabled)
         {
@@ -17,7 +17,7 @@ public static partial class Profiler
         }
 
         ref var state = ref State;
-        state.FrameBudgetTicks = GetTicks(budget);
+        state.FrameTimeBudgetTicks = GetTicks(budget);
         state.AreBudgetsAddedUp = false;
     }
 
@@ -56,7 +56,7 @@ public static partial class Profiler
             parent.HasBlockWithoutBudget |= node.BudgetTicks == 0;
         }
 
-        state.Nodes[FrameNode].BudgetTicks = state.FrameBudgetTicks;
+        state.Nodes[FrameNode].BudgetTicks = state.FrameTimeBudgetTicks;
         state.AreBudgetsAddedUp = true;
     }
 

@@ -22,7 +22,7 @@ public readonly ref struct GameOptions
 
     public GpuFormat SwapchainFormat { get; init; } = GpuFormat.Bgra8Srgb;
 
-    public TimeSpan FrameBudget { get; init; }
+    public TimeSpan FrameTimeBudget { get; init; }
 
     public GameAutomationOptions Automation { get; init; } = new();
 }

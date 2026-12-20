@@ -50,7 +50,7 @@ A game declares the budget of a whole frame in its options:
 ```csharp
 var gameOptions = new GameOptions
 {
-    FrameBudget = TimeSpan.FromSeconds(1.0 / 60)
+    FrameTimeBudget = TimeSpan.FromSeconds(1.0 / 60)
 };
 ```
 

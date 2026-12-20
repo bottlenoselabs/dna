@@ -12,7 +12,7 @@ internal struct ProfilerState
     public bool AreBudgetsAddedUp;
     public ulong ThreadId;
     public long FrameStartTicks;
-    public long FrameBudgetTicks;
+    public long FrameTimeBudgetTicks;
     public MemoryThreadAllocations FrameStartAllocations;
     public nint ThreadAllocations;
     public long FrameNumber;
