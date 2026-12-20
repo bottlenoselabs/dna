@@ -125,7 +125,7 @@ A test of one platform's code, such as how Windows splits a command line, is mar
 
 ## Adding a Rule
 
-A rule that a computer can check is an analyzer, as [META-3](02-handbook.md#about-the-handbook) says. Use the first of these that can check it:
+A rule that a computer can check is an analyzer, as [CODE-13](02-handbook.md#code) says. Use the first of these that can check it:
 
 1. An analyzer that's built into .NET. Turn it on in `build/CodeAnalysis/CodeAnalysis.globalconfig`, as a `warning`.
 2. Our own, in `production/framework/Dna.Analyzers`: `DnaReadability` and `DnaPlatform` rules for all C# code, and `DnaGame` rules for game code. Add it to `AnalyzerReleases.Unshipped.md` and to this page. `DnaEntities` rules come from DNA Framework's source generator, in `production/framework/Dna.Framework.Generators`, which has its own `AnalyzerReleases.Unshipped.md`.

@@ -2,15 +2,23 @@
 
 How people and AI tools work on DNA.
 
-## About the handbook
+## Docs
 
-- **META-1. Short, plain and numbered.** A guideline is a rule in bold and a sentence or two that a person reads in seconds. Details go on the page it links to. A number never changes and isn't used again, so `DESIGN-4` means the same thing in an old pull request.
+- **DOCS-1. The handbook's guidelines are numbered.** Each is a rule in bold and a sentence or two. Details go on the page it links to. A number never changes and isn't used again, so `DESIGN-4` means the same in an old pull request.
 
-- **META-2. Write it down.** A rule that's only in someone's head can't be followed, by people or AI tools. When a pull request settles a question that will come up again, add it here. That's why Claude Code's memory is off, in `.claude/settings.json`.
+- **DOCS-2. Short, plain sentences, and each one is needed.** A sentence says one thing. Take out a sentence, an example or a table's row: if a person can still use the thing, it stays out.
 
-- **META-3. What a computer can check is an analyzer,** .NET's own first, then ours, never others', such as StyleCop. See [adding a rule](03-compiler-rules.md#adding-a-rule).
+- **DOCS-3. Change a sentence before you add one.** A page gets longer only for something new that a person uses.
 
-- **META-4. When in doubt, do what the code around you does.** Being the same matters more than which way was picked.
+- **DOCS-4. Most pull requests change no docs.** Change a page only when the pull request makes it wrong, or adds something that a person couldn't use without being told. In doubt, leave the docs as they are and say so to the person.
+
+- **DOCS-5. A page says what a thing is and how to use it, not how it works.** Leave out what's inside: the steps of an algorithm, sizes in pixels or bytes, the layout of a file that DNA writes, what each platform does. The code says how, and the pull request says why.
+
+- **DOCS-6. The docs aren't a changelog.** Don't add a sentence because something was done, fixed or tried. Git and the pull request keep that.
+
+- **DOCS-7. Each fact is in one place,** and other pages link to it. The roadmap has a line or two for each thing: its name, what it's for, what comes next, and a link to its page or issue, which has the rest. It changes when work starts, is done or changes order, not when a pull request adds a feature.
+
+- **DOCS-8. Write it down.** When a pull request settles a question that will come up again, add it here. A rule that's only in someone's head can't be followed, so Claude Code's memory is off, in `.claude/settings.json`.
 
 ## Design
 
@@ -104,6 +112,10 @@ How people and AI tools work on DNA.
 
 - **CODE-12. Zero C# inlines little.** It often calls even a one-line function, such as a state's getter. Where a function is called for every item, as an array's indexer and `Entity.Get` are, measure it, and mark the small functions under it `[MethodImpl(MethodImplOptions.AggressiveInlining)]` only if that helps.
 
+- **CODE-13. What a computer can check is an analyzer,** .NET's own first, then ours, never others', such as StyleCop. See [adding a rule](03-compiler-rules.md#adding-a-rule).
+
+- **CODE-14. When in doubt, do what the code around you does.** Being the same matters more than which way was picked.
+
 ## Repository and build
 
 - **BUILD-1. Where things are:**
@@ -174,7 +186,7 @@ How people and AI tools work on DNA.
 
 - **WORK-1. One pull request at a time,** small, about one thing, and from `main`. Start a discussion first for anything bigger than a small fix.
 
-- **WORK-2. The docs change with the code,** in the same pull request, the roadmap too.
+- **WORK-2. The docs change with the code,** in the same pull request. Most pull requests change none (DOCS-4).
 
 - **WORK-3. Follow the [pull request template](../../.github/pull_request_template.md),** because `gh` skips it. Tick only what you checked, leave the last box for the person, and say how you tested it, with what you saw. Open questions go to the person, not in the description.
 
