@@ -93,7 +93,7 @@ public sealed unsafe class MemoryCheckTests : IDisposable
         Memory.Shutdown();
 
         var message = Assert.Single(LogMessages.Messages);
-        Assert.Contains("'Engine' was destroyed with 2 blocks", message, StringComparison.Ordinal);
+        Assert.Contains("'General' was destroyed with 2 blocks", message, StringComparison.Ordinal);
         Assert.Contains(nameof(MemoryCheckTests) + ".cs", message, StringComparison.Ordinal);
     }
 
@@ -117,7 +117,7 @@ public sealed unsafe class MemoryCheckTests : IDisposable
         var options = new MemoryOptions
         {
             Size = null,
-            EngineBudget = 64 * Megabyte,
+            GeneralBudget = 64 * Megabyte,
             EntitiesBudget = 16 * Megabyte,
             JobsBudget = 16 * Megabyte,
             FramesBudget = 16 * Megabyte,
@@ -127,7 +127,7 @@ public sealed unsafe class MemoryCheckTests : IDisposable
 
         for (var i = 0; i < 16; i++)
         {
-            if (!Memory.CreateAllocator(Memory.EngineBudget, "Game"u8).IsAlive)
+            if (!Memory.CreateAllocator(Memory.GeneralBudget, "Game"u8).IsAlive)
             {
                 break;
             }
@@ -170,7 +170,7 @@ public sealed unsafe class MemoryCheckTests : IDisposable
         {
             Size = null,
             MinimumSize = 0,
-            EngineBudget = 4 * Megabyte,
+            GeneralBudget = 4 * Megabyte,
             EntitiesBudget = Megabyte,
             JobsBudget = Megabyte,
             FramesBudget = Megabyte
@@ -182,11 +182,11 @@ public sealed unsafe class MemoryCheckTests : IDisposable
 
         Assert.False(block.IsEmpty);
         Assert.True(Memory.IsStruggling);
-        Assert.True(Memory.EngineBudget.IsOver);
-        Assert.Contains("'Engine' went over its 4 MB", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+        Assert.True(Memory.GeneralBudget.IsOver);
+        Assert.Contains("'General' went over its 4 MB", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
         heap.Free(block);
         Assert.False(Memory.IsStruggling);
-        Assert.Equal(1, Memory.EngineBudget.OverCount);
+        Assert.Equal(1, Memory.GeneralBudget.OverCount);
         heap.Destroy();
     }
 
@@ -254,10 +254,10 @@ public sealed unsafe class MemoryCheckTests : IDisposable
     public void AnAllocatorThatReusesADestroyedOnesPlaceIsntTakenForIt()
     {
         using var memory = CreateMemory();
-        var destroyed = Memory.CreateAllocator(Memory.EngineBudget, "Destroyed"u8);
+        var destroyed = Memory.CreateAllocator(Memory.GeneralBudget, "Destroyed"u8);
         var heap = Memory.CreateHeap(destroyed, "Heap"u8);
         destroyed.Destroy();
-        var other = Memory.CreateAllocator(Memory.EngineBudget, "Other"u8);
+        var other = Memory.CreateAllocator(Memory.GeneralBudget, "Other"u8);
 
         var block = heap.Allocate(16);
 
@@ -281,7 +281,7 @@ public sealed unsafe class MemoryCheckTests : IDisposable
         var options = new MemoryOptions
         {
             Size = null,
-            EngineBudget = 64 * Megabyte,
+            GeneralBudget = 64 * Megabyte,
             EntitiesBudget = 16 * Megabyte,
             JobsBudget = 16 * Megabyte,
             FramesBudget = 16 * Megabyte

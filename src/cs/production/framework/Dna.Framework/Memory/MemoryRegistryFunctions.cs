@@ -11,10 +11,10 @@ internal static class MemoryRegistryFunctions
 
     private const nuint RecordAlignment = 64;
 
-    private const string NoMemoryForRecords = "The engine couldn't reserve memory for its memory module's own records.";
-    private const string NoMemoryForPluginRegistry = "The engine couldn't reserve memory for the plugin registry, where its modules share their state with plugins.";
-    private const string NoRoomForPluginState = "The states that the engine's modules share with plugins need more memory than the plugin registry has for them.";
-    private const string TooManyPluginStates = "The engine's modules share more states with plugins than the plugin registry can keep.";
+    private const string NoMemoryForRecords = "DNA couldn't reserve memory for its memory module's own records.";
+    private const string NoMemoryForPluginRegistry = "DNA couldn't reserve memory for the plugin registry, where its modules share their state with plugins.";
+    private const string NoRoomForPluginState = "The states that DNA's modules share with plugins need more memory than the plugin registry has for them.";
+    private const string TooManyPluginStates = "DNA's modules share more states with plugins than the plugin registry can keep.";
 
     private static MemoryPluginRegistry* _pluginRegistry;
 

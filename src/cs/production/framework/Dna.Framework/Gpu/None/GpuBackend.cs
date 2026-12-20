@@ -18,7 +18,7 @@ internal static class GpuBackend
 
     public static Result Initialize(in GpuOptions options)
     {
-        _allocator = Memory.CreateAllocator(Memory.EngineBudget, "GPU heaps"u8);
+        _allocator = Memory.CreateAllocator(Memory.GeneralBudget, "GPU heaps"u8);
         if (!_allocator.IsAlive)
         {
             return new Error(ErrorCode.OutOfMemory, "There's no memory left for the GPU's heaps."u8);

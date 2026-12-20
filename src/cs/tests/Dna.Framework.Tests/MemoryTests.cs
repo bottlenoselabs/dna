@@ -67,11 +67,11 @@ public sealed unsafe class MemoryTests
         MemoryAllocator earlier;
         using (CreateMemory())
         {
-            earlier = Memory.CreateAllocator(Memory.EngineBudget, "Earlier"u8);
+            earlier = Memory.CreateAllocator(Memory.GeneralBudget, "Earlier"u8);
         }
 
         using var memory = CreateMemory();
-        var later = Memory.CreateAllocator(Memory.EngineBudget, "Later"u8);
+        var later = Memory.CreateAllocator(Memory.GeneralBudget, "Later"u8);
 
         Assert.Equal(earlier.Id.Slot, later.Id.Slot);
         Assert.False(earlier.IsAlive);
@@ -100,7 +100,7 @@ public sealed unsafe class MemoryTests
     public void AnAllocatorLendsZeroedMemoryThatGrowsAndIsGivenBack()
     {
         using var memory = CreateMemory();
-        var allocator = Memory.CreateAllocator(Memory.EngineBudget, "Game"u8);
+        var allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Game"u8);
 
         var block = allocator.Allocate(100, alignment: 64);
         Assert.Equal(0, (nint)block.Address % 64);
@@ -127,7 +127,7 @@ public sealed unsafe class MemoryTests
     public void AnAllocatorAlignsEachBlockAndKeepsItsBytesWhenItMoves(int alignment)
     {
         using var memory = CreateMemory();
-        var allocator = Memory.CreateAllocator(Memory.EngineBudget, "Game"u8);
+        var allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Game"u8);
         var blocks = Enumerable.Range(1, 8).Select(i => allocator.Allocate(i * 3, alignment)).ToArray();
         Assert.All(blocks, block => Assert.Equal(0, (nint)block.Address % alignment));
         foreach (var block in blocks)
@@ -152,7 +152,7 @@ public sealed unsafe class MemoryTests
     public void AnAllocatorAlignsBlocksToThePageSize()
     {
         using var memory = CreateMemory();
-        var allocator = Memory.CreateAllocator(Memory.EngineBudget, "Game"u8);
+        var allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Game"u8);
         var pageSize = Environment.SystemPageSize;
 
         var block = allocator.Allocate(100, pageSize);
@@ -189,7 +189,7 @@ public sealed unsafe class MemoryTests
         var options = new MemoryOptions
         {
             Size = null,
-            EngineBudget = 8 * Megabyte,
+            GeneralBudget = 8 * Megabyte,
             EntitiesBudget = 8 * Megabyte,
             JobsBudget = 8 * Megabyte,
             FramesBudget = 8 * Megabyte,
@@ -230,7 +230,7 @@ public sealed unsafe class MemoryTests
         var options = new MemoryOptions
         {
             Size = null,
-            EngineBudget = 64 * Megabyte,
+            GeneralBudget = 64 * Megabyte,
             EntitiesBudget = 16 * Megabyte,
             JobsBudget = 16 * Megabyte,
             FramesBudget = 16 * Megabyte,
@@ -239,7 +239,7 @@ public sealed unsafe class MemoryTests
             EventsPerThread = 0
         };
         using var memory = CreateFrom(options);
-        var allocator = Memory.CreateAllocator(Memory.EngineBudget, "Game"u8);
+        var allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Game"u8);
 
         var block = allocator.Allocate(100);
 
@@ -473,7 +473,7 @@ public sealed unsafe class MemoryTests
         Assert.Equal(1, game.AllocationCount);
         Assert.Equal(1, game.FreeCount);
         Assert.Equal(0, game.LiveCount);
-        Assert.Equal(new StringName("Engine"u8), game.Budget);
+        Assert.Equal(new StringName("General"u8), game.Budget);
         var callSite = Memory.FindCallSite(allocated.CallSite);
         Assert.Equal(nameof(MemoryTests) + ".cs", System.Text.Encoding.UTF8.GetString(callSite.File));
         Assert.True(callSite.Line > 0);
@@ -671,7 +671,7 @@ public sealed unsafe class MemoryTests
     public void AStringDynamicCanBeAddedToItselfAsItGrows()
     {
         using var memory = CreateMemory();
-        var allocator = Memory.CreateAllocator(Memory.EngineBudget, "Text"u8);
+        var allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Text"u8);
         var text = StringDynamic.Create(allocator, 4);
         Assert.True(text.Append("abcd"u8));
 
@@ -688,7 +688,7 @@ public sealed unsafe class MemoryTests
     public void AStringDynamicCanBeItsOwnTemplateAsItGrows()
     {
         using var memory = CreateMemory();
-        var allocator = Memory.CreateAllocator(Memory.EngineBudget, "Text"u8);
+        var allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Text"u8);
         var text = StringDynamic.Create(allocator, 8);
         Assert.True(text.Append("{0}-{0}."u8));
 
@@ -747,7 +747,7 @@ public sealed unsafe class MemoryTests
         var options = new MemoryOptions
         {
             Size = null,
-            EngineBudget = 64 * Megabyte,
+            GeneralBudget = 64 * Megabyte,
             EntitiesBudget = 64 * Megabyte,
             JobsBudget = 16 * Megabyte,
             FramesBudget = 16 * Megabyte

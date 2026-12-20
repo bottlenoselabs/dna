@@ -273,7 +273,7 @@ public sealed class HashMapFixedTests
     [Fact]
     public void AMapTakesItsMemoryWhenItsMadeAndGivesItBack()
     {
-        var allocator = Memory.CreateAllocator(Memory.EngineBudget, "Maps"u8);
+        var allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Maps"u8);
 
         var map = HashMapFixed.Create<uint, Vector2, HashKey<uint>>(allocator, 4096);
         var bytesWhenMade = allocator.AllocatedBytes;
