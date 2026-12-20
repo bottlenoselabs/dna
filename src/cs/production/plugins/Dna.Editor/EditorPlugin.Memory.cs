@@ -45,10 +45,12 @@ public partial struct EditorPlugin
         AppendBytes(Memory.Size);
         _ = _label.Append(Memory.IsStruggling ? ", over a budget"u8 : default);
         Ui.Text(_label.AsUtf8());
+        ShowMemoryBudget();
         Ui.BeginTable();
         Ui.TableColumn("BUDGET"u8);
         Ui.TableColumnNumber("USED"u8, BytesColumnWidth);
         Ui.TableColumnNumber("LIMIT"u8, BytesColumnWidth);
+        Ui.TableColumnNumber("LEFT"u8, BytesColumnWidth);
         Ui.TableColumnNumber("PEAK"u8, BytesColumnWidth);
         Ui.TableColumnNumber("OVER"u8, NumberColumnWidth);
         for (var i = 0; i < budgets.Length; i++)
@@ -58,6 +60,7 @@ public partial struct EditorPlugin
             Ui.TableCell("{0}"u8, budget.Name);
             ShowBytes(budget.Allocated);
             ShowBytes(budget.Limit);
+            ShowBytesLeft(budget.Limit - budget.Allocated);
             ShowBytes(budget.Peak);
             if (budget.OverCount > 0)
             {
@@ -70,6 +73,33 @@ public partial struct EditorPlugin
         }
 
         Ui.EndTable();
+    }
+
+    private static void ShowMemoryBudget()
+    {
+        var size = Memory.Size;
+        var given = Memory.GivenBudgetBytes;
+        var isOver = given > size;
+        _label.Clear();
+        _ = _label.Append("Budget "u8);
+        AppendBytes(size);
+        _ = _label.Append(": "u8);
+        AppendBytes(given);
+        _ = _label.Append(" given out, "u8);
+        AppendBytes(isOver ? given - size : size - given);
+        _ = _label.Append(isOver ? " over"u8 : " left"u8);
+        Ui.Text(_label.AsUtf8());
+    }
+
+    private static void ShowBytesLeft(long bytes)
+    {
+        if (bytes < 0)
+        {
+            Ui.TableCell(default);
+            return;
+        }
+
+        ShowBytes(bytes);
     }
 
     private static void ShowAllocators()

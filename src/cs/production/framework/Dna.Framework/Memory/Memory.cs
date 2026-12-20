@@ -16,7 +16,7 @@ public static partial class Memory
 
     public static long Size => IsInitialized ? State.Size : 0;
 
-    public static long RecommendedSize => IsInitialized ? State.RecommendedSize : 0;
+    public static long GivenBudgetBytes => IsInitialized ? State.GivenBudgetBytes : 0;
 
     public static long MinimumSize => IsInitialized ? State.MinimumSize : 0;
 
@@ -68,16 +68,16 @@ public static partial class Memory
 
         var totalRam = CpuMemoryInfo.Current.TotalRam;
         var isUnified = CpuMemoryInfo.Current.IsSharedWithGpu;
-        var recommended = options.GeneralBudget + options.EntitiesBudget + options.JobsBudget + options.FramesBudget + (isUnified ? options.GpuBudget : 0);
+        var stated = options.GeneralBudget + options.EntitiesBudget + options.JobsBudget + options.FramesBudget + (isUnified ? options.GpuBudget : 0);
         var budgetOptions = options.Budgets;
         for (var i = 0; i < budgetOptions.Length; i++)
         {
-            recommended += budgetOptions[i].Size;
+            stated += budgetOptions[i].Size;
         }
 
-        if (recommended <= 0 || options.MinimumSize < 0)
+        if (stated <= 0 || options.MinimumSize < 0)
         {
-            return Error.Create(ErrorCode.OutOfRange, "The memory budgets add up to {0} bytes and the minimum is {1}: both need to be more than nothing."u8, recommended, options.MinimumSize);
+            return Error.Create(ErrorCode.OutOfRange, "The memory budgets add up to {0} bytes and the minimum is {1}: both need to be more than nothing."u8, stated, options.MinimumSize);
         }
 
         if (options.MaximumAllocatorCount is < 1 or > MemoryRegistryFunctions.MaximumAllocatorCount)
@@ -100,7 +100,8 @@ public static partial class Memory
             return Error.Create(ErrorCode.OutOfMemory, "The game needs at least {0} MB of memory, and this computer has {1} MB."u8, options.MinimumSize / Megabyte, totalRam / Megabyte);
         }
 
-        var size = options.Size ?? recommended;
+        var declared = options.Size ?? stated;
+        var size = declared;
         if (size < options.MinimumSize)
         {
             MemoryLog.SizeRaised(size / Megabyte, options.MinimumSize / Megabyte);
@@ -113,7 +114,7 @@ public static partial class Memory
         }
 
         MemoryRegistryFunctions.CreatePluginRegistry();
-        Initialize(options, size, recommended);
+        Initialize(options, size, declared);
         return Result.Success;
     }
 
@@ -211,11 +212,11 @@ public static partial class Memory
     {
         bytesWritten = StringUtf8.Format(
             utf8Destination,
-            "Memory budgets: {0} MB in {1} budgets (recommended {2} MB, at least {3} MB)"u8,
+            "Memory budgets: {0} MB, with {2} MB given out to {1} budgets (at least {3} MB)"u8,
             4,
             Size / Megabyte,
             Budgets.Length,
-            RecommendedSize / Megabyte,
+            GivenBudgetBytes / Megabyte,
             MinimumSize / Megabyte,
             out var isWhole);
         return isWhole;
@@ -325,18 +326,17 @@ public static partial class Memory
     private static void Initialize(
         in MemoryOptions options,
         long size,
-        long recommendedSize)
+        long declaredSize)
     {
         var callSiteCount = Checks.IsEnabled ? options.MaximumCallSiteCount : 0;
         MemoryRegistryFunctions.BeginMemory(options.MaximumAllocatorCount, callSiteCount);
         ref var memory = ref State;
         memory.Size = size;
-        memory.RecommendedSize = recommendedSize;
         memory.MinimumSize = options.MinimumSize;
         memory.EventCapacity = options.EventsPerThread;
         memory.IsRecordingEvents = options.IsRecordingEvents ?? Checks.IsEnabled ? 1 : 0;
 
-        var scale = (double)size / recommendedSize;
+        var scale = size < declaredSize ? (double)size / declaredSize : 1;
         var isUnified = CpuMemoryInfo.Current.IsSharedWithGpu;
         AddBudget(CreateBudget("General"u8, options.GeneralBudget, scale));
         AddBudget(CreateBudget("Entities"u8, options.EntitiesBudget, scale));
@@ -348,6 +348,12 @@ public static partial class Memory
         {
             ref readonly var budget = ref budgetOptions[i];
             AddBudget(CreateBudget(budget.Name, budget.Size, scale));
+        }
+
+        memory.GivenBudgetBytes = AddUpBudgets(ref memory, isUnified);
+        if (memory.GivenBudgetBytes > size)
+        {
+            MemoryLog.BudgetsOverSize(memory.GivenBudgetBytes / Megabyte, size / Megabyte);
         }
 
         memory.FrameSizePerThread = Math.Max(options.FrameSizePerThread, CpuMemoryInfo.Current.PageSize);
@@ -387,6 +393,19 @@ public static partial class Memory
     {
         var limit = Math.Max((long)(size * scale), CpuMemoryInfo.Current.PageSize);
         return MemoryBudget.Create(name, limit, isMeasured: false);
+    }
+
+    private static long AddUpBudgets(ref MemoryState memory, bool isUnified)
+    {
+        var given = 0L;
+        for (var i = 0; i < memory.BudgetCount; i++)
+        {
+            var budget = memory.Budgets[i];
+            var isGpusOwnMemory = budget.IsMeasured && !isUnified;
+            given += isGpusOwnMemory ? 0 : budget.Limit;
+        }
+
+        return given;
     }
 
     private static StringName FormatName(ReadOnlySpan<byte> template, int index)
