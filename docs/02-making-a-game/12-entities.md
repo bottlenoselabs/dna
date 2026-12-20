@@ -1,6 +1,6 @@
 # Entities
 
-DNA's entity component system (ECS) is a way to make a game out of many things that have data, and code that runs on all the things with the same data.
+DNA's entity component system (ECS) makes a game out of many things that have data, and code that runs on all the things with the same data.
 
 - **An entity** is one thing in the game, such as an animal. It's only an id, an `Entity`: its data is in its components.
 - **A component** is a piece of data that an entity can have, such as where it is: a struct with fields and no code. An entity can be given components, and have them taken away, while the game runs.
@@ -153,7 +153,7 @@ ref readonly var found = ref world.Get<Cells>();
 ```
 
 - **`world.Set`, `Get`, `Has` and `Remove`** work on the world's value as an entity's do on its component. Asking for one that wasn't set is a failed check.
-- **What a singleton made is the game's to destroy,** before it destroys the world: the world frees the singleton's value, not the arrays that the value has, such as the cells' heights.
+- **What a singleton made is the game's to destroy,** before it destroys the world. The world frees the singleton's value, not the arrays that the value has, such as the cells' heights.
 
 A [job on entities](#jobs-on-entities) reads a singleton with `table.GetSingleton`, which gives a `ref readonly`.
 

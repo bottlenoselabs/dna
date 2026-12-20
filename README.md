@@ -33,7 +33,7 @@ A modern C# game development SDK: framework, engine and tools, built from the gr
 - [Contributing](CONTRIBUTING.md)
 - [How we use AI](docs/03-working-on-dna/01-how-we-use-ai.md)
 - [Handbook](docs/03-working-on-dna/02-handbook.md)
-- [Compiler Rules](docs/03-working-on-dna/03-compiler-rules.md)
+- [Compiler rules](docs/03-working-on-dna/03-compiler-rules.md)
 - [Build and CI](docs/03-working-on-dna/04-build-and-ci.md)
 - [planetOS](docs/03-working-on-dna/05-planetos.md)
 - [arenaOS](docs/03-working-on-dna/06-arenaos.md)

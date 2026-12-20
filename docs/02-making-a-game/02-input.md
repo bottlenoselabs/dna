@@ -98,7 +98,7 @@ Input.PushEvent(press);
 
 ## Recording and replaying
 
-A game can write down its input, and play it again later, such as to find a bug that a player ran into, or to test that a game still plays the same:
+A game can write down its input and play it again, to find a bug that a player ran into, or to test that it still plays the same:
 
 ```bash
 ./MyGame --record-input input.txt

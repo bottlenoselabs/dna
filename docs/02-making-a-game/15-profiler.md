@@ -1,6 +1,6 @@
 # Profiler
 
-`Profiler` times each frame, the blocks of code in it that the game names, and its [jobs](11-jobs.md) and their workers, to show where a frame's time goes. It counts the frames in which one took longer than its [goal](#goals). The [in-game editor](13-in-game-editor.md)'s Performance section shows what it timed.
+`Profiler` shows where a frame's time goes. It times each frame, the blocks of code in it that the game names, and its [jobs](11-jobs.md) and their workers. It counts the frames in which one took longer than its [goal](#goals). The [in-game editor](13-in-game-editor.md)'s Performance section shows what it timed.
 
 ## Timing a block
 
@@ -28,7 +28,7 @@ Profiler.End();
 While the profiler records, each batch of a [job](11-jobs.md) is timed, on the thread that runs it. There's nothing to add to the game's code:
 
 - **A job is listed by its type's name,** such as `PlantsStep`.
-- **A job that's scheduled only through a type parameter, or whose type only the type it's in can see, is listed with the `Other jobs`.** The game can name such a type itself, with `JobTypes.Register<TJob>("Name"u8)`.
+- **Some jobs are listed with the `Other jobs`:** one that's scheduled only through a type parameter, or whose type only the type it's in can see. The game can name such a type itself, with `JobTypes.Register<TJob>("Name"u8)`.
 - **There's room for 64 jobs with different names.** Past that, a job is listed with the `Other jobs`, and the profiler logs a warning the first time.
 
 ## Goals

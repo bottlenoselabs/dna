@@ -64,11 +64,15 @@ dotnet publish games/MyGame -c Release
 
 It's published for the platform that `ZeroTarget` names, such as `-p:ZeroTarget=win-x64`, or for the computer that builds it. On x64, it needs a CPU with AVX2, from about 2013 for Intel and 2015 for AMD.
 
-To make it ready for players, named with its `GameDisplayName`: a `.app` with its icon on macOS, an AppDir on Linux, and on Windows a program that opens no console window:
+To make it ready for players, named with its `GameDisplayName`:
 
 ```bash
 dotnet publish games/MyGame -c Release -p:IsEnabledPlatformPackaging=true
 ```
+
+- **Windows:** a program that opens no console window
+- **macOS:** a `.app` with its icon
+- **Linux:** an AppDir
 
 To build and test as CI does, before you send a change upstream, see [Testing](../03-working-on-dna/02-handbook.md#testing) in the handbook.
 

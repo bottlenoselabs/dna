@@ -63,6 +63,14 @@ Each section is a collapsing header with the section under it.
 | Section | What it shows |
 |---|---|
 | Time | The [clock](03-time.md) that the game gives `BeginWindow`: its steps and game time. Paused pauses it, Step pauses it and adds one step, and Speed makes it slower or faster, from 1/16 to 256 times real time. Frames go on while it's paused, so the camera and the Ui still move |
-| Performance | Where a frame's time goes, from the [profiler](15-profiler.md). Start starts it and Stop stops it, and it goes on while the section is closed or the editor is hidden. It shows the last frames' times, then each block of code that the game or DNA times, under the block it's in. A block has its milliseconds a frame, the same without the blocks in it under self, the longest it took in one frame, its [goal](15-profiler.md#goals), and under over, in how many frames it took longer. Under Jobs, each [job](11-jobs.md) has the milliseconds its batches took in a frame, added up over the threads that ran them. Under Workers, each thread has the milliseconds of the batches it ran. A game built [without the profiler](15-profiler.md#leaving-it-out) has no Performance section |
+| Performance | Where a frame's time goes, from the [profiler](15-profiler.md): the last frames' times, then its blocks, jobs and workers |
 | Entities | Every [world](12-entities.md#inspecting) that's alive, each under its own header with its systems, singletons, tables and entities |
 | Memory | How much of the [memory](01-game.md) the game uses: each budget's use, limit and peak, and each allocator's use, peak and how many blocks it's lending. A count of blocks that only grows is a leak |
+
+In Performance:
+
+- **Start starts the profiler and Stop stops it.** It goes on while the section is closed or the editor is hidden.
+- **Each block that the game or DNA times** is under the block it's in. It has its milliseconds a frame, and the same without the blocks in it, under self. Then come the longest it took in one frame, its [goal](15-profiler.md#goals), and under over, in how many frames it took longer.
+- **Under Jobs,** each [job](11-jobs.md) has the milliseconds its batches took in a frame, added up over the threads that ran them.
+- **Under Workers,** each thread has the milliseconds of the batches it ran.
+- **A game built [without the profiler](15-profiler.md#leaving-it-out)** has no Performance section.

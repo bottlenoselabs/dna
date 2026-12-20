@@ -149,7 +149,7 @@ For any other key, name the `IHashKey<T>` to use as the last type parameter. `Ha
 
 ## Sorting
 
-`Sorting.SortByKey` sorts keys from the smallest to the largest, and moves each key's item with it. A key is a `ulong` that the game makes so that what comes first has the smaller one, such as a depth in its high bits and an id in its low bits:
+`Sorting.SortByKey` sorts keys from the smallest to the largest, and moves each key's item with it. A key is a `ulong` that the game makes. What comes first has the smaller key, such as a depth in its high bits and an id in its low bits:
 
 ```csharp
 Sorting.SortByKey(keys, items);

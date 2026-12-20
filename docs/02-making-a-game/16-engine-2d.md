@@ -102,7 +102,8 @@ GpuDevice.WaitIdle();
 tileMap.Destroy();
 ```
 
-- **`TileMap.Create`** takes how many columns and rows of cells the map has, from 1 to 32,768 of each, and its tile set: a [texture](08-gpu.md#textures) that the game made, here `tiles`, and how many columns and rows of tiles are in it. The tiles touch, with no space around them. It returns an error for a count or a size that's out of range, and for a tile set that isn't alive.
+- **`TileMap.Create`** takes how many columns and rows of cells the map has, from 1 to 32,768 of each, and its tile set. It returns an error for a count or a size that's out of range, and for a tile set that isn't alive.
+- **The tile set** is a [texture](08-gpu.md#textures) that the game made, here `tiles`, with how many columns and rows of tiles are in it. The tiles touch, with no space around them.
 - **Tiles are numbered from 1,** from the tile set's top left, to the right and then down: with 8 columns, tile 9 is the first of the second row. `TileCount` is the last one. A tile set has 65,535 tiles at most.
 - **0 is no tile.** A cell with 0 is empty and shows what's behind the map. A new map's cells are all empty.
 - **`SetTile`** gives a cell its tile. Column 0 is the map's left and row 0 is its bottom. A cell that's outside the map, or a tile that the tile set doesn't have, is a [failed check](07-logging.md#checks).
@@ -115,7 +116,7 @@ tileMap.Destroy();
 
 ## The camera
 
-A `Camera2D` says which part of the world is drawn: `Position` is the point of the world in the middle of the picture, and `Size` is how many units the picture shows across and up:
+A `Camera2D` says which part of the world is drawn. `Position` is the point of the world in the middle of the picture, and `Size` is how many units the picture shows across and up:
 
 ```csharp
 var aspect = (float)renderTarget.Width / renderTarget.Height;
@@ -162,7 +163,7 @@ renderer.Destroy();
 ```
 
 - **`Draw`** goes in the game's own render pass, so the game draws what it likes before and after it, such as the [Ui](10-ui.md) on top. It draws every sprite and tile map of the world that has a `WorldTransform2D` and isn't hidden.
-- **A renderer draws once a frame.** A second view of a world, such as a map with a camera of its own, has a `Renderer2D` of its own, and a render pass with that renderer's depth target.
+- **A renderer draws once a frame.** A second view of a world, such as a map with its own camera, has its own `Renderer2D`, and a render pass with that renderer's depth target.
 - **The render pass needs a depth target,** which `GetDepthTarget` gives. A [pipeline](08-gpu.md#depth) without `DepthCompare`, such as the Ui's, draws over the sprites.
 - **`Renderer2DOptions.MaximumSpriteCount`** is the most sprites it draws in a frame: 16,384 unless the game says otherwise, and at most 1,000,000. When a world has more, it leaves out the rest and logs a warning once.
 - **It draws 64 tile maps in a frame at most,** `Renderer2D.MaximumTileMapCount`, counting only those that the camera sees a part of. When there are more, it leaves out the rest and logs a warning once.
@@ -170,7 +171,7 @@ renderer.Destroy();
 
 ## Performance goals
 
-Each goal is the longest that a part may take in one frame, on a Mac with an Apple M4, with Zero C#, for a world of 10,000 sprites that all move:
+Each goal is the longest that a part may take in one frame. They're for a world of 10,000 sprites that all move, with Zero C#, on a Mac with an Apple M4:
 
 | Block | Goal, in milliseconds | What it is |
 |---|---|---|

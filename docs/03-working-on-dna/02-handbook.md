@@ -18,7 +18,9 @@ How people and AI tools work on DNA.
 
 - **DOCS-7. The docs aren't a changelog.** Don't add a sentence because something was done, fixed or tried. Git and the pull request keep that.
 
-- **DOCS-8. Each fact is in one place,** and other pages link to it. The roadmap has a line or two for each thing: its name, what it's for, what comes next, and a link to its page or issue, which has the rest. It changes when work starts, is done or changes order, not when a pull request adds a feature.
+- **DOCS-8. Each fact is in one place,** and other pages link to it.
+  - The roadmap has a line or two for each thing: its name, what it's for, what comes next, and a link to its page or issue, which has the rest.
+  - It changes when work starts, is done or changes order, not when a pull request adds a feature.
 
 - **DOCS-9. Write it down.** When a pull request settles a question that will come up again, add it here. A rule that's only in someone's head can't be followed, so Claude Code's memory is off, in `.claude/settings.json`.
 
@@ -180,7 +182,10 @@ How people and AI tools work on DNA.
 
 - **TEST-7. On a Mac, time a game as an app.** Start it with `taskpolicy -a` when you measure how long something takes. Without a window, macOS gives its threads an ordinary program's priority, so other programs slow it more.
 
-- **TEST-8. Test on the computer itself.** Run tests and games on your own computer and in CI, never in Docker or an emulator: they're too slow for fast iterations (DESIGN-17). So we don't test Zero C# targets that a Mac builds only in Docker, such as `wasm`. A hot computer slows itself down, which is thermal throttling. So give a time with how warm the computer was: on a Mac, `notifyutil -g com.apple.system.thermalpressurelevel` gives its thermal level.
+- **TEST-8. Test on the computer itself.**
+  - Run tests and games on your own computer and in CI, never in Docker or an emulator: they're too slow for fast iterations (DESIGN-17).
+  - So we don't test Zero C# targets that a Mac builds only in Docker, such as `wasm`.
+  - A hot computer slows itself down, which is thermal throttling. So give a time with how warm the computer was: on a Mac, `notifyutil -g com.apple.system.thermalpressurelevel` gives its thermal level.
 
 - **TEST-9. On a computer without a fan, time a game from rest.** A game that uses every core warms a laptop without a fan, such as a MacBook Air, in about two minutes, and it's slowed from then on. Let the computer rest before a run, and compare runs made in turns.
 

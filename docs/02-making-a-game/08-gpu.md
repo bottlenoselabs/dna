@@ -4,7 +4,7 @@ DNA Graphics & Compute follows the ideas of [NoGraphicsAPI](https://github.com/s
 
 - The game allocates GPU heaps (`GpuDevice.CreateHeap`) and partitions them itself. A heap has a CPU address to write through and a GPU address that shaders read through.
 - Each draw and each compute takes one GPU address, of a struct that the game writes: the shader's arguments. Shaders read everything else, such as vertices, through the pointers in it. There are no vertex layouts and no descriptor sets.
-- Synchronization is a timeline (`GpuTimeline`) that the GPU signals with a value when it's done with a submission, and that the game waits for before it reuses a command pool.
+- Synchronization is a timeline (`GpuTimeline`). The GPU signals it with a value when it's done with a submission, and the game waits for that before it reuses a command pool.
 
 ## Initializing
 
@@ -106,7 +106,10 @@ struct Sprite
 float4 color = sprite.picture.Sample(sprite.pixelated, textureCoordinate);
 ```
 
-- **Samplers** say how a shader reads a texture between its pixels and past its edges. `Filter` is `Nearest` for sharp pixels, or `Linear` to blend them. `MipmapFilter` is `None` to read only the full size, or `Nearest` or `Linear` to read the mipmaps. `Wrap` is `Clamp`, `Repeat` or `Mirror`. Make a few when the game starts and keep them: there can be 1,024 at once.
+- **Samplers** say how a shader reads a texture between its pixels and past its edges. Make a few when the game starts and keep them: there can be 1,024 at once.
+  - `Filter` is `Nearest` for sharp pixels, or `Linear` to blend them.
+  - `MipmapFilter` is `None` to read only the full size, or `Nearest` or `Linear` to read the mipmaps.
+  - `Wrap` is `Clamp`, `Repeat` or `Mirror`.
 - **Pixels** come from a heap: 4 bytes each, row after row from the top, with nothing between the rows. Until the GPU is done with the copy, don't change them or destroy the heap. What's in a texture before its first copy is undefined.
 - **Formats:** use `Rgba8Srgb` for pictures, and `Rgba8Unorm` for numbers that aren't colors, such as a mask.
 - **Mipmaps** are smaller versions of a picture, for when it's drawn small. `GenerateMipmaps` makes them from the full size, so call it after each copy.
@@ -287,7 +290,8 @@ void moveParticle(uint3 position : SV_DispatchThreadID)
 }
 ```
 
-- **Groups:** the GPU runs a shader in groups, and `GroupWidth` is how many runs are in one. Use 64 if you don't know what to choose. In the shader, write `numthreads(dnaGroupWidth, dnaGroupHeight, 1)`, so the sizes are only written in C#. A pipeline without a `GroupWidth` is an error, and so are groups of more than 1,024.
+- **Groups:** the GPU runs a shader in groups, and `GroupWidth` is how many runs are in one. Use 64 if you don't know what to choose. A pipeline without a `GroupWidth` is an error, and so are groups of more than 1,024.
+- **In the shader,** write `numthreads(dnaGroupWidth, dnaGroupHeight, 1)`, so the sizes are only written in C#.
 - **The count is rounded up** to whole groups, so the shader can run more often than you asked for. Put the count in the arguments and check the index, as above. Without the check, the shader writes past the end.
 - **Pictures:** for a shader that runs once for each pixel, call `Compute` with a width and a height, and set `GroupHeight` too. Groups of 8 by 8 work well. The index's `xy` is the pixel then.
 - **Waiting:** a `Compute` can read what the one before wrote, and a draw can read what it wrote. On the CPU, read the results from the heap after the timeline says that the GPU is done.
@@ -335,7 +339,7 @@ shader.Destroy();
 ```
 
 - **slangc,** Slang's compiler, has to be on the `PATH` to [cook shaders](09-assets.md#when-it-cooks) for a GPU, or to publish a game with one. Get it from [Slang's releases](https://github.com/shader-slang/slang/releases): Homebrew's `slang` is a different program.
-- **`GpuShader.ReadFromFile`** reads a shader from the [game's assets](09-assets.md#when-it-cooks). `GpuShader.FromBytes` makes one from bytes the game already has, such as a shader in its code.
+- **`GpuShader.FromBytes`** makes a shader from bytes the game already has, such as a shader in its code.
 - **A shader that can't be read** is logged as an error, and making a pipeline with it returns an error. With `GpuApi` `None`, the pipeline is made anyway, and the logged error is how you find out.
 - **Making a pipeline** returns `ErrorCode.NotParsed` for a shader that the graphics API doesn't take, and `ErrorCode.NotFound` for a name that isn't in the shader. For Vulkan, a fragment function has to return on every path, also after `discard`.
 - **The pipeline keeps what it needs,** so call the shader's `Destroy` once the pipelines that use it are made.

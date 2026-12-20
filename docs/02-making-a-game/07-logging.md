@@ -10,11 +10,18 @@ Log.Info("{0} joined, {1} players"u8, name, count);
 19:24:05.478 info: Ada joined, 3 players
 ```
 
-Text is UTF-8. A message can have up to 6 values, each with a format, such as `{0:F2}`. A message without values is written as it is, so it can have braces. A message that's longer than 4096 bytes is cut, and ends with "…".
+Text is UTF-8. A message can have up to 6 values, each with a format, such as `{0:F2}`. A message without values is written as it is, so it can have braces. A message that's longer than 4,096 bytes is cut, and ends with "…".
 
 ## Values and formats
 
-A value can be a number, a `bool`, a `char`, a `DateTime`, a `TimeSpan`, UTF-8 text such as `"Ada"u8`, a `StringFixed`, `StringDynamic` or `StringName`, or a DNA type that writes itself, such as an `Error` or a `MemoryCallSite`. `StringFixed.Append`, `AppendFormat` and `Error.Create` take the same values and formats.
+A value can be:
+
+- a number, a `bool` or a `char`
+- a `DateTime` or a `TimeSpan`
+- UTF-8 text, such as `"Ada"u8`, or a `StringFixed`, `StringDynamic` or `StringName`
+- a DNA type that writes itself, such as an `Error` or a `MemoryCallSite`
+
+`StringFixed.Append`, `AppendFormat` and `Error.Create` take the same values and formats.
 
 | Format | Writes | Example |
 | --- | --- | --- |

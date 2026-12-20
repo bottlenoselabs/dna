@@ -17,7 +17,6 @@ With `-p:IsZeroCSharp=true`, a game and DNA Framework build with Zero C#, whose 
 - **`build/ZeroCSharp` has what Zero C# needs on top,** compiled only for it, such as stand-ins for what it lacks of .NET. See [CODE-10](02-handbook.md#code).
 - **x64 builds are for CPUs with AVX2,** so that the math is the same as .NET's.
 - **A game built in Debug lists the memory it left behind** when it ends, if it was left more than once from the same place. A plugin's library lists none.
-- **A build with Vulkan for Windows** stops when the Vulkan SDK isn't installed.
 - **Zero C# can't run the tests,** so they run with .NET only.
 
 ## Native libraries
@@ -44,7 +43,11 @@ CI runs on Windows and Linux for every pull request and every merge to `main`, u
 | Play test | planetOS, built without a GPU, plays 600 frames without a window, records its input and replays it. Then arenaOS does the same. | The scripts [below](#on-a-mac) |
 | Zero C# | The same play tests, built with Zero C#. Then planetOS, published, replays what its .NET build recorded. Then planetOS, built in Debug, plays again, and lists the memory that it never freed. | The Zero C# part [below](#on-a-mac) |
 
-A play test fails if a replay's [state](../02-making-a-game/02-input.md#checking-that-a-replay-plays-the-same) differs from its recording's, if the game doesn't end with exit code 0, or if it logs a warning, an error or memory it never freed.
+A play test fails if:
+
+- a replay's [state](../02-making-a-game/02-input.md#checking-that-a-replay-plays-the-same) differs from its recording's,
+- the game doesn't end with exit code 0, or
+- it logs a warning, an error or memory it never freed.
 
 Of the examples, CI plays only the Triangle, so play them on a Mac before a push.
 

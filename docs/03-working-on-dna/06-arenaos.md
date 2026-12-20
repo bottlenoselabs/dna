@@ -59,7 +59,7 @@ The `over` column then says in how many frames each block took longer than its g
 
 ## What it measured
 
-With Zero C#, on a Mac with an Apple M4, without a window, started with `taskpolicy -a`, as [TEST-7](02-handbook.md#testing) says, with the Mac's thermal level at 0, in six runs of 3,700 frames with the storm on. The times are in milliseconds, from the fastest run to the slowest:
+With Zero C#, on a Mac with an Apple M4, without a window, started with `taskpolicy -a`, as [TEST-7](02-handbook.md#testing) says. The Mac's thermal level was 0, in six runs of 3,700 frames with the storm on. The times are in milliseconds, from the fastest run to the slowest:
 
 | Block | Goal | On average | The slowest of 240 frames | Frames over the goal |
 |---|---|---|---|---|
