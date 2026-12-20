@@ -1,0 +1,348 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Framework;
+
+public static partial class Ui
+{
+    private const int MaximumTableColumnCount = 16;
+    private const int TableLabelsCapacity = 256;
+    private const int FewestColumnsWithShadedRows = 3;
+    private const float TableCellPaddingX = UiSizes.Space2;
+    private const float TableBorders = UiSizes.BorderWidth * 2;
+
+    public static void BeginTable()
+    {
+        ref var state = ref State;
+        if (state.WindowIndex < 0)
+        {
+            Checks.Fail("Ui.BeginTable goes between a Ui.BeginWindow that returned true and Ui.EndWindow."u8);
+            return;
+        }
+
+        if (IsInPopup(ref state))
+        {
+            Checks.Fail("Ui.BeginTable was called before Ui.EndDropdown: a table can't be inside a dropdown's list."u8);
+            return;
+        }
+
+        ref var layout = ref state.WindowLayout;
+        if (layout.IsInForm)
+        {
+            Checks.Fail("Ui.BeginTable was called before Ui.EndForm: a table can't be inside a form."u8);
+            return;
+        }
+
+        ref var table = ref state.Table;
+        if (table.IsOpen)
+        {
+            Checks.Fail("Ui.BeginTable was called again before Ui.EndTable: a table can't be inside a table."u8);
+            return;
+        }
+
+        if (layout.IsSameLine)
+        {
+            Checks.Fail("Ui.SameLine was called before Ui.BeginTable: a table starts a row of its own."u8);
+            layout.IsSameLine = false;
+        }
+
+        table = default;
+        table.IsOpen = true;
+        table.TopLeft = layout.Cursor;
+        state.TableColumns.Clear();
+        state.TableLabels.Clear();
+        layout.LastItem = default;
+    }
+
+    public static void TableColumn(ReadOnlySpan<byte> label)
+    {
+        AddTableColumn(label, 0, false);
+    }
+
+    public static void TableColumn(ReadOnlySpan<byte> label, float width)
+    {
+        AddTableColumn(label, width, false);
+    }
+
+    public static void TableNumberColumn(ReadOnlySpan<byte> label, float width)
+    {
+        AddTableColumn(label, width, true);
+    }
+
+    public static void TableRow()
+    {
+        ref var state = ref State;
+        ref var table = ref state.Table;
+        if (!table.IsOpen)
+        {
+            Checks.Fail("Ui.TableRow goes between Ui.BeginTable and Ui.EndTable."u8);
+            return;
+        }
+
+        if (!TryEndTableHeaderOrRow())
+        {
+            return;
+        }
+
+        var row = GetTableLine(table, table.RowCount + 1);
+        var isShaded = state.TableColumns.Count >= FewestColumnsWithShadedRows && table.RowCount % 2 == 1;
+        if (IsHovered(row))
+        {
+            AddRectangle(row, UiColors.Divider);
+        }
+        else if (isShaded)
+        {
+            AddRectangle(row, UiColors.BackgroundRaised);
+        }
+
+        table.RowCount++;
+        table.CellCount = 0;
+    }
+
+    public static void TableCell(ReadOnlySpan<byte> text)
+    {
+        ref var state = ref State;
+        ref var table = ref state.Table;
+        if (!table.IsOpen || table.RowCount == 0)
+        {
+            Checks.Fail("Ui.TableCell goes after a Ui.TableRow, between Ui.BeginTable and Ui.EndTable."u8);
+            return;
+        }
+
+        if (table.CellCount >= state.TableColumns.Count)
+        {
+            Checks.Fail("Ui.TableCell was called more times in a row than its table has columns, {0}: start the next row with Ui.TableRow."u8, state.TableColumns.Count);
+            return;
+        }
+
+        ref readonly var column = ref state.TableColumns[table.CellCount];
+        table.CellCount++;
+        var style = column.IsNumber ? UiTextStyle.Value : UiTextStyle.Label;
+        var textWidth = MeasureText(text, style).X;
+        if (column.IsShared)
+        {
+            table.WidestTextOfSharedColumns = Math.Max(table.WidestTextOfSharedColumns, textWidth);
+        }
+
+        var row = GetTableLine(table, table.RowCount);
+        var cell = new UiRectangle
+        {
+            Position = row.Position + new Vector2(column.Left, 0),
+            Size = new Vector2(column.Width, UiSizes.RowHeight)
+        };
+        var room = column.Width - (TableCellPaddingX * 2);
+        var leftOfText = cell.Position + new Vector2(TableCellPaddingX, RowTextTop);
+        if (textWidth <= room)
+        {
+            var spaceBeforeNumber = column.IsNumber ? room - textWidth : 0;
+            AddText(
+                leftOfText + new Vector2(spaceBeforeNumber, 0),
+                text,
+                style,
+                UiColors.Text);
+            return;
+        }
+
+        var startLength = UiFont.CountBytesThatFit(
+            text,
+            style,
+            room - MeasureText(Ellipsis, style).X,
+            out var startWidth);
+        AddText(
+            leftOfText,
+            text[..startLength],
+            style,
+            UiColors.Text);
+        AddText(
+            leftOfText + new Vector2(startWidth, 0),
+            Ellipsis,
+            style,
+            UiColors.Text);
+        ShowTooltip(
+            GetId(text),
+            cell,
+            text,
+            IsHovered(cell),
+            false);
+    }
+
+    public static void TableCell(ReadOnlySpan<byte> template, in StringFormatValue value0)
+    {
+        ref var state = ref State;
+        state.Text.Clear();
+        _ = state.Text.AppendFormat(template, value0);
+        TableCell(state.Text.AsUtf8());
+    }
+
+    public static void EndTable()
+    {
+        ref var state = ref State;
+        ref var table = ref state.Table;
+        if (!table.IsOpen)
+        {
+            Checks.Fail("Ui.EndTable was called without a Ui.BeginTable."u8);
+            return;
+        }
+
+        table.IsOpen = false;
+        if (!TryEndTableHeaderOrRow())
+        {
+            return;
+        }
+
+        var sharedColumnWidth = table.WidestTextOfSharedColumns + (TableCellPaddingX * 2);
+        var widthThatFitsEveryText = TableBorders + table.WidthOfColumnsWithOne + (table.SharedColumnCount * sharedColumnWidth);
+        var height = TableBorders + (UiSizes.RowHeight * (table.RowCount + 1));
+        _ = TryPlaceItem(new Vector2(widthThatFitsEveryText, height), out _);
+        var frame = new UiRectangle
+        {
+            Position = table.TopLeft,
+            Size = new Vector2(table.Width, height)
+        };
+        AddBorderedRectangle(
+            frame,
+            UiSizes.RadiusSmall,
+            default,
+            UiColors.Divider);
+        ref var layout = ref state.WindowLayout;
+        layout.IsRowFull = true;
+        layout.LastItem = default;
+    }
+
+    private static void AddTableColumn(
+        ReadOnlySpan<byte> label,
+        float width,
+        bool isNumber)
+    {
+        ref var state = ref State;
+        ref var table = ref state.Table;
+        if (!table.IsOpen || table.HasHeader)
+        {
+            Checks.Fail("A table's columns go between Ui.BeginTable and its first Ui.TableRow."u8);
+            return;
+        }
+
+        if (state.TableColumns.Count >= MaximumTableColumnCount || state.TableLabels.Length + label.Length > TableLabelsCapacity)
+        {
+            Checks.Fail("A table can have {0} columns, with labels of {1} bytes together."u8, MaximumTableColumnCount, TableLabelsCapacity);
+            return;
+        }
+
+        var labelWidth = MeasureText(label, UiTextStyle.PanelTitle).X;
+        var isShared = width <= 0;
+        var column = new UiTableColumn
+        {
+            Width = isShared ? 0 : Math.Max(width, labelWidth + (TableCellPaddingX * 2)),
+            LabelWidth = labelWidth,
+            LabelStart = state.TableLabels.Length,
+            LabelLength = label.Length,
+            IsNumber = isNumber,
+            IsShared = isShared
+        };
+        _ = state.TableLabels.Append(label);
+        _ = state.TableColumns.Add(column);
+        if (isShared)
+        {
+            table.SharedColumnCount++;
+            table.WidestTextOfSharedColumns = Math.Max(table.WidestTextOfSharedColumns, labelWidth);
+        }
+        else
+        {
+            table.WidthOfColumnsWithOne += column.Width;
+        }
+    }
+
+    private static bool TryEndTableHeaderOrRow()
+    {
+        ref var state = ref State;
+        ref var table = ref state.Table;
+        var columnCount = state.TableColumns.Count;
+        if (columnCount == 0)
+        {
+            Checks.Fail("A table needs a column: call Ui.TableColumn after Ui.BeginTable."u8);
+            return false;
+        }
+
+        if (!table.HasHeader)
+        {
+            PlaceTableColumns();
+            ShowTableHeader();
+            return true;
+        }
+
+        if (table.CellCount != columnCount)
+        {
+            Checks.Fail("A table's row has {0} cells, and its table has {1} columns: call Ui.TableCell once for each column."u8, table.CellCount, columnCount);
+        }
+
+        return true;
+    }
+
+    private static void PlaceTableColumns()
+    {
+        ref var state = ref State;
+        ref var table = ref state.Table;
+        ref var layout = ref state.WindowLayout;
+        var hasSharedColumns = table.SharedColumnCount > 0;
+        var narrowestSharedColumn = table.WidestTextOfSharedColumns + (TableCellPaddingX * 2);
+        var narrowest = TableBorders + table.WidthOfColumnsWithOne + (table.SharedColumnCount * narrowestSharedColumn);
+        var roomInTheWindow = layout.ContentTopLeft.X + layout.ContentWidth - table.TopLeft.X;
+        table.Width = hasSharedColumns ? Math.Max(roomInTheWindow, narrowest) : narrowest;
+        var sharedRoom = table.Width - TableBorders - table.WidthOfColumnsWithOne;
+        var sharedWidth = hasSharedColumns ? MathF.Floor(sharedRoom / table.SharedColumnCount) : 0;
+        var firstSharedWidth = sharedRoom - (sharedWidth * (table.SharedColumnCount - 1));
+        var left = 0f;
+        var isFirstShared = true;
+        foreach (ref var column in state.TableColumns.AsSpan())
+        {
+            if (column.IsShared)
+            {
+                column.Width = isFirstShared ? firstSharedWidth : sharedWidth;
+                isFirstShared = false;
+            }
+
+            column.Left = left;
+            left += column.Width;
+        }
+    }
+
+    private static void ShowTableHeader()
+    {
+        ref var state = ref State;
+        ref var table = ref state.Table;
+        var header = GetTableLine(table, 0);
+        var options = new UiRectangleOptions
+        {
+            Corners = UiCorners.CreateRoundTop(UiSizes.RadiusSmall - UiSizes.BorderWidth)
+        };
+        AddRectangle(header, UiColors.BackgroundRaised, options);
+        var line = new UiRectangle
+        {
+            Position = header.Position + new Vector2(0, UiSizes.RowHeight - UiSizes.BorderWidth),
+            Size = new Vector2(header.Size.X, UiSizes.BorderWidth)
+        };
+        AddRectangle(line, UiColors.BorderStrong);
+        var labels = state.TableLabels.AsUtf8();
+        foreach (ref readonly var column in state.TableColumns.AsSpan())
+        {
+            var room = column.Width - (TableCellPaddingX * 2);
+            var spaceBeforeLabel = column.IsNumber ? room - column.LabelWidth : 0;
+            AddText(
+                header.Position + new Vector2(column.Left + TableCellPaddingX + spaceBeforeLabel, RowTextTop),
+                labels.Slice(column.LabelStart, column.LabelLength),
+                UiTextStyle.PanelTitle,
+                UiColors.TextMuted);
+        }
+
+        table.HasHeader = true;
+    }
+
+    private static UiRectangle GetTableLine(in UiTable table, int line)
+    {
+        return new UiRectangle
+        {
+            Position = table.TopLeft + new Vector2(UiSizes.BorderWidth, UiSizes.BorderWidth + (line * UiSizes.RowHeight)),
+            Size = new Vector2(table.Width - TableBorders, UiSizes.RowHeight)
+        };
+    }
+}

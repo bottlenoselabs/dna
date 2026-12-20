@@ -233,7 +233,7 @@ public static partial class Ui
         ref var layout = ref GetLayout(ref State);
         if (layout.IsRowFull)
         {
-            Checks.Fail("Ui.SameLine was called after a widget that fills its row: a wide button, or a slider or a dropdown in a form."u8);
+            Checks.Fail("Ui.SameLine was called after a widget that fills its row: a wide button, a table, or a slider or a dropdown in a form."u8);
             return;
         }
 
@@ -392,13 +392,20 @@ public static partial class Ui
         ref var state = ref State;
         state.WidgetStates = HashMapFixed.Create<uint, Vector2, HashKey<uint>>(Memory.Allocator, maximumStateCount);
         state.Text = StringFixed.Create(Memory.Allocator, TextCapacity);
+        state.Table = default;
+        state.TableColumns = ArrayFixed.Create<UiTableColumn>(Memory.Allocator, MaximumTableColumnCount);
+        state.TableLabels = StringFixed.Create(Memory.Allocator, TableLabelsCapacity);
     }
 
     private static void ShutdownWidgets()
     {
         ref var state = ref State;
+        state.TableLabels.Destroy();
+        state.TableColumns.Destroy();
         state.Text.Destroy();
         state.WidgetStates.Destroy();
+        state.TableLabels = default;
+        state.TableColumns = default;
         state.Text = default;
         state.WidgetStates = default;
     }
@@ -481,6 +488,13 @@ public static partial class Ui
             Checks.Fail("Ui.BeginForm needs a Ui.EndForm before Ui.EndWindow."u8);
         }
 
+        ref var table = ref State.Table;
+        if (table.IsOpen)
+        {
+            Checks.Fail("Ui.BeginTable needs a Ui.EndTable before Ui.EndWindow."u8);
+            table.IsOpen = false;
+        }
+
         return layout.ContentMax - layout.ContentTopLeft;
     }
 
@@ -490,6 +504,13 @@ public static partial class Ui
         if (state.WindowIndex < 0)
         {
             Checks.Fail("The Ui's widgets go between a Ui.BeginWindow that returned true and Ui.EndWindow."u8);
+            item = default;
+            return false;
+        }
+
+        if (state.Table.IsOpen)
+        {
+            Checks.Fail("A widget was shown between Ui.BeginTable and Ui.EndTable, where only the table's columns, rows and cells go."u8);
             item = default;
             return false;
         }

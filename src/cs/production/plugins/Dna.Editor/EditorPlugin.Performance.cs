@@ -7,8 +7,7 @@ public partial struct EditorPlugin
 {
     private const float MillisecondsPerSecond = 1000;
     private const float HundredthsPerOne = 100;
-    private const int NumberDigitCount = 4;
-    private const int CountDigitCount = 7;
+    private const float NumberColumnWidth = 72;
 
     private const float PlotDecadeFactor = 10;
     private const float LargestPlotDecade = 100_000;
@@ -120,24 +119,34 @@ public partial struct EditorPlugin
             return;
         }
 
-        Ui.Text("     ms     self    times  slowest     goal     over"u8, UiTextStyle.Value);
+        Ui.BeginTable();
+        Ui.TableColumn("BLOCK"u8);
+        Ui.TableNumberColumn("MS"u8, NumberColumnWidth);
+        Ui.TableNumberColumn("SELF"u8, NumberColumnWidth);
+        Ui.TableNumberColumn("TIMES"u8, NumberColumnWidth);
+        Ui.TableNumberColumn("SLOWEST"u8, NumberColumnWidth);
+        Ui.TableNumberColumn("GOAL"u8, NumberColumnWidth);
+        Ui.TableNumberColumn("OVER"u8, NumberColumnWidth);
         for (var i = 0; i < blocks.Length; i++)
         {
             ref readonly var block = ref blocks[i];
             _label.Clear();
-            AppendNumber(block.SecondsPerFrame * MillisecondsPerSecond);
-            AppendNumber(block.SelfSecondsPerFrame * MillisecondsPerSecond);
-            AppendNumber(block.CountPerFrame);
-            AppendNumber(block.SlowestSeconds * MillisecondsPerSecond);
-            AppendGoal(block.GoalSeconds, block.OverGoalFrameCount);
             for (var depth = 0; depth < block.Depth; depth++)
             {
-                _ = _label.Append("  "u8);
+                _ = _label.Append("    "u8);
             }
 
             _ = _label.AppendFormat("{0}"u8, block.Name);
-            Ui.Text(_label.AsUtf8(), UiTextStyle.Value);
+            Ui.TableRow();
+            Ui.TableCell(_label.AsUtf8());
+            ShowNumber(block.SecondsPerFrame * MillisecondsPerSecond);
+            ShowNumber(block.SelfSecondsPerFrame * MillisecondsPerSecond);
+            ShowNumber(block.CountPerFrame);
+            ShowNumber(block.SlowestSeconds * MillisecondsPerSecond);
+            ShowGoal(block.GoalSeconds, block.OverGoalFrameCount);
         }
+
+        Ui.EndTable();
     }
 
     private static void ShowJobs()
@@ -148,19 +157,27 @@ public partial struct EditorPlugin
             return;
         }
 
-        Ui.Text("     ms  batches    times  slowest     goal     over"u8, UiTextStyle.Value);
+        Ui.BeginTable();
+        Ui.TableColumn("JOB"u8);
+        Ui.TableNumberColumn("MS"u8, NumberColumnWidth);
+        Ui.TableNumberColumn("BATCHES"u8, NumberColumnWidth);
+        Ui.TableNumberColumn("TIMES"u8, NumberColumnWidth);
+        Ui.TableNumberColumn("SLOWEST"u8, NumberColumnWidth);
+        Ui.TableNumberColumn("GOAL"u8, NumberColumnWidth);
+        Ui.TableNumberColumn("OVER"u8, NumberColumnWidth);
         for (var i = 0; i < jobs.Length; i++)
         {
             ref readonly var job = ref jobs[i];
-            _label.Clear();
-            AppendNumber(job.SecondsPerFrame * MillisecondsPerSecond);
-            AppendNumber(job.BatchCountPerFrame);
-            AppendNumber(job.CountPerFrame);
-            AppendNumber(job.SlowestSeconds * MillisecondsPerSecond);
-            AppendGoal(job.GoalSeconds, job.OverGoalFrameCount);
-            _ = _label.AppendFormat("{0}"u8, job.Name);
-            Ui.Text(_label.AsUtf8(), UiTextStyle.Value);
+            Ui.TableRow();
+            Ui.TableCell("{0}"u8, job.Name);
+            ShowNumber(job.SecondsPerFrame * MillisecondsPerSecond);
+            ShowNumber(job.BatchCountPerFrame);
+            ShowNumber(job.CountPerFrame);
+            ShowNumber(job.SlowestSeconds * MillisecondsPerSecond);
+            ShowGoal(job.GoalSeconds, job.OverGoalFrameCount);
         }
+
+        Ui.EndTable();
     }
 
     private static void ShowWorkers()
@@ -171,77 +188,54 @@ public partial struct EditorPlugin
             return;
         }
 
-        Ui.Text("     ms  batches"u8, UiTextStyle.Value);
+        Ui.BeginTable();
+        Ui.TableColumn("THREAD"u8);
+        Ui.TableNumberColumn("MS"u8, NumberColumnWidth);
+        Ui.TableNumberColumn("BATCHES"u8, NumberColumnWidth);
         for (var i = 0; i < workers.Length; i++)
         {
             ref readonly var worker = ref workers[i];
-            _label.Clear();
-            AppendNumber(worker.SecondsPerFrame * MillisecondsPerSecond);
-            AppendNumber(worker.BatchCountPerFrame);
+            Ui.TableRow();
             if (i == 0)
             {
-                _ = _label.Append("Game's thread"u8);
+                Ui.TableCell("Game's thread"u8);
             }
             else
             {
-                _ = _label.AppendFormat("Worker {0}"u8, i);
+                Ui.TableCell("Worker {0}"u8, i);
             }
 
-            Ui.Text(_label.AsUtf8(), UiTextStyle.Value);
+            ShowNumber(worker.SecondsPerFrame * MillisecondsPerSecond);
+            ShowNumber(worker.BatchCountPerFrame);
         }
+
+        Ui.EndTable();
     }
 
-    private static void AppendGoal(float goalSeconds, long overGoalFrameCount)
+    private static void ShowGoal(float goalSeconds, long overGoalFrameCount)
     {
         if (goalSeconds > 0)
         {
-            AppendNumber(goalSeconds * MillisecondsPerSecond);
+            ShowNumber(goalSeconds * MillisecondsPerSecond);
         }
         else
         {
-            _ = _label.Append("         "u8);
+            Ui.TableCell(default);
         }
 
         if (overGoalFrameCount > 0)
         {
-            AppendCount(overGoalFrameCount);
+            Ui.TableCell("{0}"u8, overGoalFrameCount);
         }
         else
         {
-            _ = _label.Append("         "u8);
+            Ui.TableCell(default);
         }
     }
 
-    private static void AppendCount(long count)
-    {
-        var digitCount = 1;
-        for (var limit = 10L; count >= limit && digitCount < CountDigitCount; limit *= 10)
-        {
-            digitCount++;
-        }
-
-        for (var i = digitCount; i < CountDigitCount; i++)
-        {
-            _ = _label.Append(" "u8);
-        }
-
-        _ = _label.AppendFormat("{0}  "u8, count);
-    }
-
-    private static void AppendNumber(float value)
+    private static void ShowNumber(float value)
     {
         var shown = MathF.Round(value * HundredthsPerOne) / HundredthsPerOne;
-        var digitCount = 1;
-        for (var limit = 10f; shown >= limit && digitCount < NumberDigitCount; limit *= 10)
-        {
-            digitCount++;
-        }
-
-        for (var i = digitCount; i < NumberDigitCount; i++)
-        {
-            _ = _label.Append(" "u8);
-        }
-
-        _ = _label.AppendFormat("{0:F2}  "u8, shown);
+        Ui.TableCell("{0:F2}"u8, shown);
     }
 }

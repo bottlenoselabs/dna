@@ -55,6 +55,9 @@ internal struct UiState
     public bool IsScrollingToHighlighted;
     public HashMapFixed<uint, Vector2, HashKey<uint>> WidgetStates;
     public StringFixed Text;
+    public UiTable Table;
+    public ArrayFixed<UiTableColumn> TableColumns;
+    public StringFixed TableLabels;
     public UiLayout WindowLayout;
     public UiLayout PopupLayout;
     public UiFontState Font;
