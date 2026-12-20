@@ -77,11 +77,6 @@ internal struct Air
 
     public readonly ReadOnlySpan<float> CloudsOfDay => _cloudsOfDay.AsSpan();
 
-    public readonly float GetMoistureMovedByWind(int cell)
-    {
-        return GetMoistureMovedByWind(_moisture.AsSpan(), _flows[cell], _neighbors[cell], _moisture[cell]);
-    }
-
     public readonly Job ScheduleStep(
         int stepInRun,
         in Climate climate,
