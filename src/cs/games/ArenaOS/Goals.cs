@@ -16,5 +16,6 @@ internal static class Goals
         Profiler.SetGoal("WorldTransformUpdating"u8, TimeSpan.FromMilliseconds(0.5));
         Profiler.SetGoal("Sprites"u8, TimeSpan.FromMilliseconds(1));
         Profiler.SetGoal("Draw order"u8, TimeSpan.FromMilliseconds(0.3));
+        Profiler.SetGoal("Tile maps"u8, TimeSpan.FromMilliseconds(0.2));
     }
 }

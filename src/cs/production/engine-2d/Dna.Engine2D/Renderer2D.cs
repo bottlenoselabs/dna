@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Engine2D;
 
 [PublicAPI]
-public struct Renderer2D
+public partial struct Renderer2D
 {
     public const int DefaultMaximumSpriteCount = 16_384;
 
@@ -13,11 +13,12 @@ public struct Renderer2D
     private const int VerticesPerSprite = 6;
     private const int DrawsPerFrame = 2;
     private const long ArgumentsSize = 256;
-    private const long SpritesOffset = FramesInFlight * DrawsPerFrame * ArgumentsSize;
+    private const long SpritesOffset = TileMapArgumentsOffset + (FramesInFlight * MaximumTileMapCount * ArgumentsSize);
 
     private GpuHeap _heap;
     private GpuRenderPipeline _cutOutPipeline;
     private GpuRenderPipeline _blendedPipeline;
+    private GpuRenderPipeline _tileMapPipeline;
     private GpuSampler _sampler;
     private GpuTexture _depthTarget;
     private MemoryBlock _keys;
@@ -27,6 +28,7 @@ public struct Renderer2D
     private int _maximumSpriteCount;
     private long _drawCount;
     private bool _isFullLogged;
+    private bool _isTileMapsFullLogged;
 
     public readonly bool IsAlive => _heap.IsAlive;
 
@@ -98,11 +100,24 @@ public struct Renderer2D
             return blendedPipeline.Error;
         }
 
+        var tileMapShader = GpuShader.ReadFromFile("Dna/Engine2D/TileMaps.shader"u8);
+        var tileMapPipeline = CreateTileMapPipeline(tileMapShader, colorFormat);
+        tileMapShader.Destroy();
+        if (tileMapPipeline.IsError)
+        {
+            blendedPipeline.Value.Destroy();
+            cutOutPipeline.Value.Destroy();
+            heap.Value.Destroy();
+            sampler.Value.Destroy();
+            return tileMapPipeline.Error;
+        }
+
         return new Renderer2D
         {
             _heap = heap.Value,
             _cutOutPipeline = cutOutPipeline.Value,
             _blendedPipeline = blendedPipeline.Value,
+            _tileMapPipeline = tileMapPipeline.Value,
             _sampler = sampler.Value,
             _keys = Memory.Allocator.Allocate<ulong>(maximumSpriteCount),
             _order = Memory.Allocator.Allocate<uint>(maximumSpriteCount),
@@ -125,6 +140,7 @@ public struct Renderer2D
         Memory.Allocator.Free(_keys);
         _depthTarget.Destroy();
         _sampler.Destroy();
+        _tileMapPipeline.Destroy();
         _blendedPipeline.Destroy();
         _cutOutPipeline.Destroy();
         _heap.Destroy();
@@ -171,19 +187,17 @@ public struct Renderer2D
             order,
             out var cutOutCount);
         Profiler.End();
-        if (spriteCount == 0)
+        if (spriteCount > 0)
         {
-            return;
+            Profiler.Begin("Draw order"u8);
+            Sorting.SortByKey(
+                keys[..spriteCount],
+                order[..spriteCount],
+                _keysScratch.AsSpan<ulong>(),
+                _orderScratch.AsSpan<uint>());
+            order[..spriteCount].CopyTo(_heap.GetSpan<uint>(orderOffset, spriteCount));
+            Profiler.End();
         }
-
-        Profiler.Begin("Draw order"u8);
-        Sorting.SortByKey(
-            keys[..spriteCount],
-            order[..spriteCount],
-            _keysScratch.AsSpan<ulong>(),
-            _orderScratch.AsSpan<uint>());
-        order[..spriteCount].CopyTo(_heap.GetSpan<uint>(orderOffset, spriteCount));
-        Profiler.End();
 
         var argumentsOffset = frame * DrawsPerFrame * ArgumentsSize;
         if (cutOutCount > 0)
@@ -196,6 +210,12 @@ public struct Renderer2D
             commands.BindPipeline(_cutOutPipeline);
             commands.Draw(_heap.GpuAddressAt(argumentsOffset), VerticesPerSprite, cutOutCount);
         }
+
+        DrawTileMaps(
+            commands,
+            world,
+            camera,
+            frame);
 
         var blendedCount = spriteCount - cutOutCount;
         if (blendedCount > 0)

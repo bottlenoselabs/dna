@@ -5,14 +5,14 @@ namespace bottlenoselabs.Dna.Games.ArenaOS;
 
 internal struct Pictures
 {
-    private const int WallSize = 4;
     private const int BytesPerPixel = 4;
     private const int CharacterPixelCount = Characters.Width * Characters.Height;
     private const int BulletPixelCount = Bullets.Width * Bullets.Height;
-    private const int WallPixelCount = WallSize * WallSize;
+    private const int TileSetWidth = Tiles.Size * Tiles.Count;
+    private const int TileSetPixelCount = TileSetWidth * Tiles.Size;
     private const long BulletOffset = CharacterPixelCount * BytesPerPixel;
-    private const long WallOffset = BulletOffset + (BulletPixelCount * BytesPerPixel);
-    private const long HeapSize = WallOffset + (WallPixelCount * BytesPerPixel);
+    private const long TileSetOffset = BulletOffset + (BulletPixelCount * BytesPerPixel);
+    private const long HeapSize = TileSetOffset + (TileSetPixelCount * BytesPerPixel);
     private const int CornerSize = 4;
     private const int OutlineSize = 2;
     private const int VisorLeft = 12;
@@ -25,6 +25,10 @@ internal struct Pictures
     private static readonly uint VisorColor = GetPixel(0x7F, 0xE3, 0xF0);
     private static readonly uint BulletColor = GetPixel(0xFF, 0xE9, 0xA0);
     private static readonly uint WallColor = GetPixel(0x3A, 0x44, 0x54);
+    private static readonly uint WallLitColor = GetPixel(0x4C, 0x58, 0x6B);
+    private static readonly uint WallShadedColor = GetPixel(0x2B, 0x33, 0x40);
+    private static readonly uint BackdropColor = GetPixel(0x19, 0x1E, 0x2A);
+    private static readonly uint BackdropSeamColor = GetPixel(0x14, 0x18, 0x22);
 
     private GpuHeap _pixels;
     private bool _isCopied;
@@ -33,20 +37,20 @@ internal struct Pictures
 
     public GpuTexture Bullet { get; private set; }
 
-    public GpuTexture Wall { get; private set; }
+    public GpuTexture TileSet { get; private set; }
 
     public static Pictures Create()
     {
         var pixels = GpuDevice.CreateHeap(HeapSize).Value;
         WriteCharacter(pixels.GetSpan<uint>(0, CharacterPixelCount));
         WriteBullet(pixels.GetSpan<uint>(BulletOffset, BulletPixelCount));
-        pixels.GetSpan<uint>(WallOffset, WallPixelCount).Fill(WallColor);
+        WriteTileSet(pixels.GetSpan<uint>(TileSetOffset, TileSetPixelCount));
         return new Pictures
         {
             _pixels = pixels,
             Character = CreateTexture(Characters.Width, Characters.Height),
             Bullet = CreateTexture(Bullets.Width, Bullets.Height),
-            Wall = CreateTexture(WallSize, WallSize)
+            TileSet = CreateTexture(TileSetWidth, Tiles.Size)
         };
     }
 
@@ -59,7 +63,7 @@ internal struct Pictures
 
         commands.CopyToTexture(_pixels, 0, Character);
         commands.CopyToTexture(_pixels, BulletOffset, Bullet);
-        commands.CopyToTexture(_pixels, WallOffset, Wall);
+        commands.CopyToTexture(_pixels, TileSetOffset, TileSet);
         _isCopied = true;
     }
 
@@ -67,7 +71,7 @@ internal struct Pictures
     {
         Character.Destroy();
         Bullet.Destroy();
-        Wall.Destroy();
+        TileSet.Destroy();
         _pixels.Destroy();
     }
 
@@ -119,6 +123,34 @@ internal struct Pictures
             var isAtAnEdge = y == 0 || y == Bullets.Height - 1;
             pixels[i] = isAtAnEnd && isAtAnEdge ? Nothing : BulletColor;
         }
+    }
+
+    private static void WriteTileSet(Span<uint> pixels)
+    {
+        for (var i = 0; i < pixels.Length; i++)
+        {
+            var x = i % TileSetWidth;
+            var y = i / TileSetWidth;
+            var tile = (x / Tiles.Size) + 1;
+            var xInTile = x % Tiles.Size;
+            pixels[i] = tile == Tiles.Wall ? GetWallPixel(xInTile, y) : GetBackdropPixel(xInTile, y);
+        }
+    }
+
+    private static uint GetWallPixel(int x, int y)
+    {
+        const int last = Tiles.Size - 1;
+        if (x == 0 || y == 0)
+        {
+            return WallLitColor;
+        }
+
+        return x == last || y == last ? WallShadedColor : WallColor;
+    }
+
+    private static uint GetBackdropPixel(int x, int y)
+    {
+        return x == 0 || y == 0 ? BackdropSeamColor : BackdropColor;
     }
 
     private static uint GetPixel(
