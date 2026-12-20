@@ -127,6 +127,34 @@ internal static class UiFont
         return widest;
     }
 
+    public static int CountBytesThatFit(
+        ReadOnlySpan<byte> utf8,
+        UiTextStyle style,
+        float width,
+        out float fittedWidth)
+    {
+        ref var font = ref Ui.State.Font;
+        ref readonly var textStyle = ref font.Styles[(int)style];
+        ref readonly var face = ref font.Faces[textStyle.Face];
+        var byteCount = 0;
+        fittedWidth = 0;
+        var remaining = utf8;
+        while (!remaining.IsEmpty && Rune.DecodeFromUtf8(remaining, out var rune, out var length) == OperationStatus.Done)
+        {
+            var advance = font.Glyphs[textStyle.FirstGlyph + GetGlyph(ref font, face, rune)].Advance;
+            if (fittedWidth + advance > width)
+            {
+                break;
+            }
+
+            fittedWidth += advance;
+            byteCount += length;
+            remaining = remaining[length..];
+        }
+
+        return byteCount;
+    }
+
     public static bool TryRead(ReadOnlySpan<byte> bytes, out UiFontHeader header)
     {
         header = default;

@@ -25,16 +25,20 @@ public partial struct EditorPlugin
         }
 
         Ui.Indent();
-        if (Profiler.IsRecording)
+        var isRecording = Profiler.IsRecording;
+        if (Ui.ToggleButton(
+            "Record"u8,
+            ref isRecording,
+            UiIcon.Record))
         {
-            if (Ui.Button("Stop"u8))
+            if (isRecording)
+            {
+                Profiler.Start();
+            }
+            else
             {
                 Profiler.Stop();
             }
-        }
-        else if (Ui.Button("Start"u8))
-        {
-            Profiler.Start();
         }
 
         var timedFrameCount = Profiler.TimedFrameCount;
