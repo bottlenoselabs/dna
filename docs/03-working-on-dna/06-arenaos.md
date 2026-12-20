@@ -36,7 +36,7 @@ arenaOS is made to hold 60 frames a second with 10,000 bullets at once. Each bud
 - **`Running` and `Shooting` have no budget,** because there's only one character to measure them with.
 - **One character can't shoot 10,000 bullets,** so the in-game editor has a cheat for it: the Bullet storm checkbox in its Arena section, which fills the arena with 10,000.
 
-`Budgets.cs` gives the budgets to the [profiler](../02-making-a-game/15-profiler.md#budgets) before the first frame, in a game built with it.
+`Flying` states its [budget](../02-making-a-game/15-profiler.md#budgets) in its struct, and the engine states its own four.
 
 ## Measuring it
 

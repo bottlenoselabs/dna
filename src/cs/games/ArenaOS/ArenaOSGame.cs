@@ -34,7 +34,6 @@ internal struct ArenaOSGame : IGame
         Arena.Create(world, pictures);
         var player = Characters.Create(world, pictures.Character, Arena.StartPosition);
         var bullets = Bullets.Query(world);
-        Budgets.Set();
         var clock = new GameClock(StepsPerSecond);
         var playerInput = default(PlayerInput);
         var pictureSize = Vector2.One;

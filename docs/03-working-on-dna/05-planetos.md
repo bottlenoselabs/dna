@@ -26,7 +26,7 @@ Each budget is the longest that a block of planetOS's code may take in one frame
 | `Picture` | 1 | The planet is drawn |
 
 - `Steps` has the two blocks under it, which take all of it.
-- `Planet` is the planet's [world](../02-making-a-game/12-entities.md), and the six after it are its systems, which take all of it.
+- `Planet` is the planet's [world](../02-making-a-game/12-entities.md), and the six after it are its systems, whose budgets add up to its own.
 
 The cells' [jobs](../02-making-a-game/11-jobs.md) have budgets too, for how much of the threads' time their batches may take in a frame. On 8 threads, the 9 milliseconds of the cells' steps are 72 milliseconds of the threads' time, and the three jobs get 69 of them:
 
@@ -36,7 +36,7 @@ The cells' [jobs](../02-making-a-game/11-jobs.md) have budgets too, for how much
 | `ClimateCellsStep` | 25 |
 | `PlantsStep` | 4 |
 
-Each job states its own [budget](../02-making-a-game/15-profiler.md#budgets), and `Budgets.cs` gives the blocks' to the profiler before the first frame, in a game built with it.
+Each [budget](../02-making-a-game/15-profiler.md#budgets) is in the code, where its block, system or job is defined.
 
 ## Measuring it
 

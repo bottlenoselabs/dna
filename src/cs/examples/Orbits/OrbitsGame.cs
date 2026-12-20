@@ -38,7 +38,6 @@ internal struct OrbitsGame : IGame
         world.AddSystem(new Orbiting(world), SystemPhase.OnUpdate);
         Transforms2D.AddSystems(world);
         SolarSystem.Create(world, pictures);
-        Budgets.Set();
         var clock = new GameClock(StepsPerSecond);
 
         while (Game.BeginFrame(out var frame))

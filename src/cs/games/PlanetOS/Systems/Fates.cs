@@ -5,6 +5,8 @@ namespace bottlenoselabs.Dna.Games.PlanetOS;
 
 internal struct Fates : ISystem
 {
+    public static TimeSpan Budget => TimeSpan.FromMilliseconds(0.3);
+
     private readonly EntityQuery _grazers;
     private readonly EntityQuery _herds;
     private readonly ArrayDynamic<Vector3> _middles;

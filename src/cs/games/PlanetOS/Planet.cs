@@ -52,7 +52,7 @@ internal readonly struct Planet
             plantsJob = plants.ScheduleStep(step, climate, air, carbonDioxide, Jobs.Combine(airJob, climateJob));
         }
 
-        Profiler.Begin("Air, climate and plants"u8);
+        Profiler.Begin("Air, climate and plants"u8, TimeSpan.FromMilliseconds(9));
         plantsJob.Wait();
         Profiler.End();
         climate.EndRun(count);

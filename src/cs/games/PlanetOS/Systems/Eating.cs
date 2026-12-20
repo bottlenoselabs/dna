@@ -5,6 +5,8 @@ namespace bottlenoselabs.Dna.Games.PlanetOS;
 
 internal readonly struct Eating : ISystem
 {
+    public static TimeSpan Budget => TimeSpan.FromMilliseconds(0.8);
+
     private const int GrazersPerBatch = 256;
 
     private readonly EntityQuery _places;

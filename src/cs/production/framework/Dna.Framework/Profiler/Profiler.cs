@@ -88,6 +88,11 @@ public static partial class Profiler
 
     public static void Begin(ReadOnlySpan<byte> name)
     {
+        Begin(name, default);
+    }
+
+    public static void Begin(ReadOnlySpan<byte> name, TimeSpan budget)
+    {
         if (!IsEnabled)
         {
             return;
@@ -105,7 +110,7 @@ public static partial class Profiler
             return;
         }
 
-        var node = FindOrAddNode(ref state, name);
+        var node = FindOrAddNode(ref state, name, budget);
         if (node == FrameNode)
         {
             state.SkippedCount++;
@@ -186,10 +191,6 @@ public static partial class Profiler
         ref var frame = ref state.Nodes[FrameNode];
         frame = default;
         frame.Name = "Frame"u8;
-        frame.BudgetTicks = GetBudgetTicks(
-            ref state.Budgets,
-            state.BudgetCount,
-            frame.Name);
         state.NodeCount = 1;
         state.OpenCount = 0;
         state.SkippedCount = 0;
@@ -285,7 +286,10 @@ public static partial class Profiler
         state.FrameCount++;
     }
 
-    private static int FindOrAddNode(ref ProfilerState state, ReadOnlySpan<byte> name)
+    private static int FindOrAddNode(
+        ref ProfilerState state,
+        ReadOnlySpan<byte> name,
+        TimeSpan budget)
     {
         var shortName = name.Length > StringName.MaximumLength ? name[..StringName.MaximumLength] : name;
         ref var parent = ref state.Nodes[state.CurrentNode];
@@ -313,10 +317,7 @@ public static partial class Profiler
         node = default;
         node.Name = shortName;
         node.Parent = state.CurrentNode;
-        node.BudgetTicks = GetBudgetTicks(
-            ref state.Budgets,
-            state.BudgetCount,
-            node.Name);
+        node.BudgetTicks = GetTicks(budget);
         if (parent.LastChild == FrameNode)
         {
             parent.FirstChild = added;

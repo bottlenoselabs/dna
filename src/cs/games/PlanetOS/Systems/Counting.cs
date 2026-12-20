@@ -5,6 +5,8 @@ namespace bottlenoselabs.Dna.Games.PlanetOS;
 
 internal readonly struct Counting : ISystem
 {
+    public static TimeSpan Budget => TimeSpan.FromMilliseconds(0.6);
+
     private readonly EntityQuery _grazers;
     private readonly EntityQuery _hungryGrazers;
     private readonly EntityQuery _herds;

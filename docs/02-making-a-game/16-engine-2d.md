@@ -218,7 +218,7 @@ Each budget is the longest that a part may take in one frame. They're for a worl
 | `Draw order` | 0.3 | 10,000 sprites are sorted, and the order is copied into the GPU's memory |
 | `Tile maps` | 0.2 | The cells that the camera sees are found and drawn, for every tile map, whatever its size |
 
-`examples/Orbits` is the world that the sprites' budgets are measured with: a sun, 100 planets as its children, and 99 moons under each planet. Its `Budgets.cs` gives the budgets to the [profiler](15-profiler.md#budgets).
+`examples/Orbits` is the world that the sprites' budgets are measured with: a sun, 100 planets as its children, and 99 moons under each planet. The engine gives its budgets to the [profiler](15-profiler.md#budgets) itself, in every game that's made with it.
 
 To measure it, build it with Zero C# and run it, from the repository's root:
 
