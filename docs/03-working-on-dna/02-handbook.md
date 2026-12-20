@@ -144,9 +144,7 @@ How people and AI tools work on DNA.
 
 - **BUILD-6. Native functions are bound when the game is built.** Each library is named once, in `Platform/NativeLibraries.cs`, and `NativeLibraryTests` says what to add for a new one. See [Build and CI](04-build-and-ci.md#native-libraries).
 
-- **BUILD-7. Games don't carry our name.** The game settings put no company, authors, copyright, icon or file header on other people's games.
-
-- **BUILD-8. Games are published by hand.** A game goes to itch.io when someone runs the `itch.io` workflow or `Itch.cs`, never on a push, so a fork publishes its own games. See [Build and CI](04-build-and-ci.md#publishing-to-itchio).
+- **BUILD-7. Games are published by hand.** A game goes to itch.io when someone runs the `itch.io` workflow or `Itch.cs`, never on a push, so a fork publishes its own games. See [Build and CI](04-build-and-ci.md#publishing-to-itchio).
 
 ## Testing
 
@@ -180,9 +178,9 @@ How people and AI tools work on DNA.
 
 - **TEST-7. On a Mac, time a game as an app.** Start it with `taskpolicy -a` when you measure how long something takes. Without a window, macOS gives its threads an ordinary program's priority, so other programs slow it more.
 
-- **TEST-8. Test on the computer itself.** Run tests and games on your own computer and in CI, never in Docker or an emulator: they're too slow for fast iterations (DESIGN-17). So we don't test Zero C# targets that a Mac builds only in Docker, such as `wasm`.
+- **TEST-8. Test on the computer itself.** Run tests and games on your own computer and in CI, never in Docker or an emulator: they're too slow for fast iterations (DESIGN-17). So we don't test Zero C# targets that a Mac builds only in Docker, such as `wasm`. A hot computer slows itself down, which is thermal throttling. So give a time with how warm the computer was: on a Mac, `notifyutil -g com.apple.system.thermalpressurelevel` gives its thermal level.
 
-- **TEST-9. On a Mac without a fan, time a game from rest.** A game that uses every core warms a MacBook Air in about two minutes, and macOS slows it from then on. Let the Mac rest before a run, compare runs made in turns, and say how warm it was: `notifyutil -g com.apple.system.thermalpressurelevel` gives its thermal level.
+- **TEST-9. On a computer without a fan, time a game from rest.** A game that uses every core warms a laptop without a fan, such as a MacBook Air, in about two minutes, and it's slowed from then on. Let the computer rest before a run, and compare runs made in turns.
 
 ## Working together
 

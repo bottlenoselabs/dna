@@ -40,7 +40,7 @@ arenaOS is made to hold 60 frames a second with 10,000 bullets at once. Each goa
 
 ## Measuring it
 
-On a Mac, time it as [TEST-7 and TEST-9](02-handbook.md#testing) say. Build arenaOS with Zero C#, and run it, from the repository's root:
+On a Mac, time it as [TEST-7 to TEST-9](02-handbook.md#testing) say. Build arenaOS with Zero C#, and run it, from the repository's root:
 
 ```bash
 dotnet run --project src/cs/production/tools/Assetyard -- cook src/cs

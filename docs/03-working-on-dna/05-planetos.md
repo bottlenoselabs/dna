@@ -40,7 +40,7 @@ The cells' [jobs](../02-making-a-game/11-jobs.md) have goals too, for how much o
 
 ## Measuring it
 
-On a Mac, time it as [TEST-7 and TEST-9](02-handbook.md#testing) say. Build planetOS with Zero C#, and run it, from the repository's root:
+On a Mac, time it as [TEST-7 to TEST-9](02-handbook.md#testing) say. Build planetOS with Zero C#, and run it, from the repository's root:
 
 ```bash
 dotnet run --project src/cs/production/tools/Assetyard -- cook src/cs
