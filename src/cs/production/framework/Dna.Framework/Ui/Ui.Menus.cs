@@ -145,7 +145,7 @@ public static partial class Ui
         }
 
         var text = GetLabel(label);
-        var shortcutWidth = options.Shortcut.IsEmpty ? 0 : ShortcutSpacing + MeasureText(options.Shortcut).X;
+        var shortcutWidth = options.Shortcut.IsEmpty ? 0 : ShortcutSpacing + MeasureText(options.Shortcut, UiTextStyle.Value).X;
         var width = Math.Max(state.PopupLayout.ContentWidth, OptionLabelLeft + MeasureText(text).X + shortcutWidth + OptionPaddingX);
         if (!TryPlaceItem(new Vector2(width, UiSizes.RowHeight), out var item))
         {
@@ -283,8 +283,13 @@ public static partial class Ui
         AddText(item.Position + new Vector2(OptionLabelLeft, RowTextTop), text, color);
         if (!options.Shortcut.IsEmpty)
         {
-            var shortcutLeft = item.Size.X - OptionPaddingX - MeasureText(options.Shortcut).X;
-            AddText(item.Position + new Vector2(shortcutLeft, RowTextTop), options.Shortcut, shortcutColor);
+            var shortcutLeft = item.Size.X - OptionPaddingX - MeasureText(options.Shortcut, UiTextStyle.Value).X;
+            var shortcutTop = (UiSizes.RowHeight - UiTextStyles.GetHeight(UiTextStyle.Value)) / 2;
+            AddText(
+                item.Position + new Vector2(shortcutLeft, shortcutTop),
+                options.Shortcut,
+                UiTextStyle.Value,
+                shortcutColor);
         }
     }
 }
