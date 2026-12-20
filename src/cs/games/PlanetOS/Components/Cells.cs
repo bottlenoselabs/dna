@@ -6,20 +6,24 @@ namespace bottlenoselabs.Dna.Games.PlanetOS;
 [AllowCopy]
 internal readonly struct Cells
 {
+    public ArrayFixed<float> Heights { get; private init; }
+
     public ArrayFixed<Neighbors> Neighbors { get; private init; }
 
     public ArrayFixed<Vector3> Centers { get; private init; }
 
     public ArrayFixed<float> Shares { get; private init; }
 
-    public static Cells Create()
+    public static Cells Create(uint seed)
     {
         var cells = new Cells
         {
+            Heights = ArrayFixed.Create<float>(Memory.Allocator, Grid.CellCount),
             Neighbors = ArrayFixed.Create<Neighbors>(Memory.Allocator, Grid.CellCount),
             Centers = ArrayFixed.Create<Vector3>(Memory.Allocator, Grid.CellCount),
             Shares = ArrayFixed.Create<float>(Memory.Allocator, Grid.CellCount)
         };
+        Terrain.Fill(cells.Heights, seed);
         var totalArea = 0f;
         for (var cell = 0; cell < Grid.CellCount; cell++)
         {
@@ -38,6 +42,7 @@ internal readonly struct Cells
 
     public void Destroy()
     {
+        Heights.Destroy();
         Neighbors.Destroy();
         Centers.Destroy();
         Shares.Destroy();

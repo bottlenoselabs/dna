@@ -43,11 +43,9 @@ internal struct Air
     private ArrayFixed<float> _nextClouds;
     private readonly ArrayFixed<float> _cloudsOfDay;
 
-    public Air(
-        ArrayFixed<float> heights,
-        in Cells cells)
+    public Air(in Cells cells)
     {
-        _heights = heights;
+        _heights = cells.Heights;
         _neighbors = cells.Neighbors;
         _centers = cells.Centers;
         _places = ArrayFixed.Create<WindPlace>(Memory.Allocator, Grid.CellCount);

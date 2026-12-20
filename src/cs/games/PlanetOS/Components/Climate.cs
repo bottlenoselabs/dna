@@ -49,12 +49,9 @@ internal struct Climate
     private int _stepOfYear;
     private float _fractionLetThroughByCarbonDioxide;
 
-    public Climate(
-        ArrayFixed<float> heights,
-        in Cells cells,
-        ArrayFixed<float> plants)
+    public Climate(in Cells cells, ArrayFixed<float> plants)
     {
-        _heights = heights;
+        _heights = cells.Heights;
         _plants = plants;
         _neighbors = cells.Neighbors;
         _centers = cells.Centers;
