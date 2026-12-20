@@ -33,16 +33,10 @@ While the profiler records, each batch of a [job](11-jobs.md) is timed, on the t
 
 ## Budgets
 
-A game says how long a block, a world, a system or a job may take in one frame, and the profiler counts the frames in which it took longer. A block's budget is given when it begins:
+A game says how long a block, a system or a job may take in one frame, and the profiler counts the frames in which it took longer. A block's budget is given when it begins:
 
 ```csharp
 Profiler.Begin("Steps"u8, TimeSpan.FromMilliseconds(12));
-```
-
-A world is created with its own:
-
-```csharp
-var world = World.Create("Planet"u8, TimeSpan.FromMilliseconds(3));
 ```
 
 A system and a job state their own, as a property of the struct:
@@ -52,6 +46,7 @@ public static TimeSpan Budget => TimeSpan.FromMilliseconds(40);
 ```
 
 - **A block keeps the budget that it's first begun with,** until the profiler is started again.
+- **A world's budget is the sum of its systems' budgets,** when each of them states one. Otherwise it has none.
 - **A job's budget is for its batches' time in a frame,** added up over the threads that ran them. It's how much of the computer the job may use, not how long the frame waits for it.
 - **What's given no budget has none,** and neither have a phase, the `Other jobs` and `Frame`.
 - **The count starts again** when the profiler is started again.
