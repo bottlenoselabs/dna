@@ -52,10 +52,10 @@ Then:
 
 1. Open the editor with F1.
 2. In Time, choose 256× as the Speed.
-3. In Performance, press Start.
+3. In Performance, press Record.
 4. Leave it for 30 of the planet's years, which is 25,300 frames, or 7 minutes at 60 frames a second.
 
-The `over` column then says in how many frames each block and job took longer than its goal, out of the frames counted beside the Stop button.
+The `over` column then says in how many frames each block and job took longer than its goal, out of the frames counted beside the Record button.
 
 ## What it measured
 

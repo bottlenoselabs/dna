@@ -190,7 +190,7 @@ dotnet build src/cs/examples/Orbits -c Release -p:IsZeroCSharp=true
 artifacts/zero-cs/bin/Examples.Orbits/release/Examples.Orbits
 ```
 
-Then open the [in-game editor](13-in-game-editor.md) with F1, and press Start in its Performance section. The `over` column says in how many frames each block took longer than its goal.
+Then open the [in-game editor](13-in-game-editor.md) with F1, and press Record in its Performance section. The `over` column says in how many frames each block took longer than its goal.
 
 `Tile maps` is measured with [arenaOS](../03-working-on-dna/06-arenaos.md#measuring-it).
 
