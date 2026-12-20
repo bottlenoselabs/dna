@@ -34,12 +34,10 @@ var editor = editorResult.Value;
 
 A `default` plugin isn't alive, and its functions do nothing.
 
-## Compiled in, or a library
+The game's code is the same with .NET and Zero C#:
 
-The game's code is the same for both:
-
-- **With .NET,** the plugin is compiled into the game, and `Plugin.Load` only initializes it.
-- **With Zero C#,** which every published game is built with, the plugin is a library of its own. The game's build makes it and copies it to `Plugins/` next to the executable: `Plugins/bottlenoselabs.Dna.Editor.dylib` on macOS, `.so` on Linux and `.dll` on Windows. `Plugin.Load` loads it from there, and gives an error when it's missing. The executable has none of the plugin's code.
+- **With .NET,** the plugin is compiled into the game.
+- **With Zero C#,** which every published game is built with, the plugin is a library of its own. The game's build copies it to `Plugins/`, next to the executable. `Plugin.Load` gives an error when it's missing.
 
 ## Writing one
 
@@ -68,17 +66,14 @@ public partial struct EditorPlugin : IPlugin
 }
 ```
 
-`LibraryName` is the project's assembly name, which is the library's file name without its extension. `Attach` gives the library the game's memory, and initializes the plugin. It gives the game an error instead when the library was built with another DNA Framework than the game's.
+- `LibraryName` is the project's assembly name.
+- `Attach` initializes the plugin. It gives the game an error instead when the library was built with another DNA Framework than the game's.
 
 ## What a library shares with the game
 
-A plugin's library has its own copy of DNA Framework's code, which works on the game's state:
-
 - **Memory:** `Memory.Allocator` and the budgets are the game's, so what a plugin allocates counts as the game's.
 - **Ui:** a plugin's windows and widgets are drawn with the game's.
-- **Entities:** a plugin sees every [world](12-entities.md) that's alive, and what's in it.
+- **Entities:** a plugin sees every [world](12-entities.md) that's alive, and what's in it. It can't have components of its own.
 - **Profiler:** a plugin starts and stops the game's [profiler](15-profiler.md), and reads what it timed.
 
-The rest is the game's alone today. `Game`, `Input`, `Jobs` and the GPU aren't initialized in a library, so a plugin gets its input from `HandleEvent` and draws with the `Ui`. A plugin can't have components of its own yet either, because each copy of DNA Framework numbers its components.
-
-A library stays loaded until the game ends.
+`Game`, `Input`, `Jobs` and the GPU aren't initialized in a library, so a plugin gets its input from `HandleEvent` and draws with the `Ui`.
