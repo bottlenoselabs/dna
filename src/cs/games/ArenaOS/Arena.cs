@@ -11,21 +11,15 @@ internal static class Arena
     private const int ColumnCount = 80;
     private const int RowCount = 45;
     private const int WallTileCount = 2;
+    private const int BlockCount = 12;
     private const int BackdropColumnAndRowCount = 256;
-    private const float WallThickness = WallTileCount * Tiles.Size;
+    private const float CollisionCellSize = 2 * Tiles.Size;
 
     public static readonly Vector2 StartPosition = new(-320, 0);
 
     public static void Create(World world, in Pictures pictures)
     {
         var half = new Vector2(Width, Height) / 2;
-        var inside = half - new Vector2(WallThickness);
-        var walls = new Walls
-        {
-            Minimum = -inside,
-            Maximum = inside
-        };
-        world.Set(walls);
         world.Set(default(StepTime));
         world.Set(default(BulletStorm));
         world.AddSystem(new Running(world), SystemPhase.OnUpdate);
@@ -35,15 +29,7 @@ internal static class Arena
         Transforms2D.AddSystems(world);
 
         var wallTiles = CreateTileMap(pictures.TileSet, ColumnCount, RowCount);
-        for (var row = 0; row < RowCount; row++)
-        {
-            for (var column = 0; column < ColumnCount; column++)
-            {
-                var isInASideWall = column < WallTileCount || column >= ColumnCount - WallTileCount;
-                var isInTheFloorOrTheCeiling = row < WallTileCount || row >= RowCount - WallTileCount;
-                wallTiles.SetTile(column, row, isInASideWall || isInTheFloorOrTheCeiling ? Tiles.Wall : 0);
-            }
-        }
+        AddBlocks(world, wallTiles);
 
         var backdrop = CreateTileMap(pictures.TileSet, BackdropColumnAndRowCount, BackdropColumnAndRowCount);
         for (var row = 0; row < BackdropColumnAndRowCount; row++)
@@ -63,6 +49,7 @@ internal static class Arena
 
     public static void Destroy(World world)
     {
+        world.Get<CollisionBoxes>().Destroy();
         foreach (var table in world.Query<TileMap>())
         {
             var tileMaps = table.GetSpan<TileMap>();
@@ -71,6 +58,49 @@ internal static class Arena
                 tileMaps[i].Destroy();
             }
         }
+    }
+
+    private static void AddBlocks(World world, in TileMap tiles)
+    {
+        var rowCountBetweenFloorAndCeiling = RowCount - (2 * WallTileCount);
+        Span<Aabb2D> blocks = stackalloc Aabb2D[BlockCount];
+        blocks[0] = AddBlock(tiles, column: 0, row: 0, columnCount: ColumnCount, rowCount: WallTileCount);
+        blocks[1] = AddBlock(tiles, column: 0, row: RowCount - WallTileCount, columnCount: ColumnCount, rowCount: WallTileCount);
+        blocks[2] = AddBlock(tiles, column: 0, row: WallTileCount, columnCount: WallTileCount, rowCount: rowCountBetweenFloorAndCeiling);
+        blocks[3] = AddBlock(tiles, column: ColumnCount - WallTileCount, row: WallTileCount, columnCount: WallTileCount, rowCount: rowCountBetweenFloorAndCeiling);
+        blocks[4] = AddBlock(tiles, column: 26, row: 2, columnCount: 2, rowCount: 4);
+        blocks[5] = AddBlock(tiles, column: 52, row: 2, columnCount: 2, rowCount: 4);
+        blocks[6] = AddBlock(tiles, column: 8, row: 8, columnCount: 14, rowCount: 1);
+        blocks[7] = AddBlock(tiles, column: 58, row: 8, columnCount: 14, rowCount: 1);
+        blocks[8] = AddBlock(tiles, column: 30, row: 14, columnCount: 20, rowCount: 1);
+        blocks[9] = AddBlock(tiles, column: 12, row: 20, columnCount: 14, rowCount: 1);
+        blocks[10] = AddBlock(tiles, column: 54, row: 20, columnCount: 14, rowCount: 1);
+        blocks[11] = AddBlock(tiles, column: 32, row: 27, columnCount: 16, rowCount: 1);
+        world.Set(CollisionBoxes.Create(blocks, CollisionCellSize).Value);
+    }
+
+    private static Aabb2D AddBlock(
+        in TileMap tiles,
+        int column,
+        int row,
+        int columnCount,
+        int rowCount)
+    {
+        for (var rowOfBlock = row; rowOfBlock < row + rowCount; rowOfBlock++)
+        {
+            for (var columnOfBlock = column; columnOfBlock < column + columnCount; columnOfBlock++)
+            {
+                tiles.SetTile(columnOfBlock, rowOfBlock, Tiles.Wall);
+            }
+        }
+
+        var half = new Vector2(Width, Height) / 2;
+        var bottomLeft = (new Vector2(column, row) * Tiles.Size) - half;
+        return new Aabb2D
+        {
+            Minimum = bottomLeft,
+            Maximum = bottomLeft + (new Vector2(columnCount, rowCount) * Tiles.Size)
+        };
     }
 
     private static TileMap CreateTileMap(

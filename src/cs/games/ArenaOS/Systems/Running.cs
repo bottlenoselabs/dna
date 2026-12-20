@@ -8,6 +8,7 @@ internal readonly struct Running : ISystem
     private const float RunUnitsPerSecond = 340;
     private const float JumpUnitsPerSecond = 780;
     private const float GravityUnitsPerSecondSquared = 2200;
+    private const int MostHitsInAStep = 2;
 
     private readonly EntityQuery _characters;
 
@@ -19,9 +20,7 @@ internal readonly struct Running : ISystem
     public void Run(World world)
     {
         var stepSeconds = world.Get<StepTime>().Seconds;
-        var walls = world.Get<Walls>();
-        var lowest = walls.Minimum + Characters.HalfSize;
-        var highest = walls.Maximum - Characters.HalfSize;
+        ref readonly var blocks = ref world.Get<CollisionBoxes>();
         foreach (var table in _characters)
         {
             ReadOnlySpan<Controls> controls = table.GetSpan<Controls>();
@@ -41,20 +40,58 @@ internal readonly struct Running : ISystem
                 velocity.Y -= GravityUnitsPerSecondSquared * stepSeconds;
 
                 ref var matrix = ref transforms[row].Matrix;
-                var position = matrix.Translation + (velocity * stepSeconds);
-                character.IsOnGround = position.Y <= lowest.Y;
-                var isAtCeiling = position.Y >= highest.Y;
-                if (character.IsOnGround || isAtCeiling)
-                {
-                    velocity.Y = 0;
-                }
-
-                matrix.Translation = Vector2.Clamp(position, lowest, highest);
+                var position = matrix.Translation;
+                character.IsOnGround = MoveUntilStopped(
+                    blocks,
+                    ref position,
+                    ref velocity,
+                    stepSeconds);
+                matrix.Translation = position;
             }
         }
     }
 
     public void Destroy()
     {
+    }
+
+    private static bool MoveUntilStopped(
+        in CollisionBoxes blocks,
+        ref Vector2 position,
+        ref Vector2 velocity,
+        float stepSeconds)
+    {
+        var isOnGround = false;
+        var displacement = velocity * stepSeconds;
+        for (var hitCount = 0; hitCount < MostHitsInAStep; hitCount++)
+        {
+            var isHit = blocks.TryHitBox(
+                position,
+                Characters.HalfSize,
+                displacement,
+                out var hit);
+            if (!isHit)
+            {
+                break;
+            }
+
+            var target = position + displacement;
+            position = hit.Position;
+            displacement = target - position;
+            if (hit.Normal.X != 0)
+            {
+                displacement.X = 0;
+                velocity.X = 0;
+            }
+            else
+            {
+                displacement.Y = 0;
+                velocity.Y = 0;
+                isOnGround |= hit.Normal.Y > 0;
+            }
+        }
+
+        position += displacement;
+        return isOnGround;
     }
 }
