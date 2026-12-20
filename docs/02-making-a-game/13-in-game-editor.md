@@ -63,9 +63,9 @@ Each section is a collapsing header with the section under it.
 | Section | What it shows |
 |---|---|
 | Time | The [clock](03-time.md) that the game gives `BeginWindow`: its steps and game time. Pause pauses it, Step Forward pauses it and adds one step, and Speed makes it slower or faster, from 1/16 to 256 times real time. Frames go on while it's paused, so the camera and the Ui still move |
-| Performance | Where a frame's time goes, from the [profiler](15-profiler.md): the last frames' times, then its blocks, jobs and workers |
+| Performance | Where a frame's time goes, from the [profiler](15-profiler.md): the last frames' times, against the frame's budget, then its blocks, jobs and workers |
 | Entities | Every [world](12-entities.md#inspecting) that's alive, each under its own header with its systems, singletons, tables and entities |
-| Memory | How much of the [memory](01-game.md#memory-budgets) the game uses: how much of it the budgets give out and what's left or over, each budget's use, limit, what it has left and peak, and each allocator's use, peak and how many blocks it's lending. A count of blocks that only grows is a leak |
+| Memory | How much of the [memory](01-game.md#memory-budgets) the game uses: how much of it the budgets give out and what's left or over, the last frames' use against it, each budget's use, limit, what it has left and peak, and each allocator's use, peak and how many blocks it's lending. A count of blocks that only grows is a leak |
 
 In Performance:
 
