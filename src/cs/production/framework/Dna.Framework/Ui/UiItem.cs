@@ -10,4 +10,6 @@ internal struct UiItem
     public bool IsPlaced;
     public bool IsFocused;
     public bool HasTooltip;
+    public bool HasBadge;
+    public float BadgeLeft;
 }
