@@ -38,7 +38,7 @@ internal readonly struct Shooting : ISystem
                     character.AimDirection = Vector2.Normalize(characterToAim);
                 }
 
-                matrix.M11 = character.AimDirection.X < 0 ? -1 : 1;
+                matrix = CharacterFunctions.GetMatrix(position, character);
                 character.StepsUntilNextShot = Math.Max(0, character.StepsUntilNextShot - 1);
                 if (!controls[row].IsShooting || character.StepsUntilNextShot > 0)
                 {

@@ -26,6 +26,7 @@ internal static class CharacterFunctions
         var character = new Character
         {
             AimDirection = Vector2.UnitX,
+            Across = Vector2.UnitX,
             StartPosition = position,
             Health = FullHealth
         };
@@ -37,6 +38,19 @@ internal static class CharacterFunctions
             .Set(box)
             .Set(default(Controls))
             .Set(default(Velocity));
+    }
+
+    public static Matrix3x2 GetMatrix(Vector2 position, in Character character)
+    {
+        var facing = character.AimDirection.X < 0 ? -1 : 1;
+        var across = character.Across;
+        return new Matrix3x2(
+            facing * across.X,
+            facing * across.Y,
+            -across.Y,
+            across.X,
+            position.X,
+            position.Y);
     }
 
     public static Entity CreateTarget(

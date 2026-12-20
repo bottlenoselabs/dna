@@ -153,7 +153,12 @@ internal struct Pictures
             var y = i / TileSetWidth;
             var tile = (x / Tiles.Size) + 1;
             var xInTile = x % Tiles.Size;
-            pixels[i] = tile == Tiles.Wall ? GetWallPixel(xInTile, y) : GetBackdropPixel(xInTile, y);
+            pixels[i] = tile switch
+            {
+                Tiles.Wall => GetWallPixel(xInTile, y),
+                Tiles.Backdrop => GetBackdropPixel(xInTile, y),
+                _ => GetSlopePixel(xInTile, y, Tiles.GetSlopeHeights(tile))
+            };
         }
     }
 
@@ -166,6 +171,23 @@ internal struct Pictures
         }
 
         return x == last || y == last ? WallShadedColor : WallColor;
+    }
+
+    private static uint GetSlopePixel(
+        int x,
+        int y,
+        Vector2 leftAndRightHeights)
+    {
+        const float litThickness = 1.5f;
+        var fractionAcross = (x + 0.5f) / Tiles.Size;
+        var surfaceHeight = leftAndRightHeights.X + ((leftAndRightHeights.Y - leftAndRightHeights.X) * fractionAcross);
+        var pixelHeight = Tiles.Size - y - 0.5f;
+        if (pixelHeight >= surfaceHeight)
+        {
+            return Nothing;
+        }
+
+        return surfaceHeight - pixelHeight < litThickness ? WallLitColor : WallColor;
     }
 
     private static uint GetBackdropPixel(int x, int y)
