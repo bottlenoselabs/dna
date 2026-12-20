@@ -38,19 +38,20 @@ internal readonly struct History
         };
     }
 
-    public void Record(in Planet planet)
+    public void Record(World world)
     {
-        if (planet.StepCount % Climate.StepsPerDay == 0)
+        if (world.Get<Climate>().StepCount % Climate.StepsPerDay == 0)
         {
+            ref readonly var totals = ref world.Get<Totals>();
             Add(
-                planet.AverageTemperature,
-                planet.FractionOfIce * 100,
-                planet.FractionOfClouds * 100,
-                planet.FractionOfLandWithPlants * 100,
-                planet.GrazerCount,
-                planet.HunterCount,
-                planet.FractionOfCarbonDioxide * 100,
-                planet.FractionOfOxygen * 100);
+                totals.Temperature,
+                totals.Ice * 100,
+                totals.Clouds * 100,
+                totals.FractionOfLandWithPlants * 100,
+                world.Get<GrazerTotals>().Count,
+                world.Get<HunterTotals>().Count,
+                Air.GetFraction(totals.CarbonInAir) * 100,
+                Air.GetFractionOfOxygen(totals.CarbonInAir) * 100);
         }
     }
 

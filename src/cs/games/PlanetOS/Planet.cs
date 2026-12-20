@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Games.PlanetOS;
 
-internal struct Planet
+internal readonly struct Planet
 {
     private readonly World _world;
 
@@ -11,22 +11,6 @@ internal struct Planet
     {
         _world = world;
     }
-
-    public readonly ArrayFixed<float> Heights => _world.Get<Cells>().Heights;
-
-    public readonly ReadOnlySpan<float> Ice => _world.Get<Climate>().Ice;
-
-    public readonly ReadOnlySpan<float> IceOfDay => _world.Get<Climate>().IceOfDay;
-
-    public readonly ReadOnlySpan<float> PlantCover => _world.Get<Plants>().Cover.AsSpan();
-
-    public readonly ReadOnlySpan<Neighbors> Neighbors => _world.Get<Cells>().Neighbors.AsSpan();
-
-    public readonly ReadOnlySpan<Vector3> Winds => _world.Get<Air>().Winds;
-
-    public readonly ReadOnlySpan<float> CloudCover => _world.Get<Air>().CloudCover;
-
-    public readonly ReadOnlySpan<float> CloudsOfDay => _world.Get<Air>().CloudsOfDay;
 
     public static Planet Create(uint seed)
     {
@@ -49,65 +33,7 @@ internal struct Planet
         return new Planet(world);
     }
 
-    public readonly World World => _world;
-
-    public readonly long StepCount => _world.Get<Climate>().StepCount;
-
-    public readonly float AverageTemperature => _world.Get<Totals>().Temperature;
-
-    public readonly float FractionOfIce => _world.Get<Totals>().Ice;
-
-    public readonly float AverageRainPerDay => _world.Get<Totals>().Rain;
-
-    public readonly float FractionOfLandWithPlants => _world.Get<Totals>().Land > 0 ? _world.Get<Totals>().LandWithPlants / _world.Get<Totals>().Land : 0;
-
-    public readonly long CarbonInGrazers => _world.Get<GrazerTotals>().Carbon;
-
-    public readonly int GrazerCount => _world.Get<GrazerTotals>().Count;
-
-    public readonly int HungryGrazerCount => _world.Get<GrazerTotals>().HungryCount;
-
-    public readonly int HerdCount => _world.Get<GrazerTotals>().HerdCount;
-
-    public readonly int LargestHerdCount => _world.Get<GrazerTotals>().LargestHerdCount;
-
-    public readonly int HunterCount => _world.Get<HunterTotals>().Count;
-
-    public readonly bool HaveHuntersArrived => _world.Get<HunterTotals>().HaveArrived;
-
-    public readonly float AirPressure => Air.GetPressure(Air.AllTheAir);
-
-    public readonly float FractionOfCarbonDioxide => Air.GetFraction(_world.Get<Totals>().CarbonInAir);
-
-    public readonly float FractionOfOxygen => Air.GetFractionOfOxygen(_world.Get<Totals>().CarbonInAir);
-
-    public readonly float WholeLayers => _world.Get<Totals>().WholeLayers;
-
-    public readonly float FractionOfClouds => _world.Get<Totals>().Clouds;
-
-    public readonly ReadOnlySpan<int> CarbonOfCells => _world.Get<Plants>().Carbon.AsSpan();
-
-    public readonly Vector3 GetSunDirection(float fractionOfStep)
-    {
-        return _world.Get<Climate>().GetSunDirection(fractionOfStep);
-    }
-
-    public readonly float GetTemperature(int cell)
-    {
-        return _world.Get<Climate>().GetTemperature(cell);
-    }
-
-    public readonly int WriteAnimals(
-        Span<Vector4> places,
-        out int firstHungry,
-        out int firstHunter)
-    {
-        return Grazers.WritePlaces(
-            _world,
-            places,
-            out firstHungry,
-            out firstHunter);
-    }
+    public World World => _world;
 
     public int Step(int maximumCount)
     {

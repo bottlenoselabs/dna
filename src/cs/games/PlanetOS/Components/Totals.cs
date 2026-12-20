@@ -15,4 +15,6 @@ internal struct Totals
     public float Clouds;
     public long CarbonInPlants;
     public long CarbonInAir;
+
+    public readonly float FractionOfLandWithPlants => Land > 0 ? LandWithPlants / Land : 0;
 }

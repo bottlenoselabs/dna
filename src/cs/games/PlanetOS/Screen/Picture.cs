@@ -38,7 +38,7 @@ internal struct Picture
     private DepthTexture _depthTexture;
     private long _drawCount;
 
-    public static Result<Picture> Create(in Planet planet)
+    public static Result<Picture> Create(World world)
     {
         var heapResult = GpuDevice.CreateHeap(HeapSize);
         if (heapResult.IsError)
@@ -48,8 +48,9 @@ internal struct Picture
 
         var heap = heapResult.Value;
         WriteTiles(heap.GetSpan<Tile>(TilesOffset, Grid.CellCount));
-        planet.Heights.AsSpan().CopyTo(heap.GetSpan<float>(HeightsOffset, Grid.CellCount));
-        planet.Neighbors.CopyTo(heap.GetSpan<Neighbors>(NeighborsOffset, Grid.CellCount));
+        ref readonly var cells = ref world.Get<Cells>();
+        cells.Heights.AsSpan().CopyTo(heap.GetSpan<float>(HeightsOffset, Grid.CellCount));
+        cells.Neighbors.AsSpan().CopyTo(heap.GetSpan<Neighbors>(NeighborsOffset, Grid.CellCount));
         var shader = GpuShader.ReadFromFile("Shaders/Planet.shader"u8);
 
         var pipelineOptions = new GpuRenderPipelineOptions
@@ -151,7 +152,7 @@ internal struct Picture
         GpuCommands commands,
         GpuTexture renderTarget,
         in Camera camera,
-        in Planet planet,
+        World world,
         in Daylight daylight,
         in CloudDrift cloudDrift,
         in View view)
@@ -168,28 +169,30 @@ internal struct Picture
         var grazersOffset = windsOffset + WindsSize;
         var isCloudsDrawn = view.AreCloudsShown && !view.IsTemperatureShown;
         _drawCount++;
-        planet.Ice.CopyTo(_heap.GetSpan<float>(iceOffset, Grid.CellCount));
-        planet.IceOfDay.CopyTo(_heap.GetSpan<float>(iceOfDayOffset, Grid.CellCount));
-        planet.PlantCover.CopyTo(_heap.GetSpan<float>(plantsOffset, Grid.CellCount));
+        ref readonly var climate = ref world.Get<Climate>();
+        ref readonly var air = ref world.Get<Air>();
+        climate.Ice.CopyTo(_heap.GetSpan<float>(iceOffset, Grid.CellCount));
+        climate.IceOfDay.CopyTo(_heap.GetSpan<float>(iceOfDayOffset, Grid.CellCount));
+        world.Get<Plants>().Cover.AsSpan().CopyTo(_heap.GetSpan<float>(plantsOffset, Grid.CellCount));
         if (view.IsTemperatureShown)
         {
-            WriteTemperatures(planet, _heap.GetSpan<float>(temperaturesOffset, Grid.CellCount));
+            WriteTemperatures(climate, _heap.GetSpan<float>(temperaturesOffset, Grid.CellCount));
         }
 
         if (isCloudsDrawn)
         {
-            planet.CloudCover.CopyTo(_heap.GetSpan<float>(cloudsOffset, Grid.CellCount));
-            planet.CloudsOfDay.CopyTo(_heap.GetSpan<float>(cloudsOfDayOffset, Grid.CellCount));
+            air.CloudCover.CopyTo(_heap.GetSpan<float>(cloudsOffset, Grid.CellCount));
+            air.CloudsOfDay.CopyTo(_heap.GetSpan<float>(cloudsOfDayOffset, Grid.CellCount));
         }
 
         if (isCloudsDrawn || view.IsWindShown)
         {
-            WriteWinds(planet.Winds, _heap.GetSpan<Vector4>(windsOffset, Grid.CellCount));
+            WriteWinds(air.Winds, _heap.GetSpan<Vector4>(windsOffset, Grid.CellCount));
         }
 
         var firstHungryGrazer = 0;
         var firstHunter = 0;
-        var grazerCount = view.AreGrazersShown ? planet.WriteAnimals(_heap.GetSpan<Vector4>(grazersOffset, MostGrazersDrawn), out firstHungryGrazer, out firstHunter) : 0;
+        var grazerCount = view.AreGrazersShown ? Grazers.WritePlaces(world, _heap.GetSpan<Vector4>(grazersOffset, MostGrazersDrawn), out firstHungryGrazer, out firstHunter) : 0;
         _heap.Get<Globe>(globeOffset) = new Globe
         {
             WorldToScreen = camera.GetWorldToScreen(renderTarget.Width, renderTarget.Height),
@@ -242,11 +245,11 @@ internal struct Picture
         commands.EndRenderPass();
     }
 
-    private static void WriteTemperatures(in Planet planet, Span<float> temperatures)
+    private static void WriteTemperatures(in Climate climate, Span<float> temperatures)
     {
         for (var cell = 0; cell < temperatures.Length; cell++)
         {
-            temperatures[cell] = planet.GetTemperature(cell);
+            temperatures[cell] = climate.GetTemperature(cell);
         }
     }
 

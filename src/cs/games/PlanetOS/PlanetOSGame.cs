@@ -19,7 +19,8 @@ internal struct PlanetOSGame : IGame
         var editor = editorResult.Value;
         Goals.Set();
         var planet = Planet.Create(Seed);
-        var pictureResult = Picture.Create(planet);
+        var world = planet.World;
+        var pictureResult = Picture.Create(world);
         if (pictureResult.IsError)
         {
             Log.Error("The planet couldn't be drawn: {0}"u8, pictureResult.Error);
@@ -35,7 +36,7 @@ internal struct PlanetOSGame : IGame
         var cloudDrift = new CloudDrift();
         var numbers = Numbers.Create();
         var history = History.Create();
-        history.Record(planet);
+        history.Record(world);
         var view = View.CreateDefault();
         var screenHeight = 1;
 
@@ -74,32 +75,36 @@ internal struct PlanetOSGame : IGame
             while (stepCount > 0)
             {
                 stepCount -= planet.Step(stepCount);
-                history.Record(planet);
+                history.Record(world);
             }
 
             Profiler.End();
 
             daylight.Update(
-                planet,
+                world,
                 clock,
                 frame.ElapsedTime);
             cloudDrift.Update(clock, frame.ElapsedTime);
 
             Profiler.Begin("State hash"u8);
+            ref readonly var plants = ref world.Get<Plants>();
+            ref readonly var grazers = ref world.Get<GrazerTotals>();
+            ReadOnlySpan<float> plantCover = plants.Cover.AsSpan();
+            ReadOnlySpan<int> plantCarbon = plants.Carbon.AsSpan();
             frame.AddToStateHash(clock.StepCount);
-            frame.AddToStateHash(planet.Ice);
-            frame.AddToStateHash(planet.PlantCover);
-            frame.AddToStateHash(planet.CarbonOfCells);
-            frame.AddToStateHash(planet.CloudCover);
-            frame.AddToStateHash(planet.GrazerCount);
-            frame.AddToStateHash(planet.HerdCount);
-            frame.AddToStateHash(planet.HunterCount);
-            frame.AddToStateHash(planet.CarbonInGrazers);
+            frame.AddToStateHash(world.Get<Climate>().Ice);
+            frame.AddToStateHash(plantCover);
+            frame.AddToStateHash(plantCarbon);
+            frame.AddToStateHash(world.Get<Air>().CloudCover);
+            frame.AddToStateHash(grazers.Count);
+            frame.AddToStateHash(grazers.HerdCount);
+            frame.AddToStateHash(world.Get<HunterTotals>().Count);
+            frame.AddToStateHash(grazers.Carbon);
             frame.AddToStateHash(camera.LookingAt);
             Profiler.End();
 
             numbers.Write(
-                planet,
+                world,
                 clock,
                 camera.LookingAt);
 
@@ -120,7 +125,7 @@ internal struct PlanetOSGame : IGame
                     frame.Commands,
                     renderTarget,
                     camera,
-                    planet,
+                    world,
                     daylight,
                     cloudDrift,
                     view);

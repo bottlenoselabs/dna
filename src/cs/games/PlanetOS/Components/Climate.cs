@@ -101,11 +101,6 @@ internal struct Climate
         return stepInRun % 2 == 0 ? _nextSeaLevelTemperatures : _seaLevelTemperatures;
     }
 
-    public readonly LayerTemperatures GetLayerTemperatures(int cell)
-    {
-        return _layerTemperatures[cell];
-    }
-
     public readonly float GetWattsFromNeighbors(int cell)
     {
         return GetWattsFromNeighbors(_seaLevelTemperatures.AsSpan(), _neighbors[cell], _seaLevelTemperatures[cell]);
