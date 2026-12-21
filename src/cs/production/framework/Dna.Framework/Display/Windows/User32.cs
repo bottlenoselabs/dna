@@ -60,6 +60,21 @@ internal static partial class User32
     [LibraryImport(NativeLibraries.User32, EntryPoint = "DispatchMessageW")]
     public static unsafe partial nint DispatchMessage(Win32Message* message);
 
+    [LibraryImport(NativeLibraries.User32, EntryPoint = "OpenClipboard")]
+    public static safe partial int OpenClipboard(nint window);
+
+    [LibraryImport(NativeLibraries.User32, EntryPoint = "CloseClipboard")]
+    public static safe partial int CloseClipboard();
+
+    [LibraryImport(NativeLibraries.User32, EntryPoint = "EmptyClipboard")]
+    public static safe partial int EmptyClipboard();
+
+    [LibraryImport(NativeLibraries.User32, EntryPoint = "GetClipboardData")]
+    public static safe partial nint GetClipboardData(uint format);
+
+    [LibraryImport(NativeLibraries.User32, EntryPoint = "SetClipboardData")]
+    public static safe partial nint SetClipboardData(uint format, nint memory);
+
     [LibraryImport(NativeLibraries.User32, EntryPoint = "PostMessageW")]
     public static safe partial int PostMessage(
         nint window,

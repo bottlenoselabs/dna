@@ -40,6 +40,9 @@ public sealed class InputTextTests
         AddText(events, ' ', new Vector2(1, 2));
         AddText(events, 0xE9, new Vector2(1, 2));
         AddText(events, 0x1F642, new Vector2(5, 6));
+        AddTextCommand(events, InputTextCommand.SelectAll, new Vector2(5, 6));
+        AddTextCommand(events, InputTextCommand.Copy, new Vector2(5, 6));
+        AddTextCommand(events, InputTextCommand.Cut, new Vector2(7, 8));
         var writtenPosition = Vector2.Zero;
         var readPosition = Vector2.Zero;
         var line = new byte[InputText.MaximumLineLength];
@@ -64,6 +67,7 @@ public sealed class InputTextTests
     [InlineData("12  MouseWheel  0 1 ", "12 MouseWheel 0 1\n")]
     [InlineData("4 Text 233", "4 Text 233\n")]
     [InlineData("4 Text 32 3 4", "4 Text 32 3 4\n")]
+    [InlineData("4 TextCommand Copy", "4 TextCommand Copy\n")]
     public void AnEventsPositionIsOnlyWrittenWhenTheMouseJumped(string text, string written)
     {
         var position = Vector2.Zero;
@@ -144,6 +148,10 @@ public sealed class InputTextTests
     [InlineData("1 Text 55296")]
     [InlineData("1 Text 1114112")]
     [InlineData("1 Text 65 3")]
+    [InlineData("1 TextCommand")]
+    [InlineData("1 TextCommand None")]
+    [InlineData("1 TextCommand Paste")]
+    [InlineData("1 TextCommand copy")]
     [InlineData("1 Time")]
     [InlineData("1 Time -1")]
     [InlineData("1 Time 1 2")]
@@ -213,6 +221,20 @@ public sealed class InputTextTests
         {
             Type = InputEventType.Text,
             Character = character,
+            MousePosition = position
+        };
+        events.Add(inputEvent);
+    }
+
+    private static void AddTextCommand(
+        List<InputEvent> events,
+        InputTextCommand command,
+        Vector2 position)
+    {
+        var inputEvent = new InputEvent
+        {
+            Type = InputEventType.TextCommand,
+            TextCommand = command,
             MousePosition = position
         };
         events.Add(inputEvent);

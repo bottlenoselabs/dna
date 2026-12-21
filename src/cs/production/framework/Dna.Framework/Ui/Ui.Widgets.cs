@@ -354,6 +354,8 @@ public static partial class Ui
         state.TypedSoon = StringFixed.Create(Memory.Allocator, TypedCapacity);
         state.Typed = StringFixed.Create(Memory.Allocator, TypedCapacity);
         state.TextFieldId = 0;
+        state.SelectionId = 0;
+        state.SelectionAnchor = 0;
         state.Table = default;
         state.ListBox = default;
         state.ListBoxSelected = default;

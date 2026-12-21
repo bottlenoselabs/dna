@@ -14,4 +14,7 @@ internal struct UiKeys
     public bool IsEndPressed;
     public int BackspaceCount;
     public int DeleteCount;
+    public bool IsSelectAllPressed;
+    public bool IsCopyPressed;
+    public bool IsCutPressed;
 }

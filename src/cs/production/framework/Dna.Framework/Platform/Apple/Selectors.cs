@@ -379,4 +379,14 @@ internal static class Selectors
     public static readonly nint CharacterIndexForPoint = ObjectiveC.Selector("characterIndexForPoint:"u8);
 
     public static readonly nint AcceptsFirstResponder = ObjectiveC.Selector("acceptsFirstResponder"u8);
+
+    public static readonly nint CharactersIgnoringModifiers = ObjectiveC.Selector("charactersIgnoringModifiers"u8);
+
+    public static readonly nint GeneralPasteboard = ObjectiveC.Selector("generalPasteboard"u8);
+
+    public static readonly nint ClearContents = ObjectiveC.Selector("clearContents"u8);
+
+    public static readonly nint SetStringForType = ObjectiveC.Selector("setString:forType:"u8);
+
+    public static readonly nint StringForType = ObjectiveC.Selector("stringForType:"u8);
 }

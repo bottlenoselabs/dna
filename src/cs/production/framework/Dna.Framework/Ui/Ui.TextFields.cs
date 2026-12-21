@@ -40,20 +40,31 @@ public static partial class Ui
         var id = GetId(label);
         var isKept = state.WidgetStates.TryGetValue(id, out var kept);
         var textArea = GetTextArea(field, options.Icon);
-        var cursor = FindCharacterStart(text.AsUtf8(), (int)kept.X);
+        var cursor = StringUtf8.FindCharacterStart(text.AsUtf8(), (int)kept.X);
+        var anchor = state.SelectionId == id ? StringUtf8.FindCharacterStart(text.AsUtf8(), state.SelectionAnchor) : cursor;
         var scroll = kept.Y;
-        if (Press(
+        _ = Press(
             id,
             field,
             out var isHovered,
-            out _))
+            out var isHeld);
+        if (isHeld && (state.IsPressed || state.IsMouseDown))
         {
-            state.FocusedId = id;
             cursor = FindCursorAt(text.AsUtf8(), state.MousePosition.X - textArea.Position.X + scroll);
+            if (state.IsPressed)
+            {
+                state.FocusedId = id;
+                anchor = cursor;
+            }
         }
 
         _ = Focus(id, field, out var isFocused);
         var isChanged = false;
+        var selection = new UiTextSelection
+        {
+            Cursor = cursor,
+            Anchor = anchor
+        };
         if (isFocused)
         {
             state.TextFieldId = id;
@@ -61,22 +72,28 @@ public static partial class Ui
                 ref state,
                 id,
                 ref text,
-                ref cursor);
+                ref selection);
+            state.SelectionId = id;
+            state.SelectionAnchor = selection.Anchor;
+        }
+        else
+        {
+            selection.Anchor = selection.Cursor;
         }
 
-        scroll = ScrollToCursor(text.AsUtf8(), cursor, scroll, textArea.Size.X);
+        scroll = ScrollToCursor(text.AsUtf8(), selection.Cursor, scroll, textArea.Size.X);
         DrawTextField(
             field,
             textArea,
             text.AsUtf8(),
             options,
-            cursor,
+            selection,
             scroll,
             isFocused,
             isHovered);
         if (isKept || isFocused)
         {
-            SetWidgetNumbers(id, new Vector2(cursor, scroll));
+            SetWidgetNumbers(id, new Vector2(selection.Cursor, scroll));
         }
 
         return isChanged;
@@ -101,6 +118,20 @@ public static partial class Ui
             _ = state.TypedSoon.Append(bytes[..length]);
         }
 
+        return true;
+    }
+
+    private static bool CommandText(ref UiState state, InputTextCommand command)
+    {
+        if (!IsTyping(ref state))
+        {
+            return false;
+        }
+
+        ref var keys = ref GetKeysOfFocused(ref state);
+        keys.IsSelectAllPressed |= command == InputTextCommand.SelectAll;
+        keys.IsCopyPressed |= command == InputTextCommand.Copy;
+        keys.IsCutPressed |= command == InputTextCommand.Cut;
         return true;
     }
 
@@ -155,39 +186,101 @@ public static partial class Ui
         ref UiState state,
         uint id,
         ref StringFixed text,
-        ref int cursor)
+        ref UiTextSelection selection)
     {
         var isChanged = false;
         ref readonly var keys = ref state.Keys;
         if (keys.Id == id)
         {
-            isChanged |= DeleteCharacters(ref text, ref cursor, keys.BackspaceCount, keys.DeleteCount);
-            cursor = MoveCursor(text.AsUtf8(), cursor, keys);
+            isChanged |= UseKeys(
+                ref text,
+                ref selection,
+                keys);
         }
 
         var typed = state.Typed.AsUtf8();
+        if (typed.IsEmpty)
+        {
+            return isChanged;
+        }
+
+        isChanged |= DeleteSelected(ref text, ref selection);
         var free = text.Capacity - text.AsUtf8().Length;
-        var fitting = FindCharacterStart(typed, Math.Min(typed.Length, free));
+        var fitting = StringUtf8.FindCharacterStart(typed, Math.Min(typed.Length, free));
         if (fitting > 0)
         {
-            _ = text.Insert(cursor, typed[..fitting]);
-            cursor += fitting;
+            _ = text.Insert(selection.Cursor, typed[..fitting]);
+            selection.Cursor += fitting;
+            selection.Anchor = selection.Cursor;
             isChanged = true;
         }
 
         return isChanged;
     }
 
+    private static bool UseKeys(
+        ref StringFixed text,
+        ref UiTextSelection selection,
+        in UiKeys keys)
+    {
+        if (keys.IsSelectAllPressed)
+        {
+            selection.Anchor = 0;
+            selection.Cursor = text.AsUtf8().Length;
+        }
+
+        if ((keys.IsCopyPressed || keys.IsCutPressed) && !selection.IsEmpty)
+        {
+            Display.Copy(text.AsUtf8()[selection.Start..selection.End]);
+        }
+
+        var isChanged = keys.IsCutPressed && DeleteSelected(ref text, ref selection);
+        isChanged |= DeleteCharacters(
+            ref text,
+            ref selection,
+            keys.BackspaceCount,
+            keys.DeleteCount);
+        MoveCursor(
+            text.AsUtf8(),
+            ref selection,
+            keys);
+        return isChanged;
+    }
+
+    private static bool DeleteSelected(ref StringFixed text, ref UiTextSelection selection)
+    {
+        if (selection.IsEmpty)
+        {
+            return false;
+        }
+
+        var start = selection.Start;
+        text.Remove(start, selection.End - start);
+        selection.Cursor = start;
+        selection.Anchor = start;
+        return true;
+    }
+
     private static bool DeleteCharacters(
         ref StringFixed text,
-        ref int cursor,
+        ref UiTextSelection selection,
         int backspaceCount,
         int deleteCount)
     {
-        var isChanged = false;
+        var isChanged = backspaceCount + deleteCount > 0 && DeleteSelected(ref text, ref selection);
+        if (isChanged && backspaceCount > 0)
+        {
+            backspaceCount--;
+        }
+        else if (isChanged)
+        {
+            deleteCount--;
+        }
+
+        var cursor = selection.Cursor;
         for (var i = 0; i < backspaceCount && cursor > 0; i++)
         {
-            var start = FindCharacterStart(text.AsUtf8(), cursor - 1);
+            var start = StringUtf8.FindCharacterStart(text.AsUtf8(), cursor - 1);
             text.Remove(start, cursor - start);
             cursor = start;
             isChanged = true;
@@ -200,7 +293,34 @@ public static partial class Ui
             isChanged = true;
         }
 
+        selection.Cursor = cursor;
+        selection.Anchor = isChanged ? cursor : selection.Anchor;
         return isChanged;
+    }
+
+    private static void MoveCursor(
+        ReadOnlySpan<byte> utf8,
+        ref UiTextSelection selection,
+        in UiKeys keys)
+    {
+        var isHomeOrEnd = keys.IsHomePressed || keys.IsEndPressed;
+        if (!isHomeOrEnd && keys.Arrows.X == 0)
+        {
+            return;
+        }
+
+        if (!isHomeOrEnd && !keys.IsShiftDown && !selection.IsEmpty)
+        {
+            selection.Cursor = keys.Arrows.X < 0 ? selection.Start : selection.End;
+            selection.Anchor = selection.Cursor;
+            return;
+        }
+
+        selection.Cursor = MoveCursor(utf8, selection.Cursor, keys);
+        if (!keys.IsShiftDown)
+        {
+            selection.Anchor = selection.Cursor;
+        }
     }
 
     private static int MoveCursor(
@@ -225,21 +345,10 @@ public static partial class Ui
 
         for (var i = 0; i < -keys.Arrows.X && cursor > 0; i++)
         {
-            cursor = FindCharacterStart(utf8, cursor - 1);
+            cursor = StringUtf8.FindCharacterStart(utf8, cursor - 1);
         }
 
         return cursor;
-    }
-
-    private static int FindCharacterStart(ReadOnlySpan<byte> utf8, int index)
-    {
-        var start = Math.Clamp(index, 0, utf8.Length);
-        while (start > 0 && start < utf8.Length && IsContinuationByte(utf8[start]))
-        {
-            start--;
-        }
-
-        return start;
     }
 
     private static int FindNextCharacter(ReadOnlySpan<byte> utf8, int index)
@@ -303,7 +412,7 @@ public static partial class Ui
         in UiRectangle textArea,
         ReadOnlySpan<byte> utf8,
         in UiTextFieldOptions options,
-        int cursor,
+        in UiTextSelection selection,
         float scroll,
         bool isFocused,
         bool isHovered)
@@ -334,21 +443,43 @@ public static partial class Ui
         {
             AddText(textPosition, options.Placeholder, UiColors.TextMuted);
         }
-        else
+        else if (selection.IsEmpty)
         {
             AddText(textPosition, utf8, UiColors.Text);
         }
+        else
+        {
+            DrawSelectedText(textPosition, utf8, selection);
+        }
 
-        if (isFocused)
+        if (isFocused && selection.IsEmpty)
         {
             var caret = new UiRectangle
             {
-                Position = textPosition + new Vector2(MeasureText(utf8[..cursor]).X, 0),
+                Position = textPosition + new Vector2(MeasureText(utf8[..selection.Cursor]).X, 0),
                 Size = new Vector2(CaretWidth, UiTextStyles.LabelHeight)
             };
             AddRectangle(caret, UiColors.Text);
         }
 
         PopClip();
+    }
+
+    private static void DrawSelectedText(
+        Vector2 textPosition,
+        ReadOnlySpan<byte> utf8,
+        in UiTextSelection selection)
+    {
+        var startX = MeasureText(utf8[..selection.Start]).X;
+        var endX = MeasureText(utf8[..selection.End]).X;
+        var selected = new UiRectangle
+        {
+            Position = textPosition + new Vector2(startX, 0),
+            Size = new Vector2(endX - startX, UiTextStyles.LabelHeight)
+        };
+        AddRectangle(selected, UiColors.ToggleOn);
+        AddText(textPosition, utf8[..selection.Start], UiColors.Text);
+        AddText(selected.Position, utf8[selection.Start..selection.End], UiColors.OnToggle);
+        AddText(textPosition + new Vector2(endX, 0), utf8[selection.End..], UiColors.Text);
     }
 }

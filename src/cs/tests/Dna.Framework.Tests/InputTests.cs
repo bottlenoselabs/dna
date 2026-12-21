@@ -250,6 +250,46 @@ public sealed class InputTests : IDisposable
     }
 
     [Fact]
+    public void ATextCommandComesAsAnEvent()
+    {
+        var pushed = new InputEvent
+        {
+            Type = InputEventType.TextCommand,
+            TextCommand = InputTextCommand.Cut
+        };
+        Input.PushEvent(pushed);
+        Input.CommandText(InputTextCommand.SelectAll);
+        Input.BeginFrame();
+
+        Assert.True(Input.PollEvent(out var cut));
+        Assert.True(Input.PollEvent(out var selectAll));
+
+        Assert.Equal(InputEventType.TextCommand, cut.Type);
+        Assert.Equal(InputTextCommand.Cut, cut.TextCommand);
+        Assert.Equal(InputTextCommand.SelectAll, selectAll.TextCommand);
+        Assert.False(Input.PollEvent(out _));
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Theory]
+    [InlineData(InputTextCommand.None)]
+    [InlineData((InputTextCommand)4)]
+    public void PushingATextCommandWithoutItsCommandIsAProblem(InputTextCommand command)
+    {
+        var inputEvent = new InputEvent
+        {
+            Type = InputEventType.TextCommand,
+            TextCommand = command
+        };
+
+        Input.PushEvent(inputEvent);
+        Input.BeginFrame();
+
+        Assert.False(Input.PollEvent(out _));
+        Assert.Contains("without its TextCommand", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void PushingAnIncompleteEventIsAProblem()
     {
         Input.PushEvent(default);

@@ -452,6 +452,17 @@ internal static class StringUtf8
         return FirstSupplementaryCodePoint + ((first - HighSurrogateStart) << 10) + (text[1] - LowSurrogateStart);
     }
 
+    public static int FindCharacterStart(ReadOnlySpan<byte> utf8, int index)
+    {
+        var start = Math.Clamp(index, 0, utf8.Length);
+        while (start > 0 && start < utf8.Length && (utf8[start] & 0xC0) == 0x80)
+        {
+            start--;
+        }
+
+        return start;
+    }
+
     internal static int ReadCodePoint(
         ReadOnlySpan<byte> utf8,
         out int consumed)

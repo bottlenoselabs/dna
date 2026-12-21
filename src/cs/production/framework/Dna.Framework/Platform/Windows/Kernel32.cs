@@ -19,6 +19,18 @@ internal static partial class Kernel32
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetCurrentThreadId")]
     public static safe partial uint GetCurrentThreadId();
 
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GlobalAlloc")]
+    public static safe partial nint GlobalAlloc(uint flags, nuint bytes);
+
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GlobalLock")]
+    public static safe partial nint GlobalLock(nint memory);
+
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GlobalUnlock")]
+    public static safe partial int GlobalUnlock(nint memory);
+
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GlobalFree")]
+    public static safe partial nint GlobalFree(nint memory);
+
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "LoadLibraryW")]
     public static unsafe partial nint LoadLibrary(char* path);
 

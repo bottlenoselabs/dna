@@ -85,6 +85,8 @@ internal static class AppKit
         {
         }
 
+        Display.WriteCopied();
+
         ObjectiveC.SendVoid(_application, Selectors.UpdateWindows);
         ObjectiveC.PopAutoreleasePool(pool);
     }
@@ -103,6 +105,7 @@ internal static class AppKit
         {
             var pool = ObjectiveC.PushAutoreleasePool();
             _ = HandleEvent(_distantFuture);
+            Display.WriteCopied();
             ObjectiveC.SendVoid(_application, Selectors.UpdateWindows);
             ObjectiveC.PopAutoreleasePool(pool);
         }
@@ -198,7 +201,7 @@ internal static class AppKit
         WakeMainThread();
     }
 
-    private static void WakeMainThread()
+    public static void WakeMainThread()
     {
         var wakeEvent = ObjectiveC.Send(
             ObjectiveC.Class("NSEvent"u8),

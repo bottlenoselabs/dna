@@ -44,7 +44,8 @@ Events come in the order they happened. Each one has the `MousePosition` at that
 | `MouseButtonDown`, `MouseButtonUp` | The player presses or releases a mouse button | `MouseButton` |
 | `MouseMove` | The mouse moves | `MouseMovement` |
 | `MouseWheel` | The wheel turns, or the player scrolls on a trackpad | `MouseWheel` |
-| `Text` | The player types a character, while a [text field](10-ui.md#text-fields) has focus | `Character`, its Unicode code point |
+| `Text` | The player types or pastes a character, while a [text field](10-ui.md#text-fields) has focus | `Character`, its Unicode code point |
+| `TextCommand` | The player selects all, copies or cuts, while a text field has focus | `TextCommand`: `SelectAll`, `Copy` or `Cut` |
 
 - `Game.BeginFrame` gives the frame the events that came in since the last one.
 - `PollEvent` gives each event once. Events that the game doesn't poll wait for the next frame.

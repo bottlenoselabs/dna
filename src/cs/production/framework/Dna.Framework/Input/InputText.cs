@@ -7,9 +7,11 @@ internal static class InputText
 {
     public const int MaximumLineLength = 160;
 
-    private static ReadOnlySpan<byte> TypeNames => "None KeyDown KeyRepeat KeyUp MouseButtonDown MouseButtonUp MouseMove MouseWheel Text"u8;
+    private static ReadOnlySpan<byte> TypeNames => "None KeyDown KeyRepeat KeyUp MouseButtonDown MouseButtonUp MouseMove MouseWheel Text TextCommand"u8;
 
     private static ReadOnlySpan<byte> MouseButtonNames => "None Left Right Middle Back Forward"u8;
+
+    private static ReadOnlySpan<byte> TextCommandNames => "None SelectAll Copy Cut"u8;
 
     private static ReadOnlySpan<byte> KeyNames => "None A B C D E F G H I J K L M N O P Q R S T U V W X Y Z Digit0 Digit1 Digit2 Digit3 Digit4 Digit5 Digit6 Digit7 Digit8 Digit9 F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12 Escape Tab CapsLock Space Enter Backspace Insert Delete Home End PageUp PageDown LeftArrow RightArrow UpArrow DownArrow Minus Equal LeftBracket RightBracket Backslash Semicolon Apostrophe Grave Comma Period Slash IsoBackslash LeftShift RightShift LeftControl RightControl LeftAlt RightAlt LeftSuper RightSuper Keypad0 Keypad1 Keypad2 Keypad3 Keypad4 Keypad5 Keypad6 Keypad7 Keypad8 Keypad9 KeypadDecimal KeypadAdd KeypadSubtract KeypadMultiply KeypadDivide KeypadEnter KeypadEqual NumLock Menu"u8;
 
@@ -25,6 +27,11 @@ internal static class InputText
     public static ReadOnlySpan<byte> GetName(MouseButton button)
     {
         return GetWord(MouseButtonNames, (int)button);
+    }
+
+    public static ReadOnlySpan<byte> GetName(InputTextCommand command)
+    {
+        return GetWord(TextCommandNames, (int)command);
     }
 
     public static ReadOnlySpan<byte> GetName(Key key)
@@ -77,6 +84,9 @@ internal static class InputText
             case InputEventType.Text:
                 destination[length++] = (byte)' ';
                 length += StringUtf8.Format(destination[length..], "{0}"u8, 1, inputEvent.Character, default, default, default, out _);
+                break;
+            case InputEventType.TextCommand:
+                length += WriteWord(GetName(inputEvent.TextCommand), destination[length..]);
                 break;
             default:
                 length += WriteVector(inputEvent.MouseWheel, destination[length..]);
@@ -138,6 +148,7 @@ internal static class InputText
             InputEventType.MouseMove => ReadMouseMove(ref trimmed, out inputEvent),
             InputEventType.MouseWheel => ReadMouseWheel(ref trimmed, out inputEvent),
             InputEventType.Text => ReadText(ref trimmed, out inputEvent),
+            InputEventType.TextCommand => ReadTextCommand(ref trimmed, out inputEvent),
             _ => false
         };
         if (!isRead)
@@ -250,6 +261,17 @@ internal static class InputText
             Character = character
         };
         return isRead && Input.IsTypedCharacter(character);
+    }
+
+    private static bool ReadTextCommand(ref ReadOnlySpan<byte> text, out InputEvent inputEvent)
+    {
+        var command = (InputTextCommand)FindWord(TextCommandNames, TakeWord(ref text));
+        inputEvent = new InputEvent
+        {
+            Type = InputEventType.TextCommand,
+            TextCommand = command
+        };
+        return command != InputTextCommand.None;
     }
 
     private static bool ReadVector(ref ReadOnlySpan<byte> text, out Vector2 vector)

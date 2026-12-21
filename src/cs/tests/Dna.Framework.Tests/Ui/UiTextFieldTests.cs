@@ -264,6 +264,181 @@ public sealed class UiTextFieldTests : IDisposable
     }
 
     [Fact]
+    public void ShiftWithTheArrowsHomeAndEndSelectsAndTypingReplacesTheSelection()
+    {
+        InitializeOrSkip(16);
+        _ = _text.Append("abcd"u8);
+        FocusAtTheEnd();
+
+        HoldShift(true);
+        Press(Key.LeftArrow);
+        Press(Key.LeftArrow);
+        HoldShift(false);
+        TypeAndShow('x');
+        Assert.Equal("abx", Utf8Strings.ToString(_text));
+        HoldShift(true);
+        Press(Key.Home);
+        HoldShift(false);
+        TypeAndShow('y');
+
+        Assert.Equal("y", Utf8Strings.ToString(_text));
+        HoldShift(true);
+        Press(Key.Home);
+        Press(Key.End);
+        HoldShift(false);
+        TypeAndShow('z');
+        Assert.Equal("yz", Utf8Strings.ToString(_text));
+    }
+
+    [Fact]
+    public void AnArrowWithoutShiftEndsTheSelectionAtItsSide()
+    {
+        InitializeOrSkip(16);
+        _ = _text.Append("abcd"u8);
+        FocusAtTheEnd();
+
+        HoldShift(true);
+        Press(Key.LeftArrow);
+        Press(Key.LeftArrow);
+        HoldShift(false);
+        Press(Key.LeftArrow);
+        TypeAndShow('x');
+        HoldShift(true);
+        Press(Key.RightArrow);
+        HoldShift(false);
+        Press(Key.RightArrow);
+        TypeAndShow('y');
+
+        Assert.Equal("abxcyd", Utf8Strings.ToString(_text));
+    }
+
+    [Fact]
+    public void BackspaceOrDeleteRemovesTheSelectionWithOnePress()
+    {
+        InitializeOrSkip(16);
+        _ = _text.Append("abcdef"u8);
+        FocusAtTheEnd();
+        Press(Key.Home);
+        Press(Key.RightArrow);
+        HoldShift(true);
+        Press(Key.RightArrow);
+        HoldShift(false);
+
+        Assert.True(Down(Key.Delete));
+        Assert.True(Down(Key.Delete));
+        Show();
+        Assert.Equal("adef", Utf8Strings.ToString(_text));
+        HoldShift(true);
+        Press(Key.RightArrow);
+        HoldShift(false);
+        Assert.True(Down(Key.Backspace));
+        Assert.True(Down(Key.Backspace));
+        Show();
+
+        Assert.Equal("ef", Utf8Strings.ToString(_text));
+    }
+
+    [Fact]
+    public void SelectAllCopyAndCutWorkOnTheSelection()
+    {
+        InitializeOrSkip(16);
+        _ = _text.Append("aéb"u8);
+        FocusAtTheEnd();
+
+        Assert.True(Command(InputTextCommand.Copy));
+        Show();
+        Assert.False(_isChanged);
+        Assert.True(Command(InputTextCommand.Cut));
+        Show();
+        Assert.False(_isChanged);
+        Assert.True(Command(InputTextCommand.SelectAll));
+        Assert.True(Command(InputTextCommand.Copy));
+        Show();
+        Assert.False(_isChanged);
+        Assert.Equal("aéb", Utf8Strings.ToString(_text));
+        Assert.True(Command(InputTextCommand.Cut));
+        Show();
+
+        Assert.True(_isChanged);
+        Assert.Equal(string.Empty, Utf8Strings.ToString(_text));
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void WithoutFocusTextCommandsAreTheGames()
+    {
+        InitializeOrSkip(16);
+        _ = _text.Append("ab"u8);
+        Show();
+
+        Assert.False(Command(InputTextCommand.SelectAll));
+        Assert.False(Command(InputTextCommand.Cut));
+        Show();
+        Assert.Equal("ab", Utf8Strings.ToString(_text));
+    }
+
+    [Fact]
+    public void TypingOverASelectionFitsInAFullText()
+    {
+        InitializeOrSkip(4);
+        _ = _text.Append("abcd"u8);
+        FocusAtTheEnd();
+
+        Assert.True(Command(InputTextCommand.SelectAll));
+        TypeAndShow('x');
+
+        Assert.Equal("x", Utf8Strings.ToString(_text));
+    }
+
+    [Fact]
+    public void DraggingTheMouseSelects()
+    {
+        InitializeOrSkip(16);
+        _ = _text.Append("abcdef"u8);
+        Show();
+        var textLeft = _field.Position.X + PaddingX;
+        var y = Middle(_field).Y;
+
+        Send(InputEventType.MouseMove, new Vector2(textLeft, y));
+        Send(InputEventType.MouseButtonDown, new Vector2(textLeft, y));
+        Show();
+        Send(InputEventType.MouseMove, new Vector2(_field.Position.X + _field.Size.X + 50, y));
+        Show();
+        Send(InputEventType.MouseButtonUp, new Vector2(_field.Position.X + _field.Size.X + 50, y));
+        Show();
+        TypeAndShow('x');
+
+        Assert.Equal("x", Utf8Strings.ToString(_text));
+    }
+
+    [Fact]
+    public void SelectedTextHasTheToggleOnFillAndNoCaretOnlyWhileTheFieldHasFocus()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip(16);
+        _ = _text.Append("        "u8);
+        FocusAtTheEnd();
+        HoldShift(true);
+        Press(Key.Home);
+        HoldShift(false);
+        Send(InputEventType.MouseMove, Outside);
+        Show();
+
+        var selected = DrawAndRead();
+        Assert.True(Down(Key.Escape));
+        Show();
+        var unfocused = DrawAndRead();
+
+        var textLeft = _field.Position.X + PaddingX;
+        var caret = new Vector2(textLeft, Middle(_field).Y);
+        var inside = caret + new Vector2(8, 0);
+        var insidePixel = ((int)inside.Y * Size) + (int)inside.X;
+        Assert.Equal(ToPixel(UiColors.ToggleOn), selected[insidePixel] & 0xFFFFFF);
+        Assert.NotEqual(ToPixel(UiColors.ToggleOn), unfocused[insidePixel] & 0xFFFFFF);
+        Assert.NotEqual(ToPixel(UiColors.Text), selected[((int)caret.Y * Size) + (int)caret.X] & 0xFFFFFF);
+    }
+
+    [Fact]
     public void ATextThatIsntAliveIsAProblem()
     {
         InitializeOrSkip(16);
@@ -358,6 +533,28 @@ public sealed class UiTextFieldTests : IDisposable
             MousePosition = Outside
         };
         return Ui.HandleEvent(inputEvent);
+    }
+
+    private static bool Command(InputTextCommand command)
+    {
+        var inputEvent = new InputEvent
+        {
+            Type = InputEventType.TextCommand,
+            TextCommand = command,
+            MousePosition = Outside
+        };
+        return Ui.HandleEvent(inputEvent);
+    }
+
+    private static void HoldShift(bool isDown)
+    {
+        var inputEvent = new InputEvent
+        {
+            Type = isDown ? InputEventType.KeyDown : InputEventType.KeyUp,
+            Key = Key.LeftShift,
+            MousePosition = Outside
+        };
+        _ = Ui.HandleEvent(inputEvent);
     }
 
     private void TypeAndShow(int character)
