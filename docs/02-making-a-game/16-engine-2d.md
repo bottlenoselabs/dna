@@ -135,7 +135,7 @@ var leg = world.CreateEntity().Set(Transform.Identity).Set(legSprite).Set(legOfC
 character.Get<AnimationPlaying>().Speed = 2;
 ```
 
-- **`AnimationClips.AddFromFile`** adds a clip that Assetyard [cooked](09-assets.md#raw-and-cooked). A part's `Track` is its place in the clip's parts file, from 0. It returns an error for a file that isn't there or that Assetyard didn't cook, and for a clip that `Add` doesn't take.
+- **`AnimationClips.AddFromFile`** adds a clip that Assetyard [cooked](09-assets.md#raw-and-cooked). A part's `Track` is its place in the clip's parts file, from 0, which `TryFindTrack` finds by its name. It returns an error for a file that isn't there or that Assetyard didn't cook, and for a clip that `Add` doesn't take.
 - **`AnimationClips.Add`** makes a clip in code, from `AnimationClipOptions` and its `AnimationKey`s, in order of their track, then of their time. It returns an error for a duration that isn't above zero, a key outside the clip's time, a track that isn't from 0 to 63, or keys out of order.
 - **Between keys, a part moves in a straight line.** Before a track's first key and after its last, it stays at that key, unless the clip loops: then it moves from the last key back to the first.
 - **`AnimationPlaying`** is the clip that a character plays, how far into it it is, in `Seconds`, and its `Speed`. `Create` starts a clip from its beginning at a speed of 1. A speed below zero plays it backward.
