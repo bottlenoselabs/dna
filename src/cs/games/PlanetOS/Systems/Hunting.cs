@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Games.PlanetOS;
 
 internal struct Hunting : ISystem
 {
-    public static TimeSpan Budget => TimeSpan.FromMilliseconds(0.5);
+    public static TimeSpan Budget => TimeSpan.FromMilliseconds(0.4);
 
     public static int ProgressesPerRun => Climate.StepsPerDay;
 

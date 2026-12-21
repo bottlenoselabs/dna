@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Games.PlanetOS;
 
 internal readonly struct Counting : ISystem
 {
-    public static TimeSpan Budget => TimeSpan.FromMilliseconds(0.6);
+    public static TimeSpan Budget => TimeSpan.FromMilliseconds(0.3);
 
     public static int ProgressesPerRun => Climate.StepsPerDay;
 
