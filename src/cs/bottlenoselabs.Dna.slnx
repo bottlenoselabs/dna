@@ -14,8 +14,8 @@
     <Project Path="games/PlanetOS/Games.PlanetOS.csproj" />
   </Folder>
   <Folder Name="/production/" />
-  <Folder Name="/production/engine-2d/">
-    <Project Path="production/engine-2d/Dna.Engine2D/Dna.Engine2D.csproj" />
+  <Folder Name="/production/engine/">
+    <Project Path="production/engine/Dna.Engine2D/Dna.Engine2D.csproj" />
   </Folder>
   <Folder Name="/production/framework/">
     <Project Path="production/framework/Dna.Analyzers/Dna.Analyzers.csproj" />
