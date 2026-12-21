@@ -24,10 +24,6 @@ public sealed class ProfilerJobsTests : IDisposable
         JobTypeName<SpinningJob>.Value = new StringName("SpinningJob"u8);
         JobTypeName<NestingJob>.Value = new StringName("NestingJob"u8);
         JobTypeName<MovingJob>.Value = new StringName("MovingJob"u8);
-        JobTypeName<BudgetedJob>.Value = new StringName("BudgetedJob"u8);
-        JobTypeName<BudgetedBatchJob>.Value = new StringName("BudgetedBatchJob"u8);
-        JobTypeName<BudgetedResultJob>.Value = new StringName("BudgetedResultJob"u8);
-        JobTypeName<BudgetedEntityJob>.Value = new StringName("BudgetedEntityJob"u8);
     }
 
     public void Dispose()
@@ -177,7 +173,7 @@ public sealed class ProfilerJobsTests : IDisposable
         for (var number = 0; number < Profiler.MaximumJobCount + 2; number++)
         {
             var name = new StringName(Encoding.UTF8.GetBytes(string.Create(CultureInfo.InvariantCulture, $"Job {number}")));
-            Profiler.AddJob(name, default, 1, 1);
+            Profiler.AddJob(name, 1, 1);
         }
 
         MarkFrames(Profiler.AverageFrameCount);
@@ -240,73 +236,6 @@ public sealed class ProfilerJobsTests : IDisposable
         Profiler.MarkFrame();
     }
 
-    [Fact]
-    public void AJobOfEachKindIsListedWithTheBudgetThatItsTypeStates()
-    {
-        var world = World.Create("Test"u8);
-        _ = world.CreateEntity().Set(default(TestPosition));
-        Start();
-        for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
-        {
-            Jobs.Schedule(default(BudgetedJob)).Wait();
-            Jobs.ScheduleBatches(default(BudgetedBatchJob), BatchCount, 1).Wait();
-            _ = Jobs.ScheduleBatches<BudgetedResultJob, int>(default(BudgetedResultJob), BatchCount, 1).TakeResult();
-            world.Schedule(default(BudgetedEntityJob), world.Query<TestPosition>(), 64).Wait();
-            Profiler.MarkFrame();
-        }
-
-        var budgets = ListBudgets();
-        world.Destroy();
-
-        Assert.Equal(["BudgetedJob 0.001", "BudgetedBatchJob 0.002", "BudgetedResultJob 0.003", "BudgetedEntityJob 0.004"], budgets);
-        Assert.Empty(LogMessages.Messages);
-    }
-
-    [Fact]
-    public void AJobWhoseTypeStatesNoBudgetHasNone()
-    {
-        Start();
-        for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
-        {
-            RunSpinningJob();
-            Profiler.MarkFrame();
-        }
-
-        var job = Assert.Single(Profiler.Jobs.ToArray());
-        Assert.Equal(0, job.BudgetSeconds);
-        Assert.Equal(0, job.OverBudgetFrameCount);
-    }
-
-    [Fact]
-    public void TheOtherJobsHaveNoBudgetWhenAJobAmongThemStatesOne()
-    {
-        Start();
-        for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
-        {
-            Jobs.Schedule(default(UnnamedBudgetedJob)).Wait();
-            Profiler.MarkFrame();
-        }
-
-        Assert.Equal(["Other jobs 0"], ListBudgets());
-    }
-
-    [Fact]
-    public void AJobWhoseBatchesTakeLongerThanItsTypesBudgetIsOverItInEachFrame()
-    {
-        var slowJob = new BudgetedBatchJob { SpinTime = SpinTime + SpinMargin };
-        Start();
-        for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
-        {
-            Jobs.ScheduleBatches(slowJob, BatchCount, 1).Wait();
-            Jobs.ScheduleBatches(default(BudgetedBatchJob), BatchCount, 1).Wait();
-            Profiler.MarkFrame();
-        }
-
-        var job = Assert.Single(Profiler.Jobs.ToArray());
-        Assert.True(job.SecondsPerFrame > job.BudgetSeconds, $"{job.SecondsPerFrame} {job.BudgetSeconds}");
-        Assert.Equal(Profiler.AverageFrameCount, job.OverBudgetFrameCount);
-    }
-
     private static void MarkFrames(int count)
     {
         for (var frame = 0; frame < count; frame++)
@@ -335,31 +264,8 @@ public sealed class ProfilerJobsTests : IDisposable
         return lines;
     }
 
-    private static string[] ListBudgets()
-    {
-        var jobs = Profiler.Jobs;
-        var lines = new string[jobs.Length];
-        for (var i = 0; i < jobs.Length; i++)
-        {
-            var name = jobs[i].Name;
-            var text = Encoding.UTF8.GetString(name.AsUtf8());
-            lines[i] = string.Create(CultureInfo.InvariantCulture, $"{text} {jobs[i].BudgetSeconds:0.###}");
-        }
-
-        return lines;
-    }
-
     private readonly struct UnnamedJob : IJob
     {
-        public void Execute()
-        {
-        }
-    }
-
-    private readonly struct UnnamedBudgetedJob : IJob
-    {
-        public static TimeSpan Budget => TimeSpan.FromMilliseconds(1);
-
         public void Execute()
         {
         }

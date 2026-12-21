@@ -5,8 +5,6 @@ namespace bottlenoselabs.Dna.Engine2D;
 
 internal struct CollisionDetectionNarrowphase : ISystem
 {
-    public static TimeSpan Budget => TimeSpan.FromMilliseconds(0.5);
-
     private const int MostHitsOfAPoint = 2;
 
     private readonly EntityQuery _points;

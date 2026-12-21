@@ -17,11 +17,13 @@ internal struct ProfilerNode
     public long AllocationCount;
     public long AllocatedBytes;
     public long LastFrame;
-    public long StatedBudgetTicks;
-    public long BudgetTicks;
-    public long GivenBudgetTicks;
-    public bool HasBlockWithoutBudget;
-    public bool IsWarnedOfItsBudget;
+    public float BudgetShare;
+    public int ShareOf;
+    public float GivenBudgetShare;
+    public bool IsWarnedOfItsGivenShares;
+    public long ShareOfTicks;
+    public long RunTicks;
+    public long RunShareOfTicks;
     public long OverBudgetFrameCount;
     public ProfilerSlowestTicks SlowestTicks;
 }

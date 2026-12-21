@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Games.PlanetOS;
 
 internal struct Fates : ISystem
 {
-    public static TimeSpan Budget => TimeSpan.FromMilliseconds(0.3);
+    public static float BudgetShare => 0.005f;
 
     public static int ProgressesPerRun => Climate.StepsPerDay;
 

@@ -6,6 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 internal ref struct GameCommandLine
 {
     public bool IsWithoutWindow;
+    public bool AreBudgetsHard;
     public bool HasFrameTime;
     public TimeSpan FrameTime;
     public bool HasFrameCount;
@@ -27,6 +28,12 @@ internal ref struct GameCommandLine
             if (name.SequenceEqual("--no-window"u8))
             {
                 commandLine.IsWithoutWindow = true;
+                continue;
+            }
+
+            if (name.SequenceEqual("--hard-budgets"u8))
+            {
+                commandLine.AreBudgetsHard = true;
                 continue;
             }
 

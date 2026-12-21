@@ -60,7 +60,7 @@ public partial struct Renderer2D
         Camera2D camera,
         long frame)
     {
-        Profiler.Begin("Tile maps"u8, TimeSpan.FromMilliseconds(0.2));
+        Profiler.Begin("Tile maps"u8);
         var firstArgumentsOffset = TileMapArgumentsOffset + (frame * MaximumTileMapCount * ArgumentsSize);
         var tileMapCount = 0;
         foreach (var table in world.Query<WorldTransform2D, TileMap>())

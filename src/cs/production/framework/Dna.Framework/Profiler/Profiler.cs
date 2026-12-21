@@ -91,7 +91,20 @@ public static partial class Profiler
         Begin(name, default);
     }
 
-    public static void Begin(ReadOnlySpan<byte> name, TimeSpan budget)
+    public static void Begin(ReadOnlySpan<byte> name, float budgetShare)
+    {
+        Begin(name, budgetShare, 1);
+    }
+
+    internal static void BeginSystem(ReadOnlySpan<byte> name, float budgetShare)
+    {
+        Begin(name, budgetShare, 2);
+    }
+
+    private static void Begin(
+        ReadOnlySpan<byte> name,
+        float budgetShare,
+        int levelsToShareOf)
     {
         if (!IsEnabled)
         {
@@ -110,7 +123,11 @@ public static partial class Profiler
             return;
         }
 
-        var node = FindOrAddNode(ref state, name, budget);
+        var node = FindOrAddNode(
+            ref state,
+            name,
+            budgetShare,
+            levelsToShareOf);
         if (node == FrameNode)
         {
             state.SkippedCount++;
@@ -214,7 +231,6 @@ public static partial class Profiler
         state.FrameNumber = 0;
         state.Window = 0;
         state.IsFull = false;
-        state.AreBudgetsAddedUp = false;
         ClearJobs(ref state);
     }
 
@@ -257,6 +273,7 @@ public static partial class Profiler
             ref var node = ref state.Nodes[i];
             node.Count = 0;
             node.Ticks = 0;
+            node.ShareOfTicks = 0;
             node.AllocationCount = 0;
             node.AllocatedBytes = 0;
             node.SlowestTicks[state.Window] = 0;
@@ -267,11 +284,7 @@ public static partial class Profiler
 
     private static void AddFrameToNodes(ref ProfilerState state)
     {
-        if (!state.AreBudgetsAddedUp)
-        {
-            AddUpBudgets(ref state);
-        }
-
+        CountBudgets(ref state);
         for (var i = 0; i < state.NodeCount; i++)
         {
             ref var node = ref state.Nodes[i];
@@ -282,11 +295,6 @@ public static partial class Profiler
 
             ref var slowestTicks = ref node.SlowestTicks[state.Window];
             slowestTicks = Math.Max(slowestTicks, node.TicksInFrame);
-            if (i != FrameNode && node.BudgetTicks > 0 && node.TicksInFrame > node.BudgetTicks)
-            {
-                node.OverBudgetFrameCount++;
-            }
-
             node.Count += node.CountInFrame;
             node.Ticks += node.TicksInFrame;
             node.LastFrame = state.FrameNumber;
@@ -311,7 +319,8 @@ public static partial class Profiler
     private static int FindOrAddNode(
         ref ProfilerState state,
         ReadOnlySpan<byte> name,
-        TimeSpan budget)
+        float budgetShare,
+        int levelsToShareOf)
     {
         var shortName = name.Length > StringName.MaximumLength ? name[..StringName.MaximumLength] : name;
         ref var parent = ref state.Nodes[state.CurrentNode];
@@ -339,8 +348,12 @@ public static partial class Profiler
         node = default;
         node.Name = shortName;
         node.Parent = state.CurrentNode;
-        node.StatedBudgetTicks = GetTicks(budget);
-        state.AreBudgetsAddedUp = false;
+        node.ShareOf = state.CurrentNode;
+        for (var level = 1; level < levelsToShareOf && node.ShareOf != FrameNode; level++)
+        {
+            node.ShareOf = state.Nodes[node.ShareOf].Parent;
+        }
+
         if (parent.LastChild == FrameNode)
         {
             parent.FirstChild = added;
@@ -351,6 +364,11 @@ public static partial class Profiler
         }
 
         parent.LastChild = added;
+        if (budgetShare != 0)
+        {
+            GiveBudgetShare(ref state, added, budgetShare);
+        }
+
         return added;
     }
 
@@ -428,8 +446,9 @@ public static partial class Profiler
         var secondsPerFrame = (float)(node.Ticks * secondsPerTick / frameCount);
         var selfSecondsPerFrame = (float)((node.Ticks - childTicks) * secondsPerTick / frameCount);
         var slowestSeconds = (float)(slowestTicks * secondsPerTick);
-        var budgetSeconds = (float)(node.BudgetTicks * secondsPerTick);
-        var givenBudgetSeconds = (float)(node.GivenBudgetTicks * secondsPerTick);
+        var share = node.ShareOfTicks > 0 ? (float)node.Ticks / node.ShareOfTicks : 0;
+        var budgetTicks = index == FrameNode ? state.FrameTimeBudgetTicks : node.BudgetShare * (double)node.ShareOfTicks / frameCount;
+        var budgetSeconds = (float)(budgetTicks * secondsPerTick);
         var allocationCountPerFrame = (float)node.AllocationCount / frameCount;
         var allocatedBytesPerFrame = (float)node.AllocatedBytes / frameCount;
         return new ProfilerBlock(
@@ -439,8 +458,10 @@ public static partial class Profiler
             secondsPerFrame,
             selfSecondsPerFrame,
             slowestSeconds,
+            node.BudgetShare,
+            share,
             budgetSeconds,
-            givenBudgetSeconds,
+            node.GivenBudgetShare,
             node.OverBudgetFrameCount,
             allocationCountPerFrame,
             allocatedBytesPerFrame);

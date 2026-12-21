@@ -5,8 +5,6 @@ namespace bottlenoselabs.Dna.Games.PlanetOS;
 
 internal readonly struct CellsStep : IParallelSystem
 {
-    public static TimeSpan Budget => TimeSpan.FromMilliseconds(8.9);
-
     public void Run(
         in EntityTable table,
         int start,

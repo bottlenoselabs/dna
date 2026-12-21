@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Games.PlanetOS;
 
 internal readonly struct AirFlowStep : IParallelSystem
 {
-    public static TimeSpan Budget => TimeSpan.FromMilliseconds(0.2);
+    public static float BudgetShare => 0.015f;
 
     public static int ProgressesPerRun => Climate.StepsPerDay;
 

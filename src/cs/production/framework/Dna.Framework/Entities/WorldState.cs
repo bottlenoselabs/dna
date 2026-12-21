@@ -492,7 +492,7 @@ internal struct WorldState
         {
             Data = data,
             Phase = phase,
-            Budget = T.Budget,
+            BudgetShare = T.BudgetShare,
             ProgressesPerRun = T.ProgressesPerRun,
             Describer = SystemDescriber<T>.Functions
         };
@@ -540,7 +540,7 @@ internal struct WorldState
         {
             Data = data,
             Phase = phase,
-            Budget = T.Budget,
+            BudgetShare = T.BudgetShare,
             ProgressesPerRun = T.ProgressesPerRun,
             Describer = describer
         };
@@ -658,7 +658,7 @@ internal struct WorldState
             Profiler.Begin(SystemPhaseFunctions.GetName(system.Phase));
         }
 
-        Profiler.Begin(system.Describer.GetName(), system.Budget);
+        Profiler.BeginSystem(system.Describer.GetName(), system.BudgetShare);
         return phase;
     }
 
@@ -770,7 +770,6 @@ internal struct WorldState
             var tableJob = Jobs.ScheduleBatches(
                 batch,
                 JobTypeName<TJob>.Value,
-                TJob.Budget,
                 count,
                 batchSize,
                 after);

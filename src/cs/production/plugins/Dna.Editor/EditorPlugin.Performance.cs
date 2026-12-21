@@ -6,6 +6,7 @@ namespace bottlenoselabs.Dna.Editor;
 public partial struct EditorPlugin
 {
     private const float MillisecondsPerSecond = 1000;
+    private const float PercentPerShare = 100;
     private const float HundredthsPerOne = 100;
     private const float NumberColumnWidth = 72;
     private const float AllocationsColumnWidth = 96;
@@ -149,7 +150,9 @@ public partial struct EditorPlugin
         Ui.TableColumnNumber("SELF"u8, NumberColumnWidth);
         Ui.TableColumnNumber("TIMES"u8, NumberColumnWidth);
         Ui.TableColumnNumber("SLOWEST"u8, NumberColumnWidth);
+        Ui.TableColumnNumber("SHARE"u8, NumberColumnWidth);
         Ui.TableColumnNumber("BUDGET"u8, NumberColumnWidth);
+        Ui.TableColumnNumber("BUDGET MS"u8, NumberColumnWidth);
         Ui.TableColumnNumber("OVER"u8, NumberColumnWidth);
         Ui.TableColumnNumber("ALLOCATIONS"u8, AllocationsColumnWidth);
         Ui.TableColumnNumber("BYTES"u8, BytesColumnWidth);
@@ -169,7 +172,8 @@ public partial struct EditorPlugin
             ShowNumber(block.SelfSecondsPerFrame * MillisecondsPerSecond);
             ShowNumber(block.CountPerFrame);
             ShowNumber(block.SlowestSeconds * MillisecondsPerSecond);
-            ShowTimeBudget(block.BudgetSeconds, block.OverBudgetFrameCount);
+            ShowShare(block.Share);
+            ShowBudget(block);
             ShowAllocations(block.AllocationCountPerFrame, block.AllocatedBytesPerFrame);
         }
 
@@ -184,22 +188,22 @@ public partial struct EditorPlugin
         }
 
         var budget = frame.BudgetSeconds * MillisecondsPerSecond;
-        var given = frame.GivenBudgetSeconds * MillisecondsPerSecond;
-        if (given > budget)
+        var given = frame.GivenBudgetShare * PercentPerShare;
+        if (given > PercentPerShare)
         {
             Ui.Text(
-                "Budget {0:F2} ms: {1:F2} given out, {2:F2} over"u8,
+                "Budget {0:F2} ms: {1:F0}% given out, {2:F0}% over"u8,
                 budget,
                 given,
-                given - budget);
+                given - PercentPerShare);
         }
         else
         {
             Ui.Text(
-                "Budget {0:F2} ms: {1:F2} given out, {2:F2} left"u8,
+                "Budget {0:F2} ms: {1:F0}% given out, {2:F0}% left"u8,
                 budget,
                 given,
-                budget - given);
+                PercentPerShare - given);
         }
     }
 
@@ -217,8 +221,6 @@ public partial struct EditorPlugin
         Ui.TableColumnNumber("BATCHES"u8, NumberColumnWidth);
         Ui.TableColumnNumber("TIMES"u8, NumberColumnWidth);
         Ui.TableColumnNumber("SLOWEST"u8, NumberColumnWidth);
-        Ui.TableColumnNumber("BUDGET"u8, NumberColumnWidth);
-        Ui.TableColumnNumber("OVER"u8, NumberColumnWidth);
         for (var i = 0; i < jobs.Length; i++)
         {
             ref readonly var job = ref jobs[i];
@@ -228,7 +230,6 @@ public partial struct EditorPlugin
             ShowNumber(job.BatchCountPerFrame);
             ShowNumber(job.CountPerFrame);
             ShowNumber(job.SlowestSeconds * MillisecondsPerSecond);
-            ShowTimeBudget(job.BudgetSeconds, job.OverBudgetFrameCount);
         }
 
         Ui.EndTable();
@@ -268,20 +269,33 @@ public partial struct EditorPlugin
         Ui.EndPanel();
     }
 
-    private static void ShowTimeBudget(float budgetSeconds, long overBudgetFrameCount)
+    private static void ShowShare(float share)
     {
-        if (budgetSeconds > 0)
+        if (share > 0)
         {
-            ShowNumber(budgetSeconds * MillisecondsPerSecond);
+            Ui.TableCell("{0:F1}%"u8, share * PercentPerShare);
+        }
+        else
+        {
+            Ui.TableCell(default);
+        }
+    }
+
+    private static void ShowBudget(in ProfilerBlock block)
+    {
+        ShowShare(block.BudgetShare);
+        if (block.BudgetSeconds > 0)
+        {
+            ShowNumber(block.BudgetSeconds * MillisecondsPerSecond);
         }
         else
         {
             Ui.TableCell(default);
         }
 
-        if (overBudgetFrameCount > 0)
+        if (block.OverBudgetFrameCount > 0)
         {
-            Ui.TableCell("{0}"u8, overBudgetFrameCount);
+            Ui.TableCell("{0}"u8, block.OverBudgetFrameCount);
         }
         else
         {

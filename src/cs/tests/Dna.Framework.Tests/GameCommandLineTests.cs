@@ -16,6 +16,16 @@ public sealed class GameCommandLineTests
         Assert.False(commandLine.IsWithoutWindow);
         Assert.False(commandLine.HasFrameTime);
         Assert.False(commandLine.HasFrameCount);
+        Assert.False(commandLine.AreBudgetsHard);
+    }
+
+    [Fact]
+    public void TheCommandLineMakesTheBudgetsHard()
+    {
+        var result = GameCommandLine.Read(ToArguments("--no-window", "--hard-budgets"), out var commandLine);
+
+        Assert.False(result.IsError);
+        Assert.True(commandLine.AreBudgetsHard);
     }
 
     [Theory]

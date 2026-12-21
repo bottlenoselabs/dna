@@ -27,6 +27,7 @@ public static class Game
     private static int _exitCode;
     private static bool _hasWindow;
     private static bool _isReplayDifferent;
+    private static bool _areBudgetsHard;
     private static InputRecording _recording;
     private static InputReplay _replay;
     private static GamePictures _pictures;
@@ -69,7 +70,8 @@ public static class Game
             AbandonFrame();
         }
 
-        var exitCode = _isReplayDifferent ? FailedExitCode : _exitCode;
+        var isOverHardBudgets = _areBudgetsHard && Profiler.CountBlocksOverHardBudgets() > 0;
+        var exitCode = _isReplayDifferent || isOverHardBudgets ? FailedExitCode : _exitCode;
         Shutdown();
         IsRunning = false;
         return isRun ? exitCode : Fail(new Error(ErrorCode.NativeFunctionFailed, "The operating system couldn't start a thread for the game."u8));
@@ -309,6 +311,12 @@ public static class Game
         }
 
         Profiler.SetFrameTimeBudget(options.FrameTimeBudget);
+        _areBudgetsHard = commandLine.AreBudgetsHard || options.Automation.AreBudgetsHard;
+        if (_areBudgetsHard)
+        {
+            Profiler.Start();
+        }
+
         result = StopSignals.Initialize();
         if (result.IsError)
         {

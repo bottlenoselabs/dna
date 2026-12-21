@@ -10,7 +10,6 @@ internal struct JobSlot
     public nint Data;
     public nint BatchResults;
     public long Ticks;
-    public TimeSpan Budget;
     public StringName Name;
     public int ItemCount;
     public int BatchSize;

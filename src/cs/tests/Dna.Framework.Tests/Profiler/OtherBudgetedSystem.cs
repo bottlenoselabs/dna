@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 
 internal readonly struct OtherBudgetedSystem : ISystem
 {
-    public static TimeSpan Budget => TimeSpan.FromMilliseconds(2);
+    public static float BudgetShare => 0.5f;
 
     public void Run(World world)
     {

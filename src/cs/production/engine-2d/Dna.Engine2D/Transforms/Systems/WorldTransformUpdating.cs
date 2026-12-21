@@ -5,8 +5,6 @@ namespace bottlenoselabs.Dna.Engine2D;
 
 internal readonly struct WorldTransformUpdating : ISystem
 {
-    public static TimeSpan Budget => TimeSpan.FromMilliseconds(0.5);
-
     private readonly EntityQuery _roots;
     private readonly EntityQuery _hiddenRoots;
     private readonly EntityQuery _children;

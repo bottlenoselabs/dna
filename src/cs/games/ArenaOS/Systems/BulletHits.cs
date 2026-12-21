@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Games.ArenaOS;
 
 internal readonly struct BulletHits : ISystem
 {
-    public static TimeSpan Budget => TimeSpan.FromMilliseconds(0.2);
+    public static float BudgetShare => 0.06f;
 
     private const float PushUnitsPerSecond = 260;
     private const int StepsUntilBack = 120;

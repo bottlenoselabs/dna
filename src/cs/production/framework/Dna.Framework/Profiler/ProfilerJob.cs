@@ -9,9 +9,7 @@ public readonly struct ProfilerJob(
     float countPerFrame,
     float batchCountPerFrame,
     float secondsPerFrame,
-    float slowestSeconds,
-    float budgetSeconds,
-    long overBudgetFrameCount)
+    float slowestSeconds)
 {
     public StringName Name { get; } = name;
 
@@ -22,8 +20,4 @@ public readonly struct ProfilerJob(
     public float SecondsPerFrame { get; } = secondsPerFrame;
 
     public float SlowestSeconds { get; } = slowestSeconds;
-
-    public float BudgetSeconds { get; } = budgetSeconds;
-
-    public long OverBudgetFrameCount { get; } = overBudgetFrameCount;
 }
