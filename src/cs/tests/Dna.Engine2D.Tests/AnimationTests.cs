@@ -340,6 +340,39 @@ public sealed class AnimationTests : IDisposable
         Assert.Equal(0, _clips.Count);
     }
 
+    [Fact]
+    public void ATrackIsFoundByItsPartsName()
+    {
+        var clip = _clips.AddFromFile("Animation/Wave.clip2d"u8);
+        Assert.False(clip.IsError);
+
+        Assert.True(_clips.TryFindTrack(clip.Value, "Body"u8, out var body));
+        Assert.True(_clips.TryFindTrack(clip.Value, "Arm"u8, out var arm));
+        Assert.False(_clips.TryFindTrack(clip.Value, "Leg"u8, out _));
+        Assert.Equal(0, body);
+        Assert.Equal(1, arm);
+    }
+
+    [Fact]
+    public void AClipAddedInCodeHasNoNames()
+    {
+        Span<AnimationKey> keys = stackalloc AnimationKey[1];
+        keys[0] = AnimationKey.Create(0, 0, 0, Vector2.Zero);
+        var clip = AddClip(1, isLooping: false, keys);
+
+        Assert.False(_clips.TryFindTrack(clip, "Body"u8, out _));
+        Assert.False(_clips.TryFindTrack(clip, default, out _));
+    }
+
+    [Fact]
+    public void ACookedClipWhoseNamesAreCutShortIsAnError()
+    {
+        var result = _clips.AddFromFile("Animation/CutShort.clip2d"u8);
+
+        Assert.Equal(ErrorCode.FileDamaged, result.Error.Code);
+        Assert.Equal(0, _clips.Count);
+    }
+
     private static void AssertNear(Vector2 expected, Vector2 actual)
     {
         Assert.True(Vector2.Distance(expected, actual) < Tolerance, $"Expected {expected}, but it was {actual}.");

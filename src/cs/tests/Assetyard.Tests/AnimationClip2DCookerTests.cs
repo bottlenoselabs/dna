@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
 using System.Buffers.Binary;
+using System.Text;
 
 namespace bottlenoselabs.Assetyard.Tests;
 
@@ -43,13 +44,14 @@ public sealed class AnimationClip2DCookerTests : IDisposable
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
 
         var bytes = ReadCookedClip();
-        Assert.Equal(AnimationClip2DCooker.HeaderSize + (3 * AnimationClip2DCooker.KeySize), bytes.Length);
         Assert.Equal(0.5f, BinaryPrimitives.ReadSingleLittleEndian(bytes));
         Assert.Equal(1, BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(4)));
         Assert.Equal(3, BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(8)));
+        Assert.Equal(3, BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(12)));
         Assert.Equal(new AnimationClip2DKey(0, 0, 0, 1, -2), ReadKey(bytes, 0));
         Assert.Equal(new AnimationClip2DKey(0, 0.25f, -MathF.PI / 4, 0, 0), ReadKey(bytes, 1));
         Assert.Equal(new AnimationClip2DKey(2, 0, MathF.PI / 2, 0, 0), ReadKey(bytes, 2));
+        Assert.Equal(["Body", "Head", "Arm"], ReadNames(bytes, 3, 3));
     }
 
     [Fact]
@@ -60,9 +62,9 @@ public sealed class AnimationClip2DCookerTests : IDisposable
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
 
         var bytes = ReadCookedClip();
-        Assert.Equal(AnimationClip2DCooker.HeaderSize, bytes.Length);
         Assert.Equal(0, BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(4)));
-        Assert.Equal(0, BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(8)));
+        Assert.Equal(0, BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(12)));
+        Assert.Equal(["Body", "Head", "Arm"], ReadNames(bytes, 3, 0));
     }
 
     [Fact]
@@ -148,6 +150,24 @@ public sealed class AnimationClip2DCookerTests : IDisposable
             BinaryPrimitives.ReadSingleLittleEndian(key[8..]),
             BinaryPrimitives.ReadSingleLittleEndian(key[12..]),
             BinaryPrimitives.ReadSingleLittleEndian(key[16..]));
+    }
+
+    private static List<string> ReadNames(
+        byte[] bytes,
+        int trackCount,
+        int keyCount)
+    {
+        var names = new List<string>();
+        var offset = AnimationClip2DCooker.HeaderSize + (keyCount * AnimationClip2DCooker.KeySize);
+        for (var track = 0; track < trackCount; track++)
+        {
+            var length = BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(offset));
+            names.Add(Encoding.UTF8.GetString(bytes, offset + sizeof(int), length));
+            offset += sizeof(int) + length;
+        }
+
+        Assert.Equal(bytes.Length, offset);
+        return names;
     }
 
     private void WriteClip(string clip)

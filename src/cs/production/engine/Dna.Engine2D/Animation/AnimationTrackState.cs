@@ -7,4 +7,6 @@ internal struct AnimationTrackState
 {
     public int FirstKey;
     public int KeyCount;
+    public int FirstNameByte;
+    public int NameBytes;
 }

@@ -26,6 +26,19 @@ internal static class Parts
         };
     }
 
+    public static ReadOnlySpan<byte> GetName(int part)
+    {
+        return part switch
+        {
+            Body => "Body"u8,
+            Head => "Head"u8,
+            FrontLeg => "FrontLeg"u8,
+            BackLeg => "BackLeg"u8,
+            BackArm => "BackArm"u8,
+            _ => "GunArm"u8
+        };
+    }
+
     public static void Create(
         World world,
         Entity character,
@@ -48,9 +61,15 @@ internal static class Parts
         Vector2 pivot,
         int depth)
     {
+        var clip = world.Get<CharacterClips>().Idle;
+        if (!world.Get<AnimationClips>().TryFindTrack(clip, GetName(part), out var track))
+        {
+            Checks.Fail("A character's clips have no track named '{0}'."u8, GetName(part));
+        }
+
         var animationPart = new AnimationPart
         {
-            Track = part,
+            Track = track,
             Joint = joint,
             Pivot = pivot
         };

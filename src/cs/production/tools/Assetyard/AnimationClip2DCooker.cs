@@ -10,7 +10,7 @@ namespace bottlenoselabs.Assetyard;
 internal static class AnimationClip2DCooker
 {
     public const string CookedExtension = ".clip2d";
-    public const int HeaderSize = sizeof(float) + (2 * sizeof(int));
+    public const int HeaderSize = sizeof(float) + (3 * sizeof(int));
     public const int KeySize = sizeof(int) + (4 * sizeof(float));
     public const int LargestTrackCount = 64;
 
@@ -50,6 +50,7 @@ internal static class AnimationClip2DCooker
             clipPath,
             out var durationSeconds,
             out var isLooping,
+            out var parts,
             out var keys,
             out var problem))
         {
@@ -57,19 +58,27 @@ internal static class AnimationClip2DCooker
             return false;
         }
 
-        File.WriteAllBytes(cookedPath, Write(durationSeconds, isLooping, keys));
+        File.WriteAllBytes(cookedPath, Write(
+            durationSeconds,
+            isLooping,
+            parts,
+            keys));
         return true;
     }
 
     private static byte[] Write(
         float durationSeconds,
         bool isLooping,
+        List<string> parts,
         List<AnimationClip2DKey> keys)
     {
-        var bytes = new byte[HeaderSize + (keys.Count * KeySize)];
+        var names = parts.Select(Encoding.UTF8.GetBytes).ToList();
+        var namesOffset = HeaderSize + (keys.Count * KeySize);
+        var bytes = new byte[namesOffset + names.Sum(name => sizeof(int) + name.Length)];
         BinaryPrimitives.WriteSingleLittleEndian(bytes, durationSeconds);
         BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(4), isLooping ? 1 : 0);
-        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(8), keys.Count);
+        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(8), parts.Count);
+        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(12), keys.Count);
         for (var index = 0; index < keys.Count; index++)
         {
             var key = keys[index];
@@ -79,6 +88,14 @@ internal static class AnimationClip2DCooker
             BinaryPrimitives.WriteSingleLittleEndian(cooked[8..], key.Angle);
             BinaryPrimitives.WriteSingleLittleEndian(cooked[12..], key.OffsetX);
             BinaryPrimitives.WriteSingleLittleEndian(cooked[16..], key.OffsetY);
+        }
+
+        var nameOffset = namesOffset;
+        foreach (var name in names)
+        {
+            BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(nameOffset), name.Length);
+            name.CopyTo(bytes, nameOffset + sizeof(int));
+            nameOffset += sizeof(int) + name.Length;
         }
 
         return bytes;
@@ -110,11 +127,13 @@ internal static class AnimationClip2DCooker
         string clipPath,
         out float durationSeconds,
         out bool isLooping,
+        out List<string> parts,
         out List<AnimationClip2DKey> keys,
         out string problem)
     {
         durationSeconds = 0;
         isLooping = false;
+        parts = [];
         keys = [];
         if (!TryParse(clipPath, out var document, out problem))
         {
@@ -130,7 +149,6 @@ internal static class AnimationClip2DCooker
                 return false;
             }
 
-            List<string> parts = [];
             var tracks = default(JsonElement);
             foreach (var property in root.EnumerateObject())
             {
