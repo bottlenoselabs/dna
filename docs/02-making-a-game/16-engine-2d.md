@@ -114,6 +114,47 @@ tileMap.Destroy();
 - **Tiles are cut out,** as a sprite with `GpuBlend.None` is.
 - **A frame costs the same for a map of any size:** only the cells that the camera sees are drawn. See [what it measured](#what-it-measured).
 
+## Animation
+
+A character that's animated is cut out: its parts, such as its body, head, legs and arms, are entities with sprites, each a child of the character, that a clip turns and moves. A clip has keys: on a track, at a time, an angle and an offset:
+
+```csharp
+var clips = AnimationClips2D.Create();
+ReadOnlySpan<AnimationKey2D> keys =
+[
+    AnimationKey2D.Create(LegTrack, 0, 0.6f, Vector2.Zero),
+    AnimationKey2D.Create(LegTrack, 0.25f, -0.6f, Vector2.Zero)
+];
+var options = new AnimationClipOptions2D
+{
+    DurationSeconds = 0.5f,
+    IsLooping = true
+};
+var run = clips.Add(options, keys).Value;
+Animation2D.AddSystems(world, clips, clock.StepSeconds);
+
+var character = world.CreateEntity().Set(Transform2D.Create(position)).Set(AnimationPlaying2D.Create(run));
+var legOfCharacter = new AnimationPart2D
+{
+    Track = LegTrack,
+    Joint = new Vector2(2, -7),
+    Pivot = new Vector2(0, 7)
+};
+var leg = world.CreateEntity().Set(Transform2D.Identity).Set(legSprite).Set(legOfCharacter).Add<ChildOf>(character);
+
+character.Get<AnimationPlaying2D>().Speed = 2;
+```
+
+- **`AnimationClips2D.Add`** takes a clip's keys, in order of their track, then of their time. It returns an error for a duration that isn't above zero, a key outside the clip's time, a track that isn't from 0 to 63, or keys out of order.
+- **Between keys, a part moves in a straight line.** Before a track's first key and after its last, it stays at that key, unless the clip loops: then it moves from the last key back to the first.
+- **`AnimationPlaying2D`** is the clip that a character plays, how far into it it is, in `Seconds`, and its `Speed`. `Create` starts a clip from its beginning at a speed of 1. A speed below zero plays it backward.
+- **A clip that doesn't loop stops at its end,** and one that loops starts again.
+- **`AnimationPart2D`** makes an entity a part of its parent's clip. `Joint` is where it's held, from the middle of its parent, and `Pivot` is where it turns, from its own middle. A track's angle turns it around its pivot, and its offset moves its joint.
+- **`AddedAngle`** turns a part on top of its clip, such as an arm that aims.
+- **A part with no keys in its clip,** or whose parent plays no clip, rests: its pivot is on its joint, unturned.
+- **`Animation2D.AddSystems`** adds `AnimationPosing`, which runs in the phase `PostUpdate`, after the game's systems have chosen what to play. It writes each part's `Transform2D.Matrix` and keeps its `Depth`.
+- **`AnimationClips2D` is the world's singleton,** which `AddSystems` sets. The game destroys it.
+
 ## The camera
 
 A `Camera2D` says which part of the world is drawn. `Position` is the point of the world in the middle of the picture, and `Size` is how many units the picture shows across and up:
@@ -284,6 +325,7 @@ Each part has a [budget](15-profiler.md#budgets) in the code: a share of a frame
 | `Tile maps` | 1.2% | 0.2 | The cells that the camera sees are found and drawn, for every tile map, whatever its size |
 | `CollisionDetectionBroadphase` | 0.6% | 0.1 | The boxes of 64 entities are gathered, in a step |
 | `CollisionDetectionNarrowphase` | 3% | 0.5 | 10,000 points are tested against a level's boxes and slopes and 64 entities' boxes, in a step |
+| `AnimationPosing` | 1.8% | 0.3 | 64 characters of 6 parts are posed, in a step |
 
 `examples/Orbits` is the world that the sprites' budgets are measured with: a sun, 100 planets as its children, and 99 moons under each planet.
 
@@ -297,7 +339,7 @@ artifacts/zero-cs/bin/Examples.Orbits/release/Examples.Orbits
 
 Then open the [in-game editor](13-in-game-editor.md) with F1, and press Record in its Performance section. Each block's share is beside its budget.
 
-`Tile maps` and the two `CollisionDetection` blocks are measured with [arenaOS](../03-working-on-dna/06-arenaos.md#measuring-it). A question that the game asks has no block: its time is in the game's system that asks, such as arenaOS's `MoveCharacters`.
+`Tile maps`, the two `CollisionDetection` blocks and `AnimationPosing` are measured with [arenaOS](../03-working-on-dna/06-arenaos.md#measuring-it). A question that the game asks has no block: its time is in the game's system that asks, such as arenaOS's `MoveCharacters`.
 
 ## What it measured
 
