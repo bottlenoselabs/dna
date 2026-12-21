@@ -22,11 +22,12 @@ internal static class Arena
     public static void Create(
         World world,
         in Pictures pictures,
+        in AnimationClips clips,
+        in CharacterClips characterClips,
         float stepSeconds)
     {
         var half = new Vector2(Width, Height) / 2;
-        var clips = AnimationClips.Create();
-        world.Set(CharacterClipFunctions.Add(clips));
+        world.Set(characterClips);
         world.Set(default(StepTime));
         world.Set(default(BulletStorm));
         world.Set(default(Crowd));

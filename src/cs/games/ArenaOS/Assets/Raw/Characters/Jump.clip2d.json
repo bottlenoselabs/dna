@@ -1,0 +1,30 @@
+{
+  "parts": "Character.parts.json",
+  "durationSeconds": 0.25,
+  "tracks": {
+    "Body": [
+      { "seconds": 0 },
+      { "seconds": 0.25, "offset": [0, 1] }
+    ],
+    "Head": [
+      { "seconds": 0 },
+      { "seconds": 0.25, "offset": [0, 1] }
+    ],
+    "FrontLeg": [
+      { "seconds": 0 },
+      { "seconds": 0.25, "angle": 52, "offset": [0, 3] }
+    ],
+    "BackLeg": [
+      { "seconds": 0 },
+      { "seconds": 0.25, "angle": 17, "offset": [0, 2] }
+    ],
+    "BackArm": [
+      { "seconds": 0 },
+      { "seconds": 0.25, "angle": -138, "offset": [0, 1] }
+    ],
+    "GunArm": [
+      { "seconds": 0 },
+      { "seconds": 0.25, "offset": [0, 1] }
+    ]
+  }
+}

@@ -19,7 +19,7 @@ The player's character and six targets, in an arena with walls, platforms and tw
 - **Each hill has a steep slope and a gentle one,** which a character runs up and down without sliding. On a slope, a character turns to lie flush with it, a little each step, and stands upright again on flat ground and in the air. Its collision box turns with it, so bullets hit what's drawn.
 - **The targets run back and forth and jump by a fixed rule,** with no input, so a replay plays the same. They don't shoot.
 - **A bullet ends at the first character on its way,** other than the one that shot it. It takes one of the character's five health, and pushes it a little. A character without health is gone, and it's back where it started two seconds later.
-- **The characters are [animated](../02-making-a-game/16-engine-2d.md#animation).** Each has a body, a head, two legs, an arm, and an arm with a gun that turns to where it aims. Its clips are idle, run, jump and fall.
+- **The characters are [animated](../02-making-a-game/16-engine-2d.md#animation).** Each has a body, a head, two legs, an arm, and an arm with a gun that turns to where it aims. Its clips are idle, run, jump and fall, in `Assets/Raw/Characters`.
 - **Each character has a [`CollisionBox`](../02-making-a-game/16-engine-2d.md#collision), and each bullet a `CollisionPoint`.** The engine lists what the bullets hit in a step, and `BulletHits` ends them in the same step.
 - **Its world is `Arena`,** with these systems:
   - `NpcBehavior` gives the targets their controls.

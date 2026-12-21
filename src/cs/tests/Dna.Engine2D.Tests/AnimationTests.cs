@@ -309,6 +309,37 @@ public sealed class AnimationTests : IDisposable
         Assert.Equal(0, _clips.Count);
     }
 
+    [Fact]
+    public void AClipIsAddedFromItsCookedFile()
+    {
+        var clip = _clips.AddFromFile("Animation/Wave.clip2d"u8);
+        Assert.False(clip.IsError);
+        var part = CreatePart(CreateCharacter(clip.Value), new AnimationPart { Track = 1 });
+
+        _world.Progress();
+
+        AssertTurnedBy(QuarterTurn / 4, part.Get<Transform>().Matrix);
+        AssertNear(new Vector2(1, 0), part.Get<Transform>().Matrix.Translation);
+    }
+
+    [Fact]
+    public void AClipThatIsntCookedIsAnError()
+    {
+        var result = _clips.AddFromFile("Animation/Missing.clip2d"u8);
+
+        Assert.True(result.IsError);
+        Assert.Equal(0, _clips.Count);
+    }
+
+    [Fact]
+    public void AClipThatAssetyardDidntCookIsAnError()
+    {
+        var result = _clips.AddFromFile("Animation/Damaged.clip2d"u8);
+
+        Assert.Equal(ErrorCode.FileDamaged, result.Error.Code);
+        Assert.Equal(0, _clips.Count);
+    }
+
     private static void AssertNear(Vector2 expected, Vector2 actual)
     {
         Assert.True(Vector2.Distance(expected, actual) < Tolerance, $"Expected {expected}, but it was {actual}.");
