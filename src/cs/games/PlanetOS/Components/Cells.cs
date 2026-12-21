@@ -19,6 +19,24 @@ internal readonly struct Cells
         var heights = ArrayFixed.Create<float>(Memory.Allocator, Grid.CellCount);
         var centers = ArrayFixed.Create<Vector3>(Memory.Allocator, Grid.CellCount);
         Terrain.Fill(heights, seed);
+        var kind = default(EntityKind)
+            .With<Ground>()
+            .With<Neighbors>()
+            .With<WindPlace>()
+            .With<AirMotion>()
+            .With<AirFlow>()
+            .With<Moisture>()
+            .With<Wetness>()
+            .With<CloudCover>()
+            .With<CloudsOfDay>()
+            .With<SeaLevelTemperature>()
+            .With<SeaLevelTemperatureOfDay>()
+            .With<Ice>()
+            .With<IceOfDay>()
+            .With<LayerTemperatures>()
+            .With<PlantCover>()
+            .With<PlantCarbon>()
+            .With<Grazing>();
         var totalArea = 0f;
         for (var cell = 0; cell < Grid.CellCount; cell++)
         {
@@ -36,7 +54,12 @@ internal readonly struct Cells
             };
             var neighbors = Grid.GetNeighbors(cell);
             var place = WindPlace.Create(centers.AsSpan(), cell, neighbors);
-            Add(world, ground, neighbors, place);
+            Add(
+                world,
+                kind,
+                ground,
+                neighbors,
+                place);
         }
 
         heights.Destroy();
@@ -57,6 +80,7 @@ internal readonly struct Cells
 
     private static void Add(
         World world,
+        in EntityKind kind,
         in Ground ground,
         in Neighbors neighbors,
         in WindPlace place)
@@ -77,23 +101,17 @@ internal readonly struct Cells
             OfEvenSteps = seaLevelTemperature,
             OfOddSteps = seaLevelTemperature
         };
-        _ = world.CreateEntity()
+        _ = world.CreateEntity(kind)
             .Set(ground)
             .Set(neighbors)
             .Set(place)
-            .Set(default(AirMotion))
-            .Set(default(AirFlow))
             .Set(moistureOfSteps)
-            .Set(default(Wetness))
             .Set(new CloudCover { Value = cloudCover })
             .Set(new CloudsOfDay { Value = cloudCover })
             .Set(seaLevelTemperatureOfSteps)
             .Set(new SeaLevelTemperatureOfDay { Value = seaLevelTemperature })
             .Set(new Ice { Value = ice })
             .Set(new IceOfDay { Value = ice })
-            .Set(layers)
-            .Set(default(PlantCover))
-            .Set(default(PlantCarbon))
-            .Set(default(Grazing));
+            .Set(layers);
     }
 }

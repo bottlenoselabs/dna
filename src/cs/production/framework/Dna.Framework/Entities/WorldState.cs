@@ -17,6 +17,7 @@ internal struct WorldState
     private MemoryAllocator _allocator;
     private ArrayDynamic<EntityRecord> _records;
     private ArrayDynamic<EntityTableState> _tables;
+    private HashMapDynamic<EntityTableMove, int> _moves;
     private ArrayDynamic<EntityQueryState> _queries;
     private ArrayDynamic<MemoryBlock> _singletons;
     private MemoryBlock _describers;
@@ -47,6 +48,7 @@ internal struct WorldState
         _allocator = allocator;
         _records = ArrayDynamic.Create<EntityRecord>(_allocator, FirstRecordCapacity);
         _tables = ArrayDynamic.Create<EntityTableState>(_allocator, FirstTableCapacity);
+        _moves = HashMapDynamic.Create<EntityTableMove, int>(_allocator, FirstTableCapacity);
         _queries = ArrayDynamic.Create<EntityQueryState>(_allocator, FirstQueryCapacity);
         _singletons = ArrayDynamic.Create<MemoryBlock>(_allocator);
         _describers = _allocator.Allocate<EntityTypeFunctions>(World.MaximumComponentCount);
@@ -65,7 +67,7 @@ internal struct WorldState
         _unfinishedBatchCount = 0;
         _progressCount = 0;
         var empty = default(EntityMask);
-        return _records.IsAlive && _tables.IsAlive && _queries.IsAlive && _singletons.IsAlive && !_describers.IsEmpty && _systems.IsAlive && _jobCommands.IsAlive && _sources.IsAlive && _records.Add(default) && GetTable(empty) == 0;
+        return _records.IsAlive && _tables.IsAlive && _moves.IsAlive && _queries.IsAlive && _singletons.IsAlive && !_describers.IsEmpty && _systems.IsAlive && _jobCommands.IsAlive && _sources.IsAlive && _records.Add(default) && GetTable(empty) == 0;
     }
 
     public void Destroy()
@@ -129,12 +131,14 @@ internal struct WorldState
         _singletons.Destroy();
         _allocator.Free(_describers);
         _queries.Destroy();
+        _moves.Destroy();
         _tables.Destroy();
         _records.Destroy();
         _singletons = default;
         _describers = default;
         _queries = default;
         _tables = default;
+        _moves = default;
         _records = default;
         _allocator = default;
         Header = default;
@@ -188,6 +192,29 @@ internal struct WorldState
         record.SourceCount = 0;
         record.IsDying = false;
         _count++;
+        return entity;
+    }
+
+    public Entity CreateEntity(in EntityKind kind)
+    {
+        var entity = CreateEntity();
+        var mask = kind.Mask;
+        if (entity.IsNone || mask.IsEmpty)
+        {
+            return entity;
+        }
+
+        if (IsDeferring)
+        {
+            unsafe
+            {
+                Defer(EntityCommandKind.MoveToKind, entity, -1, MemoryMarshal.AsBytes(new ReadOnlySpan<EntityMask>(in mask)));
+            }
+
+            return entity;
+        }
+
+        _ = MoveToKind(entity, mask);
         return entity;
     }
 
@@ -1083,6 +1110,15 @@ internal struct WorldState
                 case EntityCommandKind.Destroy:
                     DestroyEntity(command.Entity);
                     break;
+                case EntityCommandKind.MoveToKind:
+                    EntityMask kind;
+                    unsafe
+                    {
+                        kind = MemoryMarshal.Read<EntityMask>(value);
+                    }
+
+                    _ = MoveToKind(command.Entity, kind);
+                    break;
                 default:
                     break;
             }
@@ -1283,9 +1319,8 @@ internal struct WorldState
         Entity entity,
         int component)
     {
-        var mask = _tables[_records[entity.Slot].Table].Mask;
-        mask.Add(component);
-        return Move(entity, mask);
+        var to = FindTableOfMove(_records[entity.Slot].Table, component, true);
+        return to >= 0 && Move(entity, to);
     }
 
     private bool MoveWithout(
@@ -1297,21 +1332,65 @@ internal struct WorldState
             ReleaseTarget(entity, component);
         }
 
-        var mask = _tables[_records[entity.Slot].Table].Mask;
-        mask.Remove(component);
-        return Move(entity, mask);
+        var to = FindTableOfMove(_records[entity.Slot].Table, component, false);
+        return to >= 0 && Move(entity, to);
+    }
+
+    private bool MoveToKind(
+        Entity entity,
+        in EntityMask kind)
+    {
+        var from = _records[entity.Slot].Table;
+        var mask = _tables[from].Mask;
+        mask.AddAll(kind);
+        if (mask.IsSameAs(_tables[from].Mask))
+        {
+            return true;
+        }
+
+        var to = GetTable(mask);
+        return to >= 0 && Move(entity, to);
+    }
+
+    private int FindTableOfMove(
+        int from,
+        int component,
+        bool isAdding)
+    {
+        var move = new EntityTableMove
+        {
+            Table = from,
+            Component = component,
+            IsAdding = isAdding
+        };
+        if (_moves.TryGetValue(move, out var found))
+        {
+            return found;
+        }
+
+        var mask = _tables[from].Mask;
+        if (isAdding)
+        {
+            mask.Add(component);
+        }
+        else
+        {
+            mask.Remove(component);
+        }
+
+        var to = GetTable(mask);
+        if (to >= 0 && !_moves.Set(move, to))
+        {
+            return -1;
+        }
+
+        return to;
     }
 
     private bool Move(
         Entity entity,
-        in EntityMask mask)
+        int to)
     {
-        var to = GetTable(mask);
-        if (to < 0)
-        {
-            return false;
-        }
-
         var from = _records[entity.Slot].Table;
         var fromRow = _records[entity.Slot].Row;
         var toRow = AddRow(to, entity);
@@ -1323,17 +1402,31 @@ internal struct WorldState
         ref var source = ref _tables[from];
         ref var target = ref _tables[to];
         ref readonly var dataMask = ref EntityComponents.DataMask;
-        for (var component = source.Mask.FindShared(dataMask, 0); component >= 0; component = source.Mask.FindShared(dataMask, component + 1))
+        var sourceColumns = source.Columns.AsSpan<MemoryBlock>();
+        var targetColumns = target.Columns.AsSpan<MemoryBlock>();
+        var sourceColumn = 0;
+        var targetColumn = 0;
+        var sourceComponent = source.Mask.FindShared(dataMask, 0);
+        for (var targetComponent = target.Mask.FindShared(dataMask, 0); targetComponent >= 0; targetComponent = target.Mask.FindShared(dataMask, targetComponent + 1))
         {
-            if (!target.Mask.Has(component))
+            while (sourceComponent >= 0 && sourceComponent < targetComponent)
             {
-                continue;
+                sourceColumn++;
+                sourceComponent = source.Mask.FindShared(dataMask, sourceComponent + 1);
             }
 
-            var size = EntityComponents.GetSize(component);
-            var sourceBytes = GetColumnBlock(ref source, component).Bytes;
-            var targetBytes = GetColumnBlock(ref target, component).Bytes;
-            sourceBytes.Slice(fromRow * size, size).CopyTo(targetBytes.Slice(toRow * size, size));
+            var size = EntityComponents.GetSize(targetComponent);
+            var targetBytes = targetColumns[targetColumn].Bytes.Slice(toRow * size, size);
+            if (sourceComponent == targetComponent)
+            {
+                sourceColumns[sourceColumn].Bytes.Slice(fromRow * size, size).CopyTo(targetBytes);
+            }
+            else
+            {
+                targetBytes.Clear();
+            }
+
+            targetColumn++;
         }
 
         ref readonly var relationshipMask = ref EntityComponents.RelationshipMask;

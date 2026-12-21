@@ -52,6 +52,14 @@ internal struct EntityMask
         }
     }
 
+    public void AddAll(in EntityMask other)
+    {
+        for (var word = 0; word < EntityMaskWords.Count; word++)
+        {
+            _words[word] |= other._words[word];
+        }
+    }
+
     public void Remove(int index)
     {
         _words[index >> 6] &= ~(1UL << index);
