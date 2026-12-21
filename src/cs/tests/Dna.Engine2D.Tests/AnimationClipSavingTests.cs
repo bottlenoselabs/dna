@@ -48,16 +48,12 @@ public sealed class AnimationClipSavingTests : IDisposable
         File.Delete(_rawPath);
     }
 
-    [Fact]
-    public void SavingAnUnchangedClipLeavesItsFileAsItWas()
+    [Theory]
+    [InlineData("\n")]
+    [InlineData("\r\n")]
+    public void SavingAnUnchangedClipLeavesItsFileAsItWas(string lineEnd)
     {
-        Assert.Equal(Wave, SaveOver(Wave, AddClip()));
-    }
-
-    [Fact]
-    public void SavingKeepsTheFilesLineEnds()
-    {
-        var wave = Wave.Replace("\n", "\r\n", StringComparison.Ordinal);
+        var wave = Wave.ReplaceLineEndings(lineEnd);
 
         Assert.Equal(wave, SaveOver(wave, AddClip()));
     }
