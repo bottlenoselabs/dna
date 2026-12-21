@@ -19,6 +19,7 @@ The player's character and six targets, in an arena with walls, platforms and tw
 - **Each hill has a steep slope and a gentle one,** which a character runs up and down without sliding. On a slope, a character turns to lie flush with it, a little each step, and stands upright again on flat ground and in the air. Its collision box turns with it, so bullets hit what's drawn.
 - **The targets run back and forth and jump by a fixed rule,** with no input, so a replay plays the same. They don't shoot.
 - **A bullet ends at the first character on its way,** other than the one that shot it. It takes one of the character's five health, and pushes it a little. A character without health is gone, and it's back where it started two seconds later.
+- **The characters are [animated](../02-making-a-game/16-engine-2d.md#animation).** Each has a body, a head, two legs, an arm, and an arm with a gun that turns to where it aims. Its clips are idle, run, jump and fall.
 - **Each character has a [`CollisionBox2D`](../02-making-a-game/16-engine-2d.md#collision), and each bullet a `CollisionPoint2D`.** The engine lists what the bullets hit in a step, and `BulletHits` ends them in the same step.
 - **Its world is `Arena`,** with these systems:
   - `NpcBehavior` gives the targets their controls.
@@ -26,6 +27,7 @@ The player's character and six targets, in an arena with walls, platforms and tw
   - `Bullets` moves the bullets.
   - `Shooting` aims the characters and makes their bullets.
   - `NpcSpawn` brings back the characters that are gone.
+  - `AnimateCharacters` chooses each character's clip, and turns its gun arm to where it aims.
   - `BulletHits` ends the bullets that hit a block or a character, and hurts the character. It runs in the phase `PostUpdate`, after the engine has tested the bullets' paths.
 - **It moves in steps of a sixtieth of a second,** with a [`GameClock`](../02-making-a-game/03-time.md).
 - **Its pictures are made in code,** in `Screen/Pictures.cs`.
@@ -39,6 +41,8 @@ arenaOS is made to hold 60 frames a second with 64 characters and 10,000 bullets
 | `Bullets` | 0.6% | 10,000 bullets move a step |
 | `BulletHits` | 1.2% | The bullets that hit a block or a character end |
 | `MoveCharacters` | 1.2% | 64 characters move a step, stop at the blocks and slopes, and turn to the ground |
+| `AnimateCharacters` | 0.6% | 64 characters choose a clip and aim their gun arms |
+| `AnimationPosing` | 1.8% | The engine poses the 64 characters' parts |
 | `CollisionDetectionBroadphase` | 0.6% | The engine gathers the 64 characters' boxes |
 | `CollisionDetectionNarrowphase` | 3% | The engine tests the 10,000 bullets' paths against the blocks, the slopes and the characters' boxes |
 | `WorldTransformUpdating` | 3% | The engine places the characters and the 10,000 bullets in the world, before the bullets are tested and again before they're drawn |
@@ -46,7 +50,7 @@ arenaOS is made to hold 60 frames a second with 64 characters and 10,000 bullets
 | `Draw order` | 1.8% | The engine sorts them into the order they're drawn in |
 | `Tile maps` | 1.2% | The engine finds and draws the tiles that the camera sees, of the walls and the backdrop |
 
-- **The last six are [DNA Engine 2D's own budgets](../02-making-a-game/16-engine-2d.md#performance-budgets),** which a game that's made with it has to meet too.
+- **The last seven are [DNA Engine 2D's own budgets](../02-making-a-game/16-engine-2d.md#performance-budgets),** which a game that's made with it has to meet too.
 - **`Shooting` has no budget,** because only the player shoots.
 - **The player can't shoot 10,000 bullets, and six targets aren't 64 characters,** so the in-game editor's Arena section has a cheat for each:
   - Bullet storm fills the arena with 10,000 bullets. They end at a character and don't hurt it.

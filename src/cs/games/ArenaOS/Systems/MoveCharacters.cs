@@ -7,7 +7,7 @@ internal readonly struct MoveCharacters : ISystem
 {
     public static float BudgetShare => 0.012f;
 
-    private const float RunUnitsPerSecond = 340;
+    public const float RunUnitsPerSecond = 340;
     private const float JumpUnitsPerSecond = 780;
     private const float GravityUnitsPerSecondSquared = 2200;
     private const int MostHitsInAStep = 3;

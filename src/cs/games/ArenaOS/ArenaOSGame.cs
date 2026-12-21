@@ -33,11 +33,14 @@ internal struct ArenaOSGame : IGame
         var renderer = rendererResult.Value;
         var pictures = Pictures.Create();
         var world = World.Create("Arena"u8);
-        Arena.Create(world, pictures);
+        var clock = new GameClock(StepsPerSecond);
+        Arena.Create(
+            world,
+            pictures,
+            clock.StepSeconds);
         var player = CharacterFunctions.Create(world, pictures.Character, Arena.StartPosition);
         var bullets = BulletFunctions.Query(world);
         var characters = CharacterFunctions.Query(world);
-        var clock = new GameClock(StepsPerSecond);
         var playerInput = default(PlayerInput);
         var pictureSize = Vector2.One;
         var camera = new Camera2D { Size = new Vector2(Arena.Height) };

@@ -19,9 +19,14 @@ internal static class Arena
 
     public static readonly Vector2 StartPosition = new(-320, 0);
 
-    public static void Create(World world, in Pictures pictures)
+    public static void Create(
+        World world,
+        in Pictures pictures,
+        float stepSeconds)
     {
         var half = new Vector2(Width, Height) / 2;
+        var clips = AnimationClips.Create();
+        world.Set(CharacterClipFunctions.Add(clips));
         world.Set(default(StepTime));
         world.Set(default(BulletStorm));
         world.Set(default(Crowd));
@@ -32,8 +37,13 @@ internal static class Arena
         world.AddSystem(new Storming(world, pictures.Bullet), SystemPhase.OnUpdate);
         world.AddSystem(new Crowding(world, pictures.Target), SystemPhase.OnUpdate);
         world.AddSystem(new NpcSpawn(world), SystemPhase.OnUpdate);
+        world.AddSystem(new AnimateCharacters(world), SystemPhase.OnUpdate);
         Collision2D.AddSystems(world);
         world.AddSystem(new BulletHits(), SystemPhase.PostUpdate);
+        Animation.AddSystems(
+            world,
+            clips,
+            stepSeconds);
         Transforms2D.AddSystems(world);
         AddTargets(world, pictures.Target);
 
@@ -59,6 +69,7 @@ internal static class Arena
     public static void Destroy(World world)
     {
         world.Get<CollisionLevel>().Destroy();
+        world.Get<AnimationClips>().Destroy();
         foreach (var table in world.Query<TileMap>())
         {
             var tileMaps = table.GetSpan<TileMap>();
