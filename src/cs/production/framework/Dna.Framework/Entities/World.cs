@@ -88,6 +88,11 @@ public readonly struct World
         return State.CreateEntity();
     }
 
+    public Entity CreateEntity(in EntityKind kind)
+    {
+        return State.CreateEntity(kind);
+    }
+
     public void Set<T>(in T value)
         where T : unmanaged
     {
