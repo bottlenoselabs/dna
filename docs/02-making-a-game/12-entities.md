@@ -262,7 +262,7 @@ While a system runs:
 
 ## Inspecting
 
-The [in-game editor](13-in-game-editor.md#sections)'s Entities section shows every world that's alive, with its systems, singletons, tables and entities.
+The [in-game editor](13-in-game-editor.md#windows)'s Entities window shows every world that's alive, with its systems, singletons, tables and entities.
 
 It shows a component's fields and properties that the game's code can read, not private ones, and edits the ones it can change:
 

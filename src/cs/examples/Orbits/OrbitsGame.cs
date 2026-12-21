@@ -10,7 +10,6 @@ internal struct OrbitsGame : IGame
     private const int FontPixelsPerScreen = 720;
 
     private static readonly Vector4 SpaceColor = new(0.004f, 0.005f, 0.012f, 1);
-    private static readonly Vector2 EditorPosition = new(16, 16);
 
     public static int Run()
     {
@@ -113,14 +112,7 @@ internal struct OrbitsGame : IGame
             renderTarget.Height,
             scale,
             elapsedTime);
-        var editorOptions = new UiWindowOptions
-        {
-            Position = EditorPosition
-        };
-        if (editor.BeginWindow(ref clock, editorOptions))
-        {
-            editor.EndWindow();
-        }
+        editor.Show(ref clock);
     }
 
     private static void Destroy(

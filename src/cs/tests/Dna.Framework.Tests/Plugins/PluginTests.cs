@@ -27,7 +27,7 @@ public sealed unsafe class PluginTests
     }
 
     [Fact]
-    public void APluginGetsTheGamesEventsItsClockAndWhereItsWindowOpens()
+    public void APluginGetsTheGamesEventsItsClockAndItsWindows()
     {
         var plugin = Plugin.Load<CountedPlugin>().Value;
         var clock = new GameClock(60);
@@ -48,8 +48,10 @@ public sealed unsafe class PluginTests
 
         var isF1Handled = plugin.HandleEvent(f1);
         var isEscapeHandled = plugin.HandleEvent(escape);
-        var hasWindow = plugin.BeginWindow(ref clock, options);
-        var hasWindowWithoutAPosition = plugin.BeginWindow(ref clock, default);
+        plugin.Show(ref clock);
+        var hasWindow = plugin.BeginWindow("Cheats"u8, options);
+        var hasWindowWithoutAPosition = plugin.BeginWindow("Cheats"u8, default);
+        var hasWindowWithAnotherTitle = plugin.BeginWindow("Arena"u8, options);
         plugin.EndWindow();
         plugin.Destroy();
 
@@ -58,6 +60,7 @@ public sealed unsafe class PluginTests
         Assert.Equal(2, CountedPlugin.EventCount);
         Assert.True(hasWindow);
         Assert.False(hasWindowWithoutAPosition);
+        Assert.False(hasWindowWithAnotherTitle);
         Assert.True(clock.IsPaused);
         Assert.Equal(1, CountedPlugin.EndWindowCount);
     }
@@ -84,7 +87,8 @@ public sealed unsafe class PluginTests
         var clock = new GameClock(60);
 
         var isHandled = plugin.HandleEvent(default);
-        var hasWindow = plugin.BeginWindow(ref clock, default);
+        plugin.Show(ref clock);
+        var hasWindow = plugin.BeginWindow("Cheats"u8, default);
         plugin.EndWindow();
         plugin.Destroy();
 

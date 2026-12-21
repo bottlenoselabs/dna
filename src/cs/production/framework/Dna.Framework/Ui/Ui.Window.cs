@@ -25,6 +25,32 @@ public static partial class Ui
 
     public static bool BeginWindow(ReadOnlySpan<byte> title, in UiWindowOptions options)
     {
+        var isOpen = true;
+        return BeginWindow(
+            title,
+            ref isOpen,
+            options,
+            false);
+    }
+
+    public static bool BeginWindow(
+        ReadOnlySpan<byte> title,
+        ref bool isOpen,
+        in UiWindowOptions options)
+    {
+        return isOpen && BeginWindow(
+            title,
+            ref isOpen,
+            options,
+            true);
+    }
+
+    private static bool BeginWindow(
+        ReadOnlySpan<byte> title,
+        ref bool isOpen,
+        in UiWindowOptions options,
+        bool isClosable)
+    {
         ref var state = ref State;
         if (state.WindowIndex >= 0)
         {
@@ -43,8 +69,10 @@ public static partial class Ui
         StartQuadRun(index);
         ref var window = ref state.Windows[index];
         window.IsHidden = window.LastFrame == 0 && options.Size == Vector2.Zero;
+        window.IsClosable = isClosable;
+        var isShownAgain = window.LastFrame != state.FrameCount - 1;
         window.LastFrame = state.FrameCount;
-        if (state.IsPressed && state.WindowUnderMouseId == id)
+        if (isShownAgain || (state.IsPressed && state.WindowUnderMouseId == id))
         {
             state.TopOrder++;
             window.Order = state.TopOrder;
@@ -53,12 +81,24 @@ public static partial class Ui
         var label = GetLabel(title);
         window.Size = GetWindowSize(ref window, options, label);
         PushHash(id);
+        var isCloseHovered = false;
+        var isClosed = isClosable && Press(
+            GetId("#close"u8),
+            GetCloseButton(window),
+            out isCloseHovered,
+            out _);
         HandleTitle(ref window, out var isButtonHovered, out var isFocused);
         DrawTitle(
             window,
             label,
             isButtonHovered,
             isFocused);
+        if (isClosable)
+        {
+            isClosed |= ShowCloseButton(window, isCloseHovered);
+            isOpen = !isClosed;
+        }
+
         if (window.IsCollapsed)
         {
             state.Ids.RemoveAt(state.Ids.Count - 1);
@@ -271,7 +311,7 @@ public static partial class Ui
         }
 
         var windowCount = state.Windows.Count - FixedWindowCount;
-        var offset = FirstWindowOffset * (windowCount + 1);
+        var offset = FirstWindowOffset + (UiSizes.HeaderHeight * windowCount);
         state.TopOrder++;
         var window = new UiWindow
         {
@@ -294,7 +334,7 @@ public static partial class Ui
         in UiWindowOptions options,
         ReadOnlySpan<byte> label)
     {
-        window.TitleWidth = WindowTitleLeft + MeasureText(label).X + UiSizes.Space1;
+        window.TitleWidth = WindowTitleLeft + MeasureText(label).X + GetTitleRight(window);
         window.IsFitted = options.Size == Vector2.Zero;
         var size = window.IsFitted ? GetFittedSize(window) : options.Size;
         if (window.IsCollapsed)
@@ -452,7 +492,8 @@ public static partial class Ui
             window.IsCollapsed ? UiIcon.ChevronRight : UiIcon.ChevronDown,
             UiSizes.Chevron,
             isButtonHovered ? UiColors.Text : UiColors.TextMuted);
-        PushClip(title);
+        var text = title with { Size = title.Size - new Vector2(window.IsClosable ? GetTitleRight(window) : 0, 0) };
+        PushClip(text);
         AddText(window.Position + new Vector2(WindowTitleLeft, HeaderTextTop), label, UiColors.Text);
         PopClip();
         if (isFocused)
@@ -462,11 +503,54 @@ public static partial class Ui
         }
     }
 
+    private static bool ShowCloseButton(in UiWindow window, bool isHovered)
+    {
+        var id = GetId("#close"u8);
+        var button = GetCloseButton(window);
+        var isKeyPressed = Focus(id, out var isFocused);
+        if (isHovered)
+        {
+            AddRoundRectangle(button, UiSizes.RadiusSmall, UiColors.Divider);
+        }
+
+        AddCenteredIcon(
+            button,
+            UiIcon.Close,
+            UiSizes.Chevron,
+            isHovered ? UiColors.Text : UiColors.TextMuted);
+        ShowTooltip(
+            id,
+            button,
+            "Close"u8,
+            isHovered,
+            isFocused);
+        if (isFocused)
+        {
+            AddFocusOutline(button, UiSizes.RadiusSmall, RowFocusOffset);
+        }
+
+        return isKeyPressed;
+    }
+
+    private static float GetTitleRight(in UiWindow window)
+    {
+        return window.IsClosable ? UiSizes.Space1 + WindowButtonSize + WindowButtonInset : UiSizes.Space1;
+    }
+
     private static UiRectangle GetWindowButton(in UiWindow window)
     {
         return new UiRectangle
         {
             Position = window.Position + new Vector2(WindowButtonInset),
+            Size = new Vector2(WindowButtonSize)
+        };
+    }
+
+    private static UiRectangle GetCloseButton(in UiWindow window)
+    {
+        return new UiRectangle
+        {
+            Position = window.Position + new Vector2(window.Size.X - WindowButtonInset - WindowButtonSize, WindowButtonInset),
             Size = new Vector2(WindowButtonSize)
         };
     }

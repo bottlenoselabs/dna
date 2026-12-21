@@ -28,7 +28,8 @@ var editor = editorResult.Value;
 | Function | What it does |
 |---|---|
 | `HandleEvent(inputEvent)` | Gives the plugin an [input](02-input.md) event, and returns `true` when the plugin used it |
-| `BeginWindow(ref clock, options)` | Shows the plugin's [Ui](10-ui.md) window where the game's `UiWindowOptions` say, with the game's [clock](03-time.md) to show and change. Returns `true` when the window is open, and then the game's own widgets go in it too, up to `EndWindow` |
+| `Show(ref clock)` | Shows the plugin's [Ui](10-ui.md), with the game's [clock](03-time.md) to show and change |
+| `BeginWindow(title, options)` | Begins a window of the game's own that the plugin opens and closes. Returns `true` when it's open, and then the game's widgets go in it, up to `EndWindow` |
 | `EndWindow()` | Ends the window, only after a `BeginWindow` that returned `true` |
 | `Destroy()` | Shuts the plugin down |
 
@@ -60,7 +61,9 @@ public partial struct EditorPlugin : IPlugin
 
     public static bool HandleEvent(in InputEvent inputEvent)
 
-    public static bool BeginWindow(ref GameClock clock, in UiWindowOptions options)
+    public static void Show(ref GameClock clock)
+
+    public static bool BeginWindow(ReadOnlySpan<byte> title, in UiWindowOptions options)
 
     public static void EndWindow()
 }

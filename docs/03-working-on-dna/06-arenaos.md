@@ -52,7 +52,7 @@ arenaOS is made to hold 60 frames a second with 64 characters and 10,000 bullets
 
 - **The last seven are [DNA Engine 2D's own budgets](../02-making-a-game/16-engine-2d.md#performance-budgets),** which a game that's made with it has to meet too.
 - **`Shooting` has no budget,** because only the player shoots.
-- **The player can't shoot 10,000 bullets, and six targets aren't 64 characters,** so the in-game editor's Arena section has a cheat for each:
+- **The player can't shoot 10,000 bullets, and six targets aren't 64 characters,** so the in-game editor's Arena window has a cheat for each:
   - Bullet storm fills the arena with 10,000 bullets. They end at a character and don't hurt it.
   - Crowd fills the arena with 64 characters.
 

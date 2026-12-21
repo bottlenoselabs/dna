@@ -119,7 +119,7 @@ internal struct PlanetOSGame : IGame
                     history,
                     screenWidth,
                     ref view);
-                Numbers.ShowEditor(editor, ref clock);
+                editor.Show(ref clock);
                 Profiler.End();
                 Profiler.Begin("Picture"u8, budgetShare: 0.06f);
                 picture.Draw(

@@ -73,11 +73,22 @@ public struct Plugin
         }
     }
 
-    public readonly bool BeginWindow(ref GameClock clock, in UiWindowOptions options)
+    public readonly void Show(ref GameClock clock)
     {
         unsafe
         {
-            return _state != null && _state->BeginWindow(ref clock, options);
+            if (_state != null)
+            {
+                _state->Show(ref clock);
+            }
+        }
+    }
+
+    public readonly bool BeginWindow(ReadOnlySpan<byte> title, in UiWindowOptions options)
+    {
+        unsafe
+        {
+            return _state != null && _state->BeginWindow(title, options);
         }
     }
 

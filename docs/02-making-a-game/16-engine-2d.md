@@ -146,7 +146,7 @@ character.Get<AnimationPlaying>().Speed = 2;
 - **A part with no keys in its clip,** or whose parent plays no clip, rests: its pivot is on its joint, unturned.
 - **`Animation.AddSystems`** adds `AnimationPosing`, which runs in the phase `PostUpdate`, after the game's systems have chosen what to play. It writes each part's `Transform.Matrix` and keeps its `Depth`.
 - **`AnimationClips` is the world's singleton,** which `AddSystems` sets. The game destroys it.
-- **`Animation.ShowEditorSection`** lists the clips in the [in-game editor](13-in-game-editor.md), and shows the one that's chosen in a [timeline](10-ui.md#timelines). Scrubbing it poses each character that plays the clip, with `Animation.PoseAt`, even while the game is paused. The key that's selected can be edited or removed, and `Add key` adds one at the playhead. The edits last until the game stops.
+- **`Animation.ShowEditorWindow`** adds a window to the [in-game editor](13-in-game-editor.md) that lists the clips, and shows the one that's chosen in a [timeline](10-ui.md#timelines). Scrubbing it poses each character that plays the clip, with `Animation.PoseAt`, even while the game is paused. The key that's selected can be edited or removed, and `Add key` adds one at the playhead. The edits last until the game stops.
 
 ## The camera
 
@@ -282,14 +282,11 @@ foreach (ref readonly var hit in world.Get<CollisionHits>().AsSpan())
 
 ### Seeing collision
 
-The engine has a Collision section for the [in-game editor](13-in-game-editor.md), and an overlay that it draws with [`DebugDraw`](13-in-game-editor.md#shapes-in-the-world):
+The engine has a Collision window for the [in-game editor](13-in-game-editor.md), and an overlay that it draws with [`DebugDraw`](13-in-game-editor.md#shapes-in-the-world):
 
 ```csharp
-if (editor.BeginWindow(ref clock, options))
-{
-    Collision.ShowEditorSection(world);
-    editor.EndWindow();
-}
+editor.Show(ref clock);
+Collision.ShowEditorWindow(editor, world);
 
 if (!world.Get<CollisionOverlay>().IsGameHidden)
 {
@@ -301,7 +298,7 @@ DebugDraw.Draw(commands, camera.GetWorldToClip(), pictureSize);
 Ui.Draw(commands);
 ```
 
-- **The section's checkboxes show** the level's boxes and slopes, each entity's box as it's turned, each point's path in the last step, and the last step's hits with their normals.
+- **The window's checkboxes show** the level's boxes and slopes, each entity's box as it's turned, each point's path in the last step, and the last step's hits with their normals.
 - **They're the world's `CollisionOverlay`,** which a game can set too. With all of them off, `AddOverlay` adds nothing.
 - **Hide the game** is `CollisionOverlay.IsGameHidden`. The game reads it and leaves out what it draws, so only collision shows.
 - **Each shape is filled lightly and outlined,** over what's drawn.
@@ -330,7 +327,7 @@ dotnet build src/cs/examples/Orbits -c Release -p:IsZeroCSharp=true
 artifacts/zero-cs/bin/Examples.Orbits/release/Examples.Orbits
 ```
 
-Then open the [in-game editor](13-in-game-editor.md) with F1, and press Record in its Performance section. Each block's share is beside its budget.
+Then open the [in-game editor](13-in-game-editor.md) with F1, and press Record in its Performance window. Each block's share is beside its budget.
 
 `Tile maps`, the two `CollisionDetection` blocks and `AnimationPosing` are measured with [arenaOS](../03-working-on-dna/06-arenaos.md#measuring-it). A question that the game asks has no block: its time is in the game's system that asks, such as arenaOS's `MoveCharacters`.
 

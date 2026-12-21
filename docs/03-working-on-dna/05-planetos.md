@@ -6,7 +6,7 @@ T shows the temperature, C hides the clouds, W shows the wind, and G hides the a
 
 ## Performance budgets
 
-planetOS holds 60 frames a second at its fastest speed: 256 times real time, which the [in-game editor](../02-making-a-game/13-in-game-editor.md)'s Time section goes up to. A frame then has 17 or 18 of the planet's steps, and at most one of its days.
+planetOS holds 60 frames a second at its fastest speed: 256 times real time, which the [in-game editor](../02-making-a-game/13-in-game-editor.md)'s Playback menu goes up to. A frame then has 17 or 18 of the planet's steps, and at most one of its days.
 
 Each budget is a [share of the frame](../02-making-a-game/15-profiler.md#budgets), which planetOS declares as 16.7 milliseconds:
 
