@@ -30,7 +30,7 @@ How people and AI tools work on DNA.
 
 - **DESIGN-2. Less is more.** Write the smallest thing that does what's needed now. Delete code nothing uses: Git keeps it.
 
-- **DESIGN-3. Our own code, in C#.** Native code is only the operating system's, the graphics API's, and what Zero C# compiles from C#, such as a plugin. There are no NuGet packages. Take ideas from other projects, never their code, and describe the idea rather than point to the project.
+- **DESIGN-3. Our own code, in C#.** Native code is only the operating system's, the graphics API's, and what Zero C# compiles from C#, such as a plugin. What a game runs has no NuGet packages. Take ideas from other projects, never their code, and describe the idea rather than point to the project.
 
 - **DESIGN-4. Data first.** Decide how data is laid out and flows before writing the code, because waiting for memory is what's slow most often. Data is plain structs that functions work on many at a time, and a game's things are [entities](../02-making-a-game/12-entities.md).
 
@@ -142,7 +142,7 @@ How people and AI tools work on DNA.
 
 - **BUILD-2. A project of its own when something can be used without it.** The engine and the asset pipeline depend on DNA Framework, never the other way around.
 
-- **BUILD-3. No packages.** Projects reference each other by path and get their settings from `src/cs/build`. See [Build and CI](04-build-and-ci.md#projects-and-settings).
+- **BUILD-3. Only tests, analyzers and generators use packages.** Projects reference each other by path and get their settings from `src/cs/build`. See [Build and CI](04-build-and-ci.md#projects-and-settings).
 
 - **BUILD-4. Zero C# builds from the same project files,** with `-p:IsZeroCSharp=true`, and `dotnet publish` always uses it. What it needs on top is in `build/ZeroCSharp`. See [Build and CI](04-build-and-ci.md#zero-c).
 
@@ -151,6 +151,14 @@ How people and AI tools work on DNA.
 - **BUILD-6. Native functions are bound when the game is built.** Each library is named once, in `Platform/NativeLibraries.cs`, and `NativeLibraryTests` says what to add for a new one. See [Build and CI](04-build-and-ci.md#native-libraries).
 
 - **BUILD-7. Games are published by hand.** A game goes to itch.io when someone runs the `itch.io` workflow or `Itch.cs`, never on a push, so a fork publishes its own games. See [Build and CI](04-build-and-ci.md#publishing-to-itchio).
+
+## Security
+
+- **SECURITY-1. Check the size before native code gets a pointer.** The operating system and the GPU write where they're told. So a call that takes a span or an address checks that everything fits, and has a test with one that's too small.
+
+- **SECURITY-2. A secret goes only to the step that uses it.** Nothing is built or installed in that step of a workflow, so no installer or package can read the secret.
+
+- **SECURITY-3. What we download is pinned.** Actions are pinned to a commit, and packages and the tools that CI installs to a hash. Only .NET and Ubuntu's packages get updates on their own.
 
 ## Testing
 
