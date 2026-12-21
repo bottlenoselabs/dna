@@ -56,6 +56,11 @@ public static partial class Ui
             true);
         if (key == Key.Escape && !isRepeat && state.OpenPopupId != 0)
         {
+            if (IsPopoverOpen(ref state) && state.FocusedId != 0)
+            {
+                state.FocusedId = state.PopoverId;
+            }
+
             ClosePopup();
             return true;
         }
@@ -195,7 +200,7 @@ public static partial class Ui
         state.FocusedId = id;
         state.Focusable.IsShown = true;
         state.IsFocusMovedSoon = true;
-        if (state.OpenPopupId != 0)
+        if (state.OpenPopupId != 0 && !IsPopoverOpen(ref state))
         {
             ClosePopup();
         }
@@ -235,10 +240,16 @@ public static partial class Ui
     private static bool Focus(uint id, out bool isFocused)
     {
         ref var state = ref State;
-        if (IsBlockedByDialog(ref state))
+        if (IsBlockedByDialog(ref state) || IsBlockedByPopover(ref state))
         {
             isFocused = false;
             return false;
+        }
+
+        if (state.IsFocusMovingIntoPopover && state.IsInPopover)
+        {
+            state.FocusedId = id;
+            state.IsFocusMovingIntoPopover = false;
         }
 
         isFocused = state.FocusedId == id;
@@ -277,7 +288,7 @@ public static partial class Ui
     private static void ScrollTo(ref UiWindow window, in UiRectangle rectangle)
     {
         var titleHeight = window.IsPopup ? 0 : UiSizes.HeaderHeight;
-        var padding = window.IsPopup ? PopupPadding : WindowPadding;
+        var padding = window.IsPopup ? window.Padding : WindowPadding;
         var top = window.Position.Y + titleHeight + padding;
         var bottom = window.Position.Y + window.Size.Y - padding;
         var hiddenAbove = top - rectangle.Position.Y;

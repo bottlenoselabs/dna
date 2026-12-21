@@ -61,6 +61,9 @@ internal struct UiState
     public uint MenuToOpenId;
     public bool IsMenuOpen;
     public bool IsInMenu;
+    public bool IsInPopover;
+    public uint PopoverId;
+    public bool IsFocusMovingIntoPopover;
     public bool IsMenuCheckable;
     public float MenuLabelsWidth;
     public UiRectangle ContextMenuAnchor;
