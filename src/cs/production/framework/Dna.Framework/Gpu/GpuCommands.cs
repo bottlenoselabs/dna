@@ -43,6 +43,25 @@ public readonly struct GpuCommands
         state.IsInRenderPass = true;
     }
 
+    public void SetViewport(in GpuViewport viewport)
+    {
+        ref var state = ref State;
+        if (!state.IsInRenderPass)
+        {
+            Checks.Fail("SetViewport only works in a render pass: call it after BeginRenderPass."u8);
+            return;
+        }
+
+        var size = viewport.Size;
+        if (!(size.X > 0 && size.Y > 0))
+        {
+            Checks.Fail("A viewport's size has to be above zero, and it's {0} by {1} pixels."u8, size.X, size.Y);
+            return;
+        }
+
+        GpuBackend.SetViewport(state, viewport);
+    }
+
     public void BindPipeline(GpuRenderPipeline pipeline)
     {
         ref var state = ref State;

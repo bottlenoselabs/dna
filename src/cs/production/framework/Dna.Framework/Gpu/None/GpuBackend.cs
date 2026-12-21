@@ -171,6 +171,10 @@ internal static class GpuBackend
     {
     }
 
+    public static void SetViewport(in GpuCommandPoolState state, in GpuViewport viewport)
+    {
+    }
+
     public static void BindRenderPipeline(
         in GpuCommandPoolState state,
         in GpuRenderPipelineState pipeline,

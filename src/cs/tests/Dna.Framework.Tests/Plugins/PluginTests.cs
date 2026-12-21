@@ -48,7 +48,7 @@ public sealed unsafe class PluginTests
 
         var isF1Handled = plugin.HandleEvent(f1);
         var isEscapeHandled = plugin.HandleEvent(escape);
-        plugin.Show(ref clock);
+        var gameArea = plugin.Show(ref clock);
         var hasWindow = plugin.BeginWindow("Cheats"u8, options);
         var hasWindowWithoutAPosition = plugin.BeginWindow("Cheats"u8, default);
         var hasWindowWithAnotherTitle = plugin.BeginWindow("Arena"u8, options);
@@ -62,6 +62,8 @@ public sealed unsafe class PluginTests
         Assert.False(hasWindowWithoutAPosition);
         Assert.False(hasWindowWithAnotherTitle);
         Assert.True(clock.IsPaused);
+        Assert.Equal(new Vector2(0, 60), gameArea.Position);
+        Assert.Equal(new Vector2(1280, 660), gameArea.Size);
         Assert.Equal(1, CountedPlugin.EndWindowCount);
     }
 
@@ -87,7 +89,7 @@ public sealed unsafe class PluginTests
         var clock = new GameClock(60);
 
         var isHandled = plugin.HandleEvent(default);
-        plugin.Show(ref clock);
+        _ = plugin.Show(ref clock);
         var hasWindow = plugin.BeginWindow("Cheats"u8, default);
         plugin.EndWindow();
         plugin.Destroy();

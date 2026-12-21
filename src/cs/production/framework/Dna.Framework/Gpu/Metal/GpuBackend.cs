@@ -377,6 +377,19 @@ internal static class GpuBackend
         ObjectiveC.SendVoid(state.Encoder, Selectors.SetArgumentTableAtStages, state.ArgumentTable, VertexAndFragmentStages);
     }
 
+    public static void SetViewport(in GpuCommandPoolState state, in GpuViewport viewport)
+    {
+        var metalViewport = new MTLViewport
+        {
+            X = viewport.Position.X,
+            Y = viewport.Position.Y,
+            Width = viewport.Size.X,
+            Height = viewport.Size.Y,
+            FarDepth = 1
+        };
+        MetalMessages.SendVoid(state.Encoder, Selectors.SetViewport, metalViewport);
+    }
+
     public static void BindRenderPipeline(
         in GpuCommandPoolState state,
         in GpuRenderPipelineState pipeline,

@@ -70,12 +70,12 @@ internal struct OrbitsGame : IGame
             pictures.CopyOnce(commands);
             if (frame.TryGetRenderTarget(out var renderTarget))
             {
-                ShowEditor(
+                var gameArea = ShowEditor(
                     editor,
                     renderTarget,
                     frame.ElapsedTime,
                     ref clock);
-                var aspect = (float)renderTarget.Width / renderTarget.Height;
+                var aspect = gameArea.Size.X / gameArea.Size.Y;
                 var camera = new Camera { Size = new Vector2(WorldUnitsUpTheScreen * aspect, WorldUnitsUpTheScreen) };
                 var renderPass = new GpuRenderPass
                 {
@@ -84,7 +84,9 @@ internal struct OrbitsGame : IGame
                     DepthTarget = renderer.GetDepthTarget(renderTarget)
                 };
                 commands.BeginRenderPass(renderPass);
+                commands.SetViewport(gameArea);
                 renderer.Draw(commands, world, camera);
+                commands.SetViewport(GpuViewport.Create(renderTarget));
                 Ui.Draw(commands);
                 commands.EndRenderPass();
             }
@@ -100,7 +102,7 @@ internal struct OrbitsGame : IGame
         return 0;
     }
 
-    private static void ShowEditor(
+    private static GpuViewport ShowEditor(
         Plugin editor,
         GpuTexture renderTarget,
         TimeSpan elapsedTime,
@@ -112,7 +114,7 @@ internal struct OrbitsGame : IGame
             renderTarget.Height,
             scale,
             elapsedTime);
-        editor.Show(ref clock);
+        return editor.Show(ref clock);
     }
 
     private static void Destroy(

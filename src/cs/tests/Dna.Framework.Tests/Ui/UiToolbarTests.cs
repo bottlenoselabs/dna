@@ -64,6 +64,48 @@ public sealed class UiToolbarTests : IDisposable
         Assert.Equal(Vector2.Zero, Ui.State.Windows[ToolbarIndex].Position);
     }
 
+    [Theory]
+    [InlineData(true, true, 60)]
+    [InlineData(true, false, 28)]
+    [InlineData(false, true, 32)]
+    [InlineData(false, false, 0)]
+    public void TheFreeAreaIsWhatTheBarsOfTheFrameLeaveInPixels(
+        bool hasMenuBar,
+        bool hasToolbar,
+        int barsHeight)
+    {
+        InitializeOrSkip();
+        Show();
+        _hasMenuBar = hasMenuBar;
+        _hasToolbar = hasToolbar;
+        Show();
+
+        Assert.Equal(new Vector2(0, barsHeight), Ui.FreeArea.Position);
+        Assert.Equal(new Vector2(Size, Size - barsHeight), Ui.FreeArea.Size);
+    }
+
+    [Fact]
+    public void TheFreeAreaIsInTheScreensPixelsAtAnyScale()
+    {
+        InitializeOrSkip();
+        UiTestFrame.Begin(1000, 701, 3);
+        ShowBars();
+
+        Assert.Equal(new Vector2(0, 180), Ui.FreeArea.Position);
+        Assert.Equal(new Vector2(1000, 521), Ui.FreeArea.Size);
+    }
+
+    [Fact]
+    public void TheFreeAreaIsNeverEmpty()
+    {
+        InitializeOrSkip();
+        UiTestFrame.Begin(Size, 40, 1);
+        ShowBars();
+
+        Assert.Equal(new Vector2(0, 39), Ui.FreeArea.Position);
+        Assert.Equal(new Vector2(Size, 1), Ui.FreeArea.Size);
+    }
+
     [Fact]
     public void AButtonInItSaysWhenItsClicked()
     {
@@ -150,17 +192,7 @@ public sealed class UiToolbarTests : IDisposable
     private void Show()
     {
         UiTestFrame.Begin(Size, Size, 1);
-        if (_hasMenuBar)
-        {
-            Ui.BeginMenuBar();
-            Ui.EndMenuBar();
-        }
-
-        if (_hasToolbar)
-        {
-            ShowToolbar();
-        }
-
+        ShowBars();
         var options = new UiWindowOptions { Position = new Vector2(10, 10) };
         if (Ui.BeginWindow("Tall"u8, options))
         {
@@ -170,6 +202,20 @@ public sealed class UiToolbarTests : IDisposable
             }
 
             Ui.EndWindow();
+        }
+    }
+
+    private void ShowBars()
+    {
+        if (_hasMenuBar)
+        {
+            Ui.BeginMenuBar();
+            Ui.EndMenuBar();
+        }
+
+        if (_hasToolbar)
+        {
+            ShowToolbar();
         }
     }
 

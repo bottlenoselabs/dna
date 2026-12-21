@@ -189,6 +189,8 @@ internal static class Selectors
 
     public static readonly nint SetArgumentTableAtStages = ObjectiveC.Selector("setArgumentTable:atStages:"u8);
 
+    public static readonly nint SetViewport = ObjectiveC.Selector("setViewport:"u8);
+
     public static readonly nint SetRenderPipelineState = ObjectiveC.Selector("setRenderPipelineState:"u8);
 
     public static readonly nint SetAddressAtIndex = ObjectiveC.Selector("setAddress:atIndex:"u8);

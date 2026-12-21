@@ -40,9 +40,14 @@ internal struct CountedPlugin : IPlugin
         return inputEvent.Key == Key.F1;
     }
 
-    public static void Show(ref GameClock clock)
+    public static GpuViewport Show(ref GameClock clock)
     {
         clock.IsPaused = true;
+        return new GpuViewport
+        {
+            Position = new Vector2(0, 60),
+            Size = new Vector2(1280, 660)
+        };
     }
 
     public static bool BeginWindow(ReadOnlySpan<byte> title, in UiWindowOptions options)

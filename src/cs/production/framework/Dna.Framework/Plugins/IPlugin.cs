@@ -14,7 +14,7 @@ public interface IPlugin
 
     static abstract bool HandleEvent(in InputEvent inputEvent);
 
-    static abstract void Show(ref GameClock clock);
+    static abstract GpuViewport Show(ref GameClock clock);
 
     static abstract bool BeginWindow(ReadOnlySpan<byte> title, in UiWindowOptions options);
 

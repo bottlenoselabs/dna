@@ -95,21 +95,31 @@ internal static partial class GpuBackend
             ColorAttachments = &colorAttachment,
             DepthAttachment = state.HasDepth ? &depthAttachment : null
         };
-        var viewport = new VkViewport
+        var wholeTarget = new GpuViewport { Size = new Vector2(size.Width, size.Height) };
+        unsafe
         {
-            Y = size.Height,
-            Width = size.Width,
-            Height = -size.Height,
+            VulkanFunctions.CmdBeginRendering(commands, &renderingInfo);
+            VulkanCommands.SetScissor(commands, 0, 1, &area);
+        }
+
+        SetViewport(state, wholeTarget);
+        BindDescriptors(commands, GraphicsBindPoint);
+    }
+
+    public static void SetViewport(in GpuCommandPoolState state, in GpuViewport viewport)
+    {
+        var vulkanViewport = new VkViewport
+        {
+            X = viewport.Position.X,
+            Y = viewport.Position.Y + viewport.Size.Y,
+            Width = viewport.Size.X,
+            Height = -viewport.Size.Y,
             MaxDepth = 1
         };
         unsafe
         {
-            VulkanFunctions.CmdBeginRendering(commands, &renderingInfo);
-            VulkanCommands.SetViewport(commands, 0, 1, &viewport);
-            VulkanCommands.SetScissor(commands, 0, 1, &area);
+            VulkanCommands.SetViewport(state.CommandBuffer, 0, 1, &vulkanViewport);
         }
-
-        BindDescriptors(commands, GraphicsBindPoint);
     }
 
     public static void BindRenderPipeline(

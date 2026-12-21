@@ -21,6 +21,12 @@ internal static partial class MetalMessages
     public static safe partial void SendVoid(
         nint receiver,
         nint selector,
+        MTLViewport viewport);
+
+    [LibraryImport(NativeLibraries.ObjectiveC, EntryPoint = "objc_msgSend")]
+    public static safe partial void SendVoid(
+        nint receiver,
+        nint selector,
         MTLSize size0,
         MTLSize size1);
 

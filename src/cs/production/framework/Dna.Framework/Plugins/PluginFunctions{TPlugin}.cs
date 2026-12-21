@@ -30,9 +30,9 @@ internal static class PluginFunctions<TPlugin>
         return TPlugin.HandleEvent(inputEvent);
     }
 
-    private static void Show(ref GameClock clock)
+    private static GpuViewport Show(ref GameClock clock)
     {
-        TPlugin.Show(ref clock);
+        return TPlugin.Show(ref clock);
     }
 
     private static bool BeginWindow(ReadOnlySpan<byte> title, in UiWindowOptions options)

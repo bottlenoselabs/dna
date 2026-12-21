@@ -70,6 +70,18 @@ Rasterized vertexMain(uint vertexIndex : SV_VertexID)
 - To change an item, read it, change it and write it back whole, as `examples/Particles` does.
 - Don't change the arguments while the GPU may still read them. The `Sprite` and `Cubes` examples keep two copies, and write to them in turn.
 
+## Viewports
+
+A viewport is the rectangle of the render target that's drawn on, in pixels from its top left. A render pass starts with the whole target, and `SetViewport` changes it for the draws after it:
+
+```csharp
+var leftHalf = new GpuViewport { Size = new Vector2(renderTarget.Width / 2, renderTarget.Height) };
+commands.SetViewport(leftHalf);
+commands.SetViewport(GpuViewport.Create(renderTarget));
+```
+
+A picture is made as large as the viewport, and nothing is drawn outside it. `GpuViewport.Create` gives a whole texture's. `ClearColor` still clears the whole target.
+
 ## Textures
 
 A shader gets a texture in its arguments, like everything else it reads. There's nothing to bind:

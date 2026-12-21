@@ -151,6 +151,7 @@ internal struct Picture
     public void Draw(
         GpuCommands commands,
         GpuTexture renderTarget,
+        in GpuViewport gameArea,
         in Camera camera,
         World world,
         in Daylight daylight,
@@ -198,7 +199,7 @@ internal struct Picture
         var grazerCount = view.AreGrazersShown ? Grazers.WritePlaces(world, _heap.GetSpan<Vector4>(grazersOffset, MostGrazersDrawn), out firstHungryGrazer, out firstHunter) : 0;
         _heap.Get<Globe>(globeOffset) = new Globe
         {
-            WorldToScreen = camera.GetWorldToScreen(renderTarget.Width, renderTarget.Height),
+            WorldToScreen = camera.GetWorldToScreen(gameArea.Size),
             SunDirection = new Vector4(daylight.SunDirection, 0),
             FractionOfAverageDaylight = daylight.FractionOfAverage,
             IsTemperatureShown = view.IsTemperatureShown ? 1 : 0,
@@ -224,6 +225,7 @@ internal struct Picture
             DepthTarget = _depthTexture.GetWithSizeOf(renderTarget)
         };
         commands.BeginRenderPass(renderPass);
+        commands.SetViewport(gameArea);
         commands.BindPipeline(_pipeline);
         commands.Draw(_heap.GpuAddressAt(globeOffset), Grid.CellCount * VerticesPerTile);
         if (grazerCount > 0)
@@ -244,6 +246,7 @@ internal struct Picture
             commands.Draw(_heap.GpuAddressAt(globeOffset), ArrowCount * VerticesPerArrow);
         }
 
+        commands.SetViewport(GpuViewport.Create(renderTarget));
         Ui.Draw(commands);
         commands.EndRenderPass();
     }

@@ -110,7 +110,7 @@ public partial struct EditorPlugin : IPlugin
         return true;
     }
 
-    public static void Show(ref GameClock clock)
+    public static GpuViewport Show(ref GameClock clock)
     {
         if (_memoryMegabytes.IsAlive)
         {
@@ -119,17 +119,18 @@ public partial struct EditorPlugin : IPlugin
 
         if (!_isShown || !_text.IsAlive)
         {
-            return;
+            return Ui.FreeArea;
         }
 
         ShowMenuBar(ref clock);
         if (!_isShown)
         {
-            return;
+            return Ui.FreeArea;
         }
 
         ShowToolbar(ref clock);
         ShowDestroyDialog();
         ShowWindows();
+        return Ui.FreeArea;
     }
 }

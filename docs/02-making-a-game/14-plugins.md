@@ -28,12 +28,12 @@ var editor = editorResult.Value;
 | Function | What it does |
 |---|---|
 | `HandleEvent(inputEvent)` | Gives the plugin an [input](02-input.md) event, and returns `true` when the plugin used it |
-| `Show(ref clock)` | Shows the plugin's [Ui](10-ui.md), with the game's [clock](03-time.md) to show and change |
+| `Show(ref clock)` | Shows the plugin's [Ui](10-ui.md), with the game's [clock](03-time.md) to show and change. Returns the [part of the screen](13-in-game-editor.md#the-games-part-of-the-screen) that's left for the game |
 | `BeginWindow(title, options)` | Begins a window of the game's own that the plugin opens and closes. Returns `true` when it's open, and then the game's widgets go in it, up to `EndWindow` |
 | `EndWindow()` | Ends the window, only after a `BeginWindow` that returned `true` |
 | `Destroy()` | Shuts the plugin down |
 
-A `default` plugin isn't alive, and its functions do nothing.
+A `default` plugin isn't alive, and its functions do nothing. `Show` returns the whole screen.
 
 The game's code is the same with .NET and Zero C#:
 
@@ -61,7 +61,7 @@ public partial struct EditorPlugin : IPlugin
 
     public static bool HandleEvent(in InputEvent inputEvent)
 
-    public static void Show(ref GameClock clock)
+    public static GpuViewport Show(ref GameClock clock)
 
     public static bool BeginWindow(ReadOnlySpan<byte> title, in UiWindowOptions options)
 
@@ -70,6 +70,7 @@ public partial struct EditorPlugin : IPlugin
 ```
 
 - `LibraryName` is the project's assembly name.
+- `Show` returns `Ui.FreeArea`, which is what the [menu bar and the toolbar](10-ui.md#toolbar) leave of the screen, in its pixels.
 - `Attach` initializes the plugin. It gives the game an error instead when the library was built with another DNA Framework than the game's.
 
 ## What a library shares with the game
