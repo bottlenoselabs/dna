@@ -145,6 +145,7 @@ character.Get<AnimationPlaying>().Speed = 2;
 - **A part with no keys in its clip,** or whose parent plays no clip, rests: its pivot is on its joint, unturned.
 - **`Animation.AddSystems`** adds `AnimationPosing`, which runs in the phase `PostUpdate`, after the game's systems have chosen what to play. It writes each part's `Transform.Matrix` and keeps its `Depth`.
 - **`AnimationClips` is the world's singleton,** which `AddSystems` sets. The game destroys it.
+- **`Animation.ShowEditorSection`** lists the clips in the [in-game editor](13-in-game-editor.md), and shows the one that's chosen in a [timeline](10-ui.md#timelines). Scrubbing it poses each character that plays the clip, with `Animation.PoseAt`, even while the game is paused.
 
 ## The camera
 

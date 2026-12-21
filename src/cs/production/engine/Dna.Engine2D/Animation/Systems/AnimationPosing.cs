@@ -30,7 +30,16 @@ internal readonly struct AnimationPosing : ISystem
             }
         }
 
-        foreach (var table in _parts)
+        PoseParts(clips, _parts);
+    }
+
+    public void Destroy()
+    {
+    }
+
+    internal static void PoseParts(in AnimationClips clips, EntityQuery query)
+    {
+        foreach (var table in query)
         {
             ReadOnlySpan<AnimationPart> parts = table.GetSpan<AnimationPart>();
             var transforms = table.GetSpan<Transform>();
@@ -43,10 +52,6 @@ internal readonly struct AnimationPosing : ISystem
                     parents[row]);
             }
         }
-    }
-
-    public void Destroy()
-    {
     }
 
     private void Advance(in AnimationClips clips, ref AnimationPlaying playing)

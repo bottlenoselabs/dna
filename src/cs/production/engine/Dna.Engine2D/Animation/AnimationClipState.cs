@@ -7,6 +7,8 @@ internal struct AnimationClipState
 {
     public int FirstTrack;
     public int TrackCount;
+    public int FirstPathByte;
+    public int PathBytes;
     public float DurationSeconds;
     public bool IsLooping;
 }
