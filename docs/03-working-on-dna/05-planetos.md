@@ -19,13 +19,13 @@ Each budget is the longest that a block of planetOS's code may take in one frame
 | `Eating` | 0.1 | The grazers are counted in each cell |
 | `GrazingStep` | 0.1 | Each cell's food is shared between its grazers |
 | `GrazersStep` | 0.6 | The grazers eat and move |
-| `Hunting` | 0.5 | The hunters follow the herds, catch grazers, have young and starve |
+| `Hunting` | 0.4 | The hunters follow the herds, catch grazers, have young and starve |
 | `Fates` | 0.3 | The grazers' young are born |
-| `Counting` | 0.6 | The grazers and their herds are counted |
+| `Counting` | 0.3 | The grazers and their herds are counted |
 | `Measuring` | 0.3 | The day's averages of the cells |
-| `Blowing` | 0.1 | The day's temperature of each latitude |
-| `WindStep` | 0.3 | The day's wind in each cell |
-| `AirFlowStep` | 0.1 | How much air the wind moves between the cells |
+| `Blowing` | 0.2 | The day's temperature of each latitude |
+| `WindStep` | 0.5 | The day's wind in each cell |
+| `AirFlowStep` | 0.2 | How much air the wind moves between the cells |
 | `State hash` | 1 | The cells are added to the frame's [state hash](../02-making-a-game/02-input.md#checking-that-a-replay-plays-the-same), while input is recorded or replayed |
 | `Ui` | 1 | The windows |
 | `Picture` | 1 | The planet is drawn |
@@ -66,27 +66,22 @@ The `over` column then says in how many frames each block and job took longer th
 
 ## What it measured
 
-These times are from before the cells were entities, with the budgets of that time. `Air, climate and plants` and its three jobs are today's `CellsStep`, `Measure` is today's `Measuring`, and `Blowing` wasn't timed.
+With Zero C#, on a MacBook Air with an Apple M4, without a window, timed as [TEST-7 and TEST-9](02-handbook.md#testing) say, in 25,300 frames, which is 30 of the planet's years. It started at rest and ended warm, at thermal level 2. The times are in milliseconds, beside the budgets they were timed against:
 
-With Zero C#, on a MacBook Air with an Apple M4, without a window, timed as [TEST-7 and TEST-9](02-handbook.md#testing) say, in 25,469 frames, which is 30 of the planet's years. The times are in milliseconds:
-
-| Block or job | Budget | The slowest of 240 frames, usually | Frames over the budget |
+| Block | Budget | A frame, on average | Frames over the budget |
 |---|---|---|---|
-| `Steps` | 12 | 6.5 | 3 |
-| `Air, climate and plants` | 9 | 5.8 | 11 |
-| `Planet` | 2.5 | 0.5 | 0 |
-| `Eating` | 0.8 | 0.3 | 9 |
-| `Hunting` | 0.8 | 0.1 | 0 |
-| `Fates` | 0.3 | 0.04 | 0 |
-| `Counting` | 0.6 | 0.1 | 0 |
-| `Measure` | 0.3 | 0.1 | 3 |
+| `Steps` | 12 | 6.6 | 92 |
+| `CellsStep` | 8.9 | 6.2 | 593 |
+| `GrazersStep` | 0.6 | 0.09 | 5 |
+| `Hunting` | 0.3 | 0.07 | 212 |
+| `Measuring` | 0.3 | 0.06 | 6 |
+| `WindStep` | 0.5 | 0.1 | 41 |
+| `AirFlowStep` | 0.1 | 0.03 | 126 |
+| `State hash` | 1 | 0.7 | 60 |
 | `Ui` | 1 | 0.1 | 0 |
-| `Picture` | 1 | 0.1 | 0 |
-| `AirStep` | 40 | 27.2 | 0 |
-| `ClimateCellsStep` | 25 | 16.3 | 1 |
-| `PlantsStep` | 4 | 1.8 | 0 |
+| `Picture` | 1 | 0.06 | 0 |
 
-A frame took 5.5 milliseconds on average, and the slowest took 19. Other programs and a warm Mac make the cells' steps go over their budgets. `Eating` and `Measure`, which wait for a job, go over too.
+A frame took 7.5 milliseconds on average. The other systems were under 0.05 milliseconds a frame on average, and over their budgets in at most 14 frames.
 
 ## Workers and cores
 
