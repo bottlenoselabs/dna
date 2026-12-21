@@ -172,6 +172,12 @@ public static partial class Ui
 
     public static void Separator()
     {
+        if (State.WindowIndex == ToolbarIndex)
+        {
+            ShowToolbarSeparator();
+            return;
+        }
+
         ref var layout = ref GetLayout(ref State);
         if (TryPlaceItem(new Vector2(layout.ContentWidth - layout.Indent, SeparatorHeight), out var item))
         {
@@ -535,7 +541,7 @@ public static partial class Ui
 
         ref var layout = ref GetLayout(ref state);
         var position = layout.Cursor;
-        if (layout.IsSameLine)
+        if (layout.IsSameLine || (state.WindowIndex == ToolbarIndex && layout.LastItem.IsPlaced))
         {
             var lineHeight = layout.LineBottom - layout.LineTop;
             var down = Math.Max(0, MathF.Floor((lineHeight - size.Y) / 2));

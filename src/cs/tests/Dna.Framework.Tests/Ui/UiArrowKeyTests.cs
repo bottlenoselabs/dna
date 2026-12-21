@@ -14,7 +14,7 @@ public sealed class UiArrowKeyTests : IDisposable
     private const int NoButton = -1;
     private const int ManyOptions = 20;
     private const int ListIndex = 0;
-    private const int FirstWindowIndex = 3;
+    private const int FirstWindowIndex = 4;
     private const int WholeMaximum = 200;
     private const int TallWindowsButtons = 12;
     private const float InATallListsOptions = 60;

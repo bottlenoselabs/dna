@@ -1,6 +1,6 @@
 # In-game editor
 
-DNA Editor's `EditorPlugin` is a menu bar and windows over the game for the people making it, not its players. They show how the game is doing while it runs and let them change it. F1 shows or hides the editor.
+DNA Editor's `EditorPlugin` is a menu bar, a toolbar and windows over the game for the people making it, not its players. They show how the game is doing while it runs and let them change it. F1 shows or hides the editor.
 
 ## Showing it
 
@@ -81,6 +81,10 @@ While the editor is shown, its [menu bar](10-ui.md#menus) is across the top of t
 - **Object**'s Destroy Entity… destroys the selected entity, after a [dialog](10-ui.md#dialogs) asks.
 - **View**'s Hide Editor hides the editor, as F1 does.
 - **File, Edit and Help** have commands still to come, dimmed.
+
+## The toolbar
+
+Under the menu bar are the commands used most, which are in Playback too: Pause, Step Forward, and Profile, which starts and stops the profiler. A button that's on is filled.
 
 ## Windows
 

@@ -7,7 +7,7 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 public sealed class UiWindowTests : IDisposable
 {
     private const int Size = 512;
-    private const int FirstWindowIndex = 3;
+    private const int FirstWindowIndex = 4;
     private const float ButtonInset = 14;
     private const float ButtonRoom = 24;
     private const string LongTitle = "A window with quite a long title";

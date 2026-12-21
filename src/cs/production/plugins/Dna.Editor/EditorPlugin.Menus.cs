@@ -91,25 +91,16 @@ public partial struct EditorPlugin
 
         if (Ui.MenuItem("Step Forward"u8))
         {
-            clock.IsPaused = true;
-            clock.StepOnce();
+            StepForward(ref clock);
         }
 
         Ui.Separator();
         ShowSpeedItems(ref clock);
         Ui.Separator();
         var profilingOptions = new UiMenuItemOptions { IsDisabled = !Profiler.IsEnabled };
-        var isRecording = Profiler.IsRecording;
-        if (Ui.MenuItem(isRecording ? "Stop Profiling"u8 : "Start Profiling"u8, profilingOptions))
+        if (Ui.MenuItem(Profiler.IsRecording ? "Stop Profiling"u8 : "Start Profiling"u8, profilingOptions))
         {
-            if (isRecording)
-            {
-                Profiler.Stop();
-            }
-            else
-            {
-                Profiler.Start();
-            }
+            SetProfiling(!Profiler.IsRecording);
         }
 
         Ui.Separator();

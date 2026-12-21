@@ -312,13 +312,6 @@ public static partial class Ui
         popup.ContentSize.X = Math.Max(popup.ContentSize.X, labelLeft + state.MenuLabelsWidth);
     }
 
-    private static bool IsMenuBarShown()
-    {
-        ref var state = ref State;
-        var lastFrame = state.Windows[MenuBarIndex].LastFrame;
-        return lastFrame != 0 && lastFrame >= state.FrameCount - 1;
-    }
-
     private static UiRectangle PlaceMenuTitle(float width)
     {
         ref var layout = ref GetLayout(ref State);
