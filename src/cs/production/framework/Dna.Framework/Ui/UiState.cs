@@ -67,6 +67,10 @@ internal struct UiState
     public bool IsMenuCheckable;
     public float MenuLabelsWidth;
     public UiRectangle ContextMenuAnchor;
+    public UiListBox ListBox;
+    public UiNeighbors ListBoxSelected;
+    public uint WheelListBoxIdSoon;
+    public uint WheelListBoxId;
     public bool IsModal;
     public bool IsDialogNew;
     public bool IsDialogCancelledSoon;

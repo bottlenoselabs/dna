@@ -89,6 +89,8 @@ public static partial class Ui
         state.IsDoublePressed = false;
         state.WheelSoon = 0;
         state.Wheel = 0;
+        state.WheelListBoxIdSoon = 0;
+        state.WheelListBoxId = 0;
         state.HeldId = 0;
         state.Hover = default;
         InitializeFocus();
@@ -110,6 +112,8 @@ public static partial class Ui
         state.IsDoublePressedSoon = false;
         state.Wheel = state.WheelSoon;
         state.WheelSoon = 0;
+        state.WheelListBoxId = state.WheelListBoxIdSoon;
+        state.WheelListBoxIdSoon = 0;
         if (state.HeldId != 0 && !state.IsMouseDown && !state.IsReleased)
         {
             state.HeldId = 0;

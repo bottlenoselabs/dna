@@ -73,6 +73,7 @@ public partial struct EditorPlugin : IPlugin
         _selectedEntity = default;
         _entityToDestroy = default;
         _isDestroyDialogOpen = false;
+        _selectedAllocator = 0;
         _isOnlyOverBudget = false;
         _isHidingShort = false;
         _isTimeShown = true;

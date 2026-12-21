@@ -330,8 +330,12 @@ public static partial class Ui
 
     internal static void SetOpen(uint id, bool isOpen)
     {
+        SetWidgetNumbers(id, new Vector2(isOpen ? 1 : 0, 0));
+    }
+
+    private static void SetWidgetNumbers(uint id, Vector2 numbers)
+    {
         ref var state = ref State;
-        var numbers = new Vector2(isOpen ? 1 : 0, 0);
         if (state.WidgetStates.IsFull && !state.WidgetStates.ContainsKey(id))
         {
             Checks.Fail("The Ui keeps the state of {0} widgets, as many as it was initialized for: give Ui.Initialize a larger count."u8, state.WidgetStates.Capacity);
@@ -347,6 +351,8 @@ public static partial class Ui
         state.WidgetStates = HashMapFixed.Create<uint, Vector2, HashKey<uint>>(Memory.Allocator, maximumStateCount);
         state.Text = StringFixed.Create(Memory.Allocator, TextCapacity);
         state.Table = default;
+        state.ListBox = default;
+        state.ListBoxSelected = default;
         state.TableColumns = ArrayFixed.Create<UiTableColumn>(Memory.Allocator, MaximumTableColumnCount);
         state.TableLabels = StringFixed.Create(Memory.Allocator, TableLabelsCapacity);
         InitializePanels();
@@ -455,6 +461,12 @@ public static partial class Ui
             table.IsOpen = false;
         }
 
+        if (State.ListBox.Id != 0)
+        {
+            Checks.Fail("Ui.BeginListBox needs a Ui.EndListBox before Ui.EndWindow."u8);
+            EndListBox();
+        }
+
         return layout.ContentMax - layout.ContentTopLeft;
     }
 
@@ -471,6 +483,13 @@ public static partial class Ui
         if (state.Table.IsOpen)
         {
             Checks.Fail("A widget was shown between Ui.BeginTable and Ui.EndTable, where only the table's columns, rows and cells go."u8);
+            item = default;
+            return false;
+        }
+
+        if (state.ListBox.Id != 0)
+        {
+            Checks.Fail("A widget was shown between Ui.BeginListBox and Ui.EndListBox, where only Ui.ListBoxRow goes."u8);
             item = default;
             return false;
         }
