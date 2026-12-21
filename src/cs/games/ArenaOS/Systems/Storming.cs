@@ -26,12 +26,13 @@ internal struct Storming : ISystem
 
     public void Run(World world)
     {
-        if (!world.Get<BulletStorm>().IsOn)
+        ref readonly var storm = ref world.Get<BulletStorm>();
+        if (!storm.IsOn)
         {
             return;
         }
 
-        var missingCount = BulletFunctions.MostInAStorm - _bullets.Count;
+        var missingCount = storm.Count - _bullets.Count;
         var count = Math.Min(missingCount, MostBulletsPerStep);
         for (var i = 0; i < count; i++)
         {

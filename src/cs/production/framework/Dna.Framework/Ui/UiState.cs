@@ -46,6 +46,12 @@ internal struct UiState
     public uint SelectionId;
     public int SelectionAnchor;
     public bool IsWordSelected;
+    public uint NumberTextId;
+    public bool IsNumberTextShown;
+    public bool IsTypingCancelled;
+    public StringFixed NumberText;
+    public StringFixed NumberShown;
+    public float ScrubbedValue;
     public StringFixed TypedSoon;
     public StringFixed Typed;
     public uint ContextMenuKeyId;

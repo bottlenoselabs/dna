@@ -104,6 +104,7 @@ public static partial class Ui
             case Key.Escape:
                 if (!isRepeat)
                 {
+                    state.IsTypingCancelled = IsTyping(ref state);
                     state.FocusedId = 0;
                 }
 
@@ -116,7 +117,9 @@ public static partial class Ui
             case Key.Space:
                 if (!isRepeat)
                 {
-                    GetKeysOfFocused(ref state).IsPressed = true;
+                    ref var keys = ref GetKeysOfFocused(ref state);
+                    keys.IsPressed = true;
+                    keys.IsEnterPressed |= key != Key.Space;
                 }
 
                 return true;
