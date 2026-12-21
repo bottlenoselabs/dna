@@ -339,4 +339,44 @@ internal static class Selectors
     public static readonly nint DispatchThreadgroups = ObjectiveC.Selector("dispatchThreadgroups:threadsPerThreadgroup:"u8);
 
     public static readonly nint SetLanguageVersion = ObjectiveC.Selector("setLanguageVersion:"u8);
+
+    public static readonly nint InitWithFrame = ObjectiveC.Selector("initWithFrame:"u8);
+
+    public static readonly nint SetContentView = ObjectiveC.Selector("setContentView:"u8);
+
+    public static readonly nint MakeFirstResponder = ObjectiveC.Selector("makeFirstResponder:"u8);
+
+    public static readonly nint InterpretKeyEvents = ObjectiveC.Selector("interpretKeyEvents:"u8);
+
+    public static readonly nint ArrayWithObject = ObjectiveC.Selector("arrayWithObject:"u8);
+
+    public static readonly nint Array = ObjectiveC.Selector("array"u8);
+
+    public static readonly nint IsKindOfClass = ObjectiveC.Selector("isKindOfClass:"u8);
+
+    public static readonly nint String = ObjectiveC.Selector("string"u8);
+
+    public static readonly nint InsertTextReplacementRange = ObjectiveC.Selector("insertText:replacementRange:"u8);
+
+    public static readonly nint DoCommandBySelector = ObjectiveC.Selector("doCommandBySelector:"u8);
+
+    public static readonly nint SetMarkedTextSelectedRangeReplacementRange = ObjectiveC.Selector("setMarkedText:selectedRange:replacementRange:"u8);
+
+    public static readonly nint UnmarkText = ObjectiveC.Selector("unmarkText"u8);
+
+    public static readonly nint SelectedRange = ObjectiveC.Selector("selectedRange"u8);
+
+    public static readonly nint MarkedRange = ObjectiveC.Selector("markedRange"u8);
+
+    public static readonly nint HasMarkedText = ObjectiveC.Selector("hasMarkedText"u8);
+
+    public static readonly nint AttributedSubstringForProposedRangeActualRange = ObjectiveC.Selector("attributedSubstringForProposedRange:actualRange:"u8);
+
+    public static readonly nint ValidAttributesForMarkedText = ObjectiveC.Selector("validAttributesForMarkedText"u8);
+
+    public static readonly nint FirstRectForCharacterRangeActualRange = ObjectiveC.Selector("firstRectForCharacterRange:actualRange:"u8);
+
+    public static readonly nint CharacterIndexForPoint = ObjectiveC.Selector("characterIndexForPoint:"u8);
+
+    public static readonly nint AcceptsFirstResponder = ObjectiveC.Selector("acceptsFirstResponder"u8);
 }

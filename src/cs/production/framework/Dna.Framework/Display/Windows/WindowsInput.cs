@@ -10,6 +10,7 @@ internal static class WindowsInput
 {
     private const uint KeyDownMessage = 0x0100;
     private const uint KeyUpMessage = 0x0101;
+    private const uint CharacterMessage = 0x0102;
     private const uint SystemKeyDownMessage = 0x0104;
     private const uint SystemKeyUpMessage = 0x0105;
     private const uint MouseMoveMessage = 0x0200;
@@ -32,9 +33,14 @@ internal static class WindowsInput
     private const int FirstExtraButton = 1;
     private const nint HeldButtonsMask = 0x0001 | 0x0002 | 0x0010 | 0x0020 | 0x0040;
     private const float WheelDeltaPerNotch = 120f;
+    private const int HighSurrogateStart = 0xD800;
+    private const int LowSurrogateStart = 0xDC00;
+    private const int SurrogateEnd = 0xE000;
+    private const int FirstSupplementaryCharacter = 0x10000;
 
     private static Vector2 _lastMousePosition;
     private static bool _hasMousePosition;
+    private static int _highSurrogate;
 
     public static bool Handle(
         nint window,
@@ -54,6 +60,9 @@ internal static class WindowsInput
                 return false;
             case KeyUpMessage:
                 Input.SetKey(GetKey(lParam), false);
+                return true;
+            case CharacterMessage:
+                TypeCharacter((int)(wParam & 0xFFFF));
                 return true;
             case SystemKeyUpMessage:
                 Input.SetKey(GetKey(lParam), false);
@@ -114,6 +123,29 @@ internal static class WindowsInput
         else
         {
             Input.SetKey(key, true);
+        }
+    }
+
+    private static void TypeCharacter(int codeUnit)
+    {
+        if (codeUnit is >= HighSurrogateStart and < LowSurrogateStart)
+        {
+            _highSurrogate = codeUnit;
+            return;
+        }
+
+        var character = codeUnit;
+        if (codeUnit is >= LowSurrogateStart and < SurrogateEnd)
+        {
+            var high = _highSurrogate - HighSurrogateStart;
+            var low = codeUnit - LowSurrogateStart;
+            character = _highSurrogate == 0 ? 0 : FirstSupplementaryCharacter + (high << 10) + low;
+        }
+
+        _highSurrogate = 0;
+        if (Input.IsTextWanted && Input.IsTypedCharacter(character))
+        {
+            Input.TypeCharacter(character);
         }
     }
 

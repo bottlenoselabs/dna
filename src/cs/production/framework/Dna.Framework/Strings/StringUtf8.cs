@@ -35,6 +35,23 @@ internal static class StringUtf8
     }
 
     public static int Write(
+        int character,
+        Span<byte> destination,
+        out bool isWhole)
+    {
+        Span<byte> bytes = stackalloc byte[MaximumBytesPerCodePoint];
+        var count = WriteCodePoint(character, bytes);
+        isWhole = count <= destination.Length;
+        if (!isWhole)
+        {
+            return 0;
+        }
+
+        bytes[..count].CopyTo(destination);
+        return count;
+    }
+
+    public static int Write(
         ReadOnlySpan<char> text,
         Span<byte> destination,
         out bool isWhole)
@@ -435,7 +452,7 @@ internal static class StringUtf8
         return FirstSupplementaryCodePoint + ((first - HighSurrogateStart) << 10) + (text[1] - LowSurrogateStart);
     }
 
-    private static int ReadCodePoint(
+    internal static int ReadCodePoint(
         ReadOnlySpan<byte> utf8,
         out int consumed)
     {

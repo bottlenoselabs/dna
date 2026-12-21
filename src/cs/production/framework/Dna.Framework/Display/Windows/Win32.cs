@@ -111,6 +111,7 @@ internal static partial class Win32
         {
             while (User32.PeekMessage(&message, 0, 0, 0, RemoveMessage) != 0)
             {
+                _ = User32.TranslateMessage(&message);
                 _ = User32.DispatchMessage(&message);
             }
         }
@@ -136,6 +137,7 @@ internal static partial class Win32
                     break;
                 }
 
+                _ = User32.TranslateMessage(&message);
                 _ = User32.DispatchMessage(&message);
             }
         }

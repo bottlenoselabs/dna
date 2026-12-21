@@ -130,7 +130,10 @@ internal static class AppKit
         ObjectiveC.SendVoid(window, Selectors.SetDelegate, _windowDelegate);
         ObjectiveC.SendVoid(window, Selectors.SetAcceptsMouseMovedEvents, 1);
         var layer = Objects.Retain(ObjectiveC.Send(ObjectiveC.Class("CAMetalLayer"u8), Selectors.Layer));
-        var contentView = ObjectiveC.Send(window, Selectors.ContentView);
+        var contentView = AppleTextView.Create(contentRectangle);
+        ObjectiveC.SendVoid(window, Selectors.SetContentView, contentView);
+        Objects.Release(contentView);
+        _ = ObjectiveC.SendByte(window, Selectors.MakeFirstResponder, contentView);
         ObjectiveC.SendVoid(contentView, Selectors.SetLayer, layer);
         ObjectiveC.SendVoid(contentView, Selectors.SetWantsLayer, 1);
         var state = new WindowState

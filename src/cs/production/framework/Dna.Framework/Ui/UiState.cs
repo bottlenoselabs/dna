@@ -42,6 +42,9 @@ internal struct UiState
     public bool IsFocusMoved;
     public UiKeys KeysSoon;
     public uint ContextMenuKeyIdSoon;
+    public uint TextFieldId;
+    public StringFixed TypedSoon;
+    public StringFixed Typed;
     public uint ContextMenuKeyId;
     public UiKeys Keys;
     public bool IsLeftShiftDown;

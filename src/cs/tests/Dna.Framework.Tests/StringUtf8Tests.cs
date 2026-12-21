@@ -27,6 +27,25 @@ public sealed class StringUtf8Tests
         "-9223372036854775808", "-9223372036854775809", "99999999999999999999", "0x10", "1.5"
     ];
 
+    [Theory]
+    [InlineData(0x41)]
+    [InlineData(0xE9)]
+    [InlineData(0x20AC)]
+    [InlineData(0x1F642)]
+    public void ACharacterIsWrittenAsDotNetEncodesIt(int character)
+    {
+        var expected = Encoding.UTF8.GetBytes(char.ConvertFromUtf32(character));
+        var destination = new byte[4];
+
+        var length = StringUtf8.Write(character, destination, out var isWhole);
+        var shortLength = StringUtf8.Write(character, new byte[expected.Length - 1], out var isShortWhole);
+
+        Assert.True(isWhole);
+        Assert.Equal(expected, destination[..length]);
+        Assert.False(isShortWhole);
+        Assert.Equal(0, shortLength);
+    }
+
     [Fact]
     public void WholeNumbersAreReadAsDotNetReadsThem()
     {

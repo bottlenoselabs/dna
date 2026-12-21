@@ -522,6 +522,26 @@ public sealed unsafe class MemoryTests
     }
 
     [Fact]
+    public void TextIsInsertedAndRemovedAnywhereInAMemoryString()
+    {
+        using var memory = CreateMemory();
+        var text = StringFixed.Create(Memory.Allocator, 16);
+        _ = text.Append("Hllo"u8);
+
+        Assert.True(text.Insert(1, "é"u8));
+        Assert.Equal("Héllo", Utf8Strings.ToString(text));
+        Assert.True(text.Insert(0, "> "u8));
+        Assert.True(text.Insert(text.Length, "!"u8));
+        Assert.Equal("> Héllo!", Utf8Strings.ToString(text));
+        text.Remove(3, 2);
+        text.Remove(0, 2);
+        text.Remove(text.Length - 1, 1);
+
+        Assert.Equal("Hllo", Utf8Strings.ToString(text));
+        text.Destroy();
+    }
+
+    [Fact]
     public void AMemoryStringFormatsNumbersWithoutGarbage()
     {
         using var memory = CreateMemory();

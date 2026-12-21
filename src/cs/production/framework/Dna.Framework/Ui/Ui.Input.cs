@@ -59,6 +59,8 @@ public static partial class Ui
                     ref state,
                     inputEvent.Key,
                     true);
+            case InputEventType.Text:
+                return Type(ref state, inputEvent.Character);
             case InputEventType.KeyUp:
                 TrackShift(
                     ref state,

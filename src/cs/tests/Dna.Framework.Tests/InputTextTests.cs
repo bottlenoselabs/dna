@@ -37,6 +37,9 @@ public sealed class InputTextTests
         AddMouseButton(events, InputEventType.MouseButtonDown, MouseButton.Forward, new Vector2(412.34766f, 9));
         AddMouseButton(events, InputEventType.MouseButtonUp, MouseButton.Left, new Vector2(412.34766f, 9));
         AddMouseWheel(events, new Vector2(-0.5f, float.Epsilon), new Vector2(1, 2));
+        AddText(events, ' ', new Vector2(1, 2));
+        AddText(events, 0xE9, new Vector2(1, 2));
+        AddText(events, 0x1F642, new Vector2(5, 6));
         var writtenPosition = Vector2.Zero;
         var readPosition = Vector2.Zero;
         var line = new byte[InputText.MaximumLineLength];
@@ -59,6 +62,8 @@ public sealed class InputTextTests
     [InlineData("4 MouseButtonUp Right 3 4", "4 MouseButtonUp Right 3 4\n")]
     [InlineData("4 MouseMove 1.5 2 0 -1", "4 MouseMove 1.5 2 0 -1\n")]
     [InlineData("12  MouseWheel  0 1 ", "12 MouseWheel 0 1\n")]
+    [InlineData("4 Text 233", "4 Text 233\n")]
+    [InlineData("4 Text 32 3 4", "4 Text 32 3 4\n")]
     public void AnEventsPositionIsOnlyWrittenWhenTheMouseJumped(string text, string written)
     {
         var position = Vector2.Zero;
@@ -131,6 +136,14 @@ public sealed class InputTextTests
     [InlineData("1 MouseMove 1 2 3")]
     [InlineData("1 MouseMove 1 2 3 4 5 6")]
     [InlineData("1 MouseWheel x 1")]
+    [InlineData("1 Text")]
+    [InlineData("1 Text a")]
+    [InlineData("1 Text 65a")]
+    [InlineData("1 Text 9")]
+    [InlineData("1 Text 127")]
+    [InlineData("1 Text 55296")]
+    [InlineData("1 Text 1114112")]
+    [InlineData("1 Text 65 3")]
     [InlineData("1 Time")]
     [InlineData("1 Time -1")]
     [InlineData("1 Time 1 2")]
@@ -186,6 +199,20 @@ public sealed class InputTextTests
         {
             Type = type,
             MouseButton = button,
+            MousePosition = position
+        };
+        events.Add(inputEvent);
+    }
+
+    private static void AddText(
+        List<InputEvent> events,
+        int character,
+        Vector2 position)
+    {
+        var inputEvent = new InputEvent
+        {
+            Type = InputEventType.Text,
+            Character = character,
             MousePosition = position
         };
         events.Add(inputEvent);

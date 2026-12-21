@@ -7,6 +7,7 @@ public partial struct EditorPlugin
 {
     private const int EntitiesPerPage = 16;
     private const int MaximumWorldCount = 16;
+    private const int SearchCapacity = 64;
 
     private static MemoryBlock _firstEntities;
     private static MemoryBlock _worlds;
@@ -14,6 +15,7 @@ public partial struct EditorPlugin
     private static int _selectedSystem;
     private static int _selectedSingleton;
     private static Entity _selectedEntity;
+    private static StringFixed _entitySearch;
 
     private static void ShowEntities()
     {
@@ -302,38 +304,131 @@ public partial struct EditorPlugin
         int worldIndex,
         ref int firstEntity)
     {
-        var count = world.Count;
-        if (count == 0)
+        if (world.Count == 0)
         {
             Ui.Text("No entities"u8);
             return;
         }
 
+        var searchOptions = new UiTextFieldOptions
+        {
+            Placeholder = "Search"u8,
+            Icon = UiIcon.Search
+        };
+        _ = Ui.TextField(
+            "##Search"u8,
+            ref _entitySearch,
+            searchOptions);
+        var search = _entitySearch.AsUtf8();
+        var count = search.IsEmpty ? world.Count : CountMatchingEntities(world, search);
+        if (count == 0)
+        {
+            Ui.Text("No entities match"u8);
+            return;
+        }
+
         firstEntity = Math.Clamp(firstEntity, 0, Math.Max(count - 1, 0) / EntitiesPerPage * EntitiesPerPage);
         ShowPageButtons(ref firstEntity, count);
-        var skipped = 0;
-        var shown = 0;
-        for (var i = 0; i < world.TableCount && shown < EntitiesPerPage; i++)
+        var lastEntity = firstEntity + EntitiesPerPage;
+        var index = 0;
+        for (var i = 0; i < world.TableCount && index < lastEntity; i++)
         {
             var table = world.GetTable(i);
             var entities = table.GetEntities();
-            if (skipped + entities.Length <= firstEntity)
+            var isTableMatch = search.IsEmpty || IsTableMatch(world, table, search);
+            if (isTableMatch && index + entities.Length <= firstEntity)
             {
-                skipped += entities.Length;
+                index += entities.Length;
                 continue;
             }
 
-            for (var row = firstEntity - skipped; row < entities.Length && shown < EntitiesPerPage; row++)
+            for (var row = 0; row < entities.Length && index < lastEntity; row++)
             {
-                ShowEntityRow(
-                    table,
-                    entities[row],
-                    worldIndex);
-                shown++;
+                if (!isTableMatch && !IsEntityMatch(entities[row], search))
+                {
+                    continue;
+                }
+
+                if (index >= firstEntity)
+                {
+                    ShowEntityRow(
+                        table,
+                        entities[row],
+                        worldIndex);
+                }
+
+                index++;
+            }
+        }
+    }
+
+    private static int CountMatchingEntities(World world, ReadOnlySpan<byte> search)
+    {
+        var count = 0;
+        for (var i = 0; i < world.TableCount; i++)
+        {
+            var table = world.GetTable(i);
+            var entities = table.GetEntities();
+            if (IsTableMatch(world, table, search))
+            {
+                count += entities.Length;
+                continue;
             }
 
-            skipped = firstEntity;
+            foreach (var entity in entities)
+            {
+                count += IsEntityMatch(entity, search) ? 1 : 0;
+            }
         }
+
+        return count;
+    }
+
+    private static bool IsTableMatch(
+        World world,
+        EntityTable table,
+        ReadOnlySpan<byte> search)
+    {
+        for (var component = 0; component < EntityComponents.Count; component++)
+        {
+            if (table.HasComponent(component) && ContainsIgnoringCase(world.GetComponentName(component), search))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsEntityMatch(Entity entity, ReadOnlySpan<byte> search)
+    {
+        _label.Clear();
+        EntityFields.Write(_label, entity);
+        return ContainsIgnoringCase(_label.AsUtf8(), search);
+    }
+
+    private static bool ContainsIgnoringCase(ReadOnlySpan<byte> text, ReadOnlySpan<byte> part)
+    {
+        for (var start = 0; start + part.Length <= text.Length; start++)
+        {
+            var isMatch = true;
+            for (var i = 0; i < part.Length && isMatch; i++)
+            {
+                isMatch = ToLowerAscii(text[start + i]) == ToLowerAscii(part[i]);
+            }
+
+            if (isMatch)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static byte ToLowerAscii(byte value)
+    {
+        return value is >= (byte)'A' and <= (byte)'Z' ? (byte)(value + ('a' - 'A')) : value;
     }
 
     private static void ShowPageButtons(ref int firstEntity, int count)

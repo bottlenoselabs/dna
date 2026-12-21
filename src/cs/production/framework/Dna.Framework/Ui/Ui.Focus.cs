@@ -134,6 +134,12 @@ public static partial class Ui
             case Key.End:
                 GetKeysOfFocused(ref state).IsEndPressed = true;
                 return true;
+            case Key.Backspace when IsTyping(ref state):
+                GetKeysOfFocused(ref state).BackspaceCount++;
+                return true;
+            case Key.Delete when IsTyping(ref state):
+                GetKeysOfFocused(ref state).DeleteCount++;
+                return true;
             case Key.F10 when state.IsLeftShiftDown || state.IsRightShiftDown:
             case Key.Menu:
                 if (!isRepeat)
@@ -143,7 +149,7 @@ public static partial class Ui
 
                 return true;
             default:
-                return false;
+                return IsTyping(ref state);
         }
     }
 

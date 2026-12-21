@@ -6,6 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 public static partial class Ui
 {
     private const int TextCapacity = 256;
+    private const int TypedCapacity = 256;
     private const float ItemSpacingX = UiSizes.Space2;
     private const float ItemSpacingY = UiSizes.Space1;
     private const float LabelSpacing = UiSizes.Space2;
@@ -350,6 +351,9 @@ public static partial class Ui
         ref var state = ref State;
         state.WidgetStates = HashMapFixed.Create<uint, Vector2, HashKey<uint>>(Memory.Allocator, maximumStateCount);
         state.Text = StringFixed.Create(Memory.Allocator, TextCapacity);
+        state.TypedSoon = StringFixed.Create(Memory.Allocator, TypedCapacity);
+        state.Typed = StringFixed.Create(Memory.Allocator, TypedCapacity);
+        state.TextFieldId = 0;
         state.Table = default;
         state.ListBox = default;
         state.ListBoxSelected = default;
@@ -365,10 +369,15 @@ public static partial class Ui
         state.TableLabels.Destroy();
         state.TableColumns.Destroy();
         state.Text.Destroy();
+        state.TypedSoon.Destroy();
+        state.Typed.Destroy();
         state.WidgetStates.Destroy();
+        Input.IsTextWanted = false;
         state.TableLabels = default;
         state.TableColumns = default;
         state.Text = default;
+        state.TypedSoon = default;
+        state.Typed = default;
         state.WidgetStates = default;
     }
 

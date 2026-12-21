@@ -3,6 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
+[AllowCopy]
 internal struct UiKeys
 {
     public uint Id;
@@ -11,4 +12,6 @@ internal struct UiKeys
     public bool IsPressed;
     public bool IsHomePressed;
     public bool IsEndPressed;
+    public int BackspaceCount;
+    public int DeleteCount;
 }
