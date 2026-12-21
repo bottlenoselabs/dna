@@ -111,7 +111,7 @@ internal static partial class Win32
         {
             while (User32.PeekMessage(&message, 0, 0, 0, RemoveMessage) != 0)
             {
-                _ = User32.TranslateMessage(&message);
+                TranslateWhileTextIsWanted(&message);
                 _ = User32.DispatchMessage(&message);
             }
         }
@@ -137,7 +137,7 @@ internal static partial class Win32
                     break;
                 }
 
-                _ = User32.TranslateMessage(&message);
+                TranslateWhileTextIsWanted(&message);
                 _ = User32.DispatchMessage(&message);
             }
         }
@@ -227,6 +227,17 @@ internal static partial class Win32
         unsafe
         {
             _ = SetProcessInformation(GetCurrentProcess(), ProcessPowerThrottling, &throttling, (uint)sizeof(Win32PowerThrottlingState));
+        }
+    }
+
+    private static unsafe void TranslateWhileTextIsWanted(Win32Message* message)
+    {
+        if (Input.IsTextWanted)
+        {
+            unsafe
+            {
+                _ = User32.TranslateMessage(message);
+            }
         }
     }
 

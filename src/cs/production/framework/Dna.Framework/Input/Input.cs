@@ -210,6 +210,26 @@ public static class Input
         _lock.Exit();
     }
 
+    internal static void TypeText(ReadOnlySpan<byte> utf8, bool isReplacingCharacter)
+    {
+        if (isReplacingCharacter)
+        {
+            SetKey(Key.Backspace, true);
+            SetKey(Key.Backspace, false);
+        }
+
+        var index = 0;
+        while (index < utf8.Length)
+        {
+            var character = StringUtf8.ReadCodePoint(utf8[index..], out var consumed);
+            index += consumed;
+            if (IsTypedCharacter(character))
+            {
+                TypeCharacter(character);
+            }
+        }
+    }
+
     internal static bool IsTypedCharacter(int character)
     {
         var isControl = character is < 0x20 or (>= 0x7F and <= 0x9F);

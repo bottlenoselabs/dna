@@ -193,6 +193,40 @@ public sealed class InputTests : IDisposable
         Assert.Empty(LogMessages.Messages);
     }
 
+    [Fact]
+    public void TextIsTypedOneCharacterAtATimeWithoutWhatCantBeTyped()
+    {
+        Input.TypeText("a\té🙂"u8, false);
+        Input.BeginFrame();
+
+        Assert.True(Input.PollEvent(out var first));
+        Assert.True(Input.PollEvent(out var second));
+        Assert.True(Input.PollEvent(out var third));
+
+        Assert.Equal('a', first.Character);
+        Assert.Equal(0xE9, second.Character);
+        Assert.Equal(0x1F642, third.Character);
+        Assert.False(Input.PollEvent(out _));
+    }
+
+    [Fact]
+    public void TextThatReplacesACharacterComesAfterABackspace()
+    {
+        Input.TypeText("é"u8, true);
+        Input.BeginFrame();
+
+        Assert.True(Input.PollEvent(out var pressed));
+        Assert.True(Input.PollEvent(out var released));
+        Assert.True(Input.PollEvent(out var typed));
+
+        Assert.Equal(InputEventType.KeyDown, pressed.Type);
+        Assert.Equal(Key.Backspace, pressed.Key);
+        Assert.Equal(InputEventType.KeyUp, released.Type);
+        Assert.Equal(Key.Backspace, released.Key);
+        Assert.Equal(0xE9, typed.Character);
+        Assert.False(Input.PollEvent(out _));
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(0x0A)]
