@@ -198,12 +198,12 @@ public sealed class CollisionSlopesTests : IDisposable
         var offset = new Vector2(offsetX, offsetY);
         var across = GetAcross(degrees);
         var halfSize = new Vector2(1.7f, 2.9f) * step;
-        var boxes = new Aabb2D[8];
+        var boxes = new Aabb[8];
         boxes[0] = CreateBox(offset, new Vector2(-10, -10) * step, new Vector2(210, 0) * step);
         boxes[1] = CreateBox(offset, new Vector2(-10, 120) * step, new Vector2(210, 130) * step);
         boxes[2] = CreateBox(offset, new Vector2(-10, 0) * step, new Vector2(0, 120) * step);
         boxes[3] = CreateBox(offset, new Vector2(200, 0) * step, new Vector2(210, 120) * step);
-        var slopes = new Slope2D[12];
+        var slopes = new Slope[12];
         for (var i = 4; i < boxes.Length; i++)
         {
             var bottomLeft = new Vector2(GetSample(10, 180), GetSample(10, 100)) * step;
@@ -215,7 +215,7 @@ public sealed class CollisionSlopesTests : IDisposable
         {
             var bottomLeft = new Vector2(GetSample(0, 180), GetSample(0, 100)) * step;
             var size = new Vector2(GetSample(4, 40), GetSample(4, 30)) * step;
-            slopes[i] = new Slope2D
+            slopes[i] = new Slope
             {
                 Box = CreateBox(offset, bottomLeft, bottomLeft + size),
                 IsRisingRight = i % 2 == 0
@@ -325,8 +325,8 @@ public sealed class CollisionSlopesTests : IDisposable
     }
 
     private static bool IsInsideAny(
-        Aabb2D[] boxes,
-        Slope2D[] slopes,
+        Aabb[] boxes,
+        Slope[] slopes,
         Vector2 center,
         Vector2 halfSize,
         Vector2 across,
@@ -421,39 +421,39 @@ public sealed class CollisionSlopesTests : IDisposable
         }
     }
 
-    private static Slope2D CreateSlope(
+    private static Slope CreateSlope(
         float left,
         float bottom,
         float right,
         float top,
         bool isRisingRight)
     {
-        return new Slope2D
+        return new Slope
         {
             Box = CreateBox(left, bottom, right, top),
             IsRisingRight = isRisingRight
         };
     }
 
-    private static Aabb2D CreateBox(
+    private static Aabb CreateBox(
         float left,
         float bottom,
         float right,
         float top)
     {
-        return new Aabb2D
+        return new Aabb
         {
             Minimum = new Vector2(left, bottom),
             Maximum = new Vector2(right, top)
         };
     }
 
-    private static Aabb2D CreateBox(
+    private static Aabb CreateBox(
         Vector2 offset,
         Vector2 bottomLeft,
         Vector2 topRight)
     {
-        return new Aabb2D
+        return new Aabb
         {
             Minimum = offset + bottomLeft,
             Maximum = offset + topRight

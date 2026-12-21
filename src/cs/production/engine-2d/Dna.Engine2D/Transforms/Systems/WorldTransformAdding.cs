@@ -9,7 +9,7 @@ internal readonly struct WorldTransformAdding : ISystem
 
     public WorldTransformAdding(World world)
     {
-        _withoutWorldTransform = world.Query<Transform2D>().Without<WorldTransform2D>();
+        _withoutWorldTransform = world.Query<Transform>().Without<WorldTransform>();
     }
 
     public void Run(World world)
@@ -18,7 +18,7 @@ internal readonly struct WorldTransformAdding : ISystem
         {
             foreach (var entity in table.GetEntities())
             {
-                entity.Set(default(WorldTransform2D));
+                entity.Set(default(WorldTransform));
             }
         }
     }

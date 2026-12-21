@@ -14,7 +14,7 @@ internal struct CollisionDetectionNarrowphase : ISystem
 
     public CollisionDetectionNarrowphase(World world)
     {
-        _points = world.Query<WorldTransform2D, CollisionPoint2D>();
+        _points = world.Query<WorldTransform, CollisionPoint>();
     }
 
     public void Run(World world)
@@ -26,8 +26,8 @@ internal struct CollisionDetectionNarrowphase : ISystem
         ref readonly var entities = ref world.Get<CollisionEntities>();
         foreach (var table in _points)
         {
-            ReadOnlySpan<WorldTransform2D> worldTransforms = table.GetSpan<WorldTransform2D>();
-            var points = table.GetSpan<CollisionPoint2D>();
+            ReadOnlySpan<WorldTransform> worldTransforms = table.GetSpan<WorldTransform>();
+            var points = table.GetSpan<CollisionPoint>();
             var entitiesOfTable = table.GetEntities();
             for (var row = 0; row < points.Length; row++)
             {

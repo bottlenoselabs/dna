@@ -15,7 +15,7 @@ internal readonly struct Shooting : ISystem
 
     public Shooting(World world, GpuTexture bulletPicture)
     {
-        _characters = world.Query<Controls, Character, Transform2D>().Without<Hidden>();
+        _characters = world.Query<Controls, Character, Transform>().Without<Hidden>();
         _bulletPicture = bulletPicture;
     }
 
@@ -25,7 +25,7 @@ internal readonly struct Shooting : ISystem
         {
             ReadOnlySpan<Controls> controls = table.GetSpan<Controls>();
             var characters = table.GetSpan<Character>();
-            var transforms = table.GetSpan<Transform2D>();
+            var transforms = table.GetSpan<Transform>();
             var entities = table.GetEntities();
             for (var row = 0; row < characters.Length; row++)
             {

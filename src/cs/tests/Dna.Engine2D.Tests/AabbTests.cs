@@ -3,11 +3,11 @@
 
 namespace bottlenoselabs.Dna.Engine2D.Tests;
 
-public sealed class Aabb2DTests
+public sealed class AabbTests
 {
     private static readonly Vector2 HalfSize = new(4, 6);
 
-    private readonly Aabb2D _box = new()
+    private readonly Aabb _box = new()
     {
         Minimum = new Vector2(10, 20),
         Maximum = new Vector2(30, 60)
@@ -16,7 +16,7 @@ public sealed class Aabb2DTests
     [Fact]
     public void ItGoesHalfItsSizeEachWayFromItsCenter()
     {
-        var box = Aabb2D.Create(new Vector2(100, 50), new Vector2(14, 24));
+        var box = Aabb.Create(new Vector2(100, 50), new Vector2(14, 24));
 
         Assert.Equal(new Vector2(86, 26), box.Minimum);
         Assert.Equal(new Vector2(114, 74), box.Maximum);
@@ -34,7 +34,7 @@ public sealed class Aabb2DTests
         float right,
         float top)
     {
-        var other = new Aabb2D
+        var other = new Aabb
         {
             Minimum = new Vector2(left, bottom),
             Maximum = new Vector2(right, top)
@@ -58,7 +58,7 @@ public sealed class Aabb2DTests
         float right,
         float top)
     {
-        var other = new Aabb2D
+        var other = new Aabb
         {
             Minimum = new Vector2(left, bottom),
             Maximum = new Vector2(right, top)

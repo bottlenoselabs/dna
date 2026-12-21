@@ -14,7 +14,7 @@ internal struct CollisionGrid
     public readonly int CellCount => ColumnCount * RowCount;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public readonly CollisionCells GetCells(in Aabb2D box)
+    public readonly CollisionCells GetCells(in Aabb box)
     {
         var lastOfAll = new Vector2(ColumnCount - 1, RowCount - 1);
         var cellsToMinimum = (box.Minimum - BottomLeft) * CellsPerUnit;

@@ -38,13 +38,13 @@ internal static class Arena
         world.AddSystem(new Crowding(world, pictures.Target), SystemPhase.OnUpdate);
         world.AddSystem(new NpcSpawn(world), SystemPhase.OnUpdate);
         world.AddSystem(new AnimateCharacters(world), SystemPhase.OnUpdate);
-        Collision2D.AddSystems(world);
+        Collision.AddSystems(world);
         world.AddSystem(new BulletHits(), SystemPhase.PostUpdate);
         Animation.AddSystems(
             world,
             clips,
             stepSeconds);
-        Transforms2D.AddSystems(world);
+        Transforms.AddSystems(world);
         AddTargets(world, pictures.Target);
 
         var wallTiles = CreateTileMap(pictures.TileSet, ColumnCount, RowCount);
@@ -62,8 +62,8 @@ internal static class Arena
         var tilesLeftOfArena = (BackdropColumnAndRowCount - ColumnCount) / 2;
         var tilesUnderArena = (BackdropColumnAndRowCount - RowCount) / 2;
         var bottomLeftOfBackdrop = -half - (new Vector2(tilesLeftOfArena, tilesUnderArena) * Tiles.Size);
-        _ = world.CreateEntity().Set(Transform2D.Create(-half) with { Depth = Depths.Walls }).Set(wallTiles);
-        _ = world.CreateEntity().Set(Transform2D.Create(bottomLeftOfBackdrop) with { Depth = Depths.Backdrop }).Set(backdrop);
+        _ = world.CreateEntity().Set(Transform.Create(-half) with { Depth = Depths.Walls }).Set(wallTiles);
+        _ = world.CreateEntity().Set(Transform.Create(bottomLeftOfBackdrop) with { Depth = Depths.Backdrop }).Set(backdrop);
     }
 
     public static void Destroy(World world)
@@ -83,7 +83,7 @@ internal static class Arena
     private static void AddBlocks(World world, in TileMap tiles)
     {
         var rowCountBetweenFloorAndCeiling = RowCount - (2 * WallTileCount);
-        Span<Aabb2D> blocks = stackalloc Aabb2D[BlockCount];
+        Span<Aabb> blocks = stackalloc Aabb[BlockCount];
         blocks[0] = AddBlock(tiles, column: 0, row: 0, columnCount: ColumnCount, rowCount: WallTileCount);
         blocks[1] = AddBlock(tiles, column: 0, row: RowCount - WallTileCount, columnCount: ColumnCount, rowCount: WallTileCount);
         blocks[2] = AddBlock(tiles, column: 0, row: WallTileCount, columnCount: WallTileCount, rowCount: rowCountBetweenFloorAndCeiling);
@@ -98,7 +98,7 @@ internal static class Arena
         blocks[11] = AddBlock(tiles, column: 32, row: 27, columnCount: 16, rowCount: 1);
         blocks[12] = AddBlock(tiles, column: 12, row: 2, columnCount: 6, rowCount: 2);
         blocks[13] = AddBlock(tiles, column: 62, row: 2, columnCount: 6, rowCount: 2);
-        Span<Slope2D> slopes = stackalloc Slope2D[SlopeCount];
+        Span<Slope> slopes = stackalloc Slope[SlopeCount];
         slopes[0] = AddSlope(tiles, column: 8, row: 2, columnCount: 4, rowCount: 2, isRisingRight: true);
         slopes[1] = AddSlope(tiles, column: 18, row: 2, columnCount: 2, rowCount: 2, isRisingRight: false);
         slopes[2] = AddSlope(tiles, column: 60, row: 2, columnCount: 2, rowCount: 2, isRisingRight: true);
@@ -127,7 +127,7 @@ internal static class Arena
         }
     }
 
-    private static Aabb2D AddBlock(
+    private static Aabb AddBlock(
         in TileMap tiles,
         int column,
         int row,
@@ -144,14 +144,14 @@ internal static class Arena
 
         var half = new Vector2(Width, Height) / 2;
         var bottomLeft = (new Vector2(column, row) * Tiles.Size) - half;
-        return new Aabb2D
+        return new Aabb
         {
             Minimum = bottomLeft,
             Maximum = bottomLeft + (new Vector2(columnCount, rowCount) * Tiles.Size)
         };
     }
 
-    private static Slope2D AddSlope(
+    private static Slope AddSlope(
         in TileMap tiles,
         int column,
         int row,
@@ -174,12 +174,12 @@ internal static class Arena
 
         var half = new Vector2(Width, Height) / 2;
         var bottomLeft = (new Vector2(column, row) * Tiles.Size) - half;
-        var box = new Aabb2D
+        var box = new Aabb
         {
             Minimum = bottomLeft,
             Maximum = bottomLeft + (new Vector2(columnCount, rowCount) * Tiles.Size)
         };
-        return new Slope2D
+        return new Slope
         {
             Box = box,
             IsRisingRight = isRisingRight

@@ -3,11 +3,11 @@
 
 namespace bottlenoselabs.Dna.Engine2D.Tests;
 
-public sealed class Camera2DTests
+public sealed class CameraTests
 {
     private static readonly Vector2 PictureSize = new(1280, 720);
 
-    private readonly Camera2D _camera = new()
+    private readonly Camera _camera = new()
     {
         Position = new Vector2(1000, 500),
         Size = new Vector2(640, 360)

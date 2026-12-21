@@ -15,7 +15,7 @@ internal readonly struct NpcBehavior : ISystem
 
     public NpcBehavior(World world)
     {
-        _targets = world.Query<Patrol, Controls, Transform2D>().Without<Hidden>();
+        _targets = world.Query<Patrol, Controls, Transform>().Without<Hidden>();
     }
 
     public void Run(World world)
@@ -24,7 +24,7 @@ internal readonly struct NpcBehavior : ISystem
         {
             var patrols = table.GetSpan<Patrol>();
             var controls = table.GetSpan<Controls>();
-            ReadOnlySpan<Transform2D> transforms = table.GetSpan<Transform2D>();
+            ReadOnlySpan<Transform> transforms = table.GetSpan<Transform>();
             for (var row = 0; row < patrols.Length; row++)
             {
                 ref var patrol = ref patrols[row];

@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Engine2D;
 
-public static partial class Collision2D
+public static partial class Collision
 {
     private const float FillAlpha = 0.25f;
     private const float HitSizePerCameraHeight = 0.01f;
@@ -43,7 +43,7 @@ public static partial class Collision2D
         Ui.EndPanel();
     }
 
-    public static void AddOverlay(World world, Camera2D camera)
+    public static void AddOverlay(World world, Camera camera)
     {
         ref readonly var overlay = ref world.Get<CollisionOverlay>();
         if (overlay.IsLevelShown)
@@ -128,9 +128,9 @@ public static partial class Collision2D
 
     private static void AddPaths(World world)
     {
-        foreach (var table in world.Query<CollisionPoint2D>())
+        foreach (var table in world.Query<CollisionPoint>())
         {
-            ReadOnlySpan<CollisionPoint2D> points = table.GetSpan<CollisionPoint2D>();
+            ReadOnlySpan<CollisionPoint> points = table.GetSpan<CollisionPoint>();
             for (var row = 0; row < points.Length; row++)
             {
                 ref readonly var point = ref points[row];
@@ -150,7 +150,7 @@ public static partial class Collision2D
         for (var i = 0; i < hits.Length; i++)
         {
             ref readonly var hit = ref hits[i];
-            var box = CollisionShape.CreateBox(Aabb2D.Create(hit.Position, halfSize));
+            var box = CollisionShape.CreateBox(Aabb.Create(hit.Position, halfSize));
             var cornerCount = GetCorners(box, corners);
             AddPolygon(corners[..cornerCount], HitColor);
             DebugDraw.AddLine(hit.Position, hit.Position + (hit.Normal * normalLength), HitColor);

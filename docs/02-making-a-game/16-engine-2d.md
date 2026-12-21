@@ -25,33 +25,33 @@ Its shaders are cooked with [DNA's own](09-assets.md#raw-and-cooked), into every
 
 ## Transforms
 
-A `Transform2D` says where an entity is: a `Matrix3x2` with its position, angle and scale, and a `Depth`. It's relative to the entity's parent, the target of its [`ChildOf`](12-entities.md#relationships), or to the world when it has none:
+A `Transform` says where an entity is: a `Matrix3x2` with its position, angle and scale, and a `Depth`. It's relative to the entity's parent, the target of its [`ChildOf`](12-entities.md#relationships), or to the world when it has none:
 
 ```csharp
-Transforms2D.AddSystems(world);
+Transforms.AddSystems(world);
 
-var ship = world.CreateEntity().Set(Transform2D.Create(new Vector2(100, 50)));
-var turretOnShip = Transform2D.Create(new Vector2(0, 8), angle, 1) with { Depth = 1 };
+var ship = world.CreateEntity().Set(Transform.Create(new Vector2(100, 50)));
+var turretOnShip = Transform.Create(new Vector2(0, 8), angle, 1) with { Depth = 1 };
 var turret = world.CreateEntity().Set(turretOnShip).Add<ChildOf>(ship);
 
 world.Progress();
 
-var turretInWorld = turret.Get<WorldTransform2D>().Matrix.Translation;
+var turretInWorld = turret.Get<WorldTransform>().Matrix.Translation;
 ```
 
-- **`Transform2D.Create`** makes one from a position, or from a position, an angle and a scale. `Transform2D.Identity` is where the parent is. For anything else, such as a sprite that's mirrored, set `Matrix`.
-- **`Transforms2D.AddSystems`** adds the systems that work out where each entity is in the world. They run in the phase `PreStore`, after the game's own systems have moved things.
-- **`WorldTransform2D`** is where the entity is in the world. The systems give one to each entity with a `Transform2D`, and write it again each time they run, so change the `Transform2D`, not this.
+- **`Transform.Create`** makes one from a position, or from a position, an angle and a scale. `Transform.Identity` is where the parent is. For anything else, such as a sprite that's mirrored, set `Matrix`.
+- **`Transforms.AddSystems`** adds the systems that work out where each entity is in the world. They run in the phase `PreStore`, after the game's own systems have moved things.
+- **`WorldTransform`** is where the entity is in the world. The systems give one to each entity with a `Transform`, and write it again each time they run, so change the `Transform`, not this.
 - **A parent moves its children,** the next time the systems run.
-- **A parent without a `Transform2D`** doesn't move or hide its children: they're placed as if they had no parent. Give it `Transform2D.Identity` to move or hide them with it. A parent with a `WorldTransform2D` and no `Transform2D` is one that the game places itself, and its children follow it.
-- **`Hidden`** is a [tag](12-entities.md#tags) that hides an entity and everything under it, the next time the systems run. `WorldTransform2D.IsHidden` says whether an entity is hidden, by itself or by a parent.
+- **A parent without a `Transform`** doesn't move or hide its children: they're placed as if they had no parent. Give it `Transform.Identity` to move or hide them with it. A parent with a `WorldTransform` and no `Transform` is one that the game places itself, and its children follow it.
+- **`Hidden`** is a [tag](12-entities.md#tags) that hides an entity and everything under it, the next time the systems run. `WorldTransform.IsHidden` says whether an entity is hidden, by itself or by a parent.
 
 ## Depth and layers
 
 `Depth` says what's on top: a sprite or a tile map with a higher depth covers one with a lower depth.
 
 - **A child's depth is added to its parent's.** A turret with a depth of 1 is one above its ship.
-- **A layer is an entity** with a `Transform2D`, whose children are what's on it. Give layers depths that are far apart, such as 0 for the background and 1,000 for the characters. Moving, hiding or destroying the layer does the same to everything on it.
+- **A layer is an entity** with a `Transform`, whose children are what's on it. Give layers depths that are far apart, such as 0 for the background and 1,000 for the characters. Moving, hiding or destroying the layer does the same to everything on it.
 - **Depths go from -8,388,608 to 8,388,607.** A depth past either end is drawn as that end.
 - **Of two sprites with the same depth,** the one whose entity has the higher [`Slot`](12-entities.md#making-and-changing-entities) is on top. Give them different depths where it matters.
 - **A tile map has one depth,** for all its tiles. A sprite with the same depth as a tile map is on top of it. Give tile maps that cover each other different depths.
@@ -69,7 +69,7 @@ var glow = Sprite.Create(sheet) with
     Blend = GpuBlend.Alpha
 };
 
-var player = world.CreateEntity().Set(Transform2D.Create(position)).Set(frame);
+var player = world.CreateEntity().Set(Transform.Create(position)).Set(frame);
 ```
 
 - **`Sprite.Create`** takes a [texture](08-gpu.md#textures) that the game made, here `sheet`. For a part of it, it takes the part's top left corner and its size, in the picture's pixels.
@@ -78,7 +78,7 @@ var player = world.CreateEntity().Set(Transform2D.Create(position)).Set(frame);
 - **`Blend`** is `GpuBlend.None` for a cut-out sprite: a pixel whose alpha is under a half isn't drawn, and the others are drawn whole. With `GpuBlend.Alpha`, each pixel is mixed with what's behind it by its alpha, for glass, smoke and soft edges. Blended sprites cost more.
 - **Sprites with different pictures are drawn together,** so there's no need to put pictures on one sheet to draw fast.
 - **A sprite without a picture,** such as a `default` one, isn't drawn. Don't destroy a texture while a sprite that's drawn still has it.
-- **A sprite is drawn once its entity has a `WorldTransform2D`,** which is after the first `world.Progress()` since it was made.
+- **A sprite is drawn once its entity has a `WorldTransform`,** which is after the first `world.Progress()` since it was made.
 
 ## Tile maps
 
@@ -96,7 +96,7 @@ var options = new TileMapOptions
 var tileMap = TileMap.Create(options).Value;
 tileMap.SetTile(column, row, 9);
 
-var ground = world.CreateEntity().Set(Transform2D.Create(bottomLeft)).Set(tileMap);
+var ground = world.CreateEntity().Set(Transform.Create(bottomLeft)).Set(tileMap);
 
 GpuDevice.WaitIdle();
 tileMap.Destroy();
@@ -108,7 +108,7 @@ tileMap.Destroy();
 - **0 is no tile.** A cell with 0 is empty and shows what's behind the map. A new map's cells are all empty.
 - **`SetTile`** gives a cell its tile. Column 0 is the map's left and row 0 is its bottom. A cell that's outside the map, or a tile that the tile set doesn't have, is a [failed check](07-logging.md#checks).
 - **`TileSize`** is how wide and high a tile is, in the world's units, before its transform's scale. Left out, a tile is as large as its pixels in the tile set.
-- **Its bottom left corner is where its entity is.** Its transform moves, turns and scales it, and `Hidden` hides it. The map is drawn once its entity has a `WorldTransform2D`.
+- **Its bottom left corner is where its entity is.** Its transform moves, turns and scales it, and `Hidden` hides it. The map is drawn once its entity has a `WorldTransform`.
 - **The entity's `TileMap` and the one that `Create` gave are the same map.** `SetTile` on either changes both.
 - **The game destroys it,** when the GPU is done with it, as it does a texture. Don't destroy the tile set's texture while a tile map that's drawn still has it.
 - **Tiles are cut out,** as a sprite with `GpuBlend.None` is.
@@ -133,14 +133,14 @@ var options = new AnimationClipOptions
 var run = clips.Add(options, keys).Value;
 Animation.AddSystems(world, clips, clock.StepSeconds);
 
-var character = world.CreateEntity().Set(Transform2D.Create(position)).Set(AnimationPlaying.Create(run));
+var character = world.CreateEntity().Set(Transform.Create(position)).Set(AnimationPlaying.Create(run));
 var legOfCharacter = new AnimationPart
 {
     Track = LegTrack,
     Joint = new Vector2(2, -7),
     Pivot = new Vector2(0, 7)
 };
-var leg = world.CreateEntity().Set(Transform2D.Identity).Set(legSprite).Set(legOfCharacter).Add<ChildOf>(character);
+var leg = world.CreateEntity().Set(Transform.Identity).Set(legSprite).Set(legOfCharacter).Add<ChildOf>(character);
 
 character.Get<AnimationPlaying>().Speed = 2;
 ```
@@ -152,18 +152,18 @@ character.Get<AnimationPlaying>().Speed = 2;
 - **`AnimationPart`** makes an entity a part of its parent's clip. `Joint` is where it's held, from the middle of its parent, and `Pivot` is where it turns, from its own middle. A track's angle turns it around its pivot, and its offset moves its joint.
 - **`AddedAngle`** turns a part on top of its clip, such as an arm that aims.
 - **A part with no keys in its clip,** or whose parent plays no clip, rests: its pivot is on its joint, unturned.
-- **`Animation.AddSystems`** adds `AnimationPosing`, which runs in the phase `PostUpdate`, after the game's systems have chosen what to play. It writes each part's `Transform2D.Matrix` and keeps its `Depth`.
+- **`Animation.AddSystems`** adds `AnimationPosing`, which runs in the phase `PostUpdate`, after the game's systems have chosen what to play. It writes each part's `Transform.Matrix` and keeps its `Depth`.
 - **`AnimationClips` is the world's singleton,** which `AddSystems` sets. The game destroys it.
 
 ## The camera
 
-A `Camera2D` says which part of the world is drawn. `Position` is the point of the world in the middle of the picture, and `Size` is how many units the picture shows across and up:
+A `Camera` says which part of the world is drawn. `Position` is the point of the world in the middle of the picture, and `Size` is how many units the picture shows across and up:
 
 ```csharp
 var aspect = (float)renderTarget.Width / renderTarget.Height;
-var camera = new Camera2D
+var camera = new Camera
 {
-    Position = player.Get<WorldTransform2D>().Matrix.Translation,
+    Position = player.Get<WorldTransform>().Matrix.Translation,
     Size = new Vector2(720 * aspect, 720)
 };
 ```
@@ -181,10 +181,10 @@ It takes a position in pixels from the picture's top left, as [`MousePosition`](
 
 ## Drawing
 
-A `Renderer2D` draws a world's sprites and tile maps. Make one when the game starts, for the format of what it draws to, and destroy it when the GPU is done with it:
+A `Renderer` draws a world's sprites and tile maps. Make one when the game starts, for the format of what it draws to, and destroy it when the GPU is done with it:
 
 ```csharp
-var renderer = Renderer2D.Create(GpuFormat.Bgra8Srgb).Value;
+var renderer = Renderer.Create(GpuFormat.Bgra8Srgb).Value;
 
 if (frame.TryGetRenderTarget(out var renderTarget))
 {
@@ -203,23 +203,23 @@ GpuDevice.WaitIdle();
 renderer.Destroy();
 ```
 
-- **`Draw`** goes in the game's own render pass, so the game draws what it likes before and after it, such as the [Ui](10-ui.md) on top. It draws every sprite and tile map of the world that has a `WorldTransform2D` and isn't hidden.
-- **A renderer draws once a frame.** A second view of a world, such as a map with its own camera, has its own `Renderer2D`, and a render pass with that renderer's depth target.
+- **`Draw`** goes in the game's own render pass, so the game draws what it likes before and after it, such as the [Ui](10-ui.md) on top. It draws every sprite and tile map of the world that has a `WorldTransform` and isn't hidden.
+- **A renderer draws once a frame.** A second view of a world, such as a map with its own camera, has its own `Renderer`, and a render pass with that renderer's depth target.
 - **The render pass needs a depth target,** which `GetDepthTarget` gives. A [pipeline](08-gpu.md#depth) without `DepthCompare`, such as the Ui's, draws over the sprites.
-- **`Renderer2DOptions.MaximumSpriteCount`** is the most sprites it draws in a frame: 16,384 unless the game says otherwise, and at most 1,000,000. When a world has more, it leaves out the rest and logs a warning once.
-- **It draws 64 tile maps in a frame at most,** `Renderer2D.MaximumTileMapCount`, counting only those that the camera sees a part of. When there are more, it leaves out the rest and logs a warning once.
-- **`Renderer2DOptions.Filter`** is `Nearest`, for pictures made of pixels that stay sharp, or `Linear`, to blend them.
+- **`RendererOptions.MaximumSpriteCount`** is the most sprites it draws in a frame: 16,384 unless the game says otherwise, and at most 1,000,000. When a world has more, it leaves out the rest and logs a warning once.
+- **It draws 64 tile maps in a frame at most,** `Renderer.MaximumTileMapCount`, counting only those that the camera sees a part of. When there are more, it leaves out the rest and logs a warning once.
+- **`RendererOptions.Filter`** is `Nearest`, for pictures made of pixels that stay sharp, or `Linear`, to blend them.
 
 ## Collision
 
 Collision has shapes of its own, apart from what's drawn. A `CollisionLevel` has a level's boxes and slopes that don't move, such as its ground, walls, platforms and hills, and says where something that moves hits them:
 
 ```csharp
-Span<Aabb2D> boxes = stackalloc Aabb2D[2];
-boxes[0] = Aabb2D.Create(groundCenter, groundHalfSize);
-boxes[1] = Aabb2D.Create(platformCenter, platformHalfSize);
-Span<Slope2D> slopes = stackalloc Slope2D[1];
-slopes[0] = new Slope2D { Box = Aabb2D.Create(hillCenter, hillHalfSize), IsRisingRight = true };
+Span<Aabb> boxes = stackalloc Aabb[2];
+boxes[0] = Aabb.Create(groundCenter, groundHalfSize);
+boxes[1] = Aabb.Create(platformCenter, platformHalfSize);
+Span<Slope> slopes = stackalloc Slope[1];
+slopes[0] = new Slope { Box = Aabb.Create(hillCenter, hillHalfSize), IsRisingRight = true };
 var level = CollisionLevel.Create(boxes, slopes, 32).Value;
 
 var displacement = velocity * stepSeconds;
@@ -236,8 +236,8 @@ else
 level.Destroy();
 ```
 
-- **An `Aabb2D`** is a box whose sides go along x and y, from `Minimum`, its bottom left corner, to `Maximum`, its top right. `Aabb2D.Create` makes one from its center and half its size.
-- **A `Slope2D`** is ground that rises across its `Box`, from one bottom corner to the opposite top corner: to the right when `IsRisingRight`, and to the left when not. It's solid under that line. Its box's size sets its steepness.
+- **An `Aabb`** is a box whose sides go along x and y, from `Minimum`, its bottom left corner, to `Maximum`, its top right. `Aabb.Create` makes one from its center and half its size.
+- **A `Slope`** is ground that rises across its `Box`, from one bottom corner to the opposite top corner: to the right when `IsRisingRight`, and to the left when not. It's solid under that line. Its box's size sets its steepness.
 - **`CollisionLevel.Create`** takes the boxes and the slopes, which it copies, and a cell size, in the world's units: about as large as the largest thing that moves among them. It returns an error for a cell size that isn't above zero, for a box whose `Maximum` isn't right of and above its `Minimum`, and for a cell size that's too small for how far apart the shapes are.
 - **`TryHitBox`** takes a box that moves, as its center and half its size, and its displacement: how far it moves in the step. It says whether one of the shapes stops it on the way. Give it `across` too, the direction of the box's bottom side, for a box that's turned, such as a character that lies flush with a slope.
 - **`TryHitSegment`** does the same for a point that moves, such as a bullet.
@@ -246,22 +246,22 @@ level.Destroy();
 - **Touching isn't a hit.** A box that stands on the ground hits it only when its displacement goes down. Along a slope or a turned box's side, a box that's in by no more than rounding counts as touching.
 - **`OverlapsBox`** says whether a box, turned or not, is inside one of the shapes, such as before a character turns.
 - **A box that starts inside one of the shapes isn't stopped by it,** so it can get out. A segment that starts inside one hits where it starts, with a `Normal` of zero.
-- **An `Aabb2D` answers for itself too,** with `Overlaps`, `TryHitSegment` and `TryHitBox`, for the few boxes that move, such as a character's.
+- **An `Aabb` answers for itself too,** with `Overlaps`, `TryHitSegment` and `TryHitBox`, for the few boxes that move, such as a character's.
 - **A `CollisionLevel` isn't a component.** Set it as the world's [singleton](12-entities.md#singletons), where the game's systems and the engine's find it.
 - **Its shapes don't change.** For a level that changes, destroy it and make another.
 - **A [tile map](#tile-maps) is only drawn.** The game adds a box or a slope for each thing that's solid, such as one box for a platform that's many tiles wide.
 - **The game destroys it.** Asking one that isn't alive is a [failed check](07-logging.md#checks).
 
-What moves, such as a character, is an entity with a `CollisionBox2D`. A point that moves, such as a bullet, is an entity with a `CollisionPoint2D`. Each time the world's systems run, `CollisionHits` lists what the points hit:
+What moves, such as a character, is an entity with a `CollisionBox`. A point that moves, such as a bullet, is an entity with a `CollisionPoint`. Each time the world's systems run, `CollisionHits` lists what the points hit:
 
 ```csharp
-Transforms2D.AddSystems(world);
-Collision2D.AddSystems(world);
+Transforms.AddSystems(world);
+Collision.AddSystems(world);
 world.Set(level);
 
-var box = new CollisionBox2D { Box = Aabb2D.Create(Vector2.Zero, halfSize) };
-var character = world.CreateEntity().Set(Transform2D.Create(position)).Set(box);
-var bullet = world.CreateEntity().Set(Transform2D.Create(muzzle)).Set(default(CollisionPoint2D));
+var box = new CollisionBox { Box = Aabb.Create(Vector2.Zero, halfSize) };
+var character = world.CreateEntity().Set(Transform.Create(position)).Set(box);
+var bullet = world.CreateEntity().Set(Transform.Create(muzzle)).Set(default(CollisionPoint));
 
 world.Progress();
 
@@ -274,11 +274,11 @@ foreach (ref readonly var hit in world.Get<CollisionHits>().AsSpan())
 }
 ```
 
-- **A `CollisionBox2D`** has a `Box`, an `Aabb2D` relative to its entity: `Aabb2D.Create(Vector2.Zero, halfSize)` is a box around it. The entity's transform moves, scales and mirrors the box. An entity that's [`Hidden`](#transforms) has none.
+- **A `CollisionBox`** has a `Box`, an `Aabb` relative to its entity: `Aabb.Create(Vector2.Zero, halfSize)` is a box around it. The entity's transform moves, scales and mirrors the box. An entity that's [`Hidden`](#transforms) has none.
 - **A box turns with its entity.** An entity that's skewed, by a turned parent and a child that's scaled more one way than the other, has the box around its box.
-- **A `CollisionPoint2D`** makes its entity a point that's tested along its path: from where it was in the world when the systems last ran, to where it is now. The first time, it's tested where it is, so a bullet that's made and moved in the same step isn't tested on the way.
-- **A point that's `Hidden` isn't tested,** and its path starts again where it shows. To move a point without testing the way, set its `CollisionPoint2D` again.
-- **`Collision2D.AddSystems`** adds two systems: `CollisionDetectionBroadphase` gathers the entities' boxes, and `CollisionDetectionNarrowphase` tests each point's path against them. They run in the phase `OnValidate`, after the game's systems in `OnUpdate` have moved things. It adds the singletons `CollisionEntities`, `CollisionHits` and `CollisionOverlay` too, and the world frees them all.
+- **A `CollisionPoint`** makes its entity a point that's tested along its path: from where it was in the world when the systems last ran, to where it is now. The first time, it's tested where it is, so a bullet that's made and moved in the same step isn't tested on the way.
+- **A point that's `Hidden` isn't tested,** and its path starts again where it shows. To move a point without testing the way, set its `CollisionPoint` again.
+- **`Collision.AddSystems`** adds two systems: `CollisionDetectionBroadphase` gathers the entities' boxes, and `CollisionDetectionNarrowphase` tests each point's path against them. They run in the phase `OnValidate`, after the game's systems in `OnUpdate` have moved things. It adds the singletons `CollisionEntities`, `CollisionHits` and `CollisionOverlay` too, and the world frees them all.
 - **It places the entities in the world first,** in `OnValidate` too. So in a world with collision, `WorldTransformUpdating` runs twice in a step: before the points are tested, and in `PreStore` for what's drawn.
 - **The level is the world's `CollisionLevel`,** which the game sets with `world.Set`, and destroys. A world without one has no level.
 - **`CollisionHits`** has the hits of the last run only. `CollisionHit.Point` is the entity whose point it is. `Entity` is the entity whose box was hit, and none for one of the level's boxes.
@@ -294,7 +294,7 @@ The engine has a Collision section for the [in-game editor](13-in-game-editor.md
 ```csharp
 if (editor.BeginWindow(ref clock, options))
 {
-    Collision2D.ShowEditorSection(world);
+    Collision.ShowEditorSection(world);
     editor.EndWindow();
 }
 
@@ -303,7 +303,7 @@ if (!world.Get<CollisionOverlay>().IsGameHidden)
     renderer.Draw(commands, world, camera);
 }
 
-Collision2D.AddOverlay(world, camera);
+Collision.AddOverlay(world, camera);
 DebugDraw.Draw(commands, camera.GetWorldToClip(), pictureSize);
 Ui.Draw(commands);
 ```

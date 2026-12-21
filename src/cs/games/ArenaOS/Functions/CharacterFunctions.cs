@@ -14,7 +14,7 @@ internal static class CharacterFunctions
 
     public static EntityQuery Query(World world)
     {
-        return world.Query<Character, Transform2D, Velocity>();
+        return world.Query<Character, Transform, Velocity>();
     }
 
     public static Entity Create(
@@ -22,7 +22,7 @@ internal static class CharacterFunctions
         GpuTexture picture,
         Vector2 position)
     {
-        var transform = Transform2D.Create(position) with { Depth = Depths.Characters };
+        var transform = Transform.Create(position) with { Depth = Depths.Characters };
         var character = new Character
         {
             AimDirection = Vector2.UnitX,
@@ -30,7 +30,7 @@ internal static class CharacterFunctions
             StartPosition = position,
             Health = FullHealth
         };
-        var box = new CollisionBox2D { Box = Aabb2D.Create(Vector2.Zero, HalfSize) };
+        var box = new CollisionBox { Box = Aabb.Create(Vector2.Zero, HalfSize) };
         var playing = AnimationPlaying.Create(world.Get<CharacterClips>().Idle);
         var entity = world.CreateEntity()
             .Set(transform)

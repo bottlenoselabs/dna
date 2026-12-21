@@ -21,7 +21,7 @@ internal struct ArenaOSGame : IGame
         var editor = editorResult.Value;
         var uiResult = Ui.Initialize(GpuFormat.Bgra8Srgb);
         var debugDrawResult = DebugDraw.Initialize(GpuFormat.Bgra8Srgb);
-        var rendererResult = Renderer2D.Create(GpuFormat.Bgra8Srgb);
+        var rendererResult = Renderer.Create(GpuFormat.Bgra8Srgb);
         if (uiResult.IsError || debugDrawResult.IsError || rendererResult.IsError)
         {
             var error = uiResult.IsError ? uiResult.Error : debugDrawResult.IsError ? debugDrawResult.Error : rendererResult.Error;
@@ -43,7 +43,7 @@ internal struct ArenaOSGame : IGame
         var characters = CharacterFunctions.Query(world);
         var playerInput = default(PlayerInput);
         var pictureSize = Vector2.One;
-        var camera = new Camera2D { Size = new Vector2(Arena.Height) };
+        var camera = new Camera { Size = new Vector2(Arena.Height) };
 
         while (Game.BeginFrame(out var frame))
         {
@@ -106,7 +106,7 @@ internal struct ArenaOSGame : IGame
                     renderer.Draw(commands, world, camera);
                 }
 
-                Collision2D.AddOverlay(world, camera);
+                Collision.AddOverlay(world, camera);
                 DebugDraw.Draw(
                     commands,
                     camera.GetWorldToClip(),
@@ -135,7 +135,7 @@ internal struct ArenaOSGame : IGame
         frame.AddToStateHash(clock.StepCount);
         foreach (var table in characters)
         {
-            ReadOnlySpan<Transform2D> transforms = table.GetSpan<Transform2D>();
+            ReadOnlySpan<Transform> transforms = table.GetSpan<Transform>();
             ReadOnlySpan<Velocity> velocities = table.GetSpan<Velocity>();
             ReadOnlySpan<Character> charactersOfTable = table.GetSpan<Character>();
             frame.AddToStateHash(transforms);
@@ -148,7 +148,7 @@ internal struct ArenaOSGame : IGame
 
         foreach (var table in bullets)
         {
-            ReadOnlySpan<Transform2D> transforms = table.GetSpan<Transform2D>();
+            ReadOnlySpan<Transform> transforms = table.GetSpan<Transform>();
             frame.AddToStateHash(transforms);
         }
     }
@@ -156,7 +156,7 @@ internal struct ArenaOSGame : IGame
     private static void Destroy(
         ref World world,
         ref Pictures pictures,
-        ref Renderer2D renderer,
+        ref Renderer renderer,
         ref Plugin editor)
     {
         GpuDevice.WaitIdle();

@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Engine2D.Tests;
 
-public sealed partial class Renderer2DTests
+public sealed partial class RendererTests
 {
     private static readonly Vector2 BottomLeftOfThePicture = new(-Size / 2, -Size / 2);
 
@@ -18,7 +18,7 @@ public sealed partial class Renderer2DTests
         InitializeOrSkip(default);
         var tileMap = CreateTileMap(4, 4, 2, CreatePicture(Red));
         tileMap.SetTile(column, row, 1);
-        _ = _world.CreateEntity().Set(Transform2D.Create(BottomLeftOfThePicture)).Set(tileMap);
+        _ = _world.CreateEntity().Set(Transform.Create(BottomLeftOfThePicture)).Set(tileMap);
 
         var pixels = Draw();
 
@@ -48,7 +48,7 @@ public sealed partial class Renderer2DTests
         tileMap.SetTile(1, 0, 2);
         tileMap.SetTile(0, 1, 3);
         tileMap.SetTile(1, 1, 4);
-        _ = _world.CreateEntity().Set(Transform2D.Create(BottomLeftOfThePicture)).Set(tileMap);
+        _ = _world.CreateEntity().Set(Transform.Create(BottomLeftOfThePicture)).Set(tileMap);
 
         var pixels = Draw();
 
@@ -70,7 +70,7 @@ public sealed partial class Renderer2DTests
         InitializeOrSkip(default);
         var tileMap = CreateTileMap(1, 1, Size, CreatePicture(2, 2, [Red, Green, Blue, White]));
         tileMap.SetTile(0, 0, 1);
-        _ = _world.CreateEntity().Set(Transform2D.Create(BottomLeftOfThePicture)).Set(tileMap);
+        _ = _world.CreateEntity().Set(Transform.Create(BottomLeftOfThePicture)).Set(tileMap);
 
         var pixels = Draw();
 
@@ -87,8 +87,8 @@ public sealed partial class Renderer2DTests
         var behind = Sprite.Create(CreatePicture(Blue)) with { Size = new Vector2(Size) };
         var tileMap = CreateTileMap(1, 2, 4, CreatePicture(2, 1, [Red, Nothing]));
         tileMap.SetTile(0, 0, 1);
-        _ = _world.CreateEntity().Set(Transform2D.Create(BottomLeftOfThePicture) with { Depth = 1 }).Set(tileMap);
-        _ = _world.CreateEntity().Set(Transform2D.Identity).Set(behind);
+        _ = _world.CreateEntity().Set(Transform.Create(BottomLeftOfThePicture) with { Depth = 1 }).Set(tileMap);
+        _ = _world.CreateEntity().Set(Transform.Identity).Set(behind);
 
         var pixels = Draw();
 
@@ -115,8 +115,8 @@ public sealed partial class Renderer2DTests
         var tileMap = CreateTileMap(1, 1, Size, CreatePicture(Red));
         tileMap.SetTile(0, 0, 1);
         var sprite = Sprite.Create(CreatePicture(Green)) with { Size = new Vector2(Size) };
-        _ = _world.CreateEntity().Set(Transform2D.Create(BottomLeftOfThePicture) with { Depth = tileMapDepth }).Set(tileMap);
-        _ = _world.CreateEntity().Set(Transform2D.Identity with { Depth = spriteDepth }).Set(sprite);
+        _ = _world.CreateEntity().Set(Transform.Create(BottomLeftOfThePicture) with { Depth = tileMapDepth }).Set(tileMap);
+        _ = _world.CreateEntity().Set(Transform.Identity with { Depth = spriteDepth }).Set(sprite);
 
         Assert.All(Draw(), pixel => Assert.Equal(expected, pixel));
     }
@@ -127,8 +127,8 @@ public sealed partial class Renderer2DTests
         InitializeOrSkip(default);
         var tileMap = CreateTileMap(1, 1, Size, CreatePicture(Red));
         tileMap.SetTile(0, 0, 1);
-        _ = _world.CreateEntity().Set(Transform2D.Create(BottomLeftOfThePicture)).Set(tileMap);
-        _ = _world.CreateEntity().Set(Transform2D.Identity with { Depth = 1 }).Set(CreateGlass(HalfBlue));
+        _ = _world.CreateEntity().Set(Transform.Create(BottomLeftOfThePicture)).Set(tileMap);
+        _ = _world.CreateEntity().Set(Transform.Identity with { Depth = 1 }).Set(CreateGlass(HalfBlue));
 
         Assert.All(Draw(), static pixel => AssertNear(0xFF800080, pixel));
     }
@@ -139,8 +139,8 @@ public sealed partial class Renderer2DTests
         InitializeOrSkip(default);
         var tileMap = CreateTileMap(1, 1, Size, CreatePicture(Red));
         tileMap.SetTile(0, 0, 1);
-        _ = _world.CreateEntity().Set(Transform2D.Create(BottomLeftOfThePicture) with { Depth = 1 }).Set(tileMap);
-        _ = _world.CreateEntity().Set(Transform2D.Identity).Set(CreateGlass(HalfBlue));
+        _ = _world.CreateEntity().Set(Transform.Create(BottomLeftOfThePicture) with { Depth = 1 }).Set(tileMap);
+        _ = _world.CreateEntity().Set(Transform.Identity).Set(CreateGlass(HalfBlue));
 
         Assert.All(Draw(), static pixel => Assert.Equal(Red, pixel));
     }
@@ -148,7 +148,7 @@ public sealed partial class Renderer2DTests
     [Fact]
     public void ATilesNeighborsInTheTileSetDontShowAtItsEdges()
     {
-        InitializeOrSkip(new Renderer2DOptions { Filter = GpuFilter.Linear });
+        InitializeOrSkip(new RendererOptions { Filter = GpuFilter.Linear });
         var tileSet = CreatePicture(3, 1, [Green, Red, Green]);
         var tileMap = CreateTileMap(
             1,
@@ -158,7 +158,7 @@ public sealed partial class Renderer2DTests
             3,
             1);
         tileMap.SetTile(0, 0, 2);
-        _ = _world.CreateEntity().Set(Transform2D.Create(BottomLeftOfThePicture)).Set(tileMap);
+        _ = _world.CreateEntity().Set(Transform.Create(BottomLeftOfThePicture)).Set(tileMap);
 
         Assert.All(Draw(), static pixel => Assert.Equal(Red, pixel));
     }
@@ -171,8 +171,8 @@ public sealed partial class Renderer2DTests
         tileMap.SetTile(700, 300, 1);
         tileMap.SetTile(0, 0, 1);
         tileMap.SetTile(999, 999, 1);
-        _ = _world.CreateEntity().Set(Transform2D.Identity).Set(tileMap);
-        var camera = new Camera2D
+        _ = _world.CreateEntity().Set(Transform.Identity).Set(tileMap);
+        var camera = new Camera
         {
             Position = new Vector2(702, 302),
             Size = new Vector2(Size)
@@ -209,7 +209,7 @@ public sealed partial class Renderer2DTests
             }
         }
 
-        _ = _world.CreateEntity().Set(Transform2D.Create(new Vector2(left, bottom))).Set(tileMap);
+        _ = _world.CreateEntity().Set(Transform.Create(new Vector2(left, bottom))).Set(tileMap);
 
         var pixels = Draw();
 
@@ -239,7 +239,7 @@ public sealed partial class Renderer2DTests
             1);
         tileMap.SetTile(0, 0, 1);
         tileMap.SetTile(1, 0, 2);
-        _ = _world.CreateEntity().Set(Transform2D.Create(new Vector2(0, -4), QuarterTurn, 2)).Set(tileMap);
+        _ = _world.CreateEntity().Set(Transform.Create(new Vector2(0, -4), QuarterTurn, 2)).Set(tileMap);
 
         var pixels = Draw();
 
@@ -267,7 +267,7 @@ public sealed partial class Renderer2DTests
             1);
         tileMap.SetTile(0, 0, 1);
         tileMap.SetTile(1, 0, 2);
-        var mirrored = Transform2D.Create(new Vector2(4, -4));
+        var mirrored = Transform.Create(new Vector2(4, -4));
         mirrored.Matrix.M11 = -1;
         mirrored.Matrix.M22 = 2;
         _ = _world.CreateEntity().Set(mirrored).Set(tileMap);
@@ -281,12 +281,12 @@ public sealed partial class Renderer2DTests
         InitializeOrSkip(default);
         var tileMap = CreateTileMap(1, 1, 4, CreatePicture(Red));
         tileMap.SetTile(0, 0, 1);
-        var layer = _world.CreateEntity().Set(Transform2D.Create(new Vector2(-4, 0)));
+        var layer = _world.CreateEntity().Set(Transform.Create(new Vector2(-4, 0)));
         _ = _world.CreateEntity().Set(CreateTwiceAsHigh(new Vector2(0, -4))).Set(tileMap).Add<ChildOf>(layer);
 
         AssertHalves(Draw(), Red, Black);
 
-        layer.Get<Transform2D>().Matrix.Translation = Vector2.Zero;
+        layer.Get<Transform>().Matrix.Translation = Vector2.Zero;
 
         AssertHalves(Draw(), Black, Red);
 
@@ -332,7 +332,7 @@ public sealed partial class Renderer2DTests
         InitializeOrSkip(default);
         var tileMap = CreateTileMap(1, 1, Size, CreatePicture(Red));
         tileMap.SetTile(0, 0, 1);
-        _ = _world.CreateEntity().Set(Transform2D.Create(BottomLeftOfThePicture)).Set(tileMap);
+        _ = _world.CreateEntity().Set(Transform.Create(BottomLeftOfThePicture)).Set(tileMap);
 
         Assert.All(Draw(), static pixel => Assert.Equal(Red, pixel));
 
@@ -347,7 +347,7 @@ public sealed partial class Renderer2DTests
         InitializeOrSkip(default);
         var red = CreatePicture(Red);
         var green = CreatePicture(Green);
-        for (var i = 0; i < Renderer2D.MaximumTileMapCount; i++)
+        for (var i = 0; i < Renderer.MaximumTileMapCount; i++)
         {
             var tileMap = CreateTileMap(1, 1, 4, red);
             tileMap.SetTile(0, 0, 1);
@@ -361,9 +361,9 @@ public sealed partial class Renderer2DTests
         AssertHalves(Draw(), Red, Black);
     }
 
-    private static Transform2D CreateTwiceAsHigh(Vector2 position)
+    private static Transform CreateTwiceAsHigh(Vector2 position)
     {
-        var transform = Transform2D.Create(position);
+        var transform = Transform.Create(position);
         transform.Matrix.M22 = 2;
         return transform;
     }

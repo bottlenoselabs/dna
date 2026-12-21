@@ -4,11 +4,8 @@
 namespace bottlenoselabs.Dna.Engine2D;
 
 [PublicAPI]
-public struct WorldTransform2D
+public struct Slope
 {
-    public Matrix3x2 Matrix;
-    public int Depth;
-    public bool IsHidden;
-
-    internal uint RunNumber;
+    public Aabb Box;
+    public bool IsRisingRight;
 }

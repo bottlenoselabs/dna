@@ -12,7 +12,7 @@ internal readonly struct Orbiting : ISystem
 
     public Orbiting(World world)
     {
-        _orbits = world.Query<Orbit, Transform2D>();
+        _orbits = world.Query<Orbit, Transform>();
     }
 
     public void Run(World world)
@@ -21,7 +21,7 @@ internal readonly struct Orbiting : ISystem
         foreach (var table in _orbits)
         {
             var orbits = table.GetSpan<Orbit>();
-            var transforms = table.GetSpan<Transform2D>();
+            var transforms = table.GetSpan<Transform>();
             for (var row = 0; row < orbits.Length; row++)
             {
                 ref var orbit = ref orbits[row];

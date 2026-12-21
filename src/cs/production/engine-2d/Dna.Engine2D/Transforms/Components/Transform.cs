@@ -4,25 +4,25 @@
 namespace bottlenoselabs.Dna.Engine2D;
 
 [PublicAPI]
-public struct Transform2D
+public struct Transform
 {
     public Matrix3x2 Matrix;
     public int Depth;
 
-    public static Transform2D Identity => new() { Matrix = Matrix3x2.Identity };
+    public static Transform Identity => new() { Matrix = Matrix3x2.Identity };
 
-    public static Transform2D Create(Vector2 position)
+    public static Transform Create(Vector2 position)
     {
-        return new Transform2D { Matrix = Matrix3x2.CreateTranslation(position) };
+        return new Transform { Matrix = Matrix3x2.CreateTranslation(position) };
     }
 
-    public static Transform2D Create(
+    public static Transform Create(
         Vector2 position,
         float angle,
         float scale)
     {
         var (sin, cos) = Maths.SinCos(angle);
-        return new Transform2D
+        return new Transform
         {
             Matrix = new Matrix3x2(
                 cos * scale,

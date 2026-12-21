@@ -18,7 +18,7 @@ internal struct CollisionWrappedGrid
 
     public readonly int CellCount => CellsPerSide * CellsPerSide;
 
-    public static float GetCellSize(in Aabb2D box)
+    public static float GetCellSize(in Aabb box)
     {
         var size = box.Maximum - box.Minimum;
         var longestSide = Math.Max(size.X, size.Y);
@@ -37,7 +37,7 @@ internal struct CollisionWrappedGrid
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public readonly CollisionCells GetCells(in Aabb2D box)
+    public readonly CollisionCells GetCells(in Aabb box)
     {
         var farthest = new Vector2(FarthestColumnOrRow);
         var cellsToMinimum = box.Minimum * CellsPerUnit;

@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Engine2D;
 [AllowCopy]
 internal struct CollisionShape
 {
-    public Aabb2D Bounds;
+    public Aabb Bounds;
     public Vector2 Normal;
     public Vector2 Across;
     public Vector2 HalfSize;
@@ -14,12 +14,12 @@ internal struct CollisionShape
 
     public readonly Vector2 Center => (Bounds.Minimum + Bounds.Maximum) / 2;
 
-    public static CollisionShape CreateBox(in Aabb2D box)
+    public static CollisionShape CreateBox(in Aabb box)
     {
         return new CollisionShape { Bounds = box };
     }
 
-    public static CollisionShape CreateSlope(in Slope2D slope)
+    public static CollisionShape CreateSlope(in Slope slope)
     {
         var size = slope.Box.Maximum - slope.Box.Minimum;
         var normal = slope.IsRisingRight ? new Vector2(-size.Y, size.X) : new Vector2(size.Y, size.X);
@@ -40,7 +40,7 @@ internal struct CollisionShape
         var reach = (Vector2.Abs(across) * halfSize.X) + (Vector2.Abs(up) * halfSize.Y);
         return new CollisionShape
         {
-            Bounds = Aabb2D.Create(center, reach),
+            Bounds = Aabb.Create(center, reach),
             Across = across,
             HalfSize = halfSize,
             Kind = CollisionShapeKind.TurnedBox

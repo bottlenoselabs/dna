@@ -20,14 +20,14 @@ public struct CollisionLevel
 
     internal readonly ReadOnlySpan<CollisionShape> Shapes => _shapes.AsSpan<CollisionShape>()[.._shapeCount];
 
-    public static Result<CollisionLevel> Create(ReadOnlySpan<Aabb2D> boxes, float cellSize)
+    public static Result<CollisionLevel> Create(ReadOnlySpan<Aabb> boxes, float cellSize)
     {
         return Create(boxes, default, cellSize);
     }
 
     public static Result<CollisionLevel> Create(
-        ReadOnlySpan<Aabb2D> boxes,
-        ReadOnlySpan<Slope2D> slopes,
+        ReadOnlySpan<Aabb> boxes,
+        ReadOnlySpan<Slope> slopes,
         float cellSize)
     {
         if (!(cellSize > 0) || float.IsInfinity(cellSize))
@@ -138,7 +138,7 @@ public struct CollisionLevel
         this = default;
     }
 
-    private static bool HasSize(in Aabb2D box)
+    private static bool HasSize(in Aabb box)
     {
         var size = box.Maximum - box.Minimum;
         return size.X > 0 && size.Y > 0;

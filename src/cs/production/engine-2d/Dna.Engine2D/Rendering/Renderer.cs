@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Engine2D;
 
 [PublicAPI]
-public partial struct Renderer2D
+public partial struct Renderer
 {
     public const int DefaultMaximumSpriteCount = 16_384;
 
@@ -34,17 +34,17 @@ public partial struct Renderer2D
 
     public readonly int MaximumSpriteCount => _maximumSpriteCount;
 
-    public static Result<Renderer2D> Create(GpuFormat colorFormat)
+    public static Result<Renderer> Create(GpuFormat colorFormat)
     {
         return Create(colorFormat, default);
     }
 
-    public static Result<Renderer2D> Create(GpuFormat colorFormat, in Renderer2DOptions options)
+    public static Result<Renderer> Create(GpuFormat colorFormat, in RendererOptions options)
     {
         var maximumSpriteCount = options.MaximumSpriteCount == 0 ? DefaultMaximumSpriteCount : options.MaximumSpriteCount;
         if (maximumSpriteCount is < 1 or > LargestMaximumSpriteCount)
         {
-            return Error.Create(ErrorCode.OutOfRange, "A Renderer2D can draw from 1 to {0} sprites in a frame, and {1} were asked for."u8, LargestMaximumSpriteCount, maximumSpriteCount);
+            return Error.Create(ErrorCode.OutOfRange, "A Renderer can draw from 1 to {0} sprites in a frame, and {1} were asked for."u8, LargestMaximumSpriteCount, maximumSpriteCount);
         }
 
         var sampler = GpuDevice.CreateSampler(new GpuSamplerOptions { Filter = options.Filter });
@@ -112,7 +112,7 @@ public partial struct Renderer2D
             return tileMapPipeline.Error;
         }
 
-        return new Renderer2D
+        return new Renderer
         {
             _heap = heap.Value,
             _cutOutPipeline = cutOutPipeline.Value,
@@ -163,11 +163,11 @@ public partial struct Renderer2D
     public void Draw(
         GpuCommands commands,
         World world,
-        Camera2D camera)
+        Camera camera)
     {
         if (camera.Size.X <= 0 || camera.Size.Y <= 0)
         {
-            Checks.Fail("A Camera2D needs a Size above zero to draw with: how much of the world it shows."u8);
+            Checks.Fail("A Camera needs a Size above zero to draw with: how much of the world it shows."u8);
             return;
         }
 
@@ -232,7 +232,7 @@ public partial struct Renderer2D
     }
 
     private static void WriteSprite(
-        in WorldTransform2D worldTransform,
+        in WorldTransform worldTransform,
         in Sprite sprite,
         ref SpriteInstance instance)
     {
@@ -256,9 +256,9 @@ public partial struct Renderer2D
     {
         var spriteCount = 0;
         cutOutCount = 0;
-        foreach (var table in world.Query<WorldTransform2D, Sprite>())
+        foreach (var table in world.Query<WorldTransform, Sprite>())
         {
-            ReadOnlySpan<WorldTransform2D> worldTransforms = table.GetSpan<WorldTransform2D>();
+            ReadOnlySpan<WorldTransform> worldTransforms = table.GetSpan<WorldTransform>();
             ReadOnlySpan<Sprite> sprites = table.GetSpan<Sprite>();
             var entities = table.GetEntities();
             for (var row = 0; row < sprites.Length; row++)
@@ -291,7 +291,7 @@ public partial struct Renderer2D
         long argumentsOffset,
         long spritesOffset,
         long orderOffset,
-        Camera2D camera)
+        Camera camera)
     {
         _heap.Get<SpriteArguments>(argumentsOffset) = new SpriteArguments
         {
@@ -311,6 +311,6 @@ public partial struct Renderer2D
         }
 
         _isFullLogged = true;
-        Log.Warning("A Renderer2D has {0} sprites in a frame, as many as it was made for, so it leaves out the rest: give Renderer2D.Create a larger count."u8, _maximumSpriteCount);
+        Log.Warning("A Renderer has {0} sprites in a frame, as many as it was made for, so it leaves out the rest: give Renderer.Create a larger count."u8, _maximumSpriteCount);
     }
 }

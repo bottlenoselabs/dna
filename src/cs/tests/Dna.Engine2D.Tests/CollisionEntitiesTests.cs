@@ -18,8 +18,8 @@ public sealed class CollisionEntitiesTests : IDisposable
     {
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
         _world = World.Create("Collision"u8);
-        Transforms2D.AddSystems(_world);
-        Collision2D.AddSystems(_world);
+        Transforms.AddSystems(_world);
+        Collision.AddSystems(_world);
     }
 
     public void Dispose()
@@ -124,7 +124,7 @@ public sealed class CollisionEntitiesTests : IDisposable
     {
         var entity = CreateEntity(new Vector2(100, 50), HalfSize);
         _world.Progress();
-        entity.Get<Transform2D>().Matrix.Translation = new Vector2(100, 500);
+        entity.Get<Transform>().Matrix.Translation = new Vector2(100, 500);
 
         ref readonly var entities = ref _world.Get<CollisionEntities>();
         var isHitWhereItWas = entities.TryHitSegment(new Vector2(0, 50), new Vector2(200, 0), out _);
@@ -139,7 +139,7 @@ public sealed class CollisionEntitiesTests : IDisposable
     {
         var entity = CreateEntity(new Vector2(100, 50), HalfSize);
         _world.Progress();
-        entity.Get<Transform2D>().Matrix.Translation = new Vector2(100, 500);
+        entity.Get<Transform>().Matrix.Translation = new Vector2(100, 500);
         _world.Progress();
 
         ref readonly var entities = ref _world.Get<CollisionEntities>();
@@ -155,7 +155,7 @@ public sealed class CollisionEntitiesTests : IDisposable
     [Fact]
     public void AChildsBoxIsWhereTheChildIsInTheWorld()
     {
-        var parent = _world.CreateEntity().Set(Transform2D.Create(new Vector2(1000, 0)));
+        var parent = _world.CreateEntity().Set(Transform.Create(new Vector2(1000, 0)));
         var child = CreateEntity(new Vector2(100, 50), HalfSize).Add<ChildOf>(parent);
         _world.Progress();
 
@@ -170,7 +170,7 @@ public sealed class CollisionEntitiesTests : IDisposable
     [Fact]
     public void AChildsBoxGrowsWithItsParent()
     {
-        var parent = _world.CreateEntity().Set(Transform2D.Create(new Vector2(1000, 0), 0, 2));
+        var parent = _world.CreateEntity().Set(Transform.Create(new Vector2(1000, 0), 0, 2));
         var child = CreateEntity(new Vector2(100, 50), HalfSize).Add<ChildOf>(parent);
         _world.Progress();
 
@@ -185,12 +185,12 @@ public sealed class CollisionEntitiesTests : IDisposable
     [Fact]
     public void ABoxBesideItsEntityIsHitWhereTheBoxIs()
     {
-        var boxInEntity = new Aabb2D
+        var boxInEntity = new Aabb
         {
             Minimum = new Vector2(20, 0),
             Maximum = new Vector2(40, 30)
         };
-        var entity = CreateEntity(Transform2D.Create(new Vector2(100, 50)), boxInEntity);
+        var entity = CreateEntity(Transform.Create(new Vector2(100, 50)), boxInEntity);
         _world.Progress();
 
         ref readonly var entities = ref _world.Get<CollisionEntities>();
@@ -206,8 +206,8 @@ public sealed class CollisionEntitiesTests : IDisposable
     [Fact]
     public void ABoxTurnsAndGrowsWithItsEntity()
     {
-        var turnedAndDoubled = Transform2D.Create(new Vector2(100, 50), QuarterTurn, 2);
-        _ = CreateEntity(turnedAndDoubled, Aabb2D.Create(Vector2.Zero, HalfSize));
+        var turnedAndDoubled = Transform.Create(new Vector2(100, 50), QuarterTurn, 2);
+        _ = CreateEntity(turnedAndDoubled, Aabb.Create(Vector2.Zero, HalfSize));
         _world.Progress();
 
         ref readonly var entities = ref _world.Get<CollisionEntities>();
@@ -223,8 +223,8 @@ public sealed class CollisionEntitiesTests : IDisposable
     [Fact]
     public void AnEntityTurnedPartWayHasItsBoxTurned()
     {
-        var turnedAnEighth = Transform2D.Create(new Vector2(100, 50), QuarterTurn / 2, 1);
-        _ = CreateEntity(turnedAnEighth, Aabb2D.Create(Vector2.Zero, new Vector2(10)));
+        var turnedAnEighth = Transform.Create(new Vector2(100, 50), QuarterTurn / 2, 1);
+        _ = CreateEntity(turnedAnEighth, Aabb.Create(Vector2.Zero, new Vector2(10)));
         _world.Progress();
 
         ref readonly var entities = ref _world.Get<CollisionEntities>();
@@ -246,12 +246,12 @@ public sealed class CollisionEntitiesTests : IDisposable
     [Fact]
     public void AFlippedEntitysBoxIsOnItsOtherSide()
     {
-        var boxInEntity = new Aabb2D
+        var boxInEntity = new Aabb
         {
             Minimum = new Vector2(20, 0),
             Maximum = new Vector2(40, 30)
         };
-        var flipped = new Transform2D { Matrix = Matrix3x2.CreateScale(-1, 1) * Matrix3x2.CreateTranslation(100, 50) };
+        var flipped = new Transform { Matrix = Matrix3x2.CreateScale(-1, 1) * Matrix3x2.CreateTranslation(100, 50) };
         var entity = CreateEntity(flipped, boxInEntity);
         _world.Progress();
 
@@ -268,8 +268,8 @@ public sealed class CollisionEntitiesTests : IDisposable
     [Fact]
     public void AnEntityScaledToNothingHasNoBox()
     {
-        var scaledToNothing = Transform2D.Create(new Vector2(100, 50), 0, 0);
-        _ = CreateEntity(scaledToNothing, Aabb2D.Create(Vector2.Zero, HalfSize));
+        var scaledToNothing = Transform.Create(new Vector2(100, 50), 0, 0);
+        _ = CreateEntity(scaledToNothing, Aabb.Create(Vector2.Zero, HalfSize));
         _world.Progress();
 
         ref readonly var entities = ref _world.Get<CollisionEntities>();
@@ -290,9 +290,9 @@ public sealed class CollisionEntitiesTests : IDisposable
             var scale = Matrix3x2.CreateScale(scaleAcross, scaleUp);
             var rotation = Matrix3x2.CreateRotation(GetSample(-MathF.PI, MathF.PI));
             var translation = Matrix3x2.CreateTranslation(GetSample(-500, 500), GetSample(-500, 500));
-            var transform = new Transform2D { Matrix = scale * rotation * translation };
+            var transform = new Transform { Matrix = scale * rotation * translation };
             var minimum = new Vector2(GetSample(-50, 50), GetSample(-50, 50));
-            var boxInEntity = new Aabb2D
+            var boxInEntity = new Aabb
             {
                 Minimum = minimum,
                 Maximum = minimum + new Vector2(GetSample(1, 50), GetSample(1, 50))
@@ -336,7 +336,7 @@ public sealed class CollisionEntitiesTests : IDisposable
     [Fact]
     public void AnEntityUnderAHiddenParentIsntHit()
     {
-        var parent = _world.CreateEntity().Set(Transform2D.Identity).Add<Hidden>();
+        var parent = _world.CreateEntity().Set(Transform.Identity).Add<Hidden>();
         _ = CreateEntity(new Vector2(100, 50), HalfSize).Add<ChildOf>(parent);
         _world.Progress();
 
@@ -383,7 +383,7 @@ public sealed class CollisionEntitiesTests : IDisposable
     {
         var entity = CreateEntity(new Vector2(100, 50), HalfSize);
         _world.Progress();
-        _ = entity.Remove<CollisionBox2D>();
+        _ = entity.Remove<CollisionBox>();
         _world.Progress();
 
         ref readonly var entities = ref _world.Get<CollisionEntities>();
@@ -534,14 +534,14 @@ public sealed class CollisionEntitiesTests : IDisposable
         float smallestHalfSize,
         float largestHalfSize)
     {
-        var boxes = new Aabb2D[count];
+        var boxes = new Aabb[count];
         var entities = new Entity[count];
         var farthest = worldSize / 2;
         for (var i = 0; i < count; i++)
         {
             var position = new Vector2(GetSample(-farthest, farthest), GetSample(-farthest, farthest));
             var halfSize = new Vector2(GetHalfSizeSample(smallestHalfSize, largestHalfSize), GetHalfSizeSample(smallestHalfSize, largestHalfSize));
-            boxes[i] = Aabb2D.Create(position, halfSize);
+            boxes[i] = Aabb.Create(position, halfSize);
             entities[i] = CreateEntity(position, halfSize);
         }
 
@@ -661,7 +661,7 @@ public sealed class CollisionEntitiesTests : IDisposable
         return hitCount;
     }
 
-    private bool IsHitOnEachSide(in Aabb2D boxInEntity, in Matrix3x2 entityToWorld)
+    private bool IsHitOnEachSide(in Aabb boxInEntity, in Matrix3x2 entityToWorld)
     {
         var centerInEntity = (boxInEntity.Minimum + boxInEntity.Maximum) / 2;
         var halfSizeInEntity = (boxInEntity.Maximum - boxInEntity.Minimum) / 2;
@@ -692,12 +692,12 @@ public sealed class CollisionEntitiesTests : IDisposable
 
     private Entity CreateEntity(Vector2 position, Vector2 halfSize)
     {
-        return CreateEntity(Transform2D.Create(position), Aabb2D.Create(Vector2.Zero, halfSize));
+        return CreateEntity(Transform.Create(position), Aabb.Create(Vector2.Zero, halfSize));
     }
 
-    private Entity CreateEntity(in Transform2D transform, in Aabb2D boxInEntity)
+    private Entity CreateEntity(in Transform transform, in Aabb boxInEntity)
     {
-        var box = new CollisionBox2D { Box = boxInEntity };
+        var box = new CollisionBox { Box = boxInEntity };
         return _world.CreateEntity().Set(transform).Set(box);
     }
 

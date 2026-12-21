@@ -16,7 +16,7 @@ internal struct CollisionDetectionBroadphase : ISystem
 
     public CollisionDetectionBroadphase(World world)
     {
-        _entitiesWithBoxes = world.Query<WorldTransform2D, CollisionBox2D>();
+        _entitiesWithBoxes = world.Query<WorldTransform, CollisionBox>();
     }
 
     public void Run(World world)
@@ -29,8 +29,8 @@ internal struct CollisionDetectionBroadphase : ISystem
         var count = 0;
         foreach (var table in _entitiesWithBoxes)
         {
-            ReadOnlySpan<WorldTransform2D> worldTransforms = table.GetSpan<WorldTransform2D>();
-            ReadOnlySpan<CollisionBox2D> collisionBoxes = table.GetSpan<CollisionBox2D>();
+            ReadOnlySpan<WorldTransform> worldTransforms = table.GetSpan<WorldTransform>();
+            ReadOnlySpan<CollisionBox> collisionBoxes = table.GetSpan<CollisionBox>();
             var entitiesOfTable = table.GetEntities();
             for (var row = 0; row < worldTransforms.Length; row++)
             {
@@ -65,8 +65,8 @@ internal struct CollisionDetectionBroadphase : ISystem
     }
 
     private static CollisionShape GetShapeInWorld(
-        in Aabb2D boxInEntity,
-        in Aabb2D boxInWorld,
+        in Aabb boxInEntity,
+        in Aabb boxInWorld,
         in Matrix3x2 entityToWorld)
     {
         var xAxis = new Vector2(entityToWorld.M11, entityToWorld.M12);
@@ -87,7 +87,7 @@ internal struct CollisionDetectionBroadphase : ISystem
         return CollisionShape.CreateTurnedBox(center, halfSize, xAxis / xLength);
     }
 
-    private static Aabb2D GetBoxInWorld(in Aabb2D boxInEntity, in Matrix3x2 entityToWorld)
+    private static Aabb GetBoxInWorld(in Aabb boxInEntity, in Matrix3x2 entityToWorld)
     {
         var xAxis = new Vector2(entityToWorld.M11, entityToWorld.M12);
         var yAxis = new Vector2(entityToWorld.M21, entityToWorld.M22);
@@ -96,14 +96,14 @@ internal struct CollisionDetectionBroadphase : ISystem
         var entityToBottom = yAxis * boxInEntity.Minimum.Y;
         var entityToTop = yAxis * boxInEntity.Maximum.Y;
         var entity = entityToWorld.Translation;
-        return new Aabb2D
+        return new Aabb
         {
             Minimum = entity + Vector2.Min(entityToLeft, entityToRight) + Vector2.Min(entityToBottom, entityToTop),
             Maximum = entity + Vector2.Max(entityToLeft, entityToRight) + Vector2.Max(entityToBottom, entityToTop)
         };
     }
 
-    private static bool HasSize(in Aabb2D box)
+    private static bool HasSize(in Aabb box)
     {
         var size = box.Maximum - box.Minimum;
         return size.X > 0 && size.Y > 0 && float.IsFinite(size.X) && float.IsFinite(size.Y);

@@ -4,9 +4,11 @@
 namespace bottlenoselabs.Dna.Engine2D;
 
 [PublicAPI]
-public readonly struct Renderer2DOptions
+public struct WorldTransform
 {
-    public int MaximumSpriteCount { get; init; }
+    public Matrix3x2 Matrix;
+    public int Depth;
+    public bool IsHidden;
 
-    public GpuFilter Filter { get; init; }
+    internal uint RunNumber;
 }

@@ -11,7 +11,7 @@ internal readonly struct HitEntitiesMoving : ISystem
     {
         foreach (ref readonly var hit in world.Get<CollisionHits>().AsSpan())
         {
-            hit.Entity.Get<Transform2D>().Matrix.Translation += Displacement;
+            hit.Entity.Get<Transform>().Matrix.Translation += Displacement;
         }
     }
 

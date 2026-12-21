@@ -14,7 +14,7 @@ internal readonly struct WorldTransformUpdating : ISystem
 
     public WorldTransformUpdating(World world)
     {
-        var transforms = world.Query<Transform2D, WorldTransform2D>();
+        var transforms = world.Query<Transform, WorldTransform>();
         var roots = transforms.Without<ChildOf>();
         var children = transforms.With<ChildOf>();
         _roots = roots.Without<Hidden>();
@@ -44,8 +44,8 @@ internal readonly struct WorldTransformUpdating : ISystem
     {
         foreach (var table in roots)
         {
-            ReadOnlySpan<Transform2D> transforms = table.GetSpan<Transform2D>();
-            var worldTransforms = table.GetSpan<WorldTransform2D>();
+            ReadOnlySpan<Transform> transforms = table.GetSpan<Transform>();
+            var worldTransforms = table.GetSpan<WorldTransform>();
             for (var row = 0; row < transforms.Length; row++)
             {
                 PlaceRoot(
@@ -64,8 +64,8 @@ internal readonly struct WorldTransformUpdating : ISystem
     {
         foreach (var table in children)
         {
-            ReadOnlySpan<Transform2D> transforms = table.GetSpan<Transform2D>();
-            var worldTransforms = table.GetSpan<WorldTransform2D>();
+            ReadOnlySpan<Transform> transforms = table.GetSpan<Transform>();
+            var worldTransforms = table.GetSpan<WorldTransform>();
             var parents = table.GetTargets<ChildOf>();
             for (var row = 0; row < transforms.Length; row++)
             {
@@ -86,10 +86,10 @@ internal readonly struct WorldTransformUpdating : ISystem
     }
 
     private static void PlaceRoot(
-        in Transform2D transform,
+        in Transform transform,
         bool isHidden,
         uint runNumber,
-        ref WorldTransform2D worldTransform)
+        ref WorldTransform worldTransform)
     {
         worldTransform.Matrix = transform.Matrix;
         worldTransform.Depth = transform.Depth;
@@ -98,13 +98,13 @@ internal readonly struct WorldTransformUpdating : ISystem
     }
 
     private static void PlaceChild(
-        in Transform2D transform,
+        in Transform transform,
         Entity parent,
         bool isHidden,
         uint runNumber,
-        ref WorldTransform2D worldTransform)
+        ref WorldTransform worldTransform)
     {
-        if (!parent.Has<WorldTransform2D>())
+        if (!parent.Has<WorldTransform>())
         {
             PlaceRoot(
                 transform,
@@ -115,11 +115,11 @@ internal readonly struct WorldTransformUpdating : ISystem
         }
 
         worldTransform.RunNumber = runNumber;
-        ref var parentWorldTransform = ref parent.Get<WorldTransform2D>();
-        if (parentWorldTransform.RunNumber != runNumber && parent.Has<Transform2D>())
+        ref var parentWorldTransform = ref parent.Get<WorldTransform>();
+        if (parentWorldTransform.RunNumber != runNumber && parent.Has<Transform>())
         {
             PlaceChild(
-                parent.Get<Transform2D>(),
+                parent.Get<Transform>(),
                 parent.GetTarget<ChildOf>(),
                 parent.Has<Hidden>(),
                 runNumber,

@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Engine2D;
 
-public partial struct Renderer2D
+public partial struct Renderer
 {
     public const int MaximumTileMapCount = 64;
 
@@ -27,7 +27,7 @@ public partial struct Renderer2D
     private static bool TryGetVisibleCells(
         in Matrix3x2 mapToWorld,
         in TileMap tileMap,
-        Camera2D camera,
+        Camera camera,
         out TileMapCells cells)
     {
         cells = default;
@@ -57,15 +57,15 @@ public partial struct Renderer2D
     private void DrawTileMaps(
         GpuCommands commands,
         World world,
-        Camera2D camera,
+        Camera camera,
         long frame)
     {
         Profiler.Begin("Tile maps"u8, budgetShare: 0.012f);
         var firstArgumentsOffset = TileMapArgumentsOffset + (frame * MaximumTileMapCount * ArgumentsSize);
         var tileMapCount = 0;
-        foreach (var table in world.Query<WorldTransform2D, TileMap>())
+        foreach (var table in world.Query<WorldTransform, TileMap>())
         {
-            ReadOnlySpan<WorldTransform2D> worldTransforms = table.GetSpan<WorldTransform2D>();
+            ReadOnlySpan<WorldTransform> worldTransforms = table.GetSpan<WorldTransform>();
             ReadOnlySpan<TileMap> tileMaps = table.GetSpan<TileMap>();
             for (var row = 0; row < tileMaps.Length; row++)
             {
@@ -114,10 +114,10 @@ public partial struct Renderer2D
 
     private readonly void WriteTileMapArguments(
         long argumentsOffset,
-        in WorldTransform2D worldTransform,
+        in WorldTransform worldTransform,
         in TileMap tileMap,
         in TileMapCells cells,
-        Camera2D camera)
+        Camera camera)
     {
         ref readonly var matrix = ref worldTransform.Matrix;
         _heap.Get<TileMapArguments>(argumentsOffset) = new TileMapArguments
@@ -149,6 +149,6 @@ public partial struct Renderer2D
         }
 
         _isTileMapsFullLogged = true;
-        Log.Warning("A Renderer2D draws {0} tile maps in a frame at most, so it leaves out the rest."u8, MaximumTileMapCount);
+        Log.Warning("A Renderer draws {0} tile maps in a frame at most, so it leaves out the rest."u8, MaximumTileMapCount);
     }
 }

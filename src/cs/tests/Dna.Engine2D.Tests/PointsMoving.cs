@@ -11,14 +11,14 @@ internal readonly struct PointsMoving : ISystem
 
     public PointsMoving(World world)
     {
-        _points = world.Query<Transform2D, CollisionPoint2D>();
+        _points = world.Query<Transform, CollisionPoint>();
     }
 
     public void Run(World world)
     {
         foreach (var table in _points)
         {
-            var transforms = table.GetSpan<Transform2D>();
+            var transforms = table.GetSpan<Transform>();
             for (var row = 0; row < transforms.Length; row++)
             {
                 transforms[row].Matrix.Translation += Displacement;

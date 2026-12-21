@@ -75,7 +75,7 @@ DebugDraw.Draw(commands, camera.GetWorldToClip(), pictureSize);
 Ui.Draw(commands);
 ```
 
-- **Positions are in the world.** `Draw` takes the matrix from the world to the picture, such as a [`Camera2D`](16-engine-2d.md#the-camera)'s, and the picture's size in pixels.
+- **Positions are in the world.** `Draw` takes the matrix from the world to the picture, such as a [`Camera`](16-engine-2d.md#the-camera)'s, and the picture's size in pixels.
 - **A line is as thick however near the camera is,** and lines are drawn over triangles.
 - **Colors are in sRGB,** and a color's alpha is how much of it covers what's under it.
 - **`Draw` draws what was added since the last `Draw`,** then forgets it. So a game adds shapes in the frame that draws them.

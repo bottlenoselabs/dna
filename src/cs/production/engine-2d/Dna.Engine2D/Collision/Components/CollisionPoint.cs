@@ -4,8 +4,9 @@
 namespace bottlenoselabs.Dna.Engine2D;
 
 [PublicAPI]
-public struct Slope2D
+public struct CollisionPoint
 {
-    public Aabb2D Box;
-    public bool IsRisingRight;
+    internal Vector2 Start;
+    internal Vector2 Position;
+    internal bool IsPlaced;
 }

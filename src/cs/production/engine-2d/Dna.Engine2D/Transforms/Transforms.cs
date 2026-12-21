@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Engine2D;
 
 [PublicAPI]
-public static class Transforms2D
+public static class Transforms
 {
     public static void AddSystems(World world)
     {

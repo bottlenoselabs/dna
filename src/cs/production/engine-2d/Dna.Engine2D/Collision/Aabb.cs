@@ -4,21 +4,21 @@
 namespace bottlenoselabs.Dna.Engine2D;
 
 [PublicAPI]
-public struct Aabb2D
+public struct Aabb
 {
     public Vector2 Minimum;
     public Vector2 Maximum;
 
-    public static Aabb2D Create(Vector2 center, Vector2 halfSize)
+    public static Aabb Create(Vector2 center, Vector2 halfSize)
     {
-        return new Aabb2D
+        return new Aabb
         {
             Minimum = center - halfSize,
             Maximum = center + halfSize
         };
     }
 
-    public readonly bool Overlaps(in Aabb2D other)
+    public readonly bool Overlaps(in Aabb other)
     {
         var isApartAcross = Maximum.X <= other.Minimum.X || other.Maximum.X <= Minimum.X;
         var isApartUp = Maximum.Y <= other.Minimum.Y || other.Maximum.Y <= Minimum.Y;

@@ -4,9 +4,9 @@
 namespace bottlenoselabs.Dna.Engine2D;
 
 [PublicAPI]
-public struct CollisionPoint2D
+public readonly struct RendererOptions
 {
-    internal Vector2 Start;
-    internal Vector2 Position;
-    internal bool IsPlaced;
+    public int MaximumSpriteCount { get; init; }
+
+    public GpuFilter Filter { get; init; }
 }

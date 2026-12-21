@@ -92,6 +92,8 @@ How people and AI tools work on DNA.
 
 - **API-11. Types say what they are.** A module's types start with its name, such as `MemoryPool`. A `…Fixed` collection never moves its items. A queue and a deque are different types. Functions over a struct's state are in `…Functions`.
 
+- **API-12. An engine's names don't repeat it.** A type in `Dna.Engine2D` is `Transform`, not `Transform2D`, because its namespace says 2D.
+
 ## Code
 
 - **CODE-1. One type per file.** A large static class is split by part, such as `Ui.Widgets.cs`. DNA Framework has one namespace; elsewhere each folder is one, never named like a type, such as `Checks`.

@@ -14,7 +14,7 @@ internal readonly struct AnimationPosing : ISystem
     public AnimationPosing(World world, float stepSeconds)
     {
         _playing = world.Query<AnimationPlaying>();
-        _parts = world.Query<AnimationPart, Transform2D>().With<ChildOf>();
+        _parts = world.Query<AnimationPart, Transform>().With<ChildOf>();
         _stepSeconds = stepSeconds;
     }
 
@@ -33,7 +33,7 @@ internal readonly struct AnimationPosing : ISystem
         foreach (var table in _parts)
         {
             ReadOnlySpan<AnimationPart> parts = table.GetSpan<AnimationPart>();
-            var transforms = table.GetSpan<Transform2D>();
+            var transforms = table.GetSpan<Transform>();
             var parents = table.GetTargets<ChildOf>();
             for (var row = 0; row < parts.Length; row++)
             {

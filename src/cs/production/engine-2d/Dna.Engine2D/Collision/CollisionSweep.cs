@@ -11,7 +11,7 @@ internal struct CollisionSweep
 
     private const float RoundingSlackPerUnit = 1f / 1_048_576;
 
-    private Aabb2D _bounds;
+    private Aabb _bounds;
     private Vector2 _start;
     private Vector2 _displacement;
     private Vector2 _halfSize;
@@ -23,7 +23,7 @@ internal struct CollisionSweep
     private bool _isCorner;
     private bool _isHitWhereItStartsInside;
 
-    public readonly Aabb2D Bounds => _bounds;
+    public readonly Aabb Bounds => _bounds;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static CollisionSweep CreateForSegment(Vector2 start, Vector2 displacement)
@@ -101,7 +101,7 @@ internal struct CollisionSweep
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static Aabb2D GetBounds(
+    private static Aabb GetBounds(
         Vector2 start,
         Vector2 halfSize,
         Vector2 displacement)
@@ -110,7 +110,7 @@ internal struct CollisionSweep
         var middle = start + halfDisplacement;
         var farthestFromOrigin = Vector2.Abs(start) + Vector2.Abs(displacement) + halfSize;
         var reach = Vector2.Abs(halfDisplacement) + halfSize + (farthestFromOrigin * RoundingSlackPerUnit);
-        return new Aabb2D
+        return new Aabb
         {
             Minimum = middle - reach,
             Maximum = middle + reach
@@ -127,7 +127,7 @@ internal struct CollisionSweep
         return MathF.Max(farthestFromOrigin.X, farthestFromOrigin.Y) * RoundingSlackPerUnit;
     }
 
-    private readonly bool IsApart(in Aabb2D box)
+    private readonly bool IsApart(in Aabb box)
     {
         var isApartAcross = _bounds.Maximum.X < box.Minimum.X || box.Maximum.X < _bounds.Minimum.X;
         var isApartUp = _bounds.Maximum.Y < box.Minimum.Y || box.Maximum.Y < _bounds.Minimum.Y;

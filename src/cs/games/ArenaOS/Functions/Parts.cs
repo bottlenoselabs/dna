@@ -56,7 +56,7 @@ internal static class Parts
         };
         var sprite = Sprite.Create(sheet, new Vector2(part * CellSize, 0), new Vector2(CellSize));
         return world.CreateEntity()
-            .Set(Transform2D.Identity with { Depth = depth })
+            .Set(Transform.Identity with { Depth = depth })
             .Set(sprite)
             .Set(animationPart)
             .Add<ChildOf>(character);

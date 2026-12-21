@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Engine2D;
 
 [PublicAPI]
-public struct Camera2D
+public struct Camera
 {
     public Vector2 Position;
     public Vector2 Size;
@@ -13,7 +13,7 @@ public struct Camera2D
     {
         if (Size.X <= 0 || Size.Y <= 0)
         {
-            Checks.Fail("A Camera2D needs a Size above zero for its matrix: how much of the world it shows."u8);
+            Checks.Fail("A Camera needs a Size above zero for its matrix: how much of the world it shows."u8);
             return Matrix4x4.Identity;
         }
 
@@ -42,7 +42,7 @@ public struct Camera2D
     {
         if (pictureSize.X <= 0 || pictureSize.Y <= 0)
         {
-            Checks.Fail("A Camera2D needs a picture's size above zero to find where one of its pixels is in the world."u8);
+            Checks.Fail("A Camera needs a picture's size above zero to find where one of its pixels is in the world."u8);
             return Position;
         }
 

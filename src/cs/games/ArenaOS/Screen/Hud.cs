@@ -51,7 +51,7 @@ internal static class Hud
             Ui.EndPanel();
         }
 
-        Collision2D.ShowEditorSection(world);
+        Collision.ShowEditorSection(world);
         editor.EndWindow();
     }
 

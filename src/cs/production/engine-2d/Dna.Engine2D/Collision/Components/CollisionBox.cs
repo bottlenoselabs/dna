@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Engine2D;
 
 [PublicAPI]
-public struct CollisionBox2D
+public struct CollisionBox
 {
-    public Aabb2D Box;
+    public Aabb Box;
 }
