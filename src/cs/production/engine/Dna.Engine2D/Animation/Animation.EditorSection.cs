@@ -7,6 +7,7 @@ public static partial class Animation
 {
     private const int EditorFramesPerSecond = 60;
     private const int LargestNameBytes = 64;
+    private const float ClipLabelSpacing = 12;
 
     public static void ShowEditorSection(World world)
     {
@@ -37,17 +38,21 @@ public static partial class Animation
 
     private static void ShowClips(in AnimationClips clips, ref AnimationEditing editing)
     {
-        if (!Ui.BeginListBox("Clips"u8))
+        Span<byte> buffer = stackalloc byte[LargestNameBytes];
+        var chosen = clips.Has(editing.Clip) ? GetClipName(clips, editing.Clip, buffer) : "None"u8;
+        var formOptions = new UiFormOptions { LabelWidth = Ui.MeasureText("Clip"u8).X + ClipLabelSpacing };
+        Ui.BeginForm(formOptions);
+        if (!Ui.BeginDropdown("Clip"u8, chosen))
         {
+            Ui.EndForm();
             return;
         }
 
-        Span<byte> buffer = stackalloc byte[LargestNameBytes];
         for (var number = 1; number <= clips.Count; number++)
         {
             var clip = new AnimationClip(number);
             Ui.PushId(number);
-            if (Ui.ListBoxRow(GetClipName(clips, clip, buffer), clip == editing.Clip))
+            if (Ui.DropdownOption(GetClipName(clips, clip, buffer), clip == editing.Clip))
             {
                 editing = new AnimationEditing { Clip = clip };
             }
@@ -55,7 +60,8 @@ public static partial class Animation
             Ui.PopId();
         }
 
-        Ui.EndListBox();
+        Ui.EndDropdown();
+        Ui.EndForm();
     }
 
     private static void ShowTimeline(
