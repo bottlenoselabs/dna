@@ -124,6 +124,7 @@ internal static class WindowsKeys
             0x53 => Key.Delete,
             0x5B => Key.LeftSuper,
             0x5C => Key.RightSuper,
+            0x5D => Key.Menu,
             _ => Key.None
         };
     }

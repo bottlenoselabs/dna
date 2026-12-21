@@ -33,6 +33,10 @@ public static partial class Ui
                     state.IsPressedSoon = true;
                     CountPress(ref state);
                 }
+                else if (inputEvent.MouseButton == MouseButton.Right)
+                {
+                    state.IsRightPressedSoon = true;
+                }
 
                 return isOverUi;
             case InputEventType.MouseButtonUp:
@@ -76,6 +80,8 @@ public static partial class Ui
         state.IsReleasedSoon = false;
         state.IsPressed = false;
         state.IsReleased = false;
+        state.IsRightPressedSoon = false;
+        state.IsRightPressed = false;
         state.Time = TimeSpan.Zero;
         state.IsFirstOfTwoPressed = false;
         state.IsDoublePressedSoon = false;
@@ -97,6 +103,8 @@ public static partial class Ui
         state.IsReleased = state.IsReleasedSoon;
         state.IsPressedSoon = false;
         state.IsReleasedSoon = false;
+        state.IsRightPressed = state.IsRightPressedSoon;
+        state.IsRightPressedSoon = false;
         state.IsDoublePressed = state.IsDoublePressedSoon;
         state.IsDoublePressedSoon = false;
         state.Wheel = state.WheelSoon;

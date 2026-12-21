@@ -108,5 +108,6 @@ public enum Key
     KeypadDivide,
     KeypadEnter,
     KeypadEqual,
-    NumLock
+    NumLock,
+    Menu
 }

@@ -25,6 +25,8 @@ public static partial class Ui
         state.IsFocusMoved = false;
         state.KeysSoon = default;
         state.Keys = default;
+        state.ContextMenuKeyIdSoon = 0;
+        state.ContextMenuKeyId = 0;
         state.IsLeftShiftDown = false;
         state.IsRightShiftDown = false;
     }
@@ -37,6 +39,8 @@ public static partial class Ui
         state.IsFocusMovedSoon = false;
         state.Keys = state.KeysSoon;
         state.KeysSoon = default;
+        state.ContextMenuKeyId = state.ContextMenuKeyIdSoon;
+        state.ContextMenuKeyIdSoon = 0;
         state.Focusable = default;
         state.IsHighlightedChosen = false;
     }
@@ -106,6 +110,14 @@ public static partial class Ui
                 return true;
             case Key.End:
                 GetKeysOfFocused(ref state).IsEndPressed = true;
+                return true;
+            case Key.F10 when state.IsLeftShiftDown || state.IsRightShiftDown:
+            case Key.Menu:
+                if (!isRepeat)
+                {
+                    state.ContextMenuKeyIdSoon = state.FocusedId;
+                }
+
                 return true;
             default:
                 return false;

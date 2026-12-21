@@ -23,6 +23,8 @@ internal struct UiState
     public bool IsReleasedSoon;
     public bool IsPressed;
     public bool IsReleased;
+    public bool IsRightPressedSoon;
+    public bool IsRightPressed;
     public TimeSpan Time;
     public TimeSpan LastPressTime;
     public Vector2 LastPressPixels;
@@ -39,6 +41,8 @@ internal struct UiState
     public bool IsFocusMovedSoon;
     public bool IsFocusMoved;
     public UiKeys KeysSoon;
+    public uint ContextMenuKeyIdSoon;
+    public uint ContextMenuKeyId;
     public UiKeys Keys;
     public bool IsLeftShiftDown;
     public bool IsRightShiftDown;
@@ -56,6 +60,8 @@ internal struct UiState
     public UiNeighbors MenuTitles;
     public uint MenuToOpenId;
     public bool IsMenuOpen;
+    public bool IsInMenu;
+    public UiRectangle ContextMenuAnchor;
     public HashMapFixed<uint, Vector2, HashKey<uint>> WidgetStates;
     public StringFixed Text;
     public UiTable Table;
