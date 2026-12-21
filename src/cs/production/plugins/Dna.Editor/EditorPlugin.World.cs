@@ -396,7 +396,11 @@ public partial struct EditorPlugin
                 0,
                 0,
                 entity);
-            ShowDisabledItem("Destroy Entity…"u8);
+            if (Ui.MenuItem("Destroy Entity…"u8))
+            {
+                OpenDestroyDialog(entity);
+            }
+
             Ui.EndContextMenu();
         }
     }

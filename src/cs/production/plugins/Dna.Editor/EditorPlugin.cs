@@ -71,6 +71,8 @@ public partial struct EditorPlugin : IPlugin
         _selectedSystem = 0;
         _selectedSingleton = 0;
         _selectedEntity = default;
+        _entityToDestroy = default;
+        _isDestroyDialogOpen = false;
         _isTimeShown = true;
         _isPerformanceShown = true;
         _isEntitiesShown = true;
@@ -121,7 +123,13 @@ public partial struct EditorPlugin : IPlugin
         }
 
         ShowMenuBar(ref clock);
-        if (!_isShown || !Ui.BeginWindow("Editor (F1)"u8, options))
+        if (!_isShown)
+        {
+            return false;
+        }
+
+        ShowDestroyDialog();
+        if (!Ui.BeginWindow("Editor (F1)"u8, options))
         {
             return false;
         }

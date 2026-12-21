@@ -64,6 +64,15 @@ internal struct UiState
     public bool IsMenuCheckable;
     public float MenuLabelsWidth;
     public UiRectangle ContextMenuAnchor;
+    public bool IsModal;
+    public bool IsDialogNew;
+    public bool IsDialogCancelledSoon;
+    public bool IsDialogCancelled;
+    public uint DialogReturnFocusId;
+    public int DialogButtonCount;
+    public float DialogContentWidth;
+    public float DialogButtonsWidth;
+    public float LastDialogButtonsWidth;
     public HashMapFixed<uint, Vector2, HashKey<uint>> WidgetStates;
     public StringFixed Text;
     public UiTable Table;

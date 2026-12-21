@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 public static partial class Ui
 {
     private const int MaximumWindowCount = 32;
-    private const int FixedWindowCount = 2;
+    private const int FixedWindowCount = 3;
     private const float WindowPadding = UiSizes.Space3;
     private const float WindowInnerRadius = UiSizes.RadiusLarge - UiSizes.BorderWidth;
     private const float WindowButtonSize = 20;
@@ -114,6 +114,12 @@ public static partial class Ui
             return;
         }
 
+        if (window.IsDialog)
+        {
+            Checks.Fail("Ui.EndWindow was called without a Ui.BeginWindow that returned true: a dialog ends with Ui.EndDialog."u8);
+            return;
+        }
+
         window.ContentSize = EndLayout();
         if (window.IsFitted)
         {
@@ -135,6 +141,7 @@ public static partial class Ui
         state.WindowUnderMouseId = 0;
         InitializePopups();
         InitializeMenuBar();
+        InitializeDialogs();
     }
 
     private static void ShutdownWindows()
@@ -152,11 +159,13 @@ public static partial class Ui
         state.WindowIndex = -1;
         state.Ids.Clear();
         ClosePopupThatWasntShown();
+        BeginDialogs(ref state);
         var top = -1;
         for (var i = 0; i < state.Windows.Count; i++)
         {
             ref readonly var window = ref state.Windows[i];
-            var isUnderMouse = window.LastFrame == state.FrameCount - 1 && !window.IsHidden && Contains(GetWindowRectangle(window), state.MousePosition);
+            var isReachable = !state.IsModal || GetLayer(window) >= DialogLayer;
+            var isUnderMouse = isReachable && window.LastFrame == state.FrameCount - 1 && !window.IsHidden && Contains(GetWindowRectangle(window), state.MousePosition);
             if (isUnderMouse && (top < 0 || IsOver(window, state.Windows[top])))
             {
                 top = i;
@@ -177,7 +186,12 @@ public static partial class Ui
     {
         if (window.IsPopup)
         {
-            return 2;
+            return DialogLayer + 1;
+        }
+
+        if (window.IsDialog)
+        {
+            return DialogLayer;
         }
 
         return window.IsMenuBar ? 1 : 0;

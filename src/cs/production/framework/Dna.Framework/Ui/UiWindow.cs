@@ -17,6 +17,7 @@ internal struct UiWindow
     public int Order;
     public bool IsPopup;
     public bool IsMenuBar;
+    public bool IsDialog;
     public bool IsCollapsed;
     public bool IsFitted;
     public bool IsHidden;
