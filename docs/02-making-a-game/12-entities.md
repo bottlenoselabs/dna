@@ -69,6 +69,22 @@ entity.Destroy();
 
 `Get` and the spans below point into a table. Use them before making or destroying entities, or adding or removing components, which can move the table.
 
+### Kinds
+
+Each component that `Set` adds moves the entity to another table. An entity made with many components at once is made from a kind instead, which puts it straight in its table:
+
+```csharp
+var cellKind = default(EntityKind)
+    .With<Ground>()
+    .With<Moisture>()
+    .With<Ice>();
+
+var cell = world.CreateEntity(cellKind).Set(ground);
+```
+
+- **A kind is built once,** and its components start at zero in each entity made from it. `Set` then writes in place.
+- **A kind has components only.** A tag or a relationship is added to the entity afterwards.
+
 ## Tags
 
 A tag is a component with no data: an entity has it or doesn't. It sorts entities, such as the grazers that are hungry. A tag is a struct with nothing in it, which an entity is given with `Add`, not `Set`:
