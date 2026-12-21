@@ -22,8 +22,8 @@ struct DebugDrawTriangle
 
 struct DebugDrawArguments
 {
-    DebugDrawLine* lines;
-    DebugDrawTriangle* triangles;
+    GpuSpan<DebugDrawLine> lines;
+    GpuSpan<DebugDrawTriangle> triangles;
     float4 worldToClipRow1;
     float4 worldToClipRow2;
     float4 worldToClipRow3;

@@ -60,7 +60,7 @@ public sealed class OffscreenTriangleTests : IDisposable
             Position = new Vector4(0, 1, 0, 1),
             Color = TriangleColor
         };
-        heap.Get<Triangle>(0) = new Triangle { Vertices = heap.GpuAddressAt(VerticesOffset) };
+        heap.Get<Triangle>(0) = new Triangle { Vertices = heap.GetGpuSpan<TriangleVertex>(VerticesOffset, 3) };
 
         var commands = commandPool.Begin();
         var renderPass = new GpuRenderPass

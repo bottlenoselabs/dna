@@ -206,6 +206,7 @@ public partial struct Renderer
                 argumentsOffset,
                 spritesOffset,
                 orderOffset,
+                cutOutCount,
                 camera);
             commands.BindPipeline(_cutOutPipeline);
             commands.Draw(_heap.GpuAddressAt(argumentsOffset), VerticesPerSprite, cutOutCount);
@@ -225,6 +226,7 @@ public partial struct Renderer
                 blendedArgumentsOffset,
                 spritesOffset,
                 orderOffset + (cutOutCount * sizeof(uint)),
+                blendedCount,
                 camera);
             commands.BindPipeline(_blendedPipeline);
             commands.Draw(_heap.GpuAddressAt(blendedArgumentsOffset), VerticesPerSprite, blendedCount);
@@ -291,12 +293,13 @@ public partial struct Renderer
         long argumentsOffset,
         long spritesOffset,
         long orderOffset,
+        int drawnCount,
         Camera camera)
     {
         _heap.Get<SpriteArguments>(argumentsOffset) = new SpriteArguments
         {
-            Sprites = _heap.GpuAddressAt(spritesOffset),
-            Order = _heap.GpuAddressAt(orderOffset),
+            Sprites = _heap.GetGpuSpan<SpriteInstance>(spritesOffset, _maximumSpriteCount),
+            Order = _heap.GetGpuSpan<uint>(orderOffset, drawnCount),
             CameraPosition = camera.Position,
             WorldToScreen = new Vector2(2) / camera.Size,
             Sampler = _sampler.GpuId

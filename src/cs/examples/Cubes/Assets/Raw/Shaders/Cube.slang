@@ -13,8 +13,8 @@ struct Cube
 
 struct CubeScene
 {
-    Cube* cubes;
-    CubeVertex* vertices;
+    GpuSpan<Cube> cubes;
+    GpuSpan<CubeVertex> vertices;
 };
 
 struct Rasterized

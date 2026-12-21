@@ -68,6 +68,18 @@ public readonly struct GpuHeap
         return State.GpuAddress + (ulong)offset;
     }
 
+    public GpuSpan<T> GetGpuSpan<T>(long offset, int count)
+        where T : unmanaged
+    {
+        ref var state = ref State;
+        if (!CheckInside(state.Size, offset, (long)count * sizeof(T)))
+        {
+            return default;
+        }
+
+        return new GpuSpan<T>(state.GpuAddress + (ulong)offset, count);
+    }
+
     public void Destroy()
     {
         if (GpuDevice.Remove(GpuDevice.Heaps, _id, out var state))

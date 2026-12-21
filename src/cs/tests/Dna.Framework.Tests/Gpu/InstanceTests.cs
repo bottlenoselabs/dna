@@ -171,8 +171,8 @@ public sealed class InstanceTests : IDisposable
         };
         _heap.Get<Instances>(0) = new Instances
         {
-            Corners = _heap.GpuAddressAt(CornersOffset),
-            Items = _heap.GpuAddressAt(InstancesOffset)
+            Corners = _heap.GetGpuSpan<Vector4>(CornersOffset, 6),
+            Items = _heap.GetGpuSpan<Instance>(InstancesOffset, 2)
         };
     }
 

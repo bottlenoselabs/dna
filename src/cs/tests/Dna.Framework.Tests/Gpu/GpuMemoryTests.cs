@@ -54,6 +54,40 @@ public sealed class GpuMemoryTests : IDisposable
         Assert.Contains("which aren't all in it", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void AGpuSpanHasTheAddressAndCountOfWhatIsInAHeap()
+    {
+        const int offset = 256;
+        const int count = 3;
+        var heap = GpuDevice.CreateHeap(HeapSize).Value;
+
+        var span = heap.GetGpuSpan<ulong>(offset, count);
+
+        Assert.Equal(heap.GpuAddressAt(offset), span.Address);
+        Assert.Equal(count, span.Count);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void AGpuSpanOutsideAHeapIsRefused()
+    {
+        var heap = GpuDevice.CreateHeap(HeapSize).Value;
+
+        var span = heap.GetGpuSpan<ulong>(HeapSize - sizeof(ulong), 2);
+
+        Assert.Equal(0UL, span.Address);
+        Assert.Equal(0, span.Count);
+        Assert.Contains("which aren't all in it", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AGpuSpanTakesTheRoomItsShaderStructTakes()
+    {
+        const int sizeInShader = 16;
+
+        Assert.Equal(sizeInShader, Unsafe.SizeOf<GpuSpan<float>>());
+    }
+
     [Theory]
     [InlineData(0, true)]
     [InlineData(HeapSize - sizeof(ulong), true)]

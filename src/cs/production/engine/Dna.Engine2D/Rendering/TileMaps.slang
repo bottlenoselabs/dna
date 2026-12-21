@@ -2,7 +2,7 @@
 
 struct TileMap
 {
-    uint* cells;
+    GpuSpan<uint> cells;
     Texture2D<float4>.Handle tileSet;
     SamplerState.Handle sampling;
     float2 acrossTile;

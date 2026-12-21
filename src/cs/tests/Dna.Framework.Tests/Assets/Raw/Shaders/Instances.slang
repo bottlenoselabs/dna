@@ -8,8 +8,8 @@ struct Instance
 
 struct Instances
 {
-    float4* corners;
-    Instance* instances;
+    GpuSpan<float4> corners;
+    GpuSpan<Instance> instances;
 };
 
 struct Rasterized

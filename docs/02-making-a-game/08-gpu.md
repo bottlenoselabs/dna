@@ -3,7 +3,7 @@
 DNA Graphics & Compute follows the ideas of [NoGraphicsAPI](https://github.com/sebbbi/NoGraphicsAPI) (MIT), in C#, without its code:
 
 - The game allocates GPU heaps (`GpuDevice.CreateHeap`) and partitions them itself. A heap has a CPU address to write through and a GPU address that shaders read through.
-- Each draw and each compute takes one GPU address, of a struct that the game writes: the shader's arguments. Shaders read everything else, such as vertices, through the pointers in it. There are no vertex layouts and no descriptor sets.
+- Each draw and each compute takes one GPU address, of a struct that the game writes: the shader's arguments. Shaders read everything else, such as vertices, through the GPU addresses in it. There are no vertex layouts and no descriptor sets.
 - Synchronization is a timeline (`GpuTimeline`). The GPU signals it with a value when it's done with a submission, and the game waits for that before it reuses a command pool.
 
 ## Initializing
@@ -33,18 +33,18 @@ A shader is a function, and its arguments are one struct with everything that it
 internal struct Cube
 {
     public Matrix4x4 ModelToScreen;
-    public ulong Vertices;
+    public GpuSpan<CubeVertex> Vertices;
 }
 
 heap.Get<Cube>(argumentsOffset) = new Cube
 {
     ModelToScreen = modelToScreen,
-    Vertices = heap.GpuAddressAt(verticesOffset)
+    Vertices = heap.GetGpuSpan<CubeVertex>(verticesOffset, vertexCount)
 };
 commands.Draw(heap.GpuAddressAt(argumentsOffset), vertexCount);
 ```
 
-The shader declares the same struct, where a GPU address is a pointer, and `DNA_ARGUMENTS` names its arguments:
+A `GpuSpan<T>` is items in a heap that a shader can read and write: their GPU address and their `Count`. The shader declares the same struct, and `DNA_ARGUMENTS` names its arguments:
 
 ```slang
 #include "Dna.slang"
@@ -52,7 +52,7 @@ The shader declares the same struct, where a GPU address is a pointer, and `DNA_
 struct Cube
 {
     float4x4 modelToScreen;
-    CubeVertex* vertices;
+    GpuSpan<CubeVertex> vertices;
 };
 
 DNA_ARGUMENTS(Cube, cube);
@@ -66,6 +66,8 @@ Rasterized vertexMain(uint vertexIndex : SV_VertexID)
 - All the shader functions in a file get the same arguments. Put a shader that needs other arguments in a file of its own.
 - Both structs need the same fields in the same order. Nothing checks this, and a difference gives wrong pictures instead of an error.
 - Use `Vector4` and `float4` in the arguments, not `Vector3` and `float3`, which don't take the same room there. What the arguments point to, such as vertices, is laid out as in C#.
+- A shader gets how many items a span has from its `count`. Nothing stops it from reading or writing past the end.
+- To change an item, read it, change it and write it back whole, as `examples/Particles` does.
 - Don't change the arguments while the GPU may still read them. The `Sprite` and `Cubes` examples keep two copies, and write to them in turn.
 
 ## Textures
@@ -220,7 +222,7 @@ commands.DrawIndexed(
     treeCount);
 ```
 
-`Draw` takes one too. The shader runs for every vertex of every instance, and gets the instance's number, from 0, as its `SV_InstanceID`. Its arguments point at an array with what is different about each one:
+`Draw` takes one too. The shader runs for every vertex of every instance, and gets the instance's number, from 0, as its `SV_InstanceID`. Its arguments have a span with what is different about each one:
 
 ```slang
 struct Tree
@@ -230,8 +232,8 @@ struct Tree
 
 struct Forest
 {
-    Tree* trees;
-    TreeVertex* vertices;
+    GpuSpan<Tree> trees;
+    GpuSpan<TreeVertex> vertices;
 };
 
 DNA_ARGUMENTS(Forest, forest);
@@ -271,8 +273,7 @@ Each run gets its own index, from 0:
 ```slang
 struct ParticleCloud
 {
-    Particle* particles;
-    uint particleCount;
+    GpuSpan<Particle> particles;
     float stepSeconds;
 };
 
@@ -283,16 +284,18 @@ DNA_ARGUMENTS(ParticleCloud, cloud);
 void moveParticle(uint3 position : SV_DispatchThreadID)
 {
     uint index = position.x;
-    if (index < cloud.particleCount)
+    if (index < cloud.particles.count)
     {
-        cloud.particles[index].position += cloud.particles[index].velocity * cloud.stepSeconds;
+        Particle particle = cloud.particles[index];
+        particle.position += particle.velocity * cloud.stepSeconds;
+        cloud.particles[index] = particle;
     }
 }
 ```
 
 - **Groups:** the GPU runs a shader in groups, and `GroupWidth` is how many runs are in one. Use 64 if you don't know what to choose. A pipeline without a `GroupWidth` is an error, and so are groups of more than 1,024.
 - **In the shader,** write `numthreads(dnaGroupWidth, dnaGroupHeight, 1)`, so the sizes are only written in C#.
-- **The count is rounded up** to whole groups, so the shader can run more often than you asked for. Put the count in the arguments and check the index, as above. Without the check, the shader writes past the end.
+- **The count is rounded up** to whole groups, so the shader can run more often than you asked for. Check the index against the span's `count`, as above. Without the check, the shader writes past the end.
 - **Pictures:** for a shader that runs once for each pixel, call `Compute` with a width and a height, and set `GroupHeight` too. Groups of 8 by 8 work well. The index's `xy` is the pixel then.
 - **Waiting:** a `Compute` can read what the one before wrote, and a draw can read what it wrote. On the CPU, read the results from the heap after the timeline says that the GPU is done.
 - Call `Compute` outside a render pass.

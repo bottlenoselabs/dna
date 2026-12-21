@@ -59,3 +59,25 @@ export T getDescriptorFromHandle<T>(DescriptorHandle<T> handle)
 }
 
 #endif
+
+struct GpuSpan<T>
+{
+    T* items;
+    uint count;
+    uint unused;
+
+    __subscript(uint index) -> T
+    {
+        [ForceInline]
+        get
+        {
+            return items[index];
+        }
+        [ForceInline]
+        [nonmutating]
+        set
+        {
+            items[index] = newValue;
+        }
+    }
+};

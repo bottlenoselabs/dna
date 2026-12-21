@@ -122,7 +122,7 @@ public partial struct Renderer
         ref readonly var matrix = ref worldTransform.Matrix;
         _heap.Get<TileMapArguments>(argumentsOffset) = new TileMapArguments
         {
-            Cells = tileMap.CellsGpuAddress,
+            Cells = tileMap.CellWords,
             TileSet = tileMap.TileSet,
             Sampler = _sampler.GpuId,
             AcrossTile = new Vector2(matrix.M11, matrix.M12) * tileMap.TileSize.X,

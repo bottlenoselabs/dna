@@ -9,11 +9,10 @@ struct Particle
 
 struct ParticleCloud
 {
-    Particle* particles;
-    uint particleCount;
-    float particleSize;
+    GpuSpan<Particle> particles;
     float2 center;
     float2 screenSize;
+    float particleSize;
     float angle;
     float stepSeconds;
     float stepFraction;
@@ -34,7 +33,7 @@ DNA_ARGUMENTS(ParticleCloud, cloud);
 void moveParticle(uint3 threadPosition : SV_DispatchThreadID)
 {
     uint index = threadPosition.x;
-    if (index >= cloud.particleCount)
+    if (index >= cloud.particles.count)
     {
         return;
     }
@@ -48,7 +47,7 @@ void moveParticle(uint3 threadPosition : SV_DispatchThreadID)
     float2x2 rotation = float2x2(cosine, -sine, sine, cosine);
     float2 target = cloud.center + mul(rotation, particle.offsetFromCenter);
 
-    float fractionOfCloud = float(index) / cloud.particleCount;
+    float fractionOfCloud = float(index) / cloud.particles.count;
     float follow = lerp(fastestFollow, slowestFollow, fractionOfCloud);
     float2 pull = (target - particle.position) * follow * follow;
     float2 drag = particle.velocity * follow * 2;

@@ -2,9 +2,9 @@
 
 struct Numbers
 {
-    uint* values;
+    GpuSpan<uint> values;
+    GpuSpan<float4> vertices;
     WTexture2D<float4>.Handle texture;
-    uint count;
     uint added;
 };
 
@@ -17,7 +17,7 @@ DNA_ARGUMENTS(Numbers, numbers);
 void add(uint3 threadPosition : SV_DispatchThreadID)
 {
     uint index = threadPosition.x;
-    if (index < numbers.count)
+    if (index < numbers.values.count)
     {
         numbers.values[index] = numbers.values[index] * 2 + numbers.added;
     }
@@ -51,9 +51,8 @@ void paint(uint3 threadPosition : SV_DispatchThreadID)
 void makeTriangle(uint3 threadPosition : SV_DispatchThreadID)
 {
     uint index = threadPosition.x;
-    float4* vertices = (float4*)numbers.values;
-    vertices[index * 2] = float4(corners[index], 0, 1);
-    vertices[index * 2 + 1] = float4(1);
+    numbers.vertices[index * 2] = float4(corners[index], 0, 1);
+    numbers.vertices[index * 2 + 1] = float4(1);
 }
 
 [shader("vertex")]

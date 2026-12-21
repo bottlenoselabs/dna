@@ -84,11 +84,10 @@ internal struct ParticlesGame : IGame
 
             heap.Get<ParticleCloud>(argumentsOffset) = new ParticleCloud
             {
-                Particles = heap.GpuAddressAt(ParticlesOffset),
-                ParticleCount = ParticleCount,
-                ParticleSize = ParticleSize,
+                Particles = heap.GetGpuSpan<Particle>(ParticlesOffset, ParticleCount),
                 Center = center,
                 ScreenSize = screenSize,
+                ParticleSize = ParticleSize,
                 Angle = (float)(clock.Time.TotalSeconds % Math.Tau),
                 StepSeconds = clock.StepSeconds,
                 StepFraction = clock.StepFraction

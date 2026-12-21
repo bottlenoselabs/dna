@@ -8,11 +8,10 @@ internal struct ParticleCloud
 {
     private const float AngleBetweenParticles = 2.3999632f;
 
-    public ulong Particles;
-    public uint ParticleCount;
-    public float ParticleSize;
+    public GpuSpan<Particle> Particles;
     public Vector2 Center;
     public Vector2 ScreenSize;
+    public float ParticleSize;
     public float Angle;
     public float StepSeconds;
     public float StepFraction;

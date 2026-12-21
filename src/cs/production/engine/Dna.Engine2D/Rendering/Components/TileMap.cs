@@ -30,7 +30,7 @@ public struct TileMap
 
     public readonly Vector2 TileSize => _tileSize;
 
-    internal readonly ulong CellsGpuAddress => _cells.GpuAddress;
+    internal readonly GpuSpan<uint> CellWords => _cells.GetGpuSpan<uint>(0, (int)(_cells.Size / sizeof(uint)));
 
     internal readonly ulong TileSet => _tileSet;
 

@@ -8,8 +8,8 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 [StructLayout(LayoutKind.Sequential)]
 internal struct Numbers
 {
-    public ulong Values;
+    public GpuSpan<uint> Values;
+    public GpuSpan<Vector4> Vertices;
     public ulong Texture;
-    public uint Count;
     public uint Added;
 }

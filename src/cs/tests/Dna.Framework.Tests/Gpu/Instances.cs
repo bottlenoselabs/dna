@@ -8,6 +8,6 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 [StructLayout(LayoutKind.Sequential)]
 internal struct Instances
 {
-    public ulong Corners;
-    public ulong Items;
+    public GpuSpan<Vector4> Corners;
+    public GpuSpan<Instance> Items;
 }
