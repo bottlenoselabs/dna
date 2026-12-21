@@ -16,9 +16,9 @@ public readonly struct GpuShader
         _pathLength = pathLength;
     }
 
-    public ReadOnlySpan<byte> Bytes => _block.IsEmpty ? default : _block.Bytes[_pathLength..];
+    public ReadOnlySpan<byte> Bytes => _block.IsEmpty ? default : _block.Bytes[..^_pathLength];
 
-    internal ReadOnlySpan<byte> Path => _block.IsEmpty ? default : _block.Bytes[.._pathLength];
+    internal ReadOnlySpan<byte> Path => _block.IsEmpty ? default : _block.Bytes[^_pathLength..];
 
     public static GpuShader ReadFromFile(ReadOnlySpan<byte> path)
     {
@@ -53,8 +53,8 @@ public readonly struct GpuShader
             return default;
         }
 
-        path.CopyTo(block.Bytes);
-        var read = file.Read(block.Bytes[path.Length..], 0);
+        path.CopyTo(block.Bytes[^path.Length..]);
+        var read = file.Read(block.Bytes[..^path.Length], 0);
         file.Close();
         if (read.IsError || read.Value != size.Value)
         {

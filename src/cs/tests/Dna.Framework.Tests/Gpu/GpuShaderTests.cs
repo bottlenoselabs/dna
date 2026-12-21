@@ -30,6 +30,22 @@ public sealed class GpuShaderTests : IDisposable
     }
 
     [Fact]
+    public unsafe void AShadersCodeIsAlignedAsVulkanNeeds()
+    {
+        var shader = GpuShader.ReadFromFile("Shaders/Triangle.shader"u8);
+        nuint address;
+        fixed (byte* code = shader.Bytes)
+        {
+            address = (nuint)code;
+        }
+
+        shader.Destroy();
+
+        Assert.NotEqual(0u, address);
+        Assert.Equal(0u, address % sizeof(uint));
+    }
+
+    [Fact]
     public void AMissingShaderIsLoggedAndHasNoBytes()
     {
         var shader = GpuShader.ReadFromFile("Shaders/Missing.shader"u8);
