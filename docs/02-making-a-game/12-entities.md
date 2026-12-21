@@ -4,7 +4,7 @@ DNA's entity component system (ECS) makes a game out of many things that have da
 
 - **An entity** is one thing in the game, such as an animal. It's only an id, an `Entity`: its data is in its components.
 - **A component** is a piece of data that an entity can have, such as where it is: a struct with fields and no code. An entity can be given components, and have them taken away, while the game runs.
-- **A system** is the code that runs on every entity with a certain set of components. In DNA, a [system](#systems) is a struct that a world runs, with loops over [queries](#queries) or [jobs](#jobs-on-entities) on them.
+- **A system** is the code that runs on every entity with a certain set of components. In DNA, a [system](#systems) is a struct that a world runs, with loops over [queries](#queries), or a parallel system that runs on the rows of one.
 
 Entities with the same set of components are kept together, in a table with a column for each component and a row for each entity. Giving an entity a component or taking one away moves it to another table, so it costs more than changing a component's values.
 
@@ -22,7 +22,7 @@ Worlds don't share entities. Destroying a world destroys its entities with it.
 
 Copying a `World` gives the same world. Using one that was destroyed is a [failed check](07-logging.md#checks).
 
-All worlds share the memory's entities budget, `MemoryOptions.EntitiesBudget`. `Game.Run` initializes the memory and the [jobs](11-jobs.md) that worlds use, and a test that doesn't run a game initializes them itself.
+All worlds share the memory's entities budget, `MemoryOptions.EntitiesBudget`. `Game.Run` initializes the memory and the [workers](11-workers.md) that worlds use. A test that doesn't run a game initializes the memory itself, with `Memory.Initialize`, and can't run parallel systems.
 
 ## Components
 
@@ -98,7 +98,7 @@ var itsHerd = grazer.GetTarget<ChildOf>();
 
 - **`entity.Add<R>(target)`** adds the relationship, or gives it another target if the entity has it already: an entity has one target for each relationship. A target that was destroyed, is of another world, or is the entity itself, is a failed check.
 - **`entity.GetTarget<R>()`** gives the target, or no entity if it hasn't the relationship. `Has<R>()` and `Remove<R>()` work as they do for tags, and so do `With<R>()` and `Without<R>()` in queries.
-- **`table.GetTargets<R>()`** gives the target of each row, in a loop over a query or in a [job](#jobs-on-entities):
+- **`table.GetTargets<R>()`** gives the target of each row, in a loop over a query or in a [parallel system](#systems):
 
 ```csharp
 foreach (var table in grazers.With<ChildOf>())
@@ -153,43 +153,6 @@ ref var climate = ref world.Get<Climate>();
 
 - **`world.Set`, `Get`, `Has` and `Remove`** work on the world's value as an entity's do on its component. Asking for one that wasn't set is a failed check.
 - **What a singleton made is the game's to destroy,** before it destroys the world. The world frees the singleton's value, not the arrays that the value has, such as the air's temperatures of each latitude.
-
-A [job on entities](#jobs-on-entities) reads a singleton with `table.GetSingleton`, which gives a `ref readonly`.
-
-## Jobs on entities
-
-An `IEntityJob` runs on part of a table, the rows from `start` up to `end`. `world.Schedule` splits each table into batches and gives them to the [workers](11-jobs.md):
-
-```csharp
-internal readonly struct GrazingStep : IEntityJob
-{
-    public ArrayFixed<int> FoodOfEach { get; init; }
-
-    public void Execute(
-        in EntityTable table,
-        int start,
-        int end)
-    {
-        ReadOnlySpan<Place> places = table.GetSpan<Place>();
-        var grazers = table.GetSpan<Grazer>();
-        ReadOnlySpan<int> foodOfEach = FoodOfEach.AsSpan();
-        for (var row = start; row < end; row++)
-        {
-            grazers[row].Carbon += foodOfEach[places[row].Cell];
-        }
-    }
-}
-```
-
-```csharp
-var grazingStep = new GrazingStep { FoodOfEach = foodOfEach };
-world.Schedule(grazingStep, grazers, batchSize: 256, after: plantsJob).Wait();
-```
-
-- **The job is a [job](11-jobs.md#what-a-job-holds) like any other,** and each row is written only by its own batch.
-- **`Schedule`** returns a `Job` that's done when every table's batches are.
-- **While it runs,** making or destroying entities, adding or removing components, or setting or removing a singleton, is a failed check: wait for it first.
-- **A job that a [system](#systems) schedules** can change the entities it runs on.
 
 ## Systems
 
@@ -270,23 +233,16 @@ internal readonly struct GrazersStep : IParallelSystem
 world.AddSystem(default(GrazersStep), world.Query<Place, Grazer>().With<ChildOf>(), SystemPhase.OnUpdate);
 ```
 
-- **The world splits each table of the query into batches of rows,** runs them on the [workers](11-jobs.md#workers), and waits for them before the next system. A system's `Run` gets one batch: the rows from `start` up to `end`.
+- **The world splits each table of the query into batches of rows,** runs them on the [workers](11-workers.md), and waits for them before the next system. A system's `Run` gets one batch: the rows from `start` up to `end`.
 - **Each row is written only by its own batch.** It can read any row, the singletons, which it gets with `table.GetSingleton`, and the rows of other tables.
 - **It has no memory of its own between runs,** and no `Destroy`. What it keeps goes in components and singletons.
-- **Its changes to entities follow the rules below,** and the world makes them in the order of the tables and rows, however they were split, so a game does the same on every computer.
+- **Its changes to entities follow the rules below,** but it can't make entities, which is a failed check. The world makes them in the order of the tables and rows, however they were split, so a game does the same on every computer.
 
 While a system runs:
 
 - **Some changes wait until it ends:** destroying an entity, adding or removing a component or a tag, and setting a component that an entity doesn't have yet. The world then makes them in the order they were asked for.
 - **Others are done at once:** making an entity, and setting a component that the entity already has.
 - **An entity that a system makes** and sets components on is in the queries from the next system on.
-
-A [job on entities](#jobs-on-entities) that a system schedules can change entities too:
-
-- **By the same rules:** it can destroy them, add or remove components and tags, and set components.
-- **After the system's own changes:** the world makes the job's in the order of its tables and rows, so a game does the same each time it's played.
-
-A job can't make entities. A system must wait for its jobs before it ends, and a job that no system scheduled can't change entities: both are failed checks.
 
 ## Inspecting
 
