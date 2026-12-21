@@ -106,6 +106,7 @@ internal struct ArenaOSGame : IGame
                     renderTarget,
                     frame.ElapsedTime,
                     world,
+                    player,
                     ref clock);
                 var renderPass = new GpuRenderPass
                 {

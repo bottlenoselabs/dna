@@ -16,6 +16,7 @@ internal static class Hud
         GpuTexture renderTarget,
         TimeSpan elapsedTime,
         World world,
+        Entity player,
         ref GameClock clock)
     {
         var scale = Math.Max(1, (int)MathF.Round((float)renderTarget.Height / FontPixelsPerScreen));
@@ -55,6 +56,14 @@ internal static class Hud
                 "Storm size"u8,
                 ref storm.Count,
                 stormOptions);
+            ref var playerTransform = ref player.Get<Transform>();
+            var playerPosition = playerTransform.Matrix.Translation;
+            if (Ui.VectorField("Player"u8, ref playerPosition))
+            {
+                playerTransform.Matrix.Translation = playerPosition;
+            }
+
+            Ui.Tooltip("Where the player is in the arena"u8);
             Ui.Text("{0} characters"u8, CharacterFunctions.Query(world).Count);
             _ = Ui.Checkbox("Crowd"u8, ref world.Get<Crowd>().IsOn);
             Ui.Tooltip("Fills the arena with 64 characters"u8);
