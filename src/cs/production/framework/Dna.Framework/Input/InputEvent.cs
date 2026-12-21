@@ -18,4 +18,6 @@ public readonly struct InputEvent
     public Vector2 MouseMovement { get; init; }
 
     public Vector2 MouseWheel { get; init; }
+
+    public int Character { get; init; }
 }

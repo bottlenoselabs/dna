@@ -7,7 +7,7 @@ internal static class InputText
 {
     public const int MaximumLineLength = 160;
 
-    private static ReadOnlySpan<byte> TypeNames => "None KeyDown KeyRepeat KeyUp MouseButtonDown MouseButtonUp MouseMove MouseWheel"u8;
+    private static ReadOnlySpan<byte> TypeNames => "None KeyDown KeyRepeat KeyUp MouseButtonDown MouseButtonUp MouseMove MouseWheel Text"u8;
 
     private static ReadOnlySpan<byte> MouseButtonNames => "None Left Right Middle Back Forward"u8;
 
@@ -74,6 +74,10 @@ internal static class InputText
                 length += WriteVector(inputEvent.MouseMovement, destination[length..]);
                 mousePosition = inputEvent.MousePosition;
                 break;
+            case InputEventType.Text:
+                destination[length++] = (byte)' ';
+                length += StringUtf8.Format(destination[length..], "{0}"u8, 1, inputEvent.Character, default, default, default, out _);
+                break;
             default:
                 length += WriteVector(inputEvent.MouseWheel, destination[length..]);
                 break;
@@ -133,6 +137,7 @@ internal static class InputText
             InputEventType.MouseButtonDown or InputEventType.MouseButtonUp => ReadMouseButton(type, ref trimmed, out inputEvent),
             InputEventType.MouseMove => ReadMouseMove(ref trimmed, out inputEvent),
             InputEventType.MouseWheel => ReadMouseWheel(ref trimmed, out inputEvent),
+            InputEventType.Text => ReadText(ref trimmed, out inputEvent),
             _ => false
         };
         if (!isRead)
@@ -232,6 +237,19 @@ internal static class InputText
             MouseWheel = wheel
         };
         return isRead;
+    }
+
+    private static bool ReadText(ref ReadOnlySpan<byte> text, out InputEvent inputEvent)
+    {
+        var word = TakeWord(ref text);
+        var readLength = StringUtf8.ReadInteger(word, out int character);
+        var isRead = !word.IsEmpty && readLength == word.Length;
+        inputEvent = new InputEvent
+        {
+            Type = InputEventType.Text,
+            Character = character
+        };
+        return isRead && Input.IsTypedCharacter(character);
     }
 
     private static bool ReadVector(ref ReadOnlySpan<byte> text, out Vector2 vector)

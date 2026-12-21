@@ -172,6 +172,50 @@ public sealed class InputTests : IDisposable
     }
 
     [Fact]
+    public void TextComesAsOneEventForEachCharacter()
+    {
+        Input.TypeCharacter(0xE9);
+        var pushed = new InputEvent
+        {
+            Type = InputEventType.Text,
+            Character = 0x1F642
+        };
+        Input.PushEvent(pushed);
+        Input.BeginFrame();
+
+        Assert.True(Input.PollEvent(out var typed));
+        Assert.True(Input.PollEvent(out var pushedAgain));
+
+        Assert.Equal(InputEventType.Text, typed.Type);
+        Assert.Equal(0xE9, typed.Character);
+        Assert.Equal(0x1F642, pushedAgain.Character);
+        Assert.False(Input.PollEvent(out _));
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(0x0A)]
+    [InlineData(0x7F)]
+    [InlineData(0x85)]
+    [InlineData(0xD800)]
+    [InlineData(0x110000)]
+    public void PushingTextThatIsntTypedIsAProblem(int character)
+    {
+        var inputEvent = new InputEvent
+        {
+            Type = InputEventType.Text,
+            Character = character
+        };
+
+        Input.PushEvent(inputEvent);
+        Input.BeginFrame();
+
+        Assert.False(Input.PollEvent(out _));
+        Assert.Contains("a Character that's typed", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void PushingAnIncompleteEventIsAProblem()
     {
         Input.PushEvent(default);

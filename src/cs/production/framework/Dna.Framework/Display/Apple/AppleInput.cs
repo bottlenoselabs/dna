@@ -44,6 +44,7 @@ internal static class AppleInput
                 if (isForWindow)
                 {
                     PressKey(inputEvent);
+                    TypeText(inputEvent, window);
                 }
 
                 return !isForWindow || (ObjectiveC.Send(inputEvent, Selectors.ModifierFlags) & CommandFlag) != 0;
@@ -100,6 +101,15 @@ internal static class AppleInput
         else
         {
             Input.SetKey(GetKey(keyEvent), true);
+        }
+    }
+
+    private static void TypeText(nint keyEvent, nint window)
+    {
+        var isCommand = (ObjectiveC.Send(keyEvent, Selectors.ModifierFlags) & CommandFlag) != 0;
+        if (Input.IsTextWanted && !isCommand)
+        {
+            AppleTextView.InterpretKeyEvent(ObjectiveC.Send(window, Selectors.ContentView), keyEvent);
         }
     }
 

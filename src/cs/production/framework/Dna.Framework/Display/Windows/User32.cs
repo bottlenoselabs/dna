@@ -54,6 +54,9 @@ internal static partial class User32
         uint first,
         uint last);
 
+    [LibraryImport(NativeLibraries.User32, EntryPoint = "TranslateMessage")]
+    public static unsafe partial int TranslateMessage(Win32Message* message);
+
     [LibraryImport(NativeLibraries.User32, EntryPoint = "DispatchMessageW")]
     public static unsafe partial nint DispatchMessage(Win32Message* message);
 

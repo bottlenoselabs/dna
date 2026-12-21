@@ -44,6 +44,7 @@ Events come in the order they happened. Each one has the `MousePosition` at that
 | `MouseButtonDown`, `MouseButtonUp` | The player presses or releases a mouse button | `MouseButton` |
 | `MouseMove` | The mouse moves | `MouseMovement` |
 | `MouseWheel` | The wheel turns, or the player scrolls on a trackpad | `MouseWheel` |
+| `Text` | The player types a character, while a [text field](10-ui.md#text-fields) has focus | `Character`, its Unicode code point |
 
 - `Game.BeginFrame` gives the frame the events that came in since the last one.
 - `PollEvent` gives each event once. Events that the game doesn't poll wait for the next frame.
@@ -56,7 +57,7 @@ A `KeyUp` or `MouseButtonUp` is never lost. When the player switches to another 
 A `Key` is a place on the keyboard, named after what's there on a US keyboard.
 
 - **`W`, `A`, `S` and `D` are in the same place on every keyboard,** also on a French one, where they say Z, Q, S and D.
-- **Don't use keys to read text that the player types,** because the letters would be wrong on other keyboards. DNA has nothing for text.
+- **Don't use keys to read text that the player types,** because the letters would be wrong on other keyboards. A [text field](10-ui.md#text-fields) reads it.
 
 | `Key` | On a Mac | On a PC |
 | --- | --- | --- |

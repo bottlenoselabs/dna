@@ -140,6 +140,42 @@ public readonly struct StringFixed : IEquatable<StringFixed>
         return AppendFormat(template, 4, value0, value1, value2, value3);
     }
 
+    public bool Insert(int index, ReadOnlySpan<byte> utf8)
+    {
+        ref var state = ref State;
+        if (index < 0 || index > state.Length)
+        {
+            Checks.Fail("A StringFixed of {0} bytes was asked to insert at byte {1}."u8, state.Length, index);
+            return false;
+        }
+
+        if (utf8.Length > Capacity - state.Length)
+        {
+            Checks.Fail("A StringFixed of {0} bytes is full, so what was inserted into it is left out."u8, Capacity);
+            return false;
+        }
+
+        var bytes = Bytes;
+        bytes[index..state.Length].CopyTo(bytes[(index + utf8.Length)..]);
+        utf8.CopyTo(bytes[index..]);
+        state.Length += utf8.Length;
+        return true;
+    }
+
+    public void Remove(int index, int length)
+    {
+        ref var state = ref State;
+        if (index < 0 || length < 0 || index + length > state.Length)
+        {
+            Checks.Fail("A StringFixed of {0} bytes was asked to remove {1} bytes at byte {2}."u8, state.Length, length, index);
+            return;
+        }
+
+        var bytes = Bytes;
+        bytes[(index + length)..state.Length].CopyTo(bytes[index..]);
+        state.Length -= length;
+    }
+
     public bool Equals(StringFixed other)
     {
         return AsUtf8().SequenceEqual(other.AsUtf8());

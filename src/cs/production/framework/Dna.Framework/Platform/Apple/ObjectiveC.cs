@@ -55,6 +55,17 @@ internal static partial class ObjectiveC
         }
     }
 
+    public static nint Protocol(ReadOnlySpan<byte> name)
+    {
+        fixed (byte* namePointer = name)
+        {
+            unsafe
+            {
+                return GetProtocol(namePointer);
+            }
+        }
+    }
+
     public static void AddMethod(
         nint classPointer,
         nint selector,
@@ -75,6 +86,12 @@ internal static partial class ObjectiveC
 
     [LibraryImport(NativeLibraries.ObjectiveC, EntryPoint = "objc_getClass")]
     private static unsafe partial nint GetClass(byte* name);
+
+    [LibraryImport(NativeLibraries.ObjectiveC, EntryPoint = "objc_getProtocol")]
+    private static unsafe partial nint GetProtocol(byte* name);
+
+    [LibraryImport(NativeLibraries.ObjectiveC, EntryPoint = "class_addProtocol")]
+    public static safe partial byte AddProtocol(nint classPointer, nint protocol);
 
     [LibraryImport(NativeLibraries.ObjectiveC, EntryPoint = "sel_registerName")]
     private static unsafe partial nint RegisterSelector(byte* name);
@@ -133,6 +150,12 @@ internal static partial class ObjectiveC
         nint argument1,
         nint argument2,
         nint argument3);
+
+    [LibraryImport(NativeLibraries.ObjectiveC, EntryPoint = "objc_msgSend")]
+    public static safe partial nint Send(
+        nint receiver,
+        nint selector,
+        CGRect rectangle);
 
     [LibraryImport(NativeLibraries.ObjectiveC, EntryPoint = "objc_msgSend")]
     public static safe partial nint Send(

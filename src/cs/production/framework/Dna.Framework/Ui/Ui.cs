@@ -178,6 +178,7 @@ public static partial class Ui
         state.Quads.Clear();
         state.QuadRuns.Clear();
         state.Clips.Clear();
+        BeginTyping(ref state);
         BeginInput();
         BeginWindows();
         StartQuadRun(-1);

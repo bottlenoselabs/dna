@@ -55,12 +55,13 @@ public partial struct EditorPlugin : IPlugin
 
         _text = StringFixed.Create(Memory.Allocator, TextCapacity);
         _label = StringFixed.Create(Memory.Allocator, LabelCapacity);
+        _entitySearch = StringFixed.Create(Memory.Allocator, SearchCapacity);
         _allocators = Memory.Allocator.Allocate<MemoryAllocatorStatistics>(MaximumAllocatorCount);
         _worlds = Memory.Allocator.Allocate<World>(MaximumWorldCount);
         _firstEntities = Memory.Allocator.Allocate<int>(MaximumWorldCount);
         _frameMilliseconds = Memory.Allocator.Allocate<float>(Profiler.MaximumFrameCount);
         _memoryMegabytes = DequeFixed.Create<float>(Memory.Allocator, Profiler.MaximumFrameCount);
-        if (!_text.IsAlive || !_label.IsAlive || _allocators.IsEmpty || _worlds.IsEmpty || _firstEntities.IsEmpty || _frameMilliseconds.IsEmpty || !_memoryMegabytes.IsAlive)
+        if (!_text.IsAlive || !_label.IsAlive || !_entitySearch.IsAlive || _allocators.IsEmpty || _worlds.IsEmpty || _firstEntities.IsEmpty || _frameMilliseconds.IsEmpty || !_memoryMegabytes.IsAlive)
         {
             Shutdown();
             return new Error(ErrorCode.OutOfMemory, "There's no memory left for the in-game editor."u8);
@@ -89,6 +90,8 @@ public partial struct EditorPlugin : IPlugin
         _text = default;
         _label.Destroy();
         _label = default;
+        _entitySearch.Destroy();
+        _entitySearch = default;
         Memory.Allocator.Free(_allocators);
         _allocators = default;
         Memory.Allocator.Free(_worlds);

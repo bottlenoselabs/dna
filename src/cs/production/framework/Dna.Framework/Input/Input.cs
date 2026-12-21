@@ -10,6 +10,7 @@ public static class Input
     private static InputQueue _queue;
     private static InputState _state;
     private static bool _isReplaying;
+    private static bool _isTextWanted;
 
     public static bool PollEvent(out InputEvent inputEvent)
     {
@@ -49,6 +50,12 @@ public static class Input
                 break;
             case InputEventType.MouseWheel:
                 TurnMouseWheel(inputEvent.MouseWheel);
+                break;
+            case InputEventType.Text when !IsTypedCharacter(inputEvent.Character):
+                Checks.Fail("An input event for text was pushed without a Character that's typed, such as a letter."u8);
+                break;
+            case InputEventType.Text:
+                TypeCharacter(inputEvent.Character);
                 break;
             default:
                 Checks.Fail("An input event was pushed without its Type."u8);
@@ -90,6 +97,12 @@ public static class Input
 
     public static bool IsInitialized => _queue.IsAlive;
 
+    internal static bool IsTextWanted
+    {
+        get => Volatile.Read(ref _isTextWanted);
+        set => Volatile.Write(ref _isTextWanted, value);
+    }
+
     public static Result Initialize()
     {
         if (IsInitialized)
@@ -115,6 +128,7 @@ public static class Input
         _queue.Destroy();
         _state = default;
         _isReplaying = false;
+        _isTextWanted = false;
         _lock.Exit();
     }
 
@@ -181,6 +195,26 @@ public static class Input
         };
         AddEvent(inputEvent);
         _lock.Exit();
+    }
+
+    internal static void TypeCharacter(int character)
+    {
+        _lock.Enter();
+        var inputEvent = new InputEvent
+        {
+            Type = InputEventType.Text,
+            Character = character,
+            MousePosition = _state.MousePosition
+        };
+        AddEvent(inputEvent);
+        _lock.Exit();
+    }
+
+    internal static bool IsTypedCharacter(int character)
+    {
+        var isControl = character is < 0x20 or (>= 0x7F and <= 0x9F);
+        var isSurrogate = character is >= 0xD800 and <= 0xDFFF;
+        return !isControl && !isSurrogate && character <= 0x10FFFF;
     }
 
     internal static void ReleaseMouseButtons()
