@@ -112,7 +112,7 @@ public static partial class Ui
         if (!isOwner)
         {
             WriteNumber(
-                ref state.NumberShown,
+                ref state.ShownText,
                 value,
                 options,
                 isWhole);
@@ -128,7 +128,7 @@ public static partial class Ui
             id,
             field,
             textArea,
-            ref isOwner ? ref state.NumberText : ref state.NumberShown,
+            ref isOwner ? ref state.NumberText : ref state.ShownText,
             default,
             out var isFocused);
         if (isOwner)
@@ -218,7 +218,10 @@ public static partial class Ui
             isWhole);
         if (!isPressed)
         {
-            SelectAllOfNumber(ref state, id);
+            SelectAllText(
+                ref state,
+                id,
+                state.NumberText.AsUtf8().Length);
         }
 
         return true;
@@ -259,14 +262,10 @@ public static partial class Ui
             value,
             options,
             isWhole);
-        SelectAllOfNumber(ref state, id);
-    }
-
-    private static void SelectAllOfNumber(ref UiState state, uint id)
-    {
-        state.SelectionId = id;
-        state.SelectionAnchor = 0;
-        SetWidgetNumbers(id, new Vector2(state.NumberText.AsUtf8().Length, 0));
+        SelectAllText(
+            ref state,
+            id,
+            state.NumberText.AsUtf8().Length);
     }
 
     private static void WriteNumber(

@@ -30,6 +30,10 @@ public partial struct EditorPlugin
         {
             Ui.Text("No worlds"u8);
         }
+        else
+        {
+            ShowGoTo(worlds[..count]);
+        }
 
         for (var i = 0; i < count; i++)
         {
@@ -49,6 +53,94 @@ public partial struct EditorPlugin
 
         ShowSelection(worlds[..count]);
         Ui.EndPanel();
+    }
+
+    private static void ShowGoTo(ReadOnlySpan<World> worlds)
+    {
+        _label.Clear();
+        WriteSelectedName(worlds);
+        if (!Ui.BeginAutocomplete("Go to"u8, _label.AsUtf8()))
+        {
+            return;
+        }
+
+        for (var worldIndex = 0; worldIndex < worlds.Length; worldIndex++)
+        {
+            var world = worlds[worldIndex];
+            if (!world.IsAlive)
+            {
+                continue;
+            }
+
+            Ui.PushId(worldIndex);
+            for (var system = 0; system < world.SystemCount; system++)
+            {
+                if (GoToOption(world, world.GetSystemName(system), system, "system"u8))
+                {
+                    Select(
+                        worldIndex,
+                        system + 1,
+                        0,
+                        default);
+                }
+            }
+
+            for (var component = 0; component < EntityComponents.Count; component++)
+            {
+                if (world.HasSingleton(component) && GoToOption(world, world.GetComponentName(component), component, "singleton"u8))
+                {
+                    Select(
+                        worldIndex,
+                        0,
+                        component + 1,
+                        default);
+                }
+            }
+
+            Ui.PopId();
+        }
+
+        Ui.EndAutocomplete();
+    }
+
+    private static bool GoToOption(
+        World world,
+        ReadOnlySpan<byte> name,
+        int number,
+        ReadOnlySpan<byte> kind)
+    {
+        _label.Clear();
+        AppendName(_label, name, number);
+        _ = _label.Append("##"u8);
+        _ = _label.Append(kind);
+        _text.Clear();
+        _ = _text.AppendFormat("{0} · "u8, world.Name);
+        _ = _text.Append(kind);
+        return Ui.AutocompleteOption(_label.AsUtf8(), _text.AsUtf8());
+    }
+
+    private static void WriteSelectedName(ReadOnlySpan<World> worlds)
+    {
+        if (_selectedWorld >= worlds.Length || !worlds[_selectedWorld].IsAlive)
+        {
+            return;
+        }
+
+        var world = worlds[_selectedWorld];
+        var system = _selectedSystem - 1;
+        var component = _selectedSingleton - 1;
+        if (!_selectedEntity.IsNone)
+        {
+            EntityFields.Write(_label, _selectedEntity);
+        }
+        else if (system >= 0 && system < world.SystemCount)
+        {
+            AppendName(_label, world.GetSystemName(system), system);
+        }
+        else if (component >= 0 && world.HasSingleton(component))
+        {
+            AppendName(_label, world.GetComponentName(component), component);
+        }
     }
 
     private static void ShowWorld(

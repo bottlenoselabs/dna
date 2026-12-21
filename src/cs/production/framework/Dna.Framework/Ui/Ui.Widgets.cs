@@ -8,6 +8,7 @@ public static partial class Ui
     private const int TextCapacity = 256;
     private const int TypedCapacity = 256;
     private const float ItemSpacingX = UiSizes.Space2;
+    private const int ShownTextCapacity = 256;
     private const float ItemSpacingY = UiSizes.Space1;
     private const float LabelSpacing = UiSizes.Space2;
     private const float IndentWidth = UiSizes.Space4;
@@ -361,7 +362,9 @@ public static partial class Ui
         state.IsNumberTextShown = false;
         state.IsTypingCancelled = false;
         state.NumberText = StringFixed.Create(Memory.Allocator, NumberTextCapacity);
-        state.NumberShown = StringFixed.Create(Memory.Allocator, NumberTextCapacity);
+        state.ShownText = StringFixed.Create(Memory.Allocator, ShownTextCapacity);
+        state.AutocompleteId = 0;
+        state.AutocompleteText = StringFixed.Create(Memory.Allocator, ShownTextCapacity);
         state.Table = default;
         state.ListBox = default;
         state.ListBoxSelected = default;
@@ -380,7 +383,8 @@ public static partial class Ui
         state.TypedSoon.Destroy();
         state.Typed.Destroy();
         state.NumberText.Destroy();
-        state.NumberShown.Destroy();
+        state.ShownText.Destroy();
+        state.AutocompleteText.Destroy();
         state.WidgetStates.Destroy();
         Input.IsTextWanted = false;
         state.TableLabels = default;
@@ -389,7 +393,8 @@ public static partial class Ui
         state.TypedSoon = default;
         state.Typed = default;
         state.NumberText = default;
-        state.NumberShown = default;
+        state.ShownText = default;
+        state.AutocompleteText = default;
         state.WidgetStates = default;
     }
 
