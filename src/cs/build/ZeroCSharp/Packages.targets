@@ -1,0 +1,29 @@
+<Project>
+
+  <ItemGroup>
+    <KnownPackage Include="ZeroCSharp.Sdk" ContentHash="zM5OSH6lfb/p1HhVTEWNreSRM+YXorXzvvhzcF9iN//1dVixcVkjL2QYoJQDMSS30nzFKHqw0fp9Bzpf9d7Ggg==" />
+    <KnownPackage Include="ZeroCSharp.Bflat.linux-arm64" ContentHash="SPaUUpd9ZB49bOR1Cw3u0TTOiGIdYiN++XhO9HlxV2zjR4txIAseEPumr/pc2SlkSJApiLaOTDWxm3ZclMRs+A==" />
+    <KnownPackage Include="ZeroCSharp.Bflat.linux-x64" ContentHash="ls38xvLB9W3ASPs9TLd0bNpsnoccw6filuEi9EOE+Ip+3bwzCJkpP6j3N65NMlIi4Fn+XRa13C/Efbv7H+DnRw==" />
+    <KnownPackage Include="ZeroCSharp.Bflat.osx-arm64" ContentHash="zV9ixgA3kcAzlPniNhC9fvJgHri3b/cRtCWb3HqDBYyiMAB2hWec0SiWoB4ggdssn6knTuD1DbFQSt8+OZtBYw==" />
+    <KnownPackage Include="ZeroCSharp.Bflat.win-x64" ContentHash="KBdMLbrlYOKT77UnWJlLS4RMSBZkF+9PMqGu2pVi/OKfkj27y3nFIIK7G6TJXPolwFYY21g5U9wXzvdMe7KpYg==" />
+    <KnownPackage Include="Microsoft.Net.Compilers.Toolset" ContentHash="RvkxbbfCGmTqCxZlSLOS6RzBmubF7ozABi7+PsVv9kx31IFT4r1C4aU+yuu9DpS5QXIreCs83q+KAyEXyOVPmA==" />
+  </ItemGroup>
+
+  <Target Name="_DnaCheckPackages" BeforeTargets="CoreCompile;ZeroNativeCommand">
+    <ItemGroup>
+      <_DnaPackage Include="ZeroCSharp.Sdk" Version="$(ZeroSdkVersion)" />
+      <_DnaPackage Include="@(PackageReference);@(PackageDownload)" />
+      <_DnaPackage>
+        <MetadataPath>$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))$([System.String]::Copy('%(Identity)').ToLowerInvariant())/$([System.String]::Copy('%(Version)').Trim('[]'))/.nupkg.metadata</MetadataPath>
+      </_DnaPackage>
+      <_DnaPackage Condition="Exists('%(MetadataPath)')">
+        <ContentHash>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('%(MetadataPath)')), '(?&lt;="contentHash": ")[^"]+'))</ContentHash>
+      </_DnaPackage>
+    </ItemGroup>
+    <PropertyGroup>
+      <_DnaKnownPackages>@(KnownPackage->'%(Identity) %(ContentHash)')</_DnaKnownPackages>
+    </PropertyGroup>
+    <Error Condition=" '%(_DnaPackage.ContentHash)' == '' OR !$(_DnaKnownPackages.Contains('%(_DnaPackage.Identity) %(_DnaPackage.ContentHash)')) " Text="The package %(_DnaPackage.Identity) %(_DnaPackage.Version) isn't the one that DNA knows: its content hash is '%(_DnaPackage.ContentHash)'. If you changed its version, put the new hash in $(MSBuildThisFileFullPath)" />
+  </Target>
+
+</Project>

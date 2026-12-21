@@ -1,5 +1,7 @@
 <Project>
 
+  <Import Project="$(MSBuildThisFileDirectory)Packages.targets" />
+
   <ItemGroup>
     <Using Include="System" />
     <Using Include="System.Collections.Generic" />
