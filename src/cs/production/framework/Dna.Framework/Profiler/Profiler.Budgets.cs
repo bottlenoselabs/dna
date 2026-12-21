@@ -98,7 +98,6 @@ public static partial class Profiler
                 continue;
             }
 
-            node.RanFrameCount++;
             if (node.BudgetShare <= 0)
             {
                 continue;

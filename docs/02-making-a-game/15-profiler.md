@@ -102,14 +102,14 @@ long timedFrameCount = Profiler.TimedFrameCount;
 - **`Workers`** is the threads that run batches. The first is the game's threads, which run batches while they wait for them. Then come the workers.
 - **`TimedFrameCount`** is how many frames the profiler has timed since it was started, to compare an `OverBudgetFrameCount` with.
 
-A field that ends with `PerFrame` is an average over 30 frames. The others that need a word:
+A block's field that ends with `PerFrame` is an average over the frames it ran in, of the last 30. A job's or a worker's is over all 30. The others that need a word:
 
 | Field | What it is |
 |---|---|
 | `Depth` | How many blocks a block is in: 0 for `Frame` |
-| `SelfSecondsPerFrame` | A block's `SecondsPerFrame`, without the blocks in it |
+| `RanFrameCount` | How many of the last 30 frames a block ran in |
 | `SlowestSeconds` | The longest it took in one frame, of the last 240 |
-| `Share` | How much of the frame it took, in the frames it ran in |
+| `Share` | How much of the frame it took |
 | `BudgetShare` | Its [budget](#budgets), or 0 if it has none |
 | `BudgetSeconds` | Its budget in seconds. For `Frame`, the time that the game declared |
 | `GivenBudgetShare` | The budgets in it, added up |
@@ -119,7 +119,6 @@ A field that ends with `PerFrame` is an average over 30 frames. The others that 
 | `AllocatedBytesPerFrame` | How many bytes it asked for |
 | A job's `CountPerFrame` | How many times its batches finished in a frame, once for each table of entities they ran on |
 
-- **A block that runs once in many frames averages to almost nothing.** `SlowestSeconds` is what it costs the frame it runs in.
 - **A parallel system's batches run at the same time on many threads, and their times are added up.** So its job can take longer than the frame it ran in: 8 milliseconds of batches on 8 threads take about 1 millisecond of the frame.
 
 ## What it costs

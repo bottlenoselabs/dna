@@ -110,19 +110,23 @@ public sealed class ProfilerTests : IDisposable
         Profiler.MarkFrame();
 
         Assert.Equal(0, countBefore);
-        Assert.Equal(["Frame x1", "  Step x0.96666664"], ListBlocks());
+        Assert.Equal(["Frame x1", "  Step x1 in 29"], ListBlocks());
     }
 
     [Fact]
-    public void ABlocksOwnTimeLeavesOutTheBlocksInIt()
+    public void ABlocksNumbersAreAveragesOverTheFramesItRanIn()
     {
         Start();
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
             Profiler.Begin("Step"u8);
-            Profiler.Begin("Air"u8);
-            Spin();
-            Profiler.End();
+            if (frame % 2 == 0)
+            {
+                Profiler.Begin("Day"u8);
+                Spin();
+                Profiler.End();
+            }
+
             Profiler.End();
             Profiler.MarkFrame();
         }
@@ -130,14 +134,13 @@ public sealed class ProfilerTests : IDisposable
         var blocks = Profiler.Blocks;
         var frameBlock = blocks[0];
         var step = blocks[1];
-        var air = blocks[2];
-        Assert.True(air.SecondsPerFrame >= SpinTime.TotalSeconds, $"Air took {air.SecondsPerFrame} s");
-        Assert.Equal(air.SecondsPerFrame, air.SelfSecondsPerFrame);
-        Assert.True(step.SecondsPerFrame >= air.SecondsPerFrame);
-        Assert.True(step.SelfSecondsPerFrame < SpinTime.TotalSeconds / 2, $"Step took {step.SelfSecondsPerFrame} s of its own");
-        Assert.Equal(step.SecondsPerFrame - air.SecondsPerFrame, step.SelfSecondsPerFrame, 0.0001f);
-        Assert.True(frameBlock.SecondsPerFrame >= step.SecondsPerFrame);
-        Assert.Equal(frameBlock.SecondsPerFrame - step.SecondsPerFrame, frameBlock.SelfSecondsPerFrame, 0.0001f);
+        var day = blocks[2];
+        Assert.Equal(Profiler.AverageFrameCount, frameBlock.RanFrameCount);
+        Assert.Equal(Profiler.AverageFrameCount, step.RanFrameCount);
+        Assert.Equal(Profiler.AverageFrameCount / 2, day.RanFrameCount);
+        Assert.Equal(1, day.CountPerFrame);
+        Assert.True(day.SecondsPerFrame >= SpinTime.TotalSeconds, $"Day took {day.SecondsPerFrame} s");
+        Assert.True(step.SecondsPerFrame < day.SecondsPerFrame, $"Step took {step.SecondsPerFrame} s, and Day {day.SecondsPerFrame} s");
     }
 
     [Fact]
@@ -152,8 +155,8 @@ public sealed class ProfilerTests : IDisposable
         var last = ListBlocks();
         MarkFrames(Profiler.AverageFrameCount);
 
-        Assert.Equal(["Frame x1", "  Load x0.033333335"], first);
-        Assert.Equal(["Frame x1", "  Load x0"], last);
+        Assert.Equal(["Frame x1", "  Load x1 in 1"], first);
+        Assert.Equal(["Frame x1", "  Load x0 in 0"], last);
         Assert.Equal(["Frame x1"], ListBlocks());
     }
 
@@ -175,7 +178,7 @@ public sealed class ProfilerTests : IDisposable
         var afterwards = Profiler.Blocks[1];
 
         Assert.True(first.SlowestSeconds >= SpinTime.TotalSeconds, $"Day took {first.SlowestSeconds} s at most");
-        Assert.Equal(first.SlowestSeconds / Profiler.AverageFrameCount, first.SecondsPerFrame, 0.0001f);
+        Assert.Equal(first.SlowestSeconds, first.SecondsPerFrame, 0.0001f);
         Assert.True(slowestFrameOfFirst >= first.SlowestSeconds);
         Assert.Equal(first.SlowestSeconds, last.SlowestSeconds);
         Assert.Equal(0, last.SecondsPerFrame);
@@ -196,7 +199,7 @@ public sealed class ProfilerTests : IDisposable
         Profiler.End();
         MarkFrames(Profiler.AverageFrameCount);
 
-        Assert.Equal(["Frame x1", "  Step x0.033333335", "    Wait x0.033333335", "  Draw x0.033333335", "    Wait x0.033333335"], ListBlocks());
+        Assert.Equal(["Frame x1", "  Step x1 in 1", "    Wait x1 in 1", "  Draw x1 in 1", "    Wait x1 in 1"], ListBlocks());
     }
 
     [Fact]
@@ -273,7 +276,7 @@ public sealed class ProfilerTests : IDisposable
 
         Assert.Contains("not ended", Assert.Single(messagesAfterTheFrame), StringComparison.Ordinal);
         Assert.Single(LogMessages.Messages);
-        Assert.Equal(["Frame x1", "  Step x0.033333335"], ListBlocks());
+        Assert.Equal(["Frame x1", "  Step x1 in 1"], ListBlocks());
     }
 
     [Fact]
@@ -425,7 +428,8 @@ public sealed class ProfilerTests : IDisposable
             var name = blocks[i].Name;
             var indent = new string(' ', blocks[i].Depth * 2);
             var text = Encoding.UTF8.GetString(name.AsUtf8());
-            lines[i] = string.Create(CultureInfo.InvariantCulture, $"{indent}{text} x{blocks[i].CountPerFrame}");
+            var ranFrames = blocks[i].RanFrameCount < Profiler.AverageFrameCount ? string.Create(CultureInfo.InvariantCulture, $" in {blocks[i].RanFrameCount}") : string.Empty;
+            lines[i] = string.Create(CultureInfo.InvariantCulture, $"{indent}{text} x{blocks[i].CountPerFrame}{ranFrames}");
         }
 
         return lines;

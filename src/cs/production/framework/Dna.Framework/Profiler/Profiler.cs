@@ -276,6 +276,7 @@ public static partial class Profiler
                 continue;
             }
 
+            node.RanFrameCount++;
             ref var slowestTicks = ref node.SlowestTicks[state.Window];
             slowestTicks = Math.Max(slowestTicks, node.TicksInFrame);
             node.Count += node.CountInFrame;
@@ -407,24 +408,14 @@ public static partial class Profiler
         int depth)
     {
         ref var node = ref state.Nodes[index];
-        var childTicks = 0L;
-        var child = node.FirstChild;
-        while (child != FrameNode)
-        {
-            childTicks += state.Nodes[child].Ticks;
-            child = state.Nodes[child].NextSibling;
-        }
-
         var slowestTicks = GetSlowestTicks(ref node.SlowestTicks);
-        var frameCount = state.AveragedFrameCount;
+        var frameCount = Math.Max(node.RanFrameCount, 1);
         var secondsPerTick = 1.0 / Stopwatch.Frequency;
         var countPerFrame = (float)node.Count / frameCount;
         var secondsPerFrame = (float)(node.Ticks * secondsPerTick / frameCount);
-        var selfSecondsPerFrame = (float)((node.Ticks - childTicks) * secondsPerTick / frameCount);
         var slowestSeconds = (float)(slowestTicks * secondsPerTick);
         var frameTimeBudgetTicks = state.FrameTimeBudgetTicks;
-        var ranTicksOfFrames = frameTimeBudgetTicks * node.RanFrameCount;
-        var share = index != FrameNode && ranTicksOfFrames > 0 ? (float)node.Ticks / ranTicksOfFrames : 0;
+        var share = index != FrameNode && frameTimeBudgetTicks > 0 ? (float)((double)node.Ticks / frameCount / frameTimeBudgetTicks) : 0;
         var budgetTicks = index == FrameNode ? frameTimeBudgetTicks : node.BudgetShare * (double)frameTimeBudgetTicks;
         var budgetSeconds = (float)(budgetTicks * secondsPerTick);
         var jobTicks = index == FrameNode ? 0 : GetJobTicks(ref state, node.Name);
@@ -434,9 +425,9 @@ public static partial class Profiler
         return new ProfilerBlock(
             node.Name,
             depth,
+            (int)node.RanFrameCount,
             countPerFrame,
             secondsPerFrame,
-            selfSecondsPerFrame,
             slowestSeconds,
             node.BudgetShare,
             share,

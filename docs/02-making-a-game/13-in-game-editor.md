@@ -104,8 +104,9 @@ In Performance:
 
 - **Record starts the profiler, and stops it.** It goes on while the section is closed or the editor is hidden.
 - **Above the blocks is the frame's budget,** when the game [declared](15-profiler.md#budgets) one: the share of it that the budgets in `Frame` give out, and what's left or over.
-- **Each block that the game or DNA times** is under the block it's in. It has its milliseconds a frame, and the same without the blocks in it, under self. Then come the longest it took in one frame, the cores a parallel system kept busy, its share of the frame, its [budget](15-profiler.md#budgets) as a share and in milliseconds, and under over, in how many frames it took longer.
+- **Each block that the game or DNA times** is under the block it's in. Its numbers are averages over the frames it ran in, of the last 30. It has its milliseconds a frame, how many of the 30 frames it ran in, the longest it took in one frame, the cores a parallel system kept busy, its share of the frame, its [budget](15-profiler.md#budgets) as a share and in milliseconds, and under over, in how many frames it took longer.
 - **A block's allocations and bytes** are the memory that it [asked for](15-profiler.md#what-it-timed) in a frame, and they're empty when it asked for none.
+- **Above the blocks is how many threads run batches,** which is the most cores a parallel system can keep busy.
 - **Under Jobs,** each [parallel system](12-entities.md#systems) has the milliseconds its batches took in a frame, added up over the threads that ran them.
 - **Under Workers,** each thread has the milliseconds of the batches it ran.
 - **A game built [without the profiler](15-profiler.md#leaving-it-out)** has no Performance section.

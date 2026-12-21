@@ -7,9 +7,9 @@ namespace bottlenoselabs.Dna.Framework;
 public readonly struct ProfilerBlock(
     StringName name,
     int depth,
+    int ranFrameCount,
     float countPerFrame,
     float secondsPerFrame,
-    float selfSecondsPerFrame,
     float slowestSeconds,
     float budgetShare,
     float share,
@@ -24,11 +24,11 @@ public readonly struct ProfilerBlock(
 
     public int Depth { get; } = depth;
 
+    public int RanFrameCount { get; } = ranFrameCount;
+
     public float CountPerFrame { get; } = countPerFrame;
 
     public float SecondsPerFrame { get; } = secondsPerFrame;
-
-    public float SelfSecondsPerFrame { get; } = selfSecondsPerFrame;
 
     public float SlowestSeconds { get; } = slowestSeconds;
 
