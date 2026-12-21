@@ -36,6 +36,7 @@ public sealed class UiDialogTests : IDisposable
     private bool _isCancelClicked;
     private bool _isActionClicked;
     private bool _isUnderMenuOpen;
+    private bool _hasMenuBarText;
 
     public UiDialogTests()
     {
@@ -250,6 +251,21 @@ public sealed class UiDialogTests : IDisposable
     }
 
     [Fact]
+    public void TheScrimDimsTheMenuBarsText()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        _hasMenuBarText = true;
+        Show();
+        var undimmed = DrawAndRead();
+        Open();
+
+        var dimmed = DrawAndRead();
+
+        Assert.True(GetBrightest(dimmed) < GetBrightest(undimmed));
+    }
+
+    [Fact]
     public void ADialogInAWindowIsAProblem()
     {
         InitializeOrSkip();
@@ -328,6 +344,20 @@ public sealed class UiDialogTests : IDisposable
         return rectangle.Position + (rectangle.Size / 2);
     }
 
+    private static int GetBrightest(uint[] pixels)
+    {
+        var brightest = 0;
+        for (var y = 0; y < (int)Ui.MenuBarHeight; y++)
+        {
+            for (var x = Size / 2; x < Size; x++)
+            {
+                brightest = Math.Max(brightest, Brightness(pixels[(y * Size) + x]));
+            }
+        }
+
+        return brightest;
+    }
+
     private static int Brightness(uint pixel)
     {
         return (int)(pixel & 0xFF) + (int)((pixel >> 8) & 0xFF) + (int)((pixel >> 16) & 0xFF);
@@ -401,6 +431,11 @@ public sealed class UiDialogTests : IDisposable
         }
 
         Ui.EndWindow();
+        if (_hasMenuBarText)
+        {
+            Ui.AddMenuBarText("arenaOS 1.0"u8, Vector4.One);
+        }
+
         _isCancelClicked = false;
         _isActionClicked = false;
         _isShown = Ui.BeginDialog("Destroy it?"u8, ref _isOpen);

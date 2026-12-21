@@ -6,7 +6,6 @@ namespace bottlenoselabs.Dna.Games.ArenaOS;
 internal static class Hud
 {
     private const int FontPixelsPerScreen = 720;
-    private const float VersionMargin = 16;
 
     private static readonly Vector2 EditorPosition = new(48, 48);
     private static readonly Vector4 VersionColor = new(0x9A / 255f, 0xA1 / 255f, 0xAC / 255f, 1);
@@ -58,11 +57,10 @@ internal static class Hud
     private static void ShowVersion()
     {
         var name = "arenaOS "u8;
-        var nameSize = Ui.MeasureText(name);
-        var versionSize = Ui.MeasureText(GameBuild.Version);
-        var labelSize = new Vector2(nameSize.X + versionSize.X, versionSize.Y);
-        var labelTopLeft = Ui.Size - labelSize - new Vector2(VersionMargin, VersionMargin);
-        Ui.AddText(labelTopLeft, name, VersionColor);
-        Ui.AddText(labelTopLeft + new Vector2(nameSize.X, 0), GameBuild.Version, VersionColor);
+        var version = GameBuild.Version;
+        Span<byte> label = stackalloc byte[name.Length + version.Length];
+        name.CopyTo(label);
+        version.CopyTo(label[name.Length..]);
+        Ui.AddMenuBarText(label, VersionColor);
     }
 }
