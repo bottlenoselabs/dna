@@ -31,6 +31,7 @@ public sealed class UiListBoxTests : IDisposable
     private bool _isInForm;
     private bool _isDisabledRowShown;
     private float _windowHeight = 300;
+    private int _rowCount = RowCount;
 
     public UiListBoxTests()
     {
@@ -70,6 +71,32 @@ public sealed class UiListBoxTests : IDisposable
         Assert.Equal(Ui.State.WindowLayout.ContentWidth - (Inset * 2), _rows.Size.X);
         Assert.Equal(ShownRowCount * UiSizes.RowHeight, _rows.Size.Y);
         Assert.Equal(_rows.Position.Y + _rows.Size.Y + Inset + UiSizes.Space1, _after.Position.Y);
+    }
+
+    [Fact]
+    public void AListWithFewerRowsIsAsTallAsItsRows()
+    {
+        InitializeOrSkip();
+        _rowCount = 2;
+        Show();
+        Assert.Equal(ShownRowCount * UiSizes.RowHeight, _rows.Size.Y);
+
+        Show();
+
+        Assert.Equal(_rowCount * UiSizes.RowHeight, _rows.Size.Y);
+        Assert.Equal(_rows.Position.Y + _rows.Size.Y + Inset + UiSizes.Space1, _after.Position.Y);
+    }
+
+    [Fact]
+    public void AnEmptyListIsOneRowTall()
+    {
+        InitializeOrSkip();
+        _rowCount = 0;
+        Show();
+
+        Show();
+
+        Assert.Equal(UiSizes.RowHeight, _rows.Size.Y);
     }
 
     [Fact]
@@ -390,7 +417,7 @@ public sealed class UiListBoxTests : IDisposable
         {
             _rows = Ui.State.ListBox.Rows;
             _scroll = Ui.State.ListBox.Scroll;
-            for (var i = 0; i < RowCount; i++)
+            for (var i = 0; i < _rowCount; i++)
             {
                 var rowOptions = new UiListBoxRowOptions { IsDisabled = _isDisabledRowShown && i == DisabledRow };
                 Ui.PushId(i);

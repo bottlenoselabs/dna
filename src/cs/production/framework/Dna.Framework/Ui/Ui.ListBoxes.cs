@@ -24,16 +24,15 @@ public static partial class Ui
             return false;
         }
 
-        var rowCount = options.RowCount > 0 ? options.RowCount : DefaultListBoxRowCount;
-        var height = (rowCount * UiSizes.RowHeight) + (ListBoxInset * 2);
+        var id = GetId(label);
+        var isKept = state.WidgetStates.TryGetValue(id, out var kept);
+        var height = (GetShownRowCount(kept, isKept, options) * UiSizes.RowHeight) + (ListBoxInset * 2);
         if (!TryPlaceListBox(GetLabel(label), height, out var box))
         {
             return false;
         }
 
-        var id = GetId(label);
         _ = Focus(id, box, out var isFocused);
-        var kept = state.WidgetStates.TryGetValue(id, out var numbers) ? numbers : default;
         var visibleHeight = box.Size.Y - (ListBoxInset * 2);
         var isScrolling = kept.Y > visibleHeight;
         var scroll = kept.X;
@@ -221,6 +220,21 @@ public static partial class Ui
 
         box = FillRow(item);
         return true;
+    }
+
+    private static int GetShownRowCount(
+        Vector2 kept,
+        bool isKept,
+        in UiListBoxOptions options)
+    {
+        var mostRowCount = options.RowCount > 0 ? options.RowCount : DefaultListBoxRowCount;
+        if (!isKept)
+        {
+            return mostRowCount;
+        }
+
+        var rowCount = (int)(kept.Y / UiSizes.RowHeight);
+        return Math.Clamp(rowCount, 1, mostRowCount);
     }
 
     private static uint GetChosenRowId(ref UiState state, uint id)
