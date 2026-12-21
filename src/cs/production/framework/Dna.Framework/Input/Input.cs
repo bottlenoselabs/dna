@@ -57,6 +57,12 @@ public static class Input
             case InputEventType.Text:
                 TypeCharacter(inputEvent.Character);
                 break;
+            case InputEventType.TextCommand when inputEvent.TextCommand is <= InputTextCommand.None or > InputTextCommand.Cut:
+                Checks.Fail("An input event for a text command was pushed without its TextCommand."u8);
+                break;
+            case InputEventType.TextCommand:
+                CommandText(inputEvent.TextCommand);
+                break;
             default:
                 Checks.Fail("An input event was pushed without its Type."u8);
                 break;
@@ -204,6 +210,19 @@ public static class Input
         {
             Type = InputEventType.Text,
             Character = character,
+            MousePosition = _state.MousePosition
+        };
+        AddEvent(inputEvent);
+        _lock.Exit();
+    }
+
+    internal static void CommandText(InputTextCommand command)
+    {
+        _lock.Enter();
+        var inputEvent = new InputEvent
+        {
+            Type = InputEventType.TextCommand,
+            TextCommand = command,
             MousePosition = _state.MousePosition
         };
         AddEvent(inputEvent);

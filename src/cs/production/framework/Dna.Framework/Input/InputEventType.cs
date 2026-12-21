@@ -14,5 +14,6 @@ public enum InputEventType
     MouseButtonUp,
     MouseMove,
     MouseWheel,
-    Text
+    Text,
+    TextCommand
 }

@@ -225,4 +225,17 @@ public sealed class StringUtf8Tests
     {
         Assert.False(StringUtf8.ReadFloat(Encoding.UTF8.GetBytes(text), out _));
     }
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(1, 1)]
+    [InlineData(2, 1)]
+    [InlineData(3, 3)]
+    [InlineData(4, 4)]
+    [InlineData(9, 4)]
+    [InlineData(-1, 0)]
+    public void ACharacterStartsAtItsFirstByte(int index, int start)
+    {
+        Assert.Equal(start, StringUtf8.FindCharacterStart("aéb"u8, index));
+    }
 }

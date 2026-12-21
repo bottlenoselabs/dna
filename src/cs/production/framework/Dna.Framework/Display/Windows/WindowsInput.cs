@@ -37,6 +37,10 @@ internal static class WindowsInput
     private const int LowSurrogateStart = 0xDC00;
     private const int SurrogateEnd = 0xE000;
     private const int FirstSupplementaryCharacter = 0x10000;
+    private const int SelectAllCharacter = 0x01;
+    private const int CopyCharacter = 0x03;
+    private const int PasteCharacter = 0x16;
+    private const int CutCharacter = 0x18;
 
     private static Vector2 _lastMousePosition;
     private static bool _hasMousePosition;
@@ -62,7 +66,7 @@ internal static class WindowsInput
                 Input.SetKey(GetKey(lParam), false);
                 return true;
             case CharacterMessage:
-                TypeCharacter((int)(wParam & 0xFFFF));
+                HandleCharacter(window, (int)(wParam & 0xFFFF));
                 return true;
             case SystemKeyUpMessage:
                 Input.SetKey(GetKey(lParam), false);
@@ -124,6 +128,58 @@ internal static class WindowsInput
         {
             Input.SetKey(key, true);
         }
+    }
+
+    private static void HandleCharacter(nint window, int codeUnit)
+    {
+        if (!Input.IsTextWanted)
+        {
+            return;
+        }
+
+        switch (codeUnit)
+        {
+            case SelectAllCharacter:
+                Input.CommandText(InputTextCommand.SelectAll);
+                break;
+            case CopyCharacter:
+                Input.CommandText(InputTextCommand.Copy);
+                break;
+            case CutCharacter:
+                Input.CommandText(InputTextCommand.Cut);
+                break;
+            case PasteCharacter:
+                Paste(window);
+                break;
+            default:
+                TypeCharacter(codeUnit);
+                break;
+        }
+    }
+
+    private static void Paste(nint window)
+    {
+        if (User32.OpenClipboard(window) == 0)
+        {
+            return;
+        }
+
+        var memory = User32.GetClipboardData(WindowsClipboard.UnicodeTextFormat);
+        unsafe
+        {
+            var text = memory == 0 ? null : (char*)Kernel32.GlobalLock(memory);
+            for (var i = 0; text != null && text[i] != '\0'; i++)
+            {
+                TypeCharacter(text[i]);
+            }
+
+            if (text != null)
+            {
+                _ = Kernel32.GlobalUnlock(memory);
+            }
+        }
+
+        _ = User32.CloseClipboard();
     }
 
     private static void TypeCharacter(int codeUnit)

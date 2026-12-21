@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public static class Display
+public static partial class Display
 {
     private const int MaximumWindowCount = 1;
 
@@ -52,6 +52,7 @@ public static class Display
             return Result.FromError(result.Error);
         }
 
+        _copied = StringFixed.Create(Memory.Allocator, CopiedCapacity);
         var window = CreateWindow(options);
         if (window.IsError)
         {
@@ -91,6 +92,9 @@ public static class Display
             AppKit.Shutdown();
         }
 
+        _copied.Destroy();
+        _copied = default;
+        _isCopied = false;
         Windows.Destroy();
         Windows = default;
     }

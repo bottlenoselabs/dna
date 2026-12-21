@@ -115,6 +115,8 @@ internal static partial class Win32
                 _ = User32.DispatchMessage(&message);
             }
         }
+
+        Display.WriteCopied();
     }
 
     public static bool RunGame(delegate*<void> run)
@@ -140,6 +142,8 @@ internal static partial class Win32
                 TranslateWhileTextIsWanted(&message);
                 _ = User32.DispatchMessage(&message);
             }
+
+            Display.WriteCopied();
         }
 
         thread.Value.Join();
@@ -228,6 +232,16 @@ internal static partial class Win32
         {
             _ = SetProcessInformation(GetCurrentProcess(), ProcessPowerThrottling, &throttling, (uint)sizeof(Win32PowerThrottlingState));
         }
+    }
+
+    public static void WakeWindowThread()
+    {
+        _ = User32.PostMessage(_wakeWindow, NullMessage, 0, 0);
+    }
+
+    public static void WriteClipboard(ReadOnlySpan<byte> utf8)
+    {
+        WindowsClipboard.Write(_wakeWindow, utf8);
     }
 
     private static unsafe void TranslateWhileTextIsWanted(Win32Message* message)

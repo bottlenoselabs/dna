@@ -31,6 +31,7 @@ internal static class AppleInput
     private const nint CommandFlag = 0x100000;
 
     private const int KeyCodeMask = 0xFFFF;
+    private const int LowerCaseBit = 0x20;
     private const float NotchesPerPoint = 0.1f;
 
     public static bool Handle(nint inputEvent)
@@ -107,9 +108,37 @@ internal static class AppleInput
     private static void TypeText(nint keyEvent, nint window)
     {
         var isCommand = (ObjectiveC.Send(keyEvent, Selectors.ModifierFlags) & CommandFlag) != 0;
-        if (Input.IsTextWanted && !isCommand)
+        if (!Input.IsTextWanted)
+        {
+            return;
+        }
+
+        if (!isCommand)
         {
             AppleTextView.InterpretKeyEvent(ObjectiveC.Send(window, Selectors.ContentView), keyEvent);
+            return;
+        }
+
+        var letter = Objects.ReadString(ObjectiveC.Send(keyEvent, Selectors.CharactersIgnoringModifiers));
+        if (letter.Length != 1)
+        {
+            return;
+        }
+
+        switch (letter[0] | LowerCaseBit)
+        {
+            case 'a':
+                Input.CommandText(InputTextCommand.SelectAll);
+                break;
+            case 'c':
+                Input.CommandText(InputTextCommand.Copy);
+                break;
+            case 'x':
+                Input.CommandText(InputTextCommand.Cut);
+                break;
+            case 'v':
+                Input.TypeText(AppleClipboard.Read(), false);
+                break;
         }
     }
 

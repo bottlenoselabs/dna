@@ -129,10 +129,10 @@ public static partial class Ui
                 AddArrow(ref state, new Vector2(0, 1));
                 return true;
             case Key.Home:
-                GetKeysOfFocused(ref state).IsHomePressed = true;
+                PressHomeOrEnd(ref state).IsHomePressed = true;
                 return true;
             case Key.End:
-                GetKeysOfFocused(ref state).IsEndPressed = true;
+                PressHomeOrEnd(ref state).IsEndPressed = true;
                 return true;
             case Key.Backspace when IsTyping(ref state):
                 GetKeysOfFocused(ref state).BackspaceCount++;
@@ -183,6 +183,13 @@ public static partial class Ui
         ref var keys = ref GetKeysOfFocused(ref state);
         keys.Arrows += direction;
         keys.IsShiftDown = state.IsLeftShiftDown || state.IsRightShiftDown;
+    }
+
+    private static ref UiKeys PressHomeOrEnd(ref UiState state)
+    {
+        ref var keys = ref GetKeysOfFocused(ref state);
+        keys.IsShiftDown = state.IsLeftShiftDown || state.IsRightShiftDown;
+        return ref keys;
     }
 
     private static uint GetNextFocusedId(ref UiState state)
