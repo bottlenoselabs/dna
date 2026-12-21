@@ -45,12 +45,17 @@ internal struct UiState
     public uint TextFieldId;
     public uint SelectionId;
     public int SelectionAnchor;
+    public bool IsWordSelected;
     public StringFixed TypedSoon;
     public StringFixed Typed;
     public uint ContextMenuKeyId;
     public UiKeys Keys;
     public bool IsLeftShiftDown;
     public bool IsRightShiftDown;
+    public bool IsLeftAltDown;
+    public bool IsRightAltDown;
+    public bool IsLeftControlDown;
+    public bool IsRightControlDown;
     public ArrayFixed<uint> Ids;
     public ArrayFixed<UiWindow> Windows;
     public int WindowIndex;

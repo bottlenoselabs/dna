@@ -64,7 +64,7 @@ public static partial class Ui
             case InputEventType.TextCommand:
                 return CommandText(ref state, inputEvent.TextCommand);
             case InputEventType.KeyUp:
-                TrackShift(
+                TrackModifiers(
                     ref state,
                     inputEvent.Key,
                     false);
