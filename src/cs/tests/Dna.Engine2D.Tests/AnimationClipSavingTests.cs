@@ -1,0 +1,157 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+using System.Text;
+using System.Text.Json;
+
+namespace bottlenoselabs.Dna.Engine2D.Tests;
+
+[Collection(nameof(Memory))]
+public sealed class AnimationClipSavingTests : IDisposable
+{
+    private const string Wave = """
+        {
+          "parts": "Character.parts.json",
+          "durationSeconds": 1,
+          "isLooping": true,
+          "tracks": {
+            "Arm": [
+              { "seconds": 0 },
+              { "seconds": 1, "angle": 90, "offset": [4, 0] }
+            ]
+          }
+        }
+
+        """;
+
+    private readonly string _name = $"Saved-{Guid.NewGuid():N}.clip2d";
+    private readonly string _rawPath;
+    private readonly string _cookedPath;
+    private AnimationClips _clips;
+
+    public AnimationClipSavingTests()
+    {
+        Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
+        _clips = AnimationClips.Create();
+        var cookedFolder = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "CookedAssets.txt")).Trim();
+        var rawFolder = Path.GetFullPath(Path.Combine(cookedFolder, "..", "..", "Raw"));
+        _cookedPath = Path.Combine(cookedFolder, "Animation", _name);
+        _rawPath = Path.Combine(rawFolder, "Animation", _name + ".json");
+        File.Copy(Path.Combine(cookedFolder, "Animation", "Wave.clip2d"), _cookedPath, true);
+    }
+
+    public void Dispose()
+    {
+        _clips.Destroy();
+        Memory.Shutdown();
+        File.Delete(_cookedPath);
+        File.Delete(_rawPath);
+    }
+
+    [Fact]
+    public void SavingAnUnchangedClipLeavesItsFileAsItWas()
+    {
+        Assert.Equal(Wave, SaveOver(Wave, AddClip()));
+    }
+
+    [Fact]
+    public void SavingKeepsTheFilesLineEnds()
+    {
+        var wave = Wave.Replace("\n", "\r\n", StringComparison.Ordinal);
+
+        Assert.Equal(wave, SaveOver(wave, AddClip()));
+    }
+
+    [Fact]
+    public void ChangedKeysAreSavedAndTheRestOfTheFileStays()
+    {
+        var clip = AddClip();
+        Assert.False(_clips.AddKey(clip, AnimationKey.Create(0, 0.25f, -MathF.PI / 4, new Vector2(0, -1.5f))).IsError);
+        Assert.False(_clips.SetKey(clip, 0, AnimationKey.Create(1, 0.125f, 99 * MathF.PI / 180, Vector2.Zero)).IsError);
+        Assert.False(_clips.RemoveKey(clip, 1, 1).IsError);
+
+        var saved = SaveOver(Wave, clip);
+
+        var expected = """
+            {
+              "parts": "Character.parts.json",
+              "durationSeconds": 1,
+              "isLooping": true,
+              "tracks": {
+                "Body": [
+                  { "seconds": 0.25, "angle": -45, "offset": [0, -1.5] }
+                ],
+                "Arm": [
+                  { "seconds": 0.125, "angle": 99 }
+                ]
+              }
+            }
+
+            """;
+        Assert.Equal(expected, saved);
+    }
+
+    [Theory]
+    [InlineData("""{"parts": "Character.parts.json", "durationSeconds": 1}""")]
+    [InlineData("""{"tracks": {"Arm": [{"seconds": 0}], "Body": []}, "parts": "Character.parts.json", "durationSeconds": 1}""")]
+    [InlineData("""{"parts": "tracks", "durationSeconds": 1, "other": {"tracks": {}}, "tracks" : {"}\"{": []}}""")]
+    public void TracksAreSavedWhereverTheyAreInTheFile(string raw)
+    {
+        using var before = JsonDocument.Parse(raw);
+        using var after = JsonDocument.Parse(SaveOver(raw, AddClip()));
+
+        Assert.Equal(90, after.RootElement.GetProperty("tracks").GetProperty("Arm")[1].GetProperty("angle").GetInt32());
+        foreach (var property in before.RootElement.EnumerateObject())
+        {
+            if (property.Name != "tracks")
+            {
+                Assert.Equal(property.Value.GetRawText(), after.RootElement.GetProperty(property.Name).GetRawText());
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("Not a clip.")]
+    [InlineData("""{"tracks": []}""")]
+    [InlineData("""{"tracks": {"Arm": [""")]
+    [InlineData("""{"tracks""")]
+    public void AFileThatIsntAClipIsntWrittenOver(string raw)
+    {
+        var clip = AddClip();
+        File.WriteAllText(_rawPath, raw);
+
+        var result = _clips.SaveToRawFile(clip);
+
+        Assert.True(result.IsError);
+        Assert.Equal(ErrorCode.FileDamaged, result.Error.Code);
+        Assert.Equal(raw, File.ReadAllText(_rawPath));
+    }
+
+    [Fact]
+    public void AClipWithoutARawFileIsntSaved()
+    {
+        var clip = AddClip();
+        var options = new AnimationClipOptions { DurationSeconds = 1 };
+        var inCode = _clips.Add(options, default).Value;
+
+        Assert.Equal(ErrorCode.FileMissing, _clips.SaveToRawFile(clip).Error.Code);
+        Assert.False(File.Exists(_rawPath));
+        Assert.Equal(ErrorCode.FileMissing, _clips.SaveToRawFile(inCode).Error.Code);
+        Assert.Equal(ErrorCode.FileMissing, _clips.SaveToRawFile(default).Error.Code);
+    }
+
+    private AnimationClip AddClip()
+    {
+        var added = _clips.AddFromFile(Encoding.UTF8.GetBytes("Animation/" + _name));
+        Assert.False(added.IsError);
+        return added.Value;
+    }
+
+    private string SaveOver(string raw, AnimationClip clip)
+    {
+        File.WriteAllText(_rawPath, raw, new UTF8Encoding(false));
+        Assert.False(_clips.SaveToRawFile(clip).IsError);
+        return File.ReadAllText(_rawPath);
+    }
+}

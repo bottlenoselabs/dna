@@ -11,4 +11,5 @@ internal struct AnimationClipState
     public int PathBytes;
     public float DurationSeconds;
     public bool IsLooping;
+    public bool IsChanged;
 }

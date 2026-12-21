@@ -33,6 +33,7 @@ public static partial class Animation
                 world,
                 clips,
                 ref editing);
+            ShowSaveButton(clips, ref editing);
             ShowKey(
                 world,
                 clips,
@@ -60,7 +61,12 @@ public static partial class Animation
             Ui.PushId(number);
             if (Ui.DropdownOption(GetClipName(clips, clip, buffer), clip == editing.Clip))
             {
-                editing = new AnimationEditing { Clip = clip };
+                var canSave = !clips.GetPath(clip).IsEmpty && Files.HasRawAssets();
+                editing = new AnimationEditing
+                {
+                    Clip = clip,
+                    CanSave = canSave
+                };
             }
 
             Ui.PopId();
@@ -210,6 +216,35 @@ public static partial class Animation
                 world,
                 editing.Clip,
                 editing.Seconds);
+        }
+    }
+
+    private static void ShowSaveButton(in AnimationClips clips, ref AnimationEditing editing)
+    {
+        Ui.SameLine();
+        var options = new UiButtonOptions
+        {
+            Kind = UiButtonKind.Primary,
+            IsDisabled = !editing.CanSave || !clips.IsChanged(editing.Clip)
+        };
+        if (Ui.Button("Save clip"u8, options))
+        {
+            var saved = clips.SaveToRawFile(editing.Clip);
+            editing.HasSaveFailed = saved.IsError;
+            if (saved.IsError)
+            {
+                Log.Error("{0}"u8, saved.Error);
+            }
+        }
+
+        Ui.Tooltip("Writes the clip to its file in Assets/Raw"u8);
+        if (!editing.CanSave)
+        {
+            Ui.Text("This clip has no raw file to save to."u8);
+        }
+        else if (editing.HasSaveFailed)
+        {
+            Ui.Text("The clip wasn't saved: the log says why."u8);
         }
     }
 

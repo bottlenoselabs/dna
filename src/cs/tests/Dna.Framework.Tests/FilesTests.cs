@@ -166,6 +166,24 @@ public sealed class FilesTests : IDisposable
         Assert.Equal(ErrorCode.FileUnwritable, Files.CreateFolder(FileFolder.System, PathBytes).Error.Code);
     }
 
+    [Fact]
+    public void ABuiltGameReadsItsRawAssets()
+    {
+        Assert.True(Files.HasRawAssets());
+        var reader = Files.Open(FileFolder.RawAssets, "Shaders/Triangle.slang"u8);
+        Assert.True(reader.IsOpen);
+        reader.Close();
+    }
+
+    [Fact]
+    public void ARawAssetsPathCantLeaveItsFolder()
+    {
+        var reader = Files.Open(FileFolder.RawAssets, "../Cooked/Triangle.slang"u8);
+
+        Assert.False(reader.IsOpen);
+        Assert.Equal(ErrorCode.NotParsed, reader.GetSize().Error.Code);
+    }
+
     private static Result ReadAll(byte[] path, out MemoryBlock block)
     {
         var reader = Files.Open(FileFolder.System, path);
