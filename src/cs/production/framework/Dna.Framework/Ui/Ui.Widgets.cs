@@ -357,6 +357,11 @@ public static partial class Ui
         state.SelectionId = 0;
         state.SelectionAnchor = 0;
         state.IsWordSelected = false;
+        state.NumberTextId = 0;
+        state.IsNumberTextShown = false;
+        state.IsTypingCancelled = false;
+        state.NumberText = StringFixed.Create(Memory.Allocator, NumberTextCapacity);
+        state.NumberShown = StringFixed.Create(Memory.Allocator, NumberTextCapacity);
         state.Table = default;
         state.ListBox = default;
         state.ListBoxSelected = default;
@@ -374,6 +379,8 @@ public static partial class Ui
         state.Text.Destroy();
         state.TypedSoon.Destroy();
         state.Typed.Destroy();
+        state.NumberText.Destroy();
+        state.NumberShown.Destroy();
         state.WidgetStates.Destroy();
         Input.IsTextWanted = false;
         state.TableLabels = default;
@@ -381,6 +388,8 @@ public static partial class Ui
         state.Text = default;
         state.TypedSoon = default;
         state.Typed = default;
+        state.NumberText = default;
+        state.NumberShown = default;
         state.WidgetStates = default;
     }
 

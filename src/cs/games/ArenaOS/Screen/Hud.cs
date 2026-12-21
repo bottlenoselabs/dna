@@ -6,6 +6,7 @@ namespace bottlenoselabs.Dna.Games.ArenaOS;
 internal static class Hud
 {
     private const int FontPixelsPerScreen = 720;
+    private const int StormStep = 10;
 
     private static readonly Vector2 EditorPosition = new(48, 48);
     private static readonly Vector4 VersionColor = new(0x9A / 255f, 0xA1 / 255f, 0xAC / 255f, 1);
@@ -42,8 +43,18 @@ internal static class Hud
         if (Ui.BeginPanel("ARENA"u8, arenaOptions))
         {
             Ui.Text("{0} bullets"u8, BulletFunctions.Query(world).Count);
-            _ = Ui.Checkbox("Bullet storm"u8, ref world.Get<BulletStorm>().IsOn);
-            Ui.Tooltip("Fills the arena with 10,000 bullets"u8);
+            ref var storm = ref world.Get<BulletStorm>();
+            _ = Ui.Checkbox("Bullet storm"u8, ref storm.IsOn);
+            Ui.Tooltip("Keeps the arena filled with bullets"u8);
+            var stormOptions = new UiNumberScrubberOptions
+            {
+                Step = StormStep,
+                Maximum = BulletFunctions.MostInAStorm
+            };
+            _ = Ui.NumberScrubber(
+                "Storm size"u8,
+                ref storm.Count,
+                stormOptions);
             Ui.Text("{0} characters"u8, CharacterFunctions.Query(world).Count);
             _ = Ui.Checkbox("Crowd"u8, ref world.Get<Crowd>().IsOn);
             Ui.Tooltip("Fills the arena with 64 characters"u8);

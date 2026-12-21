@@ -37,9 +37,25 @@ public static partial class Ui
             return false;
         }
 
-        var id = GetId(label);
+        return EditTextBox(
+            GetId(label),
+            field,
+            GetTextArea(field, options.Icon),
+            ref text,
+            options,
+            out _);
+    }
+
+    private static bool EditTextBox(
+        uint id,
+        in UiRectangle field,
+        in UiRectangle textArea,
+        ref StringFixed text,
+        in UiTextFieldOptions options,
+        out bool isFocused)
+    {
+        ref var state = ref State;
         var isKept = state.WidgetStates.TryGetValue(id, out var kept);
-        var textArea = GetTextArea(field, options.Icon);
         var cursor = StringUtf8.FindCharacterStart(text.AsUtf8(), (int)kept.X);
         var anchor = state.SelectionId == id ? StringUtf8.FindCharacterStart(text.AsUtf8(), state.SelectionAnchor) : cursor;
         var scroll = kept.Y;
@@ -68,7 +84,7 @@ public static partial class Ui
             anchor = word.Anchor;
         }
 
-        _ = Focus(id, field, out var isFocused);
+        _ = Focus(id, field, out isFocused);
         var isChanged = false;
         var selection = new UiTextSelection
         {
@@ -149,6 +165,8 @@ public static partial class Ui
     {
         Input.IsTextWanted = IsTyping(ref state);
         state.TextFieldId = 0;
+        state.NumberTextId = state.IsNumberTextShown ? state.NumberTextId : 0;
+        state.IsNumberTextShown = false;
         state.Typed.Clear();
         _ = state.Typed.Append(state.TypedSoon.AsUtf8());
         state.TypedSoon.Clear();

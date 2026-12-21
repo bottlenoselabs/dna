@@ -49,6 +49,12 @@ public static partial class Ui
         return hash == 0 ? 1 : hash;
     }
 
+    private static uint GetPartId(uint id, byte part)
+    {
+        var hash = (id ^ part) * HashPrime;
+        return hash == 0 ? 1 : hash;
+    }
+
     private static void PushHash(uint id)
     {
         if (!State.Ids.Add(id))

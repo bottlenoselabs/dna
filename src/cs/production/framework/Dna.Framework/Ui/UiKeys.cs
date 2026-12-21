@@ -11,6 +11,7 @@ internal struct UiKeys
     public bool IsShiftDown;
     public bool IsByWord;
     public bool IsPressed;
+    public bool IsEnterPressed;
     public bool IsHomePressed;
     public bool IsEndPressed;
     public int BackspaceCount;

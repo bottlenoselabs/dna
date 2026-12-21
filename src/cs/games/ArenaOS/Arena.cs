@@ -29,7 +29,7 @@ internal static class Arena
         var half = new Vector2(Width, Height) / 2;
         world.Set(characterClips);
         world.Set(default(StepTime));
-        world.Set(default(BulletStorm));
+        world.Set(new BulletStorm { Count = BulletFunctions.MostInAStorm });
         world.Set(default(Crowd));
         world.AddSystem(new NpcBehavior(world), SystemPhase.OnUpdate);
         world.AddSystem(new MoveCharacters(world), SystemPhase.OnUpdate);
