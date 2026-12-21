@@ -36,18 +36,30 @@ public readonly struct GpuHeap
     public ref T Get<T>(long offset)
         where T : unmanaged
     {
+        ref var state = ref State;
+        if (!CheckInside(state.Size, offset, sizeof(T)))
+        {
+            return ref Unsafe.NullRef<T>();
+        }
+
         unsafe
         {
-            return ref Unsafe.AsRef<T>(State.CpuAddress + offset);
+            return ref Unsafe.AsRef<T>(state.CpuAddress + offset);
         }
     }
 
     public Span<T> GetSpan<T>(long offset, int count)
         where T : unmanaged
     {
+        ref var state = ref State;
+        if (!CheckInside(state.Size, offset, (long)count * sizeof(T)))
+        {
+            return default;
+        }
+
         unsafe
         {
-            return new Span<T>(State.CpuAddress + offset, count);
+            return new Span<T>(state.CpuAddress + offset, count);
         }
     }
 
@@ -62,5 +74,19 @@ public readonly struct GpuHeap
         {
             GpuBackend.DestroyHeap(state);
         }
+    }
+
+    private static bool CheckInside(
+        long size,
+        long offset,
+        long length)
+    {
+        if (offset >= 0 && length >= 0 && offset <= size - length)
+        {
+            return true;
+        }
+
+        Checks.Fail("A heap of {0} bytes was asked for the {1} bytes at {2}, which aren't all in it."u8, size, length, offset);
+        return false;
     }
 }

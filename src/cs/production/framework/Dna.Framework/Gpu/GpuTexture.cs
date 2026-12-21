@@ -45,7 +45,15 @@ public readonly struct GpuTexture
 
     public void ReadPixels(Span<byte> destination)
     {
-        GpuBackend.ReadPixels(State, destination);
+        ref var state = ref State;
+        var length = (long)state.Width * state.Height * BytesPerPixel;
+        if (destination.Length < length)
+        {
+            Checks.Fail("A texture's {0} bytes of pixels don't fit in the {1} bytes that they were read into."u8, length, destination.Length);
+            return;
+        }
+
+        GpuBackend.ReadPixels(state, destination);
     }
 
     public void Destroy()
