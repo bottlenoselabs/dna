@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Editor;
 
 public partial struct EditorPlugin
 {
-    private const int EntitiesPerPage = 4;
+    private const int EntitiesPerPage = 16;
     private const int MaximumWorldCount = 16;
 
     private static MemoryBlock _firstEntities;
@@ -13,6 +13,7 @@ public partial struct EditorPlugin
     private static int _selectedWorld;
     private static int _selectedSystem;
     private static int _selectedSingleton;
+    private static Entity _selectedEntity;
 
     private static void ShowEntities()
     {
@@ -85,7 +86,10 @@ public partial struct EditorPlugin
 
         if (BeginCountedTreeRow("Entities"u8, world.Count))
         {
-            ShowWorldEntities(world, ref firstEntity);
+            ShowWorldEntities(
+                world,
+                worldIndex,
+                ref firstEntity);
             Ui.EndTreeRow();
         }
 
@@ -126,7 +130,8 @@ public partial struct EditorPlugin
                 Select(
                     worldIndex,
                     isSelected ? 0 : i + 1,
-                    0);
+                    0,
+                    default);
             }
         }
     }
@@ -154,7 +159,8 @@ public partial struct EditorPlugin
                 Select(
                     worldIndex,
                     0,
-                    isSelected ? 0 : component + 1);
+                    isSelected ? 0 : component + 1,
+                    default);
             }
         }
 
@@ -167,16 +173,19 @@ public partial struct EditorPlugin
     private static void Select(
         int worldIndex,
         int system,
-        int singleton)
+        int singleton,
+        Entity entity)
     {
         _selectedWorld = worldIndex;
         _selectedSystem = system;
         _selectedSingleton = singleton;
+        _selectedEntity = entity;
     }
 
     private static void ShowSelection(ReadOnlySpan<World> worlds)
     {
-        if ((_selectedSystem == 0 && _selectedSingleton == 0) || _selectedWorld >= worlds.Length)
+        var isNoneSelected = _selectedSystem == 0 && _selectedSingleton == 0 && _selectedEntity.IsNone;
+        if (isNoneSelected || _selectedWorld >= worlds.Length)
         {
             return;
         }
@@ -184,6 +193,12 @@ public partial struct EditorPlugin
         var world = worlds[_selectedWorld];
         if (!world.IsAlive)
         {
+            return;
+        }
+
+        if (!_selectedEntity.IsNone)
+        {
+            ShowSelectedEntity(world);
             return;
         }
 
@@ -282,7 +297,10 @@ public partial struct EditorPlugin
         return false;
     }
 
-    private static void ShowWorldEntities(World world, ref int firstEntity)
+    private static void ShowWorldEntities(
+        World world,
+        int worldIndex,
+        ref int firstEntity)
     {
         var count = world.Count;
         if (count == 0)
@@ -292,6 +310,34 @@ public partial struct EditorPlugin
         }
 
         firstEntity = Math.Clamp(firstEntity, 0, Math.Max(count - 1, 0) / EntitiesPerPage * EntitiesPerPage);
+        ShowPageButtons(ref firstEntity, count);
+        var skipped = 0;
+        var shown = 0;
+        for (var i = 0; i < world.TableCount && shown < EntitiesPerPage; i++)
+        {
+            var table = world.GetTable(i);
+            var entities = table.GetEntities();
+            if (skipped + entities.Length <= firstEntity)
+            {
+                skipped += entities.Length;
+                continue;
+            }
+
+            for (var row = firstEntity - skipped; row < entities.Length && shown < EntitiesPerPage; row++)
+            {
+                ShowEntityRow(
+                    table,
+                    entities[row],
+                    worldIndex);
+                shown++;
+            }
+
+            skipped = firstEntity;
+        }
+    }
+
+    private static void ShowPageButtons(ref int firstEntity, int count)
+    {
         var previousOptions = new UiButtonOptions { IsDisabled = firstEntity == 0 };
         if (Ui.Button(
             "Previous Page"u8,
@@ -314,68 +360,108 @@ public partial struct EditorPlugin
         Ui.SameLine();
         Ui.Text(
             "{0} to {1} of {2}"u8,
-            count == 0 ? 0 : firstEntity + 1,
+            firstEntity + 1,
             Math.Min(firstEntity + EntitiesPerPage, count),
             count);
+    }
 
-        var skipped = 0;
-        var shown = 0;
-        for (var i = 0; i < world.TableCount && shown < EntitiesPerPage; i++)
+    private static void ShowEntityRow(
+        EntityTable table,
+        Entity entity,
+        int worldIndex)
+    {
+        _label.Clear();
+        EntityFields.Write(_label, entity);
+        _text.Clear();
+        _ = _text.AppendFormat("{0}"u8, CountComponents(table));
+        var isSelected = _selectedWorld == worldIndex && _selectedEntity == entity;
+        var options = new UiTreeRowOptions
         {
-            var table = world.GetTable(i);
-            var entities = table.GetEntities();
-            if (skipped + entities.Length <= firstEntity)
-            {
-                skipped += entities.Length;
-                continue;
-            }
-
-            for (var row = firstEntity - skipped; row < entities.Length && shown < EntitiesPerPage; row++)
-            {
-                ShowEntity(
-                    world,
-                    table,
-                    entities[row],
-                    row);
-                shown++;
-            }
-
-            skipped = firstEntity;
+            IsSelected = isSelected,
+            Trailing = _text.AsUtf8()
+        };
+        if (Ui.TreeRow(_label.AsUtf8(), options))
+        {
+            Select(
+                worldIndex,
+                0,
+                0,
+                isSelected ? default : entity);
         }
     }
 
-    private static void ShowEntity(
-        World world,
-        EntityTable table,
-        Entity entity,
-        int row)
+    private static int CountComponents(EntityTable table)
     {
-        Ui.Separator();
-        _label.Clear();
-        EntityFields.Write(_label, entity);
-        Ui.Text(_label.AsUtf8());
+        var count = 0;
         for (var component = 0; component < EntityComponents.Count; component++)
         {
-            if (!table.HasComponent(component))
+            count += table.HasComponent(component) ? 1 : 0;
+        }
+
+        return count;
+    }
+
+    private static void ShowSelectedEntity(World world)
+    {
+        if (!world.TryGetRow(_selectedEntity, out var table, out var row))
+        {
+            _selectedEntity = default;
+            return;
+        }
+
+        _label.Clear();
+        EntityFields.Write(_label, _selectedEntity);
+        if (!Ui.BeginPanel(_label.AsUtf8(), SelectionOptions))
+        {
+            return;
+        }
+
+        for (var component = 0; component < EntityComponents.Count; component++)
+        {
+            if (table.HasComponent(component))
             {
-                continue;
+                ShowComponent(
+                    world,
+                    table,
+                    component,
+                    row);
+            }
+        }
+
+        Ui.EndPanel();
+    }
+
+    private static void ShowComponent(
+        World world,
+        EntityTable table,
+        int component,
+        int row)
+    {
+        _label.Clear();
+        AppendName(_label, world.GetComponentName(component), component);
+        if (EntityComponents.IsTag(component))
+        {
+            if (Ui.BeginPanel(_label.AsUtf8()))
+            {
+                Ui.EndPanel();
             }
 
+            return;
+        }
+
+        if (!Ui.BeginPanel(_label.AsUtf8(), ComponentOptions))
+        {
+            return;
+        }
+
+        if (EntityComponents.IsRelationship(component))
+        {
             _label.Clear();
-            _ = _label.Append("  "u8);
-            AppendName(_label, world.GetComponentName(component), component);
-            if (EntityComponents.IsRelationship(component))
-            {
-                _ = _label.Append("  "u8);
-                EntityFields.Write(_label, table.GetTarget(component, row));
-            }
-
+            EntityFields.Write(_label, table.GetTarget(component, row));
             Ui.Text(_label.AsUtf8());
-            if (EntityComponents.IsRelationship(component) || EntityComponents.IsTag(component))
-            {
-                continue;
-            }
-
+        }
+        else
+        {
             _text.Clear();
             table.DescribeComponent(
                 component,
@@ -383,6 +469,8 @@ public partial struct EditorPlugin
                 new EntityFields(_text));
             ShowFields();
         }
+
+        Ui.EndPanel();
     }
 
     private static void AppendComponentNames(
@@ -419,7 +507,7 @@ public partial struct EditorPlugin
         {
             var end = fields.IndexOf((byte)'\n');
             var line = end < 0 ? fields : fields[..end];
-            Ui.Text("    {0}"u8, line);
+            Ui.Text(line);
             fields = end < 0 ? default : fields[(end + 1)..];
         }
     }

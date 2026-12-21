@@ -294,4 +294,4 @@ The [in-game editor](13-in-game-editor.md#sections)'s Entities section shows eve
 
 It shows a component's fields and properties that the game's code can read, not private ones: numbers, `True` or `False`, vectors, entities by their number, and enums by their names. A field of another type, such as an `ArrayFixed<float>`, shows its type.
 
-The editor reads a world with functions that a game can call too, such as `WorldList.Read`, `world.GetTable` and `world.DescribeSingleton`.
+The editor reads a world with functions that a game can call too, such as `WorldList.Read`, `world.GetTable`, `world.TryGetRow`, which finds an entity's table and row, and `world.DescribeSingleton`.
