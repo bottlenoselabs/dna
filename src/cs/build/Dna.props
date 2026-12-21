@@ -28,6 +28,11 @@
     <_IsContinuousIntegration Condition=" '$(CI)' == 'true' OR '$(CI)' == '1' OR '$(TF_BUILD)' == 'true' ">true</_IsContinuousIntegration>
   </PropertyGroup>
 
+  <PropertyGroup Condition=" '$(_IsRoslynProject)' == 'true' OR $(MSBuildProjectName.EndsWith('.Tests')) ">
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <RestoreLockedMode>$(_IsContinuousIntegration)</RestoreLockedMode>
+  </PropertyGroup>
+
   <PropertyGroup>
     <NeutralLanguage>en</NeutralLanguage>
     <LangVersion>latest</LangVersion>
