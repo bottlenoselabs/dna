@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Games.PlanetOS;
 
 internal struct Hunting : ISystem
 {
-    public static float BudgetShare => 0.02f;
+    public static float BudgetShare => 0.025f;
 
     public static int ProgressesPerRun => Climate.StepsPerDay;
 

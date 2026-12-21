@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Games.PlanetOS;
 
 internal readonly struct WindStep : IParallelSystem
 {
-    public static float BudgetShare => 0.05f;
+    public static float BudgetShare => 0.03f;
 
     public static int ProgressesPerRun => Climate.StepsPerDay;
 

@@ -150,6 +150,7 @@ public partial struct EditorPlugin
         Ui.TableColumnNumber("SELF"u8, NumberColumnWidth);
         Ui.TableColumnNumber("TIMES"u8, NumberColumnWidth);
         Ui.TableColumnNumber("SLOWEST"u8, NumberColumnWidth);
+        Ui.TableColumnNumber("CORES"u8, NumberColumnWidth);
         Ui.TableColumnNumber("SHARE"u8, NumberColumnWidth);
         Ui.TableColumnNumber("BUDGET"u8, NumberColumnWidth);
         Ui.TableColumnNumber("BUDGET MS"u8, NumberColumnWidth);
@@ -172,6 +173,7 @@ public partial struct EditorPlugin
             ShowNumber(block.SelfSecondsPerFrame * MillisecondsPerSecond);
             ShowNumber(block.CountPerFrame);
             ShowNumber(block.SlowestSeconds * MillisecondsPerSecond);
+            ShowCores(block.Cores);
             ShowShare(block.Share);
             ShowBudget(block);
             ShowAllocations(block.AllocationCountPerFrame, block.AllocatedBytesPerFrame);
@@ -267,6 +269,18 @@ public partial struct EditorPlugin
 
         Ui.EndTable();
         Ui.EndPanel();
+    }
+
+    private static void ShowCores(float cores)
+    {
+        if (cores > 0)
+        {
+            Ui.TableCell("{0:F1}"u8, cores);
+        }
+        else
+        {
+            Ui.TableCell(default);
+        }
     }
 
     private static void ShowShare(float share)

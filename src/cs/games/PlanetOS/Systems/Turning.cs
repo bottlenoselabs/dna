@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Games.PlanetOS;
 
 internal readonly struct Turning : ISystem
 {
-    public static float BudgetShare => 0.001f;
+    public static float BudgetShare => 0.005f;
 
     public void Run(World world)
     {

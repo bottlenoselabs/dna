@@ -658,7 +658,7 @@ internal struct WorldState
             Profiler.Begin(SystemPhaseFunctions.GetName(system.Phase));
         }
 
-        Profiler.BeginSystem(system.Describer.GetName(), system.BudgetShare);
+        Profiler.Begin(system.Describer.GetName(), system.BudgetShare);
         return phase;
     }
 

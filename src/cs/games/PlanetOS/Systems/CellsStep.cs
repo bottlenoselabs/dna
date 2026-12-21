@@ -5,6 +5,8 @@ namespace bottlenoselabs.Dna.Games.PlanetOS;
 
 internal readonly struct CellsStep : IParallelSystem
 {
+    public static float BudgetShare => 0.53f;
+
     public void Run(
         in EntityTable table,
         int start,

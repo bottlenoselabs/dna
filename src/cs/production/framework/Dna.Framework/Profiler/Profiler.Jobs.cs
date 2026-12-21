@@ -160,6 +160,26 @@ public static partial class Profiler
         state.JobsLock.Exit();
     }
 
+    private static long GetJobTicks(
+        ref ProfilerState state,
+        in StringName name)
+    {
+        var ticks = 0L;
+        state.JobsLock.Enter();
+        for (var i = OtherJobsNode + 1; i < state.JobNodeCount; i++)
+        {
+            ref var node = ref state.JobNodes[i];
+            if (node.Name == name)
+            {
+                ticks = node.Ticks;
+                break;
+            }
+        }
+
+        state.JobsLock.Exit();
+        return ticks;
+    }
+
     private static void AddFrameToWorkers(ref ProfilerState state)
     {
         for (var i = 0; i <= state.WorkerCount; i++)

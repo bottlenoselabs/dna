@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Games.PlanetOS;
 
 internal readonly struct Blowing : ISystem
 {
-    public static float BudgetShare => 0.02f;
+    public static float BudgetShare => 0.01f;
 
     public static int ProgressesPerRun => Climate.StepsPerDay;
 

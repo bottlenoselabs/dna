@@ -179,7 +179,7 @@ public partial struct Renderer2D
         var keys = _keys.AsSpan<ulong>();
         var order = _order.AsSpan<uint>();
 
-        Profiler.Begin("Sprites"u8);
+        Profiler.Begin("Sprites"u8, budgetShare: 0.06f);
         var spriteCount = WriteSprites(
             world,
             _heap.GetSpan<SpriteInstance>(spritesOffset, _maximumSpriteCount),
@@ -189,7 +189,7 @@ public partial struct Renderer2D
         Profiler.End();
         if (spriteCount > 0)
         {
-            Profiler.Begin("Draw order"u8);
+            Profiler.Begin("Draw order"u8, budgetShare: 0.018f);
             Sorting.SortByKey(
                 keys[..spriteCount],
                 order[..spriteCount],

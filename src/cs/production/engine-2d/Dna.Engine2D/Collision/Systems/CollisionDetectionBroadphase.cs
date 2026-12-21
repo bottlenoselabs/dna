@@ -5,6 +5,8 @@ namespace bottlenoselabs.Dna.Engine2D;
 
 internal struct CollisionDetectionBroadphase : ISystem
 {
+    public static float BudgetShare => 0.006f;
+
     private const float SquareSlack = 1e-5f;
 
     private readonly EntityQuery _entitiesWithBoxes;

@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Games.PlanetOS;
 
 internal readonly struct Measuring : ISystem
 {
-    public static float BudgetShare => 0.03f;
+    public static float BudgetShare => 0.02f;
 
     public static int ProgressesPerRun => Climate.StepsPerDay;
 

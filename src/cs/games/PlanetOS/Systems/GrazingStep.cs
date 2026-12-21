@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Games.PlanetOS;
 
 internal readonly struct GrazingStep : IParallelSystem
 {
-    public static float BudgetShare => 0.01f;
+    public static float BudgetShare => 0.005f;
 
     public static int ProgressesPerRun => Climate.StepsPerDay;
 

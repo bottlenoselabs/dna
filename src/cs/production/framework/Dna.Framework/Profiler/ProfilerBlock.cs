@@ -16,6 +16,7 @@ public readonly struct ProfilerBlock(
     float budgetSeconds,
     float givenBudgetShare,
     long overBudgetFrameCount,
+    float cores,
     float allocationCountPerFrame,
     float allocatedBytesPerFrame)
 {
@@ -40,6 +41,8 @@ public readonly struct ProfilerBlock(
     public float GivenBudgetShare { get; } = givenBudgetShare;
 
     public long OverBudgetFrameCount { get; } = overBudgetFrameCount;
+
+    public float Cores { get; } = cores;
 
     public float AllocationCountPerFrame { get; } = allocationCountPerFrame;
 

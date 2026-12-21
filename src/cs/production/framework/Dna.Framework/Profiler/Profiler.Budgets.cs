@@ -7,7 +7,8 @@ namespace bottlenoselabs.Dna.Framework;
 
 public static partial class Profiler
 {
-    private const float WholeShare = 1.0001f;
+    private const float WholeFrameShare = 1;
+    private const float RoundingShare = 0.0001f;
     private const float PercentPerShare = 100;
 
     public static long TimedFrameCount => IsEnabled ? State.FrameNumber : 0;
@@ -35,16 +36,16 @@ public static partial class Profiler
         for (var i = FrameNode + 1; i < state.NodeCount; i++)
         {
             ref var node = ref state.Nodes[i];
-            if (node.BudgetShare <= 0 || node.RunTicks <= node.BudgetShare * node.RunShareOfTicks)
+            var budgetTicks = node.BudgetShare * (double)state.FrameTimeBudgetTicks * node.RunFrameCount;
+            if (node.RunFrameCount == 0 || node.RunTicks <= budgetTicks)
             {
                 continue;
             }
 
             count++;
-            var percent = node.RunTicks * PercentPerShare / node.RunShareOfTicks;
+            var percent = node.RunTicks * PercentPerShare / ((double)state.FrameTimeBudgetTicks * node.RunFrameCount);
             var budgetPercent = node.BudgetShare * PercentPerShare;
-            ref var shareOf = ref state.Nodes[node.ShareOf];
-            Log.Write(LogLevel.Error, "The block '{0}' took {1:F1}% of '{2}' over the run, more than its budget of {3:F1}%."u8, node.Name, percent, shareOf.Name, budgetPercent);
+            Log.Write(LogLevel.Error, "The block '{0}' took {1:F1}% of the frame on average, more than its budget of {2:F1}%."u8, node.Name, percent, budgetPercent);
         }
 
         return count;
@@ -55,39 +56,40 @@ public static partial class Profiler
         int index,
         float budgetShare)
     {
-        if (budgetShare < 0 || budgetShare > 1)
+        if (budgetShare < 0 || budgetShare > WholeFrameShare)
         {
-            Checks.Fail("A block of the profiler was begun with a budget of {0} of the block it's in, but a share is from 0 to 1."u8, budgetShare);
+            Checks.Fail("A block of the profiler was begun with a budget of {0} of the frame, but a share is from 0 to 1."u8, budgetShare);
             return;
         }
 
         ref var node = ref state.Nodes[index];
-        var shareOf = node.ShareOf;
         node.BudgetShare = budgetShare;
-        ref var whole = ref state.Nodes[shareOf];
+        var budgeted = node.Parent;
+        while (budgeted != FrameNode && state.Nodes[budgeted].BudgetShare <= 0)
+        {
+            budgeted = state.Nodes[budgeted].Parent;
+        }
+
+        ref var whole = ref state.Nodes[budgeted];
+        var wholeShare = budgeted == FrameNode ? WholeFrameShare : whole.BudgetShare;
         whole.GivenBudgetShare += budgetShare;
-        if (shareOf == FrameNode && whole.GivenBudgetShare > WholeShare && !whole.IsWarnedOfItsGivenShares)
+        if (whole.GivenBudgetShare > wholeShare + RoundingShare && !whole.IsWarnedOfItsGivenShares)
         {
             whole.IsWarnedOfItsGivenShares = true;
             var givenPercent = whole.GivenBudgetShare * PercentPerShare;
-            Log.Warning("The frame's blocks have budgets that add up to {0:F0}% of the frame's budget, more than all of it."u8, givenPercent);
+            var wholePercent = wholeShare * PercentPerShare;
+            Log.Warning("The blocks in '{0}' have budgets that add up to {1:F1}% of the frame, more than its own {2:F1}%."u8, whole.Name, givenPercent, wholePercent);
         }
-    }
-
-    private static long GetShareOfTicksInFrame(
-        ref ProfilerState state,
-        in ProfilerNode node)
-    {
-        if (node.ShareOf == FrameNode && state.FrameTimeBudgetTicks > 0)
-        {
-            return state.FrameTimeBudgetTicks;
-        }
-
-        return state.Nodes[node.ShareOf].TicksInFrame;
     }
 
     private static void CountBudgets(ref ProfilerState state)
     {
+        var frameTimeBudgetTicks = state.FrameTimeBudgetTicks;
+        if (frameTimeBudgetTicks <= 0)
+        {
+            return;
+        }
+
         for (var i = FrameNode + 1; i < state.NodeCount; i++)
         {
             ref var node = ref state.Nodes[i];
@@ -96,16 +98,15 @@ public static partial class Profiler
                 continue;
             }
 
-            var shareOfTicks = GetShareOfTicksInFrame(ref state, node);
-            node.ShareOfTicks += shareOfTicks;
+            node.RanFrameCount++;
             if (node.BudgetShare <= 0)
             {
                 continue;
             }
 
             node.RunTicks += node.TicksInFrame;
-            node.RunShareOfTicks += shareOfTicks;
-            if (node.TicksInFrame > node.BudgetShare * shareOfTicks)
+            node.RunFrameCount++;
+            if (node.TicksInFrame > node.BudgetShare * frameTimeBudgetTicks)
             {
                 node.OverBudgetFrameCount++;
             }

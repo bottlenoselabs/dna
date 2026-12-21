@@ -253,6 +253,7 @@ public sealed class GameTests : IDisposable
             HasWindow = false,
             Width = 16,
             Height = 16,
+            FrameTimeBudget = TimeSpan.FromMilliseconds(2),
             Automation = hardAutomation
         };
         var softOptions = new GameOptions
@@ -260,6 +261,7 @@ public sealed class GameTests : IDisposable
             HasWindow = false,
             Width = 16,
             Height = 16,
+            FrameTimeBudget = TimeSpan.FromMilliseconds(2),
             Automation = softAutomation
         };
 
