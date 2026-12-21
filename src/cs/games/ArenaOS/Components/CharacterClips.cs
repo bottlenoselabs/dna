@@ -5,8 +5,8 @@ namespace bottlenoselabs.Dna.Games.ArenaOS;
 
 internal struct CharacterClips
 {
-    public AnimationClip2D Idle;
-    public AnimationClip2D Run;
-    public AnimationClip2D Jump;
-    public AnimationClip2D Fall;
+    public AnimationClip Idle;
+    public AnimationClip Run;
+    public AnimationClip Jump;
+    public AnimationClip Fall;
 }

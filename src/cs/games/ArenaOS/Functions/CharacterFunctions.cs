@@ -31,7 +31,7 @@ internal static class CharacterFunctions
             Health = FullHealth
         };
         var box = new CollisionBox2D { Box = Aabb2D.Create(Vector2.Zero, HalfSize) };
-        var playing = AnimationPlaying2D.Create(world.Get<CharacterClips>().Idle);
+        var playing = AnimationPlaying.Create(world.Get<CharacterClips>().Idle);
         var entity = world.CreateEntity()
             .Set(transform)
             .Set(playing)

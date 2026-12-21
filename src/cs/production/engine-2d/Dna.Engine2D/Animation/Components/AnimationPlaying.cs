@@ -4,15 +4,15 @@
 namespace bottlenoselabs.Dna.Engine2D;
 
 [PublicAPI]
-public struct AnimationPlaying2D
+public struct AnimationPlaying
 {
-    public AnimationClip2D Clip;
+    public AnimationClip Clip;
     public float Seconds;
     public float Speed;
 
-    public static AnimationPlaying2D Create(AnimationClip2D clip)
+    public static AnimationPlaying Create(AnimationClip clip)
     {
-        return new AnimationPlaying2D
+        return new AnimationPlaying
         {
             Clip = clip,
             Speed = 1

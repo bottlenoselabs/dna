@@ -4,8 +4,10 @@
 namespace bottlenoselabs.Dna.Engine2D;
 
 [PublicAPI]
-public struct AnimationClipOptions2D
+public struct AnimationPart
 {
-    public float DurationSeconds;
-    public bool IsLooping;
+    public int Track;
+    public Vector2 Joint;
+    public Vector2 Pivot;
+    public float AddedAngle;
 }

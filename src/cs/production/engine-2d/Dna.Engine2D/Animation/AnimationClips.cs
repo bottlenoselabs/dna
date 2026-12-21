@@ -4,29 +4,29 @@
 namespace bottlenoselabs.Dna.Engine2D;
 
 [PublicAPI]
-public struct AnimationClips2D
+public struct AnimationClips
 {
     public const int LargestTrackCount = 64;
 
     private ArrayDynamic<AnimationClipState> _clips;
     private ArrayDynamic<AnimationTrackState> _tracks;
-    private ArrayDynamic<AnimationKey2D> _keys;
+    private ArrayDynamic<AnimationKey> _keys;
 
     public readonly bool IsAlive => _clips.IsAlive;
 
     public readonly int Count => IsAlive ? _clips.Count : 0;
 
-    public static AnimationClips2D Create()
+    public static AnimationClips Create()
     {
-        return new AnimationClips2D
+        return new AnimationClips
         {
             _clips = ArrayDynamic.Create<AnimationClipState>(Memory.Allocator),
             _tracks = ArrayDynamic.Create<AnimationTrackState>(Memory.Allocator),
-            _keys = ArrayDynamic.Create<AnimationKey2D>(Memory.Allocator)
+            _keys = ArrayDynamic.Create<AnimationKey>(Memory.Allocator)
         };
     }
 
-    public readonly Result<AnimationClip2D> Add(in AnimationClipOptions2D options, ReadOnlySpan<AnimationKey2D> keys)
+    public readonly Result<AnimationClip> Add(in AnimationClipOptions options, ReadOnlySpan<AnimationKey> keys)
     {
         var duration = options.DurationSeconds;
         if (!(duration > 0) || float.IsInfinity(duration))
@@ -67,7 +67,7 @@ public struct AnimationClips2D
             return new Error(ErrorCode.OutOfMemory, "There's no memory for another animation clip."u8);
         }
 
-        return new AnimationClip2D(_clips.Count);
+        return new AnimationClip(_clips.Count);
     }
 
     public void Destroy()
@@ -78,23 +78,23 @@ public struct AnimationClips2D
         this = default;
     }
 
-    internal readonly float GetDurationSeconds(AnimationClip2D clip)
+    internal readonly float GetDurationSeconds(AnimationClip clip)
     {
         return _clips[clip.Number - 1].DurationSeconds;
     }
 
-    internal readonly bool IsLooping(AnimationClip2D clip)
+    internal readonly bool IsLooping(AnimationClip clip)
     {
         return _clips[clip.Number - 1].IsLooping;
     }
 
-    internal readonly bool Has(AnimationClip2D clip)
+    internal readonly bool Has(AnimationClip clip)
     {
         return !clip.IsNone && clip.Number <= Count;
     }
 
     internal readonly void GetPose(
-        AnimationClip2D clip,
+        AnimationClip clip,
         int track,
         float seconds,
         out float angle,
@@ -129,13 +129,13 @@ public struct AnimationClips2D
             out offset);
     }
 
-    private static bool IsInOrder(in AnimationKey2D previous, in AnimationKey2D key)
+    private static bool IsInOrder(in AnimationKey previous, in AnimationKey key)
     {
         return previous.Track < key.Track || (previous.Track == key.Track && previous.Seconds < key.Seconds);
     }
 
     private static void GetPoseBetweenKeys(
-        ReadOnlySpan<AnimationKey2D> keys,
+        ReadOnlySpan<AnimationKey> keys,
         float seconds,
         float durationSeconds,
         bool isLooping,
@@ -182,8 +182,8 @@ public struct AnimationClips2D
     }
 
     private static void Blend(
-        in AnimationKey2D from,
-        in AnimationKey2D to,
+        in AnimationKey from,
+        in AnimationKey to,
         float fraction,
         out float angle,
         out Vector2 offset)
@@ -192,7 +192,7 @@ public struct AnimationClips2D
         offset = Vector2.Lerp(from.Offset, to.Offset, fraction);
     }
 
-    private readonly bool AddTracks(ReadOnlySpan<AnimationKey2D> keys, int trackCount)
+    private readonly bool AddTracks(ReadOnlySpan<AnimationKey> keys, int trackCount)
     {
         var keyIndex = 0;
         for (var track = 0; track < trackCount; track++)

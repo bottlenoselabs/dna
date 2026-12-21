@@ -48,7 +48,7 @@ internal static class Parts
         Vector2 pivot,
         int depth)
     {
-        var animationPart = new AnimationPart2D
+        var animationPart = new AnimationPart
         {
             Track = part,
             Joint = joint,

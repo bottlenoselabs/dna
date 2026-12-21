@@ -25,7 +25,7 @@ internal static class Arena
         float stepSeconds)
     {
         var half = new Vector2(Width, Height) / 2;
-        var clips = AnimationClips2D.Create();
+        var clips = AnimationClips.Create();
         world.Set(CharacterClipFunctions.Add(clips));
         world.Set(default(StepTime));
         world.Set(default(BulletStorm));
@@ -40,7 +40,7 @@ internal static class Arena
         world.AddSystem(new AnimateCharacters(world), SystemPhase.OnUpdate);
         Collision2D.AddSystems(world);
         world.AddSystem(new BulletHits(), SystemPhase.PostUpdate);
-        Animation2D.AddSystems(
+        Animation.AddSystems(
             world,
             clips,
             stepSeconds);
@@ -69,7 +69,7 @@ internal static class Arena
     public static void Destroy(World world)
     {
         world.Get<CollisionLevel>().Destroy();
-        world.Get<AnimationClips2D>().Destroy();
+        world.Get<AnimationClips>().Destroy();
         foreach (var table in world.Query<TileMap>())
         {
             var tileMaps = table.GetSpan<TileMap>();

@@ -14,8 +14,8 @@ internal readonly struct AnimateCharacters : ISystem
 
     public AnimateCharacters(World world)
     {
-        _characters = world.Query<Character, Velocity, AnimationPlaying2D>().Without<Hidden>();
-        _gunArms = world.Query<GunArm, AnimationPart2D>().With<ChildOf>();
+        _characters = world.Query<Character, Velocity, AnimationPlaying>().Without<Hidden>();
+        _gunArms = world.Query<GunArm, AnimationPart>().With<ChildOf>();
     }
 
     public void Run(World world)
@@ -25,7 +25,7 @@ internal readonly struct AnimateCharacters : ISystem
         {
             ReadOnlySpan<Character> characters = table.GetSpan<Character>();
             ReadOnlySpan<Velocity> velocities = table.GetSpan<Velocity>();
-            var playing = table.GetSpan<AnimationPlaying2D>();
+            var playing = table.GetSpan<AnimationPlaying>();
             for (var row = 0; row < characters.Length; row++)
             {
                 Play(
@@ -38,7 +38,7 @@ internal readonly struct AnimateCharacters : ISystem
 
         foreach (var table in _gunArms)
         {
-            var parts = table.GetSpan<AnimationPart2D>();
+            var parts = table.GetSpan<AnimationPart>();
             var characters = table.GetTargets<ChildOf>();
             for (var row = 0; row < parts.Length; row++)
             {
@@ -55,7 +55,7 @@ internal readonly struct AnimateCharacters : ISystem
         in CharacterClips clips,
         in Character character,
         Vector2 velocity,
-        ref AnimationPlaying2D playing)
+        ref AnimationPlaying playing)
     {
         var clip = GetClip(
             clips,
@@ -63,7 +63,7 @@ internal readonly struct AnimateCharacters : ISystem
             velocity);
         if (playing.Clip != clip)
         {
-            playing = AnimationPlaying2D.Create(clip);
+            playing = AnimationPlaying.Create(clip);
         }
 
         if (clip == clips.Run)
@@ -73,7 +73,7 @@ internal readonly struct AnimateCharacters : ISystem
         }
     }
 
-    private static AnimationClip2D GetClip(
+    private static AnimationClip GetClip(
         in CharacterClips clips,
         in Character character,
         Vector2 velocity)

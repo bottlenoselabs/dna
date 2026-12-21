@@ -4,11 +4,11 @@
 namespace bottlenoselabs.Dna.Engine2D;
 
 [PublicAPI]
-public static class Animation2D
+public static class Animation
 {
     public static void AddSystems(
         World world,
-        in AnimationClips2D clips,
+        in AnimationClips clips,
         float stepSeconds)
     {
         world.Set(clips);

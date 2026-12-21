@@ -4,20 +4,20 @@
 namespace bottlenoselabs.Dna.Engine2D;
 
 [PublicAPI]
-public struct AnimationKey2D
+public struct AnimationKey
 {
     public int Track;
     public float Seconds;
     public float Angle;
     public Vector2 Offset;
 
-    public static AnimationKey2D Create(
+    public static AnimationKey Create(
         int track,
         float seconds,
         float angle,
         Vector2 offset)
     {
-        return new AnimationKey2D
+        return new AnimationKey
         {
             Track = track,
             Seconds = seconds,

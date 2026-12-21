@@ -4,9 +4,9 @@
 namespace bottlenoselabs.Dna.Engine2D;
 
 [PublicAPI]
-public readonly struct AnimationClip2D : IEquatable<AnimationClip2D>
+public readonly struct AnimationClip : IEquatable<AnimationClip>
 {
-    internal AnimationClip2D(int number)
+    internal AnimationClip(int number)
     {
         Number = number;
     }
@@ -15,24 +15,24 @@ public readonly struct AnimationClip2D : IEquatable<AnimationClip2D>
 
     internal int Number { get; }
 
-    public static bool operator ==(AnimationClip2D left, AnimationClip2D right)
+    public static bool operator ==(AnimationClip left, AnimationClip right)
     {
         return left.Equals(right);
     }
 
-    public static bool operator !=(AnimationClip2D left, AnimationClip2D right)
+    public static bool operator !=(AnimationClip left, AnimationClip right)
     {
         return !left.Equals(right);
     }
 
-    public bool Equals(AnimationClip2D other)
+    public bool Equals(AnimationClip other)
     {
         return Number == other.Number;
     }
 
     public override bool Equals(object? obj)
     {
-        return obj is AnimationClip2D other && Equals(other);
+        return obj is AnimationClip other && Equals(other);
     }
 
     public override int GetHashCode()

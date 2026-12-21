@@ -13,17 +13,17 @@ internal readonly struct AnimationPosing : ISystem
 
     public AnimationPosing(World world, float stepSeconds)
     {
-        _playing = world.Query<AnimationPlaying2D>();
-        _parts = world.Query<AnimationPart2D, Transform2D>().With<ChildOf>();
+        _playing = world.Query<AnimationPlaying>();
+        _parts = world.Query<AnimationPart, Transform2D>().With<ChildOf>();
         _stepSeconds = stepSeconds;
     }
 
     public void Run(World world)
     {
-        ref readonly var clips = ref world.Get<AnimationClips2D>();
+        ref readonly var clips = ref world.Get<AnimationClips>();
         foreach (var table in _playing)
         {
-            var playing = table.GetSpan<AnimationPlaying2D>();
+            var playing = table.GetSpan<AnimationPlaying>();
             for (var row = 0; row < playing.Length; row++)
             {
                 Advance(clips, ref playing[row]);
@@ -32,7 +32,7 @@ internal readonly struct AnimationPosing : ISystem
 
         foreach (var table in _parts)
         {
-            ReadOnlySpan<AnimationPart2D> parts = table.GetSpan<AnimationPart2D>();
+            ReadOnlySpan<AnimationPart> parts = table.GetSpan<AnimationPart>();
             var transforms = table.GetSpan<Transform2D>();
             var parents = table.GetTargets<ChildOf>();
             for (var row = 0; row < parts.Length; row++)
@@ -49,7 +49,7 @@ internal readonly struct AnimationPosing : ISystem
     {
     }
 
-    private void Advance(in AnimationClips2D clips, ref AnimationPlaying2D playing)
+    private void Advance(in AnimationClips clips, ref AnimationPlaying playing)
     {
         if (!clips.Has(playing.Clip))
         {
@@ -78,11 +78,11 @@ internal readonly struct AnimationPosing : ISystem
     }
 
     private static Matrix3x2 Pose(
-        in AnimationClips2D clips,
-        in AnimationPart2D part,
+        in AnimationClips clips,
+        in AnimationPart part,
         Entity parent)
     {
-        var playing = parent.Has<AnimationPlaying2D>() ? parent.Get<AnimationPlaying2D>() : default;
+        var playing = parent.Has<AnimationPlaying>() ? parent.Get<AnimationPlaying>() : default;
         clips.GetPose(
             playing.Clip,
             part.Track,
