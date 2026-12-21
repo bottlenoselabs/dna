@@ -169,6 +169,7 @@ public sealed class UiTimelineTests : IDisposable
     [Fact]
     public void ThePlayheadAndTheSelectedKeyAreTheAccentColor()
     {
+        TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
         _seconds = 0.7f;
         _selectedTrack = 0;
