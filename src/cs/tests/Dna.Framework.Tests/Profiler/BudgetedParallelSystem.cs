@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 
 internal readonly struct BudgetedParallelSystem : IParallelSystem
 {
-    public static TimeSpan Budget => TimeSpan.FromSeconds(1);
+    public static float BudgetShare => 1;
 
     public void Run(
         in EntityTable table,

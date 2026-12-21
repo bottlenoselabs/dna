@@ -7,13 +7,16 @@ namespace bottlenoselabs.Dna.Framework;
 public readonly struct ProfilerBlock(
     StringName name,
     int depth,
+    int ranFrameCount,
     float countPerFrame,
     float secondsPerFrame,
-    float selfSecondsPerFrame,
     float slowestSeconds,
+    float budgetShare,
+    float share,
     float budgetSeconds,
-    float givenBudgetSeconds,
+    float givenBudgetShare,
     long overBudgetFrameCount,
+    float cores,
     float allocationCountPerFrame,
     float allocatedBytesPerFrame)
 {
@@ -21,19 +24,25 @@ public readonly struct ProfilerBlock(
 
     public int Depth { get; } = depth;
 
+    public int RanFrameCount { get; } = ranFrameCount;
+
     public float CountPerFrame { get; } = countPerFrame;
 
     public float SecondsPerFrame { get; } = secondsPerFrame;
 
-    public float SelfSecondsPerFrame { get; } = selfSecondsPerFrame;
-
     public float SlowestSeconds { get; } = slowestSeconds;
+
+    public float BudgetShare { get; } = budgetShare;
+
+    public float Share { get; } = share;
 
     public float BudgetSeconds { get; } = budgetSeconds;
 
-    public float GivenBudgetSeconds { get; } = givenBudgetSeconds;
+    public float GivenBudgetShare { get; } = givenBudgetShare;
 
     public long OverBudgetFrameCount { get; } = overBudgetFrameCount;
+
+    public float Cores { get; } = cores;
 
     public float AllocationCountPerFrame { get; } = allocationCountPerFrame;
 

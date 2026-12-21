@@ -63,7 +63,6 @@ public static partial class Profiler
 
     internal static void AddJob(
         in StringName name,
-        TimeSpan budget,
         long ticks,
         int batchCount)
     {
@@ -74,7 +73,7 @@ public static partial class Profiler
 
         ref var state = ref State;
         state.JobsLock.Enter();
-        var index = FindOrAddJobNode(ref state, name, budget);
+        var index = FindOrAddJobNode(ref state, name);
         ref var node = ref state.JobNodes[index];
         node.CountInFrame++;
         node.BatchCountInFrame += batchCount;
@@ -108,8 +107,7 @@ public static partial class Profiler
 
     private static int FindOrAddJobNode(
         ref ProfilerState state,
-        in StringName name,
-        TimeSpan budget)
+        in StringName name)
     {
         if (name.IsEmpty)
         {
@@ -134,7 +132,6 @@ public static partial class Profiler
         ref var node = ref state.JobNodes[added];
         node = default;
         node.Name = name;
-        node.BudgetTicks = GetTicks(budget);
         return added;
     }
 
@@ -151,11 +148,6 @@ public static partial class Profiler
 
             ref var slowestTicks = ref node.SlowestTicks[state.Window];
             slowestTicks = Math.Max(slowestTicks, node.TicksInFrame);
-            if (node.BudgetTicks > 0 && node.TicksInFrame > node.BudgetTicks)
-            {
-                node.OverBudgetFrameCount++;
-            }
-
             node.Count += node.CountInFrame;
             node.BatchCount += node.BatchCountInFrame;
             node.Ticks += node.TicksInFrame;
@@ -166,6 +158,26 @@ public static partial class Profiler
         }
 
         state.JobsLock.Exit();
+    }
+
+    private static long GetJobTicks(
+        ref ProfilerState state,
+        in StringName name)
+    {
+        var ticks = 0L;
+        state.JobsLock.Enter();
+        for (var i = OtherJobsNode + 1; i < state.JobNodeCount; i++)
+        {
+            ref var node = ref state.JobNodes[i];
+            if (node.Name == name)
+            {
+                ticks = node.Ticks;
+                break;
+            }
+        }
+
+        state.JobsLock.Exit();
+        return ticks;
     }
 
     private static void AddFrameToWorkers(ref ProfilerState state)
@@ -206,15 +218,12 @@ public static partial class Profiler
         var batchCountPerFrame = (float)node.BatchCount / frameCount;
         var secondsPerFrame = (float)(node.Ticks * secondsPerTick / frameCount);
         var slowestSeconds = (float)(GetSlowestTicks(ref node.SlowestTicks) * secondsPerTick);
-        var budgetSeconds = (float)(node.BudgetTicks * secondsPerTick);
         return new ProfilerJob(
             node.Name,
             countPerFrame,
             batchCountPerFrame,
             secondsPerFrame,
-            slowestSeconds,
-            budgetSeconds,
-            node.OverBudgetFrameCount);
+            slowestSeconds);
     }
 
     private static void WriteWorkers(ref ProfilerState state)

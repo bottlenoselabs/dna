@@ -5,8 +5,6 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal interface IEntityJob
 {
-    static virtual TimeSpan Budget => default;
-
     void Execute(
         in EntityTable table,
         int start,

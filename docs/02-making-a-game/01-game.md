@@ -127,6 +127,7 @@ Every game also reads them from its command line, so a test, CI or a tool can ru
 - `--frame-time` is each frame's time in seconds, as `FrameTime`.
 - `--record-input` and `--replay-input` [record or replay the input](02-input.md#recording-and-replaying), in a file.
 - `--picture-folder` and `--picture-interval` [write pictures of the frames](#pictures-of-the-frames).
+- `--hard-budgets` makes the profiler's [budgets hard](15-profiler.md#hard-budgets), as `AreBudgetsHard`.
 - They win over the options, and each one can also be written as `--frame-count=600`. A value that isn't a number of 0 or more stops the game before it starts, with an error. The game can use the command line's other arguments as it likes.
 
 ## Pictures of the frames

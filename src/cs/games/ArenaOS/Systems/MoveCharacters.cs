@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Games.ArenaOS;
 
 internal readonly struct MoveCharacters : ISystem
 {
-    public static TimeSpan Budget => TimeSpan.FromMilliseconds(0.2);
+    public static float BudgetShare => 0.012f;
 
     private const float RunUnitsPerSecond = 340;
     private const float JumpUnitsPerSecond = 780;

@@ -21,4 +21,6 @@ public readonly ref struct GameAutomationOptions
     public ReadOnlySpan<byte> PictureFolder { get; init; }
 
     public long PictureInterval { get; init; }
+
+    public bool AreBudgetsHard { get; init; }
 }

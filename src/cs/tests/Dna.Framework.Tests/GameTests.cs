@@ -220,17 +220,58 @@ public sealed class GameTests : IDisposable
 
         Assert.Equal(0, Game.Run<BudgetedGame>(budgetedOptions));
         var budgetSeconds = BudgetedGame.FrameTimeBudgetSeconds;
-        var givenSeconds = BudgetedGame.GivenBudgetSeconds;
+        var givenShare = BudgetedGame.GivenBudgetShare;
         Assert.Equal(0, Game.Run<BudgetedGame>(plainOptions));
         var plainBudgetSeconds = BudgetedGame.FrameTimeBudgetSeconds;
-        var plainGivenSeconds = BudgetedGame.GivenBudgetSeconds;
+        var plainGivenShare = BudgetedGame.GivenBudgetShare;
         Profiler.Stop();
         Profiler.MarkFrame();
 
         Assert.Equal(0.016f, budgetSeconds, 0.000001f);
-        Assert.Equal(0.001f, givenSeconds, 0.000001f);
+        Assert.Equal(0.25f, givenShare, 0.000001f);
         Assert.Equal(0f, plainBudgetSeconds);
-        Assert.Equal(0.001f, plainGivenSeconds, 0.000001f);
+        Assert.Equal(0.25f, plainGivenShare, 0.000001f);
+    }
+
+    [Fact]
+    public void AGameFailsWhenItsBudgetsAreHardAndABlockIsOverItsBudgetOverTheRun()
+    {
+        Memory.Shutdown();
+        var gpu = InitializeGpuAlone();
+        Assert.SkipWhen(gpu == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        var hardAutomation = new GameAutomationOptions
+        {
+            FrameCount = 10,
+            AreBudgetsHard = true
+        };
+        var softAutomation = new GameAutomationOptions
+        {
+            FrameCount = 10
+        };
+        var hardOptions = new GameOptions
+        {
+            HasWindow = false,
+            Width = 16,
+            Height = 16,
+            FrameTimeBudget = TimeSpan.FromMilliseconds(2),
+            Automation = hardAutomation
+        };
+        var softOptions = new GameOptions
+        {
+            HasWindow = false,
+            Width = 16,
+            Height = 16,
+            FrameTimeBudget = TimeSpan.FromMilliseconds(2),
+            Automation = softAutomation
+        };
+
+        var hardExitCode = Game.Run<OverBudgetGame>(hardOptions);
+        var softExitCode = Game.Run<OverBudgetGame>(softOptions);
+        Profiler.Stop();
+        Profiler.MarkFrame();
+
+        Assert.NotEqual(0, hardExitCode);
+        Assert.Equal(0, softExitCode);
     }
 
     [Fact]

@@ -7,6 +7,10 @@ namespace bottlenoselabs.Dna.Framework;
 
 public static partial class Profiler
 {
+    private const float WholeFrameShare = 1;
+    private const float RoundingShare = 0.0001f;
+    private const float PercentPerShare = 100;
+
     public static long TimedFrameCount => IsEnabled ? State.FrameNumber : 0;
 
     internal static void SetFrameTimeBudget(TimeSpan budget)
@@ -16,64 +20,95 @@ public static partial class Profiler
             return;
         }
 
+        var seconds = budget.Ticks / (double)TimeSpan.TicksPerSecond;
+        State.FrameTimeBudgetTicks = Math.Max((long)(seconds * Stopwatch.Frequency), 0);
+    }
+
+    internal static int CountBlocksOverHardBudgets()
+    {
+        if (!IsEnabled)
+        {
+            return 0;
+        }
+
         ref var state = ref State;
-        state.FrameTimeBudgetTicks = GetTicks(budget);
-        state.AreBudgetsAddedUp = false;
-    }
-
-    private static void AddUpBudgets(ref ProfilerState state)
-    {
-        for (var i = 0; i < state.NodeCount; i++)
+        var count = 0;
+        for (var i = FrameNode + 1; i < state.NodeCount; i++)
         {
             ref var node = ref state.Nodes[i];
-            node.BudgetTicks = 0;
-            node.GivenBudgetTicks = 0;
-            node.HasBlockWithoutBudget = false;
+            var budgetTicks = node.BudgetShare * (double)state.FrameTimeBudgetTicks * node.RunFrameCount;
+            if (node.RunFrameCount == 0 || node.RunTicks <= budgetTicks)
+            {
+                continue;
+            }
+
+            count++;
+            var percent = node.RunTicks * PercentPerShare / ((double)state.FrameTimeBudgetTicks * node.RunFrameCount);
+            var budgetPercent = node.BudgetShare * PercentPerShare;
+            Log.Write(LogLevel.Error, "The block '{0}' took {1:F1}% of the frame on average, more than its budget of {2:F1}%."u8, node.Name, percent, budgetPercent);
         }
 
-        for (var i = state.NodeCount - 1; i > FrameNode; i--)
-        {
-            ref var node = ref state.Nodes[i];
-            var hasBudgetsInIt = node.GivenBudgetTicks > 0;
-            if (!hasBudgetsInIt)
-            {
-                node.BudgetTicks = node.StatedBudgetTicks;
-                node.GivenBudgetTicks = node.StatedBudgetTicks;
-            }
-            else if (node.HasBlockWithoutBudget)
-            {
-                node.BudgetTicks = 0;
-            }
-
-            if (hasBudgetsInIt && node.StatedBudgetTicks > 0)
-            {
-                WarnThatItsBudgetIsTheSum(ref node);
-            }
-
-            ref var parent = ref state.Nodes[node.Parent];
-            parent.BudgetTicks += node.BudgetTicks;
-            parent.GivenBudgetTicks += node.GivenBudgetTicks;
-            parent.HasBlockWithoutBudget |= node.BudgetTicks == 0;
-        }
-
-        state.Nodes[FrameNode].BudgetTicks = state.FrameTimeBudgetTicks;
-        state.AreBudgetsAddedUp = true;
+        return count;
     }
 
-    private static void WarnThatItsBudgetIsTheSum(ref ProfilerNode node)
+    private static void GiveBudgetShare(
+        ref ProfilerState state,
+        int index,
+        float budgetShare)
     {
-        if (node.IsWarnedOfItsBudget)
+        if (budgetShare < 0 || budgetShare > WholeFrameShare)
+        {
+            Checks.Fail("A block of the profiler was begun with a budget of {0} of the frame, but a share is from 0 to 1."u8, budgetShare);
+            return;
+        }
+
+        ref var node = ref state.Nodes[index];
+        node.BudgetShare = budgetShare;
+        var budgeted = node.Parent;
+        while (budgeted != FrameNode && state.Nodes[budgeted].BudgetShare <= 0)
+        {
+            budgeted = state.Nodes[budgeted].Parent;
+        }
+
+        ref var whole = ref state.Nodes[budgeted];
+        var wholeShare = budgeted == FrameNode ? WholeFrameShare : whole.BudgetShare;
+        whole.GivenBudgetShare += budgetShare;
+        if (whole.GivenBudgetShare > wholeShare + RoundingShare && !whole.IsWarnedOfItsGivenShares)
+        {
+            whole.IsWarnedOfItsGivenShares = true;
+            var givenPercent = whole.GivenBudgetShare * PercentPerShare;
+            var wholePercent = wholeShare * PercentPerShare;
+            Log.Warning("The blocks in '{0}' have budgets that add up to {1:F1}% of the frame, more than its own {2:F1}%."u8, whole.Name, givenPercent, wholePercent);
+        }
+    }
+
+    private static void CountBudgets(ref ProfilerState state)
+    {
+        var frameTimeBudgetTicks = state.FrameTimeBudgetTicks;
+        if (frameTimeBudgetTicks <= 0)
         {
             return;
         }
 
-        node.IsWarnedOfItsBudget = true;
-        Log.Warning("The block '{0}' states a budget and has blocks with budgets in it, so its budget is their sum."u8, node.Name);
-    }
+        for (var i = FrameNode + 1; i < state.NodeCount; i++)
+        {
+            ref var node = ref state.Nodes[i];
+            if (node.CountInFrame == 0)
+            {
+                continue;
+            }
 
-    private static long GetTicks(TimeSpan budget)
-    {
-        var seconds = budget.Ticks / (double)TimeSpan.TicksPerSecond;
-        return Math.Max((long)(seconds * Stopwatch.Frequency), 0);
+            if (node.BudgetShare <= 0)
+            {
+                continue;
+            }
+
+            node.RunTicks += node.TicksInFrame;
+            node.RunFrameCount++;
+            if (node.TicksInFrame > node.BudgetShare * frameTimeBudgetTicks)
+            {
+                node.OverBudgetFrameCount++;
+            }
+        }
     }
 }

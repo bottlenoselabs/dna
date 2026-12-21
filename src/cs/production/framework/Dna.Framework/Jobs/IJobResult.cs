@@ -6,8 +6,6 @@ namespace bottlenoselabs.Dna.Framework;
 internal interface IJobResult<TResult>
     where TResult : unmanaged
 {
-    static virtual TimeSpan Budget => default;
-
     void Execute(
         int start,
         int end,

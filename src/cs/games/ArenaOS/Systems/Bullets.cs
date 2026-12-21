@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Games.ArenaOS;
 
 internal readonly struct Bullets : ISystem
 {
-    public static TimeSpan Budget => TimeSpan.FromMilliseconds(0.1);
+    public static float BudgetShare => 0.006f;
 
     private readonly EntityQuery _bullets;
 

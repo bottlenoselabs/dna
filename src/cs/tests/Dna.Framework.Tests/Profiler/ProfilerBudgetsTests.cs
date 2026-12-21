@@ -11,18 +11,18 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 public sealed class ProfilerBudgetsTests : IDisposable
 {
     private const int SlowFrameCount = 3;
+    private const float Share = 0.25f;
+    private const float OtherShare = 0.5f;
     private const float Tolerance = 0.000001f;
 
-    private static readonly TimeSpan Budget = TimeSpan.FromMilliseconds(1);
-    private static readonly TimeSpan OtherBudget = TimeSpan.FromMilliseconds(3);
-    private static readonly TimeSpan SpinTime = TimeSpan.FromMilliseconds(2);
-    private static readonly long TicksUnderBudget = Stopwatch.Frequency / 2000;
-    private static readonly long TicksOverBudget = Stopwatch.Frequency / 500;
+    private static readonly TimeSpan FrameTimeBudget = TimeSpan.FromMilliseconds(8);
+    private static readonly TimeSpan SpinTime = TimeSpan.FromMilliseconds(4);
 
     public ProfilerBudgetsTests()
     {
         LogMessages.Capture();
         TestMemory.InitializeShared();
+        Profiler.SetFrameTimeBudget(FrameTimeBudget);
     }
 
     public void Dispose()
@@ -34,27 +34,20 @@ public sealed class ProfilerBudgetsTests : IDisposable
     }
 
     [Fact]
-    public void ABlockIsListedWithItsBudgetAndTheFramesItTookLongerIn()
+    public void ABlockIsOverItsBudgetInAFrameWhenItTakesMoreThanItsShareOfTheFrame()
     {
         Start();
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
-            Profiler.Begin("Step"u8, Budget);
-            if (frame < SlowFrameCount)
-            {
-                Spin();
-            }
-
-            Profiler.End();
-            Profiler.Begin("Draw"u8);
-            Profiler.End();
+            RunStep(frame < SlowFrameCount);
             Profiler.MarkFrame();
         }
 
         var blocks = Profiler.Blocks;
-        Assert.Equal(["Frame", "  Step budget 0.001 over 3", "  Draw"], ListBlocks());
-        Assert.Equal((float)Budget.TotalSeconds, blocks[1].BudgetSeconds, Tolerance);
-        Assert.True(blocks[1].SlowestSeconds > blocks[1].BudgetSeconds);
+        Assert.Equal(["Frame", "  Step", "    Air budget 25% over 3", "    Sea budget 25%"], ListBlocks());
+        Assert.Equal(Share * (float)FrameTimeBudget.TotalSeconds, blocks[2].BudgetSeconds, Tolerance);
+        Assert.InRange(blocks[2].Share, 0.04f, 0.2f);
+        Assert.Equal(Share + Share, blocks[0].GivenBudgetShare, Tolerance);
         Assert.Equal(Profiler.AverageFrameCount, Profiler.TimedFrameCount);
         Assert.Empty(LogMessages.Messages);
     }
@@ -65,271 +58,121 @@ public sealed class ProfilerBudgetsTests : IDisposable
         Start();
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
-            Profiler.Begin("Step"u8, Budget);
+            Profiler.Begin("Step"u8, Share);
             Profiler.End();
-            Profiler.Begin("Step"u8, OtherBudget);
+            Profiler.Begin("Step"u8, OtherShare);
             Profiler.End();
             Profiler.Begin("Step"u8);
             Profiler.End();
             Profiler.Begin("Draw"u8);
             Profiler.End();
-            Profiler.Begin("Draw"u8, Budget);
+            Profiler.Begin("Draw"u8, Share);
             Profiler.End();
             Profiler.MarkFrame();
         }
 
-        Assert.Equal(["Frame", "  Step budget 0.001", "  Draw"], ListBlocks());
+        Assert.Equal(["Frame", "  Step budget 25%", "  Draw"], ListBlocks());
     }
 
-    [Fact]
-    public void ABudgetIsForItsBlockAndNotForAnotherWithItsName()
+    [Theory]
+    [InlineData(-0.5f)]
+    [InlineData(1.5f)]
+    public void ABudgetOutsideNoneToAllOfTheFrameIsAFailedCheck(float budgetShare)
     {
         Start();
-        for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
-        {
-            Profiler.Begin("Step"u8);
-            Profiler.Begin("Air"u8, Budget);
-            Profiler.End();
-            Profiler.End();
-            Profiler.Begin("Air"u8);
-            Profiler.End();
-            Profiler.MarkFrame();
-        }
-
-        Assert.Equal(["Frame", "  Step budget 0.001", "    Air budget 0.001", "  Air"], ListBlocks());
-    }
-
-    [Fact]
-    public void ABlockBegunWithNoTimeOrLessHasNoBudget()
-    {
-        Start();
-        for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
-        {
-            Profiler.Begin("Step"u8, TimeSpan.Zero);
-            Profiler.End();
-            Profiler.Begin("Draw"u8, -Budget);
-            Profiler.End();
-            Profiler.MarkFrame();
-        }
-
-        var blocks = Profiler.Blocks;
-        Assert.Equal(["Frame", "  Step", "  Draw"], ListBlocks());
-        Assert.Equal(0f, blocks[1].BudgetSeconds);
-        Assert.Equal(0f, blocks[2].BudgetSeconds);
-    }
-
-    [Fact]
-    public void ABlockWithBudgetsInItHasTheirSum()
-    {
-        Start();
-        for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
-        {
-            Profiler.Begin("Steps"u8);
-            Profiler.Begin("Air"u8, Budget);
-            Profiler.End();
-            Profiler.Begin("Land"u8, OtherBudget);
-            Profiler.End();
-            Profiler.End();
-            Profiler.MarkFrame();
-        }
-
-        Assert.Equal(["Frame", "  Steps budget 0.004", "    Air budget 0.001", "    Land budget 0.003"], ListBlocks());
-        Assert.Empty(LogMessages.Messages);
-    }
-
-    [Fact]
-    public void ABlockWithABlockWithoutABudgetInItHasNoBudget()
-    {
-        Start();
-        for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
-        {
-            Profiler.Begin("Steps"u8);
-            Profiler.Begin("Air"u8, Budget);
-            Profiler.End();
-            Profiler.Begin("Land"u8);
-            Profiler.End();
-            Profiler.End();
-            Profiler.MarkFrame();
-        }
-
-        Assert.Equal(["Frame", "  Steps", "    Air budget 0.001", "    Land"], ListBlocks());
-        Assert.Empty(LogMessages.Messages);
-    }
-
-    [Fact]
-    public void ABlockThatStatesABudgetKeepsItWhenNoBlockInItHasOne()
-    {
-        Start();
-        for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
-        {
-            Profiler.Begin("Steps"u8, OtherBudget);
-            Profiler.Begin("Air"u8);
-            Profiler.End();
-            Profiler.End();
-            Profiler.MarkFrame();
-        }
-
-        Assert.Equal(["Frame", "  Steps budget 0.003", "    Air"], ListBlocks());
-        Assert.Empty(LogMessages.Messages);
-    }
-
-    [Fact]
-    public void ABlockThatStatesABudgetAndHasBudgetsInItHasTheirSumAndTheProfilerWarnsOnce()
-    {
-        Start();
-        for (var frame = 0; frame < Profiler.AverageFrameCount * 2; frame++)
-        {
-            Profiler.Begin("Steps"u8, OtherBudget);
-            Profiler.Begin("Air"u8, Budget);
-            Profiler.End();
-            Profiler.End();
-            if (frame >= Profiler.AverageFrameCount)
-            {
-                Profiler.Begin("Draw"u8);
-                Profiler.End();
-            }
-
-            Profiler.MarkFrame();
-        }
-
-        Assert.Equal(["Frame", "  Steps budget 0.001", "    Air budget 0.001", "  Draw"], ListBlocks());
-        var message = Assert.Single(LogMessages.Messages);
-        Assert.Contains("'Steps' states a budget and has blocks with budgets in it", message, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void ABlockBegunLaterChangesTheSumOfTheBlockItIsIn()
-    {
-        Start();
-        for (var frame = 0; frame < Profiler.AverageFrameCount * 2; frame++)
-        {
-            Profiler.Begin("Steps"u8);
-            Profiler.Begin("Air"u8, Budget);
-            Profiler.End();
-            if (frame >= Profiler.AverageFrameCount)
-            {
-                Profiler.Begin("Land"u8, OtherBudget);
-                Profiler.End();
-            }
-
-            Profiler.End();
-            Profiler.MarkFrame();
-        }
-
-        Assert.Equal(["Frame", "  Steps budget 0.004", "    Air budget 0.001", "    Land budget 0.003"], ListBlocks());
-    }
-
-    [Fact]
-    public void TheFramesBudgetIsWhatWasDeclaredAndItAddsUpEveryBudgetGivenOut()
-    {
-        Profiler.SetFrameTimeBudget(Budget);
-        Start();
-        for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
-        {
-            Profiler.Begin("Steps"u8);
-            Profiler.Begin("Air"u8, Budget);
-            Spin();
-            Profiler.End();
-            Profiler.Begin("Land"u8);
-            Profiler.End();
-            Profiler.End();
-            Profiler.Begin("Draw"u8, OtherBudget);
-            Profiler.End();
-            Profiler.MarkFrame();
-        }
-
-        var blocks = Profiler.Blocks;
-        Assert.Equal(["Frame budget 0.001", "  Steps", "    Air budget 0.001 over 30", "    Land", "  Draw budget 0.003"], ListBlocks());
-        Assert.Equal(0.004f, blocks[0].GivenBudgetSeconds, Tolerance);
-        Assert.Equal(0.001f, blocks[1].GivenBudgetSeconds, Tolerance);
-        Assert.Equal(0f, blocks[3].GivenBudgetSeconds);
-        Assert.Equal(0.003f, blocks[4].GivenBudgetSeconds, Tolerance);
-        Assert.Equal(0, blocks[0].OverBudgetFrameCount);
-    }
-
-    [Fact]
-    public void AFrameWithoutBlocksHasItsBudgetAfterTheProfilerIsStartedAgain()
-    {
-        Profiler.SetFrameTimeBudget(Budget);
-        Start();
-        Profiler.Begin("Draw"u8);
+        Profiler.Begin("Step"u8, budgetShare);
         Profiler.End();
         Profiler.MarkFrame();
-        Profiler.Stop();
-        Profiler.MarkFrame();
-        Start();
-        for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
-        {
-            Profiler.MarkFrame();
-        }
 
-        Assert.Equal(["Frame budget 0.001"], ListBlocks());
+        var message = Assert.Single(LogMessages.Messages);
+        Assert.Contains("a share is from 0 to 1", message, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void AFrameHasNoBudgetWhenNoneWasDeclared()
+    public void TheProfilerWarnsOnceWhenTheBudgetsInABlockAddUpToMoreThanItsOwn()
     {
         Start();
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
-            Profiler.Begin("Draw"u8, OtherBudget);
+            Profiler.Begin("Step"u8, Share);
+            Profiler.Begin("Air"u8, Share);
+            Profiler.End();
+            Profiler.Begin("Sea"u8, Share);
+            Profiler.End();
+            Profiler.End();
+            Profiler.MarkFrame();
+        }
+
+        var warning = Assert.Single(LogMessages.Messages);
+        Assert.Contains("'Step'", warning, StringComparison.Ordinal);
+        Assert.Contains("50.0%", warning, StringComparison.Ordinal);
+        Assert.Equal(Share + Share, Profiler.Blocks[1].GivenBudgetShare, Tolerance);
+    }
+
+    [Fact]
+    public void ABudgetInABlockWithoutOneCountsInTheBudgetedBlockAroundIt()
+    {
+        Start();
+        for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
+        {
+            Profiler.Begin("Step"u8, OtherShare);
+            Profiler.Begin("Planet"u8);
+            Profiler.Begin("Air"u8, Share);
+            Profiler.End();
+            Profiler.End();
+            Profiler.Begin("Sea"u8, Share);
+            Profiler.End();
             Profiler.End();
             Profiler.MarkFrame();
         }
 
         var blocks = Profiler.Blocks;
-        Assert.Equal(["Frame", "  Draw budget 0.003"], ListBlocks());
-        Assert.Equal(0.003f, blocks[0].GivenBudgetSeconds, Tolerance);
-    }
-
-    [Fact]
-    public void AWorldsAndAPhasesBudgetsAreTheSumsOfTheirSystemsBudgetsWhenEachStatesOne()
-    {
-        var budgetedWorld = World.Create("Budgeted"u8);
-        budgetedWorld.AddSystem(default(BudgetedSystem));
-        budgetedWorld.AddSystem(default(OtherBudgetedSystem), SystemPhase.OnStore);
-        var mixedWorld = World.Create("Mixed"u8);
-        mixedWorld.Set(default(TestRecord));
-        mixedWorld.AddSystem(default(BudgetedSystem));
-        mixedWorld.AddSystem(new RecordingSystem { Number = 1 });
-        var emptyWorld = World.Create("Empty"u8);
-        Start();
-        for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
-        {
-            budgetedWorld.Progress();
-            mixedWorld.Progress();
-            emptyWorld.Progress();
-            Profiler.MarkFrame();
-        }
-
-        var blocks = ListBlocks();
-        budgetedWorld.Destroy();
-        mixedWorld.Destroy();
-        emptyWorld.Destroy();
-
-        string[] expected =
-        [
-            "Frame",
-            "  Budgeted budget 0.003",
-            "    OnUpdate budget 0.001",
-            "      BudgetedSystem budget 0.001",
-            "    OnStore budget 0.002",
-            "      OtherBudgetedSystem budget 0.002",
-            "  Mixed",
-            "    OnUpdate",
-            "      BudgetedSystem budget 0.001",
-            "      RecordingSystem",
-            "  Empty"
-        ];
-        Assert.Equal(expected, blocks);
+        Assert.Equal(OtherShare, blocks[0].GivenBudgetShare, Tolerance);
+        Assert.Equal(Share + Share, blocks[1].GivenBudgetShare, Tolerance);
+        Assert.Equal(0, blocks[2].GivenBudgetShare);
         Assert.Empty(LogMessages.Messages);
     }
 
     [Fact]
-    public void AWorldAndASystemThatTakeLongerThanTheirBudgetsAreOverThemInEachFrame()
+    public void TheProfilerWarnsOnceWhenTheFramesBudgetsAddUpToMoreThanAllOfIt()
     {
-        var world = World.Create("Slow"u8);
+        Start();
+        for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
+        {
+            Profiler.Begin("Step"u8, OtherShare);
+            Profiler.End();
+            Profiler.Begin("Draw"u8, OtherShare);
+            Profiler.End();
+            Profiler.Begin("Sound"u8, Share);
+            Profiler.End();
+            Profiler.MarkFrame();
+        }
+
+        var warning = Assert.Single(LogMessages.Messages);
+        Assert.Contains("125.0%", warning, StringComparison.Ordinal);
+        Assert.Equal(OtherShare + OtherShare + Share, Profiler.Blocks[0].GivenBudgetShare, Tolerance);
+    }
+
+    [Fact]
+    public void BudgetsAreNotCountedWhenTheGameDeclaredNoFrameTimeBudget()
+    {
+        Profiler.SetFrameTimeBudget(default);
+        Start();
+        RunSlowSteps();
+
+        var blocks = Profiler.Blocks;
+        Assert.Equal(["Frame", "  Step", "    Air budget 25%", "    Sea budget 25%"], ListBlocks());
+        Assert.Equal(0, blocks[2].BudgetSeconds);
+        Assert.Equal(0, blocks[2].Share);
+        Assert.Equal(0, Profiler.CountBlocksOverHardBudgets());
+    }
+
+    [Fact]
+    public void ASystemsBudgetIsAShareOfTheFrame()
+    {
+        var world = World.Create("Planet"u8);
         world.AddSystem(new BudgetedSystem { SpinTime = SpinTime });
+        world.AddSystem(default(OtherBudgetedSystem), SystemPhase.OnStore);
         Start();
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
@@ -337,14 +180,27 @@ public sealed class ProfilerBudgetsTests : IDisposable
             Profiler.MarkFrame();
         }
 
-        var blocks = ListBlocks();
+        var blocks = Profiler.Blocks;
+        var lines = ListBlocks();
         world.Destroy();
 
-        Assert.Equal(["Frame", "  Slow budget 0.001 over 30", "    OnUpdate budget 0.001 over 30", "      BudgetedSystem budget 0.001 over 30"], blocks);
+        string[] expected =
+        [
+            "Frame",
+            "  Planet",
+            "    OnUpdate",
+            "      BudgetedSystem budget 25% over 30",
+            "    OnStore",
+            "      OtherBudgetedSystem budget 50%"
+        ];
+        Assert.Equal(expected, lines);
+        Assert.Equal(Share * (float)FrameTimeBudget.TotalSeconds, blocks[3].BudgetSeconds, Tolerance);
+        Assert.Equal(Share + OtherShare, blocks[0].GivenBudgetShare, Tolerance);
+        Assert.Empty(LogMessages.Messages);
     }
 
     [Fact]
-    public void AParallelSystemsBudgetIsItsBlocksNotItsBatches()
+    public void AParallelSystemsBlockHasTheCoresThatItsBatchesKeptBusy()
     {
         Assert.False(Jobs.Initialize(3).IsError);
         var world = World.Create("Parallel"u8);
@@ -361,96 +217,66 @@ public sealed class ProfilerBudgetsTests : IDisposable
             Profiler.MarkFrame();
         }
 
-        var blocks = ListBlocks();
-        var jobs = ListJobs();
+        var blocks = Profiler.Blocks.ToArray();
+        var lines = ListBlocks();
         world.Destroy();
         Jobs.Shutdown();
 
-        Assert.Equal(["Frame", "  Parallel budget 1", "    OnUpdate budget 1", "      BudgetedParallelSystem budget 1"], blocks);
-        Assert.Equal(["BudgetedParallelSystem"], jobs);
+        Assert.Equal(["Frame", "  Parallel", "    OnUpdate", "      BudgetedParallelSystem budget 100%"], lines);
+        Assert.True(blocks[3].Cores > 0, string.Create(CultureInfo.InvariantCulture, $"{blocks[3].Cores}"));
+        Assert.Equal(0, blocks[1].Cores);
     }
 
     [Fact]
-    public void AJobIsListedWithItsBudgetAndTheFramesItsBatchesTookLongerIn()
+    public void ABlockOverItsBudgetOnAverageOverTheRunIsOverItsHardBudget()
+    {
+        Start();
+        RunSlowSteps();
+
+        Assert.Equal(1, Profiler.CountBlocksOverHardBudgets());
+        var error = Assert.Single(LogMessages.Messages);
+        Assert.Contains("'Air'", error, StringComparison.Ordinal);
+        Assert.Contains("25.0%", error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ABlockOverItsBudgetInSomeFramesButNotOnAverageIsWithinItsHardBudget()
     {
         Start();
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
-            Profiler.AddJob("Air"u8, Budget, frame < SlowFrameCount ? TicksOverBudget : TicksUnderBudget, 1);
-            Profiler.AddJob("Step"u8, default, TicksOverBudget, 1);
+            RunStep(frame < SlowFrameCount);
             Profiler.MarkFrame();
         }
 
-        Assert.Equal(["Air budget 0.001 over 3", "Step"], ListJobs());
+        Assert.Equal(0, Profiler.CountBlocksOverHardBudgets());
+        Assert.Equal(["Frame", "  Step", "    Air budget 25% over 3", "    Sea budget 25%"], ListBlocks());
         Assert.Empty(LogMessages.Messages);
-    }
-
-    [Fact]
-    public void AJobsBudgetAddsUpItsRunsInAFrame()
-    {
-        Start();
-        for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
-        {
-            Profiler.AddJob("Air"u8, Budget, TicksUnderBudget, 1);
-            Profiler.AddJob("Air"u8, Budget, TicksUnderBudget, 1);
-            if (frame < SlowFrameCount)
-            {
-                Profiler.AddJob("Air"u8, Budget, TicksUnderBudget, 1);
-            }
-
-            Profiler.MarkFrame();
-        }
-
-        Assert.Equal(["Air budget 0.001 over 3"], ListJobs());
-    }
-
-    [Fact]
-    public void ABlocksBudgetAndAJobsBudgetWithTheSameNameAreApart()
-    {
-        Start();
-        for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
-        {
-            Profiler.Begin("Air"u8, Budget);
-            Profiler.End();
-            Profiler.AddJob("Air"u8, default, TicksOverBudget, 1);
-            Profiler.MarkFrame();
-        }
-
-        Assert.Equal(["Frame", "  Air budget 0.001"], ListBlocks());
-        Assert.Equal(["Air"], ListJobs());
     }
 
     [Fact]
     public void StartingAgainKeepsTheBudgetsAndForgetsTheFramesOverThem()
     {
         Start();
-        for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
-        {
-            Profiler.Begin("Step"u8, Budget);
-            Spin();
-            Profiler.End();
-            Profiler.AddJob("Air"u8, Budget, TicksOverBudget, 1);
-            Profiler.MarkFrame();
-        }
+        RunSlowSteps();
 
         var blocksBefore = ListBlocks();
-        var jobsBefore = ListJobs();
+        var hardBefore = Profiler.CountBlocksOverHardBudgets();
+        LogMessages.Messages.Clear();
         Profiler.Stop();
         Profiler.MarkFrame();
 
         Start();
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
-            Profiler.Begin("Step"u8, Budget);
-            Profiler.End();
-            Profiler.AddJob("Air"u8, Budget, TicksUnderBudget, 1);
+            RunStep(false);
             Profiler.MarkFrame();
         }
 
-        Assert.Equal(["Frame", "  Step budget 0.001 over 30"], blocksBefore);
-        Assert.Equal(["Air budget 0.001 over 30"], jobsBefore);
-        Assert.Equal(["Frame", "  Step budget 0.001"], ListBlocks());
-        Assert.Equal(["Air budget 0.001"], ListJobs());
+        Assert.Equal(["Frame", "  Step", "    Air budget 25% over 30", "    Sea budget 25%"], blocksBefore);
+        Assert.Equal(1, hardBefore);
+        Assert.Equal(["Frame", "  Step", "    Air budget 25%", "    Sea budget 25%"], ListBlocks());
+        Assert.Equal(0, Profiler.CountBlocksOverHardBudgets());
         Assert.Equal(Profiler.AverageFrameCount, Profiler.TimedFrameCount);
     }
 
@@ -465,8 +291,7 @@ public sealed class ProfilerBudgetsTests : IDisposable
         var garbageBytes = GC.GetAllocatedBytesForCurrentThread() - before;
 
         Assert.Equal(0, garbageBytes);
-        Assert.Equal(["Frame", "  Step budget 0.001 over 60"], ListBlocks());
-        Assert.Equal(["Air budget 0.001 over 60"], ListJobs());
+        Assert.Equal(["Frame", "  Step", "    Air budget 25% over 60", "    Sea budget 25%"], ListBlocks());
     }
 
     private static void Start()
@@ -479,12 +304,24 @@ public sealed class ProfilerBudgetsTests : IDisposable
     {
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
-            Profiler.Begin("Step"u8, Budget);
-            Spin();
-            Profiler.End();
-            Profiler.AddJob("Air"u8, Budget, TicksOverBudget, 1);
+            RunStep(true);
             Profiler.MarkFrame();
         }
+    }
+
+    private static void RunStep(bool isAirSlow)
+    {
+        Profiler.Begin("Step"u8);
+        Profiler.Begin("Air"u8, Share);
+        if (isAirSlow)
+        {
+            Spin();
+        }
+
+        Profiler.End();
+        Profiler.Begin("Sea"u8, Share);
+        Profiler.End();
+        Profiler.End();
     }
 
     private static void Spin()
@@ -504,29 +341,11 @@ public sealed class ProfilerBudgetsTests : IDisposable
         {
             var indent = new string(' ', blocks[i].Depth * 2);
             var name = Encoding.UTF8.GetString(blocks[i].Name.AsUtf8());
-            lines[i] = indent + name + DescribeBudget(blocks[i].BudgetSeconds, blocks[i].OverBudgetFrameCount);
+            var budget = blocks[i].BudgetShare > 0 ? string.Create(CultureInfo.InvariantCulture, $" budget {blocks[i].BudgetShare * 100:0.#}%") : string.Empty;
+            var over = blocks[i].OverBudgetFrameCount > 0 ? string.Create(CultureInfo.InvariantCulture, $" over {blocks[i].OverBudgetFrameCount}") : string.Empty;
+            lines[i] = indent + name + budget + over;
         }
 
         return lines;
-    }
-
-    private static string[] ListJobs()
-    {
-        var jobs = Profiler.Jobs;
-        var lines = new string[jobs.Length];
-        for (var i = 0; i < jobs.Length; i++)
-        {
-            var name = Encoding.UTF8.GetString(jobs[i].Name.AsUtf8());
-            lines[i] = name + DescribeBudget(jobs[i].BudgetSeconds, jobs[i].OverBudgetFrameCount);
-        }
-
-        return lines;
-    }
-
-    private static string DescribeBudget(float budgetSeconds, long overBudgetFrameCount)
-    {
-        var budget = budgetSeconds > 0 ? string.Create(CultureInfo.InvariantCulture, $" budget {budgetSeconds:0.###}") : string.Empty;
-        var over = overBudgetFrameCount > 0 ? string.Create(CultureInfo.InvariantCulture, $" over {overBudgetFrameCount}") : string.Empty;
-        return budget + over;
     }
 }

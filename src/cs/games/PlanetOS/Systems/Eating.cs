@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Games.PlanetOS;
 
 internal readonly struct Eating : ISystem
 {
-    public static TimeSpan Budget => TimeSpan.FromMilliseconds(0.1);
+    public static float BudgetShare => 0.005f;
 
     public static int ProgressesPerRun => Climate.StepsPerDay;
 

@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public interface IParallelSystem
 {
-    static virtual TimeSpan Budget => default;
+    static virtual float BudgetShare => 0;
 
     static virtual int ProgressesPerRun => 1;
 

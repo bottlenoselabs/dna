@@ -7,7 +7,7 @@ internal struct SystemState
 {
     public MemoryBlock Data;
     public SystemPhase Phase;
-    public TimeSpan Budget;
+    public float BudgetShare;
     public int ProgressesPerRun;
     public delegate*<nint, World, void> Run;
     public delegate*<nint, void> Destroy;

@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Engine2D;
 
 internal struct CollisionDetectionBroadphase : ISystem
 {
-    public static TimeSpan Budget => TimeSpan.FromMilliseconds(0.1);
+    public static float BudgetShare => 0.006f;
 
     private const float SquareSlack = 1e-5f;
 

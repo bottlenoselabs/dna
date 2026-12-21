@@ -36,7 +36,7 @@ How people and AI tools work on DNA.
 
 - **DESIGN-5. Gentle on the player's computer.** Frames make no garbage, idle [workers](../02-making-a-game/11-workers.md) sleep, and background threads run at a low priority or throttled.
 
-- **DESIGN-6. A system has performance budgets,** such as how many entities in how many milliseconds, and it's measured against them, as [planetOS](05-planetos.md#performance-budgets) is. A game pays only for what it uses, and a step costs only what's active in it.
+- **DESIGN-6. A system has performance budgets,** such as how many entities in what share of the frame, and it's measured against them, as [planetOS](05-planetos.md#performance-budgets) is. A game pays only for what it uses, and a step costs only what's active in it.
 
 - **DESIGN-7. The same input gives the same game.** A replay reaches the same state on every computer and compiler. So maths goes through DNA's [`Maths`](../02-making-a-game/04-maths.md), not the C library or `System.Numerics`.
 
