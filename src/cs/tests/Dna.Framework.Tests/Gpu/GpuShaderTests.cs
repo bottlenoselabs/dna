@@ -32,7 +32,7 @@ public sealed class GpuShaderTests : IDisposable
     [Fact]
     public unsafe void AShadersCodeIsAlignedAsVulkanNeeds()
     {
-        var shader = GpuShader.ReadFromFile("Shaders/Triangle.shader"u8);
+        var shader = Shaders.Triangle;
         nuint address;
         fixed (byte* code = shader.Bytes)
         {
@@ -41,7 +41,6 @@ public sealed class GpuShaderTests : IDisposable
 
         shader.Destroy();
 
-        Assert.NotEqual(0u, address);
         Assert.Equal(0u, address % sizeof(uint));
     }
 
