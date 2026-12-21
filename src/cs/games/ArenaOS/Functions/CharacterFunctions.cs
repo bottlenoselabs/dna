@@ -31,13 +31,16 @@ internal static class CharacterFunctions
             Health = FullHealth
         };
         var box = new CollisionBox2D { Box = Aabb2D.Create(Vector2.Zero, HalfSize) };
-        return world.CreateEntity()
+        var playing = AnimationPlaying2D.Create(world.Get<CharacterClips>().Idle);
+        var entity = world.CreateEntity()
             .Set(transform)
-            .Set(Sprite.Create(picture))
+            .Set(playing)
             .Set(character)
             .Set(box)
             .Set(default(Controls))
             .Set(default(Velocity));
+        Parts.Create(world, entity, picture);
+        return entity;
     }
 
     public static Matrix3x2 GetMatrix(Vector2 position, in Character character)
