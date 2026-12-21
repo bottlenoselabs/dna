@@ -48,14 +48,24 @@ public static partial class Ui
             field,
             out var isHovered,
             out var isHeld);
-        if (isHeld && (state.IsPressed || state.IsMouseDown))
+        var mouseX = state.MousePosition.X - textArea.Position.X + scroll;
+        if (isHeld && state.IsPressed)
         {
-            cursor = FindCursorAt(text.AsUtf8(), state.MousePosition.X - textArea.Position.X + scroll);
-            if (state.IsPressed)
-            {
-                state.FocusedId = id;
-                anchor = cursor;
-            }
+            state.FocusedId = id;
+            state.IsWordSelected = state.IsDoublePressed && !text.AsUtf8().IsEmpty;
+            cursor = FindCursorAt(text.AsUtf8(), mouseX);
+            anchor = cursor;
+        }
+        else if (isHeld && state.IsMouseDown && !state.IsWordSelected)
+        {
+            cursor = FindCursorAt(text.AsUtf8(), mouseX);
+        }
+
+        if (isHeld && state.IsPressed && state.IsWordSelected)
+        {
+            var word = FindWordAt(text.AsUtf8(), FindCharacterUnder(text.AsUtf8(), mouseX));
+            cursor = word.Cursor;
+            anchor = word.Anchor;
         }
 
         _ = Focus(id, field, out var isFocused);
@@ -238,8 +248,7 @@ public static partial class Ui
         isChanged |= DeleteCharacters(
             ref text,
             ref selection,
-            keys.BackspaceCount,
-            keys.DeleteCount);
+            keys);
         MoveCursor(
             text.AsUtf8(),
             ref selection,
@@ -264,9 +273,10 @@ public static partial class Ui
     private static bool DeleteCharacters(
         ref StringFixed text,
         ref UiTextSelection selection,
-        int backspaceCount,
-        int deleteCount)
+        in UiKeys keys)
     {
+        var backspaceCount = keys.BackspaceCount;
+        var deleteCount = keys.DeleteCount;
         var isChanged = backspaceCount + deleteCount > 0 && DeleteSelected(ref text, ref selection);
         if (isChanged && backspaceCount > 0)
         {
@@ -280,7 +290,7 @@ public static partial class Ui
         var cursor = selection.Cursor;
         for (var i = 0; i < backspaceCount && cursor > 0; i++)
         {
-            var start = StringUtf8.FindCharacterStart(text.AsUtf8(), cursor - 1);
+            var start = FindPrevious(text.AsUtf8(), cursor, keys.IsByWord);
             text.Remove(start, cursor - start);
             cursor = start;
             isChanged = true;
@@ -288,7 +298,7 @@ public static partial class Ui
 
         for (var i = 0; i < deleteCount && cursor < text.AsUtf8().Length; i++)
         {
-            var end = FindNextCharacter(text.AsUtf8(), cursor);
+            var end = FindNext(text.AsUtf8(), cursor, keys.IsByWord);
             text.Remove(cursor, end - cursor);
             isChanged = true;
         }
@@ -340,12 +350,12 @@ public static partial class Ui
 
         for (var i = 0; i < keys.Arrows.X && cursor < utf8.Length; i++)
         {
-            cursor = FindNextCharacter(utf8, cursor);
+            cursor = FindNext(utf8, cursor, keys.IsByWord);
         }
 
         for (var i = 0; i < -keys.Arrows.X && cursor > 0; i++)
         {
-            cursor = StringUtf8.FindCharacterStart(utf8, cursor - 1);
+            cursor = FindPrevious(utf8, cursor, keys.IsByWord);
         }
 
         return cursor;

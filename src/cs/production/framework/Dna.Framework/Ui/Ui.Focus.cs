@@ -29,6 +29,10 @@ public static partial class Ui
         state.ContextMenuKeyId = 0;
         state.IsLeftShiftDown = false;
         state.IsRightShiftDown = false;
+        state.IsLeftAltDown = false;
+        state.IsRightAltDown = false;
+        state.IsLeftControlDown = false;
+        state.IsRightControlDown = false;
     }
 
     private static void BeginFocus()
@@ -50,7 +54,7 @@ public static partial class Ui
         Key key,
         bool isRepeat)
     {
-        TrackShift(
+        TrackModifiers(
             ref state,
             key,
             true);
@@ -135,10 +139,10 @@ public static partial class Ui
                 PressHomeOrEnd(ref state).IsEndPressed = true;
                 return true;
             case Key.Backspace when IsTyping(ref state):
-                GetKeysOfFocused(ref state).BackspaceCount++;
+                PressDeleting(ref state).BackspaceCount++;
                 return true;
             case Key.Delete when IsTyping(ref state):
-                GetKeysOfFocused(ref state).DeleteCount++;
+                PressDeleting(ref state).DeleteCount++;
                 return true;
             case Key.F10 when state.IsLeftShiftDown || state.IsRightShiftDown:
             case Key.Menu:
@@ -153,19 +157,37 @@ public static partial class Ui
         }
     }
 
-    private static void TrackShift(
+    private static void TrackModifiers(
         ref UiState state,
         Key key,
         bool isDown)
     {
-        if (key == Key.LeftShift)
+        switch (key)
         {
-            state.IsLeftShiftDown = isDown;
+            case Key.LeftShift:
+                state.IsLeftShiftDown = isDown;
+                break;
+            case Key.RightShift:
+                state.IsRightShiftDown = isDown;
+                break;
+            case Key.LeftAlt:
+                state.IsLeftAltDown = isDown;
+                break;
+            case Key.RightAlt:
+                state.IsRightAltDown = isDown;
+                break;
+            case Key.LeftControl:
+                state.IsLeftControlDown = isDown;
+                break;
+            case Key.RightControl:
+                state.IsRightControlDown = isDown;
+                break;
         }
-        else if (key == Key.RightShift)
-        {
-            state.IsRightShiftDown = isDown;
-        }
+    }
+
+    private static bool IsWordKeyDown(ref UiState state)
+    {
+        return state.IsLeftAltDown || state.IsRightAltDown || state.IsLeftControlDown || state.IsRightControlDown;
     }
 
     private static ref UiKeys GetKeysOfFocused(ref UiState state)
@@ -183,6 +205,14 @@ public static partial class Ui
         ref var keys = ref GetKeysOfFocused(ref state);
         keys.Arrows += direction;
         keys.IsShiftDown = state.IsLeftShiftDown || state.IsRightShiftDown;
+        keys.IsByWord = IsWordKeyDown(ref state);
+    }
+
+    private static ref UiKeys PressDeleting(ref UiState state)
+    {
+        ref var keys = ref GetKeysOfFocused(ref state);
+        keys.IsByWord = IsWordKeyDown(ref state);
+        return ref keys;
     }
 
     private static ref UiKeys PressHomeOrEnd(ref UiState state)

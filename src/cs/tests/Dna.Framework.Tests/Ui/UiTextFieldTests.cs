@@ -438,6 +438,112 @@ public sealed class UiTextFieldTests : IDisposable
         Assert.NotEqual(ToPixel(UiColors.Text), selected[((int)caret.Y * Size) + (int)caret.X] & 0xFFFFFF);
     }
 
+    [Theory]
+    [InlineData(Key.LeftAlt)]
+    [InlineData(Key.RightAlt)]
+    [InlineData(Key.LeftControl)]
+    [InlineData(Key.RightControl)]
+    public void AWordKeyWithTheArrowsMovesByWord(Key wordKey)
+    {
+        InitializeOrSkip(32);
+        _ = _text.Append("aB_9c cd.héllo"u8);
+        FocusAtTheEnd();
+
+        HoldKey(wordKey, true);
+        Press(Key.LeftArrow);
+        TypeAndShow('<');
+        Press(Key.LeftArrow);
+        Press(Key.LeftArrow);
+        TypeAndShow('>');
+        Press(Key.RightArrow);
+        Press(Key.RightArrow);
+        HoldKey(wordKey, false);
+        TypeAndShow('|');
+        Press(Key.LeftArrow);
+        TypeAndShow('-');
+
+        Assert.Equal(">aB_9c cd-|.<héllo", Utf8Strings.ToString(_text));
+    }
+
+    [Fact]
+    public void ShiftWithAWordKeySelectsByWord()
+    {
+        InitializeOrSkip(16);
+        _ = _text.Append("one two"u8);
+        FocusAtTheEnd();
+
+        HoldKey(Key.LeftShift, true);
+        HoldKey(Key.LeftAlt, true);
+        Press(Key.LeftArrow);
+        HoldKey(Key.LeftAlt, false);
+        HoldKey(Key.LeftShift, false);
+        TypeAndShow('x');
+
+        Assert.Equal("one x", Utf8Strings.ToString(_text));
+    }
+
+    [Fact]
+    public void AWordKeyWithBackspaceAndDeleteRemovesAWord()
+    {
+        InitializeOrSkip(32);
+        _ = _text.Append("one two.three"u8);
+        FocusAtTheEnd();
+
+        HoldKey(Key.LeftControl, true);
+        Press(Key.Backspace);
+        Assert.Equal("one two.", Utf8Strings.ToString(_text));
+        Press(Key.Home);
+        Press(Key.Delete);
+        HoldKey(Key.LeftControl, false);
+        Assert.Equal(" two.", Utf8Strings.ToString(_text));
+        Press(Key.Delete);
+
+        Assert.Equal("two.", Utf8Strings.ToString(_text));
+    }
+
+    [Fact]
+    public void ADoubleClickSelectsTheWordOrTheRunOfSpacesOrPunctuationUnderTheMouse()
+    {
+        InitializeOrSkip(32);
+        _ = _text.Append("one  ..two héllo"u8);
+        Show();
+
+        DoubleClickAfter("one  ..two"u8);
+        TypeAndShow('x');
+        Assert.Equal("one  ..x héllo", Utf8Strings.ToString(_text));
+        DoubleClickAfter("one "u8);
+        TypeAndShow('_');
+        Assert.Equal("one_..x héllo", Utf8Strings.ToString(_text));
+        DoubleClickAfter("one_."u8);
+        TypeAndShow('/');
+        Assert.Equal("one_/x héllo", Utf8Strings.ToString(_text));
+        DoubleClickAfter("one_/x hé"u8);
+        TypeAndShow('y');
+
+        Assert.Equal("one_/x y", Utf8Strings.ToString(_text));
+    }
+
+    [Fact]
+    public void DraggingAfterADoubleClickKeepsTheWord()
+    {
+        InitializeOrSkip(32);
+        _ = _text.Append("one two three"u8);
+        Show();
+        var two = GetTextPosition("one t"u8);
+
+        Click(two);
+        Show();
+        Send(InputEventType.MouseButtonDown, two);
+        Show();
+        Send(InputEventType.MouseMove, _field.Position + new Vector2(_field.Size.X - 2, two.Y - _field.Position.Y));
+        Show();
+        Send(InputEventType.MouseButtonUp, _field.Position + new Vector2(_field.Size.X - 2, two.Y - _field.Position.Y));
+        Show();
+        TypeAndShow('x');
+
+        Assert.Equal("one x three", Utf8Strings.ToString(_text));
+    }
+
     [Fact]
     public void ATextThatIsntAliveIsAProblem()
     {
@@ -548,13 +654,32 @@ public sealed class UiTextFieldTests : IDisposable
 
     private static void HoldShift(bool isDown)
     {
+        HoldKey(Key.LeftShift, isDown);
+    }
+
+    private static void HoldKey(Key key, bool isDown)
+    {
         var inputEvent = new InputEvent
         {
             Type = isDown ? InputEventType.KeyDown : InputEventType.KeyUp,
-            Key = Key.LeftShift,
+            Key = key,
             MousePosition = Outside
         };
         _ = Ui.HandleEvent(inputEvent);
+    }
+
+    private Vector2 GetTextPosition(ReadOnlySpan<byte> before)
+    {
+        return new Vector2(_field.Position.X + PaddingX + Ui.MeasureText(before).X - 1, Middle(_field).Y);
+    }
+
+    private void DoubleClickAfter(ReadOnlySpan<byte> before)
+    {
+        var position = GetTextPosition(before);
+        Click(position);
+        Show();
+        Click(position);
+        Show();
     }
 
     private void TypeAndShow(int character)

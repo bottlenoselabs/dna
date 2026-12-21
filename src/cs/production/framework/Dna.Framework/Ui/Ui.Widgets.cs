@@ -356,6 +356,7 @@ public static partial class Ui
         state.TextFieldId = 0;
         state.SelectionId = 0;
         state.SelectionAnchor = 0;
+        state.IsWordSelected = false;
         state.Table = default;
         state.ListBox = default;
         state.ListBoxSelected = default;

@@ -9,6 +9,7 @@ internal struct UiKeys
     public uint Id;
     public Vector2 Arrows;
     public bool IsShiftDown;
+    public bool IsByWord;
     public bool IsPressed;
     public bool IsHomePressed;
     public bool IsEndPressed;
