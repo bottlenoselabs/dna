@@ -92,6 +92,94 @@ public struct AnimationClips
         return false;
     }
 
+    public readonly ReadOnlySpan<AnimationKey> GetKeys(AnimationClip clip, int track)
+    {
+        if (!HasTrack(clip, track))
+        {
+            return default;
+        }
+
+        ref readonly var trackState = ref _tracks[_clips[clip.Number - 1].FirstTrack + track];
+        return _keys.AsSpan().Slice(trackState.FirstKey, trackState.KeyCount);
+    }
+
+    public readonly Result<int> AddKey(AnimationClip clip, in AnimationKey key)
+    {
+        var check = CheckKey(clip, key);
+        if (check.IsError)
+        {
+            return check.Error;
+        }
+
+        var keys = GetKeys(clip, key.Track);
+        var index = 0;
+        while (index < keys.Length && keys[index].Seconds < key.Seconds)
+        {
+            index++;
+        }
+
+        if (index < keys.Length && keys[index].Seconds == key.Seconds)
+        {
+            return Error.Create(ErrorCode.OutOfRange, "An animation clip's track {0} already has a key at {1} seconds."u8, key.Track, key.Seconds);
+        }
+
+        var trackIndex = _clips[clip.Number - 1].FirstTrack + key.Track;
+        if (!_keys.Insert(_tracks[trackIndex].FirstKey + index, key))
+        {
+            return new Error(ErrorCode.OutOfMemory, "There's no memory for another key in an animation clip."u8);
+        }
+
+        ChangeKeyCount(trackIndex, 1);
+        return new Result<int>(index);
+    }
+
+    public readonly Result SetKey(
+        AnimationClip clip,
+        int index,
+        in AnimationKey key)
+    {
+        var check = CheckKey(clip, key);
+        if (check.IsError)
+        {
+            return check.Error;
+        }
+
+        var keys = GetKeys(clip, key.Track);
+        if (index < 0 || index >= keys.Length)
+        {
+            return CreateNoKeyError(key.Track, index);
+        }
+
+        var isAfterPrevious = index == 0 || keys[index - 1].Seconds < key.Seconds;
+        var isBeforeNext = index == keys.Length - 1 || key.Seconds < keys[index + 1].Seconds;
+        if (!isAfterPrevious || !isBeforeNext)
+        {
+            return Error.Create(ErrorCode.OutOfRange, "An animation clip's key {0} can't move to {1} seconds: it stays between the keys before and after it."u8, index, key.Seconds);
+        }
+
+        ref var changed = ref _keys[_tracks[_clips[clip.Number - 1].FirstTrack + key.Track].FirstKey + index];
+        changed.Seconds = key.Seconds;
+        changed.Angle = key.Angle;
+        changed.Offset = key.Offset;
+        return Result.Success;
+    }
+
+    public readonly Result RemoveKey(
+        AnimationClip clip,
+        int track,
+        int index)
+    {
+        if (index < 0 || index >= GetKeys(clip, track).Length)
+        {
+            return CreateNoKeyError(track, index);
+        }
+
+        var trackIndex = _clips[clip.Number - 1].FirstTrack + track;
+        _keys.RemoveAt(_tracks[trackIndex].FirstKey + index);
+        ChangeKeyCount(trackIndex, -1);
+        return Result.Success;
+    }
+
     public void Destroy()
     {
         _clips.Destroy();
@@ -134,12 +222,6 @@ public struct AnimationClips
         return _names.AsSpan().Slice(trackState.FirstNameByte, trackState.NameBytes);
     }
 
-    internal readonly ReadOnlySpan<AnimationKey> GetKeys(AnimationClip clip, int track)
-    {
-        ref readonly var trackState = ref _tracks[_clips[clip.Number - 1].FirstTrack + track];
-        return _keys.AsSpan().Slice(trackState.FirstKey, trackState.KeyCount);
-    }
-
     internal readonly void GetPose(
         AnimationClip clip,
         int track,
@@ -174,6 +256,41 @@ public struct AnimationClips
             clipState.IsLooping,
             out angle,
             out offset);
+    }
+
+    private static Error CreateNoKeyError(int track, int index)
+    {
+        return Error.Create(ErrorCode.OutOfRange, "An animation clip has no key {0} on its track {1}."u8, index, track);
+    }
+
+    private readonly bool HasTrack(AnimationClip clip, int track)
+    {
+        return Has(clip) && track >= 0 && track < _clips[clip.Number - 1].TrackCount;
+    }
+
+    private readonly Result CheckKey(AnimationClip clip, in AnimationKey key)
+    {
+        if (!HasTrack(clip, key.Track))
+        {
+            return Error.Create(ErrorCode.OutOfRange, "An animation clip has no track {0} for a key."u8, key.Track);
+        }
+
+        var duration = _clips[clip.Number - 1].DurationSeconds;
+        if (!(key.Seconds >= 0) || key.Seconds > duration)
+        {
+            return Error.Create(ErrorCode.OutOfRange, "An animation clip's key is at {0} seconds, outside the clip's {1} seconds."u8, key.Seconds, duration);
+        }
+
+        return Result.Success;
+    }
+
+    private readonly void ChangeKeyCount(int trackIndex, int change)
+    {
+        _tracks[trackIndex].KeyCount += change;
+        for (var i = trackIndex + 1; i < _tracks.Count; i++)
+        {
+            _tracks[i].FirstKey += change;
+        }
     }
 
     private readonly Result<AnimationClip> Add(
