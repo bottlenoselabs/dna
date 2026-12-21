@@ -192,6 +192,11 @@ public static partial class Files
             return WriteAssetsPath(path, destination, out error);
         }
 
+        if (folder == FileFolder.RawAssets)
+        {
+            return WriteRawAssetsPath(path, destination, out error);
+        }
+
         error = default;
         if (folder != FileFolder.System)
         {

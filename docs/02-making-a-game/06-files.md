@@ -17,6 +17,7 @@ if (written.IsError)
 - **Each call names the folder that the path starts in:**
   - `FileFolder.Game` is the [game's folder](#the-games-folder), with a path in [DNA's form](#one-form-for-every-path), such as `Levels/First.level`. A path that isn't in that form, such as `../secret.txt`, is `ErrorCode.NotParsed`.
   - `FileFolder.Assets` is where the game's [cooked assets](09-assets.md#when-it-cooks) are, with a path in DNA's form too, such as `Shaders/Triangle.shader`.
+  - `FileFolder.RawAssets` is where the game's [raw assets](09-assets.md#raw-and-cooked) are, for a tool that edits them, such as the in-game editor. Only a game that's built has them, which `Files.HasRawAssets` tells: in a published one, a path in it is `ErrorCode.FileMissing`.
   - `FileFolder.System` takes the operating system's own path, relative to the working directory, such as one from the game's command line.
 - **Creating and opening:** `Files.Create` makes a file, or empties the one that's there, and gives a `FileWriter` to write to it. `Files.Open` gives a `FileReader` to read one.
 - **Writing and reading:** a `FileWriter`'s `Write` adds bytes at the end of what's written. A `FileReader`'s `Read(destination, offset)` reads from anywhere in the file, and gives how many bytes it read: fewer than asked for at the end of the file. `GetSize` gives its size in bytes.

@@ -10,4 +10,6 @@ internal struct AnimationEditing
     public int Track;
     public int Key;
     public bool IsKeySelected;
+    public bool CanSave;
+    public bool HasSaveFailed;
 }

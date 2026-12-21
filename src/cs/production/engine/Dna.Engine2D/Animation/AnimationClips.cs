@@ -130,6 +130,7 @@ public struct AnimationClips
         }
 
         ChangeKeyCount(trackIndex, 1);
+        _clips[clip.Number - 1].IsChanged = true;
         return new Result<int>(index);
     }
 
@@ -161,6 +162,7 @@ public struct AnimationClips
         changed.Seconds = key.Seconds;
         changed.Angle = key.Angle;
         changed.Offset = key.Offset;
+        _clips[clip.Number - 1].IsChanged = true;
         return Result.Success;
     }
 
@@ -177,6 +179,24 @@ public struct AnimationClips
         var trackIndex = _clips[clip.Number - 1].FirstTrack + track;
         _keys.RemoveAt(_tracks[trackIndex].FirstKey + index);
         ChangeKeyCount(trackIndex, -1);
+        _clips[clip.Number - 1].IsChanged = true;
+        return Result.Success;
+    }
+
+    public readonly Result SaveToRawFile(AnimationClip clip)
+    {
+        if (!Has(clip) || GetPath(clip).IsEmpty)
+        {
+            return new Error(ErrorCode.FileMissing, "An animation clip that wasn't added from a file has no raw file to save to."u8);
+        }
+
+        var result = AnimationClipRawFile.Save(this, clip);
+        if (result.IsError)
+        {
+            return result.Error;
+        }
+
+        _clips[clip.Number - 1].IsChanged = false;
         return Result.Success;
     }
 
@@ -198,6 +218,11 @@ public struct AnimationClips
     internal readonly bool IsLooping(AnimationClip clip)
     {
         return _clips[clip.Number - 1].IsLooping;
+    }
+
+    internal readonly bool IsChanged(AnimationClip clip)
+    {
+        return _clips[clip.Number - 1].IsChanged;
     }
 
     internal readonly bool Has(AnimationClip clip)

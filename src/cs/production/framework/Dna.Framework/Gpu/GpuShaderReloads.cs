@@ -12,7 +12,7 @@ internal static class GpuShaderReloads
 
     public static void Initialize()
     {
-        _isEnabled = Files.HasCookedAssetsFolder();
+        _isEnabled = Files.HasRawAssets();
     }
 
     public static void Shutdown()
