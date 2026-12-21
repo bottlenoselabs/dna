@@ -216,6 +216,22 @@ public readonly struct World
         return new EntityTable(_state, table);
     }
 
+    public bool TryGetRow(
+        Entity entity,
+        out EntityTable table,
+        out int row)
+    {
+        if (!IsAlive || !State.TryGetRow(entity, out var index, out row))
+        {
+            table = default;
+            row = 0;
+            return false;
+        }
+
+        table = new EntityTable(_state, index);
+        return true;
+    }
+
     private EntityQuery Find(int component)
     {
         return CheckAlive() ? new EntityQuery(_state, State.FindQuery(-1, component, false)) : default;

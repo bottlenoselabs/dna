@@ -28,6 +28,12 @@ public partial struct EditorPlugin : IPlugin
         IsPadded = true
     };
 
+    private static readonly UiPanelOptions ComponentOptions = new()
+    {
+        IsCollapsible = true,
+        IsPadded = true
+    };
+
     private static StringFixed _text;
     private static StringFixed _label;
     private static bool _isShown;
@@ -64,6 +70,7 @@ public partial struct EditorPlugin : IPlugin
         _selectedWorld = 0;
         _selectedSystem = 0;
         _selectedSingleton = 0;
+        _selectedEntity = default;
         _isTimeShown = true;
         _isPerformanceShown = true;
         _isEntitiesShown = true;

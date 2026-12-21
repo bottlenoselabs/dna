@@ -306,6 +306,33 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
+    public void AnEntitysRowIsWhereItsTableHasIt()
+    {
+        _ = _world.CreateEntity().Set(new TestPosition { X = 1 });
+        var entity = _world.CreateEntity().Set(new TestPosition { X = 2 });
+        _ = _world.CreateEntity().Set(new TestSpeed { Value = 3 });
+
+        Assert.True(_world.TryGetRow(entity, out var table, out var row));
+
+        Assert.Equal(entity, table.GetEntities()[row]);
+        Assert.Equal(2, table.GetSpan<TestPosition>()[row].X);
+    }
+
+    [Fact]
+    public void ADestroyedEntityNoneAndAnotherWorldsEntityHaveNoRow()
+    {
+        var other = World.Create("Other"u8);
+        var destroyed = _world.CreateEntity();
+        destroyed.Destroy();
+        var otherEntity = other.CreateEntity();
+
+        Assert.False(_world.TryGetRow(destroyed, out _, out _));
+        Assert.False(_world.TryGetRow(default, out _, out _));
+        Assert.False(_world.TryGetRow(otherEntity, out _, out _));
+        other.Destroy();
+    }
+
+    [Fact]
     public void EntitiesAsKeysAreInTheSameOrderInEveryWorld()
     {
         var other = World.Create("Other"u8);

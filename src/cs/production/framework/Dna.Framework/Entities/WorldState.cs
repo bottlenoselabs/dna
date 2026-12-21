@@ -228,6 +228,24 @@ internal struct WorldState
         RemoveRow(table, row);
     }
 
+    public readonly bool TryGetRow(
+        Entity entity,
+        out int table,
+        out int row)
+    {
+        if (!Contains(entity))
+        {
+            table = 0;
+            row = 0;
+            return false;
+        }
+
+        ref readonly var record = ref _records[entity.Slot];
+        table = record.Table;
+        row = record.Row;
+        return true;
+    }
+
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public readonly bool Contains(Entity entity)
     {
