@@ -8,7 +8,7 @@ public sealed class UiTableTests : IDisposable
 {
     private const int Size = 256;
     private const int BytesPerPixel = 4;
-    private const int FirstWindowIndex = 3;
+    private const int FirstWindowIndex = 4;
     private const float WindowPadding = 12;
     private const float WindowHeaderHeight = 28;
     private const float ContentLeft = 22;

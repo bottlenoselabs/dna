@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 public static partial class Ui
 {
     private const int MaximumWindowCount = 32;
-    private const int FixedWindowCount = 3;
+    private const int FixedWindowCount = 4;
     private const float WindowPadding = UiSizes.Space3;
     private const float WindowInnerRadius = UiSizes.RadiusLarge - UiSizes.BorderWidth;
     private const float WindowButtonSize = 20;
@@ -154,6 +154,12 @@ public static partial class Ui
             return;
         }
 
+        if (window.IsToolbar)
+        {
+            Checks.Fail("Ui.EndWindow was called without a Ui.BeginWindow that returned true: the toolbar ends with Ui.EndToolbar."u8);
+            return;
+        }
+
         if (window.IsDialog)
         {
             Checks.Fail("Ui.EndWindow was called without a Ui.BeginWindow that returned true: a dialog ends with Ui.EndDialog."u8);
@@ -182,6 +188,7 @@ public static partial class Ui
         InitializePopups();
         InitializeMenuBar();
         InitializeDialogs();
+        InitializeToolbar();
     }
 
     private static void ShutdownWindows()
@@ -234,7 +241,7 @@ public static partial class Ui
             return DialogLayer;
         }
 
-        return window.IsMenuBar ? 1 : 0;
+        return window.IsMenuBar || window.IsToolbar ? 1 : 0;
     }
 
     private static bool IsOverWindow(Vector2 position)
@@ -351,7 +358,7 @@ public static partial class Ui
         var width = Math.Max(window.ContentSize.X + (WindowPadding * 2) + scrollbarWidth, window.TitleWidth);
         var height = UiSizes.HeaderHeight + window.ContentSize.Y + (WindowPadding * 2);
         var lowest = UiSizes.HeaderHeight + UiSizes.RowHeight + (WindowPadding * 2);
-        var highest = Math.Max(Size.Y - window.HighestTop - ScreenMargin, lowest);
+        var highest = Math.Max(Size.Y - Math.Max(window.HighestTop, GetBarsBottom()) - ScreenMargin, lowest);
         return new Vector2(Math.Max(width, MinimumWindowWidth), Math.Min(height, highest));
     }
 
@@ -445,9 +452,9 @@ public static partial class Ui
             window.Position += state.Keys.Arrows * (state.Keys.IsShiftDown ? WindowShiftKeyStep : WindowKeyStep);
         }
 
-        if (IsMenuBarShown())
+        if (IsBarShown(MenuBarIndex) || IsBarShown(ToolbarIndex))
         {
-            window.Position.Y = Math.Max(window.Position.Y, MenuBarHeight);
+            window.Position.Y = Math.Max(window.Position.Y, GetBarsBottom());
         }
 
         window.HighestTop = Math.Min(window.HighestTop, window.Position.Y);

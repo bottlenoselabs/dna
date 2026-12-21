@@ -31,14 +31,7 @@ public partial struct EditorPlugin
             ref isRecording,
             UiIcon.Record))
         {
-            if (isRecording)
-            {
-                Profiler.Start();
-            }
-            else
-            {
-                Profiler.Stop();
-            }
+            SetProfiling(isRecording);
         }
 
         Ui.SameLine();

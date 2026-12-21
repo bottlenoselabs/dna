@@ -7,9 +7,9 @@ public partial struct EditorPlugin
 {
     private const int MaximumGameWindowCount = 16;
 
-    private static readonly UiWindowOptions EntitiesWindowOptions = new() { Position = new Vector2(288, 48) };
-    private static readonly UiWindowOptions MemoryWindowOptions = new() { Position = new Vector2(312, 80) };
-    private static readonly UiWindowOptions PerformanceWindowOptions = new() { Position = new Vector2(160, 112) };
+    private static readonly UiWindowOptions EntitiesWindowOptions = new() { Position = new Vector2(288, 72) };
+    private static readonly UiWindowOptions MemoryWindowOptions = new() { Position = new Vector2(312, 100) };
+    private static readonly UiWindowOptions PerformanceWindowOptions = new() { Position = new Vector2(160, 128) };
 
     private static ArrayFixed<GameWindow> _gameWindows;
     private static bool _isEntitiesOpen;

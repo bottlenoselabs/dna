@@ -8,7 +8,7 @@ public sealed class UiListBoxTests : IDisposable
 {
     private const int Size = 512;
     private const int BytesPerPixel = 4;
-    private const int FirstWindowIndex = 3;
+    private const int FirstWindowIndex = 4;
     private const int RowCount = 12;
     private const int ShownRowCount = 4;
     private const int DisabledRow = 2;

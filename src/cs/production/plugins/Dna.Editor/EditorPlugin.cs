@@ -128,6 +128,7 @@ public partial struct EditorPlugin : IPlugin
             return;
         }
 
+        ShowToolbar(ref clock);
         ShowDestroyDialog();
         ShowWindows();
     }
