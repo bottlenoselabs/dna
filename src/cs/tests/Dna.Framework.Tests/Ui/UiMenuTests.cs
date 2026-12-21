@@ -34,6 +34,8 @@ public sealed class UiMenuTests : IDisposable
     private bool _isDisabledChosen;
     private bool _isSaveChosen;
 
+    private static ReadOnlySpan<byte> LongItemLabel => "Show the whole world"u8;
+
     public UiMenuTests()
     {
         LogMessages.Capture();
@@ -272,6 +274,79 @@ public sealed class UiMenuTests : IDisposable
     }
 
     [Fact]
+    public void AMenuWithoutCheckableItemsHasNoCheckColumn()
+    {
+        InitializeOrSkip();
+        OpenFile();
+        ShowLongItemMenu(false, out _);
+        ShowLongItemMenu(false, out var item);
+
+        var width = UiSizes.Space2 + Ui.MeasureText(LongItemLabel).X + UiSizes.Space2;
+        Assert.Equal(width, item.Size.X);
+    }
+
+    [Fact]
+    public void ACheckableItemKeepsTheCheckColumnWhileItsUnchecked()
+    {
+        InitializeOrSkip();
+        OpenFile();
+        ShowLongItemMenu(true, out _);
+        ShowLongItemMenu(true, out var item);
+
+        var width = UiSizes.Space2 + UiSizes.Icon + UiSizes.Space2 + Ui.MeasureText(LongItemLabel).X + UiSizes.Space2;
+        Assert.Equal(width, item.Size.X);
+    }
+
+    [Fact]
+    public void AMenuWithACheckableItemFitsItsItemsWhenItsFirstShown()
+    {
+        InitializeOrSkip();
+        ShowBar();
+        Click(Middle(_file));
+        ShowLongItemMenu(true, out _);
+        Assert.True(Ui.State.Windows[0].IsHidden);
+
+        ShowLongItemMenu(true, out var item);
+
+        ref readonly var popup = ref Ui.State.Windows[0];
+        Assert.False(popup.IsHidden);
+        Assert.True(popup.Size.X - (UiSizes.Space1 * 2) >= item.Size.X);
+    }
+
+    [Fact]
+    public void AMenuIsNoWiderThanItsOwnItemsAfterAWiderMenu()
+    {
+        InitializeOrSkip();
+        OpenFile();
+        ShowLongItemMenu(false, out _);
+        ShowLongItemMenu(false, out var longItem);
+
+        Move(Middle(_edit));
+        ShowBar();
+        ShowBar();
+        ShowBar();
+
+        Assert.True(_isEditOpen);
+        Assert.True(Ui.State.Windows[0].Size.X < longItem.Size.X);
+    }
+
+    [Fact]
+    public void ALabelIsAtThePaddingInAMenuWithoutCheckableItems()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        OpenFile();
+        ShowLongItemMenu(false, out _);
+        ShowLongItemMenu(false, out var item);
+
+        var pixels = DrawAndRead();
+
+        var left = (int)item.Position.X;
+        Assert.False(HasInk(pixels, item, left, left + (int)UiSizes.Space2));
+        Assert.True(HasInk(pixels, item, left + (int)UiSizes.Space2, left + 24));
+    }
+
+    [Fact]
     public void AMenuItemOutsideAMenuIsAProblem()
     {
         InitializeOrSkip();
@@ -425,6 +500,17 @@ public sealed class UiMenuTests : IDisposable
         checkedItem = Ui.State.PopupLayout.LastItem.Rectangle;
         _ = Ui.MenuItem("Unchecked"u8);
         uncheckedItem = Ui.State.PopupLayout.LastItem.Rectangle;
+        Ui.EndMenu();
+        Ui.EndMenuBar();
+    }
+
+    private static void ShowLongItemMenu(bool isCheckable, out UiRectangle item)
+    {
+        UiTestFrame.Begin(Size, Size, 1);
+        Ui.BeginMenuBar();
+        Assert.True(Ui.BeginMenu("File"u8));
+        _ = Ui.MenuItem(LongItemLabel, new UiMenuItemOptions { IsCheckable = isCheckable });
+        item = Ui.State.PopupLayout.LastItem.Rectangle;
         Ui.EndMenu();
         Ui.EndMenuBar();
     }

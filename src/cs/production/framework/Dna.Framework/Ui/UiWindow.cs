@@ -21,4 +21,5 @@ internal struct UiWindow
     public bool IsFitted;
     public bool IsHidden;
     public bool IsScrolling;
+    public bool HasCheckColumn;
 }
