@@ -125,6 +125,16 @@ public static partial class Ui
         return isChanged;
     }
 
+    private static void SelectAllText(
+        ref UiState state,
+        uint id,
+        int length)
+    {
+        state.SelectionId = id;
+        state.SelectionAnchor = 0;
+        SetWidgetNumbers(id, new Vector2(length, 0));
+    }
+
     private static bool IsTyping(ref UiState state)
     {
         return state.TextFieldId != 0 && state.FocusedId == state.TextFieldId;

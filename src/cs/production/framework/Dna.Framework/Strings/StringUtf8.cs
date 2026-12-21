@@ -413,6 +413,30 @@ internal static class StringUtf8
         return hash;
     }
 
+    public static bool ContainsIgnoringCase(ReadOnlySpan<byte> utf8, ReadOnlySpan<byte> part)
+    {
+        for (var start = 0; start + part.Length <= utf8.Length; start++)
+        {
+            var isMatch = true;
+            for (var i = 0; i < part.Length && isMatch; i++)
+            {
+                isMatch = ToLowerAscii(utf8[start + i]) == ToLowerAscii(part[i]);
+            }
+
+            if (isMatch)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static byte ToLowerAscii(byte value)
+    {
+        return value is >= (byte)'A' and <= (byte)'Z' ? (byte)(value + ('a' - 'A')) : value;
+    }
+
     private static bool TryReadPlaceholder(
         ReadOnlySpan<byte> placeholder,
         int valueCount,

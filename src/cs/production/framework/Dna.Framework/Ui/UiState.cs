@@ -50,7 +50,10 @@ internal struct UiState
     public bool IsNumberTextShown;
     public bool IsTypingCancelled;
     public StringFixed NumberText;
-    public StringFixed NumberShown;
+    public StringFixed ShownText;
+    public uint AutocompleteId;
+    public StringFixed AutocompleteText;
+    public int SuggestionCount;
     public float ScrubbedValue;
     public StringFixed TypedSoon;
     public StringFixed Typed;
