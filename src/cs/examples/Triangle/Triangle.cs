@@ -6,5 +6,5 @@ namespace bottlenoselabs.Dna.Examples.Triangle;
 [StructLayout(LayoutKind.Sequential)]
 internal struct Triangle
 {
-    public ulong Vertices;
+    public GpuSpan<TriangleVertex> Vertices;
 }

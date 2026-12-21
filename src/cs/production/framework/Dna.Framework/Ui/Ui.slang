@@ -18,8 +18,8 @@ struct UiArguments
 {
     float2 screenSize;
     float2 fontAtlasSize;
-    UiQuad* quads;
-    float4* glyphCells;
+    GpuSpan<UiQuad> quads;
+    GpuSpan<float4> glyphCells;
     Texture2D<float4>.Handle font;
     Texture2D<float4>.Handle icons;
     SamplerState.Handle atlasSampler;

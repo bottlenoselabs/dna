@@ -194,8 +194,8 @@ public static class DebugDraw
         var argumentsOffset = slot * ArgumentsSize;
         state.Heap.Get<DebugDrawArguments>(argumentsOffset) = new DebugDrawArguments
         {
-            Lines = state.Heap.GpuAddressAt(linesOffset),
-            Triangles = state.Heap.GpuAddressAt(trianglesOffset),
+            Lines = state.Heap.GetGpuSpan<DebugDrawLine>(linesOffset, state.Lines.Count),
+            Triangles = state.Heap.GetGpuSpan<DebugDrawTriangle>(trianglesOffset, state.Triangles.Count),
             WorldToClipRow1 = new Vector4(worldToClip.M11, worldToClip.M12, worldToClip.M13, worldToClip.M14),
             WorldToClipRow2 = new Vector4(worldToClip.M21, worldToClip.M22, worldToClip.M23, worldToClip.M24),
             WorldToClipRow3 = new Vector4(worldToClip.M31, worldToClip.M32, worldToClip.M33, worldToClip.M34),

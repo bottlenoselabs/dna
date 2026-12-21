@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Engine2D;
 [StructLayout(LayoutKind.Sequential)]
 internal struct TileMapArguments
 {
-    public ulong Cells;
+    public GpuSpan<uint> Cells;
     public ulong TileSet;
     public ulong Sampler;
     public Vector2 AcrossTile;

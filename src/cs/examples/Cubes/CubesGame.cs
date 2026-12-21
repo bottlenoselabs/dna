@@ -63,8 +63,8 @@ internal struct CubesGame : IGame
                 WriteCube(heap, cubesOffset + CubeSize, smallCube, worldToScreen);
                 heap.Get<CubeScene>(sceneOffset) = new CubeScene
                 {
-                    Cubes = heap.GpuAddressAt(cubesOffset),
-                    Vertices = heap.GpuAddressAt(VerticesOffset)
+                    Cubes = heap.GetGpuSpan<Cube>(cubesOffset, CubeCount),
+                    Vertices = heap.GetGpuSpan<CubeVertex>(VerticesOffset, CubeModel.VertexCount)
                 };
 
                 var commands = frame.Commands;

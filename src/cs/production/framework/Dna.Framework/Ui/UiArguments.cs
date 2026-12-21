@@ -8,8 +8,8 @@ internal struct UiArguments
 {
     public Vector2 ScreenSize;
     public Vector2 FontAtlasSize;
-    public ulong Quads;
-    public ulong GlyphCells;
+    public GpuSpan<UiQuad> Quads;
+    public GpuSpan<Vector4> GlyphCells;
     public ulong Font;
     public ulong Icons;
     public ulong AtlasSampler;

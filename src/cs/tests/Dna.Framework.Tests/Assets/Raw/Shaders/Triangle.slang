@@ -8,7 +8,7 @@ struct TriangleVertex
 
 struct Triangle
 {
-    TriangleVertex* vertices;
+    GpuSpan<TriangleVertex> vertices;
 };
 
 struct Rasterized

@@ -8,7 +8,7 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 [StructLayout(LayoutKind.Sequential)]
 internal struct Shadow
 {
-    public ulong CasterCorners;
+    public GpuSpan<Vector4> CasterCorners;
     public ulong ShadowMap;
     public ulong Comparison;
     public float ReceiverDepth;

@@ -27,7 +27,7 @@ internal struct TriangleGame : IGame
             Position = new Vector4(0, 0.5f, 0, 1),
             Color = new Vector4(0, 0, 1, 1)
         };
-        heap.Get<Triangle>(0) = new Triangle { Vertices = heap.GpuAddressAt(VerticesOffset) };
+        heap.Get<Triangle>(0) = new Triangle { Vertices = heap.GetGpuSpan<TriangleVertex>(VerticesOffset, 3) };
 
         var shader = GpuShader.ReadFromFile("Shaders/Triangle.shader"u8);
 

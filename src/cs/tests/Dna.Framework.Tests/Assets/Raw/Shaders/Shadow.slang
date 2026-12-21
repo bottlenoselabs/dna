@@ -2,7 +2,7 @@
 
 struct Shadow
 {
-    float4* casterCorners;
+    GpuSpan<float4> casterCorners;
     Texture2D<float>.Handle shadowMap;
     SamplerComparisonState.Handle comparison;
     float receiverDepth;

@@ -370,8 +370,8 @@ public static partial class Ui
         {
             ScreenSize = state.ScreenSize,
             FontAtlasSize = state.Font.AtlasSize,
-            Quads = state.Heap.GpuAddressAt(quadsOffset),
-            GlyphCells = state.Heap.GpuAddressAt(GlyphCellsOffset),
+            Quads = state.Heap.GetGpuSpan<UiQuad>(quadsOffset, count),
+            GlyphCells = state.Heap.GetGpuSpan<Vector4>(GlyphCellsOffset, UiFont.MaximumCellCount),
             Font = state.Font.Texture.GpuId,
             Icons = state.Icons.Texture.GpuId,
             AtlasSampler = state.AtlasSampler.GpuId,

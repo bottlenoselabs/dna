@@ -66,7 +66,7 @@ public sealed class ComputeTests : IDisposable
         values.Clear();
 
         var commands = _commandPool.Begin();
-        commands.Compute(pipeline, WriteArguments(0, 0, 0), count);
+        commands.Compute(pipeline, WriteArguments(0, ValueCount, 0), count);
         Finish(commands);
 
         Assert.Equal(expectedRuns, values.Length - values.Count(0u));
@@ -121,8 +121,8 @@ public sealed class ComputeTests : IDisposable
         var drawTriangle = GpuDevice.CreateRenderPipeline(pipelineOptions).Value;
         shader.Destroy();
         _heap.GetSpan<TriangleVertex>(VerticesOffset, 3).Clear();
-        _heap.Get<Numbers>(0) = new Numbers { Values = _heap.GpuAddressAt(VerticesOffset) };
-        _heap.Get<Triangle>(SecondArgumentsOffset) = new Triangle { Vertices = _heap.GpuAddressAt(VerticesOffset) };
+        _heap.Get<Numbers>(0) = new Numbers { Vertices = _heap.GetGpuSpan<Vector4>(VerticesOffset, 6) };
+        _heap.Get<Triangle>(SecondArgumentsOffset) = new Triangle { Vertices = _heap.GetGpuSpan<TriangleVertex>(VerticesOffset, 3) };
 
         var commands = _commandPool.Begin();
         commands.Compute(moveCorners, _heap.GpuAddressAt(0), 3);
@@ -353,8 +353,7 @@ public sealed class ComputeTests : IDisposable
     {
         _heap.Get<Numbers>(offset) = new Numbers
         {
-            Values = _heap.GpuAddressAt(ValuesOffset),
-            Count = (uint)count,
+            Values = _heap.GetGpuSpan<uint>(ValuesOffset, count),
             Added = added
         };
         return _heap.GpuAddressAt(offset);

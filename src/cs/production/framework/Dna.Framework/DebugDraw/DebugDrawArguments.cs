@@ -6,8 +6,8 @@ namespace bottlenoselabs.Dna.Framework;
 [StructLayout(LayoutKind.Sequential)]
 internal struct DebugDrawArguments
 {
-    public ulong Lines;
-    public ulong Triangles;
+    public GpuSpan<DebugDrawLine> Lines;
+    public GpuSpan<DebugDrawTriangle> Triangles;
     public Vector4 WorldToClipRow1;
     public Vector4 WorldToClipRow2;
     public Vector4 WorldToClipRow3;

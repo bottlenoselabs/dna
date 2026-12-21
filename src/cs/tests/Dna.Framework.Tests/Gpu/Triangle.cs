@@ -8,5 +8,5 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 [StructLayout(LayoutKind.Sequential)]
 internal struct Triangle
 {
-    public ulong Vertices;
+    public GpuSpan<TriangleVertex> Vertices;
 }

@@ -199,7 +199,7 @@ public sealed class ShadowTests : IDisposable
         corners.CopyTo(_heap.GetSpan<Vector4>(CornersOffset, corners.Length));
         _heap.Get<Shadow>(0) = new Shadow
         {
-            CasterCorners = _heap.GpuAddressAt(CornersOffset),
+            CasterCorners = _heap.GetGpuSpan<Vector4>(CornersOffset, corners.Length),
             ShadowMap = _shadowMap.GpuId,
             Comparison = _comparison.GpuId,
             ReceiverDepth = ReceiverDepth,

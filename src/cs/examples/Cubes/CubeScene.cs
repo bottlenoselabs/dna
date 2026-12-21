@@ -6,6 +6,6 @@ namespace bottlenoselabs.Dna.Examples.Cubes;
 [StructLayout(LayoutKind.Sequential)]
 internal struct CubeScene
 {
-    public ulong Cubes;
-    public ulong Vertices;
+    public GpuSpan<Cube> Cubes;
+    public GpuSpan<CubeVertex> Vertices;
 }

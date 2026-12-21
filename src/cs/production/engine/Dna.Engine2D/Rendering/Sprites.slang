@@ -14,8 +14,8 @@ struct Sprite
 
 struct Sprites
 {
-    Sprite* sprites;
-    uint* order;
+    GpuSpan<Sprite> sprites;
+    GpuSpan<uint> order;
     float2 cameraPosition;
     float2 worldToScreen;
     SamplerState.Handle sampling;
