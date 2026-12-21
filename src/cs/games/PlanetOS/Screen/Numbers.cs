@@ -11,7 +11,6 @@ internal readonly struct Numbers
     private const float HistoryWindowMargin = 16;
     private static readonly Vector2 EditorPosition = new(288, 16);
     private static readonly Vector2 PlotSize = new(178, 48);
-    private const float VersionMargin = 16;
     private static readonly Vector4 VersionColor = new(0x9A / 255f, 0xA1 / 255f, 0xAC / 255f, 1);
     private const int MinutesPerHour = 60;
     private const int MinutesPerDay = Calendar.HoursPerDay * MinutesPerHour;
@@ -112,7 +111,7 @@ internal readonly struct Numbers
 
         var historyOptions = new UiWindowOptions
         {
-            Position = new Vector2(screenWidth - HistoryWindowWidth - HistoryWindowMargin, HistoryWindowMargin)
+            Position = new Vector2(screenWidth - HistoryWindowWidth - HistoryWindowMargin, Ui.MenuBarHeight)
         };
         if (Ui.BeginWindow("Last 2 years"u8, historyOptions))
         {
@@ -124,12 +123,11 @@ internal readonly struct Numbers
     public static void ShowVersion()
     {
         var name = "planetOS "u8;
-        var nameSize = Ui.MeasureText(name);
-        var versionSize = Ui.MeasureText(GameBuild.Version);
-        var labelSize = new Vector2(nameSize.X + versionSize.X, versionSize.Y);
-        var labelTopLeft = Ui.Size - labelSize - new Vector2(VersionMargin, VersionMargin);
-        Ui.AddText(labelTopLeft, name, VersionColor);
-        Ui.AddText(labelTopLeft + new Vector2(nameSize.X, 0), GameBuild.Version, VersionColor);
+        var version = GameBuild.Version;
+        Span<byte> label = stackalloc byte[name.Length + version.Length];
+        name.CopyTo(label);
+        version.CopyTo(label[name.Length..]);
+        Ui.AddMenuBarText(label, VersionColor);
     }
 
     public static void ShowEditor(Plugin editor, ref GameClock clock)

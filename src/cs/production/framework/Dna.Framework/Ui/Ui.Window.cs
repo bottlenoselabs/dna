@@ -221,6 +221,7 @@ public static partial class Ui
     {
         ref var state = ref State;
         var previous = -1;
+        var isMenuBarTextCopied = false;
         while (true)
         {
             var next = -1;
@@ -233,6 +234,16 @@ public static partial class Ui
                 {
                     next = i;
                 }
+            }
+
+            var isOverMenuBarText = next < 0 || GetLayer(state.Windows[next]) >= DialogLayer;
+            if (!isMenuBarTextCopied && isOverMenuBarText)
+            {
+                count = CopyQuadRuns(
+                    destination,
+                    count,
+                    MenuBarTextLayer);
+                isMenuBarTextCopied = true;
             }
 
             if (next < 0)
