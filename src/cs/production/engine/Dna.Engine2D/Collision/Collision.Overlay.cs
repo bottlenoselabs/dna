@@ -14,15 +14,9 @@ public static partial class Collision
     private static readonly Vector4 PathColor = new(1, 0.85f, 0.2f, 1);
     private static readonly Vector4 HitColor = new(1, 0.3f, 0.3f, 1);
 
-    public static void ShowEditorSection(World world)
+    public static void ShowEditorWindow(Plugin editor, World world)
     {
-        var options = new UiPanelOptions
-        {
-            IsCollapsible = true,
-            IsCollapsedAtFirst = true,
-            IsPadded = true
-        };
-        if (!Ui.BeginPanel("COLLISION"u8, options))
+        if (!editor.BeginWindow("Collision"u8, default))
         {
             return;
         }
@@ -40,7 +34,7 @@ public static partial class Collision
         Ui.Tooltip("Draws only what collision sees, for a game that checks it"u8);
         Ui.Text("{0} boxes"u8, world.Get<CollisionEntities>().Count);
         Ui.Text("{0} hits"u8, world.Get<CollisionHits>().Count);
-        Ui.EndPanel();
+        editor.EndWindow();
     }
 
     public static void AddOverlay(World world, Camera camera)

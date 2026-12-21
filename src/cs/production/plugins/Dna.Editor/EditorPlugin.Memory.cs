@@ -23,26 +23,12 @@ public partial struct EditorPlugin
 
     private static void ShowMemory()
     {
-        if (!_text.IsAlive)
-        {
-            return;
-        }
-
-        var isOpen = Ui.BeginPanel("MEMORY"u8, SectionOptions);
-        Ui.Badge(CountBudgetsOver(), UiBadgeStatus.Error);
-        if (!isOpen)
-        {
-            return;
-        }
-
         ShowBudgets();
         if (Ui.BeginPanel("ALLOCATORS"u8, SubsectionOptions))
         {
             ShowAllocators();
             Ui.EndPanel();
         }
-
-        Ui.EndPanel();
     }
 
     private static void ShowBudgets()
@@ -89,17 +75,6 @@ public partial struct EditorPlugin
         }
 
         Ui.EndTable();
-    }
-
-    private static int CountBudgetsOver()
-    {
-        var count = 0;
-        foreach (var budget in Memory.Budgets)
-        {
-            count += budget.IsOver ? 1 : 0;
-        }
-
-        return count;
     }
 
     private static void AddMemoryUsed()

@@ -8,7 +8,6 @@ internal static class Hud
     private const int FontPixelsPerScreen = 720;
     private const int StormStep = 10;
 
-    private static readonly Vector2 EditorPosition = new(48, 48);
     private static readonly Vector4 VersionColor = new(0x9A / 255f, 0xA1 / 255f, 0xAC / 255f, 1);
 
     public static void Show(
@@ -26,52 +25,49 @@ internal static class Hud
             scale,
             elapsedTime);
         ShowVersion();
-        var editorOptions = new UiWindowOptions
-        {
-            Position = EditorPosition
-        };
-        if (!editor.BeginWindow(ref clock, editorOptions))
+        editor.Show(ref clock);
+        Animation.ShowEditorWindow(editor, world);
+        ShowArena(
+            editor,
+            world,
+            player);
+        Collision.ShowEditorWindow(editor, world);
+    }
+
+    private static void ShowArena(
+        Plugin editor,
+        World world,
+        Entity player)
+    {
+        if (!editor.BeginWindow("Arena"u8, default))
         {
             return;
         }
 
-        var arenaOptions = new UiPanelOptions
+        Ui.Text("{0} bullets"u8, BulletFunctions.Query(world).Count);
+        ref var storm = ref world.Get<BulletStorm>();
+        _ = Ui.Checkbox("Bullet storm"u8, ref storm.IsOn);
+        Ui.Tooltip("Keeps the arena filled with bullets"u8);
+        var stormOptions = new UiNumberScrubberOptions
         {
-            IsCollapsible = true,
-            IsCollapsedAtFirst = true,
-            IsPadded = true
+            Step = StormStep,
+            Maximum = BulletFunctions.MostInAStorm
         };
-        if (Ui.BeginPanel("ARENA"u8, arenaOptions))
+        _ = Ui.NumberScrubber(
+            "Storm size"u8,
+            ref storm.Count,
+            stormOptions);
+        ref var playerTransform = ref player.Get<Transform>();
+        var playerPosition = playerTransform.Matrix.Translation;
+        if (Ui.VectorField("Player"u8, ref playerPosition))
         {
-            Ui.Text("{0} bullets"u8, BulletFunctions.Query(world).Count);
-            ref var storm = ref world.Get<BulletStorm>();
-            _ = Ui.Checkbox("Bullet storm"u8, ref storm.IsOn);
-            Ui.Tooltip("Keeps the arena filled with bullets"u8);
-            var stormOptions = new UiNumberScrubberOptions
-            {
-                Step = StormStep,
-                Maximum = BulletFunctions.MostInAStorm
-            };
-            _ = Ui.NumberScrubber(
-                "Storm size"u8,
-                ref storm.Count,
-                stormOptions);
-            ref var playerTransform = ref player.Get<Transform>();
-            var playerPosition = playerTransform.Matrix.Translation;
-            if (Ui.VectorField("Player"u8, ref playerPosition))
-            {
-                playerTransform.Matrix.Translation = playerPosition;
-            }
-
-            Ui.Tooltip("Where the player is in the arena"u8);
-            Ui.Text("{0} characters"u8, CharacterFunctions.Query(world).Count);
-            _ = Ui.Checkbox("Crowd"u8, ref world.Get<Crowd>().IsOn);
-            Ui.Tooltip("Fills the arena with 64 characters"u8);
-            Ui.EndPanel();
+            playerTransform.Matrix.Translation = playerPosition;
         }
 
-        Animation.ShowEditorSection(world);
-        Collision.ShowEditorSection(world);
+        Ui.Tooltip("Where the player is in the arena"u8);
+        Ui.Text("{0} characters"u8, CharacterFunctions.Query(world).Count);
+        _ = Ui.Checkbox("Crowd"u8, ref world.Get<Crowd>().IsOn);
+        Ui.Tooltip("Fills the arena with 64 characters"u8);
         editor.EndWindow();
     }
 

@@ -9,7 +9,6 @@ internal readonly struct Numbers
     private const int FontPixelsPerScreen = 720;
     private const float HistoryWindowWidth = 202;
     private const float HistoryWindowMargin = 16;
-    private static readonly Vector2 EditorPosition = new(288, 16);
     private static readonly Vector2 PlotSize = new(178, 48);
     private static readonly Vector4 VersionColor = new(0x9A / 255f, 0xA1 / 255f, 0xAC / 255f, 1);
     private const int MinutesPerHour = 60;
@@ -128,18 +127,6 @@ internal readonly struct Numbers
         name.CopyTo(label);
         version.CopyTo(label[name.Length..]);
         Ui.AddMenuBarText(label, VersionColor);
-    }
-
-    public static void ShowEditor(Plugin editor, ref GameClock clock)
-    {
-        var editorOptions = new UiWindowOptions
-        {
-            Position = EditorPosition
-        };
-        if (editor.BeginWindow(ref clock, editorOptions))
-        {
-            editor.EndWindow();
-        }
     }
 
     private static void ShowHistory(in History history)

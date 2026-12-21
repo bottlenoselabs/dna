@@ -5,10 +5,9 @@ namespace bottlenoselabs.Dna.Editor;
 
 public partial struct EditorPlugin
 {
-    private static bool _isTimeShown;
-    private static bool _isPerformanceShown;
-    private static bool _isEntitiesShown;
-    private static bool _isMemoryShown;
+    private const double SlowestSpeed = 1.0 / 16;
+    private const double FastestSpeed = 256;
+    private const double SpeedItemFactor = 4;
 
     private static void ShowMenuBar(ref GameClock clock)
     {
@@ -18,6 +17,7 @@ public partial struct EditorPlugin
         ShowObjectMenu();
         ShowViewMenu();
         ShowPlaybackMenu(ref clock);
+        ShowWindowMenu();
         ShowHelpMenu();
         Ui.EndMenuBar();
     }
@@ -68,11 +68,6 @@ public partial struct EditorPlugin
             return;
         }
 
-        ShowSectionItem("Time"u8, ref _isTimeShown, false);
-        ShowSectionItem("Performance"u8, ref _isPerformanceShown, !Profiler.IsEnabled);
-        ShowSectionItem("Entities"u8, ref _isEntitiesShown, false);
-        ShowSectionItem("Memory"u8, ref _isMemoryShown, false);
-        Ui.Separator();
         var hideOptions = new UiMenuItemOptions { Shortcut = "F1"u8 };
         if (Ui.MenuItem("Hide Editor"u8, hideOptions))
         {
@@ -80,23 +75,6 @@ public partial struct EditorPlugin
         }
 
         Ui.EndMenu();
-    }
-
-    private static void ShowSectionItem(
-        ReadOnlySpan<byte> label,
-        ref bool isShown,
-        bool isDisabled)
-    {
-        var options = new UiMenuItemOptions
-        {
-            IsCheckable = true,
-            IsChecked = isShown,
-            IsDisabled = isDisabled
-        };
-        if (Ui.MenuItem(label, options))
-        {
-            isShown = !isShown;
-        }
     }
 
     private static void ShowPlaybackMenu(ref GameClock clock)
@@ -118,9 +96,7 @@ public partial struct EditorPlugin
         }
 
         Ui.Separator();
-        ShowSpeedItem("Faster"u8, ref clock, Math.Min(clock.Speed * 2, FastestSpeed));
-        ShowSpeedItem("Slower"u8, ref clock, Math.Max(clock.Speed / 2, SlowestSpeed));
-        ShowSpeedItem("Normal Speed"u8, ref clock, 1);
+        ShowSpeedItems(ref clock);
         Ui.Separator();
         var profilingOptions = new UiMenuItemOptions { IsDisabled = !Profiler.IsEnabled };
         var isRecording = Profiler.IsRecording;
@@ -136,19 +112,61 @@ public partial struct EditorPlugin
             }
         }
 
+        Ui.Separator();
+        ShowClock(clock);
         Ui.EndMenu();
     }
 
-    private static void ShowSpeedItem(
-        ReadOnlySpan<byte> label,
-        ref GameClock clock,
-        double speed)
+    private static void ShowSpeedItems(ref GameClock clock)
     {
-        var options = new UiMenuItemOptions { IsDisabled = speed == clock.Speed };
-        if (Ui.MenuItem(label, options))
+        var fasterOptions = new UiMenuItemOptions { IsDisabled = clock.Speed >= FastestSpeed };
+        if (Ui.MenuItem("Faster"u8, fasterOptions))
         {
-            clock.Speed = speed;
+            clock.Speed = Math.Min(clock.Speed * 2, FastestSpeed);
         }
+
+        var slowerOptions = new UiMenuItemOptions { IsDisabled = clock.Speed <= SlowestSpeed };
+        if (Ui.MenuItem("Slower"u8, slowerOptions))
+        {
+            clock.Speed = Math.Max(clock.Speed / 2, SlowestSpeed);
+        }
+
+        Ui.Separator();
+        for (var speed = SlowestSpeed; speed <= FastestSpeed; speed *= SpeedItemFactor)
+        {
+            _label.Clear();
+            if (speed == 1)
+            {
+                _ = _label.Append("Normal Speed"u8);
+            }
+            else
+            {
+                AppendSpeed(speed);
+            }
+
+            var options = new UiMenuItemOptions
+            {
+                IsCheckable = true,
+                IsChecked = speed == clock.Speed
+            };
+            if (Ui.MenuItem(_label.AsUtf8(), options))
+            {
+                clock.Speed = speed;
+            }
+        }
+    }
+
+    private static void ShowClock(in GameClock clock)
+    {
+        _label.Clear();
+        AppendSpeed(clock.Speed);
+        _ = _label.AppendFormat(", {0} steps, {1:F1} s##Clock"u8, clock.StepCount, clock.Time.TotalSeconds);
+        ShowDisabledItem(_label.AsUtf8());
+    }
+
+    private static void AppendSpeed(double speed)
+    {
+        _ = speed < 1 ? _label.AppendFormat("1/{0}×"u8, 1 / speed) : _label.AppendFormat("{0}×"u8, speed);
     }
 
     private static void ShowDisabledItem(ReadOnlySpan<byte> label)

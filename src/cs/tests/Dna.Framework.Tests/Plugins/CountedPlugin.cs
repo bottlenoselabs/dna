@@ -40,10 +40,14 @@ internal struct CountedPlugin : IPlugin
         return inputEvent.Key == Key.F1;
     }
 
-    public static bool BeginWindow(ref GameClock clock, in UiWindowOptions options)
+    public static void Show(ref GameClock clock)
     {
         clock.IsPaused = true;
-        return options.Position.X > 0;
+    }
+
+    public static bool BeginWindow(ReadOnlySpan<byte> title, in UiWindowOptions options)
+    {
+        return title.SequenceEqual("Cheats"u8) && options.Position.X > 0;
     }
 
     public static void EndWindow()

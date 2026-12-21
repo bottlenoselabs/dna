@@ -1,6 +1,6 @@
 # Profiler
 
-`Profiler` shows where a frame's time goes. It times each frame, the blocks of code in it that the game names, and the batches of its [parallel systems](12-entities.md#systems) on the [workers](11-workers.md). It counts the frames in which one took longer than its [budget](#budgets). The [in-game editor](13-in-game-editor.md)'s Performance section shows what it timed.
+`Profiler` shows where a frame's time goes. It times each frame, the blocks of code in it that the game names, and the batches of its [parallel systems](12-entities.md#systems) on the [workers](11-workers.md). It counts the frames in which one took longer than its [budget](#budgets). The [in-game editor](13-in-game-editor.md)'s Performance window shows what it timed.
 
 ## Timing a block
 
@@ -144,7 +144,7 @@ A game is built with the profiler. To leave it out, set this in the project file
 <IsEnabledProfiler>false</IsEnabledProfiler>
 ```
 
-- **`Profiler.IsEnabled` is then `false`,** nothing is timed, and the in-game editor has no Performance section.
+- **`Profiler.IsEnabled` is then `false`,** nothing is timed, and the in-game editor has no Performance window.
 - **A game built with Zero C#,** as every published game is, then has nothing of the profiler in it.
 - **What the game makes to give to the profiler stays,** such as a budget's share, unless it asks `Profiler.IsEnabled` first.
 

@@ -8,6 +8,7 @@ internal struct PluginState
     public MemoryBlock Block;
     public delegate*<void> Shutdown;
     public delegate*<in InputEvent, bool> HandleEvent;
-    public delegate*<ref GameClock, in UiWindowOptions, bool> BeginWindow;
+    public delegate*<ref GameClock, void> Show;
+    public delegate*<ReadOnlySpan<byte>, in UiWindowOptions, bool> BeginWindow;
     public delegate*<void> EndWindow;
 }

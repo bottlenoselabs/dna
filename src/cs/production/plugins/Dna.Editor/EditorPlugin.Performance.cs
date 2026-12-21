@@ -25,18 +25,6 @@ public partial struct EditorPlugin
 
     private static void ShowPerformance()
     {
-        if (!Profiler.IsEnabled)
-        {
-            return;
-        }
-
-        var isOpen = Ui.BeginPanel("PERFORMANCE"u8, SectionOptions);
-        Ui.Badge(CountBlocksOverBudget(), UiBadgeStatus.Warning);
-        if (!isOpen)
-        {
-            return;
-        }
-
         var isRecording = Profiler.IsRecording;
         if (Ui.ToggleButton(
             "Record"u8,
@@ -55,7 +43,7 @@ public partial struct EditorPlugin
 
         Ui.SameLine();
         ShowFilters();
-
+        Ui.Badge(CountBlocksOverBudget(), UiBadgeStatus.Warning);
         var timedFrameCount = Profiler.TimedFrameCount;
         if (timedFrameCount > 0)
         {
@@ -67,7 +55,6 @@ public partial struct EditorPlugin
         ShowBlocks();
         ShowJobs();
         ShowWorkers();
-        Ui.EndPanel();
     }
 
     private static void ShowFilters()

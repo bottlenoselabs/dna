@@ -12,15 +12,9 @@ public static partial class Animation
     private const float SecondsStep = 0.01f;
     private const float SmallestSecondsBetweenKeys = 0.001f;
 
-    public static void ShowEditorSection(World world)
+    public static void ShowEditorWindow(Plugin editor, World world)
     {
-        var options = new UiPanelOptions
-        {
-            IsCollapsible = true,
-            IsCollapsedAtFirst = true,
-            IsPadded = true
-        };
-        if (!Ui.BeginPanel("ANIMATION"u8, options))
+        if (!editor.BeginWindow("Animation"u8, default))
         {
             return;
         }
@@ -45,7 +39,7 @@ public static partial class Animation
                 ref editing);
         }
 
-        Ui.EndPanel();
+        editor.EndWindow();
     }
 
     private static void ShowClips(in AnimationClips clips, ref AnimationEditing editing)

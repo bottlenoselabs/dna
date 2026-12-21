@@ -19,11 +19,6 @@ public partial struct EditorPlugin
 
     private static void ShowEntities()
     {
-        if (!_text.IsAlive || !Ui.BeginPanel("ENTITIES"u8, SubsectionOptions))
-        {
-            return;
-        }
-
         var worlds = _worlds.AsSpan<World>();
         var count = WorldList.Read(worlds);
         if (count == 0)
@@ -52,7 +47,6 @@ public partial struct EditorPlugin
         }
 
         ShowSelection(worlds[..count]);
-        Ui.EndPanel();
     }
 
     private static void ShowGoTo(ReadOnlySpan<World> worlds)

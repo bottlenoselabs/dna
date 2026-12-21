@@ -21,7 +21,11 @@ internal struct FailingPlugin : IPlugin
         return false;
     }
 
-    public static bool BeginWindow(ref GameClock clock, in UiWindowOptions options)
+    public static void Show(ref GameClock clock)
+    {
+    }
+
+    public static bool BeginWindow(ReadOnlySpan<byte> title, in UiWindowOptions options)
     {
         return false;
     }

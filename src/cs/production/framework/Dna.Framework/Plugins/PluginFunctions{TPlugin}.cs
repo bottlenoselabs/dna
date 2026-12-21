@@ -12,6 +12,7 @@ internal static class PluginFunctions<TPlugin>
         {
             plugin.Shutdown = &Shutdown;
             plugin.HandleEvent = &HandleEvent;
+            plugin.Show = &Show;
             plugin.BeginWindow = &BeginWindow;
             plugin.EndWindow = &EndWindow;
         }
@@ -29,9 +30,14 @@ internal static class PluginFunctions<TPlugin>
         return TPlugin.HandleEvent(inputEvent);
     }
 
-    private static bool BeginWindow(ref GameClock clock, in UiWindowOptions options)
+    private static void Show(ref GameClock clock)
     {
-        return TPlugin.BeginWindow(ref clock, options);
+        TPlugin.Show(ref clock);
+    }
+
+    private static bool BeginWindow(ReadOnlySpan<byte> title, in UiWindowOptions options)
+    {
+        return TPlugin.BeginWindow(title, options);
     }
 
     private static void EndWindow()
