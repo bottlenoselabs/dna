@@ -31,12 +31,25 @@ internal struct ArenaOSGame : IGame
         }
 
         var renderer = rendererResult.Value;
+        var clips = AnimationClips.Create();
+        var characterClips = CharacterClipFunctions.Read(clips);
+        if (characterClips.IsError)
+        {
+            Log.Error("The characters couldn't be animated: {0}"u8, characterClips.Error);
+            clips.Destroy();
+            renderer.Destroy();
+            editor.Destroy();
+            return 1;
+        }
+
         var pictures = Pictures.Create();
         var world = World.Create("Arena"u8);
         var clock = new GameClock(StepsPerSecond);
         Arena.Create(
             world,
             pictures,
+            clips,
+            characterClips.Value,
             clock.StepSeconds);
         var player = CharacterFunctions.Create(world, pictures.Character, Arena.StartPosition);
         var bullets = BulletFunctions.Query(world);

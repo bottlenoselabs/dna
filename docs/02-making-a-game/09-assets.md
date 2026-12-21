@@ -20,6 +20,26 @@ Assets/
 - **Shaders** are `.slang` files, and cook into `.shader` files. See [Shaders](08-gpu.md#shaders).
 - **Fonts** are TrueType files, `.ttf`, each with a `.font.json` file of the same name beside it. It lists the characters to cook, such as `{"characters": "ABC abc 123"}`, and the font has every one of them. The two cook into one `.font` file.
 - **Icons** are the SVG files in a folder whose name ends with `.icons`, such as `Ui/Game.icons/`. They cook into one file, `Ui/Game.icons`. An icon is 16 by 16, with a `viewBox` of `0 0 16 16`, and made of `<path>` elements, each filled, or stroked with round caps and joins.
+- **Animation clips** are `.clip.json` files, and cook into `.clip` files. Each names a parts file beside it, a `.parts.json` file that lists the names of its tracks, so the first is track 0. A key has `seconds`, and an `angle` in degrees and an `offset`, which are 0 when left out:
+
+  ```json
+  { "parts": ["Body", "Leg"] }
+  ```
+
+  ```json
+  {
+    "parts": "Character.parts.json",
+    "durationSeconds": 0.5,
+    "isLooping": true,
+    "tracks": {
+      "Leg": [
+        { "seconds": 0, "angle": 34 },
+        { "seconds": 0.25, "angle": -34, "offset": [0, 1] }
+      ]
+    }
+  }
+  ```
+
 - **DNA's own shaders, fonts and icons** are cooked into every game's assets, under `Dna/`. The [Ui](10-ui.md) draws only DNA's own fonts and icons.
 - **Other files** are copied as they are.
 - **A file that doesn't cook** is an error with its file, line and column, and its cooked file stays the one from before.

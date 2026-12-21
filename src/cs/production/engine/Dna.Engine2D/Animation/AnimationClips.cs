@@ -1,12 +1,17 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Buffers.Binary;
+
 namespace bottlenoselabs.Dna.Engine2D;
 
 [PublicAPI]
 public struct AnimationClips
 {
     public const int LargestTrackCount = 64;
+
+    private const int CookedHeaderBytes = sizeof(float) + (2 * sizeof(int));
+    private const int CookedKeyBytes = sizeof(int) + (4 * sizeof(float));
 
     private ArrayDynamic<AnimationClipState> _clips;
     private ArrayDynamic<AnimationTrackState> _tracks;
@@ -70,6 +75,26 @@ public struct AnimationClips
         return new AnimationClip(_clips.Count);
     }
 
+    public readonly Result<AnimationClip> AddFromFile(ReadOnlySpan<byte> path)
+    {
+        var file = Files.Open(FileFolder.Assets, path);
+        var read = file.ReadAll(Memory.Allocator, out var block);
+        file.Close();
+        if (read.IsError)
+        {
+            return read.Error;
+        }
+
+        var added = AddFromBytes(path, block.Bytes);
+        Memory.Allocator.Free(block);
+        if (added.IsError)
+        {
+            return added.Error;
+        }
+
+        return added.Value;
+    }
+
     public void Destroy()
     {
         _clips.Destroy();
@@ -127,6 +152,56 @@ public struct AnimationClips
             clipState.IsLooping,
             out angle,
             out offset);
+    }
+
+    private readonly Result<AnimationClip> AddFromBytes(ReadOnlySpan<byte> path, ReadOnlySpan<byte> bytes)
+    {
+        var keyCount = bytes.Length < CookedHeaderBytes ? -1 : BinaryPrimitives.ReadInt32LittleEndian(bytes[8..]);
+        if (keyCount < 0 || bytes.Length != CookedHeaderBytes + ((long)keyCount * CookedKeyBytes))
+        {
+            return Error.Create(ErrorCode.FileDamaged, "The animation clip '{0}' isn't one that Assetyard cooked."u8, path);
+        }
+
+        var options = new AnimationClipOptions
+        {
+            DurationSeconds = BinaryPrimitives.ReadSingleLittleEndian(bytes),
+            IsLooping = BinaryPrimitives.ReadInt32LittleEndian(bytes[4..]) != 0
+        };
+        if (keyCount == 0)
+        {
+            return Add(options, default);
+        }
+
+        var block = Memory.Allocator.Allocate<AnimationKey>(keyCount);
+        if (block.IsEmpty)
+        {
+            return Error.Create(ErrorCode.OutOfMemory, "There's no memory left for the {0} keys of the animation clip '{1}'."u8, keyCount, path);
+        }
+
+        var keys = block.AsSpan<AnimationKey>();
+        for (var i = 0; i < keyCount; i++)
+        {
+            keys[i] = ReadKey(bytes.Slice(CookedHeaderBytes + (i * CookedKeyBytes), CookedKeyBytes));
+        }
+
+        var added = Add(options, keys);
+        Memory.Allocator.Free(block);
+        if (added.IsError)
+        {
+            return added.Error;
+        }
+
+        return added.Value;
+    }
+
+    private static AnimationKey ReadKey(ReadOnlySpan<byte> bytes)
+    {
+        var offset = new Vector2(BinaryPrimitives.ReadSingleLittleEndian(bytes[12..]), BinaryPrimitives.ReadSingleLittleEndian(bytes[16..]));
+        return AnimationKey.Create(
+            BinaryPrimitives.ReadInt32LittleEndian(bytes),
+            BinaryPrimitives.ReadSingleLittleEndian(bytes[4..]),
+            BinaryPrimitives.ReadSingleLittleEndian(bytes[8..]),
+            offset);
     }
 
     private static bool IsInOrder(in AnimationKey previous, in AnimationKey key)

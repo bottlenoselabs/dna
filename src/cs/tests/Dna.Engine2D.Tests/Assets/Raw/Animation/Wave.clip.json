@@ -1,0 +1,11 @@
+{
+  "parts": "Character.parts.json",
+  "durationSeconds": 1,
+  "isLooping": true,
+  "tracks": {
+    "Arm": [
+      { "seconds": 0 },
+      { "seconds": 1, "angle": 90, "offset": [4, 0] }
+    ]
+  }
+}

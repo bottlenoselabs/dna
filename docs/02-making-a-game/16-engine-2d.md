@@ -120,17 +120,7 @@ A character that's animated is cut out: its parts, such as its body, head, legs 
 
 ```csharp
 var clips = AnimationClips.Create();
-ReadOnlySpan<AnimationKey> keys =
-[
-    AnimationKey.Create(LegTrack, 0, 0.6f, Vector2.Zero),
-    AnimationKey.Create(LegTrack, 0.25f, -0.6f, Vector2.Zero)
-];
-var options = new AnimationClipOptions
-{
-    DurationSeconds = 0.5f,
-    IsLooping = true
-};
-var run = clips.Add(options, keys).Value;
+var run = clips.AddFromFile("Characters/Run.clip"u8).Value;
 Animation.AddSystems(world, clips, clock.StepSeconds);
 
 var character = world.CreateEntity().Set(Transform.Create(position)).Set(AnimationPlaying.Create(run));
@@ -145,7 +135,8 @@ var leg = world.CreateEntity().Set(Transform.Identity).Set(legSprite).Set(legOfC
 character.Get<AnimationPlaying>().Speed = 2;
 ```
 
-- **`AnimationClips.Add`** takes a clip's keys, in order of their track, then of their time. It returns an error for a duration that isn't above zero, a key outside the clip's time, a track that isn't from 0 to 63, or keys out of order.
+- **`AnimationClips.AddFromFile`** adds a clip that Assetyard [cooked](09-assets.md#raw-and-cooked). A part's `Track` is its place in the clip's parts file, from 0. It returns an error for a file that isn't there or that Assetyard didn't cook, and for a clip that `Add` doesn't take.
+- **`AnimationClips.Add`** makes a clip in code, from `AnimationClipOptions` and its `AnimationKey`s, in order of their track, then of their time. It returns an error for a duration that isn't above zero, a key outside the clip's time, a track that isn't from 0 to 63, or keys out of order.
 - **Between keys, a part moves in a straight line.** Before a track's first key and after its last, it stays at that key, unless the clip loops: then it moves from the last key back to the first.
 - **`AnimationPlaying`** is the clip that a character plays, how far into it it is, in `Seconds`, and its `Speed`. `Create` starts a clip from its beginning at a speed of 1. A speed below zero plays it backward.
 - **A clip that doesn't loop stops at its end,** and one that loops starts again.
