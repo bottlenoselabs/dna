@@ -107,6 +107,7 @@ public static partial class Ui
     private static void EndPopup()
     {
         ref var state = ref State;
+        state.IsInMenu = false;
         state.Windows[PopupIndex].ContentSize = EndLayout();
         PopClip();
         PopClip();

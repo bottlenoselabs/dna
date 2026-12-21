@@ -115,15 +115,87 @@ public static partial class Ui
         }
 
         BeginPopup(id, title);
+        state.IsInMenu = true;
         return true;
     }
 
     public static void EndMenu()
     {
         ref var state = ref State;
-        if (!IsInPopup(ref state) || state.OuterWindowIndex != MenuBarIndex)
+        if (!state.IsInMenu || state.OuterWindowIndex != MenuBarIndex)
         {
             Checks.Fail("Ui.EndMenu was called without a Ui.BeginMenu that returned true."u8);
+            return;
+        }
+
+        EndPopup();
+    }
+
+    public static bool BeginContextMenu()
+    {
+        ref var state = ref State;
+        if (IsInPopup(ref state) || state.WindowIndex < 0)
+        {
+            Checks.Fail("Ui.BeginContextMenu goes after a widget in a window, and not in a list or a menu."u8);
+            return false;
+        }
+
+        ref readonly var item = ref GetLayout(ref state).LastItem;
+        if (item.Id == 0)
+        {
+            Checks.Fail("Ui.BeginContextMenu goes after a widget that can have focus, such as a button or a row."u8);
+            return false;
+        }
+
+        PushHash(item.Id);
+        var id = GetId("#context menu"u8);
+        state.Ids.RemoveAt(state.Ids.Count - 1);
+        var isRightClicked = state.IsRightPressed && IsHovered(item.Rectangle);
+        var isKeyPressed = state.ContextMenuKeyId == item.Id;
+        if (isRightClicked || isKeyPressed)
+        {
+            OpenContextMenu(
+                ref state,
+                id,
+                isRightClicked ? new UiRectangle { Position = state.MousePosition } : item.Rectangle);
+        }
+        else if (state.OpenPopupId == id && state.IsRightPressed)
+        {
+            ClosePopup();
+        }
+
+        if (state.OpenPopupId != id)
+        {
+            if (state.FocusedId == id)
+            {
+                state.FocusedId = item.Id;
+                state.Focusable.IsShown = true;
+            }
+
+            return false;
+        }
+
+        var isChosenWithKeys = Focus(id, out _);
+        if (HandleListKeys(id, isChosenWithKeys) || !HandlePopup(
+            id,
+            false,
+            false))
+        {
+            ClosePopup();
+            return false;
+        }
+
+        BeginPopup(id, state.ContextMenuAnchor);
+        state.IsInMenu = true;
+        return true;
+    }
+
+    public static void EndContextMenu()
+    {
+        ref var state = ref State;
+        if (!state.IsInMenu || state.OuterWindowIndex == MenuBarIndex)
+        {
+            Checks.Fail("Ui.EndContextMenu was called without a Ui.BeginContextMenu that returned true."u8);
             return;
         }
 
@@ -138,9 +210,9 @@ public static partial class Ui
     public static bool MenuItem(ReadOnlySpan<byte> label, in UiMenuItemOptions options)
     {
         ref var state = ref State;
-        if (!IsInPopup(ref state) || state.OuterWindowIndex != MenuBarIndex)
+        if (!state.IsInMenu)
         {
-            Checks.Fail("Ui.MenuItem goes between a Ui.BeginMenu that returned true and Ui.EndMenu."u8);
+            Checks.Fail("Ui.MenuItem goes between a Ui.BeginMenu or a Ui.BeginContextMenu that returned true and its end."u8);
             return false;
         }
 
@@ -194,6 +266,8 @@ public static partial class Ui
         _ = state.Windows.Add(bar);
         state.MenuTitles = default;
         state.IsMenuOpen = false;
+        state.IsInMenu = false;
+        state.ContextMenuAnchor = default;
     }
 
     private static bool IsMenuBarShown()
@@ -213,6 +287,22 @@ public static partial class Ui
         };
         layout.Cursor = layout.Cursor with { X = layout.Cursor.X + width };
         return title;
+    }
+
+    private static void OpenContextMenu(
+        ref UiState state,
+        uint id,
+        in UiRectangle anchor)
+    {
+        if (state.OpenPopupId != id)
+        {
+            ClosePopup();
+        }
+
+        state.OpenPopupId = id;
+        state.FocusedId = id;
+        state.Focusable.IsShown = true;
+        state.ContextMenuAnchor = anchor;
     }
 
     private static void OpenMenu(ref UiState state, uint id)

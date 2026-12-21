@@ -93,6 +93,7 @@ internal static partial class AppleKeys
             101 => Key.F9,
             103 => Key.F11,
             109 => Key.F10,
+            110 => Key.Menu,
             111 => Key.F12,
             114 => Key.Insert,
             115 => Key.Home,

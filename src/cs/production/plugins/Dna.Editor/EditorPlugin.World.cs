@@ -388,6 +388,17 @@ public partial struct EditorPlugin
                 0,
                 isSelected ? default : entity);
         }
+
+        if (Ui.BeginContextMenu())
+        {
+            Select(
+                worldIndex,
+                0,
+                0,
+                entity);
+            ShowDisabledItem("Destroy Entity…"u8);
+            Ui.EndContextMenu();
+        }
     }
 
     private static int CountComponents(EntityTable table)
