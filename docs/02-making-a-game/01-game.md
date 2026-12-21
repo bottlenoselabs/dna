@@ -42,7 +42,7 @@ internal struct MyGame : IGame
 }
 ```
 
-- `Game.Run` initializes DNA Framework: the memory, the [jobs](11-jobs.md), the [input](02-input.md), the display, which opens the window, and the GPU. If one of them fails, it [logs](07-logging.md) why, and returns 1. `GameOptions.Memory` has the [memory's budgets](#memory-budgets).
+- `Game.Run` initializes DNA Framework: the memory, the [workers](11-workers.md), the [input](02-input.md), the display, which opens the window, and the GPU. If one of them fails, it [logs](07-logging.md) why, and returns 1. `GameOptions.Memory` has the [memory's budgets](#memory-budgets).
 - When the game's `Run` returns, `Game.Run` shuts everything down, and returns the same number. It's the program's exit code, where 0 means that all went well.
 - `BeginFrame` gives the next frame. It returns `false` when the player closes the window or quits.
 - `TryGetRenderTarget` gives the texture to draw to. It returns `false` while the player can't see the window, such as when it's minimized or covered. `Commands` can still be used, for work that doesn't draw to the window.

@@ -5,7 +5,7 @@ What we plan to work on, in order. There are no dates, and the order can change.
 ## Now
 
 - **[Ui](../02-making-a-game/10-ui.md).** DNA's own immediate-mode UI, for tools first, and later for a game's menus and HUD. Next come the design system's components ([#145](https://github.com/bottlenoselabs/dna/issues/145)).
-- **[Jobs](../02-making-a-game/11-jobs.md).** Work that runs on all of the CPU's cores. Next come fibers, so a job can wait for another without holding up its thread.
+- **[Workers](../02-making-a-game/11-workers.md).** Threads that run parallel systems on all of the CPU's cores. Next come fibers, so a batch can wait for another without holding up its thread.
 - **[Entities](../02-making-a-game/12-entities.md).** A game's things, such as animals, with their components, queries and systems.
 - **[The in-game editor](../02-making-a-game/13-in-game-editor.md).** A window over a game for the people making it. Next come the log, and pictures of a game with a window.
 - **[Plugins](../02-making-a-game/14-plugins.md).** Parts that a game can go without, such as the in-game editor.

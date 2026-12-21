@@ -3,8 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-[PublicAPI]
-public interface IJobResult<TResult>
+internal interface IJobResult<TResult>
     where TResult : unmanaged
 {
     static virtual TimeSpan Budget => default;

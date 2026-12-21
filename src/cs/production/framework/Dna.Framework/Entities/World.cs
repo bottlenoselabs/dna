@@ -163,7 +163,7 @@ public readonly struct World
         return Query<T1>().With<T2>().With<T3>();
     }
 
-    public Job Schedule<TJob>(
+    internal Job Schedule<TJob>(
         in TJob job,
         EntityQuery query,
         int batchSize,

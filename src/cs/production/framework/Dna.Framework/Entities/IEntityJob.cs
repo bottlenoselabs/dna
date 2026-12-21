@@ -3,8 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-[PublicAPI]
-public interface IEntityJob
+internal interface IEntityJob
 {
     static virtual TimeSpan Budget => default;
 

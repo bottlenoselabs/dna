@@ -34,15 +34,15 @@ How people and AI tools work on DNA.
 
 - **DESIGN-4. Data first.** Decide how data is laid out and flows before writing the code, because waiting for memory is what's slow most often. Data is plain structs that functions work on many at a time, and a game's things are [entities](../02-making-a-game/12-entities.md).
 
-- **DESIGN-5. Gentle on the player's computer.** Frames make no garbage, idle workers sleep, background threads run at a low priority or throttled, and work that can wait is a [job](../02-making-a-game/11-jobs.md).
+- **DESIGN-5. Gentle on the player's computer.** Frames make no garbage, idle [workers](../02-making-a-game/11-workers.md) sleep, and background threads run at a low priority or throttled.
 
 - **DESIGN-6. A system has performance budgets,** such as how many entities in how many milliseconds, and it's measured against them, as [planetOS](05-planetos.md#performance-budgets) is. A game pays only for what it uses, and a step costs only what's active in it.
 
 - **DESIGN-7. The same input gives the same game.** A replay reaches the same state on every computer and compiler. So maths goes through DNA's [`Maths`](../02-making-a-game/04-maths.md), not the C library or `System.Numerics`.
 
-- **DESIGN-8. Nothing hidden.** No exceptions, `async`, `finally`, `using`, `lock` or `IDisposable`: errors are results, waiting is a job, and what's freed has a `Destroy()` that the game calls.
+- **DESIGN-8. Nothing hidden.** No exceptions, `async`, `finally`, `using`, `lock` or `IDisposable`: errors are results, waiting is polling, and what's freed has a `Destroy()` that the game calls.
 
-- **DESIGN-9. Polling, not callbacks.** Code asks when it's ready, such as `Input.PollEvent` and `job.IsDone`, so the caller knows what runs, and on which thread. Input comes only as events.
+- **DESIGN-9. Polling, not callbacks.** Code asks when it's ready, such as `Input.PollEvent`, so the caller knows what runs, and on which thread. Input comes only as events.
 
 - **DESIGN-10. Zero C# decides.** When compilers disagree on what's fastest, pick what's fastest with Zero C#, and measure it first.
 
@@ -65,6 +65,8 @@ How people and AI tools work on DNA.
 - **DESIGN-19. Shared responsibility.** A problem you see is yours: fix it in its own pull request, or open an issue. A change is done when its design, docs, tests and performance are, and it leaves the code simpler.
 
 - **DESIGN-20. Write for the reader.** Write code plainly: a few clear lines over one clever one.
+
+- **DESIGN-21. Games use only entities, and parallelism is DNA's job.** A game's code is components, singletons and [systems](../02-making-a-game/12-entities.md#systems), and DNA runs its parallel systems on all of the CPU's cores. A game doesn't start threads or schedule work itself.
 
 ## API
 
@@ -90,8 +92,6 @@ How people and AI tools work on DNA.
 
 - **API-11. Types say what they are.** A module's types start with its name, such as `MemoryPool`. A `…Fixed` collection never moves its items. A queue and a deque are different types. Functions over a struct's state are in `…Functions`.
 
-- **API-12. Waiting and jobs read as one API.** `Load` waits, and `LoadAsJob` gives a job, such as `LoadJob<T>`, with `IsDone` and `TakeResult`. Work that the caller adds to is built with an `…Builder`, whose `Schedule()` gives the job.
-
 ## Code
 
 - **CODE-1. One type per file.** A large static class is split by part, such as `Ui.Widgets.cs`. DNA Framework has one namespace; elsewhere each folder is one, never named like a type, such as `Checks`.
@@ -110,11 +110,11 @@ How people and AI tools work on DNA.
 
 - **CODE-8. Memory is DNA's.** Use DNA's [collections](../02-making-a-game/05-collections.md) and allocators. Static fields hold small things only, because Zero C# 0.25.0 miscompiles writes far into a type's static data.
 
-- **CODE-9. A game's layout.** A folder for each kind, in one namespace: `Components/`, with the structs they hold, `Systems/`, `Jobs/`, `Functions/` for static functions, and `Screen/` for what shows the game, such as its picture, camera and windows. Types don't carry the game's name: `Grazer`, not `PlanetOSGrazer`.
+- **CODE-9. A game's layout.** A folder for each kind, in one namespace: `Components/`, with the structs they hold, `Systems/`, `Functions/` for static functions, and `Screen/` for what shows the game, such as its picture, camera and windows. Types don't carry the game's name: `Grazer`, not `PlanetOSGrazer`.
 
 - **CODE-10. Zero C#'s stand-ins match .NET.** What `build/ZeroCSharp` adds has .NET's names and shape. Whether something missing gets a stand-in is decided with the maintainer.
 
-- **CODE-11. A thread never gives its turn away.** One that waits looks again for 50 microseconds, as `ThreadBackOff` does, then sleeps. On a Mac, a thread that yields can wait 10 milliseconds for a core: see [Workers](../02-making-a-game/11-jobs.md#workers).
+- **CODE-11. A thread never gives its turn away.** One that waits looks again for 50 microseconds, as `ThreadBackOff` does, then sleeps. On a Mac, a thread that yields can wait 10 milliseconds for a core: see [Workers](../02-making-a-game/11-workers.md).
 
 - **CODE-12. Zero C# inlines little.** It often calls even a one-line function, such as a state's getter. Where a function is called for every item, as an array's indexer and `Entity.Get` are, measure it, and mark the small functions under it `[MethodImpl(MethodImplOptions.AggressiveInlining)]` only if that helps.
 

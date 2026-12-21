@@ -3,8 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-[PublicAPI]
-public readonly struct JobResult<TResult>
+internal readonly struct JobResult<TResult>
     where TResult : unmanaged
 {
     private readonly Job _job;

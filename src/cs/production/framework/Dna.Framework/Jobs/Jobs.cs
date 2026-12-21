@@ -5,8 +5,7 @@ using System.Diagnostics;
 
 namespace bottlenoselabs.Dna.Framework;
 
-[PublicAPI]
-public static class Jobs
+internal static class Jobs
 {
     public const int MaximumJobCount = 1024;
     public const int MaximumJobSize = 256;

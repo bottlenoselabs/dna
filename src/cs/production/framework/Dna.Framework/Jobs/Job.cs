@@ -3,8 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-[PublicAPI]
-public readonly struct Job
+internal readonly struct Job
 {
     private readonly int _slot;
     private readonly int _generation;
