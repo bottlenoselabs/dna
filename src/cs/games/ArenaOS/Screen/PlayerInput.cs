@@ -35,7 +35,7 @@ internal struct PlayerInput
         }
     }
 
-    public readonly Controls GetControls(Camera2D camera, Vector2 pictureSize)
+    public readonly Controls GetControls(Camera camera, Vector2 pictureSize)
     {
         var right = _isRunningRight ? 1 : 0;
         var left = _isRunningLeft ? 1 : 0;

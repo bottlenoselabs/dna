@@ -22,7 +22,7 @@ internal readonly struct MoveCharacters : ISystem
 
     public MoveCharacters(World world)
     {
-        _characters = world.Query<Controls, Character, Velocity>().With<Transform2D>().Without<Hidden>();
+        _characters = world.Query<Controls, Character, Velocity>().With<Transform>().Without<Hidden>();
         var (sin, cos) = Maths.SinCos(TurnEachStep);
         _turnEachStep = new Vector2(cos, sin);
     }
@@ -36,7 +36,7 @@ internal readonly struct MoveCharacters : ISystem
             ReadOnlySpan<Controls> controls = table.GetSpan<Controls>();
             var characters = table.GetSpan<Character>();
             var velocities = table.GetSpan<Velocity>();
-            var transforms = table.GetSpan<Transform2D>();
+            var transforms = table.GetSpan<Transform>();
             for (var row = 0; row < characters.Length; row++)
             {
                 ref var character = ref characters[row];

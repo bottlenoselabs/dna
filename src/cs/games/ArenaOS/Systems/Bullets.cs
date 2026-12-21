@@ -19,7 +19,7 @@ internal readonly struct Bullets : ISystem
         var stepSeconds = world.Get<StepTime>().Seconds;
         foreach (var table in _bullets)
         {
-            var transforms = table.GetSpan<Transform2D>();
+            var transforms = table.GetSpan<Transform>();
             ReadOnlySpan<Velocity> velocities = table.GetSpan<Velocity>();
             for (var row = 0; row < transforms.Length; row++)
             {

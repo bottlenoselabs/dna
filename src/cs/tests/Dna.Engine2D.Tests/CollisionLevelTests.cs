@@ -132,12 +132,12 @@ public sealed class CollisionLevelTests : IDisposable
         const int boxCount = 300;
         const int pathCount = 4000;
         var offset = new Vector2(offsetX, offsetY);
-        var list = new Aabb2D[boxCount];
+        var list = new Aabb[boxCount];
         for (var i = 0; i < boxCount; i++)
         {
             var bottomLeft = offset + (new Vector2(GetSample(-125, 125), GetSample(-75, 75)) * 16 * step);
             var size = new Vector2(GetSample(1, 12), GetSample(1, 12)) * 8 * step;
-            list[i] = new Aabb2D
+            list[i] = new Aabb
             {
                 Minimum = bottomLeft,
                 Maximum = bottomLeft + size
@@ -289,7 +289,7 @@ public sealed class CollisionLevelTests : IDisposable
         var offset = new Vector2(offsetX, offsetY);
         var halfSize = new Vector2(1.7f, 2.9f) * step;
         var roomSize = new Vector2(200, 120) * step;
-        var list = new Aabb2D[16];
+        var list = new Aabb[16];
         list[0] = CreateBox(offset, new Vector2(-10, -10) * step, new Vector2(210, 0) * step);
         list[1] = CreateBox(offset, new Vector2(-10, 120) * step, new Vector2(210, 130) * step);
         list[2] = CreateBox(offset, new Vector2(-10, 0) * step, new Vector2(0, 120) * step);
@@ -357,25 +357,25 @@ public sealed class CollisionLevelTests : IDisposable
         return minimum + (int)(GetSampleFraction() * (maximum - minimum));
     }
 
-    private static Aabb2D CreateBox(
+    private static Aabb CreateBox(
         float left,
         float bottom,
         float right,
         float top)
     {
-        return new Aabb2D
+        return new Aabb
         {
             Minimum = new Vector2(left, bottom),
             Maximum = new Vector2(right, top)
         };
     }
 
-    private static Aabb2D CreateBox(
+    private static Aabb CreateBox(
         Vector2 offset,
         Vector2 bottomLeft,
         Vector2 topRight)
     {
-        return new Aabb2D
+        return new Aabb
         {
             Minimum = offset + bottomLeft,
             Maximum = offset + topRight

@@ -23,7 +23,7 @@ internal struct OrbitsGame : IGame
 
         var editor = editorResult.Value;
         var uiResult = Ui.Initialize(GpuFormat.Bgra8Srgb);
-        var rendererResult = Renderer2D.Create(GpuFormat.Bgra8Srgb);
+        var rendererResult = Renderer.Create(GpuFormat.Bgra8Srgb);
         if (uiResult.IsError || rendererResult.IsError)
         {
             Log.Error("The orbits couldn't be drawn: {0}"u8, uiResult.IsError ? uiResult.Error : rendererResult.Error);
@@ -36,7 +36,7 @@ internal struct OrbitsGame : IGame
         var world = World.Create("Orbits"u8);
         world.Set(default(StepTime));
         world.AddSystem(new Orbiting(world), SystemPhase.OnUpdate);
-        Transforms2D.AddSystems(world);
+        Transforms.AddSystems(world);
         SolarSystem.Create(world, pictures);
         var clock = new GameClock(StepsPerSecond);
 
@@ -77,7 +77,7 @@ internal struct OrbitsGame : IGame
                     frame.ElapsedTime,
                     ref clock);
                 var aspect = (float)renderTarget.Width / renderTarget.Height;
-                var camera = new Camera2D { Size = new Vector2(WorldUnitsUpTheScreen * aspect, WorldUnitsUpTheScreen) };
+                var camera = new Camera { Size = new Vector2(WorldUnitsUpTheScreen * aspect, WorldUnitsUpTheScreen) };
                 var renderPass = new GpuRenderPass
                 {
                     ColorTarget = renderTarget,
@@ -126,7 +126,7 @@ internal struct OrbitsGame : IGame
     private static void Destroy(
         ref World world,
         ref Pictures pictures,
-        ref Renderer2D renderer,
+        ref Renderer renderer,
         ref Plugin editor)
     {
         GpuDevice.WaitIdle();

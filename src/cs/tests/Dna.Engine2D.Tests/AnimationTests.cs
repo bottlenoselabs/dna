@@ -22,7 +22,7 @@ public sealed class AnimationTests : IDisposable
             _world,
             _clips,
             StepSeconds);
-        Transforms2D.AddSystems(_world);
+        Transforms.AddSystems(_world);
     }
 
     public void Dispose()
@@ -43,7 +43,7 @@ public sealed class AnimationTests : IDisposable
 
         _world.Progress();
 
-        AssertNear(new Vector2(2, 1), part.Get<Transform2D>().Matrix.Translation);
+        AssertNear(new Vector2(2, 1), part.Get<Transform>().Matrix.Translation);
     }
 
     [Fact]
@@ -57,7 +57,7 @@ public sealed class AnimationTests : IDisposable
 
         _world.Progress();
 
-        AssertTurnedBy(QuarterTurn, part.Get<Transform2D>().Matrix);
+        AssertTurnedBy(QuarterTurn, part.Get<Transform>().Matrix);
     }
 
     [Fact]
@@ -76,7 +76,7 @@ public sealed class AnimationTests : IDisposable
         }
 
         Assert.Equal(0.5f, character.Get<AnimationPlaying>().Seconds);
-        AssertNear(new Vector2(4, 0), part.Get<Transform2D>().Matrix.Translation);
+        AssertNear(new Vector2(4, 0), part.Get<Transform>().Matrix.Translation);
     }
 
     [Fact]
@@ -103,12 +103,12 @@ public sealed class AnimationTests : IDisposable
         keys[1] = AnimationKey.Create(0, 0.5f, 0, new Vector2(4, 0));
         var clip = AddClip(1, isLooping: true, keys);
         var playing = AnimationPlaying.Create(clip) with { Seconds = 0.5f };
-        var character = _world.CreateEntity().Set(Transform2D.Identity).Set(playing);
+        var character = _world.CreateEntity().Set(Transform.Identity).Set(playing);
         var part = CreatePart(character, default(AnimationPart));
 
         _world.Progress();
 
-        AssertNear(new Vector2(2, 0), part.Get<Transform2D>().Matrix.Translation);
+        AssertNear(new Vector2(2, 0), part.Get<Transform>().Matrix.Translation);
     }
 
     [Fact]
@@ -118,7 +118,7 @@ public sealed class AnimationTests : IDisposable
         keys[0] = AnimationKey.Create(0, 0, 0, Vector2.Zero);
         var clip = AddClip(4, isLooping: false, keys);
         var playing = AnimationPlaying.Create(clip) with { Speed = 2 };
-        var character = _world.CreateEntity().Set(Transform2D.Identity).Set(playing);
+        var character = _world.CreateEntity().Set(Transform.Identity).Set(playing);
 
         _world.Progress();
 
@@ -132,7 +132,7 @@ public sealed class AnimationTests : IDisposable
         keys[0] = AnimationKey.Create(0, 0, 0, Vector2.Zero);
         var clip = AddClip(1, isLooping: true, keys);
         var playing = AnimationPlaying.Create(clip) with { Speed = -1 };
-        var character = _world.CreateEntity().Set(Transform2D.Identity).Set(playing);
+        var character = _world.CreateEntity().Set(Transform.Identity).Set(playing);
 
         _world.Progress();
 
@@ -150,12 +150,12 @@ public sealed class AnimationTests : IDisposable
             Joint = new Vector2(10, 20),
             Pivot = new Vector2(-3, 0)
         };
-        var character = _world.CreateEntity().Set(Transform2D.Create(new Vector2(100, 0))).Set(AnimationPlaying.Create(clip));
+        var character = _world.CreateEntity().Set(Transform.Create(new Vector2(100, 0))).Set(AnimationPlaying.Create(clip));
         var part = CreatePart(character, arm);
 
         _world.Progress();
 
-        ref readonly var matrix = ref part.Get<WorldTransform2D>().Matrix;
+        ref readonly var matrix = ref part.Get<WorldTransform>().Matrix;
         AssertNear(new Vector2(110, 23), matrix.Translation);
         AssertTurnedBy(QuarterTurn, matrix);
     }
@@ -171,7 +171,7 @@ public sealed class AnimationTests : IDisposable
 
         _world.Progress();
 
-        AssertTurnedBy(2 * QuarterTurn, part.Get<Transform2D>().Matrix);
+        AssertTurnedBy(2 * QuarterTurn, part.Get<Transform>().Matrix);
     }
 
     [Fact]
@@ -194,10 +194,10 @@ public sealed class AnimationTests : IDisposable
 
         _world.Progress();
 
-        AssertNear(new Vector2(1, 0), first.Get<Transform2D>().Matrix.Translation);
-        AssertNear(Vector2.Zero, keyless.Get<Transform2D>().Matrix.Translation);
-        AssertNear(new Vector2(0, 1), third.Get<Transform2D>().Matrix.Translation);
-        AssertNear(new Vector2(5, 5), beyond.Get<Transform2D>().Matrix.Translation);
+        AssertNear(new Vector2(1, 0), first.Get<Transform>().Matrix.Translation);
+        AssertNear(Vector2.Zero, keyless.Get<Transform>().Matrix.Translation);
+        AssertNear(new Vector2(0, 1), third.Get<Transform>().Matrix.Translation);
+        AssertNear(new Vector2(5, 5), beyond.Get<Transform>().Matrix.Translation);
     }
 
     [Fact]
@@ -207,13 +207,13 @@ public sealed class AnimationTests : IDisposable
         keys[0] = AnimationKey.Create(0, 0, 0, Vector2.Zero);
         var clip = AddClip(1, isLooping: false, keys);
         var part = _world.CreateEntity()
-            .Set(Transform2D.Identity with { Depth = -3 })
+            .Set(Transform.Identity with { Depth = -3 })
             .Set(default(AnimationPart))
             .Add<ChildOf>(CreateCharacter(clip));
 
         _world.Progress();
 
-        Assert.Equal(-3, part.Get<Transform2D>().Depth);
+        Assert.Equal(-3, part.Get<Transform>().Depth);
     }
 
     [Fact]
@@ -232,18 +232,18 @@ public sealed class AnimationTests : IDisposable
         character.Get<AnimationPlaying>() = AnimationPlaying.Create(crouchingClip);
         _world.Progress();
 
-        AssertNear(new Vector2(0, -2), part.Get<Transform2D>().Matrix.Translation);
+        AssertNear(new Vector2(0, -2), part.Get<Transform>().Matrix.Translation);
     }
 
     [Fact]
     public void APartOfACharacterWithNoClipIsAtRest()
     {
-        var character = _world.CreateEntity().Set(Transform2D.Identity).Set(default(AnimationPlaying));
+        var character = _world.CreateEntity().Set(Transform.Identity).Set(default(AnimationPlaying));
         var part = CreatePart(character, new AnimationPart { Joint = new Vector2(3, 4) });
 
         _world.Progress();
 
-        AssertNear(new Vector2(3, 4), part.Get<Transform2D>().Matrix.Translation);
+        AssertNear(new Vector2(3, 4), part.Get<Transform>().Matrix.Translation);
     }
 
     [Fact]
@@ -335,11 +335,11 @@ public sealed class AnimationTests : IDisposable
 
     private Entity CreateCharacter(AnimationClip clip)
     {
-        return _world.CreateEntity().Set(Transform2D.Identity).Set(AnimationPlaying.Create(clip));
+        return _world.CreateEntity().Set(Transform.Identity).Set(AnimationPlaying.Create(clip));
     }
 
     private Entity CreatePart(Entity character, in AnimationPart part)
     {
-        return _world.CreateEntity().Set(Transform2D.Identity).Set(part).Add<ChildOf>(character);
+        return _world.CreateEntity().Set(Transform.Identity).Set(part).Add<ChildOf>(character);
     }
 }

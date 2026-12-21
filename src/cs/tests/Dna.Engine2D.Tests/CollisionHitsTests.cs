@@ -15,8 +15,8 @@ public sealed class CollisionHitsTests : IDisposable
     {
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
         _world = World.Create("Collision"u8);
-        Transforms2D.AddSystems(_world);
-        Collision2D.AddSystems(_world);
+        Transforms.AddSystems(_world);
+        Collision.AddSystems(_world);
     }
 
     public void Dispose()
@@ -162,12 +162,12 @@ public sealed class CollisionHitsTests : IDisposable
     public void APointMovedInOnUpdateIsTestedInTheSameRunEvenWhenItsSystemWasAddedLast()
     {
         var world = World.Create("Moving last"u8);
-        Collision2D.AddSystems(world);
+        Collision.AddSystems(world);
         world.AddSystem(new PointsMoving(world), SystemPhase.OnUpdate);
-        var box = new CollisionBox2D { Box = Aabb2D.Create(Vector2.Zero, HalfSize) };
-        _ = world.CreateEntity().Set(Transform2D.Create(new Vector2(100, 50))).Set(box);
+        var box = new CollisionBox { Box = Aabb.Create(Vector2.Zero, HalfSize) };
+        _ = world.CreateEntity().Set(Transform.Create(new Vector2(100, 50))).Set(box);
         var start = new Vector2(0, 50) - (2 * PointsMoving.Displacement);
-        _ = world.CreateEntity().Set(Transform2D.Create(start)).Set(default(CollisionPoint2D));
+        _ = world.CreateEntity().Set(Transform.Create(start)).Set(default(CollisionPoint));
         world.Progress();
         world.Progress();
         var countBeforeTheBox = world.Get<CollisionHits>().Count;
@@ -188,11 +188,11 @@ public sealed class CollisionHitsTests : IDisposable
     {
         var world = World.Create("Hits first"u8);
         world.AddSystem(new HitPointsEnding(), SystemPhase.PostUpdate);
-        Collision2D.AddSystems(world);
-        Transforms2D.AddSystems(world);
-        var box = new CollisionBox2D { Box = Aabb2D.Create(Vector2.Zero, HalfSize) };
-        _ = world.CreateEntity().Set(Transform2D.Create(new Vector2(100, 50))).Set(box);
-        var point = world.CreateEntity().Set(Transform2D.Create(new Vector2(0, 50))).Set(default(CollisionPoint2D));
+        Collision.AddSystems(world);
+        Transforms.AddSystems(world);
+        var box = new CollisionBox { Box = Aabb.Create(Vector2.Zero, HalfSize) };
+        _ = world.CreateEntity().Set(Transform.Create(new Vector2(100, 50))).Set(box);
+        var point = world.CreateEntity().Set(Transform.Create(new Vector2(0, 50))).Set(default(CollisionPoint));
         world.Progress();
         var isAliveBeforeItHits = point.IsAlive;
         Move(point, new Vector2(200, 50));
@@ -213,16 +213,16 @@ public sealed class CollisionHitsTests : IDisposable
         _ = CreatePoint(new Vector2(102, 55));
         _world.Progress();
 
-        Assert.True(box.Get<WorldTransform2D>().IsHidden);
+        Assert.True(box.Get<WorldTransform>().IsHidden);
     }
 
     [Fact]
     public void AnEntityMovedInPostUpdateIsPlacedAgainInTheSameRunWithItsChildren()
     {
         _world.AddSystem(new HitEntitiesMoving(), SystemPhase.PostUpdate);
-        var parent = _world.CreateEntity().Set(Transform2D.Create(new Vector2(100, 0)));
+        var parent = _world.CreateEntity().Set(Transform.Create(new Vector2(100, 0)));
         var box = CreateBox(new Vector2(0, 50)).Add<ChildOf>(parent);
-        var child = _world.CreateEntity().Set(Transform2D.Create(new Vector2(5, 7))).Add<ChildOf>(box);
+        var child = _world.CreateEntity().Set(Transform.Create(new Vector2(5, 7))).Add<ChildOf>(box);
         _ = CreatePoint(new Vector2(102, 55));
         _world.Progress();
 
@@ -230,18 +230,18 @@ public sealed class CollisionHitsTests : IDisposable
 
         Assert.Equal(1, hits.Length);
         Assert.Equal(box, hits[0].Entity);
-        Assert.Equal(new Vector2(100, 50) + HitEntitiesMoving.Displacement, box.Get<WorldTransform2D>().Matrix.Translation);
-        Assert.Equal(new Vector2(105, 57) + HitEntitiesMoving.Displacement, child.Get<WorldTransform2D>().Matrix.Translation);
+        Assert.Equal(new Vector2(100, 50) + HitEntitiesMoving.Displacement, box.Get<WorldTransform>().Matrix.Translation);
+        Assert.Equal(new Vector2(105, 57) + HitEntitiesMoving.Displacement, child.Get<WorldTransform>().Matrix.Translation);
     }
 
     [Fact]
     public void ItPlacesTheEntitiesInTheWorldWithoutTheTransformsSystems()
     {
         var world = World.Create("Collision alone"u8);
-        Collision2D.AddSystems(world);
-        var box = new CollisionBox2D { Box = Aabb2D.Create(Vector2.Zero, HalfSize) };
-        _ = world.CreateEntity().Set(Transform2D.Create(new Vector2(100, 50))).Set(box);
-        var point = world.CreateEntity().Set(Transform2D.Create(new Vector2(0, 50))).Set(default(CollisionPoint2D));
+        Collision.AddSystems(world);
+        var box = new CollisionBox { Box = Aabb.Create(Vector2.Zero, HalfSize) };
+        _ = world.CreateEntity().Set(Transform.Create(new Vector2(100, 50))).Set(box);
+        var point = world.CreateEntity().Set(Transform.Create(new Vector2(0, 50))).Set(default(CollisionPoint));
         world.Progress();
         Move(point, new Vector2(200, 50));
         world.Progress();
@@ -255,7 +255,7 @@ public sealed class CollisionHitsTests : IDisposable
     [Fact]
     public void APointHitsTheWorldsCollisionBoxesAndTheHitHasNoEntity()
     {
-        SetLevel(Aabb2D.Create(new Vector2(100, 50), HalfSize));
+        SetLevel(Aabb.Create(new Vector2(100, 50), HalfSize));
         var point = CreatePoint(new Vector2(0, 50));
         _world.Progress();
         Move(point, new Vector2(200, 50));
@@ -274,11 +274,11 @@ public sealed class CollisionHitsTests : IDisposable
     public void ALevelThatTheWorldHadBeforeTheSystemsWereAddedIsKept()
     {
         var world = World.Create("Level first"u8);
-        ReadOnlySpan<Aabb2D> boxes = [Aabb2D.Create(new Vector2(100, 50), HalfSize)];
+        ReadOnlySpan<Aabb> boxes = [Aabb.Create(new Vector2(100, 50), HalfSize)];
         world.Set(CollisionLevel.Create(boxes, 32).Value);
-        Transforms2D.AddSystems(world);
-        Collision2D.AddSystems(world);
-        var point = world.CreateEntity().Set(Transform2D.Create(new Vector2(0, 50))).Set(default(CollisionPoint2D));
+        Transforms.AddSystems(world);
+        Collision.AddSystems(world);
+        var point = world.CreateEntity().Set(Transform.Create(new Vector2(0, 50))).Set(default(CollisionPoint));
         world.Progress();
         Move(point, new Vector2(200, 50));
         world.Progress();
@@ -293,7 +293,7 @@ public sealed class CollisionHitsTests : IDisposable
     public void AnEntityBeforeWhereTheLevelStopsAPointIsListedFirstAndThenTheLevel()
     {
         var box = CreateBox(new Vector2(100, 50));
-        SetLevel(Aabb2D.Create(new Vector2(200, 50), HalfSize));
+        SetLevel(Aabb.Create(new Vector2(200, 50), HalfSize));
         var point = CreatePoint(new Vector2(0, 50));
         _world.Progress();
         Move(point, new Vector2(300, 50));
@@ -313,7 +313,7 @@ public sealed class CollisionHitsTests : IDisposable
     [Fact]
     public void AnEntityBehindWhereTheLevelStopsAPointIsntHit()
     {
-        SetLevel(Aabb2D.Create(new Vector2(100, 50), HalfSize));
+        SetLevel(Aabb.Create(new Vector2(100, 50), HalfSize));
         _ = CreateBox(new Vector2(200, 50));
         var point = CreatePoint(new Vector2(0, 50));
         _world.Progress();
@@ -360,7 +360,7 @@ public sealed class CollisionHitsTests : IDisposable
         var point = CreatePoint(new Vector2(0, 50));
         _world.Progress();
         Move(point, new Vector2(200, 50));
-        _ = point.Set(default(CollisionPoint2D));
+        _ = point.Set(default(CollisionPoint));
         _world.Progress();
 
         Assert.Equal(0, _world.Get<CollisionHits>().Count);
@@ -370,7 +370,7 @@ public sealed class CollisionHitsTests : IDisposable
     public void AChildsPointMovesWithItsParent()
     {
         var box = CreateBox(new Vector2(100, 50));
-        var parent = _world.CreateEntity().Set(Transform2D.Identity);
+        var parent = _world.CreateEntity().Set(Transform.Identity);
         var point = CreatePoint(new Vector2(0, 50)).Add<ChildOf>(parent);
         _world.Progress();
         Move(parent, new Vector2(200, 0));
@@ -410,7 +410,7 @@ public sealed class CollisionHitsTests : IDisposable
     public void APointWithoutAPlaceIsntTestedAndTheOthersAre(float x, float y)
     {
         _ = CreateBox(new Vector2(100, 50));
-        SetLevel(Aabb2D.Create(new Vector2(100, 500), HalfSize));
+        SetLevel(Aabb.Create(new Vector2(100, 500), HalfSize));
         var lost = CreatePoint(new Vector2(0, 50));
         var other = CreatePoint(new Vector2(0, 50));
         _world.Progress();
@@ -477,7 +477,7 @@ public sealed class CollisionHitsTests : IDisposable
     [Fact]
     public void ItsMemoryDoesntGrowWhileThePointsStayTheSame()
     {
-        SetLevel(Aabb2D.Create(new Vector2(100, 0), new Vector2(10, 1000)));
+        SetLevel(Aabb.Create(new Vector2(100, 0), new Vector2(10, 1000)));
         _ = CreateBox(new Vector2(50, 0), new Vector2(10, 1000));
         var points = new Entity[100];
         for (var i = 0; i < points.Length; i++)
@@ -504,11 +504,11 @@ public sealed class CollisionHitsTests : IDisposable
     [Fact]
     public void ItsHitsAreTheSameAsAskingForEachPoint()
     {
-        var levelBoxes = new Aabb2D[12];
+        var levelBoxes = new Aabb[12];
         for (var i = 0; i < levelBoxes.Length; i++)
         {
             var center = new Vector2(GetSample(-500, 500), GetSample(-500, 500));
-            levelBoxes[i] = Aabb2D.Create(center, new Vector2(GetSample(5, 80), GetSample(5, 80)));
+            levelBoxes[i] = Aabb.Create(center, new Vector2(GetSample(5, 80), GetSample(5, 80)));
         }
 
         _world.Set(CollisionLevel.Create(levelBoxes, 64).Value);
@@ -582,7 +582,7 @@ public sealed class CollisionHitsTests : IDisposable
 
     private static void Move(Entity entity, Vector2 position)
     {
-        entity.Get<Transform2D>().Matrix.Translation = position;
+        entity.Get<Transform>().Matrix.Translation = position;
     }
 
     private static void MoveAll(Entity[] points, float x)
@@ -593,15 +593,15 @@ public sealed class CollisionHitsTests : IDisposable
         }
     }
 
-    private void SetLevel(in Aabb2D box)
+    private void SetLevel(in Aabb box)
     {
-        ReadOnlySpan<Aabb2D> boxes = [box];
+        ReadOnlySpan<Aabb> boxes = [box];
         _world.Set(CollisionLevel.Create(boxes, 32).Value);
     }
 
     private Entity CreatePoint(Vector2 position)
     {
-        return _world.CreateEntity().Set(Transform2D.Create(position)).Set(default(CollisionPoint2D));
+        return _world.CreateEntity().Set(Transform.Create(position)).Set(default(CollisionPoint));
     }
 
     private Entity CreateBox(Vector2 position)
@@ -611,8 +611,8 @@ public sealed class CollisionHitsTests : IDisposable
 
     private Entity CreateBox(Vector2 position, Vector2 halfSize)
     {
-        var box = new CollisionBox2D { Box = Aabb2D.Create(Vector2.Zero, halfSize) };
-        return _world.CreateEntity().Set(Transform2D.Create(position)).Set(box);
+        var box = new CollisionBox { Box = Aabb.Create(Vector2.Zero, halfSize) };
+        return _world.CreateEntity().Set(Transform.Create(position)).Set(box);
     }
 
     private float GetSample(float minimum, float maximum)

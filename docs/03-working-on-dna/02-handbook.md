@@ -92,6 +92,8 @@ How people and AI tools work on DNA.
 
 - **API-11. Types say what they are.** A module's types start with its name, such as `MemoryPool`. A `…Fixed` collection never moves its items. A queue and a deque are different types. Functions over a struct's state are in `…Functions`.
 
+- **API-12. An engine's names don't repeat it.** A type in `Dna.Engine2D` is `Transform`, not `Transform2D`, because its namespace says 2D.
+
 ## Code
 
 - **CODE-1. One type per file.** A large static class is split by part, such as `Ui.Widgets.cs`. DNA Framework has one namespace; elsewhere each folder is one, never named like a type, such as `Checks`.
@@ -130,7 +132,7 @@ How people and AI tools work on DNA.
   - `docs/`: what DNA is and how to use it, in the README's order.
   - `src/cs/build/`: the build settings, imported by every project.
   - `src/cs/production/framework/`: DNA Framework, its source generators, and DNA's analyzers.
-  - `src/cs/production/engine-2d/`: DNA Engine 2D, on top of DNA Framework.
+  - `src/cs/production/engine/`: DNA Engine's parts, such as DNA Engine 2D, on top of DNA Framework.
   - `src/cs/production/plugins/`: what a game can go without, such as DNA Editor, the in-game editor.
   - `src/cs/production/tools/`: programs that run on the computer that builds, such as Assetyard, the asset pipeline, and Itch, which pushes a game to itch.io.
   - `src/cs/examples/`: small games, each showing a part of DNA.

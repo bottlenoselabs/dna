@@ -11,7 +11,7 @@ public sealed class CollisionOverlayTests : IDisposable
     private const float EighthTurn = MathF.PI / 4;
     private const uint Black = 0xFF000000;
 
-    private static readonly Camera2D Camera = new()
+    private static readonly Camera Camera = new()
     {
         Position = new Vector2(Size / 2),
         Size = new Vector2(Size)
@@ -27,8 +27,8 @@ public sealed class CollisionOverlayTests : IDisposable
     {
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
         _world = World.Create("Overlay"u8);
-        Transforms2D.AddSystems(_world);
-        Collision2D.AddSystems(_world);
+        Transforms.AddSystems(_world);
+        Collision.AddSystems(_world);
     }
 
     public void Dispose()
@@ -52,11 +52,11 @@ public sealed class CollisionOverlayTests : IDisposable
     public void NothingIsShownAtFirst()
     {
         InitializeOrSkip();
-        SetLevel([Aabb2D.Create(new Vector2(16, 4), new Vector2(16, 4))], []);
-        _ = CreateBox(Transform2D.Create(new Vector2(16, 16)));
+        SetLevel([Aabb.Create(new Vector2(16, 4), new Vector2(16, 4))], []);
+        _ = CreateBox(Transform.Create(new Vector2(16, 16)));
         _world.Progress();
 
-        Collision2D.AddOverlay(_world, Camera);
+        Collision.AddOverlay(_world, Camera);
 
         Assert.False(_world.Get<CollisionOverlay>().IsShown);
         Assert.Equal(0, DebugDraw.TriangleCount);
@@ -67,10 +67,10 @@ public sealed class CollisionOverlayTests : IDisposable
     public void HidingTheGameAddsNothingToTheOverlay()
     {
         InitializeOrSkip();
-        SetLevel([Aabb2D.Create(new Vector2(16, 4), new Vector2(16, 4))], []);
+        SetLevel([Aabb.Create(new Vector2(16, 4), new Vector2(16, 4))], []);
         _world.Get<CollisionOverlay>().IsGameHidden = true;
 
-        Collision2D.AddOverlay(_world, Camera);
+        Collision.AddOverlay(_world, Camera);
 
         Assert.False(_world.Get<CollisionOverlay>().IsShown);
         Assert.Equal(0, DebugDraw.TriangleCount);
@@ -81,20 +81,20 @@ public sealed class CollisionOverlayTests : IDisposable
     public void TheLevelsBoxesAndSlopesAreFilledAndOutlined()
     {
         InitializeOrSkip();
-        var slopeBox = new Aabb2D
+        var slopeBox = new Aabb
         {
             Minimum = new Vector2(20, 0),
             Maximum = new Vector2(30, 10)
         };
-        var slope = new Slope2D
+        var slope = new Slope
         {
             Box = slopeBox,
             IsRisingRight = true
         };
-        SetLevel([Aabb2D.Create(new Vector2(8, 4), new Vector2(8, 4))], [slope]);
+        SetLevel([Aabb.Create(new Vector2(8, 4), new Vector2(8, 4))], [slope]);
         _world.Get<CollisionOverlay>().IsLevelShown = true;
 
-        Collision2D.AddOverlay(_world, Camera);
+        Collision.AddOverlay(_world, Camera);
 
         Assert.Equal(3, DebugDraw.TriangleCount);
         Assert.Equal(7, DebugDraw.LineCount);
@@ -104,12 +104,12 @@ public sealed class CollisionOverlayTests : IDisposable
     public void ASlopeIsShownAsItsTriangle()
     {
         InitializeOrSkip();
-        var slopeBox = new Aabb2D
+        var slopeBox = new Aabb
         {
             Minimum = new Vector2(4, 4),
             Maximum = new Vector2(28, 28)
         };
-        var slope = new Slope2D
+        var slope = new Slope
         {
             Box = slopeBox,
             IsRisingRight = true
@@ -127,7 +127,7 @@ public sealed class CollisionOverlayTests : IDisposable
     public void AnEntitysBoxIsShownTurnedWithIt()
     {
         InitializeOrSkip();
-        _ = CreateBox(Transform2D.Create(new Vector2(16, 16), EighthTurn, 1));
+        _ = CreateBox(Transform.Create(new Vector2(16, 16), EighthTurn, 1));
         _world.Get<CollisionOverlay>().AreBoxesShown = true;
         _world.Progress();
 
@@ -142,10 +142,10 @@ public sealed class CollisionOverlayTests : IDisposable
     public void EachPointsPathIsALine()
     {
         InitializeOrSkip();
-        var point = _world.CreateEntity().Set(Transform2D.Create(new Vector2(2, 16))).Set(default(CollisionPoint2D));
+        var point = _world.CreateEntity().Set(Transform.Create(new Vector2(2, 16))).Set(default(CollisionPoint));
         _world.Get<CollisionOverlay>().ArePathsShown = true;
         _world.Progress();
-        point.Get<Transform2D>().Matrix.Translation = new Vector2(30, 16);
+        point.Get<Transform>().Matrix.Translation = new Vector2(30, 16);
         _world.Progress();
 
         var pixels = DrawOverlay();
@@ -158,14 +158,14 @@ public sealed class CollisionOverlayTests : IDisposable
     public void EachHitIsABoxAndALineAlongItsNormal()
     {
         InitializeOrSkip();
-        SetLevel([Aabb2D.Create(new Vector2(16, 4), new Vector2(16, 4))], []);
-        var point = _world.CreateEntity().Set(Transform2D.Create(new Vector2(16, 20))).Set(default(CollisionPoint2D));
+        SetLevel([Aabb.Create(new Vector2(16, 4), new Vector2(16, 4))], []);
+        var point = _world.CreateEntity().Set(Transform.Create(new Vector2(16, 20))).Set(default(CollisionPoint));
         _world.Get<CollisionOverlay>().AreHitsShown = true;
         _world.Progress();
-        point.Get<Transform2D>().Matrix.Translation = new Vector2(16, 0);
+        point.Get<Transform>().Matrix.Translation = new Vector2(16, 0);
         _world.Progress();
 
-        Collision2D.AddOverlay(_world, Camera);
+        Collision.AddOverlay(_world, Camera);
 
         Assert.Equal(1, _world.Get<CollisionHits>().Count);
         Assert.Equal(2, DebugDraw.TriangleCount);
@@ -184,15 +184,15 @@ public sealed class CollisionOverlayTests : IDisposable
         Assert.False(DebugDraw.Initialize(GpuFormat.Rgba8Unorm).IsError);
     }
 
-    private void SetLevel(Aabb2D[] boxes, Slope2D[] slopes)
+    private void SetLevel(Aabb[] boxes, Slope[] slopes)
     {
         _world.Get<CollisionLevel>().Destroy();
         _world.Get<CollisionLevel>() = CollisionLevel.Create(boxes, slopes, 8).Value;
     }
 
-    private Entity CreateBox(in Transform2D transform)
+    private Entity CreateBox(in Transform transform)
     {
-        var box = new CollisionBox2D { Box = Aabb2D.Create(Vector2.Zero, new Vector2(6)) };
+        var box = new CollisionBox { Box = Aabb.Create(Vector2.Zero, new Vector2(6)) };
         return _world.CreateEntity().Set(transform).Set(box);
     }
 
@@ -205,7 +205,7 @@ public sealed class CollisionOverlayTests : IDisposable
 
     private uint[] DrawOverlay()
     {
-        Collision2D.AddOverlay(_world, Camera);
+        Collision.AddOverlay(_world, Camera);
         var commands = _commandPool.Begin();
         var renderPass = new GpuRenderPass
         {

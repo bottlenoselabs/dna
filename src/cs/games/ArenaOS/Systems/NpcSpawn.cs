@@ -17,7 +17,7 @@ internal readonly struct NpcSpawn : ISystem
         foreach (var table in _charactersThatAreOut)
         {
             var characters = table.GetSpan<Character>();
-            var transforms = table.GetSpan<Transform2D>();
+            var transforms = table.GetSpan<Transform>();
             var velocities = table.GetSpan<Velocity>();
             var entities = table.GetEntities();
             for (var row = 0; row < characters.Length; row++)

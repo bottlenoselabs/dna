@@ -24,9 +24,9 @@ internal static class SolarSystem
     public static void Create(World world, in Pictures pictures)
     {
         var sunSprite = Sprite.Create(pictures.GetDisc(0)) with { Size = new Vector2(SunSize) };
-        var sun = world.CreateEntity().Set(Transform2D.Identity).Set(sunSprite);
+        var sun = world.CreateEntity().Set(Transform.Identity).Set(sunSprite);
         var glowSprite = CreateGlow(pictures, SunGlowSize);
-        _ = world.CreateEntity().Set(Transform2D.Identity with { Depth = SunGlowDepth }).Set(glowSprite).Add<ChildOf>(sun);
+        _ = world.CreateEntity().Set(Transform.Identity with { Depth = SunGlowDepth }).Set(glowSprite).Add<ChildOf>(sun);
 
         for (var i = 0; i < PlanetCount; i++)
         {
@@ -39,7 +39,7 @@ internal static class SolarSystem
             };
             var size = 10 + (i % 4 * 2);
             var sprite = Sprite.Create(pictures.GetDisc(1 + i)) with { Size = new Vector2(size) };
-            var planet = world.CreateEntity().Set(Transform2D.Identity).Set(orbit).Set(sprite).Add<ChildOf>(sun);
+            var planet = world.CreateEntity().Set(Transform.Identity).Set(orbit).Set(sprite).Add<ChildOf>(sun);
             CreateMoons(world, pictures, planet);
         }
     }
@@ -62,7 +62,7 @@ internal static class SolarSystem
             var size = 2 + (i % 3);
             var isSpeck = i % MoonsForEachSpeck == 0;
             var sprite = isSpeck ? CreateGlow(pictures, SpeckSize) : Sprite.Create(pictures.GetDisc(i)) with { Size = new Vector2(size) };
-            _ = world.CreateEntity().Set(Transform2D.Identity).Set(orbit).Set(sprite).Add<ChildOf>(planet);
+            _ = world.CreateEntity().Set(Transform.Identity).Set(orbit).Set(sprite).Add<ChildOf>(planet);
         }
     }
 

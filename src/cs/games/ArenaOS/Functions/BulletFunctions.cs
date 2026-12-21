@@ -12,7 +12,7 @@ internal static class BulletFunctions
 
     public static EntityQuery Query(World world)
     {
-        return world.Query<Transform2D, Velocity, Bullet>();
+        return world.Query<Transform, Velocity, Bullet>();
     }
 
     public static void Create(
@@ -23,7 +23,7 @@ internal static class BulletFunctions
         float unitsPerSecond,
         in Bullet bullet)
     {
-        var transform = new Transform2D
+        var transform = new Transform
         {
             Matrix = new Matrix3x2(
                 direction.X,
@@ -40,6 +40,6 @@ internal static class BulletFunctions
             .Set(Sprite.Create(picture))
             .Set(velocity)
             .Set(bullet)
-            .Set(default(CollisionPoint2D));
+            .Set(default(CollisionPoint));
     }
 }

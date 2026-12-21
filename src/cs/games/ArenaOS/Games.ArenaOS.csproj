@@ -14,7 +14,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../production/engine-2d/Dna.Engine2D/Dna.Engine2D.csproj" />
+    <ProjectReference Include="../../production/engine/Dna.Engine2D/Dna.Engine2D.csproj" />
     <Plugin Include="../../production/plugins/Dna.Editor/Dna.Editor.csproj" />
   </ItemGroup>
 
