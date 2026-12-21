@@ -58,12 +58,12 @@ public readonly struct EntityTable
         return World.HasComponentOfTable(_index, component);
     }
 
-    public void DescribeComponent(
+    public void InspectComponent(
         int component,
         int row,
         EntityFields fields)
     {
-        World.DescribeComponentOfTable(
+        World.InspectComponentOfTable(
             _index,
             component,
             row,

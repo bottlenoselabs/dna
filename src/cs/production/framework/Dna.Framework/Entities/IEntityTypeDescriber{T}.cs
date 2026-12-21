@@ -9,7 +9,7 @@ public interface IEntityTypeDescriber<T>
 {
     ReadOnlySpan<byte> Name { get; }
 
-    void Describe(
-        in T value,
+    void Inspect(
+        ref T value,
         EntityFields fields);
 }

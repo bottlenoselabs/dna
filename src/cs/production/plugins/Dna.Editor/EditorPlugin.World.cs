@@ -296,36 +296,33 @@ public partial struct EditorPlugin
             return;
         }
 
-        _label.Clear();
-        _text.Clear();
-        if (_selectedSystem > 0)
+        var system = _selectedSystem - 1;
+        var component = _selectedSingleton - 1;
+        var isSystem = system >= 0 && system < world.SystemCount;
+        if (!isSystem && !world.HasSingleton(component))
         {
-            var system = _selectedSystem - 1;
-            if (system >= world.SystemCount)
-            {
-                return;
-            }
+            return;
+        }
 
-            AppendName(_label, world.GetSystemName(system), system);
-            world.DescribeSystem(system, new EntityFields(_text));
+        _label.Clear();
+        AppendName(_label, isSystem ? world.GetSystemName(system) : world.GetComponentName(component), isSystem ? system : component);
+        if (!Ui.BeginPanel(_label.AsUtf8(), SelectionOptions))
+        {
+            return;
+        }
+
+        Ui.BeginForm();
+        if (isSystem)
+        {
+            world.InspectSystem(system, new EntityFields(_text));
         }
         else
         {
-            var component = _selectedSingleton - 1;
-            if (!world.HasSingleton(component))
-            {
-                return;
-            }
-
-            AppendName(_label, world.GetComponentName(component), component);
-            world.DescribeSingleton(component, new EntityFields(_text));
+            world.InspectSingleton(component, new EntityFields(_text));
         }
 
-        if (Ui.BeginPanel(_label.AsUtf8(), SelectionOptions))
-        {
-            ShowFields();
-            Ui.EndPanel();
-        }
+        Ui.EndForm();
+        Ui.EndPanel();
     }
 
     private static int CountSingletons(World world)
@@ -664,12 +661,14 @@ public partial struct EditorPlugin
         }
         else
         {
-            _text.Clear();
-            table.DescribeComponent(
+            Ui.PushId(component);
+            Ui.BeginForm();
+            table.InspectComponent(
                 component,
                 row,
                 new EntityFields(_text));
-            ShowFields();
+            Ui.EndForm();
+            Ui.PopId();
         }
 
         Ui.EndPanel();
@@ -699,18 +698,6 @@ public partial struct EditorPlugin
         if (isFirst)
         {
             _ = _label.Append("no components"u8);
-        }
-    }
-
-    private static void ShowFields()
-    {
-        var fields = _text.AsUtf8();
-        while (!fields.IsEmpty)
-        {
-            var end = fields.IndexOf((byte)'\n');
-            var line = end < 0 ? fields : fields[..end];
-            Ui.Text(line);
-            fields = end < 0 ? default : fields[(end + 1)..];
         }
     }
 
