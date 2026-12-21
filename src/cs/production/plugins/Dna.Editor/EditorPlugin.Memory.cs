@@ -15,8 +15,10 @@ public partial struct EditorPlugin
     private const long Gigabyte = 1024 * Megabyte;
 
     private static readonly Vector2 MemoryPlotSize = new(256, 48);
+    private static readonly UiListBoxOptions AllocatorListOptions = new() { RowCount = 8 };
 
     private static MemoryBlock _allocators;
+    private static uint _selectedAllocator;
     private static DequeFixed<float> _memoryMegabytes;
 
     private static void ShowMemory()
@@ -187,27 +189,70 @@ public partial struct EditorPlugin
     {
         var allocators = _allocators.AsSpan<MemoryAllocatorStatistics>();
         var count = Memory.GetStatistics(allocators);
-        Ui.BeginTable();
-        Ui.TableColumn("ALLOCATOR"u8);
-        Ui.TableColumnNumber("USED"u8, BytesColumnWidth);
-        Ui.TableColumnNumber("PEAK"u8, BytesColumnWidth);
-        Ui.TableColumnNumber("BLOCKS"u8, NumberColumnWidth);
-        for (var i = 0; i < count; i++)
+        var selected = -1;
+        Ui.BeginForm();
+        if (Ui.BeginListBox("Allocator"u8, AllocatorListOptions))
         {
-            ref readonly var allocator = ref allocators[i];
-            Ui.TableRow();
-            Ui.TableCell("{0}"u8, allocator.Name);
-            ShowBytes(allocator.AllocatedBytes);
-            ShowBytes(allocator.PeakBytes);
-            Ui.TableCell("{0}"u8, allocator.LiveCount);
+            for (var i = 0; i < count; i++)
+            {
+                ref readonly var allocator = ref allocators[i];
+                if (ShowAllocatorRow(allocator))
+                {
+                    _selectedAllocator = allocator.Id;
+                }
+
+                selected = allocator.Id == _selectedAllocator ? i : selected;
+            }
+
+            Ui.EndListBox();
         }
 
-        Ui.EndTable();
+        if (selected >= 0)
+        {
+            ShowAllocator(allocators[selected]);
+        }
+
+        Ui.EndForm();
         var hidden = Memory.AllocatorCount - count;
         if (hidden > 0)
         {
             Ui.Text("and {0} more"u8, hidden);
         }
+    }
+
+    private static bool ShowAllocatorRow(in MemoryAllocatorStatistics allocator)
+    {
+        _text.Clear();
+        _ = _text.AppendFormat("{0}"u8, allocator.Name);
+        _label.Clear();
+        AppendBytes(allocator.AllocatedBytes);
+        var rowOptions = new UiListBoxRowOptions { Trailing = _label.AsUtf8() };
+        Ui.PushId((int)allocator.Id);
+        var isChosen = Ui.ListBoxRow(
+            _text.AsUtf8(),
+            allocator.Id == _selectedAllocator,
+            rowOptions);
+        Ui.PopId();
+        return isChosen;
+    }
+
+    private static void ShowAllocator(in MemoryAllocatorStatistics allocator)
+    {
+        Ui.Field("Budget"u8, "{0}"u8, allocator.Budget);
+        ShowBytesField("Used"u8, allocator.AllocatedBytes);
+        ShowBytesField("Peak"u8, allocator.PeakBytes);
+        ShowBytesField("Capacity"u8, allocator.CapacityBytes);
+        Ui.Field("Blocks"u8, "{0}"u8, allocator.LiveCount);
+        Ui.Field("Allocations"u8, "{0}"u8, allocator.AllocationCount);
+        Ui.Field("Frees"u8, "{0}"u8, allocator.FreeCount);
+        Ui.Field("Resets"u8, "{0}"u8, allocator.ResetCount);
+    }
+
+    private static void ShowBytesField(ReadOnlySpan<byte> label, long bytes)
+    {
+        _label.Clear();
+        AppendBytes(bytes);
+        Ui.Field(label, _label.AsUtf8());
     }
 
     private static void ShowBytes(long bytes)

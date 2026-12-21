@@ -319,7 +319,7 @@ public static partial class Ui
             return false;
         }
 
-        if (window.Id == state.WindowUnderMouseId)
+        if (window.Id == state.WindowUnderMouseId && state.WheelListBoxId == 0)
         {
             window.Scroll -= state.Wheel * LinesPerWheelNotch * UiTextStyles.LabelLineHeight;
         }
