@@ -16,6 +16,9 @@ internal static class UiColors
     public static readonly Vector4 OnAccent = new(0x14 / 255f, 0x15 / 255f, 0x18 / 255f, 1);
     public static readonly Vector4 ToggleOn = new(0xC5 / 255f, 0xCA / 255f, 0xD3 / 255f, 1);
     public static readonly Vector4 OnToggle = new(0x14 / 255f, 0x15 / 255f, 0x18 / 255f, 1);
+    public static readonly Vector4 AxisX = new(0xFF / 255f, 0x5C / 255f, 0x6C / 255f, 1);
+    public static readonly Vector4 AxisY = new(0x9B / 255f, 0xDB / 255f, 0x4D / 255f, 1);
+    public static readonly Vector4 AxisZ = new(0x3D / 255f, 0x8B / 255f, 0xFF / 255f, 1);
     public static readonly Vector4 Success = new(0x35 / 255f, 0xC9 / 255f, 0xB0 / 255f, 1);
     public static readonly Vector4 OnStatus = new(0x14 / 255f, 0x15 / 255f, 0x18 / 255f, 1);
     public static readonly Vector4 Warning = new(0xF5 / 255f, 0xC0 / 255f, 0x4A / 255f, 1);

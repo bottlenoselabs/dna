@@ -15,6 +15,7 @@ public static partial class Ui
     private const byte GripPart = (byte)'g';
     private const float FasterDragFactor = 10;
     private const float SlowerDragFactor = 0.1f;
+    private const int NoAxis = -1;
 
     public static bool NumberScrubber(ReadOnlySpan<byte> label, ref float value)
     {
@@ -65,13 +66,29 @@ public static partial class Ui
         in UiNumberScrubberOptions options,
         bool isWhole)
     {
-        ref var state = ref State;
         if (!TryPlaceTextField(GetLabel(label), out var field))
         {
             return false;
         }
 
-        var id = GetId(label);
+        return ScrubField(
+            GetId(label),
+            field,
+            ref value,
+            options,
+            isWhole,
+            NoAxis);
+    }
+
+    private static bool ScrubField(
+        uint id,
+        in UiRectangle field,
+        ref float value,
+        in UiNumberScrubberOptions options,
+        bool isWhole,
+        int axis)
+    {
+        ref var state = ref State;
         var oldValue = value;
         var grip = new UiRectangle
         {
@@ -125,7 +142,15 @@ public static partial class Ui
                 isWhole);
         }
 
-        DrawGrip(grip, isGripHovered || state.HeldId == GetPartId(id, GripPart));
+        if (axis == NoAxis)
+        {
+            DrawGrip(grip, isGripHovered || state.HeldId == GetPartId(id, GripPart));
+        }
+        else
+        {
+            DrawAxisLetter(grip, axis);
+        }
+
         if (!options.Unit.IsEmpty)
         {
             var unitPosition = new Vector2(field.Position.X + field.Size.X - TextFieldPaddingX - MeasureText(options.Unit).X, field.Position.Y + RowTextTop);
