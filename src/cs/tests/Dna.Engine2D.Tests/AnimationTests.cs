@@ -420,6 +420,121 @@ public sealed class AnimationTests : IDisposable
         Assert.Equal(0, character.Get<AnimationPlaying>().Seconds);
     }
 
+    [Fact]
+    public void AKeyIsAddedInOrderOfItsTime()
+    {
+        var clip = AddClipOfTwoTracks();
+        var nextClip = AddClipOfTwoTracks();
+        var key = AnimationKey.Create(0, 0.5f, 0, new Vector2(9, 9));
+
+        var added = _clips.AddKey(clip, key);
+
+        Assert.False(added.IsError);
+        Assert.Equal(1, added.Value);
+        AssertKeySeconds(clip, 0, [0, 0.5f, 1]);
+        Assert.Equal(new Vector2(9, 9), _clips.GetKeys(clip, 0)[1].Offset);
+        AssertKeySeconds(clip, 1, [0.25f, 0.75f]);
+        AssertKeySeconds(nextClip, 0, [0, 1]);
+        AssertKeySeconds(nextClip, 1, [0.25f, 0.75f]);
+    }
+
+    [Fact]
+    public void AKeyIsAddedToATrackWithoutKeys()
+    {
+        var clip = AddClipOfTwoTracks();
+        Assert.False(_clips.RemoveKey(clip, 0, 0).IsError);
+        Assert.False(_clips.RemoveKey(clip, 0, 0).IsError);
+        Assert.Equal(0, _clips.GetKeys(clip, 0).Length);
+        var key = AnimationKey.Create(0, 0.5f, 0, Vector2.Zero);
+
+        Assert.False(_clips.AddKey(clip, key).IsError);
+
+        AssertKeySeconds(clip, 0, [0.5f]);
+        AssertKeySeconds(clip, 1, [0.25f, 0.75f]);
+    }
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(0, -0.5f)]
+    [InlineData(0, 1.5f)]
+    [InlineData(0, float.NaN)]
+    [InlineData(2, 0.5f)]
+    [InlineData(-1, 0.5f)]
+    public void AKeyThatDoesntFitItsClipIsntAdded(int track, float seconds)
+    {
+        var clip = AddClipOfTwoTracks();
+        var key = AnimationKey.Create(track, seconds, 0, Vector2.Zero);
+
+        var added = _clips.AddKey(clip, key);
+
+        Assert.True(added.IsError);
+        Assert.Equal(ErrorCode.OutOfRange, added.Error.Code);
+        AssertKeySeconds(clip, 0, [0, 1]);
+        AssertKeySeconds(clip, 1, [0.25f, 0.75f]);
+    }
+
+    [Fact]
+    public void AChangedKeyChangesThePose()
+    {
+        var clip = AddClipOfTwoTracks();
+        var part = CreatePart(CreateCharacter(clip), default(AnimationPart));
+        var key = AnimationKey.Create(0, 0.5f, QuarterTurn, new Vector2(3, 5));
+
+        Assert.False(_clips.SetKey(clip, 0, key).IsError);
+        Animation.PoseAt(
+            _world,
+            clip,
+            0.5f);
+
+        AssertKeySeconds(clip, 0, [0.5f, 1]);
+        AssertNear(new Vector2(3, 5), part.Get<Transform>().Matrix.Translation);
+        AssertTurnedBy(QuarterTurn, part.Get<Transform>().Matrix);
+    }
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(1, 0)]
+    [InlineData(1, 2)]
+    [InlineData(2, 0.5f)]
+    [InlineData(-1, 0.5f)]
+    public void AKeyDoesntMovePastTheKeysAroundIt(int index, float seconds)
+    {
+        var clip = AddClipOfTwoTracks();
+        var key = AnimationKey.Create(0, seconds, 0, Vector2.Zero);
+
+        var result = _clips.SetKey(clip, index, key);
+
+        Assert.True(result.IsError);
+        Assert.Equal(ErrorCode.OutOfRange, result.Error.Code);
+        AssertKeySeconds(clip, 0, [0, 1]);
+    }
+
+    [Fact]
+    public void ARemovedKeyLeavesTheOtherTracksKeys()
+    {
+        var clip = AddClipOfTwoTracks();
+        var nextClip = AddClipOfTwoTracks();
+
+        Assert.False(_clips.RemoveKey(clip, 0, 0).IsError);
+
+        AssertKeySeconds(clip, 0, [1]);
+        AssertKeySeconds(clip, 1, [0.25f, 0.75f]);
+        AssertKeySeconds(nextClip, 0, [0, 1]);
+        AssertKeySeconds(nextClip, 1, [0.25f, 0.75f]);
+    }
+
+    [Fact]
+    public void AKeyThatIsntThereIsntRemoved()
+    {
+        var clip = AddClipOfTwoTracks();
+
+        Assert.True(_clips.RemoveKey(clip, 0, 2).IsError);
+        Assert.True(_clips.RemoveKey(clip, 0, -1).IsError);
+        Assert.True(_clips.RemoveKey(clip, 2, 0).IsError);
+        Assert.True(_clips.RemoveKey(default, 0, 0).IsError);
+        AssertKeySeconds(clip, 0, [0, 1]);
+    }
+
     private static void AssertNear(Vector2 expected, Vector2 actual)
     {
         Assert.True(Vector2.Distance(expected, actual) < Tolerance, $"Expected {expected}, but it was {actual}.");
@@ -429,6 +544,30 @@ public sealed class AnimationTests : IDisposable
     {
         var (sin, cos) = Maths.SinCos(angle);
         AssertNear(new Vector2(cos, sin), new Vector2(matrix.M11, matrix.M12));
+    }
+
+    private void AssertKeySeconds(
+        AnimationClip clip,
+        int track,
+        ReadOnlySpan<float> expected)
+    {
+        var keys = _clips.GetKeys(clip, track);
+        Assert.Equal(expected.Length, keys.Length);
+        for (var i = 0; i < keys.Length; i++)
+        {
+            Assert.Equal(track, keys[i].Track);
+            Assert.Equal(expected[i], keys[i].Seconds);
+        }
+    }
+
+    private AnimationClip AddClipOfTwoTracks()
+    {
+        Span<AnimationKey> keys = stackalloc AnimationKey[4];
+        keys[0] = AnimationKey.Create(0, 0, 0, Vector2.Zero);
+        keys[1] = AnimationKey.Create(0, 1, 0, new Vector2(8, 4));
+        keys[2] = AnimationKey.Create(1, 0.25f, 0, Vector2.Zero);
+        keys[3] = AnimationKey.Create(1, 0.75f, 0, Vector2.Zero);
+        return AddClip(1, isLooping: false, keys);
     }
 
     private AnimationClip AddClip(

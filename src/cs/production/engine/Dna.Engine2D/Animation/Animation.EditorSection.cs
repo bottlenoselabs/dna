@@ -7,7 +7,10 @@ public static partial class Animation
 {
     private const int EditorFramesPerSecond = 60;
     private const int LargestNameBytes = 64;
-    private const float ClipLabelSpacing = 12;
+    private const float LabelSpacing = 12;
+    private const float DegreesPerRadian = 180 / MathF.PI;
+    private const float SecondsStep = 0.01f;
+    private const float SmallestSecondsBetweenKeys = 0.001f;
 
     public static void ShowEditorSection(World world)
     {
@@ -31,6 +34,15 @@ public static partial class Animation
                 world,
                 clips,
                 ref editing);
+            ShowTracks(clips, ref editing);
+            ShowKeyButtons(
+                world,
+                clips,
+                ref editing);
+            ShowKey(
+                world,
+                clips,
+                ref editing);
         }
 
         Ui.EndPanel();
@@ -40,7 +52,7 @@ public static partial class Animation
     {
         Span<byte> buffer = stackalloc byte[LargestNameBytes];
         var chosen = clips.Has(editing.Clip) ? GetClipName(clips, editing.Clip, buffer) : "None"u8;
-        var formOptions = new UiFormOptions { LabelWidth = Ui.MeasureText("Clip"u8).X + ClipLabelSpacing };
+        var formOptions = new UiFormOptions { LabelWidth = Ui.MeasureText("Clip"u8).X + LabelSpacing };
         Ui.BeginForm(formOptions);
         if (!Ui.BeginDropdown("Clip"u8, chosen))
         {
@@ -99,6 +111,7 @@ public static partial class Animation
                     editing.IsKeySelected = true;
                     editing.Track = track;
                     editing.Key = key;
+                    seconds = keys[key].Seconds;
                 }
             }
 
@@ -114,6 +127,181 @@ public static partial class Animation
                 editing.Clip,
                 seconds);
         }
+    }
+
+    private static void BeginKeyForm()
+    {
+        var options = new UiFormOptions { LabelWidth = Ui.MeasureText("Offset"u8).X + LabelSpacing };
+        Ui.BeginForm(options);
+    }
+
+    private static void ShowTracks(in AnimationClips clips, ref AnimationEditing editing)
+    {
+        var trackCount = clips.GetTrackCount(editing.Clip);
+        if (trackCount == 0)
+        {
+            return;
+        }
+
+        Span<byte> buffer = stackalloc byte[LargestNameBytes];
+        var chosen = GetTrackName(
+            clips,
+            editing.Clip,
+            editing.Track,
+            buffer);
+        BeginKeyForm();
+        if (!Ui.BeginDropdown("Track"u8, chosen))
+        {
+            Ui.EndForm();
+            return;
+        }
+
+        for (var track = 0; track < trackCount; track++)
+        {
+            Ui.PushId(track);
+            var name = GetTrackName(
+                clips,
+                editing.Clip,
+                track,
+                buffer);
+            if (Ui.DropdownOption(name, track == editing.Track))
+            {
+                editing.Track = track;
+                editing.IsKeySelected = false;
+            }
+
+            Ui.PopId();
+        }
+
+        Ui.EndDropdown();
+        Ui.EndForm();
+    }
+
+    private static void ShowKeyButtons(
+        World world,
+        in AnimationClips clips,
+        ref AnimationEditing editing)
+    {
+        var addOptions = new UiButtonOptions { IsDisabled = !CanAddKey(clips, editing) };
+        if (Ui.Button("Add key"u8, addOptions))
+        {
+            clips.GetPose(
+                editing.Clip,
+                editing.Track,
+                editing.Seconds,
+                out var angle,
+                out var offset);
+            var key = AnimationKey.Create(
+                editing.Track,
+                editing.Seconds,
+                angle,
+                offset);
+            var added = clips.AddKey(editing.Clip, key);
+            editing.IsKeySelected = !added.IsError;
+            editing.Key = added.IsError ? 0 : added.Value;
+        }
+
+        Ui.Tooltip("Adds a key to the track at the playhead"u8);
+        Ui.SameLine();
+        var removeOptions = new UiButtonOptions
+        {
+            Kind = UiButtonKind.Danger,
+            IsDisabled = !editing.IsKeySelected
+        };
+        if (Ui.Button("Remove key"u8, removeOptions))
+        {
+            _ = clips.RemoveKey(editing.Clip, editing.Track, editing.Key);
+            editing.IsKeySelected = false;
+            PoseAt(
+                world,
+                editing.Clip,
+                editing.Seconds);
+        }
+    }
+
+    private static void ShowKey(
+        World world,
+        in AnimationClips clips,
+        ref AnimationEditing editing)
+    {
+        var keys = clips.GetKeys(editing.Clip, editing.Track);
+        editing.IsKeySelected &= editing.Key < keys.Length;
+        if (!editing.IsKeySelected)
+        {
+            return;
+        }
+
+        ref readonly var selected = ref keys[editing.Key];
+        var key = AnimationKey.Create(
+            selected.Track,
+            selected.Seconds,
+            selected.Angle,
+            selected.Offset);
+        var duration = clips.GetDurationSeconds(editing.Clip);
+        var earliest = editing.Key == 0 ? 0 : keys[editing.Key - 1].Seconds + SmallestSecondsBetweenKeys;
+        var latest = editing.Key == keys.Length - 1 ? duration : keys[editing.Key + 1].Seconds - SmallestSecondsBetweenKeys;
+        var secondsOptions = new UiNumberScrubberOptions
+        {
+            Step = SecondsStep,
+            Precision = 3,
+            Minimum = Math.Min(earliest, key.Seconds),
+            Maximum = Math.Max(latest, key.Seconds),
+            Unit = "s"u8
+        };
+        var angleOptions = new UiNumberScrubberOptions
+        {
+            Precision = 2,
+            Unit = "°"u8
+        };
+        var offsetOptions = new UiNumberScrubberOptions
+        {
+            Step = 0.1f,
+            Precision = 2
+        };
+        BeginKeyForm();
+        Ui.PushId(editing.Track);
+        Ui.PushId(editing.Key);
+        var isMoved = Ui.NumberScrubber("Time"u8, ref key.Seconds, secondsOptions);
+        var degrees = key.Angle * DegreesPerRadian;
+        var isTurned = Ui.NumberScrubber("Angle"u8, ref degrees, angleOptions);
+        var isOffset = Ui.VectorField("Offset"u8, ref key.Offset, offsetOptions);
+        Ui.PopId();
+        Ui.PopId();
+        Ui.EndForm();
+        if (isTurned)
+        {
+            key.Angle = degrees / DegreesPerRadian;
+        }
+
+        key.Seconds = Math.Min(key.Seconds, duration);
+        if ((!isMoved && !isTurned && !isOffset) || clips.SetKey(editing.Clip, editing.Key, key).IsError)
+        {
+            return;
+        }
+
+        editing.Seconds = isMoved ? key.Seconds : editing.Seconds;
+        PoseAt(
+            world,
+            editing.Clip,
+            editing.Seconds);
+    }
+
+    private static bool CanAddKey(in AnimationClips clips, in AnimationEditing editing)
+    {
+        if (editing.Track >= clips.GetTrackCount(editing.Clip))
+        {
+            return false;
+        }
+
+        foreach (ref readonly var key in clips.GetKeys(editing.Clip, editing.Track))
+        {
+            if (key.Seconds == editing.Seconds)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static ReadOnlySpan<byte> GetClipName(
