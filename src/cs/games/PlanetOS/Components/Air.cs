@@ -107,9 +107,10 @@ internal struct Air
         ReadOnlySpan<Moisture> moisture,
         in AirFlow flow,
         in Neighbors neighbors,
-        float moistureOfCell)
+        float moistureOfCell,
+        bool isEvenStep)
     {
-        var comingIn = (flow.InFromLeft * moisture[neighbors.Left].Value) + (flow.InFromRight * moisture[neighbors.Right].Value) + (flow.InFromBelow * moisture[neighbors.Below].Value) + (flow.InFromAbove * moisture[neighbors.Above].Value);
+        var comingIn = (flow.InFromLeft * moisture[neighbors.Left].Get(isEvenStep)) + (flow.InFromRight * moisture[neighbors.Right].Get(isEvenStep)) + (flow.InFromBelow * moisture[neighbors.Below].Get(isEvenStep)) + (flow.InFromAbove * moisture[neighbors.Above].Get(isEvenStep));
         return comingIn - (flow.Out * moistureOfCell);
     }
 }

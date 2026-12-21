@@ -16,11 +16,10 @@ internal readonly struct Measuring : ISystem
         ref readonly var cells = ref world.Get<Cells>();
         ref var climate = ref world.Get<Climate>();
         ref var totals = ref world.Get<Totals>();
-        var fractionLetThroughByCarbonDioxide = climate.FractionLetThroughByCarbonDioxide;
-        totals = Measure(cells.Table, 0, fractionLetThroughByCarbonDioxide);
+        totals = Measure(cells.Table, 0, climate);
         for (var start = CellsPerPartialSum; start < Grid.CellCount; start += CellsPerPartialSum)
         {
-            Add(ref totals, Measure(cells.Table, start, fractionLetThroughByCarbonDioxide));
+            Add(ref totals, Measure(cells.Table, start, climate));
         }
 
         var carbonInAnimals = world.Get<GrazerTotals>().Carbon + world.Get<HunterTotals>().Carbon;
@@ -35,8 +34,10 @@ internal readonly struct Measuring : ISystem
     private static Totals Measure(
         in EntityTable table,
         int start,
-        float fractionLetThroughByCarbonDioxide)
+        in Climate climate)
     {
+        var fractionLetThroughByCarbonDioxide = climate.FractionLetThroughByCarbonDioxide;
+        var isEvenStep = climate.IsEvenStep;
         ReadOnlySpan<Ground> ground = table.GetSpan<Ground>();
         ReadOnlySpan<SeaLevelTemperature> seaLevelTemperatures = table.GetSpan<SeaLevelTemperature>();
         ReadOnlySpan<Ice> ice = table.GetSpan<Ice>();
@@ -52,10 +53,10 @@ internal readonly struct Measuring : ISystem
             var share = ground[cell].Share;
             var height = ground[cell].Height;
             var cloudsOfCell = clouds[cell].Value;
-            totals.Temperature += share * Climate.GetTemperature(seaLevelTemperatures[cell].Value, height);
+            totals.Temperature += share * Climate.GetTemperature(seaLevelTemperatures[cell].Get(isEvenStep), height);
             totals.Ice += share * ice[cell].Value;
             totals.Rain += share * wetness[cell].Value;
-            totals.WholeLayers += share * Layers.GetWholeLayers(Layers.GetFractionAbsorbed(fractionLetThroughByCarbonDioxide, moisture[cell].Value, cloudsOfCell));
+            totals.WholeLayers += share * Layers.GetWholeLayers(Layers.GetFractionAbsorbed(fractionLetThroughByCarbonDioxide, moisture[cell].Get(isEvenStep), cloudsOfCell));
             totals.Clouds += share * cloudsOfCell;
             if (height > 0)
             {
