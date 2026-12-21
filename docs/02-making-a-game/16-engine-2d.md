@@ -274,9 +274,9 @@ Ui.Draw(commands);
 
 ## Performance budgets
 
-Each budget is the longest that a part may take in one frame. They're for a world of 10,000 sprites that all move, with Zero C#, on a Mac with an Apple M4:
+Each target is the longest that a part may take in one frame. They're for a world of 10,000 sprites that all move, with Zero C#, on a Mac with an Apple M4:
 
-| Block | Budget, in milliseconds | What it is |
+| Block | Target, in milliseconds | What it is |
 |---|---|---|
 | `WorldTransformUpdating` | 0.5 | 10,000 entities with a parent are placed in the world, in a step |
 | `Sprites` | 1 | 10,000 sprites are written into the GPU's memory |
@@ -285,7 +285,7 @@ Each budget is the longest that a part may take in one frame. They're for a worl
 | `CollisionDetectionBroadphase` | 0.1 | The boxes of 64 entities are gathered, in a step |
 | `CollisionDetectionNarrowphase` | 0.5 | 10,000 points are tested against a level's boxes and slopes and 64 entities' boxes, in a step |
 
-`examples/Orbits` is the world that the sprites' budgets are measured with: a sun, 100 planets as its children, and 99 moons under each planet. The engine gives its budgets to the [profiler](15-profiler.md#budgets) itself, in every game that's made with it.
+`examples/Orbits` is the world that the sprites' budgets are measured with: a sun, 100 planets as its children, and 99 moons under each planet. The engine's blocks and systems are in the game's frame and world, so they have no [budget](15-profiler.md#budgets) in the profiler: their targets are timed.
 
 To measure it, build it with Zero C# and run it, from the repository's root:
 
@@ -295,7 +295,7 @@ dotnet build src/cs/examples/Orbits -c Release -p:IsZeroCSharp=true
 artifacts/zero-cs/bin/Examples.Orbits/release/Examples.Orbits
 ```
 
-Then open the [in-game editor](13-in-game-editor.md) with F1, and press Record in its Performance section. The `over` column says in how many frames each block took longer than its budget.
+Then open the [in-game editor](13-in-game-editor.md) with F1, and press Record in its Performance section. Each block's milliseconds are beside the others.
 
 `Tile maps` and the two `CollisionDetection` blocks are measured with [arenaOS](../03-working-on-dna/06-arenaos.md#measuring-it). A question that the game asks has no block: its time is in the game's system that asks, such as arenaOS's `MoveCharacters`.
 
@@ -303,20 +303,20 @@ Then open the [in-game editor](13-in-game-editor.md) with F1, and press Record i
 
 With Zero C#, on a Mac with an Apple M4, without a window, started with `taskpolicy -a`, as [TEST-7](../03-working-on-dna/02-handbook.md#testing) says, in 3,600 frames of one step each. The times are in milliseconds:
 
-| Block | Budget | On average | The slowest of 240 frames | Frames over the budget |
-|---|---|---|---|---|
-| `WorldTransformUpdating` | 0.5 | 0.16 | 0.17 | 0 |
-| `Sprites` | 1 | 0.04 | 0.05 | 0 |
-| `Draw order` | 0.3 | 0.16 | 0.19 | 0 |
+| Block | Target | On average | The slowest of 240 frames |
+|---|---|---|---|
+| `WorldTransformUpdating` | 0.5 | 0.16 | 0.17 |
+| `Sprites` | 1 | 0.04 | 0.05 |
+| `Draw order` | 0.3 | 0.16 | 0.19 |
 
-A frame took 0.58 milliseconds on average. How long the GPU takes to draw the sprites isn't measured, so it has no budget.
+A frame took 0.58 milliseconds on average. How long the GPU takes to draw the sprites isn't measured, so it has no target.
 
 `Tile maps` was measured with arenaOS, the same way, in 3,700 frames with 10,000 bullets, beside other work, with a load average of 4 to 6. The times are in milliseconds:
 
-| Tile maps | On average | The slowest of 240 frames | Frames over the budget |
-|---|---|---|---|
-| arenaOS's two, in six runs | 0.0006 | 0.001 to 0.007 | 0 |
-| The same, with the backdrop 4,096 by 4,096 cells, then 16,384 by 16,384, in a run of each | 0.001 | 0.001 | 0 |
-| 64, the most a renderer draws, each 256 by 256, in three runs | 0.02 to 0.03 | 0.03 to 0.04 | 0 |
+| Tile maps | On average | The slowest of 240 frames |
+|---|---|---|
+| arenaOS's two, in six runs | 0.0006 | 0.001 to 0.007 |
+| The same, with the backdrop 4,096 by 4,096 cells, then 16,384 by 16,384, in a run of each | 0.001 | 0.001 |
+| 64, the most a renderer draws, each 256 by 256, in three runs | 0.02 to 0.03 | 0.03 to 0.04 |
 
-The two `CollisionDetection` blocks were measured with arenaOS's crowd of 64 characters and its storm of 10,000 bullets, the same way, in four runs, with a load average of 1.9 to 2.6. `CollisionDetectionBroadphase` took 0.003 milliseconds on average and 0.004 to 0.014 in the slowest of 240 frames. `CollisionDetectionNarrowphase` took 0.30 to 0.31 and 0.40 to 0.41, and 3 frames of one run were over its budget.
+The two `CollisionDetection` blocks were measured with arenaOS's crowd of 64 characters and its storm of 10,000 bullets, the same way, in four runs, with a load average of 1.9 to 2.6. `CollisionDetectionBroadphase` took 0.003 milliseconds on average and 0.004 to 0.014 in the slowest of 240 frames. `CollisionDetectionNarrowphase` took 0.30 to 0.31 and 0.40 to 0.41, and 3 frames of one run were over its target.
