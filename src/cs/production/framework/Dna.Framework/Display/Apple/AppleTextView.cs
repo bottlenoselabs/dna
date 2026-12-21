@@ -61,16 +61,8 @@ internal static class AppleTextView
         var attributedStringClass = ObjectiveC.Class("NSAttributedString"u8);
         var isAttributed = ObjectiveC.SendByte(text, Selectors.IsKindOfClass, attributedStringClass) != 0;
         var utf8 = Objects.ReadString(isAttributed ? ObjectiveC.Send(text, Selectors.String) : text);
-        var index = 0;
-        while (index < utf8.Length)
-        {
-            var character = StringUtf8.ReadCodePoint(utf8[index..], out var consumed);
-            index += consumed;
-            if (Input.IsTypedCharacter(character))
-            {
-                Input.TypeCharacter(character);
-            }
-        }
+        var isReplacingCharacter = replacementRange.Location != NotFound && replacementRange.Length > 0;
+        Input.TypeText(utf8, isReplacingCharacter);
     }
 
     [UnmanagedCallersOnly]
