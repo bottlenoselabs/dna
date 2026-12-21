@@ -83,6 +83,7 @@ internal struct ArenaOSGame : IGame
                 playerInput.Handle(inputEvent, isForUi);
             }
 
+            Animation.ReloadClips(world);
             player.Get<Controls>() = playerInput.GetControls(camera, pictureSize);
             clock.Advance(frame.ElapsedTime);
             world.Get<StepTime>().Seconds = clock.StepSeconds;

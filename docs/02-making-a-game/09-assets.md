@@ -70,6 +70,7 @@ dotnet run --project src/cs/production/tools/Assetyard -- watch src/cs/examples/
 dotnet run --project src/cs/examples/Cubes
 ```
 
-- **A game that's built reloads its shaders** when they're cooked again, and the log says which. A published game doesn't.
+- **A game that's built reloads its shaders** when they're cooked again, and the log says which. Its [animation clips](16-engine-2d.md#animation) are too, if it calls `Animation.ReloadClips`. A published game doesn't reload.
 - **A shader that doesn't compile** stays as it was in the game, and the log says why.
-- **Only shaders are reloaded,** and only those of pipelines made from `GpuShader.ReadFromFile`.
+- **Of shaders, only those of pipelines** made from `GpuShader.ReadFromFile` are reloaded.
+- **For other assets,** `Files.AssetsCookedCount` goes up each time assets are cooked again, so a game knows when to read its own.

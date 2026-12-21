@@ -42,6 +42,7 @@ public static class Modules
         DebugDraw.Shutdown();
         Ui.Shutdown();
         GpuDevice.Shutdown();
+        Files.StopWatchingAssets();
         Display.Shutdown();
         Input.Shutdown();
         Jobs.Shutdown();
@@ -63,6 +64,7 @@ public static class Modules
             return result.Error;
         }
 
+        Files.StartWatchingAssets();
         result = Input.Initialize();
         if (result.IsError)
         {

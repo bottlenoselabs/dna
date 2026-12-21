@@ -6,7 +6,7 @@ using System.Buffers.Binary;
 namespace bottlenoselabs.Dna.Engine2D;
 
 [PublicAPI]
-public struct AnimationClips
+public partial struct AnimationClips
 {
     public const int LargestTrackCount = 64;
 
@@ -18,6 +18,7 @@ public struct AnimationClips
     private ArrayDynamic<AnimationKey> _keys;
     private ArrayDynamic<byte> _names;
     private ArrayDynamic<byte> _paths;
+    private int _cookedCount;
 
     public readonly bool IsAlive => _clips.IsAlive;
 
@@ -56,6 +57,7 @@ public struct AnimationClips
             return read.Error;
         }
 
+        var hash = GetHash(block.Bytes);
         var added = AddFromBytes(path, block.Bytes);
         Memory.Allocator.Free(block);
         if (added.IsError)
@@ -63,6 +65,7 @@ public struct AnimationClips
             return added.Error;
         }
 
+        _clips[added.Value.Number - 1].CookedHash = hash;
         return added.Value;
     }
 

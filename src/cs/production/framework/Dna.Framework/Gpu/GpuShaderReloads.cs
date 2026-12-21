@@ -6,6 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 internal static class GpuShaderReloads
 {
     private static ArrayDynamic<GpuShaderReload> _reloads;
+    private static int _cookedCount;
     private static bool _isEnabled;
 
     public static int ReloadedCount { get; private set; }
@@ -13,11 +14,11 @@ internal static class GpuShaderReloads
     public static void Initialize()
     {
         _isEnabled = Files.HasRawAssets();
+        _cookedCount = Files.AssetsCookedCount;
     }
 
     public static void Shutdown()
     {
-        FolderWatcher.Stop();
         if (_reloads.IsAlive)
         {
             foreach (ref var reload in _reloads.AsSpan())
@@ -59,8 +60,9 @@ internal static class GpuShaderReloads
 
     public static void Poll()
     {
-        if (FolderWatcher.TakeIsChanged())
+        if (_cookedCount != Files.AssetsCookedCount)
         {
+            _cookedCount = Files.AssetsCookedCount;
             Reload();
         }
     }
@@ -132,7 +134,7 @@ internal static class GpuShaderReloads
         ReadOnlySpan<byte> secondEntryPoint)
     {
         var path = shader.Path;
-        if (!_isEnabled || path.IsEmpty || !StartWatching())
+        if (!_isEnabled || path.IsEmpty)
         {
             return;
         }
@@ -159,26 +161,6 @@ internal static class GpuShaderReloads
         {
             Memory.Allocator.Free(texts);
         }
-    }
-
-    private static bool StartWatching()
-    {
-        if (FolderWatcher.IsStarted)
-        {
-            return true;
-        }
-
-        Span<byte> folder = stackalloc byte[Files.MaximumPathLength];
-        var folderLength = Files.ReadCookedAssetsFolder(folder);
-        var started = folderLength > 0 ? FolderWatcher.Start(folder[..folderLength]) : new Error(ErrorCode.FileMissing, "The cooked assets' folder isn't named."u8);
-        if (started.IsError)
-        {
-            _isEnabled = false;
-            Log.Warning("Shaders won't be reloaded when they're cooked again: {0}"u8, started.Error);
-            return false;
-        }
-
-        return true;
     }
 
     private static bool IsAlive(in GpuShaderReload reload)

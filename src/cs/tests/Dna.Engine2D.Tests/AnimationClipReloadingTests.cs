@@ -1,0 +1,145 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+using System.Buffers.Binary;
+using System.Text;
+
+namespace bottlenoselabs.Dna.Engine2D.Tests;
+
+[Collection(nameof(Memory))]
+public sealed class AnimationClipReloadingTests : IDisposable
+{
+    private const int SecondKeysOffsetX = 48;
+    private const int FirstNameByte = 60;
+
+    private readonly string _name = $"Reloaded-{Guid.NewGuid():N}.clip2d";
+    private readonly string _cookedPath;
+    private readonly byte[] _wave;
+    private AnimationClips _clips;
+
+    public AnimationClipReloadingTests()
+    {
+        Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
+        _clips = AnimationClips.Create();
+        var cookedFolder = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "CookedAssets.txt")).Trim();
+        _cookedPath = Path.Combine(cookedFolder, "Animation", _name);
+        _wave = File.ReadAllBytes(Path.Combine(cookedFolder, "Animation", "Wave.clip2d"));
+        File.WriteAllBytes(_cookedPath, _wave);
+    }
+
+    public void Dispose()
+    {
+        _clips.Destroy();
+        Memory.Shutdown();
+        File.Delete(_cookedPath);
+    }
+
+    [Fact]
+    public void AClipThatWasCookedAgainIsReadAgainUnderItsId()
+    {
+        var clip = AddClip();
+        var other = AddClip();
+        CookWithOffset(7);
+
+        var reloaded = _clips.Reload(clip);
+
+        Assert.False(reloaded.IsError);
+        Assert.True(reloaded.Value);
+        Assert.Equal(2, _clips.Count);
+        Assert.Equal(new Vector2(7, 0), _clips.GetKeys(clip, 1)[1].Offset);
+        Assert.Equal(new Vector2(4, 0), _clips.GetKeys(other, 1)[1].Offset);
+        Assert.True(_clips.TryFindTrack(clip, "Arm"u8, out var arm));
+        Assert.Equal(1, arm);
+    }
+
+    [Fact]
+    public void AReloadedClipsKeysAreEditedWithoutChangingTheOthers()
+    {
+        var clip = AddClip();
+        var other = AddClip();
+        CookWithOffset(7);
+        Assert.True(_clips.Reload(clip).Value);
+
+        Assert.False(_clips.AddKey(clip, AnimationKey.Create(0, 0.5f, 0, Vector2.Zero)).IsError);
+        Assert.False(_clips.RemoveKey(other, 1, 0).IsError);
+
+        Assert.Equal(1, _clips.GetKeys(clip, 0).Length);
+        Assert.Equal(new Vector2(7, 0), _clips.GetKeys(clip, 1)[1].Offset);
+        Assert.Equal(0, _clips.GetKeys(other, 0).Length);
+        Assert.Equal(new Vector2(4, 0), _clips.GetKeys(other, 1)[0].Offset);
+    }
+
+    [Fact]
+    public void AClipThatDidntChangeIsntReadAgain()
+    {
+        var clip = AddClip();
+
+        var reloaded = _clips.Reload(clip);
+
+        Assert.False(reloaded.IsError);
+        Assert.False(reloaded.Value);
+    }
+
+    [Fact]
+    public void AClipKeepsItsEditsThatArentSaved()
+    {
+        var clip = AddClip();
+        Assert.False(_clips.SetKey(clip, 1, AnimationKey.Create(1, 1, 0, new Vector2(9, 9))).IsError);
+        CookWithOffset(7);
+
+        Assert.False(_clips.Reload(clip).Value);
+
+        Assert.Equal(new Vector2(9, 9), _clips.GetKeys(clip, 1)[1].Offset);
+    }
+
+    [Fact]
+    public void ADamagedClipStaysAsItWasUntilItsCookedAgain()
+    {
+        var clip = AddClip();
+        File.WriteAllText(_cookedPath, "Not a clip.");
+
+        Assert.Equal(ErrorCode.FileDamaged, _clips.Reload(clip).Error.Code);
+        Assert.Equal(new Vector2(4, 0), _clips.GetKeys(clip, 1)[1].Offset);
+
+        CookWithOffset(7);
+        Assert.True(_clips.Reload(clip).Value);
+        Assert.Equal(new Vector2(7, 0), _clips.GetKeys(clip, 1)[1].Offset);
+    }
+
+    [Fact]
+    public void AClipWhosePartsChangedStaysAsItWas()
+    {
+        var clip = AddClip();
+        _wave[FirstNameByte] = (byte)'C';
+        CookWithOffset(7);
+
+        Assert.Equal(ErrorCode.NotSupported, _clips.Reload(clip).Error.Code);
+
+        Assert.Equal(1, _clips.Count);
+        Assert.Equal(new Vector2(4, 0), _clips.GetKeys(clip, 1)[1].Offset);
+        Assert.True(_clips.TryFindTrack(clip, "Body"u8, out _));
+    }
+
+    [Fact]
+    public void AClipThatWasntAddedFromAFileIsntReadAgain()
+    {
+        var options = new AnimationClipOptions { DurationSeconds = 1 };
+        var inCode = _clips.Add(options, default).Value;
+
+        Assert.Equal(ErrorCode.FileMissing, _clips.Reload(inCode).Error.Code);
+        Assert.Equal(ErrorCode.FileMissing, _clips.Reload(default).Error.Code);
+    }
+
+    private AnimationClip AddClip()
+    {
+        var added = _clips.AddFromFile(Encoding.UTF8.GetBytes("Animation/" + _name));
+        Assert.False(added.IsError);
+        return added.Value;
+    }
+
+    private void CookWithOffset(float offsetX)
+    {
+        BinaryPrimitives.WriteSingleLittleEndian(_wave.AsSpan(SecondKeysOffsetX), offsetX);
+        File.WriteAllBytes(_cookedPath, _wave);
+    }
+}
