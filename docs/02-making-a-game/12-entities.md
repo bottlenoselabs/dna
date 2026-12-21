@@ -264,6 +264,10 @@ While a system runs:
 
 The [in-game editor](13-in-game-editor.md#sections)'s Entities section shows every world that's alive, with its systems, singletons, tables and entities.
 
-It shows a component's fields and properties that the game's code can read, not private ones: numbers, `True` or `False`, vectors, entities by their number, and enums by their names. A field of another type, such as an `ArrayFixed<float>`, shows its type.
+It shows a component's fields and properties that the game's code can read, not private ones, and edits the ones it can change:
 
-The editor reads a world with functions that a game can call too, such as `WorldList.Read`, `world.GetTable`, `world.TryGetRow`, which finds an entity's table and row, and `world.DescribeSingleton`.
+- **Edited:** an `int` or a `float` with a [number scrubber](10-ui.md#number-scrubbers), a `bool` with a checkbox, a `Vector2` or a `Vector3` with a vector field, and an enum with a dropdown of its names.
+- **Shown:** other numbers, other vectors, entities by their number, and enums by their names. A field of another type, such as an `ArrayFixed<float>`, shows its type.
+- **Not changed:** a `readonly` field, and a property without a `set` or with an `init`.
+
+The editor reads a world with functions that a game can call too, such as `WorldList.Read`, `world.GetTable`, `world.TryGetRow`, which finds an entity's table and row, and `world.InspectSingleton`, which shows a singleton's fields in a [form](10-ui.md#forms).

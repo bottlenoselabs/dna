@@ -6,6 +6,9 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public readonly struct EntityFields
 {
+    private const float FractionStep = 0.1f;
+    private const int FractionPrecision = 2;
+
     private readonly StringFixed _text;
 
     public EntityFields(StringFixed text)
@@ -13,74 +16,143 @@ public readonly struct EntityFields
         _text = text;
     }
 
-    public void Add(
+    public bool Edit(ReadOnlySpan<byte> name, ref float value)
+    {
+        var options = new UiNumberScrubberOptions
+        {
+            Step = FractionStep,
+            Precision = FractionPrecision
+        };
+        return Ui.NumberScrubber(
+            name,
+            ref value,
+            options);
+    }
+
+    public bool Edit(ReadOnlySpan<byte> name, ref int value)
+    {
+        return Ui.NumberScrubber(name, ref value);
+    }
+
+    public bool Edit(ReadOnlySpan<byte> name, ref bool value)
+    {
+        return Ui.Checkbox(name, ref value);
+    }
+
+    public bool Edit(ReadOnlySpan<byte> name, ref Vector2 value)
+    {
+        var options = new UiNumberScrubberOptions
+        {
+            Step = FractionStep,
+            Precision = FractionPrecision
+        };
+        return Ui.VectorField(
+            name,
+            ref value,
+            options);
+    }
+
+    public bool Edit(ReadOnlySpan<byte> name, ref Vector3 value)
+    {
+        var options = new UiNumberScrubberOptions
+        {
+            Step = FractionStep,
+            Precision = FractionPrecision
+        };
+        return Ui.VectorField(
+            name,
+            ref value,
+            options);
+    }
+
+    public bool BeginEnum(ReadOnlySpan<byte> name, ReadOnlySpan<byte> current)
+    {
+        return Ui.BeginDropdown(name, current);
+    }
+
+    public bool EnumOption(ReadOnlySpan<byte> name, bool isCurrent)
+    {
+        return Ui.DropdownOption(name, isCurrent);
+    }
+
+    public void EndEnum()
+    {
+        Ui.EndDropdown();
+    }
+
+    public void Show(
         ReadOnlySpan<byte> name,
         in StringFormatValue value)
     {
-        Begin(name);
+        _text.Clear();
         _ = _text.Append(value);
+        Ui.Field(name, _text.AsUtf8());
     }
 
-    public void Add(
+    public void Show(
         ReadOnlySpan<byte> name,
         Vector2 value)
     {
-        Begin(name);
+        _text.Clear();
         _ = _text.AppendFormat("{0:F2}, {1:F2}"u8, value.X, value.Y);
+        Ui.Field(name, _text.AsUtf8());
     }
 
-    public void Add(
+    public void Show(
         ReadOnlySpan<byte> name,
         Vector3 value)
     {
-        Begin(name);
+        _text.Clear();
         _ = _text.AppendFormat(
             "{0:F2}, {1:F2}, {2:F2}"u8,
             value.X,
             value.Y,
             value.Z);
+        Ui.Field(name, _text.AsUtf8());
     }
 
-    public void Add(
+    public void Show(
         ReadOnlySpan<byte> name,
         in Vector4 value)
     {
-        Begin(name);
+        _text.Clear();
         _ = _text.AppendFormat(
             "{0:F2}, {1:F2}, {2:F2}, {3:F2}"u8,
             value.X,
             value.Y,
             value.Z,
             value.W);
+        Ui.Field(name, _text.AsUtf8());
     }
 
-    public void Add(
+    public void Show(
         ReadOnlySpan<byte> name,
         in Quaternion value)
     {
-        Begin(name);
+        _text.Clear();
         _ = _text.AppendFormat(
             "{0:F2}, {1:F2}, {2:F2}, {3:F2}"u8,
             value.X,
             value.Y,
             value.Z,
             value.W);
+        Ui.Field(name, _text.AsUtf8());
     }
 
-    public void Add(
+    public void Show(
         ReadOnlySpan<byte> name,
         Entity value)
     {
-        Begin(name);
+        _text.Clear();
         Write(_text, value);
+        Ui.Field(name, _text.AsUtf8());
     }
 
-    public void AddTypeName(
+    public void ShowTypeName(
         ReadOnlySpan<byte> name,
         ReadOnlySpan<byte> typeName)
     {
-        Begin(name);
-        _ = _text.Append(typeName);
+        Ui.Field(name, typeName);
     }
 
     public static void Write(
@@ -98,16 +170,5 @@ public readonly struct EntityFields
         {
             _ = text.Append(", destroyed"u8);
         }
-    }
-
-    private void Begin(ReadOnlySpan<byte> name)
-    {
-        if (!_text.IsEmpty)
-        {
-            _ = _text.Append("\n"u8);
-        }
-
-        _ = _text.Append(name);
-        _ = _text.Append("  "u8);
     }
 }

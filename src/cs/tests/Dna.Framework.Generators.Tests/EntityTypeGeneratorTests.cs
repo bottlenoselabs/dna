@@ -38,14 +38,24 @@ public sealed class EntityTypeGeneratorTests
             public Vector3 Direction;
             public Entity Herd;
             public ArrayFixed<float> Heights;
+            public bool IsGrazing;
+            public Vector2 Spot;
+            public readonly long Born;
+            public readonly Mood Temper;
             private readonly int _hidden;
 
             public Zebra(int hidden)
             {
                 _hidden = hidden;
+                Born = hidden;
+                Temper = Mood.Wild;
             }
 
             public uint Seed { get; init; }
+
+            public float Weight { get; set; }
+
+            public readonly float Half => Speed / 2;
 
             public readonly int GetHidden()
             {
@@ -132,30 +142,57 @@ public sealed class EntityTypeGeneratorTests
     }
 
     [Fact]
-    public void FieldsAreDescribedByName()
+    public void FieldsThatCanChangeAreEdited()
     {
         var (_, source) = Generate(Types, Uses);
 
         Assert.Contains("public global::System.ReadOnlySpan<byte> Name => \"Zebra\"u8;", source, StringComparison.Ordinal);
-        Assert.Contains("fields.Add(\"Carbon\"u8, value.Carbon);", source, StringComparison.Ordinal);
-        Assert.Contains("fields.Add(\"Speed\"u8, value.Speed);", source, StringComparison.Ordinal);
-        Assert.Contains("fields.Add(\"Direction\"u8, value.Direction);", source, StringComparison.Ordinal);
-        Assert.Contains("fields.Add(\"Herd\"u8, value.Herd);", source, StringComparison.Ordinal);
-        Assert.Contains("fields.Add(\"Seed\"u8, value.Seed);", source, StringComparison.Ordinal);
-        Assert.Contains("fields.AddTypeName(\"Heights\"u8, \"ArrayFixed<float>\"u8);", source, StringComparison.Ordinal);
-        Assert.Contains("fields.Add(\"Steps\"u8, value.Steps);", source, StringComparison.Ordinal);
+        Assert.Contains("ref global::Game.Zebra value,", source, StringComparison.Ordinal);
+        Assert.Contains("_ = fields.Edit(\"Carbon\"u8, ref value.Carbon);", source, StringComparison.Ordinal);
+        Assert.Contains("_ = fields.Edit(\"Speed\"u8, ref value.Speed);", source, StringComparison.Ordinal);
+        Assert.Contains("_ = fields.Edit(\"Direction\"u8, ref value.Direction);", source, StringComparison.Ordinal);
+        Assert.Contains("_ = fields.Edit(\"IsGrazing\"u8, ref value.IsGrazing);", source, StringComparison.Ordinal);
+        Assert.Contains("_ = fields.Edit(\"Spot\"u8, ref value.Spot);", source, StringComparison.Ordinal);
+        Assert.Contains("_ = fields.Edit(\"Steps\"u8, ref value.Steps);", source, StringComparison.Ordinal);
+        Assert.Contains("var edited = value.Weight;", source, StringComparison.Ordinal);
+        Assert.Contains("if (fields.Edit(\"Weight\"u8, ref edited))", source, StringComparison.Ordinal);
+        Assert.Contains("value.Weight = edited;", source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void FieldsThatCantChangeAreShown()
+    {
+        var (_, source) = Generate(Types, Uses);
+
+        Assert.Contains("fields.Show(\"Herd\"u8, value.Herd);", source, StringComparison.Ordinal);
+        Assert.Contains("fields.Show(\"Seed\"u8, value.Seed);", source, StringComparison.Ordinal);
+        Assert.Contains("fields.Show(\"Born\"u8, value.Born);", source, StringComparison.Ordinal);
+        Assert.Contains("fields.Show(\"Half\"u8, value.Half);", source, StringComparison.Ordinal);
+        Assert.Contains("fields.Show(\"Count\"u8, value.Count);", source, StringComparison.Ordinal);
+        Assert.Contains("fields.ShowTypeName(\"Heights\"u8, \"ArrayFixed<float>\"u8);", source, StringComparison.Ordinal);
         Assert.DoesNotContain("_hidden", source, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void AnEnumIsDescribedByTheNameOfItsValue()
+    public void AnEnumIsEditedWithADropdownOfItsNames()
     {
         var (_, source) = Generate(Types, Uses);
 
-        Assert.Contains("fields.Add(\"Mood\"u8, \"Calm\"u8);", source, StringComparison.Ordinal);
-        Assert.Contains("fields.Add(\"Mood\"u8, \"Wild\"u8);", source, StringComparison.Ordinal);
+        Assert.Contains("global::Game.Mood.Calm => \"Calm\"u8,", source, StringComparison.Ordinal);
+        Assert.Contains("if (fields.BeginEnum(\"Mood\"u8, current))", source, StringComparison.Ordinal);
+        Assert.Contains("if (fields.EnumOption(\"Wild\"u8, value.Mood == global::Game.Mood.Wild))", source, StringComparison.Ordinal);
+        Assert.Contains("value.Mood = global::Game.Mood.Wild;", source, StringComparison.Ordinal);
         Assert.DoesNotContain("\"Still\"u8", source, StringComparison.Ordinal);
-        Assert.Contains("fields.Add(\"Mood\"u8, (int)value.Mood);", source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AnEnumThatCantChangeIsShownByTheNameOfItsValue()
+    {
+        var (_, source) = Generate(Types, Uses);
+
+        Assert.Contains("fields.Show(\"Temper\"u8, \"Calm\"u8);", source, StringComparison.Ordinal);
+        Assert.Contains("fields.Show(\"Temper\"u8, \"Wild\"u8);", source, StringComparison.Ordinal);
+        Assert.Contains("fields.Show(\"Temper\"u8, (int)value.Temper);", source, StringComparison.Ordinal);
     }
 
     [Fact]

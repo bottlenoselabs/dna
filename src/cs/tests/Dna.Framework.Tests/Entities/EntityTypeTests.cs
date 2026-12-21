@@ -61,22 +61,6 @@ public sealed class EntityTypeTests : IDisposable
     }
 
     [Fact]
-    public void AComponentIsDescribedByItsFields()
-    {
-        var position = new TestPosition
-        {
-            X = 1,
-            Y = 2
-        };
-        _ = _world.CreateEntity().Set(position);
-        var component = EntityComponentIndex<TestPosition>.Value;
-
-        FindTable(component).DescribeComponent(component, 0, new EntityFields(_text));
-
-        Assert.Equal("X  1\nY  2", GetText());
-    }
-
-    [Fact]
     public void ARelationshipHasItsTargetInItsTable()
     {
         var target = _world.CreateEntity();
@@ -89,85 +73,21 @@ public sealed class EntityTypeTests : IDisposable
     }
 
     [Fact]
-    public void ANumberThatIsNoComponentsShowsNothing()
-    {
-        var target = _world.CreateEntity();
-        _ = _world.CreateEntity().Add<TestFollows>(target);
-        var table = FindTable(EntityComponentIndex<TestFollows>.Value);
-
-        table.DescribeComponent(World.MaximumComponentCount, 0, new EntityFields(_text));
-
-        Assert.False(table.HasComponent(-1));
-        Assert.False(table.HasComponent(World.MaximumComponentCount));
-        Assert.True(table.GetTarget(World.MaximumComponentCount, 0).IsNone);
-        Assert.False(EntityComponents.IsTag(World.MaximumComponentCount));
-        Assert.False(EntityComponents.IsRelationship(World.MaximumComponentCount));
-        Assert.Equal(string.Empty, GetText());
-    }
-
-    [Fact]
-    public void ASingletonIsDescribedByItsFields()
-    {
-        var record = new TestRecord
-        {
-            Order = 3,
-            Runs = 2,
-            CountDuringRun = 1
-        };
-        _world.Set(record);
-        var component = EntityComponentIndex<TestRecord>.Value;
-
-        _world.DescribeSingleton(component, new EntityFields(_text));
-
-        Assert.True(_world.HasSingleton(component));
-        Assert.Equal("Order  3\nRuns  2\nCountDuringRun  1", GetText());
-    }
-
-    [Fact]
-    public void ASystemHasItsNameAndPhaseAndFields()
-    {
-        var system = new RecordingSystem
-        {
-            Number = 7
-        };
-        _world.AddSystem(system, SystemPhase.PostUpdate);
-
-        _world.DescribeSystem(0, new EntityFields(_text));
-
-        Assert.Equal(1, _world.SystemCount);
-        Assert.Equal("RecordingSystem", Encoding.UTF8.GetString(_world.GetSystemName(0)));
-        Assert.Equal(SystemPhase.PostUpdate, _world.GetSystemPhase(0));
-        Assert.Equal("Number  7\nDestroyCount  int*", GetText());
-    }
-
-    [Fact]
-    public void FieldsOfEachKindAreWrittenALineEach()
-    {
-        var fields = new EntityFields(_text);
-
-        fields.Add("Count"u8, 3);
-        fields.Add("Fate"u8, "Lives"u8);
-        fields.Add("Direction"u8, new Vector3(1, 0, 0.5f));
-        fields.Add("Splitting"u8, default(Entity));
-        fields.AddTypeName("Heights"u8, "ArrayFixed<float>"u8);
-
-        Assert.Equal("Count  3\nFate  Lives\nDirection  1.00, 0.00, 0.50\nSplitting  none\nHeights  ArrayFixed<float>", GetText());
-    }
-
-    [Fact]
-    public void AnEntityInAFieldSaysWhetherItWasDestroyed()
+    public void AnEntityIsWrittenWithWhetherItWasDestroyed()
     {
         var entity = _world.CreateEntity();
-        var fields = new EntityFields(_text);
-        fields.Add("Target"u8, entity);
+        EntityFields.Write(_text, entity);
         var alive = GetText();
         _text.Clear();
 
         entity.Destroy();
-        fields.Add("Target"u8, entity);
+        EntityFields.Write(_text, entity);
 
-        Assert.Matches("^Target  #[0-9]+$", alive);
+        Assert.Matches("^#[0-9]+$", alive);
         Assert.Equal(alive + ", destroyed", GetText());
+        _text.Clear();
+        EntityFields.Write(_text, default);
+        Assert.Equal("none", GetText());
     }
 
     private string GetName<T>()

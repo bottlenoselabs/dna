@@ -826,12 +826,12 @@ internal struct WorldState
         return _systems[system].Describer.GetName();
     }
 
-    internal readonly void DescribeSystem(
+    internal readonly void InspectSystem(
         int system,
         EntityFields fields)
     {
         ref readonly var found = ref _systems[system];
-        found.Describer.Describe((nint)found.Data.Address, fields);
+        found.Describer.Inspect((nint)found.Data.Address, fields);
     }
 
     internal readonly ReadOnlySpan<byte> GetComponentName(int component)
@@ -844,13 +844,13 @@ internal struct WorldState
         return component >= 0 && component < _singletons.Count && !_singletons[component].IsEmpty;
     }
 
-    internal readonly void DescribeSingleton(
+    internal readonly void InspectSingleton(
         int component,
         EntityFields fields)
     {
         if (HasSingleton(component))
         {
-            ReadDescriber(component).Describe((nint)_singletons[component].Address, fields);
+            ReadDescriber(component).Inspect((nint)_singletons[component].Address, fields);
         }
     }
 
@@ -861,7 +861,7 @@ internal struct WorldState
         return component >= 0 && component < World.MaximumComponentCount && _tables[table].Mask.Has(component);
     }
 
-    internal readonly void DescribeComponentOfTable(
+    internal readonly void InspectComponentOfTable(
         int table,
         int component,
         int row,
@@ -874,7 +874,7 @@ internal struct WorldState
         }
 
         var address = (nint)ReadColumnBlock(in found, component).Address;
-        ReadDescriber(component).Describe(address + ((nint)row * EntityComponents.GetSize(component)), fields);
+        ReadDescriber(component).Inspect(address + ((nint)row * EntityComponents.GetSize(component)), fields);
     }
 
     internal readonly Entity GetTargetOfTable(

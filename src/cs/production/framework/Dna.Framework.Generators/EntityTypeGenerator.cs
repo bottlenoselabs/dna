@@ -105,7 +105,7 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
                 type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat),
                 kind.Value,
                 HasFields(type),
-                GetDescribe(type, compilation),
+                GetInspect(type, compilation),
                 invocation.GetLocation()));
         }
 
@@ -140,7 +140,7 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
         });
     }
 
-    private static string GetDescribe(INamedTypeSymbol type, Compilation compilation)
+    private static string GetInspect(INamedTypeSymbol type, Compilation compilation)
     {
         var source = new StringBuilder();
         foreach (var member in type.GetMembers())
@@ -155,11 +155,21 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
             switch (member)
             {
                 case IFieldSymbol { IsConst: false } field:
-                    AppendField(source, field.Name, field.Type, compilation);
+                    AppendField(
+                        source,
+                        field.Name,
+                        field.Type,
+                        compilation,
+                        field.IsReadOnly ? FieldAccess.Read : FieldAccess.Field);
                     break;
                 case IPropertySymbol { IsIndexer: false, GetMethod: not null } property
                     when compilation.IsSymbolAccessibleWithin(property.GetMethod, compilation.Assembly):
-                    AppendField(source, property.Name, property.Type, compilation);
+                    AppendField(
+                        source,
+                        property.Name,
+                        property.Type,
+                        compilation,
+                        GetPropertyAccess(property, compilation));
                     break;
             }
         }
@@ -167,29 +177,74 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
         return source.ToString();
     }
 
+    private static FieldAccess GetPropertyAccess(IPropertySymbol property, Compilation compilation)
+    {
+        var isWritable = property.SetMethod is { IsInitOnly: false } setter
+            && compilation.IsSymbolAccessibleWithin(setter, compilation.Assembly);
+        return isWritable ? FieldAccess.Property : FieldAccess.Read;
+    }
+
     private static void AppendField(
         StringBuilder source,
         string name,
         ITypeSymbol type,
-        Compilation compilation)
+        Compilation compilation,
+        FieldAccess fieldAccess)
     {
         var label = "\"" + name + "\"u8";
         var access = "value." + (SyntaxFacts.GetKeywordKind(name) != SyntaxKind.None ? "@" : string.Empty) + name;
+        if (fieldAccess == FieldAccess.Field && IsEditable(type))
+        {
+            _ = source.Append(Indent).Append("_ = fields.Edit(").Append(label).Append(", ref ").Append(access).Append(");\n");
+            return;
+        }
+
+        if (fieldAccess == FieldAccess.Property && IsEditable(type))
+        {
+            _ = source.Append(Indent).Append("{\n")
+                .Append(Indent).Append("    var edited = ").Append(access).Append(";\n")
+                .Append(Indent).Append("    if (fields.Edit(").Append(label).Append(", ref edited))\n")
+                .Append(Indent).Append("    {\n")
+                .Append(Indent).Append("        ").Append(access).Append(" = edited;\n")
+                .Append(Indent).Append("    }\n")
+                .Append(Indent).Append("}\n");
+            return;
+        }
+
         if (IsFormattable(type) || IsFrameworkFieldType(type))
         {
-            _ = source.Append(Indent).Append("fields.Add(").Append(label).Append(", ").Append(access).Append(");\n");
+            _ = source.Append(Indent).Append("fields.Show(").Append(label).Append(", ").Append(access).Append(");\n");
             return;
         }
 
         if (type is INamedTypeSymbol { TypeKind: TypeKind.Enum, EnumUnderlyingType: not null } enumType
             && compilation.IsSymbolAccessibleWithin(enumType, compilation.Assembly))
         {
-            AppendEnum(source, label, access, enumType);
+            if (fieldAccess == FieldAccess.Read)
+            {
+                AppendEnum(source, label, access, enumType);
+            }
+            else
+            {
+                AppendEditableEnum(source, label, access, enumType);
+            }
+
             return;
         }
 
         var typeName = type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat).Replace("\\", "\\\\").Replace("\"", "\\\"");
-        _ = source.Append(Indent).Append("fields.AddTypeName(").Append(label).Append(", \"").Append(typeName).Append("\"u8);\n");
+        _ = source.Append(Indent).Append("fields.ShowTypeName(").Append(label).Append(", \"").Append(typeName).Append("\"u8);\n");
+    }
+
+    private static bool IsEditable(ITypeSymbol type)
+    {
+        if (type.SpecialType is SpecialType.System_Single or SpecialType.System_Int32 or SpecialType.System_Boolean)
+        {
+            return true;
+        }
+
+        return type is INamedTypeSymbol { IsGenericType: false, Name: "Vector2" or "Vector3" } named
+            && named.ContainingNamespace.ToDisplayString() == FrameworkNamespace;
     }
 
     private static void AppendEnum(
@@ -200,25 +255,72 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
     {
         var typeName = enumType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
         var underlying = enumType.EnumUnderlyingType!.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-        var seen = new HashSet<string>();
         _ = source.Append(Indent).Append("switch (").Append(access).Append(")\n").Append(Indent).Append("{\n");
-        foreach (var member in enumType.GetMembers().OfType<IFieldSymbol>())
+        foreach (var memberName in GetEnumMemberNames(enumType))
         {
-            if (!member.HasConstantValue || !seen.Add(Convert.ToString(member.ConstantValue, CultureInfo.InvariantCulture) ?? string.Empty))
-            {
-                continue;
-            }
-
-            var memberName = (SyntaxFacts.GetKeywordKind(member.Name) != SyntaxKind.None ? "@" : string.Empty) + member.Name;
-            _ = source.Append(Indent).Append("    case ").Append(typeName).Append('.').Append(memberName).Append(":\n")
-                .Append(Indent).Append("        fields.Add(").Append(label).Append(", \"").Append(member.Name).Append("\"u8);\n")
+            _ = source.Append(Indent).Append("    case ").Append(typeName).Append('.').Append(GetIdentifier(memberName)).Append(":\n")
+                .Append(Indent).Append("        fields.Show(").Append(label).Append(", \"").Append(memberName).Append("\"u8);\n")
                 .Append(Indent).Append("        break;\n");
         }
 
         _ = source.Append(Indent).Append("    default:\n")
-            .Append(Indent).Append("        fields.Add(").Append(label).Append(", (").Append(underlying).Append(')').Append(access).Append(");\n")
+            .Append(Indent).Append("        fields.Show(").Append(label).Append(", (").Append(underlying).Append(')').Append(access).Append(");\n")
             .Append(Indent).Append("        break;\n")
             .Append(Indent).Append("}\n");
+    }
+
+    private static void AppendEditableEnum(
+        StringBuilder source,
+        string label,
+        string access,
+        INamedTypeSymbol enumType)
+    {
+        var typeName = enumType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        var names = GetEnumMemberNames(enumType);
+        _ = source.Append(Indent).Append("{\n")
+            .Append(Indent).Append("    global::System.ReadOnlySpan<byte> current = ").Append(access).Append(" switch\n")
+            .Append(Indent).Append("    {\n");
+        foreach (var memberName in names)
+        {
+            _ = source.Append(Indent).Append("        ").Append(typeName).Append('.').Append(GetIdentifier(memberName)).Append(" => \"").Append(memberName).Append("\"u8,\n");
+        }
+
+        _ = source.Append(Indent).Append("        _ => default\n")
+            .Append(Indent).Append("    };\n")
+            .Append(Indent).Append("    if (fields.BeginEnum(").Append(label).Append(", current))\n")
+            .Append(Indent).Append("    {\n");
+        foreach (var memberName in names)
+        {
+            var member = typeName + "." + GetIdentifier(memberName);
+            _ = source.Append(Indent).Append("        if (fields.EnumOption(\"").Append(memberName).Append("\"u8, ").Append(access).Append(" == ").Append(member).Append("))\n")
+                .Append(Indent).Append("        {\n")
+                .Append(Indent).Append("            ").Append(access).Append(" = ").Append(member).Append(";\n")
+                .Append(Indent).Append("        }\n\n");
+        }
+
+        _ = source.Append(Indent).Append("        fields.EndEnum();\n")
+            .Append(Indent).Append("    }\n")
+            .Append(Indent).Append("}\n");
+    }
+
+    private static List<string> GetEnumMemberNames(INamedTypeSymbol enumType)
+    {
+        var names = new List<string>();
+        var seen = new HashSet<string>();
+        foreach (var member in enumType.GetMembers().OfType<IFieldSymbol>())
+        {
+            if (member.HasConstantValue && seen.Add(Convert.ToString(member.ConstantValue, CultureInfo.InvariantCulture) ?? string.Empty))
+            {
+                names.Add(member.Name);
+            }
+        }
+
+        return names;
+    }
+
+    private static string GetIdentifier(string name)
+    {
+        return (SyntaxFacts.GetKeywordKind(name) != SyntaxKind.None ? "@" : string.Empty) + name;
     }
 
     private static bool IsFormattable(ITypeSymbol type)
@@ -276,11 +378,11 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
                 .Append("    file readonly struct ").Append(describer).Append(" : ").Append(FrameworkPrefix).Append("IEntityTypeDescriber<").Append(first.Type).Append(">\n")
                 .Append("    {\n")
                 .Append("        public global::System.ReadOnlySpan<byte> Name => \"").Append(name).Append("\"u8;\n\n")
-                .Append("        public void Describe(\n")
-                .Append("            in ").Append(first.Type).Append(" value,\n")
+                .Append("        public void Inspect(\n")
+                .Append("            ref ").Append(first.Type).Append(" value,\n")
                 .Append("            ").Append(FrameworkPrefix).Append("EntityFields fields)\n")
                 .Append("        {\n")
-                .Append(kind is EntityTypeKind.Component or EntityTypeKind.System ? first.Describe : string.Empty)
+                .Append(kind is EntityTypeKind.Component or EntityTypeKind.System ? first.Inspect : string.Empty)
                 .Append("        }\n")
                 .Append("    }\n");
         }

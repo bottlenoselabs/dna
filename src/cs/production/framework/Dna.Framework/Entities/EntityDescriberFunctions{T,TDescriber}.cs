@@ -13,7 +13,7 @@ internal static class EntityDescriberFunctions<T, TDescriber>
         unsafe
         {
             functions.NameFunction = &GetName;
-            functions.DescribeFunction = &Describe;
+            functions.InspectFunction = &Inspect;
         }
 
         return functions;
@@ -24,13 +24,13 @@ internal static class EntityDescriberFunctions<T, TDescriber>
         return default(TDescriber).Name;
     }
 
-    private static void Describe(
+    private static void Inspect(
         nint data,
         EntityFields fields)
     {
         unsafe
         {
-            default(TDescriber).Describe(in *(T*)data, fields);
+            default(TDescriber).Inspect(ref *(T*)data, fields);
         }
     }
 }

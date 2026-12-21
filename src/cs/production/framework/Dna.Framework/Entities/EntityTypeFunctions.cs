@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 internal struct EntityTypeFunctions
 {
     public delegate*<ReadOnlySpan<byte>> NameFunction;
-    public delegate*<nint, EntityFields, void> DescribeFunction;
+    public delegate*<nint, EntityFields, void> InspectFunction;
 
     public readonly ReadOnlySpan<byte> GetName()
     {
@@ -16,15 +16,15 @@ internal struct EntityTypeFunctions
         }
     }
 
-    public readonly void Describe(
+    public readonly void Inspect(
         nint data,
         EntityFields fields)
     {
         unsafe
         {
-            if (DescribeFunction != null && data != 0)
+            if (InspectFunction != null && data != 0)
             {
-                DescribeFunction(data, fields);
+                InspectFunction(data, fields);
             }
         }
     }

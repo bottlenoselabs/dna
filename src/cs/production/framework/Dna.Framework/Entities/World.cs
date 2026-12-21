@@ -192,11 +192,11 @@ public readonly struct World
         return State.GetSystemName(system);
     }
 
-    public void DescribeSystem(
+    public void InspectSystem(
         int system,
         EntityFields fields)
     {
-        State.DescribeSystem(system, fields);
+        State.InspectSystem(system, fields);
     }
 
     public ReadOnlySpan<byte> GetComponentName(int component)
@@ -209,11 +209,11 @@ public readonly struct World
         return State.HasSingleton(component);
     }
 
-    public void DescribeSingleton(
+    public void InspectSingleton(
         int component,
         EntityFields fields)
     {
-        State.DescribeSingleton(component, fields);
+        State.InspectSingleton(component, fields);
     }
 
     public EntityTable GetTable(int table)
