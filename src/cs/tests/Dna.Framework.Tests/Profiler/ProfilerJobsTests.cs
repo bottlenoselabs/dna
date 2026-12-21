@@ -21,6 +21,13 @@ public sealed class ProfilerJobsTests : IDisposable
         LogMessages.Capture();
         TestMemory.InitializeShared();
         Assert.False(Jobs.Initialize(WorkerCount).IsError);
+        JobTypeName<SpinningJob>.Value = new StringName("SpinningJob"u8);
+        JobTypeName<NestingJob>.Value = new StringName("NestingJob"u8);
+        JobTypeName<MovingJob>.Value = new StringName("MovingJob"u8);
+        JobTypeName<BudgetedJob>.Value = new StringName("BudgetedJob"u8);
+        JobTypeName<BudgetedBatchJob>.Value = new StringName("BudgetedBatchJob"u8);
+        JobTypeName<BudgetedResultJob>.Value = new StringName("BudgetedResultJob"u8);
+        JobTypeName<BudgetedEntityJob>.Value = new StringName("BudgetedEntityJob"u8);
     }
 
     public void Dispose()
