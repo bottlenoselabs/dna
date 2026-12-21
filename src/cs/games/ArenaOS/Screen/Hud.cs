@@ -70,6 +70,7 @@ internal static class Hud
             Ui.EndPanel();
         }
 
+        Animation.ShowEditorSection(world);
         Collision.ShowEditorSection(world);
         editor.EndWindow();
     }

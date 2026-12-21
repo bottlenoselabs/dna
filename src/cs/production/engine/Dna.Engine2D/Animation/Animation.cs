@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Engine2D;
 
 [PublicAPI]
-public static class Animation
+public static partial class Animation
 {
     public static void AddSystems(
         World world,
@@ -12,6 +12,38 @@ public static class Animation
         float stepSeconds)
     {
         world.Set(clips);
+        world.Set(default(AnimationEditing));
         world.AddSystem(new AnimationPosing(world, stepSeconds), SystemPhase.PostUpdate);
+    }
+
+    public static void PoseAt(
+        World world,
+        AnimationClip clip,
+        float seconds)
+    {
+        ref readonly var clips = ref world.Get<AnimationClips>();
+        if (!clips.Has(clip))
+        {
+            return;
+        }
+
+        var clipSeconds = Math.Clamp(seconds, 0, clips.GetDurationSeconds(clip));
+        foreach (var table in world.Query<AnimationPlaying>())
+        {
+            var playing = table.GetSpan<AnimationPlaying>();
+            for (var row = 0; row < playing.Length; row++)
+            {
+                if (playing[row].Clip == clip)
+                {
+                    playing[row].Seconds = clipSeconds;
+                }
+            }
+        }
+
+        AnimationPosing.PoseParts(clips, world.Query<AnimationPart, Transform>().With<ChildOf>());
+        if (world.Has<WorldTransformRun>())
+        {
+            new WorldTransformUpdating(world).Run(world);
+        }
     }
 }

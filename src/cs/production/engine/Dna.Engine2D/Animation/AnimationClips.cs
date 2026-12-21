@@ -17,6 +17,7 @@ public struct AnimationClips
     private ArrayDynamic<AnimationTrackState> _tracks;
     private ArrayDynamic<AnimationKey> _keys;
     private ArrayDynamic<byte> _names;
+    private ArrayDynamic<byte> _paths;
 
     public readonly bool IsAlive => _clips.IsAlive;
 
@@ -29,7 +30,8 @@ public struct AnimationClips
             _clips = ArrayDynamic.Create<AnimationClipState>(Memory.Allocator),
             _tracks = ArrayDynamic.Create<AnimationTrackState>(Memory.Allocator),
             _keys = ArrayDynamic.Create<AnimationKey>(Memory.Allocator),
-            _names = ArrayDynamic.Create<byte>(Memory.Allocator)
+            _names = ArrayDynamic.Create<byte>(Memory.Allocator),
+            _paths = ArrayDynamic.Create<byte>(Memory.Allocator)
         };
     }
 
@@ -40,6 +42,7 @@ public struct AnimationClips
             options,
             keys,
             trackCount,
+            default,
             default);
     }
 
@@ -95,6 +98,7 @@ public struct AnimationClips
         _tracks.Destroy();
         _keys.Destroy();
         _names.Destroy();
+        _paths.Destroy();
         this = default;
     }
 
@@ -111,6 +115,29 @@ public struct AnimationClips
     internal readonly bool Has(AnimationClip clip)
     {
         return !clip.IsNone && clip.Number <= Count;
+    }
+
+    internal readonly ReadOnlySpan<byte> GetPath(AnimationClip clip)
+    {
+        ref readonly var clipState = ref _clips[clip.Number - 1];
+        return _paths.AsSpan().Slice(clipState.FirstPathByte, clipState.PathBytes);
+    }
+
+    internal readonly int GetTrackCount(AnimationClip clip)
+    {
+        return _clips[clip.Number - 1].TrackCount;
+    }
+
+    internal readonly ReadOnlySpan<byte> GetTrackName(AnimationClip clip, int track)
+    {
+        ref readonly var trackState = ref _tracks[_clips[clip.Number - 1].FirstTrack + track];
+        return _names.AsSpan().Slice(trackState.FirstNameByte, trackState.NameBytes);
+    }
+
+    internal readonly ReadOnlySpan<AnimationKey> GetKeys(AnimationClip clip, int track)
+    {
+        ref readonly var trackState = ref _tracks[_clips[clip.Number - 1].FirstTrack + track];
+        return _keys.AsSpan().Slice(trackState.FirstKey, trackState.KeyCount);
     }
 
     internal readonly void GetPose(
@@ -153,7 +180,8 @@ public struct AnimationClips
         in AnimationClipOptions options,
         ReadOnlySpan<AnimationKey> keys,
         int trackCount,
-        ReadOnlySpan<byte> names)
+        ReadOnlySpan<byte> names,
+        ReadOnlySpan<byte> path)
     {
         var duration = options.DurationSeconds;
         if (!(duration > 0) || float.IsInfinity(duration))
@@ -188,11 +216,13 @@ public struct AnimationClips
         var clip = new AnimationClipState
         {
             FirstTrack = _tracks.Count,
+            FirstPathByte = _paths.Count,
+            PathBytes = path.Length,
             TrackCount = trackCount,
             DurationSeconds = duration,
             IsLooping = options.IsLooping
         };
-        var isAdded = _clips.Add(clip) && AddTracks(keys, trackCount, names);
+        var isAdded = _clips.Add(clip) && AddBytes(_paths, path) && AddTracks(keys, trackCount, names);
         if (!isAdded)
         {
             return new Error(ErrorCode.OutOfMemory, "There's no memory for another animation clip."u8);
@@ -222,7 +252,8 @@ public struct AnimationClips
                 options,
                 default,
                 trackCount,
-                names);
+                names,
+                path);
         }
 
         var block = Memory.Allocator.Allocate<AnimationKey>(keyCount);
@@ -241,7 +272,8 @@ public struct AnimationClips
             options,
             keys,
             trackCount,
-            names);
+            names,
+            path);
         Memory.Allocator.Free(block);
         if (added.IsError)
         {
@@ -394,7 +426,7 @@ public struct AnimationClips
                 trackState.NameBytes = BinaryPrimitives.ReadInt32LittleEndian(names[nameStart..]);
                 var name = names.Slice(nameStart + sizeof(int), trackState.NameBytes);
                 nameStart += sizeof(int) + trackState.NameBytes;
-                if (!AddName(name))
+                if (!AddBytes(_names, name))
                 {
                     return false;
                 }
@@ -409,11 +441,11 @@ public struct AnimationClips
         return true;
     }
 
-    private readonly bool AddName(ReadOnlySpan<byte> name)
+    private static bool AddBytes(ArrayDynamic<byte> array, ReadOnlySpan<byte> bytes)
     {
-        for (var i = 0; i < name.Length; i++)
+        for (var i = 0; i < bytes.Length; i++)
         {
-            if (!_names.Add(name[i]))
+            if (!array.Add(bytes[i]))
             {
                 return false;
             }

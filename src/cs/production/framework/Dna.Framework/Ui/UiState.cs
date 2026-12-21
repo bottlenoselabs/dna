@@ -90,6 +90,7 @@ internal struct UiState
     public UiNeighbors ListBoxSelected;
     public uint WheelListBoxIdSoon;
     public uint WheelListBoxId;
+    public UiTimeline Timeline;
     public bool IsModal;
     public bool IsDialogNew;
     public bool IsDialogCancelledSoon;

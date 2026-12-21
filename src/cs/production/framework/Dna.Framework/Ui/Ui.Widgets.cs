@@ -493,6 +493,12 @@ public static partial class Ui
             EndListBox();
         }
 
+        if (State.Timeline.Id != 0)
+        {
+            Checks.Fail("Ui.BeginTimeline needs a Ui.EndTimeline before Ui.EndWindow."u8);
+            EndTimeline();
+        }
+
         return layout.ContentMax - layout.ContentTopLeft;
     }
 
@@ -516,6 +522,13 @@ public static partial class Ui
         if (state.ListBox.Id != 0)
         {
             Checks.Fail("A widget was shown between Ui.BeginListBox and Ui.EndListBox, where only Ui.ListBoxRow goes."u8);
+            item = default;
+            return false;
+        }
+
+        if (state.Timeline.Id != 0)
+        {
+            Checks.Fail("A widget was shown between Ui.BeginTimeline and Ui.EndTimeline, where only Ui.TimelineTrack and Ui.TimelineKey go."u8);
             item = default;
             return false;
         }

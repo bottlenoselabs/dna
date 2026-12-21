@@ -373,6 +373,53 @@ public sealed class AnimationTests : IDisposable
         Assert.Equal(0, _clips.Count);
     }
 
+    [Fact]
+    public void PoseAtPosesTheCharactersPlayingAClipWithoutAStep()
+    {
+        Span<AnimationKey> keys = stackalloc AnimationKey[2];
+        keys[0] = AnimationKey.Create(0, 0, 0, Vector2.Zero);
+        keys[1] = AnimationKey.Create(0, 1, 0, new Vector2(8, 4));
+        var posed = AddClip(1, isLooping: false, keys);
+        var other = AddClip(1, isLooping: false, keys);
+        var posedCharacter = CreateCharacter(posed);
+        var otherCharacter = CreateCharacter(other);
+        var posedPart = CreatePart(posedCharacter, default(AnimationPart));
+        var otherPart = CreatePart(otherCharacter, default(AnimationPart));
+        _world.Progress();
+
+        Animation.PoseAt(
+            _world,
+            posed,
+            0.5f);
+
+        Assert.Equal(0.5f, posedCharacter.Get<AnimationPlaying>().Seconds);
+        AssertNear(new Vector2(4, 2), posedPart.Get<Transform>().Matrix.Translation);
+        AssertNear(new Vector2(4, 2), posedPart.Get<WorldTransform>().Matrix.Translation);
+        Assert.Equal(StepSeconds, otherCharacter.Get<AnimationPlaying>().Seconds);
+        AssertNear(new Vector2(2, 1), otherPart.Get<WorldTransform>().Matrix.Translation);
+    }
+
+    [Fact]
+    public void PoseAtStopsAtTheClipsEnds()
+    {
+        Span<AnimationKey> keys = stackalloc AnimationKey[1];
+        keys[0] = AnimationKey.Create(0, 0, 0, Vector2.Zero);
+        var clip = AddClip(1, isLooping: true, keys);
+        var character = CreateCharacter(clip);
+
+        Animation.PoseAt(
+            _world,
+            clip,
+            5);
+        Assert.Equal(1, character.Get<AnimationPlaying>().Seconds);
+
+        Animation.PoseAt(
+            _world,
+            clip,
+            -1);
+        Assert.Equal(0, character.Get<AnimationPlaying>().Seconds);
+    }
+
     private static void AssertNear(Vector2 expected, Vector2 actual)
     {
         Assert.True(Vector2.Distance(expected, actual) < Tolerance, $"Expected {expected}, but it was {actual}.");
