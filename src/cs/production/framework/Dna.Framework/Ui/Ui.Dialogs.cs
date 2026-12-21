@@ -47,6 +47,8 @@ public static partial class Ui
 
         state.IsDialogNew = isNew;
         state.DialogButtonCount = 0;
+        state.HasDialogDangerButton = false;
+        state.HasDialogPrimaryButton = false;
         state.DialogButtonsWidth = 0;
         dialog.IsHidden = isNew;
         dialog.LastFrame = state.FrameCount;
@@ -103,6 +105,14 @@ public static partial class Ui
         if (state.WindowIndex != DialogIndex)
         {
             Checks.Fail("Ui.DialogButton goes between a Ui.BeginDialog that returned true and Ui.EndDialog."u8);
+            return false;
+        }
+
+        state.HasDialogDangerButton |= options.Kind == UiButtonKind.Danger;
+        state.HasDialogPrimaryButton |= options.Kind == UiButtonKind.Primary;
+        if (state.HasDialogDangerButton && state.HasDialogPrimaryButton)
+        {
+            Checks.Fail("A dialog with a Danger button has no Primary button, so Enter can't choose what can't be undone."u8);
             return false;
         }
 
