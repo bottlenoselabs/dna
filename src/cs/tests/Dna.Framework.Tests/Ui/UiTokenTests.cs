@@ -144,10 +144,26 @@ public sealed class UiTokenTests
 
     private static Vector4 ParseColor(string hex)
     {
+        if (hex.StartsWith("rgba(", StringComparison.Ordinal))
+        {
+            return ParseColorWithAlpha(hex);
+        }
+
         Assert.Matches("^#[0-9a-f]{6}$", hex);
         var red = int.Parse(hex.AsSpan(1, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
         var green = int.Parse(hex.AsSpan(3, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
         var blue = int.Parse(hex.AsSpan(5, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
         return new Vector4(red / 255f, green / 255f, blue / 255f, 1);
+    }
+
+    private static Vector4 ParseColorWithAlpha(string rgba)
+    {
+        Assert.Matches(@"^rgba\(\d+, \d+, \d+, [0-9.]+\)$", rgba);
+        var parts = rgba["rgba(".Length..^1].Split(", ");
+        var red = int.Parse(parts[0], CultureInfo.InvariantCulture);
+        var green = int.Parse(parts[1], CultureInfo.InvariantCulture);
+        var blue = int.Parse(parts[2], CultureInfo.InvariantCulture);
+        var alpha = float.Parse(parts[3], CultureInfo.InvariantCulture);
+        return new Vector4(red / 255f, green / 255f, blue / 255f, alpha);
     }
 }

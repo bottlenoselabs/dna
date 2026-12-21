@@ -20,4 +20,5 @@ internal static class UiColors
     public static readonly Vector4 OnStatus = new(0x14 / 255f, 0x15 / 255f, 0x18 / 255f, 1);
     public static readonly Vector4 Warning = new(0xF5 / 255f, 0xC0 / 255f, 0x4A / 255f, 1);
     public static readonly Vector4 Error = new(0xF4 / 255f, 0x70 / 255f, 0x6A / 255f, 1);
+    public static readonly Vector4 Scrim = new(0x0A / 255f, 0x0B / 255f, 0x0D / 255f, 0.6f);
 }

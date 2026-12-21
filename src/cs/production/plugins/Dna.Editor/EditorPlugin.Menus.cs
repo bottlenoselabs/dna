@@ -52,7 +52,12 @@ public partial struct EditorPlugin
             return;
         }
 
-        ShowDisabledItem("Destroy Entity…"u8);
+        var destroyOptions = new UiMenuItemOptions { IsDisabled = !_selectedEntity.IsAlive };
+        if (Ui.MenuItem("Destroy Entity…"u8, destroyOptions))
+        {
+            OpenDestroyDialog(_selectedEntity);
+        }
+
         Ui.EndMenu();
     }
 

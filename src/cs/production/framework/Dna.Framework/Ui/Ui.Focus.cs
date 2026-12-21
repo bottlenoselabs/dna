@@ -60,6 +60,24 @@ public static partial class Ui
             return true;
         }
 
+        var isDialogShown = IsDialogShown(ref state);
+        if (key == Key.Escape && !isRepeat && isDialogShown)
+        {
+            state.IsDialogCancelledSoon = true;
+            return true;
+        }
+
+        return HandleFocusKey(
+            ref state,
+            key,
+            isRepeat) || isDialogShown;
+    }
+
+    private static bool HandleFocusKey(
+        ref UiState state,
+        Key key,
+        bool isRepeat)
+    {
         EndFocusThatWasntShown(ref state);
         if (state.FocusedId == 0)
         {
@@ -217,6 +235,12 @@ public static partial class Ui
     private static bool Focus(uint id, out bool isFocused)
     {
         ref var state = ref State;
+        if (IsBlockedByDialog(ref state))
+        {
+            isFocused = false;
+            return false;
+        }
+
         isFocused = state.FocusedId == id;
         NoteNeighbor(
             ref state.Focusable,

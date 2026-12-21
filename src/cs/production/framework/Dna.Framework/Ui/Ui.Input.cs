@@ -17,7 +17,8 @@ public static partial class Ui
         }
 
         state.MousePixels = inputEvent.MousePosition;
-        var isOverUi = IsOverWindow(state.MousePixels / state.Scale);
+        var isOverWindow = IsOverWindow(state.MousePixels / state.Scale);
+        var isOverUi = isOverWindow || IsDialogShown(ref state);
         switch (inputEvent.Type)
         {
             case InputEventType.MouseMove:
@@ -47,7 +48,7 @@ public static partial class Ui
                     state.IsReleasedSoon = true;
                 }
 
-                return isOverUi || wasHeld;
+                return isOverWindow || wasHeld;
             case InputEventType.KeyDown:
                 return HandleKeyDown(
                     ref state,
