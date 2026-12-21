@@ -61,6 +61,8 @@ internal struct UiState
     public uint MenuToOpenId;
     public bool IsMenuOpen;
     public bool IsInMenu;
+    public bool IsMenuCheckable;
+    public float MenuLabelsWidth;
     public UiRectangle ContextMenuAnchor;
     public HashMapFixed<uint, Vector2, HashKey<uint>> WidgetStates;
     public StringFixed Text;

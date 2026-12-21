@@ -84,6 +84,7 @@ public partial struct EditorPlugin
     {
         var options = new UiMenuItemOptions
         {
+            IsCheckable = true,
             IsChecked = isShown,
             IsDisabled = isDisabled
         };

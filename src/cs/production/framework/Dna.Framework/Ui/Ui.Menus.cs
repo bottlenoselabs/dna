@@ -115,7 +115,7 @@ public static partial class Ui
         }
 
         BeginPopup(id, title);
-        state.IsInMenu = true;
+        BeginMenuItems(ref state);
         return true;
     }
 
@@ -128,7 +128,7 @@ public static partial class Ui
             return;
         }
 
-        EndPopup();
+        EndMenuItems(ref state);
     }
 
     public static bool BeginContextMenu()
@@ -186,7 +186,7 @@ public static partial class Ui
         }
 
         BeginPopup(id, state.ContextMenuAnchor);
-        state.IsInMenu = true;
+        BeginMenuItems(ref state);
         return true;
     }
 
@@ -199,7 +199,7 @@ public static partial class Ui
             return;
         }
 
-        EndPopup();
+        EndMenuItems(ref state);
     }
 
     public static bool MenuItem(ReadOnlySpan<byte> label)
@@ -216,9 +216,13 @@ public static partial class Ui
             return false;
         }
 
+        state.IsMenuCheckable |= options.IsCheckable || options.IsChecked;
+        var labelLeft = state.Windows[PopupIndex].HasCheckColumn ? OptionLabelLeft : OptionPaddingX;
         var text = GetLabel(label);
         var shortcutWidth = options.Shortcut.IsEmpty ? 0 : ShortcutSpacing + MeasureText(options.Shortcut, UiTextStyle.Value).X;
-        var width = Math.Max(state.PopupLayout.ContentWidth, OptionLabelLeft + MeasureText(text).X + shortcutWidth + OptionPaddingX);
+        var labelWidth = MeasureText(text).X + shortcutWidth + OptionPaddingX;
+        state.MenuLabelsWidth = Math.Max(state.MenuLabelsWidth, labelWidth);
+        var width = Math.Max(state.PopupLayout.ContentWidth, labelLeft + labelWidth);
         if (!TryPlaceItem(new Vector2(width, UiSizes.RowHeight), out var item))
         {
             return false;
@@ -249,6 +253,7 @@ public static partial class Ui
         DrawMenuItem(
             item,
             text,
+            labelLeft,
             options,
             isLit);
         if (isClicked)
@@ -267,7 +272,25 @@ public static partial class Ui
         state.MenuTitles = default;
         state.IsMenuOpen = false;
         state.IsInMenu = false;
+        state.IsMenuCheckable = false;
+        state.MenuLabelsWidth = 0;
         state.ContextMenuAnchor = default;
+    }
+
+    private static void BeginMenuItems(ref UiState state)
+    {
+        state.IsInMenu = true;
+        state.IsMenuCheckable = false;
+        state.MenuLabelsWidth = 0;
+    }
+
+    private static void EndMenuItems(ref UiState state)
+    {
+        var labelLeft = state.IsMenuCheckable ? OptionLabelLeft : OptionPaddingX;
+        EndPopup();
+        ref var popup = ref state.Windows[PopupIndex];
+        popup.HasCheckColumn = state.IsMenuCheckable;
+        popup.ContentSize.X = Math.Max(popup.ContentSize.X, labelLeft + state.MenuLabelsWidth);
     }
 
     private static bool IsMenuBarShown()
@@ -350,6 +373,7 @@ public static partial class Ui
     private static void DrawMenuItem(
         in UiRectangle item,
         ReadOnlySpan<byte> text,
+        float labelLeft,
         in UiMenuItemOptions options,
         bool isLit)
     {
@@ -370,7 +394,7 @@ public static partial class Ui
             AddIcon(mark, UiIcon.Check, color);
         }
 
-        AddText(item.Position + new Vector2(OptionLabelLeft, RowTextTop), text, color);
+        AddText(item.Position + new Vector2(labelLeft, RowTextTop), text, color);
         if (!options.Shortcut.IsEmpty)
         {
             var shortcutLeft = item.Size.X - OptionPaddingX - MeasureText(options.Shortcut, UiTextStyle.Value).X;

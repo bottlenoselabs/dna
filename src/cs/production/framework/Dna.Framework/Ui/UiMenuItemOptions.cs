@@ -8,6 +8,8 @@ public readonly ref struct UiMenuItemOptions
 {
     public bool IsDisabled { get; init; }
 
+    public bool IsCheckable { get; init; }
+
     public bool IsChecked { get; init; }
 
     public ReadOnlySpan<byte> Shortcut { get; init; }
