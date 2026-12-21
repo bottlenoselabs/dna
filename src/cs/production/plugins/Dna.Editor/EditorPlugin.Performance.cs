@@ -15,10 +15,13 @@ public partial struct EditorPlugin
     private const float PlotDecadeFactor = 10;
     private const float LargestPlotDecade = 100_000;
     private const float PlotHeadroom = 1.5f;
+    private const float ShortestShownMilliseconds = 0.01f;
 
     private static readonly Vector2 FramePlotSize = new(256, 48);
 
     private static MemoryBlock _frameMilliseconds;
+    private static bool _isOnlyOverBudget;
+    private static bool _isHidingShort;
 
     private static void ShowPerformance()
     {
@@ -50,6 +53,9 @@ public partial struct EditorPlugin
             }
         }
 
+        Ui.SameLine();
+        ShowFilters();
+
         var timedFrameCount = Profiler.TimedFrameCount;
         if (timedFrameCount > 0)
         {
@@ -62,6 +68,28 @@ public partial struct EditorPlugin
         ShowJobs();
         ShowWorkers();
         Ui.EndPanel();
+    }
+
+    private static void ShowFilters()
+    {
+        if (!Ui.BeginPopover("Filters"u8, UiIcon.Filter))
+        {
+            return;
+        }
+
+        _ = Ui.Checkbox("Only over budget"u8, ref _isOnlyOverBudget);
+        _ = Ui.Checkbox("Hide under 0.01 ms"u8, ref _isHidingShort);
+        Ui.EndPopover();
+    }
+
+    private static bool IsFilteredOut(in ProfilerBlock block)
+    {
+        return (_isOnlyOverBudget && block.OverBudgetFrameCount == 0) || IsHiddenAsShort(block.SecondsPerFrame);
+    }
+
+    private static bool IsHiddenAsShort(float secondsPerFrame)
+    {
+        return _isHidingShort && secondsPerFrame * MillisecondsPerSecond < ShortestShownMilliseconds;
     }
 
     private static int CountBlocksOverBudget()
@@ -160,6 +188,11 @@ public partial struct EditorPlugin
         for (var i = 0; i < blocks.Length; i++)
         {
             ref readonly var block = ref blocks[i];
+            if (IsFilteredOut(block))
+            {
+                continue;
+            }
+
             _label.Clear();
             for (var depth = 0; depth < block.Depth; depth++)
             {
@@ -241,6 +274,11 @@ public partial struct EditorPlugin
         for (var i = 0; i < jobs.Length; i++)
         {
             ref readonly var job = ref jobs[i];
+            if (IsHiddenAsShort(job.SecondsPerFrame))
+            {
+                continue;
+            }
+
             Ui.TableRow();
             Ui.TableCell("{0}"u8, job.Name);
             ShowNumber(job.SecondsPerFrame * MillisecondsPerSecond);
