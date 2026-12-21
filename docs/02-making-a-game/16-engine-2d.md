@@ -139,6 +139,7 @@ character.Get<AnimationPlaying>().Speed = 2;
 - **`AnimationClips.Add`** makes a clip in code, from `AnimationClipOptions` and its `AnimationKey`s, in order of their track, then of their time. It returns an error for a duration that isn't above zero, a key outside the clip's time, a track that isn't from 0 to 63, or keys out of order.
 - **`AnimationClips.AddKey`, `SetKey` and `RemoveKey`** change a clip's keys while the game runs, and `GetKeys` reads a track's. `SetKey` returns an error for a time that isn't between the keys before and after it.
 - **`AnimationClips.SaveToRawFile`** writes a clip's keys to its [raw file](09-assets.md#raw-and-cooked), and leaves the rest of the file as it is. Assetyard then cooks it again. A published game has no raw files, so it returns an error there.
+- **`Animation.ReloadClips`,** called each frame, reads the clips that were [cooked again](09-assets.md#watching-while-a-game-runs) while the game runs, even while it's paused. A clip with edits that aren't saved keeps them. A change to a parts file needs the game to start again.
 - **Between keys, a part moves in a straight line.** Before a track's first key and after its last, it stays at that key, unless the clip loops: then it moves from the last key back to the first.
 - **`AnimationPlaying`** is the clip that a character plays, how far into it it is, in `Seconds`, and its `Speed`. `Create` starts a clip from its beginning at a speed of 1. A speed below zero plays it backward.
 - **A clip that doesn't loop stops at its end,** and one that loops starts again.

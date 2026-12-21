@@ -146,6 +146,7 @@ public static class Game
             return false;
         }
 
+        Files.PollAssets();
         GpuShaderReloads.Poll();
         var swapchainFrame = _hasWindow && Display.Window.IsVisible ? GpuDevice.Acquire() : default;
         if (_hasWindow && !swapchainFrame.IsAcquired)
