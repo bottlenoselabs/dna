@@ -241,6 +241,37 @@ public sealed class UiMenuTests : IDisposable
     }
 
     [Fact]
+    public void AShortcutIsInMonoAtTheRight()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        OpenFile();
+        ShowCheckedMenu(out _, out _);
+        ShowCheckedMenu(out var item, out _);
+        var menu = DrawAndRead();
+
+        var shortcutSize = Ui.MeasureText("F1"u8, UiTextStyle.Value);
+        var shortcutPosition = item.Position + new Vector2(
+            item.Size.X - UiSizes.Space2 - shortcutSize.X,
+            (UiSizes.RowHeight - UiTextStyles.GetHeight(UiTextStyle.Value)) / 2);
+        var area = new UiRectangle
+        {
+            Position = new Vector2(shortcutPosition.X - UiSizes.Space2, item.Position.Y),
+            Size = new Vector2(item.Position.X + item.Size.X - shortcutPosition.X + UiSizes.Space2, item.Size.Y)
+        };
+        UiTestFrame.Begin(Size, Size, 1);
+        Ui.AddRectangle(area, UiColors.BackgroundRaised);
+        Ui.AddText(
+            shortcutPosition,
+            "F1"u8,
+            UiTextStyle.Value,
+            UiColors.TextMuted);
+        var expected = DrawAndRead();
+
+        Assert.True(IsSame(menu, expected, area));
+    }
+
+    [Fact]
     public void AMenuItemOutsideAMenuIsAProblem()
     {
         InitializeOrSkip();
@@ -338,6 +369,25 @@ public sealed class UiMenuTests : IDisposable
     private static uint ToPixel(Vector4 color)
     {
         return (uint)MathF.Round(color.X * 255) | ((uint)MathF.Round(color.Y * 255) << 8) | ((uint)MathF.Round(color.Z * 255) << 16);
+    }
+
+    private static bool IsSame(
+        uint[] pixels,
+        uint[] expected,
+        in UiRectangle area)
+    {
+        for (var y = (int)area.Position.Y; y < (int)(area.Position.Y + area.Size.Y); y++)
+        {
+            for (var x = (int)area.Position.X; x < (int)(area.Position.X + area.Size.X); x++)
+            {
+                if (pixels[(y * Size) + x] != expected[(y * Size) + x])
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     private static bool HasInk(
