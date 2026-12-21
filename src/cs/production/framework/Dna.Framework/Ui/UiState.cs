@@ -70,6 +70,8 @@ internal struct UiState
     public bool IsDialogCancelled;
     public uint DialogReturnFocusId;
     public int DialogButtonCount;
+    public bool HasDialogDangerButton;
+    public bool HasDialogPrimaryButton;
     public float DialogContentWidth;
     public float DialogButtonsWidth;
     public float LastDialogButtonsWidth;

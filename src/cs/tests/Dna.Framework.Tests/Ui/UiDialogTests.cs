@@ -277,6 +277,26 @@ public sealed class UiDialogTests : IDisposable
         Assert.Contains("show one dialog at a time", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(UiButtonKind.Danger, UiButtonKind.Primary)]
+    [InlineData(UiButtonKind.Primary, UiButtonKind.Danger)]
+    public void ADialogWithADangerButtonAndAPrimaryButtonIsAProblem(UiButtonKind first, UiButtonKind second)
+    {
+        InitializeOrSkip();
+        UiTestFrame.Begin(Size, Size, 1);
+        var isOpen = true;
+        Assert.True(Ui.BeginDialog("Destroy it?"u8, ref isOpen));
+        var firstOptions = new UiButtonOptions { Kind = first };
+        var secondOptions = new UiButtonOptions { Kind = second };
+        _ = Ui.DialogButton("First"u8, firstOptions);
+        Assert.Empty(LogMessages.Messages);
+
+        Assert.False(Ui.DialogButton("Second"u8, secondOptions));
+        Ui.EndDialog();
+
+        Assert.Contains("A dialog with a Danger button has no Primary button", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void ADialogButtonOutsideADialogIsAProblem()
     {
