@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Assetyard;
 
-internal readonly record struct AnimationClipKey(
+internal readonly record struct AnimationClip2DKey(
     int Track,
     float Seconds,
     float Angle,

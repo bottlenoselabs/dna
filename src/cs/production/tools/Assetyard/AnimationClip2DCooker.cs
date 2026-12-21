@@ -7,14 +7,14 @@ using System.Text.Json;
 
 namespace bottlenoselabs.Assetyard;
 
-internal static class AnimationClipCooker
+internal static class AnimationClip2DCooker
 {
-    public const string CookedExtension = ".clip";
+    public const string CookedExtension = ".clip2d";
     public const int HeaderSize = sizeof(float) + (2 * sizeof(int));
     public const int KeySize = sizeof(int) + (4 * sizeof(float));
     public const int LargestTrackCount = 64;
 
-    private const string RawExtension = ".clip.json";
+    private const string RawExtension = ".clip2d.json";
     private const string PartsExtension = ".parts.json";
     private const float RadiansPerDegree = MathF.PI / 180;
 
@@ -64,7 +64,7 @@ internal static class AnimationClipCooker
     private static byte[] Write(
         float durationSeconds,
         bool isLooping,
-        List<AnimationClipKey> keys)
+        List<AnimationClip2DKey> keys)
     {
         var bytes = new byte[HeaderSize + (keys.Count * KeySize)];
         BinaryPrimitives.WriteSingleLittleEndian(bytes, durationSeconds);
@@ -110,7 +110,7 @@ internal static class AnimationClipCooker
         string clipPath,
         out float durationSeconds,
         out bool isLooping,
-        out List<AnimationClipKey> keys,
+        out List<AnimationClip2DKey> keys,
         out string problem)
     {
         durationSeconds = 0;
@@ -173,11 +173,11 @@ internal static class AnimationClipCooker
         JsonElement tracks,
         List<string> parts,
         float durationSeconds,
-        List<AnimationClipKey> keys,
+        List<AnimationClip2DKey> keys,
         out string problem)
     {
         problem = string.Empty;
-        var trackKeys = new List<AnimationClipKey>[parts.Count];
+        var trackKeys = new List<AnimationClip2DKey>[parts.Count];
         foreach (var track in tracks.EnumerateObject())
         {
             var number = parts.IndexOf(track.Name);
@@ -220,7 +220,7 @@ internal static class AnimationClipCooker
         JsonProperty track,
         int number,
         float durationSeconds,
-        List<AnimationClipKey> keys,
+        List<AnimationClip2DKey> keys,
         out string problem)
     {
         problem = string.Empty;
@@ -263,7 +263,7 @@ internal static class AnimationClipCooker
     private static bool TryReadKey(
         JsonElement element,
         int track,
-        out AnimationClipKey key,
+        out AnimationClip2DKey key,
         out string problem)
     {
         key = default;
@@ -299,7 +299,7 @@ internal static class AnimationClipCooker
             return false;
         }
 
-        key = new AnimationClipKey(
+        key = new AnimationClip2DKey(
             track,
             seconds,
             degrees * RadiansPerDegree,

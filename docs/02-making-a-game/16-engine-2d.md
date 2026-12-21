@@ -120,7 +120,7 @@ A character that's animated is cut out: its parts, such as its body, head, legs 
 
 ```csharp
 var clips = AnimationClips.Create();
-var run = clips.AddFromFile("Characters/Run.clip"u8).Value;
+var run = clips.AddFromFile("Characters/Run.clip2d"u8).Value;
 Animation.AddSystems(world, clips, clock.StepSeconds);
 
 var character = world.CreateEntity().Set(Transform.Create(position)).Set(AnimationPlaying.Create(run));

@@ -118,7 +118,7 @@ internal static class Cooker
                 continue;
             }
 
-            if (AnimationClipCooker.IsParts(rawPath))
+            if (AnimationClip2DCooker.IsParts(rawPath))
             {
                 continue;
             }
@@ -126,7 +126,7 @@ internal static class Cooker
             var relativePath = Path.GetRelativePath(rawFolder, rawPath);
             var isShader = ShaderCooker.IsShader(rawPath);
             var isFont = FontCooker.IsSettings(rawPath);
-            var isClip = AnimationClipCooker.IsClip(rawPath);
+            var isClip = AnimationClip2DCooker.IsClip(rawPath);
             var cookedPath = Path.Combine(cookedFolder, GetCookedPath(relativePath, isShader, isFont, isClip));
             _ = cookedPaths.Add(cookedPath);
             if (IsUpToDate(
@@ -152,7 +152,7 @@ internal static class Cooker
                 continue;
             }
 
-            if (isClip && !AnimationClipCooker.Cook(rawPath, cookedPath))
+            if (isClip && !AnimationClip2DCooker.Cook(rawPath, cookedPath))
             {
                 isCooked = false;
                 continue;
@@ -224,7 +224,7 @@ internal static class Cooker
             return FontCooker.GetCookedPath(relativePath);
         }
 
-        return isClip ? AnimationClipCooker.GetCookedPath(relativePath) : relativePath;
+        return isClip ? AnimationClip2DCooker.GetCookedPath(relativePath) : relativePath;
     }
 
     private static bool IsUpToDate(
@@ -241,7 +241,7 @@ internal static class Cooker
 
         if (isClip)
         {
-            return AnimationClipCooker.IsUpToDate(rawPath, cookedPath);
+            return AnimationClip2DCooker.IsUpToDate(rawPath, cookedPath);
         }
 
         if (!File.Exists(cookedPath))

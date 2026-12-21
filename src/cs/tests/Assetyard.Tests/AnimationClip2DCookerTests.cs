@@ -5,7 +5,7 @@ using System.Buffers.Binary;
 
 namespace bottlenoselabs.Assetyard.Tests;
 
-public sealed class AnimationClipCookerTests : IDisposable
+public sealed class AnimationClip2DCookerTests : IDisposable
 {
     private const string Parts = """{"parts": ["Body", "Head", "Arm"]}""";
 
@@ -13,7 +13,7 @@ public sealed class AnimationClipCookerTests : IDisposable
     private readonly string _rawFolder;
     private readonly string _cookedFolder;
 
-    public AnimationClipCookerTests()
+    public AnimationClip2DCookerTests()
     {
         _rawFolder = _folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Raw", "Characters")).FullName;
         _cookedFolder = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "None", "Characters");
@@ -43,13 +43,13 @@ public sealed class AnimationClipCookerTests : IDisposable
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
 
         var bytes = ReadCookedClip();
-        Assert.Equal(AnimationClipCooker.HeaderSize + (3 * AnimationClipCooker.KeySize), bytes.Length);
+        Assert.Equal(AnimationClip2DCooker.HeaderSize + (3 * AnimationClip2DCooker.KeySize), bytes.Length);
         Assert.Equal(0.5f, BinaryPrimitives.ReadSingleLittleEndian(bytes));
         Assert.Equal(1, BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(4)));
         Assert.Equal(3, BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(8)));
-        Assert.Equal(new AnimationClipKey(0, 0, 0, 1, -2), ReadKey(bytes, 0));
-        Assert.Equal(new AnimationClipKey(0, 0.25f, -MathF.PI / 4, 0, 0), ReadKey(bytes, 1));
-        Assert.Equal(new AnimationClipKey(2, 0, MathF.PI / 2, 0, 0), ReadKey(bytes, 2));
+        Assert.Equal(new AnimationClip2DKey(0, 0, 0, 1, -2), ReadKey(bytes, 0));
+        Assert.Equal(new AnimationClip2DKey(0, 0.25f, -MathF.PI / 4, 0, 0), ReadKey(bytes, 1));
+        Assert.Equal(new AnimationClip2DKey(2, 0, MathF.PI / 2, 0, 0), ReadKey(bytes, 2));
     }
 
     [Fact]
@@ -60,7 +60,7 @@ public sealed class AnimationClipCookerTests : IDisposable
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
 
         var bytes = ReadCookedClip();
-        Assert.Equal(AnimationClipCooker.HeaderSize, bytes.Length);
+        Assert.Equal(AnimationClip2DCooker.HeaderSize, bytes.Length);
         Assert.Equal(0, BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(4)));
         Assert.Equal(0, BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(8)));
     }
@@ -72,14 +72,14 @@ public sealed class AnimationClipCookerTests : IDisposable
 
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
 
-        Assert.Equal(["Run.clip"], Directory.EnumerateFiles(_cookedFolder).Select(Path.GetFileName));
+        Assert.Equal(["Run.clip2d"], Directory.EnumerateFiles(_cookedFolder).Select(Path.GetFileName));
     }
 
     [Fact]
     public void AClipIsCookedAgainOnlyAfterItOrItsPartsChange()
     {
         WriteClip("""{"parts": "Character.parts.json", "durationSeconds": 1}""");
-        var cookedPath = Path.Combine(_cookedFolder, "Run.clip");
+        var cookedPath = Path.Combine(_cookedFolder, "Run.clip2d");
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
         var later = DateTime.UtcNow.AddMinutes(1);
         File.SetLastWriteTimeUtc(cookedPath, later);
@@ -113,7 +113,7 @@ public sealed class AnimationClipCookerTests : IDisposable
 
         Assert.Equal(CommandLine.Failure, Cooker.Cook(CreateOptions()));
 
-        Assert.False(File.Exists(Path.Combine(_cookedFolder, "Run.clip")));
+        Assert.False(File.Exists(Path.Combine(_cookedFolder, "Run.clip2d")));
     }
 
     [Theory]
@@ -132,17 +132,17 @@ public sealed class AnimationClipCookerTests : IDisposable
     [Fact]
     public void APartsFileWithMoreThanATrackCanHoldFailsTheCook()
     {
-        var names = Enumerable.Range(0, AnimationClipCooker.LargestTrackCount + 1).Select(index => $"\"Part{index}\"");
+        var names = Enumerable.Range(0, AnimationClip2DCooker.LargestTrackCount + 1).Select(index => $"\"Part{index}\"");
         File.WriteAllText(Path.Combine(_rawFolder, "Character.parts.json"), $"{{\"parts\": [{string.Join(", ", names)}]}}");
         WriteClip("""{"parts": "Character.parts.json", "durationSeconds": 1}""");
 
         Assert.Equal(CommandLine.Failure, Cooker.Cook(CreateOptions()));
     }
 
-    private static AnimationClipKey ReadKey(byte[] bytes, int index)
+    private static AnimationClip2DKey ReadKey(byte[] bytes, int index)
     {
-        var key = bytes.AsSpan(AnimationClipCooker.HeaderSize + (index * AnimationClipCooker.KeySize), AnimationClipCooker.KeySize);
-        return new AnimationClipKey(
+        var key = bytes.AsSpan(AnimationClip2DCooker.HeaderSize + (index * AnimationClip2DCooker.KeySize), AnimationClip2DCooker.KeySize);
+        return new AnimationClip2DKey(
             BinaryPrimitives.ReadInt32LittleEndian(key),
             BinaryPrimitives.ReadSingleLittleEndian(key[4..]),
             BinaryPrimitives.ReadSingleLittleEndian(key[8..]),
@@ -152,12 +152,12 @@ public sealed class AnimationClipCookerTests : IDisposable
 
     private void WriteClip(string clip)
     {
-        File.WriteAllText(Path.Combine(_rawFolder, "Run.clip.json"), clip);
+        File.WriteAllText(Path.Combine(_rawFolder, "Run.clip2d.json"), clip);
     }
 
     private byte[] ReadCookedClip()
     {
-        return File.ReadAllBytes(Path.Combine(_cookedFolder, "Run.clip"));
+        return File.ReadAllBytes(Path.Combine(_cookedFolder, "Run.clip2d"));
     }
 
     private CookOptions CreateOptions()

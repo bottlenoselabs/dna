@@ -312,7 +312,7 @@ public sealed class AnimationTests : IDisposable
     [Fact]
     public void AClipIsAddedFromItsCookedFile()
     {
-        var clip = _clips.AddFromFile("Animation/Wave.clip"u8);
+        var clip = _clips.AddFromFile("Animation/Wave.clip2d"u8);
         Assert.False(clip.IsError);
         var part = CreatePart(CreateCharacter(clip.Value), new AnimationPart { Track = 1 });
 
@@ -325,7 +325,7 @@ public sealed class AnimationTests : IDisposable
     [Fact]
     public void AClipThatIsntCookedIsAnError()
     {
-        var result = _clips.AddFromFile("Animation/Missing.clip"u8);
+        var result = _clips.AddFromFile("Animation/Missing.clip2d"u8);
 
         Assert.True(result.IsError);
         Assert.Equal(0, _clips.Count);
@@ -334,7 +334,7 @@ public sealed class AnimationTests : IDisposable
     [Fact]
     public void AClipThatAssetyardDidntCookIsAnError()
     {
-        var result = _clips.AddFromFile("Animation/Damaged.clip"u8);
+        var result = _clips.AddFromFile("Animation/Damaged.clip2d"u8);
 
         Assert.Equal(ErrorCode.FileDamaged, result.Error.Code);
         Assert.Equal(0, _clips.Count);
