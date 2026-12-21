@@ -3,7 +3,16 @@
 
 namespace bottlenoselabs.Dna.Games.PlanetOS;
 
-internal struct NextMoisture
+internal readonly struct Turning : ISystem
 {
-    public float Value;
+    public static TimeSpan Budget => TimeSpan.FromMilliseconds(0.1);
+
+    public void Run(World world)
+    {
+        world.Get<Climate>().EndStep();
+    }
+
+    public void Destroy()
+    {
+    }
 }

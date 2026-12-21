@@ -5,5 +5,23 @@ namespace bottlenoselabs.Dna.Games.PlanetOS;
 
 internal struct SeaLevelTemperature
 {
-    public float Value;
+    public float OfEvenSteps;
+    public float OfOddSteps;
+
+    public readonly float Get(bool isEvenStep)
+    {
+        return isEvenStep ? OfEvenSteps : OfOddSteps;
+    }
+
+    public void SetNext(bool isEvenStep, float value)
+    {
+        if (isEvenStep)
+        {
+            OfOddSteps = value;
+        }
+        else
+        {
+            OfEvenSteps = value;
+        }
+    }
 }

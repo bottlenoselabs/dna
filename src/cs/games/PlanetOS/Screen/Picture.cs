@@ -176,7 +176,10 @@ internal struct Picture
         table.GetSpan<PlantCover>().CopyTo(_heap.GetSpan<PlantCover>(plantsOffset, Grid.CellCount));
         if (view.IsTemperatureShown)
         {
-            WriteTemperatures(cells, _heap.GetSpan<float>(temperaturesOffset, Grid.CellCount));
+            WriteTemperatures(
+                cells,
+                world.Get<Climate>().IsEvenStep,
+                _heap.GetSpan<float>(temperaturesOffset, Grid.CellCount));
         }
 
         if (isCloudsDrawn)
@@ -253,13 +256,16 @@ internal struct Picture
         }
     }
 
-    private static void WriteTemperatures(in Cells cells, Span<float> temperatures)
+    private static void WriteTemperatures(
+        in Cells cells,
+        bool isEvenStep,
+        Span<float> temperatures)
     {
         ReadOnlySpan<Ground> ground = cells.Ground;
         ReadOnlySpan<SeaLevelTemperature> seaLevelTemperatures = cells.Table.GetSpan<SeaLevelTemperature>();
         for (var cell = 0; cell < temperatures.Length; cell++)
         {
-            temperatures[cell] = Climate.GetTemperature(seaLevelTemperatures[cell].Value, ground[cell].Height);
+            temperatures[cell] = Climate.GetTemperature(seaLevelTemperatures[cell].Get(isEvenStep), ground[cell].Height);
         }
     }
 

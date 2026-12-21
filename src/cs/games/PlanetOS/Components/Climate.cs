@@ -46,6 +46,8 @@ internal struct Climate
 
     public readonly Vector3 SunDirectionOfStep => GetSunDirection(0.5f);
 
+    public readonly bool IsEvenStep => StepCount % 2 == 0;
+
     public static Climate Create()
     {
         var climate = default(Climate);
@@ -72,9 +74,10 @@ internal struct Climate
     internal static float GetWattsFromNeighbors(
         ReadOnlySpan<SeaLevelTemperature> temperatures,
         Neighbors neighbors,
-        float temperature)
+        float temperature,
+        bool isEvenStep)
     {
-        var sum = temperatures[neighbors.Left].Value + temperatures[neighbors.Right].Value + temperatures[neighbors.Below].Value + temperatures[neighbors.Above].Value;
+        var sum = temperatures[neighbors.Left].Get(isEvenStep) + temperatures[neighbors.Right].Get(isEvenStep) + temperatures[neighbors.Below].Get(isEvenStep) + temperatures[neighbors.Above].Get(isEvenStep);
         return (sum - (4 * temperature)) * WattsPerDegreeBetweenCells;
     }
 

@@ -14,10 +14,8 @@ Each budget is the longest that a block of planetOS's code may take in one frame
 |---|---|---|
 | `Steps` | 12 | All of a frame's steps |
 | `Planet` | 12 | The planet's [world](../02-making-a-game/12-entities.md), which progresses once a step: its 24,576 cells, and once a day its animals, 5,000 grazers and 400 hunters, the most the planet has in its first 30 years |
-| `AirStep` | 4.5 | The air of each cell: its moisture, rain and clouds |
-| `ClimateStep` | 2.5 | The temperature and ice of each cell |
-| `PlantsStep` | 1 | The plants of each cell grow or die |
-| `EndingStep` | 1 | The step's new moisture, clouds and temperatures become the cells' own |
+| `CellsStep` | 8.9 | The temperature, ice, air and plants of each cell |
+| `Turning` | 0.1 | The planet turns by a step |
 | `Eating` | 0.1 | The grazers are counted in each cell |
 | `GrazingStep` | 0.1 | Each cell's food is shared between its grazers |
 | `GrazersStep` | 0.6 | The grazers eat and move |
@@ -33,7 +31,7 @@ Each budget is the longest that a block of planetOS's code may take in one frame
 | `Picture` | 1 | The planet is drawn |
 
 - `Steps` has `Planet` under it, and `Planet` has its systems, whose budgets add up to its own.
-- The four steps of the cells run on every step, and the other systems once a day. The steps, `GrazingStep`, `GrazersStep`, `WindStep` and `AirFlowStep` run on all of the CPU's cores.
+- `CellsStep` and `Turning` run on every step, and the other systems once a day. `CellsStep`, `GrazingStep`, `GrazersStep`, `WindStep` and `AirFlowStep` run on all of the CPU's cores.
 
 Each [budget](../02-making-a-game/15-profiler.md#budgets) is in the code, where its block or system is defined.
 
@@ -68,7 +66,7 @@ The `over` column then says in how many frames each block and job took longer th
 
 ## What it measured
 
-These times are from before the cells were entities, with the budgets of that time. `Air, climate and plants` and its three jobs are today's four steps of the cells, `Measure` is today's `Measuring`, and `Blowing` wasn't timed.
+These times are from before the cells were entities, with the budgets of that time. `Air, climate and plants` and its three jobs are today's `CellsStep`, `Measure` is today's `Measuring`, and `Blowing` wasn't timed.
 
 With Zero C#, on a MacBook Air with an Apple M4, without a window, timed as [TEST-7 and TEST-9](02-handbook.md#testing) say, in 25,469 frames, which is 30 of the planet's years. The times are in milliseconds:
 

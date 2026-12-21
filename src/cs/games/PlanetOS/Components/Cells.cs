@@ -67,20 +67,27 @@ internal readonly struct Cells
         var cloudCover = Clouds.GetCover(moisture, Air.GetCapacity(temperature));
         var ice = Climate.GetIce(seaLevelTemperature, ground.Height);
         var layers = Climate.GetFirstLayerTemperatures(seaLevelTemperature, ground.Height, moisture);
+        var moistureOfSteps = new Moisture
+        {
+            OfEvenSteps = moisture,
+            OfOddSteps = moisture
+        };
+        var seaLevelTemperatureOfSteps = new SeaLevelTemperature
+        {
+            OfEvenSteps = seaLevelTemperature,
+            OfOddSteps = seaLevelTemperature
+        };
         _ = world.CreateEntity()
             .Set(ground)
             .Set(neighbors)
             .Set(place)
             .Set(default(AirMotion))
             .Set(default(AirFlow))
-            .Set(new Moisture { Value = moisture })
-            .Set(new NextMoisture { Value = moisture })
+            .Set(moistureOfSteps)
             .Set(default(Wetness))
             .Set(new CloudCover { Value = cloudCover })
-            .Set(new NextCloudCover { Value = cloudCover })
             .Set(new CloudsOfDay { Value = cloudCover })
-            .Set(new SeaLevelTemperature { Value = seaLevelTemperature })
-            .Set(new NextSeaLevelTemperature { Value = seaLevelTemperature })
+            .Set(seaLevelTemperatureOfSteps)
             .Set(new SeaLevelTemperatureOfDay { Value = seaLevelTemperature })
             .Set(new Ice { Value = ice })
             .Set(new IceOfDay { Value = ice })

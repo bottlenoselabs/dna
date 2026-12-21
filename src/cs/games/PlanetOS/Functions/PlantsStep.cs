@@ -3,19 +3,18 @@
 
 namespace bottlenoselabs.Dna.Games.PlanetOS;
 
-internal readonly struct PlantsStep : IParallelSystem
+internal static class PlantsStep
 {
-    public static TimeSpan Budget => TimeSpan.FromMilliseconds(1);
-
-    public void Run(
+    public static void Run(
         in EntityTable table,
         int start,
-        int end)
+        int end,
+        bool isEvenStep)
     {
         var carbonDioxide = Air.GetPressure(table.GetSingleton<Totals>().CarbonInAir);
         var coverThatCarbonDioxideAllows = Plants.GetCoverThatCarbonDioxideAllows(carbonDioxide);
         ReadOnlySpan<Ground> ground = table.GetSpan<Ground>();
-        ReadOnlySpan<NextSeaLevelTemperature> seaLevelTemperatures = table.GetSpan<NextSeaLevelTemperature>();
+        ReadOnlySpan<SeaLevelTemperature> seaLevelTemperatures = table.GetSpan<SeaLevelTemperature>();
         ReadOnlySpan<Ice> ice = table.GetSpan<Ice>();
         ReadOnlySpan<Wetness> wetness = table.GetSpan<Wetness>();
         var carbon = table.GetSpan<PlantCarbon>();
@@ -28,7 +27,7 @@ internal readonly struct PlantsStep : IParallelSystem
                 continue;
             }
 
-            var temperature = Climate.GetTemperature(seaLevelTemperatures[cell].Value, height);
+            var temperature = Climate.GetTemperature(seaLevelTemperatures[cell].Get(!isEvenStep), height);
             var canGrow = Plants.GetCoverThatCanGrow(temperature, wetness[cell].Value, ice[cell].Value) * coverThatCarbonDioxideAllows;
             var carbonWhenCovered = ground[cell].Share * Plants.CarbonOfAllThePlanetCovered;
             var now = carbon[cell].Value;

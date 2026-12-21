@@ -24,10 +24,8 @@ internal readonly struct Planet
         world.Get<Air>().Measure(cells, Sun.GetDirection(0));
         new WindStep().Run(cells.Table, 0, Grid.CellCount);
         new AirFlowStep().Run(cells.Table, 0, Grid.CellCount);
-        world.AddSystem(default(AirStep), cells.Query, SystemPhase.PreUpdate);
-        world.AddSystem(default(ClimateStep), cells.Query, SystemPhase.PreUpdate);
-        world.AddSystem(default(PlantsStep), cells.Query, SystemPhase.PreUpdate);
-        world.AddSystem(default(EndingStep), cells.Query, SystemPhase.PreUpdate);
+        world.AddSystem(default(CellsStep), cells.Query, SystemPhase.PreUpdate);
+        world.AddSystem(default(Turning), SystemPhase.PreUpdate);
         Grazers.AddSystems(world);
         Hunters.AddSystems(world);
         world.AddSystem(new Measuring(), SystemPhase.OnStore);
@@ -53,7 +51,6 @@ internal readonly struct Planet
             }
 
             _world.Progress();
-            climate.EndStep();
             if (isDayEnding)
             {
                 day.Number++;
