@@ -274,18 +274,18 @@ Ui.Draw(commands);
 
 ## Performance budgets
 
-Each target is the longest that a part may take in one frame. They're for a world of 10,000 sprites that all move, with Zero C#, on a Mac with an Apple M4:
+Each part has a [budget](15-profiler.md#budgets) in the code: a share of a frame of 60 frames a second, 16.7 milliseconds. They're for a world of 10,000 sprites that all move, with Zero C#, on a Mac with an Apple M4:
 
-| Block | Target, in milliseconds | What it is |
-|---|---|---|
-| `WorldTransformUpdating` | 0.5 | 10,000 entities with a parent are placed in the world, in a step |
-| `Sprites` | 1 | 10,000 sprites are written into the GPU's memory |
-| `Draw order` | 0.3 | 10,000 sprites are sorted, and the order is copied into the GPU's memory |
-| `Tile maps` | 0.2 | The cells that the camera sees are found and drawn, for every tile map, whatever its size |
-| `CollisionDetectionBroadphase` | 0.1 | The boxes of 64 entities are gathered, in a step |
-| `CollisionDetectionNarrowphase` | 0.5 | 10,000 points are tested against a level's boxes and slopes and 64 entities' boxes, in a step |
+| Block | Budget | In milliseconds | What it is |
+|---|---|---|---|
+| `WorldTransformUpdating` | 3% | 0.5 | 10,000 entities with a parent are placed in the world, in a step |
+| `Sprites` | 6% | 1 | 10,000 sprites are written into the GPU's memory |
+| `Draw order` | 1.8% | 0.3 | 10,000 sprites are sorted, and the order is copied into the GPU's memory |
+| `Tile maps` | 1.2% | 0.2 | The cells that the camera sees are found and drawn, for every tile map, whatever its size |
+| `CollisionDetectionBroadphase` | 0.6% | 0.1 | The boxes of 64 entities are gathered, in a step |
+| `CollisionDetectionNarrowphase` | 3% | 0.5 | 10,000 points are tested against a level's boxes and slopes and 64 entities' boxes, in a step |
 
-`examples/Orbits` is the world that the sprites' budgets are measured with: a sun, 100 planets as its children, and 99 moons under each planet. The engine's blocks and systems are in the game's frame and world, so they have no [budget](15-profiler.md#budgets) in the profiler: their targets are timed.
+`examples/Orbits` is the world that the sprites' budgets are measured with: a sun, 100 planets as its children, and 99 moons under each planet.
 
 To measure it, build it with Zero C# and run it, from the repository's root:
 
@@ -295,7 +295,7 @@ dotnet build src/cs/examples/Orbits -c Release -p:IsZeroCSharp=true
 artifacts/zero-cs/bin/Examples.Orbits/release/Examples.Orbits
 ```
 
-Then open the [in-game editor](13-in-game-editor.md) with F1, and press Record in its Performance section. Each block's milliseconds are beside the others.
+Then open the [in-game editor](13-in-game-editor.md) with F1, and press Record in its Performance section. Each block's share is beside its budget.
 
 `Tile maps` and the two `CollisionDetection` blocks are measured with [arenaOS](../03-working-on-dna/06-arenaos.md#measuring-it). A question that the game asks has no block: its time is in the game's system that asks, such as arenaOS's `MoveCharacters`.
 

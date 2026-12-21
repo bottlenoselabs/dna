@@ -32,28 +32,27 @@ The player's character and six targets, in an arena with walls, platforms and tw
 
 ## Performance budgets
 
-arenaOS is made to hold 60 frames a second with 64 characters and 10,000 bullets at once. Its systems' budgets are [shares](../02-making-a-game/15-profiler.md#budgets) of the arena's world. DNA Engine 2D's parts have targets in milliseconds, on a Mac with an Apple M4, with Zero C#:
+arenaOS is made to hold 60 frames a second with 64 characters and 10,000 bullets at once. Each budget is a [share of the frame](../02-making-a-game/15-profiler.md#budgets), which arenaOS declares as 16.7 milliseconds:
 
 | Block | Budget | What it is |
 |---|---|---|
-| `Bullets` | 2% of `Arena` | 10,000 bullets move a step |
-| `BulletHits` | 6% of `Arena` | The bullets that hit a block or a character end |
-| `MoveCharacters` | 25% of `Arena` | 64 characters move a step, stop at the blocks and slopes, and turn to the ground |
-| `CollisionDetectionBroadphase` | 0.1 ms | The engine gathers the 64 characters' boxes |
-| `CollisionDetectionNarrowphase` | 0.5 ms | The engine tests the 10,000 bullets' paths against the blocks, the slopes and the characters' boxes |
-| `WorldTransformUpdating` | 0.5 ms | The engine places the characters and the 10,000 bullets in the world, before the bullets are tested and again before they're drawn |
-| `Sprites` | 1 ms | The engine writes their sprites into the GPU's memory |
-| `Draw order` | 0.3 ms | The engine sorts them into the order they're drawn in |
-| `Tile maps` | 0.2 ms | The engine finds and draws the tiles that the camera sees, of the walls and the backdrop |
+| `Bullets` | 0.6% | 10,000 bullets move a step |
+| `BulletHits` | 1.2% | The bullets that hit a block or a character end |
+| `MoveCharacters` | 1.2% | 64 characters move a step, stop at the blocks and slopes, and turn to the ground |
+| `CollisionDetectionBroadphase` | 0.6% | The engine gathers the 64 characters' boxes |
+| `CollisionDetectionNarrowphase` | 3% | The engine tests the 10,000 bullets' paths against the blocks, the slopes and the characters' boxes |
+| `WorldTransformUpdating` | 3% | The engine places the characters and the 10,000 bullets in the world, before the bullets are tested and again before they're drawn |
+| `Sprites` | 6% | The engine writes their sprites into the GPU's memory |
+| `Draw order` | 1.8% | The engine sorts them into the order they're drawn in |
+| `Tile maps` | 1.2% | The engine finds and draws the tiles that the camera sees, of the walls and the backdrop |
 
-- **The last six are [DNA Engine 2D's own targets](../02-making-a-game/16-engine-2d.md#performance-budgets),** which a game that's made with it has to meet too. They're timed, not checked by the profiler.
-- **`MoveCharacters` has room for a quarter of the arena,** because with few bullets the characters are much of its time.
+- **The last six are [DNA Engine 2D's own budgets](../02-making-a-game/16-engine-2d.md#performance-budgets),** which a game that's made with it has to meet too.
 - **`Shooting` has no budget,** because only the player shoots.
 - **The player can't shoot 10,000 bullets, and six targets aren't 64 characters,** so the in-game editor's Arena section has a cheat for each:
   - Bullet storm fills the arena with 10,000 bullets. They end at a character and don't hurt it.
   - Crowd fills the arena with 64 characters.
 
-`Bullets`, `BulletHits` and `MoveCharacters` state their budgets in their structs.
+Each budget is in the code, where its block or system is defined.
 
 ## Measuring it
 
@@ -72,21 +71,24 @@ Then:
 3. In Performance, press Record.
 4. Leave it for a minute, which is 3,600 frames at 60 frames a second.
 
-Each block's milliseconds and share are then beside its budget. To check the budgets, replay a recording with [hard budgets](../02-making-a-game/15-profiler.md#hard-budgets), with `--no-window --replay-input recording.txt --hard-budgets`.
+Each block's share is then beside its budget. To check the budgets, replay a recording with [hard budgets](../02-making-a-game/15-profiler.md#hard-budgets), with `--no-window --replay-input recording.txt --hard-budgets`.
 
 ## What it measured
 
-With Zero C#, on a Mac with an Apple M4, without a window, started with `taskpolicy -a`, as [TEST-7](02-handbook.md#testing) says. The systems' shares of `Arena` over the run, in replays of four recordings: playing, shooting, the storm, and the storm with the crowd:
+With Zero C#, on a Mac with an Apple M4, without a window, started with `taskpolicy -a`, as [TEST-7](02-handbook.md#testing) says. The systems' shares of the frame over the run, in the frames they ran in, in replays of four recordings: playing, shooting, the storm, and the storm with the crowd:
 
 | Block | Budget | Share |
 |---|---|---|
-| `Bullets` | 2% | 0.3% to 1% |
-| `BulletHits` | 6% | 0% to 4.1% |
-| `MoveCharacters` | 25% | 0.4% to 18.2% |
+| `Bullets` | 0.6% | 0% to 0.02% |
+| `BulletHits` | 1.2% | 0% to 0.11% |
+| `MoveCharacters` | 1.2% | 0.01% to 0.05% |
+| `CollisionDetectionNarrowphase` | 3% | 0.01% to 1.09% |
+
+Every replay was within its budgets, at thermal level 0, with a load average of 6.5.
 
 The engine's parts, in four runs of 3,700 frames with the storm and the crowd on, at thermal level 0. The times are in milliseconds, from the fastest run to the slowest:
 
-| Block | Target | On average | The slowest of 240 frames |
+| Block | Budget, in milliseconds | On average | The slowest of 240 frames |
 |---|---|---|---|
 | `CollisionDetectionBroadphase` | 0.1 | 0.003 | 0.004 to 0.014 |
 | `CollisionDetectionNarrowphase` | 0.5 | 0.30 to 0.31 | 0.40 to 0.41 |

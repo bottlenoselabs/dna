@@ -8,30 +8,29 @@ T shows the temperature, C hides the clouds, W shows the wind, and G hides the a
 
 planetOS holds 60 frames a second at its fastest speed: 256 times real time, which the [in-game editor](../02-making-a-game/13-in-game-editor.md)'s Time section goes up to. A frame then has 17 or 18 of the planet's steps, and at most one of its days.
 
-Each budget is a [share of time](../02-making-a-game/15-profiler.md#budgets). planetOS declares a frame's budget of 16.7 milliseconds, and its blocks have shares of it. The planet's systems have shares of the planet's world:
+Each budget is a [share of the frame](../02-making-a-game/15-profiler.md#budgets), which planetOS declares as 16.7 milliseconds:
 
 | Block | Budget | What it is |
 |---|---|---|
-| `Steps` | 50% of the frame | All of a frame's steps, with `Planet` under it: the planet's [world](../02-making-a-game/12-entities.md), which progresses once a step: its 24,576 cells, and once a day its animals, 5,000 grazers and 400 hunters, the most the planet has in its first 30 years |
-| `CellsStep` | None | The temperature, ice, air and plants of each cell |
-| `Turning` | 0.1% of `Planet` | The planet turns by a step |
+| `Steps` | 72% | All of a frame's steps, with `Planet` under it: the planet's [world](../02-making-a-game/12-entities.md), which progresses once a step: its 24,576 cells, and once a day its animals, 5,000 grazers and 400 hunters, the most the planet has in its first 30 years |
+| `CellsStep` | 53% | The temperature, ice, air and plants of each cell |
+| `Turning` | 0.5% | The planet turns by a step |
 | `Eating` | 0.5% | The grazers are counted in each cell |
-| `GrazingStep` | 1% | Each cell's food is shared between its grazers |
-| `GrazersStep` | 5% | The grazers eat and move |
-| `Hunting` | 2% | The hunters follow the herds, catch grazers, have young and starve |
-| `Fates` | 0.5% | The grazers' young are born |
+| `GrazingStep` | 0.5% | Each cell's food is shared between its grazers |
+| `GrazersStep` | 3.5% | The grazers eat and move |
+| `Hunting` | 2.5% | The hunters follow the herds, catch grazers, have young and starve |
+| `Fates` | 2% | The grazers' young are born |
 | `Counting` | 2% | The grazers and their herds are counted |
-| `Measuring` | 3% | The day's averages of the cells |
-| `Blowing` | 2% | The day's temperature of each latitude |
-| `WindStep` | 5% | The day's wind in each cell |
-| `AirFlowStep` | 1.5% | How much air the wind moves between the cells |
-| `State hash` | 5% of the frame | The cells are added to the frame's [state hash](../02-making-a-game/02-input.md#checking-that-a-replay-plays-the-same), while input is recorded or replayed |
-| `Ui` | 2% of the frame | The windows |
-| `Picture` | 2% of the frame | The planet is drawn |
+| `Measuring` | 2% | The day's averages of the cells |
+| `Blowing` | 1% | The day's temperature of each latitude |
+| `WindStep` | 3% | The day's wind in each cell |
+| `AirFlowStep` | 1% | How much air the wind moves between the cells |
+| `State hash` | 6% | The cells are added to the frame's [state hash](../02-making-a-game/02-input.md#checking-that-a-replay-plays-the-same), while input is recorded or replayed |
+| `Ui` | 6% | The windows |
+| `Picture` | 6% | The planet is drawn |
 
 - `CellsStep` and `Turning` run on every step, and the other systems once a day. `CellsStep`, `GrazingStep`, `GrazersStep`, `WindStep` and `AirFlowStep` run on all of the CPU's cores.
-- A system's budget is a share of the planet's time in the frames it runs in, so the shares add up to more than all of it.
-- `CellsStep` is nearly all of the planet's time, so a share of it says nothing. `Steps` has its budget.
+- The systems' budgets add up to 71.5%, inside `Steps`.
 
 Each budget is in the code, where its block or system is defined.
 
@@ -69,24 +68,24 @@ artifacts/zero-cs/bin/Games.PlanetOS/release/Games.PlanetOS --no-window --replay
 
 ## What it measured
 
-With Zero C#, on a MacBook Air with an Apple M4, without a window, replaying 1,800 frames recorded at 256×. Each block's share over the run, beside its budget:
+With Zero C#, on a MacBook Air with an Apple M4, without a window, started with `taskpolicy -a`, replaying 1,800 frames recorded at 256×. Each block's share of the frame over the run, in three replays, beside its budget:
 
 | Block | Budget | Share |
 |---|---|---|
-| `Steps` | 50% of the frame | 29% |
-| `CellsStep` | None | 93.7% |
-| `GrazersStep` | 5% | 3.5% |
-| `WindStep` | 5% | 3.4% |
-| `Measuring` | 3% | 1.9% |
-| `Hunting` | 2% | 1.3% |
-| `Counting` | 2% | 1.3% |
-| `Blowing` | 2% | 1.1% |
-| `AirFlowStep` | 1.5% | 0.9% |
-| `State hash` | 5% of the frame | 2.7% |
-| `Ui` | 2% of the frame | 0.4% |
-| `Picture` | 2% of the frame | 0.3% |
+| `Steps` | 72% | 28.8% to 29.3% |
+| `CellsStep` | 53% | 26.9% to 27.5% |
+| `GrazersStep` | 3.5% | 1.1% |
+| `WindStep` | 3% | 1% to 1.1% |
+| `Measuring` | 2% | 0.6% |
+| `Hunting` | 2.5% | 0.4% |
+| `Counting` | 2% | 0.4% |
+| `Blowing` | 1% | 0.4% |
+| `AirFlowStep` | 1% | 0.3% |
+| `State hash` | 6% | 2.6% to 2.8% |
+| `Ui` | 6% | 0.4% to 0.5% |
+| `Picture` | 6% | 0.3% |
 
-The other systems took at most 0.5% of the planet. In three replays, every block was within its budget.
+The other systems took at most 0.2% of the frame. Every replay was within its budgets, at thermal level 0, with a load average of 5.4 to 6.5.
 
 ## Workers and cores
 

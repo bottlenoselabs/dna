@@ -32,19 +32,7 @@ While the profiler records, each batch of a [parallel system](12-entities.md#sys
 
 ## Budgets
 
-A budget is a share of time: how much of the block it's in a block may take. It doesn't depend on how fast the computer is. A block's budget is given when it begins:
-
-```csharp
-Profiler.Begin("Picture"u8, budgetShare: 0.02f);
-```
-
-A system states its own, as a property of the struct. It's a share of its world's time:
-
-```csharp
-public static float BudgetShare => 0.05f;
-```
-
-A game declares the budget of a whole frame in its options. The blocks directly in `Frame` have shares of it:
+A game declares how long a frame should take, in its options. That's all of the frame, 100%:
 
 ```csharp
 var gameOptions = new GameOptions
@@ -53,12 +41,25 @@ var gameOptions = new GameOptions
 };
 ```
 
-- **A share is from 0 to 1,** so `0.05f` is 5%. One outside that is a [failed check](07-logging.md#checks).
+A budget is the share of that frame that a block may take, however deep it is. It's given when the block begins:
+
+```csharp
+Profiler.Begin("Picture"u8, budgetShare: 0.02f);
+```
+
+A system states its own, as a property of the struct:
+
+```csharp
+public static float BudgetShare => 0.05f;
+```
+
+- **A share is from 0 to 1,** so `0.05f` is 5% of the frame. One outside that is a [failed check](07-logging.md#checks).
+- **The budgets in a block add up to its own at most,** and those in `Frame` to all of it. The profiler logs a warning if they don't. A block without a budget is passed through: what's in it counts in the budgeted block around it.
 - **A block keeps the budget that it's first begun with,** until the profiler is started again.
-- **The profiler counts the frames in which a block took more than its share.** For a block in `Frame`, that's its share of the frame's budget, or of the frame's time when the game declared none.
-- **The shares in a block can add up to more than all of it,** so each one has room. The shares of the frame's budget can't, and the profiler logs a warning if they do.
-- **`Frame` is never counted as over its budget,** because its time includes the wait for the display.
-- **What's given no budget has none.**
+- **The profiler counts the frames in which a block took more than its share.**
+- **A budget is the time from a block's beginning to its end.** A parallel system's batches run on several cores in that time. How many it kept busy is its cores, and they don't count against its budget.
+- **On a slower computer, the game declares a longer frame,** and each budget grows with it.
+- **A game that declares no `FrameTimeBudget` has no budgets checked.**
 - **The count starts again** when the profiler is started again.
 
 ### Hard budgets
@@ -70,7 +71,7 @@ Budgets are soft: going over one is counted, not stopped. A run made to check th
 ```
 
 - **The profiler records from the first frame.**
-- **When the game ends, each block's share is measured over the whole run,** so a frame that's slow now and then doesn't count.
+- **When the game ends, each block's share is averaged over the frames it ran in,** so a frame that's slow now and then doesn't count.
 - **A block over its budget fails the run.** The profiler logs each one as an error, and the game exits with an error.
 - **A share depends on what the game does,** so a hard budget is checked against the same recording each time.
 
@@ -108,11 +109,12 @@ A field that ends with `PerFrame` is an average over 30 frames. The others that 
 | `Depth` | How many blocks a block is in: 0 for `Frame` |
 | `SelfSecondsPerFrame` | A block's `SecondsPerFrame`, without the blocks in it |
 | `SlowestSeconds` | The longest it took in one frame, of the last 240 |
-| `Share` | How much of what its budget is a share of it took: the block it's in, its world for a system, and the frame's budget for a block in `Frame` |
+| `Share` | How much of the frame it took, in the frames it ran in |
 | `BudgetShare` | Its [budget](#budgets), or 0 if it has none |
-| `BudgetSeconds` | Its budget in seconds, from the time of what it's a share of. For `Frame`, the budget that the game declared |
-| `GivenBudgetShare` | Every budget that's a share of it, added up |
+| `BudgetSeconds` | Its budget in seconds. For `Frame`, the time that the game declared |
+| `GivenBudgetShare` | The budgets in it, added up |
 | `OverBudgetFrameCount` | How many frames it took longer than its budget in, since the profiler was started |
+| `Cores` | For a parallel system, how many cores its batches kept busy: their time on every thread over its own |
 | `AllocationCountPerFrame` | How many times a block, with the blocks in it, asked a heap, a pool, a stack or an allocator for [memory](01-game.md). Frame memory isn't counted, nor what other threads ask for |
 | `AllocatedBytesPerFrame` | How many bytes it asked for |
 | A job's `CountPerFrame` | How many times its batches finished in a frame, once for each table of entities they ran on |
