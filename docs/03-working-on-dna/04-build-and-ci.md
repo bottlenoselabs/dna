@@ -44,7 +44,7 @@ The job `CI` passes only if the others do, so it's the one to require before mer
 | Vulkan | On Linux, the framework's and DNA Engine 2D's tests with Vulkan, and the Triangle published with Vulkan and played. | `dotnet test --project tests/Dna.Framework.Tests -p:GpuApi=Vulkan`, and the same for `tests/Dna.Engine2D.Tests`, with the [Vulkan SDK](../02-making-a-game/08-gpu.md#where-it-runs) |
 | Play test | planetOS, built without a GPU, plays 600 frames without a window, records its input and replays it. Then arenaOS does the same. | The scripts [below](#on-a-mac) |
 | Zero C# | The same play tests, built with Zero C#. Then planetOS, published, replays what its .NET build recorded. Then planetOS, built in Debug, plays again, and lists the memory that it never freed. | The Zero C# part [below](#on-a-mac) |
-| WebAssembly | On Linux, Bricks, published for a browser, plays without a GPU in [wasmtime](https://wasmtime.dev). It draws with WebGPU in Chrome, as the Triangle and the Sprite do, and starts when a key is held. | The WebAssembly part [below](#on-a-mac) |
+| WebAssembly | On Linux, Bricks, published for a browser, plays without a GPU in [wasmtime](https://wasmtime.dev). It draws with WebGPU in Chrome, as the Triangle, the Sprite and arenaOS do, and starts when a key is held. | The WebAssembly part [below](#on-a-mac) |
 
 A play test fails if:
 
@@ -74,7 +74,7 @@ dotnet build src/cs/examples/Triangle -c Debug -p:IsZeroCSharp=true -p:GpuApi=No
 dotnet build src/cs/examples/Triangle -c Release -p:IsZeroCSharp=true -p:GpuApi=Metal
 ```
 
-Then play Bricks, the Triangle and the Sprite built for a browser, with Docker running:
+Then play Bricks, the Triangle, the Sprite and arenaOS built for a browser, with Docker running:
 
 ```bash
 dotnet publish src/cs/examples/Bricks -p:ZeroTarget=wasm -p:GpuApi=None
@@ -85,6 +85,8 @@ dotnet publish src/cs/examples/Sprite -p:ZeroTarget=wasm
 dotnet src/cs/production/tools/BrowserPlay/BrowserPlay.cs "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" artifacts/zero-cs/publish/Examples.Sprite/release picture.png --hold ArrowRight
 dotnet publish src/cs/examples/Bricks -p:ZeroTarget=wasm
 dotnet src/cs/production/tools/BrowserPlay/BrowserPlay.cs "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" artifacts/zero-cs/publish/Examples.Bricks/release picture.png --hold Space
+dotnet publish src/cs/games/ArenaOS -p:ZeroTarget=wasm
+dotnet src/cs/production/tools/BrowserPlay/BrowserPlay.cs "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" artifacts/zero-cs/publish/Games.ArenaOS/release picture.png --hold KeyD
 ```
 
 `BrowserPlay` fails if the page's console has a warning or an error, if nothing is drawn, or if the picture stays the same while the `--hold` key is held. It writes a picture of the page.
@@ -94,7 +96,7 @@ dotnet src/cs/production/tools/BrowserPlay/BrowserPlay.cs "/Applications/Google 
 A game is published to its [itch.io](https://itch.io) page by hand, never on a push, with `production/tools/Itch/Itch.cs`:
 
 - **It takes** the game's folder and its page, such as `bottlenoselabs/planetos`.
-- **It publishes the game** for the computer it runs on, packaged for players.
+- **It publishes the game** for the computer it runs on, packaged for players, or for a browser with `--browser`.
 - **It pushes it** with itch.io's [butler](https://itch.io/docs/butler/) to a channel named for the platform, such as `osx-arm64`.
 - **Its version on itch.io** is the game's [version](../02-making-a-game/01-game.md#its-version).
 - **It doesn't push a commit** with changes that aren't committed.
@@ -106,9 +108,10 @@ dotnet src/cs/production/tools/Itch/Itch.cs src/cs/games/PlanetOS bottlenoselabs
 dotnet src/cs/production/tools/Itch/Itch.cs src/cs/games/PlanetOS bottlenoselabs/planetos
 ```
 
-To push every platform from one place, run the workflow `itch.io` from GitHub's Actions tab, with the game's folder and page, which are planetOS's unless you change them:
+To push several platforms from one place, run the workflow `itch.io` from GitHub's Actions tab, with the game's folder and page, which are planetOS's unless you change them:
 
-- **It builds on a Mac and on Windows,** and pushes both.
+- **It pushes each platform that's ticked:** Windows and macOS, unless you change them, and a browser.
+- **A browser's channel is `browser`.** After the first push, tick "This file will be played in the browser" for it on the game's page.
 - **With "dry run" ticked,** it publishes and pushes nothing.
 - **It needs the secret `BUTLER_API_KEY`,** an [API key](https://itch.io/user/settings/api-keys) of an account that can edit the page, in the repository's environment `itch`.
 - **A fork** adds its own key, and changes the page in `.github/workflows/itch.yml` or types its own when it runs the workflow.

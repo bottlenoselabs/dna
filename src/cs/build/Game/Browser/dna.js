@@ -265,8 +265,9 @@ function createWindow(canvas) {
   return {
     openWindow(title, titleLength, styleWidth, styleHeight) {
       document.title = textAt(title, titleLength);
-      canvas.style.width = `${styleWidth}px`;
-      canvas.style.height = `${styleHeight}px`;
+      const isInFrame = window !== parent;
+      canvas.style.width = isInFrame ? "100vw" : `${styleWidth}px`;
+      canvas.style.height = isInFrame ? "100vh" : `${styleHeight}px`;
       const rectangle = canvas.getBoundingClientRect();
       setSize(Math.round(rectangle.width * devicePixelRatio), Math.round(rectangle.height * devicePixelRatio));
       observer = new ResizeObserver(entries => {

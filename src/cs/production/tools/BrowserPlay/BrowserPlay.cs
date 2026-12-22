@@ -11,6 +11,8 @@ using System.Text;
 using System.Text.Json.Nodes;
 
 const int PlaySeconds = 3;
+const int MostSecondsUntilDrawn = 30;
+const int FewestColors = 3;
 const int HoldMilliseconds = 500;
 const string HoldOption = "--hold";
 
@@ -81,6 +83,12 @@ bool Play()
     Thread.Sleep(PlaySeconds * 1000);
 
     var picture = TakePicture();
+    for (var second = PlaySeconds; second < MostSecondsUntilDrawn && CountColors(picture) < FewestColors; second++)
+    {
+        Thread.Sleep(1000);
+        picture = TakePicture();
+    }
+
     if (heldKey != null)
     {
         var pictureBefore = picture;
@@ -103,7 +111,25 @@ bool Play()
           countFrame()
         })
         """);
-    var colorCount = (int)Evaluate($$"""
+    var colorCount = CountColors(picture);
+    var message = (string)Evaluate("document.getElementById('message')?.textContent ?? 'There is no game here.'")!;
+    Console.WriteLine($"The picture has {colorCount} colors, and the page has {frameCount} frames a second.");
+    if (message.Length != 0)
+    {
+        problems.Add($"The page says: {message}");
+    }
+
+    if (colorCount < FewestColors)
+    {
+        problems.Add("The game drew nothing.");
+    }
+
+    return true;
+}
+
+int CountColors(string picture)
+{
+    return (int)Evaluate($$"""
         (async () => {
           const response = await fetch("data:image/png;base64,{{picture}}")
           const picture = await createImageBitmap(await response.blob())
@@ -112,19 +138,6 @@ bool Play()
           return new Set(new Uint32Array(context.getImageData(0, 0, picture.width, picture.height).data.buffer)).size
         })()
         """);
-    var message = (string)Evaluate("document.getElementById('message')?.textContent ?? 'There is no game here.'")!;
-    Console.WriteLine($"The picture has {colorCount} colors, and the page has {frameCount} frames a second.");
-    if (message.Length != 0)
-    {
-        problems.Add($"The page says: {message}");
-    }
-
-    if (colorCount < 3)
-    {
-        problems.Add("The game drew nothing.");
-    }
-
-    return true;
 }
 
 string TakePicture()

@@ -5,15 +5,20 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
-if (args.Length < 2 || args.Length > 3 || (args.Length == 3 && args[2] != "--dry-run"))
+const string BrowserOption = "--browser";
+const string DryRunOption = "--dry-run";
+
+var options = args.Skip(2).ToArray();
+if (args.Length < 2 || options.Except([BrowserOption, DryRunOption]).Any())
 {
-    Console.Error.WriteLine("Usage: dotnet Itch.cs <game folder> <itch.io page, such as user/game> [--dry-run]");
+    Console.Error.WriteLine($"Usage: dotnet Itch.cs <game folder> <itch.io page, such as user/game> [{BrowserOption}] [{DryRunOption}]");
     return 1;
 }
 
 var gameFolder = Path.GetFullPath(args[0]);
 var itchPage = args[1];
-var isDryRun = args.Length == 3;
+var isForBrowser = options.Contains(BrowserOption);
+var isDryRun = options.Contains(DryRunOption);
 var projects = Directory.GetFiles(gameFolder, "*.csproj");
 if (projects.Length != 1)
 {
@@ -44,16 +49,16 @@ if (!TryRun("git", ["-C", gameFolder, "rev-parse", "--show-toplevel"], out var r
     return 1;
 }
 
-var runtimeIdentifier = RuntimeInformation.RuntimeIdentifier;
-var channel = runtimeIdentifier.Replace("win-", "windows-", StringComparison.Ordinal);
-var publishFolder = Path.Combine(repositoryFolder, "artifacts", "itch", Path.GetFileName(gameFolder), runtimeIdentifier);
+var platform = isForBrowser ? "browser" : RuntimeInformation.RuntimeIdentifier;
+var channel = platform.Replace("win-", "windows-", StringComparison.Ordinal);
+var publishFolder = Path.Combine(repositoryFolder, "artifacts", "itch", Path.GetFileName(gameFolder), platform);
 if (Directory.Exists(publishFolder))
 {
     Directory.Delete(publishFolder, true);
 }
 
-Console.WriteLine($"Publishing {Path.GetFileName(gameFolder)} {version} for {runtimeIdentifier}");
-var publishArguments = new[] { "publish", project, "-c", "Release", "-p:IsEnabledPlatformPackaging=true", "-o", publishFolder };
+Console.WriteLine($"Publishing {Path.GetFileName(gameFolder)} {version} for {platform}");
+var publishArguments = new[] { "publish", project, "-c", "Release", isForBrowser ? "-p:ZeroTarget=wasm" : "-p:IsEnabledPlatformPackaging=true", "-o", publishFolder };
 if (Start("dotnet", publishArguments) != 0)
 {
     return 1;

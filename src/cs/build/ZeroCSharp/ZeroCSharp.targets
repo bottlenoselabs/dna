@@ -56,7 +56,7 @@
     <Error Condition=" '$(VULKAN_SDK)' == '' OR !Exists('$(VULKAN_SDK)/Lib/vulkan-1.lib') " Text="Zero C# links vulkan-1.lib from the Vulkan SDK on Windows: install it from https://vulkan.lunarg.com, so that VULKAN_SDK is set" />
   </Target>
 
-  <Target Name="_DnaBuildPluginLibraries" AfterTargets="ZeroNativeBuild" BeforeTargets="IncrementalClean" Condition=" '$(_DnaIsGame)' == 'true' AND '@(Plugin)' != '' ">
+  <Target Name="_DnaBuildPluginLibraries" AfterTargets="ZeroNativeBuild" BeforeTargets="IncrementalClean" Condition=" '$(_DnaIsGame)' == 'true' AND '@(Plugin)' != '' AND '$(ZeroTarget)' != 'wasm' ">
     <MSBuild Projects="@(Plugin)" Targets="_DnaBuildPluginLibrary" Properties="IsPluginLibrary=true;Configuration=$(Configuration);IsEnabledProfiler=$(IsEnabledProfiler)">
       <Output TaskParameter="TargetOutputs" ItemName="_DnaPluginLibrary" />
     </MSBuild>

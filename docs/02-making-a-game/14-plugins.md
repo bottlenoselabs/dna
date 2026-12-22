@@ -33,6 +33,8 @@ var editor = editorResult.Value;
 | `EndWindow()` | Ends the window, only after a `BeginWindow` that returned `true` |
 | `Destroy()` | Shuts the plugin down |
 
+A game in a browser has no plugins. One that's also for a browser asks `Plugin.AreSupported` before it loads one, as arenaOS does.
+
 A `default` plugin isn't alive, and its functions do nothing. `Show` returns the whole screen.
 
 The game's code is the same with .NET and Zero C#:
