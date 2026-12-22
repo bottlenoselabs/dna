@@ -10,6 +10,11 @@
 <body>
 <canvas id="window" tabindex="0"></canvas>
 <p id="message"></p>
+<script>
+if (location.protocol === "file:") {
+  document.getElementById("message").textContent = "This game has to be opened from a web server, not from a file."
+}
+</script>
 <script type="module">
 import { run } from "./dna.js"
 run("GAME_MODULE")

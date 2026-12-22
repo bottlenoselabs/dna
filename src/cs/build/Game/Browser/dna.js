@@ -270,11 +270,13 @@ function createWindow(canvas) {
       canvas.style.height = isInFrame ? "100vh" : `${styleHeight}px`;
       const rectangle = canvas.getBoundingClientRect();
       setSize(Math.round(rectangle.width * devicePixelRatio), Math.round(rectangle.height * devicePixelRatio));
+      const hasDevicePixels = "devicePixelContentBoxSize" in ResizeObserverEntry.prototype;
       observer = new ResizeObserver(entries => {
-        const size = entries[0].devicePixelContentBoxSize[0];
-        setSize(size.inlineSize, size.blockSize);
+        const size = hasDevicePixels ? entries[0].devicePixelContentBoxSize[0] : entries[0].contentBoxSize[0];
+        const scale = hasDevicePixels ? 1 : devicePixelRatio;
+        setSize(Math.round(size.inlineSize * scale), Math.round(size.blockSize * scale));
       });
-      observer.observe(canvas, { box: "device-pixel-content-box" });
+      observer.observe(canvas, { box: hasDevicePixels ? "device-pixel-content-box" : "content-box" });
       listen();
       canvas.focus();
     },

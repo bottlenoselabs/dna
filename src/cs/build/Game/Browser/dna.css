@@ -17,6 +17,6 @@ canvas {
   outline: none;
 }
 
-canvas:not([style]), p:empty {
+canvas:not([style]), canvas:has(+ p:not(:empty)), p:empty {
   display: none;
 }
