@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public static partial class Log
 {
-    internal const int MaximumLength = 4096;
+    public const int MaximumMessageBytes = 4096;
 
     private static ReadOnlySpan<byte> Ellipsis => "…"u8;
 
@@ -25,6 +25,8 @@ public static partial class Log
             return;
         }
 
+        var time = DateTime.Now;
+        Keep(level, time, message);
         var writer = Writer;
         if (writer != null)
         {
@@ -36,7 +38,7 @@ public static partial class Log
         }
 
         Span<byte> line = stackalloc byte[LogLine.MaximumLength];
-        var length = LogLine.Write(line, level, DateTime.Now, message);
+        var length = LogLine.Write(line, level, time, message);
         Terminal.Write(line[..length]);
     }
 
@@ -119,11 +121,11 @@ public static partial class Log
             return;
         }
 
-        Span<byte> message = stackalloc byte[MaximumLength];
+        Span<byte> message = stackalloc byte[MaximumMessageBytes];
         var length = StringUtf8.Format(message, template, valueCount, value0, value1, value2, value3, value4, value5, out var isWhole);
         if (!isWhole)
         {
-            length = StringUtf8.Write(message[..length], message[..(MaximumLength - Ellipsis.Length)], out _);
+            length = StringUtf8.Write(message[..length], message[..(MaximumMessageBytes - Ellipsis.Length)], out _);
             Ellipsis.CopyTo(message[length..]);
             length += Ellipsis.Length;
         }

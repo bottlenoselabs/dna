@@ -90,6 +90,25 @@ Release builds keep the checks too. To leave them out, set this in the project f
 <IsEnabledChecks>false</IsEnabledChecks>
 ```
 
+## Reading the log
+
+The last lines, up to `Log.MaximumEntryCount`, are kept in memory, and the in-game editor's [Diagnostics](13-in-game-editor.md#windows) shows them. Each has a number, one more than the line before:
+
+```csharp
+Span<byte> message = stackalloc byte[Log.MaximumMessageBytes];
+for (var number = Log.FirstEntryNumber; number <= Log.LastEntryNumber; number++)
+{
+    if (Log.TryGetEntry(number, message, out var entry))
+    {
+        Show(entry.Level, message[..entry.MessageBytes]);
+    }
+}
+```
+
+- **The same line logged again** right after is one entry, and its `Count` goes up.
+- **`TryGetEntry` returns `false`** when newer lines have pushed the line out.
+- **`Log.Clear`** forgets them all.
+
 ## Where the log goes
 
 The log goes to the terminal that started the game, on standard error. To keep it in a file, send it there when you start the game:

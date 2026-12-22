@@ -101,6 +101,11 @@ public static partial class Ui
 
     public static void TableCell(ReadOnlySpan<byte> text)
     {
+        TableCell(text, UiIcon.None);
+    }
+
+    public static void TableCell(ReadOnlySpan<byte> text, UiIcon icon)
+    {
         ref var state = ref State;
         ref var table = ref state.Table;
         if (!table.IsOpen || table.RowCount == 0)
@@ -119,9 +124,10 @@ public static partial class Ui
         table.CellCount++;
         var style = column.IsNumber ? UiTextStyle.Value : UiTextStyle.Label;
         var textWidth = MeasureText(text, style).X;
+        var iconWidth = icon == UiIcon.None ? 0 : UiSizes.Icon + UiSizes.Space1;
         if (column.IsShared)
         {
-            table.WidestTextOfSharedColumns = Math.Max(table.WidestTextOfSharedColumns, textWidth);
+            table.WidestTextOfSharedColumns = Math.Max(table.WidestTextOfSharedColumns, iconWidth + textWidth);
         }
 
         var row = GetTableLine(table, table.RowCount);
@@ -130,8 +136,14 @@ public static partial class Ui
             Position = row.Position + new Vector2(column.Left, 0),
             Size = new Vector2(column.Width, UiSizes.RowHeight)
         };
-        var room = column.Width - (TableCellPaddingX * 2);
-        var leftOfText = cell.Position + new Vector2(TableCellPaddingX, RowTextTop);
+        var iconRectangle = new UiRectangle
+        {
+            Position = cell.Position + new Vector2(TableCellPaddingX, (UiSizes.RowHeight - UiSizes.Icon) / 2),
+            Size = new Vector2(UiSizes.Icon)
+        };
+        AddIcon(iconRectangle, icon, GetTableIconColor(icon));
+        var room = column.Width - (TableCellPaddingX * 2) - iconWidth;
+        var leftOfText = cell.Position + new Vector2(TableCellPaddingX + iconWidth, RowTextTop);
         if (textWidth <= room)
         {
             var spaceBeforeNumber = column.IsNumber ? room - textWidth : 0;
@@ -207,6 +219,17 @@ public static partial class Ui
         ref var layout = ref state.WindowLayout;
         layout.IsRowFull = true;
         layout.LastItem = default;
+    }
+
+    private static Vector4 GetTableIconColor(UiIcon icon)
+    {
+        return icon switch
+        {
+            UiIcon.Error => UiColors.Error,
+            UiIcon.Warning => UiColors.Warning,
+            UiIcon.Success => UiColors.Success,
+            _ => UiColors.TextMuted
+        };
     }
 
     private static void AddTableColumn(
