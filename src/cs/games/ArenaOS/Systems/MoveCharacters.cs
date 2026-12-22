@@ -113,6 +113,7 @@ internal readonly struct MoveCharacters : ISystem
                 out var hit);
             if (!isHit)
             {
+                position += displacement;
                 break;
             }
 
@@ -132,7 +133,6 @@ internal readonly struct MoveCharacters : ISystem
             }
         }
 
-        position += displacement;
         return groundNormal;
     }
 
