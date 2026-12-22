@@ -53,7 +53,7 @@ dotnet run --project src/cs/production/tools/Assetyard -- cook src/cs/examples/C
 ```
 
 - **`cook [<folder>]`** cooks every `Assets/Raw` in the folder and the folders in it, or in the working directory.
-- **`--gpu-api Metal|Vulkan|None`** is the graphics API to cook for, with the same default as the build's [`GpuApi`](08-gpu.md#where-it-runs). `None` doesn't need the Slang compiler.
+- **`--gpu-api Metal|Vulkan|WebGpu|None`** is the graphics API to cook for, with the same default as the build's [`GpuApi`](08-gpu.md#where-it-runs). `None` doesn't need the Slang compiler.
 - **`--slangc <path>`** is the Slang compiler, `slangc` on the `PATH` if left out. When you publish, give it with `-p:SlangCompiler=`.
 
 The game [opens its assets by their path](06-files.md) in `FileFolder.Assets`, such as `Shaders/Cube.shader`:

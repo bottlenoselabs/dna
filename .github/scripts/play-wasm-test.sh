@@ -9,4 +9,4 @@ tool="${NUGET_PACKAGES:-$HOME/.nuget/packages}/zerocsharp.sdk/$version/payload/t
 wasmtime=$(dotnet "$tool" tools wasmtime | tail -n 1)
 recordings=$(dirname "$(mktemp -u)")
 
-"$(dirname "$0")/play-test.sh" "$name with WebAssembly" "$wasmtime/wasmtime" run --dir "$folder::." --dir "$recordings" "$folder/$name.wasm"
+"$(dirname "$0")/play-test.sh" "$name with WebAssembly" "$wasmtime/wasmtime" run -W unknown-imports-trap=y --dir "$folder::." --dir "$recordings" "$folder/$name.wasm"

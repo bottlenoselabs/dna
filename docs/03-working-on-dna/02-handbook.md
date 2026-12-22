@@ -30,7 +30,7 @@ How people and AI tools work on DNA.
 
 - **DESIGN-2. Less is more.** Write the smallest thing that does what's needed now. Delete code nothing uses: Git keeps it.
 
-- **DESIGN-3. Our own code, in C#.** Native code is only the operating system's, the graphics API's, and what Zero C# compiles from C#, such as a plugin. What a game runs has no NuGet packages. Take ideas from other projects, never their code, and describe the idea rather than point to the project.
+- **DESIGN-3. Our own code, in C#.** Native code is only the operating system's, the graphics API's, and what Zero C# compiles from C#, such as a plugin. JavaScript is only the thin layer that a browser's page needs. What a game runs has no NuGet packages. Take ideas from other projects, never their code, and describe the idea rather than point to the project.
 
 - **DESIGN-4. Data first.** Decide how data is laid out and flows before writing the code, because waiting for memory is what's slow most often. Data is plain structs that functions work on many at a time, and a game's things are [entities](../02-making-a-game/12-entities.md).
 

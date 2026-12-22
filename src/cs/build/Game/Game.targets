@@ -24,4 +24,6 @@
 
   <Import Project="$(MSBuildThisFileDirectory)Packaging/Packaging.targets" />
 
+  <Import Project="$(MSBuildThisFileDirectory)Browser/Browser.targets" Condition=" '$(GpuApi)' == 'WebGpu' " />
+
 </Project>

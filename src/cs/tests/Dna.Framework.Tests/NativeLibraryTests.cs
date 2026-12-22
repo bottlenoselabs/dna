@@ -26,6 +26,12 @@ public sealed class NativeLibraryTests
         NativeLibraries.Ntdll,
     ];
 
+    private static readonly string[] _librariesInBrowser =
+    [
+        NativeLibraries.C,
+        NativeLibraries.Page,
+    ];
+
     private static readonly string[] _vulkanLoaders =
     [
         NativeLibraries.VulkanOnWindows,
@@ -37,7 +43,7 @@ public sealed class NativeLibraryTests
     public void EveryFunctionIsFromALibraryInNativeLibraries()
     {
         var unknown = GetImports()
-            .Where(import => !_librariesOnMacOS.Contains(import.Library) && !_librariesOnWindows.Contains(import.Library) && !_vulkanLoaders.Contains(import.Library))
+            .Where(import => !_librariesOnMacOS.Contains(import.Library) && !_librariesOnWindows.Contains(import.Library) && !_librariesInBrowser.Contains(import.Library) && !_vulkanLoaders.Contains(import.Library))
             .Select(import => $"{import.Library} {import.Function}");
 
         Assert.Empty(unknown);
@@ -70,6 +76,17 @@ public sealed class NativeLibraryTests
             .Where(library => _librariesOnWindows.Contains(library))
             .Distinct()
             .Where(library => !dllImports.Contains(library));
+
+        Assert.Empty(missing);
+    }
+
+    [Fact]
+    public void EveryFunctionOfThePageIsInItsScript()
+    {
+        var script = System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "dna.js"));
+        var missing = GetImports()
+            .Where(import => import.Library == NativeLibraries.Page && !script.Contains(import.Function, StringComparison.Ordinal))
+            .Select(import => import.Function);
 
         Assert.Empty(missing);
     }

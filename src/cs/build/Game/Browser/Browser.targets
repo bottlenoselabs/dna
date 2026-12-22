@@ -1,0 +1,17 @@
+<Project>
+
+  <Target Name="_GameBrowserPage" AfterTargets="ComputeResolvedFilesToPublishList">
+    <PropertyGroup>
+      <_GamePage>$(IntermediateOutputPath)index.html</_GamePage>
+      <_GamePageText>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)index.html').Replace('GAME_NAME', '$(GameDisplayName)').Replace('GAME_MODULE', '$(AssemblyName).wasm'))</_GamePageText>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(_GamePage)" Lines="$(_GamePageText)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <FileWrites Include="$(_GamePage)" />
+      <ResolvedFileToPublish Include="$(_GamePage)" RelativePath="index.html" CopyToPublishDirectory="IfDifferent" />
+      <ResolvedFileToPublish Include="$(MSBuildThisFileDirectory)dna.css" RelativePath="dna.css" CopyToPublishDirectory="IfDifferent" />
+      <ResolvedFileToPublish Include="$(MSBuildThisFileDirectory)dna.js" RelativePath="dna.js" CopyToPublishDirectory="IfDifferent" />
+    </ItemGroup>
+  </Target>
+
+</Project>

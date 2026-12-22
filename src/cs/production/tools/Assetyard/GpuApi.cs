@@ -7,5 +7,6 @@ internal enum GpuApi
 {
     None,
     Metal,
-    Vulkan
+    Vulkan,
+    WebGpu
 }

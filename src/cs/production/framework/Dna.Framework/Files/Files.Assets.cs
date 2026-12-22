@@ -81,6 +81,11 @@ public static partial class Files
 
     internal static int ReadCookedAssetsFolder(Span<byte> destination)
     {
+        if (TargetPlatform.IsBrowser)
+        {
+            return -1;
+        }
+
         var opened = OpenWithoutLog(FileFolder.Game, CookedAssetsFileName);
         if (opened.IsError)
         {

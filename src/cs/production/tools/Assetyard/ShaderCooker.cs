@@ -84,8 +84,8 @@ internal static class ShaderCooker
     {
         arguments.Add(rawPath);
         arguments.Add("-target");
-        arguments.Add(gpuApi == GpuApi.Metal ? "metal" : "spirv");
-        arguments.Add(gpuApi == GpuApi.Metal ? "-DDNA_GPU_METAL" : "-DDNA_GPU_VULKAN");
+        arguments.Add(GetTarget(gpuApi));
+        arguments.Add($"-DDNA_GPU_{gpuApi.ToString().ToUpperInvariant()}");
         if (gpuApi == GpuApi.Vulkan)
         {
             arguments.Add("-fvk-use-entrypoint-name");
@@ -100,6 +100,16 @@ internal static class ShaderCooker
         arguments.Add(IncludeFolder);
         arguments.Add("-o");
         arguments.Add(compilingPath);
+    }
+
+    private static string GetTarget(GpuApi gpuApi)
+    {
+        return gpuApi switch
+        {
+            GpuApi.Metal => "metal",
+            GpuApi.WebGpu => "wgsl",
+            _ => "spirv"
+        };
     }
 
     private static void WriteLines(string text)
