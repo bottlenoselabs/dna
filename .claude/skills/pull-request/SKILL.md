@@ -14,7 +14,7 @@ Push and open it only when the person asked for that. If they asked to prepare i
    ```
 
 2. **Test it** as TEST-1 and TEST-6 say. If shaders or the GPU changed, cook first (TEST-4).
-3. **Have it reviewed while the tests run.** Start a subagent that follows the `handbook-review` skill, and give it the commit. Fix what it's right about, and say what you didn't fix and why.
+3. **Have it reviewed while the tests run.** Start a subagent that follows the `review-handbook` skill, and give it the commit. Fix what it's right about, and say what you didn't fix and why.
 4. **If the change has tests,** start a subagent that follows the `test-breaking` skill when the other tests are done, and give it the commit. If your tool can start it in a Git worktree of its own, do that. Add tests for what it broke without a test noticing.
 5. **Write the description** in a file outside the repository, from `.github/pull_request_template.md`, as WORK-3 says.
    - If what's drawn changed, make the images with the `before-after` skill.

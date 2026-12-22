@@ -1,5 +1,5 @@
 ---
-name: handbook-review
+name: review-handbook
 description: Review a change against DNA's handbook, citing the number of each guideline it breaks. Use before opening a pull request, or when asked whether a change follows the handbook. It changes nothing.
 argument-hint: "[commit or branch]"
 ---
