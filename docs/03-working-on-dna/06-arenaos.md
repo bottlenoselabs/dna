@@ -22,6 +22,7 @@ The player's character and six enemies, in an arena with walls, platforms and tw
 - **An enemy shoots at the player that it sees:** one that's near enough, without a wall between them. It waits a moment first, then shoots in bursts at where the player is, so running helps. Enemies' bullets pass through other enemies.
 - **Each enemy has its own values,** in its `Enemy`, `Character` and `Gun` components, such as how far it sees and how many shots are in a burst. The in-game editor's Entities window changes them while the game runs.
 - **A bullet ends at the first character on its way,** other than the one that shot it. It takes one of the character's five health, and pushes it a little. A character without health is gone, and it's back where it started two seconds later.
+- **The player's health is a bar** at the bottom left.
 - **The characters are [animated](../02-making-a-game/16-engine-2d.md#animation).** Each has a body, a head, two legs that bend at the knee, an arm, and an arm with a gun that turns to where it aims. Its clips are idle, run, jump and fall, in `Assets/Raw/Characters`.
 - **Shots flash and hits spark,** each with a [sprite animation](../02-making-a-game/16-engine-2d.md#sprite-animation). A shot also leaves smoke, and a hit throws debris, which are [particles](../02-making-a-game/16-engine-2d.md#particles).
 - **Bullets, flashes and sparks [glow](../02-making-a-game/16-engine-2d.md#glow).**
