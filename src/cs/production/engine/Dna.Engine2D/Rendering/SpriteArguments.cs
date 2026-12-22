@@ -11,4 +11,5 @@ internal struct SpriteArguments
     public Vector2 CameraPosition;
     public Vector2 WorldToScreen;
     public ulong Sampler;
+    public ulong WorldDepth;
 }

@@ -11,7 +11,8 @@ public partial struct Renderer
     private const int LargestMaximumSpriteCount = 1_000_000;
     private const int FramesInFlight = 2;
     private const int VerticesPerSprite = 6;
-    private const int DrawsPerFrame = 2;
+    private const int DrawsPerFrame = 3;
+    private const long GlowArgumentsOffset = 2 * ArgumentsSize;
     private const long ArgumentsSize = 256;
     private const long SpritesOffset = TileMapArgumentsOffset + (FramesInFlight * MaximumTileMapCount * ArgumentsSize);
 
@@ -25,6 +26,9 @@ public partial struct Renderer
     private MemoryBlock _order;
     private MemoryBlock _keysScratch;
     private MemoryBlock _orderScratch;
+    private MemoryBlock _glowShares;
+    private int _glowingCount;
+    private long _glowingArgumentsOffset;
     private int _maximumSpriteCount;
     private long _drawCount;
     private bool _isFullLogged;
@@ -33,6 +37,8 @@ public partial struct Renderer
     public readonly bool IsAlive => _heap.IsAlive;
 
     public readonly int MaximumSpriteCount => _maximumSpriteCount;
+
+    internal readonly bool IsAnythingGlowing => _glowingCount > 0;
 
     public static Result<Renderer> Create(GpuFormat colorFormat)
     {
@@ -55,7 +61,7 @@ public partial struct Renderer
 
         var spritesSize = (long)maximumSpriteCount * SpriteInstance.Size;
         var orderSize = (long)maximumSpriteCount * sizeof(uint);
-        var heap = GpuDevice.CreateHeap(SpritesOffset + (FramesInFlight * (spritesSize + orderSize)));
+        var heap = GpuDevice.CreateHeap(SpritesOffset + (FramesInFlight * (spritesSize + (2 * orderSize))));
         if (heap.IsError)
         {
             sampler.Value.Destroy();
@@ -123,6 +129,7 @@ public partial struct Renderer
             _order = Memory.Allocator.Allocate<uint>(maximumSpriteCount),
             _keysScratch = Memory.Allocator.Allocate<ulong>(maximumSpriteCount),
             _orderScratch = Memory.Allocator.Allocate<uint>(maximumSpriteCount),
+            _glowShares = Memory.Allocator.Allocate<float>(maximumSpriteCount),
             _maximumSpriteCount = maximumSpriteCount
         };
     }
@@ -134,6 +141,7 @@ public partial struct Renderer
             return;
         }
 
+        Memory.Allocator.Free(_glowShares);
         Memory.Allocator.Free(_orderScratch);
         Memory.Allocator.Free(_keysScratch);
         Memory.Allocator.Free(_order);
@@ -200,6 +208,20 @@ public partial struct Renderer
             Profiler.End();
         }
 
+        if (_glowingCount > 0)
+        {
+            var glowingOrderOffset = orderOffset + ((long)FramesInFlight * _maximumSpriteCount * sizeof(uint));
+            WriteGlowingOrder(order[..spriteCount], _heap.GetSpan<uint>(glowingOrderOffset, _glowingCount));
+            _glowingArgumentsOffset = (frame * DrawsPerFrame * ArgumentsSize) + GlowArgumentsOffset;
+            WriteArguments(
+                _glowingArgumentsOffset,
+                spritesOffset,
+                glowingOrderOffset,
+                _glowingCount,
+                camera);
+            _heap.Get<SpriteArguments>(_glowingArgumentsOffset).WorldDepth = _depthTarget.GpuId;
+        }
+
         var argumentsOffset = frame * DrawsPerFrame * ArgumentsSize;
         if (cutOutCount > 0)
         {
@@ -234,10 +256,18 @@ public partial struct Renderer
         }
     }
 
+    internal void DrawGlowing(GpuCommands commands, GpuRenderPipeline pipeline)
+    {
+        commands.BindPipeline(pipeline);
+        commands.Draw(_heap.GpuAddressAt(_glowingArgumentsOffset), VerticesPerSprite, _glowingCount);
+        _glowingCount = 0;
+    }
+
     private static void WriteSprite(
         in WorldTransform worldTransform,
         in Sprite sprite,
         Vector2 cameraPosition,
+        float glowShare,
         ref SpriteInstance instance)
     {
         ref readonly var matrix = ref worldTransform.Matrix;
@@ -247,7 +277,7 @@ public partial struct Renderer
         instance.SourceMinimum = sprite.SourceMinimum;
         instance.SourceMaximum = sprite.SourceMaximum;
         instance.Depth = DrawKey.GetGpuDepth(worldTransform.Depth);
-        instance.Padding = 0;
+        instance.GlowShare = glowShare;
         instance.Picture = sprite.Picture;
     }
 
@@ -260,11 +290,14 @@ public partial struct Renderer
         out int cutOutCount)
     {
         var spriteCount = 0;
+        var glowShares = _glowShares.AsSpan<float>();
+        _glowingCount = 0;
         cutOutCount = 0;
         foreach (var table in world.Query<WorldTransform, Sprite>())
         {
             ReadOnlySpan<WorldTransform> worldTransforms = table.GetSpan<WorldTransform>();
             ReadOnlySpan<Sprite> sprites = table.GetSpan<Sprite>();
+            ReadOnlySpan<Glow> glows = table.Has<Glow>() ? table.GetSpan<Glow>() : default;
             var entities = table.GetEntities();
             for (var row = 0; row < sprites.Length; row++)
             {
@@ -281,10 +314,14 @@ public partial struct Renderer
                     break;
                 }
 
+                var glowShare = glows.IsEmpty ? 0 : GlowRenderer.GetShare(glows[row]);
+                glowShares[spriteCount] = glowShare;
+                _glowingCount += glowShare > 0 ? 1 : 0;
                 WriteSprite(
                     worldTransform,
                     sprite,
                     cameraPosition,
+                    glowShare,
                     ref instances[spriteCount]);
                 keys[spriteCount] = DrawKey.Create(sprite.Blend, worldTransform.Depth, entities[row].Slot);
                 order[spriteCount] = (uint)spriteCount;
@@ -294,6 +331,20 @@ public partial struct Renderer
         }
 
         return spriteCount;
+    }
+
+    private readonly void WriteGlowingOrder(ReadOnlySpan<uint> order, Span<uint> glowingOrder)
+    {
+        ReadOnlySpan<float> glowShares = _glowShares.AsSpan<float>();
+        var glowingCount = 0;
+        foreach (var sprite in order)
+        {
+            if (glowShares[(int)sprite] > 0)
+            {
+                glowingOrder[glowingCount] = sprite;
+                glowingCount++;
+            }
+        }
     }
 
     private readonly void WriteArguments(

@@ -22,7 +22,7 @@ The player's character and six targets, in an arena with walls, platforms and tw
 - **A bullet ends at the first character on its way,** other than the one that shot it. It takes one of the character's five health, and pushes it a little. A character without health is gone, and it's back where it started two seconds later.
 - **The characters are [animated](../02-making-a-game/16-engine-2d.md#animation).** Each has a body, a head, two legs that bend at the knee, an arm, and an arm with a gun that turns to where it aims. Its clips are idle, run, jump and fall, in `Assets/Raw/Characters`.
 - **Shots flash and hits spark,** each with a [sprite animation](../02-making-a-game/16-engine-2d.md#sprite-animation). A shot also leaves smoke, and a hit throws debris, which are [particles](../02-making-a-game/16-engine-2d.md#particles).
-- **What's bright [glows](../02-making-a-game/16-engine-2d.md#glow),** such as bullets, flashes and sparks.
+- **Bullets, flashes and sparks [glow](../02-making-a-game/16-engine-2d.md#glow).**
 - **Each character has a [`CollisionBox`](../02-making-a-game/16-engine-2d.md#collision), and each bullet a `CollisionPoint`.** The engine lists what the bullets hit in a step, and `BulletHits` ends them in the same step.
 - **Its world is `Arena`,** with these systems:
   - `NpcBehavior` gives the targets their controls.
@@ -34,7 +34,7 @@ The player's character and six targets, in an arena with walls, platforms and tw
   - `Effects` ends the flashes and sparks that have played.
   - `BulletHits` ends the bullets that hit a block or a character, makes a spark and debris there, and hurts the character. It runs in the phase `PostUpdate`, after the engine has tested the bullets' paths.
   - `CameraFollowing` moves the camera with the entity in the singleton `CameraTarget`, which is the player. It can be any entity with a `Transform`.
-- **It also plays in a browser,** without the editor.
+- **It also plays in a browser,** without the editor or the glow.
 - **It moves in steps of a sixtieth of a second,** with a [`GameClock`](../02-making-a-game/03-time.md).
 - **Its pictures are made in code,** in `Screen/Pictures.cs`.
 

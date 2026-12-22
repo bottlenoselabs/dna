@@ -272,33 +272,38 @@ renderer.Destroy();
 
 ### Glow
 
-A `Glow` makes what's bright in the world shine on what's around it. The game draws the world to the glow's own target, and the glow draws it to the picture:
+An entity with a `Sprite` and a `Glow` shines on what's around it, in its sprite's colors:
 
 ```csharp
-var glow = Glow.Create(GpuFormat.Bgra8Srgb).Value;
+var lamp = world.CreateEntity()
+    .Set(Transform.Create(position))
+    .Set(Sprite.Create(picture))
+    .Set(new Glow { Strength = 1.5f });
+```
 
-var worldTarget = glow.GetWorldTarget(gameArea);
-var worldPass = new GpuRenderPass
-{
-    ColorTarget = worldTarget,
-    ClearColor = skyColor,
-    DepthTarget = renderer.GetDepthTarget(worldTarget)
-};
-commands.BeginRenderPass(worldPass);
+A `GlowRenderer` draws the glow. The game draws the world in its world pass, and the `GlowRenderer` draws the world and the glow to the picture:
+
+```csharp
+var glowRenderer = GlowRenderer.Create(GpuFormat.Bgra8Srgb).Value;
+
+commands.BeginRenderPass(glowRenderer.GetWorldPass(ref renderer, gameArea, skyColor));
 renderer.Draw(commands, world, camera);
 commands.EndRenderPass();
-glow.Blur(commands, 0.5f);
+glowRenderer.Blur(commands, ref renderer);
 
 commands.BeginRenderPass(new GpuRenderPass { ColorTarget = renderTarget });
 commands.SetViewport(gameArea);
-glow.Draw(commands, 1);
+glowRenderer.Draw(commands);
 commands.EndRenderPass();
 ```
 
-- **`GetWorldTarget`** takes the part of the picture that shows the world, such as `GpuViewport.Create(renderTarget)`, and gives a texture of its size.
-- **`Blur`** takes how bright something has to be to shine, from 0 to below 1. It's called outside a render pass.
-- **`Draw`** takes how strong the glow is. At 0, the world is drawn as it is. What's drawn after it, such as the Ui, doesn't glow.
-- **A glow draws once a frame,** as a renderer does.
+- **`Strength`** is from 0, for none, to `GlowRenderer.MaximumStrength`, 4.
+- **A glow is hidden with its sprite,** behind what's in front of it. A child doesn't get its parent's.
+- **`GetWorldPass`** takes the part of the picture that shows the world, such as `GpuViewport.Create(renderTarget)`.
+- **`Blur`** is called outside a render pass.
+- **What's drawn after `Draw`,** such as the Ui, doesn't glow.
+- **It draws once a frame,** as a renderer does.
+- **A browser has no glow.** A game that's also for a browser asks `GlowRenderer.IsSupported` first, and draws the world straight to the picture there, as arenaOS does.
 
 ## Collision
 

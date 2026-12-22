@@ -10,6 +10,8 @@ internal static class BulletFunctions
     public const float UnitsPerSecond = 1100;
     public const int MostInAStorm = 10_000;
 
+    private const float GlowStrength = 1.5f;
+
     public static EntityQuery Query(World world)
     {
         return world.Query<Transform, Velocity, Bullet>();
@@ -38,6 +40,7 @@ internal static class BulletFunctions
         _ = world.CreateEntity()
             .Set(transform)
             .Set(Sprite.Create(picture))
+            .Set(new Glow { Strength = GlowStrength })
             .Set(velocity)
             .Set(bullet)
             .Set(default(CollisionPoint));

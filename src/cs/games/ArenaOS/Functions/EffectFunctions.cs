@@ -11,6 +11,7 @@ internal static class EffectFunctions
     private const float FlashFramesPerSecond = 60;
     private const float SparkFramesPerSecond = 30;
     private const float GunMiddleToFlash = 17;
+    private const float GlowStrength = 2;
     private const int ChipCount = 6;
     private const int SmokePuffCount = 2;
 
@@ -98,9 +99,16 @@ internal static class EffectFunctions
         float framesPerSecond)
     {
         var firstFrame = Sprite.Create(picture, Vector2.Zero, new Vector2(CellSize));
-        return world.CreateEntity()
+        var kind = default(EntityKind)
+            .With<Transform>()
+            .With<WorldTransform>()
+            .With<Sprite>()
+            .With<Glow>()
+            .With<SpriteAnimation>();
+        return world.CreateEntity(kind)
             .Set(transform)
             .Set(firstFrame)
+            .Set(new Glow { Strength = GlowStrength })
             .Set(SpriteAnimation.Create(firstFrame, FrameCount, framesPerSecond));
     }
 }

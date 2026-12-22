@@ -11,6 +11,5 @@ internal struct GlowArguments
     public ulong BlurredPicture;
     public ulong Sampler;
     public Vector2 Step;
-    public float LeastBrightness;
     public float Strength;
 }
