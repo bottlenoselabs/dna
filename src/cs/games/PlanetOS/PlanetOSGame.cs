@@ -44,7 +44,8 @@ internal struct PlanetOSGame : IGame
         {
             while (Input.PollEvent(out var inputEvent))
             {
-                if (editor.HandleEvent(inputEvent) || Ui.HandleEvent(inputEvent))
+                var isForUi = editor.HandleEvent(inputEvent) || Ui.HandleEvent(inputEvent);
+                if (isForUi || editor.HasInput)
                 {
                     continue;
                 }
@@ -65,6 +66,11 @@ internal struct PlanetOSGame : IGame
                     inputEvent,
                     gameArea.Size.Y,
                     sky.Spin);
+            }
+
+            if (editor.HasInput)
+            {
+                camera.LetGo();
             }
 
             clock.Advance(frame.ElapsedTime);

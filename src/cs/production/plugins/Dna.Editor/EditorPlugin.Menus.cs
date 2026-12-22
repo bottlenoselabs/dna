@@ -42,6 +42,18 @@ public partial struct EditorPlugin
 
         ShowDisabledItem("Undo"u8);
         ShowDisabledItem("Redo"u8);
+        Ui.Separator();
+        var editOptions = new UiMenuItemOptions
+        {
+            IsCheckable = true,
+            IsChecked = _isEditing,
+            Shortcut = "Key under Escape"u8
+        };
+        if (Ui.MenuItem("Edit the Game"u8, editOptions))
+        {
+            _isEditing = !_isEditing;
+        }
+
         Ui.EndMenu();
     }
 
@@ -71,7 +83,7 @@ public partial struct EditorPlugin
         var hideOptions = new UiMenuItemOptions { Shortcut = "F1"u8 };
         if (Ui.MenuItem("Hide Editor"u8, hideOptions))
         {
-            _isShown = false;
+            Hide();
         }
 
         Ui.EndMenu();

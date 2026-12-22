@@ -7,6 +7,8 @@ internal struct FailingPlugin : IPlugin
 {
     public static ReadOnlySpan<byte> LibraryName => "FailingPlugin"u8;
 
+    public static bool HasInput => false;
+
     public static Result Initialize()
     {
         return new Error(ErrorCode.NotSupported, "This plugin never starts."u8);

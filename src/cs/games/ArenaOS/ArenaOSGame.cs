@@ -87,7 +87,12 @@ internal struct ArenaOSGame : IGame
             while (Input.PollEvent(out var inputEvent))
             {
                 var isForUi = editor.HandleEvent(inputEvent) || Ui.HandleEvent(inputEvent);
-                isForUi |= Maps.HandleEvent(world, inputEvent, isForUi);
+                if (editor.HasInput)
+                {
+                    Maps.HandleEvent(world, inputEvent, isForUi);
+                    continue;
+                }
+
                 if (!isForUi && inputEvent.Type == InputEventType.KeyDown && inputEvent.Key == Key.Escape)
                 {
                     keptClear.Destroy();
@@ -101,6 +106,11 @@ internal struct ArenaOSGame : IGame
                 }
 
                 playerInput.Handle(inputEvent, isForUi);
+            }
+
+            if (editor.HasInput)
+            {
+                playerInput.LetGo();
             }
 
             Animation.ReloadClips(world);

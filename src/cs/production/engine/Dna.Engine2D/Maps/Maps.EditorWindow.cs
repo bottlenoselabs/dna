@@ -11,6 +11,7 @@ public static partial class Maps
     public static void ShowEditorWindow(Plugin editor, World world)
     {
         ref var editing = ref world.Get<MapEditing>();
+        editing.IsEditing = editor.HasInput;
         editing.IsShown = editor.BeginWindow("Map"u8);
         if (!editing.IsShown)
         {
@@ -18,8 +19,7 @@ public static partial class Maps
         }
 
         ref readonly var map = ref world.Get<Map>();
-        _ = Ui.Checkbox("Paint"u8, ref editing.IsPainting);
-        Ui.Tooltip("Drag in the game to paint, and right-drag to erase"u8);
+        Ui.TextWrapped(editing.IsEditing ? "Drag in the game to paint, and right-drag to erase."u8 : "Press the key under Escape to paint."u8);
         ShowTiles(map, ref editing);
         ShowUndoButtons(ref editing);
         ShowSaveButton(map, ref editing);
@@ -29,7 +29,7 @@ public static partial class Maps
     public static void AddOverlay(World world)
     {
         ref readonly var editing = ref world.Get<MapEditing>();
-        if (!editing.IsShown || !editing.IsPainting || !editing.IsMouseOverGame)
+        if (!editing.IsShown || !editing.IsEditing || !editing.IsMouseOverGame)
         {
             return;
         }
@@ -92,7 +92,7 @@ public static partial class Maps
             if (Ui.ListBoxRow(map.GetTileName(tile), editing.Tool == MapTool.Tile && editing.Tile == tile))
             {
                 editing.Tile = tile;
-                Choose(ref editing, MapTool.Tile);
+                editing.Tool = MapTool.Tile;
             }
 
             Ui.PopId();
@@ -119,14 +119,8 @@ public static partial class Maps
     {
         if (MapPainting.HasSlopeTiles(map, tool == MapTool.SteepSlope) && Ui.ListBoxRow(label, editing.Tool == tool))
         {
-            Choose(ref editing, tool);
+            editing.Tool = tool;
         }
-    }
-
-    private static void Choose(ref MapEditing editing, MapTool tool)
-    {
-        editing.Tool = tool;
-        editing.IsPainting = true;
     }
 
     private static void ShowUndoButtons(ref MapEditing editing)

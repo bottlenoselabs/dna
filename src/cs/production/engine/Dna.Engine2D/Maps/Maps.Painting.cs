@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Engine2D;
 
 public static partial class Maps
 {
-    public static bool HandleEvent(
+    public static void HandleEvent(
         World world,
         in InputEvent inputEvent,
         bool isForUi)
@@ -15,23 +15,23 @@ public static partial class Maps
         {
             case InputEventType.MouseMove:
                 MoveMouse(ref editing, inputEvent.MousePosition, isForUi);
-                return false;
-            case InputEventType.MouseButtonDown when !isForUi && editing.IsShown && editing.IsPainting:
+                break;
+            case InputEventType.MouseButtonDown when !isForUi && editing.IsShown && editing.IsEditing:
                 MoveMouse(ref editing, inputEvent.MousePosition, false);
-                return Press(ref editing, inputEvent.MouseButton);
+                Press(ref editing, inputEvent.MouseButton);
+                break;
             case InputEventType.MouseButtonUp:
                 MoveMouse(ref editing, inputEvent.MousePosition, isForUi);
                 editing.IsStrokeReleased |= editing.Stroke != MapStroke.None && editing.Stroke == GetStroke(inputEvent.MouseButton);
-                return false;
+                break;
             case InputEventType.KeyDown:
             case InputEventType.KeyRepeat:
                 TrackModifiers(ref editing, inputEvent.Key, true);
-                return !isForUi && AskWithKey(ref editing, inputEvent.Key);
+                AskWithKey(ref editing, inputEvent.Key, isForUi);
+                break;
             case InputEventType.KeyUp:
                 TrackModifiers(ref editing, inputEvent.Key, false);
-                return false;
-            default:
-                return false;
+                break;
         }
     }
 
@@ -44,9 +44,11 @@ public static partial class Maps
         ref readonly var map = ref world.Get<Map>();
         ref var editing = ref world.Get<MapEditing>();
         var isChanged = UndoOrRedo(ref editing, map);
-        if (!editing.IsShown || !editing.IsPainting)
+        if (!editing.IsShown || !editing.IsEditing)
         {
             editing.Stroke = MapStroke.None;
+            editing.IsCommandDown = false;
+            editing.IsShiftDown = false;
             return isChanged;
         }
 
@@ -183,23 +185,16 @@ public static partial class Maps
         }
     }
 
-    private static bool Press(ref MapEditing editing, MouseButton button)
+    private static void Press(ref MapEditing editing, MouseButton button)
     {
         var stroke = GetStroke(button);
-        if (stroke == MapStroke.None)
-        {
-            return false;
-        }
-
-        if (editing.Stroke == MapStroke.None)
+        if (stroke != MapStroke.None && editing.Stroke == MapStroke.None)
         {
             editing.Stroke = stroke;
             editing.PressPosition = editing.MousePosition;
             editing.IsStrokeNew = true;
             editing.IsStrokeReleased = false;
         }
-
-        return true;
     }
 
     private static MapStroke GetStroke(MouseButton button)
@@ -232,15 +227,15 @@ public static partial class Maps
         }
     }
 
-    private static bool AskWithKey(ref MapEditing editing, Key key)
+    private static void AskWithKey(
+        ref MapEditing editing,
+        Key key,
+        bool isForUi)
     {
-        if (key != Key.Z || !editing.IsCommandDown || !editing.IsShown)
+        if (!isForUi && key == Key.Z && editing.IsCommandDown && editing.IsShown)
         {
-            return false;
+            editing.IsRedoAsked = editing.IsShiftDown;
+            editing.IsUndoAsked = !editing.IsShiftDown;
         }
-
-        editing.IsRedoAsked = editing.IsShiftDown;
-        editing.IsUndoAsked = !editing.IsShiftDown;
-        return true;
     }
 }

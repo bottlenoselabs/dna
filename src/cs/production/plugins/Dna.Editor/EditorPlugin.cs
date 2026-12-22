@@ -110,18 +110,19 @@ public partial struct EditorPlugin : IPlugin
         _memoryMegabytes = default;
         DestroyWindows();
         DestroyConsole();
-        _isShown = false;
+        Hide();
     }
 
     public static bool HandleEvent(in InputEvent inputEvent)
     {
-        if (inputEvent.Type != InputEventType.KeyDown || inputEvent.Key != Key.F1)
+        if (inputEvent.Type == InputEventType.KeyDown && inputEvent.Key == Key.F1)
         {
-            return false;
+            _isShown = !_isShown;
+            _isEditing = false;
+            return true;
         }
 
-        _isShown = !_isShown;
-        return true;
+        return _isShown && HandleModeEvent(inputEvent);
     }
 
     public static GpuViewport Show(ref GameClock clock)
@@ -148,6 +149,7 @@ public partial struct EditorPlugin : IPlugin
         RunCommands(ref clock);
         ShowDestroyDialog();
         ShowDocks();
+        ShowMode();
         ShowWindows();
         return Ui.FreeArea;
     }

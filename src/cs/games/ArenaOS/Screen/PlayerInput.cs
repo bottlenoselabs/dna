@@ -35,6 +35,14 @@ internal struct PlayerInput
         }
     }
 
+    public void LetGo()
+    {
+        _isRunningLeft = false;
+        _isRunningRight = false;
+        _isJumping = false;
+        _isShooting = false;
+    }
+
     public readonly Controls GetControls(Camera camera, in GpuViewport gameArea)
     {
         var right = _isRunningRight ? 1 : 0;
