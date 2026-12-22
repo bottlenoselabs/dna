@@ -1,0 +1,18 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Games.ArenaOS;
+
+internal struct Routes
+{
+    public ArrayFixed<Surface> Surfaces;
+    public ArrayFixed<SurfaceLink> Links;
+    public ArrayFixed<float> Heights;
+
+    public readonly void Destroy()
+    {
+        Surfaces.Destroy();
+        Links.Destroy();
+        Heights.Destroy();
+    }
+}

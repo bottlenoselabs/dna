@@ -336,7 +336,7 @@ public static partial class Ui
 
     private static void ScrollTo(ref UiWindow window, in UiRectangle rectangle)
     {
-        var titleHeight = window.IsPopup || window.IsDocked ? 0 : UiSizes.HeaderHeight;
+        var titleHeight = window.IsPopup || window.IsDocked ? 0 : Sizes.HeaderHeight;
         var padding = window.IsPopup ? window.Padding : WindowPadding;
         var top = window.Position.Y + titleHeight + padding;
         var bottom = window.Position.Y + window.Size.Y - padding;
@@ -370,7 +370,7 @@ public static partial class Ui
         float offset,
         Vector4 color)
     {
-        var outside = offset + UiSizes.FocusWidth;
+        var outside = offset + Sizes.FocusWidth;
         var outline = new UiRectangle
         {
             Position = rectangle.Position - new Vector2(outside),
@@ -390,7 +390,7 @@ public static partial class Ui
         var options = new UiRectangleOptions
         {
             Corners = corners,
-            BorderWidth = UiSizes.FocusWidth,
+            BorderWidth = Sizes.FocusWidth,
             BorderColor = color
         };
         AddRectangle(outline, color with { W = 0 }, options);

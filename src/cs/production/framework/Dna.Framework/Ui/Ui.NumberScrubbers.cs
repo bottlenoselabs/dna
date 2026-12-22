@@ -5,7 +5,6 @@ namespace bottlenoselabs.Dna.Framework;
 
 public static partial class Ui
 {
-    private const float GripWidth = UiSizes.Space4;
     private const float GripDotSize = 2;
     private const float GripDotSpacing = 4;
     private const int GripColumnCount = 2;
@@ -16,6 +15,8 @@ public static partial class Ui
     private const float FasterDragFactor = 10;
     private const float SlowerDragFactor = 0.1f;
     private const int NoAxis = -1;
+
+    private static float GripWidth => Sizes.Space4;
 
     public static bool NumberScrubber(ReadOnlySpan<byte> label, ref float value)
     {
@@ -93,7 +94,7 @@ public static partial class Ui
         var grip = new UiRectangle
         {
             Position = field.Position,
-            Size = new Vector2(GripWidth, UiSizes.RowHeight)
+            Size = new Vector2(GripWidth, Sizes.RowHeight)
         };
         var isGripHovered = DragNumber(
             ref state,
@@ -122,7 +123,7 @@ public static partial class Ui
         var textArea = new UiRectangle
         {
             Position = field.Position + new Vector2(GripWidth, 0),
-            Size = new Vector2(Math.Max(field.Size.X - GripWidth - TextFieldPaddingX - unitWidth, 0), UiSizes.RowHeight)
+            Size = new Vector2(Math.Max(field.Size.X - GripWidth - TextFieldPaddingX - unitWidth, 0), Sizes.RowHeight)
         };
         _ = EditTextBox(
             id,

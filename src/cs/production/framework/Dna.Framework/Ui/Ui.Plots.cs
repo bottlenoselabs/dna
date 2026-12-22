@@ -95,13 +95,13 @@ public static partial class Ui
         };
         AddBorderedRectangle(
             frame,
-            UiSizes.RadiusSmall,
+            Sizes.RadiusSmall,
             UiColors.BackgroundViewport,
             UiColors.Divider);
         var plot = new UiRectangle
         {
-            Position = frame.Position + new Vector2(UiSizes.BorderWidth),
-            Size = frameSize - new Vector2(UiSizes.BorderWidth * 2)
+            Position = frame.Position + new Vector2(Sizes.BorderWidth),
+            Size = frameSize - new Vector2(Sizes.BorderWidth * 2)
         };
         var columnCount = (int)plot.Size.X;
         var rowCount = (int)plot.Size.Y;
@@ -240,7 +240,7 @@ public static partial class Ui
             dashStart += ThresholdDashLength + ThresholdGapLength;
         }
 
-        var size = MeasureText(options.ThresholdLabel, UiTextStyle.Value) + new Vector2(UiSizes.Space1 * 2, 0);
+        var size = MeasureText(options.ThresholdLabel, UiTextStyle.Value) + new Vector2(Sizes.Space1 * 2, 0);
         var below = row + ThresholdLabelSpacing;
         var top = below + size.Y <= plot.Size.Y ? below : Math.Max(row - ThresholdLabelSpacing - size.Y, 0);
         var box = new UiRectangle
@@ -250,7 +250,7 @@ public static partial class Ui
         };
         AddRectangle(box, UiColors.BackgroundViewport);
         AddText(
-            box.Position + new Vector2(UiSizes.Space1, 0),
+            box.Position + new Vector2(Sizes.Space1, 0),
             options.ThresholdLabel,
             UiTextStyle.Value,
             UiColors.Warning);
@@ -267,7 +267,7 @@ public static partial class Ui
             return;
         }
 
-        var size = MeasureText(text, UiTextStyle.Value) + new Vector2(UiSizes.Space1 * 2, 0);
+        var size = MeasureText(text, UiTextStyle.Value) + new Vector2(Sizes.Space1 * 2, 0);
         var left = isAtTheRight ? plot.Size.X - size.X : 0;
         var box = new UiRectangle
         {
@@ -276,7 +276,7 @@ public static partial class Ui
         };
         AddRectangle(box, UiColors.BackgroundViewport);
         AddText(
-            box.Position + new Vector2(UiSizes.Space1, 0),
+            box.Position + new Vector2(Sizes.Space1, 0),
             text,
             UiTextStyle.Value,
             color);

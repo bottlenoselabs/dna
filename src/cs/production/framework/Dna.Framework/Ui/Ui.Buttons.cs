@@ -5,8 +5,9 @@ namespace bottlenoselabs.Dna.Framework;
 
 public static partial class Ui
 {
-    private const float ButtonPaddingX = UiSizes.Space2;
     private const float PrimaryButtonLitBrightness = 1.1f;
+
+    private static float ButtonPaddingX => Sizes.Space2;
 
     public static bool Button(ReadOnlySpan<byte> label)
     {
@@ -121,8 +122,8 @@ public static partial class Ui
     {
         var text = GetLabel(label);
         var isIconOnly = icon != UiIcon.None;
-        var size = isIconOnly ? new Vector2(UiSizes.RowHeight) : MeasureText(text) + new Vector2(ButtonPaddingX * 2, RowTextTop * 2);
-        if (!TryPlaceItem(new Vector2(size.X, Math.Max(size.Y, UiSizes.RowHeight)), out var item))
+        var size = isIconOnly ? new Vector2(Sizes.RowHeight) : MeasureText(text) + new Vector2(ButtonPaddingX * 2, RowTextTop * 2);
+        if (!TryPlaceItem(new Vector2(size.X, Math.Max(size.Y, Sizes.RowHeight)), out var item))
         {
             return false;
         }
@@ -163,7 +164,7 @@ public static partial class Ui
 
         AddBorderedRectangle(
             item,
-            UiSizes.RadiusMedium,
+            Sizes.RadiusMedium,
             fill,
             GetButtonBorder(kind, isOn, fill));
         if (isIconOnly)
@@ -171,7 +172,7 @@ public static partial class Ui
             AddCenteredIcon(
                 item,
                 icon,
-                UiSizes.Icon,
+                Sizes.Icon,
                 content);
             ShowTooltip(
                 id,
@@ -192,7 +193,7 @@ public static partial class Ui
         {
             AddFocusOutline(
                 item,
-                UiSizes.RadiusMedium,
+                Sizes.RadiusMedium,
                 ControlFocusOffset,
                 kind == UiButtonKind.Primary ? UiColors.Text : UiColors.Accent);
         }

@@ -10,7 +10,8 @@ public partial struct EditorPlugin
     private const int PerformanceWindow = 2;
     private const int DiagnosticsWindow = 3;
     private const int ConsoleWindow = 4;
-    private const int EditorWindowCount = 5;
+    private const int UiSettingsWindow = 5;
+    private const int EditorWindowCount = 6;
     private const int MaximumGameWindowCount = 16;
     private const float SmallestVisibleSize = 100;
 
@@ -47,7 +48,8 @@ public partial struct EditorPlugin
             AddWindow("Memory"u8) &&
             AddWindow("Performance"u8) &&
             AddWindow("Diagnostics"u8) &&
-            AddWindow("Console"u8);
+            AddWindow("Console"u8) &&
+            AddWindow("Ui Settings"u8);
     }
 
     private static bool BeginWindow(int index)
@@ -108,6 +110,12 @@ public partial struct EditorPlugin
             ShowConsole();
             Ui.EndWindow();
         }
+
+        if (BeginWindow(UiSettingsWindow))
+        {
+            ShowUiSettings();
+            Ui.EndWindow();
+        }
     }
 
     private static void ListWindows()
@@ -132,6 +140,7 @@ public partial struct EditorPlugin
         ShowWindowItem(PerformanceWindow, !Profiler.IsEnabled);
         ShowWindowItem(DiagnosticsWindow, false);
         ShowWindowItem(ConsoleWindow, false);
+        ShowWindowItem(UiSettingsWindow, false);
         ShowGameWindowItems();
         Ui.Separator();
         if (Ui.MenuItem("Reset Layout"u8))

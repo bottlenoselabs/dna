@@ -6,12 +6,18 @@ namespace bottlenoselabs.Dna.Framework;
 public static partial class Ui
 {
     private const int MaximumPanelDepth = 8;
-    private const float PanelPadding = UiSizes.Space3;
-    private const float PanelTitleLeft = UiSizes.Space3;
-    private const float PanelArrowLeft = UiSizes.Space2;
-    private const float PanelArrowSize = UiSizes.Chevron;
-    private const float PanelArrowTop = (UiSizes.HeaderHeight - PanelArrowSize) / 2;
-    private const float PanelTitleLeftAfterArrow = PanelArrowLeft + PanelArrowSize + UiSizes.Space2;
+
+    private static float PanelPadding => Sizes.Space3;
+
+    private static float PanelTitleLeft => Sizes.Space3;
+
+    private static float PanelArrowLeft => Sizes.Space2;
+
+    private static float PanelArrowSize => Sizes.Chevron;
+
+    private static float PanelArrowTop => (Sizes.HeaderHeight - PanelArrowSize) / 2;
+
+    private static float PanelTitleLeftAfterArrow => PanelArrowLeft + PanelArrowSize + Sizes.Space2;
 
     public static bool BeginPanel(ReadOnlySpan<byte> title)
     {
@@ -31,8 +37,8 @@ public static partial class Ui
         var text = GetLabel(title);
         var textWidth = MeasureText(text, UiTextStyle.PanelTitle).X;
         var titleLeft = options.IsCollapsible ? PanelTitleLeftAfterArrow : PanelTitleLeft;
-        var width = Math.Max(layout.ContentWidth - layout.Indent, titleLeft + textWidth + UiSizes.Space1);
-        if (!TryPlaceItem(new Vector2(width, UiSizes.HeaderHeight), out var header))
+        var width = Math.Max(layout.ContentWidth - layout.Indent, titleLeft + textWidth + Sizes.Space1);
+        if (!TryPlaceItem(new Vector2(width, Sizes.HeaderHeight), out var header))
         {
             return false;
         }
@@ -43,7 +49,7 @@ public static partial class Ui
             header,
             options,
             out isFocused);
-        var radius = state.Panels.IsEmpty ? UiSizes.RadiusMedium : 0;
+        var radius = state.Panels.IsEmpty ? Sizes.RadiusMedium : 0;
         ShowPanelHeader(
             header,
             text,
@@ -56,7 +62,7 @@ public static partial class Ui
             AddFocusOutline(header, radius, RowFocusOffset);
         }
 
-        layout.LastItem.BadgeLeft = titleLeft + textWidth + UiSizes.Space2;
+        layout.LastItem.BadgeLeft = titleLeft + textWidth + Sizes.Space2;
         if (!isOpen)
         {
             return false;

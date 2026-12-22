@@ -9,6 +9,7 @@ internal static class CharacterFunctions
     public const int Height = 48;
     public const int CountInACrowd = 64;
 
+    public const float GravityUnitsPerSecondSquared = 2200;
     public const float JumpUnitsPerSecond = 780;
     public const int FullHealth = 5;
 

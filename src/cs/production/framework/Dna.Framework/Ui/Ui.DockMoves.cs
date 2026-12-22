@@ -7,13 +7,15 @@ public static partial class Ui
 {
     private const int DockPlaceCount = (int)UiDock.Bottom + 1;
     private const float TabDragDistance = 4;
-    private const float DropMargin = UiSizes.Space4;
-    private const float DropGap = UiSizes.Space2;
     private const float SideDropWidthShare = 1f / 4;
     private const float BottomDropHeightShare = 1f / 3;
     private const float DashLength = 6;
     private const float DashStep = 10;
     private const float DashWidth = 2;
+
+    private static float DropMargin => Sizes.Space4;
+
+    private static float DropGap => Sizes.Space2;
 
     private static void DragTab(
         ref UiState state,
@@ -58,7 +60,7 @@ public static partial class Ui
         if (place == UiDock.None)
         {
             state.DroppedWindowId = GetWindowId(label);
-            state.DropPosition = state.MousePosition - new Vector2(WindowTitleLeft, UiSizes.HeaderHeight / 2);
+            state.DropPosition = state.MousePosition - new Vector2(WindowTitleLeft, Sizes.HeaderHeight / 2);
         }
     }
 
@@ -125,13 +127,13 @@ public static partial class Ui
 
         var chip = new UiRectangle
         {
-            Position = state.MousePosition + new Vector2(UiSizes.Space3),
+            Position = state.MousePosition + new Vector2(Sizes.Space3),
             Size = new Vector2(MathF.Ceiling(MeasureText(text).X) + (TooltipTextLeft * 2), TooltipHeight)
         };
         AddShadow(chip);
         AddBorderedRectangle(
             chip,
-            UiSizes.RadiusMedium,
+            Sizes.RadiusMedium,
             UiColors.BackgroundRaised,
             UiColors.BorderStrong);
         AddText(chip.Position + new Vector2(TooltipTextLeft, TooltipTextTop), text, UiColors.Text);
@@ -144,7 +146,7 @@ public static partial class Ui
         ReadOnlySpan<byte> name,
         bool isLit)
     {
-        AddRoundRectangle(target, UiSizes.RadiusMedium, UiColors.Scrim);
+        AddRoundRectangle(target, Sizes.RadiusMedium, UiColors.Scrim);
         if (isLit)
         {
             AddDashedOutline(target, UiColors.Accent);
@@ -224,13 +226,13 @@ public static partial class Ui
             isHovered);
         if (isHovered || isOpen)
         {
-            AddRoundRectangle(button, UiSizes.RadiusSmall, UiColors.Divider);
+            AddRoundRectangle(button, Sizes.RadiusSmall, UiColors.Divider);
         }
 
         AddCenteredIcon(
             button,
             UiIcon.More,
-            UiSizes.Icon,
+            Sizes.Icon,
             isHovered || isOpen ? UiColors.Text : UiColors.TextMuted);
         if (!isOpen)
         {
@@ -242,7 +244,7 @@ public static partial class Ui
                 isFocused);
             if (isFocused)
             {
-                AddFocusOutline(button, UiSizes.RadiusSmall, RowFocusOffset);
+                AddFocusOutline(button, Sizes.RadiusSmall, RowFocusOffset);
             }
 
             return;

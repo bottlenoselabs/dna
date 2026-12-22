@@ -14,6 +14,9 @@ internal static class Arena
     private const int BlockCount = 14;
     private const int SlopeCount = 4;
     private const int EnemyCount = 6;
+    private const int ChasingEnemyCount = 4;
+    private const float NearestStopDistance = 110;
+    private const float UnitsBetweenStopDistances = 30;
     private const int BackdropColumnAndRowCount = 256;
     private const int PillarColumnCount = 3;
     private const int ColumnsBetweenPillars = 12;
@@ -38,6 +41,7 @@ internal static class Arena
         world.Set(new Camera { Size = CameraView.SmallestSize });
         world.Set(default(CameraTarget));
         world.AddSystem(new NpcBehavior(world), SystemPhase.OnUpdate);
+        world.AddSystem(new Chasing(world), SystemPhase.OnUpdate);
         world.AddSystem(new MoveCharacters(world), SystemPhase.OnUpdate);
         world.AddSystem(new Bullets(world), SystemPhase.OnUpdate);
         world.AddSystem(new Shooting(world, images.Bullet, images.Flash, images.Smoke), SystemPhase.OnUpdate);
@@ -91,6 +95,7 @@ internal static class Arena
 
     public static void Destroy(World world)
     {
+        world.Get<Routes>().Destroy();
         world.Get<CollisionLevel>().Destroy();
         world.Get<AnimationClips>().Destroy();
         foreach (var table in world.Query<TileMap>())
@@ -127,6 +132,12 @@ internal static class Arena
         slopes[2] = AddSlope(tiles, column: 60, row: 2, columnCount: 2, rowCount: 2, isRisingRight: true);
         slopes[3] = AddSlope(tiles, column: 68, row: 2, columnCount: 4, rowCount: 2, isRisingRight: false);
         world.Set(CollisionLevel.Create(blocks, slopes, CollisionCellSize).Value);
+        world.Set(SurfaceFunctions.CreateRoutes());
+        SurfaceFunctions.AddRoutes(
+            world.Get<Routes>(),
+            blocks,
+            slopes,
+            world.Get<CollisionLevel>());
     }
 
     private static void AddEnemies(World world, GpuTexture image)
@@ -142,11 +153,15 @@ internal static class Arena
         var tileToStanding = new Vector2(0, CharacterFunctions.HalfSize.Y) - half;
         for (var i = 0; i < EnemyCount; i++)
         {
-            _ = EnemyFunctions.Create(
+            var enemy = EnemyFunctions.Create(
                 world,
                 image,
                 (columnsAndRows[i] * Tiles.Size) + tileToStanding,
                 (EnemyFunctions.StepsPerTurn / 2) + (i * EnemyFunctions.StepsPerTurn));
+            if (i < ChasingEnemyCount)
+            {
+                _ = enemy.Set(EnemyFunctions.CreateChase(NearestStopDistance + (i * UnitsBetweenStopDistances)));
+            }
         }
     }
 

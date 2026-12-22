@@ -37,7 +37,15 @@ internal readonly struct NpcSpawn : ISystem
                 velocities[row].UnitsPerSecond = Vector2.Zero;
                 if (entities[row].Has<Enemy>())
                 {
-                    entities[row].Get<Enemy>().StepsInSight = 0;
+                    ref var enemy = ref entities[row].Get<Enemy>();
+                    enemy.StepsInSight = 0;
+                    enemy.StepsPatrolled = enemy.StepsPerTurn / 2;
+                }
+
+                if (entities[row].Has<Chase>())
+                {
+                    ref var chase = ref entities[row].Get<Chase>();
+                    chase = EnemyFunctions.CreateChase(chase.StopDistance) with { StepsUntilGivingUp = chase.StepsUntilGivingUp };
                 }
 
                 _ = entities[row].Remove<Hidden>();

@@ -68,9 +68,9 @@ public static partial class Ui
             return;
         }
 
-        var controlLeft = GetLayout(ref state).FormLabelWidth + UiSizes.LabelGap;
+        var controlLeft = GetLayout(ref state).FormLabelWidth + Sizes.LabelGap;
         var valueWidth = MeasureText(value, UiTextStyle.Value).X;
-        if (!TryPlaceItem(new Vector2(controlLeft + valueWidth, UiSizes.RowHeight), out var row))
+        if (!TryPlaceItem(new Vector2(controlLeft + valueWidth, Sizes.RowHeight), out var row))
         {
             return;
         }
@@ -84,7 +84,7 @@ public static partial class Ui
         var shownValue = new UiRectangle
         {
             Position = row.Position + new Vector2(controlLeft, 0),
-            Size = new Vector2(valueWidth, UiSizes.RowHeight)
+            Size = new Vector2(valueWidth, Sizes.RowHeight)
         };
         GetLayout(ref state).LastItem.Rectangle = shownValue;
     }
@@ -103,7 +103,7 @@ public static partial class Ui
     private static float GetControlColumnLeft()
     {
         ref var layout = ref GetLayout(ref State);
-        return layout.IsInForm && !layout.IsSameLine ? layout.FormLabelWidth + UiSizes.LabelGap : 0;
+        return layout.IsInForm && !layout.IsSameLine ? layout.FormLabelWidth + Sizes.LabelGap : 0;
     }
 
     private static bool TryPlaceLabeledControl(
@@ -120,8 +120,8 @@ public static partial class Ui
         float controlWidth,
         out UiRectangle control)
     {
-        var labelLeft = controlWidth + UiSizes.LabelGap;
-        if (!TryPlaceItem(new Vector2(labelLeft + MeasureText(label).X, UiSizes.RowHeight), out var row))
+        var labelLeft = controlWidth + Sizes.LabelGap;
+        if (!TryPlaceItem(new Vector2(labelLeft + MeasureText(label).X, Sizes.RowHeight), out var row))
         {
             control = default;
             return false;
@@ -130,7 +130,7 @@ public static partial class Ui
         control = new UiRectangle
         {
             Position = row.Position,
-            Size = new Vector2(controlWidth, UiSizes.RowHeight)
+            Size = new Vector2(controlWidth, Sizes.RowHeight)
         };
         AddText(row.Position + new Vector2(labelLeft, RowTextTop), label, UiColors.Text);
         return true;
@@ -139,8 +139,8 @@ public static partial class Ui
     private static bool TryPlaceField(ReadOnlySpan<byte> label, out UiRectangle control)
     {
         ref var layout = ref GetLayout(ref State);
-        var controlLeft = layout.FormLabelWidth + UiSizes.LabelGap;
-        if (!TryPlaceItem(new Vector2(controlLeft + FormSmallestControlWidth, UiSizes.RowHeight), out var row))
+        var controlLeft = layout.FormLabelWidth + Sizes.LabelGap;
+        if (!TryPlaceItem(new Vector2(controlLeft + FormSmallestControlWidth, Sizes.RowHeight), out var row))
         {
             control = default;
             return false;
@@ -152,7 +152,7 @@ public static partial class Ui
         control = new UiRectangle
         {
             Position = new Vector2(left, row.Position.Y),
-            Size = new Vector2(Math.Max(FormSmallestControlWidth, formRight - left), UiSizes.RowHeight)
+            Size = new Vector2(Math.Max(FormSmallestControlWidth, formRight - left), Sizes.RowHeight)
         };
         layout.IsRowFull = true;
         return true;
@@ -163,7 +163,7 @@ public static partial class Ui
         var column = new UiRectangle
         {
             Position = position,
-            Size = new Vector2(GetLayout(ref State).FormLabelWidth, UiSizes.RowHeight)
+            Size = new Vector2(GetLayout(ref State).FormLabelWidth, Sizes.RowHeight)
         };
         var textPosition = position + new Vector2(0, RowTextTop);
         if (MeasureText(label).X <= column.Size.X)

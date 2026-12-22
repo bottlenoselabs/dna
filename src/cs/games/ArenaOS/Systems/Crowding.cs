@@ -11,6 +11,7 @@ internal struct Crowding : ISystem
     private const float UnitsBetweenRows = 56;
     private const float LowestRow = 120;
     private const int PatrolStepsBetweenCharacters = 23;
+    private const float StopDistance = 150;
 
     private readonly EntityQuery _characters;
     private readonly EntityQuery _crowd;
@@ -53,7 +54,7 @@ internal struct Crowding : ISystem
                 _image,
                 position,
                 _madeCount * PatrolStepsBetweenCharacters);
-            _ = character.Add<InCrowd>();
+            _ = character.Set(EnemyFunctions.CreateChase(StopDistance)).Add<InCrowd>();
             _madeCount++;
         }
     }

@@ -10,8 +10,10 @@ internal struct Enemy
     public int ShotsPerBurst;
     public int StepsBetweenBursts;
     public float AimRadiansPerStep;
+    public float PatrolRunShare;
     public int StepsPerTurn;
     public int StepsPerJump;
     public int StepsPatrolled;
     public int StepsInSight;
+    public Vector2 PlayerSeenAt;
 }

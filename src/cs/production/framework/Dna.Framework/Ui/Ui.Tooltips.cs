@@ -8,12 +8,18 @@ public static partial class Ui
     private const int TooltipLayer = -2;
     private const long TooltipDelayTicks = TimeSpan.TicksPerSecond / 2;
     private const float TooltipGap = 6;
-    private const float TooltipPaddingX = UiSizes.Space2;
-    private const float TooltipPaddingY = UiSizes.Space1;
-    private const float TooltipScreenMargin = UiSizes.Space1;
-    private const float TooltipTextLeft = UiSizes.BorderWidth + TooltipPaddingX;
-    private const float TooltipTextTop = UiSizes.BorderWidth + TooltipPaddingY + ((UiTextStyles.LabelLineHeight - UiTextStyles.LabelHeight) / 2);
-    private const float TooltipHeight = (UiSizes.BorderWidth * 2) + (TooltipPaddingY * 2) + UiTextStyles.LabelLineHeight;
+
+    private static float TooltipPaddingX => Sizes.Space2;
+
+    private static float TooltipPaddingY => Sizes.Space1;
+
+    private static float TooltipScreenMargin => Sizes.Space1;
+
+    private static float TooltipTextLeft => Sizes.BorderWidth + TooltipPaddingX;
+
+    private static float TooltipTextTop => Sizes.BorderWidth + TooltipPaddingY + ((UiTextStyles.LabelLineHeight - UiTextStyles.LabelHeight) / 2);
+
+    private static float TooltipHeight => (Sizes.BorderWidth * 2) + (TooltipPaddingY * 2) + UiTextStyles.LabelLineHeight;
 
     public static void Tooltip(ReadOnlySpan<byte> text)
     {
@@ -96,7 +102,7 @@ public static partial class Ui
         AddShadow(frame);
         AddBorderedRectangle(
             frame,
-            UiSizes.RadiusMedium,
+            Sizes.RadiusMedium,
             UiColors.BackgroundViewport,
             UiColors.BorderStrong);
         AddText(frame.Position + new Vector2(TooltipTextLeft, TooltipTextTop), text, UiColors.Text);
