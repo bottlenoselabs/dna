@@ -12,14 +12,14 @@ internal struct Storming : ISystem
     private const int SpeedCount = 8;
 
     private readonly EntityQuery _bullets;
-    private readonly GpuTexture _bulletPicture;
+    private readonly GpuTexture _bulletImage;
     private float _angle;
     private int _madeCount;
 
-    public Storming(World world, GpuTexture bulletPicture)
+    public Storming(World world, GpuTexture bulletImage)
     {
         _bullets = BulletFunctions.Query(world);
-        _bulletPicture = bulletPicture;
+        _bulletImage = bulletImage;
         _angle = 0;
         _madeCount = 0;
     }
@@ -47,7 +47,7 @@ internal struct Storming : ISystem
             _madeCount++;
             BulletFunctions.Create(
                 world,
-                _bulletPicture,
+                _bulletImage,
                 Vector2.Zero,
                 new Vector2(cos, sin),
                 unitsPerSecond,

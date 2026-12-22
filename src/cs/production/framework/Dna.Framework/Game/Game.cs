@@ -30,7 +30,7 @@ public static class Game
     private static bool _areBudgetsHard;
     private static InputRecording _recording;
     private static InputReplay _replay;
-    private static GamePictures _pictures;
+    private static GameImages _images;
     private static GamePluginState* _pluginState;
 
     public static bool IsRunning { get; private set; }
@@ -244,9 +244,9 @@ public static class Game
             CheckReplayState(automationFrame);
         }
 
-        if (_pictures.IsDue(automationFrame))
+        if (_images.IsDue(automationFrame))
         {
-            WritePicture(automationFrame);
+            WriteImage(automationFrame);
         }
     }
 
@@ -377,10 +377,10 @@ public static class Game
             return result.Error;
         }
 
-        var pictureInterval = commandLine.HasPictureInterval ? commandLine.PictureInterval : options.Automation.PictureInterval;
-        if (pictureInterval < 0)
+        var imageInterval = commandLine.HasImageInterval ? commandLine.ImageInterval : options.Automation.ImageInterval;
+        if (imageInterval < 0)
         {
-            return Error.Create(ErrorCode.OutOfRange, "The number of frames between pictures can't be less than 0, and the options ask for {0}."u8, pictureInterval);
+            return Error.Create(ErrorCode.OutOfRange, "The number of frames between images can't be less than 0, and the options ask for {0}."u8, imageInterval);
         }
 
         if (_hasWindow)
@@ -394,13 +394,13 @@ public static class Game
             return result.Error;
         }
 
-        var pictureFolder = commandLine.PictureFolder.IsEmpty ? options.Automation.PictureFolder : commandLine.PictureFolder;
-        if (pictureFolder.IsEmpty || !GamePictures.IsPossible(_hasWindow))
+        var imageFolder = commandLine.ImageFolder.IsEmpty ? options.Automation.ImageFolder : commandLine.ImageFolder;
+        if (imageFolder.IsEmpty || !GameImages.IsPossible(_hasWindow))
         {
             return Result.Success;
         }
 
-        return GamePictures.Create(pictureFolder, pictureInterval, _renderTextures[0], out _pictures);
+        return GameImages.Create(imageFolder, imageInterval, _renderTextures[0], out _images);
     }
 
     private static Result CreateRenderTextures(scoped in GameOptions options)
@@ -408,7 +408,7 @@ public static class Game
         _renderTextures = ArrayFixed.Create<GpuTexture>(Memory.Allocator, GpuDevice.FramesInFlight);
         if (!_renderTextures.IsAlive)
         {
-            return new Error(ErrorCode.OutOfMemory, "There's no memory left for the game's pictures."u8);
+            return new Error(ErrorCode.OutOfMemory, "There's no memory left for the game's images."u8);
         }
 
         for (var i = 0; i < GpuDevice.FramesInFlight; i++)
@@ -482,14 +482,14 @@ public static class Game
         }
     }
 
-    private static void WritePicture(long frame)
+    private static void WriteImage(long frame)
     {
         _completion.Wait(_submittedCount);
-        var written = _pictures.Write(frame, _frame.RenderTarget);
+        var written = _images.Write(frame, _frame.RenderTarget);
         if (written.IsError)
         {
-            Log.Write(LogLevel.Error, "The game's pictures stop here, because frame {0}'s couldn't be written: {1}"u8, frame, written.Error);
-            _pictures.Destroy();
+            Log.Write(LogLevel.Error, "The game's images stop here, because frame {0}'s couldn't be written: {1}"u8, frame, written.Error);
+            _images.Destroy();
         }
     }
 
@@ -532,7 +532,7 @@ public static class Game
         GpuDevice.WaitIdle();
         _commandPools.Destroy();
         _renderTextures.Destroy();
-        _pictures.Destroy();
+        _images.Destroy();
         _replay.Destroy();
         StopRecording();
         PluginState.IsRecordingOrReplaying = false;

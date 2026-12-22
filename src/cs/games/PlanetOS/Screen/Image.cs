@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Games.PlanetOS;
 
-internal struct Picture
+internal struct Image
 {
     private const int FramesInFlight = 2;
     private const int VerticesPerTile = 30;
@@ -38,7 +38,7 @@ internal struct Picture
     private DepthTexture _depthTexture;
     private long _drawCount;
 
-    public static Result<Picture> Create(World world)
+    public static Result<Image> Create(World world)
     {
         var heapResult = GpuDevice.CreateHeap(HeapSize);
         if (heapResult.IsError)
@@ -138,7 +138,7 @@ internal struct Picture
             return ui.Error;
         }
 
-        return new Picture
+        return new Image
         {
             _heap = heap,
             _pipeline = pipelineResult.Value,

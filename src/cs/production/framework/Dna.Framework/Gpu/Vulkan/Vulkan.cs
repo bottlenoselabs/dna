@@ -194,7 +194,7 @@ internal static class Vulkan
     {
         if (hasWindow && (!HasInstanceExtension("VK_KHR_surface"u8) || !HasInstanceExtension(GetSurfaceExtension())))
         {
-            error = new Error(ErrorCode.NotSupported, "Vulkan can't show pictures in a window here: its driver has no surfaces for windows."u8);
+            error = new Error(ErrorCode.NotSupported, "Vulkan can't show images in a window here: its driver has no surfaces for windows."u8);
             return false;
         }
 

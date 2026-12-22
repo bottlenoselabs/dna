@@ -21,7 +21,7 @@ Its shaders are cooked with [DNA's own](09-assets.md#raw-and-cooked), into every
 
 - **x goes right and y goes up.**
 - **Angles are in radians,** counterclockwise.
-- **A unit is as long as the game says.** The [camera](#the-camera) says how many of them the picture shows.
+- **A unit is as long as the game says.** The [camera](#the-camera) says how many of them the image shows.
 
 ## Transforms
 
@@ -64,14 +64,14 @@ A layer with a `Parallax` moves with the camera by its `CameraShare`, so a backg
 var mountains = world.CreateEntity().Set(Transform.Identity with { Depth = -1000 }).Set(new Parallax { CameraShare = 0.8f });
 ```
 
-- **0 scrolls with the world,** as a layer without a `Parallax` does. 0.5 scrolls at half its speed, and 1 stays still in the picture. One below 0 scrolls faster than the world, for what's in front of it.
+- **0 scrolls with the world,** as a layer without a `Parallax` does. 0.5 scrolls at half its speed, and 1 stays still in the image. One below 0 scrolls faster than the world, for what's in front of it.
 - **Everything on the layer moves with it,** so only the layer needs one. A child's own is added to its parent's.
 - **Where the camera is at the world's origin,** everything is drawn where its transform puts it.
 - **Only drawing uses it.** An entity's `WorldTransform` and its [collision](#collision) stay where they are, so use it for what's only seen.
 
 ## Sprites
 
-A `Sprite` is a picture, or a part of one, drawn as a rectangle around where its entity is:
+A `Sprite` is an image, or a part of one, drawn as a rectangle around where its entity is:
 
 ```csharp
 var whole = Sprite.Create(sheet);
@@ -85,17 +85,17 @@ var glow = Sprite.Create(sheet) with
 var player = world.CreateEntity().Set(Transform.Create(position)).Set(frame);
 ```
 
-- **`Sprite.Create`** takes a [texture](08-gpu.md#textures) that the game made, here `sheet`. For a part of it, it takes the part's top left corner and its size, in the picture's pixels.
-- **`Size`** is how wide and high the sprite is, in the world's units, before its transform's scale. `Create` makes it the size of the picture, or of the part.
+- **`Sprite.Create`** takes a [texture](08-gpu.md#textures) that the game made, here `sheet`. For a part of it, it takes the part's top left corner and its size, in the image's pixels.
+- **`Size`** is how wide and high the sprite is, in the world's units, before its transform's scale. `Create` makes it the size of the image, or of the part.
 - **Its middle is where its entity is.** For a sprite that turns around another point, such as a door around its hinge, make it the child of an entity at that point.
 - **`Blend`** is `GpuBlend.None` for a cut-out sprite: a pixel whose alpha is under a half isn't drawn, and the others are drawn whole. With `GpuBlend.Alpha`, each pixel is mixed with what's behind it by its alpha, for glass, smoke and soft edges. Blended sprites cost more.
-- **Sprites with different pictures are drawn together,** so there's no need to put pictures on one sheet to draw fast.
-- **A sprite without a picture,** such as a `default` one, isn't drawn. Don't destroy a texture while a sprite that's drawn still has it.
+- **Sprites with different images are drawn together,** so there's no need to put images on one sheet to draw fast.
+- **A sprite without an image,** such as a `default` one, isn't drawn. Don't destroy a texture while a sprite that's drawn still has it.
 - **A sprite is drawn once its entity has a `WorldTransform`,** which is after the first `world.Progress()` since it was made.
 
 ## Tile maps
 
-A `TileMap` is a grid of cells, each with the number of a tile: a part of a picture that has all the tiles, the tile set. It's for what's large and seldom changes, such as the ground, walls and backgrounds:
+A `TileMap` is a grid of cells, each with the number of a tile: a part of an image that has all the tiles, the tile set. It's for what's large and seldom changes, such as the ground, walls and backgrounds:
 
 ```csharp
 var options = new TileMapOptions
@@ -166,7 +166,7 @@ character.Get<AnimationPlaying>().Speed = 2;
 
 ### Sprite animation
 
-A `SpriteAnimation` steps an entity's `Sprite` through the frames of a picture, for things such as muzzle flashes and hits:
+A `SpriteAnimation` steps an entity's `Sprite` through the frames of an image, for things such as muzzle flashes and hits:
 
 ```csharp
 var firstFrame = Sprite.Create(sparks, Vector2.Zero, new Vector2(16, 16));
@@ -181,7 +181,7 @@ if (spark.Get<SpriteAnimation>().HasEnded)
 }
 ```
 
-- **`SpriteAnimation.Create`** takes the first frame, how many frames there are, and how many are shown in a second. The frames are side by side in the picture, from left to right. Ones that don't fit in it are a [failed check](07-logging.md#checks).
+- **`SpriteAnimation.Create`** takes the first frame, how many frames there are, and how many are shown in a second. The frames are side by side in the image, from left to right. Ones that don't fit in it are a [failed check](07-logging.md#checks).
 - **It plays once,** and stays at its last frame. With `IsLooping`, it starts again.
 - **`HasEnded`** says when its last frame has had its time. The game then destroys the entity, or sets `Seconds` to 0 to play it again.
 - **`Animation.AddSystems`** adds `SpriteAnimating`, which steps them in the phase `PostUpdate`.
@@ -217,7 +217,7 @@ Particles.Emit(world, burst);
 
 ## The camera
 
-A `Camera` says which part of the world is drawn. `Position` is the point of the world in the middle of the picture, and `Size` is how many units the picture shows across and up:
+A `Camera` says which part of the world is drawn. `Position` is the point of the world in the middle of the image, and `Size` is how many units the image shows across and up:
 
 ```csharp
 var aspect = (float)renderTarget.Width / renderTarget.Height;
@@ -230,14 +230,14 @@ var camera = new Camera
 
 The game keeps its camera, such as in a [singleton](12-entities.md#singletons), and passes it to `Draw`. A `Size` that isn't above zero is a [failed check](07-logging.md#checks).
 
-`GetWorldPosition` gives the point of the world that's under a pixel of the picture, such as where the mouse points:
+`GetWorldPosition` gives the point of the world that's under a pixel of the image, such as where the mouse points:
 
 ```csharp
-var pictureSize = new Vector2(renderTarget.Width, renderTarget.Height);
-var aimAt = camera.GetWorldPosition(inputEvent.MousePosition, pictureSize);
+var imageSize = new Vector2(renderTarget.Width, renderTarget.Height);
+var aimAt = camera.GetWorldPosition(inputEvent.MousePosition, imageSize);
 ```
 
-It takes a position in pixels from the picture's top left, as [`MousePosition`](02-input.md#mouse) is, and the picture's size.
+It takes a position in pixels from the image's top left, as [`MousePosition`](02-input.md#mouse) is, and the image's size.
 
 ## Drawing
 
@@ -268,7 +268,7 @@ renderer.Destroy();
 - **The render pass needs a depth target,** which `GetDepthTarget` gives. A [pipeline](08-gpu.md#depth) without `DepthCompare`, such as the Ui's, draws over the sprites.
 - **`RendererOptions.MaximumSpriteCount`** is the most sprites it draws in a frame: 16,384 unless the game says otherwise, and at most 1,000,000. When a world has more, it leaves out the rest and logs a warning once.
 - **It draws 64 tile maps in a frame at most,** `Renderer.MaximumTileMapCount`, counting only those that the camera sees a part of. When there are more, it leaves out the rest and logs a warning once.
-- **`RendererOptions.Filter`** is `Nearest`, for pictures made of pixels that stay sharp, or `Linear`, to blend them.
+- **`RendererOptions.Filter`** is `Nearest`, for images made of pixels that stay sharp, or `Linear`, to blend them.
 
 ### Glow
 
@@ -277,11 +277,11 @@ An entity with a `Sprite` and a `Glow` shines on what's around it, in its sprite
 ```csharp
 var lamp = world.CreateEntity()
     .Set(Transform.Create(position))
-    .Set(Sprite.Create(picture))
+    .Set(Sprite.Create(image))
     .Set(new Glow { Strength = 1.5f });
 ```
 
-A `GlowRenderer` draws the glow. The game draws the world in its world pass, and the `GlowRenderer` draws the world and the glow to the picture:
+A `GlowRenderer` draws the glow. The game draws the world in its world pass, and the `GlowRenderer` draws the world and the glow to the image:
 
 ```csharp
 var glowRenderer = GlowRenderer.Create(GpuFormat.Bgra8Srgb).Value;
@@ -299,11 +299,11 @@ commands.EndRenderPass();
 
 - **`Strength`** is from 0, for none, to `GlowRenderer.MaximumStrength`, 4.
 - **A glow is hidden with its sprite,** behind what's in front of it. A child doesn't get its parent's.
-- **`GetWorldPass`** takes the part of the picture that shows the world, such as `GpuViewport.Create(renderTarget)`.
+- **`GetWorldPass`** takes the part of the image that shows the world, such as `GpuViewport.Create(renderTarget)`.
 - **`Blur`** is called outside a render pass.
 - **What's drawn after `Draw`,** such as the Ui, doesn't glow.
 - **It draws once a frame,** as a renderer does.
-- **A browser has no glow.** A game that's also for a browser asks `GlowRenderer.IsSupported` first, and draws the world straight to the picture there, as arenaOS does.
+- **A browser has no glow.** A game that's also for a browser asks `GlowRenderer.IsSupported` first, and draws the world straight to the image there, as arenaOS does.
 
 ## Collision
 
@@ -396,7 +396,7 @@ if (!world.Get<CollisionOverlay>().IsGameHidden)
 }
 
 Collision.AddOverlay(world, camera);
-DebugDraw.Draw(commands, camera.GetWorldToClip(), pictureSize);
+DebugDraw.Draw(commands, camera.GetWorldToClip(), imageSize);
 Ui.Draw(commands);
 ```
 

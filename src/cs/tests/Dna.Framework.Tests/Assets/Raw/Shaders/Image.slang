@@ -1,6 +1,6 @@
 #include "Dna.slang"
 
-struct Picture
+struct Image
 {
     Texture2D<float4>.Handle texture;
     SamplerState.Handle pixelated;
@@ -13,7 +13,7 @@ struct Rasterized
     float2 textureCoordinate;
 };
 
-DNA_ARGUMENTS(Picture, picture);
+DNA_ARGUMENTS(Image, image);
 
 [shader("vertex")]
 Rasterized vertexMain(uint vertexIndex : SV_VertexID)
@@ -28,5 +28,5 @@ Rasterized vertexMain(uint vertexIndex : SV_VertexID)
 [shader("fragment")]
 float4 fragmentMain(Rasterized rasterized) : SV_Target
 {
-    return picture.texture.SampleLevel(picture.pixelated, rasterized.textureCoordinate, picture.mipmap);
+    return image.texture.SampleLevel(image.pixelated, rasterized.textureCoordinate, image.mipmap);
 }

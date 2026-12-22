@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Examples.Bricks;
 
-internal static class PicturePixels
+internal static class ImagePixels
 {
     private const int GlowSize = 48;
     private const float GlowAlpha = 0.45f;
@@ -18,35 +18,35 @@ internal static class PicturePixels
     private static readonly Vector3 WallColor = new(0.32f, 0.36f, 0.5f);
     private static readonly Vector3 BackdropColor = new(0.07f, 0.08f, 0.14f);
 
-    public static (int Width, int Height) GetSize(Picture picture)
+    public static (int Width, int Height) GetSize(Image image)
     {
-        return picture switch
+        return image switch
         {
-            Picture.Tiles => (Room.TileCount * Room.TileSize, Room.TileSize),
-            Picture.Bricks => (BrickFunctions.RowCount * BrickFunctions.Width, BrickFunctions.Height),
-            Picture.Bat => (BatFunctions.Width, BatFunctions.Height),
-            Picture.Ball => (BallFunctions.Size, BallFunctions.Size),
-            Picture.Glow => (GlowSize, GlowSize),
-            Picture.Trail => (EffectFunctions.FrameCount * BallFunctions.Size, BallFunctions.Size),
+            Image.Tiles => (Room.TileCount * Room.TileSize, Room.TileSize),
+            Image.Bricks => (BrickFunctions.RowCount * BrickFunctions.Width, BrickFunctions.Height),
+            Image.Bat => (BatFunctions.Width, BatFunctions.Height),
+            Image.Ball => (BallFunctions.Size, BallFunctions.Size),
+            Image.Glow => (GlowSize, GlowSize),
+            Image.Trail => (EffectFunctions.FrameCount * BallFunctions.Size, BallFunctions.Size),
             _ => (EffectFunctions.FrameCount * BrickFunctions.Width, BrickFunctions.Height)
         };
     }
 
-    public static void Write(Picture picture, Span<uint> pixels)
+    public static void Write(Image image, Span<uint> pixels)
     {
-        var (width, _) = GetSize(picture);
+        var (width, _) = GetSize(image);
         for (var i = 0; i < pixels.Length; i++)
         {
             var x = i % width;
             var y = i / width;
-            pixels[i] = picture switch
+            pixels[i] = image switch
             {
-                Picture.Tiles => GetTilePixel(x, y),
-                Picture.Bricks => GetBrickPixel(x, y),
-                Picture.Bat => GetBlockPixel(BatColor, x, y, BatFunctions.Width, BatFunctions.Height),
-                Picture.Ball => GetBallPixel(x, y),
-                Picture.Glow => GetGlowPixel(x, y),
-                Picture.Trail => GetTrailPixel(x, y),
+                Image.Tiles => GetTilePixel(x, y),
+                Image.Bricks => GetBrickPixel(x, y),
+                Image.Bat => GetBlockPixel(BatColor, x, y, BatFunctions.Width, BatFunctions.Height),
+                Image.Ball => GetBallPixel(x, y),
+                Image.Glow => GetGlowPixel(x, y),
+                Image.Trail => GetTrailPixel(x, y),
                 _ => GetFlashPixel(x)
             };
         }

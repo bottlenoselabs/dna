@@ -175,7 +175,7 @@ public static class DebugDraw
     public static void Draw(
         GpuCommands commands,
         in Matrix4x4 worldToClip,
-        Vector2 pictureSize)
+        Vector2 imageSize)
     {
         ref var state = ref State;
         if (state.Lines.IsEmpty && state.Triangles.IsEmpty)
@@ -200,7 +200,7 @@ public static class DebugDraw
             WorldToClipRow2 = new Vector4(worldToClip.M21, worldToClip.M22, worldToClip.M23, worldToClip.M24),
             WorldToClipRow3 = new Vector4(worldToClip.M31, worldToClip.M32, worldToClip.M33, worldToClip.M34),
             WorldToClipRow4 = new Vector4(worldToClip.M41, worldToClip.M42, worldToClip.M43, worldToClip.M44),
-            PictureSize = pictureSize,
+            ImageSize = imageSize,
             LineWidth = LineWidthPixels,
             ConvertsToLinear = state.ConvertsToLinear ? 1 : 0
         };

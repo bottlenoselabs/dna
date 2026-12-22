@@ -9,7 +9,7 @@ struct Sprite
     float2 sourceMaximum;
     float depth;
     float glowShare;
-    Texture2D<float4>.Handle picture;
+    Texture2D<float4>.Handle image;
 };
 
 struct Sprites
@@ -56,7 +56,7 @@ Rasterized vertexMain(uint vertexIndex : SV_VertexID, uint instanceIndex : SV_In
 [shader("fragment")]
 float4 cutOutFragmentMain(Rasterized rasterized) : SV_Target
 {
-    float4 color = scene.sprites[rasterized.spriteIndex].picture.Sample(scene.sampling, rasterized.textureCoordinate);
+    float4 color = scene.sprites[rasterized.spriteIndex].image.Sample(scene.sampling, rasterized.textureCoordinate);
     if (color.a < 0.5)
     {
         discard;
@@ -68,7 +68,7 @@ float4 cutOutFragmentMain(Rasterized rasterized) : SV_Target
 [shader("fragment")]
 float4 blendedFragmentMain(Rasterized rasterized) : SV_Target
 {
-    return scene.sprites[rasterized.spriteIndex].picture.Sample(scene.sampling, rasterized.textureCoordinate);
+    return scene.sprites[rasterized.spriteIndex].image.Sample(scene.sampling, rasterized.textureCoordinate);
 }
 
 #if !defined(DNA_GPU_WEBGPU)
@@ -77,7 +77,7 @@ float4 blendedFragmentMain(Rasterized rasterized) : SV_Target
 float4 glowFragmentMain(Rasterized rasterized) : SV_Target
 {
     Sprite sprite = scene.sprites[rasterized.spriteIndex];
-    float4 color = sprite.picture.Sample(scene.sampling, rasterized.textureCoordinate);
+    float4 color = sprite.image.Sample(scene.sampling, rasterized.textureCoordinate);
     float worldDepth = scene.worldDepth.Load(int3(int2(rasterized.position.xy), 0));
     bool isHidden = rasterized.position.z < worldDepth;
     if (isHidden)

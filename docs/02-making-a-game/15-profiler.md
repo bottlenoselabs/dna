@@ -44,7 +44,7 @@ var gameOptions = new GameOptions
 A budget is the share of that frame that a block may take, however deep it is. It's given when the block begins:
 
 ```csharp
-Profiler.Begin("Picture"u8, budgetShare: 0.02f);
+Profiler.Begin("Image"u8, budgetShare: 0.02f);
 ```
 
 A system states its own, as a property of the struct:

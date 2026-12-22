@@ -27,7 +27,7 @@ Each budget is a [share of the frame](../02-making-a-game/15-profiler.md#budgets
 | `AirFlowStep` | 1% | How much air the wind moves between the cells |
 | `State hash` | 6% | The cells are added to the frame's [state hash](../02-making-a-game/02-input.md#checking-that-a-replay-plays-the-same), while input is recorded or replayed |
 | `Ui` | 6% | The windows |
-| `Picture` | 6% | The planet is drawn |
+| `Image` | 6% | The planet is drawn |
 
 - `CellsStep` and `Turning` run on every step, and the other systems once a day. `CellsStep`, `GrazingStep`, `GrazersStep`, `WindStep` and `AirFlowStep` run on all of the CPU's cores.
 - The systems' budgets add up to 71.5%, inside `Steps`.
@@ -38,7 +38,7 @@ planetOS also declares its [memory](../02-making-a-game/01-game.md#memory-budget
 
 | Budget | MB | The most that planetOS held, in MB |
 |---|---|---|
-| `General` | 32 | 21, while it saves pictures |
+| `General` | 32 | 21, while it saves images |
 | `Entities` | 16 | 10 |
 | `Jobs` | 2 | 0.4 |
 | `Frames` | 1 | None |
@@ -83,7 +83,7 @@ With Zero C#, on a MacBook Air with an Apple M4, without a window, started with 
 | `AirFlowStep` | 1% | 0.3% |
 | `State hash` | 6% | 2.6% to 2.8% |
 | `Ui` | 6% | 0.4% to 0.5% |
-| `Picture` | 6% | 0.3% |
+| `Image` | 6% | 0.3% |
 
 The other systems took at most 0.2% of the frame. Every replay was within its budgets, at thermal level 0, with a load average of 5.4 to 6.5.
 

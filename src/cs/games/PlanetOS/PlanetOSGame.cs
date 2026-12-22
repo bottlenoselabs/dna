@@ -19,16 +19,16 @@ internal struct PlanetOSGame : IGame
         var editor = editorResult.Value;
         var planet = Planet.Create(Seed);
         var world = planet.World;
-        var pictureResult = Picture.Create(world);
-        if (pictureResult.IsError)
+        var imageResult = Image.Create(world);
+        if (imageResult.IsError)
         {
-            Log.Error("The planet couldn't be drawn: {0}"u8, pictureResult.Error);
+            Log.Error("The planet couldn't be drawn: {0}"u8, imageResult.Error);
             planet.Destroy();
             editor.Destroy();
             return 1;
         }
 
-        var picture = pictureResult.Value;
+        var image = imageResult.Value;
         var camera = new Camera();
         var clock = Time.CreateClock();
         var daylight = new Daylight();
@@ -120,8 +120,8 @@ internal struct PlanetOSGame : IGame
                     ref view);
                 gameArea = editor.Show(ref clock);
                 Profiler.End();
-                Profiler.Begin("Picture"u8, budgetShare: 0.06f);
-                picture.Draw(
+                Profiler.Begin("Image"u8, budgetShare: 0.06f);
+                image.Draw(
                     frame.Commands,
                     renderTarget,
                     gameArea,

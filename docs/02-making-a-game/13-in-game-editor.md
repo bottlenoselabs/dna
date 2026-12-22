@@ -31,7 +31,7 @@ editor.Destroy();
 
 ## The game's part of the screen
 
-`Show` returns the part of the screen that the editor leaves for the game, in pixels, or the whole screen while it's hidden. The game draws its picture there, then its Ui on the whole screen:
+`Show` returns the part of the screen that the editor leaves for the game, in pixels, or the whole screen while it's hidden. The game draws its image there, then its Ui on the whole screen:
 
 ```csharp
 commands.BeginRenderPass(renderPass);
@@ -43,7 +43,7 @@ commands.EndRenderPass();
 ```
 
 - **The camera's shape** comes from `gameArea.Size`, not from the render target.
-- **The mouse's place in the picture** is its position minus `gameArea.Position`. Input comes before `Show`, so the game keeps the last frame's `gameArea` for it.
+- **The mouse's place in the image** is its position minus `gameArea.Position`. Input comes before `Show`, so the game keeps the last frame's `gameArea` for it.
 
 ## The game's own windows
 
@@ -65,7 +65,7 @@ The Window menu lists each one by its title. It's closed at first, and opens as 
 
 ## Shapes in the world
 
-`DebugDraw` draws lines and triangles in the world, over the game's picture and under its windows, to show what players don't see, such as [collision](16-engine-2d.md#seeing-collision). A game initializes it, as it does the [Ui](10-ui.md), adds shapes, and draws them before the Ui:
+`DebugDraw` draws lines and triangles in the world, over the game's image and under its windows, to show what players don't see, such as [collision](16-engine-2d.md#seeing-collision). A game initializes it, as it does the [Ui](10-ui.md), adds shapes, and draws them before the Ui:
 
 ```csharp
 DebugDraw.Initialize(GpuFormat.Bgra8Srgb);
@@ -74,11 +74,11 @@ DebugDraw.AddLine(start, end, color);
 DebugDraw.AddTriangle(first, second, third, color);
 
 renderer.Draw(commands, world, camera);
-DebugDraw.Draw(commands, camera.GetWorldToClip(), pictureSize);
+DebugDraw.Draw(commands, camera.GetWorldToClip(), imageSize);
 Ui.Draw(commands);
 ```
 
-- **Positions are in the world.** `Draw` takes the matrix from the world to the picture, such as a [`Camera`](16-engine-2d.md#the-camera)'s, and the picture's size in pixels.
+- **Positions are in the world.** `Draw` takes the matrix from the world to the image, such as a [`Camera`](16-engine-2d.md#the-camera)'s, and the image's size in pixels.
 - **A line is as thick however near the camera is,** and lines are drawn over triangles.
 - **Colors are in sRGB,** and a color's alpha is how much of it covers what's under it.
 - **`Draw` draws what was added since the last `Draw`,** then forgets it. So a game adds shapes in the frame that draws them.

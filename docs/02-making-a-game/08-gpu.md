@@ -64,7 +64,7 @@ Rasterized vertexMain(uint vertexIndex : SV_VertexID)
 ```
 
 - All the shader functions in a file get the same arguments. Put a shader that needs other arguments in a file of its own.
-- Both structs need the same fields in the same order. Nothing checks this, and a difference gives wrong pictures instead of an error.
+- Both structs need the same fields in the same order. Nothing checks this, and a difference gives wrong images instead of an error.
 - Use `Vector4` and `float4` in the arguments, not `Vector3` and `float3`, which don't take the same room there. What the arguments point to, such as vertices, is laid out as in C#.
 - A shader gets how many items a span has from its `count`. Nothing stops it from reading or writing past the end.
 - To change an item, read it, change it and write it back whole, as `examples/Particles` does.
@@ -80,7 +80,7 @@ commands.SetViewport(leftHalf);
 commands.SetViewport(GpuViewport.Create(renderTarget));
 ```
 
-A picture is made as large as the viewport, and nothing is drawn outside it. `GpuViewport.Create` gives a whole texture's. `ClearColor` still clears the whole target.
+An image is made as large as the viewport, and nothing is drawn outside it. `GpuViewport.Create` gives a whole texture's. `ClearColor` still clears the whole target.
 
 ## Textures
 
@@ -94,16 +94,16 @@ var textureOptions = new GpuTextureOptions
     Format = GpuFormat.Rgba8Srgb,
     HasMipmaps = true
 };
-var picture = GpuDevice.CreateTexture(textureOptions).Value;
+var image = GpuDevice.CreateTexture(textureOptions).Value;
 
-commands.CopyToTexture(heap, pixelsOffset, picture);
-commands.GenerateMipmaps(picture);
+commands.CopyToTexture(heap, pixelsOffset, image);
+commands.GenerateMipmaps(image);
 
 var pixelated = GpuDevice.CreateSampler(new GpuSamplerOptions { Filter = GpuFilter.Nearest }).Value;
 
 heap.Get<Sprite>(argumentsOffset) = new Sprite
 {
-    Picture = picture.GpuId,
+    Image = image.GpuId,
     Pixelated = pixelated.GpuId
 };
 ```
@@ -113,11 +113,11 @@ heap.Get<Sprite>(argumentsOffset) = new Sprite
 ```slang
 struct Sprite
 {
-    Texture2D<float4>.Handle picture;
+    Texture2D<float4>.Handle image;
     SamplerState.Handle pixelated;
 };
 
-float4 color = sprite.picture.Sample(sprite.pixelated, textureCoordinate);
+float4 color = sprite.image.Sample(sprite.pixelated, textureCoordinate);
 ```
 
 - **Samplers** say how a shader reads a texture between its pixels and past its edges. Make a few when the game starts and keep them: there can be 1,024 at once.
@@ -125,13 +125,13 @@ float4 color = sprite.picture.Sample(sprite.pixelated, textureCoordinate);
   - `MipmapFilter` is `None` to read only the full size, or `Nearest` or `Linear` to read the mipmaps.
   - `Wrap` is `Clamp`, `Repeat` or `Mirror`.
 - **Pixels** come from a heap: 4 bytes each, row after row from the top, with nothing between the rows. Until the GPU is done with the copy, don't change them or destroy the heap. What's in a texture before its first copy is undefined.
-- **Formats:** use `Rgba8Srgb` for pictures, and `Rgba8Unorm` for numbers that aren't colors, such as a mask.
-- **Mipmaps** are smaller versions of a picture, for when it's drawn small. `GenerateMipmaps` makes them from the full size, so call it after each copy.
+- **Formats:** use `Rgba8Srgb` for images, and `Rgba8Unorm` for numbers that aren't colors, such as a mask.
+- **Mipmaps** are smaller versions of an image, for when it's drawn small. `GenerateMipmaps` makes them from the full size, so call it after each copy.
 - **Render textures,** from `GpuDevice.CreateRenderTexture`, have a `GpuId` too. Draw to one in a render pass, then sample it in a later one. A swapchain frame's `RenderTarget` is only for drawing to.
 - **Waiting:** the GPU finishes copies and mipmaps before later draws sample the texture, and finishes drawing to a render texture before later fragment shaders sample it. Vertex shaders don't wait for a render texture.
 - Copy and generate mipmaps outside a render pass. A texture can be up to 16,384 pixels wide and high.
 
-`examples/Sprite` draws a picture this way.
+`examples/Sprite` draws an image this way.
 
 ## Depth
 
@@ -260,7 +260,7 @@ Rasterized vertexMain(uint vertexIndex : SV_VertexID, uint instanceIndex : SV_In
 ```
 
 - A draw without an instance count is one instance, and an instance count of 0 draws nothing.
-- What's different about an instance can be a texture's `GpuId` too, as a `Texture2D<float4>.Handle` in the instance's struct, so instances with different pictures are one draw.
+- What's different about an instance can be a texture's `GpuId` too, as a `Texture2D<float4>.Handle` in the instance's struct, so instances with different images are one draw.
 
 The [Cubes](../../src/cs/examples/Cubes) example draws its two cubes this way.
 
@@ -308,14 +308,14 @@ void moveParticle(uint3 position : SV_DispatchThreadID)
 - **Groups:** the GPU runs a shader in groups, and `GroupWidth` is how many runs are in one. Use 64 if you don't know what to choose. A pipeline without a `GroupWidth` is an error, and so are groups of more than 1,024.
 - **In the shader,** write `numthreads(dnaGroupWidth, dnaGroupHeight, 1)`, so the sizes are only written in C#.
 - **The count is rounded up** to whole groups, so the shader can run more often than you asked for. Check the index against the span's `count`, as above. Without the check, the shader writes past the end.
-- **Pictures:** for a shader that runs once for each pixel, call `Compute` with a width and a height, and set `GroupHeight` too. Groups of 8 by 8 work well. The index's `xy` is the pixel then.
+- **Images:** for a shader that runs once for each pixel, call `Compute` with a width and a height, and set `GroupHeight` too. Groups of 8 by 8 work well. The index's `xy` is the pixel then.
 - **Waiting:** a `Compute` can read what the one before wrote, and a draw can read what it wrote. On the CPU, read the results from the heap after the timeline says that the GPU is done.
 - Call `Compute` outside a render pass.
 
 A compute shader can also write a texture that was created with `IsWrittenByShaders`. Its format has to be `Rgba8Unorm`. The arguments take its `GpuId`, as for a texture that's read, and the shader declares it as a `WTexture2D<float4>.Handle`:
 
 ```slang
-picture.Store(position, color);
+image.Store(position, color);
 ```
 
 `examples/Particles` moves and draws its particles this way.
@@ -325,7 +325,7 @@ picture.Store(position, color);
 The graphics API is chosen when the game is built, not while it runs. `GpuApi` in the project file, or `-p:GpuApi=` on the command line, names it, and `GpuDevice.Api` says which one a game was built with:
 
 - **`Metal`** is the default for macOS. Building for another platform with it is an error. It needs macOS 27 or newer and a Metal 4 GPU (Apple silicon).
-- **`Vulkan`** is the default for Windows and Linux. It needs Vulkan 1.3, and Vulkan's loader, which comes with the GPU's driver. On Linux, it draws and computes without a window, and writes [pictures of the frames](01-game.md#pictures-of-the-frames).
+- **`Vulkan`** is the default for Windows and Linux. It needs Vulkan 1.3, and Vulkan's loader, which comes with the GPU's driver. On Linux, it draws and computes without a window, and writes [images of the frames](01-game.md#images-of-the-frames).
 - **`WebGpu`** is the default for a browser (`-p:ZeroTarget=wasm`), and only there. A shader's arguments have to start at a multiple of 256 bytes.
   - It has no mipmaps, indexed draws or compute yet, and the only render textures are `Depth32Float` ones, which shaders can't read.
   - There can be 16 textures and 4 samplers at once. A shader can only `Sample` and `SampleLevel` a `Texture2D<float4>.Handle`.

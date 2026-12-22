@@ -10,13 +10,13 @@ internal readonly struct BulletHits : ISystem
     private const float PushUnitsPerSecond = 260;
     private const int StepsUntilBack = 120;
 
-    private readonly GpuTexture _sparkPicture;
-    private readonly GpuTexture _chipPicture;
+    private readonly GpuTexture _sparkImage;
+    private readonly GpuTexture _chipImage;
 
-    public BulletHits(GpuTexture sparkPicture, GpuTexture chipPicture)
+    public BulletHits(GpuTexture sparkImage, GpuTexture chipImage)
     {
-        _sparkPicture = sparkPicture;
-        _chipPicture = chipPicture;
+        _sparkImage = sparkImage;
+        _chipImage = chipImage;
     }
 
     public void Run(World world)
@@ -37,18 +37,18 @@ internal readonly struct BulletHits : ISystem
                 var isOnCharacter = !isBlock && hit.Entity.Get<Character>().Health > 0;
                 if (isOnCharacter)
                 {
-                    EffectFunctions.CreateSparkOnCharacter(world, _sparkPicture, hit.Position, hit.Entity);
+                    EffectFunctions.CreateSparkOnCharacter(world, _sparkImage, hit.Position, hit.Entity);
                 }
                 else
                 {
-                    EffectFunctions.CreateSpark(world, _sparkPicture, hit.Position);
+                    EffectFunctions.CreateSpark(world, _sparkImage, hit.Position);
                 }
 
                 if (bulletEntity.Get<Bullet>().Damage > 0)
                 {
                     EffectFunctions.EmitChips(
                         world,
-                        _chipPicture,
+                        _chipImage,
                         hit.Position,
                         -Vector2.Normalize(bulletVelocity));
                 }

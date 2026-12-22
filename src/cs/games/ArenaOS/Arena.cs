@@ -25,7 +25,7 @@ internal static class Arena
 
     public static void Create(
         World world,
-        in Pictures pictures,
+        in Images images,
         in AnimationClips clips,
         in CharacterClips characterClips,
         float stepSeconds)
@@ -40,14 +40,14 @@ internal static class Arena
         world.AddSystem(new NpcBehavior(world), SystemPhase.OnUpdate);
         world.AddSystem(new MoveCharacters(world), SystemPhase.OnUpdate);
         world.AddSystem(new Bullets(world), SystemPhase.OnUpdate);
-        world.AddSystem(new Shooting(world, pictures.Bullet, pictures.Flash, pictures.Smoke), SystemPhase.OnUpdate);
-        world.AddSystem(new Storming(world, pictures.Bullet), SystemPhase.OnUpdate);
-        world.AddSystem(new Crowding(world, pictures.Target), SystemPhase.OnUpdate);
+        world.AddSystem(new Shooting(world, images.Bullet, images.Flash, images.Smoke), SystemPhase.OnUpdate);
+        world.AddSystem(new Storming(world, images.Bullet), SystemPhase.OnUpdate);
+        world.AddSystem(new Crowding(world, images.Target), SystemPhase.OnUpdate);
         world.AddSystem(new NpcSpawn(world), SystemPhase.OnUpdate);
         world.AddSystem(new AnimateCharacters(world), SystemPhase.OnUpdate);
         world.AddSystem(new Effects(world), SystemPhase.OnUpdate);
         Collision.AddSystems(world);
-        world.AddSystem(new BulletHits(pictures.Spark, pictures.Chip), SystemPhase.PostUpdate);
+        world.AddSystem(new BulletHits(images.Spark, images.Chip), SystemPhase.PostUpdate);
         Animation.AddSystems(
             world,
             clips,
@@ -55,13 +55,13 @@ internal static class Arena
         Particles.AddSystems(world, stepSeconds);
         Transforms.AddSystems(world);
         world.AddSystem(default(CameraFollowing), SystemPhase.OnStore);
-        AddTargets(world, pictures.Target);
+        AddTargets(world, images.Target);
 
-        var wallTiles = CreateTileMap(pictures.TileSet, ColumnCount, RowCount);
+        var wallTiles = CreateTileMap(images.TileSet, ColumnCount, RowCount);
         AddBlocks(world, wallTiles);
 
-        var backdrop = CreateTileMap(pictures.TileSet, BackdropColumnAndRowCount, BackdropColumnAndRowCount);
-        var pillars = CreateTileMap(pictures.TileSet, BackdropColumnAndRowCount, BackdropColumnAndRowCount);
+        var backdrop = CreateTileMap(images.TileSet, BackdropColumnAndRowCount, BackdropColumnAndRowCount);
+        var pillars = CreateTileMap(images.TileSet, BackdropColumnAndRowCount, BackdropColumnAndRowCount);
         for (var row = 0; row < BackdropColumnAndRowCount; row++)
         {
             for (var column = 0; column < BackdropColumnAndRowCount; column++)
@@ -129,7 +129,7 @@ internal static class Arena
         world.Set(CollisionLevel.Create(blocks, slopes, CollisionCellSize).Value);
     }
 
-    private static void AddTargets(World world, GpuTexture picture)
+    private static void AddTargets(World world, GpuTexture image)
     {
         Span<Vector2> columnsAndRows = stackalloc Vector2[TargetCount];
         columnsAndRows[0] = new Vector2(40, 2);
@@ -144,7 +144,7 @@ internal static class Arena
         {
             _ = CharacterFunctions.CreateTarget(
                 world,
-                picture,
+                image,
                 (columnsAndRows[i] * Tiles.Size) + tileToStanding,
                 (NpcBehavior.StepsPerTurn / 2) + (i * NpcBehavior.StepsPerTurn));
         }

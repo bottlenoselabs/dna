@@ -278,7 +278,7 @@ public partial struct Renderer
         instance.SourceMaximum = sprite.SourceMaximum;
         instance.Depth = DrawKey.GetGpuDepth(worldTransform.Depth);
         instance.GlowShare = glowShare;
-        instance.Picture = sprite.Picture;
+        instance.Image = sprite.Image;
     }
 
     private int WriteSprites(
@@ -303,7 +303,7 @@ public partial struct Renderer
             {
                 ref readonly var worldTransform = ref worldTransforms[row];
                 ref readonly var sprite = ref sprites[row];
-                if (worldTransform.IsHidden || sprite.Picture == 0)
+                if (worldTransform.IsHidden || sprite.Image == 0)
                 {
                     continue;
                 }

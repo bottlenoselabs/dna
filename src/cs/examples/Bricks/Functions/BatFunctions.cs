@@ -10,11 +10,11 @@ internal static class BatFunctions
 
     private const float FloorToMiddle = 16;
 
-    public static Entity Create(World world, GpuTexture picture)
+    public static Entity Create(World world, GpuTexture image)
     {
         var position = new Vector2(0, Room.Inside.Minimum.Y + FloorToMiddle);
         return world.CreateEntity()
             .Set(Transform.Create(position) with { Depth = Depths.Bat })
-            .Set(Sprite.Create(picture));
+            .Set(Sprite.Create(image));
     }
 }

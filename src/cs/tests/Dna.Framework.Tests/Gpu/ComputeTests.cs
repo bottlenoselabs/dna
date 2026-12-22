@@ -152,7 +152,7 @@ public sealed class ComputeTests : IDisposable
         };
         var texture = GpuDevice.CreateTexture(textureOptions).Value;
         var target = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
-        var shader = Shaders.Picture;
+        var shader = Shaders.Image;
         var pipelineOptions = new GpuRenderPipelineOptions
         {
             Shader = shader,
@@ -160,11 +160,11 @@ public sealed class ComputeTests : IDisposable
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = GpuFormat.Rgba8Unorm
         };
-        var drawPicture = GpuDevice.CreateRenderPipeline(pipelineOptions).Value;
+        var drawImage = GpuDevice.CreateRenderPipeline(pipelineOptions).Value;
         shader.Destroy();
         var pixelated = GpuDevice.CreateSampler(new GpuSamplerOptions { Filter = GpuFilter.Nearest }).Value;
         _heap.Get<Numbers>(0) = new Numbers { Texture = texture.GpuId };
-        _heap.Get<Picture>(SecondArgumentsOffset) = new Picture
+        _heap.Get<Image>(SecondArgumentsOffset) = new Image
         {
             Texture = texture.GpuId,
             Pixelated = pixelated.GpuId
@@ -173,7 +173,7 @@ public sealed class ComputeTests : IDisposable
         var commands = _commandPool.Begin();
         commands.Compute(paint, _heap.GpuAddressAt(0), Size, Size);
         commands.BeginRenderPass(new GpuRenderPass { ColorTarget = target });
-        commands.BindPipeline(drawPicture);
+        commands.BindPipeline(drawImage);
         commands.Draw(_heap.GpuAddressAt(SecondArgumentsOffset), 3);
         commands.EndRenderPass();
         Finish(commands);

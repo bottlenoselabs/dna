@@ -47,16 +47,16 @@ internal struct ArenaOSGame : IGame
             return 1;
         }
 
-        var pictures = Pictures.Create();
+        var images = Images.Create();
         var world = World.Create("Arena"u8);
         var clock = new GameClock(StepsPerSecond);
         Arena.Create(
             world,
-            pictures,
+            images,
             clips,
             characterClips.Value,
             clock.StepSeconds);
-        var player = CharacterFunctions.Create(world, pictures.Character, Arena.StartPosition);
+        var player = CharacterFunctions.Create(world, images.Character, Arena.StartPosition);
         world.Get<CameraTarget>().Entity = player;
         var bullets = BulletFunctions.Query(world);
         var characters = CharacterFunctions.Query(world);
@@ -72,7 +72,7 @@ internal struct ArenaOSGame : IGame
                 {
                     Destroy(
                         ref world,
-                        ref pictures,
+                        ref images,
                         ref renderer,
                         ref glowRenderer,
                         ref editor);
@@ -98,7 +98,7 @@ internal struct ArenaOSGame : IGame
                 characters);
 
             var commands = frame.Commands;
-            pictures.CopyOnce(commands);
+            images.CopyOnce(commands);
             if (frame.TryGetRenderTarget(out var renderTarget))
             {
                 gameArea = Hud.Show(
@@ -163,7 +163,7 @@ internal struct ArenaOSGame : IGame
 
         Destroy(
             ref world,
-            ref pictures,
+            ref images,
             ref renderer,
             ref glowRenderer,
             ref editor);
@@ -234,7 +234,7 @@ internal struct ArenaOSGame : IGame
 
     private static void Destroy(
         ref World world,
-        ref Pictures pictures,
+        ref Images images,
         ref Renderer renderer,
         ref GlowRenderer glowRenderer,
         ref Plugin editor)
@@ -242,7 +242,7 @@ internal struct ArenaOSGame : IGame
         GpuDevice.WaitIdle();
         Arena.Destroy(world);
         world.Destroy();
-        pictures.Destroy();
+        images.Destroy();
         glowRenderer.Destroy();
         renderer.Destroy();
         editor.Destroy();

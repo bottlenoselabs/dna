@@ -91,7 +91,7 @@ public sealed class GlowRendererTests : IDisposable
     }
 
     [Fact]
-    public void WithoutAGlowThePictureStaysAsItIs()
+    public void WithoutAGlowTheImageStaysAsItIs()
     {
         InitializeOrSkip();
         _ = CreateSquare(White);
@@ -100,7 +100,7 @@ public sealed class GlowRendererTests : IDisposable
     }
 
     [Fact]
-    public void AGlowThatEndsLeavesThePictureAsItIs()
+    public void AGlowThatEndsLeavesTheImageAsItIs()
     {
         InitializeOrSkip();
         var square = CreateSquare(White).Set(new Glow { Strength = Strength });
@@ -218,11 +218,11 @@ public sealed class GlowRendererTests : IDisposable
             Height = 1,
             Format = GpuFormat.Rgba8Unorm
         };
-        var picture = GpuDevice.CreateTexture(textureOptions).Value;
+        var image = GpuDevice.CreateTexture(textureOptions).Value;
         var commands = _commandPool.Begin();
-        commands.CopyToTexture(_pixels, 0, picture);
+        commands.CopyToTexture(_pixels, 0, image);
         Submit(commands);
-        return _world.CreateEntity().Set(Transform.Identity).Set(Sprite.Create(picture) with { Size = new Vector2(8) });
+        return _world.CreateEntity().Set(Transform.Identity).Set(Sprite.Create(image) with { Size = new Vector2(8) });
     }
 
     private uint[] Draw()

@@ -2,11 +2,11 @@
 
 Closes #
 
-<!-- A change to the Ui or to what's drawn: a picture of the problem, from `main`. -->
+<!-- A change to the Ui or to what's drawn: an image of the problem, from `main`. -->
 
 ## Solution
 
-<!-- A change to the Ui or to what's drawn: a picture of the solution, from the same recording on this branch. -->
+<!-- A change to the Ui or to what's drawn: an image of the solution, from the same recording on this branch. -->
 
 ## How I tested it
 

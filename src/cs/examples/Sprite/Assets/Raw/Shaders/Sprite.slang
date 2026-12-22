@@ -5,7 +5,7 @@ struct Sprite
     float2 position;
     float2 size;
     float2 screenSize;
-    Texture2D<float4>.Handle picture;
+    Texture2D<float4>.Handle image;
     SamplerState.Handle pixelated;
 };
 
@@ -35,7 +35,7 @@ Rasterized vertexMain(uint vertexIndex : SV_VertexID)
 [shader("fragment")]
 float4 fragmentMain(Rasterized rasterized) : SV_Target
 {
-    float4 color = sprite.picture.Sample(sprite.pixelated, rasterized.textureCoordinate);
+    float4 color = sprite.image.Sample(sprite.pixelated, rasterized.textureCoordinate);
     if (color.a < 0.5)
     {
         discard;

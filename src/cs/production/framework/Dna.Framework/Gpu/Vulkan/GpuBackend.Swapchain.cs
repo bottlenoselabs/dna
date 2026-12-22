@@ -193,7 +193,7 @@ internal static partial class GpuBackend
         _acquiredImage = NoImage;
         if (!IsSurfaceFormatSupported(ToFormat(format)))
         {
-            error = Error.Create(ErrorCode.NotSupported, "The window can't show pictures in the swapchain's format, {0}."u8, (int)format);
+            error = Error.Create(ErrorCode.NotSupported, "The window can't show images in the swapchain's format, {0}."u8, (int)format);
             return false;
         }
 
@@ -202,7 +202,7 @@ internal static partial class GpuBackend
             var semaphore = CreateBinarySemaphore();
             if (semaphore == 0)
             {
-                error = new Error(ErrorCode.NativeFunctionFailed, "Vulkan couldn't create the semaphores for the window's pictures."u8);
+                error = new Error(ErrorCode.NativeFunctionFailed, "Vulkan couldn't create the semaphores for the window's images."u8);
                 return false;
             }
 
@@ -397,7 +397,7 @@ internal static partial class GpuBackend
         if (!CreateSwapchainImages())
         {
             _isSwapchainOutOfDate = true;
-            Log.Write(LogLevel.Error, "Vulkan couldn't prepare the pictures of the window's swapchain."u8);
+            Log.Write(LogLevel.Error, "Vulkan couldn't prepare the images of the window's swapchain."u8);
             return false;
         }
 

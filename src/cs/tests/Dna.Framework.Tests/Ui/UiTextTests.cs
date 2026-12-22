@@ -14,7 +14,7 @@ public sealed class UiTextTests : IDisposable
     private const int Advance = 7;
     private const int LineHeight = 16;
     private const int Baseline = 10;
-    private const int CharactersPerPicture = 6;
+    private const int CharactersPerImage = 6;
     private const uint Red = 0xFF0000FF;
     private const uint Black = 0xFF000000;
     private const uint Inked = 240;
@@ -78,7 +78,7 @@ public sealed class UiTextTests : IDisposable
         var codePoints = UiTestFont.GetCodePoints(UiTextStyle.Value);
         Assert.Equal(391, codePoints.Length);
 
-        foreach (var characters in codePoints.Chunk(CharactersPerPicture))
+        foreach (var characters in codePoints.Chunk(CharactersPerImage))
         {
             var text = Encoding.UTF8.GetBytes(string.Concat(characters.Select(char.ConvertFromUtf32)));
             var expected = font.Draw(

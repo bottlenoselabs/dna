@@ -193,7 +193,7 @@ public sealed class TextureTests : IDisposable
         _completion = GpuDevice.CreateTimeline().Value;
         _commandPool = GpuDevice.CreateCommandPool().Value;
         _target = GpuDevice.CreateRenderTexture(Size, Size, format).Value;
-        var shader = Shaders.Picture;
+        var shader = Shaders.Image;
         var pipelineOptions = new GpuRenderPipelineOptions
         {
             Shader = shader,
@@ -225,13 +225,13 @@ public sealed class TextureTests : IDisposable
     private void Draw(
         GpuCommands commands,
         GpuTexture target,
-        GpuTexture picture,
+        GpuTexture image,
         float mipmap,
         long argumentsOffset)
     {
-        _heap.Get<Picture>(argumentsOffset) = new Picture
+        _heap.Get<Image>(argumentsOffset) = new Image
         {
-            Texture = picture.GpuId,
+            Texture = image.GpuId,
             Pixelated = _pixelated.GpuId,
             Mipmap = mipmap
         };

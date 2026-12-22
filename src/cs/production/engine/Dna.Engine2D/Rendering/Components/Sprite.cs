@@ -6,34 +6,34 @@ namespace bottlenoselabs.Dna.Engine2D;
 [PublicAPI]
 public struct Sprite
 {
-    public ulong Picture;
+    public ulong Image;
     public Vector2 Size;
     public Vector2 SourceMinimum;
     public Vector2 SourceMaximum;
     public GpuBlend Blend;
 
-    public static Sprite Create(GpuTexture picture)
+    public static Sprite Create(GpuTexture image)
     {
         return new Sprite
         {
-            Picture = picture.GpuId,
-            Size = new Vector2(picture.Width, picture.Height),
+            Image = image.GpuId,
+            Size = new Vector2(image.Width, image.Height),
             SourceMaximum = Vector2.One
         };
     }
 
     public static Sprite Create(
-        GpuTexture picture,
+        GpuTexture image,
         Vector2 sourcePosition,
         Vector2 sourceSize)
     {
-        var pictureSize = new Vector2(picture.Width, picture.Height);
+        var imageSize = new Vector2(image.Width, image.Height);
         return new Sprite
         {
-            Picture = picture.GpuId,
+            Image = image.GpuId,
             Size = sourceSize,
-            SourceMinimum = sourcePosition / pictureSize,
-            SourceMaximum = (sourcePosition + sourceSize) / pictureSize
+            SourceMinimum = sourcePosition / imageSize,
+            SourceMaximum = (sourcePosition + sourceSize) / imageSize
         };
     }
 }

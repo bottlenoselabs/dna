@@ -6,7 +6,9 @@ using System.Runtime.InteropServices;
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 [StructLayout(LayoutKind.Sequential)]
-internal struct DepthPicture
+internal struct Image
 {
-    public ulong Depth;
+    public ulong Texture;
+    public ulong Pixelated;
+    public float Mipmap;
 }

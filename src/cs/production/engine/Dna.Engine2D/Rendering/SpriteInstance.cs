@@ -15,5 +15,5 @@ internal struct SpriteInstance
     public Vector2 SourceMaximum;
     public float Depth;
     public float GlowShare;
-    public ulong Picture;
+    public ulong Image;
 }

@@ -7,8 +7,8 @@ namespace bottlenoselabs.Dna.Engine2D;
 [StructLayout(LayoutKind.Sequential)]
 internal struct GlowArguments
 {
-    public ulong Picture;
-    public ulong BlurredPicture;
+    public ulong Image;
+    public ulong BlurredImage;
     public ulong Sampler;
     public Vector2 Step;
     public float Strength;

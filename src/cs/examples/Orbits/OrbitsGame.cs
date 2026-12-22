@@ -31,12 +31,12 @@ internal struct OrbitsGame : IGame
         }
 
         var renderer = rendererResult.Value;
-        var pictures = Pictures.Create();
+        var images = Images.Create();
         var world = World.Create("Orbits"u8);
         world.Set(default(StepTime));
         world.AddSystem(new Orbiting(world), SystemPhase.OnUpdate);
         Transforms.AddSystems(world);
-        SolarSystem.Create(world, pictures);
+        SolarSystem.Create(world, images);
         var clock = new GameClock(StepsPerSecond);
 
         while (Game.BeginFrame(out var frame))
@@ -52,7 +52,7 @@ internal struct OrbitsGame : IGame
                 {
                     Destroy(
                         ref world,
-                        ref pictures,
+                        ref images,
                         ref renderer,
                         ref editor);
                     return 0;
@@ -67,7 +67,7 @@ internal struct OrbitsGame : IGame
             }
 
             var commands = frame.Commands;
-            pictures.CopyOnce(commands);
+            images.CopyOnce(commands);
             if (frame.TryGetRenderTarget(out var renderTarget))
             {
                 var gameArea = ShowEditor(
@@ -96,7 +96,7 @@ internal struct OrbitsGame : IGame
 
         Destroy(
             ref world,
-            ref pictures,
+            ref images,
             ref renderer,
             ref editor);
         return 0;
@@ -119,13 +119,13 @@ internal struct OrbitsGame : IGame
 
     private static void Destroy(
         ref World world,
-        ref Pictures pictures,
+        ref Images images,
         ref Renderer renderer,
         ref Plugin editor)
     {
         GpuDevice.WaitIdle();
         world.Destroy();
-        pictures.Destroy();
+        images.Destroy();
         renderer.Destroy();
         editor.Destroy();
     }

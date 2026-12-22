@@ -55,14 +55,14 @@ public sealed class GameCommandLineTests
     }
 
     [Fact]
-    public void TheCommandLineChoosesAFolderForPictures()
+    public void TheCommandLineChoosesAFolderForImages()
     {
-        var result = GameCommandLine.Read(ToArguments("--picture-folder", "out/pictures", "--picture-interval=60"), out var commandLine);
+        var result = GameCommandLine.Read(ToArguments("--image-folder", "out/images", "--image-interval=60"), out var commandLine);
 
         Assert.False(result.IsError);
-        Assert.Equal("out/pictures", Encoding.UTF8.GetString(commandLine.PictureFolder));
-        Assert.True(commandLine.HasPictureInterval);
-        Assert.Equal(60, commandLine.PictureInterval);
+        Assert.Equal("out/images", Encoding.UTF8.GetString(commandLine.ImageFolder));
+        Assert.True(commandLine.HasImageInterval);
+        Assert.Equal(60, commandLine.ImageInterval);
     }
 
     [Theory]
@@ -98,11 +98,11 @@ public sealed class GameCommandLineTests
     [InlineData("--record-input")]
     [InlineData("--record-input=")]
     [InlineData("--replay-input", "")]
-    [InlineData("--picture-folder")]
-    [InlineData("--picture-folder=")]
-    [InlineData("--picture-interval", "0")]
-    [InlineData("--picture-interval", "-60")]
-    [InlineData("--picture-interval", "often")]
+    [InlineData("--image-folder")]
+    [InlineData("--image-folder=")]
+    [InlineData("--image-interval", "0")]
+    [InlineData("--image-interval", "-60")]
+    [InlineData("--image-interval", "often")]
     public void AValueThatIsntANumberIsAnError(params string[] arguments)
     {
         var result = GameCommandLine.Read(ToArguments(arguments), out _);

@@ -11,7 +11,7 @@ public sealed class PngTests
     [InlineData(1, 1, true)]
     [InlineData(200, 150, true)]
     [InlineData(1280, 720, false)]
-    public void APictureIsAPngOfItsColors(
+    public void AnImageIsAPngOfItsColors(
         int width,
         int height,
         bool isBgra)
@@ -27,14 +27,14 @@ public sealed class PngTests
         var length = Png.Write(pixels, width, height, isBgra, png);
 
         Assert.Equal(png.Length, length);
-        var picture = PngPicture.Read(png);
-        Assert.Equal(width, picture.Width);
-        Assert.Equal(height, picture.Height);
+        var image = PngImage.Read(png);
+        Assert.Equal(width, image.Width);
+        Assert.Equal(height, image.Height);
         for (var i = 0; i < width * height; i++)
         {
             var red = isBgra ? pixels[(i * 4) + 2] : pixels[i * 4];
             var blue = isBgra ? pixels[i * 4] : pixels[(i * 4) + 2];
-            Assert.Equal([red, pixels[(i * 4) + 1], blue], picture.Pixels[(i * 3)..((i * 3) + 3)]);
+            Assert.Equal([red, pixels[(i * 4) + 1], blue], image.Pixels[(i * 3)..((i * 3) + 3)]);
         }
     }
 }

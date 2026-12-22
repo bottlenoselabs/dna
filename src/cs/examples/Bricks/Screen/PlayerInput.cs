@@ -34,14 +34,14 @@ internal struct PlayerInput
         }
     }
 
-    public readonly Controls GetControls(Camera camera, Vector2 pictureSize)
+    public readonly Controls GetControls(Camera camera, Vector2 imageSize)
     {
         var right = _isRightHeld ? 1 : 0;
         var left = _isLeftHeld ? 1 : 0;
         return new Controls
         {
             MoveDirection = right - left,
-            MouseX = camera.GetWorldPosition(_mousePosition, pictureSize).X,
+            MouseX = camera.GetWorldPosition(_mousePosition, imageSize).X,
             IsFollowingMouse = _isFollowingMouse,
             IsLaunching = _isLaunching
         };

@@ -17,13 +17,13 @@ internal static class BrickFunctions
         return world.Query<Transform>().With<Brick>();
     }
 
-    public static void CreateWall(World world, GpuTexture picture)
+    public static void CreateWall(World world, GpuTexture image)
     {
         var size = new Vector2(Width, Height);
         var topLeft = new Vector2(ColumnCount * Width / -2f, Room.Inside.Maximum.Y - CeilingToWall);
         for (var row = 0; row < RowCount; row++)
         {
-            var sprite = Sprite.Create(picture, new Vector2(row * Width, 0), size);
+            var sprite = Sprite.Create(image, new Vector2(row * Width, 0), size);
             for (var column = 0; column < ColumnCount; column++)
             {
                 var topLeftToMiddle = new Vector2(column + 0.5f, -row - 0.5f) * size;
