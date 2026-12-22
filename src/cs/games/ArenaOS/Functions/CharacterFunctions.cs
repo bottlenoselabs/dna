@@ -115,6 +115,30 @@ internal static class CharacterFunctions
         }
     }
 
+    public static void MovePlayerToStart(World world, Vector2 start)
+    {
+        foreach (var table in Query(world).With<Player>())
+        {
+            var characters = table.GetSpan<Character>();
+            var transforms = table.GetSpan<Transform>();
+            var velocities = table.GetSpan<Velocity>();
+            for (var row = 0; row < characters.Length; row++)
+            {
+                ref var character = ref characters[row];
+                if (character.StartPosition == start)
+                {
+                    continue;
+                }
+
+                character.StartPosition = start;
+                character.Across = Vector2.UnitX;
+                character.GroundNormal = Vector2.Zero;
+                transforms[row].Matrix = GetMatrix(start, character);
+                velocities[row].UnitsPerSecond = Vector2.Zero;
+            }
+        }
+    }
+
     public static Matrix3x2 GetMatrix(Vector2 position, in Character character)
     {
         var facing = character.AimDirection.X < 0 ? -1 : 1;

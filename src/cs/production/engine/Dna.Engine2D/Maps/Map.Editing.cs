@@ -66,14 +66,80 @@ public partial struct Map
         return _cells.Bytes.SequenceEqual(other._cells.Bytes) && _shapes.Bytes.SequenceEqual(other._shapes.Bytes);
     }
 
-    private readonly ReadOnlySpan<byte> GetName(int number)
+    internal readonly bool HasSameEntities(in Map other)
     {
-        ReadOnlySpan<byte> names = _names.Bytes;
-        for (var i = 0; i < number; i++)
+        if (Entities.Length != other.Entities.Length)
         {
-            names = names[(sizeof(int) + BinaryPrimitives.ReadInt32LittleEndian(names))..];
+            return false;
         }
 
+        for (var i = 0; i < Entities.Length; i++)
+        {
+            ref readonly var entity = ref Entities[i];
+            ref readonly var otherEntity = ref other.Entities[i];
+            if (entity.Position != otherEntity.Position || !GetKindName(entity.Kind).SequenceEqual(other.GetKindName(otherEntity.Kind)))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    internal readonly void SetEntity(int index, in MapEntity entity)
+    {
+        _entities[index] = entity;
+    }
+
+    internal readonly void InsertEntity(int index, in MapEntity entity)
+    {
+        _ = _entities.Insert(index, entity);
+    }
+
+    internal readonly void RemoveEntity(int index)
+    {
+        _entities.RemoveAt(index);
+    }
+
+    internal int AddKind(ReadOnlySpan<byte> name)
+    {
+        for (var kind = 0; kind < _kindCount; kind++)
+        {
+            if (GetKindName(kind).SequenceEqual(name))
+            {
+                return kind;
+            }
+        }
+
+        ReadOnlySpan<byte> names = _names.Bytes;
+        var tileNamesStart = GetNameStart(_kindCount);
+        var addedBytes = sizeof(int) + name.Length;
+        var addedBlock = Memory.Allocator.Allocate<byte>(names.Length + addedBytes);
+        var added = addedBlock.Bytes;
+        names[..tileNamesStart].CopyTo(added);
+        BinaryPrimitives.WriteInt32LittleEndian(added[tileNamesStart..], name.Length);
+        name.CopyTo(added[(tileNamesStart + sizeof(int))..]);
+        names[tileNamesStart..].CopyTo(added[(tileNamesStart + addedBytes)..]);
+        Memory.Allocator.Free(_names);
+        _names = addedBlock;
+        return _kindCount++;
+    }
+
+    private readonly ReadOnlySpan<byte> GetName(int number)
+    {
+        ReadOnlySpan<byte> names = _names.Bytes[GetNameStart(number)..];
         return names.Slice(sizeof(int), BinaryPrimitives.ReadInt32LittleEndian(names));
+    }
+
+    private readonly int GetNameStart(int number)
+    {
+        ReadOnlySpan<byte> names = _names.Bytes;
+        var start = 0;
+        for (var i = 0; i < number; i++)
+        {
+            start += sizeof(int) + BinaryPrimitives.ReadInt32LittleEndian(names[start..]);
+        }
+
+        return start;
     }
 }

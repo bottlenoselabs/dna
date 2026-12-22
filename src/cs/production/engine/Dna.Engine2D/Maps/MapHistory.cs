@@ -39,14 +39,7 @@ internal struct MapHistory
         int row,
         int tile)
     {
-        if (!_isStrokeOpen)
-        {
-            RemoveUndone();
-            _ = _strokeStarts.Add(_changes.Count);
-            _strokeCount++;
-            _isStrokeOpen = true;
-        }
-
+        OpenStroke();
         var change = new MapChange
         {
             Column = column,
@@ -58,6 +51,43 @@ internal struct MapHistory
         map.SetTile(column, row, tile);
     }
 
+    public void AddEntity(in Map map, in MapEntity entity)
+    {
+        var change = new MapChange
+        {
+            EntityChange = MapEntityChange.Add,
+            EntityIndex = map.Entities.Length,
+            EntityAfter = entity
+        };
+        AddEntityChange(map, change);
+    }
+
+    public void MoveEntity(
+        in Map map,
+        int index,
+        in MapEntity entity)
+    {
+        var change = new MapChange
+        {
+            EntityChange = MapEntityChange.Move,
+            EntityIndex = index,
+            EntityBefore = map.Entities[index],
+            EntityAfter = entity
+        };
+        AddEntityChange(map, change);
+    }
+
+    public void RemoveEntity(in Map map, int index)
+    {
+        var change = new MapChange
+        {
+            EntityChange = MapEntityChange.Remove,
+            EntityIndex = index,
+            EntityBefore = map.Entities[index]
+        };
+        AddEntityChange(map, change);
+    }
+
     public void Undo(in Map map)
     {
         EndStroke();
@@ -65,7 +95,7 @@ internal struct MapHistory
         var changes = GetChanges(_strokeCount);
         for (var i = changes.Length - 1; i >= 0; i--)
         {
-            map.SetTile(changes[i].Column, changes[i].Row, changes[i].TileBefore);
+            UndoChange(map, changes[i]);
         }
     }
 
@@ -74,7 +104,7 @@ internal struct MapHistory
         EndStroke();
         foreach (ref readonly var change in GetChanges(_strokeCount))
         {
-            map.SetTile(change.Column, change.Row, change.TileAfter);
+            RedoChange(map, change);
         }
 
         _strokeCount++;
@@ -100,6 +130,64 @@ internal struct MapHistory
         _changes.Destroy();
         _strokeStarts.Destroy();
         this = default;
+    }
+
+    private static void UndoChange(in Map map, in MapChange change)
+    {
+        switch (change.EntityChange)
+        {
+            case MapEntityChange.None:
+                map.SetTile(change.Column, change.Row, change.TileBefore);
+                break;
+            case MapEntityChange.Add:
+                map.RemoveEntity(change.EntityIndex);
+                break;
+            case MapEntityChange.Move:
+                map.SetEntity(change.EntityIndex, change.EntityBefore);
+                break;
+            case MapEntityChange.Remove:
+                map.InsertEntity(change.EntityIndex, change.EntityBefore);
+                break;
+        }
+    }
+
+    private static void RedoChange(in Map map, in MapChange change)
+    {
+        switch (change.EntityChange)
+        {
+            case MapEntityChange.None:
+                map.SetTile(change.Column, change.Row, change.TileAfter);
+                break;
+            case MapEntityChange.Add:
+                map.InsertEntity(change.EntityIndex, change.EntityAfter);
+                break;
+            case MapEntityChange.Move:
+                map.SetEntity(change.EntityIndex, change.EntityAfter);
+                break;
+            case MapEntityChange.Remove:
+                map.RemoveEntity(change.EntityIndex);
+                break;
+        }
+    }
+
+    private void OpenStroke()
+    {
+        if (_isStrokeOpen)
+        {
+            return;
+        }
+
+        RemoveUndone();
+        _ = _strokeStarts.Add(_changes.Count);
+        _strokeCount++;
+        _isStrokeOpen = true;
+    }
+
+    private void AddEntityChange(in Map map, in MapChange change)
+    {
+        OpenStroke();
+        _ = _changes.Add(change);
+        RedoChange(map, change);
     }
 
     private readonly ReadOnlySpan<MapChange> GetChanges(int stroke)

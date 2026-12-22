@@ -7,5 +7,6 @@ internal enum MapTool
 {
     Tile,
     SteepSlope,
-    GentleSlope
+    GentleSlope,
+    Entity
 }

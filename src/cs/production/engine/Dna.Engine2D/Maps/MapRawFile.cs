@@ -27,12 +27,23 @@ internal static class MapRawFile
             return read.Error;
         }
 
+        var withRows = StringDynamic.Create(Memory.Allocator, TextCapacity);
         var text = StringDynamic.Create(Memory.Allocator, TextCapacity);
-        var result = Write(
+        var result = WriteRows(
             block.Bytes,
             path,
             map,
-            text);
+            withRows);
+        if (!result.IsError)
+        {
+            result = WriteEntities(
+                withRows.AsUtf8(),
+                path,
+                map,
+                text);
+        }
+
+        withRows.Destroy();
         Memory.Allocator.Free(block);
         if (!result.IsError)
         {
@@ -45,7 +56,7 @@ internal static class MapRawFile
         return result.IsError ? result.Error : Result.Success;
     }
 
-    private static Result Write(
+    private static Result WriteRows(
         ReadOnlySpan<byte> raw,
         ReadOnlySpan<byte> path,
         in Map map,
@@ -73,6 +84,66 @@ internal static class MapRawFile
 
         isWhole &= text.Append(newLine) && text.Append("  ]"u8) && text.Append(raw[end..]);
         return isWhole ? Result.Success : CreateMemoryError();
+    }
+
+    private static Result WriteEntities(
+        ReadOnlySpan<byte> raw,
+        ReadOnlySpan<byte> path,
+        in Map map,
+        StringDynamic text)
+    {
+        var isFound = RawJson.TryFindProperty(
+            raw,
+            "\"entities\""u8,
+            (byte)'[',
+            out var start,
+            out var end);
+        if (!isFound)
+        {
+            return Error.Create(ErrorCode.FileDamaged, "The raw map '{0}' has entities that aren't a list, so it wasn't saved."u8, path);
+        }
+
+        var isMissing = start == end;
+        if (isMissing && map.Entities.IsEmpty)
+        {
+            return text.Append(raw) ? Result.Success : CreateMemoryError();
+        }
+
+        var newLine = raw.IndexOf("\r\n"u8) >= 0 ? "\r\n"u8 : "\n"u8;
+        var isWhole = text.Append(raw[..start]);
+        if (isMissing)
+        {
+            isWhole &= text.Append(","u8) && text.Append(newLine) && text.Append("  \"entities\": "u8);
+        }
+
+        isWhole &= text.Append("["u8);
+        for (var i = 0; i < map.Entities.Length; i++)
+        {
+            isWhole &= text.Append(i > 0 ? ","u8 : default) && text.Append(newLine);
+            isWhole &= WriteEntity(map, map.Entities[i], text);
+        }
+
+        if (!map.Entities.IsEmpty)
+        {
+            isWhole &= text.Append(newLine) && text.Append("  "u8);
+        }
+
+        isWhole &= text.Append("]"u8) && text.Append(raw[end..]);
+        return isWhole ? Result.Success : CreateMemoryError();
+    }
+
+    private static bool WriteEntity(
+        in Map map,
+        in MapEntity entity,
+        StringDynamic text)
+    {
+        return text.Append("    { \"kind\": "u8)
+            && RawJson.WriteText(map.GetKindName(entity.Kind), text)
+            && text.Append(", \"x\": "u8)
+            && text.Append(entity.Position.X)
+            && text.Append(", \"y\": "u8)
+            && text.Append(entity.Position.Y)
+            && text.Append(" }"u8);
     }
 
     private static bool WriteRow(

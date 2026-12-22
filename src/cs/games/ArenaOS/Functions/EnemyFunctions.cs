@@ -17,6 +17,9 @@ internal static class EnemyFunctions
     private const float AimRadiansPerStep = 0.12f;
     private const int StepsPerJump = 150;
     private const float SpawnedStopDistance = 150;
+    private const float NearestStopDistance = 110;
+    private const float UnitsBetweenStopDistances = 30;
+    private const int StopDistanceCount = 4;
 
     public static Entity Create(
         World world,
@@ -50,7 +53,57 @@ internal static class EnemyFunctions
             GunFunctions.CreateRifle()).Set(enemy);
     }
 
-    public static void Spawn(
+    public static void MatchMap(World world, GpuTexture image)
+    {
+        ref readonly var map = ref world.Get<Map>();
+        var unmatched = ArrayDynamic.Create<Entity>(Memory.Allocator);
+        foreach (var table in world.Query<Character>().With<InMap>())
+        {
+            foreach (var entity in table.GetEntities())
+            {
+                _ = unmatched.Add(entity);
+            }
+        }
+
+        var enemyCount = 0;
+        var chaserCount = 0;
+        foreach (ref readonly var mapEntity in map.Entities)
+        {
+            var kind = map.GetKindName(mapEntity.Kind);
+            if (kind.SequenceEqual(MapFunctions.Player))
+            {
+                continue;
+            }
+
+            var isChaser = kind.SequenceEqual(MapFunctions.Chaser);
+            var position = MapFunctions.GetPosition(map, mapEntity);
+            if (!TryTakeMatch(unmatched, position, isChaser))
+            {
+                var enemy = Create(
+                    world,
+                    image,
+                    position,
+                    (StepsPerTurn / 2) + (enemyCount * StepsPerTurn)).Add<InMap>();
+                if (isChaser)
+                {
+                    var stopDistance = NearestStopDistance + (chaserCount % StopDistanceCount * UnitsBetweenStopDistances);
+                    _ = enemy.Set(CreateChase(stopDistance));
+                }
+            }
+
+            enemyCount++;
+            chaserCount += isChaser ? 1 : 0;
+        }
+
+        foreach (var entity in unmatched)
+        {
+            entity.Destroy();
+        }
+
+        unmatched.Destroy();
+    }
+
+    public static int Spawn(
         World world,
         GpuTexture image,
         int count)
@@ -78,9 +131,11 @@ internal static class EnemyFunctions
 
             if (spawnedCount == countBefore)
             {
-                return;
+                break;
             }
         }
+
+        return spawnedCount;
     }
 
     public static Chase CreateChase(float stopDistance)
@@ -90,5 +145,22 @@ internal static class EnemyFunctions
             StopDistance = stopDistance,
             StepsUntilGivingUp = StepsUntilGivingUp
         };
+    }
+
+    private static bool TryTakeMatch(
+        ArrayDynamic<Entity> enemies,
+        Vector2 startPosition,
+        bool isChaser)
+    {
+        for (var i = 0; i < enemies.Count; i++)
+        {
+            if (enemies[i].Get<Character>().StartPosition == startPosition && enemies[i].Has<Chase>() == isChaser)
+            {
+                enemies.RemoveAtSwapBack(i);
+                return true;
+            }
+        }
+
+        return false;
     }
 }

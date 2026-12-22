@@ -6,11 +6,18 @@ namespace bottlenoselabs.Dna.Engine2D;
 internal struct MapEditing
 {
     public MapHistory History;
+    public ArrayDynamic<MapKind> Kinds;
     public Vector2 BottomLeft;
     public float TileSize;
     public int CookedCount;
     public MapTool Tool;
     public int Tile;
+    public int Kind;
+    public int HeldKind;
+    public int HeldIndex;
+    public Vector2 HeldPlace;
+    public Vector2 PressPlace;
+    public bool IsHeldNew;
     public MapStroke Stroke;
     public Vector2 PressPosition;
     public Vector2 MousePosition;

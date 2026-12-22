@@ -11,6 +11,12 @@ public static class Transforms
         AddSystems(world, SystemPhase.PreStore);
     }
 
+    internal static void Update(World world)
+    {
+        new WorldTransformAdding(world).Run(world);
+        new WorldTransformUpdating(world).Run(world);
+    }
+
     internal static void AddSystems(World world, SystemPhase phase)
     {
         if (!world.Has<WorldTransformRun>())
