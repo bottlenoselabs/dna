@@ -79,6 +79,11 @@ internal readonly struct BulletHits : ISystem
             return false;
         }
 
+        if (bullet.IsFromEnemy && entity.Has<Enemy>())
+        {
+            return false;
+        }
+
         if (bullet.Damage == 0)
         {
             return true;

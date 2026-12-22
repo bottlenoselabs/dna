@@ -9,7 +9,9 @@ internal struct Character
     public Vector2 AimDirection;
     public Vector2 StartPosition;
     public float PushUnitsPerSecond;
-    public int StepsUntilNextShot;
+    public float RunUnitsPerSecond;
+    public float JumpUnitsPerSecond;
+    public int FullHealth;
     public int Health;
     public int StepsUntilBack;
     public Vector2 Across;

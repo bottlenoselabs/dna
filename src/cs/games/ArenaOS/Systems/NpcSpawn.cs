@@ -29,12 +29,17 @@ internal readonly struct NpcSpawn : ISystem
                     continue;
                 }
 
-                character.Health = CharacterFunctions.FullHealth;
+                character.Health = character.FullHealth;
                 character.PushUnitsPerSecond = 0;
                 character.Across = Vector2.UnitX;
                 character.GroundNormal = Vector2.Zero;
                 transforms[row].Matrix = CharacterFunctions.GetMatrix(character.StartPosition, character);
                 velocities[row].UnitsPerSecond = Vector2.Zero;
+                if (entities[row].Has<Enemy>())
+                {
+                    entities[row].Get<Enemy>().StepsInSight = 0;
+                }
+
                 _ = entities[row].Remove<Hidden>();
             }
         }

@@ -7,4 +7,5 @@ internal struct Bullet
 {
     public Entity Shooter;
     public int Damage;
+    public bool IsFromEnemy;
 }

@@ -7,8 +7,12 @@ internal static class CharacterFunctions
 {
     public const int Width = 28;
     public const int Height = 48;
-    public const int FullHealth = 5;
     public const int CountInACrowd = 64;
+
+    public const float JumpUnitsPerSecond = 780;
+    public const int FullHealth = 5;
+
+    private const float RunUnitsPerSecond = 340;
 
     public static readonly Vector2 HalfSize = new Vector2(Width, Height) / 2;
 
@@ -17,20 +21,41 @@ internal static class CharacterFunctions
         return world.Query<Character, Transform, Velocity>();
     }
 
-    public static Entity Create(
+    public static Entity CreatePlayer(
         World world,
         GpuTexture image,
         Vector2 position)
     {
+        var character = new Character
+        {
+            RunUnitsPerSecond = RunUnitsPerSecond,
+            JumpUnitsPerSecond = JumpUnitsPerSecond,
+            FullHealth = FullHealth
+        };
+        return Create(
+            world,
+            image,
+            position,
+            character,
+            GunFunctions.CreateRifle()).Add<Player>();
+    }
+
+    public static Entity Create(
+        World world,
+        GpuTexture image,
+        Vector2 position,
+        in Character values,
+        in Gun gun)
+    {
         var transform = Transform.Create(position) with { Depth = Depths.Characters };
         var entity = world.CreateEntity();
-        var character = new Character
+        var character = values with
         {
             GunArm = Parts.Create(world, entity, image),
             AimDirection = Vector2.UnitX,
             Across = Vector2.UnitX,
             StartPosition = position,
-            Health = FullHealth
+            Health = values.FullHealth
         };
         var box = new CollisionBox { Box = Aabb.Create(Vector2.Zero, HalfSize) };
         var playing = AnimationPlaying.Create(world.Get<CharacterClips>().Idle);
@@ -38,6 +63,7 @@ internal static class CharacterFunctions
             .Set(transform)
             .Set(playing)
             .Set(character)
+            .Set(gun)
             .Set(box)
             .Set(default(Controls))
             .Set(default(Velocity));
@@ -54,15 +80,5 @@ internal static class CharacterFunctions
             across.X,
             position.X,
             position.Y);
-    }
-
-    public static Entity CreateTarget(
-        World world,
-        GpuTexture image,
-        Vector2 position,
-        int patrolStepCount)
-    {
-        var patrol = new Patrol { StepCount = patrolStepCount };
-        return Create(world, image, position).Set(patrol);
     }
 }

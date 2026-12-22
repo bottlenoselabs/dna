@@ -7,8 +7,6 @@ internal readonly struct MoveCharacters : ISystem
 {
     public static float BudgetShare => 0.012f;
 
-    public const float RunUnitsPerSecond = 340;
-    private const float JumpUnitsPerSecond = 780;
     private const float GravityUnitsPerSecondSquared = 2200;
     private const int MostHitsInAStep = 3;
     private const float PushKeptEachStep = 0.8f;
@@ -41,7 +39,7 @@ internal readonly struct MoveCharacters : ISystem
             {
                 ref var character = ref characters[row];
                 ref var velocity = ref velocities[row].UnitsPerSecond;
-                velocity.X = (controls[row].RunDirection * RunUnitsPerSecond) + character.PushUnitsPerSecond;
+                velocity.X = (controls[row].RunDirection * character.RunUnitsPerSecond) + character.PushUnitsPerSecond;
                 character.PushUnitsPerSecond *= PushKeptEachStep;
                 if (MathF.Abs(character.PushUnitsPerSecond) < SlowestPushUnitsPerSecond)
                 {
@@ -50,7 +48,7 @@ internal readonly struct MoveCharacters : ISystem
 
                 if (character.IsOnGround && controls[row].IsJumping)
                 {
-                    velocity.Y = JumpUnitsPerSecond;
+                    velocity.Y = character.JumpUnitsPerSecond;
                     character.GroundNormal = Vector2.Zero;
                 }
 
@@ -166,7 +164,7 @@ internal readonly struct MoveCharacters : ISystem
         Vector2 groundNormal)
     {
         var target = groundNormal == Vector2.Zero ? Vector2.UnitX : new Vector2(groundNormal.Y, -groundNormal.X);
-        var turned = TurnToward(across, target);
+        var turned = Directions.TurnToward(across, target, _turnEachStep);
         if (turned == across)
         {
             return;
@@ -189,20 +187,6 @@ internal readonly struct MoveCharacters : ISystem
                 return;
             }
         }
-    }
-
-    private Vector2 TurnToward(Vector2 across, Vector2 target)
-    {
-        var cos = Vector2.Dot(across, target);
-        var sin = (across.X * target.Y) - (across.Y * target.X);
-        if (cos >= _turnEachStep.X)
-        {
-            return target;
-        }
-
-        var step = sin < 0 ? new Vector2(_turnEachStep.X, -_turnEachStep.Y) : _turnEachStep;
-        var turned = new Vector2((across.X * step.X) - (across.Y * step.Y), (across.X * step.Y) + (across.Y * step.X));
-        return Vector2.Normalize(turned);
     }
 
     private static Vector2 GetFromCenter(Vector2 across, Vector2 alongAcrossAndUp)

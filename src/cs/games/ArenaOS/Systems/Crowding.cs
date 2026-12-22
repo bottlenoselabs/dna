@@ -48,7 +48,7 @@ internal struct Crowding : ISystem
             var row = _madeCount / ColumnCount % RowCount;
             var columnsFromMiddle = column - (ColumnCount / 2);
             var position = new Vector2(columnsFromMiddle * UnitsBetweenColumns, LowestRow + (row * UnitsBetweenRows));
-            var character = CharacterFunctions.CreateTarget(
+            var character = EnemyFunctions.Create(
                 world,
                 _image,
                 position,

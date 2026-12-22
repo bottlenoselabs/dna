@@ -7,6 +7,7 @@ internal readonly struct AnimateCharacters : ISystem
 {
     public static float BudgetShare => 0.006f;
 
+    private const float RunClipUnitsPerSecond = 340;
     private const float StillUnitsPerSecond = 10;
     private const float BlendSeconds = 0.1f;
 
@@ -70,7 +71,7 @@ internal readonly struct AnimateCharacters : ISystem
         if (clip == clips.Run)
         {
             var facing = character.AimDirection.X < 0 ? -1 : 1;
-            playing.Speed = velocity.X * facing / MoveCharacters.RunUnitsPerSecond;
+            playing.Speed = velocity.X * facing / RunClipUnitsPerSecond;
         }
     }
 

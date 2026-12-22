@@ -7,7 +7,7 @@ internal struct Images
 {
     public GpuTexture Player { get; private set; }
 
-    public GpuTexture Target { get; private set; }
+    public GpuTexture Enemy { get; private set; }
 
     public GpuTexture TileSet { get; private set; }
 
@@ -25,7 +25,7 @@ internal struct Images
     {
         var isRead = true;
         isRead &= TryRead("Characters/Player.texture"u8, out var player);
-        isRead &= TryRead("Characters/Target.texture"u8, out var target);
+        isRead &= TryRead("Characters/Enemy.texture"u8, out var enemy);
         isRead &= TryRead("TileSet.texture"u8, out var tileSet);
         isRead &= TryRead("Effects/Bullet.texture"u8, out var bullet);
         isRead &= TryRead("Effects/Flash.texture"u8, out var flash);
@@ -35,7 +35,7 @@ internal struct Images
         images = new Images
         {
             Player = player,
-            Target = target,
+            Enemy = enemy,
             TileSet = tileSet,
             Bullet = bullet,
             Flash = flash,
@@ -54,7 +54,7 @@ internal struct Images
     public void Destroy()
     {
         Player.Destroy();
-        Target.Destroy();
+        Enemy.Destroy();
         TileSet.Destroy();
         Bullet.Destroy();
         Flash.Destroy();
