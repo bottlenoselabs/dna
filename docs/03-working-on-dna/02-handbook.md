@@ -70,7 +70,7 @@ How people and AI tools work on DNA.
 
 - **DESIGN-22. A browser is for prototypes.** A full game is a native executable, because a browser gives a game one thread and less of the GPU. So WebGPU only imitates what [Graphics & Compute](../02-making-a-game/08-gpu.md) does on desktops, in files of its own, and nothing changes on desktops for its sake. Plugins, such as the in-game editor, are only on desktops: Windows, macOS and Linux.
 
-- **DESIGN-23. A component is for the entities that need it.** Data that only some of them have goes in a component of its own, such as `Parallax` on a layer, not in a field that's zero on the rest. Data that's always used together, such as a `Transform`'s matrix and depth, stays together.
+- **DESIGN-23. An entity has only the components it needs.** In DNA's [entity component system](../02-making-a-game/12-entities.md) (ECS), data that only some entities have goes in a component of its own, such as `Parallax` on a layer, not in a field that's zero on the rest. Data that's always used together, such as a `Transform`'s matrix and depth, stays together.
 
 ## API
 
