@@ -44,6 +44,8 @@ internal static partial class GpuBackend
         _allocator = default;
         _window = default;
         _heapsSize = 0;
+        _textureCount = 0;
+        _samplerCount = 0;
         _drawableWidth = 0;
         _drawableHeight = 0;
     }
@@ -51,28 +53,6 @@ internal static partial class GpuBackend
     public static void WaitIdle()
     {
         WebGpu.WaitForGpu();
-    }
-
-    public static Result CreateTexture(
-        in GpuTextureOptions options,
-        bool isRenderTarget,
-        ref GpuTextureState state)
-    {
-        return new Error(ErrorCode.NotSupported, "DNA has no textures with WebGPU yet."u8);
-    }
-
-    public static void DestroyTexture(in GpuTextureState state)
-    {
-    }
-
-    public static Result CreateSampler(in GpuSamplerOptions options, out GpuSamplerState state)
-    {
-        state = default;
-        return new Error(ErrorCode.NotSupported, "DNA has no samplers with WebGPU yet."u8);
-    }
-
-    public static void DestroySampler(in GpuSamplerState state)
-    {
     }
 
     public static Result PrepareMipmaps(GpuFormat format)
@@ -253,14 +233,6 @@ internal static partial class GpuBackend
         ulong arguments,
         int width,
         int height)
-    {
-    }
-
-    public static void CopyToTexture(
-        in GpuCommandPoolState state,
-        in GpuHeapState heap,
-        long offset,
-        in GpuTextureState texture)
     {
     }
 

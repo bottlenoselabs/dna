@@ -4,6 +4,7 @@
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using System.Text.RegularExpressions;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
@@ -81,19 +82,25 @@ public sealed class NativeLibraryTests
     }
 
     [Fact]
-    public void EveryFunctionOfThePageIsInItsScript()
+    public void EveryFunctionOfThePageIsInItsScriptWithTheSameParameterCount()
     {
         var script = System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "dna.js"));
-        var missing = GetImports()
-            .Where(import => import.Library == NativeLibraries.Page && !script.Contains(import.Function, StringComparison.Ordinal))
-            .Select(import => import.Function);
+        var functions = GetImports().Where(import => import.Library == NativeLibraries.Page).ToArray();
 
-        Assert.Empty(missing);
+        Assert.NotEmpty(functions);
+        Assert.All(functions, import => Assert.Equal(import.ParameterCount, CountParametersInScript(script, import.Function)));
     }
 
-    private static List<(string Library, string Function, bool IsOnMacOS)> GetImports()
+    private static int? CountParametersInScript(string script, string function)
     {
-        var imports = new List<(string Library, string Function, bool IsOnMacOS)>();
+        var pattern = $@"^    (async )?{function}(\((?<parameters>[^)]*)\) \{{|: (\((?<parameters>[^)]*)\)|(?<parameters>\w+)) =>)";
+        var match = Regex.Match(script, pattern, RegexOptions.Multiline | RegexOptions.ExplicitCapture);
+        return match.Success ? match.Groups["parameters"].Value.Split(',', StringSplitOptions.RemoveEmptyEntries).Length : null;
+    }
+
+    private static List<(string Library, string Function, bool IsOnMacOS, int ParameterCount)> GetImports()
+    {
+        var imports = new List<(string Library, string Function, bool IsOnMacOS, int ParameterCount)>();
         var flags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
         foreach (var type in typeof(NativeLibraries).Assembly.GetTypes())
         {
@@ -104,7 +111,7 @@ public sealed class NativeLibraryTests
                 {
                     var platforms = method.GetCustomAttributes<SupportedOSPlatformAttribute>().Select(platform => platform.PlatformName).ToArray();
                     var isOnMacOS = platforms.Length == 0 || platforms.Contains("macos");
-                    imports.Add((import.Value, import.EntryPoint ?? method.Name, isOnMacOS));
+                    imports.Add((import.Value, import.EntryPoint ?? method.Name, isOnMacOS, method.GetParameters().Length));
                 }
             }
         }

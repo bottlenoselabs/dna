@@ -132,6 +132,7 @@ internal static class Cooker
             if (IsUpToDate(
                 rawPath,
                 cookedPath,
+                options.GpuApi,
                 isShader,
                 isFont,
                 isClip))
@@ -230,6 +231,7 @@ internal static class Cooker
     private static bool IsUpToDate(
         string rawPath,
         string cookedPath,
+        GpuApi gpuApi,
         bool isShader,
         bool isFont,
         bool isClip)
@@ -255,7 +257,7 @@ internal static class Cooker
             return false;
         }
 
-        return !isShader || cookedTime >= File.GetLastWriteTimeUtc(ShaderCooker.IncludePath);
+        return !isShader || cookedTime >= File.GetLastWriteTimeUtc(ShaderCooker.GetIncludePath(gpuApi));
     }
 
     private static void RemoveStaleFiles(string cookedFolder, HashSet<string> cookedPaths)

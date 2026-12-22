@@ -17,7 +17,7 @@
     <Compile Remove="Gpu/Metal/**" Condition=" '$(GpuApi)' != 'Metal' " />
     <Compile Remove="Gpu/None/**" Condition=" '$(GpuApi)' != 'None' " />
     <Compile Remove="Gpu/Vulkan/**" Condition=" '$(GpuApi)' != 'Vulkan' " />
-    <Compile Remove="Gpu/WebGpu/**" Condition=" '$(GpuApi)' != 'WebGpu' " />
+    <Compile Remove="Gpu/WebGpu/Gpu*.cs" Condition=" '$(GpuApi)' != 'WebGpu' " />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,15 +1,10 @@
 #pragma once
 
-#if defined(DNA_GPU_WEBGPU)
-static const int dnaGroupWidth = 64;
-static const int dnaGroupHeight = 1;
-#else
 [vk::constant_id(0)]
 const int dnaGroupWidth = 1;
 
 [vk::constant_id(1)]
 const int dnaGroupHeight = 1;
-#endif
 
 #if defined(DNA_GPU_METAL)
 
@@ -65,49 +60,6 @@ export T getDescriptorFromHandle<T>(DescriptorHandle<T> handle)
 
 #endif
 
-#if defined(DNA_GPU_WEBGPU)
-
-[[vk::binding(0, 0)]] ByteAddressBuffer dnaHeap;
-[[vk::binding(0, 1)]] RWByteAddressBuffer dnaWritableHeap;
-
-#define DNA_ARGUMENTS(type, name) \
-    [[vk::binding(1, 0)]] StructuredBuffer<type, ScalarDataLayout> dnaArguments; \
-    [[vk::binding(1, 1)]] RWStructuredBuffer<type, ScalarDataLayout> dnaWritableArguments; \
-    property type name \
-    { \
-        get \
-        { \
-            __stage_switch \
-            { \
-            case compute: return dnaWritableArguments[0]; \
-            default: return dnaArguments[0]; \
-            } \
-        } \
-    }
-
-struct GpuSpan<T>
-{
-    uint2 address;
-    uint count;
-    uint unused;
-
-    __subscript(uint index) -> T
-    {
-        get
-        {
-            uint offset = address.x + index * sizeof(T);
-            __stage_switch
-            {
-            case compute: return dnaWritableHeap.Load<T>(offset);
-            default: return dnaHeap.Load<T>(offset);
-            }
-        }
-        [nonmutating] set { dnaWritableHeap.Store<T>(address.x + index * sizeof(T), newValue); }
-    }
-};
-
-#else
-
 struct GpuSpan<T>
 {
     T* items;
@@ -129,5 +81,3 @@ struct GpuSpan<T>
         }
     }
 };
-
-#endif

@@ -68,7 +68,7 @@ How people and AI tools work on DNA.
 
 - **DESIGN-21. Games use only entities, and parallelism is DNA's job.** A game's code is components, singletons and [systems](../02-making-a-game/12-entities.md#systems), and DNA runs its parallel systems on all of the CPU's cores. A game doesn't start threads or schedule work itself.
 
-- **DESIGN-22. A browser is for prototypes.** A full game is a native executable, because a browser gives a game one thread and less of the GPU. Plugins, such as the in-game editor, are only on desktops: Windows, macOS and Linux.
+- **DESIGN-22. A browser is for prototypes.** A full game is a native executable, because a browser gives a game one thread and less of the GPU. So WebGPU only imitates what [Graphics & Compute](../02-making-a-game/08-gpu.md) does on desktops, in files of its own, and nothing changes on desktops for its sake. Plugins, such as the in-game editor, are only on desktops: Windows, macOS and Linux.
 
 ## API
 
