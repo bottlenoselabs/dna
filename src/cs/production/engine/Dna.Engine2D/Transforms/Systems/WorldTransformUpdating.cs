@@ -34,7 +34,7 @@ internal readonly struct WorldTransformUpdating : ISystem
         return table.Has<Parallax>() ? table.GetSpan<Parallax>() : default;
     }
 
-    private static void PlaceRoot(
+    private static void UpdateRoot(
         in Transform transform,
         float cameraShare,
         bool isHidden,
@@ -48,7 +48,7 @@ internal readonly struct WorldTransformUpdating : ISystem
         worldTransform.RunNumber = runNumber;
     }
 
-    private static void PlaceChild(
+    private static void UpdateChild(
         in Transform transform,
         float cameraShare,
         Entity parent,
@@ -58,7 +58,7 @@ internal readonly struct WorldTransformUpdating : ISystem
     {
         if (!parent.Has<WorldTransform>())
         {
-            PlaceRoot(
+            UpdateRoot(
                 transform,
                 cameraShare,
                 isHidden,
@@ -71,7 +71,7 @@ internal readonly struct WorldTransformUpdating : ISystem
         ref var parentWorldTransform = ref parent.Get<WorldTransform>();
         if (parentWorldTransform.RunNumber != runNumber && parent.Has<Transform>())
         {
-            PlaceChild(
+            UpdateChild(
                 parent.Get<Transform>(),
                 parent.Has<Parallax>() ? parent.Get<Parallax>().CameraShare : 0,
                 parent.GetTarget<ChildOf>(),
@@ -96,7 +96,7 @@ internal readonly struct WorldTransformUpdating : ISystem
             var isHidden = table.Has<Hidden>();
             for (var row = 0; row < transforms.Length; row++)
             {
-                PlaceRoot(
+                UpdateRoot(
                     transforms[row],
                     parallaxes.IsEmpty ? 0 : parallaxes[row].CameraShare,
                     isHidden,
@@ -123,7 +123,7 @@ internal readonly struct WorldTransformUpdating : ISystem
                     continue;
                 }
 
-                PlaceChild(
+                UpdateChild(
                     transforms[row],
                     parallaxes.IsEmpty ? 0 : parallaxes[row].CameraShare,
                     parents[row],
