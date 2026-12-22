@@ -14,7 +14,10 @@ internal static class CookedAssetList
 
     private static readonly TimeSpan TimeBetweenTries = TimeSpan.FromMilliseconds(10);
 
-    public static void Write(string cookedFolder, IEnumerable<CookedAsset> assets)
+    public static void Write(
+        string cookedFolder,
+        IEnumerable<CookedAsset> assets,
+        bool isAnyCooked)
     {
         var text = new StringBuilder();
         foreach (var asset in assets.OrderBy(asset => asset.RawPath, StringComparer.Ordinal))
@@ -34,7 +37,7 @@ internal static class CookedAssetList
 
         var path = Path.Combine(cookedFolder, FileName);
         var list = text.ToString();
-        if (File.Exists(path) && File.ReadAllText(path) == list)
+        if (!isAnyCooked && File.Exists(path) && File.ReadAllText(path) == list)
         {
             return;
         }

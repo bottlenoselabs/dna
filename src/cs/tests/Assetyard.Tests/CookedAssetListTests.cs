@@ -77,6 +77,40 @@ public sealed class CookedAssetListTests : IDisposable
         Assert.Equal(longAgo, File.GetLastWriteTimeUtc(ListPath));
     }
 
+    [Fact]
+    public void ACookThatLeavesTheListTheSameStillWritesItSoTheGameReloads()
+    {
+        WriteRaw("A.txt", "1");
+        Assert.Equal(CommandLine.Success, Cook());
+        var longAgo = DateTime.UtcNow.AddDays(-1);
+        File.SetLastWriteTimeUtc(Path.Combine(CookedFolder, "A.txt"), longAgo);
+        File.SetLastWriteTimeUtc(ListPath, longAgo);
+        WriteRaw("A.txt", "2");
+
+        Assert.Equal(CommandLine.Success, Cook());
+
+        Assert.NotEqual(longAgo, File.GetLastWriteTimeUtc(ListPath));
+    }
+
+    [Fact]
+    public void CookingOneOfDnasOwnAssetsWritesTheListSoTheGameReloads()
+    {
+        var dnaFolder = Path.Combine(_folder.FullName, "Dna");
+        _ = Directory.CreateDirectory(dnaFolder);
+        File.WriteAllText(Path.Combine(dnaFolder, "Own.txt"), "1");
+        WriteRaw("A.txt", "1");
+        Assert.Equal(CommandLine.Success, Cook(dnaFolder));
+        var list = File.ReadAllText(ListPath);
+        var longAgo = DateTime.UtcNow.AddDays(-1);
+        File.SetLastWriteTimeUtc(ListPath, longAgo);
+        File.Delete(Path.Combine(CookedFolder, "Dna", "Own.txt"));
+
+        Assert.Equal(CommandLine.Success, Cook(dnaFolder));
+
+        Assert.Equal(list, File.ReadAllText(ListPath));
+        Assert.NotEqual(longAgo, File.GetLastWriteTimeUtc(ListPath));
+    }
+
     private string GetCookedTime(string path)
     {
         return File.GetLastWriteTime(Path.Combine(CookedFolder, path)).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
@@ -89,14 +123,14 @@ public sealed class CookedAssetListTests : IDisposable
         File.WriteAllText(rawPath, text);
     }
 
-    private int Cook()
+    private int Cook(string? dnaAssetsFolder = null)
     {
         var options = new CookOptions
         {
             Folder = _folder.FullName,
             GpuApi = GpuApi.None,
             SlangCompiler = "slangc",
-            DnaAssetsFolder = null
+            DnaAssetsFolder = dnaAssetsFolder
         };
         return Cooker.Cook(options);
     }

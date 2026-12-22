@@ -1,14 +1,10 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-using System.Globalization;
-
 namespace bottlenoselabs.Assetyard;
 
 internal static class Cooker
 {
-    public const string ChangesFileName = ".cooked";
-
     private const string DnaFolderName = "Dna";
 
     private static readonly string[] SkippedFolders = ["bin", "obj", "artifacts", ".git", "Cooked"];
@@ -88,10 +84,9 @@ internal static class Cooker
         }
 
         RemoveStaleFiles(cookedFolder, cookedPaths);
-        CookedAssetList.Write(cookedFolder, assets);
+        CookedAssetList.Write(cookedFolder, assets, cookedCount > 0);
         if (cookedCount > 0)
         {
-            WriteChanges(cookedFolder);
             Console.WriteLine($"assetyard: Cooked {cookedCount} {(cookedCount == 1 ? "asset" : "assets")} in {rawFolder} for {options.GpuApi}.");
         }
 
@@ -218,14 +213,6 @@ internal static class Cooker
         return false;
     }
 
-    private static void WriteChanges(string cookedFolder)
-    {
-        var changesPath = Path.Combine(cookedFolder, ChangesFileName);
-        var writingPath = changesPath + ".writing";
-        File.WriteAllText(writingPath, DateTime.UtcNow.Ticks.ToString(CultureInfo.InvariantCulture));
-        File.Move(writingPath, changesPath, true);
-    }
-
     private static RawAssetKind GetKind(string rawPath)
     {
         if (ShaderCooker.IsShader(rawPath))
@@ -332,7 +319,7 @@ internal static class Cooker
 
         foreach (var cookedPath in Directory.EnumerateFiles(cookedFolder, "*", SearchOption.AllDirectories))
         {
-            if (!cookedPaths.Contains(cookedPath) && Path.GetFileName(cookedPath) is not ChangesFileName and not CookedAssetList.FileName)
+            if (!cookedPaths.Contains(cookedPath) && Path.GetFileName(cookedPath) != CookedAssetList.FileName)
             {
                 File.Delete(cookedPath);
             }

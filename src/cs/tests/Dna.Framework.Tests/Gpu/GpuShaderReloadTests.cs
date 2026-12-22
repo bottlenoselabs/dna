@@ -52,7 +52,7 @@ public sealed class GpuShaderReloadTests : IDisposable
         Assert.True(FolderWatcher.IsStarted);
         var image = Read("Image");
         System.IO.File.WriteAllBytes(CookedPath, image.Length > 0 ? image : "changed"u8.ToArray());
-        var changesPath = Path.Combine(Shaders.CookedFolder, ".cooked");
+        var changesPath = Path.Combine(Shaders.CookedFolder, ".assets");
         System.IO.File.WriteAllText(changesPath + ".writing", "test");
         System.IO.File.Move(changesPath + ".writing", changesPath, true);
 
