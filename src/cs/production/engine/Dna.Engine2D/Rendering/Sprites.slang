@@ -19,9 +19,7 @@ struct Sprites
     float2 cameraPosition;
     float2 worldToScreen;
     SamplerState.Handle sampling;
-#if !defined(DNA_GPU_WEBGPU)
     Texture2D<float>.Handle worldDepth;
-#endif
 };
 
 struct Rasterized
@@ -71,8 +69,6 @@ float4 blendedFragmentMain(Rasterized rasterized) : SV_Target
     return scene.sprites[rasterized.spriteIndex].image.Sample(scene.sampling, rasterized.textureCoordinate);
 }
 
-#if !defined(DNA_GPU_WEBGPU)
-
 [shader("fragment")]
 float4 glowFragmentMain(Rasterized rasterized) : SV_Target
 {
@@ -87,5 +83,3 @@ float4 glowFragmentMain(Rasterized rasterized) : SV_Target
 
     return float4(color.rgb * sprite.glowShare, color.a);
 }
-
-#endif

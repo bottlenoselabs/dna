@@ -37,7 +37,8 @@ internal static partial class WebGpu
     public static safe partial int CreateTexture(
         int width,
         int height,
-        GpuFormat format);
+        GpuFormat format,
+        int isRenderTarget);
 
     [WasmImportLinkage]
     [LibraryImport(NativeLibraries.Page, EntryPoint = "destroyTexture")]
@@ -100,6 +101,7 @@ internal static partial class WebGpu
     [LibraryImport(NativeLibraries.Page, EntryPoint = "beginRenderPass")]
     public static safe partial void BeginRenderPass(
         int commands,
+        int colorTarget,
         float red,
         float green,
         float blue,

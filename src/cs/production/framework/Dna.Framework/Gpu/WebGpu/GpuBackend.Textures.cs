@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal static partial class GpuBackend
 {
-    private const int MaximumTextureCount = 16;
+    private const int MaximumTextureCount = 15;
     private const int MaximumSamplerCount = 4;
 
     private static int _textureCount;
@@ -21,9 +21,14 @@ internal static partial class GpuBackend
             return CreateDepthTarget(options, ref state);
         }
 
-        if (isRenderTarget || options.IsWrittenByShaders)
+        if (options.IsWrittenByShaders)
         {
-            return new Error(ErrorCode.NotSupported, "With WebGPU, DNA can only copy to textures and draw depth to them yet, not draw or compute colors to them."u8);
+            return new Error(ErrorCode.NotSupported, "With WebGPU, DNA can only copy and draw to textures yet, not compute to them."u8);
+        }
+
+        if (isRenderTarget && options.Format != GpuFormat.Bgra8Srgb)
+        {
+            return new Error(ErrorCode.NotSupported, "With WebGPU, a texture to draw to can only be Bgra8Srgb or Depth32Float yet."u8);
         }
 
         if (_textureCount == MaximumTextureCount)
@@ -31,7 +36,11 @@ internal static partial class GpuBackend
             return Error.Create(ErrorCode.OutOfRange, "With WebGPU, there can be {0} textures at most."u8, MaximumTextureCount);
         }
 
-        var texture = WebGpu.CreateTexture(options.Width, options.Height, options.Format);
+        var texture = WebGpu.CreateTexture(
+            options.Width,
+            options.Height,
+            options.Format,
+            isRenderTarget ? 1 : 0);
         if (texture == 0)
         {
             return CreateTooLargeError(options);
@@ -91,6 +100,7 @@ internal static partial class GpuBackend
     private static Result CreateDepthTarget(in GpuTextureOptions options, ref GpuTextureState state)
     {
         state.DepthTarget = WebGpu.CreateDepthTarget(options.Width, options.Height);
+        state.GpuId = (ulong)state.DepthTarget;
         state.MipmapCount = 1;
         return state.DepthTarget == 0 ? CreateTooLargeError(options) : Result.Success;
     }

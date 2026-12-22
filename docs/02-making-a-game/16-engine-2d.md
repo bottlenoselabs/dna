@@ -303,7 +303,6 @@ commands.EndRenderPass();
 - **`Blur`** is called outside a render pass.
 - **What's drawn after `Draw`,** such as the Ui, doesn't glow.
 - **It draws once a frame,** as a renderer does.
-- **A browser has no glow.** A game that's also for a browser asks `GlowRenderer.IsSupported` first, and draws the world straight to the image there, as arenaOS does.
 
 ## Collision
 

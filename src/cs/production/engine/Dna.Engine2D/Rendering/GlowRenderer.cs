@@ -28,8 +28,6 @@ public struct GlowRenderer
     private long _drawCount;
     private bool _isAnythingGlowing;
 
-    public static bool IsSupported => GpuDevice.Api != GpuApi.WebGpu;
-
     public readonly bool IsAlive => _heap.IsAlive;
 
     private readonly long FrameOffset => _drawCount % FramesInFlight * DrawsPerFrame * ArgumentsSize;
