@@ -109,6 +109,35 @@ public sealed class CookerTests : IDisposable
         Assert.Equal(CommandLine.Failure, Cooker.Cook(CreateOptions()));
     }
 
+    [Fact]
+    public void AnImageCooksIntoItsSizeAndItsPixels()
+    {
+        var imageFolder = _folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Raw", "Images")).FullName;
+        var header = PngWriter.CreateHeader(1, 2, 8, 2);
+        File.WriteAllBytes(Path.Combine(imageFolder, "Dot.png"), PngWriter.Write(header, ("IDAT", PngWriter.Compress(0, 1, 2, 3, 0, 4, 5, 6))));
+        var cookedFolder = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "None", "Images");
+
+        Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
+
+        Assert.Equal(["Dot.texture"], Directory.EnumerateFiles(cookedFolder).Select(Path.GetFileName));
+        Assert.Equal([1, 0, 0, 0, 2, 0, 0, 0, 1, 2, 3, 255, 4, 5, 6, 255], File.ReadAllBytes(Path.Combine(cookedFolder, "Dot.texture")));
+    }
+
+    [Fact]
+    public void AnImageThatCantBeReadFailsTheCookAndKeepsItsCookedFile()
+    {
+        var rawFolder = _folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Raw")).FullName;
+        var cookedFolder = _folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Cooked", "None")).FullName;
+        var cookedPath = Path.Combine(cookedFolder, "Dot.texture");
+        File.WriteAllText(cookedPath, "From before.");
+        File.SetLastWriteTimeUtc(cookedPath, DateTime.UtcNow.AddMinutes(-1));
+        File.WriteAllText(Path.Combine(rawFolder, "Dot.png"), "Not an image.");
+
+        Assert.Equal(CommandLine.Failure, Cooker.Cook(CreateOptions()));
+
+        Assert.Equal("From before.", File.ReadAllText(cookedPath));
+    }
+
     private CookOptions CreateOptions(string? dnaAssetsFolder = null)
     {
         return new CookOptions

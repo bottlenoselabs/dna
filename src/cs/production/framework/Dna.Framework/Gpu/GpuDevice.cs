@@ -8,7 +8,7 @@ public static class GpuDevice
 {
     internal const int FramesInFlight = 2;
     private const int MaximumGroupSize = 1024;
-    private const int MaximumTextureSize = 16384;
+    internal const int MaximumTextureSize = 16384;
 
     private const int MaximumHeapCount = 1024;
     internal const int MaximumTextureCount = 16384;
@@ -59,6 +59,7 @@ public static class GpuDevice
         }
 
         GpuShaderReloads.Initialize();
+        GpuTextureReloads.Initialize();
         IsInitialized = true;
         GpuMemoryInfo.OnGpuDeviceMade();
         return Result.Success;
@@ -68,6 +69,7 @@ public static class GpuDevice
     {
         GpuBackend.WaitIdle();
         GpuShaderReloads.Shutdown();
+        GpuTextureReloads.Shutdown();
         DestroyPools();
         GpuBackend.Shutdown();
         IsInitialized = false;

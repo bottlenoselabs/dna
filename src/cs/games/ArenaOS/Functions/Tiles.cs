@@ -16,18 +16,4 @@ internal static class Tiles
     public const int GentleRisingLeftLow = 8;
     public const int Pillar = 9;
     public const int Count = 9;
-
-    public static Vector2 GetSlopeHeights(int tile)
-    {
-        return tile switch
-        {
-            SteepRisingRight => new Vector2(0, Size),
-            SteepRisingLeft => new Vector2(Size, 0),
-            GentleRisingRightLow => new Vector2(0, Size / 2),
-            GentleRisingRightHigh => new Vector2(Size / 2, Size),
-            GentleRisingLeftHigh => new Vector2(Size, Size / 2),
-            GentleRisingLeftLow => new Vector2(Size / 2, 0),
-            _ => new Vector2(Size)
-        };
-    }
 }
