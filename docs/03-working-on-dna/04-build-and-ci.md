@@ -42,9 +42,9 @@ The job `CI` passes only if the others do, so it's the one to require before mer
 | --- | --- | --- |
 | Build and test | Everything, built without a GPU (`GpuApi` `None`), so the GPU's tests check all but what's drawn and computed. | `dotnet test -p:GpuApi=None` |
 | Vulkan | On Linux, the framework's and DNA Engine 2D's tests with Vulkan, and the Triangle published with Vulkan and played. | `dotnet test --project tests/Dna.Framework.Tests -p:GpuApi=Vulkan`, and the same for `tests/Dna.Engine2D.Tests`, with the [Vulkan SDK](../02-making-a-game/08-gpu.md#where-it-runs) |
-| Play test | planetOS, built without a GPU, plays 600 frames without a window, records its input and replays it. Then arenaOS does the same. | The scripts [below](#on-a-mac) |
-| Zero C# | The same play tests, built with Zero C#. Then planetOS, published, replays what its .NET build recorded. Then planetOS, built in Debug, plays again, and lists the memory that it never freed. | The Zero C# part [below](#on-a-mac) |
-| WebAssembly | On Linux, arenaOS, published for a browser, plays without a GPU in [wasmtime](https://wasmtime.dev). It draws with WebGPU in Chrome, as the Triangle does. | The WebAssembly part [below](#on-a-mac) |
+| Play test | planetOS, built without a GPU, plays 600 frames without a window, records its input and replays it. Then arenaOS does the same. | The script [below](#on-a-mac) |
+| Zero C# | The same play tests, built with Zero C#. Then planetOS, published, replays what its .NET build recorded. Then planetOS, built in Debug, plays again, and lists the memory that it never freed. | The script [below](#on-a-mac) |
+| WebAssembly | On Linux, arenaOS, published for a browser, plays without a GPU in [wasmtime](https://wasmtime.dev). It draws with WebGPU in Chrome, as the Triangle does. | The script [below](#on-a-mac), with `--browser` |
 
 A play test fails if:
 
@@ -54,34 +54,17 @@ A play test fails if:
 
 ## On a Mac
 
-From the repository's root, run everything as in [TEST-1](02-handbook.md#testing), with Metal, which is the default there. Then play and stop the Triangle, planetOS and arenaOS without a GPU, as the Triangle is here:
+Run this from the repository's root:
 
 ```bash
-dotnet run --project src/cs/production/tools/Assetyard -- cook src/cs --gpu-api None
-dotnet build src/cs/examples/Triangle -c Release -p:GpuApi=None
-.github/scripts/play-test.sh Triangle dotnet artifacts/bin/Examples.Triangle/release/Examples.Triangle.dll
-.github/scripts/stop-test.sh Triangle dotnet artifacts/bin/Examples.Triangle/release/Examples.Triangle.dll
+.github/scripts/test-on-mac.sh
 ```
 
-Then play and stop the Triangle, planetOS and arenaOS built with Zero C# without a GPU, in Release, as the Triangle is here in Debug, and build them with Metal:
-
-```bash
-dotnet build src/cs/examples/Triangle -c Debug -p:IsZeroCSharp=true -p:GpuApi=None
-.github/scripts/play-test.sh "Triangle in Debug" artifacts/zero-cs/bin/Examples.Triangle/debug/Examples.Triangle
-.github/scripts/stop-test.sh "Triangle in Debug" artifacts/zero-cs/bin/Examples.Triangle/debug/Examples.Triangle
-dotnet build src/cs/examples/Triangle -c Release -p:IsZeroCSharp=true -p:GpuApi=Metal
-```
-
-Then play the Triangle and arenaOS built for a browser, with Docker running:
-
-```bash
-dotnet publish src/cs/games/ArenaOS -p:ZeroTarget=wasm -p:GpuApi=None
-.github/scripts/play-wasm-test.sh Games.ArenaOS artifacts/zero-cs/publish/Games.ArenaOS/release
-dotnet publish src/cs/examples/Triangle -p:ZeroTarget=wasm
-dotnet src/cs/production/tools/BrowserPlay/BrowserPlay.cs "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" artifacts/zero-cs/publish/Examples.Triangle/release image.png
-dotnet publish src/cs/games/ArenaOS -p:ZeroTarget=wasm
-dotnet src/cs/production/tools/BrowserPlay/BrowserPlay.cs "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" artifacts/zero-cs/publish/Games.ArenaOS/release image.png --hold KeyD
-```
+- **It runs everything in [TEST-1](02-handbook.md#testing),** with Metal, and cooks the assets first.
+- **It plays and stops every game,** with .NET and Zero C#.
+- **`--browser`** also plays the Triangle and arenaOS in Chrome, with Docker running. CI does this on Linux, so use it when you change what only a browser runs.
+- **It says what passed and how long it took.** When something fails, it shows the end of its log, and where the log is.
+- **A new game** is added to `games` in the script.
 
 `BrowserPlay` fails if the page's console has a warning or an error, if nothing is drawn, or if the image stays the same while the `--hold` key is held. It writes an image of the page.
 
