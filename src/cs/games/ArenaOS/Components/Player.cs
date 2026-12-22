@@ -3,7 +3,4 @@
 
 namespace bottlenoselabs.Dna.Games.ArenaOS;
 
-internal struct Patrol
-{
-    public int StepCount;
-}
+internal readonly struct Player;

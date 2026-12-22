@@ -4,7 +4,7 @@ arenaOS is the game in `src/cs/games/ArenaOS`: a 2D arena shooter. It's the game
 
 ## What it has today
 
-The player's character and six targets, in an arena with walls, platforms and two hills, and bullets that hit them:
+The player's character and six enemies, in an arena with walls, platforms and two hills, and bullets that hit them:
 
 | The player | What happens |
 |---|---|
@@ -18,14 +18,16 @@ The player's character and six targets, in an arena with walls, platforms and tw
 - **Its walls, platforms and hills are a [tile map](../02-making-a-game/16-engine-2d.md#tile-maps),** in front of pillars and a backdrop that are two more. The tiles are only drawn: `Arena` has a list of blocks and slopes, and makes the tiles and the [collision shapes](../02-making-a-game/16-engine-2d.md#collision) from it.
 - **Its camera follows the player,** and stops at the arena's edges. The backdrop and the pillars in front of it [scroll more slowly](../02-making-a-game/16-engine-2d.md#layers-that-scroll-at-their-own-speed) than the arena.
 - **Each hill has a steep slope and a gentle one,** which a character runs up and down without sliding. On a slope, a character turns to lie flush with it, a little each step, and stands upright again on flat ground and in the air. Its collision box turns with it, so bullets hit what's drawn.
-- **The targets run back and forth and jump by a fixed rule,** with no input, so a replay plays the same. They don't shoot.
+- **The enemies run back and forth and jump by a fixed rule,** with no input, so a replay plays the same.
+- **An enemy shoots at the player that it sees:** one that's near enough, without a wall between them. It waits a moment first, then shoots in bursts at where the player is, so running helps. Enemies' bullets pass through other enemies.
+- **Each enemy has its own values,** in its `Enemy`, `Character` and `Gun` components, such as how far it sees and how many shots are in a burst. The in-game editor's Entities window changes them while the game runs.
 - **A bullet ends at the first character on its way,** other than the one that shot it. It takes one of the character's five health, and pushes it a little. A character without health is gone, and it's back where it started two seconds later.
 - **The characters are [animated](../02-making-a-game/16-engine-2d.md#animation).** Each has a body, a head, two legs that bend at the knee, an arm, and an arm with a gun that turns to where it aims. Its clips are idle, run, jump and fall, in `Assets/Raw/Characters`.
 - **Shots flash and hits spark,** each with a [sprite animation](../02-making-a-game/16-engine-2d.md#sprite-animation). A shot also leaves smoke, and a hit throws debris, which are [particles](../02-making-a-game/16-engine-2d.md#particles).
 - **Bullets, flashes and sparks [glow](../02-making-a-game/16-engine-2d.md#glow).**
 - **Each character has a [`CollisionBox`](../02-making-a-game/16-engine-2d.md#collision), and each bullet a `CollisionPoint`.** The engine lists what the bullets hit in a step, and `BulletHits` ends them in the same step.
 - **Its world is `Arena`,** with these systems:
-  - `NpcBehavior` gives the targets their controls.
+  - `NpcBehavior` gives the enemies their controls.
   - `MoveCharacters` moves the characters along the ground, stops them at the blocks and slopes, and turns them to lie flush with the ground.
   - `Bullets` moves the bullets.
   - `Shooting` aims the characters and makes their bullets.
@@ -46,6 +48,8 @@ arenaOS is made to hold 60 frames a second with 64 characters and 10,000 bullets
 |---|---|---|
 | `Bullets` | 0.6% | 10,000 bullets move a step |
 | `BulletHits` | 1.2% | The bullets that hit a block or a character end, each with a spark |
+| `NpcBehavior` | 0.6% | 63 enemies look for the player, and get their controls |
+| `Shooting` | 0.6% | 64 characters aim, and shoot |
 | `MoveCharacters` | 1.2% | 64 characters move a step, stop at the blocks and slopes, and turn to the ground |
 | `AnimateCharacters` | 0.6% | 64 characters choose a clip and aim their gun arms |
 | `Effects` | 0.6% | The sparks that have played end |
@@ -60,8 +64,7 @@ arenaOS is made to hold 60 frames a second with 64 characters and 10,000 bullets
 | `Tile maps` | 1.2% | The engine finds and draws the tiles that the camera sees, of the walls, the pillars and the backdrop |
 
 - **The last nine are [DNA Engine 2D's own budgets](../02-making-a-game/16-engine-2d.md#performance-budgets),** which a game that's made with it has to meet too.
-- **`Shooting` has no budget,** because only the player shoots.
-- **The player can't shoot 10,000 bullets, and six targets aren't 64 characters,** so the in-game editor's Arena window has a cheat for each:
+- **The player can't shoot 10,000 bullets, and six enemies aren't 63,** so the in-game editor's Arena window has a cheat for each:
   - Bullet storm fills the arena with 10,000 bullets. They end at a character, don't hurt it, and make no debris.
   - Crowd fills the arena with 64 characters.
 

@@ -5,7 +5,6 @@ namespace bottlenoselabs.Dna.Games.ArenaOS;
 
 internal static class BulletFunctions
 {
-    public const float UnitsPerSecond = 1100;
     public const int MostInAStorm = 10_000;
 
     private const float GlowStrength = 1.5f;

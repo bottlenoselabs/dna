@@ -5,10 +5,10 @@ namespace bottlenoselabs.Dna.Games.ArenaOS;
 
 internal readonly struct Shooting : ISystem
 {
-    private const int StepsBetweenShots = 6;
+    public static float BudgetShare => 0.006f;
+
     private const float MuzzleDistance = 22;
     private const float NearestAimSquared = 1;
-    private const int Damage = 1;
 
     private readonly EntityQuery _characters;
     private readonly GpuTexture _bulletImage;
@@ -21,7 +21,7 @@ internal readonly struct Shooting : ISystem
         GpuTexture flashImage,
         GpuTexture smokeImage)
     {
-        _characters = world.Query<Controls, Character, Transform>().Without<Hidden>();
+        _characters = world.Query<Controls, Character, Gun>().With<Transform>().Without<Hidden>();
         _bulletImage = bulletImage;
         _flashImage = flashImage;
         _smokeImage = smokeImage;
@@ -33,11 +33,13 @@ internal readonly struct Shooting : ISystem
         {
             ReadOnlySpan<Controls> controls = table.GetSpan<Controls>();
             var characters = table.GetSpan<Character>();
+            var guns = table.GetSpan<Gun>();
             var transforms = table.GetSpan<Transform>();
             var entities = table.GetEntities();
             for (var row = 0; row < characters.Length; row++)
             {
                 ref var character = ref characters[row];
+                ref var gun = ref guns[row];
                 ref var matrix = ref transforms[row].Matrix;
                 var position = matrix.Translation;
                 var characterToAim = controls[row].AimAt - position;
@@ -47,25 +49,26 @@ internal readonly struct Shooting : ISystem
                 }
 
                 matrix = CharacterFunctions.GetMatrix(position, character);
-                character.StepsUntilNextShot = Math.Max(0, character.StepsUntilNextShot - 1);
-                if (!controls[row].IsShooting || character.StepsUntilNextShot > 0)
+                gun.StepsUntilNextShot = Math.Max(0, gun.StepsUntilNextShot - 1);
+                if (!controls[row].IsShooting || gun.StepsUntilNextShot > 0)
                 {
                     continue;
                 }
 
-                character.StepsUntilNextShot = StepsBetweenShots;
+                gun.StepsUntilNextShot = gun.StepsBetweenShots;
                 var muzzle = position + (character.AimDirection * MuzzleDistance);
                 var bullet = new Bullet
                 {
                     Shooter = entities[row],
-                    Damage = Damage
+                    Damage = gun.Damage,
+                    IsFromEnemy = entities[row].Has<Enemy>()
                 };
                 BulletFunctions.Create(
                     world,
                     _bulletImage,
                     muzzle,
                     character.AimDirection,
-                    BulletFunctions.UnitsPerSecond,
+                    gun.BulletUnitsPerSecond,
                     bullet);
                 EffectFunctions.CreateFlash(world, _flashImage, character.GunArm);
                 EffectFunctions.EmitSmoke(

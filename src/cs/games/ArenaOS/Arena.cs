@@ -13,7 +13,7 @@ internal static class Arena
     private const int WallTileCount = 2;
     private const int BlockCount = 14;
     private const int SlopeCount = 4;
-    private const int TargetCount = 6;
+    private const int EnemyCount = 6;
     private const int BackdropColumnAndRowCount = 256;
     private const int PillarColumnCount = 3;
     private const int ColumnsBetweenPillars = 12;
@@ -42,7 +42,7 @@ internal static class Arena
         world.AddSystem(new Bullets(world), SystemPhase.OnUpdate);
         world.AddSystem(new Shooting(world, images.Bullet, images.Flash, images.Smoke), SystemPhase.OnUpdate);
         world.AddSystem(new Storming(world, images.Bullet), SystemPhase.OnUpdate);
-        world.AddSystem(new Crowding(world, images.Target), SystemPhase.OnUpdate);
+        world.AddSystem(new Crowding(world, images.Enemy), SystemPhase.OnUpdate);
         world.AddSystem(new NpcSpawn(world), SystemPhase.OnUpdate);
         world.AddSystem(new AnimateCharacters(world), SystemPhase.OnUpdate);
         world.AddSystem(new Effects(world), SystemPhase.OnUpdate);
@@ -55,7 +55,7 @@ internal static class Arena
         Particles.AddSystems(world, stepSeconds);
         Transforms.AddSystems(world);
         world.AddSystem(default(CameraFollowing), SystemPhase.OnStore);
-        AddTargets(world, images.Target);
+        AddEnemies(world, images.Enemy);
 
         var wallTiles = CreateTileMap(images.TileSet, ColumnCount, RowCount);
         AddBlocks(world, wallTiles);
@@ -129,9 +129,9 @@ internal static class Arena
         world.Set(CollisionLevel.Create(blocks, slopes, CollisionCellSize).Value);
     }
 
-    private static void AddTargets(World world, GpuTexture image)
+    private static void AddEnemies(World world, GpuTexture image)
     {
-        Span<Vector2> columnsAndRows = stackalloc Vector2[TargetCount];
+        Span<Vector2> columnsAndRows = stackalloc Vector2[EnemyCount];
         columnsAndRows[0] = new Vector2(40, 2);
         columnsAndRows[1] = new Vector2(15, 9);
         columnsAndRows[2] = new Vector2(65, 9);
@@ -140,13 +140,13 @@ internal static class Arena
         columnsAndRows[5] = new Vector2(40, 28);
         var half = new Vector2(Width, Height) / 2;
         var tileToStanding = new Vector2(0, CharacterFunctions.HalfSize.Y) - half;
-        for (var i = 0; i < TargetCount; i++)
+        for (var i = 0; i < EnemyCount; i++)
         {
-            _ = CharacterFunctions.CreateTarget(
+            _ = EnemyFunctions.Create(
                 world,
                 image,
                 (columnsAndRows[i] * Tiles.Size) + tileToStanding,
-                (NpcBehavior.StepsPerTurn / 2) + (i * NpcBehavior.StepsPerTurn));
+                (EnemyFunctions.StepsPerTurn / 2) + (i * EnemyFunctions.StepsPerTurn));
         }
     }
 
