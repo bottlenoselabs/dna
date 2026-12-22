@@ -151,6 +151,28 @@ character.Get<AnimationPlaying>().Speed = 2;
 - **`AnimationClips` is the world's singleton,** which `AddSystems` sets. The game destroys it.
 - **`Animation.ShowEditorWindow`** adds a window to the [in-game editor](13-in-game-editor.md) that lists the clips, and shows the one that's chosen in a [timeline](10-ui.md#timelines). Scrubbing it poses each character that plays the clip, with `Animation.PoseAt`, even while the game is paused. The key that's selected can be edited or removed, and `Add key` adds one at the playhead. `Save clip` saves it to its raw file.
 
+### Sprite animation
+
+A `SpriteAnimation` steps an entity's `Sprite` through the frames of a picture, for things such as muzzle flashes and hits:
+
+```csharp
+var firstFrame = Sprite.Create(sparks, Vector2.Zero, new Vector2(16, 16));
+var spark = world.CreateEntity()
+    .Set(Transform.Create(position))
+    .Set(firstFrame)
+    .Set(SpriteAnimation.Create(firstFrame, 4, 30));
+
+if (spark.Get<SpriteAnimation>().HasEnded)
+{
+    spark.Destroy();
+}
+```
+
+- **`SpriteAnimation.Create`** takes the first frame, how many frames there are, and how many are shown in a second. The frames are side by side in the picture, from left to right. Ones that don't fit in it are a [failed check](07-logging.md#checks).
+- **It plays once,** and stays at its last frame. With `IsLooping`, it starts again.
+- **`HasEnded`** says when its last frame has had its time. The game then destroys the entity, or sets `Seconds` to 0 to play it again.
+- **`Animation.AddSystems`** adds `SpriteAnimating`, which steps them in the phase `PostUpdate`.
+
 ## The camera
 
 A `Camera` says which part of the world is drawn. `Position` is the point of the world in the middle of the picture, and `Size` is how many units the picture shows across and up:
@@ -319,6 +341,7 @@ Each part has a [budget](15-profiler.md#budgets) in the code: a share of a frame
 | `CollisionDetectionBroadphase` | 0.6% | 0.1 | The boxes of 64 entities are gathered, in a step |
 | `CollisionDetectionNarrowphase` | 3% | 0.5 | 10,000 points are tested against a level's boxes and slopes and 64 entities' boxes, in a step |
 | `AnimationPosing` | 1.8% | 0.3 | 64 characters of 8 parts are posed, in a step |
+| `SpriteAnimating` | 0.6% | 0.1 | 1,000 sprites show their frame, in a step |
 
 `examples/Orbits` is the world that the sprites' budgets are measured with: a sun, 100 planets as its children, and 99 moons under each planet.
 
@@ -332,7 +355,7 @@ artifacts/zero-cs/bin/Examples.Orbits/release/Examples.Orbits
 
 Then open the [in-game editor](13-in-game-editor.md) with F1, and press Record in its Performance window. Each block's share is beside its budget.
 
-`Tile maps`, the two `CollisionDetection` blocks and `AnimationPosing` are measured with [arenaOS](../03-working-on-dna/06-arenaos.md#measuring-it). A question that the game asks has no block: its time is in the game's system that asks, such as arenaOS's `MoveCharacters`.
+`Tile maps`, the two `CollisionDetection` blocks, `AnimationPosing` and `SpriteAnimating` are measured with [arenaOS](../03-working-on-dna/06-arenaos.md#measuring-it). A question that the game asks has no block: its time is in the game's system that asks, such as arenaOS's `MoveCharacters`.
 
 ## What it measured
 

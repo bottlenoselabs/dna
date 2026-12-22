@@ -14,7 +14,11 @@ internal struct Pictures
     private const long TargetOffset = CharacterPixelCount * BytesPerPixel;
     private const long BulletOffset = TargetOffset + (CharacterPixelCount * BytesPerPixel);
     private const long TileSetOffset = BulletOffset + (BulletPixelCount * BytesPerPixel);
-    private const long HeapSize = TileSetOffset + (TileSetPixelCount * BytesPerPixel);
+    private const int EffectWidth = EffectFunctions.CellSize * EffectFunctions.FrameCount;
+    private const int EffectPixelCount = EffectWidth * EffectFunctions.CellSize;
+    private const long FlashOffset = TileSetOffset + (TileSetPixelCount * BytesPerPixel);
+    private const long SparkOffset = FlashOffset + (EffectPixelCount * BytesPerPixel);
+    private const long HeapSize = SparkOffset + (EffectPixelCount * BytesPerPixel);
     private const int CornerSize = 3;
     private const int OutlineSize = 2;
     private const int VisorLeft = 9;
@@ -32,6 +36,8 @@ internal struct Pictures
     private static readonly uint VisorColor = GetPixel(0x7F, 0xE3, 0xF0);
     private static readonly uint GunColor = GetPixel(0x4A, 0x50, 0x5C);
     private static readonly uint BulletColor = GetPixel(0xFF, 0xE9, 0xA0);
+    private static readonly uint FlashColor = GetPixel(0xFF, 0xB8, 0x4D);
+    private static readonly uint FlashCoreColor = GetPixel(0xFF, 0xF7, 0xDC);
     private static readonly uint WallColor = GetPixel(0x3A, 0x44, 0x54);
     private static readonly uint WallLitColor = GetPixel(0x4C, 0x58, 0x6B);
     private static readonly uint WallShadedColor = GetPixel(0x2B, 0x33, 0x40);
@@ -49,6 +55,10 @@ internal struct Pictures
 
     public GpuTexture TileSet { get; private set; }
 
+    public GpuTexture Flash { get; private set; }
+
+    public GpuTexture Spark { get; private set; }
+
     public static Pictures Create()
     {
         var pixels = GpuDevice.CreateHeap(HeapSize).Value;
@@ -64,13 +74,17 @@ internal struct Pictures
             TargetOutlineColor);
         WriteBullet(pixels.GetSpan<uint>(BulletOffset, BulletPixelCount));
         WriteTileSet(pixels.GetSpan<uint>(TileSetOffset, TileSetPixelCount));
+        WriteFlash(pixels.GetSpan<uint>(FlashOffset, EffectPixelCount));
+        WriteSpark(pixels.GetSpan<uint>(SparkOffset, EffectPixelCount));
         return new Pictures
         {
             _pixels = pixels,
             Character = CreateTexture(SheetWidth, Parts.CellSize),
             Target = CreateTexture(SheetWidth, Parts.CellSize),
             Bullet = CreateTexture(BulletFunctions.Width, BulletFunctions.Height),
-            TileSet = CreateTexture(TileSetWidth, Tiles.Size)
+            TileSet = CreateTexture(TileSetWidth, Tiles.Size),
+            Flash = CreateTexture(EffectWidth, EffectFunctions.CellSize),
+            Spark = CreateTexture(EffectWidth, EffectFunctions.CellSize)
         };
     }
 
@@ -85,6 +99,8 @@ internal struct Pictures
         commands.CopyToTexture(_pixels, TargetOffset, Target);
         commands.CopyToTexture(_pixels, BulletOffset, Bullet);
         commands.CopyToTexture(_pixels, TileSetOffset, TileSet);
+        commands.CopyToTexture(_pixels, FlashOffset, Flash);
+        commands.CopyToTexture(_pixels, SparkOffset, Spark);
         _isCopied = true;
     }
 
@@ -94,6 +110,8 @@ internal struct Pictures
         Target.Destroy();
         Bullet.Destroy();
         TileSet.Destroy();
+        Flash.Destroy();
+        Spark.Destroy();
         _pixels.Destroy();
     }
 
@@ -213,6 +231,60 @@ internal struct Pictures
                 _ => GetSlopePixel(xInTile, y, Tiles.GetSlopeHeights(tile))
             };
         }
+    }
+
+    private static void WriteFlash(Span<uint> pixels)
+    {
+        for (var i = 0; i < pixels.Length; i++)
+        {
+            var frame = i % EffectWidth / EffectFunctions.CellSize;
+            var size = frame switch
+            {
+                0 => new Vector2(10, 8),
+                1 => new Vector2(16, 12),
+                2 => new Vector2(14, 8),
+                _ => new Vector2(8, 4)
+            };
+            var middle = new Vector2(size.X / 2, EffectFunctions.CellSize / 2);
+            var fromMiddle = (GetPixelInFrame(i) - middle) / (size / 2);
+            pixels[i] = fromMiddle.LengthSquared() switch
+            {
+                < 0.4f => FlashCoreColor,
+                < 1 => FlashColor,
+                _ => Nothing
+            };
+        }
+    }
+
+    private static void WriteSpark(Span<uint> pixels)
+    {
+        for (var i = 0; i < pixels.Length; i++)
+        {
+            var frame = i % EffectWidth / EffectFunctions.CellSize;
+            var innerAndOuterRadius = frame switch
+            {
+                0 => new Vector2(0, 4),
+                1 => new Vector2(1, 6),
+                2 => new Vector2(4, 8),
+                _ => new Vector2(6, 8)
+            };
+            var fromMiddle = GetPixelInFrame(i) - new Vector2(EffectFunctions.CellSize / 2);
+            var across = MathF.Abs(fromMiddle.X);
+            var up = MathF.Abs(fromMiddle.Y);
+            var radius = Math.Max(across, up);
+            var isOnARay = across < 1 || up < 1 || across == up;
+            var isInFrame = radius >= innerAndOuterRadius.X && radius < innerAndOuterRadius.Y;
+            var color = frame < 2 ? FlashCoreColor : FlashColor;
+            pixels[i] = isOnARay && isInFrame ? color : Nothing;
+        }
+    }
+
+    private static Vector2 GetPixelInFrame(int pixel)
+    {
+        const float middleOfPixel = 0.5f;
+        var x = pixel % EffectFunctions.CellSize;
+        var y = pixel / EffectWidth;
+        return new Vector2(x + middleOfPixel, y + middleOfPixel);
     }
 
     private static uint GetWallPixel(int x, int y)

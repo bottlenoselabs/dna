@@ -5,6 +5,7 @@ namespace bottlenoselabs.Dna.Games.ArenaOS;
 
 internal struct Character
 {
+    public Entity GunArm;
     public Vector2 AimDirection;
     public Vector2 StartPosition;
     public float PushUnitsPerSecond;

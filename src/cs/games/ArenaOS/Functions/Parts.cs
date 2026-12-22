@@ -43,7 +43,7 @@ internal static class Parts
         };
     }
 
-    public static void Create(
+    public static Entity Create(
         World world,
         Entity character,
         GpuTexture sheet)
@@ -55,7 +55,7 @@ internal static class Parts
         _ = Create(world, frontLeg, sheet, FrontShin, new Vector2(0, -4), new Vector2(0, 4), -1);
         _ = Create(world, character, sheet, Body, new Vector2(0, -7), new Vector2(0, -8), 0);
         _ = Create(world, character, sheet, Head, new Vector2(0, 12), new Vector2(0, -5), 1);
-        _ = Create(world, character, sheet, GunArm, new Vector2(2, 6), new Vector2(-7, 0), 2).Add<GunArm>();
+        return Create(world, character, sheet, GunArm, new Vector2(2, 6), new Vector2(-7, 0), 2).Add<GunArm>();
     }
 
     private static Entity Create(

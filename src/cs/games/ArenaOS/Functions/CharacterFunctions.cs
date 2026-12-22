@@ -23,8 +23,10 @@ internal static class CharacterFunctions
         Vector2 position)
     {
         var transform = Transform.Create(position) with { Depth = Depths.Characters };
+        var entity = world.CreateEntity();
         var character = new Character
         {
+            GunArm = Parts.Create(world, entity, picture),
             AimDirection = Vector2.UnitX,
             Across = Vector2.UnitX,
             StartPosition = position,
@@ -32,15 +34,13 @@ internal static class CharacterFunctions
         };
         var box = new CollisionBox { Box = Aabb.Create(Vector2.Zero, HalfSize) };
         var playing = AnimationPlaying.Create(world.Get<CharacterClips>().Idle);
-        var entity = world.CreateEntity()
+        return entity
             .Set(transform)
             .Set(playing)
             .Set(character)
             .Set(box)
             .Set(default(Controls))
             .Set(default(Velocity));
-        Parts.Create(world, entity, picture);
-        return entity;
     }
 
     public static Matrix3x2 GetMatrix(Vector2 position, in Character character)
