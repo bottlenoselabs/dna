@@ -6,7 +6,8 @@ namespace bottlenoselabs.Dna.Framework;
 public static partial class Ui
 {
     private const int MostSuggestions = 8;
-    private const float SuggestionDetailGap = UiSizes.Space4;
+
+    private static float SuggestionDetailGap => Sizes.Space4;
 
     public static bool BeginAutocomplete(ReadOnlySpan<byte> label, ReadOnlySpan<byte> value)
     {
@@ -90,7 +91,7 @@ public static partial class Ui
         state.SuggestionCount++;
         var detailWidth = detail.IsEmpty ? 0 : SuggestionDetailGap + MeasureText(detail, UiTextStyle.Value).X;
         var width = Math.Max(state.PopupLayout.ContentWidth, (OptionPaddingX * 2) + MeasureText(text).X + detailWidth);
-        if (!TryPlaceItem(new Vector2(width, UiSizes.RowHeight), out var item))
+        if (!TryPlaceItem(new Vector2(width, Sizes.RowHeight), out var item))
         {
             return false;
         }
@@ -138,7 +139,7 @@ public static partial class Ui
             return;
         }
 
-        if (state.SuggestionCount == 0 && TryPlaceItem(new Vector2(state.PopupLayout.ContentWidth, UiSizes.RowHeight), out var item))
+        if (state.SuggestionCount == 0 && TryPlaceItem(new Vector2(state.PopupLayout.ContentWidth, Sizes.RowHeight), out var item))
         {
             AddText(item.Position + new Vector2(OptionPaddingX, RowTextTop), "No matches"u8, UiColors.TextMuted);
         }
@@ -211,7 +212,7 @@ public static partial class Ui
     {
         if (isLit)
         {
-            AddRoundRectangle(item, UiSizes.RadiusMedium, UiColors.Accent);
+            AddRoundRectangle(item, Sizes.RadiusMedium, UiColors.Accent);
         }
 
         AddText(item.Position + new Vector2(OptionPaddingX, RowTextTop), text, isLit ? UiColors.OnAccent : UiColors.Text);

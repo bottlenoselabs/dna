@@ -7,21 +7,33 @@ public static partial class Ui
 {
     private const int MaximumWindowCount = 32;
     private const int FixedWindowCount = 4;
-    private const float WindowPadding = UiSizes.Space3;
-    private const float WindowInnerRadius = UiSizes.RadiusLarge - UiSizes.BorderWidth;
     private const float WindowButtonSize = 20;
-    private const float WindowButtonInset = (UiSizes.HeaderHeight - WindowButtonSize) / 2;
-    private const float WindowTitleLeft = WindowButtonInset + WindowButtonSize + UiSizes.Space1;
-    private const float FirstWindowOffset = UiSizes.Space4;
     private const float MinimumWindowWidth = 32;
-    private const float ScreenMargin = UiSizes.Space4;
-    private const float ScrollbarWidth = UiSizes.Space2;
-    private const float ScrollbarThumbWidth = UiSizes.Space1;
-    private const float ScrollbarThumbInset = (ScrollbarWidth - ScrollbarThumbWidth) / 2;
-    private const float MinimumScrollbarThumbHeight = UiSizes.Space2;
     private const float LinesPerWheelNotch = 3;
-    private const float WindowKeyStep = UiSizes.Space2;
-    private const float WindowShiftKeyStep = UiSizes.Space2 * 4;
+
+    private static float WindowPadding => Sizes.Space3;
+
+    private static float WindowInnerRadius => Sizes.RadiusLarge - Sizes.BorderWidth;
+
+    private static float WindowButtonInset => (Sizes.HeaderHeight - WindowButtonSize) / 2;
+
+    private static float WindowTitleLeft => WindowButtonInset + WindowButtonSize + Sizes.Space1;
+
+    private static float FirstWindowOffset => Sizes.Space4;
+
+    private static float ScreenMargin => Sizes.Space4;
+
+    private static float ScrollbarWidth => Sizes.Space2;
+
+    private static float ScrollbarThumbWidth => Sizes.Space1;
+
+    private static float ScrollbarThumbInset => (ScrollbarWidth - ScrollbarThumbWidth) / 2;
+
+    private static float MinimumScrollbarThumbHeight => Sizes.Space2;
+
+    private static float WindowKeyStep => Sizes.Space2;
+
+    private static float WindowShiftKeyStep => Sizes.Space2 * 4;
 
     public static bool BeginWindow(ReadOnlySpan<byte> title, in UiWindowOptions options)
     {
@@ -153,7 +165,7 @@ public static partial class Ui
             return false;
         }
 
-        var titleHeight = window.IsDocked ? 0 : UiSizes.HeaderHeight;
+        var titleHeight = window.IsDocked ? 0 : Sizes.HeaderHeight;
         var body = new UiRectangle
         {
             Position = window.Position + new Vector2(0, titleHeight),
@@ -462,7 +474,7 @@ public static partial class Ui
         }
 
         var windowCount = state.Windows.Count - FixedWindowCount;
-        var offset = FirstWindowOffset + (UiSizes.HeaderHeight * windowCount);
+        var offset = FirstWindowOffset + (Sizes.HeaderHeight * windowCount);
         state.TopOrder++;
         var window = new UiWindow
         {
@@ -491,18 +503,18 @@ public static partial class Ui
         var size = window.IsFitted ? GetFittedSize(window) : options.Size;
         if (window.IsCollapsed)
         {
-            size.Y = UiSizes.HeaderHeight;
+            size.Y = Sizes.HeaderHeight;
         }
 
-        return new Vector2(Math.Max(size.X, MinimumWindowWidth), Math.Max(size.Y, UiSizes.HeaderHeight));
+        return new Vector2(Math.Max(size.X, MinimumWindowWidth), Math.Max(size.Y, Sizes.HeaderHeight));
     }
 
     private static Vector2 GetFittedSize(in UiWindow window)
     {
         var scrollbarWidth = window.IsScrolling ? ScrollbarWidth : 0;
         var width = Math.Max(window.ContentSize.X + (WindowPadding * 2) + scrollbarWidth, window.TitleWidth);
-        var height = UiSizes.HeaderHeight + window.ContentSize.Y + (WindowPadding * 2);
-        var lowest = UiSizes.HeaderHeight + UiSizes.RowHeight + (WindowPadding * 2);
+        var height = Sizes.HeaderHeight + window.ContentSize.Y + (WindowPadding * 2);
+        var lowest = Sizes.HeaderHeight + Sizes.RowHeight + (WindowPadding * 2);
         var highest = Math.Max(Size.Y - State.LastDockSizes.Bottom - Math.Max(window.HighestTop, GetBarsBottom()) - ScreenMargin, lowest);
         return new Vector2(Math.Max(width, MinimumWindowWidth), Math.Min(height, highest));
     }
@@ -573,7 +585,7 @@ public static partial class Ui
         var title = new UiRectangle
         {
             Position = window.Position,
-            Size = new Vector2(window.Size.X, UiSizes.HeaderHeight)
+            Size = new Vector2(window.Size.X, Sizes.HeaderHeight)
         };
         var id = GetId("#title"u8);
         _ = Press(
@@ -617,19 +629,19 @@ public static partial class Ui
     {
         var frame = new UiRectangle
         {
-            Position = window.Position - new Vector2(UiSizes.BorderWidth),
-            Size = window.Size + new Vector2(UiSizes.BorderWidth * 2)
+            Position = window.Position - new Vector2(Sizes.BorderWidth),
+            Size = window.Size + new Vector2(Sizes.BorderWidth * 2)
         };
         var title = new UiRectangle
         {
             Position = window.Position,
-            Size = new Vector2(window.Size.X, UiSizes.HeaderHeight)
+            Size = new Vector2(window.Size.X, Sizes.HeaderHeight)
         };
         var button = GetWindowButton(window);
         AddShadow(frame);
         AddBorderedRectangle(
             frame,
-            UiSizes.RadiusLarge,
+            Sizes.RadiusLarge,
             window.IsCollapsed ? UiColors.BackgroundRaised : UiColors.BackgroundPanel,
             UiColors.BorderStrong);
         if (!window.IsCollapsed)
@@ -640,13 +652,13 @@ public static partial class Ui
 
         if (isButtonHovered)
         {
-            AddRoundRectangle(button, UiSizes.RadiusSmall, UiColors.Divider);
+            AddRoundRectangle(button, Sizes.RadiusSmall, UiColors.Divider);
         }
 
         AddCenteredIcon(
             button,
             window.IsCollapsed ? UiIcon.ChevronRight : UiIcon.ChevronDown,
-            UiSizes.Chevron,
+            Sizes.Chevron,
             isButtonHovered ? UiColors.Text : UiColors.TextMuted);
         var text = title with { Size = title.Size - new Vector2(window.IsClosable ? GetTitleRight(window) : 0, 0) };
         PushClip(text);
@@ -669,13 +681,13 @@ public static partial class Ui
         var isKeyPressed = isFocusStop && Focus(id, out isFocused);
         if (isHovered)
         {
-            AddRoundRectangle(button, UiSizes.RadiusSmall, UiColors.Divider);
+            AddRoundRectangle(button, Sizes.RadiusSmall, UiColors.Divider);
         }
 
         AddCenteredIcon(
             button,
             UiIcon.Close,
-            UiSizes.Chevron,
+            Sizes.Chevron,
             isHovered ? UiColors.Text : UiColors.TextMuted);
         ShowTooltip(
             id,
@@ -685,7 +697,7 @@ public static partial class Ui
             isFocused);
         if (isFocused)
         {
-            AddFocusOutline(button, UiSizes.RadiusSmall, RowFocusOffset);
+            AddFocusOutline(button, Sizes.RadiusSmall, RowFocusOffset);
         }
 
         return isKeyPressed;
@@ -694,7 +706,7 @@ public static partial class Ui
     private static float GetTitleRight(in UiWindow window)
     {
         var menuWidth = window.HasDockMenu ? WindowButtonSize : 0;
-        return window.IsClosable ? UiSizes.Space1 + menuWidth + WindowButtonSize + WindowButtonInset : UiSizes.Space1;
+        return window.IsClosable ? Sizes.Space1 + menuWidth + WindowButtonSize + WindowButtonInset : Sizes.Space1;
     }
 
     private static UiRectangle GetWindowButton(in UiWindow window)

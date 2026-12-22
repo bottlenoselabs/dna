@@ -6,9 +6,11 @@ namespace bottlenoselabs.Dna.Framework;
 public static partial class Ui
 {
     private const int DefaultListBoxRowCount = 8;
-    private const float ListBoxInset = UiSizes.Space1 + UiSizes.BorderWidth;
-    private const float ListBoxRowPaddingX = UiSizes.Space2;
     private const float SmallestListBoxWidth = 160;
+
+    private static float ListBoxInset => Sizes.Space1 + Sizes.BorderWidth;
+
+    private static float ListBoxRowPaddingX => Sizes.Space2;
 
     public static bool BeginListBox(ReadOnlySpan<byte> label)
     {
@@ -26,7 +28,7 @@ public static partial class Ui
 
         var id = GetId(label);
         var isKept = state.WidgetStates.TryGetValue(id, out var kept);
-        var height = (GetShownRowCount(kept, isKept, options) * UiSizes.RowHeight) + (ListBoxInset * 2);
+        var height = (GetShownRowCount(kept, isKept, options) * Sizes.RowHeight) + (ListBoxInset * 2);
         if (!TryPlaceListBox(GetLabel(label), height, out var box))
         {
             return false;
@@ -45,12 +47,12 @@ public static partial class Ui
 
         AddBorderedRectangle(
             box,
-            UiSizes.RadiusMedium,
+            Sizes.RadiusMedium,
             UiColors.BackgroundViewport,
             UiColors.BorderStrong);
         if (isFocused)
         {
-            AddFocusOutline(box, UiSizes.RadiusMedium, ControlFocusOffset);
+            AddFocusOutline(box, Sizes.RadiusMedium, ControlFocusOffset);
         }
 
         var scrollbarWidth = isScrolling ? ScrollbarWidth : 0;
@@ -100,7 +102,7 @@ public static partial class Ui
             return false;
         }
 
-        var contentTop = list.RowCount * UiSizes.RowHeight;
+        var contentTop = list.RowCount * Sizes.RowHeight;
         list.RowCount++;
         var id = GetId(label);
         var isChosen = false;
@@ -119,7 +121,7 @@ public static partial class Ui
         }
 
         var top = contentTop - list.Scroll;
-        if (top + UiSizes.RowHeight <= 0 || top >= list.Rows.Size.Y)
+        if (top + Sizes.RowHeight <= 0 || top >= list.Rows.Size.Y)
         {
             return isChosen;
         }
@@ -127,7 +129,7 @@ public static partial class Ui
         var row = new UiRectangle
         {
             Position = list.Rows.Position + new Vector2(0, top),
-            Size = new Vector2(list.Rows.Size.X, UiSizes.RowHeight)
+            Size = new Vector2(list.Rows.Size.X, Sizes.RowHeight)
         };
         var isHovered = false;
         if (!options.IsDisabled)
@@ -160,7 +162,7 @@ public static partial class Ui
 
         PopClip();
         state.Ids.RemoveAt(state.Ids.Count - 1);
-        var contentHeight = list.RowCount * UiSizes.RowHeight;
+        var contentHeight = list.RowCount * Sizes.RowHeight;
         var visibleHeight = list.Rows.Size.Y;
         if (list.IsScrolling)
         {
@@ -184,7 +186,7 @@ public static partial class Ui
         ref var layout = ref GetLayout(ref State);
         if (layout.IsInForm)
         {
-            var controlLeft = layout.FormLabelWidth + UiSizes.LabelGap;
+            var controlLeft = layout.FormLabelWidth + Sizes.LabelGap;
             if (!TryPlaceItem(new Vector2(controlLeft + SmallestListBoxWidth, height), out var row))
             {
                 box = default;
@@ -233,7 +235,7 @@ public static partial class Ui
             return mostRowCount;
         }
 
-        var rowCount = (int)(kept.Y / UiSizes.RowHeight);
+        var rowCount = (int)(kept.Y / Sizes.RowHeight);
         return Math.Clamp(rowCount, 1, mostRowCount);
     }
 
@@ -276,9 +278,9 @@ public static partial class Ui
         {
             list.NextScroll = rowTop;
         }
-        else if (rowTop + UiSizes.RowHeight > list.NextScroll + visibleHeight)
+        else if (rowTop + Sizes.RowHeight > list.NextScroll + visibleHeight)
         {
-            list.NextScroll = rowTop + UiSizes.RowHeight - visibleHeight;
+            list.NextScroll = rowTop + Sizes.RowHeight - visibleHeight;
         }
     }
 
@@ -291,11 +293,11 @@ public static partial class Ui
     {
         if (isSelected)
         {
-            AddRoundRectangle(row, UiSizes.RadiusSmall, UiColors.ToggleOn);
+            AddRoundRectangle(row, Sizes.RadiusSmall, UiColors.ToggleOn);
         }
         else if (isHovered)
         {
-            AddRoundRectangle(row, UiSizes.RadiusSmall, UiColors.BackgroundRaised);
+            AddRoundRectangle(row, Sizes.RadiusSmall, UiColors.BackgroundRaised);
         }
 
         var textColor = isSelected ? UiColors.OnToggle : options.IsDisabled ? UiColors.TextMuted : UiColors.Text;
@@ -306,7 +308,7 @@ public static partial class Ui
         }
 
         var trailingSize = MeasureText(options.Trailing, UiTextStyle.Value);
-        var trailingTop = (UiSizes.RowHeight - UiTextStyles.GetHeight(UiTextStyle.Value)) / 2;
+        var trailingTop = (Sizes.RowHeight - UiTextStyles.GetHeight(UiTextStyle.Value)) / 2;
         AddText(
             row.Position + new Vector2(row.Size.X - ListBoxRowPaddingX - trailingSize.X, trailingTop),
             options.Trailing,

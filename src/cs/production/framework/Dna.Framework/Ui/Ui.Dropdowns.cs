@@ -6,12 +6,18 @@ namespace bottlenoselabs.Dna.Framework;
 public static partial class Ui
 {
     private const float DropdownWidth = 120;
-    private const float DropdownValueLeft = UiSizes.Space2;
-    private const float DropdownArrowRight = UiSizes.Space1;
-    private const float DropdownArrowTop = (UiSizes.RowHeight - UiSizes.Chevron) / 2;
-    private const float OptionPaddingX = UiSizes.Space2;
-    private const float OptionMarkTop = (UiSizes.RowHeight - UiSizes.Icon) / 2;
-    private const float OptionLabelLeft = OptionPaddingX + UiSizes.Icon + UiSizes.Space2;
+
+    private static float DropdownValueLeft => Sizes.Space2;
+
+    private static float DropdownArrowRight => Sizes.Space1;
+
+    private static float DropdownArrowTop => (Sizes.RowHeight - Sizes.Chevron) / 2;
+
+    private static float OptionPaddingX => Sizes.Space2;
+
+    private static float OptionMarkTop => (Sizes.RowHeight - Sizes.Icon) / 2;
+
+    private static float OptionLabelLeft => OptionPaddingX + Sizes.Icon + Sizes.Space2;
 
     public static bool BeginDropdown(ReadOnlySpan<byte> label, ReadOnlySpan<byte> value)
     {
@@ -37,7 +43,7 @@ public static partial class Ui
         DrawDropdownButton(button, value, isHovered || isHeld);
         if (isFocused)
         {
-            AddFocusOutline(button, UiSizes.RadiusMedium, ControlFocusOffset);
+            AddFocusOutline(button, Sizes.RadiusMedium, ControlFocusOffset);
         }
 
         var isOpenedOrClosed = isClicked || HandleListKeys(id, isKeyPressed);
@@ -64,7 +70,7 @@ public static partial class Ui
 
         var text = GetLabel(label);
         var width = Math.Max(state.PopupLayout.ContentWidth, OptionLabelLeft + MeasureText(text).X + OptionPaddingX);
-        if (!TryPlaceItem(new Vector2(width, UiSizes.RowHeight), out var item))
+        if (!TryPlaceItem(new Vector2(width, Sizes.RowHeight), out var item))
         {
             return false;
         }
@@ -84,7 +90,7 @@ public static partial class Ui
         var color = isLit ? UiColors.OnAccent : UiColors.Text;
         if (isLit)
         {
-            AddRoundRectangle(item, UiSizes.RadiusMedium, UiColors.Accent);
+            AddRoundRectangle(item, Sizes.RadiusMedium, UiColors.Accent);
         }
 
         if (isCurrent)
@@ -92,7 +98,7 @@ public static partial class Ui
             var mark = new UiRectangle
             {
                 Position = item.Position + new Vector2(OptionPaddingX, OptionMarkTop),
-                Size = new Vector2(UiSizes.Icon)
+                Size = new Vector2(Sizes.Icon)
             };
             AddIcon(mark, UiIcon.Check, color);
         }
@@ -204,20 +210,20 @@ public static partial class Ui
         ReadOnlySpan<byte> value,
         bool isLit)
     {
-        var arrowLeft = button.Size.X - DropdownArrowRight - UiSizes.Chevron;
+        var arrowLeft = button.Size.X - DropdownArrowRight - Sizes.Chevron;
         var valueArea = new UiRectangle
         {
             Position = button.Position,
-            Size = new Vector2(arrowLeft - UiSizes.Space1, UiSizes.RowHeight)
+            Size = new Vector2(arrowLeft - Sizes.Space1, Sizes.RowHeight)
         };
         var arrow = new UiRectangle
         {
             Position = button.Position + new Vector2(arrowLeft, DropdownArrowTop),
-            Size = new Vector2(UiSizes.Chevron)
+            Size = new Vector2(Sizes.Chevron)
         };
         AddBorderedRectangle(
             button,
-            UiSizes.RadiusMedium,
+            Sizes.RadiusMedium,
             isLit ? UiColors.Divider : UiColors.BackgroundRaised,
             UiColors.BorderStrong);
         PushClip(valueArea);

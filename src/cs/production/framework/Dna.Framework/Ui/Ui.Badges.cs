@@ -58,7 +58,7 @@ public static partial class Ui
 
     private static float GetBadgeWidth(ReadOnlySpan<byte> text)
     {
-        return Math.Max(BadgeHeight, MeasureText(text, UiTextStyle.PanelTitle).X + (UiSizes.Space1 * 2));
+        return Math.Max(BadgeHeight, MeasureText(text, UiTextStyle.PanelTitle).X + (Sizes.Space1 * 2));
     }
 
     private static void DrawBadge(

@@ -5,16 +5,21 @@ namespace bottlenoselabs.Dna.Framework;
 
 public static partial class Ui
 {
-    private const float DockGap = UiSizes.Space1;
     private const float SmallestDockSize = 120;
     private const float LargestDockSize = 640;
     private const float LargestDockWidthShare = 1f / 3;
     private const float LargestDockHeightShare = 1f / 2;
-    private const float TabHeight = UiSizes.HeaderHeight;
     private const float TabMarkerHeight = 2;
-    private const float TabPaddingX = UiSizes.Space2;
-    private const float TabButtonTop = (TabHeight - WindowButtonSize) / 2;
-    private const float TabButtonRight = UiSizes.Space1;
+
+    private static float DockGap => Sizes.Space1;
+
+    private static float TabHeight => Sizes.HeaderHeight;
+
+    private static float TabPaddingX => Sizes.Space2;
+
+    private static float TabButtonTop => (TabHeight - WindowButtonSize) / 2;
+
+    private static float TabButtonRight => Sizes.Space1;
 
     private static ReadOnlySpan<byte> SplitterName => "#splitter"u8;
 
@@ -117,8 +122,8 @@ public static partial class Ui
         var text = GetLabel(label);
         var badgeText = options.BadgeCount > 0 ? WriteBadgeText(options.BadgeCount) : default;
         var badgeWidth = badgeText.IsEmpty ? 0 : MathF.Ceiling(GetBadgeWidth(badgeText));
-        var badgeRoom = badgeText.IsEmpty ? 0 : UiSizes.Space1 + badgeWidth;
-        var neededWidth = TabPaddingX + MathF.Ceiling(MeasureText(text).X) + badgeRoom + UiSizes.Space1 + WindowButtonSize + TabButtonRight;
+        var badgeRoom = badgeText.IsEmpty ? 0 : Sizes.Space1 + badgeWidth;
+        var neededWidth = TabPaddingX + MathF.Ceiling(MeasureText(text).X) + badgeRoom + Sizes.Space1 + WindowButtonSize + TabButtonRight;
         var tab = new UiRectangle
         {
             Position = new Vector2(tabs.Left, tabs.Bar.Position.Y),
@@ -174,7 +179,7 @@ public static partial class Ui
         {
             var badge = new UiRectangle
             {
-                Position = new Vector2(closeButton.Position.X - UiSizes.Space1 - badgeWidth, tab.Position.Y + ((TabHeight - BadgeHeight) / 2)),
+                Position = new Vector2(closeButton.Position.X - Sizes.Space1 - badgeWidth, tab.Position.Y + ((TabHeight - BadgeHeight) / 2)),
                 Size = new Vector2(badgeWidth, BadgeHeight)
             };
             DrawBadge(badge, badgeText, options.BadgeStatus);
@@ -187,7 +192,7 @@ public static partial class Ui
             isShownActive);
         if (isFocused)
         {
-            AddFocusOutline(tab, UiSizes.RadiusMedium, RowFocusOffset);
+            AddFocusOutline(tab, Sizes.RadiusMedium, RowFocusOffset);
         }
 
         var previousDock = dock;
@@ -281,7 +286,7 @@ public static partial class Ui
     {
         if (isActive)
         {
-            var options = new UiRectangleOptions { Corners = UiCorners.CreateRoundTop(UiSizes.RadiusMedium) };
+            var options = new UiRectangleOptions { Corners = UiCorners.CreateRoundTop(Sizes.RadiusMedium) };
             var underMarker = new UiRectangle
             {
                 Position = tab.Position + new Vector2(0, TabMarkerHeight),
@@ -311,7 +316,7 @@ public static partial class Ui
         window.IsFitted = false;
         window.Position = body.Position;
         window.Size = body.Size;
-        var options = new UiRectangleOptions { Corners = UiCorners.CreateRoundBottom(UiSizes.RadiusMedium) };
+        var options = new UiRectangleOptions { Corners = UiCorners.CreateRoundBottom(Sizes.RadiusMedium) };
         AddRectangle(body, UiColors.BackgroundPanel, options);
     }
 
@@ -479,7 +484,7 @@ public static partial class Ui
         window.Position = window.WantedPosition;
         if (docks.Bottom > 0)
         {
-            window.Position.Y = Math.Min(window.Position.Y, Size.Y - docks.Bottom - UiSizes.HeaderHeight);
+            window.Position.Y = Math.Min(window.Position.Y, Size.Y - docks.Bottom - Sizes.HeaderHeight);
         }
 
         if (docks.Right > 0)

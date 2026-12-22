@@ -7,10 +7,13 @@ public static partial class Ui
 {
     private const int DialogIndex = 2;
     private const int DialogLayer = 2;
-    private const float DialogPadding = UiSizes.Space4;
-    private const float DialogTitleSpacing = UiSizes.Space2;
-    private const float DialogButtonsSpacing = UiSizes.Space4;
     private const float SmallestDialogWidth = 320;
+
+    private static float DialogPadding => Sizes.Space4;
+
+    private static float DialogTitleSpacing => Sizes.Space2;
+
+    private static float DialogButtonsSpacing => Sizes.Space4;
 
     public static bool BeginDialog(ReadOnlySpan<byte> title, ref bool isOpen)
     {
@@ -211,13 +214,13 @@ public static partial class Ui
         AddRectangle(screen, UiColors.Scrim);
         var frame = new UiRectangle
         {
-            Position = dialog.Position - new Vector2(UiSizes.BorderWidth),
-            Size = dialog.Size + new Vector2(UiSizes.BorderWidth * 2)
+            Position = dialog.Position - new Vector2(Sizes.BorderWidth),
+            Size = dialog.Size + new Vector2(Sizes.BorderWidth * 2)
         };
         AddShadow(frame);
         AddBorderedRectangle(
             frame,
-            UiSizes.RadiusLarge,
+            Sizes.RadiusLarge,
             UiColors.BackgroundRaised,
             UiColors.BorderStrong);
         var lineHeight = UiTextStyles.GetLineHeight(UiTextStyle.Heading);

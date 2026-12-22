@@ -6,9 +6,11 @@ namespace bottlenoselabs.Dna.Framework;
 public static partial class Ui
 {
     private const int PopupIndex = 0;
-    private const float PopupPadding = UiSizes.Space1;
     private const float PopupGap = 2;
-    private const float PopupScreenMargin = UiSizes.Space1;
+
+    private static float PopupPadding => Sizes.Space1;
+
+    private static float PopupScreenMargin => Sizes.Space1;
 
     private static void InitializePopups()
     {
@@ -90,11 +92,11 @@ public static partial class Ui
         AddShadow(frame);
         AddBorderedRectangle(
             frame,
-            UiSizes.RadiusLarge,
+            Sizes.RadiusLarge,
             UiColors.BackgroundRaised,
             UiColors.BorderStrong);
-        popup.Position = frame.Position + new Vector2(UiSizes.BorderWidth);
-        popup.Size = frame.Size - new Vector2(UiSizes.BorderWidth * 2);
+        popup.Position = frame.Position + new Vector2(Sizes.BorderWidth);
+        popup.Size = frame.Size - new Vector2(Sizes.BorderWidth * 2);
         var content = new UiRectangle
         {
             Position = popup.Position + new Vector2(padding),
@@ -153,7 +155,7 @@ public static partial class Ui
     private static UiRectangle GetPopupFrame(in UiWindow popup, in UiRectangle anchor)
     {
         var scrollbarWidth = popup.IsScrolling ? ScrollbarWidth : 0;
-        var inset = (popup.Padding + UiSizes.BorderWidth) * 2;
+        var inset = (popup.Padding + Sizes.BorderWidth) * 2;
         var width = Math.Max(popup.ContentSize.X + scrollbarWidth + inset, anchor.Size.X);
         var wantedHeight = popup.ContentSize.Y + inset;
         var topBelow = anchor.Position.Y + anchor.Size.Y + PopupGap;
@@ -161,7 +163,7 @@ public static partial class Ui
         var roomAbove = anchor.Position.Y - PopupGap - PopupScreenMargin;
         var isBelow = wantedHeight <= roomBelow || roomBelow >= roomAbove;
         var room = isBelow ? roomBelow : roomAbove;
-        var height = Math.Max(Math.Min(wantedHeight, room), inset + UiSizes.RowHeight);
+        var height = Math.Max(Math.Min(wantedHeight, room), inset + Sizes.RowHeight);
         var top = isBelow ? topBelow : anchor.Position.Y - PopupGap - height;
         var rightmost = Math.Max(Size.X - PopupScreenMargin - width, PopupScreenMargin);
         var left = Math.Clamp(anchor.Position.X, PopupScreenMargin, rightmost);

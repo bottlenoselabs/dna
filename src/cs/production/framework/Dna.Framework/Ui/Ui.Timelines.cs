@@ -9,14 +9,16 @@ public static partial class Ui
     private const int FramesPerShiftStep = 10;
     private const float DefaultTimelineLabelWidth = 128;
     private const float SmallestTimelineKeysWidth = 240;
-    private const float TimelinePaddingX = UiSizes.Space2;
     private const float TimelineKeySize = 12;
     private const float TimelineKeyRingOffset = 1;
     private const float TimelineTickHeight = 6;
-    private const float TimelineTickLabelGap = UiSizes.Space4;
     private const float PlayheadWidth = 2;
     private const float PlayheadCapWidth = 8;
     private const float PlayheadCapHeight = 6;
+
+    private static float TimelinePaddingX => Sizes.Space2;
+
+    private static float TimelineTickLabelGap => Sizes.Space4;
 
     public static bool BeginTimeline(
         ReadOnlySpan<byte> label,
@@ -35,7 +37,7 @@ public static partial class Ui
         ref var layout = ref GetLayout(ref state);
         var labelWidth = options.LabelWidth > 0 ? options.LabelWidth : DefaultTimelineLabelWidth;
         var width = Math.Max(layout.ContentWidth - layout.Indent, labelWidth + SmallestTimelineKeysWidth);
-        var size = new Vector2(width, (kept.X + 1) * UiSizes.RowHeight);
+        var size = new Vector2(width, (kept.X + 1) * Sizes.RowHeight);
         if (!TryPlaceItem(size, out var box))
         {
             return false;
@@ -56,7 +58,7 @@ public static partial class Ui
         var ruler = new UiRectangle
         {
             Position = box.Position + new Vector2(labelWidth, 0),
-            Size = new Vector2(Math.Max(box.Size.X - labelWidth, 0), UiSizes.RowHeight)
+            Size = new Vector2(Math.Max(box.Size.X - labelWidth, 0), Sizes.RowHeight)
         };
         _ = Press(
             id,
@@ -76,25 +78,25 @@ public static partial class Ui
         timeline.Seconds = seconds;
         AddBorderedRectangle(
             box,
-            UiSizes.RadiusSmall,
+            Sizes.RadiusSmall,
             UiColors.BackgroundViewport,
             UiColors.Divider);
         var labelLine = new UiRectangle
         {
             Position = ruler.Position,
-            Size = new Vector2(UiSizes.BorderWidth, box.Size.Y)
+            Size = new Vector2(Sizes.BorderWidth, box.Size.Y)
         };
         AddRectangle(labelLine, UiColors.Divider);
         var readout = new UiRectangle
         {
             Position = box.Position,
-            Size = new Vector2(labelWidth, UiSizes.RowHeight)
+            Size = new Vector2(labelWidth, Sizes.RowHeight)
         };
         DrawTimelineReadout(timeline, readout);
         DrawTimelineRuler(timeline, ruler);
         if (isFocused)
         {
-            AddFocusOutline(ruler, UiSizes.RadiusSmall, -ControlFocusOffset - UiSizes.FocusWidth);
+            AddFocusOutline(ruler, Sizes.RadiusSmall, -ControlFocusOffset - Sizes.FocusWidth);
         }
 
         PushHash(id);
@@ -118,22 +120,22 @@ public static partial class Ui
         timeline.IsTrackOpen = true;
         PushHash(GetId(label));
         var box = timeline.Box;
-        var top = box.Position.Y + (timeline.TrackCount * UiSizes.RowHeight);
+        var top = box.Position.Y + (timeline.TrackCount * Sizes.RowHeight);
         timeline.Lane = new UiRectangle
         {
             Position = new Vector2(timeline.KeysLeft - TimelinePaddingX, top),
-            Size = new Vector2(timeline.KeysWidth + (TimelinePaddingX * 2), UiSizes.RowHeight)
+            Size = new Vector2(timeline.KeysWidth + (TimelinePaddingX * 2), Sizes.RowHeight)
         };
         var line = new UiRectangle
         {
             Position = new Vector2(box.Position.X, top),
-            Size = new Vector2(box.Size.X, UiSizes.BorderWidth)
+            Size = new Vector2(box.Size.X, Sizes.BorderWidth)
         };
         AddRectangle(line, UiColors.Divider);
         var labelCell = new UiRectangle
         {
             Position = line.Position,
-            Size = new Vector2(timeline.Lane.Position.X - box.Position.X, UiSizes.RowHeight)
+            Size = new Vector2(timeline.Lane.Position.X - box.Position.X, Sizes.RowHeight)
         };
         PushClip(labelCell);
         AddText(labelCell.Position + new Vector2(TimelinePaddingX, RowTextTop), GetLabel(label), UiColors.Text);
@@ -157,7 +159,7 @@ public static partial class Ui
         var hit = new UiRectangle
         {
             Position = new Vector2(left, lane.Position.Y),
-            Size = new Vector2(TimelineKeySize, UiSizes.RowHeight)
+            Size = new Vector2(TimelineKeySize, Sizes.RowHeight)
         };
         var isClicked = Press(
             id,
@@ -166,7 +168,7 @@ public static partial class Ui
             out _);
         var icon = new UiRectangle
         {
-            Position = new Vector2(left, lane.Position.Y + ((UiSizes.RowHeight - TimelineKeySize) / 2)),
+            Position = new Vector2(left, lane.Position.Y + ((Sizes.RowHeight - TimelineKeySize) / 2)),
             Size = new Vector2(TimelineKeySize)
         };
         var color = isSelected ? UiColors.Accent : isHovered ? UiColors.Text : UiColors.TextMuted;
@@ -262,7 +264,7 @@ public static partial class Ui
             frame,
             GetFrameCount(timeline),
             seconds);
-        var top = (UiSizes.RowHeight - UiTextStyles.GetHeight(UiTextStyle.Value)) / 2;
+        var top = (Sizes.RowHeight - UiTextStyles.GetHeight(UiTextStyle.Value)) / 2;
         PushClip(cell);
         AddText(
             cell.Position + new Vector2(TimelinePaddingX, top),
@@ -286,20 +288,20 @@ public static partial class Ui
         var widestLabel = MeasureText(state.Text.AsUtf8(), UiTextStyle.Value).X + TimelineTickLabelGap;
         var framesPerTick = GetFramesPerTick(widestLabel * frameCount / timeline.KeysWidth);
         var right = ruler.Position.X + ruler.Size.X;
-        var textTop = ruler.Position.Y + ((UiSizes.RowHeight - UiTextStyles.GetHeight(UiTextStyle.Value)) / 2);
+        var textTop = ruler.Position.Y + ((Sizes.RowHeight - UiTextStyles.GetHeight(UiTextStyle.Value)) / 2);
         for (var frame = 0; frame <= frameCount; frame += framesPerTick)
         {
             var x = MathF.Round(timeline.KeysLeft + (frame * timeline.KeysWidth / frameCount));
             var tick = new UiRectangle
             {
-                Position = new Vector2(x, ruler.Position.Y + UiSizes.RowHeight - TimelineTickHeight),
-                Size = new Vector2(UiSizes.BorderWidth, TimelineTickHeight)
+                Position = new Vector2(x, ruler.Position.Y + Sizes.RowHeight - TimelineTickHeight),
+                Size = new Vector2(Sizes.BorderWidth, TimelineTickHeight)
             };
             AddRectangle(tick, UiColors.BorderStrong);
             state.Text.Clear();
             _ = state.Text.Append(frame);
             var text = state.Text.AsUtf8();
-            var textLeft = x + UiSizes.Space1;
+            var textLeft = x + Sizes.Space1;
             if (textLeft + MeasureText(text, UiTextStyle.Value).X <= right)
             {
                 AddText(
@@ -341,7 +343,7 @@ public static partial class Ui
     {
         var box = timeline.Box;
         var middle = MathF.Round(GetTimelineX(timeline, timeline.Seconds));
-        var height = Math.Min((timeline.TrackCount + 1) * UiSizes.RowHeight, box.Size.Y);
+        var height = Math.Min((timeline.TrackCount + 1) * Sizes.RowHeight, box.Size.Y);
         var line = new UiRectangle
         {
             Position = new Vector2(middle - (PlayheadWidth / 2), box.Position.Y),

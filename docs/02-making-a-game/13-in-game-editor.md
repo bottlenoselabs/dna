@@ -104,7 +104,7 @@ Under the menu bar are the commands used most, which are in Playback too: Pause,
 
 ## Windows
 
-The windows are tabs in [docks](10-ui.md#docks) around the game: Entities at the left, Performance, Memory and Diagnostics at the bottom, and the game's at the right. Only Entities is open at first. A dock without an open window isn't there, and the game gets its place.
+The windows are tabs in [docks](10-ui.md#docks) around the game: Entities at the left, Performance, Memory and Diagnostics at the bottom, and Ui Settings and the game's at the right. Only Entities is open at first. A dock without an open window isn't there, and the game gets its place.
 
 - **To resize a dock,** drag its inner edge.
 - **To move a window,** drag its tab to another dock or to Float, or choose the place in its Move menu.
@@ -116,6 +116,7 @@ The windows are tabs in [docks](10-ui.md#docks) around the game: Entities at the
 | Entities | A tree of every [world](12-entities.md#inspecting) that's alive, with its systems, singletons, tables and entities, and how many of each. Each entity is a row, with how many components it has, and a right click selects it and opens its menu, with Destroy Entity…. A search box over a world's entities shows those whose number, such as `#7`, or a component's name has its text. Go to finds a system or a singleton by its name. A system or singleton that's selected shows its fields under the tree, and an entity each of its components, to [edit](12-entities.md#inspecting) |
 | Memory | How much of the [memory](01-game.md#memory-budgets) the game uses: how much of it the budgets give out and what's left or over, the last frames' use against it, each budget's limit, use and what it has left, in bytes and as a share of the limit, and its peak, and a list of the allocators with each one's use. The allocator that's selected shows its budget, use, peak, capacity, how many blocks it's lending, and how many times it allocated, freed and reset. A count of blocks that only grows is a leak |
 | Diagnostics | The last lines of the [log](07-logging.md), the newest first, with their time, level, and the file and line that logged them. A line logged again and again is shown once, with a count. Its buttons show or hide errors, warnings and info, each with how many there were since the log was cleared, and clear it, and Filter shows the lines with its text in their message or file. A click on a line opens its whole message, with Copy. Its tab has a count of the errors |
+| Ui Settings | The sizes that the [Ui](10-ui.md) is laid out with, such as the gap between a label and its control, to change while the game runs. Changes last until the game stops. Copy Changes copies them as text, to put in the design system, and Reset puts the design's sizes back |
 
 In Performance:
 

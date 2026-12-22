@@ -5,8 +5,9 @@ namespace bottlenoselabs.Dna.Framework;
 
 public static partial class Ui
 {
-    private const float AxisFieldGap = UiSizes.Space1;
     private const byte FirstAxisPart = (byte)'x';
+
+    private static float AxisFieldGap => Sizes.Space1;
 
     public static bool VectorField(ReadOnlySpan<byte> label, ref Vector2 value)
     {
@@ -107,7 +108,7 @@ public static partial class Ui
         var field = new UiRectangle
         {
             Position = row.Position + new Vector2(axis * (width + AxisFieldGap), 0),
-            Size = new Vector2(width, UiSizes.RowHeight)
+            Size = new Vector2(width, Sizes.RowHeight)
         };
         return ScrubField(
             GetPartId(id, (byte)(FirstAxisPart + axis)),
@@ -135,7 +136,7 @@ public static partial class Ui
         item.Rectangle = new UiRectangle
         {
             Position = row.Position,
-            Size = new Vector2(right - row.Position.X, UiSizes.RowHeight)
+            Size = new Vector2(right - row.Position.X, Sizes.RowHeight)
         };
         item.IsFocused = isFocused;
     }
