@@ -83,12 +83,12 @@ public sealed class LogTests : IDisposable
     [Fact]
     public void AMessageThatIsTooLongEndsWithAnEllipsis()
     {
-        Log.Info(Encoding.UTF8.GetBytes("{0} " + new string('é', Log.MaximumLength)), 1);
+        Log.Info(Encoding.UTF8.GetBytes("{0} " + new string('é', Log.MaximumMessageBytes)), 1);
 
         var message = Assert.Single(LogMessages.Messages);
         Assert.EndsWith("é…", message, StringComparison.Ordinal);
         Assert.DoesNotContain('\uFFFD', message);
-        Assert.InRange(Encoding.UTF8.GetByteCount(message), Log.MaximumLength - 4, Log.MaximumLength);
+        Assert.InRange(Encoding.UTF8.GetByteCount(message), Log.MaximumMessageBytes - 4, Log.MaximumMessageBytes);
     }
 
     [Fact]
@@ -105,7 +105,7 @@ public sealed class LogTests : IDisposable
     public void TheLongestMessageFitsInALine()
     {
         Span<byte> line = stackalloc byte[LogLine.MaximumLength];
-        var message = new byte[Log.MaximumLength];
+        var message = new byte[Log.MaximumMessageBytes];
         Array.Fill(message, (byte)'a');
 
         var length = LogLine.Write(line, LogLevel.Warning, default, message);

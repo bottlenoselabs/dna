@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal static class LogLine
 {
-    public const int MaximumLength = Log.MaximumLength + 32;
+    public const int MaximumLength = Log.MaximumMessageBytes + 32;
 
     public static int Write(
         Span<byte> destination,

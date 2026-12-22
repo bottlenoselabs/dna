@@ -540,6 +540,34 @@ public sealed class UiTableTests : IDisposable
         Assert.True(IsColor(pixels, new Vector2(EmptyInTheMsColumn, GetLineTop(1) + 1), UiColors.BackgroundPanel));
     }
 
+    [Theory]
+    [InlineData(UiIcon.Error)]
+    [InlineData(UiIcon.Warning)]
+    [InlineData(UiIcon.Info)]
+    public void ACellsIconIsBeforeItsTextInItsColor(UiIcon icon)
+    {
+        InitializeOrSkip();
+        UiTestFrame.Begin(Size, Size, 1);
+        Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
+        Ui.BeginTable();
+        Ui.TableColumn("LEVEL"u8);
+        Ui.TableRow();
+        var firstQuad = Ui.State.Quads.Count;
+
+        Ui.TableCell("Word"u8, icon);
+
+        ref readonly var mark = ref Ui.State.Quads[firstQuad];
+        ref readonly var letter = ref Ui.State.Quads[firstQuad + 1];
+        var color = icon == UiIcon.Error ? UiColors.Error : icon == UiIcon.Warning ? UiColors.Warning : UiColors.TextMuted;
+        Assert.Equal(color, mark.Color);
+        Assert.Equal(UiColors.Text, letter.Color);
+        Assert.InRange(mark.TopLeft.X, InnerLeft, InnerLeft + Padding);
+        Assert.InRange(letter.ShapeTopLeft.X, InnerLeft + Padding + 16, InnerLeft + Padding + 24);
+        Ui.EndTable();
+        Ui.EndWindow();
+        Assert.Empty(LogMessages.Messages);
+    }
+
     [Fact]
     public void ATableOutsideOfAWindowIsAProblem()
     {
