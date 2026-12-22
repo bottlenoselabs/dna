@@ -15,7 +15,7 @@ The player's character and six enemies, in an arena with walls, platforms and tw
 | F1 | The [in-game editor](../02-making-a-game/13-in-game-editor.md) shows or hides |
 | Escape | The game ends |
 
-- **Its walls, platforms and hills are a [tile map](../02-making-a-game/16-engine-2d.md#tile-maps),** in front of pillars and a backdrop that are two more. The walls, platforms and hills, and where the player and the enemies start, are in a [map](../02-making-a-game/16-engine-2d.md#maps), `Assets/Raw/Maps/Arena.map2d.json`.
+- **Its walls, platforms and hills are a [tile map](../02-making-a-game/16-engine-2d.md#tile-maps),** in front of pillars and a backdrop that are two more. The walls, platforms and hills, and where the player and the enemies start, are in a [map](../02-making-a-game/16-engine-2d.md#maps), `Assets/Raw/Maps/Arena.map2d.json`, which can be [painted](../02-making-a-game/16-engine-2d.md#painting-a-map).
 - **Its camera follows the player,** and stops at the arena's edges. The backdrop and the pillars in front of it [scroll more slowly](../02-making-a-game/16-engine-2d.md#layers-that-scroll-at-their-own-speed) than the arena.
 - **Each hill has a steep slope and a gentle one,** which a character runs up and down without sliding. On a slope, a character turns to lie flush with it, a little each step, and stands upright again on flat ground and in the air. Its collision box turns with it, so bullets hit what's drawn.
 - **The enemies run back and forth and jump by a fixed rule,** with no input, so a replay plays the same.

@@ -183,6 +183,34 @@ map.Destroy();
 - **A gentle slope** rises a tile for each two across, and has two tiles side by side: `GentleRisingRightLow` then `GentleRisingRightHigh`, or `GentleRisingLeftHigh` then `GentleRisingLeftLow`.
 - **`MapShapes`** has the boxes and slopes of a map's tiles, for a [`CollisionLevel`](#collision). Solid tiles side by side are one box, so nothing catches between them.
 
+### Painting a map
+
+A map can be painted in the [in-game editor](13-in-game-editor.md), while the game runs or is paused. The game adds the map to its world, and passes on the input:
+
+```csharp
+Maps.Add(world, map, bottomLeft, tileSize);
+
+isForUi |= Maps.HandleEvent(world, inputEvent, isForUi);
+
+if (Maps.Reload(world) | Maps.Paint(world, camera, gameArea, keptClear))
+{
+    // Set the tile map's tiles again, and make a new CollisionLevel.
+}
+
+Maps.ShowEditorWindow(editor, world);
+Maps.AddOverlay(world);
+
+Maps.Destroy(world);
+```
+
+- **Dragging paints** the tile that's chosen in the Map window, and right-dragging erases. The mouse is the game's again when Paint is off or the window is closed.
+- **A slope is dragged from one end to the other,** and is painted when the button is let go, with solid tiles under it. It's red where it can't be.
+- **`keptClear`** is boxes where nothing solid is painted, such as the characters'.
+- **Undo and Redo** take back a whole drag. Their keys are Cmd+Z and Cmd+Shift+Z, or with Ctrl.
+- **`Save map`** writes the rows to the map's raw file, and leaves the rest of the file as it is. A published game has no raw files to save to.
+- **`Maps.Reload`** reads a map that was [cooked again](09-assets.md#watching-while-a-game-runs), unless it has edits that aren't saved. Another size or other tiles need the game to start again.
+- **A tile is in the window** if the map's `tiles` has a character for it.
+
 ## Animation
 
 A character that's animated is cut out: its parts, such as its body, head, legs and arms, are entities with sprites, each a child of the character, that a clip turns and moves. A clip has keys: on a track, at a time, an angle and an offset:

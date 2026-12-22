@@ -70,6 +70,51 @@ internal static class CharacterFunctions
             .Set(default(Velocity));
     }
 
+    public static void AddKeptClear(World world, ArrayDynamic<Aabb> keptClear)
+    {
+        foreach (var table in Query(world))
+        {
+            ReadOnlySpan<Character> characters = table.GetSpan<Character>();
+            ReadOnlySpan<Transform> transforms = table.GetSpan<Transform>();
+            for (var row = 0; row < characters.Length; row++)
+            {
+                var across = Vector2.Abs(characters[row].Across);
+                var halfSize = (across * HalfSize.X) + (new Vector2(across.Y, across.X) * HalfSize.Y);
+                _ = keptClear.Add(Aabb.Create(transforms[row].Matrix.Translation, halfSize));
+                _ = keptClear.Add(Aabb.Create(characters[row].StartPosition, HalfSize));
+            }
+        }
+    }
+
+    public static void MoveOutOfWalls(World world)
+    {
+        ref readonly var level = ref world.Get<CollisionLevel>();
+        var top = MapFunctions.GetSize(world.Get<Map>()).Y / 2;
+        foreach (var table in Query(world))
+        {
+            var characters = table.GetSpan<Character>();
+            var transforms = table.GetSpan<Transform>();
+            for (var row = 0; row < characters.Length; row++)
+            {
+                ref var character = ref characters[row];
+                var position = transforms[row].Matrix.Translation;
+                if (!level.OverlapsBox(position, HalfSize, character.Across))
+                {
+                    continue;
+                }
+
+                while (position.Y < top && level.OverlapsBox(position, HalfSize, Vector2.UnitX))
+                {
+                    position.Y += Tiles.Size;
+                }
+
+                character.Across = Vector2.UnitX;
+                character.GroundNormal = Vector2.Zero;
+                transforms[row].Matrix = GetMatrix(position.Y < top ? position : character.StartPosition, character);
+            }
+        }
+    }
+
     public static Matrix3x2 GetMatrix(Vector2 position, in Character character)
     {
         var facing = character.AimDirection.X < 0 ? -1 : 1;

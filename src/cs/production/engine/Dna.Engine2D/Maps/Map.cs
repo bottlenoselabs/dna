@@ -6,18 +6,22 @@ using System.Buffers.Binary;
 namespace bottlenoselabs.Dna.Engine2D;
 
 [PublicAPI]
-public struct Map
+public partial struct Map
 {
     public const int LargestColumnOrRowCount = 4_096;
     public const int LargestTileCount = ushort.MaxValue;
 
-    private const int CookedHeaderBytes = 5 * sizeof(int);
+    private const int CookedVersion = LargestColumnOrRowCount + 2;
+    private const int CookedHeaderBytes = 6 * sizeof(int);
     private const int CookedEntityBytes = sizeof(int) + (2 * sizeof(float));
 
     private MemoryBlock _cells;
     private MemoryBlock _shapes;
     private MemoryBlock _entities;
-    private MemoryBlock _kindNames;
+    private MemoryBlock _symbols;
+    private MemoryBlock _names;
+    private MemoryBlock _path;
+    private ulong _cookedHash;
     private int _columnCount;
     private int _rowCount;
     private int _tileCount;
@@ -50,7 +54,7 @@ public struct Map
             return Error.Create(ErrorCode.FileDamaged, "The map '{0}' isn't one that Assetyard cooked."u8, path);
         }
 
-        return CreateFromCooked(block);
+        return CreateFromCooked(path, block);
     }
 
     public readonly int GetTile(int column, int row)
@@ -73,37 +77,37 @@ public struct Map
             return default;
         }
 
-        ReadOnlySpan<byte> names = _kindNames.Bytes;
-        for (var i = 0; i < kind; i++)
-        {
-            names = names[(sizeof(int) + BinaryPrimitives.ReadInt32LittleEndian(names))..];
-        }
-
-        return names.Slice(sizeof(int), BinaryPrimitives.ReadInt32LittleEndian(names));
+        return GetName(kind);
     }
 
     public void Destroy()
     {
-        Memory.Allocator.Free(_kindNames);
+        Memory.Allocator.Free(_path);
+        Memory.Allocator.Free(_names);
+        Memory.Allocator.Free(_symbols);
         Memory.Allocator.Free(_entities);
         Memory.Allocator.Free(_shapes);
         Memory.Allocator.Free(_cells);
         this = default;
     }
 
-    private static Result<Map> CreateFromCooked(MemoryBlock cooked)
+    private static Result<Map> CreateFromCooked(ReadOnlySpan<byte> path, MemoryBlock cooked)
     {
         ReadOnlySpan<byte> bytes = cooked.Bytes;
-        var columnCount = BinaryPrimitives.ReadInt32LittleEndian(bytes);
-        var rowCount = BinaryPrimitives.ReadInt32LittleEndian(bytes[4..]);
-        var tileCount = BinaryPrimitives.ReadInt32LittleEndian(bytes[8..]);
-        var kindCount = BinaryPrimitives.ReadInt32LittleEndian(bytes[12..]);
-        var entityCount = BinaryPrimitives.ReadInt32LittleEndian(bytes[16..]);
+        var cookedHash = CookedHash.Create(bytes);
+        var columnCount = BinaryPrimitives.ReadInt32LittleEndian(bytes[4..]);
+        var rowCount = BinaryPrimitives.ReadInt32LittleEndian(bytes[8..]);
+        var tileCount = BinaryPrimitives.ReadInt32LittleEndian(bytes[12..]);
+        var kindCount = BinaryPrimitives.ReadInt32LittleEndian(bytes[16..]);
+        var entityCount = BinaryPrimitives.ReadInt32LittleEndian(bytes[20..]);
         var cellCount = columnCount * rowCount;
         var cookedShapes = bytes.Slice(CookedHeaderBytes, tileCount);
         var cookedCells = bytes.Slice(CookedHeaderBytes + tileCount, cellCount * sizeof(ushort));
-        var cookedEntities = bytes.Slice(CookedHeaderBytes + tileCount + cookedCells.Length, entityCount * CookedEntityBytes);
-        var cookedNames = bytes[(CookedHeaderBytes + tileCount + cookedCells.Length + cookedEntities.Length)..];
+        var symbolsStart = CookedHeaderBytes + tileCount + cookedCells.Length;
+        var cookedSymbols = bytes.Slice(symbolsStart, tileCount * sizeof(ushort));
+        var entitiesStart = symbolsStart + cookedSymbols.Length;
+        var cookedEntities = bytes.Slice(entitiesStart, entityCount * CookedEntityBytes);
+        var cookedNames = bytes[(entitiesStart + cookedEntities.Length)..];
 
         var cellsBlock = Memory.Allocator.Allocate<ushort>(cellCount);
         var cells = cellsBlock.AsSpan<ushort>();
@@ -119,6 +123,13 @@ public struct Map
             shapes[i] = (TileShape)cookedShapes[i];
         }
 
+        var symbolsBlock = Memory.Allocator.Allocate<ushort>(Math.Max(tileCount, 1));
+        var symbols = symbolsBlock.AsSpan<ushort>();
+        for (var i = 0; i < tileCount; i++)
+        {
+            symbols[i] = BinaryPrimitives.ReadUInt16LittleEndian(cookedSymbols[(i * sizeof(ushort))..]);
+        }
+
         var entitiesBlock = Memory.Allocator.Allocate<MapEntity>(Math.Max(entityCount, 1));
         var entities = entitiesBlock.AsSpan<MapEntity>();
         for (var i = 0; i < entityCount; i++)
@@ -128,13 +139,18 @@ public struct Map
 
         var namesBlock = Memory.Allocator.Allocate<byte>(Math.Max(cookedNames.Length, 1));
         cookedNames.CopyTo(namesBlock.Bytes);
+        var pathBlock = Memory.Allocator.Allocate<byte>(path.Length);
+        path.CopyTo(pathBlock.Bytes);
         Memory.Allocator.Free(cooked);
         return new Map
         {
             _cells = cellsBlock,
             _shapes = shapesBlock,
             _entities = entitiesBlock,
-            _kindNames = namesBlock,
+            _symbols = symbolsBlock,
+            _names = namesBlock,
+            _path = pathBlock,
+            _cookedHash = cookedHash,
             _columnCount = columnCount,
             _rowCount = rowCount,
             _tileCount = tileCount,
@@ -154,16 +170,16 @@ public struct Map
 
     private static bool IsCooked(ReadOnlySpan<byte> bytes)
     {
-        if (bytes.Length < CookedHeaderBytes)
+        if (bytes.Length < CookedHeaderBytes || BinaryPrimitives.ReadInt32LittleEndian(bytes) != CookedVersion)
         {
             return false;
         }
 
-        var columnCount = BinaryPrimitives.ReadInt32LittleEndian(bytes);
-        var rowCount = BinaryPrimitives.ReadInt32LittleEndian(bytes[4..]);
-        var tileCount = BinaryPrimitives.ReadInt32LittleEndian(bytes[8..]);
-        var kindCount = BinaryPrimitives.ReadInt32LittleEndian(bytes[12..]);
-        var entityCount = BinaryPrimitives.ReadInt32LittleEndian(bytes[16..]);
+        var columnCount = BinaryPrimitives.ReadInt32LittleEndian(bytes[4..]);
+        var rowCount = BinaryPrimitives.ReadInt32LittleEndian(bytes[8..]);
+        var tileCount = BinaryPrimitives.ReadInt32LittleEndian(bytes[12..]);
+        var kindCount = BinaryPrimitives.ReadInt32LittleEndian(bytes[16..]);
+        var entityCount = BinaryPrimitives.ReadInt32LittleEndian(bytes[20..]);
         var isInRange = columnCount is >= 1 and <= LargestColumnOrRowCount
             && rowCount is >= 1 and <= LargestColumnOrRowCount
             && tileCount is >= 0 and <= LargestTileCount
@@ -175,13 +191,14 @@ public struct Map
         }
 
         var cellsStart = CookedHeaderBytes + (long)tileCount;
-        var entitiesStart = cellsStart + ((long)columnCount * rowCount * sizeof(ushort));
+        var symbolsStart = cellsStart + ((long)columnCount * rowCount * sizeof(ushort));
+        var entitiesStart = symbolsStart + ((long)tileCount * sizeof(ushort));
         var namesStart = entitiesStart + ((long)entityCount * CookedEntityBytes);
         return namesStart <= bytes.Length
             && HasShapes(bytes[CookedHeaderBytes..(int)cellsStart])
-            && HasTiles(bytes[(int)cellsStart..(int)entitiesStart], tileCount)
+            && HasTiles(bytes[(int)cellsStart..(int)symbolsStart], tileCount)
             && HasKinds(bytes[(int)entitiesStart..(int)namesStart], kindCount)
-            && HasNames(bytes[(int)namesStart..], kindCount);
+            && HasNames(bytes[(int)namesStart..], (long)kindCount + tileCount);
     }
 
     private static bool HasShapes(ReadOnlySpan<byte> shapes)
@@ -224,7 +241,7 @@ public struct Map
         return true;
     }
 
-    private static bool HasNames(ReadOnlySpan<byte> names, int count)
+    private static bool HasNames(ReadOnlySpan<byte> names, long count)
     {
         var remaining = names;
         for (var i = 0; i < count; i++)

@@ -14,6 +14,7 @@ internal static class Arena
     private const float BackdropCameraShare = 0.6f;
     private const float PillarsCameraShare = 0.3f;
     private const float CollisionCellSize = 2 * Tiles.Size;
+    private const float BorderSize = CollisionCellSize;
 
     public static void Create(
         World world,
@@ -24,7 +25,7 @@ internal static class Arena
         float stepSeconds)
     {
         var half = MapFunctions.GetSize(map) / 2;
-        world.Set(map);
+        Maps.Add(world, map, -half, Tiles.Size);
         world.Set(characterClips);
         world.Set(default(StepTime));
         world.Set(new BulletStorm { Count = BulletFunctions.MostInAStorm });
@@ -73,7 +74,11 @@ internal static class Arena
         var tilesLeftOfArena = (BackdropColumnAndRowCount - map.ColumnCount) / 2;
         var tilesUnderArena = (BackdropColumnAndRowCount - map.RowCount) / 2;
         var bottomLeftOfBackdrop = -half - (new Vector2(tilesLeftOfArena, tilesUnderArena) * Tiles.Size);
-        _ = world.CreateEntity().Set(Transform.Create(-half) with { Depth = Depths.Walls }).Set(wallTiles);
+        var walls = new Walls
+        {
+            Tiles = world.CreateEntity().Set(Transform.Create(-half) with { Depth = Depths.Walls }).Set(wallTiles)
+        };
+        world.Set(walls);
         var behindTheArena = Transform.Create(bottomLeftOfBackdrop);
         _ = world.CreateEntity()
             .Set(behindTheArena with { Depth = Depths.Backdrop })
@@ -85,9 +90,30 @@ internal static class Arena
             .Set(pillars);
     }
 
+    public static void UpdateMap(World world)
+    {
+        ref readonly var map = ref world.Get<Map>();
+        AddTiles(map, world.Get<Walls>().Tiles.Get<TileMap>());
+        world.Get<Routes>().Destroy();
+        world.Get<CollisionLevel>().Destroy();
+        AddCollision(world, map);
+        foreach (var table in world.Query<Chase>())
+        {
+            var chases = table.GetSpan<Chase>();
+            for (var row = 0; row < chases.Length; row++)
+            {
+                chases[row].Surface = 0;
+                chases[row].TargetSurface = 0;
+                chases[row].Link = 0;
+            }
+        }
+
+        CharacterFunctions.MoveOutOfWalls(world);
+    }
+
     public static void Destroy(World world)
     {
-        world.Get<Map>().Destroy();
+        Maps.Destroy(world);
         world.Get<Routes>().Destroy();
         world.Get<CollisionLevel>().Destroy();
         world.Get<AnimationClips>().Destroy();
@@ -114,15 +140,35 @@ internal static class Arena
 
     private static void AddCollision(World world, in Map map)
     {
-        var shapes = MapShapes.Create(map, -MapFunctions.GetSize(map) / 2, Tiles.Size);
-        world.Set(CollisionLevel.Create(shapes.Boxes, shapes.Slopes, CollisionCellSize).Value);
+        var half = MapFunctions.GetSize(map) / 2;
+        var shapes = MapShapes.Create(map, -half, Tiles.Size);
+        var blocks = ArrayDynamic.Create<Aabb>(Memory.Allocator);
+        foreach (ref readonly var box in shapes.Boxes)
+        {
+            _ = blocks.Add(box);
+        }
+
+        AddBorder(blocks, half);
+        world.Set(CollisionLevel.Create(blocks.AsSpan(), shapes.Slopes, CollisionCellSize).Value);
         world.Set(SurfaceFunctions.CreateRoutes(map));
         SurfaceFunctions.AddRoutes(
             world.Get<Routes>(),
-            shapes.Boxes,
+            blocks.AsSpan(),
             shapes.Slopes,
             world.Get<CollisionLevel>());
+        blocks.Destroy();
         shapes.Destroy();
+    }
+
+    private static void AddBorder(ArrayDynamic<Aabb> blocks, Vector2 half)
+    {
+        var acrossHalfSize = new Vector2(half.X + BorderSize, BorderSize / 2);
+        var upHalfSize = new Vector2(BorderSize / 2, half.Y);
+        var toMiddleOfBorder = half + new Vector2(BorderSize / 2);
+        _ = blocks.Add(Aabb.Create(new Vector2(0, -toMiddleOfBorder.Y), acrossHalfSize));
+        _ = blocks.Add(Aabb.Create(new Vector2(0, toMiddleOfBorder.Y), acrossHalfSize));
+        _ = blocks.Add(Aabb.Create(new Vector2(-toMiddleOfBorder.X, 0), upHalfSize));
+        _ = blocks.Add(Aabb.Create(new Vector2(toMiddleOfBorder.X, 0), upHalfSize));
     }
 
     private static void AddEnemies(

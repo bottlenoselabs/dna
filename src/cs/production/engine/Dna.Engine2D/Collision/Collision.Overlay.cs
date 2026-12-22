@@ -101,7 +101,7 @@ public static partial class Collision
         return 4;
     }
 
-    private static void AddPolygon(ReadOnlySpan<Vector2> corners, Vector4 color)
+    internal static void AddPolygon(ReadOnlySpan<Vector2> corners, Vector4 color)
     {
         var fillColor = color with { W = FillAlpha };
         for (var i = 2; i < corners.Length; i++)

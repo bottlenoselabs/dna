@@ -1,0 +1,173 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Engine2D;
+
+public static partial class Maps
+{
+    private static readonly Vector4 BrushColor = new(1, 1, 1, 1);
+    private static readonly Vector4 BlockedColor = new(1, 0.3f, 0.3f, 1);
+
+    public static void ShowEditorWindow(Plugin editor, World world)
+    {
+        ref var editing = ref world.Get<MapEditing>();
+        editing.IsShown = editor.BeginWindow("Map"u8);
+        if (!editing.IsShown)
+        {
+            return;
+        }
+
+        ref readonly var map = ref world.Get<Map>();
+        _ = Ui.Checkbox("Paint"u8, ref editing.IsPainting);
+        Ui.Tooltip("Drag in the game to paint, and right-drag to erase"u8);
+        ShowTiles(map, ref editing);
+        ShowUndoButtons(ref editing);
+        ShowSaveButton(map, ref editing);
+        editor.EndWindow();
+    }
+
+    public static void AddOverlay(World world)
+    {
+        ref readonly var editing = ref world.Get<MapEditing>();
+        if (!editing.IsShown || !editing.IsPainting || !editing.IsMouseOverGame)
+        {
+            return;
+        }
+
+        var color = editing.IsBlocked ? BlockedColor : BrushColor;
+        Span<Vector2> corners = stackalloc Vector2[4];
+        if (editing.Stroke == MapStroke.Erase || editing.Tool == MapTool.Tile)
+        {
+            corners[0] = GetPosition(editing, editing.LastCell.Column, editing.LastCell.Row);
+            corners[1] = corners[0] + new Vector2(editing.TileSize, 0);
+            corners[2] = corners[0] + new Vector2(editing.TileSize);
+            corners[3] = corners[0] + new Vector2(0, editing.TileSize);
+            Collision.AddPolygon(corners, color);
+            return;
+        }
+
+        var slope = MapPainting.GetSlope(
+            world.Get<Map>(),
+            editing.FirstCell,
+            editing.LastCell,
+            editing.Tool == MapTool.SteepSlope);
+        if (slope.RowCount == 0)
+        {
+            return;
+        }
+
+        var lowColumn = slope.IsRisingRight ? slope.LowColumn : slope.LowColumn + 1;
+        var columnCount = slope.RowCount * slope.ColumnsPerRow;
+        var highColumn = slope.IsRisingRight ? lowColumn + columnCount : lowColumn - columnCount;
+        corners[0] = GetPosition(editing, lowColumn, slope.BottomRow);
+        corners[1] = GetPosition(editing, highColumn, slope.BottomRow);
+        corners[2] = GetPosition(editing, highColumn, slope.BottomRow + slope.RowCount);
+        Collision.AddPolygon(corners[..3], color);
+    }
+
+    private static Vector2 GetPosition(
+        in MapEditing editing,
+        int column,
+        int row)
+    {
+        return editing.BottomLeft + (new Vector2(column, row) * editing.TileSize);
+    }
+
+    private static void ShowTiles(in Map map, ref MapEditing editing)
+    {
+        if (!Ui.BeginListBox("Tiles"u8))
+        {
+            return;
+        }
+
+        for (var tile = 1; tile <= map.TileCount; tile++)
+        {
+            var isWholeTile = map.GetShapeOfTile(tile) is TileShape.None or TileShape.Solid;
+            if (!isWholeTile || map.GetSymbol(tile) == 0)
+            {
+                continue;
+            }
+
+            Ui.PushId(tile);
+            if (Ui.ListBoxRow(map.GetTileName(tile), editing.Tool == MapTool.Tile && editing.Tile == tile))
+            {
+                editing.Tile = tile;
+                Choose(ref editing, MapTool.Tile);
+            }
+
+            Ui.PopId();
+        }
+
+        ShowSlope(
+            "Steep slope"u8,
+            map,
+            ref editing,
+            MapTool.SteepSlope);
+        ShowSlope(
+            "Gentle slope"u8,
+            map,
+            ref editing,
+            MapTool.GentleSlope);
+        Ui.EndListBox();
+    }
+
+    private static void ShowSlope(
+        ReadOnlySpan<byte> label,
+        in Map map,
+        ref MapEditing editing,
+        MapTool tool)
+    {
+        if (MapPainting.HasSlopeTiles(map, tool == MapTool.SteepSlope) && Ui.ListBoxRow(label, editing.Tool == tool))
+        {
+            Choose(ref editing, tool);
+        }
+    }
+
+    private static void Choose(ref MapEditing editing, MapTool tool)
+    {
+        editing.Tool = tool;
+        editing.IsPainting = true;
+    }
+
+    private static void ShowUndoButtons(ref MapEditing editing)
+    {
+        var undoOptions = new UiButtonOptions { IsDisabled = !editing.History.CanUndo };
+        editing.IsUndoAsked |= Ui.Button("Undo"u8, undoOptions);
+        Ui.SameLine();
+        var redoOptions = new UiButtonOptions { IsDisabled = !editing.History.CanRedo };
+        editing.IsRedoAsked |= Ui.Button("Redo"u8, redoOptions);
+        Ui.SameLine();
+    }
+
+    private static void ShowSaveButton(in Map map, ref MapEditing editing)
+    {
+        var options = new UiButtonOptions
+        {
+            Kind = UiButtonKind.Primary,
+            IsDisabled = !editing.CanSave || !editing.History.IsChanged
+        };
+        if (Ui.Button("Save map"u8, options))
+        {
+            var saved = MapRawFile.Save(map);
+            editing.HasSaveFailed = saved.IsError;
+            if (saved.IsError)
+            {
+                Log.Error("{0}"u8, saved.Error);
+            }
+            else
+            {
+                editing.History.SetSaved();
+            }
+        }
+
+        Ui.Tooltip("Writes the map to its file in Assets/Raw"u8);
+        if (!editing.CanSave)
+        {
+            Ui.Text("This map has no raw file to save to."u8);
+        }
+        else if (editing.HasSaveFailed)
+        {
+            Ui.Text("The map wasn't saved: the log says why."u8);
+        }
+    }
+}

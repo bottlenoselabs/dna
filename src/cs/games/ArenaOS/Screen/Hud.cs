@@ -38,6 +38,7 @@ internal static class Hud
             world,
             player);
         Collision.ShowEditorWindow(editor, world);
+        Maps.ShowEditorWindow(editor, world);
         ShowHealth(player.Get<Character>(), gameArea, scale);
         return gameArea;
     }

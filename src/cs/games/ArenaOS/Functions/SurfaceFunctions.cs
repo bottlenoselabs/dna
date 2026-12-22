@@ -5,9 +5,9 @@ namespace bottlenoselabs.Dna.Games.ArenaOS;
 
 internal static class SurfaceFunctions
 {
-    public const int MostSurfaces = 32;
+    public const int MostSurfaces = 64;
 
-    private const int MostLinks = 256;
+    private const int MostLinks = 1024;
     private const int MostHeightsInAColumn = 32;
     private const float LiftToWalk = 6;
     private const float LiftToStand = 2;
@@ -48,6 +48,10 @@ internal static class SurfaceFunctions
             slopes,
             level);
         AddLinks(routes, level);
+        if (routes.Surfaces.Count == MostSurfaces || routes.Links.Count > MostLinks - 2)
+        {
+            Log.Warning("Enemies know {0} surfaces and {1} links between them at most, and the arena has as many or more, so they may not find every way."u8, MostSurfaces - 1, MostLinks - 1);
+        }
     }
 
     public static int Find(in Routes routes, Vector2 feet)
@@ -195,12 +199,12 @@ internal static class SurfaceFunctions
             Left = left,
             Right = right
         };
-        if (!routes.Surfaces.Add(added))
+        if (routes.Surfaces.Count == MostSurfaces)
         {
-            Checks.Fail("The arena has more than {0} surfaces."u8, MostSurfaces - 1);
             return;
         }
 
+        _ = routes.Surfaces.Add(added);
         routes.Heights[((routes.Surfaces.Count - 1) * routes.ColumnCount) + column] = ground.Y;
     }
 
@@ -294,9 +298,10 @@ internal static class SurfaceFunctions
             Gap = gap,
             IsJump = !isBeside
         };
-        if (!routes.Links.Add(up) || !routes.Links.Add(down))
+        if (routes.Links.Count <= MostLinks - 2)
         {
-            Checks.Fail("The arena has more than {0} links between its surfaces."u8, MostLinks - 1);
+            _ = routes.Links.Add(up);
+            _ = routes.Links.Add(down);
         }
     }
 
