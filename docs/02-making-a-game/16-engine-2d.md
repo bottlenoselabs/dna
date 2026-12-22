@@ -85,7 +85,7 @@ var glow = Sprite.Create(sheet) with
 var player = world.CreateEntity().Set(Transform.Create(position)).Set(frame);
 ```
 
-- **`Sprite.Create`** takes a [texture](08-gpu.md#textures) that the game made, here `sheet`. For a part of it, it takes the part's top left corner and its size, in the image's pixels.
+- **`Sprite.Create`** takes a [texture](08-gpu.md#textures), here `sheet`, such as one from `GpuTexture.ReadFromFile`. For a part of it, it takes the part's top left corner and its size, in the image's pixels.
 - **`Size`** is how wide and high the sprite is, in the world's units, before its transform's scale. `Create` makes it the size of the image, or of the part.
 - **Its middle is where its entity is.** For a sprite that turns around another point, such as a door around its hinge, make it the child of an entity at that point.
 - **`Blend`** is `GpuBlend.None` for a cut-out sprite: a pixel whose alpha is under a half isn't drawn, and the others are drawn whole. With `GpuBlend.Alpha`, each pixel is mixed with what's behind it by its alpha, for glass, smoke and soft edges. Blended sprites cost more.

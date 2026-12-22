@@ -47,7 +47,15 @@ internal struct ArenaOSGame : IGame
             return 1;
         }
 
-        var images = Images.Create();
+        if (!Images.TryRead(out var images))
+        {
+            clips.Destroy();
+            glowRenderer.Destroy();
+            renderer.Destroy();
+            editor.Destroy();
+            return 1;
+        }
+
         var world = World.Create("Arena"u8);
         var clock = new GameClock(StepsPerSecond);
         Arena.Create(
@@ -56,7 +64,7 @@ internal struct ArenaOSGame : IGame
             clips,
             characterClips.Value,
             clock.StepSeconds);
-        var player = CharacterFunctions.Create(world, images.Character, Arena.StartPosition);
+        var player = CharacterFunctions.Create(world, images.Player, Arena.StartPosition);
         world.Get<CameraTarget>().Entity = player;
         var bullets = BulletFunctions.Query(world);
         var characters = CharacterFunctions.Query(world);
@@ -98,7 +106,6 @@ internal struct ArenaOSGame : IGame
                 characters);
 
             var commands = frame.Commands;
-            images.CopyOnce(commands);
             if (frame.TryGetRenderTarget(out var renderTarget))
             {
                 gameArea = Hud.Show(

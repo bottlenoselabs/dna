@@ -5,8 +5,6 @@ namespace bottlenoselabs.Dna.Games.ArenaOS;
 
 internal static class BulletFunctions
 {
-    public const int Width = 14;
-    public const int Height = 4;
     public const float UnitsPerSecond = 1100;
     public const int MostInAStorm = 10_000;
 

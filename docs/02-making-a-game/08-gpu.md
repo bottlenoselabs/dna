@@ -124,6 +124,7 @@ float4 color = sprite.image.Sample(sprite.pixelated, textureCoordinate);
   - `Filter` is `Nearest` for sharp pixels, or `Linear` to blend them.
   - `MipmapFilter` is `None` to read only the full size, or `Nearest` or `Linear` to read the mipmaps.
   - `Wrap` is `Clamp`, `Repeat` or `Mirror`.
+- **A texture from a file:** `GpuTexture.ReadFromFile("Characters/Player.texture"u8)` makes one from an image that [Assetyard cooked](09-assets.md#raw-and-cooked), with its pixels and without mipmaps.
 - **Pixels** come from a heap: 4 bytes each, row after row from the top, with nothing between the rows. Until the GPU is done with the copy, don't change them or destroy the heap. What's in a texture before its first copy is undefined.
 - **Formats:** use `Rgba8Srgb` for images, and `Rgba8Unorm` for numbers that aren't colors, such as a mask.
 - **Mipmaps** are smaller versions of an image, for when it's drawn small. `GenerateMipmaps` makes them from the full size, so call it after each copy.

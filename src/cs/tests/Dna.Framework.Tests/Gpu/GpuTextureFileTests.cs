@@ -1,0 +1,186 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+using System.Buffers.Binary;
+using System.Text;
+
+namespace bottlenoselabs.Dna.Framework.Tests;
+
+[Collection(nameof(GpuDevice))]
+public sealed class GpuTextureFileTests : IDisposable
+{
+    private const int Width = 2;
+    private const int Height = 3;
+
+    private readonly string _name = "Texture-" + Guid.NewGuid().ToString("N") + ".texture";
+
+    public GpuTextureFileTests()
+    {
+        LogMessages.Capture();
+    }
+
+    private string CookedPath => Path.Combine(Shaders.CookedFolder, _name);
+
+    public void Dispose()
+    {
+        GpuDevice.Shutdown();
+        LogMessages.Release();
+        System.IO.File.Delete(CookedPath);
+    }
+
+    [Fact]
+    public void ATextureHasTheSizeAndThePixelsOfItsFile()
+    {
+        InitializeOrSkip();
+
+        var texture = Read(Cook(Width, Height, 10)).Value;
+
+        Assert.Equal(Width, texture.Width);
+        Assert.Equal(Height, texture.Height);
+        Assert.Equal(GpuFormat.Rgba8Srgb, texture.Format);
+        AssertPixels(texture, 10);
+    }
+
+    [Fact]
+    public void AFileThatIsntThereIsAnError()
+    {
+        InitializeOrSkip();
+
+        Assert.True(GpuTexture.ReadFromFile("Missing.texture"u8).IsError);
+    }
+
+    [Fact]
+    public void AFileThatIsntAsLongAsItsSizeSaysIsDamaged()
+    {
+        InitializeOrSkip();
+        var cooked = Cook(Width, Height, 10);
+
+        AssertDamaged([]);
+        AssertDamaged(cooked[..7]);
+        AssertDamaged(cooked[..^1]);
+        AssertDamaged([.. cooked, 0]);
+        AssertDamaged(CreateHeader(0, 0));
+        AssertDamaged(CreateHeader(-1, -1));
+        AssertDamaged(CreateHeader(int.MaxValue, int.MaxValue));
+        AssertDamaged(CreateHeader(1 << 16, 1 << 16));
+    }
+
+    [Fact]
+    public void ATextureGetsItsPixelsAgainWhenItsFileChanges()
+    {
+        InitializeOrSkip();
+        var texture = Read(Cook(Width, Height, 10)).Value;
+        var gpuId = texture.GpuId;
+        var reloadedCount = GpuTextureReloads.ReloadedCount;
+        System.IO.File.WriteAllBytes(CookedPath, Cook(Width, Height, 90));
+
+        GpuTextureReloads.Reload();
+
+        Assert.Equal(reloadedCount + 1, GpuTextureReloads.ReloadedCount);
+        Assert.Equal(gpuId, texture.GpuId);
+        AssertPixels(texture, 90);
+        Assert.Contains(_name, Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ATextureWhoseFileDoesntChangeIsntReloaded()
+    {
+        InitializeOrSkip();
+        _ = Read(Cook(Width, Height, 10)).Value;
+        var reloadedCount = GpuTextureReloads.ReloadedCount;
+        System.IO.File.SetLastWriteTimeUtc(CookedPath, DateTime.UtcNow);
+
+        GpuTextureReloads.Reload();
+
+        Assert.Equal(reloadedCount, GpuTextureReloads.ReloadedCount);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void ATextureKeepsItsPixelsWhenItsFileHasANewSizeOrIsDamaged()
+    {
+        InitializeOrSkip();
+        var texture = Read(Cook(Width, Height, 10)).Value;
+        var reloadedCount = GpuTextureReloads.ReloadedCount;
+
+        System.IO.File.WriteAllBytes(CookedPath, Cook(Height, Width, 90));
+        GpuTextureReloads.Reload();
+        System.IO.File.WriteAllBytes(CookedPath, "damaged"u8.ToArray());
+        GpuTextureReloads.Reload();
+
+        Assert.Equal(reloadedCount, GpuTextureReloads.ReloadedCount);
+        Assert.Equal(Width, texture.Width);
+        AssertPixels(texture, 10);
+        Assert.Collection(
+            LogMessages.Messages,
+            static message => Assert.Contains("start again", message, StringComparison.Ordinal),
+            static message => Assert.Contains("keeps the image from before", message, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ADestroyedTextureIsntReloaded()
+    {
+        InitializeOrSkip();
+        Read(Cook(Width, Height, 10)).Value.Destroy();
+        var reloadedCount = GpuTextureReloads.ReloadedCount;
+        System.IO.File.WriteAllBytes(CookedPath, Cook(Width, Height, 90));
+
+        GpuTextureReloads.Reload();
+
+        Assert.Equal(reloadedCount, GpuTextureReloads.ReloadedCount);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    private static void InitializeOrSkip()
+    {
+        var initialized = GpuDevice.Initialize(default);
+        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        Assert.False(initialized.IsError);
+    }
+
+    private static byte[] CreateHeader(int width, int height)
+    {
+        var header = new byte[2 * sizeof(int)];
+        BinaryPrimitives.WriteInt32LittleEndian(header, width);
+        BinaryPrimitives.WriteInt32LittleEndian(header.AsSpan(sizeof(int)), height);
+        return header;
+    }
+
+    private static byte[] CreatePixels(byte first)
+    {
+        return [.. Enumerable.Range(first, Width * Height * GpuTexture.BytesPerPixel).Select(static value => (byte)value)];
+    }
+
+    private static byte[] Cook(
+        int width,
+        int height,
+        byte first)
+    {
+        return [.. CreateHeader(width, height), .. CreatePixels(first)];
+    }
+
+    private static void AssertPixels(GpuTexture texture, byte first)
+    {
+        if (!TestGpu.Draws)
+        {
+            return;
+        }
+
+        var pixels = new byte[Width * Height * GpuTexture.BytesPerPixel];
+        texture.ReadPixels(pixels);
+        Assert.Equal(CreatePixels(first), pixels);
+    }
+
+    private void AssertDamaged(byte[] bytes)
+    {
+        var read = Read(bytes);
+        Assert.True(read.IsError);
+        Assert.Equal(ErrorCode.FileDamaged, read.Error.Code);
+    }
+
+    private Result<GpuTexture> Read(byte[] bytes)
+    {
+        System.IO.File.WriteAllBytes(CookedPath, bytes);
+        return GpuTexture.ReadFromFile(Encoding.UTF8.GetBytes(_name));
+    }
+}

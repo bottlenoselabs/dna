@@ -43,6 +43,27 @@ public readonly struct GpuTexture
         }
     }
 
+    public static Result<GpuTexture> ReadFromFile(ReadOnlySpan<byte> path)
+    {
+        var file = Files.Open(FileFolder.Assets, path);
+        var read = file.ReadAll(Memory.Allocator, out var block);
+        file.Close();
+        if (read.IsError)
+        {
+            return read.Error;
+        }
+
+        var bytes = block.IsEmpty ? default : block.Bytes;
+        var created = CreateFromCooked(path, bytes);
+        if (!created.IsError)
+        {
+            GpuTextureReloads.Add(created.Value, path, bytes);
+        }
+
+        Memory.Allocator.Free(block);
+        return created.IsError ? created.Error : created.Value;
+    }
+
     public void ReadPixels(Span<byte> destination)
     {
         ref var state = ref State;
@@ -62,5 +83,34 @@ public readonly struct GpuTexture
         {
             GpuBackend.DestroyTexture(state);
         }
+    }
+
+    private static Result<GpuTexture> CreateFromCooked(ReadOnlySpan<byte> path, ReadOnlySpan<byte> bytes)
+    {
+        if (!CookedTexture.TryRead(bytes, out var cooked))
+        {
+            return Error.Create(ErrorCode.FileDamaged, "The texture '{0}' isn't one that Assetyard cooked."u8, path);
+        }
+
+        var options = new GpuTextureOptions
+        {
+            Width = cooked.Width,
+            Height = cooked.Height,
+            Format = GpuFormat.Rgba8Srgb
+        };
+        var created = GpuDevice.CreateTexture(options);
+        if (created.IsError)
+        {
+            return created.Error;
+        }
+
+        var copied = GpuTexturePixels.Copy(cooked.Pixels, created.Value);
+        if (copied.IsError)
+        {
+            created.Value.Destroy();
+            return copied.Error;
+        }
+
+        return created.Value;
     }
 }

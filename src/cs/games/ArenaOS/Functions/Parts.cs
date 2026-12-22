@@ -16,18 +16,6 @@ internal static class Parts
     public const int Count = 8;
     public const int CellSize = 24;
 
-    public static Vector2 GetSize(int part)
-    {
-        return part switch
-        {
-            Body => new Vector2(20, 20),
-            Head => new Vector2(18, 14),
-            FrontLeg or BackLeg or FrontShin or BackShin => new Vector2(10, 12),
-            BackArm => new Vector2(8, 16),
-            _ => new Vector2(20, 8)
-        };
-    }
-
     public static ReadOnlySpan<byte> GetName(int part)
     {
         return part switch
