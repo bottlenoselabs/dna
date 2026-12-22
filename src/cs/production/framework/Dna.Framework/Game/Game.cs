@@ -245,6 +245,11 @@ public static class Game
             CheckReplayState(automationFrame);
         }
 
+        if (_hasWindow)
+        {
+            Display.WakeToWriteCopied();
+        }
+
         if (_images.IsDue(automationFrame))
         {
             WriteImage(automationFrame);

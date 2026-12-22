@@ -52,7 +52,7 @@ public static partial class Display
             return Result.FromError(result.Error);
         }
 
-        _copied = StringFixed.Create(Memory.Allocator, CopiedCapacity);
+        Copied.IsCopied = false;
         var window = CreateWindow(options);
         if (window.IsError)
         {
@@ -92,9 +92,6 @@ public static partial class Display
             AppKit.Shutdown();
         }
 
-        _copied.Destroy();
-        _copied = default;
-        _isCopied = false;
         Windows.Destroy();
         Windows = default;
     }

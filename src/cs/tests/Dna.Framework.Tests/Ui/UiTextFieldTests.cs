@@ -356,6 +356,8 @@ public sealed class UiTextFieldTests : IDisposable
         Show();
         Assert.False(_isChanged);
         Assert.Equal("aéb", Utf8Strings.ToString(_text));
+        ref var copied = ref Display.Copied;
+        Assert.Equal("aéb"u8, ((ReadOnlySpan<byte>)copied.Text)[..copied.TextLength]);
         Assert.True(Command(InputTextCommand.Cut));
         Show();
 
