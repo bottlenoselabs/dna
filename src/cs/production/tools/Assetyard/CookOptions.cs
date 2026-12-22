@@ -10,4 +10,6 @@ internal sealed class CookOptions
     public required GpuApi GpuApi { get; init; }
 
     public required string SlangCompiler { get; init; }
+
+    public required string? DnaAssetsFolder { get; init; }
 }

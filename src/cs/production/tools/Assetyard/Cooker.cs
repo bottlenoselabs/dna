@@ -73,10 +73,10 @@ internal static class Cooker
             options,
             cookedPaths,
             out var cookedCount);
-        if (Directory.Exists(DnaAssetsFolder))
+        if (Directory.Exists(options.DnaAssetsFolder))
         {
             isCooked &= CookFiles(
-                DnaAssetsFolder,
+                options.DnaAssetsFolder,
                 Path.Combine(cookedFolder, DnaFolderName),
                 options,
                 cookedPaths,
