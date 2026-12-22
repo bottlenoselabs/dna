@@ -217,4 +217,4 @@ How people and AI tools work on DNA.
 
 - **WORK-4. Commits name only the person, with their noreply email, and are signed.** No AI attribution, such as `Co-Authored-By`. You're responsible for what you submit, as [How we use AI](01-how-we-use-ai.md) says.
 
-- **WORK-5. [Issues](https://github.com/bottlenoselabs/dna/issues) are for bugs.** Ideas and questions go to [Discussions](https://github.com/bottlenoselabs/dna/discussions). Only the maintainer turns an idea into an issue.
+- **WORK-5. [Issues](https://github.com/bottlenoselabs/dna/issues) are for bugs.** Ideas and questions go to [Discussions](https://github.com/bottlenoselabs/dna/discussions). Only the maintainer turns an idea into an issue. A vulnerability is [reported privately](../../SECURITY.md).
