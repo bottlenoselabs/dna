@@ -142,6 +142,7 @@ How people and AI tools work on DNA.
   - `src/cs/examples/`: the Triangle, a hello world for computer graphics.
   - `src/cs/games/`: the games that show what DNA needs next: planetOS, and arenaOS, which DNA Engine 2D is made for.
   - `src/cs/benchmarks/`: DNA's maths timed against `System.Numerics`.
+  - `src/cs/scripts/`: scripts that a person runs, such as the one to [test on a Mac](04-build-and-ci.md#on-a-mac).
   - `src/cs/tests/`: unit tests, one project for each project they test.
 
 - **BUILD-2. A project of its own when something can be used without it.** The engine and the asset pipeline depend on DNA Framework, never the other way around.
@@ -192,7 +193,7 @@ How people and AI tools work on DNA.
 
 - **TEST-5. CI runs on Windows and Linux.** It builds and tests everything, and plays planetOS and arenaOS, with .NET and Zero C#. See [CI](04-build-and-ci.md#ci).
 
-- **TEST-6. CI has no Mac, so test on yours before you push.** Play and stop every game, with .NET and Zero C#. See [On a Mac](04-build-and-ci.md#on-a-mac).
+- **TEST-6. CI has no Mac, so test on yours before you push.** Run `src/cs/scripts/TestOnMac.cs`, which does TEST-1 too, and plays and stops every game. See [On a Mac](04-build-and-ci.md#on-a-mac).
 
 - **TEST-7. On a Mac, time a game as an app.** Start it with `taskpolicy -a` when you measure how long something takes. Without a window, macOS gives its threads an ordinary program's priority, so other programs slow it more.
 
