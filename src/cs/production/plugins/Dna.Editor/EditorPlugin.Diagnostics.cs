@@ -5,12 +5,13 @@ namespace bottlenoselabs.Dna.Editor;
 
 public partial struct EditorPlugin
 {
-    private const float TimeColumnWidth = 104;
+    private const float TimeColumnWidth = 124;
     private const float LevelColumnWidth = 96;
     private const float CountColumnWidth = 64;
     private const float SourceColumnWidth = 288;
 
     private static StringFixed _logSearch;
+    private static long _openLogEntry;
     private static bool _isShowingErrors;
     private static bool _isShowingWarnings;
     private static bool _isShowingInfo;
@@ -36,7 +37,7 @@ public partial struct EditorPlugin
             "Errors"u8,
             ref _isShowingErrors,
             UiIcon.Error);
-        Ui.Badge(Log.GetCount(LogLevel.Error) + Log.GetCount(LogLevel.Critical), UiBadgeStatus.Error);
+        Ui.Badge(GetErrorCount(), UiBadgeStatus.Error);
         Ui.SameLine();
         _ = Ui.ToggleButton(
             "Warnings"u8,
@@ -54,6 +55,11 @@ public partial struct EditorPlugin
         {
             Log.Clear();
         }
+    }
+
+    private static int GetErrorCount()
+    {
+        return Log.GetCount(LogLevel.Error) + Log.GetCount(LogLevel.Critical);
     }
 
     private static void ShowLogEntries()
@@ -80,7 +86,22 @@ public partial struct EditorPlugin
             var source = _label.AsUtf8();
             if (search.IsEmpty || ContainsIgnoringCase(message, search) || ContainsIgnoringCase(source, search))
             {
-                ShowLogEntry(entry, message, source);
+                var isOpen = number == _openLogEntry;
+                ShowLogEntry(
+                    number,
+                    entry,
+                    message,
+                    source,
+                    ref isOpen);
+                if (isOpen)
+                {
+                    _openLogEntry = number;
+                    ShowLogDetail(number, buffer);
+                }
+                else if (number == _openLogEntry)
+                {
+                    _openLogEntry = 0;
+                }
             }
         }
 
@@ -97,11 +118,15 @@ public partial struct EditorPlugin
     }
 
     private static void ShowLogEntry(
+        long number,
         in LogEntry entry,
         ReadOnlySpan<byte> message,
-        ReadOnlySpan<byte> source)
+        ReadOnlySpan<byte> source,
+        ref bool isOpen)
     {
-        Ui.TableRow();
+        _text.Clear();
+        _ = _text.AppendFormat("{0}"u8, number);
+        Ui.TableRow(_text.AsUtf8(), ref isOpen);
         Ui.TableCell("{0:HH:mm:ss.fff}"u8, entry.Time);
         Ui.TableCell(GetLevelName(entry.Level), GetLevelIcon(entry.Level));
         Ui.TableCell(message);
@@ -115,6 +140,37 @@ public partial struct EditorPlugin
         }
 
         Ui.TableCell(source);
+    }
+
+    private static void ShowLogDetail(long number, Span<byte> buffer)
+    {
+        if (!Log.TryGetEntry(number, buffer, out var entry))
+        {
+            return;
+        }
+
+        var message = buffer[..entry.MessageBytes];
+        Ui.BeginTableDetail();
+        Ui.TextWrapped(message);
+        if (Ui.Button("Copy"u8))
+        {
+            CopyLogEntry(entry, message);
+        }
+
+        Ui.EndTableDetail();
+    }
+
+    private static void CopyLogEntry(in LogEntry entry, ReadOnlySpan<byte> message)
+    {
+        var line = StringDynamic.Create(Memory.Allocator);
+        _ = line.AppendFormat("{0:HH:mm:ss.fff} {1}: {2}"u8, entry.Time, GetLevelName(entry.Level), message);
+        if (entry.CallSite.IsKnown)
+        {
+            _ = line.AppendFormat(" ({0})"u8, entry.CallSite);
+        }
+
+        Display.Copy(line.AsUtf8());
+        line.Destroy();
     }
 
     private static bool IsLevelShown(LogLevel level)

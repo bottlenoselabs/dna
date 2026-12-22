@@ -524,6 +524,45 @@ public sealed class UiDocksTests : IDisposable
         throw new InvalidOperationException("There's no such window.");
     }
 
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(3, 20)]
+    public void ATabMakesRoomForItsBadge(int count, float room)
+    {
+        InitializeOrSkip();
+        var plain = MeasureTab(0);
+        var plainQuadCount = Ui.State.Quads.Count;
+
+        var width = MeasureTab(count);
+
+        Assert.Equal(room, width - plain);
+        Assert.Equal(count > 0, Ui.State.Quads.Count > plainQuadCount);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    private static float MeasureTab(int badgeCount)
+    {
+        var width = 280f;
+        var isOpen = true;
+        var dock = UiDock.Left;
+        var options = new UiTabOptions
+        {
+            IsActive = true,
+            BadgeCount = badgeCount,
+            BadgeStatus = UiBadgeStatus.Error
+        };
+        UiTestFrame.Begin(Width, Height, 1);
+        Ui.BeginDock(dock, ref width);
+        _ = Ui.Tab(
+            "Test"u8,
+            ref isOpen,
+            ref dock,
+            options);
+        var neededWidth = Ui.State.Tabs.NeededWidth;
+        Ui.EndDock();
+        return neededWidth;
+    }
+
     private static bool ShowDocked(ReadOnlySpan<byte> title, UiDock dock)
     {
         var isOpen = true;
@@ -540,7 +579,7 @@ public sealed class UiDocksTests : IDisposable
             "Test"u8,
             ref isOpen,
             ref dock,
-            true);
+            new UiTabOptions { IsActive = true });
     }
 
     private static bool IsEdgeLit()
@@ -658,7 +697,7 @@ public sealed class UiDocksTests : IDisposable
             label,
             ref _isOpen[index],
             ref _dock,
-            index == _active))
+            new UiTabOptions { IsActive = index == _active }))
         {
             _active = index;
         }

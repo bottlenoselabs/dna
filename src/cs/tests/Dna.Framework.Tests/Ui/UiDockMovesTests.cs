@@ -321,7 +321,7 @@ public sealed class UiDockMovesTests : IDisposable
             label,
             ref _isOpen[index],
             ref _docks[index],
-            index == _active))
+            new UiTabOptions { IsActive = index == _active }))
         {
             _active = index;
         }

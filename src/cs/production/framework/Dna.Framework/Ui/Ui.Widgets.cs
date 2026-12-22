@@ -80,6 +80,35 @@ public static partial class Ui
         Text(state.Text.AsUtf8());
     }
 
+    public static void TextWrapped(ReadOnlySpan<byte> utf8)
+    {
+        ref var state = ref State;
+        ref var layout = ref GetLayout(ref state);
+        var isFitted = state.WindowIndex >= 0 && state.Windows[state.WindowIndex].IsFitted;
+        var left = layout.IsSameLine ? layout.PreviousItemRight + ItemSpacingX : layout.Cursor.X;
+        var room = isFitted ? float.MaxValue : layout.ContentTopLeft.X + layout.ContentWidth - left;
+        var size = Vector2.Zero;
+        var remaining = utf8;
+        while (!remaining.IsEmpty)
+        {
+            var line = TakeWrappedLine(ref remaining, room);
+            size = new Vector2(Math.Max(size.X, MeasureText(line).X), size.Y + UiTextStyles.LabelLineHeight);
+        }
+
+        if (!TryPlaceItem(size, out var item))
+        {
+            return;
+        }
+
+        var position = item.Position + new Vector2(0, (UiTextStyles.LabelLineHeight - UiTextStyles.LabelHeight) / 2);
+        remaining = utf8;
+        while (!remaining.IsEmpty)
+        {
+            AddText(position, TakeWrappedLine(ref remaining, room), UiColors.Text);
+            position.Y += UiTextStyles.LabelLineHeight;
+        }
+    }
+
     public static bool Checkbox(ReadOnlySpan<byte> label, ref bool value)
     {
         var text = GetLabel(label);
@@ -220,6 +249,33 @@ public static partial class Ui
 
         layout.Indent -= IndentWidth;
         layout.Cursor = new Vector2(layout.ContentTopLeft.X + layout.Indent, layout.Cursor.Y);
+    }
+
+    internal static ReadOnlySpan<byte> TakeWrappedLine(ref ReadOnlySpan<byte> remaining, float room)
+    {
+        var lineEnd = remaining.IndexOf((byte)'\n');
+        var line = lineEnd < 0 ? remaining : remaining[..lineEnd];
+        var fitting = UiFont.CountBytesThatFit(
+            line,
+            UiTextStyle.Label,
+            room,
+            out _);
+        if (fitting == line.Length)
+        {
+            remaining = remaining[(lineEnd < 0 ? line.Length : line.Length + 1)..];
+            return line;
+        }
+
+        var space = line[..(fitting + 1)].LastIndexOf((byte)' ');
+        if (space > 0)
+        {
+            remaining = remaining[(space + 1)..];
+            return line[..space];
+        }
+
+        var length = Math.Max(fitting, FindNextCharacter(line, 0));
+        remaining = remaining[length..];
+        return line[..length];
     }
 
     private static bool Slider(
@@ -475,6 +531,18 @@ public static partial class Ui
         ref var layout = ref GetLayout(ref State);
         EndTreeRows(ref layout);
         EndPanels(ref layout);
+        ref var table = ref State.Table;
+        if (table.IsOpen)
+        {
+            Checks.Fail("Ui.BeginTable needs a Ui.EndTable before Ui.EndWindow."u8);
+            if (table.IsInDetail)
+            {
+                EndTableDetail();
+            }
+
+            table.IsOpen = false;
+        }
+
         if (layout.Indent > 0)
         {
             Checks.Fail("Each Ui.Indent needs a Ui.Unindent before Ui.EndWindow."u8);
@@ -484,13 +552,6 @@ public static partial class Ui
         if (layout.IsInForm)
         {
             Checks.Fail("Ui.BeginForm needs a Ui.EndForm before Ui.EndWindow."u8);
-        }
-
-        ref var table = ref State.Table;
-        if (table.IsOpen)
-        {
-            Checks.Fail("Ui.BeginTable needs a Ui.EndTable before Ui.EndWindow."u8);
-            table.IsOpen = false;
         }
 
         if (State.ListBox.Id != 0)
@@ -518,9 +579,9 @@ public static partial class Ui
             return false;
         }
 
-        if (state.Table.IsOpen)
+        if (state.Table.IsOpen && !state.Table.IsInDetail)
         {
-            Checks.Fail("A widget was shown between Ui.BeginTable and Ui.EndTable, where only the table's columns, rows and cells go."u8);
+            Checks.Fail("A widget was shown between Ui.BeginTable and Ui.EndTable, where only the table's columns, rows and cells go, and widgets between Ui.BeginTableDetail and Ui.EndTableDetail."u8);
             item = default;
             return false;
         }

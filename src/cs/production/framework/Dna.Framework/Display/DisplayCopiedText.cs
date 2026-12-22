@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 [InlineArray(SizeBytes)]
 internal struct DisplayCopiedText
 {
-    public const int SizeBytes = 4096;
+    public const int SizeBytes = 2 * Log.MaximumMessageBytes;
 
     private byte _first;
 }
