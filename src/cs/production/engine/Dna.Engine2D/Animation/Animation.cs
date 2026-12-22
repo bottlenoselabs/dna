@@ -36,6 +36,7 @@ public static partial class Animation
                 if (playing[row].Clip == clip)
                 {
                     playing[row].Seconds = clipSeconds;
+                    playing[row].BlendSeconds = 0;
                 }
             }
         }
@@ -83,7 +84,10 @@ public static partial class Animation
     private static void PoseParts(World world)
     {
         ref readonly var clips = ref world.Get<AnimationClips>();
-        AnimationPosing.PoseParts(clips, world.Query<AnimationPart, Transform>().With<ChildOf>());
+        AnimationPosing.PoseParts(
+            clips,
+            world.Query<AnimationPart, Transform>().With<ChildOf>(),
+            0);
         if (world.Has<WorldTransformRun>())
         {
             new WorldTransformUpdating(world).Run(world);

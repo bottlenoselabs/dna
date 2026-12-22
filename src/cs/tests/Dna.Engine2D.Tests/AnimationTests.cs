@@ -236,6 +236,77 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
+    public void APartBlendsFromItsPoseToTheNewClips()
+    {
+        var part = CreatePart(CreateCharacter(AddStillClip(0, new Vector2(4, 0))), default(AnimationPart));
+        _world.Progress();
+        var character = part.GetTarget<ChildOf>();
+
+        character.Get<AnimationPlaying>() = AnimationPlaying.Create(AddStillClip(QuarterTurn, new Vector2(0, 8)), 4 * StepSeconds);
+
+        for (var step = 1; step <= 5; step++)
+        {
+            _world.Progress();
+            var share = Math.Min(step / 4f, 1);
+            AssertNear(Vector2.Lerp(new Vector2(4, 0), new Vector2(0, 8), share), part.Get<Transform>().Matrix.Translation);
+            AssertTurnedBy(QuarterTurn * share, part.Get<Transform>().Matrix);
+        }
+
+        Assert.Equal(0, character.Get<AnimationPlaying>().BlendSeconds);
+    }
+
+    [Fact]
+    public void ABlendThatsInterruptedGoesOnFromWhereItWas()
+    {
+        var character = CreateCharacter(AddStillClip(0, Vector2.Zero));
+        var part = CreatePart(character, default(AnimationPart));
+        _world.Progress();
+        character.Get<AnimationPlaying>() = AnimationPlaying.Create(AddStillClip(0, new Vector2(8, 0)), 4 * StepSeconds);
+        _world.Progress();
+        _world.Progress();
+        AssertNear(new Vector2(4, 0), part.Get<Transform>().Matrix.Translation);
+
+        character.Get<AnimationPlaying>() = AnimationPlaying.Create(AddStillClip(0, new Vector2(4, 8)), 2 * StepSeconds);
+
+        _world.Progress();
+        AssertNear(new Vector2(4, 4), part.Get<Transform>().Matrix.Translation);
+        _world.Progress();
+        AssertNear(new Vector2(4, 8), part.Get<Transform>().Matrix.Translation);
+    }
+
+    [Fact]
+    public void AnAddedAngleIsntBlended()
+    {
+        var character = CreateCharacter(AddStillClip(0, Vector2.Zero));
+        var part = CreatePart(character, default(AnimationPart));
+        _world.Progress();
+        character.Get<AnimationPlaying>() = AnimationPlaying.Create(AddStillClip(0, Vector2.Zero), 4 * StepSeconds);
+        part.Get<AnimationPart>().AddedAngle = QuarterTurn;
+
+        _world.Progress();
+
+        AssertTurnedBy(QuarterTurn, part.Get<Transform>().Matrix);
+    }
+
+    [Fact]
+    public void PoseAtEndsABlend()
+    {
+        var character = CreateCharacter(AddStillClip(0, Vector2.Zero));
+        var part = CreatePart(character, default(AnimationPart));
+        _world.Progress();
+        var clip = AddStillClip(0, new Vector2(8, 0));
+        character.Get<AnimationPlaying>() = AnimationPlaying.Create(clip, 4 * StepSeconds);
+        _world.Progress();
+
+        Animation.PoseAt(
+            _world,
+            clip,
+            0);
+
+        AssertNear(new Vector2(8, 0), part.Get<Transform>().Matrix.Translation);
+    }
+
+    [Fact]
     public void APartOfACharacterWithNoClipIsAtRest()
     {
         var character = _world.CreateEntity().Set(Transform.Identity).Set(default(AnimationPlaying));
@@ -558,6 +629,13 @@ public sealed class AnimationTests : IDisposable
             Assert.Equal(track, keys[i].Track);
             Assert.Equal(expected[i], keys[i].Seconds);
         }
+    }
+
+    private AnimationClip AddStillClip(float angle, Vector2 offset)
+    {
+        Span<AnimationKey> keys = stackalloc AnimationKey[1];
+        keys[0] = AnimationKey.Create(0, 0, angle, offset);
+        return AddClip(1, isLooping: true, keys);
     }
 
     private AnimationClip AddClipOfTwoTracks()

@@ -30,32 +30,40 @@ internal readonly struct AnimationPosing : ISystem
             }
         }
 
-        PoseParts(clips, _parts);
+        PoseParts(
+            clips,
+            _parts,
+            _stepSeconds);
     }
 
     public void Destroy()
     {
     }
 
-    internal static void PoseParts(in AnimationClips clips, EntityQuery query)
+    internal static void PoseParts(
+        in AnimationClips clips,
+        EntityQuery query,
+        float stepSeconds)
     {
         foreach (var table in query)
         {
-            ReadOnlySpan<AnimationPart> parts = table.GetSpan<AnimationPart>();
+            var parts = table.GetSpan<AnimationPart>();
             var transforms = table.GetSpan<Transform>();
             var parents = table.GetTargets<ChildOf>();
             for (var row = 0; row < parts.Length; row++)
             {
                 transforms[row].Matrix = Pose(
                     clips,
-                    parts[row],
-                    parents[row]);
+                    parents[row],
+                    stepSeconds,
+                    ref parts[row]);
             }
         }
     }
 
     private void Advance(in AnimationClips clips, ref AnimationPlaying playing)
     {
+        playing.BlendSeconds = Math.Max(playing.BlendSeconds - _stepSeconds, 0);
         if (!clips.Has(playing.Clip))
         {
             return;
@@ -84,8 +92,9 @@ internal readonly struct AnimationPosing : ISystem
 
     private static Matrix3x2 Pose(
         in AnimationClips clips,
-        in AnimationPart part,
-        Entity parent)
+        Entity parent,
+        float stepSeconds,
+        ref AnimationPart part)
     {
         var playing = parent.Has<AnimationPlaying>() ? parent.Get<AnimationPlaying>() : default;
         clips.GetPose(
@@ -94,9 +103,12 @@ internal readonly struct AnimationPosing : ISystem
             playing.Seconds,
             out var angle,
             out var offset);
+        var share = playing.BlendSeconds > 0 ? stepSeconds / (playing.BlendSeconds + stepSeconds) : 1;
+        part.PosedAngle = float.Lerp(part.PosedAngle, angle, share);
+        part.PosedOffset = Vector2.Lerp(part.PosedOffset, offset, share);
         var pivotToMiddle = Matrix3x2.CreateTranslation(-part.Pivot);
-        var turn = Matrix3x2.CreateRotation(angle + part.AddedAngle);
-        var parentMiddleToPivot = Matrix3x2.CreateTranslation(part.Joint + offset);
+        var turn = Matrix3x2.CreateRotation(part.PosedAngle + part.AddedAngle);
+        var parentMiddleToPivot = Matrix3x2.CreateTranslation(part.Joint + part.PosedOffset);
         return pivotToMiddle * turn * parentMiddleToPivot;
     }
 }

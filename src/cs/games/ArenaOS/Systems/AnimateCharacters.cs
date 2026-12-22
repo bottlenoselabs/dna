@@ -8,6 +8,7 @@ internal readonly struct AnimateCharacters : ISystem
     public static float BudgetShare => 0.006f;
 
     private const float StillUnitsPerSecond = 10;
+    private const float BlendSeconds = 0.1f;
 
     private readonly EntityQuery _characters;
     private readonly EntityQuery _gunArms;
@@ -63,7 +64,7 @@ internal readonly struct AnimateCharacters : ISystem
             velocity);
         if (playing.Clip != clip)
         {
-            playing = AnimationPlaying.Create(clip);
+            playing = AnimationPlaying.Create(clip, BlendSeconds);
         }
 
         if (clip == clips.Run)

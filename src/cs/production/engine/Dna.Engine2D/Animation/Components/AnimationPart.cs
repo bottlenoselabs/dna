@@ -10,4 +10,6 @@ public struct AnimationPart
     public Vector2 Joint;
     public Vector2 Pivot;
     public float AddedAngle;
+    internal float PosedAngle;
+    internal Vector2 PosedOffset;
 }
