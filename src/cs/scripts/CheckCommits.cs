@@ -8,7 +8,8 @@ using System.Text.RegularExpressions;
 
 const string NoreplyDomain = "@users.noreply.github.com";
 const string GitHubEmail = "noreply@github.com";
-const string OtherNames = "co-authored-by:|generated (with|by) .*(claude|opencode|codex|chatgpt|copilot|cursor|gemini)";
+const string AiNames = @"claude (code|opus|sonnet|haiku|fable)|\bclaude\W*(<|$)|claude\.(ai|com)|@(anthropic|openai|cursor)\.com|\b(opencode|codex|chatgpt|copilot|cursor|gemini|aider|windsurf|devin-ai|google-labs-jules)\b";
+const string AiAttribution = $@"^\W*(co-authored-by:|assisted-by:|generated (with|by|using)\b).*({AiNames})";
 
 if (args.Length != 2)
 {
@@ -42,7 +43,7 @@ foreach (var item in pages.RootElement.EnumerateArray().SelectMany(page => page.
     Check(GetEmail(commit, "author").EndsWith(NoreplyDomain, StringComparison.Ordinal), $"{id} has an author without a GitHub noreply email.");
     var committerEmail = GetEmail(commit, "committer");
     Check(committerEmail == GitHubEmail || committerEmail.EndsWith(NoreplyDomain, StringComparison.Ordinal), $"{id} has a committer without a GitHub noreply email.");
-    Check(!Regex.IsMatch(commit.GetProperty("message").GetString()!, OtherNames, RegexOptions.IgnoreCase), $"{id} names more than the person who made it.");
+    Check(!Regex.IsMatch(commit.GetProperty("message").GetString()!, AiAttribution, RegexOptions.IgnoreCase | RegexOptions.Multiline), $"{id} names an AI tool.");
 }
 
 Check(commitCount != 0, "The pull request has no commits.");
