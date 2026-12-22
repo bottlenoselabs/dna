@@ -13,6 +13,7 @@ public sealed class UiDocksTests : IDisposable
     private const float LeftSize = 280;
     private const float RightSize = 320;
     private const float BottomSize = 240;
+    private const float SmallestSize = 120;
     private const float FloatingWidth = 200;
     private const float CloseButtonInset = 14;
 
@@ -20,6 +21,10 @@ public sealed class UiDocksTests : IDisposable
 
     private readonly bool[] _isOpen = [true, true, true];
     private readonly UiRectangle[] _tabs = new UiRectangle[3];
+    private float _leftSize = LeftSize;
+    private float _rightSize = RightSize;
+    private float _bottomSize = BottomSize;
+    private int _width = Width;
     private int _active;
     private bool _hasFloating;
     private int _lineCount = 1;
@@ -287,6 +292,129 @@ public sealed class UiDocksTests : IDisposable
         Assert.Equal(Height - UiSizes.HeaderHeight, Docked.Size.Y);
     }
 
+    [Theory]
+    [InlineData(UiDock.Left, 50, 0, 330, RightSize, BottomSize)]
+    [InlineData(UiDock.Left, -50, 0, 230, RightSize, BottomSize)]
+    [InlineData(UiDock.Right, -50, 0, LeftSize, 370, BottomSize)]
+    [InlineData(UiDock.Right, 50, 0, LeftSize, 270, BottomSize)]
+    [InlineData(UiDock.Bottom, 0, -50, LeftSize, RightSize, 290)]
+    [InlineData(UiDock.Bottom, 0, 50, LeftSize, RightSize, 190)]
+    public void DraggingItsInnerEdgeResizesADock(
+        UiDock dock,
+        float movementX,
+        float movementY,
+        float leftSize,
+        float rightSize,
+        float bottomSize)
+    {
+        InitializeOrSkip();
+        ShowDocks(1);
+
+        DragSplitter(dock, new Vector2(movementX, movementY), 1);
+
+        Assert.Equal((leftSize, rightSize, bottomSize), (_leftSize, _rightSize, _bottomSize));
+        Assert.Equal(new Vector2(Width - rightSize - leftSize, Height - bottomSize), Ui.FreeArea.Size);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void AtAScaleOfTwoADockFollowsTheMouse()
+    {
+        InitializeOrSkip();
+        ShowDocks(2);
+
+        DragSplitter(UiDock.Left, new Vector2(50, 0), 2);
+
+        Assert.Equal(330, _leftSize);
+    }
+
+    [Theory]
+    [InlineData(Width, -1000, SmallestSize)]
+    [InlineData(Width, 1000, Width / 3)]
+    [InlineData(3000, 1000, 640)]
+    public void ADraggedDockHasASmallestAndALargestSize(
+        int width,
+        float movement,
+        float size)
+    {
+        InitializeOrSkip();
+        _width = width;
+        ShowDocks(1);
+
+        DragSplitter(UiDock.Left, new Vector2(movement, 0), 1);
+
+        Assert.Equal(size, _leftSize);
+    }
+
+    [Fact]
+    public void ADockDraggedPastItsSmallestSizeWaitsForTheMouseToComeBack()
+    {
+        InitializeOrSkip();
+        ShowDocks(1);
+        var splitter = GetSplitterCenter(UiDock.Left);
+        Drag(splitter, splitter - new Vector2(250, 0), 1);
+        Assert.Equal(SmallestSize, _leftSize);
+
+        _ = Handle(InputEventType.MouseMove, splitter - new Vector2(200, 0));
+        ShowDocks(1);
+        Assert.Equal(SmallestSize, _leftSize);
+        _ = Handle(InputEventType.MouseMove, splitter - new Vector2(100, 0));
+        ShowDocks(1);
+
+        Assert.Equal(LeftSize - 100, _leftSize);
+    }
+
+    [Fact]
+    public void ADockThatsSmallerOnASmallScreenKeepsItsSizeUntilItsDragged()
+    {
+        InitializeOrSkip();
+        _width = 600;
+        ShowDocks(1);
+        DragSplitter(UiDock.Left, Vector2.Zero, 1);
+        Assert.Equal(LeftSize, _leftSize);
+
+        DragSplitter(UiDock.Left, new Vector2(-10, 0), 1);
+
+        Assert.Equal(190, _leftSize);
+    }
+
+    [Fact]
+    public void TheArrowsResizeADockAfterItsTabs()
+    {
+        InitializeOrSkip();
+        Show();
+        KeyDown(Key.Tab);
+        KeyDown(Key.Tab);
+        KeyDown(Key.Tab);
+
+        KeyDown(Key.RightArrow);
+        Assert.Equal(LeftSize + UiSizes.Space2, _leftSize);
+        KeyDown(Key.LeftArrow);
+        KeyDown(Key.LeftArrow);
+
+        Assert.Equal(LeftSize - UiSizes.Space2, _leftSize);
+        Assert.Equal(0, _active);
+        KeyDown(Key.LeftShift);
+        KeyDown(Key.RightArrow);
+        Assert.Equal(LeftSize + (UiSizes.Space2 * 3), _leftSize);
+    }
+
+    [Fact]
+    public void TheInnerEdgeIsLitWhileTheMouseIsOnIt()
+    {
+        InitializeOrSkip();
+        ShowDocks(1);
+        Assert.False(IsEdgeLit());
+
+        _ = Handle(InputEventType.MouseMove, GetSplitterCenter(UiDock.Left));
+        ShowDocks(1);
+        Assert.True(IsEdgeLit());
+        _ = Handle(InputEventType.MouseMove, new Vector2(600, 300));
+        ShowDocks(1);
+
+        Assert.False(IsEdgeLit());
+    }
+
     [Fact]
     public void DocksInTheWrongPlaceAreProblems()
     {
@@ -298,12 +426,12 @@ public sealed class UiDocksTests : IDisposable
         AssertProblem("a Dock that Ui.BeginDock wasn't called for", () => Ui.BeginWindow("Test"u8, options));
         AssertProblem("Ui.Tab goes between", () => Ui.Tab("Test"u8, ref isOpen, true));
         AssertProblem("without a Ui.BeginDock", Ui.EndDock);
-        AssertProblem("takes a side of the screen", () => Ui.BeginDock(UiDock.None, LeftSize));
-        Ui.BeginDock(UiDock.Left, LeftSize);
-        AssertProblem("called inside a window", () => Ui.BeginDock(UiDock.Right, RightSize));
+        AssertProblem("takes a side of the screen", () => Ui.BeginDock(UiDock.None, ref _leftSize));
+        Ui.BeginDock(UiDock.Left, ref _leftSize);
+        AssertProblem("called inside a window", () => Ui.BeginDock(UiDock.Right, ref _rightSize));
         AssertProblem("a dock ends with Ui.EndDock", Ui.EndWindow);
         Ui.EndDock();
-        AssertProblem("takes a side of the screen", () => Ui.BeginDock(UiDock.Left, LeftSize));
+        AssertProblem("takes a side of the screen", () => Ui.BeginDock(UiDock.Left, ref _leftSize));
     }
 
     [Fact]
@@ -347,17 +475,17 @@ public sealed class UiDocksTests : IDisposable
         Assert.False(window.IsHidden);
     }
 
-    private static void ShowEveryDock()
+    private void ShowEveryDock()
     {
-        Ui.BeginDock(UiDock.Bottom, BottomSize);
+        Ui.BeginDock(UiDock.Bottom, ref _bottomSize);
         Ui.EndDock();
-        Ui.BeginDock(UiDock.Left, LeftSize);
+        Ui.BeginDock(UiDock.Left, ref _leftSize);
         Ui.EndDock();
-        Ui.BeginDock(UiDock.Right, RightSize);
+        Ui.BeginDock(UiDock.Right, ref _rightSize);
         Ui.EndDock();
     }
 
-    private static void ShowFloating(Vector2 position, bool hasDocks)
+    private void ShowFloating(Vector2 position, bool hasDocks)
     {
         UiTestFrame.Begin(Width, Height, 1);
         if (hasDocks)
@@ -395,6 +523,34 @@ public sealed class UiDocksTests : IDisposable
         throw new InvalidOperationException("There's no such window.");
     }
 
+    private static bool IsEdgeLit()
+    {
+        var edge = new Vector2(Gap, Height - BottomSize);
+        for (var i = 0; i < Ui.State.Quads.Count; i++)
+        {
+            ref readonly var quad = ref Ui.State.Quads[i];
+            if (quad.Color == UiColors.Accent && quad.BottomRight - quad.TopLeft == edge)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static Vector2 GetSplitterCenter(UiDock dock)
+    {
+        var free = Ui.FreeArea;
+        var topLeft = free.Position / Ui.State.Scale;
+        var size = free.Size / Ui.State.Scale;
+        return dock switch
+        {
+            UiDock.Left => topLeft + new Vector2(-Gap / 2, 100),
+            UiDock.Right => topLeft + new Vector2(size.X + (Gap / 2), 100),
+            _ => topLeft + new Vector2(100, size.Y + (Gap / 2))
+        };
+    }
+
     private static Vector2 GetCenter(in UiRectangle tab)
     {
         return tab.Position + new Vector2(CloseButtonInset, tab.Size.Y / 2);
@@ -408,7 +564,7 @@ public sealed class UiDocksTests : IDisposable
     private void Show()
     {
         UiTestFrame.Begin(Width, Height, 1);
-        ShowLeftDock(LeftSize);
+        ShowLeftDock();
         var options = new UiWindowOptions { Dock = UiDock.Left };
         if (Ui.BeginWindow("Panel"u8, options))
         {
@@ -428,15 +584,48 @@ public sealed class UiDocksTests : IDisposable
         }
     }
 
+    private void ShowDocks(int scale)
+    {
+        UiTestFrame.Begin(_width * scale, Height * scale, scale);
+        ShowEveryDock();
+    }
+
+    private void DragSplitter(
+        UiDock dock,
+        Vector2 movement,
+        int scale)
+    {
+        var start = GetSplitterCenter(dock) * scale;
+        Drag(start, start + (movement * scale), scale);
+        _ = Handle(InputEventType.MouseButtonUp, start + (movement * scale));
+        ShowDocks(scale);
+        _ = Handle(InputEventType.MouseMove, start);
+        ShowDocks(scale);
+    }
+
+    private void Drag(
+        Vector2 start,
+        Vector2 end,
+        int scale)
+    {
+        _ = Handle(InputEventType.MouseMove, start);
+        ShowDocks(scale);
+        _ = Handle(InputEventType.MouseButtonDown, start);
+        ShowDocks(scale);
+        Assert.True(Handle(InputEventType.MouseMove, end));
+        ShowDocks(scale);
+    }
+
     private void ShowTabs(float size)
     {
         UiTestFrame.Begin(Width, Height, 1);
-        ShowLeftDock(size);
+        _leftSize = size;
+        ShowLeftDock();
     }
 
-    private void ShowLeftDock(float size)
+    private void ShowLeftDock()
     {
-        Ui.BeginDock(UiDock.Left, size);
+        Ui.BeginDock(UiDock.Left, ref _leftSize);
         ShowTab("First"u8, 0);
         ShowTab("Second"u8, 1);
         ShowTab("Third"u8, 2);

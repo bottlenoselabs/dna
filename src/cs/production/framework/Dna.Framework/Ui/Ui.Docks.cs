@@ -6,6 +6,8 @@ namespace bottlenoselabs.Dna.Framework;
 public static partial class Ui
 {
     private const float DockGap = UiSizes.Space1;
+    private const float SmallestDockSize = 120;
+    private const float LargestDockSize = 640;
     private const float LargestDockWidthShare = 1f / 3;
     private const float LargestDockHeightShare = 1f / 2;
     private const float TabHeight = UiSizes.HeaderHeight;
@@ -13,6 +15,8 @@ public static partial class Ui
     private const float TabPaddingX = UiSizes.Space2;
     private const float TabButtonTop = (TabHeight - WindowButtonSize) / 2;
     private const float TabButtonRight = UiSizes.Space1;
+
+    private static ReadOnlySpan<byte> SplitterName => "#splitter"u8;
 
     public static GpuViewport FreeArea
     {
@@ -33,7 +37,7 @@ public static partial class Ui
         }
     }
 
-    public static void BeginDock(UiDock dock, float size)
+    public static void BeginDock(UiDock dock, ref float size)
     {
         ref var state = ref State;
         if (state.WindowIndex >= 0)
@@ -54,19 +58,29 @@ public static partial class Ui
             return;
         }
 
+        ref var window = ref state.Windows[index];
+        state.WindowIndex = index;
+        StartQuadRun(index);
+        PushHash(window.Id);
+        var shownSize = ResizeDock(
+            ref state,
+            dock,
+            ref size,
+            out var isSplitterLit);
         var ground = TakeFreeArea(
             ref state,
             dock,
-            size);
-        ref var window = ref state.Windows[index];
+            shownSize);
         window.IsDock = true;
         window.Position = ground.Position;
         window.Size = ground.Size;
         window.LastFrame = state.FrameCount;
-        state.WindowIndex = index;
-        StartQuadRun(index);
-        PushHash(window.Id);
         AddRectangle(ground, UiColors.BackgroundViewport);
+        if (isSplitterLit)
+        {
+            AddRectangle(GetSplitter(dock, ground), UiColors.Accent);
+        }
+
         var panel = GetDockPanel(dock, ground);
         ref var body = ref GetDockBody(ref state, dock);
         body = new UiRectangle
@@ -176,6 +190,7 @@ public static partial class Ui
 
         state.Windows[state.WindowIndex].ContentSize = new Vector2(state.Tabs.NeededWidth, 0);
         PopClip();
+        _ = Focus(GetId(SplitterName), out _);
         state.Ids.RemoveAt(state.Ids.Count - 1);
         EndWindowQuads();
     }
@@ -243,7 +258,84 @@ public static partial class Ui
         AddRectangle(body, UiColors.BackgroundPanel, options);
     }
 
+    private static float ResizeDock(
+        ref UiState state,
+        UiDock dock,
+        ref float size,
+        out bool isLit)
+    {
+        var largestSize = GetLargestDockSize(ref state, dock);
+        var shownSize = MathF.Floor(Math.Min(size, largestSize));
+        var shownGround = GetDockGround(
+            ref state,
+            dock,
+            shownSize);
+        var splitter = GetSplitter(dock, shownGround);
+        var id = GetId(SplitterName);
+        _ = Press(
+            id,
+            splitter,
+            out var isHovered,
+            out var isHeld);
+        isLit = isHovered || isHeld || state.FocusedId == id;
+        var inward = GetInwardDirection(dock);
+        var wantedSize = shownSize;
+        if (isHeld)
+        {
+            var mouseDistance = Vector2.Dot(state.MousePosition, inward);
+            if (state.IsPressed)
+            {
+                state.DockGrabOffset = shownSize - mouseDistance;
+            }
+
+            wantedSize = mouseDistance + state.DockGrabOffset;
+        }
+        else if (state.Keys.Id == id)
+        {
+            wantedSize += Vector2.Dot(state.Keys.Arrows, inward) * (state.Keys.IsShiftDown ? WindowShiftKeyStep : WindowKeyStep);
+        }
+
+        if (wantedSize == shownSize)
+        {
+            return shownSize;
+        }
+
+        var largestWantedSize = Math.Min(LargestDockSize, largestSize);
+        size = MathF.Floor(Math.Min(Math.Max(wantedSize, SmallestDockSize), largestWantedSize));
+        return size;
+    }
+
     private static UiRectangle TakeFreeArea(
+        ref UiState state,
+        UiDock dock,
+        float size)
+    {
+        var ground = GetDockGround(
+            ref state,
+            dock,
+            size);
+        switch (dock)
+        {
+            case UiDock.Left:
+                state.DockSizes.Left = size;
+                break;
+            case UiDock.Right:
+                state.DockSizes.Right = size;
+                break;
+            default:
+                state.DockSizes.Bottom = size;
+                break;
+        }
+
+        return ground;
+    }
+
+    private static float GetLargestDockSize(ref UiState state, UiDock dock)
+    {
+        return dock == UiDock.Bottom ? FreeArea.Size.Y / state.Scale * LargestDockHeightShare : Size.X * LargestDockWidthShare;
+    }
+
+    private static UiRectangle GetDockGround(
         ref UiState state,
         UiDock dock,
         float size)
@@ -251,32 +343,43 @@ public static partial class Ui
         var free = FreeArea;
         var position = free.Position / state.Scale;
         var freeSize = free.Size / state.Scale;
-        var width = MathF.Floor(Math.Min(size, Size.X * LargestDockWidthShare));
-        var height = MathF.Floor(Math.Min(size, freeSize.Y * LargestDockHeightShare));
-        switch (dock)
+        return dock switch
         {
-            case UiDock.Left:
-                state.DockSizes.Left = width;
-                return new UiRectangle
-                {
-                    Position = position,
-                    Size = new Vector2(width, freeSize.Y)
-                };
-            case UiDock.Right:
-                state.DockSizes.Right = width;
-                return new UiRectangle
-                {
-                    Position = position + new Vector2(freeSize.X - width, 0),
-                    Size = new Vector2(width, freeSize.Y)
-                };
-            default:
-                state.DockSizes.Bottom = height;
-                return new UiRectangle
-                {
-                    Position = position + new Vector2(0, freeSize.Y - height),
-                    Size = new Vector2(freeSize.X, height)
-                };
-        }
+            UiDock.Left => new UiRectangle
+            {
+                Position = position,
+                Size = new Vector2(size, freeSize.Y)
+            },
+            UiDock.Right => new UiRectangle
+            {
+                Position = position + new Vector2(freeSize.X - size, 0),
+                Size = new Vector2(size, freeSize.Y)
+            },
+            _ => new UiRectangle
+            {
+                Position = position + new Vector2(0, freeSize.Y - size),
+                Size = new Vector2(freeSize.X, size)
+            }
+        };
+    }
+
+    private static UiRectangle GetSplitter(UiDock dock, in UiRectangle ground)
+    {
+        return new UiRectangle
+        {
+            Position = dock == UiDock.Left ? ground.Position + new Vector2(ground.Size.X - DockGap, 0) : ground.Position,
+            Size = dock == UiDock.Bottom ? new Vector2(ground.Size.X, DockGap) : new Vector2(DockGap, ground.Size.Y)
+        };
+    }
+
+    private static Vector2 GetInwardDirection(UiDock dock)
+    {
+        return dock switch
+        {
+            UiDock.Left => new Vector2(1, 0),
+            UiDock.Right => new Vector2(-1, 0),
+            _ => new Vector2(0, -1)
+        };
     }
 
     private static UiRectangle GetDockPanel(UiDock dock, in UiRectangle ground)

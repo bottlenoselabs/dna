@@ -104,7 +104,7 @@ Under the menu bar are the commands used most, which are in Playback too: Pause,
 
 ## Windows
 
-The windows are tabs in [docks](10-ui.md#docks) around the game: Entities at the left, Performance and Memory at the bottom, and the game's at the right. Only Entities is open at first. A dock without an open window isn't there, and the game gets its place.
+The windows are tabs in [docks](10-ui.md#docks) around the game: Entities at the left, Performance and Memory at the bottom, and the game's at the right. Only Entities is open at first. Dragging a dock's inner edge resizes it. A dock without an open window isn't there, and the game gets its place.
 
 | Window | What it shows |
 |---|---|
