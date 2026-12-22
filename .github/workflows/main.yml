@@ -3,8 +3,6 @@ name: "Main"
 on:
   workflow_dispatch:
   pull_request:
-    paths-ignore:
-      - "**.md"
   push:
     branches:
       - main
@@ -20,8 +18,33 @@ concurrency:
 
 jobs:
 
+  changes-job:
+    name: "Look for changes to more than Markdown"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      has-more: ${{ steps.changes.outputs.has-more }}
+    steps:
+
+      - name: "Clone Git repository"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+
+      - name: "Look at the changed files"
+        id: changes
+        run: |
+          has_more=true
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            files=$(git diff --name-only --no-renames HEAD^1 HEAD)
+            if ! grep --quiet --invert-match '\.md$' <<< "$files"; then has_more=false; fi
+          fi
+          echo "has-more=$has_more" >> "$GITHUB_OUTPUT"
+
   build-job:
     name: "Build and test: ${{ matrix.os }}"
+    needs: changes-job
+    if: ${{ needs.changes-job.outputs.has-more == 'true' }}
     strategy:
       fail-fast: false
       matrix:
@@ -55,6 +78,8 @@ jobs:
 
   vulkan-job:
     name: "Vulkan: ubuntu-latest"
+    needs: changes-job
+    if: ${{ needs.changes-job.outputs.has-more == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -100,6 +125,8 @@ jobs:
 
   play-test-job:
     name: "Play test: ${{ matrix.os }}"
+    needs: changes-job
+    if: ${{ needs.changes-job.outputs.has-more == 'true' }}
     strategy:
       fail-fast: false
       matrix:
@@ -138,6 +165,8 @@ jobs:
 
   zero-csharp-job:
     name: "Zero C#: ${{ matrix.os }}"
+    needs: changes-job
+    if: ${{ needs.changes-job.outputs.has-more == 'true' }}
     strategy:
       fail-fast: false
       matrix:
@@ -200,3 +229,24 @@ jobs:
           extension=""
           if [[ "$RUNNER_OS" == "Windows" ]]; then extension=".exe"; fi
           .github/scripts/play-test.sh "Games.PlanetOS in Debug" "artifacts/zero-cs/bin/Games.PlanetOS/debug/Games.PlanetOS$extension"
+
+  ci-job:
+    name: "CI"
+    needs: [changes-job, build-job, vulkan-job, play-test-job, zero-csharp-job]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+
+      - name: "Check that every job passed, or was skipped because only Markdown changed"
+        env:
+          HAS_MORE: ${{ needs.changes-job.outputs.has-more }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Changes to more than Markdown: $HAS_MORE. Results: $RESULTS."
+          for result in $RESULTS; do
+            if [[ "$result" == "success" ]]; then continue; fi
+            if [[ "$result" == "skipped" && "$HAS_MORE" == "false" ]]; then continue; fi
+            echo "::error::A job ended with '$result'."
+            exit 1
+          done
