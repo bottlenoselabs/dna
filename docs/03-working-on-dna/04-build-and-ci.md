@@ -44,7 +44,7 @@ The job `CI` passes only if the others do, so it's the one to require before mer
 | Vulkan | On Linux, the framework's and DNA Engine 2D's tests with Vulkan, and the Triangle published with Vulkan and played. | `dotnet test --project tests/Dna.Framework.Tests -p:GpuApi=Vulkan`, and the same for `tests/Dna.Engine2D.Tests`, with the [Vulkan SDK](../02-making-a-game/08-gpu.md#where-it-runs) |
 | Play test | planetOS, built without a GPU, plays 600 frames without a window, records its input and replays it. Then arenaOS does the same. | The scripts [below](#on-a-mac) |
 | Zero C# | The same play tests, built with Zero C#. Then planetOS, published, replays what its .NET build recorded. Then planetOS, built in Debug, plays again, and lists the memory that it never freed. | The Zero C# part [below](#on-a-mac) |
-| WebAssembly | On Linux, Bricks, published for a browser, plays without a GPU in [wasmtime](https://wasmtime.dev). It draws with WebGPU in Chrome, as the Triangle, the Sprite and arenaOS do, and starts when a key is held. | The WebAssembly part [below](#on-a-mac) |
+| WebAssembly | On Linux, arenaOS, published for a browser, plays without a GPU in [wasmtime](https://wasmtime.dev). It draws with WebGPU in Chrome, as the Triangle does. | The WebAssembly part [below](#on-a-mac) |
 
 A play test fails if:
 
@@ -52,11 +52,9 @@ A play test fails if:
 - the game doesn't end with exit code 0, or
 - it logs a warning, an error or memory it never freed.
 
-Of the examples, CI plays only the Triangle, so play them on a Mac before a push.
-
 ## On a Mac
 
-From the repository's root, run everything as in [TEST-1](02-handbook.md#testing), with Metal, which is the default there. Then play and stop each example, planetOS and arenaOS without a GPU, as the Triangle is here:
+From the repository's root, run everything as in [TEST-1](02-handbook.md#testing), with Metal, which is the default there. Then play and stop the Triangle, planetOS and arenaOS without a GPU, as the Triangle is here:
 
 ```bash
 dotnet run --project src/cs/production/tools/Assetyard -- cook src/cs --gpu-api None
@@ -65,7 +63,7 @@ dotnet build src/cs/examples/Triangle -c Release -p:GpuApi=None
 .github/scripts/stop-test.sh Triangle dotnet artifacts/bin/Examples.Triangle/release/Examples.Triangle.dll
 ```
 
-Then play and stop each example, planetOS and arenaOS built with Zero C# without a GPU, in Release, as the Triangle is here in Debug, and build them with Metal:
+Then play and stop the Triangle, planetOS and arenaOS built with Zero C# without a GPU, in Release, as the Triangle is here in Debug, and build them with Metal:
 
 ```bash
 dotnet build src/cs/examples/Triangle -c Debug -p:IsZeroCSharp=true -p:GpuApi=None
@@ -74,17 +72,13 @@ dotnet build src/cs/examples/Triangle -c Debug -p:IsZeroCSharp=true -p:GpuApi=No
 dotnet build src/cs/examples/Triangle -c Release -p:IsZeroCSharp=true -p:GpuApi=Metal
 ```
 
-Then play Bricks, the Triangle, the Sprite and arenaOS built for a browser, with Docker running:
+Then play the Triangle and arenaOS built for a browser, with Docker running:
 
 ```bash
-dotnet publish src/cs/examples/Bricks -p:ZeroTarget=wasm -p:GpuApi=None
-.github/scripts/play-wasm-test.sh Examples.Bricks artifacts/zero-cs/publish/Examples.Bricks/release
+dotnet publish src/cs/games/ArenaOS -p:ZeroTarget=wasm -p:GpuApi=None
+.github/scripts/play-wasm-test.sh Games.ArenaOS artifacts/zero-cs/publish/Games.ArenaOS/release
 dotnet publish src/cs/examples/Triangle -p:ZeroTarget=wasm
 dotnet src/cs/production/tools/BrowserPlay/BrowserPlay.cs "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" artifacts/zero-cs/publish/Examples.Triangle/release image.png
-dotnet publish src/cs/examples/Sprite -p:ZeroTarget=wasm
-dotnet src/cs/production/tools/BrowserPlay/BrowserPlay.cs "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" artifacts/zero-cs/publish/Examples.Sprite/release image.png --hold ArrowRight
-dotnet publish src/cs/examples/Bricks -p:ZeroTarget=wasm
-dotnet src/cs/production/tools/BrowserPlay/BrowserPlay.cs "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" artifacts/zero-cs/publish/Examples.Bricks/release image.png --hold Space
 dotnet publish src/cs/games/ArenaOS -p:ZeroTarget=wasm
 dotnet src/cs/production/tools/BrowserPlay/BrowserPlay.cs "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" artifacts/zero-cs/publish/Games.ArenaOS/release image.png --hold KeyD
 ```

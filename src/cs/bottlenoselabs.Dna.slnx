@@ -3,11 +3,6 @@
     <Project Path="benchmarks/Maths/Benchmarks.Maths.csproj" />
   </Folder>
   <Folder Name="/examples/">
-    <Project Path="examples/Bricks/Examples.Bricks.csproj" />
-    <Project Path="examples/Cubes/Examples.Cubes.csproj" />
-    <Project Path="examples/Orbits/Examples.Orbits.csproj" />
-    <Project Path="examples/Particles/Examples.Particles.csproj" />
-    <Project Path="examples/Sprite/Examples.Sprite.csproj" />
     <Project Path="examples/Triangle/Examples.Triangle.csproj" />
   </Folder>
   <Folder Name="/games/">
