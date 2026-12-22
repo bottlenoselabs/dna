@@ -126,6 +126,7 @@ A recording is text, so people and AI tools can read and write it too. Each line
 - `Time` is the frame's `ElapsedTime`, in seconds. A frame without one gets its usual time.
 - `State` is the hash of the game's state at the end of the frame. See [Checking that a replay plays the same](#checking-that-a-replay-plays-the-same).
 - An event is its `InputEventType`, then its `Key` or `MouseButton`, by name. `MouseMove` has the position, then the movement, and `MouseWheel` has the wheel's turn.
+- **Everything the player types or pastes is in it,** as the numbers of its characters. Don't share a recording in which someone typed something private, such as a password.
 - Lines go in the order of their frames. Blank lines and lines that start with `#` are skipped.
 
 While it replays:
