@@ -1,6 +1,7 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 
@@ -80,20 +81,24 @@ public sealed class ProfilerJobsTests : IDisposable
             SpinTime = SpinTime + SpinMargin,
             BatchCount = BatchCount
         };
+        var elapsedTime = TimeSpan.Zero;
         Start();
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
+            var startTicks = Stopwatch.GetTimestamp();
             Jobs.Schedule(nestingJob).Wait();
+            elapsedTime += Stopwatch.GetElapsedTime(startTicks);
             Profiler.MarkFrame();
         }
 
+        var elapsedSecondsPerFrame = elapsedTime.TotalSeconds / Profiler.AverageFrameCount;
         var jobs = Profiler.Jobs.ToArray();
         var worker = Assert.Single(Profiler.Workers.ToArray());
         Assert.Equal(["SpinningJob x1 of 4", "NestingJob x1 of 1"], ListJobs());
         var spinning = jobs[0];
         var nesting = jobs[1];
         Assert.True(spinning.SecondsPerFrame >= BatchCount * SpinTime.TotalSeconds, $"{spinning.SecondsPerFrame}");
-        Assert.True(nesting.SecondsPerFrame < SpinTime.TotalSeconds, $"{nesting.SecondsPerFrame}");
+        Assert.InRange(spinning.SecondsPerFrame + nesting.SecondsPerFrame, 0, elapsedSecondsPerFrame * (1 + Tolerance));
         Assert.Equal(BatchCount + 1, worker.BatchCountPerFrame);
         Assert.Equal(spinning.SecondsPerFrame + nesting.SecondsPerFrame, worker.SecondsPerFrame, worker.SecondsPerFrame * Tolerance);
     }
