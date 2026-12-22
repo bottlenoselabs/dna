@@ -15,5 +15,9 @@ internal static partial class Terminal
         {
             WriteOnUnix(utf8);
         }
+        else if (TargetPlatform.IsBrowser)
+        {
+            WriteInBrowser(utf8);
+        }
     }
 }

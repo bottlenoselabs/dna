@@ -44,6 +44,7 @@ The job `CI` passes only if the others do, so it's the one to require before mer
 | Vulkan | On Linux, the framework's and DNA Engine 2D's tests with Vulkan, and the Triangle published with Vulkan and played. | `dotnet test --project tests/Dna.Framework.Tests -p:GpuApi=Vulkan`, and the same for `tests/Dna.Engine2D.Tests`, with the [Vulkan SDK](../02-making-a-game/08-gpu.md#where-it-runs) |
 | Play test | planetOS, built without a GPU, plays 600 frames without a window, records its input and replays it. Then arenaOS does the same. | The scripts [below](#on-a-mac) |
 | Zero C# | The same play tests, built with Zero C#. Then planetOS, published, replays what its .NET build recorded. Then planetOS, built in Debug, plays again, and lists the memory that it never freed. | The Zero C# part [below](#on-a-mac) |
+| WebAssembly | On Linux, the Triangle, published for a browser, plays in [wasmtime](https://wasmtime.dev). | The WebAssembly part [below](#on-a-mac) |
 
 A play test fails if:
 
@@ -71,6 +72,13 @@ dotnet build src/cs/examples/Triangle -c Debug -p:IsZeroCSharp=true -p:GpuApi=No
 .github/scripts/play-test.sh "Triangle in Debug" artifacts/zero-cs/bin/Examples.Triangle/debug/Examples.Triangle
 .github/scripts/stop-test.sh "Triangle in Debug" artifacts/zero-cs/bin/Examples.Triangle/debug/Examples.Triangle
 dotnet build src/cs/examples/Triangle -c Release -p:IsZeroCSharp=true -p:GpuApi=Metal
+```
+
+Then play the Triangle built for a browser, with Docker running:
+
+```bash
+dotnet publish src/cs/examples/Triangle -p:ZeroTarget=wasm
+.github/scripts/play-wasm-test.sh Examples.Triangle artifacts/zero-cs/publish/Examples.Triangle/release
 ```
 
 ## Publishing to itch.io

@@ -80,28 +80,23 @@
 
   <Target Name="_DnaZeroCSharpFeatures" BeforeTargets="ZeroNativeCommand">
     <ItemGroup>
-      <_ZeroArg Include="--feature bottlenoselabs.Dna.Framework.IsEnabledChecks=$(IsEnabledChecks)" Condition=" '$(IsEnabledChecks)' != '' " />
-      <_ZeroArg Include="--feature bottlenoselabs.Dna.Framework.IsEnabledProfiler=$(IsEnabledProfiler)" Condition=" '$(IsEnabledProfiler)' != '' " />
+      <_DnaZeroFeature Include="bottlenoselabs.Dna.Framework.IsEnabledChecks=$(IsEnabledChecks)" Condition=" '$(IsEnabledChecks)' != '' " />
+      <_DnaZeroFeature Include="bottlenoselabs.Dna.Framework.IsEnabledProfiler=$(IsEnabledProfiler)" Condition=" '$(IsEnabledProfiler)' != '' " />
+      <_DnaZeroFeature Include="bottlenoselabs.Dna.Framework.IsBrowser=$(ZeroTarget.Equals('wasm').ToString().ToLowerInvariant())" />
+      <_DnaZeroFeature Include="bottlenoselabs.Dna.Framework.IsLinux=$(ZeroTarget.StartsWith('linux-').ToString().ToLowerInvariant())" />
+      <_DnaZeroFeature Include="bottlenoselabs.Dna.Framework.IsMacOS=$(ZeroTarget.StartsWith('osx-').ToString().ToLowerInvariant())" />
+      <_DnaZeroFeature Include="bottlenoselabs.Dna.Framework.IsWindows=$(ZeroTarget.StartsWith('win-').ToString().ToLowerInvariant())" />
+      <_DnaZeroFeature Include="bottlenoselabs.Dna.Framework.ArePluginsCompiledIntoGame=false" Condition=" '$(_DnaIsGame)' == 'true' " />
+      <_ZeroArg Include="@(_DnaZeroFeature->'--feature %(Identity)')" Condition=" '$(ZeroTarget)' != 'wasm' " />
     </ItemGroup>
-  </Target>
-
-  <Target Name="_DnaZeroCSharpTargetPlatform" BeforeTargets="ZeroNativeCommand">
-    <ItemGroup>
-      <_ZeroArg Include="--feature bottlenoselabs.Dna.Framework.IsMacOS=$(ZeroTarget.StartsWith('osx-').ToString().ToLowerInvariant())" />
-      <_ZeroArg Include="--feature bottlenoselabs.Dna.Framework.IsLinux=$(ZeroTarget.StartsWith('linux-').ToString().ToLowerInvariant())" />
-      <_ZeroArg Include="--feature bottlenoselabs.Dna.Framework.IsWindows=$(ZeroTarget.StartsWith('win-').ToString().ToLowerInvariant())" />
-    </ItemGroup>
+    <PropertyGroup Condition=" '$(ZeroTarget)' == 'wasm' ">
+      <_ZeroIlcFeatures>$(_ZeroIlcFeatures) @(_DnaZeroFeature->'--feature:%(Identity)', ' ')</_ZeroIlcFeatures>
+    </PropertyGroup>
   </Target>
 
   <Target Name="_DnaZeroCSharpWindowsApp" BeforeTargets="ZeroNativeCommand" Condition=" '$(_DnaIsGame)' == 'true' AND '$(IsEnabledPlatformPackaging)' == 'true' AND '$(ZeroTarget)' == 'win-x64' AND '$(IsPluginLibrary)' != 'true' ">
     <ItemGroup>
       <_ZeroArg Include="--target WinExe" />
-    </ItemGroup>
-  </Target>
-
-  <Target Name="_DnaZeroCSharpPlugins" BeforeTargets="ZeroNativeCommand" Condition=" '$(_DnaIsGame)' == 'true' ">
-    <ItemGroup>
-      <_ZeroArg Include="--feature bottlenoselabs.Dna.Framework.ArePluginsCompiledIntoGame=false" />
     </ItemGroup>
   </Target>
 

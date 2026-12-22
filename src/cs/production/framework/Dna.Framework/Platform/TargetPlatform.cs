@@ -8,9 +8,14 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal static class TargetPlatform
 {
+    public const string IsBrowserSwitch = "bottlenoselabs.Dna.Framework.IsBrowser";
     public const string IsMacOSSwitch = "bottlenoselabs.Dna.Framework.IsMacOS";
     public const string IsLinuxSwitch = "bottlenoselabs.Dna.Framework.IsLinux";
     public const string IsWindowsSwitch = "bottlenoselabs.Dna.Framework.IsWindows";
+
+    [FeatureSwitchDefinition(IsBrowserSwitch)]
+    [SupportedOSPlatformGuard("browser")]
+    public static bool IsBrowser => OperatingSystem.IsBrowser();
 
     [FeatureSwitchDefinition(IsMacOSSwitch)]
     [SupportedOSPlatformGuard("macos")]

@@ -16,9 +16,22 @@ public sealed class TargetPlatformTests
     [Fact]
     public void EachSwitchIsThePlatformItRunsOn()
     {
+        Assert.Equal(OperatingSystem.IsBrowser(), TargetPlatform.IsBrowser);
         Assert.Equal(OperatingSystem.IsMacOS(), TargetPlatform.IsMacOS);
         Assert.Equal(OperatingSystem.IsLinux(), TargetPlatform.IsLinux);
         Assert.Equal(OperatingSystem.IsWindows(), TargetPlatform.IsWindows);
+    }
+
+    [Theory]
+    [InlineData(TargetPlatform.IsBrowserSwitch)]
+    [InlineData(TargetPlatform.IsLinuxSwitch)]
+    [InlineData(TargetPlatform.IsMacOSSwitch)]
+    [InlineData(TargetPlatform.IsWindowsSwitch)]
+    public void TheBuildFilesSpellEachSwitchAsTargetPlatformDoes(string name)
+    {
+        var targets = System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "ZeroCSharp.targets"));
+
+        Assert.Contains($"_DnaZeroFeature Include=\"{name}=", targets, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+name="$1"
+folder="$2"
+
+version=$(sed -n 's/.*"ZeroCSharp.Sdk": *"\([^"]*\)".*/\1/p' global.json)
+tool="${NUGET_PACKAGES:-$HOME/.nuget/packages}/zerocsharp.sdk/$version/payload/tools/zero-bitcode/zero-bitcode.dll"
+wasmtime=$(dotnet "$tool" tools wasmtime | tail -n 1)
+recordings=$(dirname "$(mktemp -u)")
+
+"$(dirname "$0")/play-test.sh" "$name with WebAssembly" "$wasmtime/wasmtime" run --dir "$folder::." --dir "$recordings" "$folder/$name.wasm"

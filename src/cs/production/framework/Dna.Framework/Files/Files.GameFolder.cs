@@ -141,6 +141,12 @@ public static partial class Files
             return -1;
         }
 
+        if (TargetPlatform.IsBrowser)
+        {
+            path.CopyTo(destination);
+            return path.Length;
+        }
+
         Span<byte> executable = stackalloc byte[MaximumPathLength];
         var executableLength = ReadExecutablePath(executable);
         if (executableLength <= 0)

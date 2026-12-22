@@ -19,7 +19,25 @@ internal static partial class CommandLine
             return ReadOnLinux(destination);
         }
 
+        if (TargetPlatform.IsBrowser)
+        {
+            return ReadInBrowser(destination);
+        }
+
         return TargetPlatform.IsWindows ? ReadOnWindows(destination) : 0;
+    }
+
+    private static int RemoveProgramName(Span<byte> destination, int length)
+    {
+        var programEnd = destination[..length].IndexOf((byte)0);
+        if (programEnd < 0)
+        {
+            return 0;
+        }
+
+        var argumentsLength = length - programEnd - 1;
+        destination.Slice(programEnd + 1, argumentsLength).CopyTo(destination);
+        return argumentsLength;
     }
 
     private static bool Append(

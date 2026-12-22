@@ -10,6 +10,10 @@
     <ProjectReference Include="@(Plugin)" />
   </ItemGroup>
 
+  <Target Name="_CheckPlugins" BeforeTargets="BeforeBuild">
+    <Error Condition=" '$(_DnaBuiltFor)' == 'wasm' AND '@(Plugin)' != '' " Text="A game for a browser can't have plugins, but this one has @(Plugin->'%(Filename)', ', '): plugins, such as the in-game editor, are only on Windows, macOS and Linux" />
+  </Target>
+
   <ItemGroup Condition=" '$(IsEnabledRuntimeMarshalling)' != 'true' ">
     <AssemblyAttribute Include="System.Runtime.CompilerServices.DisableRuntimeMarshallingAttribute" />
   </ItemGroup>

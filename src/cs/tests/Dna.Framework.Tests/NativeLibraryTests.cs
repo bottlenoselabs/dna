@@ -3,6 +3,7 @@
 
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
@@ -46,7 +47,7 @@ public sealed class NativeLibraryTests
     public void EveryFunctionCalledOnMacOSIsInAStandInForZeroCSharp()
     {
         var missing = new List<string>();
-        foreach (var import in GetImports().Where(import => _librariesOnMacOS.Contains(import.Library)))
+        foreach (var import in GetImports().Where(import => import.IsOnMacOS && _librariesOnMacOS.Contains(import.Library)))
         {
             var standIn = GetStandInFileName(import.Library);
             var symbols = ReadSymbols(standIn);
@@ -73,9 +74,9 @@ public sealed class NativeLibraryTests
         Assert.Empty(missing);
     }
 
-    private static List<(string Library, string Function)> GetImports()
+    private static List<(string Library, string Function, bool IsOnMacOS)> GetImports()
     {
-        var imports = new List<(string Library, string Function)>();
+        var imports = new List<(string Library, string Function, bool IsOnMacOS)>();
         var flags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
         foreach (var type in typeof(NativeLibraries).Assembly.GetTypes())
         {
@@ -84,7 +85,9 @@ public sealed class NativeLibraryTests
                 var import = method.GetCustomAttribute<DllImportAttribute>();
                 if (import != null)
                 {
-                    imports.Add((import.Value, import.EntryPoint ?? method.Name));
+                    var platforms = method.GetCustomAttributes<SupportedOSPlatformAttribute>().Select(platform => platform.PlatformName).ToArray();
+                    var isOnMacOS = platforms.Length == 0 || platforms.Contains("macos");
+                    imports.Add((import.Value, import.EntryPoint ?? method.Name, isOnMacOS));
                 }
             }
         }

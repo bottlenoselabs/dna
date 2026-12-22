@@ -122,6 +122,10 @@ public readonly partial struct Thread
         {
             SleepOnUnix(time);
         }
+        else if (TargetPlatform.IsBrowser)
+        {
+            SleepInBrowser(time);
+        }
     }
 
     private static delegate*<void> Enter(nint argument)
@@ -165,6 +169,11 @@ public readonly partial struct Thread
             return GetCurrentIdOnMacOS();
         }
 
-        return TargetPlatform.IsLinux ? (ulong)GetCurrentIdOnLinux() : 0;
+        if (TargetPlatform.IsLinux)
+        {
+            return (ulong)GetCurrentIdOnLinux();
+        }
+
+        return TargetPlatform.IsBrowser ? OnlyIdInBrowser : 0;
     }
 }
