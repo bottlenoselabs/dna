@@ -29,8 +29,8 @@ public sealed class FolderWatcherTests : IDisposable
         Assert.False(started.IsError, Utf8Strings.ToString(started.Error));
         Assert.False(FolderWatcher.TakeIsChanged());
 
-        System.IO.File.WriteAllText(Path.Combine(_folder, ".cooked.writing"), "1");
-        System.IO.File.Move(Path.Combine(_folder, ".cooked.writing"), Path.Combine(_folder, ".cooked"), true);
+        System.IO.File.WriteAllText(Path.Combine(_folder, ".assets.writing"), "1");
+        System.IO.File.Move(Path.Combine(_folder, ".assets.writing"), Path.Combine(_folder, ".assets"), true);
 
         Assert.True(WaitForChange());
         while (WaitForChange(TimeSpan.FromMilliseconds(200)))

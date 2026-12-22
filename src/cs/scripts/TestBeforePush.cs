@@ -15,7 +15,7 @@ const int MostLinesOfAFailure = 40;
 
 if (args.Length > 1 || args.Except([BrowserOption]).Any())
 {
-    Console.Error.WriteLine($"Usage: dotnet TestOnMac.cs [{BrowserOption}]");
+    Console.Error.WriteLine($"Usage: dotnet TestBeforePush.cs [{BrowserOption}]");
     return 1;
 }
 
@@ -24,7 +24,7 @@ Directory.SetCurrentDirectory(Path.Combine(scriptFolder, "..", "..", ".."));
 Environment.SetEnvironmentVariable("CI", "true");
 
 var time = Stopwatch.StartNew();
-var logFolder = Directory.CreateTempSubdirectory("test-on-mac-").FullName;
+var logFolder = Directory.CreateTempSubdirectory("test-before-push-").FullName;
 string[] games = [Triangle, PlanetOS, ArenaOS];
 var isPassed = Build() && TestAndBuildGames() && Play("play") && Play("stop") && BuildForMetal();
 if (isPassed && args.Contains(BrowserOption))
@@ -54,6 +54,7 @@ bool TestAndBuildGames()
         var name = GetProjectName(game);
         steps.Add(new Step($"Build {name} without a GPU", "dotnet", ["build", game, "-c", "Release", "-p:GpuApi=None"]));
         steps.Add(new Step($"Build {name} with Zero C# without a GPU", "dotnet", ["build", game, "-c", "Release", "-p:IsZeroCSharp=true", "-p:GpuApi=None"]));
+        steps.Add(new Step($"Build {name} with Zero C# in Debug for Windows", "dotnet", ["build", game, "-c", "Debug", "-p:IsZeroCSharp=true", "-p:GpuApi=None", "-p:ZeroTarget=win-x64"]));
     }
 
     steps.Add(new Step("Build Examples.Triangle with Zero C# in Debug", "dotnet", ["build", Triangle, "-c", "Debug", "-p:IsZeroCSharp=true", "-p:GpuApi=None"]));

@@ -54,7 +54,7 @@ internal static class AnimationClip2DCooker
             out var keys,
             out var problem))
         {
-            Console.Error.WriteLine($"assetyard: The clip '{clipPath}' {problem}.");
+            CookProblems.Write($"assetyard: The clip '{clipPath}' {problem}.");
             return false;
         }
 

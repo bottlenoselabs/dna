@@ -68,7 +68,7 @@ internal static class Map2DCooker
             out var entities,
             out var problem))
         {
-            Console.Error.WriteLine($"assetyard: The map '{mapPath}' {problem}.");
+            CookProblems.Write($"assetyard: The map '{mapPath}' {problem}.");
             return false;
         }
 

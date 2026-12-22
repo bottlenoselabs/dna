@@ -221,7 +221,7 @@ public partial struct EditorPlugin
         _docks[(int)dock].ActiveWindow = FindWindow(line, 0);
     }
 
-    private static ReadOnlySpan<byte> TakeUntil(byte end, ref ReadOnlySpan<byte> text)
+    private static ReadOnlySpan<byte> TakeUntil(byte end, scoped ref ReadOnlySpan<byte> text)
     {
         var length = text.IndexOf(end);
         var taken = length < 0 ? text : text[..length];
