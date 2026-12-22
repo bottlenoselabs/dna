@@ -15,6 +15,9 @@ internal static class PluginFunctions<TPlugin>
             plugin.Show = &Show;
             plugin.BeginWindow = &BeginWindow;
             plugin.EndWindow = &EndWindow;
+            plugin.Command = &Command;
+            plugin.Reply = &Reply;
+            plugin.ReplyWithError = &ReplyWithError;
         }
 
         return TPlugin.Initialize();
@@ -43,5 +46,26 @@ internal static class PluginFunctions<TPlugin>
     private static void EndWindow()
     {
         TPlugin.EndWindow();
+    }
+
+    private static bool Command(
+        ReadOnlySpan<byte> name,
+        ReadOnlySpan<byte> parameters,
+        out PluginArguments arguments)
+    {
+        return TPlugin.Command(
+            name,
+            parameters,
+            out arguments);
+    }
+
+    private static void Reply(ReadOnlySpan<byte> utf8)
+    {
+        TPlugin.Reply(utf8);
+    }
+
+    private static void ReplyWithError(ReadOnlySpan<byte> utf8)
+    {
+        TPlugin.ReplyWithError(utf8);
     }
 }

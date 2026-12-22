@@ -16,6 +16,7 @@ internal static class EnemyFunctions
     private const int StepsBetweenBursts = 60;
     private const float AimRadiansPerStep = 0.12f;
     private const int StepsPerJump = 150;
+    private const float SpawnedStopDistance = 150;
 
     public static Entity Create(
         World world,
@@ -47,6 +48,39 @@ internal static class EnemyFunctions
             position,
             character,
             GunFunctions.CreateRifle()).Set(enemy);
+    }
+
+    public static void Spawn(
+        World world,
+        GpuTexture image,
+        int count)
+    {
+        ref readonly var map = ref world.Get<Map>();
+        var spawnedCount = 0;
+        while (spawnedCount < count)
+        {
+            var countBefore = spawnedCount;
+            foreach (ref readonly var mapEntity in map.Entities)
+            {
+                if (spawnedCount == count || map.GetKindName(mapEntity.Kind).SequenceEqual(MapFunctions.Player))
+                {
+                    continue;
+                }
+
+                var enemy = Create(
+                    world,
+                    image,
+                    MapFunctions.GetPosition(map, mapEntity),
+                    spawnedCount * StepsPerTurn);
+                _ = enemy.Set(CreateChase(SpawnedStopDistance));
+                spawnedCount++;
+            }
+
+            if (spawnedCount == countBefore)
+            {
+                return;
+            }
+        }
     }
 
     public static Chase CreateChase(float stopDistance)

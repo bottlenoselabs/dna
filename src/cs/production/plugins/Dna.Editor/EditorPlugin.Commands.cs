@@ -8,16 +8,60 @@ public partial struct EditorPlugin
     private const int MaximumCommandCount = 64;
 
     private static ArrayFixed<ConsoleCommand> _commands;
+    private static ArrayFixed<ConsoleCommand> _askedCommands;
     private static StringFixed _enteredCommand;
     private static bool _isCommandEntered;
 
+    public static bool Command(
+        ReadOnlySpan<byte> name,
+        ReadOnlySpan<byte> parameters,
+        out PluginArguments arguments)
+    {
+        arguments = default;
+        if (!_isShown || !_askedCommands.IsAlive)
+        {
+            return false;
+        }
+
+        var command = new ConsoleCommand
+        {
+            Name = name,
+            Parameters = parameters
+        };
+        _ = _askedCommands.Add(command);
+        if (!_isCommandEntered)
+        {
+            return false;
+        }
+
+        var entered = _enteredCommand.AsUtf8();
+        var enteredName = TakeUntil((byte)' ', ref entered);
+        if (enteredName.Length != name.Length || !StartsWithIgnoringCase(name, enteredName))
+        {
+            return false;
+        }
+
+        _isCommandEntered = false;
+        arguments = new PluginArguments(entered);
+        if (arguments.Count <= new PluginArguments(parameters).Count)
+        {
+            return true;
+        }
+
+        _label.Clear();
+        AppendUsage(command);
+        ReplyWithError("That's too much: type {0}"u8, _label);
+        return false;
+    }
+
     private static void RunCommands(ref GameClock clock)
     {
-        _commands.Clear();
+        (_commands, _askedCommands) = (_askedCommands, _commands);
+        _askedCommands.Clear();
         RunPlaybackCommands(ref clock);
-        if (Command("go"u8, "<entity>"u8, out var entity))
+        if (Command("go"u8, "entity"u8, out var arguments))
         {
-            GoToEntity(entity);
+            GoToEntity(arguments.Text.Trim((byte)' '));
         }
 
         if (Command("clear"u8))
@@ -70,34 +114,6 @@ public partial struct EditorPlugin
             name,
             default,
             out _);
-    }
-
-    private static bool Command(
-        ReadOnlySpan<byte> name,
-        ReadOnlySpan<byte> parameters,
-        out ReadOnlySpan<byte> arguments)
-    {
-        var command = new ConsoleCommand
-        {
-            Name = name,
-            Parameters = parameters
-        };
-        _ = _commands.Add(command);
-        arguments = _enteredCommand.AsUtf8();
-        var enteredName = TakeUntil((byte)' ', ref arguments);
-        if (!_isCommandEntered || enteredName.Length != name.Length || !StartsWithIgnoringCase(name, enteredName))
-        {
-            return false;
-        }
-
-        _isCommandEntered = false;
-        if (parameters.IsEmpty && !arguments.IsEmpty)
-        {
-            ReplyWithError("Nothing goes after '{0}'"u8, name);
-            return false;
-        }
-
-        return true;
     }
 
     private static void ToggleProfiling()
@@ -186,10 +202,10 @@ public partial struct EditorPlugin
     private static void AppendUsage(in ConsoleCommand command)
     {
         _ = _label.Append(command.Name.AsUtf8());
-        if (!command.Parameters.IsEmpty)
+        var parameters = new PluginArguments(command.Parameters.AsUtf8());
+        for (var i = 0; i < parameters.Count; i++)
         {
-            _ = _label.Append(" "u8);
-            _ = _label.Append(command.Parameters.AsUtf8());
+            _ = _label.AppendFormat(" <{0}>"u8, parameters.GetWord(i));
         }
     }
 

@@ -14,6 +14,8 @@ public sealed class EditorConsoleTests : IDisposable
     private static readonly Vector2 CommandField = new(400, 716);
 
     private GameClock _clock = new(60);
+    private int _spawnedCount;
+    private int _spawnCount;
 
     public void Dispose()
     {
@@ -145,6 +147,50 @@ public sealed class EditorConsoleTests : IDisposable
         world.Destroy();
     }
 
+    [Theory]
+    [InlineData("spawn 5", 1, 5)]
+    [InlineData("/SPAWN  5 ", 1, 5)]
+    [InlineData("spawn", 1, 0)]
+    [InlineData("spawn 5 6", 0, 0)]
+    [InlineData("spawned 5", 0, 0)]
+    public void AGamesCommandRunsOnce(
+        string typed,
+        int spawnCount,
+        int spawnedCount)
+    {
+        StartOrSkip();
+
+        Enter(typed);
+        Show(5);
+
+        Assert.Equal(spawnCount, _spawnCount);
+        Assert.Equal(spawnedCount, _spawnedCount);
+    }
+
+    [Fact]
+    public void TabCompletesAGamesCommandAndTypingGoesOnAfterIt()
+    {
+        StartOrSkip();
+        Type("sp");
+        Press(Key.Tab);
+
+        Enter("7");
+
+        Assert.Equal(7, _spawnedCount);
+    }
+
+    [Fact]
+    public void AGameHasNoCommandsWhileTheEditorIsHidden()
+    {
+        StartOrSkip();
+        Type("spawn 5");
+        SendKey(Key.Enter);
+        SendKey(Key.F1);
+        Show(2);
+
+        Assert.Equal(0, _spawnCount);
+    }
+
     [Fact]
     public void AFullConsoleForgetsItsOldestLinesAndMakesNoGarbage()
     {
@@ -235,6 +281,12 @@ public sealed class EditorConsoleTests : IDisposable
                 1,
                 TimeSpan.FromMilliseconds(16));
             _ = EditorPlugin.Show(ref _clock);
+            if (EditorPlugin.Command("spawn"u8, "count"u8, out var arguments))
+            {
+                _spawnCount++;
+                _ = arguments.TryGetInteger(0, out _spawnedCount);
+                EditorPlugin.Reply("Spawned"u8);
+            }
         }
     }
 

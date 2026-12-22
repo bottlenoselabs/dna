@@ -34,4 +34,21 @@ internal struct FailingPlugin : IPlugin
     public static void EndWindow()
     {
     }
+
+    public static bool Command(
+        ReadOnlySpan<byte> name,
+        ReadOnlySpan<byte> parameters,
+        out PluginArguments arguments)
+    {
+        arguments = default;
+        return false;
+    }
+
+    public static void Reply(ReadOnlySpan<byte> utf8)
+    {
+    }
+
+    public static void ReplyWithError(ReadOnlySpan<byte> utf8)
+    {
+    }
 }
