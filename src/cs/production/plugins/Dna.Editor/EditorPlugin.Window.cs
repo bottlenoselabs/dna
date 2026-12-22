@@ -46,14 +46,20 @@ public partial struct EditorPlugin
 
     private static bool BeginWindow(int index)
     {
-        ref readonly var window = ref _windows[index];
-        if (_docks[(int)window.Dock].ShownWindow != index)
+        ref var window = ref _windows[index];
+        if (window.Dock != UiDock.None && _docks[(int)window.Dock].ShownWindow != index)
         {
             return false;
         }
 
-        var options = new UiWindowOptions { Dock = window.Dock };
-        return Ui.BeginWindow(window.Title.AsUtf8(), options);
+        var previousDock = window.Dock;
+        var isShown = Ui.BeginWindow(
+            window.Title.AsUtf8(),
+            ref window.IsOpen,
+            ref window.Dock,
+            default);
+        ActivateMovedWindow(index, previousDock);
+        return isShown;
     }
 
     private static void ShowWindows()

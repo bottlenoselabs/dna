@@ -24,6 +24,7 @@ public sealed class UiDocksTests : IDisposable
     private float _leftSize = LeftSize;
     private float _rightSize = RightSize;
     private float _bottomSize = BottomSize;
+    private UiDock _dock = UiDock.Left;
     private int _width = Width;
     private int _active;
     private bool _hasFloating;
@@ -194,7 +195,7 @@ public sealed class UiDocksTests : IDisposable
         ShowTabs(120);
         ShowTabs(120);
 
-        Assert.InRange(_tabs[2].Position.X + _tabs[2].Size.X, 100, 120 - Gap);
+        Assert.InRange(_tabs[2].Position.X + _tabs[2].Size.X, 80, 120 - Gap - UiSizes.HeaderHeight);
         Assert.All(_tabs, tab => Assert.True(tab.Size.X > 0));
     }
 
@@ -386,6 +387,7 @@ public sealed class UiDocksTests : IDisposable
         KeyDown(Key.Tab);
         KeyDown(Key.Tab);
         KeyDown(Key.Tab);
+        KeyDown(Key.Tab);
 
         KeyDown(Key.RightArrow);
         Assert.Equal(LeftSize + UiSizes.Space2, _leftSize);
@@ -421,10 +423,10 @@ public sealed class UiDocksTests : IDisposable
         InitializeOrSkip();
         UiTestFrame.Begin(Width, Height, 1);
         var isOpen = true;
-        var options = new UiWindowOptions { Dock = UiDock.Left };
+        var dock = UiDock.Left;
 
-        AssertProblem("a Dock that Ui.BeginDock wasn't called for", () => Ui.BeginWindow("Test"u8, options));
-        AssertProblem("Ui.Tab goes between", () => Ui.Tab("Test"u8, ref isOpen, true));
+        AssertProblem("a dock that Ui.BeginDock wasn't called for", () => ShowDocked("Test"u8, dock));
+        AssertProblem("Ui.Tab goes between", () => ShowLooseTab(ref isOpen, ref dock));
         AssertProblem("without a Ui.BeginDock", Ui.EndDock);
         AssertProblem("takes a side of the screen", () => Ui.BeginDock(UiDock.None, ref _leftSize));
         Ui.BeginDock(UiDock.Left, ref _leftSize);
@@ -466,8 +468,7 @@ public sealed class UiDocksTests : IDisposable
         Vector2 position,
         Vector2 size)
     {
-        var options = new UiWindowOptions { Dock = dock };
-        Assert.True(Ui.BeginWindow(title, options));
+        Assert.True(ShowDocked(title, dock));
         Ui.EndWindow();
         ref var window = ref Ui.State.Windows[Ui.State.Windows.Count - 1];
         Assert.Equal(position, window.Position);
@@ -523,6 +524,25 @@ public sealed class UiDocksTests : IDisposable
         throw new InvalidOperationException("There's no such window.");
     }
 
+    private static bool ShowDocked(ReadOnlySpan<byte> title, UiDock dock)
+    {
+        var isOpen = true;
+        return Ui.BeginWindow(
+            title,
+            ref isOpen,
+            ref dock,
+            default);
+    }
+
+    private static void ShowLooseTab(ref bool isOpen, ref UiDock dock)
+    {
+        _ = Ui.Tab(
+            "Test"u8,
+            ref isOpen,
+            ref dock,
+            true);
+    }
+
     private static bool IsEdgeLit()
     {
         var edge = new Vector2(Gap, Height - BottomSize);
@@ -565,8 +585,7 @@ public sealed class UiDocksTests : IDisposable
     {
         UiTestFrame.Begin(Width, Height, 1);
         ShowLeftDock();
-        var options = new UiWindowOptions { Dock = UiDock.Left };
-        if (Ui.BeginWindow("Panel"u8, options))
+        if (ShowDocked("Panel"u8, UiDock.Left))
         {
             Ui.Text("A line"u8);
             _firstLine = Ui.State.WindowLayout.LastItem.Rectangle;
@@ -635,7 +654,11 @@ public sealed class UiDocksTests : IDisposable
     private void ShowTab(ReadOnlySpan<byte> label, int index)
     {
         var left = Ui.State.Tabs.Left;
-        if (Ui.Tab(label, ref _isOpen[index], index == _active))
+        if (Ui.Tab(
+            label,
+            ref _isOpen[index],
+            ref _dock,
+            index == _active))
         {
             _active = index;
         }

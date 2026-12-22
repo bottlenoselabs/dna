@@ -40,13 +40,22 @@ public static partial class Ui
     private static uint GetId(ReadOnlySpan<byte> utf8)
     {
         ref var state = ref State;
-        var hash = state.Ids.IsEmpty ? FirstHash : state.Ids[^1];
+        return Hash(state.Ids.IsEmpty ? FirstHash : state.Ids[^1], utf8);
+    }
+
+    private static uint Hash(uint hash, ReadOnlySpan<byte> utf8)
+    {
         foreach (var value in utf8)
         {
             hash = (hash ^ value) * HashPrime;
         }
 
         return hash == 0 ? 1 : hash;
+    }
+
+    private static uint GetWindowId(ReadOnlySpan<byte> title)
+    {
+        return Hash(FirstHash, title);
     }
 
     private static uint GetPartId(uint id, byte part)

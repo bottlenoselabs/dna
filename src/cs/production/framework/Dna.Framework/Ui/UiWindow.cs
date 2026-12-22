@@ -24,6 +24,7 @@ internal struct UiWindow
     public bool IsDock;
     public bool IsDocked;
     public bool IsClosable;
+    public bool HasDockMenu;
     public bool IsCollapsed;
     public bool IsFitted;
     public bool IsHidden;
