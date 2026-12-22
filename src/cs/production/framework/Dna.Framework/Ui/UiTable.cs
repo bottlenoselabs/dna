@@ -14,4 +14,5 @@ internal struct UiTable
     public int CellCount;
     public bool IsOpen;
     public bool HasHeader;
+    public bool IsRowInSight;
 }

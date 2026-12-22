@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 [InlineArray(SizeBytes)]
 internal struct LogText
 {
-    public const int SizeBytes = 32 * 1024;
+    public const int SizeBytes = 96 * 1024;
 
     private byte _first;
 }
