@@ -7,26 +7,36 @@ public static partial class Ui
 {
     private const int TextCapacity = 256;
     private const int TypedCapacity = 256;
-    private const float ItemSpacingX = UiSizes.Space2;
     private const int ShownTextCapacity = 256;
-    private const float ItemSpacingY = UiSizes.Space1;
-    private const float IndentWidth = UiSizes.Space4;
-    private const float RowTextTop = (UiSizes.RowHeight - UiTextStyles.LabelHeight) / 2;
-    private const float HeaderTextTop = (UiSizes.HeaderHeight - UiTextStyles.LabelHeight) / 2;
     private const float CheckboxSize = 14;
-    private const float CheckboxTextGap = UiSizes.Space2;
-    private const float CheckboxTop = (UiSizes.RowHeight - CheckboxSize) / 2;
     private const float SliderWidth = 120;
     private const float SliderRailHeight = 4;
-    private const float SliderRailTop = (UiSizes.RowHeight - SliderRailHeight) / 2;
     private const float SliderThumbSize = 12;
-    private const float SliderThumbTop = (UiSizes.RowHeight - SliderThumbSize) / 2;
-    private const float SliderValueGap = UiSizes.Space2;
     private const float SliderValueWidth = 40;
     private const float SliderStepsInItsRange = 100;
     private const float SliderStepsWithShift = 10;
     private const float SeparatorHeight = 16;
     private const float SeparatorLineTop = SeparatorHeight / 2;
+
+    private static float ItemSpacingX => Sizes.Space2;
+
+    private static float ItemSpacingY => Sizes.Space1;
+
+    private static float IndentWidth => Sizes.Space4;
+
+    private static float RowTextTop => (Sizes.RowHeight - UiTextStyles.LabelHeight) / 2;
+
+    private static float HeaderTextTop => (Sizes.HeaderHeight - UiTextStyles.LabelHeight) / 2;
+
+    private static float CheckboxTextGap => Sizes.Space2;
+
+    private static float CheckboxTop => (Sizes.RowHeight - CheckboxSize) / 2;
+
+    private static float SliderRailTop => (Sizes.RowHeight - SliderRailHeight) / 2;
+
+    private static float SliderThumbTop => (Sizes.RowHeight - SliderThumbSize) / 2;
+
+    private static float SliderValueGap => Sizes.Space2;
 
     public static void Text(ReadOnlySpan<byte> utf8)
     {
@@ -115,7 +125,7 @@ public static partial class Ui
         var text = GetLabel(label);
         var width = CheckboxSize + CheckboxTextGap + MeasureText(text).X;
         var left = GetControlColumnLeft();
-        if (!TryPlaceItem(new Vector2(left + width, UiSizes.RowHeight), out var row))
+        if (!TryPlaceItem(new Vector2(left + width, Sizes.RowHeight), out var row))
         {
             return false;
         }
@@ -123,7 +133,7 @@ public static partial class Ui
         var item = new UiRectangle
         {
             Position = row.Position + new Vector2(left, 0),
-            Size = new Vector2(width, UiSizes.RowHeight)
+            Size = new Vector2(width, Sizes.RowHeight)
         };
         var id = GetId(label);
         var isClicked = Press(
@@ -144,18 +154,18 @@ public static partial class Ui
         };
         if (value)
         {
-            AddRoundRectangle(box, UiSizes.RadiusSmall, UiColors.Accent);
+            AddRoundRectangle(box, Sizes.RadiusSmall, UiColors.Accent);
             AddCenteredIcon(
                 box,
                 UiIcon.Check,
-                UiSizes.Icon,
+                Sizes.Icon,
                 UiColors.OnAccent);
         }
         else
         {
             AddBorderedRectangle(
                 box,
-                UiSizes.RadiusSmall,
+                Sizes.RadiusSmall,
                 UiColors.BackgroundViewport,
                 UiColors.BorderStrong);
         }
@@ -163,7 +173,7 @@ public static partial class Ui
         AddText(item.Position + new Vector2(CheckboxSize + CheckboxTextGap, RowTextTop), text, UiColors.Text);
         if (isFocused)
         {
-            AddFocusOutline(box, UiSizes.RadiusSmall, ControlFocusOffset);
+            AddFocusOutline(box, Sizes.RadiusSmall, ControlFocusOffset);
         }
 
         return isClicked;
@@ -214,7 +224,7 @@ public static partial class Ui
             var line = new UiRectangle
             {
                 Position = item.Position + new Vector2(0, SeparatorLineTop),
-                Size = new Vector2(item.Size.X, UiSizes.BorderWidth)
+                Size = new Vector2(item.Size.X, Sizes.BorderWidth)
             };
             AddRectangle(line, UiColors.Divider);
         }
@@ -343,8 +353,8 @@ public static partial class Ui
             Position = track.Position + new Vector2(thumbLeft, SliderThumbTop),
             Size = new Vector2(SliderThumbSize)
         };
-        AddRoundRectangle(rail, UiSizes.RadiusSmall, UiColors.BorderStrong);
-        AddRoundRectangle(fill, UiSizes.RadiusSmall, UiColors.Accent);
+        AddRoundRectangle(rail, Sizes.RadiusSmall, UiColors.BorderStrong);
+        AddRoundRectangle(fill, Sizes.RadiusSmall, UiColors.Accent);
         AddBorderedRectangle(
             thumb,
             SliderThumbSize / 2,
@@ -479,7 +489,7 @@ public static partial class Ui
         var options = new UiRectangleOptions
         {
             Corners = UiCorners.CreateRound(radius),
-            BorderWidth = UiSizes.BorderWidth,
+            BorderWidth = Sizes.BorderWidth,
             BorderColor = borderColor
         };
         AddRectangle(rectangle, color, options);

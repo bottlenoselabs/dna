@@ -6,11 +6,14 @@ namespace bottlenoselabs.Dna.Framework;
 public static partial class Ui
 {
     private const float SmallestTextFieldWidth = 120;
-    private const float TextFieldPaddingX = UiSizes.Space2;
-    private const float TextFieldIconGap = UiSizes.Space1;
     private const float CaretWidth = 1;
-    private const float IconTop = (UiSizes.RowHeight - UiSizes.Icon) / 2;
     private const int MaximumBytesPerCharacter = 4;
+
+    private static float TextFieldPaddingX => Sizes.Space2;
+
+    private static float TextFieldIconGap => Sizes.Space1;
+
+    private static float IconTop => (Sizes.RowHeight - Sizes.Icon) / 2;
 
     public static bool TextField(ReadOnlySpan<byte> label, ref StringFixed text)
     {
@@ -189,8 +192,8 @@ public static partial class Ui
             return TryPlaceField(label, out field);
         }
 
-        var labelWidth = label.IsEmpty ? 0 : UiSizes.LabelGap + MeasureText(label).X;
-        if (!TryPlaceItem(new Vector2(SmallestTextFieldWidth + labelWidth, UiSizes.RowHeight), out var item))
+        var labelWidth = label.IsEmpty ? 0 : Sizes.LabelGap + MeasureText(label).X;
+        if (!TryPlaceItem(new Vector2(SmallestTextFieldWidth + labelWidth, Sizes.RowHeight), out var item))
         {
             field = default;
             return false;
@@ -200,11 +203,11 @@ public static partial class Ui
         field = new UiRectangle
         {
             Position = row.Position,
-            Size = new Vector2(row.Size.X - labelWidth, UiSizes.RowHeight)
+            Size = new Vector2(row.Size.X - labelWidth, Sizes.RowHeight)
         };
         if (!label.IsEmpty)
         {
-            AddText(row.Position + new Vector2(field.Size.X + UiSizes.LabelGap, RowTextTop), label, UiColors.Text);
+            AddText(row.Position + new Vector2(field.Size.X + Sizes.LabelGap, RowTextTop), label, UiColors.Text);
         }
 
         return true;
@@ -212,11 +215,11 @@ public static partial class Ui
 
     private static UiRectangle GetTextArea(in UiRectangle field, UiIcon icon)
     {
-        var left = TextFieldPaddingX + (icon == UiIcon.None ? 0 : UiSizes.Icon + TextFieldIconGap);
+        var left = TextFieldPaddingX + (icon == UiIcon.None ? 0 : Sizes.Icon + TextFieldIconGap);
         return new UiRectangle
         {
             Position = field.Position + new Vector2(left, 0),
-            Size = new Vector2(Math.Max(field.Size.X - left - TextFieldPaddingX, 0), UiSizes.RowHeight)
+            Size = new Vector2(Math.Max(field.Size.X - left - TextFieldPaddingX, 0), Sizes.RowHeight)
         };
     }
 
@@ -457,12 +460,12 @@ public static partial class Ui
     {
         AddBorderedRectangle(
             field,
-            UiSizes.RadiusMedium,
+            Sizes.RadiusMedium,
             UiColors.BackgroundViewport,
             isHovered ? UiColors.TextMuted : UiColors.BorderStrong);
         if (isFocused)
         {
-            AddFocusOutline(field, UiSizes.RadiusMedium, ControlFocusOffset);
+            AddFocusOutline(field, Sizes.RadiusMedium, ControlFocusOffset);
         }
 
         if (options.Icon != UiIcon.None)
@@ -470,7 +473,7 @@ public static partial class Ui
             var icon = new UiRectangle
             {
                 Position = field.Position + new Vector2(TextFieldPaddingX, IconTop),
-                Size = new Vector2(UiSizes.Icon)
+                Size = new Vector2(Sizes.Icon)
             };
             AddIcon(icon, options.Icon, UiColors.TextMuted);
         }

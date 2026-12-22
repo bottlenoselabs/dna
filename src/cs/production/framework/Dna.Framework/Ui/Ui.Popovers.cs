@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Framework;
 
 public static partial class Ui
 {
-    private const float PopoverPadding = UiSizes.Space3;
+    private static float PopoverPadding => Sizes.Space3;
 
     public static bool BeginPopover(ReadOnlySpan<byte> name, UiIcon icon)
     {

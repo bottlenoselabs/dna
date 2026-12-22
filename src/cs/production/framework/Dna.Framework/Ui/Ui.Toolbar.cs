@@ -8,8 +8,10 @@ public static partial class Ui
     public const float ToolbarHeight = 32;
 
     private const int ToolbarIndex = 3;
-    private const float ToolbarItemTop = (ToolbarHeight - UiSizes.BorderWidth - UiSizes.RowHeight) / 2;
-    private const float ToolbarSeparatorHeight = UiSizes.Icon;
+
+    private static float ToolbarItemTop => (ToolbarHeight - Sizes.BorderWidth - Sizes.RowHeight) / 2;
+
+    private static float ToolbarSeparatorHeight => Sizes.Icon;
 
     public static void BeginToolbar()
     {
@@ -31,15 +33,15 @@ public static partial class Ui
         PushHash(bar.Id);
         var line = new UiRectangle
         {
-            Position = bar.Position + new Vector2(0, ToolbarHeight - UiSizes.BorderWidth),
-            Size = new Vector2(Size.X, UiSizes.BorderWidth)
+            Position = bar.Position + new Vector2(0, ToolbarHeight - Sizes.BorderWidth),
+            Size = new Vector2(Size.X, Sizes.BorderWidth)
         };
         AddRectangle(GetWindowRectangle(bar), UiColors.BackgroundRaised);
         AddRectangle(line, UiColors.Divider);
-        var left = Math.Max(MathF.Floor((Size.X - bar.ContentSize.X) / 2), UiSizes.Space1);
+        var left = Math.Max(MathF.Floor((Size.X - bar.ContentSize.X) / 2), Sizes.Space1);
         BeginLayout(
             bar.Position + new Vector2(left, MathF.Floor(ToolbarItemTop)),
-            Size.X - left - UiSizes.Space1,
+            Size.X - left - Sizes.Space1,
             0);
     }
 
@@ -69,7 +71,7 @@ public static partial class Ui
 
     private static void ShowToolbarSeparator()
     {
-        if (TryPlaceItem(new Vector2(UiSizes.BorderWidth, ToolbarSeparatorHeight), out var item))
+        if (TryPlaceItem(new Vector2(Sizes.BorderWidth, ToolbarSeparatorHeight), out var item))
         {
             AddRectangle(item, UiColors.Divider);
         }

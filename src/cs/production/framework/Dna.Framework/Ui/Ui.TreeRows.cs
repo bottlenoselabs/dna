@@ -5,13 +5,19 @@ namespace bottlenoselabs.Dna.Framework;
 
 public static partial class Ui
 {
-    private const float TreeRowArrowLeft = UiSizes.Space1;
-    private const float TreeRowArrowSize = UiSizes.Chevron;
-    private const float TreeRowArrowRoom = UiSizes.Icon;
-    private const float TreeRowArrowTop = (UiSizes.RowHeight - TreeRowArrowSize) / 2;
-    private const float TreeRowTextLeft = TreeRowArrowLeft + TreeRowArrowRoom + UiSizes.Space1;
-    private const float TreeRowPaddingRight = UiSizes.Space2;
-    private const float TreeRowTrailingSpacing = UiSizes.Space2;
+    private static float TreeRowArrowLeft => Sizes.Space1;
+
+    private static float TreeRowArrowSize => Sizes.Chevron;
+
+    private static float TreeRowArrowRoom => Sizes.Icon;
+
+    private static float TreeRowArrowTop => (Sizes.RowHeight - TreeRowArrowSize) / 2;
+
+    private static float TreeRowTextLeft => TreeRowArrowLeft + TreeRowArrowRoom + Sizes.Space1;
+
+    private static float TreeRowPaddingRight => Sizes.Space2;
+
+    private static float TreeRowTrailingSpacing => Sizes.Space2;
 
     public static bool BeginTreeRow(ReadOnlySpan<byte> label)
     {
@@ -123,7 +129,7 @@ public static partial class Ui
         var trailingWidth = options.Trailing.IsEmpty ? 0 : TreeRowTrailingSpacing + MeasureText(options.Trailing, UiTextStyle.Value).X;
         var textRight = depthIndent + TreeRowTextLeft + MeasureText(GetLabel(label)).X + trailingWidth + TreeRowPaddingRight;
         var width = Math.Max(layout.ContentWidth - rowIndent, textRight);
-        return TryPlaceItem(new Vector2(width, UiSizes.RowHeight), out row);
+        return TryPlaceItem(new Vector2(width, Sizes.RowHeight), out row);
     }
 
     private static void ShowTreeRow(
@@ -136,11 +142,11 @@ public static partial class Ui
         var depthIndent = GetTreeRowIndent(GetLayout(ref State));
         if (options.IsSelected)
         {
-            AddRoundRectangle(row, UiSizes.RadiusSmall, UiColors.ToggleOn);
+            AddRoundRectangle(row, Sizes.RadiusSmall, UiColors.ToggleOn);
         }
         else if (isHovered)
         {
-            AddRoundRectangle(row, UiSizes.RadiusSmall, UiColors.BackgroundRaised);
+            AddRoundRectangle(row, Sizes.RadiusSmall, UiColors.BackgroundRaised);
         }
 
         var textColor = options.IsSelected ? UiColors.OnToggle : UiColors.Text;
@@ -148,7 +154,7 @@ public static partial class Ui
         if (!options.Trailing.IsEmpty)
         {
             var trailingSize = MeasureText(options.Trailing, UiTextStyle.Value);
-            var trailingTop = (UiSizes.RowHeight - UiTextStyles.GetHeight(UiTextStyle.Value)) / 2;
+            var trailingTop = (Sizes.RowHeight - UiTextStyles.GetHeight(UiTextStyle.Value)) / 2;
             var trailingLeft = row.Size.X - TreeRowPaddingRight - trailingSize.X;
             AddText(
                 row.Position + new Vector2(trailingLeft, trailingTop),
@@ -159,7 +165,7 @@ public static partial class Ui
 
         if (isFocused)
         {
-            AddFocusOutline(row, UiSizes.RadiusSmall, RowFocusOffset);
+            AddFocusOutline(row, Sizes.RadiusSmall, RowFocusOffset);
         }
     }
 

@@ -8,10 +8,14 @@ public static partial class Ui
     private const int MaximumTableColumnCount = 16;
     private const int TableLabelsCapacity = 256;
     private const int FewestColumnsWithShadedRows = 3;
-    private const float TableCellPaddingX = UiSizes.Space2;
-    private const float TableBorders = UiSizes.BorderWidth * 2;
-    private const float TableArrowRoom = UiSizes.Icon + UiSizes.Space1;
-    private const float TableDetailPadding = UiSizes.Space2;
+
+    private static float TableCellPaddingX => Sizes.Space2;
+
+    private static float TableBorders => Sizes.BorderWidth * 2;
+
+    private static float TableArrowRoom => Sizes.Icon + Sizes.Space1;
+
+    private static float TableDetailPadding => Sizes.Space2;
 
     public static void BeginTable()
     {
@@ -104,7 +108,7 @@ public static partial class Ui
         table.IsRowOpen = isOpen;
         if (isFocused)
         {
-            AddFocusOutline(row, UiSizes.RadiusSmall, RowFocusOffset);
+            AddFocusOutline(row, Sizes.RadiusSmall, RowFocusOffset);
         }
     }
 
@@ -122,11 +126,11 @@ public static partial class Ui
         table.IsInDetail = true;
         table.DetailOuterIndent = layout.Indent;
         table.DetailOuterWidth = layout.ContentWidth;
-        var left = table.TopLeft.X + UiSizes.BorderWidth + TableDetailPadding + TableArrowRoom;
-        var right = table.TopLeft.X + table.Width - UiSizes.BorderWidth - TableDetailPadding;
+        var left = table.TopLeft.X + Sizes.BorderWidth + TableDetailPadding + TableArrowRoom;
+        var right = table.TopLeft.X + table.Width - Sizes.BorderWidth - TableDetailPadding;
         layout.Indent = left - layout.ContentTopLeft.X;
         layout.ContentWidth = right - layout.ContentTopLeft.X;
-        layout.Cursor = new Vector2(left, table.TopLeft.Y + table.Height + UiSizes.Space1);
+        layout.Cursor = new Vector2(left, table.TopLeft.Y + table.Height + Sizes.Space1);
         layout.LastItem = default;
         PushHash(table.RowId);
     }
@@ -186,7 +190,7 @@ public static partial class Ui
 
         var style = column.IsNumber ? UiTextStyle.Value : UiTextStyle.Label;
         var textWidth = MeasureText(text, style).X;
-        var iconWidth = arrowWidth + (icon == UiIcon.None ? 0 : UiSizes.Icon + UiSizes.Space1);
+        var iconWidth = arrowWidth + (icon == UiIcon.None ? 0 : Sizes.Icon + Sizes.Space1);
         if (column.IsShared)
         {
             table.WidestTextOfSharedColumns = Math.Max(table.WidestTextOfSharedColumns, iconWidth + textWidth);
@@ -201,12 +205,12 @@ public static partial class Ui
         var cell = new UiRectangle
         {
             Position = row.Position + new Vector2(column.Left, 0),
-            Size = new Vector2(column.Width, UiSizes.RowHeight)
+            Size = new Vector2(column.Width, Sizes.RowHeight)
         };
         var iconRectangle = new UiRectangle
         {
-            Position = cell.Position + new Vector2(TableCellPaddingX + arrowWidth, (UiSizes.RowHeight - UiSizes.Icon) / 2),
-            Size = new Vector2(UiSizes.Icon)
+            Position = cell.Position + new Vector2(TableCellPaddingX + arrowWidth, (Sizes.RowHeight - Sizes.Icon) / 2),
+            Size = new Vector2(Sizes.Icon)
         };
         if (arrowWidth > 0)
         {
@@ -214,7 +218,7 @@ public static partial class Ui
             AddCenteredIcon(
                 arrowBox,
                 table.IsRowOpen ? UiIcon.ChevronDown : UiIcon.ChevronRight,
-                UiSizes.Chevron,
+                Sizes.Chevron,
                 UiColors.TextMuted);
         }
 
@@ -287,7 +291,7 @@ public static partial class Ui
 
         var sharedColumnWidth = table.WidestTextOfSharedColumns + (TableCellPaddingX * 2);
         var widthThatFitsEveryText = TableBorders + table.WidthOfColumnsWithOne + (table.SharedColumnCount * sharedColumnWidth);
-        var height = table.Height + UiSizes.BorderWidth;
+        var height = table.Height + Sizes.BorderWidth;
         _ = TryPlaceItem(new Vector2(widthThatFitsEveryText, height), out _);
         var frame = new UiRectangle
         {
@@ -296,7 +300,7 @@ public static partial class Ui
         };
         AddBorderedRectangle(
             frame,
-            UiSizes.RadiusSmall,
+            Sizes.RadiusSmall,
             default,
             UiColors.Divider);
         ref var layout = ref state.WindowLayout;
@@ -320,7 +324,7 @@ public static partial class Ui
         }
 
         table.RowTop = table.Height;
-        table.Height += UiSizes.RowHeight;
+        table.Height += Sizes.RowHeight;
         table.CanRowOpen = false;
         table.IsRowOpen = false;
         var row = GetTableLine(table);
@@ -464,18 +468,18 @@ public static partial class Ui
     {
         ref var state = ref State;
         ref var table = ref state.Table;
-        table.RowTop = UiSizes.BorderWidth;
-        table.Height = UiSizes.BorderWidth + UiSizes.RowHeight;
+        table.RowTop = Sizes.BorderWidth;
+        table.Height = Sizes.BorderWidth + Sizes.RowHeight;
         var header = GetTableLine(table);
         var options = new UiRectangleOptions
         {
-            Corners = UiCorners.CreateRoundTop(UiSizes.RadiusSmall - UiSizes.BorderWidth)
+            Corners = UiCorners.CreateRoundTop(Sizes.RadiusSmall - Sizes.BorderWidth)
         };
         AddRectangle(header, UiColors.BackgroundRaised, options);
         var line = new UiRectangle
         {
-            Position = header.Position + new Vector2(0, UiSizes.RowHeight - UiSizes.BorderWidth),
-            Size = new Vector2(header.Size.X, UiSizes.BorderWidth)
+            Position = header.Position + new Vector2(0, Sizes.RowHeight - Sizes.BorderWidth),
+            Size = new Vector2(header.Size.X, Sizes.BorderWidth)
         };
         AddRectangle(line, UiColors.BorderStrong);
         var labels = state.TableLabels.AsUtf8();
@@ -497,8 +501,8 @@ public static partial class Ui
     {
         return new UiRectangle
         {
-            Position = table.TopLeft + new Vector2(UiSizes.BorderWidth, table.RowTop),
-            Size = new Vector2(table.Width - TableBorders, UiSizes.RowHeight)
+            Position = table.TopLeft + new Vector2(Sizes.BorderWidth, table.RowTop),
+            Size = new Vector2(table.Width - TableBorders, Sizes.RowHeight)
         };
     }
 }

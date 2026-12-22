@@ -34,6 +34,8 @@ public static partial class Ui
 
     public static float Scale => State.Scale;
 
+    public static ref UiSettings Settings => ref State.Settings;
+
     internal static ref UiState State
     {
         get
@@ -49,6 +51,8 @@ public static partial class Ui
             }
         }
     }
+
+    private static ref readonly UiSettings Sizes => ref State.Sizes;
 
     public static Result Initialize(GpuFormat colorFormat)
     {
@@ -171,6 +175,7 @@ public static partial class Ui
         TimeSpan elapsedTime)
     {
         ref var state = ref State;
+        state.Sizes = state.Settings;
         state.ScreenSize = new Vector2(width, height);
         state.Scale = Math.Max(1, scale);
         state.Time += elapsedTime;
@@ -510,6 +515,8 @@ public static partial class Ui
         {
             unsafe
             {
+                state->Settings = UiSettings.CreateDefault();
+                state->Sizes = state->Settings;
                 state->Scale = 1;
                 state->WindowIndex = -1;
             }

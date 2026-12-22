@@ -10,6 +10,8 @@ internal struct UiState
     public ArrayFixed<UiRectangle> Clips;
     public ArrayFixed<UiQuad> Quads;
     public ArrayFixed<UiQuadRun> QuadRuns;
+    public UiSettings Settings;
+    public UiSettings Sizes;
     public Vector2 ScreenSize;
     public float Scale;
     public long FrameCount;

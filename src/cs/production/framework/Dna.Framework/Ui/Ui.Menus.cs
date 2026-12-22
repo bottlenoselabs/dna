@@ -5,14 +5,19 @@ namespace bottlenoselabs.Dna.Framework;
 
 public static partial class Ui
 {
-    public const float MenuBarHeight = UiSizes.HeaderHeight;
 
     private const int MenuBarIndex = 1;
     private const int MenuBarTextLayer = -3;
-    private const float MenuTitleTop = (MenuBarHeight - UiSizes.RowHeight) / 2;
-    private const float MenuTitlePaddingX = UiSizes.Space2;
-    private const float ShortcutSpacing = UiSizes.Space4 + UiSizes.Space2;
-    private const float MenuBarTextRight = UiSizes.Space1 + MenuTitlePaddingX;
+
+    public static float MenuBarHeight => Sizes.HeaderHeight;
+
+    private static float MenuTitleTop => (MenuBarHeight - Sizes.RowHeight) / 2;
+
+    private static float MenuTitlePaddingX => Sizes.Space2;
+
+    private static float ShortcutSpacing => Sizes.Space4 + Sizes.Space2;
+
+    private static float MenuBarTextRight => Sizes.Space1 + MenuTitlePaddingX;
 
     public static void BeginMenuBar()
     {
@@ -34,14 +39,14 @@ public static partial class Ui
         PushHash(bar.Id);
         var line = new UiRectangle
         {
-            Position = new Vector2(0, MenuBarHeight - UiSizes.BorderWidth),
-            Size = new Vector2(Size.X, UiSizes.BorderWidth)
+            Position = new Vector2(0, MenuBarHeight - Sizes.BorderWidth),
+            Size = new Vector2(Size.X, Sizes.BorderWidth)
         };
         AddRectangle(GetWindowRectangle(bar), UiColors.BackgroundPanel);
         AddRectangle(line, UiColors.Divider);
         BeginLayout(
-            new Vector2(UiSizes.Space1, MenuTitleTop),
-            Size.X - (UiSizes.Space1 * 2),
+            new Vector2(Sizes.Space1, MenuTitleTop),
+            Size.X - (Sizes.Space1 * 2),
             0);
     }
 
@@ -125,7 +130,7 @@ public static partial class Ui
             isOpen || isHovered);
         if (isFocused && !isOpen)
         {
-            AddFocusOutline(title, UiSizes.RadiusMedium, RowFocusOffset);
+            AddFocusOutline(title, Sizes.RadiusMedium, RowFocusOffset);
         }
 
         if (!isOpen)
@@ -242,7 +247,7 @@ public static partial class Ui
         var labelWidth = MeasureText(text).X + shortcutWidth + OptionPaddingX;
         state.MenuLabelsWidth = Math.Max(state.MenuLabelsWidth, labelWidth);
         var width = Math.Max(state.PopupLayout.ContentWidth, labelLeft + labelWidth);
-        if (!TryPlaceItem(new Vector2(width, UiSizes.RowHeight), out var item))
+        if (!TryPlaceItem(new Vector2(width, Sizes.RowHeight), out var item))
         {
             return false;
         }
@@ -318,7 +323,7 @@ public static partial class Ui
         var title = new UiRectangle
         {
             Position = layout.Cursor,
-            Size = new Vector2(width, UiSizes.RowHeight)
+            Size = new Vector2(width, Sizes.RowHeight)
         };
         layout.Cursor = layout.Cursor with { X = layout.Cursor.X + width };
         return title;
@@ -376,7 +381,7 @@ public static partial class Ui
     {
         if (isLit)
         {
-            AddRoundRectangle(title, UiSizes.RadiusMedium, UiColors.BackgroundRaised);
+            AddRoundRectangle(title, Sizes.RadiusMedium, UiColors.BackgroundRaised);
         }
 
         AddText(title.Position + new Vector2(MenuTitlePaddingX, RowTextTop), text, UiColors.Text);
@@ -393,7 +398,7 @@ public static partial class Ui
         var shortcutColor = isLit ? UiColors.OnAccent : options.IsDisabled ? UiColors.BorderStrong : UiColors.TextMuted;
         if (isLit)
         {
-            AddRoundRectangle(item, UiSizes.RadiusMedium, UiColors.Accent);
+            AddRoundRectangle(item, Sizes.RadiusMedium, UiColors.Accent);
         }
 
         if (options.IsChecked)
@@ -401,7 +406,7 @@ public static partial class Ui
             var mark = new UiRectangle
             {
                 Position = item.Position + new Vector2(OptionPaddingX, OptionMarkTop),
-                Size = new Vector2(UiSizes.Icon)
+                Size = new Vector2(Sizes.Icon)
             };
             AddIcon(mark, UiIcon.Check, color);
         }
@@ -410,7 +415,7 @@ public static partial class Ui
         if (!options.Shortcut.IsEmpty)
         {
             var shortcutLeft = item.Size.X - OptionPaddingX - MeasureText(options.Shortcut, UiTextStyle.Value).X;
-            var shortcutTop = (UiSizes.RowHeight - UiTextStyles.GetHeight(UiTextStyle.Value)) / 2;
+            var shortcutTop = (Sizes.RowHeight - UiTextStyles.GetHeight(UiTextStyle.Value)) / 2;
             AddText(
                 item.Position + new Vector2(shortcutLeft, shortcutTop),
                 options.Shortcut,
