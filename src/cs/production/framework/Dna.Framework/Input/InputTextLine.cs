@@ -9,5 +9,6 @@ internal enum InputTextLine
     Damaged,
     Time,
     State,
-    Event
+    Event,
+    Widget
 }

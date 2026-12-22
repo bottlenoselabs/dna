@@ -155,6 +155,7 @@ public static partial class Ui
         out bool isHeld)
     {
         ref var state = ref State;
+        NoteIfWanted(id, rectangle);
         isHovered = IsHovered(rectangle) && (state.HeldId == 0 || state.HeldId == id);
         if (isHovered && state.IsPressed)
         {

@@ -26,7 +26,7 @@ public static class Game
     private static long _firstFrameNumber;
     private static int _exitCode;
     private static bool _hasWindow;
-    private static bool _isReplayDifferent;
+    private static bool _isReplayFailed;
     private static bool _areBudgetsHard;
     private static InputRecording _recording;
     private static InputReplay _replay;
@@ -90,7 +90,7 @@ public static class Game
         }
 
         var isOverHardBudgets = _areBudgetsHard && Profiler.CountBlocksOverHardBudgets() > 0;
-        var exitCode = _isReplayDifferent || isOverHardBudgets ? FailedExitCode : _exitCode;
+        var exitCode = _isReplayFailed || isOverHardBudgets ? FailedExitCode : _exitCode;
         Shutdown();
         IsRunning = false;
         return isRun ? exitCode : Fail(new Error(ErrorCode.NativeFunctionFailed, "The operating system couldn't start a thread for the game."u8));
@@ -165,7 +165,7 @@ public static class Game
             return false;
         }
 
-        if (_replay.IsAlive && (frameNumber > _replay.FrameCount || _isReplayDifferent))
+        if (_replay.IsAlive && (frameNumber > _replay.FrameCount || _isReplayFailed))
         {
             return false;
         }
@@ -182,7 +182,12 @@ public static class Game
         var elapsedTime = MeasureElapsedTime();
         if (_replay.IsAlive)
         {
-            _replay.ReadFrame(frameNumber, ref elapsedTime);
+            var read = _replay.ReadFrame(frameNumber, ref elapsedTime);
+            if (read.IsError)
+            {
+                Log.Write(LogLevel.Error, "The replay stops at frame {0}: {1}"u8, frameNumber, read.Error);
+                _isReplayFailed = true;
+            }
         }
 
         if (_recording.IsAlive && !_recording.BeginFrame(frameNumber, elapsedTime))
@@ -496,7 +501,7 @@ public static class Game
 
     private static void CheckReplayState(long frame)
     {
-        if (_isReplayDifferent || !_replay.TryGetStateHash(frame, out var recordedHash))
+        if (_isReplayFailed || !_replay.TryGetStateHash(frame, out var recordedHash))
         {
             return;
         }
@@ -504,12 +509,12 @@ public static class Game
         if (!_frame.IsStateHashed)
         {
             Log.Write(LogLevel.Error, "The replay stops at frame {0}, because the game added nothing to the frame's state hash, and the recording has one."u8, frame);
-            _isReplayDifferent = true;
+            _isReplayFailed = true;
         }
         else if (_frame.StateHash != recordedHash)
         {
             Log.Write(LogLevel.Error, "The replay stops at frame {0}, because the game's state differs from the recording's: its hash is {1:x16}, not {2:x16}."u8, frame, _frame.StateHash, recordedHash);
-            _isReplayDifferent = true;
+            _isReplayFailed = true;
         }
     }
 
@@ -550,6 +555,6 @@ public static class Game
         _fixedFrameTime = default;
         _frameLimit = 0;
         _firstFrameNumber = 0;
-        _isReplayDifferent = false;
+        _isReplayFailed = false;
     }
 }
