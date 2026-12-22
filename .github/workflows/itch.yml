@@ -23,14 +23,13 @@ concurrency:
 
 jobs:
 
-  push-job:
-    name: "Push: ${{ matrix.os }}"
+  publish-job:
+    name: "Publish: ${{ matrix.os }}"
     strategy:
       fail-fast: false
       matrix:
         os: ["macos-latest", "windows-latest"]
     runs-on: ${{ matrix.os }}
-    environment: "itch"
     timeout-minutes: 30
     defaults:
       run:
@@ -39,16 +38,6 @@ jobs:
       GAME: ${{ inputs.game }}
       PAGE: ${{ inputs.page }}
     steps:
-
-      - name: "Check for itch.io's key"
-        if: ${{ !inputs.dry-run }}
-        env:
-          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
-        run: |
-          if [[ -z "$BUTLER_API_KEY" ]]; then
-            echo "::error::Add your itch.io API key, from https://itch.io/user/settings/api-keys, as the secret BUTLER_API_KEY of the repository's environment 'itch'."
-            exit 1
-          fi
 
       - name: "Clone Git repository"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -61,9 +50,6 @@ jobs:
       - name: "Install Slang"
         run: .github/scripts/install-slang.sh
 
-      - name: "Install butler"
-        run: .github/scripts/install-butler.sh
-
       - name: "Install the Vulkan SDK"
         if: runner.os == 'Windows'
         run: .github/scripts/install-vulkan-sdk.sh
@@ -72,11 +58,65 @@ jobs:
         id: publish
         run: dotnet src/cs/production/tools/Itch/Itch.cs "$GAME" "$PAGE" --dry-run
 
-      - name: "Push"
-        if: ${{ !inputs.dry-run }}
+      - name: "Pack the game, so that its files keep their permissions"
+        env:
+          COPYFILE_DISABLE: "1"
+          FOLDER: ${{ steps.publish.outputs.folder }}
+          VERSION: ${{ steps.publish.outputs.version }}
+        run: |
+          mkdir build
+          (cd "$FOLDER" && tar -cf - .) > build/game.tar
+          echo "$VERSION" > build/version.txt
+
+      - name: "Upload the game for the push"
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.publish.outputs.channel }}
+          path: "build"
+          if-no-files-found: "error"
+          retention-days: 7
+
+  push-job:
+    name: "Push"
+    needs: publish-job
+    if: ${{ !inputs.dry-run }}
+    runs-on: ubuntu-latest
+    environment: "itch"
+    timeout-minutes: 30
+    steps:
+
+      - name: "Check for itch.io's key"
         env:
           BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
-          FOLDER: ${{ steps.publish.outputs.folder }}
-          TARGET: ${{ steps.publish.outputs.target }}
-          VERSION: ${{ steps.publish.outputs.version }}
-        run: butler push "$FOLDER" "$TARGET" --userversion "$VERSION" --if-changed
+        run: |
+          if [[ -z "$BUTLER_API_KEY" ]]; then
+            echo "::error::Add your itch.io API key, from https://itch.io/user/settings/api-keys, as the secret BUTLER_API_KEY of the repository's environment 'itch'."
+            exit 1
+          fi
+
+      - name: "Clone Git repository"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: "Download the games"
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: "builds"
+
+      - name: "Unpack the games"
+        run: |
+          for build in builds/*; do
+            mkdir "$build/game"
+            tar -xf "$build/game.tar" -C "$build/game"
+          done
+
+      - name: "Install butler"
+        run: .github/scripts/install-butler.sh
+
+      - name: "Push"
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+          PAGE: ${{ inputs.page }}
+        run: |
+          for build in builds/*; do
+            butler push "$build/game" "$PAGE:$(basename "$build")" --userversion "$(cat "$build/version.txt")" --if-changed
+          done
