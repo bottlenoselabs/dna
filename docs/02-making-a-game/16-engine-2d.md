@@ -270,6 +270,36 @@ renderer.Destroy();
 - **It draws 64 tile maps in a frame at most,** `Renderer.MaximumTileMapCount`, counting only those that the camera sees a part of. When there are more, it leaves out the rest and logs a warning once.
 - **`RendererOptions.Filter`** is `Nearest`, for pictures made of pixels that stay sharp, or `Linear`, to blend them.
 
+### Glow
+
+A `Glow` makes what's bright in the world shine on what's around it. The game draws the world to the glow's own target, and the glow draws it to the picture:
+
+```csharp
+var glow = Glow.Create(GpuFormat.Bgra8Srgb).Value;
+
+var worldTarget = glow.GetWorldTarget(gameArea);
+var worldPass = new GpuRenderPass
+{
+    ColorTarget = worldTarget,
+    ClearColor = skyColor,
+    DepthTarget = renderer.GetDepthTarget(worldTarget)
+};
+commands.BeginRenderPass(worldPass);
+renderer.Draw(commands, world, camera);
+commands.EndRenderPass();
+glow.Blur(commands, 0.5f);
+
+commands.BeginRenderPass(new GpuRenderPass { ColorTarget = renderTarget });
+commands.SetViewport(gameArea);
+glow.Draw(commands, 1);
+commands.EndRenderPass();
+```
+
+- **`GetWorldTarget`** takes the part of the picture that shows the world, such as `GpuViewport.Create(renderTarget)`, and gives a texture of its size.
+- **`Blur`** takes how bright something has to be to shine, from 0 to below 1. It's called outside a render pass.
+- **`Draw`** takes how strong the glow is. At 0, the world is drawn as it is. What's drawn after it, such as the Ui, doesn't glow.
+- **A glow draws once a frame,** as a renderer does.
+
 ## Collision
 
 Collision has shapes of its own, apart from what's drawn. A `CollisionLevel` has a level's boxes and slopes that don't move, such as its ground, walls, platforms and hills, and says where something that moves hits them:
