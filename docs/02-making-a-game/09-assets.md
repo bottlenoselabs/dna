@@ -72,7 +72,7 @@ dotnet run --project src/cs/production/tools/Assetyard -- watch src/cs/examples/
 dotnet run --project src/cs/examples/Triangle
 ```
 
-- **A game that's built reloads its shaders and its images** when they're cooked again, and the log says which. Its [animation clips](16-engine-2d.md#animation) are too, if it calls `Animation.ReloadClips`. A published game doesn't reload.
+- **A game that's built reloads its shaders and its images** when they're cooked again, and the log says which. Its [animation clips](16-engine-2d.md#animation) are too, if it calls `Animation.ReloadClips`, and its [map](16-engine-2d.md#painting-a-map), if it calls `Maps.Reload`. A published game doesn't reload.
 - **A shader that doesn't compile** stays as it was in the game, and the log says why.
 - **An image that has a new size** needs the game to start again.
 - **Of shaders, only those of pipelines** made from `GpuShader.ReadFromFile` are reloaded.

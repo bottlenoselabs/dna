@@ -80,14 +80,17 @@ internal struct ArenaOSGame : IGame
         var characters = CharacterFunctions.Query(world);
         var playerInput = default(PlayerInput);
         var gameArea = new GpuViewport { Size = Vector2.One };
+        var keptClear = ArrayDynamic.Create<Aabb>(Memory.Allocator);
 
         while (Game.BeginFrame(out var frame))
         {
             while (Input.PollEvent(out var inputEvent))
             {
                 var isForUi = editor.HandleEvent(inputEvent) || Ui.HandleEvent(inputEvent);
+                isForUi |= Maps.HandleEvent(world, inputEvent, isForUi);
                 if (!isForUi && inputEvent.Type == InputEventType.KeyDown && inputEvent.Key == Key.Escape)
                 {
+                    keptClear.Destroy();
                     Destroy(
                         ref world,
                         ref images,
@@ -101,6 +104,23 @@ internal struct ArenaOSGame : IGame
             }
 
             Animation.ReloadClips(world);
+            var isMapChanged = Maps.Reload(world);
+            if (editor.IsAlive)
+            {
+                keptClear.Clear();
+                CharacterFunctions.AddKeptClear(world, keptClear);
+                isMapChanged |= Maps.Paint(
+                    world,
+                    world.Get<Camera>(),
+                    gameArea,
+                    keptClear.AsSpan());
+            }
+
+            if (isMapChanged)
+            {
+                Arena.UpdateMap(world);
+            }
+
             player.Get<Controls>() = playerInput.GetControls(world.Get<Camera>(), gameArea);
             clock.Advance(frame.ElapsedTime);
             world.Get<StepTime>().Seconds = clock.StepSeconds;
@@ -152,6 +172,7 @@ internal struct ArenaOSGame : IGame
                 if (editor.IsAlive)
                 {
                     Collision.AddOverlay(world, camera);
+                    Maps.AddOverlay(world);
                     DebugDraw.Draw(
                         commands,
                         camera.GetWorldToClip(),
@@ -166,6 +187,7 @@ internal struct ArenaOSGame : IGame
             frame.End();
         }
 
+        keptClear.Destroy();
         Destroy(
             ref world,
             ref images,

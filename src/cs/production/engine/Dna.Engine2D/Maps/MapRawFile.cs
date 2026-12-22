@@ -1,0 +1,125 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Engine2D;
+
+internal static class MapRawFile
+{
+    private const int TextCapacity = 4096;
+    private const int MostBytesOfASymbol = 3;
+
+    public static Result Save(in Map map)
+    {
+        var path = StringDynamic.Create(Memory.Allocator);
+        var isWhole = path.Append(map.Path) && path.Append(".json"u8);
+        var result = isWhole ? SaveTo(path.AsUtf8(), map) : CreateMemoryError();
+        path.Destroy();
+        return result.IsError ? result.Error : Result.Success;
+    }
+
+    private static Result SaveTo(ReadOnlySpan<byte> path, in Map map)
+    {
+        var file = Files.Open(FileFolder.RawAssets, path);
+        var read = file.ReadAll(Memory.Allocator, out var block);
+        file.Close();
+        if (read.IsError)
+        {
+            return read.Error;
+        }
+
+        var text = StringDynamic.Create(Memory.Allocator, TextCapacity);
+        var result = Write(
+            block.Bytes,
+            path,
+            map,
+            text);
+        Memory.Allocator.Free(block);
+        if (!result.IsError)
+        {
+            var writer = Files.Create(FileFolder.RawAssets, path);
+            result = writer.Write(text.AsUtf8());
+            writer.Close();
+        }
+
+        text.Destroy();
+        return result.IsError ? result.Error : Result.Success;
+    }
+
+    private static Result Write(
+        ReadOnlySpan<byte> raw,
+        ReadOnlySpan<byte> path,
+        in Map map,
+        StringDynamic text)
+    {
+        var isFound = RawJson.TryFindProperty(
+            raw,
+            "\"rows\""u8,
+            (byte)'[',
+            out var start,
+            out var end);
+        if (!isFound || start == end)
+        {
+            return Error.Create(ErrorCode.FileDamaged, "The raw map '{0}' isn't a JSON object with its rows in a list, so it wasn't saved."u8, path);
+        }
+
+        var newLine = raw.IndexOf("\r\n"u8) >= 0 ? "\r\n"u8 : "\n"u8;
+        var isWhole = text.Append(raw[..start]) && text.Append("["u8);
+        for (var row = map.RowCount - 1; row >= 0; row--)
+        {
+            isWhole &= text.Append(newLine) && text.Append("    \""u8);
+            isWhole &= WriteRow(map, row, text);
+            isWhole &= text.Append(row > 0 ? "\","u8 : "\""u8);
+        }
+
+        isWhole &= text.Append(newLine) && text.Append("  ]"u8) && text.Append(raw[end..]);
+        return isWhole ? Result.Success : CreateMemoryError();
+    }
+
+    private static bool WriteRow(
+        in Map map,
+        int row,
+        StringDynamic text)
+    {
+        Span<byte> bytes = stackalloc byte[MostBytesOfASymbol];
+        var isWhole = true;
+        for (var column = 0; column < map.ColumnCount; column++)
+        {
+            var tile = map.GetTile(column, row);
+            var symbol = tile == 0 ? ' ' : (char)map.GetSymbol(tile);
+            var byteCount = Encode(symbol, bytes);
+            isWhole &= RawJson.WriteCharacters(bytes[..byteCount], text);
+        }
+
+        return isWhole;
+    }
+
+    private static int Encode(char symbol, Span<byte> bytes)
+    {
+        const int continuationBits = 6;
+        const int continuationMask = 0x3F;
+        const int continuationStart = 0x80;
+        var last = (byte)(continuationStart | (symbol & continuationMask));
+        if (symbol < 0x80)
+        {
+            bytes[0] = (byte)symbol;
+            return 1;
+        }
+
+        if (symbol < 0x800)
+        {
+            bytes[0] = (byte)(0xC0 | (symbol >> continuationBits));
+            bytes[1] = last;
+            return 2;
+        }
+
+        bytes[0] = (byte)(0xE0 | (symbol >> (2 * continuationBits)));
+        bytes[1] = (byte)(continuationStart | ((symbol >> continuationBits) & continuationMask));
+        bytes[2] = last;
+        return 3;
+    }
+
+    private static Error CreateMemoryError()
+    {
+        return new Error(ErrorCode.OutOfMemory, "There's no memory to save a map."u8);
+    }
+}

@@ -61,11 +61,13 @@ public sealed class Map2DCookerTests : IDisposable
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
 
         var bytes = File.ReadAllBytes(_cookedPath);
-        Assert.Equal([3, 2, 4, 2, 3], Enumerable.Range(0, 5).Select(index => ReadInteger(bytes, index * sizeof(int))));
+        Assert.Equal([Map2DCooker.CookedVersion, 3, 2, 4, 2, 3], Enumerable.Range(0, 6).Select(index => ReadInteger(bytes, index * sizeof(int))));
         Assert.Equal([1, 0, 4, 5], bytes.AsSpan(Map2DCooker.HeaderSize, 4).ToArray());
         var cellsOffset = Map2DCooker.HeaderSize + 4;
         Assert.Equal([1, 1, 1, 2, 0, 0], Enumerable.Range(0, 6).Select(index => (int)BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(cellsOffset + (index * sizeof(ushort))))));
-        var entitiesOffset = cellsOffset + (6 * sizeof(ushort));
+        var symbolsOffset = cellsOffset + (6 * sizeof(ushort));
+        Assert.Equal(['#', ',', '\0', '\0'], Enumerable.Range(0, 4).Select(index => (char)BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(symbolsOffset + (index * sizeof(ushort))))));
+        var entitiesOffset = symbolsOffset + (4 * sizeof(ushort));
         Assert.Equal([0, 1, 0], Enumerable.Range(0, 3).Select(index => ReadInteger(bytes, entitiesOffset + (index * Map2DCooker.EntitySize))));
         Assert.Equal(1.5f, BinaryPrimitives.ReadSingleLittleEndian(bytes.AsSpan(entitiesOffset + 4)));
         Assert.Equal(1, BinaryPrimitives.ReadSingleLittleEndian(bytes.AsSpan(entitiesOffset + 8)));
@@ -73,7 +75,8 @@ public sealed class Map2DCookerTests : IDisposable
         Assert.Equal(6, ReadInteger(bytes, namesOffset));
         Assert.Equal("Player", Encoding.UTF8.GetString(bytes, namesOffset + 4, 6));
         Assert.Equal("Enemy", Encoding.UTF8.GetString(bytes, namesOffset + 14, 5));
-        Assert.Equal(namesOffset + 19, bytes.Length);
+        Assert.Equal("Wall", Encoding.UTF8.GetString(bytes, namesOffset + 23, 4));
+        Assert.Equal(namesOffset + 19 + (4 * sizeof(int)) + "WallGrassLowHigh".Length, bytes.Length);
     }
 
     [Fact]
@@ -100,6 +103,20 @@ public sealed class Map2DCookerTests : IDisposable
         File.SetLastWriteTimeUtc(Path.Combine(_rawFolder, "Cave.tiles.json"), later.AddMinutes(1));
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
         Assert.NotEqual(later, File.GetLastWriteTimeUtc(_cookedPath));
+    }
+
+    [Fact]
+    public void AMapThatAnOlderAssetyardCookedIsCookedAgain()
+    {
+        WriteMap(Map);
+        Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
+        var cooked = File.ReadAllBytes(_cookedPath);
+        File.WriteAllBytes(_cookedPath, cooked[sizeof(int)..]);
+        File.SetLastWriteTimeUtc(_cookedPath, DateTime.UtcNow.AddMinutes(1));
+
+        Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
+
+        Assert.Equal(cooked, File.ReadAllBytes(_cookedPath));
     }
 
     [Theory]

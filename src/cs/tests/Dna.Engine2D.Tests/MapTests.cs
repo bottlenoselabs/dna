@@ -9,7 +9,7 @@ namespace bottlenoselabs.Dna.Engine2D.Tests;
 public sealed class MapTests : IDisposable
 {
     private const float TileSize = 10;
-    private const int HeaderBytes = 20;
+    private const int HeaderBytes = 24;
     private const int TileCount = 8;
     private const int CellCount = 14 * 5;
 
@@ -127,12 +127,13 @@ public sealed class MapTests : IDisposable
     }
 
     [Theory]
-    [InlineData(0, 0)]
-    [InlineData(0, Map.LargestColumnOrRowCount)]
-    [InlineData(4, 6)]
-    [InlineData(8, -1)]
-    [InlineData(12, 3)]
-    [InlineData(16, 1_000_000)]
+    [InlineData(0, 1)]
+    [InlineData(4, 0)]
+    [InlineData(4, Map.LargestColumnOrRowCount)]
+    [InlineData(8, 6)]
+    [InlineData(12, -1)]
+    [InlineData(16, 3)]
+    [InlineData(20, 1_000_000)]
     public void ACookedMapWithAWrongCountIsAnError(int offset, int count)
     {
         BinaryPrimitives.WriteInt32LittleEndian(_hills.AsSpan(offset), count);
@@ -143,7 +144,7 @@ public sealed class MapTests : IDisposable
     [Theory]
     [InlineData(HeaderBytes)]
     [InlineData(HeaderBytes + TileCount)]
-    [InlineData(HeaderBytes + TileCount + (CellCount * sizeof(ushort)))]
+    [InlineData(HeaderBytes + TileCount + ((CellCount + TileCount) * sizeof(ushort)))]
     public void ACookedMapWithAShapeATileOrAKindThatIsntThereIsAnError(int offset)
     {
         _hills[offset] = 200;

@@ -9,7 +9,8 @@ namespace bottlenoselabs.Assetyard;
 internal static class Map2DCooker
 {
     public const string CookedExtension = ".map2d";
-    public const int HeaderSize = 5 * sizeof(int);
+    public const int CookedVersion = LargestColumnOrRowCount + 2;
+    public const int HeaderSize = 6 * sizeof(int);
     public const int EntitySize = sizeof(int) + (2 * sizeof(float));
     public const int LargestColumnOrRowCount = 4096;
 
@@ -52,7 +53,9 @@ internal static class Map2DCooker
         }
 
         var cookedTime = File.GetLastWriteTimeUtc(cookedPath);
-        return cookedTime >= File.GetLastWriteTimeUtc(mapPath) && cookedTime >= File.GetLastWriteTimeUtc(tilesPath);
+        return cookedTime >= File.GetLastWriteTimeUtc(mapPath)
+            && cookedTime >= File.GetLastWriteTimeUtc(tilesPath)
+            && HasCookedVersion(cookedPath);
     }
 
     public static bool Cook(string mapPath, string cookedPath)
@@ -60,6 +63,7 @@ internal static class Map2DCooker
         if (!TryReadMap(
             mapPath,
             out var tiles,
+            out var tilesBySymbol,
             out var rows,
             out var entities,
             out var problem))
@@ -68,18 +72,31 @@ internal static class Map2DCooker
             return false;
         }
 
-        File.WriteAllBytes(cookedPath, Write(tiles, rows, entities));
+        var cooked = Write(
+            tiles,
+            tilesBySymbol,
+            rows,
+            entities);
+        File.WriteAllBytes(cookedPath, cooked);
         return true;
+    }
+
+    private static bool HasCookedVersion(string cookedPath)
+    {
+        using var reader = new BinaryReader(File.OpenRead(cookedPath));
+        return reader.BaseStream.Length >= HeaderSize && reader.ReadInt32() == CookedVersion;
     }
 
     private static byte[] Write(
         List<(string Name, int Shape)> tiles,
+        Dictionary<char, int> tilesBySymbol,
         List<int[]> rows,
         List<Map2DEntity> entities)
     {
         var kinds = entities.Select(entity => entity.Kind).Distinct().ToList();
         using var stream = new MemoryStream();
         using var writer = new BinaryWriter(stream);
+        writer.Write(CookedVersion);
         writer.Write(rows[0].Length);
         writer.Write(rows.Count);
         writer.Write(tiles.Count);
@@ -98,6 +115,12 @@ internal static class Map2DCooker
             }
         }
 
+        for (var tile = 1; tile <= tiles.Count; tile++)
+        {
+            var symbol = tilesBySymbol.FirstOrDefault(pair => pair.Value == tile).Key;
+            writer.Write((ushort)symbol);
+        }
+
         foreach (var entity in entities)
         {
             writer.Write(kinds.IndexOf(entity.Kind));
@@ -105,7 +128,7 @@ internal static class Map2DCooker
             writer.Write(entity.Y);
         }
 
-        foreach (var name in kinds.Select(Encoding.UTF8.GetBytes))
+        foreach (var name in kinds.Concat(tiles.Select(tile => tile.Name)).Select(Encoding.UTF8.GetBytes))
         {
             writer.Write(name.Length);
             writer.Write(name);
@@ -118,11 +141,13 @@ internal static class Map2DCooker
     private static bool TryReadMap(
         string mapPath,
         out List<(string Name, int Shape)> tiles,
+        out Dictionary<char, int> tilesBySymbol,
         out List<int[]> rows,
         out List<Map2DEntity> entities,
         out string problem)
     {
         tiles = [];
+        tilesBySymbol = [];
         rows = [];
         entities = [];
         if (!TryParse(mapPath, out var document, out problem))
@@ -149,7 +174,7 @@ internal static class Map2DCooker
             }
 
             return TryReadTileSet(mapPath, root, tiles, out problem)
-                && TryReadSymbols(root, tiles, out var tilesBySymbol, out problem)
+                && TryReadSymbols(root, tiles, out tilesBySymbol, out problem)
                 && TryReadRows(root, tilesBySymbol, rows, out problem)
                 && HasWholeSlopes(tiles, rows, out problem)
                 && TryReadEntities(root, rows, entities, out problem);

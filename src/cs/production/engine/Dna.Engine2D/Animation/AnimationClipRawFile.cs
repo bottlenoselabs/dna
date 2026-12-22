@@ -57,7 +57,13 @@ internal static class AnimationClipRawFile
         AnimationClip clip,
         StringDynamic text)
     {
-        if (!TryFindTracks(raw, out var start, out var end))
+        var areTracksFound = RawJson.TryFindProperty(
+            raw,
+            "\"tracks\""u8,
+            (byte)'{',
+            out var start,
+            out var end);
+        if (!areTracksFound)
         {
             return Error.Create(ErrorCode.FileDamaged, "The raw animation clip '{0}' isn't a JSON object with its tracks in an object, so it wasn't saved."u8, path);
         }
@@ -97,7 +103,7 @@ internal static class AnimationClipRawFile
 
             isWhole &= isFirst || text.Append(","u8);
             isWhole &= text.Append(newLine) && text.Append("    "u8);
-            isWhole &= WriteName(clips.GetTrackName(clip, track), text);
+            isWhole &= RawJson.WriteText(clips.GetTrackName(clip, track), text);
             isWhole &= text.Append(": ["u8);
             isWhole &= WriteKeys(keys, newLine, text);
             isWhole &= text.Append(newLine) && text.Append("    ]"u8);
@@ -110,32 +116,6 @@ internal static class AnimationClipRawFile
         }
 
         return isWhole && text.Append("}"u8);
-    }
-
-    private static bool WriteName(ReadOnlySpan<byte> name, StringDynamic text)
-    {
-        var isWhole = text.Append("\""u8);
-        var rest = name;
-        while (!rest.IsEmpty)
-        {
-            var plainBytes = 0;
-            while (plainBytes < rest.Length && rest[plainBytes] >= ' ' && rest[plainBytes] != '"' && rest[plainBytes] != '\\')
-            {
-                plainBytes++;
-            }
-
-            isWhole &= text.Append(rest[..plainBytes]);
-            rest = rest[plainBytes..];
-            if (rest.IsEmpty)
-            {
-                break;
-            }
-
-            isWhole &= text.Append("\\u"u8) && text.Append((int)rest[0], "x4"u8);
-            rest = rest[1..];
-        }
-
-        return isWhole && text.Append("\""u8);
     }
 
     private static bool WriteKeys(
@@ -165,98 +145,6 @@ internal static class AnimationClipRawFile
         }
 
         return isWhole;
-    }
-
-    private static bool TryFindTracks(
-        ReadOnlySpan<byte> raw,
-        out int start,
-        out int end)
-    {
-        start = 0;
-        end = 0;
-        var depth = 0;
-        var lastEnd = 0;
-        var i = 0;
-        while (i < raw.Length)
-        {
-            var tokenStart = i;
-            i = raw[i] == '"' ? FindStringEnd(raw, i) : i + 1;
-            var token = raw[tokenStart..i];
-            var next = SkipSpaces(raw, i);
-            var isName = next < raw.Length && raw[next] == ':';
-            if (depth == 1 && isName && token.SequenceEqual("\"tracks\""u8))
-            {
-                start = SkipSpaces(raw, next + 1);
-                end = start < raw.Length && raw[start] == '{' ? FindObjectEnd(raw, start) : 0;
-                return end > start;
-            }
-
-            depth += GetDepthChange(token[0]);
-            if (depth == 0 && token[0] == '}')
-            {
-                start = lastEnd;
-                end = lastEnd;
-                return true;
-            }
-
-            lastEnd = IsSpace(token[0]) ? lastEnd : i;
-        }
-
-        return false;
-    }
-
-    private static int FindObjectEnd(ReadOnlySpan<byte> raw, int start)
-    {
-        var depth = 0;
-        var i = start;
-        while (i < raw.Length)
-        {
-            depth += GetDepthChange(raw[i]);
-            i = raw[i] == '"' ? FindStringEnd(raw, i) : i + 1;
-            if (depth == 0)
-            {
-                return i;
-            }
-        }
-
-        return 0;
-    }
-
-    private static int FindStringEnd(ReadOnlySpan<byte> raw, int start)
-    {
-        var i = start + 1;
-        while (i < raw.Length && raw[i] != '"')
-        {
-            i += raw[i] == '\\' ? 2 : 1;
-        }
-
-        return Math.Min(i + 1, raw.Length);
-    }
-
-    private static int GetDepthChange(byte character)
-    {
-        return character switch
-        {
-            (byte)'{' or (byte)'[' => 1,
-            (byte)'}' or (byte)']' => -1,
-            _ => 0
-        };
-    }
-
-    private static int SkipSpaces(ReadOnlySpan<byte> raw, int start)
-    {
-        var i = start;
-        while (i < raw.Length && IsSpace(raw[i]))
-        {
-            i++;
-        }
-
-        return i;
-    }
-
-    private static bool IsSpace(byte character)
-    {
-        return character is (byte)' ' or (byte)'\t' or (byte)'\r' or (byte)'\n';
     }
 
     private static Error CreateMemoryError()

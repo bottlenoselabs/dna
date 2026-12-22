@@ -5,9 +5,6 @@ namespace bottlenoselabs.Dna.Engine2D;
 
 public partial struct AnimationClips
 {
-    private const ulong HashStart = 14695981039346656037;
-    private const ulong HashPrime = 1099511628211;
-
     public readonly Result<bool> Reload(AnimationClip clip)
     {
         if (!Has(clip) || GetPath(clip).IsEmpty)
@@ -47,7 +44,7 @@ public partial struct AnimationClips
         ReadOnlySpan<byte> path,
         ReadOnlySpan<byte> bytes)
     {
-        var hash = GetHash(bytes);
+        var hash = CookedHash.Create(bytes);
         ref var clipState = ref _clips[clip.Number - 1];
         if (hash == clipState.CookedHash)
         {
@@ -95,16 +92,5 @@ public partial struct AnimationClips
         }
 
         return true;
-    }
-
-    private static ulong GetHash(ReadOnlySpan<byte> bytes)
-    {
-        var hash = HashStart;
-        foreach (var value in bytes)
-        {
-            hash = (hash ^ value) * HashPrime;
-        }
-
-        return hash;
     }
 }

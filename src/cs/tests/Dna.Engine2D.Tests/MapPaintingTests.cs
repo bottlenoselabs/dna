@@ -1,0 +1,372 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+using System.Text;
+
+namespace bottlenoselabs.Dna.Engine2D.Tests;
+
+[Collection(nameof(Memory))]
+public sealed class MapPaintingTests : IDisposable
+{
+    private const float TileSize = 10;
+    private const int Wall = 1;
+    private const int Grass = 2;
+
+    private readonly string _name = $"Painted-{Guid.NewGuid():N}.map2d";
+    private readonly string _cookedPath;
+    private readonly string _rawPath;
+    private readonly string _raw;
+    private readonly GpuViewport _gameArea = new()
+    {
+        Position = new Vector2(20, 30),
+        Size = new Vector2(140, 50)
+    };
+
+    private readonly Camera _camera = new()
+    {
+        Position = new Vector2(70, 25),
+        Size = new Vector2(140, 50)
+    };
+
+    private readonly World _world;
+
+    public MapPaintingTests()
+    {
+        Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
+        var cookedFolder = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "CookedAssets.txt")).Trim();
+        var rawFolder = Path.GetFullPath(Path.Combine(cookedFolder, "..", "..", "Raw", "Maps"));
+        _cookedPath = Path.Combine(cookedFolder, "Maps", _name);
+        _rawPath = Path.Combine(rawFolder, _name + ".json");
+        _raw = File.ReadAllText(Path.Combine(rawFolder, "Hills.map2d.json"));
+        File.Copy(Path.Combine(cookedFolder, "Maps", "Hills.map2d"), _cookedPath, true);
+        _world = World.Create("Map"u8);
+        Maps.Add(
+            _world,
+            Map.ReadFromFile(Encoding.UTF8.GetBytes("Maps/" + _name)).Value,
+            Vector2.Zero,
+            TileSize);
+        Editing.IsShown = true;
+        Editing.IsPainting = true;
+    }
+
+    private ref MapEditing Editing => ref _world.Get<MapEditing>();
+
+    public void Dispose()
+    {
+        Maps.Destroy(_world);
+        _world.Destroy();
+        Memory.Shutdown();
+        File.Delete(_cookedPath);
+        File.Delete(_rawPath);
+    }
+
+    [Fact]
+    public void ADragPaintsEveryTileOnItsWay()
+    {
+        Assert.True(Drag(MouseButton.Left, 3, 4, 8, 4));
+
+        for (var column = 2; column <= 8; column++)
+        {
+            Assert.Equal(Wall, GetTile(column, 4));
+        }
+
+        Assert.Equal(0, GetTile(9, 4));
+    }
+
+    [Fact]
+    public void ARightDragErases()
+    {
+        Assert.True(Drag(MouseButton.Right, 12, 2, 12, 4));
+
+        Assert.Equal(0, GetTile(12, 2));
+        Assert.Equal(0, GetTile(12, 4));
+        Assert.Equal(Wall, GetTile(13, 3));
+    }
+
+    [Fact]
+    public void ADragIsOneStepToUndoAndRedo()
+    {
+        var before = GetTiles();
+        Assert.True(Drag(MouseButton.Left, 4, 4, 8, 4));
+        var after = GetTiles();
+
+        PressUndo();
+        Assert.True(Paint());
+        Assert.Equal(before, GetTiles());
+        Assert.False(Editing.History.IsChanged);
+        Assert.False(Editing.History.CanUndo);
+
+        _ = PressKey(Key.LeftShift);
+        PressUndo();
+        Assert.True(Paint());
+        Assert.Equal(after, GetTiles());
+    }
+
+    [Fact]
+    public void PaintingAfterAnUndoForgetsWhatWasUndoneAndIsStillAChange()
+    {
+        Assert.True(Drag(MouseButton.Left, 4, 4, 4, 4));
+        Editing.History.SetSaved();
+        PressUndo();
+        Assert.True(Paint());
+
+        Assert.True(Drag(MouseButton.Left, 6, 4, 6, 4));
+
+        Assert.False(Editing.History.CanRedo);
+        Assert.True(Editing.History.IsChanged);
+    }
+
+    [Theory]
+    [InlineData(4, 2, 7, 3, 4, true)]
+    [InlineData(7, 3, 4, 2, 4, true)]
+    [InlineData(7, 2, 4, 3, 7, false)]
+    [InlineData(4, 3, 7, 2, 7, false)]
+    public void ASlopeGoesTheWayItsDragged(
+        int fromColumn,
+        int fromRow,
+        int toColumn,
+        int toRow,
+        int lowColumn,
+        bool isRisingRight)
+    {
+        var slope = MapPainting.GetSlope(
+            _world.Get<Map>(),
+            CreateCell(fromColumn, fromRow),
+            CreateCell(toColumn, toRow),
+            false);
+
+        Assert.Equal(2, slope.RowCount);
+        Assert.Equal(2, slope.BottomRow);
+        Assert.Equal(lowColumn, slope.LowColumn);
+        Assert.Equal(isRisingRight, slope.IsRisingRight);
+    }
+
+    [Fact]
+    public void ASteepSlopeHasSolidTilesUnderIt()
+    {
+        Editing.Tool = MapTool.SteepSlope;
+
+        Assert.True(Drag(MouseButton.Left, 5, 2, 7, 4));
+
+        Assert.Equal(TileShape.SteepRisingRight, GetShape(5, 2));
+        Assert.Equal(TileShape.Solid, GetShape(6, 2));
+        Assert.Equal(TileShape.SteepRisingRight, GetShape(6, 3));
+        Assert.Equal(TileShape.Solid, GetShape(7, 3));
+        Assert.Equal(TileShape.SteepRisingRight, GetShape(7, 4));
+        PressUndo();
+        Assert.True(Paint());
+        Assert.Equal(TileShape.None, GetShape(7, 4));
+    }
+
+    [Fact]
+    public void ASlopeStopsAtTheMapsEdge()
+    {
+        var slope = MapPainting.GetSlope(
+            _world.Get<Map>(),
+            CreateCell(10, 3),
+            CreateCell(40, 90),
+            true);
+
+        Assert.Equal(2, slope.RowCount);
+    }
+
+    [Fact]
+    public void ErasingHalfOfAGentleSlopeErasesItsOtherHalf()
+    {
+        Assert.Equal(TileShape.GentleRisingRightHigh, GetShape(1, 1));
+
+        Assert.True(Drag(MouseButton.Right, 1, 1, 1, 1));
+
+        Assert.Equal(0, GetTile(0, 1));
+        Assert.Equal(0, GetTile(1, 1));
+    }
+
+    [Fact]
+    public void SolidTilesArentPaintedOnWhatIsKeptClear()
+    {
+        var box = Aabb.Create(new Vector2(55, 45), new Vector2(3));
+
+        Assert.True(Drag(MouseButton.Left, 4, 4, 6, 4, box));
+        Assert.Equal(Wall, GetTile(4, 4));
+        Assert.Equal(0, GetTile(5, 4));
+        Assert.Equal(Wall, GetTile(6, 4));
+
+        Editing.Tile = Grass;
+        Assert.True(Drag(MouseButton.Left, 5, 4, 5, 4, box));
+        Assert.Equal(Grass, GetTile(5, 4));
+
+        Editing.Tool = MapTool.SteepSlope;
+        Assert.False(Drag(MouseButton.Left, 5, 3, 6, 4, Aabb.Create(new Vector2(65, 35), new Vector2(3))));
+    }
+
+    [Fact]
+    public void TheGameGetsTheMouseWhileNothingIsPainted()
+    {
+        Editing.IsPainting = false;
+        Assert.False(Handle(InputEventType.MouseButtonDown, MouseButton.Left, 4, 4));
+
+        Editing.IsPainting = true;
+        Editing.IsShown = false;
+        Assert.False(Handle(InputEventType.MouseButtonDown, MouseButton.Left, 4, 4));
+
+        Assert.False(Paint());
+        Assert.Equal(0, GetTile(4, 4));
+    }
+
+    [Theory]
+    [InlineData("\n")]
+    [InlineData("\r\n")]
+    public void SavingAnUnchangedMapLeavesItsFileAsItWas(string lineEnd)
+    {
+        var raw = _raw.ReplaceLineEndings(lineEnd);
+        File.WriteAllText(_rawPath, raw);
+
+        Assert.False(MapRawFile.Save(_world.Get<Map>()).IsError);
+
+        Assert.Equal(raw, File.ReadAllText(_rawPath));
+    }
+
+    [Fact]
+    public void SavingWritesOnlyTheRowsThatChanged()
+    {
+        File.WriteAllText(_rawPath, _raw);
+        Assert.True(Drag(MouseButton.Left, 4, 4, 6, 4));
+
+        Assert.False(MapRawFile.Save(_world.Get<Map>()).IsError);
+
+        Assert.Equal(_raw.Replace("  ##        ##", "  #####     ##", StringComparison.Ordinal), File.ReadAllText(_rawPath));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("{}")]
+    [InlineData("""{"rows": {}}""")]
+    [InlineData("""{"rows": ["##" """)]
+    public void AFileThatIsntAMapIsntWrittenOver(string raw)
+    {
+        File.WriteAllText(_rawPath, raw);
+
+        var saved = MapRawFile.Save(_world.Get<Map>());
+
+        Assert.Equal(ErrorCode.FileDamaged, saved.Error.Code);
+        Assert.Equal(raw, File.ReadAllText(_rawPath));
+    }
+
+    [Fact]
+    public void AMapThatWasCookedAgainIsReloaded()
+    {
+        Assert.False(Maps.Reload(_world));
+        CookWithATileErased();
+
+        Assert.True(Maps.Reload(_world));
+
+        Assert.Equal(0, GetTile(0, 0));
+    }
+
+    [Fact]
+    public void AMapKeepsItsEditsThatArentSaved()
+    {
+        Assert.True(Drag(MouseButton.Left, 4, 4, 4, 4));
+        CookWithATileErased();
+
+        Assert.False(Maps.Reload(_world));
+
+        Assert.Equal(Wall, GetTile(0, 0));
+        Assert.Equal(Wall, GetTile(4, 4));
+    }
+
+    private static MapCell CreateCell(int column, int row)
+    {
+        return new MapCell
+        {
+            Column = column,
+            Row = row
+        };
+    }
+
+    private void CookWithATileErased()
+    {
+        const int firstCell = 24 + 8;
+        var cooked = File.ReadAllBytes(_cookedPath);
+        cooked[firstCell] = 0;
+        File.WriteAllBytes(_cookedPath, cooked);
+        Editing.CookedCount--;
+    }
+
+    private bool Drag(
+        MouseButton button,
+        int fromColumn,
+        int fromRow,
+        int toColumn,
+        int toRow,
+        params ReadOnlySpan<Aabb> keptClear)
+    {
+        Assert.True(Handle(InputEventType.MouseButtonDown, button, fromColumn, fromRow));
+        var isChanged = Maps.Paint(_world, _camera, _gameArea, keptClear);
+        Assert.False(Handle(InputEventType.MouseMove, MouseButton.None, toColumn, toRow));
+        Assert.False(Handle(InputEventType.MouseButtonUp, button, toColumn, toRow));
+        isChanged |= Maps.Paint(_world, _camera, _gameArea, keptClear);
+        return isChanged;
+    }
+
+    private bool Handle(
+        InputEventType type,
+        MouseButton button,
+        int column,
+        int row)
+    {
+        var inImage = new Vector2((column + 0.5f) * TileSize, 50 - ((row + 0.5f) * TileSize));
+        var inputEvent = new InputEvent
+        {
+            Type = type,
+            MouseButton = button,
+            MousePosition = _gameArea.Position + inImage
+        };
+        return Maps.HandleEvent(_world, inputEvent, false);
+    }
+
+    private bool Paint()
+    {
+        return Maps.Paint(_world, _camera, _gameArea, default);
+    }
+
+    private void PressUndo()
+    {
+        _ = PressKey(Key.LeftSuper);
+        Assert.True(PressKey(Key.Z));
+    }
+
+    private bool PressKey(Key key)
+    {
+        var inputEvent = new InputEvent
+        {
+            Type = InputEventType.KeyDown,
+            Key = key
+        };
+        return Maps.HandleEvent(_world, inputEvent, false);
+    }
+
+    private int GetTile(int column, int row)
+    {
+        return _world.Get<Map>().GetTile(column, row);
+    }
+
+    private TileShape GetShape(int column, int row)
+    {
+        return _world.Get<Map>().GetShape(column, row);
+    }
+
+    private List<int> GetTiles()
+    {
+        var tiles = new List<int>();
+        for (var row = 0; row < 5; row++)
+        {
+            for (var column = 0; column < 14; column++)
+            {
+                tiles.Add(GetTile(column, row));
+            }
+        }
+
+        return tiles;
+    }
+}

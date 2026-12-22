@@ -57,7 +57,7 @@ public partial struct AnimationClips
             return read.Error;
         }
 
-        var hash = GetHash(block.Bytes);
+        var hash = CookedHash.Create(block.Bytes);
         var added = AddFromBytes(path, block.Bytes);
         Memory.Allocator.Free(block);
         if (added.IsError)

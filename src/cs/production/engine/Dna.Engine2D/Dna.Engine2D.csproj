@@ -19,6 +19,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Dna.Engine2D.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../../framework/Dna.Framework/Dna.Framework.csproj" />
   </ItemGroup>
 
