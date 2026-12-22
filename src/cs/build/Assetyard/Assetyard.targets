@@ -29,7 +29,7 @@
     </PropertyGroup>
     <Exec Command="$(_DnaAssetyardCommand)" />
     <ItemGroup>
-      <_DnaCookedAsset Include="$(_DnaCookedAssetsFolder)**/*" Exclude="$(_DnaCookedAssetsFolder).cooked" />
+      <_DnaCookedAsset Include="$(_DnaCookedAssetsFolder)**/*" Exclude="$(_DnaCookedAssetsFolder).cooked;$(_DnaCookedAssetsFolder).assets" />
       <ResolvedFileToPublish Include="@(_DnaCookedAsset)" RelativePath="%(_DnaCookedAsset.RecursiveDir)%(_DnaCookedAsset.Filename)%(_DnaCookedAsset.Extension)" CopyToPublishDirectory="IfDifferent" />
     </ItemGroup>
   </Target>

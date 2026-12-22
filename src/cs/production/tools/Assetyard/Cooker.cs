@@ -67,11 +67,13 @@ internal static class Cooker
         var assetsFolder = Path.GetDirectoryName(rawFolder)!;
         var cookedFolder = Path.Combine(assetsFolder, "Cooked", options.GpuApi.ToString());
         var cookedPaths = new HashSet<string>(StringComparer.Ordinal);
+        var assets = new List<CookedAsset>();
         var isCooked = CookFiles(
             rawFolder,
             cookedFolder,
             options,
             cookedPaths,
+            assets,
             out var cookedCount);
         if (Directory.Exists(options.DnaAssetsFolder))
         {
@@ -80,11 +82,13 @@ internal static class Cooker
                 Path.Combine(cookedFolder, DnaFolderName),
                 options,
                 cookedPaths,
+                [],
                 out var dnaCookedCount);
             cookedCount += dnaCookedCount;
         }
 
         RemoveStaleFiles(cookedFolder, cookedPaths);
+        CookedAssetList.Write(cookedFolder, assets);
         if (cookedCount > 0)
         {
             WriteChanges(cookedFolder);
@@ -99,9 +103,11 @@ internal static class Cooker
         string cookedFolder,
         CookOptions options,
         HashSet<string> cookedPaths,
+        List<CookedAsset> assets,
         out int cookedCount)
     {
         var isCooked = true;
+        _ = CookProblems.Take(rawFolder);
         var iconFolders = new SortedSet<string>(StringComparer.Ordinal);
         cookedCount = 0;
         foreach (var rawPath in Directory.EnumerateFiles(rawFolder, "*", SearchOption.AllDirectories))
@@ -114,7 +120,12 @@ internal static class Cooker
 
             if (FontCooker.IsOutlines(rawPath))
             {
-                isCooked &= HasFontSettings(rawPath);
+                if (!HasFontSettings(rawPath))
+                {
+                    isCooked = false;
+                    AddAsset(assets, rawFolder, [rawPath], cookedFolder, null);
+                }
+
                 continue;
             }
 
@@ -127,49 +138,72 @@ internal static class Cooker
             var kind = GetKind(rawPath);
             var cookedPath = Path.Combine(cookedFolder, GetCookedPath(relativePath, kind));
             _ = cookedPaths.Add(cookedPath);
-            if (IsUpToDate(
+            if (!IsUpToDate(
                 rawPath,
                 cookedPath,
                 options.GpuApi,
                 kind))
             {
-                continue;
+                _ = Directory.CreateDirectory(Path.GetDirectoryName(cookedPath)!);
+                var isFileCooked = CookFile(
+                    rawPath,
+                    cookedPath,
+                    options,
+                    kind);
+                isCooked &= isFileCooked;
+                cookedCount += isFileCooked ? 1 : 0;
             }
 
-            _ = Directory.CreateDirectory(Path.GetDirectoryName(cookedPath)!);
-            if (!CookFile(
-                rawPath,
-                cookedPath,
-                options,
-                kind))
-            {
-                isCooked = false;
-                continue;
-            }
-
-            cookedCount++;
+            AddAsset(assets, rawFolder, GetRawPaths(rawPath, kind), cookedFolder, cookedPath);
         }
 
         foreach (var iconFolder in iconFolders)
         {
             var cookedPath = Path.Combine(cookedFolder, Path.GetRelativePath(rawFolder, iconFolder));
             _ = cookedPaths.Add(cookedPath);
-            if (IconCooker.IsUpToDate(iconFolder, cookedPath))
+            if (!IconCooker.IsUpToDate(iconFolder, cookedPath))
             {
-                continue;
+                _ = Directory.CreateDirectory(Path.GetDirectoryName(cookedPath)!);
+                var isFolderCooked = IconCooker.Cook(iconFolder, cookedPath);
+                isCooked &= isFolderCooked;
+                cookedCount += isFolderCooked ? 1 : 0;
             }
 
-            _ = Directory.CreateDirectory(Path.GetDirectoryName(cookedPath)!);
-            if (!IconCooker.Cook(iconFolder, cookedPath))
-            {
-                isCooked = false;
-                continue;
-            }
-
-            cookedCount++;
+            AddAsset(assets, rawFolder, [iconFolder, .. Directory.EnumerateFiles(iconFolder)], cookedFolder, cookedPath);
         }
 
         return isCooked;
+    }
+
+    private static void AddAsset(
+        List<CookedAsset> assets,
+        string rawFolder,
+        string[] rawPaths,
+        string cookedFolder,
+        string? cookedPath)
+    {
+        var cookedFile = cookedPath == null ? null : new FileInfo(cookedPath);
+        var isThere = cookedFile is { Exists: true };
+        var asset = new CookedAsset
+        {
+            RawPath = GetAssetPath(rawFolder, rawPaths[0]),
+            CookedPath = cookedPath == null ? string.Empty : GetAssetPath(cookedFolder, cookedPath),
+            RawSize = rawPaths.Where(File.Exists).Sum(path => new FileInfo(path).Length),
+            CookedSize = isThere ? cookedFile!.Length : 0,
+            CookedTime = isThere ? cookedFile!.LastWriteTime : null,
+            Problems = CookProblems.Take(rawFolder)
+        };
+        assets.Add(asset);
+    }
+
+    private static string GetAssetPath(string folder, string path)
+    {
+        return Path.GetRelativePath(folder, path).Replace(Path.DirectorySeparatorChar, '/');
+    }
+
+    private static string[] GetRawPaths(string rawPath, RawAssetKind kind)
+    {
+        return kind == RawAssetKind.Font ? [rawPath, FontCooker.GetOutlinesPath(rawPath)] : [rawPath];
     }
 
     private static bool HasFontSettings(string outlinesPath)
@@ -180,7 +214,7 @@ internal static class Cooker
             return true;
         }
 
-        Console.Error.WriteLine($"assetyard: The font '{outlinesPath}' needs '{Path.GetFileName(settingsPath)}' beside it with the characters to cook, such as {{\"characters\": \"ABC\"}}.");
+        CookProblems.Write($"assetyard: The font '{outlinesPath}' needs '{Path.GetFileName(settingsPath)}' beside it with the characters to cook, such as {{\"characters\": \"ABC\"}}.");
         return false;
     }
 
@@ -298,7 +332,7 @@ internal static class Cooker
 
         foreach (var cookedPath in Directory.EnumerateFiles(cookedFolder, "*", SearchOption.AllDirectories))
         {
-            if (!cookedPaths.Contains(cookedPath) && Path.GetFileName(cookedPath) != ChangesFileName)
+            if (!cookedPaths.Contains(cookedPath) && Path.GetFileName(cookedPath) is not ChangesFileName and not CookedAssetList.FileName)
             {
                 File.Delete(cookedPath);
             }

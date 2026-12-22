@@ -65,7 +65,7 @@ internal static class FontCooker
         var outlinesPath = GetOutlinesPath(settingsPath);
         if (!File.Exists(outlinesPath))
         {
-            Console.Error.WriteLine($"assetyard: The font settings '{settingsPath}' need the font '{Path.GetFileName(outlinesPath)}' beside them.");
+            CookProblems.Write($"assetyard: The font settings '{settingsPath}' need the font '{Path.GetFileName(outlinesPath)}' beside them.");
             return false;
         }
 
@@ -76,7 +76,7 @@ internal static class FontCooker
 
         if (!TrueTypeReader.TryRead(File.ReadAllBytes(outlinesPath), out var font, out var problem))
         {
-            Console.Error.WriteLine($"assetyard: The font '{outlinesPath}' {problem}.");
+            CookProblems.Write($"assetyard: The font '{outlinesPath}' {problem}.");
             return false;
         }
 
@@ -85,7 +85,7 @@ internal static class FontCooker
         {
             if (!font.TryGetGlyph(codePoint, out var glyphIndex))
             {
-                Console.Error.WriteLine($"assetyard: The font '{outlinesPath}' has no '{new Rune(codePoint)}' (U+{codePoint:X4}), which '{Path.GetFileName(settingsPath)}' asks for.");
+                CookProblems.Write($"assetyard: The font '{outlinesPath}' has no '{new Rune(codePoint)}' (U+{codePoint:X4}), which '{Path.GetFileName(settingsPath)}' asks for.");
                 return false;
             }
 
@@ -100,7 +100,7 @@ internal static class FontCooker
                 glyph.Shape,
                 out problem))
             {
-                Console.Error.WriteLine($"assetyard: The font '{outlinesPath}' {problem}.");
+                CookProblems.Write($"assetyard: The font '{outlinesPath}' {problem}.");
                 return false;
             }
 
@@ -113,7 +113,7 @@ internal static class FontCooker
             out var width,
             out var height))
         {
-            Console.Error.WriteLine($"assetyard: The font settings '{settingsPath}' ask for more characters than fit in an atlas of {LargestSide} by {LargestSide} pixels.");
+            CookProblems.Write($"assetyard: The font settings '{settingsPath}' ask for more characters than fit in an atlas of {LargestSide} by {LargestSide} pixels.");
             return false;
         }
 
@@ -207,13 +207,13 @@ internal static class FontCooker
         }
         catch (JsonException exception)
         {
-            Console.Error.WriteLine($"assetyard: The font settings '{settingsPath}' aren't JSON such as {{\"{CharactersName}\": \"ABC\"}}: {exception.Message}");
+            CookProblems.Write($"assetyard: The font settings '{settingsPath}' aren't JSON such as {{\"{CharactersName}\": \"ABC\"}}: {exception.Message}");
             return false;
         }
 
         if (string.IsNullOrEmpty(characters))
         {
-            Console.Error.WriteLine($"assetyard: The font settings '{settingsPath}' need the characters to cook, such as {{\"{CharactersName}\": \"ABC\"}}.");
+            CookProblems.Write($"assetyard: The font settings '{settingsPath}' need the characters to cook, such as {{\"{CharactersName}\": \"ABC\"}}.");
             return false;
         }
 

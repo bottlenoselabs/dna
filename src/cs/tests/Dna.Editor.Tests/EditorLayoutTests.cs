@@ -15,7 +15,7 @@ public sealed class EditorLayoutTests : IDisposable
     private static readonly Vector2 WindowMenu = new(262, 14);
     private static readonly Vector2 MemoryItem = new(262, 69);
     private static readonly Vector2 PerformanceItem = new(262, 93);
-    private static readonly Vector2 ResetItem = new(262, 269);
+    private static readonly Vector2 ResetItem = new(262, 293);
 
     private GameClock _clock = new(60);
     private bool _isCheatsShown;

@@ -68,7 +68,7 @@ public partial struct EditorPlugin
             var options = new UiTabOptions
             {
                 IsActive = i == shownWindow,
-                BadgeCount = i == DiagnosticsWindow ? GetErrorCount() : 0,
+                BadgeCount = GetBadgeCount(i),
                 BadgeStatus = UiBadgeStatus.Error
             };
             if (Ui.Tab(
@@ -86,6 +86,16 @@ public partial struct EditorPlugin
 
         Ui.EndDock();
         shown.ShownWindow = shownWindow;
+    }
+
+    private static int GetBadgeCount(int window)
+    {
+        return window switch
+        {
+            DiagnosticsWindow => GetErrorCount(),
+            AssetsWindow => _failedAssetCount,
+            _ => 0
+        };
     }
 
     private static void ActivateMovedWindow(int index, UiDock previousDock)
