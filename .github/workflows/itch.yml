@@ -9,8 +9,16 @@ on:
       page:
         description: "The game's itch.io page, as user/game"
         default: "bottlenoselabs/planetos"
+      windows:
+        description: "Windows"
+        type: boolean
+        default: true
+      macos:
+        description: "macOS"
+        type: boolean
+        default: true
       browser:
-        description: "Publish it for a browser too"
+        description: "Browser"
         type: boolean
         default: false
       dry-run:
@@ -28,11 +36,15 @@ concurrency:
 jobs:
 
   publish-job:
-    name: "Publish: ${{ matrix.os }}"
+    name: "Publish: ${{ matrix.os == 'ubuntu-latest' && 'browser' || matrix.os }}"
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(inputs.browser && '["macos-latest", "windows-latest", "ubuntu-latest"]' || '["macos-latest", "windows-latest"]') }}
+        os: ["windows-latest", "macos-latest", "ubuntu-latest"]
+        exclude:
+          - os: ${{ !inputs.windows && 'windows-latest' || '' }}
+          - os: ${{ !inputs.macos && 'macos-latest' || '' }}
+          - os: ${{ !inputs.browser && 'ubuntu-latest' || '' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     defaults:
@@ -61,7 +73,7 @@ jobs:
 
       - name: "Publish"
         id: publish
-        run: dotnet src/cs/production/tools/Itch/Itch.cs "$GAME" "$PAGE" $BROWSER_OPTION --dry-run
+        run: dotnet src/cs/production/tools/Itch/Itch.cs "$GAME" "$PAGE" ${BROWSER_OPTION:+"$BROWSER_OPTION"} --dry-run
 
       - name: "Pack the game, so that its files keep their permissions"
         env:

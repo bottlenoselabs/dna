@@ -108,10 +108,10 @@ dotnet src/cs/production/tools/Itch/Itch.cs src/cs/games/PlanetOS bottlenoselabs
 dotnet src/cs/production/tools/Itch/Itch.cs src/cs/games/PlanetOS bottlenoselabs/planetos
 ```
 
-To push every platform from one place, run the workflow `itch.io` from GitHub's Actions tab, with the game's folder and page, which are planetOS's unless you change them:
+To push several platforms from one place, run the workflow `itch.io` from GitHub's Actions tab, with the game's folder and page, which are planetOS's unless you change them:
 
-- **It builds on a Mac and on Windows,** and pushes both.
-- **With "browser" ticked,** it also publishes the game for a browser, to the channel `browser`. After the first push, tick "This file will be played in the browser" for it on the game's page.
+- **It pushes each platform that's ticked:** Windows and macOS, unless you change them, and a browser.
+- **A browser's channel is `browser`.** After the first push, tick "This file will be played in the browser" for it on the game's page.
 - **With "dry run" ticked,** it publishes and pushes nothing.
 - **It needs the secret `BUTLER_API_KEY`,** an [API key](https://itch.io/user/settings/api-keys) of an account that can edit the page, in the repository's environment `itch`.
 - **A fork** adds its own key, and changes the page in `.github/workflows/itch.yml` or types its own when it runs the workflow.
