@@ -326,12 +326,13 @@ The graphics API is chosen when the game is built, not while it runs. `GpuApi` i
 
 - **`Metal`** is the default for macOS. Building for another platform with it is an error. It needs macOS 27 or newer and a Metal 4 GPU (Apple silicon).
 - **`Vulkan`** is the default for Windows and Linux. It needs Vulkan 1.3, and Vulkan's loader, which comes with the GPU's driver. On Linux, it draws and computes without a window, and writes [pictures of the frames](01-game.md#pictures-of-the-frames).
-- **`None`** is a game without a GPU, for tests, CI and AI tools. It's the default for a browser (`-p:ZeroTarget=wasm`), which has no graphics API yet. Everything works and is checked as with a GPU, but nothing is drawn or computed. `ReadPixels` gives zeros, and a window stays empty.
+- **`WebGpu`** is the default for a browser (`-p:ZeroTarget=wasm`), and only there. It has heaps, viewports and draws, but no textures, depth, blending, indexed draws or compute yet. A shader's arguments have to start at a multiple of 256 bytes.
+- **`None`** is a game without a GPU, for tests, CI and AI tools. It's never the default. Everything works and is checked as with a GPU, but nothing is drawn or computed. `ReadPixels` gives zeros, and a window stays empty.
 
 The default is for the platform that a game is built for: the computer that builds it, or another one named with `ZeroTarget` or `RuntimeIdentifier`, such as `-p:ZeroTarget=linux-x64`.
 
 - **Without what the API needs,** `GpuDevice.Initialize` returns `ErrorCode.NotSupported`.
-- **For code that has to differ,** `DNA_GPU_METAL`, `DNA_GPU_VULKAN` or `DNA_GPU_NONE` is defined.
+- **For code that has to differ,** `DNA_GPU_METAL`, `DNA_GPU_VULKAN`, `DNA_GPU_WEBGPU` or `DNA_GPU_NONE` is defined.
 - **To build with Zero C# for Vulkan,** Windows needs `vulkan-1.lib` from the [Vulkan SDK](https://vulkan.lunarg.com), with `VULKAN_SDK` set as its installer does. Linux needs the loader installed, such as Ubuntu's `libvulkan1`.
 - **On a Mac, Vulkan is only for developing and testing DNA.** Install the [Vulkan SDK](https://vulkan.lunarg.com/sdk/home) with its system global installation, not Homebrew's Vulkan packages. A game for the Mac uses Metal.
 - **Vulkan's validation layer** is turned on when checks are on and it's installed. What it finds is logged as warnings and errors that start with `Vulkan:`.

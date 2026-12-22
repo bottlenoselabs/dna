@@ -42,7 +42,7 @@
 
   <PropertyGroup Condition=" '$(GpuApi)' == '' ">
     <GpuApi Condition=" $(_DnaBuiltFor.StartsWith('osx')) ">Metal</GpuApi>
-    <GpuApi Condition=" '$(_DnaBuiltFor)' == 'wasm' ">None</GpuApi>
+    <GpuApi Condition=" '$(_DnaBuiltFor)' == 'wasm' ">WebGpu</GpuApi>
     <GpuApi Condition=" '$(GpuApi)' == '' ">Vulkan</GpuApi>
   </PropertyGroup>
 
@@ -50,12 +50,14 @@
     <DefineConstants Condition=" '$(GpuApi)' == 'Metal' ">$(DefineConstants);DNA_GPU_METAL</DefineConstants>
     <DefineConstants Condition=" '$(GpuApi)' == 'None' ">$(DefineConstants);DNA_GPU_NONE</DefineConstants>
     <DefineConstants Condition=" '$(GpuApi)' == 'Vulkan' ">$(DefineConstants);DNA_GPU_VULKAN</DefineConstants>
+    <DefineConstants Condition=" '$(GpuApi)' == 'WebGpu' ">$(DefineConstants);DNA_GPU_WEBGPU</DefineConstants>
   </PropertyGroup>
 
   <Target Name="_CheckGpuApi" BeforeTargets="CoreCompile">
-    <Error Condition=" '$(GpuApi)' != 'Metal' AND '$(GpuApi)' != 'None' AND '$(GpuApi)' != 'Vulkan' " Text="GpuApi is '$(GpuApi)', but it can only be Metal, None or Vulkan" />
+    <Error Condition=" '$(GpuApi)' != 'Metal' AND '$(GpuApi)' != 'None' AND '$(GpuApi)' != 'Vulkan' AND '$(GpuApi)' != 'WebGpu' " Text="GpuApi is '$(GpuApi)', but it can only be Metal, None, Vulkan or WebGpu" />
     <Error Condition=" '$(GpuApi)' == 'Metal' AND !$(_DnaBuiltFor.StartsWith('osx')) AND '$(_DnaBuiltFor)' != 'wasm' " Text="GpuApi is Metal, which is only on macOS, but the game is built for '$(_DnaBuiltFor)': use Vulkan or None" />
-    <Error Condition=" '$(GpuApi)' != 'None' AND '$(_DnaBuiltFor)' == 'wasm' " Text="GpuApi is '$(GpuApi)', but in a browser it can only be None" />
+    <Error Condition=" '$(GpuApi)' != 'None' AND '$(GpuApi)' != 'WebGpu' AND '$(_DnaBuiltFor)' == 'wasm' " Text="GpuApi is '$(GpuApi)', but in a browser it can only be None or WebGpu" />
+    <Error Condition=" '$(GpuApi)' == 'WebGpu' AND '$(_DnaBuiltFor)' != 'wasm' " Text="GpuApi is WebGpu, which is only in a browser, but the game is built for '$(_DnaBuiltFor)': use Metal, Vulkan or None" />
   </Target>
 
   <Import Project="$(MSBuildThisFileDirectory)Assetyard/Assetyard.targets" />

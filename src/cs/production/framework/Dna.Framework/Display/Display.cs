@@ -33,7 +33,7 @@ public static partial class Display
             return new Error(ErrorCode.NotInitialized, "Initialize the input before the display."u8);
         }
 
-        if (!TargetPlatform.IsMacOS && !TargetPlatform.IsWindows)
+        if (TargetPlatform.IsLinux)
         {
             return CreateNoWindowsError();
         }
@@ -109,6 +109,10 @@ public static partial class Display
         {
             AppKit.PumpEvents();
         }
+        else if (TargetPlatform.IsBrowser)
+        {
+            BrowserPage.PumpEvents();
+        }
 
         return !IsQuitRequested;
     }
@@ -120,13 +124,17 @@ public static partial class Display
             return Win32.CreateWindow(options);
         }
 
+        if (TargetPlatform.IsBrowser)
+        {
+            return BrowserPage.CreateWindow(options);
+        }
+
         return TargetPlatform.IsMacOS ? AppKit.CreateWindow(options) : CreateNoWindowsError();
     }
 
     private static Error CreateNoWindowsError()
     {
-        var message = TargetPlatform.IsBrowser ? "DNA can't open windows in a browser yet."u8 : "DNA can't open windows on Linux yet."u8;
-        return new Error(ErrorCode.NotSupported, message);
+        return new Error(ErrorCode.NotSupported, "DNA can't open windows on Linux yet."u8);
     }
 
     private static void DestroyWindow(Id<WindowState> id)
@@ -139,6 +147,10 @@ public static partial class Display
         {
             AppKit.DestroyWindow(id);
         }
+        else if (TargetPlatform.IsBrowser)
+        {
+            BrowserPage.DestroyWindow(id);
+        }
     }
 
     private static bool IsOnWindowThread()
@@ -148,6 +160,16 @@ public static partial class Display
 
     internal static bool RunGame(delegate*<void> run)
     {
+        if (TargetPlatform.IsBrowser)
+        {
+            unsafe
+            {
+                run();
+            }
+
+            return true;
+        }
+
         return TargetPlatform.IsWindows ? Win32.RunGame(run) : TargetPlatform.IsMacOS && AppKit.RunGame(run);
     }
 

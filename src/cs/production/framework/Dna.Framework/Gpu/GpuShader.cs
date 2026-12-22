@@ -130,6 +130,7 @@ public readonly struct GpuShader
         {
             GpuApi.Metal => "Metal"u8,
             GpuApi.Vulkan => "Vulkan"u8,
+            GpuApi.WebGpu => "WebGpu"u8,
             _ => "None"u8
         };
     }

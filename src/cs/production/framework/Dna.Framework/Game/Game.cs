@@ -124,6 +124,11 @@ public static class Game
             _completion.Wait(_submittedCount - GpuDevice.FramesInFlight + 1);
         }
 
+        if (_hasWindow && TargetPlatform.IsBrowser)
+        {
+            _ = Display.PumpEvents();
+        }
+
         if (_hasWindow && (Display.IsQuitRequested || Display.Window.IsCloseRequested))
         {
             return false;

@@ -1,0 +1,406 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+const argumentsBindingSize = 4096;
+const success = 0;
+const badDescriptor = 8;
+const missing = 44;
+const notSupported = 52;
+const readOnly = 69;
+const gameFolder = 3;
+
+let memory;
+
+const view = () => new DataView(memory.buffer);
+const bytesAt = (address, length) => new Uint8Array(memory.buffer, address, length);
+const textAt = (address, length) => new TextDecoder().decode(bytesAt(address, length).slice());
+
+class Exit {
+  constructor(code) {
+    this.code = code;
+  }
+}
+
+function createTable() {
+  const items = [null];
+  const free = [];
+  return {
+    add(item) {
+      const id = free.pop() ?? items.length;
+      items[id] = item;
+      return id;
+    },
+    get: id => items[id],
+    remove(id) {
+      items[id] = null;
+      free.push(id);
+    },
+  };
+}
+
+function createSystem(commandLine) {
+  const files = new Map([[gameFolder, {}]]);
+  let nextFile = gameFolder + 1;
+  let line = "";
+  const decoder = new TextDecoder();
+  const encoded = commandLine.map(argument => new TextEncoder().encode(argument + "\0"));
+
+  const writeLog = text => {
+    line += text;
+    const lines = line.split("\n");
+    line = lines.pop();
+    for (const written of lines) {
+      const write = / (error|critical): /.test(written) ? console.error : / warning: /.test(written) ? console.warn : console.log;
+      write(written);
+    }
+  };
+
+  const system = {
+    args_sizes_get(count, size) {
+      view().setUint32(count, encoded.length, true);
+      view().setUint32(size, encoded.reduce((total, argument) => total + argument.length, 0), true);
+      return success;
+    },
+    args_get(pointers, text) {
+      for (const argument of encoded) {
+        view().setUint32(pointers, text, true);
+        bytesAt(text, argument.length).set(argument);
+        pointers += 4;
+        text += argument.length;
+      }
+      return success;
+    },
+    clock_time_get(clock, precision, time) {
+      const milliseconds = clock === 0 ? Date.now() : performance.now();
+      view().setBigUint64(time, BigInt(Math.round(milliseconds * 1e6)), true);
+      return success;
+    },
+    random_get(address, length) {
+      const random = crypto.getRandomValues(new Uint8Array(length));
+      bytesAt(address, length).set(random);
+      return success;
+    },
+    fd_prestat_get(file, result) {
+      if (file !== gameFolder) {
+        return badDescriptor;
+      }
+      view().setUint32(result, 0, true);
+      view().setUint32(result + 4, 1, true);
+      return success;
+    },
+    fd_prestat_dir_name(file, address) {
+      bytesAt(address, 1).set([".".charCodeAt(0)]);
+      return success;
+    },
+    fd_fdstat_get(file, result) {
+      if (file > 2 && !files.has(file)) {
+        return badDescriptor;
+      }
+      const [characters, folder, regular] = [2, 3, 4];
+      bytesAt(result, 24).fill(0);
+      view().setUint8(result, file < gameFolder ? characters : file === gameFolder ? folder : regular);
+      bytesAt(result + 8, 16).fill(0xff);
+      return success;
+    },
+    async path_open(folder, lookup, path, pathLength, options, rights, inheritedRights, flags, result) {
+      if (options !== 0) {
+        return readOnly;
+      }
+      const url = textAt(path, pathLength).split("/").map(encodeURIComponent).join("/");
+      const response = await fetch(url).catch(() => null);
+      if (!response?.ok) {
+        return missing;
+      }
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      const file = nextFile++;
+      files.set(file, { bytes, position: 0 });
+      view().setUint32(result, file, true);
+      return success;
+    },
+    fd_pread(file, parts, partCount, offset, result) {
+      const bytes = files.get(file)?.bytes;
+      if (!bytes) {
+        return badDescriptor;
+      }
+      let position = Number(offset);
+      let total = 0;
+      for (let i = 0; i < partCount; i++) {
+        const address = view().getUint32(parts + 8 * i, true);
+        const length = view().getUint32(parts + 8 * i + 4, true);
+        const part = bytes.subarray(position, position + length);
+        bytesAt(address, part.length).set(part);
+        position += part.length;
+        total += part.length;
+      }
+      view().setUint32(result, total, true);
+      return success;
+    },
+    fd_seek(file, offset, from, result) {
+      const opened = files.get(file);
+      if (!opened?.bytes) {
+        return badDescriptor;
+      }
+      const start = [0, opened.position, opened.bytes.length][from];
+      opened.position = start + Number(offset);
+      view().setBigUint64(result, BigInt(opened.position), true);
+      return success;
+    },
+    fd_write(file, parts, partCount, result) {
+      if (file !== 1 && file !== 2) {
+        return badDescriptor;
+      }
+      let total = 0;
+      for (let i = 0; i < partCount; i++) {
+        const address = view().getUint32(parts + 8 * i, true);
+        const length = view().getUint32(parts + 8 * i + 4, true);
+        writeLog(decoder.decode(bytesAt(address, length).slice(), { stream: true }));
+        total += length;
+      }
+      view().setUint32(result, total, true);
+      return success;
+    },
+    fd_close(file) {
+      return files.delete(file) ? success : badDescriptor;
+    },
+    async poll_oneoff(subscriptions, events, count, result) {
+      const nanoseconds = view().getBigUint64(subscriptions + 24, true);
+      const userData = view().getBigUint64(subscriptions, true);
+      await new Promise(resolve => setTimeout(resolve, Number(nanoseconds) / 1e6));
+      bytesAt(events, 32).fill(0);
+      view().setBigUint64(events, userData, true);
+      view().setUint32(result, 1, true);
+      return success;
+    },
+    proc_exit(code) {
+      throw new Exit(code);
+    },
+  };
+  system.path_open = new WebAssembly.Suspending(system.path_open);
+  system.poll_oneoff = new WebAssembly.Suspending(system.poll_oneoff);
+  return new Proxy(system, { get: (functions, name) => functions[name] ?? (() => notSupported) });
+}
+
+function createWindow(canvas) {
+  let observer;
+  let width = 0;
+  let height = 0;
+  let isSizeChanged = false;
+
+  const setSize = (newWidth, newHeight) => {
+    width = newWidth;
+    height = newHeight;
+    isSizeChanged = true;
+  };
+
+  return {
+    openWindow(title, titleLength, styleWidth, styleHeight) {
+      document.title = textAt(title, titleLength);
+      canvas.style.width = `${styleWidth}px`;
+      canvas.style.height = `${styleHeight}px`;
+      const rectangle = canvas.getBoundingClientRect();
+      setSize(Math.round(rectangle.width * devicePixelRatio), Math.round(rectangle.height * devicePixelRatio));
+      observer = new ResizeObserver(entries => {
+        const size = entries[0].devicePixelContentBoxSize[0];
+        setSize(size.inlineSize, size.blockSize);
+      });
+      observer.observe(canvas, { box: "device-pixel-content-box" });
+      canvas.focus();
+    },
+    closeWindow() {
+      observer.disconnect();
+      canvas.removeAttribute("style");
+    },
+    takeWindowSize() {
+      if (!isSizeChanged) {
+        return 0n;
+      }
+      isSizeChanged = false;
+      canvas.width = width;
+      canvas.height = height;
+      return BigInt(width) << 32n | BigInt(height);
+    },
+    isWindowVisible: () => document.hidden ? 0 : 1,
+  };
+}
+
+function createGpu(canvas) {
+  const pipelines = createTable();
+  const commandPools = createTable();
+  const timelines = createTable();
+  let device;
+  let context;
+  let heaps;
+  let heapsSize = 0;
+  let bindGroupLayout;
+  let pipelineLayout;
+  let bindGroup;
+
+  const waitForGpu = async () => {
+    await device?.queue.onSubmittedWorkDone();
+  };
+
+  const functions = {
+    async initializeGpu() {
+      const adapter = await navigator.gpu?.requestAdapter();
+      if (!adapter) {
+        return 0;
+      }
+      const { maxBufferSize, maxStorageBufferBindingSize } = adapter.limits;
+      device = await adapter.requestDevice({ requiredLimits: { maxBufferSize, maxStorageBufferBindingSize } });
+      device.onuncapturederror = event => console.error(`WebGPU error: ${event.error.message}`);
+      device.lost.then(lost => {
+        if (lost.reason !== "destroyed") {
+          console.error(`WebGPU error: The GPU is lost: ${lost.message}`);
+        }
+      });
+      context = canvas.getContext("webgpu");
+      context.configure({ device, format: "bgra8unorm", viewFormats: ["bgra8unorm-srgb"], alphaMode: "opaque" });
+      const visibility = GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT;
+      bindGroupLayout = device.createBindGroupLayout({
+        entries: [
+          { binding: 0, visibility, buffer: { type: "read-only-storage" } },
+          { binding: 1, visibility, buffer: { type: "read-only-storage", hasDynamicOffset: true } },
+        ],
+      });
+      pipelineLayout = device.createPipelineLayout({ bindGroupLayouts: [bindGroupLayout] });
+      return 1;
+    },
+    shutdownGpu() {
+      device?.destroy();
+      device = undefined;
+    },
+    waitForGpu,
+    waitForFrame() {
+      return new Promise(resolve => {
+        const finish = isFrame => {
+          cancelAnimationFrame(request);
+          document.removeEventListener("visibilitychange", hide);
+          resolve(isFrame);
+        };
+        const hide = () => finish(0);
+        const request = requestAnimationFrame(() => finish(1));
+        document.addEventListener("visibilitychange", hide);
+      });
+    },
+    resizeHeaps(size) {
+      const bufferSize = (size >>> 0) + argumentsBindingSize;
+      if (bufferSize > Math.min(device.limits.maxBufferSize, device.limits.maxStorageBufferBindingSize)) {
+        return 0;
+      }
+      const usage = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST;
+      const old = heaps;
+      heaps = device.createBuffer({ size: bufferSize, usage });
+      if (old) {
+        const encoder = device.createCommandEncoder();
+        encoder.copyBufferToBuffer(old, 0, heaps, 0, heapsSize);
+        device.queue.submit([encoder.finish()]);
+      }
+      heapsSize = size >>> 0;
+      bindGroup = device.createBindGroup({
+        layout: bindGroupLayout,
+        entries: [
+          { binding: 0, resource: { buffer: heaps } },
+          { binding: 1, resource: { buffer: heaps, size: argumentsBindingSize } },
+        ],
+      });
+      return 1;
+    },
+    writeHeaps(address, bytes, length) {
+      device.queue.writeBuffer(heaps, address >>> 0, memory.buffer, bytes, length);
+    },
+    async createRenderPipeline(shader, shaderLength, vertex, vertexLength, fragment, fragmentLength) {
+      const module = device.createShaderModule({ code: textAt(shader, shaderLength) });
+      const options = {
+        layout: pipelineLayout,
+        vertex: { module, entryPoint: textAt(vertex, vertexLength) },
+        fragment: { module, entryPoint: textAt(fragment, fragmentLength), targets: [{ format: "bgra8unorm-srgb" }] },
+      };
+      try {
+        return pipelines.add(await device.createRenderPipelineAsync(options));
+      } catch (error) {
+        console.error(`WebGPU error: ${error.message}`);
+        return 0;
+      }
+    },
+    destroyRenderPipeline: pipelines.remove,
+    createCommands: () => commandPools.add({}),
+    destroyCommands: commandPools.remove,
+    beginCommands(commands) {
+      commandPools.get(commands).encoder = device.createCommandEncoder();
+    },
+    beginRenderPass(commands, r, g, b, a) {
+      const pool = commandPools.get(commands);
+      const colorTarget = {
+        view: context.getCurrentTexture().createView({ format: "bgra8unorm-srgb" }),
+        clearValue: { r, g, b, a },
+        loadOp: "clear",
+        storeOp: "store",
+      };
+      pool.pass = pool.encoder.beginRenderPass({ colorAttachments: [colorTarget] });
+    },
+    setViewport(commands, x, y, width, height) {
+      commandPools.get(commands).pass.setViewport(x, y, width, height, 0, 1);
+    },
+    bindRenderPipeline(commands, pipeline) {
+      commandPools.get(commands).pass.setPipeline(pipelines.get(pipeline));
+    },
+    draw(commands, address, vertexCount, instanceCount) {
+      const { pass } = commandPools.get(commands);
+      pass.setBindGroup(0, bindGroup, [address >>> 0]);
+      pass.draw(vertexCount, instanceCount);
+    },
+    endRenderPass(commands) {
+      commandPools.get(commands).pass.end();
+    },
+    submit(commands, timelineId, value) {
+      const timeline = timelines.get(timelineId);
+      device.queue.submit([commandPools.get(commands).encoder.finish()]);
+      device.queue.onSubmittedWorkDone().then(() => {
+        timeline.completedValue = value;
+      }, () => {});
+    },
+    createTimeline: () => timelines.add({ completedValue: 0n }),
+    destroyTimeline: timelines.remove,
+    getCompletedValue: timeline => timelines.get(timeline).completedValue,
+  };
+  for (const name of ["initializeGpu", "waitForGpu", "waitForFrame", "createRenderPipeline"]) {
+    functions[name] = new WebAssembly.Suspending(functions[name]);
+  }
+  return functions;
+}
+
+async function start(module) {
+  const canvas = document.getElementById("window");
+  const commandLine = [module, ...location.search.slice(1).split("&").filter(argument => argument).map(decodeURIComponent)];
+  const imports = {
+    wasi_snapshot_preview1: createSystem(commandLine),
+    dna: { ...createWindow(canvas), ...createGpu(canvas) },
+  };
+  const { instance } = await WebAssembly.instantiateStreaming(fetch(module), imports);
+  memory = instance.exports.memory;
+  try {
+    await WebAssembly.promising(instance.exports._start)();
+    return 0;
+  } catch (error) {
+    if (error instanceof Exit) {
+      return error.code;
+    }
+    throw error;
+  }
+}
+
+export async function run(module) {
+  const message = document.getElementById("message");
+  if (!("Suspending" in WebAssembly)) {
+    message.textContent = "This game needs a newer browser, such as the latest Chrome.";
+    return;
+  }
+  try {
+    const code = await start(module);
+    console.log(`The game ended with exit code ${code}.`);
+    message.textContent = code === 0 ? "The game ended." : "The game stopped. The browser's console says why.";
+  } catch (error) {
+    console.error(error);
+    message.textContent = "The game stopped. The browser's console says why.";
+  }
+}

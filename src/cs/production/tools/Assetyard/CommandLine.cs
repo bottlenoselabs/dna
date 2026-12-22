@@ -12,8 +12,8 @@ internal static class CommandLine
     private const string Usage = """
         Cooks a game's assets: from the files you edit, in Assets/Raw, to the files the game loads, in Assets/Cooked/<GPU API>.
 
-        Usage: assetyard cook [<folder>] [--gpu-api Metal|Vulkan|None] [--slangc <path>]
-               assetyard watch [<folder>] [--gpu-api Metal|Vulkan|None] [--slangc <path>]
+        Usage: assetyard cook [<folder>] [--gpu-api Metal|Vulkan|WebGpu|None] [--slangc <path>]
+               assetyard watch [<folder>] [--gpu-api Metal|Vulkan|WebGpu|None] [--slangc <path>]
 
           cook         Cooks what changed, then stops.
           watch        Cooks what changed, then again each time a raw file changes, until Ctrl+C. A game that was built, not published, reloads its shaders when they're cooked.
@@ -56,7 +56,7 @@ internal static class CommandLine
                 }
                 else if (!Enum.TryParse(value, true, out gpuApi) || !Enum.IsDefined(gpuApi))
                 {
-                    return Misuse($"--gpu-api is '{value}', but it can only be Metal, Vulkan or None.");
+                    return Misuse($"--gpu-api is '{value}', but it can only be Metal, Vulkan, WebGpu or None.");
                 }
             }
             else if (argument.StartsWith('-', StringComparison.Ordinal) || folder != null)
