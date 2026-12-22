@@ -67,8 +67,8 @@ Rasterized vertexMain(uint vertexIndex : SV_VertexID)
 - Both structs need the same fields in the same order. Nothing checks this, and a difference gives wrong images instead of an error.
 - Use `Vector4` and `float4` in the arguments, not `Vector3` and `float3`, which don't take the same room there. What the arguments point to, such as vertices, is laid out as in C#.
 - A shader gets how many items a span has from its `count`. Nothing stops it from reading or writing past the end.
-- To change an item, read it, change it and write it back whole, as `examples/Particles` does.
-- Don't change the arguments while the GPU may still read them. The `Sprite` and `Cubes` examples keep two copies, and write to them in turn.
+- To change an item, read it, change it and write it back whole.
+- Don't change the arguments while the GPU may still read them. Keep two copies, and write to them in turn.
 
 ## Viewports
 
@@ -132,8 +132,6 @@ float4 color = sprite.image.Sample(sprite.pixelated, textureCoordinate);
 - **Waiting:** the GPU finishes copies and mipmaps before later draws sample the texture, and finishes drawing to a render texture before later fragment shaders sample it. Vertex shaders don't wait for a render texture.
 - Copy and generate mipmaps outside a render pass. A texture can be up to 16,384 pixels wide and high.
 
-`examples/Sprite` draws an image this way.
-
 ## Depth
 
 With a depth texture, what's near hides what's behind it, in whatever order it's drawn:
@@ -160,7 +158,7 @@ var renderPass = new GpuRenderPass
 ```
 
 - **The direction is your choice.** A depth goes from 0 to 1, and `ClearDepth` and `DepthCompare` decide which end is near.
-- **We recommend near at 1 and far at 0,** known as reversed depth, so that far surfaces flicker less. Use `GpuCompare.Greater`, and leave `ClearDepth` at 0. The matrices from `Matrix4x4.CreatePerspectiveFieldOfView` have near at 0: `examples/Cubes` shows how to turn them around.
+- **We recommend near at 1 and far at 0,** known as reversed depth, so that far surfaces flicker less. Use `GpuCompare.Greater`, and leave `ClearDepth` at 0. The matrices from `Matrix4x4.CreatePerspectiveFieldOfView` have near at 0: planetOS's `Camera.cs` shows how to turn them around.
 - **For near at 0 and far at 1,** set `ClearDepth` to 1 and use `GpuCompare.Less`. If you forget `ClearDepth`, nothing is drawn, and the [log](07-logging.md) says why.
 - **The size** has to be the same as the `ColorTarget`'s, so make a new depth texture when the window's size changes. Call `GpuDevice.WaitIdle` before you destroy the old one.
 - **Each render pass** clears the depth, and doesn't keep it afterwards unless `IsDepthKept` is true. One depth texture is enough for all frames.
@@ -263,8 +261,6 @@ Rasterized vertexMain(uint vertexIndex : SV_VertexID, uint instanceIndex : SV_In
 - A draw without an instance count is one instance, and an instance count of 0 draws nothing.
 - What's different about an instance can be a texture's `GpuId` too, as a `Texture2D<float4>.Handle` in the instance's struct, so instances with different images are one draw.
 
-The [Cubes](../../src/cs/examples/Cubes) example draws its two cubes this way.
-
 ## Compute
 
 A compute shader runs many times at once on the GPU, and writes its results through its arguments. The game chooses how many times:
@@ -318,8 +314,6 @@ A compute shader can also write a texture that was created with `IsWrittenByShad
 ```slang
 image.Store(position, color);
 ```
-
-`examples/Particles` moves and draws its particles this way.
 
 ## Where it runs
 

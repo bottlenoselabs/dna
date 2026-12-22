@@ -50,14 +50,14 @@ Assets/
 Assetyard cooks when you run it, and when a game is published. Building a game doesn't cook its assets. Run it from the repository's folder:
 
 ```shell
-dotnet run --project src/cs/production/tools/Assetyard -- cook src/cs/examples/Cubes
+dotnet run --project src/cs/production/tools/Assetyard -- cook src/cs/examples/Triangle
 ```
 
 - **`cook [<folder>]`** cooks every `Assets/Raw` in the folder and the folders in it, or in the working directory.
 - **`--gpu-api Metal|Vulkan|WebGpu|None`** is the graphics API to cook for, with the same default as the build's [`GpuApi`](08-gpu.md#where-it-runs). `None` doesn't need the Slang compiler.
 - **`--slangc <path>`** is the Slang compiler, `slangc` on the `PATH` if left out. When you publish, give it with `-p:SlangCompiler=`.
 
-The game [opens its assets by their path](06-files.md) in `FileFolder.Assets`, such as `Shaders/Cube.shader`:
+The game [opens its assets by their path](06-files.md) in `FileFolder.Assets`, such as `Shaders/Triangle.shader`:
 
 - **A game that's built,** with `dotnet build` or `dotnet run`, reads them from its project's `Assets/Cooked/<GPU API>` folder. A shader that isn't cooked is an error that says how to cook it.
 - **A published game,** from `dotnet publish`, cooks its assets first, and has them next to its executable.
@@ -67,8 +67,8 @@ The game [opens its assets by their path](06-files.md) in `FileFolder.Assets`, s
 `watch` cooks what changed, and then again each time a raw file changes, until you press Ctrl+C. Run it in a terminal next to the game:
 
 ```shell
-dotnet run --project src/cs/production/tools/Assetyard -- watch src/cs/examples/Cubes
-dotnet run --project src/cs/examples/Cubes
+dotnet run --project src/cs/production/tools/Assetyard -- watch src/cs/examples/Triangle
+dotnet run --project src/cs/examples/Triangle
 ```
 
 - **A game that's built reloads its shaders and its images** when they're cooked again, and the log says which. Its [animation clips](16-engine-2d.md#animation) are too, if it calls `Animation.ReloadClips`. A published game doesn't reload.
