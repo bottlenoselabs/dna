@@ -12,6 +12,8 @@
 /src/cs/tests/**/obj/
 
 !/AGENTS.md
+!/CLAUDE.md
 !/.claude/
 /.claude/*
 !/.claude/settings.json
+!/.claude/skills/

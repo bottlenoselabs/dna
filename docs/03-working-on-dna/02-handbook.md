@@ -131,6 +131,7 @@ How people and AI tools work on DNA.
 ## Repository and build
 
 - **BUILD-1. Where things are:**
+  - `.claude/`: Claude Code's settings, and the skills for work that comes back, such as opening a pull request. OpenCode 2 uses the same skills.
   - `.github/`: CI, publishing to itch.io, and the templates for issues and pull requests.
   - `design/ux/`: the design system that the `Ui` and the in-game editor follow: its rules, tokens, components, icons and fonts.
   - `docs/`: what DNA is and how to use it, in the README's order.
@@ -218,6 +219,6 @@ How people and AI tools work on DNA.
   - A change to the Ui or to what's drawn has images: the problem from `main`, and the solution from the branch, replaying the same recording. `gh pr create --attach` uploads them.
   - Open questions go to the person, not in the description.
 
-- **WORK-4. Commits name only the person, with their noreply email, and are signed.** No AI attribution, such as `Co-Authored-By`. You're responsible for what you submit, as [How we use AI](01-how-we-use-ai.md) says.
+- **WORK-4. Commits name only people, with their noreply email, and are signed.** No AI attribution, such as a `Co-Authored-By` for Claude. You're responsible for what you submit, as [How we use AI](01-how-we-use-ai.md) says.
 
 - **WORK-5. [Issues](https://github.com/bottlenoselabs/dna/issues) are for bugs.** Ideas and questions go to [Discussions](https://github.com/bottlenoselabs/dna/discussions). Only the maintainer turns an idea into an issue. A vulnerability is [reported privately](../../SECURITY.md).

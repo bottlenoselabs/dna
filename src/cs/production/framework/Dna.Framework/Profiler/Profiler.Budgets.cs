@@ -36,16 +36,22 @@ public static partial class Profiler
         for (var i = FrameNode + 1; i < state.NodeCount; i++)
         {
             ref var node = ref state.Nodes[i];
-            var budgetTicks = node.BudgetShare * (double)state.FrameTimeBudgetTicks * node.RunFrameCount;
-            if (node.RunFrameCount == 0 || node.RunTicks <= budgetTicks)
+            if (node.RunFrameCount == 0)
             {
                 continue;
             }
 
-            count++;
+            var budgetTicks = node.BudgetShare * (double)state.FrameTimeBudgetTicks * node.RunFrameCount;
             var percent = node.RunTicks * PercentPerShare / ((double)state.FrameTimeBudgetTicks * node.RunFrameCount);
             var budgetPercent = node.BudgetShare * PercentPerShare;
-            Log.Write(LogLevel.Error, "The block '{0}' took {1:F1}% of the frame on average, more than its budget of {2:F1}%."u8, node.Name, percent, budgetPercent);
+            if (node.RunTicks <= budgetTicks)
+            {
+                Log.Info("The block '{0}' took {1:F2}% of the frame on average, within its budget of {2:F1}%."u8, node.Name, percent, budgetPercent);
+                continue;
+            }
+
+            count++;
+            Log.Write(LogLevel.Error, "The block '{0}' took {1:F2}% of the frame on average, more than its budget of {2:F1}%."u8, node.Name, percent, budgetPercent);
         }
 
         return count;

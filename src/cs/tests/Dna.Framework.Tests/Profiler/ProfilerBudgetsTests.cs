@@ -164,6 +164,7 @@ public sealed class ProfilerBudgetsTests : IDisposable
         Assert.Equal(0, blocks[2].BudgetSeconds);
         Assert.Equal(0, blocks[2].Share);
         Assert.Equal(0, Profiler.CountBlocksOverHardBudgets());
+        Assert.Empty(LogMessages.Messages);
     }
 
     [Fact]
@@ -233,9 +234,10 @@ public sealed class ProfilerBudgetsTests : IDisposable
         RunSlowSteps();
 
         Assert.Equal(1, Profiler.CountBlocksOverHardBudgets());
-        var error = Assert.Single(LogMessages.Messages);
-        Assert.Contains("'Air'", error, StringComparison.Ordinal);
-        Assert.Contains("25.0%", error, StringComparison.Ordinal);
+        var messages = LogMessages.Messages.ToArray();
+        Assert.Equal(2, messages.Length);
+        Assert.Contains("'Air' took 50.00% of the frame on average, more than its budget of 25.0%", messages[0], StringComparison.Ordinal);
+        Assert.Contains("'Sea' took 0.00% of the frame on average, within its budget of 25.0%", messages[1], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -250,7 +252,9 @@ public sealed class ProfilerBudgetsTests : IDisposable
 
         Assert.Equal(0, Profiler.CountBlocksOverHardBudgets());
         Assert.Equal(["Frame", "  Step", "    Air budget 25% over 3", "    Sea budget 25%"], ListBlocks());
-        Assert.Empty(LogMessages.Messages);
+        var messages = LogMessages.Messages.ToArray();
+        Assert.Equal(2, messages.Length);
+        Assert.Contains("'Air' took 5.00% of the frame on average, within its budget of 25.0%", messages[0], StringComparison.Ordinal);
     }
 
     [Fact]
