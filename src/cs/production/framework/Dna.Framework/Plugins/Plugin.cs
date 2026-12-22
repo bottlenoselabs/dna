@@ -19,6 +19,8 @@ public struct Plugin
         _state = state;
     }
 
+    public static bool AreSupported => !TargetPlatform.IsBrowser;
+
     public readonly bool IsAlive
     {
         get
@@ -38,6 +40,11 @@ public struct Plugin
     public static Result<Plugin> Load<TPlugin>()
         where TPlugin : IPlugin
     {
+        if (!AreSupported)
+        {
+            return new Error(ErrorCode.NotSupported, "A game in a browser has no plugins: ask Plugin.AreSupported before loading one."u8);
+        }
+
         if (!Memory.IsInitialized)
         {
             return new Error(ErrorCode.NotInitialized, "Initialize the memory before loading a plugin."u8);

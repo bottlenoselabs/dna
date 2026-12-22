@@ -11,21 +11,17 @@ internal struct ArenaOSGame : IGame
 
     public static int Run()
     {
-        var editorResult = Plugin.Load<EditorPlugin>();
-        if (editorResult.IsError)
+        var editor = default(Plugin);
+        if (Plugin.AreSupported && !TryLoadEditor(out editor))
         {
-            Log.Error("The in-game editor couldn't start: {0}"u8, editorResult.Error);
             return 1;
         }
 
-        var editor = editorResult.Value;
         var uiResult = Ui.Initialize(GpuFormat.Bgra8Srgb);
-        var debugDrawResult = DebugDraw.Initialize(GpuFormat.Bgra8Srgb);
         var rendererResult = Renderer.Create(GpuFormat.Bgra8Srgb);
-        if (uiResult.IsError || debugDrawResult.IsError || rendererResult.IsError)
+        if (uiResult.IsError || rendererResult.IsError)
         {
-            var error = uiResult.IsError ? uiResult.Error : debugDrawResult.IsError ? debugDrawResult.Error : rendererResult.Error;
-            Log.Error("The arena couldn't be drawn: {0}"u8, error);
+            Log.Error("The arena couldn't be drawn: {0}"u8, uiResult.IsError ? uiResult.Error : rendererResult.Error);
             editor.Destroy();
             return 1;
         }
@@ -117,11 +113,15 @@ internal struct ArenaOSGame : IGame
                     renderer.Draw(commands, world, camera);
                 }
 
-                Collision.AddOverlay(world, camera);
-                DebugDraw.Draw(
-                    commands,
-                    camera.GetWorldToClip(),
-                    gameArea.Size);
+                if (editor.IsAlive)
+                {
+                    Collision.AddOverlay(world, camera);
+                    DebugDraw.Draw(
+                        commands,
+                        camera.GetWorldToClip(),
+                        gameArea.Size);
+                }
+
                 commands.SetViewport(GpuViewport.Create(renderTarget));
                 Ui.Draw(commands);
                 commands.EndRenderPass();
@@ -136,6 +136,27 @@ internal struct ArenaOSGame : IGame
             ref renderer,
             ref editor);
         return 0;
+    }
+
+    private static bool TryLoadEditor(out Plugin editor)
+    {
+        editor = default;
+        var debugDrawResult = DebugDraw.Initialize(GpuFormat.Bgra8Srgb);
+        if (debugDrawResult.IsError)
+        {
+            Log.Error("The editor's lines couldn't be drawn: {0}"u8, debugDrawResult.Error);
+            return false;
+        }
+
+        var editorResult = Plugin.Load<EditorPlugin>();
+        if (editorResult.IsError)
+        {
+            Log.Error("The in-game editor couldn't start: {0}"u8, editorResult.Error);
+            return false;
+        }
+
+        editor = editorResult.Value;
+        return true;
     }
 
     private static void AddToStateHash(
