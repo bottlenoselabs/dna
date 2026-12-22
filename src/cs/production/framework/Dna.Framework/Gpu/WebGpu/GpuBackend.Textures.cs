@@ -16,9 +16,14 @@ internal static partial class GpuBackend
         bool isRenderTarget,
         ref GpuTextureState state)
     {
+        if (options.Format == GpuFormat.Depth32Float)
+        {
+            return CreateDepthTarget(options, ref state);
+        }
+
         if (isRenderTarget || options.IsWrittenByShaders)
         {
-            return new Error(ErrorCode.NotSupported, "With WebGPU, DNA can only copy to textures yet, not draw or compute to them."u8);
+            return new Error(ErrorCode.NotSupported, "With WebGPU, DNA can only copy to textures and draw depth to them yet, not draw or compute colors to them."u8);
         }
 
         if (_textureCount == MaximumTextureCount)
@@ -29,7 +34,7 @@ internal static partial class GpuBackend
         var texture = WebGpu.CreateTexture(options.Width, options.Height, options.Format);
         if (texture == 0)
         {
-            return Error.Create(ErrorCode.OutOfRange, "WebGPU can't have a texture of {0} by {1} pixels on this computer."u8, options.Width, options.Height);
+            return CreateTooLargeError(options);
         }
 
         _textureCount++;
@@ -40,6 +45,12 @@ internal static partial class GpuBackend
 
     public static void DestroyTexture(in GpuTextureState state)
     {
+        if (state.DepthTarget != 0)
+        {
+            WebGpu.DestroyDepthTarget(state.DepthTarget);
+            return;
+        }
+
         WebGpu.DestroyTexture((int)state.GpuId);
         _textureCount--;
     }
@@ -75,5 +86,17 @@ internal static partial class GpuBackend
         in GpuTextureState texture)
     {
         WebGpu.CopyToTexture(state.Commands, (uint)(heap.GpuAddress + (ulong)offset), (int)texture.GpuId);
+    }
+
+    private static Result CreateDepthTarget(in GpuTextureOptions options, ref GpuTextureState state)
+    {
+        state.DepthTarget = WebGpu.CreateDepthTarget(options.Width, options.Height);
+        state.MipmapCount = 1;
+        return state.DepthTarget == 0 ? CreateTooLargeError(options) : Result.Success;
+    }
+
+    private static Error CreateTooLargeError(in GpuTextureOptions options)
+    {
+        return Error.Create(ErrorCode.OutOfRange, "WebGPU can't have a texture of {0} by {1} pixels on this computer."u8, options.Width, options.Height);
     }
 }

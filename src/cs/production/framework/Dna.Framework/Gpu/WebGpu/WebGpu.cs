@@ -44,6 +44,14 @@ internal static partial class WebGpu
     public static safe partial void DestroyTexture(int texture);
 
     [WasmImportLinkage]
+    [LibraryImport(NativeLibraries.Page, EntryPoint = "createDepthTarget")]
+    public static safe partial int CreateDepthTarget(int width, int height);
+
+    [WasmImportLinkage]
+    [LibraryImport(NativeLibraries.Page, EntryPoint = "destroyDepthTarget")]
+    public static safe partial void DestroyDepthTarget(int depthTarget);
+
+    [WasmImportLinkage]
     [LibraryImport(NativeLibraries.Page, EntryPoint = "createSampler")]
     public static safe partial int CreateSampler(GpuFilter filter, GpuWrap wrap);
 
@@ -59,7 +67,11 @@ internal static partial class WebGpu
         byte* vertexEntryPoint,
         int vertexEntryPointLength,
         byte* fragmentEntryPoint,
-        int fragmentEntryPointLength);
+        int fragmentEntryPointLength,
+        GpuBlend blend,
+        int hasDepthTarget,
+        GpuCompare depthCompare,
+        int isDepthWritten);
 
     [WasmImportLinkage]
     [LibraryImport(NativeLibraries.Page, EntryPoint = "destroyRenderPipeline")]
@@ -91,7 +103,10 @@ internal static partial class WebGpu
         float red,
         float green,
         float blue,
-        float alpha);
+        float alpha,
+        int depthTarget,
+        float clearDepth,
+        int isDepthKept);
 
     [WasmImportLinkage]
     [LibraryImport(NativeLibraries.Page, EntryPoint = "setViewport")]

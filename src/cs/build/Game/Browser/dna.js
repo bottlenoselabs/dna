@@ -6,6 +6,13 @@ const copyRowAlignment = 256;
 const textureCount = 16;
 const samplerCount = 4;
 const textureFormats = [undefined, "bgra8unorm-srgb", "rgba8unorm", "rgba8unorm-srgb"];
+const depthFormat = "depth32float";
+const compares = ["always", "less", "less-equal", "equal", "greater", "greater-equal"];
+const alphaBlend = {
+  color: { srcFactor: "src-alpha", dstFactor: "one-minus-src-alpha" },
+  alpha: { srcFactor: "one", dstFactor: "one-minus-src-alpha" },
+};
+const blends = [undefined, alphaBlend];
 const filters = ["nearest", "linear"];
 const wraps = ["clamp-to-edge", "repeat", "mirror-repeat"];
 const inputTypes = { keyDown: 1, keyRepeat: 2, keyUp: 3, mouseDown: 4, mouseUp: 5, mouseMove: 6, mouseWheel: 7, releaseAll: 8 };
@@ -310,6 +317,7 @@ function createGpu(canvas) {
   const timelines = createTable();
   const textures = createTable();
   const samplers = createTable();
+  const depthTargets = createTable();
   let device;
   let context;
   let heaps;
@@ -422,6 +430,16 @@ function createGpu(canvas) {
       textures.remove(texture);
       bindGroup = undefined;
     },
+    createDepthTarget(width, height) {
+      if (Math.max(width, height) > device.limits.maxTextureDimension2D) {
+        return 0;
+      }
+      return depthTargets.add(device.createTexture({ size: [width, height], format: depthFormat, usage: GPUTextureUsage.RENDER_ATTACHMENT }));
+    },
+    destroyDepthTarget(depthTarget) {
+      depthTargets.get(depthTarget).destroy();
+      depthTargets.remove(depthTarget);
+    },
     createSampler(filter, wrap) {
       const options = { magFilter: filters[filter], minFilter: filters[filter], addressModeU: wraps[wrap], addressModeV: wraps[wrap] };
       bindGroup = undefined;
@@ -431,13 +449,16 @@ function createGpu(canvas) {
       samplers.remove(sampler);
       bindGroup = undefined;
     },
-    async createRenderPipeline(shader, shaderLength, vertex, vertexLength, fragment, fragmentLength) {
+    async createRenderPipeline(shader, shaderLength, vertex, vertexLength, fragment, fragmentLength, blend, hasDepthTarget, depthCompare, isDepthWritten) {
       const module = device.createShaderModule({ code: textAt(shader, shaderLength) });
       const options = {
         layout: pipelineLayout,
         vertex: { module, entryPoint: textAt(vertex, vertexLength) },
-        fragment: { module, entryPoint: textAt(fragment, fragmentLength), targets: [{ format: "bgra8unorm-srgb" }] },
+        fragment: { module, entryPoint: textAt(fragment, fragmentLength), targets: [{ format: "bgra8unorm-srgb", blend: blends[blend] }] },
       };
+      if (hasDepthTarget) {
+        options.depthStencil = { format: depthFormat, depthCompare: compares[depthCompare], depthWriteEnabled: isDepthWritten !== 0 };
+      }
       try {
         return pipelines.add(await device.createRenderPipelineAsync(options));
       } catch (error) {
@@ -464,7 +485,7 @@ function createGpu(canvas) {
         encoder.copyBufferToTexture({ buffer: heaps, offset, bytesPerRow }, { texture, origin: [0, y] }, [width, rowCount]);
       }
     },
-    beginRenderPass(commands, r, g, b, a) {
+    beginRenderPass(commands, r, g, b, a, depthTarget, clearDepth, isDepthKept) {
       const pool = commandPools.get(commands);
       const colorTarget = {
         view: context.getCurrentTexture().createView({ format: "bgra8unorm-srgb" }),
@@ -472,7 +493,16 @@ function createGpu(canvas) {
         loadOp: "clear",
         storeOp: "store",
       };
-      pool.pass = pool.encoder.beginRenderPass({ colorAttachments: [colorTarget] });
+      const renderPass = { colorAttachments: [colorTarget] };
+      if (depthTarget) {
+        renderPass.depthStencilAttachment = {
+          view: depthTargets.get(depthTarget).createView(),
+          depthClearValue: clearDepth,
+          depthLoadOp: "clear",
+          depthStoreOp: isDepthKept ? "store" : "discard",
+        };
+      }
+      pool.pass = pool.encoder.beginRenderPass(renderPass);
     },
     setViewport(commands, x, y, width, height) {
       commandPools.get(commands).pass.setViewport(x, y, width, height, 0, 1);
