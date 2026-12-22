@@ -29,7 +29,6 @@ public sealed class CookerTests : IDisposable
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
 
         Assert.True(File.Exists(cookedPath));
-        Assert.True(File.Exists(Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "None", "Dna", "Ui", "Ui.icons")));
     }
 
     [Fact]
@@ -64,7 +63,7 @@ public sealed class CookerTests : IDisposable
         File.Copy(DnaFont, Path.Combine(fontFolder, "Game.ttf"));
         var cookedFolder = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "None");
 
-        Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
+        Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions(Cooker.DnaAssetsFolder)));
 
         Assert.Equal(["Game.font"], Directory.EnumerateFiles(Path.Combine(cookedFolder, "Fonts")).Select(Path.GetFileName));
         Assert.Equal(["IBMPlexMono-Regular.font", "IBMPlexSans-Regular.font", "IBMPlexSans-SemiBold.font", "Ui.icons", "Ui.shader"], Directory.EnumerateFiles(Path.Combine(cookedFolder, "Dna", "Ui")).Select(Path.GetFileName).Order(StringComparer.Ordinal));
@@ -110,13 +109,14 @@ public sealed class CookerTests : IDisposable
         Assert.Equal(CommandLine.Failure, Cooker.Cook(CreateOptions()));
     }
 
-    private CookOptions CreateOptions()
+    private CookOptions CreateOptions(string? dnaAssetsFolder = null)
     {
         return new CookOptions
         {
             Folder = _folder.FullName,
             GpuApi = GpuApi.None,
-            SlangCompiler = "slangc"
+            SlangCompiler = "slangc",
+            DnaAssetsFolder = dnaAssetsFolder
         };
     }
 }

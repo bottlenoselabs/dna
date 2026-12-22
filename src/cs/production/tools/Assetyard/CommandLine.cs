@@ -73,7 +73,8 @@ internal static class CommandLine
         {
             Folder = Path.GetFullPath(folder ?? Directory.GetCurrentDirectory()),
             GpuApi = gpuApi,
-            SlangCompiler = slangCompiler
+            SlangCompiler = slangCompiler,
+            DnaAssetsFolder = Cooker.DnaAssetsFolder
         };
         return command == "watch" ? Watcher.Watch(options) : Cooker.Cook(options);
     }

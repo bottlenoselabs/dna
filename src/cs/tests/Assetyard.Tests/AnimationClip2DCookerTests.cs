@@ -186,7 +186,8 @@ public sealed class AnimationClip2DCookerTests : IDisposable
         {
             Folder = _folder.FullName,
             GpuApi = GpuApi.None,
-            SlangCompiler = "slangc"
+            SlangCompiler = "slangc",
+            DnaAssetsFolder = null
         };
     }
 }
