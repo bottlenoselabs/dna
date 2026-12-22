@@ -39,12 +39,29 @@ public sealed class EditorConsoleTests : IDisposable
         Assert.False(_clock.IsPaused);
     }
 
+    [Fact]
+    public void ASlashBeforeACommandIsOptional()
+    {
+        StartOrSkip();
+        Enter("/pause");
+        Assert.True(_clock.IsPaused);
+        Enter("resume");
+
+        Press(Key.UpArrow);
+        Press(Key.UpArrow);
+        Press(Key.Enter);
+
+        Assert.True(_clock.IsPaused);
+    }
+
     [Theory]
     [InlineData("paus")]
     [InlineData("pausee")]
     [InlineData("pause now")]
     [InlineData("nothing")]
     [InlineData(" ")]
+    [InlineData("/")]
+    [InlineData("//pause")]
     public void WhatIsntACommandChangesNothing(string typed)
     {
         StartOrSkip();
@@ -57,6 +74,8 @@ public sealed class EditorConsoleTests : IDisposable
     [Theory]
     [InlineData("pa", true)]
     [InlineData("PA", true)]
+    [InlineData("/pa", true)]
+    [InlineData("/", false)]
     [InlineData("p", false)]
     [InlineData("x", false)]
     public void TabCompletesTheOnlyCommandThatMatches(string typed, bool isPaused)

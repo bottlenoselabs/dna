@@ -82,10 +82,11 @@ public partial struct EditorPlugin
     private static void EnterCommand()
     {
         var entered = _command.AsUtf8().Trim((byte)' ');
-        if (!entered.IsEmpty)
+        var command = SkipSlash(entered);
+        if (!command.IsEmpty)
         {
             _enteredCommand.Clear();
-            _ = _enteredCommand.Append(entered);
+            _ = _enteredCommand.Append(command);
             _isCommandEntered = true;
             AddConsoleLine(ConsoleLineKind.Command, entered);
         }
@@ -96,7 +97,8 @@ public partial struct EditorPlugin
 
     private static void CompleteCommand()
     {
-        var typed = _command.AsUtf8();
+        var typed = SkipSlash(_command.AsUtf8());
+        var hasSlash = typed.Length < _command.AsUtf8().Length;
         var matchCount = 0;
         var firstMatch = 0;
         var sharedLength = 0;
@@ -125,6 +127,7 @@ public partial struct EditorPlugin
 
         ref readonly var completed = ref _commands[firstMatch];
         _command.Clear();
+        _ = _command.Append(hasSlash ? "/"u8 : default);
         _ = _command.Append(completed.Name.AsUtf8()[..sharedLength]);
         if (matchCount == 1 && !completed.Parameters.IsEmpty)
         {
@@ -161,12 +164,18 @@ public partial struct EditorPlugin
         }
     }
 
+    private static ReadOnlySpan<byte> SkipSlash(ReadOnlySpan<byte> command)
+    {
+        return command.StartsWith("/"u8) ? command[1..] : command;
+    }
+
     private static void ShowMatchingCommands()
     {
-        var typed = _command.AsUtf8();
+        var isTyping = !_command.AsUtf8().IsEmpty;
+        var typed = SkipSlash(_command.AsUtf8());
         var name = TakeUntil((byte)' ', ref typed);
         _label.Clear();
-        for (var i = 0; i < _commands.Count && !name.IsEmpty; i++)
+        for (var i = 0; i < _commands.Count && isTyping; i++)
         {
             ref readonly var command = ref _commands[i];
             if (!StartsWithIgnoringCase(command.Name.AsUtf8(), name))

@@ -121,7 +121,7 @@ The windows are tabs in [docks](10-ui.md#docks) around the game: Entities at the
 In Console:
 
 - **`help`** lists the commands: `pause`, `resume`, `step` and `profile`, as in [Playback](#the-menu-bar), `go`, which selects an entity by its number, such as `go #7`, and `clear`, which empties the Console.
-- **Enter** runs what's typed, and Tab completes a command's name. Under the field are the commands that match.
+- **Enter** runs what's typed, with or without a `/` before it, and Tab completes a command's name. Under the field are the commands that match.
 - **Up and Down** bring back the commands entered before.
 
 In Performance:
