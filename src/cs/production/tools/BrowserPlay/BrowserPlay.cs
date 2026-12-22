@@ -13,7 +13,8 @@ using System.Text.Json.Nodes;
 const int PlaySeconds = 3;
 const int MostSecondsUntilDrawn = 30;
 const int FewestColors = 3;
-const int HoldMilliseconds = 500;
+const int MostSecondsHeld = 10;
+const int MillisecondsBetweenImages = 500;
 const string HoldOption = "--hold";
 
 if (args.Length < 3)
@@ -93,12 +94,17 @@ bool Play()
     {
         var imageBefore = image;
         SendKey("rawKeyDown", heldKey);
-        Thread.Sleep(HoldMilliseconds);
+        var heldTime = Stopwatch.StartNew();
+        while (image == imageBefore && heldTime.Elapsed.TotalSeconds < MostSecondsHeld)
+        {
+            Thread.Sleep(MillisecondsBetweenImages);
+            image = TakeImage();
+        }
+
         SendKey("keyUp", heldKey);
-        image = TakeImage();
         if (image == imageBefore)
         {
-            problems.Add($"Holding {heldKey} didn't change the image.");
+            problems.Add($"Holding {heldKey} for {MostSecondsHeld} seconds didn't change the image.");
         }
     }
 
