@@ -61,7 +61,7 @@ if (editor.BeginWindow("Cheats"u8))
 }
 ```
 
-The Window menu lists each one by its title. It's closed at first, and opens as a tab at the right. `BeginWindow` returns `false` while it's closed, another tab is chosen, or the editor is hidden. Then there's no `EndWindow`.
+The Window menu lists each one by its title. It's closed at first, and opens as a tab at the right. `BeginWindow` returns `false` while it's closed or collapsed, another tab is chosen, or the editor is hidden. Then there's no `EndWindow`.
 
 ## Shapes in the world
 
@@ -104,7 +104,10 @@ Under the menu bar are the commands used most, which are in Playback too: Pause,
 
 ## Windows
 
-The windows are tabs in [docks](10-ui.md#docks) around the game: Entities at the left, Performance and Memory at the bottom, and the game's at the right. Only Entities is open at first. Dragging a dock's inner edge resizes it. A dock without an open window isn't there, and the game gets its place.
+The windows are tabs in [docks](10-ui.md#docks) around the game: Entities at the left, Performance and Memory at the bottom, and the game's at the right. Only Entities is open at first. A dock without an open window isn't there, and the game gets its place.
+
+- **To resize a dock,** drag its inner edge.
+- **To move a window,** drag its tab to another dock or to Float, or choose the place in its Move menu.
 
 | Window | What it shows |
 |---|---|

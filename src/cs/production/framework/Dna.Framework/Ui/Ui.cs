@@ -183,6 +183,7 @@ public static partial class Ui
         state.LastDockSizes = state.DockSizes;
         state.DockSizes = default;
         state.DockBodies = default;
+        state.MovedWindowId = 0;
         BeginWindows();
         StartQuadRun(-1);
     }

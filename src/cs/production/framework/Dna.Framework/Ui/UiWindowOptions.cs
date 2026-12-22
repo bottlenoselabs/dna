@@ -9,6 +9,4 @@ public readonly struct UiWindowOptions
     public Vector2 Position { get; init; }
 
     public Vector2 Size { get; init; }
-
-    public UiDock Dock { get; init; }
 }

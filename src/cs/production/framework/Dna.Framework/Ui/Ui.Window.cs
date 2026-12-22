@@ -26,10 +26,13 @@ public static partial class Ui
     public static bool BeginWindow(ReadOnlySpan<byte> title, in UiWindowOptions options)
     {
         var isOpen = true;
+        var dock = UiDock.None;
         return BeginWindow(
             title,
             ref isOpen,
+            ref dock,
             options,
+            false,
             false);
     }
 
@@ -38,18 +41,38 @@ public static partial class Ui
         ref bool isOpen,
         in UiWindowOptions options)
     {
+        var dock = UiDock.None;
         return isOpen && BeginWindow(
             title,
             ref isOpen,
+            ref dock,
             options,
+            true,
+            false);
+    }
+
+    public static bool BeginWindow(
+        ReadOnlySpan<byte> title,
+        ref bool isOpen,
+        ref UiDock dock,
+        in UiWindowOptions options)
+    {
+        return isOpen && BeginWindow(
+            title,
+            ref isOpen,
+            ref dock,
+            options,
+            true,
             true);
     }
 
     private static bool BeginWindow(
         ReadOnlySpan<byte> title,
         ref bool isOpen,
+        ref UiDock dock,
         in UiWindowOptions options,
-        bool isClosable)
+        bool isClosable,
+        bool hasDockMenu)
     {
         ref var state = ref State;
         if (state.WindowIndex >= 0)
@@ -58,13 +81,18 @@ public static partial class Ui
             return false;
         }
 
-        if (options.Dock != UiDock.None && GetDockBody(ref state, options.Dock).Size == Vector2.Zero)
+        var id = GetId(title);
+        if (state.MovedWindowId == id)
         {
-            Checks.Fail("Ui.BeginWindow has a Dock that Ui.BeginDock wasn't called for in this frame."u8);
             return false;
         }
 
-        var id = GetId(title);
+        if (dock != UiDock.None && GetDockBody(ref state, dock).Size == Vector2.Zero)
+        {
+            Checks.Fail("Ui.BeginWindow has a dock that Ui.BeginDock wasn't called for in this frame."u8);
+            return false;
+        }
+
         var index = FindOrAddWindow(id, options);
         if (index < 0)
         {
@@ -74,9 +102,17 @@ public static partial class Ui
         state.WindowIndex = index;
         StartQuadRun(index);
         ref var window = ref state.Windows[index];
-        window.IsDocked = options.Dock != UiDock.None;
-        window.IsHidden = window.LastFrame == 0 && options.Size == Vector2.Zero && !window.IsDocked;
+        var wasDocked = window.IsDocked;
+        window.IsDocked = dock != UiDock.None;
+        var isUnmeasured = window.LastFrame == 0 || wasDocked;
+        window.IsHidden = isUnmeasured && options.Size == Vector2.Zero && !window.IsDocked;
         window.IsClosable = isClosable;
+        window.HasDockMenu = hasDockMenu;
+        if (!window.IsDocked)
+        {
+            StartFloating(ref window, wasDocked);
+        }
+
         var isShownAgain = window.LastFrame != state.FrameCount - 1;
         window.LastFrame = state.FrameCount;
         if (isShownAgain || (state.IsPressed && state.WindowUnderMouseId == id))
@@ -88,12 +124,13 @@ public static partial class Ui
         PushHash(id);
         if (window.IsDocked)
         {
-            BeginDockedWindow(ref window, options.Dock);
+            BeginDockedWindow(ref window, dock);
         }
         else if (!BeginFloatingWindow(
             ref window,
             GetLabel(title),
             ref isOpen,
+            ref dock,
             options))
         {
             state.Ids.RemoveAt(state.Ids.Count - 1);
@@ -132,6 +169,7 @@ public static partial class Ui
         ref UiWindow window,
         ReadOnlySpan<byte> label,
         ref bool isOpen,
+        ref UiDock dock,
         in UiWindowOptions options)
     {
         window.Size = GetWindowSize(ref window, options, label);
@@ -142,12 +180,30 @@ public static partial class Ui
             GetCloseButton(window),
             out isCloseHovered,
             out _);
+        var isMenuHovered = false;
+        var menuId = GetId("#move"u8);
+        var menuButton = GetWindowMenuButton(window);
+        var isMenuClicked = window.HasDockMenu && Press(
+            menuId,
+            menuButton,
+            out isMenuHovered,
+            out _);
         HandleTitle(ref window, out var isButtonHovered, out var isFocused);
         DrawTitle(
             window,
             label,
             isButtonHovered,
             isFocused);
+        if (window.HasDockMenu)
+        {
+            ShowDockMenu(
+                menuId,
+                menuButton,
+                ref dock,
+                isMenuClicked,
+                isMenuHovered);
+        }
+
         if (window.IsClosable)
         {
             isClosed |= ShowCloseButton(
@@ -159,6 +215,25 @@ public static partial class Ui
         }
 
         return !window.IsCollapsed;
+    }
+
+    private static void StartFloating(ref UiWindow window, bool wasDocked)
+    {
+        ref var state = ref State;
+        if (wasDocked)
+        {
+            window.ContentSize = Vector2.Zero;
+            window.Scroll = 0;
+            window.Position = window.WantedPosition;
+        }
+
+        if (state.DroppedWindowId == window.Id)
+        {
+            window.WantedPosition = state.DropPosition;
+            window.HighestTop = state.DropPosition.Y;
+            window.Position = state.DropPosition;
+            state.DroppedWindowId = 0;
+        }
     }
 
     public static void EndWindow()
@@ -217,6 +292,7 @@ public static partial class Ui
         ref var state = ref State;
         state.DockSizes = default;
         state.TabToChooseId = 0;
+        state.DroppedWindowId = 0;
         state.Windows = ArrayFixed.Create<UiWindow>(Memory.Allocator, MaximumWindowCount + FixedWindowCount);
         state.Ids = ArrayFixed.Create<uint>(Memory.Allocator, MaximumIdDepth);
         state.WindowIndex = -1;
@@ -596,7 +672,8 @@ public static partial class Ui
 
     private static float GetTitleRight(in UiWindow window)
     {
-        return window.IsClosable ? UiSizes.Space1 + WindowButtonSize + WindowButtonInset : UiSizes.Space1;
+        var menuWidth = window.HasDockMenu ? WindowButtonSize : 0;
+        return window.IsClosable ? UiSizes.Space1 + menuWidth + WindowButtonSize + WindowButtonInset : UiSizes.Space1;
     }
 
     private static UiRectangle GetWindowButton(in UiWindow window)
@@ -614,6 +691,15 @@ public static partial class Ui
         {
             Position = window.Position + new Vector2(window.Size.X - WindowButtonInset - WindowButtonSize, WindowButtonInset),
             Size = new Vector2(WindowButtonSize)
+        };
+    }
+
+    private static UiRectangle GetWindowMenuButton(in UiWindow window)
+    {
+        var closeButton = GetCloseButton(window);
+        return closeButton with
+        {
+            Position = closeButton.Position - new Vector2(WindowButtonSize, 0)
         };
     }
 

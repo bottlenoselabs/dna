@@ -89,11 +89,12 @@ public static partial class Ui
             Size = new Vector2(Math.Max(panel.Size.X, 1), Math.Max(panel.Size.Y - TabHeight, 1))
         };
         var neededWidth = window.ContentSize.X;
+        var tabsWidth = Math.Max(panel.Size.X - TabHeight, 1);
         state.Tabs = new UiTabs
         {
             Bar = panel with { Size = new Vector2(panel.Size.X, TabHeight) },
             Left = panel.Position.X,
-            WidthShare = neededWidth > panel.Size.X ? panel.Size.X / neededWidth : 1
+            WidthShare = neededWidth > tabsWidth ? tabsWidth / neededWidth : 1
         };
         PushClip(state.Tabs.Bar);
     }
@@ -101,6 +102,7 @@ public static partial class Ui
     public static bool Tab(
         ReadOnlySpan<byte> label,
         ref bool isOpen,
+        ref UiDock dock,
         bool isActive)
     {
         ref var state = ref State;
@@ -138,7 +140,7 @@ public static partial class Ui
             id,
             tab,
             out var isHovered,
-            out _);
+            out var isHeld);
         var isChosenByKeys = tabs.IsNextChosen || state.TabToChooseId == id;
         if (isChosenByKeys)
         {
@@ -175,6 +177,39 @@ public static partial class Ui
             AddFocusOutline(tab, UiSizes.RadiusMedium, RowFocusOffset);
         }
 
+        var previousDock = dock;
+        PushHash(id);
+        if (isShownActive)
+        {
+            var menuId = GetId("#move"u8);
+            var menuButton = GetDockMenuButton(tabs.Bar);
+            var isMenuClicked = Press(
+                menuId,
+                menuButton,
+                out var isMenuHovered,
+                out _);
+            ShowDockMenu(
+                menuId,
+                menuButton,
+                ref dock,
+                isMenuClicked,
+                isMenuHovered);
+        }
+
+        state.Ids.RemoveAt(state.Ids.Count - 1);
+        if (isHeld)
+        {
+            DragTab(
+                ref state,
+                label,
+                ref dock);
+        }
+
+        if (dock != previousDock)
+        {
+            state.MovedWindowId = GetWindowId(label);
+        }
+
         isOpen = !isClosed;
         return !isClosed && (isChosen || isChosenByKeys);
     }
@@ -193,6 +228,15 @@ public static partial class Ui
         _ = Focus(GetId(SplitterName), out _);
         state.Ids.RemoveAt(state.Ids.Count - 1);
         EndWindowQuads();
+    }
+
+    private static UiRectangle GetDockMenuButton(in UiRectangle bar)
+    {
+        return new UiRectangle
+        {
+            Position = bar.Position + new Vector2(bar.Size.X - TabButtonRight - WindowButtonSize, TabButtonTop),
+            Size = new Vector2(WindowButtonSize)
+        };
     }
 
     private static void ChooseNeighborWithKeys(

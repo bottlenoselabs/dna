@@ -58,17 +58,30 @@ public partial struct EditorPlugin
             }
 
             ref var window = ref _windows[i];
+            var previousDock = window.Dock;
             if (Ui.Tab(
                 window.Title.AsUtf8(),
                 ref window.IsOpen,
+                ref window.Dock,
                 i == shown.ActiveWindow))
             {
                 shown.ActiveWindow = i;
             }
+
+            ActivateMovedWindow(i, previousDock);
         }
 
         Ui.EndDock();
         shown.ShownWindow = shown.ActiveWindow;
+    }
+
+    private static void ActivateMovedWindow(int index, UiDock previousDock)
+    {
+        var dock = _windows[index].Dock;
+        if (dock != previousDock)
+        {
+            _docks[(int)dock].ActiveWindow = index;
+        }
     }
 
     private static bool IsInDock(int index, UiDock dock)
