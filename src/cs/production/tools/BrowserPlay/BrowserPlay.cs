@@ -84,7 +84,7 @@ bool Play()
     Thread.Sleep(PlaySeconds * 1000);
 
     var image = TakeImage();
-    for (var second = PlaySeconds; second < MostSecondsUntilDrawn && CountColors(image) < FewestColors; second++)
+    for (var second = PlaySeconds; second < MostSecondsUntilDrawn && !IsDrawn(image); second++)
     {
         Thread.Sleep(1000);
         image = TakeImage();
@@ -125,12 +125,18 @@ bool Play()
         problems.Add($"The page says: {message}");
     }
 
-    if (colorCount < FewestColors)
+    if (!IsDrawn(image))
     {
         problems.Add("The game drew nothing.");
     }
 
     return true;
+}
+
+bool IsDrawn(string image)
+{
+    var isLoading = (bool)Evaluate("document.getElementById('loading') !== null")!;
+    return !isLoading && CountColors(image) >= FewestColors;
 }
 
 int CountColors(string image)
