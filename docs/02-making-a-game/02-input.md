@@ -135,6 +135,7 @@ While it replays:
 
 - **The game gets the recording's events** in their frames, and nothing else: the player's input and pushed events are ignored.
 - **After the recording's last frame,** `BeginFrame` returns `false`, and the game ends as usual.
+- **`Game.IsRecordingOrReplaying` is `true`,** as it is while recording, so a game can leave out what differs between computers, such as saved settings.
 - **A replay that can't be read** stops the game before it starts, and the [log](07-logging.md) says which line is wrong.
 
 A replay plays the same as the recording only if the game does the same with the same input and times. Random numbers, for one, have to come from the same seed. A game can also record while it replays, to compare the two files.

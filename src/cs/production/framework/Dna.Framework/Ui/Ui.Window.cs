@@ -66,6 +66,21 @@ public static partial class Ui
             true);
     }
 
+    public static Vector2 GetWindowPosition(ReadOnlySpan<byte> title)
+    {
+        ref var state = ref State;
+        var id = GetWindowId(title);
+        for (var i = FixedWindowCount; i < state.Windows.Count; i++)
+        {
+            if (state.Windows[i].Id == id)
+            {
+                return state.Windows[i].WantedPosition;
+            }
+        }
+
+        return Vector2.Zero;
+    }
+
     private static bool BeginWindow(
         ReadOnlySpan<byte> title,
         ref bool isOpen,

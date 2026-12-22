@@ -31,8 +31,11 @@ public static class Game
     private static InputRecording _recording;
     private static InputReplay _replay;
     private static GamePictures _pictures;
+    private static GamePluginState* _pluginState;
 
     public static bool IsRunning { get; private set; }
+
+    public static bool IsRecordingOrReplaying => PluginState.IsRecordingOrReplaying;
 
     public static bool IsRunningWhileHidden
     {
@@ -43,6 +46,22 @@ public static class Game
             if (IsRunning && _hasWindow)
             {
                 Display.SetRunningWhileHidden(value);
+            }
+        }
+    }
+
+    private static ref GamePluginState PluginState
+    {
+        get
+        {
+            unsafe
+            {
+                if (_pluginState == null)
+                {
+                    _pluginState = Memory.GetPluginState<GamePluginState>("Game"u8, out _);
+                }
+
+                return ref *_pluginState;
             }
         }
     }
@@ -351,6 +370,7 @@ public static class Game
             }
         }
 
+        PluginState.IsRecordingOrReplaying = _recording.IsAlive || _replay.IsAlive;
         result = CreateFrameObjects();
         if (result.IsError)
         {
@@ -515,6 +535,7 @@ public static class Game
         _pictures.Destroy();
         _replay.Destroy();
         StopRecording();
+        PluginState.IsRecordingOrReplaying = false;
         StopSignals.Shutdown();
         Modules.Shutdown();
         _commandPools = default;

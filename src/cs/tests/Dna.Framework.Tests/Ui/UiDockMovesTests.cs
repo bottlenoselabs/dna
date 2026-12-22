@@ -97,6 +97,19 @@ public sealed class UiDockMovesTests : IDisposable
     }
 
     [Fact]
+    public void AWindowsPositionIsWhereItWasDropped()
+    {
+        InitializeOrSkip();
+        ShowTwice();
+        Assert.Equal(Vector2.Zero, Ui.GetWindowPosition("Missing"u8));
+
+        Drag(SecondTab, new Vector2(FloatX, FloatY));
+        Release(new Vector2(FloatX, FloatY));
+
+        Assert.Equal(new Vector2(FloatX - TitleLeft, FloatY - ButtonInset), Ui.GetWindowPosition("Second"u8));
+    }
+
+    [Fact]
     public void AWindowThatWasDockedFloatsWhereItsDroppedAndFitsItsContent()
     {
         InitializeOrSkip();

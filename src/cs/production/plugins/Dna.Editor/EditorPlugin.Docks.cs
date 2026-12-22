@@ -17,15 +17,25 @@ public partial struct EditorPlugin
         _docks = ArrayFixed.Create<EditorDock>(Memory.Allocator, DockCount);
         for (var i = 0; i < _docks.Capacity; i++)
         {
-            _ = _docks.Add(new EditorDock { ShownWindow = -1 });
+            var dock = new EditorDock
+            {
+                ActiveWindow = -1,
+                ShownWindow = -1,
+                Size = GetFirstDockSize((UiDock)i)
+            };
+            _ = _docks.Add(dock);
         }
+    }
 
-        if (_docks.IsAlive)
+    private static float GetFirstDockSize(UiDock dock)
+    {
+        return dock switch
         {
-            _docks[(int)UiDock.Left].Size = LeftDockWidth;
-            _docks[(int)UiDock.Right].Size = RightDockWidth;
-            _docks[(int)UiDock.Bottom].Size = BottomDockHeight;
-        }
+            UiDock.Left => LeftDockWidth,
+            UiDock.Right => RightDockWidth,
+            UiDock.Bottom => BottomDockHeight,
+            _ => 0
+        };
     }
 
     private static void ShowDocks()
@@ -39,12 +49,8 @@ public partial struct EditorPlugin
     {
         ref var shown = ref _docks[(int)dock];
         shown.ShownWindow = -1;
-        if (!IsInDock(shown.ActiveWindow, dock))
-        {
-            shown.ActiveWindow = FindWindowInDock(dock);
-        }
-
-        if (shown.ActiveWindow < 0)
+        var shownWindow = IsInDock(shown.ActiveWindow, dock) ? shown.ActiveWindow : FindWindowInDock(dock);
+        if (shownWindow < 0)
         {
             return;
         }
@@ -63,16 +69,17 @@ public partial struct EditorPlugin
                 window.Title.AsUtf8(),
                 ref window.IsOpen,
                 ref window.Dock,
-                i == shown.ActiveWindow))
+                i == shownWindow))
             {
                 shown.ActiveWindow = i;
+                shownWindow = i;
             }
 
             ActivateMovedWindow(i, previousDock);
         }
 
         Ui.EndDock();
-        shown.ShownWindow = shown.ActiveWindow;
+        shown.ShownWindow = shownWindow;
     }
 
     private static void ActivateMovedWindow(int index, UiDock previousDock)
