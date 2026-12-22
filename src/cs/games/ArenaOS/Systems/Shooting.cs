@@ -13,15 +13,18 @@ internal readonly struct Shooting : ISystem
     private readonly EntityQuery _characters;
     private readonly GpuTexture _bulletPicture;
     private readonly GpuTexture _flashPicture;
+    private readonly GpuTexture _smokePicture;
 
     public Shooting(
         World world,
         GpuTexture bulletPicture,
-        GpuTexture flashPicture)
+        GpuTexture flashPicture,
+        GpuTexture smokePicture)
     {
         _characters = world.Query<Controls, Character, Transform>().Without<Hidden>();
         _bulletPicture = bulletPicture;
         _flashPicture = flashPicture;
+        _smokePicture = smokePicture;
     }
 
     public void Run(World world)
@@ -51,6 +54,7 @@ internal readonly struct Shooting : ISystem
                 }
 
                 character.StepsUntilNextShot = StepsBetweenShots;
+                var muzzle = position + (character.AimDirection * MuzzleDistance);
                 var bullet = new Bullet
                 {
                     Shooter = entities[row],
@@ -59,11 +63,16 @@ internal readonly struct Shooting : ISystem
                 BulletFunctions.Create(
                     world,
                     _bulletPicture,
-                    position + (character.AimDirection * MuzzleDistance),
+                    muzzle,
                     character.AimDirection,
                     BulletFunctions.UnitsPerSecond,
                     bullet);
                 EffectFunctions.CreateFlash(world, _flashPicture, character.GunArm);
+                EffectFunctions.EmitSmoke(
+                    world,
+                    _smokePicture,
+                    muzzle,
+                    character.AimDirection);
             }
         }
     }

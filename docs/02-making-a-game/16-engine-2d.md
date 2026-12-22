@@ -186,6 +186,35 @@ if (spark.Get<SpriteAnimation>().HasEnded)
 - **`HasEnded`** says when its last frame has had its time. The game then destroys the entity, or sets `Seconds` to 0 to play it again.
 - **`Animation.AddSystems`** adds `SpriteAnimating`, which steps them in the phase `PostUpdate`.
 
+## Particles
+
+A `ParticleBurst` says how to throw out many small sprites that move by themselves and then end, for things such as smoke and debris:
+
+```csharp
+Particles.AddSystems(world, stepSeconds);
+
+var burst = new ParticleBurst
+{
+    Sprite = Sprite.Create(chip),
+    Count = 6,
+    Position = position,
+    Direction = Vector2.UnitY,
+    SpreadRadians = MathF.PI / 2,
+    SlowestUnitsPerSecond = 80,
+    FastestUnitsPerSecond = 260,
+    UnitsPerSecondSquared = new Vector2(0, -900),
+    ShortestSeconds = 0.3f,
+    LongestSeconds = 0.6f
+};
+Particles.Emit(world, burst);
+```
+
+- **Each particle's direction, speed and time are random,** within what the burst says. They're the same in a replay.
+- **`UnitsPerSecondSquared`** is how its velocity changes, such as gravity.
+- **`MostRadiansPerSecond`** is the fastest that a particle turns, either way.
+- **`FrameCount`** gives it a [sprite animation](#sprite-animation) that lasts as long as it does. That needs `Animation.AddSystems`.
+- **A particle is an entity,** so it counts toward the [entities' memory](12-entities.md) and the sprites that a renderer draws.
+
 ## The camera
 
 A `Camera` says which part of the world is drawn. `Position` is the point of the world in the middle of the picture, and `Size` is how many units the picture shows across and up:
@@ -355,6 +384,7 @@ Each part has a [budget](15-profiler.md#budgets) in the code: a share of a frame
 | `CollisionDetectionNarrowphase` | 3% | 0.5 | 10,000 points are tested against a level's boxes and slopes and 64 entities' boxes, in a step |
 | `AnimationPosing` | 1.8% | 0.3 | 64 characters of 8 parts are posed, in a step |
 | `SpriteAnimating` | 0.6% | 0.1 | 1,000 sprites show their frame, in a step |
+| `ParticleMoving` | 3% | 0.5 | 10,000 particles move, in a step |
 
 `examples/Orbits` is the world that the sprites' budgets are measured with: a sun, 100 planets as its children, and 99 moons under each planet.
 

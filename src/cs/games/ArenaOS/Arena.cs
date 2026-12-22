@@ -40,18 +40,19 @@ internal static class Arena
         world.AddSystem(new NpcBehavior(world), SystemPhase.OnUpdate);
         world.AddSystem(new MoveCharacters(world), SystemPhase.OnUpdate);
         world.AddSystem(new Bullets(world), SystemPhase.OnUpdate);
-        world.AddSystem(new Shooting(world, pictures.Bullet, pictures.Flash), SystemPhase.OnUpdate);
+        world.AddSystem(new Shooting(world, pictures.Bullet, pictures.Flash, pictures.Smoke), SystemPhase.OnUpdate);
         world.AddSystem(new Storming(world, pictures.Bullet), SystemPhase.OnUpdate);
         world.AddSystem(new Crowding(world, pictures.Target), SystemPhase.OnUpdate);
         world.AddSystem(new NpcSpawn(world), SystemPhase.OnUpdate);
         world.AddSystem(new AnimateCharacters(world), SystemPhase.OnUpdate);
         world.AddSystem(new Effects(world), SystemPhase.OnUpdate);
         Collision.AddSystems(world);
-        world.AddSystem(new BulletHits(pictures.Spark), SystemPhase.PostUpdate);
+        world.AddSystem(new BulletHits(pictures.Spark, pictures.Chip), SystemPhase.PostUpdate);
         Animation.AddSystems(
             world,
             clips,
             stepSeconds);
+        Particles.AddSystems(world, stepSeconds);
         Transforms.AddSystems(world);
         world.AddSystem(default(CameraFollowing), SystemPhase.OnStore);
         AddTargets(world, pictures.Target);

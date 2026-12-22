@@ -18,7 +18,11 @@ internal struct Pictures
     private const int EffectPixelCount = EffectWidth * EffectFunctions.CellSize;
     private const long FlashOffset = TileSetOffset + (TileSetPixelCount * BytesPerPixel);
     private const long SparkOffset = FlashOffset + (EffectPixelCount * BytesPerPixel);
-    private const long HeapSize = SparkOffset + (EffectPixelCount * BytesPerPixel);
+    private const long SmokeOffset = SparkOffset + (EffectPixelCount * BytesPerPixel);
+    private const long ChipOffset = SmokeOffset + (EffectPixelCount * BytesPerPixel);
+    private const int ChipSize = 3;
+    private const int ChipPixelCount = ChipSize * ChipSize;
+    private const long HeapSize = ChipOffset + (ChipPixelCount * BytesPerPixel);
     private const int CornerSize = 3;
     private const int OutlineSize = 2;
     private const int VisorLeft = 9;
@@ -38,6 +42,8 @@ internal struct Pictures
     private static readonly uint BulletColor = GetPixel(0xFF, 0xE9, 0xA0);
     private static readonly uint FlashColor = GetPixel(0xFF, 0xB8, 0x4D);
     private static readonly uint FlashCoreColor = GetPixel(0xFF, 0xF7, 0xDC);
+    private static readonly uint SmokeColor = GetPixel(0x6B, 0x74, 0x84);
+    private static readonly uint ChipColor = GetPixel(0x8A, 0x97, 0xAC);
     private static readonly uint WallColor = GetPixel(0x3A, 0x44, 0x54);
     private static readonly uint WallLitColor = GetPixel(0x4C, 0x58, 0x6B);
     private static readonly uint WallShadedColor = GetPixel(0x2B, 0x33, 0x40);
@@ -61,6 +67,10 @@ internal struct Pictures
 
     public GpuTexture Spark { get; private set; }
 
+    public GpuTexture Smoke { get; private set; }
+
+    public GpuTexture Chip { get; private set; }
+
     public static Pictures Create()
     {
         var pixels = GpuDevice.CreateHeap(HeapSize).Value;
@@ -78,6 +88,8 @@ internal struct Pictures
         WriteTileSet(pixels.GetSpan<uint>(TileSetOffset, TileSetPixelCount));
         WriteFlash(pixels.GetSpan<uint>(FlashOffset, EffectPixelCount));
         WriteSpark(pixels.GetSpan<uint>(SparkOffset, EffectPixelCount));
+        WriteSmoke(pixels.GetSpan<uint>(SmokeOffset, EffectPixelCount));
+        pixels.GetSpan<uint>(ChipOffset, ChipPixelCount).Fill(ChipColor);
         return new Pictures
         {
             _pixels = pixels,
@@ -86,7 +98,9 @@ internal struct Pictures
             Bullet = CreateTexture(BulletFunctions.Width, BulletFunctions.Height),
             TileSet = CreateTexture(TileSetWidth, Tiles.Size),
             Flash = CreateTexture(EffectWidth, EffectFunctions.CellSize),
-            Spark = CreateTexture(EffectWidth, EffectFunctions.CellSize)
+            Spark = CreateTexture(EffectWidth, EffectFunctions.CellSize),
+            Smoke = CreateTexture(EffectWidth, EffectFunctions.CellSize),
+            Chip = CreateTexture(ChipSize, ChipSize)
         };
     }
 
@@ -103,6 +117,8 @@ internal struct Pictures
         commands.CopyToTexture(_pixels, TileSetOffset, TileSet);
         commands.CopyToTexture(_pixels, FlashOffset, Flash);
         commands.CopyToTexture(_pixels, SparkOffset, Spark);
+        commands.CopyToTexture(_pixels, SmokeOffset, Smoke);
+        commands.CopyToTexture(_pixels, ChipOffset, Chip);
         _isCopied = true;
     }
 
@@ -114,6 +130,8 @@ internal struct Pictures
         TileSet.Destroy();
         Flash.Destroy();
         Spark.Destroy();
+        Smoke.Destroy();
+        Chip.Destroy();
         _pixels.Destroy();
     }
 
@@ -279,6 +297,23 @@ internal struct Pictures
             var isInFrame = radius >= innerAndOuterRadius.X && radius < innerAndOuterRadius.Y;
             var color = frame < 2 ? FlashCoreColor : FlashColor;
             pixels[i] = isOnARay && isInFrame ? color : Nothing;
+        }
+    }
+
+    private static void WriteSmoke(Span<uint> pixels)
+    {
+        for (var i = 0; i < pixels.Length; i++)
+        {
+            var frame = i % EffectWidth / EffectFunctions.CellSize;
+            var radius = frame switch
+            {
+                0 => 3,
+                1 => 5,
+                2 => 4,
+                _ => 2
+            };
+            var fromMiddle = GetPixelInFrame(i) - new Vector2(EffectFunctions.CellSize / 2);
+            pixels[i] = fromMiddle.LengthSquared() < radius * radius ? SmokeColor : Nothing;
         }
     }
 

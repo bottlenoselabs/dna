@@ -11,10 +11,12 @@ internal readonly struct BulletHits : ISystem
     private const int StepsUntilBack = 120;
 
     private readonly GpuTexture _sparkPicture;
+    private readonly GpuTexture _chipPicture;
 
-    public BulletHits(GpuTexture sparkPicture)
+    public BulletHits(GpuTexture sparkPicture, GpuTexture chipPicture)
     {
         _sparkPicture = sparkPicture;
+        _chipPicture = chipPicture;
     }
 
     public void Run(World world)
@@ -40,6 +42,15 @@ internal readonly struct BulletHits : ISystem
                 else
                 {
                     EffectFunctions.CreateSpark(world, _sparkPicture, hit.Position);
+                }
+
+                if (bulletEntity.Get<Bullet>().Damage > 0)
+                {
+                    EffectFunctions.EmitChips(
+                        world,
+                        _chipPicture,
+                        hit.Position,
+                        -Vector2.Normalize(bulletVelocity));
                 }
 
                 bulletEntity.Destroy();
