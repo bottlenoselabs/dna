@@ -12,11 +12,16 @@ internal readonly struct Shooting : ISystem
 
     private readonly EntityQuery _characters;
     private readonly GpuTexture _bulletPicture;
+    private readonly GpuTexture _flashPicture;
 
-    public Shooting(World world, GpuTexture bulletPicture)
+    public Shooting(
+        World world,
+        GpuTexture bulletPicture,
+        GpuTexture flashPicture)
     {
         _characters = world.Query<Controls, Character, Transform>().Without<Hidden>();
         _bulletPicture = bulletPicture;
+        _flashPicture = flashPicture;
     }
 
     public void Run(World world)
@@ -58,6 +63,7 @@ internal readonly struct Shooting : ISystem
                     character.AimDirection,
                     BulletFunctions.UnitsPerSecond,
                     bullet);
+                EffectFunctions.CreateFlash(world, _flashPicture, character.GunArm);
             }
         }
     }

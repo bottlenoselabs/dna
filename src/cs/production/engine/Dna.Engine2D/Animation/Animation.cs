@@ -14,6 +14,7 @@ public static partial class Animation
         world.Set(clips);
         world.Set(default(AnimationEditing));
         world.AddSystem(new AnimationPosing(world, stepSeconds), SystemPhase.PostUpdate);
+        world.AddSystem(new SpriteAnimating(world, stepSeconds), SystemPhase.PostUpdate);
     }
 
     public static void PoseAt(

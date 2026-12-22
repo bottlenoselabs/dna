@@ -10,12 +10,20 @@ internal readonly struct BulletHits : ISystem
     private const float PushUnitsPerSecond = 260;
     private const int StepsUntilBack = 120;
 
+    private readonly GpuTexture _sparkPicture;
+
+    public BulletHits(GpuTexture sparkPicture)
+    {
+        _sparkPicture = sparkPicture;
+    }
+
     public void Run(World world)
     {
+        var endedBullet = default(Entity);
         foreach (ref readonly var hit in world.Get<CollisionHits>().AsSpan())
         {
             var bulletEntity = hit.Point;
-            if (!bulletEntity.IsAlive)
+            if (!bulletEntity.IsAlive || bulletEntity == endedBullet)
             {
                 continue;
             }
@@ -24,7 +32,9 @@ internal readonly struct BulletHits : ISystem
             var bulletVelocity = bulletEntity.Get<Velocity>().UnitsPerSecond;
             if (isBlock || TryHit(hit.Entity, bulletEntity.Get<Bullet>(), bulletVelocity))
             {
+                EffectFunctions.CreateSpark(world, _sparkPicture, hit.Position);
                 bulletEntity.Destroy();
+                endedBullet = bulletEntity;
             }
         }
     }
