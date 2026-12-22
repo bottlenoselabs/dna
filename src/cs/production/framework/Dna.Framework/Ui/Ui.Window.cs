@@ -563,7 +563,7 @@ public static partial class Ui
             Position = track.Position + new Vector2(ScrollbarThumbInset, window.Scroll / hiddenHeight * thumbTravel),
             Size = new Vector2(ScrollbarThumbWidth, thumbHeight)
         };
-        AddRoundRectangle(thumb, ScrollbarThumbWidth / 2, UiColors.BorderStrong);
+        AddRoundRectangle(thumb, ScrollbarThumbWidth / 2, Colors.BorderStrong);
         return true;
     }
 
@@ -642,32 +642,32 @@ public static partial class Ui
         AddBorderedRectangle(
             frame,
             Sizes.RadiusLarge,
-            window.IsCollapsed ? UiColors.BackgroundRaised : UiColors.BackgroundPanel,
-            UiColors.BorderStrong);
+            window.IsCollapsed ? Colors.BackgroundRaised : Colors.BackgroundPanel,
+            Colors.BorderStrong);
         if (!window.IsCollapsed)
         {
             var titleOptions = new UiRectangleOptions { Corners = UiCorners.CreateRoundTop(WindowInnerRadius) };
-            AddRectangle(title, UiColors.BackgroundRaised, titleOptions);
+            AddRectangle(title, Colors.BackgroundRaised, titleOptions);
         }
 
         if (isButtonHovered)
         {
-            AddRoundRectangle(button, Sizes.RadiusSmall, UiColors.Divider);
+            AddRoundRectangle(button, Sizes.RadiusSmall, Colors.Divider);
         }
 
         AddCenteredIcon(
             button,
             window.IsCollapsed ? UiIcon.ChevronRight : UiIcon.ChevronDown,
             Sizes.Chevron,
-            isButtonHovered ? UiColors.Text : UiColors.TextMuted);
+            isButtonHovered ? Colors.Text : Colors.TextMuted);
         var text = title with { Size = title.Size - new Vector2(window.IsClosable ? GetTitleRight(window) : 0, 0) };
         PushClip(text);
-        AddText(window.Position + new Vector2(WindowTitleLeft, HeaderTextTop), label, UiColors.Text);
+        AddText(window.Position + new Vector2(WindowTitleLeft, HeaderTextTop), label, Colors.Text);
         PopClip();
         if (isFocused)
         {
             var corners = window.IsCollapsed ? UiCorners.CreateRound(WindowInnerRadius) : UiCorners.CreateRoundTop(WindowInnerRadius);
-            AddFocusOutline(title, corners, UiColors.Accent);
+            AddFocusOutline(title, corners, Colors.Accent);
         }
     }
 
@@ -681,14 +681,14 @@ public static partial class Ui
         var isKeyPressed = isFocusStop && Focus(id, out isFocused);
         if (isHovered)
         {
-            AddRoundRectangle(button, Sizes.RadiusSmall, UiColors.Divider);
+            AddRoundRectangle(button, Sizes.RadiusSmall, Colors.Divider);
         }
 
         AddCenteredIcon(
             button,
             UiIcon.Close,
             Sizes.Chevron,
-            isHovered ? UiColors.Text : UiColors.TextMuted);
+            isHovered ? Colors.Text : Colors.TextMuted);
         ShowTooltip(
             id,
             button,

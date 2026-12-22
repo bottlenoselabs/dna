@@ -93,8 +93,8 @@ public static partial class Ui
         AddBorderedRectangle(
             frame,
             Sizes.RadiusLarge,
-            UiColors.BackgroundRaised,
-            UiColors.BorderStrong);
+            Colors.BackgroundRaised,
+            Colors.BorderStrong);
         popup.Position = frame.Position + new Vector2(Sizes.BorderWidth);
         popup.Size = frame.Size - new Vector2(Sizes.BorderWidth * 2);
         var content = new UiRectangle

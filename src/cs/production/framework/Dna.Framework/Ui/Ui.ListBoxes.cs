@@ -48,8 +48,8 @@ public static partial class Ui
         AddBorderedRectangle(
             box,
             Sizes.RadiusMedium,
-            UiColors.BackgroundViewport,
-            UiColors.BorderStrong);
+            Colors.BackgroundViewport,
+            Colors.BorderStrong);
         if (isFocused)
         {
             AddFocusOutline(box, Sizes.RadiusMedium, ControlFocusOffset);
@@ -213,7 +213,7 @@ public static partial class Ui
         }
 
         var labelTop = MathF.Floor((lineHeight - UiTextStyles.LabelHeight) / 2);
-        AddText(labelLine.Position + new Vector2(0, labelTop), label, UiColors.Text);
+        AddText(labelLine.Position + new Vector2(0, labelTop), label, Colors.Text);
         if (!TryPlaceItem(new Vector2(SmallestListBoxWidth, height), out var item))
         {
             box = default;
@@ -293,14 +293,14 @@ public static partial class Ui
     {
         if (isSelected)
         {
-            AddRoundRectangle(row, Sizes.RadiusSmall, UiColors.ToggleOn);
+            AddRoundRectangle(row, Sizes.RadiusSmall, Colors.ToggleOn);
         }
         else if (isHovered)
         {
-            AddRoundRectangle(row, Sizes.RadiusSmall, UiColors.BackgroundRaised);
+            AddRoundRectangle(row, Sizes.RadiusSmall, Colors.BackgroundRaised);
         }
 
-        var textColor = isSelected ? UiColors.OnToggle : options.IsDisabled ? UiColors.TextMuted : UiColors.Text;
+        var textColor = isSelected ? Colors.OnToggle : options.IsDisabled ? Colors.TextMuted : Colors.Text;
         AddText(row.Position + new Vector2(ListBoxRowPaddingX, RowTextTop), text, textColor);
         if (options.Trailing.IsEmpty)
         {
@@ -313,7 +313,7 @@ public static partial class Ui
             row.Position + new Vector2(row.Size.X - ListBoxRowPaddingX - trailingSize.X, trailingTop),
             options.Trailing,
             UiTextStyle.Value,
-            isSelected ? UiColors.OnToggle : UiColors.TextMuted);
+            isSelected ? Colors.OnToggle : Colors.TextMuted);
     }
 
     private static void DrawListBoxScrollbar(in UiListBox list, float contentHeight)
@@ -330,6 +330,6 @@ public static partial class Ui
                 list.Rows.Position.Y + (scroll / hiddenHeight * thumbTravel)),
             Size = new Vector2(ScrollbarThumbWidth, thumbHeight)
         };
-        AddRoundRectangle(thumb, ScrollbarThumbWidth / 2, UiColors.BorderStrong);
+        AddRoundRectangle(thumb, ScrollbarThumbWidth / 2, Colors.BorderStrong);
     }
 }

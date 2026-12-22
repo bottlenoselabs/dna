@@ -79,14 +79,14 @@ public static partial class Ui
         AddBorderedRectangle(
             box,
             Sizes.RadiusSmall,
-            UiColors.BackgroundViewport,
-            UiColors.Divider);
+            Colors.BackgroundViewport,
+            Colors.Divider);
         var labelLine = new UiRectangle
         {
             Position = ruler.Position,
             Size = new Vector2(Sizes.BorderWidth, box.Size.Y)
         };
-        AddRectangle(labelLine, UiColors.Divider);
+        AddRectangle(labelLine, Colors.Divider);
         var readout = new UiRectangle
         {
             Position = box.Position,
@@ -131,14 +131,14 @@ public static partial class Ui
             Position = new Vector2(box.Position.X, top),
             Size = new Vector2(box.Size.X, Sizes.BorderWidth)
         };
-        AddRectangle(line, UiColors.Divider);
+        AddRectangle(line, Colors.Divider);
         var labelCell = new UiRectangle
         {
             Position = line.Position,
             Size = new Vector2(timeline.Lane.Position.X - box.Position.X, Sizes.RowHeight)
         };
         PushClip(labelCell);
-        AddText(labelCell.Position + new Vector2(TimelinePaddingX, RowTextTop), GetLabel(label), UiColors.Text);
+        AddText(labelCell.Position + new Vector2(TimelinePaddingX, RowTextTop), GetLabel(label), Colors.Text);
         PopClip();
     }
 
@@ -171,7 +171,7 @@ public static partial class Ui
             Position = new Vector2(left, lane.Position.Y + ((Sizes.RowHeight - TimelineKeySize) / 2)),
             Size = new Vector2(TimelineKeySize)
         };
-        var color = isSelected ? UiColors.Accent : isHovered ? UiColors.Text : UiColors.TextMuted;
+        var color = isSelected ? Colors.Accent : isHovered ? Colors.Text : Colors.TextMuted;
         AddIcon(icon, UiIcon.Keyframe, color);
         if (isSelected)
         {
@@ -270,7 +270,7 @@ public static partial class Ui
             cell.Position + new Vector2(TimelinePaddingX, top),
             state.Text.AsUtf8(),
             UiTextStyle.Value,
-            UiColors.Text);
+            Colors.Text);
         PopClip();
     }
 
@@ -297,7 +297,7 @@ public static partial class Ui
                 Position = new Vector2(x, ruler.Position.Y + Sizes.RowHeight - TimelineTickHeight),
                 Size = new Vector2(Sizes.BorderWidth, TimelineTickHeight)
             };
-            AddRectangle(tick, UiColors.BorderStrong);
+            AddRectangle(tick, Colors.BorderStrong);
             state.Text.Clear();
             _ = state.Text.Append(frame);
             var text = state.Text.AsUtf8();
@@ -308,7 +308,7 @@ public static partial class Ui
                     new Vector2(textLeft, textTop),
                     text,
                     UiTextStyle.Value,
-                    UiColors.TextMuted);
+                    Colors.TextMuted);
             }
         }
     }
@@ -354,7 +354,7 @@ public static partial class Ui
             Position = new Vector2(middle - (PlayheadCapWidth / 2), box.Position.Y),
             Size = new Vector2(PlayheadCapWidth, PlayheadCapHeight)
         };
-        AddRectangle(line, UiColors.Accent);
-        AddRectangle(cap, UiColors.Accent);
+        AddRectangle(line, Colors.Accent);
+        AddRectangle(cap, Colors.Accent);
     }
 }

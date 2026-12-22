@@ -144,7 +144,7 @@ public static partial class Ui
     private static void DrawAxisLetter(in UiRectangle grip, int axis)
     {
         var letter = "XYZ"u8.Slice(axis, 1);
-        var color = axis == 0 ? UiColors.AxisX : axis == 1 ? UiColors.AxisY : UiColors.AxisZ;
+        var color = axis == 0 ? Colors.AxisX : axis == 1 ? Colors.AxisY : Colors.AxisZ;
         var position = new Vector2(grip.Position.X + ((grip.Size.X - MeasureText(letter).X) / 2), grip.Position.Y + RowTextTop);
         AddText(position, letter, color);
     }

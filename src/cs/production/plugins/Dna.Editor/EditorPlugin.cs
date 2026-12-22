@@ -50,6 +50,7 @@ public partial struct EditorPlugin : IPlugin
         _label = StringFixed.Create(Memory.Allocator, LabelCapacity);
         _entitySearch = StringFixed.Create(Memory.Allocator, SearchCapacity);
         _logSearch = StringFixed.Create(Memory.Allocator, SearchCapacity);
+        _uiChanges = StringFixed.Create(Memory.Allocator, UiChangesCapacity);
         _allocators = Memory.Allocator.Allocate<MemoryAllocatorStatistics>(MaximumAllocatorCount);
         _worlds = Memory.Allocator.Allocate<World>(MaximumWorldCount);
         _firstEntities = Memory.Allocator.Allocate<int>(MaximumWorldCount);
@@ -60,7 +61,7 @@ public partial struct EditorPlugin : IPlugin
         CreateDocks();
         var hasWindows = CreateWindows();
         var hasConsole = CreateConsole();
-        if (!_text.IsAlive || !_label.IsAlive || !_entitySearch.IsAlive || !_logSearch.IsAlive || _allocators.IsEmpty || _worlds.IsEmpty || _firstEntities.IsEmpty || _frameMilliseconds.IsEmpty || !_memoryMegabytes.IsAlive || !_docks.IsAlive || !_layout.IsAlive || !_savedLayout.IsAlive || !hasWindows || !hasConsole)
+        if (!_text.IsAlive || !_label.IsAlive || !_entitySearch.IsAlive || !_logSearch.IsAlive || !_uiChanges.IsAlive || _allocators.IsEmpty || _worlds.IsEmpty || _firstEntities.IsEmpty || _frameMilliseconds.IsEmpty || !_memoryMegabytes.IsAlive || !_docks.IsAlive || !_layout.IsAlive || !_savedLayout.IsAlive || !hasWindows || !hasConsole)
         {
             Shutdown();
             return new Error(ErrorCode.OutOfMemory, "There's no memory left for the in-game editor."u8);
@@ -95,6 +96,8 @@ public partial struct EditorPlugin : IPlugin
         _entitySearch = default;
         _logSearch.Destroy();
         _logSearch = default;
+        _uiChanges.Destroy();
+        _uiChanges = default;
         Memory.Allocator.Free(_allocators);
         _allocators = default;
         Memory.Allocator.Free(_worlds);

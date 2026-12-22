@@ -73,7 +73,7 @@ public static partial class Ui
             badge.Position + new Vector2(textLeft, textTop),
             text,
             UiTextStyle.PanelTitle,
-            status == UiBadgeStatus.Neutral ? UiColors.BackgroundViewport : UiColors.OnStatus);
+            status == UiBadgeStatus.Neutral ? Colors.BackgroundViewport : Colors.OnStatus);
     }
 
     private static bool TryTakeBadge()
@@ -116,10 +116,10 @@ public static partial class Ui
     {
         return status switch
         {
-            UiBadgeStatus.Error => UiColors.Error,
-            UiBadgeStatus.Warning => UiColors.Warning,
-            UiBadgeStatus.Success => UiColors.Success,
-            _ => UiColors.Text
+            UiBadgeStatus.Error => Colors.Error,
+            UiBadgeStatus.Warning => Colors.Warning,
+            UiBadgeStatus.Success => Colors.Success,
+            _ => Colors.Text
         };
     }
 }

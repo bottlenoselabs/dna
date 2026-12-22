@@ -141,7 +141,7 @@ public static partial class Ui
 
         if (state.SuggestionCount == 0 && TryPlaceItem(new Vector2(state.PopupLayout.ContentWidth, Sizes.RowHeight), out var item))
         {
-            AddText(item.Position + new Vector2(OptionPaddingX, RowTextTop), "No matches"u8, UiColors.TextMuted);
+            AddText(item.Position + new Vector2(OptionPaddingX, RowTextTop), "No matches"u8, Colors.TextMuted);
         }
 
         EndPopup();
@@ -212,10 +212,10 @@ public static partial class Ui
     {
         if (isLit)
         {
-            AddRoundRectangle(item, Sizes.RadiusMedium, UiColors.Accent);
+            AddRoundRectangle(item, Sizes.RadiusMedium, Colors.Accent);
         }
 
-        AddText(item.Position + new Vector2(OptionPaddingX, RowTextTop), text, isLit ? UiColors.OnAccent : UiColors.Text);
+        AddText(item.Position + new Vector2(OptionPaddingX, RowTextTop), text, isLit ? Colors.OnAccent : Colors.Text);
         if (!detail.IsEmpty)
         {
             var detailLeft = item.Size.X - OptionPaddingX - MeasureText(detail, UiTextStyle.Value).X;
@@ -223,7 +223,7 @@ public static partial class Ui
                 item.Position + new Vector2(detailLeft, RowTextTop),
                 detail,
                 UiTextStyle.Value,
-                isLit ? UiColors.OnAccent : UiColors.TextMuted);
+                isLit ? Colors.OnAccent : Colors.TextMuted);
         }
     }
 }

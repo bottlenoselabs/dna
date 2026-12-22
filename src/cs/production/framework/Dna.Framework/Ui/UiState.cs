@@ -11,7 +11,9 @@ internal struct UiState
     public ArrayFixed<UiQuad> Quads;
     public ArrayFixed<UiQuadRun> QuadRuns;
     public UiSettings Settings;
-    public UiSettings Sizes;
+    public UiSettings FrameSettings;
+    public uint PickedColorId;
+    public Vector3 PickedColor;
     public Vector2 ScreenSize;
     public float Scale;
     public long FrameCount;

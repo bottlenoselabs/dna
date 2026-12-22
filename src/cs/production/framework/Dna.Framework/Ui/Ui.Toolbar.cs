@@ -36,8 +36,8 @@ public static partial class Ui
             Position = bar.Position + new Vector2(0, ToolbarHeight - Sizes.BorderWidth),
             Size = new Vector2(Size.X, Sizes.BorderWidth)
         };
-        AddRectangle(GetWindowRectangle(bar), UiColors.BackgroundRaised);
-        AddRectangle(line, UiColors.Divider);
+        AddRectangle(GetWindowRectangle(bar), Colors.BackgroundRaised);
+        AddRectangle(line, Colors.Divider);
         var left = Math.Max(MathF.Floor((Size.X - bar.ContentSize.X) / 2), Sizes.Space1);
         BeginLayout(
             bar.Position + new Vector2(left, MathF.Floor(ToolbarItemTop)),
@@ -73,7 +73,7 @@ public static partial class Ui
     {
         if (TryPlaceItem(new Vector2(Sizes.BorderWidth, ToolbarSeparatorHeight), out var item))
         {
-            AddRectangle(item, UiColors.Divider);
+            AddRectangle(item, Colors.Divider);
         }
     }
 

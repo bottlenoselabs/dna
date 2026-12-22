@@ -18,9 +18,13 @@ public sealed class UiSettingsTests : IDisposable
     };
 
     private float _number;
+    private Vector3 _vector;
     private bool _isOn;
+    private bool _isDialogOpen = true;
 
-    public static TheoryData<string> Names => [.. typeof(UiSettings).GetFields(BindingFlags.Public | BindingFlags.Instance).Select(setting => setting.Name)];
+    public static TheoryData<string> Sizes => GetNames(typeof(UiSettings), typeof(float));
+
+    public static TheoryData<string> Colors => GetNames(typeof(UiColorSettings), typeof(Vector4));
 
     public void Dispose()
     {
@@ -30,15 +34,15 @@ public sealed class UiSettingsTests : IDisposable
     }
 
     [Theory]
-    [MemberData(nameof(Names))]
-    public void ASettingChangesWhatsDrawnFromTheNextFrame(string name)
+    [MemberData(nameof(Sizes))]
+    public void ASizeChangesWhatsDrawnFromTheNextFrame(string name)
     {
         InitializeOrSkip();
         FocusTheFirstWidget();
         var before = GetQuads();
 
         Begin();
-        Change(name);
+        ChangeSize(name);
         Show();
         var inTheSameFrame = GetQuads();
         Begin();
@@ -49,20 +53,74 @@ public sealed class UiSettingsTests : IDisposable
     }
 
     [Theory]
-    [MemberData(nameof(Names))]
-    public void ByDefaultASettingIsTheDesigns(string name)
+    [MemberData(nameof(Colors))]
+    public void AColorChangesWhatsDrawnFromTheNextFrame(string name)
+    {
+        InitializeOrSkip();
+        for (var frame = 0; frame < 3; frame++)
+        {
+            Begin();
+            ShowEveryColor();
+        }
+
+        var before = GetQuads();
+
+        Begin();
+        ChangeColor(name);
+        ShowEveryColor();
+        var inTheSameFrame = GetQuads();
+        Begin();
+        ShowEveryColor();
+
+        Assert.Equal(before, inTheSameFrame);
+        Assert.NotEqual(before, GetQuads());
+    }
+
+    [Theory]
+    [MemberData(nameof(Sizes))]
+    public void ByDefaultASizeIsTheDesigns(string name)
     {
         var size = typeof(UiSizes).GetField(name)!.GetRawConstantValue();
 
         Assert.Equal(size, typeof(UiSettings).GetField(name)!.GetValue(UiSettings.CreateDefault()));
     }
 
-    private static void Change(string name)
+    [Theory]
+    [MemberData(nameof(Colors))]
+    public void ByDefaultAColorIsTheDesigns(string name)
     {
-        var field = typeof(UiSettings).GetField(name)!;
+        var color = typeof(UiColors).GetField(name)!.GetValue(null);
+
+        Assert.Equal(color, typeof(UiColorSettings).GetField(name)!.GetValue(UiSettings.CreateDefault().Colors));
+    }
+
+    [Fact]
+    public void EveryColorOfTheDesignIsASetting()
+    {
+        var colors = typeof(UiColors).GetFields(BindingFlags.Public | BindingFlags.Static).Select(color => color.Name);
+
+        Assert.Equal(colors.Order(), Colors.Select(color => color.Data).Order());
+    }
+
+    private static TheoryData<string> GetNames(Type settings, Type type)
+    {
+        return [.. settings.GetFields(BindingFlags.Public | BindingFlags.Instance).Where(setting => setting.FieldType == type).Select(setting => setting.Name)];
+    }
+
+    private static void ChangeSize(string name)
+    {
+        var size = typeof(UiSettings).GetField(name)!;
         object settings = Ui.Settings;
-        field.SetValue(settings, (float)field.GetValue(settings)! + 2);
+        size.SetValue(settings, (float)size.GetValue(settings)! + 2);
         Ui.Settings = (UiSettings)settings;
+    }
+
+    private static void ChangeColor(string name)
+    {
+        var color = typeof(UiColorSettings).GetField(name)!;
+        object colors = Ui.Settings.Colors;
+        color.SetValue(colors, (Vector4)color.GetValue(colors)! * 0.5f);
+        Ui.Settings.Colors = (UiColorSettings)colors;
     }
 
     private static void Begin()
@@ -108,6 +166,24 @@ public sealed class UiSettingsTests : IDisposable
 
         _ = Ui.Button("Add"u8, UiIcon.Add);
         Ui.EndWindow();
+    }
+
+    private void ShowEveryColor()
+    {
+        Assert.True(Ui.BeginWindow("Test"u8, default));
+        _ = Ui.VectorField("Vector"u8, ref _vector);
+        Ui.Separator();
+        _ = Ui.TreeRow("Row"u8, new UiTreeRowOptions { IsSelected = true });
+        _ = Ui.Button("Good"u8);
+        Ui.Badge(1, UiBadgeStatus.Success);
+        _ = Ui.Button("Slow"u8);
+        Ui.Badge(1, UiBadgeStatus.Warning);
+        _ = Ui.Button("Bad"u8);
+        Ui.Badge(1, UiBadgeStatus.Error);
+        Ui.EndWindow();
+        Assert.True(Ui.BeginDialog("Sure?"u8, ref _isDialogOpen));
+        _ = Ui.DialogButton("Yes"u8, new UiButtonOptions { Kind = UiButtonKind.Primary });
+        Ui.EndDialog();
     }
 
     private static void InitializeOrSkip()

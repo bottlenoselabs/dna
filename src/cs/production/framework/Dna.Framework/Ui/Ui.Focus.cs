@@ -361,7 +361,7 @@ public static partial class Ui
             rectangle,
             radius,
             offset,
-            UiColors.Accent);
+            Colors.Accent);
     }
 
     private static void AddFocusOutline(

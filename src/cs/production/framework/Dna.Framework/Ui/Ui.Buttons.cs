@@ -159,7 +159,7 @@ public static partial class Ui
         var content = GetButtonContent(kind, isOn);
         if (options.IsDisabled)
         {
-            content = isOn ? UiColors.BorderStrong : UiColors.TextMuted;
+            content = isOn ? Colors.BorderStrong : Colors.TextMuted;
         }
 
         AddBorderedRectangle(
@@ -195,7 +195,7 @@ public static partial class Ui
                 item,
                 Sizes.RadiusMedium,
                 ControlFocusOffset,
-                kind == UiButtonKind.Primary ? UiColors.Text : UiColors.Accent);
+                kind == UiButtonKind.Primary ? Colors.Text : Colors.Accent);
         }
 
         return isClicked || isKeyPressed;
@@ -219,15 +219,15 @@ public static partial class Ui
     {
         if (isOn)
         {
-            return isLit ? UiColors.Text : UiColors.ToggleOn;
+            return isLit ? Colors.Text : Colors.ToggleOn;
         }
 
         return kind switch
         {
-            UiButtonKind.Primary => isLit ? Vector4.Min(UiColors.Accent * PrimaryButtonLitBrightness, Vector4.One) : UiColors.Accent,
-            UiButtonKind.Ghost => isLit ? UiColors.BackgroundRaised : default,
-            UiButtonKind.Danger => isLit ? UiColors.BackgroundPanel : UiColors.BackgroundRaised,
-            _ => isLit ? UiColors.Divider : UiColors.BackgroundRaised
+            UiButtonKind.Primary => isLit ? Vector4.Min(Colors.Accent * PrimaryButtonLitBrightness, Vector4.One) : Colors.Accent,
+            UiButtonKind.Ghost => isLit ? Colors.BackgroundRaised : default,
+            UiButtonKind.Danger => isLit ? Colors.BackgroundPanel : Colors.BackgroundRaised,
+            _ => isLit ? Colors.Divider : Colors.BackgroundRaised
         };
     }
 
@@ -238,24 +238,24 @@ public static partial class Ui
     {
         if (isOn)
         {
-            return UiColors.ToggleOn;
+            return Colors.ToggleOn;
         }
 
-        return kind is UiButtonKind.Primary or UiButtonKind.Ghost ? fill : UiColors.BorderStrong;
+        return kind is UiButtonKind.Primary or UiButtonKind.Ghost ? fill : Colors.BorderStrong;
     }
 
     private static Vector4 GetButtonContent(UiButtonKind kind, bool isOn)
     {
         if (isOn)
         {
-            return UiColors.OnToggle;
+            return Colors.OnToggle;
         }
 
         return kind switch
         {
-            UiButtonKind.Primary => UiColors.OnAccent,
-            UiButtonKind.Danger => UiColors.Error,
-            _ => UiColors.Text
+            UiButtonKind.Primary => Colors.OnAccent,
+            UiButtonKind.Danger => Colors.Error,
+            _ => Colors.Text
         };
     }
 }

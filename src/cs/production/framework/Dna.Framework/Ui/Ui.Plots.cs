@@ -96,8 +96,8 @@ public static partial class Ui
         AddBorderedRectangle(
             frame,
             Sizes.RadiusSmall,
-            UiColors.BackgroundViewport,
-            UiColors.Divider);
+            Colors.BackgroundViewport,
+            Colors.Divider);
         var plot = new UiRectangle
         {
             Position = frame.Position + new Vector2(Sizes.BorderWidth),
@@ -119,7 +119,7 @@ public static partial class Ui
         AddPlotCornerText(
             plot,
             GetLabel(label),
-            UiColors.TextMuted,
+            Colors.TextMuted,
             isAtTheRight: false);
         if (!float.IsNaN(hoveredValue))
         {
@@ -128,7 +128,7 @@ public static partial class Ui
             AddPlotCornerText(
                 plot,
                 state.Text.AsUtf8(),
-                UiColors.Text,
+                Colors.Text,
                 isAtTheRight: true);
         }
         else
@@ -136,7 +136,7 @@ public static partial class Ui
             AddPlotCornerText(
                 plot,
                 options.Overlay,
-                UiColors.Text,
+                Colors.Text,
                 isAtTheRight: true);
         }
     }
@@ -185,7 +185,7 @@ public static partial class Ui
                 Position = plot.Position + new Vector2(column, top),
                 Size = new Vector2(1, bottom - top + 1)
             };
-            AddRectangle(line, column == hoveredColumn ? UiColors.Text : UiColors.Accent);
+            AddRectangle(line, column == hoveredColumn ? Colors.Text : Colors.Accent);
             previousRow = row;
         }
 
@@ -236,7 +236,7 @@ public static partial class Ui
                 Position = plot.Position + new Vector2(dashStart, row),
                 Size = new Vector2(Math.Min(ThresholdDashLength, plot.Size.X - dashStart), 1)
             };
-            AddRectangle(dash, UiColors.Warning);
+            AddRectangle(dash, Colors.Warning);
             dashStart += ThresholdDashLength + ThresholdGapLength;
         }
 
@@ -248,12 +248,12 @@ public static partial class Ui
             Position = plot.Position + new Vector2((plot.Size.X - size.X) / 2, top),
             Size = size
         };
-        AddRectangle(box, UiColors.BackgroundViewport);
+        AddRectangle(box, Colors.BackgroundViewport);
         AddText(
             box.Position + new Vector2(Sizes.Space1, 0),
             options.ThresholdLabel,
             UiTextStyle.Value,
-            UiColors.Warning);
+            Colors.Warning);
     }
 
     private static void AddPlotCornerText(
@@ -274,7 +274,7 @@ public static partial class Ui
             Position = plot.Position + new Vector2(left, 0),
             Size = size
         };
-        AddRectangle(box, UiColors.BackgroundViewport);
+        AddRectangle(box, Colors.BackgroundViewport);
         AddText(
             box.Position + new Vector2(Sizes.Space1, 0),
             text,

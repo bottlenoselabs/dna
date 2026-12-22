@@ -52,7 +52,9 @@ public static partial class Ui
         }
     }
 
-    private static ref readonly UiSettings Sizes => ref State.Sizes;
+    private static ref readonly UiSettings Sizes => ref State.FrameSettings;
+
+    private static ref readonly UiColorSettings Colors => ref State.FrameSettings.Colors;
 
     public static Result Initialize(GpuFormat colorFormat)
     {
@@ -175,7 +177,7 @@ public static partial class Ui
         TimeSpan elapsedTime)
     {
         ref var state = ref State;
-        state.Sizes = state.Settings;
+        state.FrameSettings = state.Settings;
         state.ScreenSize = new Vector2(width, height);
         state.Scale = Math.Max(1, scale);
         state.Time += elapsedTime;
@@ -516,7 +518,7 @@ public static partial class Ui
             unsafe
             {
                 state->Settings = UiSettings.CreateDefault();
-                state->Sizes = state->Settings;
+                state->FrameSettings = state->Settings;
                 state->Scale = 1;
                 state->WindowIndex = -1;
             }

@@ -42,8 +42,8 @@ public static partial class Ui
             Position = new Vector2(0, MenuBarHeight - Sizes.BorderWidth),
             Size = new Vector2(Size.X, Sizes.BorderWidth)
         };
-        AddRectangle(GetWindowRectangle(bar), UiColors.BackgroundPanel);
-        AddRectangle(line, UiColors.Divider);
+        AddRectangle(GetWindowRectangle(bar), Colors.BackgroundPanel);
+        AddRectangle(line, Colors.Divider);
         BeginLayout(
             new Vector2(Sizes.Space1, MenuTitleTop),
             Size.X - (Sizes.Space1 * 2),
@@ -381,10 +381,10 @@ public static partial class Ui
     {
         if (isLit)
         {
-            AddRoundRectangle(title, Sizes.RadiusMedium, UiColors.BackgroundRaised);
+            AddRoundRectangle(title, Sizes.RadiusMedium, Colors.BackgroundRaised);
         }
 
-        AddText(title.Position + new Vector2(MenuTitlePaddingX, RowTextTop), text, UiColors.Text);
+        AddText(title.Position + new Vector2(MenuTitlePaddingX, RowTextTop), text, Colors.Text);
     }
 
     private static void DrawMenuItem(
@@ -394,11 +394,11 @@ public static partial class Ui
         in UiMenuItemOptions options,
         bool isLit)
     {
-        var color = isLit ? UiColors.OnAccent : options.IsDisabled ? UiColors.TextMuted : UiColors.Text;
-        var shortcutColor = isLit ? UiColors.OnAccent : options.IsDisabled ? UiColors.BorderStrong : UiColors.TextMuted;
+        var color = isLit ? Colors.OnAccent : options.IsDisabled ? Colors.TextMuted : Colors.Text;
+        var shortcutColor = isLit ? Colors.OnAccent : options.IsDisabled ? Colors.BorderStrong : Colors.TextMuted;
         if (isLit)
         {
-            AddRoundRectangle(item, Sizes.RadiusMedium, UiColors.Accent);
+            AddRoundRectangle(item, Sizes.RadiusMedium, Colors.Accent);
         }
 
         if (options.IsChecked)

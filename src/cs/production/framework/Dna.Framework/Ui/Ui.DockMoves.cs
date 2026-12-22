@@ -134,9 +134,9 @@ public static partial class Ui
         AddBorderedRectangle(
             chip,
             Sizes.RadiusMedium,
-            UiColors.BackgroundRaised,
-            UiColors.BorderStrong);
-        AddText(chip.Position + new Vector2(TooltipTextLeft, TooltipTextTop), text, UiColors.Text);
+            Colors.BackgroundRaised,
+            Colors.BorderStrong);
+        AddText(chip.Position + new Vector2(TooltipTextLeft, TooltipTextTop), text, Colors.Text);
         state.Clips.RemoveAt(state.Clips.Count - 1);
         StartQuadRun(state.WindowIndex);
     }
@@ -146,10 +146,10 @@ public static partial class Ui
         ReadOnlySpan<byte> name,
         bool isLit)
     {
-        AddRoundRectangle(target, Sizes.RadiusMedium, UiColors.Scrim);
+        AddRoundRectangle(target, Sizes.RadiusMedium, Colors.Scrim);
         if (isLit)
         {
-            AddDashedOutline(target, UiColors.Accent);
+            AddDashedOutline(target, Colors.Accent);
         }
 
         var textSize = new Vector2(MeasureText(name).X, UiTextStyles.LabelHeight);
@@ -158,7 +158,7 @@ public static partial class Ui
         AddText(
             new Vector2(MathF.Floor(middle.X), MathF.Floor(middle.Y)),
             name,
-            isLit ? UiColors.Text : UiColors.TextMuted);
+            isLit ? Colors.Text : Colors.TextMuted);
         PopClip();
     }
 
@@ -226,14 +226,14 @@ public static partial class Ui
             isHovered);
         if (isHovered || isOpen)
         {
-            AddRoundRectangle(button, Sizes.RadiusSmall, UiColors.Divider);
+            AddRoundRectangle(button, Sizes.RadiusSmall, Colors.Divider);
         }
 
         AddCenteredIcon(
             button,
             UiIcon.More,
             Sizes.Icon,
-            isHovered || isOpen ? UiColors.Text : UiColors.TextMuted);
+            isHovered || isOpen ? Colors.Text : Colors.TextMuted);
         if (!isOpen)
         {
             ShowTooltip(

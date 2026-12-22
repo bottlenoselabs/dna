@@ -48,6 +48,8 @@ struct Rasterized
 static const uint glyphKind = 0;
 static const uint iconKind = 2;
 static const uint shadowKind = 3;
+static const uint colorSquareKind = 4;
+static const uint hueStripKind = 5;
 static const uint verticesPerQuad = 6;
 static const float2 corners[6] = { float2(0, 0), float2(1, 0), float2(1, 1), float2(0, 0), float2(1, 1), float2(0, 1) };
 
@@ -127,6 +129,18 @@ float getShadowCoverage(float2 shapePixel, float2 shapeSize)
     return shareInShape.x * shareInShape.y;
 }
 
+float3 getHue(float hue)
+{
+    float3 fromEachPrimary = abs(frac(hue + float3(0, 2.0 / 3, 1.0 / 3)) * 6 - 3);
+    return saturate(fromEachPrimary - 1);
+}
+
+float4 getColorSquare(float hue, float2 share)
+{
+    float3 brightest = lerp(1, getHue(hue), share.x);
+    return toTargetColor(float4(brightest * (1 - share.y), 1));
+}
+
 [shader("vertex")]
 Rasterized vertexMain(uint vertexIndex : SV_VertexID)
 {
@@ -172,6 +186,18 @@ float4 fragmentMain(Rasterized rasterized) : SV_Target
 
     float distance = distanceToEdge(rasterized.shapePixel, rasterized.shapeSize, rasterized.cornerRadii);
     float coverage = saturate(0.5 - distance);
+    float2 gradientSize = rasterized.shapeSize - 2 * rasterized.borderWidth;
+    float2 share = saturate((rasterized.shapePixel - rasterized.borderWidth) / gradientSize);
+    if (rasterized.kind == colorSquareKind)
+    {
+        return float4(getColorSquare(rasterized.color.a, share).rgb, coverage);
+    }
+
+    if (rasterized.kind == hueStripKind)
+    {
+        return float4(toTargetColor(float4(getHue(share.x), 1)).rgb, coverage);
+    }
+
     float border = rasterized.borderWidth > 0 ? saturate(0.5 + distance + rasterized.borderWidth) : 0;
     float4 color = lerp(rasterized.color, rasterized.borderColor, border);
     return float4(color.rgb, color.a * coverage);

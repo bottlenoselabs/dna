@@ -26,6 +26,33 @@ public static partial class Ui
             false);
         var trigger = GetLayout(ref state).LastItem.Rectangle;
         var isKeyPressed = state.Keys.Id == id && state.Keys.IsPressed;
+        return OpenPopover(
+            id,
+            trigger,
+            isPressed,
+            isKeyPressed);
+    }
+
+    public static void EndPopover()
+    {
+        ref var state = ref State;
+        if (!state.IsInPopover)
+        {
+            Checks.Fail("Ui.EndPopover was called without a Ui.BeginPopover that returned true."u8);
+            return;
+        }
+
+        EndPopup();
+    }
+
+    private static bool OpenPopover(
+        uint id,
+        in UiRectangle trigger,
+        bool isPressed,
+        bool isKeyPressed)
+    {
+        ref var state = ref State;
+        var isOpen = state.OpenPopupId == id;
         if (!HandlePopup(
             id,
             isPressed,
@@ -47,18 +74,6 @@ public static partial class Ui
             ItemSpacingY);
         state.IsInPopover = true;
         return true;
-    }
-
-    public static void EndPopover()
-    {
-        ref var state = ref State;
-        if (!state.IsInPopover)
-        {
-            Checks.Fail("Ui.EndPopover was called without a Ui.BeginPopover that returned true."u8);
-            return;
-        }
-
-        EndPopup();
     }
 
     private static bool IsPopoverOpen(ref UiState state)

@@ -21,6 +21,7 @@ public struct UiSettings
     public float RadiusLarge;
     public float Icon;
     public float Chevron;
+    public UiColorSettings Colors;
 
     public static UiSettings CreateDefault()
     {
@@ -39,7 +40,8 @@ public struct UiSettings
             RadiusMedium = UiSizes.RadiusMedium,
             RadiusLarge = UiSizes.RadiusLarge,
             Icon = UiSizes.Icon,
-            Chevron = UiSizes.Chevron
+            Chevron = UiSizes.Chevron,
+            Colors = UiColorSettings.CreateDefault()
         };
     }
 }
