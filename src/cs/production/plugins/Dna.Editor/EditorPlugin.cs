@@ -54,9 +54,11 @@ public partial struct EditorPlugin : IPlugin
         _firstEntities = Memory.Allocator.Allocate<int>(MaximumWorldCount);
         _frameMilliseconds = Memory.Allocator.Allocate<float>(Profiler.MaximumFrameCount);
         _memoryMegabytes = DequeFixed.Create<float>(Memory.Allocator, Profiler.MaximumFrameCount);
+        _layout = StringDynamic.Create(Memory.Allocator);
+        _savedLayout = StringDynamic.Create(Memory.Allocator);
         CreateDocks();
         var hasWindows = CreateWindows();
-        if (!_text.IsAlive || !_label.IsAlive || !_entitySearch.IsAlive || _allocators.IsEmpty || _worlds.IsEmpty || _firstEntities.IsEmpty || _frameMilliseconds.IsEmpty || !_memoryMegabytes.IsAlive || !_docks.IsAlive || !hasWindows)
+        if (!_text.IsAlive || !_label.IsAlive || !_entitySearch.IsAlive || _allocators.IsEmpty || _worlds.IsEmpty || _firstEntities.IsEmpty || _frameMilliseconds.IsEmpty || !_memoryMegabytes.IsAlive || !_docks.IsAlive || !_layout.IsAlive || !_savedLayout.IsAlive || !hasWindows)
         {
             Shutdown();
             return new Error(ErrorCode.OutOfMemory, "There's no memory left for the in-game editor."u8);
@@ -72,11 +74,14 @@ public partial struct EditorPlugin : IPlugin
         _selectedAllocator = 0;
         _isOnlyOverBudget = false;
         _isHidingShort = false;
+        LoadLayout();
         return Result.Success;
     }
 
     public static void Shutdown()
     {
+        SaveLayout();
+        DestroyLayout();
         _text.Destroy();
         _text = default;
         _label.Destroy();
@@ -116,6 +121,7 @@ public partial struct EditorPlugin : IPlugin
         }
 
         ListWindows();
+        SaveLayoutNowAndThen();
         if (!_isShown || !_text.IsAlive)
         {
             return Ui.FreeArea;

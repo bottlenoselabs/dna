@@ -34,6 +34,18 @@ public static partial class Files
         return opened.Value;
     }
 
+    public static bool Exists(FileFolder folder, ReadOnlySpan<byte> path)
+    {
+        var opened = OpenWithoutLog(folder, path);
+        if (opened.IsError)
+        {
+            return false;
+        }
+
+        opened.Value.Close();
+        return true;
+    }
+
     internal static Result<FileWriter> CreateWithoutLog(FileFolder folder, ReadOnlySpan<byte> path)
     {
         Span<byte> systemPath = stackalloc byte[MaximumPathLength];

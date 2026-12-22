@@ -33,6 +33,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/Assetyard.Tests/Assetyard.Tests.csproj" />
     <Project Path="tests/Dna.Analyzers.Tests/Dna.Analyzers.Tests.csproj" />
+    <Project Path="tests/Dna.Editor.Tests/Dna.Editor.Tests.csproj" />
     <Project Path="tests/Dna.Engine2D.Tests/Dna.Engine2D.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Generators.Tests/Dna.Framework.Generators.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Tests/Dna.Framework.Tests.csproj" />

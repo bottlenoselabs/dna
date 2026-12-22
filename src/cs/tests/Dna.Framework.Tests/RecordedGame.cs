@@ -10,8 +10,11 @@ internal struct RecordedGame : IGame
 
     public static List<TimeSpan> ElapsedTimes { get; } = [];
 
+    public static bool WasRecordingOrReplaying { get; private set; }
+
     public static int Run()
     {
+        WasRecordingOrReplaying = Game.IsRecordingOrReplaying;
         Events.Clear();
         ElapsedTimes.Clear();
         var frameNumber = 0L;

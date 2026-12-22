@@ -80,6 +80,17 @@ public sealed class FilesTests : IDisposable
     }
 
     [Fact]
+    public void OnlyAFileThatsThereExistsAndAskingLogsNothing()
+    {
+        Assert.False(Files.Exists(FileFolder.System, PathBytes));
+        System.IO.File.WriteAllText(_path, "Here");
+
+        Assert.True(Files.Exists(FileFolder.System, PathBytes));
+        Assert.False(Files.Exists(FileFolder.Game, "../outside.txt"u8));
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
     public void AMissingFileCantBeRead()
     {
         var reader = Files.Open(FileFolder.System, PathBytes);

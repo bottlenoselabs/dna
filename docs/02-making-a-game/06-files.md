@@ -23,6 +23,7 @@ if (written.IsError)
 - **Writing and reading:** a `FileWriter`'s `Write` adds bytes at the end of what's written. A `FileReader`'s `Read(destination, offset)` reads from anywhere in the file, and gives how many bytes it read: fewer than asked for at the end of the file. `GetSize` gives its size in bytes.
 - **Whole files:** a `FileReader`'s `ReadAll(allocator, out block)` reads the whole file into a block from a memory allocator, which the game frees.
 - **When a file can't be opened or created,** the [log](07-logging.md) names it, and the reader or writer isn't open: its `IsOpen` is false. Everything done with it returns the error, such as `ErrorCode.FileMissing`, so check the result where the file is used, as above.
+- **A file that may be missing:** `Files.Exists` says whether it's there, without the log's error.
 - **Closing:** close a reader or writer when it's done. Closing one that isn't open does nothing.
 
 ## One form for every path

@@ -79,5 +79,6 @@ public partial struct EditorPlugin : IPlugin
 - **Ui:** a plugin's windows and widgets are drawn with the game's.
 - **Entities:** a plugin sees every [world](12-entities.md) that's alive, and what's in it. It can't have components of its own.
 - **Profiler:** a plugin starts and stops the game's [profiler](15-profiler.md), and reads what it timed.
+- **Recording and replaying:** `Game.IsRecordingOrReplaying` is the game's.
 
-`Game`, `Input`, `Jobs` and the GPU aren't initialized in a library, so a plugin gets its input from `HandleEvent` and draws with the `Ui`.
+`Input`, `Jobs`, the GPU and the rest of `Game` aren't initialized in a library, so a plugin gets its input from `HandleEvent` and draws with the `Ui`.

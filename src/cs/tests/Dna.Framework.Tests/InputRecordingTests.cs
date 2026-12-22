@@ -97,6 +97,34 @@ public sealed class InputRecordingTests : IDisposable
         Assert.Empty(LogMessages.Messages);
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void AGameKnowsWhetherItsRecordingOrReplaying(bool isRecording, bool isReplaying)
+    {
+        Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        System.IO.File.WriteAllText(_path, "1 KeyDown Space\n");
+        var path = Encoding.UTF8.GetBytes(_path);
+        var gameOptions = new GameOptions
+        {
+            HasWindow = false,
+            Width = 16,
+            Height = 16,
+            Automation = new GameAutomationOptions
+            {
+                FrameCount = 1,
+                RecordInput = isRecording ? path : default,
+                ReplayInput = isReplaying ? path : default
+            }
+        };
+
+        Assert.Equal(0, Game.Run<RecordedGame>(gameOptions));
+
+        Assert.Equal(isRecording || isReplaying, RecordedGame.WasRecordingOrReplaying);
+        Assert.False(Game.IsRecordingOrReplaying);
+    }
+
     [Fact]
     public void AWrittenReplayCanSkipFramesAndTimes()
     {

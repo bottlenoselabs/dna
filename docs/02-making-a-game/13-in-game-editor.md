@@ -93,7 +93,7 @@ While the editor is shown, its [menu bar](10-ui.md#menus) is across the top of t
   - Its speed goes from 1/16 to 256 times real time.
   - The last line is its speed, steps and game time.
   - Start Profiling starts the [profiler](15-profiler.md), as Record does in the Performance window.
-- **Window** opens and closes the editor's [windows](#windows), then the game's.
+- **Window** opens and closes the editor's [windows](#windows), then the game's. Reset Layout puts them all back as they were at first.
 - **Object**'s Destroy Entity… destroys the selected entity, after a [dialog](10-ui.md#dialogs) asks.
 - **View**'s Hide Editor hides the editor, as F1 does.
 - **File, Edit and Help** have commands still to come, dimmed.
@@ -108,6 +108,7 @@ The windows are tabs in [docks](10-ui.md#docks) around the game: Entities at the
 
 - **To resize a dock,** drag its inner edge.
 - **To move a window,** drag its tab to another dock or to Float, or choose the place in its Move menu.
+- **The layout is kept** for the next start, in `Editor.layout` in the [game's folder](06-files.md#the-games-folder). A game that [records or replays its input](02-input.md#recording-and-replaying) starts with the first layout instead, and keeps none.
 
 | Window | What it shows |
 |---|---|
