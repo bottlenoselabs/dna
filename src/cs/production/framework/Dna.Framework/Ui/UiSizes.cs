@@ -9,6 +9,7 @@ internal static class UiSizes
     public const float Space2 = 8;
     public const float Space3 = 12;
     public const float Space4 = 16;
+    public const float LabelGap = Space4;
     public const float RowHeight = 24;
     public const float HeaderHeight = 28;
     public const float BorderWidth = 1;

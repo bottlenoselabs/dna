@@ -25,7 +25,7 @@ public sealed class UiTooltipCallTests : IDisposable
     private const float Spacing = 8;
     private const float SliderMiddle = ContentLeft + 84;
     private const float DropdownMiddle = ContentLeft + 60;
-    private const float FormControlLeft = ContentLeft + 76;
+    private const float FormControlLeft = ContentLeft + 72 + UiSizes.LabelGap;
     private const float FormControlMiddle = (FormControlLeft + 234) / 2;
     private const float InTheLabelsTooltip = 20;
     private const double Rest = 0.5;

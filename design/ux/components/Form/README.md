@@ -1,4 +1,4 @@
-Form stacks `Field`s and makes their labels and controls line up: one label column, one control column, `space-1` between rows.
+Form stacks `Field`s and makes their labels and controls line up: one label column, one control column, `space-4` between the columns and `space-1` between rows.
 
 You provide Fields (and `VectorField`s) as children, and a `labelWidth` if the default 72px is too narrow for the longest label.
 

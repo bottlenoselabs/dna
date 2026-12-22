@@ -8,7 +8,6 @@ public sealed class UiTextFieldTests : IDisposable
 {
     private const int Size = 512;
     private const int BytesPerPixel = 4;
-    private const float LabelSpacing = UiSizes.Space2;
     private const float PaddingX = UiSizes.Space2;
 
     private static readonly UiWindowOptions WindowOptions = new()
@@ -226,7 +225,7 @@ public sealed class UiTextFieldTests : IDisposable
 
         var labelWidth = Ui.MeasureText("Name"u8).X;
         var layout = Ui.State.WindowLayout;
-        Assert.Equal(layout.ContentWidth - LabelSpacing - labelWidth, _field.Size.X);
+        Assert.Equal(layout.ContentWidth - UiSizes.LabelGap - labelWidth, _field.Size.X);
         Assert.Equal(_field.Position.Y + _field.Size.Y + UiSizes.Space1, _after.Position.Y);
     }
 
@@ -238,7 +237,7 @@ public sealed class UiTextFieldTests : IDisposable
         Show();
 
         var layout = Ui.State.WindowLayout;
-        Assert.Equal(layout.ContentTopLeft.X + layout.FormLabelWidth + UiSizes.Space1, _field.Position.X);
+        Assert.Equal(layout.ContentTopLeft.X + layout.FormLabelWidth + UiSizes.LabelGap, _field.Position.X);
     }
 
     [Fact]

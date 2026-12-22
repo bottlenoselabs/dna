@@ -12,11 +12,11 @@ public sealed class UiFormTests : IDisposable
     private const float ContentLeft = 22;
     private const float ContentRight = 234;
     private const float LabelWidth = 72;
-    private const float ControlLeft = 98;
+    private const float ControlLeft = ContentLeft + LabelWidth + UiSizes.LabelGap;
     private const float FirstRowTop = 50;
     private const float FirstRowMiddle = 62;
     private const float RowTextTop = (UiSizes.RowHeight - UiTextStyles.LabelHeight) / 2;
-    private const float FittedWidth = 220;
+    private const float FittedWidth = 232;
     private const float StartOfSlider = 0.25f;
     private const float Close = 0.0001f;
     private const float InsideOfARowsBorder = 4;
@@ -24,7 +24,7 @@ public sealed class UiFormTests : IDisposable
     private const uint RaisedRed = 0x2A;
     private const uint MostlyText = 100;
     private const uint MutedRed = 0x9A;
-    private const float LabelLeftOutsideOfAForm = 150;
+    private const float LabelLeftOutsideOfAForm = 142 + UiSizes.LabelGap;
 
     private static readonly UiWindowOptions WideWindowOptions = new()
     {
@@ -42,7 +42,7 @@ public sealed class UiFormTests : IDisposable
     private static readonly UiFormOptions WiderLabels = new() { LabelWidth = 100 };
     private static readonly Vector2 Outside = new(250, 250);
     private static readonly Vector2 AtTheRightOfTheFirstOption = new(228, 93);
-    private static readonly Vector2 AtTheRightOfANarrowWindowsFirstOption = new(210, 93);
+    private static readonly Vector2 AtTheRightOfANarrowWindowsFirstOption = new(222, 93);
     private static readonly Vector2 OnTheNarrowWindowsButton = new(120, 62);
     private static readonly Vector2 AtTheEndOfTheSlidersRail = new(180, 62);
     private static readonly Vector2 AfterTheSlidersRail = new(188, 62);
@@ -71,8 +71,8 @@ public sealed class UiFormTests : IDisposable
 
     [Theory]
     [InlineData(50, false)]
-    [InlineData(97, false)]
-    [InlineData(98, true)]
+    [InlineData(109, false)]
+    [InlineData(110, true)]
     [InlineData(233, true)]
     [InlineData(234, false)]
     public void InAFormADropdownsButtonGoesFromTheLabelColumnToTheFormsRightEdge(float x, bool isOnTheButton)
@@ -88,8 +88,8 @@ public sealed class UiFormTests : IDisposable
     }
 
     [Theory]
-    [InlineData(125, false)]
-    [InlineData(126, true)]
+    [InlineData(137, false)]
+    [InlineData(138, true)]
     public void AFormsOptionsSayHowWideItsLabelColumnIs(float x, bool isOnTheButton)
     {
         InitializeOrSkip();
@@ -102,8 +102,8 @@ public sealed class UiFormTests : IDisposable
     }
 
     [Theory]
-    [InlineData(113, false)]
-    [InlineData(114, true)]
+    [InlineData(125, false)]
+    [InlineData(126, true)]
     public void AnIndentedFormsLabelColumnStartsAtTheIndent(float x, bool isOnTheButton)
     {
         InitializeOrSkip();
@@ -141,6 +141,7 @@ public sealed class UiFormTests : IDisposable
 
         var pixels = DrawAndRead();
 
+        Assert.Equal(PanelRed, FindBrightestRed(pixels, 142, LabelLeftOutsideOfAForm));
         Assert.True(FindBrightestRed(pixels, LabelLeftOutsideOfAForm, ContentRight) > MutedRed);
     }
 
@@ -211,8 +212,8 @@ public sealed class UiFormTests : IDisposable
 
     [Theory]
     [InlineData(50, StartOfSlider)]
-    [InlineData(104, 0)]
-    [InlineData(142, 0.5f)]
+    [InlineData(116, 0)]
+    [InlineData(148, 0.5f)]
     [InlineData(180, 1)]
     [InlineData(190, StartOfSlider)]
     public void InAFormASlidersTrackGoesFromTheLabelColumnToItsValue(float x, float expected)
@@ -230,8 +231,8 @@ public sealed class UiFormTests : IDisposable
 
     [Theory]
     [InlineData(29, false)]
-    [InlineData(97, false)]
-    [InlineData(98, true)]
+    [InlineData(109, false)]
+    [InlineData(110, true)]
     public void InAFormACheckboxStartsAtTheControlColumn(float x, bool isOnTheCheckbox)
     {
         InitializeOrSkip();

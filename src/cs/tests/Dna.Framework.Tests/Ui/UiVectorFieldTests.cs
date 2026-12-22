@@ -12,7 +12,7 @@ public sealed class UiVectorFieldTests : IDisposable
     private const float AxisFieldGap = UiSizes.Space1;
     private const int LetterInset = 3;
     private const int TooltipSearchHeight = 12;
-    private const float FormControlLeft = 72 + UiSizes.Space1;
+    private const float FormControlLeft = 72 + UiSizes.LabelGap;
 
     private static readonly UiWindowOptions WindowOptions = new()
     {

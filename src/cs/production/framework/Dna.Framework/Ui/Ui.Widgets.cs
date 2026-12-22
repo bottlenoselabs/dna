@@ -10,17 +10,18 @@ public static partial class Ui
     private const float ItemSpacingX = UiSizes.Space2;
     private const int ShownTextCapacity = 256;
     private const float ItemSpacingY = UiSizes.Space1;
-    private const float LabelSpacing = UiSizes.Space2;
     private const float IndentWidth = UiSizes.Space4;
     private const float RowTextTop = (UiSizes.RowHeight - UiTextStyles.LabelHeight) / 2;
     private const float HeaderTextTop = (UiSizes.HeaderHeight - UiTextStyles.LabelHeight) / 2;
     private const float CheckboxSize = 14;
+    private const float CheckboxTextGap = UiSizes.Space2;
     private const float CheckboxTop = (UiSizes.RowHeight - CheckboxSize) / 2;
     private const float SliderWidth = 120;
     private const float SliderRailHeight = 4;
     private const float SliderRailTop = (UiSizes.RowHeight - SliderRailHeight) / 2;
     private const float SliderThumbSize = 12;
     private const float SliderThumbTop = (UiSizes.RowHeight - SliderThumbSize) / 2;
+    private const float SliderValueGap = UiSizes.Space2;
     private const float SliderValueWidth = 40;
     private const float SliderStepsInItsRange = 100;
     private const float SliderStepsWithShift = 10;
@@ -112,7 +113,7 @@ public static partial class Ui
     public static bool Checkbox(ReadOnlySpan<byte> label, ref bool value)
     {
         var text = GetLabel(label);
-        var width = CheckboxSize + LabelSpacing + MeasureText(text).X;
+        var width = CheckboxSize + CheckboxTextGap + MeasureText(text).X;
         var left = GetControlColumnLeft();
         if (!TryPlaceItem(new Vector2(left + width, UiSizes.RowHeight), out var row))
         {
@@ -159,7 +160,7 @@ public static partial class Ui
                 UiColors.BorderStrong);
         }
 
-        AddText(item.Position + new Vector2(CheckboxSize + LabelSpacing, RowTextTop), text, UiColors.Text);
+        AddText(item.Position + new Vector2(CheckboxSize + CheckboxTextGap, RowTextTop), text, UiColors.Text);
         if (isFocused)
         {
             AddFocusOutline(box, UiSizes.RadiusSmall, ControlFocusOffset);
@@ -286,7 +287,7 @@ public static partial class Ui
         bool isWhole)
     {
         ref var state = ref State;
-        if (!TryPlaceLabeledControl(GetLabel(label), SliderWidth + LabelSpacing + SliderValueWidth, out var control))
+        if (!TryPlaceLabeledControl(GetLabel(label), SliderWidth + SliderValueGap + SliderValueWidth, out var control))
         {
             return false;
         }
@@ -294,7 +295,7 @@ public static partial class Ui
         var track = new UiRectangle
         {
             Position = control.Position,
-            Size = control.Size - new Vector2(LabelSpacing + SliderValueWidth, 0)
+            Size = control.Size - new Vector2(SliderValueGap + SliderValueWidth, 0)
         };
         var id = GetId(label);
         _ = Press(

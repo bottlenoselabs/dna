@@ -184,7 +184,7 @@ public static partial class Ui
         ref var layout = ref GetLayout(ref State);
         if (layout.IsInForm)
         {
-            var controlLeft = layout.FormLabelWidth + FormLabelGap;
+            var controlLeft = layout.FormLabelWidth + UiSizes.LabelGap;
             if (!TryPlaceItem(new Vector2(controlLeft + SmallestListBoxWidth, height), out var row))
             {
                 box = default;

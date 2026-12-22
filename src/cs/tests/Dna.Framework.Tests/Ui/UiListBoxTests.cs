@@ -107,7 +107,7 @@ public sealed class UiListBoxTests : IDisposable
         Show();
 
         var layout = Ui.State.WindowLayout;
-        Assert.Equal(layout.ContentTopLeft.X + layout.FormLabelWidth + UiSizes.Space1 + Inset, _rows.Position.X);
+        Assert.Equal(layout.ContentTopLeft.X + layout.FormLabelWidth + UiSizes.LabelGap + Inset, _rows.Position.X);
         Assert.Equal(_before.Position.Y + _before.Size.Y + UiSizes.Space1 + Inset, _rows.Position.Y);
     }
 
