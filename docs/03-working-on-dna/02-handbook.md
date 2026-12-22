@@ -194,7 +194,7 @@ How people and AI tools work on DNA.
 
 - **TEST-5. CI runs on Windows and Linux.** It builds and tests everything, and plays planetOS and arenaOS, with .NET and Zero C#. See [CI](04-build-and-ci.md#ci).
 
-- **TEST-6. CI has no Mac, so test on yours before you push.** Run `src/cs/scripts/TestOnMac.cs`, which does TEST-1 too, and plays and stops every game. See [On a Mac](04-build-and-ci.md#on-a-mac).
+- **TEST-6. CI has no Mac, so test on yours before you push.** Run `src/cs/scripts/TestBeforePush.cs`, which does TEST-1 too, and plays and stops every game. See [On a Mac](04-build-and-ci.md#on-a-mac).
 
 - **TEST-7. On a Mac, time a game as an app.** Start it with `taskpolicy -a` when you measure how long something takes. Without a window, macOS gives its threads an ordinary program's priority, so other programs slow it more.
 

@@ -58,11 +58,12 @@ A play test fails if:
 Run this from the repository's root:
 
 ```bash
-dotnet src/cs/scripts/TestOnMac.cs
+dotnet src/cs/scripts/TestBeforePush.cs
 ```
 
 - **It runs everything in [TEST-1](02-handbook.md#testing),** with Metal, and cooks the assets first.
 - **It plays and stops every game,** with .NET and Zero C#.
+- **It builds every game for Windows** with Zero C#, but can't play it.
 - **`--browser`** also plays the Triangle and arenaOS in Chrome, with Docker running. CI does this on Linux, so use it when you change what only a browser runs.
 - **It says what passed and how long it took.** When something fails, it shows the end of its log, and where the log is.
 - **A new game** is added to `games` in the script.
