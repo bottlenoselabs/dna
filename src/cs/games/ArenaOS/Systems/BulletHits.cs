@@ -32,7 +32,16 @@ internal readonly struct BulletHits : ISystem
             var bulletVelocity = bulletEntity.Get<Velocity>().UnitsPerSecond;
             if (isBlock || TryHit(hit.Entity, bulletEntity.Get<Bullet>(), bulletVelocity))
             {
-                EffectFunctions.CreateSpark(world, _sparkPicture, hit.Position);
+                var isOnCharacter = !isBlock && hit.Entity.Get<Character>().Health > 0;
+                if (isOnCharacter)
+                {
+                    EffectFunctions.CreateSparkOnCharacter(world, _sparkPicture, hit.Position, hit.Entity);
+                }
+                else
+                {
+                    EffectFunctions.CreateSpark(world, _sparkPicture, hit.Position);
+                }
+
                 bulletEntity.Destroy();
                 endedBullet = bulletEntity;
             }

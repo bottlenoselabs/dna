@@ -30,6 +30,17 @@ internal static class EffectFunctions
         _ = Create(world, picture, transform, SparkFramesPerSecond);
     }
 
+    public static void CreateSparkOnCharacter(
+        World world,
+        GpuTexture picture,
+        Vector2 position,
+        Entity character)
+    {
+        _ = Matrix3x2.Invert(character.Get<Transform>().Matrix, out var worldToCharacter);
+        var transform = Transform.Create(Vector2.Transform(position, worldToCharacter)) with { Depth = Depths.Sparks };
+        _ = Create(world, picture, transform, SparkFramesPerSecond).Add<ChildOf>(character);
+    }
+
     private static Entity Create(
         World world,
         GpuTexture picture,
