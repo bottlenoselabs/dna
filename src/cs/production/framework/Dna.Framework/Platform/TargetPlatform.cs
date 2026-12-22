@@ -29,8 +29,7 @@ internal static class TargetPlatform
     [SupportedOSPlatformGuard("windows")]
     public static bool IsWindows => OperatingSystem.IsWindows();
 
-    [SupportedOSPlatformGuard("browser")]
     [SupportedOSPlatformGuard("linux")]
     [SupportedOSPlatformGuard("macos")]
-    public static bool IsUnix => IsBrowser || IsLinux || IsMacOS;
+    public static bool IsUnix => IsLinux || IsMacOS;
 }

@@ -9,7 +9,6 @@ public readonly partial struct Thread
 {
     private const long NanosecondsPerMillisecond = 1_000_000;
     private const long NanosecondsPerSecond = 1_000_000_000;
-    private const ulong OnlyThreadIdInBrowser = 1;
     private const nuint StackSize = 8 * 1024 * 1024;
 
     [ThreadStatic]
@@ -62,7 +61,7 @@ public readonly partial struct Thread
             {
                 result = StartOnWindows((nint)(&start), out thread);
             }
-            else if (TargetPlatform.IsLinux || TargetPlatform.IsMacOS)
+            else if (TargetPlatform.IsUnix)
             {
                 result = StartOnUnix((nint)(&start), out thread);
             }
@@ -94,7 +93,7 @@ public readonly partial struct Thread
             return;
         }
 
-        if (TargetPlatform.IsLinux || TargetPlatform.IsMacOS)
+        if (TargetPlatform.IsUnix)
         {
             _ = JoinOnUnix(_value, 0);
         }
@@ -122,6 +121,10 @@ public readonly partial struct Thread
         if (TargetPlatform.IsUnix)
         {
             SleepOnUnix(time);
+        }
+        else if (TargetPlatform.IsBrowser)
+        {
+            SleepInBrowser(time);
         }
     }
 
@@ -171,6 +174,6 @@ public readonly partial struct Thread
             return (ulong)GetCurrentIdOnLinux();
         }
 
-        return TargetPlatform.IsBrowser ? OnlyThreadIdInBrowser : 0;
+        return TargetPlatform.IsBrowser ? OnlyIdInBrowser : 0;
     }
 }

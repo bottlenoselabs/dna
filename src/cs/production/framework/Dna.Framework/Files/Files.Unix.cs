@@ -11,7 +11,6 @@ public static partial class Files
     private const int SeekEnd = 2;
     private const int FolderMode = 493;
 
-    [SupportedOSPlatform("browser")]
     [SupportedOSPlatform("linux")]
     [SupportedOSPlatform("macos")]
     private static nint CreateOnUnix(ReadOnlySpan<byte> path)
@@ -28,7 +27,6 @@ public static partial class Files
         }
     }
 
-    [SupportedOSPlatform("browser")]
     [SupportedOSPlatform("linux")]
     [SupportedOSPlatform("macos")]
     private static bool CreateFolderOnUnix(ReadOnlySpan<byte> path)
@@ -57,7 +55,6 @@ public static partial class Files
         }
     }
 
-    [SupportedOSPlatform("browser")]
     [SupportedOSPlatform("linux")]
     [SupportedOSPlatform("macos")]
     private static nint OpenOnUnix(ReadOnlySpan<byte> path)
@@ -65,7 +62,6 @@ public static partial class Files
         return Unix.OpenToRead(path);
     }
 
-    [SupportedOSPlatform("browser")]
     [SupportedOSPlatform("linux")]
     [SupportedOSPlatform("macos")]
     private static long GetSizeOnUnix(nint file)
@@ -73,7 +69,6 @@ public static partial class Files
         return Seek((int)file, 0, SeekEnd);
     }
 
-    [SupportedOSPlatform("browser")]
     [SupportedOSPlatform("linux")]
     [SupportedOSPlatform("macos")]
     private static int ReadOnUnix(
@@ -84,7 +79,6 @@ public static partial class Files
         return Unix.ReadAt((int)file, destination, offset);
     }
 
-    [SupportedOSPlatform("browser")]
     [SupportedOSPlatform("linux")]
     [SupportedOSPlatform("macos")]
     private static bool WriteOnUnix(nint file, ReadOnlySpan<byte> bytes)
@@ -110,7 +104,6 @@ public static partial class Files
         return true;
     }
 
-    [SupportedOSPlatform("browser")]
     [SupportedOSPlatform("linux")]
     [SupportedOSPlatform("macos")]
     private static void CloseOnUnix(nint file)
@@ -118,7 +111,6 @@ public static partial class Files
         _ = Unix.Close((int)file);
     }
 
-    [SupportedOSPlatform("browser")]
     [SupportedOSPlatform("linux")]
     [SupportedOSPlatform("macos")]
     [LibraryImport(NativeLibraries.C, EntryPoint = "creat")]
@@ -126,7 +118,6 @@ public static partial class Files
         byte* path,
         int mode);
 
-    [SupportedOSPlatform("browser")]
     [SupportedOSPlatform("linux")]
     [SupportedOSPlatform("macos")]
     [LibraryImport(NativeLibraries.C, EntryPoint = "lseek")]
@@ -135,7 +126,6 @@ public static partial class Files
         long offset,
         int whence);
 
-    [SupportedOSPlatform("browser")]
     [SupportedOSPlatform("linux")]
     [SupportedOSPlatform("macos")]
     [LibraryImport(NativeLibraries.C, EntryPoint = "mkdir")]
@@ -143,13 +133,11 @@ public static partial class Files
         byte* path,
         int mode);
 
-    [SupportedOSPlatform("browser")]
     [SupportedOSPlatform("linux")]
     [SupportedOSPlatform("macos")]
     [LibraryImport(NativeLibraries.C, EntryPoint = "opendir")]
     private static unsafe partial nint OpenFolder(byte* path);
 
-    [SupportedOSPlatform("browser")]
     [SupportedOSPlatform("linux")]
     [SupportedOSPlatform("macos")]
     [LibraryImport(NativeLibraries.C, EntryPoint = "closedir")]

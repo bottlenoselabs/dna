@@ -5,22 +5,22 @@ using System.Runtime.Versioning;
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static partial class Unix
+public readonly partial struct Thread
 {
-    private const int ReadOnlyFlagInBrowser = 0x04000000;
+    private const ulong OnlyIdInBrowser = 1;
 
     [SupportedOSPlatform("browser")]
-    private static unsafe int OpenToReadInBrowser(byte* path)
+    private static void SleepInBrowser(ThreadSleepTime time)
     {
         unsafe
         {
-            return OpenInBrowser(path, ReadOnlyFlagInBrowser);
+            _ = SleepForInBrowser(&time, null);
         }
     }
 
     [SupportedOSPlatform("browser")]
-    [LibraryImport(NativeLibraries.C, EntryPoint = "__wasilibc_open_nomode")]
-    private static unsafe partial int OpenInBrowser(
-        byte* path,
-        int flags);
+    [LibraryImport(NativeLibraries.C, EntryPoint = "nanosleep")]
+    private static unsafe partial int SleepForInBrowser(
+        ThreadSleepTime* time,
+        ThreadSleepTime* remaining);
 }

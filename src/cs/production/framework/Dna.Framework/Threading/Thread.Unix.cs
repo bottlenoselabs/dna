@@ -48,7 +48,6 @@ public readonly partial struct Thread
         return 0;
     }
 
-    [SupportedOSPlatform("browser")]
     [SupportedOSPlatform("linux")]
     [SupportedOSPlatform("macos")]
     private static void SleepOnUnix(ThreadSleepTime time)
@@ -96,7 +95,6 @@ public readonly partial struct Thread
         nint thread,
         nint result);
 
-    [SupportedOSPlatform("browser")]
     [SupportedOSPlatform("linux")]
     [SupportedOSPlatform("macos")]
     [LibraryImport(NativeLibraries.C, EntryPoint = "nanosleep")]

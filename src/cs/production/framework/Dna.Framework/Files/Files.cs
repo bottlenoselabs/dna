@@ -57,6 +57,10 @@ public static partial class Files
         {
             value = CreateOnUnix(systemPath[..length]);
         }
+        else if (TargetPlatform.IsBrowser)
+        {
+            value = CreateInBrowser(systemPath[..length]);
+        }
 
         if (value == None)
         {
@@ -88,6 +92,10 @@ public static partial class Files
         else if (TargetPlatform.IsUnix)
         {
             value = OpenOnUnix(systemPath[..length]);
+        }
+        else if (TargetPlatform.IsBrowser)
+        {
+            value = OpenInBrowser(systemPath[..length]);
         }
 
         if (value == None)
@@ -121,6 +129,10 @@ public static partial class Files
         {
             isThere = CreateFolderOnUnix(systemPath[..length]);
         }
+        else if (TargetPlatform.IsBrowser)
+        {
+            isThere = CreateFolderInBrowser(systemPath[..length]);
+        }
 
         if (!isThere)
         {
@@ -137,7 +149,12 @@ public static partial class Files
             return GetSizeOnWindows(file);
         }
 
-        return TargetPlatform.IsUnix ? GetSizeOnUnix(file) : -1;
+        if (TargetPlatform.IsUnix)
+        {
+            return GetSizeOnUnix(file);
+        }
+
+        return TargetPlatform.IsBrowser ? GetSizeInBrowser(file) : -1;
     }
 
     internal static int ReadOpened(
@@ -150,7 +167,12 @@ public static partial class Files
             return ReadOnWindows(file, destination, offset);
         }
 
-        return TargetPlatform.IsUnix ? ReadOnUnix(file, destination, offset) : -1;
+        if (TargetPlatform.IsUnix)
+        {
+            return ReadOnUnix(file, destination, offset);
+        }
+
+        return TargetPlatform.IsBrowser ? ReadInBrowser(file, destination, offset) : -1;
     }
 
     internal static bool WriteOpened(nint file, ReadOnlySpan<byte> bytes)
@@ -160,7 +182,12 @@ public static partial class Files
             return WriteOnWindows(file, bytes);
         }
 
-        return TargetPlatform.IsUnix && WriteOnUnix(file, bytes);
+        if (TargetPlatform.IsUnix)
+        {
+            return WriteOnUnix(file, bytes);
+        }
+
+        return TargetPlatform.IsBrowser && WriteInBrowser(file, bytes);
     }
 
     internal static void CloseOpened(nint file)
@@ -172,6 +199,10 @@ public static partial class Files
         else if (TargetPlatform.IsUnix)
         {
             CloseOnUnix(file);
+        }
+        else if (TargetPlatform.IsBrowser)
+        {
+            CloseInBrowser(file);
         }
     }
 

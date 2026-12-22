@@ -25,6 +25,10 @@ public partial struct CpuMemoryInfo : IStringFormattable
         {
             PageSize = GetPageSizeOnUnix();
         }
+        else if (TargetPlatform.IsBrowser)
+        {
+            PageSize = PageSizeInBrowser;
+        }
 
         IsSharedWithGpu = TargetPlatform.IsMacOS && RuntimeInformation.ProcessArchitecture == Architecture.Arm64;
         if (TargetPlatform.IsMacOS)

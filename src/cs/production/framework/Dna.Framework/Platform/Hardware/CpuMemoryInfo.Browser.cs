@@ -8,6 +8,7 @@ namespace bottlenoselabs.Dna.Framework;
 public partial struct CpuMemoryInfo
 {
     private const long MaximumMemoryInBrowser = 4096 * Megabyte;
+    private const int PageSizeInBrowser = 64 * 1024;
 
     [SupportedOSPlatform("browser")]
     private void GetInBrowser()

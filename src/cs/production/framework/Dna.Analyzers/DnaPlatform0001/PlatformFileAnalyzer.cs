@@ -31,7 +31,7 @@ public sealed class PlatformFileAnalyzer : DiagnosticAnalyzer
         (".Linux.cs", "Linux", ["linux"]),
         (".MacOS.cs", "macOS", ["macos"]),
         (".Windows.cs", "Windows", ["windows"]),
-        (".Unix.cs", "Linux, macOS and a browser", ["linux", "macos", "browser"])
+        (".Unix.cs", "Linux and macOS", ["linux", "macos"])
     ];
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Descriptor];

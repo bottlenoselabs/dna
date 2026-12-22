@@ -13,7 +13,7 @@ public sealed class PlatformFileAnalyzerTests
     [InlineData("/project/Thread.Linux.cs", "static partial class C { static void WaitOnLinux() { } }", "WaitOnLinux", "Linux", "[SupportedOSPlatform(\"linux\")]")]
     [InlineData("/project/Thread.MacOS.cs", "static partial class C { static int Count => 1; }", "Count", "macOS", "[SupportedOSPlatform(\"macos\")]")]
     [InlineData("/project/Thread.Windows.cs", "sealed class C { C() { } }", "C", "Windows", "[SupportedOSPlatform(\"windows\")]")]
-    [InlineData("/project/Thread.Unix.cs", "static partial class C { static void YieldOnUnix() { } }", "YieldOnUnix", "Linux, macOS and a browser", "[SupportedOSPlatform(\"linux\")] and [SupportedOSPlatform(\"macos\")] and [SupportedOSPlatform(\"browser\")]")]
+    [InlineData("/project/Thread.Unix.cs", "static partial class C { static void YieldOnUnix() { } }", "YieldOnUnix", "Linux and macOS", "[SupportedOSPlatform(\"linux\")] and [SupportedOSPlatform(\"macos\")]")]
     [InlineData("/project/Thread.Browser.cs", "static partial class C { static void ReadInBrowser() { } }", "ReadInBrowser", "a browser", "[SupportedOSPlatform(\"browser\")]")]
     public async Task FindsCodeThatDoesNotSayItsPlatform(
         string path,
@@ -31,6 +31,7 @@ public sealed class PlatformFileAnalyzerTests
     [Theory]
     [InlineData("/project/Thread.Linux.cs", "static partial class C { [SupportedOSPlatform(\"windows\")] static void M() { } }")]
     [InlineData("/project/Thread.Browser.cs", "static partial class C { [SupportedOSPlatform(\"linux\")] static void M() { } }")]
+    [InlineData("/project/Thread.Unix.cs", "static partial class C { [SupportedOSPlatform(\"browser\")] static void M() { } }")]
     [InlineData("/project/Thread.Unix.cs", "static partial class C { [SupportedOSPlatform(\"linux\")] [SupportedOSPlatform(\"windows\")] static void M() { } }")]
     [InlineData("/project/Thread.MacOS.cs", "[SupportedOSPlatform(\"linux\")] static class C { [SupportedOSPlatform(\"windows\")] static void M() { } }")]
     public async Task FindsTheWrongPlatform(string path, string code)
@@ -44,7 +45,6 @@ public sealed class PlatformFileAnalyzerTests
     [InlineData("/project/Thread.MacOS.cs", "static partial class C { [SupportedOSPlatform(\"osx\")] static int Count => 1; }")]
     [InlineData("/project/Thread.Unix.cs", "static partial class C { [SupportedOSPlatform(\"linux\")] [SupportedOSPlatform(\"macos\")] static void M() { } }")]
     [InlineData("/project/Thread.Unix.cs", "static partial class C { [SupportedOSPlatform(\"linux\")] static void ReadOnLinux() { } }")]
-    [InlineData("/project/Thread.Unix.cs", "static partial class C { [SupportedOSPlatform(\"browser\")] [SupportedOSPlatform(\"linux\")] [SupportedOSPlatform(\"macos\")] static void M() { } }")]
     [InlineData("/project/Thread.Browser.cs", "static partial class C { [SupportedOSPlatform(\"browser\")] static void M() { } }")]
     [InlineData("/project/Win32.Windows.cs", "[SupportedOSPlatform(\"windows\")] static class C { static void M() { } static int Count => 1; }")]
     [InlineData("/project/Thread.Windows.cs", "static partial class C { const int Count = 1; static int _value; }")]

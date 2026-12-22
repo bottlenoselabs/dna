@@ -7,7 +7,6 @@ namespace bottlenoselabs.Dna.Framework;
 
 public partial struct CpuMemoryInfo
 {
-    [SupportedOSPlatform("browser")]
     [SupportedOSPlatform("linux")]
     [SupportedOSPlatform("macos")]
     [LibraryImport(NativeLibraries.C, EntryPoint = "getpagesize")]
