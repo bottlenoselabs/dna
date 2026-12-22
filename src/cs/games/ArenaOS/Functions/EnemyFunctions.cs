@@ -7,7 +7,9 @@ internal static class EnemyFunctions
 {
     public const int StepsPerTurn = 56;
 
-    private const float RunUnitsPerSecond = 170;
+    private const float RunUnitsPerSecond = 260;
+    private const float PatrolUnitsPerSecond = 170;
+    private const int StepsUntilGivingUp = 180;
     private const float SightDistance = 380;
     private const int StepsUntilShooting = 30;
     private const int ShotsPerBurst = 3;
@@ -28,6 +30,7 @@ internal static class EnemyFunctions
             ShotsPerBurst = ShotsPerBurst,
             StepsBetweenBursts = StepsBetweenBursts,
             AimRadiansPerStep = AimRadiansPerStep,
+            PatrolRunShare = PatrolUnitsPerSecond / RunUnitsPerSecond,
             StepsPerTurn = StepsPerTurn,
             StepsPerJump = StepsPerJump,
             StepsPatrolled = stepsPatrolled
@@ -44,5 +47,14 @@ internal static class EnemyFunctions
             position,
             character,
             GunFunctions.CreateRifle()).Set(enemy);
+    }
+
+    public static Chase CreateChase(float stopDistance)
+    {
+        return new Chase
+        {
+            StopDistance = stopDistance,
+            StepsUntilGivingUp = StepsUntilGivingUp
+        };
     }
 }

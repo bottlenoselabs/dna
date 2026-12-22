@@ -20,7 +20,8 @@ The player's character and six enemies, in an arena with walls, platforms and tw
 - **Each hill has a steep slope and a gentle one,** which a character runs up and down without sliding. On a slope, a character turns to lie flush with it, a little each step, and stands upright again on flat ground and in the air. Its collision box turns with it, so bullets hit what's drawn.
 - **The enemies run back and forth and jump by a fixed rule,** with no input, so a replay plays the same.
 - **An enemy shoots at the player that it sees:** one that's near enough, without a wall between them. It waits a moment first, then shoots in bursts at where the player is, so running helps. Enemies' bullets pass through other enemies.
-- **Each enemy has its own values,** in its `Enemy`, `Character` and `Gun` components, such as how far it sees and how many shots are in a burst. The in-game editor's Entities window changes them while the game runs.
+- **Four of the enemies chase the player,** by running, jumping and dropping between platforms. One that loses sight of the player goes to where it last saw them, waits a moment, and goes back to where it started. The two highest enemies guard their platforms.
+- **Each enemy has its own values,** in its `Enemy`, `Character` and `Gun` components, and in `Chase` if it chases, such as how far it sees and how many shots are in a burst. The in-game editor's Entities window changes them while the game runs.
 - **A bullet ends at the first character on its way,** other than the one that shot it. It takes one of the character's five health, and pushes it a little. A character without health is gone, and it's back where it started two seconds later.
 - **The player's health is a bar** at the bottom left.
 - **The characters are [animated](../02-making-a-game/16-engine-2d.md#animation).** Each has a body, a head, two legs that bend at the knee, an arm, and an arm with a gun that turns to where it aims. Its clips are idle, run, jump and fall, in `Assets/Raw/Characters`.
@@ -29,6 +30,7 @@ The player's character and six enemies, in an arena with walls, platforms and tw
 - **Each character has a [`CollisionBox`](../02-making-a-game/16-engine-2d.md#collision), and each bullet a `CollisionPoint`.** The engine lists what the bullets hit in a step, and `BulletHits` ends them in the same step.
 - **Its world is `Arena`,** with these systems:
   - `NpcBehavior` gives the enemies their controls.
+  - `Chasing` finds the way to the player for the enemies that chase, and gives them their controls.
   - `MoveCharacters` moves the characters along the ground, stops them at the blocks and slopes, and turns them to lie flush with the ground.
   - `Bullets` moves the bullets.
   - `Shooting` aims the characters and makes their bullets.
@@ -50,6 +52,7 @@ arenaOS is made to hold 60 frames a second with 64 characters and 10,000 bullets
 | `Bullets` | 0.6% | 10,000 bullets move a step |
 | `BulletHits` | 1.2% | The bullets that hit a block or a character end, each with a spark |
 | `NpcBehavior` | 0.6% | 63 enemies look for the player, and get their controls |
+| `Chasing` | 0.6% | 61 enemies find their way to the player |
 | `Shooting` | 0.6% | 64 characters aim, and shoot |
 | `MoveCharacters` | 1.2% | 64 characters move a step, stop at the blocks and slopes, and turn to the ground |
 | `AnimateCharacters` | 0.6% | 64 characters choose a clip and aim their gun arms |

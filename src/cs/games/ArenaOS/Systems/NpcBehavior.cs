@@ -43,6 +43,7 @@ internal readonly struct NpcBehavior : ISystem
                 controls[row] = Patrol(ref enemy, position);
                 if (isInSight)
                 {
+                    enemy.PlayerSeenAt = playerPosition;
                     Attack(
                         ref controls[row],
                         enemy,
@@ -94,7 +95,7 @@ internal readonly struct NpcBehavior : ISystem
         var direction = isRunningRight ? Vector2.UnitX : -Vector2.UnitX;
         return new Controls
         {
-            RunDirection = direction.X,
+            RunDirection = direction.X * enemy.PatrolRunShare,
             IsJumping = enemy.StepsPatrolled % Math.Max(1, enemy.StepsPerJump) == 0,
             AimAt = position + (direction * AimDistance)
         };
