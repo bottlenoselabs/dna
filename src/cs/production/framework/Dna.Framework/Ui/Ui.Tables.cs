@@ -85,6 +85,7 @@ public static partial class Ui
         }
 
         var row = GetTableLine(table, table.RowCount + 1);
+        table.IsRowInSight = IsInSight(row);
         var isShaded = state.TableColumns.Count >= FewestColumnsWithShadedRows && table.RowCount % 2 == 1;
         if (IsHovered(row))
         {
@@ -122,12 +123,23 @@ public static partial class Ui
 
         ref readonly var column = ref state.TableColumns[table.CellCount];
         table.CellCount++;
+        var isWidthNeeded = column.IsShared && state.Windows[state.WindowIndex].IsFitted;
+        if (!table.IsRowInSight && !isWidthNeeded)
+        {
+            return;
+        }
+
         var style = column.IsNumber ? UiTextStyle.Value : UiTextStyle.Label;
         var textWidth = MeasureText(text, style).X;
         var iconWidth = icon == UiIcon.None ? 0 : UiSizes.Icon + UiSizes.Space1;
         if (column.IsShared)
         {
             table.WidestTextOfSharedColumns = Math.Max(table.WidestTextOfSharedColumns, iconWidth + textWidth);
+        }
+
+        if (!table.IsRowInSight)
+        {
+            return;
         }
 
         var row = GetTableLine(table, table.RowCount);
@@ -219,6 +231,18 @@ public static partial class Ui
         ref var layout = ref state.WindowLayout;
         layout.IsRowFull = true;
         layout.LastItem = default;
+    }
+
+    private static bool IsInSight(in UiRectangle row)
+    {
+        ref var state = ref State;
+        if (state.Clips.IsEmpty)
+        {
+            return true;
+        }
+
+        ref readonly var clip = ref state.Clips[^1];
+        return row.Position.Y + row.Size.Y > clip.Position.Y && row.Position.Y < clip.Position.Y + clip.Size.Y;
     }
 
     private static Vector4 GetTableIconColor(UiIcon icon)

@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Framework;
 
 public static partial class Log
 {
-    public const int MaximumEntryCount = 256;
+    public const int MaximumEntryCount = 1024;
 
     private static LogState* _state;
 

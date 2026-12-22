@@ -89,7 +89,7 @@ public sealed class LogEntriesTests : IDisposable
 
         var messages = ReadAll();
         Assert.Equal(Log.MaximumEntryCount, messages.Count);
-        Assert.Equal(("10", "265"), (messages[0], messages[^1]));
+        Assert.Equal(("10", $"{Log.MaximumEntryCount + 9}"), (messages[0], messages[^1]));
         Assert.False(Log.TryGetEntry(Log.FirstEntryNumber - 1, default, out _));
         Assert.False(Log.TryGetEntry(Log.LastEntryNumber + 1, default, out _));
     }
@@ -102,7 +102,7 @@ public sealed class LogEntriesTests : IDisposable
     public void LongMessagesPushOutOldOnesAndStayWhole(int length)
     {
         var expected = new List<string>();
-        for (var i = 0; i < 100; i++)
+        for (var i = 0; i < 200; i++)
         {
             var text = new string((char)('a' + (i % 26)), length - (i % 3));
             expected.Add(text);

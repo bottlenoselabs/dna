@@ -541,6 +541,88 @@ public sealed class UiTableTests : IDisposable
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ARowOutOfSightCountsForTheWidthOnlyOfAWindowThatFitsIt(bool isFitted)
+    {
+        InitializeOrSkip();
+        UiTestFrame.Begin(Size, Size, 1);
+        Assert.True(Ui.BeginWindow("Test"u8, isFitted ? FittedWindowOptions : WindowOptions));
+        Ui.BeginTable();
+        Ui.TableColumn("NOTE"u8);
+        for (var i = 0; i < 100; i++)
+        {
+            Ui.TableRow();
+            Ui.TableCell("Short"u8);
+        }
+
+        var quadCount = Ui.State.Quads.Count;
+        var width = Ui.State.Table.WidestTextOfSharedColumns;
+        Ui.TableRow();
+        Ui.TableCell("A longer text than every other row has"u8, UiIcon.Error);
+
+        Assert.Equal(quadCount, Ui.State.Quads.Count);
+        Assert.Equal(isFitted, Ui.State.Table.WidestTextOfSharedColumns > width);
+        Ui.EndTable();
+        Ui.EndWindow();
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void ARowThatIsPartlyInSightIsDrawn()
+    {
+        InitializeOrSkip();
+        UiTestFrame.Begin(Size, Size, 1);
+        Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
+        ref readonly var clip = ref Ui.State.Clips[^1];
+        var bottom = clip.Position.Y + clip.Size.Y;
+        var drawnBelow = 0;
+        Ui.BeginTable();
+        Ui.TableColumn("NOTE"u8);
+        for (var i = 0; i < 20; i++)
+        {
+            Ui.TableRow();
+            var quadCount = Ui.State.Quads.Count;
+            Ui.TableCell("Short"u8);
+            var textTop = GetLineTop(i + 1) + TextTop;
+            Assert.Equal(textTop + 4 < bottom, Ui.State.Quads.Count > quadCount);
+            drawnBelow += Ui.State.Quads.Count > quadCount ? 0 : 1;
+        }
+
+        Assert.InRange(drawnBelow, 1, 19);
+        Ui.EndTable();
+        Ui.EndWindow();
+    }
+
+    [Fact]
+    public void ARowCutOffAtTheTopIsDrawn()
+    {
+        InitializeOrSkip();
+        UiTestFrame.Begin(Size, Size, 1);
+        Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
+        var clip = new UiRectangle
+        {
+            Position = new Vector2(ContentLeft, GetLineTop(2) + 2),
+            Size = new Vector2(TableWidth, 60)
+        };
+        Ui.BeginTable();
+        Ui.TableColumn("NOTE"u8);
+        Ui.PushClip(clip);
+        Ui.TableRow();
+        var quadCount = Ui.State.Quads.Count;
+        Ui.TableCell("Above"u8);
+        Assert.Equal(quadCount, Ui.State.Quads.Count);
+
+        Ui.TableRow();
+        quadCount = Ui.State.Quads.Count;
+        Ui.TableCell("Cut off"u8);
+        Assert.True(Ui.State.Quads.Count > quadCount);
+        Ui.PopClip();
+        Ui.EndTable();
+        Ui.EndWindow();
+    }
+
+    [Theory]
     [InlineData(UiIcon.Error)]
     [InlineData(UiIcon.Warning)]
     [InlineData(UiIcon.Info)]
