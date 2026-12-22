@@ -315,6 +315,7 @@ function createWindow(canvas) {
 }
 
 function createGpu(canvas) {
+  const loading = document.getElementById("loading");
   const pipelines = createTable();
   const commandPools = createTable();
   const timelines = createTable();
@@ -519,6 +520,9 @@ function createGpu(canvas) {
         };
       }
       pool.pass = pool.encoder.beginRenderPass(renderPass);
+      if (!colorTarget) {
+        loading.remove();
+      }
     },
     setViewport(commands, x, y, width, height) {
       commandPools.get(commands).pass.setViewport(x, y, width, height, 0, 1);

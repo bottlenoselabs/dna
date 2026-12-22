@@ -17,6 +17,15 @@ canvas {
   outline: none;
 }
 
-canvas:not([style]), canvas:has(+ p:not(:empty)), p:empty {
+#loading {
+  position: fixed;
+  inset: 0;
+  width: fit-content;
+  height: fit-content;
+  margin: auto;
+  pointer-events: none;
+}
+
+canvas:not([style]), canvas:has(+ p:not(:empty)), p:empty, p:not(:empty) + #loading {
   display: none;
 }
