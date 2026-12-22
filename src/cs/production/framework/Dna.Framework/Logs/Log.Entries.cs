@@ -68,11 +68,26 @@ public static partial class Log
         return isFound;
     }
 
+    public static int GetCount(LogLevel level)
+    {
+        if (level is < LogLevel.Debug or >= LogLevel.None)
+        {
+            return 0;
+        }
+
+        ref var state = ref State;
+        state.Lock.Enter();
+        var count = state.Counts[(int)level];
+        state.Lock.Exit();
+        return count;
+    }
+
     public static void Clear()
     {
         ref var state = ref State;
         state.Lock.Enter();
         state.FirstNumber = state.LastNumber + 1;
+        state.Counts = default;
         state.Lock.Exit();
     }
 
@@ -98,6 +113,7 @@ public static partial class Log
     {
         ref var state = ref State;
         state.Lock.Enter();
+        state.Counts[(int)level]++;
         if (!TryRepeatLast(ref state, level, time, message))
         {
             AddEntry(ref state, level, time, message);

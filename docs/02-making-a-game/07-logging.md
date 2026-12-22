@@ -107,7 +107,8 @@ for (var number = Log.FirstEntryNumber; number <= Log.LastEntryNumber; number++)
 
 - **The same line logged again** right after is one entry, and its `Count` goes up.
 - **`TryGetEntry` returns `false`** when newer lines have pushed the line out.
-- **`Log.Clear`** forgets them all.
+- **`Log.GetCount(level)`** is how many messages of a level were logged, with those pushed out.
+- **`Log.Clear`** forgets the lines and the counts.
 
 ## Where the log goes
 

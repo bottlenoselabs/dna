@@ -128,6 +128,25 @@ public sealed class LogEntriesTests : IDisposable
     }
 
     [Fact]
+    public void ALevelsCountHasTheEntriesThatWerePushedOutUntilItsCleared()
+    {
+        Log.Error("Lost"u8);
+        Log.Error("Lost"u8);
+        for (var i = 0; i < Log.MaximumEntryCount; i++)
+        {
+            Log.Info("{0}"u8, i);
+        }
+
+        Assert.DoesNotContain("Lost", ReadAll());
+        Assert.Equal((2, Log.MaximumEntryCount, 0), (Log.GetCount(LogLevel.Error), Log.GetCount(LogLevel.Info), Log.GetCount(LogLevel.Warning)));
+        Assert.Equal(0, Log.GetCount(LogLevel.None));
+
+        Log.Clear();
+
+        Assert.Equal((0, 0), (Log.GetCount(LogLevel.Error), Log.GetCount(LogLevel.Info)));
+    }
+
+    [Fact]
     public void AMessageIsCutToTheRoomItsGiven()
     {
         Log.Info("aéb"u8);

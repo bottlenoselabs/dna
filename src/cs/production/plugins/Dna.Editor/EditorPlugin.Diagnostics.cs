@@ -31,62 +31,27 @@ public partial struct EditorPlugin
 
     private static void ShowLogButtons()
     {
-        CountLogEntries(
-            out var errorCount,
-            out var warningCount,
-            out var infoCount);
         _ = Ui.ToggleButton(
             "Errors"u8,
             ref _isShowingErrors,
             UiIcon.Error);
-        Ui.Badge(errorCount, UiBadgeStatus.Error);
+        Ui.Badge(Log.GetCount(LogLevel.Error) + Log.GetCount(LogLevel.Critical), UiBadgeStatus.Error);
         Ui.SameLine();
         _ = Ui.ToggleButton(
             "Warnings"u8,
             ref _isShowingWarnings,
             UiIcon.Warning);
-        Ui.Badge(warningCount, UiBadgeStatus.Warning);
+        Ui.Badge(Log.GetCount(LogLevel.Warning), UiBadgeStatus.Warning);
         Ui.SameLine();
         _ = Ui.ToggleButton(
             "Info"u8,
             ref _isShowingInfo,
             UiIcon.Info);
-        Ui.Badge(infoCount);
+        Ui.Badge(Log.GetCount(LogLevel.Info) + Log.GetCount(LogLevel.Debug));
         Ui.SameLine();
         if (Ui.Button("Clear"u8, UiIcon.Delete))
         {
             Log.Clear();
-        }
-    }
-
-    private static void CountLogEntries(
-        out int errorCount,
-        out int warningCount,
-        out int infoCount)
-    {
-        errorCount = 0;
-        warningCount = 0;
-        infoCount = 0;
-        var last = Log.LastEntryNumber;
-        for (var number = Log.FirstEntryNumber; number <= last; number++)
-        {
-            if (!Log.TryGetEntry(number, default, out var entry))
-            {
-                continue;
-            }
-
-            switch (entry.Level)
-            {
-                case LogLevel.Error or LogLevel.Critical:
-                    errorCount += entry.Count;
-                    break;
-                case LogLevel.Warning:
-                    warningCount += entry.Count;
-                    break;
-                default:
-                    infoCount += entry.Count;
-                    break;
-            }
         }
     }
 

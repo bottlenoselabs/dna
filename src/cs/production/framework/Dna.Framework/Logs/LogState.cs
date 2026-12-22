@@ -9,6 +9,7 @@ internal struct LogState
     public long FirstNumber;
     public long LastNumber;
     public long TextEnd;
+    public LogCounts Counts;
     public LogEntryStates Entries;
     public LogText Text;
 }
