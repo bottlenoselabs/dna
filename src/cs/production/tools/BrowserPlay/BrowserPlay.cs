@@ -2,6 +2,7 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
@@ -27,6 +28,7 @@ server.Start();
 new Thread(Serve) { IsBackground = true }.Start();
 
 var profileFolder = Directory.CreateTempSubdirectory("browser-play-").FullName;
+var chromeLines = new ConcurrentQueue<string>();
 var chrome = StartChrome(out var address);
 var socket = new ClientWebSocket();
 var problems = new List<string>();
@@ -49,6 +51,14 @@ chrome.Dispose();
 socket.Dispose();
 server.Close();
 Directory.Delete(profileFolder, true);
+if (problems.Count != 0)
+{
+    foreach (var line in chromeLines)
+    {
+        Console.Error.WriteLine($"Chrome: {line}");
+    }
+}
+
 foreach (var problem in problems)
 {
     Console.Error.WriteLine($"error: {problem}");
@@ -85,7 +95,7 @@ bool Play()
           return new Set(new Uint32Array(context.getImageData(0, 0, picture.width, picture.height).data.buffer)).size
         })()
         """);
-    var message = (string)Evaluate("document.getElementById('message').textContent")!;
+    var message = (string)Evaluate("document.getElementById('message')?.textContent ?? 'There is no game here.'")!;
     Console.WriteLine($"The picture has {colorCount} colors, and the page has {frameCount} frames a second.");
     if (message.Length != 0)
     {
@@ -198,12 +208,21 @@ Process StartChrome(out string? address)
     var line = process.StandardError.ReadLine();
     while (line != null && !line.StartsWith(AddressStart, StringComparison.Ordinal))
     {
+        chromeLines.Enqueue(line);
         line = process.StandardError.ReadLine();
     }
 
     address = line?[AddressStart.Length..];
-    new Thread(() => process.StandardError.ReadToEnd()) { IsBackground = true }.Start();
+    new Thread(() => KeepLines(process.StandardError)) { IsBackground = true }.Start();
     return process;
+}
+
+void KeepLines(StreamReader reader)
+{
+    while (reader.ReadLine() is { } line)
+    {
+        chromeLines.Enqueue(line);
+    }
 }
 
 void Serve()
