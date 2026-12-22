@@ -24,6 +24,7 @@ internal struct WorldState
     private ArrayDynamic<SystemState> _systems;
     private EntityCommandList _commands;
     private ArrayDynamic<MemoryBlock> _jobCommands;
+    private int _usedJobCommandsCount;
     private ArrayDynamic<EntityCommand> _sources;
     private bool _isDeferring;
     private bool _isProgressing;
@@ -59,6 +60,7 @@ internal struct WorldState
         _systems = ArrayDynamic.Create<SystemState>(_allocator);
         _commands = default;
         _jobCommands = ArrayDynamic.Create<MemoryBlock>(_allocator);
+        _usedJobCommandsCount = 0;
         _sources = ArrayDynamic.Create<EntityCommand>(_allocator);
         _isDeferring = false;
         _isProgressing = false;
@@ -1053,19 +1055,26 @@ internal struct WorldState
             return null;
         }
 
-        var block = _allocator.Allocate<EntityCommandList>(batchCount);
-        if (block.IsEmpty)
+        if (_usedJobCommandsCount == _jobCommands.Count && !_jobCommands.Add(default))
         {
             return null;
         }
 
-        block.Bytes.Clear();
-        if (!_jobCommands.Add(block))
+        ref var block = ref _jobCommands[_usedJobCommandsCount];
+        var neededLength = batchCount * sizeof(EntityCommandList);
+        if (block.Length < neededLength)
         {
-            _allocator.Free(block);
-            return null;
+            var grown = _allocator.Reallocate(block, neededLength);
+            if (grown.IsEmpty)
+            {
+                return null;
+            }
+
+            grown.Bytes[block.Length..].Clear();
+            block = grown;
         }
 
+        _usedJobCommandsCount++;
         return (EntityCommandList*)block.Address;
     }
 
@@ -1073,15 +1082,16 @@ internal struct WorldState
     {
         Apply(ref _commands);
         _commands.Length = 0;
-        foreach (ref readonly var block in _jobCommands.AsSpan())
+        foreach (ref readonly var block in _jobCommands.AsSpan()[.._usedJobCommandsCount])
         {
             foreach (ref var commands in block.AsSpan<EntityCommandList>())
             {
                 Apply(ref commands);
+                commands.Length = 0;
             }
         }
 
-        FreeJobCommands();
+        _usedJobCommandsCount = 0;
     }
 
     private void Apply(ref EntityCommandList commands)
@@ -1138,6 +1148,7 @@ internal struct WorldState
         }
 
         _jobCommands.Clear();
+        _usedJobCommandsCount = 0;
     }
 
     private void SetBytes(

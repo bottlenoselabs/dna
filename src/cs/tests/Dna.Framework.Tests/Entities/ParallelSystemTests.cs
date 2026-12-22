@@ -144,6 +144,47 @@ public sealed class ParallelSystemTests : IDisposable
         Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());
     }
 
+    [Fact]
+    public void RunningAParallelSystemAgainAllocatesNothing()
+    {
+        _ = CreateMoving(3000);
+        _world.AddSystem(default(MovingSystem), _world.Query<TestPosition, TestSpeed>());
+        _world.Progress();
+
+        var before = CountAllocations();
+        _world.Progress();
+        _world.Progress();
+
+        Assert.Equal(before, CountAllocations());
+    }
+
+    [Fact]
+    public void ChangingEntitiesAgainAllocatesNothing()
+    {
+        var entities = CreateMoving(3000);
+        _world.AddSystem(default(TogglingParallelSystem), _world.Query<TestPosition, TestSpeed>());
+        _world.Progress();
+        _world.Progress();
+
+        var before = CountAllocations();
+        _world.Progress();
+
+        Assert.Equal(before, CountAllocations());
+        for (var i = 0; i < entities.Length; i++)
+        {
+            Assert.Equal(i % 2 != 0, entities[i].Has<TestSleeping>());
+        }
+
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    private static long CountAllocations()
+    {
+        var statistics = new MemoryAllocatorStatistics[Memory.AllocatorCount];
+        var count = Memory.GetStatistics(statistics);
+        return statistics.Take(count).Single(static allocator => allocator.Name == new StringName("Parallel"u8)).AllocationCount;
+    }
+
     private Entity[] CreateMoving(int count)
     {
         var entities = new Entity[count];
