@@ -15,12 +15,15 @@ internal struct CountedPlugin : IPlugin
 
     public static int EndWindowCount { get; private set; }
 
+    public static string Replies { get; private set; } = string.Empty;
+
     public static void Reset()
     {
         InitializeCount = 0;
         ShutdownCount = 0;
         EventCount = 0;
         EndWindowCount = 0;
+        Replies = string.Empty;
     }
 
     public static Result Initialize()
@@ -58,5 +61,24 @@ internal struct CountedPlugin : IPlugin
     public static void EndWindow()
     {
         EndWindowCount++;
+    }
+
+    public static bool Command(
+        ReadOnlySpan<byte> name,
+        ReadOnlySpan<byte> parameters,
+        out PluginArguments arguments)
+    {
+        arguments = new PluginArguments(parameters);
+        return name.SequenceEqual("spawn"u8);
+    }
+
+    public static void CommandReply(ReadOnlySpan<byte> utf8)
+    {
+        Replies += $"{Utf8Strings.ToString(utf8)}.";
+    }
+
+    public static void CommandError(ReadOnlySpan<byte> utf8)
+    {
+        Replies += $"{Utf8Strings.ToString(utf8)}!";
     }
 }

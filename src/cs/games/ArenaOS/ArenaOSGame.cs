@@ -145,6 +145,10 @@ internal struct ArenaOSGame : IGame
                     world,
                     player,
                     ref clock);
+                ConsoleCommands.Run(
+                    editor,
+                    world,
+                    images);
                 ref var camera = ref world.Get<Camera>();
                 camera.Size = CameraView.GetSize(gameArea.Size);
                 var isGameHidden = world.Get<CollisionOverlay>().IsGameHidden;

@@ -8,16 +8,60 @@ public partial struct EditorPlugin
     private const int MaximumCommandCount = 64;
 
     private static ArrayFixed<ConsoleCommand> _commands;
+    private static ArrayFixed<ConsoleCommand> _askedCommands;
     private static StringFixed _enteredCommand;
     private static bool _isCommandEntered;
 
+    public static bool Command(
+        ReadOnlySpan<byte> name,
+        ReadOnlySpan<byte> parameters,
+        out PluginArguments arguments)
+    {
+        arguments = default;
+        if (!_isShown || !_askedCommands.IsAlive)
+        {
+            return false;
+        }
+
+        var command = new ConsoleCommand
+        {
+            Name = name,
+            Parameters = parameters
+        };
+        _ = _askedCommands.Add(command);
+        if (!_isCommandEntered)
+        {
+            return false;
+        }
+
+        var entered = _enteredCommand.AsUtf8();
+        var enteredName = TakeUntil((byte)' ', ref entered);
+        if (enteredName.Length != name.Length || !StartsWithIgnoringCase(name, enteredName))
+        {
+            return false;
+        }
+
+        _isCommandEntered = false;
+        arguments = new PluginArguments(entered);
+        if (arguments.Count <= new PluginArguments(parameters).Count)
+        {
+            return true;
+        }
+
+        _label.Clear();
+        AppendUsage(command);
+        CommandError("That's too much: type {0}"u8, _label);
+        return false;
+    }
+
     private static void RunCommands(ref GameClock clock)
     {
-        _commands.Clear();
+        (_commands, _askedCommands) = (_askedCommands, _commands);
+        _askedCommands.Clear();
         RunPlaybackCommands(ref clock);
-        if (Command("go"u8, "<entity>"u8, out var entity))
+        if (Command("go"u8, "entity"u8, out var arguments))
         {
-            GoToEntity(entity);
+            GoToEntity(arguments.Text.Trim((byte)' '));
         }
 
         if (Command("clear"u8))
@@ -34,7 +78,7 @@ public partial struct EditorPlugin
         {
             _isCommandEntered = false;
             var entered = _enteredCommand.AsUtf8();
-            ReplyWithError("There's no command '{0}': type help for a list of them"u8, TakeUntil((byte)' ', ref entered));
+            CommandError("There's no command '{0}': type help for a list of them"u8, TakeUntil((byte)' ', ref entered));
         }
     }
 
@@ -43,19 +87,19 @@ public partial struct EditorPlugin
         if (Command("pause"u8))
         {
             clock.IsPaused = true;
-            Reply("Paused"u8);
+            CommandReply("Paused"u8);
         }
 
         if (Command("resume"u8))
         {
             clock.IsPaused = false;
-            Reply("Resumed"u8);
+            CommandReply("Resumed"u8);
         }
 
         if (Command("step"u8))
         {
             StepForward(ref clock);
-            Reply("Paused, and stepped forward once"u8);
+            CommandReply("Paused, and stepped forward once"u8);
         }
 
         if (Command("profile"u8))
@@ -72,44 +116,16 @@ public partial struct EditorPlugin
             out _);
     }
 
-    private static bool Command(
-        ReadOnlySpan<byte> name,
-        ReadOnlySpan<byte> parameters,
-        out ReadOnlySpan<byte> arguments)
-    {
-        var command = new ConsoleCommand
-        {
-            Name = name,
-            Parameters = parameters
-        };
-        _ = _commands.Add(command);
-        arguments = _enteredCommand.AsUtf8();
-        var enteredName = TakeUntil((byte)' ', ref arguments);
-        if (!_isCommandEntered || enteredName.Length != name.Length || !StartsWithIgnoringCase(name, enteredName))
-        {
-            return false;
-        }
-
-        _isCommandEntered = false;
-        if (parameters.IsEmpty && !arguments.IsEmpty)
-        {
-            ReplyWithError("Nothing goes after '{0}'"u8, name);
-            return false;
-        }
-
-        return true;
-    }
-
     private static void ToggleProfiling()
     {
         if (!Profiler.IsEnabled)
         {
-            ReplyWithError("The game was built without the {0}"u8, "profiler"u8);
+            CommandError("The game was built without the {0}"u8, "profiler"u8);
             return;
         }
 
         SetProfiling(!Profiler.IsRecording);
-        Reply(Profiler.IsRecording ? "Profiling"u8 : "Stopped profiling"u8);
+        CommandReply(Profiler.IsRecording ? "Profiling"u8 : "Stopped profiling"u8);
     }
 
     private static void GoToEntity(ReadOnlySpan<byte> argument)
@@ -117,7 +133,7 @@ public partial struct EditorPlugin
         var digits = argument.StartsWith("#"u8) ? argument[1..] : argument;
         if (!TryReadNumber(digits, out var number))
         {
-            ReplyWithError("Go to an entity by its number, such as go {0}"u8, 7);
+            CommandError("Go to an entity by its number, such as go {0}"u8, 7);
             return;
         }
 
@@ -140,11 +156,11 @@ public partial struct EditorPlugin
             OpenWindow(EntitiesWindow);
             _text.Clear();
             _ = _text.AppendFormat("Selected #{0} in {1}"u8, number, world.Name);
-            Reply(_text.AsUtf8());
+            CommandReply(_text.AsUtf8());
             return;
         }
 
-        ReplyWithError("There's no entity #{0}"u8, number);
+        CommandError("There's no entity #{0}"u8, number);
     }
 
     private static bool TryFindEntity(
@@ -179,17 +195,17 @@ public partial struct EditorPlugin
         {
             _label.Clear();
             AppendUsage(_commands[i]);
-            Reply(_label.AsUtf8());
+            CommandReply(_label.AsUtf8());
         }
     }
 
     private static void AppendUsage(in ConsoleCommand command)
     {
         _ = _label.Append(command.Name.AsUtf8());
-        if (!command.Parameters.IsEmpty)
+        var parameters = new PluginArguments(command.Parameters.AsUtf8());
+        for (var i = 0; i < parameters.Count; i++)
         {
-            _ = _label.Append(" "u8);
-            _ = _label.Append(command.Parameters.AsUtf8());
+            _ = _label.AppendFormat(" <{0}>"u8, parameters.GetWord(i));
         }
     }
 

@@ -63,6 +63,29 @@ if (editor.BeginWindow("Cheats"u8))
 
 The Window menu lists each one by its title. It's closed at first, and opens as a tab at the right. `BeginWindow` returns `false` while it's closed or collapsed, another tab is chosen, or the editor is hidden. Then there's no `EndWindow`.
 
+## The game's own commands
+
+After `Show`, a game asks each frame whether one of its commands was typed in the [Console](#windows), and answers it:
+
+```csharp
+if (editor.Command("spawn"u8, "count"u8, out var arguments))
+{
+    if (arguments.TryGetInteger(0, out var count))
+    {
+        SpawnEnemies(count);
+        editor.CommandReply("Spawned {0}"u8, count);
+    }
+    else
+    {
+        editor.CommandError("Type how many enemies, such as spawn 5"u8);
+    }
+}
+```
+
+- **Asking is what adds the command.** `help` lists it as `spawn <count>`, and Tab completes it.
+- **Its parameters** are their names, with a space between them. A command that takes none is `Command("heal"u8)`.
+- **`arguments`** has the words typed after the name: `GetWord`, `TryGetInteger`, their `Count`, and all of them as `Text`. The Console answers itself when there are more than the command takes.
+
 ## Shapes in the world
 
 `DebugDraw` draws lines and triangles in the world, over the game's image and under its windows, to show what players don't see, such as [collision](16-engine-2d.md#seeing-collision). A game initializes it, as it does the [Ui](10-ui.md), adds shapes, and draws them before the Ui:
@@ -121,7 +144,7 @@ The windows are tabs in [docks](10-ui.md#docks) around the game: Entities at the
 
 In Console:
 
-- **`help`** lists the commands: `pause`, `resume`, `step` and `profile`, as in [Playback](#the-menu-bar), `go`, which selects an entity by its number, such as `go #7`, and `clear`, which empties the Console.
+- **`help`** lists the commands: `pause`, `resume`, `step` and `profile`, as in [Playback](#the-menu-bar), `go`, which selects an entity by its number, such as `go #7`, and `clear`, which empties the Console. The [game's own](#the-games-own-commands) come after them.
 - **Enter** runs what's typed, with or without a `/` before it, and Tab completes a command's name. Under the field are the commands that match.
 - **Up and Down** bring back the commands entered before.
 
