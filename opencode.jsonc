@@ -1,0 +1,6 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": [
+    "docs/03-working-on-dna/02-handbook.md"
+  ]
+}
