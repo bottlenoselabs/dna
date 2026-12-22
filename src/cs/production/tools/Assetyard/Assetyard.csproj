@@ -13,7 +13,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="Shaders/Dna.slang" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Shaders/**/*.slang" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../framework/Dna.Framework/**/*.slang" LinkBase="Dna" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../framework/Dna.Framework/**/*.font.json" LinkBase="Dna" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../engine/Dna.Engine2D/**/*.slang" LinkBase="Dna/Engine2D" CopyToOutputDirectory="PreserveNewest" />

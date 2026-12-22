@@ -13,9 +13,13 @@ internal static class ShaderCooker
 
     private const string RawExtension = ".slang";
 
-    public static string IncludeFolder { get; } = Path.Combine(AppContext.BaseDirectory, "Shaders");
+    private static readonly string _includeFolder = Path.Combine(AppContext.BaseDirectory, "Shaders");
+    private static readonly string _webGpuIncludeFolder = Path.Combine(_includeFolder, "WebGpu");
 
-    public static string IncludePath { get; } = Path.Combine(IncludeFolder, "Dna.slang");
+    public static string GetIncludePath(GpuApi gpuApi)
+    {
+        return Path.Combine(GetIncludeFolder(gpuApi), "Dna.slang");
+    }
 
     public static bool IsShader(string path)
     {
@@ -97,9 +101,14 @@ internal static class ShaderCooker
         arguments.Add("-line-directive-mode");
         arguments.Add("none");
         arguments.Add("-I");
-        arguments.Add(IncludeFolder);
+        arguments.Add(GetIncludeFolder(gpuApi));
         arguments.Add("-o");
         arguments.Add(compilingPath);
+    }
+
+    private static string GetIncludeFolder(GpuApi gpuApi)
+    {
+        return gpuApi == GpuApi.WebGpu ? _webGpuIncludeFolder : _includeFolder;
     }
 
     private static string GetTarget(GpuApi gpuApi)
