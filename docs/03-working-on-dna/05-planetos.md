@@ -14,7 +14,7 @@ Each budget is a [share of the frame](../02-making-a-game/15-profiler.md#budgets
 
 | Block | Budget | What it is |
 |---|---|---|
-| `Steps` | 72% | All of a frame's steps, with `Planet` under it: the planet's [world](../02-making-a-game/12-entities.md), which progresses once a step: its 24,576 cells, and once a day its animals, 5,000 grazers and 400 hunters, the most the planet has in its first 30 years |
+| `Steps` | 72% | All of a frame's steps, with `Solar system` under it: the game's [world](../02-making-a-game/12-entities.md), which progresses once a step: its 24,576 cells, and once a day its animals, 5,000 grazers and 400 hunters, the most the planet has in its first 30 years |
 | `CellsStep` | 53% | The temperature, ice, air and plants of each cell |
 | `Turning` | 0.5% | The planet turns by a step |
 | `Orbiting` | 0.5% | The solar system's planets and moons move by a step |

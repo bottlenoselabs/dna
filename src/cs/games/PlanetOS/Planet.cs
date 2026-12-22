@@ -14,7 +14,7 @@ internal readonly struct Planet
 
     public static Planet Create(uint seed)
     {
-        var world = World.Create("Planet"u8);
+        var world = World.Create("Solar system"u8);
         var cells = Cells.Create(world, seed);
         world.Set(cells);
         world.Set(Climate.Create());
