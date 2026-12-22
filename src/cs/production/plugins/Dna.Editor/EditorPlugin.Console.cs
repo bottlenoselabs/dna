@@ -13,15 +13,26 @@ public partial struct EditorPlugin
     private static DequeFixed<ConsoleLine> _consoleLines;
     private static int _recalledCommand;
 
+    public static void CommandReply(ReadOnlySpan<byte> utf8)
+    {
+        AddConsoleLine(ConsoleLineKind.Result, utf8);
+    }
+
+    public static void CommandError(ReadOnlySpan<byte> utf8)
+    {
+        AddConsoleLine(ConsoleLineKind.Error, utf8);
+    }
+
     private static bool CreateConsole()
     {
         _command = StringFixed.Create(Memory.Allocator, CommandCapacity);
         _enteredCommand = StringFixed.Create(Memory.Allocator, CommandCapacity);
         _commands = ArrayFixed.Create<ConsoleCommand>(Memory.Allocator, MaximumCommandCount);
+        _askedCommands = ArrayFixed.Create<ConsoleCommand>(Memory.Allocator, MaximumCommandCount);
         _consoleLines = DequeFixed.Create<ConsoleLine>(Memory.Allocator, MaximumConsoleLineCount);
         _isCommandEntered = false;
         _recalledCommand = 0;
-        return _command.IsAlive && _enteredCommand.IsAlive && _commands.IsAlive && _consoleLines.IsAlive;
+        return _command.IsAlive && _enteredCommand.IsAlive && _commands.IsAlive && _askedCommands.IsAlive && _consoleLines.IsAlive;
     }
 
     private static void DestroyConsole()
@@ -32,6 +43,8 @@ public partial struct EditorPlugin
         _enteredCommand = default;
         _commands.Destroy();
         _commands = default;
+        _askedCommands.Destroy();
+        _askedCommands = default;
         if (_consoleLines.IsAlive)
         {
             ClearConsole();
@@ -229,12 +242,7 @@ public partial struct EditorPlugin
         }
     }
 
-    private static void Reply(ReadOnlySpan<byte> utf8)
-    {
-        AddConsoleLine(ConsoleLineKind.Result, utf8);
-    }
-
-    private static void ReplyWithError(ReadOnlySpan<byte> template, in StringFormatValue value)
+    private static void CommandError(ReadOnlySpan<byte> template, in StringFormatValue value)
     {
         _text.Clear();
         _ = _text.AppendFormat(template, value);
@@ -243,6 +251,11 @@ public partial struct EditorPlugin
 
     private static void AddConsoleLine(ConsoleLineKind kind, ReadOnlySpan<byte> utf8)
     {
+        if (!_consoleLines.IsAlive || utf8.IsEmpty)
+        {
+            return;
+        }
+
         var line = new ConsoleLine
         {
             Text = StringFixed.Create(Memory.Allocator, utf8.Length),

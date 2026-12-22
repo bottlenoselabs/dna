@@ -31,6 +31,8 @@ var editor = editorResult.Value;
 | `Show(ref clock)` | Shows the plugin's [Ui](10-ui.md), with the game's [clock](03-time.md) to show and change. Returns the [part of the screen](13-in-game-editor.md#the-games-part-of-the-screen) that's left for the game |
 | `BeginWindow(title)` | Begins a window of the game's own that the plugin opens and closes. Returns `true` when it's shown, and then the game's widgets go in it, up to `EndWindow` |
 | `EndWindow()` | Ends the window, only after a `BeginWindow` that returned `true` |
+| `Command(name, parameters, out arguments)` | Adds a [command of the game's own](13-in-game-editor.md#the-games-own-commands), and returns `true` when it was typed |
+| `CommandReply(text)`, `CommandError(text)` | Answers the command |
 | `Destroy()` | Shuts the plugin down |
 
 A game in a browser has no plugins. One that's also for a browser asks `Plugin.AreSupported` before it loads one, as arenaOS does.
@@ -68,6 +70,12 @@ public partial struct EditorPlugin : IPlugin
     public static bool BeginWindow(ReadOnlySpan<byte> title)
 
     public static void EndWindow()
+
+    public static bool Command(ReadOnlySpan<byte> name, ReadOnlySpan<byte> parameters, out PluginArguments arguments)
+
+    public static void CommandReply(ReadOnlySpan<byte> utf8)
+
+    public static void CommandError(ReadOnlySpan<byte> utf8)
 }
 ```
 

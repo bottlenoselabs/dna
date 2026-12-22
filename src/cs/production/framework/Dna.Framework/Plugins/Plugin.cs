@@ -12,6 +12,8 @@ public struct Plugin
 
     internal const string AreCompiledIntoGameSwitch = "bottlenoselabs.Dna.Framework.ArePluginsCompiledIntoGame";
 
+    private const int MaximumReplyBytes = 256;
+
     private PluginState* _state;
 
     private Plugin(PluginState* state)
@@ -118,6 +120,65 @@ public struct Plugin
         }
     }
 
+    public readonly bool Command(ReadOnlySpan<byte> name)
+    {
+        return Command(
+            name,
+            default,
+            out _);
+    }
+
+    public readonly bool Command(
+        ReadOnlySpan<byte> name,
+        ReadOnlySpan<byte> parameters,
+        out PluginArguments arguments)
+    {
+        unsafe
+        {
+            if (_state == null)
+            {
+                arguments = default;
+                return false;
+            }
+
+            return _state->Command(name, parameters, out arguments);
+        }
+    }
+
+    public readonly void CommandReply(ReadOnlySpan<byte> utf8)
+    {
+        unsafe
+        {
+            if (_state != null)
+            {
+                _state->CommandReply(utf8);
+            }
+        }
+    }
+
+    public readonly void CommandReply(ReadOnlySpan<byte> template, in StringFormatValue value)
+    {
+        Span<byte> reply = stackalloc byte[MaximumReplyBytes];
+        CommandReply(Format(reply, template, value));
+    }
+
+    public readonly void CommandError(ReadOnlySpan<byte> utf8)
+    {
+        unsafe
+        {
+            if (_state != null)
+            {
+                _state->CommandError(utf8);
+            }
+        }
+    }
+
+    public readonly void CommandError(ReadOnlySpan<byte> template, in StringFormatValue value)
+    {
+        Span<byte> reply = stackalloc byte[MaximumReplyBytes];
+        CommandError(Format(reply, template, value));
+    }
+
     public void Destroy()
     {
         unsafe
@@ -132,5 +193,22 @@ public struct Plugin
         }
 
         this = default;
+    }
+
+    private static ReadOnlySpan<byte> Format(
+        Span<byte> destination,
+        ReadOnlySpan<byte> template,
+        in StringFormatValue value)
+    {
+        var length = StringUtf8.Format(
+            destination,
+            template,
+            1,
+            value,
+            default,
+            default,
+            default,
+            out _);
+        return destination[..length];
     }
 }

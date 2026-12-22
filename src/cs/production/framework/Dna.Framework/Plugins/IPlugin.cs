@@ -21,4 +21,13 @@ public interface IPlugin
     static abstract bool BeginWindow(ReadOnlySpan<byte> title);
 
     static abstract void EndWindow();
+
+    static abstract bool Command(
+        ReadOnlySpan<byte> name,
+        ReadOnlySpan<byte> parameters,
+        out PluginArguments arguments);
+
+    static abstract void CommandReply(ReadOnlySpan<byte> utf8);
+
+    static abstract void CommandError(ReadOnlySpan<byte> utf8);
 }
