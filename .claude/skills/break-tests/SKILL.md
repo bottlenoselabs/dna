@@ -1,5 +1,5 @@
 ---
-name: test-breaking
+name: break-tests
 description: Break a change on purpose, one way at a time, to find what its tests don't notice. Use after a change to code that has tests, before opening its pull request, or when asked how good the tests are.
 argument-hint: "[commit]"
 ---
