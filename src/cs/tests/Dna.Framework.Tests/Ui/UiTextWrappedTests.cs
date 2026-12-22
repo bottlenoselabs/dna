@@ -49,7 +49,7 @@ public sealed class UiTextWrappedTests : IDisposable
 
         while (!remaining.IsEmpty)
         {
-            var line = Ui.TakeWrappedLine(ref remaining, Room);
+            var line = Ui.TakeNextLine(ref remaining, Room);
             Assert.True(Ui.MeasureText(line).X <= Room);
             lines.Add(Utf8Strings.ToString(line));
         }
@@ -64,7 +64,7 @@ public sealed class UiTextWrappedTests : IDisposable
         InitializeOrSkip();
         var remaining = "One two three"u8;
 
-        var line = Ui.TakeWrappedLine(ref remaining, Ui.MeasureText("One two"u8).X);
+        var line = Ui.TakeNextLine(ref remaining, Ui.MeasureText("One two"u8).X);
 
         Assert.Equal("One two", Utf8Strings.ToString(line));
         Assert.Equal("three", Utf8Strings.ToString(remaining));
@@ -81,7 +81,7 @@ public sealed class UiTextWrappedTests : IDisposable
 
         while (!remaining.IsEmpty)
         {
-            joined += Utf8Strings.ToString(Ui.TakeWrappedLine(ref remaining, Room));
+            joined += Utf8Strings.ToString(Ui.TakeNextLine(ref remaining, Room));
         }
 
         Assert.Equal(word, joined);
@@ -107,8 +107,8 @@ public sealed class UiTextWrappedTests : IDisposable
         ReadOnlySpan<byte> noRoom = "éb"u8;
         ReadOnlySpan<byte> notText = [0xFF, 0xFF, (byte)'a'];
 
-        _ = Ui.TakeWrappedLine(ref noRoom, 0);
-        _ = Ui.TakeWrappedLine(ref notText, Room);
+        _ = Ui.TakeNextLine(ref noRoom, 0);
+        _ = Ui.TakeNextLine(ref notText, Room);
 
         Assert.Equal(1, noRoom.Length);
         Assert.Equal(2, notText.Length);

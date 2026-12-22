@@ -91,7 +91,7 @@ public static partial class Ui
         var remaining = utf8;
         while (!remaining.IsEmpty)
         {
-            var line = TakeWrappedLine(ref remaining, room);
+            var line = TakeNextLine(ref remaining, room);
             size = new Vector2(Math.Max(size.X, MeasureText(line).X), size.Y + UiTextStyles.LabelLineHeight);
         }
 
@@ -104,7 +104,7 @@ public static partial class Ui
         remaining = utf8;
         while (!remaining.IsEmpty)
         {
-            AddText(position, TakeWrappedLine(ref remaining, room), UiColors.Text);
+            AddText(position, TakeNextLine(ref remaining, room), UiColors.Text);
             position.Y += UiTextStyles.LabelLineHeight;
         }
     }
@@ -251,7 +251,7 @@ public static partial class Ui
         layout.Cursor = new Vector2(layout.ContentTopLeft.X + layout.Indent, layout.Cursor.Y);
     }
 
-    internal static ReadOnlySpan<byte> TakeWrappedLine(ref ReadOnlySpan<byte> remaining, float room)
+    internal static ReadOnlySpan<byte> TakeNextLine(ref ReadOnlySpan<byte> remaining, float room)
     {
         var lineEnd = remaining.IndexOf((byte)'\n');
         var line = lineEnd < 0 ? remaining : remaining[..lineEnd];
