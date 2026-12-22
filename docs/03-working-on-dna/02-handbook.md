@@ -199,7 +199,7 @@ How people and AI tools work on DNA.
 
 - **TEST-9. On a computer without a fan, time a game from rest.** A game that uses every core warms a laptop without a fan, such as a MacBook Air, in about two minutes, and it's slowed from then on. Let the computer rest before a run, and compare runs made in turns.
 
-- **TEST-10. A test never expects something to be quick.** The computer can pause any thread, so a limit of milliseconds fails now and then. Move the time forward in the test, as `ProfilerClock` does, or check only that something took long enough.
+- **TEST-10. Tests are fast, but never check that something was quick.** A test takes milliseconds and doesn't wait for real time to pass. The computer can pause any thread, so a limit of milliseconds fails now and then. Move the time forward in the test, as `ProfilerClock` does, or check only that something took long enough.
 
 ## Working together
 
