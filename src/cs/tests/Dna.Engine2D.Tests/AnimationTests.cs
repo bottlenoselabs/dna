@@ -201,6 +201,48 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
+    public void APartOfAPartFollowsTheCharactersClip()
+    {
+        Span<AnimationKey> keys = stackalloc AnimationKey[2];
+        keys[0] = AnimationKey.Create(0, 0, QuarterTurn, new Vector2(1, 0));
+        keys[1] = AnimationKey.Create(1, 0, QuarterTurn, new Vector2(0, 2));
+        var character = CreateCharacter(AddClip(1, isLooping: false, keys));
+        var arm = CreatePart(character, default(AnimationPart));
+        var forearm = CreatePart(arm, new AnimationPart { Track = 1 });
+
+        _world.Progress();
+
+        AssertNear(new Vector2(0, 2), forearm.Get<Transform>().Matrix.Translation);
+        AssertNear(new Vector2(-1, 0), forearm.Get<WorldTransform>().Matrix.Translation);
+        AssertTurnedBy(2 * QuarterTurn, forearm.Get<WorldTransform>().Matrix);
+    }
+
+    [Fact]
+    public void APartOfAPartFollowsTheNearestClip()
+    {
+        var character = CreateCharacter(AddStillClip(0, new Vector2(1, 0)));
+        var arm = CreatePart(character, default(AnimationPart)).Set(AnimationPlaying.Create(AddStillClip(0, new Vector2(0, 3))));
+        var forearm = CreatePart(arm, default(AnimationPart));
+
+        _world.Progress();
+
+        AssertNear(new Vector2(1, 0), arm.Get<Transform>().Matrix.Translation);
+        AssertNear(new Vector2(0, 3), forearm.Get<Transform>().Matrix.Translation);
+    }
+
+    [Fact]
+    public void ACharacterWithNoClipDoesntTakeItsParents()
+    {
+        var mount = CreateCharacter(AddStillClip(0, new Vector2(4, 0)));
+        var rider = _world.CreateEntity().Set(Transform.Identity).Add<ChildOf>(mount);
+        var part = CreatePart(rider, default(AnimationPart));
+
+        _world.Progress();
+
+        AssertNear(Vector2.Zero, part.Get<Transform>().Matrix.Translation);
+    }
+
+    [Fact]
     public void APartKeepsItsDepth()
     {
         Span<AnimationKey> keys = stackalloc AnimationKey[1];

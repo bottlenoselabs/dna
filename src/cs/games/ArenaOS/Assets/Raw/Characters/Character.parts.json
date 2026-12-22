@@ -1,3 +1,3 @@
 {
-  "parts": ["Body", "Head", "FrontLeg", "BackLeg", "BackArm", "GunArm"]
+  "parts": ["Body", "Head", "FrontLeg", "BackLeg", "BackArm", "GunArm", "FrontShin", "BackShin"]
 }
