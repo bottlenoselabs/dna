@@ -219,7 +219,7 @@ public static partial class Ui
                 arrowBox,
                 table.IsRowOpen ? UiIcon.ChevronDown : UiIcon.ChevronRight,
                 Sizes.Chevron,
-                UiColors.TextMuted);
+                Colors.TextMuted);
         }
 
         AddIcon(iconRectangle, icon, GetTableIconColor(icon));
@@ -232,7 +232,7 @@ public static partial class Ui
                 leftOfText + new Vector2(spaceBeforeNumber, 0),
                 text,
                 style,
-                UiColors.Text);
+                Colors.Text);
             return;
         }
 
@@ -245,12 +245,12 @@ public static partial class Ui
             leftOfText,
             text[..startLength],
             style,
-            UiColors.Text);
+            Colors.Text);
         AddText(
             leftOfText + new Vector2(startWidth, 0),
             Ellipsis,
             style,
-            UiColors.Text);
+            Colors.Text);
         ShowTooltip(
             GetId(text),
             cell,
@@ -302,7 +302,7 @@ public static partial class Ui
             frame,
             Sizes.RadiusSmall,
             default,
-            UiColors.Divider);
+            Colors.Divider);
         ref var layout = ref state.WindowLayout;
         layout.IsRowFull = true;
         layout.LastItem = default;
@@ -332,11 +332,11 @@ public static partial class Ui
         var isShaded = state.TableColumns.Count >= FewestColumnsWithShadedRows && table.RowCount % 2 == 1;
         if (IsHovered(row))
         {
-            AddRectangle(row, UiColors.Divider);
+            AddRectangle(row, Colors.Divider);
         }
         else if (isShaded)
         {
-            AddRectangle(row, UiColors.BackgroundRaised);
+            AddRectangle(row, Colors.BackgroundRaised);
         }
 
         table.RowCount++;
@@ -360,10 +360,10 @@ public static partial class Ui
     {
         return icon switch
         {
-            UiIcon.Error => UiColors.Error,
-            UiIcon.Warning => UiColors.Warning,
-            UiIcon.Success => UiColors.Success,
-            _ => UiColors.TextMuted
+            UiIcon.Error => Colors.Error,
+            UiIcon.Warning => Colors.Warning,
+            UiIcon.Success => Colors.Success,
+            _ => Colors.TextMuted
         };
     }
 
@@ -475,13 +475,13 @@ public static partial class Ui
         {
             Corners = UiCorners.CreateRoundTop(Sizes.RadiusSmall - Sizes.BorderWidth)
         };
-        AddRectangle(header, UiColors.BackgroundRaised, options);
+        AddRectangle(header, Colors.BackgroundRaised, options);
         var line = new UiRectangle
         {
             Position = header.Position + new Vector2(0, Sizes.RowHeight - Sizes.BorderWidth),
             Size = new Vector2(header.Size.X, Sizes.BorderWidth)
         };
-        AddRectangle(line, UiColors.BorderStrong);
+        AddRectangle(line, Colors.BorderStrong);
         var labels = state.TableLabels.AsUtf8();
         foreach (ref readonly var column in state.TableColumns.AsSpan())
         {
@@ -491,7 +491,7 @@ public static partial class Ui
                 header.Position + new Vector2(column.Left + TableCellPaddingX + spaceBeforeLabel, RowTextTop),
                 labels.Slice(column.LabelStart, column.LabelLength),
                 UiTextStyle.PanelTitle,
-                UiColors.TextMuted);
+                Colors.TextMuted);
         }
 
         table.HasHeader = true;

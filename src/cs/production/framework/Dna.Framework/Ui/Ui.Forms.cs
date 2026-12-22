@@ -80,7 +80,7 @@ public static partial class Ui
             row.Position + new Vector2(controlLeft, RowTextTop),
             value,
             UiTextStyle.Value,
-            UiColors.Text);
+            Colors.Text);
         var shownValue = new UiRectangle
         {
             Position = row.Position + new Vector2(controlLeft, 0),
@@ -132,7 +132,7 @@ public static partial class Ui
             Position = row.Position,
             Size = new Vector2(controlWidth, Sizes.RowHeight)
         };
-        AddText(row.Position + new Vector2(labelLeft, RowTextTop), label, UiColors.Text);
+        AddText(row.Position + new Vector2(labelLeft, RowTextTop), label, Colors.Text);
         return true;
     }
 
@@ -168,7 +168,7 @@ public static partial class Ui
         var textPosition = position + new Vector2(0, RowTextTop);
         if (MeasureText(label).X <= column.Size.X)
         {
-            AddText(textPosition, label, UiColors.TextMuted);
+            AddText(textPosition, label, Colors.TextMuted);
             return;
         }
 
@@ -177,8 +177,8 @@ public static partial class Ui
             UiTextStyle.Label,
             column.Size.X - MeasureText(Ellipsis).X,
             out var startWidth);
-        AddText(textPosition, label[..startLength], UiColors.TextMuted);
-        AddText(textPosition + new Vector2(startWidth, 0), Ellipsis, UiColors.TextMuted);
+        AddText(textPosition, label[..startLength], Colors.TextMuted);
+        AddText(textPosition + new Vector2(startWidth, 0), Ellipsis, Colors.TextMuted);
         ShowTooltip(
             GetId(label),
             column,

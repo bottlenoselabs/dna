@@ -87,10 +87,10 @@ public static partial class Ui
             isClicked |= isLit && state.IsHighlightedChosen;
         }
 
-        var color = isLit ? UiColors.OnAccent : UiColors.Text;
+        var color = isLit ? Colors.OnAccent : Colors.Text;
         if (isLit)
         {
-            AddRoundRectangle(item, Sizes.RadiusMedium, UiColors.Accent);
+            AddRoundRectangle(item, Sizes.RadiusMedium, Colors.Accent);
         }
 
         if (isCurrent)
@@ -224,11 +224,11 @@ public static partial class Ui
         AddBorderedRectangle(
             button,
             Sizes.RadiusMedium,
-            isLit ? UiColors.Divider : UiColors.BackgroundRaised,
-            UiColors.BorderStrong);
+            isLit ? Colors.Divider : Colors.BackgroundRaised,
+            Colors.BorderStrong);
         PushClip(valueArea);
-        AddText(button.Position + new Vector2(DropdownValueLeft, RowTextTop), value, UiColors.Text);
+        AddText(button.Position + new Vector2(DropdownValueLeft, RowTextTop), value, Colors.Text);
         PopClip();
-        AddIcon(arrow, UiIcon.ChevronDown, UiColors.Text);
+        AddIcon(arrow, UiIcon.ChevronDown, Colors.Text);
     }
 }

@@ -13,20 +13,30 @@ public partial struct EditorPlugin
     private const float SmallestIcon = 8;
     private const float LargestIcon = 32;
 
-    private static readonly UiFormOptions UiSettingsFormOptions = new() { LabelWidth = 88 };
+    private const float LargestColorPart = 255;
+    private const int UiChangesCapacity = 2048;
+
+    private static readonly UiFormOptions UiSettingsFormOptions = new() { LabelWidth = 120 };
+
+    private static StringFixed _uiChanges;
 
     private static void ShowUiSettings()
     {
         ref var settings = ref Ui.Settings;
         var defaults = UiSettings.CreateDefault();
-        _text.Clear();
+        ShowUiSettingsButtons(ref settings);
+        _uiChanges.Clear();
         Ui.BeginForm(UiSettingsFormOptions);
         ShowSpaces(ref settings, defaults);
         ShowHeights(ref settings, defaults);
         ShowLines(ref settings, defaults);
         ShowIcons(ref settings, defaults);
+        Ui.Separator();
+        ShowSurfaceColors(ref settings.Colors, defaults.Colors);
+        ShowStateColors(ref settings.Colors, defaults.Colors);
+        ShowAxisColors(ref settings.Colors, defaults.Colors);
+        ShowStatusColors(ref settings.Colors, defaults.Colors);
         Ui.EndForm();
-        ShowUiSettingsButtons(ref settings);
     }
 
     private static void ShowSpaces(ref UiSettings settings, in UiSettings defaults)
@@ -140,16 +150,82 @@ public partial struct EditorPlugin
             options);
         if (value != defaultValue)
         {
-            _ = _text.AppendFormat("{0} = {1}, was {2}\n"u8, name, value, defaultValue);
+            _ = _uiChanges.AppendFormat("{0} = {1}, was {2}\n"u8, name, value, defaultValue);
+        }
+    }
+
+    private static void ShowSurfaceColors(ref UiColorSettings colors, in UiColorSettings defaults)
+    {
+        ShowUiColor("BackgroundViewport"u8, ref colors.BackgroundViewport, defaults.BackgroundViewport);
+        ShowUiColor("BackgroundPanel"u8, ref colors.BackgroundPanel, defaults.BackgroundPanel);
+        ShowUiColor("BackgroundRaised"u8, ref colors.BackgroundRaised, defaults.BackgroundRaised);
+        ShowUiColor("Divider"u8, ref colors.Divider, defaults.Divider);
+        ShowUiColor("BorderStrong"u8, ref colors.BorderStrong, defaults.BorderStrong);
+        ShowUiColor("Text"u8, ref colors.Text, defaults.Text);
+        ShowUiColor("TextMuted"u8, ref colors.TextMuted, defaults.TextMuted);
+        ShowUiColor("Scrim"u8, ref colors.Scrim, defaults.Scrim);
+    }
+
+    private static void ShowStateColors(ref UiColorSettings colors, in UiColorSettings defaults)
+    {
+        ShowUiColor("Accent"u8, ref colors.Accent, defaults.Accent);
+        ShowUiColor("OnAccent"u8, ref colors.OnAccent, defaults.OnAccent);
+        ShowUiColor("ToggleOn"u8, ref colors.ToggleOn, defaults.ToggleOn);
+        ShowUiColor("OnToggle"u8, ref colors.OnToggle, defaults.OnToggle);
+    }
+
+    private static void ShowAxisColors(ref UiColorSettings colors, in UiColorSettings defaults)
+    {
+        ShowUiColor("AxisX"u8, ref colors.AxisX, defaults.AxisX);
+        ShowUiColor("AxisY"u8, ref colors.AxisY, defaults.AxisY);
+        ShowUiColor("AxisZ"u8, ref colors.AxisZ, defaults.AxisZ);
+    }
+
+    private static void ShowStatusColors(ref UiColorSettings colors, in UiColorSettings defaults)
+    {
+        ShowUiColor("Success"u8, ref colors.Success, defaults.Success);
+        ShowUiColor("Warning"u8, ref colors.Warning, defaults.Warning);
+        ShowUiColor("Error"u8, ref colors.Error, defaults.Error);
+        ShowUiColor("OnStatus"u8, ref colors.OnStatus, defaults.OnStatus);
+    }
+
+    private static void ShowUiColor(
+        ReadOnlySpan<byte> name,
+        ref Vector4 color,
+        Vector4 defaultColor)
+    {
+        var options = new UiColorFieldOptions { HasOpacity = defaultColor.W < 1 };
+        _ = Ui.ColorField(name, ref color, options);
+        if (color != defaultColor)
+        {
+            _ = _uiChanges.AppendFormat("{0} = "u8, name);
+            AppendColor(color, options.HasOpacity);
+            _ = _uiChanges.Append(", was "u8);
+            AppendColor(defaultColor, options.HasOpacity);
+            _ = _uiChanges.Append("\n"u8);
+        }
+    }
+
+    private static void AppendColor(Vector4 color, bool hasOpacity)
+    {
+        var parts = color * LargestColorPart;
+        _ = _uiChanges.AppendFormat(
+            "#{0:x2}{1:x2}{2:x2}"u8,
+            (int)MathF.Round(parts.X),
+            (int)MathF.Round(parts.Y),
+            (int)MathF.Round(parts.Z));
+        if (hasOpacity)
+        {
+            _ = _uiChanges.AppendFormat("{0:x2}"u8, (int)MathF.Round(parts.W));
         }
     }
 
     private static void ShowUiSettingsButtons(ref UiSettings settings)
     {
-        var options = new UiButtonOptions { IsDisabled = _text.IsEmpty };
+        var options = new UiButtonOptions { IsDisabled = _uiChanges.IsEmpty };
         if (Ui.Button("Copy Changes"u8, options))
         {
-            Display.Copy(_text.AsUtf8());
+            Display.Copy(_uiChanges.AsUtf8());
         }
 
         Ui.SameLine();

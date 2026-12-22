@@ -54,7 +54,7 @@ public static partial class Ui
                 item.Position + new Vector2(0, spaceAbove),
                 utf8,
                 style,
-                UiColors.Text);
+                Colors.Text);
         }
     }
 
@@ -115,7 +115,7 @@ public static partial class Ui
         remaining = utf8;
         while (!remaining.IsEmpty)
         {
-            AddText(position, TakeNextLine(ref remaining, room), UiColors.Text);
+            AddText(position, TakeNextLine(ref remaining, room), Colors.Text);
             position.Y += UiTextStyles.LabelLineHeight;
         }
     }
@@ -154,23 +154,23 @@ public static partial class Ui
         };
         if (value)
         {
-            AddRoundRectangle(box, Sizes.RadiusSmall, UiColors.Accent);
+            AddRoundRectangle(box, Sizes.RadiusSmall, Colors.Accent);
             AddCenteredIcon(
                 box,
                 UiIcon.Check,
                 Sizes.Icon,
-                UiColors.OnAccent);
+                Colors.OnAccent);
         }
         else
         {
             AddBorderedRectangle(
                 box,
                 Sizes.RadiusSmall,
-                UiColors.BackgroundViewport,
-                UiColors.BorderStrong);
+                Colors.BackgroundViewport,
+                Colors.BorderStrong);
         }
 
-        AddText(item.Position + new Vector2(CheckboxSize + CheckboxTextGap, RowTextTop), text, UiColors.Text);
+        AddText(item.Position + new Vector2(CheckboxSize + CheckboxTextGap, RowTextTop), text, Colors.Text);
         if (isFocused)
         {
             AddFocusOutline(box, Sizes.RadiusSmall, ControlFocusOffset);
@@ -226,7 +226,7 @@ public static partial class Ui
                 Position = item.Position + new Vector2(0, SeparatorLineTop),
                 Size = new Vector2(item.Size.X, Sizes.BorderWidth)
             };
-            AddRectangle(line, UiColors.Divider);
+            AddRectangle(line, Colors.Divider);
         }
     }
 
@@ -353,13 +353,13 @@ public static partial class Ui
             Position = track.Position + new Vector2(thumbLeft, SliderThumbTop),
             Size = new Vector2(SliderThumbSize)
         };
-        AddRoundRectangle(rail, Sizes.RadiusSmall, UiColors.BorderStrong);
-        AddRoundRectangle(fill, Sizes.RadiusSmall, UiColors.Accent);
+        AddRoundRectangle(rail, Sizes.RadiusSmall, Colors.BorderStrong);
+        AddRoundRectangle(fill, Sizes.RadiusSmall, Colors.Accent);
         AddBorderedRectangle(
             thumb,
             SliderThumbSize / 2,
-            UiColors.Text,
-            UiColors.BackgroundViewport);
+            Colors.Text,
+            Colors.BackgroundViewport);
         if (isFocused)
         {
             AddFocusOutline(thumb, SliderThumbSize / 2, ThumbFocusOffset);
@@ -373,7 +373,7 @@ public static partial class Ui
             control.Position + new Vector2(valueLeft, RowTextTop),
             valueText,
             UiTextStyle.Value,
-            UiColors.TextMuted);
+            Colors.TextMuted);
         return isChanged;
     }
 

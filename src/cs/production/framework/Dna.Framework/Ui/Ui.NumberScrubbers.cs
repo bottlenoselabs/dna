@@ -155,7 +155,7 @@ public static partial class Ui
         if (!options.Unit.IsEmpty)
         {
             var unitPosition = new Vector2(field.Position.X + field.Size.X - TextFieldPaddingX - MeasureText(options.Unit).X, field.Position.Y + RowTextTop);
-            AddText(unitPosition, options.Unit, UiColors.TextMuted);
+            AddText(unitPosition, options.Unit, Colors.TextMuted);
         }
 
         return value != oldValue;
@@ -197,6 +197,32 @@ public static partial class Ui
         in UiNumberScrubberOptions options,
         bool isWhole)
     {
+        var isOwner = OwnNumberText(
+            ref state,
+            id,
+            field,
+            out var isNew);
+        if (!isNew)
+        {
+            return isOwner;
+        }
+
+        WriteNumber(
+            ref state.NumberText,
+            value,
+            options,
+            isWhole);
+        SelectNewNumberText(ref state, id);
+        return true;
+    }
+
+    private static bool OwnNumberText(
+        ref UiState state,
+        uint id,
+        in UiRectangle field,
+        out bool isNew)
+    {
+        isNew = false;
         if (state.NumberTextId == id)
         {
             state.IsNumberTextShown = true;
@@ -212,20 +238,19 @@ public static partial class Ui
         state.NumberTextId = id;
         state.IsNumberTextShown = true;
         state.IsTypingCancelled = false;
-        WriteNumber(
-            ref state.NumberText,
-            value,
-            options,
-            isWhole);
-        if (!isPressed)
+        isNew = true;
+        return true;
+    }
+
+    private static void SelectNewNumberText(ref UiState state, uint id)
+    {
+        if (state.FocusedId == id)
         {
             SelectAllText(
                 ref state,
                 id,
                 state.NumberText.AsUtf8().Length);
         }
-
-        return true;
     }
 
     private static void UseNumberText(
@@ -319,7 +344,7 @@ public static partial class Ui
 
     private static void DrawGrip(in UiRectangle grip, bool isHovered)
     {
-        var color = isHovered ? UiColors.Text : UiColors.TextMuted;
+        var color = isHovered ? Colors.Text : Colors.TextMuted;
         var dotsSize = new Vector2(
             ((GripColumnCount - 1) * GripDotSpacing) + GripDotSize,
             ((GripRowCount - 1) * GripDotSpacing) + GripDotSize);

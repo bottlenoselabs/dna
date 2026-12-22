@@ -80,10 +80,10 @@ public static partial class Ui
         window.Position = ground.Position;
         window.Size = ground.Size;
         window.LastFrame = state.FrameCount;
-        AddRectangle(ground, UiColors.BackgroundViewport);
+        AddRectangle(ground, Colors.BackgroundViewport);
         if (isSplitterLit)
         {
-            AddRectangle(GetSplitter(dock, ground), UiColors.Accent);
+            AddRectangle(GetSplitter(dock, ground), Colors.Accent);
         }
 
         var panel = GetDockPanel(dock, ground);
@@ -292,12 +292,12 @@ public static partial class Ui
                 Position = tab.Position + new Vector2(0, TabMarkerHeight),
                 Size = tab.Size - new Vector2(0, TabMarkerHeight)
             };
-            AddRectangle(tab, UiColors.Accent, options);
-            AddRectangle(underMarker, UiColors.BackgroundPanel);
+            AddRectangle(tab, Colors.Accent, options);
+            AddRectangle(underMarker, Colors.BackgroundPanel);
         }
         else if (isHovered)
         {
-            AddRectangle(tab, UiColors.BackgroundRaised);
+            AddRectangle(tab, Colors.BackgroundRaised);
         }
 
         var clip = tab with { Size = new Vector2(Math.Max(textRight - tab.Position.X, 0), tab.Size.Y) };
@@ -305,7 +305,7 @@ public static partial class Ui
         AddText(
             tab.Position + new Vector2(TabPaddingX, HeaderTextTop),
             text,
-            isActive || isHovered ? UiColors.Text : UiColors.TextMuted);
+            isActive || isHovered ? Colors.Text : Colors.TextMuted);
         PopClip();
     }
 
@@ -317,7 +317,7 @@ public static partial class Ui
         window.Position = body.Position;
         window.Size = body.Size;
         var options = new UiRectangleOptions { Corners = UiCorners.CreateRoundBottom(Sizes.RadiusMedium) };
-        AddRectangle(body, UiColors.BackgroundPanel, options);
+        AddRectangle(body, Colors.BackgroundPanel, options);
     }
 
     private static float ResizeDock(

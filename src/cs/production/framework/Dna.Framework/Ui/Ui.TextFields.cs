@@ -208,7 +208,7 @@ public static partial class Ui
         };
         if (!label.IsEmpty)
         {
-            AddText(row.Position + new Vector2(field.Size.X + Sizes.LabelGap, RowTextTop), label, UiColors.Text);
+            AddText(row.Position + new Vector2(field.Size.X + Sizes.LabelGap, RowTextTop), label, Colors.Text);
         }
 
         return true;
@@ -462,8 +462,8 @@ public static partial class Ui
         AddBorderedRectangle(
             field,
             Sizes.RadiusMedium,
-            UiColors.BackgroundViewport,
-            isHovered ? UiColors.TextMuted : UiColors.BorderStrong);
+            Colors.BackgroundViewport,
+            isHovered ? Colors.TextMuted : Colors.BorderStrong);
         if (isFocused)
         {
             AddFocusOutline(field, Sizes.RadiusMedium, ControlFocusOffset);
@@ -476,18 +476,18 @@ public static partial class Ui
                 Position = field.Position + new Vector2(TextFieldPaddingX, IconTop),
                 Size = new Vector2(Sizes.Icon)
             };
-            AddIcon(icon, options.Icon, UiColors.TextMuted);
+            AddIcon(icon, options.Icon, Colors.TextMuted);
         }
 
         PushClip(textArea);
         var textPosition = textArea.Position + new Vector2(-scroll, RowTextTop);
         if (utf8.IsEmpty)
         {
-            AddText(textPosition, options.Placeholder, UiColors.TextMuted);
+            AddText(textPosition, options.Placeholder, Colors.TextMuted);
         }
         else if (selection.IsEmpty)
         {
-            AddText(textPosition, utf8, UiColors.Text);
+            AddText(textPosition, utf8, Colors.Text);
         }
         else
         {
@@ -501,7 +501,7 @@ public static partial class Ui
                 Position = textPosition + new Vector2(MeasureText(utf8[..selection.Cursor]).X, 0),
                 Size = new Vector2(CaretWidth, UiTextStyles.LabelHeight)
             };
-            AddRectangle(caret, UiColors.Text);
+            AddRectangle(caret, Colors.Text);
         }
 
         PopClip();
@@ -519,9 +519,9 @@ public static partial class Ui
             Position = textPosition + new Vector2(startX, 0),
             Size = new Vector2(endX - startX, UiTextStyles.LabelHeight)
         };
-        AddRectangle(selected, UiColors.ToggleOn);
-        AddText(textPosition, utf8[..selection.Start], UiColors.Text);
-        AddText(selected.Position, utf8[selection.Start..selection.End], UiColors.OnToggle);
-        AddText(textPosition + new Vector2(endX, 0), utf8[selection.End..], UiColors.Text);
+        AddRectangle(selected, Colors.ToggleOn);
+        AddText(textPosition, utf8[..selection.Start], Colors.Text);
+        AddText(selected.Position, utf8[selection.Start..selection.End], Colors.OnToggle);
+        AddText(textPosition + new Vector2(endX, 0), utf8[selection.End..], Colors.Text);
     }
 }

@@ -142,14 +142,14 @@ public static partial class Ui
         var depthIndent = GetTreeRowIndent(GetLayout(ref State));
         if (options.IsSelected)
         {
-            AddRoundRectangle(row, Sizes.RadiusSmall, UiColors.ToggleOn);
+            AddRoundRectangle(row, Sizes.RadiusSmall, Colors.ToggleOn);
         }
         else if (isHovered)
         {
-            AddRoundRectangle(row, Sizes.RadiusSmall, UiColors.BackgroundRaised);
+            AddRoundRectangle(row, Sizes.RadiusSmall, Colors.BackgroundRaised);
         }
 
-        var textColor = options.IsSelected ? UiColors.OnToggle : UiColors.Text;
+        var textColor = options.IsSelected ? Colors.OnToggle : Colors.Text;
         AddText(row.Position + new Vector2(depthIndent + TreeRowTextLeft, RowTextTop), text, textColor);
         if (!options.Trailing.IsEmpty)
         {
@@ -160,7 +160,7 @@ public static partial class Ui
                 row.Position + new Vector2(trailingLeft, trailingTop),
                 options.Trailing,
                 UiTextStyle.Value,
-                options.IsSelected ? UiColors.OnToggle : UiColors.TextMuted);
+                options.IsSelected ? Colors.OnToggle : Colors.TextMuted);
         }
 
         if (isFocused)
@@ -181,7 +181,7 @@ public static partial class Ui
             Position = row.Position + new Vector2(depthIndent + TreeRowArrowLeft + arrowInRoom, TreeRowArrowTop),
             Size = new Vector2(TreeRowArrowSize)
         };
-        AddIcon(arrow, icon, options.IsSelected ? UiColors.OnToggle : UiColors.TextMuted);
+        AddIcon(arrow, icon, options.IsSelected ? Colors.OnToggle : Colors.TextMuted);
     }
 
     private static void EndTreeRows(ref UiLayout layout)

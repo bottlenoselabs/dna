@@ -153,7 +153,7 @@ public static partial class Ui
         {
             Corners = isOpen ? UiCorners.CreateRoundTop(radius) : UiCorners.CreateRound(radius)
         };
-        AddRectangle(header, UiColors.BackgroundRaised, rectangleOptions);
+        AddRectangle(header, Colors.BackgroundRaised, rectangleOptions);
         if (options.IsCollapsible)
         {
             var arrow = new UiRectangle
@@ -161,14 +161,14 @@ public static partial class Ui
                 Position = header.Position + new Vector2(PanelArrowLeft, PanelArrowTop),
                 Size = new Vector2(PanelArrowSize)
             };
-            AddIcon(arrow, isOpen ? UiIcon.ChevronDown : UiIcon.ChevronRight, UiColors.TextMuted);
+            AddIcon(arrow, isOpen ? UiIcon.ChevronDown : UiIcon.ChevronRight, Colors.TextMuted);
         }
 
         AddText(
             header.Position + new Vector2(titleLeft, HeaderTextTop),
             text,
             UiTextStyle.PanelTitle,
-            UiColors.TextMuted);
+            Colors.TextMuted);
     }
 
     private static void InitializePanels()

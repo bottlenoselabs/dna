@@ -211,7 +211,7 @@ public static partial class Ui
     {
         var screen = new UiRectangle { Size = Size };
         AddClip(screen);
-        AddRectangle(screen, UiColors.Scrim);
+        AddRectangle(screen, Colors.Scrim);
         var frame = new UiRectangle
         {
             Position = dialog.Position - new Vector2(Sizes.BorderWidth),
@@ -221,14 +221,14 @@ public static partial class Ui
         AddBorderedRectangle(
             frame,
             Sizes.RadiusLarge,
-            UiColors.BackgroundRaised,
-            UiColors.BorderStrong);
+            Colors.BackgroundRaised,
+            Colors.BorderStrong);
         var lineHeight = UiTextStyles.GetLineHeight(UiTextStyle.Heading);
         var titleTop = MathF.Floor((lineHeight - UiTextStyles.GetHeight(UiTextStyle.Heading)) / 2);
         AddText(
             dialog.Position + new Vector2(DialogPadding, DialogPadding + titleTop),
             label,
             UiTextStyle.Heading,
-            UiColors.Text);
+            Colors.Text);
     }
 }

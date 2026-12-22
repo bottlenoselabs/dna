@@ -10,7 +10,7 @@ public sealed class EditorUiSettingsTests : IDisposable
     private const int Height = 900;
 
     private static readonly string LayoutPath = Path.Combine(AppContext.BaseDirectory, "Editor.layout");
-    private static readonly Vector2 ResetButton = new(1420, 504);
+    private static readonly Vector2 ResetButton = new(1420, 112);
 
     private GameClock _clock = new(60);
 
@@ -24,10 +24,11 @@ public sealed class EditorUiSettingsTests : IDisposable
     }
 
     [Fact]
-    public void ResetPutsTheDesignsSizesBack()
+    public void ResetPutsTheDesignsSizesAndColorsBack()
     {
         StartOrSkip();
         Ui.Settings.LabelGap += 1;
+        Ui.Settings.Colors.Accent = Vector4.One;
         Show(2);
 
         Handle(InputEventType.MouseMove);
@@ -45,6 +46,7 @@ public sealed class EditorUiSettingsTests : IDisposable
     {
         StartOrSkip();
         Ui.Settings.LabelGap += 1;
+        Ui.Settings.Colors.Accent = Vector4.One;
         Show(2);
 
         var before = GC.GetAllocatedBytesForCurrentThread();

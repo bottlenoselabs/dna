@@ -8,5 +8,7 @@ internal enum UiQuadKind : uint
     Glyph,
     Rectangle,
     Icon,
-    Shadow
+    Shadow,
+    ColorSquare,
+    HueStrip
 }

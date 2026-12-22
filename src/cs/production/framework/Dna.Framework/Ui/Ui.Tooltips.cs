@@ -103,9 +103,9 @@ public static partial class Ui
         AddBorderedRectangle(
             frame,
             Sizes.RadiusMedium,
-            UiColors.BackgroundViewport,
-            UiColors.BorderStrong);
-        AddText(frame.Position + new Vector2(TooltipTextLeft, TooltipTextTop), text, UiColors.Text);
+            Colors.BackgroundViewport,
+            Colors.BorderStrong);
+        AddText(frame.Position + new Vector2(TooltipTextLeft, TooltipTextTop), text, Colors.Text);
         state.Clips.RemoveAt(state.Clips.Count - 1);
         StartQuadRun(state.WindowIndex);
     }
