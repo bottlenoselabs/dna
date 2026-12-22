@@ -28,9 +28,9 @@ public sealed class InputRecordingWidgetTests : IDisposable
     }
 
     [Theory]
-    [InlineData("Back > Start", "Start")]
-    [InlineData("Back > [0] > Remove", "Remove 0")]
-    [InlineData("Back > [1] > Remove", "Remove 1")]
+    [InlineData("\"Back\" > \"Start\"", "Start")]
+    [InlineData("\"Back\" > [0] > \"Remove\"", "Remove 0")]
+    [InlineData("\"Back\" > [1] > \"Remove\"", "Remove 1")]
     public void AReplayClicksAWidgetByItsNames(string names, string clicked)
     {
         var exitCode = Replay($"3 MouseMoveTo {names}\n3 MouseButtonDown Left\n4 MouseButtonUp Left\n5 Time 0.01\n");
@@ -44,10 +44,10 @@ public sealed class InputRecordingWidgetTests : IDisposable
     public void AReplayChoosesAMenusItemByItsNames()
     {
         var exitCode = Replay("""
-            3 MouseMoveTo #menu bar > File
+            3 MouseMoveTo "#menu bar" > "File"
             3 MouseButtonDown Left
             4 MouseButtonUp Left
-            7 MouseMoveTo #menu bar > File > Save as
+            7 MouseMoveTo "#menu bar" > "File" > "Save as"
             7 MouseButtonDown Left
             8 MouseButtonUp Left
             9 Time 0.01
@@ -61,11 +61,11 @@ public sealed class InputRecordingWidgetTests : IDisposable
     [Fact]
     public void AWidgetIsFoundAtEachScale()
     {
-        Assert.Equal(0, Replay("3 MouseMoveTo Back > Start\n"));
+        Assert.Equal(0, Replay("3 MouseMoveTo \"Back\" > \"Start\"\n"));
         var position = Assert.Single(WidgetGame.MousePositions);
         WidgetGame.Scale = 2;
 
-        Assert.Equal(0, Replay("3 MouseMoveTo Back > Start\n3 MouseButtonDown Left\n4 MouseButtonUp Left\n"));
+        Assert.Equal(0, Replay("3 MouseMoveTo \"Back\" > \"Start\"\n3 MouseButtonDown Left\n4 MouseButtonUp Left\n"));
 
         Assert.Equal(["Start"], WidgetGame.Clicks);
         Assert.InRange(Vector2.Distance(position * 2, WidgetGame.MousePositions[0]), 0, 2);
@@ -74,7 +74,7 @@ public sealed class InputRecordingWidgetTests : IDisposable
     [Fact]
     public void ARecordingOfAReplayHasWhereTheWidgetWas()
     {
-        Assert.Equal(0, Replay("2 MouseMove 5 6 0 0\n3 MouseMoveTo Back > Start\n"));
+        Assert.Equal(0, Replay("2 MouseMove 5 6 0 0\n3 MouseMoveTo \"Back\" > \"Start\"\n"));
 
         var position = WidgetGame.MousePositions[1];
         var movement = position - new Vector2(5, 6);
@@ -83,12 +83,12 @@ public sealed class InputRecordingWidgetTests : IDisposable
     }
 
     [Theory]
-    [InlineData(1, "Back > Start")]
-    [InlineData(3, "Back > Stop")]
-    [InlineData(3, "Start")]
-    [InlineData(3, "#menu bar > File > Open")]
-    [InlineData(3, "Back > Covered")]
-    [InlineData(3, "Back > Below")]
+    [InlineData(1, "\"Back\" > \"Start\"")]
+    [InlineData(3, "\"Back\" > \"Stop\"")]
+    [InlineData(3, "\"Start\"")]
+    [InlineData(3, "\"#menu bar\" > \"File\" > \"Open\"")]
+    [InlineData(3, "\"Back\" > \"Covered\"")]
+    [InlineData(3, "\"Back\" > \"Below\"")]
     public void AReplayStopsWithAnErrorWhenAWidgetCantBeClicked(int frame, string names)
     {
         var exitCode = Replay($"{frame} MouseMoveTo {names}\n{frame} MouseButtonDown Left\n9 Time 0.01\n");
@@ -97,7 +97,7 @@ public sealed class InputRecordingWidgetTests : IDisposable
         Assert.Empty(WidgetGame.MousePositions);
         var message = Assert.Single(LogMessages.Messages);
         Assert.Contains($"The replay stops at frame {frame}: ", message, StringComparison.Ordinal);
-        Assert.Contains($"'{names}'", message, StringComparison.Ordinal);
+        Assert.Contains($"the widget {names} in", message, StringComparison.Ordinal);
     }
 
     private int Replay(string text)

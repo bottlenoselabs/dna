@@ -79,7 +79,7 @@ internal struct InputReplay
             {
                 if (!Ui.TryGetWantedPosition(out var widgetPosition))
                 {
-                    return Error.Create(ErrorCode.NotFound, "The Ui didn't show the widget '{0}' in the frame before, or it can't be clicked, is out of sight, or is behind a window."u8, InputText.GetWidgetNames(line));
+                    return Error.Create(ErrorCode.NotFound, "The Ui didn't show the widget {0} in the frame before, or it can't be clicked, is out of sight, or is behind a window."u8, InputText.GetWidgetNames(line));
                 }
 
                 MoveMouseTo(widgetPosition);

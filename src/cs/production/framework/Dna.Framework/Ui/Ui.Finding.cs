@@ -11,23 +11,22 @@ public static partial class Ui
     {
         id = FirstHash;
         var remaining = names;
-        while (true)
+        while (TryTakeName(ref remaining, ref id))
         {
-            var end = remaining.IndexOf(NameSeparator);
-            var name = end < 0 ? remaining : remaining[..end];
-            if (name.IsEmpty)
-            {
-                return false;
-            }
-
-            id = TryGetNumber(name, out var number) ? HashNumber(id, number) : Hash(id, name);
-            if (end < 0)
+            if (remaining.IsEmpty)
             {
                 return true;
             }
 
-            remaining = remaining[(end + NameSeparator.Length)..];
+            if (!remaining.StartsWith(NameSeparator))
+            {
+                return false;
+            }
+
+            remaining = remaining[NameSeparator.Length..];
         }
+
+        return false;
     }
 
     internal static void Want(uint id)
@@ -59,15 +58,30 @@ public static partial class Ui
         state.Wanted.Rectangle = state.Clips.IsEmpty ? rectangle : Intersect(rectangle, state.Clips[^1]);
     }
 
-    private static bool TryGetNumber(ReadOnlySpan<byte> name, out int number)
+    private static bool TryTakeName(ref ReadOnlySpan<byte> names, ref uint id)
     {
-        number = 0;
-        if (name.Length < 3 || name[0] != (byte)'[' || name[^1] != (byte)']')
+        var isNumber = names.StartsWith((byte)'[');
+        if (!isNumber && !names.StartsWith((byte)'"'))
         {
             return false;
         }
 
-        var digits = name[1..^1];
-        return StringUtf8.ReadInteger(digits, out number) == digits.Length;
+        var length = names[1..].IndexOf(isNumber ? (byte)']' : (byte)'"');
+        if (length < 1)
+        {
+            return false;
+        }
+
+        var name = names.Slice(1, length);
+        names = names[(length + 2)..];
+        if (!isNumber)
+        {
+            id = Hash(id, name);
+            return true;
+        }
+
+        var isRead = StringUtf8.ReadInteger(name, out int number) == length;
+        id = HashNumber(id, number);
+        return isRead;
     }
 }

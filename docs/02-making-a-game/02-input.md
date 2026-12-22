@@ -134,15 +134,15 @@ A recording is text, so people and AI tools can read and write it too. Each line
 A recording that you write can move the mouse to a widget of the [Ui](10-ui.md) by its names, so it still works after the widget moves:
 
 ```text
-10 MouseMoveTo #menu bar > Window
+10 MouseMoveTo "#menu bar" > "Window"
 10 MouseButtonDown Left
 11 MouseButtonUp Left
-14 MouseMoveTo #menu bar > Window > Memory
+14 MouseMoveTo "#menu bar" > "Window" > "Memory"
 14 MouseButtonDown Left
 15 MouseButtonUp Left
 ```
 
-- **The names are what the widget is in, then its label,** with ` > ` between them: a window's title, or `#menu bar`, `#toolbar`, `#left dock`, `#right dock` or `#bottom dock`. A menu, a dropdown and each `Ui.PushId` around the widget are names too, and a number from `Ui.PushId` is in brackets, such as `Items > [2] > Remove`.
+- **The names are what the widget is in, then its label,** each in quotes, with ` > ` between them. The first is a window's title, or `#menu bar`, `#toolbar`, `#left dock`, `#right dock` or `#bottom dock`. A menu, a dropdown and each `Ui.PushId` around the widget are names too, and a number from `Ui.PushId` is in brackets instead, such as `"Items" > [2] > "Remove"`.
 - **The `Ui` has to show the widget in the frame before.** A menu that opens shows its items a few frames after the click.
 - **The replay stops with an error,** as when the state differs, if the widget isn't there, can't be clicked, is out of sight or is behind a window.
 - **A frame can have one `MouseMoveTo`.** It becomes a `MouseMove` to the middle of the widget.

@@ -225,7 +225,7 @@ public sealed class InputRecordingTests : IDisposable
     [InlineData("1 Time 0.5\n2 Jump\n", "Line 2 ")]
     [InlineData("2 KeyDown A\n1 KeyUp A\n", "Line 2 ")]
     [InlineData("1 KeyDown Q W\n", "Line 1 ")]
-    [InlineData("2 MouseMoveTo A > B\n2 MouseMoveTo A > C\n", "Line 2 ")]
+    [InlineData("2 MouseMoveTo \"A\" > \"B\"\n2 MouseMoveTo \"A\" > \"C\"\n", "Line 2 ")]
     public void AGameWithADamagedReplayDoesntStart(string text, string reason)
     {
         System.IO.File.WriteAllText(_path, text);
