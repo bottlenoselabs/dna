@@ -14,7 +14,7 @@ internal readonly struct CameraFollowing : ISystem
         }
 
         ref var camera = ref world.Get<Camera>();
-        var arenaSize = new Vector2(Arena.Width, Arena.Height);
+        var arenaSize = MapFunctions.GetSize(world.Get<Map>());
         var farthestFromMiddle = Vector2.Max(arenaSize - camera.Size, Vector2.Zero) / 2;
         var targetPosition = target.Get<WorldTransform>().Matrix.Translation;
         camera.Position = Vector2.Clamp(targetPosition, -farthestFromMiddle, farthestFromMiddle);

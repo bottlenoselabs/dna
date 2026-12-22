@@ -9,5 +9,6 @@ internal enum RawAssetKind
     Shader,
     Font,
     AnimationClip2D,
+    Map2D,
     Image
 }

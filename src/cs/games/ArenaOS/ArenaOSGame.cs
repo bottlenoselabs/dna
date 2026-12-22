@@ -55,15 +55,26 @@ internal struct ArenaOSGame : IGame
             return 1;
         }
 
+        if (!MapFunctions.TryRead(out var map))
+        {
+            images.Destroy();
+            clips.Destroy();
+            glowRenderer.Destroy();
+            renderer.Destroy();
+            editor.Destroy();
+            return 1;
+        }
+
         var world = World.Create("Arena"u8);
         var clock = new GameClock(StepsPerSecond);
         Arena.Create(
             world,
+            map,
             images,
             clips,
             characterClips.Value,
             clock.StepSeconds);
-        var player = CharacterFunctions.CreatePlayer(world, images.Player, Arena.StartPosition);
+        var player = CharacterFunctions.CreatePlayer(world, images.Player, MapFunctions.GetPlayerPosition(map));
         world.Get<CameraTarget>().Entity = player;
         var bullets = BulletFunctions.Query(world);
         var characters = CharacterFunctions.Query(world);

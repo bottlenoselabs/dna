@@ -1,0 +1,193 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+using System.Buffers.Binary;
+
+namespace bottlenoselabs.Dna.Engine2D.Tests;
+
+[Collection(nameof(Memory))]
+public sealed class MapTests : IDisposable
+{
+    private const float TileSize = 10;
+    private const int HeaderBytes = 20;
+    private const int TileCount = 8;
+    private const int CellCount = 14 * 5;
+
+    private static readonly Vector2 BottomLeft = new(-70, -25);
+
+    private readonly string _name = $"Damaged-{Guid.NewGuid():N}.map2d";
+    private readonly string _damagedPath;
+    private readonly byte[] _hills;
+
+    public MapTests()
+    {
+        Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
+        var cookedFolder = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "CookedAssets.txt")).Trim();
+        _damagedPath = Path.Combine(cookedFolder, "Maps", _name);
+        _hills = File.ReadAllBytes(Path.Combine(cookedFolder, "Maps", "Hills.map2d"));
+    }
+
+    public void Dispose()
+    {
+        Memory.Shutdown();
+        File.Delete(_damagedPath);
+    }
+
+    [Fact]
+    public void ItsTilesAreReadWithRowZeroAtTheBottom()
+    {
+        var map = Map.ReadFromFile("Maps/Hills.map2d"u8).Value;
+
+        Assert.Equal(14, map.ColumnCount);
+        Assert.Equal(5, map.RowCount);
+        Assert.Equal(TileCount, map.TileCount);
+        Assert.Equal(1, map.GetTile(0, 0));
+        Assert.Equal(5, map.GetTile(0, 1));
+        Assert.Equal(TileShape.GentleRisingRightLow, map.GetShape(0, 1));
+        Assert.Equal(TileShape.Solid, map.GetShape(2, 4));
+        Assert.Equal(0, map.GetTile(0, 4));
+        Assert.Equal(TileShape.None, map.GetShape(0, 4));
+        map.Destroy();
+        Assert.False(map.IsAlive);
+    }
+
+    [Fact]
+    public void OutsideOfItIsNoTile()
+    {
+        var map = Map.ReadFromFile("Maps/Hills.map2d"u8).Value;
+
+        Assert.Equal(0, map.GetTile(-1, 0));
+        Assert.Equal(0, map.GetTile(14, 0));
+        Assert.Equal(0, map.GetTile(0, -1));
+        Assert.Equal(0, map.GetTile(0, 5));
+        map.Destroy();
+    }
+
+    [Fact]
+    public void ItsEntitiesHaveAKindAndAPlace()
+    {
+        var map = Map.ReadFromFile("Maps/Hills.map2d"u8).Value;
+
+        Assert.Equal(3, map.Entities.Length);
+        Assert.Equal(new Vector2(1.5f, 2), map.Entities[0].Position);
+        Assert.True(map.GetKindName(map.Entities[0].Kind).SequenceEqual("Player"u8));
+        Assert.True(map.GetKindName(map.Entities[1].Kind).SequenceEqual("Enemy"u8));
+        Assert.Equal(map.Entities[0].Kind, map.Entities[2].Kind);
+        map.Destroy();
+    }
+
+    [Fact]
+    public void TilesSideBySideAreOneBox()
+    {
+        var map = Map.ReadFromFile("Maps/Hills.map2d"u8).Value;
+        var shapes = MapShapes.Create(map, BottomLeft, TileSize);
+
+        Assert.Equal(
+            [
+                CreateBox(0, 0, 14, 1),
+                CreateBox(4, 1, 4, 1),
+                CreateBox(12, 1, 2, 4),
+                CreateBox(4, 2, 1, 1),
+                CreateBox(2, 4, 2, 1)
+            ],
+            shapes.Boxes.ToArray());
+        shapes.Destroy();
+        map.Destroy();
+    }
+
+    [Fact]
+    public void TilesOfASlopeAreOneSlopeWithTheGroundUnderIt()
+    {
+        var map = Map.ReadFromFile("Maps/Hills.map2d"u8).Value;
+        var shapes = MapShapes.Create(map, BottomLeft, TileSize);
+
+        Assert.Contains(CreateSlope(CreateBox(0, 1, 4, 2), isRisingRight: true), shapes.Slopes.ToArray());
+        Assert.Contains(CreateSlope(CreateBox(5, 2, 1, 1), isRisingRight: false), shapes.Slopes.ToArray());
+        shapes.Destroy();
+        map.Destroy();
+    }
+
+    [Fact]
+    public void ASlopeEndsWhereNothingIsUnderIt()
+    {
+        var map = Map.ReadFromFile("Maps/Hills.map2d"u8).Value;
+        var shapes = MapShapes.Create(map, BottomLeft, TileSize);
+
+        Assert.Contains(CreateSlope(CreateBox(9, 1, 1, 1), isRisingRight: true), shapes.Slopes.ToArray());
+        Assert.Contains(CreateSlope(CreateBox(10, 2, 1, 1), isRisingRight: true), shapes.Slopes.ToArray());
+        Assert.Equal(4, shapes.Slopes.Length);
+        shapes.Destroy();
+        map.Destroy();
+    }
+
+    [Fact]
+    public void AMapThatIsntCookedIsAnError()
+    {
+        Assert.Equal(ErrorCode.FileMissing, Map.ReadFromFile("Maps/Missing.map2d"u8).Error.Code);
+    }
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(0, Map.LargestColumnOrRowCount)]
+    [InlineData(4, 6)]
+    [InlineData(8, -1)]
+    [InlineData(12, 3)]
+    [InlineData(16, 1_000_000)]
+    public void ACookedMapWithAWrongCountIsAnError(int offset, int count)
+    {
+        BinaryPrimitives.WriteInt32LittleEndian(_hills.AsSpan(offset), count);
+
+        AssertDamaged(_hills);
+    }
+
+    [Theory]
+    [InlineData(HeaderBytes)]
+    [InlineData(HeaderBytes + TileCount)]
+    [InlineData(HeaderBytes + TileCount + (CellCount * sizeof(ushort)))]
+    public void ACookedMapWithAShapeATileOrAKindThatIsntThereIsAnError(int offset)
+    {
+        _hills[offset] = 200;
+
+        AssertDamaged(_hills);
+    }
+
+    [Fact]
+    public void ACookedMapThatIsCutShortIsAnError()
+    {
+        AssertDamaged(_hills[..^1]);
+        AssertDamaged(_hills[..(HeaderBytes - 1)]);
+    }
+
+    private static Aabb CreateBox(
+        int column,
+        int row,
+        int columnCount,
+        int rowCount)
+    {
+        var minimum = BottomLeft + (new Vector2(column, row) * TileSize);
+        return new Aabb
+        {
+            Minimum = minimum,
+            Maximum = minimum + (new Vector2(columnCount, rowCount) * TileSize)
+        };
+    }
+
+    private static Slope CreateSlope(in Aabb box, bool isRisingRight)
+    {
+        return new Slope
+        {
+            Box = box,
+            IsRisingRight = isRisingRight
+        };
+    }
+
+    private void AssertDamaged(byte[] bytes)
+    {
+        File.WriteAllBytes(_damagedPath, bytes);
+
+        var result = Map.ReadFromFile(System.Text.Encoding.UTF8.GetBytes($"Maps/{_name}"));
+
+        Assert.True(result.IsError);
+        Assert.Equal(ErrorCode.FileDamaged, result.Error.Code);
+    }
+}

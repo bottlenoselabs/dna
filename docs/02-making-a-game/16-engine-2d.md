@@ -127,6 +127,62 @@ tileMap.Destroy();
 - **Tiles are cut out,** as a sprite with `GpuBlend.None` is.
 - **A frame costs the same for a map of any size:** only the cells that the camera sees are drawn. See [what it measured](#what-it-measured).
 
+## Maps
+
+A `Map` is a level that's made in a file: its tiles, and the entities in it. The file is text, in the game's [raw assets](09-assets.md#raw-and-cooked), such as `Maps/Cave.map2d.json`:
+
+```json
+{
+  "tileSet": "Cave.tiles.json",
+  "tiles": { "#": "Wall", "/": "SteepRisingRight" },
+  "rows": [
+    "#        #",
+    "#   /##  #",
+    "##########"
+  ],
+  "entities": [
+    { "kind": "Player", "x": 2.5, "y": 1 }
+  ]
+}
+```
+
+The tile set file beside it, here `Cave.tiles.json`, lists the tiles in the order of their image:
+
+```json
+{
+  "tiles": [
+    { "name": "Wall", "shape": "Solid" },
+    { "name": "Grass" },
+    { "name": "SteepRisingRight", "shape": "SteepRisingRight" }
+  ]
+}
+```
+
+The game reads the map, and makes what it needs from it:
+
+```csharp
+var map = Map.ReadFromFile("Maps/Cave.map2d"u8).Value;
+tileMap.SetTile(column, row, map.GetTile(column, row));
+
+var shapes = MapShapes.Create(map, bottomLeft, tileSize);
+var level = CollisionLevel.Create(shapes.Boxes, shapes.Slopes, 32).Value;
+shapes.Destroy();
+
+foreach (ref readonly var entity in map.Entities)
+{
+    var kind = map.GetKindName(entity.Kind);
+}
+
+map.Destroy();
+```
+
+- **`rows`** go from the top down, and `tiles` says which tile each character is. A space is no tile. In code, row 0 is the bottom one, as in a [tile map](#tile-maps).
+- **An entity's place** is in tiles, from the map's bottom left corner. What a kind is, such as `Player`, is up to the game.
+- **A tile's `shape`** is what's solid of it: `Solid`, a part of a slope, or `None` when it's left out.
+- **A steep slope** rises a tile for each tile across: `SteepRisingRight` or `SteepRisingLeft`.
+- **A gentle slope** rises a tile for each two across, and has two tiles side by side: `GentleRisingRightLow` then `GentleRisingRightHigh`, or `GentleRisingLeftHigh` then `GentleRisingLeftLow`.
+- **`MapShapes`** has the boxes and slopes of a map's tiles, for a [`CollisionLevel`](#collision). Solid tiles side by side are one box, so nothing catches between them.
+
 ## Animation
 
 A character that's animated is cut out: its parts, such as its body, head, legs and arms, are entities with sprites, each a child of the character, that a clip turns and moves. A clip has keys: on a track, at a time, an angle and an offset:
@@ -343,7 +399,7 @@ level.Destroy();
 - **An `Aabb` answers for itself too,** with `Overlaps`, `TryHitSegment` and `TryHitBox`, for the few boxes that move, such as a character's.
 - **A `CollisionLevel` isn't a component.** Set it as the world's [singleton](12-entities.md#singletons), where the game's systems and the engine's find it.
 - **Its shapes don't change.** For a level that changes, destroy it and make another.
-- **A [tile map](#tile-maps) is only drawn.** The game adds a box or a slope for each thing that's solid, such as one box for a platform that's many tiles wide.
+- **A [tile map](#tile-maps) is only drawn.** The game adds a box or a slope for each thing that's solid, such as one box for a platform that's many tiles wide. A [map](#maps) makes them from its tiles.
 - **The game destroys it.** Asking one that isn't alive is a [failed check](07-logging.md#checks).
 
 What moves, such as a character, is an entity with a `CollisionBox`. A point that moves, such as a bullet, is an entity with a `CollisionPoint`. Each time the world's systems run, `CollisionHits` lists what the points hit:
