@@ -72,6 +72,8 @@ On macOS, `CapsLock` is pressed and released at once each time the player presse
 
 In a browser, there's no `Text` or `TextCommand` yet.
 
+`Display.Copy(text)` puts a text of up to 8,192 bytes on the clipboard, on macOS and Windows.
+
 ## Mouse
 
 | Property | What it is |

@@ -103,7 +103,7 @@ public static partial class Ui
         ReadOnlySpan<byte> label,
         ref bool isOpen,
         ref UiDock dock,
-        bool isActive)
+        in UiTabOptions options)
     {
         ref var state = ref State;
         if (state.WindowIndex < 0 || !state.Windows[state.WindowIndex].IsDock)
@@ -115,7 +115,10 @@ public static partial class Ui
         ref var tabs = ref state.Tabs;
         var id = GetId(label);
         var text = GetLabel(label);
-        var neededWidth = TabPaddingX + MathF.Ceiling(MeasureText(text).X) + UiSizes.Space1 + WindowButtonSize + TabButtonRight;
+        var badgeText = options.BadgeCount > 0 ? WriteBadgeText(options.BadgeCount) : default;
+        var badgeWidth = badgeText.IsEmpty ? 0 : MathF.Ceiling(GetBadgeWidth(badgeText));
+        var badgeRoom = badgeText.IsEmpty ? 0 : UiSizes.Space1 + badgeWidth;
+        var neededWidth = TabPaddingX + MathF.Ceiling(MeasureText(text).X) + badgeRoom + UiSizes.Space1 + WindowButtonSize + TabButtonRight;
         var tab = new UiRectangle
         {
             Position = new Vector2(tabs.Left, tabs.Bar.Position.Y),
@@ -149,7 +152,7 @@ public static partial class Ui
             tabs.IsNextChosen = false;
         }
 
-        var isShownActive = isActive || isChosen || isChosenByKeys;
+        var isShownActive = options.IsActive || isChosen || isChosenByKeys;
         var isFocused = false;
         if (isShownActive)
         {
@@ -164,9 +167,19 @@ public static partial class Ui
         DrawTab(
             tab,
             text,
-            closeButton.Position.X,
+            closeButton.Position.X - badgeRoom,
             isShownActive,
             isHovered);
+        if (!badgeText.IsEmpty)
+        {
+            var badge = new UiRectangle
+            {
+                Position = new Vector2(closeButton.Position.X - UiSizes.Space1 - badgeWidth, tab.Position.Y + ((TabHeight - BadgeHeight) / 2)),
+                Size = new Vector2(badgeWidth, BadgeHeight)
+            };
+            DrawBadge(badge, badgeText, options.BadgeStatus);
+        }
+
         isClosed |= ShowCloseButton(
             closeId,
             closeButton,

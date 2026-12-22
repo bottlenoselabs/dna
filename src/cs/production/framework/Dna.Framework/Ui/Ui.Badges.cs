@@ -22,26 +22,13 @@ public static partial class Ui
             return;
         }
 
-        ref var state = ref State;
-        ref readonly var item = ref GetLayout(ref state).LastItem;
-        state.Text.Clear();
-        _ = count > LargestBadgeCount
-            ? state.Text.AppendFormat("{0}+"u8, LargestBadgeCount)
-            : state.Text.AppendFormat("{0}"u8, count);
-        var text = state.Text.AsUtf8();
-        var width = Math.Max(BadgeHeight, MeasureText(text, UiTextStyle.PanelTitle).X + (UiSizes.Space1 * 2));
+        ref readonly var item = ref GetLayout(ref State).LastItem;
+        var text = WriteBadgeText(count);
         var badge = PlaceBadge(
             item,
-            new Vector2(width, BadgeHeight),
+            new Vector2(GetBadgeWidth(text), BadgeHeight),
             BadgeCornerOffset);
-        AddRoundRectangle(badge, BadgeHeight / 2, GetBadgeColor(status));
-        var textLeft = (width - MeasureText(text, UiTextStyle.PanelTitle).X) / 2;
-        var textTop = (BadgeHeight - UiTextStyles.GetHeight(UiTextStyle.PanelTitle)) / 2;
-        AddText(
-            badge.Position + new Vector2(textLeft, textTop),
-            text,
-            UiTextStyle.PanelTitle,
-            status == UiBadgeStatus.Neutral ? UiColors.BackgroundViewport : UiColors.OnStatus);
+        DrawBadge(badge, text, status);
     }
 
     public static void BadgeDot(UiBadgeStatus status)
@@ -57,6 +44,36 @@ public static partial class Ui
             new Vector2(BadgeDotSize),
             BadgeDotCornerOffset);
         AddRoundRectangle(dot, BadgeDotSize / 2, GetBadgeColor(status));
+    }
+
+    private static ReadOnlySpan<byte> WriteBadgeText(int count)
+    {
+        ref var state = ref State;
+        state.Text.Clear();
+        _ = count > LargestBadgeCount
+            ? state.Text.AppendFormat("{0}+"u8, LargestBadgeCount)
+            : state.Text.AppendFormat("{0}"u8, count);
+        return state.Text.AsUtf8();
+    }
+
+    private static float GetBadgeWidth(ReadOnlySpan<byte> text)
+    {
+        return Math.Max(BadgeHeight, MeasureText(text, UiTextStyle.PanelTitle).X + (UiSizes.Space1 * 2));
+    }
+
+    private static void DrawBadge(
+        in UiRectangle badge,
+        ReadOnlySpan<byte> text,
+        UiBadgeStatus status)
+    {
+        AddRoundRectangle(badge, BadgeHeight / 2, GetBadgeColor(status));
+        var textLeft = (badge.Size.X - MeasureText(text, UiTextStyle.PanelTitle).X) / 2;
+        var textTop = (BadgeHeight - UiTextStyles.GetHeight(UiTextStyle.PanelTitle)) / 2;
+        AddText(
+            badge.Position + new Vector2(textLeft, textTop),
+            text,
+            UiTextStyle.PanelTitle,
+            status == UiBadgeStatus.Neutral ? UiColors.BackgroundViewport : UiColors.OnStatus);
     }
 
     private static bool TryTakeBadge()

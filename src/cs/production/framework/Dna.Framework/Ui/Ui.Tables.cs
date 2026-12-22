@@ -10,6 +10,8 @@ public static partial class Ui
     private const int FewestColumnsWithShadedRows = 3;
     private const float TableCellPaddingX = UiSizes.Space2;
     private const float TableBorders = UiSizes.BorderWidth * 2;
+    private const float TableArrowRoom = UiSizes.Icon + UiSizes.Space1;
+    private const float TableDetailPadding = UiSizes.Space2;
 
     public static void BeginTable()
     {
@@ -71,33 +73,85 @@ public static partial class Ui
 
     public static void TableRow()
     {
+        _ = TryAddTableRow();
+    }
+
+    public static void TableRow(ReadOnlySpan<byte> label, ref bool isOpen)
+    {
+        if (!TryAddTableRow())
+        {
+            return;
+        }
+
         ref var state = ref State;
         ref var table = ref state.Table;
-        if (!table.IsOpen)
+        var row = GetTableLine(table);
+        var id = GetId(label);
+        var isClicked = Press(
+            id,
+            row,
+            out _,
+            out _);
+        isClicked |= Focus(id, row, out var isFocused);
+        var isOpenedOrClosedWithArrows = state.Keys.Id == id && (isOpen ? state.Keys.Arrows.X < 0 : state.Keys.Arrows.X > 0);
+        if (isClicked || isOpenedOrClosedWithArrows)
         {
-            Checks.Fail("Ui.TableRow goes between Ui.BeginTable and Ui.EndTable."u8);
+            isOpen = !isOpen;
+        }
+
+        table.RowId = id;
+        table.CanRowOpen = true;
+        table.IsRowOpen = isOpen;
+        if (isFocused)
+        {
+            AddFocusOutline(row, UiSizes.RadiusSmall, RowFocusOffset);
+        }
+    }
+
+    public static void BeginTableDetail()
+    {
+        ref var state = ref State;
+        ref var table = ref state.Table;
+        if (!table.IsOpen || !table.IsRowOpen || table.IsInDetail || table.CellCount != state.TableColumns.Count)
+        {
+            Checks.Fail("Ui.BeginTableDetail goes once after the cells of a Ui.TableRow that is open."u8);
             return;
         }
 
-        if (!TryEndTableHeaderOrRow())
+        ref var layout = ref state.WindowLayout;
+        table.IsInDetail = true;
+        table.DetailOuterIndent = layout.Indent;
+        table.DetailOuterWidth = layout.ContentWidth;
+        var left = table.TopLeft.X + UiSizes.BorderWidth + TableDetailPadding + TableArrowRoom;
+        var right = table.TopLeft.X + table.Width - UiSizes.BorderWidth - TableDetailPadding;
+        layout.Indent = left - layout.ContentTopLeft.X;
+        layout.ContentWidth = right - layout.ContentTopLeft.X;
+        layout.Cursor = new Vector2(left, table.TopLeft.Y + table.Height + UiSizes.Space1);
+        layout.LastItem = default;
+        PushHash(table.RowId);
+    }
+
+    public static void EndTableDetail()
+    {
+        ref var state = ref State;
+        ref var table = ref state.Table;
+        if (!table.IsInDetail)
         {
+            Checks.Fail("Ui.EndTableDetail was called without a Ui.BeginTableDetail."u8);
             return;
         }
 
-        var row = GetTableLine(table, table.RowCount + 1);
-        table.IsRowInSight = IsInSight(row);
-        var isShaded = state.TableColumns.Count >= FewestColumnsWithShadedRows && table.RowCount % 2 == 1;
-        if (IsHovered(row))
-        {
-            AddRectangle(row, UiColors.Divider);
-        }
-        else if (isShaded)
-        {
-            AddRectangle(row, UiColors.BackgroundRaised);
-        }
-
-        table.RowCount++;
-        table.CellCount = 0;
+        ref var layout = ref state.WindowLayout;
+        state.Ids.RemoveAt(state.Ids.Count - 1);
+        table.IsInDetail = false;
+        table.IsRowOpen = false;
+        table.Height = layout.Cursor.Y - layout.ItemSpacingY + TableDetailPadding - table.TopLeft.Y;
+        layout.Indent = table.DetailOuterIndent;
+        layout.ContentWidth = table.DetailOuterWidth;
+        layout.Cursor = table.TopLeft;
+        layout.IsSameLine = false;
+        layout.IsRowFull = false;
+        layout.LastItem = default;
     }
 
     public static void TableCell(ReadOnlySpan<byte> text)
@@ -109,7 +163,7 @@ public static partial class Ui
     {
         ref var state = ref State;
         ref var table = ref state.Table;
-        if (!table.IsOpen || table.RowCount == 0)
+        if (!table.IsOpen || table.IsInDetail || table.RowCount == 0)
         {
             Checks.Fail("Ui.TableCell goes after a Ui.TableRow, between Ui.BeginTable and Ui.EndTable."u8);
             return;
@@ -121,6 +175,7 @@ public static partial class Ui
             return;
         }
 
+        var arrowWidth = table.CanRowOpen && table.CellCount == 0 ? TableArrowRoom : 0;
         ref readonly var column = ref state.TableColumns[table.CellCount];
         table.CellCount++;
         var isWidthNeeded = column.IsShared && state.Windows[state.WindowIndex].IsFitted;
@@ -131,7 +186,7 @@ public static partial class Ui
 
         var style = column.IsNumber ? UiTextStyle.Value : UiTextStyle.Label;
         var textWidth = MeasureText(text, style).X;
-        var iconWidth = icon == UiIcon.None ? 0 : UiSizes.Icon + UiSizes.Space1;
+        var iconWidth = arrowWidth + (icon == UiIcon.None ? 0 : UiSizes.Icon + UiSizes.Space1);
         if (column.IsShared)
         {
             table.WidestTextOfSharedColumns = Math.Max(table.WidestTextOfSharedColumns, iconWidth + textWidth);
@@ -142,7 +197,7 @@ public static partial class Ui
             return;
         }
 
-        var row = GetTableLine(table, table.RowCount);
+        var row = GetTableLine(table);
         var cell = new UiRectangle
         {
             Position = row.Position + new Vector2(column.Left, 0),
@@ -150,9 +205,19 @@ public static partial class Ui
         };
         var iconRectangle = new UiRectangle
         {
-            Position = cell.Position + new Vector2(TableCellPaddingX, (UiSizes.RowHeight - UiSizes.Icon) / 2),
+            Position = cell.Position + new Vector2(TableCellPaddingX + arrowWidth, (UiSizes.RowHeight - UiSizes.Icon) / 2),
             Size = new Vector2(UiSizes.Icon)
         };
+        if (arrowWidth > 0)
+        {
+            var arrowBox = iconRectangle with { Position = iconRectangle.Position - new Vector2(arrowWidth, 0) };
+            AddCenteredIcon(
+                arrowBox,
+                table.IsRowOpen ? UiIcon.ChevronDown : UiIcon.ChevronRight,
+                UiSizes.Chevron,
+                UiColors.TextMuted);
+        }
+
         AddIcon(iconRectangle, icon, GetTableIconColor(icon));
         var room = column.Width - (TableCellPaddingX * 2) - iconWidth;
         var leftOfText = cell.Position + new Vector2(TableCellPaddingX + iconWidth, RowTextTop);
@@ -208,6 +273,12 @@ public static partial class Ui
             return;
         }
 
+        if (table.IsInDetail)
+        {
+            Checks.Fail("Ui.BeginTableDetail needs a Ui.EndTableDetail before Ui.EndTable."u8);
+            EndTableDetail();
+        }
+
         table.IsOpen = false;
         if (!TryEndTableHeaderOrRow())
         {
@@ -216,7 +287,7 @@ public static partial class Ui
 
         var sharedColumnWidth = table.WidestTextOfSharedColumns + (TableCellPaddingX * 2);
         var widthThatFitsEveryText = TableBorders + table.WidthOfColumnsWithOne + (table.SharedColumnCount * sharedColumnWidth);
-        var height = TableBorders + (UiSizes.RowHeight * (table.RowCount + 1));
+        var height = table.Height + UiSizes.BorderWidth;
         _ = TryPlaceItem(new Vector2(widthThatFitsEveryText, height), out _);
         var frame = new UiRectangle
         {
@@ -231,6 +302,42 @@ public static partial class Ui
         ref var layout = ref state.WindowLayout;
         layout.IsRowFull = true;
         layout.LastItem = default;
+    }
+
+    private static bool TryAddTableRow()
+    {
+        ref var state = ref State;
+        ref var table = ref state.Table;
+        if (!table.IsOpen || table.IsInDetail)
+        {
+            Checks.Fail("Ui.TableRow goes between Ui.BeginTable and Ui.EndTable, and after a detail's Ui.EndTableDetail."u8);
+            return false;
+        }
+
+        if (!TryEndTableHeaderOrRow())
+        {
+            return false;
+        }
+
+        table.RowTop = table.Height;
+        table.Height += UiSizes.RowHeight;
+        table.CanRowOpen = false;
+        table.IsRowOpen = false;
+        var row = GetTableLine(table);
+        table.IsRowInSight = IsInSight(row);
+        var isShaded = state.TableColumns.Count >= FewestColumnsWithShadedRows && table.RowCount % 2 == 1;
+        if (IsHovered(row))
+        {
+            AddRectangle(row, UiColors.Divider);
+        }
+        else if (isShaded)
+        {
+            AddRectangle(row, UiColors.BackgroundRaised);
+        }
+
+        table.RowCount++;
+        table.CellCount = 0;
+        return true;
     }
 
     private static bool IsInSight(in UiRectangle row)
@@ -357,7 +464,9 @@ public static partial class Ui
     {
         ref var state = ref State;
         ref var table = ref state.Table;
-        var header = GetTableLine(table, 0);
+        table.RowTop = UiSizes.BorderWidth;
+        table.Height = UiSizes.BorderWidth + UiSizes.RowHeight;
+        var header = GetTableLine(table);
         var options = new UiRectangleOptions
         {
             Corners = UiCorners.CreateRoundTop(UiSizes.RadiusSmall - UiSizes.BorderWidth)
@@ -384,11 +493,11 @@ public static partial class Ui
         table.HasHeader = true;
     }
 
-    private static UiRectangle GetTableLine(in UiTable table, int line)
+    private static UiRectangle GetTableLine(in UiTable table)
     {
         return new UiRectangle
         {
-            Position = table.TopLeft + new Vector2(UiSizes.BorderWidth, UiSizes.BorderWidth + (line * UiSizes.RowHeight)),
+            Position = table.TopLeft + new Vector2(UiSizes.BorderWidth, table.RowTop),
             Size = new Vector2(table.Width - TableBorders, UiSizes.RowHeight)
         };
     }

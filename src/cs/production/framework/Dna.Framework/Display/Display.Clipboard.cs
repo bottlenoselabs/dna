@@ -23,7 +23,7 @@ public static partial class Display
         }
     }
 
-    internal static void Copy(ReadOnlySpan<byte> utf8)
+    public static void Copy(ReadOnlySpan<byte> utf8)
     {
         ref var copied = ref Copied;
         var fitting = StringUtf8.FindCharacterStart(utf8, DisplayCopiedText.SizeBytes);

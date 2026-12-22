@@ -65,11 +65,17 @@ public partial struct EditorPlugin
 
             ref var window = ref _windows[i];
             var previousDock = window.Dock;
+            var options = new UiTabOptions
+            {
+                IsActive = i == shownWindow,
+                BadgeCount = i == DiagnosticsWindow ? GetErrorCount() : 0,
+                BadgeStatus = UiBadgeStatus.Error
+            };
             if (Ui.Tab(
                 window.Title.AsUtf8(),
                 ref window.IsOpen,
                 ref window.Dock,
-                i == shownWindow))
+                options))
             {
                 shown.ActiveWindow = i;
                 shownWindow = i;
