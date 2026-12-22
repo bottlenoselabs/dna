@@ -43,10 +43,11 @@ internal struct InputReplay
         replay._text = text;
         replay._isAlive = true;
         replay.FrameCount = frameCount;
+        replay.WantNextWidget();
         return Result.Success;
     }
 
-    public void ReadFrame(long frame, ref TimeSpan elapsedTime)
+    public Result ReadFrame(long frame, ref TimeSpan elapsedTime)
     {
         var text = _text.Bytes;
         while (_position < text.Length)
@@ -56,7 +57,7 @@ internal struct InputReplay
             var kind = InputText.ReadLine(line, ref mousePosition, out var lineFrame, out var lineTime, out var lineStateHash, out var inputEvent);
             if (kind != InputTextLine.Empty && lineFrame > frame)
             {
-                return;
+                return Result.Success;
             }
 
             _position = next;
@@ -74,7 +75,19 @@ internal struct InputReplay
             {
                 Input.Replay(inputEvent);
             }
+            else if (kind == InputTextLine.Widget)
+            {
+                if (!Ui.TryGetWantedPosition(out var widgetPosition))
+                {
+                    return Error.Create(ErrorCode.NotFound, "The Ui didn't show the widget {0} in the frame before, or it can't be clicked, is out of sight, or is behind a window."u8, InputText.GetWidgetNames(line));
+                }
+
+                MoveMouseTo(widgetPosition);
+                WantNextWidget();
+            }
         }
+
+        return Result.Success;
     }
 
     public readonly bool TryGetStateHash(long frame, out ulong stateHash)
@@ -89,6 +102,36 @@ internal struct InputReplay
         this = default;
     }
 
+    private void MoveMouseTo(Vector2 position)
+    {
+        var inputEvent = new InputEvent
+        {
+            Type = InputEventType.MouseMove,
+            MousePosition = position,
+            MouseMovement = position - _mousePosition
+        };
+        Input.Replay(inputEvent);
+        _mousePosition = position;
+    }
+
+    private readonly void WantNextWidget()
+    {
+        var text = _text.Bytes;
+        var position = _position;
+        while (position < text.Length)
+        {
+            var line = GetLine(text, position, out position);
+            var mousePosition = Vector2.Zero;
+            var kind = InputText.ReadLine(line, ref mousePosition, out _, out _, out _, out _);
+            if (kind == InputTextLine.Widget)
+            {
+                _ = Ui.TryGetNamedId(InputText.GetWidgetNames(line), out var id);
+                Ui.Want(id);
+                return;
+            }
+        }
+    }
+
     private static Result Check(
         ReadOnlySpan<byte> text,
         ReadOnlySpan<byte> path,
@@ -98,6 +141,7 @@ internal struct InputReplay
         var mousePosition = Vector2.Zero;
         var position = 0;
         var lineNumber = 0;
+        var widgetFrame = 0L;
         while (position < text.Length)
         {
             lineNumber++;
@@ -105,7 +149,7 @@ internal struct InputReplay
             var kind = InputText.ReadLine(line, ref mousePosition, out var frame, out _, out _, out _);
             if (kind == InputTextLine.Damaged)
             {
-                return Error.Create(ErrorCode.NotParsed, "Line {0} of the input recording '{1}' isn't a frame's time, state or input event: '{2}'."u8, lineNumber, path, line);
+                return Error.Create(ErrorCode.NotParsed, "Line {0} of the input recording '{1}' isn't a frame's time, state, input event or widget: '{2}'."u8, lineNumber, path, line);
             }
 
             if (kind != InputTextLine.Empty && frame < frameCount)
@@ -113,6 +157,12 @@ internal struct InputReplay
                 return Error.Create(ErrorCode.NotParsed, "Line {0} of the input recording '{1}' is for frame {2}, after a line for frame {3}."u8, lineNumber, path, frame, frameCount);
             }
 
+            if (kind == InputTextLine.Widget && frame == widgetFrame)
+            {
+                return Error.Create(ErrorCode.NotParsed, "Line {0} of the input recording '{1}' moves the mouse to a second widget in frame {2}, and a frame can have one."u8, lineNumber, path, frame);
+            }
+
+            widgetFrame = kind == InputTextLine.Widget ? frame : widgetFrame;
             frameCount = Math.Max(frameCount, frame);
         }
 

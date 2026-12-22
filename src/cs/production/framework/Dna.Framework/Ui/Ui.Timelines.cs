@@ -1,8 +1,6 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-using System.Buffers.Binary;
-
 namespace bottlenoselabs.Dna.Framework;
 
 public static partial class Ui
@@ -152,9 +150,7 @@ public static partial class Ui
             return false;
         }
 
-        Span<byte> number = stackalloc byte[sizeof(int)];
-        BinaryPrimitives.WriteInt32LittleEndian(number, timeline.KeyCount);
-        var id = GetId(number);
+        var id = GetId(timeline.KeyCount);
         timeline.KeyCount++;
         var left = MathF.Round(GetTimelineX(timeline, seconds) - (TimelineKeySize / 2));
         var lane = timeline.Lane;

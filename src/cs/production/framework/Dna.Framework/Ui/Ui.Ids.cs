@@ -1,6 +1,8 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Buffers.Binary;
+
 namespace bottlenoselabs.Dna.Framework;
 
 public static partial class Ui
@@ -16,13 +18,7 @@ public static partial class Ui
 
     public static void PushId(int number)
     {
-        Span<byte> bytes = stackalloc byte[sizeof(int)];
-        for (var i = 0; i < bytes.Length; i++)
-        {
-            bytes[i] = (byte)(number >> (i * 8));
-        }
-
-        PushHash(GetId(bytes));
+        PushHash(GetId(number));
     }
 
     public static void PopId()
@@ -41,6 +37,19 @@ public static partial class Ui
     {
         ref var state = ref State;
         return Hash(state.Ids.IsEmpty ? FirstHash : state.Ids[^1], utf8);
+    }
+
+    private static uint GetId(int number)
+    {
+        ref var state = ref State;
+        return HashNumber(state.Ids.IsEmpty ? FirstHash : state.Ids[^1], number);
+    }
+
+    private static uint HashNumber(uint hash, int number)
+    {
+        Span<byte> bytes = stackalloc byte[sizeof(int)];
+        BinaryPrimitives.WriteInt32LittleEndian(bytes, number);
+        return Hash(hash, bytes);
     }
 
     private static uint Hash(uint hash, ReadOnlySpan<byte> utf8)

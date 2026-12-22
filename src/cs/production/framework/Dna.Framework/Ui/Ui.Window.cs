@@ -335,19 +335,25 @@ public static partial class Ui
         state.Ids.Clear();
         ClosePopupThatWasntShown();
         BeginDialogs(ref state);
+        state.WindowUnderMouseId = FindWindowIdAt(state.MousePosition, state.FrameCount - 1);
+    }
+
+    private static uint FindWindowIdAt(Vector2 position, long frameCount)
+    {
+        ref var state = ref State;
         var top = -1;
         for (var i = 0; i < state.Windows.Count; i++)
         {
             ref readonly var window = ref state.Windows[i];
             var isReachable = !state.IsModal || GetLayer(window) >= DialogLayer;
-            var isUnderMouse = isReachable && window.LastFrame == state.FrameCount - 1 && !window.IsHidden && Contains(GetWindowRectangle(window), state.MousePosition);
+            var isUnderMouse = isReachable && window.LastFrame == frameCount && !window.IsHidden && Contains(GetWindowRectangle(window), position);
             if (isUnderMouse && (top < 0 || IsOver(window, state.Windows[top])))
             {
                 top = i;
             }
         }
 
-        state.WindowUnderMouseId = top < 0 ? 0 : state.Windows[top].Id;
+        return top < 0 ? 0 : state.Windows[top].Id;
     }
 
     private static bool IsOver(in UiWindow window, in UiWindow other)

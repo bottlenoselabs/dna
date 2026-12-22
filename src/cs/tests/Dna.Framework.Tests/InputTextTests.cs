@@ -113,6 +113,19 @@ public sealed class InputTextTests
         Assert.Equal(stateHash, readHash);
     }
 
+    [Fact]
+    public void AWidgetsNamesAreTheRestOfTheLine()
+    {
+        var position = Vector2.Zero;
+        var line = "7  MouseMoveTo  \"Solar system\" > [2] > \"New > solar system\" \r"u8;
+
+        var kind = InputText.ReadLine(line, ref position, out var frame, out _, out _, out _);
+
+        Assert.Equal(InputTextLine.Widget, kind);
+        Assert.Equal(7, frame);
+        Assert.Equal("\"Solar system\" > [2] > \"New > solar system\"", Encoding.UTF8.GetString(InputText.GetWidgetNames(line)));
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
@@ -161,7 +174,17 @@ public sealed class InputTextTests
     [InlineData("1 State 0123456789abcdeg")]
     [InlineData("1 State 0123456789abcdef0")]
     [InlineData("1 State 0123456789abcdef 1")]
-    public void ALineThatIsntATimeAStateOrAnEventIsDamaged(string text)
+    [InlineData("1 MouseMoveTo")]
+    [InlineData("1 MouseMoveTo Window")]
+    [InlineData("1 MouseMoveTo \"Window")]
+    [InlineData("1 MouseMoveTo \"Window\" >")]
+    [InlineData("1 MouseMoveTo \"Window\" >  > \"Button\"")]
+    [InlineData("1 MouseMoveTo \"Window\" \"Button\"")]
+    [InlineData("1 MouseMoveTo \"Window\" > Button")]
+    [InlineData("1 MouseMoveTo \"Window\" > \"\"")]
+    [InlineData("1 MouseMoveTo \"Window\" > [x]")]
+    [InlineData("1 MouseMoveTo \"Window\" > [2")]
+    public void ALineThatIsntATimeAStateAnEventOrAWidgetIsDamaged(string text)
     {
         var position = Vector2.Zero;
 

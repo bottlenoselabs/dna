@@ -19,6 +19,8 @@ internal static class InputText
 
     private static ReadOnlySpan<byte> StateName => "State"u8;
 
+    private static ReadOnlySpan<byte> MouseMoveToName => "MouseMoveTo"u8;
+
     public static ReadOnlySpan<byte> GetName(InputEventType type)
     {
         return GetWord(TypeNames, (int)type);
@@ -140,6 +142,11 @@ internal static class InputText
             return trimmed.IsEmpty && ReadHash(hash, out stateHash) ? InputTextLine.State : InputTextLine.Damaged;
         }
 
+        if (name.SequenceEqual(MouseMoveToName))
+        {
+            return Ui.TryGetNamedId(trimmed, out _) ? InputTextLine.Widget : InputTextLine.Damaged;
+        }
+
         var type = (InputEventType)FindWord(TypeNames, name);
         var isRead = type switch
         {
@@ -170,6 +177,14 @@ internal static class InputText
         mousePosition = position;
         inputEvent = inputEvent with { MousePosition = position };
         return InputTextLine.Event;
+    }
+
+    public static ReadOnlySpan<byte> GetWidgetNames(ReadOnlySpan<byte> line)
+    {
+        var names = line.TrimEnd((byte)'\r').Trim((byte)' ');
+        _ = TakeWord(ref names);
+        _ = TakeWord(ref names);
+        return names;
     }
 
     private static bool ReadHash(ReadOnlySpan<byte> text, out ulong hash)
