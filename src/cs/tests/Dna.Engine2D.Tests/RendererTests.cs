@@ -320,6 +320,25 @@ public sealed partial class RendererTests : IDisposable
         AssertHalves(Draw(camera), Red, Black);
     }
 
+    [Theory]
+    [InlineData(0, -4)]
+    [InlineData(0.5f, -2)]
+    [InlineData(1, 0)]
+    public void ASpriteMovesWithItsShareOfTheCamera(float cameraShare, int movedPixels)
+    {
+        InitializeOrSkip(default);
+        var sprite = Sprite.Create(CreatePicture(Red)) with { Size = new Vector2(2, 2) };
+        var layer = _world.CreateEntity().Set(Transform.Identity with { CameraShare = cameraShare });
+        _ = _world.CreateEntity().Set(Transform.Create(new Vector2(1, 1))).Set(sprite).Add<ChildOf>(layer);
+        var camera = new Camera
+        {
+            Position = new Vector2(4, 0),
+            Size = new Vector2(Size)
+        };
+
+        AssertSquareAt(4 + movedPixels, Draw(camera));
+    }
+
     [Fact]
     public void ASpriteAtTheWorldPositionOfAPixelIsDrawnOnThatPixel()
     {
@@ -481,6 +500,18 @@ public sealed partial class RendererTests : IDisposable
             for (var x = 0; x < Size; x++)
             {
                 Assert.Equal(x < Size / 2 ? left : right, pixels[(y * Size) + x]);
+            }
+        }
+    }
+
+    private static void AssertSquareAt(int left, uint[] pixels)
+    {
+        for (var y = 0; y < Size; y++)
+        {
+            for (var x = 0; x < Size; x++)
+            {
+                var isInSquare = x >= left && x < left + 2 && y is 2 or 3;
+                Assert.Equal(isInSquare ? Red : Black, pixels[PixelAt(x, y)]);
             }
         }
     }

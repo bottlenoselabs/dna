@@ -8,6 +8,7 @@ public struct WorldTransform
 {
     public Matrix3x2 Matrix;
     public int Depth;
+    public float CameraShare;
     public bool IsHidden;
 
     internal uint RunNumber;

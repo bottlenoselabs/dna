@@ -91,6 +91,20 @@ public sealed class TransformTests : IDisposable
     }
 
     [Fact]
+    public void SharesOfTheCameraAddUpDownTheTree()
+    {
+        var layer = _world.CreateEntity().Set(Transform.Identity with { CameraShare = 0.5f });
+        var hill = _world.CreateEntity().Set(Transform.Identity).Add<ChildOf>(layer);
+        var cloud = _world.CreateEntity().Set(Transform.Identity with { CameraShare = 0.25f }).Add<ChildOf>(hill);
+
+        _world.Progress();
+
+        Assert.Equal(0.5f, layer.Get<WorldTransform>().CameraShare);
+        Assert.Equal(0.5f, hill.Get<WorldTransform>().CameraShare);
+        Assert.Equal(0.75f, cloud.Get<WorldTransform>().CameraShare);
+    }
+
+    [Fact]
     public void HidingAnEntityHidesWhatIsUnderIt()
     {
         var layer = _world.CreateEntity().Set(Transform.Identity).Add<Hidden>();

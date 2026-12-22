@@ -8,6 +8,7 @@ public struct Transform
 {
     public Matrix3x2 Matrix;
     public int Depth;
+    public float CameraShare;
 
     public static Transform Identity => new() { Matrix = Matrix3x2.Identity };
 

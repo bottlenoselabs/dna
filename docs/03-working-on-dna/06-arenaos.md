@@ -15,7 +15,8 @@ The player's character and six targets, in an arena with walls, platforms and tw
 | F1 | The [in-game editor](../02-making-a-game/13-in-game-editor.md) shows or hides |
 | Escape | The game ends |
 
-- **Its walls, platforms and hills are a [tile map](../02-making-a-game/16-engine-2d.md#tile-maps),** in front of a backdrop that's another. The tiles are only drawn: `Arena` has a list of blocks and slopes, and makes the tiles and the [collision shapes](../02-making-a-game/16-engine-2d.md#collision) from it.
+- **Its walls, platforms and hills are a [tile map](../02-making-a-game/16-engine-2d.md#tile-maps),** in front of pillars and a backdrop that are two more. The tiles are only drawn: `Arena` has a list of blocks and slopes, and makes the tiles and the [collision shapes](../02-making-a-game/16-engine-2d.md#collision) from it.
+- **Its camera follows the player,** and stops at the arena's edges. The backdrop and the pillars in front of it [scroll more slowly](../02-making-a-game/16-engine-2d.md#layers-that-scroll-at-their-own-speed) than the arena.
 - **Each hill has a steep slope and a gentle one,** which a character runs up and down without sliding. On a slope, a character turns to lie flush with it, a little each step, and stands upright again on flat ground and in the air. Its collision box turns with it, so bullets hit what's drawn.
 - **The targets run back and forth and jump by a fixed rule,** with no input, so a replay plays the same. They don't shoot.
 - **A bullet ends at the first character on its way,** other than the one that shot it. It takes one of the character's five health, and pushes it a little. A character without health is gone, and it's back where it started two seconds later.
@@ -52,7 +53,7 @@ arenaOS is made to hold 60 frames a second with 64 characters and 10,000 bullets
 | `WorldTransformUpdating` | 3% | The engine places the characters and the 10,000 bullets in the world, before the bullets are tested and again before they're drawn |
 | `Sprites` | 6% | The engine writes their sprites into the GPU's memory |
 | `Draw order` | 1.8% | The engine sorts them into the order they're drawn in |
-| `Tile maps` | 1.2% | The engine finds and draws the tiles that the camera sees, of the walls and the backdrop |
+| `Tile maps` | 1.2% | The engine finds and draws the tiles that the camera sees, of the walls, the pillars and the backdrop |
 
 - **The last eight are [DNA Engine 2D's own budgets](../02-making-a-game/16-engine-2d.md#performance-budgets),** which a game that's made with it has to meet too.
 - **`Shooting` has no budget,** because only the player shoots.

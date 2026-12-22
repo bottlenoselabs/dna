@@ -93,6 +93,7 @@ internal readonly struct WorldTransformUpdating : ISystem
     {
         worldTransform.Matrix = transform.Matrix;
         worldTransform.Depth = transform.Depth;
+        worldTransform.CameraShare = transform.CameraShare;
         worldTransform.IsHidden = isHidden;
         worldTransform.RunNumber = runNumber;
     }
@@ -128,6 +129,7 @@ internal readonly struct WorldTransformUpdating : ISystem
 
         worldTransform.Matrix = transform.Matrix * parentWorldTransform.Matrix;
         worldTransform.Depth = transform.Depth + parentWorldTransform.Depth;
+        worldTransform.CameraShare = transform.CameraShare + parentWorldTransform.CameraShare;
         worldTransform.IsHidden = isHidden || parentWorldTransform.IsHidden;
     }
 }

@@ -6,6 +6,7 @@ namespace bottlenoselabs.Dna.Games.ArenaOS;
 internal static class Depths
 {
     public const int Backdrop = -1000;
+    public const int Pillars = -900;
     public const int Characters = 0;
     public const int Bullets = 1000;
     public const int Walls = 2000;

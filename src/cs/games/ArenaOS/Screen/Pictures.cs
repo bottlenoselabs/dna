@@ -41,6 +41,8 @@ internal struct Pictures
     private static readonly uint WallColor = GetPixel(0x3A, 0x44, 0x54);
     private static readonly uint WallLitColor = GetPixel(0x4C, 0x58, 0x6B);
     private static readonly uint WallShadedColor = GetPixel(0x2B, 0x33, 0x40);
+    private static readonly uint PillarColor = GetPixel(0x22, 0x29, 0x37);
+    private static readonly uint PillarSeamColor = GetPixel(0x1C, 0x22, 0x2E);
     private static readonly uint BackdropColor = GetPixel(0x19, 0x1E, 0x2A);
     private static readonly uint BackdropSeamColor = GetPixel(0x14, 0x18, 0x22);
 
@@ -228,6 +230,7 @@ internal struct Pictures
             {
                 Tiles.Wall => GetWallPixel(xInTile, y),
                 Tiles.Backdrop => GetBackdropPixel(xInTile, y),
+                Tiles.Pillar => y == 0 ? PillarSeamColor : PillarColor,
                 _ => GetSlopePixel(xInTile, y, Tiles.GetSlopeHeights(tile))
             };
         }

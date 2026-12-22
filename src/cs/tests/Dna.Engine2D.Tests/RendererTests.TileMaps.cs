@@ -32,6 +32,43 @@ public sealed partial class RendererTests
         }
     }
 
+    [Theory]
+    [InlineData(0, -4)]
+    [InlineData(0.5f, -2)]
+    [InlineData(1, 0)]
+    public void ATileMapMovesWithItsShareOfTheCamera(float cameraShare, int movedPixels)
+    {
+        InitializeOrSkip(default);
+        var tileMap = CreateTileMap(4, 4, 2, CreatePicture(Red));
+        tileMap.SetTile(2, 2, 1);
+        var transform = Transform.Create(BottomLeftOfThePicture) with { CameraShare = cameraShare };
+        _ = _world.CreateEntity().Set(transform).Set(tileMap);
+        var camera = new Camera
+        {
+            Position = new Vector2(4, 0),
+            Size = new Vector2(Size)
+        };
+
+        AssertSquareAt(4 + movedPixels, Draw(camera));
+    }
+
+    [Fact]
+    public void ATileMapIsDrawnAsFarFromItsPlaceAsItsShareOfTheCamera()
+    {
+        InitializeOrSkip(default);
+        var tileMap = CreateTileMap(4, 4, 2, CreatePicture(Red));
+        tileMap.SetTile(2, 2, 1);
+        var transform = Transform.Create(BottomLeftOfThePicture) with { CameraShare = 1 };
+        _ = _world.CreateEntity().Set(transform).Set(tileMap);
+        var camera = new Camera
+        {
+            Position = new Vector2(1000, 0),
+            Size = new Vector2(Size)
+        };
+
+        AssertSquareAt(4, Draw(camera));
+    }
+
     [Fact]
     public void ACellShowsTheTileOfTheTileSetThatItsNumberIs()
     {

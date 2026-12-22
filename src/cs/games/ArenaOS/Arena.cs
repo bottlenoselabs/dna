@@ -15,6 +15,10 @@ internal static class Arena
     private const int SlopeCount = 4;
     private const int TargetCount = 6;
     private const int BackdropColumnAndRowCount = 256;
+    private const int PillarColumnCount = 3;
+    private const int ColumnsBetweenPillars = 12;
+    private const float BackdropCameraShare = 0.6f;
+    private const float PillarsCameraShare = 0.3f;
     private const float CollisionCellSize = 2 * Tiles.Size;
 
     public static readonly Vector2 StartPosition = new(-320, 0);
@@ -53,11 +57,16 @@ internal static class Arena
         AddBlocks(world, wallTiles);
 
         var backdrop = CreateTileMap(pictures.TileSet, BackdropColumnAndRowCount, BackdropColumnAndRowCount);
+        var pillars = CreateTileMap(pictures.TileSet, BackdropColumnAndRowCount, BackdropColumnAndRowCount);
         for (var row = 0; row < BackdropColumnAndRowCount; row++)
         {
             for (var column = 0; column < BackdropColumnAndRowCount; column++)
             {
                 backdrop.SetTile(column, row, Tiles.Backdrop);
+                if (column % ColumnsBetweenPillars < PillarColumnCount)
+                {
+                    pillars.SetTile(column, row, Tiles.Pillar);
+                }
             }
         }
 
@@ -65,7 +74,19 @@ internal static class Arena
         var tilesUnderArena = (BackdropColumnAndRowCount - RowCount) / 2;
         var bottomLeftOfBackdrop = -half - (new Vector2(tilesLeftOfArena, tilesUnderArena) * Tiles.Size);
         _ = world.CreateEntity().Set(Transform.Create(-half) with { Depth = Depths.Walls }).Set(wallTiles);
-        _ = world.CreateEntity().Set(Transform.Create(bottomLeftOfBackdrop) with { Depth = Depths.Backdrop }).Set(backdrop);
+        var behindTheArena = Transform.Create(bottomLeftOfBackdrop);
+        var backdropTransform = behindTheArena with
+        {
+            Depth = Depths.Backdrop,
+            CameraShare = BackdropCameraShare
+        };
+        var pillarsTransform = behindTheArena with
+        {
+            Depth = Depths.Pillars,
+            CameraShare = PillarsCameraShare
+        };
+        _ = world.CreateEntity().Set(backdropTransform).Set(backdrop);
+        _ = world.CreateEntity().Set(pillarsTransform).Set(pillars);
     }
 
     public static void Destroy(World world)

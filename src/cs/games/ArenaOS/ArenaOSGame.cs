@@ -102,8 +102,7 @@ internal struct ArenaOSGame : IGame
                     world,
                     player,
                     ref clock);
-                var unitsPerPixel = Math.Max(Arena.Width / gameArea.Size.X, Arena.Height / gameArea.Size.Y);
-                camera.Size = gameArea.Size * unitsPerPixel;
+                camera = PlayerCamera.Create(player.Get<Transform>().Matrix.Translation, gameArea.Size);
                 var renderPass = new GpuRenderPass
                 {
                     ColorTarget = renderTarget,
