@@ -4,6 +4,8 @@ planetOS is the game in `src/cs/games/PlanetOS`: a miniature planet whose air, c
 
 T shows the temperature, C hides the clouds, W shows the wind, and G hides the animals.
 
+Zoom out to see the planet's solar system, whose sun, planets and moons are [entities](../02-making-a-game/12-entities.md) too. It's random, from a seed. The in-game editor's Solar system window makes another one around the same planet, whose climate stays as it is.
+
 ## Performance budgets
 
 planetOS holds 60 frames a second at its fastest speed: 256 times real time, which the [in-game editor](../02-making-a-game/13-in-game-editor.md)'s Playback menu goes up to. A frame then has 17 or 18 of the planet's steps, and at most one of its days.
@@ -12,9 +14,10 @@ Each budget is a [share of the frame](../02-making-a-game/15-profiler.md#budgets
 
 | Block | Budget | What it is |
 |---|---|---|
-| `Steps` | 72% | All of a frame's steps, with `Planet` under it: the planet's [world](../02-making-a-game/12-entities.md), which progresses once a step: its 24,576 cells, and once a day its animals, 5,000 grazers and 400 hunters, the most the planet has in its first 30 years |
+| `Steps` | 72% | All of a frame's steps, with `Solar system` under it: the game's [world](../02-making-a-game/12-entities.md), which progresses once a step: its 24,576 cells, and once a day its animals, 5,000 grazers and 400 hunters, the most the planet has in its first 30 years |
 | `CellsStep` | 53% | The temperature, ice, air and plants of each cell |
 | `Turning` | 0.5% | The planet turns by a step |
+| `Orbiting` | 0.5% | The solar system's planets and moons move by a step |
 | `Eating` | 0.5% | The grazers are counted in each cell |
 | `GrazingStep` | 0.5% | Each cell's food is shared between its grazers |
 | `GrazersStep` | 3.5% | The grazers eat and move |
@@ -27,10 +30,10 @@ Each budget is a [share of the frame](../02-making-a-game/15-profiler.md#budgets
 | `AirFlowStep` | 1% | How much air the wind moves between the cells |
 | `State hash` | 6% | The cells are added to the frame's [state hash](../02-making-a-game/02-input.md#checking-that-a-replay-plays-the-same), while input is recorded or replayed |
 | `Ui` | 6% | The windows |
-| `Image` | 6% | The planet is drawn |
+| `Image` | 6% | The planet and its solar system are drawn |
 
-- `CellsStep` and `Turning` run on every step, and the other systems once a day. `CellsStep`, `GrazingStep`, `GrazersStep`, `WindStep` and `AirFlowStep` run on all of the CPU's cores.
-- The systems' budgets add up to 71.5%, inside `Steps`.
+- `CellsStep`, `Turning` and `Orbiting` run on every step, and the other systems once a day. `CellsStep`, `GrazingStep`, `GrazersStep`, `WindStep` and `AirFlowStep` run on all of the CPU's cores.
+- The systems' budgets add up to 72%, inside `Steps`.
 
 Each budget is in the code, where its block or system is defined.
 

@@ -29,6 +29,7 @@ internal struct PlanetOSGame : IGame
         }
 
         var image = imageResult.Value;
+        var sky = new Sky();
         var camera = new Camera();
         var clock = Time.CreateClock();
         var daylight = new Daylight();
@@ -60,7 +61,10 @@ internal struct PlanetOSGame : IGame
 
                 view.Handle(inputEvent);
                 Time.Handle(ref clock, inputEvent);
-                camera.Handle(inputEvent, gameArea.Size.Y);
+                camera.Handle(
+                    inputEvent,
+                    gameArea.Size.Y,
+                    sky.Spin);
             }
 
             clock.Advance(frame.ElapsedTime);
@@ -84,6 +88,11 @@ internal struct PlanetOSGame : IGame
                 clock,
                 frame.ElapsedTime);
             cloudDrift.Update(clock, frame.ElapsedTime);
+            sky.Update(
+                world,
+                daylight,
+                clock.StepFraction);
+            var lookingAt = camera.GetLookingAt(sky.Spin);
 
             Profiler.Begin("State hash"u8, budgetShare: 0.06f);
             var cells = world.Get<Cells>().Table;
@@ -101,13 +110,14 @@ internal struct PlanetOSGame : IGame
             frame.AddToStateHash(grazers.HerdCount);
             frame.AddToStateHash(world.Get<HunterTotals>().Count);
             frame.AddToStateHash(grazers.Carbon);
-            frame.AddToStateHash(camera.LookingAt);
+            frame.AddToStateHash(lookingAt);
+            frame.AddToStateHash(world.Get<SolarSystem>().Seed);
             Profiler.End();
 
             numbers.Write(
                 world,
                 clock,
-                camera.LookingAt);
+                lookingAt);
 
             if (frame.TryGetRenderTarget(out var renderTarget))
             {
@@ -119,6 +129,15 @@ internal struct PlanetOSGame : IGame
                     screenWidth,
                     ref view);
                 gameArea = editor.Show(ref clock);
+                if (IsNewSolarSystemWanted(editor, world))
+                {
+                    SolarSystemFunctions.Replace(world);
+                    sky.Update(
+                        world,
+                        daylight,
+                        clock.StepFraction);
+                }
+
                 Profiler.End();
                 Profiler.Begin("Image"u8, budgetShare: 0.06f);
                 image.Draw(
@@ -127,6 +146,7 @@ internal struct PlanetOSGame : IGame
                     gameArea,
                     camera,
                     world,
+                    sky,
                     daylight,
                     cloudDrift,
                     view);
@@ -142,6 +162,22 @@ internal struct PlanetOSGame : IGame
             ref history,
             ref editor);
         return 0;
+    }
+
+    private static bool IsNewSolarSystemWanted(Plugin editor, World world)
+    {
+        if (!editor.BeginWindow("Solar system"u8))
+        {
+            return false;
+        }
+
+        var orbits = world.Query<Orbit>();
+        Ui.Text("{0} planets"u8, orbits.Without<ChildOf>().Count);
+        Ui.Text("{0} moons"u8, orbits.With<ChildOf>().Count);
+        var isWanted = Ui.Button("New solar system"u8);
+        Ui.Tooltip("Makes another sun, planets and moons around the same living planet"u8);
+        editor.EndWindow();
+        return isWanted;
     }
 
     private static void Destroy(

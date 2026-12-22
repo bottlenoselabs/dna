@@ -14,18 +14,20 @@ internal readonly struct Planet
 
     public static Planet Create(uint seed)
     {
-        var world = World.Create("Planet"u8);
+        var world = World.Create("Solar system"u8);
         var cells = Cells.Create(world, seed);
         world.Set(cells);
         world.Set(Climate.Create());
         world.Set(new Air(cells));
         world.Set(MeasureFirst(cells));
         world.Set(default(Day));
+        SolarSystemFunctions.Create(world, seed);
         world.Get<Air>().Measure(cells, Sun.GetDirection(0));
         new WindStep().Run(cells.Table, 0, Grid.CellCount);
         new AirFlowStep().Run(cells.Table, 0, Grid.CellCount);
         world.AddSystem(default(CellsStep), cells.Query, SystemPhase.PreUpdate);
         world.AddSystem(default(Turning), SystemPhase.PreUpdate);
+        world.AddSystem(new Orbiting(world), SystemPhase.PreUpdate);
         Grazers.AddSystems(world);
         Hunters.AddSystems(world);
         world.AddSystem(new Measuring(), SystemPhase.OnStore);

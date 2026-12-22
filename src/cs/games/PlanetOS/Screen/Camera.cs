@@ -7,9 +7,12 @@ internal struct Camera
 {
     private const float FieldOfView = MathF.PI / 4;
     private const float NearDistance = 0.05f;
-    private const float FarDistance = 20;
+    private const float FarDistance = 2000;
     private const float ClosestDistance = 1.5f;
-    private const float FarthestDistance = 6;
+    private const float FarthestDistance = 500;
+    private const float LetsGoDistance = 6;
+    private const float StartsAimingAtSunDistance = 20;
+    private const float AimsAtSunDistance = 200;
     private const float ZoomPerNotch = 0.9f;
 
     private float _turn;
@@ -23,11 +26,24 @@ internal struct Camera
         _distance = 3;
     }
 
-    public readonly Vector3 LookingAt => Vector3.Transform(Vector3.UnitZ, Quaternion.Inverse(Rotation));
+    public readonly float OrbitOpacity => Math.Clamp((_distance - LetsGoDistance) / (StartsAimingAtSunDistance - LetsGoDistance), 0, 1) / 2;
 
-    private readonly Quaternion Rotation => Quaternion.CreateFromAxisAngle(Vector3.UnitX, _tilt) * Quaternion.CreateFromAxisAngle(Vector3.UnitY, _turn);
+    private readonly bool TurnsWithPlanet => _distance <= LetsGoDistance;
 
-    public void Handle(in InputEvent inputEvent, float imageHeight)
+    public readonly Vector3 GetLookingAt(float spin)
+    {
+        return Vector3.Transform(Vector3.UnitZ, Quaternion.Inverse(GetRotation(spin)));
+    }
+
+    public readonly Vector3 GetPosition(in Sky sky)
+    {
+        return GetAim(sky) + (GetLookingAt(sky.Spin) * _distance);
+    }
+
+    public void Handle(
+        in InputEvent inputEvent,
+        float imageHeight,
+        float spin)
     {
         switch (inputEvent.Type)
         {
@@ -41,33 +57,54 @@ internal struct Camera
                 Turn(inputEvent.MouseMovement, imageHeight);
                 break;
             case InputEventType.MouseWheel:
-                Zoom(inputEvent.MouseWheel.Y);
+                Zoom(inputEvent.MouseWheel.Y, spin);
                 break;
         }
     }
 
-    public readonly Matrix4x4 GetWorldToScreen(Vector2 imageSize)
+    public readonly Matrix4x4 GetPlanetToScreen(Vector2 imageSize, in Sky sky)
     {
-        var worldToCamera = Matrix4x4.CreateFromQuaternion(Rotation) * Matrix4x4.CreateTranslation(0, 0, -_distance);
+        var planetToCamera = Matrix4x4.CreateTranslation(-GetAim(sky)) * Matrix4x4.CreateFromQuaternion(GetRotation(sky.Spin)) * Matrix4x4.CreateTranslation(0, 0, -_distance);
         var cameraToScreen = Matrix4x4.CreatePerspectiveFieldOfView(FieldOfView, imageSize.X / imageSize.Y, NearDistance, FarDistance);
         var nearIsOne = Matrix4x4.Identity;
         nearIsOne.M33 = -1;
         nearIsOne.M43 = 1;
-        return worldToCamera * cameraToScreen * nearIsOne;
+        return planetToCamera * cameraToScreen * nearIsOne;
+    }
+
+    private readonly Quaternion GetRotation(float spin)
+    {
+        var turnOverPlanet = TurnsWithPlanet ? _turn : _turn - spin;
+        return Quaternion.CreateFromAxisAngle(Vector3.UnitX, _tilt) * Quaternion.CreateFromAxisAngle(Vector3.UnitY, turnOverPlanet);
+    }
+
+    private readonly Vector3 GetAim(in Sky sky)
+    {
+        var share = Maths.Log(_distance / StartsAimingAtSunDistance) / Maths.Log(AimsAtSunDistance / StartsAimingAtSunDistance);
+        var clamped = Math.Clamp(share, 0, 1);
+        var shareOfAimAtSun = clamped * clamped * (3 - (2 * clamped));
+        return sky.SunPosition * shareOfAimAtSun;
     }
 
     private void Turn(Vector2 movement, float imageHeight)
     {
-        var distanceToSurface = _distance - 1;
+        var distanceToSurface = Math.Min(_distance, LetsGoDistance) - 1;
         var visibleHeight = 2 * distanceToSurface * Maths.Tan(FieldOfView / 2);
         var radiansPerPixel = visibleHeight / imageHeight;
         _turn = MathF.IEEERemainder(_turn + (movement.X * radiansPerPixel), MathF.Tau);
         _tilt = Math.Clamp(_tilt + (movement.Y * radiansPerPixel), -MathF.PI / 2, MathF.PI / 2);
     }
 
-    private void Zoom(float notches)
+    private void Zoom(float notches, float spin)
     {
+        var turnedWithPlanet = TurnsWithPlanet;
         var distanceToSurface = (_distance - 1) * Maths.Pow(ZoomPerNotch, notches);
         _distance = Math.Clamp(1 + distanceToSurface, ClosestDistance, FarthestDistance);
+        if (turnedWithPlanet == TurnsWithPlanet)
+        {
+            return;
+        }
+
+        _turn = MathF.IEEERemainder(turnedWithPlanet ? _turn + spin : _turn - spin, MathF.Tau);
     }
 }
