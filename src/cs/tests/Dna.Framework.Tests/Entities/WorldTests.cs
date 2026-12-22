@@ -23,6 +23,19 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
+    public void ATableSaysWhatItsEntitiesHave()
+    {
+        _ = _world.CreateEntity().Set(default(TestPosition)).Add<TestSleeping>();
+
+        foreach (var table in _world.Query<TestPosition>())
+        {
+            Assert.True(table.Has<TestPosition>());
+            Assert.True(table.Has<TestSleeping>());
+            Assert.False(table.Has<TestSpeed>());
+        }
+    }
+
+    [Fact]
     public void AnEntityHasTheComponentsItWasGiven()
     {
         var position = new TestPosition

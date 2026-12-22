@@ -15,6 +15,10 @@ internal static class Arena
     private const int SlopeCount = 4;
     private const int TargetCount = 6;
     private const int BackdropColumnAndRowCount = 256;
+    private const int PillarColumnCount = 3;
+    private const int ColumnsBetweenPillars = 12;
+    private const float BackdropCameraShare = 0.6f;
+    private const float PillarsCameraShare = 0.3f;
     private const float CollisionCellSize = 2 * Tiles.Size;
 
     public static readonly Vector2 StartPosition = new(-320, 0);
@@ -31,6 +35,8 @@ internal static class Arena
         world.Set(default(StepTime));
         world.Set(new BulletStorm { Count = BulletFunctions.MostInAStorm });
         world.Set(default(Crowd));
+        world.Set(new Camera { Size = CameraView.SmallestSize });
+        world.Set(default(CameraTarget));
         world.AddSystem(new NpcBehavior(world), SystemPhase.OnUpdate);
         world.AddSystem(new MoveCharacters(world), SystemPhase.OnUpdate);
         world.AddSystem(new Bullets(world), SystemPhase.OnUpdate);
@@ -47,17 +53,23 @@ internal static class Arena
             clips,
             stepSeconds);
         Transforms.AddSystems(world);
+        world.AddSystem(default(CameraFollowing), SystemPhase.OnStore);
         AddTargets(world, pictures.Target);
 
         var wallTiles = CreateTileMap(pictures.TileSet, ColumnCount, RowCount);
         AddBlocks(world, wallTiles);
 
         var backdrop = CreateTileMap(pictures.TileSet, BackdropColumnAndRowCount, BackdropColumnAndRowCount);
+        var pillars = CreateTileMap(pictures.TileSet, BackdropColumnAndRowCount, BackdropColumnAndRowCount);
         for (var row = 0; row < BackdropColumnAndRowCount; row++)
         {
             for (var column = 0; column < BackdropColumnAndRowCount; column++)
             {
                 backdrop.SetTile(column, row, Tiles.Backdrop);
+                if (column % ColumnsBetweenPillars < PillarColumnCount)
+                {
+                    pillars.SetTile(column, row, Tiles.Pillar);
+                }
             }
         }
 
@@ -65,7 +77,15 @@ internal static class Arena
         var tilesUnderArena = (BackdropColumnAndRowCount - RowCount) / 2;
         var bottomLeftOfBackdrop = -half - (new Vector2(tilesLeftOfArena, tilesUnderArena) * Tiles.Size);
         _ = world.CreateEntity().Set(Transform.Create(-half) with { Depth = Depths.Walls }).Set(wallTiles);
-        _ = world.CreateEntity().Set(Transform.Create(bottomLeftOfBackdrop) with { Depth = Depths.Backdrop }).Set(backdrop);
+        var behindTheArena = Transform.Create(bottomLeftOfBackdrop);
+        _ = world.CreateEntity()
+            .Set(behindTheArena with { Depth = Depths.Backdrop })
+            .Set(new Parallax { CameraShare = BackdropCameraShare })
+            .Set(backdrop);
+        _ = world.CreateEntity()
+            .Set(behindTheArena with { Depth = Depths.Pillars })
+            .Set(new Parallax { CameraShare = PillarsCameraShare })
+            .Set(pillars);
     }
 
     public static void Destroy(World world)

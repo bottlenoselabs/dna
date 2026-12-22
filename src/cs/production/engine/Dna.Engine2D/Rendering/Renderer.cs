@@ -182,6 +182,7 @@ public partial struct Renderer
         Profiler.Begin("Sprites"u8, budgetShare: 0.06f);
         var spriteCount = WriteSprites(
             world,
+            camera.Position,
             _heap.GetSpan<SpriteInstance>(spritesOffset, _maximumSpriteCount),
             keys,
             order,
@@ -236,12 +237,13 @@ public partial struct Renderer
     private static void WriteSprite(
         in WorldTransform worldTransform,
         in Sprite sprite,
+        Vector2 cameraPosition,
         ref SpriteInstance instance)
     {
         ref readonly var matrix = ref worldTransform.Matrix;
         instance.AcrossWidth = new Vector2(matrix.M11, matrix.M12) * sprite.Size.X;
         instance.UpHeight = new Vector2(matrix.M21, matrix.M22) * sprite.Size.Y;
-        instance.Middle = new Vector2(matrix.M31, matrix.M32);
+        instance.Middle = new Vector2(matrix.M31, matrix.M32) + (cameraPosition * worldTransform.CameraShare);
         instance.SourceMinimum = sprite.SourceMinimum;
         instance.SourceMaximum = sprite.SourceMaximum;
         instance.Depth = DrawKey.GetGpuDepth(worldTransform.Depth);
@@ -251,6 +253,7 @@ public partial struct Renderer
 
     private int WriteSprites(
         World world,
+        Vector2 cameraPosition,
         Span<SpriteInstance> instances,
         Span<ulong> keys,
         Span<uint> order,
@@ -278,7 +281,11 @@ public partial struct Renderer
                     break;
                 }
 
-                WriteSprite(worldTransform, sprite, ref instances[spriteCount]);
+                WriteSprite(
+                    worldTransform,
+                    sprite,
+                    cameraPosition,
+                    ref instances[spriteCount]);
                 keys[spriteCount] = DrawKey.Create(sprite.Blend, worldTransform.Depth, entities[row].Slot);
                 order[spriteCount] = (uint)spriteCount;
                 cutOutCount += sprite.Blend == GpuBlend.None ? 1 : 0;

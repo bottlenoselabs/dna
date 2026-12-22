@@ -52,11 +52,11 @@ internal struct ArenaOSGame : IGame
             characterClips.Value,
             clock.StepSeconds);
         var player = CharacterFunctions.Create(world, pictures.Character, Arena.StartPosition);
+        world.Get<CameraTarget>().Entity = player;
         var bullets = BulletFunctions.Query(world);
         var characters = CharacterFunctions.Query(world);
         var playerInput = default(PlayerInput);
         var gameArea = new GpuViewport { Size = Vector2.One };
-        var camera = new Camera { Size = new Vector2(Arena.Height) };
 
         while (Game.BeginFrame(out var frame))
         {
@@ -77,7 +77,7 @@ internal struct ArenaOSGame : IGame
             }
 
             Animation.ReloadClips(world);
-            player.Get<Controls>() = playerInput.GetControls(camera, gameArea);
+            player.Get<Controls>() = playerInput.GetControls(world.Get<Camera>(), gameArea);
             clock.Advance(frame.ElapsedTime);
             world.Get<StepTime>().Seconds = clock.StepSeconds;
             while (clock.TryStep())
@@ -102,8 +102,8 @@ internal struct ArenaOSGame : IGame
                     world,
                     player,
                     ref clock);
-                var unitsPerPixel = Math.Max(Arena.Width / gameArea.Size.X, Arena.Height / gameArea.Size.Y);
-                camera.Size = gameArea.Size * unitsPerPixel;
+                ref var camera = ref world.Get<Camera>();
+                camera.Size = CameraView.GetSize(gameArea.Size);
                 var renderPass = new GpuRenderPass
                 {
                     ColorTarget = renderTarget,

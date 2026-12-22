@@ -76,10 +76,11 @@ public partial struct Renderer
                     continue;
                 }
 
+                var cameraOfMap = camera with { Position = camera.Position * (1 - worldTransform.CameraShare) };
                 var isSeen = TryGetVisibleCells(
                     worldTransform.Matrix,
                     tileMap,
-                    camera,
+                    cameraOfMap,
                     out var cells);
                 if (!isSeen)
                 {
@@ -103,7 +104,7 @@ public partial struct Renderer
                     worldTransform,
                     tileMap,
                     cells,
-                    camera);
+                    cameraOfMap);
                 commands.Draw(_heap.GpuAddressAt(argumentsOffset), VerticesPerTile, cells.ColumnCount * cells.RowCount);
                 tileMapCount++;
             }
