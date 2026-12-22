@@ -63,9 +63,6 @@ public static class Input
             case InputEventType.TextCommand:
                 CommandText(inputEvent.TextCommand);
                 break;
-            case InputEventType.FocusLost:
-                LoseFocus();
-                break;
             default:
                 Checks.Fail("An input event was pushed without its Type."u8);
                 break;
@@ -266,15 +263,9 @@ public static class Input
         _lock.Exit();
     }
 
-    internal static void LoseFocus()
+    internal static void ReleaseAll()
     {
         _lock.Enter();
-        var inputEvent = new InputEvent
-        {
-            Type = InputEventType.FocusLost,
-            MousePosition = _state.MousePosition
-        };
-        AddEvent(inputEvent);
         for (var i = 0; i < InputButtons.Count; i++)
         {
             ChangeKey((Key)i, false);

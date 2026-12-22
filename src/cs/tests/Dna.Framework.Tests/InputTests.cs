@@ -80,11 +80,9 @@ public sealed class InputTests : IDisposable
         AssertKey(InputEventType.KeyDown, Key.LeftShift);
         AssertMouseButton(InputEventType.MouseButtonDown, MouseButton.Right);
 
-        Input.LoseFocus();
+        Input.ReleaseAll();
         Input.BeginFrame();
 
-        Assert.True(Input.PollEvent(out var focusLost));
-        Assert.Equal(InputEventType.FocusLost, focusLost.Type);
         AssertKey(InputEventType.KeyUp, Key.LeftShift);
         AssertMouseButton(InputEventType.MouseButtonUp, MouseButton.Right);
         Assert.False(Input.PollEvent(out _));
@@ -162,14 +160,12 @@ public sealed class InputTests : IDisposable
         Push(InputEventType.KeyDown, Key.A);
         Push(InputEventType.KeyUp, Key.A);
         Push(InputEventType.KeyDown, Key.B);
-        Input.LoseFocus();
+        Input.ReleaseAll();
         Input.BeginFrame();
 
         AssertKey(InputEventType.KeyDown, Key.A);
         AssertKey(InputEventType.KeyUp, Key.A);
         AssertKey(InputEventType.KeyDown, Key.B);
-        Assert.True(Input.PollEvent(out var focusLost));
-        Assert.Equal(InputEventType.FocusLost, focusLost.Type);
         AssertKey(InputEventType.KeyUp, Key.B);
         Assert.False(Input.PollEvent(out _));
         Assert.Empty(LogMessages.Messages);

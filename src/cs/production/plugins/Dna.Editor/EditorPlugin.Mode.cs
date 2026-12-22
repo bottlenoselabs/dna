@@ -8,47 +8,29 @@ public partial struct EditorPlugin
     private const float ModeOutlineWidth = 2;
 
     private static bool _isEditing;
-    private static bool _isTappingAlt;
 
     public static bool HasInput => _isEditing;
 
     private static void Hide()
     {
         _isShown = false;
-        SetEditing(false);
-    }
-
-    private static void SetEditing(bool isEditing)
-    {
-        _isEditing = isEditing;
-        _isTappingAlt = false;
+        _isEditing = false;
     }
 
     private static bool HandleModeEvent(in InputEvent inputEvent)
     {
-        switch (inputEvent.Type)
+        var isSwitch = inputEvent.Key == Key.Grave || (inputEvent.Key == Key.Escape && _isEditing);
+        if (inputEvent.Type != InputEventType.KeyDown || !isSwitch)
         {
-            case InputEventType.KeyDown when inputEvent.Key == Key.Escape && _isEditing:
-                if (!Ui.HandleEvent(inputEvent))
-                {
-                    SetEditing(false);
-                }
-
-                return true;
-            case InputEventType.KeyDown:
-                _isTappingAlt = inputEvent.Key == Key.LeftAlt;
-                return false;
-            case InputEventType.KeyUp when inputEvent.Key == Key.LeftAlt && _isTappingAlt:
-                SetEditing(!_isEditing);
-                return false;
-            case InputEventType.MouseButtonDown:
-            case InputEventType.MouseWheel:
-            case InputEventType.FocusLost:
-                _isTappingAlt = false;
-                return false;
-            default:
-                return false;
+            return false;
         }
+
+        if (!Ui.HandleEvent(inputEvent))
+        {
+            _isEditing = !_isEditing;
+        }
+
+        return true;
     }
 
     private static void ShowMode()

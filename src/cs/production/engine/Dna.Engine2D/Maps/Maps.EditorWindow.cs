@@ -19,7 +19,7 @@ public static partial class Maps
         }
 
         ref readonly var map = ref world.Get<Map>();
-        Ui.TextWrapped(editing.IsEditing ? "Drag in the game to paint, and right-drag to erase."u8 : "Tap Alt, or Option on a Mac, to paint."u8);
+        Ui.TextWrapped(editing.IsEditing ? "Drag in the game to paint, and right-drag to erase."u8 : "Press the key under Escape to paint."u8);
         ShowTiles(map, ref editing);
         ShowUndoButtons(ref editing);
         ShowSaveButton(map, ref editing);

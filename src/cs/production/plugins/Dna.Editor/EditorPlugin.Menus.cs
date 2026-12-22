@@ -47,11 +47,11 @@ public partial struct EditorPlugin
         {
             IsCheckable = true,
             IsChecked = _isEditing,
-            Shortcut = "Alt or Option"u8
+            Shortcut = "Key under Escape"u8
         };
         if (Ui.MenuItem("Edit the Game"u8, editOptions))
         {
-            SetEditing(!_isEditing);
+            _isEditing = !_isEditing;
         }
 
         Ui.EndMenu();

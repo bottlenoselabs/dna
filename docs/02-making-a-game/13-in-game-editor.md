@@ -33,7 +33,7 @@ editor.Destroy();
 
 While the editor is shown, the mouse and the keyboard are either the game's, to play it, or the editor's, to edit it. The game runs on in both.
 
-- **To switch,** tap the left Alt, which is Option on a Mac, or use the toolbar's first button. Escape goes back to the game, and so does hiding the editor.
+- **To switch,** press the key under Escape, which is `` ` `` on a US keyboard, or use the toolbar's first button. In a text field, the key types instead. Escape goes back to the game, and so does hiding the editor.
 - **While editing,** the game's part of the screen has an outline, and the mouse there is for the editor's tools, such as [painting a map](16-engine-2d.md#painting-a-map).
 
 `HasInput` is `true` while editing. The game then ignores its input, and lets go of what's held:

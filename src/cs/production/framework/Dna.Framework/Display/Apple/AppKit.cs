@@ -345,7 +345,7 @@ internal static class AppKit
         nint selector,
         nint notification)
     {
-        Input.LoseFocus();
+        Input.ReleaseAll();
     }
 
     [UnmanagedCallersOnly]

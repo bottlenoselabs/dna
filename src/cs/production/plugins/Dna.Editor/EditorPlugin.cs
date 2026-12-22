@@ -118,7 +118,7 @@ public partial struct EditorPlugin : IPlugin
         if (inputEvent.Type == InputEventType.KeyDown && inputEvent.Key == Key.F1)
         {
             _isShown = !_isShown;
-            SetEditing(false);
+            _isEditing = false;
             return true;
         }
 

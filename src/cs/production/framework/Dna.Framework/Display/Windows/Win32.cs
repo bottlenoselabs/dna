@@ -358,7 +358,7 @@ internal static partial class Win32
                 MoveToSuggestedRect(window, lParam);
                 return 0;
             case KillFocusMessage:
-                Input.LoseFocus();
+                Input.ReleaseAll();
                 WindowsInput.ForgetMousePosition();
                 return 0;
             case ExitSizeMoveMessage:

@@ -18,39 +18,23 @@ public sealed class EditorModeTests : IDisposable
     }
 
     [Fact]
-    public void ATapOfTheLeftAltSwitchesModes()
+    public void TheKeyUnderEscapeSwitchesModesWithoutReachingTheGame()
     {
         Assert.False(EditorPlugin.HasInput);
 
-        TapAlt();
+        Assert.True(PressKey(Key.Grave));
         Assert.True(EditorPlugin.HasInput);
 
-        TapAlt();
-        Assert.False(EditorPlugin.HasInput);
-    }
-
-    [Theory]
-    [InlineData(InputEventType.KeyDown)]
-    [InlineData(InputEventType.MouseButtonDown)]
-    [InlineData(InputEventType.MouseWheel)]
-    [InlineData(InputEventType.FocusLost)]
-    public void AltWithAnythingElseIsntATap(InputEventType type)
-    {
-        Handle(InputEventType.KeyDown, Key.LeftAlt);
-        Handle(type, type == InputEventType.KeyDown ? Key.Tab : Key.None);
-        Handle(InputEventType.KeyUp, Key.LeftAlt);
-
+        Assert.True(PressKey(Key.Grave));
         Assert.False(EditorPlugin.HasInput);
     }
 
     [Fact]
-    public void MovingTheMouseOrHoldingAKeyDoesntCancelATap()
+    public void HoldingTheKeySwitchesOnce()
     {
-        Handle(InputEventType.KeyDown, Key.D);
-        Handle(InputEventType.KeyDown, Key.LeftAlt);
-        Handle(InputEventType.KeyRepeat, Key.D);
-        Handle(InputEventType.MouseMove, Key.None);
-        Handle(InputEventType.KeyUp, Key.LeftAlt);
+        PressKey(Key.Grave);
+        Handle(InputEventType.KeyRepeat, Key.Grave);
+        Handle(InputEventType.KeyUp, Key.Grave);
 
         Assert.True(EditorPlugin.HasInput);
     }
@@ -59,7 +43,7 @@ public sealed class EditorModeTests : IDisposable
     public void EscapeGoesBackToTheGameWithoutReachingIt()
     {
         Assert.False(PressKey(Key.Escape));
-        TapAlt();
+        PressKey(Key.Grave);
 
         Assert.True(PressKey(Key.Escape));
 
@@ -70,21 +54,15 @@ public sealed class EditorModeTests : IDisposable
     [Fact]
     public void AHiddenEditorHasNoInput()
     {
-        TapAlt();
+        PressKey(Key.Grave);
         PressKey(Key.F1);
         Assert.False(EditorPlugin.HasInput);
 
-        TapAlt();
+        PressKey(Key.Grave);
         Assert.False(EditorPlugin.HasInput);
 
         PressKey(Key.F1);
         Assert.False(EditorPlugin.HasInput);
-    }
-
-    private static void TapAlt()
-    {
-        Handle(InputEventType.KeyDown, Key.LeftAlt);
-        Handle(InputEventType.KeyUp, Key.LeftAlt);
     }
 
     private static bool PressKey(Key key)
