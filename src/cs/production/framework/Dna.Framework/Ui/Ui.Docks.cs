@@ -1,0 +1,340 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Framework;
+
+public static partial class Ui
+{
+    private const float DockGap = UiSizes.Space1;
+    private const float LargestDockWidthShare = 1f / 3;
+    private const float LargestDockHeightShare = 1f / 2;
+    private const float TabHeight = UiSizes.HeaderHeight;
+    private const float TabMarkerHeight = 2;
+    private const float TabPaddingX = UiSizes.Space2;
+    private const float TabButtonTop = (TabHeight - WindowButtonSize) / 2;
+    private const float TabButtonRight = UiSizes.Space1;
+
+    public static GpuViewport FreeArea
+    {
+        get
+        {
+            ref var state = ref State;
+            var menuBarHeight = IsBarInFrame(MenuBarIndex) ? MenuBarHeight : 0;
+            var toolbarHeight = IsBarInFrame(ToolbarIndex) ? ToolbarHeight : 0;
+            var lowestTop = Math.Max(state.ScreenSize.Y - 1, 0);
+            var top = Math.Min((menuBarHeight + toolbarHeight) * state.Scale, lowestTop);
+            var topLeft = new Vector2(state.DockSizes.Left * state.Scale, top);
+            var bottomRight = new Vector2(state.DockSizes.Right, state.DockSizes.Bottom) * state.Scale;
+            return new GpuViewport
+            {
+                Position = topLeft,
+                Size = state.ScreenSize - topLeft - bottomRight
+            };
+        }
+    }
+
+    public static void BeginDock(UiDock dock, float size)
+    {
+        ref var state = ref State;
+        if (state.WindowIndex >= 0)
+        {
+            Checks.Fail("Ui.BeginDock was called inside a window: a dock goes before or after the windows."u8);
+            return;
+        }
+
+        if (dock == UiDock.None || GetDockBody(ref state, dock).Size != Vector2.Zero)
+        {
+            Checks.Fail("Ui.BeginDock takes a side of the screen that no other dock has in this frame."u8);
+            return;
+        }
+
+        var index = FindOrAddWindow(GetId(GetDockName(dock)), default);
+        if (index < 0)
+        {
+            return;
+        }
+
+        var ground = TakeFreeArea(
+            ref state,
+            dock,
+            size);
+        ref var window = ref state.Windows[index];
+        window.IsDock = true;
+        window.Position = ground.Position;
+        window.Size = ground.Size;
+        window.LastFrame = state.FrameCount;
+        state.WindowIndex = index;
+        StartQuadRun(index);
+        PushHash(window.Id);
+        AddRectangle(ground, UiColors.BackgroundViewport);
+        var panel = GetDockPanel(dock, ground);
+        ref var body = ref GetDockBody(ref state, dock);
+        body = new UiRectangle
+        {
+            Position = panel.Position + new Vector2(0, TabHeight),
+            Size = new Vector2(Math.Max(panel.Size.X, 1), Math.Max(panel.Size.Y - TabHeight, 1))
+        };
+        var neededWidth = window.ContentSize.X;
+        state.Tabs = new UiTabs
+        {
+            Bar = panel with { Size = new Vector2(panel.Size.X, TabHeight) },
+            Left = panel.Position.X,
+            WidthShare = neededWidth > panel.Size.X ? panel.Size.X / neededWidth : 1
+        };
+        PushClip(state.Tabs.Bar);
+    }
+
+    public static bool Tab(
+        ReadOnlySpan<byte> label,
+        ref bool isOpen,
+        bool isActive)
+    {
+        ref var state = ref State;
+        if (state.WindowIndex < 0 || !state.Windows[state.WindowIndex].IsDock)
+        {
+            Checks.Fail("Ui.Tab goes between Ui.BeginDock and Ui.EndDock."u8);
+            return false;
+        }
+
+        ref var tabs = ref state.Tabs;
+        var id = GetId(label);
+        var text = GetLabel(label);
+        var neededWidth = TabPaddingX + MathF.Ceiling(MeasureText(text).X) + UiSizes.Space1 + WindowButtonSize + TabButtonRight;
+        var tab = new UiRectangle
+        {
+            Position = new Vector2(tabs.Left, tabs.Bar.Position.Y),
+            Size = new Vector2(MathF.Floor(neededWidth * tabs.WidthShare), TabHeight)
+        };
+        tabs.Left += tab.Size.X;
+        tabs.NeededWidth += neededWidth;
+        PushHash(id);
+        var closeId = GetId("#close"u8);
+        state.Ids.RemoveAt(state.Ids.Count - 1);
+        var closeButton = new UiRectangle
+        {
+            Position = tab.Position + new Vector2(tab.Size.X - TabButtonRight - WindowButtonSize, TabButtonTop),
+            Size = new Vector2(WindowButtonSize)
+        };
+        var isClosed = Press(
+            closeId,
+            closeButton,
+            out var isCloseHovered,
+            out _);
+        var isChosen = Press(
+            id,
+            tab,
+            out var isHovered,
+            out _);
+        var isChosenByKeys = tabs.IsNextChosen || state.TabToChooseId == id;
+        if (isChosenByKeys)
+        {
+            state.FocusedId = id;
+            state.TabToChooseId = 0;
+            tabs.IsNextChosen = false;
+        }
+
+        var isShownActive = isActive || isChosen || isChosenByKeys;
+        var isFocused = false;
+        if (isShownActive)
+        {
+            _ = Focus(id, out isFocused);
+            ChooseNeighborWithKeys(
+                ref state,
+                ref tabs,
+                id);
+        }
+
+        tabs.PreviousId = id;
+        DrawTab(
+            tab,
+            text,
+            closeButton.Position.X,
+            isShownActive,
+            isHovered);
+        isClosed |= ShowCloseButton(
+            closeId,
+            closeButton,
+            isCloseHovered,
+            isShownActive);
+        if (isFocused)
+        {
+            AddFocusOutline(tab, UiSizes.RadiusMedium, RowFocusOffset);
+        }
+
+        isOpen = !isClosed;
+        return !isClosed && (isChosen || isChosenByKeys);
+    }
+
+    public static void EndDock()
+    {
+        ref var state = ref State;
+        if (state.WindowIndex < 0 || !state.Windows[state.WindowIndex].IsDock)
+        {
+            Checks.Fail("Ui.EndDock was called without a Ui.BeginDock."u8);
+            return;
+        }
+
+        state.Windows[state.WindowIndex].ContentSize = new Vector2(state.Tabs.NeededWidth, 0);
+        PopClip();
+        state.Ids.RemoveAt(state.Ids.Count - 1);
+        EndWindowQuads();
+    }
+
+    private static void ChooseNeighborWithKeys(
+        ref UiState state,
+        ref UiTabs tabs,
+        uint id)
+    {
+        if (state.Keys.Id != id)
+        {
+            return;
+        }
+
+        if (state.Keys.Arrows.X < 0)
+        {
+            state.TabToChooseId = tabs.PreviousId;
+        }
+        else if (state.Keys.Arrows.X > 0)
+        {
+            tabs.IsNextChosen = true;
+        }
+    }
+
+    private static void DrawTab(
+        in UiRectangle tab,
+        ReadOnlySpan<byte> text,
+        float textRight,
+        bool isActive,
+        bool isHovered)
+    {
+        if (isActive)
+        {
+            var options = new UiRectangleOptions { Corners = UiCorners.CreateRoundTop(UiSizes.RadiusMedium) };
+            var underMarker = new UiRectangle
+            {
+                Position = tab.Position + new Vector2(0, TabMarkerHeight),
+                Size = tab.Size - new Vector2(0, TabMarkerHeight)
+            };
+            AddRectangle(tab, UiColors.Accent, options);
+            AddRectangle(underMarker, UiColors.BackgroundPanel);
+        }
+        else if (isHovered)
+        {
+            AddRectangle(tab, UiColors.BackgroundRaised);
+        }
+
+        var clip = tab with { Size = new Vector2(Math.Max(textRight - tab.Position.X, 0), tab.Size.Y) };
+        PushClip(clip);
+        AddText(
+            tab.Position + new Vector2(TabPaddingX, HeaderTextTop),
+            text,
+            isActive || isHovered ? UiColors.Text : UiColors.TextMuted);
+        PopClip();
+    }
+
+    private static void BeginDockedWindow(ref UiWindow window, UiDock dock)
+    {
+        ref var state = ref State;
+        var body = GetDockBody(ref state, dock);
+        window.IsFitted = false;
+        window.Position = body.Position;
+        window.Size = body.Size;
+        var options = new UiRectangleOptions { Corners = UiCorners.CreateRoundBottom(UiSizes.RadiusMedium) };
+        AddRectangle(body, UiColors.BackgroundPanel, options);
+    }
+
+    private static UiRectangle TakeFreeArea(
+        ref UiState state,
+        UiDock dock,
+        float size)
+    {
+        var free = FreeArea;
+        var position = free.Position / state.Scale;
+        var freeSize = free.Size / state.Scale;
+        var width = MathF.Floor(Math.Min(size, Size.X * LargestDockWidthShare));
+        var height = MathF.Floor(Math.Min(size, freeSize.Y * LargestDockHeightShare));
+        switch (dock)
+        {
+            case UiDock.Left:
+                state.DockSizes.Left = width;
+                return new UiRectangle
+                {
+                    Position = position,
+                    Size = new Vector2(width, freeSize.Y)
+                };
+            case UiDock.Right:
+                state.DockSizes.Right = width;
+                return new UiRectangle
+                {
+                    Position = position + new Vector2(freeSize.X - width, 0),
+                    Size = new Vector2(width, freeSize.Y)
+                };
+            default:
+                state.DockSizes.Bottom = height;
+                return new UiRectangle
+                {
+                    Position = position + new Vector2(0, freeSize.Y - height),
+                    Size = new Vector2(freeSize.X, height)
+                };
+        }
+    }
+
+    private static UiRectangle GetDockPanel(UiDock dock, in UiRectangle ground)
+    {
+        var gap = dock == UiDock.Bottom ? new Vector2(0, DockGap) : new Vector2(DockGap, 0);
+        return new UiRectangle
+        {
+            Position = dock == UiDock.Left ? ground.Position : ground.Position + gap,
+            Size = ground.Size - gap
+        };
+    }
+
+    private static ref UiRectangle GetDockBody(ref UiState state, UiDock dock)
+    {
+        switch (dock)
+        {
+            case UiDock.Left:
+                return ref state.DockBodies.Left;
+            case UiDock.Right:
+                return ref state.DockBodies.Right;
+            default:
+                return ref state.DockBodies.Bottom;
+        }
+    }
+
+    private static ReadOnlySpan<byte> GetDockName(UiDock dock)
+    {
+        return dock switch
+        {
+            UiDock.Left => "#left dock"u8,
+            UiDock.Right => "#right dock"u8,
+            _ => "#bottom dock"u8
+        };
+    }
+
+    private static void KeepInFreeArea(ref UiWindow window)
+    {
+        ref var state = ref State;
+        ref readonly var docks = ref state.LastDockSizes;
+        window.Position = window.WantedPosition;
+        if (docks.Bottom > 0)
+        {
+            window.Position.Y = Math.Min(window.Position.Y, Size.Y - docks.Bottom - UiSizes.HeaderHeight);
+        }
+
+        if (docks.Right > 0)
+        {
+            window.Position.X = Math.Min(window.Position.X, Size.X - docks.Right - window.Size.X);
+        }
+
+        if (docks.Left > 0)
+        {
+            window.Position.X = Math.Max(window.Position.X, docks.Left);
+        }
+
+        if (IsBarShown(MenuBarIndex) || IsBarShown(ToolbarIndex))
+        {
+            window.Position.Y = Math.Max(window.Position.Y, GetBarsBottom());
+        }
+    }
+}

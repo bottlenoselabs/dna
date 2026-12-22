@@ -40,7 +40,7 @@ internal static class Hud
         World world,
         Entity player)
     {
-        if (!editor.BeginWindow("Arena"u8, default))
+        if (!editor.BeginWindow("Arena"u8))
         {
             return;
         }

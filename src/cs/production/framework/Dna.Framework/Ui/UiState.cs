@@ -59,6 +59,11 @@ internal struct UiState
     public StringFixed Typed;
     public uint ContextMenuKeyId;
     public UiKeys Keys;
+    public UiDockSizes DockSizes;
+    public UiDockSizes LastDockSizes;
+    public UiDockBodies DockBodies;
+    public UiTabs Tabs;
+    public uint TabToChooseId;
     public bool IsLeftShiftDown;
     public bool IsRightShiftDown;
     public bool IsLeftAltDown;

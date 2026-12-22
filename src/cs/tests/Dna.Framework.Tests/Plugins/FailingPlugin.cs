@@ -26,7 +26,7 @@ internal struct FailingPlugin : IPlugin
         return default;
     }
 
-    public static bool BeginWindow(ReadOnlySpan<byte> title, in UiWindowOptions options)
+    public static bool BeginWindow(ReadOnlySpan<byte> title)
     {
         return false;
     }

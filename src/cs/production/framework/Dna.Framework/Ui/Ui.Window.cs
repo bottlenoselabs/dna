@@ -58,6 +58,12 @@ public static partial class Ui
             return false;
         }
 
+        if (options.Dock != UiDock.None && GetDockBody(ref state, options.Dock).Size == Vector2.Zero)
+        {
+            Checks.Fail("Ui.BeginWindow has a Dock that Ui.BeginDock wasn't called for in this frame."u8);
+            return false;
+        }
+
         var id = GetId(title);
         var index = FindOrAddWindow(id, options);
         if (index < 0)
@@ -68,7 +74,8 @@ public static partial class Ui
         state.WindowIndex = index;
         StartQuadRun(index);
         ref var window = ref state.Windows[index];
-        window.IsHidden = window.LastFrame == 0 && options.Size == Vector2.Zero;
+        window.IsDocked = options.Dock != UiDock.None;
+        window.IsHidden = window.LastFrame == 0 && options.Size == Vector2.Zero && !window.IsDocked;
         window.IsClosable = isClosable;
         var isShownAgain = window.LastFrame != state.FrameCount - 1;
         window.LastFrame = state.FrameCount;
@@ -78,38 +85,27 @@ public static partial class Ui
             window.Order = state.TopOrder;
         }
 
-        var label = GetLabel(title);
-        window.Size = GetWindowSize(ref window, options, label);
         PushHash(id);
-        var isCloseHovered = false;
-        var isClosed = isClosable && Press(
-            GetId("#close"u8),
-            GetCloseButton(window),
-            out isCloseHovered,
-            out _);
-        HandleTitle(ref window, out var isButtonHovered, out var isFocused);
-        DrawTitle(
-            window,
-            label,
-            isButtonHovered,
-            isFocused);
-        if (isClosable)
+        if (window.IsDocked)
         {
-            isClosed |= ShowCloseButton(window, isCloseHovered);
-            isOpen = !isClosed;
+            BeginDockedWindow(ref window, options.Dock);
         }
-
-        if (window.IsCollapsed)
+        else if (!BeginFloatingWindow(
+            ref window,
+            GetLabel(title),
+            ref isOpen,
+            options))
         {
             state.Ids.RemoveAt(state.Ids.Count - 1);
             EndWindowQuads();
             return false;
         }
 
+        var titleHeight = window.IsDocked ? 0 : UiSizes.HeaderHeight;
         var body = new UiRectangle
         {
-            Position = window.Position + new Vector2(0, UiSizes.HeaderHeight),
-            Size = window.Size - new Vector2(0, UiSizes.HeaderHeight)
+            Position = window.Position + new Vector2(0, titleHeight),
+            Size = window.Size - new Vector2(0, titleHeight)
         };
         var contentWidth = window.Size.X - (WindowPadding * 2);
         if (Scroll(
@@ -130,6 +126,39 @@ public static partial class Ui
             contentWidth,
             ItemSpacingY);
         return true;
+    }
+
+    private static bool BeginFloatingWindow(
+        ref UiWindow window,
+        ReadOnlySpan<byte> label,
+        ref bool isOpen,
+        in UiWindowOptions options)
+    {
+        window.Size = GetWindowSize(ref window, options, label);
+        var isCloseHovered = false;
+        var closeId = GetId("#close"u8);
+        var isClosed = window.IsClosable && Press(
+            closeId,
+            GetCloseButton(window),
+            out isCloseHovered,
+            out _);
+        HandleTitle(ref window, out var isButtonHovered, out var isFocused);
+        DrawTitle(
+            window,
+            label,
+            isButtonHovered,
+            isFocused);
+        if (window.IsClosable)
+        {
+            isClosed |= ShowCloseButton(
+                closeId,
+                GetCloseButton(window),
+                isCloseHovered,
+                true);
+            isOpen = !isClosed;
+        }
+
+        return !window.IsCollapsed;
     }
 
     public static void EndWindow()
@@ -166,6 +195,12 @@ public static partial class Ui
             return;
         }
 
+        if (window.IsDock)
+        {
+            Checks.Fail("Ui.EndWindow was called without a Ui.BeginWindow that returned true: a dock ends with Ui.EndDock."u8);
+            return;
+        }
+
         window.ContentSize = EndLayout();
         if (window.IsFitted)
         {
@@ -180,6 +215,8 @@ public static partial class Ui
     private static void InitializeWindows()
     {
         ref var state = ref State;
+        state.DockSizes = default;
+        state.TabToChooseId = 0;
         state.Windows = ArrayFixed.Create<UiWindow>(Memory.Allocator, MaximumWindowCount + FixedWindowCount);
         state.Ids = ArrayFixed.Create<uint>(Memory.Allocator, MaximumIdDepth);
         state.WindowIndex = -1;
@@ -239,6 +276,16 @@ public static partial class Ui
         if (window.IsDialog)
         {
             return DialogLayer;
+        }
+
+        if (window.IsDock)
+        {
+            return -2;
+        }
+
+        if (window.IsDocked)
+        {
+            return -1;
         }
 
         return window.IsMenuBar || window.IsToolbar ? 1 : 0;
@@ -326,6 +373,7 @@ public static partial class Ui
             Position = options.Position == Vector2.Zero ? new Vector2(offset) : options.Position,
             Order = state.TopOrder
         };
+        window.WantedPosition = window.Position;
         window.HighestTop = window.Position.Y;
         if (!state.Windows.Add(window))
         {
@@ -358,7 +406,7 @@ public static partial class Ui
         var width = Math.Max(window.ContentSize.X + (WindowPadding * 2) + scrollbarWidth, window.TitleWidth);
         var height = UiSizes.HeaderHeight + window.ContentSize.Y + (WindowPadding * 2);
         var lowest = UiSizes.HeaderHeight + UiSizes.RowHeight + (WindowPadding * 2);
-        var highest = Math.Max(Size.Y - Math.Max(window.HighestTop, GetBarsBottom()) - ScreenMargin, lowest);
+        var highest = Math.Max(Size.Y - State.LastDockSizes.Bottom - Math.Max(window.HighestTop, GetBarsBottom()) - ScreenMargin, lowest);
         return new Vector2(Math.Max(width, MinimumWindowWidth), Math.Min(height, highest));
     }
 
@@ -445,19 +493,23 @@ public static partial class Ui
 
         if (isMoving && !state.IsPressed)
         {
-            window.Position += state.MouseMovement;
+            Move(ref window, state.MouseMovement);
         }
         else if (state.Keys.Id == id)
         {
-            window.Position += state.Keys.Arrows * (state.Keys.IsShiftDown ? WindowShiftKeyStep : WindowKeyStep);
+            Move(ref window, state.Keys.Arrows * (state.Keys.IsShiftDown ? WindowShiftKeyStep : WindowKeyStep));
         }
 
-        if (IsBarShown(MenuBarIndex) || IsBarShown(ToolbarIndex))
-        {
-            window.Position.Y = Math.Max(window.Position.Y, GetBarsBottom());
-        }
-
+        KeepInFreeArea(ref window);
         window.HighestTop = Math.Min(window.HighestTop, window.Position.Y);
+    }
+
+    private static void Move(ref UiWindow window, Vector2 movement)
+    {
+        if (movement != Vector2.Zero)
+        {
+            window.WantedPosition = window.Position + movement;
+        }
     }
 
     private static void DrawTitle(
@@ -510,11 +562,14 @@ public static partial class Ui
         }
     }
 
-    private static bool ShowCloseButton(in UiWindow window, bool isHovered)
+    private static bool ShowCloseButton(
+        uint id,
+        in UiRectangle button,
+        bool isHovered,
+        bool isFocusStop)
     {
-        var id = GetId("#close"u8);
-        var button = GetCloseButton(window);
-        var isKeyPressed = Focus(id, out var isFocused);
+        var isFocused = false;
+        var isKeyPressed = isFocusStop && Focus(id, out isFocused);
         if (isHovered)
         {
             AddRoundRectangle(button, UiSizes.RadiusSmall, UiColors.Divider);

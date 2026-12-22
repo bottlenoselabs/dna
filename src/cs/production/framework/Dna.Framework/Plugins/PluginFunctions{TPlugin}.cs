@@ -35,9 +35,9 @@ internal static class PluginFunctions<TPlugin>
         return TPlugin.Show(ref clock);
     }
 
-    private static bool BeginWindow(ReadOnlySpan<byte> title, in UiWindowOptions options)
+    private static bool BeginWindow(ReadOnlySpan<byte> title)
     {
-        return TPlugin.BeginWindow(title, options);
+        return TPlugin.BeginWindow(title);
     }
 
     private static void EndWindow()

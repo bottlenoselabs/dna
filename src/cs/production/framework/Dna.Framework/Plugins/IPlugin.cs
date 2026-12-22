@@ -16,7 +16,7 @@ public interface IPlugin
 
     static abstract GpuViewport Show(ref GameClock clock);
 
-    static abstract bool BeginWindow(ReadOnlySpan<byte> title, in UiWindowOptions options);
+    static abstract bool BeginWindow(ReadOnlySpan<byte> title);
 
     static abstract void EndWindow();
 }
