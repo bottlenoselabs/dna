@@ -11,6 +11,8 @@ internal static class EffectFunctions
     private const float FlashFramesPerSecond = 60;
     private const float SparkFramesPerSecond = 30;
     private const float GunMiddleToFlash = 17;
+    private const int ChipCount = 6;
+    private const int SmokePuffCount = 2;
 
     public static void CreateFlash(
         World world,
@@ -39,6 +41,54 @@ internal static class EffectFunctions
         _ = Matrix3x2.Invert(character.Get<Transform>().Matrix, out var worldToCharacter);
         var transform = Transform.Create(Vector2.Transform(position, worldToCharacter)) with { Depth = Depths.Sparks };
         _ = Create(world, picture, transform, SparkFramesPerSecond).Add<ChildOf>(character);
+    }
+
+    public static void EmitChips(
+        World world,
+        GpuTexture picture,
+        Vector2 position,
+        Vector2 direction)
+    {
+        var burst = new ParticleBurst
+        {
+            Sprite = Sprite.Create(picture),
+            Count = ChipCount,
+            Depth = Depths.Chips,
+            Position = position,
+            Direction = direction,
+            SpreadRadians = MathF.PI * 2 / 3,
+            SlowestUnitsPerSecond = 80,
+            FastestUnitsPerSecond = 260,
+            UnitsPerSecondSquared = new Vector2(0, -900),
+            MostRadiansPerSecond = 12,
+            ShortestSeconds = 0.3f,
+            LongestSeconds = 0.6f
+        };
+        Particles.Emit(world, burst);
+    }
+
+    public static void EmitSmoke(
+        World world,
+        GpuTexture picture,
+        Vector2 position,
+        Vector2 direction)
+    {
+        var burst = new ParticleBurst
+        {
+            Sprite = Sprite.Create(picture, Vector2.Zero, new Vector2(CellSize)),
+            FrameCount = FrameCount,
+            Count = SmokePuffCount,
+            Depth = Depths.Smoke,
+            Position = position,
+            Direction = direction,
+            SpreadRadians = MathF.PI / 3,
+            SlowestUnitsPerSecond = 15,
+            FastestUnitsPerSecond = 60,
+            UnitsPerSecondSquared = new Vector2(0, 90),
+            ShortestSeconds = 0.3f,
+            LongestSeconds = 0.6f
+        };
+        Particles.Emit(world, burst);
     }
 
     private static Entity Create(
