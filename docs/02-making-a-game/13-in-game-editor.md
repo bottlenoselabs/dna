@@ -73,11 +73,11 @@ if (editor.Command("spawn"u8, "count"u8, out var arguments))
     if (arguments.TryGetInteger(0, out var count))
     {
         SpawnEnemies(count);
-        editor.Reply("Spawned {0}"u8, count);
+        editor.CommandReply("Spawned {0}"u8, count);
     }
     else
     {
-        editor.ReplyWithError("Type how many enemies, such as spawn 5"u8);
+        editor.CommandError("Type how many enemies, such as spawn 5"u8);
     }
 }
 ```

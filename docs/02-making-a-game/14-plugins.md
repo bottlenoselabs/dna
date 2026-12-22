@@ -32,7 +32,7 @@ var editor = editorResult.Value;
 | `BeginWindow(title)` | Begins a window of the game's own that the plugin opens and closes. Returns `true` when it's shown, and then the game's widgets go in it, up to `EndWindow` |
 | `EndWindow()` | Ends the window, only after a `BeginWindow` that returned `true` |
 | `Command(name, parameters, out arguments)` | Adds a [command of the game's own](13-in-game-editor.md#the-games-own-commands), and returns `true` when it was typed |
-| `Reply(text)`, `ReplyWithError(text)` | Answers the command |
+| `CommandReply(text)`, `CommandError(text)` | Answers the command |
 | `Destroy()` | Shuts the plugin down |
 
 A game in a browser has no plugins. One that's also for a browser asks `Plugin.AreSupported` before it loads one, as arenaOS does.
@@ -73,9 +73,9 @@ public partial struct EditorPlugin : IPlugin
 
     public static bool Command(ReadOnlySpan<byte> name, ReadOnlySpan<byte> parameters, out PluginArguments arguments)
 
-    public static void Reply(ReadOnlySpan<byte> utf8)
+    public static void CommandReply(ReadOnlySpan<byte> utf8)
 
-    public static void ReplyWithError(ReadOnlySpan<byte> utf8)
+    public static void CommandError(ReadOnlySpan<byte> utf8)
 }
 ```
 

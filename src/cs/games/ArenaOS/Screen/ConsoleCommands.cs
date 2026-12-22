@@ -29,13 +29,13 @@ internal static class ConsoleCommands
         var room = CharacterFunctions.CountInACrowd - CharacterFunctions.Query(world).Count;
         if (room <= 0)
         {
-            editor.ReplyWithError("The arena is full: it holds {0} characters"u8, CharacterFunctions.CountInACrowd);
+            editor.CommandError("The arena is full: it holds {0} characters"u8, CharacterFunctions.CountInACrowd);
             return;
         }
 
         if (!arguments.TryGetInteger(0, out var count) || count < 1 || count > room)
         {
-            editor.ReplyWithError("Type how many enemies, from 1 to {0}"u8, room);
+            editor.CommandError("Type how many enemies, from 1 to {0}"u8, room);
             return;
         }
 
@@ -43,6 +43,6 @@ internal static class ConsoleCommands
             world,
             image,
             count);
-        editor.Reply("Spawned {0}"u8, count);
+        editor.CommandReply("Spawned {0}"u8, count);
     }
 }

@@ -13,12 +13,12 @@ public partial struct EditorPlugin
     private static DequeFixed<ConsoleLine> _consoleLines;
     private static int _recalledCommand;
 
-    public static void Reply(ReadOnlySpan<byte> utf8)
+    public static void CommandReply(ReadOnlySpan<byte> utf8)
     {
         AddConsoleLine(ConsoleLineKind.Result, utf8);
     }
 
-    public static void ReplyWithError(ReadOnlySpan<byte> utf8)
+    public static void CommandError(ReadOnlySpan<byte> utf8)
     {
         AddConsoleLine(ConsoleLineKind.Error, utf8);
     }
@@ -242,7 +242,7 @@ public partial struct EditorPlugin
         }
     }
 
-    private static void ReplyWithError(ReadOnlySpan<byte> template, in StringFormatValue value)
+    private static void CommandError(ReadOnlySpan<byte> template, in StringFormatValue value)
     {
         _text.Clear();
         _ = _text.AppendFormat(template, value);

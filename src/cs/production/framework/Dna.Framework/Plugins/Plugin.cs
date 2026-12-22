@@ -134,38 +134,38 @@ public struct Plugin
         }
     }
 
-    public readonly void Reply(ReadOnlySpan<byte> utf8)
+    public readonly void CommandReply(ReadOnlySpan<byte> utf8)
     {
         unsafe
         {
             if (_state != null)
             {
-                _state->Reply(utf8);
+                _state->CommandReply(utf8);
             }
         }
     }
 
-    public readonly void Reply(ReadOnlySpan<byte> template, in StringFormatValue value)
+    public readonly void CommandReply(ReadOnlySpan<byte> template, in StringFormatValue value)
     {
         Span<byte> reply = stackalloc byte[MaximumReplyBytes];
-        Reply(Format(reply, template, value));
+        CommandReply(Format(reply, template, value));
     }
 
-    public readonly void ReplyWithError(ReadOnlySpan<byte> utf8)
+    public readonly void CommandError(ReadOnlySpan<byte> utf8)
     {
         unsafe
         {
             if (_state != null)
             {
-                _state->ReplyWithError(utf8);
+                _state->CommandError(utf8);
             }
         }
     }
 
-    public readonly void ReplyWithError(ReadOnlySpan<byte> template, in StringFormatValue value)
+    public readonly void CommandError(ReadOnlySpan<byte> template, in StringFormatValue value)
     {
         Span<byte> reply = stackalloc byte[MaximumReplyBytes];
-        ReplyWithError(Format(reply, template, value));
+        CommandError(Format(reply, template, value));
     }
 
     public void Destroy()

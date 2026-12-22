@@ -25,7 +25,7 @@ public interface IPlugin
         ReadOnlySpan<byte> parameters,
         out PluginArguments arguments);
 
-    static abstract void Reply(ReadOnlySpan<byte> utf8);
+    static abstract void CommandReply(ReadOnlySpan<byte> utf8);
 
-    static abstract void ReplyWithError(ReadOnlySpan<byte> utf8);
+    static abstract void CommandError(ReadOnlySpan<byte> utf8);
 }

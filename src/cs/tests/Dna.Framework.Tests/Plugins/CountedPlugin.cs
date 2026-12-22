@@ -72,12 +72,12 @@ internal struct CountedPlugin : IPlugin
         return name.SequenceEqual("spawn"u8);
     }
 
-    public static void Reply(ReadOnlySpan<byte> utf8)
+    public static void CommandReply(ReadOnlySpan<byte> utf8)
     {
         Replies += $"{Utf8Strings.ToString(utf8)}.";
     }
 
-    public static void ReplyWithError(ReadOnlySpan<byte> utf8)
+    public static void CommandError(ReadOnlySpan<byte> utf8)
     {
         Replies += $"{Utf8Strings.ToString(utf8)}!";
     }

@@ -69,10 +69,10 @@ public sealed unsafe class PluginTests
         var isSpawnTyped = plugin.Command("spawn"u8, "7"u8, out var arguments);
         var isCountRead = arguments.TryGetInteger(0, out var count);
         var isHealTyped = plugin.Command("heal"u8);
-        plugin.Reply("Done"u8);
-        plugin.Reply("Spawned {0}"u8, count);
-        plugin.ReplyWithError("Full"u8);
-        plugin.ReplyWithError("Only {0}"u8, 64);
+        plugin.CommandReply("Done"u8);
+        plugin.CommandReply("Spawned {0}"u8, count);
+        plugin.CommandError("Full"u8);
+        plugin.CommandError("Only {0}"u8, 64);
         plugin.Destroy();
 
         Assert.True(isSpawnTyped);
@@ -108,8 +108,8 @@ public sealed unsafe class PluginTests
         plugin.EndWindow();
         var isCommandTyped = plugin.Command("spawn"u8, "count"u8, out var arguments);
         var argumentCount = arguments.Count;
-        plugin.Reply("Spawned {0}"u8, 5);
-        plugin.ReplyWithError("Full"u8);
+        plugin.CommandReply("Spawned {0}"u8, 5);
+        plugin.CommandError("Full"u8);
         plugin.Destroy();
 
         Assert.False(isCommandTyped);

@@ -285,7 +285,7 @@ public sealed class EditorConsoleTests : IDisposable
             {
                 _spawnCount++;
                 _ = arguments.TryGetInteger(0, out _spawnedCount);
-                EditorPlugin.Reply("Spawned"u8);
+                EditorPlugin.CommandReply("Spawned"u8);
             }
         }
     }

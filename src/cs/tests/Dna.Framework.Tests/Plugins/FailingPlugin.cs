@@ -44,11 +44,11 @@ internal struct FailingPlugin : IPlugin
         return false;
     }
 
-    public static void Reply(ReadOnlySpan<byte> utf8)
+    public static void CommandReply(ReadOnlySpan<byte> utf8)
     {
     }
 
-    public static void ReplyWithError(ReadOnlySpan<byte> utf8)
+    public static void CommandError(ReadOnlySpan<byte> utf8)
     {
     }
 }
