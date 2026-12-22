@@ -5,20 +5,17 @@ namespace bottlenoselabs.Dna.Editor;
 
 public partial struct EditorPlugin
 {
+    private const int EntitiesWindow = 0;
+    private const int MemoryWindow = 1;
+    private const int PerformanceWindow = 2;
+    private const int EditorWindowCount = 3;
     private const int MaximumGameWindowCount = 16;
 
-    private static readonly UiWindowOptions EntitiesWindowOptions = new() { Position = new Vector2(288, 72) };
-    private static readonly UiWindowOptions MemoryWindowOptions = new() { Position = new Vector2(312, 100) };
-    private static readonly UiWindowOptions PerformanceWindowOptions = new() { Position = new Vector2(160, 128) };
+    private static ArrayFixed<EditorWindow> _windows;
 
-    private static ArrayFixed<GameWindow> _gameWindows;
-    private static bool _isEntitiesOpen;
-    private static bool _isMemoryOpen;
-    private static bool _isPerformanceOpen;
-
-    public static bool BeginWindow(ReadOnlySpan<byte> title, in UiWindowOptions options)
+    public static bool BeginWindow(ReadOnlySpan<byte> title)
     {
-        if (!_isShown || !_gameWindows.IsAlive)
+        if (!_windows.IsAlive)
         {
             return false;
         }
@@ -29,12 +26,8 @@ public partial struct EditorPlugin
             return false;
         }
 
-        ref var window = ref _gameWindows[index];
-        window.IsBegun = true;
-        return Ui.BeginWindow(
-            title,
-            ref window.IsOpen,
-            options);
+        _windows[index].IsBegun = true;
+        return _isShown && BeginWindow(index);
     }
 
     public static void EndWindow()
@@ -42,60 +35,78 @@ public partial struct EditorPlugin
         Ui.EndWindow();
     }
 
+    private static bool CreateWindows()
+    {
+        _windows = ArrayFixed.Create<EditorWindow>(Memory.Allocator, EditorWindowCount + MaximumGameWindowCount);
+        return _windows.IsAlive &&
+            AddWindow("Entities"u8, UiDock.Left, true) &&
+            AddWindow("Memory"u8, UiDock.Bottom, false) &&
+            AddWindow("Performance"u8, UiDock.Bottom, false);
+    }
+
+    private static bool BeginWindow(int index)
+    {
+        ref readonly var window = ref _windows[index];
+        if (_docks[(int)window.Dock].ShownWindow != index)
+        {
+            return false;
+        }
+
+        var options = new UiWindowOptions { Dock = window.Dock };
+        return Ui.BeginWindow(window.Title.AsUtf8(), options);
+    }
+
     private static void ShowWindows()
     {
-        if (Ui.BeginWindow(
-            "Entities"u8,
-            ref _isEntitiesOpen,
-            EntitiesWindowOptions))
+        if (BeginWindow(EntitiesWindow))
         {
             ShowEntities();
             Ui.EndWindow();
         }
 
-        if (Ui.BeginWindow(
-            "Memory"u8,
-            ref _isMemoryOpen,
-            MemoryWindowOptions))
+        if (BeginWindow(MemoryWindow))
         {
             ShowMemory();
             Ui.EndWindow();
         }
 
-        if (Ui.BeginWindow(
-            "Performance"u8,
-            ref _isPerformanceOpen,
-            PerformanceWindowOptions))
+        if (BeginWindow(PerformanceWindow))
         {
             ShowPerformance();
             Ui.EndWindow();
         }
     }
 
+    private static void ListWindows()
+    {
+        for (var i = 0; i < _windows.Count; i++)
+        {
+            ref var window = ref _windows[i];
+            window.IsListed = i < EditorWindowCount || window.IsBegun;
+            window.IsBegun = false;
+        }
+    }
+
     private static void ShowWindowMenu()
     {
-        if (Ui.BeginMenu("Window"u8))
+        if (!Ui.BeginMenu("Window"u8))
         {
-            ShowWindowItem("Entities"u8, ref _isEntitiesOpen, false);
-            ShowWindowItem("Memory"u8, ref _isMemoryOpen, false);
-            ShowWindowItem("Performance"u8, ref _isPerformanceOpen, !Profiler.IsEnabled);
-            ShowGameWindowItems();
-            Ui.EndMenu();
+            return;
         }
 
-        for (var i = 0; i < _gameWindows.Count; i++)
-        {
-            _gameWindows[i].IsBegun = false;
-        }
+        ShowWindowItem(EntitiesWindow, false);
+        ShowWindowItem(MemoryWindow, false);
+        ShowWindowItem(PerformanceWindow, !Profiler.IsEnabled);
+        ShowGameWindowItems();
+        Ui.EndMenu();
     }
 
     private static void ShowGameWindowItems()
     {
         var isFirst = true;
-        for (var i = 0; i < _gameWindows.Count; i++)
+        for (var i = EditorWindowCount; i < _windows.Count; i++)
         {
-            ref var window = ref _gameWindows[i];
-            if (!window.IsBegun)
+            if (!_windows[i].IsListed)
             {
                 continue;
             }
@@ -106,65 +117,84 @@ public partial struct EditorPlugin
                 isFirst = false;
             }
 
-            ShowWindowItem(window.Title.AsUtf8(), ref window.IsOpen, false);
+            ShowWindowItem(i, false);
         }
     }
 
-    private static void ShowWindowItem(
-        ReadOnlySpan<byte> title,
-        ref bool isOpen,
-        bool isDisabled)
+    private static void ShowWindowItem(int index, bool isDisabled)
     {
+        ref var window = ref _windows[index];
         var options = new UiMenuItemOptions
         {
             IsCheckable = true,
-            IsChecked = isOpen,
+            IsChecked = window.IsOpen,
             IsDisabled = isDisabled
         };
-        if (Ui.MenuItem(title, options))
+        if (!Ui.MenuItem(window.Title.AsUtf8(), options))
         {
-            isOpen = !isOpen;
+            return;
+        }
+
+        window.IsOpen = !window.IsOpen;
+        if (window.IsOpen)
+        {
+            _docks[(int)window.Dock].ActiveWindow = index;
         }
     }
 
     private static int FindOrAddGameWindow(ReadOnlySpan<byte> title)
     {
-        for (var i = 0; i < _gameWindows.Count; i++)
+        for (var i = EditorWindowCount; i < _windows.Count; i++)
         {
-            if (_gameWindows[i].Title.AsUtf8().SequenceEqual(title))
+            if (_windows[i].Title.AsUtf8().SequenceEqual(title))
             {
                 return i;
             }
         }
 
-        if (_gameWindows.Count == MaximumGameWindowCount)
+        if (_windows.Count == _windows.Capacity)
         {
             Checks.Fail("The in-game editor has {0} of the game's windows, as many as it can hold."u8, MaximumGameWindowCount);
             return -1;
         }
 
-        var window = new GameWindow { Title = StringFixed.Create(Memory.Allocator, title.Length) };
+        return AddWindow(title, UiDock.Right, false) ? _windows.Count - 1 : -1;
+    }
+
+    private static bool AddWindow(
+        ReadOnlySpan<byte> title,
+        UiDock dock,
+        bool isOpen)
+    {
+        var window = new EditorWindow
+        {
+            Title = StringFixed.Create(Memory.Allocator, title.Length),
+            Dock = dock,
+            IsOpen = isOpen
+        };
         if (!window.Title.IsAlive)
         {
-            return -1;
+            return false;
         }
 
         _ = window.Title.Append(title);
-        _ = _gameWindows.Add(window);
-        return _gameWindows.Count - 1;
+        _ = _windows.Add(window);
+        return true;
     }
 
-    private static void DestroyGameWindows()
+    private static void DestroyWindows()
     {
-        if (_gameWindows.IsAlive)
+        if (_windows.IsAlive)
         {
-            for (var i = 0; i < _gameWindows.Count; i++)
+            for (var i = 0; i < _windows.Count; i++)
             {
-                _gameWindows[i].Title.Destroy();
+                _windows[i].Title.Destroy();
             }
         }
 
-        _gameWindows.Destroy();
-        _gameWindows = default;
+        _windows.Destroy();
+        _windows = default;
+        _docks.Destroy();
+        _docks = default;
     }
 }

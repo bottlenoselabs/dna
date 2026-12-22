@@ -180,6 +180,9 @@ public static partial class Ui
         state.Clips.Clear();
         BeginTyping(ref state);
         BeginInput();
+        state.LastDockSizes = state.DockSizes;
+        state.DockSizes = default;
+        state.DockBodies = default;
         BeginWindows();
         StartQuadRun(-1);
     }

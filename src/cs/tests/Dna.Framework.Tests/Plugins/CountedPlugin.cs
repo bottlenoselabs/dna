@@ -50,9 +50,9 @@ internal struct CountedPlugin : IPlugin
         };
     }
 
-    public static bool BeginWindow(ReadOnlySpan<byte> title, in UiWindowOptions options)
+    public static bool BeginWindow(ReadOnlySpan<byte> title)
     {
-        return title.SequenceEqual("Cheats"u8) && options.Position.X > 0;
+        return title.SequenceEqual("Cheats"u8);
     }
 
     public static void EndWindow()

@@ -9,6 +9,6 @@ internal struct PluginState
     public delegate*<void> Shutdown;
     public delegate*<in InputEvent, bool> HandleEvent;
     public delegate*<ref GameClock, GpuViewport> Show;
-    public delegate*<ReadOnlySpan<byte>, in UiWindowOptions, bool> BeginWindow;
+    public delegate*<ReadOnlySpan<byte>, bool> BeginWindow;
     public delegate*<void> EndWindow;
 }

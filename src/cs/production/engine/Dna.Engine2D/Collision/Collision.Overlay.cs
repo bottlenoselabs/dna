@@ -16,7 +16,7 @@ public static partial class Collision
 
     public static void ShowEditorWindow(Plugin editor, World world)
     {
-        if (!editor.BeginWindow("Collision"u8, default))
+        if (!editor.BeginWindow("Collision"u8))
         {
             return;
         }

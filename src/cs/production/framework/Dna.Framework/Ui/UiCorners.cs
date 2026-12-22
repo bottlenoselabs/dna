@@ -33,4 +33,13 @@ public readonly struct UiCorners
             TopRight = radius
         };
     }
+
+    public static UiCorners CreateRoundBottom(float radius)
+    {
+        return new UiCorners
+        {
+            BottomRight = radius,
+            BottomLeft = radius
+        };
+    }
 }

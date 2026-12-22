@@ -3,9 +3,8 @@
 
 namespace bottlenoselabs.Dna.Editor;
 
-internal struct GameWindow
+internal struct EditorDock
 {
-    public StringFixed Title;
-    public bool IsOpen;
-    public bool IsBegun;
+    public int ActiveWindow;
+    public int ShownWindow;
 }

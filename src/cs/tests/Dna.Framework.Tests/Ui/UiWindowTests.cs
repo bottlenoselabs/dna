@@ -142,7 +142,7 @@ public sealed class UiWindowTests : IDisposable
     {
         InitializeOrSkip();
         Show();
-        Window.Position = new Vector2(60, 70);
+        Window.WantedPosition = new Vector2(60, 70);
         ShowWithAnother();
         _isOpen = false;
         ShowWithAnother();

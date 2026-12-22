@@ -81,11 +81,11 @@ public struct Plugin
         }
     }
 
-    public readonly bool BeginWindow(ReadOnlySpan<byte> title, in UiWindowOptions options)
+    public readonly bool BeginWindow(ReadOnlySpan<byte> title)
     {
         unsafe
         {
-            return _state != null && _state->BeginWindow(title, options);
+            return _state != null && _state->BeginWindow(title);
         }
     }
 

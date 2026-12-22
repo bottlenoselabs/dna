@@ -1,0 +1,501 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Framework.Tests;
+
+[Collection(nameof(GpuDevice))]
+public sealed class UiDocksTests : IDisposable
+{
+    private const int Width = 1200;
+    private const int Height = 700;
+    private const int FirstWindowIndex = 4;
+    private const float Gap = 4;
+    private const float LeftSize = 280;
+    private const float RightSize = 320;
+    private const float BottomSize = 240;
+    private const float FloatingWidth = 200;
+    private const float CloseButtonInset = 14;
+
+    private static readonly Vector2 FloatingPosition = new(20, 40);
+
+    private readonly bool[] _isOpen = [true, true, true];
+    private readonly UiRectangle[] _tabs = new UiRectangle[3];
+    private int _active;
+    private bool _hasFloating;
+    private int _lineCount = 1;
+    private UiRectangle _firstLine;
+
+    public UiDocksTests()
+    {
+        LogMessages.Capture();
+    }
+
+    private static ref UiWindow Floating => ref GetWindow(false);
+
+    private static ref UiWindow Docked => ref GetWindow(true);
+
+    public void Dispose()
+    {
+        Ui.Shutdown();
+        GpuDevice.Shutdown();
+        LogMessages.Release();
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void TheFreeAreaIsWhatTheDocksLeaveInPixels(int scale)
+    {
+        InitializeOrSkip();
+        UiTestFrame.Begin(Width * scale, Height * scale, scale);
+        Ui.BeginMenuBar();
+        Ui.EndMenuBar();
+        ShowEveryDock();
+
+        var topLeft = new Vector2(LeftSize, Ui.MenuBarHeight);
+        var bottomRight = new Vector2(Width - RightSize, Height - BottomSize);
+        Assert.Equal(topLeft * scale, Ui.FreeArea.Position);
+        Assert.Equal((bottomRight - topLeft) * scale, Ui.FreeArea.Size);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void WithoutDocksTheNextFrameHasTheWholeScreen()
+    {
+        InitializeOrSkip();
+        UiTestFrame.Begin(Width, Height, 1);
+        ShowEveryDock();
+        UiTestFrame.Begin(Width, Height, 1);
+
+        Assert.Equal(Vector2.Zero, Ui.FreeArea.Position);
+        Assert.Equal(new Vector2(Width, Height), Ui.FreeArea.Size);
+    }
+
+    [Fact]
+    public void ADockedWindowFillsItsDockUnderTheTabs()
+    {
+        InitializeOrSkip();
+        UiTestFrame.Begin(Width, Height, 1);
+        ShowEveryDock();
+
+        var sideHeight = Height - BottomSize - UiSizes.HeaderHeight;
+        AssertWindow(
+            "Bottom"u8,
+            UiDock.Bottom,
+            new Vector2(0, Height - BottomSize + Gap + UiSizes.HeaderHeight),
+            new Vector2(Width, BottomSize - Gap - UiSizes.HeaderHeight));
+        AssertWindow(
+            "Left"u8,
+            UiDock.Left,
+            new Vector2(0, UiSizes.HeaderHeight),
+            new Vector2(LeftSize - Gap, sideHeight));
+        AssertWindow(
+            "Right"u8,
+            UiDock.Right,
+            new Vector2(Width - RightSize + Gap, UiSizes.HeaderHeight),
+            new Vector2(RightSize - Gap, sideHeight));
+    }
+
+    [Theory]
+    [InlineData(300, 200)]
+    [InlineData(100, 60)]
+    [InlineData(3, 1)]
+    public void OnASmallScreenTheDocksLeaveRoomForTheGame(int width, int height)
+    {
+        InitializeOrSkip();
+        UiTestFrame.Begin(width, height, 1);
+        ShowEveryDock();
+
+        Assert.InRange(Ui.FreeArea.Size.X, width / 3f, width);
+        Assert.InRange(Ui.FreeArea.Size.Y, height / 2f, height);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void AClickOnATabChoosesIt()
+    {
+        InitializeOrSkip();
+        Show();
+
+        Click(GetCenter(_tabs[1]));
+
+        Assert.Equal(1, _active);
+        Assert.Equal([true, true, true], _isOpen);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void AClickOnATabsCloseButtonClosesItWithoutChoosingIt(int tab)
+    {
+        InitializeOrSkip();
+        Show();
+
+        Click(GetCloseButton(_tabs[tab]));
+
+        Assert.Equal(0, _active);
+        Assert.False(_isOpen[tab]);
+        Assert.True(_isOpen[2]);
+    }
+
+    [Fact]
+    public void TheArrowsChooseTheTabsNextToTheActiveOne()
+    {
+        InitializeOrSkip();
+        Show();
+        KeyDown(Key.Tab);
+
+        KeyDown(Key.RightArrow);
+        Assert.Equal(1, _active);
+        KeyDown(Key.RightArrow);
+        Assert.Equal(2, _active);
+        KeyDown(Key.RightArrow);
+        Show();
+        Assert.Equal(2, _active);
+        KeyDown(Key.LeftArrow);
+        Show();
+        Assert.Equal(1, _active);
+        KeyDown(Key.LeftArrow);
+        Show();
+        Assert.Equal(0, _active);
+        KeyDown(Key.LeftArrow);
+        Show();
+        Assert.Equal(0, _active);
+    }
+
+    [Fact]
+    public void TheKeysReachTheActiveTabsCloseButtonAndThenTheWindow()
+    {
+        InitializeOrSkip();
+        _active = 1;
+        Show();
+        KeyDown(Key.Tab);
+        KeyDown(Key.Tab);
+
+        KeyDown(Key.Enter);
+
+        Assert.Equal([true, false, true], _isOpen);
+    }
+
+    [Fact]
+    public void TabsThatDontFitGetNarrower()
+    {
+        InitializeOrSkip();
+        ShowTabs(LeftSize);
+        ShowTabs(LeftSize);
+        var width = _tabs[2].Position.X + _tabs[2].Size.X;
+        Assert.InRange(width, 1, LeftSize - Gap);
+
+        ShowTabs(120);
+        ShowTabs(120);
+
+        Assert.InRange(_tabs[2].Position.X + _tabs[2].Size.X, 100, 120 - Gap);
+        Assert.All(_tabs, tab => Assert.True(tab.Size.X > 0));
+    }
+
+    [Theory]
+    [InlineData(20, 40, LeftSize, 40)]
+    [InlineData(900, 40, Width - RightSize - FloatingWidth, 40)]
+    [InlineData(400, 600, 400, Height - BottomSize - UiSizes.HeaderHeight)]
+    [InlineData(400, 40, 400, 40)]
+    public void AFloatingWindowMovesOutOfTheDocksWayAndBack(
+        float x,
+        float y,
+        float movedX,
+        float movedY)
+    {
+        InitializeOrSkip();
+        var position = new Vector2(x, y);
+        ShowFloating(position, false);
+        Assert.Equal((x, y), (Floating.Position.X, Floating.Position.Y));
+
+        ShowFloating(position, true);
+        ShowFloating(position, true);
+        Assert.Equal((movedX, movedY), (Floating.Position.X, Floating.Position.Y));
+
+        ShowFloating(position, false);
+        ShowFloating(position, false);
+        Assert.Equal((x, y), (Floating.Position.X, Floating.Position.Y));
+    }
+
+    [Fact]
+    public void ANewUiForgetsTheDocksOfTheOneBefore()
+    {
+        InitializeOrSkip();
+        ShowFloating(FloatingPosition, true);
+        Ui.Shutdown();
+        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
+
+        ShowFloating(FloatingPosition, false);
+
+        Assert.Equal(FloatingPosition, Floating.Position);
+    }
+
+    [Fact]
+    public void WhatsInADockedWindowStartsUnderTheTabs()
+    {
+        InitializeOrSkip();
+        Show();
+
+        Assert.Equal(new Vector2(UiSizes.Space3, UiSizes.HeaderHeight + UiSizes.Space3), _firstLine.Position);
+    }
+
+    [Fact]
+    public void AFloatingWindowIsOverADockedOneThatsClicked()
+    {
+        InitializeOrSkip();
+        _hasFloating = true;
+        Show();
+        Show();
+        Click(new Vector2(100, 600));
+        ref var floating = ref Floating;
+        ref var docked = ref Docked;
+        docked.Position = floating.Position;
+
+        _ = Handle(InputEventType.MouseMove, floating.Position + new Vector2(50, 10));
+        UiTestFrame.Begin(Width, Height, 1);
+
+        Assert.True(docked.Order > floating.Order);
+        Assert.Equal(floating.Id, Ui.State.WindowUnderMouseId);
+    }
+
+    [Fact]
+    public void ADockTakesTheMouseFromTheGame()
+    {
+        InitializeOrSkip();
+        Show();
+        Show();
+
+        Assert.True(Handle(InputEventType.MouseMove, new Vector2(LeftSize - Gap - 1, 10)));
+        Assert.True(Handle(InputEventType.MouseMove, new Vector2(100, 600)));
+        Assert.False(Handle(InputEventType.MouseMove, new Vector2(LeftSize + 10, 300)));
+    }
+
+    [Fact]
+    public void ADockedWindowScrollsWhenWhatsInItIsTaller()
+    {
+        InitializeOrSkip();
+        Show();
+        Show();
+        Assert.False(Docked.IsScrolling);
+
+        _lineCount = 100;
+        Show();
+        Show();
+
+        Assert.True(Docked.IsScrolling);
+        Assert.Equal(Height - UiSizes.HeaderHeight, Docked.Size.Y);
+    }
+
+    [Fact]
+    public void DocksInTheWrongPlaceAreProblems()
+    {
+        InitializeOrSkip();
+        UiTestFrame.Begin(Width, Height, 1);
+        var isOpen = true;
+        var options = new UiWindowOptions { Dock = UiDock.Left };
+
+        AssertProblem("a Dock that Ui.BeginDock wasn't called for", () => Ui.BeginWindow("Test"u8, options));
+        AssertProblem("Ui.Tab goes between", () => Ui.Tab("Test"u8, ref isOpen, true));
+        AssertProblem("without a Ui.BeginDock", Ui.EndDock);
+        AssertProblem("takes a side of the screen", () => Ui.BeginDock(UiDock.None, LeftSize));
+        Ui.BeginDock(UiDock.Left, LeftSize);
+        AssertProblem("called inside a window", () => Ui.BeginDock(UiDock.Right, RightSize));
+        AssertProblem("a dock ends with Ui.EndDock", Ui.EndWindow);
+        Ui.EndDock();
+        AssertProblem("takes a side of the screen", () => Ui.BeginDock(UiDock.Left, LeftSize));
+    }
+
+    [Fact]
+    public void DocksMakeNoGarbage()
+    {
+        InitializeOrSkip();
+        Show();
+        KeyDown(Key.Tab);
+        Show();
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        for (var frame = 0; frame < 100; frame++)
+        {
+            Show();
+        }
+
+        Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    private static void AssertProblem(string message, Action call)
+    {
+        var count = LogMessages.Messages.Count;
+        call();
+        Assert.Equal(count + 1, LogMessages.Messages.Count);
+        Assert.Contains(message, LogMessages.Messages.Last(), StringComparison.Ordinal);
+    }
+
+    private static void AssertWindow(
+        ReadOnlySpan<byte> title,
+        UiDock dock,
+        Vector2 position,
+        Vector2 size)
+    {
+        var options = new UiWindowOptions { Dock = dock };
+        Assert.True(Ui.BeginWindow(title, options));
+        Ui.EndWindow();
+        ref var window = ref Ui.State.Windows[Ui.State.Windows.Count - 1];
+        Assert.Equal(position, window.Position);
+        Assert.Equal(size, window.Size);
+        Assert.False(window.IsHidden);
+    }
+
+    private static void ShowEveryDock()
+    {
+        Ui.BeginDock(UiDock.Bottom, BottomSize);
+        Ui.EndDock();
+        Ui.BeginDock(UiDock.Left, LeftSize);
+        Ui.EndDock();
+        Ui.BeginDock(UiDock.Right, RightSize);
+        Ui.EndDock();
+    }
+
+    private static void ShowFloating(Vector2 position, bool hasDocks)
+    {
+        UiTestFrame.Begin(Width, Height, 1);
+        if (hasDocks)
+        {
+            ShowEveryDock();
+        }
+
+        ShowFloatingWindow(position);
+    }
+
+    private static void ShowFloatingWindow(Vector2 position)
+    {
+        var options = new UiWindowOptions
+        {
+            Position = position,
+            Size = new Vector2(FloatingWidth, 100)
+        };
+        if (Ui.BeginWindow("Floating"u8, options))
+        {
+            Ui.EndWindow();
+        }
+    }
+
+    private static ref UiWindow GetWindow(bool isDocked)
+    {
+        for (var i = FirstWindowIndex; i < Ui.State.Windows.Count; i++)
+        {
+            ref var window = ref Ui.State.Windows[i];
+            if (!window.IsDock && window.IsDocked == isDocked)
+            {
+                return ref window;
+            }
+        }
+
+        throw new InvalidOperationException("There's no such window.");
+    }
+
+    private static Vector2 GetCenter(in UiRectangle tab)
+    {
+        return tab.Position + new Vector2(CloseButtonInset, tab.Size.Y / 2);
+    }
+
+    private static Vector2 GetCloseButton(in UiRectangle tab)
+    {
+        return tab.Position + new Vector2(tab.Size.X - CloseButtonInset, tab.Size.Y / 2);
+    }
+
+    private void Show()
+    {
+        UiTestFrame.Begin(Width, Height, 1);
+        ShowLeftDock(LeftSize);
+        var options = new UiWindowOptions { Dock = UiDock.Left };
+        if (Ui.BeginWindow("Panel"u8, options))
+        {
+            Ui.Text("A line"u8);
+            _firstLine = Ui.State.WindowLayout.LastItem.Rectangle;
+            for (var line = 1; line < _lineCount; line++)
+            {
+                Ui.Text("A line"u8);
+            }
+
+            Ui.EndWindow();
+        }
+
+        if (_hasFloating)
+        {
+            ShowFloatingWindow(FloatingPosition);
+        }
+    }
+
+    private void ShowTabs(float size)
+    {
+        UiTestFrame.Begin(Width, Height, 1);
+        ShowLeftDock(size);
+    }
+
+    private void ShowLeftDock(float size)
+    {
+        Ui.BeginDock(UiDock.Left, size);
+        ShowTab("First"u8, 0);
+        ShowTab("Second"u8, 1);
+        ShowTab("Third"u8, 2);
+        Ui.EndDock();
+    }
+
+    private void ShowTab(ReadOnlySpan<byte> label, int index)
+    {
+        var left = Ui.State.Tabs.Left;
+        if (Ui.Tab(label, ref _isOpen[index], index == _active))
+        {
+            _active = index;
+        }
+
+        _tabs[index] = new UiRectangle
+        {
+            Position = new Vector2(left, Ui.State.Tabs.Bar.Position.Y),
+            Size = new Vector2(Ui.State.Tabs.Left - left, Ui.State.Tabs.Bar.Size.Y)
+        };
+    }
+
+    private void Click(Vector2 position)
+    {
+        _ = Handle(InputEventType.MouseMove, position);
+        Show();
+        _ = Handle(InputEventType.MouseButtonDown, position);
+        Show();
+        _ = Handle(InputEventType.MouseButtonUp, position);
+        Show();
+    }
+
+    private void KeyDown(Key key)
+    {
+        var inputEvent = new InputEvent
+        {
+            Type = InputEventType.KeyDown,
+            Key = key,
+            MousePosition = new Vector2(600, 300)
+        };
+        _ = Ui.HandleEvent(inputEvent);
+        Show();
+    }
+
+    private static bool Handle(InputEventType type, Vector2 position)
+    {
+        var inputEvent = new InputEvent
+        {
+            Type = type,
+            MouseButton = MouseButton.Left,
+            MousePosition = position
+        };
+        return Ui.HandleEvent(inputEvent);
+    }
+
+    private static void InitializeOrSkip()
+    {
+        var initialized = GpuDevice.Initialize(default);
+        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        Assert.False(initialized.IsError);
+        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
+    }
+}

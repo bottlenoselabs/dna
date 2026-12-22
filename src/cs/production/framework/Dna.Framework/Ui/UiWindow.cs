@@ -8,6 +8,7 @@ internal struct UiWindow
 {
     public uint Id;
     public Vector2 Position;
+    public Vector2 WantedPosition;
     public Vector2 Size;
     public Vector2 ContentSize;
     public float TitleWidth;
@@ -20,6 +21,8 @@ internal struct UiWindow
     public bool IsMenuBar;
     public bool IsToolbar;
     public bool IsDialog;
+    public bool IsDock;
+    public bool IsDocked;
     public bool IsClosable;
     public bool IsCollapsed;
     public bool IsFitted;

@@ -1,6 +1,6 @@
 # In-game editor
 
-DNA Editor's `EditorPlugin` is a menu bar, a toolbar and windows over the game for the people making it, not its players. They show how the game is doing while it runs and let them change it. F1 shows or hides the editor.
+DNA Editor's `EditorPlugin` is a menu bar, a toolbar and windows around the game for the people making it, not its players. They show how the game is doing while it runs and let them change it. F1 shows or hides the editor.
 
 ## Showing it
 
@@ -50,7 +50,7 @@ commands.EndRenderPass();
 After `Show`, a game adds its own windows, with Ui widgets, such as checkboxes for its settings or buttons for cheats:
 
 ```csharp
-if (editor.BeginWindow("Cheats"u8, default))
+if (editor.BeginWindow("Cheats"u8))
 {
     if (Ui.Button("Give 100 gold"u8))
     {
@@ -61,7 +61,7 @@ if (editor.BeginWindow("Cheats"u8, default))
 }
 ```
 
-The Window menu lists each one by its title. It's closed at first, and `BeginWindow` returns `false` while it's closed or collapsed, or the editor is hidden. Then there's no `EndWindow`. `UiWindowOptions` is a [window](10-ui.md#windows)'s.
+The Window menu lists each one by its title. It's closed at first, and opens as a tab at the right. `BeginWindow` returns `false` while it's closed, another tab is chosen, or the editor is hidden. Then there's no `EndWindow`.
 
 ## Shapes in the world
 
@@ -104,7 +104,7 @@ Under the menu bar are the commands used most, which are in Playback too: Pause,
 
 ## Windows
 
-Each window is closed at first.
+The windows are tabs in [docks](10-ui.md#docks) around the game: Entities at the left, Performance and Memory at the bottom, and the game's at the right. Only Entities is open at first. A dock without an open window isn't there, and the game gets its place.
 
 | Window | What it shows |
 |---|---|

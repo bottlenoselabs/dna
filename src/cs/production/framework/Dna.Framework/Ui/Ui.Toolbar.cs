@@ -11,24 +11,6 @@ public static partial class Ui
     private const float ToolbarItemTop = (ToolbarHeight - UiSizes.BorderWidth - UiSizes.RowHeight) / 2;
     private const float ToolbarSeparatorHeight = UiSizes.Icon;
 
-    public static GpuViewport FreeArea
-    {
-        get
-        {
-            ref var state = ref State;
-            var menuBarHeight = IsBarInFrame(MenuBarIndex) ? MenuBarHeight : 0;
-            var toolbarHeight = IsBarInFrame(ToolbarIndex) ? ToolbarHeight : 0;
-            var lowestTop = Math.Max(state.ScreenSize.Y - 1, 0);
-            var top = Math.Min((menuBarHeight + toolbarHeight) * state.Scale, lowestTop);
-            var topLeft = new Vector2(0, top);
-            return new GpuViewport
-            {
-                Position = topLeft,
-                Size = state.ScreenSize - topLeft
-            };
-        }
-    }
-
     public static void BeginToolbar()
     {
         ref var state = ref State;

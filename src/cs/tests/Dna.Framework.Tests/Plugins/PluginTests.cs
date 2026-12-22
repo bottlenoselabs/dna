@@ -41,17 +41,12 @@ public sealed unsafe class PluginTests
             Type = InputEventType.KeyDown,
             Key = Key.Escape
         };
-        var options = new UiWindowOptions
-        {
-            Position = new Vector2(16, 16)
-        };
 
         var isF1Handled = plugin.HandleEvent(f1);
         var isEscapeHandled = plugin.HandleEvent(escape);
         var gameArea = plugin.Show(ref clock);
-        var hasWindow = plugin.BeginWindow("Cheats"u8, options);
-        var hasWindowWithoutAPosition = plugin.BeginWindow("Cheats"u8, default);
-        var hasWindowWithAnotherTitle = plugin.BeginWindow("Arena"u8, options);
+        var hasWindow = plugin.BeginWindow("Cheats"u8);
+        var hasWindowWithAnotherTitle = plugin.BeginWindow("Arena"u8);
         plugin.EndWindow();
         plugin.Destroy();
 
@@ -59,7 +54,6 @@ public sealed unsafe class PluginTests
         Assert.False(isEscapeHandled);
         Assert.Equal(2, CountedPlugin.EventCount);
         Assert.True(hasWindow);
-        Assert.False(hasWindowWithoutAPosition);
         Assert.False(hasWindowWithAnotherTitle);
         Assert.True(clock.IsPaused);
         Assert.Equal(new Vector2(0, 60), gameArea.Position);
@@ -90,7 +84,7 @@ public sealed unsafe class PluginTests
 
         var isHandled = plugin.HandleEvent(default);
         _ = plugin.Show(ref clock);
-        var hasWindow = plugin.BeginWindow("Cheats"u8, default);
+        var hasWindow = plugin.BeginWindow("Cheats"u8);
         plugin.EndWindow();
         plugin.Destroy();
 

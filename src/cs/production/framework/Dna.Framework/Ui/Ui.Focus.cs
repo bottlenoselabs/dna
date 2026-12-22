@@ -333,7 +333,7 @@ public static partial class Ui
 
     private static void ScrollTo(ref UiWindow window, in UiRectangle rectangle)
     {
-        var titleHeight = window.IsPopup ? 0 : UiSizes.HeaderHeight;
+        var titleHeight = window.IsPopup || window.IsDocked ? 0 : UiSizes.HeaderHeight;
         var padding = window.IsPopup ? window.Padding : WindowPadding;
         var top = window.Position.Y + titleHeight + padding;
         var bottom = window.Position.Y + window.Size.Y - padding;

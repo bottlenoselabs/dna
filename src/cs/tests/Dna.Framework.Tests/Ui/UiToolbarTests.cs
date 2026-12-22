@@ -124,7 +124,7 @@ public sealed class UiToolbarTests : IDisposable
         InitializeOrSkip();
         Show();
         Show();
-        Window.Position = new Vector2(10, 10);
+        Window.WantedPosition = new Vector2(10, 10);
         Window.Size = new Vector2(Size);
 
         _ = Move(_first.Position + (_first.Size / 2));

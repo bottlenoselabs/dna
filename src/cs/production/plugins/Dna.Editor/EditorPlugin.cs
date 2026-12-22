@@ -54,8 +54,9 @@ public partial struct EditorPlugin : IPlugin
         _firstEntities = Memory.Allocator.Allocate<int>(MaximumWorldCount);
         _frameMilliseconds = Memory.Allocator.Allocate<float>(Profiler.MaximumFrameCount);
         _memoryMegabytes = DequeFixed.Create<float>(Memory.Allocator, Profiler.MaximumFrameCount);
-        _gameWindows = ArrayFixed.Create<GameWindow>(Memory.Allocator, MaximumGameWindowCount);
-        if (!_text.IsAlive || !_label.IsAlive || !_entitySearch.IsAlive || _allocators.IsEmpty || _worlds.IsEmpty || _firstEntities.IsEmpty || _frameMilliseconds.IsEmpty || !_memoryMegabytes.IsAlive || !_gameWindows.IsAlive)
+        CreateDocks();
+        var hasWindows = CreateWindows();
+        if (!_text.IsAlive || !_label.IsAlive || !_entitySearch.IsAlive || _allocators.IsEmpty || _worlds.IsEmpty || _firstEntities.IsEmpty || _frameMilliseconds.IsEmpty || !_memoryMegabytes.IsAlive || !_docks.IsAlive || !hasWindows)
         {
             Shutdown();
             return new Error(ErrorCode.OutOfMemory, "There's no memory left for the in-game editor."u8);
@@ -71,9 +72,6 @@ public partial struct EditorPlugin : IPlugin
         _selectedAllocator = 0;
         _isOnlyOverBudget = false;
         _isHidingShort = false;
-        _isEntitiesOpen = false;
-        _isMemoryOpen = false;
-        _isPerformanceOpen = false;
         return Result.Success;
     }
 
@@ -95,7 +93,7 @@ public partial struct EditorPlugin : IPlugin
         _frameMilliseconds = default;
         _memoryMegabytes.Destroy();
         _memoryMegabytes = default;
-        DestroyGameWindows();
+        DestroyWindows();
         _isShown = false;
     }
 
@@ -117,6 +115,7 @@ public partial struct EditorPlugin : IPlugin
             AddMemoryUsed();
         }
 
+        ListWindows();
         if (!_isShown || !_text.IsAlive)
         {
             return Ui.FreeArea;
@@ -130,6 +129,7 @@ public partial struct EditorPlugin : IPlugin
 
         ShowToolbar(ref clock);
         ShowDestroyDialog();
+        ShowDocks();
         ShowWindows();
         return Ui.FreeArea;
     }

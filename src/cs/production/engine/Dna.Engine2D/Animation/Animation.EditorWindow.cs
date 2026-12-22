@@ -14,7 +14,7 @@ public static partial class Animation
 
     public static void ShowEditorWindow(Plugin editor, World world)
     {
-        if (!editor.BeginWindow("Animation"u8, default))
+        if (!editor.BeginWindow("Animation"u8))
         {
             return;
         }
