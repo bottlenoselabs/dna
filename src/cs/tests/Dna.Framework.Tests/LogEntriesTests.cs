@@ -54,6 +54,56 @@ public sealed class LogEntriesTests : IDisposable
     }
 
     [Fact]
+    public void AnEntryHasTheFileAndLineItWasLoggedFrom()
+    {
+        Log.Info("Whole"u8);
+        Log.Info("{0} joined"u8, "Ada"u8);
+
+        Assert.True(Log.TryGetEntry(Log.FirstEntryNumber, default, out var first));
+        Assert.True(Log.TryGetEntry(Log.LastEntryNumber, default, out var last));
+        Assert.Equal("LogEntriesTests.cs", Encoding.UTF8.GetString(first.CallSite.File));
+        Assert.Equal("LogEntriesTests.cs", Encoding.UTF8.GetString(last.CallSite.File));
+        Assert.True(first.CallSite.Line > 0);
+        Assert.Equal(first.CallSite.Line + 1, last.CallSite.Line);
+    }
+
+    [Fact]
+    public void DnasOwnMessagesHaveTheirFile()
+    {
+        MemoryLog.SizeLowered(2, 1);
+
+        Assert.True(Log.TryGetEntry(Log.LastEntryNumber, default, out var entry));
+        Assert.Equal("Memory/MemoryLog.cs", Encoding.UTF8.GetString(entry.CallSite.File));
+    }
+
+    [Fact]
+    public void TheSameMessageFromAnotherPlaceIsAnotherEntry()
+    {
+        Log.Warning("Slow"u8);
+        Log.Warning("Slow"u8);
+
+        Assert.Equal(["Slow", "Slow"], ReadAll());
+    }
+
+    [Fact]
+    public void AMessageGivenNoPlaceHasNone()
+    {
+        Log.Info("Lost"u8, default(LogCallSite));
+
+        Assert.True(Log.TryGetEntry(Log.LastEntryNumber, default, out var entry));
+        Assert.False(entry.CallSite.IsKnown);
+    }
+
+    [Fact]
+    public void ACallSiteCanBeAMessagesLastValue()
+    {
+        long id = 0;
+        Log.Info("From {0}"u8, MemoryCallSite.Get(ref id, "Storm.cs"u8, 7));
+
+        Assert.Equal(["From Storm.cs:7"], ReadAll());
+    }
+
+    [Fact]
     public void ARepeatHasTheTimeOfTheLastOne()
     {
         Log.Warning("Slow"u8);

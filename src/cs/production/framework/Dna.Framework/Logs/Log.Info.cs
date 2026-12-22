@@ -8,26 +8,18 @@ namespace bottlenoselabs.Dna.Framework;
 public static partial class Log
 {
     [Conditional("DNA_LOG_INFO")]
-    public static void Info(ReadOnlySpan<byte> message)
+    public static void Info(ReadOnlySpan<byte> message, LogCallSite callSite = default)
     {
-        Write(LogLevel.Info, message);
-    }
-
-    [Conditional("DNA_LOG_INFO")]
-    public static void Info(
-        ReadOnlySpan<byte> template,
-        in StringFormatValue value0)
-    {
-        Write(LogLevel.Info, template, value0);
+        Write(LogLevel.Info, message, callSite);
     }
 
     [Conditional("DNA_LOG_INFO")]
     public static void Info(
         ReadOnlySpan<byte> template,
         in StringFormatValue value0,
-        in StringFormatValue value1)
+        LogCallSite callSite = default)
     {
-        Write(LogLevel.Info, template, value0, value1);
+        Write(LogLevel.Info, template, value0, callSite);
     }
 
     [Conditional("DNA_LOG_INFO")]
@@ -35,9 +27,9 @@ public static partial class Log
         ReadOnlySpan<byte> template,
         in StringFormatValue value0,
         in StringFormatValue value1,
-        in StringFormatValue value2)
+        LogCallSite callSite = default)
     {
-        Write(LogLevel.Info, template, value0, value1, value2);
+        Write(LogLevel.Info, template, value0, value1, callSite);
     }
 
     [Conditional("DNA_LOG_INFO")]
@@ -46,9 +38,9 @@ public static partial class Log
         in StringFormatValue value0,
         in StringFormatValue value1,
         in StringFormatValue value2,
-        in StringFormatValue value3)
+        LogCallSite callSite = default)
     {
-        Write(LogLevel.Info, template, value0, value1, value2, value3);
+        Write(LogLevel.Info, template, value0, value1, value2, callSite);
     }
 
     [Conditional("DNA_LOG_INFO")]
@@ -58,9 +50,9 @@ public static partial class Log
         in StringFormatValue value1,
         in StringFormatValue value2,
         in StringFormatValue value3,
-        in StringFormatValue value4)
+        LogCallSite callSite = default)
     {
-        Write(LogLevel.Info, template, value0, value1, value2, value3, value4);
+        Write(LogLevel.Info, template, value0, value1, value2, value3, callSite);
     }
 
     [Conditional("DNA_LOG_INFO")]
@@ -71,8 +63,22 @@ public static partial class Log
         in StringFormatValue value2,
         in StringFormatValue value3,
         in StringFormatValue value4,
-        in StringFormatValue value5)
+        LogCallSite callSite = default)
     {
-        Write(LogLevel.Info, template, value0, value1, value2, value3, value4, value5);
+        Write(LogLevel.Info, template, value0, value1, value2, value3, value4, callSite);
+    }
+
+    [Conditional("DNA_LOG_INFO")]
+    public static void Info(
+        ReadOnlySpan<byte> template,
+        in StringFormatValue value0,
+        in StringFormatValue value1,
+        in StringFormatValue value2,
+        in StringFormatValue value3,
+        in StringFormatValue value4,
+        in StringFormatValue value5,
+        LogCallSite callSite = default)
+    {
+        Write(LogLevel.Info, template, value0, value1, value2, value3, value4, value5, callSite);
     }
 }

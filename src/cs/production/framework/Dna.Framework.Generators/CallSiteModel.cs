@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework.Generators;
 
-internal sealed record MemoryCallSiteModel(
+internal sealed record CallSiteModel(
     string InterceptsLocation,
     string FilePath,
     int Line,
@@ -11,4 +11,5 @@ internal sealed record MemoryCallSiteModel(
     string TypeParameters,
     string Parameters,
     string Constraints,
+    string CallSiteType,
     string Call);

@@ -18,7 +18,8 @@ public static partial class Log
 
     internal static void Write(
         LogLevel level,
-        ReadOnlySpan<byte> message)
+        ReadOnlySpan<byte> message,
+        LogCallSite callSite = default)
     {
         if (level < MinimumLevel && level != LogLevel.Critical)
         {
@@ -26,7 +27,7 @@ public static partial class Log
         }
 
         var time = DateTime.Now;
-        Keep(level, time, message);
+        Keep(level, time, message, callSite.Place.Id);
         var writer = Writer;
         if (writer != null)
         {
@@ -45,18 +46,10 @@ public static partial class Log
     internal static void Write(
         LogLevel level,
         ReadOnlySpan<byte> template,
-        in StringFormatValue value0)
-    {
-        Write(level, template, 1, value0, NoValue, NoValue, NoValue, NoValue, NoValue);
-    }
-
-    internal static void Write(
-        LogLevel level,
-        ReadOnlySpan<byte> template,
         in StringFormatValue value0,
-        in StringFormatValue value1)
+        LogCallSite callSite = default)
     {
-        Write(level, template, 2, value0, value1, NoValue, NoValue, NoValue, NoValue);
+        Write(level, template, 1, value0, NoValue, NoValue, NoValue, NoValue, NoValue, callSite);
     }
 
     internal static void Write(
@@ -64,9 +57,9 @@ public static partial class Log
         ReadOnlySpan<byte> template,
         in StringFormatValue value0,
         in StringFormatValue value1,
-        in StringFormatValue value2)
+        LogCallSite callSite = default)
     {
-        Write(level, template, 3, value0, value1, value2, NoValue, NoValue, NoValue);
+        Write(level, template, 2, value0, value1, NoValue, NoValue, NoValue, NoValue, callSite);
     }
 
     internal static void Write(
@@ -75,9 +68,9 @@ public static partial class Log
         in StringFormatValue value0,
         in StringFormatValue value1,
         in StringFormatValue value2,
-        in StringFormatValue value3)
+        LogCallSite callSite = default)
     {
-        Write(level, template, 4, value0, value1, value2, value3, NoValue, NoValue);
+        Write(level, template, 3, value0, value1, value2, NoValue, NoValue, NoValue, callSite);
     }
 
     internal static void Write(
@@ -87,9 +80,9 @@ public static partial class Log
         in StringFormatValue value1,
         in StringFormatValue value2,
         in StringFormatValue value3,
-        in StringFormatValue value4)
+        LogCallSite callSite = default)
     {
-        Write(level, template, 5, value0, value1, value2, value3, value4, NoValue);
+        Write(level, template, 4, value0, value1, value2, value3, NoValue, NoValue, callSite);
     }
 
     internal static void Write(
@@ -100,9 +93,23 @@ public static partial class Log
         in StringFormatValue value2,
         in StringFormatValue value3,
         in StringFormatValue value4,
-        in StringFormatValue value5)
+        LogCallSite callSite = default)
     {
-        Write(level, template, 6, value0, value1, value2, value3, value4, value5);
+        Write(level, template, 5, value0, value1, value2, value3, value4, NoValue, callSite);
+    }
+
+    internal static void Write(
+        LogLevel level,
+        ReadOnlySpan<byte> template,
+        in StringFormatValue value0,
+        in StringFormatValue value1,
+        in StringFormatValue value2,
+        in StringFormatValue value3,
+        in StringFormatValue value4,
+        in StringFormatValue value5,
+        LogCallSite callSite = default)
+    {
+        Write(level, template, 6, value0, value1, value2, value3, value4, value5, callSite);
     }
 
     private static void Write(
@@ -114,7 +121,8 @@ public static partial class Log
         in StringFormatValue value2,
         in StringFormatValue value3,
         in StringFormatValue value4,
-        in StringFormatValue value5)
+        in StringFormatValue value5,
+        LogCallSite callSite)
     {
         if (level < MinimumLevel && level != LogLevel.Critical)
         {
@@ -130,6 +138,6 @@ public static partial class Log
             length += Ellipsis.Length;
         }
 
-        Write(level, message[..length]);
+        Write(level, message[..length], callSite);
     }
 }
