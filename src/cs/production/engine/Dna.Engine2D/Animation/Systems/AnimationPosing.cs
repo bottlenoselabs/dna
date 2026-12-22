@@ -90,13 +90,24 @@ internal readonly struct AnimationPosing : ISystem
         playing.Seconds = seconds;
     }
 
+    private static AnimationPlaying GetPlaying(Entity parent)
+    {
+        var entity = parent;
+        while (!entity.Has<AnimationPlaying>() && entity.Has<AnimationPart>() && entity.Has<ChildOf>())
+        {
+            entity = entity.GetTarget<ChildOf>();
+        }
+
+        return entity.Has<AnimationPlaying>() ? entity.Get<AnimationPlaying>() : default;
+    }
+
     private static Matrix3x2 Pose(
         in AnimationClips clips,
         Entity parent,
         float stepSeconds,
         ref AnimationPart part)
     {
-        var playing = parent.Has<AnimationPlaying>() ? parent.Get<AnimationPlaying>() : default;
+        var playing = GetPlaying(parent);
         clips.GetPose(
             playing.Clip,
             part.Track,

@@ -144,9 +144,9 @@ character.Get<AnimationPlaying>().Speed = 2;
 - **`AnimationPlaying`** is the clip that a character plays, how far into it it is, in `Seconds`, and its `Speed`. `Create` starts a clip from its beginning at a speed of 1. A speed below zero plays it backward.
 - **A new clip can blend in.** `AnimationPlaying.Create(run, 0.1f)` moves each part from its pose to the new clip's over a tenth of a second, also when another blend hasn't ended. `BlendSeconds` is what's left of it. `AddedAngle` isn't blended.
 - **A clip that doesn't loop stops at its end,** and one that loops starts again.
-- **`AnimationPart`** makes an entity a part of its parent's clip. `Joint` is where it's held, from the middle of its parent, and `Pivot` is where it turns, from its own middle. A track's angle turns it around its pivot, and its offset moves its joint.
+- **`AnimationPart`** makes an entity a part of the clip that its parent plays. A part of a part, such as a shin on a leg, is its child, and follows the same clip. `Joint` is where it's held, from the middle of its parent, and `Pivot` is where it turns, from its own middle. A track's angle turns it around its pivot, and its offset moves its joint.
 - **`AddedAngle`** turns a part on top of its clip, such as an arm that aims.
-- **A part with no keys in its clip,** or whose parent plays no clip, rests: its pivot is on its joint, unturned.
+- **A part with no keys in its clip,** or whose character plays no clip, rests: its pivot is on its joint, unturned.
 - **`Animation.AddSystems`** adds `AnimationPosing`, which runs in the phase `PostUpdate`, after the game's systems have chosen what to play. It writes each part's `Transform.Matrix` and keeps its `Depth`.
 - **`AnimationClips` is the world's singleton,** which `AddSystems` sets. The game destroys it.
 - **`Animation.ShowEditorWindow`** adds a window to the [in-game editor](13-in-game-editor.md) that lists the clips, and shows the one that's chosen in a [timeline](10-ui.md#timelines). Scrubbing it poses each character that plays the clip, with `Animation.PoseAt`, even while the game is paused. The key that's selected can be edited or removed, and `Add key` adds one at the playhead. `Save clip` saves it to its raw file.
@@ -318,7 +318,7 @@ Each part has a [budget](15-profiler.md#budgets) in the code: a share of a frame
 | `Tile maps` | 1.2% | 0.2 | The cells that the camera sees are found and drawn, for every tile map, whatever its size |
 | `CollisionDetectionBroadphase` | 0.6% | 0.1 | The boxes of 64 entities are gathered, in a step |
 | `CollisionDetectionNarrowphase` | 3% | 0.5 | 10,000 points are tested against a level's boxes and slopes and 64 entities' boxes, in a step |
-| `AnimationPosing` | 1.8% | 0.3 | 64 characters of 6 parts are posed, in a step |
+| `AnimationPosing` | 1.8% | 0.3 | 64 characters of 8 parts are posed, in a step |
 
 `examples/Orbits` is the world that the sprites' budgets are measured with: a sun, 100 planets as its children, and 99 moons under each planet.
 

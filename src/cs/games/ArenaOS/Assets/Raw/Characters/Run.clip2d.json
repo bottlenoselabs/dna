@@ -32,6 +32,18 @@
       { "seconds": 0.125, "offset": [0, 1.5] },
       { "seconds": 0.25 },
       { "seconds": 0.375, "offset": [0, 1.5] }
+    ],
+    "FrontShin": [
+      { "seconds": 0, "angle": -8 },
+      { "seconds": 0.125 },
+      { "seconds": 0.25, "angle": -20 },
+      { "seconds": 0.375, "angle": -75 }
+    ],
+    "BackShin": [
+      { "seconds": 0, "angle": -20 },
+      { "seconds": 0.125, "angle": -75 },
+      { "seconds": 0.25, "angle": -8 },
+      { "seconds": 0.375 }
     ]
   }
 }

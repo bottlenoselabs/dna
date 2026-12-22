@@ -128,7 +128,7 @@ internal struct Pictures
                 xInPart,
                 yInPart,
                 width,
-                part is Parts.BackLeg or Parts.BackArm ? shadeColor : suitColor);
+                part is Parts.BackLeg or Parts.BackShin or Parts.BackArm ? shadeColor : suitColor);
             pixels[i] = GetBoxPixel(
                 xInPart,
                 yInPart,

@@ -25,6 +25,14 @@
     "GunArm": [
       { "seconds": 0 },
       { "seconds": 0.25, "offset": [0, 1] }
+    ],
+    "FrontShin": [
+      { "seconds": 0 },
+      { "seconds": 0.25, "angle": -70 }
+    ],
+    "BackShin": [
+      { "seconds": 0 },
+      { "seconds": 0.25, "angle": -45 }
     ]
   }
 }
