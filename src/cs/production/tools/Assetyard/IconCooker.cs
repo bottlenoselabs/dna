@@ -66,7 +66,7 @@ internal static class IconCooker
         var paths = FindFiles(iconFolder);
         if (paths.Count == 0)
         {
-            Console.Error.WriteLine($"assetyard: The icon folder '{iconFolder}' has no SVG files.");
+            CookProblems.Write($"assetyard: The icon folder '{iconFolder}' has no SVG files.");
             return false;
         }
 
@@ -85,7 +85,7 @@ internal static class IconCooker
             var shapes = new List<Shape>();
             if (!IconReader.TryRead(paths[index], shapes, out var problem))
             {
-                Console.Error.WriteLine($"assetyard: The icon '{paths[index]}' {problem}.");
+                CookProblems.Write($"assetyard: The icon '{paths[index]}' {problem}.");
                 return false;
             }
 

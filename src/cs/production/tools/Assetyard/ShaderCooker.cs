@@ -52,13 +52,13 @@ internal static class ShaderCooker
         }
         catch (Win32Exception exception)
         {
-            Console.Error.WriteLine($"{rawPath}: error: '{options.SlangCompiler}' couldn't be started to cook the shader, so install Slang's slangc, or name it with --slangc: {exception.Message}");
+            CookProblems.Write($"{rawPath}: error: '{options.SlangCompiler}' couldn't be started to cook the shader, so install Slang's slangc, or name it with --slangc: {exception.Message}");
             return false;
         }
 
         if (process == null)
         {
-            Console.Error.WriteLine($"{rawPath}: error: '{options.SlangCompiler}' couldn't be started to cook the shader.");
+            CookProblems.Write($"{rawPath}: error: '{options.SlangCompiler}' couldn't be started to cook the shader.");
             return false;
         }
 
@@ -72,7 +72,7 @@ internal static class ShaderCooker
         if (!isCompiled)
         {
             File.Delete(compilingPath);
-            Console.Error.WriteLine($"{rawPath}: error: The shader couldn't be compiled for {options.GpuApi}, so its cooked file is the one from before.");
+            CookProblems.Write($"{rawPath}: error: The shader couldn't be compiled for {options.GpuApi}, so its cooked file is the one from before.");
             return false;
         }
 
@@ -125,7 +125,7 @@ internal static class ShaderCooker
     {
         if (!string.IsNullOrWhiteSpace(text))
         {
-            Console.Error.WriteLine(text.TrimEnd());
+            CookProblems.Write(text.TrimEnd());
         }
     }
 }

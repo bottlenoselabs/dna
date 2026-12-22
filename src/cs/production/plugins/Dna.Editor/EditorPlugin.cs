@@ -61,7 +61,8 @@ public partial struct EditorPlugin : IPlugin
         CreateDocks();
         var hasWindows = CreateWindows();
         var hasConsole = CreateConsole();
-        if (!_text.IsAlive || !_label.IsAlive || !_entitySearch.IsAlive || !_logSearch.IsAlive || !_uiChanges.IsAlive || _allocators.IsEmpty || _worlds.IsEmpty || _firstEntities.IsEmpty || _frameMilliseconds.IsEmpty || !_memoryMegabytes.IsAlive || !_docks.IsAlive || !_layout.IsAlive || !_savedLayout.IsAlive || !hasWindows || !hasConsole)
+        var hasAssets = CreateAssets();
+        if (!_text.IsAlive || !_label.IsAlive || !_entitySearch.IsAlive || !_logSearch.IsAlive || !_uiChanges.IsAlive || _allocators.IsEmpty || _worlds.IsEmpty || _firstEntities.IsEmpty || _frameMilliseconds.IsEmpty || !_memoryMegabytes.IsAlive || !_docks.IsAlive || !_layout.IsAlive || !_savedLayout.IsAlive || !hasWindows || !hasConsole || !hasAssets)
         {
             Shutdown();
             return new Error(ErrorCode.OutOfMemory, "There's no memory left for the in-game editor."u8);
@@ -110,6 +111,7 @@ public partial struct EditorPlugin : IPlugin
         _memoryMegabytes = default;
         DestroyWindows();
         DestroyConsole();
+        DestroyAssets();
         Hide();
     }
 
@@ -148,6 +150,7 @@ public partial struct EditorPlugin : IPlugin
         ShowToolbar(ref clock);
         RunCommands(ref clock);
         ShowDestroyDialog();
+        ReadAssetsNowAndThen();
         ShowDocks();
         ShowMode();
         ShowWindows();

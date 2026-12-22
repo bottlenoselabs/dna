@@ -21,7 +21,7 @@ internal static class ImageCooker
     {
         if (!PngReader.TryRead(File.ReadAllBytes(rawPath), out var image, out var problem))
         {
-            Console.Error.WriteLine($"assetyard: The image '{rawPath}' {problem}.");
+            CookProblems.Write($"assetyard: The image '{rawPath}' {problem}.");
             return false;
         }
 
