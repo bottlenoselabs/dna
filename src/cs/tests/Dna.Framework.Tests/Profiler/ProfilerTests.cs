@@ -1,7 +1,6 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 
@@ -10,8 +9,7 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 [Collection(nameof(Checks))]
 public sealed class ProfilerTests : IDisposable
 {
-    private static readonly TimeSpan SpinTime = TimeSpan.FromMilliseconds(2);
-    private static readonly TimeSpan SpinMargin = TimeSpan.FromMilliseconds(0.1);
+    private static readonly TimeSpan SlowTime = TimeSpan.FromMinutes(30);
 
     public ProfilerTests()
     {
@@ -123,7 +121,7 @@ public sealed class ProfilerTests : IDisposable
             if (frame % 2 == 0)
             {
                 Profiler.Begin("Day"u8);
-                Spin();
+                ProfilerClock.Advance(SlowTime);
                 Profiler.End();
             }
 
@@ -139,7 +137,7 @@ public sealed class ProfilerTests : IDisposable
         Assert.Equal(Profiler.AverageFrameCount, step.RanFrameCount);
         Assert.Equal(Profiler.AverageFrameCount / 2, day.RanFrameCount);
         Assert.Equal(1, day.CountPerFrame);
-        Assert.True(day.SecondsPerFrame >= SpinTime.TotalSeconds, $"Day took {day.SecondsPerFrame} s");
+        Assert.True(day.SecondsPerFrame >= SlowTime.TotalSeconds, $"Day took {day.SecondsPerFrame} s");
         Assert.True(step.SecondsPerFrame < day.SecondsPerFrame, $"Step took {step.SecondsPerFrame} s, and Day {day.SecondsPerFrame} s");
     }
 
@@ -165,7 +163,7 @@ public sealed class ProfilerTests : IDisposable
     {
         Start();
         Profiler.Begin("Day"u8);
-        Spin();
+        ProfilerClock.Advance(SlowTime);
         Profiler.End();
         MarkFrames(Profiler.AverageFrameCount);
         var first = Profiler.Blocks[1];
@@ -177,12 +175,12 @@ public sealed class ProfilerTests : IDisposable
         MarkFrames(Profiler.AverageFrameCount);
         var afterwards = Profiler.Blocks[1];
 
-        Assert.True(first.SlowestSeconds >= SpinTime.TotalSeconds, $"Day took {first.SlowestSeconds} s at most");
+        Assert.True(first.SlowestSeconds >= SlowTime.TotalSeconds, $"Day took {first.SlowestSeconds} s at most");
         Assert.Equal(first.SlowestSeconds, first.SecondsPerFrame, 0.0001f);
         Assert.True(slowestFrameOfFirst >= first.SlowestSeconds);
         Assert.Equal(first.SlowestSeconds, last.SlowestSeconds);
         Assert.Equal(0, last.SecondsPerFrame);
-        Assert.True(afterwards.SlowestSeconds < SpinTime.TotalSeconds / 2, $"Day took {afterwards.SlowestSeconds} s at most afterwards");
+        Assert.True(afterwards.SlowestSeconds < SlowTime.TotalSeconds / 2, $"Day took {afterwards.SlowestSeconds} s at most afterwards");
     }
 
     [Fact]
@@ -284,20 +282,20 @@ public sealed class ProfilerTests : IDisposable
     {
         Start();
         MarkFrames(2);
-        Spin();
+        ProfilerClock.Advance(SlowTime);
         MarkFrames(3);
         var third = Profiler.FrameSeconds[2];
         var countAfterFive = Profiler.FrameSeconds.Length;
         MarkFrames(Profiler.MaximumFrameCount - 1);
-        Spin();
+        ProfilerClock.Advance(SlowTime);
         MarkFrames(1);
         var frames = Profiler.FrameSeconds;
 
         Assert.Equal(5, countAfterFive);
-        Assert.True(third >= SpinTime.TotalSeconds, $"The third frame took {third} s");
+        Assert.True(third >= SlowTime.TotalSeconds, $"The third frame took {third} s");
         Assert.Equal(Profiler.MaximumFrameCount, frames.Length);
-        Assert.True(frames[^1] >= SpinTime.TotalSeconds, $"The newest frame took {frames[^1]} s");
-        Assert.True(frames[2] < SpinTime.TotalSeconds / 2, $"The third frame that's kept took {frames[2]} s");
+        Assert.True(frames[^1] >= SlowTime.TotalSeconds, $"The newest frame took {frames[^1]} s");
+        Assert.True(frames[2] < SlowTime.TotalSeconds / 2, $"The third frame that's kept took {frames[2]} s");
     }
 
     [Fact]
@@ -407,15 +405,6 @@ public sealed class ProfilerTests : IDisposable
         for (var frame = 0; frame < count; frame++)
         {
             Profiler.MarkFrame();
-        }
-    }
-
-    private static void Spin()
-    {
-        var start = Stopwatch.GetTimestamp();
-        while (Stopwatch.GetElapsedTime(start) < SpinTime + SpinMargin)
-        {
-            System.Threading.Thread.SpinWait(16);
         }
     }
 

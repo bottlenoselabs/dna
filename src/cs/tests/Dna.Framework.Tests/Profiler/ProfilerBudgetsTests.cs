@@ -1,7 +1,6 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 
@@ -15,8 +14,8 @@ public sealed class ProfilerBudgetsTests : IDisposable
     private const float OtherShare = 0.5f;
     private const float Tolerance = 0.000001f;
 
-    private static readonly TimeSpan FrameTimeBudget = TimeSpan.FromMilliseconds(8);
-    private static readonly TimeSpan SpinTime = TimeSpan.FromMilliseconds(4);
+    private static readonly TimeSpan FrameTimeBudget = TimeSpan.FromHours(1);
+    private static readonly TimeSpan SlowTime = TimeSpan.FromMinutes(30);
 
     public ProfilerBudgetsTests()
     {
@@ -46,7 +45,7 @@ public sealed class ProfilerBudgetsTests : IDisposable
         var blocks = Profiler.Blocks;
         Assert.Equal(["Frame", "  Step", "    Air budget 25% over 3", "    Sea budget 25%"], ListBlocks());
         Assert.Equal(Share * (float)FrameTimeBudget.TotalSeconds, blocks[2].BudgetSeconds, Tolerance);
-        Assert.InRange(blocks[2].Share, 0.04f, 0.2f);
+        Assert.Equal(0.05f, blocks[2].Share, 0.001f);
         Assert.Equal(Share + Share, blocks[0].GivenBudgetShare, Tolerance);
         Assert.Equal(Profiler.AverageFrameCount, Profiler.TimedFrameCount);
         Assert.Empty(LogMessages.Messages);
@@ -171,7 +170,7 @@ public sealed class ProfilerBudgetsTests : IDisposable
     public void ASystemsBudgetIsAShareOfTheFrame()
     {
         var world = World.Create("Planet"u8);
-        world.AddSystem(new BudgetedSystem { SpinTime = SpinTime });
+        world.AddSystem(new BudgetedSystem { Time = SlowTime });
         world.AddSystem(default(OtherBudgetedSystem), SystemPhase.OnStore);
         Start();
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
@@ -315,22 +314,13 @@ public sealed class ProfilerBudgetsTests : IDisposable
         Profiler.Begin("Air"u8, Share);
         if (isAirSlow)
         {
-            Spin();
+            ProfilerClock.Advance(SlowTime);
         }
 
         Profiler.End();
         Profiler.Begin("Sea"u8, Share);
         Profiler.End();
         Profiler.End();
-    }
-
-    private static void Spin()
-    {
-        var start = Stopwatch.GetTimestamp();
-        while (Stopwatch.GetElapsedTime(start) < SpinTime)
-        {
-            System.Threading.Thread.SpinWait(16);
-        }
     }
 
     private static string[] ListBlocks()
