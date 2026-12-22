@@ -9,8 +9,9 @@ public partial struct EditorPlugin
     private const int MemoryWindow = 1;
     private const int PerformanceWindow = 2;
     private const int DiagnosticsWindow = 3;
-    private const int UiSettingsWindow = 4;
-    private const int EditorWindowCount = 5;
+    private const int ConsoleWindow = 4;
+    private const int UiSettingsWindow = 5;
+    private const int EditorWindowCount = 6;
     private const int MaximumGameWindowCount = 16;
     private const float SmallestVisibleSize = 100;
 
@@ -47,6 +48,7 @@ public partial struct EditorPlugin
             AddWindow("Memory"u8) &&
             AddWindow("Performance"u8) &&
             AddWindow("Diagnostics"u8) &&
+            AddWindow("Console"u8) &&
             AddWindow("Ui Settings"u8);
     }
 
@@ -103,6 +105,12 @@ public partial struct EditorPlugin
             Ui.EndWindow();
         }
 
+        if (BeginWindow(ConsoleWindow))
+        {
+            ShowConsole();
+            Ui.EndWindow();
+        }
+
         if (BeginWindow(UiSettingsWindow))
         {
             ShowUiSettings();
@@ -131,6 +139,7 @@ public partial struct EditorPlugin
         ShowWindowItem(MemoryWindow, false);
         ShowWindowItem(PerformanceWindow, !Profiler.IsEnabled);
         ShowWindowItem(DiagnosticsWindow, false);
+        ShowWindowItem(ConsoleWindow, false);
         ShowWindowItem(UiSettingsWindow, false);
         ShowGameWindowItems();
         Ui.Separator();
@@ -176,11 +185,20 @@ public partial struct EditorPlugin
             return;
         }
 
-        window.IsOpen = !window.IsOpen;
         if (window.IsOpen)
         {
-            _docks[(int)window.Dock].ActiveWindow = index;
+            window.IsOpen = false;
+            return;
         }
+
+        OpenWindow(index);
+    }
+
+    private static void OpenWindow(int index)
+    {
+        ref var window = ref _windows[index];
+        window.IsOpen = true;
+        _docks[(int)window.Dock].ActiveWindow = index;
     }
 
     private static int FindOrAddGameWindow(ReadOnlySpan<byte> title)
@@ -271,7 +289,7 @@ public partial struct EditorPlugin
         return index switch
         {
             EntitiesWindow => UiDock.Left,
-            MemoryWindow or PerformanceWindow or DiagnosticsWindow => UiDock.Bottom,
+            MemoryWindow or PerformanceWindow or DiagnosticsWindow or ConsoleWindow => UiDock.Bottom,
             _ => UiDock.Right
         };
     }

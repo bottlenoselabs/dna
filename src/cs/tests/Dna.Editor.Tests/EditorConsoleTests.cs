@@ -1,0 +1,258 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Editor.Tests;
+
+[Collection(nameof(EditorPlugin))]
+public sealed class EditorConsoleTests : IDisposable
+{
+    private const int Width = 1600;
+    private const int Height = 900;
+    private const int MaximumConsoleLineCount = 256;
+
+    private static readonly string LayoutPath = Path.Combine(AppContext.BaseDirectory, "Editor.layout");
+    private static readonly Vector2 CommandField = new(400, 716);
+
+    private GameClock _clock = new(60);
+
+    public void Dispose()
+    {
+        Log.Clear();
+        EditorPlugin.Shutdown();
+        Ui.Shutdown();
+        GpuDevice.Shutdown();
+        Memory.Shutdown();
+        File.Delete(LayoutPath);
+    }
+
+    [Fact]
+    public void ACommandRunsWhenItsEntered()
+    {
+        StartOrSkip();
+        Type("pause");
+        Assert.False(_clock.IsPaused);
+
+        Press(Key.Enter);
+        Assert.True(_clock.IsPaused);
+        Enter("  RESUME ");
+
+        Assert.False(_clock.IsPaused);
+    }
+
+    [Fact]
+    public void ASlashBeforeACommandIsOptional()
+    {
+        StartOrSkip();
+        Enter("/pause");
+        Assert.True(_clock.IsPaused);
+        Enter("resume");
+
+        Press(Key.UpArrow);
+        Press(Key.UpArrow);
+        Press(Key.Enter);
+
+        Assert.True(_clock.IsPaused);
+    }
+
+    [Theory]
+    [InlineData("paus")]
+    [InlineData("pausee")]
+    [InlineData("pause now")]
+    [InlineData("nothing")]
+    [InlineData(" ")]
+    [InlineData("/")]
+    [InlineData("//pause")]
+    public void WhatIsntACommandChangesNothing(string typed)
+    {
+        StartOrSkip();
+
+        Enter(typed);
+
+        Assert.False(_clock.IsPaused);
+    }
+
+    [Theory]
+    [InlineData("pa", true)]
+    [InlineData("PA", true)]
+    [InlineData("/pa", true)]
+    [InlineData("/", false)]
+    [InlineData("p", false)]
+    [InlineData("x", false)]
+    public void TabCompletesTheOnlyCommandThatMatches(string typed, bool isPaused)
+    {
+        StartOrSkip();
+        Type(typed);
+        Press(Key.Tab);
+
+        Press(Key.Enter);
+
+        Assert.Equal(isPaused, _clock.IsPaused);
+    }
+
+    [Fact]
+    public void TabCompletesWhatMatchesShareAndThenItsFinishedByTyping()
+    {
+        StartOrSkip();
+        Type("re");
+        Press(Key.Tab);
+        _clock.IsPaused = true;
+
+        Press(Key.Enter);
+
+        Assert.False(_clock.IsPaused);
+    }
+
+    [Fact]
+    public void UpAndDownRecallCommands()
+    {
+        StartOrSkip();
+        Enter("pause");
+        Enter("resume");
+        Press(Key.UpArrow);
+        Press(Key.UpArrow);
+        Press(Key.UpArrow);
+        Press(Key.Enter);
+        Assert.True(_clock.IsPaused);
+
+        Press(Key.UpArrow);
+        Press(Key.UpArrow);
+        Press(Key.Enter);
+        Assert.False(_clock.IsPaused);
+
+        Press(Key.UpArrow);
+        Press(Key.UpArrow);
+        Press(Key.DownArrow);
+        Press(Key.DownArrow);
+        Press(Key.Enter);
+        Assert.False(_clock.IsPaused);
+    }
+
+    [Fact]
+    public void GoOpensEntitiesOnlyForAnEntityThatsThere()
+    {
+        StartOrSkip();
+        var world = World.Create("Test"u8);
+        var entity = world.CreateEntity();
+        Enter("go");
+        Enter("go one");
+        Enter($"go {entity.Slot + 1}");
+        Assert.Equal(0, Ui.FreeArea.Position.X);
+
+        Enter($"go #{entity.Slot}");
+        Show(1);
+
+        Assert.True(Ui.FreeArea.Position.X > 0);
+        world.Destroy();
+    }
+
+    [Fact]
+    public void AFullConsoleForgetsItsOldestLinesAndMakesNoGarbage()
+    {
+        StartOrSkip();
+        Enter("pause");
+        for (var i = 0; i < MaximumConsoleLineCount; i++)
+        {
+            Enter("help");
+        }
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        Show(10);
+        Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());
+
+        Enter("clear");
+        Enter("resume");
+        Press(Key.UpArrow);
+        Press(Key.Enter);
+
+        Assert.False(_clock.IsPaused);
+    }
+
+    private static void Send(in InputEvent inputEvent)
+    {
+        if (!EditorPlugin.HandleEvent(inputEvent))
+        {
+            _ = Ui.HandleEvent(inputEvent);
+        }
+    }
+
+    private static void SendMouse(InputEventType type)
+    {
+        var inputEvent = new InputEvent
+        {
+            Type = type,
+            MouseButton = MouseButton.Left,
+            MousePosition = CommandField
+        };
+        Send(inputEvent);
+    }
+
+    private static void SendKey(Key key)
+    {
+        var inputEvent = new InputEvent
+        {
+            Type = InputEventType.KeyDown,
+            Key = key,
+            MousePosition = CommandField
+        };
+        Send(inputEvent);
+    }
+
+    private void Enter(string command)
+    {
+        Type(command);
+        Press(Key.Enter);
+    }
+
+    private void Type(string text)
+    {
+        foreach (var character in text)
+        {
+            var inputEvent = new InputEvent
+            {
+                Type = InputEventType.Text,
+                Character = character,
+                MousePosition = CommandField
+            };
+            Send(inputEvent);
+        }
+
+        Show(1);
+    }
+
+    private void Press(Key key)
+    {
+        SendKey(key);
+        Show(2);
+    }
+
+    private void Show(int frameCount)
+    {
+        for (var i = 0; i < frameCount; i++)
+        {
+            Ui.BeginFrame(
+                Width,
+                Height,
+                1,
+                TimeSpan.FromMilliseconds(16));
+            _ = EditorPlugin.Show(ref _clock);
+        }
+    }
+
+    private void StartOrSkip()
+    {
+        File.WriteAllText(LayoutPath, "window left closed 0 0 Entities\nwindow bottom open 0 0 Console\n");
+        Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
+        var initialized = GpuDevice.Initialize(default);
+        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        Assert.False(initialized.IsError);
+        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
+        Assert.False(EditorPlugin.Initialize().IsError);
+        SendKey(Key.F1);
+        Show(2);
+        SendMouse(InputEventType.MouseMove);
+        Show(2);
+        SendMouse(InputEventType.MouseButtonDown);
+        SendMouse(InputEventType.MouseButtonUp);
+        Show(1);
+    }
+}

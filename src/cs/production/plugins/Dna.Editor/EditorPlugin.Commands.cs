@@ -1,0 +1,200 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Editor;
+
+public partial struct EditorPlugin
+{
+    private const int MaximumCommandCount = 64;
+
+    private static ArrayFixed<ConsoleCommand> _commands;
+    private static StringFixed _enteredCommand;
+    private static bool _isCommandEntered;
+
+    private static void RunCommands(ref GameClock clock)
+    {
+        _commands.Clear();
+        RunPlaybackCommands(ref clock);
+        if (Command("go"u8, "<entity>"u8, out var entity))
+        {
+            GoToEntity(entity);
+        }
+
+        if (Command("clear"u8))
+        {
+            ClearConsole();
+        }
+
+        if (Command("help"u8))
+        {
+            ReplyWithCommands();
+        }
+
+        if (_isCommandEntered)
+        {
+            _isCommandEntered = false;
+            var entered = _enteredCommand.AsUtf8();
+            ReplyWithError("There's no command '{0}': type help for a list of them"u8, TakeUntil((byte)' ', ref entered));
+        }
+    }
+
+    private static void RunPlaybackCommands(ref GameClock clock)
+    {
+        if (Command("pause"u8))
+        {
+            clock.IsPaused = true;
+            Reply("Paused"u8);
+        }
+
+        if (Command("resume"u8))
+        {
+            clock.IsPaused = false;
+            Reply("Resumed"u8);
+        }
+
+        if (Command("step"u8))
+        {
+            StepForward(ref clock);
+            Reply("Paused, and stepped forward once"u8);
+        }
+
+        if (Command("profile"u8))
+        {
+            ToggleProfiling();
+        }
+    }
+
+    private static bool Command(ReadOnlySpan<byte> name)
+    {
+        return Command(
+            name,
+            default,
+            out _);
+    }
+
+    private static bool Command(
+        ReadOnlySpan<byte> name,
+        ReadOnlySpan<byte> parameters,
+        out ReadOnlySpan<byte> arguments)
+    {
+        var command = new ConsoleCommand
+        {
+            Name = name,
+            Parameters = parameters
+        };
+        _ = _commands.Add(command);
+        arguments = _enteredCommand.AsUtf8();
+        var enteredName = TakeUntil((byte)' ', ref arguments);
+        if (!_isCommandEntered || enteredName.Length != name.Length || !StartsWithIgnoringCase(name, enteredName))
+        {
+            return false;
+        }
+
+        _isCommandEntered = false;
+        if (parameters.IsEmpty && !arguments.IsEmpty)
+        {
+            ReplyWithError("Nothing goes after '{0}'"u8, name);
+            return false;
+        }
+
+        return true;
+    }
+
+    private static void ToggleProfiling()
+    {
+        if (!Profiler.IsEnabled)
+        {
+            ReplyWithError("The game was built without the {0}"u8, "profiler"u8);
+            return;
+        }
+
+        SetProfiling(!Profiler.IsRecording);
+        Reply(Profiler.IsRecording ? "Profiling"u8 : "Stopped profiling"u8);
+    }
+
+    private static void GoToEntity(ReadOnlySpan<byte> argument)
+    {
+        var digits = argument.StartsWith("#"u8) ? argument[1..] : argument;
+        if (!TryReadNumber(digits, out var number))
+        {
+            ReplyWithError("Go to an entity by its number, such as go {0}"u8, 7);
+            return;
+        }
+
+        var worlds = _worlds.AsSpan<World>();
+        var count = WorldList.Read(worlds);
+        for (var i = 0; i < count; i++)
+        {
+            var worldIndex = (_selectedWorld + i) % count;
+            var world = worlds[worldIndex];
+            if (!TryFindEntity(world, number, out var entity))
+            {
+                continue;
+            }
+
+            Select(
+                worldIndex,
+                0,
+                0,
+                entity);
+            OpenWindow(EntitiesWindow);
+            _text.Clear();
+            _ = _text.AppendFormat("Selected #{0} in {1}"u8, number, world.Name);
+            Reply(_text.AsUtf8());
+            return;
+        }
+
+        ReplyWithError("There's no entity #{0}"u8, number);
+    }
+
+    private static bool TryFindEntity(
+        World world,
+        int number,
+        out Entity found)
+    {
+        found = default;
+        if (!world.IsAlive)
+        {
+            return false;
+        }
+
+        for (var i = 0; i < world.TableCount; i++)
+        {
+            foreach (var entity in world.GetTable(i).GetEntities())
+            {
+                if (entity.Slot == number)
+                {
+                    found = entity;
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static void ReplyWithCommands()
+    {
+        for (var i = 0; i < _commands.Count; i++)
+        {
+            _label.Clear();
+            AppendUsage(_commands[i]);
+            Reply(_label.AsUtf8());
+        }
+    }
+
+    private static void AppendUsage(in ConsoleCommand command)
+    {
+        _ = _label.Append(command.Name.AsUtf8());
+        if (!command.Parameters.IsEmpty)
+        {
+            _ = _label.Append(" "u8);
+            _ = _label.Append(command.Parameters.AsUtf8());
+        }
+    }
+
+    private static bool StartsWithIgnoringCase(ReadOnlySpan<byte> text, ReadOnlySpan<byte> start)
+    {
+        return start.Length <= text.Length && ContainsIgnoringCase(text[..start.Length], start);
+    }
+}
