@@ -44,7 +44,7 @@ internal static partial class BrowserInput
                 Input.TurnMouseWheel(inputEvent.Delta);
                 break;
             case BrowserInputType.ReleaseAll:
-                Input.ReleaseAll();
+                Input.LoseFocus();
                 break;
             default:
                 break;

@@ -68,6 +68,8 @@ public sealed class InputTextTests
     [InlineData("4 Text 233", "4 Text 233\n")]
     [InlineData("4 Text 32 3 4", "4 Text 32 3 4\n")]
     [InlineData("4 TextCommand Copy", "4 TextCommand Copy\n")]
+    [InlineData("4 FocusLost", "4 FocusLost\n")]
+    [InlineData("4 FocusLost 5 6", "4 FocusLost 5 6\n")]
     public void AnEventsPositionIsOnlyWrittenWhenTheMouseJumped(string text, string written)
     {
         var position = Vector2.Zero;
@@ -162,6 +164,7 @@ public sealed class InputTextTests
     [InlineData("1 Text 1114112")]
     [InlineData("1 Text 65 3")]
     [InlineData("1 TextCommand")]
+    [InlineData("1 FocusLost 5")]
     [InlineData("1 TextCommand None")]
     [InlineData("1 TextCommand Paste")]
     [InlineData("1 TextCommand copy")]

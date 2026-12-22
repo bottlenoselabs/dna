@@ -8,6 +8,16 @@ public partial struct EditorPlugin
     private static void ShowToolbar(ref GameClock clock)
     {
         Ui.BeginToolbar();
+        var isEditing = _isEditing;
+        if (Ui.ToggleButton(
+            "Edit the Game"u8,
+            ref isEditing,
+            UiIcon.Select))
+        {
+            SetEditing(isEditing);
+        }
+
+        Ui.Separator();
         var isPaused = clock.IsPaused;
         if (Ui.ToggleButton(
             "Pause"u8,

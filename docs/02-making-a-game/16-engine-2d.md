@@ -190,7 +190,10 @@ A map can be painted in the [in-game editor](13-in-game-editor.md), while the ga
 ```csharp
 Maps.Add(world, map, bottomLeft, tileSize);
 
-isForUi |= Maps.HandleEvent(world, inputEvent, isForUi);
+if (editor.HasInput)
+{
+    Maps.HandleEvent(world, inputEvent, isForUi);
+}
 
 if (Maps.Reload(world) | Maps.Paint(world, camera, gameArea, keptClear))
 {
@@ -203,7 +206,7 @@ Maps.AddOverlay(world);
 Maps.Destroy(world);
 ```
 
-- **Dragging paints** the tile that's chosen in the Map window, and right-dragging erases. The mouse is the game's again when Paint is off or the window is closed.
+- **Dragging paints** the tile that's chosen in the Map window, and right-dragging erases, while [editing](13-in-game-editor.md#playing-and-editing) and the window is open.
 - **A slope is dragged from one end to the other,** and is painted when the button is let go, with solid tiles under it. It's red where it can't be.
 - **`keptClear`** is boxes where nothing solid is painted, such as the characters'.
 - **Undo and Redo** take back a whole drag. Their keys are Cmd+Z and Cmd+Shift+Z, or with Ctrl.

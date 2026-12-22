@@ -15,5 +15,6 @@ public enum InputEventType
     MouseMove,
     MouseWheel,
     Text,
-    TextCommand
+    TextCommand,
+    FocusLost
 }

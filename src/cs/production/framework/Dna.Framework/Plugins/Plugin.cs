@@ -32,6 +32,17 @@ public struct Plugin
         }
     }
 
+    public readonly bool HasInput
+    {
+        get
+        {
+            unsafe
+            {
+                return _state != null && _state->HasInput();
+            }
+        }
+    }
+
     [FeatureSwitchDefinition(AreCompiledIntoGameSwitch)]
     internal static bool AreCompiledIntoGame => true;
 

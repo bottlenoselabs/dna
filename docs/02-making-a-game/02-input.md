@@ -46,12 +46,13 @@ Events come in the order they happened. Each one has the `MousePosition` at that
 | `MouseWheel` | The wheel turns, or the player scrolls on a trackpad | `MouseWheel` |
 | `Text` | The player types or pastes a character, while a [text field](10-ui.md#text-fields) has focus | `Character`, its Unicode code point |
 | `TextCommand` | The player selects all, copies or cuts, while a text field has focus | `TextCommand`: `SelectAll`, `Copy` or `Cut` |
+| `FocusLost` | The player switches to another program | |
 
 - `Game.BeginFrame` gives the frame the events that came in since the last one.
 - `PollEvent` gives each event once. Events that the game doesn't poll wait for the next frame.
 - Up to 1,024 events can wait. After that, new ones are lost, and the [log](07-logging.md) says so.
 
-A `KeyUp` or `MouseButtonUp` is never lost. When the player switches to another program, everything that's held is released, with its events. So a game can rely on these events to know what's held, as `isWalking` does above.
+A `KeyUp` or `MouseButtonUp` is never lost. When the player switches to another program, everything that's held is released, with its events, after `FocusLost`. So a game can rely on these events to know what's held, as `isWalking` does above.
 
 ## Keys
 

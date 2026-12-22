@@ -7,7 +7,7 @@ internal static class InputText
 {
     public const int MaximumLineLength = 160;
 
-    private static ReadOnlySpan<byte> TypeNames => "None KeyDown KeyRepeat KeyUp MouseButtonDown MouseButtonUp MouseMove MouseWheel Text TextCommand"u8;
+    private static ReadOnlySpan<byte> TypeNames => "None KeyDown KeyRepeat KeyUp MouseButtonDown MouseButtonUp MouseMove MouseWheel Text TextCommand FocusLost"u8;
 
     private static ReadOnlySpan<byte> MouseButtonNames => "None Left Right Middle Back Forward"u8;
 
@@ -90,6 +90,8 @@ internal static class InputText
             case InputEventType.TextCommand:
                 length += WriteWord(GetName(inputEvent.TextCommand), destination[length..]);
                 break;
+            case InputEventType.FocusLost:
+                break;
             default:
                 length += WriteVector(inputEvent.MouseWheel, destination[length..]);
                 break;
@@ -156,6 +158,7 @@ internal static class InputText
             InputEventType.MouseWheel => ReadMouseWheel(ref trimmed, out inputEvent),
             InputEventType.Text => ReadText(ref trimmed, out inputEvent),
             InputEventType.TextCommand => ReadTextCommand(ref trimmed, out inputEvent),
+            InputEventType.FocusLost => ReadFocusLost(out inputEvent),
             _ => false
         };
         if (!isRead)
@@ -287,6 +290,12 @@ internal static class InputText
             TextCommand = command
         };
         return command != InputTextCommand.None;
+    }
+
+    private static bool ReadFocusLost(out InputEvent inputEvent)
+    {
+        inputEvent = new InputEvent { Type = InputEventType.FocusLost };
+        return true;
     }
 
     private static bool ReadVector(ref ReadOnlySpan<byte> text, out Vector2 vector)

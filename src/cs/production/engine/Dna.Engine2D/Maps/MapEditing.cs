@@ -21,7 +21,7 @@ internal struct MapEditing
     public bool IsMouseOverGame;
     public bool IsBlocked;
     public bool IsShown;
-    public bool IsPainting;
+    public bool IsEditing;
     public bool IsCommandDown;
     public bool IsShiftDown;
     public bool IsUndoAsked;

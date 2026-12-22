@@ -46,7 +46,7 @@ public sealed class MapPaintingTests : IDisposable
             Vector2.Zero,
             TileSize);
         Editing.IsShown = true;
-        Editing.IsPainting = true;
+        Editing.IsEditing = true;
     }
 
     private ref MapEditing Editing => ref _world.Get<MapEditing>();
@@ -96,7 +96,7 @@ public sealed class MapPaintingTests : IDisposable
         Assert.False(Editing.History.IsChanged);
         Assert.False(Editing.History.CanUndo);
 
-        _ = PressKey(Key.LeftShift);
+        PressKey(Key.LeftShift);
         PressUndo();
         Assert.True(Paint());
         Assert.Equal(after, GetTiles());
@@ -200,15 +200,15 @@ public sealed class MapPaintingTests : IDisposable
     }
 
     [Fact]
-    public void TheGameGetsTheMouseWhileNothingIsPainted()
+    public void NothingIsPaintedInPlayOrWithoutTheWindow()
     {
-        Editing.IsPainting = false;
-        Assert.False(Handle(InputEventType.MouseButtonDown, MouseButton.Left, 4, 4));
+        Editing.IsEditing = false;
+        Handle(InputEventType.MouseButtonDown, MouseButton.Left, 4, 4);
+        Assert.False(Paint());
 
-        Editing.IsPainting = true;
+        Editing.IsEditing = true;
         Editing.IsShown = false;
-        Assert.False(Handle(InputEventType.MouseButtonDown, MouseButton.Left, 4, 4));
-
+        Handle(InputEventType.MouseButtonDown, MouseButton.Left, 4, 4);
         Assert.False(Paint());
         Assert.Equal(0, GetTile(4, 4));
     }
@@ -301,15 +301,15 @@ public sealed class MapPaintingTests : IDisposable
         int toRow,
         params ReadOnlySpan<Aabb> keptClear)
     {
-        Assert.True(Handle(InputEventType.MouseButtonDown, button, fromColumn, fromRow));
+        Handle(InputEventType.MouseButtonDown, button, fromColumn, fromRow);
         var isChanged = Maps.Paint(_world, _camera, _gameArea, keptClear);
-        Assert.False(Handle(InputEventType.MouseMove, MouseButton.None, toColumn, toRow));
-        Assert.False(Handle(InputEventType.MouseButtonUp, button, toColumn, toRow));
+        Handle(InputEventType.MouseMove, MouseButton.None, toColumn, toRow);
+        Handle(InputEventType.MouseButtonUp, button, toColumn, toRow);
         isChanged |= Maps.Paint(_world, _camera, _gameArea, keptClear);
         return isChanged;
     }
 
-    private bool Handle(
+    private void Handle(
         InputEventType type,
         MouseButton button,
         int column,
@@ -322,7 +322,7 @@ public sealed class MapPaintingTests : IDisposable
             MouseButton = button,
             MousePosition = _gameArea.Position + inImage
         };
-        return Maps.HandleEvent(_world, inputEvent, false);
+        Maps.HandleEvent(_world, inputEvent, false);
     }
 
     private bool Paint()
@@ -332,18 +332,18 @@ public sealed class MapPaintingTests : IDisposable
 
     private void PressUndo()
     {
-        _ = PressKey(Key.LeftSuper);
-        Assert.True(PressKey(Key.Z));
+        PressKey(Key.LeftSuper);
+        PressKey(Key.Z);
     }
 
-    private bool PressKey(Key key)
+    private void PressKey(Key key)
     {
         var inputEvent = new InputEvent
         {
             Type = InputEventType.KeyDown,
             Key = key
         };
-        return Maps.HandleEvent(_world, inputEvent, false);
+        Maps.HandleEvent(_world, inputEvent, false);
     }
 
     private int GetTile(int column, int row)

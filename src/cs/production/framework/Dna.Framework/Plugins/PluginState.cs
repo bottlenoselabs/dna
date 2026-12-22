@@ -7,6 +7,7 @@ internal struct PluginState
 {
     public MemoryBlock Block;
     public delegate*<void> Shutdown;
+    public delegate*<bool> HasInput;
     public delegate*<in InputEvent, bool> HandleEvent;
     public delegate*<ref GameClock, GpuViewport> Show;
     public delegate*<ReadOnlySpan<byte>, bool> BeginWindow;

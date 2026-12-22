@@ -29,6 +29,23 @@ var gameArea = editor.Show(ref clock);
 editor.Destroy();
 ```
 
+## Playing and editing
+
+While the editor is shown, the mouse and the keyboard are either the game's, to play it, or the editor's, to edit it. The game runs on in both.
+
+- **To switch,** tap the left Alt, which is Option on a Mac, or use the toolbar's first button. Escape goes back to the game, and so does hiding the editor.
+- **While editing,** the game's part of the screen has an outline, and the mouse there is for the editor's tools, such as [painting a map](16-engine-2d.md#painting-a-map).
+
+`HasInput` is `true` while editing. The game then ignores its input, and lets go of what's held:
+
+```csharp
+var isForUi = editor.HandleEvent(inputEvent) || Ui.HandleEvent(inputEvent);
+if (isForUi || editor.HasInput)
+{
+    continue;
+}
+```
+
 ## The game's part of the screen
 
 `Show` returns the part of the screen that the editor leaves for the game, in pixels, or the whole screen while it's hidden. The game draws its image there, then its Ui on the whole screen:
@@ -96,11 +113,12 @@ While the editor is shown, its [menu bar](10-ui.md#menus) is across the top of t
 - **Window** opens and closes the editor's [windows](#windows), then the game's. Reset Layout puts them all back as they were at first.
 - **Object**'s Destroy Entity… destroys the selected entity, after a [dialog](10-ui.md#dialogs) asks.
 - **View**'s Hide Editor hides the editor, as F1 does.
+- **Edit**'s Edit the Game switches between [playing and editing](#playing-and-editing).
 - **File, Edit and Help** have commands still to come, dimmed.
 
 ## The toolbar
 
-Under the menu bar are the commands used most, which are in Playback too: Pause, Step Forward, and Profile, which starts and stops the profiler. A button that's on is filled.
+Under the menu bar are the commands used most, which are in the menus too: Edit the Game, Pause, Step Forward, and Profile, which starts and stops the profiler. A button that's on is filled.
 
 ## Windows
 

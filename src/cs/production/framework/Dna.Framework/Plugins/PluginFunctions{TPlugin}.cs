@@ -11,6 +11,7 @@ internal static class PluginFunctions<TPlugin>
         unsafe
         {
             plugin.Shutdown = &Shutdown;
+            plugin.HasInput = &HasInput;
             plugin.HandleEvent = &HandleEvent;
             plugin.Show = &Show;
             plugin.BeginWindow = &BeginWindow;
@@ -23,6 +24,11 @@ internal static class PluginFunctions<TPlugin>
     private static void Shutdown()
     {
         TPlugin.Shutdown();
+    }
+
+    private static bool HasInput()
+    {
+        return TPlugin.HasInput;
     }
 
     private static bool HandleEvent(in InputEvent inputEvent)

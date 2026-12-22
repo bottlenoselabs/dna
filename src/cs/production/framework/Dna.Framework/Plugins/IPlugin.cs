@@ -8,6 +8,8 @@ public interface IPlugin
 {
     static abstract ReadOnlySpan<byte> LibraryName { get; }
 
+    static abstract bool HasInput { get; }
+
     static abstract Result Initialize();
 
     static abstract void Shutdown();
