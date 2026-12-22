@@ -34,7 +34,7 @@ The player's character and six targets, in an arena with walls, platforms and tw
   - `Effects` ends the flashes and sparks that have played.
   - `BulletHits` ends the bullets that hit a block or a character, makes a spark and debris there, and hurts the character. It runs in the phase `PostUpdate`, after the engine has tested the bullets' paths.
   - `CameraFollowing` moves the camera with the entity in the singleton `CameraTarget`, which is the player. It can be any entity with a `Transform`.
-- **It also plays in a browser,** without the editor or the glow.
+- **It also plays in a browser,** without the editor.
 - **It moves in steps of a sixtieth of a second,** with a [`GameClock`](../02-making-a-game/03-time.md).
 - **Its images are made in code,** in `Screen/Images.cs`.
 

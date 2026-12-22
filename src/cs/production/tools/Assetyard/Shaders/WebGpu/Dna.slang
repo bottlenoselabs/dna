@@ -57,7 +57,7 @@ struct GpuSpan<T>
 [[vk::binding(14, 0)]] Texture2D<float4> dnaTexture13;
 [[vk::binding(15, 0)]] Texture2D<float4> dnaTexture14;
 [[vk::binding(16, 0)]] Texture2D<float4> dnaTexture15;
-[[vk::binding(17, 0)]] Texture2D<float4> dnaTexture16;
+[[vk::binding(17, 0)]] Texture2D<float> dnaKeptDepth;
 
 [[vk::binding(18, 0)]] SamplerState dnaSampler1;
 [[vk::binding(19, 0)]] SamplerState dnaSampler2;
@@ -148,7 +148,6 @@ struct DnaTexture
         case 13: return dnaSample(dnaTexture13, sampling, place);
         case 14: return dnaSample(dnaTexture14, sampling, place);
         case 15: return dnaSample(dnaTexture15, sampling, place);
-        case 16: return dnaSample(dnaTexture16, sampling, place);
         default: return float4(0, 0, 0, 0);
         }
     }
@@ -157,4 +156,19 @@ struct DnaTexture
 extension Texture2D<float4>
 {
     typealias DnaHandle = DnaTexture;
+}
+
+struct DnaDepthTexture
+{
+    uint2 id;
+
+    float Load(int3 pixel)
+    {
+        return dnaKeptDepth.Load(pixel);
+    }
+};
+
+extension Texture2D<float>
+{
+    typealias DnaHandle = DnaDepthTexture;
 }

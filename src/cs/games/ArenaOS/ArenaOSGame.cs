@@ -27,8 +27,7 @@ internal struct ArenaOSGame : IGame
         }
 
         var renderer = rendererResult.Value;
-        var glowRenderer = default(GlowRenderer);
-        if (GlowRenderer.IsSupported && !TryCreateGlowRenderer(out glowRenderer))
+        if (!TryCreateGlowRenderer(out var glowRenderer))
         {
             renderer.Destroy();
             editor.Destroy();
@@ -111,38 +110,26 @@ internal struct ArenaOSGame : IGame
                 ref var camera = ref world.Get<Camera>();
                 camera.Size = CameraView.GetSize(gameArea.Size);
                 var isGameHidden = world.Get<CollisionOverlay>().IsGameHidden;
-                if (glowRenderer.IsAlive)
-                {
-                    var worldPass = glowRenderer.GetWorldPass(
-                        ref renderer,
-                        gameArea,
-                        BackgroundColor);
-                    commands.BeginRenderPass(worldPass);
-                    if (!isGameHidden)
-                    {
-                        renderer.Draw(commands, world, camera);
-                    }
-
-                    commands.EndRenderPass();
-                    glowRenderer.Blur(commands, ref renderer);
-                }
-
-                var renderPass = new GpuRenderPass
-                {
-                    ColorTarget = renderTarget,
-                    ClearColor = BackgroundColor,
-                    DepthTarget = glowRenderer.IsAlive ? default : renderer.GetDepthTarget(renderTarget)
-                };
-                commands.BeginRenderPass(renderPass);
-                commands.SetViewport(gameArea);
-                if (glowRenderer.IsAlive)
-                {
-                    glowRenderer.Draw(commands);
-                }
-                else if (!isGameHidden)
+                var worldPass = glowRenderer.GetWorldPass(
+                    ref renderer,
+                    gameArea,
+                    BackgroundColor);
+                commands.BeginRenderPass(worldPass);
+                if (!isGameHidden)
                 {
                     renderer.Draw(commands, world, camera);
                 }
+
+                commands.EndRenderPass();
+                glowRenderer.Blur(commands, ref renderer);
+                var renderPass = new GpuRenderPass
+                {
+                    ColorTarget = renderTarget,
+                    ClearColor = BackgroundColor
+                };
+                commands.BeginRenderPass(renderPass);
+                commands.SetViewport(gameArea);
+                glowRenderer.Draw(commands);
 
                 if (editor.IsAlive)
                 {

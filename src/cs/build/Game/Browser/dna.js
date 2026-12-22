@@ -3,7 +3,7 @@
 
 const argumentsBindingSize = 4096;
 const copyRowAlignment = 256;
-const textureCount = 16;
+const textureCount = 15;
 const samplerCount = 4;
 const textureFormats = [undefined, "bgra8unorm-srgb", "rgba8unorm", "rgba8unorm-srgb"];
 const depthFormat = "depth32float";
@@ -327,23 +327,29 @@ function createGpu(canvas) {
   let heapsSize = 0;
   let bindGroupLayout;
   let pipelineLayout;
-  let bindGroup;
+  let keptDepthTarget = 0;
+  const bindGroups = new Map();
   let emptyTexture;
   let emptySampler;
 
-  const getBindGroup = () => {
+  const getBindGroup = pool => {
+    const depthTarget = keptDepthTarget === pool.depthTarget ? 0 : keptDepthTarget;
+    const key = `${pool.colorTarget} ${depthTarget}`;
+    let bindGroup = bindGroups.get(key);
     if (!bindGroup) {
       const entries = [
         { binding: 0, resource: { buffer: heaps } },
         { binding: 1, resource: { buffer: heaps, size: argumentsBindingSize } },
       ];
       for (let id = 1; id <= textureCount; id++) {
-        entries.push({ binding: entries.length, resource: (textures.get(id) ?? emptyTexture).createView() });
+        entries.push({ binding: entries.length, resource: ((id !== pool.colorTarget && textures.get(id)) || emptyTexture).createView() });
       }
+      entries.push({ binding: entries.length, resource: (depthTargets.get(depthTarget) ?? emptyTexture).createView() });
       for (let id = 1; id <= samplerCount; id++) {
         entries.push({ binding: entries.length, resource: samplers.get(id) ?? emptySampler });
       }
       bindGroup = device.createBindGroup({ layout: bindGroupLayout, entries });
+      bindGroups.set(key, bindGroup);
     }
     return bindGroup;
   };
@@ -372,6 +378,7 @@ function createGpu(canvas) {
       for (let id = 1; id <= textureCount; id++) {
         entries.push({ binding: entries.length, visibility: GPUShaderStage.FRAGMENT, texture: {} });
       }
+      entries.push({ binding: entries.length, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: "unfilterable-float" } });
       for (let id = 1; id <= samplerCount; id++) {
         entries.push({ binding: entries.length, visibility: GPUShaderStage.FRAGMENT, sampler: {} });
       }
@@ -414,43 +421,46 @@ function createGpu(canvas) {
         device.queue.submit([encoder.finish()]);
       }
       heapsSize = size >>> 0;
-      bindGroup = undefined;
+      bindGroups.clear();
       return 1;
     },
     writeHeaps(address, bytes, length) {
       device.queue.writeBuffer(heaps, address >>> 0, memory.buffer, bytes, length);
     },
-    createTexture(width, height, format) {
+    createTexture(width, height, format, isRenderTarget) {
       if (Math.max(width, height) > device.limits.maxTextureDimension2D) {
         return 0;
       }
-      const usage = GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST;
-      bindGroup = undefined;
+      const usage = GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | (isRenderTarget ? GPUTextureUsage.RENDER_ATTACHMENT : 0);
+      bindGroups.clear();
       return textures.add(device.createTexture({ size: [width, height], format: textureFormats[format], usage }));
     },
     destroyTexture(texture) {
       textures.get(texture).destroy();
       textures.remove(texture);
-      bindGroup = undefined;
+      bindGroups.clear();
     },
     createDepthTarget(width, height) {
       if (Math.max(width, height) > device.limits.maxTextureDimension2D) {
         return 0;
       }
-      return depthTargets.add(device.createTexture({ size: [width, height], format: depthFormat, usage: GPUTextureUsage.RENDER_ATTACHMENT }));
+      const usage = GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT;
+      return depthTargets.add(device.createTexture({ size: [width, height], format: depthFormat, usage }));
     },
     destroyDepthTarget(depthTarget) {
       depthTargets.get(depthTarget).destroy();
       depthTargets.remove(depthTarget);
+      keptDepthTarget = keptDepthTarget === depthTarget ? 0 : keptDepthTarget;
+      bindGroups.clear();
     },
     createSampler(filter, wrap) {
       const options = { magFilter: filters[filter], minFilter: filters[filter], addressModeU: wraps[wrap], addressModeV: wraps[wrap] };
-      bindGroup = undefined;
+      bindGroups.clear();
       return samplers.add(device.createSampler(options));
     },
     destroySampler(sampler) {
       samplers.remove(sampler);
-      bindGroup = undefined;
+      bindGroups.clear();
     },
     async createRenderPipeline(shader, shaderLength, vertex, vertexLength, fragment, fragmentLength, blend, hasDepthTarget, depthCompare, isDepthWritten) {
       const module = device.createShaderModule({ code: textAt(shader, shaderLength) });
@@ -488,16 +498,19 @@ function createGpu(canvas) {
         encoder.copyBufferToTexture({ buffer: heaps, offset, bytesPerRow }, { texture, origin: [0, y] }, [width, rowCount]);
       }
     },
-    beginRenderPass(commands, r, g, b, a, depthTarget, clearDepth, isDepthKept) {
+    beginRenderPass(commands, colorTarget, r, g, b, a, depthTarget, clearDepth, isDepthKept) {
       const pool = commandPools.get(commands);
-      const colorTarget = {
-        view: context.getCurrentTexture().createView({ format: "bgra8unorm-srgb" }),
+      pool.colorTarget = colorTarget;
+      pool.depthTarget = depthTarget;
+      const colorAttachment = {
+        view: (textures.get(colorTarget) ?? context.getCurrentTexture()).createView({ format: "bgra8unorm-srgb" }),
         clearValue: { r, g, b, a },
         loadOp: "clear",
         storeOp: "store",
       };
-      const renderPass = { colorAttachments: [colorTarget] };
+      const renderPass = { colorAttachments: [colorAttachment] };
       if (depthTarget) {
+        keptDepthTarget = isDepthKept ? depthTarget : keptDepthTarget;
         renderPass.depthStencilAttachment = {
           view: depthTargets.get(depthTarget).createView(),
           depthClearValue: clearDepth,
@@ -514,9 +527,9 @@ function createGpu(canvas) {
       commandPools.get(commands).pass.setPipeline(pipelines.get(pipeline));
     },
     draw(commands, address, vertexCount, instanceCount) {
-      const { pass } = commandPools.get(commands);
-      pass.setBindGroup(0, getBindGroup(), [address >>> 0]);
-      pass.draw(vertexCount, instanceCount);
+      const pool = commandPools.get(commands);
+      pool.pass.setBindGroup(0, getBindGroup(pool), [address >>> 0]);
+      pool.pass.draw(vertexCount, instanceCount);
     },
     endRenderPass(commands) {
       commandPools.get(commands).pass.end();
