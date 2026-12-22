@@ -1,6 +1,6 @@
 # DNA Engine 2D
 
-DNA Engine's 2D part is components that a game gives its [entities](12-entities.md), the systems and the renderer that place and draw them, and the boxes that they collide with. It's built on DNA Framework, in `src/cs/production/engine-2d/Dna.Engine2D`.
+DNA Engine's 2D part is components that a game gives its [entities](12-entities.md), the systems and the renderer that place and draw them, and the boxes that they collide with. It's built on DNA Framework, in `src/cs/production/engine/Dna.Engine2D`.
 
 The [roadmap](../01-start-here/02-roadmap.md#now) says what comes next. [arenaOS](../03-working-on-dna/06-arenaos.md) is the game it's made for.
 
@@ -11,7 +11,7 @@ A game that uses it references its project, as `examples/Orbits` does:
 ```xml
 <ItemGroup>
   <Using Include="bottlenoselabs.Dna.Engine2D" />
-  <ProjectReference Include="../../production/engine-2d/Dna.Engine2D/Dna.Engine2D.csproj" />
+  <ProjectReference Include="../../production/engine/Dna.Engine2D/Dna.Engine2D.csproj" />
 </ItemGroup>
 ```
 
