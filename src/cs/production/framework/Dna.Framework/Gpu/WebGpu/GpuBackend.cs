@@ -67,30 +67,16 @@ internal static partial class GpuBackend
 
     public static Result CreateRenderPipeline(scoped in GpuRenderPipelineOptions options, ref GpuRenderPipelineState state)
     {
-        if (options.ColorFormat != GpuFormat.Bgra8Srgb || options.Blend != GpuBlend.None || state.UsesDepth)
+        if (options.ColorFormat != GpuFormat.Bgra8Srgb)
         {
-            return new Error(ErrorCode.NotSupported, "With WebGPU, a pipeline can only draw to Bgra8Srgb yet, without depth or blending."u8);
+            return new Error(ErrorCode.NotSupported, "With WebGPU, a pipeline can only draw to Bgra8Srgb yet."u8);
         }
 
-        var shader = options.Shader.Bytes;
-        fixed (byte* shaderStart = shader)
-        fixed (byte* vertexStart = options.VertexEntryPoint)
-        fixed (byte* fragmentStart = options.FragmentEntryPoint)
+        state.Pipeline = CreateRenderPipeline(options, false);
+        state.DepthPipeline = CreateRenderPipeline(options, true);
+        if (state.Pipeline == 0 || state.DepthPipeline == 0)
         {
-            unsafe
-            {
-                state.Pipeline = WebGpu.CreateRenderPipeline(
-                    shaderStart,
-                    shader.Length,
-                    vertexStart,
-                    options.VertexEntryPoint.Length,
-                    fragmentStart,
-                    options.FragmentEntryPoint.Length);
-            }
-        }
-
-        if (state.Pipeline == 0)
-        {
+            DestroyRenderPipeline(state);
             return new Error(ErrorCode.NativeFunctionFailed, "WebGPU couldn't make a render pipeline: the browser's console says why."u8);
         }
 
@@ -99,7 +85,8 @@ internal static partial class GpuBackend
 
     public static void DestroyRenderPipeline(in GpuRenderPipelineState state)
     {
-        WebGpu.DestroyRenderPipeline(state.Pipeline);
+        DestroyRenderPipeline(state.Pipeline);
+        DestroyRenderPipeline(state.DepthPipeline);
     }
 
     public static Result CreateComputePipeline(
@@ -171,7 +158,10 @@ internal static partial class GpuBackend
             color.X,
             color.Y,
             color.Z,
-            color.W);
+            color.W,
+            state.HasDepth ? renderPass.DepthTarget.State.DepthTarget : 0,
+            renderPass.ClearDepth,
+            renderPass.IsDepthKept ? 1 : 0);
     }
 
     public static void SetViewport(in GpuCommandPoolState state, in GpuViewport viewport)
@@ -189,7 +179,7 @@ internal static partial class GpuBackend
         in GpuRenderPipelineState pipeline,
         bool usesDepth)
     {
-        WebGpu.BindRenderPipeline(state.Commands, pipeline.Pipeline);
+        WebGpu.BindRenderPipeline(state.Commands, state.HasDepth ? pipeline.DepthPipeline : pipeline.Pipeline);
     }
 
     public static void Draw(
@@ -298,5 +288,37 @@ internal static partial class GpuBackend
     public static long GetUsedMemory(in GpuMemoryState state)
     {
         return 0;
+    }
+
+    private static int CreateRenderPipeline(scoped in GpuRenderPipelineOptions options, bool hasDepthTarget)
+    {
+        var shader = options.Shader.Bytes;
+        fixed (byte* shaderStart = shader)
+        fixed (byte* vertexStart = options.VertexEntryPoint)
+        fixed (byte* fragmentStart = options.FragmentEntryPoint)
+        {
+            unsafe
+            {
+                return WebGpu.CreateRenderPipeline(
+                    shaderStart,
+                    shader.Length,
+                    vertexStart,
+                    options.VertexEntryPoint.Length,
+                    fragmentStart,
+                    options.FragmentEntryPoint.Length,
+                    options.Blend,
+                    hasDepthTarget ? 1 : 0,
+                    options.DepthCompare,
+                    options.IsDepthWritten ? 1 : 0);
+            }
+        }
+    }
+
+    private static void DestroyRenderPipeline(int pipeline)
+    {
+        if (pipeline != 0)
+        {
+            WebGpu.DestroyRenderPipeline(pipeline);
+        }
     }
 }

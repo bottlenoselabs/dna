@@ -44,7 +44,7 @@ The job `CI` passes only if the others do, so it's the one to require before mer
 | Vulkan | On Linux, the framework's and DNA Engine 2D's tests with Vulkan, and the Triangle published with Vulkan and played. | `dotnet test --project tests/Dna.Framework.Tests -p:GpuApi=Vulkan`, and the same for `tests/Dna.Engine2D.Tests`, with the [Vulkan SDK](../02-making-a-game/08-gpu.md#where-it-runs) |
 | Play test | planetOS, built without a GPU, plays 600 frames without a window, records its input and replays it. Then arenaOS does the same. | The scripts [below](#on-a-mac) |
 | Zero C# | The same play tests, built with Zero C#. Then planetOS, published, replays what its .NET build recorded. Then planetOS, built in Debug, plays again, and lists the memory that it never freed. | The Zero C# part [below](#on-a-mac) |
-| WebAssembly | On Linux, the Triangle, published for a browser, plays without a GPU in [wasmtime](https://wasmtime.dev), and draws with WebGPU in Chrome. So does the Sprite, which also moves when a key is held. | The WebAssembly part [below](#on-a-mac) |
+| WebAssembly | On Linux, Bricks, published for a browser, plays without a GPU in [wasmtime](https://wasmtime.dev). It draws with WebGPU in Chrome, as the Triangle and the Sprite do, and starts when a key is held. | The WebAssembly part [below](#on-a-mac) |
 
 A play test fails if:
 
@@ -74,15 +74,17 @@ dotnet build src/cs/examples/Triangle -c Debug -p:IsZeroCSharp=true -p:GpuApi=No
 dotnet build src/cs/examples/Triangle -c Release -p:IsZeroCSharp=true -p:GpuApi=Metal
 ```
 
-Then play the Triangle and the Sprite built for a browser, with Docker running:
+Then play Bricks, the Triangle and the Sprite built for a browser, with Docker running:
 
 ```bash
-dotnet publish src/cs/examples/Triangle -p:ZeroTarget=wasm -p:GpuApi=None
-.github/scripts/play-wasm-test.sh Examples.Triangle artifacts/zero-cs/publish/Examples.Triangle/release
+dotnet publish src/cs/examples/Bricks -p:ZeroTarget=wasm -p:GpuApi=None
+.github/scripts/play-wasm-test.sh Examples.Bricks artifacts/zero-cs/publish/Examples.Bricks/release
 dotnet publish src/cs/examples/Triangle -p:ZeroTarget=wasm
 dotnet src/cs/production/tools/BrowserPlay/BrowserPlay.cs "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" artifacts/zero-cs/publish/Examples.Triangle/release picture.png
 dotnet publish src/cs/examples/Sprite -p:ZeroTarget=wasm
 dotnet src/cs/production/tools/BrowserPlay/BrowserPlay.cs "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" artifacts/zero-cs/publish/Examples.Sprite/release picture.png --hold ArrowRight
+dotnet publish src/cs/examples/Bricks -p:ZeroTarget=wasm
+dotnet src/cs/production/tools/BrowserPlay/BrowserPlay.cs "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" artifacts/zero-cs/publish/Examples.Bricks/release picture.png --hold Space
 ```
 
 `BrowserPlay` fails if the page's console has a warning or an error, if nothing is drawn, or if the picture stays the same while the `--hold` key is held. It writes a picture of the page.

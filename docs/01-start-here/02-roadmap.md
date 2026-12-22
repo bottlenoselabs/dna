@@ -12,7 +12,7 @@ What we plan to work on, in order. There are no dates, and the order can change.
 - **[DNA Engine 2D](../02-making-a-game/16-engine-2d.md).** DNA Engine's 2D part, on top of DNA Framework. Next come layers that scroll at their own speed, for backgrounds that are far away. The 3D engine comes after it.
 - **[planetOS](../03-working-on-dna/05-planetos.md).** A miniature planet: the game that shows what DNA Framework needs next.
 - **[arenaOS](../03-working-on-dna/06-arenaos.md).** A 2D arena shooter: the game that DNA Engine 2D is made for. Next come characters that shoot back.
-- **WebAssembly.** [Prototypes](../03-working-on-dna/02-handbook.md#design) that run in a browser ([#160](https://github.com/bottlenoselabs/dna/discussions/160)). The Triangle and the Sprite play in Chrome. Next comes a first prototype.
+- **WebAssembly.** [Prototypes](../03-working-on-dna/02-handbook.md#design) that run in a browser ([#160](https://github.com/bottlenoselabs/dna/discussions/160)). The first one is `examples/Bricks`, a small game made with DNA Engine 2D.
 
 ## Next
 

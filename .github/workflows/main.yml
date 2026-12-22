@@ -252,25 +252,27 @@ jobs:
       - name: "Install Slang"
         run: .github/scripts/install-slang.sh
 
-      - name: "Publish the Triangle with WebAssembly without a GPU"
-        run: dotnet publish ./src/cs/examples/Triangle --nologo --verbosity minimal -p:ZeroTarget=wasm -p:GpuApi=None
+      - name: "Publish Bricks with WebAssembly without a GPU"
+        run: dotnet publish ./src/cs/examples/Bricks --nologo --verbosity minimal -p:ZeroTarget=wasm -p:GpuApi=None
 
-      - name: "Play the published Triangle with WebAssembly"
+      - name: "Play the published Bricks with WebAssembly"
         timeout-minutes: 2
-        run: .github/scripts/play-wasm-test.sh Examples.Triangle artifacts/zero-cs/publish/Examples.Triangle/release
+        run: .github/scripts/play-wasm-test.sh Examples.Bricks artifacts/zero-cs/publish/Examples.Bricks/release
 
-      - name: "Publish the Triangle and the Sprite with WebGPU"
+      - name: "Publish the Triangle, the Sprite and Bricks with WebGPU"
         run: |
           dotnet publish ./src/cs/examples/Triangle --nologo --verbosity minimal -p:ZeroTarget=wasm
           dotnet publish ./src/cs/examples/Sprite --nologo --verbosity minimal -p:ZeroTarget=wasm
+          dotnet publish ./src/cs/examples/Bricks --nologo --verbosity minimal -p:ZeroTarget=wasm
 
-      - name: "Play the published Triangle and Sprite in Chrome, drawn on the CPU"
+      - name: "Play the published Triangle, Sprite and Bricks in Chrome, drawn on the CPU"
         timeout-minutes: 2
         env:
           CHROME_OPTIONS: "--enable-unsafe-webgpu --use-webgpu-adapter=swiftshader --enable-features=Vulkan --use-vulkan=swiftshader --use-angle=swiftshader"
         run: |
           dotnet ./src/cs/production/tools/BrowserPlay/BrowserPlay.cs google-chrome artifacts/zero-cs/publish/Examples.Triangle/release triangle.png $CHROME_OPTIONS
           dotnet ./src/cs/production/tools/BrowserPlay/BrowserPlay.cs google-chrome artifacts/zero-cs/publish/Examples.Sprite/release sprite.png --hold ArrowRight $CHROME_OPTIONS
+          dotnet ./src/cs/production/tools/BrowserPlay/BrowserPlay.cs google-chrome artifacts/zero-cs/publish/Examples.Bricks/release bricks.png --hold Space $CHROME_OPTIONS
 
   ci-job:
     name: "CI"

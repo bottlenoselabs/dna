@@ -6,4 +6,5 @@ namespace bottlenoselabs.Dna.Framework;
 internal partial struct GpuRenderPipelineState
 {
     public int Pipeline;
+    public int DepthPipeline;
 }
