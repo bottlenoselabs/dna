@@ -21,11 +21,13 @@ internal readonly struct Planet
         world.Set(new Air(cells));
         world.Set(MeasureFirst(cells));
         world.Set(default(Day));
+        SolarSystemFunctions.Create(world, seed);
         world.Get<Air>().Measure(cells, Sun.GetDirection(0));
         new WindStep().Run(cells.Table, 0, Grid.CellCount);
         new AirFlowStep().Run(cells.Table, 0, Grid.CellCount);
         world.AddSystem(default(CellsStep), cells.Query, SystemPhase.PreUpdate);
         world.AddSystem(default(Turning), SystemPhase.PreUpdate);
+        world.AddSystem(new Orbiting(world), SystemPhase.PreUpdate);
         Grazers.AddSystems(world);
         Hunters.AddSystems(world);
         world.AddSystem(new Measuring(), SystemPhase.OnStore);

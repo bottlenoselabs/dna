@@ -35,6 +35,7 @@ internal struct Image
     private GpuRenderPipeline _cloudsPipeline;
     private GpuRenderPipeline _windPipeline;
     private GpuRenderPipeline _grazersPipeline;
+    private SpaceImage _space;
     private DepthTexture _depthTexture;
     private long _drawCount;
 
@@ -138,13 +139,25 @@ internal struct Image
             return ui.Error;
         }
 
+        var space = SpaceImage.Create();
+        if (space.IsError)
+        {
+            grazersPipelineResult.Value.Destroy();
+            windPipelineResult.Value.Destroy();
+            cloudsPipelineResult.Value.Destroy();
+            pipelineResult.Value.Destroy();
+            heap.Destroy();
+            return space.Error;
+        }
+
         return new Image
         {
             _heap = heap,
             _pipeline = pipelineResult.Value,
             _cloudsPipeline = cloudsPipelineResult.Value,
             _windPipeline = windPipelineResult.Value,
-            _grazersPipeline = grazersPipelineResult.Value
+            _grazersPipeline = grazersPipelineResult.Value,
+            _space = space.Value
         };
     }
 
@@ -154,6 +167,7 @@ internal struct Image
         in GpuViewport gameArea,
         in Camera camera,
         World world,
+        in Sky sky,
         in Daylight daylight,
         in CloudDrift cloudDrift,
         in View view)
@@ -199,7 +213,7 @@ internal struct Image
         var grazerCount = view.AreGrazersShown ? Grazers.WritePlaces(world, _heap.GetSpan<Vector4>(grazersOffset, MostGrazersDrawn), out firstHungryGrazer, out firstHunter) : 0;
         _heap.Get<Globe>(globeOffset) = new Globe
         {
-            WorldToScreen = camera.GetWorldToScreen(gameArea.Size),
+            WorldToScreen = camera.GetPlanetToScreen(gameArea.Size, sky),
             SunDirection = new Vector4(daylight.SunDirection, 0),
             FractionOfAverageDaylight = daylight.FractionOfAverage,
             IsTemperatureShown = view.IsTemperatureShown ? 1 : 0,
@@ -226,6 +240,12 @@ internal struct Image
         };
         commands.BeginRenderPass(renderPass);
         commands.SetViewport(gameArea);
+        _space.Draw(
+            commands,
+            world,
+            sky,
+            camera,
+            gameArea.Size);
         commands.BindPipeline(_pipeline);
         commands.Draw(_heap.GpuAddressAt(globeOffset), Grid.CellCount * VerticesPerTile);
         if (grazerCount > 0)
