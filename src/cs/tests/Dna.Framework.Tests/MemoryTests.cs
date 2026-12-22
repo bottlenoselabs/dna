@@ -632,6 +632,22 @@ public sealed unsafe class MemoryTests
         text.Destroy();
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnEmptyStringDynamicGrowsForAValueThatIsLongerThanItsRoom(bool isTemplate)
+    {
+        using var memory = CreateMemory();
+        var value = "A value that is longer than all of the room that a new string has"u8;
+        var text = StringDynamic.Create(Memory.Allocator);
+        Assert.True(value.Length > text.Capacity);
+
+        Assert.True(isTemplate ? text.AppendFormat("{0}"u8, value) : text.Append(StringFormatValue.FromReadOnlySpan(value)));
+
+        Assert.True(text.AsUtf8().SequenceEqual(value));
+        text.Destroy();
+    }
+
     [Fact]
     public void AStringDynamicGrowsForATemplate()
     {
