@@ -38,12 +38,12 @@ bool Replay(string program, string name)
 {
     var folder = Path.Combine(imageFolder, name);
     var exitCode = builds.Start(root, name, program, ["--no-window", "--replay-input", recordingWithoutState, "--image-folder", folder, "--image-interval", interval.ToString(CultureInfo.InvariantCulture)]);
-    if (exitCode == 0 && Directory.GetFiles(folder).Length != 0)
+    if (exitCode == 0 && Directory.Exists(folder) && Directory.GetFiles(folder).Length != 0)
     {
         return true;
     }
 
-    Console.Error.WriteLine($"The replay for {folder} ended with exit code {exitCode}{(exitCode == 0 ? $", without an image: the recording needs at least {interval} frames" : string.Empty)}.");
+    Console.Error.WriteLine($"The replay for {folder} ended with exit code {exitCode}{(exitCode == 0 ? $", without an image: the recording needs at least {interval} frames, and the game has to be built with a GPU" : string.Empty)}.");
     Console.Error.WriteLine(File.ReadAllText(builds.GetLogPath(name)));
     return false;
 }

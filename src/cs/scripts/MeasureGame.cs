@@ -1,9 +1,13 @@
 #!/usr/bin/env dotnet
 #:include GameBuilds.cs
+#:include Computer.cs
+#:include Computer.Linux.cs
+#:include Computer.MacOS.cs
+#:include Computer.Windows.cs
+#:include Heat.cs
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-using System.Diagnostics;
 using System.Globalization;
 using System.Text.RegularExpressions;
 
@@ -19,17 +23,11 @@ if (args.Length is not (2 or 3) || (args.Length == 3 && args[2] != MainOption))
     return 1;
 }
 
-if (!OperatingSystem.IsMacOS())
-{
-    Console.Error.WriteLine("This only measures on a Mac.");
-    return 1;
-}
-
 var recording = Path.GetFullPath(args[1]);
 var root = GameBuilds.FindRoot();
 var builds = new GameBuilds(args[0], root);
 var hasMain = args.Length == 3;
-Console.WriteLine($"{Read("sysctl", "-n", "machdep.cpu.brand_string")}, {File.ReadLines(recording).Count(line => line.Split(' ').ElementAtOrDefault(1) == "Time")} frames. The logs are in {builds.TempFolder}");
+Console.WriteLine($"{Computer.ReadName()}, {File.ReadLines(recording).Count(line => line.Split(' ').ElementAtOrDefault(1) == "Time")} frames. The logs are in {builds.TempFolder}");
 try
 {
     if (!(hasMain ? builds.BuildBranchAndMain() : builds.BuildBranch()))
@@ -71,10 +69,16 @@ bool Replay(
         return false;
     }
 
-    var load = Read("sysctl", "-n", "vm.loadavg").Split(' ')[1];
+    var load = Computer.ReadLoad();
     var logName = $"{build}-{run}";
-    var exitCode = builds.Start(root, logName, "taskpolicy", ["-a", program, "--no-window", "--replay-input", recording, "--hard-budgets"]);
-    Console.WriteLine($"{build}, run {run}: exit code {exitCode}, load average {load}, thermal level {ReadThermalLevel()} after it");
+    string[] command = [program, "--no-window", "--replay-input", recording, "--hard-budgets"];
+    if (OperatingSystem.IsMacOS())
+    {
+        command = ["taskpolicy", "-a", .. command];
+    }
+
+    var exitCode = builds.Start(root, logName, command[0], command[1..]);
+    Console.WriteLine($"{build}, run {run}: exit code {exitCode}, {load} before it, {Computer.ReadHeat().Text} after it");
     if (exitCode == 0)
     {
         return true;
@@ -97,13 +101,13 @@ bool Rest()
     for (var i = 0; i < MostRests; i++)
     {
         Thread.Sleep(TimeSpan.FromSeconds(SecondsBetweenRuns));
-        if (ReadThermalLevel() == "0")
+        if (Computer.ReadHeat().IsSlowed != true)
         {
             return true;
         }
     }
 
-    Console.Error.WriteLine($"The computer is still at thermal level {ReadThermalLevel()} after {MostRests * SecondsBetweenRuns} seconds of rest.");
+    Console.Error.WriteLine($"The computer is still slowed by heat after {MostRests * SecondsBetweenRuns} seconds of rest.");
     return false;
 }
 
@@ -144,21 +148,4 @@ bool WriteTable(string build)
     }
 
     return true;
-}
-
-static string ReadThermalLevel()
-{
-    return Read("notifyutil", "-g", "com.apple.system.thermalpressurelevel").Split(' ')[^1];
-}
-
-static string Read(string program, params string[] arguments)
-{
-    var startInfo = new ProcessStartInfo(program, arguments)
-    {
-        RedirectStandardOutput = true
-    };
-    using var process = Process.Start(startInfo)!;
-    var output = process.StandardOutput.ReadToEnd().Trim();
-    process.WaitForExit();
-    return output;
 }

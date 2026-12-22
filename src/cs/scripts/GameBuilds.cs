@@ -105,7 +105,14 @@ internal sealed class GameBuilds
 
     private bool Build(string folder, string name)
     {
-        return Run(folder, $"cook-{name}", "dotnet", ["run", "--project", Assetyard, "--", "cook", _game])
+        string[] cook = ["run", "--project", Assetyard, "--", "cook", _game];
+        var gpuApi = Environment.GetEnvironmentVariable("GpuApi");
+        if (!string.IsNullOrEmpty(gpuApi))
+        {
+            cook = [.. cook, "--gpu-api", gpuApi];
+        }
+
+        return Run(folder, $"cook-{name}", "dotnet", cook)
             && Run(folder, $"build-{name}", "dotnet", ["build", _game, "-c", "Release", "-p:IsZeroCSharp=true"], true);
     }
 
@@ -128,6 +135,6 @@ internal sealed class GameBuilds
 
     private string GetProgram(string folder)
     {
-        return Path.Combine(folder, "artifacts", "zero-cs", "bin", _name, "release", _name);
+        return Path.Combine(folder, "artifacts", "zero-cs", "bin", _name, "release", OperatingSystem.IsWindows() ? _name + ".exe" : _name);
     }
 }
