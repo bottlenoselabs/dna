@@ -57,7 +57,7 @@ A play test fails if:
 Run this from the repository's root:
 
 ```bash
-src/scripts/test-on-mac.sh
+dotnet src/scripts/TestOnMac.cs
 ```
 
 - **It runs everything in [TEST-1](02-handbook.md#testing),** with Metal, and cooks the assets first.
