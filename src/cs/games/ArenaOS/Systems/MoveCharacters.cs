@@ -7,7 +7,6 @@ internal readonly struct MoveCharacters : ISystem
 {
     public static float BudgetShare => 0.012f;
 
-    private const float GravityUnitsPerSecondSquared = 2200;
     private const int MostHitsInAStep = 3;
     private const float PushKeptEachStep = 0.8f;
     private const float SlowestPushUnitsPerSecond = 1;
@@ -87,7 +86,7 @@ internal readonly struct MoveCharacters : ISystem
     {
         if (groundNormal == Vector2.Zero)
         {
-            velocity.Y -= GravityUnitsPerSecondSquared * stepSeconds;
+            velocity.Y -= CharacterFunctions.GravityUnitsPerSecondSquared * stepSeconds;
             return velocity * stepSeconds;
         }
 
