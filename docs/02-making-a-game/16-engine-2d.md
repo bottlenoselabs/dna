@@ -199,7 +199,7 @@ var camera = new Camera
 };
 ```
 
-The camera isn't a component: the game passes one to `Draw`. A `Size` that isn't above zero is a [failed check](07-logging.md#checks).
+The game keeps its camera, such as in a [singleton](12-entities.md#singletons), and passes it to `Draw`. A `Size` that isn't above zero is a [failed check](07-logging.md#checks).
 
 `GetWorldPosition` gives the point of the world that's under a pixel of the picture, such as where the mouse points:
 

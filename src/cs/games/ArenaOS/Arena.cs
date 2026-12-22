@@ -35,6 +35,8 @@ internal static class Arena
         world.Set(default(StepTime));
         world.Set(new BulletStorm { Count = BulletFunctions.MostInAStorm });
         world.Set(default(Crowd));
+        world.Set(new Camera { Size = CameraView.SmallestSize });
+        world.Set(default(CameraTarget));
         world.AddSystem(new NpcBehavior(world), SystemPhase.OnUpdate);
         world.AddSystem(new MoveCharacters(world), SystemPhase.OnUpdate);
         world.AddSystem(new Bullets(world), SystemPhase.OnUpdate);
@@ -51,6 +53,7 @@ internal static class Arena
             clips,
             stepSeconds);
         Transforms.AddSystems(world);
+        world.AddSystem(default(CameraFollowing), SystemPhase.OnStore);
         AddTargets(world, pictures.Target);
 
         var wallTiles = CreateTileMap(pictures.TileSet, ColumnCount, RowCount);
