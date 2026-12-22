@@ -81,7 +81,7 @@ dotnet publish games/MyGame -c Release -p:ZeroTarget=wasm
 python3 -m http.server -d artifacts/zero-cs/publish/MyGame/release
 ```
 
-A game in a browser gets no input yet, and draws with only [a part of the GPU](../02-making-a-game/08-gpu.md#where-it-runs).
+A game in a browser draws with only [a part of the GPU](../02-making-a-game/08-gpu.md#where-it-runs).
 
 To build and test as CI does, before you send a change upstream, see [Testing](../03-working-on-dna/02-handbook.md#testing) in the handbook.
 

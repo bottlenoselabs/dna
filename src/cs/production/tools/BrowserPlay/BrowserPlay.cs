@@ -11,16 +11,20 @@ using System.Text;
 using System.Text.Json.Nodes;
 
 const int PlaySeconds = 3;
+const int HoldMilliseconds = 500;
+const string HoldOption = "--hold";
 
 if (args.Length < 3)
 {
-    Console.Error.WriteLine("Usage: dotnet BrowserPlay.cs <Chrome's executable> <published game's folder> <picture.png> [Chrome's options]");
+    Console.Error.WriteLine("Usage: dotnet BrowserPlay.cs <Chrome's executable> <published game's folder> <picture.png> [--hold <key, such as ArrowRight>] [Chrome's options]");
     return 1;
 }
 
 var chromePath = args[0];
 var gameFolder = Path.GetFullPath(args[1]);
 var picturePath = Path.GetFullPath(args[2]);
+var heldKey = args.Length > 4 && args[3] == HoldOption ? args[4] : null;
+var chromeOptions = args[(heldKey == null ? 3 : 5)..];
 var port = FindFreePort();
 var server = new HttpListener();
 server.Prefixes.Add($"http://127.0.0.1:{port}/");
@@ -76,7 +80,20 @@ bool Play()
     Call("Page.navigate", new JsonObject { ["url"] = $"http://127.0.0.1:{port}/index.html" });
     Thread.Sleep(PlaySeconds * 1000);
 
-    var picture = (string)Call("Page.captureScreenshot", new JsonObject { ["format"] = "png" })["data"]!;
+    var picture = TakePicture();
+    if (heldKey != null)
+    {
+        var pictureBefore = picture;
+        SendKey("rawKeyDown", heldKey);
+        Thread.Sleep(HoldMilliseconds);
+        SendKey("keyUp", heldKey);
+        picture = TakePicture();
+        if (picture == pictureBefore)
+        {
+            problems.Add($"Holding {heldKey} didn't change the picture.");
+        }
+    }
+
     File.WriteAllBytes(picturePath, Convert.FromBase64String(picture));
     var frameCount = (int)Evaluate("""
         new Promise(resolve => {
@@ -108,6 +125,22 @@ bool Play()
     }
 
     return true;
+}
+
+string TakePicture()
+{
+    return (string)Call("Page.captureScreenshot", new JsonObject { ["format"] = "png" })["data"]!;
+}
+
+void SendKey(string type, string code)
+{
+    var parameters = new JsonObject
+    {
+        ["type"] = type,
+        ["code"] = code,
+        ["key"] = code
+    };
+    Call("Input.dispatchKeyEvent", parameters);
 }
 
 JsonNode Evaluate(string script)
@@ -195,7 +228,7 @@ Process StartChrome(out string? address)
         $"--user-data-dir={profileFolder}",
         "--no-first-run",
         "--window-size=800,800",
-        .. args[3..],
+        .. chromeOptions,
         "about:blank"
     ];
     foreach (var option in options)

@@ -33,6 +33,25 @@ internal static partial class WebGpu
         int length);
 
     [WasmImportLinkage]
+    [LibraryImport(NativeLibraries.Page, EntryPoint = "createTexture")]
+    public static safe partial int CreateTexture(
+        int width,
+        int height,
+        GpuFormat format);
+
+    [WasmImportLinkage]
+    [LibraryImport(NativeLibraries.Page, EntryPoint = "destroyTexture")]
+    public static safe partial void DestroyTexture(int texture);
+
+    [WasmImportLinkage]
+    [LibraryImport(NativeLibraries.Page, EntryPoint = "createSampler")]
+    public static safe partial int CreateSampler(GpuFilter filter, GpuWrap wrap);
+
+    [WasmImportLinkage]
+    [LibraryImport(NativeLibraries.Page, EntryPoint = "destroySampler")]
+    public static safe partial void DestroySampler(int sampler);
+
+    [WasmImportLinkage]
     [LibraryImport(NativeLibraries.Page, EntryPoint = "createRenderPipeline")]
     public static unsafe partial int CreateRenderPipeline(
         byte* shader,
@@ -57,6 +76,13 @@ internal static partial class WebGpu
     [WasmImportLinkage]
     [LibraryImport(NativeLibraries.Page, EntryPoint = "beginCommands")]
     public static safe partial void BeginCommands(int commands);
+
+    [WasmImportLinkage]
+    [LibraryImport(NativeLibraries.Page, EntryPoint = "copyToTexture")]
+    public static safe partial void CopyToTexture(
+        int commands,
+        uint address,
+        int texture);
 
     [WasmImportLinkage]
     [LibraryImport(NativeLibraries.Page, EntryPoint = "beginRenderPass")]

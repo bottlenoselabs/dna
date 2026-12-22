@@ -2,6 +2,14 @@
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
 const argumentsBindingSize = 4096;
+const copyRowAlignment = 256;
+const textureCount = 16;
+const samplerCount = 4;
+const textureFormats = [undefined, "bgra8unorm-srgb", "rgba8unorm", "rgba8unorm-srgb"];
+const filters = ["nearest", "linear"];
+const wraps = ["clamp-to-edge", "repeat", "mirror-repeat"];
+const inputTypes = { keyDown: 1, keyRepeat: 2, keyUp: 3, mouseDown: 4, mouseUp: 5, mouseMove: 6, mouseWheel: 7, releaseAll: 8 };
+const wheelUnitsPerNotch = [100, 3, 1];
 const success = 0;
 const badDescriptor = 8;
 const missing = 44;
@@ -181,7 +189,9 @@ function createSystem(commandLine) {
 }
 
 function createWindow(canvas) {
+  const inputEvents = [];
   let observer;
+  let listening;
   let width = 0;
   let height = 0;
   let isSizeChanged = false;
@@ -190,6 +200,59 @@ function createWindow(canvas) {
     width = newWidth;
     height = newHeight;
     isSizeChanged = true;
+  };
+
+  const addKey = (type, event) => inputEvents.push({ type, code: event.code });
+
+  const addMouse = (type, event, deltaX = 0, deltaY = 0) => {
+    const rectangle = canvas.getBoundingClientRect();
+    const scale = canvas.width / rectangle.width;
+    const x = (event.clientX - rectangle.left) * scale;
+    const y = (event.clientY - rectangle.top) * scale;
+    inputEvents.push({ type, button: event.button, x, y, deltaX, deltaY });
+  };
+
+  const listen = () => {
+    listening = new AbortController();
+    const options = { signal: listening.signal, passive: false };
+    canvas.addEventListener("keydown", event => {
+      const isMeta = event.key === "Meta";
+      if (event.metaKey && !isMeta) {
+        return;
+      }
+      if (!/^F\d+$/.test(event.key)) {
+        event.preventDefault();
+      }
+      addKey(event.repeat ? inputTypes.keyRepeat : inputTypes.keyDown, event);
+    }, options);
+    canvas.addEventListener("keyup", event => {
+      event.preventDefault();
+      if (event.key === "Meta") {
+        inputEvents.push({ type: inputTypes.releaseAll });
+      } else {
+        addKey(inputTypes.keyUp, event);
+      }
+    }, options);
+    canvas.addEventListener("blur", () => inputEvents.push({ type: inputTypes.releaseAll }), options);
+    canvas.addEventListener("mousedown", event => {
+      event.preventDefault();
+      canvas.focus();
+      addMouse(inputTypes.mouseDown, event);
+    }, options);
+    canvas.addEventListener("contextmenu", event => event.preventDefault(), options);
+    canvas.addEventListener("wheel", event => {
+      event.preventDefault();
+      const unitsPerNotch = wheelUnitsPerNotch[event.deltaMode];
+      addMouse(inputTypes.mouseWheel, event, event.deltaX / unitsPerNotch, -event.deltaY / unitsPerNotch);
+    }, options);
+    addEventListener("mouseup", event => {
+      event.preventDefault();
+      addMouse(inputTypes.mouseUp, event);
+    }, options);
+    addEventListener("mousemove", event => {
+      const scale = canvas.width / canvas.getBoundingClientRect().width;
+      addMouse(inputTypes.mouseMove, event, event.movementX * scale, event.movementY * scale);
+    }, options);
   };
 
   return {
@@ -204,9 +267,11 @@ function createWindow(canvas) {
         setSize(size.inlineSize, size.blockSize);
       });
       observer.observe(canvas, { box: "device-pixel-content-box" });
+      listen();
       canvas.focus();
     },
     closeWindow() {
+      listening.abort();
       observer.disconnect();
       canvas.removeAttribute("style");
     },
@@ -219,6 +284,22 @@ function createWindow(canvas) {
       canvas.height = height;
       return BigInt(width) << 32n | BigInt(height);
     },
+    takeInputEvent(result, code, codeCapacity) {
+      const event = inputEvents.shift();
+      if (!event) {
+        return 0;
+      }
+      const { written } = new TextEncoder().encodeInto(event.code ?? "", bytesAt(code, codeCapacity));
+      const fields = view();
+      fields.setInt32(result, event.type, true);
+      fields.setInt32(result + 4, written, true);
+      fields.setInt32(result + 8, event.button ?? 0, true);
+      fields.setFloat32(result + 12, event.x ?? 0, true);
+      fields.setFloat32(result + 16, event.y ?? 0, true);
+      fields.setFloat32(result + 20, event.deltaX ?? 0, true);
+      fields.setFloat32(result + 24, event.deltaY ?? 0, true);
+      return 1;
+    },
     isWindowVisible: () => document.hidden ? 0 : 1,
   };
 }
@@ -227,6 +308,8 @@ function createGpu(canvas) {
   const pipelines = createTable();
   const commandPools = createTable();
   const timelines = createTable();
+  const textures = createTable();
+  const samplers = createTable();
   let device;
   let context;
   let heaps;
@@ -234,9 +317,24 @@ function createGpu(canvas) {
   let bindGroupLayout;
   let pipelineLayout;
   let bindGroup;
+  let emptyTexture;
+  let emptySampler;
 
-  const waitForGpu = async () => {
-    await device?.queue.onSubmittedWorkDone();
+  const getBindGroup = () => {
+    if (!bindGroup) {
+      const entries = [
+        { binding: 0, resource: { buffer: heaps } },
+        { binding: 1, resource: { buffer: heaps, size: argumentsBindingSize } },
+      ];
+      for (let id = 1; id <= textureCount; id++) {
+        entries.push({ binding: entries.length, resource: (textures.get(id) ?? emptyTexture).createView() });
+      }
+      for (let id = 1; id <= samplerCount; id++) {
+        entries.push({ binding: entries.length, resource: samplers.get(id) ?? emptySampler });
+      }
+      bindGroup = device.createBindGroup({ layout: bindGroupLayout, entries });
+    }
+    return bindGroup;
   };
 
   const functions = {
@@ -245,8 +343,8 @@ function createGpu(canvas) {
       if (!adapter) {
         return 0;
       }
-      const { maxBufferSize, maxStorageBufferBindingSize } = adapter.limits;
-      device = await adapter.requestDevice({ requiredLimits: { maxBufferSize, maxStorageBufferBindingSize } });
+      const { maxBufferSize, maxStorageBufferBindingSize, maxTextureDimension2D } = adapter.limits;
+      device = await adapter.requestDevice({ requiredLimits: { maxBufferSize, maxStorageBufferBindingSize, maxTextureDimension2D } });
       device.onuncapturederror = event => console.error(`WebGPU error: ${event.error.message}`);
       device.lost.then(lost => {
         if (lost.reason !== "destroyed") {
@@ -256,12 +354,19 @@ function createGpu(canvas) {
       context = canvas.getContext("webgpu");
       context.configure({ device, format: "bgra8unorm", viewFormats: ["bgra8unorm-srgb"], alphaMode: "opaque" });
       const visibility = GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT;
-      bindGroupLayout = device.createBindGroupLayout({
-        entries: [
-          { binding: 0, visibility, buffer: { type: "read-only-storage" } },
-          { binding: 1, visibility, buffer: { type: "read-only-storage", hasDynamicOffset: true } },
-        ],
-      });
+      const entries = [
+        { binding: 0, visibility, buffer: { type: "read-only-storage" } },
+        { binding: 1, visibility, buffer: { type: "read-only-storage", hasDynamicOffset: true } },
+      ];
+      for (let id = 1; id <= textureCount; id++) {
+        entries.push({ binding: entries.length, visibility: GPUShaderStage.FRAGMENT, texture: {} });
+      }
+      for (let id = 1; id <= samplerCount; id++) {
+        entries.push({ binding: entries.length, visibility: GPUShaderStage.FRAGMENT, sampler: {} });
+      }
+      bindGroupLayout = device.createBindGroupLayout({ entries });
+      emptyTexture = device.createTexture({ size: [1, 1], format: "rgba8unorm", usage: GPUTextureUsage.TEXTURE_BINDING });
+      emptySampler = device.createSampler();
       pipelineLayout = device.createPipelineLayout({ bindGroupLayouts: [bindGroupLayout] });
       return 1;
     },
@@ -269,7 +374,9 @@ function createGpu(canvas) {
       device?.destroy();
       device = undefined;
     },
-    waitForGpu,
+    async waitForGpu() {
+      await device?.queue.onSubmittedWorkDone();
+    },
     waitForFrame() {
       return new Promise(resolve => {
         const finish = isFrame => {
@@ -296,17 +403,33 @@ function createGpu(canvas) {
         device.queue.submit([encoder.finish()]);
       }
       heapsSize = size >>> 0;
-      bindGroup = device.createBindGroup({
-        layout: bindGroupLayout,
-        entries: [
-          { binding: 0, resource: { buffer: heaps } },
-          { binding: 1, resource: { buffer: heaps, size: argumentsBindingSize } },
-        ],
-      });
+      bindGroup = undefined;
       return 1;
     },
     writeHeaps(address, bytes, length) {
       device.queue.writeBuffer(heaps, address >>> 0, memory.buffer, bytes, length);
+    },
+    createTexture(width, height, format) {
+      if (Math.max(width, height) > device.limits.maxTextureDimension2D) {
+        return 0;
+      }
+      const usage = GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST;
+      bindGroup = undefined;
+      return textures.add(device.createTexture({ size: [width, height], format: textureFormats[format], usage }));
+    },
+    destroyTexture(texture) {
+      textures.get(texture).destroy();
+      textures.remove(texture);
+      bindGroup = undefined;
+    },
+    createSampler(filter, wrap) {
+      const options = { magFilter: filters[filter], minFilter: filters[filter], addressModeU: wraps[wrap], addressModeV: wraps[wrap] };
+      bindGroup = undefined;
+      return samplers.add(device.createSampler(options));
+    },
+    destroySampler(sampler) {
+      samplers.remove(sampler);
+      bindGroup = undefined;
     },
     async createRenderPipeline(shader, shaderLength, vertex, vertexLength, fragment, fragmentLength) {
       const module = device.createShaderModule({ code: textAt(shader, shaderLength) });
@@ -322,11 +445,24 @@ function createGpu(canvas) {
         return 0;
       }
     },
-    destroyRenderPipeline: pipelines.remove,
+    destroyRenderPipeline: pipeline => pipelines.remove(pipeline),
     createCommands: () => commandPools.add({}),
-    destroyCommands: commandPools.remove,
+    destroyCommands: commands => commandPools.remove(commands),
     beginCommands(commands) {
       commandPools.get(commands).encoder = device.createCommandEncoder();
+    },
+    copyToTexture(commands, address, textureId) {
+      const { encoder } = commandPools.get(commands);
+      const texture = textures.get(textureId);
+      const { width, height } = texture;
+      const rowSize = width * 4;
+      const isCopiedWhole = rowSize % copyRowAlignment === 0;
+      const rowCount = isCopiedWhole ? height : 1;
+      const bytesPerRow = isCopiedWhole ? rowSize : undefined;
+      for (let y = 0; y < height; y += rowCount) {
+        const offset = (address >>> 0) + y * rowSize;
+        encoder.copyBufferToTexture({ buffer: heaps, offset, bytesPerRow }, { texture, origin: [0, y] }, [width, rowCount]);
+      }
     },
     beginRenderPass(commands, r, g, b, a) {
       const pool = commandPools.get(commands);
@@ -346,7 +482,7 @@ function createGpu(canvas) {
     },
     draw(commands, address, vertexCount, instanceCount) {
       const { pass } = commandPools.get(commands);
-      pass.setBindGroup(0, bindGroup, [address >>> 0]);
+      pass.setBindGroup(0, getBindGroup(), [address >>> 0]);
       pass.draw(vertexCount, instanceCount);
     },
     endRenderPass(commands) {
@@ -360,7 +496,7 @@ function createGpu(canvas) {
       }, () => {});
     },
     createTimeline: () => timelines.add({ completedValue: 0n }),
-    destroyTimeline: timelines.remove,
+    destroyTimeline: timeline => timelines.remove(timeline),
     getCompletedValue: timeline => timelines.get(timeline).completedValue,
   };
   for (const name of ["initializeGpu", "waitForGpu", "waitForFrame", "createRenderPipeline"]) {

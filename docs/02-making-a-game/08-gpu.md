@@ -326,7 +326,9 @@ The graphics API is chosen when the game is built, not while it runs. `GpuApi` i
 
 - **`Metal`** is the default for macOS. Building for another platform with it is an error. It needs macOS 27 or newer and a Metal 4 GPU (Apple silicon).
 - **`Vulkan`** is the default for Windows and Linux. It needs Vulkan 1.3, and Vulkan's loader, which comes with the GPU's driver. On Linux, it draws and computes without a window, and writes [pictures of the frames](01-game.md#pictures-of-the-frames).
-- **`WebGpu`** is the default for a browser (`-p:ZeroTarget=wasm`), and only there. It has heaps, viewports and draws, but no textures, depth, blending, indexed draws or compute yet. A shader's arguments have to start at a multiple of 256 bytes.
+- **`WebGpu`** is the default for a browser (`-p:ZeroTarget=wasm`), and only there. A shader's arguments have to start at a multiple of 256 bytes.
+  - It has no render textures, mipmaps, depth, blending, indexed draws or compute yet.
+  - There can be 16 textures and 4 samplers at once. A shader can only `Sample` and `SampleLevel` a `Texture2D<float4>.Handle`.
 - **`None`** is a game without a GPU, for tests, CI and AI tools. It's never the default. Everything works and is checked as with a GPU, but nothing is drawn or computed. `ReadPixels` gives zeros, and a window stays empty.
 
 The default is for the platform that a game is built for: the computer that builds it, or another one named with `ZeroTarget` or `RuntimeIdentifier`, such as `-p:ZeroTarget=linux-x64`.

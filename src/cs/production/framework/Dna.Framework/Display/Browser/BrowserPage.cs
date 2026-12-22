@@ -37,6 +37,7 @@ internal static partial class BrowserPage
         foreach (var entry in Display.Windows)
         {
             Update(ref entry.Value);
+            BrowserInput.PumpEvents();
         }
     }
 
