@@ -35,7 +35,7 @@ public static partial class Display
 
         if (!TargetPlatform.IsMacOS && !TargetPlatform.IsWindows)
         {
-            return new Error(ErrorCode.NotSupported, "DNA can't open windows on Linux yet."u8);
+            return CreateNoWindowsError();
         }
 
         Windows = ObjectPool.Create<WindowState>(Memory.Allocator, MaximumWindowCount);
@@ -120,7 +120,13 @@ public static partial class Display
             return Win32.CreateWindow(options);
         }
 
-        return TargetPlatform.IsMacOS ? AppKit.CreateWindow(options) : new Error(ErrorCode.NotSupported, "DNA can't open windows on Linux yet."u8);
+        return TargetPlatform.IsMacOS ? AppKit.CreateWindow(options) : CreateNoWindowsError();
+    }
+
+    private static Error CreateNoWindowsError()
+    {
+        var message = TargetPlatform.IsBrowser ? "DNA can't open windows in a browser yet."u8 : "DNA can't open windows on Linux yet."u8;
+        return new Error(ErrorCode.NotSupported, message);
     }
 
     private static void DestroyWindow(Id<WindowState> id)

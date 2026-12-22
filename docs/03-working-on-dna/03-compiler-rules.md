@@ -100,13 +100,13 @@ The fix for `DnaReadability0003` names the variable after its type, so you may w
 
 ## Platform rules
 
-These check all of DNA's C#, except generated code. A file whose name ends with a platform, such as `Terminal.Windows.cs`, holds code for that platform, as [CODE-7](02-handbook.md#code) says. `.Unix.cs` is for Linux and macOS.
+These check all of DNA's C#, except generated code. A file whose name ends with a platform, such as `Terminal.Windows.cs`, holds code for that platform, as [CODE-7](02-handbook.md#code) says. `.Unix.cs` is for Linux, macOS and a browser.
 
 | Rule | What it finds |
 | --- | --- |
 | `DnaPlatform0001` | A method, property or constructor in a platform's file that isn't marked `[SupportedOSPlatform]` for that platform |
 
-Mark the member, or a type around it, with its platform. A `.Unix.cs` file needs both, or only the one that a member is for:
+Mark the member, or a type around it, with its platform. In a `.Unix.cs` file, mark it with each one that it's for:
 
 ```csharp
 [SupportedOSPlatform("linux")]

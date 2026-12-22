@@ -39,6 +39,10 @@ public partial struct CpuMemoryInfo : IStringFormattable
         {
             GetOnLinux();
         }
+        else if (TargetPlatform.IsBrowser)
+        {
+            GetInBrowser();
+        }
     }
 
     public static CpuMemoryInfo Current { get; } = new(in CpuInfo.Current);

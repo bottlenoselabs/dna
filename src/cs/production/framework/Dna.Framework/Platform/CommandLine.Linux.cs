@@ -21,14 +21,6 @@ internal static partial class CommandLine
             return -1;
         }
 
-        var programEnd = destination[..length].IndexOf((byte)0);
-        if (programEnd < 0)
-        {
-            return 0;
-        }
-
-        var argumentsLength = length - programEnd - 1;
-        destination.Slice(programEnd + 1, argumentsLength).CopyTo(destination);
-        return argumentsLength;
+        return RemoveProgramName(destination, length);
     }
 }

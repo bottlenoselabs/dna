@@ -68,6 +68,8 @@ How people and AI tools work on DNA.
 
 - **DESIGN-21. Games use only entities, and parallelism is DNA's job.** A game's code is components, singletons and [systems](../02-making-a-game/12-entities.md#systems), and DNA runs its parallel systems on all of the CPU's cores. A game doesn't start threads or schedule work itself.
 
+- **DESIGN-22. A browser is for prototypes.** A full game is a native executable, because a browser gives a game one thread and less of the GPU. Plugins, such as the in-game editor, are only on desktops: Windows, macOS and Linux.
+
 ## API
 
 - **API-1. Modules are static.** A part of DNA that a game has once, such as `Memory` or `Input`, is a static class in the folder with its name. It has `Initialize`, which returns a `Result`, and `Shutdown`. `Modules.Initialize` starts the ones every game needs, in order.
@@ -194,7 +196,7 @@ How people and AI tools work on DNA.
 
 - **TEST-8. Test on the computer itself.**
   - Run tests and games on your own computer and in CI, never in Docker or an emulator: they're too slow for fast iterations (DESIGN-17).
-  - So we don't test Zero C# targets that a Mac builds only in Docker, such as `wasm`.
+  - Zero C# builds `wasm` in Docker on a Mac, which is the one exception. What it builds still runs outside Docker.
   - A hot computer slows itself down, which is thermal throttling. So give a time with how warm the computer was: on a Mac, `notifyutil -g com.apple.system.thermalpressurelevel` gives its thermal level.
 
 - **TEST-9. On a computer without a fan, time a game from rest.** A game that uses every core warms a laptop without a fan, such as a MacBook Air, in about two minutes, and it's slowed from then on. Let the computer rest before a run, and compare runs made in turns.

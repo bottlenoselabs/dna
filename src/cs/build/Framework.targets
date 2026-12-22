@@ -42,7 +42,8 @@
 
   <PropertyGroup Condition=" '$(GpuApi)' == '' ">
     <GpuApi Condition=" $(_DnaBuiltFor.StartsWith('osx')) ">Metal</GpuApi>
-    <GpuApi Condition=" !$(_DnaBuiltFor.StartsWith('osx')) ">Vulkan</GpuApi>
+    <GpuApi Condition=" '$(_DnaBuiltFor)' == 'wasm' ">None</GpuApi>
+    <GpuApi Condition=" '$(GpuApi)' == '' ">Vulkan</GpuApi>
   </PropertyGroup>
 
   <PropertyGroup>
@@ -53,7 +54,8 @@
 
   <Target Name="_CheckGpuApi" BeforeTargets="CoreCompile">
     <Error Condition=" '$(GpuApi)' != 'Metal' AND '$(GpuApi)' != 'None' AND '$(GpuApi)' != 'Vulkan' " Text="GpuApi is '$(GpuApi)', but it can only be Metal, None or Vulkan" />
-    <Error Condition=" '$(GpuApi)' == 'Metal' AND !$(_DnaBuiltFor.StartsWith('osx')) " Text="GpuApi is Metal, which is only on macOS, but the game is built for '$(_DnaBuiltFor)': use Vulkan or None" />
+    <Error Condition=" '$(GpuApi)' == 'Metal' AND !$(_DnaBuiltFor.StartsWith('osx')) AND '$(_DnaBuiltFor)' != 'wasm' " Text="GpuApi is Metal, which is only on macOS, but the game is built for '$(_DnaBuiltFor)': use Vulkan or None" />
+    <Error Condition=" '$(GpuApi)' != 'None' AND '$(_DnaBuiltFor)' == 'wasm' " Text="GpuApi is '$(GpuApi)', but in a browser it can only be None" />
   </Target>
 
   <Import Project="$(MSBuildThisFileDirectory)Assetyard/Assetyard.targets" />

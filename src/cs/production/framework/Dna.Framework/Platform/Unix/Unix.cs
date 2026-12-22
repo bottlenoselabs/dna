@@ -25,7 +25,7 @@ internal static partial class Unix
         {
             unsafe
             {
-                return Open(pathBytes, ReadOnlyFlag);
+                return TargetPlatform.IsBrowser ? OpenToReadInBrowser(pathBytes) : Open(pathBytes, ReadOnlyFlag);
             }
         }
     }

@@ -171,7 +171,7 @@ public sealed unsafe class PluginTests
         var targets = System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "ZeroCSharp.targets"));
 
         Assert.True(Plugin.AreCompiledIntoGame);
-        Assert.Contains($"--feature {Plugin.AreCompiledIntoGameSwitch}=false", targets, StringComparison.Ordinal);
+        Assert.Contains($"_DnaZeroFeature Include=\"{Plugin.AreCompiledIntoGameSwitch}=false\"", targets, StringComparison.Ordinal);
     }
 
     private static void UseTheMemoryOnThisThread()

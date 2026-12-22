@@ -27,10 +27,11 @@ public sealed class PlatformFileAnalyzer : DiagnosticAnalyzer
 
     private static readonly ImmutableArray<(string Suffix, string Name, ImmutableArray<string> Platforms)> PlatformFiles =
     [
+        (".Browser.cs", "a browser", ["browser"]),
         (".Linux.cs", "Linux", ["linux"]),
         (".MacOS.cs", "macOS", ["macos"]),
         (".Windows.cs", "Windows", ["windows"]),
-        (".Unix.cs", "Linux and macOS", ["linux", "macos"])
+        (".Unix.cs", "Linux, macOS and a browser", ["linux", "macos", "browser"])
     ];
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Descriptor];
