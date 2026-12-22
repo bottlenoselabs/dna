@@ -7,8 +7,14 @@ internal static class Hud
 {
     private const int FontPixelsPerScreen = 720;
     private const int StormStep = 10;
+    private const float HealthMargin = 16;
+    private const float HealthLabelGap = 8;
 
+    private static readonly Vector2 HealthBarSize = new(160, 12);
     private static readonly Vector4 VersionColor = new(0x9A / 255f, 0xA1 / 255f, 0xAC / 255f, 1);
+    private static readonly Vector4 HealthLabelColor = new(1, 1, 1, 1);
+    private static readonly Vector4 HealthColor = new(0.9f, 0.25f, 0.25f, 1);
+    private static readonly Vector4 LostHealthColor = new(0.35f, 0.08f, 0.1f, 1);
 
     public static GpuViewport Show(
         Plugin editor,
@@ -32,7 +38,36 @@ internal static class Hud
             world,
             player);
         Collision.ShowEditorWindow(editor, world);
+        ShowHealth(player.Get<Character>(), gameArea, scale);
         return gameArea;
+    }
+
+    private static void ShowHealth(
+        in Character character,
+        in GpuViewport gameArea,
+        int scale)
+    {
+        var areaBottomLeft = (gameArea.Position + new Vector2(0, gameArea.Size.Y)) / scale;
+        var bar = new UiRectangle
+        {
+            Position = areaBottomLeft + new Vector2(HealthMargin, -HealthMargin - HealthBarSize.Y),
+            Size = HealthBarSize
+        };
+        var health = Math.Clamp(character.Health, 0, character.FullHealth);
+        var healthShare = character.FullHealth > 0 ? (float)health / character.FullHealth : 0;
+        var healthLeft = new UiRectangle
+        {
+            Position = bar.Position,
+            Size = new Vector2(HealthBarSize.X * healthShare, HealthBarSize.Y)
+        };
+        var label = "Health"u8;
+        var labelHeight = Ui.MeasureText(label).Y;
+        Ui.AddText(
+            bar.Position - new Vector2(0, labelHeight + HealthLabelGap),
+            label,
+            HealthLabelColor);
+        Ui.AddRectangle(bar, LostHealthColor);
+        Ui.AddRectangle(healthLeft, HealthColor);
     }
 
     private static void ShowArena(
