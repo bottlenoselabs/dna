@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Examples.Orbits;
 
-internal struct Pictures
+internal struct Images
 {
     public const int DiscCount = 6;
 
@@ -24,7 +24,7 @@ internal struct Pictures
 
     public GpuTexture Glow { get; private set; }
 
-    public static Pictures Create()
+    public static Images Create()
     {
         var pixels = GpuDevice.CreateHeap(HeapSize).Value;
         var discs = ArrayFixed.Create<GpuTexture>(Memory.Allocator, DiscCount);
@@ -35,7 +35,7 @@ internal struct Pictures
         }
 
         WriteGlow(pixels.GetSpan<uint>(GlowOffset, GlowSize * GlowSize));
-        return new Pictures
+        return new Images
         {
             _pixels = pixels,
             _discs = discs,

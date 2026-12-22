@@ -17,42 +17,42 @@ internal static class EffectFunctions
 
     public static void CreateFlash(
         World world,
-        GpuTexture picture,
+        GpuTexture image,
         Entity gunArm)
     {
         var transform = Transform.Create(new Vector2(GunMiddleToFlash, 0)) with { Depth = 1 };
-        _ = Create(world, picture, transform, FlashFramesPerSecond).Add<ChildOf>(gunArm);
+        _ = Create(world, image, transform, FlashFramesPerSecond).Add<ChildOf>(gunArm);
     }
 
     public static void CreateSpark(
         World world,
-        GpuTexture picture,
+        GpuTexture image,
         Vector2 position)
     {
         var transform = Transform.Create(position) with { Depth = Depths.Sparks };
-        _ = Create(world, picture, transform, SparkFramesPerSecond);
+        _ = Create(world, image, transform, SparkFramesPerSecond);
     }
 
     public static void CreateSparkOnCharacter(
         World world,
-        GpuTexture picture,
+        GpuTexture image,
         Vector2 position,
         Entity character)
     {
         _ = Matrix3x2.Invert(character.Get<Transform>().Matrix, out var worldToCharacter);
         var transform = Transform.Create(Vector2.Transform(position, worldToCharacter)) with { Depth = Depths.Sparks };
-        _ = Create(world, picture, transform, SparkFramesPerSecond).Add<ChildOf>(character);
+        _ = Create(world, image, transform, SparkFramesPerSecond).Add<ChildOf>(character);
     }
 
     public static void EmitChips(
         World world,
-        GpuTexture picture,
+        GpuTexture image,
         Vector2 position,
         Vector2 direction)
     {
         var burst = new ParticleBurst
         {
-            Sprite = Sprite.Create(picture),
+            Sprite = Sprite.Create(image),
             Count = ChipCount,
             Depth = Depths.Chips,
             Position = position,
@@ -70,13 +70,13 @@ internal static class EffectFunctions
 
     public static void EmitSmoke(
         World world,
-        GpuTexture picture,
+        GpuTexture image,
         Vector2 position,
         Vector2 direction)
     {
         var burst = new ParticleBurst
         {
-            Sprite = Sprite.Create(picture, Vector2.Zero, new Vector2(CellSize)),
+            Sprite = Sprite.Create(image, Vector2.Zero, new Vector2(CellSize)),
             FrameCount = FrameCount,
             Count = SmokePuffCount,
             Depth = Depths.Smoke,
@@ -94,11 +94,11 @@ internal static class EffectFunctions
 
     private static Entity Create(
         World world,
-        GpuTexture picture,
+        GpuTexture image,
         in Transform transform,
         float framesPerSecond)
     {
-        var firstFrame = Sprite.Create(picture, Vector2.Zero, new Vector2(CellSize));
+        var firstFrame = Sprite.Create(image, Vector2.Zero, new Vector2(CellSize));
         var kind = default(EntityKind)
             .With<Transform>()
             .With<WorldTransform>()

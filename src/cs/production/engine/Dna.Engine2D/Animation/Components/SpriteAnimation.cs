@@ -28,7 +28,7 @@ public struct SpriteAnimation
         var right = firstFrame.SourceMinimum.X + (frameWidth * frameCount);
         if (frameCount <= 0 || framesPerSecond <= 0 || right > 1 + (frameWidth * SmallestShareOfAFrame))
         {
-            Checks.Fail("A SpriteAnimation needs a frame or more, all of them in its picture, and more than zero of them a second."u8);
+            Checks.Fail("A SpriteAnimation needs a frame or more, all of them in its image, and more than zero of them a second."u8);
             return default;
         }
 

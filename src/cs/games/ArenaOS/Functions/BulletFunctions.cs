@@ -19,7 +19,7 @@ internal static class BulletFunctions
 
     public static void Create(
         World world,
-        GpuTexture picture,
+        GpuTexture image,
         Vector2 position,
         Vector2 direction,
         float unitsPerSecond,
@@ -39,7 +39,7 @@ internal static class BulletFunctions
         var velocity = new Velocity { UnitsPerSecond = direction * unitsPerSecond };
         _ = world.CreateEntity()
             .Set(transform)
-            .Set(Sprite.Create(picture))
+            .Set(Sprite.Create(image))
             .Set(new Glow { Strength = GlowStrength })
             .Set(velocity)
             .Set(bullet)

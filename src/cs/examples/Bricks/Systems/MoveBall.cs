@@ -12,20 +12,20 @@ internal readonly struct MoveBall : ISystem
     private readonly EntityQuery _bricks;
     private readonly Entity _bat;
     private readonly Entity _ball;
-    private readonly GpuTexture _trailPicture;
-    private readonly GpuTexture _flashPicture;
+    private readonly GpuTexture _trailImage;
+    private readonly GpuTexture _flashImage;
 
     public MoveBall(
         World world,
         Entity bat,
         Entity ball,
-        in Pictures pictures)
+        in Images images)
     {
         _bricks = BrickFunctions.Query(world);
         _bat = bat;
         _ball = ball;
-        _trailPicture = pictures.Get(Picture.Trail);
-        _flashPicture = pictures.Get(Picture.Flash);
+        _trailImage = images.Get(Image.Trail);
+        _flashImage = images.Get(Image.Flash);
     }
 
     public void Run(World world)
@@ -46,7 +46,7 @@ internal readonly struct MoveBall : ISystem
         }
 
         var position = matrix.Translation;
-        EffectFunctions.CreateTrail(world, _trailPicture, position);
+        EffectFunctions.CreateTrail(world, _trailImage, position);
         var displacement = ball.UnitsPerSecond * world.Get<StepTime>().Seconds;
         var inside = Room.Inside;
 
@@ -91,7 +91,7 @@ internal readonly struct MoveBall : ISystem
                 var brickPosition = transforms[row].Matrix.Translation;
                 if (ballBox.Overlaps(Aabb.Create(brickPosition, BrickHalfSize)))
                 {
-                    EffectFunctions.CreateFlash(world, _flashPicture, brickPosition);
+                    EffectFunctions.CreateFlash(world, _flashImage, brickPosition);
                     table.GetEntities()[row].Destroy();
                     return true;
                 }

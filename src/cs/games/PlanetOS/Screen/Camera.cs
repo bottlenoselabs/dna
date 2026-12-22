@@ -27,7 +27,7 @@ internal struct Camera
 
     private readonly Quaternion Rotation => Quaternion.CreateFromAxisAngle(Vector3.UnitX, _tilt) * Quaternion.CreateFromAxisAngle(Vector3.UnitY, _turn);
 
-    public void Handle(in InputEvent inputEvent, float pictureHeight)
+    public void Handle(in InputEvent inputEvent, float imageHeight)
     {
         switch (inputEvent.Type)
         {
@@ -38,7 +38,7 @@ internal struct Camera
                 _isDragging = false;
                 break;
             case InputEventType.MouseMove when _isDragging:
-                Turn(inputEvent.MouseMovement, pictureHeight);
+                Turn(inputEvent.MouseMovement, imageHeight);
                 break;
             case InputEventType.MouseWheel:
                 Zoom(inputEvent.MouseWheel.Y);
@@ -46,21 +46,21 @@ internal struct Camera
         }
     }
 
-    public readonly Matrix4x4 GetWorldToScreen(Vector2 pictureSize)
+    public readonly Matrix4x4 GetWorldToScreen(Vector2 imageSize)
     {
         var worldToCamera = Matrix4x4.CreateFromQuaternion(Rotation) * Matrix4x4.CreateTranslation(0, 0, -_distance);
-        var cameraToScreen = Matrix4x4.CreatePerspectiveFieldOfView(FieldOfView, pictureSize.X / pictureSize.Y, NearDistance, FarDistance);
+        var cameraToScreen = Matrix4x4.CreatePerspectiveFieldOfView(FieldOfView, imageSize.X / imageSize.Y, NearDistance, FarDistance);
         var nearIsOne = Matrix4x4.Identity;
         nearIsOne.M33 = -1;
         nearIsOne.M43 = 1;
         return worldToCamera * cameraToScreen * nearIsOne;
     }
 
-    private void Turn(Vector2 movement, float pictureHeight)
+    private void Turn(Vector2 movement, float imageHeight)
     {
         var distanceToSurface = _distance - 1;
         var visibleHeight = 2 * distanceToSurface * Maths.Tan(FieldOfView / 2);
-        var radiansPerPixel = visibleHeight / pictureHeight;
+        var radiansPerPixel = visibleHeight / imageHeight;
         _turn = MathF.IEEERemainder(_turn + (movement.X * radiansPerPixel), MathF.Tau);
         _tilt = Math.Clamp(_tilt + (movement.Y * radiansPerPixel), -MathF.PI / 2, MathF.PI / 2);
     }

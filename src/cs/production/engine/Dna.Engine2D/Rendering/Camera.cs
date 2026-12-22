@@ -38,16 +38,16 @@ public struct Camera
             1);
     }
 
-    public readonly Vector2 GetWorldPosition(Vector2 positionInPicture, Vector2 pictureSize)
+    public readonly Vector2 GetWorldPosition(Vector2 positionInImage, Vector2 imageSize)
     {
-        if (pictureSize.X <= 0 || pictureSize.Y <= 0)
+        if (imageSize.X <= 0 || imageSize.Y <= 0)
         {
-            Checks.Fail("A Camera needs a picture's size above zero to find where one of its pixels is in the world."u8);
+            Checks.Fail("A Camera needs an image's size above zero to find where one of its pixels is in the world."u8);
             return Position;
         }
 
         const float middle = 0.5f;
-        var fractionFromTopLeft = positionInPicture / pictureSize;
+        var fractionFromTopLeft = positionInImage / imageSize;
         var fractionFromMiddle = new Vector2(fractionFromTopLeft.X - middle, middle - fractionFromTopLeft.Y);
         return Position + (fractionFromMiddle * Size);
     }

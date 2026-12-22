@@ -14,7 +14,7 @@ public sealed class DepthTests : IDisposable
     private const long ArgumentsSize = 256;
     private const long VerticesOffset = 1024;
     private const long IndicesOffset = 2048;
-    private const long PictureOffset = 3072;
+    private const long ImageOffset = 3072;
     private const float Far = 0.25f;
     private const float Near = 0.75f;
     private const uint Red = 0xFF0000FF;
@@ -158,8 +158,8 @@ public sealed class DepthTests : IDisposable
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
         var trianglePipeline = CreatePipeline(GpuCompare.Greater, isDepthWritten: true);
-        var picturePipeline = CreateDepthPicturePipeline();
-        _heap.Get<DepthPicture>(PictureOffset) = new DepthPicture { Depth = _depth.GpuId };
+        var imagePipeline = CreateDepthImagePipeline();
+        _heap.Get<DepthImage>(ImageOffset) = new DepthImage { Depth = _depth.GpuId };
 
         var commands = _commandPool.Begin();
         var renderPass = new GpuRenderPass
@@ -174,8 +174,8 @@ public sealed class DepthTests : IDisposable
         DrawTriangle(commands, RedColor, Near);
         commands.EndRenderPass();
         BeginRenderPass(commands, default, 0);
-        commands.BindPipeline(picturePipeline);
-        commands.Draw(_heap.GpuAddressAt(PictureOffset), 3);
+        commands.BindPipeline(imagePipeline);
+        commands.Draw(_heap.GpuAddressAt(ImageOffset), 3);
         commands.EndRenderPass();
 
         var expectedRed = (int)MathF.Round(Near * 255);
@@ -302,9 +302,9 @@ public sealed class DepthTests : IDisposable
         return created.Value;
     }
 
-    private static GpuRenderPipeline CreateDepthPicturePipeline()
+    private static GpuRenderPipeline CreateDepthImagePipeline()
     {
-        var shader = Shaders.DepthPicture;
+        var shader = Shaders.DepthImage;
         var pipelineOptions = new GpuRenderPipelineOptions
         {
             Shader = shader,

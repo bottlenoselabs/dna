@@ -18,9 +18,9 @@ public readonly ref struct GameAutomationOptions
 
     public ReadOnlySpan<byte> ReplayInput { get; init; }
 
-    public ReadOnlySpan<byte> PictureFolder { get; init; }
+    public ReadOnlySpan<byte> ImageFolder { get; init; }
 
-    public long PictureInterval { get; init; }
+    public long ImageInterval { get; init; }
 
     public bool AreBudgetsHard { get; init; }
 }

@@ -188,12 +188,12 @@ public struct GlowRenderer
 
         var arguments = new GlowArguments
         {
-            Picture = _worldTarget.GpuId,
-            BlurredPicture = _blurred.GpuId,
+            Image = _worldTarget.GpuId,
+            BlurredImage = _blurred.GpuId,
             Sampler = _sampler.GpuId,
             Strength = _isAnythingGlowing ? MaximumStrength : 0
         };
-        DrawPicture(
+        DrawImage(
             commands,
             _addPipeline,
             3,
@@ -251,12 +251,12 @@ public struct GlowRenderer
     {
         var arguments = new GlowArguments
         {
-            Picture = source.GpuId,
+            Image = source.GpuId,
             Sampler = _sampler.GpuId,
             Step = step
         };
         commands.BeginRenderPass(new GpuRenderPass { ColorTarget = target });
-        DrawPicture(
+        DrawImage(
             commands,
             pipeline,
             draw,
@@ -264,7 +264,7 @@ public struct GlowRenderer
         commands.EndRenderPass();
     }
 
-    private readonly void DrawPicture(
+    private readonly void DrawImage(
         GpuCommands commands,
         GpuRenderPipeline pipeline,
         int draw,

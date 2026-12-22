@@ -12,5 +12,5 @@ internal struct Shadow
     public ulong ShadowMap;
     public ulong Comparison;
     public float ReceiverDepth;
-    public float PictureSize;
+    public float ImageSize;
 }

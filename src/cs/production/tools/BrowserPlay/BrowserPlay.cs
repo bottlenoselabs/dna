@@ -18,13 +18,13 @@ const string HoldOption = "--hold";
 
 if (args.Length < 3)
 {
-    Console.Error.WriteLine("Usage: dotnet BrowserPlay.cs <Chrome's executable> <published game's folder> <picture.png> [--hold <key, such as ArrowRight>] [Chrome's options]");
+    Console.Error.WriteLine("Usage: dotnet BrowserPlay.cs <Chrome's executable> <published game's folder> <image.png> [--hold <key, such as ArrowRight>] [Chrome's options]");
     return 1;
 }
 
 var chromePath = args[0];
 var gameFolder = Path.GetFullPath(args[1]);
-var picturePath = Path.GetFullPath(args[2]);
+var imagePath = Path.GetFullPath(args[2]);
 var heldKey = args.Length > 4 && args[3] == HoldOption ? args[4] : null;
 var chromeOptions = args[(heldKey == null ? 3 : 5)..];
 var port = FindFreePort();
@@ -82,27 +82,27 @@ bool Play()
     Call("Page.navigate", new JsonObject { ["url"] = $"http://127.0.0.1:{port}/index.html" });
     Thread.Sleep(PlaySeconds * 1000);
 
-    var picture = TakePicture();
-    for (var second = PlaySeconds; second < MostSecondsUntilDrawn && CountColors(picture) < FewestColors; second++)
+    var image = TakeImage();
+    for (var second = PlaySeconds; second < MostSecondsUntilDrawn && CountColors(image) < FewestColors; second++)
     {
         Thread.Sleep(1000);
-        picture = TakePicture();
+        image = TakeImage();
     }
 
     if (heldKey != null)
     {
-        var pictureBefore = picture;
+        var imageBefore = image;
         SendKey("rawKeyDown", heldKey);
         Thread.Sleep(HoldMilliseconds);
         SendKey("keyUp", heldKey);
-        picture = TakePicture();
-        if (picture == pictureBefore)
+        image = TakeImage();
+        if (image == imageBefore)
         {
-            problems.Add($"Holding {heldKey} didn't change the picture.");
+            problems.Add($"Holding {heldKey} didn't change the image.");
         }
     }
 
-    File.WriteAllBytes(picturePath, Convert.FromBase64String(picture));
+    File.WriteAllBytes(imagePath, Convert.FromBase64String(image));
     var frameCount = (int)Evaluate("""
         new Promise(resolve => {
           let count = 0
@@ -111,9 +111,9 @@ bool Play()
           countFrame()
         })
         """);
-    var colorCount = CountColors(picture);
+    var colorCount = CountColors(image);
     var message = (string)Evaluate("document.getElementById('message')?.textContent ?? 'There is no game here.'")!;
-    Console.WriteLine($"The picture has {colorCount} colors, and the page has {frameCount} frames a second.");
+    Console.WriteLine($"The image has {colorCount} colors, and the page has {frameCount} frames a second.");
     if (message.Length != 0)
     {
         problems.Add($"The page says: {message}");
@@ -127,20 +127,20 @@ bool Play()
     return true;
 }
 
-int CountColors(string picture)
+int CountColors(string image)
 {
     return (int)Evaluate($$"""
         (async () => {
-          const response = await fetch("data:image/png;base64,{{picture}}")
-          const picture = await createImageBitmap(await response.blob())
-          const context = new OffscreenCanvas(picture.width, picture.height).getContext("2d")
-          context.drawImage(picture, 0, 0)
-          return new Set(new Uint32Array(context.getImageData(0, 0, picture.width, picture.height).data.buffer)).size
+          const response = await fetch("data:image/png;base64,{{image}}")
+          const image = await createImageBitmap(await response.blob())
+          const context = new OffscreenCanvas(image.width, image.height).getContext("2d")
+          context.drawImage(image, 0, 0)
+          return new Set(new Uint32Array(context.getImageData(0, 0, image.width, image.height).data.buffer)).size
         })()
         """);
 }
 
-string TakePicture()
+string TakeImage()
 {
     return (string)Call("Page.captureScreenshot", new JsonObject { ["format"] = "png" })["data"]!;
 }

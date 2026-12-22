@@ -21,11 +21,11 @@ internal static class SolarSystem
     private const int MoonsForEachSpeck = 10;
     private const float SpeckSize = 7;
 
-    public static void Create(World world, in Pictures pictures)
+    public static void Create(World world, in Images images)
     {
-        var sunSprite = Sprite.Create(pictures.GetDisc(0)) with { Size = new Vector2(SunSize) };
+        var sunSprite = Sprite.Create(images.GetDisc(0)) with { Size = new Vector2(SunSize) };
         var sun = world.CreateEntity().Set(Transform.Identity).Set(sunSprite);
-        var glowSprite = CreateGlow(pictures, SunGlowSize);
+        var glowSprite = CreateGlow(images, SunGlowSize);
         _ = world.CreateEntity().Set(Transform.Identity with { Depth = SunGlowDepth }).Set(glowSprite).Add<ChildOf>(sun);
 
         for (var i = 0; i < PlanetCount; i++)
@@ -38,15 +38,15 @@ internal static class SolarSystem
                 RadiansPerSecond = PlanetSpeed / radius
             };
             var size = 10 + (i % 4 * 2);
-            var sprite = Sprite.Create(pictures.GetDisc(1 + i)) with { Size = new Vector2(size) };
+            var sprite = Sprite.Create(images.GetDisc(1 + i)) with { Size = new Vector2(size) };
             var planet = world.CreateEntity().Set(Transform.Identity).Set(orbit).Set(sprite).Add<ChildOf>(sun);
-            CreateMoons(world, pictures, planet);
+            CreateMoons(world, images, planet);
         }
     }
 
     private static void CreateMoons(
         World world,
-        in Pictures pictures,
+        in Images images,
         Entity planet)
     {
         for (var i = 0; i < MoonsPerPlanet; i++)
@@ -61,14 +61,14 @@ internal static class SolarSystem
             };
             var size = 2 + (i % 3);
             var isSpeck = i % MoonsForEachSpeck == 0;
-            var sprite = isSpeck ? CreateGlow(pictures, SpeckSize) : Sprite.Create(pictures.GetDisc(i)) with { Size = new Vector2(size) };
+            var sprite = isSpeck ? CreateGlow(images, SpeckSize) : Sprite.Create(images.GetDisc(i)) with { Size = new Vector2(size) };
             _ = world.CreateEntity().Set(Transform.Identity).Set(orbit).Set(sprite).Add<ChildOf>(planet);
         }
     }
 
-    private static Sprite CreateGlow(in Pictures pictures, float size)
+    private static Sprite CreateGlow(in Images images, float size)
     {
-        return Sprite.Create(pictures.Glow) with
+        return Sprite.Create(images.Glow) with
         {
             Size = new Vector2(size),
             Blend = GpuBlend.Alpha

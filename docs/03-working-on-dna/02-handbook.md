@@ -116,7 +116,7 @@ How people and AI tools work on DNA.
 
 - **CODE-8. Memory is DNA's.** Use DNA's [collections](../02-making-a-game/05-collections.md) and allocators. Static fields hold small things only, because Zero C# 0.25.0 miscompiles writes far into a type's static data.
 
-- **CODE-9. A game's layout.** A folder for each kind, in one namespace: `Components/`, with the structs they hold, `Systems/`, `Functions/` for static functions, and `Screen/` for what shows the game, such as its picture, camera and windows. Types don't carry the game's name: `Grazer`, not `PlanetOSGrazer`.
+- **CODE-9. A game's layout.** A folder for each kind, in one namespace: `Components/`, with the structs they hold, `Systems/`, `Functions/` for static functions, and `Screen/` for what shows the game, such as its image, camera and windows. Types don't carry the game's name: `Grazer`, not `PlanetOSGrazer`.
 
 - **CODE-10. Zero C#'s stand-ins match .NET.** What `build/ZeroCSharp` adds has .NET's names and shape. Whether something missing gets a stand-in is decided with the maintainer.
 
@@ -214,7 +214,7 @@ How people and AI tools work on DNA.
 - **WORK-3. Follow the [pull request template](../../.github/pull_request_template.md),** because `gh` skips it.
   - Tick only what you checked, and leave the last box for the person.
   - Say how you tested it, with what you saw.
-  - A change to the Ui or to what's drawn has pictures: the problem from `main`, and the solution from the branch, replaying the same recording. `gh pr create --attach` uploads them.
+  - A change to the Ui or to what's drawn has images: the problem from `main`, and the solution from the branch, replaying the same recording. `gh pr create --attach` uploads them.
   - Open questions go to the person, not in the description.
 
 - **WORK-4. Commits name only the person, with their noreply email, and are signed.** No AI attribution, such as `Co-Authored-By`. You're responsible for what you submit, as [How we use AI](01-how-we-use-ai.md) says.

@@ -203,7 +203,7 @@ public sealed class ShadowTests : IDisposable
             ShadowMap = _shadowMap.GpuId,
             Comparison = _comparison.GpuId,
             ReceiverDepth = ReceiverDepth,
-            PictureSize = Size
+            ImageSize = Size
         };
     }
 

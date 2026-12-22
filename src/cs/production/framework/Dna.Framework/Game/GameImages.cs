@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal struct GamePictures
+internal struct GameImages
 {
     private MemoryBlock _folder;
     private MemoryBlock _pixels;
@@ -24,20 +24,20 @@ internal struct GamePictures
         ReadOnlySpan<byte> folder,
         long interval,
         GpuTexture renderTarget,
-        out GamePictures pictures)
+        out GameImages images)
     {
-        pictures = default;
+        images = default;
         var format = renderTarget.Format;
         if (format is not (GpuFormat.Bgra8Srgb or GpuFormat.Rgba8Unorm or GpuFormat.Rgba8Srgb))
         {
-            return Error.Create(ErrorCode.NotSupported, "Pictures can only be written of 8-bit colors, and the game's pictures are {0}."u8, (int)format);
+            return Error.Create(ErrorCode.NotSupported, "Images can only be written of 8-bit colors, and the game's images are {0}."u8, (int)format);
         }
 
         var width = renderTarget.Width;
         var height = renderTarget.Height;
         if (width > Png.MaximumSide || height > Png.MaximumSide)
         {
-            return Error.Create(ErrorCode.OutOfRange, "Pictures can be at most {0} pixels on a side, and the game's are {1} by {2}."u8, Png.MaximumSide, width, height);
+            return Error.Create(ErrorCode.OutOfRange, "Images can be at most {0} pixels on a side, and the game's are {1} by {2}."u8, Png.MaximumSide, width, height);
         }
 
         var folderCreated = Files.CreateFolder(FileFolder.System, folder);
@@ -46,20 +46,20 @@ internal struct GamePictures
             return folderCreated.Error;
         }
 
-        pictures._folder = Memory.Allocator.Allocate(folder.Length);
-        pictures._pixels = Memory.Allocator.Allocate(width * height * GpuTexture.BytesPerPixel);
-        pictures._png = Memory.Allocator.Allocate((int)Png.GetLength(width, height));
-        if (pictures._folder.IsEmpty || pictures._pixels.IsEmpty || pictures._png.IsEmpty)
+        images._folder = Memory.Allocator.Allocate(folder.Length);
+        images._pixels = Memory.Allocator.Allocate(width * height * GpuTexture.BytesPerPixel);
+        images._png = Memory.Allocator.Allocate((int)Png.GetLength(width, height));
+        if (images._folder.IsEmpty || images._pixels.IsEmpty || images._png.IsEmpty)
         {
-            pictures.Destroy();
-            return new Error(ErrorCode.OutOfMemory, "There's no memory left for the game's pictures."u8);
+            images.Destroy();
+            return new Error(ErrorCode.OutOfMemory, "There's no memory left for the game's images."u8);
         }
 
-        folder.CopyTo(pictures._folder.Bytes);
-        pictures._interval = Math.Max(interval, 1);
-        pictures._width = width;
-        pictures._height = height;
-        pictures._isBgra = format == GpuFormat.Bgra8Srgb;
+        folder.CopyTo(images._folder.Bytes);
+        images._interval = Math.Max(interval, 1);
+        images._width = width;
+        images._height = height;
+        images._isBgra = format == GpuFormat.Bgra8Srgb;
         return Result.Success;
     }
 
@@ -80,7 +80,7 @@ internal struct GamePictures
         var pathLength = StringUtf8.Format(path, template, 2, folder, frame, default, default, out var isWhole);
         if (!isWhole || pathLength > Files.MaximumPathLength)
         {
-            return Error.Create(ErrorCode.OutOfRange, "The path of frame {0}'s picture is longer than {1} bytes."u8, frame, Files.MaximumPathLength);
+            return Error.Create(ErrorCode.OutOfRange, "The path of frame {0}'s image is longer than {1} bytes."u8, frame, Files.MaximumPathLength);
         }
 
         var created = Files.CreateWithoutLog(FileFolder.System, path[..pathLength]);

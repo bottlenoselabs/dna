@@ -49,7 +49,7 @@ public struct TileMap
 
         if (!options.TileSet.IsAlive)
         {
-            return new Error(ErrorCode.Destroyed, "A TileMap needs the picture of its tile set, and TileMapOptions.TileSet was destroyed, or never made."u8);
+            return new Error(ErrorCode.Destroyed, "A TileMap needs the image of its tile set, and TileMapOptions.TileSet was destroyed, or never made."u8);
         }
 
         var tileCount = (long)options.TileSetColumnCount * options.TileSetRowCount;

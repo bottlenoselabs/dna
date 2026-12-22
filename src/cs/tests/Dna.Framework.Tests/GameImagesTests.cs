@@ -6,11 +6,11 @@ using System.Text;
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(Checks))]
-public sealed class GamePicturesTests : IDisposable
+public sealed class GameImagesTests : IDisposable
 {
-    private readonly string _folder = Path.Combine(Path.GetTempPath(), "dna-pictures-" + Guid.NewGuid().ToString("N"));
+    private readonly string _folder = Path.Combine(Path.GetTempPath(), "dna-images-" + Guid.NewGuid().ToString("N"));
 
-    public GamePicturesTests()
+    public GameImagesTests()
     {
         Memory.Shutdown();
         LogMessages.Capture();
@@ -29,7 +29,7 @@ public sealed class GamePicturesTests : IDisposable
     }
 
     [Fact]
-    public void AGameWritesAPictureOfEveryNthFrame()
+    public void AGameWritesAnImageOfEveryNthFrame()
     {
         Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         TestGpu.SkipUnlessItDraws();
@@ -40,8 +40,8 @@ public sealed class GamePicturesTests : IDisposable
             Height = WindowlessGame.Height,
             Automation = new GameAutomationOptions
             {
-                PictureFolder = Encoding.UTF8.GetBytes(_folder),
-                PictureInterval = 2
+                ImageFolder = Encoding.UTF8.GetBytes(_folder),
+                ImageInterval = 2
             }
         };
 
@@ -53,7 +53,7 @@ public sealed class GamePicturesTests : IDisposable
     }
 
     [Fact]
-    public void APictureIsWhatTheFrameDrew()
+    public void AnImageIsWhatTheFrameDrew()
     {
         Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         TestGpu.SkipUnlessItDraws();
@@ -64,15 +64,15 @@ public sealed class GamePicturesTests : IDisposable
             Height = WindowlessGame.Height,
             Automation = new GameAutomationOptions
             {
-                PictureFolder = Encoding.UTF8.GetBytes(_folder + "/")
+                ImageFolder = Encoding.UTF8.GetBytes(_folder + "/")
             }
         };
 
         Assert.Equal(WindowlessGame.ExitCode, Game.Run<WindowlessGame>(gameOptions));
 
         Assert.Equal(WindowlessGame.FrameCount, Directory.GetFiles(_folder).Length);
-        var first = PngPicture.Read(System.IO.File.ReadAllBytes(Path.Combine(_folder, "000001.png")));
-        var last = PngPicture.Read(System.IO.File.ReadAllBytes(Path.Combine(_folder, "000005.png")));
+        var first = PngImage.Read(System.IO.File.ReadAllBytes(Path.Combine(_folder, "000001.png")));
+        var last = PngImage.Read(System.IO.File.ReadAllBytes(Path.Combine(_folder, "000005.png")));
         Assert.Equal(WindowlessGame.Width, last.Width);
         Assert.Equal(WindowlessGame.Height, last.Height);
         Assert.All(first.Pixels, static value => Assert.Equal(0, value));
@@ -80,9 +80,9 @@ public sealed class GamePicturesTests : IDisposable
     }
 
     [Fact]
-    public void AGameWithoutAGpuWritesNoPictures()
+    public void AGameWithoutAGpuWritesNoImages()
     {
-        Assert.SkipWhen(TestGpu.Draws, "Built with a GPU, so pictures are written.");
+        Assert.SkipWhen(TestGpu.Draws, "Built with a GPU, so images are written.");
         var gameOptions = new GameOptions
         {
             HasWindow = false,
@@ -90,7 +90,7 @@ public sealed class GamePicturesTests : IDisposable
             Height = WindowlessGame.Height,
             Automation = new GameAutomationOptions
             {
-                PictureFolder = Encoding.UTF8.GetBytes(_folder)
+                ImageFolder = Encoding.UTF8.GetBytes(_folder)
             }
         };
 
@@ -101,10 +101,10 @@ public sealed class GamePicturesTests : IDisposable
     }
 
     [Fact]
-    public void PicturesAreOnlyWrittenWithoutAWindowAndWithAGpu()
+    public void ImagesAreOnlyWrittenWithoutAWindowAndWithAGpu()
     {
-        Assert.False(GamePictures.IsPossible(true));
-        Assert.Equal(TestGpu.Draws, GamePictures.IsPossible(false));
+        Assert.False(GameImages.IsPossible(true));
+        Assert.Equal(TestGpu.Draws, GameImages.IsPossible(false));
     }
 
     private static ErrorCode InitializeGpuAlone()

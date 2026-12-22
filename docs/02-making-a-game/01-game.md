@@ -86,7 +86,7 @@ Then it runs at about 60 frames each second while hidden. The computer can still
 A test or a tool can run a game without a window, with `HasWindow = false` in its `GameOptions`, or [`--no-window`](#runs-that-repeat):
 
 - The game draws to textures instead, of `Width` by `Height` pixels. `TryGetRenderTarget` always returns `true`.
-- To look at a picture, call `GpuDevice.WaitIdle` after the frame's `End`, then `ReadPixels` on its render target. Do that before the next frames, because they draw over it.
+- To look at an image, call `GpuDevice.WaitIdle` after the frame's `End`, then `ReadPixels` on its render target. Do that before the next frames, because they draw over it.
 - Frames don't wait for a display, so the game runs as fast as the computer can. `ElapsedTime` is still the real time, unless the options set a [frame time](#runs-that-repeat).
 - There's no thread for the game: its `Run` is called on the thread that calls `Game.Run`, which can be any thread.
 - Nobody can close the window, so the game has to end by itself, after a [number of frames](#runs-that-repeat), or when it's [stopped with Ctrl+C](#stopping-with-ctrlc). There's no keyboard or mouse either, but [fake input](02-input.md#fake-input) works.
@@ -126,23 +126,23 @@ Every game also reads them from its command line, so a test, CI or a tool can ru
 - `--frame-count` is the number of frames to run, as `FrameCount`.
 - `--frame-time` is each frame's time in seconds, as `FrameTime`.
 - `--record-input` and `--replay-input` [record or replay the input](02-input.md#recording-and-replaying), in a file.
-- `--picture-folder` and `--picture-interval` [write pictures of the frames](#pictures-of-the-frames).
+- `--image-folder` and `--image-interval` [write images of the frames](#images-of-the-frames).
 - `--hard-budgets` makes the profiler's [budgets hard](15-profiler.md#hard-budgets), as `AreBudgetsHard`.
 - They win over the options, and each one can also be written as `--frame-count=600`. A value that isn't a number of 0 or more stops the game before it starts, with an error. The game can use the command line's other arguments as it likes.
 
-## Pictures of the frames
+## Images of the frames
 
-A game without a window can write pictures of its frames, for a person, a test or an AI tool to look at afterwards:
+A game without a window can write images of its frames, for a person, a test or an AI tool to look at afterwards:
 
 ```bash
-./MyGame --no-window --frame-count 600 --frame-time 0.0166667 --picture-folder pictures --picture-interval 60
+./MyGame --no-window --frame-count 600 --frame-time 0.0166667 --image-folder images --image-interval 60
 ```
 
-- `--picture-folder` is the folder, which is made if it isn't there, relative to the folder that the game is started in. `--picture-interval` writes every Nth frame, here frames 60, 120 and so on up to 600. Without it, every frame gets a picture.
-- `GameOptions.Automation.PictureFolder` and `PictureInterval` do the same.
-- Each picture is a PNG named by its frame, counted from 1, such as `pictures/000060.png`, at `GameOptions.Width` by `Height`.
-- Pictures are only written by a game without a window that has a GPU. With a window, or [built without a GPU](08-gpu.md#where-it-runs), the options do nothing.
-- If a picture can't be written, the [log](07-logging.md) says why, and the game goes on without pictures.
+- `--image-folder` is the folder, which is made if it isn't there, relative to the folder that the game is started in. `--image-interval` writes every Nth frame, here frames 60, 120 and so on up to 600. Without it, every frame gets an image.
+- `GameOptions.Automation.ImageFolder` and `ImageInterval` do the same.
+- Each image is a PNG named by its frame, counted from 1, such as `images/000060.png`, at `GameOptions.Width` by `Height`.
+- Images are only written by a game without a window that has a GPU. With a window, or [built without a GPU](08-gpu.md#where-it-runs), the options do nothing.
+- If an image can't be written, the [log](07-logging.md) says why, and the game goes on without images.
 
 ## Stopping with Ctrl+C
 

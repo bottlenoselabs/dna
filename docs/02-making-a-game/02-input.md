@@ -76,7 +76,7 @@ In a browser, there's no `Text` or `TextCommand` yet.
 
 | Property | What it is |
 | --- | --- |
-| `MousePosition` | Where the mouse is, in pixels from the top left of the picture. It goes up to the `Width` and `Height` of the frame's render target, and beyond them when the mouse is outside of the window |
+| `MousePosition` | Where the mouse is, in pixels from the top left of the image. It goes up to the `Width` and `Height` of the frame's render target, and beyond them when the mouse is outside of the window |
 | `MouseMovement` | How far it moved, in pixels, right and down |
 | `MouseWheel` | How far the wheel turned, in notches: `Y` is up, and `X` is right. Trackpads give parts of a notch |
 

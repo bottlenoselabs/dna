@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Engine2D.Tests;
 
 public sealed class CameraTests
 {
-    private static readonly Vector2 PictureSize = new(1280, 720);
+    private static readonly Vector2 ImageSize = new(1280, 720);
 
     private readonly Camera _camera = new()
     {
@@ -14,21 +14,21 @@ public sealed class CameraTests
     };
 
     [Fact]
-    public void TheMiddleOfThePictureIsWhereTheCameraIs()
+    public void TheMiddleOfTheImageIsWhereTheCameraIs()
     {
-        Assert.Equal(new Vector2(1000, 500), _camera.GetWorldPosition(PictureSize / 2, PictureSize));
+        Assert.Equal(new Vector2(1000, 500), _camera.GetWorldPosition(ImageSize / 2, ImageSize));
     }
 
     [Fact]
-    public void ThePicturesTopLeftIsTheLeftAndTheTopOfWhatTheCameraShows()
+    public void TheImagesTopLeftIsTheLeftAndTheTopOfWhatTheCameraShows()
     {
-        Assert.Equal(new Vector2(680, 680), _camera.GetWorldPosition(Vector2.Zero, PictureSize));
+        Assert.Equal(new Vector2(680, 680), _camera.GetWorldPosition(Vector2.Zero, ImageSize));
     }
 
     [Fact]
-    public void ThePicturesBottomRightIsTheRightAndTheBottomOfWhatTheCameraShows()
+    public void TheImagesBottomRightIsTheRightAndTheBottomOfWhatTheCameraShows()
     {
-        Assert.Equal(new Vector2(1320, 320), _camera.GetWorldPosition(PictureSize, PictureSize));
+        Assert.Equal(new Vector2(1320, 320), _camera.GetWorldPosition(ImageSize, ImageSize));
     }
 
     [Fact]
@@ -42,9 +42,9 @@ public sealed class CameraTests
     }
 
     [Fact]
-    public void APositionOutsideThePictureIsOutsideWhatTheCameraShows()
+    public void APositionOutsideTheImageIsOutsideWhatTheCameraShows()
     {
-        Assert.Equal(new Vector2(360, 860), _camera.GetWorldPosition(new Vector2(-640, -360), PictureSize));
+        Assert.Equal(new Vector2(360, 860), _camera.GetWorldPosition(new Vector2(-640, -360), ImageSize));
     }
 
     private static void AssertNear(Vector4 expected, Vector4 actual)

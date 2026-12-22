@@ -10,13 +10,13 @@ internal static class BallFunctions
     private const float UnitsPerSecond = 220;
     private const float MostSidewaysOffBat = 1.2f;
 
-    public static Entity Create(World world, in Pictures pictures)
+    public static Entity Create(World world, in Images images)
     {
         var ball = world.CreateEntity()
             .Set(Transform.Identity with { Depth = Depths.Ball })
-            .Set(Sprite.Create(pictures.Get(Picture.Ball)))
+            .Set(Sprite.Create(images.Get(Image.Ball)))
             .Set(new Ball { IsOnBat = true });
-        var glow = Sprite.Create(pictures.Get(Picture.Glow)) with { Blend = GpuBlend.Alpha };
+        var glow = Sprite.Create(images.Get(Image.Glow)) with { Blend = GpuBlend.Alpha };
         _ = world.CreateEntity()
             .Set(Transform.Identity with { Depth = Depths.Glow - Depths.Ball })
             .Set(glow)

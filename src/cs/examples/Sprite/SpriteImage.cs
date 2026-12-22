@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Examples.Sprite;
 
-internal static class SpritePicture
+internal static class SpriteImage
 {
     public const int Size = 16;
 

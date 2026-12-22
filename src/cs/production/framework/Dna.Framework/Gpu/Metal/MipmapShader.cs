@@ -26,10 +26,10 @@ internal static class MipmapShader
             return rasterized;
         }
 
-        fragment float4 fragmentMain(Rasterized rasterized [[stage_in]], texture2d<float> picture [[texture(0)]])
+        fragment float4 fragmentMain(Rasterized rasterized [[stage_in]], texture2d<float> image [[texture(0)]])
         {
             constexpr sampler averaging(filter::linear, address::clamp_to_edge);
-            return picture.sample(averaging, rasterized.textureCoordinate, level(rasterized.sourceLevel));
+            return image.sample(averaging, rasterized.textureCoordinate, level(rasterized.sourceLevel));
         }
         """u8;
 }

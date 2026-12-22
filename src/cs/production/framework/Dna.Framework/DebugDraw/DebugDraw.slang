@@ -28,7 +28,7 @@ struct DebugDrawArguments
     float4 worldToClipRow2;
     float4 worldToClipRow3;
     float4 worldToClipRow4;
-    float2 pictureSize;
+    float2 imageSize;
     float lineWidth;
     float convertsToLinear;
 };
@@ -70,7 +70,7 @@ Rasterized lineVertexMain(uint vertexIndex : SV_VertexID)
     float2 corner = lineCorners[vertexIndex % verticesPerLine];
     float4 start = toClip(segment.start);
     float4 end = toClip(segment.end);
-    float2 pixelsPerClip = debugDraw.pictureSize / 2;
+    float2 pixelsPerClip = debugDraw.imageSize / 2;
     float2 startToEnd = (end.xy / end.w - start.xy / start.w) * pixelsPerClip;
     float startToEndLength = length(startToEnd);
     float2 along = startToEndLength > 0 ? startToEnd / startToEndLength : float2(1, 0);

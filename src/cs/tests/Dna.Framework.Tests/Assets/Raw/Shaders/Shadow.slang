@@ -6,7 +6,7 @@ struct Shadow
     Texture2D<float>.Handle shadowMap;
     SamplerComparisonState.Handle comparison;
     float receiverDepth;
-    float pictureSize;
+    float imageSize;
 };
 
 DNA_ARGUMENTS(Shadow, shadow);
@@ -27,7 +27,7 @@ float4 receiverMain(uint vertexIndex : SV_VertexID) : SV_Position
 [shader("fragment")]
 float4 litMain(float4 position : SV_Position) : SV_Target
 {
-    float2 coordinate = position.xy / shadow.pictureSize;
+    float2 coordinate = position.xy / shadow.imageSize;
     float light = shadow.shadowMap.SampleCmpLevelZero(shadow.comparison, coordinate, shadow.receiverDepth);
     return float4(light, 0, 0, 1);
 }

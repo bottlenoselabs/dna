@@ -16,14 +16,14 @@ internal struct SpriteGame : IGame
     public static int Run()
     {
         var heap = GpuDevice.CreateHeap(HeapSize).Value;
-        SpritePicture.CopyTo(heap.GetSpan<uint>(PixelsOffset, SpritePicture.Size * SpritePicture.Size));
+        SpriteImage.CopyTo(heap.GetSpan<uint>(PixelsOffset, SpriteImage.Size * SpriteImage.Size));
         var textureOptions = new GpuTextureOptions
         {
-            Width = SpritePicture.Size,
-            Height = SpritePicture.Size,
+            Width = SpriteImage.Size,
+            Height = SpriteImage.Size,
             Format = GpuFormat.Rgba8Srgb
         };
-        var picture = GpuDevice.CreateTexture(textureOptions).Value;
+        var image = GpuDevice.CreateTexture(textureOptions).Value;
         var pixelated = GpuDevice.CreateSampler(new GpuSamplerOptions { Filter = GpuFilter.Nearest }).Value;
         var shader = GpuShader.ReadFromFile("Shaders/Sprite.shader"u8);
 
@@ -67,7 +67,7 @@ internal struct SpriteGame : IGame
             var commands = frame.Commands;
             if (!isCopied)
             {
-                commands.CopyToTexture(heap, PixelsOffset, picture);
+                commands.CopyToTexture(heap, PixelsOffset, image);
                 isCopied = true;
             }
 
@@ -79,7 +79,7 @@ internal struct SpriteGame : IGame
                     Position = Vector2.Lerp(lastPosition, position, clock.StepFraction),
                     Size = new Vector2(SpriteSize),
                     ScreenSize = new Vector2(renderTarget.Width, renderTarget.Height),
-                    Picture = picture.GpuId,
+                    Image = image.GpuId,
                     Pixelated = pixelated.GpuId
                 };
                 var renderPass = new GpuRenderPass

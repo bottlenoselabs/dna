@@ -36,7 +36,7 @@ The player's character and six targets, in an arena with walls, platforms and tw
   - `CameraFollowing` moves the camera with the entity in the singleton `CameraTarget`, which is the player. It can be any entity with a `Transform`.
 - **It also plays in a browser,** without the editor or the glow.
 - **It moves in steps of a sixtieth of a second,** with a [`GameClock`](../02-making-a-game/03-time.md).
-- **Its pictures are made in code,** in `Screen/Pictures.cs`.
+- **Its images are made in code,** in `Screen/Images.cs`.
 
 ## Performance budgets
 

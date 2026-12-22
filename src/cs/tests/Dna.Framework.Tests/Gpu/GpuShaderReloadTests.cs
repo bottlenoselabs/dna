@@ -31,8 +31,8 @@ public sealed class GpuShaderReloadTests : IDisposable
         InitializeOrSkip();
         var pipeline = CreatePipeline(Read("Triangle"));
         var reloadedCount = GpuShaderReloads.ReloadedCount;
-        var picture = Read("Picture");
-        System.IO.File.WriteAllBytes(CookedPath, picture.Length > 0 ? picture : "changed"u8.ToArray());
+        var image = Read("Image");
+        System.IO.File.WriteAllBytes(CookedPath, image.Length > 0 ? image : "changed"u8.ToArray());
 
         GpuShaderReloads.Reload();
 
@@ -50,8 +50,8 @@ public sealed class GpuShaderReloadTests : IDisposable
         var reloadedCount = GpuShaderReloads.ReloadedCount;
         Files.StartWatchingAssets();
         Assert.True(FolderWatcher.IsStarted);
-        var picture = Read("Picture");
-        System.IO.File.WriteAllBytes(CookedPath, picture.Length > 0 ? picture : "changed"u8.ToArray());
+        var image = Read("Image");
+        System.IO.File.WriteAllBytes(CookedPath, image.Length > 0 ? image : "changed"u8.ToArray());
         var changesPath = Path.Combine(Shaders.CookedFolder, ".cooked");
         System.IO.File.WriteAllText(changesPath + ".writing", "test");
         System.IO.File.Move(changesPath + ".writing", changesPath, true);

@@ -13,9 +13,9 @@ internal ref struct GameCommandLine
     public long FrameCount;
     public ReadOnlySpan<byte> RecordInput;
     public ReadOnlySpan<byte> ReplayInput;
-    public ReadOnlySpan<byte> PictureFolder;
-    public bool HasPictureInterval;
-    public long PictureInterval;
+    public ReadOnlySpan<byte> ImageFolder;
+    public bool HasImageInterval;
+    public long ImageInterval;
 
     public static Result Read(ReadOnlySpan<byte> arguments, out GameCommandLine commandLine)
     {
@@ -41,9 +41,9 @@ internal ref struct GameCommandLine
             var isFrameTime = name.SequenceEqual("--frame-time"u8);
             var isRecordInput = name.SequenceEqual("--record-input"u8);
             var isReplayInput = name.SequenceEqual("--replay-input"u8);
-            var isPictureFolder = name.SequenceEqual("--picture-folder"u8);
-            var isPictureInterval = name.SequenceEqual("--picture-interval"u8);
-            if (!isFrameCount && !isFrameTime && !isRecordInput && !isReplayInput && !isPictureFolder && !isPictureInterval)
+            var isImageFolder = name.SequenceEqual("--image-folder"u8);
+            var isImageInterval = name.SequenceEqual("--image-interval"u8);
+            if (!isFrameCount && !isFrameTime && !isRecordInput && !isReplayInput && !isImageFolder && !isImageInterval)
             {
                 continue;
             }
@@ -54,19 +54,19 @@ internal ref struct GameCommandLine
                 return new Error(ErrorCode.NotParsed, "The command line's --record-input and --replay-input need a file, such as --record-input input.txt."u8);
             }
 
-            if (isPictureFolder && value.IsEmpty)
+            if (isImageFolder && value.IsEmpty)
             {
-                return new Error(ErrorCode.NotParsed, "The command line's --picture-folder needs a folder, such as --picture-folder pictures."u8);
+                return new Error(ErrorCode.NotParsed, "The command line's --image-folder needs a folder, such as --image-folder images."u8);
             }
 
-            if (isPictureFolder)
+            if (isImageFolder)
             {
-                commandLine.PictureFolder = value;
+                commandLine.ImageFolder = value;
             }
 
-            if (isPictureInterval && !ReadPictureInterval(value, ref commandLine))
+            if (isImageInterval && !ReadImageInterval(value, ref commandLine))
             {
-                return new Error(ErrorCode.NotParsed, "The command line's --picture-interval needs a whole number of frames, 1 or more, such as --picture-interval 60."u8);
+                return new Error(ErrorCode.NotParsed, "The command line's --image-interval needs a whole number of frames, 1 or more, such as --image-interval 60."u8);
             }
 
             if (isRecordInput)
@@ -120,15 +120,15 @@ internal ref struct GameCommandLine
         return true;
     }
 
-    private static bool ReadPictureInterval(ReadOnlySpan<byte> value, ref GameCommandLine commandLine)
+    private static bool ReadImageInterval(ReadOnlySpan<byte> value, ref GameCommandLine commandLine)
     {
         if (!IsDigits(value) || value.IsEmpty || StringUtf8.ReadInteger(value, out long interval) != value.Length || interval < 1)
         {
             return false;
         }
 
-        commandLine.HasPictureInterval = true;
-        commandLine.PictureInterval = interval;
+        commandLine.HasImageInterval = true;
+        commandLine.ImageInterval = interval;
         return true;
     }
 

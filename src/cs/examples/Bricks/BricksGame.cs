@@ -19,26 +19,26 @@ internal struct BricksGame : IGame
         }
 
         var renderer = rendererResult.Value;
-        var pictures = Pictures.Create();
+        var images = Images.Create();
         var world = World.Create("Bricks"u8);
-        Room.Create(world, pictures.Get(Picture.Tiles));
+        Room.Create(world, images.Get(Image.Tiles));
         var clock = new GameClock(StepsPerSecond);
-        var bat = BatFunctions.Create(world, pictures.Get(Picture.Bat));
-        var ball = BallFunctions.Create(world, pictures);
+        var bat = BatFunctions.Create(world, images.Get(Image.Bat));
+        var ball = BallFunctions.Create(world, images);
         AddSystems(
             world,
             bat,
             ball,
-            pictures,
+            images,
             clock.StepSeconds);
         var bricks = BrickFunctions.Query(world);
         var playerInput = default(PlayerInput);
-        var pictureSize = Vector2.One;
+        var imageSize = Vector2.One;
         var camera = new Camera { Size = new Vector2(Room.Width, Room.Height) };
 
         while (TryBeginFrame(ref playerInput, out var frame))
         {
-            world.Set(playerInput.GetControls(camera, pictureSize));
+            world.Set(playerInput.GetControls(camera, imageSize));
             clock.Advance(frame.ElapsedTime);
             while (clock.TryStep())
             {
@@ -52,12 +52,12 @@ internal struct BricksGame : IGame
             frame.AddToStateHash(bricks.Count);
 
             var commands = frame.Commands;
-            pictures.CopyOnce(commands);
+            images.CopyOnce(commands);
             if (frame.TryGetRenderTarget(out var renderTarget))
             {
-                pictureSize = new Vector2(renderTarget.Width, renderTarget.Height);
-                var unitsPerPixel = Math.Max(Room.Width / pictureSize.X, Room.Height / pictureSize.Y);
-                camera.Size = pictureSize * unitsPerPixel;
+                imageSize = new Vector2(renderTarget.Width, renderTarget.Height);
+                var unitsPerPixel = Math.Max(Room.Width / imageSize.X, Room.Height / imageSize.Y);
+                camera.Size = imageSize * unitsPerPixel;
                 var renderPass = new GpuRenderPass
                 {
                     ColorTarget = renderTarget,
@@ -76,7 +76,7 @@ internal struct BricksGame : IGame
         Room.Destroy(world);
         world.Get<AnimationClips>().Destroy();
         world.Destroy();
-        pictures.Destroy();
+        images.Destroy();
         renderer.Destroy();
         return 0;
     }
@@ -105,14 +105,14 @@ internal struct BricksGame : IGame
         World world,
         Entity bat,
         Entity ball,
-        in Pictures pictures,
+        in Images images,
         float stepSeconds)
     {
         world.Set(new StepTime { Seconds = stepSeconds });
         world.Set(default(Controls));
-        world.AddSystem(new Building(world, ball, pictures.Get(Picture.Bricks)), SystemPhase.OnUpdate);
+        world.AddSystem(new Building(world, ball, images.Get(Image.Bricks)), SystemPhase.OnUpdate);
         world.AddSystem(new MoveBat(bat), SystemPhase.OnUpdate);
-        world.AddSystem(new MoveBall(world, bat, ball, pictures), SystemPhase.OnUpdate);
+        world.AddSystem(new MoveBall(world, bat, ball, images), SystemPhase.OnUpdate);
         world.AddSystem(new Effects(world), SystemPhase.OnUpdate);
         Animation.AddSystems(world, AnimationClips.Create(), stepSeconds);
         Transforms.AddSystems(world);

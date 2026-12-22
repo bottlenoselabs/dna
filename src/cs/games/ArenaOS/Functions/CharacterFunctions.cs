@@ -19,14 +19,14 @@ internal static class CharacterFunctions
 
     public static Entity Create(
         World world,
-        GpuTexture picture,
+        GpuTexture image,
         Vector2 position)
     {
         var transform = Transform.Create(position) with { Depth = Depths.Characters };
         var entity = world.CreateEntity();
         var character = new Character
         {
-            GunArm = Parts.Create(world, entity, picture),
+            GunArm = Parts.Create(world, entity, image),
             AimDirection = Vector2.UnitX,
             Across = Vector2.UnitX,
             StartPosition = position,
@@ -58,11 +58,11 @@ internal static class CharacterFunctions
 
     public static Entity CreateTarget(
         World world,
-        GpuTexture picture,
+        GpuTexture image,
         Vector2 position,
         int patrolStepCount)
     {
         var patrol = new Patrol { StepCount = patrolStepCount };
-        return Create(world, picture, position).Set(patrol);
+        return Create(world, image, position).Set(patrol);
     }
 }

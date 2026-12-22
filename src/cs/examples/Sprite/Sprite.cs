@@ -9,6 +9,6 @@ internal struct Sprite
     public Vector2 Position;
     public Vector2 Size;
     public Vector2 ScreenSize;
-    public ulong Picture;
+    public ulong Image;
     public ulong Pixelated;
 }

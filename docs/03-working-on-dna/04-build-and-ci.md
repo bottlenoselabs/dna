@@ -80,16 +80,16 @@ Then play Bricks, the Triangle, the Sprite and arenaOS built for a browser, with
 dotnet publish src/cs/examples/Bricks -p:ZeroTarget=wasm -p:GpuApi=None
 .github/scripts/play-wasm-test.sh Examples.Bricks artifacts/zero-cs/publish/Examples.Bricks/release
 dotnet publish src/cs/examples/Triangle -p:ZeroTarget=wasm
-dotnet src/cs/production/tools/BrowserPlay/BrowserPlay.cs "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" artifacts/zero-cs/publish/Examples.Triangle/release picture.png
+dotnet src/cs/production/tools/BrowserPlay/BrowserPlay.cs "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" artifacts/zero-cs/publish/Examples.Triangle/release image.png
 dotnet publish src/cs/examples/Sprite -p:ZeroTarget=wasm
-dotnet src/cs/production/tools/BrowserPlay/BrowserPlay.cs "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" artifacts/zero-cs/publish/Examples.Sprite/release picture.png --hold ArrowRight
+dotnet src/cs/production/tools/BrowserPlay/BrowserPlay.cs "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" artifacts/zero-cs/publish/Examples.Sprite/release image.png --hold ArrowRight
 dotnet publish src/cs/examples/Bricks -p:ZeroTarget=wasm
-dotnet src/cs/production/tools/BrowserPlay/BrowserPlay.cs "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" artifacts/zero-cs/publish/Examples.Bricks/release picture.png --hold Space
+dotnet src/cs/production/tools/BrowserPlay/BrowserPlay.cs "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" artifacts/zero-cs/publish/Examples.Bricks/release image.png --hold Space
 dotnet publish src/cs/games/ArenaOS -p:ZeroTarget=wasm
-dotnet src/cs/production/tools/BrowserPlay/BrowserPlay.cs "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" artifacts/zero-cs/publish/Games.ArenaOS/release picture.png --hold KeyD
+dotnet src/cs/production/tools/BrowserPlay/BrowserPlay.cs "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" artifacts/zero-cs/publish/Games.ArenaOS/release image.png --hold KeyD
 ```
 
-`BrowserPlay` fails if the page's console has a warning or an error, if nothing is drawn, or if the picture stays the same while the `--hold` key is held. It writes a picture of the page.
+`BrowserPlay` fails if the page's console has a warning or an error, if nothing is drawn, or if the image stays the same while the `--hold` key is held. It writes an image of the page.
 
 ## Publishing to itch.io
 

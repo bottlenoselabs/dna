@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Games.ArenaOS;
 
-internal struct Pictures
+internal struct Images
 {
     private const int BytesPerPixel = 4;
     private const int SheetWidth = Parts.CellSize * Parts.Count;
@@ -71,7 +71,7 @@ internal struct Pictures
 
     public GpuTexture Chip { get; private set; }
 
-    public static Pictures Create()
+    public static Images Create()
     {
         var pixels = GpuDevice.CreateHeap(HeapSize).Value;
         WriteCharacter(
@@ -90,7 +90,7 @@ internal struct Pictures
         WriteSpark(pixels.GetSpan<uint>(SparkOffset, EffectPixelCount));
         WriteSmoke(pixels.GetSpan<uint>(SmokeOffset, EffectPixelCount));
         pixels.GetSpan<uint>(ChipOffset, ChipPixelCount).Fill(ChipColor);
-        return new Pictures
+        return new Images
         {
             _pixels = pixels,
             Character = CreateTexture(SheetWidth, Parts.CellSize),

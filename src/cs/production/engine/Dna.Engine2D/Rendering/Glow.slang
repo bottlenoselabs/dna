@@ -2,8 +2,8 @@
 
 struct Glow
 {
-    Texture2D<float4>.Handle picture;
-    Texture2D<float4>.Handle blurredPicture;
+    Texture2D<float4>.Handle image;
+    Texture2D<float4>.Handle blurredImage;
     SamplerState.Handle sampling;
     float2 step;
     float strength;
@@ -43,7 +43,7 @@ float4 shrinkFragmentMain(Rasterized rasterized) : SV_Target
         {
             float2 fromMiddle = (float2(x, y) + 0.5) / samplesAcross - 0.5;
             float2 textureCoordinate = rasterized.textureCoordinate + fromMiddle * glow.step;
-            sum += glow.picture.SampleLevel(glow.sampling, textureCoordinate, 0).rgb;
+            sum += glow.image.SampleLevel(glow.sampling, textureCoordinate, 0).rgb;
         }
     }
 
@@ -53,12 +53,12 @@ float4 shrinkFragmentMain(Rasterized rasterized) : SV_Target
 [shader("fragment")]
 float4 blurFragmentMain(Rasterized rasterized) : SV_Target
 {
-    float3 sum = glow.picture.SampleLevel(glow.sampling, rasterized.textureCoordinate, 0).rgb * blurShares[0];
+    float3 sum = glow.image.SampleLevel(glow.sampling, rasterized.textureCoordinate, 0).rgb * blurShares[0];
     for (int i = 1; i < blurSampleCount; i++)
     {
         float2 offset = glow.step * blurOffsets[i];
-        sum += glow.picture.SampleLevel(glow.sampling, rasterized.textureCoordinate + offset, 0).rgb * blurShares[i];
-        sum += glow.picture.SampleLevel(glow.sampling, rasterized.textureCoordinate - offset, 0).rgb * blurShares[i];
+        sum += glow.image.SampleLevel(glow.sampling, rasterized.textureCoordinate + offset, 0).rgb * blurShares[i];
+        sum += glow.image.SampleLevel(glow.sampling, rasterized.textureCoordinate - offset, 0).rgb * blurShares[i];
     }
 
     return float4(sum, 1);
@@ -67,7 +67,7 @@ float4 blurFragmentMain(Rasterized rasterized) : SV_Target
 [shader("fragment")]
 float4 addFragmentMain(Rasterized rasterized) : SV_Target
 {
-    float4 color = glow.picture.SampleLevel(glow.sampling, rasterized.textureCoordinate, 0);
-    float3 blurred = glow.blurredPicture.SampleLevel(glow.sampling, rasterized.textureCoordinate, 0).rgb;
+    float4 color = glow.image.SampleLevel(glow.sampling, rasterized.textureCoordinate, 0);
+    float3 blurred = glow.blurredImage.SampleLevel(glow.sampling, rasterized.textureCoordinate, 0).rgb;
     return float4(color.rgb + blurred * glow.strength, color.a);
 }

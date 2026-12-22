@@ -7,9 +7,9 @@ using System.Text;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-internal sealed class PngPicture
+internal sealed class PngImage
 {
-    private PngPicture(
+    private PngImage(
         int width,
         int height,
         byte[] pixels)
@@ -25,7 +25,7 @@ internal sealed class PngPicture
 
     public byte[] Pixels { get; }
 
-    public static PngPicture Read(byte[] png)
+    public static PngImage Read(byte[] png)
     {
         Assert.Equal([0x89, (byte)'P', (byte)'N', (byte)'G', 13, 10, 26, 10], png[..8]);
         var position = 8;
@@ -70,7 +70,7 @@ internal sealed class PngPicture
             Array.Copy(rows, (y * rowLength) + 1, pixels, y * width * 3, width * 3);
         }
 
-        return new PngPicture(width, height, pixels);
+        return new PngImage(width, height, pixels);
     }
 
     private static uint Crc(ReadOnlySpan<byte> bytes)

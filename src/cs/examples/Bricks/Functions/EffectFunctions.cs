@@ -11,29 +11,29 @@ internal static class EffectFunctions
 
     public static void CreateTrail(
         World world,
-        GpuTexture picture,
+        GpuTexture image,
         Vector2 position)
     {
         var transform = Transform.Create(position) with { Depth = Depths.Trail };
-        Create(world, picture, transform);
+        Create(world, image, transform);
     }
 
     public static void CreateFlash(
         World world,
-        GpuTexture picture,
+        GpuTexture image,
         Vector2 position)
     {
         var transform = Transform.Create(position) with { Depth = Depths.Flashes };
-        Create(world, picture, transform);
+        Create(world, image, transform);
     }
 
     private static void Create(
         World world,
-        GpuTexture picture,
+        GpuTexture image,
         in Transform transform)
     {
-        var frameSize = new Vector2((float)picture.Width / FrameCount, picture.Height);
-        var firstFrame = Sprite.Create(picture, Vector2.Zero, frameSize) with { Blend = GpuBlend.Alpha };
+        var frameSize = new Vector2((float)image.Width / FrameCount, image.Height);
+        var firstFrame = Sprite.Create(image, Vector2.Zero, frameSize) with { Blend = GpuBlend.Alpha };
         _ = world.CreateEntity()
             .Set(transform)
             .Set(firstFrame)
