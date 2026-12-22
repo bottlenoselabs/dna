@@ -6,7 +6,6 @@ namespace bottlenoselabs.Dna.Framework;
 public static partial class Ui
 {
     private const float FormLabelWidth = 72;
-    private const float FormLabelGap = UiSizes.Space1;
     private const float FormSmallestControlWidth = 120;
 
     private static ReadOnlySpan<byte> Ellipsis => "…"u8;
@@ -69,7 +68,7 @@ public static partial class Ui
             return;
         }
 
-        var controlLeft = GetLayout(ref state).FormLabelWidth + FormLabelGap;
+        var controlLeft = GetLayout(ref state).FormLabelWidth + UiSizes.LabelGap;
         var valueWidth = MeasureText(value, UiTextStyle.Value).X;
         if (!TryPlaceItem(new Vector2(controlLeft + valueWidth, UiSizes.RowHeight), out var row))
         {
@@ -104,7 +103,7 @@ public static partial class Ui
     private static float GetControlColumnLeft()
     {
         ref var layout = ref GetLayout(ref State);
-        return layout.IsInForm && !layout.IsSameLine ? layout.FormLabelWidth + FormLabelGap : 0;
+        return layout.IsInForm && !layout.IsSameLine ? layout.FormLabelWidth + UiSizes.LabelGap : 0;
     }
 
     private static bool TryPlaceLabeledControl(
@@ -121,7 +120,7 @@ public static partial class Ui
         float controlWidth,
         out UiRectangle control)
     {
-        var labelLeft = controlWidth + LabelSpacing;
+        var labelLeft = controlWidth + UiSizes.LabelGap;
         if (!TryPlaceItem(new Vector2(labelLeft + MeasureText(label).X, UiSizes.RowHeight), out var row))
         {
             control = default;
@@ -140,7 +139,7 @@ public static partial class Ui
     private static bool TryPlaceField(ReadOnlySpan<byte> label, out UiRectangle control)
     {
         ref var layout = ref GetLayout(ref State);
-        var controlLeft = layout.FormLabelWidth + FormLabelGap;
+        var controlLeft = layout.FormLabelWidth + UiSizes.LabelGap;
         if (!TryPlaceItem(new Vector2(controlLeft + FormSmallestControlWidth, UiSizes.RowHeight), out var row))
         {
             control = default;

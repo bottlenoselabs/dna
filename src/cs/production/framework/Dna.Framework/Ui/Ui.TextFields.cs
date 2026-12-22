@@ -189,7 +189,7 @@ public static partial class Ui
             return TryPlaceField(label, out field);
         }
 
-        var labelWidth = label.IsEmpty ? 0 : LabelSpacing + MeasureText(label).X;
+        var labelWidth = label.IsEmpty ? 0 : UiSizes.LabelGap + MeasureText(label).X;
         if (!TryPlaceItem(new Vector2(SmallestTextFieldWidth + labelWidth, UiSizes.RowHeight), out var item))
         {
             field = default;
@@ -204,7 +204,7 @@ public static partial class Ui
         };
         if (!label.IsEmpty)
         {
-            AddText(row.Position + new Vector2(field.Size.X + LabelSpacing, RowTextTop), label, UiColors.Text);
+            AddText(row.Position + new Vector2(field.Size.X + UiSizes.LabelGap, RowTextTop), label, UiColors.Text);
         }
 
         return true;

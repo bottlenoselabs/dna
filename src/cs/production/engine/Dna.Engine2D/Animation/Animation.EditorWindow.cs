@@ -7,7 +7,6 @@ public static partial class Animation
 {
     private const int EditorFramesPerSecond = 60;
     private const int LargestNameBytes = 64;
-    private const float LabelSpacing = 12;
     private const float DegreesPerRadian = 180 / MathF.PI;
     private const float SecondsStep = 0.01f;
     private const float SmallestSecondsBetweenKeys = 0.001f;
@@ -47,7 +46,7 @@ public static partial class Animation
     {
         Span<byte> buffer = stackalloc byte[LargestNameBytes];
         var chosen = clips.Has(editing.Clip) ? GetClipName(clips, editing.Clip, buffer) : "None"u8;
-        var formOptions = new UiFormOptions { LabelWidth = Ui.MeasureText("Clip"u8).X + LabelSpacing };
+        var formOptions = new UiFormOptions { LabelWidth = Ui.MeasureText("Clip"u8).X };
         Ui.BeginForm(formOptions);
         if (!Ui.BeginDropdown("Clip"u8, chosen))
         {
@@ -131,7 +130,7 @@ public static partial class Animation
 
     private static void BeginKeyForm()
     {
-        var options = new UiFormOptions { LabelWidth = Ui.MeasureText("Offset"u8).X + LabelSpacing };
+        var options = new UiFormOptions { LabelWidth = Ui.MeasureText("Offset"u8).X };
         Ui.BeginForm(options);
     }
 
