@@ -65,7 +65,7 @@ if (isDryRun)
     var stepOutputPath = Environment.GetEnvironmentVariable("GITHUB_OUTPUT");
     if (!string.IsNullOrEmpty(stepOutputPath))
     {
-        File.AppendAllLines(stepOutputPath, [$"folder={publishFolder}", $"target={itchTarget}", $"version={version}"]);
+        File.AppendAllLines(stepOutputPath, [$"folder={publishFolder}", $"channel={channel}", $"version={version}"]);
     }
 
     Console.WriteLine($"Dry run: {publishFolder} would be pushed to {itchTarget} as {version}");
