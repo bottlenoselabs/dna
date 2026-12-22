@@ -29,6 +29,6 @@ Push and open it only when the person asked for that. If they asked to prepare i
    ```
 
    If it's already open, use `gh pr edit` with the same options instead. The title says what's different now, such as "DNA Engine 2D: layers scroll at their own speed".
-8. **Watch CI** in the background, with `gh pr checks --watch`. If a job fails, read its log before you change anything.
+8. **Watch CI** in the background, with `gh pr checks --watch`. It checks WORK-4 too. If a job fails, read its log before you change anything.
 
 Then give the person the link, what wasn't tested, and any open questions. Never merge it.

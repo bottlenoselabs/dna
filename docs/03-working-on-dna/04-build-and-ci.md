@@ -40,6 +40,7 @@ The job `CI` passes only if the others do, so it's the one to require before mer
 
 | Job | What it runs | The same on a Mac |
 | --- | --- | --- |
+| Check the commits | A pull request's commits are signed and name only the person, as [WORK-4](02-handbook.md#working-together) says. | |
 | Build and test | Everything, built without a GPU (`GpuApi` `None`), so the GPU's tests check all but what's drawn and computed. | `dotnet test -p:GpuApi=None` |
 | Vulkan | On Linux, the framework's and DNA Engine 2D's tests with Vulkan, and the Triangle published with Vulkan and played. | `dotnet test --project tests/Dna.Framework.Tests -p:GpuApi=Vulkan`, and the same for `tests/Dna.Engine2D.Tests`, with the [Vulkan SDK](../02-making-a-game/08-gpu.md#where-it-runs) |
 | Play test | planetOS, built without a GPU, plays 600 frames without a window, records its input and replays it. Then arenaOS does the same. | The script [below](#on-a-mac) |

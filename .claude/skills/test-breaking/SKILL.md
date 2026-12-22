@@ -24,15 +24,13 @@ git worktree add --detach <temp>/broken <commit>
    Break only code that the change added or changed, never the tests.
 5. **For each break,** edit the code and run the same tests, one break in each shell call. Then undo it with `git restore <file>`, and check that `git status --short` shows no changes to the code before the next one.
    - A break that doesn't compile doesn't count. Choose another.
-   - Build first, then give the tests a time limit, from `src/cs`:
+   - Run them from the repository's root, with a limit of a minute:
 
      ```bash
-     dotnet build tests/Dna.Framework.Tests
-     timeout -k 5 60 dotnet test --project tests/Dna.Framework.Tests --no-build --filter-class "*MemoryTests"
+     dotnet src/cs/scripts/BreakTest.cs Dna.Framework.Tests --filter-class "*MemoryTests"
      ```
 
-   - Go by the exit code, not by how many tests failed. 124 means that it hung, and 134 that a failed check ended the tests. Both count as noticed, but say which it was.
-   - After a crash, the test's name is in the stack trace. After a hang, run the likely test alone with `--filter-method` to be sure.
+   - It says whether the tests noticed, by failing, crashing or hanging. If it says that no test ran or the build failed, that's no result: fix the command or choose another break. After a hang, run the likely test alone with `--filter-method` to be sure.
 6. **For each break that no test noticed,** run all of that test project's tests with it, before you say so. Cook the assets first, and run the project once without a break to compare with. Then decide whether it changes what a game does. If it changes only speed, or nothing, say that instead.
 
 Report:

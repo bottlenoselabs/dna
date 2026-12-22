@@ -72,7 +72,8 @@ Budgets are soft: going over one is counted, not stopped. A run made to check th
 
 - **The profiler records from the first frame.**
 - **When the game ends, each block's share is averaged over the frames it ran in,** so a frame that's slow now and then doesn't count.
-- **A block over its budget fails the run.** The profiler logs each one as an error, and the game exits with an error.
+- **The profiler logs each block's share** beside its budget.
+- **A block over its budget fails the run.** It's logged as an error, and the game exits with an error.
 - **A share depends on what the game does,** so a hard budget is checked against the same recording each time.
 
 ## Starting and stopping

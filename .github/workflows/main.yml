@@ -41,6 +41,33 @@ jobs:
           fi
           echo "has-more=$has_more" >> "$GITHUB_OUTPUT"
 
+  commits-job:
+    name: "Check the commits"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+
+      - name: "Clone Git repository"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: "Set up .NET"
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: "global.json"
+
+      - name: "Build the check"
+        run: dotnet build src/cs/scripts/CheckCommits.cs
+
+      - name: "Check that the pull request's commits are signed and name only the person"
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL_REQUEST: ${{ github.event.pull_request.number }}
+        run: dotnet run --no-build src/cs/scripts/CheckCommits.cs -- "$GITHUB_REPOSITORY" "$PULL_REQUEST"
+
   build-job:
     name: "Build and test: ${{ matrix.os }}"
     needs: changes-job
@@ -274,7 +301,7 @@ jobs:
 
   ci-job:
     name: "CI"
-    needs: [changes-job, build-job, vulkan-job, play-test-job, zero-csharp-job, wasm-job]
+    needs: [changes-job, commits-job, build-job, vulkan-job, play-test-job, zero-csharp-job, wasm-job]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
