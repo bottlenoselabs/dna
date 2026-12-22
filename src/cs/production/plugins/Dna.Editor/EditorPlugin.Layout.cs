@@ -231,7 +231,7 @@ public partial struct EditorPlugin
 
     private static bool TryReadNumber(ReadOnlySpan<byte> text, out int number)
     {
-        const int maximumDigitCount = 6;
+        const int maximumDigitCount = 9;
 
         number = 0;
         var isNegative = text.StartsWith("-"u8);

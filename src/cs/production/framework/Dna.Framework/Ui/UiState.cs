@@ -44,6 +44,8 @@ internal struct UiState
     public UiKeys KeysSoon;
     public uint ContextMenuKeyIdSoon;
     public uint TextFieldId;
+    public uint CommandFieldId;
+    public bool HasCommandText;
     public uint SelectionId;
     public int SelectionAnchor;
     public bool IsWordSelected;

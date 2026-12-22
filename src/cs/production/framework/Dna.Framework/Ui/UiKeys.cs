@@ -12,6 +12,7 @@ internal struct UiKeys
     public bool IsByWord;
     public bool IsPressed;
     public bool IsEnterPressed;
+    public bool IsTabPressed;
     public bool IsHomePressed;
     public bool IsEndPressed;
     public int BackspaceCount;

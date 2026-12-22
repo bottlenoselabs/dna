@@ -175,6 +175,7 @@ public static partial class Ui
     {
         Input.IsTextWanted = IsTyping(ref state);
         state.TextFieldId = 0;
+        state.CommandFieldId = 0;
         state.NumberTextId = state.IsNumberTextShown ? state.NumberTextId : 0;
         state.IsNumberTextShown = false;
         state.Typed.Clear();

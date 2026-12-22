@@ -109,6 +109,9 @@ public static partial class Ui
                 }
 
                 return true;
+            case Key.Tab when IsTabForCommand(ref state):
+                GetKeysOfFocused(ref state).IsTabPressed = true;
+                return true;
             case Key.Tab:
                 MoveFocus(ref state, GetNextFocusedId(ref state));
                 return true;
