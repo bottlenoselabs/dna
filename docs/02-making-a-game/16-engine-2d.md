@@ -270,6 +270,41 @@ renderer.Destroy();
 - **It draws 64 tile maps in a frame at most,** `Renderer.MaximumTileMapCount`, counting only those that the camera sees a part of. When there are more, it leaves out the rest and logs a warning once.
 - **`RendererOptions.Filter`** is `Nearest`, for pictures made of pixels that stay sharp, or `Linear`, to blend them.
 
+### Glow
+
+An entity with a `Sprite` and a `Glow` shines on what's around it, in its sprite's colors:
+
+```csharp
+var lamp = world.CreateEntity()
+    .Set(Transform.Create(position))
+    .Set(Sprite.Create(picture))
+    .Set(new Glow { Strength = 1.5f });
+```
+
+A `GlowRenderer` draws the glow. The game draws the world in its world pass, and the `GlowRenderer` draws the world and the glow to the picture:
+
+```csharp
+var glowRenderer = GlowRenderer.Create(GpuFormat.Bgra8Srgb).Value;
+
+commands.BeginRenderPass(glowRenderer.GetWorldPass(ref renderer, gameArea, skyColor));
+renderer.Draw(commands, world, camera);
+commands.EndRenderPass();
+glowRenderer.Blur(commands, ref renderer);
+
+commands.BeginRenderPass(new GpuRenderPass { ColorTarget = renderTarget });
+commands.SetViewport(gameArea);
+glowRenderer.Draw(commands);
+commands.EndRenderPass();
+```
+
+- **`Strength`** is from 0, for none, to `GlowRenderer.MaximumStrength`, 4.
+- **A glow is hidden with its sprite,** behind what's in front of it. A child doesn't get its parent's.
+- **`GetWorldPass`** takes the part of the picture that shows the world, such as `GpuViewport.Create(renderTarget)`.
+- **`Blur`** is called outside a render pass.
+- **What's drawn after `Draw`,** such as the Ui, doesn't glow.
+- **It draws once a frame,** as a renderer does.
+- **A browser has no glow.** A game that's also for a browser asks `GlowRenderer.IsSupported` first, and draws the world straight to the picture there, as arenaOS does.
+
 ## Collision
 
 Collision has shapes of its own, apart from what's drawn. A `CollisionLevel` has a level's boxes and slopes that don't move, such as its ground, walls, platforms and hills, and says where something that moves hits them:

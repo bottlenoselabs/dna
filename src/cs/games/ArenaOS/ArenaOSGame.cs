@@ -27,12 +27,21 @@ internal struct ArenaOSGame : IGame
         }
 
         var renderer = rendererResult.Value;
+        var glowRenderer = default(GlowRenderer);
+        if (GlowRenderer.IsSupported && !TryCreateGlowRenderer(out glowRenderer))
+        {
+            renderer.Destroy();
+            editor.Destroy();
+            return 1;
+        }
+
         var clips = AnimationClips.Create();
         var characterClips = CharacterClipFunctions.Read(clips);
         if (characterClips.IsError)
         {
             Log.Error("The characters couldn't be animated: {0}"u8, characterClips.Error);
             clips.Destroy();
+            glowRenderer.Destroy();
             renderer.Destroy();
             editor.Destroy();
             return 1;
@@ -65,6 +74,7 @@ internal struct ArenaOSGame : IGame
                         ref world,
                         ref pictures,
                         ref renderer,
+                        ref glowRenderer,
                         ref editor);
                     return 0;
                 }
@@ -100,15 +110,36 @@ internal struct ArenaOSGame : IGame
                     ref clock);
                 ref var camera = ref world.Get<Camera>();
                 camera.Size = CameraView.GetSize(gameArea.Size);
+                var isGameHidden = world.Get<CollisionOverlay>().IsGameHidden;
+                if (glowRenderer.IsAlive)
+                {
+                    var worldPass = glowRenderer.GetWorldPass(
+                        ref renderer,
+                        gameArea,
+                        BackgroundColor);
+                    commands.BeginRenderPass(worldPass);
+                    if (!isGameHidden)
+                    {
+                        renderer.Draw(commands, world, camera);
+                    }
+
+                    commands.EndRenderPass();
+                    glowRenderer.Blur(commands, ref renderer);
+                }
+
                 var renderPass = new GpuRenderPass
                 {
                     ColorTarget = renderTarget,
                     ClearColor = BackgroundColor,
-                    DepthTarget = renderer.GetDepthTarget(renderTarget)
+                    DepthTarget = glowRenderer.IsAlive ? default : renderer.GetDepthTarget(renderTarget)
                 };
                 commands.BeginRenderPass(renderPass);
                 commands.SetViewport(gameArea);
-                if (!world.Get<CollisionOverlay>().IsGameHidden)
+                if (glowRenderer.IsAlive)
+                {
+                    glowRenderer.Draw(commands);
+                }
+                else if (!isGameHidden)
                 {
                     renderer.Draw(commands, world, camera);
                 }
@@ -134,6 +165,7 @@ internal struct ArenaOSGame : IGame
             ref world,
             ref pictures,
             ref renderer,
+            ref glowRenderer,
             ref editor);
         return 0;
     }
@@ -156,6 +188,20 @@ internal struct ArenaOSGame : IGame
         }
 
         editor = editorResult.Value;
+        return true;
+    }
+
+    private static bool TryCreateGlowRenderer(out GlowRenderer glowRenderer)
+    {
+        glowRenderer = default;
+        var glowResult = GlowRenderer.Create(GpuFormat.Bgra8Srgb);
+        if (glowResult.IsError)
+        {
+            Log.Error("The arena couldn't glow: {0}"u8, glowResult.Error);
+            return false;
+        }
+
+        glowRenderer = glowResult.Value;
         return true;
     }
 
@@ -190,12 +236,14 @@ internal struct ArenaOSGame : IGame
         ref World world,
         ref Pictures pictures,
         ref Renderer renderer,
+        ref GlowRenderer glowRenderer,
         ref Plugin editor)
     {
         GpuDevice.WaitIdle();
         Arena.Destroy(world);
         world.Destroy();
         pictures.Destroy();
+        glowRenderer.Destroy();
         renderer.Destroy();
         editor.Destroy();
     }

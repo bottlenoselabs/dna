@@ -8,7 +8,7 @@ struct Sprite
     float2 sourceMinimum;
     float2 sourceMaximum;
     float depth;
-    uint padding;
+    float glowShare;
     Texture2D<float4>.Handle picture;
 };
 
@@ -19,6 +19,9 @@ struct Sprites
     float2 cameraPosition;
     float2 worldToScreen;
     SamplerState.Handle sampling;
+#if !defined(DNA_GPU_WEBGPU)
+    Texture2D<float>.Handle worldDepth;
+#endif
 };
 
 struct Rasterized
@@ -67,3 +70,22 @@ float4 blendedFragmentMain(Rasterized rasterized) : SV_Target
 {
     return scene.sprites[rasterized.spriteIndex].picture.Sample(scene.sampling, rasterized.textureCoordinate);
 }
+
+#if !defined(DNA_GPU_WEBGPU)
+
+[shader("fragment")]
+float4 glowFragmentMain(Rasterized rasterized) : SV_Target
+{
+    Sprite sprite = scene.sprites[rasterized.spriteIndex];
+    float4 color = sprite.picture.Sample(scene.sampling, rasterized.textureCoordinate);
+    float worldDepth = scene.worldDepth.Load(int3(int2(rasterized.position.xy), 0));
+    bool isHidden = rasterized.position.z < worldDepth;
+    if (isHidden)
+    {
+        discard;
+    }
+
+    return float4(color.rgb * sprite.glowShare, color.a);
+}
+
+#endif
