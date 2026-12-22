@@ -134,6 +134,7 @@ How people and AI tools work on DNA.
   - `.github/`: CI, publishing to itch.io, and the templates for issues and pull requests.
   - `design/ux/`: the design system that the `Ui` and the in-game editor follow: its rules, tokens, components, icons and fonts.
   - `docs/`: what DNA is and how to use it, in the README's order.
+  - `src/scripts/`: scripts that a person runs, such as the one to [test on a Mac](04-build-and-ci.md#on-a-mac).
   - `src/cs/build/`: the build settings, imported by every project.
   - `src/cs/production/framework/`: DNA Framework, its source generators, and DNA's analyzers.
   - `src/cs/production/engine/`: DNA Engine's parts, such as DNA Engine 2D, on top of DNA Framework.
@@ -192,7 +193,7 @@ How people and AI tools work on DNA.
 
 - **TEST-5. CI runs on Windows and Linux.** It builds and tests everything, and plays planetOS and arenaOS, with .NET and Zero C#. See [CI](04-build-and-ci.md#ci).
 
-- **TEST-6. CI has no Mac, so test on yours before you push.** Run `.github/scripts/test-on-mac.sh`, which does TEST-1 too, and plays and stops every game. See [On a Mac](04-build-and-ci.md#on-a-mac).
+- **TEST-6. CI has no Mac, so test on yours before you push.** Run `src/scripts/test-on-mac.sh`, which does TEST-1 too, and plays and stops every game. See [On a Mac](04-build-and-ci.md#on-a-mac).
 
 - **TEST-7. On a Mac, time a game as an app.** Start it with `taskpolicy -a` when you measure how long something takes. Without a window, macOS gives its threads an ordinary program's priority, so other programs slow it more.
 

@@ -57,7 +57,7 @@ A play test fails if:
 Run this from the repository's root:
 
 ```bash
-.github/scripts/test-on-mac.sh
+src/scripts/test-on-mac.sh
 ```
 
 - **It runs everything in [TEST-1](02-handbook.md#testing),** with Metal, and cooks the assets first.
