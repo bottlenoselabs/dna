@@ -20,7 +20,7 @@ if (args.Length > 1 || args.Except([BrowserOption]).Any())
 }
 
 var scriptFolder = (string)AppContext.GetData("EntryPointFileDirectoryPath")!;
-Directory.SetCurrentDirectory(Path.Combine(scriptFolder, "..", ".."));
+Directory.SetCurrentDirectory(Path.Combine(scriptFolder, "..", "..", ".."));
 Environment.SetEnvironmentVariable("CI", "true");
 
 var time = Stopwatch.StartNew();
