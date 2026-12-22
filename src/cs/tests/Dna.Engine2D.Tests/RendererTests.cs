@@ -328,7 +328,7 @@ public sealed partial class RendererTests : IDisposable
     {
         InitializeOrSkip(default);
         var sprite = Sprite.Create(CreatePicture(Red)) with { Size = new Vector2(2, 2) };
-        var layer = _world.CreateEntity().Set(Transform.Identity with { CameraShare = cameraShare });
+        var layer = _world.CreateEntity().Set(Transform.Identity).Set(new Parallax { CameraShare = cameraShare });
         _ = _world.CreateEntity().Set(Transform.Create(new Vector2(1, 1))).Set(sprite).Add<ChildOf>(layer);
         var camera = new Camera
         {

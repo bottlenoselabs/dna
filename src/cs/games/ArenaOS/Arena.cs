@@ -75,18 +75,14 @@ internal static class Arena
         var bottomLeftOfBackdrop = -half - (new Vector2(tilesLeftOfArena, tilesUnderArena) * Tiles.Size);
         _ = world.CreateEntity().Set(Transform.Create(-half) with { Depth = Depths.Walls }).Set(wallTiles);
         var behindTheArena = Transform.Create(bottomLeftOfBackdrop);
-        var backdropTransform = behindTheArena with
-        {
-            Depth = Depths.Backdrop,
-            CameraShare = BackdropCameraShare
-        };
-        var pillarsTransform = behindTheArena with
-        {
-            Depth = Depths.Pillars,
-            CameraShare = PillarsCameraShare
-        };
-        _ = world.CreateEntity().Set(backdropTransform).Set(backdrop);
-        _ = world.CreateEntity().Set(pillarsTransform).Set(pillars);
+        _ = world.CreateEntity()
+            .Set(behindTheArena with { Depth = Depths.Backdrop })
+            .Set(new Parallax { CameraShare = BackdropCameraShare })
+            .Set(backdrop);
+        _ = world.CreateEntity()
+            .Set(behindTheArena with { Depth = Depths.Pillars })
+            .Set(new Parallax { CameraShare = PillarsCameraShare })
+            .Set(pillars);
     }
 
     public static void Destroy(World world)

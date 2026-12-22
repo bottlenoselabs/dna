@@ -53,6 +53,12 @@ public readonly struct EntityTable
         return ref World.GetSingleton<T>();
     }
 
+    public bool Has<T>()
+        where T : unmanaged
+    {
+        return HasComponent(EntityComponentIndex<T>.Value);
+    }
+
     public bool HasComponent(int component)
     {
         return World.HasComponentOfTable(_index, component);

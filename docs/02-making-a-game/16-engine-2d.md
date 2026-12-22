@@ -25,7 +25,7 @@ Its shaders are cooked with [DNA's own](09-assets.md#raw-and-cooked), into every
 
 ## Transforms
 
-A `Transform` says where an entity is: a `Matrix3x2` with its position, angle and scale, a `Depth` and a [`CameraShare`](#layers-that-scroll-at-their-own-speed). It's relative to the entity's parent, the target of its [`ChildOf`](12-entities.md#relationships), or to the world when it has none:
+A `Transform` says where an entity is: a `Matrix3x2` with its position, angle and scale, and a `Depth`. It's relative to the entity's parent, the target of its [`ChildOf`](12-entities.md#relationships), or to the world when it has none:
 
 ```csharp
 Transforms.AddSystems(world);
@@ -58,14 +58,14 @@ var turretInWorld = turret.Get<WorldTransform>().Matrix.Translation;
 
 ### Layers that scroll at their own speed
 
-`CameraShare` is how much of the camera's movement a layer makes with it, so a background that's far away scrolls more slowly than the world:
+A layer with a `Parallax` moves with the camera by its `CameraShare`, so a background that's far away scrolls more slowly than the world:
 
 ```csharp
-var mountains = world.CreateEntity().Set(Transform.Identity with { Depth = -1000, CameraShare = 0.8f });
+var mountains = world.CreateEntity().Set(Transform.Identity with { Depth = -1000 }).Set(new Parallax { CameraShare = 0.8f });
 ```
 
-- **0 scrolls with the world,** 0.5 scrolls at half its speed, and 1 stays still in the picture. One below 0 scrolls faster than the world, for what's in front of it.
-- **A child's is added to its parent's,** as its depth is, so set it on the layer only.
+- **0 scrolls with the world,** as a layer without a `Parallax` does. 0.5 scrolls at half its speed, and 1 stays still in the picture. One below 0 scrolls faster than the world, for what's in front of it.
+- **Everything on the layer moves with it,** so only the layer needs one. A child's own is added to its parent's.
 - **Where the camera is at the world's origin,** everything is drawn where its transform puts it.
 - **Only drawing uses it.** An entity's `WorldTransform` and its [collision](#collision) stay where they are, so use it for what's only seen.
 

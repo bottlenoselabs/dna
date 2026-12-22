@@ -93,9 +93,9 @@ public sealed class TransformTests : IDisposable
     [Fact]
     public void SharesOfTheCameraAddUpDownTheTree()
     {
-        var layer = _world.CreateEntity().Set(Transform.Identity with { CameraShare = 0.5f });
+        var layer = _world.CreateEntity().Set(Transform.Identity).Set(new Parallax { CameraShare = 0.5f });
         var hill = _world.CreateEntity().Set(Transform.Identity).Add<ChildOf>(layer);
-        var cloud = _world.CreateEntity().Set(Transform.Identity with { CameraShare = 0.25f }).Add<ChildOf>(hill);
+        var cloud = _world.CreateEntity().Set(Transform.Identity).Set(new Parallax { CameraShare = 0.25f }).Add<ChildOf>(hill);
 
         _world.Progress();
 

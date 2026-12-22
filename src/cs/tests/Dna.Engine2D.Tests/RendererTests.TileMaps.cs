@@ -41,8 +41,8 @@ public sealed partial class RendererTests
         InitializeOrSkip(default);
         var tileMap = CreateTileMap(4, 4, 2, CreatePicture(Red));
         tileMap.SetTile(2, 2, 1);
-        var transform = Transform.Create(BottomLeftOfThePicture) with { CameraShare = cameraShare };
-        _ = _world.CreateEntity().Set(transform).Set(tileMap);
+        var parallax = new Parallax { CameraShare = cameraShare };
+        _ = _world.CreateEntity().Set(Transform.Create(BottomLeftOfThePicture)).Set(parallax).Set(tileMap);
         var camera = new Camera
         {
             Position = new Vector2(4, 0),
@@ -58,8 +58,8 @@ public sealed partial class RendererTests
         InitializeOrSkip(default);
         var tileMap = CreateTileMap(4, 4, 2, CreatePicture(Red));
         tileMap.SetTile(2, 2, 1);
-        var transform = Transform.Create(BottomLeftOfThePicture) with { CameraShare = 1 };
-        _ = _world.CreateEntity().Set(transform).Set(tileMap);
+        var parallax = new Parallax { CameraShare = 1 };
+        _ = _world.CreateEntity().Set(Transform.Create(BottomLeftOfThePicture)).Set(parallax).Set(tileMap);
         var camera = new Camera
         {
             Position = new Vector2(1000, 0),
