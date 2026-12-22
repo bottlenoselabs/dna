@@ -10,7 +10,7 @@ internal static class Hud
 
     private static readonly Vector4 VersionColor = new(0x9A / 255f, 0xA1 / 255f, 0xAC / 255f, 1);
 
-    public static void Show(
+    public static GpuViewport Show(
         Plugin editor,
         GpuTexture renderTarget,
         TimeSpan elapsedTime,
@@ -25,13 +25,14 @@ internal static class Hud
             scale,
             elapsedTime);
         ShowVersion();
-        editor.Show(ref clock);
+        var gameArea = editor.Show(ref clock);
         Animation.ShowEditorWindow(editor, world);
         ShowArena(
             editor,
             world,
             player);
         Collision.ShowEditorWindow(editor, world);
+        return gameArea;
     }
 
     private static void ShowArena(

@@ -73,14 +73,11 @@ public struct Plugin
         }
     }
 
-    public readonly void Show(ref GameClock clock)
+    public readonly GpuViewport Show(ref GameClock clock)
     {
         unsafe
         {
-            if (_state != null)
-            {
-                _state->Show(ref clock);
-            }
+            return _state != null ? _state->Show(ref clock) : Ui.FreeArea;
         }
     }
 

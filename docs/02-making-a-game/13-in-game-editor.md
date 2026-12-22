@@ -24,10 +24,26 @@ if (editor.HandleEvent(inputEvent) || Ui.HandleEvent(inputEvent))
     continue;
 }
 
-editor.Show(ref clock);
+var gameArea = editor.Show(ref clock);
 
 editor.Destroy();
 ```
+
+## The game's part of the screen
+
+`Show` returns the part of the screen that the editor leaves for the game, in pixels, or the whole screen while it's hidden. The game draws its picture there, then its Ui on the whole screen:
+
+```csharp
+commands.BeginRenderPass(renderPass);
+commands.SetViewport(gameArea);
+renderer.Draw(commands, world, camera);
+commands.SetViewport(GpuViewport.Create(renderTarget));
+Ui.Draw(commands);
+commands.EndRenderPass();
+```
+
+- **The camera's shape** comes from `gameArea.Size`, not from the render target.
+- **The mouse's place in the picture** is its position minus `gameArea.Position`. Input comes before `Show`, so the game keeps the last frame's `gameArea` for it.
 
 ## The game's own windows
 

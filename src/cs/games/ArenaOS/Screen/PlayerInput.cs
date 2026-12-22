@@ -35,7 +35,7 @@ internal struct PlayerInput
         }
     }
 
-    public readonly Controls GetControls(Camera camera, Vector2 pictureSize)
+    public readonly Controls GetControls(Camera camera, in GpuViewport gameArea)
     {
         var right = _isRunningRight ? 1 : 0;
         var left = _isRunningLeft ? 1 : 0;
@@ -44,7 +44,7 @@ internal struct PlayerInput
             RunDirection = right - left,
             IsJumping = _isJumping,
             IsShooting = _isShooting,
-            AimAt = camera.GetWorldPosition(_mousePosition, pictureSize)
+            AimAt = camera.GetWorldPosition(_mousePosition - gameArea.Position, gameArea.Size)
         };
     }
 

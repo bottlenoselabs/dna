@@ -55,18 +55,11 @@ internal struct ArenaOSGame : IGame
         var bullets = BulletFunctions.Query(world);
         var characters = CharacterFunctions.Query(world);
         var playerInput = default(PlayerInput);
-        var pictureSize = Vector2.One;
+        var gameArea = new GpuViewport { Size = Vector2.One };
         var camera = new Camera { Size = new Vector2(Arena.Height) };
 
         while (Game.BeginFrame(out var frame))
         {
-            var hasRenderTarget = frame.TryGetRenderTarget(out var renderTarget);
-            if (hasRenderTarget)
-            {
-                pictureSize = new Vector2(renderTarget.Width, renderTarget.Height);
-                camera.Size = new Vector2(Arena.Height * pictureSize.X / pictureSize.Y, Arena.Height);
-            }
-
             while (Input.PollEvent(out var inputEvent))
             {
                 var isForUi = editor.HandleEvent(inputEvent) || Ui.HandleEvent(inputEvent);
@@ -84,7 +77,7 @@ internal struct ArenaOSGame : IGame
             }
 
             Animation.ReloadClips(world);
-            player.Get<Controls>() = playerInput.GetControls(camera, pictureSize);
+            player.Get<Controls>() = playerInput.GetControls(camera, gameArea);
             clock.Advance(frame.ElapsedTime);
             world.Get<StepTime>().Seconds = clock.StepSeconds;
             while (clock.TryStep())
@@ -100,15 +93,16 @@ internal struct ArenaOSGame : IGame
 
             var commands = frame.Commands;
             pictures.CopyOnce(commands);
-            if (hasRenderTarget)
+            if (frame.TryGetRenderTarget(out var renderTarget))
             {
-                Hud.Show(
+                gameArea = Hud.Show(
                     editor,
                     renderTarget,
                     frame.ElapsedTime,
                     world,
                     player,
                     ref clock);
+                camera.Size = new Vector2(Arena.Height * gameArea.Size.X / gameArea.Size.Y, Arena.Height);
                 var renderPass = new GpuRenderPass
                 {
                     ColorTarget = renderTarget,
@@ -116,6 +110,7 @@ internal struct ArenaOSGame : IGame
                     DepthTarget = renderer.GetDepthTarget(renderTarget)
                 };
                 commands.BeginRenderPass(renderPass);
+                commands.SetViewport(gameArea);
                 if (!world.Get<CollisionOverlay>().IsGameHidden)
                 {
                     renderer.Draw(commands, world, camera);
@@ -125,7 +120,8 @@ internal struct ArenaOSGame : IGame
                 DebugDraw.Draw(
                     commands,
                     camera.GetWorldToClip(),
-                    pictureSize);
+                    gameArea.Size);
+                commands.SetViewport(GpuViewport.Create(renderTarget));
                 Ui.Draw(commands);
                 commands.EndRenderPass();
             }

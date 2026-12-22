@@ -21,8 +21,9 @@ internal struct FailingPlugin : IPlugin
         return false;
     }
 
-    public static void Show(ref GameClock clock)
+    public static GpuViewport Show(ref GameClock clock)
     {
+        return default;
     }
 
     public static bool BeginWindow(ReadOnlySpan<byte> title, in UiWindowOptions options)

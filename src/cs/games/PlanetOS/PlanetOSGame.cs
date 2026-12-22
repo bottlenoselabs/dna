@@ -37,7 +37,7 @@ internal struct PlanetOSGame : IGame
         var history = History.Create();
         history.Record(world);
         var view = View.CreateDefault();
-        var screenHeight = 1;
+        var gameArea = new GpuViewport { Size = Vector2.One };
 
         while (Game.BeginFrame(out var frame))
         {
@@ -60,7 +60,7 @@ internal struct PlanetOSGame : IGame
 
                 view.Handle(inputEvent);
                 Time.Handle(ref clock, inputEvent);
-                camera.Handle(inputEvent, screenHeight);
+                camera.Handle(inputEvent, gameArea.Size.Y);
             }
 
             clock.Advance(frame.ElapsedTime);
@@ -111,7 +111,6 @@ internal struct PlanetOSGame : IGame
 
             if (frame.TryGetRenderTarget(out var renderTarget))
             {
-                screenHeight = renderTarget.Height;
                 Profiler.Begin("Ui"u8, budgetShare: 0.06f);
                 var screenWidth = Numbers.BeginUi(renderTarget, frame.ElapsedTime);
                 Numbers.ShowVersion();
@@ -119,12 +118,13 @@ internal struct PlanetOSGame : IGame
                     history,
                     screenWidth,
                     ref view);
-                editor.Show(ref clock);
+                gameArea = editor.Show(ref clock);
                 Profiler.End();
                 Profiler.Begin("Picture"u8, budgetShare: 0.06f);
                 picture.Draw(
                     frame.Commands,
                     renderTarget,
+                    gameArea,
                     camera,
                     world,
                     daylight,
