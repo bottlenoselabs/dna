@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Assetyard;
 
-internal enum AssetKind
+internal enum RawAssetKind
 {
     Other,
     Shader,

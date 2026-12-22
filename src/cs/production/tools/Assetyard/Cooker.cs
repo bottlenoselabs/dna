@@ -192,34 +192,34 @@ internal static class Cooker
         File.Move(writingPath, changesPath, true);
     }
 
-    private static AssetKind GetKind(string rawPath)
+    private static RawAssetKind GetKind(string rawPath)
     {
         if (ShaderCooker.IsShader(rawPath))
         {
-            return AssetKind.Shader;
+            return RawAssetKind.Shader;
         }
 
         if (FontCooker.IsSettings(rawPath))
         {
-            return AssetKind.Font;
+            return RawAssetKind.Font;
         }
 
         if (AnimationClip2DCooker.IsClip(rawPath))
         {
-            return AssetKind.AnimationClip2D;
+            return RawAssetKind.AnimationClip2D;
         }
 
-        return ImageCooker.IsImage(rawPath) ? AssetKind.Image : AssetKind.Other;
+        return ImageCooker.IsImage(rawPath) ? RawAssetKind.Image : RawAssetKind.Other;
     }
 
-    private static string GetCookedPath(string relativePath, AssetKind kind)
+    private static string GetCookedPath(string relativePath, RawAssetKind kind)
     {
         return kind switch
         {
-            AssetKind.Shader => Path.ChangeExtension(relativePath, ShaderCooker.CookedExtension),
-            AssetKind.Font => FontCooker.GetCookedPath(relativePath),
-            AssetKind.AnimationClip2D => AnimationClip2DCooker.GetCookedPath(relativePath),
-            AssetKind.Image => Path.ChangeExtension(relativePath, ImageCooker.CookedExtension),
+            RawAssetKind.Shader => Path.ChangeExtension(relativePath, ShaderCooker.CookedExtension),
+            RawAssetKind.Font => FontCooker.GetCookedPath(relativePath),
+            RawAssetKind.AnimationClip2D => AnimationClip2DCooker.GetCookedPath(relativePath),
+            RawAssetKind.Image => Path.ChangeExtension(relativePath, ImageCooker.CookedExtension),
             _ => relativePath
         };
     }
@@ -228,17 +228,17 @@ internal static class Cooker
         string rawPath,
         string cookedPath,
         CookOptions options,
-        AssetKind kind)
+        RawAssetKind kind)
     {
         switch (kind)
         {
-            case AssetKind.Shader:
+            case RawAssetKind.Shader:
                 return ShaderCooker.Cook(rawPath, cookedPath, options);
-            case AssetKind.Font:
+            case RawAssetKind.Font:
                 return FontCooker.Cook(rawPath, cookedPath);
-            case AssetKind.AnimationClip2D:
+            case RawAssetKind.AnimationClip2D:
                 return AnimationClip2DCooker.Cook(rawPath, cookedPath);
-            case AssetKind.Image:
+            case RawAssetKind.Image:
                 return ImageCooker.Cook(rawPath, cookedPath);
             default:
                 File.Copy(rawPath, cookedPath, true);
@@ -250,14 +250,14 @@ internal static class Cooker
         string rawPath,
         string cookedPath,
         GpuApi gpuApi,
-        AssetKind kind)
+        RawAssetKind kind)
     {
-        if (kind == AssetKind.Font)
+        if (kind == RawAssetKind.Font)
         {
             return FontCooker.IsUpToDate(rawPath, cookedPath);
         }
 
-        if (kind == AssetKind.AnimationClip2D)
+        if (kind == RawAssetKind.AnimationClip2D)
         {
             return AnimationClip2DCooker.IsUpToDate(rawPath, cookedPath);
         }
@@ -273,7 +273,7 @@ internal static class Cooker
             return false;
         }
 
-        return kind != AssetKind.Shader || cookedTime >= File.GetLastWriteTimeUtc(ShaderCooker.GetIncludePath(gpuApi));
+        return kind != RawAssetKind.Shader || cookedTime >= File.GetLastWriteTimeUtc(ShaderCooker.GetIncludePath(gpuApi));
     }
 
     private static void RemoveStaleFiles(string cookedFolder, HashSet<string> cookedPaths)
