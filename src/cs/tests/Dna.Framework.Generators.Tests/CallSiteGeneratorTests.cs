@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis.CSharp;
 
 namespace bottlenoselabs.Dna.Framework.Generators.Tests;
 
-public sealed class MemoryCallSiteGeneratorTests
+public sealed class CallSiteGeneratorTests
 {
     private static readonly ImmutableArray<MetadataReference> References =
     [
@@ -30,6 +30,8 @@ public sealed class MemoryCallSiteGeneratorTests
                 var numbers = heap.Allocate<long>(4);
                 heap.Free(numbers, callSite);
                 heap.Free(block);
+                Log.Error("Lost"u8);
+                Log.Error("{0} lost {1}"u8, 3, callSite);
             }
         }
         """;
@@ -40,10 +42,12 @@ public sealed class MemoryCallSiteGeneratorTests
         var (diagnostics, source) = Generate(isEnabledChecks: true);
 
         Assert.Empty(diagnostics);
-        Assert.Equal(3, source.Split("[global::System.Runtime.CompilerServices.InterceptsLocationAttribute(").Length - 1);
+        Assert.Equal(5, source.Split("[global::System.Runtime.CompilerServices.InterceptsLocationAttribute(").Length - 1);
         Assert.Contains("\"Systems/Game.cs\"u8, 9)", source, StringComparison.Ordinal);
         Assert.Contains("\"Systems/Game.cs\"u8, 10)", source, StringComparison.Ordinal);
         Assert.Contains("\"Systems/Game.cs\"u8, 12)", source, StringComparison.Ordinal);
+        Assert.Contains("LogCallSite.Get(ref _callSite3, \"Systems/Game.cs\"u8, 13)", source, StringComparison.Ordinal);
+        Assert.Contains("@value0, in @value1, global::bottlenoselabs.Dna.Framework.LogCallSite.Get(ref _callSite4, \"Systems/Game.cs\"u8, 14)", source, StringComparison.Ordinal);
         Assert.DoesNotContain("/project", source, StringComparison.Ordinal);
     }
 
@@ -59,7 +63,7 @@ public sealed class MemoryCallSiteGeneratorTests
     private static (ImmutableArray<Diagnostic> Diagnostics, string Source) Generate(bool isEnabledChecks)
     {
         var parseOptions = new CSharpParseOptions(LanguageVersion.Latest)
-            .WithFeatures([new KeyValuePair<string, string>("InterceptorsNamespaces", MemoryCallSiteGenerator.GeneratedNamespace)]);
+            .WithFeatures([new KeyValuePair<string, string>("InterceptorsNamespaces", CallSiteGenerator.GeneratedNamespace)]);
         var compilation = CSharpCompilation.Create(
             "Snippet",
             [CSharpSyntaxTree.ParseText(Snippet, parseOptions, "/project/Systems/Game.cs", cancellationToken: TestContext.Current.CancellationToken)],
@@ -71,7 +75,7 @@ public sealed class MemoryCallSiteGeneratorTests
             ["build_property.ProjectDir"] = "/project/"
         });
 
-        var driver = CSharpGeneratorDriver.Create([new MemoryCallSiteGenerator().AsSourceGenerator()], [], parseOptions, options)
+        var driver = CSharpGeneratorDriver.Create([new CallSiteGenerator().AsSourceGenerator()], [], parseOptions, options)
             .RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out var generatorDiagnostics, TestContext.Current.CancellationToken);
 
         var diagnostics = generatorDiagnostics

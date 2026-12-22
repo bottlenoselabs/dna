@@ -8,6 +8,7 @@ public partial struct EditorPlugin
     private const float TimeColumnWidth = 104;
     private const float LevelColumnWidth = 96;
     private const float CountColumnWidth = 64;
+    private const float SourceColumnWidth = 288;
 
     private static StringFixed _logSearch;
     private static bool _isShowingErrors;
@@ -62,6 +63,7 @@ public partial struct EditorPlugin
         Ui.TableColumn("LEVEL"u8, LevelColumnWidth);
         Ui.TableColumn("MESSAGE"u8);
         Ui.TableColumnNumber("COUNT"u8, CountColumnWidth);
+        Ui.TableColumnNumber("SOURCE"u8, SourceColumnWidth);
         Span<byte> buffer = stackalloc byte[Log.MaximumMessageBytes];
         var search = _logSearch.AsUtf8();
         var first = Log.FirstEntryNumber;
@@ -74,21 +76,33 @@ public partial struct EditorPlugin
 
             var message = buffer[..entry.MessageBytes];
             message.Replace((byte)'\n', (byte)' ');
-            if (search.IsEmpty || ContainsIgnoringCase(message, search))
+            WriteSource(entry.CallSite);
+            var source = _label.AsUtf8();
+            if (search.IsEmpty || ContainsIgnoringCase(message, search) || ContainsIgnoringCase(source, search))
             {
-                ShowLogEntry(entry, message);
+                ShowLogEntry(entry, message, source);
             }
         }
 
         Ui.EndTable();
     }
 
-    private static void ShowLogEntry(in LogEntry entry, ReadOnlySpan<byte> message)
+    private static void WriteSource(MemoryCallSite callSite)
+    {
+        _label.Clear();
+        if (callSite.IsKnown)
+        {
+            _ = _label.Append(callSite);
+        }
+    }
+
+    private static void ShowLogEntry(
+        in LogEntry entry,
+        ReadOnlySpan<byte> message,
+        ReadOnlySpan<byte> source)
     {
         Ui.TableRow();
-        _label.Clear();
-        _ = _label.Append(entry.Time, "HH:mm:ss.fff"u8);
-        Ui.TableCell(_label.AsUtf8());
+        Ui.TableCell("{0:HH:mm:ss.fff}"u8, entry.Time);
         Ui.TableCell(GetLevelName(entry.Level), GetLevelIcon(entry.Level));
         Ui.TableCell(message);
         if (entry.Count > 1)
@@ -99,6 +113,8 @@ public partial struct EditorPlugin
         {
             Ui.TableCell(default);
         }
+
+        Ui.TableCell(source);
     }
 
     private static bool IsLevelShown(LogLevel level)

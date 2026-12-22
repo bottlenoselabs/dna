@@ -102,6 +102,7 @@ public static partial class Log
             Time = kept.Time,
             Level = kept.Level,
             Count = kept.Count,
+            CallSite = Memory.FindCallSite(kept.CallSite),
             MessageBytes = StringUtf8.Write(GetText(ref state, kept), message, out _)
         };
     }
@@ -109,14 +110,15 @@ public static partial class Log
     private static void Keep(
         LogLevel level,
         DateTime time,
-        ReadOnlySpan<byte> message)
+        ReadOnlySpan<byte> message,
+        int callSite)
     {
         ref var state = ref State;
         state.Lock.Enter();
         state.Counts[(int)level]++;
-        if (!TryRepeatLast(ref state, level, time, message))
+        if (!TryRepeatLast(ref state, level, time, message, callSite))
         {
-            AddEntry(ref state, level, time, message);
+            AddEntry(ref state, level, time, message, callSite);
         }
 
         state.Lock.Exit();
@@ -126,7 +128,8 @@ public static partial class Log
         ref LogState state,
         LogLevel level,
         DateTime time,
-        ReadOnlySpan<byte> message)
+        ReadOnlySpan<byte> message,
+        int callSite)
     {
         if (state.LastNumber < state.FirstNumber)
         {
@@ -134,7 +137,7 @@ public static partial class Log
         }
 
         ref var last = ref GetEntry(ref state, state.LastNumber);
-        if (last.Level != level || !GetText(ref state, last).SequenceEqual(message))
+        if (last.Level != level || last.CallSite != callSite || !GetText(ref state, last).SequenceEqual(message))
         {
             return false;
         }
@@ -148,7 +151,8 @@ public static partial class Log
         ref LogState state,
         LogLevel level,
         DateTime time,
-        ReadOnlySpan<byte> message)
+        ReadOnlySpan<byte> message,
+        int callSite)
     {
         var text = message[..Math.Min(message.Length, MaximumMessageBytes)];
         var bytesToTheEnd = LogText.SizeBytes - (int)(state.TextEnd % LogText.SizeBytes);
@@ -172,7 +176,8 @@ public static partial class Log
             TextStart = textStart,
             TextLength = text.Length,
             Count = 1,
-            Level = level
+            Level = level,
+            CallSite = callSite
         };
         text.CopyTo(GetText(ref state, entry));
     }

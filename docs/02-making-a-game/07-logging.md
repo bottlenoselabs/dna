@@ -105,7 +105,8 @@ for (var number = Log.FirstEntryNumber; number <= Log.LastEntryNumber; number++)
 }
 ```
 
-- **The same line logged again** right after is one entry, and its `Count` goes up.
+- **`entry.CallSite`** is the file and line that logged it. It isn't known when the game is built without [checks](#checks).
+- **The same line logged again** from the same place right after is one entry, and its `Count` goes up.
 - **`TryGetEntry` returns `false`** when newer lines have pushed the line out.
 - **`Log.GetCount(level)`** is how many messages of a level were logged, with those pushed out.
 - **`Log.Clear`** forgets the lines and the counts.

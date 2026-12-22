@@ -10,4 +10,5 @@ internal struct LogEntryState
     public int TextLength;
     public int Count;
     public LogLevel Level;
+    public int CallSite;
 }

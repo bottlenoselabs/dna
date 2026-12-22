@@ -12,5 +12,7 @@ public readonly struct LogEntry
 
     public int Count { get; init; }
 
+    public MemoryCallSite CallSite { get; init; }
+
     public int MessageBytes { get; init; }
 }
