@@ -62,6 +62,7 @@ internal struct UiState
     public UiDockSizes DockSizes;
     public UiDockSizes LastDockSizes;
     public UiDockBodies DockBodies;
+    public float DockGrabOffset;
     public UiTabs Tabs;
     public uint TabToChooseId;
     public bool IsLeftShiftDown;

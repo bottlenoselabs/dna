@@ -19,16 +19,23 @@ public partial struct EditorPlugin
         {
             _ = _docks.Add(new EditorDock { ShownWindow = -1 });
         }
+
+        if (_docks.IsAlive)
+        {
+            _docks[(int)UiDock.Left].Size = LeftDockWidth;
+            _docks[(int)UiDock.Right].Size = RightDockWidth;
+            _docks[(int)UiDock.Bottom].Size = BottomDockHeight;
+        }
     }
 
     private static void ShowDocks()
     {
-        ShowDock(UiDock.Bottom, BottomDockHeight);
-        ShowDock(UiDock.Left, LeftDockWidth);
-        ShowDock(UiDock.Right, RightDockWidth);
+        ShowDock(UiDock.Bottom);
+        ShowDock(UiDock.Left);
+        ShowDock(UiDock.Right);
     }
 
-    private static void ShowDock(UiDock dock, float size)
+    private static void ShowDock(UiDock dock)
     {
         ref var shown = ref _docks[(int)dock];
         shown.ShownWindow = -1;
@@ -42,7 +49,7 @@ public partial struct EditorPlugin
             return;
         }
 
-        Ui.BeginDock(dock, size);
+        Ui.BeginDock(dock, ref shown.Size);
         for (var i = 0; i < _windows.Count; i++)
         {
             if (!IsInDock(i, dock))

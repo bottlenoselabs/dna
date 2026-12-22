@@ -7,4 +7,5 @@ internal struct EditorDock
 {
     public int ActiveWindow;
     public int ShownWindow;
+    public float Size;
 }
