@@ -9,13 +9,15 @@ public struct AnimationPlaying
     public AnimationClip Clip;
     public float Seconds;
     public float Speed;
+    public float BlendSeconds;
 
-    public static AnimationPlaying Create(AnimationClip clip)
+    public static AnimationPlaying Create(AnimationClip clip, float blendSeconds = 0)
     {
         return new AnimationPlaying
         {
             Clip = clip,
-            Speed = 1
+            Speed = 1,
+            BlendSeconds = blendSeconds
         };
     }
 }

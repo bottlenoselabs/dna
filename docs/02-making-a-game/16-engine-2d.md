@@ -142,6 +142,7 @@ character.Get<AnimationPlaying>().Speed = 2;
 - **`Animation.ReloadClips`,** called each frame, reads the clips that were [cooked again](09-assets.md#watching-while-a-game-runs) while the game runs, even while it's paused. A clip with edits that aren't saved keeps them. A change to a parts file needs the game to start again.
 - **Between keys, a part moves in a straight line.** Before a track's first key and after its last, it stays at that key, unless the clip loops: then it moves from the last key back to the first.
 - **`AnimationPlaying`** is the clip that a character plays, how far into it it is, in `Seconds`, and its `Speed`. `Create` starts a clip from its beginning at a speed of 1. A speed below zero plays it backward.
+- **A new clip can blend in.** `AnimationPlaying.Create(run, 0.1f)` moves each part from its pose to the new clip's over a tenth of a second, also when another blend hasn't ended. `BlendSeconds` is what's left of it. `AddedAngle` isn't blended.
 - **A clip that doesn't loop stops at its end,** and one that loops starts again.
 - **`AnimationPart`** makes an entity a part of its parent's clip. `Joint` is where it's held, from the middle of its parent, and `Pivot` is where it turns, from its own middle. A track's angle turns it around its pivot, and its offset moves its joint.
 - **`AddedAngle`** turns a part on top of its clip, such as an arm that aims.

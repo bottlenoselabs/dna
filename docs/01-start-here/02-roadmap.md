@@ -9,7 +9,7 @@ What we plan to work on, in order. There are no dates, and the order can change.
 - **[Entities](../02-making-a-game/12-entities.md).** A game's things, such as animals, with their components, queries and systems.
 - **[The in-game editor](../02-making-a-game/13-in-game-editor.md).** A menu bar, a toolbar and windows over a game for the people making it. Next come the log, and pictures of a game with a window.
 - **[Plugins](../02-making-a-game/14-plugins.md).** Parts that a game can go without, such as the in-game editor.
-- **[DNA Engine 2D](../02-making-a-game/16-engine-2d.md).** DNA Engine's 2D part, on top of DNA Framework. Next, the in-game editor edits animation clips. The 3D engine comes after it.
+- **[DNA Engine 2D](../02-making-a-game/16-engine-2d.md).** DNA Engine's 2D part, on top of DNA Framework. Next, a character's parts nest, such as a forearm on an arm. The 3D engine comes after it.
 - **[planetOS](../03-working-on-dna/05-planetos.md).** A miniature planet: the game that shows what DNA Framework needs next.
 - **[arenaOS](../03-working-on-dna/06-arenaos.md).** A 2D arena shooter: the game that DNA Engine 2D is made for. Next come characters that shoot back.
 
