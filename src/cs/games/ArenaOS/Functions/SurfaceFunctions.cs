@@ -9,7 +9,6 @@ internal static class SurfaceFunctions
 
     private const int MostLinks = 256;
     private const int MostHeightsInAColumn = 32;
-    private const int ColumnCount = (int)(Arena.Width / Tiles.Size);
     private const float LiftToWalk = 6;
     private const float LiftToStand = 2;
     private const float UnitsBesideALedge = 16;
@@ -18,13 +17,15 @@ internal static class SurfaceFunctions
 
     private static readonly Vector2 HalfSizeToFit = CharacterFunctions.HalfSize - Vector2.One;
 
-    public static Routes CreateRoutes()
+    public static Routes CreateRoutes(in Map map)
     {
         return new Routes
         {
             Surfaces = ArrayFixed.Create<Surface>(Memory.Allocator, MostSurfaces),
             Links = ArrayFixed.Create<SurfaceLink>(Memory.Allocator, MostLinks),
-            Heights = ArrayFixed.Create<float>(Memory.Allocator, MostSurfaces * ColumnCount)
+            Heights = ArrayFixed.Create<float>(Memory.Allocator, MostSurfaces * map.ColumnCount),
+            ColumnCount = map.ColumnCount,
+            HalfSizeOfArena = MapFunctions.GetSize(map) / 2
         };
     }
 
@@ -81,15 +82,15 @@ internal static class SurfaceFunctions
         float x)
     {
         ref readonly var ends = ref routes.Surfaces[surface];
-        var firstColumn = GetColumn(ends.Left);
-        var lastColumn = GetColumn(ends.Right) - 1;
-        var column = Math.Clamp(GetColumn(x), firstColumn, lastColumn);
-        return routes.Heights[(surface * ColumnCount) + column];
+        var firstColumn = GetColumn(routes, ends.Left);
+        var lastColumn = GetColumn(routes, ends.Right) - 1;
+        var column = Math.Clamp(GetColumn(routes, x), firstColumn, lastColumn);
+        return routes.Heights[(surface * routes.ColumnCount) + column];
     }
 
-    private static int GetColumn(float x)
+    private static int GetColumn(in Routes routes, float x)
     {
-        return (int)MathF.Floor((x + (Arena.Width / 2)) / Tiles.Size);
+        return (int)MathF.Floor((x + routes.HalfSizeOfArena.X) / Tiles.Size);
     }
 
     private static void AddSurfaces(
@@ -99,9 +100,9 @@ internal static class SurfaceFunctions
         in CollisionLevel level)
     {
         Span<float> heights = stackalloc float[MostHeightsInAColumn];
-        for (var column = 0; column < ColumnCount; column++)
+        for (var column = 0; column < routes.ColumnCount; column++)
         {
-            var left = (column * Tiles.Size) - (Arena.Width / 2);
+            var left = (column * Tiles.Size) - routes.HalfSizeOfArena.X;
             var middle = left + (Tiles.Size / 2f);
             var heightCount = GetHeights(
                 blocks,
@@ -111,7 +112,7 @@ internal static class SurfaceFunctions
             foreach (var height in heights[..heightCount])
             {
                 var ground = new Vector2(middle, height);
-                if (CanStand(level, ground))
+                if (CanStand(routes, level, ground))
                 {
                     AddGround(
                         routes,
@@ -153,11 +154,14 @@ internal static class SurfaceFunctions
         return count;
     }
 
-    private static bool CanStand(in CollisionLevel level, Vector2 ground)
+    private static bool CanStand(
+        in Routes routes,
+        in CollisionLevel level,
+        Vector2 ground)
     {
         var halfSize = new Vector2(1, HalfSizeToFit.Y);
         var center = ground + new Vector2(0, halfSize.Y + LiftToStand);
-        var isInArena = center.Y + halfSize.Y < Arena.Height / 2;
+        var isInArena = center.Y + halfSize.Y < routes.HalfSizeOfArena.Y;
         return isInArena && !level.OverlapsBox(center, halfSize, Vector2.UnitX);
     }
 
@@ -177,11 +181,11 @@ internal static class SurfaceFunctions
                 continue;
             }
 
-            var before = new Vector2(ground.X - Tiles.Size, routes.Heights[(i * ColumnCount) + column - 1]);
+            var before = new Vector2(ground.X - Tiles.Size, routes.Heights[(i * routes.ColumnCount) + column - 1]);
             if (CanWalk(level, before, ground))
             {
                 surface.Right = right;
-                routes.Heights[(i * ColumnCount) + column] = ground.Y;
+                routes.Heights[(i * routes.ColumnCount) + column] = ground.Y;
                 return;
             }
         }
@@ -197,7 +201,7 @@ internal static class SurfaceFunctions
             return;
         }
 
-        routes.Heights[((routes.Surfaces.Count - 1) * ColumnCount) + column] = ground.Y;
+        routes.Heights[((routes.Surfaces.Count - 1) * routes.ColumnCount) + column] = ground.Y;
     }
 
     private static bool CanWalk(

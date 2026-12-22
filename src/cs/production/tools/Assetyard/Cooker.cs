@@ -118,7 +118,7 @@ internal static class Cooker
                 continue;
             }
 
-            if (AnimationClip2DCooker.IsParts(rawPath))
+            if (AnimationClip2DCooker.IsParts(rawPath) || Map2DCooker.IsTiles(rawPath))
             {
                 continue;
             }
@@ -209,6 +209,11 @@ internal static class Cooker
             return RawAssetKind.AnimationClip2D;
         }
 
+        if (Map2DCooker.IsMap(rawPath))
+        {
+            return RawAssetKind.Map2D;
+        }
+
         return ImageCooker.IsImage(rawPath) ? RawAssetKind.Image : RawAssetKind.Other;
     }
 
@@ -219,6 +224,7 @@ internal static class Cooker
             RawAssetKind.Shader => Path.ChangeExtension(relativePath, ShaderCooker.CookedExtension),
             RawAssetKind.Font => FontCooker.GetCookedPath(relativePath),
             RawAssetKind.AnimationClip2D => AnimationClip2DCooker.GetCookedPath(relativePath),
+            RawAssetKind.Map2D => Map2DCooker.GetCookedPath(relativePath),
             RawAssetKind.Image => Path.ChangeExtension(relativePath, ImageCooker.CookedExtension),
             _ => relativePath
         };
@@ -238,6 +244,8 @@ internal static class Cooker
                 return FontCooker.Cook(rawPath, cookedPath);
             case RawAssetKind.AnimationClip2D:
                 return AnimationClip2DCooker.Cook(rawPath, cookedPath);
+            case RawAssetKind.Map2D:
+                return Map2DCooker.Cook(rawPath, cookedPath);
             case RawAssetKind.Image:
                 return ImageCooker.Cook(rawPath, cookedPath);
             default:
@@ -260,6 +268,11 @@ internal static class Cooker
         if (kind == RawAssetKind.AnimationClip2D)
         {
             return AnimationClip2DCooker.IsUpToDate(rawPath, cookedPath);
+        }
+
+        if (kind == RawAssetKind.Map2D)
+        {
+            return Map2DCooker.IsUpToDate(rawPath, cookedPath);
         }
 
         if (!File.Exists(cookedPath))

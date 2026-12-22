@@ -1,0 +1,168 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+using System.Buffers.Binary;
+using System.Text;
+
+namespace bottlenoselabs.Assetyard.Tests;
+
+public sealed class Map2DCookerTests : IDisposable
+{
+    private const string Tiles = """
+        {
+          "tiles": [
+            {"name": "Wall", "shape": "Solid"},
+            {"name": "Grass"},
+            {"name": "Low", "shape": "GentleRisingRightLow"},
+            {"name": "High", "shape": "GentleRisingRightHigh"}
+          ]
+        }
+        """;
+
+    private const string Map = """{"tileSet": "Cave.tiles.json", "tiles": {"#": "Wall"}, "rows": ["# ", "##"]}""";
+
+    private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("assetyard-tests-");
+    private readonly string _rawFolder;
+    private readonly string _cookedFolder;
+    private readonly string _cookedPath;
+
+    public Map2DCookerTests()
+    {
+        _rawFolder = _folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Raw", "Maps")).FullName;
+        _cookedFolder = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "None", "Maps");
+        _cookedPath = Path.Combine(_cookedFolder, "Cave.map2d");
+        File.WriteAllText(Path.Combine(_rawFolder, "Cave.tiles.json"), Tiles);
+    }
+
+    public void Dispose()
+    {
+        _folder.Delete(true);
+    }
+
+    [Fact]
+    public void AMapCooksItsRowsFromTheBottomUp()
+    {
+        WriteMap("""
+            {
+              "tileSet": "Cave.tiles.json",
+              "tiles": {"#": "Wall", ",": "Grass"},
+              "rows": [
+                ",  ",
+                "###"
+              ],
+              "entities": [
+                {"kind": "Player", "x": 1.5, "y": 1},
+                {"kind": "Enemy", "x": 2, "y": 1},
+                {"kind": "Player", "x": 3, "y": 2}
+              ]
+            }
+            """);
+
+        Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
+
+        var bytes = File.ReadAllBytes(_cookedPath);
+        Assert.Equal([3, 2, 4, 2, 3], Enumerable.Range(0, 5).Select(index => ReadInteger(bytes, index * sizeof(int))));
+        Assert.Equal([1, 0, 4, 5], bytes.AsSpan(Map2DCooker.HeaderSize, 4).ToArray());
+        var cellsOffset = Map2DCooker.HeaderSize + 4;
+        Assert.Equal([1, 1, 1, 2, 0, 0], Enumerable.Range(0, 6).Select(index => (int)BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(cellsOffset + (index * sizeof(ushort))))));
+        var entitiesOffset = cellsOffset + (6 * sizeof(ushort));
+        Assert.Equal([0, 1, 0], Enumerable.Range(0, 3).Select(index => ReadInteger(bytes, entitiesOffset + (index * Map2DCooker.EntitySize))));
+        Assert.Equal(1.5f, BinaryPrimitives.ReadSingleLittleEndian(bytes.AsSpan(entitiesOffset + 4)));
+        Assert.Equal(1, BinaryPrimitives.ReadSingleLittleEndian(bytes.AsSpan(entitiesOffset + 8)));
+        var namesOffset = entitiesOffset + (3 * Map2DCooker.EntitySize);
+        Assert.Equal(6, ReadInteger(bytes, namesOffset));
+        Assert.Equal("Player", Encoding.UTF8.GetString(bytes, namesOffset + 4, 6));
+        Assert.Equal("Enemy", Encoding.UTF8.GetString(bytes, namesOffset + 14, 5));
+        Assert.Equal(namesOffset + 19, bytes.Length);
+    }
+
+    [Fact]
+    public void ATileSetFileIsntCookedOnItsOwn()
+    {
+        WriteMap(Map);
+
+        Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
+
+        Assert.Equal(["Cave.map2d"], Directory.EnumerateFiles(_cookedFolder).Select(Path.GetFileName));
+    }
+
+    [Fact]
+    public void AMapIsCookedAgainOnlyAfterItOrItsTileSetChange()
+    {
+        WriteMap(Map);
+        Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
+        var later = DateTime.UtcNow.AddMinutes(1);
+        File.SetLastWriteTimeUtc(_cookedPath, later);
+
+        Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
+        Assert.Equal(later, File.GetLastWriteTimeUtc(_cookedPath));
+
+        File.SetLastWriteTimeUtc(Path.Combine(_rawFolder, "Cave.tiles.json"), later.AddMinutes(1));
+        Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
+        Assert.NotEqual(later, File.GetLastWriteTimeUtc(_cookedPath));
+    }
+
+    [Theory]
+    [InlineData("Not JSON.")]
+    [InlineData("""[]""")]
+    [InlineData("""{"tiles": {"#": "Wall"}, "rows": ["#"]}""")]
+    [InlineData("""{"tileSet": "Other.tiles.json", "tiles": {"#": "Wall"}, "rows": ["#"]}""")]
+    [InlineData("""{"tileSet": "Cave.tiles.json", "tiles": {"#": "Wall"}, "rows": []}""")]
+    [InlineData("""{"tileSet": "Cave.tiles.json", "tiles": {"#": "Wall"}, "rows": ["##", "#"]}""")]
+    [InlineData("""{"tileSet": "Cave.tiles.json", "tiles": {"#": "Wall"}, "rows": ["#?"]}""")]
+    [InlineData("""{"tileSet": "Cave.tiles.json", "tiles": {"#": "Wall"}, "rows": [1]}""")]
+    [InlineData("""{"tileSet": "Cave.tiles.json", "tiles": {"#": "Water"}, "rows": ["# ", "##"]}""")]
+    [InlineData("""{"tileSet": "Cave.tiles.json", "tiles": {"##": "Wall"}, "rows": ["# ", "##"]}""")]
+    [InlineData("""{"tileSet": "Cave.tiles.json", "tiles": {" ": "Wall"}, "rows": ["# ", "##"]}""")]
+    [InlineData("""{"tileSet": "Cave.tiles.json", "tiles": {"u": "Low", "U": "High"}, "rows": ["u "]}""")]
+    [InlineData("""{"tileSet": "Cave.tiles.json", "tiles": {"u": "Low", "U": "High"}, "rows": ["Uu"]}""")]
+    [InlineData("""{"tileSet": "Cave.tiles.json", "tiles": {"#": "Wall"}, "rows": ["# ", "##"], "size": 2}""")]
+    [InlineData("""{"tileSet": "Cave.tiles.json", "tiles": {"#": "Wall"}, "rows": ["# ", "##"], "entities": {}}""")]
+    [InlineData("""{"tileSet": "Cave.tiles.json", "tiles": {"#": "Wall"}, "rows": ["# ", "##"], "entities": [{"kind": "Player", "x": 1}]}""")]
+    [InlineData("""{"tileSet": "Cave.tiles.json", "tiles": {"#": "Wall"}, "rows": ["# ", "##"], "entities": [{"kind": "Player", "x": 3, "y": 0}]}""")]
+    [InlineData("""{"tileSet": "Cave.tiles.json", "tiles": {"#": "Wall"}, "rows": ["# ", "##"], "entities": [{"kind": "", "x": 1, "y": 0}]}""")]
+    [InlineData("""{"tileSet": "Cave.tiles.json", "tiles": {"#": "Wall"}, "rows": ["# ", "##"], "entities": [{"kind": "Player", "x": 1, "y": 0, "health": 5}]}""")]
+    public void AMapThatCantBeCookedFailsTheCook(string map)
+    {
+        WriteMap(map);
+
+        Assert.Equal(CommandLine.Failure, Cooker.Cook(CreateOptions()));
+
+        Assert.False(File.Exists(_cookedPath));
+    }
+
+    [Theory]
+    [InlineData("""{"tiles": []}""")]
+    [InlineData("""{"names": []}""")]
+    [InlineData("""{"tiles": [{"shape": "Solid"}]}""")]
+    [InlineData("""{"tiles": [{"name": "Wall"}, {"name": "Wall"}]}""")]
+    [InlineData("""{"tiles": [{"name": "Wall", "shape": "Round"}]}""")]
+    public void AMapWithATileSetFileThatCantBeReadFailsTheCook(string tiles)
+    {
+        File.WriteAllText(Path.Combine(_rawFolder, "Cave.tiles.json"), tiles);
+        WriteMap(Map);
+
+        Assert.Equal(CommandLine.Failure, Cooker.Cook(CreateOptions()));
+    }
+
+    private static int ReadInteger(byte[] bytes, int offset)
+    {
+        return BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(offset));
+    }
+
+    private void WriteMap(string map)
+    {
+        File.WriteAllText(Path.Combine(_rawFolder, "Cave.map2d.json"), map);
+    }
+
+    private CookOptions CreateOptions()
+    {
+        return new CookOptions
+        {
+            Folder = _folder.FullName,
+            GpuApi = GpuApi.None,
+            SlangCompiler = "slangc",
+            DnaAssetsFolder = null
+        };
+    }
+}

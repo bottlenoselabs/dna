@@ -1,0 +1,13 @@
+{
+  "tiles": [
+    { "name": "Wall", "shape": "Solid" },
+    { "name": "Backdrop" },
+    { "name": "SteepRisingRight", "shape": "SteepRisingRight" },
+    { "name": "SteepRisingLeft", "shape": "SteepRisingLeft" },
+    { "name": "GentleRisingRightLow", "shape": "GentleRisingRightLow" },
+    { "name": "GentleRisingRightHigh", "shape": "GentleRisingRightHigh" },
+    { "name": "GentleRisingLeftHigh", "shape": "GentleRisingLeftHigh" },
+    { "name": "GentleRisingLeftLow", "shape": "GentleRisingLeftLow" },
+    { "name": "Pillar" }
+  ]
+}
