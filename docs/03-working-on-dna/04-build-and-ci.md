@@ -36,6 +36,8 @@ Tools, the projects in `src/cs/production/tools` such as Assetyard, are .NET pro
 
 CI runs on Windows and Linux for every pull request and every merge to `main`, unless only Markdown changed. A push that changes no files doesn't start it: run it with `gh workflow run Main`. It has no Mac, so test on one [before you push](#on-a-mac).
 
+The job `CI` passes only if the others do, so it's the one to require before merging. When you add a job, add it to the `needs` of `CI`.
+
 | Job | What it runs | The same on a Mac |
 | --- | --- | --- |
 | Build and test | Everything, built without a GPU (`GpuApi` `None`), so the GPU's tests check all but what's drawn and computed. | `dotnet test -p:GpuApi=None` |
