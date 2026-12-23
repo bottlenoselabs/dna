@@ -372,7 +372,7 @@ internal static class StringFormatNumbers
         ReadOnlySpan<byte> format,
         out bool isWhole)
     {
-        StringChecks.Fail("A value was given the format '{0}', which DNA doesn't know for it."u8, 1, new StringFormatValue(format));
+        Checks.Fail("A value was given the format '{0}', which DNA doesn't know for it."u8, new StringFormatValue(format));
         isWhole = true;
         return 0;
     }

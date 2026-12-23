@@ -56,7 +56,7 @@ internal static partial class Strings
             var end = rest.IndexOf((byte)'}');
             if (end < 0)
             {
-                StringChecks.Fail("A template has a '{{' without a '}}': {0}"u8, 1, template);
+                Checks.Fail("A template has a '{{' without a '}}': {0}"u8, template);
                 break;
             }
 
@@ -64,7 +64,7 @@ internal static partial class Strings
             var placeholder = rest[1..end];
             if (!TryReadPlaceholder(placeholder, valueCount, out var valueIndex, out var valueFormat))
             {
-                StringChecks.Fail("A template has '{{{0}}}', but it was given {1} values: {2}"u8, 3, placeholder, valueCount, template);
+                Checks.Fail("A template has '{{{0}}}', but it was given {1} values: {2}"u8, placeholder, valueCount, template);
                 continue;
             }
 
