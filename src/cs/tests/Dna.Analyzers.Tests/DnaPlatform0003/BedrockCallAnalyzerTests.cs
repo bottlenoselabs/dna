@@ -40,7 +40,6 @@ public sealed class BedrockCallAnalyzerTests
 
     [Theory]
     [InlineData("/dna/production/framework/Dna.Framework/Display/Display.cs")]
-    [InlineData("/dna/production/framework/Dna.Framework/Files/Files.Unix.cs")]
     [InlineData("/dna/production/framework/Dna.Framework/Gpu/Vulkan/Vulkan.cs")]
     [InlineData("C:\\dna\\production\\framework\\Dna.Framework\\Plugins\\Plugin.cs")]
     public async Task IgnoresTheFoldersThatWrapIt(string path)
@@ -50,6 +49,7 @@ public sealed class BedrockCallAnalyzerTests
 
     [Theory]
     [InlineData("bottlenoselabs.Dna.Runtime.Errors", 0)]
+    [InlineData("bottlenoselabs.Dna.Runtime.Files", 0)]
     [InlineData("bottlenoselabs.Dna.Runtime.Platform.Hardware", 0)]
     [InlineData("bottlenoselabs.Dna.Runtime.Platform.Threads", 0)]
     [InlineData("bottlenoselabs.Dna.Tools", 0)]

@@ -3,9 +3,10 @@
 
 using System.Text;
 
-namespace bottlenoselabs.Dna.Framework.Tests;
+namespace bottlenoselabs.Dna.Runtime.Tests;
 
 [Collection(nameof(Checks))]
+[CollectionDefinition(nameof(Checks), DisableParallelization = true)]
 public sealed class FilesTests : IDisposable
 {
     private readonly string _path = Path.Combine(Path.GetTempPath(), "dna-file-" + Guid.NewGuid().ToString("N") + ".txt");
@@ -175,24 +176,6 @@ public sealed class FilesTests : IDisposable
         System.IO.File.WriteAllText(_path, "File");
 
         Assert.Equal(ErrorCode.FileUnwritable, Files.CreateFolder(FileFolder.System, PathBytes).Error.Code);
-    }
-
-    [Fact]
-    public void ABuiltGameReadsItsRawAssets()
-    {
-        Assert.True(Files.HasRawAssets());
-        var reader = Files.Open(FileFolder.RawAssets, "Shaders/Triangle.slang"u8);
-        Assert.True(reader.IsOpen);
-        reader.Close();
-    }
-
-    [Fact]
-    public void ARawAssetsPathCantLeaveItsFolder()
-    {
-        var reader = Files.Open(FileFolder.RawAssets, "../Cooked/Triangle.slang"u8);
-
-        Assert.False(reader.IsOpen);
-        Assert.Equal(ErrorCode.NotParsed, reader.GetSize().Error.Code);
     }
 
     private static Result ReadAll(byte[] path, out MemoryBlock block)

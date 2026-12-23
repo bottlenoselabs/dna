@@ -29,6 +29,7 @@
     <Project Path="production/runtime/Dna.Runtime.Bedrock.WebGpu/Dna.Runtime.Bedrock.WebGpu.csproj" />
     <Project Path="production/runtime/Dna.Runtime.Collections/Dna.Runtime.Collections.csproj" />
     <Project Path="production/runtime/Dna.Runtime.Errors/Dna.Runtime.Errors.csproj" />
+    <Project Path="production/runtime/Dna.Runtime.Files/Dna.Runtime.Files.csproj" />
     <Project Path="production/runtime/Dna.Runtime.Logs/Dna.Runtime.Logs.csproj" />
     <Project Path="production/runtime/Dna.Runtime.Maths/Dna.Runtime.Maths.csproj" />
     <Project Path="production/runtime/Dna.Runtime.Memory/Dna.Runtime.Memory.csproj" />
@@ -50,6 +51,7 @@
     <Project Path="tests/Dna.Runtime.Bedrock.Tests/Dna.Runtime.Bedrock.Tests.csproj" />
     <Project Path="tests/Dna.Runtime.Collections.Tests/Dna.Runtime.Collections.Tests.csproj" />
     <Project Path="tests/Dna.Runtime.Errors.Tests/Dna.Runtime.Errors.Tests.csproj" />
+    <Project Path="tests/Dna.Runtime.Files.Tests/Dna.Runtime.Files.Tests.csproj" />
     <Project Path="tests/Dna.Runtime.Logs.Tests/Dna.Runtime.Logs.Tests.csproj" />
     <Project Path="tests/Dna.Runtime.Maths.Tests/Dna.Runtime.Maths.Tests.csproj" />
     <Project Path="tests/Dna.Runtime.Memory.Tests/Dna.Runtime.Memory.Tests.csproj" />
