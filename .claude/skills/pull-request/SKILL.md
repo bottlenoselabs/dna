@@ -7,7 +7,7 @@ description: Get a branch ready, test it and open its pull request the way DNA d
 
 Push and open it only when the person asked for that. If they asked to prepare it, stop before step 7.
 
-1. **Commit, then rebase.** Run `git fetch origin` and `git rebase origin/main`. Check the commits against WORK-4:
+1. **Commit, then rebase.** Run `git fetch origin` and `git rebase origin/main`. Check the commits against WORK-4 and WORK-6:
 
    ```bash
    git log origin/main.. --format='%h %G? %an <%ae> %cn <%ce> %s%n%b'
@@ -28,7 +28,7 @@ Push and open it only when the person asked for that. If they asked to prepare i
    gh pr create --title "<title>" --body-file <file> --attach <image>
    ```
 
-   If it's already open, use `gh pr edit` with the same options instead. The title says what's different now, such as "DNA Engine 2D: layers scroll at their own speed".
-8. **Watch CI** in the background, with `gh pr checks --watch`. It checks WORK-4 too. If a job fails, read its log before you change anything.
+   If it's already open, use `gh pr edit` with the same options instead. The title follows WORK-6 and says what the change does, such as "feat(engine2d): scroll each layer at its own speed".
+8. **Watch CI** in the background, with `gh pr checks --watch`. It checks WORK-4 and WORK-6 too. If a job fails, read its log before you change anything.
 
 Then give the person the link, what wasn't tested, and any open questions. Never merge it.

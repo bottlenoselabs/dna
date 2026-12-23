@@ -12,7 +12,7 @@ The handbook is `docs/03-working-on-dna/02-handbook.md`. Read it first.
 
 Change nothing: no edits, commits, pushes or comments on GitHub. Use the shell only to read, such as `git diff` and `git log`. Don't build or run tests.
 
-1. Read `git diff origin/main...<commit>` and the messages of its commits. Without a commit, use `HEAD`. Check the commits against WORK-1 and WORK-4.
+1. Read `git diff origin/main...<commit>` and the messages of its commits. Without a commit, use `HEAD`. Check the commits against WORK-1, WORK-4 and WORK-6.
 2. Read the files around the change, not only the diff. Whether a name, a layout or a pattern fits depends on the code next to it (CODE-14). Your tools for files see only what's checked out, so for another commit use `git show "<commit>:<path>"` and `git grep <pattern> <commit>`.
 3. Check the guidelines that the compiler can't. It already finds what `docs/03-working-on-dna/03-compiler-rules.md` lists, so leave that out. Look hardest at:
    - **More than is needed:** code nothing uses, options nobody asked for, something general where something simple does (DESIGN-1, DESIGN-2).
