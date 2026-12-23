@@ -959,7 +959,7 @@ internal struct WorldState
         int component)
     {
         var column = table.Mask.CountSharedBelow(EntityComponents.DataMask, component);
-        return ref table.Columns.GetRef<MemoryBlock>(column);
+        return ref table.Columns.GetRef<EntityTableColumn>(column).Block;
     }
 
     private static ref MemoryBlock GetColumnBlock(
@@ -967,7 +967,7 @@ internal struct WorldState
         int component)
     {
         var column = table.Mask.CountSharedBelow(EntityComponents.DataMask, component);
-        return ref table.Columns.GetRef<MemoryBlock>(column);
+        return ref table.Columns.GetRef<EntityTableColumn>(column).Block;
     }
 
     private static Span<T> GetColumn<T>(
@@ -1223,13 +1223,11 @@ internal struct WorldState
             }
         }
 
-        var columns = _allocator.Allocate<MemoryBlock>(Math.Max(mask.CountShared(EntityComponents.DataMask), 1));
-        if (columns.IsEmpty)
+        if (!CreateColumns(mask, out var columns))
         {
             return -1;
         }
 
-        columns.Bytes.Clear();
         var added = new EntityTableState
         {
             Mask = mask,
@@ -1251,6 +1249,30 @@ internal struct WorldState
         }
 
         return index;
+    }
+
+    private readonly bool CreateColumns(
+        in EntityMask mask,
+        out MemoryBlock columns)
+    {
+        ref readonly var dataMask = ref EntityComponents.DataMask;
+        var count = mask.CountShared(dataMask);
+        if (count == 0)
+        {
+            columns = default;
+            return true;
+        }
+
+        columns = _allocator.Allocate<EntityTableColumn>(count);
+        var component = -1;
+        foreach (ref var column in columns.AsSpan<EntityTableColumn>())
+        {
+            component = mask.FindShared(dataMask, component + 1);
+            column.Component = component;
+            column.Size = EntityComponents.GetSize(component);
+        }
+
+        return !columns.IsEmpty;
     }
 
     private int AddRow(
@@ -1280,19 +1302,15 @@ internal struct WorldState
         }
 
         table.EntityBlock = entityBlock;
-        var columns = table.Columns.AsSpan<MemoryBlock>();
-        ref readonly var dataMask = ref EntityComponents.DataMask;
-        var column = 0;
-        for (var component = table.Mask.FindShared(dataMask, 0); component >= 0; component = table.Mask.FindShared(dataMask, component + 1))
+        foreach (ref var column in table.Columns.AsSpan<EntityTableColumn>())
         {
-            var grown = _allocator.Reallocate(columns[column], capacity * EntityComponents.GetSize(component));
+            var grown = _allocator.Reallocate(column.Block, capacity * column.Size);
             if (grown.IsEmpty)
             {
                 return false;
             }
 
-            columns[column] = grown;
-            column++;
+            column.Block = grown;
         }
 
         table.Capacity = capacity;
@@ -1311,15 +1329,9 @@ internal struct WorldState
             var moved = entities[last];
             entities[row] = moved;
             _records[moved.Slot].Row = row;
-            var columns = found.Columns.AsSpan<MemoryBlock>();
-            ref readonly var dataMask = ref EntityComponents.DataMask;
-            var column = 0;
-            for (var component = found.Mask.FindShared(dataMask, 0); component >= 0; component = found.Mask.FindShared(dataMask, component + 1))
+            foreach (ref readonly var column in found.Columns.AsSpan<EntityTableColumn>())
             {
-                var size = EntityComponents.GetSize(component);
-                var bytes = columns[column].Bytes;
-                bytes.Slice(last * size, size).CopyTo(bytes.Slice(row * size, size));
-                column++;
+                column.GetRow(last).CopyTo(column.GetRow(row));
             }
         }
 
@@ -1410,42 +1422,22 @@ internal struct WorldState
             return false;
         }
 
-        ref var source = ref _tables[from];
-        ref var target = ref _tables[to];
-        ref readonly var dataMask = ref EntityComponents.DataMask;
-        var sourceColumns = source.Columns.AsSpan<MemoryBlock>();
-        var targetColumns = target.Columns.AsSpan<MemoryBlock>();
-        var sourceColumn = 0;
-        var targetColumn = 0;
-        var sourceComponent = source.Mask.FindShared(dataMask, 0);
-        for (var targetComponent = target.Mask.FindShared(dataMask, 0); targetComponent >= 0; targetComponent = target.Mask.FindShared(dataMask, targetComponent + 1))
+        var fromColumns = _tables[from].Columns.AsSpan<EntityTableColumn>();
+        var next = 0;
+        foreach (ref readonly var toColumn in _tables[to].Columns.AsSpan<EntityTableColumn>())
         {
-            while (sourceComponent >= 0 && sourceComponent < targetComponent)
+            while (next < fromColumns.Length && fromColumns[next].Component < toColumn.Component)
             {
-                sourceColumn++;
-                sourceComponent = source.Mask.FindShared(dataMask, sourceComponent + 1);
+                next++;
             }
 
-            var size = EntityComponents.GetSize(targetComponent);
-            var targetBytes = targetColumns[targetColumn].Bytes.Slice(toRow * size, size);
-            if (sourceComponent == targetComponent)
+            if (next < fromColumns.Length && fromColumns[next].Component == toColumn.Component)
             {
-                sourceColumns[sourceColumn].Bytes.Slice(fromRow * size, size).CopyTo(targetBytes);
+                fromColumns[next].GetRow(fromRow).CopyTo(toColumn.GetRow(toRow));
             }
             else
             {
-                targetBytes.Clear();
-            }
-
-            targetColumn++;
-        }
-
-        ref readonly var relationshipMask = ref EntityComponents.RelationshipMask;
-        for (var component = target.Mask.FindShared(relationshipMask, 0); component >= 0; component = target.Mask.FindShared(relationshipMask, component + 1))
-        {
-            if (!source.Mask.Has(component))
-            {
-                GetColumnBlock(ref target, component).AsSpan<Entity>()[toRow] = default;
+                toColumn.GetRow(toRow).Clear();
             }
         }
 
@@ -1551,12 +1543,9 @@ internal struct WorldState
 
     private readonly void FreeTable(in EntityTableState table)
     {
-        if (!table.Columns.IsEmpty)
+        foreach (ref readonly var column in table.Columns.AsSpan<EntityTableColumn>())
         {
-            foreach (ref readonly var column in table.Columns.AsSpan<MemoryBlock>())
-            {
-                _allocator.Free(column);
-            }
+            _allocator.Free(column.Block);
         }
 
         _allocator.Free(table.EntityBlock);
