@@ -83,9 +83,10 @@ public struct Plugin
         ref var state = ref block.GetRef<PluginState>(0);
         state = default;
         state.Block = block;
-        var result = AreCompiledIntoGame ? PluginFunctions<TPlugin>.Initialize(ref state) : PluginLibrary.Load(TPlugin.LibraryName, ref state);
+        var result = AreCompiledIntoGame ? PluginFunctions<TPlugin>.Start(ref state) : PluginLibrary.Load(TPlugin.LibraryName, ref state);
         if (result.IsError)
         {
+            Memory.Allocator.Free(state.StateBlock);
             Memory.Allocator.Free(block);
             return result.Error;
         }
@@ -94,6 +95,21 @@ public struct Plugin
         unsafe
         {
             return new Plugin((PluginState*)block.Address);
+        }
+    }
+
+    public static ref TState GetState<TState>()
+        where TState : unmanaged, IPluginState
+    {
+        unsafe
+        {
+            var state = (TState*)PluginStateAddress<TState>.Value;
+            if (state == null)
+            {
+                Checks.Fail("A plugin's state was asked for before the plugin was loaded, or isn't the one that its StateType says."u8);
+            }
+
+            return ref *state;
         }
     }
 
@@ -210,6 +226,7 @@ public struct Plugin
                 _state->Shutdown();
             }
 
+            Memory.Allocator.Free(_state->StateBlock);
             Memory.Allocator.Free(_state->Block);
         }
 

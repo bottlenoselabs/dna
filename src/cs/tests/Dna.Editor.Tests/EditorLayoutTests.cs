@@ -18,6 +18,7 @@ public sealed class EditorLayoutTests : IDisposable
     private static readonly Vector2 ResetItem = new(262, 293);
 
     private GameClock _clock = new(60);
+    private Plugin _editor;
     private bool _isCheatsShown;
 
     public EditorLayoutTests()
@@ -27,7 +28,7 @@ public sealed class EditorLayoutTests : IDisposable
 
     public void Dispose()
     {
-        EditorPlugin.Shutdown();
+        _editor.Destroy();
         Ui.Shutdown();
         GpuDevice.Shutdown();
         Memory.Shutdown();
@@ -40,7 +41,7 @@ public sealed class EditorLayoutTests : IDisposable
         StartOrSkip();
         Show(FramesUntilSaved);
 
-        EditorPlugin.Shutdown();
+        _editor.Destroy();
 
         Assert.False(File.Exists(LayoutPath));
     }
@@ -66,7 +67,7 @@ public sealed class EditorLayoutTests : IDisposable
 
         Click(WindowMenu);
         Click(MemoryItem);
-        EditorPlugin.Shutdown();
+        _editor.Destroy();
 
         Assert.Equal(layout.ReplaceLineEndings("\n").Replace("left open 0 0 Memory", "left closed 0 0 Memory", StringComparison.Ordinal).Replace("300 Cheats", "300 ", StringComparison.Ordinal), File.ReadAllText(LayoutPath));
     }
@@ -105,7 +106,7 @@ public sealed class EditorLayoutTests : IDisposable
         Show(1);
         Handle(InputEventType.MouseButtonUp, title + new Vector2(100, 50));
         Show(2);
-        EditorPlugin.Shutdown();
+        _editor.Destroy();
 
         Assert.Equal("window floating open 600 350 Entities\n", File.ReadAllText(LayoutPath));
     }
@@ -134,7 +135,7 @@ public sealed class EditorLayoutTests : IDisposable
         Assert.Equal(FirstLeftSize, Ui.FreeArea.Position.X);
         Assert.Equal(Width - FirstLeftSize, Ui.FreeArea.Size.X);
         Assert.False(_isCheatsShown);
-        EditorPlugin.Shutdown();
+        _editor.Destroy();
         Assert.Empty(File.ReadAllText(LayoutPath));
     }
 
@@ -181,7 +182,7 @@ public sealed class EditorLayoutTests : IDisposable
         Show(2);
 
         Assert.False(_isCheatsShown);
-        EditorPlugin.Shutdown();
+        _editor.Destroy();
         var saved = File.ReadAllLines(LayoutPath);
         Assert.Equal(14, saved.Length);
         Assert.Equal("window left open 0 0 Old 2", saved[0]);
@@ -214,20 +215,20 @@ public sealed class EditorLayoutTests : IDisposable
                 Height,
                 1,
                 TimeSpan.FromMilliseconds(16));
-            _ = EditorPlugin.Show(ref _clock);
+            _ = _editor.Show(ref _clock);
             _isCheatsShown = ShowWindow("Cheats"u8);
             _ = ShowWindow("Settings"u8);
         }
     }
 
-    private static bool ShowWindow(ReadOnlySpan<byte> title)
+    private bool ShowWindow(ReadOnlySpan<byte> title)
     {
-        if (!EditorPlugin.BeginWindow(title))
+        if (!_editor.BeginWindow(title))
         {
             return false;
         }
 
-        EditorPlugin.EndWindow();
+        _editor.EndWindow();
         return true;
     }
 
@@ -252,19 +253,20 @@ public sealed class EditorLayoutTests : IDisposable
         _ = Ui.HandleEvent(inputEvent);
     }
 
-    private static void StartOrSkip()
+    private void StartOrSkip()
     {
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
         var initialized = GpuDevice.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         Assert.False(initialized.IsError);
         Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(EditorPlugin.Initialize().IsError);
+        _editor = Plugin.Load<EditorPlugin>().Value;
+        Assert.True(_editor.IsAlive);
         var show = new InputEvent
         {
             Type = InputEventType.KeyDown,
             Key = Key.F1
         };
-        Assert.True(EditorPlugin.HandleEvent(show));
+        Assert.True(_editor.HandleEvent(show));
     }
 }

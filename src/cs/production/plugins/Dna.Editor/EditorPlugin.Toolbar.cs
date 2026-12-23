@@ -10,7 +10,7 @@ public partial struct EditorPlugin
         Ui.BeginToolbar();
         _ = Ui.ToggleButton(
             "Edit the Game"u8,
-            ref _isEditing,
+            ref State.IsEditing,
             UiIcon.Select);
         Ui.Separator();
         var isPaused = clock.IsPaused;

@@ -20,6 +20,7 @@ public sealed class EditorHotReloadTests : IDisposable
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("editor-hot-reload-tests-");
 
     private GameClock _clock = new(60);
+    private Plugin _editor;
 
     private string EventsPath => Path.Combine(_folder.FullName, "events");
 
@@ -27,7 +28,7 @@ public sealed class EditorHotReloadTests : IDisposable
     {
         Log.Clear();
         SetGameState(false, false);
-        EditorPlugin.Shutdown();
+        _editor.Destroy();
         Ui.Shutdown();
         GpuDevice.Shutdown();
         Memory.Shutdown();
@@ -137,7 +138,7 @@ public sealed class EditorHotReloadTests : IDisposable
                 Height,
                 1,
                 TimeSpan.FromMilliseconds(16));
-            _ = EditorPlugin.Show(ref _clock);
+            _ = _editor.Show(ref _clock);
         }
     }
 
@@ -162,7 +163,7 @@ public sealed class EditorHotReloadTests : IDisposable
         _ = Ui.HandleEvent(inputEvent);
     }
 
-    private static void StartOrSkip(
+    private void StartOrSkip(
         string arguments,
         bool hasWindow,
         bool isRecordingOrReplaying)
@@ -175,13 +176,14 @@ public sealed class EditorHotReloadTests : IDisposable
         Assert.False(initialized.IsError);
         Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
         SetGameState(hasWindow, isRecordingOrReplaying);
-        Assert.False(EditorPlugin.Initialize().IsError);
+        _editor = Plugin.Load<EditorPlugin>().Value;
+        Assert.True(_editor.IsAlive);
         Log.Clear();
         var show = new InputEvent
         {
             Type = InputEventType.KeyDown,
             Key = Key.F1
         };
-        Assert.True(EditorPlugin.HandleEvent(show));
+        Assert.True(_editor.HandleEvent(show));
     }
 }

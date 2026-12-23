@@ -7,32 +7,29 @@ public partial struct EditorPlugin
 {
     private static readonly UiButtonOptions DangerOptions = new() { Kind = UiButtonKind.Danger };
 
-    private static Entity _entityToDestroy;
-    private static bool _isDestroyDialogOpen;
-
     private static void OpenDestroyDialog(Entity entity)
     {
-        _entityToDestroy = entity;
-        _isDestroyDialogOpen = true;
+        State.EntityToDestroy = entity;
+        State.IsDestroyDialogOpen = true;
     }
 
     private static void ShowDestroyDialog()
     {
-        if (!_entityToDestroy.IsAlive)
+        if (!State.EntityToDestroy.IsAlive)
         {
-            _isDestroyDialogOpen = false;
+            State.IsDestroyDialogOpen = false;
         }
 
-        if (!_isDestroyDialogOpen)
+        if (!State.IsDestroyDialogOpen)
         {
             return;
         }
 
-        _label.Clear();
-        _ = _label.Append("Destroy "u8);
-        EntityFields.Write(_label, _entityToDestroy);
-        _ = _label.Append("?"u8);
-        if (!Ui.BeginDialog(_label.AsUtf8(), ref _isDestroyDialogOpen))
+        State.Label.Clear();
+        _ = State.Label.Append("Destroy "u8);
+        EntityFields.Write(State.Label, State.EntityToDestroy);
+        _ = State.Label.Append("?"u8);
+        if (!Ui.BeginDialog(State.Label.AsUtf8(), ref State.IsDestroyDialogOpen))
         {
             return;
         }
@@ -40,13 +37,13 @@ public partial struct EditorPlugin
         Ui.Text("Its components and its children are destroyed with it.\nThis can't be undone."u8, UiTextStyle.Body);
         if (Ui.DialogButton("Cancel"u8))
         {
-            _isDestroyDialogOpen = false;
+            State.IsDestroyDialogOpen = false;
         }
 
         if (Ui.DialogButton("Destroy Entity"u8, DangerOptions))
         {
-            _entityToDestroy.Destroy();
-            _isDestroyDialogOpen = false;
+            State.EntityToDestroy.Destroy();
+            State.IsDestroyDialogOpen = false;
         }
 
         Ui.EndDialog();

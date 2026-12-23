@@ -10,67 +10,59 @@ public partial struct EditorPlugin
     private const float AssetStateColumnWidth = 96;
     private const float AssetTimeColumnWidth = 144;
 
-    private static MemoryBlock _assetList;
-    private static StringFixed _assetSearch;
-    private static StringFixed _openAsset;
-    private static int _framesUntilAssetRead;
-    private static int _failedAssetCount;
-    private static bool _isOnlyFailedAssets;
-    private static bool _hasRawAssets;
-
     private static ReadOnlySpan<byte> AssetListPath => ".assets"u8;
 
     private static bool CreateAssets()
     {
-        _assetSearch = StringFixed.Create(Memory.Allocator, SearchCapacity);
-        _openAsset = StringFixed.Create(Memory.Allocator, AssetPathCapacity);
-        _framesUntilAssetRead = 0;
-        _failedAssetCount = 0;
-        _isOnlyFailedAssets = false;
-        return _assetSearch.IsAlive && _openAsset.IsAlive;
+        State.AssetSearch = StringFixed.Create(Memory.Allocator, SearchCapacity);
+        State.OpenAsset = StringFixed.Create(Memory.Allocator, AssetPathCapacity);
+        State.FramesUntilAssetRead = 0;
+        State.FailedAssetCount = 0;
+        State.IsOnlyFailedAssets = false;
+        return State.AssetSearch.IsAlive && State.OpenAsset.IsAlive;
     }
 
     private static void DestroyAssets()
     {
-        _assetSearch.Destroy();
-        _assetSearch = default;
-        _openAsset.Destroy();
-        _openAsset = default;
-        Memory.Allocator.Free(_assetList);
-        _assetList = default;
+        State.AssetSearch.Destroy();
+        State.AssetSearch = default;
+        State.OpenAsset.Destroy();
+        State.OpenAsset = default;
+        Memory.Allocator.Free(State.AssetList);
+        State.AssetList = default;
     }
 
     private static void ReadAssetsNowAndThen()
     {
-        if (!_windows[AssetsWindow].IsOpen)
+        if (!State.Windows[EditorState.AssetsWindow].IsOpen)
         {
-            _framesUntilAssetRead = 0;
+            State.FramesUntilAssetRead = 0;
             return;
         }
 
-        if (_framesUntilAssetRead > 0)
+        if (State.FramesUntilAssetRead > 0)
         {
-            _framesUntilAssetRead--;
+            State.FramesUntilAssetRead--;
             return;
         }
 
-        _framesUntilAssetRead = FramesBetweenAssetReads;
+        State.FramesUntilAssetRead = FramesBetweenAssetReads;
         ReadAssets();
     }
 
     private static void ReadAssets()
     {
-        Memory.Allocator.Free(_assetList);
-        _assetList = default;
-        _failedAssetCount = 0;
-        _hasRawAssets = Files.HasRawAssets();
-        if (!_hasRawAssets || !Files.Exists(FileFolder.Assets, AssetListPath))
+        Memory.Allocator.Free(State.AssetList);
+        State.AssetList = default;
+        State.FailedAssetCount = 0;
+        State.HasRawAssets = Files.HasRawAssets();
+        if (!State.HasRawAssets || !Files.Exists(FileFolder.Assets, AssetListPath))
         {
             return;
         }
 
         var file = Files.Open(FileFolder.Assets, AssetListPath);
-        var read = file.ReadAll(Memory.Allocator, out _assetList);
+        var read = file.ReadAll(Memory.Allocator, out State.AssetList);
         file.Close();
         if (read.IsError)
         {
@@ -78,11 +70,11 @@ public partial struct EditorPlugin
             return;
         }
 
-        ReadOnlySpan<byte> list = _assetList.Bytes;
+        ReadOnlySpan<byte> list = State.AssetList.Bytes;
         while (!list.IsEmpty)
         {
             var asset = ReadAsset(TakeUntil((byte)'\n', ref list));
-            _failedAssetCount += asset.Problems.IsEmpty ? 0 : 1;
+            State.FailedAssetCount += asset.Problems.IsEmpty ? 0 : 1;
         }
     }
 
@@ -106,14 +98,14 @@ public partial struct EditorPlugin
 
     private static void ShowAssets()
     {
-        if (!_hasRawAssets)
+        if (!State.HasRawAssets)
         {
             Ui.Text("Only a game that's built has raw assets, not a published one"u8);
             return;
         }
 
         ShowHotReload();
-        if (_assetList.IsEmpty)
+        if (State.AssetList.IsEmpty)
         {
             Ui.Text("Cook the game's assets, with Hot Reload or Assetyard, to see them here"u8);
             return;
@@ -122,9 +114,9 @@ public partial struct EditorPlugin
         Ui.SameLine();
         _ = Ui.ToggleButton(
             "Failed"u8,
-            ref _isOnlyFailedAssets,
+            ref State.IsOnlyFailedAssets,
             UiIcon.Error);
-        Ui.Badge(_failedAssetCount, UiBadgeStatus.Error);
+        Ui.Badge(State.FailedAssetCount, UiBadgeStatus.Error);
         var searchOptions = new UiTextFieldOptions
         {
             Placeholder = "Filter"u8,
@@ -132,7 +124,7 @@ public partial struct EditorPlugin
         };
         _ = Ui.TextField(
             "##Filter"u8,
-            ref _assetSearch,
+            ref State.AssetSearch,
             searchOptions);
         ShowAssetTable();
     }
@@ -145,13 +137,13 @@ public partial struct EditorPlugin
         Ui.TableColumnNumber("RAW"u8, BytesColumnWidth);
         Ui.TableColumnNumber("COOKED"u8, BytesColumnWidth);
         Ui.TableColumnNumber("COOKED AT"u8, AssetTimeColumnWidth);
-        var search = _assetSearch.AsUtf8();
-        ReadOnlySpan<byte> list = _assetList.Bytes;
+        var search = State.AssetSearch.AsUtf8();
+        ReadOnlySpan<byte> list = State.AssetList.Bytes;
         while (!list.IsEmpty)
         {
             var asset = ReadAsset(TakeUntil((byte)'\n', ref list));
             var isFound = search.IsEmpty || ContainsIgnoringCase(asset.RawPath, search) || ContainsIgnoringCase(asset.CookedPath, search);
-            if (isFound && (!_isOnlyFailedAssets || !asset.Problems.IsEmpty))
+            if (isFound && (!State.IsOnlyFailedAssets || !asset.Problems.IsEmpty))
             {
                 ShowAsset(asset);
             }
@@ -162,7 +154,7 @@ public partial struct EditorPlugin
 
     private static void ShowAsset(in ListedAsset asset)
     {
-        var wasOpen = _openAsset.AsUtf8().SequenceEqual(asset.RawPath);
+        var wasOpen = State.OpenAsset.AsUtf8().SequenceEqual(asset.RawPath);
         var isOpen = wasOpen;
         Ui.TableRow(asset.RawPath, ref isOpen);
         Ui.TableCell(asset.RawPath, GetAssetIcon(asset.CookedPath));
@@ -178,8 +170,8 @@ public partial struct EditorPlugin
 
         if (isOpen != wasOpen)
         {
-            _openAsset.Clear();
-            _ = _openAsset.Append(isOpen ? asset.RawPath : default);
+            State.OpenAsset.Clear();
+            _ = State.OpenAsset.Append(isOpen ? asset.RawPath : default);
         }
     }
 

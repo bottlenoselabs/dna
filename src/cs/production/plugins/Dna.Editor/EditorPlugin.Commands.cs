@@ -7,18 +7,13 @@ public partial struct EditorPlugin
 {
     private const int MaximumCommandCount = 64;
 
-    private static ArrayFixed<ConsoleCommand> _commands;
-    private static ArrayFixed<ConsoleCommand> _askedCommands;
-    private static StringFixed _enteredCommand;
-    private static bool _isCommandEntered;
-
     public static bool Command(
         ReadOnlySpan<byte> name,
         ReadOnlySpan<byte> parameters,
         out PluginArguments arguments)
     {
         arguments = default;
-        if (!_isShown || !_askedCommands.IsAlive)
+        if (!State.IsShown || !State.AskedCommands.IsAlive)
         {
             return false;
         }
@@ -28,36 +23,36 @@ public partial struct EditorPlugin
             Name = name,
             Parameters = parameters
         };
-        _ = _askedCommands.Add(command);
-        if (!_isCommandEntered)
+        _ = State.AskedCommands.Add(command);
+        if (!State.IsCommandEntered)
         {
             return false;
         }
 
-        var entered = _enteredCommand.AsUtf8();
+        var entered = State.EnteredCommand.AsUtf8();
         var enteredName = TakeUntil((byte)' ', ref entered);
         if (enteredName.Length != name.Length || !StartsWithIgnoringCase(name, enteredName))
         {
             return false;
         }
 
-        _isCommandEntered = false;
+        State.IsCommandEntered = false;
         arguments = new PluginArguments(entered);
         if (arguments.Count <= new PluginArguments(parameters).Count)
         {
             return true;
         }
 
-        _label.Clear();
+        State.Label.Clear();
         AppendUsage(command);
-        CommandError("That's too much: type {0}"u8, _label);
+        CommandError("That's too much: type {0}"u8, State.Label);
         return false;
     }
 
     private static void RunCommands(ref GameClock clock)
     {
-        (_commands, _askedCommands) = (_askedCommands, _commands);
-        _askedCommands.Clear();
+        (State.Commands, State.AskedCommands) = (State.AskedCommands, State.Commands);
+        State.AskedCommands.Clear();
         RunPlaybackCommands(ref clock);
         if (Command("go"u8, "entity"u8, out var arguments))
         {
@@ -74,10 +69,10 @@ public partial struct EditorPlugin
             ReplyWithCommands();
         }
 
-        if (_isCommandEntered)
+        if (State.IsCommandEntered)
         {
-            _isCommandEntered = false;
-            var entered = _enteredCommand.AsUtf8();
+            State.IsCommandEntered = false;
+            var entered = State.EnteredCommand.AsUtf8();
             CommandError("There's no command '{0}': type help for a list of them"u8, TakeUntil((byte)' ', ref entered));
         }
     }
@@ -137,11 +132,11 @@ public partial struct EditorPlugin
             return;
         }
 
-        var worlds = _worlds.AsSpan<World>();
+        var worlds = State.Worlds.AsSpan<World>();
         var count = WorldList.Read(worlds);
         for (var i = 0; i < count; i++)
         {
-            var worldIndex = (_selectedWorld + i) % count;
+            var worldIndex = (State.SelectedWorld + i) % count;
             var world = worlds[worldIndex];
             if (!TryFindEntity(world, number, out var entity))
             {
@@ -153,10 +148,10 @@ public partial struct EditorPlugin
                 0,
                 0,
                 entity);
-            OpenWindow(EntitiesWindow);
-            _text.Clear();
-            _ = _text.AppendFormat("Selected #{0} in {1}"u8, number, world.Name);
-            CommandReply(_text.AsUtf8());
+            OpenWindow(EditorState.EntitiesWindow);
+            State.Text.Clear();
+            _ = State.Text.AppendFormat("Selected #{0} in {1}"u8, number, world.Name);
+            CommandReply(State.Text.AsUtf8());
             return;
         }
 
@@ -191,21 +186,21 @@ public partial struct EditorPlugin
 
     private static void ReplyWithCommands()
     {
-        for (var i = 0; i < _commands.Count; i++)
+        for (var i = 0; i < State.Commands.Count; i++)
         {
-            _label.Clear();
-            AppendUsage(_commands[i]);
-            CommandReply(_label.AsUtf8());
+            State.Label.Clear();
+            AppendUsage(State.Commands[i]);
+            CommandReply(State.Label.AsUtf8());
         }
     }
 
     private static void AppendUsage(in ConsoleCommand command)
     {
-        _ = _label.Append(command.Name.AsUtf8());
+        _ = State.Label.Append(command.Name.AsUtf8());
         var parameters = new PluginArguments(command.Parameters.AsUtf8());
         for (var i = 0; i < parameters.Count; i++)
         {
-            _ = _label.AppendFormat(" <{0}>"u8, parameters.GetWord(i));
+            _ = State.Label.AppendFormat(" <{0}>"u8, parameters.GetWord(i));
         }
     }
 

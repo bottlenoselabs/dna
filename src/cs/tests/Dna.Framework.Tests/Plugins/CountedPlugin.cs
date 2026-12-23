@@ -7,6 +7,8 @@ internal struct CountedPlugin : IPlugin
 {
     public static ReadOnlySpan<byte> LibraryName => "CountedPlugin"u8;
 
+    public static PluginStateType StateType => default;
+
     public static bool HasInput => EventCount > 0;
 
     public static int InitializeCount { get; private set; }

@@ -9,10 +9,6 @@ public partial struct EditorPlugin
     private const int MaximumConsoleLineCount = 256;
     private const float CommandColumnWidth = 240;
 
-    private static StringFixed _command;
-    private static DequeFixed<ConsoleLine> _consoleLines;
-    private static int _recalledCommand;
-
     public static void CommandReply(ReadOnlySpan<byte> utf8)
     {
         AddConsoleLine(ConsoleLineKind.Result, utf8);
@@ -25,40 +21,40 @@ public partial struct EditorPlugin
 
     private static bool CreateConsole()
     {
-        _command = StringFixed.Create(Memory.Allocator, CommandCapacity);
-        _enteredCommand = StringFixed.Create(Memory.Allocator, CommandCapacity);
-        _commands = ArrayFixed.Create<ConsoleCommand>(Memory.Allocator, MaximumCommandCount);
-        _askedCommands = ArrayFixed.Create<ConsoleCommand>(Memory.Allocator, MaximumCommandCount);
-        _consoleLines = DequeFixed.Create<ConsoleLine>(Memory.Allocator, MaximumConsoleLineCount);
-        _isCommandEntered = false;
-        _recalledCommand = 0;
-        return _command.IsAlive && _enteredCommand.IsAlive && _commands.IsAlive && _askedCommands.IsAlive && _consoleLines.IsAlive;
+        State.Command = StringFixed.Create(Memory.Allocator, CommandCapacity);
+        State.EnteredCommand = StringFixed.Create(Memory.Allocator, CommandCapacity);
+        State.Commands = ArrayFixed.Create<ConsoleCommand>(Memory.Allocator, MaximumCommandCount);
+        State.AskedCommands = ArrayFixed.Create<ConsoleCommand>(Memory.Allocator, MaximumCommandCount);
+        State.ConsoleLines = DequeFixed.Create<ConsoleLine>(Memory.Allocator, MaximumConsoleLineCount);
+        State.IsCommandEntered = false;
+        State.RecalledCommand = 0;
+        return State.Command.IsAlive && State.EnteredCommand.IsAlive && State.Commands.IsAlive && State.AskedCommands.IsAlive && State.ConsoleLines.IsAlive;
     }
 
     private static void DestroyConsole()
     {
-        _command.Destroy();
-        _command = default;
-        _enteredCommand.Destroy();
-        _enteredCommand = default;
-        _commands.Destroy();
-        _commands = default;
-        _askedCommands.Destroy();
-        _askedCommands = default;
-        if (_consoleLines.IsAlive)
+        State.Command.Destroy();
+        State.Command = default;
+        State.EnteredCommand.Destroy();
+        State.EnteredCommand = default;
+        State.Commands.Destroy();
+        State.Commands = default;
+        State.AskedCommands.Destroy();
+        State.AskedCommands = default;
+        if (State.ConsoleLines.IsAlive)
         {
             ClearConsole();
         }
 
-        _consoleLines.Destroy();
-        _consoleLines = default;
+        State.ConsoleLines.Destroy();
+        State.ConsoleLines = default;
     }
 
     private static void ClearConsole()
     {
-        while (!_consoleLines.IsEmpty)
+        while (!State.ConsoleLines.IsEmpty)
         {
-            _consoleLines.PopFront().Text.Destroy();
+            State.ConsoleLines.PopFront().Text.Destroy();
         }
     }
 
@@ -71,7 +67,7 @@ public partial struct EditorPlugin
         };
         var key = Ui.CommandField(
             "##Command"u8,
-            ref _command,
+            ref State.Command,
             options);
         ShowMatchingCommands();
         ShowConsoleLines();
@@ -84,40 +80,40 @@ public partial struct EditorPlugin
                 CompleteCommand();
                 break;
             case UiCommandKey.Up:
-                RecallCommand(_recalledCommand + 1);
+                RecallCommand(State.RecalledCommand + 1);
                 break;
             case UiCommandKey.Down:
-                RecallCommand(_recalledCommand - 1);
+                RecallCommand(State.RecalledCommand - 1);
                 break;
         }
     }
 
     private static void EnterCommand()
     {
-        var entered = _command.AsUtf8().Trim((byte)' ');
+        var entered = State.Command.AsUtf8().Trim((byte)' ');
         var command = SkipSlash(entered);
         if (!command.IsEmpty)
         {
-            _enteredCommand.Clear();
-            _ = _enteredCommand.Append(command);
-            _isCommandEntered = true;
+            State.EnteredCommand.Clear();
+            _ = State.EnteredCommand.Append(command);
+            State.IsCommandEntered = true;
             AddConsoleLine(ConsoleLineKind.Command, entered);
         }
 
-        _command.Clear();
-        _recalledCommand = 0;
+        State.Command.Clear();
+        State.RecalledCommand = 0;
     }
 
     private static void CompleteCommand()
     {
-        var typed = SkipSlash(_command.AsUtf8());
-        var hasSlash = typed.Length < _command.AsUtf8().Length;
+        var typed = SkipSlash(State.Command.AsUtf8());
+        var hasSlash = typed.Length < State.Command.AsUtf8().Length;
         var matchCount = 0;
         var firstMatch = 0;
         var sharedLength = 0;
-        for (var i = 0; i < _commands.Count; i++)
+        for (var i = 0; i < State.Commands.Count; i++)
         {
-            var name = _commands[i].Name.AsUtf8();
+            var name = State.Commands[i].Name.AsUtf8();
             if (!StartsWithIgnoringCase(name, typed))
             {
                 continue;
@@ -130,7 +126,7 @@ public partial struct EditorPlugin
             }
 
             matchCount++;
-            sharedLength = Math.Min(sharedLength, _commands[firstMatch].Name.AsUtf8().CommonPrefixLength(name));
+            sharedLength = Math.Min(sharedLength, State.Commands[firstMatch].Name.AsUtf8().CommonPrefixLength(name));
         }
 
         if (matchCount == 0)
@@ -138,13 +134,13 @@ public partial struct EditorPlugin
             return;
         }
 
-        ref readonly var completed = ref _commands[firstMatch];
-        _command.Clear();
-        _ = _command.Append(hasSlash ? "/"u8 : default);
-        _ = _command.Append(completed.Name.AsUtf8()[..sharedLength]);
+        ref readonly var completed = ref State.Commands[firstMatch];
+        State.Command.Clear();
+        _ = State.Command.Append(hasSlash ? "/"u8 : default);
+        _ = State.Command.Append(completed.Name.AsUtf8()[..sharedLength]);
         if (matchCount == 1 && !completed.Parameters.IsEmpty)
         {
-            _ = _command.Append(" "u8);
+            _ = State.Command.Append(" "u8);
         }
     }
 
@@ -152,15 +148,15 @@ public partial struct EditorPlugin
     {
         if (recalled <= 0)
         {
-            _recalledCommand = 0;
-            _command.Clear();
+            State.RecalledCommand = 0;
+            State.Command.Clear();
             return;
         }
 
         var commandCount = 0;
-        for (var i = _consoleLines.Count - 1; i >= 0; i--)
+        for (var i = State.ConsoleLines.Count - 1; i >= 0; i--)
         {
-            ref readonly var line = ref _consoleLines[i];
+            ref readonly var line = ref State.ConsoleLines[i];
             if (line.Kind != ConsoleLineKind.Command)
             {
                 continue;
@@ -169,9 +165,9 @@ public partial struct EditorPlugin
             commandCount++;
             if (commandCount == recalled)
             {
-                _recalledCommand = recalled;
-                _command.Clear();
-                _ = _command.Append(line.Text.AsUtf8());
+                State.RecalledCommand = recalled;
+                State.Command.Clear();
+                _ = State.Command.Append(line.Text.AsUtf8());
                 return;
             }
         }
@@ -184,27 +180,27 @@ public partial struct EditorPlugin
 
     private static void ShowMatchingCommands()
     {
-        var isTyping = !_command.AsUtf8().IsEmpty;
-        var typed = SkipSlash(_command.AsUtf8());
+        var isTyping = !State.Command.AsUtf8().IsEmpty;
+        var typed = SkipSlash(State.Command.AsUtf8());
         var name = TakeUntil((byte)' ', ref typed);
-        _label.Clear();
-        for (var i = 0; i < _commands.Count && isTyping; i++)
+        State.Label.Clear();
+        for (var i = 0; i < State.Commands.Count && isTyping; i++)
         {
-            ref readonly var command = ref _commands[i];
+            ref readonly var command = ref State.Commands[i];
             if (!StartsWithIgnoringCase(command.Name.AsUtf8(), name))
             {
                 continue;
             }
 
-            if (!_label.AsUtf8().IsEmpty)
+            if (!State.Label.AsUtf8().IsEmpty)
             {
-                _ = _label.Append(" · "u8);
+                _ = State.Label.Append(" · "u8);
             }
 
             AppendUsage(command);
         }
 
-        Ui.Text(_label.AsUtf8());
+        Ui.Text(State.Label.AsUtf8());
     }
 
     private static void ShowConsoleLines()
@@ -212,10 +208,10 @@ public partial struct EditorPlugin
         Ui.BeginTable();
         Ui.TableColumn("COMMAND"u8, CommandColumnWidth);
         Ui.TableColumn("RESULT"u8);
-        var end = _consoleLines.Count;
+        var end = State.ConsoleLines.Count;
         for (var i = end - 1; i >= 0; i--)
         {
-            if (_consoleLines[i].Kind == ConsoleLineKind.Command)
+            if (State.ConsoleLines[i].Kind == ConsoleLineKind.Command)
             {
                 ShowCommandLines(i, end);
                 end = i;
@@ -228,7 +224,7 @@ public partial struct EditorPlugin
     private static void ShowCommandLines(int commandLine, int end)
     {
         Ui.TableRow();
-        Ui.TableCell(_consoleLines[commandLine].Text.AsUtf8());
+        Ui.TableCell(State.ConsoleLines[commandLine].Text.AsUtf8());
         for (var i = commandLine + 1; i < end; i++)
         {
             if (i > commandLine + 1)
@@ -237,21 +233,21 @@ public partial struct EditorPlugin
                 Ui.TableCell(default);
             }
 
-            ref readonly var line = ref _consoleLines[i];
+            ref readonly var line = ref State.ConsoleLines[i];
             Ui.TableCell(line.Text.AsUtf8(), line.Kind == ConsoleLineKind.Error ? UiIcon.Error : UiIcon.None);
         }
     }
 
     private static void CommandError(ReadOnlySpan<byte> template, in StringFormatValue value)
     {
-        _text.Clear();
-        _ = _text.AppendFormat(template, value);
-        AddConsoleLine(ConsoleLineKind.Error, _text.AsUtf8());
+        State.Text.Clear();
+        _ = State.Text.AppendFormat(template, value);
+        AddConsoleLine(ConsoleLineKind.Error, State.Text.AsUtf8());
     }
 
     private static void AddConsoleLine(ConsoleLineKind kind, ReadOnlySpan<byte> utf8)
     {
-        if (!_consoleLines.IsAlive || utf8.IsEmpty)
+        if (!State.ConsoleLines.IsAlive || utf8.IsEmpty)
         {
             return;
         }
@@ -267,11 +263,11 @@ public partial struct EditorPlugin
         }
 
         _ = line.Text.Append(utf8);
-        if (_consoleLines.IsFull)
+        if (State.ConsoleLines.IsFull)
         {
-            _consoleLines.PopFront().Text.Destroy();
+            State.ConsoleLines.PopFront().Text.Destroy();
         }
 
-        _ = _consoleLines.PushBack(line);
+        _ = State.ConsoleLines.PushBack(line);
     }
 }

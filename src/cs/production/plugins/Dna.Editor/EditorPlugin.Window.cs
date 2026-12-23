@@ -5,22 +5,12 @@ namespace bottlenoselabs.Dna.Editor;
 
 public partial struct EditorPlugin
 {
-    private const int EntitiesWindow = 0;
-    private const int MemoryWindow = 1;
-    private const int PerformanceWindow = 2;
-    private const int DiagnosticsWindow = 3;
-    private const int ConsoleWindow = 4;
-    private const int AssetsWindow = 5;
-    private const int UiSettingsWindow = 6;
-    private const int EditorWindowCount = 7;
     private const int MaximumGameWindowCount = 16;
     private const float SmallestVisibleSize = 100;
 
-    private static ArrayFixed<EditorWindow> _windows;
-
     public static bool BeginWindow(ReadOnlySpan<byte> title)
     {
-        if (!_windows.IsAlive)
+        if (!State.Windows.IsAlive)
         {
             return false;
         }
@@ -31,9 +21,9 @@ public partial struct EditorPlugin
             return false;
         }
 
-        _windows[index].IsBegun = true;
-        _windows[index].IsUsed = true;
-        return _isShown && BeginWindow(index);
+        State.Windows[index].IsBegun = true;
+        State.Windows[index].IsUsed = true;
+        return State.IsShown && BeginWindow(index);
     }
 
     public static void EndWindow()
@@ -43,21 +33,35 @@ public partial struct EditorPlugin
 
     private static bool CreateWindows()
     {
-        _windows = ArrayFixed.Create<EditorWindow>(Memory.Allocator, EditorWindowCount + MaximumGameWindowCount);
-        return _windows.IsAlive &&
-            AddWindow("Entities"u8) &&
-            AddWindow("Memory"u8) &&
-            AddWindow("Performance"u8) &&
-            AddWindow("Diagnostics"u8) &&
-            AddWindow("Console"u8) &&
-            AddWindow("Assets"u8) &&
-            AddWindow("Ui Settings"u8);
+        State.Windows = ArrayFixed.Create<EditorWindow>(Memory.Allocator, EditorState.WindowCount + MaximumGameWindowCount);
+        for (var i = 0; i < EditorState.WindowCount && State.Windows.IsAlive; i++)
+        {
+            _ = State.Windows.Add(default);
+            ResetWindow(i);
+        }
+
+        return State.Windows.IsAlive;
+    }
+
+    private static ReadOnlySpan<byte> GetWindowTitle(int index)
+    {
+        return index switch
+        {
+            EditorState.EntitiesWindow => "Entities"u8,
+            EditorState.MemoryWindow => "Memory"u8,
+            EditorState.PerformanceWindow => "Performance"u8,
+            EditorState.DiagnosticsWindow => "Diagnostics"u8,
+            EditorState.ConsoleWindow => "Console"u8,
+            EditorState.AssetsWindow => "Assets"u8,
+            EditorState.UiSettingsWindow => "Ui Settings"u8,
+            _ => State.Windows[index].Title.AsUtf8()
+        };
     }
 
     private static bool BeginWindow(int index)
     {
-        ref var window = ref _windows[index];
-        if (window.Dock != UiDock.None && _docks[(int)window.Dock].ShownWindow != index)
+        ref var window = ref State.Windows[index];
+        if (window.Dock != UiDock.None && State.Docks[(int)window.Dock].ShownWindow != index)
         {
             return false;
         }
@@ -68,13 +72,13 @@ public partial struct EditorPlugin
         };
         var previousDock = window.Dock;
         var isShown = Ui.BeginWindow(
-            window.Title.AsUtf8(),
+            GetWindowTitle(index),
             ref window.IsOpen,
             ref window.Dock,
             options);
         if (window.Dock == UiDock.None)
         {
-            window.Position = Ui.GetWindowPosition(window.Title.AsUtf8());
+            window.Position = Ui.GetWindowPosition(GetWindowTitle(index));
         }
 
         ActivateMovedWindow(index, previousDock);
@@ -83,43 +87,43 @@ public partial struct EditorPlugin
 
     private static void ShowWindows()
     {
-        if (BeginWindow(EntitiesWindow))
+        if (BeginWindow(EditorState.EntitiesWindow))
         {
             ShowEntities();
             Ui.EndWindow();
         }
 
-        if (BeginWindow(MemoryWindow))
+        if (BeginWindow(EditorState.MemoryWindow))
         {
             ShowMemory();
             Ui.EndWindow();
         }
 
-        if (BeginWindow(PerformanceWindow))
+        if (BeginWindow(EditorState.PerformanceWindow))
         {
             ShowPerformance();
             Ui.EndWindow();
         }
 
-        if (BeginWindow(DiagnosticsWindow))
+        if (BeginWindow(EditorState.DiagnosticsWindow))
         {
             ShowDiagnostics();
             Ui.EndWindow();
         }
 
-        if (BeginWindow(ConsoleWindow))
+        if (BeginWindow(EditorState.ConsoleWindow))
         {
             ShowConsole();
             Ui.EndWindow();
         }
 
-        if (BeginWindow(AssetsWindow))
+        if (BeginWindow(EditorState.AssetsWindow))
         {
             ShowAssets();
             Ui.EndWindow();
         }
 
-        if (BeginWindow(UiSettingsWindow))
+        if (BeginWindow(EditorState.UiSettingsWindow))
         {
             ShowUiSettings();
             Ui.EndWindow();
@@ -128,10 +132,10 @@ public partial struct EditorPlugin
 
     private static void ListWindows()
     {
-        for (var i = 0; i < _windows.Count; i++)
+        for (var i = 0; i < State.Windows.Count; i++)
         {
-            ref var window = ref _windows[i];
-            window.IsListed = i < EditorWindowCount || window.IsBegun;
+            ref var window = ref State.Windows[i];
+            window.IsListed = i < EditorState.WindowCount || window.IsBegun;
             window.IsBegun = false;
         }
     }
@@ -143,13 +147,13 @@ public partial struct EditorPlugin
             return;
         }
 
-        ShowWindowItem(EntitiesWindow, false);
-        ShowWindowItem(MemoryWindow, false);
-        ShowWindowItem(PerformanceWindow, !Profiler.IsEnabled);
-        ShowWindowItem(DiagnosticsWindow, false);
-        ShowWindowItem(ConsoleWindow, false);
-        ShowWindowItem(AssetsWindow, false);
-        ShowWindowItem(UiSettingsWindow, false);
+        ShowWindowItem(EditorState.EntitiesWindow, false);
+        ShowWindowItem(EditorState.MemoryWindow, false);
+        ShowWindowItem(EditorState.PerformanceWindow, !Profiler.IsEnabled);
+        ShowWindowItem(EditorState.DiagnosticsWindow, false);
+        ShowWindowItem(EditorState.ConsoleWindow, false);
+        ShowWindowItem(EditorState.AssetsWindow, false);
+        ShowWindowItem(EditorState.UiSettingsWindow, false);
         ShowGameWindowItems();
         Ui.Separator();
         if (Ui.MenuItem("Reset Layout"u8))
@@ -163,9 +167,9 @@ public partial struct EditorPlugin
     private static void ShowGameWindowItems()
     {
         var isFirst = true;
-        for (var i = EditorWindowCount; i < _windows.Count; i++)
+        for (var i = EditorState.WindowCount; i < State.Windows.Count; i++)
         {
-            if (!_windows[i].IsListed)
+            if (!State.Windows[i].IsListed)
             {
                 continue;
             }
@@ -182,14 +186,14 @@ public partial struct EditorPlugin
 
     private static void ShowWindowItem(int index, bool isDisabled)
     {
-        ref var window = ref _windows[index];
+        ref var window = ref State.Windows[index];
         var options = new UiMenuItemOptions
         {
             IsCheckable = true,
             IsChecked = window.IsOpen,
             IsDisabled = isDisabled
         };
-        if (!Ui.MenuItem(window.Title.AsUtf8(), options))
+        if (!Ui.MenuItem(GetWindowTitle(index), options))
         {
             return;
         }
@@ -205,22 +209,22 @@ public partial struct EditorPlugin
 
     private static void OpenWindow(int index)
     {
-        ref var window = ref _windows[index];
+        ref var window = ref State.Windows[index];
         window.IsOpen = true;
-        _docks[(int)window.Dock].ActiveWindow = index;
+        State.Docks[(int)window.Dock].ActiveWindow = index;
     }
 
     private static int FindOrAddGameWindow(ReadOnlySpan<byte> title)
     {
-        var index = FindWindow(title, EditorWindowCount);
+        var index = FindWindow(title, EditorState.WindowCount);
         if (index >= 0)
         {
             return index;
         }
 
-        if (_windows.Count < _windows.Capacity)
+        if (State.Windows.Count < State.Windows.Capacity)
         {
-            return AddWindow(title) ? _windows.Count - 1 : -1;
+            return AddWindow(title) ? State.Windows.Count - 1 : -1;
         }
 
         index = FindUnusedWindow();
@@ -235,17 +239,17 @@ public partial struct EditorPlugin
             return -1;
         }
 
-        _windows[index].Title.Destroy();
-        _windows[index].Title = createdTitle;
+        State.Windows[index].Title.Destroy();
+        State.Windows[index].Title = createdTitle;
         ResetWindow(index);
         return index;
     }
 
     private static int FindWindow(ReadOnlySpan<byte> title, int first)
     {
-        for (var i = first; i < _windows.Count; i++)
+        for (var i = first; i < State.Windows.Count; i++)
         {
-            if (_windows[i].Title.AsUtf8().SequenceEqual(title))
+            if (GetWindowTitle(i).SequenceEqual(title))
             {
                 return i;
             }
@@ -256,9 +260,9 @@ public partial struct EditorPlugin
 
     private static int FindUnusedWindow()
     {
-        for (var i = EditorWindowCount; i < _windows.Count; i++)
+        for (var i = EditorState.WindowCount; i < State.Windows.Count; i++)
         {
-            if (!_windows[i].IsUsed)
+            if (!State.Windows[i].IsUsed)
             {
                 return i;
             }
@@ -274,8 +278,8 @@ public partial struct EditorPlugin
             return false;
         }
 
-        _ = _windows.Add(new EditorWindow { Title = createdTitle });
-        ResetWindow(_windows.Count - 1);
+        _ = State.Windows.Add(new EditorWindow { Title = createdTitle });
+        ResetWindow(State.Windows.Count - 1);
         return true;
     }
 
@@ -287,7 +291,7 @@ public partial struct EditorPlugin
 
     private static void ResetWindow(int index)
     {
-        ref var window = ref _windows[index];
+        ref var window = ref State.Windows[index];
         window.Position = Vector2.Zero;
         window.Dock = GetFirstDock(index);
         window.IsOpen = IsOpenAtFirst(index);
@@ -297,30 +301,30 @@ public partial struct EditorPlugin
     {
         return index switch
         {
-            EntitiesWindow => UiDock.Left,
-            MemoryWindow or PerformanceWindow or DiagnosticsWindow or ConsoleWindow or AssetsWindow => UiDock.Bottom,
+            EditorState.EntitiesWindow => UiDock.Left,
+            EditorState.MemoryWindow or EditorState.PerformanceWindow or EditorState.DiagnosticsWindow or EditorState.ConsoleWindow or EditorState.AssetsWindow => UiDock.Bottom,
             _ => UiDock.Right
         };
     }
 
     private static bool IsOpenAtFirst(int index)
     {
-        return index == EntitiesWindow;
+        return index == EditorState.EntitiesWindow;
     }
 
     private static void DestroyWindows()
     {
-        if (_windows.IsAlive)
+        if (State.Windows.IsAlive)
         {
-            for (var i = 0; i < _windows.Count; i++)
+            for (var i = 0; i < State.Windows.Count; i++)
             {
-                _windows[i].Title.Destroy();
+                State.Windows[i].Title.Destroy();
             }
         }
 
-        _windows.Destroy();
-        _windows = default;
-        _docks.Destroy();
-        _docks = default;
+        State.Windows.Destroy();
+        State.Windows = default;
+        State.Docks.Destroy();
+        State.Docks = default;
     }
 }

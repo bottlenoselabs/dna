@@ -18,14 +18,12 @@ public partial struct EditorPlugin
 
     private static readonly UiFormOptions UiSettingsFormOptions = new() { LabelWidth = 120 };
 
-    private static StringFixed _uiChanges;
-
     private static void ShowUiSettings()
     {
         ref var settings = ref Ui.Settings;
         var defaults = UiSettings.CreateDefault();
         ShowUiSettingsButtons(ref settings);
-        _uiChanges.Clear();
+        State.UiChanges.Clear();
         Ui.BeginForm(UiSettingsFormOptions);
         ShowSpaces(ref settings, defaults);
         ShowHeights(ref settings, defaults);
@@ -150,7 +148,7 @@ public partial struct EditorPlugin
             options);
         if (value != defaultValue)
         {
-            _ = _uiChanges.AppendFormat("{0} = {1}, was {2}\n"u8, name, value, defaultValue);
+            _ = State.UiChanges.AppendFormat("{0} = {1}, was {2}\n"u8, name, value, defaultValue);
         }
     }
 
@@ -198,34 +196,34 @@ public partial struct EditorPlugin
         _ = Ui.ColorField(name, ref color, options);
         if (color != defaultColor)
         {
-            _ = _uiChanges.AppendFormat("{0} = "u8, name);
+            _ = State.UiChanges.AppendFormat("{0} = "u8, name);
             AppendColor(color, options.HasOpacity);
-            _ = _uiChanges.Append(", was "u8);
+            _ = State.UiChanges.Append(", was "u8);
             AppendColor(defaultColor, options.HasOpacity);
-            _ = _uiChanges.Append("\n"u8);
+            _ = State.UiChanges.Append("\n"u8);
         }
     }
 
     private static void AppendColor(Vector4 color, bool hasOpacity)
     {
         var parts = color * LargestColorPart;
-        _ = _uiChanges.AppendFormat(
+        _ = State.UiChanges.AppendFormat(
             "#{0:x2}{1:x2}{2:x2}"u8,
             (int)MathF.Round(parts.X),
             (int)MathF.Round(parts.Y),
             (int)MathF.Round(parts.Z));
         if (hasOpacity)
         {
-            _ = _uiChanges.AppendFormat("{0:x2}"u8, (int)MathF.Round(parts.W));
+            _ = State.UiChanges.AppendFormat("{0:x2}"u8, (int)MathF.Round(parts.W));
         }
     }
 
     private static void ShowUiSettingsButtons(ref UiSettings settings)
     {
-        var options = new UiButtonOptions { IsDisabled = _uiChanges.IsEmpty };
+        var options = new UiButtonOptions { IsDisabled = State.UiChanges.IsEmpty };
         if (Ui.Button("Copy Changes"u8, options))
         {
-            Display.Copy(_uiChanges.AsUtf8());
+            Display.Copy(State.UiChanges.AsUtf8());
         }
 
         Ui.SameLine();

@@ -46,12 +46,12 @@ public partial struct EditorPlugin
         var editOptions = new UiMenuItemOptions
         {
             IsCheckable = true,
-            IsChecked = _isEditing,
+            IsChecked = State.IsEditing,
             Shortcut = "Key under Escape"u8
         };
         if (Ui.MenuItem("Edit the Game"u8, editOptions))
         {
-            _isEditing = !_isEditing;
+            State.IsEditing = !State.IsEditing;
         }
 
         Ui.EndMenu();
@@ -64,10 +64,10 @@ public partial struct EditorPlugin
             return;
         }
 
-        var destroyOptions = new UiMenuItemOptions { IsDisabled = !_selectedEntity.IsAlive };
+        var destroyOptions = new UiMenuItemOptions { IsDisabled = !State.SelectedEntity.IsAlive };
         if (Ui.MenuItem("Destroy Entity…"u8, destroyOptions))
         {
-            OpenDestroyDialog(_selectedEntity);
+            OpenDestroyDialog(State.SelectedEntity);
         }
 
         Ui.EndMenu();
@@ -137,10 +137,10 @@ public partial struct EditorPlugin
         Ui.Separator();
         for (var speed = SlowestSpeed; speed <= FastestSpeed; speed *= SpeedItemFactor)
         {
-            _label.Clear();
+            State.Label.Clear();
             if (speed == 1)
             {
-                _ = _label.Append("Normal Speed"u8);
+                _ = State.Label.Append("Normal Speed"u8);
             }
             else
             {
@@ -152,7 +152,7 @@ public partial struct EditorPlugin
                 IsCheckable = true,
                 IsChecked = speed == clock.Speed
             };
-            if (Ui.MenuItem(_label.AsUtf8(), options))
+            if (Ui.MenuItem(State.Label.AsUtf8(), options))
             {
                 clock.Speed = speed;
             }
@@ -161,15 +161,15 @@ public partial struct EditorPlugin
 
     private static void ShowClock(in GameClock clock)
     {
-        _label.Clear();
+        State.Label.Clear();
         AppendSpeed(clock.Speed);
-        _ = _label.AppendFormat(", {0} steps, {1:F1} s##Clock"u8, clock.StepCount, clock.Time.TotalSeconds);
-        ShowDisabledItem(_label.AsUtf8());
+        _ = State.Label.AppendFormat(", {0} steps, {1:F1} s##Clock"u8, clock.StepCount, clock.Time.TotalSeconds);
+        ShowDisabledItem(State.Label.AsUtf8());
     }
 
     private static void AppendSpeed(double speed)
     {
-        _ = speed < 1 ? _label.AppendFormat("1/{0}×"u8, 1 / speed) : _label.AppendFormat("{0}×"u8, speed);
+        _ = speed < 1 ? State.Label.AppendFormat("1/{0}×"u8, 1 / speed) : State.Label.AppendFormat("{0}×"u8, speed);
     }
 
     private static void ShowDisabledItem(ReadOnlySpan<byte> label)
