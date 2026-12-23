@@ -3,7 +3,7 @@
 
 using Microsoft.CodeAnalysis;
 
-namespace bottlenoselabs.Dna.Analyzers.DnaGame0012;
+namespace bottlenoselabs.Dna.Analyzers;
 
 internal static class TypeLayouts
 {
@@ -45,6 +45,11 @@ internal static class TypeLayouts
             return true;
         }
 
+        if (type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable)
+        {
+            return TryGetNullable(nullable.TypeArguments[0], depth, out layout);
+        }
+
         return type is INamedTypeSymbol { IsValueType: true } named && TryGetStruct(named, depth, out layout);
     }
 
@@ -81,6 +86,16 @@ internal static class TypeLayouts
             _ => default
         };
         return layout.Size > 0;
+    }
+
+    private static bool TryGetNullable(
+        ITypeSymbol valueType,
+        int depth,
+        out TypeLayout layout)
+    {
+        var isKnown = TryGet(valueType, depth + 1, out var valueLayout);
+        layout = valueLayout with { Size = valueLayout.Size + valueLayout.Alignment };
+        return isKnown;
     }
 
     private static bool TryGetStruct(

@@ -16,9 +16,7 @@ internal static class Png
     private const int ZlibOverhead = 6;
     private const int BlockHeaderLength = 5;
     private const uint AdlerModulus = 65521;
-
-    private static PngCrcTable _crcTable;
-    private static bool _isCrcTableMade;
+    private const int CrcTableLength = 256;
 
     public static long GetLength(int width, int height)
     {
@@ -35,7 +33,8 @@ internal static class Png
         bool isBgra,
         Span<byte> destination)
     {
-        MakeCrcTable();
+        Span<uint> crcTable = stackalloc uint[CrcTableLength];
+        MakeCrcTable(crcTable);
         destination[0] = 0x89;
         "PNG\r\n\u001A\n"u8.CopyTo(destination[1..]);
         var position = SignatureLength;
@@ -48,7 +47,7 @@ internal static class Png
         destination[position++] = 0;
         destination[position++] = 0;
         destination[position++] = 0;
-        EndChunk(destination, ref position, headerStart);
+        EndChunk(destination, ref position, headerStart, crcTable);
 
         var raw = GetRawLength(width, height);
         var blocks = (raw + StoredBlockLength - 1) / StoredBlockLength;
@@ -77,10 +76,10 @@ internal static class Png
 
         position = stream.Position;
         WriteBigEndian(destination, ref position, (stream.AdlerB << 16) | stream.AdlerA);
-        EndChunk(destination, ref position, dataStart);
+        EndChunk(destination, ref position, dataStart, crcTable);
 
         var endStart = BeginChunk(destination, ref position, 0, "IEND"u8);
-        EndChunk(destination, ref position, endStart);
+        EndChunk(destination, ref position, endStart, crcTable);
         return position;
     }
 
@@ -128,12 +127,13 @@ internal static class Png
     private static void EndChunk(
         Span<byte> destination,
         ref int position,
-        int start)
+        int start,
+        ReadOnlySpan<uint> crcTable)
     {
         var crc = uint.MaxValue;
         foreach (var value in destination[start..position])
         {
-            crc = _crcTable[(int)((crc ^ value) & 0xFF)] ^ (crc >> 8);
+            crc = crcTable[(int)((crc ^ value) & 0xFF)] ^ (crc >> 8);
         }
 
         WriteBigEndian(destination, ref position, ~crc);
@@ -150,24 +150,17 @@ internal static class Png
         destination[position++] = (byte)value;
     }
 
-    private static void MakeCrcTable()
+    private static void MakeCrcTable(Span<uint> crcTable)
     {
-        if (_isCrcTableMade)
+        for (var i = 0; i < crcTable.Length; i++)
         {
-            return;
-        }
-
-        for (var i = 0u; i < PngCrcTable.Length; i++)
-        {
-            var crc = i;
+            var crc = (uint)i;
             for (var bit = 0; bit < 8; bit++)
             {
                 crc = (crc & 1) != 0 ? 0xEDB88320 ^ (crc >> 1) : crc >> 1;
             }
 
-            _crcTable[(int)i] = crc;
+            crcTable[i] = crc;
         }
-
-        _isCrcTableMade = true;
     }
 }

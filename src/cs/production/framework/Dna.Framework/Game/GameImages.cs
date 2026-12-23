@@ -5,15 +5,20 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal struct GameImages
 {
-    private MemoryBlock _folder;
-    private MemoryBlock _pixels;
-    private MemoryBlock _png;
+    private MemoryBlock _block;
     private long _interval;
+    private int _folderLength;
     private int _width;
     private int _height;
     private bool _isBgra;
 
-    public readonly bool IsAlive => !_png.IsEmpty;
+    public readonly bool IsAlive => !_block.IsEmpty;
+
+    private readonly Span<byte> Folder => _block.Bytes[.._folderLength];
+
+    private readonly Span<byte> Pixels => _block.Bytes.Slice(_folderLength, GetPixelsLength(_width, _height));
+
+    private readonly Span<byte> PngBytes => _block.Bytes[(_folderLength + GetPixelsLength(_width, _height))..];
 
     public static bool IsPossible(bool hasWindow)
     {
@@ -46,20 +51,18 @@ internal struct GameImages
             return folderCreated.Error;
         }
 
-        images._folder = Memory.Allocator.Allocate(folder.Length);
-        images._pixels = Memory.Allocator.Allocate(width * height * GpuTexture.BytesPerPixel);
-        images._png = Memory.Allocator.Allocate((int)Png.GetLength(width, height));
-        if (images._folder.IsEmpty || images._pixels.IsEmpty || images._png.IsEmpty)
+        images._block = Memory.Allocator.Allocate(folder.Length + GetPixelsLength(width, height) + (int)Png.GetLength(width, height));
+        if (!images.IsAlive)
         {
-            images.Destroy();
             return new Error(ErrorCode.OutOfMemory, "There's no memory left for the game's images."u8);
         }
 
-        folder.CopyTo(images._folder.Bytes);
         images._interval = Math.Max(interval, 1);
+        images._folderLength = folder.Length;
         images._width = width;
         images._height = height;
         images._isBgra = format == GpuFormat.Bgra8Srgb;
+        folder.CopyTo(images.Folder);
         return Result.Success;
     }
 
@@ -70,11 +73,11 @@ internal struct GameImages
 
     public readonly Result Write(long frame, GpuTexture renderTarget)
     {
-        renderTarget.ReadPixels(_pixels.Bytes);
-        var pngLength = Png.Write(_pixels.Bytes, _width, _height, _isBgra, _png.Bytes);
+        renderTarget.ReadPixels(Pixels);
+        var pngLength = Png.Write(Pixels, _width, _height, _isBgra, PngBytes);
 
         Span<byte> path = stackalloc byte[Files.MaximumPathLength + 1];
-        var folder = _folder.Bytes;
+        var folder = Folder;
         var isFolderEnded = folder[^1] is (byte)'/' or (byte)'\\';
         var template = isFolderEnded ? "{0}{1:D6}.png"u8 : "{0}/{1:D6}.png"u8;
         var pathLength = Strings.Format(path, template, 2, folder, frame, default, default, out var isWhole);
@@ -90,16 +93,19 @@ internal struct GameImages
         }
 
         var writer = created.Value;
-        var written = writer.Write(_png.Bytes[..pngLength]);
+        var written = writer.Write(PngBytes[..pngLength]);
         writer.Close();
         return written.IsError ? written.Error : Result.Success;
     }
 
     public void Destroy()
     {
-        Memory.Allocator.Free(_folder);
-        Memory.Allocator.Free(_pixels);
-        Memory.Allocator.Free(_png);
+        Memory.Allocator.Free(_block);
         this = default;
+    }
+
+    private static int GetPixelsLength(int width, int height)
+    {
+        return width * height * GpuTexture.BytesPerPixel;
     }
 }

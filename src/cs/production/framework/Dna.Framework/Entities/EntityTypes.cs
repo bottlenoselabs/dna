@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public static class EntityTypes
 {
-    public const int MaximumRegistrationCount = 16;
+    public const int MaximumRegistrationCount = 8;
 
     private static EntityRegistrations _registrations;
     private static int _registrationCount;
