@@ -133,11 +133,19 @@
         "type": "Project",
         "dependencies": {
           "bottlenoselabs.Dna.Runtime.Bedrock": "[1.0.0, )",
+          "bottlenoselabs.Dna.Runtime.Errors": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Strings": "[1.0.0, )"
         }
       },
       "bottlenoselabs.Dna.Runtime.Bedrock": {
         "type": "Project"
+      },
+      "bottlenoselabs.Dna.Runtime.Errors": {
+        "type": "Project",
+        "dependencies": {
+          "bottlenoselabs.Dna.Runtime.Bedrock": "[1.0.0, )",
+          "bottlenoselabs.Dna.Runtime.Strings": "[1.0.0, )"
+        }
       },
       "bottlenoselabs.Dna.Runtime.Strings": {
         "type": "Project",
