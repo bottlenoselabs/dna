@@ -173,7 +173,7 @@ internal static class StringUtf8
             var end = rest.IndexOf((byte)'}');
             if (end < 0)
             {
-                Checks.Fail("A template has a '{{' without a '}}': {0}"u8, template);
+                StringChecks.Fail("A template has a '{{' without a '}}': {0}"u8, 1, template);
                 break;
             }
 
@@ -181,7 +181,7 @@ internal static class StringUtf8
             var placeholder = rest[1..end];
             if (!TryReadPlaceholder(placeholder, valueCount, out var valueIndex, out var valueFormat))
             {
-                Checks.Fail("A template has '{{{0}}}', but it was given {1} values: {2}"u8, placeholder, valueCount, template);
+                StringChecks.Fail("A template has '{{{0}}}', but it was given {1} values: {2}"u8, 3, placeholder, valueCount, template);
                 continue;
             }
 

@@ -32,7 +32,6 @@ internal static class LogLine
             LogLevel.Info => "info"u8,
             LogLevel.Warning => "warning"u8,
             LogLevel.Error => "error"u8,
-            LogLevel.Critical => "critical"u8,
             LogLevel.None => default,
             _ => default
         };

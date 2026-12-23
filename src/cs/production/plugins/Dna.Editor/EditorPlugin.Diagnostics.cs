@@ -59,7 +59,7 @@ public partial struct EditorPlugin
 
     private static int GetErrorCount()
     {
-        return Log.GetCount(LogLevel.Error) + Log.GetCount(LogLevel.Critical);
+        return Log.GetCount(LogLevel.Error);
     }
 
     private static void ShowLogEntries()
@@ -177,7 +177,7 @@ public partial struct EditorPlugin
     {
         return level switch
         {
-            LogLevel.Error or LogLevel.Critical => _isShowingErrors,
+            LogLevel.Error => _isShowingErrors,
             LogLevel.Warning => _isShowingWarnings,
             _ => _isShowingInfo
         };
@@ -187,7 +187,6 @@ public partial struct EditorPlugin
     {
         return level switch
         {
-            LogLevel.Critical => "Critical"u8,
             LogLevel.Error => "Error"u8,
             LogLevel.Warning => "Warning"u8,
             LogLevel.Debug => "Debug"u8,
@@ -199,7 +198,7 @@ public partial struct EditorPlugin
     {
         return level switch
         {
-            LogLevel.Error or LogLevel.Critical => UiIcon.Error,
+            LogLevel.Error => UiIcon.Error,
             LogLevel.Warning => UiIcon.Warning,
             _ => UiIcon.Info
         };

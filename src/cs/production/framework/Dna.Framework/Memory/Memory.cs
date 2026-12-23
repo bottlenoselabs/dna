@@ -54,6 +54,8 @@ public static partial class Memory
         }
     }
 
+    internal static long AskedSize => IsInitialized ? State.AskedSize : 0;
+
     internal static nint PluginRegistryAddress => MemoryRegistryFunctions.PluginRegistryAddress;
 
     private static ref MemoryState State => ref MemoryRegistryFunctions.GetState();
@@ -104,12 +106,10 @@ public static partial class Memory
         var size = declared;
         if (size < options.MinimumSize)
         {
-            MemoryLog.SizeRaised(size / Megabyte, options.MinimumSize / Megabyte);
             size = options.MinimumSize;
         }
         else if (size > totalRam)
         {
-            MemoryLog.SizeLowered(size / Megabyte, totalRam / Megabyte);
             size = totalRam;
         }
 
@@ -311,16 +311,13 @@ public static partial class Memory
         Volatile.Write(ref memory.Frame, frame);
     }
 
-    internal static void OnOverBudget(MemoryBudget budget, long committed)
+    internal static void CheckOverBudget(MemoryBudget budget, long committed)
     {
         var limit = budget.Limit;
         if (Checks.IsEnabled && !budget.IsMeasured)
         {
             Checks.Fail("The memory budget '{0}' went over its {1} MB: {2} MB are in use. The memory command lists what uses it."u8, budget.Name, limit / Megabyte, committed / Megabyte);
-            return;
         }
-
-        MemoryLog.OverBudget(budget.Name, committed / Megabyte, limit / Megabyte);
     }
 
     private static void Initialize(
@@ -332,6 +329,7 @@ public static partial class Memory
         MemoryRegistryFunctions.BeginMemory(options.MaximumAllocatorCount, callSiteCount);
         ref var memory = ref State;
         memory.Size = size;
+        memory.AskedSize = declaredSize;
         memory.MinimumSize = options.MinimumSize;
         memory.EventCapacity = options.EventsPerThread;
         memory.IsRecordingEvents = options.IsRecordingEvents ?? Checks.IsEnabled ? 1 : 0;
@@ -351,11 +349,6 @@ public static partial class Memory
         }
 
         memory.GivenBudgetBytes = AddUpBudgets(ref memory, isUnified);
-        if (memory.GivenBudgetBytes > size)
-        {
-            MemoryLog.BudgetsOverSize(memory.GivenBudgetBytes / Megabyte, size / Megabyte);
-        }
-
         memory.FrameSizePerThread = Math.Max(options.FrameSizePerThread, CpuMemoryInfo.Current.PageSize);
         memory.Allocator = CreateAllocator(GeneralBudget, "General"u8);
         memory.Heap = CreateHeap(memory.Allocator, "General heap"u8);

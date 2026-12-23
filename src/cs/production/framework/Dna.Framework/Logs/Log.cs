@@ -6,9 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public static partial class Log
 {
-    public const int MaximumMessageBytes = 4096;
-
-    private static ReadOnlySpan<byte> Ellipsis => "…"u8;
+    public const int MaximumMessageBytes = FailedCheck.MaximumMessageBytes;
 
     private static StringFormatValue NoValue => default;
 
@@ -21,7 +19,7 @@ public static partial class Log
         ReadOnlySpan<byte> message,
         LogCallSite callSite = default)
     {
-        if (level < MinimumLevel && level != LogLevel.Critical)
+        if (level < MinimumLevel)
         {
             return;
         }
@@ -124,20 +122,13 @@ public static partial class Log
         in StringFormatValue value5,
         LogCallSite callSite)
     {
-        if (level < MinimumLevel && level != LogLevel.Critical)
+        if (level < MinimumLevel)
         {
             return;
         }
 
         Span<byte> message = stackalloc byte[MaximumMessageBytes];
-        var length = StringUtf8.Format(message, template, valueCount, value0, value1, value2, value3, value4, value5, out var isWhole);
-        if (!isWhole)
-        {
-            length = StringUtf8.Write(message[..length], message[..(MaximumMessageBytes - Ellipsis.Length)], out _);
-            Ellipsis.CopyTo(message[length..]);
-            length += Ellipsis.Length;
-        }
-
+        var length = StringMessage.Format(message, template, valueCount, value0, value1, value2, value3, value4, value5);
         Write(level, message[..length], callSite);
     }
 }

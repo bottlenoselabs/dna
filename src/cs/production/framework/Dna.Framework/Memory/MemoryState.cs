@@ -17,6 +17,7 @@ internal struct MemoryState
     public MemoryBlock ThreadsBlock;
     public MemoryLock ThreadsLock;
     public long Size;
+    public long AskedSize;
     public long GivenBudgetBytes;
     public long MinimumSize;
     public int BudgetCount;

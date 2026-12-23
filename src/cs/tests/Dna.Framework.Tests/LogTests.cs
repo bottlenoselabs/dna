@@ -92,6 +92,16 @@ public sealed class LogTests : IDisposable
     }
 
     [Fact]
+    public void AFailedCheckThatIsTooLongEndsWithAnEllipsis()
+    {
+        Checks.Fail(Encoding.UTF8.GetBytes("{0} " + new string('é', FailedCheck.MaximumMessageBytes)), 1);
+
+        var message = Assert.Single(LogMessages.Messages);
+        Assert.EndsWith("é…", message, StringComparison.Ordinal);
+        Assert.InRange(Encoding.UTF8.GetByteCount(message), FailedCheck.MaximumMessageBytes - 4, FailedCheck.MaximumMessageBytes);
+    }
+
+    [Fact]
     public void ALineHasTheTimeAndTheLevel()
     {
         Span<byte> line = stackalloc byte[LogLine.MaximumLength];

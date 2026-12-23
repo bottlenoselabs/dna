@@ -306,7 +306,7 @@ internal static class GpuBackend
         }
 
         DestroyCommandPool(state);
-        return Objects.ToError(ErrorCode.NativeFunctionFailed, "Metal couldn't create a command pool"u8, nativeError);
+        return AppleErrors.Create(ErrorCode.NativeFunctionFailed, "Metal couldn't create a command pool"u8, nativeError);
     }
 
     public static void DestroyCommandPool(in GpuCommandPoolState state)
@@ -622,7 +622,7 @@ internal static class GpuBackend
         Objects.Release(compilerDescriptor);
         if (_compiler == 0)
         {
-            error = Objects.ToError(ErrorCode.NativeFunctionFailed, "Metal couldn't create a shader compiler"u8, nativeError);
+            error = AppleErrors.Create(ErrorCode.NativeFunctionFailed, "Metal couldn't create a shader compiler"u8, nativeError);
             return false;
         }
 
@@ -631,7 +631,7 @@ internal static class GpuBackend
         Objects.Release(residencySetDescriptor);
         if (_residencySet == 0)
         {
-            error = Objects.ToError(ErrorCode.NativeFunctionFailed, "Metal couldn't create a residency set"u8, nativeError);
+            error = AppleErrors.Create(ErrorCode.NativeFunctionFailed, "Metal couldn't create a residency set"u8, nativeError);
             return false;
         }
 
@@ -707,7 +707,7 @@ internal static class GpuBackend
         Objects.Release(library);
         if (pipelineState == 0)
         {
-            error = Objects.ToError(ErrorCode.NativeFunctionFailed, "Metal couldn't create the pipeline"u8, nativeError);
+            error = AppleErrors.Create(ErrorCode.NativeFunctionFailed, "Metal couldn't create the pipeline"u8, nativeError);
             return false;
         }
 
@@ -760,7 +760,7 @@ internal static class GpuBackend
         Objects.Release(library);
         if (pipelineState == 0)
         {
-            error = Objects.ToError(ErrorCode.NativeFunctionFailed, "Metal couldn't create the compute pipeline"u8, nativeError);
+            error = AppleErrors.Create(ErrorCode.NativeFunctionFailed, "Metal couldn't create the compute pipeline"u8, nativeError);
             return false;
         }
 
@@ -790,7 +790,7 @@ internal static class GpuBackend
         Objects.Release(libraryDescriptor);
         Objects.Release(compileOptions);
         Objects.Release(source);
-        error = library == 0 ? Objects.ToError(ErrorCode.NotParsed, "The shader didn't compile"u8, nativeError) : default;
+        error = library == 0 ? AppleErrors.Create(ErrorCode.NotParsed, "The shader didn't compile"u8, nativeError) : default;
         return library;
     }
 
@@ -811,7 +811,7 @@ internal static class GpuBackend
             FragmentFunction => "The shader has no fragment function with this name"u8,
             _ => "The shader has no compute function, a kernel, with this name"u8
         };
-        error = isFound ? default : Objects.CreateError(ErrorCode.NotFound, problem, entryPoint);
+        error = isFound ? default : AppleErrors.Create(ErrorCode.NotFound, problem, entryPoint);
         return isFound;
     }
 

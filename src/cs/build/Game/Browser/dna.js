@@ -65,7 +65,7 @@ function createSystem(commandLine) {
     const lines = line.split("\n");
     line = lines.pop();
     for (const written of lines) {
-      const write = / (error|critical): /.test(written) ? console.error : / warning: /.test(written) ? console.warn : console.log;
+      const write = /(^| )(error|critical): /.test(written) ? console.error : / warning: /.test(written) ? console.warn : console.log;
       write(written);
     }
   };

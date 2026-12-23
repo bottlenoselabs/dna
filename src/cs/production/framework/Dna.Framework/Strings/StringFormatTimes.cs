@@ -210,7 +210,7 @@ internal static class StringFormatTimes
         ReadOnlySpan<byte> format,
         out bool isWhole)
     {
-        Checks.Fail("A time was given the format '{0}', which DNA doesn't know."u8, new StringFormatValue(format));
+        StringChecks.Fail("A time was given the format '{0}', which DNA doesn't know."u8, 1, new StringFormatValue(format));
         isWhole = true;
         return 0;
     }

@@ -78,7 +78,7 @@ Calls below it are left out of the build, with the code that works out their val
 
 When a game uses something in a wrong way, such as a collection after `Destroy()`, a check fails:
 
-- It writes why at the `critical` level, and ends the game.
+- It writes why, and ends the game.
 - The list of calls under it shows where the mistake is.
 - With a debugger attached, the game stops at the check first, so you can look around.
 
