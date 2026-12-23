@@ -177,4 +177,20 @@ internal static partial class Kernel32
         nint* handles,
         int isWaitingForAll,
         uint milliseconds);
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetModuleHandleW")]
+    public static unsafe partial nint GetModuleHandle(char* name);
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetCurrentProcess")]
+    public static safe partial nint GetCurrentProcess();
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "SetProcessInformation")]
+    public static unsafe partial int SetProcessInformation(
+        nint process,
+        int informationClass,
+        void* information,
+        uint size);
 }

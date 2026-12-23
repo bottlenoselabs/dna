@@ -6,7 +6,7 @@ using System.Runtime.Versioning;
 namespace bottlenoselabs.Dna.Framework;
 
 [SupportedOSPlatform("windows")]
-internal static partial class Win32
+internal static class Win32
 {
     private const uint OverlappedWindowStyle = 0x00CF0000;
     private const uint AppWindowStyle = 0x00040000;
@@ -59,7 +59,7 @@ internal static partial class Win32
         _ = User32.SetDpiAwareness(PerMonitorAwareV2);
         unsafe
         {
-            _instance = GetModuleHandle(null);
+            _instance = Kernel32.GetModuleHandle(null);
         }
 
         Span<char> className = stackalloc char[MaximumClassNameLength + 1];
@@ -109,7 +109,7 @@ internal static partial class Win32
         Win32Message message;
         unsafe
         {
-            while (User32.PeekMessage(&message, 0, 0, 0, RemoveMessage) != 0)
+            while (User32.TryGetMessage(&message, 0, 0, 0, RemoveMessage) != 0)
             {
                 TranslateWhileTextIsWanted(&message);
                 _ = User32.DispatchMessage(&message);
@@ -134,7 +134,7 @@ internal static partial class Win32
         {
             unsafe
             {
-                if (User32.GetMessage(&message, 0, 0, 0) <= 0)
+                if (User32.WaitForMessage(&message, 0, 0, 0) <= 0)
                 {
                     break;
                 }
@@ -162,7 +162,7 @@ internal static partial class Win32
         };
         unsafe
         {
-            _ = User32.AdjustWindowRect(&rect, style, 0, extendedStyle, dpi);
+            _ = User32.AddWindowFrame(&rect, style, 0, extendedStyle, dpi);
         }
 
         var width = rect.Right - rect.Left;
@@ -230,7 +230,7 @@ internal static partial class Win32
         };
         unsafe
         {
-            _ = SetProcessInformation(GetCurrentProcess(), ProcessPowerThrottling, &throttling, (uint)sizeof(Win32PowerThrottlingState));
+            _ = Kernel32.SetProcessInformation(Kernel32.GetCurrentProcess(), ProcessPowerThrottling, &throttling, (uint)sizeof(Win32PowerThrottlingState));
         }
     }
 
@@ -367,7 +367,7 @@ internal static partial class Win32
             case PaintMessage:
                 unsafe
                 {
-                    _ = User32.ValidateRect(window, null);
+                    _ = User32.MarkAsDrawn(window, null);
                 }
 
                 return 0;
@@ -381,17 +381,4 @@ internal static partial class Win32
                 return User32.CallDefaultProcedure(window, message, wParam, lParam);
         }
     }
-
-    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetModuleHandleW")]
-    private static unsafe partial nint GetModuleHandle(char* name);
-
-    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetCurrentProcess")]
-    private static safe partial nint GetCurrentProcess();
-
-    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "SetProcessInformation")]
-    private static unsafe partial int SetProcessInformation(
-        nint process,
-        int informationClass,
-        void* information,
-        uint size);
 }

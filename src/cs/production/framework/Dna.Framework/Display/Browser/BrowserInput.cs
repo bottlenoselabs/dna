@@ -6,7 +6,7 @@ using System.Runtime.Versioning;
 namespace bottlenoselabs.Dna.Framework;
 
 [SupportedOSPlatform("browser")]
-internal static partial class BrowserInput
+internal static class BrowserInput
 {
     private const int CodeCapacity = 32;
 
@@ -21,6 +21,8 @@ internal static partial class BrowserInput
 
     private static void Handle(in BrowserInputEvent inputEvent, ReadOnlySpan<byte> code)
     {
+        var position = new Vector2(inputEvent.X, inputEvent.Y);
+        var delta = new Vector2(inputEvent.DeltaX, inputEvent.DeltaY);
         switch (inputEvent.Type)
         {
             case BrowserInputType.KeyDown:
@@ -33,15 +35,15 @@ internal static partial class BrowserInput
                 Input.SetKey(BrowserKeys.ToKey(code), false);
                 break;
             case BrowserInputType.MouseDown or BrowserInputType.MouseUp:
-                Input.SetMousePosition(inputEvent.Position);
+                Input.SetMousePosition(position);
                 Input.SetMouseButton(GetMouseButton(inputEvent.Button), inputEvent.Type == BrowserInputType.MouseDown);
                 break;
             case BrowserInputType.MouseMove:
-                Input.MoveMouse(inputEvent.Position, inputEvent.Delta);
+                Input.MoveMouse(position, delta);
                 break;
             case BrowserInputType.MouseWheel:
-                Input.SetMousePosition(inputEvent.Position);
-                Input.TurnMouseWheel(inputEvent.Delta);
+                Input.SetMousePosition(position);
+                Input.TurnMouseWheel(delta);
                 break;
             case BrowserInputType.ReleaseAll:
                 Input.ReleaseAll();
@@ -72,15 +74,8 @@ internal static partial class BrowserInput
         {
             unsafe
             {
-                return TakeInputEvent(result, codeStart, code.Length) != 0;
+                return Browser.TakeInputEvent(result, codeStart, code.Length) != 0;
             }
         }
     }
-
-    [WasmImportLinkage]
-    [LibraryImport(NativeLibraries.Page, EntryPoint = "takeInputEvent")]
-    private static unsafe partial int TakeInputEvent(
-        BrowserInputEvent* result,
-        byte* code,
-        int codeCapacity);
 }
