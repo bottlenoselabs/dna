@@ -150,14 +150,4 @@ internal static class HashMapFunctions
         state.Data.Bytes.Clear();
         state.Count = 0;
     }
-
-    public static uint Mix(ulong hash)
-    {
-        hash ^= hash >> 33;
-        hash *= 0xFF51AFD7ED558CCD;
-        hash ^= hash >> 33;
-        hash *= 0xC4CEB9FE1A85EC53;
-        hash ^= hash >> 33;
-        return (uint)hash;
-    }
 }

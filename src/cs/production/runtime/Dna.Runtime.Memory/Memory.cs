@@ -1,0 +1,448 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Runtime;
+
+[PublicAPI]
+public static partial class Memory
+{
+    internal const int DefaultBudgetCount = 5;
+    private const long Megabyte = MemoryOptions.Megabyte;
+
+    public static bool IsInitialized => MemoryRegistryFunctions.IsStateAlive();
+
+    public static CpuMemoryInfo Cpu => CpuMemoryInfo.Current;
+
+
+    public static long Size => IsInitialized ? State.Size : 0;
+
+    public static long GivenBudgetBytes => IsInitialized ? State.GivenBudgetBytes : 0;
+
+    public static long MinimumSize => IsInitialized ? State.MinimumSize : 0;
+
+    public static bool IsStruggling => IsInitialized && Volatile.Read(ref State.OverBudgetCount) > 0;
+
+    public static long FrameNumber => IsInitialized ? Volatile.Read(ref State.Frame) : 0;
+
+    public static MemoryBudget GeneralBudget => GetBudget(0);
+
+    public static MemoryBudget EntitiesBudget => GetBudget(1);
+
+    public static MemoryBudget JobsBudget => GetBudget(2);
+
+    public static MemoryBudget FramesBudget => GetBudget(3);
+
+    public static MemoryBudget GpuBudget => GetBudget(4);
+
+    public static ReadOnlySpan<MemoryBudget> Budgets => IsInitialized ? ((ReadOnlySpan<MemoryBudget>)State.Budgets)[..State.BudgetCount] : default;
+
+    public static MemoryAllocator Allocator => IsInitialized ? State.Allocator : default;
+
+    public static MemoryHeap Heap => IsInitialized ? State.Heap : default;
+
+    public static MemoryFrame Frame => IsInitialized ? State.FrameAllocator : default;
+
+    public static bool IsRecordingEvents
+    {
+        get => IsInitialized && Volatile.Read(ref State.IsRecordingEvents) != 0;
+        set
+        {
+            if (IsInitialized)
+            {
+                Volatile.Write(ref State.IsRecordingEvents, value ? 1 : 0);
+            }
+        }
+    }
+
+    internal static long AskedSize => IsInitialized ? State.AskedSize : 0;
+
+    internal static nint PluginRegistryAddress => MemoryRegistryFunctions.PluginRegistryAddress;
+
+    private static ref MemoryState State => ref MemoryRegistryFunctions.GetState();
+
+    public static Result Initialize(in MemoryOptions options)
+    {
+        if (IsInitialized)
+        {
+            Checks.Fail("The memory is already initialized: shut it down before initializing it again."u8);
+            return Result.Success;
+        }
+
+        var totalRam = CpuMemoryInfo.Current.TotalRam;
+        var isUnified = CpuMemoryInfo.Current.IsSharedWithGpu;
+        var stated = options.GeneralBudget + options.EntitiesBudget + options.JobsBudget + options.FramesBudget + (isUnified ? options.GpuBudget : 0);
+        var budgetOptions = options.Budgets;
+        for (var i = 0; i < budgetOptions.Length; i++)
+        {
+            stated += budgetOptions[i].Size;
+        }
+
+        if (stated <= 0 || options.MinimumSize < 0)
+        {
+            return Error.Create(ErrorCode.OutOfRange, "The memory budgets add up to {0} bytes and the minimum is {1}: both need to be more than nothing."u8, stated, options.MinimumSize);
+        }
+
+        if (options.MaximumAllocatorCount is < 1 or > MemoryRegistryFunctions.MaximumAllocatorCount)
+        {
+            return Error.Create(ErrorCode.OutOfRange, "The memory can have from 1 to {0} allocators, and the options ask for {1}."u8, MemoryRegistryFunctions.MaximumAllocatorCount, options.MaximumAllocatorCount);
+        }
+
+        if (options.MaximumCallSiteCount is < 0 or > MemoryRegistryFunctions.MaximumCallSiteCount)
+        {
+            return Error.Create(ErrorCode.OutOfRange, "The memory can know from 0 to {0} places that allocate, and the options ask for {1}."u8, MemoryRegistryFunctions.MaximumCallSiteCount, options.MaximumCallSiteCount);
+        }
+
+        if (options.EventsPerThread < 0)
+        {
+            return Error.Create(ErrorCode.OutOfRange, "The memory can keep no events or more for each thread, and the options ask for {0}."u8, options.EventsPerThread);
+        }
+
+        if (options.MinimumSize > totalRam)
+        {
+            return Error.Create(ErrorCode.OutOfMemory, "The game needs at least {0} MB of memory, and this computer has {1} MB."u8, options.MinimumSize / Megabyte, totalRam / Megabyte);
+        }
+
+        var declared = options.Size ?? stated;
+        var size = declared;
+        if (size < options.MinimumSize)
+        {
+            size = options.MinimumSize;
+        }
+        else if (size > totalRam)
+        {
+            size = totalRam;
+        }
+
+        MemoryRegistryFunctions.CreatePluginRegistry();
+        Initialize(options, size, declared);
+        return Result.Success;
+    }
+
+    internal static void AttachPluginRegistry(nint address)
+    {
+        MemoryRegistryFunctions.AttachPluginRegistry(address);
+    }
+
+    internal static T* GetPluginState<T>(StringInline name, out bool isNew)
+        where T : unmanaged
+    {
+        unsafe
+        {
+            return (T*)MemoryRegistryFunctions.GetPluginState(name, sizeof(T), out isNew);
+        }
+    }
+
+    public static void Shutdown()
+    {
+        if (!IsInitialized)
+        {
+            return;
+        }
+
+        ref var memory = ref State;
+        memory.ThreadsLock.Enter();
+        MemoryRegistryFunctions.EndMemory();
+        FreeThreads(ref memory);
+        memory.ThreadsLock.Exit();
+        for (var id = MemoryRegistryFunctions.GetHighestAllocatorId(); id > 0; id--)
+        {
+            if (MemoryRegistryFunctions.TryGetAllocatorId(id, out var allocator))
+            {
+                MemoryAllocatorFunctions.ReportLeaks(allocator);
+                MemoryAllocatorFunctions.Destroy(allocator);
+            }
+        }
+
+        for (var i = 0; i < memory.BudgetCount; i++)
+        {
+            memory.Budgets[i].Destroy();
+        }
+
+        MemoryRegistryFunctions.Destroy();
+    }
+
+    public static MemoryBudget FindBudget(StringInline name)
+    {
+        var budgets = Budgets;
+        for (var i = 0; i < budgets.Length; i++)
+        {
+            if (budgets[i].Name == name)
+            {
+                return budgets[i];
+            }
+        }
+
+        return default;
+    }
+
+    public static MemoryAllocator CreateAllocator(MemoryBudget budget, StringInline name)
+    {
+        return CheckBudget(budget) ? MemoryAllocator.Create(budget, name) : default;
+    }
+
+    public static MemoryStack CreateStack(
+        MemoryAllocator allocator,
+        StringInline name,
+        long capacity)
+    {
+        return CheckAllocator(allocator) ? MemoryStack.Create(allocator, name, capacity, 0) : default;
+    }
+
+    public static MemoryPool CreatePool(
+        MemoryAllocator allocator,
+        StringInline name,
+        int blockSize,
+        int blockCount,
+        int alignment = 0)
+    {
+        return CheckAllocator(allocator) ? MemoryPool.Create(allocator, name, blockSize, blockCount, alignment == 0 ? Cpu.CacheLineSize : alignment) : default;
+    }
+
+    public static MemoryHeap CreateHeap(MemoryAllocator allocator, StringInline name)
+    {
+        return CheckAllocator(allocator) ? MemoryHeap.Create(allocator, name) : default;
+    }
+
+    public static MemoryCallSite FindCallSite(int callSite)
+    {
+        return new MemoryCallSite(callSite);
+    }
+
+    public static bool TryFormat(Span<byte> utf8Destination, out int bytesWritten)
+    {
+        bytesWritten = Strings.Format(
+            utf8Destination,
+            "Memory budgets: {0} MB, with {2} MB given out to {1} budgets (at least {3} MB)"u8,
+            4,
+            Size / Megabyte,
+            Budgets.Length,
+            GivenBudgetBytes / Megabyte,
+            MinimumSize / Megabyte,
+            out var isWhole);
+        return isWhole;
+    }
+
+    internal static void InitializeDefault()
+    {
+        var options = new MemoryOptions { Size = null };
+        var result = Initialize(options);
+        if (result.IsError)
+        {
+            Initialize(options, options.MinimumSize, options.MinimumSize);
+        }
+    }
+
+    internal static ref MemoryThreadState GetThread()
+    {
+        var threadId = Thread.CurrentId;
+        ref var memory = ref State;
+        ref var thread = ref Unsafe.NullRef<MemoryThreadState>();
+        memory.ThreadsLock.Enter();
+        if (memory.IsAlive != 0 && memory.Threads != null)
+        {
+            var count = memory.ThreadCount;
+            for (var i = 0; i < count; i++)
+            {
+                if (memory.GetThread(i).ThreadId == threadId)
+                {
+                    memory.ThreadsLock.Exit();
+                    return ref memory.GetThread(i);
+                }
+            }
+
+            if (count < MemoryState.MaximumThreadCount)
+            {
+                thread = ref memory.GetThread(count);
+                thread = default;
+                thread.Index = count;
+                thread.ThreadId = threadId;
+                Volatile.Write(ref memory.ThreadCount, count + 1);
+            }
+        }
+
+        memory.ThreadsLock.Exit();
+        if (Unsafe.IsNullRef(ref thread))
+        {
+            return ref thread;
+        }
+
+        if (memory.EventCapacity > 0)
+        {
+            var events = Allocator.Allocate<MemoryEvent>(memory.EventCapacity);
+            Volatile.Write(ref thread.Events, (nint)events.Address);
+        }
+
+        return ref thread;
+    }
+
+    internal static void AddFrameStacks(ref MemoryThreadState thread)
+    {
+        ref var memory = ref State;
+        memory.ThreadsLock.Enter();
+        if (thread.SingleFrameStack.IsNone)
+        {
+            var index = thread.Index;
+            var capacity = memory.FrameSizePerThread;
+            thread.SingleFrameStack = AddFrameStack(FormatName("Thread {0}"u8, index), capacity);
+            thread.EvenFrameStack = AddFrameStack(FormatName("Thread {0} even"u8, index), capacity);
+            thread.OddFrameStack = AddFrameStack(FormatName("Thread {0} odd"u8, index), capacity);
+        }
+
+        memory.ThreadsLock.Exit();
+    }
+
+    internal static void BeginFrame()
+    {
+        if (!IsInitialized)
+        {
+            return;
+        }
+
+        ref var memory = ref State;
+        var frame = Volatile.Read(ref memory.Frame) + 1;
+        var threadCount = Volatile.Read(ref memory.ThreadCount);
+        for (var i = 0; i < threadCount; i++)
+        {
+            ref var thread = ref memory.GetThread(i);
+            MemoryFrame.Clear(thread.SingleFrameStack);
+            MemoryFrame.Clear((frame & 1) == 0 ? thread.EvenFrameStack : thread.OddFrameStack);
+        }
+
+        Volatile.Write(ref memory.Frame, frame);
+    }
+
+    internal static void CheckOverBudget(MemoryBudget budget, long committed)
+    {
+        var limit = budget.Limit;
+        if (Checks.IsEnabled && !budget.IsMeasured)
+        {
+            Checks.Fail("The memory budget '{0}' went over its {1} MB: {2} MB are in use. The memory command lists what uses it."u8, budget.Name, limit / Megabyte, committed / Megabyte);
+        }
+    }
+
+    private static void Initialize(
+        in MemoryOptions options,
+        long size,
+        long declaredSize)
+    {
+        var callSiteCount = Checks.IsEnabled ? options.MaximumCallSiteCount : 0;
+        MemoryRegistryFunctions.BeginMemory(options.MaximumAllocatorCount, callSiteCount);
+        ref var memory = ref State;
+        memory.Size = size;
+        memory.AskedSize = declaredSize;
+        memory.MinimumSize = options.MinimumSize;
+        memory.EventCapacity = options.EventsPerThread;
+        memory.IsRecordingEvents = options.IsRecordingEvents ?? Checks.IsEnabled ? 1 : 0;
+
+        var scale = size < declaredSize ? (double)size / declaredSize : 1;
+        var isUnified = CpuMemoryInfo.Current.IsSharedWithGpu;
+        AddBudget(CreateBudget("General"u8, options.GeneralBudget, scale));
+        AddBudget(CreateBudget("Entities"u8, options.EntitiesBudget, scale));
+        AddBudget(CreateBudget("Jobs"u8, options.JobsBudget, scale));
+        AddBudget(CreateBudget("Frames"u8, options.FramesBudget, scale));
+        AddBudget(MemoryBudget.Create("GPU"u8, (long)(options.GpuBudget * (isUnified ? scale : 1)), isMeasured: true));
+        var budgetOptions = options.Budgets;
+        for (var i = 0; i < budgetOptions.Length; i++)
+        {
+            ref readonly var budget = ref budgetOptions[i];
+            AddBudget(CreateBudget(budget.Name, budget.Size, scale));
+        }
+
+        memory.GivenBudgetBytes = AddUpBudgets(ref memory, isUnified);
+        memory.FrameSizePerThread = Math.Max(options.FrameSizePerThread, CpuMemoryInfo.Current.PageSize);
+        memory.Allocator = CreateAllocator(GeneralBudget, "General"u8);
+        memory.Heap = CreateHeap(memory.Allocator, "General heap"u8);
+        memory.FramesAllocator = CreateAllocator(FramesBudget, "Frames"u8);
+        memory.FrameAllocator = MemoryFrame.Create(memory.FramesAllocator, "Frame"u8);
+        memory.ThreadsBlock = memory.Allocator.Allocate<MemoryThreadState>(MemoryState.MaximumThreadCount);
+        memory.Threads = (MemoryThreadState*)memory.ThreadsBlock.Address;
+    }
+
+    private static void FreeThreads(ref MemoryState memory)
+    {
+        Volatile.Write(ref memory.IsRecordingEvents, 0);
+        var size = (nuint)memory.EventCapacity * (nuint)sizeof(MemoryEvent);
+        for (var i = 0; i < memory.ThreadCount; i++)
+        {
+            ref var thread = ref memory.GetThread(i);
+            var events = (byte*)thread.Events;
+            if (events != null)
+            {
+                Volatile.Write(ref thread.Events, 0);
+                _ = MemoryAllocatorFunctions.FreeFrom(memory.Allocator.Id, events, size, 0);
+            }
+        }
+
+        memory.Threads = null;
+        memory.ThreadCount = 0;
+        memory.Allocator.Free(memory.ThreadsBlock);
+        memory.ThreadsBlock = default;
+    }
+
+    private static MemoryBudget CreateBudget(
+        StringInline name,
+        long size,
+        double scale)
+    {
+        var limit = Math.Max((long)(size * scale), CpuMemoryInfo.Current.PageSize);
+        return MemoryBudget.Create(name, limit, isMeasured: false);
+    }
+
+    private static long AddUpBudgets(ref MemoryState memory, bool isUnified)
+    {
+        var given = 0L;
+        for (var i = 0; i < memory.BudgetCount; i++)
+        {
+            var budget = memory.Budgets[i];
+            var isGpusOwnMemory = budget.IsMeasured && !isUnified;
+            given += isGpusOwnMemory ? 0 : budget.Limit;
+        }
+
+        return given;
+    }
+
+    private static StringInline FormatName(ReadOnlySpan<byte> template, int index)
+    {
+        var name = default(StringInline);
+        _ = name.AppendFormat(template, index);
+        return name;
+    }
+
+    private static void AddBudget(MemoryBudget budget)
+    {
+        ref var memory = ref State;
+        memory.Budgets[memory.BudgetCount++] = budget;
+    }
+
+    private static MemoryBudget GetBudget(int index)
+    {
+        return IsInitialized && index < State.BudgetCount ? State.Budgets[index] : default;
+    }
+
+    private static Id<MemoryAllocatorState> AddFrameStack(StringInline name, long capacity)
+    {
+        return MemoryStack.Create(State.FramesAllocator, name, capacity, Frame.Id.Slot).Id;
+    }
+
+    private static bool CheckBudget(MemoryBudget budget)
+    {
+        if (budget.IsAlive && !budget.IsMeasured)
+        {
+            return true;
+        }
+
+        Checks.Fail("An allocator was asked of a memory budget that the memory doesn't have, or that DNA only measures. Initialize the memory first."u8);
+        return false;
+    }
+
+    private static bool CheckAllocator(MemoryAllocator allocator)
+    {
+        if (allocator.IsAlive)
+        {
+            return true;
+        }
+
+        Checks.Fail("A stack, pool or heap was asked of a memory allocator that was destroyed, or never made. Make one with Memory.CreateAllocator."u8);
+        return false;
+    }
+}

@@ -198,7 +198,7 @@ public sealed class HashMapFixedTests
 
         for (var change = 0; change < ChangeCount; change++)
         {
-            var key = (int)(HashMapFunctions.Mix((ulong)change) % KeyCount);
+            var key = (int)(Hashing.Mix((ulong)change) % KeyCount);
             if (expected.Remove(key))
             {
                 Assert.True(map.Remove(key));

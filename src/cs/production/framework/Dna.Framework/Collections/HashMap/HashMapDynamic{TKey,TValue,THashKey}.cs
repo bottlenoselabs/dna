@@ -50,7 +50,7 @@ public readonly struct HashMapDynamic<TKey, TValue, THashKey>
         ref var state = ref State;
         var addedKey = key;
         var addedValue = value;
-        var hash = HashMapFunctions.Mix(THashKey.GetHash(addedKey));
+        var hash = Hashing.Mix(THashKey.GetHash(addedKey));
         if (HashMapFunctions.Find<TKey, TValue, THashKey>(
             ref state,
             addedKey,
@@ -81,7 +81,7 @@ public readonly struct HashMapDynamic<TKey, TValue, THashKey>
         ref var state = ref State;
         var addedKey = key;
         var addedValue = value;
-        var hash = HashMapFunctions.Mix(THashKey.GetHash(addedKey));
+        var hash = Hashing.Mix(THashKey.GetHash(addedKey));
         var isFound = HashMapFunctions.Find<TKey, TValue, THashKey>(
             ref state,
             addedKey,
@@ -108,7 +108,7 @@ public readonly struct HashMapDynamic<TKey, TValue, THashKey>
         if (HashMapFunctions.Find<TKey, TValue, THashKey>(
             ref state,
             key,
-            HashMapFunctions.Mix(THashKey.GetHash(key)),
+            Hashing.Mix(THashKey.GetHash(key)),
             out var slot))
         {
             value = HashMapFunctions.GetEntry<TKey, TValue>(ref state, slot).Value;
@@ -125,7 +125,7 @@ public readonly struct HashMapDynamic<TKey, TValue, THashKey>
         if (HashMapFunctions.Find<TKey, TValue, THashKey>(
             ref state,
             key,
-            HashMapFunctions.Mix(THashKey.GetHash(key)),
+            Hashing.Mix(THashKey.GetHash(key)),
             out var slot))
         {
             return ref HashMapFunctions.GetEntry<TKey, TValue>(ref state, slot).Value;
@@ -139,7 +139,7 @@ public readonly struct HashMapDynamic<TKey, TValue, THashKey>
         return HashMapFunctions.Find<TKey, TValue, THashKey>(
             ref State,
             key,
-            HashMapFunctions.Mix(THashKey.GetHash(key)),
+            Hashing.Mix(THashKey.GetHash(key)),
             out _);
     }
 
@@ -149,7 +149,7 @@ public readonly struct HashMapDynamic<TKey, TValue, THashKey>
         if (!HashMapFunctions.Find<TKey, TValue, THashKey>(
             ref state,
             key,
-            HashMapFunctions.Mix(THashKey.GetHash(key)),
+            Hashing.Mix(THashKey.GetHash(key)),
             out var slot))
         {
             return false;

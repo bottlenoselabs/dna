@@ -49,7 +49,7 @@ public readonly struct HashMapFixed<TKey, TValue, THashKey>
         in TValue value)
     {
         ref var state = ref State;
-        var hash = HashMapFunctions.Mix(THashKey.GetHash(key));
+        var hash = Hashing.Mix(THashKey.GetHash(key));
         if (HashMapFunctions.Find<TKey, TValue, THashKey>(
             ref state,
             key,
@@ -73,7 +73,7 @@ public readonly struct HashMapFixed<TKey, TValue, THashKey>
         in TValue value)
     {
         ref var state = ref State;
-        var hash = HashMapFunctions.Mix(THashKey.GetHash(key));
+        var hash = Hashing.Mix(THashKey.GetHash(key));
         var isFound = HashMapFunctions.Find<TKey, TValue, THashKey>(
             ref state,
             key,
@@ -95,7 +95,7 @@ public readonly struct HashMapFixed<TKey, TValue, THashKey>
         if (HashMapFunctions.Find<TKey, TValue, THashKey>(
             ref state,
             key,
-            HashMapFunctions.Mix(THashKey.GetHash(key)),
+            Hashing.Mix(THashKey.GetHash(key)),
             out var slot))
         {
             value = HashMapFunctions.GetEntry<TKey, TValue>(ref state, slot).Value;
@@ -112,7 +112,7 @@ public readonly struct HashMapFixed<TKey, TValue, THashKey>
         if (HashMapFunctions.Find<TKey, TValue, THashKey>(
             ref state,
             key,
-            HashMapFunctions.Mix(THashKey.GetHash(key)),
+            Hashing.Mix(THashKey.GetHash(key)),
             out var slot))
         {
             return ref HashMapFunctions.GetEntry<TKey, TValue>(ref state, slot).Value;
@@ -126,7 +126,7 @@ public readonly struct HashMapFixed<TKey, TValue, THashKey>
         return HashMapFunctions.Find<TKey, TValue, THashKey>(
             ref State,
             key,
-            HashMapFunctions.Mix(THashKey.GetHash(key)),
+            Hashing.Mix(THashKey.GetHash(key)),
             out _);
     }
 
@@ -136,7 +136,7 @@ public readonly struct HashMapFixed<TKey, TValue, THashKey>
         if (!HashMapFunctions.Find<TKey, TValue, THashKey>(
             ref state,
             key,
-            HashMapFunctions.Mix(THashKey.GetHash(key)),
+            Hashing.Mix(THashKey.GetHash(key)),
             out var slot))
         {
             return false;
