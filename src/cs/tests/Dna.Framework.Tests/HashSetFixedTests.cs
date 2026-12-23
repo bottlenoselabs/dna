@@ -106,7 +106,7 @@ public sealed class HashSetFixedTests
     [Fact]
     public void ANameIsInTheSetOnce()
     {
-        var set = HashSetFixed.Create<StringName, StringName>(Memory.Allocator, 2);
+        var set = HashSetFixed.Create<StringInline, StringInline>(Memory.Allocator, 2);
 
         Assert.True(set.Add("Player"u8));
         Assert.False(set.Add("Player"u8));

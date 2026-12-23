@@ -182,7 +182,7 @@ public sealed class ParallelSystemTests : IDisposable
     {
         var statistics = new MemoryAllocatorStatistics[Memory.AllocatorCount];
         var count = Memory.GetStatistics(statistics);
-        return statistics.Take(count).Single(static allocator => allocator.Name == new StringName("Parallel"u8)).AllocationCount;
+        return statistics.Take(count).Single(static allocator => allocator.Name == new StringInline("Parallel"u8)).AllocationCount;
     }
 
     private Entity[] CreateMoving(int count)

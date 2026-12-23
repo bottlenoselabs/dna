@@ -19,7 +19,7 @@ public readonly struct MemoryHeap
 
     public bool IsAlive => MemoryRegistryFunctions.IsAlive(_id);
 
-    public StringName Name => IsAlive ? State.Name : default;
+    public StringInline Name => IsAlive ? State.Name : default;
 
     private ref MemoryAllocatorState State => ref MemoryRegistryFunctions.GetAllocator(_id);
 
@@ -93,7 +93,7 @@ public readonly struct MemoryHeap
 
     internal static MemoryHeap Create(
         MemoryAllocator source,
-        StringName name)
+        StringInline name)
     {
         return new MemoryHeap(MemoryAllocatorFunctions.Create(source.Budget, source.Id, name, 0));
     }

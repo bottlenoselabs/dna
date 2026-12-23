@@ -39,7 +39,7 @@ public sealed class TargetPlatformTests
     {
         var callers = new List<string>();
         var flags = BindingFlags.Static | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
-        foreach (var type in typeof(TargetPlatform).Assembly.GetTypes().Concat(typeof(StringName).Assembly.GetTypes()).Concat(typeof(Files).Assembly.GetTypes()))
+        foreach (var type in typeof(TargetPlatform).Assembly.GetTypes().Concat(typeof(StringInline).Assembly.GetTypes()).Concat(typeof(Files).Assembly.GetTypes()))
         {
             if (type == typeof(TargetPlatform))
             {

@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal struct ProfilerNode
 {
-    public StringName Name;
+    public StringInline Name;
     public int Parent;
     public int FirstChild;
     public int LastChild;

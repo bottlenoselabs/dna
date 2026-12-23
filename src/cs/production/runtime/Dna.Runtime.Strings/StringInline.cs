@@ -7,14 +7,14 @@ namespace bottlenoselabs.Dna.Runtime;
 
 [PublicAPI]
 [AllowCopy]
-public struct StringName : IEquatable<StringName>, IHashKey<StringName>
+public struct StringInline : IEquatable<StringInline>, IHashKey<StringInline>
 {
     public const int MaximumLength = 31;
 
-    private StringNameBytes _bytes;
+    private StringInlineBytes _bytes;
     private byte _length;
 
-    public StringName(ReadOnlySpan<byte> utf8)
+    public StringInline(ReadOnlySpan<byte> utf8)
     {
         _ = Append(utf8);
     }
@@ -25,37 +25,37 @@ public struct StringName : IEquatable<StringName>, IHashKey<StringName>
 
     public readonly bool IsEmpty => _length == 0;
 
-    public static implicit operator StringName(ReadOnlySpan<byte> utf8)
+    public static implicit operator StringInline(ReadOnlySpan<byte> utf8)
     {
-        return new StringName(utf8);
+        return new StringInline(utf8);
     }
 
-    public static implicit operator StringFormatValue(in StringName value)
+    public static implicit operator StringFormatValue(in StringInline value)
     {
         return value.ToStringFormatValue();
     }
 
-    public static StringName FromReadOnlySpan(ReadOnlySpan<byte> utf8)
+    public static StringInline FromReadOnlySpan(ReadOnlySpan<byte> utf8)
     {
-        return new StringName(utf8);
+        return new StringInline(utf8);
     }
 
-    public static bool operator ==(StringName left, StringName right)
+    public static bool operator ==(StringInline left, StringInline right)
     {
         return left.Equals(right);
     }
 
-    public static bool operator !=(StringName left, StringName right)
+    public static bool operator !=(StringInline left, StringInline right)
     {
         return !left.Equals(right);
     }
 
-    static bool IHashKey<StringName>.AreEqual(in StringName left, in StringName right)
+    static bool IHashKey<StringInline>.AreEqual(in StringInline left, in StringInline right)
     {
         return left.AsUtf8().SequenceEqual(right.AsUtf8());
     }
 
-    static ulong IHashKey<StringName>.GetHash(in StringName key)
+    static ulong IHashKey<StringInline>.GetHash(in StringInline key)
     {
         return Utf8.GetHash(key.AsUtf8());
     }
@@ -123,7 +123,7 @@ public struct StringName : IEquatable<StringName>, IHashKey<StringName>
         return AppendFormat(template, 4, value0, value1, value2, value3);
     }
 
-    public readonly bool Equals(StringName other)
+    public readonly bool Equals(StringInline other)
     {
         return AsUtf8().SequenceEqual(other.AsUtf8());
     }
@@ -151,7 +151,7 @@ public struct StringName : IEquatable<StringName>, IHashKey<StringName>
         _length += (byte)length;
         if (!isWhole && Checks.IsEnabled)
         {
-            Checks.Fail("A StringName has at most {0} bytes of UTF-8, so the end of what was added to it, after '{1}', is left out."u8, MaximumLength, this);
+            Checks.Fail("A StringInline has at most {0} bytes of UTF-8, so the end of what was added to it, after '{1}', is left out."u8, MaximumLength, this);
         }
 
         return isWhole;

@@ -17,7 +17,7 @@ public readonly struct MemoryStack
 
     public bool IsAlive => MemoryRegistryFunctions.IsAlive(_id);
 
-    public StringName Name => IsAlive ? State.Name : default;
+    public StringInline Name => IsAlive ? State.Name : default;
 
     public long Capacity => IsAlive ? (long)State.Capacity : 0;
 
@@ -103,7 +103,7 @@ public readonly struct MemoryStack
 
     internal static MemoryStack Create(
         MemoryAllocator source,
-        StringName name,
+        StringInline name,
         long capacity,
         uint parentId)
     {

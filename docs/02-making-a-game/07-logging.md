@@ -18,7 +18,7 @@ A value can be:
 
 - a number, a `bool` or a `char`
 - a `DateTime` or a `TimeSpan`
-- UTF-8 text, such as `"Ada"u8`, or a `StringFixed`, `StringDynamic` or `StringName`
+- UTF-8 text, such as `"Ada"u8`, or a `StringFixed`, `StringDynamic` or `StringInline`
 - a DNA type that writes itself, such as an `Error` or a `MemoryCallSite`
 
 `StringFixed.Append`, `AppendFormat` and `Error.Create` take the same values and formats.

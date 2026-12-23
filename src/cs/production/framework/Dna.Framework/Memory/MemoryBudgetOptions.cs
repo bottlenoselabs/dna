@@ -5,10 +5,10 @@ namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
 public readonly struct MemoryBudgetOptions(
-    in StringName name,
+    in StringInline name,
     long size)
 {
-    public StringName Name { get; } = name;
+    public StringInline Name { get; } = name;
 
     public long Size { get; } = size;
 }

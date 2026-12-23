@@ -119,7 +119,7 @@ _ = selected.Add(id);
 
 ## Hash keys
 
-Maps and sets compare and hash their keys with an `IHashKey<T>`. A struct that's made to be a key implements it for itself, as `StringName`, `Id<T>` and `Entity` do:
+Maps and sets compare and hash their keys with an `IHashKey<T>`. A struct that's made to be a key implements it for itself, as `StringInline`, `Id<T>` and `Entity` do:
 
 ```csharp
 internal readonly struct TileKey(int x, int y) : IHashKey<TileKey>

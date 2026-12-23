@@ -72,7 +72,7 @@ internal static class MemoryRegistryFunctions
     }
 
     public static nint GetPluginState(
-        StringName name,
+        StringInline name,
         int sizeBytes,
         out bool isNew)
     {
@@ -101,7 +101,7 @@ internal static class MemoryRegistryFunctions
         return address;
     }
 
-    private static int FindPluginState(ref MemoryPluginRegistry pluginRegistry, StringName name)
+    private static int FindPluginState(ref MemoryPluginRegistry pluginRegistry, StringInline name)
     {
         for (var i = 0; i < pluginRegistry.StateCount; i++)
         {
@@ -116,7 +116,7 @@ internal static class MemoryRegistryFunctions
 
     private static int AddPluginState(
         ref MemoryPluginRegistry pluginRegistry,
-        StringName name,
+        StringInline name,
         int sizeBytes)
     {
         if (pluginRegistry.StateCount >= MemoryPluginStates.MaximumCount)

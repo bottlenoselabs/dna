@@ -5,6 +5,6 @@ namespace bottlenoselabs.Dna.Editor;
 
 internal struct ConsoleCommand
 {
-    public StringName Name;
-    public StringName Parameters;
+    public StringInline Name;
+    public StringInline Parameters;
 }

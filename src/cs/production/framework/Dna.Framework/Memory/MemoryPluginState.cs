@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal struct MemoryPluginState
 {
-    public StringName Name;
+    public StringInline Name;
     public nint Address;
     public int SizeBytes;
 }

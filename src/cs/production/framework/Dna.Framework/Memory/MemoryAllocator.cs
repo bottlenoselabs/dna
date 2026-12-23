@@ -17,7 +17,7 @@ public readonly struct MemoryAllocator
 
     public bool IsAlive => MemoryRegistryFunctions.IsAlive(_id);
 
-    public StringName Name => IsAlive ? State.Name : default;
+    public StringInline Name => IsAlive ? State.Name : default;
 
     public MemoryBudget Budget => IsAlive ? new MemoryBudget(State.Budget) : default;
 
@@ -111,7 +111,7 @@ public readonly struct MemoryAllocator
         MemoryRegistryFunctions.RemoveAllocator(_id);
     }
 
-    internal static MemoryAllocator Create(MemoryBudget budget, StringName name)
+    internal static MemoryAllocator Create(MemoryBudget budget, StringInline name)
     {
         return new MemoryAllocator(MemoryAllocatorFunctions.Create(budget, default, name, 0));
     }
