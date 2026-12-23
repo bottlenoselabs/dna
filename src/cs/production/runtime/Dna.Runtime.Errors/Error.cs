@@ -20,16 +20,6 @@ public readonly struct Error : IStringFormattable
         ErrorTexts.EndWrite(_texts, _sequence, length);
     }
 
-    internal Error(
-        ErrorCode code,
-        ReadOnlySpan<char> message)
-    {
-        Code = code;
-        _texts = ErrorTexts.BeginWrite(out _sequence, out var destination);
-        var length = Utf8.Write(message, destination, out _);
-        ErrorTexts.EndWrite(_texts, _sequence, length);
-    }
-
     private Error(
         ErrorCode code,
         ErrorThreadTexts* texts,
