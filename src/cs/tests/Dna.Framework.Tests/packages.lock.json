@@ -136,6 +136,7 @@
           "bottlenoselabs.Dna.Runtime.Bedrock.Metal": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Bedrock.Vulkan": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Bedrock.WebGpu": "[1.0.0, )",
+          "bottlenoselabs.Dna.Runtime.Collections": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Errors": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Memory": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Platform.Hardware": "[1.0.0, )",
@@ -162,6 +163,14 @@
         "type": "Project",
         "dependencies": {
           "bottlenoselabs.Dna.Runtime.Bedrock": "[1.0.0, )"
+        }
+      },
+      "bottlenoselabs.Dna.Runtime.Collections": {
+        "type": "Project",
+        "dependencies": {
+          "bottlenoselabs.Dna.Runtime.Bedrock": "[1.0.0, )",
+          "bottlenoselabs.Dna.Runtime.Memory": "[1.0.0, )",
+          "bottlenoselabs.Dna.Runtime.Strings": "[1.0.0, )"
         }
       },
       "bottlenoselabs.Dna.Runtime.Errors": {

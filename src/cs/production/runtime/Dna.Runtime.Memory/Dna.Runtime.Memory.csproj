@@ -22,6 +22,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Dna.Runtime.Collections.Tests" />
     <InternalsVisibleTo Include="Dna.Runtime.Memory.Tests" />
     <InternalsVisibleTo Include="Dna.Framework.Tests" />
     <InternalsVisibleTo Include="Dna.Editor.Tests" />
