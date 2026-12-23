@@ -18,7 +18,7 @@ internal static partial class App
             {
                 unsafe
                 {
-                    var count = Unix.Write(StandardErrorDescriptor, start + written, utf8.Length - written);
+                    var count = Unix.WriteDescriptor(StandardErrorDescriptor, start + written, utf8.Length - written);
                     if (count <= 0)
                     {
                         return;

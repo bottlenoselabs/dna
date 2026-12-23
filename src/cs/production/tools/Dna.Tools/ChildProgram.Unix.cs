@@ -74,10 +74,10 @@ public partial struct ChildProgram
             }
         }
 
-        _ = Unix.Close(pipe[0]);
+        _ = Unix.CloseDescriptor(pipe[0]);
         if (error != 0)
         {
-            _ = Unix.Close(pipe[1]);
+            _ = Unix.CloseDescriptor(pipe[1]);
             return Error.Create(ErrorCode.NativeFunctionFailed, "The program '{0}' couldn't be started: error {1}."u8, text[..text.IndexOf((byte)0)], error);
         }
 

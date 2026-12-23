@@ -10,6 +10,6 @@ internal static partial class App
     [SupportedOSPlatform("browser")]
     private static void WriteStandardErrorInBrowser(ReadOnlySpan<byte> utf8)
     {
-        _ = Browser.Write(StandardErrorDescriptor, utf8);
+        _ = Browser.WriteDescriptor(StandardErrorDescriptor, utf8);
     }
 }

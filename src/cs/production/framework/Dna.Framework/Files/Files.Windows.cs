@@ -33,12 +33,12 @@ public static partial class Files
         {
             unsafe
             {
-                if (CreateWindowsFolder(start, 0) != 0)
+                if (Kernel32.CreateDirectory(start, 0) != 0)
                 {
                     return true;
                 }
 
-                var attributes = GetFileAttributes(start);
+                var attributes = Kernel32.GetFileAttributes(start);
                 return attributes != InvalidAttributes && (attributes & FolderAttribute) != 0;
             }
         }
@@ -63,7 +63,7 @@ public static partial class Files
         {
             unsafe
             {
-                return CreateWindowsFile(start, access, ShareRead, 0, disposition, NormalAttributes, 0);
+                return Kernel32.CreateFile(start, access, ShareRead, 0, disposition, NormalAttributes, 0);
             }
         }
     }
@@ -74,7 +74,7 @@ public static partial class Files
         long size;
         unsafe
         {
-            return GetFileSize(file, &size) == 0 ? -1 : size;
+            return Kernel32.GetFileSizeEx(file, &size) == 0 ? -1 : size;
         }
     }
 
@@ -106,7 +106,7 @@ public static partial class Files
                 unsafe
                 {
                     var request = (uint)Math.Min(end - length, MaximumChunk);
-                    if (ReadWindowsFile(file, start + length, request, &count, &overlapped) == 0)
+                    if (Kernel32.ReadFile(file, start + length, request, &count, &overlapped) == 0)
                     {
                         return -1;
                     }
@@ -154,40 +154,4 @@ public static partial class Files
     {
         _ = Kernel32.CloseHandle(file);
     }
-
-    [SupportedOSPlatform("windows")]
-    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "CreateFileW")]
-    private static unsafe partial nint CreateWindowsFile(
-        char* path,
-        uint access,
-        uint share,
-        nint security,
-        uint disposition,
-        uint attributes,
-        nint template);
-
-    [SupportedOSPlatform("windows")]
-    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "CreateDirectoryW")]
-    private static unsafe partial int CreateWindowsFolder(
-        char* path,
-        nint security);
-
-    [SupportedOSPlatform("windows")]
-    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetFileAttributesW")]
-    private static unsafe partial uint GetFileAttributes(char* path);
-
-    [SupportedOSPlatform("windows")]
-    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetFileSizeEx")]
-    private static unsafe partial int GetFileSize(
-        nint file,
-        long* size);
-
-    [SupportedOSPlatform("windows")]
-    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "ReadFile")]
-    private static unsafe partial int ReadWindowsFile(
-        nint file,
-        byte* buffer,
-        uint count,
-        uint* read,
-        FileOverlapped* overlapped);
 }

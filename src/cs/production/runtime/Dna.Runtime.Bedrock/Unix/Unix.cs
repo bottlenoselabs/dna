@@ -13,7 +13,7 @@ internal static partial class Unix
     private const int BindNowFlag = 2;
     private const int LocalFlagOnMacOS = 4;
 
-    public static int OpenToRead(ReadOnlySpan<byte> path)
+    public static int OpenFileToRead(ReadOnlySpan<byte> path)
     {
         if (path.Length > MaximumPathLength)
         {
@@ -27,12 +27,12 @@ internal static partial class Unix
         {
             unsafe
             {
-                return Open(pathBytes, ReadOnlyFlag);
+                return OpenFile(pathBytes, ReadOnlyFlag);
             }
         }
     }
 
-    public static int ReadAt(
+    public static int ReadFileAt(
         int descriptor,
         Span<byte> destination,
         long offset)
@@ -65,14 +65,14 @@ internal static partial class Unix
 
     public static int ReadFile(ReadOnlySpan<byte> path, Span<byte> destination)
     {
-        var descriptor = OpenToRead(path);
+        var descriptor = OpenFileToRead(path);
         if (descriptor < 0)
         {
             return -1;
         }
 
-        var length = ReadAt(descriptor, destination, 0);
-        _ = Close(descriptor);
+        var length = ReadFileAt(descriptor, destination, 0);
+        _ = CloseDescriptor(descriptor);
         return length;
     }
 
@@ -116,18 +116,18 @@ internal static partial class Unix
     }
 
     [LibraryImport(NativeLibraries.C, EntryPoint = "open")]
-    public static unsafe partial int Open(
+    public static unsafe partial int OpenFile(
         byte* path,
         int flags);
 
     [LibraryImport(NativeLibraries.C, EntryPoint = "write")]
-    public static unsafe partial nint Write(
+    public static unsafe partial nint WriteDescriptor(
         int descriptor,
         byte* buffer,
         nint count);
 
     [LibraryImport(NativeLibraries.C, EntryPoint = "close")]
-    public static safe partial int Close(int descriptor);
+    public static safe partial int CloseDescriptor(int descriptor);
 
     [SupportedOSPlatform("linux")]
     [SupportedOSPlatform("macos")]
@@ -186,4 +186,44 @@ internal static partial class Unix
     public static unsafe partial int Sleep(
         ThreadSleepTime* time,
         ThreadSleepTime* remaining);
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "creat")]
+    public static unsafe partial int CreateFile(
+        byte* path,
+        int mode);
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "lseek")]
+    public static safe partial long SeekFile(
+        int descriptor,
+        long offset,
+        int whence);
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "mkdir")]
+    public static unsafe partial int MakeFolder(
+        byte* path,
+        int mode);
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "opendir")]
+    public static unsafe partial nint OpenFolder(byte* path);
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "closedir")]
+    public static safe partial int CloseFolder(nint folder);
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "readlink")]
+    public static unsafe partial nint ReadLink(
+        byte* path,
+        byte* destination,
+        nint size);
 }

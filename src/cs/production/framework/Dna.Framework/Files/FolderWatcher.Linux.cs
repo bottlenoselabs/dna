@@ -67,7 +67,7 @@ internal static partial class FolderWatcher
         ulong one = 1;
         unsafe
         {
-            _ = Unix.Write(_stop, (byte*)&one, sizeof(ulong));
+            _ = Unix.WriteDescriptor(_stop, (byte*)&one, sizeof(ulong));
         }
     }
 
@@ -96,7 +96,7 @@ internal static partial class FolderWatcher
             {
                 unsafe
                 {
-                    var ready = Poll(start, 2, WaitForever);
+                    var ready = Linux.Poll(start, 2, WaitForever);
                     isStopped = ready < 0 || start[1].ReturnedEvents != 0;
                     isChanged = start[0].ReturnedEvents != 0;
                 }
@@ -116,7 +116,7 @@ internal static partial class FolderWatcher
             {
                 unsafe
                 {
-                    _ = ReadDescriptor(_changes, buffer, ChangeBufferSize);
+                    _ = Linux.ReadDescriptor(_changes, buffer, ChangeBufferSize);
                 }
             }
 
@@ -129,28 +129,14 @@ internal static partial class FolderWatcher
     {
         if (_changes >= 0)
         {
-            _ = Unix.Close(_changes);
+            _ = Unix.CloseDescriptor(_changes);
             _changes = -1;
         }
 
         if (_stop >= 0)
         {
-            _ = Unix.Close(_stop);
+            _ = Unix.CloseDescriptor(_stop);
             _stop = -1;
         }
     }
-
-    [SupportedOSPlatform("linux")]
-    [LibraryImport(NativeLibraries.C, EntryPoint = "poll")]
-    private static unsafe partial int Poll(
-        PollDescriptor* descriptors,
-        nuint count,
-        int timeout);
-
-    [SupportedOSPlatform("linux")]
-    [LibraryImport(NativeLibraries.C, EntryPoint = "read")]
-    private static unsafe partial nint ReadDescriptor(
-        int descriptor,
-        void* buffer,
-        nuint count);
 }

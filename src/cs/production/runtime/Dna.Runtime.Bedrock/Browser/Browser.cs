@@ -8,7 +8,7 @@ namespace bottlenoselabs.Dna.Runtime;
 [SupportedOSPlatform("browser")]
 internal static partial class Browser
 {
-    public static int ReadAt(
+    public static int ReadFileAt(
         int descriptor,
         Span<byte> destination,
         long offset)
@@ -39,7 +39,7 @@ internal static partial class Browser
         return length;
     }
 
-    public static bool Write(int descriptor, ReadOnlySpan<byte> bytes)
+    public static bool WriteDescriptor(int descriptor, ReadOnlySpan<byte> bytes)
     {
         var length = 0;
         fixed (byte* start = bytes)
@@ -80,4 +80,41 @@ internal static partial class Browser
     public static unsafe partial int Sleep(
         ThreadSleepTime* time,
         ThreadSleepTime* remaining);
+
+    [SupportedOSPlatform("browser")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "creat")]
+    public static unsafe partial int CreateFile(
+        byte* path,
+        int mode);
+
+    [SupportedOSPlatform("browser")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "__wasilibc_open_nomode")]
+    public static unsafe partial int OpenFile(
+        byte* path,
+        int flags);
+
+    [SupportedOSPlatform("browser")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "lseek")]
+    public static safe partial long SeekFile(
+        int descriptor,
+        long offset,
+        int whence);
+
+    [SupportedOSPlatform("browser")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "close")]
+    public static safe partial int CloseFile(int descriptor);
+
+    [SupportedOSPlatform("browser")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "mkdir")]
+    public static unsafe partial int MakeFolder(
+        byte* path,
+        int mode);
+
+    [SupportedOSPlatform("browser")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "opendir")]
+    public static unsafe partial nint OpenFolder(byte* path);
+
+    [SupportedOSPlatform("browser")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "closedir")]
+    public static safe partial int CloseFolder(nint folder);
 }

@@ -28,7 +28,7 @@ internal static partial class FolderWatcher
         {
             unsafe
             {
-                _folder = Unix.Open(pathBytes, EventsOnlyFlag);
+                _folder = Unix.OpenFile(pathBytes, EventsOnlyFlag);
             }
         }
 
@@ -78,13 +78,13 @@ internal static partial class FolderWatcher
     {
         if (_queue >= 0)
         {
-            _ = Unix.Close(_queue);
+            _ = Unix.CloseDescriptor(_queue);
             _queue = -1;
         }
 
         if (_folder >= 0)
         {
-            _ = Unix.Close(_folder);
+            _ = Unix.CloseDescriptor(_folder);
             _folder = -1;
         }
     }
