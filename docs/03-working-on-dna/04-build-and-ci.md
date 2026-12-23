@@ -12,7 +12,7 @@ This repository's own company, authors and file header are in `src/cs/Directory.
 
 ## Zero C#
 
-With `-p:IsZeroCSharp=true`, a game and DNA Framework build with Zero C#, whose version is in the repository's `global.json`, and the build goes to `artifacts/zero-cs`. `dotnet publish` always uses it. A published game has its executable, its cooked assets and its [plugins](../02-making-a-game/14-plugins.md)' libraries, and no .NET `.dll`.
+With `-p:IsZeroCSharp=true`, a game and DNA Framework build with Zero C#, whose version is in the repository's `global.json`, and the build goes to `artifacts/zero-cs`. `dotnet publish` always uses it. A published game has its executable, its [assets' bundle](../02-making-a-game/09-assets.md#when-it-cooks) and its [plugins](../02-making-a-game/14-plugins.md)' libraries, and no .NET `.dll`.
 
 - **`build/ZeroCSharp` has what Zero C# needs on top,** compiled only for it, such as stand-ins for what it lacks of .NET. See [CODE-10](02-handbook.md#code).
 - **x64 builds are for CPUs with AVX2,** so that the math is the same as .NET's.

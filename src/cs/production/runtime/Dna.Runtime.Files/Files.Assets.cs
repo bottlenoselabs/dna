@@ -31,7 +31,8 @@ public static partial class Files
         var directoryLength = ReadCookedAssetsDirectory(directory);
         if (directoryLength <= 0)
         {
-            return WriteGamePath(name[..nameLength], destination, out error);
+            error = Error.Create(ErrorCode.FileMissing, "The asset '{0}' isn't there: the game's bundle, Assets.bundle, isn't open."u8, path);
+            return -1;
         }
 
         return JoinAssetPath(

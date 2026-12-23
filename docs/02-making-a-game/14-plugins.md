@@ -117,4 +117,4 @@ public partial struct EditorPlugin : IPlugin
 - **Log:** a plugin's messages and the game's are kept together, and a plugin can [read them](07-logging.md#reading-the-log).
 - **How the game runs:** `Game.HasWindow` and `Game.IsRecordingOrReplaying` are the game's.
 
-`Input`, `Jobs`, the GPU and the rest of `Game` aren't initialized in a library, so a plugin gets its input from `HandleEvent` and draws with the `Ui`.
+`Input`, `Jobs`, the GPU, a published game's assets and the rest of `Game` aren't initialized in a library, so a plugin gets its input from `HandleEvent` and draws with the `Ui`.

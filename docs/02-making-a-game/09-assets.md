@@ -61,7 +61,7 @@ dotnet run --project src/cs/production/tools/Assetyard -- cook src/cs/examples/T
 The game [opens its assets by their path](06-files.md) in `FileFolder.Assets`, such as `Shaders/Triangle.shader`:
 
 - **A game that's built,** with `dotnet build` or `dotnet run`, reads them from its project's `Assets/Cooked/<GPU API>` folder. A shader that isn't cooked is an error that says how to cook it.
-- **A published game,** from `dotnet publish`, cooks its assets first, and has them next to its executable.
+- **A published game,** from `dotnet publish`, cooks its assets first, and has them in one file next to its executable, the bundle `Assets.bundle`.
 
 ## Watching while a game runs
 

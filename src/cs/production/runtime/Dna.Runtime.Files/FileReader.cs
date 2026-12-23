@@ -4,16 +4,32 @@
 namespace bottlenoselabs.Dna.Runtime;
 
 [PublicAPI]
+[AllowCopy]
 public readonly struct FileReader
 {
     private readonly nint _value;
+    private readonly long _partStart;
+    private readonly long _partBytes;
     private readonly ErrorCode _openError;
     private readonly bool _isOpen;
+    private readonly bool _isPart;
 
     internal FileReader(nint value)
     {
         _value = value;
         _isOpen = true;
+    }
+
+    private FileReader(
+        nint value,
+        long partStart,
+        long partBytes)
+    {
+        _value = value;
+        _partStart = partStart;
+        _partBytes = partBytes;
+        _isOpen = true;
+        _isPart = true;
     }
 
     internal FileReader(ErrorCode openError)
@@ -28,6 +44,11 @@ public readonly struct FileReader
         if (!_isOpen)
         {
             return NotOpen("A file's size was asked for, but it isn't open."u8);
+        }
+
+        if (_isPart)
+        {
+            return new Result<long>(_partBytes);
         }
 
         var size = Files.GetOpenedSize(_value);
@@ -51,7 +72,18 @@ public readonly struct FileReader
             return Error.Create(ErrorCode.OutOfRange, "A file can't be read from before its start, at {0}."u8, offset);
         }
 
-        var length = Files.ReadOpened(_value, destination, offset);
+        if (_isPart)
+        {
+            var restBytes = Math.Max(_partBytes - offset, 0);
+            destination = destination[..(int)Math.Min(destination.Length, restBytes)];
+        }
+
+        if (destination.IsEmpty)
+        {
+            return new Result<int>(0);
+        }
+
+        var length = Files.ReadOpened(_value, destination, _partStart + offset);
         if (length < 0)
         {
             return new Error(ErrorCode.FileUnreadable, "A file couldn't be read."u8);
@@ -98,10 +130,15 @@ public readonly struct FileReader
 
     public void Close()
     {
-        if (_isOpen)
+        if (_isOpen && !_isPart)
         {
             Files.CloseOpened(_value);
         }
+    }
+
+    internal FileReader GetPart(long start, long sizeBytes)
+    {
+        return new FileReader(_value, start, sizeBytes);
     }
 
     private Error NotOpen(ReadOnlySpan<byte> message)
