@@ -59,14 +59,14 @@ public static partial class Files
     [SupportedOSPlatform("macos")]
     private static nint OpenOnUnix(ReadOnlySpan<byte> path)
     {
-        return Unix.OpenToRead(path);
+        return Unix.OpenFileToRead(path);
     }
 
     [SupportedOSPlatform("linux")]
     [SupportedOSPlatform("macos")]
     private static long GetSizeOnUnix(nint file)
     {
-        return Unix.Seek((int)file, 0, SeekEnd);
+        return Unix.SeekFile((int)file, 0, SeekEnd);
     }
 
     [SupportedOSPlatform("linux")]
@@ -76,7 +76,7 @@ public static partial class Files
         Span<byte> destination,
         long offset)
     {
-        return Unix.ReadAt((int)file, destination, offset);
+        return Unix.ReadFileAt((int)file, destination, offset);
     }
 
     [SupportedOSPlatform("linux")]
@@ -90,7 +90,7 @@ public static partial class Files
             {
                 unsafe
                 {
-                    var count = Unix.Write((int)file, start + length, bytes.Length - length);
+                    var count = Unix.WriteDescriptor((int)file, start + length, bytes.Length - length);
                     if (count <= 0)
                     {
                         return false;
@@ -108,6 +108,6 @@ public static partial class Files
     [SupportedOSPlatform("macos")]
     private static void CloseOnUnix(nint file)
     {
-        _ = Unix.Close((int)file);
+        _ = Unix.CloseDescriptor((int)file);
     }
 }

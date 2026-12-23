@@ -40,7 +40,7 @@ public partial struct CpuMemoryInfo
     [SupportedOSPlatform("linux")]
     private void GetOnLinux()
     {
-        _linuxMemoryInfo = Unix.OpenToRead("/proc/meminfo"u8);
+        _linuxMemoryInfo = Unix.OpenFileToRead("/proc/meminfo"u8);
         if (_linuxMemoryInfo < 0)
         {
             return;
@@ -62,6 +62,6 @@ public partial struct CpuMemoryInfo
     [SupportedOSPlatform("linux")]
     private static int ReadLinuxMemoryInfo(Span<byte> text)
     {
-        return Math.Max(Unix.ReadAt(_linuxMemoryInfo, text, 0), 0);
+        return Math.Max(Unix.ReadFileAt(_linuxMemoryInfo, text, 0), 0);
     }
 }

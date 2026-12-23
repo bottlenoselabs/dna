@@ -67,7 +67,7 @@ internal static partial class FolderWatcher
         ulong one = 1;
         unsafe
         {
-            _ = Unix.Write(_stop, (byte*)&one, sizeof(ulong));
+            _ = Unix.WriteDescriptor(_stop, (byte*)&one, sizeof(ulong));
         }
     }
 
@@ -116,7 +116,7 @@ internal static partial class FolderWatcher
             {
                 unsafe
                 {
-                    _ = Linux.Read(_changes, buffer, ChangeBufferSize);
+                    _ = Linux.ReadDescriptor(_changes, buffer, ChangeBufferSize);
                 }
             }
 
@@ -129,13 +129,13 @@ internal static partial class FolderWatcher
     {
         if (_changes >= 0)
         {
-            _ = Unix.Close(_changes);
+            _ = Unix.CloseDescriptor(_changes);
             _changes = -1;
         }
 
         if (_stop >= 0)
         {
-            _ = Unix.Close(_stop);
+            _ = Unix.CloseDescriptor(_stop);
             _stop = -1;
         }
     }

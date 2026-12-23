@@ -69,7 +69,7 @@ public partial struct ChildProgram
         }
         else if (TargetPlatform.IsUnix)
         {
-            _ = Unix.Close((int)_input);
+            _ = Unix.CloseDescriptor((int)_input);
         }
     }
 

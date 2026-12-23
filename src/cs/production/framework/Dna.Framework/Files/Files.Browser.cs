@@ -64,7 +64,7 @@ public static partial class Files
         {
             unsafe
             {
-                return Browser.Open(pathBytes, ReadOnlyFlagInBrowser);
+                return Browser.OpenFile(pathBytes, ReadOnlyFlagInBrowser);
             }
         }
     }
@@ -72,7 +72,7 @@ public static partial class Files
     [SupportedOSPlatform("browser")]
     private static long GetSizeInBrowser(nint file)
     {
-        return Browser.Seek((int)file, 0, SeekEndInBrowser);
+        return Browser.SeekFile((int)file, 0, SeekEndInBrowser);
     }
 
     [SupportedOSPlatform("browser")]
@@ -81,18 +81,18 @@ public static partial class Files
         Span<byte> destination,
         long offset)
     {
-        return Browser.ReadAt((int)file, destination, offset);
+        return Browser.ReadFileAt((int)file, destination, offset);
     }
 
     [SupportedOSPlatform("browser")]
     private static bool WriteInBrowser(nint file, ReadOnlySpan<byte> bytes)
     {
-        return Browser.Write((int)file, bytes);
+        return Browser.WriteDescriptor((int)file, bytes);
     }
 
     [SupportedOSPlatform("browser")]
     private static void CloseInBrowser(nint file)
     {
-        _ = Browser.Close((int)file);
+        _ = Browser.CloseFile((int)file);
     }
 }

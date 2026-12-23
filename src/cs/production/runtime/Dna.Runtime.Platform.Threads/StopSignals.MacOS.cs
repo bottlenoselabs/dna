@@ -94,7 +94,7 @@ internal static partial class StopSignals
     {
         if (_queue >= 0)
         {
-            _ = Unix.Close(_queue);
+            _ = Unix.CloseDescriptor(_queue);
             _queue = -1;
         }
     }

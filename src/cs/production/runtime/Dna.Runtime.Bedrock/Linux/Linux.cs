@@ -47,7 +47,7 @@ internal static partial class Linux
 
     [SupportedOSPlatform("linux")]
     [LibraryImport(NativeLibraries.C, EntryPoint = "read")]
-    public static unsafe partial nint Read(
+    public static unsafe partial nint ReadDescriptor(
         int descriptor,
         void* buffer,
         nuint count);
