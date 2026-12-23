@@ -67,7 +67,7 @@ public sealed class PluginStateGeneratorTests
     [InlineData("public long Selected;", "public double Selected;")]
     [InlineData("WindowCount = 7", "WindowCount = 8")]
     [InlineData("internal enum Kind", "internal enum Kind : byte")]
-    [InlineData("    Command\n", "    Result,\n    Command\n")]
+    [InlineData("Command", "Result, Command")]
     [InlineData("public bool IsShown;", "public bool IsShown;\n    public bool IsNew;")]
     [InlineData("internal struct Line", "[System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential, Pack = 1)]\ninternal struct Line")]
     public void AChangeToTheLayoutChangesTheHash(string before, string after)
