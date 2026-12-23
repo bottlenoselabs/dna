@@ -14,7 +14,7 @@ internal static class WindowsClipboard
     public static void Write(nint window, ReadOnlySpan<byte> utf8)
     {
         var bytes = (nuint)((utf8.Length + 1) * sizeof(char));
-        var memory = Kernel32.GlobalAlloc(MoveableMemory, bytes);
+        var memory = Kernel32.AllocateGlobalMemory(MoveableMemory, bytes);
         if (memory == 0)
         {
             return;
@@ -22,12 +22,12 @@ internal static class WindowsClipboard
 
         unsafe
         {
-            var text = new Span<char>((void*)Kernel32.GlobalLock(memory), utf8.Length + 1);
+            var text = new Span<char>((void*)Kernel32.LockGlobalMemory(memory), utf8.Length + 1);
             var length = Utf16.Write(utf8, text[..^1], out _);
             text[length] = '\0';
         }
 
-        _ = Kernel32.GlobalUnlock(memory);
+        _ = Kernel32.UnlockGlobalMemory(memory);
         var isGiven = false;
         if (User32.OpenClipboard(window) != 0)
         {
@@ -38,7 +38,7 @@ internal static class WindowsClipboard
 
         if (!isGiven)
         {
-            _ = Kernel32.GlobalFree(memory);
+            _ = Kernel32.FreeGlobalMemory(memory);
         }
     }
 }

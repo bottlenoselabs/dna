@@ -32,23 +32,23 @@ public static partial class Files
     }
 
     internal static int Join(
-        ReadOnlySpan<byte> folder,
+        ReadOnlySpan<byte> directory,
         ReadOnlySpan<byte> path,
         bool isWindows,
         Span<byte> destination)
     {
         var skipped = 0;
-        var prefix = isWindows ? GetLongPathPrefix(folder, out skipped) : default;
-        var folderPart = folder[skipped..];
-        var length = prefix.Length + folderPart.Length + path.Length;
+        var prefix = isWindows ? GetLongPathPrefix(directory, out skipped) : default;
+        var directoryPart = directory[skipped..];
+        var length = prefix.Length + directoryPart.Length + path.Length;
         if (length > destination.Length)
         {
             return -1;
         }
 
         prefix.CopyTo(destination);
-        folderPart.CopyTo(destination[prefix.Length..]);
-        var written = destination.Slice(prefix.Length + folderPart.Length, path.Length);
+        directoryPart.CopyTo(destination[prefix.Length..]);
+        var written = destination.Slice(prefix.Length + directoryPart.Length, path.Length);
         path.CopyTo(written);
         if (isWindows)
         {
@@ -58,7 +58,7 @@ public static partial class Files
         return length;
     }
 
-    internal static ReadOnlySpan<byte> GetFolder(ReadOnlySpan<byte> filePath)
+    internal static ReadOnlySpan<byte> GetDirectory(ReadOnlySpan<byte> filePath)
     {
         var end = filePath.LastIndexOfAny((byte)'/', (byte)'\\');
         return end < 0 ? default : filePath[..(end + 1)];
@@ -66,7 +66,7 @@ public static partial class Files
 
     internal static bool IsDotNetHost(ReadOnlySpan<byte> executablePath)
     {
-        var name = executablePath[GetFolder(executablePath).Length..];
+        var name = executablePath[GetDirectory(executablePath).Length..];
         return name.SequenceEqual("dotnet"u8) || IsSameIgnoringCase(name, "dotnet.exe"u8);
     }
 
@@ -87,21 +87,21 @@ public static partial class Files
         return default;
     }
 
-    private static ReadOnlySpan<byte> GetLongPathPrefix(ReadOnlySpan<byte> folder, out int skipped)
+    private static ReadOnlySpan<byte> GetLongPathPrefix(ReadOnlySpan<byte> directory, out int skipped)
     {
         skipped = 0;
-        if (folder.StartsWith(@"\\?\"u8))
+        if (directory.StartsWith(@"\\?\"u8))
         {
             return default;
         }
 
-        if (folder.StartsWith(@"\\"u8))
+        if (directory.StartsWith(@"\\"u8))
         {
             skipped = 2;
             return @"\\?\UNC\"u8;
         }
 
-        var hasDrive = folder.Length >= 3 && IsLetter(folder[0]) && folder[1] == ':' && folder[2] == '\\';
+        var hasDrive = directory.Length >= 3 && IsLetter(directory[0]) && directory[1] == ':' && directory[2] == '\\';
         return hasDrive ? @"\\?\"u8 : default;
     }
 
@@ -155,15 +155,15 @@ public static partial class Files
             return -1;
         }
 
-        var folder = GetFolder(executable[..executableLength]);
+        var directory = GetDirectory(executable[..executableLength]);
         Span<byte> arguments = stackalloc byte[App.MaximumArgumentsLength];
         if (IsDotNetHost(executable[..executableLength]))
         {
             var argumentsLength = App.ReadArguments(arguments);
-            folder = GetFolder(FindAssembly(arguments[..Math.Max(argumentsLength, 0)]));
+            directory = GetDirectory(FindAssembly(arguments[..Math.Max(argumentsLength, 0)]));
         }
 
-        var length = Join(folder, path, TargetPlatform.IsWindows, destination);
+        var length = Join(directory, path, TargetPlatform.IsWindows, destination);
         if (length < 0)
         {
             error = Error.Create(ErrorCode.OutOfRange, "The path of '{0}' in the game's folder is longer than {1} bytes."u8, path, MaximumPathLength);

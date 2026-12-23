@@ -10,7 +10,7 @@ public partial struct CpuMemoryInfo
     [SupportedOSPlatform("windows")]
     private void GetOnWindows()
     {
-        LargePageSize = (long)Kernel32.GetLargePageMinimum();
+        LargePageSize = (long)Kernel32.GetMinimumLargePageSize();
         var status = GetMemoryStatus();
         TotalRam = (long)status.TotalPhys;
     }
@@ -39,7 +39,7 @@ public partial struct CpuMemoryInfo
         var status = new MemoryStatusEx { Length = (uint)sizeof(MemoryStatusEx) };
         unsafe
         {
-            return Kernel32.GlobalMemoryStatusEx(&status) != 0 ? status : default;
+            return Kernel32.GetMemoryStatus(&status) != 0 ? status : default;
         }
     }
 }

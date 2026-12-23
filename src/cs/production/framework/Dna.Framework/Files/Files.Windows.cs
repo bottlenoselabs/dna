@@ -15,7 +15,7 @@ public static partial class Files
     private const uint NormalAttributes = 0x80;
     private const int MaximumChunk = 1 << 30;
     private const uint InvalidAttributes = uint.MaxValue;
-    private const uint FolderAttribute = 0x10;
+    private const uint DirectoryAttribute = 0x10;
 
     [SupportedOSPlatform("windows")]
     private static nint CreateOnWindows(ReadOnlySpan<byte> path)
@@ -24,7 +24,7 @@ public static partial class Files
     }
 
     [SupportedOSPlatform("windows")]
-    private static bool CreateFolderOnWindows(ReadOnlySpan<byte> path)
+    private static bool CreateDirectoryOnWindows(ReadOnlySpan<byte> path)
     {
         Span<char> text = stackalloc char[MaximumPathLength + 1];
         var length = Utf16.Write(path, text, out _);
@@ -39,7 +39,7 @@ public static partial class Files
                 }
 
                 var attributes = Kernel32.GetFileAttributes(start);
-                return attributes != InvalidAttributes && (attributes & FolderAttribute) != 0;
+                return attributes != InvalidAttributes && (attributes & DirectoryAttribute) != 0;
             }
         }
     }
@@ -74,7 +74,7 @@ public static partial class Files
         long size;
         unsafe
         {
-            return Kernel32.GetFileSizeEx(file, &size) == 0 ? -1 : size;
+            return Kernel32.GetFileSize(file, &size) == 0 ? -1 : size;
         }
     }
 
@@ -136,7 +136,7 @@ public static partial class Files
                 unsafe
                 {
                     var request = (uint)Math.Min(bytes.Length - length, MaximumChunk);
-                    if (Kernel32.WriteFile(file, start + length, request, &count, 0) == 0 || count == 0)
+                    if (Kernel32.WriteHandle(file, start + length, request, &count, 0) == 0 || count == 0)
                     {
                         return false;
                     }

@@ -5,7 +5,7 @@ using System.Runtime.Versioning;
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static partial class FolderWatcher
+internal static partial class DirectoryWatcher
 {
     private const int CloseOnExecFlag = 0x80000;
     private const uint CloseWriteMask = 0x8;
@@ -25,10 +25,10 @@ internal static partial class FolderWatcher
     private static int _stop = -1;
 
     [SupportedOSPlatform("linux")]
-    private static Result StartOnLinux(ReadOnlySpan<byte> folder)
+    private static Result StartOnLinux(ReadOnlySpan<byte> directory)
     {
         Span<byte> path = stackalloc byte[Files.MaximumPathLength + 1];
-        if (WriteTerminated(folder, path) < 0)
+        if (WriteTerminated(directory, path) < 0)
         {
             return new Error(ErrorCode.OutOfRange, "The folder to watch for changes has no path, or one that's too long."u8);
         }
@@ -55,7 +55,7 @@ internal static partial class FolderWatcher
         if (watch < 0)
         {
             CloseOnLinux();
-            return Error.Create(ErrorCode.NativeFunctionFailed, "The folder '{0}' couldn't be watched for changes."u8, folder);
+            return Error.Create(ErrorCode.NativeFunctionFailed, "The folder '{0}' couldn't be watched for changes."u8, directory);
         }
 
         return Result.Success;
@@ -96,7 +96,7 @@ internal static partial class FolderWatcher
             {
                 unsafe
                 {
-                    var ready = Linux.Poll(start, 2, WaitForever);
+                    var ready = Linux.WaitForDescriptors(start, 2, WaitForever);
                     isStopped = ready < 0 || start[1].ReturnedEvents != 0;
                     isChanged = start[0].ReturnedEvents != 0;
                 }

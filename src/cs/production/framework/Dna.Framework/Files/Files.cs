@@ -135,15 +135,15 @@ public static partial class Files
         var isThere = false;
         if (TargetPlatform.IsWindows)
         {
-            isThere = CreateFolderOnWindows(systemPath[..length]);
+            isThere = CreateDirectoryOnWindows(systemPath[..length]);
         }
         else if (TargetPlatform.IsUnix)
         {
-            isThere = CreateFolderOnUnix(systemPath[..length]);
+            isThere = CreateDirectoryOnUnix(systemPath[..length]);
         }
         else if (TargetPlatform.IsBrowser)
         {
-            isThere = CreateFolderInBrowser(systemPath[..length]);
+            isThere = CreateDirectoryInBrowser(systemPath[..length]);
         }
 
         if (!isThere)

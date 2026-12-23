@@ -18,7 +18,7 @@ public static partial class Files
         {
             unsafe
             {
-                length = Kernel32.GetModuleFileName(0, start, (uint)path.Length);
+                length = Kernel32.GetModuleFilePath(0, start, (uint)path.Length);
             }
         }
 

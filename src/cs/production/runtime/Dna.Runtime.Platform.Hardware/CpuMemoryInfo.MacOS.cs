@@ -16,7 +16,7 @@ public partial struct CpuMemoryInfo
         var count = (uint)(sizeof(VmStatistics64) / sizeof(uint));
         unsafe
         {
-            if (MacOS.HostStatistics64(MacOS.MachHostSelf(), HostVmInfo64, &statistics, &count) != 0)
+            if (MacOS.GetHostStatistics(MacOS.GetHost(), HostVmInfo64, &statistics, &count) != 0)
             {
                 return 0;
             }

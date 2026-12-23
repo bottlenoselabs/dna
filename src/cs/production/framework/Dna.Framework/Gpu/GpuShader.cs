@@ -99,17 +99,17 @@ public readonly struct GpuShader
 
     private static void LogNotOpened(ReadOnlySpan<byte> path, in Error error)
     {
-        Span<byte> folder = stackalloc byte[Files.MaximumPathLength];
-        var folderLength = error.Code == ErrorCode.FileMissing ? Files.ReadCookedAssetsFolder(folder) : -1;
-        if (folderLength > 0)
+        Span<byte> directory = stackalloc byte[Files.MaximumPathLength];
+        var directoryLength = error.Code == ErrorCode.FileMissing ? Files.ReadCookedAssetsDirectory(directory) : -1;
+        if (directoryLength > 0)
         {
-            var cookedFolder = folder[..folderLength];
-            var projectFolder = GetParent(GetParent(GetParent(cookedFolder)));
+            var cookedDirectory = directory[..directoryLength];
+            var projectDirectory = GetParent(GetParent(GetParent(cookedDirectory)));
             Log.Error(
                 "The shader '{0}' isn't cooked in '{1}'. Cook the game's assets first, from the repository's folder: dotnet run --project src/cs/production/tools/Assetyard -- cook {2} --gpu-api {3}"u8,
                 path,
-                cookedFolder,
-                projectFolder,
+                cookedDirectory,
+                projectDirectory,
                 GetApiName());
             return;
         }
@@ -117,11 +117,11 @@ public readonly struct GpuShader
         Log.Error("The shader '{0}' couldn't be opened: {1}"u8, path, error);
     }
 
-    private static ReadOnlySpan<byte> GetParent(ReadOnlySpan<byte> folder)
+    private static ReadOnlySpan<byte> GetParent(ReadOnlySpan<byte> directory)
     {
-        var trimmed = folder.TrimEnd("/\\"u8);
+        var trimmed = directory.TrimEnd("/\\"u8);
         var end = trimmed.LastIndexOfAny((byte)'/', (byte)'\\');
-        return end < 0 ? folder : trimmed[..end];
+        return end < 0 ? directory : trimmed[..end];
     }
 
     private static ReadOnlySpan<byte> GetApiName()

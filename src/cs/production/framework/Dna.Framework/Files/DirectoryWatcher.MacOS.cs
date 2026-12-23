@@ -5,7 +5,7 @@ using System.Runtime.Versioning;
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static partial class FolderWatcher
+internal static partial class DirectoryWatcher
 {
     private const int EventsOnlyFlag = 0x8000;
     private const short NodeFilter = -4;
@@ -13,13 +13,13 @@ internal static partial class FolderWatcher
     private const nuint StopEvent = 1;
 
     private static int _queue = -1;
-    private static int _folder = -1;
+    private static int _directory = -1;
 
     [SupportedOSPlatform("macos")]
-    private static Result StartOnMacOS(ReadOnlySpan<byte> folder)
+    private static Result StartOnMacOS(ReadOnlySpan<byte> directory)
     {
         Span<byte> path = stackalloc byte[Files.MaximumPathLength + 1];
-        if (WriteTerminated(folder, path) < 0)
+        if (WriteTerminated(directory, path) < 0)
         {
             return new Error(ErrorCode.OutOfRange, "The folder to watch for changes has no path, or one that's too long."u8);
         }
@@ -28,24 +28,24 @@ internal static partial class FolderWatcher
         {
             unsafe
             {
-                _folder = Unix.OpenFile(pathBytes, EventsOnlyFlag);
+                _directory = Unix.OpenFile(pathBytes, EventsOnlyFlag);
             }
         }
 
-        _queue = _folder < 0 ? -1 : KernelQueue.Create();
+        _queue = _directory < 0 ? -1 : KernelQueue.Create();
         if (_queue < 0)
         {
             CloseOnMacOS();
-            return Error.Create(ErrorCode.NativeFunctionFailed, "The folder '{0}' couldn't be watched for changes."u8, folder);
+            return Error.Create(ErrorCode.NativeFunctionFailed, "The folder '{0}' couldn't be watched for changes."u8, directory);
         }
 
         Span<QueueEvent> changes = stackalloc QueueEvent[2];
-        changes[0] = KernelQueue.CreateEvent((nuint)_folder, NodeFilter, KernelQueue.AddFlag | KernelQueue.ClearFlag, WriteNote);
+        changes[0] = KernelQueue.CreateEvent((nuint)_directory, NodeFilter, KernelQueue.AddFlag | KernelQueue.ClearFlag, WriteNote);
         changes[1] = KernelQueue.CreateEvent(StopEvent, KernelQueue.UserFilter, KernelQueue.AddFlag | KernelQueue.ClearFlag, 0);
         if (!KernelQueue.Change(_queue, changes))
         {
             CloseOnMacOS();
-            return Error.Create(ErrorCode.NativeFunctionFailed, "A kqueue couldn't be told to watch the folder '{0}'."u8, folder);
+            return Error.Create(ErrorCode.NativeFunctionFailed, "A kqueue couldn't be told to watch the folder '{0}'."u8, directory);
         }
 
         return Result.Success;
@@ -82,10 +82,10 @@ internal static partial class FolderWatcher
             _queue = -1;
         }
 
-        if (_folder >= 0)
+        if (_directory >= 0)
         {
-            _ = Unix.CloseDescriptor(_folder);
-            _folder = -1;
+            _ = Unix.CloseDescriptor(_directory);
+            _directory = -1;
         }
     }
 }

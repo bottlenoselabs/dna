@@ -10,7 +10,7 @@ public static partial class Files
     private const int ReadOnlyFlagInBrowser = 0x04000000;
     private const int OwnerReadWriteOthersReadModeInBrowser = 420;
     private const int SeekEndInBrowser = 2;
-    private const int FolderModeInBrowser = 493;
+    private const int DirectoryModeInBrowser = 493;
 
     [SupportedOSPlatform("browser")]
     private static nint CreateInBrowser(ReadOnlySpan<byte> path)
@@ -28,7 +28,7 @@ public static partial class Files
     }
 
     [SupportedOSPlatform("browser")]
-    private static bool CreateFolderInBrowser(ReadOnlySpan<byte> path)
+    private static bool CreateDirectoryInBrowser(ReadOnlySpan<byte> path)
     {
         Span<byte> terminated = stackalloc byte[MaximumPathLength + 1];
         path.CopyTo(terminated);
@@ -37,18 +37,18 @@ public static partial class Files
         {
             unsafe
             {
-                if (Browser.MakeFolder(pathBytes, FolderModeInBrowser) == 0)
+                if (Browser.CreateDirectory(pathBytes, DirectoryModeInBrowser) == 0)
                 {
                     return true;
                 }
 
-                var folder = Browser.OpenFolder(pathBytes);
-                if (folder == 0)
+                var directory = Browser.OpenDirectory(pathBytes);
+                if (directory == 0)
                 {
                     return false;
                 }
 
-                _ = Browser.CloseFolder(folder);
+                _ = Browser.CloseDirectory(directory);
                 return true;
             }
         }

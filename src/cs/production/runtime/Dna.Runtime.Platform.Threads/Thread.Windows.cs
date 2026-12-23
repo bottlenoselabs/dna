@@ -28,7 +28,7 @@ public readonly partial struct Thread
     [SupportedOSPlatform("windows")]
     private static void JoinOnWindows(nint thread)
     {
-        _ = Kernel32.WaitForSingleObject(thread, WaitForever);
+        _ = Kernel32.WaitForHandle(thread, WaitForever);
         _ = Kernel32.CloseHandle(thread);
     }
 

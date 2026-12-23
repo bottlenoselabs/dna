@@ -10,14 +10,14 @@ public static partial class Files
     internal static void StartWatchingAssets()
     {
         AssetsCookedCount = 0;
-        Span<byte> folder = stackalloc byte[MaximumPathLength];
-        var folderLength = ReadCookedAssetsFolder(folder);
-        if (folderLength <= 0)
+        Span<byte> directory = stackalloc byte[MaximumPathLength];
+        var directoryLength = ReadCookedAssetsDirectory(directory);
+        if (directoryLength <= 0)
         {
             return;
         }
 
-        var started = FolderWatcher.Start(folder[..folderLength]);
+        var started = DirectoryWatcher.Start(directory[..directoryLength]);
         if (started.IsError)
         {
             Log.Warning("Assets won't be reloaded when they're cooked again: {0}"u8, started.Error);
@@ -26,7 +26,7 @@ public static partial class Files
 
     internal static void PollAssets()
     {
-        if (FolderWatcher.TakeIsChanged())
+        if (DirectoryWatcher.TakeIsChanged())
         {
             AssetsCookedCount++;
         }
@@ -34,6 +34,6 @@ public static partial class Files
 
     internal static void StopWatchingAssets()
     {
-        FolderWatcher.Stop();
+        DirectoryWatcher.Stop();
     }
 }

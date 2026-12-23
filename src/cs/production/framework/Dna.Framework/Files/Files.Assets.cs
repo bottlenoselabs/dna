@@ -7,12 +7,12 @@ public static partial class Files
 {
     internal static ReadOnlySpan<byte> CookedAssetsFileName => "CookedAssets.txt"u8;
 
-    private static ReadOnlySpan<byte> RawFolderName => TargetPlatform.IsWindows ? "Raw\\"u8 : "Raw/"u8;
+    private static ReadOnlySpan<byte> RawDirectoryName => TargetPlatform.IsWindows ? "Raw\\"u8 : "Raw/"u8;
 
     public static bool HasRawAssets()
     {
-        Span<byte> folder = stackalloc byte[MaximumPathLength];
-        return ReadCookedAssetsFolder(folder) > 0;
+        Span<byte> directory = stackalloc byte[MaximumPathLength];
+        return ReadCookedAssetsDirectory(directory) > 0;
     }
 
     private static int WriteAssetsPath(
@@ -20,15 +20,15 @@ public static partial class Files
         Span<byte> destination,
         out Error error)
     {
-        Span<byte> folder = stackalloc byte[MaximumPathLength];
-        var folderLength = ReadCookedAssetsFolder(folder);
-        if (folderLength <= 0)
+        Span<byte> directory = stackalloc byte[MaximumPathLength];
+        var directoryLength = ReadCookedAssetsDirectory(directory);
+        if (directoryLength <= 0)
         {
             return WriteGamePath(path, destination, out error);
         }
 
         return JoinAssetPath(
-            folder[..folderLength],
+            directory[..directoryLength],
             path,
             destination,
             out error);
@@ -39,26 +39,26 @@ public static partial class Files
         Span<byte> destination,
         out Error error)
     {
-        Span<byte> folder = stackalloc byte[MaximumPathLength + RawFolderName.Length];
-        var folderLength = ReadCookedAssetsFolder(folder[..MaximumPathLength]);
-        if (folderLength <= 0)
+        Span<byte> directory = stackalloc byte[MaximumPathLength + RawDirectoryName.Length];
+        var directoryLength = ReadCookedAssetsDirectory(directory[..MaximumPathLength]);
+        if (directoryLength <= 0)
         {
             error = Error.Create(ErrorCode.FileMissing, "The raw asset '{0}' isn't there: only a game that's built has its raw assets, not a published one."u8, path);
             return -1;
         }
 
-        var cookedFolder = GetFolder(folder[..folderLength].TrimEnd("/\\"u8));
-        var assetsFolder = GetFolder(cookedFolder.TrimEnd("/\\"u8));
-        RawFolderName.CopyTo(folder[assetsFolder.Length..]);
+        var cookedDirectory = GetDirectory(directory[..directoryLength].TrimEnd("/\\"u8));
+        var assetsDirectory = GetDirectory(cookedDirectory.TrimEnd("/\\"u8));
+        RawDirectoryName.CopyTo(directory[assetsDirectory.Length..]);
         return JoinAssetPath(
-            folder[..(assetsFolder.Length + RawFolderName.Length)],
+            directory[..(assetsDirectory.Length + RawDirectoryName.Length)],
             path,
             destination,
             out error);
     }
 
     private static int JoinAssetPath(
-        ReadOnlySpan<byte> folder,
+        ReadOnlySpan<byte> directory,
         ReadOnlySpan<byte> path,
         Span<byte> destination,
         out Error error)
@@ -70,7 +70,7 @@ public static partial class Files
             return -1;
         }
 
-        var length = Join(folder, path, TargetPlatform.IsWindows, destination);
+        var length = Join(directory, path, TargetPlatform.IsWindows, destination);
         if (length < 0)
         {
             error = Error.Create(ErrorCode.OutOfRange, "The path of the asset '{0}' is longer than {1} bytes."u8, path, MaximumPathLength);
@@ -79,7 +79,7 @@ public static partial class Files
         return length;
     }
 
-    internal static int ReadCookedAssetsFolder(Span<byte> destination)
+    internal static int ReadCookedAssetsDirectory(Span<byte> destination)
     {
         if (TargetPlatform.IsBrowser)
         {
@@ -102,8 +102,8 @@ public static partial class Files
 
         var text = destination[..read.Value];
         var start = text.Length - text.TrimStart(" \t\r\n"u8).Length;
-        var folder = text[start..].TrimEnd(" \t\r\n"u8);
-        folder.CopyTo(destination);
-        return folder.IsEmpty ? -1 : folder.Length;
+        var directory = text[start..].TrimEnd(" \t\r\n"u8);
+        directory.CopyTo(destination);
+        return directory.IsEmpty ? -1 : directory.Length;
     }
 }

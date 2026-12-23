@@ -167,7 +167,7 @@ internal static class WindowsInput
         var memory = User32.GetClipboardData(WindowsClipboard.UnicodeTextFormat);
         unsafe
         {
-            var text = memory == 0 ? null : (char*)Kernel32.GlobalLock(memory);
+            var text = memory == 0 ? null : (char*)Kernel32.LockGlobalMemory(memory);
             for (var i = 0; text != null && text[i] != '\0'; i++)
             {
                 TypeCharacter(text[i]);
@@ -175,7 +175,7 @@ internal static class WindowsInput
 
             if (text != null)
             {
-                _ = Kernel32.GlobalUnlock(memory);
+                _ = Kernel32.UnlockGlobalMemory(memory);
             }
         }
 

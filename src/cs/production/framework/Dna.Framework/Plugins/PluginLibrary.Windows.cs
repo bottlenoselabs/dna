@@ -19,7 +19,7 @@ internal static partial class PluginLibrary
         {
             unsafe
             {
-                return Kernel32.LoadLibrary(start);
+                return Kernel32.OpenLibrary(start);
             }
         }
     }
@@ -39,7 +39,7 @@ internal static partial class PluginLibrary
         {
             unsafe
             {
-                return Kernel32.GetProcAddress(library, start);
+                return Kernel32.FindFunction(library, start);
             }
         }
     }
