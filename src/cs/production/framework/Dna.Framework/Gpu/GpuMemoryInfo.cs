@@ -65,7 +65,7 @@ public readonly struct GpuMemoryInfo : IStringFormattable
         if (!IsKnown)
         {
             var kind = IsUnified ? "unified with RAM"u8 : "unknown"u8;
-            return StringUtf8.Format(
+            return StringFormat.Write(
                 destination,
                 "GPU memory: {0}, and its budget is read once the game has a GPU device"u8,
                 1,
@@ -76,7 +76,7 @@ public readonly struct GpuMemoryInfo : IStringFormattable
                 out isWhole);
         }
 
-        return StringUtf8.Format(
+        return StringFormat.Write(
             destination,
             "GPU memory: {0}, a budget of {1} MB, {2} MB used"u8,
             3,

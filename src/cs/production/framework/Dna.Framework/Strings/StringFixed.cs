@@ -198,7 +198,7 @@ public readonly struct StringFixed : IEquatable<StringFixed>
         in StringFormatValue value2,
         in StringFormatValue value3)
     {
-        var length = StringUtf8.Format(GetFree(), template, valueCount, value0, value1, value2, value3, out var isWhole);
+        var length = StringFormat.Write(GetFree(), template, valueCount, value0, value1, value2, value3, out var isWhole);
         return Advance(length, isWhole);
     }
 

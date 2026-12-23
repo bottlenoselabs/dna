@@ -269,7 +269,7 @@ public static partial class Ui
             return;
         }
 
-        if (!state.IsTypingCancelled && StringUtf8.ReadFloat(state.NumberText.AsUtf8(), out var typed))
+        if (!state.IsTypingCancelled && StringNumbers.ReadFloat(state.NumberText.AsUtf8(), out var typed))
         {
             value = RoundNumber(Limit(typed, options), options, isWhole);
         }

@@ -105,7 +105,7 @@ public partial struct CpuMemoryInfo : IStringFormattable
         var template = LargePageSize > 0
             ? "CPU memory: {0} MB of RAM, {1} MB available; pages of {2} KB and large pages of {4} KB; cache lines of {3} bytes"u8
             : "CPU memory: {0} MB of RAM, {1} MB available; pages of {2} KB; cache lines of {3} bytes"u8;
-        return StringUtf8.Format(
+        return StringFormat.Write(
             destination,
             template,
             5,

@@ -42,12 +42,12 @@ internal static class FailedCheck
 
     private static void Write(ReadOnlySpan<byte> message)
     {
-        var start = "critical: "u8;
+        var start = "crit: "u8;
         var text = message[..Math.Min(message.Length, MaximumMessageBytes)];
         Span<byte> line = stackalloc byte[start.Length + text.Length + 1];
         start.CopyTo(line);
         text.CopyTo(line[start.Length..]);
         line[^1] = (byte)'\n';
-        Terminal.Write(line);
+        App.WriteStandardError(line);
     }
 }

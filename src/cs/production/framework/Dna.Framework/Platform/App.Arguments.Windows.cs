@@ -5,10 +5,10 @@ using System.Runtime.Versioning;
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static partial class CommandLine
+internal static partial class App
 {
     [SupportedOSPlatform("windows")]
-    public static int SplitOnWindows(ReadOnlySpan<char> commandLine, Span<byte> destination)
+    public static int SplitArgumentsOnWindows(ReadOnlySpan<char> commandLine, Span<byte> destination)
     {
         var index = SkipProgramName(commandLine);
         var length = 0;
@@ -24,7 +24,7 @@ internal static partial class CommandLine
                 return length;
             }
 
-            if (!SplitArgument(commandLine, ref index, destination, ref length) || !Append(default, destination, ref length))
+            if (!SplitArgument(commandLine, ref index, destination, ref length) || !AppendArgument(default, destination, ref length))
             {
                 return -1;
             }
@@ -32,12 +32,12 @@ internal static partial class CommandLine
     }
 
     [SupportedOSPlatform("windows")]
-    private static int ReadOnWindows(Span<byte> destination)
+    private static int ReadArgumentsOnWindows(Span<byte> destination)
     {
         unsafe
         {
             var commandLine = MemoryMarshal.CreateReadOnlySpanFromNullTerminated(GetCommandLine());
-            return SplitOnWindows(commandLine, destination);
+            return SplitArgumentsOnWindows(commandLine, destination);
         }
     }
 

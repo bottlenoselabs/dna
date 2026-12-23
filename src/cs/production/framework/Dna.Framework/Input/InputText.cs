@@ -48,7 +48,7 @@ internal static class InputText
     {
         var length = WriteFrame(frame, TimeName, destination);
         destination[length++] = (byte)' ';
-        length += StringUtf8.WriteSeconds(elapsedTime, destination[length..], out _);
+        length += StringNumbers.WriteSeconds(elapsedTime, destination[length..], out _);
         destination[length++] = (byte)'\n';
         return length;
     }
@@ -59,7 +59,7 @@ internal static class InputText
         Span<byte> destination)
     {
         var length = WriteFrame(frame, StateName, destination);
-        length += StringUtf8.Format(destination[length..], " {0:x16}\n"u8, 1, stateHash, default, default, default, out _);
+        length += StringFormat.Write(destination[length..], " {0:x16}\n"u8, 1, stateHash, default, default, default, out _);
         return length;
     }
 
@@ -85,7 +85,7 @@ internal static class InputText
                 break;
             case InputEventType.Text:
                 destination[length++] = (byte)' ';
-                length += StringUtf8.Format(destination[length..], "{0}"u8, 1, inputEvent.Character, default, default, default, out _);
+                length += StringFormat.Write(destination[length..], "{0}"u8, 1, inputEvent.Character, default, default, default, out _);
                 break;
             case InputEventType.TextCommand:
                 length += WriteWord(GetName(inputEvent.TextCommand), destination[length..]);
@@ -133,7 +133,7 @@ internal static class InputText
         if (name.SequenceEqual(TimeName))
         {
             var seconds = TakeWord(ref trimmed);
-            return trimmed.IsEmpty && StringUtf8.ReadSeconds(seconds, out elapsedTime) ? InputTextLine.Time : InputTextLine.Damaged;
+            return trimmed.IsEmpty && StringNumbers.ReadSeconds(seconds, out elapsedTime) ? InputTextLine.Time : InputTextLine.Damaged;
         }
 
         if (name.SequenceEqual(StateName))
@@ -291,7 +291,7 @@ internal static class InputText
 
     private static bool ReadVector(ref ReadOnlySpan<byte> text, out Vector2 vector)
     {
-        var isRead = StringUtf8.ReadFloat(TakeWord(ref text), out var x) & StringUtf8.ReadFloat(TakeWord(ref text), out var y);
+        var isRead = StringNumbers.ReadFloat(TakeWord(ref text), out var x) & StringNumbers.ReadFloat(TakeWord(ref text), out var y);
         vector = new Vector2(x, y);
         return isRead;
     }
@@ -336,7 +336,7 @@ internal static class InputText
         ReadOnlySpan<byte> name,
         Span<byte> destination)
     {
-        var length = StringUtf8.Format(destination, "{0}"u8, 1, frame, default, default, default, out _);
+        var length = StringFormat.Write(destination, "{0}"u8, 1, frame, default, default, default, out _);
         return length + WriteWord(name, destination[length..]);
     }
 
@@ -350,8 +350,8 @@ internal static class InputText
     private static int WriteVector(Vector2 vector, Span<byte> destination)
     {
         destination[0] = (byte)' ';
-        var length = 1 + StringUtf8.WriteFloat(vector.X, destination[1..], out _);
+        var length = 1 + StringNumbers.WriteFloat(vector.X, destination[1..], out _);
         destination[length++] = (byte)' ';
-        return length + StringUtf8.WriteFloat(vector.Y, destination[length..], out _);
+        return length + StringNumbers.WriteFloat(vector.Y, destination[length..], out _);
     }
 }

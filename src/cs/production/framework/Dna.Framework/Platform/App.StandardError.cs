@@ -3,21 +3,23 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static partial class Terminal
+internal static partial class App
 {
-    public static void Write(ReadOnlySpan<byte> utf8)
+    private const int StandardErrorDescriptor = 2;
+
+    public static void WriteStandardError(ReadOnlySpan<byte> utf8)
     {
         if (TargetPlatform.IsWindows)
         {
-            WriteOnWindows(utf8);
+            WriteStandardErrorOnWindows(utf8);
         }
         else if (TargetPlatform.IsUnix)
         {
-            WriteOnUnix(utf8);
+            WriteStandardErrorOnUnix(utf8);
         }
         else if (TargetPlatform.IsBrowser)
         {
-            WriteInBrowser(utf8);
+            WriteStandardErrorInBrowser(utf8);
         }
     }
 }

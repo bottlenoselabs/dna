@@ -5,10 +5,10 @@ using System.Runtime.Versioning;
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static partial class CommandLine
+internal static partial class App
 {
     [SupportedOSPlatform("macos")]
-    private static int ReadOnMacOS(Span<byte> destination)
+    private static int ReadArgumentsOnMacOS(Span<byte> destination)
     {
         var length = 0;
         unsafe
@@ -18,7 +18,7 @@ internal static partial class CommandLine
             for (var i = 1; i < count; i++)
             {
                 var argument = MemoryMarshal.CreateReadOnlySpanFromNullTerminated(arguments[i]);
-                if (!Append(argument, destination, ref length))
+                if (!AppendArgument(argument, destination, ref length))
                 {
                     return -1;
                 }

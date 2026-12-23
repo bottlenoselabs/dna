@@ -3,28 +3,28 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static partial class CommandLine
+internal static partial class App
 {
-    public const int MaximumLength = 32768;
+    public const int MaximumArgumentsLength = 32768;
 
-    public static int Read(Span<byte> destination)
+    public static int ReadArguments(Span<byte> destination)
     {
         if (TargetPlatform.IsMacOS)
         {
-            return ReadOnMacOS(destination);
+            return ReadArgumentsOnMacOS(destination);
         }
 
         if (TargetPlatform.IsLinux)
         {
-            return ReadOnLinux(destination);
+            return ReadArgumentsOnLinux(destination);
         }
 
         if (TargetPlatform.IsBrowser)
         {
-            return ReadInBrowser(destination);
+            return ReadArgumentsInBrowser(destination);
         }
 
-        return TargetPlatform.IsWindows ? ReadOnWindows(destination) : 0;
+        return TargetPlatform.IsWindows ? ReadArgumentsOnWindows(destination) : 0;
     }
 
     private static int RemoveProgramName(Span<byte> destination, int length)
@@ -40,7 +40,7 @@ internal static partial class CommandLine
         return argumentsLength;
     }
 
-    private static bool Append(
+    private static bool AppendArgument(
         ReadOnlySpan<byte> argument,
         Span<byte> destination,
         ref int length)

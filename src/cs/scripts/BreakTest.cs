@@ -39,7 +39,7 @@ switch (exitCode)
         return Fail($"No test ran: exit code {exitCode}");
     default:
         Console.WriteLine($"noticed: exit code {exitCode}");
-        WriteLines(FindLines(@"^ *failed .*|.*critical:.*|Tests\.\w+Tests\.\w+"));
+        WriteLines(FindLines(@"^ *failed .*|.*crit:.*|Tests\.\w+Tests\.\w+"));
         break;
 }
 

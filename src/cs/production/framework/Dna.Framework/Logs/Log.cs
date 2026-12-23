@@ -38,7 +38,7 @@ public static partial class Log
 
         Span<byte> line = stackalloc byte[LogLine.MaximumLength];
         var length = LogLine.Write(line, level, time, message);
-        Terminal.Write(line[..length]);
+        App.WriteStandardError(line[..length]);
     }
 
     internal static void Write(

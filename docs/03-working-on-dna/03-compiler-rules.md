@@ -100,7 +100,7 @@ The fix for `DnaReadability0003` names the variable after its type, so you may w
 
 ## Platform rules
 
-These check all of DNA's C#, except generated code. A file whose name ends with a platform, such as `Terminal.Windows.cs`, holds code for that platform, as [CODE-7](02-handbook.md#code) says. `.Unix.cs` is for Linux and macOS.
+These check all of DNA's C#, except generated code. A file whose name ends with a platform, such as `Files.Windows.cs`, holds code for that platform, as [CODE-7](02-handbook.md#code) says. `.Unix.cs` is for Linux and macOS.
 
 | Rule | What it finds |
 | --- | --- |

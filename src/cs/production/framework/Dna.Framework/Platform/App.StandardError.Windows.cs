@@ -5,17 +5,16 @@ using System.Runtime.Versioning;
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static partial class Terminal
+internal static partial class App
 {
-    private const int WindowsStandardError = -12;
-    private const uint Utf8CodePage = 65001;
+    private const int StandardErrorHandle = -12;
     private const nint InvalidHandle = -1;
     private const int MaximumConsoleLength = 5 * 1024;
 
     [SupportedOSPlatform("windows")]
-    private static void WriteOnWindows(ReadOnlySpan<byte> utf8)
+    private static void WriteStandardErrorOnWindows(ReadOnlySpan<byte> utf8)
     {
-        var handle = GetStdHandle(WindowsStandardError);
+        var handle = GetStdHandle(StandardErrorHandle);
         if (handle is 0 or InvalidHandle)
         {
             return;
@@ -37,16 +36,12 @@ internal static partial class Terminal
         }
 
         Span<char> text = stackalloc char[MaximumConsoleLength];
-        var part = utf8[..Math.Min(utf8.Length, text.Length)];
-        fixed (byte* partStart = part)
+        var length = StringUtf16.Write(utf8, text, out _);
+        fixed (char* start = text)
         {
-            fixed (char* start = text)
+            unsafe
             {
-                unsafe
-                {
-                    var length = ConvertToUtf16(Utf8CodePage, 0, partStart, part.Length, start, text.Length);
-                    _ = WriteConsole(handle, start, (uint)length, &written, 0);
-                }
+                _ = WriteConsole(handle, start, (uint)length, &written, 0);
             }
         }
     }
@@ -58,16 +53,6 @@ internal static partial class Terminal
     [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetConsoleMode")]
     private static unsafe partial int GetConsoleMode(nint handle, uint* mode);
-
-    [SupportedOSPlatform("windows")]
-    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "MultiByteToWideChar")]
-    private static unsafe partial int ConvertToUtf16(
-        uint codePage,
-        uint flags,
-        byte* utf8,
-        int utf8Length,
-        char* text,
-        int textLength);
 
     [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "WriteConsoleW")]

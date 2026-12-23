@@ -210,7 +210,7 @@ public static partial class Memory
 
     public static bool TryFormat(Span<byte> utf8Destination, out int bytesWritten)
     {
-        bytesWritten = StringUtf8.Format(
+        bytesWritten = StringFormat.Write(
             utf8Destination,
             "Memory budgets: {0} MB, with {2} MB given out to {1} budgets (at least {3} MB)"u8,
             4,

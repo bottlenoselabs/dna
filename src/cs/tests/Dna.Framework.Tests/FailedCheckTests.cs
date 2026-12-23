@@ -25,7 +25,7 @@ public sealed class FailedCheckTests
         await process.WaitForExitAsync(TestContext.Current.CancellationToken);
 
         Assert.NotEqual(0, process.ExitCode);
-        Assert.Contains("critical: " + FailedCheckProcess.Message, errors.Split('\n'));
+        Assert.Contains("crit: " + FailedCheckProcess.Message, errors.Split('\n'));
         Assert.Contains(nameof(FailedCheckProcess.FailACheckIfAsked), errors, StringComparison.Ordinal);
     }
 }

@@ -43,7 +43,7 @@ public sealed class StringFormatCheckTests : IDisposable
     {
         Span<byte> text = stackalloc byte[64];
 
-        var length = StringUtf8.Format(text, "{0} and {1}"u8, 1, 7, default, default, default, out _);
+        var length = StringFormat.Write(text, "{0} and {1}"u8, 1, 7, default, default, default, out _);
 
         Assert.Equal("7 and ", System.Text.Encoding.UTF8.GetString(text[..length]));
         Assert.Contains("'{1}', but it was given 1 values", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);

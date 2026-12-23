@@ -101,14 +101,18 @@ public sealed class LogTests : IDisposable
         Assert.InRange(Encoding.UTF8.GetByteCount(message), FailedCheck.MaximumMessageBytes - 4, FailedCheck.MaximumMessageBytes);
     }
 
-    [Fact]
-    public void ALineHasTheTimeAndTheLevel()
+    [Theory]
+    [InlineData(LogLevel.Debug, "dbug")]
+    [InlineData(LogLevel.Info, "info")]
+    [InlineData(LogLevel.Warning, "warn")]
+    [InlineData(LogLevel.Error, "fail")]
+    public void ALineHasTheTimeAndTheLevel(LogLevel level, string name)
     {
         Span<byte> line = stackalloc byte[LogLine.MaximumLength];
 
-        var length = LogLine.Write(line, LogLevel.Warning, new DateTime(2026, 12, 13, 9, 5, 7, 42), "Low memory"u8);
+        var length = LogLine.Write(line, level, new DateTime(2026, 12, 13, 9, 5, 7, 42), "Low memory"u8);
 
-        Assert.Equal("09:05:07.042 warning: Low memory\n", Encoding.UTF8.GetString(line[..length]));
+        Assert.Equal($"09:05:07.042 {name}: Low memory\n", Encoding.UTF8.GetString(line[..length]));
     }
 
     [Fact]

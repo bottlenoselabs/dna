@@ -77,7 +77,7 @@ internal struct GameImages
         var folder = _folder.Bytes;
         var isFolderEnded = folder[^1] is (byte)'/' or (byte)'\\';
         var template = isFolderEnded ? "{0}{1:D6}.png"u8 : "{0}/{1:D6}.png"u8;
-        var pathLength = StringUtf8.Format(path, template, 2, folder, frame, default, default, out var isWhole);
+        var pathLength = StringFormat.Write(path, template, 2, folder, frame, default, default, out var isWhole);
         if (!isWhole || pathLength > Files.MaximumPathLength)
         {
             return Error.Create(ErrorCode.OutOfRange, "The path of frame {0}'s image is longer than {1} bytes."u8, frame, Files.MaximumPathLength);

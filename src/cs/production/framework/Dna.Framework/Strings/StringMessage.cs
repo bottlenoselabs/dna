@@ -18,7 +18,7 @@ internal static class StringMessage
         in StringFormatValue value4,
         in StringFormatValue value5)
     {
-        var length = StringUtf8.Format(destination, template, valueCount, value0, value1, value2, value3, value4, value5, out var isWhole);
+        var length = StringFormat.Write(destination, template, valueCount, value0, value1, value2, value3, value4, value5, out var isWhole);
         if (isWhole)
         {
             return length;

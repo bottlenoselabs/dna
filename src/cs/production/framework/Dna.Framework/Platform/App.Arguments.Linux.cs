@@ -5,10 +5,10 @@ using System.Runtime.Versioning;
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static partial class CommandLine
+internal static partial class App
 {
     [SupportedOSPlatform("linux")]
-    private static int ReadOnLinux(Span<byte> destination)
+    private static int ReadArgumentsOnLinux(Span<byte> destination)
     {
         var length = Unix.ReadFile("/proc/self/cmdline"u8, destination);
         if (length < 0)

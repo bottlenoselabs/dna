@@ -82,7 +82,7 @@ internal partial struct CpuInfo
         ReadOnlySpan<byte> utf8,
         Span<char> destination)
     {
-        var length = StringUtf8.Write(utf8, destination[..^1], out var isWhole);
+        var length = StringUtf16.Write(utf8, destination[..^1], out var isWhole);
         if (!isWhole)
         {
             return false;

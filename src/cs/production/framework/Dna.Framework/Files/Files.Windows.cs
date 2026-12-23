@@ -27,7 +27,7 @@ public static partial class Files
     private static bool CreateFolderOnWindows(ReadOnlySpan<byte> path)
     {
         Span<char> text = stackalloc char[MaximumPathLength + 1];
-        var length = StringUtf8.Write(path, text, out _);
+        var length = StringUtf16.Write(path, text, out _);
         text[length] = '\0';
         fixed (char* start = text)
         {
@@ -57,7 +57,7 @@ public static partial class Files
         uint disposition)
     {
         Span<char> text = stackalloc char[MaximumPathLength + 1];
-        var length = StringUtf8.Write(path, text, out _);
+        var length = StringUtf16.Write(path, text, out _);
         text[length] = '\0';
         fixed (char* start = text)
         {
