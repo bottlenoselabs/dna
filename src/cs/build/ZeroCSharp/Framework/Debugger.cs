@@ -98,7 +98,7 @@ internal static partial class Debugger
         }
 
         var value = text[(start + key.Length)..].TrimStart(" \t"u8);
-        return StringUtf8.ReadInteger(value, out int tracer) > 0 && tracer != 0;
+        return Utf8.ReadInteger(value, out int tracer) > 0 && tracer != 0;
     }
 
     [LibraryImport(NativeLibraries.C, EntryPoint = "getpid")]

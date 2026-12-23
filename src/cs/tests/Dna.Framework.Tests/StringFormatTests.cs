@@ -177,7 +177,7 @@ public sealed class StringFormatTests
         Span<byte> text = stackalloc byte[64];
         var point = new FormattedPoint(3, -4);
 
-        var length = StringUtf8.Format(text, "at {0} and {1:00}"u8, 2, point, point, default, default, out var isWhole);
+        var length = Strings.Format(text, "at {0} and {1:00}"u8, 2, point, point, default, default, out var isWhole);
 
         Assert.True(isWhole);
         Assert.Equal("at (3, -4) and (03, -04)", Encoding.UTF8.GetString(text[..length]));
@@ -200,10 +200,10 @@ public sealed class StringFormatTests
         Span<byte> text = stackalloc byte[256];
         var time = new DateTime(2026, 12, 5, 7, 4, 9);
         var point = new FormattedPoint(1, 2);
-        _ = StringUtf8.Format(text, "{0} {1:F2} {2:X8} {3:HH:mm:ss.fff} {4} {5}"u8, 6, 42, 3.25, 255u, time, TimeSpan.FromSeconds(90), point, out _);
+        _ = Strings.Format(text, "{0} {1:F2} {2:X8} {3:HH:mm:ss.fff} {4} {5}"u8, 6, 42, 3.25, 255u, time, TimeSpan.FromSeconds(90), point, out _);
         var before = GC.GetAllocatedBytesForCurrentThread();
 
-        var length = StringUtf8.Format(text, "{0} {1:F2} {2:X8} {3:HH:mm:ss.fff} {4} {5}"u8, 6, 42, 3.25, 255u, time, TimeSpan.FromSeconds(90), point, out _);
+        var length = Strings.Format(text, "{0} {1:F2} {2:X8} {3:HH:mm:ss.fff} {4} {5}"u8, 6, 42, 3.25, 255u, time, TimeSpan.FromSeconds(90), point, out _);
 
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
         Assert.Equal("42 3.25 000000FF 07:04:09.000 00:01:30 (1, 2)", Encoding.UTF8.GetString(text[..length]));

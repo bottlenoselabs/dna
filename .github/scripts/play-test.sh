@@ -22,7 +22,7 @@ play() {
   fi
 
   local problems
-  problems=$(grep -E " (warning|error|critical): |^leak: " <<< "$output" || true)
+  problems=$(grep -E "(^| )(warn|fail|crit): |^leak: " <<< "$output" || true)
   if [[ -n "$problems" ]]; then
     echo "::error::$name wrote problems when it $run: $problems"
     status=1

@@ -240,7 +240,7 @@ public static class Input
         var index = 0;
         while (index < utf8.Length)
         {
-            var character = StringUtf8.ReadCodePoint(utf8[index..], out var consumed);
+            var character = Utf8.ReadCodePoint(utf8[index..], out var consumed);
             index += consumed;
             if (IsTypedCharacter(character))
             {

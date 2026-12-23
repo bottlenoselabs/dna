@@ -106,7 +106,7 @@ public readonly struct StringDynamic : IEquatable<StringDynamic>
     {
         var original = State.Data;
         _ = Reserve(utf8.Length, original);
-        var length = StringUtf8.Write(utf8, GetFree(), out var isWhole);
+        var length = Utf8.Write(utf8, GetFree(), out var isWhole);
         FreeIfReplaced(original);
         return Advance(length, isWhole);
     }
@@ -217,10 +217,10 @@ public readonly struct StringDynamic : IEquatable<StringDynamic>
     {
         var original = State.Data;
         _ = Reserve(template.Length, original);
-        var length = StringUtf8.Format(GetFree(), template, valueCount, value0, value1, value2, value3, out var isWhole);
+        var length = Strings.Format(GetFree(), template, valueCount, value0, value1, value2, value3, out var isWhole);
         while (!isWhole && Reserve(Math.Max(Capacity - Length + 1, DefaultCapacity), original))
         {
-            length = StringUtf8.Format(GetFree(), template, valueCount, value0, value1, value2, value3, out isWhole);
+            length = Strings.Format(GetFree(), template, valueCount, value0, value1, value2, value3, out isWhole);
         }
 
         FreeIfReplaced(original);

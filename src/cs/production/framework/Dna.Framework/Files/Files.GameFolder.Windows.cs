@@ -27,7 +27,7 @@ public static partial class Files
             return -1;
         }
 
-        var written = StringUtf8.Write(path[..(int)length], destination, out var isWhole);
+        var written = Utf8.Write(path[..(int)length], destination, out var isWhole);
         return isWhole ? written : -1;
     }
 

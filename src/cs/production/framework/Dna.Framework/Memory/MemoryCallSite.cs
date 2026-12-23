@@ -64,9 +64,9 @@ public readonly struct MemoryCallSite : IStringFormattable
     {
         if (!MemoryRegistryFunctions.TryFindCallSite(Id, out var file, out var line))
         {
-            return StringUtf8.Write("an unknown place"u8, destination, out isWhole);
+            return Utf8.Write("an unknown place"u8, destination, out isWhole);
         }
 
-        return StringUtf8.Format(destination, "{0}:{1}"u8, 2, file, line, default, default, out isWhole);
+        return Strings.Format(destination, "{0}:{1}"u8, 2, file, line, default, default, out isWhole);
     }
 }

@@ -5,13 +5,11 @@ using System.Runtime.Versioning;
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static partial class Terminal
+internal static partial class App
 {
-    private const int StandardError = 2;
-
     [SupportedOSPlatform("linux")]
     [SupportedOSPlatform("macos")]
-    private static void WriteOnUnix(ReadOnlySpan<byte> utf8)
+    private static void WriteStandardErrorOnUnix(ReadOnlySpan<byte> utf8)
     {
         fixed (byte* start = utf8)
         {
@@ -20,7 +18,7 @@ internal static partial class Terminal
             {
                 unsafe
                 {
-                    var count = Unix.Write(StandardError, start + written, utf8.Length - written);
+                    var count = Unix.Write(StandardErrorDescriptor, start + written, utf8.Length - written);
                     if (count <= 0)
                     {
                         return;

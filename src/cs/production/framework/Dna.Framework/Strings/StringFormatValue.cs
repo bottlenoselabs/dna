@@ -206,7 +206,7 @@ public readonly ref struct StringFormatValue
         switch (_kind)
         {
             case StringFormatKind.Text:
-                return StringUtf8.Write(_bytes, destination, out isWhole);
+                return Utf8.Write(_bytes, destination, out isWhole);
             case StringFormatKind.Signed:
                 return StringFormatNumbers.WriteSigned((long)_bits, _size, format, destination, out isWhole);
             case StringFormatKind.Unsigned:
@@ -216,9 +216,9 @@ public readonly ref struct StringFormatValue
                 var precision = _kind == StringFormatKind.Single ? StringFormatNumbers.SinglePrecision : StringFormatNumbers.DoublePrecision;
                 return StringFormatNumbers.WriteFloat(BitConverter.UInt64BitsToDouble(_bits), precision, format, destination, out isWhole);
             case StringFormatKind.Bool:
-                return StringUtf8.Write(_bits != 0 ? "True"u8 : "False"u8, destination, out isWhole);
+                return Utf8.Write(_bits != 0 ? "True"u8 : "False"u8, destination, out isWhole);
             case StringFormatKind.Char:
-                return StringUtf8.Write((char)_bits, destination, out isWhole);
+                return Utf8.Write((char)_bits, destination, out isWhole);
             case StringFormatKind.Time:
                 return StringFormatTimes.WriteTime(new DateTime((long)_bits), format, destination, out isWhole);
             case StringFormatKind.Duration:

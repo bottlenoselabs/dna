@@ -29,6 +29,40 @@ public sealed class ModulesTests : IDisposable
     }
 
     [Fact]
+    public void AMemoryThatIsTooSmallIsWrittenAtTheStart()
+    {
+        Memory.Shutdown();
+        LogMessages.Capture();
+        var options = new ModulesOptions
+        {
+            Memory = new MemoryOptions { Size = 1 }
+        };
+
+        var initialized = Modules.Initialize(options);
+
+        var messages = LogMessages.Messages.ToArray();
+        LogMessages.Release();
+        Assert.False(initialized.IsError);
+        _ = Assert.Single(messages, static message => message.Contains("is less than the game needs", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AMemoryBudgetThatGoesOverAtTheEndIsWritten()
+    {
+        Memory.Shutdown();
+        LogMessages.Capture();
+        var initialized = Modules.Initialize(new ModulesOptions());
+        Memory.GpuBudget.SetMeasured(Memory.GpuBudget.Limit + 1);
+
+        Modules.Shutdown();
+
+        var messages = LogMessages.Messages.ToArray();
+        LogMessages.Release();
+        Assert.False(initialized.IsError);
+        _ = Assert.Single(messages, static message => message.Contains("'GPU' went over its", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void TheModulesDontTakeOverOneThatIsInitialized()
     {
         var initialized = Modules.Initialize(new ModulesOptions());

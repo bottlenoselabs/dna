@@ -6,14 +6,14 @@ using System.Text;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-public sealed class CommandLineTests
+public sealed class AppTests
 {
     [Fact]
     public void TheCommandLineIsReadAsArgumentsThatEachEndWithAZero()
     {
-        var arguments = new byte[CommandLine.MaximumLength];
+        var arguments = new byte[App.MaximumArgumentsLength];
 
-        var length = CommandLine.Read(arguments);
+        var length = App.ReadArguments(arguments);
 
         Assert.InRange(length, 0, arguments.Length);
         Assert.True(length == 0 || arguments[length - 1] == 0);
@@ -22,9 +22,9 @@ public sealed class CommandLineTests
     [Fact]
     public void TheArgumentsAreThoseThatDotNetSees()
     {
-        var arguments = new byte[CommandLine.MaximumLength];
+        var arguments = new byte[App.MaximumArgumentsLength];
 
-        var length = CommandLine.Read(arguments);
+        var length = App.ReadArguments(arguments);
 
         Assert.Equal(Environment.GetCommandLineArgs()[1..], ToStrings(arguments.AsSpan(0, length)));
     }
@@ -44,9 +44,9 @@ public sealed class CommandLineTests
     [SupportedOSPlatform("windows")]
     public void AWindowsCommandLineIsSplitAsWindowsDoes(string commandLine, string[] expected)
     {
-        var arguments = new byte[CommandLine.MaximumLength];
+        var arguments = new byte[App.MaximumArgumentsLength];
 
-        var length = CommandLine.SplitOnWindows(commandLine, arguments);
+        var length = App.SplitArgumentsOnWindows(commandLine, arguments);
 
         Assert.Equal(expected, ToStrings(arguments.AsSpan(0, length)));
     }
@@ -57,9 +57,9 @@ public sealed class CommandLineTests
     {
         var arguments = new byte[8];
 
-        Assert.Equal(-1, CommandLine.SplitOnWindows("game.exe --frames 600", arguments));
-        Assert.Equal(-1, CommandLine.SplitOnWindows("game.exe \\\\\\\\\\\\\\\\\\\\", arguments));
-        Assert.Equal(9, CommandLine.SplitOnWindows("game.exe --frames", new byte[9]));
+        Assert.Equal(-1, App.SplitArgumentsOnWindows("game.exe --frames 600", arguments));
+        Assert.Equal(-1, App.SplitArgumentsOnWindows("game.exe \\\\\\\\\\\\\\\\\\\\", arguments));
+        Assert.Equal(9, App.SplitArgumentsOnWindows("game.exe --frames", new byte[9]));
     }
 
     private static string[] ToStrings(ReadOnlySpan<byte> arguments)

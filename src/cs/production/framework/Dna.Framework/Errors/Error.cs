@@ -16,7 +16,7 @@ public readonly struct Error : IStringFormattable
     {
         Code = code;
         _texts = ErrorTexts.BeginWrite(out _sequence, out var destination);
-        var length = StringUtf8.Write(message, destination, out _);
+        var length = Utf8.Write(message, destination, out _);
         ErrorTexts.EndWrite(_texts, _sequence, length);
     }
 
@@ -26,7 +26,7 @@ public readonly struct Error : IStringFormattable
     {
         Code = code;
         _texts = ErrorTexts.BeginWrite(out _sequence, out var destination);
-        var length = StringUtf8.Write(message, destination, out _);
+        var length = Utf8.Write(message, destination, out _);
         ErrorTexts.EndWrite(_texts, _sequence, length);
     }
 
@@ -102,7 +102,7 @@ public readonly struct Error : IStringFormattable
             return length;
         }
 
-        return StringUtf8.Write(ErrorTexts.GetName(Code), destination, out isWhole);
+        return Utf8.Write(ErrorTexts.GetName(Code), destination, out isWhole);
     }
 
     private static Error Create(
@@ -115,7 +115,7 @@ public readonly struct Error : IStringFormattable
         in StringFormatValue value3)
     {
         var texts = ErrorTexts.BeginWrite(out var sequence, out var destination);
-        var length = StringUtf8.Format(destination, template, valueCount, value0, value1, value2, value3, out _);
+        var length = Strings.Format(destination, template, valueCount, value0, value1, value2, value3, out _);
         ErrorTexts.EndWrite(texts, sequence, length);
         return new Error(code, texts, sequence);
     }

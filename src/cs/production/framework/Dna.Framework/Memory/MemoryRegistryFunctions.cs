@@ -11,11 +11,6 @@ internal static class MemoryRegistryFunctions
 
     private const nuint RecordAlignment = 64;
 
-    private const string NoMemoryForRecords = "DNA couldn't reserve memory for its memory module's own records.";
-    private const string NoMemoryForPluginRegistry = "DNA couldn't reserve memory for the plugin registry, where its modules share their state with plugins.";
-    private const string NoRoomForPluginState = "The states that DNA's modules share with plugins need more memory than the plugin registry has for them.";
-    private const string TooManyPluginStates = "DNA's modules share more states with plugins than the plugin registry can keep.";
-
     private static MemoryPluginRegistry* _pluginRegistry;
 
     public static int MemoryGeneration
@@ -67,7 +62,7 @@ internal static class MemoryRegistryFunctions
 
         if (_pluginRegistry == null)
         {
-            Environment.FailFast(NoMemoryForPluginRegistry);
+            App.Crash("DNA couldn't reserve memory for the plugin registry, where its modules share their state with plugins."u8);
         }
     }
 
@@ -126,7 +121,7 @@ internal static class MemoryRegistryFunctions
     {
         if (pluginRegistry.StateCount >= MemoryPluginStates.MaximumCount)
         {
-            Environment.FailFast(TooManyPluginStates);
+            App.Crash("DNA's modules share more states with plugins than the plugin registry can keep."u8);
         }
 
         nuint firstByte;
@@ -139,7 +134,7 @@ internal static class MemoryRegistryFunctions
         var end = address + (nuint)sizeBytes;
         if (end > firstByte + MemoryPluginStateBytes.SizeBytes)
         {
-            Environment.FailFast(NoRoomForPluginState);
+            App.Crash("The states that DNA's modules share with plugins need more memory than the plugin registry has for them."u8);
         }
 
         var index = pluginRegistry.StateCount;
@@ -400,7 +395,7 @@ internal static class MemoryRegistryFunctions
             var records = (byte*)NativeMemory.AllocZeroed(size);
             if (records == null)
             {
-                Environment.FailFast(NoMemoryForRecords);
+                App.Crash("DNA couldn't reserve memory for its memory module's own records."u8);
             }
 
             registry.State = (MemoryState*)records;

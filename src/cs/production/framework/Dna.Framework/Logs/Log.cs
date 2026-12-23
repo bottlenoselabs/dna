@@ -8,8 +8,6 @@ public static partial class Log
 {
     public const int MaximumMessageBytes = 4096;
 
-    private static ReadOnlySpan<byte> Ellipsis => "…"u8;
-
     private static StringFormatValue NoValue => default;
 
     public static LogLevel MinimumLevel { get; set; }
@@ -21,7 +19,7 @@ public static partial class Log
         ReadOnlySpan<byte> message,
         LogCallSite callSite = default)
     {
-        if (level < MinimumLevel && level != LogLevel.Critical)
+        if (level < MinimumLevel)
         {
             return;
         }
@@ -40,7 +38,7 @@ public static partial class Log
 
         Span<byte> line = stackalloc byte[LogLine.MaximumLength];
         var length = LogLine.Write(line, level, time, message);
-        Terminal.Write(line[..length]);
+        App.WriteStandardError(line[..length]);
     }
 
     internal static void Write(
@@ -124,20 +122,13 @@ public static partial class Log
         in StringFormatValue value5,
         LogCallSite callSite)
     {
-        if (level < MinimumLevel && level != LogLevel.Critical)
+        if (level < MinimumLevel)
         {
             return;
         }
 
         Span<byte> message = stackalloc byte[MaximumMessageBytes];
-        var length = StringUtf8.Format(message, template, valueCount, value0, value1, value2, value3, value4, value5, out var isWhole);
-        if (!isWhole)
-        {
-            length = StringUtf8.Write(message[..length], message[..(MaximumMessageBytes - Ellipsis.Length)], out _);
-            Ellipsis.CopyTo(message[length..]);
-            length += Ellipsis.Length;
-        }
-
+        var length = StringMessage.Format(message, template, valueCount, value0, value1, value2, value3, value4, value5);
         Write(level, message[..length], callSite);
     }
 }

@@ -82,7 +82,7 @@ public static partial class Ui
 
         var text = GetLabel(label);
         var typed = state.AutocompleteText.AsUtf8();
-        var isMatch = StringUtf8.ContainsIgnoringCase(text, typed) || StringUtf8.ContainsIgnoringCase(detail, typed);
+        var isMatch = Utf8.ContainsIgnoringCase(text, typed) || Utf8.ContainsIgnoringCase(detail, typed);
         if (!isMatch || state.SuggestionCount == MostSuggestions)
         {
             return false;

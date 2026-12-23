@@ -92,13 +92,27 @@ public sealed class LogTests : IDisposable
     }
 
     [Fact]
-    public void ALineHasTheTimeAndTheLevel()
+    public void AFailedCheckThatIsTooLongEndsWithAnEllipsis()
+    {
+        Checks.Fail(Encoding.UTF8.GetBytes("{0} " + new string('é', App.MaximumCrashMessageBytes)), 1);
+
+        var message = Assert.Single(LogMessages.Messages);
+        Assert.EndsWith("é…", message, StringComparison.Ordinal);
+        Assert.InRange(Encoding.UTF8.GetByteCount(message), App.MaximumCrashMessageBytes - 4, App.MaximumCrashMessageBytes);
+    }
+
+    [Theory]
+    [InlineData(LogLevel.Debug, "dbug")]
+    [InlineData(LogLevel.Info, "info")]
+    [InlineData(LogLevel.Warning, "warn")]
+    [InlineData(LogLevel.Error, "fail")]
+    public void ALineHasTheTimeAndTheLevel(LogLevel level, string name)
     {
         Span<byte> line = stackalloc byte[LogLine.MaximumLength];
 
-        var length = LogLine.Write(line, LogLevel.Warning, new DateTime(2026, 12, 13, 9, 5, 7, 42), "Low memory"u8);
+        var length = LogLine.Write(line, level, new DateTime(2026, 12, 13, 9, 5, 7, 42), "Low memory"u8);
 
-        Assert.Equal("09:05:07.042 warning: Low memory\n", Encoding.UTF8.GetString(line[..length]));
+        Assert.Equal($"09:05:07.042 {name}: Low memory\n", Encoding.UTF8.GetString(line[..length]));
     }
 
     [Fact]

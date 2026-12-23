@@ -80,7 +80,7 @@ public static partial class Ui
             return true;
         }
 
-        var isRead = StringUtf8.ReadInteger(name, out int number) == length;
+        var isRead = Utf8.ReadInteger(name, out int number) == length;
         id = HashNumber(id, number);
         return isRead;
     }

@@ -13,7 +13,7 @@ internal static class LogLine
         DateTime time,
         ReadOnlySpan<byte> message)
     {
-        return StringUtf8.Format(
+        return Strings.Format(
             destination,
             "{0:HH:mm:ss.fff} {1}: {2}\n"u8,
             3,
@@ -28,11 +28,10 @@ internal static class LogLine
     {
         return level switch
         {
-            LogLevel.Debug => "debug"u8,
+            LogLevel.Debug => "dbug"u8,
             LogLevel.Info => "info"u8,
-            LogLevel.Warning => "warning"u8,
-            LogLevel.Error => "error"u8,
-            LogLevel.Critical => "critical"u8,
+            LogLevel.Warning => "warn"u8,
+            LogLevel.Error => "fail"u8,
             LogLevel.None => default,
             _ => default
         };

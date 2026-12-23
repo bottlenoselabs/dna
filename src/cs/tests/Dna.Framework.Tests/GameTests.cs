@@ -117,6 +117,34 @@ public sealed class GameTests : IDisposable
     }
 
     [Fact]
+    public void AGameWritesWhatIsWrongWithItsMemory()
+    {
+        Memory.Shutdown();
+        var gpu = InitializeGpuAlone();
+        Assert.SkipWhen(gpu == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        var gameOptions = new GameOptions
+        {
+            HasWindow = false,
+            Width = 16,
+            Height = 16,
+            Memory = new MemoryOptions
+            {
+                Size = 1
+            },
+            Automation = new GameAutomationOptions
+            {
+                FrameCount = 2
+            }
+        };
+
+        Assert.Equal(0, Game.Run<MemoryWarningGame>(gameOptions));
+
+        Assert.Equal(1, MemoryWarningGame.WarningCountWhileRunning);
+        _ = Assert.Single(LogMessages.Messages, static message => message.Contains("is less than the game needs", StringComparison.Ordinal));
+        _ = Assert.Single(LogMessages.Messages, static message => message.Contains("'GPU' went over its", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void AGameWithoutAWindowGetsPushedInput()
     {
         Memory.Shutdown();

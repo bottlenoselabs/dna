@@ -65,6 +65,8 @@ public sealed class MemoryBudgetsTests : IDisposable
         Assert.Equal(8 * Megabyte, Memory.EntitiesBudget.Limit);
         Assert.Equal(32 * Megabyte, Memory.FindBudget("Level"u8).Limit);
         Assert.False(Memory.IsStruggling);
+        Assert.Empty(LogMessages.Messages);
+        MemoryWarnings.LogSizeProblems();
         var expected = $"add up to {StatedBytes / Megabyte} MB, more than the game's {StatedBytes / 2 / Megabyte} MB";
         Assert.Contains(expected, Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
     }
@@ -82,6 +84,8 @@ public sealed class MemoryBudgetsTests : IDisposable
         Assert.Equal(StatedBytes / 2, Memory.GivenBudgetBytes);
         Assert.Equal(4 * Megabyte, Memory.EntitiesBudget.Limit);
         Assert.Equal(16 * Megabyte, Memory.FindBudget("Level"u8).Limit);
+        Assert.Empty(LogMessages.Messages);
+        MemoryWarnings.LogSizeProblems();
         Assert.Contains("is more than this computer's", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
     }
 
@@ -97,7 +101,43 @@ public sealed class MemoryBudgetsTests : IDisposable
         Assert.Equal(StatedBytes + (32 * Megabyte), Memory.Size);
         Assert.Equal(StatedBytes, Memory.GivenBudgetBytes);
         Assert.Equal(8 * Megabyte, Memory.EntitiesBudget.Limit);
+        Assert.Empty(LogMessages.Messages);
+        MemoryWarnings.LogSizeProblems();
         Assert.Contains("is less than the game needs", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AMeasuredBudgetThatGoesOverIsWrittenOnceEachTime()
+    {
+        using var memory = TestMemory.Use(CreateOptions());
+        MemoryWarnings.LogNewlyOverBudget();
+        Assert.Empty(LogMessages.Messages);
+
+        Memory.GpuBudget.SetMeasured(40 * Megabyte);
+        MemoryWarnings.LogNewlyOverBudget();
+        Memory.GpuBudget.SetMeasured(48 * Megabyte);
+        MemoryWarnings.LogNewlyOverBudget();
+
+        Assert.Equal("The memory budget 'GPU' went over its 32 MB: 40 MB are in use", Assert.Single(LogMessages.Messages));
+
+        Memory.GpuBudget.SetMeasured(0);
+        MemoryWarnings.LogNewlyOverBudget();
+        Memory.GpuBudget.SetMeasured(36 * Megabyte);
+        MemoryWarnings.LogNewlyOverBudget();
+
+        Assert.Equal(2, LogMessages.Messages.Count);
+        Memory.GpuBudget.SetMeasured(0);
+    }
+
+    [Fact]
+    public void AMemoryThatFitsWritesNothing()
+    {
+        using var memory = TestMemory.Use(CreateOptions());
+
+        MemoryWarnings.LogSizeProblems();
+        MemoryWarnings.LogNewlyOverBudget();
+
+        Assert.Empty(LogMessages.Messages);
     }
 
     private static MemoryOptions CreateOptions()

@@ -5,13 +5,11 @@ using System.Runtime.Versioning;
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static partial class Terminal
+internal static partial class App
 {
-    private const int StandardErrorInBrowser = 2;
-
     [SupportedOSPlatform("browser")]
-    private static void WriteInBrowser(ReadOnlySpan<byte> utf8)
+    private static void WriteStandardErrorInBrowser(ReadOnlySpan<byte> utf8)
     {
-        _ = Browser.Write(StandardErrorInBrowser, utf8);
+        _ = Browser.Write(StandardErrorDescriptor, utf8);
     }
 }

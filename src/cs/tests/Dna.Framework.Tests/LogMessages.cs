@@ -14,14 +14,19 @@ internal static unsafe class LogMessages
     {
         Messages.Clear();
         Log.Writer = &Write;
-        Checks.IsEndingTheGame = false;
+        App.CrashWriter = &WriteCrash;
     }
 
     public static void Release()
     {
         Log.Writer = null;
-        Checks.IsEndingTheGame = true;
+        App.CrashWriter = null;
         Messages.Clear();
+    }
+
+    private static void WriteCrash(ReadOnlySpan<byte> message)
+    {
+        Messages.Enqueue(Encoding.UTF8.GetString(message));
     }
 
     private static void Write(

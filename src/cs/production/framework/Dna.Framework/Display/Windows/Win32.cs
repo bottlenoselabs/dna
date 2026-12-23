@@ -262,7 +262,7 @@ internal static partial class Win32
 
     private static void WriteText(ReadOnlySpan<byte> utf8, Span<char> destination)
     {
-        var length = StringUtf8.Write(utf8, destination[..^1], out _);
+        var length = Utf16.Write(utf8, destination[..^1], out _);
         destination[length] = '\0';
     }
 

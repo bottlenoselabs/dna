@@ -68,20 +68,20 @@ internal partial struct CpuInfo : IStringFormattable
         out bool isWhole)
     {
         var name = _nameLength > 0 ? Name : "a CPU"u8;
-        var length = StringUtf8.Format(destination, "{0} ({1}), with {2} cores"u8, 3, name, GetArchitectureName(), CoreCount, default, out isWhole);
+        var length = Strings.Format(destination, "{0} ({1}), with {2} cores"u8, 3, name, GetArchitectureName(), CoreCount, default, out isWhole);
         if (isWhole && PerformanceCoreCount > 0)
         {
-            length += StringUtf8.Format(destination[length..], ": {0} for performance and {1} for efficiency"u8, 2, PerformanceCoreCount, CoreCount - PerformanceCoreCount, default, default, out isWhole);
+            length += Strings.Format(destination[length..], ": {0} for performance and {1} for efficiency"u8, 2, PerformanceCoreCount, CoreCount - PerformanceCoreCount, default, default, out isWhole);
         }
 
         if (isWhole)
         {
-            length += StringUtf8.Format(destination[length..], ", and {0} logical processors"u8, 1, LogicalProcessorCount, default, default, default, out isWhole);
+            length += Strings.Format(destination[length..], ", and {0} logical processors"u8, 1, LogicalProcessorCount, default, default, default, out isWhole);
         }
 
         if (isWhole && CacheLineSize > 0)
         {
-            length += StringUtf8.Format(destination[length..], "; cache lines of {0} bytes"u8, 1, CacheLineSize, default, default, default, out isWhole);
+            length += Strings.Format(destination[length..], "; cache lines of {0} bytes"u8, 1, CacheLineSize, default, default, default, out isWhole);
         }
 
         if (isWhole && (L1DataCacheSize > 0 || L2CacheSize > 0))
@@ -90,7 +90,7 @@ internal partial struct CpuInfo : IStringFormattable
                 ? "; {3} caches: {0} KB of L1 data and {1} KB of L2, and {2} KB of L3"u8
                 : "; {3} caches: {0} KB of L1 data and {1} KB of L2"u8;
             var core = PerformanceCoreCount > 0 ? "a performance core's"u8 : "a core's"u8;
-            length += StringUtf8.Format(destination[length..], template, 4, ToKilobytes(L1DataCacheSize), ToKilobytes(L2CacheSize), ToKilobytes(L3CacheSize), core, out isWhole);
+            length += Strings.Format(destination[length..], template, 4, ToKilobytes(L1DataCacheSize), ToKilobytes(L2CacheSize), ToKilobytes(L3CacheSize), core, out isWhole);
         }
 
         return length;
@@ -115,6 +115,6 @@ internal partial struct CpuInfo : IStringFormattable
 
     private void SetName(ReadOnlySpan<byte> name)
     {
-        _nameLength = StringUtf8.Write(name.Trim(" \t\r\n\0"u8), _name, out _);
+        _nameLength = Utf8.Write(name.Trim(" \t\r\n\0"u8), _name, out _);
     }
 }

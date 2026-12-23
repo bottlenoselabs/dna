@@ -50,6 +50,6 @@ public readonly struct Result : IStringFormattable
     {
         return IsError
             ? _error.Write(destination, format, out isWhole)
-            : StringUtf8.Write("Success"u8, destination, out isWhole);
+            : Utf8.Write("Success"u8, destination, out isWhole);
     }
 }

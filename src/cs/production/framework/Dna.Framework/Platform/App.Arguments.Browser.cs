@@ -5,12 +5,12 @@ using System.Runtime.Versioning;
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static partial class CommandLine
+internal static partial class App
 {
     private const int MaximumArgumentCountInBrowser = 1024;
 
     [SupportedOSPlatform("browser")]
-    private static int ReadInBrowser(Span<byte> destination)
+    private static int ReadArgumentsInBrowser(Span<byte> destination)
     {
         nuint count;
         nuint length;

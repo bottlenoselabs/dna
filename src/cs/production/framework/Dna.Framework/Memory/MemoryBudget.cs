@@ -31,6 +31,8 @@ public readonly struct MemoryBudget : IStringFormattable
 
     public bool IsMeasured => IsAlive && State.IsMeasured != 0;
 
+    internal long OverBytes => IsAlive ? Volatile.Read(ref State.OverBytes) : 0;
+
     internal Id<MemoryBudgetState> Id => _id;
 
     private ref MemoryBudgetState State => ref MemoryRegistryFunctions.GetBudget(_id);
@@ -47,7 +49,7 @@ public readonly struct MemoryBudget : IStringFormattable
         out bool isWhole)
     {
         var name = Name;
-        return StringUtf8.Write(name.AsUtf8(), destination, out isWhole);
+        return Utf8.Write(name.AsUtf8(), destination, out isWhole);
     }
 
     public static implicit operator StringFormatValue(in MemoryBudget value)
@@ -78,6 +80,20 @@ public readonly struct MemoryBudget : IStringFormattable
         MemoryRegistryFunctions.RemoveBudget(_id);
     }
 
+    internal bool TakeNewlyOver()
+    {
+        if (!IsAlive)
+        {
+            return false;
+        }
+
+        ref var state = ref State;
+        var count = Volatile.Read(ref state.OverCount);
+        var isNew = count != state.LoggedOverCount;
+        state.LoggedOverCount = count;
+        return isNew;
+    }
+
     internal void SetMeasured(long allocated)
     {
         Add(allocated - Volatile.Read(ref State.Allocated));
@@ -102,11 +118,12 @@ public readonly struct MemoryBudget : IStringFormattable
         var limit = Volatile.Read(ref state.Limit);
         if (allocated > limit && Interlocked.CompareExchange(ref state.IsOver, 1, 0) == 0)
         {
+            Volatile.Write(ref state.OverBytes, allocated);
             _ = Interlocked.Increment(ref state.OverCount);
             _ = Interlocked.Increment(ref MemoryRegistryFunctions.GetState().OverBudgetCount);
             if (Memory.IsInitialized)
             {
-                Memory.OnOverBudget(this, allocated);
+                Memory.CheckOverBudget(this, allocated);
             }
         }
         else if (allocated <= limit && Interlocked.CompareExchange(ref state.IsOver, 0, 1) == 1)

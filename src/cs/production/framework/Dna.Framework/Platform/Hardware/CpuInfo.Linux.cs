@@ -141,7 +141,7 @@ internal partial struct CpuInfo
         int index,
         Span<byte> destination)
     {
-        var length = StringUtf8.Format(path, template, 2, cpu, index, default, default, out var isWhole);
+        var length = Strings.Format(path, template, 2, cpu, index, default, default, out var isWhole);
         return isWhole ? ReadLinuxText(path[..length], destination) : default;
     }
 
@@ -157,14 +157,14 @@ internal partial struct CpuInfo
     [SupportedOSPlatform("linux")]
     private static int GetFirstInLinuxList(ReadOnlySpan<byte> list)
     {
-        return StringUtf8.ReadInteger(list, out int first) > 0 ? first : -1;
+        return Utf8.ReadInteger(list, out int first) > 0 ? first : -1;
     }
 
     [SupportedOSPlatform("linux")]
     private static int GetLastInLinuxList(ReadOnlySpan<byte> list)
     {
         var start = list.LastIndexOfAny((byte)',', (byte)'-') + 1;
-        return StringUtf8.ReadInteger(list[start..], out int last) > 0 ? last : Environment.ProcessorCount - 1;
+        return Utf8.ReadInteger(list[start..], out int last) > 0 ? last : Environment.ProcessorCount - 1;
     }
 
     [SupportedOSPlatform("linux")]
@@ -180,8 +180,8 @@ internal partial struct CpuInfo
             var dash = range.IndexOf((byte)'-');
             var first = dash < 0 ? range : range[..dash];
             var last = dash < 0 ? range : range[(dash + 1)..];
-            if (StringUtf8.ReadInteger(first, out int start) > 0 &&
-                StringUtf8.ReadInteger(last, out int end) > 0 &&
+            if (Utf8.ReadInteger(first, out int start) > 0 &&
+                Utf8.ReadInteger(last, out int end) > 0 &&
                 cpu >= start &&
                 cpu <= end)
             {
@@ -195,7 +195,7 @@ internal partial struct CpuInfo
     [SupportedOSPlatform("linux")]
     private static int ParseLinuxNumber(ReadOnlySpan<byte> text)
     {
-        return !text.IsEmpty && StringUtf8.ReadInteger(text, out int number) == text.Length ? number : 0;
+        return !text.IsEmpty && Utf8.ReadInteger(text, out int number) == text.Length ? number : 0;
     }
 
     [SupportedOSPlatform("linux")]
@@ -215,6 +215,6 @@ internal partial struct CpuInfo
         };
 
         var number = multiplier == 1 ? text : text[..^1];
-        return !number.IsEmpty && StringUtf8.ReadInteger(number, out long size) == number.Length ? size * multiplier : 0;
+        return !number.IsEmpty && Utf8.ReadInteger(number, out long size) == number.Length ? size * multiplier : 0;
     }
 }

@@ -96,7 +96,7 @@ public readonly struct StringFixed : IEquatable<StringFixed>
 
     public bool Append(ReadOnlySpan<byte> utf8)
     {
-        var length = StringUtf8.Write(utf8, GetFree(), out var isWhole);
+        var length = Utf8.Write(utf8, GetFree(), out var isWhole);
         return Advance(length, isWhole);
     }
 
@@ -198,7 +198,7 @@ public readonly struct StringFixed : IEquatable<StringFixed>
         in StringFormatValue value2,
         in StringFormatValue value3)
     {
-        var length = StringUtf8.Format(GetFree(), template, valueCount, value0, value1, value2, value3, out var isWhole);
+        var length = Strings.Format(GetFree(), template, valueCount, value0, value1, value2, value3, out var isWhole);
         return Advance(length, isWhole);
     }
 

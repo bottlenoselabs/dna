@@ -103,7 +103,7 @@ public static partial class Log
             Level = kept.Level,
             Count = kept.Count,
             CallSite = Memory.FindCallSite(kept.CallSite),
-            MessageBytes = StringUtf8.Write(GetText(ref state, kept), message, out _)
+            MessageBytes = Utf8.Write(GetText(ref state, kept), message, out _)
         };
     }
 

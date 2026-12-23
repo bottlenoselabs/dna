@@ -43,9 +43,33 @@ public sealed class StringFormatCheckTests : IDisposable
     {
         Span<byte> text = stackalloc byte[64];
 
-        var length = StringUtf8.Format(text, "{0} and {1}"u8, 1, 7, default, default, default, out _);
+        var length = Strings.Format(text, "{0} and {1}"u8, 1, 7, default, default, default, out _);
 
         Assert.Equal("7 and ", System.Text.Encoding.UTF8.GetString(text[..length]));
         Assert.Contains("'{1}', but it was given 1 values", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ANameThatIsTooLongIsAProblemAndSaysWhich()
+    {
+        var name = default(StringName);
+
+        _ = name.Append(System.Text.Encoding.ASCII.GetBytes(new string('n', 1000)));
+
+        Assert.Matches("at most [0-9]+ bytes .* after 'n+', is left out", Assert.Single(LogMessages.Messages));
+    }
+
+    [Fact]
+    public void AFailedCheckHasEachOfItsValues()
+    {
+        Checks.Fail("none"u8);
+        Checks.Fail("{0}"u8, 1);
+        Checks.Fail("{0} {1}"u8, 1, 2);
+        Checks.Fail("{0} {1} {2}"u8, 1, 2, 3);
+        Checks.Fail("{0} {1} {2} {3}"u8, 1, 2, 3, 4);
+        Checks.Fail("{0} {1} {2} {3} {4}"u8, 1, 2, 3, 4, 5);
+        Checks.Fail("{0} {1} {2} {3} {4} {5}"u8, 1, 2, 3, 4, 5, 6);
+
+        Assert.Equal(["none", "1", "1 2", "1 2 3", "1 2 3 4", "1 2 3 4 5", "1 2 3 4 5 6"], LogMessages.Messages);
     }
 }
