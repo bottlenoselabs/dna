@@ -5,12 +5,12 @@ using System.Text;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-public sealed class AppleErrorsTests
+public sealed class AppleErrorTests
 {
     [Fact]
     public void AnErrorHasWhatWasTriedAndWhyItFailed()
     {
-        var error = AppleErrors.Create(ErrorCode.NotParsed, "The shader didn't compile"u8, "line 3 is wrong"u8);
+        var error = AppleError.Create(ErrorCode.NotParsed, "The shader didn't compile"u8, "line 3 is wrong"u8);
 
         Assert.Equal(ErrorCode.NotParsed, error.Code);
         Assert.EndsWith("The shader didn't compile: line 3 is wrong", Utf8Strings.ToString(error), StringComparison.Ordinal);
@@ -21,7 +21,7 @@ public sealed class AppleErrorsTests
     {
         var description = Encoding.UTF8.GetBytes(new string('a', 2000));
 
-        var error = AppleErrors.Create(ErrorCode.NotParsed, "Failed"u8, description);
+        var error = AppleError.Create(ErrorCode.NotParsed, "Failed"u8, description);
 
         var text = Utf8Strings.ToString(error);
         Assert.Contains("Failed: aaa", text, StringComparison.Ordinal);

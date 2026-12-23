@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static class AppleErrors
+internal static class AppleError
 {
     private const int MaximumMessageLength = 512;
 
