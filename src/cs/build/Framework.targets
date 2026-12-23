@@ -5,7 +5,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Using Include="bottlenoselabs.Dna.Framework" />
+    <Using Include="bottlenoselabs.Dna.Framework" Condition=" !$(MSBuildProjectName.StartsWith('Dna.Runtime.')) " />
+    <Using Include="bottlenoselabs.Dna.Runtime" />
   </ItemGroup>
 
   <PropertyGroup Condition=" '$(IsEnabledChecks)' == '' ">
@@ -71,7 +72,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <RuntimeHostConfigurationOption Include="bottlenoselabs.Dna.Framework.IsEnabledChecks" Value="$(IsEnabledChecks)" Trim="true" />
+    <RuntimeHostConfigurationOption Include="bottlenoselabs.Dna.Runtime.IsEnabledChecks" Value="$(IsEnabledChecks)" Trim="true" />
     <RuntimeHostConfigurationOption Include="bottlenoselabs.Dna.Framework.IsEnabledProfiler" Value="$(IsEnabledProfiler)" Trim="true" />
   </ItemGroup>
 

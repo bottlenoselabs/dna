@@ -21,7 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="../../../build/CodeAnalysis/PublicAPIAttribute.cs" Link="PublicAPIAttribute.cs" />
+    <ProjectReference Include="../../runtime/Dna.Runtime.Bedrock/Dna.Runtime.Bedrock.csproj" />
   </ItemGroup>
 
   <ItemGroup>

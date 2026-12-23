@@ -9,7 +9,7 @@ public sealed class LargeCopyAnalyzerTests
 {
     private const string Types = """
         using System.Runtime.InteropServices;
-        using bottlenoselabs.Dna.Framework;
+        using bottlenoselabs.Dna.Runtime;
 
         struct Big { public long A, B, C; }
         struct Small { public long A; }
@@ -80,7 +80,7 @@ public sealed class LargeCopyAnalyzerTests
     public async Task TheAssemblyCanAllowCopiesOfATypeItDoesNotOwn()
     {
         const string code = """
-            using bottlenoselabs.Dna.Framework;
+            using bottlenoselabs.Dna.Runtime;
 
             [assembly: AllowCopy(typeof(System.Numerics.Matrix4x4))]
 

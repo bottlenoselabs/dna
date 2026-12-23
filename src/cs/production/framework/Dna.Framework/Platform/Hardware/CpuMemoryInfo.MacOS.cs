@@ -16,7 +16,7 @@ public partial struct CpuMemoryInfo
         var count = (uint)(sizeof(VmStatistics64) / sizeof(uint));
         unsafe
         {
-            if (HostStatistics64(MachHostSelf(), HostVmInfo64, &statistics, &count) != 0)
+            if (MacOS.HostStatistics64(MacOS.MachHostSelf(), HostVmInfo64, &statistics, &count) != 0)
             {
                 return 0;
             }
@@ -25,16 +25,4 @@ public partial struct CpuMemoryInfo
         var pageCount = (long)statistics.FreeCount + statistics.InactiveCount + statistics.PurgeableCount + statistics.SpeculativeCount;
         return pageCount * PageSize;
     }
-
-    [SupportedOSPlatform("macos")]
-    [LibraryImport(NativeLibraries.System, EntryPoint = "mach_host_self")]
-    private static safe partial uint MachHostSelf();
-
-    [SupportedOSPlatform("macos")]
-    [LibraryImport(NativeLibraries.System, EntryPoint = "host_statistics64")]
-    private static unsafe partial int HostStatistics64(
-        uint host,
-        int flavor,
-        VmStatistics64* statistics,
-        uint* count);
 }

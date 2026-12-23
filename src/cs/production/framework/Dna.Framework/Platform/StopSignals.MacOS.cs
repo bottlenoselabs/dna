@@ -109,7 +109,7 @@ internal static partial class StopSignals
         SignalAction previous;
         unsafe
         {
-            _ = ChangeAction(signal, &action, &previous);
+            _ = MacOS.ChangeSignalAction(signal, &action, &previous);
         }
 
         return previous;
@@ -120,14 +120,7 @@ internal static partial class StopSignals
     {
         unsafe
         {
-            _ = ChangeAction(signal, &action, null);
+            _ = MacOS.ChangeSignalAction(signal, &action, null);
         }
     }
-
-    [SupportedOSPlatform("macos")]
-    [LibraryImport(NativeLibraries.C, EntryPoint = "sigaction")]
-    private static unsafe partial int ChangeAction(
-        int signal,
-        SignalAction* action,
-        SignalAction* previous);
 }
