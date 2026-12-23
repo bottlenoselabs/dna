@@ -109,4 +109,16 @@ internal static partial class MacOS
     [SupportedOSPlatform("macos")]
     [LibraryImport(NativeLibraries.Carbon, EntryPoint = "KBGetLayoutType")]
     public static safe partial int GetKeyboardLayoutType(short keyboardType);
+
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.System, EntryPoint = "_NSGetEnviron")]
+    public static unsafe partial byte*** GetEnvironment();
+
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.System, EntryPoint = "posix_spawnattr_setflags")]
+    public static unsafe partial int SetProcessFlags(nint* attributes, short flags);
+
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.System, EntryPoint = "posix_spawnattr_setsigdefault")]
+    public static unsafe partial int SetProcessDefaultSignals(nint* attributes, uint* signals);
 }

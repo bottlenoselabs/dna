@@ -193,4 +193,45 @@ internal static partial class Kernel32
         int informationClass,
         void* information,
         uint size);
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "CreatePipe")]
+    public static unsafe partial int CreatePipe(
+        nint* toRead,
+        nint* toWrite,
+        nint attributes,
+        uint size);
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "SetHandleInformation")]
+    public static safe partial int SetHandleFlags(
+        nint handle,
+        uint mask,
+        uint flags);
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetStdHandle")]
+    public static safe partial nint GetStandardHandle(int number);
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetConsoleWindow")]
+    public static safe partial nint GetConsoleWindow();
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "CreateProcessW")]
+    public static unsafe partial int CreateProcess(
+        nint name,
+        char* commandLine,
+        nint processAttributes,
+        nint threadAttributes,
+        int isInheritingHandles,
+        uint flags,
+        nint environment,
+        nint directory,
+        StartupInformation* startup,
+        ProcessInformation* information);
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetExitCodeProcess")]
+    public static unsafe partial int GetProcessExitCode(nint process, uint* exitCode);
 }
