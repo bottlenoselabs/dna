@@ -3,7 +3,7 @@
 
 using System.ComponentModel;
 
-namespace bottlenoselabs.Dna.Framework;
+namespace bottlenoselabs.Dna.Runtime;
 
 [PublicAPI]
 public readonly struct LogCallSite

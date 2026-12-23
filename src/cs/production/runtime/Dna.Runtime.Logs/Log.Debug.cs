@@ -3,48 +3,48 @@
 
 using System.Diagnostics;
 
-namespace bottlenoselabs.Dna.Framework;
+namespace bottlenoselabs.Dna.Runtime;
 
 public static partial class Log
 {
-    [Conditional("DNA_LOG_ERROR")]
-    public static void Error(ReadOnlySpan<byte> message, LogCallSite callSite = default)
+    [Conditional("DNA_LOG_DEBUG")]
+    public static void Debug(ReadOnlySpan<byte> message, LogCallSite callSite = default)
     {
-        Write(LogLevel.Error, message, callSite);
+        Write(LogLevel.Debug, message, callSite);
     }
 
-    [Conditional("DNA_LOG_ERROR")]
-    public static void Error(
+    [Conditional("DNA_LOG_DEBUG")]
+    public static void Debug(
         ReadOnlySpan<byte> template,
         in StringFormatValue value0,
         LogCallSite callSite = default)
     {
-        Write(LogLevel.Error, template, value0, callSite);
+        Write(LogLevel.Debug, template, value0, callSite);
     }
 
-    [Conditional("DNA_LOG_ERROR")]
-    public static void Error(
+    [Conditional("DNA_LOG_DEBUG")]
+    public static void Debug(
         ReadOnlySpan<byte> template,
         in StringFormatValue value0,
         in StringFormatValue value1,
         LogCallSite callSite = default)
     {
-        Write(LogLevel.Error, template, value0, value1, callSite);
+        Write(LogLevel.Debug, template, value0, value1, callSite);
     }
 
-    [Conditional("DNA_LOG_ERROR")]
-    public static void Error(
+    [Conditional("DNA_LOG_DEBUG")]
+    public static void Debug(
         ReadOnlySpan<byte> template,
         in StringFormatValue value0,
         in StringFormatValue value1,
         in StringFormatValue value2,
         LogCallSite callSite = default)
     {
-        Write(LogLevel.Error, template, value0, value1, value2, callSite);
+        Write(LogLevel.Debug, template, value0, value1, value2, callSite);
     }
 
-    [Conditional("DNA_LOG_ERROR")]
-    public static void Error(
+    [Conditional("DNA_LOG_DEBUG")]
+    public static void Debug(
         ReadOnlySpan<byte> template,
         in StringFormatValue value0,
         in StringFormatValue value1,
@@ -52,11 +52,11 @@ public static partial class Log
         in StringFormatValue value3,
         LogCallSite callSite = default)
     {
-        Write(LogLevel.Error, template, value0, value1, value2, value3, callSite);
+        Write(LogLevel.Debug, template, value0, value1, value2, value3, callSite);
     }
 
-    [Conditional("DNA_LOG_ERROR")]
-    public static void Error(
+    [Conditional("DNA_LOG_DEBUG")]
+    public static void Debug(
         ReadOnlySpan<byte> template,
         in StringFormatValue value0,
         in StringFormatValue value1,
@@ -65,11 +65,11 @@ public static partial class Log
         in StringFormatValue value4,
         LogCallSite callSite = default)
     {
-        Write(LogLevel.Error, template, value0, value1, value2, value3, value4, callSite);
+        Write(LogLevel.Debug, template, value0, value1, value2, value3, value4, callSite);
     }
 
-    [Conditional("DNA_LOG_ERROR")]
-    public static void Error(
+    [Conditional("DNA_LOG_DEBUG")]
+    public static void Debug(
         ReadOnlySpan<byte> template,
         in StringFormatValue value0,
         in StringFormatValue value1,
@@ -79,6 +79,6 @@ public static partial class Log
         in StringFormatValue value5,
         LogCallSite callSite = default)
     {
-        Write(LogLevel.Error, template, value0, value1, value2, value3, value4, value5, callSite);
+        Write(LogLevel.Debug, template, value0, value1, value2, value3, value4, value5, callSite);
     }
 }

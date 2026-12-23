@@ -16,7 +16,7 @@ public sealed class CallSiteGenerator : IIncrementalGenerator
     public const string GeneratedNamespace = "bottlenoselabs.Dna.Generated";
 
     private const string MemoryCallSiteTypeName = "global::bottlenoselabs.Dna.Runtime.MemoryCallSite";
-    private const string LogCallSiteTypeName = "global::bottlenoselabs.Dna.Framework.LogCallSite";
+    private const string LogCallSiteTypeName = "global::bottlenoselabs.Dna.Runtime.LogCallSite";
     private const string IsEnabledProperty = "build_property.IsEnabledChecks";
     private const string ProjectDirectoryProperty = "build_property.ProjectDir";
 
