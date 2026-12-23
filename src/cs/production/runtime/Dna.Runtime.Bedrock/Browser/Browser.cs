@@ -74,4 +74,10 @@ internal static partial class Browser
         int descriptor,
         byte* buffer,
         nint count);
+
+    [SupportedOSPlatform("browser")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "nanosleep")]
+    public static unsafe partial int Sleep(
+        ThreadSleepTime* time,
+        ThreadSleepTime* remaining);
 }

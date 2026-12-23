@@ -23,6 +23,8 @@
   <ItemGroup>
     <ProjectReference Include="../../runtime/Dna.Runtime.Bedrock/Dna.Runtime.Bedrock.csproj" />
     <ProjectReference Include="../../runtime/Dna.Runtime.Errors/Dna.Runtime.Errors.csproj" />
+    <ProjectReference Include="../../runtime/Dna.Runtime.Platform.Hardware/Dna.Runtime.Platform.Hardware.csproj" />
+    <ProjectReference Include="../../runtime/Dna.Runtime.Platform.Threads/Dna.Runtime.Platform.Threads.csproj" />
     <ProjectReference Include="../../runtime/Dna.Runtime.Strings/Dna.Runtime.Strings.csproj" />
   </ItemGroup>
 

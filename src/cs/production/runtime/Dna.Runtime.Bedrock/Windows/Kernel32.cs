@@ -63,4 +63,40 @@ internal static partial class Kernel32
     public static unsafe partial int SetConsoleControlHandler(
         delegate* unmanaged<uint, int> handler,
         int isAdded);
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "CreateThread")]
+    public static unsafe partial nint CreateThread(
+        nint attributes,
+        nuint stackSize,
+        delegate* unmanaged<nint, uint> function,
+        nint argument,
+        uint flags,
+        uint* id);
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetCurrentThread")]
+    public static safe partial nint GetCurrentThread();
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "SetThreadInformation")]
+    public static unsafe partial int SetThreadInformation(
+        nint thread,
+        int informationClass,
+        void* information,
+        uint size);
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "WaitForSingleObject")]
+    public static safe partial uint WaitForSingleObject(
+        nint handle,
+        uint milliseconds);
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetLastError")]
+    public static safe partial int GetLastError();
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "Sleep")]
+    public static safe partial void Sleep(uint milliseconds);
 }

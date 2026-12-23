@@ -1,0 +1,43 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+using System.Runtime.Versioning;
+
+namespace bottlenoselabs.Dna.Runtime;
+
+internal static partial class ThreadSignal
+{
+    [SupportedOSPlatform("windows")]
+    private static void WaitOnWindows(
+        int* address,
+        int value)
+    {
+        unsafe
+        {
+            _ = Ntdll.WaitOnAddress(address, &value, sizeof(int), null);
+        }
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static void WakeOnWindows(
+        int* address,
+        int count)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            unsafe
+            {
+                Ntdll.WakeOneByAddress(address);
+            }
+        }
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static void WakeAllOnWindows(int* address)
+    {
+        unsafe
+        {
+            Ntdll.WakeAllByAddress(address);
+        }
+    }
+}

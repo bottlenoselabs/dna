@@ -3,5 +3,7 @@
 
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Errors")]
+[assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Platform.Hardware")]
+[assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Platform.Threads")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Strings")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Tools")]
