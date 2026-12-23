@@ -5,17 +5,27 @@
 using System.Diagnostics;
 
 const string BrowserOption = "--browser";
+const string SafariOption = "--safari";
+const string PublishedArenaOS = "artifacts/zero-cs/publish/Games.ArenaOS/release";
+const string PublishedTriangle = "artifacts/zero-cs/publish/Examples.Triangle/release";
 const string Assetyard = "src/cs/production/tools/Assetyard";
 const string BrowserPlay = "src/cs/production/tools/BrowserPlay/BrowserPlay.cs";
 const string Chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+const string Safari = "/usr/bin/safaridriver";
 const string Triangle = "src/cs/examples/Triangle";
 const string ArenaOS = "src/cs/games/ArenaOS";
 const string PlanetOS = "src/cs/games/PlanetOS";
 const int MostLinesOfAFailure = 40;
 
-if (args.Length > 1 || args.Except([BrowserOption]).Any())
+if (args.Length > 1 || args.Except([BrowserOption, SafariOption]).Any())
 {
-    Console.Error.WriteLine($"Usage: dotnet TestBeforePush.cs [{BrowserOption}]");
+    Console.Error.WriteLine($"Usage: dotnet TestBeforePush.cs [{BrowserOption} | {SafariOption}]");
+    return 1;
+}
+
+if (args.Contains(SafariOption) && Process.GetProcessesByName("Safari").Length != 0)
+{
+    Console.Error.WriteLine("Quit Safari first: it can only be tested when it isn't open.");
     return 1;
 }
 
@@ -27,9 +37,14 @@ var time = Stopwatch.StartNew();
 var logFolder = Directory.CreateTempSubdirectory("test-before-push-").FullName;
 string[] games = [Triangle, PlanetOS, ArenaOS];
 var isPassed = Build() && TestAndBuildGames() && Play("play") && Play("stop") && BuildForMetal();
-if (isPassed && args.Contains(BrowserOption))
+if (isPassed && args.Length != 0)
 {
     isPassed = PlayInBrowser();
+}
+
+if (isPassed && args.Contains(SafariOption))
+{
+    isPassed = PlayInSafari();
 }
 
 Console.WriteLine($"{(isPassed ? "Everything passed" : "FAILED")} in {(int)time.Elapsed.TotalSeconds}s. The logs are in {logFolder}.");
@@ -94,8 +109,6 @@ bool BuildForMetal()
 
 bool PlayInBrowser()
 {
-    const string PublishedArenaOS = "artifacts/zero-cs/publish/Games.ArenaOS/release";
-    const string PublishedTriangle = "artifacts/zero-cs/publish/Examples.Triangle/release";
     var isPublished = RunInOrder(
     [
         new Step("Publish Games.ArenaOS for a browser without a GPU", "dotnet", ["publish", ArenaOS, "-p:ZeroTarget=wasm", "-p:GpuApi=None"]),
@@ -108,6 +121,15 @@ bool PlayInBrowser()
     [
         new Step("play Games.ArenaOS in Chrome", "dotnet", [BrowserPlay, Chrome, PublishedArenaOS, Path.Combine(logFolder, "arenaos.png"), "--hold", "KeyD"]),
         new Step("play Examples.Triangle in Chrome", "dotnet", [BrowserPlay, Chrome, PublishedTriangle, Path.Combine(logFolder, "triangle.png")])
+    ]);
+}
+
+bool PlayInSafari()
+{
+    return RunInOrder(
+    [
+        new Step("play Games.ArenaOS in Safari", "dotnet", [BrowserPlay, Safari, PublishedArenaOS, Path.Combine(logFolder, "arenaos-safari.png"), "--hold", "KeyD"]),
+        new Step("play Examples.Triangle in Safari", "dotnet", [BrowserPlay, Safari, PublishedTriangle, Path.Combine(logFolder, "triangle-safari.png")])
     ]);
 }
 
