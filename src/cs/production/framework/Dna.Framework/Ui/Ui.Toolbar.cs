@@ -5,9 +5,9 @@ namespace bottlenoselabs.Dna.Framework;
 
 public static partial class Ui
 {
-    public const float ToolbarHeight = 32;
-
     private const int ToolbarIndex = 3;
+
+    public static float ToolbarHeight => Sizes.RowHeight + Math.Max(Sizes.Space1 * 2, Sizes.BorderWidth);
 
     private static float ToolbarItemTop => (ToolbarHeight - Sizes.BorderWidth - Sizes.RowHeight) / 2;
 

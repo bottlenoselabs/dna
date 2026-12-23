@@ -28,6 +28,7 @@ public sealed class UiToolbarTests : IDisposable
 
     public void Dispose()
     {
+        Ui.Settings = UiSettings.CreateDefault();
         Ui.Shutdown();
         GpuDevice.Shutdown();
         LogMessages.Release();
@@ -62,6 +63,32 @@ public sealed class UiToolbarTests : IDisposable
         Show();
 
         Assert.Equal(Vector2.Zero, Ui.State.Windows[ToolbarIndex].Position);
+    }
+
+    [Theory]
+    [InlineData(16, 4, 24)]
+    [InlineData(32, 4, 40)]
+    [InlineData(48, 4, 56)]
+    [InlineData(24, 0, 25)]
+    [InlineData(24, 8, 40)]
+    public void ItsAsTallAsItsButtonsNeed(
+        float rowHeight,
+        float space,
+        float height)
+    {
+        InitializeOrSkip();
+        Ui.Settings.RowHeight = rowHeight;
+        Ui.Settings.Space1 = space;
+        Show();
+        Show();
+
+        var top = Ui.MenuBarHeight;
+        var line = top + height - UiSizes.BorderWidth;
+        Assert.Equal(height, Ui.ToolbarHeight);
+        Assert.Equal(rowHeight, _first.Size.Y);
+        Assert.InRange(_first.Position.Y, top, line - rowHeight);
+        Assert.Equal(top + height, Ui.FreeArea.Position.Y);
+        Assert.Equal(top + height, Window.Position.Y);
     }
 
     [Theory]
