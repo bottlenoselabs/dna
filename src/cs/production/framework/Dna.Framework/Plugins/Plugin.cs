@@ -16,7 +16,7 @@ public struct Plugin
 
     private PluginState* _state;
 
-    private Plugin(PluginState* state)
+    internal Plugin(PluginState* state)
     {
         _state = state;
     }
@@ -40,7 +40,18 @@ public struct Plugin
         {
             unsafe
             {
-                return _state != null && _state->HasInput();
+                return IsRunning && _state->HasInput();
+            }
+        }
+    }
+
+    private readonly bool IsRunning
+    {
+        get
+        {
+            unsafe
+            {
+                return _state != null && _state->IsRunning;
             }
         }
     }
@@ -79,6 +90,7 @@ public struct Plugin
             return result.Error;
         }
 
+        state.IsRunning = true;
         unsafe
         {
             return new Plugin((PluginState*)block.Address);
@@ -89,7 +101,7 @@ public struct Plugin
     {
         unsafe
         {
-            return _state != null && _state->HandleEvent(inputEvent);
+            return IsRunning && _state->HandleEvent(inputEvent);
         }
     }
 
@@ -97,7 +109,12 @@ public struct Plugin
     {
         unsafe
         {
-            return _state != null ? _state->Show(ref clock) : Ui.FreeArea;
+            if (_state != null)
+            {
+                PluginLibrary.SwapWhenBuilt(ref *_state);
+            }
+
+            return IsRunning ? _state->Show(ref clock) : Ui.FreeArea;
         }
     }
 
@@ -105,7 +122,7 @@ public struct Plugin
     {
         unsafe
         {
-            return _state != null && _state->BeginWindow(title);
+            return IsRunning && _state->BeginWindow(title);
         }
     }
 
@@ -113,7 +130,7 @@ public struct Plugin
     {
         unsafe
         {
-            if (_state != null)
+            if (IsRunning)
             {
                 _state->EndWindow();
             }
@@ -135,7 +152,7 @@ public struct Plugin
     {
         unsafe
         {
-            if (_state == null)
+            if (!IsRunning)
             {
                 arguments = default;
                 return false;
@@ -149,7 +166,7 @@ public struct Plugin
     {
         unsafe
         {
-            if (_state != null)
+            if (IsRunning)
             {
                 _state->CommandReply(utf8);
             }
@@ -166,7 +183,7 @@ public struct Plugin
     {
         unsafe
         {
-            if (_state != null)
+            if (IsRunning)
             {
                 _state->CommandError(utf8);
             }
@@ -188,7 +205,11 @@ public struct Plugin
                 return;
             }
 
-            _state->Shutdown();
+            if (_state->IsRunning)
+            {
+                _state->Shutdown();
+            }
+
             Memory.Allocator.Free(_state->Block);
         }
 

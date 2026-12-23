@@ -6,23 +6,84 @@ namespace bottlenoselabs.Dna.Framework;
 internal static partial class PluginLibrary
 {
     private const int MaximumFilePathLength = 256;
+    private const int FramesBetweenBuildReads = 30;
 
     private static ReadOnlySpan<byte> Folder => "Plugins/"u8;
 
+    private static ReadOnlySpan<byte> BuildExtension => ".txt"u8;
+
     public static Result Load(ReadOnlySpan<byte> name, ref PluginState plugin)
     {
-        var extension = GetExtension();
-        var filePathLength = Folder.Length + name.Length + extension.Length;
-        if (name.IsEmpty || filePathLength > MaximumFilePathLength)
+        if (name.IsEmpty || name.Length > StringInline.MaximumLength)
         {
-            return Error.Create(ErrorCode.OutOfRange, "A plugin's library name has 1 to {0} bytes, and '{1}' has {2}."u8, MaximumFilePathLength - Folder.Length - extension.Length, name, name.Length);
+            return Error.Create(ErrorCode.OutOfRange, "A plugin's library name has 1 to {0} bytes, and '{1}' has {2}."u8, StringInline.MaximumLength, name, name.Length);
         }
 
+        plugin.Name = name;
+        _ = TryReadBuild(name, out plugin.Build);
+        return LoadBuild(ref plugin);
+    }
+
+    public static void SwapWhenBuilt(ref PluginState plugin)
+    {
+        if (plugin.Build.IsEmpty || --plugin.FramesUntilBuildRead > 0)
+        {
+            return;
+        }
+
+        plugin.FramesUntilBuildRead = FramesBetweenBuildReads;
+        if (!TryReadBuild(plugin.Name.AsUtf8(), out var build) || build == plugin.Build)
+        {
+            return;
+        }
+
+        plugin.Build = build;
+        var result = LoadBuild(ref plugin);
+        if (result.IsError)
+        {
+            Log.Error("The new build of the plugin '{0}' couldn't be loaded: {1}"u8, plugin.Name, result.Error);
+            return;
+        }
+
+        Log.Info("The plugin '{0}' was swapped for its new build"u8, plugin.Name);
+    }
+
+    internal static bool TryParseBuild(ReadOnlySpan<byte> text, out StringInline build)
+    {
+        build = default;
+        var length = text.IndexOfAny((byte)'\r', (byte)'\n');
+        if (length is <= 0 or > StringInline.MaximumLength)
+        {
+            return false;
+        }
+
+        build = text[..length];
+        return true;
+    }
+
+    private static bool TryReadBuild(ReadOnlySpan<byte> name, out StringInline build)
+    {
+        build = default;
         Span<byte> filePath = stackalloc byte[MaximumFilePathLength];
-        Folder.CopyTo(filePath);
-        name.CopyTo(filePath[Folder.Length..]);
-        extension.CopyTo(filePath[(Folder.Length + name.Length)..]);
-        filePath = filePath[..filePathLength];
+        var filePathLength = WriteFilePath(filePath, name, default, BuildExtension);
+        var opened = Files.OpenWithoutLog(FileFolder.Game, filePath[..filePathLength]);
+        if (opened.IsError)
+        {
+            return false;
+        }
+
+        Span<byte> text = stackalloc byte[StringInline.MaximumLength + 1];
+        var file = opened.Value;
+        var read = file.Read(text, 0);
+        file.Close();
+        return !read.IsError && TryParseBuild(text[..read.Value], out build);
+    }
+
+    private static Result LoadBuild(ref PluginState plugin)
+    {
+        var name = plugin.Name.AsUtf8();
+        Span<byte> filePath = stackalloc byte[MaximumFilePathLength];
+        filePath = filePath[..WriteFilePath(filePath, name, plugin.Build.AsUtf8(), GetExtension())];
         Span<byte> path = stackalloc byte[Files.MaximumPathLength];
         var pathLength = Files.WriteGamePath(filePath, path, out var pathError);
         if (pathLength < 0)
@@ -66,6 +127,32 @@ internal static partial class PluginLibrary
         }
 
         return Result.Success;
+    }
+
+    private static int WriteFilePath(
+        Span<byte> destination,
+        ReadOnlySpan<byte> name,
+        ReadOnlySpan<byte> build,
+        ReadOnlySpan<byte> extension)
+    {
+        var length = Append(destination, 0, Folder);
+        length = Append(destination, length, name);
+        if (!build.IsEmpty)
+        {
+            length = Append(destination, length, "."u8);
+            length = Append(destination, length, build);
+        }
+
+        return Append(destination, length, extension);
+    }
+
+    private static int Append(
+        Span<byte> destination,
+        int length,
+        ReadOnlySpan<byte> part)
+    {
+        part.CopyTo(destination[length..]);
+        return length + part.Length;
     }
 
     private static ReadOnlySpan<byte> GetExtension()

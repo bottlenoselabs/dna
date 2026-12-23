@@ -173,10 +173,143 @@ public sealed unsafe class PluginTests
 
         var missing = PluginLibrary.Load("PluginTests.Missing"u8, ref plugin);
         var unnamed = PluginLibrary.Load(default, ref plugin);
+        var longest = PluginLibrary.Load("PluginTests.MissingWith31Letters"u8[..31], ref plugin);
+        var tooLong = PluginLibrary.Load("PluginTests.MissingWith32Letters"u8, ref plugin);
 
         Assert.Equal(ErrorCode.NativeLibraryMissing, missing.Error.Code);
         Assert.Contains("Plugins/PluginTests.Missing", Utf8Strings.ToString(missing.Error), StringComparison.Ordinal);
         Assert.Equal(ErrorCode.OutOfRange, unnamed.Error.Code);
+        Assert.Equal(ErrorCode.NativeLibraryMissing, longest.Error.Code);
+        Assert.Equal(ErrorCode.OutOfRange, tooLong.Error.Code);
+    }
+
+    [Fact]
+    public void ANewBuildShutsTheOldOneDownBeforeItStarts()
+    {
+        var plugin = default(PluginState);
+        var load = CreateLoad(&plugin);
+        var secondLoad = CreateLoad(&plugin);
+
+        new PluginLoad(&load).Attach<CountedPlugin>();
+        new PluginLoad(&secondLoad).Attach<CountedPlugin>();
+
+        Assert.Equal("Start.Stop.Start.", CountedPlugin.StartsAndStops);
+        Assert.True(plugin.IsRunning);
+    }
+
+    [Fact]
+    public void ANewBuildThatCantStartLeavesThePluginStopped()
+    {
+        var plugin = default(PluginState);
+        var load = CreateLoad(&plugin);
+        var secondLoad = CreateLoad(&plugin);
+        var thirdLoad = CreateLoad(&plugin);
+
+        new PluginLoad(&load).Attach<CountedPlugin>();
+        new PluginLoad(&secondLoad).Attach<FailingPlugin>();
+        var isRunningAfterFailure = plugin.IsRunning;
+        new PluginLoad(&thirdLoad).Attach<CountedPlugin>();
+
+        Assert.False(isRunningAfterFailure);
+        Assert.True(plugin.IsRunning);
+        Assert.Equal(1, CountedPlugin.ShutdownCount);
+    }
+
+    [Fact]
+    public void AStoppedPluginIsAliveAndDoesNothing()
+    {
+        var state = default(PluginState);
+        var load = CreateLoad(&state);
+        new PluginLoad(&load).Attach<CountedPlugin>();
+        state.IsRunning = false;
+        var plugin = new Plugin(&state);
+        var clock = new GameClock(60);
+
+        var isHandled = plugin.HandleEvent(new InputEvent { Key = Key.F1 });
+        _ = plugin.Show(ref clock);
+        var hasWindow = plugin.BeginWindow("Cheats"u8);
+        plugin.EndWindow();
+        var isCommandTyped = plugin.Command("spawn"u8);
+        plugin.CommandReply("Done"u8);
+        plugin.CommandError("Full"u8);
+        var isAlive = plugin.IsAlive;
+        plugin.Destroy();
+
+        Assert.True(isAlive);
+        Assert.False(isHandled);
+        Assert.False(hasWindow);
+        Assert.False(isCommandTyped);
+        Assert.False(clock.IsPaused);
+        Assert.Equal(0, CountedPlugin.EndWindowCount);
+        Assert.Equal(string.Empty, CountedPlugin.Replies);
+        Assert.Equal("Start.", CountedPlugin.StartsAndStops);
+    }
+
+    [Fact]
+    public void ANewBuildFromAnotherFrameworkLeavesTheOldOneRunning()
+    {
+        var plugin = default(PluginState);
+        var load = CreateLoad(&plugin);
+        var secondLoad = CreateLoad(&plugin);
+        secondLoad.PluginStateSizeBytes++;
+
+        new PluginLoad(&load).Attach<CountedPlugin>();
+        new PluginLoad(&secondLoad).Attach<CountedPlugin>();
+
+        Assert.Equal(ErrorCode.WrongVersion, secondLoad.Result.Error.Code);
+        Assert.True(plugin.IsRunning);
+        Assert.Equal(0, CountedPlugin.ShutdownCount);
+    }
+
+    [Fact]
+    public void ANewBuildThatCantBeLoadedLeavesTheOldOneRunningAndIsTriedOnce()
+    {
+        var folder = Path.Combine(AppContext.BaseDirectory, "Plugins");
+        var file = Path.Combine(folder, "PluginTests.Swapped.txt");
+        _ = System.IO.Directory.CreateDirectory(folder);
+        System.IO.File.WriteAllText(file, "2\n");
+        var plugin = default(PluginState);
+        var load = CreateLoad(&plugin);
+        new PluginLoad(&load).Attach<CountedPlugin>();
+        plugin.Name = "PluginTests.Swapped"u8;
+        plugin.Build = "1"u8;
+
+        PluginLibrary.SwapWhenBuilt(ref plugin);
+        var build = plugin.Build;
+        var framesUntilBuildRead = plugin.FramesUntilBuildRead;
+        PluginLibrary.SwapWhenBuilt(ref plugin);
+        System.IO.File.Delete(file);
+
+        Assert.Equal("2", Encoding.UTF8.GetString(build.AsUtf8()));
+        Assert.True(framesUntilBuildRead > 1);
+        Assert.Equal(framesUntilBuildRead - 1, plugin.FramesUntilBuildRead);
+        Assert.True(plugin.IsRunning);
+        Assert.Equal(0, CountedPlugin.ShutdownCount);
+    }
+
+    [Fact]
+    public void APluginWithoutABuildIsNeverSwapped()
+    {
+        var plugin = default(PluginState);
+
+        PluginLibrary.SwapWhenBuilt(ref plugin);
+
+        Assert.Equal(0, plugin.FramesUntilBuildRead);
+    }
+
+    [Theory]
+    [InlineData("1a2b\n", "1a2b")]
+    [InlineData("1a2b\r\n", "1a2b")]
+    [InlineData("1a2b", "")]
+    [InlineData("\n", "")]
+    [InlineData("", "")]
+    [InlineData("12345678901234567890123456789012\n", "")]
+    public void ABuildIsReadOnlyOnceItsLineIsWhole(string text, string expected)
+    {
+        var isWhole = PluginLibrary.TryParseBuild(Encoding.UTF8.GetBytes(text), out var build);
+
+        Assert.Equal(expected.Length > 0, isWhole);
+        Assert.Equal(expected, Encoding.UTF8.GetString(build.AsUtf8()));
     }
 
     [Fact]

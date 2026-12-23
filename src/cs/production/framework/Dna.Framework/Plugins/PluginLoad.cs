@@ -31,7 +31,14 @@ public readonly struct PluginLoad
             }
 
             Memory.AttachPluginRegistry(_state->PluginRegistry);
-            _state->Result = PluginFunctions<TPlugin>.Initialize(ref *_state->Plugin);
+            ref var plugin = ref *_state->Plugin;
+            if (plugin.IsRunning)
+            {
+                plugin.Shutdown();
+            }
+
+            _state->Result = PluginFunctions<TPlugin>.Initialize(ref plugin);
+            plugin.IsRunning = !_state->Result.IsError;
         }
     }
 }

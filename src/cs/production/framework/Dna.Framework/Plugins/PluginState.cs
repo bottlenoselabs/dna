@@ -6,6 +6,10 @@ namespace bottlenoselabs.Dna.Framework;
 internal struct PluginState
 {
     public MemoryBlock Block;
+    public StringInline Name;
+    public StringInline Build;
+    public int FramesUntilBuildRead;
+    public bool IsRunning;
     public delegate*<void> Shutdown;
     public delegate*<bool> HasInput;
     public delegate*<in InputEvent, bool> HandleEvent;
