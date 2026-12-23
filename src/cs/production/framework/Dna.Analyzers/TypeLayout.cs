@@ -1,12 +1,6 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-namespace bottlenoselabs.Dna.Runtime;
+namespace bottlenoselabs.Dna.Analyzers;
 
-[InlineArray(Length)]
-internal struct PngCrcTable
-{
-    public const int Length = 256;
-
-    private uint _first;
-}
+internal readonly record struct TypeLayout(int Size, int Alignment);

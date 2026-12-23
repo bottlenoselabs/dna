@@ -7,12 +7,10 @@ namespace bottlenoselabs.Dna.Runtime;
 
 internal partial struct CpuInfo : IStringFormattable
 {
-    private static readonly CpuInfo _current = new(Environment.ProcessorCount);
-
     private CpuInfoName _name;
     private int _nameLength;
 
-    private CpuInfo(int logicalProcessorCount)
+    public CpuInfo(int logicalProcessorCount)
     {
         if (TargetPlatform.IsMacOS)
         {
@@ -31,8 +29,6 @@ internal partial struct CpuInfo : IStringFormattable
         CoreCount = CoreCount <= 0 ? LogicalProcessorCount : Math.Min(CoreCount, LogicalProcessorCount);
         PerformanceCoreCount = PerformanceCoreCount >= CoreCount ? 0 : Math.Max(PerformanceCoreCount, 0);
     }
-
-    public static ref readonly CpuInfo Current => ref _current;
 
     [UnscopedRef]
     public readonly ReadOnlySpan<byte> Name => ((ReadOnlySpan<byte>)_name)[.._nameLength];

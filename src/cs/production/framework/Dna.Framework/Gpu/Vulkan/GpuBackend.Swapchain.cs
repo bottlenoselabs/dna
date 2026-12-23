@@ -27,9 +27,8 @@ internal static partial class GpuBackend
     private static uint _swapchainHeight;
     private static uint _drawableWidth;
     private static uint _drawableHeight;
-    private static int _swapchainImageCount;
-    private static VulkanSwapchainImages _swapchainImages;
-    private static VulkanAcquireSemaphores _acquireSemaphores;
+    private static ArrayFixed<VulkanSwapchainImage> _swapchainImages;
+    private static ArrayFixed<VulkanAcquireSemaphore> _acquireSemaphores;
     private static int _nextAcquireSemaphore;
     private static int _acquiredImage;
     private static int _acquiredSemaphore;
@@ -191,6 +190,14 @@ internal static partial class GpuBackend
         _window = window;
         _swapchainFormat = format;
         _acquiredImage = NoImage;
+        _swapchainImages = ArrayFixed.Create<VulkanSwapchainImage>(Memory.Allocator, MaximumSwapchainImageCount);
+        _acquireSemaphores = ArrayFixed.Create<VulkanAcquireSemaphore>(Memory.Allocator, AcquireSemaphoreCount);
+        if (!_swapchainImages.IsAlive || !_acquireSemaphores.IsAlive)
+        {
+            error = new Error(ErrorCode.OutOfMemory, "There's no memory left for the window's images."u8);
+            return false;
+        }
+
         if (!IsSurfaceFormatSupported(ToFormat(format)))
         {
             error = Error.Create(ErrorCode.NotSupported, "The window can't show images in the swapchain's format, {0}."u8, (int)format);
@@ -206,7 +213,8 @@ internal static partial class GpuBackend
                 return false;
             }
 
-            _acquireSemaphores[i].Semaphore = semaphore;
+            var acquire = new VulkanAcquireSemaphore { Semaphore = semaphore };
+            _ = _acquireSemaphores.Add(acquire);
         }
 
         return true;
@@ -214,7 +222,11 @@ internal static partial class GpuBackend
 
     private static void ShutdownSwapchain()
     {
-        DestroySwapchainImages();
+        if (_swapchainImages.IsAlive)
+        {
+            DestroySwapchainImages();
+        }
+
         unsafe
         {
             if (_swapchain != 0)
@@ -222,15 +234,17 @@ internal static partial class GpuBackend
                 VulkanFunctions.DestroySwapchain(Vulkan.Device, _swapchain, null);
             }
 
-            for (var i = 0; i < AcquireSemaphoreCount; i++)
+            if (_acquireSemaphores.IsAlive)
             {
-                if (_acquireSemaphores[i].Semaphore != 0)
+                foreach (ref readonly var acquire in _acquireSemaphores)
                 {
-                    VulkanFunctions.DestroySemaphore(Vulkan.Device, _acquireSemaphores[i].Semaphore, null);
+                    VulkanFunctions.DestroySemaphore(Vulkan.Device, acquire.Semaphore, null);
                 }
             }
         }
 
+        _swapchainImages.Destroy();
+        _acquireSemaphores.Destroy();
         _window = default;
         _swapchain = 0;
         _swapchainWidth = 0;
@@ -460,14 +474,13 @@ internal static partial class GpuBackend
 
         var isCreated = CreateSwapchainCommands((int)count, out var commandPool);
         _swapchainCommandPool = commandPool;
-        _swapchainImageCount = (int)count;
         if (!isCreated)
         {
             return false;
         }
 
         var format = ToFormat(_swapchainFormat);
-        for (var i = 0; i < _swapchainImageCount; i++)
+        for (var i = 0; i < _swapchainImages.Count; i++)
         {
             ref var image = ref _swapchainImages[i];
             image.Image = images[i];
@@ -517,8 +530,12 @@ internal static partial class GpuBackend
         commandPool = pool;
         for (var i = 0; i < imageCount; i++)
         {
-            _swapchainImages[i].PrepareCommands = commandBuffers[i * 2];
-            _swapchainImages[i].PresentCommands = commandBuffers[(i * 2) + 1];
+            var image = new VulkanSwapchainImage
+            {
+                PrepareCommands = commandBuffers[i * 2],
+                PresentCommands = commandBuffers[(i * 2) + 1]
+            };
+            _ = _swapchainImages.Add(image);
         }
 
         return result == 0;
@@ -566,9 +583,8 @@ internal static partial class GpuBackend
     {
         unsafe
         {
-            for (var i = 0; i < _swapchainImageCount; i++)
+            foreach (ref readonly var image in _swapchainImages)
             {
-                ref var image = ref _swapchainImages[i];
                 if (image.View != 0)
                 {
                     VulkanFunctions.DestroyImageView(Vulkan.Device, image.View, null);
@@ -578,8 +594,6 @@ internal static partial class GpuBackend
                 {
                     VulkanFunctions.DestroySemaphore(Vulkan.Device, image.PresentSemaphore, null);
                 }
-
-                image = default;
             }
 
             if (_swapchainCommandPool != 0)
@@ -589,7 +603,7 @@ internal static partial class GpuBackend
         }
 
         _swapchainCommandPool = 0;
-        _swapchainImageCount = 0;
+        _swapchainImages.Clear();
     }
 
     private static ulong CreateBinarySemaphore()

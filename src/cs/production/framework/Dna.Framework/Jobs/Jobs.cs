@@ -33,7 +33,7 @@ internal static class Jobs
 
     public static int WorkerCount => IsInitialized ? _workers.Count : 0;
 
-    public static int DefaultWorkerCount => Math.Clamp(CpuInfo.Current.LogicalProcessorCount - 1, 0, MaximumWorkerCount);
+    public static int DefaultWorkerCount => Math.Clamp(Environment.ProcessorCount - 1, 0, MaximumWorkerCount);
 
     internal static int SleepingWorkerCount => IsInitialized ? Volatile.Read(ref State.SleepingCount) : 0;
 
