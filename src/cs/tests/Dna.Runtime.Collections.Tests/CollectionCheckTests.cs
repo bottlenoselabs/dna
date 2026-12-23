@@ -243,7 +243,7 @@ public sealed class CollectionCheckTests : IDisposable
         _ = Assert.Throws<NullReferenceException>(static () => default(HashSetFixed<int, HashKey<int>>).Add(1));
 
         Assert.All(FailedChecks.Messages, static message => Assert.Contains("was used before it was made", message, StringComparison.Ordinal));
-        Assert.NotEmpty(FailedChecks.Messages);
+        Assert.Equal(11, FailedChecks.Messages.Count);
     }
 
     [Fact]

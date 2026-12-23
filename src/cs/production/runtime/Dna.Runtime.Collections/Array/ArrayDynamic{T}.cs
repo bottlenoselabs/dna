@@ -57,12 +57,13 @@ public readonly struct ArrayDynamic<T>
     public bool Add(in T item)
     {
         var added = item;
-        if (!Reserve(Count + 1))
+        ref var state = ref State;
+        if (state.Count == state.Capacity && !Reserve(state.Count + 1))
         {
             return false;
         }
 
-        ArrayFunctions.Add(ref State, added);
+        ArrayFunctions.Add(ref state, added);
         return true;
     }
 

@@ -111,7 +111,7 @@ private static void LogTooLarge(float plant)
 }
 ```
 
-Zero C# also inlines few functions: see [CODE-12](../03-working-on-dna/02-handbook.md#code).
+Zero C# also inlines few functions: see [CODE-12](../03-working-on-dna/02-handbook.md#code). So check first whether there's anything to do, and only then call the function. That's why adding to an array with room takes 1.4 nanoseconds, not 4.2.
 
 ## Checking that it helped
 
