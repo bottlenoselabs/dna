@@ -20,7 +20,7 @@ internal readonly unsafe struct MeetingJob : IJobBatch
         var giveUpAt = Environment.TickCount64 + MillisecondsToWait;
         while (Volatile.Read(ref *ArrivedCount) < 2 && Environment.TickCount64 < giveUpAt)
         {
-            Thread.Sleep(1);
+            System.Threading.Thread.Sleep(1);
         }
     }
 }

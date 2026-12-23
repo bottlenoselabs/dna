@@ -25,7 +25,7 @@ internal partial struct SignalledGame : IGame
             }
 
             frame.End();
-            Thread.Sleep(1);
+            System.Threading.Thread.Sleep(1);
         }
 
         return 0;

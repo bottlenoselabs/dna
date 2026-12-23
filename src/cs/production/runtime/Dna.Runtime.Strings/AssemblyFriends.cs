@@ -3,3 +3,4 @@
 
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Errors")]
+[assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Platform.Hardware")]

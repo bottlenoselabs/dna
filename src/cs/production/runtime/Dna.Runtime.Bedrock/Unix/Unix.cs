@@ -146,4 +146,44 @@ internal static partial class Unix
 
     [LibraryImport(NativeLibraries.C, EntryPoint = "dlsym")]
     private static unsafe partial nint FindSymbol(nint library, byte* name);
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "pthread_attr_init")]
+    public static unsafe partial int InitializeThreadAttributes(ThreadAttributes* attributes);
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "pthread_attr_destroy")]
+    public static unsafe partial int DestroyThreadAttributes(ThreadAttributes* attributes);
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "pthread_attr_setstacksize")]
+    public static unsafe partial int SetThreadStackSize(
+        ThreadAttributes* attributes,
+        nuint size);
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "pthread_create")]
+    public static unsafe partial int CreateThread(
+        nint* thread,
+        ThreadAttributes* attributes,
+        delegate* unmanaged<nint, nint> function,
+        nint argument);
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "pthread_join")]
+    public static safe partial int JoinThread(
+        nint thread,
+        nint result);
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "nanosleep")]
+    public static unsafe partial int Sleep(
+        ThreadSleepTime* time,
+        ThreadSleepTime* remaining);
 }

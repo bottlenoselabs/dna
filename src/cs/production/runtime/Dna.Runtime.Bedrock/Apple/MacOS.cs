@@ -57,4 +57,42 @@ internal static partial class MacOS
         int signal,
         SignalAction* action,
         SignalAction* previous);
+
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.System, EntryPoint = "pthread_main_np")]
+    public static safe partial int IsMainThread();
+
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.System, EntryPoint = "pthread_set_qos_class_self_np")]
+    public static safe partial int SetThreadQualityOfService(
+        uint qualityOfService,
+        int relativePriority);
+
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.System, EntryPoint = "pthread_threadid_np")]
+    public static unsafe partial int GetThreadId(
+        nint thread,
+        ulong* id);
+
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.System, EntryPoint = "os_sync_wait_on_address")]
+    public static unsafe partial int WaitOnAddress(
+        int* address,
+        ulong value,
+        nuint size,
+        uint flags);
+
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.System, EntryPoint = "os_sync_wake_by_address_any")]
+    public static unsafe partial int WakeOneByAddress(
+        int* address,
+        nuint size,
+        uint flags);
+
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.System, EntryPoint = "os_sync_wake_by_address_all")]
+    public static unsafe partial int WakeAllByAddress(
+        int* address,
+        nuint size,
+        uint flags);
 }

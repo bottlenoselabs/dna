@@ -1,6 +1,8 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Runtime.Versioning;
+
 namespace bottlenoselabs.Dna.Runtime;
 
 internal static partial class Linux
@@ -31,4 +33,15 @@ internal static partial class Linux
         long second,
         long third,
         long fourth);
+
+    [SupportedOSPlatform("linux")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "setpriority")]
+    public static safe partial int SetPriority(
+        int which,
+        int who,
+        int niceValue);
+
+    [SupportedOSPlatform("linux")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "getpid")]
+    public static safe partial int GetProcessId();
 }

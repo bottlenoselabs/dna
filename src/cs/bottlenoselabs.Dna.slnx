@@ -25,6 +25,8 @@
   <Folder Name="/production/runtime/">
     <Project Path="production/runtime/Dna.Runtime.Bedrock/Dna.Runtime.Bedrock.csproj" />
     <Project Path="production/runtime/Dna.Runtime.Errors/Dna.Runtime.Errors.csproj" />
+    <Project Path="production/runtime/Dna.Runtime.Platform.Hardware/Dna.Runtime.Platform.Hardware.csproj" />
+    <Project Path="production/runtime/Dna.Runtime.Platform.Threads/Dna.Runtime.Platform.Threads.csproj" />
     <Project Path="production/runtime/Dna.Runtime.Strings/Dna.Runtime.Strings.csproj" />
   </Folder>
   <Folder Name="/production/tools/">
@@ -40,6 +42,8 @@
     <Project Path="tests/Dna.Framework.Tests/Dna.Framework.Tests.csproj" />
     <Project Path="tests/Dna.Runtime.Bedrock.Tests/Dna.Runtime.Bedrock.Tests.csproj" />
     <Project Path="tests/Dna.Runtime.Errors.Tests/Dna.Runtime.Errors.Tests.csproj" />
+    <Project Path="tests/Dna.Runtime.Platform.Hardware.Tests/Dna.Runtime.Platform.Hardware.Tests.csproj" />
+    <Project Path="tests/Dna.Runtime.Platform.Threads.Tests/Dna.Runtime.Platform.Threads.Tests.csproj" />
     <Project Path="tests/Dna.Runtime.Strings.Tests/Dna.Runtime.Strings.Tests.csproj" />
     <Project Path="tests/Dna.Tools.Tests/Dna.Tools.Tests.csproj" />
   </Folder>
