@@ -82,6 +82,16 @@ public sealed class LogTests : IDisposable
     }
 
     [Fact]
+    public void AFailedCheckWritesItsValuesAsTheLogDoes()
+    {
+        Checks.Fail("{0}"u8, 'x');
+        Checks.Fail("{0} {1:x}"u8, 'x', -1);
+        Checks.Fail("{0} {1:x} {2:x}"u8, 'x', -1, (short)-1);
+
+        Assert.Equal(["x", "x ffffffff", "x ffffffff ffff"], LogMessages.Messages);
+    }
+
+    [Fact]
     public void AMessageThatIsTooLongEndsWithAnEllipsis()
     {
         Log.Info(Encoding.UTF8.GetBytes("{0} " + new string('é', Log.MaximumMessageBytes)), 1);
