@@ -44,6 +44,17 @@ The game's code is the same with .NET and Zero C#:
 - **With .NET,** the plugin is compiled into the game.
 - **With Zero C#,** which every published game is built with, the plugin is a library of its own. The game's build copies it to `Plugins/`, next to the executable. `Plugin.Load` gives an error when it's missing.
 
+## Changing one while the game runs
+
+A game built with Zero C# swaps a plugin for its new build. Start the game, change the plugin's code, and build only the game's plugins, with the options that the game was built with:
+
+```bash
+dotnet build src/cs/games/ArenaOS -c Release -p:IsZeroCSharp=true -t:BuildPlugins
+```
+
+- **The plugin starts again,** so the in-game editor is closed until F1 is pressed.
+- **Before you build a change to DNA Framework,** close the game. The plugin and the game have to be built with the same one, and a game that's running can crash.
+
 ## Writing one
 
 A plugin's project references DNA Framework. It has one struct with `IPlugin`'s functions, and the function that its library exports:

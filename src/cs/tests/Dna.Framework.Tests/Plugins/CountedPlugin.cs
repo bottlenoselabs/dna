@@ -19,6 +19,8 @@ internal struct CountedPlugin : IPlugin
 
     public static string Replies { get; private set; } = string.Empty;
 
+    public static string StartsAndStops { get; private set; } = string.Empty;
+
     public static void Reset()
     {
         InitializeCount = 0;
@@ -26,17 +28,20 @@ internal struct CountedPlugin : IPlugin
         EventCount = 0;
         EndWindowCount = 0;
         Replies = string.Empty;
+        StartsAndStops = string.Empty;
     }
 
     public static Result Initialize()
     {
         InitializeCount++;
+        StartsAndStops += "Start.";
         return Result.Success;
     }
 
     public static void Shutdown()
     {
         ShutdownCount++;
+        StartsAndStops += "Stop.";
     }
 
     public static bool HandleEvent(in InputEvent inputEvent)

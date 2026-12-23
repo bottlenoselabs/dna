@@ -62,22 +62,38 @@
     <Error Condition=" '$(VULKAN_SDK)' == '' OR !Exists('$(VULKAN_SDK)/Lib/vulkan-1.lib') " Text="Zero C# links vulkan-1.lib from the Vulkan SDK on Windows: install it from https://vulkan.lunarg.com, so that VULKAN_SDK is set" />
   </Target>
 
-  <Target Name="_DnaBuildPluginLibraries" AfterTargets="ZeroNativeBuild" BeforeTargets="IncrementalClean" Condition=" '$(_DnaIsGame)' == 'true' AND '@(Plugin)' != '' AND '$(ZeroTarget)' != 'wasm' ">
+  <Target Name="BuildPlugins" AfterTargets="ZeroNativeBuild" BeforeTargets="IncrementalClean" Condition=" '$(_DnaIsGame)' == 'true' AND '@(Plugin)' != '' AND '$(ZeroTarget)' != 'wasm' ">
     <MSBuild Projects="@(Plugin)" Targets="_DnaBuildPluginLibrary" Properties="IsPluginLibrary=true;Configuration=$(Configuration);IsEnabledProfiler=$(IsEnabledProfiler)">
       <Output TaskParameter="TargetOutputs" ItemName="_DnaPluginLibrary" />
     </MSBuild>
     <PropertyGroup>
-      <_DnaPluginsFolder>$([System.IO.Path]::GetDirectoryName('$(ZeroNativeOutput)'))/Plugins</_DnaPluginsFolder>
+      <_DnaPluginsFolder>$(OutDir)$(ZeroTargetFolder)Plugins</_DnaPluginsFolder>
     </PropertyGroup>
-    <Copy SourceFiles="@(_DnaPluginLibrary)" DestinationFolder="$(_DnaPluginsFolder)" SkipUnchangedFiles="true" />
+    <GetFileHash Files="@(_DnaPluginLibrary)">
+      <Output TaskParameter="Items" ItemName="_DnaHashedPluginLibrary" />
+    </GetFileHash>
     <ItemGroup>
-      <FileWrites Include="@(_DnaPluginLibrary->'$(_DnaPluginsFolder)/%(Filename)%(Extension)')" />
+      <_DnaPluginBuild Include="@(_DnaHashedPluginLibrary)">
+        <Build>$([System.String]::Copy('%(FileHash)').Substring(0, 16).ToLowerInvariant())</Build>
+      </_DnaPluginBuild>
+      <_DnaOlderPluginBuild Include="$(_DnaPluginsFolder)/%(_DnaPluginBuild.Filename).*%(_DnaPluginBuild.Extension)" />
+      <_DnaOlderPluginBuild Remove="@(_DnaPluginBuild->'$(_DnaPluginsFolder)/%(Filename).%(Build)%(Extension)')" />
+    </ItemGroup>
+    <ItemGroup>
+      <_DnaNewPluginBuild Include="@(_DnaPluginBuild)" Condition=" !Exists('$(_DnaPluginsFolder)/%(Filename).%(Build)%(Extension)') " />
+    </ItemGroup>
+    <Copy SourceFiles="@(_DnaNewPluginBuild)" DestinationFiles="@(_DnaNewPluginBuild->'$(_DnaPluginsFolder)/%(Filename).%(Build)%(Extension)')" />
+    <WriteLinesToFile File="$(_DnaPluginsFolder)/%(_DnaPluginBuild.Filename).txt" Lines="%(_DnaPluginBuild.Build)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <Delete Files="@(_DnaOlderPluginBuild)" ContinueOnError="true" />
+    <ItemGroup>
+      <FileWrites Include="@(_DnaPluginBuild->'$(_DnaPluginsFolder)/%(Filename).%(Build)%(Extension)')" />
+      <FileWrites Include="@(_DnaPluginBuild->'$(_DnaPluginsFolder)/%(Filename).txt')" />
     </ItemGroup>
   </Target>
 
   <Target Name="_DnaBuildPluginLibrary" DependsOnTargets="Build" Returns="$(ZeroNativeOutput)" />
 
-  <Target Name="_DnaPublishOnlyNativeCode" AfterTargets="ComputeResolvedFilesToPublishList" DependsOnTargets="_DnaBuildPluginLibraries" Condition=" '$(_DnaIsGame)' == 'true' ">
+  <Target Name="_DnaPublishOnlyNativeCode" AfterTargets="ComputeResolvedFilesToPublishList" DependsOnTargets="BuildPlugins" Condition=" '$(_DnaIsGame)' == 'true' ">
     <ItemGroup>
       <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition=" '%(Extension)' == '.dll' " />
       <ResolvedFileToPublish Include="@(_DnaPluginLibrary)" RelativePath="Plugins/%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
