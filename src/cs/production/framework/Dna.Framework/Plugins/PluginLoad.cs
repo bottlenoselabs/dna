@@ -18,15 +18,14 @@ public readonly struct PluginLoad
     {
         unsafe
         {
-            if (_state == null || _state->IsAttached)
+            if (_state == null || _state->LibraryFrameworkHash != 0)
             {
                 return;
             }
 
-            _state->IsAttached = true;
-            if (_state->PluginRegistrySizeBytes != sizeof(MemoryPluginRegistry) || _state->PluginStateSizeBytes != sizeof(PluginState))
+            _state->LibraryFrameworkHash = FrameworkBuild.Hash;
+            if (_state->GameFrameworkHash != FrameworkBuild.Hash)
             {
-                _state->Result = Error.Create(ErrorCode.WrongVersion, "The plugin '{0}' was built with another DNA Framework than the game's: build it with the game."u8, TPlugin.LibraryName);
                 return;
             }
 

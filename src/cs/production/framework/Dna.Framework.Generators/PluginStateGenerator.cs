@@ -33,7 +33,7 @@ public sealed class PluginStateGenerator : IIncrementalGenerator
 
         var layout = new StringBuilder();
         AppendLayout(type, layout, new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default));
-        return new PluginStateModel(type.ContainingNamespace.ToDisplayString(), type.Name, GetHash(layout.ToString()));
+        return new PluginStateModel(type.ContainingNamespace.ToDisplayString(), type.Name, TextHash.Get(layout.ToString()));
     }
 
     private static void AppendLayout(
@@ -79,19 +79,6 @@ public sealed class PluginStateGenerator : IIncrementalGenerator
                 AppendLayout(field.Type, layout, known);
             }
         }
-    }
-
-    private static ulong GetHash(string text)
-    {
-        const ulong offset = 14695981039346656037;
-        const ulong prime = 1099511628211;
-        var hash = offset;
-        foreach (var character in text)
-        {
-            hash = unchecked((hash ^ character) * prime);
-        }
-
-        return hash;
     }
 
     private static string Emit(PluginStateModel model)

@@ -36,6 +36,10 @@
     <ProjectReference Include="../../runtime/Dna.Runtime.Strings/Dna.Runtime.Strings.csproj" />
   </ItemGroup>
 
+  <ItemGroup Condition=" '$(IsZeroCSharp)' == 'true' ">
+    <AdditionalFiles Include="**/*.cs;../../runtime/**/*.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <InternalsVisibleTo Include="Dna.Framework.Tests" />
     <InternalsVisibleTo Include="Dna.Editor.Tests" />

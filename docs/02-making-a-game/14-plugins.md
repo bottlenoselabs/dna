@@ -54,7 +54,7 @@ dotnet build src/cs/games/ArenaOS -c Release -p:IsZeroCSharp=true -t:BuildPlugin
 
 - **The plugin keeps its state,** so the in-game editor stays open as it was. It starts again when a field or a constant of its [state](#writing-one) changed.
 - **After a change to what `Initialize` does,** start the game again, because a plugin that keeps its state isn't initialized again.
-- **Before you build a change to DNA Framework,** close the game. The plugin and the game have to be built with the same one, and a game that's running can crash.
+- **After a change to DNA Framework,** close the game and build it again, because the plugin and the game have to be built with the same one. A game that's running refuses the new build and keeps the old one.
 
 ## Writing one
 

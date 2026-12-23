@@ -5,10 +5,9 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal struct PluginLoadState
 {
+    public ulong GameFrameworkHash;
+    public ulong LibraryFrameworkHash;
     public nint PluginRegistry;
-    public int PluginRegistrySizeBytes;
-    public int PluginStateSizeBytes;
     public PluginState* Plugin;
     public Result Result;
-    public bool IsAttached;
 }

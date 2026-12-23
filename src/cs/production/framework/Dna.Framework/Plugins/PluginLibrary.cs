@@ -61,6 +61,21 @@ internal static partial class PluginLibrary
         return true;
     }
 
+    internal static Result GetResult(ReadOnlySpan<byte> name, in PluginLoadState load)
+    {
+        if (load.LibraryFrameworkHash == 0)
+        {
+            return Error.Create(ErrorCode.NotSupported, "The plugin '{0}' didn't attach to the game: its '{1}' has to call PluginLoad.Attach."u8, name, Plugin.EntryPointName);
+        }
+
+        if (load.LibraryFrameworkHash != load.GameFrameworkHash)
+        {
+            return Error.Create(ErrorCode.WrongVersion, "The plugin '{0}' was built with another DNA Framework than the game: close the game and build both."u8, name);
+        }
+
+        return load.Result.IsError ? load.Result.Error : Result.Success;
+    }
+
     private static bool TryReadBuild(ReadOnlySpan<byte> name, out StringInline build)
     {
         build = default;
@@ -104,11 +119,10 @@ internal static partial class PluginLibrary
         }
 
         var load = default(PluginLoadState);
+        load.GameFrameworkHash = FrameworkBuild.Hash;
         load.PluginRegistry = Memory.PluginRegistryAddress;
         unsafe
         {
-            load.PluginRegistrySizeBytes = sizeof(MemoryPluginRegistry);
-            load.PluginStateSizeBytes = sizeof(PluginState);
             fixed (PluginState* pluginPointer = &plugin)
             {
                 load.Plugin = pluginPointer;
@@ -116,17 +130,7 @@ internal static partial class PluginLibrary
             }
         }
 
-        if (!load.IsAttached)
-        {
-            return Error.Create(ErrorCode.NotSupported, "The plugin '{0}' didn't attach to the game: its '{1}' has to call PluginLoad.Attach."u8, name, Plugin.EntryPointName);
-        }
-
-        if (load.Result.IsError)
-        {
-            return load.Result.Error;
-        }
-
-        return Result.Success;
+        return GetResult(name, load);
     }
 
     private static int WriteFilePath(
