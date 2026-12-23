@@ -48,6 +48,11 @@ internal static class MapFunctions
         return new Vector2(map.ColumnCount, map.RowCount) * Tiles.Size;
     }
 
+    public static Aabb GetArea(in Map map)
+    {
+        return Aabb.Create(Vector2.Zero, GetSize(map) / 2);
+    }
+
     public static Vector2 GetPlayerPosition(in Map map)
     {
         foreach (ref readonly var entity in map.Entities)

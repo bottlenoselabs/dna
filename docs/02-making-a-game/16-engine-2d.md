@@ -337,6 +337,29 @@ var aimAt = camera.GetWorldPosition(inputEvent.MousePosition, imageSize);
 
 It takes a position in pixels from the image's top left, as [`MousePosition`](02-input.md#mouse) is, and the image's size.
 
+### Looking around while editing
+
+An `EditorCamera` looks around the world while the [in-game editor](13-in-game-editor.md#playing-and-editing) is editing, also while the game is paused. The game's camera stays as it is:
+
+```csharp
+var editorCamera = default(EditorCamera);
+
+if (editor.HasInput)
+{
+    isForUi |= editorCamera.HandleEvent(inputEvent, isForUi);
+}
+
+editorCamera.Update(editor.HasInput, gameCamera, gameArea, area, frame.ElapsedTime);
+
+renderer.Draw(commands, world, editorCamera.GetCamera(gameCamera));
+```
+
+- **To move,** hold W, A, S or D, or the arrow keys. Or drag with the middle mouse button, or with the left one while holding Space.
+- **To zoom** at the mouse, turn the wheel, or scroll on a trackpad.
+- **It starts where the game's camera is,** each time that editing starts. While playing, `GetCamera` gives the game's camera.
+- **`area`** is the part of the world to look around in, such as the map. The middle of the view stays in it, and it can be zoomed out until all of it is seen.
+- **What's edited needs this camera too,** such as [`Maps.Edit`](#editing-a-map).
+
 ## Drawing
 
 A `Renderer` draws a world's sprites and tile maps. Make one when the game starts, for the format of what it draws to, and destroy it when the GPU is done with it:
