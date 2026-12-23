@@ -1,0 +1,11 @@
+<Project>
+
+  <Import Project="../../build/Game/Sdk.props" />
+
+  <PropertyGroup>
+    <RootNamespace>bottlenoselabs.Dna.Benchmarks.Storage</RootNamespace>
+  </PropertyGroup>
+
+  <Import Project="../../build/Game/Sdk.targets" />
+
+</Project>

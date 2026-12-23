@@ -143,7 +143,7 @@ How people and AI tools work on DNA.
   - `src/cs/production/tools/`: programs that run on the computer that builds, such as Assetyard, the asset pipeline, and Itch, which pushes a game to itch.io. `Dna.Tools` is the library that starts them from the in-game editor.
   - `src/cs/examples/`: the Triangle, a hello world for computer graphics.
   - `src/cs/games/`: the games that show what DNA needs next: planetOS, and arenaOS, which DNA Engine 2D is made for.
-  - `src/cs/benchmarks/`: DNA's maths timed against `System.Numerics`.
+  - `src/cs/benchmarks/`: programs that time DNA's maths, against `System.Numerics`, and its arrays and entities.
   - `src/cs/scripts/`: scripts that a person runs, such as the one to [test on a Mac](04-build-and-ci.md#on-a-mac).
   - `src/cs/tests/`: unit tests, one project for each project they test.
 
