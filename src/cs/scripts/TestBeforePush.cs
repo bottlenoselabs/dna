@@ -38,16 +38,18 @@ Environment.SetEnvironmentVariable("CI", "true");
 var time = Stopwatch.StartNew();
 var logFolder = Directory.CreateTempSubdirectory("test-before-push-").FullName;
 string[] games = [Triangle, PlanetOS, ArenaOS];
-var isPassed = Build() && TestAndBuildGames() && Play("play", PlayTest) && BuildStopGame() && Play("stop", StopGame) && BuildForMetal();
-if (isPassed && args.Length != 0)
-{
-    isPassed = PlayInBrowser();
-}
-
+var isPassed = args.Length == 0 || PublishForBrowser();
 if (isPassed && args.Contains(SafariOption))
 {
     isPassed = PlayInSafari();
 }
+
+if (isPassed && args.Length != 0)
+{
+    isPassed = PlayInChrome();
+}
+
+isPassed = isPassed && Build() && TestAndBuildGames() && Play("play", PlayTest) && BuildStopGame() && Play("stop", StopGame) && BuildForMetal();
 
 Console.WriteLine($"{(isPassed ? "Everything passed" : "FAILED")} in {(int)time.Elapsed.TotalSeconds}s. The logs are in {logFolder}.");
 return isPassed ? 0 : 1;
@@ -113,20 +115,15 @@ bool BuildForMetal()
         new Step($"Build {GetProjectName(game)} with Zero C# for Metal", "dotnet", ["build", game, "-c", "Release", "-p:IsZeroCSharp=true", "-p:GpuApi=Metal"])));
 }
 
-bool PlayInBrowser()
+bool PublishForBrowser()
 {
-    var isPublished = RunInOrder(
+    return RunInOrder(
     [
         new Step("Publish Games.ArenaOS for a browser without a GPU", "dotnet", ["publish", ArenaOS, "-p:ZeroTarget=wasm", "-p:GpuApi=None"]),
         new Step("play Games.ArenaOS with WebAssembly", ".github/scripts/play-wasm-test.sh", ["Games.ArenaOS", PublishedArenaOS]),
         new Step("Publish Games.ArenaOS for a browser", "dotnet", ["publish", ArenaOS, "-p:ZeroTarget=wasm"]),
         new Step("Publish Examples.Triangle for a browser", "dotnet", ["publish", Triangle, "-p:ZeroTarget=wasm"]),
         new Step("Build BrowserPlay", "dotnet", ["build", BrowserPlay])
-    ]);
-    return isPublished && RunTogether(
-    [
-        new Step("play Games.ArenaOS in Chrome", "dotnet", [BrowserPlay, Chrome, PublishedArenaOS, Path.Combine(logFolder, "arenaos.png"), "--hold", "KeyD"]),
-        new Step("play Examples.Triangle in Chrome", "dotnet", [BrowserPlay, Chrome, PublishedTriangle, Path.Combine(logFolder, "triangle.png")])
     ]);
 }
 
@@ -136,6 +133,15 @@ bool PlayInSafari()
     [
         new Step("play Games.ArenaOS in Safari", "dotnet", [BrowserPlay, Safari, PublishedArenaOS, Path.Combine(logFolder, "arenaos-safari.png"), "--hold", "KeyD"]),
         new Step("play Examples.Triangle in Safari", "dotnet", [BrowserPlay, Safari, PublishedTriangle, Path.Combine(logFolder, "triangle-safari.png")])
+    ]);
+}
+
+bool PlayInChrome()
+{
+    return RunTogether(
+    [
+        new Step("play Games.ArenaOS in Chrome", "dotnet", [BrowserPlay, Chrome, PublishedArenaOS, Path.Combine(logFolder, "arenaos.png"), "--hold", "KeyD"]),
+        new Step("play Examples.Triangle in Chrome", "dotnet", [BrowserPlay, Chrome, PublishedTriangle, Path.Combine(logFolder, "triangle.png")])
     ]);
 }
 
