@@ -114,14 +114,18 @@ public static partial class Files
 
         for (var i = 0; i < text.Length; i++)
         {
-            var character = IsLetter(text[i]) ? (byte)(text[i] | 0x20) : text[i];
-            if (character != lowerCase[i])
+            if (ToLowerCase(text[i]) != lowerCase[i])
             {
                 return false;
             }
         }
 
         return true;
+    }
+
+    private static byte ToLowerCase(byte character)
+    {
+        return IsLetter(character) ? (byte)(character | 0x20) : character;
     }
 
     private static bool IsLetter(byte character)

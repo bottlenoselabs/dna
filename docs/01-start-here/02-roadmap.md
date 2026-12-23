@@ -15,7 +15,7 @@ What we plan to work on, in order. There are no dates, and the order can change.
 
 ## Next
 
-1. **[Assets](../02-making-a-game/09-assets.md).** Assetyard cooks a game's shaders, images, fonts and icons. Next a published game gets its assets in its executable, models are cooked, and assets are named by their [paths](../02-making-a-game/06-files.md#one-form-for-every-path).
+1. **[Assets](../02-making-a-game/09-assets.md).** Assetyard cooks a game's shaders, images, fonts and icons. Next a published game gets its assets in its executable, and models are cooked.
 
 ## Later
 

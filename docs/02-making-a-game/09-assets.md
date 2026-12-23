@@ -10,13 +10,13 @@ Assets/
     Shaders/Cube.slang
   Cooked/               What Assetyard makes, which git ignores
     Metal/
-      Shaders/Cube.shader
+      shaders/cube.shader
     Vulkan/
-      Shaders/Cube.shader
+      shaders/cube.shader
 ```
 
 - **`Assets/Raw`,** in the game's project folder, has the files you edit.
-- **`Assets/Cooked/<GPU API>`** has what Assetyard makes from them, a folder for each [graphics API](08-gpu.md#where-it-runs). Each file keeps its path.
+- **`Assets/Cooked/<GPU API>`** has what Assetyard makes from them, a folder for each [graphics API](08-gpu.md#where-it-runs). Each file keeps its path, in lower case. Two files that cook into the same one, such as `Grass.png` and `grass.png`, are an error.
 - **Shaders** are `.slang` files, and cook into `.shader` files. See [Shaders](08-gpu.md#shaders).
 - **Images** are `.png` files, and cook into `.texture` files, which [`GpuTexture.ReadFromFile`](08-gpu.md#textures) reads. One that's interlaced, or has 16 bits for each part of a color, doesn't cook.
 - **Fonts** are TrueType files, `.ttf`, each with a `.font.json` file of the same name beside it. It lists the characters to cook, such as `{"characters": "ABC abc 123"}`, and the font has every one of them. The two cook into one `.font` file.

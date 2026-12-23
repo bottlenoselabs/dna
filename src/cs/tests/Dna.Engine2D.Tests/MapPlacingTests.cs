@@ -13,7 +13,7 @@ public sealed class MapPlacingTests : IDisposable
     private const int Enemy = 1;
     private const int Coin = 2;
 
-    private readonly string _name = $"Placed-{Guid.NewGuid():N}.map2d";
+    private readonly string _name = $"placed-{Guid.NewGuid():N}.map2d";
     private readonly string _cookedPath;
     private readonly string _rawPath;
     private readonly string _raw;
@@ -36,10 +36,10 @@ public sealed class MapPlacingTests : IDisposable
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
         var cookedFolder = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "CookedAssets.txt")).Trim();
         var rawFolder = Path.GetFullPath(Path.Combine(cookedFolder, "..", "..", "Raw", "Maps"));
-        _cookedPath = Path.Combine(cookedFolder, "Maps", _name);
+        _cookedPath = Path.Combine(cookedFolder, "maps", _name);
         _rawPath = Path.Combine(rawFolder, _name + ".json");
         _raw = File.ReadAllText(Path.Combine(rawFolder, "Hills.map2d.json"));
-        File.Copy(Path.Combine(cookedFolder, "Maps", "Hills.map2d"), _cookedPath, true);
+        File.Copy(Path.Combine(cookedFolder, "maps", "hills.map2d"), _cookedPath, true);
         _world = World.Create("Map"u8);
         Maps.Add(
             _world,

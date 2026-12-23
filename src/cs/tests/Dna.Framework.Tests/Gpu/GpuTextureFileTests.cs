@@ -12,7 +12,7 @@ public sealed class GpuTextureFileTests : IDisposable
     private const int Width = 2;
     private const int Height = 3;
 
-    private readonly string _name = "Texture-" + Guid.NewGuid().ToString("N") + ".texture";
+    private readonly string _name = "texture-" + Guid.NewGuid().ToString("N") + ".texture";
 
     public GpuTextureFileTests()
     {

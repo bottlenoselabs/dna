@@ -6,6 +6,7 @@ namespace bottlenoselabs.Assetyard;
 internal static class Cooker
 {
     private const string DnaFolderName = "Dna";
+    private const string CookedDnaFolderName = "dna";
 
     private static readonly string[] SkippedFolders = ["bin", "obj", "artifacts", ".git", "Cooked"];
 
@@ -63,7 +64,8 @@ internal static class Cooker
         var assetsFolder = Path.GetDirectoryName(rawFolder)!;
         var cookedFolder = Path.Combine(assetsFolder, "Cooked", options.GpuApi.ToString());
         using var cookingLock = CookingLock.Take(Path.Combine(assetsFolder, "Cooked"));
-        var cookedPaths = new HashSet<string>(StringComparer.Ordinal);
+        RemoveOldNames(cookedFolder);
+        var cookedPaths = new Dictionary<string, string>(StringComparer.Ordinal);
         var assets = new List<CookedAsset>();
         var isCooked = CookFiles(
             rawFolder,
@@ -76,7 +78,7 @@ internal static class Cooker
         {
             isCooked &= CookFiles(
                 options.DnaAssetsFolder,
-                Path.Combine(cookedFolder, DnaFolderName),
+                Path.Combine(cookedFolder, CookedDnaFolderName),
                 options,
                 cookedPaths,
                 [],
@@ -98,7 +100,7 @@ internal static class Cooker
         string rawFolder,
         string cookedFolder,
         CookOptions options,
-        HashSet<string> cookedPaths,
+        Dictionary<string, string> cookedPaths,
         List<CookedAsset> assets,
         out int cookedCount)
     {
@@ -106,7 +108,7 @@ internal static class Cooker
         _ = CookProblems.Take(rawFolder);
         var iconFolders = new SortedSet<string>(StringComparer.Ordinal);
         cookedCount = 0;
-        foreach (var rawPath in Directory.EnumerateFiles(rawFolder, "*", SearchOption.AllDirectories))
+        foreach (var rawPath in Directory.EnumerateFiles(rawFolder, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
         {
             if (IconCooker.TryGetFolder(rawFolder, rawPath, out var iconFolder))
             {
@@ -132,8 +134,14 @@ internal static class Cooker
 
             var relativePath = Path.GetRelativePath(rawFolder, rawPath);
             var kind = GetKind(rawPath);
-            var cookedPath = Path.Combine(cookedFolder, GetCookedPath(relativePath, kind));
-            _ = cookedPaths.Add(cookedPath);
+            var cookedPath = Path.Combine(cookedFolder, ToLowerCase(GetCookedPath(relativePath, kind)));
+            if (!TakeCookedPath(cookedPaths, cookedPath, rawPath))
+            {
+                isCooked = false;
+                AddAsset(assets, rawFolder, GetRawPaths(rawPath, kind), cookedFolder, null);
+                continue;
+            }
+
             if (!IsUpToDate(
                 rawPath,
                 cookedPath,
@@ -155,8 +163,14 @@ internal static class Cooker
 
         foreach (var iconFolder in iconFolders)
         {
-            var cookedPath = Path.Combine(cookedFolder, Path.GetRelativePath(rawFolder, iconFolder));
-            _ = cookedPaths.Add(cookedPath);
+            var cookedPath = Path.Combine(cookedFolder, ToLowerCase(Path.GetRelativePath(rawFolder, iconFolder)));
+            if (!TakeCookedPath(cookedPaths, cookedPath, iconFolder))
+            {
+                isCooked = false;
+                AddAsset(assets, rawFolder, [iconFolder, .. Directory.EnumerateFiles(iconFolder)], cookedFolder, null);
+                continue;
+            }
+
             if (!IconCooker.IsUpToDate(iconFolder, cookedPath))
             {
                 _ = Directory.CreateDirectory(Path.GetDirectoryName(cookedPath)!);
@@ -169,6 +183,30 @@ internal static class Cooker
         }
 
         return isCooked;
+    }
+
+    private static bool TakeCookedPath(
+        Dictionary<string, string> cookedPaths,
+        string cookedPath,
+        string rawPath)
+    {
+        if (cookedPaths.TryAdd(cookedPath, rawPath))
+        {
+            return true;
+        }
+
+        CookProblems.Write($"assetyard: '{rawPath}' and '{cookedPaths[cookedPath]}' both cook into '{cookedPath}'. Rename one of them.");
+        if (File.Exists(cookedPath))
+        {
+            File.SetLastWriteTimeUtc(cookedPath, DateTime.UnixEpoch);
+        }
+
+        return false;
+    }
+
+    private static string ToLowerCase(string path)
+    {
+        return string.Concat(path.Select(character => char.IsAsciiLetterUpper(character) ? char.ToLowerInvariant(character) : character));
     }
 
     private static void AddAsset(
@@ -311,7 +349,37 @@ internal static class Cooker
         return kind != RawAssetKind.Shader || cookedTime >= File.GetLastWriteTimeUtc(ShaderCooker.GetIncludePath(gpuApi));
     }
 
-    private static void RemoveStaleFiles(string cookedFolder, HashSet<string> cookedPaths)
+    private static void RemoveOldNames(string cookedFolder)
+    {
+        if (!Directory.Exists(cookedFolder))
+        {
+            return;
+        }
+
+        foreach (var path in Directory.GetFiles(cookedFolder))
+        {
+            var name = Path.GetFileName(path);
+            if (name != ToLowerCase(name))
+            {
+                File.Delete(path);
+            }
+        }
+
+        foreach (var folder in Directory.GetDirectories(cookedFolder))
+        {
+            var name = Path.GetFileName(folder);
+            if (name == ToLowerCase(name))
+            {
+                RemoveOldNames(folder);
+            }
+            else
+            {
+                Directory.Delete(folder, true);
+            }
+        }
+    }
+
+    private static void RemoveStaleFiles(string cookedFolder, Dictionary<string, string> cookedPaths)
     {
         if (!Directory.Exists(cookedFolder))
         {
@@ -320,7 +388,7 @@ internal static class Cooker
 
         foreach (var cookedPath in Directory.EnumerateFiles(cookedFolder, "*", SearchOption.AllDirectories))
         {
-            if (!cookedPaths.Contains(cookedPath) && Path.GetFileName(cookedPath) != CookedAssetList.FileName)
+            if (!cookedPaths.ContainsKey(cookedPath) && Path.GetFileName(cookedPath) != CookedAssetList.FileName)
             {
                 File.Delete(cookedPath);
             }

@@ -28,9 +28,9 @@ public sealed class CookedAssetListTests : IDisposable
 
         Assert.Equal(CommandLine.Success, Cook());
 
-        var shaderTime = GetCookedTime("A.shader");
-        var textTime = GetCookedTime("Text/B.txt");
-        Assert.Equal([$"A.slang\tA.shader\t3\t0\t{shaderTime}", $"Text/B.txt\tText/B.txt\t5\t5\t{textTime}"], File.ReadAllLines(ListPath));
+        var shaderTime = GetCookedTime("a.shader");
+        var textTime = GetCookedTime("text/b.txt");
+        Assert.Equal([$"A.slang\ta.shader\t3\t0\t{shaderTime}", $"Text/B.txt\ttext/b.txt\t5\t5\t{textTime}"], File.ReadAllLines(ListPath));
     }
 
     [Fact]
@@ -40,7 +40,7 @@ public sealed class CookedAssetListTests : IDisposable
         Assert.Equal(CommandLine.Failure, Cook());
 
         var fields = Assert.Single(File.ReadAllLines(ListPath)).Split('\t');
-        Assert.Equal(["Images/Dot.png", "Images/Dot.texture", "13", "0", string.Empty], fields[..5]);
+        Assert.Equal(["Images/Dot.png", "images/dot.texture", "13", "0", string.Empty], fields[..5]);
         Assert.StartsWith($"The image 'Images{Path.DirectorySeparatorChar}Dot.png' ", Assert.Single(fields[5..]), StringComparison.Ordinal);
 
         File.Delete(Path.Combine(RawFolder, "Images", "Dot.png"));
@@ -83,7 +83,7 @@ public sealed class CookedAssetListTests : IDisposable
         WriteRaw("A.txt", "1");
         Assert.Equal(CommandLine.Success, Cook());
         var longAgo = DateTime.UtcNow.AddDays(-1);
-        File.SetLastWriteTimeUtc(Path.Combine(CookedFolder, "A.txt"), longAgo);
+        File.SetLastWriteTimeUtc(Path.Combine(CookedFolder, "a.txt"), longAgo);
         File.SetLastWriteTimeUtc(ListPath, longAgo);
         WriteRaw("A.txt", "2");
 
@@ -103,7 +103,7 @@ public sealed class CookedAssetListTests : IDisposable
         var list = File.ReadAllText(ListPath);
         var longAgo = DateTime.UtcNow.AddDays(-1);
         File.SetLastWriteTimeUtc(ListPath, longAgo);
-        File.Delete(Path.Combine(CookedFolder, "Dna", "Own.txt"));
+        File.Delete(Path.Combine(CookedFolder, "dna", "own.txt"));
 
         Assert.Equal(CommandLine.Success, Cook(dnaFolder));
 
