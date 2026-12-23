@@ -41,6 +41,8 @@ public sealed class EntityTypeGeneratorTests
             public ArrayFixed<float> Heights;
             public bool IsGrazing;
             public Vector2 Spot;
+            public Vector4 Stripes;
+            public Quaternion Turn;
             public readonly long Born;
             public readonly Mood Temper;
             private readonly int _hidden;
@@ -166,6 +168,8 @@ public sealed class EntityTypeGeneratorTests
         var (_, source) = Generate(Types, Uses);
 
         Assert.Contains("fields.Show(\"Herd\"u8, value.Herd);", source, StringComparison.Ordinal);
+        Assert.Contains("fields.Show(\"Stripes\"u8, value.Stripes);", source, StringComparison.Ordinal);
+        Assert.Contains("fields.Show(\"Turn\"u8, value.Turn);", source, StringComparison.Ordinal);
         Assert.Contains("fields.Show(\"Seed\"u8, value.Seed);", source, StringComparison.Ordinal);
         Assert.Contains("fields.Show(\"Born\"u8, value.Born);", source, StringComparison.Ordinal);
         Assert.Contains("fields.Show(\"Half\"u8, value.Half);", source, StringComparison.Ordinal);

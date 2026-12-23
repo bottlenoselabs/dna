@@ -4,7 +4,7 @@
 using System.Globalization;
 using System.Numerics;
 
-namespace bottlenoselabs.Dna.Framework.Tests;
+namespace bottlenoselabs.Dna.Runtime.Tests;
 
 public sealed class MathsTests
 {
