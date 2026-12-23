@@ -14,6 +14,8 @@ public sealed class NativeFunctionAnalyzer : DiagnosticAnalyzer
 {
     public const string DiagnosticId = "DnaPlatform0002";
 
+    private const string ScriptsFolder = "/src/cs/scripts/";
+
     private static readonly DiagnosticDescriptor Descriptor = new(
         DiagnosticId,
         "Only Bedrock should declare native functions",
@@ -70,8 +72,18 @@ public sealed class NativeFunctionAnalyzer : DiagnosticAnalyzer
             .Any(type => type?.ToDisplayString() == "System.Runtime.InteropServices.LibraryImportAttribute");
     }
 
+    private static bool IsInScript(SyntaxNodeAnalysisContext context)
+    {
+        return context.Node.SyntaxTree.FilePath.Replace('\\', '/').Contains(ScriptsFolder);
+    }
+
     private static void Report(SyntaxNodeAnalysisContext context, SyntaxToken name)
     {
+        if (IsInScript(context))
+        {
+            return;
+        }
+
         context.ReportDiagnostic(Diagnostic.Create(Descriptor, name.GetLocation(), name.ValueText));
     }
 }

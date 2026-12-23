@@ -40,17 +40,37 @@ public sealed class NativeFunctionAnalyzerTests
         Assert.Single(await RunAsync(Import, assemblyName));
     }
 
+    [Theory]
+    [InlineData("/dna/src/cs/scripts/StopGame.cs")]
+    [InlineData("C:\\dna\\src\\cs\\scripts\\StopGame.cs")]
+    public async Task IgnoresScripts(string path)
+    {
+        Assert.Empty(await RunAsync(Import, "StopGame", path));
+    }
+
+    [Theory]
+    [InlineData("/dna/src/cs/production/tools/BrowserPlay/BrowserPlay.cs")]
+    [InlineData("/dna/src/cs/games/ArenaOS/scripts/Scripts.cs")]
+    public async Task ChecksProgramsOutsideOfTheScriptsFolder(string path)
+    {
+        Assert.Single(await RunAsync(Import, "Program", path));
+    }
+
     [Fact]
     public async Task IgnoresAFunctionThatIsNotNative()
     {
         Assert.Empty(await RunAsync("static class C { [UnmanagedCallersOnly] static int M() => 0; }", "Game"));
     }
 
-    private static Task<System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.Diagnostic>> RunAsync(string code, string assemblyName)
+    private static Task<System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.Diagnostic>> RunAsync(
+        string code,
+        string assemblyName,
+        string path = "/project/Game.cs")
     {
         return AnalyzerRunner.RunAsync(
             new NativeFunctionAnalyzer(),
             Interop + code,
+            path: path,
             assemblyName: assemblyName);
     }
 }
