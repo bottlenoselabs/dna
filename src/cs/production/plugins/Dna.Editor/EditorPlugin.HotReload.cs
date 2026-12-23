@@ -7,48 +7,43 @@ namespace bottlenoselabs.Dna.Editor;
 
 public partial struct EditorPlugin
 {
-    private static ChildProgram _assetyard;
-    private static bool _canHotReload;
-    private static bool _isHotReloading;
-    private static bool _isAssetyardStopping;
-
     private static ReadOnlySpan<byte> WatchAssetsPath => "WatchAssets.txt"u8;
 
     private static void InitializeHotReload()
     {
-        _canHotReload = Game.HasWindow && !Game.IsRecordingOrReplaying && Files.Exists(FileFolder.Game, WatchAssetsPath);
-        _isHotReloading = _canHotReload;
+        State.CanHotReload = Game.HasWindow && !Game.IsRecordingOrReplaying && Files.Exists(FileFolder.Game, WatchAssetsPath);
+        State.IsHotReloading = State.CanHotReload;
     }
 
     private static void StopHotReload()
     {
-        _canHotReload = false;
-        _isHotReloading = false;
-        _isAssetyardStopping = false;
-        _assetyard.Destroy();
+        State.CanHotReload = false;
+        State.IsHotReloading = false;
+        State.IsAssetyardStopping = false;
+        State.Assetyard.Destroy();
     }
 
     private static void UpdateHotReload()
     {
-        if (_assetyard.HasEnded(out var exitCode))
+        if (State.Assetyard.HasEnded(out var exitCode))
         {
-            _assetyard.Destroy();
-            if (!_isAssetyardStopping)
+            State.Assetyard.Destroy();
+            if (!State.IsAssetyardStopping)
             {
-                _isHotReloading = false;
+                State.IsHotReloading = false;
                 Log.Warning("Hot Reload is off, because Assetyard ended with the exit code {0}. Its messages are in the game's terminal"u8, exitCode);
             }
 
-            _isAssetyardStopping = false;
+            State.IsAssetyardStopping = false;
         }
 
-        if (!_isHotReloading && _assetyard.IsAlive && !_isAssetyardStopping)
+        if (!State.IsHotReloading && State.Assetyard.IsAlive && !State.IsAssetyardStopping)
         {
-            _assetyard.CloseInput();
-            _isAssetyardStopping = true;
+            State.Assetyard.CloseInput();
+            State.IsAssetyardStopping = true;
         }
 
-        if (_isHotReloading && !_assetyard.IsAlive)
+        if (State.IsHotReloading && !State.Assetyard.IsAlive)
         {
             StartAssetyard();
         }
@@ -61,7 +56,7 @@ public partial struct EditorPlugin
         file.Close();
         if (read.IsError)
         {
-            _isHotReloading = false;
+            State.IsHotReloading = false;
             Log.Error("Hot Reload is off, because WatchAssets.txt couldn't be read: {0}"u8, read.Error);
             return;
         }
@@ -70,20 +65,20 @@ public partial struct EditorPlugin
         Memory.Allocator.Free(arguments);
         if (started.IsError)
         {
-            _isHotReloading = false;
+            State.IsHotReloading = false;
             Log.Error("Hot Reload is off, because Assetyard couldn't be started: {0}"u8, started.Error);
             return;
         }
 
-        _assetyard = started.Value;
+        State.Assetyard = started.Value;
     }
 
     private static void ShowHotReload()
     {
-        var options = new UiButtonOptions { IsDisabled = !_canHotReload };
+        var options = new UiButtonOptions { IsDisabled = !State.CanHotReload };
         _ = Ui.ToggleButton(
             "Hot Reload"u8,
-            ref _isHotReloading,
+            ref State.IsHotReloading,
             UiIcon.Bolt,
             options);
     }

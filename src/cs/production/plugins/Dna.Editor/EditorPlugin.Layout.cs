@@ -7,18 +7,13 @@ public partial struct EditorPlugin
 {
     private const int FramesBetweenSaves = 60;
 
-    private static StringDynamic _layout;
-    private static StringDynamic _savedLayout;
-    private static int _framesSinceSave;
-    private static bool _isLayoutKept;
-
     private static ReadOnlySpan<byte> LayoutPath => "Editor.layout"u8;
 
     private static void LoadLayout()
     {
-        _framesSinceSave = 0;
-        _isLayoutKept = !Game.IsRecordingOrReplaying;
-        if (!_isLayoutKept || !Files.Exists(FileFolder.Game, LayoutPath))
+        State.FramesSinceSave = 0;
+        State.IsLayoutKept = !Game.IsRecordingOrReplaying;
+        if (!State.IsLayoutKept || !Files.Exists(FileFolder.Game, LayoutPath))
         {
             return;
         }
@@ -34,49 +29,49 @@ public partial struct EditorPlugin
 
         ReadLayout(block.Bytes);
         Memory.Allocator.Free(block);
-        _ = WriteLayout(_savedLayout);
+        _ = WriteLayout(State.SavedLayout);
     }
 
     private static void SaveLayoutNowAndThen()
     {
-        _framesSinceSave++;
-        if (_framesSinceSave >= FramesBetweenSaves)
+        State.FramesSinceSave++;
+        if (State.FramesSinceSave >= FramesBetweenSaves)
         {
-            _framesSinceSave = 0;
+            State.FramesSinceSave = 0;
             SaveLayout();
         }
     }
 
     private static void SaveLayout()
     {
-        if (!_isLayoutKept || !WriteLayout(_layout) || _layout == _savedLayout)
+        if (!State.IsLayoutKept || !WriteLayout(State.Layout) || State.Layout == State.SavedLayout)
         {
             return;
         }
 
         var file = Files.Create(FileFolder.Game, LayoutPath);
-        var written = file.Write(_layout.AsUtf8());
+        var written = file.Write(State.Layout.AsUtf8());
         file.Close();
         if (written.IsError)
         {
             Log.Error("The in-game editor's layout isn't saved from here on: {0}"u8, written.Error);
-            _isLayoutKept = false;
+            State.IsLayoutKept = false;
             return;
         }
 
-        _savedLayout.Clear();
-        _ = _savedLayout.Append(_layout.AsUtf8());
+        State.SavedLayout.Clear();
+        _ = State.SavedLayout.Append(State.Layout.AsUtf8());
     }
 
     private static void ResetLayout()
     {
-        for (var i = 0; i < _docks.Count; i++)
+        for (var i = 0; i < State.Docks.Count; i++)
         {
-            _docks[i].ActiveWindow = -1;
-            _docks[i].Size = GetFirstDockSize((UiDock)i);
+            State.Docks[i].ActiveWindow = -1;
+            State.Docks[i].Size = GetFirstDockSize((UiDock)i);
         }
 
-        for (var i = 0; i < _windows.Count; i++)
+        for (var i = 0; i < State.Windows.Count; i++)
         {
             ResetWindow(i);
         }
@@ -84,18 +79,18 @@ public partial struct EditorPlugin
 
     private static void DestroyLayout()
     {
-        _isLayoutKept = false;
-        _layout.Destroy();
-        _layout = default;
-        _savedLayout.Destroy();
-        _savedLayout = default;
+        State.IsLayoutKept = false;
+        State.Layout.Destroy();
+        State.Layout = default;
+        State.SavedLayout.Destroy();
+        State.SavedLayout = default;
     }
 
     private static bool WriteLayout(StringDynamic text)
     {
         text.Clear();
         var isWhole = true;
-        for (var i = 0; i < _windows.Count; i++)
+        for (var i = 0; i < State.Windows.Count; i++)
         {
             isWhole &= WriteWindow(i, text);
         }
@@ -108,7 +103,7 @@ public partial struct EditorPlugin
 
     private static bool WriteWindow(int index, StringDynamic text)
     {
-        ref readonly var window = ref _windows[index];
+        ref readonly var window = ref State.Windows[index];
         if (window.Dock == GetFirstDock(index) && window.IsOpen == IsOpenAtFirst(index) && window.Position == Vector2.Zero)
         {
             return true;
@@ -120,13 +115,13 @@ public partial struct EditorPlugin
                 window.IsOpen ? "open"u8 : "closed"u8,
                 (int)window.Position.X,
                 (int)window.Position.Y) &&
-            text.Append(window.Title.AsUtf8()) &&
+            text.Append(GetWindowTitle(index)) &&
             text.Append("\n"u8);
     }
 
     private static bool WriteDock(UiDock dock, StringDynamic text)
     {
-        ref readonly var written = ref _docks[(int)dock];
+        ref readonly var written = ref State.Docks[(int)dock];
         var firstWindow = FindOpenWindow(dock, 0);
         var hasChosenWindow = written.ActiveWindow > firstWindow && FindOpenWindow(dock, written.ActiveWindow) == written.ActiveWindow;
         if (written.Size == GetFirstDockSize(dock) && !hasChosenWindow)
@@ -134,7 +129,7 @@ public partial struct EditorPlugin
             return true;
         }
 
-        var title = hasChosenWindow ? _windows[written.ActiveWindow].Title.AsUtf8() : default;
+        var title = hasChosenWindow ? GetWindowTitle(written.ActiveWindow) : default;
         return text.AppendFormat(
                 "dock {0} {1} "u8,
                 GetDockName(dock),
@@ -145,9 +140,9 @@ public partial struct EditorPlugin
 
     private static int FindOpenWindow(UiDock dock, int first)
     {
-        for (var i = first; i < _windows.Count; i++)
+        for (var i = first; i < State.Windows.Count; i++)
         {
-            if (_windows[i].Dock == dock && _windows[i].IsOpen)
+            if (State.Windows[i].Dock == dock && State.Windows[i].IsOpen)
             {
                 return i;
             }
@@ -196,15 +191,15 @@ public partial struct EditorPlugin
         var index = FindWindow(line, 0);
         if (index < 0)
         {
-            if (_windows.Count == _windows.Capacity || !AddWindow(line))
+            if (State.Windows.Count == State.Windows.Capacity || !AddWindow(line))
             {
                 return;
             }
 
-            index = _windows.Count - 1;
+            index = State.Windows.Count - 1;
         }
 
-        ref var window = ref _windows[index];
+        ref var window = ref State.Windows[index];
         window.Position = new Vector2(x, y);
         window.Dock = dock;
         window.IsOpen = isOpen;
@@ -217,8 +212,8 @@ public partial struct EditorPlugin
             return;
         }
 
-        _docks[(int)dock].Size = size;
-        _docks[(int)dock].ActiveWindow = FindWindow(line, 0);
+        State.Docks[(int)dock].Size = size;
+        State.Docks[(int)dock].ActiveWindow = FindWindow(line, 0);
     }
 
     private static ReadOnlySpan<byte> TakeUntil(byte end, scoped ref ReadOnlySpan<byte> text)

@@ -10,6 +10,8 @@ internal struct PluginState
     public StringInline Build;
     public int FramesUntilBuildRead;
     public bool IsRunning;
+    public MemoryBlock StateBlock;
+    public ulong StateLayoutHash;
     public delegate*<void> Shutdown;
     public delegate*<bool> HasInput;
     public delegate*<in InputEvent, bool> HandleEvent;

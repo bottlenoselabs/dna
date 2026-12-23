@@ -10,12 +10,6 @@ public partial struct EditorPlugin
     private const float CountColumnWidth = 64;
     private const float SourceColumnWidth = 288;
 
-    private static StringFixed _logSearch;
-    private static long _openLogEntry;
-    private static bool _isShowingErrors;
-    private static bool _isShowingWarnings;
-    private static bool _isShowingInfo;
-
     private static void ShowDiagnostics()
     {
         ShowLogButtons();
@@ -26,7 +20,7 @@ public partial struct EditorPlugin
         };
         _ = Ui.TextField(
             "##Filter"u8,
-            ref _logSearch,
+            ref State.LogSearch,
             searchOptions);
         ShowLogEntries();
     }
@@ -35,19 +29,19 @@ public partial struct EditorPlugin
     {
         _ = Ui.ToggleButton(
             "Errors"u8,
-            ref _isShowingErrors,
+            ref State.IsShowingErrors,
             UiIcon.Error);
         Ui.Badge(GetErrorCount(), UiBadgeStatus.Error);
         Ui.SameLine();
         _ = Ui.ToggleButton(
             "Warnings"u8,
-            ref _isShowingWarnings,
+            ref State.IsShowingWarnings,
             UiIcon.Warning);
         Ui.Badge(Log.GetCount(LogLevel.Warning), UiBadgeStatus.Warning);
         Ui.SameLine();
         _ = Ui.ToggleButton(
             "Info"u8,
-            ref _isShowingInfo,
+            ref State.IsShowingInfo,
             UiIcon.Info);
         Ui.Badge(Log.GetCount(LogLevel.Info) + Log.GetCount(LogLevel.Debug));
         Ui.SameLine();
@@ -71,7 +65,7 @@ public partial struct EditorPlugin
         Ui.TableColumnNumber("COUNT"u8, CountColumnWidth);
         Ui.TableColumnNumber("SOURCE"u8, SourceColumnWidth);
         Span<byte> buffer = stackalloc byte[Log.MaximumMessageBytes];
-        var search = _logSearch.AsUtf8();
+        var search = State.LogSearch.AsUtf8();
         var first = Log.FirstEntryNumber;
         for (var number = Log.LastEntryNumber; number >= first; number--)
         {
@@ -83,10 +77,10 @@ public partial struct EditorPlugin
             var message = buffer[..entry.MessageBytes];
             message.Replace((byte)'\n', (byte)' ');
             WriteSource(entry.CallSite);
-            var source = _label.AsUtf8();
+            var source = State.Label.AsUtf8();
             if (search.IsEmpty || ContainsIgnoringCase(message, search) || ContainsIgnoringCase(source, search))
             {
-                var isOpen = number == _openLogEntry;
+                var isOpen = number == State.OpenLogEntry;
                 ShowLogEntry(
                     number,
                     entry,
@@ -95,12 +89,12 @@ public partial struct EditorPlugin
                     ref isOpen);
                 if (isOpen)
                 {
-                    _openLogEntry = number;
+                    State.OpenLogEntry = number;
                     ShowLogDetail(number, buffer);
                 }
-                else if (number == _openLogEntry)
+                else if (number == State.OpenLogEntry)
                 {
-                    _openLogEntry = 0;
+                    State.OpenLogEntry = 0;
                 }
             }
         }
@@ -110,10 +104,10 @@ public partial struct EditorPlugin
 
     private static void WriteSource(MemoryCallSite callSite)
     {
-        _label.Clear();
+        State.Label.Clear();
         if (callSite.IsKnown)
         {
-            _ = _label.Append(callSite);
+            _ = State.Label.Append(callSite);
         }
     }
 
@@ -124,9 +118,9 @@ public partial struct EditorPlugin
         ReadOnlySpan<byte> source,
         ref bool isOpen)
     {
-        _text.Clear();
-        _ = _text.AppendFormat("{0}"u8, number);
-        Ui.TableRow(_text.AsUtf8(), ref isOpen);
+        State.Text.Clear();
+        _ = State.Text.AppendFormat("{0}"u8, number);
+        Ui.TableRow(State.Text.AsUtf8(), ref isOpen);
         Ui.TableCell("{0:HH:mm:ss.fff}"u8, entry.Time);
         Ui.TableCell(GetLevelName(entry.Level), GetLevelIcon(entry.Level));
         Ui.TableCell(message);
@@ -177,9 +171,9 @@ public partial struct EditorPlugin
     {
         return level switch
         {
-            LogLevel.Error => _isShowingErrors,
-            LogLevel.Warning => _isShowingWarnings,
-            _ => _isShowingInfo
+            LogLevel.Error => State.IsShowingErrors,
+            LogLevel.Warning => State.IsShowingWarnings,
+            _ => State.IsShowingInfo
         };
     }
 

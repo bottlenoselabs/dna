@@ -13,10 +13,11 @@ public sealed class EditorUiSettingsTests : IDisposable
     private static readonly Vector2 ResetButton = new(1420, 112);
 
     private GameClock _clock = new(60);
+    private Plugin _editor;
 
     public void Dispose()
     {
-        EditorPlugin.Shutdown();
+        _editor.Destroy();
         Ui.Shutdown();
         GpuDevice.Shutdown();
         Memory.Shutdown();
@@ -64,7 +65,7 @@ public sealed class EditorUiSettingsTests : IDisposable
                 Height,
                 1,
                 TimeSpan.FromMilliseconds(16));
-            _ = EditorPlugin.Show(ref _clock);
+            _ = _editor.Show(ref _clock);
         }
     }
 
@@ -79,7 +80,7 @@ public sealed class EditorUiSettingsTests : IDisposable
         _ = Ui.HandleEvent(inputEvent);
     }
 
-    private static void StartOrSkip()
+    private void StartOrSkip()
     {
         File.WriteAllText(LayoutPath, "window right open 0 0 Ui Settings\n");
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
@@ -87,12 +88,13 @@ public sealed class EditorUiSettingsTests : IDisposable
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         Assert.False(initialized.IsError);
         Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(EditorPlugin.Initialize().IsError);
+        _editor = Plugin.Load<EditorPlugin>().Value;
+        Assert.True(_editor.IsAlive);
         var show = new InputEvent
         {
             Type = InputEventType.KeyDown,
             Key = Key.F1
         };
-        Assert.True(EditorPlugin.HandleEvent(show));
+        Assert.True(_editor.HandleEvent(show));
     }
 }

@@ -6,7 +6,65 @@ namespace bottlenoselabs.Dna.Framework;
 internal static class PluginFunctions<TPlugin>
     where TPlugin : IPlugin
 {
-    public static Result Initialize(ref PluginState plugin)
+    public static Result Start(ref PluginState plugin)
+    {
+        var stateType = TPlugin.StateType;
+        if (plugin.IsRunning && HasStateOf(plugin, stateType))
+        {
+            stateType.SetAddress(GetStateAddress(plugin));
+            Fill(ref plugin);
+            return Result.Success;
+        }
+
+        if (plugin.IsRunning)
+        {
+            unsafe
+            {
+                plugin.Shutdown();
+            }
+        }
+
+        Memory.Allocator.Free(plugin.StateBlock);
+        plugin.StateBlock = default;
+        plugin.IsRunning = false;
+        if (stateType.SizeBytes > 0)
+        {
+            plugin.StateBlock = Memory.Allocator.Allocate(stateType.SizeBytes);
+            if (plugin.StateBlock.IsEmpty)
+            {
+                return Error.Create(ErrorCode.OutOfMemory, "There's no memory left for the {0} bytes of a plugin's state."u8, stateType.SizeBytes);
+            }
+
+            plugin.StateBlock.Bytes.Clear();
+        }
+
+        plugin.StateLayoutHash = stateType.LayoutHash;
+        stateType.SetAddress(GetStateAddress(plugin));
+        Fill(ref plugin);
+        var result = TPlugin.Initialize();
+        if (result.IsError)
+        {
+            stateType.SetAddress(0);
+            return result.Error;
+        }
+
+        return Result.Success;
+    }
+
+    private static bool HasStateOf(in PluginState plugin, in PluginStateType stateType)
+    {
+        return stateType.SizeBytes > 0 && plugin.StateBlock.Length == stateType.SizeBytes && plugin.StateLayoutHash == stateType.LayoutHash;
+    }
+
+    private static nint GetStateAddress(in PluginState plugin)
+    {
+        unsafe
+        {
+            return (nint)plugin.StateBlock.Address;
+        }
+    }
+
+    private static void Fill(ref PluginState plugin)
     {
         unsafe
         {
@@ -20,13 +78,12 @@ internal static class PluginFunctions<TPlugin>
             plugin.CommandReply = &CommandReply;
             plugin.CommandError = &CommandError;
         }
-
-        return TPlugin.Initialize();
     }
 
     private static void Shutdown()
     {
         TPlugin.Shutdown();
+        TPlugin.StateType.SetAddress(0);
     }
 
     private static bool HasInput()

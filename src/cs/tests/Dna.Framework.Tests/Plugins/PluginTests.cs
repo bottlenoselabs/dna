@@ -198,6 +198,35 @@ public sealed unsafe class PluginTests
     }
 
     [Fact]
+    public void ANewBuildTakesTheStateOfTheOldOneAndDoesntStartAgain()
+    {
+        var value = SwapAndDestroy<SecondBuildState>();
+
+        Assert.Equal(7, value);
+        Assert.Equal("Start.", KeepingPlugin<FirstBuildState>.StartsAndStops);
+        Assert.Equal("Stop.", KeepingPlugin<SecondBuildState>.StartsAndStops);
+    }
+
+    [Fact]
+    public void ABuildThatsLoadedAgainKeepsItsState()
+    {
+        var value = SwapAndDestroy<FirstBuildState>();
+
+        Assert.Equal(7, value);
+        Assert.Equal("Start.Stop.", KeepingPlugin<FirstBuildState>.StartsAndStops);
+    }
+
+    [Fact]
+    public void ANewBuildWhoseStateHasAnotherLayoutStartsAgain()
+    {
+        var value = SwapAndDestroy<ChangedBuildState>();
+
+        Assert.Equal(0, value);
+        Assert.Equal("Start.Stop.", KeepingPlugin<FirstBuildState>.StartsAndStops);
+        Assert.Equal("Start.Stop.", KeepingPlugin<ChangedBuildState>.StartsAndStops);
+    }
+
+    [Fact]
     public void ANewBuildThatCantStartLeavesThePluginStopped()
     {
         var plugin = default(PluginState);
@@ -325,6 +354,28 @@ public sealed unsafe class PluginTests
 
         Assert.True(Plugin.AreCompiledIntoGame);
         Assert.Contains($"_DnaZeroFeature Include=\"{Plugin.AreCompiledIntoGameSwitch}=false\"", targets, StringComparison.Ordinal);
+    }
+
+    private static long SwapAndDestroy<TState>()
+        where TState : unmanaged, IPluginState, IBuildState
+    {
+        UseTheMemoryOnThisThread();
+        var allocatedBefore = Memory.Allocator.AllocatedBytes;
+        KeepingPlugin<FirstBuildState>.Reset();
+        KeepingPlugin<TState>.Reset();
+        var state = default(PluginState);
+        var load = CreateLoad(&state);
+        var secondLoad = CreateLoad(&state);
+        new PluginLoad(&load).Attach<KeepingPlugin<FirstBuildState>>();
+        Plugin.GetState<FirstBuildState>().Value = 7;
+        new PluginLoad(&secondLoad).Attach<KeepingPlugin<TState>>();
+        var value = Plugin.GetState<TState>().Value;
+        var plugin = new Plugin(&state);
+        plugin.Destroy();
+        Assert.Equal(0, PluginStateAddress<TState>.Value);
+        Assert.False(secondLoad.Result.IsError);
+        Assert.Equal(allocatedBefore, Memory.Allocator.AllocatedBytes);
+        return value;
     }
 
     private static void UseTheMemoryOnThisThread()
