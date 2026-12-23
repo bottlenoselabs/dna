@@ -223,3 +223,7 @@ How people and AI tools work on DNA.
 - **WORK-4. Commits name only people, with their noreply email, and are signed.** No AI attribution, such as a `Co-Authored-By` for Claude. You're responsible for what you submit, as [How we use AI](01-how-we-use-ai.md) says.
 
 - **WORK-5. [Issues](https://github.com/bottlenoselabs/dna/issues) are for bugs.** Ideas and questions go to [Discussions](https://github.com/bottlenoselabs/dna/discussions). Only the maintainer turns an idea into an issue. A vulnerability is [reported privately](../../SECURITY.md).
+
+- **WORK-6. Commits and titles of pull requests are [conventional commits](https://www.conventionalcommits.org),** such as `fix(jobs): stop a game from hanging`.
+  - The type is `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `build`, `ci`, `chore` or `revert`.
+  - The scope is the part of DNA that changes, in lowercase, such as `ui` or `arenaos`. Leave it out when there are several.
