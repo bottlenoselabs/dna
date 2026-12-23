@@ -28,6 +28,7 @@
     <ProjectReference Include="../../runtime/Dna.Runtime.Collections/Dna.Runtime.Collections.csproj" />
     <ProjectReference Include="../../runtime/Dna.Runtime.Errors/Dna.Runtime.Errors.csproj" />
     <ProjectReference Include="../../runtime/Dna.Runtime.Logs/Dna.Runtime.Logs.csproj" />
+    <ProjectReference Include="../../runtime/Dna.Runtime.Maths/Dna.Runtime.Maths.csproj" />
     <ProjectReference Include="../../runtime/Dna.Runtime.Memory/Dna.Runtime.Memory.csproj" />
     <ProjectReference Include="../../runtime/Dna.Runtime.Platform.Hardware/Dna.Runtime.Platform.Hardware.csproj" />
     <ProjectReference Include="../../runtime/Dna.Runtime.Platform.Threads/Dna.Runtime.Platform.Threads.csproj" />

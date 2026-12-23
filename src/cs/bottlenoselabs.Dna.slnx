@@ -30,6 +30,7 @@
     <Project Path="production/runtime/Dna.Runtime.Collections/Dna.Runtime.Collections.csproj" />
     <Project Path="production/runtime/Dna.Runtime.Errors/Dna.Runtime.Errors.csproj" />
     <Project Path="production/runtime/Dna.Runtime.Logs/Dna.Runtime.Logs.csproj" />
+    <Project Path="production/runtime/Dna.Runtime.Maths/Dna.Runtime.Maths.csproj" />
     <Project Path="production/runtime/Dna.Runtime.Memory/Dna.Runtime.Memory.csproj" />
     <Project Path="production/runtime/Dna.Runtime.Platform.Hardware/Dna.Runtime.Platform.Hardware.csproj" />
     <Project Path="production/runtime/Dna.Runtime.Platform.Threads/Dna.Runtime.Platform.Threads.csproj" />
@@ -50,6 +51,7 @@
     <Project Path="tests/Dna.Runtime.Collections.Tests/Dna.Runtime.Collections.Tests.csproj" />
     <Project Path="tests/Dna.Runtime.Errors.Tests/Dna.Runtime.Errors.Tests.csproj" />
     <Project Path="tests/Dna.Runtime.Logs.Tests/Dna.Runtime.Logs.Tests.csproj" />
+    <Project Path="tests/Dna.Runtime.Maths.Tests/Dna.Runtime.Maths.Tests.csproj" />
     <Project Path="tests/Dna.Runtime.Memory.Tests/Dna.Runtime.Memory.Tests.csproj" />
     <Project Path="tests/Dna.Runtime.Platform.Hardware.Tests/Dna.Runtime.Platform.Hardware.Tests.csproj" />
     <Project Path="tests/Dna.Runtime.Platform.Threads.Tests/Dna.Runtime.Platform.Threads.Tests.csproj" />

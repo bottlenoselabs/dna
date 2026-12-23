@@ -8,6 +8,7 @@
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Collections")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Errors")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Logs")]
+[assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Maths")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Memory")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Platform.Hardware")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Platform.Threads")]

@@ -3,7 +3,7 @@
 
 using System.Runtime.Intrinsics;
 
-namespace bottlenoselabs.Dna.Framework;
+namespace bottlenoselabs.Dna.Runtime;
 
 [PublicAPI]
 [StructLayout(LayoutKind.Sequential)]
