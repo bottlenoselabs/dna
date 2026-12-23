@@ -7,19 +7,17 @@ public partial struct EditorPlugin
 {
     private const float ModeOutlineWidth = 2;
 
-    private static bool _isEditing;
-
-    public static bool HasInput => _isEditing;
+    public static bool HasInput => State.IsEditing;
 
     private static void Hide()
     {
-        _isShown = false;
-        _isEditing = false;
+        State.IsShown = false;
+        State.IsEditing = false;
     }
 
     private static bool HandleModeEvent(in InputEvent inputEvent)
     {
-        var isSwitch = inputEvent.Key == Key.Grave || (inputEvent.Key == Key.Escape && _isEditing);
+        var isSwitch = inputEvent.Key == Key.Grave || (inputEvent.Key == Key.Escape && State.IsEditing);
         if (inputEvent.Type != InputEventType.KeyDown || !isSwitch)
         {
             return false;
@@ -27,7 +25,7 @@ public partial struct EditorPlugin
 
         if (!Ui.HandleEvent(inputEvent))
         {
-            _isEditing = !_isEditing;
+            State.IsEditing = !State.IsEditing;
         }
 
         return true;
@@ -35,7 +33,7 @@ public partial struct EditorPlugin
 
     private static void ShowMode()
     {
-        if (!_isEditing)
+        if (!State.IsEditing)
         {
             return;
         }

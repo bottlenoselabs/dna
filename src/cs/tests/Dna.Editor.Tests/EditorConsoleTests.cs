@@ -14,13 +14,14 @@ public sealed class EditorConsoleTests : IDisposable
     private static readonly Vector2 CommandField = new(400, 716);
 
     private GameClock _clock = new(60);
+    private Plugin _editor;
     private int _spawnedCount;
     private int _spawnCount;
 
     public void Dispose()
     {
         Log.Clear();
-        EditorPlugin.Shutdown();
+        _editor.Destroy();
         Ui.Shutdown();
         GpuDevice.Shutdown();
         Memory.Shutdown();
@@ -213,15 +214,15 @@ public sealed class EditorConsoleTests : IDisposable
         Assert.False(_clock.IsPaused);
     }
 
-    private static void Send(in InputEvent inputEvent)
+    private void Send(in InputEvent inputEvent)
     {
-        if (!EditorPlugin.HandleEvent(inputEvent))
+        if (!_editor.HandleEvent(inputEvent))
         {
             _ = Ui.HandleEvent(inputEvent);
         }
     }
 
-    private static void SendMouse(InputEventType type)
+    private void SendMouse(InputEventType type)
     {
         var inputEvent = new InputEvent
         {
@@ -232,7 +233,7 @@ public sealed class EditorConsoleTests : IDisposable
         Send(inputEvent);
     }
 
-    private static void SendKey(Key key)
+    private void SendKey(Key key)
     {
         var inputEvent = new InputEvent
         {
@@ -280,12 +281,12 @@ public sealed class EditorConsoleTests : IDisposable
                 Height,
                 1,
                 TimeSpan.FromMilliseconds(16));
-            _ = EditorPlugin.Show(ref _clock);
-            if (EditorPlugin.Command("spawn"u8, "count"u8, out var arguments))
+            _ = _editor.Show(ref _clock);
+            if (_editor.Command("spawn"u8, "count"u8, out var arguments))
             {
                 _spawnCount++;
                 _ = arguments.TryGetInteger(0, out _spawnedCount);
-                EditorPlugin.CommandReply("Spawned"u8);
+                _editor.CommandReply("Spawned"u8);
             }
         }
     }
@@ -298,7 +299,8 @@ public sealed class EditorConsoleTests : IDisposable
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         Assert.False(initialized.IsError);
         Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(EditorPlugin.Initialize().IsError);
+        _editor = Plugin.Load<EditorPlugin>().Value;
+        Assert.True(_editor.IsAlive);
         SendKey(Key.F1);
         Show(2);
         SendMouse(InputEventType.MouseMove);

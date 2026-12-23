@@ -41,7 +41,6 @@ internal static class Vulkan
     private const int GroupWidthOffset = 256;
     private const int GroupHeightOffset = 260;
 
-    private static VkPhysicalDeviceMemoryProperties _memoryProperties;
 
     public static nint Instance { get; private set; }
 
@@ -103,10 +102,6 @@ internal static class Vulkan
         {
             VulkanFunctions.GetPhysicalDeviceProperties(PhysicalDevice, &properties);
             VulkanFunctions.GetDeviceQueue(Device, QueueFamily, 0, &queue);
-            fixed (VkPhysicalDeviceMemoryProperties* memoryProperties = &_memoryProperties)
-            {
-                VulkanFunctions.GetPhysicalDeviceMemoryProperties(PhysicalDevice, memoryProperties);
-            }
         }
 
         Queue = queue;
@@ -155,7 +150,6 @@ internal static class Vulkan
         MaximumGroupInvocations = 0;
         MaximumGroupWidth = 0;
         MaximumGroupHeight = 0;
-        _memoryProperties = default;
     }
 
     public static uint FindMemoryType(
@@ -163,9 +157,10 @@ internal static class Vulkan
         uint required,
         uint avoided)
     {
-        for (var i = 0u; i < _memoryProperties.MemoryTypeCount; i++)
+        GetMemoryProperties(out var memoryProperties);
+        for (var i = 0u; i < memoryProperties.MemoryTypeCount; i++)
         {
-            var flags = _memoryProperties.MemoryTypes[(int)i].PropertyFlags;
+            var flags = memoryProperties.MemoryTypes[(int)i].PropertyFlags;
             if ((typeBits & (1u << (int)i)) != 0 && (flags & required) == required && (flags & avoided) == 0)
             {
                 return i;
@@ -177,10 +172,11 @@ internal static class Vulkan
 
     public static long GetDeviceMemorySize()
     {
+        GetMemoryProperties(out var memoryProperties);
         var largest = 0L;
-        for (var i = 0; i < (int)_memoryProperties.MemoryHeapCount; i++)
+        for (var i = 0; i < (int)memoryProperties.MemoryHeapCount; i++)
         {
-            ref readonly var heap = ref _memoryProperties.MemoryHeaps[i];
+            ref readonly var heap = ref memoryProperties.MemoryHeaps[i];
             if ((heap.Flags & DeviceLocalHeap) != 0)
             {
                 largest = Math.Max(largest, (long)heap.Size);
@@ -188,6 +184,17 @@ internal static class Vulkan
         }
 
         return largest;
+    }
+
+    private static void GetMemoryProperties(out VkPhysicalDeviceMemoryProperties memoryProperties)
+    {
+        fixed (VkPhysicalDeviceMemoryProperties* address = &memoryProperties)
+        {
+            unsafe
+            {
+                VulkanFunctions.GetPhysicalDeviceMemoryProperties(PhysicalDevice, address);
+            }
+        }
     }
 
     private static bool CreateInstance(bool hasWindow, out Error error)

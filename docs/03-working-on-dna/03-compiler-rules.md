@@ -29,6 +29,8 @@ The game code rules keep C# to what doesn't need the garbage collector, exceptio
 | `DnaGame0015` | A call to `Equals(object)`, `GetHashCode()` or `System.HashCode` |
 | `DnaGame0016` | A math function that uses the C library, such as `MathF.Sin`, `Math.Pow` or `float.Atan2` |
 | `DnaGame0017` | A vector, quaternion, plane or matrix type from `System.Numerics` |
+| `DnaGame0018` | A static field larger than 64 bytes, also one that's `readonly` or behind a property |
+| `DnaGame0019` | A static field that can change, in a project with a [plugin](../02-making-a-game/14-plugins.md) |
 
 - **`DnaGame0012`.** A copy is a struct that's already somewhere, such as a local, a parameter or a field. It's copied when it's assigned, passed without `ref`, `in` or `ref readonly`, returned, or used in `foreach` without `ref`. Making a struct, with `new` or `default`, isn't a copy.
 - **To allow copies of a struct,** mark it `[AllowCopy]`. For a struct from another assembly, add `[assembly: AllowCopy(typeof(TheStruct))]`.
@@ -36,6 +38,8 @@ The game code rules keep C# to what doesn't need the garbage collector, exceptio
 - **`DnaGame0015`.** To compare, use `==` or an `Equals` that takes the same type, from `IEquatable<T>`. To hash a key for a map or a set, use [`IHashKey<T>`](../02-making-a-game/05-collections.md#hash-keys).
 - **`DnaGame0016`.** Use [`Maths`](../02-making-a-game/04-maths.md) instead.
 - **`DnaGame0017`.** Use DNA's types, which have the same names. See [Maths](../02-making-a-game/04-maths.md#vectors-quaternions-and-matrices).
+- **`DnaGame0018`.** Use DNA's [memory](../02-making-a-game/05-collections.md) instead.
+- **`DnaGame0019`.** Keep it in the struct that the plugin's [`StateType`](../02-making-a-game/14-plugins.md#writing-one) gives.
 
 Games can't use `unsafe` code: `src/cs/build/Game` turns it off.
 

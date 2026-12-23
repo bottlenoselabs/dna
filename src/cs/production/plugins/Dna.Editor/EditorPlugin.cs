@@ -27,11 +27,11 @@ public partial struct EditorPlugin : IPlugin
         IsPadded = true
     };
 
-    private static StringFixed _text;
-    private static StringFixed _label;
-    private static bool _isShown;
-
     public static ReadOnlySpan<byte> LibraryName => "bottlenoselabs.Dna.Editor"u8;
+
+    public static PluginStateType StateType => PluginStateType.Create<EditorState>();
+
+    private static ref EditorState State => ref Plugin.GetState<EditorState>();
 
     [UnmanagedCallersOnly(EntryPoint = Plugin.EntryPoint)]
     public static void Load(PluginLoad load)
@@ -46,41 +46,41 @@ public partial struct EditorPlugin : IPlugin
             return new Error(ErrorCode.NotInitialized, "Initialize the memory before the in-game editor."u8);
         }
 
-        _text = StringFixed.Create(Memory.Allocator, TextCapacity);
-        _label = StringFixed.Create(Memory.Allocator, LabelCapacity);
-        _entitySearch = StringFixed.Create(Memory.Allocator, SearchCapacity);
-        _logSearch = StringFixed.Create(Memory.Allocator, SearchCapacity);
-        _uiChanges = StringFixed.Create(Memory.Allocator, UiChangesCapacity);
-        _allocators = Memory.Allocator.Allocate<MemoryAllocatorStatistics>(MaximumAllocatorCount);
-        _worlds = Memory.Allocator.Allocate<World>(MaximumWorldCount);
-        _firstEntities = Memory.Allocator.Allocate<int>(MaximumWorldCount);
-        _frameMilliseconds = Memory.Allocator.Allocate<float>(Profiler.MaximumFrameCount);
-        _memoryMegabytes = DequeFixed.Create<float>(Memory.Allocator, Profiler.MaximumFrameCount);
-        _layout = StringDynamic.Create(Memory.Allocator);
-        _savedLayout = StringDynamic.Create(Memory.Allocator);
+        State.Text = StringFixed.Create(Memory.Allocator, TextCapacity);
+        State.Label = StringFixed.Create(Memory.Allocator, LabelCapacity);
+        State.EntitySearch = StringFixed.Create(Memory.Allocator, SearchCapacity);
+        State.LogSearch = StringFixed.Create(Memory.Allocator, SearchCapacity);
+        State.UiChanges = StringFixed.Create(Memory.Allocator, UiChangesCapacity);
+        State.Allocators = Memory.Allocator.Allocate<MemoryAllocatorStatistics>(MaximumAllocatorCount);
+        State.Worlds = Memory.Allocator.Allocate<World>(MaximumWorldCount);
+        State.FirstEntities = Memory.Allocator.Allocate<int>(MaximumWorldCount);
+        State.FrameMilliseconds = Memory.Allocator.Allocate<float>(Profiler.MaximumFrameCount);
+        State.MemoryMegabytes = DequeFixed.Create<float>(Memory.Allocator, Profiler.MaximumFrameCount);
+        State.Layout = StringDynamic.Create(Memory.Allocator);
+        State.SavedLayout = StringDynamic.Create(Memory.Allocator);
         CreateDocks();
         var hasWindows = CreateWindows();
         var hasConsole = CreateConsole();
         var hasAssets = CreateAssets();
-        if (!_text.IsAlive || !_label.IsAlive || !_entitySearch.IsAlive || !_logSearch.IsAlive || !_uiChanges.IsAlive || _allocators.IsEmpty || _worlds.IsEmpty || _firstEntities.IsEmpty || _frameMilliseconds.IsEmpty || !_memoryMegabytes.IsAlive || !_docks.IsAlive || !_layout.IsAlive || !_savedLayout.IsAlive || !hasWindows || !hasConsole || !hasAssets)
+        if (!State.Text.IsAlive || !State.Label.IsAlive || !State.EntitySearch.IsAlive || !State.LogSearch.IsAlive || !State.UiChanges.IsAlive || State.Allocators.IsEmpty || State.Worlds.IsEmpty || State.FirstEntities.IsEmpty || State.FrameMilliseconds.IsEmpty || !State.MemoryMegabytes.IsAlive || !State.Docks.IsAlive || !State.Layout.IsAlive || !State.SavedLayout.IsAlive || !hasWindows || !hasConsole || !hasAssets)
         {
             Shutdown();
             return new Error(ErrorCode.OutOfMemory, "There's no memory left for the in-game editor."u8);
         }
 
-        _firstEntities.AsSpan<int>().Clear();
-        _selectedWorld = 0;
-        _selectedSystem = 0;
-        _selectedSingleton = 0;
-        _selectedEntity = default;
-        _entityToDestroy = default;
-        _isDestroyDialogOpen = false;
-        _selectedAllocator = 0;
-        _isOnlyOverBudget = false;
-        _isHidingShort = false;
-        _isShowingErrors = true;
-        _isShowingWarnings = true;
-        _isShowingInfo = true;
+        State.FirstEntities.AsSpan<int>().Clear();
+        State.SelectedWorld = 0;
+        State.SelectedSystem = 0;
+        State.SelectedSingleton = 0;
+        State.SelectedEntity = default;
+        State.EntityToDestroy = default;
+        State.IsDestroyDialogOpen = false;
+        State.SelectedAllocator = 0;
+        State.IsOnlyOverBudget = false;
+        State.IsHidingShort = false;
+        State.IsShowingErrors = true;
+        State.IsShowingWarnings = true;
+        State.IsShowingInfo = true;
         LoadLayout();
         InitializeHotReload();
         return Result.Success;
@@ -91,26 +91,26 @@ public partial struct EditorPlugin : IPlugin
         SaveLayout();
         DestroyLayout();
         StopHotReload();
-        _text.Destroy();
-        _text = default;
-        _label.Destroy();
-        _label = default;
-        _entitySearch.Destroy();
-        _entitySearch = default;
-        _logSearch.Destroy();
-        _logSearch = default;
-        _uiChanges.Destroy();
-        _uiChanges = default;
-        Memory.Allocator.Free(_allocators);
-        _allocators = default;
-        Memory.Allocator.Free(_worlds);
-        _worlds = default;
-        Memory.Allocator.Free(_firstEntities);
-        _firstEntities = default;
-        Memory.Allocator.Free(_frameMilliseconds);
-        _frameMilliseconds = default;
-        _memoryMegabytes.Destroy();
-        _memoryMegabytes = default;
+        State.Text.Destroy();
+        State.Text = default;
+        State.Label.Destroy();
+        State.Label = default;
+        State.EntitySearch.Destroy();
+        State.EntitySearch = default;
+        State.LogSearch.Destroy();
+        State.LogSearch = default;
+        State.UiChanges.Destroy();
+        State.UiChanges = default;
+        Memory.Allocator.Free(State.Allocators);
+        State.Allocators = default;
+        Memory.Allocator.Free(State.Worlds);
+        State.Worlds = default;
+        Memory.Allocator.Free(State.FirstEntities);
+        State.FirstEntities = default;
+        Memory.Allocator.Free(State.FrameMilliseconds);
+        State.FrameMilliseconds = default;
+        State.MemoryMegabytes.Destroy();
+        State.MemoryMegabytes = default;
         DestroyWindows();
         DestroyConsole();
         DestroyAssets();
@@ -121,17 +121,17 @@ public partial struct EditorPlugin : IPlugin
     {
         if (inputEvent.Type == InputEventType.KeyDown && inputEvent.Key == Key.F1)
         {
-            _isShown = !_isShown;
-            _isEditing = false;
+            State.IsShown = !State.IsShown;
+            State.IsEditing = false;
             return true;
         }
 
-        return _isShown && HandleModeEvent(inputEvent);
+        return State.IsShown && HandleModeEvent(inputEvent);
     }
 
     public static GpuViewport Show(ref GameClock clock)
     {
-        if (_memoryMegabytes.IsAlive)
+        if (State.MemoryMegabytes.IsAlive)
         {
             AddMemoryUsed();
         }
@@ -140,13 +140,13 @@ public partial struct EditorPlugin : IPlugin
 
         ListWindows();
         SaveLayoutNowAndThen();
-        if (!_isShown || !_text.IsAlive)
+        if (!State.IsShown || !State.Text.IsAlive)
         {
             return Ui.FreeArea;
         }
 
         ShowMenuBar(ref clock);
-        if (!_isShown)
+        if (!State.IsShown)
         {
             return Ui.FreeArea;
         }

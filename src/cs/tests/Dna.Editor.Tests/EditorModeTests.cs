@@ -6,27 +6,33 @@ namespace bottlenoselabs.Dna.Editor.Tests;
 [Collection(nameof(EditorPlugin))]
 public sealed class EditorModeTests : IDisposable
 {
+    private Plugin _editor;
+
     public EditorModeTests()
     {
+        Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
+        _editor = Plugin.Load<EditorPlugin>().Value;
         PressKey(Key.F1);
     }
 
     public void Dispose()
     {
         PressKey(Key.F1);
-        Assert.False(EditorPlugin.HasInput);
+        Assert.False(_editor.HasInput);
+        _editor.Destroy();
+        Memory.Shutdown();
     }
 
     [Fact]
     public void TheKeyUnderEscapeSwitchesModesWithoutReachingTheGame()
     {
-        Assert.False(EditorPlugin.HasInput);
+        Assert.False(_editor.HasInput);
 
         Assert.True(PressKey(Key.Grave));
-        Assert.True(EditorPlugin.HasInput);
+        Assert.True(_editor.HasInput);
 
         Assert.True(PressKey(Key.Grave));
-        Assert.False(EditorPlugin.HasInput);
+        Assert.False(_editor.HasInput);
     }
 
     [Fact]
@@ -36,7 +42,7 @@ public sealed class EditorModeTests : IDisposable
         Handle(InputEventType.KeyRepeat, Key.Grave);
         Handle(InputEventType.KeyUp, Key.Grave);
 
-        Assert.True(EditorPlugin.HasInput);
+        Assert.True(_editor.HasInput);
     }
 
     [Fact]
@@ -47,7 +53,7 @@ public sealed class EditorModeTests : IDisposable
 
         Assert.True(PressKey(Key.Escape));
 
-        Assert.False(EditorPlugin.HasInput);
+        Assert.False(_editor.HasInput);
         Assert.False(PressKey(Key.Escape));
     }
 
@@ -56,27 +62,27 @@ public sealed class EditorModeTests : IDisposable
     {
         PressKey(Key.Grave);
         PressKey(Key.F1);
-        Assert.False(EditorPlugin.HasInput);
+        Assert.False(_editor.HasInput);
 
         PressKey(Key.Grave);
-        Assert.False(EditorPlugin.HasInput);
+        Assert.False(_editor.HasInput);
 
         PressKey(Key.F1);
-        Assert.False(EditorPlugin.HasInput);
+        Assert.False(_editor.HasInput);
     }
 
-    private static bool PressKey(Key key)
+    private bool PressKey(Key key)
     {
         return Handle(InputEventType.KeyDown, key);
     }
 
-    private static bool Handle(InputEventType type, Key key)
+    private bool Handle(InputEventType type, Key key)
     {
         var inputEvent = new InputEvent
         {
             Type = type,
             Key = key
         };
-        return EditorPlugin.HandleEvent(inputEvent);
+        return _editor.HandleEvent(inputEvent);
     }
 }

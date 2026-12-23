@@ -7,6 +7,8 @@ internal struct FailingPlugin : IPlugin
 {
     public static ReadOnlySpan<byte> LibraryName => "FailingPlugin"u8;
 
+    public static PluginStateType StateType => PluginStateType.Create<FirstBuildState>();
+
     public static bool HasInput => false;
 
     public static Result Initialize()

@@ -17,11 +17,12 @@ public sealed class EditorAssetsTests : IDisposable
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("editor-assets-tests-");
 
     private GameClock _clock = new(60);
+    private Plugin _editor;
 
     public void Dispose()
     {
         Log.Clear();
-        EditorPlugin.Shutdown();
+        _editor.Destroy();
         Ui.Shutdown();
         GpuDevice.Shutdown();
         Memory.Shutdown();
@@ -78,7 +79,7 @@ public sealed class EditorAssetsTests : IDisposable
                 Height,
                 1,
                 TimeSpan.FromMilliseconds(16));
-            _ = EditorPlugin.Show(ref _clock);
+            _ = _editor.Show(ref _clock);
         }
     }
 
@@ -90,7 +91,8 @@ public sealed class EditorAssetsTests : IDisposable
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         Assert.False(initialized.IsError);
         Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(EditorPlugin.Initialize().IsError);
+        _editor = Plugin.Load<EditorPlugin>().Value;
+        Assert.True(_editor.IsAlive);
         File.WriteAllText(CookedAssetsPath, _folder.FullName + Path.DirectorySeparatorChar);
         if (list != null)
         {
@@ -103,6 +105,6 @@ public sealed class EditorAssetsTests : IDisposable
             Type = InputEventType.KeyDown,
             Key = Key.F1
         };
-        Assert.True(EditorPlugin.HandleEvent(show));
+        Assert.True(_editor.HandleEvent(show));
     }
 }

@@ -49,7 +49,7 @@ public partial struct CpuMemoryInfo : IStringFormattable
         }
     }
 
-    public static CpuMemoryInfo Current { get; } = new(in CpuInfo.Current);
+    public static CpuMemoryInfo Current { get; } = new(new CpuInfo(Environment.ProcessorCount));
 
     public int CacheLineSize { get; }
 

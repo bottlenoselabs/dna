@@ -16,7 +16,7 @@ public struct Plugin
 
     private PluginState* _state;
 
-    private Plugin(PluginState* state)
+    internal Plugin(PluginState* state)
     {
         _state = state;
     }
@@ -40,7 +40,18 @@ public struct Plugin
         {
             unsafe
             {
-                return _state != null && _state->HasInput();
+                return IsRunning && _state->HasInput();
+            }
+        }
+    }
+
+    private readonly bool IsRunning
+    {
+        get
+        {
+            unsafe
+            {
+                return _state != null && _state->IsRunning;
             }
         }
     }
@@ -72,16 +83,33 @@ public struct Plugin
         ref var state = ref block.GetRef<PluginState>(0);
         state = default;
         state.Block = block;
-        var result = AreCompiledIntoGame ? PluginFunctions<TPlugin>.Initialize(ref state) : PluginLibrary.Load(TPlugin.LibraryName, ref state);
+        var result = AreCompiledIntoGame ? PluginFunctions<TPlugin>.Start(ref state) : PluginLibrary.Load(TPlugin.LibraryName, ref state);
         if (result.IsError)
         {
+            Memory.Allocator.Free(state.StateBlock);
             Memory.Allocator.Free(block);
             return result.Error;
         }
 
+        state.IsRunning = true;
         unsafe
         {
             return new Plugin((PluginState*)block.Address);
+        }
+    }
+
+    public static ref TState GetState<TState>()
+        where TState : unmanaged, IPluginState
+    {
+        unsafe
+        {
+            var state = (TState*)PluginStateAddress<TState>.Value;
+            if (state == null)
+            {
+                Checks.Fail("A plugin's state was asked for before the plugin was loaded, or isn't the one that its StateType says."u8);
+            }
+
+            return ref *state;
         }
     }
 
@@ -89,7 +117,7 @@ public struct Plugin
     {
         unsafe
         {
-            return _state != null && _state->HandleEvent(inputEvent);
+            return IsRunning && _state->HandleEvent(inputEvent);
         }
     }
 
@@ -97,7 +125,12 @@ public struct Plugin
     {
         unsafe
         {
-            return _state != null ? _state->Show(ref clock) : Ui.FreeArea;
+            if (_state != null)
+            {
+                PluginLibrary.SwapWhenBuilt(ref *_state);
+            }
+
+            return IsRunning ? _state->Show(ref clock) : Ui.FreeArea;
         }
     }
 
@@ -105,7 +138,7 @@ public struct Plugin
     {
         unsafe
         {
-            return _state != null && _state->BeginWindow(title);
+            return IsRunning && _state->BeginWindow(title);
         }
     }
 
@@ -113,7 +146,7 @@ public struct Plugin
     {
         unsafe
         {
-            if (_state != null)
+            if (IsRunning)
             {
                 _state->EndWindow();
             }
@@ -135,7 +168,7 @@ public struct Plugin
     {
         unsafe
         {
-            if (_state == null)
+            if (!IsRunning)
             {
                 arguments = default;
                 return false;
@@ -149,7 +182,7 @@ public struct Plugin
     {
         unsafe
         {
-            if (_state != null)
+            if (IsRunning)
             {
                 _state->CommandReply(utf8);
             }
@@ -166,7 +199,7 @@ public struct Plugin
     {
         unsafe
         {
-            if (_state != null)
+            if (IsRunning)
             {
                 _state->CommandError(utf8);
             }
@@ -188,7 +221,12 @@ public struct Plugin
                 return;
             }
 
-            _state->Shutdown();
+            if (_state->IsRunning)
+            {
+                _state->Shutdown();
+            }
+
+            Memory.Allocator.Free(_state->StateBlock);
             Memory.Allocator.Free(_state->Block);
         }
 

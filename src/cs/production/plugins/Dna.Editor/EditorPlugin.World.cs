@@ -9,17 +9,9 @@ public partial struct EditorPlugin
     private const int MaximumWorldCount = 16;
     private const int SearchCapacity = 64;
 
-    private static MemoryBlock _firstEntities;
-    private static MemoryBlock _worlds;
-    private static int _selectedWorld;
-    private static int _selectedSystem;
-    private static int _selectedSingleton;
-    private static Entity _selectedEntity;
-    private static StringFixed _entitySearch;
-
     private static void ShowEntities()
     {
-        var worlds = _worlds.AsSpan<World>();
+        var worlds = State.Worlds.AsSpan<World>();
         var count = WorldList.Read(worlds);
         if (count == 0)
         {
@@ -36,7 +28,7 @@ public partial struct EditorPlugin
             ShowWorld(
                 worlds[i],
                 i,
-                ref _firstEntities.AsSpan<int>()[i]);
+                ref State.FirstEntities.AsSpan<int>()[i]);
             Ui.PopId();
         }
 
@@ -51,9 +43,9 @@ public partial struct EditorPlugin
 
     private static void ShowGoTo(ReadOnlySpan<World> worlds)
     {
-        _label.Clear();
+        State.Label.Clear();
         WriteSelectedName(worlds);
-        if (!Ui.BeginAutocomplete("Go to"u8, _label.AsUtf8()))
+        if (!Ui.BeginAutocomplete("Go to"u8, State.Label.AsUtf8()))
         {
             return;
         }
@@ -103,37 +95,37 @@ public partial struct EditorPlugin
         int number,
         ReadOnlySpan<byte> kind)
     {
-        _label.Clear();
-        AppendName(_label, name, number);
-        _ = _label.Append("##"u8);
-        _ = _label.Append(kind);
-        _text.Clear();
-        _ = _text.AppendFormat("{0} · "u8, world.Name);
-        _ = _text.Append(kind);
-        return Ui.AutocompleteOption(_label.AsUtf8(), _text.AsUtf8());
+        State.Label.Clear();
+        AppendName(State.Label, name, number);
+        _ = State.Label.Append("##"u8);
+        _ = State.Label.Append(kind);
+        State.Text.Clear();
+        _ = State.Text.AppendFormat("{0} · "u8, world.Name);
+        _ = State.Text.Append(kind);
+        return Ui.AutocompleteOption(State.Label.AsUtf8(), State.Text.AsUtf8());
     }
 
     private static void WriteSelectedName(ReadOnlySpan<World> worlds)
     {
-        if (_selectedWorld >= worlds.Length || !worlds[_selectedWorld].IsAlive)
+        if (State.SelectedWorld >= worlds.Length || !worlds[State.SelectedWorld].IsAlive)
         {
             return;
         }
 
-        var world = worlds[_selectedWorld];
-        var system = _selectedSystem - 1;
-        var component = _selectedSingleton - 1;
-        if (!_selectedEntity.IsNone)
+        var world = worlds[State.SelectedWorld];
+        var system = State.SelectedSystem - 1;
+        var component = State.SelectedSingleton - 1;
+        if (!State.SelectedEntity.IsNone)
         {
-            EntityFields.Write(_label, _selectedEntity);
+            EntityFields.Write(State.Label, State.SelectedEntity);
         }
         else if (system >= 0 && system < world.SystemCount)
         {
-            AppendName(_label, world.GetSystemName(system), system);
+            AppendName(State.Label, world.GetSystemName(system), system);
         }
         else if (component >= 0 && world.HasSingleton(component))
         {
-            AppendName(_label, world.GetComponentName(component), component);
+            AppendName(State.Label, world.GetComponentName(component), component);
         }
     }
 
@@ -147,9 +139,9 @@ public partial struct EditorPlugin
             return;
         }
 
-        _label.Clear();
-        _ = _label.AppendFormat("{0}"u8, world.Name);
-        if (!Ui.BeginTreeRow(_label.AsUtf8()))
+        State.Label.Clear();
+        _ = State.Label.AppendFormat("{0}"u8, world.Name);
+        if (!Ui.BeginTreeRow(State.Label.AsUtf8()))
         {
             return;
         }
@@ -186,11 +178,11 @@ public partial struct EditorPlugin
 
     private static bool BeginCountedTreeRow(ReadOnlySpan<byte> label, int count)
     {
-        _text.Clear();
-        _ = _text.AppendFormat("{0}"u8, count);
+        State.Text.Clear();
+        _ = State.Text.AppendFormat("{0}"u8, count);
         var options = new UiTreeRowOptions
         {
-            Trailing = _text.AsUtf8()
+            Trailing = State.Text.AsUtf8()
         };
         return Ui.BeginTreeRow(label, options);
     }
@@ -205,15 +197,15 @@ public partial struct EditorPlugin
 
         for (var i = 0; i < world.SystemCount; i++)
         {
-            _label.Clear();
-            AppendName(_label, world.GetSystemName(i), i);
-            var isSelected = _selectedWorld == worldIndex && _selectedSystem == i + 1;
+            State.Label.Clear();
+            AppendName(State.Label, world.GetSystemName(i), i);
+            var isSelected = State.SelectedWorld == worldIndex && State.SelectedSystem == i + 1;
             var options = new UiTreeRowOptions
             {
                 IsSelected = isSelected,
                 Trailing = SystemPhaseFunctions.GetName(world.GetSystemPhase(i))
             };
-            if (Ui.TreeRow(_label.AsUtf8(), options))
+            if (Ui.TreeRow(State.Label.AsUtf8(), options))
             {
                 Select(
                     worldIndex,
@@ -235,14 +227,14 @@ public partial struct EditorPlugin
             }
 
             isEmpty = false;
-            _label.Clear();
-            AppendName(_label, world.GetComponentName(component), component);
-            var isSelected = _selectedWorld == worldIndex && _selectedSingleton == component + 1;
+            State.Label.Clear();
+            AppendName(State.Label, world.GetComponentName(component), component);
+            var isSelected = State.SelectedWorld == worldIndex && State.SelectedSingleton == component + 1;
             var options = new UiTreeRowOptions
             {
                 IsSelected = isSelected
             };
-            if (Ui.TreeRow(_label.AsUtf8(), options))
+            if (Ui.TreeRow(State.Label.AsUtf8(), options))
             {
                 Select(
                     worldIndex,
@@ -264,43 +256,43 @@ public partial struct EditorPlugin
         int singleton,
         Entity entity)
     {
-        _selectedWorld = worldIndex;
-        _selectedSystem = system;
-        _selectedSingleton = singleton;
-        _selectedEntity = entity;
+        State.SelectedWorld = worldIndex;
+        State.SelectedSystem = system;
+        State.SelectedSingleton = singleton;
+        State.SelectedEntity = entity;
     }
 
     private static void ShowSelection(ReadOnlySpan<World> worlds)
     {
-        var isNoneSelected = _selectedSystem == 0 && _selectedSingleton == 0 && _selectedEntity.IsNone;
-        if (isNoneSelected || _selectedWorld >= worlds.Length)
+        var isNoneSelected = State.SelectedSystem == 0 && State.SelectedSingleton == 0 && State.SelectedEntity.IsNone;
+        if (isNoneSelected || State.SelectedWorld >= worlds.Length)
         {
             return;
         }
 
-        var world = worlds[_selectedWorld];
+        var world = worlds[State.SelectedWorld];
         if (!world.IsAlive)
         {
             return;
         }
 
-        if (!_selectedEntity.IsNone)
+        if (!State.SelectedEntity.IsNone)
         {
             ShowSelectedEntity(world);
             return;
         }
 
-        var system = _selectedSystem - 1;
-        var component = _selectedSingleton - 1;
+        var system = State.SelectedSystem - 1;
+        var component = State.SelectedSingleton - 1;
         var isSystem = system >= 0 && system < world.SystemCount;
         if (!isSystem && !world.HasSingleton(component))
         {
             return;
         }
 
-        _label.Clear();
-        AppendName(_label, isSystem ? world.GetSystemName(system) : world.GetComponentName(component), isSystem ? system : component);
-        if (!Ui.BeginPanel(_label.AsUtf8(), SelectionOptions))
+        State.Label.Clear();
+        AppendName(State.Label, isSystem ? world.GetSystemName(system) : world.GetComponentName(component), isSystem ? system : component);
+        if (!Ui.BeginPanel(State.Label.AsUtf8(), SelectionOptions))
         {
             return;
         }
@@ -308,11 +300,11 @@ public partial struct EditorPlugin
         Ui.BeginForm();
         if (isSystem)
         {
-            world.InspectSystem(system, new EntityFields(_text));
+            world.InspectSystem(system, new EntityFields(State.Text));
         }
         else
         {
-            world.InspectSingleton(component, new EntityFields(_text));
+            world.InspectSingleton(component, new EntityFields(State.Text));
         }
 
         Ui.EndForm();
@@ -360,9 +352,9 @@ public partial struct EditorPlugin
             }
 
             Ui.TableRow();
-            _label.Clear();
+            State.Label.Clear();
             AppendComponentNames(world, table);
-            Ui.TableCell(_label.AsUtf8());
+            Ui.TableCell(State.Label.AsUtf8());
             Ui.TableCell("{0}"u8, table.Count);
         }
 
@@ -400,9 +392,9 @@ public partial struct EditorPlugin
         };
         _ = Ui.TextField(
             "##Search"u8,
-            ref _entitySearch,
+            ref State.EntitySearch,
             searchOptions);
-        var search = _entitySearch.AsUtf8();
+        var search = State.EntitySearch.AsUtf8();
         var count = search.IsEmpty ? world.Count : CountMatchingEntities(world, search);
         if (count == 0)
         {
@@ -485,9 +477,9 @@ public partial struct EditorPlugin
 
     private static bool IsEntityMatch(Entity entity, ReadOnlySpan<byte> search)
     {
-        _label.Clear();
-        EntityFields.Write(_label, entity);
-        return ContainsIgnoringCase(_label.AsUtf8(), search);
+        State.Label.Clear();
+        EntityFields.Write(State.Label, entity);
+        return ContainsIgnoringCase(State.Label.AsUtf8(), search);
     }
 
     private static bool ContainsIgnoringCase(ReadOnlySpan<byte> text, ReadOnlySpan<byte> part)
@@ -548,17 +540,17 @@ public partial struct EditorPlugin
         Entity entity,
         int worldIndex)
     {
-        _label.Clear();
-        EntityFields.Write(_label, entity);
-        _text.Clear();
-        _ = _text.AppendFormat("{0}"u8, CountComponents(table));
-        var isSelected = _selectedWorld == worldIndex && _selectedEntity == entity;
+        State.Label.Clear();
+        EntityFields.Write(State.Label, entity);
+        State.Text.Clear();
+        _ = State.Text.AppendFormat("{0}"u8, CountComponents(table));
+        var isSelected = State.SelectedWorld == worldIndex && State.SelectedEntity == entity;
         var options = new UiTreeRowOptions
         {
             IsSelected = isSelected,
-            Trailing = _text.AsUtf8()
+            Trailing = State.Text.AsUtf8()
         };
-        if (Ui.TreeRow(_label.AsUtf8(), options))
+        if (Ui.TreeRow(State.Label.AsUtf8(), options))
         {
             Select(
                 worldIndex,
@@ -596,15 +588,15 @@ public partial struct EditorPlugin
 
     private static void ShowSelectedEntity(World world)
     {
-        if (!world.TryGetRow(_selectedEntity, out var table, out var row))
+        if (!world.TryGetRow(State.SelectedEntity, out var table, out var row))
         {
-            _selectedEntity = default;
+            State.SelectedEntity = default;
             return;
         }
 
-        _label.Clear();
-        EntityFields.Write(_label, _selectedEntity);
-        if (!Ui.BeginPanel(_label.AsUtf8(), SelectionOptions))
+        State.Label.Clear();
+        EntityFields.Write(State.Label, State.SelectedEntity);
+        if (!Ui.BeginPanel(State.Label.AsUtf8(), SelectionOptions))
         {
             return;
         }
@@ -630,11 +622,11 @@ public partial struct EditorPlugin
         int component,
         int row)
     {
-        _label.Clear();
-        AppendName(_label, world.GetComponentName(component), component);
+        State.Label.Clear();
+        AppendName(State.Label, world.GetComponentName(component), component);
         if (EntityComponents.IsTag(component))
         {
-            if (Ui.BeginPanel(_label.AsUtf8()))
+            if (Ui.BeginPanel(State.Label.AsUtf8()))
             {
                 Ui.EndPanel();
             }
@@ -642,16 +634,16 @@ public partial struct EditorPlugin
             return;
         }
 
-        if (!Ui.BeginPanel(_label.AsUtf8(), ComponentOptions))
+        if (!Ui.BeginPanel(State.Label.AsUtf8(), ComponentOptions))
         {
             return;
         }
 
         if (EntityComponents.IsRelationship(component))
         {
-            _label.Clear();
-            EntityFields.Write(_label, table.GetTarget(component, row));
-            Ui.Text(_label.AsUtf8());
+            State.Label.Clear();
+            EntityFields.Write(State.Label, table.GetTarget(component, row));
+            Ui.Text(State.Label.AsUtf8());
         }
         else
         {
@@ -660,7 +652,7 @@ public partial struct EditorPlugin
             table.InspectComponent(
                 component,
                 row,
-                new EntityFields(_text));
+                new EntityFields(State.Text));
             Ui.EndForm();
             Ui.PopId();
         }
@@ -682,16 +674,16 @@ public partial struct EditorPlugin
 
             if (!isFirst)
             {
-                _ = _label.Append(", "u8);
+                _ = State.Label.Append(", "u8);
             }
 
-            AppendName(_label, world.GetComponentName(component), component);
+            AppendName(State.Label, world.GetComponentName(component), component);
             isFirst = false;
         }
 
         if (isFirst)
         {
-            _ = _label.Append("no components"u8);
+            _ = State.Label.Append("no components"u8);
         }
     }
 

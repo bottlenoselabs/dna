@@ -17,10 +17,6 @@ public partial struct EditorPlugin
     private static readonly Vector2 MemoryPlotSize = new(256, 48);
     private static readonly UiListBoxOptions AllocatorListOptions = new() { RowCount = 8 };
 
-    private static MemoryBlock _allocators;
-    private static uint _selectedAllocator;
-    private static DequeFixed<float> _memoryMegabytes;
-
     private static void ShowMemory()
     {
         ShowBudgets();
@@ -40,12 +36,12 @@ public partial struct EditorPlugin
             allocated += budgets[i].Allocated;
         }
 
-        _label.Clear();
+        State.Label.Clear();
         AppendBytes(allocated);
-        _ = _label.Append(" of "u8);
+        _ = State.Label.Append(" of "u8);
         AppendBytes(Memory.Size);
-        _ = _label.Append(Memory.IsStruggling ? ", over a budget"u8 : default);
-        Ui.Text(_label.AsUtf8());
+        _ = State.Label.Append(Memory.IsStruggling ? ", over a budget"u8 : default);
+        Ui.Text(State.Label.AsUtf8());
         ShowMemoryBudget();
         ShowMemoryPlot();
         Ui.BeginTable();
@@ -86,36 +82,36 @@ public partial struct EditorPlugin
             allocated += budgets[i].Allocated;
         }
 
-        if (_memoryMegabytes.IsFull)
+        if (State.MemoryMegabytes.IsFull)
         {
-            _ = _memoryMegabytes.PopFront();
+            _ = State.MemoryMegabytes.PopFront();
         }
 
-        _ = _memoryMegabytes.PushBack((float)allocated / Megabyte);
+        _ = State.MemoryMegabytes.PushBack((float)allocated / Megabyte);
     }
 
     private static void ShowMemoryPlot()
     {
-        if (_memoryMegabytes.Count == 0)
+        if (State.MemoryMegabytes.Count == 0)
         {
             return;
         }
 
-        _label.Clear();
-        AppendBytes((long)(_memoryMegabytes.PeekBack() * Megabyte));
+        State.Label.Clear();
+        AppendBytes((long)(State.MemoryMegabytes.PeekBack() * Megabyte));
         var plotOptions = new UiPlotOptions
         {
             Minimum = 0,
             Maximum = (float)Math.Max(Memory.Size, Memory.GivenBudgetBytes) * PlotHeadroom / Megabyte,
             Size = MemoryPlotSize,
             HasColumnPerValue = true,
-            Overlay = _label.AsUtf8(),
+            Overlay = State.Label.AsUtf8(),
             Threshold = (float)Memory.Size / Megabyte,
             ThresholdLabel = "Budget"u8
         };
         Ui.Plot(
             "Memory used"u8,
-            _memoryMegabytes,
+            State.MemoryMegabytes,
             plotOptions);
     }
 
@@ -124,15 +120,15 @@ public partial struct EditorPlugin
         var size = Memory.Size;
         var given = Memory.GivenBudgetBytes;
         var isOver = given > size;
-        _label.Clear();
-        _ = _label.Append("Budget "u8);
+        State.Label.Clear();
+        _ = State.Label.Append("Budget "u8);
         AppendBytes(size);
-        _ = _label.Append(": "u8);
+        _ = State.Label.Append(": "u8);
         AppendBytes(given);
-        _ = _label.Append(" given out, "u8);
+        _ = State.Label.Append(" given out, "u8);
         AppendBytes(isOver ? given - size : size - given);
-        _ = _label.Append(isOver ? " over"u8 : " left"u8);
-        Ui.Text(_label.AsUtf8());
+        _ = State.Label.Append(isOver ? " over"u8 : " left"u8);
+        Ui.Text(State.Label.AsUtf8());
     }
 
     private static void ShowBytesLeft(long bytes, long limit)
@@ -148,21 +144,21 @@ public partial struct EditorPlugin
 
     private static void ShowBytesOfLimit(long bytes, long limit)
     {
-        _label.Clear();
+        State.Label.Clear();
         AppendBytes(bytes);
         if (limit > 0)
         {
             var percent = ((bytes * Percent) + (limit / 2)) / limit;
-            _ = _label.Append(percent < TenPercent ? "    "u8 : percent < Percent ? "   "u8 : "  "u8);
-            _ = _label.AppendFormat("{0}%"u8, percent);
+            _ = State.Label.Append(percent < TenPercent ? "    "u8 : percent < Percent ? "   "u8 : "  "u8);
+            _ = State.Label.AppendFormat("{0}%"u8, percent);
         }
 
-        Ui.TableCell(_label.AsUtf8());
+        Ui.TableCell(State.Label.AsUtf8());
     }
 
     private static void ShowAllocators()
     {
-        var allocators = _allocators.AsSpan<MemoryAllocatorStatistics>();
+        var allocators = State.Allocators.AsSpan<MemoryAllocatorStatistics>();
         var count = Memory.GetStatistics(allocators);
         var selected = -1;
         Ui.BeginForm();
@@ -173,10 +169,10 @@ public partial struct EditorPlugin
                 ref readonly var allocator = ref allocators[i];
                 if (ShowAllocatorRow(allocator))
                 {
-                    _selectedAllocator = allocator.Id;
+                    State.SelectedAllocator = allocator.Id;
                 }
 
-                selected = allocator.Id == _selectedAllocator ? i : selected;
+                selected = allocator.Id == State.SelectedAllocator ? i : selected;
             }
 
             Ui.EndListBox();
@@ -197,15 +193,15 @@ public partial struct EditorPlugin
 
     private static bool ShowAllocatorRow(in MemoryAllocatorStatistics allocator)
     {
-        _text.Clear();
-        _ = _text.AppendFormat("{0}"u8, allocator.Name);
-        _label.Clear();
+        State.Text.Clear();
+        _ = State.Text.AppendFormat("{0}"u8, allocator.Name);
+        State.Label.Clear();
         AppendBytes(allocator.AllocatedBytes);
-        var rowOptions = new UiListBoxRowOptions { Trailing = _label.AsUtf8() };
+        var rowOptions = new UiListBoxRowOptions { Trailing = State.Label.AsUtf8() };
         Ui.PushId((int)allocator.Id);
         var isChosen = Ui.ListBoxRow(
-            _text.AsUtf8(),
-            allocator.Id == _selectedAllocator,
+            State.Text.AsUtf8(),
+            allocator.Id == State.SelectedAllocator,
             rowOptions);
         Ui.PopId();
         return isChosen;
@@ -225,35 +221,35 @@ public partial struct EditorPlugin
 
     private static void ShowBytesField(ReadOnlySpan<byte> label, long bytes)
     {
-        _label.Clear();
+        State.Label.Clear();
         AppendBytes(bytes);
-        Ui.Field(label, _label.AsUtf8());
+        Ui.Field(label, State.Label.AsUtf8());
     }
 
     private static void ShowBytes(long bytes)
     {
-        _label.Clear();
+        State.Label.Clear();
         AppendBytes(bytes);
-        Ui.TableCell(_label.AsUtf8());
+        Ui.TableCell(State.Label.AsUtf8());
     }
 
     private static void AppendBytes(long bytes)
     {
         if (bytes >= Gigabyte)
         {
-            _ = _label.AppendFormat("{0:F1} GB"u8, (double)bytes / Gigabyte);
+            _ = State.Label.AppendFormat("{0:F1} GB"u8, (double)bytes / Gigabyte);
         }
         else if (bytes >= Megabyte)
         {
-            _ = _label.AppendFormat("{0:F1} MB"u8, (double)bytes / Megabyte);
+            _ = State.Label.AppendFormat("{0:F1} MB"u8, (double)bytes / Megabyte);
         }
         else if (bytes >= Kilobyte)
         {
-            _ = _label.AppendFormat("{0:F1} KB"u8, (double)bytes / Kilobyte);
+            _ = State.Label.AppendFormat("{0:F1} KB"u8, (double)bytes / Kilobyte);
         }
         else
         {
-            _ = _label.AppendFormat("{0} B"u8, bytes);
+            _ = State.Label.AppendFormat("{0} B"u8, bytes);
         }
     }
 }

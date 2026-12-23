@@ -44,6 +44,18 @@ The game's code is the same with .NET and Zero C#:
 - **With .NET,** the plugin is compiled into the game.
 - **With Zero C#,** which every published game is built with, the plugin is a library of its own. The game's build copies it to `Plugins/`, next to the executable. `Plugin.Load` gives an error when it's missing.
 
+## Changing one while the game runs
+
+A game built with Zero C# swaps a plugin for its new build. Start the game, change the plugin's code, and build only the game's plugins, with the options that the game was built with:
+
+```bash
+dotnet build src/cs/games/ArenaOS -c Release -p:IsZeroCSharp=true -t:BuildPlugins
+```
+
+- **The plugin keeps its state,** so the in-game editor stays open as it was. It starts again when a field or a constant of its [state](#writing-one) changed.
+- **After a change to what `Initialize` does,** start the game again, because a plugin that keeps its state isn't initialized again.
+- **Before you build a change to DNA Framework,** close the game. The plugin and the game have to be built with the same one, and a game that's running can crash.
+
 ## Writing one
 
 A plugin's project references DNA Framework. It has one struct with `IPlugin`'s functions, and the function that its library exports:
@@ -52,6 +64,10 @@ A plugin's project references DNA Framework. It has one struct with `IPlugin`'s 
 public partial struct EditorPlugin : IPlugin
 {
     public static ReadOnlySpan<byte> LibraryName => "bottlenoselabs.Dna.Editor"u8;
+
+    public static PluginStateType StateType => PluginStateType.Create<EditorState>();
+
+    private static ref EditorState State => ref Plugin.GetState<EditorState>();
 
     [UnmanagedCallersOnly(EntryPoint = Plugin.EntryPoint)]
     public static void Load(PluginLoad load)
@@ -80,8 +96,17 @@ public partial struct EditorPlugin : IPlugin
 ```
 
 - `LibraryName` is the project's assembly name.
+- `StateType` is the struct with all of the plugin's state, which a new build [takes over](#changing-one-while-the-game-runs). `Plugin.GetState` gives it. Don't keep state in static fields: each build has its own. A plugin without state returns `default`.
+
+  ```csharp
+  internal partial struct EditorState : IPluginState
+  {
+      public bool IsShown;
+  }
+  ```
+
 - `Show` returns `Ui.FreeArea`, which is what the [bars and docks](10-ui.md#docks) leave of the screen, in its pixels.
-- `Attach` initializes the plugin. It gives the game an error instead when the library was built with another DNA Framework than the game's.
+- `Attach` initializes the plugin, or gives it the state of the build before it. It gives the game an error instead when the library was built with another DNA Framework than the game's.
 
 ## What a library shares with the game
 

@@ -19,10 +19,6 @@ public partial struct EditorPlugin
 
     private static readonly Vector2 FramePlotSize = new(256, 48);
 
-    private static MemoryBlock _frameMilliseconds;
-    private static bool _isOnlyOverBudget;
-    private static bool _isHidingShort;
-
     private static void ShowPerformance()
     {
         var isRecording = Profiler.IsRecording;
@@ -57,19 +53,19 @@ public partial struct EditorPlugin
             return;
         }
 
-        _ = Ui.Checkbox("Only over budget"u8, ref _isOnlyOverBudget);
-        _ = Ui.Checkbox("Hide under 0.01 ms"u8, ref _isHidingShort);
+        _ = Ui.Checkbox("Only over budget"u8, ref State.IsOnlyOverBudget);
+        _ = Ui.Checkbox("Hide under 0.01 ms"u8, ref State.IsHidingShort);
         Ui.EndPopover();
     }
 
     private static bool IsFilteredOut(in ProfilerBlock block)
     {
-        return (_isOnlyOverBudget && block.OverBudgetFrameCount == 0) || IsHiddenAsShort(block.SecondsPerFrame);
+        return (State.IsOnlyOverBudget && block.OverBudgetFrameCount == 0) || IsHiddenAsShort(block.SecondsPerFrame);
     }
 
     private static bool IsHiddenAsShort(float secondsPerFrame)
     {
-        return _isHidingShort && secondsPerFrame * MillisecondsPerSecond < ShortestShownMilliseconds;
+        return State.IsHidingShort && secondsPerFrame * MillisecondsPerSecond < ShortestShownMilliseconds;
     }
 
     private static int CountBlocksOverBudget()
@@ -91,7 +87,7 @@ public partial struct EditorPlugin
             return;
         }
 
-        var milliseconds = _frameMilliseconds.AsSpan<float>()[..seconds.Length];
+        var milliseconds = State.FrameMilliseconds.AsSpan<float>()[..seconds.Length];
         var total = 0f;
         var slowest = 0f;
         for (var i = 0; i < seconds.Length; i++)
@@ -110,14 +106,14 @@ public partial struct EditorPlugin
             slowest);
         var blocks = Profiler.Blocks;
         var budget = blocks.IsEmpty ? 0 : blocks[0].BudgetSeconds * MillisecondsPerSecond;
-        _label.Clear();
-        _ = _label.AppendFormat("{0:F2} ms"u8, milliseconds[^1]);
+        State.Label.Clear();
+        _ = State.Label.AppendFormat("{0:F2} ms"u8, milliseconds[^1]);
         var plotOptions = new UiPlotOptions
         {
             Maximum = GetPlotMaximum(Math.Max(slowest, budget * PlotHeadroom)),
             Size = FramePlotSize,
             HasColumnPerValue = true,
-            Overlay = _label.AsUtf8(),
+            Overlay = State.Label.AsUtf8(),
             Threshold = budget,
             ThresholdLabel = budget > 0 ? "Budget"u8 : default
         };
@@ -173,15 +169,15 @@ public partial struct EditorPlugin
                 continue;
             }
 
-            _label.Clear();
+            State.Label.Clear();
             for (var depth = 0; depth < block.Depth; depth++)
             {
-                _ = _label.Append("    "u8);
+                _ = State.Label.Append("    "u8);
             }
 
-            _ = _label.AppendFormat("{0}"u8, block.Name);
+            _ = State.Label.AppendFormat("{0}"u8, block.Name);
             Ui.TableRow();
-            Ui.TableCell(_label.AsUtf8());
+            Ui.TableCell(State.Label.AsUtf8());
             ShowNumber(block.SecondsPerFrame * MillisecondsPerSecond);
             Ui.TableCell("{0}"u8, block.RanFrameCount);
             ShowNumber(block.SlowestSeconds * MillisecondsPerSecond);
@@ -333,12 +329,12 @@ public partial struct EditorPlugin
         var budgetMilliseconds = block.BudgetSeconds * MillisecondsPerSecond;
         if (block.BudgetShare > 0 && budgetMilliseconds > 0)
         {
-            _label.Clear();
-            _ = _label.AppendFormat(
+            State.Label.Clear();
+            _ = State.Label.AppendFormat(
                 "{0:F1}%  {1:F2} ms"u8,
                 block.BudgetShare * PercentPerShare,
                 budgetMilliseconds);
-            Ui.TableCell(_label.AsUtf8());
+            Ui.TableCell(State.Label.AsUtf8());
         }
         else if (block.BudgetShare > 0)
         {
