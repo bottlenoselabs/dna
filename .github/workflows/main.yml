@@ -61,7 +61,7 @@ jobs:
       - name: "Build the check"
         run: dotnet build src/cs/scripts/CheckCommits.cs
 
-      - name: "Check that the pull request's commits are signed and name no AI tool"
+      - name: "Check the pull request's title and commits"
         if: ${{ github.event_name == 'pull_request' }}
         env:
           GH_TOKEN: ${{ github.token }}
