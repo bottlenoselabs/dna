@@ -20,6 +20,7 @@ public sealed class EntityTypeGeneratorTests
 
     private const string Types = """
         using bottlenoselabs.Dna.Framework;
+        using bottlenoselabs.Dna.Runtime;
 
         namespace Game;
 

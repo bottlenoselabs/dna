@@ -5,6 +5,7 @@
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Bedrock.Metal")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Bedrock.Vulkan")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Bedrock.WebGpu")]
+[assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Collections")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Errors")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Memory")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Platform.Hardware")]

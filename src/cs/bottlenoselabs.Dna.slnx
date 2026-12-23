@@ -27,6 +27,7 @@
     <Project Path="production/runtime/Dna.Runtime.Bedrock.Metal/Dna.Runtime.Bedrock.Metal.csproj" />
     <Project Path="production/runtime/Dna.Runtime.Bedrock.Vulkan/Dna.Runtime.Bedrock.Vulkan.csproj" />
     <Project Path="production/runtime/Dna.Runtime.Bedrock.WebGpu/Dna.Runtime.Bedrock.WebGpu.csproj" />
+    <Project Path="production/runtime/Dna.Runtime.Collections/Dna.Runtime.Collections.csproj" />
     <Project Path="production/runtime/Dna.Runtime.Errors/Dna.Runtime.Errors.csproj" />
     <Project Path="production/runtime/Dna.Runtime.Memory/Dna.Runtime.Memory.csproj" />
     <Project Path="production/runtime/Dna.Runtime.Platform.Hardware/Dna.Runtime.Platform.Hardware.csproj" />
@@ -45,6 +46,7 @@
     <Project Path="tests/Dna.Framework.Generators.Tests/Dna.Framework.Generators.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Tests/Dna.Framework.Tests.csproj" />
     <Project Path="tests/Dna.Runtime.Bedrock.Tests/Dna.Runtime.Bedrock.Tests.csproj" />
+    <Project Path="tests/Dna.Runtime.Collections.Tests/Dna.Runtime.Collections.Tests.csproj" />
     <Project Path="tests/Dna.Runtime.Errors.Tests/Dna.Runtime.Errors.Tests.csproj" />
     <Project Path="tests/Dna.Runtime.Memory.Tests/Dna.Runtime.Memory.Tests.csproj" />
     <Project Path="tests/Dna.Runtime.Platform.Hardware.Tests/Dna.Runtime.Platform.Hardware.Tests.csproj" />
