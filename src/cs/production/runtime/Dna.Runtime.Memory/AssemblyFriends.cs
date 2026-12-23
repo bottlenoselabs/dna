@@ -3,3 +3,4 @@
 
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Collections")]
+[assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Logs")]

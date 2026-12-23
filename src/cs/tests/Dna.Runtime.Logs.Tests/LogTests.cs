@@ -3,9 +3,10 @@
 
 using System.Text;
 
-namespace bottlenoselabs.Dna.Framework.Tests;
+namespace bottlenoselabs.Dna.Runtime.Tests;
 
 [Collection(nameof(Checks))]
+[CollectionDefinition(nameof(Checks), DisableParallelization = true)]
 public sealed class LogTests : IDisposable
 {
     private const int RepeatCount = 1000;

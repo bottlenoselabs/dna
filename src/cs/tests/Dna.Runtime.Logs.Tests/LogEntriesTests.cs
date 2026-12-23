@@ -3,7 +3,7 @@
 
 using System.Text;
 
-namespace bottlenoselabs.Dna.Framework.Tests;
+namespace bottlenoselabs.Dna.Runtime.Tests;
 
 [Collection(nameof(Checks))]
 public sealed class LogEntriesTests : IDisposable
@@ -65,22 +65,6 @@ public sealed class LogEntriesTests : IDisposable
         Assert.Equal("LogEntriesTests.cs", Encoding.UTF8.GetString(last.CallSite.File));
         Assert.True(first.CallSite.Line > 0);
         Assert.Equal(first.CallSite.Line + 1, last.CallSite.Line);
-    }
-
-    [Fact]
-    public void DnasOwnMessagesHaveTheirFile()
-    {
-        var options = new MemoryOptions
-        {
-            Size = 1,
-            MinimumSize = MemoryOptions.Megabyte
-        };
-        using var memory = TestMemory.Use(options);
-
-        MemoryWarnings.LogSizeProblems();
-
-        Assert.True(Log.TryGetEntry(Log.LastEntryNumber, default, out var entry));
-        Assert.Equal("MemoryWarnings.cs", Encoding.UTF8.GetString(entry.CallSite.File));
     }
 
     [Fact]

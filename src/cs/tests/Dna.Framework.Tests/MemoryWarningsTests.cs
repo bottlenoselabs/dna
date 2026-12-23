@@ -1,6 +1,8 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Text;
+
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(Checks))]
@@ -106,6 +108,22 @@ public sealed class MemoryWarningsTests : IDisposable
         MemoryWarnings.LogNewlyOverBudget();
 
         Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void DnasOwnMessagesHaveTheirFile()
+    {
+        var options = new MemoryOptions
+        {
+            Size = 1,
+            MinimumSize = MemoryOptions.Megabyte
+        };
+        using var memory = TestMemory.Use(options);
+
+        MemoryWarnings.LogSizeProblems();
+
+        Assert.True(Log.TryGetEntry(Log.LastEntryNumber, default, out var entry));
+        Assert.Equal("MemoryWarnings.cs", Encoding.UTF8.GetString(entry.CallSite.File));
     }
 
     private static MemoryOptions CreateOptions()

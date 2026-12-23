@@ -14,7 +14,7 @@ public sealed class CallSiteGeneratorTests
         .. ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
         .Split(Path.PathSeparator)
         .Select(x => MetadataReference.CreateFromFile(x)),
-        MetadataReference.CreateFromFile(typeof(bottlenoselabs.Dna.Framework.LogCallSite).Assembly.Location)
+        MetadataReference.CreateFromFile(typeof(bottlenoselabs.Dna.Runtime.LogCallSite).Assembly.Location)
     ];
 
     private const string Snippet = """
@@ -48,7 +48,7 @@ public sealed class CallSiteGeneratorTests
         Assert.Contains("\"Systems/Game.cs\"u8, 11)", source, StringComparison.Ordinal);
         Assert.Contains("\"Systems/Game.cs\"u8, 13)", source, StringComparison.Ordinal);
         Assert.Contains("LogCallSite.Get(ref _callSite3, \"Systems/Game.cs\"u8, 14)", source, StringComparison.Ordinal);
-        Assert.Contains("@value0, in @value1, global::bottlenoselabs.Dna.Framework.LogCallSite.Get(ref _callSite4, \"Systems/Game.cs\"u8, 15)", source, StringComparison.Ordinal);
+        Assert.Contains("@value0, in @value1, global::bottlenoselabs.Dna.Runtime.LogCallSite.Get(ref _callSite4, \"Systems/Game.cs\"u8, 15)", source, StringComparison.Ordinal);
         Assert.DoesNotContain("/project", source, StringComparison.Ordinal);
     }
 
