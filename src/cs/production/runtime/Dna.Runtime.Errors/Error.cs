@@ -3,7 +3,7 @@
 
 using System.Diagnostics.CodeAnalysis;
 
-namespace bottlenoselabs.Dna.Framework;
+namespace bottlenoselabs.Dna.Runtime;
 
 [PublicAPI]
 [AllowCopy]

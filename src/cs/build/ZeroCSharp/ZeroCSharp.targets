@@ -10,7 +10,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="$(MSBuildThisFileDirectory)*.cs" Visible="false" Condition=" '$(MSBuildProjectName)' != 'Dna.Runtime.Strings' AND '$(MSBuildProjectName)' != 'Dna.Framework' AND '$(MSBuildProjectName)' != 'Dna.Tools' " />
+    <Compile Include="$(MSBuildThisFileDirectory)*.cs" Visible="false" Condition=" '$(MSBuildProjectName)' == 'Dna.Runtime.Bedrock' OR (!$(MSBuildProjectName.StartsWith('Dna.Runtime.')) AND '$(MSBuildProjectName)' != 'Dna.Framework' AND '$(MSBuildProjectName)' != 'Dna.Tools') " />
     <Compile Remove="AssemblyAttributes.cs" Condition=" '$(MSBuildProjectName)' == 'Dna.Runtime.Bedrock' OR '$(MSBuildProjectName)' == 'Dna.Framework' OR '$(MSBuildProjectName)' == 'Dna.Tools' " />
     <Compile Include="$(MSBuildThisFileDirectory)Bedrock/*.cs" Visible="false" Condition=" '$(MSBuildProjectName)' == 'Dna.Runtime.Bedrock' " />
     <Compile Include="$(MSBuildThisFileDirectory)Windows/*.cs" Visible="false" Condition=" ('$(_DnaIsGame)' == 'true' OR '$(NativeLib)' == 'Shared') AND '$(ZeroTarget)' == 'win-x64' " />

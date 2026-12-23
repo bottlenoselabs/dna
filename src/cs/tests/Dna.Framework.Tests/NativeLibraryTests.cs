@@ -5,7 +5,6 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Text.RegularExpressions;
-using bottlenoselabs.Dna.Tools;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
@@ -103,7 +102,7 @@ public sealed class NativeLibraryTests
     {
         var imports = new List<(string Library, string Function, bool IsOnMacOS, int ParameterCount)>();
         var flags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
-        foreach (var type in typeof(NativeLibraries).Assembly.GetTypes().Concat(typeof(StringInline).Assembly.GetTypes()).Concat(typeof(Files).Assembly.GetTypes()).Concat(typeof(ChildProgram).Assembly.GetTypes()))
+        foreach (var type in DnaTypes.GetAll())
         {
             foreach (var method in type.GetMethods(flags))
             {

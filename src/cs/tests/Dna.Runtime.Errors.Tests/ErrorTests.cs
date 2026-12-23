@@ -1,10 +1,11 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-namespace bottlenoselabs.Dna.Framework.Tests;
+namespace bottlenoselabs.Dna.Runtime.Tests;
 
 [Collection(nameof(GC))]
-public sealed unsafe class ErrorTests
+[CollectionDefinition(nameof(GC), DisableParallelization = true)]
+public sealed class ErrorTests
 {
     private static Error _threadError;
 
@@ -53,8 +54,9 @@ public sealed unsafe class ErrorTests
     public void AnErrorIsReadOnAnotherThread()
     {
         _threadError = default;
-        var thread = Thread.Start(&CreateErrorOnThread, ThreadWork.Frame);
-        thread.Value.Join();
+        var thread = new Thread(CreateErrorOnThread);
+        thread.Start();
+        thread.Join();
 
         Assert.Equal("Thread 2", Format(_threadError));
     }
