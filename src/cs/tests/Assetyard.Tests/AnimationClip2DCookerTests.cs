@@ -17,7 +17,7 @@ public sealed class AnimationClip2DCookerTests : IDisposable
     public AnimationClip2DCookerTests()
     {
         _rawFolder = _folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Raw", "Characters")).FullName;
-        _cookedFolder = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "None", "Characters");
+        _cookedFolder = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "None", "characters");
         File.WriteAllText(Path.Combine(_rawFolder, "Character.parts.json"), Parts);
     }
 
@@ -74,14 +74,14 @@ public sealed class AnimationClip2DCookerTests : IDisposable
 
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
 
-        Assert.Equal(["Run.clip2d"], Directory.EnumerateFiles(_cookedFolder).Select(Path.GetFileName));
+        Assert.Equal(["run.clip2d"], Directory.EnumerateFiles(_cookedFolder).Select(Path.GetFileName));
     }
 
     [Fact]
     public void AClipIsCookedAgainOnlyAfterItOrItsPartsChange()
     {
         WriteClip("""{"parts": "Character.parts.json", "durationSeconds": 1}""");
-        var cookedPath = Path.Combine(_cookedFolder, "Run.clip2d");
+        var cookedPath = Path.Combine(_cookedFolder, "run.clip2d");
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
         var later = DateTime.UtcNow.AddMinutes(1);
         File.SetLastWriteTimeUtc(cookedPath, later);
@@ -115,7 +115,7 @@ public sealed class AnimationClip2DCookerTests : IDisposable
 
         Assert.Equal(CommandLine.Failure, Cooker.Cook(CreateOptions()));
 
-        Assert.False(File.Exists(Path.Combine(_cookedFolder, "Run.clip2d")));
+        Assert.False(File.Exists(Path.Combine(_cookedFolder, "run.clip2d")));
     }
 
     [Theory]
@@ -177,7 +177,7 @@ public sealed class AnimationClip2DCookerTests : IDisposable
 
     private byte[] ReadCookedClip()
     {
-        return File.ReadAllBytes(Path.Combine(_cookedFolder, "Run.clip2d"));
+        return File.ReadAllBytes(Path.Combine(_cookedFolder, "run.clip2d"));
     }
 
     private CookOptions CreateOptions()

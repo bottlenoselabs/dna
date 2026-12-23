@@ -8,7 +8,7 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 [Collection(nameof(GpuDevice))]
 public sealed class GpuShaderReloadTests : IDisposable
 {
-    private readonly string _name = "Shaders/Reload-" + Guid.NewGuid().ToString("N") + ".shader";
+    private readonly string _name = "shaders/reload-" + Guid.NewGuid().ToString("N") + ".shader";
 
     public GpuShaderReloadTests()
     {
@@ -29,9 +29,9 @@ public sealed class GpuShaderReloadTests : IDisposable
     public void APipelineGetsItsShaderAgainWhenTheShaderChanges()
     {
         InitializeOrSkip();
-        var pipeline = CreatePipeline(Read("Triangle"));
+        var pipeline = CreatePipeline(Read("triangle"));
         var reloadedCount = GpuShaderReloads.ReloadedCount;
-        var image = Read("Image");
+        var image = Read("image");
         System.IO.File.WriteAllBytes(CookedPath, image.Length > 0 ? image : "changed"u8.ToArray());
 
         GpuShaderReloads.Reload();
@@ -46,11 +46,11 @@ public sealed class GpuShaderReloadTests : IDisposable
     public void ABeganFrameReloadsAShaderWhenTheCookedFolderChanges()
     {
         InitializeOrSkip();
-        var pipeline = CreatePipeline(Read("Triangle"));
+        var pipeline = CreatePipeline(Read("triangle"));
         var reloadedCount = GpuShaderReloads.ReloadedCount;
         Files.StartWatchingAssets();
         Assert.True(DirectoryWatcher.IsStarted);
-        var image = Read("Image");
+        var image = Read("image");
         System.IO.File.WriteAllBytes(CookedPath, image.Length > 0 ? image : "changed"u8.ToArray());
         var changesPath = Path.Combine(Shaders.CookedFolder, ".assets");
         System.IO.File.WriteAllText(changesPath + ".writing", "test");
@@ -72,7 +72,7 @@ public sealed class GpuShaderReloadTests : IDisposable
     public void AShaderThatDoesntChangeIsntReloaded()
     {
         InitializeOrSkip();
-        _ = CreatePipeline(Read("Triangle"));
+        _ = CreatePipeline(Read("triangle"));
         var reloadedCount = GpuShaderReloads.ReloadedCount;
         System.IO.File.SetLastWriteTimeUtc(CookedPath, DateTime.UtcNow);
 
@@ -87,7 +87,7 @@ public sealed class GpuShaderReloadTests : IDisposable
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
-        var pipeline = CreatePipeline(Read("Triangle"));
+        var pipeline = CreatePipeline(Read("triangle"));
         var reloadedCount = GpuShaderReloads.ReloadedCount;
         System.IO.File.WriteAllBytes(CookedPath, "broken"u8.ToArray());
 
@@ -103,7 +103,7 @@ public sealed class GpuShaderReloadTests : IDisposable
     public void ADestroyedPipelineIsntReloaded()
     {
         InitializeOrSkip();
-        var pipeline = CreatePipeline(Read("Triangle"));
+        var pipeline = CreatePipeline(Read("triangle"));
         pipeline.Destroy();
         var reloadedCount = GpuShaderReloads.ReloadedCount;
         System.IO.File.WriteAllBytes(CookedPath, "changed"u8.ToArray());
@@ -116,7 +116,7 @@ public sealed class GpuShaderReloadTests : IDisposable
 
     private static byte[] Read(string name)
     {
-        return System.IO.File.ReadAllBytes(Path.Combine(Shaders.CookedFolder, "Shaders", name + ".shader"));
+        return System.IO.File.ReadAllBytes(Path.Combine(Shaders.CookedFolder, "shaders", name + ".shader"));
     }
 
     private static void InitializeOrSkip()

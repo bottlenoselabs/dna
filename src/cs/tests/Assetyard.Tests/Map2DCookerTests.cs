@@ -29,8 +29,8 @@ public sealed class Map2DCookerTests : IDisposable
     public Map2DCookerTests()
     {
         _rawFolder = _folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Raw", "Maps")).FullName;
-        _cookedFolder = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "None", "Maps");
-        _cookedPath = Path.Combine(_cookedFolder, "Cave.map2d");
+        _cookedFolder = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "None", "maps");
+        _cookedPath = Path.Combine(_cookedFolder, "cave.map2d");
         File.WriteAllText(Path.Combine(_rawFolder, "Cave.tiles.json"), Tiles);
     }
 
@@ -86,7 +86,7 @@ public sealed class Map2DCookerTests : IDisposable
 
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
 
-        Assert.Equal(["Cave.map2d"], Directory.EnumerateFiles(_cookedFolder).Select(Path.GetFileName));
+        Assert.Equal(["cave.map2d"], Directory.EnumerateFiles(_cookedFolder).Select(Path.GetFileName));
     }
 
     [Fact]

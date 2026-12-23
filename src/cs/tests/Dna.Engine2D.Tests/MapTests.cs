@@ -15,7 +15,7 @@ public sealed class MapTests : IDisposable
 
     private static readonly Vector2 BottomLeft = new(-70, -25);
 
-    private readonly string _name = $"Damaged-{Guid.NewGuid():N}.map2d";
+    private readonly string _name = $"damaged-{Guid.NewGuid():N}.map2d";
     private readonly string _damagedPath;
     private readonly byte[] _hills;
 
@@ -23,8 +23,8 @@ public sealed class MapTests : IDisposable
     {
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
         var cookedFolder = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "CookedAssets.txt")).Trim();
-        _damagedPath = Path.Combine(cookedFolder, "Maps", _name);
-        _hills = File.ReadAllBytes(Path.Combine(cookedFolder, "Maps", "Hills.map2d"));
+        _damagedPath = Path.Combine(cookedFolder, "maps", _name);
+        _hills = File.ReadAllBytes(Path.Combine(cookedFolder, "maps", "hills.map2d"));
     }
 
     public void Dispose()

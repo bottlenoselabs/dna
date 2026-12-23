@@ -20,18 +20,43 @@ public static partial class Files
         Span<byte> destination,
         out Error error)
     {
+        Span<byte> name = stackalloc byte[MaximumPathLength];
+        var nameLength = WriteAssetName(path, name, out error);
+        if (nameLength < 0)
+        {
+            return -1;
+        }
+
         Span<byte> directory = stackalloc byte[MaximumPathLength];
         var directoryLength = ReadCookedAssetsDirectory(directory);
         if (directoryLength <= 0)
         {
-            return WriteGamePath(path, destination, out error);
+            return WriteGamePath(name[..nameLength], destination, out error);
         }
 
         return JoinAssetPath(
             directory[..directoryLength],
-            path,
+            name[..nameLength],
             destination,
             out error);
+    }
+
+    internal static int WriteAssetName(
+        ReadOnlySpan<byte> path,
+        Span<byte> destination,
+        out Error error)
+    {
+        if (!CheckAssetPath(path, out error))
+        {
+            return -1;
+        }
+
+        for (var i = 0; i < path.Length; i++)
+        {
+            destination[i] = ToLowerCase(path[i]);
+        }
+
+        return path.Length;
     }
 
     private static int WriteRawAssetsPath(
@@ -39,6 +64,11 @@ public static partial class Files
         Span<byte> destination,
         out Error error)
     {
+        if (!CheckAssetPath(path, out error))
+        {
+            return -1;
+        }
+
         Span<byte> directory = stackalloc byte[MaximumPathLength + RawDirectoryName.Length];
         var directoryLength = ReadCookedAssetsDirectory(directory[..MaximumPathLength]);
         if (directoryLength <= 0)
@@ -57,6 +87,18 @@ public static partial class Files
             out error);
     }
 
+    private static bool CheckAssetPath(ReadOnlySpan<byte> path, out Error error)
+    {
+        error = default;
+        if (IsGamePathValid(path))
+        {
+            return true;
+        }
+
+        error = Error.Create(ErrorCode.NotParsed, "'{0}' isn't a path of an asset: it has to use / between its parts, without ., .., \\, : or a / at its start or end."u8, path);
+        return false;
+    }
+
     private static int JoinAssetPath(
         ReadOnlySpan<byte> directory,
         ReadOnlySpan<byte> path,
@@ -64,12 +106,6 @@ public static partial class Files
         out Error error)
     {
         error = default;
-        if (!IsGamePathValid(path))
-        {
-            error = Error.Create(ErrorCode.NotParsed, "'{0}' isn't a path of an asset: it has to use / between its parts, without ., .., \\, : or a / at its start or end."u8, path);
-            return -1;
-        }
-
         var length = Join(directory, path, TargetPlatform.IsWindows, destination);
         if (length < 0)
         {

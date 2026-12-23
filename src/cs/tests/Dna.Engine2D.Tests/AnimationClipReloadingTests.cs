@@ -12,7 +12,7 @@ public sealed class AnimationClipReloadingTests : IDisposable
     private const int SecondKeysOffsetX = 48;
     private const int FirstNameByte = 60;
 
-    private readonly string _name = $"Reloaded-{Guid.NewGuid():N}.clip2d";
+    private readonly string _name = $"reloaded-{Guid.NewGuid():N}.clip2d";
     private readonly string _cookedPath;
     private readonly byte[] _wave;
     private AnimationClips _clips;
@@ -22,8 +22,8 @@ public sealed class AnimationClipReloadingTests : IDisposable
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
         _clips = AnimationClips.Create();
         var cookedFolder = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "CookedAssets.txt")).Trim();
-        _cookedPath = Path.Combine(cookedFolder, "Animation", _name);
-        _wave = File.ReadAllBytes(Path.Combine(cookedFolder, "Animation", "Wave.clip2d"));
+        _cookedPath = Path.Combine(cookedFolder, "animation", _name);
+        _wave = File.ReadAllBytes(Path.Combine(cookedFolder, "animation", "wave.clip2d"));
         File.WriteAllBytes(_cookedPath, _wave);
     }
 
