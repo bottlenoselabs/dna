@@ -5,7 +5,7 @@ using System.Text;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-[Collection(nameof(MemoryTests))]
+[Collection(nameof(Memory))]
 public sealed unsafe class PluginTests
 {
     public PluginTests()

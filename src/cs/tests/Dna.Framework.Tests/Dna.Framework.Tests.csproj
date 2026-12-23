@@ -18,6 +18,7 @@
   <ItemGroup>
     <Using Include="bottlenoselabs.Dna.Runtime.Tests" />
     <Using Include="bottlenoselabs.Dna.Runtime.Thread" Alias="Thread" />
+    <Compile Include="../Dna.Runtime.Memory.Tests/TestMemory.cs" Link="TestMemory.cs" />
     <Compile Include="../Dna.Runtime.Strings.Tests/Utf8Strings.cs" Link="Utf8Strings.cs" />
   </ItemGroup>
 
