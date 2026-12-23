@@ -21,7 +21,7 @@ With `-p:IsZeroCSharp=true`, a game and DNA Framework build with Zero C#, whose 
 
 ## Native libraries
 
-Each library that DNA Framework calls is named once, in `Platform/NativeLibraries.cs`. When you call a new native function, Zero C# needs more, and `NativeLibraryTests` fails until it has it:
+Each library that DNA Framework and `Dna.Tools` call is named once, in `Platform/NativeLibraries.cs`. When you call a new native function, Zero C# needs more, and `NativeLibraryTests` fails until it has it:
 
 - **macOS:** add the function to its library's stand-in, a `.tbd` file in `build/ZeroCSharp/Apple`. A function from `libc` goes in `libSystem.tbd` too.
 - **Windows:** add a new library to `ZeroDllImports` in `build/ZeroCSharp/ZeroCSharp.targets`.
@@ -30,7 +30,7 @@ Each library that DNA Framework calls is named once, in `Platform/NativeLibrarie
 
 Building a project doesn't cook its assets, and publishing it does, for the build's `GpuApi`. See [Assets](../02-making-a-game/09-assets.md#when-it-cooks).
 
-Tools, the projects in `src/cs/production/tools` such as Assetyard, are .NET programs that run on the computer that builds. They and their tests don't get the game settings, DNA Framework or Zero C#. Assetyard's `Shaders/Dna.slang` is what every [shader](../02-making-a-game/08-gpu.md#shaders) includes.
+Tools, the projects in `src/cs/production/tools` such as Assetyard, are .NET programs that run on the computer that builds. They and their tests don't get the game settings, DNA Framework or Zero C#. `Dna.Tools` does, because the in-game editor uses it. Assetyard's `Shaders/Dna.slang` is what every [shader](../02-making-a-game/08-gpu.md#shaders) includes.
 
 ## CI
 

@@ -7,7 +7,7 @@ internal static class Watcher
 {
     private static readonly TimeSpan QuietTime = TimeSpan.FromMilliseconds(100);
 
-    public static int Watch(CookOptions options)
+    public static int Watch(CookOptions options, Stream? inputToEndWith)
     {
         if (!Directory.Exists(options.Folder))
         {
@@ -30,6 +30,12 @@ internal static class Watcher
             _ = stopped.Set();
         };
 
+        if (inputToEndWith != null)
+        {
+            var reader = new Thread(() => WaitForEnd(inputToEndWith, stopped)) { IsBackground = true };
+            reader.Start();
+        }
+
         var watchers = new List<FileSystemWatcher>();
         foreach (var folder in rawFolders)
         {
@@ -47,7 +53,7 @@ internal static class Watcher
         }
 
         _ = Cooker.Cook(rawFolders, options);
-        Console.WriteLine($"assetyard: Watching {rawFolders.Count} Assets/Raw {(rawFolders.Count == 1 ? "folder" : "folders")} in {options.Folder} for {options.GpuApi}. Press Ctrl+C to stop.");
+        Console.WriteLine($"assetyard: Watching {rawFolders.Count} Assets/Raw {(rawFolders.Count == 1 ? "folder" : "folders")} in {options.Folder} for {options.GpuApi}.{(inputToEndWith == null ? " Press Ctrl+C to stop." : string.Empty)}");
         WaitHandle[] handles = [stopped, changed];
         while (WaitHandle.WaitAny(handles) == 1)
         {
@@ -67,5 +73,22 @@ internal static class Watcher
 
         Console.WriteLine("assetyard: Stopped watching.");
         return CommandLine.Success;
+    }
+
+    private static void WaitForEnd(Stream input, ManualResetEvent stopped)
+    {
+        var buffer = new byte[256];
+        while (input.Read(buffer) > 0)
+        {
+        }
+
+        try
+        {
+            _ = stopped.Set();
+        }
+        catch (ObjectDisposedException)
+        {
+            Console.WriteLine("assetyard: The input ended after Assetyard stopped.");
+        }
     }
 }

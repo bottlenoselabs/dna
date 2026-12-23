@@ -24,6 +24,7 @@
   </Folder>
   <Folder Name="/production/tools/">
     <Project Path="production/tools/Assetyard/Assetyard.csproj" />
+    <Project Path="production/tools/Dna.Tools/Dna.Tools.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Assetyard.Tests/Assetyard.Tests.csproj" />
@@ -32,5 +33,6 @@
     <Project Path="tests/Dna.Engine2D.Tests/Dna.Engine2D.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Generators.Tests/Dna.Framework.Generators.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Tests/Dna.Framework.Tests.csproj" />
+    <Project Path="tests/Dna.Tools.Tests/Dna.Tools.Tests.csproj" />
   </Folder>
 </Solution>

@@ -12,9 +12,12 @@ internal struct RecordedGame : IGame
 
     public static bool WasRecordingOrReplaying { get; private set; }
 
+    public static bool HadWindow { get; private set; }
+
     public static int Run()
     {
         WasRecordingOrReplaying = Game.IsRecordingOrReplaying;
+        HadWindow = Game.HasWindow;
         Events.Clear();
         ElapsedTimes.Clear();
         var frameNumber = 0L;

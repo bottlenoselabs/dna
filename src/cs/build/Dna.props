@@ -15,6 +15,7 @@
     <_IsToolProject Condition=" $(MSBuildProjectDirectory.Replace('\', '/').EndsWith('/src/cs/scripts')) ">true</_IsToolProject>
     <_DnaTestedProjectName>$(MSBuildProjectName.Replace('.Tests', ''))</_DnaTestedProjectName>
     <_IsToolProject Condition=" Exists('$(MSBuildThisFileDirectory)../production/tools/$(_DnaTestedProjectName)') ">true</_IsToolProject>
+    <_IsToolProject Condition=" '$(_DnaTestedProjectName)' == 'Dna.Tools' "></_IsToolProject>
   </PropertyGroup>
 
   <PropertyGroup>

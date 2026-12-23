@@ -35,6 +35,8 @@ public static class Game
 
     public static bool IsRunning { get; private set; }
 
+    public static bool HasWindow => PluginState.HasWindow;
+
     public static bool IsRecordingOrReplaying => PluginState.IsRecordingOrReplaying;
 
     public static bool IsRunningWhileHidden
@@ -381,6 +383,7 @@ public static class Game
             }
         }
 
+        PluginState.HasWindow = _hasWindow;
         PluginState.IsRecordingOrReplaying = _recording.IsAlive || _replay.IsAlive;
         result = CreateFrameObjects();
         if (result.IsError)
@@ -546,6 +549,7 @@ public static class Game
         _images.Destroy();
         _replay.Destroy();
         StopRecording();
+        PluginState.HasWindow = false;
         PluginState.IsRecordingOrReplaying = false;
         StopSignals.Shutdown();
         Modules.Shutdown();

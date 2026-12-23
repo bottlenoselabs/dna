@@ -13,13 +13,14 @@ internal static class CommandLine
         Cooks a game's assets: from the files you edit, in Assets/Raw, to the files the game loads, in Assets/Cooked/<GPU API>.
 
         Usage: assetyard cook [<folder>] [--gpu-api Metal|Vulkan|WebGpu|None] [--slangc <path>]
-               assetyard watch [<folder>] [--gpu-api Metal|Vulkan|WebGpu|None] [--slangc <path>]
+               assetyard watch [<folder>] [--gpu-api Metal|Vulkan|WebGpu|None] [--slangc <path>] [--until-input-ends]
 
           cook         Cooks what changed, then stops.
           watch        Cooks what changed, then again each time a raw file changes, until Ctrl+C. A game that was built, not published, reloads its shaders when they're cooked.
           <folder>     Cooks every Assets/Raw in this folder and the folders in it. The working directory if left out.
           --gpu-api    The GPU API to cook shaders for. The same default as DNA's build: Metal on macOS, Vulkan on Windows, None elsewhere.
           --slangc     The Slang compiler to cook shaders with. slangc on the PATH if left out.
+          --until-input-ends  Stops watching when the standard input ends too, as it does when the program that started Assetyard ends.
         """;
 
     public static int Run(string[] arguments)
@@ -39,6 +40,7 @@ internal static class CommandLine
         string? folder = null;
         var gpuApi = GetDefaultGpuApi();
         var slangCompiler = "slangc";
+        var isUntilInputEnds = false;
         for (var i = 1; i < arguments.Length; i++)
         {
             var argument = arguments[i];
@@ -59,6 +61,10 @@ internal static class CommandLine
                     return Misuse($"--gpu-api is '{value}', but it can only be Metal, Vulkan, WebGpu or None.");
                 }
             }
+            else if (argument == "--until-input-ends" && command == "watch")
+            {
+                isUntilInputEnds = true;
+            }
             else if (argument.StartsWith('-', StringComparison.Ordinal) || folder != null)
             {
                 return Misuse($"'{argument}' isn't an option of {command}.");
@@ -76,7 +82,8 @@ internal static class CommandLine
             SlangCompiler = slangCompiler,
             DnaAssetsFolder = Cooker.DnaAssetsFolder
         };
-        return command == "watch" ? Watcher.Watch(options) : Cooker.Cook(options);
+        using var inputToEndWith = isUntilInputEnds ? Console.OpenStandardInput() : null;
+        return command == "watch" ? Watcher.Watch(options, inputToEndWith) : Cooker.Cook(options);
     }
 
     private static GpuApi GetDefaultGpuApi()

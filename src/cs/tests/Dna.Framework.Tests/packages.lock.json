@@ -131,6 +131,12 @@
       },
       "bottlenoselabs.Dna.Framework": {
         "type": "Project"
+      },
+      "bottlenoselabs.Dna.Tools": {
+        "type": "Project",
+        "dependencies": {
+          "bottlenoselabs.Dna.Framework": "[1.0.0, )"
+        }
       }
     }
   }

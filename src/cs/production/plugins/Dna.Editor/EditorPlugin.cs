@@ -82,6 +82,7 @@ public partial struct EditorPlugin : IPlugin
         _isShowingWarnings = true;
         _isShowingInfo = true;
         LoadLayout();
+        InitializeHotReload();
         return Result.Success;
     }
 
@@ -89,6 +90,7 @@ public partial struct EditorPlugin : IPlugin
     {
         SaveLayout();
         DestroyLayout();
+        StopHotReload();
         _text.Destroy();
         _text = default;
         _label.Destroy();
@@ -133,6 +135,8 @@ public partial struct EditorPlugin : IPlugin
         {
             AddMemoryUsed();
         }
+
+        UpdateHotReload();
 
         ListWindows();
         SaveLayoutNowAndThen();

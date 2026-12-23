@@ -5,5 +5,6 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal struct GamePluginState
 {
+    public bool HasWindow;
     public bool IsRecordingOrReplaying;
 }

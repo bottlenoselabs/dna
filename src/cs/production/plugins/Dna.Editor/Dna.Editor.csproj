@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../../framework/Dna.Framework/Dna.Framework.csproj" />
+    <ProjectReference Include="../../tools/Dna.Tools/Dna.Tools.csproj" />
   </ItemGroup>
 
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" Condition=" '$(IsZeroCSharp)' != 'true' " />

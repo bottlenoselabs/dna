@@ -112,12 +112,14 @@ public partial struct EditorPlugin
             return;
         }
 
+        ShowHotReload();
         if (_assetList.IsEmpty)
         {
-            Ui.Text("Cook the game's assets with Assetyard to see them here"u8);
+            Ui.Text("Cook the game's assets, with Hot Reload or Assetyard, to see them here"u8);
             return;
         }
 
+        Ui.SameLine();
         _ = Ui.ToggleButton(
             "Failed"u8,
             ref _isOnlyFailedAssets,

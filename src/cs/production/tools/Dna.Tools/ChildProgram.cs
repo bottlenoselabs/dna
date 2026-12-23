@@ -1,0 +1,104 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Tools;
+
+[PublicAPI]
+public partial struct ChildProgram
+{
+    public const int MaximumArgumentCount = 32;
+    public const int MaximumArgumentBytes = 8192;
+
+    private nint _process;
+    private nint _input;
+    private int _exitCode;
+    private bool _hasInput;
+    private bool _hasEnded;
+
+    public readonly bool IsAlive => _process != 0;
+
+    public static Result<ChildProgram> Create(ReadOnlySpan<byte> argumentLines)
+    {
+        if (argumentLines.Length > MaximumArgumentBytes || argumentLines.Contains((byte)0))
+        {
+            return Error.Create(ErrorCode.OutOfRange, "A program's arguments can't be longer than {0} bytes, or have a 0 in them."u8, MaximumArgumentBytes);
+        }
+
+        if (TargetPlatform.IsWindows)
+        {
+            return CreateOnWindows(argumentLines);
+        }
+
+        if (TargetPlatform.IsUnix)
+        {
+            return CreateOnUnix(argumentLines);
+        }
+
+        return new Error(ErrorCode.NotSupported, "Programs can't be started on this operating system."u8);
+    }
+
+    public bool HasEnded(out int exitCode)
+    {
+        if (IsAlive && !_hasEnded)
+        {
+            if (TargetPlatform.IsWindows)
+            {
+                _hasEnded = HasEndedOnWindows(_process, out _exitCode);
+            }
+            else if (TargetPlatform.IsUnix)
+            {
+                _hasEnded = HasEndedOnUnix(_process, out _exitCode);
+            }
+        }
+
+        exitCode = _exitCode;
+        return _hasEnded;
+    }
+
+    public void CloseInput()
+    {
+        if (!_hasInput)
+        {
+            return;
+        }
+
+        _hasInput = false;
+        if (TargetPlatform.IsWindows)
+        {
+            _ = Kernel32.CloseHandle(_input);
+        }
+        else if (TargetPlatform.IsUnix)
+        {
+            _ = Unix.Close((int)_input);
+        }
+    }
+
+    public void Destroy()
+    {
+        CloseInput();
+        _ = HasEnded(out _);
+        if (IsAlive && TargetPlatform.IsWindows)
+        {
+            _ = Kernel32.CloseHandle(_process);
+        }
+
+        this = default;
+    }
+
+    private static bool TryTakeArgument(ref ReadOnlySpan<byte> lines, out ReadOnlySpan<byte> argument)
+    {
+        while (!lines.IsEmpty)
+        {
+            var length = lines.IndexOf((byte)'\n');
+            argument = (length < 0 ? lines : lines[..length]).TrimEnd((byte)'\r');
+            lines = length < 0 ? default : lines[(length + 1)..];
+            if (!argument.IsEmpty)
+            {
+                return true;
+            }
+        }
+
+        argument = default;
+        return false;
+    }
+}
