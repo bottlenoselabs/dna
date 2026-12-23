@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static class StringNumbers
+internal static partial class Strings
 {
     private const long MaximumSeconds = (long.MaxValue / TimeSpan.TicksPerSecond) - 1;
     private const int MaximumSecondsLength = 32;

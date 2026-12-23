@@ -217,10 +217,10 @@ public readonly struct StringDynamic : IEquatable<StringDynamic>
     {
         var original = State.Data;
         _ = Reserve(template.Length, original);
-        var length = StringFormat.Write(GetFree(), template, valueCount, value0, value1, value2, value3, out var isWhole);
+        var length = Strings.Format(GetFree(), template, valueCount, value0, value1, value2, value3, out var isWhole);
         while (!isWhole && Reserve(Math.Max(Capacity - Length + 1, DefaultCapacity), original))
         {
-            length = StringFormat.Write(GetFree(), template, valueCount, value0, value1, value2, value3, out isWhole);
+            length = Strings.Format(GetFree(), template, valueCount, value0, value1, value2, value3, out isWhole);
         }
 
         FreeIfReplaced(original);

@@ -3,9 +3,9 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static class StringFormat
+internal static partial class Strings
 {
-    public static int Write(
+    public static int Format(
         Span<byte> destination,
         ReadOnlySpan<byte> template,
         int valueCount,
@@ -15,10 +15,10 @@ internal static class StringFormat
         in StringFormatValue value3,
         out bool isWhole)
     {
-        return Write(destination, template, valueCount, value0, value1, value2, value3, default, default, out isWhole);
+        return Format(destination, template, valueCount, value0, value1, value2, value3, default, default, out isWhole);
     }
 
-    public static int Write(
+    public static int Format(
         Span<byte> destination,
         ReadOnlySpan<byte> template,
         int valueCount,

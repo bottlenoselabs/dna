@@ -13,7 +13,7 @@ internal static class LogLine
         DateTime time,
         ReadOnlySpan<byte> message)
     {
-        return StringFormat.Write(
+        return Strings.Format(
             destination,
             "{0:HH:mm:ss.fff} {1}: {2}\n"u8,
             3,

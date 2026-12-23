@@ -136,7 +136,7 @@ public struct StringName : IEquatable<StringName>, IHashKey<StringName>
         in StringFormatValue value2,
         in StringFormatValue value3)
     {
-        var length = StringFormat.Write(GetFree(), template, valueCount, value0, value1, value2, value3, out var isWhole);
+        var length = Strings.Format(GetFree(), template, valueCount, value0, value1, value2, value3, out var isWhole);
         return Advance(length, isWhole);
     }
 

@@ -141,7 +141,7 @@ internal partial struct CpuInfo
         int index,
         Span<byte> destination)
     {
-        var length = StringFormat.Write(path, template, 2, cpu, index, default, default, out var isWhole);
+        var length = Strings.Format(path, template, 2, cpu, index, default, default, out var isWhole);
         return isWhole ? ReadLinuxText(path[..length], destination) : default;
     }
 

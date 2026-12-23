@@ -134,7 +134,7 @@ internal ref struct GameCommandLine
 
     private static bool ReadFrameTime(ReadOnlySpan<byte> value, ref GameCommandLine commandLine)
     {
-        if (!StringNumbers.ReadSeconds(value, out var frameTime))
+        if (!Strings.ReadSeconds(value, out var frameTime))
         {
             return false;
         }

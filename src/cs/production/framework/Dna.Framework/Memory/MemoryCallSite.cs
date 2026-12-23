@@ -67,6 +67,6 @@ public readonly struct MemoryCallSite : IStringFormattable
             return StringUtf8.Write("an unknown place"u8, destination, out isWhole);
         }
 
-        return StringFormat.Write(destination, "{0}:{1}"u8, 2, file, line, default, default, out isWhole);
+        return Strings.Format(destination, "{0}:{1}"u8, 2, file, line, default, default, out isWhole);
     }
 }

@@ -200,7 +200,7 @@ public struct Plugin
         ReadOnlySpan<byte> template,
         in StringFormatValue value)
     {
-        var length = StringFormat.Write(
+        var length = Strings.Format(
             destination,
             template,
             1,

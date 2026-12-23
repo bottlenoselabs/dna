@@ -115,7 +115,7 @@ public readonly struct Error : IStringFormattable
         in StringFormatValue value3)
     {
         var texts = ErrorTexts.BeginWrite(out var sequence, out var destination);
-        var length = StringFormat.Write(destination, template, valueCount, value0, value1, value2, value3, out _);
+        var length = Strings.Format(destination, template, valueCount, value0, value1, value2, value3, out _);
         ErrorTexts.EndWrite(texts, sequence, length);
         return new Error(code, texts, sequence);
     }

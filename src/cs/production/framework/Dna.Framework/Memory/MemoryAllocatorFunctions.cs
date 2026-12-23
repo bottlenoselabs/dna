@@ -268,7 +268,7 @@ internal static class MemoryAllocatorFunctions
         var isWhole = true;
         for (var blockCount = callSites.TakeLargest(out var callSite); blockCount > 0 && isWhole; blockCount = callSites.TakeLargest(out callSite))
         {
-            length += StringFormat.Write(
+            length += Strings.Format(
                 text[length..],
                 "\n  {0} from {1}"u8,
                 2,

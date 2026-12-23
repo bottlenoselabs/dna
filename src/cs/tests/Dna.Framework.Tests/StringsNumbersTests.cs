@@ -5,7 +5,7 @@ using System.Text;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-public sealed class StringNumbersTests
+public sealed class StringsNumbersTests
 {
     [Theory]
     [InlineData(0, "0")]
@@ -19,13 +19,13 @@ public sealed class StringNumbersTests
     {
         var text = new byte[32];
 
-        var length = StringNumbers.WriteSeconds(TimeSpan.FromTicks(ticks), text, out var isWhole);
+        var length = Strings.WriteSeconds(TimeSpan.FromTicks(ticks), text, out var isWhole);
 
         Assert.True(isWhole);
         Assert.Equal(expected, Encoding.UTF8.GetString(text, 0, length));
         if (ticks >= 0)
         {
-            Assert.True(StringNumbers.ReadSeconds(text.AsSpan(0, length), out var read));
+            Assert.True(Strings.ReadSeconds(text.AsSpan(0, length), out var read));
             Assert.Equal(ticks, read.Ticks);
         }
     }
@@ -43,11 +43,11 @@ public sealed class StringNumbersTests
     {
         var text = new byte[64];
 
-        var length = StringNumbers.WriteFloat(value, text, out var isWhole);
+        var length = Strings.WriteFloat(value, text, out var isWhole);
 
         Assert.True(isWhole);
         Assert.Equal(expected, Encoding.UTF8.GetString(text, 0, length));
-        Assert.True(StringNumbers.ReadFloat(text.AsSpan(0, length), out var read));
+        Assert.True(Strings.ReadFloat(text.AsSpan(0, length), out var read));
         Assert.Equal(value, read);
     }
 
@@ -61,9 +61,9 @@ public sealed class StringNumbersTests
 
         foreach (var value in values)
         {
-            var length = StringNumbers.WriteFloat(value, text, out _);
+            var length = Strings.WriteFloat(value, text, out _);
 
-            Assert.True(StringNumbers.ReadFloat(text.AsSpan(0, length), out var read), Encoding.UTF8.GetString(text, 0, length));
+            Assert.True(Strings.ReadFloat(text.AsSpan(0, length), out var read), Encoding.UTF8.GetString(text, 0, length));
             Assert.Equal(BitConverter.SingleToInt32Bits(value), BitConverter.SingleToInt32Bits(read));
         }
     }
@@ -79,7 +79,7 @@ public sealed class StringNumbersTests
     [InlineData("123456789012345678901234567890", 1.2345679e29f)]
     public void AFloatIsReadFromDecimalText(string text, float expected)
     {
-        Assert.True(StringNumbers.ReadFloat(Encoding.UTF8.GetBytes(text), out var value));
+        Assert.True(Strings.ReadFloat(Encoding.UTF8.GetBytes(text), out var value));
         Assert.Equal(expected, value);
     }
 
@@ -97,6 +97,6 @@ public sealed class StringNumbersTests
     [InlineData("Infinity")]
     public void TextThatIsntAFloatIsntRead(string text)
     {
-        Assert.False(StringNumbers.ReadFloat(Encoding.UTF8.GetBytes(text), out _));
+        Assert.False(Strings.ReadFloat(Encoding.UTF8.GetBytes(text), out _));
     }
 }
