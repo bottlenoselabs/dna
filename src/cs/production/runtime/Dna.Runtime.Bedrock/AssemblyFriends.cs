@@ -7,6 +7,7 @@
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Bedrock.WebGpu")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Collections")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Errors")]
+[assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Files")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Logs")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Maths")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Memory")]

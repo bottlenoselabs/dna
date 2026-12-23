@@ -27,6 +27,7 @@
     <ProjectReference Include="../../runtime/Dna.Runtime.Bedrock.WebGpu/Dna.Runtime.Bedrock.WebGpu.csproj" />
     <ProjectReference Include="../../runtime/Dna.Runtime.Collections/Dna.Runtime.Collections.csproj" />
     <ProjectReference Include="../../runtime/Dna.Runtime.Errors/Dna.Runtime.Errors.csproj" />
+    <ProjectReference Include="../../runtime/Dna.Runtime.Files/Dna.Runtime.Files.csproj" />
     <ProjectReference Include="../../runtime/Dna.Runtime.Logs/Dna.Runtime.Logs.csproj" />
     <ProjectReference Include="../../runtime/Dna.Runtime.Maths/Dna.Runtime.Maths.csproj" />
     <ProjectReference Include="../../runtime/Dna.Runtime.Memory/Dna.Runtime.Memory.csproj" />

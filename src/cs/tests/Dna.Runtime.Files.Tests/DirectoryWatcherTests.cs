@@ -4,7 +4,7 @@
 using System.Diagnostics;
 using System.Text;
 
-namespace bottlenoselabs.Dna.Framework.Tests;
+namespace bottlenoselabs.Dna.Runtime.Tests;
 
 [Collection(nameof(DirectoryWatcher))]
 public sealed class DirectoryWatcherTests : IDisposable
