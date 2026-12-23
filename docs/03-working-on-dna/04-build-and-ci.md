@@ -65,8 +65,8 @@ dotnet src/cs/scripts/TestBeforePush.cs
 - **It plays and stops every game,** with .NET and Zero C#.
 - **It builds every game for Windows** with Zero C#, but can't play it.
 - **`--browser`** also plays the Triangle and arenaOS in Chrome, with Docker running. CI does this on Linux, so use it when you change what only a browser runs.
-- **`--safari`** does what `--browser` does, and then plays them in Safari too. In Safari's settings, first turn on "Show features for web developers" under Advanced, and "Allow remote automation and external agents" under Developer.
-- **Don't use Safari during `--safari`.** Quit it before. The script opens it, a click in it interrupts the test, and it's closed at the end.
+- **`--safari`** does what `--browser` does, and plays them in Safari too. In Safari's settings, first turn on "Show features for web developers" under Advanced, and "Allow remote automation and external agents" under Developer.
+- **Don't use Safari until `--safari` has played both games in it.** Quit it before. The script opens it, a click in it interrupts the test, and it's closed after.
 - **It says what passed and how long it took.** When something fails, it shows the end of its log, and where the log is.
 - **A new game** is added to `games` in the script.
 
