@@ -1,0 +1,23 @@
+<Project>
+
+  <Import Project="$(MSBuildThisFileDirectory)../../../build/ZeroCSharp/ZeroCSharp.props" />
+
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" Condition=" '$(IsZeroCSharp)' != 'true' " />
+  <Import Project="Sdk.props" Sdk="ZeroCSharp.Sdk" Condition=" '$(IsZeroCSharp)' == 'true' " />
+
+  <PropertyGroup>
+    <TargetFramework Condition=" '$(IsZeroCSharp)' != 'true' ">net11.0</TargetFramework>
+    <AssemblyName>bottlenoselabs.Dna.Runtime.Bedrock.WebGpu</AssemblyName>
+    <RootNamespace>bottlenoselabs.Dna.Runtime</RootNamespace>
+    <IsAotCompatible Condition=" '$(IsZeroCSharp)' != 'true' ">true</IsAotCompatible>
+    <IsEnabledGameCodeRules>true</IsEnabledGameCodeRules>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Dna.Runtime.Bedrock/Dna.Runtime.Bedrock.csproj" />
+  </ItemGroup>
+
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" Condition=" '$(IsZeroCSharp)' != 'true' " />
+  <Import Project="Sdk.targets" Sdk="ZeroCSharp.Sdk" Condition=" '$(IsZeroCSharp)' == 'true' " />
+
+</Project>

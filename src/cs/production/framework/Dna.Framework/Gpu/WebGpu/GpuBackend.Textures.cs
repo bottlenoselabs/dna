@@ -39,7 +39,7 @@ internal static partial class GpuBackend
         var texture = WebGpu.CreateTexture(
             options.Width,
             options.Height,
-            options.Format,
+            (int)options.Format,
             isRenderTarget ? 1 : 0);
         if (texture == 0)
         {
@@ -78,7 +78,7 @@ internal static partial class GpuBackend
         }
 
         _samplerCount++;
-        state.GpuId = (ulong)WebGpu.CreateSampler(options.Filter, options.Wrap);
+        state.GpuId = (ulong)WebGpu.CreateSampler((int)options.Filter, (int)options.Wrap);
         return Result.Success;
     }
 
