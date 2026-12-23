@@ -45,7 +45,7 @@ internal static class AirStep
             var spread = (aroundTheCell - (4 * moistureOfCell)) * Air.SpreadPerStep;
             var next = moistureOfCell + evaporation + movedByWind + spread;
             var rainStarts = motions[cell].RainStartsAt * capacity;
-            var rain = Math.Max(next - rainStarts, 0) * Air.FractionOfExcessRainedPerStep;
+            var rain = Maths.MaxBranchless(next - rainStarts, 0) * Air.FractionOfExcessRainedPerStep;
             var moistureLeft = next - rain;
             moistureOfSteps[cell].SetNext(isEvenStep, moistureLeft);
             var cloudCover = Clouds.GetCover(moistureLeft, capacity);

@@ -13,6 +13,11 @@ var heading = Maths.Atan2(direction.Y, direction.X);
 
 Each function is within one bit of `(float)Math.X((double)x)`, .NET's `double` result rounded to `float`. Infinities, NaN and zeros give what `MathF` gives.
 
+`Maths.MaxBranchless` does what `Math.Max` does, for systems that run on many entities:
+
+- **Use it only where the CPU can't guess** which value is larger, such as whether it rains in a cell.
+- **With NaN or two zeros,** it gives the second value.
+
 ## Vectors, quaternions and matrices
 
 DNA Framework has its own `Vector2`, `Vector3`, `Vector4`, `Quaternion`, `Matrix3x2` and `Matrix4x4`, with the names, fields and functions of `System.Numerics`'. Games use them the same way:

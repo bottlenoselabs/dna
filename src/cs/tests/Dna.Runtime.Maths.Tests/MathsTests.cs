@@ -71,6 +71,27 @@ public sealed class MathsTests
     }
 
     [Fact]
+    public void MaxBranchlessGivesWhatMathGives()
+    {
+        foreach (var (left, right) in BinaryInputs())
+        {
+            var isUnordered = float.IsNaN(left) || float.IsNaN(right) || (left == 0 && right == 0);
+            if (!isUnordered)
+            {
+                AssertSameBits(Math.Max(left, right), Maths.MaxBranchless(left, right));
+            }
+        }
+    }
+
+    [Fact]
+    public void MaxBranchlessGivesTheSecondValueForNaNAndTwoZeros()
+    {
+        AssertSameBits(2, Maths.MaxBranchless(float.NaN, 2));
+        AssertSameBits(float.NaN, Maths.MaxBranchless(2, float.NaN));
+        AssertSameBits(-0f, Maths.MaxBranchless(0f, -0f));
+    }
+
+    [Fact]
     public void TheResultsAreTheSameOnEveryPlatform()
     {
         var hash = 14695981039346656037UL;
