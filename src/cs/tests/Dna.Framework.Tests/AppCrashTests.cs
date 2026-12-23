@@ -5,10 +5,12 @@ using System.Diagnostics;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-public sealed class FailedCheckTests
+public sealed class AppCrashTests
 {
-    [Fact]
-    public async Task AFailedCheckEndsTheGameAndSaysWhere()
+    [Theory]
+    [InlineData(nameof(CrashProcess.FailACheck), "This check fails on purpose.")]
+    [InlineData(nameof(CrashProcess.ShareTooLargeAState), "The states that DNA's modules share with plugins need more memory than the plugin registry has for them.")]
+    public async Task ACrashEndsTheGameAndSaysWhyAndWhere(string crash, string message)
     {
         var start = new ProcessStartInfo(Environment.ProcessPath!)
         {
@@ -16,7 +18,7 @@ public sealed class FailedCheckTests
             RedirectStandardOutput = true,
             UseShellExecute = false
         };
-        start.Environment[FailedCheckProcess.Variable] = "1";
+        start.Environment[CrashProcess.Variable] = crash;
         using var process = Process.Start(start)!;
 
         var output = process.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
@@ -25,7 +27,7 @@ public sealed class FailedCheckTests
         await process.WaitForExitAsync(TestContext.Current.CancellationToken);
 
         Assert.NotEqual(0, process.ExitCode);
-        Assert.Contains("crit: " + FailedCheckProcess.Message, errors.Split('\n'));
-        Assert.Contains(nameof(FailedCheckProcess.FailACheckIfAsked), errors, StringComparison.Ordinal);
+        Assert.Contains("crit: " + message, errors.Split('\n'));
+        Assert.Contains(crash, errors, StringComparison.Ordinal);
     }
 }

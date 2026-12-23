@@ -8,14 +8,14 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public static class Checks
 {
-    public const string IsEnabledSwitch = FailedCheck.IsEnabledSwitch;
+    public const string IsEnabledSwitch = StringChecks.IsEnabledSwitch;
 
     [FeatureSwitchDefinition(IsEnabledSwitch)]
-    public static bool IsEnabled => FailedCheck.IsEnabled;
+    public static bool IsEnabled => StringChecks.IsEnabled;
 
     public static void Fail(ReadOnlySpan<byte> message)
     {
-        FailedCheck.EndTheGame(message);
+        App.Crash(message);
     }
 
     public static void Fail(

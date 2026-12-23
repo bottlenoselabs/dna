@@ -149,7 +149,7 @@ public struct StringName : IEquatable<StringName>, IHashKey<StringName>
     private bool Advance(int length, bool isWhole)
     {
         _length += (byte)length;
-        if (!isWhole && FailedCheck.IsEnabled)
+        if (!isWhole && StringChecks.IsEnabled)
         {
             StringChecks.Fail("A StringName has at most {0} bytes of UTF-8, so the end of what was added to it, after '{1}', is left out."u8, 2, MaximumLength, this);
         }

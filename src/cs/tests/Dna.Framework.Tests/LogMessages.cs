@@ -14,17 +14,17 @@ internal static unsafe class LogMessages
     {
         Messages.Clear();
         Log.Writer = &Write;
-        FailedCheck.Writer = &WriteFailedCheck;
+        App.CrashWriter = &WriteCrash;
     }
 
     public static void Release()
     {
         Log.Writer = null;
-        FailedCheck.Writer = null;
+        App.CrashWriter = null;
         Messages.Clear();
     }
 
-    private static void WriteFailedCheck(ReadOnlySpan<byte> message)
+    private static void WriteCrash(ReadOnlySpan<byte> message)
     {
         Messages.Enqueue(Encoding.UTF8.GetString(message));
     }

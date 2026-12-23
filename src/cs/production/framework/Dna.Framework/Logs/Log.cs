@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public static partial class Log
 {
-    public const int MaximumMessageBytes = FailedCheck.MaximumMessageBytes;
+    public const int MaximumMessageBytes = 4096;
 
     private static StringFormatValue NoValue => default;
 
