@@ -15,7 +15,7 @@ internal static partial class StopSignals
     {
         unsafe
         {
-            if (SetConsoleControlHandler(&OnConsoleControl, 1) == 0)
+            if (Kernel32.SetConsoleControlHandler(&OnConsoleControl, 1) == 0)
             {
                 return new Error(ErrorCode.NativeFunctionFailed, "A handler for Ctrl+C couldn't be set."u8);
             }
@@ -29,7 +29,7 @@ internal static partial class StopSignals
     {
         unsafe
         {
-            _ = SetConsoleControlHandler(&OnConsoleControl, 0);
+            _ = Kernel32.SetConsoleControlHandler(&OnConsoleControl, 0);
         }
     }
 
@@ -46,10 +46,4 @@ internal static partial class StopSignals
     {
         return HandleConsoleControl(controlType) ? 1 : 0;
     }
-
-    [SupportedOSPlatform("windows")]
-    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "SetConsoleCtrlHandler")]
-    private static unsafe partial int SetConsoleControlHandler(
-        delegate* unmanaged<uint, int> handler,
-        int isAdded);
 }

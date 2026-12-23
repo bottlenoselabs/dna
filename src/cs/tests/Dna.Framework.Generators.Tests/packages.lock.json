@@ -153,9 +153,15 @@
         }
       },
       "bottlenoselabs.Dna.Framework": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "bottlenoselabs.Dna.Runtime.Bedrock": "[1.0.0, )"
+        }
       },
       "bottlenoselabs.Dna.Framework.Generators": {
+        "type": "Project"
+      },
+      "bottlenoselabs.Dna.Runtime.Bedrock": {
         "type": "Project"
       }
     }

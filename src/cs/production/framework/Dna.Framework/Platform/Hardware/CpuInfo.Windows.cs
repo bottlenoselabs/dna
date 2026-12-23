@@ -34,7 +34,7 @@ internal partial struct CpuInfo
             var buffer = (byte*)NativeMemory.Alloc(length);
             unsafe
             {
-                if (GetLogicalProcessorInformationEx(RelationAll, buffer, &length) != 0)
+                if (Kernel32.GetLogicalProcessorInformationEx(RelationAll, buffer, &length) != 0)
                 {
                     ReadLogicalProcessorInformation(new ReadOnlySpan<byte>(buffer, (int)length));
                 }
@@ -64,7 +64,7 @@ internal partial struct CpuInfo
         {
             unsafe
             {
-                if (RegGetValue(LocalMachine, keyChars, valueNameChars, RegistryOnlyText, null, textChars, &size) != 0)
+                if (Advapi32.RegGetValue(LocalMachine, keyChars, valueNameChars, RegistryOnlyText, null, textChars, &size) != 0)
                 {
                     return;
                 }
@@ -162,26 +162,8 @@ internal partial struct CpuInfo
         uint length = 0;
         unsafe
         {
-            _ = GetLogicalProcessorInformationEx(RelationAll, null, &length);
+            _ = Kernel32.GetLogicalProcessorInformationEx(RelationAll, null, &length);
         }
         return length;
     }
-
-    [SupportedOSPlatform("windows")]
-    [LibraryImport(NativeLibraries.Advapi32, EntryPoint = "RegGetValueW")]
-    private static unsafe partial int RegGetValue(
-        nint key,
-        char* subKey,
-        char* valueName,
-        uint flags,
-        uint* type,
-        void* data,
-        uint* dataSize);
-
-    [SupportedOSPlatform("windows")]
-    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetLogicalProcessorInformationEx")]
-    private static unsafe partial int GetLogicalProcessorInformationEx(
-        int relationship,
-        byte* buffer,
-        uint* length);
 }

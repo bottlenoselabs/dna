@@ -1,0 +1,15 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+using System.Runtime.Versioning;
+
+namespace bottlenoselabs.Dna.Runtime;
+
+internal static partial class App
+{
+    [SupportedOSPlatform("browser")]
+    private static void WriteStandardErrorInBrowser(ReadOnlySpan<byte> utf8)
+    {
+        _ = Browser.Write(StandardErrorDescriptor, utf8);
+    }
+}

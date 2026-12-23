@@ -1,0 +1,21 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Runtime;
+
+internal static class NativeLibraries
+{
+    public const string C = "libc";
+    public const string Page = "dna";
+    public const string System = "/usr/lib/libSystem.B.dylib";
+    public const string ObjectiveC = "/usr/lib/libobjc.A.dylib";
+    public const string Metal = "/System/Library/Frameworks/Metal.framework/Metal";
+    public const string Carbon = "/System/Library/Frameworks/Carbon.framework/Carbon";
+    public const string Kernel32 = "kernel32.dll";
+    public const string Advapi32 = "advapi32.dll";
+    public const string User32 = "user32.dll";
+    public const string Ntdll = "ntdll.dll";
+    public const string VulkanOnWindows = "vulkan-1.dll";
+    public const string VulkanOnLinux = "libvulkan.so.1";
+    public const string VulkanOnMacOS = "/usr/local/lib/libvulkan.1.dylib";
+}

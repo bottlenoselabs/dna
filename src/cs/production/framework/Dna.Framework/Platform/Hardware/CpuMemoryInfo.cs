@@ -23,7 +23,7 @@ public partial struct CpuMemoryInfo : IStringFormattable
         }
         else if (TargetPlatform.IsUnix)
         {
-            PageSize = GetPageSizeOnUnix();
+            PageSize = Unix.GetPageSize();
         }
         else if (TargetPlatform.IsBrowser)
         {

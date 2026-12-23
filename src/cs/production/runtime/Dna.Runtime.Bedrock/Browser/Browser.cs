@@ -1,0 +1,77 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+using System.Runtime.Versioning;
+
+namespace bottlenoselabs.Dna.Runtime;
+
+[SupportedOSPlatform("browser")]
+internal static partial class Browser
+{
+    public static int ReadAt(
+        int descriptor,
+        Span<byte> destination,
+        long offset)
+    {
+        var length = 0;
+        fixed (byte* start = destination)
+        {
+            while (length < destination.Length)
+            {
+                unsafe
+                {
+                    var count = ReadPart(descriptor, start + length, destination.Length - length, offset + length);
+                    if (count < 0)
+                    {
+                        return -1;
+                    }
+
+                    if (count == 0)
+                    {
+                        return length;
+                    }
+
+                    length += (int)count;
+                }
+            }
+        }
+
+        return length;
+    }
+
+    public static bool Write(int descriptor, ReadOnlySpan<byte> bytes)
+    {
+        var length = 0;
+        fixed (byte* start = bytes)
+        {
+            while (length < bytes.Length)
+            {
+                unsafe
+                {
+                    var count = WritePart(descriptor, start + length, bytes.Length - length);
+                    if (count <= 0)
+                    {
+                        return false;
+                    }
+
+                    length += (int)count;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    [LibraryImport(NativeLibraries.C, EntryPoint = "pread")]
+    private static unsafe partial nint ReadPart(
+        int descriptor,
+        byte* buffer,
+        nint count,
+        long offset);
+
+    [LibraryImport(NativeLibraries.C, EntryPoint = "write")]
+    private static unsafe partial nint WritePart(
+        int descriptor,
+        byte* buffer,
+        nint count);
+}
