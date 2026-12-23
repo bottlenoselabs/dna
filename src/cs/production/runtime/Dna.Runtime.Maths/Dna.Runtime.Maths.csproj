@@ -15,7 +15,6 @@
 
   <ItemGroup>
     <ProjectReference Include="../Dna.Runtime.Bedrock/Dna.Runtime.Bedrock.csproj" />
-    <ProjectReference Include="../Dna.Runtime.Strings/Dna.Runtime.Strings.csproj" />
   </ItemGroup>
 
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" Condition=" '$(IsZeroCSharp)' != 'true' " />

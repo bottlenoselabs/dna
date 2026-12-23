@@ -352,11 +352,7 @@ public struct Matrix4x4
     {
         if (!(fieldOfView > 0 && fieldOfView < MathF.PI && nearDistance > 0 && farDistance > nearDistance))
         {
-            Checks.Fail(
-                "A perspective needs a field of view between 0 and pi, and distances with 0 < near < far, not {0}, {1} and {2}."u8,
-                fieldOfView,
-                nearDistance,
-                farDistance);
+            Checks.Fail("A perspective needs a field of view between 0 and pi, and distances with 0 < near < far."u8);
             return default;
         }
 
