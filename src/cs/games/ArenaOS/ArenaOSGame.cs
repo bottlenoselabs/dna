@@ -79,6 +79,7 @@ internal struct ArenaOSGame : IGame
         var bullets = BulletFunctions.Query(world);
         var characters = CharacterFunctions.Query(world);
         var playerInput = default(PlayerInput);
+        var editorCamera = default(EditorCamera);
         var gameArea = new GpuViewport { Size = Vector2.One };
         var keptClear = ArrayDynamic.Create<Aabb>(Memory.Allocator);
 
@@ -89,6 +90,7 @@ internal struct ArenaOSGame : IGame
                 var isForUi = editor.HandleEvent(inputEvent) || Ui.HandleEvent(inputEvent);
                 if (editor.HasInput)
                 {
+                    isForUi |= editorCamera.HandleEvent(inputEvent, isForUi);
                     Maps.HandleEvent(world, inputEvent, isForUi);
                     continue;
                 }
@@ -113,6 +115,12 @@ internal struct ArenaOSGame : IGame
                 playerInput.LetGo();
             }
 
+            editorCamera.Update(
+                editor.HasInput,
+                world.Get<Camera>(),
+                gameArea,
+                MapFunctions.GetArea(world.Get<Map>()),
+                frame.ElapsedTime);
             Animation.ReloadClips(world);
             var isMapChanged = Maps.Reload(world);
             if (editor.IsAlive)
@@ -121,7 +129,7 @@ internal struct ArenaOSGame : IGame
                 CharacterFunctions.AddKeptClear(world, keptClear);
                 isMapChanged |= Maps.Edit(
                     world,
-                    world.Get<Camera>(),
+                    editorCamera.GetCamera(world.Get<Camera>()),
                     gameArea,
                     keptClear.AsSpan());
             }
@@ -159,8 +167,8 @@ internal struct ArenaOSGame : IGame
                     editor,
                     world,
                     images);
-                ref var camera = ref world.Get<Camera>();
-                camera.Size = CameraView.GetSize(gameArea.Size);
+                world.Get<Camera>().Size = CameraView.GetSize(gameArea.Size);
+                var camera = editorCamera.GetCamera(world.Get<Camera>());
                 var isGameHidden = world.Get<CollisionOverlay>().IsGameHidden;
                 var worldPass = glowRenderer.GetWorldPass(
                     ref renderer,
