@@ -43,6 +43,7 @@ struct Rasterized
     nointerpolation float borderWidth;
     nointerpolation uint index;
     nointerpolation uint kind;
+    nointerpolation float darkness;
 };
 
 static const uint glyphKind = 0;
@@ -51,6 +52,7 @@ static const uint shadowKind = 3;
 static const uint colorSquareKind = 4;
 static const uint hueStripKind = 5;
 static const uint verticesPerQuad = 6;
+static const float brightestDarkText = 0.5;
 static const float2 corners[6] = { float2(0, 0), float2(1, 0), float2(1, 1), float2(0, 0), float2(1, 1), float2(0, 1) };
 
 DNA_ARGUMENTS(UiArguments, ui);
@@ -66,6 +68,18 @@ float4 toTargetColor(float4 color)
 {
     float3 linearColor = toLinear(color.rgb);
     return float4(ui.convertsToLinear != 0 ? linearColor : color.rgb, color.a);
+}
+
+float getDarkness(float3 srgb)
+{
+    float brightness = dot(srgb, float3(0.2126, 0.7152, 0.0722));
+    return ui.convertsToLinear != 0 ? saturate(1 - brightness / brightestDarkText) : 0;
+}
+
+float getInkedShare(float coverage, float darkness)
+{
+    float coverageOnLight = 1 - toLinear(1 - coverage).r;
+    return lerp(coverage, coverageOnLight, darkness);
 }
 
 float distanceToEdge(float2 shapePixel, float2 shapeSize, float4 cornerRadii)
@@ -160,6 +174,7 @@ Rasterized vertexMain(uint vertexIndex : SV_VertexID)
     rasterized.borderWidth = quad.borderWidth;
     rasterized.index = quad.index;
     rasterized.kind = quad.kind;
+    rasterized.darkness = getDarkness(quad.color.rgb);
     return rasterized;
 }
 
@@ -168,13 +183,15 @@ float4 fragmentMain(Rasterized rasterized) : SV_Target
 {
     if (rasterized.kind == glyphKind)
     {
-        float inked = getGlyphCoverage(rasterized.index, rasterized.shapePixel, rasterized.shapeSize);
+        float coverage = getGlyphCoverage(rasterized.index, rasterized.shapePixel, rasterized.shapeSize);
+        float inked = getInkedShare(coverage, rasterized.darkness);
         return float4(rasterized.color.rgb, rasterized.color.a * inked);
     }
 
     if (rasterized.kind == iconKind)
     {
-        float inked = getIconCoverage(rasterized.index, rasterized.shapePixel, rasterized.shapeSize);
+        float coverage = getIconCoverage(rasterized.index, rasterized.shapePixel, rasterized.shapeSize);
+        float inked = getInkedShare(coverage, rasterized.darkness);
         return float4(rasterized.color.rgb, rasterized.color.a * inked);
     }
 
