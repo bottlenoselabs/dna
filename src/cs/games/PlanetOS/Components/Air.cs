@@ -102,15 +102,4 @@ internal struct Air
         var capacity = MoistureAtFifteenDegrees * Maths.Exp(MoistureGrowthPerDegree * (temperature - 15));
         return Math.Max(capacity, LeastMoisture);
     }
-
-    internal static float GetMoistureMovedByWind(
-        ReadOnlySpan<Moisture> moisture,
-        in AirFlow flow,
-        in Neighbors neighbors,
-        float moistureOfCell,
-        bool isEvenStep)
-    {
-        var comingIn = (flow.InFromLeft * moisture[neighbors.Left].Get(isEvenStep)) + (flow.InFromRight * moisture[neighbors.Right].Get(isEvenStep)) + (flow.InFromBelow * moisture[neighbors.Below].Get(isEvenStep)) + (flow.InFromAbove * moisture[neighbors.Above].Get(isEvenStep));
-        return comingIn - (flow.Out * moistureOfCell);
-    }
 }

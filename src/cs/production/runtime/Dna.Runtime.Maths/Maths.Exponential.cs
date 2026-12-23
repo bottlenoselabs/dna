@@ -17,6 +17,19 @@ public static partial class Maths
     private const int MantissaBitCount = 52;
     private const int ExponentBias = 1023;
 
+    private const double Exponential2 = 1.0 / 2;
+    private const double Exponential3 = 1.0 / 6;
+    private const double Exponential4 = 1.0 / 24;
+    private const double Exponential5 = 1.0 / 120;
+    private const double Exponential6 = 1.0 / 720;
+    private const double Exponential7 = 1.0 / 5040;
+    private const double Exponential8 = 1.0 / 40320;
+    private const double Exponential9 = 1.0 / 362880;
+    private const double Exponential10 = 1.0 / 3628800;
+    private const double Exponential11 = 1.0 / 39916800;
+    private const double Exponential12 = 1.0 / 479001600;
+    private const double Exponential13 = 1.0 / 6227020800;
+
     public static float Exp(float power)
     {
         return (float)ExpOf(power);
@@ -81,14 +94,21 @@ public static partial class Maths
 
         var twos = Math.Round(power * Log2OfE);
         var reduced = power - (twos * Ln2High) - (twos * Ln2Low);
-        var series = 0.0;
-        for (var term = 14; term >= 1; term--)
-        {
-            series = 1 + (reduced * series / term);
-        }
-
         var scale = BitConverter.Int64BitsToDouble((long)(twos + ExponentBias) << MantissaBitCount);
-        return series * scale;
+        return ExpNearZero(reduced) * scale;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static double ExpNearZero(double x)
+    {
+        var square = x * x;
+        var fourth = square * square;
+        var eighth = fourth * fourth;
+        var terms0To3 = 1 + x + ((Exponential2 + (Exponential3 * x)) * square);
+        var terms4To7 = Exponential4 + (Exponential5 * x) + ((Exponential6 + (Exponential7 * x)) * square);
+        var terms8To11 = Exponential8 + (Exponential9 * x) + ((Exponential10 + (Exponential11 * x)) * square);
+        var terms12And13 = Exponential12 + (Exponential13 * x);
+        return terms0To3 + (terms4To7 * fourth) + ((terms8To11 + (terms12And13 * fourth)) * eighth);
     }
 
     private static double LogOf(double value)

@@ -38,4 +38,8 @@ A modern C# game development SDK: framework, engine and tools, built from the gr
 - [planetOS](docs/03-working-on-dna/05-planetos.md)
 - [arenaOS](docs/03-working-on-dna/06-arenaos.md)
 
+**Optimizing your game**
+
+- [Performance](docs/04-optimizing-your-game/01-performance.md)
+
 MIT licensed. See [LICENSE](LICENSE).
