@@ -15,7 +15,7 @@ public static partial class Files
         {
             unsafe
             {
-                if (GetExecutablePath(start, &size) != 0)
+                if (MacOS.GetExecutablePath(start, &size) != 0)
                 {
                     return -1;
                 }
@@ -35,25 +35,10 @@ public static partial class Files
         {
             unsafe
             {
-                length = ReadLink(link, start, destination.Length);
+                length = Unix.ReadLink(link, start, destination.Length);
             }
         }
 
         return length <= 0 || length >= destination.Length ? -1 : (int)length;
     }
-
-    [SupportedOSPlatform("linux")]
-    [SupportedOSPlatform("macos")]
-    [LibraryImport(NativeLibraries.System, EntryPoint = "_NSGetExecutablePath")]
-    private static unsafe partial int GetExecutablePath(
-        byte* path,
-        uint* size);
-
-    [SupportedOSPlatform("linux")]
-    [SupportedOSPlatform("macos")]
-    [LibraryImport(NativeLibraries.C, EntryPoint = "readlink")]
-    private static unsafe partial nint ReadLink(
-        byte* path,
-        byte* destination,
-        nint size);
 }

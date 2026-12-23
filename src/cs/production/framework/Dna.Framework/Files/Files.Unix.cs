@@ -22,7 +22,7 @@ public static partial class Files
         {
             unsafe
             {
-                return CreateFile(pathBytes, OwnerReadWriteOthersReadMode);
+                return Unix.CreateFile(pathBytes, OwnerReadWriteOthersReadMode);
             }
         }
     }
@@ -38,18 +38,18 @@ public static partial class Files
         {
             unsafe
             {
-                if (MakeFolder(pathBytes, FolderMode) == 0)
+                if (Unix.MakeFolder(pathBytes, FolderMode) == 0)
                 {
                     return true;
                 }
 
-                var folder = OpenFolder(pathBytes);
+                var folder = Unix.OpenFolder(pathBytes);
                 if (folder == 0)
                 {
                     return false;
                 }
 
-                _ = CloseFolder(folder);
+                _ = Unix.CloseFolder(folder);
                 return true;
             }
         }
@@ -66,7 +66,7 @@ public static partial class Files
     [SupportedOSPlatform("macos")]
     private static long GetSizeOnUnix(nint file)
     {
-        return Seek((int)file, 0, SeekEnd);
+        return Unix.Seek((int)file, 0, SeekEnd);
     }
 
     [SupportedOSPlatform("linux")]
@@ -110,36 +110,4 @@ public static partial class Files
     {
         _ = Unix.Close((int)file);
     }
-
-    [SupportedOSPlatform("linux")]
-    [SupportedOSPlatform("macos")]
-    [LibraryImport(NativeLibraries.C, EntryPoint = "creat")]
-    private static unsafe partial int CreateFile(
-        byte* path,
-        int mode);
-
-    [SupportedOSPlatform("linux")]
-    [SupportedOSPlatform("macos")]
-    [LibraryImport(NativeLibraries.C, EntryPoint = "lseek")]
-    private static safe partial long Seek(
-        int descriptor,
-        long offset,
-        int whence);
-
-    [SupportedOSPlatform("linux")]
-    [SupportedOSPlatform("macos")]
-    [LibraryImport(NativeLibraries.C, EntryPoint = "mkdir")]
-    private static unsafe partial int MakeFolder(
-        byte* path,
-        int mode);
-
-    [SupportedOSPlatform("linux")]
-    [SupportedOSPlatform("macos")]
-    [LibraryImport(NativeLibraries.C, EntryPoint = "opendir")]
-    private static unsafe partial nint OpenFolder(byte* path);
-
-    [SupportedOSPlatform("linux")]
-    [SupportedOSPlatform("macos")]
-    [LibraryImport(NativeLibraries.C, EntryPoint = "closedir")]
-    private static safe partial int CloseFolder(nint folder);
 }

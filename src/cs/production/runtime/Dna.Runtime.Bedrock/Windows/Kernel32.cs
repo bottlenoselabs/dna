@@ -99,4 +99,82 @@ internal static partial class Kernel32
     [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "Sleep")]
     public static safe partial void Sleep(uint milliseconds);
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "CreateFileW")]
+    public static unsafe partial nint CreateFile(
+        char* path,
+        uint access,
+        uint share,
+        nint security,
+        uint disposition,
+        uint attributes,
+        nint template);
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "ReadFile")]
+    public static unsafe partial int ReadFile(
+        nint file,
+        byte* buffer,
+        uint count,
+        uint* read,
+        FileOverlapped* overlapped);
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetFileSizeEx")]
+    public static unsafe partial int GetFileSizeEx(
+        nint file,
+        long* size);
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetFileAttributesW")]
+    public static unsafe partial uint GetFileAttributes(char* path);
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "CreateDirectoryW")]
+    public static unsafe partial int CreateDirectory(
+        char* path,
+        nint security);
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetModuleFileNameW")]
+    public static unsafe partial uint GetModuleFileName(
+        nint module,
+        char* path,
+        uint size);
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "FindFirstChangeNotificationW")]
+    public static unsafe partial nint FindFirstChangeNotification(
+        char* path,
+        int isWatchingSubtree,
+        uint filter);
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "FindNextChangeNotification")]
+    public static safe partial int FindNextChangeNotification(nint notification);
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "FindCloseChangeNotification")]
+    public static safe partial int FindCloseChangeNotification(nint notification);
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "CreateEventW")]
+    public static safe partial nint CreateEvent(
+        nint attributes,
+        int isManualReset,
+        int isSignaled,
+        nint name);
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "SetEvent")]
+    public static safe partial int SetEvent(nint handle);
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "WaitForMultipleObjects")]
+    public static unsafe partial uint WaitForMultipleObjects(
+        uint count,
+        nint* handles,
+        int isWaitingForAll,
+        uint milliseconds);
 }

@@ -22,7 +22,7 @@ public static partial class Files
         {
             unsafe
             {
-                return CreateFileInBrowser(pathBytes, OwnerReadWriteOthersReadModeInBrowser);
+                return Browser.CreateFile(pathBytes, OwnerReadWriteOthersReadModeInBrowser);
             }
         }
     }
@@ -37,18 +37,18 @@ public static partial class Files
         {
             unsafe
             {
-                if (MakeFolderInBrowser(pathBytes, FolderModeInBrowser) == 0)
+                if (Browser.MakeFolder(pathBytes, FolderModeInBrowser) == 0)
                 {
                     return true;
                 }
 
-                var folder = OpenFolderInBrowser(pathBytes);
+                var folder = Browser.OpenFolder(pathBytes);
                 if (folder == 0)
                 {
                     return false;
                 }
 
-                _ = CloseFolderInBrowser(folder);
+                _ = Browser.CloseFolder(folder);
                 return true;
             }
         }
@@ -64,7 +64,7 @@ public static partial class Files
         {
             unsafe
             {
-                return OpenFileInBrowser(pathBytes, ReadOnlyFlagInBrowser);
+                return Browser.Open(pathBytes, ReadOnlyFlagInBrowser);
             }
         }
     }
@@ -72,7 +72,7 @@ public static partial class Files
     [SupportedOSPlatform("browser")]
     private static long GetSizeInBrowser(nint file)
     {
-        return SeekInBrowser((int)file, 0, SeekEndInBrowser);
+        return Browser.Seek((int)file, 0, SeekEndInBrowser);
     }
 
     [SupportedOSPlatform("browser")]
@@ -93,43 +93,6 @@ public static partial class Files
     [SupportedOSPlatform("browser")]
     private static void CloseInBrowser(nint file)
     {
-        _ = CloseFileInBrowser((int)file);
+        _ = Browser.Close((int)file);
     }
-
-    [SupportedOSPlatform("browser")]
-    [LibraryImport(NativeLibraries.C, EntryPoint = "creat")]
-    private static unsafe partial int CreateFileInBrowser(
-        byte* path,
-        int mode);
-
-    [SupportedOSPlatform("browser")]
-    [LibraryImport(NativeLibraries.C, EntryPoint = "lseek")]
-    private static safe partial long SeekInBrowser(
-        int descriptor,
-        long offset,
-        int whence);
-
-    [SupportedOSPlatform("browser")]
-    [LibraryImport(NativeLibraries.C, EntryPoint = "mkdir")]
-    private static unsafe partial int MakeFolderInBrowser(
-        byte* path,
-        int mode);
-
-    [SupportedOSPlatform("browser")]
-    [LibraryImport(NativeLibraries.C, EntryPoint = "opendir")]
-    private static unsafe partial nint OpenFolderInBrowser(byte* path);
-
-    [SupportedOSPlatform("browser")]
-    [LibraryImport(NativeLibraries.C, EntryPoint = "closedir")]
-    private static safe partial int CloseFolderInBrowser(nint folder);
-
-    [SupportedOSPlatform("browser")]
-    [LibraryImport(NativeLibraries.C, EntryPoint = "__wasilibc_open_nomode")]
-    private static unsafe partial int OpenFileInBrowser(
-        byte* path,
-        int flags);
-
-    [SupportedOSPlatform("browser")]
-    [LibraryImport(NativeLibraries.C, EntryPoint = "close")]
-    private static safe partial int CloseFileInBrowser(int descriptor);
 }

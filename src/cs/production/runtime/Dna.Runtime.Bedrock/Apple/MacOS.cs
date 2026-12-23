@@ -95,4 +95,10 @@ internal static partial class MacOS
         int* address,
         nuint size,
         uint flags);
+
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.System, EntryPoint = "_NSGetExecutablePath")]
+    public static unsafe partial int GetExecutablePath(
+        byte* path,
+        uint* size);
 }

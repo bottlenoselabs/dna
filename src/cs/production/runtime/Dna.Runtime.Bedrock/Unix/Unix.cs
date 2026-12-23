@@ -186,4 +186,44 @@ internal static partial class Unix
     public static unsafe partial int Sleep(
         ThreadSleepTime* time,
         ThreadSleepTime* remaining);
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "creat")]
+    public static unsafe partial int CreateFile(
+        byte* path,
+        int mode);
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "lseek")]
+    public static safe partial long Seek(
+        int descriptor,
+        long offset,
+        int whence);
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "mkdir")]
+    public static unsafe partial int MakeFolder(
+        byte* path,
+        int mode);
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "opendir")]
+    public static unsafe partial nint OpenFolder(byte* path);
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "closedir")]
+    public static safe partial int CloseFolder(nint folder);
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "readlink")]
+    public static unsafe partial nint ReadLink(
+        byte* path,
+        byte* destination,
+        nint size);
 }

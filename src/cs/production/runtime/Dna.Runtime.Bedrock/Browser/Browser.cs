@@ -80,4 +80,41 @@ internal static partial class Browser
     public static unsafe partial int Sleep(
         ThreadSleepTime* time,
         ThreadSleepTime* remaining);
+
+    [SupportedOSPlatform("browser")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "creat")]
+    public static unsafe partial int CreateFile(
+        byte* path,
+        int mode);
+
+    [SupportedOSPlatform("browser")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "__wasilibc_open_nomode")]
+    public static unsafe partial int Open(
+        byte* path,
+        int flags);
+
+    [SupportedOSPlatform("browser")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "lseek")]
+    public static safe partial long Seek(
+        int descriptor,
+        long offset,
+        int whence);
+
+    [SupportedOSPlatform("browser")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "close")]
+    public static safe partial int Close(int descriptor);
+
+    [SupportedOSPlatform("browser")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "mkdir")]
+    public static unsafe partial int MakeFolder(
+        byte* path,
+        int mode);
+
+    [SupportedOSPlatform("browser")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "opendir")]
+    public static unsafe partial nint OpenFolder(byte* path);
+
+    [SupportedOSPlatform("browser")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "closedir")]
+    public static safe partial int CloseFolder(nint folder);
 }
