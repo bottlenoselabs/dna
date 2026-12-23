@@ -62,6 +62,14 @@ public sealed class MathsTests
         }
     }
 
+    [Theory]
+    [InlineData(-0.32438123f, 0.72297454f)]
+    [InlineData(-0.32201946f, 0.7246841f)]
+    public void ExpHasTheRightLastBitWhereAWrongSeriesHasNot(float power, float expected)
+    {
+        AssertSameBits(expected, Maths.Exp(power));
+    }
+
     [Fact]
     public void TheResultsAreTheSameOnEveryPlatform()
     {
@@ -178,6 +186,11 @@ public sealed class MathsTests
 
         var distance = Math.Abs(Ordered(expected) - Ordered(actual));
         Assert.True(distance <= 1, $"{call} is {actual:R}, not {expected:R}");
+    }
+
+    private static void AssertSameBits(float expected, float actual)
+    {
+        Assert.Equal(BitConverter.SingleToInt32Bits(expected), BitConverter.SingleToInt32Bits(actual));
     }
 
     private static long Ordered(float value)
