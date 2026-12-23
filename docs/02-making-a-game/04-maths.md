@@ -15,7 +15,7 @@ Each function is within one bit of `(float)Math.X((double)x)`, .NET's `double` r
 
 `Maths.MaxBranchless` does what `Math.Max` does, for systems that run on many entities:
 
-- **Use it only where the CPU can't guess** which value is larger, such as whether it rains in a cell.
+- **Use it only where the CPU [can't guess](../04-optimizing-your-game/01-performance.md#not-making-the-cpu-guess)** which value is larger.
 - **With NaN or two zeros,** it gives the second value.
 
 ## Vectors, quaternions and matrices

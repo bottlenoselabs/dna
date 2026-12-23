@@ -44,7 +44,7 @@ How people and AI tools work on DNA.
 
 - **DESIGN-9. Polling, not callbacks.** Code asks when it's ready, such as `Input.PollEvent`, so the caller knows what runs, and on which thread. Input comes only as events.
 
-- **DESIGN-10. Zero C# decides.** When compilers disagree on what's fastest, pick what's fastest with Zero C#, and measure it first.
+- **DESIGN-10. Zero C# decides.** When compilers disagree on what's fastest, pick what's fastest with Zero C#, and [measure it first](../04-optimizing-your-game/01-performance.md).
 
 - **DESIGN-11. A game drives each change.** A feature of DNA Framework lands with the example or game that uses it.
 
