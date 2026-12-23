@@ -35,13 +35,14 @@ internal static class AirStep
             var evaporationPerDay = isSea ? Air.SeaEvaporationPerDay * (1 - ice) : Air.PlantEvaporationPerDay * plants[cell].Value;
             var evaporation = evaporationPerDay * dryness * Climate.DaysPerStep;
             var cellNeighbors = neighbors[cell];
-            var movedByWind = Air.GetMoistureMovedByWind(
-                moisture,
-                flows[cell],
-                cellNeighbors,
-                moistureOfCell,
-                isEvenStep);
-            var aroundTheCell = moisture[cellNeighbors.Left].Get(isEvenStep) + moisture[cellNeighbors.Right].Get(isEvenStep) + moisture[cellNeighbors.Below].Get(isEvenStep) + moisture[cellNeighbors.Above].Get(isEvenStep);
+            var moistureOfLeft = moisture[cellNeighbors.Left].Get(isEvenStep);
+            var moistureOfRight = moisture[cellNeighbors.Right].Get(isEvenStep);
+            var moistureOfBelow = moisture[cellNeighbors.Below].Get(isEvenStep);
+            var moistureOfAbove = moisture[cellNeighbors.Above].Get(isEvenStep);
+            ref readonly var flow = ref flows[cell];
+            var comingIn = (flow.InFromLeft * moistureOfLeft) + (flow.InFromRight * moistureOfRight) + (flow.InFromBelow * moistureOfBelow) + (flow.InFromAbove * moistureOfAbove);
+            var movedByWind = comingIn - (flow.Out * moistureOfCell);
+            var aroundTheCell = moistureOfLeft + moistureOfRight + moistureOfBelow + moistureOfAbove;
             var spread = (aroundTheCell - (4 * moistureOfCell)) * Air.SpreadPerStep;
             var next = moistureOfCell + evaporation + movedByWind + spread;
             var rainStarts = motions[cell].RainStartsAt * capacity;
