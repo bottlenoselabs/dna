@@ -4,6 +4,7 @@ DNA Framework's collections keep unmanaged structs in an allocator's memory. Use
 
 | Collection | In place of .NET's |
 | --- | --- |
+| `ArrayFrozen<T>` | `T[]`: its items can change, but not how many there are |
 | `ArrayFixed<T>` | `T[]`, with a count |
 | `ArrayDynamic<T>` | `List<T>` |
 | `QueueFixed<T>`, `QueueDynamic<T>` | `Queue<T>` |
@@ -35,11 +36,11 @@ enemies.Destroy();
 scores.Destroy();
 ```
 
-- `Create` can fail, such as when there's no memory left. Then `IsAlive` is `false`, and using the collection for anything but `IsAlive` and `Destroy()` ends the game. The [log](07-logging.md) says why.
+- `Create` can fail, such as when there's no memory left. Then `IsAlive` is `false`, and adding or using items ends the game. The [log](07-logging.md) says why.
 - A copy of a collection is the same collection, so pass it by value. Don't use any copy after `Destroy()`.
 - Destroy every collection before the game ends. Otherwise a check fails for its memory, and the log lists where it came from.
 - Arrays, queues, deques and object pools give their items by `ref`, and a map gives its values by `ref`, so you can change them in place.
-- Adding to a `Dynamic` collection can move its items, so don't keep a `ref` or a `Span<T>` from before. A `Fixed` collection and an object pool never move theirs. To keep track of one item, put it in an [object pool](#object-pools) and keep its id.
+- Adding to a `Dynamic` collection can move its items, so don't keep a `ref` or a `Span<T>` from before. An `ArrayFrozen`, a `Fixed` collection and an object pool never move theirs. To keep track of one item, put it in an [object pool](#object-pools) and keep its id.
 - An array checks the index each time, as in `enemies[index]`, so take its `AsSpan()` once for a loop over many items.
 - Growing allocates memory. For a collection that's used while a game plays, pass `Create` the capacity that it needs.
 - Collections have no locks. Don't change one on a thread while another thread uses it.

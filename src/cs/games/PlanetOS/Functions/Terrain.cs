@@ -11,11 +11,11 @@ internal static class Terrain
 
     private static readonly Quaternion TurnPerLayer = Quaternion.CreateFromAxisAngle(Vector3.Normalize(new Vector3(1, 2, 3)), 1);
 
-    public static void Fill(ArrayFixed<float> heights, uint seed)
+    public static void Fill(ArrayFrozen<float> heights, uint seed)
     {
-        for (var cell = 0; cell < Grid.CellCount; cell++)
+        for (var cell = 0; cell < heights.Count; cell++)
         {
-            _ = heights.Add(GetRoughHeight(Grid.GetCenter(cell), seed));
+            heights[cell] = GetRoughHeight(Grid.GetCenter(cell), seed);
         }
 
         var seaLevel = GetSeaLevel(heights, out var highest);
@@ -42,14 +42,10 @@ internal static class Terrain
         return height;
     }
 
-    private static float GetSeaLevel(ArrayFixed<float> heights, out float highest)
+    private static float GetSeaLevel(ArrayFrozen<float> heights, out float highest)
     {
-        var sorted = ArrayFixed.Create<float>(Memory.Allocator, heights.Count);
-        for (var cell = 0; cell < heights.Count; cell++)
-        {
-            _ = sorted.Add(heights[cell]);
-        }
-
+        var sorted = ArrayFrozen.Create<float>(Memory.Allocator, heights.Count);
+        heights.AsSpan().CopyTo(sorted.AsSpan());
         sorted.AsSpan().Sort();
         highest = sorted[sorted.Count - 1];
         var seaLevel = sorted[(int)(sorted.Count * FractionSea)];

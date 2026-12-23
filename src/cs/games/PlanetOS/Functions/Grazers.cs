@@ -100,17 +100,6 @@ internal static class Grazers
         return Grid.GetDirection(cell, right, up);
     }
 
-    internal static ArrayFixed<int> CreateCellNumbers()
-    {
-        var numbers = ArrayFixed.Create<int>(Memory.Allocator, Grid.CellCount);
-        for (var cell = 0; cell < Grid.CellCount; cell++)
-        {
-            _ = numbers.Add(0);
-        }
-
-        return numbers;
-    }
-
     private static void WritePlaces(
         World world,
         EntityQuery query,

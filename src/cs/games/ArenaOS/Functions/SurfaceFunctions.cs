@@ -23,7 +23,7 @@ internal static class SurfaceFunctions
         {
             Surfaces = ArrayFixed.Create<Surface>(Memory.Allocator, MostSurfaces),
             Links = ArrayFixed.Create<SurfaceLink>(Memory.Allocator, MostLinks),
-            Heights = ArrayFixed.Create<float>(Memory.Allocator, MostSurfaces * map.ColumnCount),
+            Heights = ArrayFrozen.Create<float>(Memory.Allocator, MostSurfaces * map.ColumnCount),
             ColumnCount = map.ColumnCount,
             HalfSizeOfArena = MapFunctions.GetSize(map) / 2
         };
@@ -35,11 +35,6 @@ internal static class SurfaceFunctions
         ReadOnlySpan<Slope> slopes,
         in CollisionLevel level)
     {
-        for (var i = 0; i < routes.Heights.Capacity; i++)
-        {
-            _ = routes.Heights.Add(0);
-        }
-
         _ = routes.Surfaces.Add(default);
         _ = routes.Links.Add(default);
         AddSurfaces(

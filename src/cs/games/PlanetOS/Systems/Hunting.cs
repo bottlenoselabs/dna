@@ -14,12 +14,12 @@ internal struct Hunting : ISystem
     private readonly EntityQuery _grazers;
     private readonly EntityQuery _hunters;
     private readonly EntityQuery _herds;
-    private readonly ArrayFixed<int> _cellStarts;
-    private readonly ArrayFixed<int> _cellEnds;
+    private readonly ArrayFrozen<int> _cellStarts;
+    private readonly ArrayFrozen<int> _cellEnds;
     private readonly ArrayDynamic<Entity> _grazersByCell;
-    private readonly ArrayFixed<int> _searched;
-    private readonly ArrayFixed<int> _searchQueue;
-    private readonly ArrayFixed<int> _nearestGrazers;
+    private readonly ArrayFrozen<int> _searched;
+    private readonly ArrayFrozen<int> _searchQueue;
+    private readonly ArrayFrozen<int> _nearestGrazers;
     private uint _seedCount;
     private int _searchCount;
 
@@ -28,12 +28,12 @@ internal struct Hunting : ISystem
         _grazers = world.Query<Place, Grazer>();
         _hunters = world.Query<Place, Hunter>();
         _herds = world.Query<Herd>();
-        _cellStarts = Grazers.CreateCellNumbers();
-        _cellEnds = Grazers.CreateCellNumbers();
+        _cellStarts = ArrayFrozen.Create<int>(Memory.Allocator, Grid.CellCount);
+        _cellEnds = ArrayFrozen.Create<int>(Memory.Allocator, Grid.CellCount);
         _grazersByCell = ArrayDynamic.Create<Entity>(Memory.Allocator);
-        _searched = Grazers.CreateCellNumbers();
-        _searchQueue = Grazers.CreateCellNumbers();
-        _nearestGrazers = Grazers.CreateCellNumbers();
+        _searched = ArrayFrozen.Create<int>(Memory.Allocator, Grid.CellCount);
+        _searchQueue = ArrayFrozen.Create<int>(Memory.Allocator, Grid.CellCount);
+        _nearestGrazers = ArrayFrozen.Create<int>(Memory.Allocator, Grid.CellCount);
         _seedCount = 0;
         _searchCount = 0;
     }

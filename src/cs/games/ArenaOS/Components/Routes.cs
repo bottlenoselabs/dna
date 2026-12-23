@@ -7,7 +7,7 @@ internal struct Routes
 {
     public ArrayFixed<Surface> Surfaces;
     public ArrayFixed<SurfaceLink> Links;
-    public ArrayFixed<float> Heights;
+    public ArrayFrozen<float> Heights;
     public int ColumnCount;
     public Vector2 HalfSizeOfArena;
 

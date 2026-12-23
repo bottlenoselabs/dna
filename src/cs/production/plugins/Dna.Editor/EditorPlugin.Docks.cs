@@ -9,8 +9,8 @@ public partial struct EditorPlugin
 
     private static void CreateDocks()
     {
-        State.Docks = ArrayFixed.Create<EditorDock>(Memory.Allocator, DockCount);
-        for (var i = 0; i < State.Docks.Capacity; i++)
+        State.Docks = ArrayFrozen.Create<EditorDock>(Memory.Allocator, DockCount);
+        for (var i = 0; i < State.Docks.Count; i++)
         {
             var dock = new EditorDock
             {
@@ -18,7 +18,7 @@ public partial struct EditorPlugin
                 ShownWindow = -1,
                 Size = GetFirstDockSize((UiDock)i)
             };
-            _ = State.Docks.Add(dock);
+            State.Docks[i] = dock;
         }
     }
 

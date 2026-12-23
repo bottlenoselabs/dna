@@ -26,19 +26,13 @@ internal struct Air
     private const float LeastMoisture = 0.5f;
     private const float FirstFractionOfCapacity = 0.75f;
 
-    private readonly ArrayFixed<float> _cellsInBands;
-    private readonly ArrayFixed<float> _temperaturesOfBands;
+    private readonly ArrayFrozen<float> _cellsInBands;
+    private readonly ArrayFrozen<float> _temperaturesOfBands;
 
     public Air(in Cells cells)
     {
-        _cellsInBands = ArrayFixed.Create<float>(Memory.Allocator, LatitudeBandCount);
-        _temperaturesOfBands = ArrayFixed.Create<float>(Memory.Allocator, LatitudeBandCount);
-        for (var band = 0; band < LatitudeBandCount; band++)
-        {
-            _ = _cellsInBands.Add(0);
-            _ = _temperaturesOfBands.Add(0);
-        }
-
+        _cellsInBands = ArrayFrozen.Create<float>(Memory.Allocator, LatitudeBandCount);
+        _temperaturesOfBands = ArrayFrozen.Create<float>(Memory.Allocator, LatitudeBandCount);
         foreach (ref readonly var place in cells.Table.GetSpan<WindPlace>())
         {
             _cellsInBands[place.Band] += 1;

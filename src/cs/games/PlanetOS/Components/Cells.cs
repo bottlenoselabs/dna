@@ -16,8 +16,8 @@ internal readonly struct Cells
 
     public static Cells Create(World world, uint seed)
     {
-        var heights = ArrayFixed.Create<float>(Memory.Allocator, Grid.CellCount);
-        var centers = ArrayFixed.Create<Vector3>(Memory.Allocator, Grid.CellCount);
+        var heights = ArrayFrozen.Create<float>(Memory.Allocator, Grid.CellCount);
+        var centers = ArrayFrozen.Create<Vector3>(Memory.Allocator, Grid.CellCount);
         Terrain.Fill(heights, seed);
         var kind = default(EntityKind)
             .With<Ground>()
@@ -41,7 +41,7 @@ internal readonly struct Cells
         for (var cell = 0; cell < Grid.CellCount; cell++)
         {
             totalArea += Grid.GetArea(cell);
-            _ = centers.Add(Grid.GetCenter(cell));
+            centers[cell] = Grid.GetCenter(cell);
         }
 
         for (var cell = 0; cell < Grid.CellCount; cell++)
