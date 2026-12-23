@@ -178,19 +178,22 @@ public sealed class MapPlacingTests : IDisposable
         AssertEntity(2, "Enemy", 7, 3);
     }
 
-    [Fact]
-    public void SavingWritesOnlyTheEntitiesThatChanged()
+    [Theory]
+    [InlineData("\n")]
+    [InlineData("\r\n")]
+    public void SavingWritesOnlyTheEntitiesThatChanged(string lineEnd)
     {
-        File.WriteAllText(_rawPath, _raw);
+        var raw = _raw.ReplaceLineEndings("\n");
+        File.WriteAllText(_rawPath, raw.ReplaceLineEndings(lineEnd));
         Assert.True(Click(MouseButton.Left, 5.6f, 3.5f));
         Assert.True(Click(MouseButton.Right, 8, 1.5f));
 
         Assert.False(MapRawFile.Save(_world.Get<Map>()).IsError);
 
-        var expected = _raw
+        var expected = raw
             .Replace("    { \"kind\": \"Enemy\", \"x\": 8, \"y\": 1 },\n", string.Empty, StringComparison.Ordinal)
             .Replace("\"x\": 9, \"y\": 1 }", "\"x\": 9, \"y\": 1 },\n    { \"kind\": \"Enemy\", \"x\": 5.5, \"y\": 3 }", StringComparison.Ordinal);
-        Assert.Equal(expected, File.ReadAllText(_rawPath));
+        Assert.Equal(expected.ReplaceLineEndings(lineEnd), File.ReadAllText(_rawPath));
     }
 
     [Fact]
