@@ -2,5 +2,4 @@
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
 global using System.Runtime.CompilerServices;
-global using System.Runtime.InteropServices;
 global using JetBrains.Annotations;

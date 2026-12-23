@@ -226,4 +226,66 @@ internal static partial class Unix
         byte* path,
         byte* destination,
         nint size);
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "pipe")]
+    public static unsafe partial int CreatePipe(int* descriptors);
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "ioctl")]
+    public static safe partial int ControlDescriptor(int descriptor, nuint request);
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "posix_spawnp")]
+    public static unsafe partial int CreateProcess(
+        int* process,
+        byte* name,
+        nint* actions,
+        nint* attributes,
+        byte** arguments,
+        byte** environment);
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "waitpid")]
+    public static unsafe partial int WaitForProcess(
+        int process,
+        int* status,
+        int flags);
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "posix_spawnattr_init")]
+    public static unsafe partial int InitializeProcessAttributes(nint* attributes);
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "posix_spawnattr_destroy")]
+    public static unsafe partial int DestroyProcessAttributes(nint* attributes);
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "posix_spawn_file_actions_init")]
+    public static unsafe partial int InitializeProcessFileActions(nint* actions);
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "posix_spawn_file_actions_destroy")]
+    public static unsafe partial int DestroyProcessFileActions(nint* actions);
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "posix_spawn_file_actions_adddup2")]
+    public static unsafe partial int AddDuplicateDescriptorAction(
+        nint* actions,
+        int descriptor,
+        int newDescriptor);
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "posix_spawn_file_actions_addclose")]
+    public static unsafe partial int AddCloseDescriptorAction(nint* actions, int descriptor);
 }

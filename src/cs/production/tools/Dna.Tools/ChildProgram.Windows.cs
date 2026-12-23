@@ -47,7 +47,7 @@ public partial struct ChildProgram
         nint inputToWrite;
         unsafe
         {
-            if (CreatePipe(&inputToRead, &inputToWrite, 0, 0) == 0)
+            if (Kernel32.CreatePipe(&inputToRead, &inputToWrite, 0, 0) == 0)
             {
                 return new Error(ErrorCode.NativeFunctionFailed, "A pipe to a program couldn't be made."u8);
             }
@@ -58,23 +58,23 @@ public partial struct ChildProgram
             Bytes = (uint)Unsafe.SizeOf<StartupInformation>(),
             Flags = UseStandardHandlesFlag,
             StandardInput = inputToRead,
-            StandardOutput = GetStandardHandle(StandardOutputNumber),
-            StandardError = GetStandardHandle(StandardErrorNumber)
+            StandardOutput = Kernel32.GetStandardHandle(StandardOutputNumber),
+            StandardError = Kernel32.GetStandardHandle(StandardErrorNumber)
         };
-        _ = SetHandleFlags(inputToRead, InheritFlag, InheritFlag);
+        _ = Kernel32.SetHandleFlags(inputToRead, InheritFlag, InheritFlag);
         ProcessInformation information;
         int isStarted;
         fixed (char* commandLineStart = commandLine)
         {
             unsafe
             {
-                isStarted = CreateProcess(
+                isStarted = Kernel32.CreateProcess(
                     0,
                     commandLineStart,
                     0,
                     0,
                     1,
-                    GetConsoleWindow() == 0 ? NoWindowFlag : 0,
+                    Kernel32.GetConsoleWindow() == 0 ? NoWindowFlag : 0,
                     0,
                     0,
                     &startup,
@@ -102,7 +102,7 @@ public partial struct ChildProgram
     private static bool HasEndedOnWindows(nint process, out int exitCode)
     {
         exitCode = 0;
-        if (WaitForObject(process, 0) == WaitTimedOut)
+        if (Kernel32.WaitForHandle(process, 0) == WaitTimedOut)
         {
             return false;
         }
@@ -110,55 +110,10 @@ public partial struct ChildProgram
         uint code;
         unsafe
         {
-            _ = GetExitCode(process, &code);
+            _ = Kernel32.GetProcessExitCode(process, &code);
         }
 
         exitCode = (int)code;
         return true;
     }
-
-    [SupportedOSPlatform("windows")]
-    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "CreatePipe")]
-    private static unsafe partial int CreatePipe(
-        nint* toRead,
-        nint* toWrite,
-        nint attributes,
-        uint size);
-
-    [SupportedOSPlatform("windows")]
-    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "SetHandleInformation")]
-    private static safe partial int SetHandleFlags(
-        nint handle,
-        uint mask,
-        uint flags);
-
-    [SupportedOSPlatform("windows")]
-    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetStdHandle")]
-    private static safe partial nint GetStandardHandle(int number);
-
-    [SupportedOSPlatform("windows")]
-    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetConsoleWindow")]
-    private static safe partial nint GetConsoleWindow();
-
-    [SupportedOSPlatform("windows")]
-    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "CreateProcessW")]
-    private static unsafe partial int CreateProcess(
-        nint name,
-        char* commandLine,
-        nint processAttributes,
-        nint threadAttributes,
-        int isInheritingHandles,
-        uint flags,
-        nint environment,
-        nint folder,
-        StartupInformation* startup,
-        ProcessInformation* information);
-
-    [SupportedOSPlatform("windows")]
-    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "WaitForSingleObject")]
-    private static safe partial uint WaitForObject(nint handle, uint milliseconds);
-
-    [SupportedOSPlatform("windows")]
-    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetExitCodeProcess")]
-    private static unsafe partial int GetExitCode(nint process, uint* exitCode);
 }
