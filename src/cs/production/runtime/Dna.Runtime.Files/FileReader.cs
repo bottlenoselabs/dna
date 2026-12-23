@@ -13,6 +13,7 @@ public readonly struct FileReader
     private readonly ErrorCode _openError;
     private readonly bool _isOpen;
     private readonly bool _isPart;
+    private readonly bool _isInBundle;
 
     internal FileReader(nint value)
     {
@@ -21,15 +22,23 @@ public readonly struct FileReader
     }
 
     private FileReader(
-        nint value,
+        in FileReader file,
         long partStart,
         long partBytes)
     {
-        _value = value;
+        _value = file._value;
         _partStart = partStart;
         _partBytes = partBytes;
         _isOpen = true;
         _isPart = true;
+        _isInBundle = file._isInBundle;
+    }
+
+    private FileReader(int bundleNumber)
+    {
+        _value = bundleNumber;
+        _isOpen = true;
+        _isInBundle = true;
     }
 
     internal FileReader(ErrorCode openError)
@@ -83,6 +92,11 @@ public readonly struct FileReader
             return new Result<int>(0);
         }
 
+        if (_isInBundle)
+        {
+            return Files.ReadLoadedBundle((int)_value, destination, _partStart + offset);
+        }
+
         var length = Files.ReadOpened(_value, destination, _partStart + offset);
         if (length < 0)
         {
@@ -130,15 +144,20 @@ public readonly struct FileReader
 
     public void Close()
     {
-        if (_isOpen && !_isPart)
+        if (_isOpen && !_isPart && !_isInBundle)
         {
             Files.CloseOpened(_value);
         }
     }
 
+    internal static FileReader CreateInBundle(int bundleNumber)
+    {
+        return new FileReader(bundleNumber);
+    }
+
     internal FileReader GetPart(long start, long sizeBytes)
     {
-        return new FileReader(_value, start, sizeBytes);
+        return new FileReader(this, start, sizeBytes);
     }
 
     private Error NotOpen(ReadOnlySpan<byte> message)

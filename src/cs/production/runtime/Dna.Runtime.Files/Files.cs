@@ -84,9 +84,9 @@ public static partial class Files
 
     internal static Result<FileReader> OpenWithoutLog(FileFolder folder, ReadOnlySpan<byte> path)
     {
-        if (folder == FileFolder.Assets && _mainBundle.IsOpen)
+        if (folder == FileFolder.Assets && TryOpenFromBundle(path, out var asset))
         {
-            return OpenFromMainBundle(path);
+            return asset.IsError ? asset.Error : asset.Value;
         }
 
         Span<byte> systemPath = stackalloc byte[MaximumPathLength];
@@ -157,6 +157,16 @@ public static partial class Files
         }
 
         return Result.Success;
+    }
+
+    private static bool IsDirectory(ReadOnlySpan<byte> systemPath)
+    {
+        if (TargetPlatform.IsWindows)
+        {
+            return IsDirectoryOnWindows(systemPath);
+        }
+
+        return TargetPlatform.IsUnix && IsDirectoryOnUnix(systemPath);
     }
 
     internal static long GetOpenedSize(nint file)

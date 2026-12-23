@@ -33,13 +33,15 @@
     <PropertyGroup>
       <_DnaAssetyardCommand>&quot;$(DOTNET_HOST_PATH)&quot; &quot;@(_DnaAssetyardAssembly)&quot; cook &quot;$(MSBuildProjectDirectory)&quot; --gpu-api $(GpuApi)</_DnaAssetyardCommand>
       <_DnaAssetyardCommand Condition=" '$(SlangCompiler)' != '' ">$(_DnaAssetyardCommand) --slangc &quot;$(SlangCompiler)&quot;</_DnaAssetyardCommand>
-      <_DnaMainBundle>$(IntermediateOutputPath)Assets.bundle</_DnaMainBundle>
-      <_DnaPackCommand>&quot;$(DOTNET_HOST_PATH)&quot; &quot;@(_DnaAssetyardAssembly)&quot; pack &quot;$(MSBuildProjectDirectory)&quot; --bundle &quot;$(_DnaMainBundle)&quot; --gpu-api $(GpuApi)</_DnaPackCommand>
+      <_DnaBundlesFolder>$(IntermediateOutputPath)Bundles</_DnaBundlesFolder>
+      <_DnaPackCommand>&quot;$(DOTNET_HOST_PATH)&quot; &quot;@(_DnaAssetyardAssembly)&quot; pack &quot;$(MSBuildProjectDirectory)&quot; --output &quot;$(_DnaBundlesFolder)&quot; --gpu-api $(GpuApi)</_DnaPackCommand>
     </PropertyGroup>
     <Exec Command="$(_DnaAssetyardCommand)" />
+    <RemoveDir Directories="$(_DnaBundlesFolder)" />
     <Exec Command="$(_DnaPackCommand)" />
     <ItemGroup>
-      <ResolvedFileToPublish Include="$(_DnaMainBundle)" RelativePath="Assets.bundle" CopyToPublishDirectory="IfDifferent" />
+      <_DnaBundle Include="$(_DnaBundlesFolder)/**/*.bundle" />
+      <ResolvedFileToPublish Include="@(_DnaBundle)" RelativePath="%(RecursiveDir)%(Filename)%(Extension)" CopyToPublishDirectory="IfDifferent" />
     </ItemGroup>
   </Target>
 

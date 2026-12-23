@@ -145,6 +145,7 @@ public partial struct EditorPlugin : IPlugin
             return Ui.FreeArea;
         }
 
+        ForgetDestroyedEntities();
         ShowMenuBar(ref clock);
         if (!State.IsShown)
         {

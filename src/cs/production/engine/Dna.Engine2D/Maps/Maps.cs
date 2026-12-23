@@ -26,6 +26,12 @@ public static partial class Maps
         world.Set(editing);
     }
 
+    public static bool HasUnsavedEdits(World world)
+    {
+        ref readonly var editing = ref world.Get<MapEditing>();
+        return editing.CanSave && editing.History.IsChanged;
+    }
+
     public static bool Reload(World world)
     {
         ref var editing = ref world.Get<MapEditing>();

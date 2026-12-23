@@ -13,19 +13,28 @@ internal static class Arena
     private const float CollisionCellSize = 2 * Tiles.Size;
     private const float BorderSize = CollisionCellSize;
 
-    public static void Create(
-        World world,
-        in Map map,
+    public static bool TryCreate(
+        ArenaName name,
         in Images images,
         in AnimationClips clips,
         in CharacterClips characterClips,
-        float stepSeconds)
+        float stepSeconds,
+        out World world)
     {
+        world = default;
+        if (!ArenaAssetFunctions.TryLoad(name, out var assets, out var map))
+        {
+            return false;
+        }
+
+        world = World.Create("Arena"u8);
+        world.Set(assets);
+        var tileSet = assets.TileSet;
         var half = MapFunctions.GetSize(map) / 2;
         Maps.Add(world, map, -half, Tiles.Size);
         MapFunctions.AddKinds(world);
         world.Set(characterClips);
-        world.Set(default(StepTime));
+        world.Set(new StepTime { Seconds = stepSeconds });
         world.Set(new BulletStorm { Count = BulletFunctions.MostInAStorm });
         world.Set(default(Crowd));
         world.Set(new Camera { Size = CameraView.SmallestSize });
@@ -51,12 +60,12 @@ internal static class Arena
         world.AddSystem(default(CameraFollowing), SystemPhase.OnStore);
         EnemyFunctions.MatchMap(world, images.Enemy);
 
-        var wallTiles = CreateTileMap(images.TileSet, map.ColumnCount, map.RowCount);
+        var wallTiles = CreateTileMap(tileSet, map.ColumnCount, map.RowCount);
         AddTiles(map, wallTiles);
         AddCollision(world, map);
 
-        var backdrop = CreateTileMap(images.TileSet, BackdropColumnAndRowCount, BackdropColumnAndRowCount);
-        var pillars = CreateTileMap(images.TileSet, BackdropColumnAndRowCount, BackdropColumnAndRowCount);
+        var backdrop = CreateTileMap(tileSet, BackdropColumnAndRowCount, BackdropColumnAndRowCount);
+        var pillars = CreateTileMap(tileSet, BackdropColumnAndRowCount, BackdropColumnAndRowCount);
         for (var row = 0; row < BackdropColumnAndRowCount; row++)
         {
             for (var column = 0; column < BackdropColumnAndRowCount; column++)
@@ -86,6 +95,44 @@ internal static class Arena
             .Set(behindTheArena with { Depth = Depths.Pillars })
             .Set(new Parallax { CameraShare = PillarsCameraShare })
             .Set(pillars);
+        world.Get<CameraTarget>().Entity = CharacterFunctions.CreatePlayer(world, images.Player, MapFunctions.GetPlayerPosition(map));
+        return true;
+    }
+
+    public static void Change(
+        ref World world,
+        ArenaName name,
+        in Images images,
+        in CharacterClips characterClips,
+        float stepSeconds)
+    {
+        if (world.Get<ArenaAssets>().Name == name)
+        {
+            return;
+        }
+
+        if (Maps.HasUnsavedEdits(world))
+        {
+            Log.Warning("The arena didn't change, because its map has edits that aren't saved. Save or undo them first."u8);
+            return;
+        }
+
+        var isCreated = TryCreate(
+            name,
+            images,
+            world.Get<AnimationClips>(),
+            characterClips,
+            stepSeconds,
+            out var changed);
+        if (!isCreated)
+        {
+            return;
+        }
+
+        MakeReadyToDraw(changed, world.Get<Camera>().Size);
+        GpuDevice.WaitIdle();
+        Destroy(world);
+        world = changed;
     }
 
     public static void UpdateMap(World world, GpuTexture enemyImage)
@@ -121,7 +168,6 @@ internal static class Arena
         Maps.Destroy(world);
         world.Get<Routes>().Destroy();
         world.Get<CollisionLevel>().Destroy();
-        world.Get<AnimationClips>().Destroy();
         foreach (var table in world.Query<TileMap>())
         {
             var tileMaps = table.GetSpan<TileMap>();
@@ -130,6 +176,15 @@ internal static class Arena
                 tileMaps[i].Destroy();
             }
         }
+
+        ArenaAssetFunctions.Destroy(world.Get<ArenaAssets>());
+        world.Destroy();
+    }
+
+    private static void MakeReadyToDraw(World world, Vector2 cameraSize)
+    {
+        world.Get<Camera>().Size = cameraSize;
+        world.Progress();
     }
 
     private static void AddTiles(in Map map, in TileMap tiles)

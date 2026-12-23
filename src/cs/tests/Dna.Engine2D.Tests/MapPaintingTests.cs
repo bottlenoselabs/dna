@@ -103,6 +103,22 @@ public sealed class MapPaintingTests : IDisposable
     }
 
     [Fact]
+    public void OnlyEditsThatCanBeSavedAreUnsaved()
+    {
+        Editing.CanSave = true;
+        Assert.False(Maps.HasUnsavedEdits(_world));
+
+        Assert.True(Drag(MouseButton.Left, 4, 4, 4, 4));
+        Assert.True(Maps.HasUnsavedEdits(_world));
+        Editing.CanSave = false;
+        Assert.False(Maps.HasUnsavedEdits(_world));
+
+        Editing.CanSave = true;
+        Editing.History.SetSaved();
+        Assert.False(Maps.HasUnsavedEdits(_world));
+    }
+
+    [Fact]
     public void PaintingAfterAnUndoForgetsWhatWasUndoneAndIsStillAChange()
     {
         Assert.True(Drag(MouseButton.Left, 4, 4, 4, 4));

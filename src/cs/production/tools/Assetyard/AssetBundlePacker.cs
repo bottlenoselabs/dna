@@ -9,13 +9,16 @@ internal static class AssetBundlePacker
 {
     public const int Version = 1;
 
+    private const string MainBundleName = "Assets.bundle";
+    private const string BundlesFolderName = "Assets";
+    private const string BundleExtension = ".bundle";
     private const int HeaderBytes = 16;
     private const int EntryBytes = 24;
 
     public static int Pack(
         string folder,
         GpuApi gpuApi,
-        string bundlePath)
+        string outputFolder)
     {
         var allCookedFolder = Path.Combine(folder, "Assets", "Cooked");
         var cookedFolder = Path.Combine(allCookedFolder, gpuApi.ToString());
@@ -27,29 +30,24 @@ internal static class AssetBundlePacker
 
         using var cookingLock = CookingLock.Take(allCookedFolder);
         var assets = FindAssets(cookedFolder);
-        _ = Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(bundlePath))!);
-        using var stream = File.Create(bundlePath);
-        using var writer = new BinaryWriter(stream);
-        WriteList(writer, assets);
-        foreach (var (_, file) in assets)
+        Write(Path.Combine(outputFolder, MainBundleName), assets.Where(asset => asset.Bundle.Length == 0));
+        foreach (var bundle in assets.Where(asset => asset.Bundle.Length > 0).GroupBy(asset => asset.Bundle))
         {
-            using var asset = file.OpenRead();
-            asset.CopyTo(stream);
+            Write(Path.Combine(outputFolder, BundlesFolderName, bundle.Key), bundle);
         }
 
-        Console.WriteLine($"assetyard: Packed {assets.Count} {(assets.Count == 1 ? "asset" : "assets")} into {bundlePath}.");
         return CommandLine.Success;
     }
 
-    private static List<(byte[] Path, FileInfo File)> FindAssets(string cookedFolder)
+    private static List<(string Bundle, byte[] Path, FileInfo File)> FindAssets(string cookedFolder)
     {
-        var assets = new List<(byte[] Path, FileInfo File)>();
+        var assets = new List<(string Bundle, byte[] Path, FileInfo File)>();
         foreach (var filePath in Directory.EnumerateFiles(cookedFolder, "*", SearchOption.AllDirectories))
         {
             var path = Path.GetRelativePath(cookedFolder, filePath).Replace(Path.DirectorySeparatorChar, '/');
             if (path != CookedAssetList.FileName)
             {
-                assets.Add((Encoding.UTF8.GetBytes(path), new FileInfo(filePath)));
+                assets.Add((GetBundle(path), Encoding.UTF8.GetBytes(path), new FileInfo(filePath)));
             }
         }
 
@@ -57,7 +55,29 @@ internal static class AssetBundlePacker
         return assets;
     }
 
-    private static void WriteList(BinaryWriter writer, List<(byte[] Path, FileInfo File)> assets)
+    private static string GetBundle(string path)
+    {
+        var end = path.IndexOf(BundleExtension + "/", StringComparison.Ordinal);
+        return end < 0 ? string.Empty : path[..(end + BundleExtension.Length)];
+    }
+
+    private static void Write(string bundlePath, IEnumerable<(string Bundle, byte[] Path, FileInfo File)> assetsOfBundle)
+    {
+        var assets = assetsOfBundle.ToList();
+        _ = Directory.CreateDirectory(Path.GetDirectoryName(bundlePath)!);
+        using var stream = File.Create(bundlePath);
+        using var writer = new BinaryWriter(stream);
+        WriteList(writer, assets);
+        foreach (var (_, _, file) in assets)
+        {
+            using var asset = file.OpenRead();
+            asset.CopyTo(stream);
+        }
+
+        Console.WriteLine($"assetyard: Packed {assets.Count} {(assets.Count == 1 ? "asset" : "assets")} into {bundlePath}.");
+    }
+
+    private static void WriteList(BinaryWriter writer, List<(string Bundle, byte[] Path, FileInfo File)> assets)
     {
         var pathsBytes = assets.Sum(asset => asset.Path.Length);
         writer.Write(Version);
@@ -66,7 +86,7 @@ internal static class AssetBundlePacker
         writer.Write(0);
         var pathStart = 0;
         var assetStart = (long)HeaderBytes + (EntryBytes * assets.Count) + pathsBytes;
-        foreach (var (path, file) in assets)
+        foreach (var (_, path, file) in assets)
         {
             writer.Write(assetStart);
             writer.Write(file.Length);
@@ -76,7 +96,7 @@ internal static class AssetBundlePacker
             assetStart += file.Length;
         }
 
-        foreach (var (path, _) in assets)
+        foreach (var (_, path, _) in assets)
         {
             writer.Write(path);
         }

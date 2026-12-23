@@ -8,8 +8,8 @@ namespace bottlenoselabs.Dna.Runtime.Tests;
 [Collection(nameof(Checks))]
 public sealed class FilesMainBundleTests : IDisposable
 {
-    private const int HeaderBytes = 16;
-    private const int EntryBytes = 24;
+    private const int HeaderBytes = TestBundle.HeaderBytes;
+    private const int EntryBytes = TestBundle.EntryBytes;
 
     private readonly string _path = Path.Combine(Path.GetTempPath(), "dna-bundle-" + Guid.NewGuid().ToString("N") + ".bundle");
 
@@ -32,10 +32,22 @@ public sealed class FilesMainBundleTests : IDisposable
 
         Assert.False(Open().IsError);
 
-        Assert.Equal("First", ReadAsset("a.txt"u8));
-        Assert.Equal("Second", ReadAsset("text/b.txt"u8));
-        Assert.Equal(string.Empty, ReadAsset("text/empty.txt"u8));
-        Assert.Equal("Last", ReadAsset("z.txt"u8));
+        Assert.Equal("First", TestBundle.ReadAsset("a.txt"u8));
+        Assert.Equal("Second", TestBundle.ReadAsset("text/b.txt"u8));
+        Assert.Equal(string.Empty, TestBundle.ReadAsset("text/empty.txt"u8));
+        Assert.Equal("Last", TestBundle.ReadAsset("z.txt"u8));
+    }
+
+    [Fact]
+    public void OpeningTheMainBundleReadsOnlyItsList()
+    {
+        const int assetBytes = 100_000;
+        WriteBundle(("a.txt", new string('a', assetBytes)));
+        var before = Memory.Allocator.AllocatedBytes;
+
+        Assert.False(Open().IsError);
+
+        Assert.InRange(Memory.Allocator.AllocatedBytes - before, 1, assetBytes - 1);
     }
 
     [Fact]
@@ -44,8 +56,8 @@ public sealed class FilesMainBundleTests : IDisposable
         WriteBundle(("text/grass.txt", "Green"));
         Assert.False(Open().IsError);
 
-        Assert.Equal("Green", ReadAsset("text/grass.txt"u8));
-        Assert.Equal("Green", ReadAsset("Text/GRASS.txt"u8));
+        Assert.Equal("Green", TestBundle.ReadAsset("text/grass.txt"u8));
+        Assert.Equal("Green", TestBundle.ReadAsset("Text/GRASS.txt"u8));
     }
 
     [Fact]
@@ -72,7 +84,7 @@ public sealed class FilesMainBundleTests : IDisposable
 
         Files.Open(FileFolder.Assets, "A.txt"u8).Close();
 
-        Assert.Equal("Second", ReadAsset("b.txt"u8));
+        Assert.Equal("Second", TestBundle.ReadAsset("b.txt"u8));
     }
 
     [Fact]
@@ -107,7 +119,7 @@ public sealed class FilesMainBundleTests : IDisposable
 
         Assert.False(Open().IsError);
 
-        Assert.Equal("First", ReadAsset("a.txt"u8));
+        Assert.Equal("First", TestBundle.ReadAsset("a.txt"u8));
     }
 
     [Fact]
@@ -160,21 +172,6 @@ public sealed class FilesMainBundleTests : IDisposable
         Assert.Equal(ErrorCode.FileDamaged, Open().Error.Code);
     }
 
-    private static string ReadAsset(ReadOnlySpan<byte> path)
-    {
-        var asset = Files.Open(FileFolder.Assets, path);
-        var read = asset.ReadAll(Memory.Allocator, out var block);
-        asset.Close();
-        Assert.False(read.IsError);
-        var text = Encoding.UTF8.GetString(block.Bytes);
-        if (!block.IsEmpty)
-        {
-            Memory.Allocator.Free(block);
-        }
-
-        return text;
-    }
-
     private Result Open()
     {
         return Files.OpenMainBundle(FileFolder.System, Encoding.UTF8.GetBytes(_path));
@@ -182,33 +179,7 @@ public sealed class FilesMainBundleTests : IDisposable
 
     private byte[] WriteBundle(params (string Path, string Text)[] assets)
     {
-        var paths = assets.Select(asset => Encoding.UTF8.GetBytes(asset.Path)).ToArray();
-        var texts = assets.Select(asset => Encoding.UTF8.GetBytes(asset.Text)).ToArray();
-        var pathsBytes = paths.Sum(path => path.Length);
-        using var stream = new MemoryStream();
-        using var writer = new BinaryWriter(stream);
-        writer.Write(1);
-        writer.Write(assets.Length);
-        writer.Write(pathsBytes);
-        writer.Write(0);
-        var pathStart = 0;
-        var start = (long)HeaderBytes + (EntryBytes * assets.Length) + pathsBytes;
-        for (var i = 0; i < assets.Length; i++)
-        {
-            writer.Write(start);
-            writer.Write((long)texts[i].Length);
-            writer.Write(pathStart);
-            writer.Write(paths[i].Length);
-            start += texts[i].Length;
-            pathStart += paths[i].Length;
-        }
-
-        foreach (var bytes in paths.Concat(texts))
-        {
-            writer.Write(bytes);
-        }
-
-        var bundle = stream.ToArray();
+        var bundle = TestBundle.Create(assets);
         System.IO.File.WriteAllBytes(_path, bundle);
         return bundle;
     }

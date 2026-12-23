@@ -262,6 +262,34 @@ public partial struct EditorPlugin
         State.SelectedEntity = entity;
     }
 
+    private static void ForgetDestroyedEntities()
+    {
+        var worlds = State.Worlds.AsSpan<World>();
+        var count = WorldList.Read(worlds);
+        if (!IsInAWorld(State.SelectedEntity, worlds[..count]))
+        {
+            State.SelectedEntity = default;
+        }
+
+        if (!IsInAWorld(State.EntityToDestroy, worlds[..count]))
+        {
+            State.EntityToDestroy = default;
+        }
+    }
+
+    private static bool IsInAWorld(Entity entity, ReadOnlySpan<World> worlds)
+    {
+        foreach (var world in worlds)
+        {
+            if (world.TryGetRow(entity, out _, out _))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static void ShowSelection(ReadOnlySpan<World> worlds)
     {
         var isNoneSelected = State.SelectedSystem == 0 && State.SelectedSingleton == 0 && State.SelectedEntity.IsNone;
