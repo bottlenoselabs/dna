@@ -143,8 +143,7 @@ public sealed unsafe class PluginTests
         var isF1Handled = plugin.HandleEvent(new InputEvent { Key = Key.F1 });
         plugin.Shutdown();
 
-        Assert.True(load.IsAttached);
-        Assert.False(load.Result.IsError);
+        Assert.False(PluginLibrary.GetResult(CountedPlugin.LibraryName, load).IsError);
         Assert.True(isF1Handled);
         Assert.Equal(1, CountedPlugin.InitializeCount);
         Assert.Equal(1, CountedPlugin.ShutdownCount);
@@ -155,15 +154,25 @@ public sealed unsafe class PluginTests
     {
         var plugin = default(PluginState);
         var load = CreateLoad(&plugin);
-        load.PluginRegistrySizeBytes++;
+        load.GameFrameworkHash++;
+        load.PluginRegistry = 1;
+        load.Plugin = (PluginState*)1;
 
         new PluginLoad(&load).Attach<CountedPlugin>();
         default(PluginLoad).Attach<CountedPlugin>();
 
-        Assert.True(load.IsAttached);
-        Assert.Equal(ErrorCode.WrongVersion, load.Result.Error.Code);
+        Assert.Equal(ErrorCode.WrongVersion, PluginLibrary.GetResult(CountedPlugin.LibraryName, load).Error.Code);
         Assert.Equal(0, CountedPlugin.InitializeCount);
         Assert.True(plugin.BeginWindow == null);
+    }
+
+    [Fact]
+    public void ALibraryThatDoesntAttachGivesAnError()
+    {
+        var plugin = default(PluginState);
+        var load = CreateLoad(&plugin);
+
+        Assert.Equal(ErrorCode.NotSupported, PluginLibrary.GetResult(CountedPlugin.LibraryName, load).Error.Code);
     }
 
     [Fact]
@@ -280,12 +289,12 @@ public sealed unsafe class PluginTests
         var plugin = default(PluginState);
         var load = CreateLoad(&plugin);
         var secondLoad = CreateLoad(&plugin);
-        secondLoad.PluginStateSizeBytes++;
+        secondLoad.GameFrameworkHash++;
 
         new PluginLoad(&load).Attach<CountedPlugin>();
         new PluginLoad(&secondLoad).Attach<CountedPlugin>();
 
-        Assert.Equal(ErrorCode.WrongVersion, secondLoad.Result.Error.Code);
+        Assert.Equal(ErrorCode.WrongVersion, PluginLibrary.GetResult(CountedPlugin.LibraryName, secondLoad).Error.Code);
         Assert.True(plugin.IsRunning);
         Assert.Equal(0, CountedPlugin.ShutdownCount);
     }
@@ -356,6 +365,23 @@ public sealed unsafe class PluginTests
         Assert.Contains($"_DnaZeroFeature Include=\"{Plugin.AreCompiledIntoGameSwitch}=false\"", targets, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void TheHashOfDnaFrameworkIsMadeFromItsSourcesAndTheRuntimes()
+    {
+        var project = System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Dna.Framework.csproj"));
+
+        Assert.Contains("<AdditionalFiles Include=\"**/*.cs;../../runtime/**/*.cs\" />", project, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ALibraryFromAnyBuildFindsBothHashesInTheSamePlace()
+    {
+        var load = default(PluginLoadState);
+
+        Assert.Equal(0, (byte*)&load.GameFrameworkHash - (byte*)&load);
+        Assert.Equal(sizeof(ulong), (byte*)&load.LibraryFrameworkHash - (byte*)&load);
+    }
+
     private static long SwapAndDestroy<TState>()
         where TState : unmanaged, IPluginState, IBuildState
     {
@@ -387,9 +413,8 @@ public sealed unsafe class PluginTests
     private static PluginLoadState CreateLoad(PluginState* plugin)
     {
         var load = default(PluginLoadState);
+        load.GameFrameworkHash = FrameworkBuild.Hash;
         load.PluginRegistry = Memory.PluginRegistryAddress;
-        load.PluginRegistrySizeBytes = sizeof(MemoryPluginRegistry);
-        load.PluginStateSizeBytes = sizeof(PluginState);
         load.Plugin = plugin;
         return load;
     }
