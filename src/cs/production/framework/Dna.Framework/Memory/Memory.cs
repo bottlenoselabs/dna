@@ -123,7 +123,7 @@ public static partial class Memory
         MemoryRegistryFunctions.AttachPluginRegistry(address);
     }
 
-    internal static T* GetPluginState<T>(StringName name, out bool isNew)
+    internal static T* GetPluginState<T>(StringInline name, out bool isNew)
         where T : unmanaged
     {
         unsafe
@@ -161,7 +161,7 @@ public static partial class Memory
         MemoryRegistryFunctions.Destroy();
     }
 
-    public static MemoryBudget FindBudget(StringName name)
+    public static MemoryBudget FindBudget(StringInline name)
     {
         var budgets = Budgets;
         for (var i = 0; i < budgets.Length; i++)
@@ -175,14 +175,14 @@ public static partial class Memory
         return default;
     }
 
-    public static MemoryAllocator CreateAllocator(MemoryBudget budget, StringName name)
+    public static MemoryAllocator CreateAllocator(MemoryBudget budget, StringInline name)
     {
         return CheckBudget(budget) ? MemoryAllocator.Create(budget, name) : default;
     }
 
     public static MemoryStack CreateStack(
         MemoryAllocator allocator,
-        StringName name,
+        StringInline name,
         long capacity)
     {
         return CheckAllocator(allocator) ? MemoryStack.Create(allocator, name, capacity, 0) : default;
@@ -190,7 +190,7 @@ public static partial class Memory
 
     public static MemoryPool CreatePool(
         MemoryAllocator allocator,
-        StringName name,
+        StringInline name,
         int blockSize,
         int blockCount,
         int alignment = 0)
@@ -198,7 +198,7 @@ public static partial class Memory
         return CheckAllocator(allocator) ? MemoryPool.Create(allocator, name, blockSize, blockCount, alignment == 0 ? Cpu.CacheLineSize : alignment) : default;
     }
 
-    public static MemoryHeap CreateHeap(MemoryAllocator allocator, StringName name)
+    public static MemoryHeap CreateHeap(MemoryAllocator allocator, StringInline name)
     {
         return CheckAllocator(allocator) ? MemoryHeap.Create(allocator, name) : default;
     }
@@ -380,7 +380,7 @@ public static partial class Memory
     }
 
     private static MemoryBudget CreateBudget(
-        StringName name,
+        StringInline name,
         long size,
         double scale)
     {
@@ -401,9 +401,9 @@ public static partial class Memory
         return given;
     }
 
-    private static StringName FormatName(ReadOnlySpan<byte> template, int index)
+    private static StringInline FormatName(ReadOnlySpan<byte> template, int index)
     {
-        var name = default(StringName);
+        var name = default(StringInline);
         _ = name.AppendFormat(template, index);
         return name;
     }
@@ -419,7 +419,7 @@ public static partial class Memory
         return IsInitialized && index < State.BudgetCount ? State.Budgets[index] : default;
     }
 
-    private static Id<MemoryAllocatorState> AddFrameStack(StringName name, long capacity)
+    private static Id<MemoryAllocatorState> AddFrameStack(StringInline name, long capacity)
     {
         return MemoryStack.Create(State.FramesAllocator, name, capacity, Frame.Id.Slot).Id;
     }

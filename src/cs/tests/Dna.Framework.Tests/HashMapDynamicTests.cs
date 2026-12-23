@@ -188,7 +188,7 @@ public sealed class HashMapDynamicTests
     [Fact]
     public void NamesAreKeys()
     {
-        var map = HashMapDynamic.Create<StringName, int>(Memory.Allocator);
+        var map = HashMapDynamic.Create<StringInline, int>(Memory.Allocator);
         Assert.True(map.Set("Health"u8, 100));
         Assert.True(map.Set("Energy"u8, 50));
         Assert.True(map.Set("Health"u8, 90));
@@ -203,7 +203,7 @@ public sealed class HashMapDynamicTests
     [Fact]
     public void KeysAreInTheSameOrderInEveryRun()
     {
-        var map = HashMapDynamic.Create<StringName, int>(Memory.Allocator);
+        var map = HashMapDynamic.Create<StringInline, int>(Memory.Allocator);
         Assert.True(map.Set("Health"u8, 1));
         Assert.True(map.Set("Energy"u8, 2));
         Assert.True(map.Set("Armor"u8, 3));

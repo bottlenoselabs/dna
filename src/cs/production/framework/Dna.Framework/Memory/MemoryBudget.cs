@@ -17,7 +17,7 @@ public readonly struct MemoryBudget : IStringFormattable
 
     public bool IsAlive => MemoryRegistryFunctions.IsAlive(_id);
 
-    public StringName Name => IsAlive ? State.Name : default;
+    public StringInline Name => IsAlive ? State.Name : default;
 
     public long Limit => IsAlive ? Volatile.Read(ref State.Limit) : 0;
 
@@ -58,7 +58,7 @@ public readonly struct MemoryBudget : IStringFormattable
     }
 
     internal static MemoryBudget Create(
-        StringName name,
+        StringInline name,
         long limit,
         bool isMeasured)
     {

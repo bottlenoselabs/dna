@@ -421,7 +421,7 @@ public sealed unsafe class MemoryTests
 
         var statistics = new MemoryAllocatorStatistics[Memory.AllocatorCount];
         var count = Memory.GetStatistics(statistics);
-        var game = statistics.Take(count).Single(static allocator => allocator.Name == new StringName("Game"u8));
+        var game = statistics.Take(count).Single(static allocator => allocator.Name == new StringInline("Game"u8));
         var events = new MemoryEvent[64];
         var eventCount = Memory.ReadEvents(events);
         var allocated = events.Take(eventCount).Last(e => e.Kind == MemoryEventKind.Allocate && e.Size == 100);
@@ -429,7 +429,7 @@ public sealed unsafe class MemoryTests
         Assert.Equal(1, game.AllocationCount);
         Assert.Equal(1, game.FreeCount);
         Assert.Equal(0, game.LiveCount);
-        Assert.Equal(new StringName("General"u8), game.Budget);
+        Assert.Equal(new StringInline("General"u8), game.Budget);
         var callSite = Memory.FindCallSite(allocated.CallSite);
         Assert.Equal(nameof(MemoryTests) + ".cs", System.Text.Encoding.UTF8.GetString(callSite.File));
         Assert.True(callSite.Line > 0);
@@ -626,7 +626,7 @@ public sealed unsafe class MemoryTests
         using var memory = CreateMemory();
         var text = StringFixed.Create(Memory.Allocator, 64);
 
-        Assert.True(text.AppendFormat("{3}-{2}-{1:0.0}-{0:X2} {{x}}"u8, 255, 1.25, new StringName("ship"u8), 'z'));
+        Assert.True(text.AppendFormat("{3}-{2}-{1:0.0}-{0:X2} {{x}}"u8, 255, 1.25, new StringInline("ship"u8), 'z'));
 
         Assert.Equal("z-ship-1.3-FF {x}", Utf8Strings.ToString(text));
         text.Destroy();
@@ -685,7 +685,7 @@ public sealed unsafe class MemoryTests
         var text = StringDynamic.Create(allocator, 8);
         Assert.True(text.Append("{0}-{0}."u8));
 
-        Assert.True(text.AppendFormat(text.AsUtf8(), new StringName("a name of 31 bytes, the longest"u8)));
+        Assert.True(text.AppendFormat(text.AsUtf8(), new StringInline("a name of 31 bytes, the longest"u8)));
 
         Assert.Equal("{0}-{0}.a name of 31 bytes, the longest-a name of 31 bytes, the longest.", Utf8Strings.ToString(text));
         text.Destroy();

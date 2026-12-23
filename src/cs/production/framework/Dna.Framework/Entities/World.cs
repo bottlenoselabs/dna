@@ -19,7 +19,7 @@ public readonly struct World
 
     public bool IsAlive => _state != null && _allocator.IsAlive;
 
-    public StringName Name => _allocator.Name;
+    public StringInline Name => _allocator.Name;
 
     public int Count => State.Count;
 
@@ -39,7 +39,7 @@ public readonly struct World
         }
     }
 
-    public static World Create(StringName name)
+    public static World Create(StringInline name)
     {
         var allocator = Memory.CreateAllocator(Memory.EntitiesBudget, name);
         if (!allocator.IsAlive)

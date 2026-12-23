@@ -47,7 +47,7 @@ public struct MemoryOptions
     public bool? IsRecordingEvents { get; set; }
 
     public void AddBudget(
-        in StringName name,
+        in StringInline name,
         long size)
     {
         if (_budgetCount == MaximumBudgetCount)

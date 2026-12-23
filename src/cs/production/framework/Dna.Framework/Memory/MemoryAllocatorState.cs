@@ -8,7 +8,7 @@ internal struct MemoryAllocatorState
     public Id<MemoryBudgetState> Budget;
     public Id<MemoryAllocatorState> Source;
     public uint ParentId;
-    public StringName Name;
+    public StringInline Name;
     public MemoryLock Lock;
     public long AllocatedBytes;
     public long PeakBytes;

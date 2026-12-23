@@ -47,7 +47,7 @@ public sealed class HashSetDynamicTests
     [Fact]
     public void ANameIsInTheSetOnce()
     {
-        var set = HashSetDynamic.Create<StringName>(Memory.Allocator);
+        var set = HashSetDynamic.Create<StringInline>(Memory.Allocator);
 
         Assert.True(set.Add("Player"u8));
         Assert.False(set.Add("Player"u8));

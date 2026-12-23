@@ -26,7 +26,7 @@ public sealed class LogTests : IDisposable
     [Fact]
     public void AMessageHasItsValues()
     {
-        StringName name = "Ada"u8;
+        StringInline name = "Ada"u8;
 
         Log.Info("{0} joined, {1} of {2:X}"u8, name, 3, 255);
 

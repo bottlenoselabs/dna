@@ -564,7 +564,7 @@ internal struct WorldState
             Query = query
         };
         var describer = SystemDescriber<T>.Functions;
-        JobTypeName<ParallelSystemBatch<T>>.Value = new StringName(describer.GetName());
+        JobTypeName<ParallelSystemBatch<T>>.Value = new StringInline(describer.GetName());
         var added = new SystemState
         {
             Data = data,

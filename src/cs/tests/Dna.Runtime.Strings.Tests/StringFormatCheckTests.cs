@@ -53,20 +53,20 @@ public sealed class StringFormatCheckTests : IDisposable
     [Fact]
     public void ATemplateThatAsksForAValueItWasNotGivenFailsACheck()
     {
-        var name = default(StringName);
+        var text = default(StringInline);
 
-        _ = name.AppendFormat("{0} and {1}"u8, 7);
+        _ = text.AppendFormat("{0} and {1}"u8, 7);
 
-        Assert.Equal("7 and ", Utf8Strings.ToString(name));
+        Assert.Equal("7 and ", Utf8Strings.ToString(text));
         Assert.Contains("it was given 1 values", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
     }
 
     [Fact]
-    public void ANameThatIsTooLongIsAProblemAndSaysWhich()
+    public void AnInlineStringThatIsTooLongIsAProblemAndSaysWhich()
     {
-        var name = default(StringName);
+        var text = default(StringInline);
 
-        _ = name.Append(System.Text.Encoding.ASCII.GetBytes(new string('n', 1000)));
+        _ = text.Append(System.Text.Encoding.ASCII.GetBytes(new string('n', 1000)));
 
         Assert.Matches("at most [0-9]+ bytes .* after 'n+', is left out", Assert.Single(FailedChecks.Messages));
     }

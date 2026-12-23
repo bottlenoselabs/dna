@@ -5,13 +5,13 @@ namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
 public readonly struct ProfilerJob(
-    StringName name,
+    StringInline name,
     float countPerFrame,
     float batchCountPerFrame,
     float secondsPerFrame,
     float slowestSeconds)
 {
-    public StringName Name { get; } = name;
+    public StringInline Name { get; } = name;
 
     public float CountPerFrame { get; } = countPerFrame;
 

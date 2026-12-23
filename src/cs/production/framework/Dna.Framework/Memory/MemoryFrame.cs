@@ -17,7 +17,7 @@ public readonly struct MemoryFrame
 
     public bool IsAlive => MemoryRegistryFunctions.IsAlive(_id);
 
-    public StringName Name => IsAlive ? State.Name : default;
+    public StringInline Name => IsAlive ? State.Name : default;
 
     public long FrameNumber => IsAlive ? Volatile.Read(ref MemoryRegistryFunctions.GetState().Frame) : 0;
 
@@ -59,7 +59,7 @@ public readonly struct MemoryFrame
 
     internal static MemoryFrame Create(
         MemoryAllocator source,
-        StringName name)
+        StringInline name)
     {
         return new MemoryFrame(MemoryAllocatorFunctions.Create(source.Budget, source.Id, name, 0));
     }

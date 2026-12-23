@@ -103,7 +103,7 @@ public sealed class NativeLibraryTests
     {
         var imports = new List<(string Library, string Function, bool IsOnMacOS, int ParameterCount)>();
         var flags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
-        foreach (var type in typeof(NativeLibraries).Assembly.GetTypes().Concat(typeof(StringName).Assembly.GetTypes()).Concat(typeof(Files).Assembly.GetTypes()).Concat(typeof(ChildProgram).Assembly.GetTypes()))
+        foreach (var type in typeof(NativeLibraries).Assembly.GetTypes().Concat(typeof(StringInline).Assembly.GetTypes()).Concat(typeof(Files).Assembly.GetTypes()).Concat(typeof(ChildProgram).Assembly.GetTypes()))
         {
             foreach (var method in type.GetMethods(flags))
             {

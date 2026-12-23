@@ -15,7 +15,7 @@ public readonly struct MemoryPool
 
     public bool IsAlive => MemoryRegistryFunctions.IsAlive(_id);
 
-    public StringName Name => IsAlive ? State.Name : default;
+    public StringInline Name => IsAlive ? State.Name : default;
 
     public int BlockSize => IsAlive ? State.BlockSize : 0;
 
@@ -80,7 +80,7 @@ public readonly struct MemoryPool
 
     internal static MemoryPool Create(
         MemoryAllocator source,
-        StringName name,
+        StringInline name,
         int blockSize,
         int blockCount,
         int alignment)
