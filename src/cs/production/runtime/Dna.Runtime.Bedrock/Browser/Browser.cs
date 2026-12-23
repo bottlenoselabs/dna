@@ -117,4 +117,31 @@ internal static partial class Browser
     [SupportedOSPlatform("browser")]
     [LibraryImport(NativeLibraries.C, EntryPoint = "closedir")]
     public static safe partial int CloseDirectory(nint directory);
+
+    [WasmImportLinkage]
+    [LibraryImport(NativeLibraries.Page, EntryPoint = "openWindow")]
+    public static unsafe partial void OpenWindow(
+        byte* title,
+        int titleLength,
+        int width,
+        int height);
+
+    [WasmImportLinkage]
+    [LibraryImport(NativeLibraries.Page, EntryPoint = "closeWindow")]
+    public static safe partial void CloseWindow();
+
+    [WasmImportLinkage]
+    [LibraryImport(NativeLibraries.Page, EntryPoint = "takeWindowSize")]
+    public static safe partial long TakeWindowSize();
+
+    [WasmImportLinkage]
+    [LibraryImport(NativeLibraries.Page, EntryPoint = "isWindowVisible")]
+    public static safe partial int IsWindowVisible();
+
+    [WasmImportLinkage]
+    [LibraryImport(NativeLibraries.Page, EntryPoint = "takeInputEvent")]
+    public static unsafe partial int TakeInputEvent(
+        BrowserInputEvent* result,
+        byte* code,
+        int codeCapacity);
 }

@@ -1,8 +1,11 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-namespace bottlenoselabs.Dna.Framework;
+using System.Runtime.Versioning;
 
+namespace bottlenoselabs.Dna.Runtime;
+
+[SupportedOSPlatform("windows")]
 internal static partial class User32
 {
     [LibraryImport(NativeLibraries.User32, EntryPoint = "RegisterClassExW")]
@@ -40,7 +43,7 @@ internal static partial class User32
         nint lParam);
 
     [LibraryImport(NativeLibraries.User32, EntryPoint = "PeekMessageW")]
-    public static unsafe partial int PeekMessage(
+    public static unsafe partial int TryGetMessage(
         Win32Message* message,
         nint window,
         uint first,
@@ -48,7 +51,7 @@ internal static partial class User32
         uint options);
 
     [LibraryImport(NativeLibraries.User32, EntryPoint = "GetMessageW")]
-    public static unsafe partial int GetMessage(
+    public static unsafe partial int WaitForMessage(
         Win32Message* message,
         nint window,
         uint first,
@@ -92,7 +95,7 @@ internal static partial class User32
     public static safe partial uint GetSystemDpi();
 
     [LibraryImport(NativeLibraries.User32, EntryPoint = "AdjustWindowRectExForDpi")]
-    public static unsafe partial int AdjustWindowRect(
+    public static unsafe partial int AddWindowFrame(
         Win32Rect* rect,
         uint style,
         int hasMenu,
@@ -119,11 +122,11 @@ internal static partial class User32
     public static safe partial int IsMinimized(nint window);
 
     [LibraryImport(NativeLibraries.User32, EntryPoint = "ValidateRect")]
-    public static unsafe partial int ValidateRect(nint window, Win32Rect* rect);
+    public static unsafe partial int MarkAsDrawn(nint window, Win32Rect* rect);
 
     [LibraryImport(NativeLibraries.User32, EntryPoint = "SetCapture")]
-    public static safe partial nint SetCapture(nint window);
+    public static safe partial nint CaptureMouse(nint window);
 
     [LibraryImport(NativeLibraries.User32, EntryPoint = "ReleaseCapture")]
-    public static safe partial int ReleaseCapture();
+    public static safe partial int ReleaseMouse();
 }

@@ -1,9 +1,12 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Runtime.Versioning;
+
 namespace bottlenoselabs.Dna.Framework;
 
-internal static partial class AppleKeys
+[SupportedOSPlatform("macos")]
+internal static class AppleKeys
 {
     private const int IsoKeyboard = 0x49534F20;
     private const int IsoSectionCode = 10;
@@ -114,12 +117,6 @@ internal static partial class AppleKeys
 
     private static bool IsIsoKeyboard()
     {
-        return GetKeyboardLayoutType(GetKeyboardType()) == IsoKeyboard;
+        return MacOS.GetKeyboardLayoutType(MacOS.GetKeyboardType()) == IsoKeyboard;
     }
-
-    [LibraryImport(NativeLibraries.Carbon, EntryPoint = "LMGetKbdType")]
-    private static safe partial byte GetKeyboardType();
-
-    [LibraryImport(NativeLibraries.Carbon, EntryPoint = "KBGetLayoutType")]
-    private static safe partial int GetKeyboardLayoutType(short keyboardType);
 }

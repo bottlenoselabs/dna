@@ -247,7 +247,7 @@ internal static class WindowsInput
     {
         Input.SetMousePosition(GetMousePosition(lParam));
         Input.SetMouseButton(button, true);
-        _ = User32.SetCapture(window);
+        _ = User32.CaptureMouse(window);
     }
 
     private static void ReleaseMouseButton(
@@ -259,7 +259,7 @@ internal static class WindowsInput
         Input.SetMouseButton(button, false);
         if ((wParam & HeldButtonsMask) == 0)
         {
-            _ = User32.ReleaseCapture();
+            _ = User32.ReleaseMouse();
         }
     }
 }

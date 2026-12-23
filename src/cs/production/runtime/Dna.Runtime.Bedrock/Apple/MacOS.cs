@@ -101,4 +101,12 @@ internal static partial class MacOS
     public static unsafe partial int GetExecutablePath(
         byte* path,
         uint* size);
+
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.Carbon, EntryPoint = "LMGetKbdType")]
+    public static safe partial byte GetKeyboardType();
+
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.Carbon, EntryPoint = "KBGetLayoutType")]
+    public static safe partial int GetKeyboardLayoutType(short keyboardType);
 }
