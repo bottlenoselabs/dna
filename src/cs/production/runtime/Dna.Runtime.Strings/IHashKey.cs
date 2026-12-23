@@ -1,13 +1,13 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-namespace bottlenoselabs.Dna.Framework;
+namespace bottlenoselabs.Dna.Runtime;
 
 [PublicAPI]
-public interface IStringFormattable
+public interface IHashKey<T>
+    where T : unmanaged
 {
-    int Write(
-        Span<byte> destination,
-        ReadOnlySpan<byte> format,
-        out bool isWhole);
+    static abstract bool AreEqual(in T left, in T right);
+
+    static abstract ulong GetHash(in T key);
 }

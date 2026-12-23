@@ -280,17 +280,6 @@ public sealed unsafe class MemoryCheckTests : IDisposable
     }
 
     [Fact]
-    public void ATemplateThatAsksForAValueItWasNotGivenFailsACheck()
-    {
-        var name = default(StringName);
-
-        _ = name.AppendFormat("{0} and {1}"u8, 7);
-
-        Assert.Equal("7 and ", Utf8Strings.ToString(name));
-        Assert.Contains("it was given 1 values", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
-    }
-
-    [Fact]
     public void AnAllocatorThatReusesADestroyedOnesPlaceIsntTakenForIt()
     {
         using var memory = CreateMemory();
