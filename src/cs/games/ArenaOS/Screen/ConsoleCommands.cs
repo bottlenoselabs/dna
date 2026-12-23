@@ -39,10 +39,16 @@ internal static class ConsoleCommands
             return;
         }
 
-        EnemyFunctions.Spawn(
+        var spawnedCount = EnemyFunctions.Spawn(
             world,
             image,
             count);
-        editor.CommandReply("Spawned {0}"u8, count);
+        if (spawnedCount == 0)
+        {
+            editor.CommandError("The map has no enemies, so there's nowhere to spawn"u8);
+            return;
+        }
+
+        editor.CommandReply("Spawned {0}"u8, spawnedCount);
     }
 }

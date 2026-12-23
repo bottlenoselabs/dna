@@ -5,9 +5,6 @@ namespace bottlenoselabs.Dna.Games.ArenaOS;
 
 internal static class Arena
 {
-    private const float NearestStopDistance = 110;
-    private const float UnitsBetweenStopDistances = 30;
-    private const int StopDistanceCount = 4;
     private const int BackdropColumnAndRowCount = 256;
     private const int PillarColumnCount = 3;
     private const int ColumnsBetweenPillars = 12;
@@ -26,6 +23,7 @@ internal static class Arena
     {
         var half = MapFunctions.GetSize(map) / 2;
         Maps.Add(world, map, -half, Tiles.Size);
+        MapFunctions.AddKinds(world);
         world.Set(characterClips);
         world.Set(default(StepTime));
         world.Set(new BulletStorm { Count = BulletFunctions.MostInAStorm });
@@ -51,7 +49,7 @@ internal static class Arena
         Particles.AddSystems(world, stepSeconds);
         Transforms.AddSystems(world);
         world.AddSystem(default(CameraFollowing), SystemPhase.OnStore);
-        AddEnemies(world, map, images.Enemy);
+        EnemyFunctions.MatchMap(world, images.Enemy);
 
         var wallTiles = CreateTileMap(images.TileSet, map.ColumnCount, map.RowCount);
         AddTiles(map, wallTiles);
@@ -90,7 +88,7 @@ internal static class Arena
             .Set(pillars);
     }
 
-    public static void UpdateMap(World world)
+    public static void UpdateMap(World world, GpuTexture enemyImage)
     {
         ref readonly var map = ref world.Get<Map>();
         AddTiles(map, world.Get<Walls>().Tiles.Get<TileMap>());
@@ -109,6 +107,13 @@ internal static class Arena
         }
 
         CharacterFunctions.MoveOutOfWalls(world);
+        if (MapFunctions.HasWhatTheArenaNeeds(map))
+        {
+            CharacterFunctions.MovePlayerToStart(world, MapFunctions.GetPlayerPosition(map));
+            EnemyFunctions.MatchMap(world, enemyImage);
+        }
+
+        Animation.Pose(world);
     }
 
     public static void Destroy(World world)
@@ -169,36 +174,6 @@ internal static class Arena
         _ = blocks.Add(Aabb.Create(new Vector2(0, toMiddleOfBorder.Y), acrossHalfSize));
         _ = blocks.Add(Aabb.Create(new Vector2(-toMiddleOfBorder.X, 0), upHalfSize));
         _ = blocks.Add(Aabb.Create(new Vector2(toMiddleOfBorder.X, 0), upHalfSize));
-    }
-
-    private static void AddEnemies(
-        World world,
-        in Map map,
-        GpuTexture image)
-    {
-        var enemyCount = 0;
-        var chaserCount = 0;
-        foreach (ref readonly var mapEntity in map.Entities)
-        {
-            var kind = map.GetKindName(mapEntity.Kind);
-            if (kind.SequenceEqual(MapFunctions.Player))
-            {
-                continue;
-            }
-
-            var enemy = EnemyFunctions.Create(
-                world,
-                image,
-                MapFunctions.GetPosition(map, mapEntity),
-                (EnemyFunctions.StepsPerTurn / 2) + (enemyCount * EnemyFunctions.StepsPerTurn));
-            enemyCount++;
-            if (kind.SequenceEqual(MapFunctions.Chaser))
-            {
-                var stopDistance = NearestStopDistance + (chaserCount % StopDistanceCount * UnitsBetweenStopDistances);
-                _ = enemy.Set(EnemyFunctions.CreateChase(stopDistance));
-                chaserCount++;
-            }
-        }
     }
 
     private static TileMap CreateTileMap(

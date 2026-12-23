@@ -17,7 +17,7 @@ public partial struct Map
 
     private MemoryBlock _cells;
     private MemoryBlock _shapes;
-    private MemoryBlock _entities;
+    private ArrayDynamic<MapEntity> _entities;
     private MemoryBlock _symbols;
     private MemoryBlock _names;
     private MemoryBlock _path;
@@ -26,7 +26,6 @@ public partial struct Map
     private int _rowCount;
     private int _tileCount;
     private int _kindCount;
-    private int _entityCount;
 
     public readonly bool IsAlive => !_cells.IsEmpty;
 
@@ -36,7 +35,7 @@ public partial struct Map
 
     public readonly int TileCount => _tileCount;
 
-    public readonly ReadOnlySpan<MapEntity> Entities => IsAlive ? _entities.AsSpan<MapEntity>()[.._entityCount] : default;
+    public readonly ReadOnlySpan<MapEntity> Entities => IsAlive ? _entities.AsSpan() : default;
 
     public static Result<Map> ReadFromFile(ReadOnlySpan<byte> path)
     {
@@ -85,7 +84,7 @@ public partial struct Map
         Memory.Allocator.Free(_path);
         Memory.Allocator.Free(_names);
         Memory.Allocator.Free(_symbols);
-        Memory.Allocator.Free(_entities);
+        _entities.Destroy();
         Memory.Allocator.Free(_shapes);
         Memory.Allocator.Free(_cells);
         this = default;
@@ -130,11 +129,10 @@ public partial struct Map
             symbols[i] = BinaryPrimitives.ReadUInt16LittleEndian(cookedSymbols[(i * sizeof(ushort))..]);
         }
 
-        var entitiesBlock = Memory.Allocator.Allocate<MapEntity>(Math.Max(entityCount, 1));
-        var entities = entitiesBlock.AsSpan<MapEntity>();
+        var entities = ArrayDynamic.Create<MapEntity>(Memory.Allocator);
         for (var i = 0; i < entityCount; i++)
         {
-            entities[i] = ReadEntity(cookedEntities[(i * CookedEntityBytes)..]);
+            _ = entities.Add(ReadEntity(cookedEntities[(i * CookedEntityBytes)..]));
         }
 
         var namesBlock = Memory.Allocator.Allocate<byte>(Math.Max(cookedNames.Length, 1));
@@ -146,7 +144,7 @@ public partial struct Map
         {
             _cells = cellsBlock,
             _shapes = shapesBlock,
-            _entities = entitiesBlock,
+            _entities = entities,
             _symbols = symbolsBlock,
             _names = namesBlock,
             _path = pathBlock,
@@ -154,8 +152,7 @@ public partial struct Map
             _columnCount = columnCount,
             _rowCount = rowCount,
             _tileCount = tileCount,
-            _kindCount = kindCount,
-            _entityCount = entityCount
+            _kindCount = kindCount
         };
     }
 

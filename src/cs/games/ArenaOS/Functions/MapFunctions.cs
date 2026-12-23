@@ -31,6 +31,18 @@ internal static class MapFunctions
         return false;
     }
 
+    public static void AddKinds(World world)
+    {
+        var size = new Vector2(CharacterFunctions.Width, CharacterFunctions.Height);
+        var options = new MapKindOptions
+        {
+            Box = Aabb.Create(new Vector2(0, size.Y / 2), size / 2)
+        };
+        Maps.AddKind(world, Player, options with { IsOnlyOne = true });
+        Maps.AddKind(world, Chaser, options);
+        Maps.AddKind(world, Guard, options);
+    }
+
     public static Vector2 GetSize(in Map map)
     {
         return new Vector2(map.ColumnCount, map.RowCount) * Tiles.Size;
@@ -55,7 +67,7 @@ internal static class MapFunctions
         return feet + new Vector2(0, CharacterFunctions.HalfSize.Y);
     }
 
-    private static bool HasWhatTheArenaNeeds(in Map map)
+    public static bool HasWhatTheArenaNeeds(in Map map)
     {
         if (map.TileCount > Tiles.Count)
         {

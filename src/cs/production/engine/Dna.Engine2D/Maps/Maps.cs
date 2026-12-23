@@ -16,6 +16,7 @@ public static partial class Maps
         var editing = new MapEditing
         {
             History = MapHistory.Create(),
+            Kinds = ArrayDynamic.Create<MapKind>(Memory.Allocator),
             BottomLeft = bottomLeft,
             TileSize = tileSize,
             CookedCount = Files.AssetsCookedCount,
@@ -64,7 +65,12 @@ public static partial class Maps
             return false;
         }
 
-        var isChanged = !map.HasSameTiles(cooked);
+        foreach (ref var kind in editing.Kinds)
+        {
+            kind.Kind = cooked.AddKind(map.GetKindName(kind.Kind));
+        }
+
+        var isChanged = !map.HasSameTiles(cooked) || !map.HasSameEntities(cooked);
         map.Destroy();
         world.Set(cooked);
         if (editing.Tile == 0 || cooked.GetSymbol(editing.Tile) == 0)
@@ -84,7 +90,9 @@ public static partial class Maps
 
     public static void Destroy(World world)
     {
-        world.Get<MapEditing>().History.Destroy();
+        ref var editing = ref world.Get<MapEditing>();
+        editing.Kinds.Destroy();
+        editing.History.Destroy();
         world.Get<Map>().Destroy();
     }
 }

@@ -35,7 +35,7 @@ public static partial class Maps
         }
     }
 
-    public static bool Paint(
+    public static bool Edit(
         World world,
         Camera camera,
         in GpuViewport gameArea,
@@ -52,7 +52,8 @@ public static partial class Maps
             return isChanged;
         }
 
-        if (editing.IsStrokeNew)
+        var isStrokeNew = editing.IsStrokeNew;
+        if (isStrokeNew)
         {
             editing.FirstCell = GetCellAt(
                 editing,
@@ -60,6 +61,11 @@ public static partial class Maps
                 gameArea,
                 editing.PressPosition);
             editing.LastCell = editing.FirstCell;
+            editing.PressPlace = GetPlaceAt(
+                editing,
+                camera,
+                gameArea,
+                editing.PressPosition);
             editing.IsStrokeNew = false;
             editing.History.EndStroke();
         }
@@ -69,7 +75,20 @@ public static partial class Maps
             camera,
             gameArea,
             editing.MousePosition);
-        if (editing.Stroke == MapStroke.Erase || editing.Tool == MapTool.Tile)
+        if (editing.Tool == MapTool.Entity)
+        {
+            var pointer = GetPlaceAt(
+                editing,
+                camera,
+                gameArea,
+                editing.MousePosition);
+            isChanged |= EditEntities(
+                ref editing,
+                map,
+                pointer,
+                isStrokeNew);
+        }
+        else if (editing.Stroke == MapStroke.Erase || editing.Tool == MapTool.Tile)
         {
             isChanged |= PaintTiles(
                 ref editing,
@@ -171,6 +190,16 @@ public static partial class Maps
     {
         var position = camera.GetWorldPosition(mousePosition - gameArea.Position, gameArea.Size);
         return MapPainting.GetCell(editing, position);
+    }
+
+    private static Vector2 GetPlaceAt(
+        in MapEditing editing,
+        Camera camera,
+        in GpuViewport gameArea,
+        Vector2 mousePosition)
+    {
+        var position = camera.GetWorldPosition(mousePosition - gameArea.Position, gameArea.Size);
+        return MapPlacing.GetPlaceInTiles(editing, position);
     }
 
     private static void MoveMouse(

@@ -16,7 +16,7 @@ The player's character and six enemies, in an arena with walls, platforms and tw
 | The key under Escape | While the editor is shown, switches between [playing and editing](../02-making-a-game/13-in-game-editor.md#playing-and-editing) |
 | Escape | The game ends, or goes back from editing to playing |
 
-- **Its walls, platforms and hills are a [tile map](../02-making-a-game/16-engine-2d.md#tile-maps),** in front of pillars and a backdrop that are two more. The walls, platforms and hills, and where the player and the enemies start, are in a [map](../02-making-a-game/16-engine-2d.md#maps), `Assets/Raw/Maps/Arena.map2d.json`, which can be [painted](../02-making-a-game/16-engine-2d.md#painting-a-map).
+- **Its walls, platforms and hills are a [tile map](../02-making-a-game/16-engine-2d.md#tile-maps),** in front of pillars and a backdrop that are two more. The walls, platforms and hills, and where the player and the enemies start, are in a [map](../02-making-a-game/16-engine-2d.md#maps), `Assets/Raw/Maps/Arena.map2d.json`, which can be [edited](../02-making-a-game/16-engine-2d.md#editing-a-map).
 - **Its camera follows the player,** and stops at the arena's edges. The backdrop and the pillars in front of it [scroll more slowly](../02-making-a-game/16-engine-2d.md#layers-that-scroll-at-their-own-speed) than the arena.
 - **Each hill has a steep slope and a gentle one,** which a character runs up and down without sliding. On a slope, a character turns to lie flush with it, a little each step, and stands upright again on flat ground and in the air. Its collision box turns with it, so bullets hit what's drawn.
 - **The enemies run back and forth and jump by a fixed rule,** with no input, so a replay plays the same.

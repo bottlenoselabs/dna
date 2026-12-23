@@ -183,21 +183,29 @@ map.Destroy();
 - **A gentle slope** rises a tile for each two across, and has two tiles side by side: `GentleRisingRightLow` then `GentleRisingRightHigh`, or `GentleRisingLeftHigh` then `GentleRisingLeftLow`.
 - **`MapShapes`** has the boxes and slopes of a map's tiles, for a [`CollisionLevel`](#collision). Solid tiles side by side are one box, so nothing catches between them.
 
-### Painting a map
+### Editing a map
 
-A map can be painted in the [in-game editor](13-in-game-editor.md), while the game runs or is paused. The game adds the map to its world, and passes on the input:
+A map can be changed in the [in-game editor](13-in-game-editor.md), while the game runs or is paused. The game adds the map to its world, and passes on the input:
 
 ```csharp
 Maps.Add(world, map, bottomLeft, tileSize);
+
+var player = new MapKindOptions
+{
+    Box = Aabb.Create(new Vector2(0, 24), new Vector2(14, 24)),
+    IsOnlyOne = true
+};
+Maps.AddKind(world, "Player"u8, player);
 
 if (editor.HasInput)
 {
     Maps.HandleEvent(world, inputEvent, isForUi);
 }
 
-if (Maps.Reload(world) | Maps.Paint(world, camera, gameArea, keptClear))
+if (Maps.Reload(world) | Maps.Edit(world, camera, gameArea, keptClear))
 {
-    // Set the tile map's tiles again, and make a new CollisionLevel.
+    // Set the tile map's tiles again, make a new CollisionLevel, and make or move what map.Entities has.
+    Animation.Pose(world);
 }
 
 Maps.ShowEditorWindow(editor, world);
@@ -208,9 +216,12 @@ Maps.Destroy(world);
 
 - **Dragging paints** the tile that's chosen in the Map window, and right-dragging erases, while [editing](13-in-game-editor.md#playing-and-editing) and the window is open.
 - **A slope is dragged from one end to the other,** and is painted when the button is let go, with solid tiles under it. It's red where it can't be.
+- **Clicking places an entity** of the kind that's chosen in the Map window. Dragging one moves it, and right-clicking deletes it. It's red where it can't be: in a tile with a shape, or outside the map.
+- **`Maps.AddKind`** adds a kind to the window. `Box` is how much room it takes, around its place, and is what's shown and clicked. There's always one of a kind with `IsOnlyOne`: placing it moves it, and it can't be deleted.
+- **`Animation.Pose`** shows what was made or moved, even while the game is paused.
 - **`keptClear`** is boxes where nothing solid is painted, such as the characters'.
-- **Undo and Redo** take back a whole drag. Their keys are Cmd+Z and Cmd+Shift+Z, or with Ctrl.
-- **`Save map`** writes the rows to the map's raw file, and leaves the rest of the file as it is. A published game has no raw files to save to.
+- **Undo and Redo** take back a whole drag, or one entity. Their keys are Cmd+Z and Cmd+Shift+Z, or with Ctrl.
+- **`Save map`** writes the rows and entities to the map's raw file, and leaves the rest of the file as it is. A published game has no raw files to save to.
 - **`Maps.Reload`** reads a map that was [cooked again](09-assets.md#watching-while-a-game-runs), unless it has edits that aren't saved. Another size or other tiles need the game to start again.
 - **A tile is in the window** if the map's `tiles` has a character for it.
 

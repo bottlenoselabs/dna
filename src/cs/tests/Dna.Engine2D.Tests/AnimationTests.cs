@@ -331,6 +331,19 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
+    public void PoseShowsAnEntityThatNoStepHasSeen()
+    {
+        Transforms.AddSystems(_world);
+        var character = CreateCharacter(AddStillClip(0, new Vector2(8, 4)));
+        character.Get<Transform>() = Transform.Create(new Vector2(100, 50));
+        var part = CreatePart(character, default(AnimationPart));
+
+        Animation.Pose(_world);
+
+        AssertNear(new Vector2(108, 54), part.Get<WorldTransform>().Matrix.Translation);
+    }
+
+    [Fact]
     public void PoseAtEndsABlend()
     {
         var character = CreateCharacter(AddStillClip(0, Vector2.Zero));

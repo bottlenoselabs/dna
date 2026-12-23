@@ -17,6 +17,19 @@ public static partial class Animation
         world.AddSystem(new SpriteAnimating(world, stepSeconds), SystemPhase.PostUpdate);
     }
 
+    public static void Pose(World world)
+    {
+        ref readonly var clips = ref world.Get<AnimationClips>();
+        AnimationPosing.PoseParts(
+            clips,
+            world.Query<AnimationPart, Transform>().With<ChildOf>(),
+            0);
+        if (world.Has<WorldTransformRun>())
+        {
+            Transforms.Update(world);
+        }
+    }
+
     public static void PoseAt(
         World world,
         AnimationClip clip,
@@ -42,7 +55,7 @@ public static partial class Animation
             }
         }
 
-        PoseParts(world);
+        Pose(world);
     }
 
     public static void ReloadClips(World world)
@@ -78,20 +91,7 @@ public static partial class Animation
         {
             ref var editing = ref world.Get<AnimationEditing>();
             editing.Seconds = clips.Has(editing.Clip) ? Math.Min(editing.Seconds, clips.GetDurationSeconds(editing.Clip)) : 0;
-            PoseParts(world);
-        }
-    }
-
-    private static void PoseParts(World world)
-    {
-        ref readonly var clips = ref world.Get<AnimationClips>();
-        AnimationPosing.PoseParts(
-            clips,
-            world.Query<AnimationPart, Transform>().With<ChildOf>(),
-            0);
-        if (world.Has<WorldTransformRun>())
-        {
-            new WorldTransformUpdating(world).Run(world);
+            Pose(world);
         }
     }
 }

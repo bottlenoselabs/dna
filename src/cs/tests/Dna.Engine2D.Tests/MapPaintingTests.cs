@@ -302,10 +302,10 @@ public sealed class MapPaintingTests : IDisposable
         params ReadOnlySpan<Aabb> keptClear)
     {
         Handle(InputEventType.MouseButtonDown, button, fromColumn, fromRow);
-        var isChanged = Maps.Paint(_world, _camera, _gameArea, keptClear);
+        var isChanged = Maps.Edit(_world, _camera, _gameArea, keptClear);
         Handle(InputEventType.MouseMove, MouseButton.None, toColumn, toRow);
         Handle(InputEventType.MouseButtonUp, button, toColumn, toRow);
-        isChanged |= Maps.Paint(_world, _camera, _gameArea, keptClear);
+        isChanged |= Maps.Edit(_world, _camera, _gameArea, keptClear);
         return isChanged;
     }
 
@@ -327,7 +327,7 @@ public sealed class MapPaintingTests : IDisposable
 
     private bool Paint()
     {
-        return Maps.Paint(_world, _camera, _gameArea, default);
+        return Maps.Edit(_world, _camera, _gameArea, default);
     }
 
     private void PressUndo()

@@ -119,7 +119,7 @@ internal struct ArenaOSGame : IGame
             {
                 keptClear.Clear();
                 CharacterFunctions.AddKeptClear(world, keptClear);
-                isMapChanged |= Maps.Paint(
+                isMapChanged |= Maps.Edit(
                     world,
                     world.Get<Camera>(),
                     gameArea,
@@ -128,7 +128,7 @@ internal struct ArenaOSGame : IGame
 
             if (isMapChanged)
             {
-                Arena.UpdateMap(world);
+                Arena.UpdateMap(world, images.Enemy);
             }
 
             player.Get<Controls>() = playerInput.GetControls(world.Get<Camera>(), gameArea);

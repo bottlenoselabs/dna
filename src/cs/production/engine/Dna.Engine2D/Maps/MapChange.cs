@@ -9,4 +9,8 @@ internal struct MapChange
     public int Row;
     public int TileBefore;
     public int TileAfter;
+    public MapEntityChange EntityChange;
+    public int EntityIndex;
+    public MapEntity EntityBefore;
+    public MapEntity EntityAfter;
 }

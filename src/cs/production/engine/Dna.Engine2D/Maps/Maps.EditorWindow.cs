@@ -19,8 +19,9 @@ public static partial class Maps
         }
 
         ref readonly var map = ref world.Get<Map>();
-        Ui.TextWrapped(editing.IsEditing ? "Drag in the game to paint, and right-drag to erase."u8 : "Press the key under Escape to paint."u8);
+        Ui.TextWrapped(GetHelp(editing));
         ShowTiles(map, ref editing);
+        ShowKinds(map, ref editing);
         ShowUndoButtons(ref editing);
         ShowSaveButton(map, ref editing);
         editor.EndWindow();
@@ -29,7 +30,18 @@ public static partial class Maps
     public static void AddOverlay(World world)
     {
         ref readonly var editing = ref world.Get<MapEditing>();
-        if (!editing.IsShown || !editing.IsEditing || !editing.IsMouseOverGame)
+        if (!editing.IsShown || !editing.IsEditing)
+        {
+            return;
+        }
+
+        if (editing.Tool == MapTool.Entity)
+        {
+            AddEntitiesOverlay(editing, world.Get<Map>());
+            return;
+        }
+
+        if (!editing.IsMouseOverGame)
         {
             return;
         }
@@ -63,6 +75,18 @@ public static partial class Maps
         corners[1] = GetPosition(editing, highColumn, slope.BottomRow);
         corners[2] = GetPosition(editing, highColumn, slope.BottomRow + slope.RowCount);
         Collision.AddPolygon(corners[..3], color);
+    }
+
+    private static ReadOnlySpan<byte> GetHelp(in MapEditing editing)
+    {
+        if (!editing.IsEditing)
+        {
+            return "Press the key under Escape to change the map."u8;
+        }
+
+        return editing.Tool == MapTool.Entity
+            ? "Click in the game to place one, drag one to move it, and right-click to delete it."u8
+            : "Drag in the game to paint, and right-drag to erase."u8;
     }
 
     private static Vector2 GetPosition(
