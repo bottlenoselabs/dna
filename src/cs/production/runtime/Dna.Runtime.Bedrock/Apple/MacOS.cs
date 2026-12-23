@@ -20,7 +20,7 @@ internal static partial class MacOS
             {
                 unsafe
                 {
-                    if (SysctlByName(name, bytes, &size, null, 0) != 0)
+                    if (ReadSystemValue(name, bytes, &size, null, 0) != 0)
                     {
                         return 0;
                     }
@@ -32,7 +32,7 @@ internal static partial class MacOS
     }
 
     [LibraryImport(NativeLibraries.System, EntryPoint = "sysctlbyname")]
-    public static unsafe partial int SysctlByName(
+    public static unsafe partial int ReadSystemValue(
         byte* name,
         void* value,
         nuint* size,
@@ -41,11 +41,11 @@ internal static partial class MacOS
 
     [SupportedOSPlatform("macos")]
     [LibraryImport(NativeLibraries.System, EntryPoint = "mach_host_self")]
-    public static safe partial uint MachHostSelf();
+    public static safe partial uint GetHost();
 
     [SupportedOSPlatform("macos")]
     [LibraryImport(NativeLibraries.System, EntryPoint = "host_statistics64")]
-    public static unsafe partial int HostStatistics64(
+    public static unsafe partial int GetHostStatistics(
         uint host,
         int flavor,
         VmStatistics64* statistics,

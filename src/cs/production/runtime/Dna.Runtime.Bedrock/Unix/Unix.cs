@@ -205,19 +205,19 @@ internal static partial class Unix
     [SupportedOSPlatform("linux")]
     [SupportedOSPlatform("macos")]
     [LibraryImport(NativeLibraries.C, EntryPoint = "mkdir")]
-    public static unsafe partial int MakeFolder(
+    public static unsafe partial int CreateDirectory(
         byte* path,
         int mode);
 
     [SupportedOSPlatform("linux")]
     [SupportedOSPlatform("macos")]
     [LibraryImport(NativeLibraries.C, EntryPoint = "opendir")]
-    public static unsafe partial nint OpenFolder(byte* path);
+    public static unsafe partial nint OpenDirectory(byte* path);
 
     [SupportedOSPlatform("linux")]
     [SupportedOSPlatform("macos")]
     [LibraryImport(NativeLibraries.C, EntryPoint = "closedir")]
-    public static safe partial int CloseFolder(nint folder);
+    public static safe partial int CloseDirectory(nint directory);
 
     [SupportedOSPlatform("linux")]
     [SupportedOSPlatform("macos")]

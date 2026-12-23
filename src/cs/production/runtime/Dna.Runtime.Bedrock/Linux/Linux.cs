@@ -54,7 +54,7 @@ internal static partial class Linux
 
     [SupportedOSPlatform("linux")]
     [LibraryImport(NativeLibraries.C, EntryPoint = "poll")]
-    public static unsafe partial int Poll(
+    public static unsafe partial int WaitForDescriptors(
         PollDescriptor* descriptors,
         nuint count,
         int timeout);

@@ -9,7 +9,7 @@ internal static partial class Advapi32
 {
     [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Advapi32, EntryPoint = "RegGetValueW")]
-    public static unsafe partial int RegGetValue(
+    public static unsafe partial int ReadRegistryValue(
         nint key,
         char* subKey,
         char* valueName,

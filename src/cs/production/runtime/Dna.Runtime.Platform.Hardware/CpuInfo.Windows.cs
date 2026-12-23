@@ -34,7 +34,7 @@ internal partial struct CpuInfo
             var buffer = (byte*)NativeMemory.Alloc(length);
             unsafe
             {
-                if (Kernel32.GetLogicalProcessorInformationEx(RelationAll, buffer, &length) != 0)
+                if (Kernel32.GetProcessorInformation(RelationAll, buffer, &length) != 0)
                 {
                     ReadLogicalProcessorInformation(new ReadOnlySpan<byte>(buffer, (int)length));
                 }
@@ -64,7 +64,7 @@ internal partial struct CpuInfo
         {
             unsafe
             {
-                if (Advapi32.RegGetValue(LocalMachine, keyChars, valueNameChars, RegistryOnlyText, null, textChars, &size) != 0)
+                if (Advapi32.ReadRegistryValue(LocalMachine, keyChars, valueNameChars, RegistryOnlyText, null, textChars, &size) != 0)
                 {
                     return;
                 }
@@ -162,7 +162,7 @@ internal partial struct CpuInfo
         uint length = 0;
         unsafe
         {
-            _ = Kernel32.GetLogicalProcessorInformationEx(RelationAll, null, &length);
+            _ = Kernel32.GetProcessorInformation(RelationAll, null, &length);
         }
         return length;
     }

@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static partial class FolderWatcher
+internal static partial class DirectoryWatcher
 {
     private static Thread _thread;
     private static int _isChanged;
@@ -11,7 +11,7 @@ internal static partial class FolderWatcher
 
     public static bool IsStarted => _isStarted;
 
-    public static Result Start(ReadOnlySpan<byte> folder)
+    public static Result Start(ReadOnlySpan<byte> directory)
     {
         if (_isStarted)
         {
@@ -23,15 +23,15 @@ internal static partial class FolderWatcher
         Result started;
         if (TargetPlatform.IsMacOS)
         {
-            started = StartOnMacOS(folder);
+            started = StartOnMacOS(directory);
         }
         else if (TargetPlatform.IsLinux)
         {
-            started = StartOnLinux(folder);
+            started = StartOnLinux(directory);
         }
         else if (TargetPlatform.IsWindows)
         {
-            started = StartOnWindows(folder);
+            started = StartOnWindows(directory);
         }
         else
         {
@@ -123,15 +123,15 @@ internal static partial class FolderWatcher
         }
     }
 
-    private static int WriteTerminated(ReadOnlySpan<byte> folder, Span<byte> destination)
+    private static int WriteTerminated(ReadOnlySpan<byte> directory, Span<byte> destination)
     {
-        if (folder.IsEmpty || folder.Length >= destination.Length || folder.Contains((byte)0))
+        if (directory.IsEmpty || directory.Length >= destination.Length || directory.Contains((byte)0))
         {
             return -1;
         }
 
-        folder.CopyTo(destination);
-        destination[folder.Length] = 0;
-        return folder.Length;
+        directory.CopyTo(destination);
+        destination[directory.Length] = 0;
+        return directory.Length;
     }
 }

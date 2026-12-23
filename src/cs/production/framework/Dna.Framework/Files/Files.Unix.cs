@@ -9,7 +9,7 @@ public static partial class Files
 {
     private const int OwnerReadWriteOthersReadMode = 420;
     private const int SeekEnd = 2;
-    private const int FolderMode = 493;
+    private const int DirectoryMode = 493;
 
     [SupportedOSPlatform("linux")]
     [SupportedOSPlatform("macos")]
@@ -29,7 +29,7 @@ public static partial class Files
 
     [SupportedOSPlatform("linux")]
     [SupportedOSPlatform("macos")]
-    private static bool CreateFolderOnUnix(ReadOnlySpan<byte> path)
+    private static bool CreateDirectoryOnUnix(ReadOnlySpan<byte> path)
     {
         Span<byte> terminated = stackalloc byte[MaximumPathLength + 1];
         path.CopyTo(terminated);
@@ -38,18 +38,18 @@ public static partial class Files
         {
             unsafe
             {
-                if (Unix.MakeFolder(pathBytes, FolderMode) == 0)
+                if (Unix.CreateDirectory(pathBytes, DirectoryMode) == 0)
                 {
                     return true;
                 }
 
-                var folder = Unix.OpenFolder(pathBytes);
-                if (folder == 0)
+                var directory = Unix.OpenDirectory(pathBytes);
+                if (directory == 0)
                 {
                     return false;
                 }
 
-                _ = Unix.CloseFolder(folder);
+                _ = Unix.CloseDirectory(directory);
                 return true;
             }
         }

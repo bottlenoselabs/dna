@@ -14,7 +14,7 @@ internal static partial class App
     [SupportedOSPlatform("windows")]
     private static void WriteStandardErrorOnWindows(ReadOnlySpan<byte> utf8)
     {
-        var handle = GetStdHandle(StandardErrorNumber);
+        var handle = GetStandardHandle(StandardErrorNumber);
         if (handle is 0 or InvalidHandle)
         {
             return;
@@ -28,7 +28,7 @@ internal static partial class App
             {
                 fixed (byte* start = utf8)
                 {
-                    _ = Kernel32.WriteFile(handle, start, (uint)utf8.Length, &written, 0);
+                    _ = Kernel32.WriteHandle(handle, start, (uint)utf8.Length, &written, 0);
                 }
 
                 return;
@@ -48,7 +48,7 @@ internal static partial class App
 
     [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetStdHandle")]
-    private static safe partial nint GetStdHandle(int number);
+    private static safe partial nint GetStandardHandle(int number);
 
     [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetConsoleMode")]

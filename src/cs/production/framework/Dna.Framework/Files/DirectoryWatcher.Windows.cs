@@ -5,7 +5,7 @@ using System.Runtime.Versioning;
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static partial class FolderWatcher
+internal static partial class DirectoryWatcher
 {
     private const uint FileNameChanges = 0x1;
     private const uint LastWriteChanges = 0x10;
@@ -16,10 +16,10 @@ internal static partial class FolderWatcher
     private static nint _stopEvent;
 
     [SupportedOSPlatform("windows")]
-    private static Result StartOnWindows(ReadOnlySpan<byte> folder)
+    private static Result StartOnWindows(ReadOnlySpan<byte> directory)
     {
         Span<byte> joined = stackalloc byte[Files.MaximumPathLength];
-        var joinedLength = folder.IsEmpty ? -1 : Files.Join(folder, default, true, joined);
+        var joinedLength = directory.IsEmpty ? -1 : Files.Join(directory, default, true, joined);
         if (joinedLength < 0)
         {
             return new Error(ErrorCode.OutOfRange, "The folder to watch for changes has no path, or one that's too long."u8);
@@ -32,7 +32,7 @@ internal static partial class FolderWatcher
         {
             unsafe
             {
-                _notification = Kernel32.FindFirstChangeNotification(start, 0, FileNameChanges | LastWriteChanges);
+                _notification = Kernel32.StartWatchingDirectory(start, 0, FileNameChanges | LastWriteChanges);
             }
         }
 
@@ -40,7 +40,7 @@ internal static partial class FolderWatcher
         if (_stopEvent == 0)
         {
             CloseOnWindows();
-            return Error.Create(ErrorCode.NativeFunctionFailed, "The folder '{0}' couldn't be watched for changes."u8, folder);
+            return Error.Create(ErrorCode.NativeFunctionFailed, "The folder '{0}' couldn't be watched for changes."u8, directory);
         }
 
         return Result.Success;
@@ -65,7 +65,7 @@ internal static partial class FolderWatcher
             {
                 unsafe
                 {
-                    caught = Kernel32.WaitForMultipleObjects(2, start, 0, WaitForeverOnWindows);
+                    caught = Kernel32.WaitForHandles(2, start, 0, WaitForeverOnWindows);
                 }
             }
 
@@ -75,7 +75,7 @@ internal static partial class FolderWatcher
             }
 
             SetIsChanged();
-            if (Kernel32.FindNextChangeNotification(_notification) == 0)
+            if (Kernel32.ContinueWatchingDirectory(_notification) == 0)
             {
                 return;
             }
@@ -87,7 +87,7 @@ internal static partial class FolderWatcher
     {
         if (_notification != InvalidHandle)
         {
-            _ = Kernel32.FindCloseChangeNotification(_notification);
+            _ = Kernel32.StopWatchingDirectory(_notification);
             _notification = InvalidHandle;
         }
 

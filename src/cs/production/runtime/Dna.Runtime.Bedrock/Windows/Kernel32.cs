@@ -8,8 +8,8 @@ namespace bottlenoselabs.Dna.Runtime;
 internal static partial class Kernel32
 {
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "WriteFile")]
-    public static unsafe partial int WriteFile(
-        nint file,
+    public static unsafe partial int WriteHandle(
+        nint handle,
         byte* buffer,
         uint count,
         uint* written,
@@ -22,26 +22,26 @@ internal static partial class Kernel32
     public static safe partial uint GetCurrentThreadId();
 
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GlobalAlloc")]
-    public static safe partial nint GlobalAlloc(uint flags, nuint bytes);
+    public static safe partial nint AllocateGlobalMemory(uint flags, nuint bytes);
 
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GlobalLock")]
-    public static safe partial nint GlobalLock(nint memory);
+    public static safe partial nint LockGlobalMemory(nint memory);
 
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GlobalUnlock")]
-    public static safe partial int GlobalUnlock(nint memory);
+    public static safe partial int UnlockGlobalMemory(nint memory);
 
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GlobalFree")]
-    public static safe partial nint GlobalFree(nint memory);
+    public static safe partial nint FreeGlobalMemory(nint memory);
 
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "LoadLibraryW")]
-    public static unsafe partial nint LoadLibrary(char* path);
+    public static unsafe partial nint OpenLibrary(char* path);
 
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetProcAddress")]
-    public static unsafe partial nint GetProcAddress(nint library, byte* name);
+    public static unsafe partial nint FindFunction(nint library, byte* name);
 
     [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetLargePageMinimum")]
-    public static safe partial nuint GetLargePageMinimum();
+    public static safe partial nuint GetMinimumLargePageSize();
 
     [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetSystemInfo")]
@@ -49,11 +49,11 @@ internal static partial class Kernel32
 
     [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GlobalMemoryStatusEx")]
-    public static unsafe partial int GlobalMemoryStatusEx(MemoryStatusEx* status);
+    public static unsafe partial int GetMemoryStatus(MemoryStatusEx* status);
 
     [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetLogicalProcessorInformationEx")]
-    public static unsafe partial int GetLogicalProcessorInformationEx(
+    public static unsafe partial int GetProcessorInformation(
         int relationship,
         byte* buffer,
         uint* length);
@@ -88,7 +88,7 @@ internal static partial class Kernel32
 
     [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "WaitForSingleObject")]
-    public static safe partial uint WaitForSingleObject(
+    public static safe partial uint WaitForHandle(
         nint handle,
         uint milliseconds);
 
@@ -122,7 +122,7 @@ internal static partial class Kernel32
 
     [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetFileSizeEx")]
-    public static unsafe partial int GetFileSizeEx(
+    public static unsafe partial int GetFileSize(
         nint file,
         long* size);
 
@@ -138,25 +138,25 @@ internal static partial class Kernel32
 
     [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetModuleFileNameW")]
-    public static unsafe partial uint GetModuleFileName(
+    public static unsafe partial uint GetModuleFilePath(
         nint module,
         char* path,
         uint size);
 
     [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "FindFirstChangeNotificationW")]
-    public static unsafe partial nint FindFirstChangeNotification(
+    public static unsafe partial nint StartWatchingDirectory(
         char* path,
         int isWatchingSubtree,
         uint filter);
 
     [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "FindNextChangeNotification")]
-    public static safe partial int FindNextChangeNotification(nint notification);
+    public static safe partial int ContinueWatchingDirectory(nint notification);
 
     [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "FindCloseChangeNotification")]
-    public static safe partial int FindCloseChangeNotification(nint notification);
+    public static safe partial int StopWatchingDirectory(nint notification);
 
     [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "CreateEventW")]
@@ -172,7 +172,7 @@ internal static partial class Kernel32
 
     [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "WaitForMultipleObjects")]
-    public static unsafe partial uint WaitForMultipleObjects(
+    public static unsafe partial uint WaitForHandles(
         uint count,
         nint* handles,
         int isWaitingForAll,
