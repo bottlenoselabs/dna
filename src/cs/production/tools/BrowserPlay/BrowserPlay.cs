@@ -8,6 +8,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Net.WebSockets;
 using System.Text;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 
 const int PlaySeconds = 3;
@@ -16,14 +17,19 @@ const int FewestColors = 3;
 const int MostSecondsHeld = 10;
 const int MillisecondsBetweenImages = 500;
 const string HoldOption = "--hold";
+const string SafariDriver = "safaridriver";
+const int MostSecondsForSafariToAnswer = 40;
+const int MostSecondsForSafariToQuit = 5;
+const string StartedSafari = "Safari.app/Contents/MacOS/Safari .*--automation";
 
 if (args.Length < 3)
 {
-    Console.Error.WriteLine("Usage: dotnet BrowserPlay.cs <Chrome's executable> <published game's folder> <image.png> [--hold <key, such as ArrowRight>] [Chrome's options]");
+    Console.Error.WriteLine("Usage: dotnet BrowserPlay.cs <Chrome's executable, or safaridriver> <published game's folder> <image.png> [--hold <key, such as KeyD>] [Chrome's options]");
     return 1;
 }
 
-var chromePath = args[0];
+var browserPath = args[0];
+var isSafari = Path.GetFileName(browserPath) == SafariDriver;
 var gameFolder = Path.GetFullPath(args[1]);
 var imagePath = Path.GetFullPath(args[2]);
 var heldKey = args.Length > 4 && args[3] == HoldOption ? args[4] : null;
@@ -35,34 +41,53 @@ server.Start();
 new Thread(Serve) { IsBackground = true }.Start();
 
 var profileFolder = Directory.CreateTempSubdirectory("browser-play-").FullName;
-var chromeLines = new ConcurrentQueue<string>();
-var chrome = StartChrome(out var address);
+var browserLines = new ConcurrentQueue<string>();
 var socket = new ClientWebSocket();
+var safari = new HttpClient { Timeout = TimeSpan.FromSeconds(MostSecondsForSafariToAnswer) };
 var problems = new List<string>();
 var messageId = 0;
 string? sessionId = null;
 var isPlayed = false;
-if (address == null)
+var browser = isSafari ? StartSafari() : StartChrome();
+try
 {
-    problems.Add("Chrome didn't start.");
-}
-else
-{
-    socket.ConnectAsync(new Uri(address), CancellationToken.None).Wait();
+    if (isSafari)
+    {
+        OpenInSafari();
+    }
+    else
+    {
+        OpenInChrome();
+    }
+
     isPlayed = Play();
 }
+catch (InvalidOperationException exception)
+{
+    problems.Add(exception.Message);
+}
+catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or JsonException)
+{
+    problems.Add($"Safari stopped answering, which a click in its window can do too: {exception.Message}");
+}
 
-chrome.Kill(true);
-chrome.WaitForExit();
-chrome.Dispose();
+browser.Kill(true);
+browser.WaitForExit();
+browser.Dispose();
+if (isSafari)
+{
+    QuitSafari();
+}
+
 socket.Dispose();
+safari.Dispose();
 server.Close();
 Directory.Delete(profileFolder, true);
 if (problems.Count != 0)
 {
-    foreach (var line in chromeLines)
+    foreach (var line in browserLines)
     {
-        Console.Error.WriteLine($"Chrome: {line}");
+        Console.Error.WriteLine($"Browser: {line}");
     }
 }
 
@@ -73,14 +98,51 @@ foreach (var problem in problems)
 
 return isPlayed && problems.Count == 0 ? 0 : 1;
 
-bool Play()
+void OpenInChrome()
 {
+    if (socket.State != WebSocketState.Open)
+    {
+        throw new InvalidOperationException("Chrome didn't start.");
+    }
+
     var target = Call("Target.createTarget", new JsonObject { ["url"] = "about:blank" });
     var attached = Call("Target.attachToTarget", new JsonObject { ["targetId"] = (string)target["targetId"]!, ["flatten"] = true });
     sessionId = (string)attached["sessionId"]!;
     Call("Runtime.enable", []);
     Call("Page.enable", []);
     Call("Page.navigate", new JsonObject { ["url"] = $"http://127.0.0.1:{port}/index.html" });
+}
+
+void OpenInSafari()
+{
+    if (IsSafariOpen())
+    {
+        throw new InvalidOperationException("Quit Safari first: it can only be tested when it isn't open.");
+    }
+
+    if (browser.HasExited)
+    {
+        throw new InvalidOperationException("safaridriver didn't start.");
+    }
+
+    var options = new JsonObject { ["capabilities"] = new JsonObject() };
+    sessionId = (string)CallSafari(HttpMethod.Post, string.Empty, options)!["sessionId"]!;
+    CallSafari(HttpMethod.Post, "/url", new JsonObject { ["url"] = $"http://127.0.0.1:{port}/index.html" });
+}
+
+void QuitSafari()
+{
+    var quit = Process.Start("/usr/bin/pkill", ["-f", StartedSafari]);
+    quit.WaitForExit();
+    var time = Stopwatch.StartNew();
+    while (quit.ExitCode == 0 && IsSafariOpen() && time.Elapsed.TotalSeconds < MostSecondsForSafariToQuit)
+    {
+        Thread.Sleep(MillisecondsBetweenImages);
+    }
+}
+
+bool Play()
+{
     Thread.Sleep(PlaySeconds * 1000);
 
     var image = TakeImage();
@@ -90,10 +152,10 @@ bool Play()
         image = TakeImage();
     }
 
-    if (heldKey != null)
+    if (heldKey != null && ReadMessage().Length == 0)
     {
         var imageBefore = image;
-        SendKey("rawKeyDown", heldKey);
+        SendKey(true, heldKey);
         var heldTime = Stopwatch.StartNew();
         while (image == imageBefore && heldTime.Elapsed.TotalSeconds < MostSecondsHeld)
         {
@@ -101,7 +163,11 @@ bool Play()
             image = TakeImage();
         }
 
-        SendKey("keyUp", heldKey);
+        if (ReadMessage().Length == 0)
+        {
+            SendKey(false, heldKey);
+        }
+
         if (image == imageBefore)
         {
             problems.Add($"Holding {heldKey} for {MostSecondsHeld} seconds didn't change the image.");
@@ -118,7 +184,7 @@ bool Play()
         })
         """);
     var colorCount = CountColors(image);
-    var message = (string)Evaluate("document.getElementById('message')?.textContent ?? 'There is no game here.'")!;
+    var message = ReadMessage();
     Console.WriteLine($"The image has {colorCount} colors, and the page has {frameCount} frames a second.");
     if (message.Length != 0)
     {
@@ -130,7 +196,20 @@ bool Play()
         problems.Add("The game drew nothing.");
     }
 
+    if (isSafari)
+    {
+        foreach (var line in Evaluate("browserPlayLines").AsArray())
+        {
+            ReadConsole((string)line!["kind"]!, (string)line["text"]!);
+        }
+    }
+
     return true;
+}
+
+string ReadMessage()
+{
+    return (string)Evaluate("document.getElementById('message')?.textContent ?? 'There is no game here.'")!;
 }
 
 bool IsDrawn(string image)
@@ -154,22 +233,64 @@ int CountColors(string image)
 
 string TakeImage()
 {
+    if (isSafari)
+    {
+        return (string)CallSafari(HttpMethod.Get, "/screenshot", null)!;
+    }
+
     return (string)Call("Page.captureScreenshot", new JsonObject { ["format"] = "png" })["data"]!;
 }
 
-void SendKey(string type, string code)
+void SendKey(bool isDown, string code)
 {
+    if (isSafari)
+    {
+        SendKeyToSafari(isDown, code);
+        return;
+    }
+
     var parameters = new JsonObject
     {
-        ["type"] = type,
+        ["type"] = isDown ? "rawKeyDown" : "keyUp",
         ["code"] = code,
         ["key"] = code
     };
     Call("Input.dispatchKeyEvent", parameters);
 }
 
+void SendKeyToSafari(bool isDown, string code)
+{
+    if (!code.StartsWith("Key", StringComparison.Ordinal))
+    {
+        throw new InvalidOperationException($"BrowserPlay can only hold a letter in Safari, such as KeyD, not {code}.");
+    }
+
+    var action = new JsonObject
+    {
+        ["type"] = isDown ? "keyDown" : "keyUp",
+        ["value"] = code[3..]
+    };
+    var keyboard = new JsonObject
+    {
+        ["type"] = "key",
+        ["id"] = "keyboard",
+        ["actions"] = new JsonArray(action)
+    };
+    CallSafari(HttpMethod.Post, "/actions", new JsonObject { ["actions"] = new JsonArray(keyboard) });
+}
+
 JsonNode Evaluate(string script)
 {
+    if (isSafari)
+    {
+        var options = new JsonObject
+        {
+            ["script"] = $"return Promise.resolve({script})",
+            ["args"] = new JsonArray()
+        };
+        return CallSafari(HttpMethod.Post, "/execute/sync", options)!;
+    }
+
     var parameters = new JsonObject
     {
         ["expression"] = script,
@@ -206,6 +327,23 @@ JsonNode Call(string method, JsonObject parameters)
     }
 }
 
+JsonNode? CallSafari(
+    HttpMethod method,
+    string path,
+    JsonObject? parameters)
+{
+    var sessionPath = sessionId == null ? "session" : $"session/{sessionId}";
+    using var request = new HttpRequestMessage(method, sessionPath + path);
+    if (parameters != null)
+    {
+        request.Content = new StringContent(parameters.ToJsonString(), Encoding.UTF8, "application/json");
+    }
+
+    using var response = safari.Send(request);
+    var value = JsonNode.Parse(response.Content.ReadAsStream())!["value"];
+    return response.IsSuccessStatusCode ? value : throw new InvalidOperationException($"Safari: {value!["message"]}");
+}
+
 JsonNode Receive()
 {
     var bytes = new MemoryStream();
@@ -232,17 +370,36 @@ void ReadEvent(JsonNode message)
     {
         var kind = (string)parameters!["type"]!;
         var text = string.Join(' ', parameters["args"]!.AsArray().Select(argument => (argument!["value"] ?? argument["description"])?.ToString()));
-        Console.WriteLine($"{kind}: {text}");
-        if (kind is "error" or "warning")
-        {
-            problems.Add($"The game wrote to the console: {text}");
-        }
+        ReadConsole(kind, text);
     }
 }
 
-Process StartChrome(out string? address)
+void ReadConsole(string kind, string text)
 {
-    var startInfo = new ProcessStartInfo(chromePath)
+    Console.WriteLine($"{kind}: {text}");
+    if (kind is "error" or "warning")
+    {
+        problems.Add($"The game wrote to the console: {text}");
+    }
+}
+
+Process StartSafari()
+{
+    var driverPort = FindFreePort();
+    safari.BaseAddress = new Uri($"http://127.0.0.1:{driverPort}/");
+    var process = Process.Start(browserPath, ["--port", $"{driverPort}"]);
+    var time = Stopwatch.StartNew();
+    while (!process.HasExited && !IsListening(driverPort) && time.Elapsed.TotalSeconds < MostSecondsUntilDrawn)
+    {
+        Thread.Sleep(MillisecondsBetweenImages);
+    }
+
+    return process;
+}
+
+Process StartChrome()
+{
+    var startInfo = new ProcessStartInfo(browserPath)
     {
         RedirectStandardError = true
     };
@@ -266,11 +423,15 @@ Process StartChrome(out string? address)
     var line = process.StandardError.ReadLine();
     while (line != null && !line.StartsWith(AddressStart, StringComparison.Ordinal))
     {
-        chromeLines.Enqueue(line);
+        browserLines.Enqueue(line);
         line = process.StandardError.ReadLine();
     }
 
-    address = line?[AddressStart.Length..];
+    if (line != null)
+    {
+        socket.ConnectAsync(new Uri(line[AddressStart.Length..]), CancellationToken.None).Wait();
+    }
+
     new Thread(() => KeepLines(process.StandardError)) { IsBackground = true }.Start();
     return process;
 }
@@ -279,7 +440,7 @@ void KeepLines(StreamReader reader)
 {
     while (reader.ReadLine() is { } line)
     {
-        chromeLines.Enqueue(line);
+        browserLines.Enqueue(line);
     }
 }
 
@@ -309,7 +470,14 @@ void Serve()
                 ".wasm" => "application/wasm",
                 _ => "application/octet-stream"
             };
-            response.OutputStream.Write(File.ReadAllBytes(path));
+            if (isSafari && Path.GetExtension(path) == ".html")
+            {
+                response.OutputStream.Write(Encoding.UTF8.GetBytes(AddConsoleReader(File.ReadAllText(path))));
+            }
+            else
+            {
+                response.OutputStream.Write(File.ReadAllBytes(path));
+            }
         }
         else
         {
@@ -317,6 +485,48 @@ void Serve()
         }
 
         response.Close();
+    }
+}
+
+static string AddConsoleReader(string page)
+{
+    return page.Replace("<head>", """
+        <head>
+        <script>
+        globalThis.browserPlayLines = []
+        for (const [name, kind] of [["log", "log"], ["warn", "warning"], ["error", "error"]]) {
+          const write = console[name]
+          console[name] = (...parts) => {
+            browserPlayLines.push({ kind, text: parts.map(part => part?.stack ? `${part}\n${part.stack}` : part).join(" ") })
+            write.apply(console, parts)
+          }
+        }
+        addEventListener("error", event => browserPlayLines.push({ kind: "error", text: event.message }))
+        addEventListener("unhandledrejection", event => browserPlayLines.push({ kind: "error", text: `${event.reason}` }))
+        </script>
+        """, StringComparison.Ordinal);
+}
+
+static bool IsSafariOpen()
+{
+    return Process.GetProcessesByName("Safari").Length != 0;
+}
+
+static bool IsListening(int port)
+{
+    var client = new TcpClient();
+    try
+    {
+        client.Connect(IPAddress.Loopback, port);
+        return true;
+    }
+    catch (SocketException)
+    {
+        return false;
+    }
+    finally
+    {
+        client.Dispose();
     }
 }
 
