@@ -68,18 +68,6 @@ public sealed class FilesGameFolderTests : IDisposable
     }
 
     [Fact]
-    public void AnAssetOfAPublishedGameIsInTheGameFolderInLowerCase()
-    {
-        var writer = Files.Create(FileFolder.Assets, Encoding.UTF8.GetBytes(_folderName + ".TXT"));
-        writer.Close();
-
-        var path = Assert.Single(Directory.GetFiles(AppContext.BaseDirectory), path => Path.GetFileName(path).StartsWith(_folderName, StringComparison.Ordinal));
-        File.Delete(path);
-
-        Assert.Equal(_folderName + ".txt", Path.GetFileName(path));
-    }
-
-    [Fact]
     public void APathOutsideTheAssetsHasNoName()
     {
         Assert.Equal(-1, Files.WriteAssetName("../Secret.txt"u8, new byte[Files.MaximumPathLength], out var error));

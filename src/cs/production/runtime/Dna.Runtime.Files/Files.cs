@@ -84,6 +84,11 @@ public static partial class Files
 
     internal static Result<FileReader> OpenWithoutLog(FileFolder folder, ReadOnlySpan<byte> path)
     {
+        if (folder == FileFolder.Assets && _mainBundle.IsOpen)
+        {
+            return OpenFromMainBundle(path);
+        }
+
         Span<byte> systemPath = stackalloc byte[MaximumPathLength];
         var length = WritePath(
             folder,

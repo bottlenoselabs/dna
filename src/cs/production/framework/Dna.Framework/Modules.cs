@@ -43,6 +43,7 @@ public static class Modules
         Ui.Shutdown();
         GpuDevice.Shutdown();
         Files.StopWatchingAssets();
+        Files.CloseMainBundle();
         Display.Shutdown();
         Input.Shutdown();
         Jobs.Shutdown();
@@ -61,6 +62,12 @@ public static class Modules
 
         MemoryWarnings.LogSizeProblems();
         result = Jobs.Initialize();
+        if (result.IsError)
+        {
+            return result.Error;
+        }
+
+        result = Files.OpenMainBundle();
         if (result.IsError)
         {
             return result.Error;
