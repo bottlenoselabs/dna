@@ -11,7 +11,7 @@ const int MostLinesOfAFailure = 20;
 
 if (args.Length == 0)
 {
-    Console.Error.WriteLine("Usage: dotnet BreakTest.cs <test project, such as Dna.Framework.Tests> [options of dotnet test, such as --filter-class \"*MemoryTests\"]");
+    Console.Error.WriteLine("Usage: dotnet BreakTest.cs <test project, such as Dna.Runtime.Memory.Tests> [options of dotnet test, such as --filter-class \"*MemoryTests\"]");
     return 1;
 }
 
@@ -39,7 +39,7 @@ switch (exitCode)
         return Fail($"No test ran: exit code {exitCode}");
     default:
         Console.WriteLine($"noticed: exit code {exitCode}");
-        WriteLines(FindLines(@"^ *failed .*|.*critical:.*|Tests\.\w+Tests\.\w+"));
+        WriteLines(FindLines(@"^ *failed .*|.*crit:.*|Tests\.\w+Tests\.\w+"));
         break;
 }
 

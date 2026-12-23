@@ -13,13 +13,13 @@ internal static partial class PluginLibrary
     private static nint OpenOnWindows(ReadOnlySpan<byte> path)
     {
         Span<char> text = stackalloc char[Files.MaximumPathLength + 1];
-        var length = StringUtf8.Write(path, text, out _);
+        var length = Utf16.Write(path, text, out _);
         text[length] = '\0';
         fixed (char* start = text)
         {
             unsafe
             {
-                return Kernel32.LoadLibrary(start);
+                return Kernel32.OpenLibrary(start);
             }
         }
     }
@@ -39,7 +39,7 @@ internal static partial class PluginLibrary
         {
             unsafe
             {
-                return Kernel32.GetProcAddress(library, start);
+                return Kernel32.FindFunction(library, start);
             }
         }
     }

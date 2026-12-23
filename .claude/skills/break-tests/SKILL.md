@@ -27,7 +27,7 @@ git worktree add --detach <temp>/broken <commit>
    - Run them from the repository's root, with a limit of a minute:
 
      ```bash
-     dotnet src/cs/scripts/BreakTest.cs Dna.Framework.Tests --filter-class "*MemoryTests"
+     dotnet src/cs/scripts/BreakTest.cs Dna.Runtime.Memory.Tests --filter-class "*MemoryTests"
      ```
 
    - It says whether the tests noticed, by failing, crashing or hanging. If it says that no test ran or the build failed, that's no result: fix the command or choose another break. After a hang, run the likely test alone with `--filter-method` to be sure.

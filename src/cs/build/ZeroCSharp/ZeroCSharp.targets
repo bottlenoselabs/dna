@@ -10,10 +10,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="$(MSBuildThisFileDirectory)*.cs" Visible="false" Condition=" '$(MSBuildProjectName)' != 'Dna.Tools' " />
-    <Compile Remove="AssemblyAttributes.cs" Condition=" '$(MSBuildProjectName)' == 'Dna.Framework' OR '$(MSBuildProjectName)' == 'Dna.Tools' " />
-    <Compile Include="$(MSBuildThisFileDirectory)Framework/*.cs" Visible="false" Condition=" '$(MSBuildProjectName)' == 'Dna.Framework' " />
-    <Compile Include="$(MSBuildThisFileDirectory)Windows/*.cs" Visible="false" Condition=" ('$(_DnaIsGame)' == 'true' OR '$(IsPluginLibrary)' == 'true') AND '$(ZeroTarget)' == 'win-x64' " />
+    <Compile Include="$(MSBuildThisFileDirectory)*.cs" Visible="false" Condition=" '$(MSBuildProjectName)' == 'Dna.Runtime.Bedrock' OR (!$(MSBuildProjectName.StartsWith('Dna.Runtime.')) AND '$(MSBuildProjectName)' != 'Dna.Framework' AND '$(MSBuildProjectName)' != 'Dna.Tools') " />
+    <Compile Remove="AssemblyAttributes.cs" Condition=" $(MSBuildProjectName.StartsWith('Dna.Runtime.Bedrock')) OR '$(MSBuildProjectName)' == 'Dna.Framework' " />
+    <Compile Include="$(MSBuildThisFileDirectory)Bedrock/*.cs" Visible="false" Condition=" '$(MSBuildProjectName)' == 'Dna.Runtime.Bedrock' " />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows/*.cs" Visible="false" Condition=" ('$(_DnaIsGame)' == 'true' OR '$(NativeLib)' == 'Shared') AND '$(ZeroTarget)' == 'win-x64' " />
   </ItemGroup>
 
   <ItemGroup>
@@ -29,11 +29,17 @@
     <Features>$(Features);InterceptorsNamespaces=bottlenoselabs.Dna.Generated</Features>
   </PropertyGroup>
 
-  <ItemGroup Condition=" '$(MSBuildProjectName)' == 'Dna.Framework' ">
+  <ItemGroup Condition=" '$(MSBuildProjectName)' == 'Dna.Runtime.Bedrock' ">
     <ZeroLinkLibrary Include="$(MSBuildThisFileDirectory)Apple/libSystem.tbd" DllImport="/usr/lib/libSystem.B.dylib" ZeroTarget="osx-arm64" />
     <ZeroLinkLibrary Include="$(MSBuildThisFileDirectory)Apple/libobjc.tbd" DllImport="/usr/lib/libobjc.A.dylib" ZeroTarget="osx-arm64" />
-    <ZeroLinkLibrary Include="$(MSBuildThisFileDirectory)Apple/Metal.tbd" DllImport="/System/Library/Frameworks/Metal.framework/Metal" ZeroTarget="osx-arm64" Condition=" '$(GpuApi)' == 'Metal' " />
     <ZeroLinkLibrary Include="$(MSBuildThisFileDirectory)Apple/Carbon.tbd" DllImport="/System/Library/Frameworks/Carbon.framework/Carbon" ZeroTarget="osx-arm64" />
+  </ItemGroup>
+
+  <ItemGroup Condition=" '$(MSBuildProjectName)' == 'Dna.Runtime.Bedrock.Metal' ">
+    <ZeroLinkLibrary Include="$(MSBuildThisFileDirectory)Apple/Metal.tbd" DllImport="/System/Library/Frameworks/Metal.framework/Metal" ZeroTarget="osx-arm64" Condition=" '$(GpuApi)' == 'Metal' " />
+  </ItemGroup>
+
+  <ItemGroup Condition=" '$(MSBuildProjectName)' == 'Dna.Runtime.Bedrock.Vulkan' ">
     <ZeroLinkLibrary Include="$(MSBuildThisFileDirectory)Apple/libvulkan.tbd" DllImport="/usr/local/lib/libvulkan.1.dylib" ZeroTarget="osx-arm64" Condition=" '$(GpuApi)' == 'Vulkan' " />
     <ZeroLinkLibrary Include="$(VULKAN_SDK)/Lib/vulkan-1.lib" DllImport="vulkan-1.dll" ZeroTarget="win-x64" Condition=" '$(GpuApi)' == 'Vulkan' " />
     <ZeroLinkLibrary Include="/usr/lib/x86_64-linux-gnu/libvulkan.so.1" DllImport="libvulkan.so.1" ZeroTarget="linux-x64" Condition=" '$(GpuApi)' == 'Vulkan' " />
@@ -80,12 +86,12 @@
 
   <Target Name="_DnaZeroCSharpFeatures" BeforeTargets="ZeroNativeCommand">
     <ItemGroup>
-      <_DnaZeroFeature Include="bottlenoselabs.Dna.Framework.IsEnabledChecks=$(IsEnabledChecks)" Condition=" '$(IsEnabledChecks)' != '' " />
+      <_DnaZeroFeature Include="bottlenoselabs.Dna.Runtime.IsEnabledChecks=$(IsEnabledChecks)" Condition=" '$(IsEnabledChecks)' != '' " />
       <_DnaZeroFeature Include="bottlenoselabs.Dna.Framework.IsEnabledProfiler=$(IsEnabledProfiler)" Condition=" '$(IsEnabledProfiler)' != '' " />
-      <_DnaZeroFeature Include="bottlenoselabs.Dna.Framework.IsBrowser=$(ZeroTarget.Equals('wasm').ToString().ToLowerInvariant())" />
-      <_DnaZeroFeature Include="bottlenoselabs.Dna.Framework.IsLinux=$(ZeroTarget.StartsWith('linux-').ToString().ToLowerInvariant())" />
-      <_DnaZeroFeature Include="bottlenoselabs.Dna.Framework.IsMacOS=$(ZeroTarget.StartsWith('osx-').ToString().ToLowerInvariant())" />
-      <_DnaZeroFeature Include="bottlenoselabs.Dna.Framework.IsWindows=$(ZeroTarget.StartsWith('win-').ToString().ToLowerInvariant())" />
+      <_DnaZeroFeature Include="bottlenoselabs.Dna.Runtime.IsBrowser=$(ZeroTarget.Equals('wasm').ToString().ToLowerInvariant())" />
+      <_DnaZeroFeature Include="bottlenoselabs.Dna.Runtime.IsLinux=$(ZeroTarget.StartsWith('linux-').ToString().ToLowerInvariant())" />
+      <_DnaZeroFeature Include="bottlenoselabs.Dna.Runtime.IsMacOS=$(ZeroTarget.StartsWith('osx-').ToString().ToLowerInvariant())" />
+      <_DnaZeroFeature Include="bottlenoselabs.Dna.Runtime.IsWindows=$(ZeroTarget.StartsWith('win-').ToString().ToLowerInvariant())" />
       <_DnaZeroFeature Include="bottlenoselabs.Dna.Framework.ArePluginsCompiledIntoGame=false" Condition=" '$(_DnaIsGame)' == 'true' " />
       <_ZeroArg Include="@(_DnaZeroFeature->'--feature %(Identity)')" Condition=" '$(ZeroTarget)' != 'wasm' " />
     </ItemGroup>

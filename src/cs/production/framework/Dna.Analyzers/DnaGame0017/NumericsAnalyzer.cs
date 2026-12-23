@@ -13,7 +13,7 @@ public sealed class NumericsAnalyzer : DiagnosticAnalyzer
     public static readonly DiagnosticDescriptor Descriptor = GameCodeDescriptors.Create(
         "DnaGame0017",
         "Games use DNA's vectors and matrices",
-        "'{0}' is from System.Numerics, whose results differ between .NET and Zero C#: use DNA's, from bottlenoselabs.Dna.Framework");
+        "'{0}' is from System.Numerics, whose results differ between .NET and Zero C#: use DNA's, from bottlenoselabs.Dna.Runtime");
 
     private static readonly ImmutableHashSet<string> Names = ImmutableHashSet.Create(
         "Vector",

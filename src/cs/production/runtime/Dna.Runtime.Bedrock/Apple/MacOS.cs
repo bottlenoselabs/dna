@@ -1,0 +1,124 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+using System.Runtime.Versioning;
+
+namespace bottlenoselabs.Dna.Runtime;
+
+internal static partial class MacOS
+{
+    private const int MaximumVersionLength = 32;
+
+    [SupportedOSPlatform("macos")]
+    public static int GetMajorVersion()
+    {
+        Span<byte> version = stackalloc byte[MaximumVersionLength];
+        var size = (nuint)version.Length;
+        fixed (byte* name = "kern.osproductversion\0"u8)
+        {
+            fixed (byte* bytes = version)
+            {
+                unsafe
+                {
+                    if (ReadSystemValue(name, bytes, &size, null, 0) != 0)
+                    {
+                        return 0;
+                    }
+                }
+            }
+        }
+
+        return Utf8.ReadInteger(version, out int major) > 0 ? major : 0;
+    }
+
+    [LibraryImport(NativeLibraries.System, EntryPoint = "sysctlbyname")]
+    public static unsafe partial int ReadSystemValue(
+        byte* name,
+        void* value,
+        nuint* size,
+        void* newValue,
+        nuint newSize);
+
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.System, EntryPoint = "mach_host_self")]
+    public static safe partial uint GetHost();
+
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.System, EntryPoint = "host_statistics64")]
+    public static unsafe partial int GetHostStatistics(
+        uint host,
+        int flavor,
+        VmStatistics64* statistics,
+        uint* count);
+
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "sigaction")]
+    public static unsafe partial int ChangeSignalAction(
+        int signal,
+        SignalAction* action,
+        SignalAction* previous);
+
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.System, EntryPoint = "pthread_main_np")]
+    public static safe partial int IsMainThread();
+
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.System, EntryPoint = "pthread_set_qos_class_self_np")]
+    public static safe partial int SetThreadQualityOfService(
+        uint qualityOfService,
+        int relativePriority);
+
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.System, EntryPoint = "pthread_threadid_np")]
+    public static unsafe partial int GetThreadId(
+        nint thread,
+        ulong* id);
+
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.System, EntryPoint = "os_sync_wait_on_address")]
+    public static unsafe partial int WaitOnAddress(
+        int* address,
+        ulong value,
+        nuint size,
+        uint flags);
+
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.System, EntryPoint = "os_sync_wake_by_address_any")]
+    public static unsafe partial int WakeOneByAddress(
+        int* address,
+        nuint size,
+        uint flags);
+
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.System, EntryPoint = "os_sync_wake_by_address_all")]
+    public static unsafe partial int WakeAllByAddress(
+        int* address,
+        nuint size,
+        uint flags);
+
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.System, EntryPoint = "_NSGetExecutablePath")]
+    public static unsafe partial int GetExecutablePath(
+        byte* path,
+        uint* size);
+
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.Carbon, EntryPoint = "LMGetKbdType")]
+    public static safe partial byte GetKeyboardType();
+
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.Carbon, EntryPoint = "KBGetLayoutType")]
+    public static safe partial int GetKeyboardLayoutType(short keyboardType);
+
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.System, EntryPoint = "_NSGetEnviron")]
+    public static unsafe partial byte*** GetEnvironment();
+
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.System, EntryPoint = "posix_spawnattr_setflags")]
+    public static unsafe partial int SetProcessFlags(nint* attributes, short flags);
+
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.System, EntryPoint = "posix_spawnattr_setsigdefault")]
+    public static unsafe partial int SetProcessDefaultSignals(nint* attributes, uint* signals);
+}

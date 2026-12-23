@@ -6,5 +6,5 @@ namespace bottlenoselabs.Dna.Framework;
 internal static class JobTypeName<TJob>
     where TJob : unmanaged
 {
-    public static StringName Value;
+    public static StringInline Value;
 }

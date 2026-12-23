@@ -59,7 +59,7 @@ internal static class GpuTextureReloads
         {
             Texture = texture,
             Path = pathBlock,
-            Hash = StringUtf8.GetHash(bytes)
+            Hash = Utf8.GetHash(bytes)
         };
         if (!_reloads.Add(reload))
         {
@@ -114,7 +114,7 @@ internal static class GpuTextureReloads
 
     private static void Reload(ref GpuTextureReload reload, ReadOnlySpan<byte> bytes)
     {
-        var hash = StringUtf8.GetHash(bytes);
+        var hash = Utf8.GetHash(bytes);
         if (hash == reload.Hash)
         {
             return;

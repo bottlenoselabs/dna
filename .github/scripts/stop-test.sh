@@ -39,7 +39,7 @@ if ! grep -q "asked to with Ctrl+C" "$output"; then
   status=1
 fi
 
-problems=$(grep -E " (warning|error|critical): |^leak: " "$output" || true)
+problems=$(grep -E "(^| )(warn|fail|crit): |^leak: " "$output" || true)
 if [[ -n "$problems" ]]; then
   echo "::error::$name wrote problems when it was stopped with Ctrl+C: $problems"
   status=1

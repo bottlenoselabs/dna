@@ -1,0 +1,120 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+using System.Diagnostics.CodeAnalysis;
+
+namespace bottlenoselabs.Dna.Runtime;
+
+internal partial struct CpuInfo : IStringFormattable
+{
+    private static readonly CpuInfo _current = new(Environment.ProcessorCount);
+
+    private CpuInfoName _name;
+    private int _nameLength;
+
+    private CpuInfo(int logicalProcessorCount)
+    {
+        if (TargetPlatform.IsMacOS)
+        {
+            GetOnMacOS();
+        }
+        else if (TargetPlatform.IsWindows)
+        {
+            GetOnWindows();
+        }
+        else if (TargetPlatform.IsLinux)
+        {
+            GetOnLinux();
+        }
+
+        LogicalProcessorCount = logicalProcessorCount;
+        CoreCount = CoreCount <= 0 ? LogicalProcessorCount : Math.Min(CoreCount, LogicalProcessorCount);
+        PerformanceCoreCount = PerformanceCoreCount >= CoreCount ? 0 : Math.Max(PerformanceCoreCount, 0);
+    }
+
+    public static ref readonly CpuInfo Current => ref _current;
+
+    [UnscopedRef]
+    public readonly ReadOnlySpan<byte> Name => ((ReadOnlySpan<byte>)_name)[.._nameLength];
+
+    public int LogicalProcessorCount { get; private set; }
+
+    public int CoreCount { get; private set; }
+
+    public int PerformanceCoreCount { get; private set; }
+
+    public int CacheLineSize { get; private set; }
+
+    public long L1DataCacheSize { get; private set; }
+
+    public long L2CacheSize { get; private set; }
+
+    public long L3CacheSize { get; private set; }
+
+    public static implicit operator StringFormatValue(in CpuInfo value)
+    {
+        return StringFormatValue.From(in value);
+    }
+
+    [UnscopedRef]
+    public readonly StringFormatValue ToStringFormatValue()
+    {
+        return StringFormatValue.From(in this);
+    }
+
+    public readonly int Write(
+        Span<byte> destination,
+        ReadOnlySpan<byte> format,
+        out bool isWhole)
+    {
+        var name = _nameLength > 0 ? Name : "a CPU"u8;
+        var length = Strings.Format(destination, "{0} ({1}), with {2} cores"u8, 3, name, GetArchitectureName(), CoreCount, default, out isWhole);
+        if (isWhole && PerformanceCoreCount > 0)
+        {
+            length += Strings.Format(destination[length..], ": {0} for performance and {1} for efficiency"u8, 2, PerformanceCoreCount, CoreCount - PerformanceCoreCount, default, default, out isWhole);
+        }
+
+        if (isWhole)
+        {
+            length += Strings.Format(destination[length..], ", and {0} logical processors"u8, 1, LogicalProcessorCount, default, default, default, out isWhole);
+        }
+
+        if (isWhole && CacheLineSize > 0)
+        {
+            length += Strings.Format(destination[length..], "; cache lines of {0} bytes"u8, 1, CacheLineSize, default, default, default, out isWhole);
+        }
+
+        if (isWhole && (L1DataCacheSize > 0 || L2CacheSize > 0))
+        {
+            var template = L3CacheSize > 0
+                ? "; {3} caches: {0} KB of L1 data and {1} KB of L2, and {2} KB of L3"u8
+                : "; {3} caches: {0} KB of L1 data and {1} KB of L2"u8;
+            var core = PerformanceCoreCount > 0 ? "a performance core's"u8 : "a core's"u8;
+            length += Strings.Format(destination[length..], template, 4, ToKilobytes(L1DataCacheSize), ToKilobytes(L2CacheSize), ToKilobytes(L3CacheSize), core, out isWhole);
+        }
+
+        return length;
+    }
+
+    private static ReadOnlySpan<byte> GetArchitectureName()
+    {
+        return RuntimeInformation.ProcessArchitecture switch
+        {
+            Architecture.X64 => "X64"u8,
+            Architecture.X86 => "X86"u8,
+            Architecture.Arm64 => "Arm64"u8,
+            Architecture.Arm => "Arm"u8,
+            _ => "another architecture"u8,
+        };
+    }
+
+    private static long ToKilobytes(long size)
+    {
+        return size / 1024;
+    }
+
+    private void SetName(ReadOnlySpan<byte> name)
+    {
+        _nameLength = Utf8.Write(name.Trim(" \t\r\n\0"u8), _name, out _);
+    }
+}

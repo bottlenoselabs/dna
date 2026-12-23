@@ -276,7 +276,7 @@ internal static class Jobs
 
     internal static Job ScheduleBatches<TJob>(
         in TJob job,
-        in StringName name,
+        in StringInline name,
         int itemCount,
         int batchSize,
         Job after)
@@ -373,7 +373,7 @@ internal static class Jobs
 
     private static Job Add<TJob>(
         in TJob job,
-        in StringName name,
+        in StringInline name,
         delegate*<nint, nint, int, int, int, void> function,
         delegate*<nint, nint, int, void> complete,
         int resultSize,

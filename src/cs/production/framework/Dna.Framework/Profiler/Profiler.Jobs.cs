@@ -62,7 +62,7 @@ public static partial class Profiler
     }
 
     internal static void AddJob(
-        in StringName name,
+        in StringInline name,
         long ticks,
         int batchCount)
     {
@@ -107,7 +107,7 @@ public static partial class Profiler
 
     private static int FindOrAddJobNode(
         ref ProfilerState state,
-        in StringName name)
+        in StringInline name)
     {
         if (name.IsEmpty)
         {
@@ -162,7 +162,7 @@ public static partial class Profiler
 
     private static long GetJobTicks(
         ref ProfilerState state,
-        in StringName name)
+        in StringInline name)
     {
         var ticks = 0L;
         state.JobsLock.Enter();

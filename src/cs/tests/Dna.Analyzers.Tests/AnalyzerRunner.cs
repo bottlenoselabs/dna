@@ -23,14 +23,18 @@ internal static class AnalyzerRunner
         string code,
         bool isEnabled = true,
         OutputKind outputKind = OutputKind.DynamicallyLinkedLibrary,
-        string path = "/project/Game.cs")
+        string path = "/project/Game.cs",
+        string assemblyName = "Game",
+        MetadataReference? reference = null)
     {
         return RunAsync(
             [analyzer],
             code,
             isEnabled,
             outputKind,
-            path);
+            path,
+            assemblyName,
+            reference);
     }
 
     public static async Task<ImmutableArray<Diagnostic>> RunAsync(
@@ -38,14 +42,16 @@ internal static class AnalyzerRunner
         string code,
         bool isEnabled = true,
         OutputKind outputKind = OutputKind.DynamicallyLinkedLibrary,
-        string path = "/project/Game.cs")
+        string path = "/project/Game.cs",
+        string assemblyName = "Game",
+        MetadataReference? reference = null)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var tree = CSharpSyntaxTree.ParseText(code, new CSharpParseOptions(LanguageVersion.Latest), path, cancellationToken: cancellationToken);
         var compilation = CSharpCompilation.Create(
-            "Game",
+            assemblyName,
             [tree],
-            References,
+            reference == null ? References : References.Add(reference),
             new CSharpCompilationOptions(outputKind, nullableContextOptions: NullableContextOptions.Enable, allowUnsafe: true));
         var errors = compilation.GetDiagnostics(cancellationToken).Where(x => x.Severity == DiagnosticSeverity.Error).ToArray();
         Assert.True(errors.Length == 0, string.Join('\n', errors.Select(x => x.ToString())));

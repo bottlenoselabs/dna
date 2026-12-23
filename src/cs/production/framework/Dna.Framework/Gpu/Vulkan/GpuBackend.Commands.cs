@@ -63,6 +63,13 @@ internal static partial class GpuBackend
         ref var size = ref state.HasColor ? ref renderPass.ColorTarget.State : ref renderPass.DepthTarget.State;
         var commands = state.CommandBuffer;
         Barrier(commands);
+        var clearColor = new VkClearValue
+        {
+            RedOrDepth = renderPass.ClearColor.X,
+            Green = renderPass.ClearColor.Y,
+            Blue = renderPass.ClearColor.Z,
+            Alpha = renderPass.ClearColor.W
+        };
         var colorAttachment = new VkRenderingAttachmentInfo
         {
             Type = VkStructureType.RenderingAttachmentInfo,
@@ -70,7 +77,7 @@ internal static partial class GpuBackend
             ImageLayout = GeneralLayout,
             LoadOp = LoadClear,
             StoreOp = StoreStore,
-            ClearValue = renderPass.ClearColor
+            ClearValue = clearColor
         };
         var depthAttachment = new VkRenderingAttachmentInfo
         {
@@ -79,7 +86,7 @@ internal static partial class GpuBackend
             ImageLayout = GeneralLayout,
             LoadOp = LoadClear,
             StoreOp = renderPass.IsDepthKept ? StoreStore : StoreDontCare,
-            ClearValue = new Vector4(renderPass.ClearDepth, 0, 0, 0)
+            ClearValue = new VkClearValue { RedOrDepth = renderPass.ClearDepth }
         };
         var area = new VkRect2D
         {

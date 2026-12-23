@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>bottlenoselabs.Dna.Runtime.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <IsEnabledChecks>true</IsEnabledChecks>
+    <MinimumLogLevel>Info</MinimumLogLevel>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../Dna.Runtime.Logs.Tests/LogMessages.cs" Link="LogMessages.cs" />
+    <Compile Include="../Dna.Runtime.Memory.Tests/TestMemory.cs" Link="TestMemory.cs" />
+    <Compile Include="../Dna.Runtime.Strings.Tests/Utf8Strings.cs" Link="Utf8Strings.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../production/runtime/Dna.Runtime.Files/Dna.Runtime.Files.csproj" />
+  </ItemGroup>
+
+</Project>

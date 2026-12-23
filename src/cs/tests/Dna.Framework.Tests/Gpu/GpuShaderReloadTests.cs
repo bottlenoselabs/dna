@@ -43,13 +43,13 @@ public sealed class GpuShaderReloadTests : IDisposable
     }
 
     [Fact]
-    public void ABeganFrameReloadsAShaderWhenTheCookedFolderWatcher()
+    public void ABeganFrameReloadsAShaderWhenTheCookedFolderChanges()
     {
         InitializeOrSkip();
         var pipeline = CreatePipeline(Read("Triangle"));
         var reloadedCount = GpuShaderReloads.ReloadedCount;
         Files.StartWatchingAssets();
-        Assert.True(FolderWatcher.IsStarted);
+        Assert.True(DirectoryWatcher.IsStarted);
         var image = Read("Image");
         System.IO.File.WriteAllBytes(CookedPath, image.Length > 0 ? image : "changed"u8.ToArray());
         var changesPath = Path.Combine(Shaders.CookedFolder, ".assets");

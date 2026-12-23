@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
 public readonly struct ProfilerBlock(
-    StringName name,
+    StringInline name,
     int depth,
     int ranFrameCount,
     float countPerFrame,
@@ -20,7 +20,7 @@ public readonly struct ProfilerBlock(
     float allocationCountPerFrame,
     float allocatedBytesPerFrame)
 {
-    public StringName Name { get; } = name;
+    public StringInline Name { get; } = name;
 
     public int Depth { get; } = depth;
 

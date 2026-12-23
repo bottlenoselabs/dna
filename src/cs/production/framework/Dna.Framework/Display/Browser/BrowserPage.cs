@@ -6,7 +6,7 @@ using System.Runtime.Versioning;
 namespace bottlenoselabs.Dna.Framework;
 
 [SupportedOSPlatform("browser")]
-internal static partial class BrowserPage
+internal static class BrowserPage
 {
     public static Result<Window> CreateWindow(scoped in WindowOptions options)
     {
@@ -20,7 +20,7 @@ internal static partial class BrowserPage
         {
             unsafe
             {
-                OpenWindow(
+                Browser.OpenWindow(
                     title,
                     options.Title.Length,
                     options.Width,
@@ -44,37 +44,17 @@ internal static partial class BrowserPage
     public static void DestroyWindow(Id<WindowState> id)
     {
         _ = Display.Windows.Remove(id);
-        CloseWindow();
+        Browser.CloseWindow();
     }
 
     private static void Update(ref WindowState state)
     {
-        var size = TakeWindowSize();
+        var size = Browser.TakeWindowSize();
         if (size != 0)
         {
             state.ChangedDrawableSize = size;
         }
 
-        state.IsVisible = IsWindowVisible() != 0;
+        state.IsVisible = Browser.IsWindowVisible() != 0;
     }
-
-    [WasmImportLinkage]
-    [LibraryImport(NativeLibraries.Page, EntryPoint = "openWindow")]
-    private static unsafe partial void OpenWindow(
-        byte* title,
-        int titleLength,
-        int width,
-        int height);
-
-    [WasmImportLinkage]
-    [LibraryImport(NativeLibraries.Page, EntryPoint = "closeWindow")]
-    private static safe partial void CloseWindow();
-
-    [WasmImportLinkage]
-    [LibraryImport(NativeLibraries.Page, EntryPoint = "takeWindowSize")]
-    private static safe partial long TakeWindowSize();
-
-    [WasmImportLinkage]
-    [LibraryImport(NativeLibraries.Page, EntryPoint = "isWindowVisible")]
-    private static safe partial int IsWindowVisible();
 }

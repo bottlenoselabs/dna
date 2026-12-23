@@ -56,12 +56,12 @@ public partial struct ChildProgram
             {
                 unsafe
                 {
-                    if (CreatePipe(pipeStart) != 0)
+                    if (Unix.CreatePipe(pipeStart) != 0)
                     {
                         return new Error(ErrorCode.NativeFunctionFailed, "A pipe to a program couldn't be made."u8);
                     }
 
-                    _ = ControlDescriptor(pipe[1], TargetPlatform.IsMacOS ? CloseOnExecRequestOnMacOS : CloseOnExecRequestOnLinux);
+                    _ = Unix.ControlDescriptor(pipe[1], TargetPlatform.IsMacOS ? CloseOnExecRequestOnMacOS : CloseOnExecRequestOnLinux);
                     var arguments = stackalloc byte*[MaximumArgumentCount + 1];
                     for (var i = 0; i < count; i++)
                     {
@@ -74,10 +74,10 @@ public partial struct ChildProgram
             }
         }
 
-        _ = Unix.Close(pipe[0]);
+        _ = Unix.CloseDescriptor(pipe[0]);
         if (error != 0)
         {
-            _ = Unix.Close(pipe[1]);
+            _ = Unix.CloseDescriptor(pipe[1]);
             return Error.Create(ErrorCode.NativeFunctionFailed, "The program '{0}' couldn't be started: error {1}."u8, text[..text.IndexOf((byte)0)], error);
         }
 
@@ -102,31 +102,31 @@ public partial struct ChildProgram
         {
             var environment = GetEnvironment();
             var actions = stackalloc nint[FileActionsBytes / sizeof(long)];
-            _ = InitializeFileActions(actions);
-            _ = AddDuplicate(actions, inputToRead, StandardInput);
+            _ = Unix.InitializeProcessFileActions(actions);
+            _ = Unix.AddDuplicateDescriptorAction(actions, inputToRead, StandardInput);
             if (inputToRead != StandardInput)
             {
-                _ = AddClose(actions, inputToRead);
+                _ = Unix.AddCloseDescriptorAction(actions, inputToRead);
             }
 
             var attributes = stackalloc nint[AttributesBytes / sizeof(long)];
-            _ = InitializeAttributes(attributes);
+            _ = Unix.InitializeProcessAttributes(attributes);
             if (TargetPlatform.IsMacOS)
             {
                 var signals = InterruptAndTerminateSignals;
-                _ = SetDefaultSignals(attributes, &signals);
-                _ = SetFlags(attributes, DefaultSignalsFlag);
+                _ = MacOS.SetProcessDefaultSignals(attributes, &signals);
+                _ = MacOS.SetProcessFlags(attributes, DefaultSignalsFlag);
             }
 
-            error = SpawnFromPath(
+            error = Unix.CreateProcess(
                 &started,
                 arguments[0],
                 actions,
                 attributes,
                 arguments,
                 environment);
-            _ = DestroyAttributes(attributes);
-            _ = DestroyFileActions(actions);
+            _ = Unix.DestroyProcessAttributes(attributes);
+            _ = Unix.DestroyProcessFileActions(actions);
         }
 
         processId = started;
@@ -141,7 +141,7 @@ public partial struct ChildProgram
         {
             if (TargetPlatform.IsMacOS)
             {
-                return *GetEnvironmentOnMacOS();
+                return *MacOS.GetEnvironment();
             }
 
             var environment = (byte***)Unix.FindFunction(0, "environ"u8);
@@ -159,7 +159,7 @@ public partial struct ChildProgram
         {
             unsafe
             {
-                ended = WaitForProcess((int)process, statusStart, DontWaitFlag);
+                ended = Unix.WaitForProcess((int)process, statusStart, DontWaitFlag);
             }
         }
 
@@ -173,78 +173,4 @@ public partial struct ChildProgram
         exitCode = signal == 0 ? (status[0] >> 8) & 0xFF : SignalExitCode + signal;
         return ended != 0;
     }
-
-    [SupportedOSPlatform("linux")]
-    [SupportedOSPlatform("macos")]
-    [LibraryImport(NativeLibraries.C, EntryPoint = "pipe")]
-    private static unsafe partial int CreatePipe(int* descriptors);
-
-    [SupportedOSPlatform("linux")]
-    [SupportedOSPlatform("macos")]
-    [LibraryImport(NativeLibraries.C, EntryPoint = "ioctl")]
-    private static safe partial int ControlDescriptor(int descriptor, nuint request);
-
-    [SupportedOSPlatform("linux")]
-    [SupportedOSPlatform("macos")]
-    [LibraryImport(NativeLibraries.C, EntryPoint = "waitpid")]
-    private static unsafe partial int WaitForProcess(
-        int process,
-        int* status,
-        int flags);
-
-    [SupportedOSPlatform("linux")]
-    [SupportedOSPlatform("macos")]
-    [LibraryImport(NativeLibraries.C, EntryPoint = "posix_spawn_file_actions_init")]
-    private static unsafe partial int InitializeFileActions(nint* actions);
-
-    [SupportedOSPlatform("linux")]
-    [SupportedOSPlatform("macos")]
-    [LibraryImport(NativeLibraries.C, EntryPoint = "posix_spawn_file_actions_destroy")]
-    private static unsafe partial int DestroyFileActions(nint* actions);
-
-    [SupportedOSPlatform("linux")]
-    [SupportedOSPlatform("macos")]
-    [LibraryImport(NativeLibraries.C, EntryPoint = "posix_spawn_file_actions_adddup2")]
-    private static unsafe partial int AddDuplicate(
-        nint* actions,
-        int descriptor,
-        int newDescriptor);
-
-    [SupportedOSPlatform("linux")]
-    [SupportedOSPlatform("macos")]
-    [LibraryImport(NativeLibraries.C, EntryPoint = "posix_spawn_file_actions_addclose")]
-    private static unsafe partial int AddClose(nint* actions, int descriptor);
-
-    [SupportedOSPlatform("linux")]
-    [SupportedOSPlatform("macos")]
-    [LibraryImport(NativeLibraries.C, EntryPoint = "posix_spawnp")]
-    private static unsafe partial int SpawnFromPath(
-        int* process,
-        byte* name,
-        nint* actions,
-        nint* attributes,
-        byte** arguments,
-        byte** environment);
-
-    [SupportedOSPlatform("macos")]
-    [LibraryImport(NativeLibraries.System, EntryPoint = "_NSGetEnviron")]
-    private static unsafe partial byte*** GetEnvironmentOnMacOS();
-
-    [SupportedOSPlatform("linux")]
-    [SupportedOSPlatform("macos")]
-    [LibraryImport(NativeLibraries.C, EntryPoint = "posix_spawnattr_init")]
-    private static unsafe partial int InitializeAttributes(nint* attributes);
-
-    [SupportedOSPlatform("linux")]
-    [SupportedOSPlatform("macos")]
-    [LibraryImport(NativeLibraries.C, EntryPoint = "posix_spawnattr_destroy")]
-    private static unsafe partial int DestroyAttributes(nint* attributes);
-
-    [SupportedOSPlatform("macos")]
-    [LibraryImport(NativeLibraries.System, EntryPoint = "posix_spawnattr_setflags")]
-    private static unsafe partial int SetFlags(nint* attributes, short flags);
-
-    [SupportedOSPlatform("macos")]
-    [LibraryImport(NativeLibraries.System, EntryPoint = "posix_spawnattr_setsigdefault")]
-    private static unsafe partial int SetDefaultSignals(nint* attributes, uint* signals);
 }

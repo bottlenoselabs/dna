@@ -199,6 +199,7 @@ public static class Game
 
         Memory.BeginFrame();
         GpuMemoryInfo.MeasureBudget();
+        MemoryWarnings.LogNewlyOverBudget();
         var frameIndex = (int)(_submittedCount % GpuDevice.FramesInFlight);
         var commandPool = _commandPools[frameIndex];
         commandPool.Reset();
@@ -301,11 +302,11 @@ public static class Game
 
     private static Result Initialize(scoped in GameOptions options)
     {
-        Span<byte> arguments = stackalloc byte[CommandLine.MaximumLength];
-        var argumentsLength = CommandLine.Read(arguments);
+        Span<byte> arguments = stackalloc byte[App.MaximumArgumentsLength];
+        var argumentsLength = App.ReadArguments(arguments);
         if (argumentsLength < 0)
         {
-            return Error.Create(ErrorCode.OutOfRange, "The command line is longer than {0} bytes."u8, CommandLine.MaximumLength);
+            return Error.Create(ErrorCode.OutOfRange, "The command line is longer than {0} bytes."u8, App.MaximumArgumentsLength);
         }
 
         var commandLineRead = GameCommandLine.Read(arguments[..argumentsLength], out var commandLine);

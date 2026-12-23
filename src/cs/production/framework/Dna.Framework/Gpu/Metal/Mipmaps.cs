@@ -63,7 +63,7 @@ internal static class Mipmaps
         _lock.Enter();
         var pipeline = _pipelines[(int)texture.Format];
         _lock.Exit();
-        ObjectiveC.SendVoid(state.ArgumentTable, Selectors.SetTextureAtIndex, (nint)texture.GpuId, 0);
+        ObjectiveC.SendVoid(state.ArgumentTable, MetalSelectors.SetTextureAtIndex, (nint)texture.GpuId, 0);
         var pool = ObjectiveC.PushAutoreleasePool();
         var count = texture.MipmapCount;
         for (var level = 1; level < count; level++)
@@ -81,21 +81,21 @@ internal static class Mipmaps
         int level)
     {
         var descriptor = Objects.New("MTL4RenderPassDescriptor"u8);
-        var colorAttachments = ObjectiveC.Send(descriptor, Selectors.ColorAttachments);
-        var colorAttachment = ObjectiveC.Send(colorAttachments, Selectors.ObjectAtIndexedSubscript, 0);
-        ObjectiveC.SendVoid(colorAttachment, Selectors.SetTexture, texture.State.Texture);
-        ObjectiveC.SendVoid(colorAttachment, Selectors.SetLevel, level);
-        ObjectiveC.SendVoid(colorAttachment, Selectors.SetLoadAction, LoadActionDontCare);
-        ObjectiveC.SendVoid(colorAttachment, Selectors.SetStoreAction, StoreActionStore);
-        var encoder = ObjectiveC.Send(state.CommandBuffer, Selectors.RenderCommandEncoderWithDescriptor, descriptor);
+        var colorAttachments = ObjectiveC.Send(descriptor, MetalSelectors.ColorAttachments);
+        var colorAttachment = ObjectiveC.Send(colorAttachments, MetalSelectors.ObjectAtIndexedSubscript, 0);
+        ObjectiveC.SendVoid(colorAttachment, MetalSelectors.SetTexture, texture.State.Texture);
+        ObjectiveC.SendVoid(colorAttachment, MetalSelectors.SetLevel, level);
+        ObjectiveC.SendVoid(colorAttachment, MetalSelectors.SetLoadAction, LoadActionDontCare);
+        ObjectiveC.SendVoid(colorAttachment, MetalSelectors.SetStoreAction, StoreActionStore);
+        var encoder = ObjectiveC.Send(state.CommandBuffer, MetalSelectors.RenderCommandEncoderWithDescriptor, descriptor);
         Objects.Release(descriptor);
 
         var sourceLevel = level - 1;
-        ObjectiveC.SendVoid(encoder, Selectors.BarrierAfterQueueStages, MetalStages.ShadersAndCopies, MetalStages.Fragment, VisibleToGpu);
-        ObjectiveC.SendVoid(encoder, Selectors.SetArgumentTableAtStages, state.ArgumentTable, MetalStages.Fragment);
-        ObjectiveC.SendVoid(encoder, Selectors.SetRenderPipelineState, pipeline.State.Pipeline);
-        MetalMessages.SendVoid(encoder, Selectors.DrawPrimitivesInstanced, PrimitiveTriangle, 0, 3, 1, sourceLevel);
-        ObjectiveC.SendVoid(encoder, Selectors.BarrierAfterStages, MetalStages.Fragment, MetalStages.ShadersAndCopies, VisibleToGpu);
-        ObjectiveC.SendVoid(encoder, Selectors.EndEncoding);
+        ObjectiveC.SendVoid(encoder, MetalSelectors.BarrierAfterQueueStages, MetalStages.ShadersAndCopies, MetalStages.Fragment, VisibleToGpu);
+        ObjectiveC.SendVoid(encoder, MetalSelectors.SetArgumentTableAtStages, state.ArgumentTable, MetalStages.Fragment);
+        ObjectiveC.SendVoid(encoder, MetalSelectors.SetRenderPipelineState, pipeline.State.Pipeline);
+        MetalMessages.SendVoid(encoder, MetalSelectors.DrawPrimitivesInstanced, PrimitiveTriangle, 0, 3, 1, sourceLevel);
+        ObjectiveC.SendVoid(encoder, MetalSelectors.BarrierAfterStages, MetalStages.Fragment, MetalStages.ShadersAndCopies, VisibleToGpu);
+        ObjectiveC.SendVoid(encoder, MetalSelectors.EndEncoding);
     }
 }

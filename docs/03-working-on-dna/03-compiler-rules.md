@@ -100,11 +100,13 @@ The fix for `DnaReadability0003` names the variable after its type, so you may w
 
 ## Platform rules
 
-These check all of DNA's C#, except generated code. A file whose name ends with a platform, such as `Terminal.Windows.cs`, holds code for that platform, as [CODE-7](02-handbook.md#code) says. `.Unix.cs` is for Linux and macOS.
+These check all of DNA's C#, except generated code. A file whose name ends with a platform, such as `Files.Windows.cs`, holds code for that platform, as [CODE-7](02-handbook.md#code) says. `.Unix.cs` is for Linux and macOS.
 
 | Rule | What it finds |
 | --- | --- |
 | `DnaPlatform0001` | A method, property or constructor in a platform's file that isn't marked `[SupportedOSPlatform]` for that platform |
+| `DnaPlatform0002` | A native function, with `[LibraryImport]` or `[DllImport]`, that isn't in a `Dna.Runtime.Bedrock` project. Tests can have their own |
+| `DnaPlatform0003` | A use of Bedrock's functions, structs or constants for the operating system or a driver, from code that doesn't wrap them. `App`, `Checks`, `TargetPlatform`, `Utf8` and `Utf16` are for everyone |
 
 Mark the member, or a type around it, with its platform. A `.Unix.cs` file needs both, or only the one that a member is for:
 
@@ -128,6 +130,8 @@ else if (TargetPlatform.IsUnix)
 ```
 
 A test of one platform's code is marked for that platform too. It still runs on every computer.
+
+When you get `DnaPlatform0003`, use a module that wraps it, such as [Files](../02-making-a-game/06-files.md). A new module that wraps the operating system is added to the lists in `BedrockCallAnalyzer`.
 
 ## Adding a rule
 

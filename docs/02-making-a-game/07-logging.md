@@ -18,7 +18,7 @@ A value can be:
 
 - a number, a `bool` or a `char`
 - a `DateTime` or a `TimeSpan`
-- UTF-8 text, such as `"Ada"u8`, or a `StringFixed`, `StringDynamic` or `StringName`
+- UTF-8 text, such as `"Ada"u8`, or a `StringFixed`, `StringDynamic` or `StringInline`
 - a DNA type that writes itself, such as an `Error` or a `MemoryCallSite`
 
 `StringFixed.Append`, `AppendFormat` and `Error.Create` take the same values and formats.
@@ -78,7 +78,7 @@ Calls below it are left out of the build, with the code that works out their val
 
 When a game uses something in a wrong way, such as a collection after `Destroy()`, a check fails:
 
-- It writes why at the `critical` level, and ends the game.
+- It writes why, and ends the game.
 - The list of calls under it shows where the mistake is.
 - With a debugger attached, the game stops at the check first, so you can look around.
 

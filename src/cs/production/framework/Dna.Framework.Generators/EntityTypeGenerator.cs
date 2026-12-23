@@ -17,6 +17,7 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
     public const string TagWithFieldsId = "DnaEntities0002";
 
     private const string FrameworkNamespace = "bottlenoselabs.Dna.Framework";
+    private const string RuntimeNamespace = "bottlenoselabs.Dna.Runtime";
     private const string FrameworkPrefix = "global::" + FrameworkNamespace + ".";
     private const string Category = "bottlenoselabs.Dna.Entities";
     private const string HelpLink = "https://github.com/bottlenoselabs/dna/blob/main/docs/03-working-on-dna/03-compiler-rules.md#entity-rules";
@@ -42,11 +43,11 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
 
     private static readonly HashSet<string> FieldTypesToAdd =
     [
-        "Vector2",
-        "Vector3",
-        "Vector4",
-        "Quaternion",
-        "Entity"
+        RuntimeNamespace + ".Vector2",
+        RuntimeNamespace + ".Vector3",
+        RuntimeNamespace + ".Vector4",
+        RuntimeNamespace + ".Quaternion",
+        FrameworkNamespace + ".Entity"
     ];
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
@@ -211,7 +212,7 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
             return;
         }
 
-        if (IsFormattable(type) || IsFrameworkFieldType(type))
+        if (IsFormattable(type) || IsDnaFieldType(type))
         {
             _ = source.Append(Indent).Append("fields.Show(").Append(label).Append(", ").Append(access).Append(");\n");
             return;
@@ -244,7 +245,7 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
         }
 
         return type is INamedTypeSymbol { IsGenericType: false, Name: "Vector2" or "Vector3" } named
-            && named.ContainingNamespace.ToDisplayString() == FrameworkNamespace;
+            && named.ContainingNamespace.ToDisplayString() == RuntimeNamespace;
     }
 
     private static void AppendEnum(
@@ -343,11 +344,9 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
         };
     }
 
-    private static bool IsFrameworkFieldType(ITypeSymbol type)
+    private static bool IsDnaFieldType(ITypeSymbol type)
     {
-        return type is INamedTypeSymbol { IsGenericType: false } named
-            && FieldTypesToAdd.Contains(named.Name)
-            && named.ContainingNamespace.ToDisplayString() == FrameworkNamespace;
+        return FieldTypesToAdd.Contains(type.ToDisplayString());
     }
 
     private static void Emit(SourceProductionContext context, ImmutableArray<EntityTypeUse> uses)

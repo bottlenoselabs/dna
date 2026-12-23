@@ -14,7 +14,7 @@ internal readonly unsafe struct BlockingJob : IJob
         Volatile.Write(ref *IsStarted, 1);
         while (Volatile.Read(ref *IsReleased) == 0)
         {
-            Thread.Sleep(1);
+            System.Threading.Thread.Sleep(1);
         }
     }
 }

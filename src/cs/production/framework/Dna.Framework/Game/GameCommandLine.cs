@@ -110,7 +110,7 @@ internal ref struct GameCommandLine
 
     private static bool ReadFrameCount(ReadOnlySpan<byte> value, ref GameCommandLine commandLine)
     {
-        if (!IsDigits(value) || value.IsEmpty || StringUtf8.ReadInteger(value, out long count) != value.Length)
+        if (!IsDigits(value) || value.IsEmpty || Utf8.ReadInteger(value, out long count) != value.Length)
         {
             return false;
         }
@@ -122,7 +122,7 @@ internal ref struct GameCommandLine
 
     private static bool ReadImageInterval(ReadOnlySpan<byte> value, ref GameCommandLine commandLine)
     {
-        if (!IsDigits(value) || value.IsEmpty || StringUtf8.ReadInteger(value, out long interval) != value.Length || interval < 1)
+        if (!IsDigits(value) || value.IsEmpty || Utf8.ReadInteger(value, out long interval) != value.Length || interval < 1)
         {
             return false;
         }
@@ -134,7 +134,7 @@ internal ref struct GameCommandLine
 
     private static bool ReadFrameTime(ReadOnlySpan<byte> value, ref GameCommandLine commandLine)
     {
-        if (!StringUtf8.ReadSeconds(value, out var frameTime))
+        if (!Strings.ReadSeconds(value, out var frameTime))
         {
             return false;
         }

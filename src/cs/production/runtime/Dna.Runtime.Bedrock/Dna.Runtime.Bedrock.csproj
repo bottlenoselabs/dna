@@ -1,0 +1,34 @@
+<Project>
+
+  <Import Project="$(MSBuildThisFileDirectory)../../../build/ZeroCSharp/ZeroCSharp.props" />
+
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" Condition=" '$(IsZeroCSharp)' != 'true' " />
+  <Import Project="Sdk.props" Sdk="ZeroCSharp.Sdk" Condition=" '$(IsZeroCSharp)' == 'true' " />
+
+  <PropertyGroup>
+    <TargetFramework Condition=" '$(IsZeroCSharp)' != 'true' ">net11.0</TargetFramework>
+    <AssemblyName>bottlenoselabs.Dna.Runtime.Bedrock</AssemblyName>
+    <RootNamespace>bottlenoselabs.Dna.Runtime</RootNamespace>
+    <IsAotCompatible Condition=" '$(IsZeroCSharp)' != 'true' ">true</IsAotCompatible>
+    <IsEnabledGameCodeRules>true</IsEnabledGameCodeRules>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../../../build/CodeAnalysis/PublicAPIAttribute.cs" Link="PublicAPIAttribute.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Dna.Runtime.Bedrock.Tests" />
+    <InternalsVisibleTo Include="Dna.Runtime.Collections.Tests" />
+    <InternalsVisibleTo Include="Dna.Runtime.Files.Tests" />
+    <InternalsVisibleTo Include="Dna.Runtime.Logs.Tests" />
+    <InternalsVisibleTo Include="Dna.Runtime.Memory.Tests" />
+    <InternalsVisibleTo Include="Dna.Runtime.Platform.Threads.Tests" />
+    <InternalsVisibleTo Include="Dna.Runtime.Strings.Tests" />
+    <InternalsVisibleTo Include="Dna.Framework.Tests" />
+  </ItemGroup>
+
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" Condition=" '$(IsZeroCSharp)' != 'true' " />
+  <Import Project="Sdk.targets" Sdk="ZeroCSharp.Sdk" Condition=" '$(IsZeroCSharp)' == 'true' " />
+
+</Project>

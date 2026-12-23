@@ -17,11 +17,23 @@
     <Compile Remove="Gpu/Metal/**" Condition=" '$(GpuApi)' != 'Metal' " />
     <Compile Remove="Gpu/None/**" Condition=" '$(GpuApi)' != 'None' " />
     <Compile Remove="Gpu/Vulkan/**" Condition=" '$(GpuApi)' != 'Vulkan' " />
-    <Compile Remove="Gpu/WebGpu/Gpu*.cs" Condition=" '$(GpuApi)' != 'WebGpu' " />
+    <Compile Remove="Gpu/WebGpu/**" Condition=" '$(GpuApi)' != 'WebGpu' " />
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="../../../build/CodeAnalysis/PublicAPIAttribute.cs" Link="PublicAPIAttribute.cs" />
+    <ProjectReference Include="../../runtime/Dna.Runtime.Bedrock/Dna.Runtime.Bedrock.csproj" />
+    <ProjectReference Include="../../runtime/Dna.Runtime.Bedrock.Metal/Dna.Runtime.Bedrock.Metal.csproj" />
+    <ProjectReference Include="../../runtime/Dna.Runtime.Bedrock.Vulkan/Dna.Runtime.Bedrock.Vulkan.csproj" />
+    <ProjectReference Include="../../runtime/Dna.Runtime.Bedrock.WebGpu/Dna.Runtime.Bedrock.WebGpu.csproj" />
+    <ProjectReference Include="../../runtime/Dna.Runtime.Collections/Dna.Runtime.Collections.csproj" />
+    <ProjectReference Include="../../runtime/Dna.Runtime.Errors/Dna.Runtime.Errors.csproj" />
+    <ProjectReference Include="../../runtime/Dna.Runtime.Files/Dna.Runtime.Files.csproj" />
+    <ProjectReference Include="../../runtime/Dna.Runtime.Logs/Dna.Runtime.Logs.csproj" />
+    <ProjectReference Include="../../runtime/Dna.Runtime.Maths/Dna.Runtime.Maths.csproj" />
+    <ProjectReference Include="../../runtime/Dna.Runtime.Memory/Dna.Runtime.Memory.csproj" />
+    <ProjectReference Include="../../runtime/Dna.Runtime.Platform.Hardware/Dna.Runtime.Platform.Hardware.csproj" />
+    <ProjectReference Include="../../runtime/Dna.Runtime.Platform.Threads/Dna.Runtime.Platform.Threads.csproj" />
+    <ProjectReference Include="../../runtime/Dna.Runtime.Strings/Dna.Runtime.Strings.csproj" />
   </ItemGroup>
 
   <ItemGroup>

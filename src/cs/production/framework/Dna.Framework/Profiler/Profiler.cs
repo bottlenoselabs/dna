@@ -305,7 +305,7 @@ public static partial class Profiler
         ReadOnlySpan<byte> name,
         float budgetShare)
     {
-        var shortName = name.Length > StringName.MaximumLength ? name[..StringName.MaximumLength] : name;
+        var shortName = name.Length > StringInline.MaximumLength ? name[..StringInline.MaximumLength] : name;
         ref var parent = ref state.Nodes[state.CurrentNode];
         var child = parent.FirstChild;
         while (child != FrameNode)

@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal struct ProfilerJobNode
 {
-    public StringName Name;
+    public StringInline Name;
     public long CountInFrame;
     public long BatchCountInFrame;
     public long TicksInFrame;

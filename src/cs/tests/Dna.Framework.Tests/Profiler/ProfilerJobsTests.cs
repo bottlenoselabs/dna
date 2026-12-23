@@ -22,9 +22,9 @@ public sealed class ProfilerJobsTests : IDisposable
         LogMessages.Capture();
         TestMemory.InitializeShared();
         Assert.False(Jobs.Initialize(WorkerCount).IsError);
-        JobTypeName<SpinningJob>.Value = new StringName("SpinningJob"u8);
-        JobTypeName<NestingJob>.Value = new StringName("NestingJob"u8);
-        JobTypeName<MovingJob>.Value = new StringName("MovingJob"u8);
+        JobTypeName<SpinningJob>.Value = new StringInline("SpinningJob"u8);
+        JobTypeName<NestingJob>.Value = new StringInline("NestingJob"u8);
+        JobTypeName<MovingJob>.Value = new StringInline("MovingJob"u8);
     }
 
     public void Dispose()
@@ -177,7 +177,7 @@ public sealed class ProfilerJobsTests : IDisposable
         Start();
         for (var number = 0; number < Profiler.MaximumJobCount + 2; number++)
         {
-            var name = new StringName(Encoding.UTF8.GetBytes(string.Create(CultureInfo.InvariantCulture, $"Job {number}")));
+            var name = new StringInline(Encoding.UTF8.GetBytes(string.Create(CultureInfo.InvariantCulture, $"Job {number}")));
             Profiler.AddJob(name, 1, 1);
         }
 
