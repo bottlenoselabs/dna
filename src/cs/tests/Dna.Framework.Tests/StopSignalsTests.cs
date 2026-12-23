@@ -34,7 +34,7 @@ public sealed class StopSignalsTests : IDisposable
 
         Assert.InRange(SignalledGame.FrameCount, SignalledGame.SignalFrame, SignalledGame.MaximumFrameCount - 1);
         var message = Assert.Single(LogMessages.Messages);
-        Assert.Contains("asked to with Ctrl+C", message, StringComparison.Ordinal);
+        Assert.Contains($"stops after frame {SignalledGame.FrameCount}, because it was asked to with Ctrl+C", message, StringComparison.Ordinal);
         var actionAfter = SignalledGame.GetInterruptAction();
         Assert.Equal(actionBefore.Handler, actionAfter.Handler);
         Assert.Equal(actionBefore.Flags, actionAfter.Flags);
