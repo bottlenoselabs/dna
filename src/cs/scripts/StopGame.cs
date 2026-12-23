@@ -1,10 +1,11 @@
 #!/usr/bin/env dotnet
+#:include StopSignal.cs
+#:include StopSignal.Windows.cs
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
 using System.Diagnostics;
 using System.Globalization;
-using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 
 const double FirstWaitSeconds = 0.5;
@@ -18,9 +19,9 @@ if (args.Length < 2)
     return 1;
 }
 
-if (!OperatingSystem.IsMacOS())
+if (!OperatingSystem.IsWindows() && !OperatingSystem.IsMacOS())
 {
-    Console.Error.WriteLine("StopGame.cs only works on macOS: .NET can't send Ctrl+C to a game on Windows, and a game on Linux doesn't catch it.");
+    Console.Error.WriteLine("StopGame.cs only works on Windows and macOS: a game on Linux doesn't catch Ctrl+C.");
     return 1;
 }
 
@@ -67,6 +68,11 @@ int? PlayAndStop(TimeSpan wait)
         StandardOutputHandle = output,
         StandardErrorHandle = output
     };
+    if (OperatingSystem.IsWindows())
+    {
+        startInfo.CreateNewProcessGroup = true;
+    }
+
     File.Delete(recordingPath);
     using var process = Process.Start(startInfo)!;
     var startTime = Stopwatch.StartNew();
@@ -80,7 +86,7 @@ int? PlayAndStop(TimeSpan wait)
 
     if (!process.WaitForExit(wait))
     {
-        _ = process.Signal(PosixSignal.SIGINT);
+        StopSignal.Send(process);
         if (!process.WaitForExit(TimeSpan.FromSeconds(MostSecondsToStop)))
         {
             process.Kill();
