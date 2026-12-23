@@ -99,7 +99,7 @@ internal static class GpuShaderReloads
                 continue;
             }
 
-            var hash = StringUtf8.GetHash(block.IsEmpty ? default : block.Bytes);
+            var hash = Utf8.GetHash(block.IsEmpty ? default : block.Bytes);
             if (hash == reload.Hash)
             {
                 Memory.Allocator.Free(block);
@@ -156,7 +156,7 @@ internal static class GpuShaderReloads
         reload.Texts = texts;
         reload.PathLength = path.Length;
         reload.FirstEntryPointLength = firstEntryPoint.Length;
-        reload.Hash = StringUtf8.GetHash(shader.Bytes);
+        reload.Hash = Utf8.GetHash(shader.Bytes);
         if (!_reloads.Add(reload))
         {
             Memory.Allocator.Free(texts);

@@ -31,7 +31,7 @@ public partial struct ChildProgram
             count++;
             commandLine[length] = '"';
             length++;
-            length += StringUtf16.Write(argument, commandLine[length..], out _);
+            length += Utf16.Write(argument, commandLine[length..], out _);
             commandLine[length] = '"';
             commandLine[length + 1] = ' ';
             length += 2;

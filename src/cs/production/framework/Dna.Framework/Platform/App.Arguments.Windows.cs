@@ -162,7 +162,7 @@ internal static partial class App
         Span<byte> destination,
         ref int length)
     {
-        length += StringUtf8.Write(characters, destination[length..], out var isWhole);
+        length += Utf8.Write(characters, destination[length..], out var isWhole);
         return isWhole;
     }
 

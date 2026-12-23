@@ -28,7 +28,7 @@ internal static partial class MacOS
             }
         }
 
-        return StringUtf8.ReadInteger(version, out int major) > 0 ? major : 0;
+        return Utf8.ReadInteger(version, out int major) > 0 ? major : 0;
     }
 
     [LibraryImport(NativeLibraries.System, EntryPoint = "sysctlbyname")]

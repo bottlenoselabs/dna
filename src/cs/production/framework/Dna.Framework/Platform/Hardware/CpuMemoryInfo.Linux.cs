@@ -25,7 +25,7 @@ public partial struct CpuMemoryInfo
             }
 
             var value = line[key.Length..].TrimStart((byte)' ');
-            var length = StringUtf8.ReadInteger(value, out long number);
+            var length = Utf8.ReadInteger(value, out long number);
             if (length == 0)
             {
                 return 0;

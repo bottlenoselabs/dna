@@ -27,7 +27,7 @@ internal static partial class Strings
         }
 
         long seconds = 0;
-        if (!whole.IsEmpty && (StringUtf8.ReadInteger(whole, out seconds) != whole.Length || seconds > MaximumSeconds))
+        if (!whole.IsEmpty && (Utf8.ReadInteger(whole, out seconds) != whole.Length || seconds > MaximumSeconds))
         {
             return false;
         }
@@ -70,7 +70,7 @@ internal static partial class Strings
             }
         }
 
-        return StringUtf8.Write(text[..length], destination, out isWhole);
+        return Utf8.Write(text[..length], destination, out isWhole);
     }
 
     public static bool ReadFloat(
@@ -114,7 +114,7 @@ internal static partial class Strings
 
         if (index < utf8.Length && utf8[index] is (byte)'E' or (byte)'e')
         {
-            var exponentLength = StringUtf8.ReadInteger(utf8[(index + 1)..], out int written);
+            var exponentLength = Utf8.ReadInteger(utf8[(index + 1)..], out int written);
             if (exponentLength == 0 || written is < -MaximumExponent or > MaximumExponent)
             {
                 return false;
@@ -166,7 +166,7 @@ internal static partial class Strings
             }
         }
 
-        return StringUtf8.Write(text[..length], destination, out isWhole);
+        return Utf8.Write(text[..length], destination, out isWhole);
     }
 
     private static void AddDigit(

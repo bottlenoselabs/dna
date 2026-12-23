@@ -42,7 +42,7 @@ public readonly ref struct PluginArguments
     public bool TryGetInteger(int index, out int value)
     {
         var word = GetWord(index);
-        var length = StringUtf8.ReadInteger(word, out value);
+        var length = Utf8.ReadInteger(word, out value);
         if (length > 0 && length == word.Length)
         {
             return true;

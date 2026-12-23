@@ -36,7 +36,7 @@ internal static partial class App
         }
 
         Span<char> text = stackalloc char[MaximumConsoleLength];
-        var length = StringUtf16.Write(utf8, text, out _);
+        var length = Utf16.Write(utf8, text, out _);
         fixed (char* start = text)
         {
             unsafe

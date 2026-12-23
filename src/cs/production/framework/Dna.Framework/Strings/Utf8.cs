@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static class StringUtf8
+internal static class Utf8
 {
     public const int ReplacementCodePoint = 0xFFFD;
     public const int FirstSupplementaryCodePoint = 0x10000;
@@ -53,7 +53,7 @@ internal static class StringUtf8
         var index = 0;
         while (index < text.Length)
         {
-            var code = StringUtf16.ReadCodePoint(text[index..], out var consumed);
+            var code = Utf16.ReadCodePoint(text[index..], out var consumed);
             var count = WriteCodePoint(code, bytes);
             if (length + count > destination.Length)
             {

@@ -19,11 +19,11 @@ internal readonly struct FormattedPoint(int x, int y) : IStringFormattable
         ReadOnlySpan<byte> format,
         out bool isWhole)
     {
-        var length = StringUtf8.Write("("u8, destination, out isWhole);
+        var length = Utf8.Write("("u8, destination, out isWhole);
         length += StringFormatValue.FromInt32(X).Write(destination[length..], format, out isWhole);
-        length += StringUtf8.Write(", "u8, destination[length..], out isWhole);
+        length += Utf8.Write(", "u8, destination[length..], out isWhole);
         length += StringFormatValue.FromInt32(Y).Write(destination[length..], format, out isWhole);
-        length += StringUtf8.Write(")"u8, destination[length..], out isWhole);
+        length += Utf8.Write(")"u8, destination[length..], out isWhole);
         return length;
     }
 }

@@ -49,7 +49,7 @@ public readonly struct MemoryBudget : IStringFormattable
         out bool isWhole)
     {
         var name = Name;
-        return StringUtf8.Write(name.AsUtf8(), destination, out isWhole);
+        return Utf8.Write(name.AsUtf8(), destination, out isWhole);
     }
 
     public static implicit operator StringFormatValue(in MemoryBudget value)

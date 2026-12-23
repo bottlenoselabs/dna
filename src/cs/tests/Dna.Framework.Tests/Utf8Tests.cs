@@ -6,7 +6,7 @@ using System.Text;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-public sealed class StringUtf8Tests
+public sealed class Utf8Tests
 {
     private static readonly string[] Texts =
     [
@@ -37,8 +37,8 @@ public sealed class StringUtf8Tests
         var expected = Encoding.UTF8.GetBytes(char.ConvertFromUtf32(character));
         var destination = new byte[4];
 
-        var length = StringUtf8.Write(character, destination, out var isWhole);
-        var shortLength = StringUtf8.Write(character, new byte[expected.Length - 1], out var isShortWhole);
+        var length = Utf8.Write(character, destination, out var isWhole);
+        var shortLength = Utf8.Write(character, new byte[expected.Length - 1], out var isShortWhole);
 
         Assert.True(isWhole);
         Assert.Equal(expected, destination[..length]);
@@ -55,8 +55,8 @@ public sealed class StringUtf8Tests
             var isLong = Utf8Parser.TryParse(utf8, out long expectedLong, out var expectedLongLength);
             var isInt = Utf8Parser.TryParse(utf8, out int expectedInt, out var expectedIntLength);
 
-            var longLength = StringUtf8.ReadInteger(utf8, out long actualLong);
-            var intLength = StringUtf8.ReadInteger(utf8, out int actualInt);
+            var longLength = Utf8.ReadInteger(utf8, out long actualLong);
+            var intLength = Utf8.ReadInteger(utf8, out int actualInt);
 
             Assert.Equal(isLong ? expectedLongLength : 0, longLength);
             Assert.Equal(isLong ? expectedLong : 0, actualLong);
@@ -72,7 +72,7 @@ public sealed class StringUtf8Tests
         {
             var bytes = new byte[64];
 
-            var length = StringUtf8.Write(text.AsSpan(), bytes, out var isWhole);
+            var length = Utf8.Write(text.AsSpan(), bytes, out var isWhole);
 
             Assert.True(isWhole);
             Assert.Equal(Encoding.UTF8.GetBytes(text), bytes[..length]);
@@ -114,8 +114,8 @@ public sealed class StringUtf8Tests
         Span<byte> bytes = stackalloc byte[5];
         Span<char> chars = stackalloc char[3];
 
-        var byteLength = StringUtf8.Write("ab🙂".AsSpan(), bytes, out var isWholeBytes);
-        var charLength = StringUtf16.Write("ab🙂"u8, chars, out var isWholeChars);
+        var byteLength = Utf8.Write("ab🙂".AsSpan(), bytes, out var isWholeBytes);
+        var charLength = Utf16.Write("ab🙂"u8, chars, out var isWholeChars);
 
         Assert.False(isWholeBytes);
         Assert.Equal(2, byteLength);
@@ -127,7 +127,7 @@ public sealed class StringUtf8Tests
     {
         var chars = new char[64];
 
-        var length = StringUtf16.Write(utf8, chars, out var isWhole);
+        var length = Utf16.Write(utf8, chars, out var isWhole);
 
         Assert.True(isWhole);
         Assert.Equal(Encoding.UTF8.GetString(utf8), new string(chars, 0, length));
@@ -143,6 +143,6 @@ public sealed class StringUtf8Tests
     [InlineData(-1, 0)]
     public void ACharacterStartsAtItsFirstByte(int index, int start)
     {
-        Assert.Equal(start, StringUtf8.FindCharacterStart("aéb"u8, index));
+        Assert.Equal(start, Utf8.FindCharacterStart("aéb"u8, index));
     }
 }

@@ -44,7 +44,7 @@ internal struct MemoryCallSites
         }
 
         var path = file[..Math.Min(file.Length, MaximumFileLength)];
-        var hash = (int)HashMapFunctions.Mix(StringUtf8.GetHash(path) + (ulong)line);
+        var hash = (int)HashMapFunctions.Mix(Utf8.GetHash(path) + (ulong)line);
         var id = Find(path, line, hash);
         if (id != 0)
         {

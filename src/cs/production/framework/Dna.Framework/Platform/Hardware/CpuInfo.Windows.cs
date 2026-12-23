@@ -73,7 +73,7 @@ internal partial struct CpuInfo
 
         var written = text[..(int)(size / sizeof(char))];
         var end = written.IndexOf('\0');
-        var length = StringUtf8.Write(end < 0 ? written : written[..end], name, out _);
+        var length = Utf8.Write(end < 0 ? written : written[..end], name, out _);
         SetName(name[..length]);
     }
 
@@ -82,7 +82,7 @@ internal partial struct CpuInfo
         ReadOnlySpan<byte> utf8,
         Span<char> destination)
     {
-        var length = StringUtf16.Write(utf8, destination[..^1], out var isWhole);
+        var length = Utf16.Write(utf8, destination[..^1], out var isWhole);
         if (!isWhole)
         {
             return false;

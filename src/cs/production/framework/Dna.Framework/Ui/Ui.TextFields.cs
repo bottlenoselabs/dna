@@ -59,8 +59,8 @@ public static partial class Ui
     {
         ref var state = ref State;
         var isKept = state.WidgetStates.TryGetValue(id, out var kept);
-        var cursor = StringUtf8.FindCharacterStart(text.AsUtf8(), (int)kept.X);
-        var anchor = state.SelectionId == id ? StringUtf8.FindCharacterStart(text.AsUtf8(), state.SelectionAnchor) : cursor;
+        var cursor = Utf8.FindCharacterStart(text.AsUtf8(), (int)kept.X);
+        var anchor = state.SelectionId == id ? Utf8.FindCharacterStart(text.AsUtf8(), state.SelectionAnchor) : cursor;
         var scroll = kept.Y;
         _ = Press(
             id,
@@ -151,7 +151,7 @@ public static partial class Ui
         }
 
         Span<byte> bytes = stackalloc byte[MaximumBytesPerCharacter];
-        var length = StringUtf8.Write(character, bytes, out _);
+        var length = Utf8.Write(character, bytes, out _);
         if (length <= state.TypedSoon.Capacity - state.TypedSoon.AsUtf8().Length)
         {
             _ = state.TypedSoon.Append(bytes[..length]);
@@ -248,7 +248,7 @@ public static partial class Ui
 
         isChanged |= DeleteSelected(ref text, ref selection);
         var free = text.Capacity - text.AsUtf8().Length;
-        var fitting = StringUtf8.FindCharacterStart(typed, Math.Min(typed.Length, free));
+        var fitting = Utf8.FindCharacterStart(typed, Math.Min(typed.Length, free));
         if (fitting > 0)
         {
             _ = text.Insert(selection.Cursor, typed[..fitting]);

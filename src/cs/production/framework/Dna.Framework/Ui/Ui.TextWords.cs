@@ -22,7 +22,7 @@ public static partial class Ui
         int cursor,
         bool isByWord)
     {
-        return isByWord ? FindWordStart(utf8, cursor) : StringUtf8.FindCharacterStart(utf8, cursor - 1);
+        return isByWord ? FindWordStart(utf8, cursor) : Utf8.FindCharacterStart(utf8, cursor - 1);
     }
 
     private static int FindWordEnd(ReadOnlySpan<byte> utf8, int index)
@@ -93,7 +93,7 @@ public static partial class Ui
             start = next;
         }
 
-        return StringUtf8.FindCharacterStart(utf8, utf8.Length - 1);
+        return Utf8.FindCharacterStart(utf8, utf8.Length - 1);
     }
 
     private static int GetKind(byte value)

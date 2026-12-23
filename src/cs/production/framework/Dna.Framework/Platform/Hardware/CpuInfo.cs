@@ -115,6 +115,6 @@ internal partial struct CpuInfo : IStringFormattable
 
     private void SetName(ReadOnlySpan<byte> name)
     {
-        _nameLength = StringUtf8.Write(name.Trim(" \t\r\n\0"u8), _name, out _);
+        _nameLength = Utf8.Write(name.Trim(" \t\r\n\0"u8), _name, out _);
     }
 }

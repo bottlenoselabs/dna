@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static class StringUtf16
+internal static class Utf16
 {
     private const int HighSurrogateStart = 0xD800;
     private const int LowSurrogateStart = 0xDC00;
@@ -17,8 +17,8 @@ internal static class StringUtf16
         var index = 0;
         while (index < utf8.Length)
         {
-            var code = StringUtf8.ReadCodePoint(utf8[index..], out var consumed);
-            var count = code >= StringUtf8.FirstSupplementaryCodePoint ? 2 : 1;
+            var code = Utf8.ReadCodePoint(utf8[index..], out var consumed);
+            var count = code >= Utf8.FirstSupplementaryCodePoint ? 2 : 1;
             if (length + count > destination.Length)
             {
                 isWhole = false;
@@ -31,7 +31,7 @@ internal static class StringUtf16
             }
             else
             {
-                var offset = code - StringUtf8.FirstSupplementaryCodePoint;
+                var offset = code - Utf8.FirstSupplementaryCodePoint;
                 destination[length] = (char)(HighSurrogateStart + (offset >> 10));
                 destination[length + 1] = (char)(LowSurrogateStart + (offset & 0x3FF));
             }
@@ -57,10 +57,10 @@ internal static class StringUtf16
 
         if (!char.IsHighSurrogate(first) || text.Length < 2 || !char.IsLowSurrogate(text[1]))
         {
-            return StringUtf8.ReplacementCodePoint;
+            return Utf8.ReplacementCodePoint;
         }
 
         consumed = 2;
-        return StringUtf8.FirstSupplementaryCodePoint + ((first - HighSurrogateStart) << 10) + (text[1] - LowSurrogateStart);
+        return Utf8.FirstSupplementaryCodePoint + ((first - HighSurrogateStart) << 10) + (text[1] - LowSurrogateStart);
     }
 }

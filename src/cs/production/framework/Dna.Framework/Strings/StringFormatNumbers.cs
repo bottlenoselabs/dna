@@ -63,19 +63,19 @@ internal static class StringFormatNumbers
 
         if (double.IsNaN(value))
         {
-            return StringUtf8.Write("NaN"u8, destination, out isWhole);
+            return Utf8.Write("NaN"u8, destination, out isWhole);
         }
 
         if (double.IsInfinity(value))
         {
-            return StringUtf8.Write(value > 0 ? "Infinity"u8 : "-Infinity"u8, destination, out isWhole);
+            return Utf8.Write(value > 0 ? "Infinity"u8 : "-Infinity"u8, destination, out isWhole);
         }
 
         Span<byte> text = stackalloc byte[MaximumLength];
         var length = numberFormat.Style == StringNumberStyle.Shortest
             ? WriteShortest(value, precision, text)
             : WriteFixed(value, precision, numberFormat, text);
-        return StringUtf8.Write(text[..length], destination, out isWhole);
+        return Utf8.Write(text[..length], destination, out isWhole);
     }
 
     private static int WriteInteger(
@@ -95,7 +95,7 @@ internal static class StringFormatNumbers
         if (format.Style is StringNumberStyle.Hex or StringNumberStyle.HexLower)
         {
             length += WriteDigits(value, 16, format.Style == StringNumberStyle.HexLower, format.IntegerDigits, text[length..]);
-            return StringUtf8.Write(text[..length], destination, out isWhole);
+            return Utf8.Write(text[..length], destination, out isWhole);
         }
 
         length += WriteDigits(value, 10, false, format.IntegerDigits, text[length..]);
@@ -106,7 +106,7 @@ internal static class StringFormatNumbers
             length += format.MinimumDecimals;
         }
 
-        return StringUtf8.Write(text[..length], destination, out isWhole);
+        return Utf8.Write(text[..length], destination, out isWhole);
     }
 
     private static int WriteDigits(

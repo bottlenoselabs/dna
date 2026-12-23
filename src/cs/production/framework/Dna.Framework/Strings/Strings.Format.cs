@@ -39,7 +39,7 @@ internal static partial class Strings
             var isEscaped = rest.Length > 1 && rest[0] == rest[1] && rest[0] is (byte)'{' or (byte)'}';
             if (isEscaped)
             {
-                written += StringUtf8.Write(rest[..1], destination[written..], out isWhole);
+                written += Utf8.Write(rest[..1], destination[written..], out isWhole);
                 index += 2;
                 continue;
             }
@@ -48,7 +48,7 @@ internal static partial class Strings
             {
                 var literalLength = rest[1..].IndexOfAny((byte)'{', (byte)'}') + 1;
                 var literal = literalLength == 0 ? rest : rest[..literalLength];
-                written += StringUtf8.Write(literal, destination[written..], out isWhole);
+                written += Utf8.Write(literal, destination[written..], out isWhole);
                 index += literal.Length;
                 continue;
             }

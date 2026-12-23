@@ -23,7 +23,7 @@ internal static class WindowsClipboard
         unsafe
         {
             var text = new Span<char>((void*)Kernel32.GlobalLock(memory), utf8.Length + 1);
-            var length = StringUtf16.Write(utf8, text[..^1], out _);
+            var length = Utf16.Write(utf8, text[..^1], out _);
             text[length] = '\0';
         }
 

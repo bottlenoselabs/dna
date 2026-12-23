@@ -57,7 +57,7 @@ public struct StringName : IEquatable<StringName>, IHashKey<StringName>
 
     static ulong IHashKey<StringName>.GetHash(in StringName key)
     {
-        return StringUtf8.GetHash(key.AsUtf8());
+        return Utf8.GetHash(key.AsUtf8());
     }
 
     [UnscopedRef]
@@ -79,7 +79,7 @@ public struct StringName : IEquatable<StringName>, IHashKey<StringName>
 
     public bool Append(ReadOnlySpan<byte> utf8)
     {
-        var length = StringUtf8.Write(utf8, GetFree(), out var isWhole);
+        var length = Utf8.Write(utf8, GetFree(), out var isWhole);
         return Advance(length, isWhole);
     }
 

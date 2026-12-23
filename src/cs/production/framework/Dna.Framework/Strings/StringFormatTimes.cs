@@ -56,7 +56,7 @@ internal static class StringFormatTimes
             length += written;
         }
 
-        return StringUtf8.Write(text[..length], destination, out isWhole);
+        return Utf8.Write(text[..length], destination, out isWhole);
     }
 
     public static int WriteDuration(
@@ -101,7 +101,7 @@ internal static class StringFormatTimes
             length += written;
         }
 
-        return StringUtf8.Write(text[..length], destination, out isWhole);
+        return Utf8.Write(text[..length], destination, out isWhole);
     }
 
     private static int WriteDefaultDuration(
@@ -137,7 +137,7 @@ internal static class StringFormatTimes
             length += WriteFraction(fraction, MaximumFractionDigits, text[length..]);
         }
 
-        return StringUtf8.Write(text[..length], destination, out isWhole);
+        return Utf8.Write(text[..length], destination, out isWhole);
     }
 
     private static int CountRepeats(ReadOnlySpan<byte> format)

@@ -26,7 +26,7 @@ internal static partial class FolderWatcher
         }
 
         Span<char> path = stackalloc char[Files.MaximumPathLength + 1];
-        var length = StringUtf16.Write(joined[..joinedLength], path, out _);
+        var length = Utf16.Write(joined[..joinedLength], path, out _);
         path[length] = '\0';
         fixed (char* start = path)
         {

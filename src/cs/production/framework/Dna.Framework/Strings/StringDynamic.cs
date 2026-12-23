@@ -106,7 +106,7 @@ public readonly struct StringDynamic : IEquatable<StringDynamic>
     {
         var original = State.Data;
         _ = Reserve(utf8.Length, original);
-        var length = StringUtf8.Write(utf8, GetFree(), out var isWhole);
+        var length = Utf8.Write(utf8, GetFree(), out var isWhole);
         FreeIfReplaced(original);
         return Advance(length, isWhole);
     }

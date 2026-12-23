@@ -124,7 +124,7 @@ internal static class InputText
         }
 
         var frameWord = TakeWord(ref trimmed);
-        if (StringUtf8.ReadInteger(frameWord, out frame) != frameWord.Length || frame < 1)
+        if (Utf8.ReadInteger(frameWord, out frame) != frameWord.Length || frame < 1)
         {
             return InputTextLine.Damaged;
         }
@@ -268,7 +268,7 @@ internal static class InputText
     private static bool ReadText(ref ReadOnlySpan<byte> text, out InputEvent inputEvent)
     {
         var word = TakeWord(ref text);
-        var readLength = StringUtf8.ReadInteger(word, out int character);
+        var readLength = Utf8.ReadInteger(word, out int character);
         var isRead = !word.IsEmpty && readLength == word.Length;
         inputEvent = new InputEvent
         {

@@ -24,7 +24,7 @@ internal static class StringMessage
             return length;
         }
 
-        length = StringUtf8.Write(destination[..length], destination[..^Ellipsis.Length], out _);
+        length = Utf8.Write(destination[..length], destination[..^Ellipsis.Length], out _);
         Ellipsis.CopyTo(destination[length..]);
         return length + Ellipsis.Length;
     }
