@@ -43,7 +43,7 @@ The job `CI` passes only if the others do, so it's the one to require before mer
 | Check the commits | A pull request's commits are signed, have noreply emails and name no AI tool, and its title and commits are conventional commits, as [WORK-4 and WORK-6](02-handbook.md#working-together) say. | |
 | Build and test | Everything, built without a GPU (`GpuApi` `None`), so the GPU's tests check all but what's drawn and computed. | `dotnet test -p:GpuApi=None` |
 | Vulkan | On Linux, the framework's and DNA Engine 2D's tests with Vulkan, and the Triangle published with Vulkan and played. | `dotnet test --project tests/Dna.Framework.Tests -p:GpuApi=Vulkan`, and the same for `tests/Dna.Engine2D.Tests`, with the [Vulkan SDK](../02-making-a-game/08-gpu.md#where-it-runs) |
-| Play test | planetOS, built without a GPU, plays 600 frames without a window, records its input and replays it. Then arenaOS does the same. | The script [below](#on-a-mac) |
+| Play test | planetOS, built without a GPU, plays 600 frames without a window, records its input and replays it. Then arenaOS does the same. On Windows, both are then stopped while they play. | The script [below](#on-a-mac) |
 | Zero C# | The same play tests, built with Zero C#. Then planetOS, published, replays what its .NET build recorded. Then planetOS, built in Debug, plays again, and lists the memory that it never freed. | The script [below](#on-a-mac) |
 | WebAssembly | On Linux, arenaOS, published for a browser, plays without a GPU in [wasmtime](https://wasmtime.dev). It draws with WebGPU in Chrome, as the Triangle does. | The script [below](#on-a-mac), with `--browser` |
 

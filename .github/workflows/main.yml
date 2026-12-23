@@ -190,6 +190,13 @@ jobs:
         timeout-minutes: 5
         run: .github/scripts/play-test.sh "Games.ArenaOS" dotnet artifacts/bin/Games.ArenaOS/release/Games.ArenaOS.dll
 
+      - name: "Stop planetOS and arenaOS, which Linux doesn't have yet"
+        if: ${{ runner.os == 'Windows' }}
+        timeout-minutes: 5
+        run: |
+          dotnet src/cs/scripts/StopGame.cs "Games.PlanetOS" dotnet artifacts/bin/Games.PlanetOS/release/Games.PlanetOS.dll
+          dotnet src/cs/scripts/StopGame.cs "Games.ArenaOS" dotnet artifacts/bin/Games.ArenaOS/release/Games.ArenaOS.dll
+
   zero-csharp-job:
     name: "Zero C#: ${{ matrix.os }}"
     needs: changes-job
@@ -235,6 +242,13 @@ jobs:
           extension=""
           if [[ "$RUNNER_OS" == "Windows" ]]; then extension=".exe"; fi
           .github/scripts/play-test.sh "Games.ArenaOS" "artifacts/zero-cs/bin/Games.ArenaOS/release/Games.ArenaOS$extension"
+
+      - name: "Stop planetOS and arenaOS built with Zero C#, which Linux doesn't have yet"
+        if: ${{ runner.os == 'Windows' }}
+        timeout-minutes: 5
+        run: |
+          dotnet src/cs/scripts/StopGame.cs "Games.PlanetOS" artifacts/zero-cs/bin/Games.PlanetOS/release/Games.PlanetOS.exe
+          dotnet src/cs/scripts/StopGame.cs "Games.ArenaOS" artifacts/zero-cs/bin/Games.ArenaOS/release/Games.ArenaOS.exe
 
       - name: "Replay planetOS's recording from .NET with the published planetOS"
         timeout-minutes: 5
