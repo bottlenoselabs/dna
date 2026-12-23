@@ -409,6 +409,7 @@ public sealed unsafe class WorldTests : IDisposable
 
         Assert.True(Memory.EntitiesBudget.Allocated < allocated);
         Assert.False(world.IsAlive);
+        Assert.Empty(LogMessages.Messages);
     }
 
     [Fact]

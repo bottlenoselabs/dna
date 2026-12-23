@@ -31,6 +31,18 @@ public sealed unsafe class RelationshipTests : IDisposable
     }
 
     [Fact]
+    public void AnEntityHasTheTargetOfEachOfItsRelationships()
+    {
+        var parent = _world.CreateEntity();
+        var liked = _world.CreateEntity();
+
+        var child = _world.CreateEntity().Add<ChildOf>(parent).Add<TestLikes>(liked);
+
+        Assert.Equal(parent, child.GetTarget<ChildOf>());
+        Assert.Equal(liked, child.GetTarget<TestLikes>());
+    }
+
+    [Fact]
     public void AnotherTargetTakesThePlaceOfTheFirst()
     {
         var first = _world.CreateEntity();
