@@ -11,6 +11,8 @@ const string PublishedTriangle = "artifacts/zero-cs/publish/Examples.Triangle/re
 const string Assetyard = "src/cs/production/tools/Assetyard";
 const string BrowserPlay = "src/cs/production/tools/BrowserPlay/BrowserPlay.cs";
 const string Chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+const string PlayTest = ".github/scripts/play-test.sh";
+const string StopGame = "src/cs/scripts/StopGame.cs";
 const string Safari = "/usr/bin/safaridriver";
 const string Triangle = "src/cs/examples/Triangle";
 const string ArenaOS = "src/cs/games/ArenaOS";
@@ -36,7 +38,7 @@ Environment.SetEnvironmentVariable("CI", "true");
 var time = Stopwatch.StartNew();
 var logFolder = Directory.CreateTempSubdirectory("test-before-push-").FullName;
 string[] games = [Triangle, PlanetOS, ArenaOS];
-var isPassed = Build() && TestAndBuildGames() && Play("play") && Play("stop") && BuildForMetal();
+var isPassed = Build() && TestAndBuildGames() && Play("play", PlayTest) && BuildStopGame() && Play("stop", StopGame) && BuildForMetal();
 if (isPassed && args.Length != 0)
 {
     isPassed = PlayInBrowser();
@@ -86,9 +88,13 @@ bool TestAndBuildGames()
     return areTestsPassed && areGamesBuilt;
 }
 
-bool Play(string test)
+bool BuildStopGame()
 {
-    var script = $".github/scripts/{test}-test.sh";
+    return Run(new Step("Build StopGame", "dotnet", ["build", StopGame]));
+}
+
+bool Play(string test, string script)
+{
     var steps = new List<Step>();
     foreach (var game in games)
     {

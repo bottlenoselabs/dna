@@ -155,13 +155,13 @@ public static class Game
             return false;
         }
 
+        var frameNumber = _frameCount - _firstFrameNumber + 2;
         if (StopSignals.IsRequested)
         {
-            Log.Write(LogLevel.Info, "The game stops, because it was asked to with Ctrl+C or a signal to end."u8);
+            Log.Info("The game stops after frame {0}, because it was asked to with Ctrl+C or a signal to end."u8, frameNumber - 1);
             return false;
         }
 
-        var frameNumber = _frameCount - _firstFrameNumber + 2;
         if (_frameLimit > 0 && frameNumber > _frameLimit)
         {
             return false;
