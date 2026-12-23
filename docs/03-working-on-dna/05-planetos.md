@@ -41,7 +41,7 @@ planetOS also declares its [memory](../02-making-a-game/01-game.md#memory-budget
 
 | Budget | MB | The most that planetOS held, in MB |
 |---|---|---|
-| `General` | 32 | 21, while it saves images |
+| `General` | 32 | 14, while it saves images |
 | `Entities` | 16 | 10 |
 | `Jobs` | 2 | 0.4 |
 | `Frames` | 1 | None |
@@ -60,8 +60,8 @@ artifacts/zero-cs/bin/Games.PlanetOS/release/Games.PlanetOS
 Then:
 
 1. Open the editor with F1.
-2. In Time, choose 256× as the Speed.
-3. In Performance, press Record. Each block's share is beside its budget.
+2. In the Playback menu, choose 256×.
+3. In the Window menu, open Performance, and press Record. Each block's share is beside its budget.
 
 To check the budgets, record a run at 256× with `--record-input`, then replay it with [hard budgets](../02-making-a-game/15-profiler.md#hard-budgets):
 
@@ -71,30 +71,30 @@ artifacts/zero-cs/bin/Games.PlanetOS/release/Games.PlanetOS --no-window --replay
 
 ## What it measured
 
-With Zero C#, on a MacBook Air with an Apple M4, without a window, started with `taskpolicy -a`, replaying 1,800 frames recorded at 256×. Each block's share of the frame over the run, in three replays, beside its budget:
+With Zero C#, on a MacBook Air with an Apple M4, [without a window](../02-making-a-game/01-game.md#without-a-window), so as fast as it can, started with `taskpolicy -a`, replaying 1,800 frames recorded at 256×. Each block's share of the frame, in the frames it ran in, in three replays, beside its budget:
 
 | Block | Budget | Share |
 |---|---|---|
-| `Steps` | 72% | 28.8% to 29.3% |
-| `CellsStep` | 53% | 26.9% to 27.5% |
-| `GrazersStep` | 3.5% | 1.1% |
-| `WindStep` | 3% | 1% to 1.1% |
+| `Steps` | 72% | 20.3% to 21% |
+| `CellsStep` | 53% | 18.4% to 19.1% |
+| `WindStep` | 3% | 1.1% to 1.2% |
+| `GrazersStep` | 3.5% | 1% |
 | `Measuring` | 2% | 0.6% |
 | `Hunting` | 2.5% | 0.4% |
 | `Counting` | 2% | 0.4% |
 | `Blowing` | 1% | 0.4% |
 | `AirFlowStep` | 1% | 0.3% |
-| `State hash` | 6% | 2.6% to 2.8% |
-| `Ui` | 6% | 0.4% to 0.5% |
+| `State hash` | 6% | 2.8% |
+| `Ui` | 6% | 0.5% |
 | `Image` | 6% | 0.3% |
 
-The other systems took at most 0.2% of the frame. Every replay was within its budgets, at thermal level 0, with a load average of 5.4 to 6.5.
+The other systems took at most 0.2% of the frame. Every replay was within its budgets, at thermal level 0, with a load average of 2.9 to 4.2.
 
 ## Workers and cores
 
 planetOS's [workers](../02-making-a-game/11-workers.md) run on all of the CPU's cores, at the priority of the game's own thread. On an Apple M4 with 4 performance cores and 6 efficiency cores, that's 9 workers, and the game's own thread is the tenth that runs a frame's work.
 
-- **Fewer workers were slower and took more energy:** with 3, which stay on the performance cores, the cells' steps took 7.9 milliseconds, not 5.8, and almost twice the energy.
+- **Fewer workers were slower and took more energy:** at 60 frames a second and thermal level 0, the cells' steps took 5.2 milliseconds with 3 workers, which stay on the performance cores, and 4.1 with 9. With 3, a frame took 1.5 times the energy.
 - **A lower class for the workers** wasn't faster.
 - **One worker more or fewer** made little difference.
 - **A thread can't be pinned to a core** on a Mac.
