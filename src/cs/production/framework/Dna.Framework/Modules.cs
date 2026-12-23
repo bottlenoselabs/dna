@@ -46,7 +46,7 @@ public static class Modules
         Display.Shutdown();
         Input.Shutdown();
         Jobs.Shutdown();
-        MemoryLog.WriteOverBudgets();
+        MemoryWarnings.LogNewlyOverBudget();
         Memory.Shutdown();
         IsInitialized = false;
     }
@@ -59,7 +59,7 @@ public static class Modules
             return result.Error;
         }
 
-        MemoryLog.WriteSizes();
+        MemoryWarnings.LogSizeProblems();
         result = Jobs.Initialize();
         if (result.IsError)
         {

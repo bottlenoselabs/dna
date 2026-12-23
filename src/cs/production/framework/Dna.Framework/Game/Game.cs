@@ -199,7 +199,7 @@ public static class Game
 
         Memory.BeginFrame();
         GpuMemoryInfo.MeasureBudget();
-        MemoryLog.WriteOverBudgets();
+        MemoryWarnings.LogNewlyOverBudget();
         var frameIndex = (int)(_submittedCount % GpuDevice.FramesInFlight);
         var commandPool = _commandPools[frameIndex];
         commandPool.Reset();

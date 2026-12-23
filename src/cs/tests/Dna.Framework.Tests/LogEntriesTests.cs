@@ -77,10 +77,10 @@ public sealed class LogEntriesTests : IDisposable
         };
         using var memory = TestMemory.Use(options);
 
-        MemoryLog.WriteSizes();
+        MemoryWarnings.LogSizeProblems();
 
         Assert.True(Log.TryGetEntry(Log.LastEntryNumber, default, out var entry));
-        Assert.Equal("Logs/MemoryLog.cs", Encoding.UTF8.GetString(entry.CallSite.File));
+        Assert.Equal("MemoryWarnings.cs", Encoding.UTF8.GetString(entry.CallSite.File));
     }
 
     [Fact]

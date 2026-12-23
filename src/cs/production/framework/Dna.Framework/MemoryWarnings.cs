@@ -3,11 +3,11 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static class MemoryLog
+internal static class MemoryWarnings
 {
     private const long Megabyte = MemoryOptions.Megabyte;
 
-    public static void WriteSizes()
+    public static void LogSizeProblems()
     {
         var asked = Memory.AskedSize;
         var size = Memory.Size;
@@ -39,7 +39,7 @@ internal static class MemoryLog
         }
     }
 
-    public static void WriteOverBudgets()
+    public static void LogNewlyOverBudget()
     {
         var budgets = Memory.Budgets;
         for (var i = 0; i < budgets.Length; i++)

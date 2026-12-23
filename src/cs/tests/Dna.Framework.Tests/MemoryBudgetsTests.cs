@@ -66,7 +66,7 @@ public sealed class MemoryBudgetsTests : IDisposable
         Assert.Equal(32 * Megabyte, Memory.FindBudget("Level"u8).Limit);
         Assert.False(Memory.IsStruggling);
         Assert.Empty(LogMessages.Messages);
-        MemoryLog.WriteSizes();
+        MemoryWarnings.LogSizeProblems();
         var expected = $"add up to {StatedBytes / Megabyte} MB, more than the game's {StatedBytes / 2 / Megabyte} MB";
         Assert.Contains(expected, Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
     }
@@ -85,7 +85,7 @@ public sealed class MemoryBudgetsTests : IDisposable
         Assert.Equal(4 * Megabyte, Memory.EntitiesBudget.Limit);
         Assert.Equal(16 * Megabyte, Memory.FindBudget("Level"u8).Limit);
         Assert.Empty(LogMessages.Messages);
-        MemoryLog.WriteSizes();
+        MemoryWarnings.LogSizeProblems();
         Assert.Contains("is more than this computer's", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
     }
 
@@ -102,7 +102,7 @@ public sealed class MemoryBudgetsTests : IDisposable
         Assert.Equal(StatedBytes, Memory.GivenBudgetBytes);
         Assert.Equal(8 * Megabyte, Memory.EntitiesBudget.Limit);
         Assert.Empty(LogMessages.Messages);
-        MemoryLog.WriteSizes();
+        MemoryWarnings.LogSizeProblems();
         Assert.Contains("is less than the game needs", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
     }
 
@@ -110,20 +110,20 @@ public sealed class MemoryBudgetsTests : IDisposable
     public void AMeasuredBudgetThatGoesOverIsWrittenOnceEachTime()
     {
         using var memory = TestMemory.Use(CreateOptions());
-        MemoryLog.WriteOverBudgets();
+        MemoryWarnings.LogNewlyOverBudget();
         Assert.Empty(LogMessages.Messages);
 
         Memory.GpuBudget.SetMeasured(40 * Megabyte);
-        MemoryLog.WriteOverBudgets();
+        MemoryWarnings.LogNewlyOverBudget();
         Memory.GpuBudget.SetMeasured(48 * Megabyte);
-        MemoryLog.WriteOverBudgets();
+        MemoryWarnings.LogNewlyOverBudget();
 
         Assert.Equal("The memory budget 'GPU' went over its 32 MB: 40 MB are in use", Assert.Single(LogMessages.Messages));
 
         Memory.GpuBudget.SetMeasured(0);
-        MemoryLog.WriteOverBudgets();
+        MemoryWarnings.LogNewlyOverBudget();
         Memory.GpuBudget.SetMeasured(36 * Megabyte);
-        MemoryLog.WriteOverBudgets();
+        MemoryWarnings.LogNewlyOverBudget();
 
         Assert.Equal(2, LogMessages.Messages.Count);
         Memory.GpuBudget.SetMeasured(0);
@@ -134,8 +134,8 @@ public sealed class MemoryBudgetsTests : IDisposable
     {
         using var memory = TestMemory.Use(CreateOptions());
 
-        MemoryLog.WriteSizes();
-        MemoryLog.WriteOverBudgets();
+        MemoryWarnings.LogSizeProblems();
+        MemoryWarnings.LogNewlyOverBudget();
 
         Assert.Empty(LogMessages.Messages);
     }
