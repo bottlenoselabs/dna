@@ -308,9 +308,9 @@ internal static partial class GpuBackend
                     options.VertexEntryPoint.Length,
                     fragmentStart,
                     options.FragmentEntryPoint.Length,
-                    options.Blend,
+                    (int)options.Blend,
                     hasDepthTarget ? 1 : 0,
-                    options.DepthCompare,
+                    (int)options.DepthCompare,
                     options.IsDepthWritten ? 1 : 0);
             }
         }

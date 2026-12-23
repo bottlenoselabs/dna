@@ -71,7 +71,7 @@ internal static class GpuBackend
         Mipmaps.Reset();
         if (_layer != 0)
         {
-            ObjectiveC.SendVoid(_queue, Selectors.RemoveResidencySet, ObjectiveC.Send(_layer, Selectors.ResidencySet));
+            ObjectiveC.SendVoid(_queue, MetalSelectors.RemoveResidencySet, ObjectiveC.Send(_layer, MetalSelectors.ResidencySet));
         }
 
         Objects.Release(_idleEvent);
@@ -99,22 +99,22 @@ internal static class GpuBackend
 
         _lock.Enter();
         var value = ++_idleValue;
-        ObjectiveC.SendVoid(_queue, Selectors.SignalEventValue, _idleEvent, (nint)value);
+        ObjectiveC.SendVoid(_queue, MetalSelectors.SignalEventValue, _idleEvent, (nint)value);
         _lock.Exit();
-        _ = ObjectiveC.SendByte(_idleEvent, Selectors.WaitUntilSignaledValueTimeoutMS, (nint)value, unchecked((nint)WaitForeverMilliseconds));
+        _ = ObjectiveC.SendByte(_idleEvent, MetalSelectors.WaitUntilSignaledValueTimeoutMS, (nint)value, unchecked((nint)WaitForeverMilliseconds));
     }
 
     public static Result CreateHeap(ref GpuHeapState state)
     {
-        var buffer = ObjectiveC.Send(_device, Selectors.NewBufferWithLengthOptions, (nint)state.Size, SharedStorage);
+        var buffer = ObjectiveC.Send(_device, MetalSelectors.NewBufferWithLengthOptions, (nint)state.Size, SharedStorage);
         if (buffer == 0)
         {
             return new Error(ErrorCode.OutOfMemory, "The GPU has no memory left for a heap of that size."u8);
         }
 
         state.Buffer = buffer;
-        state.CpuAddress = (byte*)ObjectiveC.Send(buffer, Selectors.Contents);
-        state.GpuAddress = (ulong)ObjectiveC.Send(buffer, Selectors.GpuAddress);
+        state.CpuAddress = (byte*)ObjectiveC.Send(buffer, MetalSelectors.Contents);
+        state.GpuAddress = (ulong)ObjectiveC.Send(buffer, MetalSelectors.GpuAddress);
         AddAllocation(buffer);
         return Result.Success;
     }
@@ -145,14 +145,14 @@ internal static class GpuBackend
         var pool = ObjectiveC.PushAutoreleasePool();
         var descriptor = ObjectiveC.Send(
             ObjectiveC.Class("MTLTextureDescriptor"u8),
-            Selectors.Texture2DDescriptorWithPixelFormatWidthHeightMipmapped,
+            MetalSelectors.Texture2DDescriptorWithPixelFormatWidthHeightMipmapped,
             ToPixelFormat(options.Format),
             options.Width,
             options.Height,
             options.HasMipmaps ? 1 : 0);
-        ObjectiveC.SendVoid(descriptor, Selectors.SetUsage, usage);
-        ObjectiveC.SendVoid(descriptor, Selectors.SetStorageMode, storage);
-        var texture = ObjectiveC.Send(_device, Selectors.NewTextureWithDescriptor, descriptor);
+        ObjectiveC.SendVoid(descriptor, MetalSelectors.SetUsage, usage);
+        ObjectiveC.SendVoid(descriptor, MetalSelectors.SetStorageMode, storage);
+        var texture = ObjectiveC.Send(_device, MetalSelectors.NewTextureWithDescriptor, descriptor);
         ObjectiveC.PopAutoreleasePool(pool);
         if (texture == 0)
         {
@@ -160,8 +160,8 @@ internal static class GpuBackend
         }
 
         state.Texture = texture;
-        state.MipmapCount = (int)ObjectiveC.Send(texture, Selectors.MipmapLevelCount);
-        state.GpuId = (ulong)ObjectiveC.Send(texture, Selectors.GpuResourceID);
+        state.MipmapCount = (int)ObjectiveC.Send(texture, MetalSelectors.MipmapLevelCount);
+        state.GpuId = (ulong)ObjectiveC.Send(texture, MetalSelectors.GpuResourceID);
         AddAllocation(texture);
         return Result.Success;
     }
@@ -188,18 +188,18 @@ internal static class GpuBackend
             _ => 0
         };
         var descriptor = Objects.New("MTLSamplerDescriptor"u8);
-        ObjectiveC.SendVoid(descriptor, Selectors.SetMinFilter, filter);
-        ObjectiveC.SendVoid(descriptor, Selectors.SetMagFilter, filter);
-        ObjectiveC.SendVoid(descriptor, Selectors.SetMipFilter, mipmapFilter);
-        ObjectiveC.SendVoid(descriptor, Selectors.SetSAddressMode, wrap);
-        ObjectiveC.SendVoid(descriptor, Selectors.SetTAddressMode, wrap);
+        ObjectiveC.SendVoid(descriptor, MetalSelectors.SetMinFilter, filter);
+        ObjectiveC.SendVoid(descriptor, MetalSelectors.SetMagFilter, filter);
+        ObjectiveC.SendVoid(descriptor, MetalSelectors.SetMipFilter, mipmapFilter);
+        ObjectiveC.SendVoid(descriptor, MetalSelectors.SetSAddressMode, wrap);
+        ObjectiveC.SendVoid(descriptor, MetalSelectors.SetTAddressMode, wrap);
         if (options.DepthCompare != GpuCompare.None)
         {
-            ObjectiveC.SendVoid(descriptor, Selectors.SetCompareFunction, ToCompareFunction(options.DepthCompare));
+            ObjectiveC.SendVoid(descriptor, MetalSelectors.SetCompareFunction, ToCompareFunction(options.DepthCompare));
         }
 
-        ObjectiveC.SendVoid(descriptor, Selectors.SetSupportArgumentBuffers, 1);
-        var sampler = ObjectiveC.Send(_device, Selectors.NewSamplerStateWithDescriptor, descriptor);
+        ObjectiveC.SendVoid(descriptor, MetalSelectors.SetSupportArgumentBuffers, 1);
+        var sampler = ObjectiveC.Send(_device, MetalSelectors.NewSamplerStateWithDescriptor, descriptor);
         Objects.Release(descriptor);
         if (sampler == 0)
         {
@@ -207,7 +207,7 @@ internal static class GpuBackend
         }
 
         state.Sampler = sampler;
-        state.GpuId = (ulong)ObjectiveC.Send(sampler, Selectors.GpuResourceID);
+        state.GpuId = (ulong)ObjectiveC.Send(sampler, MetalSelectors.GpuResourceID);
         return Result.Success;
     }
 
@@ -231,7 +231,7 @@ internal static class GpuBackend
         };
         fixed (byte* destinationPointer = destination)
         {
-            MetalMessages.SendVoid(state.Texture, Selectors.GetBytesBytesPerRowFromRegionMipmapLevel, (nint)destinationPointer, state.Width * GpuTexture.BytesPerPixel, region, 0);
+            MetalMessages.SendVoid(state.Texture, MetalSelectors.GetBytesBytesPerRowFromRegionMipmapLevel, (nint)destinationPointer, state.Width * GpuTexture.BytesPerPixel, region, 0);
         }
     }
 
@@ -268,7 +268,7 @@ internal static class GpuBackend
     public static Result CreateTimeline(out GpuTimelineState state)
     {
         state = default;
-        state.SharedEvent = ObjectiveC.Send(_device, Selectors.NewSharedEvent);
+        state.SharedEvent = ObjectiveC.Send(_device, MetalSelectors.NewSharedEvent);
         return state.SharedEvent != 0
             ? Result.Success
             : new Error(ErrorCode.NativeFunctionFailed, "Metal couldn't create a shared event for a timeline."u8);
@@ -281,24 +281,24 @@ internal static class GpuBackend
 
     public static ulong GetCompletedValue(ref GpuTimelineState state)
     {
-        return (ulong)ObjectiveC.Send(state.SharedEvent, Selectors.SignaledValue);
+        return (ulong)ObjectiveC.Send(state.SharedEvent, MetalSelectors.SignaledValue);
     }
 
     public static void WaitForTimeline(in GpuTimelineState state, ulong value)
     {
-        _ = ObjectiveC.SendByte(state.SharedEvent, Selectors.WaitUntilSignaledValueTimeoutMS, (nint)value, unchecked((nint)WaitForeverMilliseconds));
+        _ = ObjectiveC.SendByte(state.SharedEvent, MetalSelectors.WaitUntilSignaledValueTimeoutMS, (nint)value, unchecked((nint)WaitForeverMilliseconds));
     }
 
     public static Result CreateCommandPool(out GpuCommandPoolState state)
     {
         state = default;
-        state.Allocator = ObjectiveC.Send(_device, Selectors.NewCommandAllocator);
-        state.CommandBuffer = ObjectiveC.Send(_device, Selectors.NewCommandBuffer);
+        state.Allocator = ObjectiveC.Send(_device, MetalSelectors.NewCommandAllocator);
+        state.CommandBuffer = ObjectiveC.Send(_device, MetalSelectors.NewCommandBuffer);
         var argumentTableDescriptor = Objects.New("MTL4ArgumentTableDescriptor"u8);
-        ObjectiveC.SendVoid(argumentTableDescriptor, Selectors.SetMaxBufferBindCount, 1);
-        ObjectiveC.SendVoid(argumentTableDescriptor, Selectors.SetMaxTextureBindCount, 1);
+        ObjectiveC.SendVoid(argumentTableDescriptor, MetalSelectors.SetMaxBufferBindCount, 1);
+        ObjectiveC.SendVoid(argumentTableDescriptor, MetalSelectors.SetMaxTextureBindCount, 1);
         nint nativeError = 0;
-        state.ArgumentTable = ObjectiveC.Send(_device, Selectors.NewArgumentTableWithDescriptorError, argumentTableDescriptor, (nint)(&nativeError));
+        state.ArgumentTable = ObjectiveC.Send(_device, MetalSelectors.NewArgumentTableWithDescriptorError, argumentTableDescriptor, (nint)(&nativeError));
         Objects.Release(argumentTableDescriptor);
         if (state.Allocator != 0 && state.CommandBuffer != 0 && state.ArgumentTable != 0)
         {
@@ -318,17 +318,17 @@ internal static class GpuBackend
 
     public static void ResetCommandPool(in GpuCommandPoolState state)
     {
-        ObjectiveC.SendVoid(state.Allocator, Selectors.Reset);
+        ObjectiveC.SendVoid(state.Allocator, MetalSelectors.Reset);
     }
 
     public static void BeginCommands(in GpuCommandPoolState state)
     {
-        ObjectiveC.SendVoid(state.CommandBuffer, Selectors.BeginCommandBufferWithAllocator, state.Allocator);
+        ObjectiveC.SendVoid(state.CommandBuffer, MetalSelectors.BeginCommandBufferWithAllocator, state.Allocator);
     }
 
     public static void EndCommands(in GpuCommandPoolState state)
     {
-        ObjectiveC.SendVoid(state.CommandBuffer, Selectors.EndCommandBuffer);
+        ObjectiveC.SendVoid(state.CommandBuffer, MetalSelectors.EndCommandBuffer);
     }
 
     public static void BeginRenderPass(ref GpuCommandPoolState state, in GpuRenderPass renderPass)
@@ -338,12 +338,12 @@ internal static class GpuBackend
         var isDrawingToTexture = state.HasDepth && renderPass.IsDepthKept;
         if (state.HasColor)
         {
-            var colorAttachments = ObjectiveC.Send(descriptor, Selectors.ColorAttachments);
-            var colorAttachment = ObjectiveC.Send(colorAttachments, Selectors.ObjectAtIndexedSubscript, 0);
+            var colorAttachments = ObjectiveC.Send(descriptor, MetalSelectors.ColorAttachments);
+            var colorAttachment = ObjectiveC.Send(colorAttachments, MetalSelectors.ObjectAtIndexedSubscript, 0);
             ref var colorTarget = ref renderPass.ColorTarget.State;
-            ObjectiveC.SendVoid(colorAttachment, Selectors.SetTexture, colorTarget.Texture);
-            ObjectiveC.SendVoid(colorAttachment, Selectors.SetLoadAction, LoadActionClear);
-            ObjectiveC.SendVoid(colorAttachment, Selectors.SetStoreAction, StoreActionStore);
+            ObjectiveC.SendVoid(colorAttachment, MetalSelectors.SetTexture, colorTarget.Texture);
+            ObjectiveC.SendVoid(colorAttachment, MetalSelectors.SetLoadAction, LoadActionClear);
+            ObjectiveC.SendVoid(colorAttachment, MetalSelectors.SetStoreAction, StoreActionStore);
             var clearColor = renderPass.ClearColor;
             var metalClearColor = new MTLClearColor
             {
@@ -352,29 +352,29 @@ internal static class GpuBackend
                 Blue = clearColor.Z,
                 Alpha = clearColor.W
             };
-            MetalMessages.SendVoid(colorAttachment, Selectors.SetClearColor, metalClearColor);
+            MetalMessages.SendVoid(colorAttachment, MetalSelectors.SetClearColor, metalClearColor);
             isDrawingToTexture |= !colorTarget.IsSwapchain;
         }
 
         if (state.HasDepth)
         {
-            var depthAttachment = ObjectiveC.Send(descriptor, Selectors.DepthAttachment);
-            ObjectiveC.SendVoid(depthAttachment, Selectors.SetTexture, renderPass.DepthTarget.State.Texture);
-            ObjectiveC.SendVoid(depthAttachment, Selectors.SetLoadAction, LoadActionClear);
-            ObjectiveC.SendVoid(depthAttachment, Selectors.SetStoreAction, renderPass.IsDepthKept ? StoreActionStore : StoreActionDontCare);
-            MetalMessages.SendVoid(depthAttachment, Selectors.SetClearDepth, (double)renderPass.ClearDepth);
+            var depthAttachment = ObjectiveC.Send(descriptor, MetalSelectors.DepthAttachment);
+            ObjectiveC.SendVoid(depthAttachment, MetalSelectors.SetTexture, renderPass.DepthTarget.State.Texture);
+            ObjectiveC.SendVoid(depthAttachment, MetalSelectors.SetLoadAction, LoadActionClear);
+            ObjectiveC.SendVoid(depthAttachment, MetalSelectors.SetStoreAction, renderPass.IsDepthKept ? StoreActionStore : StoreActionDontCare);
+            MetalMessages.SendVoid(depthAttachment, MetalSelectors.SetClearDepth, (double)renderPass.ClearDepth);
         }
 
-        state.Encoder = Objects.Retain(ObjectiveC.Send(state.CommandBuffer, Selectors.RenderCommandEncoderWithDescriptor, descriptor));
+        state.Encoder = Objects.Retain(ObjectiveC.Send(state.CommandBuffer, MetalSelectors.RenderCommandEncoderWithDescriptor, descriptor));
         Objects.Release(descriptor);
         ObjectiveC.PopAutoreleasePool(pool);
         state.IsDrawingToTexture = isDrawingToTexture;
         if (state.HasDepth)
         {
-            ObjectiveC.SendVoid(state.Encoder, Selectors.BarrierAfterQueueStages, MetalStages.Fragment, MetalStages.Fragment, VisibleToGpu);
+            ObjectiveC.SendVoid(state.Encoder, MetalSelectors.BarrierAfterQueueStages, MetalStages.Fragment, MetalStages.Fragment, VisibleToGpu);
         }
 
-        ObjectiveC.SendVoid(state.Encoder, Selectors.SetArgumentTableAtStages, state.ArgumentTable, VertexAndFragmentStages);
+        ObjectiveC.SendVoid(state.Encoder, MetalSelectors.SetArgumentTableAtStages, state.ArgumentTable, VertexAndFragmentStages);
     }
 
     public static void SetViewport(in GpuCommandPoolState state, in GpuViewport viewport)
@@ -387,7 +387,7 @@ internal static class GpuBackend
             Height = viewport.Size.Y,
             FarDepth = 1
         };
-        MetalMessages.SendVoid(state.Encoder, Selectors.SetViewport, metalViewport);
+        MetalMessages.SendVoid(state.Encoder, MetalSelectors.SetViewport, metalViewport);
     }
 
     public static void BindRenderPipeline(
@@ -395,8 +395,8 @@ internal static class GpuBackend
         in GpuRenderPipelineState pipeline,
         bool usesDepth)
     {
-        ObjectiveC.SendVoid(state.Encoder, Selectors.SetRenderPipelineState, pipeline.Pipeline);
-        ObjectiveC.SendVoid(state.Encoder, Selectors.SetDepthStencilState, usesDepth ? pipeline.DepthState : 0);
+        ObjectiveC.SendVoid(state.Encoder, MetalSelectors.SetRenderPipelineState, pipeline.Pipeline);
+        ObjectiveC.SendVoid(state.Encoder, MetalSelectors.SetDepthStencilState, usesDepth ? pipeline.DepthState : 0);
     }
 
     public static void Draw(
@@ -405,10 +405,10 @@ internal static class GpuBackend
         int vertexCount,
         int instanceCount)
     {
-        ObjectiveC.SendVoid(state.ArgumentTable, Selectors.SetAddressAtIndex, (nint)arguments, ArgumentsIndex);
+        ObjectiveC.SendVoid(state.ArgumentTable, MetalSelectors.SetAddressAtIndex, (nint)arguments, ArgumentsIndex);
         MetalMessages.SendVoid(
             state.Encoder,
-            Selectors.DrawPrimitivesInstanced,
+            MetalSelectors.DrawPrimitivesInstanced,
             PrimitiveTriangle,
             0,
             vertexCount,
@@ -426,10 +426,10 @@ internal static class GpuBackend
     {
         var isWide = indexFormat == GpuIndexFormat.UInt32;
         var indexSize = isWide ? sizeof(uint) : sizeof(ushort);
-        ObjectiveC.SendVoid(state.ArgumentTable, Selectors.SetAddressAtIndex, (nint)arguments, ArgumentsIndex);
+        ObjectiveC.SendVoid(state.ArgumentTable, MetalSelectors.SetAddressAtIndex, (nint)arguments, ArgumentsIndex);
         MetalMessages.SendVoid(
             state.Encoder,
-            Selectors.DrawIndexedPrimitivesInstanced,
+            MetalSelectors.DrawIndexedPrimitivesInstanced,
             PrimitiveTriangle,
             indexCount,
             isWide ? IndexTypeUInt32 : IndexTypeUInt16,
@@ -442,10 +442,10 @@ internal static class GpuBackend
     {
         if (state.IsDrawingToTexture)
         {
-            ObjectiveC.SendVoid(state.Encoder, Selectors.BarrierAfterStages, MetalStages.Fragment, MetalStages.AfterDrawing, VisibleToGpu);
+            ObjectiveC.SendVoid(state.Encoder, MetalSelectors.BarrierAfterStages, MetalStages.Fragment, MetalStages.AfterDrawing, VisibleToGpu);
         }
 
-        ObjectiveC.SendVoid(state.Encoder, Selectors.EndEncoding);
+        ObjectiveC.SendVoid(state.Encoder, MetalSelectors.EndEncoding);
         Objects.Release(state.Encoder);
         state.Encoder = 0;
     }
@@ -465,10 +465,10 @@ internal static class GpuBackend
             Depth = 1
         };
         var encoder = BeginComputing(state, MetalStages.Dispatch);
-        ObjectiveC.SendVoid(encoder, Selectors.SetComputePipelineState, pipeline.Pipeline);
-        ObjectiveC.SendVoid(encoder, Selectors.SetArgumentTable, state.ArgumentTable);
-        ObjectiveC.SendVoid(state.ArgumentTable, Selectors.SetAddressAtIndex, (nint)arguments, ArgumentsIndex);
-        MetalMessages.SendVoid(encoder, Selectors.DispatchThreadgroups, groupCount, groupSize);
+        ObjectiveC.SendVoid(encoder, MetalSelectors.SetComputePipelineState, pipeline.Pipeline);
+        ObjectiveC.SendVoid(encoder, MetalSelectors.SetArgumentTable, state.ArgumentTable);
+        ObjectiveC.SendVoid(state.ArgumentTable, MetalSelectors.SetAddressAtIndex, (nint)arguments, ArgumentsIndex);
+        MetalMessages.SendVoid(encoder, MetalSelectors.DispatchThreadgroups, groupCount, groupSize);
         EndComputing(encoder, MetalStages.Dispatch);
     }
 
@@ -488,7 +488,7 @@ internal static class GpuBackend
         var encoder = BeginComputing(state, MetalStages.Blit);
         MetalMessages.SendVoid(
             encoder,
-            Selectors.CopyFromBufferToTexture,
+            MetalSelectors.CopyFromBufferToTexture,
             heap.Buffer,
             (nint)offset,
             (nint)bytesPerRow,
@@ -517,11 +517,11 @@ internal static class GpuBackend
         var pool = ObjectiveC.PushAutoreleasePool();
         if (_window.TakeChangedDrawableSize(out var size))
         {
-            ObjectiveC.SendVoid(_layer, Selectors.SetDrawableSize, size);
+            ObjectiveC.SendVoid(_layer, MetalSelectors.SetDrawableSize, size);
         }
 
-        var drawable = ObjectiveC.Send(_layer, Selectors.NextDrawable);
-        var texture = drawable == 0 ? 0 : ObjectiveC.Send(drawable, Selectors.Texture);
+        var drawable = ObjectiveC.Send(_layer, MetalSelectors.NextDrawable);
+        var texture = drawable == 0 ? 0 : ObjectiveC.Send(drawable, MetalSelectors.Texture);
         var retainedDrawable = drawable == 0 ? 0 : Objects.Retain(drawable);
         ObjectiveC.PopAutoreleasePool(pool);
         if (retainedDrawable == 0)
@@ -532,11 +532,11 @@ internal static class GpuBackend
         state.Texture = texture;
         state.Drawable = retainedDrawable;
         state.IsSwapchain = true;
-        state.Width = (int)ObjectiveC.Send(texture, Selectors.Width);
-        state.Height = (int)ObjectiveC.Send(texture, Selectors.Height);
+        state.Width = (int)ObjectiveC.Send(texture, MetalSelectors.Width);
+        state.Height = (int)ObjectiveC.Send(texture, MetalSelectors.Height);
         state.MipmapCount = 1;
         state.Format = _swapchainFormat;
-        state.GpuId = (ulong)ObjectiveC.Send(texture, Selectors.GpuResourceID);
+        state.GpuId = (ulong)ObjectiveC.Send(texture, MetalSelectors.GpuResourceID);
         return true;
     }
 
@@ -551,7 +551,7 @@ internal static class GpuBackend
         ulong completionValue)
     {
         Commit(commands);
-        ObjectiveC.SendVoid(_queue, Selectors.SignalEventValue, completion.SharedEvent, (nint)completionValue);
+        ObjectiveC.SendVoid(_queue, MetalSelectors.SignalEventValue, completion.SharedEvent, (nint)completionValue);
     }
 
     public static void SubmitAndPresent(
@@ -561,11 +561,11 @@ internal static class GpuBackend
         ulong completionValue)
     {
         var drawable = frame.Drawable;
-        ObjectiveC.SendVoid(_queue, Selectors.WaitForDrawable, drawable);
+        ObjectiveC.SendVoid(_queue, MetalSelectors.WaitForDrawable, drawable);
         Commit(commands);
-        ObjectiveC.SendVoid(_queue, Selectors.SignalEventValue, completion.SharedEvent, (nint)completionValue);
-        ObjectiveC.SendVoid(_queue, Selectors.SignalDrawable, drawable);
-        ObjectiveC.SendVoid(drawable, Selectors.Present);
+        ObjectiveC.SendVoid(_queue, MetalSelectors.SignalEventValue, completion.SharedEvent, (nint)completionValue);
+        ObjectiveC.SendVoid(_queue, MetalSelectors.SignalDrawable, drawable);
+        ObjectiveC.SendVoid(drawable, MetalSelectors.Present);
     }
 
     public static long ReadMemoryBudget(ref GpuMemoryState state)
@@ -581,13 +581,13 @@ internal static class GpuBackend
             return 0;
         }
 
-        state.IsUnified = ObjectiveC.SendByte(state.Device, Selectors.HasUnifiedMemory);
-        return ObjectiveC.Send(state.Device, Selectors.RecommendedMaxWorkingSetSize);
+        state.IsUnified = ObjectiveC.SendByte(state.Device, MetalSelectors.HasUnifiedMemory);
+        return ObjectiveC.Send(state.Device, MetalSelectors.RecommendedMaxWorkingSetSize);
     }
 
     public static long GetUsedMemory(in GpuMemoryState state)
     {
-        return state.Device == 0 ? 0 : ObjectiveC.Send(state.Device, Selectors.CurrentAllocatedSize);
+        return state.Device == 0 ? 0 : ObjectiveC.Send(state.Device, MetalSelectors.CurrentAllocatedSize);
     }
 
     private static bool CreateDevice(
@@ -602,14 +602,14 @@ internal static class GpuBackend
             return false;
         }
 
-        if (ObjectiveC.SendByte(_device, Selectors.SupportsFamily, Metal4Family) == 0)
+        if (ObjectiveC.SendByte(_device, MetalSelectors.SupportsFamily, Metal4Family) == 0)
         {
             error = new Error(ErrorCode.NotSupported, "This GPU doesn't support Metal 4."u8);
             return false;
         }
 
-        _queue = ObjectiveC.Send(_device, Selectors.NewMtl4CommandQueue);
-        _idleEvent = ObjectiveC.Send(_device, Selectors.NewSharedEvent);
+        _queue = ObjectiveC.Send(_device, MetalSelectors.NewMtl4CommandQueue);
+        _idleEvent = ObjectiveC.Send(_device, MetalSelectors.NewSharedEvent);
         if (_queue == 0 || _idleEvent == 0)
         {
             error = new Error(ErrorCode.NativeFunctionFailed, "Metal couldn't create a command queue."u8);
@@ -618,7 +618,7 @@ internal static class GpuBackend
 
         nint nativeError = 0;
         var compilerDescriptor = Objects.New("MTL4CompilerDescriptor"u8);
-        _compiler = ObjectiveC.Send(_device, Selectors.NewCompilerWithDescriptorError, compilerDescriptor, (nint)(&nativeError));
+        _compiler = ObjectiveC.Send(_device, MetalSelectors.NewCompilerWithDescriptorError, compilerDescriptor, (nint)(&nativeError));
         Objects.Release(compilerDescriptor);
         if (_compiler == 0)
         {
@@ -627,7 +627,7 @@ internal static class GpuBackend
         }
 
         var residencySetDescriptor = Objects.New("MTLResidencySetDescriptor"u8);
-        _residencySet = ObjectiveC.Send(_device, Selectors.NewResidencySetWithDescriptorError, residencySetDescriptor, (nint)(&nativeError));
+        _residencySet = ObjectiveC.Send(_device, MetalSelectors.NewResidencySetWithDescriptorError, residencySetDescriptor, (nint)(&nativeError));
         Objects.Release(residencySetDescriptor);
         if (_residencySet == 0)
         {
@@ -635,7 +635,7 @@ internal static class GpuBackend
             return false;
         }
 
-        ObjectiveC.SendVoid(_queue, Selectors.AddResidencySet, _residencySet);
+        ObjectiveC.SendVoid(_queue, MetalSelectors.AddResidencySet, _residencySet);
         if (options.Window.IsAlive)
         {
             AttachSwapchain(options.Window, options.SwapchainFormat);
@@ -651,10 +651,10 @@ internal static class GpuBackend
         _window = window;
         _layer = window.Layer;
         _swapchainFormat = format;
-        ObjectiveC.SendVoid(_layer, Selectors.SetDevice, _device);
-        ObjectiveC.SendVoid(_layer, Selectors.SetPixelFormat, ToPixelFormat(format));
-        ObjectiveC.SendVoid(_layer, Selectors.SetFramebufferOnly, 1);
-        ObjectiveC.SendVoid(_queue, Selectors.AddResidencySet, ObjectiveC.Send(_layer, Selectors.ResidencySet));
+        ObjectiveC.SendVoid(_layer, MetalSelectors.SetDevice, _device);
+        ObjectiveC.SendVoid(_layer, MetalSelectors.SetPixelFormat, ToPixelFormat(format));
+        ObjectiveC.SendVoid(_layer, MetalSelectors.SetFramebufferOnly, 1);
+        ObjectiveC.SendVoid(_queue, MetalSelectors.AddResidencySet, ObjectiveC.Send(_layer, MetalSelectors.ResidencySet));
     }
 
     private static bool CompileRenderPipeline(
@@ -680,27 +680,27 @@ internal static class GpuBackend
         var vertexFunction = CreateFunctionDescriptor(library, options.VertexEntryPoint);
         var fragmentFunction = hasFragment ? CreateFunctionDescriptor(library, options.FragmentEntryPoint) : 0;
         var pipelineDescriptor = Objects.New("MTL4RenderPipelineDescriptor"u8);
-        ObjectiveC.SendVoid(pipelineDescriptor, Selectors.SetVertexFunctionDescriptor, vertexFunction);
+        ObjectiveC.SendVoid(pipelineDescriptor, MetalSelectors.SetVertexFunctionDescriptor, vertexFunction);
         if (hasFragment)
         {
-            ObjectiveC.SendVoid(pipelineDescriptor, Selectors.SetFragmentFunctionDescriptor, fragmentFunction);
+            ObjectiveC.SendVoid(pipelineDescriptor, MetalSelectors.SetFragmentFunctionDescriptor, fragmentFunction);
         }
 
         if (state.HasColor)
         {
-            var colorAttachments = ObjectiveC.Send(pipelineDescriptor, Selectors.ColorAttachments);
-            var colorAttachment = ObjectiveC.Send(colorAttachments, Selectors.ObjectAtIndexedSubscript, 0);
-            ObjectiveC.SendVoid(colorAttachment, Selectors.SetPixelFormat, ToPixelFormat(options.ColorFormat));
+            var colorAttachments = ObjectiveC.Send(pipelineDescriptor, MetalSelectors.ColorAttachments);
+            var colorAttachment = ObjectiveC.Send(colorAttachments, MetalSelectors.ObjectAtIndexedSubscript, 0);
+            ObjectiveC.SendVoid(colorAttachment, MetalSelectors.SetPixelFormat, ToPixelFormat(options.ColorFormat));
             if (options.Blend == GpuBlend.Alpha)
             {
-                ObjectiveC.SendVoid(colorAttachment, Selectors.SetBlendingState, BlendStateEnabled);
-                ObjectiveC.SendVoid(colorAttachment, Selectors.SetSourceRgbBlendFactor, BlendFactorSourceAlpha);
-                ObjectiveC.SendVoid(colorAttachment, Selectors.SetDestinationRgbBlendFactor, BlendFactorOneMinusSourceAlpha);
-                ObjectiveC.SendVoid(colorAttachment, Selectors.SetDestinationAlphaBlendFactor, BlendFactorOneMinusSourceAlpha);
+                ObjectiveC.SendVoid(colorAttachment, MetalSelectors.SetBlendingState, BlendStateEnabled);
+                ObjectiveC.SendVoid(colorAttachment, MetalSelectors.SetSourceRgbBlendFactor, BlendFactorSourceAlpha);
+                ObjectiveC.SendVoid(colorAttachment, MetalSelectors.SetDestinationRgbBlendFactor, BlendFactorOneMinusSourceAlpha);
+                ObjectiveC.SendVoid(colorAttachment, MetalSelectors.SetDestinationAlphaBlendFactor, BlendFactorOneMinusSourceAlpha);
             }
         }
 
-        var pipelineState = ObjectiveC.Send(_compiler, Selectors.NewRenderPipelineStateWithDescriptorCompilerTaskOptionsError, pipelineDescriptor, 0, (nint)(&nativeError));
+        var pipelineState = ObjectiveC.Send(_compiler, MetalSelectors.NewRenderPipelineStateWithDescriptorCompilerTaskOptionsError, pipelineDescriptor, 0, (nint)(&nativeError));
         Objects.Release(pipelineDescriptor);
         Objects.Release(fragmentFunction);
         Objects.Release(vertexFunction);
@@ -752,9 +752,9 @@ internal static class GpuBackend
             Depth = 1
         };
         var pipelineDescriptor = Objects.New("MTL4ComputePipelineDescriptor"u8);
-        ObjectiveC.SendVoid(pipelineDescriptor, Selectors.SetComputeFunctionDescriptor, function);
-        MetalMessages.SendVoid(pipelineDescriptor, Selectors.SetRequiredThreadsPerThreadgroup, groupSize);
-        var pipelineState = ObjectiveC.Send(_compiler, Selectors.NewComputePipelineStateWithDescriptorCompilerTaskOptionsError, pipelineDescriptor, 0, (nint)(&nativeError));
+        ObjectiveC.SendVoid(pipelineDescriptor, MetalSelectors.SetComputeFunctionDescriptor, function);
+        MetalMessages.SendVoid(pipelineDescriptor, MetalSelectors.SetRequiredThreadsPerThreadgroup, groupSize);
+        var pipelineState = ObjectiveC.Send(_compiler, MetalSelectors.NewComputePipelineStateWithDescriptorCompilerTaskOptionsError, pipelineDescriptor, 0, (nint)(&nativeError));
         Objects.Release(pipelineDescriptor);
         Objects.Release(function);
         Objects.Release(library);
@@ -764,7 +764,7 @@ internal static class GpuBackend
             return false;
         }
 
-        var largestGroup = ObjectiveC.Send(pipelineState, Selectors.MaxTotalThreadsPerThreadgroup);
+        var largestGroup = ObjectiveC.Send(pipelineState, MetalSelectors.MaxTotalThreadsPerThreadgroup);
         if (options.GroupWidth * groupHeight > largestGroup)
         {
             Objects.Release(pipelineState);
@@ -782,11 +782,11 @@ internal static class GpuBackend
         nint nativeError = 0;
         var source = Objects.CreateString(shaderSource);
         var compileOptions = Objects.New("MTLCompileOptions"u8);
-        ObjectiveC.SendVoid(compileOptions, Selectors.SetLanguageVersion, ShaderLanguageVersion);
+        ObjectiveC.SendVoid(compileOptions, MetalSelectors.SetLanguageVersion, ShaderLanguageVersion);
         var libraryDescriptor = Objects.New("MTL4LibraryDescriptor"u8);
-        ObjectiveC.SendVoid(libraryDescriptor, Selectors.SetSource, source);
-        ObjectiveC.SendVoid(libraryDescriptor, Selectors.SetOptions, compileOptions);
-        var library = ObjectiveC.Send(_compiler, Selectors.NewLibraryWithDescriptorError, libraryDescriptor, (nint)(&nativeError));
+        ObjectiveC.SendVoid(libraryDescriptor, MetalSelectors.SetSource, source);
+        ObjectiveC.SendVoid(libraryDescriptor, MetalSelectors.SetOptions, compileOptions);
+        var library = ObjectiveC.Send(_compiler, MetalSelectors.NewLibraryWithDescriptorError, libraryDescriptor, (nint)(&nativeError));
         Objects.Release(libraryDescriptor);
         Objects.Release(compileOptions);
         Objects.Release(source);
@@ -801,9 +801,9 @@ internal static class GpuBackend
         out Error error)
     {
         var name = Objects.CreateString(entryPoint);
-        var function = ObjectiveC.Send(library, Selectors.NewFunctionWithName, name);
+        var function = ObjectiveC.Send(library, MetalSelectors.NewFunctionWithName, name);
         Objects.Release(name);
-        var isFound = function != 0 && ObjectiveC.Send(function, Selectors.FunctionType) == functionType;
+        var isFound = function != 0 && ObjectiveC.Send(function, MetalSelectors.FunctionType) == functionType;
         Objects.Release(function);
         var problem = functionType switch
         {
@@ -818,9 +818,9 @@ internal static class GpuBackend
     private static nint CreateDepthState(GpuCompare compare, bool isWritten)
     {
         var descriptor = Objects.New("MTLDepthStencilDescriptor"u8);
-        ObjectiveC.SendVoid(descriptor, Selectors.SetDepthCompareFunction, ToCompareFunction(compare));
-        ObjectiveC.SendVoid(descriptor, Selectors.SetDepthWriteEnabled, isWritten ? 1 : 0);
-        var depthState = ObjectiveC.Send(_device, Selectors.NewDepthStencilStateWithDescriptor, descriptor);
+        ObjectiveC.SendVoid(descriptor, MetalSelectors.SetDepthCompareFunction, ToCompareFunction(compare));
+        ObjectiveC.SendVoid(descriptor, MetalSelectors.SetDepthWriteEnabled, isWritten ? 1 : 0);
+        var depthState = ObjectiveC.Send(_device, MetalSelectors.NewDepthStencilStateWithDescriptor, descriptor);
         Objects.Release(descriptor);
         return depthState;
     }
@@ -858,8 +858,8 @@ internal static class GpuBackend
     {
         var name = Objects.CreateString(entryPoint);
         var descriptor = Objects.New("MTL4LibraryFunctionDescriptor"u8);
-        ObjectiveC.SendVoid(descriptor, Selectors.SetName, name);
-        ObjectiveC.SendVoid(descriptor, Selectors.SetLibrary, library);
+        ObjectiveC.SendVoid(descriptor, MetalSelectors.SetName, name);
+        ObjectiveC.SendVoid(descriptor, MetalSelectors.SetLibrary, library);
         Objects.Release(name);
         return descriptor;
     }
@@ -867,16 +867,16 @@ internal static class GpuBackend
     private static void AddAllocation(nint allocation)
     {
         _lock.Enter();
-        ObjectiveC.SendVoid(_residencySet, Selectors.AddAllocation, allocation);
-        ObjectiveC.SendVoid(_residencySet, Selectors.Commit);
+        ObjectiveC.SendVoid(_residencySet, MetalSelectors.AddAllocation, allocation);
+        ObjectiveC.SendVoid(_residencySet, MetalSelectors.Commit);
         _lock.Exit();
     }
 
     private static void DestroyAllocation(nint allocation)
     {
         _lock.Enter();
-        ObjectiveC.SendVoid(_residencySet, Selectors.RemoveAllocation, allocation);
-        ObjectiveC.SendVoid(_residencySet, Selectors.Commit);
+        ObjectiveC.SendVoid(_residencySet, MetalSelectors.RemoveAllocation, allocation);
+        ObjectiveC.SendVoid(_residencySet, MetalSelectors.Commit);
         _lock.Exit();
         Objects.Release(allocation);
     }
@@ -884,22 +884,22 @@ internal static class GpuBackend
     private static void Commit(in GpuCommandPoolState commands)
     {
         var commandBuffer = commands.CommandBuffer;
-        ObjectiveC.SendVoid(_queue, Selectors.CommitCount, (nint)(&commandBuffer), 1);
+        ObjectiveC.SendVoid(_queue, MetalSelectors.CommitCount, (nint)(&commandBuffer), 1);
     }
 
     private static nint BeginComputing(in GpuCommandPoolState state, nint stage)
     {
         var pool = ObjectiveC.PushAutoreleasePool();
-        var encoder = Objects.Retain(ObjectiveC.Send(state.CommandBuffer, Selectors.ComputeCommandEncoder));
+        var encoder = Objects.Retain(ObjectiveC.Send(state.CommandBuffer, MetalSelectors.ComputeCommandEncoder));
         ObjectiveC.PopAutoreleasePool(pool);
-        ObjectiveC.SendVoid(encoder, Selectors.BarrierAfterQueueStages, MetalStages.ShadersAndCopies, stage, VisibleToGpu);
+        ObjectiveC.SendVoid(encoder, MetalSelectors.BarrierAfterQueueStages, MetalStages.ShadersAndCopies, stage, VisibleToGpu);
         return encoder;
     }
 
     private static void EndComputing(nint encoder, nint stage)
     {
-        ObjectiveC.SendVoid(encoder, Selectors.BarrierAfterStages, stage, MetalStages.ShadersAndCopies, VisibleToGpu);
-        ObjectiveC.SendVoid(encoder, Selectors.EndEncoding);
+        ObjectiveC.SendVoid(encoder, MetalSelectors.BarrierAfterStages, stage, MetalStages.ShadersAndCopies, VisibleToGpu);
+        ObjectiveC.SendVoid(encoder, MetalSelectors.EndEncoding);
         Objects.Release(encoder);
     }
 }
