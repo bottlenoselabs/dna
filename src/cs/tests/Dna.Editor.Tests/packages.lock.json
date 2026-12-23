@@ -132,11 +132,18 @@
       "bottlenoselabs.Dna.Editor": {
         "type": "Project",
         "dependencies": {
-          "bottlenoselabs.Dna.Framework": "[1.0.0, )"
+          "bottlenoselabs.Dna.Framework": "[1.0.0, )",
+          "bottlenoselabs.Dna.Tools": "[1.0.0, )"
         }
       },
       "bottlenoselabs.Dna.Framework": {
         "type": "Project"
+      },
+      "bottlenoselabs.Dna.Tools": {
+        "type": "Project",
+        "dependencies": {
+          "bottlenoselabs.Dna.Framework": "[1.0.0, )"
+        }
       }
     }
   }

@@ -10,8 +10,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="$(MSBuildThisFileDirectory)*.cs" Visible="false" />
-    <Compile Remove="AssemblyAttributes.cs" Condition=" '$(MSBuildProjectName)' == 'Dna.Framework' " />
+    <Compile Include="$(MSBuildThisFileDirectory)*.cs" Visible="false" Condition=" '$(MSBuildProjectName)' != 'Dna.Tools' " />
+    <Compile Remove="AssemblyAttributes.cs" Condition=" '$(MSBuildProjectName)' == 'Dna.Framework' OR '$(MSBuildProjectName)' == 'Dna.Tools' " />
     <Compile Include="$(MSBuildThisFileDirectory)Framework/*.cs" Visible="false" Condition=" '$(MSBuildProjectName)' == 'Dna.Framework' " />
     <Compile Include="$(MSBuildThisFileDirectory)Windows/*.cs" Visible="false" Condition=" ('$(_DnaIsGame)' == 'true' OR '$(IsPluginLibrary)' == 'true') AND '$(ZeroTarget)' == 'win-x64' " />
   </ItemGroup>

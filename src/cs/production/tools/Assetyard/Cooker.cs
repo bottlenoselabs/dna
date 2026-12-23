@@ -62,6 +62,7 @@ internal static class Cooker
     {
         var assetsFolder = Path.GetDirectoryName(rawFolder)!;
         var cookedFolder = Path.Combine(assetsFolder, "Cooked", options.GpuApi.ToString());
+        using var cookingLock = CookingLock.Take(Path.Combine(assetsFolder, "Cooked"));
         var cookedPaths = new HashSet<string>(StringComparer.Ordinal);
         var assets = new List<CookedAsset>();
         var isCooked = CookFiles(

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>bottlenoselabs.Dna.Tools.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <IsEnabledChecks>true</IsEnabledChecks>
+    <MinimumLogLevel>Info</MinimumLogLevel>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../production/tools/Dna.Tools/Dna.Tools.csproj" />
+    <ProjectReference Include="../../production/framework/Dna.Framework/Dna.Framework.csproj" />
+  </ItemGroup>
+
+</Project>

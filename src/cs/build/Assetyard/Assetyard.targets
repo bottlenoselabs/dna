@@ -10,11 +10,18 @@
   <Target Name="_DnaNameCookedAssets" BeforeTargets="AssignTargetPaths" Condition=" Exists('$(_DnaRawAssetsFolder)') ">
     <PropertyGroup>
       <_DnaCookedAssetsFile>$(IntermediateOutputPath)CookedAssets.txt</_DnaCookedAssetsFile>
+      <_DnaWatchAssetsFile>$(IntermediateOutputPath)WatchAssets.txt</_DnaWatchAssetsFile>
+      <_DnaDotnet>$(DOTNET_HOST_PATH)</_DnaDotnet>
+      <_DnaDotnet Condition=" '$(_DnaDotnet)' == '' ">dotnet</_DnaDotnet>
+      <_DnaWatchCommand>$(_DnaDotnet);run;--project;$([MSBuild]::NormalizePath('$(_DnaAssetyardProject)'));--configuration;Release;--;watch;$(MSBuildProjectDirectory);--gpu-api;$(GpuApi);--until-input-ends</_DnaWatchCommand>
+      <_DnaWatchCommand Condition=" '$(SlangCompiler)' != '' ">$(_DnaWatchCommand);--slangc;$(SlangCompiler)</_DnaWatchCommand>
     </PropertyGroup>
     <WriteLinesToFile File="$(_DnaCookedAssetsFile)" Lines="$(_DnaCookedAssetsFolder)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <WriteLinesToFile File="$(_DnaWatchAssetsFile)" Lines="$(_DnaWatchCommand)" Overwrite="true" WriteOnlyWhenDifferent="true" />
     <ItemGroup>
-      <FileWrites Include="$(_DnaCookedAssetsFile)" />
+      <FileWrites Include="$(_DnaCookedAssetsFile);$(_DnaWatchAssetsFile)" />
       <None Include="$(_DnaCookedAssetsFile)" Link="CookedAssets.txt" CopyToOutputDirectory="IfDifferent" CopyToPublishDirectory="Never" />
+      <None Include="$(_DnaWatchAssetsFile)" Link="WatchAssets.txt" CopyToOutputDirectory="IfDifferent" CopyToPublishDirectory="Never" />
     </ItemGroup>
   </Target>
 

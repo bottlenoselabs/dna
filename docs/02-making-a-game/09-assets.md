@@ -65,7 +65,9 @@ The game [opens its assets by their path](06-files.md) in `FileFolder.Assets`, s
 
 ## Watching while a game runs
 
-`watch` cooks what changed, and then again each time a raw file changes, until you press Ctrl+C. Run it in a terminal next to the game:
+A game with the [in-game editor](13-in-game-editor.md#windows) does this itself: it starts Assetyard, which cooks what changed, and then again each time a raw file changes, until the game ends. Hot Reload, in the editor's Assets window, turns it off and on. It's off without a window, and while [recording or replaying](02-input.md).
+
+For a game without the editor, run `watch` in a terminal next to it, until you press Ctrl+C:
 
 ```shell
 dotnet run --project src/cs/production/tools/Assetyard -- watch src/cs/examples/Triangle
