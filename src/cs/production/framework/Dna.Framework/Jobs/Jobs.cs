@@ -692,9 +692,14 @@ internal static class Jobs
         ref var state = ref State;
         _workerNumber = Interlocked.Increment(ref state.StartedWorkerCount);
         var backOff = default(ThreadBackOff);
-        while (Volatile.Read(ref state.IsStopping) == 0)
+        while (true)
         {
             var signal = Volatile.Read(ref state.Signal);
+            if (Volatile.Read(ref state.IsStopping) != 0)
+            {
+                return;
+            }
+
             if (TryRunBatch())
             {
                 backOff = default;

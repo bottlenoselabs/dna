@@ -286,6 +286,16 @@ public sealed unsafe class JobsTests : IDisposable
     }
 
     [Fact]
+    public void WorkersStopWhenTheyreAskedToAsTheyStart()
+    {
+        for (var i = 0; i < 1_000; i++)
+        {
+            Jobs.Shutdown();
+            Assert.False(Jobs.Initialize(WorkerCount).IsError);
+        }
+    }
+
+    [Fact]
     public void WorkersSleepWhileALongJobHasAnotherAfterIt()
     {
         var isStarted = stackalloc int[1];
