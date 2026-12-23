@@ -4,7 +4,7 @@
     <IsZeroCSharp Condition=" '$(IsZeroCSharp)' == '' AND '$(_IsPublishing)' == 'true' ">true</IsZeroCSharp>
   </PropertyGroup>
 
-  <PropertyGroup Condition=" '$(IsPluginLibrary)' == 'true' AND !$(MSBuildProjectName.StartsWith('Dna.Runtime.')) ">
+  <PropertyGroup Condition=" '$(IsPluginLibrary)' == 'true' ">
     <NativeLib>Shared</NativeLib>
     <ZeroInterop>false</ZeroInterop>
     <ArtifactsPivots>$(Configuration.ToLowerInvariant())_plugin</ArtifactsPivots>
