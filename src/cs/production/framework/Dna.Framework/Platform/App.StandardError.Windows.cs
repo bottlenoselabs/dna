@@ -7,14 +7,14 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal static partial class App
 {
-    private const int StandardErrorHandle = -12;
+    private const int StandardErrorNumber = -12;
     private const nint InvalidHandle = -1;
     private const int MaximumConsoleLength = 5 * 1024;
 
     [SupportedOSPlatform("windows")]
     private static void WriteStandardErrorOnWindows(ReadOnlySpan<byte> utf8)
     {
-        var handle = GetStdHandle(StandardErrorHandle);
+        var handle = GetStdHandle(StandardErrorNumber);
         if (handle is 0 or InvalidHandle)
         {
             return;
@@ -48,7 +48,7 @@ internal static partial class App
 
     [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetStdHandle")]
-    private static safe partial nint GetStdHandle(int standardHandle);
+    private static safe partial nint GetStdHandle(int number);
 
     [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetConsoleMode")]

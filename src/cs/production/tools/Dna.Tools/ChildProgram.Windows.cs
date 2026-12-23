@@ -8,8 +8,8 @@ namespace bottlenoselabs.Dna.Tools;
 public partial struct ChildProgram
 {
     private const int CommandLineCapacity = MaximumArgumentBytes + (4 * MaximumArgumentCount) + 1;
-    private const int StandardOutputHandle = -11;
-    private const int StandardErrorHandle = -12;
+    private const int StandardOutputNumber = -11;
+    private const int StandardErrorNumber = -12;
     private const uint InheritFlag = 1;
     private const uint UseStandardHandlesFlag = 0x100;
     private const uint NoWindowFlag = 0x08000000;
@@ -58,8 +58,8 @@ public partial struct ChildProgram
             Bytes = (uint)Unsafe.SizeOf<StartupInformation>(),
             Flags = UseStandardHandlesFlag,
             StandardInput = inputToRead,
-            StandardOutput = GetStandardHandle(StandardOutputHandle),
-            StandardError = GetStandardHandle(StandardErrorHandle)
+            StandardOutput = GetStandardHandle(StandardOutputNumber),
+            StandardError = GetStandardHandle(StandardErrorNumber)
         };
         _ = SetHandleFlags(inputToRead, InheritFlag, InheritFlag);
         ProcessInformation information;
@@ -134,7 +134,7 @@ public partial struct ChildProgram
 
     [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetStdHandle")]
-    private static safe partial nint GetStandardHandle(int kind);
+    private static safe partial nint GetStandardHandle(int number);
 
     [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetConsoleWindow")]
