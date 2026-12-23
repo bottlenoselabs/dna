@@ -4,9 +4,10 @@
 using System.Globalization;
 using System.Text;
 
-namespace bottlenoselabs.Dna.Framework.Tests;
+namespace bottlenoselabs.Dna.Runtime.Tests;
 
 [Collection(nameof(GC))]
+[CollectionDefinition(nameof(GC), DisableParallelization = true)]
 public sealed class StringFormatTests
 {
     private static readonly string[] IntegerFormats = ["", "D", "D5", "d3", "X", "X2", "X8", "x", "x4", "0", "00", "0000", "F0", "F2", "0.00", "0.##"];

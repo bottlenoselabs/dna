@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../../runtime/Dna.Runtime.Bedrock/Dna.Runtime.Bedrock.csproj" />
+    <ProjectReference Include="../../runtime/Dna.Runtime.Strings/Dna.Runtime.Strings.csproj" />
   </ItemGroup>
 
   <ItemGroup>

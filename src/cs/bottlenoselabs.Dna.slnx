@@ -24,6 +24,7 @@
   </Folder>
   <Folder Name="/production/runtime/">
     <Project Path="production/runtime/Dna.Runtime.Bedrock/Dna.Runtime.Bedrock.csproj" />
+    <Project Path="production/runtime/Dna.Runtime.Strings/Dna.Runtime.Strings.csproj" />
   </Folder>
   <Folder Name="/production/tools/">
     <Project Path="production/tools/Assetyard/Assetyard.csproj" />
@@ -37,6 +38,7 @@
     <Project Path="tests/Dna.Framework.Generators.Tests/Dna.Framework.Generators.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Tests/Dna.Framework.Tests.csproj" />
     <Project Path="tests/Dna.Runtime.Bedrock.Tests/Dna.Runtime.Bedrock.Tests.csproj" />
+    <Project Path="tests/Dna.Runtime.Strings.Tests/Dna.Runtime.Strings.Tests.csproj" />
     <Project Path="tests/Dna.Tools.Tests/Dna.Tools.Tests.csproj" />
   </Folder>
 </Solution>

@@ -16,6 +16,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Using Include="bottlenoselabs.Dna.Runtime.Tests" />
+    <Compile Include="../Dna.Runtime.Strings.Tests/Utf8Strings.cs" Link="Utf8Strings.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Include="../../build/ZeroCSharp/Apple/*.tbd" Link="Apple/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../build/Game/Browser/dna.js" Link="dna.js" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../build/ZeroCSharp/ZeroCSharp.targets" Link="ZeroCSharp.targets" CopyToOutputDirectory="PreserveNewest" />
