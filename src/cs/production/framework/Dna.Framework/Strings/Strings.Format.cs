@@ -3,9 +3,9 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static partial class Strings
+public static partial class Strings
 {
-    public static int Format(
+    internal static int Format(
         Span<byte> destination,
         ReadOnlySpan<byte> template,
         int valueCount,
@@ -18,7 +18,7 @@ internal static partial class Strings
         return Format(destination, template, valueCount, value0, value1, value2, value3, default, default, out isWhole);
     }
 
-    public static int Format(
+    internal static int Format(
         Span<byte> destination,
         ReadOnlySpan<byte> template,
         int valueCount,

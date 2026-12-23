@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public static class FormattedChecks
+public static partial class Strings
 {
     extension(Checks)
     {

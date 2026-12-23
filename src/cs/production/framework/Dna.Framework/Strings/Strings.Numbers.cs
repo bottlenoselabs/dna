@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static partial class Strings
+public static partial class Strings
 {
     private const long MaximumSeconds = (long.MaxValue / TimeSpan.TicksPerSecond) - 1;
     private const int MaximumSecondsLength = 32;
@@ -13,7 +13,7 @@ internal static partial class Strings
     private const int ShortestFloatPrecision = 6;
     private const int RoundTripFloatPrecision = 9;
 
-    public static bool ReadSeconds(
+    internal static bool ReadSeconds(
         ReadOnlySpan<byte> utf8,
         out TimeSpan value)
     {
@@ -44,7 +44,7 @@ internal static partial class Strings
         return true;
     }
 
-    public static int WriteSeconds(
+    internal static int WriteSeconds(
         TimeSpan value,
         Span<byte> destination,
         out bool isWhole)
@@ -73,7 +73,7 @@ internal static partial class Strings
         return Utf8.Write(text[..length], destination, out isWhole);
     }
 
-    public static bool ReadFloat(
+    internal static bool ReadFloat(
         ReadOnlySpan<byte> utf8,
         out float value)
     {
@@ -150,7 +150,7 @@ internal static partial class Strings
         return true;
     }
 
-    public static int WriteFloat(
+    internal static int WriteFloat(
         float value,
         Span<byte> destination,
         out bool isWhole)
