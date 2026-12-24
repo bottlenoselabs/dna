@@ -103,12 +103,6 @@ public sealed class LargeCopyAnalyzerTests
             diagnostic.GetMessage(null));
     }
 
-    [Fact]
-    public async Task NothingWithoutTheProperty()
-    {
-        Assert.Empty(await AnalyzerRunner.RunAsync(new LargeCopyAnalyzer(), Wrap("static Big M(in Big b) => b;"), isEnabled: false));
-    }
-
     private static string Wrap(string members)
     {
         return Types + "static class C { " + members + " }\n";

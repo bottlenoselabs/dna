@@ -1,0 +1,14 @@
+; Unshipped analyzer release
+; https://github.com/dotnet/roslyn/blob/main/src/RoslynAnalyzers/Microsoft.CodeAnalysis.Analyzers/ReleaseTrackingAnalyzers.Help.md
+
+
+### New Rules
+
+Rule ID | Category | Severity | Notes
+--------|----------|----------|-------
+DnaReadability0001 | bottlenoselabs.Dna.Readability | Warning | ParameterLinesAnalyzer: parameters that should each be on their own line
+DnaReadability0002 | bottlenoselabs.Dna.Readability | Warning | MemberLinesAnalyzer: properties of a new object that should each be on their own line
+DnaReadability0003 | bottlenoselabs.Dna.Readability | Warning | ObjectArgumentAnalyzer: an object made inside a call
+DnaPlatform0001 | bottlenoselabs.Dna.Platform | Warning | PlatformFileAnalyzer: a method, property or constructor in a platform's file that doesn't say which platform it's for
+DnaPlatform0002 | bottlenoselabs.Dna.Platform | Warning | NativeFunctionAnalyzer: a native function that's declared outside Bedrock, tests and scripts
+DnaPlatform0003 | bottlenoselabs.Dna.Platform | Warning | BedrockCallAnalyzer: a use of the operating system or a driver from a module that doesn't wrap it

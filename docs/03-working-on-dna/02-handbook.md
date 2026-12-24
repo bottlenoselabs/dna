@@ -138,8 +138,9 @@ How people and AI tools work on DNA.
   - `design/ux/`: the design system that the `Ui` and the in-game editor follow: its rules, tokens, components, icons and fonts.
   - `docs/`: what DNA is and how to use it, in the README's order.
   - `src/cs/build/`: the build settings, imported by every project.
+  - `src/cs/production/analyzers/`: DNA's analyzers.
   - `src/cs/production/runtime/`: the parts of DNA Framework that are projects of their own, such as `Dna.Runtime.Bedrock`, the lowest, which calls the operating system.
-  - `src/cs/production/framework/`: DNA Framework, its source generators, and DNA's analyzers.
+  - `src/cs/production/framework/`: DNA Framework and its source generators.
   - `src/cs/production/engine/`: DNA Engine's parts, such as DNA Engine 2D, on top of DNA Framework.
   - `src/cs/production/plugins/`: what a game can go without, such as DNA Editor, the in-game editor.
   - `src/cs/production/tools/`: programs that run on the computer that builds, such as Assetyard, the asset pipeline, and Itch, which pushes a game to itch.io. `Dna.Tools` is the library that starts them from the in-game editor.

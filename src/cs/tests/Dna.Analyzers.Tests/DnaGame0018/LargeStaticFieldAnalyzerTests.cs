@@ -51,10 +51,4 @@ public sealed class LargeStaticFieldAnalyzerTests
 
         Assert.Equal("The static field 'Bytes' is 65 bytes, more than the 64 that one can have: keep it in DNA's memory", diagnostic.GetMessage(null));
     }
-
-    [Fact]
-    public async Task NothingWithoutTheProperty()
-    {
-        Assert.Empty(await AnalyzerRunner.RunAsync(new LargeStaticFieldAnalyzer(), "static class C { static Bytes65 _bytes; }" + Types, isEnabled: false));
-    }
 }

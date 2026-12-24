@@ -21,7 +21,6 @@ internal static class AnalyzerRunner
     public static Task<ImmutableArray<Diagnostic>> RunAsync(
         DiagnosticAnalyzer analyzer,
         string code,
-        bool isEnabled = true,
         OutputKind outputKind = OutputKind.DynamicallyLinkedLibrary,
         string path = "/project/Game.cs",
         string assemblyName = "Game",
@@ -30,7 +29,6 @@ internal static class AnalyzerRunner
         return RunAsync(
             [analyzer],
             code,
-            isEnabled,
             outputKind,
             path,
             assemblyName,
@@ -40,7 +38,6 @@ internal static class AnalyzerRunner
     public static async Task<ImmutableArray<Diagnostic>> RunAsync(
         ImmutableArray<DiagnosticAnalyzer> analyzers,
         string code,
-        bool isEnabled = true,
         OutputKind outputKind = OutputKind.DynamicallyLinkedLibrary,
         string path = "/project/Game.cs",
         string assemblyName = "Game",
@@ -56,9 +53,7 @@ internal static class AnalyzerRunner
         var errors = compilation.GetDiagnostics(cancellationToken).Where(x => x.Severity == DiagnosticSeverity.Error).ToArray();
         Assert.True(errors.Length == 0, string.Join('\n', errors.Select(x => x.ToString())));
 
-        var values = new Dictionary<string, string> { ["build_property.IsEnabledGameCodeRules"] = isEnabled ? "true" : "false" };
-        var options = new AnalyzerOptions([], new TestOptionsProvider(values));
-        var diagnostics = await compilation.WithAnalyzers(analyzers, options).GetAnalyzerDiagnosticsAsync(cancellationToken);
+        var diagnostics = await compilation.WithAnalyzers(analyzers).GetAnalyzerDiagnosticsAsync(cancellationToken);
         return [.. diagnostics.OrderBy(x => x.Location.SourceSpan.Start).ThenBy(x => x.Id, StringComparer.Ordinal)];
     }
 }

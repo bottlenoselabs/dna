@@ -10,7 +10,7 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <_IsRoslynProject Condition=" $(MSBuildProjectName.EndsWith('Analyzers')) OR $(MSBuildProjectName.EndsWith('CodeFixes')) OR $(MSBuildProjectName.EndsWith('Generators')) ">true</_IsRoslynProject>
+    <_IsRoslynProject Condition=" ($(MSBuildProjectName.StartsWith('Dna.Analyzers')) AND !$(MSBuildProjectName.EndsWith('.Tests'))) OR $(MSBuildProjectName.EndsWith('Generators')) ">true</_IsRoslynProject>
     <_IsToolProject Condition=" $(MSBuildProjectDirectory.Replace('\', '/').Contains('/src/cs/production/tools/')) ">true</_IsToolProject>
     <_IsToolProject Condition=" $(MSBuildProjectDirectory.Replace('\', '/').EndsWith('/src/cs/scripts')) ">true</_IsToolProject>
     <_DnaTestedProjectName>$(MSBuildProjectName.Replace('.Tests', ''))</_DnaTestedProjectName>
