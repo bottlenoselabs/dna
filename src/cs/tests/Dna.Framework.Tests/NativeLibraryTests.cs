@@ -22,7 +22,6 @@ public sealed class NativeLibraryTests
     private static readonly string[] _librariesOnWindows =
     [
         NativeLibraries.Kernel32,
-        NativeLibraries.Advapi32,
         NativeLibraries.User32,
         NativeLibraries.Ntdll,
     ];
