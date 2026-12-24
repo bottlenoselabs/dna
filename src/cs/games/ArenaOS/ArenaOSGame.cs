@@ -12,7 +12,7 @@ internal struct ArenaOSGame : IGame
     public static int Run()
     {
         var editor = default(Plugin);
-        if (Plugin.AreSupported && !TryLoadEditor(out editor))
+        if (Plugin.IsIncluded<EditorPlugin>() && !TryLoadEditor(out editor))
         {
             return 1;
         }

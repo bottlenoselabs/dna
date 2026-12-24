@@ -257,6 +257,7 @@ jobs:
           if [[ "$RUNNER_OS" == "Windows" ]]; then extension=".exe"; fi
           dotnet build ./src/cs/games/PlanetOS --nologo --verbosity minimal --configuration Release -p:GpuApi=None
           dotnet publish ./src/cs/games/PlanetOS --nologo --verbosity minimal -p:GpuApi=None
+          test ! -e artifacts/zero-cs/publish/Games.PlanetOS/release/Plugins
           recording=$(mktemp)
           dotnet artifacts/bin/Games.PlanetOS/release/Games.PlanetOS.dll --no-window --frame-count 600 --frame-time 0.0166667 --record-input "$recording"
           "artifacts/zero-cs/publish/Games.PlanetOS/release/Games.PlanetOS$extension" --no-window --replay-input "$recording"

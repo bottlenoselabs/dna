@@ -9,14 +9,19 @@ internal struct PlanetOSGame : IGame
 
     public static int Run()
     {
-        var editorResult = Plugin.Load<EditorPlugin>();
-        if (editorResult.IsError)
+        var editor = default(Plugin);
+        if (Plugin.IsIncluded<EditorPlugin>())
         {
-            Log.Error("The in-game editor couldn't start: {0}"u8, editorResult.Error);
-            return 1;
+            var editorResult = Plugin.Load<EditorPlugin>();
+            if (editorResult.IsError)
+            {
+                Log.Error("The in-game editor couldn't start: {0}"u8, editorResult.Error);
+                return 1;
+            }
+
+            editor = editorResult.Value;
         }
 
-        var editor = editorResult.Value;
         var planet = Planet.Create(Seed);
         var world = planet.World;
         var imageResult = Image.Create(world);

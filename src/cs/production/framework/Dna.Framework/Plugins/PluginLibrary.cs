@@ -12,9 +12,21 @@ internal static partial class PluginLibrary
 
     private static ReadOnlySpan<byte> BuildExtension => ".txt"u8;
 
+    public static bool IsIncluded(ReadOnlySpan<byte> name)
+    {
+        if (!IsNameValid(name) || TryReadBuild(name, out _))
+        {
+            return true;
+        }
+
+        Span<byte> filePath = stackalloc byte[MaximumFilePathLength];
+        var filePathLength = WriteFilePath(filePath, name, default, GetExtension());
+        return Files.Exists(FileFolder.Game, filePath[..filePathLength]);
+    }
+
     public static Result Load(ReadOnlySpan<byte> name, ref PluginState plugin)
     {
-        if (name.IsEmpty || name.Length > StringInline.MaximumLength)
+        if (!IsNameValid(name))
         {
             return Error.Create(ErrorCode.OutOfRange, "A plugin's library name has 1 to {0} bytes, and '{1}' has {2}."u8, StringInline.MaximumLength, name, name.Length);
         }
@@ -74,6 +86,11 @@ internal static partial class PluginLibrary
         }
 
         return load.Result.IsError ? load.Result.Error : Result.Success;
+    }
+
+    private static bool IsNameValid(ReadOnlySpan<byte> name)
+    {
+        return !name.IsEmpty && name.Length <= StringInline.MaximumLength;
     }
 
     private static bool TryReadBuild(ReadOnlySpan<byte> name, out StringInline build)

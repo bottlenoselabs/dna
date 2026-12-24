@@ -12,17 +12,21 @@ A game names the plugin's project in its project file:
 </ItemGroup>
 ```
 
-It loads the plugin by its type, once, when it starts:
+A game that includes the plugin loads it by its type, once, when it starts:
 
 ```csharp
-var editorResult = Plugin.Load<EditorPlugin>();
-if (editorResult.IsError)
+var editor = default(Plugin);
+if (Plugin.IsIncluded<EditorPlugin>())
 {
-    Log.Error("The in-game editor couldn't start: {0}"u8, editorResult.Error);
-    return 1;
-}
+    var editorResult = Plugin.Load<EditorPlugin>();
+    if (editorResult.IsError)
+    {
+        Log.Error("The in-game editor couldn't start: {0}"u8, editorResult.Error);
+        return 1;
+    }
 
-var editor = editorResult.Value;
+    editor = editorResult.Value;
+}
 ```
 
 | Function | What it does |
@@ -35,14 +39,17 @@ var editor = editorResult.Value;
 | `CommandReply(text)`, `CommandError(text)` | Answers the command |
 | `Destroy()` | Shuts the plugin down |
 
-A game in a browser has no plugins. One that's also for a browser asks `Plugin.AreSupported` before it loads one, as arenaOS does.
+`Plugin.IsIncluded` is `false` in two games:
+
+- **A published game,** which leaves its plugins out. To publish one, add `IsPublished="true"` to its `Plugin` in the project file.
+- **A game in a browser,** which has no plugins.
 
 A `default` plugin isn't alive, and its functions do nothing. `Show` returns the whole screen.
 
 The game's code is the same with .NET and Zero C#:
 
 - **With .NET,** the plugin is compiled into the game.
-- **With Zero C#,** which every published game is built with, the plugin is a library of its own. The game's build copies it to `Plugins/`, next to the executable. `Plugin.Load` gives an error when it's missing.
+- **With Zero C#,** which every published game is built with, the plugin is a library of its own. The game's build copies it to `Plugins/`, next to the executable.
 
 ## Changing one while the game runs
 

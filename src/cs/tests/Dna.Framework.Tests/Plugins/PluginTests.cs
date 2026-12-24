@@ -284,6 +284,47 @@ public sealed unsafe class PluginTests
     }
 
     [Fact]
+    public void APluginThatsCompiledIntoTheGameIsIncluded()
+    {
+        Assert.True(Plugin.IsIncluded<CountedPlugin>());
+    }
+
+    [Fact]
+    public void APluginWithoutALibraryIsLeftOut()
+    {
+        Assert.False(PluginLibrary.IsIncluded("PluginTests.LeftOut"u8));
+    }
+
+    [Theory]
+    [InlineData("PluginTests.Built", ".txt")]
+    [InlineData("PluginTests.Published", ".dll")]
+    [InlineData("PluginTests.Published", ".dylib")]
+    [InlineData("PluginTests.Published", ".so")]
+    public void APluginIsIncludedWhenItsLibraryIsInTheGamesFolder(string name, string extension)
+    {
+        var libraryExtension = OperatingSystem.IsWindows() ? ".dll" : OperatingSystem.IsMacOS() ? ".dylib" : ".so";
+        var folder = Path.Combine(AppContext.BaseDirectory, "Plugins");
+        var file = Path.Combine(folder, name + extension);
+        _ = System.IO.Directory.CreateDirectory(folder);
+        System.IO.File.WriteAllText(file, "1\n");
+
+        var isIncluded = PluginLibrary.IsIncluded(Encoding.UTF8.GetBytes(name));
+        System.IO.File.Delete(file);
+
+        Assert.Equal(extension == ".txt" || extension == libraryExtension, isIncluded);
+    }
+
+    [Fact]
+    public void APluginWhoseNameIsTooLongIsntLeftOutSoThatLoadSaysWhy()
+    {
+        var plugin = default(PluginState);
+        var name = Encoding.UTF8.GetBytes(new string('a', StringInline.MaximumLength + 1));
+
+        Assert.True(PluginLibrary.IsIncluded(name));
+        Assert.Equal(ErrorCode.OutOfRange, PluginLibrary.Load(name, ref plugin).Error.Code);
+    }
+
+    [Fact]
     public void ANewBuildFromAnotherFrameworkLeavesTheOldOneRunning()
     {
         var plugin = default(PluginState);
