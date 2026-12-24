@@ -11,12 +11,12 @@ public partial struct CpuMemoryInfo : IStringFormattable
     private const int DefaultCacheLineSize = 64;
     private const long Megabyte = 1024 * 1024;
 
-    private CpuMemoryInfo(in CpuInfo cpu)
+    private CpuMemoryInfo(in CpuCacheInfo caches)
     {
-        CacheLineSize = cpu.CacheLineSize > 0 ? cpu.CacheLineSize : DefaultCacheLineSize;
-        L1DataCacheSize = cpu.L1DataCacheSize;
-        L2CacheSize = cpu.L2CacheSize;
-        L3CacheSize = cpu.L3CacheSize;
+        CacheLineSize = caches.LineSize > 0 ? caches.LineSize : DefaultCacheLineSize;
+        L1DataCacheSize = caches.L1DataSize;
+        L2CacheSize = caches.L2Size;
+        L3CacheSize = caches.L3Size;
         if (TargetPlatform.IsWindows)
         {
             PageSize = GetPageSizeOnWindows();
@@ -33,7 +33,7 @@ public partial struct CpuMemoryInfo : IStringFormattable
         IsSharedWithGpu = TargetPlatform.IsMacOS && RuntimeInformation.ProcessArchitecture == Architecture.Arm64;
         if (TargetPlatform.IsMacOS)
         {
-            TotalRam = CpuInfo.GetSysctlNumber("hw.memsize\0"u8);
+            TotalRam = CpuCacheInfo.GetSysctlNumber("hw.memsize\0"u8);
         }
         else if (TargetPlatform.IsWindows)
         {
@@ -49,7 +49,7 @@ public partial struct CpuMemoryInfo : IStringFormattable
         }
     }
 
-    public static CpuMemoryInfo Current { get; } = new(new CpuInfo(Environment.ProcessorCount));
+    public static CpuMemoryInfo Current { get; } = new(new CpuCacheInfo());
 
     public int CacheLineSize { get; }
 

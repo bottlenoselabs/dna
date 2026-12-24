@@ -5,64 +5,45 @@ using System.Runtime.Versioning;
 
 namespace bottlenoselabs.Dna.Runtime;
 
-internal partial struct CpuInfo
+internal partial struct CpuCacheInfo
 {
     private const int LinuxPathLength = 128;
     private const int LinuxValueLength = 256;
-    private const int LinuxCpuInfoLength = 16384;
     private const int LinuxMaximumCacheCount = 16;
 
     [SupportedOSPlatform("linux")]
     private void GetOnLinux()
     {
-        GetLinuxName();
-
         Span<byte> path = stackalloc byte[LinuxPathLength];
         Span<byte> value = stackalloc byte[LinuxValueLength];
-        Span<byte> intelPerformanceCpus = stackalloc byte[LinuxValueLength];
-        intelPerformanceCpus = ReadLinuxText("/sys/devices/cpu_core/cpus"u8, intelPerformanceCpus);
-        var hasIntelPerformanceCpus = !intelPerformanceCpus.IsEmpty;
+        GetLinuxCaches(GetLinuxPerformanceCpu(path, value), path, value);
+    }
+
+    [SupportedOSPlatform("linux")]
+    private static int GetLinuxPerformanceCpu(Span<byte> path, Span<byte> value)
+    {
+        var intelPerformanceCpu = GetFirstInLinuxList(ReadLinuxText("/sys/devices/cpu_core/cpus"u8, value));
+        if (intelPerformanceCpu >= 0)
+        {
+            return intelPerformanceCpu;
+        }
 
         var possible = ReadLinuxText("/sys/devices/system/cpu/possible"u8, value);
         var lastCpu = possible.IsEmpty ? Environment.ProcessorCount - 1 : GetLastInLinuxList(possible);
-
         var performanceCpu = 0;
-        var highestCapacity = int.MinValue;
-        var lowestCapacity = int.MaxValue;
-        var highestCapacityCount = 0;
+        var highestCapacity = -1;
         for (var cpu = 0; cpu <= lastCpu; cpu++)
         {
-            var coreCpus = ReadLinuxCpuText(path, "/sys/devices/system/cpu/cpu{0}/topology/core_cpus_list"u8, cpu, 0, value);
-            if (coreCpus.IsEmpty)
-            {
-                coreCpus = ReadLinuxCpuText(path, "/sys/devices/system/cpu/cpu{0}/topology/thread_siblings_list"u8, cpu, 0, value);
-            }
-
-            if (coreCpus.IsEmpty || GetFirstInLinuxList(coreCpus) != cpu)
-            {
-                continue;
-            }
-
-            var capacity = hasIntelPerformanceCpus
-                ? (IsInLinuxList(intelPerformanceCpus, cpu) ? 1 : 0)
-                : ParseLinuxNumber(ReadLinuxCpuText(path, "/sys/devices/system/cpu/cpu{0}/cpu_capacity"u8, cpu, 0, value));
-            CoreCount++;
-            lowestCapacity = Math.Min(lowestCapacity, capacity);
-            if (capacity > highestCapacity)
+            var hasCaches = !ReadLinuxCpuText(path, "/sys/devices/system/cpu/cpu{0}/cache/index{1}/level"u8, cpu, 0, value).IsEmpty;
+            var capacity = ParseLinuxNumber(ReadLinuxCpuText(path, "/sys/devices/system/cpu/cpu{0}/cpu_capacity"u8, cpu, 0, value));
+            if (hasCaches && capacity > highestCapacity)
             {
                 highestCapacity = capacity;
-                highestCapacityCount = 0;
                 performanceCpu = cpu;
-            }
-
-            if (capacity == highestCapacity)
-            {
-                highestCapacityCount++;
             }
         }
 
-        PerformanceCoreCount = highestCapacity > lowestCapacity ? highestCapacityCount : 0;
-        GetLinuxCaches(performanceCpu, path, value);
+        return performanceCpu;
     }
 
     [SupportedOSPlatform("linux")]
@@ -80,57 +61,24 @@ internal partial struct CpuInfo
             }
 
             var lineSize = ParseLinuxNumber(ReadLinuxCpuText(path, "/sys/devices/system/cpu/cpu{0}/cache/index{1}/coherency_line_size"u8, cpu, index, value));
-            CacheLineSize = Math.Max(CacheLineSize, lineSize);
+            LineSize = Math.Max(LineSize, lineSize);
             var size = ParseLinuxSize(ReadLinuxCpuText(path, "/sys/devices/system/cpu/cpu{0}/cache/index{1}/size"u8, cpu, index, value));
             var type = ReadLinuxCpuText(path, "/sys/devices/system/cpu/cpu{0}/cache/index{1}/type"u8, cpu, index, value);
             var isData = type.SequenceEqual("Data"u8);
             var isDataOrUnified = isData || type.SequenceEqual("Unified"u8);
             if (level == 1 && isData)
             {
-                L1DataCacheSize = size;
+                L1DataSize = size;
             }
             else if (level == 2 && isDataOrUnified)
             {
-                L2CacheSize = size;
+                L2Size = size;
             }
             else if (level == 3 && isDataOrUnified)
             {
-                L3CacheSize = size;
+                L3Size = size;
             }
         }
-    }
-
-    [SupportedOSPlatform("linux")]
-    private void GetLinuxName()
-    {
-        Span<byte> text = stackalloc byte[LinuxCpuInfoLength];
-        text = ReadLinuxText("/proc/cpuinfo"u8, text);
-        scoped ReadOnlySpan<byte> model = default;
-        while (!text.IsEmpty)
-        {
-            var end = text.IndexOf((byte)'\n');
-            var line = end < 0 ? text : text[..end];
-            text = end < 0 ? default : text[(end + 1)..];
-            var colon = line.IndexOf((byte)':');
-            if (colon < 0)
-            {
-                continue;
-            }
-
-            var key = line[..colon].Trim(" \t"u8);
-            if (key.SequenceEqual("model name"u8))
-            {
-                SetName(line[(colon + 1)..]);
-                return;
-            }
-
-            if (key.SequenceEqual("Model"u8) && model.IsEmpty)
-            {
-                model = line[(colon + 1)..];
-            }
-        }
-
-        SetName(model);
     }
 
     [SupportedOSPlatform("linux")]
@@ -165,31 +113,6 @@ internal partial struct CpuInfo
     {
         var start = list.LastIndexOfAny((byte)',', (byte)'-') + 1;
         return Utf8.ReadInteger(list[start..], out int last) > 0 ? last : Environment.ProcessorCount - 1;
-    }
-
-    [SupportedOSPlatform("linux")]
-    private static bool IsInLinuxList(
-        ReadOnlySpan<byte> list,
-        int cpu)
-    {
-        while (!list.IsEmpty)
-        {
-            var comma = list.IndexOf((byte)',');
-            var range = comma < 0 ? list : list[..comma];
-            list = comma < 0 ? default : list[(comma + 1)..];
-            var dash = range.IndexOf((byte)'-');
-            var first = dash < 0 ? range : range[..dash];
-            var last = dash < 0 ? range : range[(dash + 1)..];
-            if (Utf8.ReadInteger(first, out int start) > 0 &&
-                Utf8.ReadInteger(last, out int end) > 0 &&
-                cpu >= start &&
-                cpu <= end)
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     [SupportedOSPlatform("linux")]

@@ -21,6 +21,17 @@ public sealed class CpuMemoryInfoTests
         Assert.Equal(Environment.SystemPageSize, cpu.PageSize);
     }
 
+    [Fact]
+    public void TheCpusCachesAreKnown()
+    {
+        Assert.SkipWhen(TargetPlatform.IsLinux && !File.Exists("/sys/devices/system/cpu/cpu0/cache/index0/size"), "Linux doesn't know this computer's caches");
+
+        var caches = new CpuCacheInfo();
+
+        Assert.True(BitOperations.IsPow2(caches.LineSize));
+        Assert.InRange(caches.L1DataSize, 1, caches.L2Size);
+    }
+
     [Theory]
     [InlineData("MemTotal:       16314276 kB\nMemFree:         1093160 kB\nMemAvailable:    9876543 kB\n", "MemAvailable:", 9876543L * 1024)]
     [InlineData("MemTotal:       16314276 kB\nHugepagesize:       2048 kB\n", "Hugepagesize:", 2048L * 1024)]
