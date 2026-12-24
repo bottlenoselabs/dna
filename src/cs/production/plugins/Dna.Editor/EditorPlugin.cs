@@ -62,7 +62,7 @@ public partial struct EditorPlugin : IPlugin
         CreateWindows();
         var hasConsole = CreateConsole();
         var hasAssets = CreateAssets();
-        if (!State.Text.IsAlive || !State.Label.IsAlive || !State.EntitySearch.IsAlive || !State.LogSearch.IsAlive || !State.UiChanges.IsAlive || State.Allocators.IsEmpty || State.Worlds.IsEmpty || State.FirstEntities.IsEmpty || State.FrameMilliseconds.IsEmpty || !State.MemoryMegabytes.IsAlive || !State.Docks.IsAlive || !State.Layout.IsAlive || !State.SavedLayout.IsAlive || !hasConsole || !hasAssets)
+        if (!State.Text.IsAlive || !State.Label.IsAlive || !State.EntitySearch.IsAlive || !State.LogSearch.IsAlive || !State.UiChanges.IsAlive || State.Allocators.IsEmpty || State.Worlds.IsEmpty || State.FirstEntities.IsEmpty || State.FrameMilliseconds.IsEmpty || !State.MemoryMegabytes.IsAlive || !State.Layout.IsAlive || !State.SavedLayout.IsAlive || !hasConsole || !hasAssets)
         {
             Shutdown();
             return new Error(ErrorCode.OutOfMemory, "There's no memory left for the in-game editor."u8);

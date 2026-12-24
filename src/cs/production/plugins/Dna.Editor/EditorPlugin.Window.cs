@@ -313,7 +313,5 @@ public partial struct EditorPlugin
         }
 
         State.Windows = default;
-        State.Docks.Destroy();
-        State.Docks = default;
     }
 }

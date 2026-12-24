@@ -58,8 +58,6 @@ internal static class UiFont
         font.Glyphs.Destroy();
         font.Cells.Destroy();
         font.CodePoints.Destroy();
-        font.Styles.Destroy();
-        font.Faces.Destroy();
         font = default;
     }
 
@@ -264,8 +262,6 @@ internal static class UiFont
             styleGlyphCount += ReadHeader(files[face].Bytes).GlyphCount;
         }
 
-        font.Faces = ArrayBounded.Create<UiFontFaceState>(Memory.Allocator, files.Length);
-        font.Styles = ArrayBounded.Create<UiTextStyleState>(Memory.Allocator, UiTextStyles.Count);
         font.CodePoints = ArrayBounded.Create<int>(Memory.Allocator, glyphCount);
         font.Cells = ArrayBounded.Create<Vector4>(Memory.Allocator, glyphCount);
         font.Glyphs = ArrayBounded.Create<UiGlyph>(Memory.Allocator, styleGlyphCount);
@@ -274,14 +270,15 @@ internal static class UiFont
         var pixels = Memory.Allocator.Allocate(atlasWidth * atlasHeight * GpuTexture.BytesPerPixel);
         pixels.Bytes.Clear();
         var top = 0;
-        foreach (var file in files)
+        for (var face = 0; face < files.Length; face++)
         {
             AddFace(
                 ref font,
-                file.Bytes,
+                face,
+                files[face].Bytes,
                 top,
                 pixels.Bytes);
-            top += ReadHeader(file.Bytes).Height;
+            top += ReadHeader(files[face].Bytes).Height;
         }
 
         for (var style = 0; style < UiTextStyles.Count; style++)
@@ -310,6 +307,7 @@ internal static class UiFont
 
     private static void AddFace(
         ref UiFontState font,
+        int face,
         ReadOnlySpan<byte> bytes,
         int top,
         Span<byte> atlas)
@@ -331,13 +329,13 @@ internal static class UiFont
         }
 
         var codePoints = font.CodePoints.AsSpan().Slice(firstGlyph, header.GlyphCount);
-        var face = new UiFontFaceState
+        var faceState = new UiFontFaceState
         {
             FirstGlyph = firstGlyph,
             GlyphCount = header.GlyphCount,
             UnknownGlyph = Math.Max(codePoints.BinarySearch(UnknownCharacter), 0)
         };
-        _ = font.Faces.Add(face);
+        font.Faces[face] = faceState;
         var rowSize = header.Width * GpuTexture.BytesPerPixel;
         var atlasRowSize = (int)font.AtlasSize.X * GpuTexture.BytesPerPixel;
         for (var row = 0; row < header.Height; row++)
@@ -366,7 +364,7 @@ internal static class UiFont
             FirstGlyph = font.Glyphs.Count,
             LineHeight = UiTextStyles.GetLineHeight(style)
         };
-        _ = font.Styles.Add(textStyle);
+        font.Styles[(int)style] = textStyle;
         var glyphsOffset = HeaderSize + (header.GlyphCount * sizeof(int));
         for (var index = 0; index < header.GlyphCount; index++)
         {

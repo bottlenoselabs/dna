@@ -97,18 +97,37 @@ public sealed class EditorLayoutTests : IDisposable
         StartOrSkip();
         Show(2);
 
-        var title = new Vector2(560, 314);
-        Handle(InputEventType.MouseMove, title);
-        Show(2);
-        Handle(InputEventType.MouseButtonDown, title);
-        Show(1);
-        Handle(InputEventType.MouseMove, title + new Vector2(100, 50));
-        Show(1);
-        Handle(InputEventType.MouseButtonUp, title + new Vector2(100, 50));
-        Show(2);
+        Drag(new Vector2(560, 314), new Vector2(660, 364));
         _editor.Destroy();
 
         Assert.Equal("window floating open 600 350 Entities\n", File.ReadAllText(LayoutPath));
+    }
+
+    [Fact]
+    public void ADockKeepsTheSizeThatItsDraggedTo()
+    {
+        StartOrSkip();
+        Show(2);
+
+        Drag(new Vector2(FirstLeftSize - 2, 450), new Vector2(FirstLeftSize + 98, 450));
+
+        Assert.Equal(FirstLeftSize + 100, Ui.FreeArea.Position.X);
+        _editor.Destroy();
+        Assert.Equal("dock left 380 \n", File.ReadAllText(LayoutPath));
+    }
+
+    [Fact]
+    public void AWindowThatsDraggedToAnotherDockIsShownThere()
+    {
+        Write("window bottom open 0 0 Cheats\n");
+        StartOrSkip();
+        Show(2);
+
+        Drag(new Vector2(20, 678), new Vector2(400, 200));
+
+        Assert.True(_isCheatsShown);
+        _editor.Destroy();
+        Assert.Equal("window left open 0 0 Cheats\ndock left 280 Cheats\n", File.ReadAllText(LayoutPath));
     }
 
     [Fact]
@@ -124,7 +143,7 @@ public sealed class EditorLayoutTests : IDisposable
     [Fact]
     public void ResettingTheLayoutPutsEverythingBack()
     {
-        Write("window right open 0 0 Entities\nwindow left open 0 0 Memory\nwindow bottom open 9 9 Cheats\ndock left 400 \n");
+        Write("window right open 0 0 Entities\nwindow left open 0 0 Memory\nwindow bottom open 9 9 Cheats\ndock left 400 \ndock right 500 \ndock bottom 300 \n");
         StartOrSkip();
         Show(2);
 
@@ -240,6 +259,18 @@ public sealed class EditorLayoutTests : IDisposable
         Show(1);
         Handle(InputEventType.MouseButtonUp, position);
         Show(1);
+    }
+
+    private void Drag(Vector2 from, Vector2 to)
+    {
+        Handle(InputEventType.MouseMove, from);
+        Show(2);
+        Handle(InputEventType.MouseButtonDown, from);
+        Show(1);
+        Handle(InputEventType.MouseMove, to);
+        Show(1);
+        Handle(InputEventType.MouseButtonUp, to);
+        Show(2);
     }
 
     private static void Handle(InputEventType type, Vector2 position)

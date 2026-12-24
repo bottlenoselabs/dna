@@ -5,12 +5,11 @@ namespace bottlenoselabs.Dna.Editor;
 
 public partial struct EditorPlugin
 {
-    private const int DockCount = (int)UiDock.Bottom + 1;
+    internal const int DockCount = (int)UiDock.Bottom + 1;
 
     private static void CreateDocks()
     {
-        State.Docks = ArrayFrozen.Create<EditorDock>(Memory.Allocator, DockCount);
-        for (var i = 0; i < State.Docks.Count; i++)
+        for (var i = 0; i < DockCount; i++)
         {
             var dock = new EditorDock
             {
