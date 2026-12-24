@@ -9,6 +9,8 @@ public interface IEntityTypeDescriber<T>
 {
     ReadOnlySpan<byte> Name { get; }
 
+    ulong NameHash { get; }
+
     void Inspect(
         ref T value,
         EntityFields fields);

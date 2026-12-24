@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-internal struct FailingPlugin : IPlugin
+internal partial struct FailingPlugin : IPlugin
 {
     public static ReadOnlySpan<byte> LibraryName => "FailingPlugin"u8;
 

@@ -53,6 +53,19 @@ public sealed class EntityTypeTests : IDisposable
     }
 
     [Fact]
+    public void ATypeKeepsItsNumberWhenItsNamedAfterItWasUsed()
+    {
+        const ulong nameHash = 7;
+        var used = EntityComponentIndex<UnnamedComponent>.Value;
+
+        var registered = EntityComponentIndex<UnnamedComponent>.Register(nameHash);
+
+        Assert.Equal(used, registered);
+        Assert.Equal(used, EntityComponentIndex<UnnamedComponent>.Value);
+        Assert.Equal(used, EntityComponentIndex<UnnamedComponent>.Register(nameHash));
+    }
+
+    [Fact]
     public void TypesUsedInCodeAreGivenTheirKinds()
     {
         Assert.True(EntityComponents.IsTag(EntityComponentIndex<TestMarker>.Value));

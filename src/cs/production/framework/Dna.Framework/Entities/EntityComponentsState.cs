@@ -6,6 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 internal struct EntityComponentsState
 {
     public EntityComponentSizes Sizes;
+    public EntityComponentNameHashes NameHashes;
     public EntityMask DataMask;
     public EntityMask RelationshipMask;
     public int Count;

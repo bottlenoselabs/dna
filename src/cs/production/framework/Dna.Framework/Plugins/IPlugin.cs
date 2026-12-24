@@ -32,4 +32,6 @@ public interface IPlugin
     static abstract void CommandReply(ReadOnlySpan<byte> utf8);
 
     static abstract void CommandError(ReadOnlySpan<byte> utf8);
+
+    static abstract void RegisterEntityTypes();
 }
