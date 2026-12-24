@@ -101,8 +101,15 @@
   <Target Name="_DnaPublishOnlyNativeCode" AfterTargets="ComputeResolvedFilesToPublishList" DependsOnTargets="BuildPlugins" Condition=" '$(_DnaIsGame)' == 'true' ">
     <ItemGroup>
       <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition=" '%(Extension)' == '.dll' " />
-      <ResolvedFileToPublish Include="@(_DnaPluginLibrary)" RelativePath="Plugins/%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
+      <ResolvedFileToPublish Include="@(_DnaPluginLibrary)" Condition=" '%(_DnaPluginLibrary.IsPublished)' == 'true' " RelativePath="Plugins/%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>
+  </Target>
+
+  <Target Name="_DnaDeleteUnpublishedPlugins" BeforeTargets="CopyFilesToPublishDirectory" Condition=" '$(_DnaIsGame)' == 'true' ">
+    <ItemGroup>
+      <_DnaUnpublishedPluginLibrary Include="@(_DnaPluginLibrary)" Condition=" '%(_DnaPluginLibrary.IsPublished)' != 'true' " />
+    </ItemGroup>
+    <Delete Files="@(_DnaUnpublishedPluginLibrary->'$(PublishDir)Plugins/%(Filename)%(Extension)')" />
   </Target>
 
   <Target Name="_DnaZeroCSharpFeatures" BeforeTargets="ZeroNativeCommand">

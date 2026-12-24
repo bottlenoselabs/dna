@@ -21,8 +21,6 @@ public struct Plugin
         _state = state;
     }
 
-    public static bool AreSupported => !TargetPlatform.IsBrowser;
-
     public readonly bool IsAlive
     {
         get
@@ -61,12 +59,23 @@ public struct Plugin
 
     internal static ReadOnlySpan<byte> EntryPointName => "dna_plugin_load"u8;
 
+    public static bool IsIncluded<TPlugin>()
+        where TPlugin : IPlugin
+    {
+        if (TargetPlatform.IsBrowser)
+        {
+            return false;
+        }
+
+        return AreCompiledIntoGame || PluginLibrary.IsIncluded(TPlugin.LibraryName);
+    }
+
     public static Result<Plugin> Load<TPlugin>()
         where TPlugin : IPlugin
     {
-        if (!AreSupported)
+        if (TargetPlatform.IsBrowser)
         {
-            return new Error(ErrorCode.NotSupported, "A game in a browser has no plugins: ask Plugin.AreSupported before loading one."u8);
+            return new Error(ErrorCode.NotSupported, "A game in a browser has no plugins: ask Plugin.IsIncluded before loading one."u8);
         }
 
         if (!Memory.IsInitialized)
