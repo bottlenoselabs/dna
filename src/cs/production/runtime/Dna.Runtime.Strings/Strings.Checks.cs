@@ -64,6 +64,30 @@ public static partial class Strings
         {
             Fail(template, 6, value0, value1, value2, value3, value4, value5);
         }
+
+        internal static void Fail(
+            ReadOnlySpan<byte> template,
+            long value0)
+        {
+            Fail(template, 1, value0, default, default, default, default, default);
+        }
+
+        internal static void Fail(
+            ReadOnlySpan<byte> template,
+            long value0,
+            long value1)
+        {
+            Fail(template, 2, value0, value1, default, default, default, default);
+        }
+
+        internal static void Fail(
+            ReadOnlySpan<byte> template,
+            long value0,
+            long value1,
+            long value2)
+        {
+            Fail(template, 3, value0, value1, value2, default, default, default);
+        }
     }
 
     private static void Fail(
