@@ -23,6 +23,12 @@ public readonly struct EntityTypeRegistry
         where T : unmanaged
         where TDescriber : unmanaged, IEntityTypeDescriber<T>
     {
+        if (GameLibrary.IsListing)
+        {
+            GameLibrary.AddLayout<T, TDescriber>();
+            return;
+        }
+
         var index = EntityComponentIndex<T>.Register(default(TDescriber).NameHash);
         if (EntityComponents.CheckData(index, sizeof(T)))
         {
@@ -34,6 +40,12 @@ public readonly struct EntityTypeRegistry
         where T : unmanaged
         where TDescriber : unmanaged, IEntityTypeDescriber<T>
     {
+        if (GameLibrary.IsListing)
+        {
+            GameLibrary.AddLayout<T, TDescriber>();
+            return;
+        }
+
         var index = EntityComponentIndex<T>.Register(default(TDescriber).NameHash);
         if (EntityComponents.CheckTag(index))
         {
@@ -45,6 +57,12 @@ public readonly struct EntityTypeRegistry
         where T : unmanaged
         where TDescriber : unmanaged, IEntityTypeDescriber<T>
     {
+        if (GameLibrary.IsListing)
+        {
+            GameLibrary.AddLayout<T, TDescriber>();
+            return;
+        }
+
         var index = EntityComponentIndex<T>.Register(default(TDescriber).NameHash);
         if (EntityComponents.CheckRelationship(index))
         {
@@ -55,22 +73,26 @@ public readonly struct EntityTypeRegistry
     public void AddName<T>(ulong nameHash)
         where T : unmanaged
     {
-        _ = EntityComponentIndex<T>.Register(nameHash);
+        if (!GameLibrary.IsListing)
+        {
+            _ = EntityComponentIndex<T>.Register(nameHash);
+        }
     }
 
     public void AddSystem<T, TDescriber>()
         where T : unmanaged, ISystem
         where TDescriber : unmanaged, IEntityTypeDescriber<T>
     {
+        if (GameLibrary.IsListing)
+        {
+            GameLibrary.AddLayout<T, TDescriber>();
+            return;
+        }
+
         SetSystemDescriber<T, TDescriber>();
         if (GameLibrary.IsRegistering)
         {
-            var system = new GameLibrarySystem
-            {
-                NameHash = SystemDescriber<T>.NameHash,
-                DataBytes = Math.Max(sizeof(T), 1)
-            };
-            SystemFunctions<T>.CreateState(out system.System);
+            SystemFunctions<T>.CreateState(out var system);
             GameLibrary.Add(system);
         }
     }
@@ -79,15 +101,16 @@ public readonly struct EntityTypeRegistry
         where T : unmanaged, IParallelSystem
         where TDescriber : unmanaged, IEntityTypeDescriber<T>
     {
+        if (GameLibrary.IsListing)
+        {
+            GameLibrary.AddLayout<T, TDescriber>();
+            return;
+        }
+
         SetSystemDescriber<T, TDescriber>();
         if (GameLibrary.IsRegistering)
         {
-            var system = new GameLibrarySystem
-            {
-                NameHash = SystemDescriber<T>.NameHash,
-                DataBytes = sizeof(ParallelSystemData<T>)
-            };
-            ParallelSystemFunctions<T>.CreateState(out system.System);
+            ParallelSystemFunctions<T>.CreateState(out var system);
             GameLibrary.Add(system);
         }
     }

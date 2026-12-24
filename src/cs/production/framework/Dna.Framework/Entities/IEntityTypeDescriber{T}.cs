@@ -11,6 +11,10 @@ public interface IEntityTypeDescriber<T>
 
     ulong NameHash { get; }
 
+    ulong LayoutKey { get; }
+
+    ulong LayoutHash { get; }
+
     void Inspect(
         ref T value,
         EntityFields fields);

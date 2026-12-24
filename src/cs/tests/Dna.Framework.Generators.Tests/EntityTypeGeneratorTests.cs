@@ -120,6 +120,47 @@ public sealed class EntityTypeGeneratorTests
         }
         """;
 
+    private const string Layouts = """
+        using bottlenoselabs.Dna.Framework;
+
+        namespace Game;
+
+        public enum Kind
+        {
+            Small
+        }
+
+        public struct Part
+        {
+            public byte Size;
+            public Kind Kind;
+        }
+
+        public struct Cell
+        {
+            public bool IsBlocked;
+        }
+
+        public struct Whole(float speed)
+        {
+            public const int Step = 1;
+            private static readonly int s_count = 1;
+
+            public int Count;
+            public Part Part;
+            private bottlenoselabs.Dna.Runtime.MemoryBlock _cells;
+
+            public readonly float Speed => speed;
+
+            public readonly Cell First => _cells.AsSpan<Cell>()[0];
+
+            public static void Run(World world)
+            {
+                _ = world.Get<Whole>();
+            }
+        }
+        """;
+
     [Fact]
     public void TypesAreAddedInNameOrderWithTheirKinds()
     {
@@ -176,6 +217,58 @@ public sealed class EntityTypeGeneratorTests
         Assert.Empty(diagnostics);
         Assert.Contains("partial struct Library", source, StringComparison.Ordinal);
         Assert.Contains("public static void RegisterEntityTypes()", source, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("public int Count;", "public float Count;")]
+    [InlineData("public int Count;", "public int Number;")]
+    [InlineData("public int Count;", "public int Count;\n    public int Other;")]
+    [InlineData("public Part Part;", "public Part Part;\n    private byte _last;")]
+    [InlineData("public byte Size;", "public sbyte Size;")]
+    [InlineData("Small", "Tiny, Small")]
+    [InlineData("public bool IsBlocked;", "public byte Blocked;")]
+    [InlineData("Whole(float speed)", "Whole(int speed)")]
+    public void AChangedFieldChangesTheLayout(string before, string after)
+    {
+        Assert.NotEqual(GetLayouts(Layouts), GetLayouts(Layouts.Replace(before, after, StringComparison.Ordinal)));
+    }
+
+    [Theory]
+    [InlineData("Step = 1", "Step = 2")]
+    [InlineData("s_count = 1", "s_count = 2")]
+    [InlineData("_ = world.Get<Whole>();", "_ = world.Get<Whole>().Count;")]
+    [InlineData("_cells.AsSpan<Cell>()[0];", "_cells.AsSpan<Cell>()[_cells.AsSpan<Cell>().Length - 1];")]
+    public void AChangedConstantOrFunctionKeepsTheLayout(string before, string after)
+    {
+        Assert.Contains(before, Layouts, StringComparison.Ordinal);
+        Assert.Equal(GetLayouts(Layouts), GetLayouts(Layouts.Replace(before, after, StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void AGameAndItsLibraryHaveTheSameLayouts()
+    {
+        var game = RunGenerator(CreateCompilation("Games.Snippet", [Layouts]), out _);
+        var library = RunGenerator(CreateCompilation("Game", [Layouts]), out _);
+
+        Assert.Equal(GetLayoutLines(game), GetLayoutLines(library));
+    }
+
+    [Fact]
+    public void AReferencedTypeHasAKeyOfItsOwn()
+    {
+        const string use = "using bottlenoselabs.Dna.Framework; static class Use { static void Run(World world) { _ = world.Get<Game.Whole>(); } }";
+        var engine = CreateCompilation("Engine", [Layouts]);
+        var game = CreateCompilation("Games.Snippet", [use]).AddReferences(engine.ToMetadataReference());
+
+        Assert.NotEqual(GetLayoutLines(RunGenerator(engine, out _))[0], GetLayoutLines(RunGenerator(game, out _))[0]);
+    }
+
+    [Fact]
+    public void AnotherKindChangesTheLayout()
+    {
+        const string component = "using bottlenoselabs.Dna.Framework; namespace Game; public struct One; static class Use { static void Run(Entity entity) { _ = entity.Set(default(One)); } }";
+
+        Assert.NotEqual(GetLayouts(component), GetLayouts(component.Replace("Set(default(One))", "Add<One>()", StringComparison.Ordinal)));
     }
 
     [Fact]
@@ -470,5 +563,17 @@ public sealed class EntityTypeGeneratorTests
         return driver.GetRunResult().GeneratedTrees
             .Select(x => x.GetText(TestContext.Current.CancellationToken).ToString())
             .SingleOrDefault() ?? string.Empty;
+    }
+
+    private static string[] GetLayouts(string code)
+    {
+        return GetLayoutLines(Generate(code).Source);
+    }
+
+    private static string[] GetLayoutLines(string source)
+    {
+        var lines = source.Split('\n').Where(static line => line.Contains("ulong Layout", StringComparison.Ordinal)).ToArray();
+        Assert.Equal(2, lines.Length);
+        return lines;
     }
 }

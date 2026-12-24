@@ -50,14 +50,14 @@ public readonly struct PluginLoad
                 return;
             }
 
-            if (_state->GameSystems == null)
+            _ = ShareRegistry();
+            if (!_state->GameSystems.IsAlive)
             {
                 _state->Result = new Error(ErrorCode.NotSupported, "It's a game's library, and the game loaded it as a plugin."u8);
                 return;
             }
 
-            _ = ShareRegistry();
-            GameLibrary.Register<TLibrary>(_state->GameSystems);
+            _state->Result = GameLibrary.Register<TLibrary>(_state->GameSystems, _state->GameLayouts);
         }
     }
 

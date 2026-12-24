@@ -41,7 +41,11 @@ public static class EntityTypes
     internal static void WriteDescribers(Span<EntityTypeFunctions> describers)
     {
         describers.Clear();
-        var registry = new EntityTypeRegistry(describers);
+        RegisterAll(new EntityTypeRegistry(describers));
+    }
+
+    internal static void RegisterAll(EntityTypeRegistry registry)
+    {
         for (var i = 0; i < _registrationCount; i++)
         {
             unsafe

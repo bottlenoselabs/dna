@@ -81,6 +81,21 @@ public static class WorldList
         state.Lock.Exit();
     }
 
+    internal static void ReplaceSystems()
+    {
+        ref var state = ref State;
+        state.Lock.Enter();
+        unsafe
+        {
+            for (var world = state.First; world != null; world = world->Next)
+            {
+                world->ReplaceSystems();
+            }
+        }
+
+        state.Lock.Exit();
+    }
+
     public static int Read(Span<World> destination)
     {
         ref var state = ref State;

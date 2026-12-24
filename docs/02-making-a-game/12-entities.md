@@ -262,11 +262,12 @@ While a system runs:
 - **Others are done at once:** making an entity, and setting a component that the entity already has.
 - **An entity that a system makes** and sets components on is in the queries from the next system on.
 
-### Building only the systems
+### Changing one while the game runs
 
-A game whose project file has `<IsEnabledGameLibrary>true</IsEnabledGameLibrary>`, as arenaOS's does, also builds its code as a library when it's built with Zero C#. The game then runs its systems, and DNA Engine's, from that library. So after a change to a system, [build only the game's libraries](14-plugins.md#changing-one-while-the-game-runs), and start the game again.
+A game whose project file has `<IsEnabledGameLibrary>true</IsEnabledGameLibrary>`, as arenaOS's does, also builds its code as a library when it's built with Zero C#. The game then runs its systems, and DNA Engine's, from that library.
 
-- **Build the whole game after any other change,** such as to a component's or a system's fields, or to code that the game calls itself.
+- **After a change to a system,** [build only the game's libraries](14-plugins.md#changing-one-while-the-game-runs). A game that's running swaps its systems for the new ones, and keeps their fields and the entities. It doesn't while it records or replays.
+- **Build the whole game after any other change,** such as to a component's or a system's fields, or to code that the game calls itself. A game that's running refuses changed fields and says so in the log.
 - **A published game has no library,** and neither does one in a browser or with .NET.
 
 ## Inspecting

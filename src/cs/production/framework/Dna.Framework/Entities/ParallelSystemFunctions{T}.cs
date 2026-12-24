@@ -14,6 +14,7 @@ internal static class ParallelSystemFunctions<T>
         JobTypeName<ParallelSystemBatch<T>>.Value = new StringInline(SystemDescriber<T>.Functions.GetName());
         state = new SystemState
         {
+            NameHash = SystemDescriber<T>.NameHash,
             BudgetShare = T.BudgetShare,
             ProgressesPerRun = T.ProgressesPerRun,
             Describer = SystemDescriber<T>.Functions

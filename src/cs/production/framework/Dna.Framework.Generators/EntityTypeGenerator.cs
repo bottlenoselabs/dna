@@ -149,6 +149,8 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
                 kind.Value,
                 HasFields(type),
                 GetInspect(type, compilation),
+                TypeLayout.Write(type, compilation, hasConstants: false),
+                SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, compilation.Assembly),
                 invocation.GetLocation()));
         }
 
@@ -461,7 +463,7 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
             }
 
             var first = group.First();
-            var nameHash = "0x" + TextHash.Get(first.Type).ToString("x16", CultureInfo.InvariantCulture);
+            var nameHash = GetHashLiteral(first.Type);
             if (kind == EntityTypeKind.None)
             {
                 hasTypes = true;
@@ -480,6 +482,8 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
                 .Append("    {\n")
                 .Append("        public global::System.ReadOnlySpan<byte> Name => \"").Append(name).Append("\"u8;\n\n")
                 .Append("        public ulong NameHash => ").Append(nameHash).Append(";\n\n")
+                .Append("        public ulong LayoutKey => ").Append(GetHashLiteral((first.IsOwn ? "own;" : "referenced;") + first.Type)).Append(";\n\n")
+                .Append("        public ulong LayoutHash => ").Append(GetHashLiteral(kind + ";" + first.Layout)).Append(";\n\n")
                 .Append("        public void Inspect(\n")
                 .Append("            ref ").Append(first.Type).Append(" value,\n")
                 .Append("            ").Append(FrameworkPrefix).Append("EntityFields fields)\n")
@@ -513,6 +517,11 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
             .Append(describers)
             .Append("}\n");
         return true;
+    }
+
+    private static string GetHashLiteral(string text)
+    {
+        return "0x" + TextHash.Get(text).ToString("x16", CultureInfo.InvariantCulture);
     }
 
     private static EntityTypeKind? GetKind(SourceProductionContext context, IGrouping<string, EntityTypeUse> group)

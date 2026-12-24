@@ -10,6 +10,7 @@ internal static class SystemFunctions<T>
     {
         state = new SystemState
         {
+            NameHash = SystemDescriber<T>.NameHash,
             BudgetShare = T.BudgetShare,
             ProgressesPerRun = T.ProgressesPerRun,
             Describer = SystemDescriber<T>.Functions

@@ -1,6 +1,8 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Text;
+
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(Memory))]
@@ -18,121 +20,252 @@ public sealed unsafe class GameLibraryTests : IDisposable
     [Fact]
     public void ALibraryRegistersItsSystems()
     {
-        var systems = ArrayDynamic.Create<GameLibrarySystem>(Memory.Allocator);
-        var load = CreateLoad(&systems);
+        var load = CreateLoad();
 
-        new PluginLoad(&load).AttachGame<TestGameLibrary>();
-        GameLibrary.Use(systems);
+        var result = Attach(ref load);
+        GameLibrary.Use(load.GameSystems);
 
+        Assert.False(result.IsError);
         Assert.False(GameLibrary.IsRegistering);
-        Assert.Equal(1, Find(systems, SystemDescriber<ThirdProgressSystem>.NameHash).DataBytes);
-        Assert.Equal(3, Find(systems, SystemDescriber<ThirdProgressSystem>.NameHash).System.ProgressesPerRun);
-        Assert.Equal(sizeof(ParallelSystemData<MovingSystem>), Find(systems, SystemDescriber<MovingSystem>.NameHash).DataBytes);
+        Assert.False(GameLibrary.IsListing);
+        Assert.Equal(3, load.GameSystems[Find<ThirdProgressSystem>(load.GameSystems)].ProgressesPerRun);
+        Assert.True(Find<MovingSystem>(load.GameSystems) >= 0);
+        load.GameLayouts.Destroy();
     }
 
     [Fact]
     public void ALibraryBuiltWithAnotherFrameworkRegistersNothing()
     {
-        var systems = ArrayDynamic.Create<GameLibrarySystem>(Memory.Allocator);
-        var load = CreateLoad(&systems);
+        var load = CreateLoad();
         load.GameFrameworkHash++;
 
-        new PluginLoad(&load).AttachGame<TestGameLibrary>();
-        GameLibrary.Use(systems);
+        AssertIsRefused(ref load, "another DNA Framework");
+    }
 
-        Assert.Equal(0, systems.Count);
-        Assert.True(PluginLibrary.GetResult("Game"u8, load).IsError);
+    [Fact]
+    public void AChangedComponentIsRefused()
+    {
+        AssertChangedLayoutIsRefused("TestPosition");
+    }
+
+    [Fact]
+    public void AChangedSystemIsRefused()
+    {
+        AssertChangedLayoutIsRefused("ThirdProgressSystem");
+    }
+
+    [Fact]
+    public void AChangedParallelSystemIsRefused()
+    {
+        AssertChangedLayoutIsRefused("MovingSystem");
+    }
+
+    [Fact]
+    public void AChangedTagIsRefused()
+    {
+        AssertChangedLayoutIsRefused("TestMarker");
+    }
+
+    [Fact]
+    public void ANewComponentIsKnownFromThenOn()
+    {
+        var load = CreateLoad();
+        var count = load.GameLayouts.Count;
+        load.GameLayouts.RemoveAt(FindLayout(load.GameLayouts, "TestPosition"));
+
+        var result = Attach(ref load);
+        GameLibrary.Use(load.GameSystems);
+
+        Assert.False(result.IsError);
+        Assert.Equal(count, load.GameLayouts.Count);
+        Assert.True(FindLayout(load.GameLayouts, "TestPosition") >= 0);
+        load.GameLayouts.Destroy();
     }
 
     [Fact]
     public void ALibraryCanBeAttachedAgain()
     {
-        var systems = ArrayDynamic.Create<GameLibrarySystem>(Memory.Allocator);
+        var load = CreateLoad();
         for (var i = 0; i <= EntityTypes.MaximumRegistrationCount; i++)
         {
-            systems.Clear();
-            var load = CreateLoad(&systems);
-            new PluginLoad(&load).AttachGame<TestGameLibrary>();
+            load.LibraryFrameworkHash = 0;
+            load.GameSystems.Clear();
+            Assert.False(Attach(ref load).IsError);
         }
 
-        GameLibrary.Use(systems);
+        GameLibrary.Use(load.GameSystems);
 
-        Assert.True(systems.Count > 0);
+        Assert.True(load.GameSystems.Count > 0);
+        load.GameLayouts.Destroy();
     }
 
     [Fact]
     public void AGamesLibraryIsntAPluginAndAPluginIsntAGamesLibrary()
     {
-        var systems = ArrayDynamic.Create<GameLibrarySystem>(Memory.Allocator);
         var plugin = default(PluginState);
-        var gameLoad = CreateLoad(&systems);
-        var pluginLoad = CreateLoad(null);
+        var gameLoad = CreateLoad();
+        var pluginLoad = CreateLoad();
+        pluginLoad.GameSystems.Destroy();
+        pluginLoad.GameSystems = default;
         pluginLoad.Plugin = &plugin;
 
         new PluginLoad(&gameLoad).Attach<CountedPlugin>();
-        new PluginLoad(&pluginLoad).AttachGame<TestGameLibrary>();
-        GameLibrary.Use(systems);
+        var result = Attach(ref pluginLoad);
+        GameLibrary.Use(gameLoad.GameSystems);
 
         Assert.True(PluginLibrary.GetResult("Game"u8, gameLoad).IsError);
-        Assert.True(PluginLibrary.GetResult("Counted"u8, pluginLoad).IsError);
-        Assert.Equal(0, systems.Count);
+        Assert.True(result.IsError);
+        Assert.Equal(0, gameLoad.GameSystems.Count);
+        gameLoad.GameLayouts.Destroy();
+        pluginLoad.GameLayouts.Destroy();
     }
 
     [Fact]
     public void AWorldRunsTheLibrarysSystem()
     {
-        Assert.Equal(2, CountRunsInSixProgresses(1));
+        GameLibrary.Use(CreateReplacement<ThirdProgressSystem>());
+        var world = CreateWorld();
+
+        Assert.Equal(2, CountRuns(world, 6));
+        world.Destroy();
     }
 
     [Fact]
-    public void AWorldKeepsItsOwnSystemWhenTheFieldsChanged()
+    public void EveryWorldSwapsItsSystemsBetweenTwoSteps()
     {
-        Assert.Equal(0, CountRunsInSixProgresses(8));
+        var first = CreateWorld();
+        var second = CreateWorld();
+        Assert.Equal(0, CountRuns(first, 6));
+
+        GameLibrary.Use(CreateReplacement<ThirdProgressSystem>());
+
+        Assert.Equal(2, CountRuns(first, 6));
+        Assert.Equal(2, CountRuns(second, 6));
+        first.Destroy();
+        second.Destroy();
     }
 
-    private static int CountRunsInSixProgresses(int dataBytes)
+    [Fact]
+    public void ASystemThatTheNewBuildDoesntHaveKeepsItsCode()
     {
-        var systems = ArrayDynamic.Create<GameLibrarySystem>(Memory.Allocator);
-        var system = new GameLibrarySystem
+        GameLibrary.Use(CreateReplacement<ThirdProgressSystem>());
+        var world = CreateWorld();
+
+        GameLibrary.Use(ArrayDynamic.Create<SystemState>(Memory.Allocator));
+
+        Assert.Equal(2, CountRuns(world, 6));
+        world.Destroy();
+    }
+
+    [Fact]
+    public void ASystemThatCouldNeverRunIsntSwapped()
+    {
+        GameLibrary.Use(CreateReplacement<ThirdProgressSystem>());
+        var world = CreateWorld();
+
+        GameLibrary.Use(CreateReplacement<UnrunnableSystem>());
+
+        Assert.Equal(2, CountRuns(world, 6));
+        world.Destroy();
+    }
+
+    private static void AssertChangedLayoutIsRefused(string name)
+    {
+        var load = CreateLoad();
+        load.GameLayouts[FindLayout(load.GameLayouts, name)].Hash++;
+
+        AssertIsRefused(ref load, "The fields of '" + name + "', or of something in it, changed");
+    }
+
+    private static void AssertIsRefused(ref PluginLoadState load, string message)
+    {
+        var layoutCount = load.GameLayouts.Count;
+
+        var result = Attach(ref load);
+
+        Assert.True(result.IsError);
+        Span<byte> text = stackalloc byte[256];
+        var length = result.Error.Write(text, default, out _);
+        Assert.Contains(message, Encoding.UTF8.GetString(text[..length]), StringComparison.Ordinal);
+        Assert.Equal(0, load.GameSystems.Count);
+        Assert.Equal(layoutCount, load.GameLayouts.Count);
+        load.GameSystems.Destroy();
+        load.GameLayouts.Destroy();
+    }
+
+    private static Result Attach(ref PluginLoadState load)
+    {
+        fixed (PluginLoadState* pointer = &load)
         {
-            NameHash = SystemDescriber<YearlySystem>.NameHash,
-            DataBytes = dataBytes
-        };
-        SystemFunctions<ThirdProgressSystem>.CreateState(out system.System);
-        _ = systems.Add(system);
-        GameLibrary.Use(systems);
+            new PluginLoad(pointer).AttachGame<TestGameLibrary>();
+        }
+
+        return PluginLibrary.GetResult("Game"u8, load);
+    }
+
+    private static World CreateWorld()
+    {
         var world = World.Create("Test"u8);
         world.Set(default(TestRecord));
         world.AddSystem(default(YearlySystem));
-        for (var i = 0; i < 6; i++)
+        return world;
+    }
+
+    private static int CountRuns(World world, int progressCount)
+    {
+        for (var i = 0; i < progressCount; i++)
         {
             world.Progress();
         }
 
-        var runs = world.Get<TestRecord>().Runs;
-        world.Destroy();
-        return runs;
+        return world.Get<TestRecord>().Runs;
     }
 
-    private static GameLibrarySystem Find(ArrayDynamic<GameLibrarySystem> systems, ulong nameHash)
+    private static ArrayDynamic<SystemState> CreateReplacement<T>()
+        where T : unmanaged, ISystem
     {
-        foreach (ref readonly var system in systems.AsSpan())
+        SystemFunctions<T>.CreateState(out var system);
+        system.NameHash = SystemDescriber<YearlySystem>.NameHash;
+        var systems = ArrayDynamic.Create<SystemState>(Memory.Allocator);
+        _ = systems.Add(system);
+        return systems;
+    }
+
+    private static int Find<T>(ArrayDynamic<SystemState> systems)
+        where T : unmanaged
+    {
+        for (var i = 0; i < systems.Count; i++)
         {
-            if (system.NameHash == nameHash)
+            if (systems[i].NameHash == SystemDescriber<T>.NameHash)
             {
-                return system;
+                return i;
             }
         }
 
-        return default;
+        return -1;
     }
 
-    private static PluginLoadState CreateLoad(ArrayDynamic<GameLibrarySystem>* systems)
+    private static int FindLayout(ArrayDynamic<EntityTypeLayout> layouts, string name)
+    {
+        for (var i = 0; i < layouts.Count; i++)
+        {
+            if (Encoding.UTF8.GetString(layouts[i].Describer.GetName()) == name)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    private static PluginLoadState CreateLoad()
     {
         var load = default(PluginLoadState);
         load.GameFrameworkHash = FrameworkBuild.Hash;
         load.SharedRegistry = Memory.SharedRegistryAddress;
-        load.GameSystems = systems;
+        load.GameSystems = ArrayDynamic.Create<SystemState>(Memory.Allocator);
+        load.GameLayouts = ArrayDynamic.Create<EntityTypeLayout>(Memory.Allocator);
+        GameLibrary.ListGame(load.GameLayouts);
         return load;
     }
 }
