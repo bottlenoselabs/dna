@@ -5,13 +5,13 @@ namespace bottlenoselabs.Dna.Benchmarks.Storage;
 
 internal struct PlainLooping(int entityCount, int repeatCount) : IBenchmark
 {
-    private ArrayFixed<Position> _positions;
-    private ArrayFixed<Velocity> _velocities;
+    private ArrayBounded<Position> _positions;
+    private ArrayBounded<Velocity> _velocities;
 
     public void Prepare()
     {
-        _positions = ArrayFixed.Create<Position>(Memory.Allocator, entityCount);
-        _velocities = ArrayFixed.Create<Velocity>(Memory.Allocator, entityCount);
+        _positions = ArrayBounded.Create<Position>(Memory.Allocator, entityCount);
+        _velocities = ArrayBounded.Create<Velocity>(Memory.Allocator, entityCount);
         for (var i = 0; i < entityCount; i++)
         {
             _ = _positions.Add(new Position { X = i });

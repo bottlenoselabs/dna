@@ -10,18 +10,24 @@ public sealed class ArrayTests
     private const int RepeatCount = 1000;
 
     [Fact]
-    public void AFixedArrayKeepsItsItemsInOrder()
+    public void ABoundedArrayKeepsItsItemsInOrder()
     {
-        var items = ArrayFixed.Create<int>(Memory.Allocator, 4);
+        var items = ArrayBounded.Create<int>(Memory.Allocator, 4);
+        var copy = items;
+        foreach (var item in new[] { 10, 20, 30, 40 })
+        {
+            Assert.True(copy.Add(item));
+        }
 
-        Assert.True(items.Add(1));
-        Assert.True(items.Add(3));
-        Assert.True(items.Insert(1, 2));
-        Assert.True(items.Insert(0, 0));
-
-        Assert.Equal([0, 1, 2, 3], items.AsSpan().ToArray());
-        Assert.Equal(4, items.Count);
+        items.RemoveAt(1);
+        Assert.Equal([10, 30, 40], items.AsSpan().ToArray());
+        Assert.Equal(3, items.Count);
         Assert.Equal(4, items.Capacity);
+
+        items.Clear();
+        Assert.True(items.IsEmpty);
+        Assert.True(items.Add(50));
+        Assert.Equal(50, items[0]);
         items.Destroy();
     }
 
@@ -97,7 +103,7 @@ public sealed class ArrayTests
     [Fact]
     public void ForeachGivesEachItemByReference()
     {
-        var items = ArrayFixed.Create<int>(Memory.Allocator, 3);
+        var items = ArrayBounded.Create<int>(Memory.Allocator, 3);
         Assert.True(items.Add(1));
         Assert.True(items.Add(2));
         Assert.True(items.Add(3));
@@ -149,19 +155,6 @@ public sealed class ArrayTests
         Assert.True(items.Insert(0, items[3]));
 
         Assert.Equal([10, 20, 10, 20, 10], items.AsSpan().ToArray());
-        items.Destroy();
-    }
-
-    [Fact]
-    public void AnItemOfAFixedArrayCanBeInsertedBeforeItself()
-    {
-        var items = ArrayFixed.Create<int>(Memory.Allocator, 3);
-        Assert.True(items.Add(10));
-        Assert.True(items.Add(20));
-
-        Assert.True(items.Insert(0, items[1]));
-
-        Assert.Equal([20, 10, 20], items.AsSpan().ToArray());
         items.Destroy();
     }
 

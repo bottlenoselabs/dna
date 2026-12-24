@@ -12,8 +12,8 @@ public static class Game
     private const int IdleHiddenFrameMilliseconds = 100;
     private const int FailedExitCode = 1;
 
-    private static ArrayFixed<GpuCommandPool> _commandPools;
-    private static ArrayFixed<GpuTexture> _renderTextures;
+    private static ArrayBounded<GpuCommandPool> _commandPools;
+    private static ArrayBounded<GpuTexture> _renderTextures;
     private static GpuTimeline _completion;
     private static ulong _submittedCount;
     private static GameFrameState _frame;
@@ -420,7 +420,7 @@ public static class Game
 
     private static Result CreateRenderTextures(scoped in GameOptions options)
     {
-        _renderTextures = ArrayFixed.Create<GpuTexture>(Memory.Allocator, GpuDevice.FramesInFlight);
+        _renderTextures = ArrayBounded.Create<GpuTexture>(Memory.Allocator, GpuDevice.FramesInFlight);
         if (!_renderTextures.IsAlive)
         {
             return new Error(ErrorCode.OutOfMemory, "There's no memory left for the game's images."u8);
@@ -449,7 +449,7 @@ public static class Game
         }
 
         _completion = completion.Value;
-        _commandPools = ArrayFixed.Create<GpuCommandPool>(Memory.Allocator, GpuDevice.FramesInFlight);
+        _commandPools = ArrayBounded.Create<GpuCommandPool>(Memory.Allocator, GpuDevice.FramesInFlight);
         if (!_commandPools.IsAlive)
         {
             return new Error(ErrorCode.OutOfMemory, "There's no memory left for the game's frames."u8);

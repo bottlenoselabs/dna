@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Benchmarks.Storage;
 internal struct EntityGetting(int entityCount) : IBenchmark
 {
     private World _world;
-    private ArrayFixed<Entity> _entities;
+    private ArrayBounded<Entity> _entities;
 
     public void Prepare()
     {

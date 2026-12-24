@@ -173,7 +173,7 @@ public static partial class Ui
 
     private static void InitializePanels()
     {
-        State.Panels = ArrayFixed.Create<UiPanel>(Memory.Allocator, MaximumPanelDepth);
+        State.Panels = ArrayBounded.Create<UiPanel>(Memory.Allocator, MaximumPanelDepth);
     }
 
     private static void ShutdownPanels()

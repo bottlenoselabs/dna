@@ -5,11 +5,11 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal struct UiFontState
 {
-    public ArrayFixed<UiFontFaceState> Faces;
-    public ArrayFixed<UiTextStyleState> Styles;
-    public ArrayFixed<int> CodePoints;
-    public ArrayFixed<Vector4> Cells;
-    public ArrayFixed<UiGlyph> Glyphs;
+    public ArrayBounded<UiFontFaceState> Faces;
+    public ArrayBounded<UiTextStyleState> Styles;
+    public ArrayBounded<int> CodePoints;
+    public ArrayBounded<Vector4> Cells;
+    public ArrayBounded<UiGlyph> Glyphs;
     public GpuTexture Texture;
     public Vector2 AtlasSize;
     public float DistanceRange;

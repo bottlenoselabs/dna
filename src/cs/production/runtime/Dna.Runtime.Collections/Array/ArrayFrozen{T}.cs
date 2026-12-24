@@ -8,8 +8,6 @@ namespace bottlenoselabs.Dna.Runtime;
 public readonly struct ArrayFrozen<T>
     where T : unmanaged
 {
-    internal const int HeaderBytes = MemoryAllocator.DefaultAlignment;
-
     private readonly MemoryAllocator _allocator;
     private readonly T* _items;
     private readonly int _count;
@@ -20,9 +18,9 @@ public readonly struct ArrayFrozen<T>
         int count)
     {
         _allocator = allocator;
-        _items = (T*)(block.Address + HeaderBytes);
+        _items = (T*)(block.Address + sizeof(ArrayHeader));
         _count = count;
-        CountInMemory = count;
+        Header.Count = count;
     }
 
     public int Count => _count;
@@ -31,13 +29,13 @@ public readonly struct ArrayFrozen<T>
 
     public bool IsAlive => _items != null && _allocator.IsAlive;
 
-    private ref int CountInMemory
+    private ref ArrayHeader Header
     {
         get
         {
             unsafe
             {
-                return ref *(int*)((byte*)_items - HeaderBytes);
+                return ref *(ArrayHeader*)((byte*)_items - sizeof(ArrayHeader));
             }
         }
     }
@@ -47,7 +45,7 @@ public readonly struct ArrayFrozen<T>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         get
         {
-            if ((uint)index >= (uint)_count || (Checks.IsEnabled && CountInMemory != _count))
+            if ((uint)index >= (uint)_count || (Checks.IsEnabled && Header.Count != _count))
             {
                 var items = AsSpan();
                 _ = ArrayFunctions.CheckIndex(index, _count);
@@ -63,9 +61,8 @@ public readonly struct ArrayFrozen<T>
 
     public Span<T> AsSpan()
     {
-        if (Checks.IsEnabled && (_items == null || CountInMemory != _count))
+        if (!CheckUsable())
         {
-            Checks.Fail("An ArrayFrozen was used before it was made, after making it failed, or after it was destroyed."u8);
             return default;
         }
 
@@ -82,10 +79,22 @@ public readonly struct ArrayFrozen<T>
 
     public void Destroy()
     {
-        if (IsAlive)
+        if (IsAlive && CheckUsable())
         {
-            var block = new MemoryBlock((byte*)_items - HeaderBytes, HeaderBytes + (_count * sizeof(T)), _allocator.Id.Slot, 0);
+            var block = new MemoryBlock((byte*)_items - sizeof(ArrayHeader), ArrayFunctions.GetSizeBytes<T>(_count), _allocator.Id.Slot, 0);
             _allocator.Free(block);
         }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private bool CheckUsable()
+    {
+        if (!Checks.IsEnabled || (_items != null && Header.Count == _count))
+        {
+            return true;
+        }
+
+        Checks.Fail("An ArrayFrozen was used before it was made, after making it failed, or after it was destroyed."u8);
+        return false;
     }
 }

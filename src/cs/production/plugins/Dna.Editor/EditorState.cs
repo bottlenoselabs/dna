@@ -29,8 +29,8 @@ internal partial struct EditorState : IPluginState
     public int FailedAssetCount;
     public bool IsOnlyFailedAssets;
     public bool HasRawAssets;
-    public ArrayFixed<ConsoleCommand> Commands;
-    public ArrayFixed<ConsoleCommand> AskedCommands;
+    public ArrayBounded<ConsoleCommand> Commands;
+    public ArrayBounded<ConsoleCommand> AskedCommands;
     public StringFixed EnteredCommand;
     public bool IsCommandEntered;
     public StringFixed Command;
@@ -61,7 +61,7 @@ internal partial struct EditorState : IPluginState
     public bool IsOnlyOverBudget;
     public bool IsHidingShort;
     public StringFixed UiChanges;
-    public ArrayFixed<EditorWindow> Windows;
+    public ArrayBounded<EditorWindow> Windows;
     public MemoryBlock FirstEntities;
     public MemoryBlock Worlds;
     public int SelectedWorld;

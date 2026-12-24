@@ -5,8 +5,8 @@ namespace bottlenoselabs.Dna.Games.ArenaOS;
 
 internal struct Routes
 {
-    public ArrayFixed<Surface> Surfaces;
-    public ArrayFixed<SurfaceLink> Links;
+    public ArrayBounded<Surface> Surfaces;
+    public ArrayBounded<SurfaceLink> Links;
     public ArrayFrozen<float> Heights;
     public int ColumnCount;
     public Vector2 HalfSizeOfArena;

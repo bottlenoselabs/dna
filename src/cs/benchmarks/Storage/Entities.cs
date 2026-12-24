@@ -17,9 +17,9 @@ internal static class Entities
         return world;
     }
 
-    public static ArrayFixed<Entity> List(World world)
+    public static ArrayBounded<Entity> List(World world)
     {
-        var entities = ArrayFixed.Create<Entity>(Memory.Allocator, world.Count);
+        var entities = ArrayBounded.Create<Entity>(Memory.Allocator, world.Count);
         foreach (var table in world.Query<Position>())
         {
             foreach (var entity in table.GetEntities())
@@ -31,7 +31,7 @@ internal static class Entities
         return entities;
     }
 
-    public static ArrayFixed<Entity> ListInRandomOrder(World world)
+    public static ArrayBounded<Entity> ListInRandomOrder(World world)
     {
         var entities = List(world);
         RandomOrder.Shuffle(entities.AsSpan());

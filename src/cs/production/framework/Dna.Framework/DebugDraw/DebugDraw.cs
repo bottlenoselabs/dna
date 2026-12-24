@@ -104,8 +104,8 @@ public static class DebugDraw
         state.Heap = heap.Value;
         state.LinePipeline = linePipeline.Value;
         state.TrianglePipeline = trianglePipeline.Value;
-        state.Lines = ArrayFixed.Create<DebugDrawLine>(Memory.Allocator, maximumLineCount);
-        state.Triangles = ArrayFixed.Create<DebugDrawTriangle>(Memory.Allocator, maximumTriangleCount);
+        state.Lines = ArrayBounded.Create<DebugDrawLine>(Memory.Allocator, maximumLineCount);
+        state.Triangles = ArrayBounded.Create<DebugDrawTriangle>(Memory.Allocator, maximumTriangleCount);
         state.ConvertsToLinear = colorFormat is GpuFormat.Bgra8Srgb or GpuFormat.Rgba8Srgb;
         state.DrawCount = 0;
         state.IsFullLogged = false;

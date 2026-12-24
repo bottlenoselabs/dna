@@ -88,13 +88,13 @@ How people and AI tools work on DNA.
 
 - **API-7. Parameters in order:** what the call works on, what it's given, options, helpers such as the allocator, then `out` results.
 
-- **API-8. Plain words.** Name things for what they are: job, not `Task`; an id, `Id<T>`, not a handle; `…Frozen`, `…Fixed` or `…Dynamic` for collections; no `Native` prefix; `Gpu`, not `GPU`. The operating system's functions too: `GetModuleFilePath`, not Windows' `GetModuleFileName`. A game has folders, `FileFolder`, and the operating system has directories.
+- **API-8. Plain words.** Name things for what they are: job, not `Task`; an id, `Id<T>`, not a handle; `…Frozen`, `…Bounded`, `…Fixed` or `…Dynamic` for collections; no `Native` prefix; `Gpu`, not `GPU`. The operating system's functions too: `GetModuleFilePath`, not Windows' `GetModuleFileName`. A game has folders, `FileFolder`, and the operating system has directories.
 
 - **API-9. Safe to use.** Games get spans, `ref` returns and ids. Pointers stay inside DNA Framework.
 
 - **API-10. Text is UTF-8,** never a C# string in game code. [Paths](../02-making-a-game/06-files.md) use `/`, relative to the game's folder.
 
-- **API-11. Types say what they are.** A module's types start with its name, such as `MemoryPool`. A `…Fixed` collection never moves its items. A queue and a deque are different types. Functions over a struct's state are in `…Functions`.
+- **API-11. Types say what they are.** A module's types start with its name, such as `MemoryPool`. Adding to a `…Bounded` or `…Fixed` collection never moves its items. A queue and a deque are different types. Functions over a struct's state are in `…Functions`.
 
 - **API-12. An engine's names don't repeat it.** A type in `Dna.Engine2D` is `Transform`, not `Transform2D`, because its namespace says 2D. A file has no namespace, so an engine's asset files say it, such as `.clip2d`.
 

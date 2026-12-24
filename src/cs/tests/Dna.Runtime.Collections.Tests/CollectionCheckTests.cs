@@ -17,17 +17,15 @@ public sealed class CollectionCheckTests : IDisposable
     }
 
     [Fact]
-    public void AFullFixedArrayAddsNothing()
+    public void AFullBoundedArrayAddsNothing()
     {
-        var items = ArrayFixed.Create<int>(Memory.Allocator, 1);
+        var items = ArrayBounded.Create<int>(Memory.Allocator, 1);
         Assert.True(items.Add(1));
 
         Assert.False(items.Add(2));
-        Assert.False(items.Insert(0, 2));
 
         Assert.Equal([1], items.AsSpan().ToArray());
-        Assert.All(FailedChecks.Messages, static message => Assert.Contains("is full", message, StringComparison.Ordinal));
-        Assert.Equal(2, FailedChecks.Messages.Count);
+        Assert.Contains("is full", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
         items.Destroy();
     }
 
@@ -152,27 +150,33 @@ public sealed class CollectionCheckTests : IDisposable
     public void AnIndexOutsideAnArrayIsAProblem()
     {
         var items = ArrayDynamic.Create<int>(Memory.Allocator);
+        var bounded = ArrayBounded.Create<int>(Memory.Allocator, 2);
         Assert.True(items.Add(1));
+        Assert.True(bounded.Add(1));
 
         items.RemoveAt(1);
         Assert.False(items.Insert(3, 1));
+        bounded.RemoveAt(1);
 
         Assert.Equal(1, items.Count);
+        Assert.Equal(1, bounded.Count);
         Assert.All(FailedChecks.Messages, static message => Assert.Contains("The index", message, StringComparison.Ordinal));
-        Assert.Equal(2, FailedChecks.Messages.Count);
+        Assert.Equal(3, FailedChecks.Messages.Count);
         items.Destroy();
+        bounded.Destroy();
     }
 
     [Fact]
     public void ReadingAnItemOutsideAnArrayIsAProblem()
     {
-        var items = ArrayFixed.Create<int>(Memory.Allocator, 4);
+        var items = ArrayBounded.Create<int>(Memory.Allocator, 4);
         var grown = ArrayDynamic.Create<int>(Memory.Allocator, 4);
         var frozen = ArrayFrozen.Create<int>(Memory.Allocator, 1);
         Assert.True(items.Add(1));
         Assert.True(grown.Add(1));
 
         _ = Assert.Throws<IndexOutOfRangeException>(() => items[1]);
+        _ = Assert.Throws<IndexOutOfRangeException>(() => items[4]);
         _ = Assert.Throws<IndexOutOfRangeException>(() => items[-1]);
         _ = Assert.Throws<IndexOutOfRangeException>(() => grown[1]);
         _ = Assert.Throws<IndexOutOfRangeException>(() => grown[4]);
@@ -182,7 +186,7 @@ public sealed class CollectionCheckTests : IDisposable
         Assert.Equal(1, items[0]);
         Assert.Equal(1, grown[0]);
         Assert.All(FailedChecks.Messages, static message => Assert.Contains("The index", message, StringComparison.Ordinal));
-        Assert.Equal(6, FailedChecks.Messages.Count);
+        Assert.Equal(7, FailedChecks.Messages.Count);
         items.Destroy();
         grown.Destroy();
         frozen.Destroy();
@@ -215,8 +219,7 @@ public sealed class CollectionCheckTests : IDisposable
     [Fact]
     public void ANegativeCapacityGivesNoCollection()
     {
-
-        Assert.False(ArrayFixed.Create<int>(Memory.Allocator, -1).IsAlive);
+        Assert.False(ArrayBounded.Create<int>(Memory.Allocator, -1).IsAlive);
         Assert.False(ArrayDynamic.Create<int>(Memory.Allocator, -1).IsAlive);
         Assert.False(ArrayFrozen.Create<int>(Memory.Allocator, -1).IsAlive);
         Assert.False(QueueFixed.Create<int>(Memory.Allocator, -1).IsAlive);
@@ -233,22 +236,34 @@ public sealed class CollectionCheckTests : IDisposable
     }
 
     [Fact]
-    public void AFrozenArrayThatCantBeMadeIsntAlive()
+    public void AnArrayThatIsTooLargeIsNotMade()
     {
-        Assert.False(ArrayFrozen.Create<int>(Memory.Allocator, int.MaxValue / sizeof(int)).IsAlive);
+        Assert.False(ArrayBounded.Create<byte>(Memory.Allocator, int.MaxValue).IsAlive);
+        Assert.False(ArrayBounded.Create<long>(Memory.Allocator, int.MaxValue).IsAlive);
+        Assert.False(ArrayFrozen.Create<byte>(Memory.Allocator, int.MaxValue).IsAlive);
+        Assert.False(ArrayFrozen.Create<long>(Memory.Allocator, int.MaxValue).IsAlive);
+
+        Assert.All(FailedChecks.Messages, static message => Assert.Contains("An Array", message, StringComparison.Ordinal));
+        Assert.Equal(4, FailedChecks.Messages.Count);
+    }
+
+    [Fact]
+    public void AnArrayFromAnAllocatorThatIsntAliveIsNotMade()
+    {
+        Assert.False(ArrayBounded.Create<int>(default, 1).IsAlive);
         Assert.False(ArrayFrozen.Create<int>(default, 1).IsAlive);
 
-        Assert.Contains("An ArrayFrozen was asked for 536870911 items", FailedChecks.Messages[0], StringComparison.Ordinal);
         Assert.Equal(2, FailedChecks.Messages.Count);
     }
 
     [Fact]
     public void ACollectionThatWasNeverMadeIsAProblem()
     {
-        _ = Assert.Throws<NullReferenceException>(static () => default(ArrayFixed<int>).Add(1));
-        _ = Assert.Throws<NullReferenceException>(static () => default(ArrayDynamic<int>).Add(1));
+        Assert.False(default(ArrayBounded<int>).Add(1));
+        Assert.Equal(0, default(ArrayBounded<int>).Count);
         Assert.True(default(ArrayFrozen<int>).AsSpan().IsEmpty);
         Assert.Equal(3, FailedChecks.Messages.Count);
+        _ = Assert.Throws<NullReferenceException>(static () => default(ArrayDynamic<int>).Add(1));
         _ = Assert.Throws<NullReferenceException>(static () => default(QueueFixed<int>).Enqueue(1));
         _ = Assert.Throws<NullReferenceException>(static () => default(QueueDynamic<int>).Enqueue(1));
         _ = Assert.Throws<NullReferenceException>(static () => default(DequeFixed<int>).PushBack(1));
@@ -260,13 +275,13 @@ public sealed class CollectionCheckTests : IDisposable
         _ = Assert.Throws<NullReferenceException>(static () => default(HashSetFixed<int, HashKey<int>>).Add(1));
 
         Assert.All(FailedChecks.Messages, static message => Assert.Contains("was used before it was made", message, StringComparison.Ordinal));
-        Assert.Equal(12, FailedChecks.Messages.Count);
+        Assert.Equal(13, FailedChecks.Messages.Count);
     }
 
     [Fact]
     public void ACollectionThatWasNeverMadeCanBeDestroyed()
     {
-        default(ArrayFixed<int>).Destroy();
+        default(ArrayBounded<int>).Destroy();
         default(ArrayDynamic<int>).Destroy();
         default(ArrayFrozen<int>).Destroy();
         default(QueueFixed<int>).Destroy();
@@ -283,27 +298,88 @@ public sealed class CollectionCheckTests : IDisposable
     }
 
     [Fact]
-    public void UsingADestroyedFrozenArrayIsAProblem()
+    public void UsingADestroyedArrayIsAProblem()
     {
-        var items = ArrayFrozen.Create<int>(Memory.Allocator, 3);
-        items.Destroy();
+        var frozen = ArrayFrozen.Create<int>(Memory.Allocator, 3);
+        var bounded = ArrayBounded.Create<int>(Memory.Allocator, 3);
+        Assert.True(bounded.Add(1));
+        frozen.Destroy();
+        bounded.Destroy();
 
-        Assert.True(items.AsSpan().IsEmpty);
-        _ = Assert.Throws<IndexOutOfRangeException>(() => items[0]);
+        Assert.True(frozen.AsSpan().IsEmpty);
+        _ = Assert.Throws<IndexOutOfRangeException>(() => frozen[0]);
+        Assert.True(bounded.AsSpan().IsEmpty);
+        _ = Assert.Throws<IndexOutOfRangeException>(() => bounded[0]);
+        Assert.False(bounded.Add(2));
+        Assert.Equal(0, bounded.Count);
+        bounded.Clear();
+
+        Assert.Equal(7, FailedChecks.Messages.Count(static message => message.Contains("after it was destroyed", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void DestroyingAnArrayTwiceIsAProblem()
+    {
+        var frozen = ArrayFrozen.Create<int>(Memory.Allocator, 3);
+        var bounded = ArrayBounded.Create<int>(Memory.Allocator, 3);
+        frozen.Destroy();
+        bounded.Destroy();
+
+        frozen.Destroy();
+        bounded.Destroy();
 
         Assert.All(FailedChecks.Messages, static message => Assert.Contains("after it was destroyed", message, StringComparison.Ordinal));
         Assert.Equal(2, FailedChecks.Messages.Count);
     }
 
     [Fact]
-    public void DestroyingAFrozenArrayTwiceIsAProblem()
+    public void AnArrayWhoseMemoryIsAnotherArraysIsAProblem()
     {
-        var items = ArrayFrozen.Create<int>(Memory.Allocator, 3);
-        items.Destroy();
+        var block = Memory.Allocator.Allocate(100);
+        var destroyed = new ArrayBounded<int>(Memory.Allocator, block, 3);
+        var items = new ArrayBounded<int>(Memory.Allocator, block, 2);
+        Assert.True(items.Add(1));
 
-        items.Destroy();
+        _ = Assert.Throws<IndexOutOfRangeException>(() => destroyed[0]);
+        destroyed.Clear();
+        destroyed.Destroy();
 
-        Assert.Contains("given back or grown already", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
+        Assert.Equal([1], items.AsSpan().ToArray());
+        Assert.Equal(3, FailedChecks.Messages.Count(static message => message.Contains("after it was destroyed", StringComparison.Ordinal)));
+        Memory.Allocator.Free(block);
+    }
+
+    [Fact]
+    public void AnArrayTakesABlockForItsHeaderAndItsItems()
+    {
+        var allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Arrays"u8);
+
+        var frozen = ArrayFrozen.Create<int>(allocator, 100);
+        Assert.Equal(416, allocator.AllocatedBytes);
+        var bounded = ArrayBounded.Create<int>(allocator, 100);
+        Assert.Equal(832, allocator.AllocatedBytes);
+
+        frozen.Destroy();
+        bounded.Destroy();
+        allocator.Destroy();
+    }
+
+    [Fact]
+    public void AnArrayWhoseAllocatorIsDestroyedIsNotAlive()
+    {
+        var allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Arrays"u8);
+        var frozen = ArrayFrozen.Create<int>(allocator, 1);
+        var bounded = ArrayBounded.Create<int>(allocator, 1);
+        frozen.Destroy();
+        bounded.Destroy();
+        allocator.Destroy();
+
+        Assert.False(frozen.IsAlive);
+        Assert.False(bounded.IsAlive);
+        frozen.Destroy();
+        bounded.Destroy();
+
+        Assert.Empty(FailedChecks.Messages);
     }
 
     [Fact]
@@ -312,6 +388,7 @@ public sealed class CollectionCheckTests : IDisposable
         var allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Collections"u8);
         var array = ArrayDynamic.Create<int>(allocator, 1);
         var frozen = ArrayFrozen.Create<int>(allocator, 100);
+        var bounded = ArrayBounded.Create<int>(allocator, 100);
         var queue = QueueDynamic.Create<int>(allocator, 1);
         var fixedQueue = QueueFixed.Create<int>(allocator, 100);
         var deque = DequeFixed.Create<int>(allocator, 100);
@@ -324,6 +401,7 @@ public sealed class CollectionCheckTests : IDisposable
         for (var i = 0; i < 100; i++)
         {
             Assert.True(array.Add(i));
+            Assert.True(bounded.Add(i));
             Assert.True(queue.Enqueue(i));
             Assert.True(fixedQueue.Enqueue(i));
             Assert.True(deque.PushFront(i));
@@ -337,6 +415,7 @@ public sealed class CollectionCheckTests : IDisposable
 
         array.Destroy();
         frozen.Destroy();
+        bounded.Destroy();
         queue.Destroy();
         fixedQueue.Destroy();
         deque.Destroy();
@@ -357,13 +436,15 @@ public sealed class CollectionCheckTests : IDisposable
         var allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Collections"u8);
         _ = ArrayDynamic.Create<int>(allocator);
         _ = ArrayFrozen.Create<int>(allocator, 1);
+        _ = ArrayBounded.Create<int>(allocator, 1);
 
         allocator.Destroy();
 
         var message = Assert.Single(FailedChecks.Messages);
-        Assert.Contains("'Collections' was destroyed with 3 blocks", message, StringComparison.Ordinal);
+        Assert.Contains("'Collections' was destroyed with 4 blocks", message, StringComparison.Ordinal);
         Assert.Contains(nameof(CollectionCheckTests) + ".cs", message, StringComparison.Ordinal);
         Assert.DoesNotContain(nameof(ArrayFrozen), message, StringComparison.Ordinal);
+        Assert.DoesNotContain(nameof(ArrayBounded), message, StringComparison.Ordinal);
     }
 
     [Fact]

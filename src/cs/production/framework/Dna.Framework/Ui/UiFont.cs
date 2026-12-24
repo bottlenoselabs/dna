@@ -24,7 +24,7 @@ internal static class UiFont
 
     public static Result Load()
     {
-        var files = ArrayFixed.Create<MemoryBlock>(Memory.Allocator, UiTextStyles.FaceCount);
+        var files = ArrayBounded.Create<MemoryBlock>(Memory.Allocator, UiTextStyles.FaceCount);
         var result = Result.Success;
         for (var face = 0; face < UiTextStyles.FaceCount && !result.IsError; face++)
         {
@@ -210,7 +210,7 @@ internal static class UiFont
         };
     }
 
-    private static Result ReadFile(ReadOnlySpan<byte> path, ref ArrayFixed<MemoryBlock> files)
+    private static Result ReadFile(ReadOnlySpan<byte> path, ref ArrayBounded<MemoryBlock> files)
     {
         var opened = Files.OpenWithoutLog(FileFolder.Assets, path);
         if (opened.IsError)
@@ -264,11 +264,11 @@ internal static class UiFont
             styleGlyphCount += ReadHeader(files[face].Bytes).GlyphCount;
         }
 
-        font.Faces = ArrayFixed.Create<UiFontFaceState>(Memory.Allocator, files.Length);
-        font.Styles = ArrayFixed.Create<UiTextStyleState>(Memory.Allocator, UiTextStyles.Count);
-        font.CodePoints = ArrayFixed.Create<int>(Memory.Allocator, glyphCount);
-        font.Cells = ArrayFixed.Create<Vector4>(Memory.Allocator, glyphCount);
-        font.Glyphs = ArrayFixed.Create<UiGlyph>(Memory.Allocator, styleGlyphCount);
+        font.Faces = ArrayBounded.Create<UiFontFaceState>(Memory.Allocator, files.Length);
+        font.Styles = ArrayBounded.Create<UiTextStyleState>(Memory.Allocator, UiTextStyles.Count);
+        font.CodePoints = ArrayBounded.Create<int>(Memory.Allocator, glyphCount);
+        font.Cells = ArrayBounded.Create<Vector4>(Memory.Allocator, glyphCount);
+        font.Glyphs = ArrayBounded.Create<UiGlyph>(Memory.Allocator, styleGlyphCount);
         font.AtlasSize = new Vector2(atlasWidth, atlasHeight);
         font.DistanceRange = distanceRange;
         var pixels = Memory.Allocator.Allocate(atlasWidth * atlasHeight * GpuTexture.BytesPerPixel);

@@ -5,14 +5,14 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal struct VulkanSlots
 {
-    private ArrayFixed<uint> _free;
+    private ArrayBounded<uint> _free;
     private uint _next;
     private uint _count;
     private MemoryLock _lock;
 
     public bool Initialize(MemoryAllocator allocator, int count)
     {
-        _free = ArrayFixed.Create<uint>(allocator, count);
+        _free = ArrayBounded.Create<uint>(allocator, count);
         _next = 1;
         _count = (uint)count;
         return _free.IsAlive;
