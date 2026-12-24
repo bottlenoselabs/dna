@@ -53,7 +53,13 @@ The game's code is the same with .NET and Zero C#:
 
 ## Changing one while the game runs
 
-A game built with Zero C# swaps a plugin for its new build. Start the game, change the plugin's code, and build only the game's plugins, with the options that the game was built with:
+A game built with Zero C# swaps a plugin for its new build. Start the game, and WatchCode with the options that the game was built with. It builds only the game's libraries, each time you save the code of the game, its engine or its plugins:
+
+```bash
+dotnet run --project src/cs/production/tools/WatchCode -- src/cs/games/ArenaOS -c Release
+```
+
+To build them once, without watching:
 
 ```bash
 dotnet build src/cs/games/ArenaOS -c Release -p:IsZeroCSharp=true -t:BuildPlugins

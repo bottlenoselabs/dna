@@ -1,0 +1,59 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+using System.Diagnostics;
+using System.Globalization;
+
+namespace bottlenoselabs.WatchCode;
+
+internal static class LibraryBuilder
+{
+    public static string Build(GameProject game)
+    {
+        var before = ReadBuilds(game.LibrariesFolder);
+        var time = Stopwatch.StartNew();
+        string[] arguments = ["build", game.ProjectPath, .. game.BuildOptions, "-t:BuildPlugins", "--nologo", "--verbosity", "quiet", "-terminalLogger:off"];
+        if (!Dotnet.TryRead(arguments, out var output))
+        {
+            Console.Error.WriteLine(ReadErrors(output));
+            return "The code didn't build, so the game keeps what it has.";
+        }
+
+        return Describe(
+            before,
+            ReadBuilds(game.LibrariesFolder),
+            time.Elapsed);
+    }
+
+    internal static string ReadErrors(string output)
+    {
+        var errors = output
+            .Split('\n', StringSplitOptions.TrimEntries)
+            .Where(static x => x.Contains(": error ", StringComparison.Ordinal))
+            .Distinct()
+            .ToArray();
+        return errors.Length == 0 ? output : string.Join(Environment.NewLine, errors);
+    }
+
+    internal static string Describe(
+        IReadOnlyDictionary<string, string> before,
+        IReadOnlyDictionary<string, string> after,
+        TimeSpan time)
+    {
+        var changed = after
+            .Where(x => !before.TryGetValue(x.Key, out var build) || build != x.Value)
+            .Select(static x => x.Key)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+        return changed.Length == 0
+            ? "Nothing changed in the game's libraries. After a change to what the game runs itself, such as a system's constructor, build the whole game."
+            : string.Create(CultureInfo.InvariantCulture, $"Built {string.Join(" and ", changed)} in {time.TotalSeconds:0.0}s.");
+    }
+
+    internal static IReadOnlyDictionary<string, string> ReadBuilds(string folder)
+    {
+        return Directory.Exists(folder)
+            ? Directory.GetFiles(folder, "*.txt").ToDictionary(static x => Path.GetFileNameWithoutExtension(x), File.ReadAllText)
+            : [];
+    }
+}
