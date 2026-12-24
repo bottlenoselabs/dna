@@ -1,16 +1,13 @@
 <Project>
 
   <PropertyGroup>
-    <_HasDnaAnalyzersFromSource>true</_HasDnaAnalyzersFromSource>
     <_IsDnaAnalyzersProject Condition=" $(MSBuildProjectName.StartsWith('Dna.Analyzers')) AND !$(MSBuildProjectName.EndsWith('.Tests')) ">true</_IsDnaAnalyzersProject>
+    <_DnaAnalyzersPath>$(MSBuildThisFileDirectory)../production/analyzers</_DnaAnalyzersPath>
   </PropertyGroup>
   <ItemGroup Condition=" '$(IsEnabledAnalyzers)' == 'true' AND '$(_IsDnaAnalyzersProject)' != 'true' ">
-    <ProjectReference Include="$(MSBuildThisFileDirectory)../production/framework/Dna.Analyzers/Dna.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
-    <ProjectReference Include="$(MSBuildThisFileDirectory)../production/framework/Dna.Analyzers.CodeFixes/Dna.Analyzers.CodeFixes.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <CompilerVisibleProperty Include="IsEnabledGameCodeRules" />
+    <ProjectReference Include="$(_DnaAnalyzersPath)/Dna.Analyzers/Dna.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <ProjectReference Include="$(_DnaAnalyzersPath)/Dna.Analyzers.CodeFixes/Dna.Analyzers.CodeFixes.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <ProjectReference Include="$(_DnaAnalyzersPath)/Dna.Analyzers.Game/Dna.Analyzers.Game.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" Condition=" '$(IsEnabledGameCodeRules)' == 'true' " />
   </ItemGroup>
 
   <PropertyGroup Condition=" '$(IsEnabledGameCodeRules)' == 'true' ">

@@ -59,10 +59,4 @@ public sealed class PluginStaticFieldAnalyzerTests
 
         Assert.Equal("The static field '_value' can change, and a plugin's new build doesn't get its value: keep it in the plugin's state", diagnostic.GetMessage(null));
     }
-
-    [Fact]
-    public async Task NothingWithoutTheProperty()
-    {
-        Assert.Empty(await AnalyzerRunner.RunAsync(new PluginStaticFieldAnalyzer(), "static class C { static int _value; }" + Plugin, isEnabled: false));
-    }
 }

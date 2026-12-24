@@ -238,6 +238,9 @@
           "bottlenoselabs.Dna.Analyzers": "[1.0.0, )"
         }
       },
+      "bottlenoselabs.Dna.Analyzers.Game": {
+        "type": "Project"
+      },
       "bottlenoselabs.Dna.Framework": {
         "type": "Project",
         "dependencies": {

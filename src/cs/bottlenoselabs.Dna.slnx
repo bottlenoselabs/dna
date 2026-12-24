@@ -11,12 +11,15 @@
     <Project Path="games/PlanetOS/Games.PlanetOS.csproj" />
   </Folder>
   <Folder Name="/production/" />
+  <Folder Name="/production/analyzers/">
+    <Project Path="production/analyzers/Dna.Analyzers/Dna.Analyzers.csproj" />
+    <Project Path="production/analyzers/Dna.Analyzers.CodeFixes/Dna.Analyzers.CodeFixes.csproj" />
+    <Project Path="production/analyzers/Dna.Analyzers.Game/Dna.Analyzers.Game.csproj" />
+  </Folder>
   <Folder Name="/production/engine/">
     <Project Path="production/engine/Dna.Engine2D/Dna.Engine2D.csproj" />
   </Folder>
   <Folder Name="/production/framework/">
-    <Project Path="production/framework/Dna.Analyzers/Dna.Analyzers.csproj" />
-    <Project Path="production/framework/Dna.Analyzers.CodeFixes/Dna.Analyzers.CodeFixes.csproj" />
     <Project Path="production/framework/Dna.Framework/Dna.Framework.csproj" />
     <Project Path="production/framework/Dna.Framework.Generators/Dna.Framework.Generators.csproj" />
   </Folder>

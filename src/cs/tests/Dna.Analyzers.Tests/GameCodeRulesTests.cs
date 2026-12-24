@@ -69,10 +69,4 @@ public sealed class GameCodeRulesTests
     {
         Assert.Empty(await AnalyzerRunner.RunAsync(GameCodeAnalyzers.All, "return 0;", outputKind: Microsoft.CodeAnalysis.OutputKind.ConsoleApplication));
     }
-
-    [Fact]
-    public async Task NothingWithoutTheProperty()
-    {
-        Assert.Empty(await AnalyzerRunner.RunAsync(GameCodeAnalyzers.All, "class C { string _s = \"\"; object _o = new object(); }", isEnabled: false));
-    }
 }
