@@ -100,6 +100,26 @@
     </ItemGroup>
   </Target>
 
+  <Target Name="_DnaWriteWatchCodeCommands" AfterTargets="BuildPlugins" BeforeTargets="IncrementalClean" Condition=" '$(_DnaPluginsFolder)' != '' ">
+    <PropertyGroup>
+      <_DnaWatchCodeProject>$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', '../../production/tools/WatchCode/WatchCode.csproj'))</_DnaWatchCodeProject>
+    </PropertyGroup>
+    <MSBuild Projects="$(_DnaWatchCodeProject)" Targets="GetTargetPath" Properties="Configuration=Release" RemoveProperties="IsZeroCSharp;OutputPath;ArtifactsPath;GpuApi;ZeroTarget;IsEnabledChecks;IsEnabledProfiler;RuntimeIdentifier;SelfContained;TargetFramework;PublishDir;_IsPublishing">
+      <Output TaskParameter="TargetOutputs" PropertyName="_DnaWatchCodePath" />
+    </MSBuild>
+    <PropertyGroup>
+      <_DnaBuildWatchCodeCommand>$(_DnaDotnet);build;$(_DnaWatchCodeProject);--configuration;Release;--verbosity;quiet;--nologo;-nodeReuse:false</_DnaBuildWatchCodeCommand>
+      <_DnaWatchCodeCommand>$(_DnaDotnet);$(_DnaWatchCodePath);$(MSBuildProjectDirectory);--until-input-ends;--configuration;$(Configuration)$(_DnaGivenOptions)</_DnaWatchCodeCommand>
+      <_DnaBuildWatchCodeFile>$(OutDir)$(ZeroTargetFolder)BuildWatchCode.txt</_DnaBuildWatchCodeFile>
+      <_DnaWatchCodeFile>$(OutDir)$(ZeroTargetFolder)WatchCode.txt</_DnaWatchCodeFile>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(_DnaBuildWatchCodeFile)" Lines="$(_DnaBuildWatchCodeCommand)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <WriteLinesToFile File="$(_DnaWatchCodeFile)" Lines="$(_DnaWatchCodeCommand)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <FileWrites Include="$(_DnaBuildWatchCodeFile);$(_DnaWatchCodeFile)" />
+    </ItemGroup>
+  </Target>
+
   <Target Name="_DnaBuildPluginLibrary" DependsOnTargets="Build" Returns="$(ZeroNativeOutput)" />
 
   <Target Name="_DnaPublishOnlyNativeCode" AfterTargets="ComputeResolvedFilesToPublishList" DependsOnTargets="BuildPlugins" Condition=" '$(_DnaIsGame)' == 'true' ">

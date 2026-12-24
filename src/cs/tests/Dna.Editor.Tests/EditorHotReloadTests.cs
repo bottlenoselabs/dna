@@ -18,7 +18,12 @@ public sealed class EditorHotReloadTests : IDisposable
     private static readonly string BuildAssetyardPath = Path.Combine(AppContext.BaseDirectory, "BuildAssetyard.txt");
     private static readonly string WatchAssetsPath = Path.Combine(AppContext.BaseDirectory, "WatchAssets.txt");
 
+    private static readonly string CookedAssetsPath = Path.Combine(AppContext.BaseDirectory, "CookedAssets.txt");
+    private static readonly string BuildWatchCodePath = Path.Combine(AppContext.BaseDirectory, "BuildWatchCode.txt");
+    private static readonly string WatchCodePath = Path.Combine(AppContext.BaseDirectory, "WatchCode.txt");
+
     private readonly string _buildAssetyard = File.ReadAllText(BuildAssetyardPath);
+    private readonly string _cookedAssets = File.ReadAllText(CookedAssetsPath);
     private readonly string _watchAssets = File.ReadAllText(WatchAssetsPath);
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("editor-hot-reload-tests-");
 
@@ -36,7 +41,10 @@ public sealed class EditorHotReloadTests : IDisposable
         GpuDevice.Shutdown();
         Memory.Shutdown();
         File.WriteAllText(BuildAssetyardPath, _buildAssetyard);
+        File.WriteAllText(CookedAssetsPath, _cookedAssets);
         File.WriteAllText(WatchAssetsPath, _watchAssets);
+        File.Delete(BuildWatchCodePath);
+        File.Delete(WatchCodePath);
         File.Delete(LayoutPath);
         _folder.Delete(true);
     }
@@ -68,6 +76,7 @@ public sealed class EditorHotReloadTests : IDisposable
     [InlineData(true, true)]
     public void NothingIsStartedWithoutAWindowOrInARecordingOrReplay(bool hasWindow, bool isRecordingOrReplaying)
     {
+        SetWatchCode("dna-no-such-program", "dna-no-such-program");
         StartOrSkip("dna-no-such-program", hasWindow, isRecordingOrReplaying);
 
         Show(2);
@@ -101,6 +110,9 @@ public sealed class EditorHotReloadTests : IDisposable
 
         Assert.Equal(["start"], File.ReadAllLines(EventsPath));
         Assert.Equal(1, Log.GetCount(LogLevel.Warning));
+
+        Click(HotReloadButton);
+        ShowUntil(() => CountEvents() == 2);
     }
 
     [Fact]
@@ -194,6 +206,146 @@ public sealed class EditorHotReloadTests : IDisposable
         Assert.Equal(0, Log.GetCount(LogLevel.Warning));
     }
 
+    [Fact]
+    public void ToolsAreBuiltOneAfterTheOtherAndThenBothRun()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
+        SetWatchCode(
+            $"sh\n-c\necho code >> '{EventsPath}'; cat",
+            $"sh\n-c\necho build >> '{EventsPath}'; sleep 0.05; echo built >> '{EventsPath}'");
+        StartOrSkip(
+            $"sh\n-c\necho assets >> '{EventsPath}'; cat",
+            true,
+            false,
+            $"sh\n-c\necho build >> '{EventsPath}'; sleep 0.05; echo built >> '{EventsPath}'");
+
+        ShowUntil(() => CountEvents() == 6);
+
+        var events = File.ReadAllLines(EventsPath);
+        Assert.Equal(["build", "built", "build", "built"], events.Where(static x => x.StartsWith("buil", StringComparison.Ordinal)));
+        Assert.Contains("assets", events);
+        Assert.Contains("code", events);
+        Assert.Equal(0, Log.GetCount(LogLevel.Warning));
+    }
+
+    [Fact]
+    public void AToolThatFailsLeavesTheOtherRunningAndStartsAgainWithTheButton()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
+        SetWatchCode($"sh\n-c\necho code >> '{EventsPath}'; cat; echo end >> '{EventsPath}'", "true");
+        StartOrSkip($"sh\n-c\necho assets >> '{EventsPath}'; exit 3", true, false);
+
+        ShowUntil(() => CountEvents() == 2 && Log.GetCount(LogLevel.Warning) == 1);
+        Show(3);
+        Assert.Equal(["assets", "code"], File.ReadAllLines(EventsPath).Order());
+
+        Click(HotReloadButton);
+        ShowUntil(() => CountEvents() == 3);
+        Click(HotReloadButton);
+        ShowUntil(() => CountEvents() == 5 && Log.GetCount(LogLevel.Warning) == 2);
+
+        Assert.Equal(["assets", "assets", "code", "code", "end"], File.ReadAllLines(EventsPath).Order());
+    }
+
+    [Fact]
+    public void AGameWithoutRawAssetsStillWatchesItsCode()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
+        SetWatchCode($"sh\n-c\necho code >> '{EventsPath}'; cat; echo end >> '{EventsPath}'", "true");
+        StartOrSkip(null, true, false);
+
+        ShowUntil(() => CountEvents() == 1);
+        Click(HotReloadButton);
+        ShowUntil(() => CountEvents() == 2);
+
+        Assert.Equal(["code", "end"], File.ReadAllLines(EventsPath));
+        Assert.Equal(0, Log.GetCount(LogLevel.Error));
+    }
+
+    [Fact]
+    public void WatchCodeThatFailsAloneTurnsHotReloadOff()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
+        SetWatchCode($"sh\n-c\necho code >> '{EventsPath}'; exit 3", "true");
+        StartOrSkip(null, true, false);
+
+        ShowUntil(() => Log.GetCount(LogLevel.Warning) == 1);
+        Click(HotReloadButton);
+        ShowUntil(() => CountEvents() == 2);
+
+        Assert.Equal(["code", "code"], File.ReadAllLines(EventsPath));
+    }
+
+    [Fact]
+    public void AToolThatCantBeStartedLeavesTheOtherRunning()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
+        SetWatchCode($"sh\n-c\necho code >> '{EventsPath}'; cat", "true");
+        StartOrSkip(
+            "cat",
+            true,
+            false,
+            "dna-no-such-program");
+
+        ShowUntil(() => CountEvents() == 1);
+
+        Assert.Equal(1, Log.GetCount(LogLevel.Error));
+    }
+
+    [Fact]
+    public void ACommandThatCantBeReadTurnsHotReloadOff()
+    {
+        StartOrSkip("cat", true, false);
+        File.Delete(BuildAssetyardPath);
+
+        Show(1);
+        var errorCount = Log.GetCount(LogLevel.Error);
+        Show(3);
+
+        Assert.True(errorCount > 0);
+        Assert.Equal(errorCount, Log.GetCount(LogLevel.Error));
+    }
+
+    [Fact]
+    public void AssetyardWaitsForWatchCodesBuildWhenTurnedOffAndOn()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
+        SetWatchCode("cat", $"sh\n-c\necho code >> '{EventsPath}'; while [ -d '{_folder.FullName}' ]; do sleep 0.01; done");
+        StartOrSkip(
+            $"sh\n-c\necho assets >> '{EventsPath}'; cat; echo end >> '{EventsPath}'",
+            true,
+            false,
+            $"sh\n-c\necho build >> '{EventsPath}'");
+
+        ShowUntil(() => CountEvents() == 3);
+        Click(HotReloadButton);
+        ShowUntil(() => CountEvents() == 4);
+        Click(HotReloadButton);
+        var framesLeft = FramesAfterTheBuild;
+        ShowUntil(() => framesLeft-- == 0);
+
+        Assert.Equal(4, CountEvents());
+    }
+
+    [Fact]
+    public void DestroyingTheEditorStopsBothTools()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
+        SetWatchCode($"sh\n-c\necho code >> '{EventsPath}'; cat; echo end >> '{EventsPath}'", "true");
+        StartOrSkip($"sh\n-c\necho assets >> '{EventsPath}'; cat; echo end >> '{EventsPath}'", true, false);
+        ShowUntil(() => CountEvents() == 2);
+
+        _editor.Destroy();
+
+        Assert.True(System.Threading.SpinWait.SpinUntil(() => CountEvents() == 4, MostTime));
+    }
+
+    private static void SetWatchCode(string arguments, string buildArguments)
+    {
+        File.WriteAllText(WatchCodePath, arguments);
+        File.WriteAllText(BuildWatchCodePath, buildArguments);
+    }
+
     private static string[] GetLines(string text)
     {
         return text.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
@@ -260,20 +412,33 @@ public sealed class EditorHotReloadTests : IDisposable
     }
 
     private void StartOrSkip(
-        string arguments,
+        string? arguments,
         bool hasWindow,
         bool isRecordingOrReplaying,
         string? buildArguments = null)
     {
         File.WriteAllText(LayoutPath, "window bottom open 0 0 Assets\n");
         File.WriteAllText(BuildAssetyardPath, buildArguments ?? "true");
-        File.WriteAllText(WatchAssetsPath, arguments);
+        if (arguments == null)
+        {
+            File.Delete(WatchAssetsPath);
+        }
+        else
+        {
+            File.WriteAllText(WatchAssetsPath, arguments);
+        }
+
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
         var initialized = GpuDevice.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         Assert.False(initialized.IsError);
         Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
         SetGameState(hasWindow, isRecordingOrReplaying);
+        if (arguments == null)
+        {
+            File.Delete(CookedAssetsPath);
+        }
+
         _editor = Plugin.Load<EditorPlugin>().Value;
         Assert.True(_editor.IsAlive);
         Log.Clear();

@@ -1,6 +1,8 @@
 <Project>
 
   <PropertyGroup>
+    <_DnaDotnet>$(DOTNET_HOST_PATH)</_DnaDotnet>
+    <_DnaDotnet Condition=" '$(_DnaDotnet)' == '' ">dotnet</_DnaDotnet>
     <_DnaAssetyardProject>$(MSBuildThisFileDirectory)../../production/tools/Assetyard/Assetyard.csproj</_DnaAssetyardProject>
     <_DnaRawAssetsFolder>$(MSBuildProjectDirectory)/Assets/Raw</_DnaRawAssetsFolder>
     <_DnaCookedAssetsFolder>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', 'Assets', 'Cooked', '$(GpuApi)'))</_DnaCookedAssetsFolder>
@@ -15,8 +17,6 @@
       <_DnaBuildAssetyardFile>$(IntermediateOutputPath)BuildAssetyard.txt</_DnaBuildAssetyardFile>
       <_DnaCookedAssetsFile>$(IntermediateOutputPath)CookedAssets.txt</_DnaCookedAssetsFile>
       <_DnaWatchAssetsFile>$(IntermediateOutputPath)WatchAssets.txt</_DnaWatchAssetsFile>
-      <_DnaDotnet>$(DOTNET_HOST_PATH)</_DnaDotnet>
-      <_DnaDotnet Condition=" '$(_DnaDotnet)' == '' ">dotnet</_DnaDotnet>
       <_DnaBuildAssetyardCommand>$(_DnaDotnet);build;$([MSBuild]::NormalizePath('$(_DnaAssetyardProject)'));--configuration;Release;--verbosity;quiet;--nologo;-nodeReuse:false</_DnaBuildAssetyardCommand>
       <_DnaWatchCommand>$(_DnaDotnet);$(_DnaAssetyardPath);watch;$(MSBuildProjectDirectory);--gpu-api;$(GpuApi);--until-input-ends</_DnaWatchCommand>
       <_DnaWatchCommand Condition=" '$(SlangCompiler)' != '' ">$(_DnaWatchCommand);--slangc;$(SlangCompiler)</_DnaWatchCommand>

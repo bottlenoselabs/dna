@@ -98,13 +98,13 @@ public partial struct EditorPlugin
 
     private static void ShowAssets()
     {
+        ShowHotReload();
         if (!State.HasRawAssets)
         {
-            Ui.Text("Only a game that's built has raw assets, not a published one"u8);
+            Ui.Text("This game has no raw assets, or it's published without them"u8);
             return;
         }
 
-        ShowHotReload();
         if (State.AssetList.IsEmpty)
         {
             Ui.Text("Cook the game's assets, with Hot Reload or Assetyard, to see them here"u8);
