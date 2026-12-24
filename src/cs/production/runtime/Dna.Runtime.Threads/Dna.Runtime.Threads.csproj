@@ -7,7 +7,7 @@
 
   <PropertyGroup>
     <TargetFramework Condition=" '$(IsZeroCSharp)' != 'true' ">net11.0</TargetFramework>
-    <AssemblyName>bottlenoselabs.Dna.Runtime.Platform.Threads</AssemblyName>
+    <AssemblyName>bottlenoselabs.Dna.Runtime.Threads</AssemblyName>
     <RootNamespace>bottlenoselabs.Dna.Runtime</RootNamespace>
     <IsAotCompatible Condition=" '$(IsZeroCSharp)' != 'true' ">true</IsAotCompatible>
     <IsEnabledGameCodeRules>true</IsEnabledGameCodeRules>
@@ -20,7 +20,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="Dna.Runtime.Platform.Threads.Tests" />
+    <InternalsVisibleTo Include="Dna.Runtime.Threads.Tests" />
   </ItemGroup>
 
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" Condition=" '$(IsZeroCSharp)' != 'true' " />

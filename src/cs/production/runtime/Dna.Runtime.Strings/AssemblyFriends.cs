@@ -6,4 +6,3 @@
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Errors")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Logs")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Memory")]
-[assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Platform.Hardware")]

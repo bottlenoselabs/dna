@@ -16,9 +16,8 @@
   <ItemGroup>
     <ProjectReference Include="../Dna.Runtime.Bedrock/Dna.Runtime.Bedrock.csproj" />
     <ProjectReference Include="../Dna.Runtime.Errors/Dna.Runtime.Errors.csproj" />
-    <ProjectReference Include="../Dna.Runtime.Platform.Hardware/Dna.Runtime.Platform.Hardware.csproj" />
-    <ProjectReference Include="../Dna.Runtime.Platform.Threads/Dna.Runtime.Platform.Threads.csproj" />
     <ProjectReference Include="../Dna.Runtime.Strings/Dna.Runtime.Strings.csproj" />
+    <ProjectReference Include="../Dna.Runtime.Threads/Dna.Runtime.Threads.csproj" />
   </ItemGroup>
 
   <ItemGroup>

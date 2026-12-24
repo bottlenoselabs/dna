@@ -6,7 +6,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../production/runtime/Dna.Runtime.Platform.Hardware/Dna.Runtime.Platform.Hardware.csproj" />
+    <ProjectReference Include="../../production/runtime/Dna.Runtime.Threads/Dna.Runtime.Threads.csproj" />
   </ItemGroup>
 
 </Project>
