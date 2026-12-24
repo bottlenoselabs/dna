@@ -3,18 +3,24 @@
 
 namespace bottlenoselabs.Dna.Benchmarks.Storage;
 
-internal readonly struct ArrayAdding(int arrayCount, int itemCount) : IBenchmark
+internal struct ArrayAdding(
+    int arrayCount,
+    int itemCount,
+    bool isOnSharedStack) : IBenchmark
 {
+    private DataStack _stack;
+
     public void Prepare()
     {
+        _stack = DataStack.Create(Memory.Allocator);
     }
 
-    public ulong Run()
+    public readonly ulong Run()
     {
         var sum = 0UL;
         for (var array = 0; array < arrayCount; array++)
         {
-            var items = ArrayDynamic.Create<Item>(Memory.Allocator);
+            var items = isOnSharedStack ? ArrayDynamic.Create<Item>(_stack) : ArrayDynamic.Create<Item>(Memory.Allocator);
             for (var i = 0; i < itemCount; i++)
             {
                 _ = items.Add(new Item((ulong)i, 1));
@@ -27,7 +33,8 @@ internal readonly struct ArrayAdding(int arrayCount, int itemCount) : IBenchmark
         return sum;
     }
 
-    public void Finish()
+    public readonly void Finish()
     {
+        _stack.Destroy();
     }
 }

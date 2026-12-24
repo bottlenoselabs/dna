@@ -111,20 +111,20 @@ public readonly struct MemoryAllocator
         MemoryRegistryFunctions.RemoveAllocator(_id);
     }
 
-    internal MemoryRange* AllocateRange(long sizeBytes, MemoryCallSite callSite)
+    internal DataStackState* AllocateStack(MemoryCallSite callSite)
     {
         if (!CheckAlive())
         {
             return null;
         }
 
-        var range = MemoryRangeFunctions.Take(_id, sizeBytes, callSite.Id);
-        if (range == null)
+        var stack = DataStackFunctions.Create(_id, callSite.Id);
+        if (stack == null)
         {
-            Checks.Fail("The allocator '{0}' couldn't get {1} bytes at {2}."u8, State.Name, sizeBytes, callSite);
+            Checks.Fail("The allocator '{0}' couldn't make an ArrayDynamic or a DataStack at {1}."u8, State.Name, callSite);
         }
 
-        return range;
+        return stack;
     }
 
     internal static MemoryAllocator Create(MemoryBudget budget, StringInline name)

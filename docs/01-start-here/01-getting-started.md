@@ -85,6 +85,14 @@ A game in a browser draws with only [a part of the GPU](../02-making-a-game/08-g
 
 To build and test as CI does, before you send a change upstream, see [Testing](../03-working-on-dna/02-handbook.md#testing) in the handbook.
 
+## Limitations
+
+| | Windows, macOS and Linux | A browser |
+|---|---|---|
+| The game | A 64-bit program. A 32-bit one doesn't start | WebAssembly |
+| Its memory | What the computer has | At most 4 GB |
+| One [`ArrayDynamic`, or all of them on one stack](../02-making-a-game/05-collections.md#arrays-on-a-stack) | At most 2 GB | At most 16 MB, and it takes them all at once |
+
 ## Framework and engine
 
 DNA Framework is the parts that a game and its tools share. The game owns its loop, and calls DNA when it's ready, so it knows what runs and on which thread.
