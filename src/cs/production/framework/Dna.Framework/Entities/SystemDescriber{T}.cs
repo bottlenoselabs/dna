@@ -7,4 +7,5 @@ internal static class SystemDescriber<T>
     where T : unmanaged
 {
     public static EntityTypeFunctions Functions;
+    public static ulong NameHash;
 }

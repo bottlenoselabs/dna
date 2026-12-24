@@ -56,7 +56,7 @@ These check the structs that a game uses with its [entities](../02-making-a-game
 
 | Rule | What it finds |
 | --- | --- |
-| `DnaEntities0001` | A struct used as two of a component, a tag, a relationship and a system. For example, one that's given a value with `Set` in one place and added with `Add<T>()` in another |
+| `DnaEntities0001` | A struct used as two of a component, a tag, a relationship, a system and a parallel system. For example, one that's given a value with `Set` in one place and added with `Add<T>()` in another |
 | `DnaEntities0002` | A tag or a relationship with fields, which would never be kept, as they have no value |
 
 A struct used through a type parameter, such as `Set(default(T))` in a generic method, isn't checked here: the world checks it when the game runs.

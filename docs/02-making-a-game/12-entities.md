@@ -262,6 +262,13 @@ While a system runs:
 - **Others are done at once:** making an entity, and setting a component that the entity already has.
 - **An entity that a system makes** and sets components on is in the queries from the next system on.
 
+### Building only the systems
+
+A game whose project file has `<IsEnabledGameLibrary>true</IsEnabledGameLibrary>`, as arenaOS's does, also builds its code as a library when it's built with Zero C#. The game then runs its systems, and DNA Engine's, from that library. So after a change to a system, [build only the game's libraries](14-plugins.md#changing-one-while-the-game-runs), and start the game again.
+
+- **Build the whole game after any other change,** such as to a component's or a system's fields, or to code that the game calls itself.
+- **A published game has no library,** and neither does one in a browser or with .NET.
+
 ## Inspecting
 
 The [in-game editor](13-in-game-editor.md#windows)'s Entities window shows every world that's alive, with its systems, singletons, tables and entities.

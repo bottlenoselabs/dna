@@ -136,6 +136,49 @@ public sealed class EntityTypeGeneratorTests
     }
 
     [Fact]
+    public void AParallelSystemIsRegisteredAsOne()
+    {
+        const string flying = """
+            using bottlenoselabs.Dna.Framework;
+
+            namespace Game;
+
+            public struct Flying : IParallelSystem
+            {
+                public void Run(in EntityTable table, int start, int end)
+                {
+                }
+
+                public static void Add(World world)
+                {
+                    world.AddSystem(default(Flying), world.Query());
+                }
+            }
+            """;
+
+        var (diagnostics, source) = Generate(Types, flying);
+
+        Assert.Empty(diagnostics);
+        Assert.Contains("registry.AddParallelSystem<global::Game.Flying,", source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AGameLibraryRegistersTheTypes()
+    {
+        const string library = """
+            namespace Game;
+
+            public partial struct Library : bottlenoselabs.Dna.Framework.IGameLibrary;
+            """;
+
+        var (diagnostics, source) = Generate(Types, Uses + library.Replace("namespace Game;", string.Empty, StringComparison.Ordinal));
+
+        Assert.Empty(diagnostics);
+        Assert.Contains("partial struct Library", source, StringComparison.Ordinal);
+        Assert.Contains("public static void RegisterEntityTypes()", source, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void TypesOnlyQueriedHaveOnlyTheirNames()
     {
         var (_, source) = Generate(Types, Uses);
@@ -231,6 +274,47 @@ public sealed class EntityTypeGeneratorTests
         Assert.Equal(EntityTypeGenerator.TwoKindsId, diagnostic.Id);
         Assert.Contains("'Apple' is used as a component here, but as a tag elsewhere", diagnostic.GetMessage(CultureInfo.InvariantCulture), StringComparison.Ordinal);
         Assert.DoesNotContain("global::Game.Apple", source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ASystemAddedAsAParallelSystemTooIsAnError()
+    {
+        const string misuse = """
+            using bottlenoselabs.Dna.Framework;
+
+            namespace Game;
+
+            public struct Both : ISystem, IParallelSystem
+            {
+                public static int ProgressesPerRun => 1;
+
+                public static float BudgetShare => 0;
+
+                public void Run(World world)
+                {
+                }
+
+                public void Destroy()
+                {
+                }
+
+                public void Run(in EntityTable table, int start, int end)
+                {
+                }
+
+                public static void Add(World world)
+                {
+                    world.AddSystem(default(Both));
+                    world.AddSystem(default(Both), world.Query());
+                }
+            }
+            """;
+
+        var (diagnostics, _) = Generate(Types, misuse);
+
+        var diagnostic = Assert.Single(diagnostics);
+        Assert.Equal(EntityTypeGenerator.TwoKindsId, diagnostic.Id);
+        Assert.Contains("a parallel system here, but as a system elsewhere", diagnostic.GetMessage(CultureInfo.InvariantCulture), StringComparison.Ordinal);
     }
 
     [Fact]

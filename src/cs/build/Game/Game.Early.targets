@@ -8,4 +8,8 @@
     <OutputType>WinExe</OutputType>
   </PropertyGroup>
 
+  <PropertyGroup Condition=" '$(_DnaIsGameLibrary)' == 'true' ">
+    <AssemblyName>Game</AssemblyName>
+  </PropertyGroup>
+
 </Project>

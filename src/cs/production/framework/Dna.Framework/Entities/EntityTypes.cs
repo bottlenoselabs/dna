@@ -14,6 +14,12 @@ public static class EntityTypes
     public static void Register<T>()
         where T : unmanaged, IEntityTypeRegistration
     {
+        if (EntityRegistrationFunctions<T>.IsRegistered)
+        {
+            default(T).Register(default);
+            return;
+        }
+
         if (_registrationCount >= MaximumRegistrationCount)
         {
             Checks.Fail("There can be at most {0} registrations of entity types, one for each assembly, and one more was made."u8, MaximumRegistrationCount);
@@ -28,6 +34,7 @@ public static class EntityTypes
 
         _registrations[_registrationCount] = registration;
         _registrationCount++;
+        EntityRegistrationFunctions<T>.IsRegistered = true;
         default(T).Register(default);
     }
 

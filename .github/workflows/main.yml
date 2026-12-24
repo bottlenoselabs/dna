@@ -242,6 +242,7 @@ jobs:
           extension=""
           if [[ "$RUNNER_OS" == "Windows" ]]; then extension=".exe"; fi
           .github/scripts/play-test.sh "Games.ArenaOS" "artifacts/zero-cs/bin/Games.ArenaOS/release/Games.ArenaOS$extension"
+          "artifacts/zero-cs/bin/Games.ArenaOS/release/Games.ArenaOS$extension" --no-window --frame-count 1 2>&1 | grep "systems from its library"
 
       - name: "Stop planetOS and arenaOS built with Zero C#, which Linux doesn't have yet"
         if: ${{ runner.os == 'Windows' }}

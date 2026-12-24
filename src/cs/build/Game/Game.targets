@@ -10,6 +10,11 @@
     <ProjectReference Include="@(Plugin)" />
   </ItemGroup>
 
+  <ItemGroup Condition=" '$(_DnaIsGameLibrary)' == 'true' ">
+    <Compile Remove="Program.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)GameLibraryEntry.cs" Visible="false" />
+  </ItemGroup>
+
   <ItemGroup Condition=" '$(IsEnabledRuntimeMarshalling)' != 'true' ">
     <AssemblyAttribute Include="System.Runtime.CompilerServices.DisableRuntimeMarshallingAttribute" />
   </ItemGroup>

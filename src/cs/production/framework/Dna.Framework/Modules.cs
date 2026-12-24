@@ -47,6 +47,7 @@ public static class Modules
         Display.Shutdown();
         Input.Shutdown();
         Jobs.Shutdown();
+        GameLibrary.Unload();
         MemoryWarnings.LogNewlyOverBudget();
         Memory.Shutdown();
         IsInitialized = false;
@@ -73,6 +74,7 @@ public static class Modules
             return result.Error;
         }
 
+        GameLibrary.Load();
         Assets.StartWatching();
         result = Input.Initialize();
         if (result.IsError)

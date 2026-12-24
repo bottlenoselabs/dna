@@ -59,10 +59,45 @@ public readonly struct EntityTypeRegistry
     }
 
     public void AddSystem<T, TDescriber>()
+        where T : unmanaged, ISystem
+        where TDescriber : unmanaged, IEntityTypeDescriber<T>
+    {
+        SetSystemDescriber<T, TDescriber>();
+        if (GameLibrary.IsRegistering)
+        {
+            var system = new GameLibrarySystem
+            {
+                NameHash = SystemDescriber<T>.NameHash,
+                DataBytes = Math.Max(sizeof(T), 1)
+            };
+            SystemFunctions<T>.CreateState(out system.System);
+            GameLibrary.Add(system);
+        }
+    }
+
+    public void AddParallelSystem<T, TDescriber>()
+        where T : unmanaged, IParallelSystem
+        where TDescriber : unmanaged, IEntityTypeDescriber<T>
+    {
+        SetSystemDescriber<T, TDescriber>();
+        if (GameLibrary.IsRegistering)
+        {
+            var system = new GameLibrarySystem
+            {
+                NameHash = SystemDescriber<T>.NameHash,
+                DataBytes = sizeof(ParallelSystemData<T>)
+            };
+            ParallelSystemFunctions<T>.CreateState(out system.System);
+            GameLibrary.Add(system);
+        }
+    }
+
+    private static void SetSystemDescriber<T, TDescriber>()
         where T : unmanaged
         where TDescriber : unmanaged, IEntityTypeDescriber<T>
     {
         SystemDescriber<T>.Functions = EntityDescriberFunctions<T, TDescriber>.Create();
+        SystemDescriber<T>.NameHash = default(TDescriber).NameHash;
     }
 
     private void SetDescriber(
