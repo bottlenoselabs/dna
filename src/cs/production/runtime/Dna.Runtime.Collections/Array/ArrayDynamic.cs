@@ -14,15 +14,22 @@ public static class ArrayDynamic
         MemoryCallSite callSite = default)
         where T : unmanaged
     {
-        if (!ArrayFunctions.IsCapacityValid<T>(capacity))
+        if (capacity < 0 || ArrayFunctions.GetRangeSizeBytes<T>(capacity) > MemoryRangeFunctions.ReservedBytes)
         {
             Checks.Fail("An ArrayDynamic was asked for a capacity of {0} items at {1}."u8, capacity, callSite);
             return default;
         }
 
-        var state = ArrayFunctions.Create<T>(allocator, capacity, callSite);
-        return state == null ? default : new ArrayDynamic<T>(allocator, state);
+        var range = allocator.AllocateRange(ArrayFunctions.GetRangeSizeBytes<T>(capacity), callSite);
+        if (range == null)
+        {
+            return default;
+        }
+
+        ArrayFunctions.SetRangeCapacity<T>(range);
+        return new ArrayDynamic<T>(range);
     }
+
     public static int IndexOf<T>(this ArrayDynamic<T> items, in T item)
         where T : unmanaged, IEquatable<T>
     {

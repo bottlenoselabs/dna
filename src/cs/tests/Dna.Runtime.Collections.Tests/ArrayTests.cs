@@ -184,6 +184,21 @@ public sealed class ArrayTests
 
         Assert.Equal(2, count);
         Assert.Equal([10, 20], owner.Numbers.AsSpan().ToArray());
+
+        var grown = ArrayDynamic.Create<int>(Memory.Allocator);
+        Assert.True(grown.Add(1));
+        Assert.True(grown.Add(2));
+
+        count = 0;
+        foreach (ref var item in grown)
+        {
+            item *= 10;
+            count++;
+        }
+
+        Assert.Equal(2, count);
+        Assert.Equal([10, 20], grown.AsSpan().ToArray());
+        grown.Destroy();
     }
 
     [Fact]

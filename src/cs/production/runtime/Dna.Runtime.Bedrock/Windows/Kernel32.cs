@@ -33,6 +33,21 @@ internal static partial class Kernel32
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GlobalFree")]
     public static safe partial nint FreeGlobalMemory(nint memory);
 
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "VirtualAlloc")]
+    public static unsafe partial byte* AllocateVirtualMemory(
+        byte* address,
+        nuint size,
+        uint type,
+        uint protection);
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "VirtualFree")]
+    public static unsafe partial int FreeVirtualMemory(
+        byte* address,
+        nuint size,
+        uint type);
+
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "LoadLibraryW")]
     public static unsafe partial nint OpenLibrary(char* path);
 
