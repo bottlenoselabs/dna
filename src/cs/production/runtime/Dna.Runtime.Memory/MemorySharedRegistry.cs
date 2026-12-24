@@ -3,15 +3,15 @@
 
 namespace bottlenoselabs.Dna.Runtime;
 
-internal struct MemoryPluginRegistry
+internal struct MemorySharedRegistry
 {
     public MemoryRegistryState Records;
     public int Generation;
     public uint LastIdGeneration;
     public MemoryLock StatesLock;
     public int StateCount;
-    public MemoryPluginStates States;
+    public MemorySharedStates States;
     public int StatesSizeBytes;
-    public MemoryPluginStateBytes StateBytes;
+    public MemorySharedStateBytes StateBytes;
     public MemoryRegistryThreadAllocations ThreadAllocations;
 }

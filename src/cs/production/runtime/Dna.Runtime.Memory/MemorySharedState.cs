@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Runtime;
 
-internal struct MemoryPluginState
+internal struct MemorySharedState
 {
     public StringInline Name;
     public nint Address;

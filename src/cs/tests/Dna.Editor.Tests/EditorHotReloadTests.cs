@@ -203,7 +203,7 @@ public sealed class EditorHotReloadTests : IDisposable
     {
         unsafe
         {
-            var state = Memory.GetPluginState<GamePluginState>("Game"u8, out _);
+            var state = Memory.GetSharedState<GameSharedState>("Game"u8, out _);
             state->HasWindow = hasWindow;
             state->IsRecordingOrReplaying = isRecordingOrReplaying;
         }

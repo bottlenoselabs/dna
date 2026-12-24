@@ -155,7 +155,7 @@ public sealed unsafe class PluginTests
         var plugin = default(PluginState);
         var load = CreateLoad(&plugin);
         load.GameFrameworkHash++;
-        load.PluginRegistry = 1;
+        load.SharedRegistry = 1;
         load.Plugin = (PluginState*)1;
 
         new PluginLoad(&load).Attach<CountedPlugin>();
@@ -455,7 +455,7 @@ public sealed unsafe class PluginTests
     {
         var load = default(PluginLoadState);
         load.GameFrameworkHash = FrameworkBuild.Hash;
-        load.PluginRegistry = Memory.PluginRegistryAddress;
+        load.SharedRegistry = Memory.SharedRegistryAddress;
         load.Plugin = plugin;
         return load;
     }

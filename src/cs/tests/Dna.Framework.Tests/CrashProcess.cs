@@ -42,6 +42,6 @@ internal static class CrashProcess
     [MethodImpl(MethodImplOptions.NoInlining)]
     internal static void ShareTooLargeAState()
     {
-        _ = MemoryRegistryFunctions.GetPluginState("TooLarge"u8, MemoryPluginStateBytes.SizeBytes + 1, out _);
+        _ = MemoryRegistryFunctions.GetSharedState("TooLarge"u8, MemorySharedStateBytes.SizeBytes + 1, out _);
     }
 }

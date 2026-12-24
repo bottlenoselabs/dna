@@ -7,7 +7,7 @@ internal struct PluginLoadState
 {
     public ulong GameFrameworkHash;
     public ulong LibraryFrameworkHash;
-    public nint PluginRegistry;
+    public nint SharedRegistry;
     public PluginState* Plugin;
     public Result Result;
 }

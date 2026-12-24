@@ -26,7 +26,7 @@ public static class EntityComponents
             {
                 if (_state == null)
                 {
-                    _state = Memory.GetPluginState<EntityComponentsState>("EntityComponents"u8, out _);
+                    _state = Memory.GetSharedState<EntityComponentsState>("EntityComponents"u8, out _);
                 }
 
                 return ref *_state;

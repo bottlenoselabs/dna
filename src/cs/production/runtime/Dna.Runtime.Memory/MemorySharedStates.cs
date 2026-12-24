@@ -3,10 +3,10 @@
 
 namespace bottlenoselabs.Dna.Runtime;
 
-[InlineArray(SizeBytes)]
-internal struct MemoryPluginStateBytes
+[InlineArray(MaximumCount)]
+internal struct MemorySharedStates
 {
-    public const int SizeBytes = 256 * 1024;
+    public const int MaximumCount = 16;
 
-    private byte _first;
+    private MemorySharedState _first;
 }

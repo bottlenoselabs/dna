@@ -31,13 +31,13 @@ public static class Game
     private static InputRecording _recording;
     private static InputReplay _replay;
     private static GameImages _images;
-    private static GamePluginState* _pluginState;
+    private static GameSharedState* _sharedState;
 
     public static bool IsRunning { get; private set; }
 
-    public static bool HasWindow => PluginState.HasWindow;
+    public static bool HasWindow => SharedState.HasWindow;
 
-    public static bool IsRecordingOrReplaying => PluginState.IsRecordingOrReplaying;
+    public static bool IsRecordingOrReplaying => SharedState.IsRecordingOrReplaying;
 
     public static bool IsRunningWhileHidden
     {
@@ -52,18 +52,18 @@ public static class Game
         }
     }
 
-    private static ref GamePluginState PluginState
+    private static ref GameSharedState SharedState
     {
         get
         {
             unsafe
             {
-                if (_pluginState == null)
+                if (_sharedState == null)
                 {
-                    _pluginState = Memory.GetPluginState<GamePluginState>("Game"u8, out _);
+                    _sharedState = Memory.GetSharedState<GameSharedState>("Game"u8, out _);
                 }
 
-                return ref *_pluginState;
+                return ref *_sharedState;
             }
         }
     }
@@ -384,8 +384,8 @@ public static class Game
             }
         }
 
-        PluginState.HasWindow = _hasWindow;
-        PluginState.IsRecordingOrReplaying = _recording.IsAlive || _replay.IsAlive;
+        SharedState.HasWindow = _hasWindow;
+        SharedState.IsRecordingOrReplaying = _recording.IsAlive || _replay.IsAlive;
         result = CreateFrameObjects();
         if (result.IsError)
         {
@@ -550,8 +550,8 @@ public static class Game
         _images.Destroy();
         _replay.Destroy();
         StopRecording();
-        PluginState.HasWindow = false;
-        PluginState.IsRecordingOrReplaying = false;
+        SharedState.HasWindow = false;
+        SharedState.IsRecordingOrReplaying = false;
         StopSignals.Shutdown();
         Modules.Shutdown();
         _commandPools = default;

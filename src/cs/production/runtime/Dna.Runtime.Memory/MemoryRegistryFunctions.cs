@@ -11,7 +11,7 @@ internal static class MemoryRegistryFunctions
 
     private const nuint RecordAlignment = 64;
 
-    private static MemoryPluginRegistry* _pluginRegistry;
+    private static MemorySharedRegistry* _sharedRegistry;
 
     public static int MemoryGeneration
     {
@@ -19,20 +19,20 @@ internal static class MemoryRegistryFunctions
         {
             unsafe
             {
-                return _pluginRegistry != null ? Volatile.Read(ref _pluginRegistry->Generation) : 0;
+                return _sharedRegistry != null ? Volatile.Read(ref _sharedRegistry->Generation) : 0;
             }
         }
     }
 
-    public static nint PluginRegistryAddress => (nint)_pluginRegistry;
+    public static nint SharedRegistryAddress => (nint)_sharedRegistry;
 
-    private static ref MemoryPluginRegistry PluginRegistry
+    private static ref MemorySharedRegistry SharedRegistry
     {
         get
         {
             unsafe
             {
-                return ref *_pluginRegistry;
+                return ref *_sharedRegistry;
             }
         }
     }
@@ -43,52 +43,52 @@ internal static class MemoryRegistryFunctions
         {
             unsafe
             {
-                return _pluginRegistry != null && _pluginRegistry->Records.State != null;
+                return _sharedRegistry != null && _sharedRegistry->Records.State != null;
             }
         }
     }
 
-    public static void CreatePluginRegistry()
+    public static void CreateSharedRegistry()
     {
-        if (_pluginRegistry != null)
+        if (_sharedRegistry != null)
         {
             return;
         }
 
         unsafe
         {
-            _pluginRegistry = (MemoryPluginRegistry*)NativeMemory.AllocZeroed((nuint)sizeof(MemoryPluginRegistry));
+            _sharedRegistry = (MemorySharedRegistry*)NativeMemory.AllocZeroed((nuint)sizeof(MemorySharedRegistry));
         }
 
-        if (_pluginRegistry == null)
+        if (_sharedRegistry == null)
         {
-            App.Crash("DNA couldn't reserve memory for the plugin registry, where its modules share their state with plugins."u8);
+            App.Crash("DNA couldn't reserve memory for the shared registry, where its modules share their state with plugins."u8);
         }
     }
 
-    public static void AttachPluginRegistry(nint address)
+    public static void AttachSharedRegistry(nint address)
     {
-        _pluginRegistry = (MemoryPluginRegistry*)address;
+        _sharedRegistry = (MemorySharedRegistry*)address;
     }
 
-    public static nint GetPluginState(
+    public static nint GetSharedState(
         StringInline name,
         int sizeBytes,
         out bool isNew)
     {
-        CreatePluginRegistry();
-        ref var pluginRegistry = ref PluginRegistry;
-        pluginRegistry.StatesLock.Enter();
-        var index = FindPluginState(ref pluginRegistry, name);
+        CreateSharedRegistry();
+        ref var sharedRegistry = ref SharedRegistry;
+        sharedRegistry.StatesLock.Enter();
+        var index = FindSharedState(ref sharedRegistry, name);
         isNew = index < 0;
         if (isNew)
         {
-            index = AddPluginState(ref pluginRegistry, name, sizeBytes);
+            index = AddSharedState(ref sharedRegistry, name, sizeBytes);
         }
 
-        var address = pluginRegistry.States[index].Address;
-        var foundSizeBytes = pluginRegistry.States[index].SizeBytes;
-        pluginRegistry.StatesLock.Exit();
+        var address = sharedRegistry.States[index].Address;
+        var foundSizeBytes = sharedRegistry.States[index].SizeBytes;
+        sharedRegistry.StatesLock.Exit();
         if (foundSizeBytes != sizeBytes)
         {
             Checks.Fail(
@@ -101,11 +101,11 @@ internal static class MemoryRegistryFunctions
         return address;
     }
 
-    private static int FindPluginState(ref MemoryPluginRegistry pluginRegistry, StringInline name)
+    private static int FindSharedState(ref MemorySharedRegistry sharedRegistry, StringInline name)
     {
-        for (var i = 0; i < pluginRegistry.StateCount; i++)
+        for (var i = 0; i < sharedRegistry.StateCount; i++)
         {
-            if (pluginRegistry.States[i].Name == name)
+            if (sharedRegistry.States[i].Name == name)
             {
                 return i;
             }
@@ -114,36 +114,36 @@ internal static class MemoryRegistryFunctions
         return -1;
     }
 
-    private static int AddPluginState(
-        ref MemoryPluginRegistry pluginRegistry,
+    private static int AddSharedState(
+        ref MemorySharedRegistry sharedRegistry,
         StringInline name,
         int sizeBytes)
     {
-        if (pluginRegistry.StateCount >= MemoryPluginStates.MaximumCount)
+        if (sharedRegistry.StateCount >= MemorySharedStates.MaximumCount)
         {
-            App.Crash("DNA's modules share more states with plugins than the plugin registry can keep."u8);
+            App.Crash("DNA's modules share more states with plugins than the shared registry can keep."u8);
         }
 
         nuint firstByte;
         unsafe
         {
-            firstByte = (nuint)Unsafe.AsPointer(ref pluginRegistry.StateBytes[0]);
+            firstByte = (nuint)Unsafe.AsPointer(ref sharedRegistry.StateBytes[0]);
         }
 
-        var address = AlignRecords(firstByte + (nuint)pluginRegistry.StatesSizeBytes);
+        var address = AlignRecords(firstByte + (nuint)sharedRegistry.StatesSizeBytes);
         var end = address + (nuint)sizeBytes;
-        if (end > firstByte + MemoryPluginStateBytes.SizeBytes)
+        if (end > firstByte + MemorySharedStateBytes.SizeBytes)
         {
-            App.Crash("The states that DNA's modules share with plugins need more memory than the plugin registry has for them."u8);
+            App.Crash("The states that DNA's modules share with plugins need more memory than the shared registry has for them."u8);
         }
 
-        var index = pluginRegistry.StateCount;
-        ref var state = ref pluginRegistry.States[index];
+        var index = sharedRegistry.StateCount;
+        ref var state = ref sharedRegistry.States[index];
         state.Name = name;
         state.Address = (nint)address;
         state.SizeBytes = sizeBytes;
-        pluginRegistry.StateCount++;
-        pluginRegistry.StatesSizeBytes = (int)(end - firstByte);
+        sharedRegistry.StateCount++;
+        sharedRegistry.StatesSizeBytes = (int)(end - firstByte);
         return index;
     }
 
@@ -153,7 +153,7 @@ internal static class MemoryRegistryFunctions
         {
             unsafe
             {
-                return ref _pluginRegistry->Records;
+                return ref _sharedRegistry->Records;
             }
         }
     }
@@ -165,7 +165,7 @@ internal static class MemoryRegistryFunctions
 
     public static ref MemoryThreadAllocations GetThreadAllocations(int threadIndex)
     {
-        return ref PluginRegistry.ThreadAllocations[threadIndex];
+        return ref SharedRegistry.ThreadAllocations[threadIndex];
     }
 
     public static ref MemoryBudgetState GetBudget(Id<MemoryBudgetState> id)
@@ -209,12 +209,12 @@ internal static class MemoryRegistryFunctions
 
     public static void BeginMemory(int allocatorCapacity, int callSiteCapacity)
     {
-        ref var pluginRegistry = ref PluginRegistry;
+        ref var sharedRegistry = ref SharedRegistry;
         ref var registry = ref RegistryState;
         Create(ref registry, allocatorCapacity, callSiteCapacity);
-        registry.Budgets.StartGenerationsAfter(pluginRegistry.LastIdGeneration);
-        registry.Allocators.StartGenerationsAfter(pluginRegistry.LastIdGeneration);
-        _ = Interlocked.Increment(ref pluginRegistry.Generation);
+        registry.Budgets.StartGenerationsAfter(sharedRegistry.LastIdGeneration);
+        registry.Allocators.StartGenerationsAfter(sharedRegistry.LastIdGeneration);
+        _ = Interlocked.Increment(ref sharedRegistry.Generation);
         Volatile.Write(ref registry.GetState().IsAlive, 1);
     }
 
@@ -286,7 +286,7 @@ internal static class MemoryRegistryFunctions
             shard.Lock.Exit();
         }
 
-        PluginRegistry.LastIdGeneration = Math.Max(registry.Budgets.GetHighestGeneration(), registry.Allocators.GetHighestGeneration());
+        SharedRegistry.LastIdGeneration = Math.Max(registry.Budgets.GetHighestGeneration(), registry.Allocators.GetHighestGeneration());
         var records = registry.State;
         registry = default;
         unsafe

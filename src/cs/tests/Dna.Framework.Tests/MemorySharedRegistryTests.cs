@@ -5,10 +5,10 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(Memory))]
 [CollectionDefinition(nameof(Memory), DisableParallelization = true)]
-public sealed unsafe class MemoryPluginRegistryTests
+public sealed unsafe class MemorySharedRegistryTests
 {
     [Fact]
-    public void TheUiKeepsItsStateInThePluginRegistry()
+    public void TheUiKeepsItsStateInTheSharedRegistry()
     {
         _ = Ui.IsInitialized;
 
@@ -16,7 +16,7 @@ public sealed unsafe class MemoryPluginRegistryTests
     }
 
     [Fact]
-    public void TheWorldsAndTheComponentsKeepTheirStateInThePluginRegistry()
+    public void TheWorldsAndTheComponentsKeepTheirStateInTheSharedRegistry()
     {
         _ = WorldList.Count;
         _ = EntityComponents.Count;
@@ -26,7 +26,7 @@ public sealed unsafe class MemoryPluginRegistryTests
     }
 
     [Fact]
-    public void TheProfilerKeepsItsStateInThePluginRegistry()
+    public void TheProfilerKeepsItsStateInTheSharedRegistry()
     {
         _ = Profiler.IsRecording;
 
@@ -35,7 +35,7 @@ public sealed unsafe class MemoryPluginRegistryTests
 
     private static int FindStateSizeBytes(ReadOnlySpan<byte> name)
     {
-        var registry = (MemoryPluginRegistry*)Memory.PluginRegistryAddress;
+        var registry = (MemorySharedRegistry*)Memory.SharedRegistryAddress;
         for (var i = 0; i < registry->StateCount; i++)
         {
             if (registry->States[i].Name.AsUtf8().SequenceEqual(name))

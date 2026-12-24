@@ -18,7 +18,7 @@ public static class WorldList
             {
                 if (_state == null)
                 {
-                    _state = Memory.GetPluginState<WorldListState>("WorldList"u8, out _);
+                    _state = Memory.GetSharedState<WorldListState>("WorldList"u8, out _);
                 }
 
                 return ref *_state;
