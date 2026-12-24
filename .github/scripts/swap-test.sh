@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+plugins="$1/Plugins"
+game="$1/$2"
+log=$(mktemp)
+
+wait_for() {
+  for _ in $(seq 1 300); do
+    if grep -q "$1" "$log"; then
+      return 0
+    fi
+
+    sleep 0.1
+  done
+
+  echo "::error::The game didn't write '$1' in 30 seconds."
+  cat "$log"
+  return 1
+}
+
+write_build() {
+  for _ in $(seq 1 50); do
+    if echo "$1" 2> /dev/null > "$plugins/Game.txt"; then
+      return 0
+    fi
+
+    sleep 0.1
+  done
+
+  echo "::error::'$plugins/Game.txt' couldn't be written in 5 seconds."
+  return 1
+}
+
+clean_up() {
+  kill "$pid" 2> /dev/null || true
+  wait "$pid" 2> /dev/null || true
+  write_build "$build" || true
+  rm -f "$plugins/Game.swapped."* "$log" || true
+}
+
+build=$(tr -d '\r\n' < "$plugins/Game.txt")
+library=$(ls "$plugins/Game.$build".*)
+"$game" --no-window --frame-count 100000000 > "$log" 2>&1 &
+pid=$!
+trap clean_up EXIT
+
+wait_for "systems from its library"
+cp "$library" "$plugins/Game.swapped.${library##*.}"
+write_build "swapped"
+wait_for "systems from its library's new build"
+sleep 1
+if ! kill -0 "$pid"; then
+  echo "::error::The game ended after its library was swapped."
+  cat "$log"
+  exit 1
+fi
+
+cat "$log"

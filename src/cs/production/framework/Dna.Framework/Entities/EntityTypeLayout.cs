@@ -3,9 +3,9 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal struct GameLibrarySystem
+internal struct EntityTypeLayout
 {
-    public ulong NameHash;
-    public int DataBytes;
-    public SystemState System;
+    public ulong Key;
+    public ulong Hash;
+    public EntityTypeFunctions Describer;
 }

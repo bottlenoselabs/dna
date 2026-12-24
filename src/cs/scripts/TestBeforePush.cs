@@ -12,6 +12,7 @@ const string Assetyard = "src/cs/production/tools/Assetyard";
 const string BrowserPlay = "src/cs/production/tools/BrowserPlay/BrowserPlay.cs";
 const string Chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const string PlayTest = ".github/scripts/play-test.sh";
+const string SwapTest = ".github/scripts/swap-test.sh";
 const string StopGame = "src/cs/scripts/StopGame.cs";
 const string Safari = "/usr/bin/safaridriver";
 const string Triangle = "src/cs/examples/Triangle";
@@ -49,7 +50,7 @@ if (isPassed && args.Length != 0)
     isPassed = PlayInChrome();
 }
 
-isPassed = isPassed && Build() && TestAndBuildGames() && Play("play", PlayTest) && BuildStopGame() && Play("stop", StopGame) && BuildForMetal();
+isPassed = isPassed && Build() && TestAndBuildGames() && Play("play", PlayTest) && SwapArenaOS() && BuildStopGame() && Play("stop", StopGame) && BuildForMetal();
 
 Console.WriteLine($"{(isPassed ? "Everything passed" : "FAILED")} in {(int)time.Elapsed.TotalSeconds}s. The logs are in {logFolder}.");
 return isPassed ? 0 : 1;
@@ -88,6 +89,11 @@ bool TestAndBuildGames()
     var areGamesBuilt = RunInOrder(steps);
     tests.Join();
     return areTestsPassed && areGamesBuilt;
+}
+
+bool SwapArenaOS()
+{
+    return Run(new Step("swap the systems of Games.ArenaOS", SwapTest, ["artifacts/zero-cs/bin/Games.ArenaOS/release", "Games.ArenaOS"]));
 }
 
 bool BuildStopGame()

@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 internal static partial class PluginLibrary
 {
     private const int MaximumFilePathLength = 256;
-    private const int FramesBetweenBuildReads = 30;
+    public const int FramesBetweenBuildReads = 30;
 
     private static ReadOnlySpan<byte> Folder => "Plugins/"u8;
 
@@ -38,19 +38,19 @@ internal static partial class PluginLibrary
         return LoadBuild(ref plugin);
     }
 
-    public static Result LoadGame(ArrayDynamic<GameLibrarySystem>* systems)
+    public static bool TryReadGameBuild(out StringInline build)
     {
-        if (!TryReadBuild(GameName, out var build))
-        {
-            return Result.Success;
-        }
+        return TryReadBuild(GameName, out build);
+    }
 
+    public static Result LoadGame(
+        in StringInline build,
+        ArrayDynamic<SystemState> systems,
+        ArrayDynamic<EntityTypeLayout> layouts)
+    {
         var load = default(PluginLoadState);
-        unsafe
-        {
-            load.GameSystems = systems;
-        }
-
+        load.GameSystems = systems;
+        load.GameLayouts = layouts;
         return LoadBuild(GameName, build.AsUtf8(), ref load);
     }
 

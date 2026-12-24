@@ -11,4 +11,6 @@ internal sealed record EntityTypeUse(
     EntityTypeKind Kind,
     bool HasFields,
     string Inspect,
+    string Layout,
+    bool IsOwn,
     Location Location);

@@ -175,6 +175,7 @@ public static class Game
         Assets.PollCooked();
         GpuShaderReloads.Poll();
         GpuTextureReloads.Poll();
+        GameLibrary.SwapWhenBuilt();
         var swapchainFrame = _hasWindow && Display.Window.IsVisible ? GpuDevice.Acquire() : default;
         if (_hasWindow && !swapchainFrame.IsAcquired)
         {

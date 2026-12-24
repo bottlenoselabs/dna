@@ -520,7 +520,7 @@ internal struct WorldState
         SystemFunctions<T>.CreateState(out var added);
         added.Data = data;
         added.Phase = phase;
-        GameLibrary.Replace(SystemDescriber<T>.NameHash, ref added);
+        GameLibrary.Replace(ref added);
         InsertSystem(added);
     }
 
@@ -556,8 +556,16 @@ internal struct WorldState
         ParallelSystemFunctions<T>.CreateState(out var added);
         added.Data = data;
         added.Phase = phase;
-        GameLibrary.Replace(SystemDescriber<T>.NameHash, ref added);
+        GameLibrary.Replace(ref added);
         InsertSystem(added);
+    }
+
+    public void ReplaceSystems()
+    {
+        foreach (ref var system in _systems.AsSpan())
+        {
+            GameLibrary.Replace(ref system);
+        }
     }
 
     private void InsertSystem(in SystemState added)

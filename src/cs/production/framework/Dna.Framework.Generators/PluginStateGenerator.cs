@@ -2,7 +2,6 @@
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
 using System.Globalization;
-using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -31,54 +30,8 @@ public sealed class PluginStateGenerator : IIncrementalGenerator
             return null;
         }
 
-        var layout = new StringBuilder();
-        AppendLayout(type, layout, new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default));
-        return new PluginStateModel(type.ContainingNamespace.ToDisplayString(), type.Name, TextHash.Get(layout.ToString()));
-    }
-
-    private static void AppendLayout(
-        ITypeSymbol type,
-        StringBuilder layout,
-        HashSet<ITypeSymbol> known)
-    {
-        if (type is IPointerTypeSymbol pointer)
-        {
-            AppendLayout(pointer.PointedAtType, layout, known);
-            return;
-        }
-
-        if (type is not INamedTypeSymbol named || type.SpecialType != SpecialType.None || !known.Add(type))
-        {
-            return;
-        }
-
-        if (named.EnumUnderlyingType != null)
-        {
-            layout.Append(named.EnumUnderlyingType).Append(';');
-        }
-
-        foreach (var argument in named.TypeArguments)
-        {
-            AppendLayout(argument, layout, known);
-        }
-
-        foreach (var attribute in type.GetAttributes())
-        {
-            layout.Append(attribute).Append(';');
-        }
-
-        foreach (var field in type.GetMembers().OfType<IFieldSymbol>())
-        {
-            if (field.IsConst)
-            {
-                layout.Append(field.Name).Append('=').Append(Convert.ToString(field.ConstantValue, CultureInfo.InvariantCulture)).Append(';');
-            }
-            else if (!field.IsStatic)
-            {
-                layout.Append(field.Name).Append(':').Append(field.Type.ToDisplayString()).Append(';');
-                AppendLayout(field.Type, layout, known);
-            }
-        }
+        var layout = TypeLayout.Write(type, context.SemanticModel.Compilation, hasConstants: true);
+        return new PluginStateModel(type.ContainingNamespace.ToDisplayString(), type.Name, TextHash.Get(layout));
     }
 
     private static string Emit(PluginStateModel model)
