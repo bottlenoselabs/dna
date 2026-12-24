@@ -11,7 +11,6 @@
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Logs")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Maths")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Memory")]
-[assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Platform.Hardware")]
-[assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Platform.Threads")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Strings")]
+[assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Threads")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Tools")]

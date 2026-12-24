@@ -34,15 +34,15 @@ public sealed class BedrockCallAnalyzer : DiagnosticAnalyzer
     private static readonly ImmutableHashSet<string> Assemblies = ImmutableHashSet.Create(
         "bottlenoselabs.Dna.Runtime.Errors",
         "bottlenoselabs.Dna.Runtime.Files",
-        "bottlenoselabs.Dna.Runtime.Platform.Hardware",
-        "bottlenoselabs.Dna.Runtime.Platform.Threads",
+        "bottlenoselabs.Dna.Runtime.Threads",
         "bottlenoselabs.Dna.Tools");
 
     private static readonly ImmutableArray<string> Folders =
     [
         "/Dna.Framework/Display/",
         "/Dna.Framework/Gpu/",
-        "/Dna.Framework/Plugins/"
+        "/Dna.Framework/Plugins/",
+        "/Dna.Runtime.Memory/Cpu/"
     ];
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Descriptor];
