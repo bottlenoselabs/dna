@@ -35,6 +35,82 @@ public sealed unsafe class MemoryCheckTests : IDisposable
         pool.Destroy();
     }
 
+    [Theory]
+    [InlineData(99)]
+    [InlineData(101)]
+    public void ABlockGivenBackWithAnotherLengthIsAProblem(int length)
+    {
+        using var memory = CreateMemory();
+        var allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Blocks"u8);
+        var block = allocator.Allocate(100);
+        var old = new MemoryBlock(block.Address, length, block.AllocatorId, 0);
+
+        allocator.Free(old);
+        var grown = allocator.Reallocate(old, 2000);
+
+        Assert.True(grown.IsEmpty);
+        Assert.Contains("given back to the allocator 'Blocks'", FailedChecks.Messages[0], StringComparison.Ordinal);
+        Assert.Contains("given to the allocator 'Blocks' to grow", FailedChecks.Messages[1], StringComparison.Ordinal);
+        Assert.Equal(new byte[100], block.Bytes.ToArray());
+        allocator.Free(block);
+        Assert.Equal(0, allocator.LiveCount);
+        allocator.Destroy();
+    }
+
+    [Fact]
+    public void ABlockGivenBackToAHeapWithAnotherLengthIsAProblem()
+    {
+        using var memory = CreateMemory();
+        var heap = Memory.CreateHeap(Memory.Allocator, "Game"u8);
+        var block = heap.Allocate(100);
+        var old = new MemoryBlock(block.Address, 99, block.AllocatorId, 0);
+
+        heap.Free(old);
+
+        Assert.Contains("that it isn't lending", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
+        heap.Free(block);
+        heap.Destroy();
+        _ = Assert.Single(FailedChecks.Messages);
+    }
+
+    [Fact]
+    public void ABlockWhoseMemoryAnotherAllocatorLendsIsAProblem()
+    {
+        using var memory = CreateMemory();
+        var owner = Memory.CreateAllocator(Memory.GeneralBudget, "Owner"u8);
+        var other = Memory.CreateAllocator(Memory.GeneralBudget, "Other"u8);
+        var block = owner.Allocate(100);
+        var old = new MemoryBlock(block.Address, 100, other.Id.Slot, 0);
+
+        other.Free(old);
+        owner.Free(block);
+
+        Assert.Contains("given back to the allocator 'Other'", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
+        owner.Destroy();
+        other.Destroy();
+    }
+
+    [Fact]
+    public void ManyBlocksLentAtOnceAreGivenBackWithoutAProblem()
+    {
+        using var memory = CreateMemory();
+        var allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Blocks"u8);
+        var blocks = new MemoryBlock[20_000];
+        for (var i = 0; i < blocks.Length; i++)
+        {
+            blocks[i] = allocator.Allocate(1 + (i % 100));
+        }
+
+        for (var i = 0; i < blocks.Length; i++)
+        {
+            allocator.Free(blocks[i]);
+        }
+
+        Assert.Equal(0, allocator.LiveCount);
+        allocator.Destroy();
+        Assert.Empty(FailedChecks.Messages);
+    }
+
     [Fact]
     public void AnItemOutsideABlockIsAProblem()
     {

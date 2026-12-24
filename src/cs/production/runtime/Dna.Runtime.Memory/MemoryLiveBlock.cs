@@ -9,6 +9,7 @@ internal struct MemoryLiveBlock
     public const nint Removed = -1;
 
     public nint Address;
+    public nuint Size;
     public uint AllocatorId;
     public int CallSite;
 }

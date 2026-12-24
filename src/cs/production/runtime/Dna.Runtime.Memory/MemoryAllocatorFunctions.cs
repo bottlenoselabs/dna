@@ -85,7 +85,7 @@ internal static class MemoryAllocatorFunctions
         GetBudget(ref source).Add((long)size);
         if (Checks.IsEnabled)
         {
-            Track(sourceId.Slot, address, callSite);
+            Track(sourceId.Slot, address, size, callSite);
         }
 
         Record(ref source, sourceId.Slot, MemoryEventKind.Allocate, (long)size, callSite);
@@ -101,9 +101,9 @@ internal static class MemoryAllocatorFunctions
         int callSite)
     {
         ref var source = ref MemoryRegistryFunctions.GetAllocator(sourceId);
-        if (Checks.IsEnabled && !Untrack(sourceId.Slot, address))
+        if (Checks.IsEnabled && !Untrack(sourceId.Slot, address, oldSize))
         {
-            Checks.Fail("A block was given to the allocator '{0}' to grow that it isn't lending: it was given back already, or it's from another allocator."u8, source.Name);
+            Checks.Fail("A block was given to the allocator '{0}' to grow that it isn't lending: it was given back or grown already, or it's from another allocator."u8, source.Name);
             return null;
         }
 
@@ -112,7 +112,7 @@ internal static class MemoryAllocatorFunctions
         {
             if (Checks.IsEnabled)
             {
-                Track(sourceId.Slot, address, callSite);
+                Track(sourceId.Slot, address, oldSize, callSite);
             }
 
             return null;
@@ -132,7 +132,7 @@ internal static class MemoryAllocatorFunctions
         GetBudget(ref source).Add(change);
         if (Checks.IsEnabled)
         {
-            Track(sourceId.Slot, moved, callSite);
+            Track(sourceId.Slot, moved, size, callSite);
         }
 
         Record(ref source, sourceId.Slot, MemoryEventKind.Allocate, (long)size, callSite);
@@ -152,7 +152,7 @@ internal static class MemoryAllocatorFunctions
         }
 
         ref var source = ref MemoryRegistryFunctions.GetAllocator(sourceId);
-        if (Checks.IsEnabled && !Untrack(sourceId.Slot, address))
+        if (Checks.IsEnabled && !Untrack(sourceId.Slot, address, size))
         {
             return false;
         }
@@ -237,14 +237,18 @@ internal static class MemoryAllocatorFunctions
     public static void Track(
         uint allocatorId,
         byte* address,
+        nuint size,
         int callSite)
     {
-        MemoryRegistryFunctions.Track(allocatorId, address, callSite);
+        MemoryRegistryFunctions.Track(allocatorId, address, size, callSite);
     }
 
-    public static bool Untrack(uint allocatorId, byte* address)
+    public static bool Untrack(
+        uint allocatorId,
+        byte* address,
+        nuint size)
     {
-        return MemoryRegistryFunctions.Untrack(allocatorId, address);
+        return MemoryRegistryFunctions.Untrack(allocatorId, address, size);
     }
 
     public static void ReportLeaks(Id<MemoryAllocatorState> id)
