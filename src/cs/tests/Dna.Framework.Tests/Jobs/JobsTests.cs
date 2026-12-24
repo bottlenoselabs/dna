@@ -37,6 +37,22 @@ public sealed unsafe class JobsTests : IDisposable
     }
 
     [Fact]
+    public void ThePluginsShareTheWorkersAndTheJobs()
+    {
+        var shared = Memory.GetPluginState<JobsState>("Jobs"u8, out var isNew);
+
+        Assert.False(isNew);
+        Assert.Equal(WorkerCount, shared->Workers.Count);
+        Assert.True(shared->Ready.IsAlive);
+
+        Jobs.Shutdown();
+
+        Assert.False(shared->Workers.IsAlive);
+        Assert.False(shared->Ready.IsAlive);
+        Assert.False(Jobs.IsInitialized);
+    }
+
+    [Fact]
     public void BatchesRunEachItemOnce()
     {
         const int count = 10_001;

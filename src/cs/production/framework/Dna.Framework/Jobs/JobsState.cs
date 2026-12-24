@@ -5,6 +5,13 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal struct JobsState
 {
+    public MemoryAllocator Allocator;
+    public MemoryBlock SlotsBlock;
+    public MemoryBlock DataBlock;
+    public MemoryBlock LinksBlock;
+    public MemoryBlock ResultsBlock;
+    public ArrayFixed<Thread> Workers;
+    public QueueFixed<int> Ready;
     public MemoryLock Lock;
     public int FirstFree;
     public int FirstFreeLink;
