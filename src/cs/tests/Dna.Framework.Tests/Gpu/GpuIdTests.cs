@@ -51,6 +51,22 @@ public sealed class GpuIdTests : IDisposable
     }
 
     [Fact]
+    public void ALibraryReadsTheSizeOfAGamesTexture()
+    {
+        var texture = GamesTexture.Create(64, 32);
+
+        var isAlive = texture.IsAlive;
+        var width = isAlive ? texture.Width : 0;
+        var height = isAlive ? texture.Height : 0;
+        GamesTexture.Destroy();
+
+        Assert.False(GpuDevice.IsInitialized);
+        Assert.Equal(64, width);
+        Assert.Equal(32, height);
+        Assert.False(texture.IsAlive);
+    }
+
+    [Fact]
     public void ADestroyedObjectsCopiesArentAlive()
     {
         InitializeOrSkip();

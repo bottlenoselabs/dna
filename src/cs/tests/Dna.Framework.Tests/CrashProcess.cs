@@ -26,6 +26,21 @@ internal static class CrashProcess
             case nameof(ShareTooLargeAState):
                 ShareTooLargeAState();
                 break;
+            case nameof(InitializeTheGpuInALibrary):
+                InitializeTheGpuInALibrary();
+                break;
+            case nameof(ShutDownTheGpuInALibrary):
+                ShutDownTheGpuInALibrary();
+                break;
+            case nameof(MakeATextureInALibrary):
+                MakeATextureInALibrary();
+                break;
+            case nameof(DestroyAGamesTextureInALibrary):
+                DestroyAGamesTextureInALibrary();
+                break;
+            case nameof(ReadAGamesTextureInALibrary):
+                ReadAGamesTextureInALibrary();
+                break;
             default:
                 return;
         }
@@ -43,5 +58,43 @@ internal static class CrashProcess
     internal static void ShareTooLargeAState()
     {
         _ = MemoryRegistryFunctions.GetSharedState("TooLarge"u8, MemorySharedStateBytes.SizeBytes + 1, out _);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    internal static void InitializeTheGpuInALibrary()
+    {
+        TestMemory.InitializeShared();
+        GamesTexture.CreateTable();
+        _ = GpuDevice.Initialize(default);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    internal static void ShutDownTheGpuInALibrary()
+    {
+        TestMemory.InitializeShared();
+        GamesTexture.CreateTable();
+        GpuDevice.Shutdown();
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    internal static void MakeATextureInALibrary()
+    {
+        TestMemory.InitializeShared();
+        GamesTexture.CreateTable();
+        _ = GpuDevice.CreateRenderTexture(1, 1, GpuFormat.Rgba8Unorm);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    internal static void DestroyAGamesTextureInALibrary()
+    {
+        TestMemory.InitializeShared();
+        GamesTexture.Create(1, 1).Destroy();
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    internal static void ReadAGamesTextureInALibrary()
+    {
+        TestMemory.InitializeShared();
+        GamesTexture.Create(1, 1).ReadPixels(stackalloc byte[GpuTexture.BytesPerPixel]);
     }
 }

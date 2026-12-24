@@ -74,12 +74,17 @@ public readonly struct GpuTexture
             return;
         }
 
+        if (!GpuDevice.CheckInGame())
+        {
+            return;
+        }
+
         GpuBackend.ReadPixels(state, destination);
     }
 
     public void Destroy()
     {
-        if (IsAlive && !State.IsSwapchain && GpuDevice.Remove(GpuDevice.Textures, _id, out var state))
+        if (IsAlive && !State.IsSwapchain && GpuDevice.CheckInGame() && GpuDevice.Remove(GpuDevice.Textures, _id, out var state))
         {
             GpuBackend.DestroyTexture(state);
         }
