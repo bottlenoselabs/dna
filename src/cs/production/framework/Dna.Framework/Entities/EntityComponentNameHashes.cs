@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-[InlineArray(World.MaximumComponentCount)]
+[ArrayFixed(World.MaximumComponentCount)]
 internal struct EntityComponentNameHashes
 {
     private ulong _first;

@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Runtime;
 
-[InlineArray(MaximumCount)]
+[ArrayFixed(MaximumCount)]
 internal struct MemorySharedStates
 {
     public const int MaximumCount = 16;

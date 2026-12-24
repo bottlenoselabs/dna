@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Runtime;
 
-[InlineArray(32)]
+[ArrayFixed(32)]
 internal struct VkMemoryTypes
 {
     private VkMemoryType _element;

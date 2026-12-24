@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-[InlineArray(Length)]
+[ArrayFixed(Length)]
 internal struct ProfilerJobNodes
 {
     public const int Length = Profiler.MaximumJobCount + 1;

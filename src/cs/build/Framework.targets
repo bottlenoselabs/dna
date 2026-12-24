@@ -7,6 +7,7 @@
   <ItemGroup>
     <Using Include="bottlenoselabs.Dna.Framework" Condition=" !$(MSBuildProjectName.StartsWith('Dna.Runtime.')) " />
     <Using Include="bottlenoselabs.Dna.Runtime" />
+    <Using Include="System.Runtime.CompilerServices.InlineArrayAttribute" Alias="ArrayFixedAttribute" />
   </ItemGroup>
 
   <PropertyGroup Condition=" '$(IsEnabledChecks)' == '' ">

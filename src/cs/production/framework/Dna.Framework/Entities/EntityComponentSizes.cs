@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-[InlineArray(World.MaximumComponentCount)]
+[ArrayFixed(World.MaximumComponentCount)]
 internal struct EntityComponentSizes
 {
     private int _first;

@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Runtime;
 
-[InlineArray(15)]
+[ArrayFixed(15)]
 internal struct VkFeatures13
 {
     private uint _element;

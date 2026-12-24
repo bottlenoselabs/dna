@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-[InlineArray(Ui.MaximumWindowCount + Ui.FixedWindowCount)]
+[ArrayFixed(Ui.MaximumWindowCount + Ui.FixedWindowCount)]
 internal struct UiWindows
 {
     private UiWindow _first;

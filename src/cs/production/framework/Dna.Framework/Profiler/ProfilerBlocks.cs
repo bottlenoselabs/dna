@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-[InlineArray(Length)]
+[ArrayFixed(Length)]
 internal struct ProfilerBlocks
 {
     public const int Length = Profiler.MaximumBlockCount;

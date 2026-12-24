@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-[InlineArray(Count)]
+[ArrayFixed(Count)]
 internal struct EntityMaskWords
 {
     public const int Count = World.MaximumComponentCount / 64;

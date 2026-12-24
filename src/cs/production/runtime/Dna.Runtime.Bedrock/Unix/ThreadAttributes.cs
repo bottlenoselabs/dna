@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Runtime;
 
-[InlineArray(Length)]
+[ArrayFixed(Length)]
 internal struct ThreadAttributes
 {
     private const int Length = 8;
