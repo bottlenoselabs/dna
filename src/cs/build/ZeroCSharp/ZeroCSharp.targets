@@ -61,6 +61,7 @@
 
   <PropertyGroup Condition=" '$(_DnaIsGame)' == 'true' AND '$(Configuration)' == 'Debug' ">
     <ZeroLeakReport>true</ZeroLeakReport>
+    <ZeroLeakReport Condition=" '$(IsEnabledGameLibrary)' == 'true' ">false</ZeroLeakReport>
   </PropertyGroup>
 
   <Target Name="_DnaCheckVulkanSdk" BeforeTargets="ZeroNativeCommand" Condition=" '$(_DnaIsGame)' == 'true' AND '$(GpuApi)' == 'Vulkan' AND '$(ZeroTarget)' == 'win-x64' ">

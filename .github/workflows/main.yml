@@ -232,6 +232,7 @@ jobs:
           extension=""
           if [[ "$RUNNER_OS" == "Windows" ]]; then extension=".exe"; fi
           .github/scripts/play-test.sh "Games.PlanetOS" "artifacts/zero-cs/bin/Games.PlanetOS/release/Games.PlanetOS$extension"
+          .github/scripts/swap-test.sh "artifacts/zero-cs/bin/Games.PlanetOS/release" "Games.PlanetOS$extension"
 
       - name: "Build arenaOS with Zero C# without a GPU"
         run: dotnet build ./src/cs/games/ArenaOS --nologo --verbosity minimal --configuration Release -p:IsZeroCSharp=true -p:GpuApi=None
@@ -264,7 +265,7 @@ jobs:
           "artifacts/zero-cs/publish/Games.PlanetOS/release/Games.PlanetOS$extension" --no-window --replay-input "$recording"
 
       - name: "Build planetOS with Zero C# in Debug, where it lists the memory that it never freed"
-        run: dotnet build ./src/cs/games/PlanetOS --nologo --verbosity minimal --configuration Debug -p:IsZeroCSharp=true -p:GpuApi=None
+        run: dotnet build ./src/cs/games/PlanetOS --nologo --verbosity minimal --configuration Debug -p:IsZeroCSharp=true -p:GpuApi=None -p:IsEnabledGameLibrary=false
 
       - name: "Play planetOS built with Zero C# in Debug"
         timeout-minutes: 5

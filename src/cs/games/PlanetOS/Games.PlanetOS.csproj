@@ -7,6 +7,7 @@
     <Optimize>true</Optimize>
     <GameDisplayName>planetOS</GameDisplayName>
     <Version>0.1.0</Version>
+    <IsEnabledGameLibrary>true</IsEnabledGameLibrary>
   </PropertyGroup>
 
   <ItemGroup>

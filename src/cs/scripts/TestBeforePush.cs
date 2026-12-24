@@ -50,7 +50,7 @@ if (isPassed && args.Length != 0)
     isPassed = PlayInChrome();
 }
 
-isPassed = isPassed && Build() && TestAndBuildGames() && Play("play", PlayTest) && SwapArenaOS() && BuildStopGame() && Play("stop", StopGame) && BuildForMetal();
+isPassed = isPassed && Build() && TestAndBuildGames() && Play("play", PlayTest) && SwapSystems() && BuildStopGame() && Play("stop", StopGame) && BuildForMetal();
 
 Console.WriteLine($"{(isPassed ? "Everything passed" : "FAILED")} in {(int)time.Elapsed.TotalSeconds}s. The logs are in {logFolder}.");
 return isPassed ? 0 : 1;
@@ -91,9 +91,10 @@ bool TestAndBuildGames()
     return areTestsPassed && areGamesBuilt;
 }
 
-bool SwapArenaOS()
+bool SwapSystems()
 {
-    return Run(new Step("swap the systems of Games.ArenaOS", SwapTest, ["artifacts/zero-cs/bin/Games.ArenaOS/release", "Games.ArenaOS"]));
+    string[] names = [GetProjectName(PlanetOS), GetProjectName(ArenaOS)];
+    return RunInOrder([.. names.Select(name => new Step($"swap the systems of {name}", SwapTest, [$"artifacts/zero-cs/bin/{name}/release", name]))]);
 }
 
 bool BuildStopGame()
