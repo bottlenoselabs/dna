@@ -320,8 +320,8 @@ public static partial class Ui
         state.DockSizes = default;
         state.TabToChooseId = 0;
         state.DroppedWindowId = 0;
-        state.Windows = ArrayFixed.Create<UiWindow>(Memory.Allocator, MaximumWindowCount + FixedWindowCount);
-        state.Ids = ArrayFixed.Create<uint>(Memory.Allocator, MaximumIdDepth);
+        state.Windows = ArrayBounded.Create<UiWindow>(Memory.Allocator, MaximumWindowCount + FixedWindowCount);
+        state.Ids = ArrayBounded.Create<uint>(Memory.Allocator, MaximumIdDepth);
         state.WindowIndex = -1;
         state.TopOrder = 0;
         state.WindowUnderMouseId = 0;

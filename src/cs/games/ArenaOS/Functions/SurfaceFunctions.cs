@@ -21,8 +21,8 @@ internal static class SurfaceFunctions
     {
         return new Routes
         {
-            Surfaces = ArrayFixed.Create<Surface>(Memory.Allocator, MostSurfaces),
-            Links = ArrayFixed.Create<SurfaceLink>(Memory.Allocator, MostLinks),
+            Surfaces = ArrayBounded.Create<Surface>(Memory.Allocator, MostSurfaces),
+            Links = ArrayBounded.Create<SurfaceLink>(Memory.Allocator, MostLinks),
             Heights = ArrayFrozen.Create<float>(Memory.Allocator, MostSurfaces * map.ColumnCount),
             ColumnCount = map.ColumnCount,
             HalfSizeOfArena = MapFunctions.GetSize(map) / 2

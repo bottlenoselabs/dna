@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Benchmarks.Storage;
 internal struct EntityReplacing(int entityCount, int replacedCount) : IBenchmark
 {
     private World _world;
-    private ArrayFixed<Entity> _entities;
+    private ArrayBounded<Entity> _entities;
 
     public void Prepare()
     {

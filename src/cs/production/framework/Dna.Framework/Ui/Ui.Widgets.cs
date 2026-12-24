@@ -441,7 +441,7 @@ public static partial class Ui
         state.Table = default;
         state.ListBox = default;
         state.ListBoxSelected = default;
-        state.TableColumns = ArrayFixed.Create<UiTableColumn>(Memory.Allocator, MaximumTableColumnCount);
+        state.TableColumns = ArrayBounded.Create<UiTableColumn>(Memory.Allocator, MaximumTableColumnCount);
         state.TableLabels = StringFixed.Create(Memory.Allocator, TableLabelsCapacity);
         InitializePanels();
     }

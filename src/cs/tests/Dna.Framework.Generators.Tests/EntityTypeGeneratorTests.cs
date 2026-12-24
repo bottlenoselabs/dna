@@ -38,7 +38,7 @@ public sealed class EntityTypeGeneratorTests
             public Mood Mood;
             public Vector3 Direction;
             public Entity Herd;
-            public ArrayFixed<float> Heights;
+            public ArrayBounded<float> Heights;
             public bool IsGrazing;
             public Vector2 Spot;
             public Vector4 Stripes;
@@ -182,7 +182,7 @@ public sealed class EntityTypeGeneratorTests
         Assert.Contains("fields.Show(\"Born\"u8, value.Born);", source, StringComparison.Ordinal);
         Assert.Contains("fields.Show(\"Half\"u8, value.Half);", source, StringComparison.Ordinal);
         Assert.Contains("fields.Show(\"Count\"u8, value.Count);", source, StringComparison.Ordinal);
-        Assert.Contains("fields.ShowTypeName(\"Heights\"u8, \"ArrayFixed<float>\"u8);", source, StringComparison.Ordinal);
+        Assert.Contains("fields.ShowTypeName(\"Heights\"u8, \"ArrayBounded<float>\"u8);", source, StringComparison.Ordinal);
         Assert.DoesNotContain("_hidden", source, StringComparison.Ordinal);
     }
 

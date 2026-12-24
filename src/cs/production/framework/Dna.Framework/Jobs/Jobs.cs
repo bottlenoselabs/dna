@@ -76,7 +76,7 @@ internal static class Jobs
         state.LinksBlock = state.Allocator.Allocate<JobLink>(MaximumJobCount * MaximumDependencyCount);
         state.ResultsBlock = state.Allocator.Allocate<JobResultRecord>(MaximumJobCount);
         state.Ready = QueueFixed.Create<int>(state.Allocator, MaximumJobCount);
-        state.Workers = ArrayFixed.Create<Thread>(state.Allocator, Math.Max(workerCount, 1));
+        state.Workers = ArrayBounded.Create<Thread>(state.Allocator, Math.Max(workerCount, 1));
         if (state.SlotsBlock.IsEmpty || state.DataBlock.IsEmpty || state.LinksBlock.IsEmpty || state.ResultsBlock.IsEmpty || !state.Ready.IsAlive || !state.Workers.IsAlive)
         {
             Shutdown();

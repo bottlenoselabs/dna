@@ -132,9 +132,9 @@ public static partial class Ui
         state.AtlasSampler = sampler.Value;
         UiFont.Cells.CopyTo(state.Heap.GetSpan<Vector4>(GlyphCellsOffset, UiFont.MaximumCellCount));
 
-        state.Clips = ArrayFixed.Create<UiRectangle>(Memory.Allocator, MaximumClipDepth);
-        state.Quads = ArrayFixed.Create<UiQuad>(Memory.Allocator, maximumQuadCount);
-        state.QuadRuns = ArrayFixed.Create<UiQuadRun>(Memory.Allocator, MaximumQuadRunCount);
+        state.Clips = ArrayBounded.Create<UiRectangle>(Memory.Allocator, MaximumClipDepth);
+        state.Quads = ArrayBounded.Create<UiQuad>(Memory.Allocator, maximumQuadCount);
+        state.QuadRuns = ArrayBounded.Create<UiQuadRun>(Memory.Allocator, MaximumQuadRunCount);
         state.ConvertsToLinear = colorFormat is GpuFormat.Bgra8Srgb or GpuFormat.Rgba8Srgb;
         state.FrameCount = 0;
         state.IsFullLogged = false;

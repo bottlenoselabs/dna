@@ -8,7 +8,13 @@ internal static class ArrayFunctions
     public static bool IsCapacityValid<T>(int capacity)
         where T : unmanaged
     {
-        return capacity >= 0 && (long)capacity * sizeof(T) <= int.MaxValue;
+        return capacity >= 0 && (long)capacity * sizeof(T) <= int.MaxValue - sizeof(ArrayHeader);
+    }
+
+    public static int GetSizeBytes<T>(int capacity)
+        where T : unmanaged
+    {
+        return sizeof(ArrayHeader) + (capacity * sizeof(T));
     }
 
     public static ArrayState* Create<T>(

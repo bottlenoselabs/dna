@@ -23,8 +23,8 @@ public partial struct EditorPlugin
     {
         State.Command = StringFixed.Create(Memory.Allocator, CommandCapacity);
         State.EnteredCommand = StringFixed.Create(Memory.Allocator, CommandCapacity);
-        State.Commands = ArrayFixed.Create<ConsoleCommand>(Memory.Allocator, MaximumCommandCount);
-        State.AskedCommands = ArrayFixed.Create<ConsoleCommand>(Memory.Allocator, MaximumCommandCount);
+        State.Commands = ArrayBounded.Create<ConsoleCommand>(Memory.Allocator, MaximumCommandCount);
+        State.AskedCommands = ArrayBounded.Create<ConsoleCommand>(Memory.Allocator, MaximumCommandCount);
         State.ConsoleLines = DequeFixed.Create<ConsoleLine>(Memory.Allocator, MaximumConsoleLineCount);
         State.IsCommandEntered = false;
         State.RecalledCommand = 0;

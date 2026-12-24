@@ -269,7 +269,7 @@ The [in-game editor](13-in-game-editor.md#windows)'s Entities window shows every
 It shows a component's fields and properties that the game's code can read, not private ones, and edits the ones it can change:
 
 - **Edited:** an `int` or a `float` with a [number scrubber](10-ui.md#number-scrubbers), a `bool` with a checkbox, a `Vector2` or a `Vector3` with a vector field, and an enum with a dropdown of its names.
-- **Shown:** other numbers, other vectors, entities by their number, and enums by their names. A field of another type, such as an `ArrayFixed<float>`, shows its type.
+- **Shown:** other numbers, other vectors, entities by their number, and enums by their names. A field of another type, such as an `ArrayFrozen<float>`, shows its type.
 - **Not changed:** a `readonly` field, and a property without a `set` or with an `init`.
 
 The editor reads a world with functions that a game can call too, such as `WorldList.Read`, `world.GetTable`, `world.TryGetRow`, which finds an entity's table and row, and `world.InspectSingleton`, which shows a singleton's fields in a [form](10-ui.md#forms).

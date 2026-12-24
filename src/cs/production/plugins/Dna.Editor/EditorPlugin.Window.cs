@@ -33,7 +33,7 @@ public partial struct EditorPlugin
 
     private static bool CreateWindows()
     {
-        State.Windows = ArrayFixed.Create<EditorWindow>(Memory.Allocator, EditorState.WindowCount + MaximumGameWindowCount);
+        State.Windows = ArrayBounded.Create<EditorWindow>(Memory.Allocator, EditorState.WindowCount + MaximumGameWindowCount);
         for (var i = 0; i < EditorState.WindowCount && State.Windows.IsAlive; i++)
         {
             _ = State.Windows.Add(default);

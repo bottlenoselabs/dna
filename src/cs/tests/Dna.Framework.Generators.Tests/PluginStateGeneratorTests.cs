@@ -31,7 +31,7 @@ public sealed class PluginStateGeneratorTests
         {
             public const int WindowCount = 7;
 
-            public ArrayFixed<Line> Lines;
+            public ArrayBounded<Line> Lines;
             public bool IsOpen;
             public long Selected;
         }

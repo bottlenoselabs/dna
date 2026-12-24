@@ -8,8 +8,8 @@ internal struct DebugDrawState
     public GpuHeap Heap;
     public GpuRenderPipeline LinePipeline;
     public GpuRenderPipeline TrianglePipeline;
-    public ArrayFixed<DebugDrawLine> Lines;
-    public ArrayFixed<DebugDrawTriangle> Triangles;
+    public ArrayBounded<DebugDrawLine> Lines;
+    public ArrayBounded<DebugDrawTriangle> Triangles;
     public long DrawCount;
     public bool ConvertsToLinear;
     public bool IsFullLogged;

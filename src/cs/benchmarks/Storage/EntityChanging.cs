@@ -6,8 +6,8 @@ namespace bottlenoselabs.Dna.Benchmarks.Storage;
 internal struct EntityChanging(int entityCount) : IBenchmark
 {
     private World _world;
-    private ArrayFixed<Entity> _added;
-    private ArrayFixed<Entity> _removed;
+    private ArrayBounded<Entity> _added;
+    private ArrayBounded<Entity> _removed;
 
     public void Prepare()
     {
@@ -31,7 +31,7 @@ internal struct EntityChanging(int entityCount) : IBenchmark
         _world.Destroy();
     }
 
-    private static void Change(ArrayFixed<Entity> added, ArrayFixed<Entity> removed)
+    private static void Change(ArrayBounded<Entity> added, ArrayBounded<Entity> removed)
     {
         foreach (ref readonly var entity in added)
         {

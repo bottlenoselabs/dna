@@ -5,7 +5,7 @@ DNA Framework's collections keep unmanaged structs in an allocator's memory. Use
 | Collection | In place of .NET's |
 | --- | --- |
 | `ArrayFrozen<T>` | `T[]`: its items can change, but not how many there are |
-| `ArrayFixed<T>` | `T[]`, with a count |
+| `ArrayBounded<T>` | `T[]`, with a count |
 | `ArrayDynamic<T>` | `List<T>` |
 | `QueueFixed<T>`, `QueueDynamic<T>` | `Queue<T>` |
 | `DequeFixed<T>`, `DequeDynamic<T>` | A queue that's added to and removed from at both ends |
@@ -13,7 +13,7 @@ DNA Framework's collections keep unmanaged structs in an allocator's memory. Use
 | `HashSetFixed<T, THashKey>`, `HashSetDynamic<T>` | `HashSet<T>` |
 | `HashMapFixed<TKey, TValue, THashKey>`, `HashMapDynamic<TKey, TValue>` | `Dictionary<TKey, TValue>` |
 
-A collection whose name ends in `Fixed` never grows: adding to a full one fails a check, which ends the game. One whose name ends in `Dynamic` grows when it's full. Make one with `Create` and an allocator, and free it with `Destroy()`:
+An `ArrayBounded` or a `…Fixed` collection never grows: adding to a full one fails a check, which ends the game. A `…Dynamic` one grows when it's full. Make one with `Create` and an allocator, and free it with `Destroy()`:
 
 ```csharp
 var enemies = ArrayDynamic.Create<Enemy>(Memory.Allocator);
@@ -40,7 +40,7 @@ scores.Destroy();
 - A copy of a collection is the same collection, so pass it by value. Don't use any copy after `Destroy()`.
 - Destroy every collection before the game ends. Otherwise a check fails for its memory, and the log lists where it came from.
 - Arrays, queues, deques and object pools give their items by `ref`, and a map gives its values by `ref`, so you can change them in place.
-- Adding to a `Dynamic` collection can move its items, so don't keep a `ref` or a `Span<T>` from before. An `ArrayFrozen`, a `Fixed` collection and an object pool never move theirs. To keep track of one item, put it in an [object pool](#object-pools) and keep its id.
+- Adding to a `…Dynamic` collection can move its items, so don't keep a `ref` or a `Span<T>` from before. Adding to any other collection doesn't. To keep track of one item, put it in an [object pool](#object-pools) and keep its id.
 - An array checks the index each time, as in `enemies[index]`, so take its `AsSpan()` once for a loop over many items.
 - Growing allocates memory. For a collection that's used while a game plays, pass `Create` the capacity that it needs.
 - Collections have no locks. Don't change one on a thread while another thread uses it.

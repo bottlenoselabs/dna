@@ -10,7 +10,7 @@ internal struct JobsState
     public MemoryBlock DataBlock;
     public MemoryBlock LinksBlock;
     public MemoryBlock ResultsBlock;
-    public ArrayFixed<Thread> Workers;
+    public ArrayBounded<Thread> Workers;
     public QueueFixed<int> Ready;
     public MemoryLock Lock;
     public int FirstFree;

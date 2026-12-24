@@ -27,8 +27,8 @@ internal static partial class GpuBackend
     private static uint _swapchainHeight;
     private static uint _drawableWidth;
     private static uint _drawableHeight;
-    private static ArrayFixed<VulkanSwapchainImage> _swapchainImages;
-    private static ArrayFixed<VulkanAcquireSemaphore> _acquireSemaphores;
+    private static ArrayBounded<VulkanSwapchainImage> _swapchainImages;
+    private static ArrayBounded<VulkanAcquireSemaphore> _acquireSemaphores;
     private static int _nextAcquireSemaphore;
     private static int _acquiredImage;
     private static int _acquiredSemaphore;
@@ -190,8 +190,8 @@ internal static partial class GpuBackend
         _window = window;
         _swapchainFormat = format;
         _acquiredImage = NoImage;
-        _swapchainImages = ArrayFixed.Create<VulkanSwapchainImage>(Memory.Allocator, MaximumSwapchainImageCount);
-        _acquireSemaphores = ArrayFixed.Create<VulkanAcquireSemaphore>(Memory.Allocator, AcquireSemaphoreCount);
+        _swapchainImages = ArrayBounded.Create<VulkanSwapchainImage>(Memory.Allocator, MaximumSwapchainImageCount);
+        _acquireSemaphores = ArrayBounded.Create<VulkanAcquireSemaphore>(Memory.Allocator, AcquireSemaphoreCount);
         if (!_swapchainImages.IsAlive || !_acquireSemaphores.IsAlive)
         {
             error = new Error(ErrorCode.OutOfMemory, "There's no memory left for the window's images."u8);
