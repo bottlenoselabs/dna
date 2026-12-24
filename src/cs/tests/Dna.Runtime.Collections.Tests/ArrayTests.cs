@@ -26,6 +26,35 @@ public sealed class ArrayTests
     }
 
     [Fact]
+    public void AFrozenArrayHasAllItsItemsFromTheStart()
+    {
+        var items = ArrayFrozen.Create<int>(Memory.Allocator, 3);
+        var copy = items;
+        Assert.Equal([0, 0, 0], items.AsSpan().ToArray());
+
+        copy[1] = 20;
+        foreach (ref var item in items)
+        {
+            item++;
+        }
+
+        Assert.Equal([1, 21, 1], items.AsSpan().ToArray());
+        Assert.Equal(21, items[1]);
+        Assert.Equal(3, items.Count);
+        items.Destroy();
+    }
+
+    [Fact]
+    public void AFrozenArrayOfNoItemsIsAlive()
+    {
+        var items = ArrayFrozen.Create<int>(Memory.Allocator, 0);
+
+        Assert.True(items.IsAlive);
+        Assert.True(items.IsEmpty);
+        items.Destroy();
+    }
+
+    [Fact]
     public void ADynamicArrayGrowsAndKeepsItsItems()
     {
         var items = ArrayDynamic.Create<long>(Memory.Allocator, 1);

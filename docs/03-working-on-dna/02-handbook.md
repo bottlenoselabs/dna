@@ -88,7 +88,7 @@ How people and AI tools work on DNA.
 
 - **API-7. Parameters in order:** what the call works on, what it's given, options, helpers such as the allocator, then `out` results.
 
-- **API-8. Plain words.** Name things for what they are: job, not `Task`; an id, `Id<T>`, not a handle; `…Fixed` or `…Dynamic` for collections; no `Native` prefix; `Gpu`, not `GPU`. The operating system's functions too: `GetModuleFilePath`, not Windows' `GetModuleFileName`. A game has folders, `FileFolder`, and the operating system has directories.
+- **API-8. Plain words.** Name things for what they are: job, not `Task`; an id, `Id<T>`, not a handle; `…Frozen`, `…Fixed` or `…Dynamic` for collections; no `Native` prefix; `Gpu`, not `GPU`. The operating system's functions too: `GetModuleFilePath`, not Windows' `GetModuleFileName`. A game has folders, `FileFolder`, and the operating system has directories.
 
 - **API-9. Safe to use.** Games get spans, `ref` returns and ids. Pointers stay inside DNA Framework.
 
