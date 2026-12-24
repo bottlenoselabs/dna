@@ -14,14 +14,7 @@ internal static class Jobs
     private const int MaximumDependencyCount = 2;
     private const int MaximumWakesAfterFinishing = 8;
 
-    private static MemoryAllocator _allocator;
-    private static MemoryBlock _stateBlock;
-    private static MemoryBlock _slotsBlock;
-    private static MemoryBlock _dataBlock;
-    private static MemoryBlock _linksBlock;
-    private static MemoryBlock _resultsBlock;
-    private static QueueFixed<int> _ready;
-    private static ArrayFixed<Thread> _workers;
+    private static JobsState* _state;
 
     [ThreadStatic]
     private static int _workerNumber;
@@ -29,9 +22,9 @@ internal static class Jobs
     [ThreadStatic]
     private static long _batchTicks;
 
-    public static bool IsInitialized => _ready.IsAlive;
+    public static bool IsInitialized => State.Ready.IsAlive;
 
-    public static int WorkerCount => IsInitialized ? _workers.Count : 0;
+    public static int WorkerCount => IsInitialized ? State.Workers.Count : 0;
 
     public static int DefaultWorkerCount => Math.Clamp(Environment.ProcessorCount - 1, 0, MaximumWorkerCount);
 
@@ -43,7 +36,12 @@ internal static class Jobs
         {
             unsafe
             {
-                return ref *(JobsState*)_stateBlock.Address;
+                if (_state == null)
+                {
+                    _state = Memory.GetPluginState<JobsState>("Jobs"u8, out _);
+                }
+
+                return ref *_state;
             }
         }
     }
@@ -71,45 +69,44 @@ internal static class Jobs
             return Error.Create(ErrorCode.OutOfRange, "The jobs can have from 0 to {0} workers, and {1} were asked for."u8, MaximumWorkerCount, workerCount);
         }
 
-        _allocator = Memory.CreateAllocator(Memory.JobsBudget, "Jobs"u8);
-        _stateBlock = _allocator.Allocate<JobsState>(1);
-        _slotsBlock = _allocator.Allocate<JobSlot>(MaximumJobCount);
-        _dataBlock = _allocator.Allocate(MaximumJobCount * MaximumJobSize);
-        _linksBlock = _allocator.Allocate<JobLink>(MaximumJobCount * MaximumDependencyCount);
-        _resultsBlock = _allocator.Allocate<JobResultRecord>(MaximumJobCount);
-        _ready = QueueFixed.Create<int>(_allocator, MaximumJobCount);
-        _workers = ArrayFixed.Create<Thread>(_allocator, Math.Max(workerCount, 1));
-        if (_stateBlock.IsEmpty || _slotsBlock.IsEmpty || _dataBlock.IsEmpty || _linksBlock.IsEmpty || _resultsBlock.IsEmpty || !_ready.IsAlive || !_workers.IsAlive)
+        ref var state = ref State;
+        state.Allocator = Memory.CreateAllocator(Memory.JobsBudget, "Jobs"u8);
+        state.SlotsBlock = state.Allocator.Allocate<JobSlot>(MaximumJobCount);
+        state.DataBlock = state.Allocator.Allocate(MaximumJobCount * MaximumJobSize);
+        state.LinksBlock = state.Allocator.Allocate<JobLink>(MaximumJobCount * MaximumDependencyCount);
+        state.ResultsBlock = state.Allocator.Allocate<JobResultRecord>(MaximumJobCount);
+        state.Ready = QueueFixed.Create<int>(state.Allocator, MaximumJobCount);
+        state.Workers = ArrayFixed.Create<Thread>(state.Allocator, Math.Max(workerCount, 1));
+        if (state.SlotsBlock.IsEmpty || state.DataBlock.IsEmpty || state.LinksBlock.IsEmpty || state.ResultsBlock.IsEmpty || !state.Ready.IsAlive || !state.Workers.IsAlive)
         {
             Shutdown();
             return new Error(ErrorCode.OutOfMemory, "There's no memory left for the jobs."u8);
         }
 
-        _stateBlock.Bytes.Clear();
-        _slotsBlock.Bytes.Clear();
-        var slots = _slotsBlock.AsSpan<JobSlot>();
+        state.SlotsBlock.Bytes.Clear();
+        var slots = state.SlotsBlock.AsSpan<JobSlot>();
         for (var i = 0; i < slots.Length; i++)
         {
             slots[i].FirstLink = -1;
             slots[i].NextFree = i + 1 < slots.Length ? i + 1 : -1;
         }
 
-        var links = _linksBlock.AsSpan<JobLink>();
+        var links = state.LinksBlock.AsSpan<JobLink>();
         for (var i = 0; i < links.Length; i++)
         {
             links[i].Next = i + 1 < links.Length ? i + 1 : -1;
         }
 
-        _resultsBlock.Bytes.Clear();
-        var results = _resultsBlock.AsSpan<JobResultRecord>();
+        state.ResultsBlock.Bytes.Clear();
+        var results = state.ResultsBlock.AsSpan<JobResultRecord>();
         for (var i = 0; i < results.Length; i++)
         {
             results[i].NextFree = i + 1 < results.Length ? i + 1 : -1;
         }
 
-        State.FirstFree = 0;
-        State.FirstFreeLink = 0;
-        State.FirstFreeResult = 0;
+        state.FirstFree = 0;
+        state.FirstFreeLink = 0;
+        state.FirstFreeResult = 0;
         for (var i = 0; i < workerCount; i++)
         {
             Result<Thread> worker;
@@ -124,7 +121,7 @@ internal static class Jobs
                 return worker.Error;
             }
 
-            _ = _workers.Add(worker.Value);
+            _ = state.Workers.Add(worker.Value);
         }
 
         Profiler.SetWorkerCount(workerCount);
@@ -133,50 +130,39 @@ internal static class Jobs
 
     public static void Shutdown()
     {
-        if (!_stateBlock.IsEmpty)
+        ref var state = ref State;
+        if (state.Workers.IsAlive)
         {
-            ref var state = ref State;
             Volatile.Write(ref state.IsStopping, 1);
             _ = Interlocked.Increment(ref state.Signal);
             unsafe
             {
                 ThreadSignal.WakeAll((int*)Unsafe.AsPointer(ref state.Signal));
             }
-        }
 
-        if (_workers.IsAlive)
-        {
-            foreach (ref readonly var worker in _workers)
+            foreach (ref readonly var worker in state.Workers)
             {
                 worker.Join();
             }
         }
 
         Profiler.SetWorkerCount(0);
-        if (!_resultsBlock.IsEmpty)
+        if (!state.ResultsBlock.IsEmpty)
         {
-            foreach (ref readonly var result in _resultsBlock.AsSpan<JobResultRecord>())
+            foreach (ref readonly var result in state.ResultsBlock.AsSpan<JobResultRecord>())
             {
-                _allocator.Free(result.BatchResults);
+                state.Allocator.Free(result.BatchResults);
             }
         }
 
-        _workers.Destroy();
-        _ready.Destroy();
-        _allocator.Free(_resultsBlock);
-        _allocator.Free(_linksBlock);
-        _allocator.Free(_dataBlock);
-        _allocator.Free(_slotsBlock);
-        _allocator.Free(_stateBlock);
-        _allocator.Destroy();
-        _workers = default;
-        _ready = default;
-        _resultsBlock = default;
-        _linksBlock = default;
-        _dataBlock = default;
-        _slotsBlock = default;
-        _stateBlock = default;
-        _allocator = default;
+        state.Workers.Destroy();
+        state.Ready.Destroy();
+        state.Allocator.Free(state.ResultsBlock);
+        state.Allocator.Free(state.LinksBlock);
+        state.Allocator.Free(state.DataBlock);
+        state.Allocator.Free(state.SlotsBlock);
+        state.Allocator.Destroy();
+        state = default;
     }
 
     public static Job Schedule<TJob>(
@@ -362,7 +348,7 @@ internal static class Jobs
             result = *(TResult*)resultRecord.BatchResults.Address;
         }
 
-        _allocator.Free(resultRecord.BatchResults);
+        state.Allocator.Free(resultRecord.BatchResults);
         resultRecord.BatchResults = default;
         resultRecord.Generation++;
         resultRecord.NextFree = state.FirstFreeResult;
@@ -409,7 +395,7 @@ internal static class Jobs
                 return default;
             }
 
-            batchResults = _allocator.Allocate(batchCount * resultSize);
+            batchResults = state.Allocator.Allocate(batchCount * resultSize);
             if (batchResults.IsEmpty)
             {
                 state.Lock.Exit();
@@ -426,7 +412,7 @@ internal static class Jobs
         ref var slot = ref GetSlot(index);
         unsafe
         {
-            var data = _dataBlock.Address + ((nint)index * MaximumJobSize);
+            var data = state.DataBlock.Address + ((nint)index * MaximumJobSize);
             *(TJob*)data = job;
             slot.Data = (nint)data;
         }
@@ -450,8 +436,8 @@ internal static class Jobs
         var isReady = after.IsDone;
         if (isReady)
         {
-            _ = _ready.Enqueue(index);
-            Volatile.Write(ref state.ReadyJobCount, _ready.Count);
+            _ = state.Ready.Enqueue(index);
+            Volatile.Write(ref state.ReadyJobCount, state.Ready.Count);
         }
         else
         {
@@ -477,19 +463,19 @@ internal static class Jobs
         }
 
         state.Lock.Enter();
-        if (_ready.IsEmpty)
+        if (state.Ready.IsEmpty)
         {
             state.Lock.Exit();
             return false;
         }
 
-        var index = _ready.Peek();
+        var index = state.Ready.Peek();
         ref var slot = ref GetSlot(index);
         var batch = slot.NextBatch++;
         if (slot.NextBatch == slot.BatchCount)
         {
-            _ = _ready.Dequeue();
-            Volatile.Write(ref state.ReadyJobCount, _ready.Count);
+            _ = state.Ready.Dequeue();
+            Volatile.Write(ref state.ReadyJobCount, state.Ready.Count);
         }
 
         state.Lock.Exit();
@@ -577,7 +563,7 @@ internal static class Jobs
                     }
                     else
                     {
-                        _ = _ready.Enqueue(linked.Dependent);
+                        _ = state.Ready.Enqueue(linked.Dependent);
                         batchCount += dependent.BatchCount;
                     }
                 }
@@ -607,7 +593,7 @@ internal static class Jobs
             finished = nextFinished;
         }
 
-        Volatile.Write(ref state.ReadyJobCount, _ready.Count);
+        Volatile.Write(ref state.ReadyJobCount, state.Ready.Count);
         state.Lock.Exit();
         for (var i = 0; i < wokenCount; i++)
         {
@@ -682,7 +668,7 @@ internal static class Jobs
         {
             unsafe
             {
-                ThreadSignal.Wake((int*)Unsafe.AsPointer(ref state.Signal), Math.Min(batchCount, _workers.Count));
+                ThreadSignal.Wake((int*)Unsafe.AsPointer(ref state.Signal), Math.Min(batchCount, state.Workers.Count));
             }
         }
     }
@@ -727,7 +713,7 @@ internal static class Jobs
     {
         unsafe
         {
-            return ref ((JobLink*)_linksBlock.Address)[index];
+            return ref ((JobLink*)State.LinksBlock.Address)[index];
         }
     }
 
@@ -735,7 +721,7 @@ internal static class Jobs
     {
         unsafe
         {
-            return ref ((JobResultRecord*)_resultsBlock.Address)[index];
+            return ref ((JobResultRecord*)State.ResultsBlock.Address)[index];
         }
     }
 
@@ -743,7 +729,7 @@ internal static class Jobs
     {
         unsafe
         {
-            return ref ((JobSlot*)_slotsBlock.Address)[index];
+            return ref ((JobSlot*)State.SlotsBlock.Address)[index];
         }
     }
 
