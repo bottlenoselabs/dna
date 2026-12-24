@@ -4,16 +4,17 @@
 namespace bottlenoselabs.Dna.Runtime;
 
 [StructLayout(LayoutKind.Sequential, Size = SizeBytes)]
-internal struct MemoryRange
+internal struct DataStackState
 {
     public const int SizeBytes = 64;
 
-    public int Count;
-    public int CallSite;
-    public int Capacity;
     public uint Generation;
+    public uint LastGeneration;
+    public int CallSite;
     public Id<MemoryAllocatorState> Allocator;
-    public MemoryRange* Next;
-    public MemoryRange* NextFree;
+    public DataStackArray* Top;
+    public DataStackState* Next;
+    public DataStackState* NextFree;
     public long CommittedBytes;
+    public bool StaysReadable;
 }

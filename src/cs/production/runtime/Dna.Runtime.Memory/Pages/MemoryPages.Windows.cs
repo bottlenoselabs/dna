@@ -11,6 +11,7 @@ internal static partial class MemoryPages
     private const uint ReserveType = 0x2000;
     private const uint DecommitType = 0x4000;
     private const uint NoAccessOnWindows = 1;
+    private const uint OnlyReadOnWindows = 2;
     private const uint ReadAndWriteOnWindows = 4;
 
     [SupportedOSPlatform("windows")]
@@ -32,11 +33,24 @@ internal static partial class MemoryPages
     }
 
     [SupportedOSPlatform("windows")]
-    private static bool DecommitOnWindows(byte* address, nuint sizeBytes)
+    private static bool DecommitOnWindows(
+        byte* address,
+        nuint sizeBytes,
+        bool staysReadable)
     {
         unsafe
         {
-            return Kernel32.FreeVirtualMemory(address, sizeBytes, DecommitType) != 0;
+            if (Kernel32.FreeVirtualMemory(address, sizeBytes, DecommitType) == 0)
+            {
+                return false;
+            }
+
+            if (staysReadable)
+            {
+                _ = Kernel32.AllocateVirtualMemory(address, sizeBytes, CommitType, OnlyReadOnWindows);
+            }
         }
+
+        return true;
     }
 }

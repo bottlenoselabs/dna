@@ -37,15 +37,18 @@ internal static partial class MemoryPages
         return TargetPlatform.IsBrowser;
     }
 
-    public static bool Decommit(byte* address, nuint sizeBytes)
+    public static bool Decommit(
+        byte* address,
+        nuint sizeBytes,
+        bool staysReadable)
     {
         if (TargetPlatform.IsWindows)
         {
-            return DecommitOnWindows(address, sizeBytes);
+            return DecommitOnWindows(address, sizeBytes, staysReadable);
         }
         else if (TargetPlatform.IsUnix)
         {
-            return DecommitOnUnix(address, sizeBytes);
+            return DecommitOnUnix(address, sizeBytes, staysReadable);
         }
 
         return TargetPlatform.IsBrowser;

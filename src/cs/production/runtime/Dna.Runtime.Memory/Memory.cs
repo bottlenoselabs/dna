@@ -68,6 +68,11 @@ public static partial class Memory
             return Result.Success;
         }
 
+        if (!TargetPlatform.IsBrowser && nint.Size != sizeof(long))
+        {
+            return new Error(ErrorCode.NotSupported, "This is a 32-bit program, and DNA only runs as a 64-bit one."u8);
+        }
+
         var totalRam = CpuMemoryInfo.Current.TotalRam;
         var isUnified = CpuMemoryInfo.Current.IsSharedWithGpu;
         var stated = options.GeneralBudget + options.EntitiesBudget + options.JobsBudget + options.FramesBudget + (isUnified ? options.GpuBudget : 0);

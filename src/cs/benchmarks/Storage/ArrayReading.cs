@@ -9,7 +9,7 @@ internal struct ArrayReading(int itemCount, bool isSpan) : IBenchmark
 
     public void Prepare()
     {
-        _items = ArrayDynamic.Create<Item>(Memory.Allocator, itemCount);
+        _items = ArrayDynamic.Create<Item>(Memory.Allocator);
         for (var i = 0; i < itemCount; i++)
         {
             _ = _items.Add(new Item((ulong)i, 1));

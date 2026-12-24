@@ -6,28 +6,29 @@ namespace bottlenoselabs.Dna.Runtime;
 [PublicAPI]
 public static class ArrayDynamic
 {
-    public const int DefaultCapacity = 4;
-
-    public static ArrayDynamic<T> Create<T>(
-        MemoryAllocator allocator,
-        int capacity = DefaultCapacity,
-        MemoryCallSite callSite = default)
+    public static ArrayDynamic<T> Create<T>(MemoryAllocator allocator, MemoryCallSite callSite = default)
         where T : unmanaged
     {
-        if (capacity < 0 || ArrayFunctions.GetRangeSizeBytes<T>(capacity) > MemoryRangeFunctions.ReservedBytes)
-        {
-            Checks.Fail("An ArrayDynamic was asked for a capacity of {0} items at {1}."u8, capacity, callSite);
-            return default;
-        }
-
-        var range = allocator.AllocateRange(ArrayFunctions.GetRangeSizeBytes<T>(capacity), callSite);
-        if (range == null)
+        var stack = DataStack.Create(allocator, callSite);
+        if (!stack.IsAlive)
         {
             return default;
         }
 
-        ArrayFunctions.SetRangeCapacity<T>(range);
-        return new ArrayDynamic<T>(range);
+        var array = stack.AddArray(sizeof(T));
+        unsafe
+        {
+            array->OwnsStack = true;
+        }
+
+        return new ArrayDynamic<T>(array);
+    }
+
+    public static ArrayDynamic<T> Create<T>(DataStack stack)
+        where T : unmanaged
+    {
+        var array = stack.AddArray(sizeof(T));
+        return array == null ? default : new ArrayDynamic<T>(array);
     }
 
     public static int IndexOf<T>(this ArrayDynamic<T> items, in T item)
