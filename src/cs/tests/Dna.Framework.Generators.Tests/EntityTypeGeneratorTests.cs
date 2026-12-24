@@ -136,11 +136,19 @@ public sealed class EntityTypeGeneratorTests
     }
 
     [Fact]
-    public void TypesOnlyQueriedAndTypeParametersAreLeftOut()
+    public void TypesOnlyQueriedHaveOnlyTheirNames()
     {
         var (_, source) = Generate(Types, Uses);
 
-        Assert.DoesNotContain("Queried", source, StringComparison.Ordinal);
+        Assert.Contains("registry.AddName<global::Game.Queried>(0x", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("IEntityTypeDescriber<global::Game.Queried>", source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TypeParametersAreLeftOut()
+    {
+        var (_, source) = Generate(Types, Uses);
+
         Assert.DoesNotContain("<T,", source, StringComparison.Ordinal);
     }
 
@@ -255,6 +263,84 @@ public sealed class EntityTypeGeneratorTests
     }
 
     [Fact]
+    public void TypesWithTheSameNameInTwoNamespacesHaveTheirOwnHashes()
+    {
+        const string herd = """
+            using bottlenoselabs.Dna.Framework;
+
+            namespace Herd;
+
+            public readonly struct Apple;
+
+            internal static class Uses
+            {
+                public static void Run(Entity entity)
+                {
+                    _ = entity.Add<Apple>();
+                }
+            }
+            """;
+
+        var (diagnostics, source) = Generate(Types, Uses, herd);
+
+        Assert.Empty(diagnostics);
+        var hashes = source.Split('\n').Where(static line => line.Contains("ulong NameHash", StringComparison.Ordinal)).ToArray();
+        Assert.Equal(6, hashes.Length);
+        Assert.Equal(hashes.Length, hashes.Distinct().Count());
+    }
+
+    [Fact]
+    public void APluginRegistersItsTypesAndThoseOfWhatItReferences()
+    {
+        const string engineUses = """
+            using bottlenoselabs.Dna.Framework;
+
+            namespace Engine;
+
+            internal readonly struct Hidden;
+
+            internal static class Uses
+            {
+                public static void Run(Entity entity)
+                {
+                    _ = entity.Add<Hidden>();
+                }
+            }
+            """;
+        const string plugin = """
+            namespace Game;
+
+            public partial struct GamePlugin : bottlenoselabs.Dna.Framework.IPlugin;
+            """;
+        var engine = CreateCompilation("Some.Engine-2D", [engineUses]);
+        _ = RunGenerator(engine, out var engineOutput);
+
+        var game = CreateCompilation("Snippet", [Types, Uses, plugin]).AddReferences(engineOutput.ToMetadataReference());
+        var source = RunGenerator(game, out var output);
+
+        Assert.Contains("partial struct GamePlugin", source, StringComparison.Ordinal);
+        Assert.Contains("global::bottlenoselabs.Dna.Generated.EntityTypeModule_Some_Engine_2D.Initialize();", source, StringComparison.Ordinal);
+        Assert.Contains("global::bottlenoselabs.Dna.Generated.EntityTypeModule_Snippet.Initialize();", source, StringComparison.Ordinal);
+        var generated = output.SyntaxTrees.Last();
+        Assert.DoesNotContain(output.GetDiagnostics(TestContext.Current.CancellationToken), x => x.Location.SourceTree == generated && x.Severity >= DiagnosticSeverity.Warning);
+    }
+
+    [Fact]
+    public void APluginWithoutTypesRegistersThoseOfTheFramework()
+    {
+        const string plugin = """
+            namespace Game;
+
+            public partial struct GamePlugin : bottlenoselabs.Dna.Framework.IPlugin;
+            """;
+
+        var (_, source) = Generate(plugin);
+
+        Assert.Contains("global::bottlenoselabs.Dna.Generated.EntityTypeModule_bottlenoselabs_Dna_Framework.Initialize();", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("EntityTypeModule_Snippet", source, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void NothingIsGeneratedWithoutEntities()
     {
         var (diagnostics, source) = Generate(Types);
@@ -265,24 +351,40 @@ public sealed class EntityTypeGeneratorTests
 
     private static (ImmutableArray<Diagnostic> Diagnostics, string Source) Generate(params string[] files)
     {
+        var source = RunGenerator(CreateCompilation("Snippet", files), out var output, out var generatorDiagnostics);
+        var diagnostics = generatorDiagnostics
+            .Concat(output.GetDiagnostics(TestContext.Current.CancellationToken))
+            .Where(x => x.Severity >= DiagnosticSeverity.Warning)
+            .ToImmutableArray();
+        return (diagnostics, source);
+    }
+
+    private static CSharpCompilation CreateCompilation(string assemblyName, string[] files)
+    {
         var parseOptions = new CSharpParseOptions(LanguageVersion.Latest);
         var trees = files.Select((file, i) => CSharpSyntaxTree.ParseText(file, parseOptions, $"/project/File{i}.cs", cancellationToken: TestContext.Current.CancellationToken));
-        var compilation = CSharpCompilation.Create(
-            "Snippet",
+        return CSharpCompilation.Create(
+            assemblyName,
             trees,
             References,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
+    }
 
+    private static string RunGenerator(Compilation compilation, out Compilation output)
+    {
+        return RunGenerator(compilation, out output, out _);
+    }
+
+    private static string RunGenerator(
+        Compilation compilation,
+        out Compilation output,
+        out ImmutableArray<Diagnostic> diagnostics)
+    {
+        var parseOptions = new CSharpParseOptions(LanguageVersion.Latest);
         var driver = CSharpGeneratorDriver.Create([new EntityTypeGenerator().AsSourceGenerator()], [], parseOptions)
-            .RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out var generatorDiagnostics, TestContext.Current.CancellationToken);
-
-        var diagnostics = generatorDiagnostics
-            .Concat(outputCompilation.GetDiagnostics(TestContext.Current.CancellationToken))
-            .Where(x => x.Severity >= DiagnosticSeverity.Warning)
-            .ToImmutableArray();
-        var source = driver.GetRunResult().GeneratedTrees
+            .RunGeneratorsAndUpdateCompilation(compilation, out output, out diagnostics, TestContext.Current.CancellationToken);
+        return driver.GetRunResult().GeneratedTrees
             .Select(x => x.GetText(TestContext.Current.CancellationToken).ToString())
             .SingleOrDefault() ?? string.Empty;
-        return (diagnostics, source);
     }
 }

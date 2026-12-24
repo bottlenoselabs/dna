@@ -34,6 +34,37 @@ public static class EntityComponents
         }
     }
 
+    internal static void Forget()
+    {
+        _state = null;
+    }
+
+    internal static int GetIndex<T>()
+        where T : unmanaged
+    {
+        return EntityComponentIndex<T>.Value;
+    }
+
+    internal static int FindOrAdd(ulong nameHash, int usedIndex)
+    {
+        ref var state = ref State;
+        ReadOnlySpan<ulong> nameHashes = state.NameHashes;
+        var found = nameHashes[..Count].IndexOf(nameHash);
+        if (found >= 0)
+        {
+            return found;
+        }
+
+        var isUsedWithoutName = usedIndex >= 0 && usedIndex < Count && state.NameHashes[usedIndex] == 0;
+        var index = isUsedWithoutName ? usedIndex : Add();
+        if (index >= 0)
+        {
+            state.NameHashes[index] = nameHash;
+        }
+
+        return index;
+    }
+
     internal static int Add()
     {
         ref var state = ref State;

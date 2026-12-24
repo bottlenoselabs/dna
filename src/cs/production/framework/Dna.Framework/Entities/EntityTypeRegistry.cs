@@ -23,7 +23,7 @@ public readonly struct EntityTypeRegistry
         where T : unmanaged
         where TDescriber : unmanaged, IEntityTypeDescriber<T>
     {
-        var index = EntityComponentIndex<T>.Value;
+        var index = EntityComponentIndex<T>.Register(default(TDescriber).NameHash);
         if (EntityComponents.CheckData(index, sizeof(T)))
         {
             SetDescriber(index, EntityDescriberFunctions<T, TDescriber>.Create());
@@ -34,7 +34,7 @@ public readonly struct EntityTypeRegistry
         where T : unmanaged
         where TDescriber : unmanaged, IEntityTypeDescriber<T>
     {
-        var index = EntityComponentIndex<T>.Value;
+        var index = EntityComponentIndex<T>.Register(default(TDescriber).NameHash);
         if (EntityComponents.CheckTag(index))
         {
             SetDescriber(index, EntityDescriberFunctions<T, TDescriber>.Create());
@@ -45,11 +45,17 @@ public readonly struct EntityTypeRegistry
         where T : unmanaged
         where TDescriber : unmanaged, IEntityTypeDescriber<T>
     {
-        var index = EntityComponentIndex<T>.Value;
+        var index = EntityComponentIndex<T>.Register(default(TDescriber).NameHash);
         if (EntityComponents.CheckRelationship(index))
         {
             SetDescriber(index, EntityDescriberFunctions<T, TDescriber>.Create());
         }
+    }
+
+    public void AddName<T>(ulong nameHash)
+        where T : unmanaged
+    {
+        _ = EntityComponentIndex<T>.Register(nameHash);
     }
 
     public void AddSystem<T, TDescriber>()

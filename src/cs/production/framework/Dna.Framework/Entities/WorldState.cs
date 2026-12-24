@@ -1514,7 +1514,7 @@ internal struct WorldState
             }
         }
 
-        var childOf = EntityComponentIndex<ChildOf>.Value;
+        var childOf = EntityComponents.GetIndex<ChildOf>();
         var last = _sources.Count;
         for (var index = first; index < last; index++)
         {

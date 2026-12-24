@@ -1,6 +1,7 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Runtime.InteropServices;
 using System.Text;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
@@ -147,6 +148,33 @@ public sealed unsafe class PluginTests
         Assert.True(isF1Handled);
         Assert.Equal(1, CountedPlugin.InitializeCount);
         Assert.Equal(1, CountedPlugin.ShutdownCount);
+    }
+
+    [Fact]
+    public void ALibrarysComponentsGetTheGamesNumbers()
+    {
+        var position = EntityComponentIndex<TestPosition>.Value;
+        var speed = EntityComponentIndex<TestSpeed>.Value;
+        var countBefore = EntityComponents.Count;
+        var plugin = default(PluginState);
+        var load = CreateLoad(&plugin);
+        var library = NativeMemory.AllocZeroed((nuint)sizeof(MemorySharedRegistry));
+        Memory.AttachSharedRegistry((nint)library);
+        EntityComponents.Forget();
+        var speedInLibrary = EntityComponentIndex<TestSpeed>.Register(1);
+
+        new PluginLoad(&load).Attach<CountedPlugin>();
+        NativeMemory.Free(library);
+        plugin.Shutdown();
+        var world = World.Create("Test"u8);
+        var name = Utf8Strings.ToString(world.GetComponentName(speed));
+        world.Destroy();
+
+        Assert.NotEqual(speed, speedInLibrary);
+        Assert.Equal(speed, EntityComponentIndex<TestSpeed>.Value);
+        Assert.Equal(position, EntityComponentIndex<TestPosition>.Value);
+        Assert.Equal(countBefore, EntityComponents.Count);
+        Assert.Equal("TestSpeed", name);
     }
 
     [Fact]

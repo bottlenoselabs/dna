@@ -61,6 +61,7 @@ dotnet build src/cs/games/ArenaOS -c Release -p:IsZeroCSharp=true -t:BuildPlugin
 
 - **The plugin keeps its state,** so the in-game editor stays open as it was. It starts again when a field or a constant of its [state](#writing-one) changed.
 - **After a change to what `Initialize` does,** start the game again, because a plugin that keeps its state isn't initialized again.
+- **After a change to a component's fields,** close the game and build it again, because its worlds have the old ones.
 - **After a change to DNA Framework,** close the game and build it again, because the plugin and the game have to be built with the same one. A game that's running refuses the new build and keeps the old one.
 
 ## Writing one
@@ -119,7 +120,7 @@ public partial struct EditorPlugin : IPlugin
 
 - **Memory:** `Memory.Allocator` and the budgets are the game's, so what a plugin allocates counts as the game's.
 - **Ui:** a plugin's windows and widgets are drawn with the game's.
-- **Entities:** a plugin sees every [world](12-entities.md) that's alive, and what's in it. It can't have components of its own.
+- **Entities:** a plugin sees every [world](12-entities.md) that's alive, and what's in it. It can have components of its own, but the in-game editor doesn't show their names or fields.
 - **Profiler:** a plugin starts and stops the game's [profiler](15-profiler.md), and reads what it timed.
 - **Log:** a plugin's messages and the game's are kept together, and a plugin can [read them](07-logging.md#reading-the-log).
 - **How the game runs:** `Game.HasWindow` and `Game.IsRecordingOrReplaying` are the game's.

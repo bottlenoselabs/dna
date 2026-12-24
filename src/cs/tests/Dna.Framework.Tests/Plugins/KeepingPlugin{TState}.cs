@@ -19,6 +19,10 @@ internal struct KeepingPlugin<TState> : IPlugin
         StartsAndStops = string.Empty;
     }
 
+    public static void RegisterEntityTypes()
+    {
+    }
+
     public static Result Initialize()
     {
         StartsAndStops += "Start.";
