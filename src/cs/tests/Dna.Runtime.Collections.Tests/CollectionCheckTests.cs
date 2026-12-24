@@ -30,6 +30,22 @@ public sealed class CollectionCheckTests : IDisposable
     }
 
     [Fact]
+    public void AFullInlineArrayAddsNothing()
+    {
+        var owner = new NumbersOwner { After = 5 };
+        for (var i = 0; i < 4; i++)
+        {
+            Assert.True(owner.Numbers.Add(i));
+        }
+
+        Assert.False(owner.Numbers.Add(4));
+
+        Assert.Equal([0, 1, 2, 3], owner.Numbers.AsSpan().ToArray());
+        Assert.Equal(5, owner.After);
+        Assert.Contains("is full", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void AFullFixedMapAddsNothing()
     {
         var map = HashMapFixed.Create<int, int, HashKey<int>>(Memory.Allocator, 1);
@@ -151,17 +167,21 @@ public sealed class CollectionCheckTests : IDisposable
     {
         var items = ArrayDynamic.Create<int>(Memory.Allocator);
         var bounded = ArrayBounded.Create<int>(Memory.Allocator, 2);
+        var inline = default(ArrayBoundedInline<int, FourNumbers>);
         Assert.True(items.Add(1));
         Assert.True(bounded.Add(1));
+        Assert.True(inline.Add(1));
 
         items.RemoveAt(1);
         Assert.False(items.Insert(3, 1));
         bounded.RemoveAt(1);
+        inline.RemoveAt(1);
 
         Assert.Equal(1, items.Count);
         Assert.Equal(1, bounded.Count);
+        Assert.Equal(1, inline.Count);
         Assert.All(FailedChecks.Messages, static message => Assert.Contains("The index", message, StringComparison.Ordinal));
-        Assert.Equal(3, FailedChecks.Messages.Count);
+        Assert.Equal(4, FailedChecks.Messages.Count);
         items.Destroy();
         bounded.Destroy();
     }
@@ -172,8 +192,10 @@ public sealed class CollectionCheckTests : IDisposable
         var items = ArrayBounded.Create<int>(Memory.Allocator, 4);
         var grown = ArrayDynamic.Create<int>(Memory.Allocator, 4);
         var frozen = ArrayFrozen.Create<int>(Memory.Allocator, 1);
+        var inline = default(ArrayBoundedInline<int, FourNumbers>);
         Assert.True(items.Add(1));
         Assert.True(grown.Add(1));
+        Assert.True(inline.Add(1));
 
         _ = Assert.Throws<IndexOutOfRangeException>(() => items[1]);
         _ = Assert.Throws<IndexOutOfRangeException>(() => items[4]);
@@ -182,11 +204,15 @@ public sealed class CollectionCheckTests : IDisposable
         _ = Assert.Throws<IndexOutOfRangeException>(() => grown[4]);
         _ = Assert.Throws<IndexOutOfRangeException>(() => frozen[1]);
         _ = Assert.Throws<IndexOutOfRangeException>(() => frozen[-1]);
+        _ = Assert.Throws<IndexOutOfRangeException>(() => inline[1]);
+        _ = Assert.Throws<IndexOutOfRangeException>(() => inline[4]);
+        _ = Assert.Throws<IndexOutOfRangeException>(() => inline[-1]);
 
         Assert.Equal(1, items[0]);
         Assert.Equal(1, grown[0]);
+        Assert.Equal(1, inline[0]);
         Assert.All(FailedChecks.Messages, static message => Assert.Contains("The index", message, StringComparison.Ordinal));
-        Assert.Equal(7, FailedChecks.Messages.Count);
+        Assert.Equal(10, FailedChecks.Messages.Count);
         items.Destroy();
         grown.Destroy();
         frozen.Destroy();

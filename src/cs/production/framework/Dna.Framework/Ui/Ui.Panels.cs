@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Framework;
 
 public static partial class Ui
 {
-    private const int MaximumPanelDepth = 8;
+    internal const int MaximumPanelDepth = 8;
 
     private static float PanelPadding => Sizes.Space3;
 
@@ -169,18 +169,6 @@ public static partial class Ui
             text,
             UiTextStyle.PanelTitle,
             Colors.TextMuted);
-    }
-
-    private static void InitializePanels()
-    {
-        State.Panels = ArrayBounded.Create<UiPanel>(Memory.Allocator, MaximumPanelDepth);
-    }
-
-    private static void ShutdownPanels()
-    {
-        ref var state = ref State;
-        state.Panels.Destroy();
-        state.Panels = default;
     }
 
     private static void EndPanels(ref UiLayout layout)

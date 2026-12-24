@@ -7,7 +7,8 @@ namespace bottlenoselabs.Dna.Framework;
 
 public static partial class Ui
 {
-    private const int MaximumIdDepth = 32;
+    internal const int MaximumIdDepth = 32;
+
     private const uint FirstHash = 2166136261;
     private const uint HashPrime = 16777619;
 

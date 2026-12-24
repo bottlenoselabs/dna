@@ -190,6 +190,35 @@ public sealed class UiPanelTests : IDisposable
     }
 
     [Fact]
+    public void MorePanelsInEachOtherThanTheUiHoldsAreAProblem()
+    {
+        InitializeOrSkip();
+        BeginFrame();
+        for (var i = 0; i < Ui.MaximumPanelDepth; i++)
+        {
+            Assert.True(Ui.BeginPanel("Panel"u8));
+        }
+
+        Assert.Empty(LogMessages.Messages);
+        Assert.False(Ui.BeginPanel("Panel"u8));
+
+        Assert.Contains("Ui.BeginPanel was called", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AUiThatStartsAgainIsntInThePanelOfTheUiBefore()
+    {
+        InitializeOrSkip();
+        BeginFrame();
+        Assert.True(Ui.BeginPanel("Panel"u8));
+        Ui.Shutdown();
+
+        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
+
+        Assert.True(Ui.State.Panels.IsEmpty);
+    }
+
+    [Fact]
     public void APanelInAPanelHasSquareCorners()
     {
         TestGpu.SkipUnlessItDraws();

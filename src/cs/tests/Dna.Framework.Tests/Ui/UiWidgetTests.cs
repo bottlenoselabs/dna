@@ -584,6 +584,22 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
+    public void MoreIdsThanTheUiHoldsAreAProblem()
+    {
+        InitializeOrSkip();
+        UiTestFrame.Begin(Size, Size, 1);
+        for (var i = 0; i < Ui.MaximumIdDepth; i++)
+        {
+            Ui.PushId(i);
+        }
+
+        Assert.Empty(LogMessages.Messages);
+        Ui.PushId(Ui.MaximumIdDepth);
+
+        Assert.Contains("Ui.PushId was called", LogMessages.Messages.Last(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void AnIndentedWidgetStartsFurtherRight()
     {
         InitializeOrSkip();

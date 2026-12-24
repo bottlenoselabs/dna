@@ -12,9 +12,10 @@ public static partial class Ui
     public const int DefaultMaximumQuadCount = 8192;
     public const int DefaultMaximumStateCount = 4096;
 
+    internal const int MaximumQuadRunCount = 128;
+    internal const int MaximumClipDepth = 32;
+
     private const int VerticesPerQuad = 6;
-    private const int MaximumQuadRunCount = 128;
-    private const int MaximumClipDepth = 32;
     private const int QuadSize = 92;
     private const int LargestMaximumQuadCount = int.MaxValue / QuadSize;
     private const int LargestMaximumStateCount = 1_000_000;
@@ -132,9 +133,7 @@ public static partial class Ui
         state.AtlasSampler = sampler.Value;
         UiFont.Cells.CopyTo(state.Heap.GetSpan<Vector4>(GlyphCellsOffset, UiFont.MaximumCellCount));
 
-        state.Clips = ArrayBounded.Create<UiRectangle>(Memory.Allocator, MaximumClipDepth);
         state.Quads = ArrayBounded.Create<UiQuad>(Memory.Allocator, maximumQuadCount);
-        state.QuadRuns = ArrayBounded.Create<UiQuadRun>(Memory.Allocator, MaximumQuadRunCount);
         state.ConvertsToLinear = colorFormat is GpuFormat.Bgra8Srgb or GpuFormat.Rgba8Srgb;
         state.FrameCount = 0;
         state.IsFullLogged = false;
@@ -154,9 +153,7 @@ public static partial class Ui
 
         ShutdownWidgets();
         ShutdownWindows();
-        state.QuadRuns.Destroy();
         state.Quads.Destroy();
-        state.Clips.Destroy();
         UiIconAtlas.Unload();
         UiFont.Unload();
         state.AtlasSampler.Destroy();

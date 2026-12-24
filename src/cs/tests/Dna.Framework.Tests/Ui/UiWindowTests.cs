@@ -183,6 +183,23 @@ public sealed class UiWindowTests : IDisposable
         Assert.Equal(new Vector2(UiSizes.HeaderHeight), step);
     }
 
+    [Fact]
+    public void MoreWindowsThanTheUiHoldsAreAProblem()
+    {
+        InitializeOrSkip();
+        UiTestFrame.Begin(Size, Size, 1);
+        for (var i = 0; i < Ui.MaximumWindowCount; i++)
+        {
+            Assert.True(Ui.BeginWindow([(byte)('A' + i)], FixedOptions));
+            Ui.EndWindow();
+        }
+
+        Assert.Empty(LogMessages.Messages);
+        Assert.False(Ui.BeginWindow("One more"u8, FixedOptions));
+
+        Assert.Contains("as many as it can hold", LogMessages.Messages.Last(), StringComparison.Ordinal);
+    }
+
     private static void ShowFitted(bool isClosable)
     {
         var title = System.Text.Encoding.UTF8.GetBytes(LongTitle);

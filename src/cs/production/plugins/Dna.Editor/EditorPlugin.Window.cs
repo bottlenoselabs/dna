@@ -5,16 +5,12 @@ namespace bottlenoselabs.Dna.Editor;
 
 public partial struct EditorPlugin
 {
-    private const int MaximumGameWindowCount = 16;
+    internal const int MaximumGameWindowCount = 16;
+
     private const float SmallestVisibleSize = 100;
 
     public static bool BeginWindow(ReadOnlySpan<byte> title)
     {
-        if (!State.Windows.IsAlive)
-        {
-            return false;
-        }
-
         var index = FindOrAddGameWindow(title);
         if (index < 0)
         {
@@ -31,16 +27,13 @@ public partial struct EditorPlugin
         Ui.EndWindow();
     }
 
-    private static bool CreateWindows()
+    private static void CreateWindows()
     {
-        State.Windows = ArrayBounded.Create<EditorWindow>(Memory.Allocator, EditorState.WindowCount + MaximumGameWindowCount);
-        for (var i = 0; i < EditorState.WindowCount && State.Windows.IsAlive; i++)
+        for (var i = 0; i < EditorState.WindowCount; i++)
         {
             _ = State.Windows.Add(default);
             ResetWindow(i);
         }
-
-        return State.Windows.IsAlive;
     }
 
     private static ReadOnlySpan<byte> GetWindowTitle(int index)
@@ -314,15 +307,11 @@ public partial struct EditorPlugin
 
     private static void DestroyWindows()
     {
-        if (State.Windows.IsAlive)
+        for (var i = 0; i < State.Windows.Count; i++)
         {
-            for (var i = 0; i < State.Windows.Count; i++)
-            {
-                State.Windows[i].Title.Destroy();
-            }
+            State.Windows[i].Title.Destroy();
         }
 
-        State.Windows.Destroy();
         State.Windows = default;
         State.Docks.Destroy();
         State.Docks = default;

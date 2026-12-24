@@ -1,6 +1,8 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace bottlenoselabs.Dna.Runtime.Tests;
 
 [Collection(nameof(GC))]
@@ -29,6 +31,55 @@ public sealed class ArrayTests
         Assert.True(items.Add(50));
         Assert.Equal(50, items[0]);
         items.Destroy();
+    }
+
+    [Fact]
+    public void AnInlineArrayKeepsItsItemsInItsOwner()
+    {
+        var owner = new NumbersOwner
+        {
+            Before = 1,
+            After = 2
+        };
+        ref var numbers = ref owner.Numbers;
+        foreach (var number in new[] { 10, 20, 30, 40 })
+        {
+            Assert.True(numbers.Add(number));
+        }
+
+        numbers.RemoveAt(1);
+        Assert.Equal([10, 30, 40], owner.Numbers.AsSpan().ToArray());
+        Assert.Equal(3, numbers.Count);
+        Assert.Equal(4, numbers.Capacity);
+
+        numbers.Clear();
+        Assert.True(owner.Numbers.IsEmpty);
+        Assert.True(numbers.Add(50));
+        Assert.Equal(50, owner.Numbers[0]);
+        Assert.Equal((1, 2), (owner.Before, owner.After));
+    }
+
+    [Fact]
+    public void ACopyOfAnInlineArrayHasItsOwnItems()
+    {
+        var owner = default(NumbersOwner);
+        Assert.True(owner.Numbers.Add(1));
+
+        var copy = owner;
+        copy.Numbers[0] = 2;
+        Assert.True(copy.Numbers.Add(3));
+
+        Assert.Equal([1], owner.Numbers.AsSpan().ToArray());
+        Assert.Equal([2, 3], copy.Numbers.AsSpan().ToArray());
+    }
+
+    [Fact]
+    public void AnInlineArrayIsReadInPlaceThroughAReadOnlyReference()
+    {
+        var owner = default(NumbersOwner);
+        Assert.True(owner.Numbers.Add(1));
+
+        Assert.True(Unsafe.AreSame(ref owner.Numbers[0], ref GetFirst(owner)));
     }
 
     [Fact]
@@ -103,19 +154,36 @@ public sealed class ArrayTests
     [Fact]
     public void ForeachGivesEachItemByReference()
     {
-        var items = ArrayBounded.Create<int>(Memory.Allocator, 3);
+        var items = ArrayBounded.Create<int>(Memory.Allocator, 4);
         Assert.True(items.Add(1));
         Assert.True(items.Add(2));
         Assert.True(items.Add(3));
 
+        var count = 0;
         foreach (ref var item in items)
         {
             item *= 10;
+            count++;
         }
 
         items[0]++;
+        Assert.Equal(3, count);
         Assert.Equal([11, 20, 30], items.AsSpan().ToArray());
         items.Destroy();
+
+        var owner = default(NumbersOwner);
+        Assert.True(owner.Numbers.Add(1));
+        Assert.True(owner.Numbers.Add(2));
+
+        count = 0;
+        foreach (ref var number in owner.Numbers)
+        {
+            number *= 10;
+            count++;
+        }
+
+        Assert.Equal(2, count);
+        Assert.Equal([10, 20], owner.Numbers.AsSpan().ToArray());
     }
 
     [Fact]
@@ -174,6 +242,11 @@ public sealed class ArrayTests
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
         Assert.True(result > 0);
         items.Destroy();
+    }
+
+    private static ref int GetFirst(in NumbersOwner owner)
+    {
+        return ref owner.Numbers[0];
     }
 
     private static int Use(ArrayDynamic<int> items)
