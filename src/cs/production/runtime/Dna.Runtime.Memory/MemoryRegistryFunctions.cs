@@ -163,9 +163,9 @@ internal static class MemoryRegistryFunctions
         return ref RegistryState.GetState();
     }
 
-    public static ref MemoryRanges GetRanges()
+    public static ref DataStacks GetDataStacks()
     {
-        return ref SharedRegistry.Ranges;
+        return ref SharedRegistry.DataStacks;
     }
 
     public static ref MemoryThreadAllocations GetThreadAllocations(int threadIndex)
@@ -259,7 +259,7 @@ internal static class MemoryRegistryFunctions
 
     public static void RemoveAllocator(Id<MemoryAllocatorState> id)
     {
-        MemoryRangeFunctions.GiveAll(id);
+        DataStackFunctions.DestroyAll(id);
         ref var registry = ref RegistryState;
         ref var state = ref GetAllocator(id);
         if (Volatile.Read(ref state.TrackedCount) > 0)
@@ -359,7 +359,7 @@ internal static class MemoryRegistryFunctions
     public static int CountLiveBlocks(uint allocatorId, MemoryCallSiteCounts callSites)
     {
         ref var registry = ref RegistryState;
-        var count = MemoryRangeFunctions.CountLive(allocatorId, callSites);
+        var count = DataStackFunctions.CountLive(allocatorId, callSites);
         if (Volatile.Read(ref GetAllocator(allocatorId).TrackedCount) == 0)
         {
             return count;

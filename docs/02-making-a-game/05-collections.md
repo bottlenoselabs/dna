@@ -43,14 +43,57 @@ scores.Destroy();
 - Destroy every collection made with `Create` before the game ends. Otherwise a check fails for its memory, and the log lists where it came from.
 - Arrays, queues, deques and object pools give their items by `ref`, and a map gives its values by `ref`, so you can change them in place.
 - Adding to an array never moves its items, so a `ref` to one stays good until another is inserted or removed. To keep track of one item, put it in an [object pool](#object-pools) and keep its id.
-- Adding to any other `…Dynamic` collection can move its items, so don't keep a `ref` or a `Span<T>` from before.
+- Adding to any other `…Dynamic` collection can move its items, so don't keep a `ref` or a `Span<T>` from before. Moving them takes time, so pass `Create` the capacity that the game needs while it plays.
 - An array checks the index each time, as in `enemies[index]`, so take its `AsSpan()` once for a loop over many items.
-- Growing allocates memory. For a collection that's used while a game plays, pass `Create` the capacity that it needs.
+- How large an array can get is one of DNA's [limitations](../01-start-here/01-getting-started.md#limitations).
 - Collections have no locks. Don't change one on a thread while another thread uses it.
+
+## Adding many items
+
+A loop that adds many items to an `ArrayDynamic` is up to three times as fast with an adder:
+
+```csharp
+var adder = nearEnemies.BeginAdding();
+foreach (ref readonly var enemy in enemies)
+{
+    if (enemy.Distance < farthest)
+    {
+        _ = adder.Add(enemy);
+    }
+}
+
+adder.End();
+```
+
+- Use the array again after `End()`. Until then, that fails a check.
+- Pass an adder by `ref`, because the array doesn't get what's added with a copy.
+- If you know how many items there are, `AddMany` adds that many at once. They're zero, and it returns a span of them to fill, as in `var heights = items.AddMany(count)`.
+
+## Arrays on a stack
+
+An array that's only needed for a moment is made fastest on a `DataStack`, on top of the arrays that are there already:
+
+```csharp
+var stack = DataStack.Create(Memory.Allocator);
+
+var near = ArrayDynamic.Create<Entity>(stack);
+var hit = ArrayDynamic.Create<Entity>(stack);
+_ = hit.Add(enemy);
+
+hit.Destroy();
+near.Destroy();
+
+stack.Destroy();
+```
+
+- Only the array on top can grow, and it's the first to be destroyed. Anything else fails a check.
+- Keep a stack for the next time, such as in a [system](12-entities.md#systems), instead of making one each time.
+- Destroying a stack destroys the arrays on it too.
+- A stack is for one thread at a time.
 
 ## Inline arrays
 
-An inline array keeps its items in the struct that has it, such as a component. Use one when many things each have a few items: even an empty `ArrayDynamic` takes kilobytes. `[ArrayFixed]` turns a struct into an array of its field, and says how many items it has:
+An inline array keeps its items in the struct that has it, such as a component. Use one when many things each have a few items: even an empty `ArrayDynamic` takes [kilobytes or more](../01-start-here/01-getting-started.md#limitations). `[ArrayFixed]` turns a struct into an array of its field, and says how many items it has:
 
 ```csharp
 [ArrayFixed(8)]

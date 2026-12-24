@@ -66,11 +66,11 @@ public sealed class ArrayDynamicTests : IDisposable
         var items = ArrayDynamic.Create<long>(_allocator);
         Assert.True(items.Add(1));
 
-        Assert.False(items.Reserve(int.MaxValue));
+        Assert.True(items.AddMany(int.MaxValue).IsEmpty);
 
         Assert.Equal([1], items.AsSpan().ToArray());
         Assert.True(items.Add(2));
-        Assert.Contains("of 1 items couldn't grow to 2147483647: it gets at most 2048 MB", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
+        Assert.Contains("couldn't grow to 2147483648 items: it gets at most 2048 MB", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
         items.Destroy();
     }
 
@@ -87,7 +87,7 @@ public sealed class ArrayDynamicTests : IDisposable
 
         foreach (var items in arrays)
         {
-            Assert.False(items.Reserve(itemCountOf2Gigabytes));
+            Assert.True(items.AddMany(itemCountOf2Gigabytes).IsEmpty);
         }
 
         Assert.Equal(arrays.Length, FailedChecks.Messages.Count);
@@ -99,27 +99,55 @@ public sealed class ArrayDynamicTests : IDisposable
     }
 
     [Fact]
-    public void AnArrayGrowsToTheEndOfItsRange()
+    public void ALargeArrayGrowsByAMegabyte()
     {
-        const int largestCapacity = int.MaxValue - 63;
-        var items = ArrayDynamic.Create<byte>(_allocator, largestCapacity - 500_000);
+        var items = ArrayDynamic.Create<int>(_allocator);
+        Assert.Equal(1_000_000, items.AddMany(1_000_000).Length);
+        var before = _allocator.AllocatedBytes;
 
-        Assert.True(items.Reserve(largestCapacity));
-        Assert.False(items.Reserve(largestCapacity + 1));
+        while (_allocator.AllocatedBytes == before)
+        {
+            Assert.True(items.Add(1));
+        }
 
-        Assert.Equal(largestCapacity, items.Capacity);
+        Assert.Equal(1 << 20, _allocator.AllocatedBytes - before);
         items.Destroy();
     }
 
     [Fact]
-    public void ALargeArrayGrowsByAMegabyte()
+    public void AnArrayIsFilledToTheEndOfItsMemoryWhateverItsItems()
     {
-        var items = ArrayDynamic.Create<int>(_allocator, 1_000_000);
-        var before = _allocator.AllocatedBytes;
+        FillArrays<byte>(200_000, 7);
+        FillArrays(10_000, (1L, 2L, 3L, 4L, 5L));
 
-        Assert.True(items.Reserve(items.Capacity + 1));
+        Assert.Empty(FailedChecks.Messages);
+    }
 
-        Assert.Equal(1 << 20, _allocator.AllocatedBytes - before);
+    [Fact]
+    public void ManyItemsAreAddedAtOnceAndAreZero()
+    {
+        var items = ArrayDynamic.Create<int>(_allocator);
+        for (var i = 0; i < 10; i++)
+        {
+            Assert.True(items.Add(7));
+        }
+
+        items.Clear();
+        Assert.True(items.Add(1));
+
+        var added = items.AddMany(3);
+
+        Assert.Equal([0, 0, 0], added.ToArray());
+        added[2] = 4;
+        Assert.True(items.Add(5));
+        Assert.Equal([1, 0, 0, 4, 5], items.AsSpan().ToArray());
+        Assert.True(items.AddMany(0).IsEmpty);
+        Assert.Empty(FailedChecks.Messages);
+
+        Assert.True(items.AddMany(-1).IsEmpty);
+
+        Assert.Equal(5, items.Count);
+        Assert.Contains("asked to add -1 items", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
         items.Destroy();
     }
 
@@ -127,26 +155,31 @@ public sealed class ArrayDynamicTests : IDisposable
     public void ADestroyedArrayGivesItsMemoryBack()
     {
         var before = Memory.GeneralBudget.Allocated;
-        var items = ArrayDynamic.Create<int>(_allocator, 1_000_000);
-        Assert.True(items.Add(1));
-        ref var far = ref Unsafe.Add(ref items[0], 500_000);
-        far = 7;
-        Assert.InRange(_allocator.AllocatedBytes, 4_000_000, 6_000_000);
-        Assert.Equal(_allocator.AllocatedBytes, GetCapacityBytes());
+        var items = ArrayDynamic.Create<int>(_allocator);
+        items.AddMany(1_000_000).Fill(7);
+        ref var far = ref items[500_000];
+        var allocated = _allocator.AllocatedBytes;
+        Assert.InRange(allocated, 4_000_000, 6_000_000);
+        Assert.Equal(allocated, GetStatistics().CapacityBytes);
 
         items.Destroy();
 
         Assert.Equal(0, _allocator.AllocatedBytes);
         Assert.Equal(0, _allocator.LiveCount);
-        Assert.Equal(0, GetCapacityBytes());
+        Assert.Equal(0, GetStatistics().CapacityBytes);
+        Assert.Equal(allocated, GetStatistics().PeakBytes);
         Assert.Equal(before, Memory.GeneralBudget.Allocated);
 
         var next = ArrayDynamic.Create<int>(_allocator);
         Assert.True(next.Add(2));
         Assert.InRange(_allocator.AllocatedBytes, 1, 65_536);
-        Assert.True(next.Reserve(1_000_000));
-        Assert.True(Unsafe.AreSame(ref far, ref Unsafe.Add(ref next[0], 500_000)));
-        Assert.Equal(0, far);
+        while (next.Count <= 500_000)
+        {
+            Assert.True(next.Add(3));
+        }
+
+        Assert.True(Unsafe.AreSame(ref far, ref next[500_000]));
+        Assert.Equal(0, Unsafe.Add(ref far, 1));
         next.Destroy();
         Assert.Empty(FailedChecks.Messages);
     }
@@ -255,10 +288,37 @@ public sealed class ArrayDynamicTests : IDisposable
         Assert.Contains("'Leaking' was destroyed with 400 blocks", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
     }
 
-    private static long GetCapacityBytes()
+    private static MemoryAllocatorStatistics GetStatistics()
     {
         var statistics = new MemoryAllocatorStatistics[Memory.AllocatorCount];
         var count = Memory.GetStatistics(statistics);
-        return statistics.Take(count).Single(static allocator => allocator.Name == new StringInline("Arrays"u8)).CapacityBytes;
+        return statistics.Take(count).Single(static allocator => allocator.Name == new StringInline("Arrays"u8));
+    }
+
+    private void FillArrays<T>(int count, T item)
+        where T : unmanaged, IEquatable<T>
+    {
+        var added = ArrayDynamic.Create<T>(_allocator);
+        var adder = added.BeginAdding();
+        for (var i = 0; i < count; i++)
+        {
+            _ = adder.Add(item);
+        }
+
+        adder.End();
+        long sizeBytes = count * Unsafe.SizeOf<T>();
+        Assert.InRange(_allocator.AllocatedBytes, sizeBytes, (sizeBytes * 2) + (1 << 16));
+
+        var items = ArrayDynamic.Create<T>(_allocator);
+        for (var i = 0; i < count; i++)
+        {
+            _ = items.Add(item);
+        }
+
+        Assert.Equal(count, items.Count);
+        Assert.False(items.AsSpan().ContainsAnyExcept(item));
+        Assert.True(items.AsSpan().SequenceEqual(added.AsSpan()));
+        items.Destroy();
+        added.Destroy();
     }
 }
