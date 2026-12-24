@@ -239,11 +239,10 @@ public sealed class UiTextStyleTests : IDisposable
     {
         InitializeOrSkip();
         var cells = Ui.State.Font.Cells.AsSpan().ToArray();
-        var faces = Ui.State.Font.Faces.AsSpan().ToArray();
+        ReadOnlySpan<UiFontFaceState> faces = Ui.State.Font.Faces;
         var top = 0;
         var widest = 0;
 
-        Assert.Equal(UiTextStyles.FaceCount, faces.Length);
         for (var face = 0; face < faces.Length; face++)
         {
             Assert.True(UiFont.TryRead(UiTestFont.ReadFile((UiFontFace)face), out var header));

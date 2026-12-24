@@ -6,6 +6,7 @@ Use DNA Framework's collections in place of .NET's, which the garbage collector 
 | --- | --- |
 | `ArrayFrozen<T>` | `T[]`: its items can change, but not how many there are |
 | `ArrayBounded<T>` | `T[]`, with a count |
+| `[ArrayFixed]` | `[InlineArray]`: it's another name for it |
 | `ArrayBoundedInline<T, TItems>` | `[InlineArray]`, with a count |
 | `ArrayDynamic<T>` | `List<T>` |
 | `QueueFixed<T>`, `QueueDynamic<T>` | `Queue<T>` |
@@ -14,7 +15,7 @@ Use DNA Framework's collections in place of .NET's, which the garbage collector 
 | `HashSetFixed<T, THashKey>`, `HashSetDynamic<T>` | `HashSet<T>` |
 | `HashMapFixed<TKey, TValue, THashKey>`, `HashMapDynamic<TKey, TValue>` | `Dictionary<TKey, TValue>` |
 
-An `ArrayBounded…` or a `…Fixed` collection never grows: adding to a full one fails a check, which ends the game. A `…Dynamic` one grows when it's full. Except for inline arrays, make one with `Create` and an allocator, and free it with `Destroy()`:
+An `ArrayBounded…` or a `…Fixed<…>` collection never grows: adding to a full one fails a check, which ends the game. A `…Dynamic` one grows when it's full. Except for inline arrays, make one with `Create` and an allocator, and free it with `Destroy()`:
 
 ```csharp
 var enemies = ArrayDynamic.Create<Enemy>(Memory.Allocator);
@@ -48,12 +49,10 @@ scores.Destroy();
 
 ## Inline arrays
 
-An `ArrayBoundedInline<T, TItems>` keeps its items in the struct that has it, such as a component. Use one when many things each have a few items. A struct with `[InlineArray]` says what the items are and how many fit:
+An inline array keeps its items in the struct that has it, such as a component. Use one when many things each have a few items. `[ArrayFixed]` turns a struct into an array of its field, and says how many items it has:
 
 ```csharp
-using System.Runtime.CompilerServices;
-
-[InlineArray(8)]
+[ArrayFixed(8)]
 internal struct BackpackSlots
 {
     private Item _first;
@@ -68,8 +67,9 @@ ref var backpack = ref entity.Get<Backpack>();
 _ = backpack.Items.Add(new Item { Weight = 3 });
 ```
 
-- A `default` one is empty and ready to use.
-- It takes the memory of all the items that fit, even when it's empty.
+- An `[ArrayFixed]` struct always has all its items. Use it by itself for a count that never changes: index it, or take a span to loop over it, as in `Span<Item> items = slots`.
+- An `ArrayBoundedInline` starts empty. It takes the memory of all the items that fit, even then.
+- A `default` one is ready to use.
 - A copy has its own items, so pass it by `ref` to change it.
 
 ## Object pools

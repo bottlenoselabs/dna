@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Runtime;
 
-[InlineArray(MaximumCount)]
+[ArrayFixed(MaximumCount)]
 internal struct MemoryStateBudgets
 {
     public const int MaximumCount = 32;

@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Runtime;
 
-[InlineArray(StringInline.MaximumLength)]
+[ArrayFixed(StringInline.MaximumLength)]
 internal struct StringInlineBytes
 {
     private byte _element;

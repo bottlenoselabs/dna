@@ -14,7 +14,7 @@ public sealed class ArrayAnalyzer : DiagnosticAnalyzer
     public static readonly DiagnosticDescriptor Descriptor = GameCodeDescriptors.Create(
         "DnaGame0004",
         "Games don't use arrays",
-        "{0} is an array, which the garbage collector keeps: use Span<T>, an [InlineArray] struct or memory from an allocator");
+        "{0} is an array, which the garbage collector keeps: use Span<T>, an [ArrayFixed] struct or memory from an allocator");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Descriptor];
 

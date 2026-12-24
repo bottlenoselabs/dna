@@ -65,7 +65,7 @@ public partial struct EditorPlugin
 
     private static void ResetLayout()
     {
-        for (var i = 0; i < State.Docks.Count; i++)
+        for (var i = 0; i < DockCount; i++)
         {
             State.Docks[i].ActiveWindow = -1;
             State.Docks[i].Size = GetFirstDockSize((UiDock)i);

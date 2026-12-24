@@ -89,7 +89,6 @@ internal readonly struct Planet
 
     public void Destroy()
     {
-        _world.Get<Air>().Destroy();
         _world.Destroy();
     }
 }

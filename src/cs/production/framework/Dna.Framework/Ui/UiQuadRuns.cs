@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-[InlineArray(Ui.MaximumQuadRunCount)]
+[ArrayFixed(Ui.MaximumQuadRunCount)]
 internal struct UiQuadRuns
 {
     private UiQuadRun _first;

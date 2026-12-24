@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-[InlineArray(Ui.MaximumTableColumnCount)]
+[ArrayFixed(Ui.MaximumTableColumnCount)]
 internal struct UiTableColumns
 {
     private UiTableColumn _first;

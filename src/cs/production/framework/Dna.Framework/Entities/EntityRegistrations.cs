@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-[InlineArray(EntityTypes.MaximumRegistrationCount)]
+[ArrayFixed(EntityTypes.MaximumRegistrationCount)]
 internal struct EntityRegistrations
 {
     private EntityRegistrationFunction _first;

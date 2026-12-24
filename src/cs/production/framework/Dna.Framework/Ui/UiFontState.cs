@@ -5,8 +5,8 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal struct UiFontState
 {
-    public ArrayBounded<UiFontFaceState> Faces;
-    public ArrayBounded<UiTextStyleState> Styles;
+    public UiFontFaces Faces;
+    public UiFontStyles Styles;
     public ArrayBounded<int> CodePoints;
     public ArrayBounded<Vector4> Cells;
     public ArrayBounded<UiGlyph> Glyphs;

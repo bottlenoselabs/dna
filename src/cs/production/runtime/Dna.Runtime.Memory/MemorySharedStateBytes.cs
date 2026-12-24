@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Runtime;
 
-[InlineArray(SizeBytes)]
+[ArrayFixed(SizeBytes)]
 internal struct MemorySharedStateBytes
 {
     public const int SizeBytes = 256 * 1024;

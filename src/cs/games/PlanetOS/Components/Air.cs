@@ -1,6 +1,8 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace bottlenoselabs.Dna.Games.PlanetOS;
 
 internal struct Air
@@ -26,13 +28,11 @@ internal struct Air
     private const float LeastMoisture = 0.5f;
     private const float FirstFractionOfCapacity = 0.75f;
 
-    private readonly ArrayFrozen<float> _cellsInBands;
-    private readonly ArrayFrozen<float> _temperaturesOfBands;
+    private readonly LatitudeBands _cellsInBands;
+    private LatitudeBands _temperaturesOfBands;
 
     public Air(in Cells cells)
     {
-        _cellsInBands = ArrayFrozen.Create<float>(Memory.Allocator, LatitudeBandCount);
-        _temperaturesOfBands = ArrayFrozen.Create<float>(Memory.Allocator, LatitudeBandCount);
         foreach (ref readonly var place in cells.Table.GetSpan<WindPlace>())
         {
             _cellsInBands[place.Band] += 1;
@@ -41,13 +41,14 @@ internal struct Air
 
     public float LatitudeOfRisingAir { get; private set; }
 
-    public readonly ReadOnlySpan<float> TemperaturesOfBands => _temperaturesOfBands.AsSpan();
+    [UnscopedRef]
+    public readonly ReadOnlySpan<float> TemperaturesOfBands => _temperaturesOfBands;
 
     public void Measure(
         in Cells cells,
         Vector3 sunDirection)
     {
-        var temperaturesOfBands = _temperaturesOfBands.AsSpan();
+        Span<float> temperaturesOfBands = _temperaturesOfBands;
         temperaturesOfBands.Clear();
         ReadOnlySpan<WindPlace> places = cells.Table.GetSpan<WindPlace>();
         ReadOnlySpan<SeaLevelTemperatureOfDay> temperaturesOfDay = cells.Table.GetSpan<SeaLevelTemperatureOfDay>();
@@ -62,12 +63,6 @@ internal struct Air
         }
 
         LatitudeOfRisingAir = Wind.GetLatitudeOfRisingAir(sunDirection);
-    }
-
-    public readonly void Destroy()
-    {
-        _cellsInBands.Destroy();
-        _temperaturesOfBands.Destroy();
     }
 
     internal static float GetFirstMoisture(float temperature)

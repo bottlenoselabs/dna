@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Runtime;
 
-[InlineArray(Count)]
+[ArrayFixed(Count)]
 internal struct MemoryLiveBlockShards
 {
     public const int Count = 64;

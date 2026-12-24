@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-[InlineArray(Ui.MaximumPanelDepth)]
+[ArrayFixed(Ui.MaximumPanelDepth)]
 internal struct UiPanels
 {
     private UiPanel _first;

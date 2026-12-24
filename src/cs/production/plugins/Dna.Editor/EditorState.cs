@@ -43,7 +43,7 @@ internal partial struct EditorState : IPluginState
     public bool IsShowingInfo;
     public Entity EntityToDestroy;
     public bool IsDestroyDialogOpen;
-    public ArrayFrozen<EditorDock> Docks;
+    public EditorDocks Docks;
     public ChildProgram Assetyard;
     public bool CanHotReload;
     public bool IsHotReloading;
