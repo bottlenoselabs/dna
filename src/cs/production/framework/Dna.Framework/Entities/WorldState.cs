@@ -1145,6 +1145,12 @@ internal struct WorldState
         in EntityMask included,
         in EntityMask excluded)
     {
+        if (Volatile.Read(ref _unfinishedBatchCount) != 0)
+        {
+            Checks.Fail("A query was made while a job ran on its world's entities: make it before the job, and keep it."u8);
+            return -1;
+        }
+
         var query = new EntityQueryState
         {
             Included = included,
