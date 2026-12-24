@@ -19,9 +19,9 @@ public static partial class Maps
             Kinds = ArrayDynamic.Create<MapKind>(Memory.Allocator),
             BottomLeft = bottomLeft,
             TileSize = tileSize,
-            CookedCount = Files.AssetsCookedCount,
+            CookedCount = Assets.CookedCount,
             Tile = map.FindTile(TileShape.Solid),
-            CanSave = Files.HasRawAssets()
+            CanSave = Assets.HasRaw()
         };
         world.Set(editing);
     }
@@ -35,12 +35,12 @@ public static partial class Maps
     public static bool Reload(World world)
     {
         ref var editing = ref world.Get<MapEditing>();
-        if (editing.CookedCount == Files.AssetsCookedCount)
+        if (editing.CookedCount == Assets.CookedCount)
         {
             return false;
         }
 
-        editing.CookedCount = Files.AssetsCookedCount;
+        editing.CookedCount = Assets.CookedCount;
         ref var map = ref world.Get<Map>();
         var result = Map.ReadFromFile(map.Path);
         if (result.IsError)

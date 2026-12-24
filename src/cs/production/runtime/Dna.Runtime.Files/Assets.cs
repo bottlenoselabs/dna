@@ -4,10 +4,11 @@
 namespace bottlenoselabs.Dna.Runtime;
 
 [PublicAPI]
-public static class Assets
+public static partial class Assets
 {
-    public static Result<AssetBundle> LoadBundle(ReadOnlySpan<byte> path)
+    public static bool HasRaw()
     {
-        return Files.LoadBundle(path);
+        Span<byte> directory = stackalloc byte[Files.MaximumPathLength];
+        return Files.ReadCookedAssetsDirectory(directory) > 0;
     }
 }

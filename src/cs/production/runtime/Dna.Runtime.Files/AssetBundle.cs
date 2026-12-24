@@ -13,10 +13,10 @@ public readonly struct AssetBundle
         _number = number;
     }
 
-    public bool IsAlive => Files.IsBundleLoaded(_number);
+    public bool IsAlive => Assets.IsBundleLoaded(_number);
 
     public void Destroy()
     {
-        Files.UnloadBundle(_number);
+        Assets.UnloadBundle(_number);
     }
 }

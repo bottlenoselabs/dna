@@ -34,8 +34,8 @@ public partial struct AnimationClips
 
     internal bool TakeIsCooked()
     {
-        var isCooked = _cookedCount != Files.AssetsCookedCount;
-        _cookedCount = Files.AssetsCookedCount;
+        var isCooked = _cookedCount != Assets.CookedCount;
+        _cookedCount = Assets.CookedCount;
         return isCooked;
     }
 

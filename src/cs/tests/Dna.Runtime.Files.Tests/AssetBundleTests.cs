@@ -23,7 +23,7 @@ public sealed class AssetBundleTests : IDisposable
     public void Dispose()
     {
         _bundle.Destroy();
-        Files.CloseMainBundle();
+        Assets.CloseMainBundle();
         LogMessages.Release();
         System.IO.File.Delete(CookedAssetsFile);
         DeleteFolder(BundlesFolder);

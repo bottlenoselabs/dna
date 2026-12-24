@@ -42,8 +42,8 @@ public static class Modules
         DebugDraw.Shutdown();
         Ui.Shutdown();
         GpuDevice.Shutdown();
-        Files.StopWatchingAssets();
-        Files.CloseMainBundle();
+        Assets.StopWatching();
+        Assets.CloseMainBundle();
         Display.Shutdown();
         Input.Shutdown();
         Jobs.Shutdown();
@@ -67,13 +67,13 @@ public static class Modules
             return result.Error;
         }
 
-        result = Files.OpenMainBundle();
+        result = Assets.OpenMainBundle();
         if (result.IsError)
         {
             return result.Error;
         }
 
-        Files.StartWatchingAssets();
+        Assets.StartWatching();
         result = Input.Initialize();
         if (result.IsError)
         {

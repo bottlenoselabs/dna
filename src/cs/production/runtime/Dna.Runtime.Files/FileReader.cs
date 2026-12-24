@@ -94,7 +94,7 @@ public readonly struct FileReader
 
         if (_isInBundle)
         {
-            return Files.ReadLoadedBundle((int)_value, destination, _partStart + offset);
+            return Assets.ReadLoadedBundle((int)_value, destination, _partStart + offset);
         }
 
         var length = Files.ReadOpened(_value, destination, _partStart + offset);

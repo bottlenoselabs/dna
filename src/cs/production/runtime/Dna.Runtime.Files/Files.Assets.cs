@@ -9,12 +9,6 @@ public static partial class Files
 
     private static ReadOnlySpan<byte> RawDirectoryName => TargetPlatform.IsWindows ? "Raw\\"u8 : "Raw/"u8;
 
-    public static bool HasRawAssets()
-    {
-        Span<byte> directory = stackalloc byte[MaximumPathLength];
-        return ReadCookedAssetsDirectory(directory) > 0;
-    }
-
     private static int WriteAssetsPath(
         ReadOnlySpan<byte> path,
         Span<byte> destination,
@@ -100,7 +94,7 @@ public static partial class Files
         return false;
     }
 
-    private static int JoinAssetPath(
+    internal static int JoinAssetPath(
         ReadOnlySpan<byte> directory,
         ReadOnlySpan<byte> path,
         Span<byte> destination,
