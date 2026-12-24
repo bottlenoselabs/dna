@@ -11,9 +11,16 @@ public partial struct EditorPlugin
 
     private static ReadOnlySpan<byte> WatchAssetsPath => "WatchAssets.txt"u8;
 
+    private static ReadOnlySpan<byte> BuildWatchCodePath => "BuildWatchCode.txt"u8;
+
+    private static ReadOnlySpan<byte> WatchCodePath => "WatchCode.txt"u8;
+
     private static void InitializeHotReload()
     {
-        State.CanHotReload = Game.HasWindow && !Game.IsRecordingOrReplaying && Files.Exists(FileFolder.Game, WatchAssetsPath);
+        var canStart = Game.HasWindow && !Game.IsRecordingOrReplaying;
+        State.Assetyard.CanStart = canStart && Files.Exists(FileFolder.Game, WatchAssetsPath);
+        State.WatchCode.CanStart = canStart && Files.Exists(FileFolder.Game, WatchCodePath);
+        State.CanHotReload = State.Assetyard.CanStart || State.WatchCode.CanStart;
         State.IsHotReloading = State.CanHotReload;
     }
 
@@ -21,53 +28,95 @@ public partial struct EditorPlugin
     {
         State.CanHotReload = false;
         State.IsHotReloading = false;
-        State.IsAssetyardBuilding = false;
-        State.IsAssetyardStopping = false;
-        State.Assetyard.Destroy();
+        State.Assetyard.Program.Destroy();
+        State.Assetyard = default;
+        State.WatchCode.Program.Destroy();
+        State.WatchCode = default;
     }
 
     private static void UpdateHotReload()
     {
-        if (State.Assetyard.HasEnded(out var exitCode))
-        {
-            State.Assetyard.Destroy();
-            var isBuilt = State.IsAssetyardBuilding && exitCode == 0;
-            State.IsAssetyardBuilding = false;
-            if (isBuilt && State.IsHotReloading)
-            {
-                StartAssetyard(WatchAssetsPath);
-            }
-            else if (!isBuilt && !State.IsAssetyardStopping)
-            {
-                State.IsHotReloading = false;
-                Log.Warning("Hot Reload is off, because Assetyard ended with the exit code {0}. Its messages are in the game's terminal"u8, exitCode);
-            }
+        UpdateTool(
+            ref State.Assetyard,
+            "Assetyard"u8,
+            BuildAssetyardPath,
+            WatchAssetsPath);
+        UpdateTool(
+            ref State.WatchCode,
+            "WatchCode"u8,
+            BuildWatchCodePath,
+            WatchCodePath);
 
-            State.IsAssetyardStopping = false;
-        }
-
-        if (!State.IsHotReloading && State.Assetyard.IsAlive && !State.IsAssetyardStopping)
+        var isAssetyardOut = !State.Assetyard.CanStart || State.Assetyard.HasFailed;
+        var isWatchCodeOut = !State.WatchCode.CanStart || State.WatchCode.HasFailed;
+        if (isAssetyardOut && isWatchCodeOut)
         {
-            State.Assetyard.CloseInput();
-            State.IsAssetyardStopping = true;
-        }
-
-        if (State.IsHotReloading && !State.Assetyard.IsAlive)
-        {
-            StartAssetyard(BuildAssetyardPath);
-            State.IsAssetyardBuilding = State.Assetyard.IsAlive;
+            State.IsHotReloading = false;
         }
     }
 
-    private static void StartAssetyard(ReadOnlySpan<byte> commandPath)
+    private static void UpdateTool(
+        ref HotReloadTool tool,
+        ReadOnlySpan<byte> name,
+        ReadOnlySpan<byte> buildPath,
+        ReadOnlySpan<byte> watchPath)
+    {
+        if (tool.Program.HasEnded(out var exitCode))
+        {
+            tool.Program.Destroy();
+            var isBuilt = tool.IsBuilding && exitCode == 0;
+            tool.IsBuilding = false;
+            if (isBuilt && State.IsHotReloading)
+            {
+                StartTool(
+                    ref tool,
+                    name,
+                    watchPath);
+            }
+            else if (!isBuilt && !tool.IsStopping)
+            {
+                tool.HasFailed = true;
+                Log.Warning("Hot Reload is off for {0}, because it ended with the exit code {1}. Its messages are in the game's terminal"u8, name, exitCode);
+            }
+
+            tool.IsStopping = false;
+        }
+
+        if (!State.IsHotReloading)
+        {
+            tool.HasFailed = false;
+            if (tool.Program.IsAlive && !tool.IsStopping)
+            {
+                tool.Program.CloseInput();
+                tool.IsStopping = true;
+            }
+
+            return;
+        }
+
+        var isAnyBuilding = State.Assetyard.IsBuilding || State.WatchCode.IsBuilding;
+        if (tool.CanStart && !tool.HasFailed && !tool.Program.IsAlive && !isAnyBuilding)
+        {
+            StartTool(
+                ref tool,
+                name,
+                buildPath);
+            tool.IsBuilding = tool.Program.IsAlive;
+        }
+    }
+
+    private static void StartTool(
+        ref HotReloadTool tool,
+        ReadOnlySpan<byte> name,
+        ReadOnlySpan<byte> commandPath)
     {
         var file = Files.Open(FileFolder.Game, commandPath);
         var read = file.ReadAll(Memory.Allocator, out var arguments);
         file.Close();
         if (read.IsError)
         {
-            State.IsHotReloading = false;
-            Log.Error("Hot Reload is off, because {0} couldn't be read: {1}"u8, commandPath, read.Error);
+            tool.HasFailed = true;
+            Log.Error("Hot Reload is off for {0}, because {1} couldn't be read: {2}"u8, name, commandPath, read.Error);
             return;
         }
 
@@ -75,12 +124,12 @@ public partial struct EditorPlugin
         Memory.Allocator.Free(arguments);
         if (started.IsError)
         {
-            State.IsHotReloading = false;
-            Log.Error("Hot Reload is off, because Assetyard couldn't be started: {0}"u8, started.Error);
+            tool.HasFailed = true;
+            Log.Error("Hot Reload is off for {0}, because it couldn't be started: {1}"u8, name, started.Error);
             return;
         }
 
-        State.Assetyard = started.Value;
+        tool.Program = started.Value;
     }
 
     private static void ShowHotReload()

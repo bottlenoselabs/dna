@@ -1,8 +1,6 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-using bottlenoselabs.Dna.Tools;
-
 namespace bottlenoselabs.Dna.Editor;
 
 internal partial struct EditorState : IPluginState
@@ -44,11 +42,10 @@ internal partial struct EditorState : IPluginState
     public Entity EntityToDestroy;
     public bool IsDestroyDialogOpen;
     public EditorDocks Docks;
-    public ChildProgram Assetyard;
+    public HotReloadTool Assetyard;
+    public HotReloadTool WatchCode;
     public bool CanHotReload;
     public bool IsHotReloading;
-    public bool IsAssetyardBuilding;
-    public bool IsAssetyardStopping;
     public StringDynamic Layout;
     public StringDynamic SavedLayout;
     public int FramesSinceSave;

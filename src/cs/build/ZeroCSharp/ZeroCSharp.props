@@ -4,6 +4,14 @@
     <IsZeroCSharp Condition=" '$(IsZeroCSharp)' == '' AND '$(_IsPublishing)' == 'true' ">true</IsZeroCSharp>
   </PropertyGroup>
 
+  <PropertyGroup>
+    <_DnaGivenOptions Condition=" '$(GpuApi)' != '' ">$(_DnaGivenOptions);-p:GpuApi=$(GpuApi)</_DnaGivenOptions>
+    <_DnaGivenOptions Condition=" '$(IsEnabledChecks)' != '' ">$(_DnaGivenOptions);-p:IsEnabledChecks=$(IsEnabledChecks)</_DnaGivenOptions>
+    <_DnaGivenOptions Condition=" '$(IsEnabledProfiler)' != '' ">$(_DnaGivenOptions);-p:IsEnabledProfiler=$(IsEnabledProfiler)</_DnaGivenOptions>
+    <_DnaGivenOptions Condition=" '$(MinimumLogLevel)' != '' ">$(_DnaGivenOptions);-p:MinimumLogLevel=$(MinimumLogLevel)</_DnaGivenOptions>
+    <_DnaGivenOptions Condition=" '$(ZeroTarget)' != '' ">$(_DnaGivenOptions);-p:ZeroTarget=$(ZeroTarget)</_DnaGivenOptions>
+  </PropertyGroup>
+
   <PropertyGroup Condition=" '$(IsPluginLibrary)' == 'true' ">
     <NativeLib>Shared</NativeLib>
     <ZeroInterop>false</ZeroInterop>

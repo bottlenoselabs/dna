@@ -7,7 +7,9 @@ namespace bottlenoselabs.WatchCode;
 
 internal static class Dotnet
 {
-    private static string FileName => Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet";
+    private static string FileName => Path.GetFileNameWithoutExtension(Environment.ProcessPath) == "dotnet"
+        ? Environment.ProcessPath!
+        : Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet";
 
     public static bool TryRead(IEnumerable<string> arguments, out string output)
     {

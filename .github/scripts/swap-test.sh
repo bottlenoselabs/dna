@@ -40,6 +40,18 @@ clean_up() {
   rm -f "$plugins/Game.swapped."* "$log" || true
 }
 
+run_command() {
+  local arguments=()
+  while IFS= read -r argument; do
+    arguments+=("${argument%$'\r'}")
+  done < "$1"
+
+  "${arguments[@]}" < /dev/null
+}
+
+run_command "$1/BuildWatchCode.txt"
+run_command "$1/WatchCode.txt"
+
 build=$(tr -d '\r\n' < "$plugins/Game.txt")
 library=$(ls "$plugins/Game.$build".*)
 "$game" --no-window --frame-count 100000000 > "$log" 2>&1 &
