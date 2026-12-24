@@ -9,6 +9,11 @@ public sealed class AppCrashTests
 {
     [Theory]
     [InlineData(nameof(CrashProcess.FailACheck), "This check fails on purpose.")]
+    [InlineData(nameof(CrashProcess.InitializeTheGpuInALibrary), "Only the game can use the GPU: a plugin's library can only read the size of a GpuTexture.")]
+    [InlineData(nameof(CrashProcess.ShutDownTheGpuInALibrary), "Only the game can use the GPU: a plugin's library can only read the size of a GpuTexture.")]
+    [InlineData(nameof(CrashProcess.MakeATextureInALibrary), "Only the game can use the GPU: a plugin's library can only read the size of a GpuTexture.")]
+    [InlineData(nameof(CrashProcess.DestroyAGamesTextureInALibrary), "Only the game can use the GPU: a plugin's library can only read the size of a GpuTexture.")]
+    [InlineData(nameof(CrashProcess.ReadAGamesTextureInALibrary), "Only the game can use the GPU: a plugin's library can only read the size of a GpuTexture.")]
     [InlineData(nameof(CrashProcess.ShareTooLargeAState), "The states that DNA's modules share with plugins need more memory than the shared registry has for them.")]
     public async Task ACrashEndsTheGameAndSaysWhyAndWhere(string crash, string message)
     {

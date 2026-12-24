@@ -18,6 +18,7 @@ public static class GpuDevice
     private const int MaximumTimelineCount = 256;
     private const int MaximumCommandPoolCount = 256;
 
+    private static GpuDeviceState* _state;
     private static MemoryLock _lock;
 
     public static bool IsInitialized { get; private set; }
@@ -26,7 +27,11 @@ public static class GpuDevice
 
     internal static ObjectPool<GpuHeapState> Heaps { get; private set; }
 
-    internal static ObjectPool<GpuTextureState> Textures { get; private set; }
+    internal static ObjectPool<GpuTextureState> Textures
+    {
+        get => State.Textures;
+        private set => State.Textures = value;
+    }
 
     internal static ObjectPool<GpuSamplerState> Samplers { get; private set; }
 
@@ -38,11 +43,32 @@ public static class GpuDevice
 
     internal static ObjectPool<GpuCommandPoolState> CommandPools { get; private set; }
 
+    private static ref GpuDeviceState State
+    {
+        get
+        {
+            unsafe
+            {
+                if (_state == null)
+                {
+                    _state = Memory.GetSharedState<GpuDeviceState>("GpuDevice"u8, out _);
+                }
+
+                return ref *_state;
+            }
+        }
+    }
+
     public static Result Initialize(in GpuOptions options)
     {
         if (IsInitialized)
         {
             Checks.Fail("The GPU is already initialized: shut it down before initializing it again."u8);
+            return Result.Success;
+        }
+
+        if (!CheckInGame())
+        {
             return Result.Success;
         }
 
@@ -54,7 +80,7 @@ public static class GpuDevice
         var initialized = CreatePools(out var error) ? GpuBackend.Initialize(options) : Result.FromError(error);
         if (initialized.IsError)
         {
-            Shutdown();
+            Destroy();
             return initialized.Error;
         }
 
@@ -67,12 +93,10 @@ public static class GpuDevice
 
     public static void Shutdown()
     {
-        GpuBackend.WaitIdle();
-        GpuShaderReloads.Shutdown();
-        GpuTextureReloads.Shutdown();
-        DestroyPools();
-        GpuBackend.Shutdown();
-        IsInitialized = false;
+        if (CheckInGame())
+        {
+            Destroy();
+        }
     }
 
     public static void WaitIdle()
@@ -294,6 +318,17 @@ public static class GpuDevice
         frame.Release();
     }
 
+    internal static bool CheckInGame()
+    {
+        var isInLibrary = !IsInitialized && Textures.IsAlive;
+        if (isInLibrary)
+        {
+            Checks.Fail("Only the game can use the GPU: a plugin's library can only read the size of a GpuTexture."u8);
+        }
+
+        return !isInLibrary;
+    }
+
     internal static GpuRenderPipelineState GetRenderPipelineState(scoped in GpuRenderPipelineOptions options)
     {
         return new GpuRenderPipelineState
@@ -338,6 +373,11 @@ public static class GpuDevice
 
     private static Result<GpuTexture> CreateTexture(in GpuTextureOptions options, bool isRenderTarget)
     {
+        if (!CheckInGame())
+        {
+            return new Error(ErrorCode.NotSupported, "Only the game can make a texture."u8);
+        }
+
         if (options.Width is < 1 or > MaximumTextureSize || options.Height is < 1 or > MaximumTextureSize)
         {
             return Error.Create(ErrorCode.OutOfRange, "A texture can be 1 to {0} pixels wide and high, not {1} by {2}."u8, MaximumTextureSize, options.Width, options.Height);
@@ -377,6 +417,16 @@ public static class GpuDevice
         var id = pool.Add(state);
         _lock.Exit();
         return id;
+    }
+
+    private static void Destroy()
+    {
+        GpuBackend.WaitIdle();
+        GpuShaderReloads.Shutdown();
+        GpuTextureReloads.Shutdown();
+        DestroyPools();
+        GpuBackend.Shutdown();
+        IsInitialized = false;
     }
 
     private static bool CreatePools(out Error error)
