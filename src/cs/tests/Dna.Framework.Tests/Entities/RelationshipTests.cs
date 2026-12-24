@@ -85,6 +85,56 @@ public sealed unsafe class RelationshipTests : IDisposable
     }
 
     [Fact]
+    public void DestroyingAParentDestroysAllOfALargeFamily()
+    {
+        var parent = _world.CreateEntity();
+        var other = _world.CreateEntity();
+        var family = new List<Entity>();
+        for (var i = 0; i < 5; i++)
+        {
+            var child = _world.CreateEntity().Add<ChildOf>(parent);
+            family.Add(child);
+            for (var j = 0; j < 5; j++)
+            {
+                family.Add(_world.CreateEntity().Add<ChildOf>(child));
+                family.Add(_world.CreateEntity().Add<TestLikes>(other).Add<ChildOf>(family[^1]));
+            }
+        }
+
+        parent.Destroy();
+
+        Assert.DoesNotContain(family, static entity => entity.IsAlive);
+        Assert.True(other.IsAlive);
+        Assert.Equal(1, _world.Count);
+    }
+
+    [Fact]
+    public void AChildThatAlsoLikesItsParentIsDestroyedWithIt()
+    {
+        var parent = _world.CreateEntity();
+        var child = _world.CreateEntity().Add<ChildOf>(parent).Add<TestLikes>(parent);
+
+        parent.Destroy();
+
+        Assert.False(child.IsAlive);
+        Assert.Equal(0, _world.Count);
+    }
+
+    [Fact]
+    public void DestroyingManyParentsTakesNoMoreMemoryThanOne()
+    {
+        DestroyAParent();
+        var before = GetAllocatedBytes();
+
+        for (var i = 0; i < 1_000; i++)
+        {
+            DestroyAParent();
+        }
+
+        Assert.Equal(before, GetAllocatedBytes());
+    }
+
+    [Fact]
     public void DestroyingATargetTakesOtherRelationshipsToItAway()
     {
         var liked = _world.CreateEntity();
@@ -189,6 +239,20 @@ public sealed unsafe class RelationshipTests : IDisposable
         parent.Destroy();
 
         Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());
+    }
+
+    private static long GetAllocatedBytes()
+    {
+        var statistics = new MemoryAllocatorStatistics[Memory.AllocatorCount];
+        var count = Memory.GetStatistics(statistics);
+        return statistics.Take(count).Single(static allocator => allocator.Name == new StringInline("Relationships"u8)).AllocatedBytes;
+    }
+
+    private void DestroyAParent()
+    {
+        var parent = _world.CreateEntity();
+        _ = _world.CreateEntity().Add<ChildOf>(parent);
+        parent.Destroy();
     }
 
     private static void AddAsTag<T>(Entity entity)

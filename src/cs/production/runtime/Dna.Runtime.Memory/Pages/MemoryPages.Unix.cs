@@ -8,6 +8,7 @@ namespace bottlenoselabs.Dna.Runtime;
 internal static partial class MemoryPages
 {
     private const int NoAccess = 0;
+    private const int OnlyRead = 1;
     private const int ReadAndWrite = 3;
     private const int AtAddressFlag = 0x10;
     private const int PrivateFlagsOnMacOS = 0x1002;
@@ -40,11 +41,14 @@ internal static partial class MemoryPages
 
     [SupportedOSPlatform("linux")]
     [SupportedOSPlatform("macos")]
-    private static bool DecommitOnUnix(byte* address, nuint sizeBytes)
+    private static bool DecommitOnUnix(
+        byte* address,
+        nuint sizeBytes,
+        bool staysReadable)
     {
         unsafe
         {
-            return Unix.MapMemory(address, sizeBytes, NoAccess, PrivateFlags | AtAddressFlag, -1, 0) == address;
+            return Unix.MapMemory(address, sizeBytes, staysReadable ? OnlyRead : NoAccess, PrivateFlags | AtAddressFlag, -1, 0) == address;
         }
     }
 }

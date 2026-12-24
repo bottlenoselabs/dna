@@ -43,6 +43,7 @@ public sealed class BedrockCallAnalyzerTests
     [InlineData("/dna/production/framework/Dna.Framework/Gpu/Vulkan/Vulkan.cs")]
     [InlineData("C:\\dna\\production\\framework\\Dna.Framework\\Plugins\\Plugin.cs")]
     [InlineData("/dna/production/runtime/Dna.Runtime.Memory/Cpu/CpuMemoryInfo.cs")]
+    [InlineData("/dna/production/runtime/Dna.Runtime.Memory/Pages/MemoryPages.Unix.cs")]
     public async Task IgnoresTheFoldersThatWrapIt(string path)
     {
         Assert.Empty(await RunAsync(Call, Framework, path));

@@ -114,7 +114,7 @@ public sealed class ArrayTests
     [Fact]
     public void ADynamicArrayGrowsAndKeepsItsItems()
     {
-        var items = ArrayDynamic.Create<long>(Memory.Allocator, 1);
+        var items = ArrayDynamic.Create<long>(Memory.Allocator);
 
         for (var i = 0; i < 100; i++)
         {
@@ -122,7 +122,6 @@ public sealed class ArrayTests
         }
 
         Assert.Equal(100, items.Count);
-        Assert.InRange(items.Capacity, 100, int.MaxValue);
         Assert.Equal(Enumerable.Range(0, 100).Select(static i => (long)i), items.AsSpan().ToArray());
         items.Destroy();
     }
@@ -202,18 +201,6 @@ public sealed class ArrayTests
     }
 
     [Fact]
-    public void ADynamicArrayWithACapacityOfZeroGrows()
-    {
-        var items = ArrayDynamic.Create<int>(Memory.Allocator, 0);
-
-        Assert.True(items.Add(1));
-        Assert.True(items.Add(2));
-
-        Assert.Equal([1, 2], items.AsSpan().ToArray());
-        items.Destroy();
-    }
-
-    [Fact]
     public void ACopyOfAnArrayIsTheSameArray()
     {
         var items = ArrayDynamic.Create<int>(Memory.Allocator);
@@ -229,7 +216,7 @@ public sealed class ArrayTests
     [Fact]
     public void AnItemOfTheArrayCanBeAddedToItAsItGrows()
     {
-        var items = ArrayDynamic.Create<long>(Memory.Allocator, 2);
+        var items = ArrayDynamic.Create<long>(Memory.Allocator);
         Assert.True(items.Add(10));
         Assert.True(items.Add(20));
 

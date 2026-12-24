@@ -52,7 +52,7 @@ How people and AI tools work on DNA.
 
 - **DESIGN-13. Tools every game needs go in the [in-game editor](../02-making-a-game/13-in-game-editor.md),** not in each game.
 
-- **DESIGN-14. Newest platforms only.** Drop an old version of an operating system rather than keep a workaround for it.
+- **DESIGN-14. Newest platforms only.** Drop an old version of an operating system rather than keep a workaround for it. A native program is always 64-bit: see DNA's [limitations](../01-start-here/01-getting-started.md#limitations).
 
 - **DESIGN-15. Ask why a bug got through.** When you fix one, add the rule, test or check that would have found it sooner.
 

@@ -7,15 +7,15 @@ namespace bottlenoselabs.Dna.Runtime;
 public readonly struct ArrayDynamic<T>
     where T : unmanaged
 {
-    private readonly MemoryRange* _range;
+    private readonly DataStackArray* _array;
     private readonly uint _generation;
 
-    internal ArrayDynamic(MemoryRange* range)
+    internal ArrayDynamic(DataStackArray* array)
     {
-        _range = range;
+        _array = array;
         unsafe
         {
-            _generation = range->Generation;
+            _generation = array->Generation;
         }
     }
 
@@ -31,39 +31,14 @@ public readonly struct ArrayDynamic<T>
 
             unsafe
             {
-                return _range->Count;
-            }
-        }
-    }
-
-    public int Capacity
-    {
-        get
-        {
-            if (!CheckUsable())
-            {
-                return 0;
-            }
-
-            unsafe
-            {
-                return _range->Capacity;
+                return _array->Count;
             }
         }
     }
 
     public bool IsEmpty => Count == 0;
 
-    public bool IsAlive
-    {
-        get
-        {
-            unsafe
-            {
-                return _range != null && _range->Generation == _generation;
-            }
-        }
-    }
+    public bool IsAlive => ArrayFunctions.IsAlive(_array, _generation);
 
     public ref T this[int index]
     {
@@ -72,13 +47,13 @@ public readonly struct ArrayDynamic<T>
         {
             unsafe
             {
-                var range = _range;
-                if ((Checks.IsEnabled && (range == null || range->Generation != _generation)) || (uint)index >= (uint)range->Count)
+                var array = _array;
+                if ((Checks.IsEnabled && (array == null || array->Generation != _generation)) || (uint)index >= (uint)array->Count)
                 {
                     return ref ArrayFunctions.FailItem(this, index);
                 }
 
-                return ref ((T*)(range + 1))[index];
+                return ref ((T*)(array + 1))[index];
             }
         }
     }
@@ -92,7 +67,7 @@ public readonly struct ArrayDynamic<T>
 
         unsafe
         {
-            return new Span<T>(_range + 1, _range->Count);
+            return new Span<T>(_array + 1, _array->Count);
         }
     }
 
@@ -106,18 +81,53 @@ public readonly struct ArrayDynamic<T>
 
         unsafe
         {
-            var range = _range;
-            var count = range->Count;
-            if (count == range->Capacity && !ArrayFunctions.GrowRange<T>(range, count + 1))
+            var array = _array;
+            var count = array->Count;
+            var next = (T*)(array + 1) + count;
+            if (next >= array->Limit && !ArrayFunctions.Grow(array, count + 1L))
             {
                 return false;
             }
 
-            range->Count = count + 1;
-            ((T*)(range + 1))[count] = item;
+            array->Count = count + 1;
+            *next = item;
         }
 
         return true;
+    }
+
+    public Span<T> AddMany(int count)
+    {
+        if (!CheckUsable() || count == 0)
+        {
+            return default;
+        }
+
+        if (count < 0)
+        {
+            Checks.Fail("An ArrayDynamic was asked to add {0} items."u8, count);
+            return default;
+        }
+
+        unsafe
+        {
+            var before = _array->Count;
+            if (!ArrayFunctions.Grow(_array, (long)before + count))
+            {
+                return default;
+            }
+
+            _array->Count = before + count;
+            var added = AsSpan()[before..];
+            added.Clear();
+            return added;
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public ArrayAdder<T> BeginAdding()
+    {
+        return CheckUsable() ? new ArrayAdder<T>(_array) : default;
     }
 
     public bool Insert(
@@ -126,28 +136,15 @@ public readonly struct ArrayDynamic<T>
     {
         var inserted = item;
         var count = Count;
-        if (!ArrayFunctions.CheckIndex(index, count + 1) || !Reserve(count + 1))
+        if (!ArrayFunctions.CheckIndex(index, count + 1) || !Add(inserted))
         {
             return false;
-        }
-
-        unsafe
-        {
-            _range->Count = count + 1;
         }
 
         var items = AsSpan();
         items[index..count].CopyTo(items[(index + 1)..]);
         items[index] = inserted;
         return true;
-    }
-
-    public bool Reserve(int capacity)
-    {
-        unsafe
-        {
-            return CheckUsable() && (capacity <= _range->Capacity || ArrayFunctions.GrowRange<T>(_range, capacity));
-        }
     }
 
     public void RemoveAt(int index)
@@ -158,7 +155,7 @@ public readonly struct ArrayDynamic<T>
             items[(index + 1)..].CopyTo(items[index..]);
             unsafe
             {
-                _range->Count--;
+                _array->Count--;
             }
         }
     }
@@ -171,7 +168,7 @@ public readonly struct ArrayDynamic<T>
             items[index] = items[^1];
             unsafe
             {
-                _range->Count--;
+                _array->Count--;
             }
         }
     }
@@ -182,7 +179,7 @@ public readonly struct ArrayDynamic<T>
         {
             unsafe
             {
-                _range->Count = 0;
+                _array->Count = 0;
             }
         }
     }
@@ -194,17 +191,12 @@ public readonly struct ArrayDynamic<T>
 
     public void Destroy()
     {
-        if (IsAlive)
+        if (_array == null || !CheckUsable() || !IsAlive)
         {
-            unsafe
-            {
-                MemoryRangeFunctions.Give(ref *_range, (long)_range->Count * sizeof(T));
-            }
+            return;
         }
-        else if (Checks.IsEnabled && _range != null)
-        {
-            FailUse();
-        }
+
+        ArrayFunctions.Destroy(_array);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -212,19 +204,14 @@ public readonly struct ArrayDynamic<T>
     {
         unsafe
         {
-            var range = _range;
-            if (!Checks.IsEnabled || (range != null && range->Generation == _generation))
+            var array = _array;
+            if (!Checks.IsEnabled || (array != null && array->Generation == _generation))
             {
                 return true;
             }
         }
 
-        FailUse();
+        ArrayFunctions.FailUse(_array, _generation);
         return false;
-    }
-
-    private static void FailUse()
-    {
-        Checks.Fail("An ArrayDynamic was used before it was made, after making it failed, or after it was destroyed."u8);
     }
 }
