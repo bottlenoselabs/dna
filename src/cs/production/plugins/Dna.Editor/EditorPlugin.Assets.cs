@@ -55,7 +55,7 @@ public partial struct EditorPlugin
         Memory.Allocator.Free(State.AssetList);
         State.AssetList = default;
         State.FailedAssetCount = 0;
-        State.HasRawAssets = Files.HasRawAssets();
+        State.HasRawAssets = Assets.HasRaw();
         if (!State.HasRawAssets || !Files.Exists(FileFolder.Assets, AssetListPath))
         {
             return;

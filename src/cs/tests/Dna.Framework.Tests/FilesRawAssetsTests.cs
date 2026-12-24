@@ -19,7 +19,7 @@ public sealed class FilesRawAssetsTests : IDisposable
     [Fact]
     public void ABuiltGameReadsItsRawAssets()
     {
-        Assert.True(Files.HasRawAssets());
+        Assert.True(Assets.HasRaw());
         var reader = Files.Open(FileFolder.RawAssets, "Shaders/Triangle.slang"u8);
         Assert.True(reader.IsOpen);
         reader.Close();

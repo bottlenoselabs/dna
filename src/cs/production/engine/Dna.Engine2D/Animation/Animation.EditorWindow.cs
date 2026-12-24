@@ -60,7 +60,7 @@ public static partial class Animation
             Ui.PushId(number);
             if (Ui.DropdownOption(GetClipName(clips, clip, buffer), clip == editing.Clip))
             {
-                var canSave = !clips.GetPath(clip).IsEmpty && Files.HasRawAssets();
+                var canSave = !clips.GetPath(clip).IsEmpty && Assets.HasRaw();
                 editing = new AnimationEditing
                 {
                     Clip = clip,

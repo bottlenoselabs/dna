@@ -92,4 +92,4 @@ dotnet run --project src/cs/examples/Triangle
 - **A shader that doesn't compile** stays as it was in the game, and the log says why.
 - **An image that has a new size** needs the game to start again.
 - **Of shaders, only those of pipelines** made from `GpuShader.ReadFromFile` are reloaded.
-- **For other assets,** `Files.AssetsCookedCount` goes up each time assets are cooked again, so a game knows when to read its own.
+- **For other assets,** `Assets.CookedCount` goes up each time assets are cooked again, so a game knows when to read its own.

@@ -3,15 +3,15 @@
 
 namespace bottlenoselabs.Dna.Runtime;
 
-public static partial class Files
+public static partial class Assets
 {
-    public static int AssetsCookedCount { get; private set; }
+    public static int CookedCount { get; private set; }
 
-    internal static void StartWatchingAssets()
+    internal static void StartWatching()
     {
-        AssetsCookedCount = 0;
-        Span<byte> directory = stackalloc byte[MaximumPathLength];
-        var directoryLength = ReadCookedAssetsDirectory(directory);
+        CookedCount = 0;
+        Span<byte> directory = stackalloc byte[Files.MaximumPathLength];
+        var directoryLength = Files.ReadCookedAssetsDirectory(directory);
         if (directoryLength <= 0)
         {
             return;
@@ -24,15 +24,15 @@ public static partial class Files
         }
     }
 
-    internal static void PollAssets()
+    internal static void PollCooked()
     {
         if (DirectoryWatcher.TakeIsChanged())
         {
-            AssetsCookedCount++;
+            CookedCount++;
         }
     }
 
-    internal static void StopWatchingAssets()
+    internal static void StopWatching()
     {
         DirectoryWatcher.Stop();
     }

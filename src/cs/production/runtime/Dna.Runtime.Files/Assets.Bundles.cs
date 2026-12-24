@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Runtime;
 
-public static partial class Files
+public static partial class Assets
 {
     private static AssetBundleFile _mainBundle;
     private static ArrayDynamic<LoadedAssetBundle> _loadedBundles;
@@ -17,8 +17,7 @@ public static partial class Files
 
     internal static Result OpenMainBundle()
     {
-        Span<byte> directory = stackalloc byte[MaximumPathLength];
-        if (ReadCookedAssetsDirectory(directory) > 0)
+        if (HasRaw())
         {
             return Result.Success;
         }
@@ -34,7 +33,7 @@ public static partial class Files
             return Result.Success;
         }
 
-        var file = OpenWithoutLog(folder, path);
+        var file = Files.OpenWithoutLog(folder, path);
         if (file.IsError)
         {
             return file.Error.Code == ErrorCode.FileMissing ? Result.Success : file.Error;
@@ -55,10 +54,10 @@ public static partial class Files
         _mainBundle.Close();
     }
 
-    internal static Result<AssetBundle> LoadBundle(ReadOnlySpan<byte> path)
+    public static Result<AssetBundle> LoadBundle(ReadOnlySpan<byte> path)
     {
-        Span<byte> nameBytes = stackalloc byte[MaximumPathLength];
-        var nameLength = WriteAssetName(path, nameBytes, out var error);
+        Span<byte> nameBytes = stackalloc byte[Files.MaximumPathLength];
+        var nameLength = Files.WriteAssetName(path, nameBytes, out var error);
         if (nameLength < 0)
         {
             return new Result<AssetBundle>(error);
@@ -136,12 +135,12 @@ public static partial class Files
         ReadOnlySpan<byte> name,
         ref LoadedAssetBundle bundle)
     {
-        Span<byte> systemPath = stackalloc byte[MaximumPathLength];
-        Span<byte> cookedDirectory = stackalloc byte[MaximumPathLength];
-        var cookedDirectoryLength = ReadCookedAssetsDirectory(cookedDirectory);
+        Span<byte> systemPath = stackalloc byte[Files.MaximumPathLength];
+        Span<byte> cookedDirectory = stackalloc byte[Files.MaximumPathLength];
+        var cookedDirectoryLength = Files.ReadCookedAssetsDirectory(cookedDirectory);
         if (cookedDirectoryLength > 0)
         {
-            var length = JoinAssetPath(
+            var length = Files.JoinAssetPath(
                 cookedDirectory[..cookedDirectoryLength],
                 name,
                 systemPath,
@@ -151,18 +150,18 @@ public static partial class Files
                 return Result.FromError(error);
             }
 
-            return IsDirectory(systemPath[..length])
+            return Files.IsDirectory(systemPath[..length])
                 ? Result.Success
                 : Error.Create(ErrorCode.FileMissing, "The bundle '{0}' isn't there. It's a folder in Assets/Raw, which Assetyard cooks."u8, path);
         }
 
-        var pathLength = Join(BundlesDirectoryName, name, isWindows: false, systemPath);
+        var pathLength = Files.Join(BundlesDirectoryName, name, isWindows: false, systemPath);
         if (pathLength < 0)
         {
-            return Error.Create(ErrorCode.OutOfRange, "The path of the bundle '{0}' is longer than {1} bytes."u8, path, MaximumPathLength);
+            return Error.Create(ErrorCode.OutOfRange, "The path of the bundle '{0}' is longer than {1} bytes."u8, path, Files.MaximumPathLength);
         }
 
-        var file = OpenWithoutLog(FileFolder.Game, systemPath[..pathLength]);
+        var file = Files.OpenWithoutLog(FileFolder.Game, systemPath[..pathLength]);
         if (file.IsError)
         {
             return file.Error;
@@ -173,10 +172,10 @@ public static partial class Files
         return loaded.IsError ? loaded.Error : Result.Success;
     }
 
-    private static bool TryOpenFromBundle(ReadOnlySpan<byte> path, out Result<FileReader> opened)
+    internal static bool TryOpenFromBundle(ReadOnlySpan<byte> path, out Result<FileReader> opened)
     {
-        Span<byte> nameBytes = stackalloc byte[MaximumPathLength];
-        var nameLength = WriteAssetName(path, nameBytes, out var error);
+        Span<byte> nameBytes = stackalloc byte[Files.MaximumPathLength];
+        var nameLength = Files.WriteAssetName(path, nameBytes, out var error);
         if (nameLength < 0)
         {
             opened = new Result<FileReader>(error);

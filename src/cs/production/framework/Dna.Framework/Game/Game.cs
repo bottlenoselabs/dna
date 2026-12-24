@@ -172,7 +172,7 @@ public static class Game
             return false;
         }
 
-        Files.PollAssets();
+        Assets.PollCooked();
         GpuShaderReloads.Poll();
         GpuTextureReloads.Poll();
         var swapchainFrame = _hasWindow && Display.Window.IsVisible ? GpuDevice.Acquire() : default;

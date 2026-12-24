@@ -13,8 +13,8 @@ internal static class GpuTextureReloads
 
     public static void Initialize()
     {
-        _isEnabled = Files.HasRawAssets();
-        _cookedCount = Files.AssetsCookedCount;
+        _isEnabled = Assets.HasRaw();
+        _cookedCount = Assets.CookedCount;
     }
 
     public static void Shutdown()
@@ -69,9 +69,9 @@ internal static class GpuTextureReloads
 
     public static void Poll()
     {
-        if (_cookedCount != Files.AssetsCookedCount)
+        if (_cookedCount != Assets.CookedCount)
         {
-            _cookedCount = Files.AssetsCookedCount;
+            _cookedCount = Assets.CookedCount;
             Reload();
         }
     }

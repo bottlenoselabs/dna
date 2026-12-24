@@ -6,21 +6,21 @@ using System.Text;
 namespace bottlenoselabs.Dna.Runtime.Tests;
 
 [Collection(nameof(Checks))]
-public sealed class FilesMainBundleTests : IDisposable
+public sealed class AssetsMainBundleTests : IDisposable
 {
     private const int HeaderBytes = TestBundle.HeaderBytes;
     private const int EntryBytes = TestBundle.EntryBytes;
 
     private readonly string _path = Path.Combine(Path.GetTempPath(), "dna-bundle-" + Guid.NewGuid().ToString("N") + ".bundle");
 
-    public FilesMainBundleTests()
+    public AssetsMainBundleTests()
     {
         LogMessages.Capture();
     }
 
     public void Dispose()
     {
-        Files.CloseMainBundle();
+        Assets.CloseMainBundle();
         LogMessages.Release();
         System.IO.File.Delete(_path);
     }
@@ -43,6 +43,8 @@ public sealed class FilesMainBundleTests : IDisposable
     {
         const int assetBytes = 100_000;
         WriteBundle(("a.txt", new string('a', assetBytes)));
+        Assert.False(Open().IsError);
+        Assets.CloseMainBundle();
         var before = Memory.Allocator.AllocatedBytes;
 
         Assert.False(Open().IsError);
@@ -114,7 +116,7 @@ public sealed class FilesMainBundleTests : IDisposable
     {
         WriteBundle(("a.txt", "First"));
         Assert.False(Open().IsError);
-        Files.CloseMainBundle();
+        Assets.CloseMainBundle();
         Assert.False(Files.Exists(FileFolder.Assets, "A.txt"u8));
 
         Assert.False(Open().IsError);
@@ -174,7 +176,7 @@ public sealed class FilesMainBundleTests : IDisposable
 
     private Result Open()
     {
-        return Files.OpenMainBundle(FileFolder.System, Encoding.UTF8.GetBytes(_path));
+        return Assets.OpenMainBundle(FileFolder.System, Encoding.UTF8.GetBytes(_path));
     }
 
     private byte[] WriteBundle(params (string Path, string Text)[] assets)
