@@ -12,7 +12,13 @@ internal static class CrashProcess
     [ModuleInitializer]
     internal static void CrashIfAsked()
     {
-        switch (Environment.GetEnvironmentVariable(Variable))
+        var crash = Environment.GetEnvironmentVariable(Variable);
+        if (crash != null && TargetPlatform.IsMacOS)
+        {
+            MacCrashReports.TurnOffForThisProcess();
+        }
+
+        switch (crash)
         {
             case nameof(FailACheck):
                 FailACheck();
