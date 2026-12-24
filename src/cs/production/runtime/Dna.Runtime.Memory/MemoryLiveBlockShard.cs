@@ -15,6 +15,7 @@ internal struct MemoryLiveBlockShard
 
     public void Add(
         nint address,
+        nuint size,
         uint allocatorId,
         int callSite)
     {
@@ -31,6 +32,7 @@ internal struct MemoryLiveBlockShard
             ref var entry = ref GetEntry(index);
             if (entry.Address == address)
             {
+                entry.Size = size;
                 entry.AllocatorId = allocatorId;
                 entry.CallSite = callSite;
                 return;
@@ -57,13 +59,17 @@ internal struct MemoryLiveBlockShard
         GetEntry(index) = new MemoryLiveBlock
         {
             Address = address,
+            Size = size,
             AllocatorId = allocatorId,
             CallSite = callSite
         };
         Count++;
     }
 
-    public bool Remove(nint address, uint allocatorId)
+    public bool Remove(
+        nint address,
+        nuint size,
+        uint allocatorId)
     {
         if (Count == 0)
         {
@@ -82,7 +88,7 @@ internal struct MemoryLiveBlockShard
 
             if (entry.Address == address)
             {
-                if (entry.AllocatorId != allocatorId)
+                if (entry.Size != size || entry.AllocatorId != allocatorId)
                 {
                     return false;
                 }
@@ -176,7 +182,7 @@ internal struct MemoryLiveBlockShard
                     var entry = old[i];
                     if (entry.Address is not MemoryLiveBlock.Empty and not MemoryLiveBlock.Removed)
                     {
-                        Add(entry.Address, entry.AllocatorId, entry.CallSite);
+                        Add(entry.Address, entry.Size, entry.AllocatorId, entry.CallSite);
                     }
                 }
             }

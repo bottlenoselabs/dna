@@ -115,7 +115,7 @@ public readonly struct MemoryHeap
         MemoryThreadFunctions.AddAllocation(size);
         if (Checks.IsEnabled)
         {
-            MemoryAllocatorFunctions.Track(_id.Slot, address, callSite.Id);
+            MemoryAllocatorFunctions.Track(_id.Slot, address, (nuint)size, callSite.Id);
         }
 
         MemoryAllocatorFunctions.Record(ref state, _id.Slot, MemoryEventKind.Allocate, size, callSite.Id);
@@ -145,7 +145,7 @@ public readonly struct MemoryHeap
         MemoryCallSite callSite)
     {
         ref var state = ref State;
-        if (Checks.IsEnabled && !MemoryAllocatorFunctions.Untrack(_id.Slot, block.Address))
+        if (Checks.IsEnabled && !MemoryAllocatorFunctions.Untrack(_id.Slot, block.Address, (nuint)block.Length))
         {
             Checks.Fail("A block was given back to the heap '{0}' at {1} that it isn't lending: it was given back already, or it's from another allocator."u8, state.Name, callSite);
             return;

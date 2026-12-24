@@ -96,7 +96,7 @@ public readonly struct MemoryAllocator
 
         if (!MemoryAllocatorFunctions.FreeFrom(_id, block.Address, (nuint)block.Length, callSite.Id))
         {
-            Checks.Fail("A block was given back to the allocator '{0}' at {1} that it isn't lending: it was given back already, or it's from another allocator."u8, State.Name, callSite);
+            Checks.Fail("A block was given back to the allocator '{0}' at {1} that it isn't lending: it was given back or grown already, or it's from another allocator."u8, State.Name, callSite);
         }
     }
 

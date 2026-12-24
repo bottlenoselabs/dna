@@ -323,20 +323,24 @@ internal static class MemoryRegistryFunctions
     public static void Track(
         uint allocatorId,
         byte* address,
+        nuint size,
         int callSite)
     {
         ref var shard = ref GetShard(address);
         shard.Lock.Enter();
-        shard.Add((nint)address, allocatorId, callSite);
+        shard.Add((nint)address, size, allocatorId, callSite);
         shard.Lock.Exit();
         _ = Interlocked.Increment(ref GetAllocator(allocatorId).TrackedCount);
     }
 
-    public static bool Untrack(uint allocatorId, byte* address)
+    public static bool Untrack(
+        uint allocatorId,
+        byte* address,
+        nuint size)
     {
         ref var shard = ref GetShard(address);
         shard.Lock.Enter();
-        var isRemoved = shard.Remove((nint)address, allocatorId);
+        var isRemoved = shard.Remove((nint)address, size, allocatorId);
         shard.Lock.Exit();
         if (isRemoved)
         {
