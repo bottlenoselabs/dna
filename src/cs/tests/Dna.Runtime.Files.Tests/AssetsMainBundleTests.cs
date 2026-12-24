@@ -43,6 +43,8 @@ public sealed class AssetsMainBundleTests : IDisposable
     {
         const int assetBytes = 100_000;
         WriteBundle(("a.txt", new string('a', assetBytes)));
+        Assert.False(Open().IsError);
+        Assets.CloseMainBundle();
         var before = Memory.Allocator.AllocatedBytes;
 
         Assert.False(Open().IsError);
