@@ -18,27 +18,75 @@ public readonly struct PluginLoad
     {
         unsafe
         {
-            if (_state == null || _state->LibraryFrameworkHash != 0)
+            if (!HasGamesFramework())
             {
                 return;
             }
 
-            _state->LibraryFrameworkHash = FrameworkBuild.Hash;
-            if (_state->GameFrameworkHash != FrameworkBuild.Hash)
+            if (_state->Plugin == null)
             {
+                _state->Result = new Error(ErrorCode.NotSupported, "It's a plugin, and the game loaded it as its own library."u8);
                 return;
             }
 
-            if (Memory.SharedRegistryAddress != _state->SharedRegistry)
+            if (ShareRegistry())
             {
-                Memory.AttachSharedRegistry(_state->SharedRegistry);
-                EntityComponents.Forget();
                 TPlugin.RegisterEntityTypes();
             }
 
             ref var plugin = ref *_state->Plugin;
             _state->Result = PluginFunctions<TPlugin>.Start(ref plugin);
             plugin.IsRunning = !_state->Result.IsError;
+        }
+    }
+
+    public void AttachGame<TLibrary>()
+        where TLibrary : IGameLibrary
+    {
+        unsafe
+        {
+            if (!HasGamesFramework())
+            {
+                return;
+            }
+
+            if (_state->GameSystems == null)
+            {
+                _state->Result = new Error(ErrorCode.NotSupported, "It's a game's library, and the game loaded it as a plugin."u8);
+                return;
+            }
+
+            _ = ShareRegistry();
+            GameLibrary.Register<TLibrary>(_state->GameSystems);
+        }
+    }
+
+    private bool HasGamesFramework()
+    {
+        unsafe
+        {
+            if (_state == null || _state->LibraryFrameworkHash != 0)
+            {
+                return false;
+            }
+
+            _state->LibraryFrameworkHash = FrameworkBuild.Hash;
+            return _state->GameFrameworkHash == FrameworkBuild.Hash;
+        }
+    }
+
+    private bool ShareRegistry()
+    {
+        unsafe
+        {
+            if (Memory.SharedRegistryAddress == _state->SharedRegistry)
+            {
+                return false;
+            }
+
+            Memory.AttachSharedRegistry(_state->SharedRegistry);
+            EntityComponents.Forget();
+            return true;
         }
     }
 }

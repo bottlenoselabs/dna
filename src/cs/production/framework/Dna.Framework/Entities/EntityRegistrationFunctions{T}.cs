@@ -6,6 +6,8 @@ namespace bottlenoselabs.Dna.Framework;
 internal static class EntityRegistrationFunctions<T>
     where T : unmanaged, IEntityTypeRegistration
 {
+    public static bool IsRegistered { get; set; }
+
     public static void Register(EntityTypeRegistry registry)
     {
         default(T).Register(registry);

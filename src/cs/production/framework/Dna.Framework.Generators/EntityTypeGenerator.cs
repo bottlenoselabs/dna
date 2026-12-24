@@ -23,6 +23,7 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
     private const string HelpLink = "https://github.com/bottlenoselabs/dna/blob/main/docs/03-working-on-dna/03-compiler-rules.md#entity-rules";
     private const string Indent = "            ";
     private const string PluginInterfaceName = FrameworkNamespace + ".IPlugin";
+    private const string GameLibraryInterfaceName = FrameworkNamespace + ".IGameLibrary";
     private const string ModulePrefix = "EntityTypeModule_";
 
     private static readonly DiagnosticDescriptor TwoKinds = new(
@@ -91,7 +92,7 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
     {
         var declaration = (StructDeclarationSyntax)context.Node;
         if (context.SemanticModel.GetDeclaredSymbol(declaration, cancellationToken) is not INamedTypeSymbol { IsGenericType: false } type
-            || !type.Interfaces.Any(static x => x.ToDisplayString() == PluginInterfaceName))
+            || !type.Interfaces.Any(static x => x.ToDisplayString() is PluginInterfaceName or GameLibraryInterfaceName))
         {
             return null;
         }
@@ -163,7 +164,7 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
             ("Entity", "GetTarget") => EntityTypeKind.Relationship,
             ("Entity", "Has" or "Remove") => EntityTypeKind.None,
             ("World", "Set" or "Get" or "Has" or "Remove") => EntityTypeKind.Component,
-            ("World", "AddSystem") => EntityTypeKind.System,
+            ("World", "AddSystem") => method.Parameters.Any(static x => x.Type.Name == "EntityQuery") ? EntityTypeKind.ParallelSystem : EntityTypeKind.System,
             ("World", "Query") => EntityTypeKind.None,
             ("EntityQuery", "With" or "Without") => EntityTypeKind.None,
             ("EntityComponents", "GetIndex") => EntityTypeKind.None,
@@ -483,7 +484,7 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
                 .Append("            ref ").Append(first.Type).Append(" value,\n")
                 .Append("            ").Append(FrameworkPrefix).Append("EntityFields fields)\n")
                 .Append("        {\n")
-                .Append(kind is EntityTypeKind.Component or EntityTypeKind.System ? first.Inspect : string.Empty)
+                .Append(kind is EntityTypeKind.Component or EntityTypeKind.System or EntityTypeKind.ParallelSystem ? first.Inspect : string.Empty)
                 .Append("        }\n")
                 .Append("    }\n");
         }
@@ -554,6 +555,7 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
             EntityTypeKind.Component => "component",
             EntityTypeKind.Tag => "tag",
             EntityTypeKind.Relationship => "relationship",
+            EntityTypeKind.ParallelSystem => "parallel system",
             _ => "system"
         };
     }

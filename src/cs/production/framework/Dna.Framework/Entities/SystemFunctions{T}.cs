@@ -6,6 +6,21 @@ namespace bottlenoselabs.Dna.Framework;
 internal static class SystemFunctions<T>
     where T : unmanaged, ISystem
 {
+    public static void CreateState(out SystemState state)
+    {
+        state = new SystemState
+        {
+            BudgetShare = T.BudgetShare,
+            ProgressesPerRun = T.ProgressesPerRun,
+            Describer = SystemDescriber<T>.Functions
+        };
+        unsafe
+        {
+            state.Run = &Run;
+            state.Destroy = &Destroy;
+        }
+    }
+
     public static void Run(
         nint data,
         World world)

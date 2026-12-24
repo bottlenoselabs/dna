@@ -517,20 +517,10 @@ internal struct WorldState
         }
 
         data.GetRef<T>(0) = system;
-        var added = new SystemState
-        {
-            Data = data,
-            Phase = phase,
-            BudgetShare = T.BudgetShare,
-            ProgressesPerRun = T.ProgressesPerRun,
-            Describer = SystemDescriber<T>.Functions
-        };
-        unsafe
-        {
-            added.Run = &SystemFunctions<T>.Run;
-            added.Destroy = &SystemFunctions<T>.Destroy;
-        }
-
+        SystemFunctions<T>.CreateState(out var added);
+        added.Data = data;
+        added.Phase = phase;
+        GameLibrary.Replace(SystemDescriber<T>.NameHash, ref added);
         InsertSystem(added);
     }
 
@@ -563,22 +553,10 @@ internal struct WorldState
             System = system,
             Query = query
         };
-        var describer = SystemDescriber<T>.Functions;
-        JobTypeName<ParallelSystemBatch<T>>.Value = new StringInline(describer.GetName());
-        var added = new SystemState
-        {
-            Data = data,
-            Phase = phase,
-            BudgetShare = T.BudgetShare,
-            ProgressesPerRun = T.ProgressesPerRun,
-            Describer = describer
-        };
-        unsafe
-        {
-            added.Run = &ParallelSystemFunctions<T>.Run;
-            added.Destroy = &ParallelSystemFunctions<T>.Destroy;
-        }
-
+        ParallelSystemFunctions<T>.CreateState(out var added);
+        added.Data = data;
+        added.Phase = phase;
+        GameLibrary.Replace(SystemDescriber<T>.NameHash, ref added);
         InsertSystem(added);
     }
 

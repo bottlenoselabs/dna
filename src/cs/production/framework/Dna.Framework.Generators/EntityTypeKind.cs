@@ -9,5 +9,6 @@ internal enum EntityTypeKind
     Component,
     Tag,
     Relationship,
-    System
+    System,
+    ParallelSystem
 }

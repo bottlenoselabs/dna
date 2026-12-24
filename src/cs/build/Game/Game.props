@@ -1,8 +1,9 @@
 <Project>
 
   <PropertyGroup>
-    <_DnaIsGame>true</_DnaIsGame>
-    <OutputType>Exe</OutputType>
+    <_DnaIsGame Condition=" '$(IsPluginLibrary)' != 'true' ">true</_DnaIsGame>
+    <OutputType Condition=" '$(IsPluginLibrary)' != 'true' ">Exe</OutputType>
+    <_DnaIsGameLibrary Condition=" '$(IsPluginLibrary)' == 'true' ">true</_DnaIsGameLibrary>
   </PropertyGroup>
 
   <PropertyGroup>

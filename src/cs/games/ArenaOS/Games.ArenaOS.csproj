@@ -6,6 +6,7 @@
     <RootNamespace>bottlenoselabs.Dna.Games.ArenaOS</RootNamespace>
     <GameDisplayName>arenaOS</GameDisplayName>
     <Version>0.1.0</Version>
+    <IsEnabledGameLibrary>true</IsEnabledGameLibrary>
   </PropertyGroup>
 
   <ItemGroup>

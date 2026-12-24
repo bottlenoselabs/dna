@@ -9,6 +9,22 @@ internal static class ParallelSystemFunctions<T>
     private const int FewestRowsPerBatch = 256;
     private const int BatchesPerWorker = 4;
 
+    public static void CreateState(out SystemState state)
+    {
+        JobTypeName<ParallelSystemBatch<T>>.Value = new StringInline(SystemDescriber<T>.Functions.GetName());
+        state = new SystemState
+        {
+            BudgetShare = T.BudgetShare,
+            ProgressesPerRun = T.ProgressesPerRun,
+            Describer = SystemDescriber<T>.Functions
+        };
+        unsafe
+        {
+            state.Run = &Run;
+            state.Destroy = &Destroy;
+        }
+    }
+
     public static void Run(
         nint data,
         World world)

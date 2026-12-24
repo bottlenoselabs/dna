@@ -10,6 +10,8 @@ internal static partial class PluginLibrary
 
     private static ReadOnlySpan<byte> Folder => "Plugins/"u8;
 
+    private static ReadOnlySpan<byte> GameName => "Game"u8;
+
     private static ReadOnlySpan<byte> BuildExtension => ".txt"u8;
 
     public static bool IsIncluded(ReadOnlySpan<byte> name)
@@ -34,6 +36,22 @@ internal static partial class PluginLibrary
         plugin.Name = name;
         _ = TryReadBuild(name, out plugin.Build);
         return LoadBuild(ref plugin);
+    }
+
+    public static Result LoadGame(ArrayDynamic<GameLibrarySystem>* systems)
+    {
+        if (!TryReadBuild(GameName, out var build))
+        {
+            return Result.Success;
+        }
+
+        var load = default(PluginLoadState);
+        unsafe
+        {
+            load.GameSystems = systems;
+        }
+
+        return LoadBuild(GameName, build.AsUtf8(), ref load);
     }
 
     public static void SwapWhenBuilt(ref PluginState plugin)
@@ -113,9 +131,24 @@ internal static partial class PluginLibrary
 
     private static Result LoadBuild(ref PluginState plugin)
     {
-        var name = plugin.Name.AsUtf8();
+        var load = default(PluginLoadState);
+        unsafe
+        {
+            fixed (PluginState* pluginPointer = &plugin)
+            {
+                load.Plugin = pluginPointer;
+                return LoadBuild(plugin.Name.AsUtf8(), plugin.Build.AsUtf8(), ref load);
+            }
+        }
+    }
+
+    private static Result LoadBuild(
+        ReadOnlySpan<byte> name,
+        ReadOnlySpan<byte> build,
+        ref PluginLoadState load)
+    {
         Span<byte> filePath = stackalloc byte[MaximumFilePathLength];
-        filePath = filePath[..WriteFilePath(filePath, name, plugin.Build.AsUtf8(), GetExtension())];
+        filePath = filePath[..WriteFilePath(filePath, name, build, GetExtension())];
         Span<byte> path = stackalloc byte[Files.MaximumPathLength];
         var pathLength = Files.WriteGamePath(filePath, path, out var pathError);
         if (pathLength < 0)
@@ -135,15 +168,13 @@ internal static partial class PluginLibrary
             return Error.Create(ErrorCode.NotFound, "The library '{0}' isn't a plugin: it has no function '{1}'."u8, filePath, Plugin.EntryPointName);
         }
 
-        var load = default(PluginLoadState);
         load.GameFrameworkHash = FrameworkBuild.Hash;
         load.SharedRegistry = Memory.SharedRegistryAddress;
         unsafe
         {
-            fixed (PluginState* pluginPointer = &plugin)
+            fixed (PluginLoadState* loadPointer = &load)
             {
-                load.Plugin = pluginPointer;
-                ((delegate* unmanaged<PluginLoad, void>)entryPoint)(new PluginLoad(&load));
+                ((delegate* unmanaged<PluginLoad, void>)entryPoint)(new PluginLoad(loadPointer));
             }
         }
 
