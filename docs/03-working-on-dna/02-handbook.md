@@ -128,6 +128,8 @@ How people and AI tools work on DNA.
 
 - **CODE-14. When in doubt, do what the code around you does.** Being the same matters more than which way was picked.
 
+- **CODE-15. Read before an atomic change.** `Interlocked.CompareExchange` takes 7 nanoseconds on an Apple M4, even when no other thread is there, and `Volatile.Read` takes 1. So where there's usually nothing to change, read the value first, as `EntityComponents.Check` does.
+
 ## Repository and build
 
 - **BUILD-1. Where things are:**
