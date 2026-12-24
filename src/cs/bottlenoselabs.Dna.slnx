@@ -43,6 +43,7 @@
   <Folder Name="/production/tools/">
     <Project Path="production/tools/Assetyard/Assetyard.csproj" />
     <Project Path="production/tools/Dna.Tools/Dna.Tools.csproj" />
+    <Project Path="production/tools/WatchCode/WatchCode.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Assetyard.Tests/Assetyard.Tests.csproj" />
@@ -61,5 +62,6 @@
     <Project Path="tests/Dna.Runtime.Strings.Tests/Dna.Runtime.Strings.Tests.csproj" />
     <Project Path="tests/Dna.Runtime.Threads.Tests/Dna.Runtime.Threads.Tests.csproj" />
     <Project Path="tests/Dna.Tools.Tests/Dna.Tools.Tests.csproj" />
+    <Project Path="tests/WatchCode.Tests/WatchCode.Tests.csproj" />
   </Folder>
 </Solution>

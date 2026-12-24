@@ -9,6 +9,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="../FolderWatcher.cs" Link="FolderWatcher.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="Assetyard.Tests" />
   </ItemGroup>
 
