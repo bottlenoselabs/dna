@@ -7,7 +7,8 @@ internal struct EntityQueryState
 {
     public EntityMask Included;
     public EntityMask Excluded;
-    public ArrayDynamic<int> Tables;
+    public int FirstQueryTable;
+    public int TableCount;
 
     public readonly bool Matches(in EntityMask mask)
     {

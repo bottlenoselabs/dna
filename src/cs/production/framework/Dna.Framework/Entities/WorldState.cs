@@ -19,6 +19,7 @@ internal struct WorldState
     private ArrayDynamic<EntityTableState> _tables;
     private HashMapDynamic<EntityTableMove, int> _moves;
     private ArrayDynamic<EntityQueryState> _queries;
+    private ArrayDynamic<int> _queryTables;
     private ArrayDynamic<MemoryBlock> _singletons;
     private MemoryBlock _describers;
     private ArrayDynamic<SystemState> _systems;
@@ -51,6 +52,7 @@ internal struct WorldState
         _tables = ArrayDynamic.Create<EntityTableState>(_allocator, FirstTableCapacity);
         _moves = HashMapDynamic.Create<EntityTableMove, int>(_allocator, FirstTableCapacity);
         _queries = ArrayDynamic.Create<EntityQueryState>(_allocator, FirstQueryCapacity);
+        _queryTables = ArrayDynamic.Create<int>(_allocator, FirstTableCapacity);
         _singletons = ArrayDynamic.Create<MemoryBlock>(_allocator);
         _describers = _allocator.Allocate<EntityTypeFunctions>(World.MaximumComponentCount);
         if (!_describers.IsEmpty)
@@ -69,7 +71,7 @@ internal struct WorldState
         _unfinishedBatchCount = 0;
         _progressCount = 0;
         var empty = default(EntityMask);
-        return _records.IsAlive && _tables.IsAlive && _moves.IsAlive && _queries.IsAlive && _singletons.IsAlive && !_describers.IsEmpty && _systems.IsAlive && _jobCommands.IsAlive && _sources.IsAlive && _records.Add(default) && GetTable(empty) == 0;
+        return _records.IsAlive && _tables.IsAlive && _moves.IsAlive && _queries.IsAlive && _queryTables.IsAlive && _singletons.IsAlive && !_describers.IsEmpty && _systems.IsAlive && _jobCommands.IsAlive && _sources.IsAlive && _records.Add(default) && GetTable(empty) == 0;
     }
 
     public void Destroy()
@@ -114,14 +116,6 @@ internal struct WorldState
             }
         }
 
-        if (_queries.IsAlive)
-        {
-            foreach (ref readonly var query in _queries.AsSpan())
-            {
-                query.Tables.Destroy();
-            }
-        }
-
         if (_singletons.IsAlive)
         {
             foreach (ref readonly var singleton in _singletons.AsSpan())
@@ -132,12 +126,14 @@ internal struct WorldState
 
         _singletons.Destroy();
         _allocator.Free(_describers);
+        _queryTables.Destroy();
         _queries.Destroy();
         _moves.Destroy();
         _tables.Destroy();
         _records.Destroy();
         _singletons = default;
         _describers = default;
+        _queryTables = default;
         _queries = default;
         _tables = default;
         _moves = default;
@@ -712,8 +708,9 @@ internal struct WorldState
 
     public readonly int CountOfQuery(int query)
     {
+        ref readonly var found = ref _queries[query];
         var count = 0;
-        foreach (var table in _queries[query].Tables.AsSpan())
+        foreach (var table in _queryTables.AsSpan().Slice(found.FirstQueryTable, found.TableCount))
         {
             count += _tables[table].Count;
         }
@@ -725,12 +722,13 @@ internal struct WorldState
         int query,
         ref int position)
     {
-        var tables = _queries[query].Tables.AsSpan();
-        for (position++; position < tables.Length; position++)
+        ref readonly var found = ref _queries[query];
+        for (position++; position < found.TableCount; position++)
         {
-            if (_tables[tables[position]].Count > 0)
+            var table = _queryTables[found.FirstQueryTable + position];
+            if (_tables[table].Count > 0)
             {
-                return tables[position];
+                return table;
             }
         }
 
@@ -759,20 +757,15 @@ internal struct WorldState
         var commands = _isDeferring ? CreateJobCommands(query, batchSize) : null;
         var scheduled = default(Job);
         var isScheduled = false;
-        foreach (var table in _queries[query.Index].Tables.AsSpan())
+        foreach (var table in query)
         {
-            var count = _tables[table].Count;
-            if (count == 0)
-            {
-                continue;
-            }
-
+            var count = table.Count;
             var batchCount = (count + batchSize - 1) / batchSize;
             var batch = new EntityJobBatch<TJob>
             {
                 Job = job,
                 World = Self,
-                Table = table,
+                Table = table.Index,
                 Commands = commands,
                 BatchSize = batchSize
             };
@@ -1031,9 +1024,9 @@ internal struct WorldState
         int batchSize)
     {
         var batchCount = 0;
-        foreach (var table in _queries[query.Index].Tables.AsSpan())
+        foreach (var table in query)
         {
-            batchCount += (_tables[table].Count + batchSize - 1) / batchSize;
+            batchCount += (table.Count + batchSize - 1) / batchSize;
         }
 
         if (batchCount == 0)
@@ -1176,26 +1169,18 @@ internal struct WorldState
         {
             Included = included,
             Excluded = excluded,
-            Tables = ArrayDynamic.Create<int>(_allocator, FirstTableCapacity)
+            FirstQueryTable = _queryTables.Count
         };
-        if (!query.Tables.IsAlive || !_queries.Add(query))
-        {
-            query.Tables.Destroy();
-            return -1;
-        }
-
-        var index = _queries.Count - 1;
-        ref var created = ref _queries[index];
         var tables = _tables.AsSpan();
         for (var table = 0; table < tables.Length; table++)
         {
-            if (created.Matches(tables[table].Mask))
+            if (query.Matches(tables[table].Mask) && _queryTables.Add(table))
             {
-                _ = created.Tables.Add(table);
+                query.TableCount++;
             }
         }
 
-        return index;
+        return _queries.Add(query) ? _queries.Count - 1 : -1;
     }
 
     private int GetTable(in EntityMask mask)
@@ -1226,11 +1211,14 @@ internal struct WorldState
         }
 
         var index = _tables.Count - 1;
+        var insertedCount = 0;
         foreach (ref var query in _queries.AsSpan())
         {
-            if (query.Matches(mask))
+            query.FirstQueryTable += insertedCount;
+            if (query.Matches(mask) && _queryTables.Insert(query.FirstQueryTable + query.TableCount, index))
             {
-                _ = query.Tables.Add(index);
+                query.TableCount++;
+                insertedCount++;
             }
         }
 

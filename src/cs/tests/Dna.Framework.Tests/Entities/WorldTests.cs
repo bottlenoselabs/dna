@@ -442,6 +442,45 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
+    public void QueriesKeepTheirOwnTablesInTheOrderTheyWereMade()
+    {
+        var speeds = _world.Query<TestSpeed>();
+        var none = _world.Query<TestSpeed>().With<TestWind>();
+        var awake = _world.Query<TestSpeed>().Without<TestSleeping>();
+        _ = _world.CreateEntity().Set(new TestSpeed { Value = 1 });
+        _ = _world.CreateEntity().Set(new TestSpeed { Value = 2 }).Add<TestSleeping>();
+        var asleep = _world.Query<TestSpeed, TestSleeping>();
+        _ = _world.CreateEntity().Set(new TestSpeed { Value = 3 }).Set(default(TestPosition));
+        _ = _world.CreateEntity().Set(new TestSpeed { Value = 4 }).Set(default(TestPosition)).Add<TestSleeping>();
+
+        Assert.Equal([1, 2, 3, 4], GetSpeeds(speeds));
+        Assert.Empty(GetSpeeds(none));
+        Assert.Equal([1, 3], GetSpeeds(awake));
+        Assert.Equal([2, 4], GetSpeeds(asleep));
+        Assert.Equal((4, 0, 2, 2), (speeds.Count, none.Count, awake.Count, asleep.Count));
+    }
+
+    [Fact]
+    public void AQueryIsReadToItsEndWhileOthersAreMade()
+    {
+        _ = _world.CreateEntity().Set(new TestSpeed { Value = 1 });
+        _ = _world.CreateEntity().Set(new TestSpeed { Value = 2 }).Add<TestSleeping>();
+        _ = _world.CreateEntity().Set(new TestSpeed { Value = 3 }).Set(default(TestPosition));
+        var speeds = _world.Query<TestSpeed>();
+
+        var found = new List<int>();
+        foreach (var table in speeds)
+        {
+            found.Add(table.GetSpan<TestSpeed>()[0].Value);
+            var everything = _world.Query().Without<TestWind>().Without<TestMarker>().Without<TestRecord>();
+            Assert.Equal(3, everything.Count);
+        }
+
+        Assert.Equal([1, 2, 3], found);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
     public void AJobWithAQueryOfAnotherWorldIsAProblem()
     {
         var other = World.Create("Other"u8);
