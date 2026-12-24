@@ -7,9 +7,9 @@ internal struct UiState
 {
     public GpuHeap Heap;
     public GpuRenderPipeline Pipeline;
-    public ArrayBounded<UiRectangle> Clips;
+    public ArrayBoundedInline<UiRectangle, UiClips> Clips;
     public ArrayBounded<UiQuad> Quads;
-    public ArrayBounded<UiQuadRun> QuadRuns;
+    public ArrayBoundedInline<UiQuadRun, UiQuadRuns> QuadRuns;
     public UiSettings Settings;
     public UiSettings FrameSettings;
     public uint PickedColorId;
@@ -81,8 +81,8 @@ internal struct UiState
     public bool IsRightAltDown;
     public bool IsLeftControlDown;
     public bool IsRightControlDown;
-    public ArrayBounded<uint> Ids;
-    public ArrayBounded<UiWindow> Windows;
+    public ArrayBoundedInline<uint, UiIds> Ids;
+    public ArrayBoundedInline<UiWindow, UiWindows> Windows;
     public int WindowIndex;
     public int OuterWindowIndex;
     public int TopOrder;
@@ -121,9 +121,9 @@ internal struct UiState
     public HashMapFixed<uint, Vector2, HashKey<uint>> WidgetStates;
     public StringFixed Text;
     public UiTable Table;
-    public ArrayBounded<UiTableColumn> TableColumns;
+    public ArrayBoundedInline<UiTableColumn, UiTableColumns> TableColumns;
     public StringFixed TableLabels;
-    public ArrayBounded<UiPanel> Panels;
+    public ArrayBoundedInline<UiPanel, UiPanels> Panels;
     public UiLayout WindowLayout;
     public UiLayout PopupLayout;
     public UiFontState Font;

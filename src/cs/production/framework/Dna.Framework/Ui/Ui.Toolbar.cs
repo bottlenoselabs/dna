@@ -86,7 +86,7 @@ public static partial class Ui
     private static bool IsBarInFrame(int index)
     {
         ref var state = ref State;
-        return state.Windows.IsAlive && state.Windows[index].LastFrame == state.FrameCount;
+        return !state.Windows.IsEmpty && state.Windows[index].LastFrame == state.FrameCount;
     }
 
     private static bool IsBarShown(int index)

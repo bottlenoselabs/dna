@@ -27,11 +27,18 @@ public sealed class PluginStateGeneratorTests
             public bool IsShown;
         }
 
+        [System.Runtime.CompilerServices.InlineArray(4)]
+        internal struct LastLines
+        {
+            private Line _first;
+        }
+
         internal partial struct ToolState : IPluginState
         {
             public const int WindowCount = 7;
 
             public ArrayBounded<Line> Lines;
+            public ArrayBoundedInline<Line, LastLines> LastLines;
             public bool IsOpen;
             public long Selected;
         }
@@ -66,6 +73,7 @@ public sealed class PluginStateGeneratorTests
     [InlineData("public bool IsOpen;", "public bool IsShut;")]
     [InlineData("public long Selected;", "public double Selected;")]
     [InlineData("WindowCount = 7", "WindowCount = 8")]
+    [InlineData("InlineArray(4)", "InlineArray(5)")]
     [InlineData("internal enum Kind", "internal enum Kind : byte")]
     [InlineData("Command", "Result, Command")]
     [InlineData("public bool IsShown;", "public bool IsShown;\n    public bool IsNew;")]

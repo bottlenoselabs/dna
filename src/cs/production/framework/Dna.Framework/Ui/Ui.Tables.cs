@@ -5,7 +5,8 @@ namespace bottlenoselabs.Dna.Framework;
 
 public static partial class Ui
 {
-    private const int MaximumTableColumnCount = 16;
+    internal const int MaximumTableColumnCount = 16;
+
     private const int TableLabelsCapacity = 256;
     private const int FewestColumnsWithShadedRows = 3;
 

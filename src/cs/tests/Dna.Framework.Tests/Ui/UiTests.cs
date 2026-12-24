@@ -244,6 +244,22 @@ public sealed class UiTests : IDisposable
     }
 
     [Fact]
+    public void MoreClipsThanTheUiHoldsAreAProblem()
+    {
+        InitializeOrSkip();
+        UiTestFrame.Begin(Size, Size, 1);
+        for (var i = 0; i < Ui.MaximumClipDepth; i++)
+        {
+            Ui.PushClip(Circle);
+        }
+
+        Assert.Empty(LogMessages.Messages);
+        Ui.PushClip(Circle);
+
+        Assert.Contains("Ui.PushClip was called", LogMessages.Messages.Last(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ShapesPastTheMostAreLeftOutWithAWarning()
     {
         InitializeOrSkip();

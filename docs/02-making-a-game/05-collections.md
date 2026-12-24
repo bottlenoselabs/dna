@@ -1,11 +1,12 @@
 # Collections
 
-DNA Framework's collections keep unmanaged structs in an allocator's memory. Use them in place of .NET's, which the garbage collector manages:
+Use DNA Framework's collections in place of .NET's, which the garbage collector manages. They hold unmanaged structs, in an allocator's memory or in [the struct that has them](#inline-arrays):
 
 | Collection | In place of .NET's |
 | --- | --- |
 | `ArrayFrozen<T>` | `T[]`: its items can change, but not how many there are |
 | `ArrayBounded<T>` | `T[]`, with a count |
+| `ArrayBoundedInline<T, TItems>` | `[InlineArray]`, with a count |
 | `ArrayDynamic<T>` | `List<T>` |
 | `QueueFixed<T>`, `QueueDynamic<T>` | `Queue<T>` |
 | `DequeFixed<T>`, `DequeDynamic<T>` | A queue that's added to and removed from at both ends |
@@ -13,7 +14,7 @@ DNA Framework's collections keep unmanaged structs in an allocator's memory. Use
 | `HashSetFixed<T, THashKey>`, `HashSetDynamic<T>` | `HashSet<T>` |
 | `HashMapFixed<TKey, TValue, THashKey>`, `HashMapDynamic<TKey, TValue>` | `Dictionary<TKey, TValue>` |
 
-An `ArrayBounded` or a `…Fixed` collection never grows: adding to a full one fails a check, which ends the game. A `…Dynamic` one grows when it's full. Make one with `Create` and an allocator, and free it with `Destroy()`:
+An `ArrayBounded…` or a `…Fixed` collection never grows: adding to a full one fails a check, which ends the game. A `…Dynamic` one grows when it's full. Except for inline arrays, make one with `Create` and an allocator, and free it with `Destroy()`:
 
 ```csharp
 var enemies = ArrayDynamic.Create<Enemy>(Memory.Allocator);
@@ -37,13 +38,39 @@ scores.Destroy();
 ```
 
 - `Create` can fail, such as when there's no memory left. Then `IsAlive` is `false`, and adding or using items ends the game. The [log](07-logging.md) says why.
-- A copy of a collection is the same collection, so pass it by value. Don't use any copy after `Destroy()`.
-- Destroy every collection before the game ends. Otherwise a check fails for its memory, and the log lists where it came from.
+- A copy of a collection made with `Create` is the same collection, so pass it by value. Don't use any copy after `Destroy()`.
+- Destroy every collection made with `Create` before the game ends. Otherwise a check fails for its memory, and the log lists where it came from.
 - Arrays, queues, deques and object pools give their items by `ref`, and a map gives its values by `ref`, so you can change them in place.
 - Adding to a `…Dynamic` collection can move its items, so don't keep a `ref` or a `Span<T>` from before. Adding to any other collection doesn't. To keep track of one item, put it in an [object pool](#object-pools) and keep its id.
 - An array checks the index each time, as in `enemies[index]`, so take its `AsSpan()` once for a loop over many items.
 - Growing allocates memory. For a collection that's used while a game plays, pass `Create` the capacity that it needs.
 - Collections have no locks. Don't change one on a thread while another thread uses it.
+
+## Inline arrays
+
+An `ArrayBoundedInline<T, TItems>` keeps its items in the struct that has it, such as a component. Use one when many things each have a few items. A struct with `[InlineArray]` says what the items are and how many fit:
+
+```csharp
+using System.Runtime.CompilerServices;
+
+[InlineArray(8)]
+internal struct BackpackSlots
+{
+    private Item _first;
+}
+
+internal struct Backpack
+{
+    public ArrayBoundedInline<Item, BackpackSlots> Items;
+}
+
+ref var backpack = ref entity.Get<Backpack>();
+_ = backpack.Items.Add(new Item { Weight = 3 });
+```
+
+- A `default` one is empty and ready to use.
+- It takes the memory of all the items that fit, even when it's empty.
+- A copy has its own items, so pass it by `ref` to change it.
 
 ## Object pools
 

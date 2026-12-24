@@ -5,8 +5,9 @@ namespace bottlenoselabs.Dna.Framework;
 
 public static partial class Ui
 {
-    private const int MaximumWindowCount = 32;
-    private const int FixedWindowCount = 4;
+    internal const int MaximumWindowCount = 32;
+    internal const int FixedWindowCount = 4;
+
     private const float WindowButtonSize = 20;
     private const float MinimumWindowWidth = 32;
     private const float LinesPerWheelNotch = 3;
@@ -320,8 +321,6 @@ public static partial class Ui
         state.DockSizes = default;
         state.TabToChooseId = 0;
         state.DroppedWindowId = 0;
-        state.Windows = ArrayBounded.Create<UiWindow>(Memory.Allocator, MaximumWindowCount + FixedWindowCount);
-        state.Ids = ArrayBounded.Create<uint>(Memory.Allocator, MaximumIdDepth);
         state.WindowIndex = -1;
         state.TopOrder = 0;
         state.WindowUnderMouseId = 0;
@@ -334,8 +333,6 @@ public static partial class Ui
     private static void ShutdownWindows()
     {
         ref var state = ref State;
-        state.Ids.Destroy();
-        state.Windows.Destroy();
         state.Ids = default;
         state.Windows = default;
     }

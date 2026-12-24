@@ -441,17 +441,13 @@ public static partial class Ui
         state.Table = default;
         state.ListBox = default;
         state.ListBoxSelected = default;
-        state.TableColumns = ArrayBounded.Create<UiTableColumn>(Memory.Allocator, MaximumTableColumnCount);
         state.TableLabels = StringFixed.Create(Memory.Allocator, TableLabelsCapacity);
-        InitializePanels();
     }
 
     private static void ShutdownWidgets()
     {
-        ShutdownPanels();
         ref var state = ref State;
         state.TableLabels.Destroy();
-        state.TableColumns.Destroy();
         state.Text.Destroy();
         state.TypedSoon.Destroy();
         state.Typed.Destroy();
@@ -462,6 +458,7 @@ public static partial class Ui
         Input.IsTextWanted = false;
         state.TableLabels = default;
         state.TableColumns = default;
+        state.Panels = default;
         state.Text = default;
         state.TypedSoon = default;
         state.Typed = default;

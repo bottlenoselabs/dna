@@ -61,7 +61,7 @@ internal partial struct EditorState : IPluginState
     public bool IsOnlyOverBudget;
     public bool IsHidingShort;
     public StringFixed UiChanges;
-    public ArrayBounded<EditorWindow> Windows;
+    public ArrayBoundedInline<EditorWindow, EditorWindows> Windows;
     public MemoryBlock FirstEntities;
     public MemoryBlock Worlds;
     public int SelectedWorld;
