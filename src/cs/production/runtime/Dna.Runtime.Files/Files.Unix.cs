@@ -38,11 +38,22 @@ public static partial class Files
         {
             unsafe
             {
-                if (Unix.CreateDirectory(pathBytes, DirectoryMode) == 0)
-                {
-                    return true;
-                }
+                return Unix.CreateDirectory(pathBytes, DirectoryMode) == 0 || IsDirectoryOnUnix(path);
+            }
+        }
+    }
 
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    private static bool IsDirectoryOnUnix(ReadOnlySpan<byte> path)
+    {
+        Span<byte> terminated = stackalloc byte[MaximumPathLength + 1];
+        path.CopyTo(terminated);
+        terminated[path.Length] = 0;
+        fixed (byte* pathBytes = terminated)
+        {
+            unsafe
+            {
                 var directory = Unix.OpenDirectory(pathBytes);
                 if (directory == 0)
                 {

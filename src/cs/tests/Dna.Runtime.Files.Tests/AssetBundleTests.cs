@@ -1,0 +1,200 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+using System.Text;
+
+namespace bottlenoselabs.Dna.Runtime.Tests;
+
+[Collection(nameof(Checks))]
+public sealed class AssetBundleTests : IDisposable
+{
+    private static readonly string CookedAssetsFile = Path.Combine(AppContext.BaseDirectory, "CookedAssets.txt");
+    private static readonly string BundlesFolder = Path.Combine(AppContext.BaseDirectory, "Assets");
+
+    private readonly string _cookedFolder = Path.Combine(Path.GetTempPath(), "dna-cooked-" + Guid.NewGuid().ToString("N"));
+
+    private AssetBundle _bundle;
+
+    public AssetBundleTests()
+    {
+        LogMessages.Capture();
+    }
+
+    public void Dispose()
+    {
+        _bundle.Destroy();
+        Files.CloseMainBundle();
+        LogMessages.Release();
+        System.IO.File.Delete(CookedAssetsFile);
+        DeleteFolder(BundlesFolder);
+        DeleteFolder(_cookedFolder);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AnAssetOfABundleOpensOnlyWhileItsBundleIsLoaded(bool isPublished)
+    {
+        WriteAssets(isPublished, ("levels/cave.bundle/map.txt", "Cave"), ("levels/cave.bundle/empty.txt", string.Empty));
+        Assert.False(Files.Exists(FileFolder.Assets, "Levels/Cave.bundle/Map.txt"u8));
+        Assert.Equal(ErrorCode.FileMissing, Files.Open(FileFolder.Assets, "Levels/Cave.bundle/Map.txt"u8).GetSize().Error.Code);
+        Assert.Contains("isn't loaded", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+
+        Load("Levels/Cave.bundle"u8);
+
+        Assert.True(_bundle.IsAlive);
+        Assert.Equal("Cave", TestBundle.ReadAsset("Levels/Cave.bundle/Map.txt"u8));
+        Assert.Equal(string.Empty, TestBundle.ReadAsset("Levels/Cave.bundle/Empty.txt"u8));
+        Assert.False(Files.Exists(FileFolder.Assets, "Levels/Cave.bundle/Missing.txt"u8));
+
+        _bundle.Destroy();
+
+        Assert.False(_bundle.IsAlive);
+        Assert.False(Files.Exists(FileFolder.Assets, "Levels/Cave.bundle/Map.txt"u8));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ABundleThatIsntThereIsMissing(bool isPublished)
+    {
+        WriteAssets(isPublished, ("cave.bundle/map.txt", "Cave"));
+
+        Assert.Equal(ErrorCode.FileMissing, Assets.LoadBundle("Forest.bundle"u8).Error.Code);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ABundleIsLoadedOnceAtATime(bool isPublished)
+    {
+        WriteAssets(isPublished, ("cave.bundle/map.txt", "Cave"));
+        Load("Cave.bundle"u8);
+
+        Assert.Equal(ErrorCode.NotSupported, Assets.LoadBundle("CAVE.bundle"u8).Error.Code);
+        var before = _bundle;
+        _bundle.Destroy();
+        Load("Cave.bundle"u8);
+
+        before.Destroy();
+        Assert.False(before.IsAlive);
+        Assert.True(_bundle.IsAlive);
+    }
+
+    [Theory]
+    [InlineData("Cave")]
+    [InlineData("Cave.bundle/Map.txt")]
+    [InlineData("Cave.bundle/Inner.bundle")]
+    [InlineData("../Cave.bundle")]
+    public void OnlyABundlesPathIsLoaded(string path)
+    {
+        WriteAssets(true, ("cave.bundle/map.txt", "Cave"));
+
+        Assert.Equal(ErrorCode.NotParsed, Assets.LoadBundle(Encoding.UTF8.GetBytes(path)).Error.Code);
+    }
+
+    [Fact]
+    public void BundlesAreUnloadedInAnyOrder()
+    {
+        WriteAssets(true, ("a.bundle/a.txt", "A"), ("b.bundle/b.txt", "B"), ("c.bundle/c.txt", "C"));
+        var first = Assets.LoadBundle("a.bundle"u8).Value;
+        Load("b.bundle"u8);
+        var last = Assets.LoadBundle("c.bundle"u8).Value;
+
+        first.Destroy();
+
+        Assert.Equal("B", TestBundle.ReadAsset("b.bundle/b.txt"u8));
+        Assert.Equal("C", TestBundle.ReadAsset("c.bundle/c.txt"u8));
+        last.Destroy();
+        Assert.Equal("B", TestBundle.ReadAsset("b.bundle/b.txt"u8));
+    }
+
+    [Fact]
+    public void ReadingAnAssetOfALoadedBundleStopsAtItsEnd()
+    {
+        WriteAssets(true, ("a.bundle/a.txt", "0123456789"), ("a.bundle/b.txt", "Next"));
+        Load("a.bundle"u8);
+        var asset = Files.Open(FileFolder.Assets, "a.bundle/a.txt"u8);
+        var destination = new byte[8];
+
+        Assert.Equal(10, asset.GetSize().Value);
+        Assert.Equal(4, asset.Read(destination, 6).Value);
+        Assert.Equal("6789\0\0\0\0", Encoding.UTF8.GetString(destination));
+        Assert.Equal(0, asset.Read(destination, long.MaxValue).Value);
+        asset.Close();
+        Assert.Equal("Next", TestBundle.ReadAsset("a.bundle/b.txt"u8));
+    }
+
+    [Fact]
+    public void AnAssetCantBeReadAfterItsBundleIsDestroyed()
+    {
+        WriteAssets(true, ("a.bundle/a.txt", "0123456789"));
+        Load("a.bundle"u8);
+        var asset = Files.Open(FileFolder.Assets, "a.bundle/a.txt"u8);
+
+        _bundle.Destroy();
+        Load("a.bundle"u8);
+
+        Assert.Equal(ErrorCode.Destroyed, asset.Read(new byte[8], 0).Error.Code);
+    }
+
+    [Fact]
+    public void ADamagedBundleIsntLoaded()
+    {
+        WriteAssets(true, ("a.bundle/a.txt", "First"));
+        var path = Path.Combine(BundlesFolder, "a.bundle");
+        System.IO.File.WriteAllBytes(path, System.IO.File.ReadAllBytes(path)[..^1]);
+
+        Assert.Equal(ErrorCode.FileDamaged, Assets.LoadBundle("a.bundle"u8).Error.Code);
+        Assert.False(Files.Exists(FileFolder.Assets, "a.bundle/a.txt"u8));
+    }
+
+    [Fact]
+    public void ABundleThatWasNeverLoadedIsntAlive()
+    {
+        var bundle = default(AssetBundle);
+
+        bundle.Destroy();
+
+        Assert.False(bundle.IsAlive);
+    }
+
+    private static void DeleteFolder(string folder)
+    {
+        if (Directory.Exists(folder))
+        {
+            Directory.Delete(folder, true);
+        }
+    }
+
+    private void Load(ReadOnlySpan<byte> path)
+    {
+        var loaded = Assets.LoadBundle(path);
+        Assert.False(loaded.IsError, Utf8Strings.ToString(loaded.Error));
+        _bundle = loaded.Value;
+    }
+
+    private void WriteAssets(bool isPublished, params (string Path, string Text)[] assets)
+    {
+        if (isPublished)
+        {
+            foreach (var bundle in assets.GroupBy(asset => asset.Path[..(asset.Path.IndexOf(".bundle/", StringComparison.Ordinal) + ".bundle".Length)]))
+            {
+                var path = Path.Combine(BundlesFolder, bundle.Key);
+                _ = Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                System.IO.File.WriteAllBytes(path, TestBundle.Create([.. bundle.OrderBy(asset => asset.Path, StringComparer.Ordinal)]));
+            }
+
+            return;
+        }
+
+        foreach (var (assetPath, text) in assets)
+        {
+            var path = Path.Combine(_cookedFolder, assetPath);
+            _ = Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            System.IO.File.WriteAllText(path, text);
+        }
+
+        System.IO.File.WriteAllText(CookedAssetsFile, _cookedFolder + Path.DirectorySeparatorChar);
+    }
+}

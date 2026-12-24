@@ -9,8 +9,6 @@ internal struct Images
 
     public GpuTexture Enemy { get; private set; }
 
-    public GpuTexture TileSet { get; private set; }
-
     public GpuTexture Bullet { get; private set; }
 
     public GpuTexture Flash { get; private set; }
@@ -26,7 +24,6 @@ internal struct Images
         var isRead = true;
         isRead &= TryRead("Characters/Player.texture"u8, out var player);
         isRead &= TryRead("Characters/Enemy.texture"u8, out var enemy);
-        isRead &= TryRead("TileSet.texture"u8, out var tileSet);
         isRead &= TryRead("Effects/Bullet.texture"u8, out var bullet);
         isRead &= TryRead("Effects/Flash.texture"u8, out var flash);
         isRead &= TryRead("Effects/Spark.texture"u8, out var spark);
@@ -36,7 +33,6 @@ internal struct Images
         {
             Player = player,
             Enemy = enemy,
-            TileSet = tileSet,
             Bullet = bullet,
             Flash = flash,
             Spark = spark,
@@ -55,7 +51,6 @@ internal struct Images
     {
         Player.Destroy();
         Enemy.Destroy();
-        TileSet.Destroy();
         Bullet.Destroy();
         Flash.Destroy();
         Spark.Destroy();
@@ -63,7 +58,7 @@ internal struct Images
         Chip.Destroy();
     }
 
-    private static bool TryRead(ReadOnlySpan<byte> path, out GpuTexture texture)
+    public static bool TryRead(ReadOnlySpan<byte> path, out GpuTexture texture)
     {
         var read = GpuTexture.ReadFromFile(path);
         if (read.TryGetValue(out texture))

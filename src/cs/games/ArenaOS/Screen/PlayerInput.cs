@@ -10,6 +10,8 @@ internal struct PlayerInput
     private bool _isRunningRight;
     private bool _isJumping;
     private bool _isShooting;
+    private bool _isArenaChosen;
+    private ArenaName _chosenArena;
 
     public void Handle(in InputEvent inputEvent, bool isForUi)
     {
@@ -43,6 +45,14 @@ internal struct PlayerInput
         _isShooting = false;
     }
 
+    public bool TryTakeArena(out ArenaName arena)
+    {
+        arena = _chosenArena;
+        var isChosen = _isArenaChosen;
+        _isArenaChosen = false;
+        return isChosen;
+    }
+
     public readonly Controls GetControls(Camera camera, in GpuViewport gameArea)
     {
         var right = _isRunningRight ? 1 : 0;
@@ -70,6 +80,18 @@ internal struct PlayerInput
             case Key.Space:
                 _isJumping = isHeld;
                 break;
+            case Key.Digit1 when isHeld:
+                ChooseArena(ArenaName.Hills);
+                break;
+            case Key.Digit2 when isHeld:
+                ChooseArena(ArenaName.Towers);
+                break;
         }
+    }
+
+    private void ChooseArena(ArenaName arena)
+    {
+        _chosenArena = arena;
+        _isArenaChosen = true;
     }
 }

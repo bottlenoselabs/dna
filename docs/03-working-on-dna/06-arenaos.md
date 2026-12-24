@@ -4,7 +4,7 @@ arenaOS is the game in `src/cs/games/ArenaOS`: a 2D arena shooter. It's the game
 
 ## What it has today
 
-The player's character and six enemies, in an arena with walls, platforms and two hills, and bullets that hit them:
+The player's character and six enemies, in one of two arenas with walls, platforms and hills, and bullets that hit them:
 
 | The player | What happens |
 |---|---|
@@ -12,13 +12,15 @@ The player's character and six enemies, in an arena with walls, platforms and tw
 | W or Space | It jumps, when it's on the ground |
 | The mouse | It aims at where the mouse points, and faces that way |
 | The left mouse button, held | It shoots 10 bullets a second toward where it aims |
+| 1 and 2 | The arena changes, to Hills or Towers |
 | F1 | The [in-game editor](../02-making-a-game/13-in-game-editor.md) shows or hides |
 | The key under Escape | While the editor is shown, switches between [playing and editing](../02-making-a-game/13-in-game-editor.md#playing-and-editing) |
 | Escape | The game ends, or goes back from editing to playing |
 
-- **Its walls, platforms and hills are a [tile map](../02-making-a-game/16-engine-2d.md#tile-maps),** in front of pillars and a backdrop that are two more. The walls, platforms and hills, and where the player and the enemies start, are in a [map](../02-making-a-game/16-engine-2d.md#maps), `Assets/Raw/Maps/Arena.map2d.json`, which can be [edited](../02-making-a-game/16-engine-2d.md#editing-a-map).
+- **Its walls, platforms and hills are a [tile map](../02-making-a-game/16-engine-2d.md#tile-maps),** in front of pillars and a backdrop that are two more. The walls, platforms and hills, and where the player and the enemies start, are in a [map](../02-making-a-game/16-engine-2d.md#maps), `Arena.map2d.json`, which can be [edited](../02-making-a-game/16-engine-2d.md#editing-a-map).
+- **Each arena is a [bundle](../02-making-a-game/09-assets.md#bundles)** in `Assets/Raw/Arenas`, with its map and its tiles' image. Only the one that's played is loaded.
 - **Its camera follows the player,** and stops at the arena's edges. The backdrop and the pillars in front of it [scroll more slowly](../02-making-a-game/16-engine-2d.md#layers-that-scroll-at-their-own-speed) than the arena.
-- **Each hill has a steep slope and a gentle one,** which a character runs up and down without sliding. On a slope, a character turns to lie flush with it, a little each step, and stands upright again on flat ground and in the air. Its collision box turns with it, so bullets hit what's drawn.
+- **Each hill in Hills has a steep slope and a gentle one,** which a character runs up and down without sliding. On a slope, a character turns to lie flush with it, a little each step, and stands upright again on flat ground and in the air. Its collision box turns with it, so bullets hit what's drawn.
 - **The enemies run back and forth and jump by a fixed rule,** with no input, so a replay plays the same.
 - **An enemy shoots at the player that it sees:** one that's near enough, without a wall between them. It waits a moment first, then shoots in bursts at where the player is, so running helps. Enemies' bullets pass through other enemies.
 - **Four of the enemies chase the player,** by running, jumping and dropping between platforms. One that loses sight of the player goes to where it last saw them, waits a moment, and goes back to where it started. The two highest enemies guard their platforms.

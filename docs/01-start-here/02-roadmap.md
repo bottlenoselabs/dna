@@ -15,7 +15,7 @@ What we plan to work on, in order. There are no dates, and the order can change.
 
 ## Next
 
-1. **[Assets](../02-making-a-game/09-assets.md).** Assetyard cooks a game's shaders, images, fonts and icons. A published game has them in one bundle. Next a game [loads and unloads bundles of its own](https://github.com/bottlenoselabs/dna/issues/119), and models are cooked.
+1. **[Assets](../02-making-a-game/09-assets.md).** Assetyard cooks a game's shaders, images, fonts and icons. A game loads and unloads them in [bundles](../02-making-a-game/09-assets.md#bundles). Next bundles [load in the background](https://github.com/bottlenoselabs/dna/issues/119), and models are cooked.
 
 ## Later
 

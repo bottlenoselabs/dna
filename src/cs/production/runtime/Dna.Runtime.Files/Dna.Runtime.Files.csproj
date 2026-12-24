@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../Dna.Runtime.Bedrock/Dna.Runtime.Bedrock.csproj" />
+    <ProjectReference Include="../Dna.Runtime.Collections/Dna.Runtime.Collections.csproj" />
     <ProjectReference Include="../Dna.Runtime.Errors/Dna.Runtime.Errors.csproj" />
     <ProjectReference Include="../Dna.Runtime.Logs/Dna.Runtime.Logs.csproj" />
     <ProjectReference Include="../Dna.Runtime.Memory/Dna.Runtime.Memory.csproj" />

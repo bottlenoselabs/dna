@@ -61,7 +61,21 @@ dotnet run --project src/cs/production/tools/Assetyard -- cook src/cs/examples/T
 The game [opens its assets by their path](06-files.md) in `FileFolder.Assets`, such as `Shaders/Triangle.shader`:
 
 - **A game that's built,** with `dotnet build` or `dotnet run`, reads them from its project's `Assets/Cooked/<GPU API>` folder. A shader that isn't cooked is an error that says how to cook it.
-- **A published game,** from `dotnet publish`, cooks its assets first, and has them in one file next to its executable, the bundle `Assets.bundle`.
+- **A published game,** from `dotnet publish`, cooks its assets first, and has them in [bundles](#bundles) next to its executable.
+
+## Bundles
+
+A bundle is a file with many assets, which a game loads and unloads at once, such as those of a level. A folder in `Assets/Raw` whose name ends with `.bundle` is one, and everything else is in the main bundle, which is always open:
+
+```csharp
+var bundle = Assets.LoadBundle("Levels/Cave.bundle"u8).Value;
+var map = Map.ReadFromFile("Levels/Cave.bundle/Cave.map2d"u8).Value;
+
+bundle.Destroy();
+```
+
+- **An asset of a bundle opens only while its bundle is loaded,** in a game that's built too, so a missing `Load` shows before you publish.
+- **Loading reads the whole bundle into memory,** and `Destroy` frees it. What the game made from its assets, such as a texture or a map, stays until the game destroys that.
 
 ## Watching while a game runs
 

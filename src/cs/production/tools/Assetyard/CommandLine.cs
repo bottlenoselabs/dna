@@ -14,15 +14,15 @@ internal static class CommandLine
 
         Usage: assetyard cook [<folder>] [--gpu-api Metal|Vulkan|WebGpu|None] [--slangc <path>]
                assetyard watch [<folder>] [--gpu-api Metal|Vulkan|WebGpu|None] [--slangc <path>] [--until-input-ends]
-               assetyard pack [<folder>] --bundle <path> [--gpu-api Metal|Vulkan|WebGpu|None]
+               assetyard pack [<folder>] --output <folder> [--gpu-api Metal|Vulkan|WebGpu|None]
 
           cook         Cooks what changed, then stops.
           watch        Cooks what changed, then again each time a raw file changes, until Ctrl+C. A game that was built, not published, reloads its shaders when they're cooked.
-          pack         Packs the cooked assets of one game into a bundle, the file that a published game reads.
+          pack         Packs the cooked assets of one game into the bundles that a published game reads: Assets.bundle, and one in Assets for each folder whose name ends with .bundle.
           <folder>     Cooks every Assets/Raw in this folder and the folders in it, or packs the game whose project folder it is. The working directory if left out.
           --gpu-api    The GPU API to cook shaders for, or to pack the assets of. The same default as DNA's build: Metal on macOS, Vulkan on Windows, None elsewhere.
           --slangc     The Slang compiler to cook shaders with. slangc on the PATH if left out.
-          --bundle     The file to pack the assets into.
+          --output     The folder to write the bundles into.
           --until-input-ends  Stops watching when the standard input ends too, as it does when the program that started Assetyard ends.
         """;
 
@@ -43,12 +43,12 @@ internal static class CommandLine
         string? folder = null;
         var gpuApi = GetDefaultGpuApi();
         var slangCompiler = "slangc";
-        string? bundlePath = null;
+        string? outputFolder = null;
         var isUntilInputEnds = false;
         for (var i = 1; i < arguments.Length; i++)
         {
             var argument = arguments[i];
-            if (argument == "--gpu-api" || (argument == "--slangc" && command != "pack") || (argument == "--bundle" && command == "pack"))
+            if (argument == "--gpu-api" || (argument == "--slangc" && command != "pack") || (argument == "--output" && command == "pack"))
             {
                 if (i + 1 >= arguments.Length)
                 {
@@ -60,9 +60,9 @@ internal static class CommandLine
                 {
                     slangCompiler = value;
                 }
-                else if (argument == "--bundle")
+                else if (argument == "--output")
                 {
-                    bundlePath = value;
+                    outputFolder = value;
                 }
                 else if (!Enum.TryParse(value, true, out gpuApi) || !Enum.IsDefined(gpuApi))
                 {
@@ -86,15 +86,15 @@ internal static class CommandLine
         var fullFolder = Path.GetFullPath(folder ?? Directory.GetCurrentDirectory());
         if (command == "pack")
         {
-            if (bundlePath == null)
+            if (outputFolder == null)
             {
-                return Misuse("pack needs --bundle.");
+                return Misuse("pack needs --output.");
             }
 
             return AssetBundlePacker.Pack(
                 fullFolder,
                 gpuApi,
-                bundlePath);
+                Path.GetFullPath(outputFolder));
         }
 
         var options = new CookOptions

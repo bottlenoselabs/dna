@@ -12,7 +12,9 @@ public sealed class AssetBundlePackerTests : IDisposable
 
     private string CookedFolder => Path.Combine(_folder.FullName, "Assets", "Cooked", "None");
 
-    private string BundlePath => Path.Combine(_folder.FullName, "Out", "Assets.bundle");
+    private string OutputFolder => Path.Combine(_folder.FullName, "Out");
+
+    private string BundlePath => Path.Combine(OutputFolder, "Assets.bundle");
 
     public void Dispose()
     {
@@ -37,7 +39,7 @@ public sealed class AssetBundlePackerTests : IDisposable
             ("Text/日本.txt", "Last of Text"),
             ("b.txt", "Second")
         ];
-        Assert.Equal(expected, ReadBundle());
+        Assert.Equal(expected, ReadBundle(BundlePath));
     }
 
     [Fact]
@@ -50,8 +52,30 @@ public sealed class AssetBundlePackerTests : IDisposable
 
         Assert.Equal(CommandLine.Success, Pack());
 
-        Assert.Equal([("Short.txt", "1")], ReadBundle());
+        Assert.Equal([("Short.txt", "1")], ReadBundle(BundlePath));
         Assert.True(new FileInfo(BundlePath).Length < 100);
+    }
+
+    [Fact]
+    public void AFolderWhoseNameEndsWithBundleIsABundleOfItsOwn()
+    {
+        WriteCooked("a.txt", "Main");
+        WriteCooked("file.bundle", "A file isn't a folder");
+        WriteCooked("levels/cave.bundle/map.txt", "Cave");
+        WriteCooked("levels/cave.bundle/inner.bundle/b.txt", "In the cave's bundle");
+        WriteCooked("levels/forest.bundle/map.txt", "Forest");
+
+        Assert.Equal(CommandLine.Success, Pack());
+
+        Assert.Equal([("a.txt", "Main"), ("file.bundle", "A file isn't a folder")], ReadBundle(BundlePath));
+        (string Path, string Text)[] expected =
+        [
+            ("levels/cave.bundle/inner.bundle/b.txt", "In the cave's bundle"),
+            ("levels/cave.bundle/map.txt", "Cave")
+        ];
+        Assert.Equal(expected, ReadBundle(Path.Combine(OutputFolder, "Assets", "levels", "cave.bundle")));
+        Assert.Equal([("levels/forest.bundle/map.txt", "Forest")], ReadBundle(Path.Combine(OutputFolder, "Assets", "levels", "forest.bundle")));
+        Assert.Equal(3, Directory.GetFiles(OutputFolder, "*", SearchOption.AllDirectories).Length);
     }
 
     [Fact]
@@ -62,16 +86,16 @@ public sealed class AssetBundlePackerTests : IDisposable
     }
 
     [Fact]
-    public void OnlyPackTakesABundleAndItNeedsOne()
+    public void OnlyPackTakesAnOutputFolderAndItNeedsOne()
     {
         Assert.Equal(CommandLine.Misused, CommandLine.Run(["pack", _folder.FullName]));
-        Assert.Equal(CommandLine.Misused, CommandLine.Run(["cook", _folder.FullName, "--bundle", BundlePath]));
-        Assert.Equal(CommandLine.Misused, CommandLine.Run(["pack", _folder.FullName, "--bundle", BundlePath, "--slangc", "slangc"]));
+        Assert.Equal(CommandLine.Misused, CommandLine.Run(["cook", _folder.FullName, "--output", OutputFolder]));
+        Assert.Equal(CommandLine.Misused, CommandLine.Run(["pack", _folder.FullName, "--output", OutputFolder, "--slangc", "slangc"]));
     }
 
     private int Pack()
     {
-        return CommandLine.Run(["pack", _folder.FullName, "--bundle", BundlePath, "--gpu-api", "None"]);
+        return CommandLine.Run(["pack", _folder.FullName, "--output", OutputFolder, "--gpu-api", "None"]);
     }
 
     private void WriteCooked(string path, string text)
@@ -81,11 +105,11 @@ public sealed class AssetBundlePackerTests : IDisposable
         File.WriteAllText(cookedPath, text);
     }
 
-    private (string Path, string Text)[] ReadBundle()
+    private (string Path, string Text)[] ReadBundle(string bundlePath)
     {
         const int headerBytes = 16;
         const int entryBytes = 24;
-        ReadOnlySpan<byte> bundle = File.ReadAllBytes(BundlePath);
+        ReadOnlySpan<byte> bundle = File.ReadAllBytes(bundlePath);
         Assert.Equal(AssetBundlePacker.Version, BinaryPrimitives.ReadInt32LittleEndian(bundle));
         var assets = new (string Path, string Text)[BinaryPrimitives.ReadInt32LittleEndian(bundle[4..])];
         var paths = bundle.Slice(headerBytes + (entryBytes * assets.Length), BinaryPrimitives.ReadInt32LittleEndian(bundle[8..]));

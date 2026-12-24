@@ -55,7 +55,15 @@ internal struct ArenaOSGame : IGame
             return 1;
         }
 
-        if (!MapFunctions.TryRead(out var map))
+        var clock = new GameClock(StepsPerSecond);
+        var isCreated = Arena.TryCreate(
+            ArenaName.Hills,
+            images,
+            clips,
+            characterClips.Value,
+            clock.StepSeconds,
+            out var world);
+        if (!isCreated)
         {
             images.Destroy();
             clips.Destroy();
@@ -65,19 +73,6 @@ internal struct ArenaOSGame : IGame
             return 1;
         }
 
-        var world = World.Create("Arena"u8);
-        var clock = new GameClock(StepsPerSecond);
-        Arena.Create(
-            world,
-            map,
-            images,
-            clips,
-            characterClips.Value,
-            clock.StepSeconds);
-        var player = CharacterFunctions.CreatePlayer(world, images.Player, MapFunctions.GetPlayerPosition(map));
-        world.Get<CameraTarget>().Entity = player;
-        var bullets = BulletFunctions.Query(world);
-        var characters = CharacterFunctions.Query(world);
         var playerInput = default(PlayerInput);
         var editorCamera = default(EditorCamera);
         var gameArea = new GpuViewport { Size = Vector2.One };
@@ -115,6 +110,17 @@ internal struct ArenaOSGame : IGame
                 playerInput.LetGo();
             }
 
+            if (playerInput.TryTakeArena(out var arena))
+            {
+                Arena.Change(
+                    ref world,
+                    arena,
+                    images,
+                    characterClips.Value,
+                    clock.StepSeconds);
+            }
+
+            var player = world.Get<CameraTarget>().Entity;
             editorCamera.Update(
                 editor.HasInput,
                 world.Get<Camera>(),
@@ -150,8 +156,7 @@ internal struct ArenaOSGame : IGame
             AddToStateHash(
                 frame,
                 clock,
-                bullets,
-                characters);
+                world);
 
             var commands = frame.Commands;
             if (frame.TryGetRenderTarget(out var renderTarget))
@@ -257,11 +262,10 @@ internal struct ArenaOSGame : IGame
     private static void AddToStateHash(
         GameFrame frame,
         in GameClock clock,
-        EntityQuery bullets,
-        EntityQuery characters)
+        World world)
     {
         frame.AddToStateHash(clock.StepCount);
-        foreach (var table in characters)
+        foreach (var table in CharacterFunctions.Query(world))
         {
             ReadOnlySpan<Transform> transforms = table.GetSpan<Transform>();
             ReadOnlySpan<Velocity> velocities = table.GetSpan<Velocity>();
@@ -274,7 +278,7 @@ internal struct ArenaOSGame : IGame
             }
         }
 
-        foreach (var table in bullets)
+        foreach (var table in BulletFunctions.Query(world))
         {
             ReadOnlySpan<Transform> transforms = table.GetSpan<Transform>();
             frame.AddToStateHash(transforms);
@@ -289,8 +293,8 @@ internal struct ArenaOSGame : IGame
         ref Plugin editor)
     {
         GpuDevice.WaitIdle();
+        world.Get<AnimationClips>().Destroy();
         Arena.Destroy(world);
-        world.Destroy();
         images.Destroy();
         glowRenderer.Destroy();
         renderer.Destroy();

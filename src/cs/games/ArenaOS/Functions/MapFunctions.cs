@@ -11,10 +11,10 @@ internal static class MapFunctions
 
     public static ReadOnlySpan<byte> Guard => "Guard"u8;
 
-    public static bool TryRead(out Map map)
+    public static bool TryRead(ReadOnlySpan<byte> path, out Map map)
     {
         map = default;
-        var result = Map.ReadFromFile("Maps/Arena.map2d"u8);
+        var result = Map.ReadFromFile(path);
         if (result.IsError)
         {
             Log.Error("The arena's map couldn't be read: {0}"u8, result.Error);

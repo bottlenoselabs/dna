@@ -33,11 +33,21 @@ public static partial class Files
         {
             unsafe
             {
-                if (Kernel32.CreateDirectory(start, 0) != 0)
-                {
-                    return true;
-                }
+                return Kernel32.CreateDirectory(start, 0) != 0 || IsDirectoryOnWindows(path);
+            }
+        }
+    }
 
+    [SupportedOSPlatform("windows")]
+    private static bool IsDirectoryOnWindows(ReadOnlySpan<byte> path)
+    {
+        Span<char> text = stackalloc char[MaximumPathLength + 1];
+        var length = Utf16.Write(path, text, out _);
+        text[length] = '\0';
+        fixed (char* start = text)
+        {
+            unsafe
+            {
                 var attributes = Kernel32.GetFileAttributes(start);
                 return attributes != InvalidAttributes && (attributes & DirectoryAttribute) != 0;
             }

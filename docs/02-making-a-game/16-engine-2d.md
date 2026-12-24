@@ -222,6 +222,7 @@ Maps.Destroy(world);
 - **`keptClear`** is boxes where nothing solid is painted, such as the characters'.
 - **Undo and Redo** take back a whole drag, or one entity. Their keys are Cmd+Z and Cmd+Shift+Z, or with Ctrl.
 - **`Save map`** writes the rows and entities to the map's raw file, and leaves the rest of the file as it is. A published game has no raw files to save to.
+- **`Maps.HasUnsavedEdits`** says whether `Maps.Destroy` would lose edits, such as when a game changes its level.
 - **`Maps.Reload`** reads a map that was [cooked again](09-assets.md#watching-while-a-game-runs), unless it has edits that aren't saved. Another size or other tiles need the game to start again.
 - **A tile is in the window** if the map's `tiles` has a character for it.
 
