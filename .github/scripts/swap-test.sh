@@ -54,7 +54,7 @@ run_command "$1/WatchCode.txt"
 
 build=$(tr -d '\r\n' < "$plugins/Game.txt")
 library=$(ls "$plugins/Game.$build".*)
-"$game" --no-window --frame-count 100000000 > "$log" 2>&1 &
+"$game" --no-window --frame-time 0.25 --frame-count 100000000 > "$log" 2>&1 &
 pid=$!
 trap clean_up EXIT
 
