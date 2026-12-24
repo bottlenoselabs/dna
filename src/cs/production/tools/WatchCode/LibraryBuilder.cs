@@ -10,19 +10,20 @@ internal static class LibraryBuilder
 {
     public static string Build(GameProject game)
     {
+        game.WriteCodeState(CodeState.Building);
         var before = ReadBuilds(game.LibrariesFolder);
         var time = Stopwatch.StartNew();
         string[] arguments = ["build", game.ProjectPath, .. game.BuildOptions, "-t:BuildPlugins", "--nologo", "--verbosity", "quiet", "-terminalLogger:off"];
         if (!Dotnet.TryRead(arguments, out var output))
         {
+            game.WriteCodeState(CodeState.Failed);
             Console.Error.WriteLine(ReadErrors(output));
             return "The code didn't build, so the game keeps what it has.";
         }
 
-        return Describe(
-            before,
-            ReadBuilds(game.LibrariesFolder),
-            time.Elapsed);
+        var changed = GetChanged(before, ReadBuilds(game.LibrariesFolder));
+        game.WriteCodeState(changed.Length == 0 ? CodeState.Unchanged : CodeState.Ready);
+        return Describe(changed, time.Elapsed);
     }
 
     internal static string ReadErrors(string output)
@@ -35,16 +36,17 @@ internal static class LibraryBuilder
         return errors.Length == 0 ? output : string.Join(Environment.NewLine, errors);
     }
 
-    internal static string Describe(
-        IReadOnlyDictionary<string, string> before,
-        IReadOnlyDictionary<string, string> after,
-        TimeSpan time)
+    internal static string[] GetChanged(IReadOnlyDictionary<string, string> before, IReadOnlyDictionary<string, string> after)
     {
-        var changed = after
+        return after
             .Where(x => !before.TryGetValue(x.Key, out var build) || build != x.Value)
             .Select(static x => x.Key)
             .Order(StringComparer.Ordinal)
             .ToArray();
+    }
+
+    internal static string Describe(string[] changed, TimeSpan time)
+    {
         return changed.Length == 0
             ? "Nothing changed in the game's libraries. After a change to what the game runs itself, such as a system's constructor, build the whole game."
             : string.Create(CultureInfo.InvariantCulture, $"Built {string.Join(" and ", changed)} in {time.TotalSeconds:0.0}s.");

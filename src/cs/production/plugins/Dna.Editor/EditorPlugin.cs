@@ -152,6 +152,7 @@ public partial struct EditorPlugin : IPlugin
             return Ui.FreeArea;
         }
 
+        ReadCodeStateNowAndThen();
         ShowToolbar(ref clock);
         RunCommands(ref clock);
         ShowDestroyDialog();

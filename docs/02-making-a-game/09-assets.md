@@ -79,7 +79,7 @@ bundle.Destroy();
 
 ## Watching while a game runs
 
-A game with the [in-game editor](13-in-game-editor.md#windows) does this itself: it starts Assetyard, which cooks what changed, and then again each time a raw file changes, until the game ends. Hot Reload, in the editor's Assets window, turns it off and on. It's off without a window, and while [recording or replaying](02-input.md).
+A game with the [in-game editor](13-in-game-editor.md#windows) does this itself: it starts Assetyard, which cooks what changed, and then again each time a raw file changes, until the game ends. Hot Reload, in the editor's [toolbar](13-in-game-editor.md#the-toolbar), turns it off and on. It's off without a window, and while [recording or replaying](02-input.md).
 
 For a game without the editor, run `watch` in a terminal next to it, until you press Ctrl+C:
 

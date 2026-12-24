@@ -98,7 +98,6 @@ public partial struct EditorPlugin
 
     private static void ShowAssets()
     {
-        ShowHotReload();
         if (!State.HasRawAssets)
         {
             Ui.Text("This game has no raw assets, or it's published without them"u8);
@@ -111,7 +110,6 @@ public partial struct EditorPlugin
             return;
         }
 
-        Ui.SameLine();
         _ = Ui.ToggleButton(
             "Failed"u8,
             ref State.IsOnlyFailedAssets,

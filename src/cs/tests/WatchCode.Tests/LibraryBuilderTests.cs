@@ -12,19 +12,19 @@ public sealed class LibraryBuilderTests
     {
         var after = new Dictionary<string, string>(Before) { ["Game"] = "2" };
 
-        Assert.Equal("Built Game in 3.5s.", LibraryBuilder.Describe(Before, after, TimeSpan.FromSeconds(3.5)));
+        Assert.Equal("Built Game in 3.5s.", LibraryBuilder.Describe(LibraryBuilder.GetChanged(Before, after), TimeSpan.FromSeconds(3.5)));
     }
 
     [Fact]
     public void ABuildThatChangesNoLibrarySaysWhatToDo()
     {
-        Assert.Contains("build the whole game", LibraryBuilder.Describe(Before, Before, TimeSpan.Zero), StringComparison.Ordinal);
+        Assert.Contains("build the whole game", LibraryBuilder.Describe(LibraryBuilder.GetChanged(Before, Before), TimeSpan.Zero), StringComparison.Ordinal);
     }
 
     [Fact]
     public void TheFirstBuildNamesEachLibrary()
     {
-        Assert.Equal("Built Dna.Editor and Game in 1.0s.", LibraryBuilder.Describe(new Dictionary<string, string>(), Before, TimeSpan.FromSeconds(1)));
+        Assert.Equal("Built Dna.Editor and Game in 1.0s.", LibraryBuilder.Describe(LibraryBuilder.GetChanged(new Dictionary<string, string>(), Before), TimeSpan.FromSeconds(1)));
     }
 
     [Fact]

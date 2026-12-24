@@ -9,6 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="../FileReplacer.cs" Link="FileReplacer.cs" />
     <Compile Include="../FolderWatcher.cs" Link="FolderWatcher.cs" />
   </ItemGroup>
 

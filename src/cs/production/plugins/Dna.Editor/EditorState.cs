@@ -46,6 +46,8 @@ internal partial struct EditorState : IPluginState
     public HotReloadTool WatchCode;
     public bool CanHotReload;
     public bool IsHotReloading;
+    public CodeState CodeState;
+    public int FramesUntilCodeStateRead;
     public StringDynamic Layout;
     public StringDynamic SavedLayout;
     public int FramesSinceSave;

@@ -58,10 +58,12 @@ internal static class CommandLine
             inputToEndWith,
             () =>
             {
+                game.WriteCodeState(CodeState.Ready);
                 var names = string.Join(", ", game.CodeFolders.Select(Path.GetFileName));
                 Console.WriteLine($"watchcode: Watching the code in {names}, to build the libraries in {game.LibrariesFolder}.{(inputToEndWith == null ? " Press Ctrl+C to stop." : string.Empty)}");
             },
             () => Console.WriteLine($"watchcode: {LibraryBuilder.Build(game)}"));
+        game.WriteCodeState(CodeState.Ready);
         Console.WriteLine("watchcode: Stopped watching.");
         return Success;
     }
