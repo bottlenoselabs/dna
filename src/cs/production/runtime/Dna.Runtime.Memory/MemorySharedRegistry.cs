@@ -6,6 +6,7 @@ namespace bottlenoselabs.Dna.Runtime;
 internal struct MemorySharedRegistry
 {
     public MemoryRegistryState Records;
+    public MemoryRanges Ranges;
     public int Generation;
     public uint LastIdGeneration;
     public MemoryLock StatesLock;

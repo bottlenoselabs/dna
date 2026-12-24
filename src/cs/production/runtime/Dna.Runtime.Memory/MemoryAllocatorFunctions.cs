@@ -180,9 +180,14 @@ internal static class MemoryAllocatorFunctions
 
     public static void AddAllocated(ref MemoryAllocatorState state, long size)
     {
-        var allocated = Interlocked.Add(ref state.AllocatedBytes, size);
         _ = Interlocked.Increment(ref state.AllocationCount);
         _ = Interlocked.Increment(ref state.LiveCount);
+        AddGrown(ref state, size);
+    }
+
+    public static void AddGrown(ref MemoryAllocatorState state, long size)
+    {
+        var allocated = Interlocked.Add(ref state.AllocatedBytes, size);
         var peak = Volatile.Read(ref state.PeakBytes);
         while (allocated > peak)
         {

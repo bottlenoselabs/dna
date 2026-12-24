@@ -3,10 +3,9 @@
 
 namespace bottlenoselabs.Dna.Runtime;
 
-internal struct ArrayState
+internal struct MemoryRanges
 {
-    public MemoryBlock Header;
-    public MemoryBlock Data;
-    public int Count;
-    public int Capacity;
+    public MemoryLock Lock;
+    public MemoryRange* First;
+    public MemoryRange* FirstFree;
 }
