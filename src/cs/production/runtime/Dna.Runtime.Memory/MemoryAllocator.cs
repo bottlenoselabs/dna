@@ -111,6 +111,22 @@ public readonly struct MemoryAllocator
         MemoryRegistryFunctions.RemoveAllocator(_id);
     }
 
+    internal MemoryRange* AllocateRange(long sizeBytes, MemoryCallSite callSite)
+    {
+        if (!CheckAlive())
+        {
+            return null;
+        }
+
+        var range = MemoryRangeFunctions.Take(_id, sizeBytes, callSite.Id);
+        if (range == null)
+        {
+            Checks.Fail("The allocator '{0}' couldn't get {1} bytes at {2}."u8, State.Name, sizeBytes, callSite);
+        }
+
+        return range;
+    }
+
     internal static MemoryAllocator Create(MemoryBudget budget, StringInline name)
     {
         return new MemoryAllocator(MemoryAllocatorFunctions.Create(budget, default, name, 0));

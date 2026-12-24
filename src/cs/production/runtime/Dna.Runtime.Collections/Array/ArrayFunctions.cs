@@ -17,125 +17,47 @@ internal static class ArrayFunctions
         return sizeof(ArrayHeader) + (capacity * sizeof(T));
     }
 
-    public static ArrayState* Create<T>(
-        MemoryAllocator allocator,
-        int capacity,
-        MemoryCallSite callSite)
+    public static long GetRangeSizeBytes<T>(int capacity)
         where T : unmanaged
     {
-        var header = allocator.Allocate(sizeof(ArrayState), MemoryAllocator.DefaultAlignment, callSite);
-        if (header.IsEmpty)
-        {
-            return null;
-        }
-
-        var data = allocator.Allocate(Math.Max(capacity * sizeof(T), 1), MemoryAllocator.DefaultAlignment, callSite);
-        if (data.IsEmpty)
-        {
-            allocator.Free(header, callSite);
-            return null;
-        }
-
-        ref var state = ref header.GetRef<ArrayState>(0);
-        state.Header = header;
-        state.Data = data;
-        state.Count = 0;
-        state.Capacity = capacity;
-        return (ArrayState*)header.Address;
+        return MemoryRange.SizeBytes + ((long)capacity * sizeof(T));
     }
 
-    public static bool Grow<T>(
-        MemoryAllocator allocator,
-        ref ArrayState state,
-        int capacity)
+    public static void SetRangeCapacity<T>(MemoryRange* range)
         where T : unmanaged
     {
-        if (capacity <= state.Capacity)
+        unsafe
         {
-            return true;
+            range->Capacity = (int)((range->CommittedBytes - MemoryRange.SizeBytes) / sizeof(T));
+        }
+    }
+
+    public static bool GrowRange<T>(MemoryRange* range, int capacity)
+        where T : unmanaged
+    {
+        unsafe
+        {
+            if (!MemoryRangeFunctions.Grow(ref *range, GetRangeSizeBytes<T>(capacity)))
+            {
+                Checks.Fail(
+                    "An ArrayDynamic of {0} items couldn't grow to {1}: it gets at most {2} MB, and only while the computer has memory left."u8,
+                    range->Count,
+                    capacity,
+                    MemoryRangeFunctions.ReservedBytes / MemoryOptions.Megabyte);
+                return false;
+            }
         }
 
-        var grown = (int)Math.Min(Math.Max(Math.Max(capacity, (long)state.Capacity * 2), 4), int.MaxValue / sizeof(T));
-        if (grown < capacity)
-        {
-            return false;
-        }
-
-        var data = allocator.Allocate(grown * sizeof(T), MemoryAllocator.DefaultAlignment);
-        if (data.IsEmpty)
-        {
-            return false;
-        }
-
-        GetItems<T>(state).CopyTo(data.AsSpan<T>());
-        allocator.Free(state.Data);
-        state.Data = data;
-        state.Capacity = grown;
+        SetRangeCapacity<T>(range);
         return true;
     }
 
-    public static Span<T> GetItems<T>(in ArrayState state)
+    public static ref T FailItem<T>(ArrayDynamic<T> items, int index)
         where T : unmanaged
     {
-        return state.Data.AsSpan<T>()[..state.Count];
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static ref T GetItem<T>(
-        in ArrayState state,
-        int index)
-        where T : unmanaged
-    {
-        if ((uint)index >= (uint)state.Count)
-        {
-            _ = CheckIndex(index, state.Count);
-            return ref GetItems<T>(state)[index];
-        }
-
-        unsafe
-        {
-            return ref ((T*)state.Data.Address)[index];
-        }
-    }
-
-    public static void Add<T>(
-        ref ArrayState state,
-        in T item)
-        where T : unmanaged
-    {
-        state.Data.GetRef<T>(state.Count++) = item;
-    }
-
-    public static void Insert<T>(
-        ref ArrayState state,
-        int index,
-        in T item)
-        where T : unmanaged
-    {
-        var all = state.Data.AsSpan<T>();
-        all.Slice(index, state.Count - index).CopyTo(all[(index + 1)..]);
-        all[index] = item;
-        state.Count++;
-    }
-
-    public static void RemoveAt<T>(
-        ref ArrayState state,
-        int index)
-        where T : unmanaged
-    {
-        var items = GetItems<T>(state);
-        items[(index + 1)..].CopyTo(items[index..]);
-        state.Count--;
-    }
-
-    public static void RemoveAtSwapBack<T>(
-        ref ArrayState state,
-        int index)
-        where T : unmanaged
-    {
-        var items = GetItems<T>(state);
-        items[index] = items[^1];
-        state.Count--;
+        var span = items.AsSpan();
+        _ = CheckIndex(index, span.Length);
+        return ref span[index];
     }
 
     public static bool CheckIndex(

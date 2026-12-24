@@ -42,7 +42,8 @@ public sealed class BedrockCallAnalyzer : DiagnosticAnalyzer
         "/Dna.Framework/Display/",
         "/Dna.Framework/Gpu/",
         "/Dna.Framework/Plugins/",
-        "/Dna.Runtime.Memory/Cpu/"
+        "/Dna.Runtime.Memory/Cpu/",
+        "/Dna.Runtime.Memory/Pages/"
     ];
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Descriptor];

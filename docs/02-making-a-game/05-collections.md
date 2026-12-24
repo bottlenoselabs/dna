@@ -42,14 +42,15 @@ scores.Destroy();
 - A copy of a collection made with `Create` is the same collection, so pass it by value. Don't use any copy after `Destroy()`.
 - Destroy every collection made with `Create` before the game ends. Otherwise a check fails for its memory, and the log lists where it came from.
 - Arrays, queues, deques and object pools give their items by `ref`, and a map gives its values by `ref`, so you can change them in place.
-- Adding to a `…Dynamic` collection can move its items, so don't keep a `ref` or a `Span<T>` from before. Adding to any other collection doesn't. To keep track of one item, put it in an [object pool](#object-pools) and keep its id.
+- Adding to an array never moves its items, so a `ref` to one stays good until another is inserted or removed. To keep track of one item, put it in an [object pool](#object-pools) and keep its id.
+- Adding to any other `…Dynamic` collection can move its items, so don't keep a `ref` or a `Span<T>` from before.
 - An array checks the index each time, as in `enemies[index]`, so take its `AsSpan()` once for a loop over many items.
 - Growing allocates memory. For a collection that's used while a game plays, pass `Create` the capacity that it needs.
 - Collections have no locks. Don't change one on a thread while another thread uses it.
 
 ## Inline arrays
 
-An inline array keeps its items in the struct that has it, such as a component. Use one when many things each have a few items. `[ArrayFixed]` turns a struct into an array of its field, and says how many items it has:
+An inline array keeps its items in the struct that has it, such as a component. Use one when many things each have a few items: even an empty `ArrayDynamic` takes kilobytes. `[ArrayFixed]` turns a struct into an array of its field, and says how many items it has:
 
 ```csharp
 [ArrayFixed(8)]
