@@ -141,7 +141,13 @@ While the editor is shown, its [menu bar](10-ui.md#menus) is across the top of t
 
 ## The toolbar
 
-Under the menu bar are the commands used most, which are in the menus too: Edit the Game, Pause, Step Forward, and Profile, which starts and stops the profiler. A button that's on is filled.
+Under the menu bar are the commands used most, which are in the menus too: Edit the Game, Pause, Step Forward, Profile, which starts and stops the profiler, and Hot Reload. A button that's on is filled.
+
+While the game runs, Hot Reload [cooks the assets](09-assets.md#watching-while-a-game-runs) that change, and builds the [code](14-plugins.md#changing-one-while-the-game-runs) that does. The toolbar's right end shows how the code's build is going:
+
+- **Building code:** the game gets it soon.
+- **Code failed:** it didn't compile, so the game keeps what it has. The errors are in the game's terminal.
+- **No change: may need a full build:** none of the game's libraries changed. What the game runs itself, such as a system's constructor, needs the whole game to be built.
 
 ## Windows
 
@@ -158,7 +164,7 @@ The windows are tabs in [docks](10-ui.md#docks) around the game: Entities at the
 | Memory | How much of the [memory](01-game.md#memory-budgets) the game uses: how much of it the budgets give out and what's left or over, the last frames' use against it, each budget's limit, use and what it has left, in bytes and as a share of the limit, and its peak, and a list of the allocators with each one's use. The allocator that's selected shows its budget, use, peak, capacity, how many blocks it's lending, and how many times it allocated, freed and reset. A count of blocks that only grows is a leak |
 | Diagnostics | The last lines of the [log](07-logging.md), the newest first, with their time, level, and the file and line that logged them. A line logged again and again is shown once, with a count. Its buttons show or hide errors, warnings and info, each with how many there were since the log was cleared, and clear it, and Filter shows the lines with its text in their message or file. A click on a line opens its whole message, with Copy. Its tab has a count of the errors |
 | Console | A field to type commands into, and what each one answered, the newest first |
-| Assets | The game's [assets](09-assets.md) as they were at the last cook, each with its state, the sizes of its raw and cooked files, and when it was cooked. Failed shows only those that didn't cook, and its tab has a count of them. A click on one shows why. While the game runs, Hot Reload [cooks the assets](09-assets.md#watching-while-a-game-runs) that change, and builds the [code](14-plugins.md#changing-one-while-the-game-runs) that does |
+| Assets | The game's [assets](09-assets.md) as they were at the last cook, each with its state, the sizes of its raw and cooked files, and when it was cooked. Failed shows only those that didn't cook, and its tab has a count of them. A click on one shows why |
 | Ui Settings | The [Ui](10-ui.md)'s sizes and colors, such as the gap between a label and its control, to change while the game runs. Changes last until the game stops. Copy Changes copies them as text, to put in the design system, and Reset puts the design's back |
 
 In Console:

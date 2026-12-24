@@ -68,7 +68,7 @@ Forty-six components ship in the bundle as `window.EngineEditor`. Read each one'
 
 - Assets have two forms: the raw file people edit, and the cooked form the game loads. `AssetBrowser` shows both and whether they match.
 - State is always words with an icon: "Cooked", "Raw changed", "Not cooked", "Cooking 42%", or why it failed.
-- Hot reload is a visible toggle. When on, a changed raw file is cooked and swapped into the running game, and the row shows when.
+- Hot reload is a visible toggle in the toolbar. When on, a changed raw file is cooked and swapped into the running game, and the row shows when.
 - A failed cook never removes the working asset from the game.
 
 ## Docking

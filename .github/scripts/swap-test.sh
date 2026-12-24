@@ -50,7 +50,12 @@ run_command() {
 }
 
 run_command "$1/BuildWatchCode.txt"
+echo Failed > "$1/CodeState.txt"
 run_command "$1/WatchCode.txt"
+if [ "$(cat "$1/CodeState.txt")" != "Ready" ]; then
+  echo "::error::WatchCode didn't clear an old state of the code's build."
+  exit 1
+fi
 
 build=$(tr -d '\r\n' < "$plugins/Game.txt")
 library=$(ls "$plugins/Game.$build".*)

@@ -33,6 +33,39 @@ public sealed class GameProjectTests
         Assert.Null(Parse(string.Empty, ["Dna.Framework/Dna.Framework.csproj"], []));
     }
 
+    [Fact]
+    public void AFileThatsReadForLongDoesntStopTheNextStateFromBeingWritten()
+    {
+        var folder = Directory.CreateTempSubdirectory("watchcode-tests-");
+        var game = new GameProject
+        {
+            ProjectPath = string.Empty,
+            BuildOptions = [],
+            CodeFolders = [],
+            LibrariesFolder = Path.Combine(folder.FullName, "Plugins")
+        };
+        var path = Path.Combine(folder.FullName, "CodeState.txt");
+
+        game.WriteCodeState(CodeState.Building);
+        var building = File.ReadAllText(path);
+        using (File.OpenRead(path))
+        {
+            game.WriteCodeState(CodeState.Unchanged);
+        }
+
+        game.WriteCodeState(CodeState.Unchanged);
+        var unchanged = File.ReadAllText(path);
+        game.WriteCodeState(CodeState.Failed);
+        var failed = File.ReadAllText(path);
+        var files = Directory.GetFiles(folder.FullName);
+        folder.Delete(true);
+
+        Assert.Equal("Building", building);
+        Assert.Equal("Unchanged", unchanged);
+        Assert.Equal("Failed", failed);
+        Assert.Equal([path], files);
+    }
+
     private static GameProject? Parse(
         string isEnabledGameLibrary,
         string[] references,

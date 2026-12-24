@@ -3,16 +3,13 @@
 
 using System.Globalization;
 using System.Text;
+using bottlenoselabs.Tools;
 
 namespace bottlenoselabs.Assetyard;
 
 internal static class CookedAssetList
 {
     public const string FileName = ".assets";
-
-    private const int MostTries = 10;
-
-    private static readonly TimeSpan TimeBetweenTries = TimeSpan.FromMilliseconds(10);
 
     public static void Write(
         string cookedFolder,
@@ -43,31 +40,6 @@ internal static class CookedAssetList
         }
 
         _ = Directory.CreateDirectory(cookedFolder);
-        var writingPath = path + ".writing";
-        File.WriteAllText(writingPath, list);
-        Replace(writingPath, path);
-    }
-
-    private static void Replace(string writingPath, string path)
-    {
-        for (var i = 1; i <= MostTries; i++)
-        {
-            try
-            {
-                File.Move(writingPath, path, true);
-                return;
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-            {
-                if (i == MostTries)
-                {
-                    Console.Error.WriteLine($"assetyard: The list of assets '{path}' couldn't be written: {exception.Message}");
-                    File.Delete(writingPath);
-                    return;
-                }
-
-                Thread.Sleep(TimeBetweenTries);
-            }
-        }
+        FileReplacer.Write(path, list);
     }
 }

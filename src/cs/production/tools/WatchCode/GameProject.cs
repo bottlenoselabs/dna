@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
 using System.Text.Json;
+using bottlenoselabs.Tools;
 
 namespace bottlenoselabs.WatchCode;
 
@@ -16,6 +17,8 @@ internal sealed class GameProject
     public required IReadOnlyList<string> CodeFolders { get; init; }
 
     public required string LibrariesFolder { get; init; }
+
+    public string CodeStatePath => Path.Combine(Path.GetDirectoryName(LibrariesFolder)!, "CodeState.txt");
 
     public static GameProject? Read(string path, IReadOnlyList<string> options)
     {
@@ -35,6 +38,11 @@ internal sealed class GameProject
         }
 
         return game;
+    }
+
+    public void WriteCodeState(CodeState state)
+    {
+        FileReplacer.Write(CodeStatePath, state.ToString());
     }
 
     internal static GameProject? Parse(

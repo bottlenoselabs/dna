@@ -115,6 +115,17 @@ public partial struct EditorPlugin
             SetProfiling(!Profiler.IsRecording);
         }
 
+        var hotReloadOptions = new UiMenuItemOptions
+        {
+            IsCheckable = true,
+            IsChecked = State.IsHotReloading,
+            IsDisabled = !State.CanHotReload
+        };
+        if (Ui.MenuItem("Hot Reload"u8, hotReloadOptions))
+        {
+            State.IsHotReloading = !State.IsHotReloading;
+        }
+
         Ui.Separator();
         ShowClock(clock);
         Ui.EndMenu();
