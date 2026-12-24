@@ -99,6 +99,11 @@ public static class EntityComponents
             return false;
         }
 
+        if (Volatile.Read(ref state.Sizes[index]) == encodedSize)
+        {
+            return true;
+        }
+
         var found = Interlocked.CompareExchange(ref state.Sizes[index], encodedSize, Unknown);
         if (found == Unknown)
         {
