@@ -43,8 +43,8 @@ clean_up() {
 run_command() {
   local arguments=()
   while IFS= read -r argument; do
-    arguments+=("${argument%$'\r'}")
-  done < "$1"
+    arguments+=("$argument")
+  done < <(tr -d '\r' < "$1")
 
   "${arguments[@]}" < /dev/null
 }
