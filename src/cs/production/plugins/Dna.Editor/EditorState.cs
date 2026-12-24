@@ -47,6 +47,7 @@ internal partial struct EditorState : IPluginState
     public ChildProgram Assetyard;
     public bool CanHotReload;
     public bool IsHotReloading;
+    public bool IsAssetyardBuilding;
     public bool IsAssetyardStopping;
     public StringDynamic Layout;
     public StringDynamic SavedLayout;

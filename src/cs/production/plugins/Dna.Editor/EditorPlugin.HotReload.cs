@@ -7,6 +7,8 @@ namespace bottlenoselabs.Dna.Editor;
 
 public partial struct EditorPlugin
 {
+    private static ReadOnlySpan<byte> BuildAssetyardPath => "BuildAssetyard.txt"u8;
+
     private static ReadOnlySpan<byte> WatchAssetsPath => "WatchAssets.txt"u8;
 
     private static void InitializeHotReload()
@@ -19,6 +21,7 @@ public partial struct EditorPlugin
     {
         State.CanHotReload = false;
         State.IsHotReloading = false;
+        State.IsAssetyardBuilding = false;
         State.IsAssetyardStopping = false;
         State.Assetyard.Destroy();
     }
@@ -28,7 +31,13 @@ public partial struct EditorPlugin
         if (State.Assetyard.HasEnded(out var exitCode))
         {
             State.Assetyard.Destroy();
-            if (!State.IsAssetyardStopping)
+            var isBuilt = State.IsAssetyardBuilding && exitCode == 0;
+            State.IsAssetyardBuilding = false;
+            if (isBuilt && State.IsHotReloading)
+            {
+                StartAssetyard(WatchAssetsPath);
+            }
+            else if (!isBuilt && !State.IsAssetyardStopping)
             {
                 State.IsHotReloading = false;
                 Log.Warning("Hot Reload is off, because Assetyard ended with the exit code {0}. Its messages are in the game's terminal"u8, exitCode);
@@ -45,19 +54,20 @@ public partial struct EditorPlugin
 
         if (State.IsHotReloading && !State.Assetyard.IsAlive)
         {
-            StartAssetyard();
+            StartAssetyard(BuildAssetyardPath);
+            State.IsAssetyardBuilding = State.Assetyard.IsAlive;
         }
     }
 
-    private static void StartAssetyard()
+    private static void StartAssetyard(ReadOnlySpan<byte> commandPath)
     {
-        var file = Files.Open(FileFolder.Game, WatchAssetsPath);
+        var file = Files.Open(FileFolder.Game, commandPath);
         var read = file.ReadAll(Memory.Allocator, out var arguments);
         file.Close();
         if (read.IsError)
         {
             State.IsHotReloading = false;
-            Log.Error("Hot Reload is off, because WatchAssets.txt couldn't be read: {0}"u8, read.Error);
+            Log.Error("Hot Reload is off, because {0} couldn't be read: {1}"u8, commandPath, read.Error);
             return;
         }
 

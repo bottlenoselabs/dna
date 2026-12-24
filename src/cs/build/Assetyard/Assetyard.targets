@@ -8,18 +8,25 @@
   </PropertyGroup>
 
   <Target Name="_DnaNameCookedAssets" BeforeTargets="AssignTargetPaths" Condition=" Exists('$(_DnaRawAssetsFolder)') ">
+    <MSBuild Projects="$(_DnaAssetyardProject)" Targets="GetTargetPath" Properties="Configuration=Release" RemoveProperties="IsZeroCSharp;OutputPath;ArtifactsPath;GpuApi;RuntimeIdentifier;SelfContained;TargetFramework;PublishDir;_IsPublishing">
+      <Output TaskParameter="TargetOutputs" PropertyName="_DnaAssetyardPath" />
+    </MSBuild>
     <PropertyGroup>
+      <_DnaBuildAssetyardFile>$(IntermediateOutputPath)BuildAssetyard.txt</_DnaBuildAssetyardFile>
       <_DnaCookedAssetsFile>$(IntermediateOutputPath)CookedAssets.txt</_DnaCookedAssetsFile>
       <_DnaWatchAssetsFile>$(IntermediateOutputPath)WatchAssets.txt</_DnaWatchAssetsFile>
       <_DnaDotnet>$(DOTNET_HOST_PATH)</_DnaDotnet>
       <_DnaDotnet Condition=" '$(_DnaDotnet)' == '' ">dotnet</_DnaDotnet>
-      <_DnaWatchCommand>$(_DnaDotnet);run;--project;$([MSBuild]::NormalizePath('$(_DnaAssetyardProject)'));--configuration;Release;--;watch;$(MSBuildProjectDirectory);--gpu-api;$(GpuApi);--until-input-ends</_DnaWatchCommand>
+      <_DnaBuildAssetyardCommand>$(_DnaDotnet);build;$([MSBuild]::NormalizePath('$(_DnaAssetyardProject)'));--configuration;Release;--verbosity;quiet;--nologo;-nodeReuse:false</_DnaBuildAssetyardCommand>
+      <_DnaWatchCommand>$(_DnaDotnet);$(_DnaAssetyardPath);watch;$(MSBuildProjectDirectory);--gpu-api;$(GpuApi);--until-input-ends</_DnaWatchCommand>
       <_DnaWatchCommand Condition=" '$(SlangCompiler)' != '' ">$(_DnaWatchCommand);--slangc;$(SlangCompiler)</_DnaWatchCommand>
     </PropertyGroup>
+    <WriteLinesToFile File="$(_DnaBuildAssetyardFile)" Lines="$(_DnaBuildAssetyardCommand)" Overwrite="true" WriteOnlyWhenDifferent="true" />
     <WriteLinesToFile File="$(_DnaCookedAssetsFile)" Lines="$(_DnaCookedAssetsFolder)" Overwrite="true" WriteOnlyWhenDifferent="true" />
     <WriteLinesToFile File="$(_DnaWatchAssetsFile)" Lines="$(_DnaWatchCommand)" Overwrite="true" WriteOnlyWhenDifferent="true" />
     <ItemGroup>
-      <FileWrites Include="$(_DnaCookedAssetsFile);$(_DnaWatchAssetsFile)" />
+      <FileWrites Include="$(_DnaBuildAssetyardFile);$(_DnaCookedAssetsFile);$(_DnaWatchAssetsFile)" />
+      <None Include="$(_DnaBuildAssetyardFile)" Link="BuildAssetyard.txt" CopyToOutputDirectory="IfDifferent" CopyToPublishDirectory="Never" />
       <None Include="$(_DnaCookedAssetsFile)" Link="CookedAssets.txt" CopyToOutputDirectory="IfDifferent" CopyToPublishDirectory="Never" />
       <None Include="$(_DnaWatchAssetsFile)" Link="WatchAssets.txt" CopyToOutputDirectory="IfDifferent" CopyToPublishDirectory="Never" />
     </ItemGroup>
