@@ -8,14 +8,19 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace bottlenoselabs.Dna.Analyzers.DnaGame0019;
 
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
-public sealed class PluginStaticFieldAnalyzer : DiagnosticAnalyzer
+public sealed class LibraryStaticFieldAnalyzer : DiagnosticAnalyzer
 {
-    public const string PluginInterfaceName = "bottlenoselabs.Dna.Framework.IPlugin";
+    public static readonly ImmutableArray<string> InterfaceNames =
+    [
+        "bottlenoselabs.Dna.Framework.IPlugin",
+        "bottlenoselabs.Dna.Framework.ISystem",
+        "bottlenoselabs.Dna.Framework.IParallelSystem"
+    ];
 
     public static readonly DiagnosticDescriptor Descriptor = GameCodeDescriptors.Create(
         "DnaGame0019",
-        "Plugins keep their state in StateType's struct",
-        "The static field '{0}' can change, and a plugin's new build doesn't get its value: keep it in the plugin's state");
+        "Plugins and systems keep no state in static fields",
+        "The static field '{0}' can change, and the game and each build of a library have their own: keep it in a component, a singleton or the plugin's state");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Descriptor];
 
@@ -28,23 +33,26 @@ public sealed class PluginStaticFieldAnalyzer : DiagnosticAnalyzer
 
     private static void Start(CompilationStartAnalysisContext context)
     {
-        if (context.Compilation.GetTypeByMetadataName(PluginInterfaceName) is { } pluginInterface &&
-            HasPlugin(context.Compilation.Assembly.GlobalNamespace, pluginInterface))
+        var interfaces = InterfaceNames
+            .Select(context.Compilation.GetTypeByMetadataName)
+            .OfType<INamedTypeSymbol>()
+            .ToImmutableArray();
+        if (!interfaces.IsEmpty && HasTypeWithAny(context.Compilation.Assembly.GlobalNamespace, interfaces))
         {
             context.RegisterSymbolAction(Analyze, SymbolKind.NamedType);
         }
     }
 
-    private static bool HasPlugin(INamespaceOrTypeSymbol container, INamedTypeSymbol pluginInterface)
+    private static bool HasTypeWithAny(INamespaceOrTypeSymbol container, ImmutableArray<INamedTypeSymbol> interfaces)
     {
         foreach (var member in container.GetMembers())
         {
-            if (member is INamedTypeSymbol { TypeKind: not TypeKind.Interface } type && type.AllInterfaces.Contains(pluginInterface, SymbolEqualityComparer.Default))
+            if (member is INamedTypeSymbol { TypeKind: not TypeKind.Interface } type && type.AllInterfaces.Any(x => interfaces.Contains(x, SymbolEqualityComparer.Default)))
             {
                 return true;
             }
 
-            if (member is INamespaceOrTypeSymbol inner && HasPlugin(inner, pluginInterface))
+            if (member is INamespaceOrTypeSymbol inner && HasTypeWithAny(inner, interfaces))
             {
                 return true;
             }

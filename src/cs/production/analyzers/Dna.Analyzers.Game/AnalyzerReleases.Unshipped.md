@@ -24,4 +24,4 @@ DnaGame0015 | bottlenoselabs.Dna.Game | Warning | ObjectEqualityAnalyzer: Equals
 DnaGame0016 | bottlenoselabs.Dna.Game | Warning | MathFunctionAnalyzer: a math function from the C library
 DnaGame0017 | bottlenoselabs.Dna.Game | Warning | NumericsAnalyzer: a vector or matrix type from System.Numerics
 DnaGame0018 | bottlenoselabs.Dna.Game | Warning | LargeStaticFieldAnalyzer: a static field of more than 64 bytes
-DnaGame0019 | bottlenoselabs.Dna.Game | Warning | PluginStaticFieldAnalyzer: a static field that can change, in a plugin
+DnaGame0019 | bottlenoselabs.Dna.Game | Warning | LibraryStaticFieldAnalyzer: a static field that can change, in a project with a plugin or a system

@@ -47,6 +47,6 @@ internal static class GameCodeAnalyzers
         new MathFunctionAnalyzer(),
         new NumericsAnalyzer(),
         new LargeStaticFieldAnalyzer(),
-        new PluginStaticFieldAnalyzer()
+        new LibraryStaticFieldAnalyzer()
     ];
 }
