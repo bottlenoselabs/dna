@@ -62,7 +62,7 @@ public static partial class Profiler
             {
                 if (_state == null)
                 {
-                    _state = Memory.GetPluginState<ProfilerState>("Profiler"u8, out _);
+                    _state = Memory.GetSharedState<ProfilerState>("Profiler"u8, out _);
                 }
 
                 return ref *_state;

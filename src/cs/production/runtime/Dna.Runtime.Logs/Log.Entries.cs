@@ -41,7 +41,7 @@ public static partial class Log
             {
                 if (_state == null)
                 {
-                    var state = Memory.GetPluginState<LogState>("Log"u8, out var isNew);
+                    var state = Memory.GetSharedState<LogState>("Log"u8, out var isNew);
                     if (isNew)
                     {
                         state->FirstNumber = 1;

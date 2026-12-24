@@ -56,7 +56,7 @@ public static partial class Memory
 
     internal static long AskedSize => IsInitialized ? State.AskedSize : 0;
 
-    internal static nint PluginRegistryAddress => MemoryRegistryFunctions.PluginRegistryAddress;
+    internal static nint SharedRegistryAddress => MemoryRegistryFunctions.SharedRegistryAddress;
 
     private static ref MemoryState State => ref MemoryRegistryFunctions.GetState();
 
@@ -113,22 +113,22 @@ public static partial class Memory
             size = totalRam;
         }
 
-        MemoryRegistryFunctions.CreatePluginRegistry();
+        MemoryRegistryFunctions.CreateSharedRegistry();
         Initialize(options, size, declared);
         return Result.Success;
     }
 
-    internal static void AttachPluginRegistry(nint address)
+    internal static void AttachSharedRegistry(nint address)
     {
-        MemoryRegistryFunctions.AttachPluginRegistry(address);
+        MemoryRegistryFunctions.AttachSharedRegistry(address);
     }
 
-    internal static T* GetPluginState<T>(StringInline name, out bool isNew)
+    internal static T* GetSharedState<T>(StringInline name, out bool isNew)
         where T : unmanaged
     {
         unsafe
         {
-            return (T*)MemoryRegistryFunctions.GetPluginState(name, sizeof(T), out isNew);
+            return (T*)MemoryRegistryFunctions.GetSharedState(name, sizeof(T), out isNew);
         }
     }
 

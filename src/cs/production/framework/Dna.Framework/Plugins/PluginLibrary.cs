@@ -137,7 +137,7 @@ internal static partial class PluginLibrary
 
         var load = default(PluginLoadState);
         load.GameFrameworkHash = FrameworkBuild.Hash;
-        load.PluginRegistry = Memory.PluginRegistryAddress;
+        load.SharedRegistry = Memory.SharedRegistryAddress;
         unsafe
         {
             fixed (PluginState* pluginPointer = &plugin)

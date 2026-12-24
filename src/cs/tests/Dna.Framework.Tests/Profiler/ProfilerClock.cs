@@ -10,7 +10,7 @@ internal static unsafe class ProfilerClock
     public static void Advance(TimeSpan time)
     {
         var ticks = (long)(time.TotalSeconds * Stopwatch.Frequency);
-        var state = Memory.GetPluginState<ProfilerState>("Profiler"u8, out _);
+        var state = Memory.GetSharedState<ProfilerState>("Profiler"u8, out _);
         state->FrameStartTicks -= ticks;
         for (var i = 0; i < state->OpenCount; i++)
         {

@@ -38,7 +38,7 @@ internal static class Jobs
             {
                 if (_state == null)
                 {
-                    _state = Memory.GetPluginState<JobsState>("Jobs"u8, out _);
+                    _state = Memory.GetSharedState<JobsState>("Jobs"u8, out _);
                 }
 
                 return ref *_state;

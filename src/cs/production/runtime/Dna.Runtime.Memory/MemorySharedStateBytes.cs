@@ -1,10 +1,12 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-namespace bottlenoselabs.Dna.Framework;
+namespace bottlenoselabs.Dna.Runtime;
 
-internal struct GamePluginState
+[InlineArray(SizeBytes)]
+internal struct MemorySharedStateBytes
 {
-    public bool HasWindow;
-    public bool IsRecordingOrReplaying;
+    public const int SizeBytes = 256 * 1024;
+
+    private byte _first;
 }

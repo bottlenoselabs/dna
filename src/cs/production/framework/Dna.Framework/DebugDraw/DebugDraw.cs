@@ -36,7 +36,7 @@ public static class DebugDraw
             {
                 if (_state == null)
                 {
-                    _state = Memory.GetPluginState<DebugDrawState>("DebugDraw"u8, out _);
+                    _state = Memory.GetSharedState<DebugDrawState>("DebugDraw"u8, out _);
                 }
 
                 return ref *_state;

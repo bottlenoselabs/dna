@@ -15,7 +15,7 @@ public static partial class Display
             {
                 if (_copied == null)
                 {
-                    _copied = Memory.GetPluginState<DisplayCopiedState>("Display"u8, out _);
+                    _copied = Memory.GetSharedState<DisplayCopiedState>("Display"u8, out _);
                 }
 
                 return ref *_copied;

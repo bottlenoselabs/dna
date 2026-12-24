@@ -512,7 +512,7 @@ public static partial class Ui
 
     private static UiState* FindState()
     {
-        var state = Memory.GetPluginState<UiState>("Ui"u8, out var isNew);
+        var state = Memory.GetSharedState<UiState>("Ui"u8, out var isNew);
         if (isNew)
         {
             unsafe

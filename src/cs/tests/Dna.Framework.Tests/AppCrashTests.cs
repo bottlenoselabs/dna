@@ -9,7 +9,7 @@ public sealed class AppCrashTests
 {
     [Theory]
     [InlineData(nameof(CrashProcess.FailACheck), "This check fails on purpose.")]
-    [InlineData(nameof(CrashProcess.ShareTooLargeAState), "The states that DNA's modules share with plugins need more memory than the plugin registry has for them.")]
+    [InlineData(nameof(CrashProcess.ShareTooLargeAState), "The states that DNA's modules share with plugins need more memory than the shared registry has for them.")]
     public async Task ACrashEndsTheGameAndSaysWhyAndWhere(string crash, string message)
     {
         var start = new ProcessStartInfo(Environment.ProcessPath!)
