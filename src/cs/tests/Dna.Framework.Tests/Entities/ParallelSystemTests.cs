@@ -83,6 +83,22 @@ public sealed class ParallelSystemTests : IDisposable
     }
 
     [Fact]
+    public void AParallelSystemChangesTheEntitiesOfEachSmallTable()
+    {
+        var entities = CreateMoving(20);
+        _world.AddSystem(default(TogglingParallelSystem), _world.Query<TestPosition, TestSpeed>());
+
+        _world.Progress();
+
+        for (var i = 0; i < entities.Length; i++)
+        {
+            Assert.Equal(i % 2 != 0, entities[i].Has<TestSleeping>());
+        }
+
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
     public void AParallelSystemIsNamedAsOtherSystemsAre()
     {
         _world.AddSystem(default(MovingSystem), _world.Query<TestPosition>());

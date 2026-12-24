@@ -17,6 +17,8 @@ public readonly struct EntityTable
 
     public int Count => World.GetRowCount(_index);
 
+    internal int Index => _index;
+
     internal int ColumnCount => World.GetColumnCount(_index);
 
     private ref WorldState World
