@@ -163,7 +163,7 @@ var gameOptions = new GameOptions
     {
         Size = 192 * MemoryOptions.Megabyte,
         GeneralBudget = 32 * MemoryOptions.Megabyte,
-        EntitiesBudget = 8 * MemoryOptions.Megabyte
+        EntitiesBudget = MemoryOptions.Megabyte
     }
 };
 ```

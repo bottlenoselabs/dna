@@ -42,7 +42,7 @@ planetOS also declares its [memory](../02-making-a-game/01-game.md#memory-budget
 | Budget | MB | The most that planetOS held, in MB |
 |---|---|---|
 | `General` | 32 | 14, while it saves images |
-| `Entities` | 16 | 11 |
+| `Entities` | 16 | 10 |
 | `Jobs` | 2 | 0.4 |
 | `Frames` | 1 | None |
 | `GPU` | 128 | 22, without a window |

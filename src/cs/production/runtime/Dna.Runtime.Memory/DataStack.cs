@@ -53,7 +53,7 @@ public readonly struct DataStack
         var array = DataStackFunctions.AddArray(_state, itemBytes);
         if (array == null)
         {
-            Checks.Fail("An array didn't fit on its DataStack: that gets at most {0} MB, and only while the computer has memory left."u8, DataStackFunctions.ReservedBytes / MemoryOptions.Megabyte);
+            Checks.Fail("An array didn't fit on its DataStack: that gets at most {0} MB, and only while the computer has memory left."u8, DataStackFunctions.LargestBytes / MemoryOptions.Megabyte);
         }
 
         return array;
