@@ -89,7 +89,7 @@ stack.Destroy();
 - Only the array on top can grow, and it's the first to be destroyed. Anything else fails a check.
 - Keep a stack for the next time, such as in a [system](12-entities.md#systems), instead of making one each time.
 - Destroying a stack destroys the arrays on it too.
-- A stack is for one thread at a time. A [parallel system](12-entities.md#systems) that needs arrays makes a stack in each `Run`, because threads that make arrays without one wait for each other.
+- A stack is for one thread at a time, so a [parallel system](12-entities.md#systems) makes its own in each `Run`.
 
 ## Inline arrays
 

@@ -16,12 +16,15 @@ public sealed unsafe class DataStackFunctionsTests : IDisposable
         FailedChecks.Release();
     }
 
-    [Fact]
-    public void AnArrayGrowsToTheEndOfItsStackAndNoOtherFits()
+    [Theory]
+    [InlineData(1)]
+    [InlineData(1_500)]
+    public void AnArrayGrowsToTheEndOfItsStackAndNoOtherFits(int stackCount)
     {
-        var stack = DataStack.Create(Memory.Allocator);
+        var stacks = Enumerable.Range(0, stackCount).Select(static _ => DataStack.Create(Memory.Allocator)).ToArray();
+        var stack = stacks[^1];
         var array = stack.AddArray(sizeof(byte));
-        var largest = DataStackFunctions.LargestBytes - array->Stack->FirstArrayBytes - DataStackArray.SizeBytes;
+        var largest = DataStackFunctions.LargestBytes - array->Stack->FirstArrayOffset - DataStackArray.SizeBytes;
 
         Assert.True(DataStackFunctions.GrowArray(array, largest - 500_000));
         Assert.True(DataStackFunctions.GrowArray(array, largest));
@@ -30,39 +33,66 @@ public sealed unsafe class DataStackFunctionsTests : IDisposable
         Assert.Equal((nint)array->Stack + DataStackFunctions.LargestBytes, (nint)array->Limit);
         array->Count = (int)largest;
         Assert.True(stack.AddArray(sizeof(byte)) == null);
-        Assert.Contains($"didn't fit on its DataStack: that gets at most {DataStackFunctions.LargestBytes / MemoryOptions.Megabyte} MB", FailedChecks.Messages[^1], StringComparison.Ordinal);
-        stack.Destroy();
+        Assert.Contains("didn't fit on its DataStack: that gets at most 2042 MB", FailedChecks.Messages[^1], StringComparison.Ordinal);
+        foreach (var each in stacks)
+        {
+            each.Destroy();
+        }
     }
 
     [Theory]
     [InlineData(4_096)]
     [InlineData(16_384)]
     [InlineData(65_536)]
-    public void ArraysDontAllStartAtTheSamePlaceInAPage(int pageBytes)
+    public void ItemsStartOnACacheLineInTheFirstHalfOfAPage(int pageBytes)
     {
-        const int waysOfACache = 8;
         const int lineBytes = 128;
         const int leastBytesBetweenNeighbors = 512;
-        var starts = Enumerable.Range(0, 128).Select(start => DataStackFunctions.GetFirstArrayBytes(start, pageBytes)).ToArray();
+        var offsets = Enumerable.Range(0, DataStackFunctions.PlaceCount).Select(place => DataStackFunctions.GetFirstArrayOffset(place, pageBytes)).ToArray();
 
-        Assert.All(starts, bytes => Assert.InRange(bytes, DataStackState.SizeBytes, (pageBytes / 2) + lineBytes));
-        Assert.All(starts, static bytes => Assert.Equal(0, (bytes + DataStackArray.SizeBytes) % lineBytes));
-        Assert.All(starts.CountBy(static bytes => bytes), static place => Assert.InRange(place.Value, 1, waysOfACache));
-        Assert.All(starts.Zip(starts[1..]), static pair => Assert.InRange(Math.Abs(pair.First - pair.Second), leastBytesBetweenNeighbors, int.MaxValue));
+        Assert.All(offsets, offset => Assert.InRange(offset, DataStackState.SizeBytes, (pageBytes / 2) + lineBytes));
+        Assert.All(offsets, static offset => Assert.Equal(0, (offset + DataStackArray.SizeBytes) % lineBytes));
+        Assert.All(offsets.Zip(offsets[1..]), static pair => Assert.InRange(Math.Abs(pair.First - pair.Second), leastBytesBetweenNeighbors, int.MaxValue));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(8)]
+    [InlineData(16)]
+    [InlineData(64)]
+    [InlineData(128)]
+    public void ArraysOfStacksThatFarApartFitInACache(int distance)
+    {
+        const int waysOfACache = 8;
+        const int smallestPageBytes = 4_096;
+        var places = Enumerable.Range(0, 32).Select(i => i * distance % DataStackFunctions.PlaceCount).ToArray();
+
+        var offsets = places.CountBy(static place => DataStackFunctions.GetFirstArrayOffset(place, smallestPageBytes));
+
+        Assert.All(offsets, static offset => Assert.InRange(offset.Value, 1, waysOfACache));
     }
 
     [Fact]
-    public void StacksStartInPagesThatATlbKeepsApart()
+    public void StacksStartInDifferentPlacesAndKeepThem()
     {
-        const int placeCount = 128;
-        var stacks = Enumerable.Range(0, placeCount / 2).Select(static _ => (nint)Memory.Allocator.AllocateStack(default)).ToArray();
-
-        var places = stacks.Select(static stack => stack / CpuMemoryInfo.Current.PageSize % placeCount).Distinct().Count();
-
-        Assert.InRange(places, stacks.Length / 2, stacks.Length);
-        foreach (var stack in stacks)
+        const int stackCount = 128;
+        const int leastPages = 64;
+        const int leastOffsets = 16;
+        for (var round = 0; round < 2; round++)
         {
-            DataStackFunctions.Destroy((DataStackState*)stack);
+            var stacks = Enumerable.Range(0, stackCount).Select(static _ => (nint)Memory.Allocator.AllocateStack(default)).ToArray();
+            var pages = stacks.Select(static stack => stack / CpuMemoryInfo.Current.PageSize % stackCount).Distinct().Count();
+            var offsets = stacks.Select(static stack => ((DataStackState*)stack)->FirstArrayOffset).Distinct().Count();
+            var largestOffset = stacks.Max(static stack => ((DataStackState*)stack)->FirstArrayOffset);
+            foreach (var stack in stacks)
+            {
+                DataStackFunctions.Destroy((DataStackState*)stack);
+            }
+
+            Assert.InRange(pages, leastPages, stackCount);
+            Assert.InRange(offsets, leastOffsets, stackCount);
+            Assert.InRange(largestOffset, DataStackState.SizeBytes, CpuMemoryInfo.Current.PageSize / 2);
         }
     }
 
@@ -73,8 +103,23 @@ public sealed unsafe class DataStackFunctionsTests : IDisposable
 
         var array = DataStackFunctions.AddArray(state, sizeof(int));
 
-        Assert.Equal(state->FirstArrayBytes, (byte*)array - (byte*)state);
+        Assert.Equal(state->FirstArrayOffset, (byte*)array - (byte*)state);
         Assert.Equal(0, (nint)state % CpuMemoryInfo.Current.PageSize);
+        DataStackFunctions.Destroy(state);
+    }
+
+    [Fact]
+    public void WhatAnArrayGrowsByIsAnAllocation()
+    {
+        var state = Memory.Allocator.AllocateStack(default);
+        var array = DataStackFunctions.AddArray(state, sizeof(byte));
+        var before = MemoryThreadFunctions.FindAllocations();
+
+        Assert.True(DataStackFunctions.GrowArray(array, 1_000_000));
+
+        var after = MemoryThreadFunctions.FindAllocations();
+        Assert.Equal(1, after.Count - before.Count);
+        Assert.Equal(state->CapacityBytes - CpuMemoryInfo.Current.PageSize, after.Bytes - before.Bytes);
         DataStackFunctions.Destroy(state);
     }
 

@@ -70,7 +70,7 @@ public sealed class ArrayDynamicTests : IDisposable
 
         Assert.Equal([1], items.AsSpan().ToArray());
         Assert.True(items.Add(2));
-        Assert.Contains("couldn't grow to 2147483648 items: it gets at most ", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
+        Assert.Contains("couldn't grow to 2147483648 items: it gets at most 2042 MB", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
         items.Destroy();
     }
 
@@ -172,7 +172,6 @@ public sealed class ArrayDynamicTests : IDisposable
 
         var next = ArrayDynamic.Create<int>(_allocator);
         Assert.True(next.Add(2));
-        Assert.InRange(_allocator.AllocatedBytes, 1, 65_536);
         while (next.Count <= 500_000)
         {
             Assert.True(next.Add(3));
@@ -184,25 +183,39 @@ public sealed class ArrayDynamicTests : IDisposable
         Assert.Empty(FailedChecks.Messages);
     }
 
-    [Fact]
-    public void ASmallArrayTakesNoMoreThanAPageOfMemory()
+    [Theory]
+    [InlineData(1)]
+    [InlineData(4_000)]
+    [InlineData(16_000)]
+    [InlineData(40_000)]
+    [InlineData(1_000_000)]
+    public void AnArrayTakesAtMostTwiceWhatItNeeds(int byteCount)
     {
-        const int mostBytesOnAverage = 24 * 1024;
-        var arrays = new ArrayDynamic<int>[1_000];
-        foreach (ref var items in arrays.AsSpan())
+        var bytes = ArrayDynamic.Create<byte>(_allocator);
+
+        for (var i = 0; i < byteCount; i++)
         {
-            items = ArrayDynamic.Create<int>(_allocator);
-            Assert.True(items.Add(1));
+            _ = bytes.Add(1);
         }
 
-        Assert.InRange(_allocator.AllocatedBytes / arrays.Length, 1, mostBytesOnAverage);
+        Assert.InRange(_allocator.AllocatedBytes, byteCount, 2 * (byteCount + Memory.Cpu.PageSize));
+        bytes.Destroy();
+        Assert.Empty(FailedChecks.Messages);
+    }
 
-        foreach (var items in arrays)
-        {
-            Assert.Equal(1, items[0]);
-            items.Destroy();
-        }
+    [Theory]
+    [InlineData(40_000)]
+    [InlineData(4_000_000)]
+    public void AnArrayCountsTheSameWhateverItsStackHeldBefore(int byteCount)
+    {
+        var earlier = ArrayDynamic.Create<byte>(_allocator);
+        Assert.Equal(byteCount, earlier.AddMany(byteCount).Length);
+        earlier.Destroy();
 
+        var items = ArrayDynamic.Create<byte>(_allocator);
+
+        Assert.Equal(Memory.Cpu.PageSize, _allocator.AllocatedBytes);
+        items.Destroy();
         Assert.Empty(FailedChecks.Messages);
     }
 
