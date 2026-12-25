@@ -270,6 +270,18 @@ jobs:
           dotnet artifacts/bin/Games.PlanetOS/release/Games.PlanetOS.dll --no-window --frame-count 600 --frame-time 0.0166667 --record-input "$recording"
           "artifacts/zero-cs/publish/Games.PlanetOS/release/Games.PlanetOS$extension" --no-window --replay-input "$recording"
 
+      - name: "Replay arenaOS's recording from .NET with the published arenaOS"
+        timeout-minutes: 5
+        run: |
+          extension=""
+          if [[ "$RUNNER_OS" == "Windows" ]]; then extension=".exe"; fi
+          dotnet build ./src/cs/games/ArenaOS --nologo --verbosity minimal --configuration Release -p:GpuApi=None
+          dotnet publish ./src/cs/games/ArenaOS --nologo --verbosity minimal -p:GpuApi=None
+          recording=$(mktemp)
+          dotnet artifacts/bin/Games.ArenaOS/release/Games.ArenaOS.dll --no-window --frame-time 0.0166667 --replay-input .github/scripts/arenaos-input.txt --record-input "$recording"
+          test "$(grep -c " State " "$recording")" = 600
+          "artifacts/zero-cs/publish/Games.ArenaOS/release/Games.ArenaOS$extension" --no-window --replay-input "$recording"
+
       - name: "Build planetOS with Zero C# in Debug, where it lists the memory that it never freed"
         run: dotnet build ./src/cs/games/PlanetOS --nologo --verbosity minimal --configuration Debug -p:IsZeroCSharp=true -p:GpuApi=None -p:IsEnabledGameLibrary=false
 
