@@ -18,6 +18,7 @@ internal static class ErrorTexts
         current.LastSequence = sequence;
         ref var entry = ref GetEntry(texts, sequence);
         Volatile.Write(ref entry.Sequence, Writing);
+        Interlocked.MemoryBarrier();
         destination = entry.Bytes;
         return texts;
     }
