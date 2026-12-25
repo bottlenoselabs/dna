@@ -200,6 +200,24 @@ public sealed unsafe class MemoryTests
         Assert.Equal(ErrorCode.OutOfRange, result.Error.Code);
     }
 
+    [Theory]
+    [InlineData(long.MinValue)]
+    [InlineData(0)]
+    [InlineData(65_535)]
+    [InlineData((1L << 40) + 1)]
+    [InlineData(long.MaxValue)]
+    public void AStacksMaximumOutsideTheLimitsDoesntStartTheMemory(long maximumBytes)
+    {
+        var options = new MemoryOptions { MaximumStackBytes = maximumBytes };
+
+        Memory.Shutdown();
+        var result = Memory.Initialize(options);
+        TestMemory.InitializeShared();
+
+        Assert.True(result.IsError);
+        Assert.Equal(ErrorCode.OutOfRange, result.Error.Code);
+    }
+
     [Fact]
     public void APoolLendsEachOfItsAlignedBlocksFromOneBlockOfMemory()
     {
