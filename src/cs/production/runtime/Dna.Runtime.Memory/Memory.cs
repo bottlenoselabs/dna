@@ -98,6 +98,11 @@ public static partial class Memory
             return Error.Create(ErrorCode.OutOfRange, "The memory can keep no events or more for each thread, and the options ask for {0}."u8, options.EventsPerThread);
         }
 
+        if (options.MaximumStackBytes < MemoryStackFunctions.SmallestMaximumBytes || options.MaximumStackBytes > MemoryStackFunctions.LargestMaximumBytes)
+        {
+            return Error.Create(ErrorCode.OutOfRange, "A memory stack can hold from {0} to {1} bytes, and the options ask for {2}."u8, MemoryStackFunctions.SmallestMaximumBytes, MemoryStackFunctions.LargestMaximumBytes, options.MaximumStackBytes);
+        }
+
         if (options.MinimumSize > totalRam)
         {
             return Error.Create(ErrorCode.OutOfMemory, "The game needs at least {0} MB of memory, and this computer has {1} MB."u8, options.MinimumSize / Megabyte, totalRam / Megabyte);
@@ -292,6 +297,7 @@ public static partial class Memory
     {
         var callSiteCount = Checks.IsEnabled ? options.MaximumCallSiteCount : 0;
         MemoryRegistryFunctions.BeginMemory(options.MaximumAllocatorCount, callSiteCount);
+        MemoryStackFunctions.SetMaximum(options.MaximumStackBytes);
         ref var memory = ref State;
         memory.Size = size;
         memory.AskedSize = declaredSize;

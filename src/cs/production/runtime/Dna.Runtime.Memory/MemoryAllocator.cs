@@ -121,7 +121,7 @@ public readonly struct MemoryAllocator
         var stack = MemoryStackFunctions.Create(_id, callSite.Id);
         if (stack == null)
         {
-            Checks.Fail("The allocator '{0}' couldn't make an ArrayDynamic or a MemoryStack at {1}."u8, State.Name, callSite);
+            Checks.Fail("The allocator '{0}' couldn't make an ArrayDynamic or a MemoryStack that holds {1} bytes at {2}: the computer has no memory or addresses left. Destroy some first, or make MemoryOptions.MaximumStackBytes smaller."u8, State.Name, MemoryStackFunctions.MaximumBytes, callSite);
         }
 
         return stack;

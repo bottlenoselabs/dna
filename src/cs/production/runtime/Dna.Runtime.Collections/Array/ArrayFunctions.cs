@@ -26,7 +26,7 @@ internal static class ArrayFunctions
 
         if (MemoryStackFunctions.IsTop(array))
         {
-            Checks.Fail("An ArrayDynamic couldn't grow to {0} items: it gets at most {1} MB, and only while the computer has memory left."u8, itemCount, MemoryStackFunctions.LargestBytes / MemoryOptions.Megabyte);
+            Checks.Fail("An ArrayDynamic couldn't grow to {0} items: it can have {1}, its MemoryStack holds {2} bytes for all its arrays, as MemoryOptions.MaximumStackBytes says, and the computer needs to have memory left."u8, itemCount, int.MaxValue, MemoryStackFunctions.MaximumBytes);
         }
         else
         {
