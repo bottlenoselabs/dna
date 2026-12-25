@@ -11,7 +11,7 @@ The lowest [level](01-getting-started.md#runtime-framework-and-engine) comes fir
 1. **Memory.** Arrays that grow without moving their items.
 2. **Jobs and fibers.** Jobs, which run on [workers](../02-making-a-game/11-workers.md), move to `Dna.Runtime`. Then a batch of work waits for another without holding up its thread ([#115](https://github.com/bottlenoselabs/dna/issues/115)).
 3. **Files and logs.** A folder for what belongs to a player ([#402](https://github.com/bottlenoselabs/dna/issues/402)), and a log that says why a published game stopped ([#403](https://github.com/bottlenoselabs/dna/issues/403)).
-4. **Maths.** The same input gives the same game, checked between compilers and operating systems ([#418](https://github.com/bottlenoselabs/dna/issues/418)). Vectors move to DNA Framework.
+4. **Maths.** The same input gives the same game, checked between compilers and operating systems ([#418](https://github.com/bottlenoselabs/dna/issues/418)), and what 3D needs ([#412](https://github.com/bottlenoselabs/dna/issues/412)).
 
 The games that use it:
 
@@ -27,7 +27,7 @@ The games that use it:
 3. **[Assets](../02-making-a-game/09-assets.md).** Bundles [load in the background](https://github.com/bottlenoselabs/dna/issues/119), and models are cooked ([#120](https://github.com/bottlenoselabs/dna/issues/120)).
 4. **More input.** Gamepads, keeping the mouse in the window ([#114](https://github.com/bottlenoselabs/dna/issues/114)), and players choosing their own keys ([#409](https://github.com/bottlenoselabs/dna/issues/409)).
 5. **[Ui](../02-making-a-game/10-ui.md) and [the in-game editor](../02-making-a-game/13-in-game-editor.md).** The design system's components ([#145](https://github.com/bottlenoselabs/dna/issues/145)), selecting an entity on the screen ([#430](https://github.com/bottlenoselabs/dna/issues/430)), and images of a game with a window ([#130](https://github.com/bottlenoselabs/dna/issues/130)).
-6. **[Graphics & Compute](../02-making-a-game/08-gpu.md).** What a 3D engine needs ([#411](https://github.com/bottlenoselabs/dna/issues/411)), with its maths ([#412](https://github.com/bottlenoselabs/dna/issues/412)).
+6. **[Graphics & Compute](../02-making-a-game/08-gpu.md).** What a 3D engine needs ([#411](https://github.com/bottlenoselabs/dna/issues/411)).
 
 **DNA Engine,** for one kind of game:
 
@@ -41,5 +41,5 @@ The games that use it:
 - **Testing games.** Tests and AI tools play a game without a person, as CI does. See [runs that repeat](../02-making-a-game/01-game.md#runs-that-repeat) and [recording and replaying](../02-making-a-game/02-input.md#recording-and-replaying).
 - **Linux.** A window, input and a Vulkan swapchain ([#76](https://github.com/bottlenoselabs/dna/issues/76)).
 - **More of WebAssembly.** [Prototypes](../03-working-on-dna/02-handbook.md#design) already run in a browser. What they lack, such as typing text, comes when one needs it ([#160](https://github.com/bottlenoselabs/dna/discussions/160)).
-- **Assetyard on `Dna.Runtime`,** instead of .NET's library, so that a tool uses it too.
+- **Assetyard on `Dna.Runtime`,** built with Zero C#, when `Dna.Runtime` is done. Then a tool uses it too, not only games.
 - **Shaders in C#,** instead of Slang.

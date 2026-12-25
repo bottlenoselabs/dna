@@ -89,7 +89,7 @@ To build and test as CI does, before you send a change upstream, see [Testing](.
 
 DNA has three levels:
 
-- **`Dna.Runtime` is for any program:** a game, an app or a tool. It has memory, threads, files, text and basic maths, such as `Sin` and `Cos`.
+- **`Dna.Runtime` is for any program:** a game, an app or a tool. It has memory, threads, files, text and maths, such as `Sin` and vectors.
 - **DNA Framework is for any game,** in 2D or 3D. It has entities, the GPU, input, the Ui and plugins. The game owns its loop, and calls DNA when it's ready, so it knows what runs and on which thread.
 - **DNA Engine is for one kind of game,** and makes the choices for it. [DNA Engine 2D](../02-making-a-game/16-engine-2d.md) has 2D collisions and rendering. DNA Engine 3D comes later: see the [roadmap](02-roadmap.md#next).
 
