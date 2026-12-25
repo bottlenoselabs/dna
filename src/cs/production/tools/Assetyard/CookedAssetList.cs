@@ -11,6 +11,30 @@ internal static class CookedAssetList
 {
     public const string FileName = ".assets";
 
+    private const int CookedPathField = 1;
+    private const int HashField = 5;
+
+    public static Dictionary<string, string> ReadHashes(string cookedFolder)
+    {
+        var hashes = new Dictionary<string, string>(StringComparer.Ordinal);
+        var path = Path.Combine(cookedFolder, FileName);
+        if (!File.Exists(path))
+        {
+            return hashes;
+        }
+
+        foreach (var line in File.ReadAllText(path).Split('\n'))
+        {
+            var fields = line.Split('\t');
+            if (fields.Length > HashField)
+            {
+                hashes[fields[CookedPathField]] = fields[HashField];
+            }
+        }
+
+        return hashes;
+    }
+
     public static void Write(
         string cookedFolder,
         IEnumerable<CookedAsset> assets,
@@ -27,6 +51,7 @@ internal static class CookedAssetList
                 asset.RawSize.ToString(CultureInfo.InvariantCulture),
                 asset.CookedSize.ToString(CultureInfo.InvariantCulture),
                 time,
+                asset.Hash,
                 .. asset.Problems
             ];
             _ = text.AppendJoin('\t', fields.Select(field => field.Replace('\t', ' '))).Append('\n');

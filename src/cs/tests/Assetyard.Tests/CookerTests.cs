@@ -32,49 +32,162 @@ public sealed class CookerTests : IDisposable
     }
 
     [Fact]
-    public void IconsThatDidntChangeArentCookedAgain()
+    public void IconsAreCookedAgainOnlyAfterOneChangesOrIsRenamed()
     {
         var iconFolder = _folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Raw", "Game.icons")).FullName;
-        File.WriteAllText(Path.Combine(iconFolder, "dot.svg"), Dot);
+        var iconPath = Path.Combine(iconFolder, "dot.svg");
+        File.WriteAllText(iconPath, Dot);
         var cookedPath = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "None", "game.icons");
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
-        var longAgo = DateTime.UtcNow.AddMinutes(1);
+        var longAgo = DateTime.UtcNow.AddDays(-1);
         File.SetLastWriteTimeUtc(cookedPath, longAgo);
 
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
+        Assert.Equal(longAgo, File.GetLastWriteTimeUtc(cookedPath));
+
+        File.WriteAllText(iconPath, Dot.Replace("M8 8", "M4 4", StringComparison.Ordinal));
+        Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
+        Assert.NotEqual(longAgo, File.GetLastWriteTimeUtc(cookedPath));
+
+        File.SetLastWriteTimeUtc(cookedPath, longAgo);
+        File.Move(iconPath, Path.Combine(iconFolder, "spot.svg"));
+        Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
+        Assert.NotEqual(longAgo, File.GetLastWriteTimeUtc(cookedPath));
+    }
+
+    [Fact]
+    public void AFileThatsSavedDuringItsCookIsCookedAgain()
+    {
+        var rawPath = Path.Combine(_folder.FullName, "raw");
+        var cookedPath = Path.Combine(_folder.FullName, "cooked");
+        File.WriteAllText(rawPath, "1");
+        var cookedCount = 0;
+        var hash = Cooker.CookIfChanged(
+            () => [rawPath],
+            cookedPath,
+            null,
+            writingPath =>
+            {
+                File.Copy(rawPath, writingPath);
+                File.WriteAllText(rawPath, "2");
+                return true;
+            },
+            ref cookedCount);
+
+        _ = Cooker.CookIfChanged(
+            () => [rawPath],
+            cookedPath,
+            hash,
+            writingPath =>
+            {
+                File.Copy(rawPath, writingPath);
+                return true;
+            },
+            ref cookedCount);
+
+        Assert.Equal(2, cookedCount);
+        Assert.Equal("2", File.ReadAllText(cookedPath));
+    }
+
+    [Fact]
+    public void AFileIsCookedAgainWhenACookStoppedBeforeItWroteTheListAndTheFileIsPutBack()
+    {
+        var rawPath = Path.Combine(_folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Raw")).FullName, "a.txt");
+        var cookedFolder = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "None");
+        File.WriteAllText(rawPath, "1");
+        Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
+        File.WriteAllText(Path.Combine(cookedFolder, "a.txt"), "2");
+
+        Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
+
+        Assert.Equal("1", File.ReadAllText(Path.Combine(cookedFolder, "a.txt")));
+    }
+
+    [Theory]
+    [InlineData(typeof(IOException))]
+    [InlineData(typeof(UnauthorizedAccessException))]
+    public void AFileThatCantBeOpenedFailsWithoutStoppingTheCook(Type exception)
+    {
+        var cookedCount = 0;
+
+        var hash = Cooker.CookIfChanged(
+            () => throw (Exception)Activator.CreateInstance(exception)!,
+            Path.Combine(_folder.FullName, "cooked"),
+            null,
+            static _ => true,
+            ref cookedCount);
+
+        Assert.Empty(hash);
+        Assert.Equal(0, cookedCount);
+        Assert.Contains("couldn't be cooked", Assert.Single(CookProblems.Take(_folder.FullName)), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(GpuApi.Metal)]
+    [InlineData(GpuApi.Vulkan)]
+    [InlineData(GpuApi.WebGpu)]
+    internal void AShaderIsCookedAgainWhenTheFileItIncludesChanges(GpuApi gpuApi)
+    {
+        var paths = Cooker.GetPathsToHash("a.slang", RawAssetKind.Shader, gpuApi);
+
+        Assert.Equal(["a.slang", ShaderCooker.GetIncludePath(gpuApi)], paths);
+        Assert.True(File.Exists(paths[1]));
+    }
+
+    [Fact]
+    public void DnasOwnAssetsArentCookedAgainWhenTheyDidntChange()
+    {
+        _ = _folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Raw"));
+        var dnaFolder = _folder.CreateSubdirectory("Dna").FullName;
+        File.WriteAllText(Path.Combine(dnaFolder, "own.txt"), "1");
+        var cookedPath = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "None", "dna", "own.txt");
+        Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions(dnaFolder)));
+        var longAgo = DateTime.UtcNow.AddDays(-1);
+        File.SetLastWriteTimeUtc(cookedPath, longAgo);
+
+        Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions(dnaFolder)));
 
         Assert.Equal(longAgo, File.GetLastWriteTimeUtc(cookedPath));
     }
 
     [Fact]
-    public void ACookedFileIsAsOldAsTheStartOfItsCookSoASaveDuringItIsNewer()
+    public void ACookThatIsStoppedLeavesTheCookedFileAsItWas()
     {
         var cookedPath = Path.Combine(_folder.FullName, "cooked");
-        var saveTime = DateTime.MinValue;
+        File.WriteAllText(cookedPath, "1");
 
-        var isCooked = Cooker.CookWithItsStartTime(cookedPath, () =>
+        _ = Assert.Throws<IOException>(() => Cooker.CookAndReplace(cookedPath, writingPath =>
         {
-            saveTime = DateTime.UtcNow;
-            File.WriteAllText(cookedPath, "1");
-            File.SetLastWriteTimeUtc(cookedPath, saveTime.AddMinutes(1));
-            return true;
-        });
+            File.WriteAllText(writingPath, "Half of 2");
+            throw new IOException();
+        }));
 
-        Assert.True(isCooked);
-        Assert.True(File.GetLastWriteTimeUtc(cookedPath) <= saveTime);
+        Assert.Equal("1", File.ReadAllText(cookedPath));
     }
 
     [Fact]
-    public void ACopiedFileIsCopiedAgainWhenAnotherOneReplacesItEvenIfThatIsOlderThanTheCopy()
+    public void WhatAStoppedCookLeftIsRemoved()
+    {
+        File.WriteAllText(Path.Combine(_folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Raw")).FullName, "a.txt"), "1");
+        var leftPath = Path.Combine(_folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Cooked", "None")).FullName, "b.txt.writing");
+        File.WriteAllText(leftPath, "Half of 2");
+
+        Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
+
+        Assert.False(File.Exists(leftPath));
+    }
+
+    [Fact]
+    public void AFileIsCookedAgainWhenAnotherOneReplacesItEvenIfThatIsOlder()
     {
         var rawPath = Path.Combine(_folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Raw")).FullName, "a.txt");
         var cookedPath = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "None", "a.txt");
         var now = DateTime.UtcNow;
         File.WriteAllText(rawPath, "1");
-        File.SetLastWriteTimeUtc(rawPath, now.AddDays(-2));
+        File.SetLastWriteTimeUtc(rawPath, now.AddDays(-1));
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
         File.WriteAllText(rawPath, "2");
-        File.SetLastWriteTimeUtc(rawPath, now.AddDays(-1));
+        File.SetLastWriteTimeUtc(rawPath, now.AddDays(-2));
 
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
 
@@ -118,7 +231,12 @@ public sealed class CookerTests : IDisposable
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
         Assert.Equal(later, File.GetLastWriteTimeUtc(cookedPath));
 
-        File.SetLastWriteTimeUtc(Path.Combine(fontFolder, "Game.ttf"), later.AddMinutes(1));
+        File.WriteAllText(Path.Combine(fontFolder, "Game.font.json"), "{\"characters\": \"Ab12\"}");
+        Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
+        Assert.NotEqual(later, File.GetLastWriteTimeUtc(cookedPath));
+
+        File.SetLastWriteTimeUtc(cookedPath, later);
+        File.Copy(DnaFont.Replace("Mono", "Sans", StringComparison.Ordinal), Path.Combine(fontFolder, "Game.ttf"), true);
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
         Assert.NotEqual(later, File.GetLastWriteTimeUtc(cookedPath));
     }

@@ -44,23 +44,6 @@ internal static class IconCooker
         return paths;
     }
 
-    public static bool IsUpToDate(string iconFolder, string cookedPath)
-    {
-        if (!File.Exists(cookedPath))
-        {
-            return false;
-        }
-
-        var cookedTime = File.GetLastWriteTimeUtc(cookedPath);
-        var isUpToDate = cookedTime >= Directory.GetLastWriteTimeUtc(iconFolder);
-        foreach (var path in FindFiles(iconFolder))
-        {
-            isUpToDate &= cookedTime >= File.GetLastWriteTimeUtc(path);
-        }
-
-        return isUpToDate;
-    }
-
     public static bool Cook(string iconFolder, string cookedPath)
     {
         var paths = FindFiles(iconFolder);

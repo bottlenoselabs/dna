@@ -45,6 +45,18 @@ public sealed class EditorAssetsTests : IDisposable
         Assert.Equal(0, Log.GetCount(LogLevel.Error));
     }
 
+    [Theory]
+    [InlineData("A.png\tA.texture\t1\t2\t2026-12-22 15:36\tA1B2\n", false)]
+    [InlineData("A.png\tA.texture\t1\t2\t2026-12-22 15:36\t\tIt isn't a PNG\n", true)]
+    public void OnlyAnAssetWithAProblemIsShownAsFailed(string list, bool isFailed)
+    {
+        StartOrSkip(list);
+
+        Show(FramesUntilRead * 2);
+
+        Assert.NotEqual(isFailed, Ui.State.Quads.AsSpan().ToArray().Any(static x => x.Kind == UiQuadKind.Icon && x.Index == (uint)UiIcon.Success));
+    }
+
     [Fact]
     public void AGameWithoutAListHasNoErrors()
     {
@@ -58,7 +70,7 @@ public sealed class EditorAssetsTests : IDisposable
     [Fact]
     public void ReadingAndShowingTheListMakesNoGarbageAndKeepsNoMemory()
     {
-        var list = string.Concat(Enumerable.Range(0, 500).Select(i => $"Images/{i}.png\tImages/{i}.texture\t2048\t4096\t2026-12-22 15:36{(i == 0 ? "\tIt isn't a PNG" : string.Empty)}\n"));
+        var list = string.Concat(Enumerable.Range(0, 500).Select(i => $"Images/{i}.png\tImages/{i}.texture\t2048\t4096\t2026-12-22 15:36\tA1B2{(i == 0 ? "\tIt isn't a PNG" : string.Empty)}\n"));
         StartOrSkip(list);
         Show(FramesUntilRead);
         var allocatedBytes = Memory.Allocator.AllocatedBytes;

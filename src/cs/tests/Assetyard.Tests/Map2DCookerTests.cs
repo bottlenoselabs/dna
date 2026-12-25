@@ -101,7 +101,7 @@ public sealed class Map2DCookerTests : IDisposable
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
         Assert.Equal(later, File.GetLastWriteTimeUtc(_cookedPath));
 
-        File.SetLastWriteTimeUtc(Path.Combine(_rawFolder, "Cave.tiles.json"), later.AddMinutes(1));
+        File.AppendAllText(Path.Combine(_rawFolder, "Cave.tiles.json"), "\n");
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
         Assert.NotEqual(later, File.GetLastWriteTimeUtc(_cookedPath));
     }

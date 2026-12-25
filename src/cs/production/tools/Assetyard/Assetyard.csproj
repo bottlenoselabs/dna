@@ -6,6 +6,7 @@
     <AssemblyName>Assetyard</AssemblyName>
     <RootNamespace>bottlenoselabs.Assetyard</RootNamespace>
     <IsPackable>false</IsPackable>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
 
   <ItemGroup>

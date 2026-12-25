@@ -85,6 +85,7 @@ public partial struct EditorPlugin
         _ = TryReadNumber(TakeUntil((byte)'\t', ref line), out var rawBytes);
         _ = TryReadNumber(TakeUntil((byte)'\t', ref line), out var cookedBytes);
         var cookedTime = TakeUntil((byte)'\t', ref line);
+        _ = TakeUntil((byte)'\t', ref line);
         return new ListedAsset
         {
             RawPath = rawPath,
