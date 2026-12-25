@@ -1,6 +1,8 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using bottlenoselabs.Tools;
+
 namespace bottlenoselabs.Assetyard;
 
 internal static class Cooker
@@ -110,6 +112,11 @@ internal static class Cooker
         cookedCount = 0;
         foreach (var rawPath in Directory.EnumerateFiles(rawFolder, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
         {
+            if (rawPath.EndsWith(FileReplacer.WritingExtension, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
             if (IconCooker.TryGetFolder(rawFolder, rawPath, out var iconFolder))
             {
                 _ = iconFolders.Add(iconFolder);

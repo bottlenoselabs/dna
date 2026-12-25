@@ -16,6 +16,8 @@ public sealed class FilesTests : IDisposable
         LogMessages.Capture();
     }
 
+    private string WritingPath => _path + ".writing";
+
     private byte[] PathBytes => Encoding.UTF8.GetBytes(_path);
 
     public void Dispose()
@@ -78,6 +80,86 @@ public sealed class FilesTests : IDisposable
 
         Assert.False(read.IsError);
         Assert.True(block.IsEmpty);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("A much longer old text")]
+    public void AReplacedFileHasOnlyTheNewText(string? old)
+    {
+        if (old != null)
+        {
+            System.IO.File.WriteAllText(_path, old);
+        }
+
+        Assert.False(Files.Replace(FileFolder.System, PathBytes, "New"u8).IsError);
+
+        Assert.Equal("New", System.IO.File.ReadAllText(_path));
+        Assert.False(System.IO.File.Exists(WritingPath));
+    }
+
+    [Fact]
+    public void AFileThatCantBeReplacedKeepsItsText()
+    {
+        System.IO.File.WriteAllText(_path, "Old");
+        _ = Directory.CreateDirectory(WritingPath);
+
+        var replaced = Files.Replace(FileFolder.System, PathBytes, "New"u8);
+        Directory.Delete(WritingPath);
+
+        Assert.Equal(ErrorCode.FileUnwritable, replaced.Error.Code);
+        Assert.Equal("Old", System.IO.File.ReadAllText(_path));
+    }
+
+    [Fact]
+    public void AReadOnlyFileIsntReplaced()
+    {
+        System.IO.File.WriteAllText(_path, "Old");
+        System.IO.File.SetAttributes(_path, FileAttributes.ReadOnly);
+
+        var replaced = Files.Replace(FileFolder.System, PathBytes, "New"u8);
+        System.IO.File.SetAttributes(_path, FileAttributes.Normal);
+
+        Assert.Equal(ErrorCode.FileUnwritable, replaced.Error.Code);
+        Assert.Equal("Old", System.IO.File.ReadAllText(_path));
+        Assert.False(System.IO.File.Exists(WritingPath));
+    }
+
+    [Theory]
+    [InlineData("/dev/full")]
+    [InlineData("/dev/null")]
+    public void AFileThatCantBeWrittenOrFlushedKeepsItsText(string device)
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "Only Linux has a device that can't be written and one that can't be flushed.");
+        System.IO.File.WriteAllText(_path, "Old");
+        _ = System.IO.File.CreateSymbolicLink(WritingPath, device);
+
+        var replaced = Files.Replace(FileFolder.System, PathBytes, "New"u8);
+
+        Assert.Equal(ErrorCode.FileUnwritable, replaced.Error.Code);
+        Assert.Equal("Old", System.IO.File.ReadAllText(_path));
+        Assert.False(System.IO.File.Exists(WritingPath));
+    }
+
+    [Fact]
+    public void WhatCantBeMovedIsntLeftBehind()
+    {
+        _ = Directory.CreateDirectory(_path);
+
+        var replaced = Files.Replace(FileFolder.System, PathBytes, "New"u8);
+        Directory.Delete(_path);
+
+        Assert.Equal(ErrorCode.FileUnwritable, replaced.Error.Code);
+        Assert.False(System.IO.File.Exists(WritingPath));
+    }
+
+    [Fact]
+    public void APathWithoutRoomForTheSecondFileIsAnError()
+    {
+        var path = new byte[Files.MaximumPathLength];
+        path.AsSpan().Fill((byte)'a');
+
+        Assert.Equal(ErrorCode.OutOfRange, Files.Replace(FileFolder.System, path, "New"u8).Error.Code);
     }
 
     [Fact]

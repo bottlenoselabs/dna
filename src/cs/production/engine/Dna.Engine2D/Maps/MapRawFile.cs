@@ -47,9 +47,7 @@ internal static class MapRawFile
         Memory.Allocator.Free(block);
         if (!result.IsError)
         {
-            var writer = Files.Create(FileFolder.RawAssets, path);
-            result = writer.Write(text.AsUtf8());
-            writer.Close();
+            result = Files.Replace(FileFolder.RawAssets, path, text.AsUtf8());
         }
 
         text.Destroy();

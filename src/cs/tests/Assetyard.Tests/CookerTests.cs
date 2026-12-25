@@ -182,6 +182,17 @@ public sealed class CookerTests : IDisposable
     }
 
     [Fact]
+    public void AFileThatsStillBeingWrittenIsntCooked()
+    {
+        var rawFolder = _folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Raw")).FullName;
+        File.WriteAllText(Path.Combine(rawFolder, "Hills.map2d.json.writing"), "{");
+
+        Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
+
+        Assert.False(File.Exists(Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "None", "hills.map2d.json.writing")));
+    }
+
+    [Fact]
     public void OnlyTheLettersAToZAreCookedToLowerCase()
     {
         var rawFolder = _folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Raw")).FullName;

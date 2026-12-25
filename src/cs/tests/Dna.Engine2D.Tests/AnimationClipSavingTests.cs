@@ -125,6 +125,20 @@ public sealed class AnimationClipSavingTests : IDisposable
     }
 
     [Fact]
+    public void AClipThatCantBeSavedKeepsItsOldFile()
+    {
+        var clip = AddClip();
+        File.WriteAllText(_rawPath, Wave);
+        var folder = Directory.CreateDirectory(_rawPath + ".writing");
+
+        var saved = _clips.SaveToRawFile(clip);
+        folder.Delete();
+
+        Assert.Equal(ErrorCode.FileUnwritable, saved.Error.Code);
+        Assert.Equal(Wave, File.ReadAllText(_rawPath));
+    }
+
+    [Fact]
     public void AClipWithoutARawFileIsntSaved()
     {
         var clip = AddClip();

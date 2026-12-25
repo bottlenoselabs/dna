@@ -33,6 +33,11 @@ public readonly struct FileWriter
         return Files.WriteOpened(_value, bytes) ? Result.Success : new Error(ErrorCode.FileUnwritable, "A file couldn't be written to."u8);
     }
 
+    internal bool Flush()
+    {
+        return _isOpen && Files.FlushOpened(_value);
+    }
+
     public void Close()
     {
         if (_isOpen)

@@ -131,6 +131,21 @@ internal static partial class Kernel32
     public static unsafe partial uint GetFileAttributes(char* path);
 
     [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "FlushFileBuffers")]
+    public static safe partial int FlushFile(nint file);
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "MoveFileExW")]
+    public static unsafe partial int MoveFile(
+        char* path,
+        char* newPath,
+        uint flags);
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "DeleteFileW")]
+    public static unsafe partial int DeleteFile(char* path);
+
+    [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "CreateDirectoryW")]
     public static unsafe partial int CreateDirectory(
         char* path,
