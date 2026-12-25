@@ -277,7 +277,7 @@ public sealed class CollectionCheckTests : IDisposable
     {
         Assert.False(ArrayBounded.Create<int>(default, 1).IsAlive);
         Assert.False(ArrayFrozen.Create<int>(default, 1).IsAlive);
-        Assert.False(ArrayDynamic.Create<int>(default(MemoryAllocator)).IsAlive);
+        Assert.False(ArrayDynamic.Create<int>(default).IsAlive);
 
         Assert.Equal(3, FailedChecks.Messages.Count);
     }

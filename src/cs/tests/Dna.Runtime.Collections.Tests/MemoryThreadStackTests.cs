@@ -29,8 +29,8 @@ public sealed class MemoryThreadStackTests : IDisposable
     [Fact]
     public void TheArraysOfAThreadShareItsStack()
     {
-        var under = ArrayDynamic.Create<int>(Memory.Stack);
-        var above = ArrayDynamic.Create<int>(Memory.Stack);
+        var under = Memory.Stack.CreateArrayDynamic<int>();
+        var above = Memory.Stack.CreateArrayDynamic<int>();
 
         Assert.False(under.Add(1));
         Assert.True(above.Add(2));
@@ -47,13 +47,13 @@ public sealed class MemoryThreadStackTests : IDisposable
     {
         const int count = 100_000;
         var cancellation = TestContext.Current.CancellationToken;
-        var items = ArrayDynamic.Create<int>(Memory.Stack);
+        var items = Memory.Stack.CreateArrayDynamic<int>();
         using var isMade = new ManualResetEventSlim();
         using var isGrown = new ManualResetEventSlim();
         var isOtherRight = false;
         var other = new System.Threading.Thread(() =>
         {
-            var others = ArrayDynamic.Create<int>(Memory.Stack);
+            var others = Memory.Stack.CreateArrayDynamic<int>();
             others.AddMany(count).Fill(2);
             isMade.Set();
             isGrown.Wait(cancellation);
@@ -76,13 +76,13 @@ public sealed class MemoryThreadStackTests : IDisposable
     [Fact]
     public void AnArrayOnAThreadsStackAllocatesNothing()
     {
-        ArrayDynamic.Create<int>(Memory.Stack).Destroy();
+        Memory.Stack.CreateArrayDynamic<int>().Destroy();
         var before = Memory.GeneralBudget.Allocated;
         var countBefore = MemoryThreadFunctions.FindAllocations().Count;
 
         for (var i = 0; i < 1_000; i++)
         {
-            var items = ArrayDynamic.Create<int>(Memory.Stack);
+            var items = Memory.Stack.CreateArrayDynamic<int>();
             Assert.Equal(100, items.AddMany(100).Length);
             items.Destroy();
         }
@@ -96,13 +96,13 @@ public sealed class MemoryThreadStackTests : IDisposable
     public void AThreadThatDestroysItsStackGetsAnother()
     {
         var stack = Memory.Stack;
-        var destroyed = ArrayDynamic.Create<int>(stack);
+        var destroyed = stack.CreateArrayDynamic<int>();
 
         stack.Destroy();
 
         Assert.False(stack.IsAlive);
         Assert.False(destroyed.IsAlive);
-        var items = ArrayDynamic.Create<int>(Memory.Stack);
+        var items = Memory.Stack.CreateArrayDynamic<int>();
         Assert.True(items.Add(1));
         items.Destroy();
         Memory.Stack.Destroy();
@@ -126,7 +126,7 @@ public sealed class MemoryThreadStackTests : IDisposable
     [Fact]
     public void ACheckInAnotherCopyLeavesTheArraysFromBeforeAlone()
     {
-        var items = ArrayDynamic.Create<int>(Memory.Stack);
+        var items = Memory.Stack.CreateArrayDynamic<int>();
         var copy = LoadAnotherCopy();
         var check = copy.GetType(typeof(MemoryStackCheck).FullName!)!.GetMethod(nameof(MemoryStackCheck.Begin))!.Invoke(null, null)!;
         var end = check.GetType().GetMethod(nameof(MemoryStackCheck.End))!.CreateDelegate<EndCheck>(check);
@@ -141,11 +141,11 @@ public sealed class MemoryThreadStackTests : IDisposable
     [Fact]
     public void TheMemoryEndsTheStackOfEachThread()
     {
-        var other = new System.Threading.Thread(static () => ArrayDynamic.Create<int>(Memory.Stack).Destroy());
+        var other = new System.Threading.Thread(static () => Memory.Stack.CreateArrayDynamic<int>().Destroy());
         other.Start();
         other.Join();
         var stack = Memory.Stack;
-        ArrayDynamic.Create<int>(stack).Destroy();
+        stack.CreateArrayDynamic<int>().Destroy();
 
         Memory.Shutdown();
 
@@ -153,7 +153,7 @@ public sealed class MemoryThreadStackTests : IDisposable
         Assert.False(Memory.Stack.IsAlive);
         Assert.Empty(FailedChecks.Messages);
         TestMemory.InitializeShared();
-        var items = ArrayDynamic.Create<int>(Memory.Stack);
+        var items = Memory.Stack.CreateArrayDynamic<int>();
         Assert.True(items.Add(1));
         Assert.False(stack.IsAlive);
         items.Destroy();
@@ -163,7 +163,7 @@ public sealed class MemoryThreadStackTests : IDisposable
     [Fact]
     public void AnArrayLeftOnAThreadsStackIsAProblem()
     {
-        var items = ArrayDynamic.Create<int>(Memory.Stack);
+        var items = Memory.Stack.CreateArrayDynamic<int>();
 
         Memory.Shutdown();
 
