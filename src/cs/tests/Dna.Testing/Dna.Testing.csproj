@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <OutputType>Library</OutputType>
+    <AssemblyName>bottlenoselabs.Dna.Testing</AssemblyName>
     <RootNamespace>bottlenoselabs.Dna.Testing</RootNamespace>
   </PropertyGroup>
 
