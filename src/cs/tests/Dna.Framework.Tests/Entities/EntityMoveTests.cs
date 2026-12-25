@@ -84,6 +84,21 @@ public sealed class EntityMoveTests : IDisposable
         }
     }
 
+    [Fact]
+    public void ChangingAnEntityThroughItsRowReturnsThatEntity()
+    {
+        var first = _world.CreateEntity();
+        var last = _world.CreateEntity();
+
+        Assert.Equal(first, GetInTable(first).Set(new TestWind { Value = 1 }));
+        _ = last.Set(new TestWind { Value = 2 });
+        Assert.Equal(first, GetInTable(first).Add<TestSleeping>());
+        _ = last.Add<TestSleeping>();
+        Assert.Equal(first, GetInTable(first).Add<TestLikes>(last));
+        _ = last.Add<TestLikes>(first);
+        Assert.Equal(first, GetInTable(first).Remove<TestSleeping>());
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -121,6 +136,12 @@ public sealed class EntityMoveTests : IDisposable
             Assert.True(_world.TryGetRow(entity, out var table, out var row));
             Assert.Equal(entity, table.GetEntities()[row]);
         });
+    }
+
+    private ref readonly Entity GetInTable(Entity entity)
+    {
+        Assert.True(_world.TryGetRow(entity, out var table, out var row));
+        return ref table.GetEntities()[row];
     }
 
     private static void CheckEntities(
