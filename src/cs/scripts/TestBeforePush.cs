@@ -98,6 +98,7 @@ bool TestWithZeroCSharp()
     [
         new Step("Test with Zero C# in Debug", "dotnet", ["run", "--project", TestRunner, "-c", "Debug", "-p:IsZeroCSharp=true"]),
         new Step("Test with Zero C# in Release", "dotnet", ["run", "--project", TestRunner, "-c", "Release", "-p:IsZeroCSharp=true"]),
+        new Step("Build the tests with Zero C# in Debug for Windows", "dotnet", ["build", TestRunner, "-c", "Debug", "-p:IsZeroCSharp=true", "-p:ZeroTarget=win-x64"]),
         new Step("Build the tests with Zero C# in Debug for Linux", "dotnet", ["build", TestRunner, "-c", "Debug", "-p:IsZeroCSharp=true", "-p:ZeroTarget=linux-x64"])
     ]);
 }
