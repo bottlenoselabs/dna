@@ -5,7 +5,10 @@ using System.Runtime.CompilerServices;
 
 namespace bottlenoselabs.Dna.Benchmarks.Storage;
 
-internal struct TrialCopying(int itemCount, int repeatCount, int itemsBetween) : IBenchmark
+internal struct TrialCopying(
+    int itemCount,
+    int repeatCount,
+    int itemsBetween) : IBenchmark
 {
     private ArrayDynamic<Item> _first;
     private ArrayDynamic<Item> _next;
@@ -43,7 +46,7 @@ internal struct TrialCopying(int itemCount, int repeatCount, int itemsBetween) :
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static void Copy(Span<Item> from, Span<Item> to)
+    private static void Copy(ReadOnlySpan<Item> from, Span<Item> to)
     {
         for (var i = 0; i < from.Length; i++)
         {

@@ -1,7 +1,7 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-using System.Runtime.InteropServices;
+using System.Runtime.CompilerServices;
 
 namespace bottlenoselabs.Dna.Benchmarks.Storage;
 
@@ -40,20 +40,20 @@ internal struct TrialColumns(int entityCount, int repeatCount) : IBenchmark
         {
             foreach (var table in _world.Query<TrialColumn<byte>>())
             {
-                TrialStepping.StepTwelve(
-                    Get<byte>(table),
-                    Get<sbyte>(table),
-                    Get<short>(table),
-                    Get<ushort>(table),
-                    Get<int>(table),
-                    Get<uint>(table),
-                    Get<long>(table),
-                    Get<ulong>(table),
-                    Get<char>(table),
-                    Get<float>(table),
-                    Get<double>(table),
-                    Get<nint>(table));
-                last = Get<nint>(table)[^1];
+                StepTwelve(
+                    table.GetSpan<TrialColumn<byte>>(),
+                    table.GetSpan<TrialColumn<sbyte>>(),
+                    table.GetSpan<TrialColumn<short>>(),
+                    table.GetSpan<TrialColumn<ushort>>(),
+                    table.GetSpan<TrialColumn<int>>(),
+                    table.GetSpan<TrialColumn<uint>>(),
+                    table.GetSpan<TrialColumn<long>>(),
+                    table.GetSpan<TrialColumn<ulong>>(),
+                    table.GetSpan<TrialColumn<char>>(),
+                    table.GetSpan<TrialColumn<float>>(),
+                    table.GetSpan<TrialColumn<double>>(),
+                    table.GetSpan<TrialColumn<nint>>());
+                last = table.GetSpan<TrialColumn<nint>>()[^1].Value;
             }
         }
 
@@ -65,9 +65,42 @@ internal struct TrialColumns(int entityCount, int repeatCount) : IBenchmark
         _world.Destroy();
     }
 
-    private static Span<float> Get<T>(EntityTable table)
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void StepTwelve(
+        Span<TrialColumn<byte>> a,
+        Span<TrialColumn<sbyte>> b,
+        Span<TrialColumn<short>> c,
+        Span<TrialColumn<ushort>> d,
+        Span<TrialColumn<int>> e,
+        Span<TrialColumn<uint>> f,
+        Span<TrialColumn<long>> g,
+        Span<TrialColumn<ulong>> h,
+        Span<TrialColumn<char>> k,
+        Span<TrialColumn<float>> l,
+        Span<TrialColumn<double>> m,
+        Span<TrialColumn<nint>> n)
+    {
+        for (var i = 0; i < a.Length; i++)
+        {
+            Step(ref a[i]);
+            Step(ref b[i]);
+            Step(ref c[i]);
+            Step(ref d[i]);
+            Step(ref e[i]);
+            Step(ref f[i]);
+            Step(ref g[i]);
+            Step(ref h[i]);
+            Step(ref k[i]);
+            Step(ref l[i]);
+            Step(ref m[i]);
+            Step(ref n[i]);
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void Step<T>(ref TrialColumn<T> column)
         where T : unmanaged
     {
-        return MemoryMarshal.Cast<TrialColumn<T>, float>(table.GetSpan<TrialColumn<T>>());
+        column.Value += 1;
     }
 }

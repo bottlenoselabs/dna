@@ -3,7 +3,10 @@
 
 namespace bottlenoselabs.Dna.Benchmarks.Storage;
 
-internal struct TrialWide(int itemCount, int pickCount, bool isDynamic) : IBenchmark
+internal struct TrialWide(
+    int itemCount,
+    int pickCount,
+    bool isDynamic) : IBenchmark
 {
     private ArrayDynamic<TrialWideItem> _dynamic;
     private ArrayBounded<TrialWideItem> _bounded;
@@ -15,7 +18,11 @@ internal struct TrialWide(int itemCount, int pickCount, bool isDynamic) : IBench
         _bounded = ArrayBounded.Create<TrialWideItem>(Memory.Allocator, itemCount);
         for (var i = 0; i < itemCount; i++)
         {
-            var item = new TrialWideItem { A = (ulong)i, H = 1 };
+            var item = new TrialWideItem
+            {
+                A = (ulong)i,
+                H = 1
+            };
             _ = isDynamic ? _dynamic.Add(item) : _bounded.Add(item);
         }
 

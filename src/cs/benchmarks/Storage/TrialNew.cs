@@ -5,7 +5,10 @@ using System.Runtime.CompilerServices;
 
 namespace bottlenoselabs.Dna.Benchmarks.Storage;
 
-internal struct TrialNew(int itemCount, int repeatCount, int kind) : IBenchmark
+internal struct TrialNew(
+    int itemCount,
+    int repeatCount,
+    int kind) : IBenchmark
 {
     private ArrayDynamic<Item> _items;
     private DataStack _stack;
