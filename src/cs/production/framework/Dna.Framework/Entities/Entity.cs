@@ -70,22 +70,25 @@ public readonly struct Entity : IEquatable<Entity>, IHashKey<Entity>
     public Entity Set<T>(in T value)
         where T : unmanaged
     {
-        World.Set(this, value);
-        return this;
+        var entity = this;
+        World.Set(entity, value);
+        return entity;
     }
 
     public Entity Add<T>()
         where T : unmanaged
     {
-        World.Add<T>(this);
-        return this;
+        var entity = this;
+        World.Add<T>(entity);
+        return entity;
     }
 
     public Entity Add<T>(Entity target)
         where T : unmanaged
     {
-        World.AddRelationship<T>(this, target);
-        return this;
+        var entity = this;
+        World.AddRelationship<T>(entity, target);
+        return entity;
     }
 
     public Entity GetTarget<T>()
@@ -97,8 +100,9 @@ public readonly struct Entity : IEquatable<Entity>, IHashKey<Entity>
     public Entity Remove<T>()
         where T : unmanaged
     {
-        World.Remove<T>(this);
-        return this;
+        var entity = this;
+        World.Remove<T>(entity);
+        return entity;
     }
 
     public bool Has<T>()

@@ -57,6 +57,48 @@ public sealed class EntityMoveTests : IDisposable
         }
     }
 
+    [Fact]
+    public void EntitiesAreGivenAPartOfAComponentThatTheyHave()
+    {
+        var entities = new Entity[EntityCount];
+        for (var i = 0; i < EntityCount; i++)
+        {
+            entities[i] = _world.CreateEntity().Set(new TestGust { Wind = new TestWind { Value = i } });
+        }
+
+        for (var i = 0; i < EntityCount; i++)
+        {
+            _ = entities[i].Set(entities[i].Get<TestGust>().Wind);
+            Assert.Equal(i, entities[i].Get<TestWind>().Value);
+        }
+    }
+
+    [Fact]
+    public void AnEntityIsGivenAValueOfATableThatGrows()
+    {
+        var first = _world.CreateEntity().Set(new TestWind { Value = 1 });
+        for (var i = 1; i < EntityCount; i++)
+        {
+            var added = _world.CreateEntity().Set(first.Get<TestWind>());
+            Assert.Equal(1, added.Get<TestWind>().Value);
+        }
+    }
+
+    [Fact]
+    public void ChangingAnEntityThroughItsRowReturnsThatEntity()
+    {
+        var first = _world.CreateEntity();
+        var last = _world.CreateEntity();
+
+        Assert.Equal(first, GetInTable(first).Set(new TestWind { Value = 1 }));
+        _ = last.Set(new TestWind { Value = 2 });
+        Assert.Equal(first, GetInTable(first).Add<TestSleeping>());
+        _ = last.Add<TestSleeping>();
+        Assert.Equal(first, GetInTable(first).Add<TestLikes>(last));
+        _ = last.Add<TestLikes>(first);
+        Assert.Equal(first, GetInTable(first).Remove<TestSleeping>());
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -94,6 +136,12 @@ public sealed class EntityMoveTests : IDisposable
             Assert.True(_world.TryGetRow(entity, out var table, out var row));
             Assert.Equal(entity, table.GetEntities()[row]);
         });
+    }
+
+    private ref readonly Entity GetInTable(Entity entity)
+    {
+        Assert.True(_world.TryGetRow(entity, out var table, out var row));
+        return ref table.GetEntities()[row];
     }
 
     private static void CheckEntities(
