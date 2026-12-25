@@ -5,19 +5,26 @@ using System.Text;
 
 namespace bottlenoselabs.Dna.Runtime.Tests;
 
-internal static unsafe class FailedChecks
+internal static class FailedChecks
 {
     public static List<string> Messages { get; } = [];
 
     public static void Capture()
     {
         Messages.Clear();
-        App.CrashWriter = &Write;
+        unsafe
+        {
+            App.CrashWriter = &Write;
+        }
     }
 
     public static void Release()
     {
-        App.CrashWriter = null;
+        unsafe
+        {
+            App.CrashWriter = null;
+        }
+
         Messages.Clear();
     }
 

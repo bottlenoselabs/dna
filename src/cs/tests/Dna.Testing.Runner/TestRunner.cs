@@ -10,7 +10,10 @@ internal sealed class TestRunner(string[] arguments)
     private int _failedCount;
     private int _skippedCount;
 
-    public void Run(string name, Action test)
+    public void Run(
+        string name,
+        Func<object> create,
+        Action<object> test)
     {
         if (!name.Contains(_filter, StringComparison.Ordinal))
         {
@@ -18,7 +21,19 @@ internal sealed class TestRunner(string[] arguments)
         }
 
         Console.WriteLine(name);
-        switch (Catch.Run(test))
+        object? testClass = null;
+        var thrown = Catch.Run(() =>
+        {
+            testClass = create();
+            test(testClass);
+        });
+        if (testClass is IDisposable disposable)
+        {
+            var thrownByDispose = Catch.Run(() => disposable.Dispose());
+            thrown ??= thrownByDispose;
+        }
+
+        switch (thrown)
         {
             case null:
                 _passedCount++;

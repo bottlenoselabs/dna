@@ -54,17 +54,19 @@ public sealed class StringsNumbersTests
     [Fact]
     public void EveryKindOfFloatIsReadBackTheSame()
     {
-        var text = new byte[64];
         float[] edges = [float.Epsilon, -float.Epsilon, float.MaxValue, float.MinValue, 1.17549435E-38f, 3.4e38f, 1e-45f, 0.3f, 1f / 3];
-        var values = edges.Concat(Enumerable.Range(0, 20000).Select(static i => BitConverter.UInt32BitsToSingle((uint)i * 214757u)))
-            .Where(float.IsFinite);
-
-        foreach (var value in values)
+        foreach (var edge in edges)
         {
-            var length = Strings.WriteFloat(value, text, out _);
+            CheckIsReadBackTheSame(edge);
+        }
 
-            Assert.True(Strings.ReadFloat(text.AsSpan(0, length), out var read), Encoding.UTF8.GetString(text, 0, length));
-            Assert.Equal(BitConverter.SingleToInt32Bits(value), BitConverter.SingleToInt32Bits(read));
+        for (var i = 0U; i < 20000; i++)
+        {
+            var value = BitConverter.UInt32BitsToSingle(i * 214757U);
+            if (float.IsFinite(value))
+            {
+                CheckIsReadBackTheSame(value);
+            }
         }
     }
 
@@ -98,5 +100,15 @@ public sealed class StringsNumbersTests
     public void TextThatIsntAFloatIsntRead(string text)
     {
         Assert.False(Strings.ReadFloat(Encoding.UTF8.GetBytes(text), out _));
+    }
+
+    private static void CheckIsReadBackTheSame(float value)
+    {
+        var text = new byte[64];
+
+        var length = Strings.WriteFloat(value, text, out _);
+
+        Assert.True(Strings.ReadFloat(text.AsSpan(0, length), out var read), Encoding.UTF8.GetString(text, 0, length));
+        Assert.Equal(BitConverter.SingleToInt32Bits(value), BitConverter.SingleToInt32Bits(read));
     }
 }
