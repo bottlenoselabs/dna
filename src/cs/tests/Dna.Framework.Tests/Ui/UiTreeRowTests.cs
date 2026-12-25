@@ -37,7 +37,7 @@ public sealed class UiTreeRowTests : IDisposable
     }
 
     [Fact]
-    public void ABranchStartsClosedAndOpensAndClosesWhenItsClicked()
+    public void GivenANewBranch_WhenItIsClickedTwice_ThenItStartsClosedThenOpensAndCloses()
     {
         InitializeOrSkip();
         Assert.False(ShowBranch(out var row));
@@ -52,7 +52,7 @@ public sealed class UiTreeRowTests : IDisposable
     }
 
     [Fact]
-    public void ALeafSaysWhenItsClicked()
+    public void GivenALeaf_WhenItIsClicked_ThenItSaysSoOnce()
     {
         InitializeOrSkip();
         Assert.False(ShowLeaf(out var row));
@@ -64,7 +64,7 @@ public sealed class UiTreeRowTests : IDisposable
     }
 
     [Fact]
-    public void RightOpensAFocusedBranchAndLeftClosesIt()
+    public void GivenAFocusedBranch_WhenRightAndLeftArePressed_ThenItOpensAndCloses()
     {
         InitializeOrSkip();
         _ = ShowBranch(out _);
@@ -81,7 +81,7 @@ public sealed class UiTreeRowTests : IDisposable
     }
 
     [Fact]
-    public void RowsUnderABranchSpanItsWidthAndWhatsUnderItIsIndented()
+    public void GivenABranch_WhenItOpens_ThenRowsUnderItSpanItsWidthAndWhatIsUnderItIsIndented()
     {
         InitializeOrSkip();
         Assert.False(ShowBranchWithALeaf(out var branch, out _, out _));
@@ -96,7 +96,7 @@ public sealed class UiTreeRowTests : IDisposable
     }
 
     [Fact]
-    public void ATreeInAPanelStartsALevelInAndItsRowsSpanThePanel()
+    public void GivenATreeInAPanel_WhenItsBranchOpens_ThenItStartsALevelInAndItsRowsSpanThePanel()
     {
         InitializeOrSkip();
         Assert.False(ShowBranchInAPanel(out var header, out var branch, out _));
@@ -111,7 +111,7 @@ public sealed class UiTreeRowTests : IDisposable
     }
 
     [Fact]
-    public void BranchesWithTheSameLabelUnderTwoBranchesOpenApart()
+    public void GivenBranchesWithTheSameLabelUnderTwoBranches_WhenOneIsClicked_ThenOnlyThatOneOpens()
     {
         InitializeOrSkip();
         _ = ShowTwoBranches(out var first, out var second, out _);
@@ -127,7 +127,7 @@ public sealed class UiTreeRowTests : IDisposable
     }
 
     [Fact]
-    public void ASelectedRowFillsWithTheToggleColor()
+    public void GivenASelectedRow_WhenItIsDrawn_ThenOnlyItIsFilledWithTheToggleColor()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -149,7 +149,7 @@ public sealed class UiTreeRowTests : IDisposable
     }
 
     [Fact]
-    public void ATrailingTextIsAtTheRowsRightEnd()
+    public void GivenARowWithATrailingText_WhenItIsDrawn_ThenTheTextIsAtItsRightEnd()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -170,7 +170,7 @@ public sealed class UiTreeRowTests : IDisposable
     }
 
     [Fact]
-    public void AnEndTreeRowWithoutABeginTreeRowIsAProblem()
+    public void WhenATreeRowEndsWithoutABegin_ThenItIsAProblem()
     {
         InitializeOrSkip();
         BeginFrame();
@@ -182,7 +182,7 @@ public sealed class UiTreeRowTests : IDisposable
     }
 
     [Fact]
-    public void ABranchWithoutAnEndTreeRowIsAProblemThatTheNextFrameDoesntHave()
+    public void GivenABranchThatWasNotEnded_WhenTheNextFrameIsShown_ThenItDoesNotHaveTheProblem()
     {
         InitializeOrSkip();
         Assert.False(ShowBranch(out var row));

@@ -23,7 +23,7 @@ public sealed class FontCookerTests : IDisposable
     }
 
     [Fact]
-    public void TheUisFontCooksEveryCharacterThatItsSettingsAskFor()
+    public void WhenTheUisFontIsCooked_ThenItHasEveryCharacterThatItsSettingsAskFor()
     {
         var font = new CookedFont(DnaFont);
 
@@ -45,7 +45,7 @@ public sealed class FontCookerTests : IDisposable
     [Theory]
     [InlineData("IBMPlexSans-Regular", 0.641f)]
     [InlineData("IBMPlexSans-SemiBold", 0.672f)]
-    public void TheUisOtherFontsCookTheSameCharactersWithTheirOwnWidths(string name, float advanceOfAnA)
+    public void WhenTheUisOtherFontsAreCooked_ThenTheyHaveTheSameCharactersWithTheirOwnWidths(string name, float advanceOfAnA)
     {
         var mono = new CookedFont(DnaFont);
 
@@ -67,7 +67,7 @@ public sealed class FontCookerTests : IDisposable
     }
 
     [Fact]
-    public void AGlyphsCellHoldsItsOutlineAndHowFarItsDistancesReach()
+    public void WhenAGlyphIsCooked_ThenItsCellHoldsItsOutlineAndHowFarItsDistancesReach()
     {
         var font = new CookedFont(DnaFont);
 
@@ -81,7 +81,7 @@ public sealed class FontCookerTests : IDisposable
     }
 
     [Fact]
-    public void ASpaceHasAnAdvanceAndNoCell()
+    public void WhenASpaceIsCooked_ThenItHasAnAdvanceAndNoCell()
     {
         var font = new CookedFont(DnaFont);
 
@@ -93,7 +93,7 @@ public sealed class FontCookerTests : IDisposable
     }
 
     [Fact]
-    public void CellsAreInTheAtlasAndDontOverlap()
+    public void WhenAFontIsCooked_ThenItsCellsAreInTheAtlasAndDoNotOverlap()
     {
         var font = new CookedFont(DnaFont);
         var owners = new int[font.Width * font.Height];
@@ -114,7 +114,7 @@ public sealed class FontCookerTests : IDisposable
     }
 
     [Fact]
-    public void ACellsEdgeIsOutsideItsGlyphByHalfTheRangeSoThatItsNeighborsDontShow()
+    public void WhenAFontIsCooked_ThenEachCellsEdgeIsHalfTheRangeOutsideItsGlyphSoItsNeighborsDoNotShow()
     {
         var font = new CookedFont(DnaFont);
 
@@ -137,7 +137,7 @@ public sealed class FontCookerTests : IDisposable
     }
 
     [Fact]
-    public void ADistanceIsInEveryChannelOfItsPixel()
+    public void WhenAFontIsCooked_ThenEachDistanceIsInEveryChannelOfItsPixel()
     {
         var font = new CookedFont(DnaFont);
 
@@ -153,7 +153,7 @@ public sealed class FontCookerTests : IDisposable
     [InlineData(-0.5f, 128)]
     [InlineData(0.5f, 191)]
     [InlineData(1.5f, 255)]
-    public void AValueIsHalfOnTheEdgeAndGrowsInwardOverTheRange(float texelX, byte expected)
+    public void WhenAValueIsReadNearAnEdge_ThenItIsHalfOnTheEdgeAndGrowsInwardOverTheRange(float texelX, byte expected)
     {
         var rightOfZero = new Shape { IsFilled = true };
         var subpath = new Subpath { IsClosed = true };
@@ -170,7 +170,7 @@ public sealed class FontCookerTests : IDisposable
     [InlineData('o', 300, 258, false)]
     [InlineData('o', 100, 258, true)]
     [InlineData('é', 320, 700, true)]
-    public void ACellsTexelsAreMeasuredFromItsGlyphsOutlineWithUpAsUp(
+    public void WhenACellsTexelIsRead_ThenItIsMeasuredFromItsGlyphsOutlineWithUpAsUp(
         char character,
         float x,
         float y,
@@ -191,7 +191,7 @@ public sealed class FontCookerTests : IDisposable
     [InlineData(24, 8, 0.02f)]
     [InlineData(32, 8, 0.005f)]
     [InlineData(40, 8, 0.02f)]
-    public void TextDrawnFromItsCellsIsCloseToTextDrawnFromItsOutlines(
+    public void WhenTextIsDrawnFromItsCells_ThenItIsCloseToTextDrawnFromItsOutlines(
         int size,
         int glyphSpacing,
         float largestMeanError)
@@ -234,7 +234,7 @@ public sealed class FontCookerTests : IDisposable
     }
 
     [Fact]
-    public void CellsArePlacedTallestFirstInRowsOfAWidthThatIsAPowerOfTwo()
+    public void WhenCellsArePlaced_ThenTheTallestIsFirstInRowsOfAWidthThatIsAPowerOfTwo()
     {
         var low = CreateGlyph('a', 10, 10);
         var tall = CreateGlyph('b', 10, 30);
@@ -253,7 +253,7 @@ public sealed class FontCookerTests : IDisposable
     }
 
     [Fact]
-    public void CellsThatDontFitInTheLargestAtlasArentPlaced()
+    public void WhenMoreCellsThanTheLargestAtlasHoldsArePlaced_ThenThatFails()
     {
         var glyphs = Enumerable.Range(0, 10_500).Select(index => CreateGlyph(index, 40, 40)).ToList();
 
@@ -269,13 +269,13 @@ public sealed class FontCookerTests : IDisposable
     }
 
     [Fact]
-    public void CookingAgainGivesTheSameBytes()
+    public void GivenACookedFont_WhenItIsCookedAgain_ThenItHasTheSameBytes()
     {
         Assert.Equal(DnaFont, Cook(DnaSettings));
     }
 
     [Fact]
-    public void ACharacterAskedForTwiceIsCookedOnce()
+    public void GivenSettingsThatAskForACharacterTwice_WhenTheFontIsCooked_ThenItIsCookedOnce()
     {
         var font = new CookedFont(Cook(WriteFont("{\"characters\": \"bab\"}")));
 
@@ -285,7 +285,7 @@ public sealed class FontCookerTests : IDisposable
     }
 
     [Fact]
-    public void FewerCharactersCookIntoASmallerAtlas()
+    public void GivenSettingsThatAskForFewerCharacters_WhenTheFontIsCooked_ThenItsAtlasIsSmaller()
     {
         var font = new CookedFont(Cook(WriteFont("{\"characters\": \"" + Ascii.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal) + "\"}")));
 
@@ -300,7 +300,7 @@ public sealed class FontCookerTests : IDisposable
     [InlineData("{\"characters\": \"\"}")]
     [InlineData("{\"characters\": 7}")]
     [InlineData("{\"characters\": \"A語\"}")]
-    public void SettingsThatDontSayWhichOfTheFontsCharactersToCookFailTheCook(string settings)
+    public void GivenSettingsThatDoNotSayWhichOfTheFontsCharactersToCook_WhenTheyAreCooked_ThenTheCookFails(string settings)
     {
         var settingsPath = WriteFont(settings);
         var cookedPath = Path.Combine(_folder.FullName, "cooked.font");
@@ -310,7 +310,7 @@ public sealed class FontCookerTests : IDisposable
     }
 
     [Fact]
-    public void SettingsWithoutAFontBesideThemFailTheCook()
+    public void GivenSettingsWithoutAFontBesideThem_WhenTheyAreCooked_ThenTheCookFails()
     {
         var settingsPath = Path.Combine(_folder.FullName, "Game.font.json");
         File.WriteAllText(settingsPath, "{\"characters\": \"A\"}");
@@ -319,7 +319,7 @@ public sealed class FontCookerTests : IDisposable
     }
 
     [Fact]
-    public void AFontThatCantBeReadFailsTheCook()
+    public void GivenAFontThatCannotBeRead_WhenItIsCooked_ThenTheCookFails()
     {
         var settingsPath = Path.Combine(_folder.FullName, "Game.font.json");
         File.WriteAllText(settingsPath, "{\"characters\": \"A\"}");
@@ -334,13 +334,18 @@ public sealed class FontCookerTests : IDisposable
     [InlineData("Fonts/Game.ttf", false, true)]
     [InlineData("Fonts/Game.json", false, false)]
     [InlineData("Fonts/Game.font", false, false)]
-    public void AFontIsItsSettingsAndItsOutlinesWithTheSameName(
+    public void WhenAFilesNameIsRead_ThenItSaysWhetherItIsAFontsSettingsOrItsOutlines(
         string path,
         bool isSettings,
         bool isOutlines)
     {
         Assert.Equal(isSettings, FontCooker.IsSettings(path));
         Assert.Equal(isOutlines, FontCooker.IsOutlines(path));
+    }
+
+    [Fact]
+    public void WhenThePathsOfAFontsFilesAreRead_ThenTheyHaveTheSameName()
+    {
         Assert.Equal("Fonts/Game.font", FontCooker.GetCookedPath("Fonts/Game.font.json"));
         Assert.Equal("Fonts/Game.ttf", FontCooker.GetOutlinesPath("Fonts/Game.font.json"));
         Assert.Equal("Fonts/Game.font.json", FontCooker.GetSettingsPath("Fonts/Game.ttf"));

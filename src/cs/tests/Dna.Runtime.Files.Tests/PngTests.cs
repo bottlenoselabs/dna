@@ -13,7 +13,7 @@ public sealed class PngTests
     [InlineData(3, 2, false, 1288563827)]
     [InlineData(3, 2, true, 1689409550)]
     [InlineData(200, 150, true, 4013707018)]
-    public void AnImagesDataHasTheSameChecksumWithEveryCompiler(
+    public void WhenAnImageIsWritten_ThenItsDataHasTheSameChecksumWithEveryCompiler(
         int width,
         int height,
         bool isBgra,

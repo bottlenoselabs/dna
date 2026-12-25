@@ -23,7 +23,7 @@ public sealed unsafe class JobResultTests : IDisposable
     }
 
     [Fact]
-    public void AResultMergesEveryBatch()
+    public void WhenAJobsResultIsTaken_ThenItMergesEveryBatch()
     {
         var values = new int[ItemCount];
         for (var index = 0; index < values.Length; index++)
@@ -43,7 +43,7 @@ public sealed unsafe class JobResultTests : IDisposable
     }
 
     [Fact]
-    public void BatchResultsAreMergedInOrderWithAnyNumberOfWorkers()
+    public void GivenAnyNumberOfWorkers_WhenAJobsResultIsTaken_ThenItsBatchesAreMergedInOrder()
     {
         var values = new int[ItemCount];
         var fractions = new float[ItemCount];
@@ -87,7 +87,7 @@ public sealed unsafe class JobResultTests : IDisposable
     }
 
     [Fact]
-    public void AResultForNoItemsIsWhatTheJobGivesForNoItems()
+    public void WhenAJobWithNoItemsIsScheduled_ThenItsResultIsWhatItGivesForNoItems()
     {
         var values = stackalloc int[1];
         var summingJob = new SummingJob { Values = values };
@@ -101,7 +101,7 @@ public sealed unsafe class JobResultTests : IDisposable
     }
 
     [Fact]
-    public void AJobWithAResultRunsAfterTheJobItWaitsFor()
+    public void WhenAJobWithAResultWaitsForAnother_ThenItRunsAfterIt()
     {
         var counts = new int[ItemCount];
         SummingJobTotals totals;
@@ -117,7 +117,7 @@ public sealed unsafe class JobResultTests : IDisposable
     }
 
     [Fact]
-    public void AJobCanWaitForAJobWithAResult()
+    public void WhenAJobWaitsForAJobWithAResult_ThenBothRun()
     {
         var values = stackalloc int[1];
         var counts = stackalloc int[1];
@@ -133,7 +133,7 @@ public sealed unsafe class JobResultTests : IDisposable
     }
 
     [Fact]
-    public void TakingAResultTwiceIsAProblem()
+    public void GivenAResultThatWasTaken_WhenItIsTakenAgain_ThenItIsAProblem()
     {
         var values = stackalloc int[1];
         values[0] = 5;
@@ -148,7 +148,7 @@ public sealed unsafe class JobResultTests : IDisposable
     }
 
     [Fact]
-    public void TakingADefaultJobsResultIsAProblem()
+    public void WhenADefaultJobsResultIsTaken_ThenItIsAProblem()
     {
         var totals = default(JobResult<SummingJobTotals>).TakeResult();
 
@@ -157,7 +157,7 @@ public sealed unsafe class JobResultTests : IDisposable
     }
 
     [Fact]
-    public void AJobWithAResultWithoutABatchSizeIsAProblem()
+    public void WhenAJobWithAResultIsScheduledWithoutABatchSize_ThenItIsAProblem()
     {
         var values = stackalloc int[1];
         var summingJob = new SummingJob { Values = values };
@@ -169,7 +169,7 @@ public sealed unsafe class JobResultTests : IDisposable
     }
 
     [Fact]
-    public void AResultThatIsntTakenIsFreedWhenTheJobsShutDown()
+    public void GivenAResultThatIsNotTaken_WhenTheJobsShutDown_ThenItIsFreed()
     {
         var values = stackalloc int[1];
         var summingJob = new SummingJob { Values = values };
@@ -181,7 +181,7 @@ public sealed unsafe class JobResultTests : IDisposable
     }
 
     [Fact]
-    public void ResultsMakeNoGarbage()
+    public void GivenAResultThatWasTaken_WhenMoreAreTaken_ThenNoGarbageIsMade()
     {
         var values = stackalloc int[256];
         var summingJob = new SummingJob { Values = values };

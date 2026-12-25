@@ -9,7 +9,7 @@ public sealed class DequeDynamicTests
     private const int RepeatCount = 1000;
 
     [Fact]
-    public void ADequeGrowsAtBothEnds()
+    public void GivenADequeWithRoomForOne_WhenItemsArePushedAtBothEnds_ThenItGrowsInOrder()
     {
         var deque = DequeDynamic.Create<int>(Memory.Allocator, 1);
 
@@ -28,7 +28,7 @@ public sealed class DequeDynamicTests
     }
 
     [Fact]
-    public void ADequeThatWrapsAroundGrowsInOrder()
+    public void GivenADequeThatWrapsAround_WhenItGrows_ThenItsItemsAreInOrderInOneSpan()
     {
         var deque = DequeDynamic.Create<int>(Memory.Allocator, 4);
         for (var i = 0; i < 4; i++)
@@ -40,6 +40,7 @@ public sealed class DequeDynamicTests
         Assert.Equal(1, deque.PopFront());
         Assert.True(deque.PushBack(4));
         Assert.True(deque.PushBack(5));
+
         Assert.True(deque.PushBack(6));
 
         Assert.Equal([2, 3, 4, 5, 6], ToList(deque));
@@ -50,7 +51,7 @@ public sealed class DequeDynamicTests
     }
 
     [Fact]
-    public void TheFrontItemCanBePushedAgainAsTheDequeGrows()
+    public void GivenAFullDeque_WhenItsFrontItemIsPushedAgain_ThenItHasTheItemTwice()
     {
         var deque = DequeDynamic.Create<int>(Memory.Allocator, 1);
         Assert.True(deque.PushBack(7));
@@ -63,7 +64,7 @@ public sealed class DequeDynamicTests
     }
 
     [Fact]
-    public void ReservingMakesRoomBeforehand()
+    public void GivenAnEmptyDeque_WhenRoomIsReserved_ThenItHasTheRoomAndIsStillEmpty()
     {
         var deque = DequeDynamic.Create<int>(Memory.Allocator, 1);
 
@@ -75,7 +76,7 @@ public sealed class DequeDynamicTests
     }
 
     [Fact]
-    public void UsingADequeMakesNoGarbage()
+    public void GivenADequeThatWasUsed_WhenItIsUsedAgain_ThenNoGarbageIsMade()
     {
         var deque = DequeDynamic.Create<int>(Memory.Allocator, 64);
         Use(deque);

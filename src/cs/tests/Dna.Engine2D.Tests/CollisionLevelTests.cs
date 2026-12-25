@@ -27,7 +27,7 @@ public sealed class CollisionLevelTests : IDisposable
     [InlineData(-16)]
     [InlineData(float.NaN)]
     [InlineData(float.PositiveInfinity)]
-    public void ItCantBeMadeWithACellSizeThatIsntAboveZero(float cellSize)
+    public void WhenALevelIsMadeWithACellSizeThatIsNotAboveZero_ThenItIsAnError(float cellSize)
     {
         var result = CollisionLevel.Create([CreateBox(0, 0, 10, 10)], cellSize);
 
@@ -40,7 +40,7 @@ public sealed class CollisionLevelTests : IDisposable
     [InlineData(0, 0, 10, 0)]
     [InlineData(10, 10, 0, 0)]
     [InlineData(0, 0, float.NaN, 10)]
-    public void ItCantBeMadeWithABoxWithoutASize(
+    public void WhenALevelIsMadeWithABoxWithoutASize_ThenItIsAnError(
         float left,
         float bottom,
         float right,
@@ -53,7 +53,7 @@ public sealed class CollisionLevelTests : IDisposable
     }
 
     [Fact]
-    public void ItCantBeMadeWithMoreCellsThanItHolds()
+    public void WhenALevelIsMadeWithMoreCellsThanItHolds_ThenItIsAnError()
     {
         var result = CollisionLevel.Create([CreateBox(0, 0, 2000, 2000)], 1);
 
@@ -62,26 +62,41 @@ public sealed class CollisionLevelTests : IDisposable
     }
 
     [Fact]
-    public void ItIsAliveUntilItIsDestroyed()
+    public void WhenALevelIsDestroyed_ThenItIsNoLongerAlive()
     {
         var boxes = CollisionLevel.Create([CreateBox(0, 0, 10, 10)], CellSize).Value;
-        var never = default(CollisionLevel);
-
         Assert.True(boxes.IsAlive);
-        Assert.False(never.IsAlive);
 
         boxes.Destroy();
-        never.Destroy();
 
         Assert.False(boxes.IsAlive);
     }
 
     [Fact]
-    public void WithoutBoxesNothingIsHit()
+    public void GivenALevelThatWasNeverMade_WhenItIsDestroyed_ThenItWasNotAliveAndNothingHappens()
+    {
+        var never = default(CollisionLevel);
+        Assert.False(never.IsAlive);
+
+        never.Destroy();
+    }
+
+    [Fact]
+    public void GivenALevelWithoutBoxes_WhenASegmentIsTried_ThenNothingIsHit()
     {
         var boxes = CollisionLevel.Create([], CellSize).Value;
 
         var isSegmentHit = boxes.TryHitSegment(new Vector2(-100, 0), new Vector2(200, 0), out _);
+        boxes.Destroy();
+
+        Assert.False(isSegmentHit);
+    }
+
+    [Fact]
+    public void GivenALevelWithoutBoxes_WhenABoxMoves_ThenNothingIsHit()
+    {
+        var boxes = CollisionLevel.Create([], CellSize).Value;
+
         var isBoxHit = boxes.TryHitBox(
             new Vector2(0, 100),
             HalfSize,
@@ -89,14 +104,13 @@ public sealed class CollisionLevelTests : IDisposable
             out _);
         boxes.Destroy();
 
-        Assert.False(isSegmentHit);
         Assert.False(isBoxHit);
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void TheFirstBoxOnAPathIsTheOneThatIsHit(bool isFartherBoxFirst)
+    public void GivenTwoBoxes_WhenASegmentGoesThroughBoth_ThenItHitsTheFirstOnItsPath(bool isFartherBoxFirst)
     {
         var nearer = CreateBox(100, -10, 120, 10);
         var farther = CreateBox(300, -10, 320, 10);
@@ -105,6 +119,23 @@ public sealed class CollisionLevelTests : IDisposable
             : CollisionLevel.Create([nearer, farther], CellSize).Value;
 
         var isSegmentHit = boxes.TryHitSegment(Vector2.Zero, new Vector2(1000, 0), out var segmentHit);
+        boxes.Destroy();
+
+        Assert.True(isSegmentHit);
+        Assert.Equal(new Vector2(100, 0), segmentHit.Position);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void GivenTwoBoxes_WhenABoxMovesThroughBoth_ThenItHitsTheFirstOnItsPath(bool isFartherBoxFirst)
+    {
+        var nearer = CreateBox(100, -10, 120, 10);
+        var farther = CreateBox(300, -10, 320, 10);
+        var boxes = isFartherBoxFirst
+            ? CollisionLevel.Create([farther, nearer], CellSize).Value
+            : CollisionLevel.Create([nearer, farther], CellSize).Value;
+
         var isBoxHit = boxes.TryHitBox(
             new Vector2(1000, 0),
             HalfSize,
@@ -112,8 +143,6 @@ public sealed class CollisionLevelTests : IDisposable
             out var boxHit);
         boxes.Destroy();
 
-        Assert.True(isSegmentHit);
-        Assert.Equal(new Vector2(100, 0), segmentHit.Position);
         Assert.True(isBoxHit);
         Assert.Equal(new Vector2(324, 0), boxHit.Position);
         Assert.Equal(Vector2.UnitX, boxHit.Normal);
@@ -124,7 +153,7 @@ public sealed class CollisionLevelTests : IDisposable
     [InlineData(0, 0, 16)]
     [InlineData(1_000_000, -2_000_000, 1)]
     [InlineData(-300_000.37f, 70_000.83f, 0.37f)]
-    public void ItsAnswersAreTheSameAsWhenEveryBoxIsInOneCell(
+    public void GivenManyBoxesInManyCells_WhenPathsAreTried_ThenTheAnswersAreTheSameAsInOneCell(
         float offsetX,
         float offsetY,
         float step)
@@ -195,7 +224,7 @@ public sealed class CollisionLevelTests : IDisposable
     }
 
     [Fact]
-    public void ABoxThatBarelyPushesIntoABoxBesideACellsEdgeStillHitsIt()
+    public void GivenABoxBesideACellsEdge_WhenAnotherBarelyPushesIntoIt_ThenItIsStillHit()
     {
         var rightSide = MathF.BitDecrement(4);
         var halfSize = new Vector2(35.3f, 1);
@@ -218,7 +247,7 @@ public sealed class CollisionLevelTests : IDisposable
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ABoxSlidesOverTheSeamOfTwoBoxesSideBySide(bool isBoxAheadFirst)
+    public void GivenTwoBoxesSideBySide_WhenABoxSlidesOverTheirSeam_ThenItIsNotStopped(bool isBoxAheadFirst)
     {
         var under = CreateBox(0, -10, 100, 0);
         var ahead = CreateBox(100, -10, 200, 0);
@@ -248,7 +277,7 @@ public sealed class CollisionLevelTests : IDisposable
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ABoxFallsPastTheSeamOfTwoBoxesOnTopOfEachOther(bool isLowerBoxFirst)
+    public void GivenTwoBoxesOnTopOfEachOther_WhenABoxFallsPastTheirSeam_ThenItIsNotStopped(bool isLowerBoxFirst)
     {
         var upper = CreateBox(100, 0, 110, 50);
         var lower = CreateBox(100, -50, 110, 0);
@@ -280,7 +309,7 @@ public sealed class CollisionLevelTests : IDisposable
     [InlineData(0.37f, -0.83f, 0.1f)]
     [InlineData(100_000.37f, -50_000.83f, 0.3f)]
     [InlineData(-1_000_000, 2_000_000, 1)]
-    public void ABoxThatMovesAndSlidesNeverGetsInsideABox(
+    public void GivenARoomOfBoxes_WhenABoxMovesAndSlidesInIt_ThenItNeverGetsInsideOne(
         float offsetX,
         float offsetY,
         float step)

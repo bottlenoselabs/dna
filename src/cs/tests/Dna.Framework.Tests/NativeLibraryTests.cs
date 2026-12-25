@@ -41,7 +41,7 @@ public sealed class NativeLibraryTests
     ];
 
     [Fact]
-    public void EveryFunctionIsFromALibraryInNativeLibraries()
+    public void WhenTheNativeFunctionsAreRead_ThenEachIsFromALibraryInNativeLibraries()
     {
         var unknown = GetImports()
             .Where(import => !_librariesOnMacOS.Contains(import.Library) && !_librariesOnWindows.Contains(import.Library) && !_librariesInBrowser.Contains(import.Library) && !_vulkanLoaders.Contains(import.Library))
@@ -51,7 +51,7 @@ public sealed class NativeLibraryTests
     }
 
     [Fact]
-    public void EveryFunctionCalledOnMacOSIsInAStandInForZeroCSharp()
+    public void GivenMacOS_WhenTheNativeFunctionsAreRead_ThenEachIsInAStandInForZeroCSharp()
     {
         var missing = new List<string>();
         foreach (var import in GetImports().Where(import => import.IsOnMacOS && _librariesOnMacOS.Contains(import.Library)))
@@ -68,7 +68,7 @@ public sealed class NativeLibraryTests
     }
 
     [Fact]
-    public void EveryLibraryCalledOnWindowsIsCalledDirectlyInZeroCSharp()
+    public void GivenWindows_WhenTheNativeLibrariesAreRead_ThenEachIsCalledDirectlyInZeroCSharp()
     {
         var targets = System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "ZeroCSharp.targets"));
         var dllImports = targets.Split("<ZeroDllImports>")[1].Split("</ZeroDllImports>")[0].Split(';');
@@ -82,7 +82,7 @@ public sealed class NativeLibraryTests
     }
 
     [Fact]
-    public void EveryFunctionOfThePageIsInItsScriptWithTheSameParameterCount()
+    public void WhenThePagesFunctionsAreRead_ThenEachIsInItsScriptWithTheSameParameterCount()
     {
         var script = System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "dna.js"));
         var functions = GetImports().Where(import => import.Library == NativeLibraries.Page).ToArray();

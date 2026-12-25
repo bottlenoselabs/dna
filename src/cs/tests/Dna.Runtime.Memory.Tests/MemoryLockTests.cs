@@ -11,7 +11,7 @@ public sealed class MemoryLockTests
     private static int _count;
 
     [Fact]
-    public void ALockKeepsThreadsApart()
+    public void WhenThreadsCountUnderALock_ThenNoCountIsLost()
     {
         _count = 0;
         var first = new System.Threading.Thread(CountUnderLock);

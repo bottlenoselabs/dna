@@ -11,7 +11,7 @@ namespace bottlenoselabs.Dna.Runtime.Tests;
 public sealed class StringFormatTests
 {
     [Fact]
-    public void NumbersAreWrittenTheSameByEveryCompiler()
+    public void WhenNumbersAreWritten_ThenTheyAreTheSameWithEveryCompiler()
     {
         var hash = 0xCBF29CE484222325;
         foreach (var format in StringFormatSamples.IntegerFormats)
@@ -44,7 +44,7 @@ public sealed class StringFormatTests
     }
 
     [Fact]
-    public void SmallIntegersAreWrittenInTheirOwnSize()
+    public void WhenIntegersOfAnySizeAreWritten_ThenEachIsInItsOwnSize()
     {
         Assert.Equal("FF", Utf8Strings.ToString((sbyte)-1, "X"u8));
         Assert.Equal("FFFF", Utf8Strings.ToString((short)-1, "X"u8));
@@ -57,7 +57,7 @@ public sealed class StringFormatTests
     }
 
     [Fact]
-    public void AHalfIsRoundedAwayFromZero()
+    public void WhenAHalfIsWritten_ThenItIsRoundedAwayFromZero()
     {
         Assert.Equal("0.13", Utf8Strings.ToString(0.125, "F2"u8));
         Assert.Equal("3", Utf8Strings.ToString(2.5, "F0"u8));
@@ -67,7 +67,7 @@ public sealed class StringFormatTests
     }
 
     [Fact]
-    public void ANumberRoundedToZeroHasNoMinus()
+    public void WhenANumberIsRoundedToZero_ThenItHasNoMinus()
     {
         Assert.Equal("0.00", Utf8Strings.ToString(-0.001, "F2"u8));
         Assert.Equal("0", Utf8Strings.ToString(-0.0));
@@ -75,7 +75,7 @@ public sealed class StringFormatTests
     }
 
     [Fact]
-    public void NumbersWithoutAFormatHaveTheirPrecision()
+    public void GivenNoFormat_WhenNumbersAreWritten_ThenTheyHaveTheirPrecision()
     {
         foreach (var value in StringFormatSamples.Doubles)
         {
@@ -92,7 +92,7 @@ public sealed class StringFormatTests
     }
 
     [Fact]
-    public void NumbersThatArentNumbersHaveNames()
+    public void GivenNaNOrInfinity_WhenItIsWritten_ThenItHasAName()
     {
         Assert.Equal("NaN", Utf8Strings.ToString(double.NaN));
         Assert.Equal("Infinity", Utf8Strings.ToString(double.PositiveInfinity));
@@ -100,7 +100,7 @@ public sealed class StringFormatTests
     }
 
     [Fact]
-    public void TimesAreWrittenAsDotNetWritesThem()
+    public void WhenTimesAreWritten_ThenTheyAreAsDotNetWritesThem()
     {
         var time = new DateTime(2026, 12, 5, 7, 4, 9, 87).AddTicks(6543);
         Assert.Equal("2026-12-05 07:04:09", Utf8Strings.ToString(time));
@@ -114,7 +114,7 @@ public sealed class StringFormatTests
     }
 
     [Fact]
-    public void DurationsAreWrittenAsDotNetWritesThem()
+    public void WhenDurationsAreWritten_ThenTheyAreAsDotNetWritesThem()
     {
         TimeSpan[] durations =
         [
@@ -130,7 +130,7 @@ public sealed class StringFormatTests
     }
 
     [Fact]
-    public void OtherValuesAreWritten()
+    public void WhenBooleansCharactersAndTextAreWritten_ThenEachHasItsOwnText()
     {
         Assert.Equal("True", Utf8Strings.ToString(true));
         Assert.Equal("False", Utf8Strings.ToString(false));
@@ -143,7 +143,7 @@ public sealed class StringFormatTests
     }
 
     [Fact]
-    public void AGamesOwnValueFormatsItself()
+    public void GivenAGamesOwnValue_WhenItIsWritten_ThenItFormatsItself()
     {
         Span<byte> text = stackalloc byte[64];
         var point = new FormattedPoint(3, -4);
@@ -155,7 +155,7 @@ public sealed class StringFormatTests
     }
 
     [Fact]
-    public void AValueThatDoesntFitIsCut()
+    public void GivenTooLittleRoom_WhenAValueIsWritten_ThenItIsCut()
     {
         Span<byte> text = stackalloc byte[4];
 
@@ -166,7 +166,7 @@ public sealed class StringFormatTests
     }
 
     [Fact]
-    public void FormattingMakesNoGarbage()
+    public void WhenATemplateIsWritten_ThenNoGarbageIsMade()
     {
         Span<byte> text = stackalloc byte[256];
         var time = new DateTime(2026, 12, 5, 7, 4, 9);

@@ -42,7 +42,7 @@ public sealed class ObjectArgumentTests
     [InlineData("static int s_number = F(new Point { X = 1, Y = 2 });")]
     [InlineData("int Number2 { get; } = F(new Point { X = 1, Y = 2 });")]
     [InlineData("C() : base(new Point { X = 1, Y = 2 }) { }")]
-    public async Task CodeWithoutWarnings(string member)
+    public async Task GivenObjectsThatTheRuleAllows_WhenTheCodeIsAnalyzed_ThenThereIsNoWarning(string member)
     {
         Assert.Empty(await Tester.GetDiagnosticsAsync(CodeFixTester.CreateDocument(GetCode(member))));
     }
@@ -55,9 +55,10 @@ public sealed class ObjectArgumentTests
     [InlineData("int M(bool b) => F(b ? new Point { X = 1, Y = 2 } : default);")]
     [InlineData("Base M() => new Base(new Point { X = 1, Y = 2 });")]
     [InlineData("System.Func<int> F2 = () => F(new Point { X = 1, Y = 2 });")]
-    public async Task AnObjectInACallHasAWarning(string member)
+    public async Task GivenAnObjectInACall_WhenTheCodeIsAnalyzed_ThenItHasAWarning(string member)
     {
         var diagnostic = Assert.Single(await Tester.GetDiagnosticsAsync(CodeFixTester.CreateDocument(GetCode(member))));
+
         Assert.Equal("DnaReadability0003", diagnostic.Id);
         Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
         Assert.Equal("This makes an object with 2 properties inside a call: put it in a local variable first", diagnostic.GetMessage(null));
@@ -78,7 +79,7 @@ public sealed class ObjectArgumentTests
     [InlineData(
         "F(\n            number,\n            new Point\n            {\n                X = 1,\n                Y = 2\n            });",
         "var point = new Point\n        {\n            X = 1,\n            Y = 2\n        };\n        F(\n            number,\n            point);")]
-    public async Task TheFixPutsTheObjectInALocal(string statements, string expected)
+    public async Task GivenAnObjectInACall_WhenTheFixIsApplied_ThenTheObjectIsInALocal(string statements, string expected)
     {
         Assert.Equal(GetMethod(expected), await Tester.FixAllAsync(GetMethod(statements)));
     }
@@ -97,14 +98,16 @@ public sealed class ObjectArgumentTests
     [InlineData("if (number > 0) F(new Point { X = 1, Y = 2 });")]
     [InlineData("System.Func<int> f = () => F(new Point { X = 1, Y = 2 });")]
     [InlineData("F(new() { X = 1, Y = 2 });")]
-    public async Task ThereIsNoFixWhenItCouldChangeWhatHappens(string statement)
+    public async Task GivenAnObjectInACall_WhenAFixCouldChangeWhatHappens_ThenThereIsNoFix(string statement)
     {
         var code = GetMethod(statement);
         var document = CodeFixTester.CreateDocument(code);
         var diagnostic = Assert.Single(await Tester.GetDiagnosticsAsync(document));
+
         var actions = new List<CodeAction>();
         var context = new CodeFixContext(document, diagnostic, (action, _) => actions.Add(action), TestContext.Current.CancellationToken);
         await new ObjectArgumentCodeFixProvider().RegisterCodeFixesAsync(context);
+
         Assert.Empty(actions);
         Assert.Equal(code, await Tester.FixAllAsync(code));
     }

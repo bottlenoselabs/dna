@@ -32,7 +32,7 @@ public sealed class ViewportTests : IDisposable
     }
 
     [Fact]
-    public void ADrawIsOnlyInTheViewportAndItsTopIsUp()
+    public void GivenAViewport_WhenATriangleIsDrawn_ThenItIsOnlyInTheViewportAndItsTopIsUp()
     {
         InitializeOrSkip();
 
@@ -53,7 +53,7 @@ public sealed class ViewportTests : IDisposable
     }
 
     [Fact]
-    public void WhatsLargerThanTheViewportIsCutAtItsEdges()
+    public void GivenAViewport_WhenALargerTriangleIsDrawn_ThenItIsCutAtTheViewportsEdges()
     {
         InitializeOrSkip();
 
@@ -73,7 +73,7 @@ public sealed class ViewportTests : IDisposable
     }
 
     [Fact]
-    public void TheWholeTargetsViewportDrawsOnAllOfItAgain()
+    public void GivenAViewport_WhenTheWholeTargetsIsSet_ThenADrawIsOnAllOfItAgain()
     {
         InitializeOrSkip();
 
@@ -91,11 +91,12 @@ public sealed class ViewportTests : IDisposable
     }
 
     [Fact]
-    public void ARenderPassStartsWithTheWholeTarget()
+    public void GivenARenderPassWithAViewport_WhenAnotherStarts_ThenItHasTheWholeTarget()
     {
         InitializeOrSkip();
 
         Draw((commands, _) => commands.SetViewport(Area), 8);
+
         Draw((commands, arguments) => commands.Draw(arguments, 3), 8);
 
         Assert.True(IsRed(0, 0));
@@ -103,7 +104,7 @@ public sealed class ViewportTests : IDisposable
     }
 
     [Fact]
-    public void AnEmptyViewportOrOneOutsideARenderPassIsAProblem()
+    public void WhenAViewportIsEmptyOrOutsideARenderPass_ThenItIsAProblem()
     {
         InitializeOrSkip();
         var commandPool = GpuDevice.CreateCommandPool().Value;
@@ -126,7 +127,7 @@ public sealed class ViewportTests : IDisposable
     }
 
     [Fact]
-    public void CreateGivesAWholeTexture()
+    public void GivenATexture_WhenAViewportIsCreatedFromIt_ThenItIsTheWholeTexture()
     {
         InitializeOrSkip();
         var texture = GpuDevice.CreateRenderTexture(Size, 32, GpuFormat.Rgba8Unorm).Value;

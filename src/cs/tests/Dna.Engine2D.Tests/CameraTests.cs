@@ -14,25 +14,25 @@ public sealed class CameraTests
     };
 
     [Fact]
-    public void TheMiddleOfTheImageIsWhereTheCameraIs()
+    public void WhenThePositionOfTheImagesMiddleIsAskedFor_ThenItIsWhereTheCameraIs()
     {
         Assert.Equal(new Vector2(1000, 500), _camera.GetWorldPosition(ImageSize / 2, ImageSize));
     }
 
     [Fact]
-    public void TheImagesTopLeftIsTheLeftAndTheTopOfWhatTheCameraShows()
+    public void WhenThePositionOfTheImagesTopLeftIsAskedFor_ThenItIsTheTopLeftOfWhatTheCameraShows()
     {
         Assert.Equal(new Vector2(680, 680), _camera.GetWorldPosition(Vector2.Zero, ImageSize));
     }
 
     [Fact]
-    public void TheImagesBottomRightIsTheRightAndTheBottomOfWhatTheCameraShows()
+    public void WhenThePositionOfTheImagesBottomRightIsAskedFor_ThenItIsTheBottomRightOfWhatTheCameraShows()
     {
         Assert.Equal(new Vector2(1320, 320), _camera.GetWorldPosition(ImageSize, ImageSize));
     }
 
     [Fact]
-    public void TheWorldToClipMatrixPutsWhatTheCameraShowsFromMinusOneToOne()
+    public void WhenTheWorldToClipMatrixIsUsed_ThenWhatTheCameraShowsIsFromMinusOneToOne()
     {
         var worldToClip = _camera.GetWorldToClip();
 
@@ -42,7 +42,7 @@ public sealed class CameraTests
     }
 
     [Fact]
-    public void APositionOutsideTheImageIsOutsideWhatTheCameraShows()
+    public void WhenAPositionOutsideTheImageIsAskedFor_ThenItIsOutsideWhatTheCameraShows()
     {
         Assert.Equal(new Vector2(360, 860), _camera.GetWorldPosition(new Vector2(-640, -360), ImageSize));
     }

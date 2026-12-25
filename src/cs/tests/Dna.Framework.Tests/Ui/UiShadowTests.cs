@@ -85,7 +85,7 @@ public sealed class UiShadowTests : IDisposable
     }
 
     [Fact]
-    public void AWindowsShadowIsItsFrameMovedDownAndBlurred()
+    public void WhenAWindowIsDrawn_ThenItsShadowIsItsFrameMovedDownAndBlurred()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -99,7 +99,7 @@ public sealed class UiShadowTests : IDisposable
     }
 
     [Fact]
-    public void AShadowIsUnderItsOwnWindow()
+    public void WhenAWindowIsDrawn_ThenItsShadowIsUnderIt()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -112,7 +112,7 @@ public sealed class UiShadowTests : IDisposable
     }
 
     [Fact]
-    public void AShadowFallsOnTheWindowUnderItAndNotOnTheOneOverIt()
+    public void GivenAWindowOverAnother_WhenTheyAreDrawn_ThenAShadowFallsOnlyOnTheOneUnder()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -129,7 +129,7 @@ public sealed class UiShadowTests : IDisposable
     }
 
     [Fact]
-    public void ACollapsedWindowsShadowIsItsTitles()
+    public void GivenACollapsedWindow_WhenItIsDrawn_ThenItsShadowIsItsTitles()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -145,7 +145,7 @@ public sealed class UiShadowTests : IDisposable
     }
 
     [Fact]
-    public void AShadowGrowsWithTheScale()
+    public void GivenTwiceTheScale_WhenAWindowIsDrawn_ThenItsShadowGrowsWithTheScale()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -158,7 +158,7 @@ public sealed class UiShadowTests : IDisposable
     }
 
     [Fact]
-    public void ADropdownsListHasAShadowThatFallsOnItsWindow()
+    public void GivenAnOpenList_WhenItIsDrawn_ThenItHasAShadowThatFallsOnItsWindow()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -179,7 +179,7 @@ public sealed class UiShadowTests : IDisposable
     }
 
     [Fact]
-    public void AWindowThatIsntShownYetHasNoShadow()
+    public void GivenAWindowThatIsNotShownYet_WhenTheUiIsDrawn_ThenItHasNoShadow()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -191,7 +191,7 @@ public sealed class UiShadowTests : IDisposable
     }
 
     [Fact]
-    public void TheMouseIsntOnAWindowsShadow()
+    public void GivenAWindow_WhenTheMouseMovesToItsShadow_ThenTheMouseIsNotOnTheUi()
     {
         InitializeOrSkip();
         ShowWindow(WindowOptions, 1);
@@ -202,7 +202,7 @@ public sealed class UiShadowTests : IDisposable
     }
 
     [Fact]
-    public void AShadowMakesNoGarbage()
+    public void GivenAWindowWithAShadow_WhenItIsShown_ThenNoGarbageIsMade()
     {
         InitializeOrSkip();
         ShowWindow(WindowOptions, 1);

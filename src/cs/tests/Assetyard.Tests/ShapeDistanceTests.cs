@@ -14,7 +14,7 @@ public sealed class ShapeDistanceTests
     [InlineData(8, 10, 1)]
     [InlineData(16, 8, 1)]
     [InlineData(15, 9, 0.4142f)]
-    public void AStrokeIsEverythingWithinHalfItsWidthOfThePath(
+    public void WhenAStrokeIsMeasured_ThenItIsEverythingWithinHalfItsWidthOfThePath(
         float x,
         float y,
         float expected)
@@ -29,7 +29,7 @@ public sealed class ShapeDistanceTests
     [InlineData(5, 8, -1)]
     [InlineData(8, 2, 2)]
     [InlineData(14, 14, 2.8284f)]
-    public void AFillIsMeasuredToItsEdgeAndIsNegativeInside(
+    public void WhenAFillIsMeasured_ThenTheDistanceIsToItsEdgeAndNegativeInside(
         float x,
         float y,
         float expected)
@@ -40,7 +40,7 @@ public sealed class ShapeDistanceTests
     }
 
     [Fact]
-    public void AFillsOpenSubpathIsClosed()
+    public void GivenAFillWithAnOpenSubpath_WhenItIsMeasured_ThenTheSubpathIsClosed()
     {
         var shapes = (List<Shape>)[CreateFill("M4 4h8v8h-8")];
 
@@ -49,7 +49,7 @@ public sealed class ShapeDistanceTests
     }
 
     [Fact]
-    public void ASubpathThatTurnsTheOtherWayIsAHole()
+    public void GivenASubpathThatTurnsTheOtherWay_WhenTheFillIsMeasured_ThenTheSubpathIsAHole()
     {
         var withHole = (List<Shape>)[CreateFill("M2 2h12v12h-12zM6 6v4h4v-4z")];
         var withoutHole = (List<Shape>)[CreateFill("M2 2h12v12h-12zM6 6h4v4h-4z")];
@@ -60,7 +60,7 @@ public sealed class ShapeDistanceTests
     }
 
     [Fact]
-    public void AClosedStrokeHasItsLastSide()
+    public void GivenAClosedStroke_WhenItIsMeasured_ThenItHasItsLastSide()
     {
         var closed = (List<Shape>)[CreateStroke("M2 2h8v8z", 2)];
         var open = (List<Shape>)[CreateStroke("M2 2h8v8", 2)];
@@ -70,7 +70,7 @@ public sealed class ShapeDistanceTests
     }
 
     [Fact]
-    public void ALineOfNoLengthIsADot()
+    public void GivenALineOfNoLength_WhenItIsMeasured_ThenItIsADot()
     {
         var shapes = (List<Shape>)[CreateStroke("M8 8h0", 2)];
 
@@ -79,7 +79,7 @@ public sealed class ShapeDistanceTests
     }
 
     [Fact]
-    public void AMoveAloneDrawsNothing()
+    public void GivenAMoveAlone_WhenItIsMeasured_ThenNothingIsDrawn()
     {
         var shapes = (List<Shape>)[CreateStroke("M8 8", 2)];
 
@@ -87,7 +87,7 @@ public sealed class ShapeDistanceTests
     }
 
     [Fact]
-    public void ShapesTogetherAreTheNearestOfThem()
+    public void GivenSeveralShapes_WhenTheyAreMeasured_ThenTheDistanceIsToTheNearestOfThem()
     {
         var shapes = (List<Shape>)[CreateStroke("M2 4h12", 2), CreateFill("M4 10h8v4h-8z")];
 
@@ -97,7 +97,7 @@ public sealed class ShapeDistanceTests
     }
 
     [Fact]
-    public void APathThatIsBothStrokedAndFilledIsInkedByEither()
+    public void GivenAPathThatIsBothStrokedAndFilled_WhenItIsMeasured_ThenItIsInkedByEither()
     {
         var shape = CreateFill("M4 4h8v8h-8z");
         shape.StrokeWidth = 2;

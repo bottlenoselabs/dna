@@ -22,7 +22,7 @@ public sealed class BlendTests : IDisposable
     }
 
     [Fact]
-    public void APipelineThatBlendsMixesItsColorWithTheRenderTargetsByItsAlpha()
+    public void GivenAPipelineThatBlends_WhenItDraws_ThenItsColorIsMixedWithTheRenderTargetsByItsAlpha()
     {
         var pixel = DrawOver(GpuFormat.Rgba8Unorm, GpuBlend.Alpha, HalfRed, Blue);
 
@@ -33,7 +33,7 @@ public sealed class BlendTests : IDisposable
     }
 
     [Fact]
-    public void APipelineThatDoesntBlendReplacesTheRenderTargetsColor()
+    public void GivenAPipelineThatDoesNotBlend_WhenItDraws_ThenItsColorReplacesTheRenderTargets()
     {
         var pixel = DrawOver(GpuFormat.Rgba8Unorm, GpuBlend.None, HalfRed, Blue);
 
@@ -44,7 +44,7 @@ public sealed class BlendTests : IDisposable
     }
 
     [Fact]
-    public void AnSrgbRenderTargetMixesLightSoHalfOfWhiteOverBlackIsBrighterThanHalfGray()
+    public void GivenAnSrgbRenderTarget_WhenHalfOfWhiteIsDrawnOverBlack_ThenItIsBrighterThanHalfGray()
     {
         var pixel = DrawOver(GpuFormat.Rgba8Srgb, GpuBlend.Alpha, HalfWhite, Black);
 

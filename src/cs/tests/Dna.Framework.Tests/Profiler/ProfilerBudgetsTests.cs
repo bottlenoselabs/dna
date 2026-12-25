@@ -33,9 +33,10 @@ public sealed class ProfilerBudgetsTests : IDisposable
     }
 
     [Fact]
-    public void ABlockIsOverItsBudgetInAFrameWhenItTakesMoreThanItsShareOfTheFrame()
+    public void WhenABlockTakesMoreThanItsShareOfAFrame_ThenItIsOverItsBudgetInThatFrame()
     {
         Start();
+
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
             RunStep(frame < SlowFrameCount);
@@ -52,9 +53,10 @@ public sealed class ProfilerBudgetsTests : IDisposable
     }
 
     [Fact]
-    public void ABlockKeepsTheBudgetItWasFirstBegunWith()
+    public void WhenABlockIsBegunWithAnotherBudget_ThenItKeepsTheOneItWasFirstBegunWith()
     {
         Start();
+
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
             Profiler.Begin("Step"u8, Share);
@@ -76,9 +78,10 @@ public sealed class ProfilerBudgetsTests : IDisposable
     [Theory]
     [InlineData(-0.5f)]
     [InlineData(1.5f)]
-    public void ABudgetOutsideNoneToAllOfTheFrameIsAFailedCheck(float budgetShare)
+    public void WhenABudgetIsNotFromNoneToAllOfTheFrame_ThenItIsAFailedCheck(float budgetShare)
     {
         Start();
+
         Profiler.Begin("Step"u8, budgetShare);
         Profiler.End();
         Profiler.MarkFrame();
@@ -88,9 +91,10 @@ public sealed class ProfilerBudgetsTests : IDisposable
     }
 
     [Fact]
-    public void TheProfilerWarnsOnceWhenTheBudgetsInABlockAddUpToMoreThanItsOwn()
+    public void WhenTheBudgetsInABlockAddUpToMoreThanItsOwn_ThenTheProfilerWarnsOnce()
     {
         Start();
+
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
             Profiler.Begin("Step"u8, Share);
@@ -109,9 +113,10 @@ public sealed class ProfilerBudgetsTests : IDisposable
     }
 
     [Fact]
-    public void ABudgetInABlockWithoutOneCountsInTheBudgetedBlockAroundIt()
+    public void GivenABlockWithoutABudget_WhenOneInItHasABudget_ThenItCountsInTheBudgetedBlockAroundThem()
     {
         Start();
+
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
             Profiler.Begin("Step"u8, OtherShare);
@@ -133,9 +138,10 @@ public sealed class ProfilerBudgetsTests : IDisposable
     }
 
     [Fact]
-    public void TheProfilerWarnsOnceWhenTheFramesBudgetsAddUpToMoreThanAllOfIt()
+    public void WhenTheFramesBudgetsAddUpToMoreThanAllOfIt_ThenTheProfilerWarnsOnce()
     {
         Start();
+
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
             Profiler.Begin("Step"u8, OtherShare);
@@ -153,10 +159,11 @@ public sealed class ProfilerBudgetsTests : IDisposable
     }
 
     [Fact]
-    public void BudgetsAreNotCountedWhenTheGameDeclaredNoFrameTimeBudget()
+    public void GivenNoFrameTimeBudget_WhenBlocksWithBudgetsAreSlow_ThenTheirBudgetsAreNotCounted()
     {
         Profiler.SetFrameTimeBudget(default);
         Start();
+
         RunSlowSteps();
 
         var blocks = Profiler.Blocks;
@@ -168,12 +175,13 @@ public sealed class ProfilerBudgetsTests : IDisposable
     }
 
     [Fact]
-    public void ASystemsBudgetIsAShareOfTheFrame()
+    public void GivenSystemsWithBudgets_WhenTheyRun_ThenEachBudgetIsAShareOfTheFrame()
     {
         var world = World.Create("Planet"u8);
         world.AddSystem(new BudgetedSystem { Time = SlowTime });
         world.AddSystem(default(OtherBudgetedSystem), SystemPhase.OnStore);
         Start();
+
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
             world.Progress();
@@ -200,7 +208,7 @@ public sealed class ProfilerBudgetsTests : IDisposable
     }
 
     [Fact]
-    public void AParallelSystemsBlockHasTheCoresThatItsBatchesKeptBusy()
+    public void GivenAParallelSystem_WhenItRuns_ThenItsBlockHasTheCoresThatItsBatchesKeptBusy()
     {
         Assert.False(Jobs.Initialize(3).IsError);
         var world = World.Create("Parallel"u8);
@@ -211,6 +219,7 @@ public sealed class ProfilerBudgetsTests : IDisposable
 
         world.AddSystem(default(BudgetedParallelSystem), world.Query<TestPosition>());
         Start();
+
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
             world.Progress();
@@ -228,7 +237,7 @@ public sealed class ProfilerBudgetsTests : IDisposable
     }
 
     [Fact]
-    public void ABlockOverItsBudgetOnAverageOverTheRunIsOverItsHardBudget()
+    public void GivenABlockOverItsBudgetOnAverage_WhenHardBudgetsAreChecked_ThenItIsOverIts()
     {
         Start();
         RunSlowSteps();
@@ -241,7 +250,7 @@ public sealed class ProfilerBudgetsTests : IDisposable
     }
 
     [Fact]
-    public void ABlockOverItsBudgetInSomeFramesButNotOnAverageIsWithinItsHardBudget()
+    public void GivenABlockOverItsBudgetInSomeFrames_WhenHardBudgetsAreChecked_ThenItIsWithinIts()
     {
         Start();
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
@@ -258,7 +267,7 @@ public sealed class ProfilerBudgetsTests : IDisposable
     }
 
     [Fact]
-    public void StartingAgainKeepsTheBudgetsAndForgetsTheFramesOverThem()
+    public void GivenABlockOverItsBudget_WhenTheProfilerStartsAgain_ThenItKeepsTheBudgetAndForgetsTheFrames()
     {
         Start();
         RunSlowSteps();
@@ -284,7 +293,7 @@ public sealed class ProfilerBudgetsTests : IDisposable
     }
 
     [Fact]
-    public void BlocksWithBudgetsAndCountingTheFramesOverThemMakeNoGarbage()
+    public void GivenBlocksOverTheirBudgets_WhenMoreFramesAreCounted_ThenNoGarbageIsMade()
     {
         Start();
         RunSlowSteps();

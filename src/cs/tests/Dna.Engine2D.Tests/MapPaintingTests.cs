@@ -63,7 +63,7 @@ public sealed class MapPaintingTests : IDisposable
     }
 
     [Fact]
-    public void ADragPaintsEveryTileOnItsWay()
+    public void WhenTheMouseIsDragged_ThenEveryTileOnItsWayIsPainted()
     {
         Assert.True(Drag(MouseButton.Left, 3, 4, 8, 4));
 
@@ -76,7 +76,7 @@ public sealed class MapPaintingTests : IDisposable
     }
 
     [Fact]
-    public void ARightDragErases()
+    public void WhenTheMouseIsDraggedWithItsRightButton_ThenTheTilesOnItsWayAreErased()
     {
         Assert.True(Drag(MouseButton.Right, 12, 2, 12, 4));
 
@@ -86,7 +86,7 @@ public sealed class MapPaintingTests : IDisposable
     }
 
     [Fact]
-    public void ADragIsOneStepToUndoAndRedo()
+    public void GivenADrag_WhenItIsUndoneAndRedone_ThenItIsOneStep()
     {
         var before = GetTiles();
         Assert.True(Drag(MouseButton.Left, 4, 4, 8, 4));
@@ -105,7 +105,7 @@ public sealed class MapPaintingTests : IDisposable
     }
 
     [Fact]
-    public void OnlyEditsThatCanBeSavedAreUnsaved()
+    public void WhenAMapIsEditedAndSaved_ThenItHasUnsavedEditsOnlyInBetweenAndIfItCanBeSaved()
     {
         Editing.CanSave = true;
         Assert.False(Maps.HasUnsavedEdits(_world));
@@ -121,7 +121,7 @@ public sealed class MapPaintingTests : IDisposable
     }
 
     [Fact]
-    public void PaintingAfterAnUndoForgetsWhatWasUndoneAndIsStillAChange()
+    public void GivenAnUndo_WhenATileIsPainted_ThenWhatWasUndoneIsForgottenAndTheMapIsChanged()
     {
         Assert.True(Drag(MouseButton.Left, 4, 4, 4, 4));
         Editing.History.SetSaved();
@@ -139,7 +139,7 @@ public sealed class MapPaintingTests : IDisposable
     [InlineData(7, 3, 4, 2, 4, true)]
     [InlineData(7, 2, 4, 3, 7, false)]
     [InlineData(4, 3, 7, 2, 7, false)]
-    public void ASlopeGoesTheWayItsDragged(
+    public void WhenASlopeIsDragged_ThenItGoesTheWayItIsDragged(
         int fromColumn,
         int fromRow,
         int toColumn,
@@ -160,7 +160,7 @@ public sealed class MapPaintingTests : IDisposable
     }
 
     [Fact]
-    public void ASteepSlopeHasSolidTilesUnderIt()
+    public void WhenASteepSlopeIsDragged_ThenItHasSolidTilesUnderItAndIsUndoneAsOne()
     {
         Editing.Tool = MapTool.SteepSlope;
 
@@ -177,7 +177,7 @@ public sealed class MapPaintingTests : IDisposable
     }
 
     [Fact]
-    public void ASlopeStopsAtTheMapsEdge()
+    public void WhenASlopeIsDraggedPastTheMapsEdge_ThenItStopsThere()
     {
         var slope = MapPainting.GetSlope(
             _world.Get<Map>(),
@@ -189,7 +189,7 @@ public sealed class MapPaintingTests : IDisposable
     }
 
     [Fact]
-    public void ErasingHalfOfAGentleSlopeErasesItsOtherHalf()
+    public void GivenAGentleSlope_WhenHalfOfItIsErased_ThenItsOtherHalfIsToo()
     {
         Assert.Equal(TileShape.GentleRisingRightHigh, GetShape(1, 1));
 
@@ -200,7 +200,7 @@ public sealed class MapPaintingTests : IDisposable
     }
 
     [Fact]
-    public void SolidTilesArentPaintedOnWhatIsKeptClear()
+    public void GivenAPlaceThatIsKeptClear_WhenSolidTilesArePainted_ThenItStaysClear()
     {
         var box = Aabb.Create(new Vector2(55, 45), new Vector2(3));
 
@@ -208,25 +208,45 @@ public sealed class MapPaintingTests : IDisposable
         Assert.Equal(Wall, GetTile(4, 4));
         Assert.Equal(0, GetTile(5, 4));
         Assert.Equal(Wall, GetTile(6, 4));
+    }
 
+    [Fact]
+    public void GivenAPlaceThatIsKeptClear_WhenGrassIsPainted_ThenItHasGrass()
+    {
+        var box = Aabb.Create(new Vector2(55, 45), new Vector2(3));
         Editing.Tile = Grass;
+
         Assert.True(Drag(MouseButton.Left, 5, 4, 5, 4, box));
         Assert.Equal(Grass, GetTile(5, 4));
+    }
 
+    [Fact]
+    public void GivenAPlaceThatIsKeptClear_WhenASlopeIsDraggedOverIt_ThenNothingIsPainted()
+    {
         Editing.Tool = MapTool.SteepSlope;
+
         Assert.False(Drag(MouseButton.Left, 5, 3, 6, 4, Aabb.Create(new Vector2(65, 35), new Vector2(3))));
     }
 
     [Fact]
-    public void NothingIsPaintedInPlayOrWithoutTheWindow()
+    public void GivenAGameInPlay_WhenTheMouseIsPressed_ThenNothingIsPainted()
     {
         Editing.IsEditing = false;
-        Handle(InputEventType.MouseButtonDown, MouseButton.Left, 4, 4);
-        Assert.False(Paint());
 
+        Handle(InputEventType.MouseButtonDown, MouseButton.Left, 4, 4);
+
+        Assert.False(Paint());
+        Assert.Equal(0, GetTile(4, 4));
+    }
+
+    [Fact]
+    public void GivenAWindowThatIsNotShown_WhenTheMouseIsPressed_ThenNothingIsPainted()
+    {
         Editing.IsEditing = true;
         Editing.IsShown = false;
+
         Handle(InputEventType.MouseButtonDown, MouseButton.Left, 4, 4);
+
         Assert.False(Paint());
         Assert.Equal(0, GetTile(4, 4));
     }
@@ -234,7 +254,7 @@ public sealed class MapPaintingTests : IDisposable
     [Theory]
     [InlineData("\n")]
     [InlineData("\r\n")]
-    public void SavingAnUnchangedMapLeavesItsFileAsItWas(string lineEnd)
+    public void GivenAnUnchangedMap_WhenItIsSaved_ThenItsFileStaysAsItWas(string lineEnd)
     {
         var raw = _raw.ReplaceLineEndings(lineEnd);
         File.WriteAllText(_rawPath, raw);
@@ -245,7 +265,7 @@ public sealed class MapPaintingTests : IDisposable
     }
 
     [Fact]
-    public void SavingWritesOnlyTheRowsThatChanged()
+    public void GivenAMapWithAChangedRow_WhenItIsSaved_ThenOnlyThatRowIsWritten()
     {
         File.WriteAllText(_rawPath, _raw);
         Assert.True(Drag(MouseButton.Left, 4, 4, 6, 4));
@@ -256,7 +276,7 @@ public sealed class MapPaintingTests : IDisposable
     }
 
     [Fact]
-    public void AMapThatCantBeSavedKeepsItsOldFile()
+    public void GivenAFileThatCannotBeWritten_WhenItsMapIsSaved_ThenTheOldFileStays()
     {
         File.WriteAllText(_rawPath, _raw);
         Assert.True(Drag(MouseButton.Left, 4, 4, 6, 4));
@@ -270,7 +290,7 @@ public sealed class MapPaintingTests : IDisposable
     }
 
     [Fact]
-    public void AMapWhoseRawFileChangedIsntSavedOverIt()
+    public void GivenAMapWhoseRawFileChanged_WhenItIsSaved_ThenTheFileStays()
     {
         var changed = _raw.Replace("\"x\": 8", "\"x\": 7", StringComparison.Ordinal);
         Assert.NotEqual(_raw, changed);
@@ -279,13 +299,23 @@ public sealed class MapPaintingTests : IDisposable
 
         Assert.Equal(ErrorCode.FileChanged, MapRawFile.Save(ref _world.Get<Map>()).Error.Code);
         Assert.Equal(changed, File.ReadAllText(_rawPath));
+    }
+
+    [Fact]
+    public void GivenAMapWhoseRawFileChanged_WhenItIsSavedOverIt_ThenTheFileHasTheMap()
+    {
+        var changed = _raw.Replace("\"x\": 8", "\"x\": 7", StringComparison.Ordinal);
+        Assert.NotEqual(_raw, changed);
+        Assert.True(Drag(MouseButton.Left, 4, 4, 6, 4));
+        File.WriteAllText(_rawPath, changed);
+        Assert.Equal(ErrorCode.FileChanged, MapRawFile.Save(ref _world.Get<Map>()).Error.Code);
 
         Assert.False(MapRawFile.SaveOver(ref _world.Get<Map>()).IsError);
         Assert.Equal(_raw.Replace("  ##        ##", "  #####     ##", StringComparison.Ordinal), File.ReadAllText(_rawPath));
     }
 
     [Fact]
-    public void AMapIsSavedAgainWithoutCookingInBetween()
+    public void GivenAMapThatWasSavedAndNotCooked_WhenItIsSavedAgain_ThenTheFileHasItsLastEdits()
     {
         File.WriteAllText(_rawPath, _raw);
         Assert.True(Drag(MouseButton.Left, 4, 4, 5, 4));
@@ -300,7 +330,7 @@ public sealed class MapPaintingTests : IDisposable
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void OnlyAMapThatWasReloadedIsSavedOverWhatWasCookedAgain(bool hasEdits)
+    public void GivenAMapThatWasCookedAgain_WhenItIsSaved_ThenItsFileIsWrittenOnlyIfTheMapWasReloaded(bool hasEdits)
     {
         var changed = _raw + "\n";
         File.WriteAllText(_rawPath, changed);
@@ -318,7 +348,7 @@ public sealed class MapPaintingTests : IDisposable
     }
 
     [Fact]
-    public void AMapWhoseSizeChangedIsntSavedOverItsNewFile()
+    public void GivenACookedMapWithAnotherSize_WhenTheOldMapIsSaved_ThenItIsAnError()
     {
         const int columnCountOffset = 4;
         const int rowCountOffset = 8;
@@ -339,7 +369,7 @@ public sealed class MapPaintingTests : IDisposable
     [InlineData("{}")]
     [InlineData("""{"rows": {}}""")]
     [InlineData("""{"rows": ["##" """)]
-    public void AFileThatIsntAMapIsntWrittenOver(string raw)
+    public void GivenARawFileThatIsNotAMap_WhenAMapIsSavedOverIt_ThenTheFileStaysAsItWas(string raw)
     {
         File.WriteAllText(_rawPath, raw);
 
@@ -350,7 +380,7 @@ public sealed class MapPaintingTests : IDisposable
     }
 
     [Fact]
-    public void AMapThatWasCookedAgainIsReloaded()
+    public void GivenAMapThatWasCookedAgain_WhenItIsReloaded_ThenItHasTheNewTiles()
     {
         Assert.False(Maps.Reload(_world));
         CookWithATileErased(_raw);
@@ -361,7 +391,7 @@ public sealed class MapPaintingTests : IDisposable
     }
 
     [Fact]
-    public void AMapKeepsItsEditsThatArentSaved()
+    public void GivenAMapWithEditsThatAreNotSaved_WhenItIsReloaded_ThenItKeepsThem()
     {
         Assert.True(Drag(MouseButton.Left, 4, 4, 4, 4));
         CookWithATileErased(_raw);
@@ -373,7 +403,7 @@ public sealed class MapPaintingTests : IDisposable
     }
 
     [Fact]
-    public void AMapThatWasCookedAgainIsReloadedOnceItsEditsAreUndone()
+    public void GivenAnEditedMapThatWasCookedAgain_WhenItsEditsAreUndone_ThenItIsReloadedOnce()
     {
         Assert.True(Drag(MouseButton.Left, 4, 4, 4, 4));
         CookWithATileErased(_raw);
@@ -389,7 +419,7 @@ public sealed class MapPaintingTests : IDisposable
     }
 
     [Fact]
-    public void ASavedMapIsntReplacedByWhatWasCookedBeforeIt()
+    public void GivenASavedMap_WhenItIsReloaded_ThenWhatWasCookedBeforeItDoesNotReplaceIt()
     {
         Assert.True(Drag(MouseButton.Left, 4, 4, 4, 4));
         CookWithATileErased(_raw + "\n");

@@ -21,7 +21,7 @@ public sealed class FolderWatcherTests : IDisposable
     }
 
     [Fact]
-    public async Task ASavedFileIsNoticedInEachFolder()
+    public async Task GivenTwoWatchedFolders_WhenAFileIsSavedInEach_ThenEachSaveIsNoticed()
     {
         var watching = await StartAsync(() => _changes.Release());
 
@@ -39,7 +39,7 @@ public sealed class FolderWatcherTests : IDisposable
     }
 
     [Fact]
-    public async Task ASaveDuringAChangeIsNoticedAfterIt()
+    public async Task WhenAFileIsSavedDuringAChange_ThenItIsNoticedAfterTheChange()
     {
         using var stopped = new ManualResetEvent(false);
         using var changed = new AutoResetEvent(true);
@@ -61,7 +61,7 @@ public sealed class FolderWatcherTests : IDisposable
     }
 
     [Fact]
-    public void WatchingStopsOnlyWhenAllOfTheInputIsRead()
+    public void GivenAnInputWithBytesInIt_WhenAFolderIsWatched_ThenItStopsOnlyWhenAllOfTheInputIsRead()
     {
         using var input = new MemoryStream(new byte[1000]);
 

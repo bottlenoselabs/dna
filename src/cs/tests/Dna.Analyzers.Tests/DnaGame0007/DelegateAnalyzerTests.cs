@@ -11,7 +11,7 @@ public sealed class DelegateAnalyzerTests
     [InlineData("static class C { static System.Func<int>? s_f; }", 1)]
     [InlineData("delegate void D();", 1)]
     [InlineData("static class C { static void M() { System.Action a = static () => { }; a(); } }", 2)]
-    public async Task FindsIt(
+    public async Task GivenCodeWithDelegates_WhenTheCodeIsAnalyzed_ThenEachUseHasAWarning(
         string code,
         int count)
     {

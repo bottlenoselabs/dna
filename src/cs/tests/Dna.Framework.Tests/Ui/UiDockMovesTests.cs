@@ -47,7 +47,7 @@ public sealed class UiDockMovesTests : IDisposable
     [InlineData(1, 700, 600, UiDock.Bottom)]
     [InlineData(1, FloatX, FloatY, UiDock.None)]
     [InlineData(2, 1100, 200, UiDock.Right)]
-    public void ATabDroppedOnATargetMovesItsWindowThere(
+    public void GivenTwoDockedTabs_WhenOneIsDroppedOnATarget_ThenItsWindowMovesThere(
         int scale,
         float x,
         float y,
@@ -69,7 +69,7 @@ public sealed class UiDockMovesTests : IDisposable
     [InlineData(100, 400)]
     [InlineData(205, 200)]
     [InlineData(1199, 699)]
-    public void ATabDroppedElsewhereStaysWhereItWas(float x, float y)
+    public void GivenTwoDockedTabs_WhenOneIsDroppedOutsideTheTargets_ThenItStaysWhereItWas(float x, float y)
     {
         InitializeOrSkip();
         ShowTwice();
@@ -84,7 +84,7 @@ public sealed class UiDockMovesTests : IDisposable
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
-    public void AWindowThatWasNeverShownFloatsWhereItsDropped(int scale)
+    public void GivenAWindowThatWasNeverShown_WhenItsTabIsDropped_ThenItFloatsThere(int scale)
     {
         InitializeOrSkip();
         _scale = scale;
@@ -97,7 +97,7 @@ public sealed class UiDockMovesTests : IDisposable
     }
 
     [Fact]
-    public void AWindowsPositionIsWhereItWasDropped()
+    public void GivenTwoDockedTabs_WhenOneIsDropped_ThenItsWindowsPositionIsWhereItWasDropped()
     {
         InitializeOrSkip();
         ShowTwice();
@@ -110,7 +110,7 @@ public sealed class UiDockMovesTests : IDisposable
     }
 
     [Fact]
-    public void AWindowThatWasDockedFloatsWhereItsDroppedAndFitsItsContent()
+    public void GivenAWindowThatWasDocked_WhenItsTabIsDropped_ThenItFloatsThereAndFitsItsContent()
     {
         InitializeOrSkip();
         ShowTwice();
@@ -123,7 +123,7 @@ public sealed class UiDockMovesTests : IDisposable
     }
 
     [Fact]
-    public void TheTargetsAreShownOnlyWhileATabIsDraggedAndTheOneUnderTheMouseIsLit()
+    public void GivenTwoDockedTabs_WhenOneIsDragged_ThenTargetsAreShownMeanwhileAndTheOneUnderTheMouseIsLit()
     {
         InitializeOrSkip();
         ShowTwice();
@@ -144,7 +144,7 @@ public sealed class UiDockMovesTests : IDisposable
     [InlineData(1, UiDock.Right)]
     [InlineData(2, UiDock.Bottom)]
     [InlineData(3, UiDock.None)]
-    public void TheMenuOfADockMovesItsActiveWindow(int item, UiDock dock)
+    public void GivenADock_WhenAPlaceIsChosenInItsMenu_ThenItsActiveWindowMovesThere(int item, UiDock dock)
     {
         InitializeOrSkip();
         ShowTwice();
@@ -158,7 +158,7 @@ public sealed class UiDockMovesTests : IDisposable
     }
 
     [Fact]
-    public void TheMenuOfAFloatingWindowDocksIt()
+    public void GivenAFloatingWindow_WhenADockIsChosenInItsMenu_ThenItIsDocked()
     {
         InitializeOrSkip();
         _docks[0] = UiDock.None;
@@ -175,7 +175,7 @@ public sealed class UiDockMovesTests : IDisposable
     }
 
     [Fact]
-    public void TheKeysMoveAWindowWithTheMenu()
+    public void GivenAFocusedDockMenuButton_WhenAPlaceIsChosenWithTheKeys_ThenTheWindowMovesThere()
     {
         InitializeOrSkip();
         ShowTwice();
@@ -194,7 +194,7 @@ public sealed class UiDockMovesTests : IDisposable
     }
 
     [Fact]
-    public void AWindowThatCantMoveHasNoMenuAndItsTitleFitsTighter()
+    public void GivenAWindowThatCannotMove_WhenItIsShown_ThenItHasNoMenuAndItsTitleFitsTighter()
     {
         InitializeOrSkip();
         var isOpen = true;
@@ -216,7 +216,7 @@ public sealed class UiDockMovesTests : IDisposable
     }
 
     [Fact]
-    public void DraggingATabMakesNoGarbage()
+    public void GivenADraggedTab_WhenItIsShown_ThenNoGarbageIsMade()
     {
         InitializeOrSkip();
         ShowTwice();

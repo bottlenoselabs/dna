@@ -54,7 +54,7 @@ public sealed class DepthTests : IDisposable
     [InlineData(GpuCompare.LessOrEqual, 1f, Near, Near, Green)]
     [InlineData(GpuCompare.Equal, Near, Near, Far, Red)]
     [InlineData(GpuCompare.None, 0f, Near, Far, Green)]
-    public void TheDepthDecidesWhatIsSeen(
+    public void WhenTrianglesAreDrawnOverEachOther_ThenTheDepthDecidesWhatIsSeen(
         GpuCompare compare,
         float clearDepth,
         float redDepth,
@@ -81,7 +81,7 @@ public sealed class DepthTests : IDisposable
     [InlineData(GpuCompare.LessOrEqual, 0f)]
     [InlineData(GpuCompare.Greater, 1f)]
     [InlineData(GpuCompare.GreaterOrEqual, 1f)]
-    public void AClearDepthThatHidesEverythingIsAProblem(GpuCompare compare, float clearDepth)
+    public void GivenAClearDepthThatHidesEverything_WhenATriangleIsDrawn_ThenItIsAProblemAndIsHidden(GpuCompare compare, float clearDepth)
     {
         InitializeOrSkip();
         var pipeline = CreatePipeline(compare, isDepthWritten: true);
@@ -97,7 +97,7 @@ public sealed class DepthTests : IDisposable
     }
 
     [Fact]
-    public void ADepthThatIsntWrittenHidesNothing()
+    public void GivenADepthThatIsNotWritten_WhenAFartherTriangleIsDrawn_ThenItIsNotHidden()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -114,7 +114,7 @@ public sealed class DepthTests : IDisposable
     }
 
     [Fact]
-    public void APipelineWithoutDepthDrawsOverEverything()
+    public void GivenAPipelineWithoutDepth_WhenItDrawsAFartherTriangle_ThenItIsDrawnOverEverything()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -133,7 +133,7 @@ public sealed class DepthTests : IDisposable
     }
 
     [Fact]
-    public void EachRenderPassClearsTheDepth()
+    public void GivenARenderPassThatWroteTheDepth_WhenAnotherBegins_ThenItClearsTheDepth()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -153,7 +153,7 @@ public sealed class DepthTests : IDisposable
     }
 
     [Fact]
-    public void ALaterRenderPassCanReadAKeptDepth()
+    public void GivenARenderPassThatKeepsItsDepth_WhenALaterOneReadsIt_ThenItHasWhatWasWritten()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -190,7 +190,7 @@ public sealed class DepthTests : IDisposable
     [Theory]
     [InlineData(GpuIndexFormat.UInt16)]
     [InlineData(GpuIndexFormat.UInt32)]
-    public void IndexesChooseTheVertices(GpuIndexFormat format)
+    public void WhenATriangleIsDrawnWithIndexes_ThenTheyChooseItsVertices(GpuIndexFormat format)
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -210,6 +210,7 @@ public sealed class DepthTests : IDisposable
         }
 
         _heap.Get<Triangle>(0) = new Triangle { Vertices = _heap.GetGpuSpan<TriangleVertex>(VerticesOffset, 3) };
+
         var commands = _commandPool.Begin();
         BeginRenderPass(commands, default, 0);
         commands.BindPipeline(pipeline);
@@ -222,7 +223,7 @@ public sealed class DepthTests : IDisposable
     [Theory]
     [InlineData(1, GpuIndexFormat.UInt16)]
     [InlineData(2, GpuIndexFormat.UInt32)]
-    public void IndexesThatStartInTheMiddleOfOneAreAProblem(long offset, GpuIndexFormat format)
+    public void GivenIndexesThatStartInTheMiddleOfOne_WhenTheyAreDrawn_ThenItIsAProblemAndNothingIsDrawn(long offset, GpuIndexFormat format)
     {
         InitializeOrSkip();
         var pipeline = CreatePipeline(GpuCompare.None, isDepthWritten: false);
@@ -238,7 +239,7 @@ public sealed class DepthTests : IDisposable
     }
 
     [Fact]
-    public void APipelineWithDepthNeedsADepthTarget()
+    public void GivenNoDepthTarget_WhenAPipelineWithDepthDraws_ThenItIsAProblemAndNothingIsHidden()
     {
         InitializeOrSkip();
         var pipeline = CreatePipeline(GpuCompare.Greater, isDepthWritten: true);
@@ -255,7 +256,7 @@ public sealed class DepthTests : IDisposable
     }
 
     [Fact]
-    public void ADepthTargetOfAnotherSizeIsAProblem()
+    public void GivenADepthTargetOfAnotherSize_WhenARenderPassBegins_ThenItIsAProblem()
     {
         InitializeOrSkip();
         var larger = GpuDevice.CreateRenderTexture(Size * 2, Size, GpuFormat.Depth32Float).Value;
@@ -269,7 +270,7 @@ public sealed class DepthTests : IDisposable
     }
 
     [Fact]
-    public void ADepthTextureIsMadeWithCreateRenderTexture()
+    public void WhenADepthTextureIsNotMadeWithCreateRenderTexture_ThenItIsAnError()
     {
         InitializeOrSkip();
         var textureOptions = new GpuTextureOptions
@@ -278,6 +279,7 @@ public sealed class DepthTests : IDisposable
             Height = Size,
             Format = GpuFormat.Depth32Float
         };
+
         var texture = GpuDevice.CreateTexture(textureOptions);
 
         Assert.Equal(GpuFormat.Depth32Float, _depth.Format);

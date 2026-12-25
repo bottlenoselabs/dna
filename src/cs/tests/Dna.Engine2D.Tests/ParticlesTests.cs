@@ -33,7 +33,7 @@ public sealed class ParticlesTests : IDisposable
     }
 
     [Fact]
-    public void ABurstStartsAtItsPositionAndMovesInItsDirection()
+    public void WhenABurstIsEmitted_ThenItsParticlesMoveFromItsPositionInItsDirection()
     {
         var burst = CreateBurst(3) with
         {
@@ -56,7 +56,7 @@ public sealed class ParticlesTests : IDisposable
     }
 
     [Fact]
-    public void AParticleFallsFasterWithItsAcceleration()
+    public void GivenAParticleWithAnAcceleration_WhenItMoves_ThenItFallsFasterAndFaster()
     {
         var burst = CreateBurst(1) with { UnitsPerSecondSquared = new Vector2(0, -16) };
         Particles.Emit(_world, burst);
@@ -68,7 +68,7 @@ public sealed class ParticlesTests : IDisposable
     }
 
     [Fact]
-    public void ParticlesEndWhenTheirTimeIsUp()
+    public void GivenABurst_WhenItsTimeIsUp_ThenItsParticlesEnd()
     {
         Particles.Emit(_world, CreateBurst(5));
 
@@ -84,7 +84,7 @@ public sealed class ParticlesTests : IDisposable
     }
 
     [Fact]
-    public void ABurstSpreadsWithinItsAngleSpeedsAndTimes()
+    public void GivenABurstWithRanges_WhenItIsEmitted_ThenItSpreadsWithinItsAngleSpeedsAndTimes()
     {
         var burst = CreateBurst(200) with
         {
@@ -116,7 +116,7 @@ public sealed class ParticlesTests : IDisposable
     }
 
     [Fact]
-    public void ATurningParticleKeepsItsPlaceAndSize()
+    public void WhenAParticleTurns_ThenItKeepsItsPlaceAndSize()
     {
         var particle = new Particle
         {
@@ -134,7 +134,7 @@ public sealed class ParticlesTests : IDisposable
     }
 
     [Fact]
-    public void AParticlesFramesPlayOverItsWholeTime()
+    public void GivenAParticleWithFrames_WhenItsTimePasses_ThenTheyPlayOverItsWholeTime()
     {
         var burst = CreateBurst(1) with { FrameCount = 4 };
         burst.Sprite.SourceMaximum = new Vector2(0.25f, 1);
@@ -152,7 +152,7 @@ public sealed class ParticlesTests : IDisposable
     }
 
     [Fact]
-    public void TheSameBurstsAreTheSameInAnotherWorld()
+    public void WhenTheSameBurstIsEmittedInTwoWorlds_ThenItIsTheSameInBoth()
     {
         var burst = CreateBurst(1) with { FastestUnitsPerSecond = 100 };
         var other = World.Create("Other"u8);

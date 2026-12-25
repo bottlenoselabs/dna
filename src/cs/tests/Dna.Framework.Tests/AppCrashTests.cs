@@ -15,7 +15,7 @@ public sealed class AppCrashTests
     [InlineData(nameof(CrashProcess.DestroyAGamesTextureInALibrary), "Only the game can use the GPU: a plugin's library can only read the size of a GpuTexture.")]
     [InlineData(nameof(CrashProcess.ReadAGamesTextureInALibrary), "Only the game can use the GPU: a plugin's library can only read the size of a GpuTexture.")]
     [InlineData(nameof(CrashProcess.ShareTooLargeAState), "The states that DNA's modules share with plugins need more memory than the shared registry has for them.")]
-    public async Task ACrashEndsTheGameAndSaysWhyAndWhere(string crash, string message)
+    public async Task WhenAGameCrashes_ThenItEndsAndSaysWhyAndWhere(string crash, string message)
     {
         var (errors, _) = await CrashAsync(crash);
 

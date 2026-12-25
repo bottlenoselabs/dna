@@ -9,7 +9,7 @@ public sealed class StopSignalsTests
 {
     [Fact]
     [SupportedOSPlatform("windows")]
-    public void TheFirstCtrlCIsCaughtAndTheSecondIsnt()
+    public void GivenWindows_WhenCtrlCIsPressedTwice_ThenOnlyTheFirstIsCaught()
     {
         Assert.False(StopSignals.Initialize().IsError);
 
@@ -25,7 +25,7 @@ public sealed class StopSignalsTests
 
     [Fact]
     [SupportedOSPlatform("windows")]
-    public void ClosingTheConsoleIsntCaught()
+    public void GivenWindows_WhenTheConsoleIsClosed_ThenAStopIsRequestedButNotCaught()
     {
         Assert.False(StopSignals.Initialize().IsError);
 
@@ -39,7 +39,7 @@ public sealed class StopSignalsTests
 
     [Fact]
     [SupportedOSPlatform("windows")]
-    public void CatchingStopSignalsAgainStartsOver()
+    public void GivenAStopThatWasRequestedOnWindows_WhenSignalsAreCaughtAgain_ThenNoneIsRequested()
     {
         Assert.False(StopSignals.Initialize().IsError);
         _ = StopSignals.HandleConsoleControl(0);

@@ -29,7 +29,7 @@ public sealed class CollisionEntitiesTests : IDisposable
     }
 
     [Fact]
-    public void BeforeItsSystemsRunNothingIsHit()
+    public void GivenSystemsThatHaveNotRun_WhenASegmentGoesThroughAnEntity_ThenNothingIsHit()
     {
         _ = CreateEntity(new Vector2(100, 50), HalfSize);
 
@@ -42,7 +42,7 @@ public sealed class CollisionEntitiesTests : IDisposable
     }
 
     [Fact]
-    public void WithoutEntitiesNothingIsHit()
+    public void GivenNoEntities_WhenASegmentIsTried_ThenNothingIsHit()
     {
         _world.Progress();
 
@@ -54,7 +54,7 @@ public sealed class CollisionEntitiesTests : IDisposable
     }
 
     [Fact]
-    public void ASegmentHitsAnEntitysBoxAndTheHitNamesIt()
+    public void WhenASegmentGoesThroughAnEntity_ThenItHitsItsBoxAndTheHitNamesIt()
     {
         var entity = CreateEntity(new Vector2(100, 50), HalfSize);
         _world.Progress();
@@ -70,16 +70,26 @@ public sealed class CollisionEntitiesTests : IDisposable
     }
 
     [Fact]
-    public void ASegmentThatStopsShortOrGoesBesideMisses()
+    public void WhenASegmentStopsShortOfAnEntity_ThenItMisses()
     {
         _ = CreateEntity(new Vector2(100, 50), HalfSize);
         _world.Progress();
 
         ref readonly var entities = ref _world.Get<CollisionEntities>();
         var isHitShort = entities.TryHitSegment(new Vector2(0, 50), new Vector2(80, 0), out _);
-        var isHitBeside = entities.TryHitSegment(new Vector2(0, 80), new Vector2(200, 0), out var hit);
 
         Assert.False(isHitShort);
+    }
+
+    [Fact]
+    public void WhenASegmentGoesBesideAnEntity_ThenItMissesAndTheHitNamesNone()
+    {
+        _ = CreateEntity(new Vector2(100, 50), HalfSize);
+        _world.Progress();
+
+        ref readonly var entities = ref _world.Get<CollisionEntities>();
+        var isHitBeside = entities.TryHitSegment(new Vector2(0, 80), new Vector2(200, 0), out var hit);
+
         Assert.False(isHitBeside);
         Assert.True(hit.Entity.IsNone);
     }
@@ -87,7 +97,7 @@ public sealed class CollisionEntitiesTests : IDisposable
     [Theory]
     [InlineData(0, 300, true)]
     [InlineData(300, -300, false)]
-    public void TheHitNamesTheFirstEntityOnThePath(
+    public void GivenTwoEntities_WhenASegmentGoesThroughBoth_ThenTheHitNamesTheFirstOnItsPath(
         float startX,
         float displacementX,
         bool isLeftFirst)
@@ -105,7 +115,7 @@ public sealed class CollisionEntitiesTests : IDisposable
     }
 
     [Fact]
-    public void ASegmentThatStartsInsideABoxHitsWhereItStarts()
+    public void WhenASegmentStartsInsideAnEntity_ThenItHitsWhereItStartsWithoutANormal()
     {
         var entity = CreateEntity(new Vector2(100, 50), HalfSize);
         _world.Progress();
@@ -120,7 +130,7 @@ public sealed class CollisionEntitiesTests : IDisposable
     }
 
     [Fact]
-    public void AnEntitysBoxIsWhereItWasWhenTheSystemsLastRan()
+    public void GivenAnEntityThatMovedSinceTheSystemsRan_WhenSegmentsAreTried_ThenItIsHitWhereItWas()
     {
         var entity = CreateEntity(new Vector2(100, 50), HalfSize);
         _world.Progress();
@@ -135,7 +145,7 @@ public sealed class CollisionEntitiesTests : IDisposable
     }
 
     [Fact]
-    public void AnEntityThatMovedIsHitWhereItIsOnceTheSystemsRan()
+    public void GivenAnEntityThatMovedBeforeTheSystemsRan_WhenSegmentsAreTried_ThenItIsHitWhereItIs()
     {
         var entity = CreateEntity(new Vector2(100, 50), HalfSize);
         _world.Progress();
@@ -153,7 +163,7 @@ public sealed class CollisionEntitiesTests : IDisposable
     }
 
     [Fact]
-    public void AChildsBoxIsWhereTheChildIsInTheWorld()
+    public void GivenAChildOfAMovedParent_WhenASegmentGoesThroughIt_ThenItIsHitWhereItIsInTheWorld()
     {
         var parent = _world.CreateEntity().Set(Transform.Create(new Vector2(1000, 0)));
         var child = CreateEntity(new Vector2(100, 50), HalfSize).Add<ChildOf>(parent);
@@ -168,7 +178,7 @@ public sealed class CollisionEntitiesTests : IDisposable
     }
 
     [Fact]
-    public void AChildsBoxGrowsWithItsParent()
+    public void GivenAChildOfAScaledParent_WhenASegmentGoesThroughIt_ThenItsBoxHasGrownWithTheParent()
     {
         var parent = _world.CreateEntity().Set(Transform.Create(new Vector2(1000, 0), 0, 2));
         var child = CreateEntity(new Vector2(100, 50), HalfSize).Add<ChildOf>(parent);
@@ -183,7 +193,7 @@ public sealed class CollisionEntitiesTests : IDisposable
     }
 
     [Fact]
-    public void ABoxBesideItsEntityIsHitWhereTheBoxIs()
+    public void GivenABoxBesideItsEntity_WhenSegmentsAreTried_ThenItIsHitWhereTheBoxIs()
     {
         var boxInEntity = new Aabb
         {
@@ -204,7 +214,7 @@ public sealed class CollisionEntitiesTests : IDisposable
     }
 
     [Fact]
-    public void ABoxTurnsAndGrowsWithItsEntity()
+    public void GivenATurnedAndScaledEntity_WhenSegmentsAreTried_ThenItsBoxIsTurnedAndScaled()
     {
         var turnedAndDoubled = Transform.Create(new Vector2(100, 50), QuarterTurn, 2);
         _ = CreateEntity(turnedAndDoubled, Aabb.Create(Vector2.Zero, HalfSize));
@@ -221,7 +231,7 @@ public sealed class CollisionEntitiesTests : IDisposable
     }
 
     [Fact]
-    public void AnEntityTurnedPartWayHasItsBoxTurned()
+    public void GivenAnEntityTurnedPartWay_WhenSegmentsAreTried_ThenItsBoxIsTurned()
     {
         var turnedAnEighth = Transform.Create(new Vector2(100, 50), QuarterTurn / 2, 1);
         _ = CreateEntity(turnedAnEighth, Aabb.Create(Vector2.Zero, new Vector2(10)));
@@ -244,7 +254,7 @@ public sealed class CollisionEntitiesTests : IDisposable
     }
 
     [Fact]
-    public void AFlippedEntitysBoxIsOnItsOtherSide()
+    public void GivenAFlippedEntity_WhenSegmentsAreTried_ThenItsBoxIsOnItsOtherSide()
     {
         var boxInEntity = new Aabb
         {
@@ -266,7 +276,7 @@ public sealed class CollisionEntitiesTests : IDisposable
     }
 
     [Fact]
-    public void AnEntityScaledToNothingHasNoBox()
+    public void GivenAnEntityScaledToNothing_WhenASegmentGoesThroughIt_ThenItIsNotHit()
     {
         var scaledToNothing = Transform.Create(new Vector2(100, 50), 0, 0);
         _ = CreateEntity(scaledToNothing, Aabb.Create(Vector2.Zero, HalfSize));
@@ -280,7 +290,7 @@ public sealed class CollisionEntitiesTests : IDisposable
     }
 
     [Fact]
-    public void ABoxInTheWorldIsItsBoxMovedTurnedAndScaledThere()
+    public void GivenMovedTurnedAndScaledEntities_WhenSegmentsAreTried_ThenEachSideIsHitWhereItIsInTheWorld()
     {
         var firstDifferent = -1;
         for (var i = 0; i < 200 && firstDifferent < 0; i++)
@@ -313,7 +323,7 @@ public sealed class CollisionEntitiesTests : IDisposable
     }
 
     [Fact]
-    public void AHiddenEntityIsntHitUntilItShowsAgain()
+    public void GivenAHiddenEntity_WhenItIsShownAgain_ThenItIsHitOnlyFromThenOn()
     {
         var entity = CreateEntity(new Vector2(100, 50), HalfSize);
         _ = entity.Add<Hidden>();
@@ -334,7 +344,7 @@ public sealed class CollisionEntitiesTests : IDisposable
     }
 
     [Fact]
-    public void AnEntityUnderAHiddenParentIsntHit()
+    public void GivenAnEntityUnderAHiddenParent_WhenASegmentGoesThroughIt_ThenItIsNotHit()
     {
         var parent = _world.CreateEntity().Set(Transform.Identity).Add<Hidden>();
         _ = CreateEntity(new Vector2(100, 50), HalfSize).Add<ChildOf>(parent);
@@ -347,7 +357,7 @@ public sealed class CollisionEntitiesTests : IDisposable
     }
 
     [Fact]
-    public void AnEntityDestroyedSinceTheSystemsRanIsNamedAndIsntAlive()
+    public void GivenAnEntityDestroyedSinceTheSystemsRan_WhenASegmentGoesThroughIt_ThenItIsNamedAndIsNotAlive()
     {
         var entity = CreateEntity(new Vector2(100, 50), HalfSize);
         _world.Progress();
@@ -362,7 +372,7 @@ public sealed class CollisionEntitiesTests : IDisposable
     }
 
     [Fact]
-    public void ADestroyedEntityIsntHitOnceTheSystemsRan()
+    public void GivenAnEntityDestroyedBeforeTheSystemsRan_WhenASegmentGoesThroughIt_ThenOnlyTheOneBehindIsHit()
     {
         var entity = CreateEntity(new Vector2(100, 50), HalfSize);
         var other = CreateEntity(new Vector2(200, 50), HalfSize);
@@ -379,7 +389,7 @@ public sealed class CollisionEntitiesTests : IDisposable
     }
 
     [Fact]
-    public void AnEntityWithoutItsBoxIsntHit()
+    public void GivenAnEntityWhoseBoxWasRemoved_WhenASegmentGoesThroughIt_ThenItIsNotHit()
     {
         var entity = CreateEntity(new Vector2(100, 50), HalfSize);
         _world.Progress();
@@ -401,7 +411,7 @@ public sealed class CollisionEntitiesTests : IDisposable
     [InlineData(float.NaN, 50, 10, 20)]
     [InlineData(100, float.PositiveInfinity, 10, 20)]
     [InlineData(float.NegativeInfinity, 50, 10, 20)]
-    public void ABoxWithoutASizeOrAPlaceIsLeftOutAndTheOthersAreStillHit(
+    public void GivenABoxWithoutASizeOrAPlace_WhenSegmentsAreTried_ThenItIsLeftOutAndTheOthersAreStillHit(
         float x,
         float y,
         float halfWidth,
@@ -424,7 +434,7 @@ public sealed class CollisionEntitiesTests : IDisposable
     [Theory]
     [InlineData(1e30f)]
     [InlineData(3e38f)]
-    public void EntitiesAsFarApartAsNumbersGoAreStillHit(float distance)
+    public void GivenEntitiesAsFarApartAsNumbersGo_WhenSegmentsGoThroughThem_ThenTheyAreStillHit(float distance)
     {
         var farHalfSize = new Vector2(distance / 1000);
         var left = CreateEntity(new Vector2(-distance, 0), farHalfSize);
@@ -452,7 +462,7 @@ public sealed class CollisionEntitiesTests : IDisposable
     [InlineData(8e12f)]
     [InlineData(3e38f)]
     [InlineData(-3e38f)]
-    public void ASegmentAsLongAsNumbersGoHitsTheBoxThatItStartsIn(float distance)
+    public void WhenASegmentAsLongAsNumbersGoStartsInABox_ThenItHitsIt(float distance)
     {
         var entity = CreateEntity(new Vector2(100, 50), HalfSize);
         _world.Progress();
@@ -468,7 +478,7 @@ public sealed class CollisionEntitiesTests : IDisposable
     [Theory]
     [InlineData(1e-20f)]
     [InlineData(1e-35f)]
-    public void ABoxAsSmallAsNumbersGoIsStillHit(float halfSize)
+    public void GivenABoxAsSmallAsNumbersGo_WhenSegmentsAreTried_ThenItAndTheOthersAreStillHit(float halfSize)
     {
         var small = CreateEntity(Vector2.Zero, new Vector2(halfSize));
         var other = CreateEntity(new Vector2(100, 500), HalfSize);
@@ -488,7 +498,7 @@ public sealed class CollisionEntitiesTests : IDisposable
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void BoxesOfMoreSizesThanItKeepsApartAreStillHit(bool isSmallestFirst)
+    public void GivenBoxesOfMoreSizesThanAreKeptApart_WhenSegmentsAreTried_ThenEachBoxIsHitWhereItIs(bool isSmallestFirst)
     {
         var sizes = new float[24];
         var created = new Entity[sizes.Length];
@@ -528,7 +538,7 @@ public sealed class CollisionEntitiesTests : IDisposable
     [InlineData(64, 1000, 2, 2000)]
     [InlineData(300, 1000, 0.002f, 500)]
     [InlineData(64, 100_000, 0.5f, 20_000)]
-    public void ItsAnswersAreTheSameAsAskingEveryBox(
+    public void GivenManyBoxes_WhenSegmentsAreTried_ThenTheAnswersAreTheSameAsAskingEveryBox(
         int count,
         float worldSize,
         float smallestHalfSize,
@@ -583,7 +593,7 @@ public sealed class CollisionEntitiesTests : IDisposable
     }
 
     [Fact]
-    public void ItHoldsAsManyEntitiesAsTheWorldHasFromOneRunToTheNext()
+    public void WhenACrowdOfEntitiesComesAndGoes_ThenEachRunHoldsAsManyAsTheWorldHas()
     {
         var first = CreateEntity(new Vector2(-500, 0), HalfSize);
         _world.Progress();
@@ -620,7 +630,7 @@ public sealed class CollisionEntitiesTests : IDisposable
     }
 
     [Fact]
-    public void ItsMemoryDoesntGrowWhileTheEntitiesStayTheSame()
+    public void GivenEntitiesThatStayTheSame_WhenTheSystemsRunAgain_ThenTheirMemoryDoesNotGrow()
     {
         for (var i = 0; i < 100; i++)
         {

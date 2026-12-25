@@ -49,7 +49,7 @@ public sealed class UiNumberScrubberTests : IDisposable
     }
 
     [Fact]
-    public void DraggingTheGripChangesTheValueByItsStepForEachPixel()
+    public void GivenAStep_WhenTheGripIsDraggedAlsoWithShiftAndAlt_ThenTheValueChangesByItForEachPixel()
     {
         InitializeOrSkip();
         _whole = 100;
@@ -82,7 +82,7 @@ public sealed class UiNumberScrubberTests : IDisposable
     }
 
     [Fact]
-    public void DraggingStopsAtTheLimits()
+    public void GivenLimits_WhenTheGripIsDraggedPastThem_ThenTheValueStopsAtThem()
     {
         InitializeOrSkip();
         _whole = 40;
@@ -107,7 +107,7 @@ public sealed class UiNumberScrubberTests : IDisposable
     }
 
     [Fact]
-    public void AFractionIsRoundedToItsPrecision()
+    public void GivenAFraction_WhenItsGripIsDragged_ThenItIsRoundedToItsPrecision()
     {
         InitializeOrSkip();
         _isFraction = true;
@@ -129,7 +129,7 @@ public sealed class UiNumberScrubberTests : IDisposable
     }
 
     [Fact]
-    public void AClickTypesANumberAndEnterCommitsIt()
+    public void GivenAClickedField_WhenANumberIsTypedAndEnterIsPressed_ThenItIsCommitted()
     {
         InitializeOrSkip();
         _whole = 5;
@@ -151,7 +151,7 @@ public sealed class UiNumberScrubberTests : IDisposable
     }
 
     [Fact]
-    public void LeavingTheFieldCommitsAndEscapeDiscards()
+    public void GivenATypedNumber_WhenTheFieldIsLeft_ThenItIsCommitted()
     {
         InitializeOrSkip();
         _whole = 5;
@@ -161,15 +161,25 @@ public sealed class UiNumberScrubberTests : IDisposable
         Assert.True(Command(InputTextCommand.SelectAll));
         Assert.True(Type('7'));
         Show();
+
         Click(Outside);
         Show();
-        Assert.Equal(7, _whole);
 
+        Assert.Equal(7, _whole);
+    }
+
+    [Fact]
+    public void GivenATypedNumber_WhenEscapeIsPressed_ThenItIsDiscarded()
+    {
+        InitializeOrSkip();
+        _whole = 7;
+        Show();
         Click(Middle(_field));
         Show();
         Assert.True(Command(InputTextCommand.SelectAll));
         Assert.True(Type('9'));
         Show();
+
         Assert.True(Down(Key.Escape));
         Show();
         Show();
@@ -179,7 +189,7 @@ public sealed class UiNumberScrubberTests : IDisposable
     }
 
     [Fact]
-    public void FocusFromTheKeysSelectsTheNumberSoTypingReplacesIt()
+    public void GivenANumberWithFocusFromTheKeys_WhenAnotherIsTyped_ThenItReplacesTheNumber()
     {
         InitializeOrSkip();
         _whole = 123;
@@ -195,7 +205,7 @@ public sealed class UiNumberScrubberTests : IDisposable
     }
 
     [Fact]
-    public void UpAndDownStepOnceWithinTheLimits()
+    public void GivenAFocusedNumberWithAMaximum_WhenUpAndDownArePressed_ThenItStepsOnceWithinTheLimits()
     {
         InitializeOrSkip();
         _whole = 48;
@@ -218,7 +228,7 @@ public sealed class UiNumberScrubberTests : IDisposable
     }
 
     [Fact]
-    public void TypedTextIsLimitedAndTextThatIsntANumberLeavesTheValue()
+    public void GivenAMaximum_WhenALargerNumberIsTypedAndEnterIsPressed_ThenItIsLimited()
     {
         InitializeOrSkip();
         _whole = 5;
@@ -231,15 +241,40 @@ public sealed class UiNumberScrubberTests : IDisposable
         Show();
         Assert.True(Down(Key.Enter));
         Show();
+
         Assert.Equal(50, _whole);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void GivenAMaximum_WhenALargerNumberIsTypedAndTheFieldIsLeft_ThenItIsLimited()
+    {
+        InitializeOrSkip();
+        _whole = 5;
+        _maximum = 50;
+        Show();
+        FocusWithTheKeys();
+
         Assert.True(Command(InputTextCommand.SelectAll));
         Assert.True(Type('7'));
         Assert.True(Type('7'));
         Show();
         Click(Outside);
         Show();
+
         Assert.Equal(50, _whole);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void GivenAFocusedNumber_WhenTextThatIsNotANumberIsTyped_ThenTheValueIsKept()
+    {
+        InitializeOrSkip();
+        _whole = 50;
+        _maximum = 50;
+        Show();
         FocusWithTheKeys();
+
         Assert.True(Type('x'));
         Show();
         Assert.True(Down(Key.Enter));
@@ -250,7 +285,7 @@ public sealed class UiNumberScrubberTests : IDisposable
     }
 
     [Fact]
-    public void TabToAnotherNumberCommitsTheFirstAndTypesInTheSecond()
+    public void GivenATypedNumber_WhenTabMovesToAnother_ThenTheFirstIsCommittedAndTheSecondIsTypedIn()
     {
         InitializeOrSkip();
         _whole = 1;
@@ -276,7 +311,7 @@ public sealed class UiNumberScrubberTests : IDisposable
     }
 
     [Fact]
-    public void ShiftTabToAnEarlierNumberCommitsTheLaterAndTypesInTheEarlier()
+    public void GivenATypedNumber_WhenShiftAndTabMoveToAnEarlierOne_ThenItIsCommittedAndTheEarlierIsTypedIn()
     {
         InitializeOrSkip();
         _whole = 1;
@@ -304,7 +339,7 @@ public sealed class UiNumberScrubberTests : IDisposable
     }
 
     [Fact]
-    public void ANumberThatIsntShownLetsAnotherBeTyped()
+    public void GivenAFocusedNumberThatIsNotShownAnymore_WhenAnotherIsClicked_ThenThatOneCanBeTyped()
     {
         InitializeOrSkip();
         _whole = 1;
@@ -329,7 +364,7 @@ public sealed class UiNumberScrubberTests : IDisposable
     }
 
     [Fact]
-    public void TheGripIsMutedUntilTheMouseIsOverIt()
+    public void GivenAMutedGrip_WhenTheMouseMovesOverIt_ThenItIsNotMuted()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();

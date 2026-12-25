@@ -20,7 +20,7 @@ public sealed class WindowsKeysTests
     [InlineData(0x45, true, Key.NumLock)]
     [InlineData(0x45, false, Key.None)]
     [InlineData(0x5B, true, Key.LeftSuper)]
-    public void AScanCodeIsTheKeyInThatPlace(
+    public void WhenAScanCodeIsTurnedIntoAKey_ThenItIsTheKeyInThatPlace(
         int scanCode,
         bool isExtended,
         Key key)
@@ -29,7 +29,7 @@ public sealed class WindowsKeysTests
     }
 
     [Fact]
-    public void EveryKeyHasAScanCode()
+    public void WhenEveryScanCodeIsTurnedIntoAKey_ThenNoKeyIsMissing()
     {
         var keys = new List<Key>();
         for (var scanCode = 0; scanCode < 256; scanCode++)

@@ -14,7 +14,7 @@ public sealed class NumericsAnalyzerTests
     [InlineData("using System.Numerics; static class C { static float M() => Vector4.One.W; }", 2)]
     [InlineData("using System.Numerics; static class C { static bool M(Plane a) => a.D > 0; }", 1)]
     [InlineData("struct S { System.Numerics.Vector<float> _values; }", 1)]
-    public async Task FindsIt(
+    public async Task GivenNumericsTypesThatAreNotTheSameEverywhere_WhenTheCodeIsAnalyzed_ThenEachUseHasAWarning(
         string code,
         int count)
     {
@@ -28,7 +28,7 @@ public sealed class NumericsAnalyzerTests
     [InlineData("static class C { static int M(uint a) => System.Numerics.BitOperations.PopCount(a); }")]
     [InlineData("static class C { static T M<T>(T a) where T : System.Numerics.INumber<T> => a + a; }")]
     [InlineData("struct Vector3 { public float X; } static class C { static float M(Vector3 a) => a.X; }")]
-    public async Task IgnoresWhatIsTheSameEverywhere(string code)
+    public async Task GivenCodeThatIsTheSameEverywhere_WhenTheCodeIsAnalyzed_ThenThereIsNoWarning(string code)
     {
         var diagnostics = await AnalyzerRunner.RunAsync(new NumericsAnalyzer(), code);
 

@@ -27,7 +27,7 @@ public sealed class FilesTests : IDisposable
     }
 
     [Fact]
-    public void AFileHasWhatWasWrittenToIt()
+    public void WhenAFileIsWritten_ThenItHasWhatWasWrittenToIt()
     {
         var writer = Files.Create(FileFolder.System, PathBytes);
         Assert.True(writer.IsOpen);
@@ -43,7 +43,7 @@ public sealed class FilesTests : IDisposable
     }
 
     [Fact]
-    public void AFileIsReadFromAnyOffset()
+    public void WhenAFileIsReadFromAnyOffset_ThenItGivesWhatIsThere()
     {
         File.WriteAllText(_path, "0123456789");
         var reader = Files.Open(FileFolder.System, PathBytes);
@@ -65,11 +65,22 @@ public sealed class FilesTests : IDisposable
         Assert.Equal(0, past.Value);
         Assert.Equal(4, start.Value);
         Assert.Equal("0123", Encoding.UTF8.GetString(destination));
-        Assert.Equal(ErrorCode.OutOfRange, reader.Read(destination, -1).Error.Code);
     }
 
     [Fact]
-    public void CreatingAFileEmptiesIt()
+    public void GivenAnOpenFile_WhenItIsReadBeforeItsStart_ThenItIsOutOfRange()
+    {
+        File.WriteAllText(_path, "0123456789");
+        var reader = Files.Open(FileFolder.System, PathBytes);
+        Assert.True(reader.IsOpen);
+        var destination = new byte[4];
+
+        Assert.Equal(ErrorCode.OutOfRange, reader.Read(destination, -1).Error.Code);
+        reader.Close();
+    }
+
+    [Fact]
+    public void GivenAFileWithText_WhenItIsCreatedAgain_ThenItIsEmpty()
     {
         File.WriteAllText(_path, "Old");
         var writer = Files.Create(FileFolder.System, PathBytes);
@@ -85,7 +96,7 @@ public sealed class FilesTests : IDisposable
     [Theory]
     [InlineData(null)]
     [InlineData("A much longer old text")]
-    public void AReplacedFileHasOnlyTheNewText(string? old)
+    public void WhenAFileIsReplaced_ThenItHasOnlyTheNewText(string? old)
     {
         if (old != null)
         {
@@ -99,7 +110,7 @@ public sealed class FilesTests : IDisposable
     }
 
     [Fact]
-    public void AFileThatCantBeReplacedKeepsItsText()
+    public void GivenAFileThatCannotBeReplaced_WhenItIsReplaced_ThenItKeepsItsText()
     {
         File.WriteAllText(_path, "Old");
         _ = Directory.CreateDirectory(WritingPath);
@@ -112,7 +123,7 @@ public sealed class FilesTests : IDisposable
     }
 
     [Fact]
-    public void WhatCantBeMovedIsntLeftBehind()
+    public void GivenAFolderInAFilesPlace_WhenTheFileIsReplaced_ThenTheNewTextIsNotLeftBehind()
     {
         _ = Directory.CreateDirectory(_path);
 
@@ -124,7 +135,7 @@ public sealed class FilesTests : IDisposable
     }
 
     [Fact]
-    public void APathWithoutRoomForTheSecondFileIsAnError()
+    public void GivenAPathWithoutRoomForTheSecondFile_WhenItIsReplaced_ThenItIsAnError()
     {
         var path = new byte[Files.MaximumPathLength];
         path.AsSpan().Fill((byte)'a');
@@ -133,18 +144,30 @@ public sealed class FilesTests : IDisposable
     }
 
     [Fact]
-    public void OnlyAFileThatsThereExistsAndAskingLogsNothing()
+    public void GivenAMissingFile_WhenItIsLookedFor_ThenItDoesNotExistAndNothingIsLogged()
     {
         Assert.False(Files.Exists(FileFolder.System, PathBytes));
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void GivenAFile_WhenItIsLookedFor_ThenItExistsAndNothingIsLogged()
+    {
         File.WriteAllText(_path, "Here");
 
         Assert.True(Files.Exists(FileFolder.System, PathBytes));
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void GivenAPathOutsideTheGame_WhenItIsLookedFor_ThenItDoesNotExistAndNothingIsLogged()
+    {
         Assert.False(Files.Exists(FileFolder.Game, "../outside.txt"u8));
         Assert.Empty(LogMessages.Messages);
     }
 
     [Fact]
-    public void AMissingFileCantBeRead()
+    public void GivenAMissingFile_WhenItIsRead_ThenItIsAnErrorAndLoggedOnce()
     {
         var reader = Files.Open(FileFolder.System, PathBytes);
         var read = reader.ReadAll(Memory.Allocator, out var block);
@@ -160,7 +183,7 @@ public sealed class FilesTests : IDisposable
     }
 
     [Fact]
-    public void AFileThatCantBeCreatedIsLoggedOnce()
+    public void GivenAFileThatCannotBeCreated_WhenItIsWritten_ThenItIsAnErrorAndLoggedOnce()
     {
         var path = Path.Combine(_path, "inside.txt");
         File.WriteAllText(_path, "File");
@@ -178,15 +201,23 @@ public sealed class FilesTests : IDisposable
     [Theory]
     [InlineData("")]
     [InlineData("a\0b")]
-    public void APathMustBeAPath(string path)
+    public void GivenAPathThatIsNotOne_WhenAFileIsCreated_ThenItIsUnwritableAndLogged(string path)
     {
         Assert.Equal(ErrorCode.FileUnwritable, Files.Create(FileFolder.System, Encoding.UTF8.GetBytes(path)).Write("Hello"u8).Error.Code);
+        _ = Assert.Single(LogMessages.Messages);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("a\0b")]
+    public void GivenAPathThatIsNotOne_WhenAFileIsOpened_ThenItIsUnreadableAndLogged(string path)
+    {
         Assert.Equal(ErrorCode.FileUnreadable, Files.Open(FileFolder.System, Encoding.UTF8.GetBytes(path)).GetSize().Error.Code);
-        Assert.Equal(2, LogMessages.Messages.Count);
+        _ = Assert.Single(LogMessages.Messages);
     }
 
     [Fact]
-    public void AFileThatIsntOpenIsAnError()
+    public void GivenAFileThatIsNotOpen_WhenItIsReadOrWritten_ThenItIsAnError()
     {
         var reader = default(FileReader);
         var writer = default(FileWriter);
@@ -202,13 +233,13 @@ public sealed class FilesTests : IDisposable
     }
 
     [Fact]
-    public void AFolderThatIsntOneIsAnError()
+    public void GivenAFolderThatIsNotOne_WhenAFileIsOpenedInIt_ThenItIsAnError()
     {
         Assert.Equal(ErrorCode.OutOfRange, Files.Open((FileFolder)99, PathBytes).GetSize().Error.Code);
     }
 
     [Fact]
-    public void AFolderIsCreatedOnceAndThenIsThere()
+    public void WhenAFolderIsCreatedTwice_ThenItIsThereWithoutAnError()
     {
         var folder = Path.Combine(Path.GetTempPath(), "dna-folder-" + Guid.NewGuid().ToString("N"));
 
@@ -223,7 +254,7 @@ public sealed class FilesTests : IDisposable
     }
 
     [Fact]
-    public void AFolderCantBeWhereAFileIs()
+    public void GivenAFile_WhenAFolderIsCreatedInItsPlace_ThenItIsAnError()
     {
         File.WriteAllText(_path, "File");
 

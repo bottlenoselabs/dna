@@ -28,7 +28,7 @@ public sealed class EditorCameraTests
     private Camera View => _camera.GetCamera(_gameCamera);
 
     [Fact]
-    public void ItStartsWhereTheGamesCameraIsAndGoesBackToIt()
+    public void GivenACameraThatMoved_WhenEditingStopsAndStartsAgain_ThenItIsWhereTheGamesCameraIs()
     {
         Assert.Equal(_gameCamera.Position, View.Position);
         Press(Key.D);
@@ -48,7 +48,7 @@ public sealed class EditorCameraTests
     [InlineData(Key.RightArrow, 50, 0)]
     [InlineData(Key.W, 0, 50)]
     [InlineData(Key.DownArrow, 0, -50)]
-    public void AHeldKeyMovesIt(
+    public void WhenAMoveKeyIsHeld_ThenTheCameraMovesUntilItIsReleased(
         Key key,
         float x,
         float y)
@@ -62,7 +62,7 @@ public sealed class EditorCameraTests
     }
 
     [Fact]
-    public void KeysForTheUiAndShortcutsDontMoveIt()
+    public void WhenKeysForTheUiAndShortcutsArePressed_ThenTheCameraDoesNotMove()
     {
         _ = _camera.HandleEvent(CreateKeyDown(Key.A), true);
         Press(Key.D);
@@ -76,7 +76,7 @@ public sealed class EditorCameraTests
     [Theory]
     [InlineData(MouseButton.Middle, false)]
     [InlineData(MouseButton.Left, true)]
-    public void ADragKeepsTheWorldUnderTheMouse(MouseButton button, bool isSpaceHeld)
+    public void WhenTheMouseDragsTheCamera_ThenTheWorldStaysUnderTheMouse(MouseButton button, bool isSpaceHeld)
     {
         if (isSpaceHeld)
         {
@@ -95,7 +95,7 @@ public sealed class EditorCameraTests
     }
 
     [Fact]
-    public void TheLeftButtonWithoutSpaceIsForTheTools()
+    public void GivenSpaceIsNotHeld_WhenTheLeftButtonIsPressed_ThenItIsLeftForTheTools()
     {
         Assert.False(SendMouse(InputEventType.MouseButtonDown, MouseButton.Left, new Vector2(300, 150)));
     }
@@ -103,7 +103,7 @@ public sealed class EditorCameraTests
     [Theory]
     [InlineData(2)]
     [InlineData(-1)]
-    public void TheWheelZoomsAtTheMouse(float notches)
+    public void WhenTheWheelIsTurned_ThenTheCameraZoomsAtTheMouse(float notches)
     {
         var pointer = new Vector2(350, 120);
         var before = GetWorldPosition(pointer);
@@ -116,7 +116,7 @@ public sealed class EditorCameraTests
     }
 
     [Fact]
-    public void ItZoomsOutUntilTheWholeAreaIsSeenAndStaysInIt()
+    public void WhenTheCameraZoomsAllTheWayOutAndIn_ThenItSeesTheWholeAreaStaysInItAndStopsUpClose()
     {
         _ = Turn(-100, new Vector2(100, 50));
         Press(Key.A);

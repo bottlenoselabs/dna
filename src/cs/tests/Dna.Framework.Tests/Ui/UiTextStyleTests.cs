@@ -52,7 +52,7 @@ public sealed class UiTextStyleTests : IDisposable
     [InlineData(UiTextStyle.Display, 2)]
     [InlineData(UiTextStyle.PanelTitle, 1)]
     [InlineData(UiTextStyle.PanelTitle, 2)]
-    public void TextInAStyleIsDrawnFromItsFacesCellsAtItsHeight(UiTextStyle style, int scale)
+    public void WhenTextIsDrawnInAStyle_ThenItIsFromItsFacesCellsAtItsHeight(UiTextStyle style, int scale)
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -86,7 +86,7 @@ public sealed class UiTextStyleTests : IDisposable
     [InlineData(UiTextStyle.Heading, (int)UiFontFace.SansSemiBold, 16, 14, 0)]
     [InlineData(UiTextStyle.Display, (int)UiFontFace.SansSemiBold, 28, 24, 0)]
     [InlineData(UiTextStyle.PanelTitle, (int)UiFontFace.SansSemiBold, 11, 9, 0.06f)]
-    public void AStylesCharactersAreItsFacesAtItsHeightOnItsBaselineWithItsSpacingInWholePixels(
+    public void GivenAStyle_WhenItsCharactersAreMeasured_ThenTheyHaveItsFaceHeightBaselineAndSpacingInWholePixels(
         UiTextStyle style,
         int face,
         float height,
@@ -120,7 +120,7 @@ public sealed class UiTextStyleTests : IDisposable
     [InlineData(UiTextStyle.Heading, 34, 16, 24)]
     [InlineData(UiTextStyle.Display, 62, 28, 32)]
     [InlineData(UiTextStyle.PanelTitle, 26, 11, 16)]
-    public void TextIsMeasuredInItsStylesCharactersAndLines(
+    public void WhenTextIsMeasuredInAStyle_ThenItHasThatStylesCharactersAndLines(
         UiTextStyle style,
         float width,
         float height,
@@ -140,7 +140,7 @@ public sealed class UiTextStyleTests : IDisposable
     [InlineData(UiTextStyle.Heading, 14, 24)]
     [InlineData(UiTextStyle.Display, 24, 32)]
     [InlineData(UiTextStyle.PanelTitle, 9, 16)]
-    public void ALetterStandsOnItsStylesBaselineAndANewLineIsTheStylesLineHeightBelow(
+    public void WhenLinesAreDrawnInAStyle_ThenTheyStandOnItsBaselineAndAreItsLineHeightApart(
         UiTextStyle style,
         int baseline,
         int lineHeight)
@@ -177,7 +177,7 @@ public sealed class UiTextStyleTests : IDisposable
     [InlineData(UiTextStyle.Heading, 4, 24)]
     [InlineData(UiTextStyle.Display, 2, 32)]
     [InlineData(UiTextStyle.PanelTitle, 2, 16)]
-    public void TextInAWindowTakesItsStylesLineHeightForEachLineWithItsCharactersInTheMiddle(
+    public void GivenAWindow_WhenTextIsShownInAStyle_ThenEachLineTakesItsLineHeightWithCharactersInTheMiddle(
         UiTextStyle style,
         float spaceAbove,
         float lineHeight)
@@ -206,7 +206,7 @@ public sealed class UiTextStyleTests : IDisposable
     }
 
     [Fact]
-    public void TextWithoutAStyleIsALabel()
+    public void WhenTextIsDrawnWithoutAStyle_ThenItIsALabel()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -235,7 +235,7 @@ public sealed class UiTextStyleTests : IDisposable
     }
 
     [Fact]
-    public void EachFacesCellsAreInItsOwnRowsOfTheOneAtlas()
+    public void WhenTheUiStarts_ThenEachFacesCellsAreInItsOwnRowsOfTheOneAtlas()
     {
         InitializeOrSkip();
         var cells = Ui.State.Font.Cells.AsSpan().ToArray();
@@ -266,7 +266,7 @@ public sealed class UiTextStyleTests : IDisposable
     }
 
     [Fact]
-    public void ACharacterThatAFaceDoesntHaveIsThatFacesQuestionMark()
+    public void GivenACharacterThatAFaceDoesNotHave_WhenItsCellIsRead_ThenItIsThatFacesQuestionMark()
     {
         InitializeOrSkip();
         var questionMarks = new HashSet<int>();

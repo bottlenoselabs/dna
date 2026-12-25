@@ -14,7 +14,7 @@ public sealed class TargetPlatformTests
     private const int MethodSpecificationTable = 0x2B;
 
     [Fact]
-    public void EachSwitchIsThePlatformItRunsOn()
+    public void WhenTheSwitchesAreRead_ThenEachIsThePlatformItRunsOn()
     {
         Assert.Equal(OperatingSystem.IsBrowser(), TargetPlatform.IsBrowser);
         Assert.Equal(OperatingSystem.IsMacOS(), TargetPlatform.IsMacOS);
@@ -27,7 +27,7 @@ public sealed class TargetPlatformTests
     [InlineData(TargetPlatform.IsLinuxSwitch)]
     [InlineData(TargetPlatform.IsMacOSSwitch)]
     [InlineData(TargetPlatform.IsWindowsSwitch)]
-    public void TheBuildFilesSpellEachSwitchAsTargetPlatformDoes(string name)
+    public void WhenTheBuildFilesAreRead_ThenTheySpellEachSwitchAsTargetPlatformDoes(string name)
     {
         var targets = System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "ZeroCSharp.targets"));
 
@@ -35,7 +35,7 @@ public sealed class TargetPlatformTests
     }
 
     [Fact]
-    public void OnlyTargetPlatformAsksWhichPlatformItRunsOn()
+    public void WhenDnasMethodsAreRead_ThenOnlyTargetPlatformAsksWhichPlatformItRunsOn()
     {
         var callers = new List<string>();
         var flags = BindingFlags.Static | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;

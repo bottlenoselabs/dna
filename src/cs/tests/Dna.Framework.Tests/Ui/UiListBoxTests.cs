@@ -46,7 +46,7 @@ public sealed class UiListBoxTests : IDisposable
     }
 
     [Fact]
-    public void AClickOnARowChoosesIt()
+    public void GivenAListBox_WhenARowIsClicked_ThenItIsChosen()
     {
         InitializeOrSkip();
         Show();
@@ -60,7 +60,7 @@ public sealed class UiListBoxTests : IDisposable
     }
 
     [Fact]
-    public void TheLabelIsAboveTheListBoxAndTheListFillsTheRow()
+    public void WhenAListBoxIsShown_ThenItsLabelIsAboveItAndItFillsTheRow()
     {
         InitializeOrSkip();
         Show();
@@ -74,7 +74,7 @@ public sealed class UiListBoxTests : IDisposable
     }
 
     [Fact]
-    public void AListWithFewerRowsIsAsTallAsItsRows()
+    public void GivenFewerRowsThanTheListBoxShows_WhenItIsShownAgain_ThenItIsAsTallAsItsRows()
     {
         InitializeOrSkip();
         _rowCount = 2;
@@ -88,7 +88,7 @@ public sealed class UiListBoxTests : IDisposable
     }
 
     [Fact]
-    public void AnEmptyListIsOneRowTall()
+    public void GivenAnEmptyListBox_WhenItIsShownAgain_ThenItIsOneRowTall()
     {
         InitializeOrSkip();
         _rowCount = 0;
@@ -100,7 +100,7 @@ public sealed class UiListBoxTests : IDisposable
     }
 
     [Fact]
-    public void InAFormTheLabelIsInTheLabelColumn()
+    public void GivenAForm_WhenAListBoxIsShown_ThenItsLabelIsInTheLabelColumn()
     {
         InitializeOrSkip();
         _isInForm = true;
@@ -112,7 +112,7 @@ public sealed class UiListBoxTests : IDisposable
     }
 
     [Fact]
-    public void DownAndUpMoveTheSelectionAndHomeAndEndJump()
+    public void GivenAFocusedListBox_WhenArrowsHomeAndEndArePressed_ThenTheSelectionMovesAndJumps()
     {
         InitializeOrSkip();
         FocusTheList();
@@ -130,7 +130,7 @@ public sealed class UiListBoxTests : IDisposable
     }
 
     [Fact]
-    public void UpWithNothingSelectedChoosesTheLastRow()
+    public void GivenAFocusedListBoxWithNothingSelected_WhenUpIsPressed_ThenTheLastRowIsChosen()
     {
         InitializeOrSkip();
         FocusTheList();
@@ -141,15 +141,24 @@ public sealed class UiListBoxTests : IDisposable
     }
 
     [Fact]
-    public void TheKeysSkipADisabledRowAndAClickDoesNothing()
+    public void GivenADisabledRow_WhenItIsClicked_ThenItIsNotChosen()
     {
         InitializeOrSkip();
         _isDisabledRowShown = true;
         Show();
+
         Click(RowMiddle(DisabledRow));
         Show();
         Show();
+
         Assert.Equal(-1, _selected);
+    }
+
+    [Fact]
+    public void GivenADisabledRow_WhenDownIsPressedPastIt_ThenItIsSkipped()
+    {
+        InitializeOrSkip();
+        _isDisabledRowShown = true;
         FocusTheList();
 
         Press(Key.DownArrow);
@@ -160,7 +169,7 @@ public sealed class UiListBoxTests : IDisposable
     }
 
     [Fact]
-    public void TheChosenRowIsScrolledIntoView()
+    public void GivenAFocusedListBox_WhenEndAndHomeArePressed_ThenTheChosenRowIsScrolledIntoView()
     {
         InitializeOrSkip();
         FocusTheList();
@@ -175,7 +184,7 @@ public sealed class UiListBoxTests : IDisposable
     }
 
     [Fact]
-    public void TheWheelScrollsTheListAndNotTheWindow()
+    public void GivenAListBoxInALowWindow_WhenTheWheelTurnsOnIt_ThenOnlyTheListScrolls()
     {
         InitializeOrSkip();
         _windowHeight = 160;
@@ -192,7 +201,7 @@ public sealed class UiListBoxTests : IDisposable
     }
 
     [Fact]
-    public void TheWheelStopsAtTheLastRow()
+    public void GivenAListBox_WhenTheWheelTurnsPastItsEnd_ThenItStopsAtTheLastRow()
     {
         InitializeOrSkip();
         Show();
@@ -206,7 +215,7 @@ public sealed class UiListBoxTests : IDisposable
     }
 
     [Fact]
-    public void TheWheelOutsideTheListScrollsTheWindow()
+    public void GivenAListBoxInALowWindow_WhenTheWheelTurnsOutsideOfIt_ThenOnlyTheWindowScrolls()
     {
         InitializeOrSkip();
         _windowHeight = 160;
@@ -224,7 +233,7 @@ public sealed class UiListBoxTests : IDisposable
     }
 
     [Fact]
-    public void TheSelectedRowIsFilled()
+    public void GivenASelectedRow_WhenTheListBoxIsDrawn_ThenThatRowIsFilled()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -241,7 +250,7 @@ public sealed class UiListBoxTests : IDisposable
     }
 
     [Fact]
-    public void ARowOutsideAListBoxIsAProblem()
+    public void GivenNoOpenListBox_WhenARowIsShown_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
@@ -254,7 +263,7 @@ public sealed class UiListBoxTests : IDisposable
     }
 
     [Fact]
-    public void AnEndListBoxWithoutABeginListBoxIsAProblem()
+    public void GivenNoOpenListBox_WhenAListBoxIsEnded_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
@@ -267,7 +276,7 @@ public sealed class UiListBoxTests : IDisposable
     }
 
     [Fact]
-    public void AListBoxInAListBoxIsAProblem()
+    public void GivenAnOpenListBox_WhenAnotherBegins_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
@@ -282,7 +291,7 @@ public sealed class UiListBoxTests : IDisposable
     }
 
     [Fact]
-    public void AWidgetInAListBoxIsAProblem()
+    public void GivenAnOpenListBox_WhenAWidgetIsShownInIt_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
@@ -297,7 +306,7 @@ public sealed class UiListBoxTests : IDisposable
     }
 
     [Fact]
-    public void AWindowEndedWithAListBoxOpenIsAProblem()
+    public void GivenAnOpenListBox_WhenItsWindowIsEnded_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
@@ -311,12 +320,13 @@ public sealed class UiListBoxTests : IDisposable
     }
 
     [Fact]
-    public void AListBoxLeftOpenIsForgottenWhenTheUiStartsAgain()
+    public void GivenAnOpenListBox_WhenTheUiStartsAgain_ThenItIsForgotten()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions()));
         Assert.True(Ui.BeginListBox("List"u8));
+
         Ui.Shutdown();
         Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
 

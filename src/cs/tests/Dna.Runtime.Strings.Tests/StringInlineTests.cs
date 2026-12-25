@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Runtime.Tests;
 public sealed class StringInlineTests
 {
     [Fact]
-    public void AU8LiteralIsAnInlineString()
+    public void WhenAnInlineStringIsMadeFromAU8Literal_ThenItHasItsText()
     {
         StringInline text = "Ship"u8;
 
@@ -15,15 +15,24 @@ public sealed class StringInlineTests
     }
 
     [Fact]
-    public void AnInlineStringIsAppendedToAndCleared()
+    public void GivenAnInlineString_WhenTextIsAppended_ThenItIsAtItsEnd()
     {
         var text = new StringInline("Ship"u8);
 
         Assert.True(text.AppendFormat(" {0}"u8, 7));
         Assert.True(text.Append(" of"u8));
+
         Assert.Equal("Ship 7 of", Utf8Strings.ToString(text));
         Assert.Equal(StringInline.MaximumLength, text.Capacity);
+    }
+
+    [Fact]
+    public void GivenAnInlineString_WhenItIsCleared_ThenItIsEmpty()
+    {
+        var text = new StringInline("Ship"u8);
+
         text.Clear();
+
         Assert.True(text.IsEmpty);
         Assert.True(text == default);
     }

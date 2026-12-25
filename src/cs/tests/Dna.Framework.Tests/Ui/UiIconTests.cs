@@ -34,7 +34,7 @@ public sealed class UiIconTests : IDisposable
     }
 
     [Fact]
-    public void EveryIconIsOneOfTheDesignsInTheOrderTheyAreCooked()
+    public void WhenTheIconsAreListed_ThenTheyAreTheDesignsInTheOrderTheyAreCooked()
     {
         var files = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "DesignIcons"), "*.svg");
         var names = files.Select(Path.GetFileNameWithoutExtension).Order(StringComparer.Ordinal).Select(GetIconName);
@@ -43,7 +43,7 @@ public sealed class UiIconTests : IDisposable
     }
 
     [Fact]
-    public void AnIconHasInkOnItsPathAndNoneAwayFromIt()
+    public void WhenAnIconIsDrawn_ThenItHasInkOnItsPathAndNoneAwayFromIt()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -67,7 +67,7 @@ public sealed class UiIconTests : IDisposable
     }
 
     [Fact]
-    public void AnIconIsTheRightWayAround()
+    public void WhenAnIconIsDrawn_ThenItIsTheRightWayAround()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -83,7 +83,7 @@ public sealed class UiIconTests : IDisposable
     }
 
     [Fact]
-    public void AnEdgeBetweenTwoPixelsCoversEachByHowMuchOfItIsInked()
+    public void GivenAnIconWithAnEdgeBetweenTwoPixels_WhenItIsDrawn_ThenEachIsCoveredByHowMuchOfItIsInked()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -99,7 +99,7 @@ public sealed class UiIconTests : IDisposable
     }
 
     [Fact]
-    public void AnIconTakesItsColor()
+    public void WhenAnIconIsDrawnInAColor_ThenItHasThatColor()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -112,7 +112,7 @@ public sealed class UiIconTests : IDisposable
     }
 
     [Fact]
-    public void AnIconIsAsLargeAsItsRectangle()
+    public void WhenAnIconIsDrawnInARectangle_ThenItIsAsLargeAsTheRectangle()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -133,7 +133,7 @@ public sealed class UiIconTests : IDisposable
     }
 
     [Fact]
-    public void AnIconGrowsWithTheScale()
+    public void GivenAScale_WhenAnIconIsDrawn_ThenItGrowsWithTheScale()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -149,7 +149,7 @@ public sealed class UiIconTests : IDisposable
     }
 
     [Fact]
-    public void AnIconIsLeftOutOutsideTheClip()
+    public void GivenAClip_WhenAnIconIsDrawn_ThenItIsLeftOutOutsideTheClip()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -166,7 +166,7 @@ public sealed class UiIconTests : IDisposable
     }
 
     [Fact]
-    public void EveryIconHasInk()
+    public void WhenEachIconIsDrawn_ThenItHasInk()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -184,7 +184,7 @@ public sealed class UiIconTests : IDisposable
     }
 
     [Fact]
-    public void AnIconThatWasntCookedIsAProblem()
+    public void WhenAnIconThatWasNotCookedIsAdded_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);

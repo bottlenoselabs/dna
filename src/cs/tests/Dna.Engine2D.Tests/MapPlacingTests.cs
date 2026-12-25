@@ -70,7 +70,7 @@ public sealed class MapPlacingTests : IDisposable
     }
 
     [Fact]
-    public void AClickPlacesTheChosenKind()
+    public void WhenAnEmptyPlaceIsClicked_ThenTheChosenKindIsPlacedThere()
     {
         Assert.True(Click(MouseButton.Left, 5.1f, 3.7f));
 
@@ -80,7 +80,7 @@ public sealed class MapPlacingTests : IDisposable
     }
 
     [Fact]
-    public void AKindThatTheMapHasNoneOfCanBePlaced()
+    public void GivenAKindThatTheMapHasNoneOf_WhenAnEmptyPlaceIsClicked_ThenItIsPlacedThere()
     {
         Editing.Kind = Coin;
 
@@ -92,7 +92,7 @@ public sealed class MapPlacingTests : IDisposable
     }
 
     [Fact]
-    public void ADragMovesTheOneUnderIt()
+    public void WhenAnEntityIsDragged_ThenItMovesAndItsKindIsChosen()
     {
         Editing.Kind = Coin;
 
@@ -104,7 +104,7 @@ public sealed class MapPlacingTests : IDisposable
     }
 
     [Fact]
-    public void AClickOnOneLeavesItWhereItIs()
+    public void WhenAnEntityIsClicked_ThenItStaysWhereItIs()
     {
         Assert.False(Click(MouseButton.Left, 8.3f, 1.8f));
 
@@ -113,22 +113,37 @@ public sealed class MapPlacingTests : IDisposable
     }
 
     [Fact]
-    public void ARightClickDeletesTheOneUnderItAndNoTiles()
+    public void WhenAnEntityIsRightClicked_ThenItIsDeleted()
     {
         Assert.True(Click(MouseButton.Right, 8, 1.5f));
-        Assert.False(Click(MouseButton.Right, 13.5f, 2.5f));
 
         Assert.Equal(2, Entities.Length);
         AssertEntity(1, "Player", 9, 1);
+    }
+
+    [Fact]
+    public void WhenATileIsRightClicked_ThenItIsNotDeleted()
+    {
+        Assert.False(Click(MouseButton.Right, 13.5f, 2.5f));
+
         Assert.Equal(1, _world.Get<Map>().GetTile(13, 2));
     }
 
     [Fact]
-    public void AKindWithOnlyOneIsMovedAndNeverDeleted()
+    public void GivenAKindWithOnlyOne_WhenItIsRightClicked_ThenItIsNotDeleted()
     {
         Editing.Kind = Player;
 
         Assert.False(Click(MouseButton.Right, 1.5f, 2.5f));
+
+        Assert.Equal(3, Entities.Length);
+    }
+
+    [Fact]
+    public void GivenAKindWithOnlyOne_WhenAnEmptyPlaceIsClicked_ThenItIsMovedThere()
+    {
+        Editing.Kind = Player;
+
         Assert.True(Click(MouseButton.Left, 5, 3.5f));
 
         Assert.Equal(3, Entities.Length);
@@ -141,7 +156,7 @@ public sealed class MapPlacingTests : IDisposable
     [InlineData(0.1f, 3.5f)]
     [InlineData(4.5f, 0.5f)]
     [InlineData(3.5f, 2.4f)]
-    public void NothingIsPlacedInTilesOrOutsideTheMap(float x, float y)
+    public void WhenATileOrOutsideTheMapIsClicked_ThenNothingIsPlaced(float x, float y)
     {
         Assert.False(Click(MouseButton.Left, x, y));
 
@@ -150,7 +165,7 @@ public sealed class MapPlacingTests : IDisposable
     }
 
     [Fact]
-    public void EachChangeIsUndoneAndRedone()
+    public void GivenThreeChanges_WhenTheyAreUndoneAndRedone_ThenEachIsOneStep()
     {
         Assert.True(Click(MouseButton.Left, 5, 3.5f));
         Assert.True(Drag(MouseButton.Left, 5, 3.5f, 7, 3.5f));
@@ -181,7 +196,7 @@ public sealed class MapPlacingTests : IDisposable
     [Theory]
     [InlineData("\n")]
     [InlineData("\r\n")]
-    public void SavingWritesOnlyTheEntitiesThatChanged(string lineEnd)
+    public void GivenAMapWithChangedEntities_WhenItIsSaved_ThenOnlyThoseAreWritten(string lineEnd)
     {
         var raw = _raw.ReplaceLineEndings("\n");
         File.WriteAllText(_rawPath, raw.ReplaceLineEndings(lineEnd));
@@ -197,7 +212,7 @@ public sealed class MapPlacingTests : IDisposable
     }
 
     [Fact]
-    public void SavingAddsEntitiesToAFileWithoutThem()
+    public void GivenAFileWithoutEntities_WhenAMapIsSavedOverIt_ThenTheyAreAdded()
     {
         File.WriteAllText(_rawPath, "{\n  \"rows\": []\n}\n");
 
@@ -207,7 +222,7 @@ public sealed class MapPlacingTests : IDisposable
     }
 
     [Fact]
-    public void EntitiesThatArentAListArentWrittenOver()
+    public void GivenAFileWhoseEntitiesAreNotAList_WhenAMapIsSavedOverIt_ThenTheFileStaysAsItWas()
     {
         const string raw = """{"rows": [], "entities": {}}""";
         File.WriteAllText(_rawPath, raw);
@@ -218,7 +233,7 @@ public sealed class MapPlacingTests : IDisposable
     }
 
     [Fact]
-    public void AMapWhoseEntitiesChangedIsReloadedWithItsKinds()
+    public void GivenACookedMapWhoseEntitiesChanged_WhenItIsReloaded_ThenItHasThemAndItsKinds()
     {
         var cooked = File.ReadAllBytes(_cookedPath);
         var place = cooked.AsSpan().IndexOf([.. BitConverter.GetBytes(8f), .. BitConverter.GetBytes(1f)]);

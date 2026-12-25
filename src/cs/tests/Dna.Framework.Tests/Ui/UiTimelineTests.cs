@@ -49,7 +49,7 @@ public sealed class UiTimelineTests : IDisposable
     }
 
     [Fact]
-    public void TheTimelineIsARulerAndARowForEachTrack()
+    public void GivenTwoTracks_WhenTheirTimelineIsShown_ThenItIsARulerAndARowForEachTrack()
     {
         InitializeOrSkip();
         Show();
@@ -64,7 +64,7 @@ public sealed class UiTimelineTests : IDisposable
     }
 
     [Fact]
-    public void ADragOnTheRulerScrubsToTheFrameUnderIt()
+    public void GivenATimeline_WhenTheMouseIsDraggedOnItsRuler_ThenItScrubsToTheFrameUnderTheMouse()
     {
         InitializeOrSkip();
         Show();
@@ -88,7 +88,7 @@ public sealed class UiTimelineTests : IDisposable
     }
 
     [Fact]
-    public void ADragOnALaneScrubsToo()
+    public void GivenATimeline_WhenTheMouseIsPressedOnALane_ThenItScrubsToo()
     {
         InitializeOrSkip();
         Show();
@@ -103,7 +103,7 @@ public sealed class UiTimelineTests : IDisposable
     }
 
     [Fact]
-    public void ADragBeyondTheEndsStopsAtThem()
+    public void GivenATimeline_WhenTheMouseIsDraggedBeyondItsEnds_ThenItStopsAtThem()
     {
         InitializeOrSkip();
         Show();
@@ -123,7 +123,7 @@ public sealed class UiTimelineTests : IDisposable
     }
 
     [Fact]
-    public void AClickOnAKeySelectsItWithoutScrubbing()
+    public void GivenATimeline_WhenAKeyIsClicked_ThenItIsSelectedWithoutScrubbing()
     {
         InitializeOrSkip();
         Show();
@@ -139,7 +139,7 @@ public sealed class UiTimelineTests : IDisposable
     }
 
     [Fact]
-    public void ArrowsMoveAFrameShiftTenAndHomeAndEndJump()
+    public void GivenAFocusedTimeline_WhenItsKeysArePressed_ThenArrowsMoveAFrameWithShiftTenAndHomeAndEndJump()
     {
         InitializeOrSkip();
         Show();
@@ -167,7 +167,7 @@ public sealed class UiTimelineTests : IDisposable
     }
 
     [Fact]
-    public void ThePlayheadAndTheSelectedKeyAreTheAccentColor()
+    public void GivenASelectedKey_WhenItsTimelineIsDrawn_ThenItAndThePlayheadAreInTheAccentColor()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -188,7 +188,7 @@ public sealed class UiTimelineTests : IDisposable
     }
 
     [Fact]
-    public void AWidgetInATimelineIsAProblem()
+    public void GivenAnOpenTimeline_WhenAWidgetIsAdded_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
@@ -203,7 +203,7 @@ public sealed class UiTimelineTests : IDisposable
     }
 
     [Fact]
-    public void AKeyBeforeATrackIsAProblem()
+    public void GivenAnOpenTimelineWithoutATrack_WhenAKeyIsAdded_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
@@ -218,7 +218,7 @@ public sealed class UiTimelineTests : IDisposable
     }
 
     [Fact]
-    public void ATrackOutsideATimelineIsAProblem()
+    public void WhenATrackIsAddedOutsideATimeline_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
@@ -231,7 +231,7 @@ public sealed class UiTimelineTests : IDisposable
     }
 
     [Fact]
-    public void ATimelineInATimelineIsAProblem()
+    public void GivenAnOpenTimeline_WhenAnotherBeginsInIt_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
@@ -246,7 +246,7 @@ public sealed class UiTimelineTests : IDisposable
     }
 
     [Fact]
-    public void AnEndTimelineWithoutABeginTimelineIsAProblem()
+    public void WhenATimelineEndsWithoutABegin_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
@@ -259,7 +259,7 @@ public sealed class UiTimelineTests : IDisposable
     }
 
     [Fact]
-    public void AWindowEndedWithATimelineOpenIsAProblem()
+    public void GivenAnOpenTimeline_WhenItsWindowEnds_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);

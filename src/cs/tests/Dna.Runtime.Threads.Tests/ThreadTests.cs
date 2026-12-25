@@ -14,9 +14,10 @@ public sealed class ThreadTests
     private static int _isReleased;
 
     [Fact]
-    public void AFunctionRunsOnAThreadOfItsOwn()
+    public void WhenAThreadIsStarted_ThenItsFunctionRunsOnAThreadOfItsOwn()
     {
         _startedThreadId = 0;
+
         var thread = Thread.Start(&RecordThread, ThreadWork.Frame);
 
         Assert.False(thread.IsError);
@@ -29,7 +30,7 @@ public sealed class ThreadTests
     }
 
     [Fact]
-    public void ThreadsHaveIdsOfTheirOwn()
+    public void WhenTwoThreadsAreStarted_ThenTheyHaveIdsOfTheirOwn()
     {
         _isReleased = 0;
         var first = Thread.Start(&WaitForRelease, ThreadWork.Frame).Value;
@@ -45,9 +46,10 @@ public sealed class ThreadTests
     }
 
     [Fact]
-    public void AThreadForAFramesWorkRunsAtTheGamesPriority()
+    public void WhenAThreadIsStartedForAFramesWork_ThenItRunsAtTheGamesPriority()
     {
         _startedPriority = int.MinValue;
+
         var thread = Thread.Start(&RecordPriority, ThreadWork.Frame);
 
         Assert.False(thread.IsError);
@@ -56,7 +58,7 @@ public sealed class ThreadTests
     }
 
     [Fact]
-    public void AThreadForBackgroundWorkRunsAtALowPriority()
+    public void WhenAThreadIsStartedForBackgroundWork_ThenItRunsAtALowPriority()
     {
         if (TargetPlatform.IsWindows)
         {
@@ -75,7 +77,7 @@ public sealed class ThreadTests
     }
 
     [Fact]
-    public void OnWindowsAThreadForBackgroundWorkIsThrottledAtItsStartersPriority()
+    public void GivenWindows_WhenAThreadIsStartedForBackgroundWork_ThenItIsThrottledAtItsStartersPriority()
     {
         if (!TargetPlatform.IsWindows)
         {
@@ -97,7 +99,7 @@ public sealed class ThreadTests
     }
 
     [Fact]
-    public void AThreadForBackgroundWorkRunsWhileEveryCoreIsBusy()
+    public void GivenCoresThatAreAllBusy_WhenAThreadIsStartedForBackgroundWork_ThenItStillRuns()
     {
         _isReleased = 0;
         var busyThreads = new Thread[Environment.ProcessorCount];
@@ -120,7 +122,7 @@ public sealed class ThreadTests
     }
 
     [Fact]
-    public void OnLinuxTheIdIsTheOneLinuxGives()
+    public void GivenLinux_WhenAThreadsIdIsRead_ThenItIsTheOneLinuxGives()
     {
         if (!TargetPlatform.IsLinux)
         {
@@ -132,7 +134,7 @@ public sealed class ThreadTests
     }
 
     [Fact]
-    public void SleepingWaitsAtLeastThatLong()
+    public void WhenAThreadSleeps_ThenItWaitsAtLeastThatLong()
     {
         var start = Stopwatch.GetTimestamp();
 
@@ -142,7 +144,7 @@ public sealed class ThreadTests
     }
 
     [Fact]
-    public void BackingOffSpinsThenSleeps()
+    public void WhenAThreadBacksOff_ThenItSpinsAndThenSleeps()
     {
         var backOff = default(ThreadBackOff);
         var spinCount = 0;

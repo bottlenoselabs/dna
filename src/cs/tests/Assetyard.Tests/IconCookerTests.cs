@@ -25,7 +25,7 @@ public sealed class IconCookerTests : IDisposable
     }
 
     [Fact]
-    public void TheDesignsIconsCookIntoOneCellEachAfterAnEmptyOne()
+    public void WhenTheDesignsIconsAreCooked_ThenEachHasACellAfterAnEmptyOne()
     {
         var bytes = Cook(DesignIcons);
 
@@ -39,7 +39,7 @@ public sealed class IconCookerTests : IDisposable
     }
 
     [Fact]
-    public void ADistanceIsInEveryChannelOfItsPixel()
+    public void WhenIconsAreCooked_ThenEachDistanceIsInEveryChannelOfItsPixel()
     {
         var bytes = Cook(DesignIcons);
 
@@ -50,7 +50,7 @@ public sealed class IconCookerTests : IDisposable
     }
 
     [Fact]
-    public void IconsAreCookedInTheOrderOfTheirNames()
+    public void WhenIconsAreCooked_ThenTheyAreInTheOrderOfTheirNames()
     {
         File.WriteAllText(Path.Combine(_folder.FullName, "b.svg"), LeftDot);
         File.WriteAllText(Path.Combine(_folder.FullName, "a-b.svg"), LeftDot);
@@ -72,7 +72,7 @@ public sealed class IconCookerTests : IDisposable
     [InlineData(26.5f, 128)]
     [InlineData(27.5f, 85)]
     [InlineData(29.5f, 0)]
-    public void AValueIsHalfOnTheEdgeAndGrowsInwardOverTheRange(float texelY, byte expected)
+    public void WhenAValueIsReadNearAnEdge_ThenItIsHalfOnTheEdgeAndGrowsInwardOverTheRange(float texelY, byte expected)
     {
         var shape = new Shape { StrokeWidth = 2 };
         Assert.True(SvgPathReader.TryRead("M0 8h16", shape.Subpaths, out _));
@@ -84,7 +84,7 @@ public sealed class IconCookerTests : IDisposable
     [InlineData(12, 0.02f)]
     [InlineData(16, 0.005f)]
     [InlineData(32, 0.01f)]
-    public void AnIconDrawnFromItsCellIsCloseToTheOneDrawnFromItsPath(int size, float largestMeanError)
+    public void WhenAnIconIsDrawnFromItsCell_ThenItIsCloseToTheOneDrawnFromItsPath(int size, float largestMeanError)
     {
         var bytes = Cook(DesignIcons);
         var paths = IconCooker.FindFiles(DesignIcons);
@@ -114,7 +114,7 @@ public sealed class IconCookerTests : IDisposable
     }
 
     [Fact]
-    public void AnIconThatCantBeReadFailsTheCook()
+    public void GivenAnIconThatCannotBeRead_WhenItsFolderIsCooked_ThenTheCookFails()
     {
         File.WriteAllText(Path.Combine(_folder.FullName, "a.svg"), LeftDot);
         File.WriteAllText(Path.Combine(_folder.FullName, "b.svg"), Circle);
@@ -125,7 +125,7 @@ public sealed class IconCookerTests : IDisposable
     }
 
     [Fact]
-    public void AFolderWithoutIconsFailsTheCook()
+    public void GivenAFolderWithoutIcons_WhenItIsCooked_ThenTheCookFails()
     {
         File.WriteAllText(Path.Combine(_folder.FullName, "README.md"), "Not an icon.");
 
@@ -138,7 +138,7 @@ public sealed class IconCookerTests : IDisposable
     [InlineData("Ui/Ui.icons/More/add.svg", "Ui/Ui.icons")]
     [InlineData("Ui/add.svg", "")]
     [InlineData("add.icons", "")]
-    public void AFileInAFolderNamedIconsBelongsToIt(string relativePath, string relativeFolder)
+    public void WhenTheIconFolderOfAFileIsRead_ThenItIsTheFolderNamedIconsThatTheFileIsIn(string relativePath, string relativeFolder)
     {
         var rawFolder = Path.Combine(_folder.FullName, "Raw.icons");
         var rawPath = Path.Combine(rawFolder, relativePath);

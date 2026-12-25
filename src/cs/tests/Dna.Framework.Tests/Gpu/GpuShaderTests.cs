@@ -17,7 +17,7 @@ public sealed class GpuShaderTests : IDisposable
     }
 
     [Fact]
-    public void AShaderHasTheBytesOfItsCookedFile()
+    public void WhenAShaderIsRead_ThenItHasTheBytesOfItsCookedFile()
     {
         var expected = System.IO.File.ReadAllBytes(Path.Combine(Shaders.CookedFolder, "shaders", "triangle.shader"));
 
@@ -30,7 +30,7 @@ public sealed class GpuShaderTests : IDisposable
     }
 
     [Fact]
-    public unsafe void AShadersCodeIsAlignedAsVulkanNeeds()
+    public unsafe void WhenAShaderIsRead_ThenItsCodeIsAlignedAsVulkanNeeds()
     {
         var shader = Shaders.Triangle;
         nuint address;
@@ -45,7 +45,7 @@ public sealed class GpuShaderTests : IDisposable
     }
 
     [Fact]
-    public void AMissingShaderIsLoggedAndHasNoBytes()
+    public void WhenAMissingShaderIsRead_ThenItIsLoggedAndHasNoBytes()
     {
         var shader = GpuShader.ReadFromFile("Shaders/Missing.shader"u8);
         var length = shader.Bytes.Length;

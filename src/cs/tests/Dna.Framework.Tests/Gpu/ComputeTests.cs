@@ -31,7 +31,7 @@ public sealed class ComputeTests : IDisposable
     }
 
     [Fact]
-    public void AShaderWritesThroughItsArguments()
+    public void WhenAComputeShaderRuns_ThenItWritesThroughItsArguments()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -57,7 +57,7 @@ public sealed class ComputeTests : IDisposable
     [InlineData(1, GroupSize)]
     [InlineData(GroupSize, GroupSize)]
     [InlineData(GroupSize + 1, GroupSize * 2)]
-    public void TheShaderRunsInWholeGroups(int count, int expectedRuns)
+    public void WhenAComputeShaderRunsForACount_ThenItRunsInWholeGroups(int count, int expectedRuns)
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -73,7 +73,7 @@ public sealed class ComputeTests : IDisposable
     }
 
     [Fact]
-    public void EachComputeSeesWhatTheOneBeforeWrote()
+    public void WhenComputesFollowEachOther_ThenEachSeesWhatTheOneBeforeWrote()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -104,7 +104,7 @@ public sealed class ComputeTests : IDisposable
     }
 
     [Fact]
-    public void ADrawSeesVerticesThatAComputeShaderWrote()
+    public void WhenAComputeShaderWritesVertices_ThenADrawSeesThem()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -138,7 +138,7 @@ public sealed class ComputeTests : IDisposable
     }
 
     [Fact]
-    public void ADrawSeesATextureThatAComputeShaderWrote()
+    public void WhenAComputeShaderWritesATexture_ThenADrawSeesIt()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -191,7 +191,7 @@ public sealed class ComputeTests : IDisposable
     }
 
     [Fact]
-    public void ComputingWhatCantWorkIsAProblem()
+    public void WhenACountBelowZeroOrInARenderPassIsComputed_ThenEachIsAProblemAndNothingRuns()
     {
         InitializeOrSkip();
         var pipeline = CreatePipeline("add"u8);
@@ -213,7 +213,7 @@ public sealed class ComputeTests : IDisposable
     [Theory]
     [InlineData("missing")]
     [InlineData("vertexMain")]
-    public void TheEntryPointHasToBeAComputeFunction(string entryPoint)
+    public void GivenAnEntryPointThatIsNotAComputeFunction_WhenAPipelineIsMade_ThenItIsAnError(string entryPoint)
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -224,6 +224,7 @@ public sealed class ComputeTests : IDisposable
             EntryPoint = System.Text.Encoding.UTF8.GetBytes(entryPoint),
             GroupWidth = GroupSize
         };
+
         var pipeline = GpuDevice.CreateComputePipeline(pipelineOptions);
         shader.Destroy();
 
@@ -238,7 +239,7 @@ public sealed class ComputeTests : IDisposable
     [InlineData(1025, 1)]
     [InlineData(64, 32)]
     [InlineData(int.MaxValue, int.MaxValue)]
-    public void GroupsHaveToHaveASizeThatWorks(int width, int height)
+    public void GivenAGroupSizeThatCannotWork_WhenAPipelineIsMade_ThenItIsAnError(int width, int height)
     {
         InitializeOrSkip();
         var shader = Shaders.Numbers;
@@ -249,6 +250,7 @@ public sealed class ComputeTests : IDisposable
             GroupWidth = width,
             GroupHeight = height
         };
+
         var pipeline = GpuDevice.CreateComputePipeline(pipelineOptions);
         shader.Destroy();
 
@@ -257,7 +259,7 @@ public sealed class ComputeTests : IDisposable
     }
 
     [Fact]
-    public void AShaderThatDoesntCompileIsAnError()
+    public void GivenAShaderThatDoesNotCompile_WhenAPipelineIsMade_ThenItIsAnError()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -268,6 +270,7 @@ public sealed class ComputeTests : IDisposable
             EntryPoint = "computeMain"u8,
             GroupWidth = GroupSize
         };
+
         var pipeline = GpuDevice.CreateComputePipeline(pipelineOptions);
         shader.Destroy();
 
@@ -276,7 +279,7 @@ public sealed class ComputeTests : IDisposable
     }
 
     [Fact]
-    public void ADestroyedPipelineIsntAlive()
+    public void GivenAPipeline_WhenItIsDestroyed_ThenItsCopyIsNotAlive()
     {
         InitializeOrSkip();
         default(GpuComputePipeline).Destroy();
@@ -291,7 +294,7 @@ public sealed class ComputeTests : IDisposable
     }
 
     [Fact]
-    public void ShadersCantWriteSrgbTextures()
+    public void WhenAnSrgbTextureThatShadersWriteIsMade_ThenItIsAnError()
     {
         InitializeOrSkip();
         var textureOptions = new GpuTextureOptions
@@ -301,6 +304,7 @@ public sealed class ComputeTests : IDisposable
             Format = GpuFormat.Rgba8Srgb,
             IsWrittenByShaders = true
         };
+
         var texture = GpuDevice.CreateTexture(textureOptions);
 
         Assert.True(texture.IsError);

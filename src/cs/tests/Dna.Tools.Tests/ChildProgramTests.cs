@@ -11,7 +11,7 @@ public sealed class ChildProgramTests
     private static readonly TimeSpan MostTime = TimeSpan.FromSeconds(30);
 
     [Fact]
-    public void AProgramThatReadsItsInputEndsWhenTheInputIsClosed()
+    public void GivenAProgramThatReadsItsInput_WhenTheInputIsClosed_ThenItEnds()
     {
         var program = ChildProgram.Create("sort"u8).Value;
         Assert.True(program.IsAlive);
@@ -25,7 +25,7 @@ public sealed class ChildProgramTests
     }
 
     [Fact]
-    public void ClosingAProgramsInputEndsItWhileAnotherRuns()
+    public void GivenTwoProgramsThatReadTheirInput_WhenTheInputOfOneIsClosed_ThenOnlyThatOneEnds()
     {
         var first = ChildProgram.Create("sort"u8).Value;
         var second = ChildProgram.Create("sort"u8).Value;
@@ -41,7 +41,7 @@ public sealed class ChildProgramTests
     }
 
     [Fact]
-    public void AProgramGetsItsArgumentsAndGivesItsExitCode()
+    public void WhenAProgramIsCreatedWithArguments_ThenItGetsThemAndGivesItsExitCode()
     {
         var folder = Directory.CreateTempSubdirectory("child program-");
         var path = Path.Combine(folder.FullName, "to sort.txt");
@@ -58,7 +58,7 @@ public sealed class ChildProgramTests
     }
 
     [Fact]
-    public void DestroyingAProgramEndsItsInput()
+    public void GivenAProgramThatReadsItsInput_WhenItIsDestroyed_ThenItsInputEnds()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
         var folder = Directory.CreateTempSubdirectory("child program-");
@@ -78,7 +78,7 @@ public sealed class ChildProgramTests
     }
 
     [Fact]
-    public void AProgramThatIsKilledDoesntEndWell()
+    public void WhenAProgramIsKilled_ThenItsExitCodeHasTheSignal()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no signals.");
         var program = ChildProgram.Create("sh\n-c\nkill -9 $$"u8).Value;
@@ -88,27 +88,35 @@ public sealed class ChildProgramTests
     }
 
     [Fact]
-    public void AProgramThatIsntThereIsAnError()
+    public void WhenAProgramThatIsNotThereIsCreated_ThenItIsAnError()
     {
         Assert.True(ChildProgram.Create("dna-no-such-program"u8).IsError);
     }
 
     [Fact]
-    public void ArgumentsThatDontFitAreAnError()
+    public void WhenAProgramIsCreatedWithoutArguments_ThenItIsOutOfRange()
     {
-        var tooLong = new byte[ChildProgram.MaximumArgumentBytes + 1];
-        tooLong.AsSpan().Fill((byte)'a');
-        var tooMany = string.Concat(Enumerable.Repeat("a\n", ChildProgram.MaximumArgumentCount + 1));
-
         Assert.Equal(ErrorCode.OutOfRange, ChildProgram.Create(default).Error.Code);
         Assert.Equal(ErrorCode.OutOfRange, ChildProgram.Create("\n\n"u8).Error.Code);
-        Assert.Equal(ErrorCode.OutOfRange, ChildProgram.Create("sort\0"u8).Error.Code);
-        Assert.Equal(ErrorCode.OutOfRange, ChildProgram.Create(tooLong).Error.Code);
-        Assert.Equal(ErrorCode.OutOfRange, ChildProgram.Create(Encoding.UTF8.GetBytes(tooMany)).Error.Code);
     }
 
     [Fact]
-    public void ArgumentsOfTheMostBytesFit()
+    public void WhenAProgramIsCreatedWithAZeroByte_ThenItIsOutOfRange()
+    {
+        Assert.Equal(ErrorCode.OutOfRange, ChildProgram.Create("sort\0"u8).Error.Code);
+    }
+
+    [Fact]
+    public void WhenAProgramIsCreatedWithTooManyBytes_ThenItIsOutOfRange()
+    {
+        var tooLong = new byte[ChildProgram.MaximumArgumentBytes + 1];
+        tooLong.AsSpan().Fill((byte)'a');
+
+        Assert.Equal(ErrorCode.OutOfRange, ChildProgram.Create(tooLong).Error.Code);
+    }
+
+    [Fact]
+    public void WhenAProgramIsCreatedWithTheMostBytes_ThenTheyFitAndTheProgramIsNotFound()
     {
         var longest = new byte[ChildProgram.MaximumArgumentBytes];
         longest.AsSpan().Fill((byte)'a');
@@ -117,7 +125,15 @@ public sealed class ChildProgramTests
     }
 
     [Fact]
-    public void ADefaultProgramIsntAliveAndCanBeDestroyed()
+    public void WhenAProgramIsCreatedWithTooManyArguments_ThenItIsOutOfRange()
+    {
+        var tooMany = string.Concat(Enumerable.Repeat("a\n", ChildProgram.MaximumArgumentCount + 1));
+
+        Assert.Equal(ErrorCode.OutOfRange, ChildProgram.Create(Encoding.UTF8.GetBytes(tooMany)).Error.Code);
+    }
+
+    [Fact]
+    public void GivenADefaultProgram_WhenItIsUsed_ThenItIsNotAliveAndCanBeDestroyed()
     {
         var program = default(ChildProgram);
 

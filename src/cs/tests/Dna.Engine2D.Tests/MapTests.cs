@@ -34,7 +34,7 @@ public sealed class MapTests : IDisposable
     }
 
     [Fact]
-    public void ItsTilesAreReadWithRowZeroAtTheBottom()
+    public void WhenACookedMapIsRead_ThenItHasItsTilesWithRowZeroAtTheBottom()
     {
         var map = Map.ReadFromFile("Maps/Hills.map2d"u8).Value;
 
@@ -52,7 +52,7 @@ public sealed class MapTests : IDisposable
     }
 
     [Fact]
-    public void OutsideOfItIsNoTile()
+    public void WhenATileOutsideTheMapIsAskedFor_ThenThereIsNone()
     {
         var map = Map.ReadFromFile("Maps/Hills.map2d"u8).Value;
 
@@ -64,7 +64,7 @@ public sealed class MapTests : IDisposable
     }
 
     [Fact]
-    public void ItsEntitiesHaveAKindAndAPlace()
+    public void WhenACookedMapIsRead_ThenItsEntitiesHaveAKindAndAPlace()
     {
         var map = Map.ReadFromFile("Maps/Hills.map2d"u8).Value;
 
@@ -77,7 +77,7 @@ public sealed class MapTests : IDisposable
     }
 
     [Fact]
-    public void TilesSideBySideAreOneBox()
+    public void GivenTilesSideBySide_WhenAMapsShapesAreMade_ThenTheyAreOneBox()
     {
         var map = Map.ReadFromFile("Maps/Hills.map2d"u8).Value;
         var shapes = MapShapes.Create(map, BottomLeft, TileSize);
@@ -96,7 +96,7 @@ public sealed class MapTests : IDisposable
     }
 
     [Fact]
-    public void TilesOfASlopeAreOneSlopeWithTheGroundUnderIt()
+    public void GivenTilesOfASlope_WhenAMapsShapesAreMade_ThenTheyAreOneSlopeWithTheGroundUnderIt()
     {
         var map = Map.ReadFromFile("Maps/Hills.map2d"u8).Value;
         var shapes = MapShapes.Create(map, BottomLeft, TileSize);
@@ -108,7 +108,7 @@ public sealed class MapTests : IDisposable
     }
 
     [Fact]
-    public void ASlopeEndsWhereNothingIsUnderIt()
+    public void GivenASlopeWithNothingUnderAPart_WhenAMapsShapesAreMade_ThenTheSlopeEndsThere()
     {
         var map = Map.ReadFromFile("Maps/Hills.map2d"u8).Value;
         var shapes = MapShapes.Create(map, BottomLeft, TileSize);
@@ -121,7 +121,7 @@ public sealed class MapTests : IDisposable
     }
 
     [Fact]
-    public void AMapThatIsntCookedIsAnError()
+    public void WhenAMapThatIsNotCookedIsRead_ThenItIsAnError()
     {
         Assert.Equal(ErrorCode.FileMissing, Map.ReadFromFile("Maps/Missing.map2d"u8).Error.Code);
     }
@@ -134,7 +134,7 @@ public sealed class MapTests : IDisposable
     [InlineData(12, -1)]
     [InlineData(16, 3)]
     [InlineData(20, 1_000_000)]
-    public void ACookedMapWithAWrongCountIsAnError(int offset, int count)
+    public void WhenACookedMapWithAWrongCountIsRead_ThenItIsAnError(int offset, int count)
     {
         BinaryPrimitives.WriteInt32LittleEndian(_hills.AsSpan(offset), count);
 
@@ -145,7 +145,7 @@ public sealed class MapTests : IDisposable
     [InlineData(HeaderBytes)]
     [InlineData(HeaderBytes + TileCount)]
     [InlineData(HeaderBytes + TileCount + ((CellCount + TileCount) * sizeof(ushort)))]
-    public void ACookedMapWithAShapeATileOrAKindThatIsntThereIsAnError(int offset)
+    public void WhenACookedMapWithAShapeATileOrAKindThatIsNotThereIsRead_ThenItIsAnError(int offset)
     {
         _hills[offset] = 200;
 
@@ -153,7 +153,7 @@ public sealed class MapTests : IDisposable
     }
 
     [Fact]
-    public void ACookedMapThatIsCutShortIsAnError()
+    public void WhenACookedMapThatIsCutShortIsRead_ThenItIsAnError()
     {
         AssertDamaged(_hills[..^1]);
         AssertDamaged(_hills[..(HeaderBytes - 1)]);

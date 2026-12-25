@@ -22,7 +22,7 @@ public sealed class OffscreenTriangleTests : IDisposable
     }
 
     [Fact]
-    public void ATriangleThatTheShaderReadsThroughItsArgumentsIsDrawn()
+    public void WhenAShaderReadsATriangleThroughItsArguments_ThenTheTriangleIsDrawn()
     {
         TestGpu.SkipUnlessItDraws();
         var initialized = GpuDevice.Initialize(default);

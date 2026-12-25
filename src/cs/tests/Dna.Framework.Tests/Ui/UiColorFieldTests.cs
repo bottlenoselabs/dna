@@ -54,7 +54,7 @@ public sealed class UiColorFieldTests : IDisposable
     }
 
     [Fact]
-    public void AClickOpensThePickerAndAnotherClosesItWithoutAChange()
+    public void WhenTheFieldIsClickedTwice_ThenThePickerOpensAndClosesWithoutAChange()
     {
         InitializeOrSkip();
         Open();
@@ -70,7 +70,7 @@ public sealed class UiColorFieldTests : IDisposable
     }
 
     [Fact]
-    public void DraggingInTheSquareSetsTheSaturationAndBrightness()
+    public void GivenAnOpenPicker_WhenTheMouseIsDraggedInTheSquare_ThenTheSaturationAndBrightnessFollowIt()
     {
         InitializeOrSkip();
         Open();
@@ -93,7 +93,7 @@ public sealed class UiColorFieldTests : IDisposable
     }
 
     [Fact]
-    public void TheHueSliderSetsTheHue()
+    public void GivenAnOpenPicker_WhenTheHueSliderIsClicked_ThenTheHueIsSet()
     {
         InitializeOrSkip();
         Open();
@@ -105,7 +105,7 @@ public sealed class UiColorFieldTests : IDisposable
     }
 
     [Fact]
-    public void TheHueStaysWhileTheColorIsBlack()
+    public void GivenAColor_WhenItIsMadeBlackAndBrightAgain_ThenItsHueIsKept()
     {
         InitializeOrSkip();
         _color = Blue;
@@ -122,7 +122,7 @@ public sealed class UiColorFieldTests : IDisposable
     }
 
     [Fact]
-    public void AColorTheGameChangesIsTheOneThePickerGoesOnFrom()
+    public void GivenAColorTheGameChanged_WhenTheSquareIsClicked_ThenThePickerGoesOnFromThatColor()
     {
         InitializeOrSkip();
         Open();
@@ -136,7 +136,7 @@ public sealed class UiColorFieldTests : IDisposable
     }
 
     [Fact]
-    public void TheArrowsMoveInTheSquareAndFurtherWithShift()
+    public void GivenAPickerOpenedWithKeys_WhenAnArrowIsPressed_ThenItMovesInTheSquareAndFurtherWithShift()
     {
         InitializeOrSkip();
         OpenWithKeys();
@@ -154,7 +154,7 @@ public sealed class UiColorFieldTests : IDisposable
     }
 
     [Fact]
-    public void TheArrowsMoveTheHue()
+    public void GivenAFocusedHueSlider_WhenAnArrowIsPressed_ThenTheHueMoves()
     {
         InitializeOrSkip();
         OpenWithKeys();
@@ -168,7 +168,7 @@ public sealed class UiColorFieldTests : IDisposable
     }
 
     [Fact]
-    public void EscapeClosesThePicker()
+    public void GivenAPickerOpenedWithKeys_WhenEscapeIsPressed_ThenItCloses()
     {
         InitializeOrSkip();
         OpenWithKeys();
@@ -180,7 +180,7 @@ public sealed class UiColorFieldTests : IDisposable
     }
 
     [Fact]
-    public void ATypedHexIsTheColorOnceItsWhole()
+    public void GivenAnOpenPicker_WhenAHexIsTyped_ThenItIsTheColorOnceItIsWhole()
     {
         InitializeOrSkip();
         Open();
@@ -199,7 +199,7 @@ public sealed class UiColorFieldTests : IDisposable
     }
 
     [Fact]
-    public void AHexThatIsntAColorIsPutBackWhenItsLeft()
+    public void GivenAHexThatIsNotAColor_WhenItIsLeft_ThenTheColorIsAsBeforeAndTypingEnds()
     {
         InitializeOrSkip();
         Open();
@@ -218,7 +218,7 @@ public sealed class UiColorFieldTests : IDisposable
     }
 
     [Fact]
-    public void WithoutTheOptionTheOpacityStaysAsItIs()
+    public void GivenNoOpacityOption_WhenAColorIsPicked_ThenTheOpacityStaysAsItIs()
     {
         InitializeOrSkip();
         _color = Red with { W = 0x99 / 255f };
@@ -231,7 +231,7 @@ public sealed class UiColorFieldTests : IDisposable
     }
 
     [Fact]
-    public void WithOpacityTheHexHasEightDigits()
+    public void GivenTheOpacityOption_WhenAHexOfEightDigitsIsTyped_ThenItSetsTheColorAndTheOpacity()
     {
         InitializeOrSkip();
         _hasOpacity = true;
@@ -247,7 +247,7 @@ public sealed class UiColorFieldTests : IDisposable
     }
 
     [Fact]
-    public void TheOpacitySliderSetsTheOpacity()
+    public void GivenTheOpacityOption_WhenTheOpacitySliderIsClicked_ThenTheOpacityIsSet()
     {
         InitializeOrSkip();
         _hasOpacity = true;
@@ -260,7 +260,7 @@ public sealed class UiColorFieldTests : IDisposable
     }
 
     [Fact]
-    public void AColorFieldInAPopoverIsAProblem()
+    public void GivenAnOpenPopover_WhenAColorFieldIsShownInIt_ThenItIsAProblem()
     {
         InitializeOrSkip();
         for (var frame = 0; frame < 3; frame++)
@@ -290,7 +290,7 @@ public sealed class UiColorFieldTests : IDisposable
     [InlineData(60, 40)]
     [InlineData(100, 64)]
     [InlineData(150, 110)]
-    public void TheSquareShowsTheColorThatAPressPicks(int x, int y)
+    public void GivenAnOpenPicker_WhenTheSquareIsPressed_ThenTheColorIsTheOneShownThere(int x, int y)
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -309,7 +309,7 @@ public sealed class UiColorFieldTests : IDisposable
     [InlineData(40)]
     [InlineData(90)]
     [InlineData(150)]
-    public void TheHueSliderShowsTheHueThatAPressPicks(int x)
+    public void GivenAnOpenPicker_WhenTheHueSliderIsPressed_ThenTheHueIsTheOneShownThere(int x)
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -324,7 +324,7 @@ public sealed class UiColorFieldTests : IDisposable
     }
 
     [Fact]
-    public void AnOpenPickerMakesNoGarbage()
+    public void GivenAnOpenPicker_WhenItIsShown_ThenNoGarbageIsMade()
     {
         InitializeOrSkip();
         _hasOpacity = true;

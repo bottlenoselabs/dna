@@ -36,7 +36,7 @@ public sealed class EditorAssetsTests : IDisposable
     [InlineData("\n\n")]
     [InlineData("A.png")]
     [InlineData("A.png\tA.texture\tmany\t-1\n\t\t\t\t\t\t\t\n")]
-    public void AListThatIsntWholeIsShownAsFarAsItGoes(string list)
+    public void GivenAListThatIsNotWhole_WhenTheAssetsAreShown_ThenThereIsNoError(string list)
     {
         StartOrSkip(list);
 
@@ -48,7 +48,7 @@ public sealed class EditorAssetsTests : IDisposable
     [Theory]
     [InlineData("A.png\tA.texture\t1\t2\t2026-12-22 15:36\tA1B2\n", false)]
     [InlineData("A.png\tA.texture\t1\t2\t2026-12-22 15:36\t\tIt isn't a PNG\n", true)]
-    public void OnlyAnAssetWithAProblemIsShownAsFailed(string list, bool isFailed)
+    public void GivenAnAsset_WhenTheAssetsAreShown_ThenItHasTheSuccessIconOnlyWithoutAProblem(string list, bool isFailed)
     {
         StartOrSkip(list);
 
@@ -58,7 +58,7 @@ public sealed class EditorAssetsTests : IDisposable
     }
 
     [Fact]
-    public void AGameWithoutAListHasNoErrors()
+    public void GivenAGameWithoutAList_WhenTheAssetsAreShown_ThenThereIsNoError()
     {
         StartOrSkip(null);
 
@@ -68,7 +68,7 @@ public sealed class EditorAssetsTests : IDisposable
     }
 
     [Fact]
-    public void ReadingAndShowingTheListMakesNoGarbageAndKeepsNoMemory()
+    public void GivenALongList_WhenItIsReadAndShownAgain_ThenNoGarbageIsMadeAndNoMemoryIsKept()
     {
         var list = string.Concat(Enumerable.Range(0, 500).Select(i => $"Images/{i}.png\tImages/{i}.texture\t2048\t4096\t2026-12-22 15:36\tA1B2{(i == 0 ? "\tIt isn't a PNG" : string.Empty)}\n"));
         StartOrSkip(list);

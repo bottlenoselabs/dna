@@ -11,7 +11,7 @@ public sealed class StateMachineAnalyzerTests
     [InlineData("static class C { static async System.Threading.Tasks.Task M() { await System.Threading.Tasks.Task.Yield(); } }", 3)]
     [InlineData("static class C { static System.Collections.Generic.IEnumerable<int> M() { yield return 1; } }", 1)]
     [InlineData("static class C { static int M() { return F().Current; static System.Collections.Generic.IEnumerator<int> F() { yield return 1; } } }", 1)]
-    public async Task FindsIt(
+    public async Task GivenAnAsyncMethodOrAnIterator_WhenTheCodeIsAnalyzed_ThenItHasWarnings(
         string code,
         int count)
     {

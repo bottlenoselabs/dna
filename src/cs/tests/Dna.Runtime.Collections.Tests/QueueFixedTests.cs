@@ -9,7 +9,7 @@ public sealed class QueueFixedTests
     private const int RepeatCount = 1000;
 
     [Fact]
-    public void ItemsLeaveInTheOrderTheyCame()
+    public void WhenItemsAreEnqueued_ThenTheyLeaveInTheOrderTheyCame()
     {
         var queue = QueueFixed.Create<int>(Memory.Allocator, 4);
 
@@ -31,7 +31,7 @@ public sealed class QueueFixedTests
     }
 
     [Fact]
-    public void AQueueWrapsAroundItsArray()
+    public void GivenAQueueThatIsDequeuedWhenFull_WhenItemsAreEnqueued_ThenItWrapsAroundItsArray()
     {
         var queue = QueueFixed.Create<int>(Memory.Allocator, 3);
         for (var i = 0; i < 7; i++)
@@ -58,7 +58,7 @@ public sealed class QueueFixedTests
     }
 
     [Fact]
-    public void ItemsAreGivenByReference()
+    public void WhenItemsAreChangedByReference_ThenTheQueueHasTheChanges()
     {
         var queue = QueueFixed.Create<int>(Memory.Allocator, 2);
         Assert.True(queue.Enqueue(1));
@@ -72,13 +72,14 @@ public sealed class QueueFixedTests
         queue.Peek()++;
         queue.PeekBack()++;
         queue[1]++;
+
         Assert.Equal(102, queue.Dequeue());
         Assert.Equal(104, queue.Dequeue());
         queue.Destroy();
     }
 
     [Fact]
-    public void UsingAQueueMakesNoGarbage()
+    public void GivenAQueueThatWasUsed_WhenItIsUsedAgain_ThenNoGarbageIsMade()
     {
         var queue = QueueFixed.Create<int>(Memory.Allocator, 64);
         Use(queue);

@@ -30,7 +30,7 @@ public sealed class UiTextWrappedTests : IDisposable
     }
 
     [Fact]
-    public void ATextThatFitsIsOneLine()
+    public void WhenATextThatFitsIsShown_ThenItIsOneLine()
     {
         InitializeOrSkip();
 
@@ -40,7 +40,7 @@ public sealed class UiTextWrappedTests : IDisposable
     }
 
     [Fact]
-    public void ALongTextBreaksAtItsSpacesAndNoLineIsTooWide()
+    public void GivenALongText_WhenItsLinesAreTaken_ThenItBreaksAtItsSpacesAndNoLineIsTooWide()
     {
         InitializeOrSkip();
         var remaining = "The clip couldn't be read again, so it stays as it was until its file is mended"u8;
@@ -59,7 +59,7 @@ public sealed class UiTextWrappedTests : IDisposable
     }
 
     [Fact]
-    public void AWordThatJustFitsStaysOnItsLine()
+    public void GivenAWordThatJustFits_WhenItsLineIsTaken_ThenItStaysOnTheLine()
     {
         InitializeOrSkip();
         var remaining = "One two three"u8;
@@ -71,7 +71,7 @@ public sealed class UiTextWrappedTests : IDisposable
     }
 
     [Fact]
-    public void AWordThatIsTooWideBreaksInsideOfItself()
+    public void GivenAWordThatIsTooWide_WhenItsLinesAreTaken_ThenItBreaksInsideOfItself()
     {
         InitializeOrSkip();
         var word = new string('é', 100);
@@ -91,7 +91,7 @@ public sealed class UiTextWrappedTests : IDisposable
     [InlineData("One\nTwo", 2)]
     [InlineData("One\n\nTwo", 3)]
     [InlineData("", 0)]
-    public void ATextKeepsItsOwnLines(string text, int lineCount)
+    public void WhenATextWithItsOwnLinesIsShown_ThenItKeepsThem(string text, int lineCount)
     {
         InitializeOrSkip();
 
@@ -101,21 +101,29 @@ public sealed class UiTextWrappedTests : IDisposable
     }
 
     [Fact]
-    public void ALineEndsEvenWithNoRoomOrWithBytesThatArentText()
+    public void GivenNoRoom_WhenALineIsTaken_ThenItEndsAfterOneCharacter()
     {
         InitializeOrSkip();
         ReadOnlySpan<byte> noRoom = "éb"u8;
-        ReadOnlySpan<byte> notText = [0xFF, 0xFF, (byte)'a'];
 
         _ = Ui.TakeNextLine(ref noRoom, 0);
-        _ = Ui.TakeNextLine(ref notText, Room);
 
         Assert.Equal(1, noRoom.Length);
+    }
+
+    [Fact]
+    public void GivenBytesThatAreNotText_WhenALineIsTaken_ThenItEndsAfterOneByte()
+    {
+        InitializeOrSkip();
+        ReadOnlySpan<byte> notText = [0xFF, 0xFF, (byte)'a'];
+
+        _ = Ui.TakeNextLine(ref notText, Room);
+
         Assert.Equal(2, notText.Length);
     }
 
     [Fact]
-    public void AWindowThatFitsItsContentGrowsInstead()
+    public void GivenAWindowThatFitsItsContent_WhenALongTextIsShown_ThenTheTextStaysOnOneLine()
     {
         InitializeOrSkip();
         var text = "The clip couldn't be read again, so it stays as it was until its file is mended"u8;

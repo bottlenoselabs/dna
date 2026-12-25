@@ -40,7 +40,7 @@ public sealed class UiWindowTests : IDisposable
     }
 
     [Fact]
-    public void AClickOnTheCloseButtonClosesTheWindow()
+    public void GivenAWindow_WhenItsCloseButtonIsClicked_ThenItCloses()
     {
         InitializeOrSkip();
         Show();
@@ -59,7 +59,7 @@ public sealed class UiWindowTests : IDisposable
     }
 
     [Fact]
-    public void ACollapsedWindowCloses()
+    public void GivenACollapsedWindow_WhenItsCloseButtonIsClicked_ThenItClosesAndStaysCollapsed()
     {
         InitializeOrSkip();
         Show();
@@ -74,7 +74,7 @@ public sealed class UiWindowTests : IDisposable
     }
 
     [Fact]
-    public void PressingTheCloseButtonDoesntMoveTheWindow()
+    public void GivenAWindow_WhenItsCloseButtonIsDragged_ThenItStaysOpenAndDoesNotMove()
     {
         InitializeOrSkip();
         Show();
@@ -92,7 +92,7 @@ public sealed class UiWindowTests : IDisposable
     }
 
     [Fact]
-    public void TheKeysReachTheCloseButtonAfterTheTitle()
+    public void GivenAWindow_WhenTabGoesPastItsTitleAndEnterIsPressed_ThenItCloses()
     {
         InitializeOrSkip();
         Show();
@@ -108,7 +108,7 @@ public sealed class UiWindowTests : IDisposable
     }
 
     [Fact]
-    public void AWindowWithoutACloseButtonStaysOpen()
+    public void GivenAWindowWithoutACloseButton_WhenTheButtonsPlaceIsClicked_ThenItStaysOpen()
     {
         InitializeOrSkip();
         ShowWithoutACloseButton();
@@ -122,7 +122,7 @@ public sealed class UiWindowTests : IDisposable
     }
 
     [Fact]
-    public void AWindowWithoutACloseButtonHasNoStopForIt()
+    public void GivenAWindowWithoutACloseButton_WhenTabGoesPastItsTitleAndEnterIsPressed_ThenItCollapses()
     {
         InitializeOrSkip();
         ShowWithoutACloseButton();
@@ -138,7 +138,7 @@ public sealed class UiWindowTests : IDisposable
     }
 
     [Fact]
-    public void AWindowThatsOpenedAgainIsWhereItWasAndOnTop()
+    public void GivenAClosedWindow_WhenItIsOpenedAgain_ThenItIsWhereItWasAndOnTop()
     {
         InitializeOrSkip();
         Show();
@@ -157,7 +157,7 @@ public sealed class UiWindowTests : IDisposable
     }
 
     [Fact]
-    public void AWindowThatFitsItsTitleHasRoomForItsCloseButton()
+    public void GivenAWindowThatFitsItsTitle_WhenItHasACloseButton_ThenItHasRoomForTheButton()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
@@ -170,12 +170,13 @@ public sealed class UiWindowTests : IDisposable
     }
 
     [Fact]
-    public void ANewWindowLeavesTheTitleOfTheOneBeforeInView()
+    public void GivenAWindow_WhenANewOneIsShown_ThenTheTitleOfTheOneBeforeStaysInView()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("First"u8, default));
         Ui.EndWindow();
+
         Assert.True(Ui.BeginWindow("Second"u8, default));
         Ui.EndWindow();
 
@@ -184,7 +185,7 @@ public sealed class UiWindowTests : IDisposable
     }
 
     [Fact]
-    public void MoreWindowsThanTheUiHoldsAreAProblem()
+    public void GivenAsManyWindowsAsTheUiHolds_WhenOneMoreIsShown_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
@@ -195,6 +196,7 @@ public sealed class UiWindowTests : IDisposable
         }
 
         Assert.Empty(LogMessages.Messages);
+
         Assert.False(Ui.BeginWindow("One more"u8, FixedOptions));
 
         Assert.Contains("as many as it can hold", LogMessages.Messages[^1], StringComparison.Ordinal);

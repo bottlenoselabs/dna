@@ -44,7 +44,7 @@ public sealed class UiTextFieldTests : IDisposable
     }
 
     [Fact]
-    public void AClickGivesTheFieldFocusAndWhatsTypedGoesInIt()
+    public void GivenAFieldThatWasClicked_WhenTextIsTyped_ThenItGoesInTheField()
     {
         InitializeOrSkip(16);
         Focus();
@@ -61,7 +61,7 @@ public sealed class UiTextFieldTests : IDisposable
     }
 
     [Fact]
-    public void WithoutFocusTextAndKeysAreTheGames()
+    public void GivenAFieldWithoutFocus_WhenTextIsTypedAndKeysArePressed_ThenTheyAreTheGames()
     {
         InitializeOrSkip(16);
         Show();
@@ -75,7 +75,7 @@ public sealed class UiTextFieldTests : IDisposable
     }
 
     [Fact]
-    public void WhileTheFieldHasFocusEveryKeyIsTheUisAndTextIsWanted()
+    public void GivenAFocusedField_WhenKeysArePressed_ThenTheyAreTheUisAndTextIsWantedUntilEscape()
     {
         InitializeOrSkip(16);
         Focus();
@@ -93,10 +93,11 @@ public sealed class UiTextFieldTests : IDisposable
     }
 
     [Fact]
-    public void AFieldThatIsntShownWantsNoText()
+    public void GivenAFocusedField_WhenItIsNoLongerShown_ThenItWantsNoText()
     {
         InitializeOrSkip(16);
         Focus();
+
         _isFieldHidden = true;
         Show();
         Show();
@@ -107,7 +108,7 @@ public sealed class UiTextFieldTests : IDisposable
     }
 
     [Fact]
-    public void ArrowsPressedInOneFrameMoveOverWholeCharacters()
+    public void GivenAFocusedField_WhenArrowsArePressedInOneFrame_ThenTheyMoveOverWholeCharacters()
     {
         InitializeOrSkip(16);
         _ = _text.Append("aéb"u8);
@@ -124,7 +125,7 @@ public sealed class UiTextFieldTests : IDisposable
     }
 
     [Fact]
-    public void BackspaceAndDeleteRemoveWholeCharacters()
+    public void GivenAFocusedField_WhenBackspaceAndDeleteArePressed_ThenTheyRemoveWholeCharacters()
     {
         InitializeOrSkip(16);
         _ = _text.Append("aébé"u8);
@@ -146,7 +147,7 @@ public sealed class UiTextFieldTests : IDisposable
     }
 
     [Fact]
-    public void TheArrowsHomeAndEndMoveWhereTypingGoes()
+    public void GivenAFocusedField_WhenArrowsHomeAndEndArePressed_ThenTheyMoveWhereTypingGoes()
     {
         InitializeOrSkip(16);
         _ = _text.Append("aéb"u8);
@@ -168,7 +169,7 @@ public sealed class UiTextFieldTests : IDisposable
     }
 
     [Fact]
-    public void AClickPutsWhereTypingGoesAtTheNearestCharacter()
+    public void GivenAFieldWithText_WhenItIsClicked_ThenTypingGoesAtTheNearestCharacter()
     {
         InitializeOrSkip(16);
         _ = _text.Append("abc"u8);
@@ -182,7 +183,7 @@ public sealed class UiTextFieldTests : IDisposable
     }
 
     [Fact]
-    public void WhatDoesntFitInTheTextIsLeftOut()
+    public void GivenATextThatIsAlmostFull_WhenCharactersAreTyped_ThenThoseThatDoNotFitAreLeftOut()
     {
         InitializeOrSkip(4);
         _ = _text.Append("abc"u8);
@@ -198,10 +199,11 @@ public sealed class UiTextFieldTests : IDisposable
     }
 
     [Fact]
-    public void LongTextScrollsSoWhereTypingGoesIsSeen()
+    public void GivenAFocusedField_WhenALongTextIsTyped_ThenItScrollsSoWhereTypingGoesIsSeen()
     {
         InitializeOrSkip(256);
         FocusAtTheEnd();
+
         for (var i = 0; i < 80; i++)
         {
             Assert.True(Type('w'));
@@ -218,9 +220,10 @@ public sealed class UiTextFieldTests : IDisposable
     }
 
     [Fact]
-    public void OutsideAFormTheFieldFillsTheRowWithItsLabelAtItsRight()
+    public void GivenNoForm_WhenAFieldIsShown_ThenItFillsTheRowWithItsLabelAtItsRight()
     {
         InitializeOrSkip(16);
+
         Show();
 
         var labelWidth = Ui.MeasureText("Name"u8).X;
@@ -230,10 +233,11 @@ public sealed class UiTextFieldTests : IDisposable
     }
 
     [Fact]
-    public void InAFormTheLabelIsInTheLabelColumn()
+    public void GivenAForm_WhenAFieldIsShown_ThenItsLabelIsInTheLabelColumn()
     {
         InitializeOrSkip(16);
         _isInForm = true;
+
         Show();
 
         var layout = Ui.State.WindowLayout;
@@ -241,7 +245,7 @@ public sealed class UiTextFieldTests : IDisposable
     }
 
     [Fact]
-    public void ThePlaceholderAndTheCaretShowOnlyWhenTheyShould()
+    public void GivenAnEmptyField_WhenItIsDrawnWithAndWithoutFocus_ThenItHasACaretWithItAndAPlaceholderWithout()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip(16);
@@ -263,7 +267,7 @@ public sealed class UiTextFieldTests : IDisposable
     }
 
     [Fact]
-    public void ShiftWithTheArrowsHomeAndEndSelectsAndTypingReplacesTheSelection()
+    public void GivenAFocusedField_WhenArrowsHomeAndEndArePressedWithShift_ThenTypingReplacesWhatTheySelect()
     {
         InitializeOrSkip(16);
         _ = _text.Append("abcd"u8);
@@ -290,7 +294,7 @@ public sealed class UiTextFieldTests : IDisposable
     }
 
     [Fact]
-    public void AnArrowWithoutShiftEndsTheSelectionAtItsSide()
+    public void GivenASelection_WhenAnArrowIsPressedWithoutShift_ThenTheSelectionEndsAtItsSide()
     {
         InitializeOrSkip(16);
         _ = _text.Append("abcd"u8);
@@ -312,7 +316,7 @@ public sealed class UiTextFieldTests : IDisposable
     }
 
     [Fact]
-    public void BackspaceOrDeleteRemovesTheSelectionWithOnePress()
+    public void GivenASelection_WhenDeleteOrBackspaceIsPressed_ThenOnePressRemovesIt()
     {
         InitializeOrSkip(16);
         _ = _text.Append("abcdef"u8);
@@ -338,7 +342,7 @@ public sealed class UiTextFieldTests : IDisposable
     }
 
     [Fact]
-    public void SelectAllCopyAndCutWorkOnTheSelection()
+    public void GivenAFocusedField_WhenSelectAllCopyAndCutAreUsed_ThenTheyWorkOnTheSelection()
     {
         InitializeOrSkip(16);
         _ = _text.Append("aéb"u8);
@@ -366,7 +370,7 @@ public sealed class UiTextFieldTests : IDisposable
     }
 
     [Fact]
-    public void WithoutFocusTextCommandsAreTheGames()
+    public void GivenAFieldWithoutFocus_WhenTextCommandsAreUsed_ThenTheyAreTheGames()
     {
         InitializeOrSkip(16);
         _ = _text.Append("ab"u8);
@@ -379,7 +383,7 @@ public sealed class UiTextFieldTests : IDisposable
     }
 
     [Fact]
-    public void TypingOverASelectionFitsInAFullText()
+    public void GivenAFullText_WhenAllOfItIsSelectedAndTypedOver_ThenWhatIsTypedFits()
     {
         InitializeOrSkip(4);
         _ = _text.Append("abcd"u8);
@@ -392,7 +396,7 @@ public sealed class UiTextFieldTests : IDisposable
     }
 
     [Fact]
-    public void DraggingTheMouseSelects()
+    public void GivenAFieldWithText_WhenTheMouseIsDraggedOverIt_ThenItsTextIsSelected()
     {
         InitializeOrSkip(16);
         _ = _text.Append("abcdef"u8);
@@ -413,7 +417,7 @@ public sealed class UiTextFieldTests : IDisposable
     }
 
     [Fact]
-    public void SelectedTextHasTheToggleOnFillAndNoCaretOnlyWhileTheFieldHasFocus()
+    public void GivenASelection_WhenItIsDrawnWithAndWithoutFocus_ThenItHasTheToggleOnFillAndNoCaretOnlyWithIt()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip(16);
@@ -444,7 +448,7 @@ public sealed class UiTextFieldTests : IDisposable
     [InlineData(Key.RightAlt)]
     [InlineData(Key.LeftControl)]
     [InlineData(Key.RightControl)]
-    public void AWordKeyWithTheArrowsMovesByWord(Key wordKey)
+    public void GivenAFocusedField_WhenArrowsArePressedWithAWordKey_ThenTheyMoveByWord(Key wordKey)
     {
         InitializeOrSkip(32);
         _ = _text.Append("aB_9c cd.héllo"u8);
@@ -467,7 +471,7 @@ public sealed class UiTextFieldTests : IDisposable
     }
 
     [Fact]
-    public void ShiftWithAWordKeySelectsByWord()
+    public void GivenAFocusedField_WhenAnArrowIsPressedWithShiftAndAWordKey_ThenItSelectsByWord()
     {
         InitializeOrSkip(16);
         _ = _text.Append("one two"u8);
@@ -484,7 +488,7 @@ public sealed class UiTextFieldTests : IDisposable
     }
 
     [Fact]
-    public void AWordKeyWithBackspaceAndDeleteRemovesAWord()
+    public void GivenAFocusedField_WhenBackspaceAndDeleteArePressedWithAWordKey_ThenEachRemovesAWord()
     {
         InitializeOrSkip(32);
         _ = _text.Append("one two.three"u8);
@@ -503,7 +507,7 @@ public sealed class UiTextFieldTests : IDisposable
     }
 
     [Fact]
-    public void ADoubleClickSelectsTheWordOrTheRunOfSpacesOrPunctuationUnderTheMouse()
+    public void GivenAFieldWithText_WhenItIsDoubleClicked_ThenTheWordOrTheRunOfSpacesOrPunctuationIsSelected()
     {
         InitializeOrSkip(32);
         _ = _text.Append("one  ..two héllo"u8);
@@ -525,7 +529,7 @@ public sealed class UiTextFieldTests : IDisposable
     }
 
     [Fact]
-    public void DraggingAfterADoubleClickKeepsTheWord()
+    public void GivenAFieldWithText_WhenTheMouseIsDraggedAfterADoubleClick_ThenTheWordStaysSelected()
     {
         InitializeOrSkip(32);
         _ = _text.Append("one two three"u8);
@@ -546,7 +550,7 @@ public sealed class UiTextFieldTests : IDisposable
     }
 
     [Fact]
-    public void ATextThatIsntAliveIsAProblem()
+    public void GivenATextThatIsNotAlive_WhenItsFieldIsShown_ThenItIsAProblem()
     {
         InitializeOrSkip(16);
         var text = default(StringFixed);

@@ -27,7 +27,7 @@ public sealed class EntityMoveTests : IDisposable
     }
 
     [Fact]
-    public void EntitiesKeepTheirValuesInEveryOrderOfGivingAndTaking()
+    public void WhenComponentsAreGivenAndTakenInEveryOrder_ThenEntitiesKeepTheirOtherValues()
     {
         var entities = new Entity[EntityCount];
         for (var i = 0; i < EntityCount; i++)
@@ -58,7 +58,7 @@ public sealed class EntityMoveTests : IDisposable
     }
 
     [Fact]
-    public void EntitiesAreGivenAPartOfAComponentThatTheyHave()
+    public void GivenEntitiesWithAComponent_WhenTheyAreGivenAPartOfIt_ThenTheyHaveItsValue()
     {
         var entities = new Entity[EntityCount];
         for (var i = 0; i < EntityCount; i++)
@@ -74,9 +74,10 @@ public sealed class EntityMoveTests : IDisposable
     }
 
     [Fact]
-    public void AnEntityIsGivenAValueOfATableThatGrows()
+    public void GivenAValueInATableThatGrows_WhenEntitiesAreGivenIt_ThenTheyHaveIt()
     {
         var first = _world.CreateEntity().Set(new TestWind { Value = 1 });
+
         for (var i = 1; i < EntityCount; i++)
         {
             var added = _world.CreateEntity().Set(first.Get<TestWind>());
@@ -85,7 +86,7 @@ public sealed class EntityMoveTests : IDisposable
     }
 
     [Fact]
-    public void ChangingAnEntityThroughItsRowReturnsThatEntity()
+    public void WhenAnEntityIsChangedThroughItsRow_ThenThatEntityIsReturned()
     {
         var first = _world.CreateEntity();
         var last = _world.CreateEntity();
@@ -102,7 +103,7 @@ public sealed class EntityMoveTests : IDisposable
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void ANewRelationshipTakesNoTargetFromOneThatHadItsRowBefore(bool isLastComponent)
+    public void GivenARowThatHadARelationship_WhenANewOneTakesIt_ThenItTakesNoTargetFromTheOldOne(bool isLastComponent)
     {
         var kind = isLastComponent ? default : default(EntityKind).With<TestSpeed>();
         var other = _world.CreateEntity();
@@ -118,7 +119,7 @@ public sealed class EntityMoveTests : IDisposable
     }
 
     [Fact]
-    public void ATableOfEntitiesWithOnlyATagGrowsAndShrinks()
+    public void GivenAGrownTableOfEntitiesWithOnlyATag_WhenOneLosesIt_ThenTheOthersKeepIt()
     {
         var entities = new Entity[EntityCount];
         for (var i = 0; i < EntityCount; i++)

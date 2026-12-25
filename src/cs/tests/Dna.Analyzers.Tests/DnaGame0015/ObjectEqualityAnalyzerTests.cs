@@ -15,7 +15,7 @@ public sealed class ObjectEqualityAnalyzerTests
     [InlineData("struct S { } static class C { static bool M(S a, S b) => Equals(a, b); }", 1)]
     [InlineData("struct S { } static class C { static int M(S a, S b) => System.HashCode.Combine(a, b); }", 1)]
     [InlineData("struct S { } static class C { static void M(S a) { var hash = default(System.HashCode); hash.Add(a); } }", 1)]
-    public async Task FindsIt(
+    public async Task GivenAHashCodeOrAnUntypedComparison_WhenTheCodeIsAnalyzed_ThenItHasAWarning(
         string code,
         int count)
     {
@@ -29,7 +29,7 @@ public sealed class ObjectEqualityAnalyzerTests
     [InlineData("static class C { static bool M(int a, int b) => a == b && a.Equals(b); }")]
     [InlineData("static class C { static bool M<T>(T a, T b) where T : System.IEquatable<T> => a.Equals(b); }")]
     [InlineData("struct S { public int GetHashCode(int seed) => seed; } static class C { static int M(S a) => a.GetHashCode(1); }")]
-    public async Task IgnoresTypedComparisons(string code)
+    public async Task GivenATypedComparisonOrAnOwnHashFunction_WhenTheCodeIsAnalyzed_ThenThereIsNoWarning(string code)
     {
         var diagnostics = await AnalyzerRunner.RunAsync(new ObjectEqualityAnalyzer(), code);
 

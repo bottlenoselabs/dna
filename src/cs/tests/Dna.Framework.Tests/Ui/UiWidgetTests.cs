@@ -63,7 +63,7 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
-    public void AButtonIsClickedWhenTheMouseIsPressedAndReleasedOnIt()
+    public void GivenAButton_WhenTheMouseIsPressedAndReleasedOnIt_ThenItIsClickedOnce()
     {
         InitializeOrSkip();
         _ = ShowButton();
@@ -76,7 +76,7 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
-    public void AButtonIsntClickedWhenTheMouseIsPressedElsewhere()
+    public void GivenAButton_WhenTheMouseIsPressedElsewhereAndReleasedOnIt_ThenItIsNotClicked()
     {
         InitializeOrSkip();
         _ = ShowButton();
@@ -91,19 +91,20 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
-    public void ButtonsWithTheSameLabelAreToldApartByTheirIds()
+    public void GivenTwoButtonsWithTheSameLabel_WhenOneIsClicked_ThenTheirIdsTellThemApart()
     {
         InitializeOrSkip();
         _ = ShowTwoButtons(out _);
         _ = ShowTwoButtons(out _);
 
         Click(ButtonCenter);
+
         Assert.True(ShowTwoButtons(out var isSecondClicked));
         Assert.False(isSecondClicked);
     }
 
     [Fact]
-    public void ACheckboxChangesWhenItsClicked()
+    public void GivenACheckbox_WhenItIsClicked_ThenItChanges()
     {
         InitializeOrSkip();
         var isOn = false;
@@ -119,7 +120,7 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
-    public void ACheckboxThatIsOnShowsACheckMark()
+    public void GivenACheckbox_WhenItIsOn_ThenItShowsACheckMark()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -127,6 +128,7 @@ public sealed class UiWidgetTests : IDisposable
         _ = ShowCheckbox(ref isOn);
         _ = ShowCheckbox(ref isOn);
         var off = DrawAndRead();
+
         isOn = true;
         _ = ShowCheckbox(ref isOn);
         var on = DrawAndRead();
@@ -141,7 +143,7 @@ public sealed class UiWidgetTests : IDisposable
     [InlineData(22, 0f)]
     [InlineData(82, 5f)]
     [InlineData(141, 10f)]
-    public void ASliderTakesTheValueWhereItsPressed(float x, float expected)
+    public void GivenASlider_WhenItIsPressed_ThenItTakesTheValueThere(float x, float expected)
     {
         InitializeOrSkip();
         var value = 2.5f;
@@ -156,7 +158,7 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
-    public void ASlidersNumberIsAValueThatEndsWhereAnotherSlidersDoes()
+    public void GivenASlider_WhenAnotherIsShown_ThenItsNumberIsAValueThatEndsAtTheSamePlace()
     {
         InitializeOrSkip();
         var value = 2.5f;
@@ -176,7 +178,7 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
-    public void ASliderFollowsTheMouseWhileItsHeld()
+    public void GivenAHeldSlider_WhenTheMouseMoves_ThenItFollowsTheMouseUntilTheRelease()
     {
         InitializeOrSkip();
         var value = 0;
@@ -199,7 +201,7 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
-    public void DraggingTheTitleMovesTheWindow()
+    public void GivenAWindow_WhenItsTitleIsDragged_ThenItMoves()
     {
         InitializeOrSkip();
         _ = ShowButton();
@@ -220,7 +222,7 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
-    public void TheArrowCollapsesAndOpensTheWindow()
+    public void GivenAnOpenWindow_WhenItsArrowIsClickedTwice_ThenItCollapsesAndOpens()
     {
         InitializeOrSkip();
         _ = ShowWindow();
@@ -234,13 +236,14 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
-    public void TheWindowsArrowPointsDownWhenItsOpenAndRightWhenItsCollapsed()
+    public void GivenAnOpenWindow_WhenItIsCollapsed_ThenItsArrowPointsRightAndNoLongerDown()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
         _ = ShowWindow();
         _ = ShowWindow();
         var open = DrawAndRead();
+
         Click(ArrowCenter);
         _ = ShowWindow();
         _ = Move(Outside);
@@ -254,7 +257,7 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
-    public void ACollapsiblePanelOpensAndClosesWhenItsHeaderIsClicked()
+    public void GivenAClosedPanel_WhenItsHeaderIsClickedTwice_ThenItOpensAndCloses()
     {
         InitializeOrSkip();
         _ = ShowHeader();
@@ -268,13 +271,14 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
-    public void AHeadersArrowPointsRightWhenItsClosedAndDownWhenItsOpen()
+    public void GivenAClosedPanel_WhenItIsOpened_ThenItsArrowPointsDownAndNoLongerRight()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
         _ = ShowHeader();
         _ = ShowHeader();
         var closed = DrawAndRead();
+
         Click(ButtonCenter);
         _ = ShowHeader();
         _ = ShowHeader();
@@ -287,7 +291,7 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
-    public void TheUiSaysWhenTheMouseIsOnAWindow()
+    public void GivenAWindow_WhenTheMouseMoves_ThenTheUiSaysWhetherItIsOnTheWindow()
     {
         InitializeOrSkip();
         _ = ShowButton();
@@ -296,16 +300,25 @@ public sealed class UiWidgetTests : IDisposable
         Assert.True(Move(ButtonCenter));
         Assert.True(Move(TitleCenter));
         Assert.False(Move(Outside));
+    }
+
+    [Fact]
+    public void GivenTheMouseOnAWindow_WhenAKeyIsPressed_ThenItIsTheGames()
+    {
+        InitializeOrSkip();
+        _ = ShowButton();
+        _ = ShowButton();
         var keyDown = new InputEvent
         {
             Type = InputEventType.KeyDown,
             MousePosition = ButtonCenter
         };
+
         Assert.False(Ui.HandleEvent(keyDown));
     }
 
     [Fact]
-    public void TheWindowClickedLastIsDrawnOnTop()
+    public void GivenTwoOverlappingWindows_WhenTheLowerIsClicked_ThenItIsDrawnOnTop()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -319,7 +332,7 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
-    public void ShapesOutsideOfWindowsAreDrawnUnderThem()
+    public void GivenAWindow_WhenAShapeIsAddedAfterIt_ThenTheShapeIsDrawnUnderTheWindow()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -333,7 +346,7 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
-    public void AFittedWindowIsDrawnFromItsSecondFrame()
+    public void WhenAFittedWindowIsShown_ThenItIsDrawnFromItsSecondFrame()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -344,10 +357,11 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
-    public void APlotDrawsALineThroughItsValues()
+    public void WhenAPlotIsDrawn_ThenItsLineGoesThroughItsValues()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
+
         var pixels = ShowPlot([0, 1], default);
 
         Assert.True(IsPlotLine(pixels, PlotBottomLeft));
@@ -356,7 +370,7 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
-    public void APlotTakesItsRangeFromItsOptions()
+    public void GivenAPlotWithARangeInItsOptions_WhenItIsDrawn_ThenItsLineIsInThatRange()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -365,6 +379,7 @@ public sealed class UiWidgetTests : IDisposable
             Minimum = 0,
             Maximum = 2
         };
+
         var pixels = ShowPlot([0, 1], options);
 
         Assert.True(IsPlotLine(pixels, PlotBottomLeft));
@@ -373,11 +388,12 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
-    public void APlotStartsAtItsOffset()
+    public void GivenAPlotWithAnOffset_WhenItIsDrawn_ThenItStartsAtTheOffset()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
         var options = new UiPlotOptions { Offset = 1 };
+
         var pixels = ShowPlot([1, 0], options);
 
         Assert.True(IsPlotLine(pixels, PlotBottomLeft));
@@ -385,7 +401,7 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
-    public void APlotOfADequeStartsAtItsFront()
+    public void GivenADequeThatLostItsFirstValue_WhenItIsPlotted_ThenThePlotStartsAtItsFront()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -404,10 +420,11 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
-    public void APlotLeavesAGapForAValueThatIsntANumber()
+    public void WhenAValueThatIsNotANumberIsPlotted_ThenThePlotHasAGap()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
+
         var pixels = ShowPlot([0, float.NaN, 1], default);
 
         Assert.True(IsPlotLine(pixels, PlotBottomLeft));
@@ -416,11 +433,12 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
-    public void APlotWithAColumnPerValueDrawsItsLastValueAtTheRightAndNothingBeforeItsFirst()
+    public void GivenAPlotWithAColumnPerValue_WhenItIsDrawn_ThenItEndsAtTheRightAndNothingIsBeforeItsFirst()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
         var options = new UiPlotOptions { HasColumnPerValue = true };
+
         var pixels = ShowPlot([0, 1], options);
 
         Assert.True(IsPlotLine(pixels, PlotTopRight));
@@ -430,13 +448,14 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
-    public void APlotWithAColumnPerValueLeavesOutTheFirstValuesThatDontFit()
+    public void GivenAPlotWithMoreValuesThanColumns_WhenItIsDrawn_ThenTheFirstValuesAreLeftOut()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
         var options = new UiPlotOptions { HasColumnPerValue = true };
         var values = new float[PlotColumnCount + 1];
         values[0] = 1;
+
         var pixels = ShowPlot(values, options);
 
         Assert.True(IsPlotLine(pixels, PlotBottomLeft));
@@ -444,12 +463,13 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
-    public void APlotShowsNoValueWhereTheMouseIsOnAGap()
+    public void GivenAPlotWithAGap_WhenTheMouseIsOnTheGap_ThenNoValueIsShown()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
         var options = new UiPlotOptions { HasColumnPerValue = true };
         _ = ShowPlot([0, 1], options);
+
         _ = Move(new Vector2(PlotBottomLeft.X + 10, PlotMiddle.Y));
         _ = ShowPlot([0, 1], options);
         var onAGap = ShowPlot([0, 1], options);
@@ -462,7 +482,7 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
-    public void APlotNamesItsValuesAtItsTopLeftAndShowsItsOverlayAtItsTopRight()
+    public void GivenAPlotWithANameAndAnOverlay_WhenItIsDrawn_ThenTheyAreAtItsTopLeftAndTopRight()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -481,7 +501,7 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
-    public void ABarPlotFillsUnderEachValue()
+    public void WhenAPlotOfBarsIsDrawn_ThenItFillsUnderEachValue()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -496,7 +516,7 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
-    public void AThresholdWithALabelIsADashedLineInTheWarningColor()
+    public void GivenAThresholdWithALabel_WhenItsPlotIsDrawn_ThenItIsADashedLineInTheWarningColor()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -516,7 +536,7 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
-    public void AThresholdAboveTheValuesWidensTheRange()
+    public void GivenAThresholdAboveTheValues_WhenItsPlotIsDrawn_ThenTheRangeIsWider()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -534,7 +554,7 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
-    public void APlotShowsWhereTheMouseIs()
+    public void GivenAPlot_WhenTheMouseIsOnIt_ThenThePlotShowsWhereItIs()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -549,7 +569,7 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
-    public void AWidgetOutsideOfAWindowIsAProblem()
+    public void GivenNoWindow_WhenAWidgetIsShown_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
@@ -560,7 +580,7 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
-    public void AWindowInsideAWindowIsAProblem()
+    public void GivenAWindow_WhenAnotherBeginsInsideOfIt_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
@@ -573,7 +593,7 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
-    public void EndingAWindowThatIsntOpenIsAProblem()
+    public void GivenNoWindow_WhenAWindowIsEnded_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
@@ -584,7 +604,7 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
-    public void MoreIdsThanTheUiHoldsAreAProblem()
+    public void GivenAsManyIdsAsTheUiHolds_WhenOneMoreIsPushed_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
@@ -594,13 +614,14 @@ public sealed class UiWidgetTests : IDisposable
         }
 
         Assert.Empty(LogMessages.Messages);
+
         Ui.PushId(Ui.MaximumIdDepth);
 
         Assert.Contains("Ui.PushId was called", LogMessages.Messages[^1], StringComparison.Ordinal);
     }
 
     [Fact]
-    public void AnIndentedWidgetStartsFurtherRight()
+    public void GivenAnIndentedButton_WhenItIsClicked_ThenItIsFurtherRight()
     {
         InitializeOrSkip();
         _ = ShowIndentedButton();
@@ -613,7 +634,7 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
-    public void UnindentingMoreThanIndentingIsAProblem()
+    public void GivenAWindowThatIsNotIndented_WhenItIsUnindented_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
@@ -626,7 +647,7 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
-    public void EndingAWindowStillIndentedIsAProblem()
+    public void GivenAWindowThatIsStillIndented_WhenItEnds_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
@@ -639,7 +660,7 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
-    public void TheWheelScrollsAWindowTallerThanTheScreen()
+    public void GivenAWindowTallerThanTheScreen_WhenTheWheelTurns_ThenItScrolls()
     {
         InitializeOrSkip();
         _ = ShowButtons(ManyButtons, WindowOptions);
@@ -654,7 +675,7 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
-    public void TheWheelLeavesAWindowThatFitsWhereItIs()
+    public void GivenAWindowThatFits_WhenTheWheelTurns_ThenItStaysWhereItIs()
     {
         InitializeOrSkip();
         _ = ShowButtons(FewButtons, WindowOptions);
@@ -668,7 +689,7 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
-    public void DraggingTheScrollbarScrollsToTheEnd()
+    public void GivenAWindowWithAScrollbar_WhenTheScrollbarIsDraggedDown_ThenTheWindowScrollsToTheEnd()
     {
         InitializeOrSkip();
         var options = new UiWindowOptions
@@ -691,7 +712,7 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
-    public void AFittedWindowStopsAboveTheBottomOfTheScreen()
+    public void GivenAFittedWindowTallerThanTheScreen_WhenItIsDrawn_ThenItStopsAboveTheScreensBottom()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -705,7 +726,7 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
-    public void DraggingAFittedWindowDownKeepsItsHeight()
+    public void GivenAFittedWindowTallerThanTheScreen_WhenItIsDraggedDown_ThenItKeepsItsHeight()
     {
         InitializeOrSkip();
         _ = ShowButtons(ManyButtons, WindowOptions);
@@ -724,7 +745,7 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
-    public void TextOnTheSameLineAsAButtonIsLevelWithItsLabel()
+    public void GivenAButton_WhenTextIsOnTheSameLine_ThenItIsLevelWithTheButtonsLabel()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -738,7 +759,7 @@ public sealed class UiWidgetTests : IDisposable
     }
 
     [Fact]
-    public void ShowingWidgetsMakesNoGarbage()
+    public void GivenAWindowWithWidgets_WhenItIsShown_ThenNoGarbageIsMade()
     {
         InitializeOrSkip();
         var isOn = false;

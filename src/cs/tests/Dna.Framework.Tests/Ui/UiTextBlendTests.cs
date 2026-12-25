@@ -26,7 +26,7 @@ public sealed class UiTextBlendTests : IDisposable
     }
 
     [Fact]
-    public void DarkTextAndIconsOnALightFillAreAsSolidAsTheirCoverage()
+    public void GivenALightFill_WhenDarkTextAndIconsAreDrawn_ThenTheyAreAsSolidAsTheirCoverage()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -47,7 +47,7 @@ public sealed class UiTextBlendTests : IDisposable
     }
 
     [Fact]
-    public void ASelectedRowsTextAndIconsAreAsSolidAsTheirCoverage()
+    public void GivenASelectedRowsFill_WhenItsTextAndIconsAreDrawn_ThenTheyAreAsSolidAsTheirCoverage()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -70,7 +70,7 @@ public sealed class UiTextBlendTests : IDisposable
     }
 
     [Fact]
-    public void MutedAndColoredTextAndIconsBlendInLinearLight()
+    public void WhenMutedAndColoredTextAndIconsAreDrawn_ThenTheyBlendInLinearLight()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -95,7 +95,7 @@ public sealed class UiTextBlendTests : IDisposable
     }
 
     [Fact]
-    public void WithoutSrgbDarkTextAndIconsBlendByTheirCoverage()
+    public void GivenATargetWithoutSrgb_WhenDarkTextAndIconsAreDrawn_ThenTheyBlendByTheirCoverage()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();

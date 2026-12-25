@@ -34,7 +34,7 @@ public sealed class InstanceTests : IDisposable
     }
 
     [Fact]
-    public void EachInstanceReadsItsOwnData()
+    public void WhenInstancesAreDrawn_ThenEachReadsItsOwnData()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -51,7 +51,7 @@ public sealed class InstanceTests : IDisposable
     [Theory]
     [InlineData(GpuIndexFormat.UInt16)]
     [InlineData(GpuIndexFormat.UInt32)]
-    public void EachInstanceOfAnIndexedDrawReadsItsOwnData(GpuIndexFormat format)
+    public void WhenInstancesAreDrawnWithIndexes_ThenEachReadsItsOwnData(GpuIndexFormat format)
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -71,7 +71,7 @@ public sealed class InstanceTests : IDisposable
     }
 
     [Fact]
-    public void ADrawIsOneInstanceUnlessItSaysOtherwise()
+    public void WhenADrawDoesNotSayHowManyInstances_ThenItIsOne()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -85,7 +85,7 @@ public sealed class InstanceTests : IDisposable
     }
 
     [Fact]
-    public void NoInstancesDrawNothing()
+    public void WhenNoInstancesAreDrawn_ThenNothingIsDrawn()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -100,7 +100,7 @@ public sealed class InstanceTests : IDisposable
     }
 
     [Fact]
-    public void ANegativeInstanceCountIsAProblem()
+    public void WhenANegativeInstanceCountIsDrawn_ThenItIsAProblemAndNothingIsDrawn()
     {
         InitializeOrSkip();
         WriteCorners();

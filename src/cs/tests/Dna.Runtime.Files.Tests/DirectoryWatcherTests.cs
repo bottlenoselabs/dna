@@ -25,7 +25,7 @@ public sealed class DirectoryWatcherTests : IDisposable
     }
 
     [Fact]
-    public void AFileMovedIntoTheDirectoryIsAChange()
+    public void GivenAWatchedDirectory_WhenAFileIsMovedIntoIt_ThenItIsAChange()
     {
         var started = DirectoryWatcher.Start(Encoding.UTF8.GetBytes(_directory));
         Assert.False(started.IsError, Utf8Strings.ToString(started.Error));
@@ -45,7 +45,7 @@ public sealed class DirectoryWatcherTests : IDisposable
     }
 
     [Fact]
-    public void NothingChangedIsNoChange()
+    public void GivenAWatchedDirectory_WhenNothingChanges_ThenThereIsNoChange()
     {
         var started = DirectoryWatcher.Start(Encoding.UTF8.GetBytes(_directory));
         Assert.False(started.IsError, Utf8Strings.ToString(started.Error));
@@ -54,7 +54,7 @@ public sealed class DirectoryWatcherTests : IDisposable
     }
 
     [Fact]
-    public void ADirectoryThatIsntThereCantBeWatched()
+    public void GivenADirectoryThatIsNotThere_WhenItIsWatched_ThenItIsAnError()
     {
         var started = DirectoryWatcher.Start(Encoding.UTF8.GetBytes(Path.Combine(_directory, "missing")));
 
@@ -63,7 +63,7 @@ public sealed class DirectoryWatcherTests : IDisposable
     }
 
     [Fact]
-    public void StoppingWakesTheWatcher()
+    public void GivenAWatchedDirectory_WhenTheWatcherIsStopped_ThenItIsNotStarted()
     {
         var started = DirectoryWatcher.Start(Encoding.UTF8.GetBytes(_directory));
         Assert.False(started.IsError, Utf8Strings.ToString(started.Error));

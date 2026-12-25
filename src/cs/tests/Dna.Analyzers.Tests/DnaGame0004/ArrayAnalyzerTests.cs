@@ -10,7 +10,7 @@ public sealed class ArrayAnalyzerTests
     [Theory]
     [InlineData("static class C { static int[] M() => new int[1]; }", 2)]
     [InlineData("static class C { static int M(params int[] a) => a.Length; static int N() => M(1, 2); }", 2)]
-    public async Task FindsIt(
+    public async Task GivenCodeWithArrays_WhenTheCodeIsAnalyzed_ThenEachUseHasAWarning(
         string code,
         int count)
     {

@@ -8,7 +8,7 @@ public sealed class LibraryBuilderTests
     private static readonly Dictionary<string, string> Before = new() { ["Dna.Editor"] = "1", ["Game"] = "1" };
 
     [Fact]
-    public void OnlyTheLibrariesThatChangedAreNamed()
+    public void WhenABuildChangesALibrary_ThenOnlyThatOneIsNamed()
     {
         var after = new Dictionary<string, string>(Before) { ["Game"] = "2" };
 
@@ -16,19 +16,19 @@ public sealed class LibraryBuilderTests
     }
 
     [Fact]
-    public void ABuildThatChangesNoLibrarySaysWhatToDo()
+    public void WhenABuildChangesNoLibrary_ThenItSaysWhatToDo()
     {
         Assert.Contains("build the whole game", LibraryBuilder.Describe(LibraryBuilder.GetChanged(Before, Before), TimeSpan.Zero), StringComparison.Ordinal);
     }
 
     [Fact]
-    public void TheFirstBuildNamesEachLibrary()
+    public void GivenNoBuildBefore_WhenTheLibrariesAreBuilt_ThenEachIsNamed()
     {
         Assert.Equal("Built Dna.Editor and Game in 1.0s.", LibraryBuilder.Describe(LibraryBuilder.GetChanged(new Dictionary<string, string>(), Before), TimeSpan.FromSeconds(1)));
     }
 
     [Fact]
-    public void ALibrarysBuildIsReadFromItsTextFile()
+    public void GivenALibraryWithATextFile_WhenTheBuildsAreRead_ThenItsBuildIsFromTheTextFile()
     {
         var folder = Directory.CreateTempSubdirectory("watchcode-tests-");
         File.WriteAllText(Path.Combine(folder.FullName, "Game.txt"), "1");
@@ -41,7 +41,7 @@ public sealed class LibraryBuilderTests
     }
 
     [Fact]
-    public void EachErrorIsShownOnce()
+    public void GivenABuildThatHasAnErrorTwice_WhenItsErrorsAreRead_ThenTheErrorIsThereOnce()
     {
         const string Error = "A.cs(1,2): error CS0103: The name 'oops' does not exist";
 
@@ -49,7 +49,7 @@ public sealed class LibraryBuilderTests
     }
 
     [Fact]
-    public void ABuildThatFailsLeavesItsErrorsForTheEditor()
+    public void WhenABuildFails_ThenItsErrorsAreLeftForTheEditor()
     {
         var folder = Directory.CreateTempSubdirectory("watchcode-tests-");
         var game = new GameProject
@@ -69,13 +69,13 @@ public sealed class LibraryBuilderTests
     }
 
     [Fact]
-    public void ABuildThatFailsWithoutAnErrorShowsAllOfIt()
+    public void GivenABuildThatFailedWithoutAnError_WhenItsErrorsAreRead_ThenTheyAreAllOfItsText()
     {
         Assert.Equal(["It stopped."], LibraryBuilder.ReadErrors("It stopped."));
     }
 
     [Fact]
-    public void AGameThatWasntBuiltYetHasNoBuilds()
+    public void GivenAGameThatWasNotBuiltYet_WhenItsBuildsAreRead_ThenThereAreNone()
     {
         Assert.Empty(LibraryBuilder.ReadBuilds(Path.Combine(Path.GetTempPath(), "dna-no-such-folder")));
     }

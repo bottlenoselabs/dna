@@ -21,7 +21,7 @@ public sealed class CookedAssetListTests : IDisposable
     }
 
     [Fact]
-    public void EachAssetHasItsPathsItsSizesAndWhenItWasCooked()
+    public void WhenAssetsAreCooked_ThenTheListHasTheirPathsTheirSizesAndWhenTheyWereCooked()
     {
         WriteRaw("Text/B.txt", "12345");
         WriteRaw("A.slang", "123");
@@ -37,7 +37,7 @@ public sealed class CookedAssetListTests : IDisposable
     }
 
     [Fact]
-    public void AnAssetThatFailsHasItsProblemUntilItsFixed()
+    public void WhenAnAssetFailsAndIsThenFixed_ThenTheListHasItsProblemOnlyUntilThen()
     {
         WriteRaw("Images/Dot.png", "Not an image.");
         Assert.Equal(CommandLine.Failure, Cook());
@@ -53,7 +53,7 @@ public sealed class CookedAssetListTests : IDisposable
     }
 
     [Fact]
-    public void AFontsSizeIsOfBothItsFilesAndOneWithoutSettingsFails()
+    public void GivenAFontWithSettingsAndOneWithout_WhenTheyFail_ThenTheListHasTheSizeOfAllTheirFiles()
     {
         WriteRaw("Game.font.json", "{}");
         WriteRaw("Game.ttf", "123");
@@ -68,7 +68,7 @@ public sealed class CookedAssetListTests : IDisposable
     }
 
     [Fact]
-    public void AListThatDidntChangeIsntWrittenAgain()
+    public void GivenACookedGame_WhenItIsCookedWithoutAChange_ThenTheListIsNotWrittenAgain()
     {
         WriteRaw("A.txt", "1");
         Assert.Equal(CommandLine.Success, Cook());
@@ -81,7 +81,7 @@ public sealed class CookedAssetListTests : IDisposable
     }
 
     [Fact]
-    public void ACookThatLeavesTheListTheSameStillWritesItSoTheGameReloads()
+    public void GivenACookedGame_WhenAnAssetOfTheSameSizeIsCooked_ThenTheListIsWrittenSoTheGameReloads()
     {
         WriteRaw("A.txt", "1");
         Assert.Equal(CommandLine.Success, Cook());
@@ -96,7 +96,7 @@ public sealed class CookedAssetListTests : IDisposable
     }
 
     [Fact]
-    public void CookingOneOfDnasOwnAssetsWritesTheListSoTheGameReloads()
+    public void GivenACookedGame_WhenOneOfDnasOwnAssetsIsCooked_ThenTheListIsWrittenSoTheGameReloads()
     {
         var dnaFolder = Path.Combine(_folder.FullName, "Dna");
         _ = Directory.CreateDirectory(dnaFolder);

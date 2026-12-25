@@ -26,7 +26,7 @@ public sealed class EditorDiagnosticsTests : IDisposable
     }
 
     [Fact]
-    public void ClearForgetsTheLog()
+    public void GivenALogWithAnEntry_WhenClearIsClicked_ThenTheLogIsEmpty()
     {
         StartOrSkip();
         Log.Warning("The storm has no eye"u8);
@@ -44,7 +44,7 @@ public sealed class EditorDiagnosticsTests : IDisposable
     }
 
     [Fact]
-    public void ShowingAFullLogMakesNoGarbage()
+    public void GivenAFullLog_WhenItIsShown_ThenNoGarbageIsMade()
     {
         StartOrSkip();
         for (var i = 0; i < Log.MaximumEntryCount; i++)

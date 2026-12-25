@@ -29,7 +29,7 @@ public sealed class EditorConsoleTests : IDisposable
     }
 
     [Fact]
-    public void ACommandRunsWhenItsEntered()
+    public void GivenATypedCommand_WhenItIsEntered_ThenItRuns()
     {
         StartOrSkip();
         Type("pause");
@@ -43,9 +43,10 @@ public sealed class EditorConsoleTests : IDisposable
     }
 
     [Fact]
-    public void ASlashBeforeACommandIsOptional()
+    public void WhenACommandIsEnteredWithASlash_ThenItRunsAndCanBeRecalled()
     {
         StartOrSkip();
+
         Enter("/pause");
         Assert.True(_clock.IsPaused);
         Enter("resume");
@@ -65,7 +66,7 @@ public sealed class EditorConsoleTests : IDisposable
     [InlineData(" ")]
     [InlineData("/")]
     [InlineData("//pause")]
-    public void WhatIsntACommandChangesNothing(string typed)
+    public void GivenTextThatIsNotACommand_WhenItIsEntered_ThenTheGameIsNotPaused(string typed)
     {
         StartOrSkip();
 
@@ -81,19 +82,19 @@ public sealed class EditorConsoleTests : IDisposable
     [InlineData("/", false)]
     [InlineData("p", false)]
     [InlineData("x", false)]
-    public void TabCompletesTheOnlyCommandThatMatches(string typed, bool isPaused)
+    public void GivenTheStartOfACommand_WhenTabIsPressed_ThenItIsCompletedOnlyIfOneCommandMatches(string typed, bool isPaused)
     {
         StartOrSkip();
         Type(typed);
-        Press(Key.Tab);
 
+        Press(Key.Tab);
         Press(Key.Enter);
 
         Assert.Equal(isPaused, _clock.IsPaused);
     }
 
     [Fact]
-    public void TabCompletesWhatMatchesShareAndThenItsFinishedByTyping()
+    public void GivenTheStartOfResume_WhenTabAndEnterArePressed_ThenTheGameIsNoLongerPaused()
     {
         StartOrSkip();
         Type("re");
@@ -106,11 +107,12 @@ public sealed class EditorConsoleTests : IDisposable
     }
 
     [Fact]
-    public void UpAndDownRecallCommands()
+    public void GivenEnteredCommands_WhenUpAndDownArePressed_ThenTheCommandsAreRecalled()
     {
         StartOrSkip();
         Enter("pause");
         Enter("resume");
+
         Press(Key.UpArrow);
         Press(Key.UpArrow);
         Press(Key.UpArrow);
@@ -131,7 +133,7 @@ public sealed class EditorConsoleTests : IDisposable
     }
 
     [Fact]
-    public void GoOpensEntitiesOnlyForAnEntityThatsThere()
+    public void GivenAnEntity_WhenGoIsEntered_ThenEntitiesOpensOnlyForAnEntityThatIsThere()
     {
         StartOrSkip();
         var world = World.Create("Test"u8);
@@ -154,7 +156,7 @@ public sealed class EditorConsoleTests : IDisposable
     [InlineData("spawn", 1, 0)]
     [InlineData("spawn 5 6", 0, 0)]
     [InlineData("spawned 5", 0, 0)]
-    public void AGamesCommandRunsOnce(
+    public void GivenAGameWithACommand_WhenTextIsEntered_ThenTheCommandRunsOnceIfItMatches(
         string typed,
         int spawnCount,
         int spawnedCount)
@@ -169,23 +171,24 @@ public sealed class EditorConsoleTests : IDisposable
     }
 
     [Fact]
-    public void TabCompletesAGamesCommandAndTypingGoesOnAfterIt()
+    public void GivenTheStartOfAGamesCommand_WhenTabIsPressed_ThenItIsCompletedAndTypingGoesOnAfterIt()
     {
         StartOrSkip();
         Type("sp");
-        Press(Key.Tab);
 
+        Press(Key.Tab);
         Enter("7");
 
         Assert.Equal(7, _spawnedCount);
     }
 
     [Fact]
-    public void AGameHasNoCommandsWhileTheEditorIsHidden()
+    public void GivenAGamesCommandThatWasEntered_WhenTheEditorIsHidden_ThenTheCommandDoesNotRun()
     {
         StartOrSkip();
         Type("spawn 5");
         SendKey(Key.Enter);
+
         SendKey(Key.F1);
         Show(2);
 
@@ -193,7 +196,7 @@ public sealed class EditorConsoleTests : IDisposable
     }
 
     [Fact]
-    public void AFullConsoleForgetsItsOldestLinesAndMakesNoGarbage()
+    public void GivenAFullConsole_WhenItIsShownAndUsed_ThenShowingMakesNoGarbageAndCommandsStillRun()
     {
         StartOrSkip();
         Enter("pause");

@@ -9,7 +9,7 @@ public sealed class ThrowAnalyzerTests
 {
     [Theory]
     [InlineData("static class C { static void M() => throw new System.InvalidOperationException(); }", 1)]
-    public async Task FindsIt(
+    public async Task GivenAThrow_WhenTheCodeIsAnalyzed_ThenItHasAWarning(
         string code,
         int count)
     {

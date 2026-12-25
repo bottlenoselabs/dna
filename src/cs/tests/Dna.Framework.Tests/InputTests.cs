@@ -20,7 +20,7 @@ public sealed class InputTests : IDisposable
     }
 
     [Fact]
-    public void EventsComeInOrderInTheNextFrame()
+    public void WhenAFrameBegins_ThenTheEventsBeforeItComeInOrder()
     {
         Input.SetKey(Key.Space, true);
         Input.SetMouseButton(MouseButton.Left, true);
@@ -42,7 +42,7 @@ public sealed class InputTests : IDisposable
     }
 
     [Fact]
-    public void AHeldKeyRepeats()
+    public void WhenAKeyRepeats_ThenItOnlyRepeatsWhileItIsHeld()
     {
         Input.RepeatKey(Key.A);
         Input.SetKey(Key.A, true);
@@ -56,7 +56,7 @@ public sealed class InputTests : IDisposable
     }
 
     [Fact]
-    public void EventsThatArentPolledAreKept()
+    public void GivenAnEventThatWasNotPolled_WhenTheNextFrameBegins_ThenItIsKept()
     {
         Input.SetKey(Key.A, true);
         Input.SetKey(Key.A, false);
@@ -72,7 +72,7 @@ public sealed class InputTests : IDisposable
     }
 
     [Fact]
-    public void LosingTheFocusReleasesEverything()
+    public void GivenAHeldKeyAndButton_WhenEverythingIsReleased_ThenBothAreReleased()
     {
         Input.SetKey(Key.LeftShift, true);
         Input.SetMouseButton(MouseButton.Right, true);
@@ -89,7 +89,7 @@ public sealed class InputTests : IDisposable
     }
 
     [Fact]
-    public void MouseMovesWithNothingInBetweenAreOneEvent()
+    public void WhenTheMouseMovesWithNothingInBetween_ThenTheMovesAreOneEvent()
     {
         Input.MoveMouse(new Vector2(10, 20), new Vector2(3, 4));
         Input.MoveMouse(new Vector2(11, 19), new Vector2(1, -1));
@@ -112,7 +112,7 @@ public sealed class InputTests : IDisposable
     }
 
     [Fact]
-    public void PushedEventsComeInTheNextFrame()
+    public void WhenEventsArePushed_ThenTheyComeInTheNextFrame()
     {
         Push(InputEventType.KeyDown, Key.Space);
         Push(InputEventType.KeyRepeat, Key.Space);
@@ -152,7 +152,7 @@ public sealed class InputTests : IDisposable
     }
 
     [Fact]
-    public void PushedAndRealEventsFollowTheSameRules()
+    public void WhenPushedAndRealEventsAreMixed_ThenTheyFollowTheSameRules()
     {
         Push(InputEventType.KeyUp, Key.A);
         Push(InputEventType.KeyRepeat, Key.A);
@@ -172,7 +172,7 @@ public sealed class InputTests : IDisposable
     }
 
     [Fact]
-    public void TextComesAsOneEventForEachCharacter()
+    public void WhenCharactersAreTypedOrPushed_ThenEachComesAsOneEvent()
     {
         Input.TypeCharacter(0xE9);
         var pushed = new InputEvent
@@ -194,7 +194,7 @@ public sealed class InputTests : IDisposable
     }
 
     [Fact]
-    public void TextIsTypedOneCharacterAtATimeWithoutWhatCantBeTyped()
+    public void WhenTextIsTyped_ThenItComesOneCharacterAtATimeWithoutWhatCannotBeTyped()
     {
         Input.TypeText("a\té🙂"u8, false);
         Input.BeginFrame();
@@ -210,7 +210,7 @@ public sealed class InputTests : IDisposable
     }
 
     [Fact]
-    public void TextThatReplacesACharacterComesAfterABackspace()
+    public void WhenTextReplacesACharacter_ThenItComesAfterABackspace()
     {
         Input.TypeText("é"u8, true);
         Input.BeginFrame();
@@ -234,7 +234,7 @@ public sealed class InputTests : IDisposable
     [InlineData(0x85)]
     [InlineData(0xD800)]
     [InlineData(0x110000)]
-    public void PushingTextThatIsntTypedIsAProblem(int character)
+    public void WhenACharacterThatIsNotTypedIsPushed_ThenItIsAProblem(int character)
     {
         var inputEvent = new InputEvent
         {
@@ -250,7 +250,7 @@ public sealed class InputTests : IDisposable
     }
 
     [Fact]
-    public void ATextCommandComesAsAnEvent()
+    public void WhenATextCommandIsPushedOrGiven_ThenItComesAsAnEvent()
     {
         var pushed = new InputEvent
         {
@@ -274,7 +274,7 @@ public sealed class InputTests : IDisposable
     [Theory]
     [InlineData(InputTextCommand.None)]
     [InlineData((InputTextCommand)4)]
-    public void PushingATextCommandWithoutItsCommandIsAProblem(InputTextCommand command)
+    public void WhenATextCommandIsPushedWithoutItsCommand_ThenItIsAProblem(InputTextCommand command)
     {
         var inputEvent = new InputEvent
         {
@@ -290,7 +290,7 @@ public sealed class InputTests : IDisposable
     }
 
     [Fact]
-    public void PushingAnIncompleteEventIsAProblem()
+    public void WhenAnIncompleteEventIsPushed_ThenItIsAProblem()
     {
         Input.PushEvent(default);
         Push(InputEventType.KeyDown, Key.None);
@@ -304,7 +304,7 @@ public sealed class InputTests : IDisposable
     }
 
     [Fact]
-    public void InputEventsAreKeptInDnaMemory()
+    public void WhenTheInputIsInitialized_ThenItKeepsItsEventsInDnaMemory()
     {
         Input.Shutdown();
         var liveCount = Memory.Allocator.LiveCount;
@@ -319,7 +319,7 @@ public sealed class InputTests : IDisposable
     }
 
     [Fact]
-    public void TheInputNeedsTheMemory()
+    public void GivenNoMemory_WhenTheInputIsInitialized_ThenItIsAnError()
     {
         Input.Shutdown();
         Memory.Shutdown();
@@ -333,7 +333,7 @@ public sealed class InputTests : IDisposable
     }
 
     [Fact]
-    public void TheDisplayNeedsTheInput()
+    public void GivenNoInput_WhenTheDisplayIsInitialized_ThenItIsAnError()
     {
         Input.Shutdown();
 
@@ -344,7 +344,7 @@ public sealed class InputTests : IDisposable
     }
 
     [Fact]
-    public void AnEventBeforeTheInputIsInitializedIsAProblem()
+    public void GivenNoInput_WhenAnEventComes_ThenItIsAProblem()
     {
         Input.Shutdown();
 
@@ -357,7 +357,7 @@ public sealed class InputTests : IDisposable
     }
 
     [Fact]
-    public void EveryKeyIsItsOwn()
+    public void WhenEveryKeyIsPressed_ThenEachIsItsOwn()
     {
         var keys = Enum.GetValues<Key>().Where(static key => key != Key.None).ToArray();
         foreach (var key in keys)
@@ -373,7 +373,7 @@ public sealed class InputTests : IDisposable
     }
 
     [Fact]
-    public void ReleasesAreNeverLost()
+    public void GivenAFullQueue_WhenAHeldKeyAndButtonAreReleased_ThenTheirReleasesAreNotLost()
     {
         Input.SetKey(Key.W, true);
         Input.SetMouseButton(MouseButton.Left, true);
@@ -409,7 +409,7 @@ public sealed class InputTests : IDisposable
     }
 
     [Fact]
-    public void AKeyWhosePressWasLostWorksAgainLater()
+    public void GivenAKeyWhosePressWasLost_WhenItIsPressedLater_ThenItWorksAgain()
     {
         for (var i = 0; i < InputQueue.Capacity; i++)
         {
@@ -430,7 +430,7 @@ public sealed class InputTests : IDisposable
     }
 
     [Fact]
-    public void EventsStayInOrderWhileTheQueueGoesRoundItsArray()
+    public void WhenTheQueueGoesRoundItsArray_ThenEventsStayInOrder()
     {
         const int eventsPerFrame = (InputQueue.Capacity / 2) + 100;
         var isDown = false;
@@ -459,7 +459,7 @@ public sealed class InputTests : IDisposable
     }
 
     [Fact]
-    public void InputMakesNoGarbage()
+    public void WhenInputComesAndIsPolled_ThenNoGarbageIsMade()
     {
         var before = GC.GetAllocatedBytesForCurrentThread();
         for (var i = 0; i < 1000; i++)

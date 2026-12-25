@@ -49,7 +49,7 @@ public sealed class CollisionOverlayTests : IDisposable
     }
 
     [Fact]
-    public void NothingIsShownAtFirst()
+    public void GivenANewWorld_WhenTheOverlayIsAdded_ThenNothingIsShown()
     {
         InitializeOrSkip();
         SetLevel([Aabb.Create(new Vector2(16, 4), new Vector2(16, 4))], []);
@@ -64,7 +64,7 @@ public sealed class CollisionOverlayTests : IDisposable
     }
 
     [Fact]
-    public void HidingTheGameAddsNothingToTheOverlay()
+    public void GivenAHiddenGame_WhenTheOverlayIsAdded_ThenNothingIsShown()
     {
         InitializeOrSkip();
         SetLevel([Aabb.Create(new Vector2(16, 4), new Vector2(16, 4))], []);
@@ -78,7 +78,7 @@ public sealed class CollisionOverlayTests : IDisposable
     }
 
     [Fact]
-    public void TheLevelsBoxesAndSlopesAreFilledAndOutlined()
+    public void GivenTheLevelIsShown_WhenTheOverlayIsAdded_ThenItsBoxesAndSlopesAreFilledAndOutlined()
     {
         InitializeOrSkip();
         var slopeBox = new Aabb
@@ -101,7 +101,7 @@ public sealed class CollisionOverlayTests : IDisposable
     }
 
     [Fact]
-    public void ASlopeIsShownAsItsTriangle()
+    public void GivenTheLevelIsShown_WhenTheOverlayIsDrawn_ThenASlopeIsItsTriangle()
     {
         InitializeOrSkip();
         var slopeBox = new Aabb
@@ -124,7 +124,7 @@ public sealed class CollisionOverlayTests : IDisposable
     }
 
     [Fact]
-    public void AnEntitysBoxIsShownTurnedWithIt()
+    public void GivenBoxesAreShown_WhenTheOverlayIsDrawn_ThenAnEntitysBoxIsTurnedWithIt()
     {
         InitializeOrSkip();
         _ = CreateBox(Transform.Create(new Vector2(16, 16), EighthTurn, 1));
@@ -139,7 +139,7 @@ public sealed class CollisionOverlayTests : IDisposable
     }
 
     [Fact]
-    public void EachPointsPathIsALine()
+    public void GivenPathsAreShown_WhenTheOverlayIsDrawn_ThenAPointsPathIsALine()
     {
         InitializeOrSkip();
         var point = _world.CreateEntity().Set(Transform.Create(new Vector2(2, 16))).Set(default(CollisionPoint));
@@ -155,7 +155,7 @@ public sealed class CollisionOverlayTests : IDisposable
     }
 
     [Fact]
-    public void EachHitIsABoxAndALineAlongItsNormal()
+    public void GivenHitsAreShown_WhenTheOverlayIsAdded_ThenAHitIsABoxAndALine()
     {
         InitializeOrSkip();
         SetLevel([Aabb.Create(new Vector2(16, 4), new Vector2(16, 4))], []);

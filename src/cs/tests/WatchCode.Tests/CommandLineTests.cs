@@ -6,14 +6,19 @@ namespace bottlenoselabs.WatchCode.Tests;
 public sealed class CommandLineTests
 {
     [Fact]
-    public void AFolderWithoutAProjectIsMisuse()
+    public void WhenNoFolderIsGiven_ThenThatIsMisuse()
     {
         Assert.Equal(CommandLine.Misused, CommandLine.Run([]));
+    }
+
+    [Fact]
+    public void GivenAFolderThatIsNotThere_WhenItIsWatched_ThenThatIsMisuse()
+    {
         Assert.Equal(CommandLine.Misused, CommandLine.Run([Path.Combine(Path.GetTempPath(), "dna-no-such-folder")]));
     }
 
     [Fact]
-    public void AFolderWithTwoProjectsIsMisuse()
+    public void GivenAFolderWithTwoProjects_WhenItIsWatched_ThenThatIsMisuse()
     {
         var folder = Directory.CreateTempSubdirectory("watchcode-tests-");
         File.WriteAllText(Path.Combine(folder.FullName, "A.csproj"), string.Empty);

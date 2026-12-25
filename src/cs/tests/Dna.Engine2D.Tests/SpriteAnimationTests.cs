@@ -34,7 +34,7 @@ public sealed class SpriteAnimationTests : IDisposable
     }
 
     [Fact]
-    public void EachFrameIsShownForItsWholeTime()
+    public void WhenAnAnimationPlays_ThenEachFrameIsShownForItsWholeTime()
     {
         var entity = CreateAnimated(isLooping: false);
 
@@ -49,7 +49,7 @@ public sealed class SpriteAnimationTests : IDisposable
     }
 
     [Fact]
-    public void AnAnimationThatEndedStaysAtItsLastFrame()
+    public void WhenAnAnimationPlaysPastItsEnd_ThenItStaysAtItsLastFrame()
     {
         var entity = CreateAnimated(isLooping: false);
 
@@ -60,7 +60,7 @@ public sealed class SpriteAnimationTests : IDisposable
     }
 
     [Fact]
-    public void AnAnimationThatEndedPlaysAgainFromZeroSeconds()
+    public void GivenAnAnimationThatEnded_WhenItsSecondsAreSetToZero_ThenItPlaysAgain()
     {
         var entity = CreateAnimated(isLooping: false);
         Progress(FrameCount * StepsPerFrame);
@@ -73,7 +73,7 @@ public sealed class SpriteAnimationTests : IDisposable
     }
 
     [Fact]
-    public void ALoopingAnimationKeepsItsTimeForManyLoops()
+    public void GivenALoopingAnimation_WhenItPlaysManyLoops_ThenItKeepsItsTime()
     {
         var entity = CreateAnimated(isLooping: true);
 
@@ -87,7 +87,7 @@ public sealed class SpriteAnimationTests : IDisposable
     }
 
     [Fact]
-    public void AStepLongerThanALoopStaysInTheLoop()
+    public void GivenALoopingAnimationManyLoopsAhead_WhenItPlays_ThenItStaysInTheLoop()
     {
         var entity = CreateAnimated(isLooping: true);
         entity.Get<SpriteAnimation>().Seconds = ((FrameCount * 5) + 2) / FramesPerSecond;
@@ -98,7 +98,7 @@ public sealed class SpriteAnimationTests : IDisposable
     }
 
     [Fact]
-    public void AnAnimationWithoutFramesLeavesItsSprite()
+    public void GivenAnAnimationWithoutFrames_WhenItPlays_ThenItLeavesItsSprite()
     {
         var sprite = CreateFirstFrame();
         var entity = _world.CreateEntity().Set(sprite).Set(default(SpriteAnimation));

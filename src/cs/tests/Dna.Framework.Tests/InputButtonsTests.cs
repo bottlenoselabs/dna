@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 public sealed class InputButtonsTests
 {
     [Fact]
-    public void EveryButtonIsHeldOnItsOwn()
+    public void WhenAButtonIsHeldAndReleased_ThenNoOtherIsHeld()
     {
         var buttons = default(InputButtons);
 
@@ -26,7 +26,7 @@ public sealed class InputButtonsTests
     }
 
     [Fact]
-    public void HeldButtonsAreCountedAcrossTheWholeRange()
+    public void WhenButtonsAcrossTheWholeRangeAreHeldAndReleased_ThenTheHeldOnesAreCounted()
     {
         var buttons = default(InputButtons);
 

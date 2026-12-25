@@ -31,7 +31,7 @@ public sealed class GpuMemoryTests : IDisposable
     [InlineData(0, HeapSize)]
     [InlineData(HeapSize - 1, 1)]
     [InlineData(HeapSize, 0)]
-    public void ASpanInsideAHeapIsGiven(long offset, int count)
+    public void GivenAHeap_WhenASpanInsideItIsAskedFor_ThenItIsGiven(long offset, int count)
     {
         var heap = GpuDevice.CreateHeap(HeapSize).Value;
 
@@ -46,7 +46,7 @@ public sealed class GpuMemoryTests : IDisposable
     [InlineData(HeapSize, 1)]
     [InlineData(long.MinValue, 1)]
     [InlineData(long.MaxValue, 1)]
-    public void ASpanOutsideAHeapIsRefused(long offset, int count)
+    public void GivenAHeap_WhenASpanOutsideItIsAskedFor_ThenItIsRefused(long offset, int count)
     {
         var heap = GpuDevice.CreateHeap(HeapSize).Value;
 
@@ -55,7 +55,7 @@ public sealed class GpuMemoryTests : IDisposable
     }
 
     [Fact]
-    public void AGpuSpanHasTheAddressAndCountOfWhatIsInAHeap()
+    public void GivenAHeap_WhenAGpuSpanInsideItIsAskedFor_ThenItHasItsAddressAndCount()
     {
         const int offset = 256;
         const int count = 3;
@@ -69,7 +69,7 @@ public sealed class GpuMemoryTests : IDisposable
     }
 
     [Fact]
-    public void AGpuSpanOutsideAHeapIsRefused()
+    public void GivenAHeap_WhenAGpuSpanOutsideItIsAskedFor_ThenItIsRefused()
     {
         var heap = GpuDevice.CreateHeap(HeapSize).Value;
 
@@ -81,7 +81,7 @@ public sealed class GpuMemoryTests : IDisposable
     }
 
     [Fact]
-    public void AGpuSpanTakesTheRoomItsShaderStructTakes()
+    public void WhenAGpuSpanIsMeasured_ThenItTakesTheRoomItsShaderStructTakes()
     {
         const int sizeInShader = 16;
 
@@ -94,7 +94,7 @@ public sealed class GpuMemoryTests : IDisposable
     [InlineData(-1, false)]
     [InlineData(HeapSize - sizeof(ulong) + 1, false)]
     [InlineData(long.MaxValue, false)]
-    public void AValueIsOnlyGivenInsideAHeap(long offset, bool isInside)
+    public void GivenAHeap_WhenAValueIsAskedFor_ThenItIsOnlyGivenInsideTheHeap(long offset, bool isInside)
     {
         var heap = GpuDevice.CreateHeap(HeapSize).Value;
 
@@ -103,7 +103,7 @@ public sealed class GpuMemoryTests : IDisposable
     }
 
     [Fact]
-    public void PixelsAreNotReadIntoTooFewBytes()
+    public void GivenTooFewBytes_WhenPixelsAreReadIntoThem_ThenTheyAreNotRead()
     {
         var target = GpuDevice.CreateRenderTexture(Side, Side, GpuFormat.Rgba8Unorm).Value;
         var bytes = new byte[PixelsSize];

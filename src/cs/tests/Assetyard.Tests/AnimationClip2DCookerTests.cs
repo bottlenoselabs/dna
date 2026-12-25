@@ -28,7 +28,7 @@ public sealed class AnimationClip2DCookerTests : IDisposable
     }
 
     [Fact]
-    public void AClipCooksItsKeysByTrackInTheOrderOfItsParts()
+    public void WhenAClipIsCooked_ThenItsKeysAreByTrackInTheOrderOfItsParts()
     {
         WriteClip("""
             {
@@ -56,7 +56,7 @@ public sealed class AnimationClip2DCookerTests : IDisposable
     }
 
     [Fact]
-    public void AClipWithoutTracksOrIsLoopingCooksNoKeysAndDoesntLoop()
+    public void GivenAClipWithoutTracksOrIsLooping_WhenItIsCooked_ThenItHasNoKeysAndDoesNotLoop()
     {
         WriteClip("""{"parts": "Character.parts.json", "durationSeconds": 1}""");
 
@@ -69,7 +69,7 @@ public sealed class AnimationClip2DCookerTests : IDisposable
     }
 
     [Fact]
-    public void APartsFileIsntCookedOnItsOwn()
+    public void GivenAClipWithAPartsFile_WhenItIsCooked_ThenThePartsFileIsNotCookedOnItsOwn()
     {
         WriteClip("""{"parts": "Character.parts.json", "durationSeconds": 1}""");
 
@@ -79,7 +79,7 @@ public sealed class AnimationClip2DCookerTests : IDisposable
     }
 
     [Fact]
-    public void AClipIsCookedAgainOnlyAfterItOrItsPartsChange()
+    public void GivenACookedClip_WhenItIsCookedWithoutAChange_ThenItIsNotCookedAgain()
     {
         WriteClip("""{"parts": "Character.parts.json", "durationSeconds": 1}""");
         var cookedPath = Path.Combine(_cookedFolder, "run.clip2d");
@@ -88,15 +88,27 @@ public sealed class AnimationClip2DCookerTests : IDisposable
         File.SetLastWriteTimeUtc(cookedPath, later);
 
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
-        Assert.Equal(later, File.GetLastWriteTimeUtc(cookedPath));
 
-        File.AppendAllText(Path.Combine(_rawFolder, "Character.parts.json"), "\n");
+        Assert.Equal(later, File.GetLastWriteTimeUtc(cookedPath));
+    }
+
+    [Fact]
+    public void GivenACookedClip_WhenItsPartsChange_ThenItIsCookedAgain()
+    {
+        WriteClip("""{"parts": "Character.parts.json", "durationSeconds": 1}""");
+        var cookedPath = Path.Combine(_cookedFolder, "run.clip2d");
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
+        var later = DateTime.UtcNow.AddMinutes(1);
+        File.SetLastWriteTimeUtc(cookedPath, later);
+        File.AppendAllText(Path.Combine(_rawFolder, "Character.parts.json"), "\n");
+
+        Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
+
         Assert.NotEqual(later, File.GetLastWriteTimeUtc(cookedPath));
     }
 
     [Fact]
-    public void AClipThatAnOlderAssetyardCookedIsCookedAgain()
+    public void GivenAClipThatAnOlderAssetyardCooked_WhenItIsCooked_ThenItIsCookedAgain()
     {
         WriteClip("""{"parts": "Character.parts.json", "durationSeconds": 1}""");
         var cookedPath = Path.Combine(_cookedFolder, "run.clip2d");
@@ -111,7 +123,7 @@ public sealed class AnimationClip2DCookerTests : IDisposable
     }
 
     [Fact]
-    public void ACookedClipHasTheHashOfItsRawFile()
+    public void WhenAClipIsCooked_ThenItHasTheHashOfItsRawFile()
     {
         WriteClip("""{"parts": "Character.parts.json", "durationSeconds": 1}""");
         var raw = File.ReadAllBytes(Path.Combine(_rawFolder, "Run.clip2d.json"));
@@ -136,7 +148,7 @@ public sealed class AnimationClip2DCookerTests : IDisposable
     [InlineData("""{"parts": "Character.parts.json", "durationSeconds": 1, "tracks": {"Body": [{"seconds": 0, "offset": [1]}]}}""")]
     [InlineData("""{"parts": "Character.parts.json", "durationSeconds": 1, "tracks": {"Body": [{"seconds": 0, "turn": 1}]}}""")]
     [InlineData("""{"parts": "Character.parts.json", "durationSeconds": 1, "tracks": {"Body": {"seconds": 0}}}""")]
-    public void AClipThatCantBeCookedFailsTheCook(string clip)
+    public void GivenAClipThatCannotBeCooked_WhenItIsCooked_ThenTheCookFails(string clip)
     {
         WriteClip(clip);
 
@@ -150,7 +162,7 @@ public sealed class AnimationClip2DCookerTests : IDisposable
     [InlineData("""{"parts": ["Body", "Body"]}""")]
     [InlineData("""{"parts": ["Body", 1]}""")]
     [InlineData("""{"names": ["Body"]}""")]
-    public void AClipWithAPartsFileThatCantBeReadFailsTheCook(string parts)
+    public void GivenAPartsFileThatCannotBeRead_WhenAClipIsCooked_ThenTheCookFails(string parts)
     {
         File.WriteAllText(Path.Combine(_rawFolder, "Character.parts.json"), parts);
         WriteClip("""{"parts": "Character.parts.json", "durationSeconds": 1}""");
@@ -159,7 +171,7 @@ public sealed class AnimationClip2DCookerTests : IDisposable
     }
 
     [Fact]
-    public void APartsFileWithMoreThanATrackCanHoldFailsTheCook()
+    public void GivenAPartsFileWithMoreThanATrackCanHold_WhenAClipIsCooked_ThenTheCookFails()
     {
         var names = Enumerable.Range(0, AnimationClip2DCooker.LargestTrackCount + 1).Select(index => $"\"Part{index}\"");
         File.WriteAllText(Path.Combine(_rawFolder, "Character.parts.json"), $"{{\"parts\": [{string.Join(", ", names)}]}}");

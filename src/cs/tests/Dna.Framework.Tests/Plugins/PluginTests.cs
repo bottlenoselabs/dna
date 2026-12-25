@@ -15,7 +15,7 @@ public sealed unsafe class PluginTests
     }
 
     [Fact]
-    public void APluginIsInitializedWhenItsLoaded()
+    public void WhenAPluginIsLoaded_ThenItIsInitialized()
     {
         var loaded = Plugin.Load<CountedPlugin>();
         var plugin = loaded.Value;
@@ -28,7 +28,7 @@ public sealed unsafe class PluginTests
     }
 
     [Fact]
-    public void APluginGetsTheGamesEventsItsClockAndItsWindows()
+    public void GivenAPlugin_WhenAGameGivesItEventsItsClockAndItsWindows_ThenItGetsThem()
     {
         var plugin = Plugin.Load<CountedPlugin>().Value;
         var clock = new GameClock(60);
@@ -63,7 +63,7 @@ public sealed unsafe class PluginTests
     }
 
     [Fact]
-    public void APluginGetsTheGamesCommandsAndItsReplies()
+    public void GivenAPlugin_WhenAGameAsksForItsCommandsAndReplies_ThenItGetsThem()
     {
         var plugin = Plugin.Load<CountedPlugin>().Value;
 
@@ -83,7 +83,7 @@ public sealed unsafe class PluginTests
     }
 
     [Fact]
-    public void DestroyShutsThePluginDownOnceAndFreesItsMemory()
+    public void GivenAPlugin_WhenItIsDestroyedTwice_ThenItShutsDownOnceAndItsMemoryIsFreed()
     {
         UseTheMemoryOnThisThread();
         var allocatedBefore = Memory.Allocator.AllocatedBytes;
@@ -98,7 +98,7 @@ public sealed unsafe class PluginTests
     }
 
     [Fact]
-    public void ADefaultPluginDoesNothing()
+    public void WhenADefaultPluginIsUsed_ThenItDoesNothing()
     {
         var plugin = default(Plugin);
         var clock = new GameClock(60);
@@ -122,7 +122,7 @@ public sealed unsafe class PluginTests
     }
 
     [Fact]
-    public void APluginThatCantStartGivesItsErrorAndKeepsNoMemory()
+    public void GivenAPluginThatCannotStart_WhenItIsLoaded_ThenItGivesItsErrorAndKeepsNoMemory()
     {
         UseTheMemoryOnThisThread();
         var allocatedBefore = Memory.Allocator.AllocatedBytes;
@@ -134,7 +134,7 @@ public sealed unsafe class PluginTests
     }
 
     [Fact]
-    public void ALibraryThatAttachesStartsItsPluginInTheGamesMemory()
+    public void WhenALibraryIsAttachedTwice_ThenItsPluginStartsOnceInTheGamesState()
     {
         var plugin = default(PluginState);
         var load = CreateLoad(&plugin);
@@ -151,7 +151,7 @@ public sealed unsafe class PluginTests
     }
 
     [Fact]
-    public void ALibrarysComponentsGetTheGamesNumbers()
+    public void GivenALibraryWithItsOwnNumbers_WhenItIsAttached_ThenItsComponentsGetTheGamesNumbers()
     {
         var position = EntityComponentIndex<TestPosition>.Value;
         var speed = EntityComponentIndex<TestSpeed>.Value;
@@ -220,7 +220,7 @@ public sealed unsafe class PluginTests
     }
 
     [Fact]
-    public void ALibraryBuiltWithAnotherFrameworkDoesntStart()
+    public void GivenALibraryBuiltWithAnotherFramework_WhenItIsAttached_ThenItDoesNotStart()
     {
         var plugin = default(PluginState);
         var load = CreateLoad(&plugin);
@@ -237,7 +237,7 @@ public sealed unsafe class PluginTests
     }
 
     [Fact]
-    public void ALibraryThatDoesntAttachGivesAnError()
+    public void GivenALibraryThatDidNotAttach_WhenItsResultIsRead_ThenItIsAnError()
     {
         var plugin = default(PluginState);
         var load = CreateLoad(&plugin);
@@ -246,7 +246,7 @@ public sealed unsafe class PluginTests
     }
 
     [Fact]
-    public void ALibraryThatIsntInTheGamesFolderGivesAnError()
+    public void WhenALibraryThatIsMissingUnnamedOrNamedTooLongIsLoaded_ThenItIsAnError()
     {
         var plugin = default(PluginState);
 
@@ -263,13 +263,14 @@ public sealed unsafe class PluginTests
     }
 
     [Fact]
-    public void ANewBuildShutsTheOldOneDownBeforeItStarts()
+    public void GivenABuildThatRuns_WhenANewOneIsAttached_ThenTheOldOneShutsDownBeforeItStarts()
     {
         var plugin = default(PluginState);
         var load = CreateLoad(&plugin);
         var secondLoad = CreateLoad(&plugin);
 
         new PluginLoad(&load).Attach<CountedPlugin>();
+
         new PluginLoad(&secondLoad).Attach<CountedPlugin>();
 
         Assert.Equal("Start.Stop.Start.", CountedPlugin.StartsAndStops);
@@ -277,7 +278,7 @@ public sealed unsafe class PluginTests
     }
 
     [Fact]
-    public void ANewBuildTakesTheStateOfTheOldOneAndDoesntStartAgain()
+    public void GivenABuildWithAState_WhenANewOneTakesItsPlace_ThenItTakesTheStateAndDoesNotStartAgain()
     {
         var value = SwapAndDestroy<SecondBuildState>();
 
@@ -287,7 +288,7 @@ public sealed unsafe class PluginTests
     }
 
     [Fact]
-    public void ABuildThatsLoadedAgainKeepsItsState()
+    public void GivenABuildWithAState_WhenItIsLoadedAgain_ThenItKeepsItsState()
     {
         var value = SwapAndDestroy<FirstBuildState>();
 
@@ -296,7 +297,7 @@ public sealed unsafe class PluginTests
     }
 
     [Fact]
-    public void ANewBuildWhoseStateHasAnotherLayoutStartsAgain()
+    public void GivenABuildWithAState_WhenANewOnesStateHasAnotherLayout_ThenItStartsAgain()
     {
         var value = SwapAndDestroy<ChangedBuildState>();
 
@@ -306,7 +307,7 @@ public sealed unsafe class PluginTests
     }
 
     [Fact]
-    public void ANewBuildThatCantStartLeavesThePluginStopped()
+    public void GivenABuildThatRuns_WhenANewOneCannotStart_ThenThePluginIsStoppedUntilAnotherStarts()
     {
         var plugin = default(PluginState);
         var load = CreateLoad(&plugin);
@@ -314,6 +315,7 @@ public sealed unsafe class PluginTests
         var thirdLoad = CreateLoad(&plugin);
 
         new PluginLoad(&load).Attach<CountedPlugin>();
+
         new PluginLoad(&secondLoad).Attach<FailingPlugin>();
         var isRunningAfterFailure = plugin.IsRunning;
         new PluginLoad(&thirdLoad).Attach<CountedPlugin>();
@@ -324,7 +326,7 @@ public sealed unsafe class PluginTests
     }
 
     [Fact]
-    public void AStoppedPluginIsAliveAndDoesNothing()
+    public void GivenAStoppedPlugin_WhenItIsUsed_ThenItIsAliveAndDoesNothing()
     {
         var state = default(PluginState);
         var load = CreateLoad(&state);
@@ -354,13 +356,13 @@ public sealed unsafe class PluginTests
     }
 
     [Fact]
-    public void APluginThatsCompiledIntoTheGameIsIncluded()
+    public void WhenAGameAsksForAPluginThatIsCompiledIntoIt_ThenItIsIncluded()
     {
         Assert.True(Plugin.IsIncluded<CountedPlugin>());
     }
 
     [Fact]
-    public void APluginWithoutALibraryIsLeftOut()
+    public void WhenAGameAsksForAPluginWithoutALibrary_ThenItIsLeftOut()
     {
         Assert.False(PluginLibrary.IsIncluded("PluginTests.LeftOut"u8));
     }
@@ -370,7 +372,7 @@ public sealed unsafe class PluginTests
     [InlineData("PluginTests.Published", ".dll")]
     [InlineData("PluginTests.Published", ".dylib")]
     [InlineData("PluginTests.Published", ".so")]
-    public void APluginIsIncludedWhenItsLibraryIsInTheGamesFolder(string name, string extension)
+    public void GivenAFileInTheGamesFolder_WhenAGameAsksForItsPlugin_ThenItIsIncludedIfItIsALibrary(string name, string extension)
     {
         var libraryExtension = OperatingSystem.IsWindows() ? ".dll" : OperatingSystem.IsMacOS() ? ".dylib" : ".so";
         var folder = Path.Combine(AppContext.BaseDirectory, "Plugins");
@@ -385,7 +387,7 @@ public sealed unsafe class PluginTests
     }
 
     [Fact]
-    public void APluginWhoseNameIsTooLongIsntLeftOutSoThatLoadSaysWhy()
+    public void WhenAGameAsksForAPluginWhoseNameIsTooLong_ThenItIsNotLeftOutSoThatLoadSaysWhy()
     {
         var plugin = default(PluginState);
         var name = Encoding.UTF8.GetBytes(new string('a', StringInline.MaximumLength + 1));
@@ -395,7 +397,7 @@ public sealed unsafe class PluginTests
     }
 
     [Fact]
-    public void ANewBuildFromAnotherFrameworkLeavesTheOldOneRunning()
+    public void GivenABuildThatRuns_WhenANewOneIsFromAnotherFramework_ThenTheOldOneKeepsRunning()
     {
         var plugin = default(PluginState);
         var load = CreateLoad(&plugin);
@@ -403,6 +405,7 @@ public sealed unsafe class PluginTests
         secondLoad.GameFrameworkHash++;
 
         new PluginLoad(&load).Attach<CountedPlugin>();
+
         new PluginLoad(&secondLoad).Attach<CountedPlugin>();
 
         Assert.Equal(ErrorCode.WrongVersion, PluginLibrary.GetResult(CountedPlugin.LibraryName, secondLoad).Error.Code);
@@ -411,7 +414,7 @@ public sealed unsafe class PluginTests
     }
 
     [Fact]
-    public void ANewBuildThatCantBeLoadedLeavesTheOldOneRunningAndIsTriedOnce()
+    public void GivenABuildThatRuns_WhenANewOneCannotBeLoaded_ThenTheOldOneKeepsRunningAndItIsTriedOnce()
     {
         var folder = Path.Combine(AppContext.BaseDirectory, "Plugins");
         var file = Path.Combine(folder, "PluginTests.Swapped.txt");
@@ -437,7 +440,7 @@ public sealed unsafe class PluginTests
     }
 
     [Fact]
-    public void APluginWithoutABuildIsNeverSwapped()
+    public void GivenAPluginWithoutABuild_WhenItIsAskedToSwap_ThenItIsNotSwapped()
     {
         var plugin = default(PluginState);
 
@@ -453,7 +456,7 @@ public sealed unsafe class PluginTests
     [InlineData("\n", "")]
     [InlineData("", "")]
     [InlineData("12345678901234567890123456789012\n", "")]
-    public void ABuildIsReadOnlyOnceItsLineIsWhole(string text, string expected)
+    public void WhenABuildIsRead_ThenItIsOnlyReadOnceItsLineIsWhole(string text, string expected)
     {
         var isWhole = PluginLibrary.TryParseBuild(Encoding.UTF8.GetBytes(text), out var build);
 
@@ -462,13 +465,13 @@ public sealed unsafe class PluginTests
     }
 
     [Fact]
-    public void TheEntryPointHasOneName()
+    public void WhenTheEntryPointsNamesAreRead_ThenTheyAreTheSame()
     {
         Assert.Equal(Plugin.EntryPoint, Encoding.UTF8.GetString(Plugin.EntryPointName));
     }
 
     [Fact]
-    public void OnlyZeroCSharpBuildsAGameWithoutItsPlugins()
+    public void WhenTheBuildFilesAreRead_ThenOnlyZeroCSharpBuildsAGameWithoutItsPlugins()
     {
         var targets = System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "ZeroCSharp.targets"));
 
@@ -477,7 +480,7 @@ public sealed unsafe class PluginTests
     }
 
     [Fact]
-    public void TheHashOfDnaFrameworkIsMadeFromItsSourcesAndTheRuntimes()
+    public void WhenDnaFrameworksProjectIsRead_ThenItsHashIsMadeFromItsSourcesAndTheRuntimes()
     {
         var project = System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Dna.Framework.csproj"));
 
@@ -485,7 +488,7 @@ public sealed unsafe class PluginTests
     }
 
     [Fact]
-    public void ALibraryFromAnyBuildFindsBothHashesInTheSamePlace()
+    public void WhenALibraryFromAnyBuildReadsTheHashes_ThenTheyAreInTheSamePlace()
     {
         var load = default(PluginLoadState);
 

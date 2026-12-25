@@ -52,7 +52,7 @@ public sealed class AnimationClipSavingTests : IDisposable
     [Theory]
     [InlineData("\n")]
     [InlineData("\r\n")]
-    public void SavingAnUnchangedClipLeavesItsFileAsItWas(string lineEnd)
+    public void GivenAnUnchangedClip_WhenItIsSaved_ThenItsFileStaysAsItWas(string lineEnd)
     {
         var wave = Wave.ReplaceLineEndings(lineEnd);
 
@@ -60,7 +60,7 @@ public sealed class AnimationClipSavingTests : IDisposable
     }
 
     [Fact]
-    public void ChangedKeysAreSavedAndTheRestOfTheFileStays()
+    public void GivenAClipWithChangedKeys_WhenItIsSaved_ThenTheyAreSavedAndTheRestOfTheFileStays()
     {
         var clip = AddClip();
         Assert.False(_clips.AddKey(clip, AnimationKey.Create(0, 0.25f, -MathF.PI / 4, new Vector2(0, -1.5f))).IsError);
@@ -92,7 +92,7 @@ public sealed class AnimationClipSavingTests : IDisposable
     [InlineData("""{"parts": "Character.parts.json", "durationSeconds": 1}""")]
     [InlineData("""{"tracks": {"Arm": [{"seconds": 0}], "Body": []}, "parts": "Character.parts.json", "durationSeconds": 1}""")]
     [InlineData("""{"parts": "tracks", "durationSeconds": 1, "other": {"tracks": {}}, "tracks" : {"}\"{": []}}""")]
-    public void TracksAreSavedWhereverTheyAreInTheFile(string raw)
+    public void GivenTracksAnywhereInTheFile_WhenAClipIsSaved_ThenItsTracksAreSavedAndTheRestStays(string raw)
     {
         using var before = JsonDocument.Parse(raw);
         using var after = JsonDocument.Parse(SaveOver(raw, AddClip()));
@@ -108,7 +108,7 @@ public sealed class AnimationClipSavingTests : IDisposable
     }
 
     [Fact]
-    public void AClipWhoseRawFileChangedIsntSavedOverIt()
+    public void GivenAClipWhoseRawFileChanged_WhenItIsSaved_ThenTheFileAndTheEditsStay()
     {
         var clip = AddClip();
         var changed = Wave.Replace("90", "45", StringComparison.Ordinal);
@@ -118,6 +118,16 @@ public sealed class AnimationClipSavingTests : IDisposable
         Assert.Equal(ErrorCode.FileChanged, _clips.SaveToRawFile(clip).Error.Code);
         Assert.Equal(changed, File.ReadAllText(_rawPath));
         Assert.True(_clips.IsChanged(clip));
+    }
+
+    [Fact]
+    public void GivenAClipWhoseRawFileChanged_WhenItIsSavedOverIt_ThenTheFileHasTheClip()
+    {
+        var clip = AddClip();
+        var changed = Wave.Replace("90", "45", StringComparison.Ordinal);
+        Assert.False(_clips.RemoveKey(clip, 1, 0).IsError);
+        File.WriteAllText(_rawPath, changed);
+        Assert.Equal(ErrorCode.FileChanged, _clips.SaveToRawFile(clip).Error.Code);
 
         Assert.False(_clips.SaveOverRawFile(clip).IsError);
         Assert.DoesNotContain("45", File.ReadAllText(_rawPath), StringComparison.Ordinal);
@@ -125,7 +135,7 @@ public sealed class AnimationClipSavingTests : IDisposable
     }
 
     [Fact]
-    public void AClipIsSavedAgainWithoutCookingInBetween()
+    public void GivenAClipThatWasSavedAndNotCooked_WhenItIsSavedAgain_ThenTheFileHasItsLastEdits()
     {
         var clip = AddClip();
         File.WriteAllText(_rawPath, Wave);
@@ -139,7 +149,7 @@ public sealed class AnimationClipSavingTests : IDisposable
     }
 
     [Fact]
-    public void ASavedClipIsntReplacedByWhatWasCookedBeforeIt()
+    public void GivenASavedClip_WhenItIsReloaded_ThenWhatWasCookedBeforeItDoesNotReplaceIt()
     {
         var clip = AddClip();
         File.WriteAllText(_rawPath, Wave);
@@ -155,7 +165,7 @@ public sealed class AnimationClipSavingTests : IDisposable
     }
 
     [Fact]
-    public void AClipIsReloadedOnceItsRawFileIsTheOneThatWasCooked()
+    public void WhenAClipsRawFileBecomesTheOneThatWasCooked_ThenTheClipIsReloaded()
     {
         var clip = AddClip();
         var changed = Wave + "\n";
@@ -171,7 +181,7 @@ public sealed class AnimationClipSavingTests : IDisposable
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void OnlyAClipThatWasReloadedIsSavedOverWhatWasCookedAgain(bool hasEdits)
+    public void GivenAClipThatWasCookedAgain_WhenItIsSaved_ThenItsFileIsWrittenOnlyIfTheClipWasReloaded(bool hasEdits)
     {
         var clip = AddClip();
         var changed = Wave + "\n";
@@ -195,7 +205,7 @@ public sealed class AnimationClipSavingTests : IDisposable
     [InlineData("""{"tracks": []}""")]
     [InlineData("""{"tracks": {"Arm": [""")]
     [InlineData("""{"tracks""")]
-    public void AFileThatIsntAClipIsntWrittenOver(string raw)
+    public void GivenARawFileThatIsNotAClip_WhenAClipIsSavedOverIt_ThenTheFileStaysAsItWas(string raw)
     {
         var clip = AddClip();
         File.WriteAllText(_rawPath, raw);
@@ -208,7 +218,7 @@ public sealed class AnimationClipSavingTests : IDisposable
     }
 
     [Fact]
-    public void AClipThatCantBeSavedKeepsItsOldFile()
+    public void GivenAFileThatCannotBeWritten_WhenItsClipIsSaved_ThenTheOldFileStays()
     {
         var clip = AddClip();
         File.WriteAllText(_rawPath, Wave);
@@ -222,15 +232,26 @@ public sealed class AnimationClipSavingTests : IDisposable
     }
 
     [Fact]
-    public void AClipWithoutARawFileIsntSaved()
+    public void GivenAClipWithoutARawFile_WhenItIsSaved_ThenNoFileIsMade()
     {
         var clip = AddClip();
-        var options = new AnimationClipOptions { DurationSeconds = 1 };
-        var inCode = _clips.Add(options, default).Value;
 
         Assert.Equal(ErrorCode.FileMissing, _clips.SaveToRawFile(clip).Error.Code);
         Assert.False(File.Exists(_rawPath));
+    }
+
+    [Fact]
+    public void GivenAClipThatWasAddedInCode_WhenItIsSaved_ThenItsFileIsMissing()
+    {
+        var options = new AnimationClipOptions { DurationSeconds = 1 };
+        var inCode = _clips.Add(options, default).Value;
+
         Assert.Equal(ErrorCode.FileMissing, _clips.SaveToRawFile(inCode).Error.Code);
+    }
+
+    [Fact]
+    public void WhenNoClipIsSaved_ThenItsFileIsMissing()
+    {
         Assert.Equal(ErrorCode.FileMissing, _clips.SaveToRawFile(default).Error.Code);
     }
 

@@ -28,7 +28,7 @@ public sealed class EntityTypeTests : IDisposable
     }
 
     [Fact]
-    public void TypesUsedInCodeHaveTheirNames()
+    public void GivenTypesUsedInCode_WhenTheirNamesAreRead_ThenTheyAreAsInTheCode()
     {
         Assert.Equal("TestPosition", GetName<TestPosition>());
         Assert.Equal("TestMarker", GetName<TestMarker>());
@@ -37,7 +37,7 @@ public sealed class EntityTypeTests : IDisposable
     }
 
     [Fact]
-    public void TypesUsedInCodeAreNumberedInNameOrder()
+    public void GivenTypesUsedInCode_WhenTheirNumbersAreRead_ThenTheyAreInNameOrder()
     {
         int[] numbers =
         [
@@ -53,7 +53,7 @@ public sealed class EntityTypeTests : IDisposable
     }
 
     [Fact]
-    public void ATypeKeepsItsNumberWhenItsNamedAfterItWasUsed()
+    public void GivenATypeThatWasUsed_WhenItIsNamed_ThenItKeepsItsNumber()
     {
         const ulong nameHash = 7;
         var used = EntityComponentIndex<UnnamedComponent>.Value;
@@ -66,7 +66,7 @@ public sealed class EntityTypeTests : IDisposable
     }
 
     [Fact]
-    public void TypesUsedInCodeAreGivenTheirKinds()
+    public void GivenTypesUsedInCode_WhenTheirKindsAreRead_ThenEachHasItsOwn()
     {
         Assert.True(EntityComponents.IsTag(EntityComponentIndex<TestMarker>.Value));
         Assert.True(EntityComponents.IsRelationship(EntityComponentIndex<TestFollows>.Value));
@@ -74,7 +74,7 @@ public sealed class EntityTypeTests : IDisposable
     }
 
     [Fact]
-    public void ARelationshipHasItsTargetInItsTable()
+    public void GivenARelationship_WhenItsTargetIsReadFromItsTable_ThenItIsFound()
     {
         var target = _world.CreateEntity();
         _ = _world.CreateEntity().Add<TestFollows>(target);
@@ -86,7 +86,7 @@ public sealed class EntityTypeTests : IDisposable
     }
 
     [Fact]
-    public void AnEntityIsWrittenWithWhetherItWasDestroyed()
+    public void GivenAnEntityThatWasWritten_WhenItIsDestroyedAndWritten_ThenItsTextSaysSo()
     {
         var entity = _world.CreateEntity();
         EntityFields.Write(_text, entity);
@@ -98,8 +98,13 @@ public sealed class EntityTypeTests : IDisposable
 
         Assert.Matches("^#[0-9]+$", alive);
         Assert.Equal(alive + ", destroyed", GetText());
-        _text.Clear();
+    }
+
+    [Fact]
+    public void WhenNoEntityIsWritten_ThenItsTextIsNone()
+    {
         EntityFields.Write(_text, default);
+
         Assert.Equal("none", GetText());
     }
 

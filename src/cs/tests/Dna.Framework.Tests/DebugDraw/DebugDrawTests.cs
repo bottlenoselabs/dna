@@ -58,7 +58,7 @@ public sealed class DebugDrawTests : IDisposable
     }
 
     [Fact]
-    public void ATriangleIsFilledWithItsColor()
+    public void WhenATriangleIsDrawn_ThenItIsFilledWithItsColor()
     {
         InitializeOrSkip(default);
         DebugDraw.AddTriangle(
@@ -75,7 +75,7 @@ public sealed class DebugDrawTests : IDisposable
     }
 
     [Fact]
-    public void AColorsAlphaIsHowMuchOfItCoversWhatIsUnder()
+    public void GivenAHalfTransparentColor_WhenASquareIsDrawn_ThenItCoversHalfOfWhatIsUnder()
     {
         InitializeOrSkip(default);
         AddSquare(new Vector4(0, 0, 0, 0.5f));
@@ -87,7 +87,7 @@ public sealed class DebugDrawTests : IDisposable
     }
 
     [Fact]
-    public void ALineIsTwoPixelsWide()
+    public void WhenALineIsDrawn_ThenItIsTwoPixelsWide()
     {
         InitializeOrSkip(default);
         DebugDraw.AddLine(new Vector2(0, 8), new Vector2(Size, 8), RedColor);
@@ -101,7 +101,7 @@ public sealed class DebugDrawTests : IDisposable
     }
 
     [Fact]
-    public void LinesAreDrawnOverTriangles()
+    public void GivenALineAddedBeforeTriangles_WhenTheyAreDrawn_ThenTheLineIsOverThem()
     {
         InitializeOrSkip(default);
         DebugDraw.AddLine(new Vector2(0, 8), new Vector2(Size, 8), RedColor);
@@ -114,15 +114,15 @@ public sealed class DebugDrawTests : IDisposable
     }
 
     [Fact]
-    public void ShapesAreDrawnOnceAndThenForgotten()
+    public void GivenShapesThatWereDrawn_WhenTheNextFrameIsDrawn_ThenTheyAreForgotten()
     {
         InitializeOrSkip(default);
         AddSquare(RedColor);
         DebugDraw.AddLine(new Vector2(0, 8), new Vector2(Size, 8), BlueColor);
         Assert.Equal(1, DebugDraw.LineCount);
         Assert.Equal(2, DebugDraw.TriangleCount);
-
         _ = DrawAndRead();
+
         var pixels = DrawAndRead();
 
         Assert.Equal(0, DebugDraw.LineCount);
@@ -131,7 +131,7 @@ public sealed class DebugDrawTests : IDisposable
     }
 
     [Fact]
-    public void LinesPastTheMaximumAreLeftOutWithOneWarning()
+    public void GivenAMaximumNumberOfLines_WhenMoreAreAdded_ThenTheyAreLeftOutWithOneWarning()
     {
         var options = new DebugDrawOptions
         {
@@ -151,7 +151,7 @@ public sealed class DebugDrawTests : IDisposable
     }
 
     [Fact]
-    public void ACountOutOfRangeIsAnError()
+    public void WhenDebugDrawIsInitializedWithACountOutOfRange_ThenItIsAnError()
     {
         var options = new DebugDrawOptions { MaximumLineCount = -1 };
 
@@ -163,12 +163,11 @@ public sealed class DebugDrawTests : IDisposable
     }
 
     [Fact]
-    public void DrawingMakesNoGarbage()
+    public void GivenShapesThatWereDrawn_WhenMoreAreDrawn_ThenNoGarbageIsMade()
     {
         InitializeOrSkip(default);
         var commands = _commandPool.Begin();
         BeginRenderPass(commands);
-
         AddSquareAndDraw(commands);
 
         var before = GC.GetAllocatedBytesForCurrentThread();

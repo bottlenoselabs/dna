@@ -12,7 +12,7 @@ public sealed class PluginArgumentsTests
     [InlineData("  ", 0, "")]
     [InlineData("5", 1, "5")]
     [InlineData("  5   Guard ", 2, "Guard")]
-    public void WordsAreBetweenSpaces(
+    public void WhenArgumentsAreRead_ThenTheirWordsAreBetweenSpaces(
         string text,
         int count,
         string last)
@@ -30,7 +30,7 @@ public sealed class PluginArgumentsTests
     [InlineData("a", false, 0)]
     [InlineData("a 5x", false, 0)]
     [InlineData("a 99999999999", false, 0)]
-    public void AnIntegerIsAWholeWord(
+    public void WhenAnIntegerIsRead_ThenItIsAWholeWord(
         string text,
         bool isRead,
         int expected)

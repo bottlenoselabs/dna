@@ -22,7 +22,7 @@ public sealed class AssetBundlePackerTests : IDisposable
     }
 
     [Fact]
-    public void ABundleHasEachAssetSortedByItsPathsBytes()
+    public void WhenAGameIsPacked_ThenItsBundleHasEachAssetSortedByItsPathsBytes()
     {
         WriteCooked("b.txt", "Second");
         WriteCooked("Text/Empty.txt", string.Empty);
@@ -46,7 +46,7 @@ public sealed class AssetBundlePackerTests : IDisposable
     }
 
     [Fact]
-    public void PackingAgainLeavesNothingOfTheBundleBefore()
+    public void GivenABundle_WhenTheGameIsPackedAgain_ThenNothingIsLeftOfTheBundleBefore()
     {
         WriteCooked("Long.txt", new string('a', 1000));
         Assert.Equal(CommandLine.Success, Pack());
@@ -60,7 +60,7 @@ public sealed class AssetBundlePackerTests : IDisposable
     }
 
     [Fact]
-    public void AFolderWhoseNameEndsWithBundleIsABundleOfItsOwn()
+    public void GivenFoldersWhoseNamesEndWithBundle_WhenTheGameIsPacked_ThenEachIsABundleOfItsOwn()
     {
         WriteCooked("a.txt", "Main");
         WriteCooked("file.bundle", "A file isn't a folder");
@@ -82,17 +82,27 @@ public sealed class AssetBundlePackerTests : IDisposable
     }
 
     [Fact]
-    public void AGameWithoutCookedAssetsCantBePacked()
+    public void GivenAGameWithoutCookedAssets_WhenItIsPacked_ThenItFailsWithoutABundle()
     {
         Assert.Equal(CommandLine.Failure, Pack());
         Assert.False(File.Exists(BundlePath));
     }
 
     [Fact]
-    public void OnlyPackTakesAnOutputFolderAndItNeedsOne()
+    public void WhenPackIsRunWithoutAnOutputFolder_ThenThatIsMisuse()
     {
         Assert.Equal(CommandLine.Misused, CommandLine.Run(["pack", _folder.FullName]));
+    }
+
+    [Fact]
+    public void WhenCookIsRunWithAnOutputFolder_ThenThatIsMisuse()
+    {
         Assert.Equal(CommandLine.Misused, CommandLine.Run(["cook", _folder.FullName, "--output", OutputFolder]));
+    }
+
+    [Fact]
+    public void WhenPackIsRunWithAShaderCompiler_ThenThatIsMisuse()
+    {
         Assert.Equal(CommandLine.Misused, CommandLine.Run(["pack", _folder.FullName, "--output", OutputFolder, "--slangc", "slangc"]));
     }
 

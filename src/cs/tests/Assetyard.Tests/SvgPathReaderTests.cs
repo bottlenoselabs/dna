@@ -11,7 +11,7 @@ public sealed class SvgPathReaderTests
     private const int ExtremePrecision = 2;
 
     [Fact]
-    public void AMoveStartsASubpathAndALineAddsAPoint()
+    public void WhenAMoveAndALineAreRead_ThenTheMoveStartsASubpathAndTheLineAddsAPoint()
     {
         var subpath = Assert.Single(Read("M1 2L4 6"));
 
@@ -20,7 +20,7 @@ public sealed class SvgPathReaderTests
     }
 
     [Fact]
-    public void ALowercaseCommandIsMeasuredFromWhereThePathIs()
+    public void WhenALowercaseCommandIsRead_ThenItIsMeasuredFromWhereThePathIs()
     {
         var subpath = Assert.Single(Read("M1 2l3 4h2v-1"));
 
@@ -28,7 +28,7 @@ public sealed class SvgPathReaderTests
     }
 
     [Fact]
-    public void HorizontalAndVerticalLinesKeepTheOtherCoordinate()
+    public void WhenHorizontalAndVerticalLinesAreRead_ThenTheyKeepTheOtherCoordinate()
     {
         var subpath = Assert.Single(Read("M2 3H7V9"));
 
@@ -36,22 +36,37 @@ public sealed class SvgPathReaderTests
     }
 
     [Fact]
-    public void NumbersAfterAMoveAreLines()
+    public void WhenNumbersAfterAMoveAreRead_ThenTheyAreLines()
     {
         Assert.Equal([new Vector2(1, 1), new Vector2(2, 2), new Vector2(3, 1)], Assert.Single(Read("M1 1 2 2 3 1")).Points);
+    }
+
+    [Fact]
+    public void WhenNumbersAfterALowercaseMoveAreRead_ThenTheyAreLinesFromWhereThePathIs()
+    {
         Assert.Equal([new Vector2(1, 1), new Vector2(3, 3)], Assert.Single(Read("m1 1 2 2")).Points);
     }
 
     [Fact]
-    public void NumbersNeedNoSpaceBeforeAMinusOrAPoint()
+    public void GivenNoSpaceBeforeAMinus_WhenNumbersAreRead_ThenEachIsANumberOfItsOwn()
     {
         Assert.Equal([new Vector2(4, 4), new Vector2(-4, 12)], Assert.Single(Read("M4 4l-8 8")).Points);
+    }
+
+    [Fact]
+    public void GivenNoSpaceBeforeAPoint_WhenNumbersAreRead_ThenEachIsANumberOfItsOwn()
+    {
         Assert.Equal([new Vector2(0.5f, 0.5f), new Vector2(1, 0)], Assert.Single(Read("M.5.5l.5-.5")).Points);
+    }
+
+    [Fact]
+    public void GivenCommasBetweenThem_WhenNumbersAreRead_ThenEachIsANumberOfItsOwn()
+    {
         Assert.Equal([new Vector2(1, 2), new Vector2(3, 4)], Assert.Single(Read("M1,2,3,4")).Points);
     }
 
     [Fact]
-    public void ClosingMarksTheSubpathAndGoesBackToItsStart()
+    public void WhenASubpathIsClosed_ThenItIsMarkedAndThePathGoesBackToItsStart()
     {
         var subpaths = Read("M1 1h2v2zl0 5");
 
@@ -63,7 +78,7 @@ public sealed class SvgPathReaderTests
     }
 
     [Fact]
-    public void ACurvePassesThroughItsMiddleAndEndsAtItsEnd()
+    public void WhenACurveIsRead_ThenItPassesThroughItsMiddleAndEndsAtItsEnd()
     {
         var points = Assert.Single(Read("M0 0C0 4 4 4 4 0")).Points;
 
@@ -74,14 +89,19 @@ public sealed class SvgPathReaderTests
     }
 
     [Fact]
-    public void ASmoothCurveMirrorsTheControlPointBeforeIt()
+    public void WhenASmoothCurveIsRead_ThenItMirrorsTheControlPointBeforeIt()
     {
         Assert.Equal(Assert.Single(Read("M0 0C0 4 4 4 4 0C4-4 8-4 8 0")).Points, Assert.Single(Read("M0 0C0 4 4 4 4 0S8-4 8 0")).Points);
+    }
+
+    [Fact]
+    public void WhenALowercaseSmoothCurveIsRead_ThenItMirrorsTheControlPointBeforeIt()
+    {
         Assert.Equal(Assert.Single(Read("M0 0C0 4 4 4 4 0c0-4 4-4 4 0")).Points, Assert.Single(Read("M0 0C0 4 4 4 4 0s4-4 4 0")).Points);
     }
 
     [Fact]
-    public void ASmoothCurveAfterALineStartsStraight()
+    public void GivenNoCurveBeforeIt_WhenASmoothCurveIsRead_ThenItStartsStraight()
     {
         Assert.Equal(Assert.Single(Read("M0 0C0 0 4 4 4 0")).Points, Assert.Single(Read("M0 0S4 4 4 0")).Points);
     }
@@ -89,7 +109,7 @@ public sealed class SvgPathReaderTests
     [Theory]
     [InlineData("M8 2.5a5.5 5.5 0 1 0 0 11", 2.5f, 8)]
     [InlineData("M8 2.5a5.5 5.5 0 1 1 0 11", 8, 13.5f)]
-    public void AnArcStaysOnItsCircleAndTurnsTheWayItsFlagSays(
+    public void WhenAnArcIsRead_ThenItStaysOnItsCircleAndTurnsTheWayItsFlagSays(
         string data,
         float left,
         float right)
@@ -107,7 +127,7 @@ public sealed class SvgPathReaderTests
     [InlineData("M0 0A4 4 0 0 0 4 4", 4, 0, 17)]
     [InlineData("M0 0A4 4 0 1 1 4 4", 4, 0, 49)]
     [InlineData("M0 0A4 4 0 1 0 4 4", 0, 4, 49)]
-    public void AnArcsFlagsPickItsCenterAndWhetherItGoesTheLongWay(
+    public void WhenAnArcIsRead_ThenItsFlagsPickItsCenterAndWhetherItGoesTheLongWay(
         string data,
         float centerX,
         float centerY,
@@ -120,13 +140,13 @@ public sealed class SvgPathReaderTests
     }
 
     [Fact]
-    public void AnArcsFlagsNeedNoSpaces()
+    public void GivenAnArcWithoutSpacesBetweenItsFlags_WhenItIsRead_ThenItIsTheSameAsWithThem()
     {
         Assert.Equal(Assert.Single(Read("M3 8a5 5 0 1 0 10 0")).Points, Assert.Single(Read("M3 8a5 5 0 1010 0")).Points);
     }
 
     [Fact]
-    public void AnArcWhoseRadiiAreTooSmallGrowsUntilItReachesItsEnd()
+    public void GivenAnArcWhoseRadiiAreTooSmall_WhenItIsRead_ThenItGrowsUntilItReachesItsEnd()
     {
         var points = Assert.Single(Read("M0 0A1 1 0 0 1 4 0")).Points;
 
@@ -135,7 +155,7 @@ public sealed class SvgPathReaderTests
     }
 
     [Fact]
-    public void AnArcOfAnEllipseIsTurnedByItsAngle()
+    public void WhenAnArcOfAnEllipseIsRead_ThenItIsTurnedByItsAngle()
     {
         var points = Assert.Single(Read("M0-4A4 2 90 0 1 0 4")).Points;
 
@@ -144,7 +164,7 @@ public sealed class SvgPathReaderTests
     }
 
     [Fact]
-    public void AnArcToWhereThePathIsAddsNothing()
+    public void WhenAnArcToWhereThePathIsIsRead_ThenItAddsNothing()
     {
         Assert.Equal([new Vector2(3, 3)], Assert.Single(Read("M3 3a2 2 0 0 1 0 0")).Points);
     }
@@ -155,7 +175,7 @@ public sealed class SvgPathReaderTests
     [InlineData("M0 0a2 2 0 2 0 4 4", "'a'")]
     [InlineData("5 5", "numbers")]
     [InlineData("M0 0h4z5", "numbers")]
-    public void APathThatCantBeReadSaysWhy(string data, string problemPart)
+    public void WhenAPathThatCannotBeReadIsRead_ThenTheProblemSaysWhy(string data, string problemPart)
     {
         Assert.False(SvgPathReader.TryRead(data, [], out var problem));
         Assert.Contains(problemPart, problem, StringComparison.Ordinal);

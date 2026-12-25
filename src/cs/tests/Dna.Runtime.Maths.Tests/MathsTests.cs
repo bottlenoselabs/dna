@@ -8,7 +8,7 @@ public sealed class MathsTests
     private const ulong ExpectedHash = 10169488785696946501;
 
     [Fact]
-    public void SinCosIsSinAndCos()
+    public void WhenSinCosIsCalculated_ThenItIsSinAndCos()
     {
         foreach (var x in MathsSamples.UnaryInputs())
         {
@@ -22,13 +22,13 @@ public sealed class MathsTests
     [Theory]
     [InlineData(-0.32438123f, 0.72297454f)]
     [InlineData(-0.32201946f, 0.7246841f)]
-    public void ExpHasTheRightLastBitWhereAWrongSeriesHasNot(float power, float expected)
+    public void WhenExpIsCalculated_ThenItsLastBitIsRightWhereThatOfAWrongSeriesIsNot(float power, float expected)
     {
         AssertSameBits(expected, Maths.Exp(power));
     }
 
     [Fact]
-    public void MaxBranchlessGivesWhatMathGives()
+    public void WhenMaxBranchlessIsCalculated_ThenItGivesWhatMathGives()
     {
         foreach (var (left, right) in MathsSamples.BinaryInputs())
         {
@@ -41,7 +41,7 @@ public sealed class MathsTests
     }
 
     [Fact]
-    public void MaxBranchlessGivesTheSecondValueForNaNAndTwoZeros()
+    public void GivenNaNOrTwoZeros_WhenMaxBranchlessIsCalculated_ThenItGivesTheSecondValue()
     {
         AssertSameBits(2, Maths.MaxBranchless(float.NaN, 2));
         AssertSameBits(float.NaN, Maths.MaxBranchless(2, float.NaN));
@@ -49,7 +49,7 @@ public sealed class MathsTests
     }
 
     [Fact]
-    public void TheResultsAreTheSameOnEveryPlatform()
+    public void WhenFunctionsAreCalculated_ThenTheResultsAreTheSameOnEveryPlatform()
     {
         var hash = 14695981039346656037UL;
         Func<float, float>[] functions = [Maths.Sin, Maths.Cos, Maths.Tan, Maths.Asin, Maths.Acos, Maths.Atan, Maths.Exp, Maths.Log];

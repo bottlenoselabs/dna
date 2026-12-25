@@ -11,7 +11,7 @@ public sealed class PngDotNetTests
     [InlineData(1, 1, true)]
     [InlineData(200, 150, true)]
     [InlineData(1280, 720, false)]
-    public void AnImageIsAPngOfItsColors(
+    public void WhenAnImageIsWritten_ThenItIsAPngOfItsColors(
         int width,
         int height,
         bool isBgra)

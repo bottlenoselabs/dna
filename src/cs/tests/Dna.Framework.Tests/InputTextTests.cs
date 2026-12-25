@@ -8,7 +8,7 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 public sealed class InputTextTests
 {
     [Fact]
-    public void EveryKeyButtonAndTypeIsWrittenByItsName()
+    public void WhenAKeyAButtonOrATypeIsWritten_ThenItIsWrittenByItsName()
     {
         foreach (var key in Enum.GetValues<Key>())
         {
@@ -27,7 +27,7 @@ public sealed class InputTextTests
     }
 
     [Fact]
-    public void EveryEventIsReadAsItWasWritten()
+    public void WhenAnEventIsWrittenAndRead_ThenItIsReadAsItWasWritten()
     {
         var events = new List<InputEvent>();
         AddMouseMove(events, new Vector2(0.1f, -3), new Vector2(1e-7f, 3.4e38f));
@@ -68,7 +68,7 @@ public sealed class InputTextTests
     [InlineData("4 Text 233", "4 Text 233\n")]
     [InlineData("4 Text 32 3 4", "4 Text 32 3 4\n")]
     [InlineData("4 TextCommand Copy", "4 TextCommand Copy\n")]
-    public void AnEventsPositionIsOnlyWrittenWhenTheMouseJumped(string text, string written)
+    public void WhenAnEventIsWritten_ThenItsPositionIsOnlyWrittenIfTheMouseJumped(string text, string written)
     {
         var position = Vector2.Zero;
         Assert.Equal(InputTextLine.Event, InputText.ReadLine(Encoding.UTF8.GetBytes(text), ref position, out var frame, out _, out _, out var inputEvent));
@@ -81,7 +81,7 @@ public sealed class InputTextTests
     }
 
     [Fact]
-    public void AFramesTimeIsWrittenInSeconds()
+    public void WhenAFramesTimeIsWrittenAndRead_ThenItIsInSecondsAndTheSame()
     {
         var line = new byte[InputText.MaximumLineLength];
         var position = Vector2.Zero;
@@ -99,7 +99,7 @@ public sealed class InputTextTests
     [InlineData(0x0123456789ABCDEFUL, "3 State 0123456789abcdef\n")]
     [InlineData(1UL, "3 State 0000000000000001\n")]
     [InlineData(ulong.MaxValue, "3 State ffffffffffffffff\n")]
-    public void AFramesStateHashIsWrittenInHexadecimal(ulong stateHash, string written)
+    public void WhenAFramesStateHashIsWrittenAndRead_ThenItIsInHexadecimalAndTheSame(ulong stateHash, string written)
     {
         var line = new byte[InputText.MaximumLineLength];
         var position = Vector2.Zero;
@@ -114,7 +114,7 @@ public sealed class InputTextTests
     }
 
     [Fact]
-    public void AWidgetsNamesAreTheRestOfTheLine()
+    public void WhenALineWithAWidgetIsRead_ThenItsNamesAreTheRestOfTheLine()
     {
         var position = Vector2.Zero;
         var line = "7  MouseMoveTo  \"Solar system\" > [2] > \"New > solar system\" \r"u8;
@@ -131,7 +131,7 @@ public sealed class InputTextTests
     [InlineData("   ")]
     [InlineData("\r")]
     [InlineData("# 1 KeyDown W")]
-    public void BlankLinesAndCommentsAreSkipped(string text)
+    public void WhenABlankLineOrACommentIsRead_ThenItIsSkipped(string text)
     {
         var position = Vector2.Zero;
 
@@ -184,7 +184,7 @@ public sealed class InputTextTests
     [InlineData("1 MouseMoveTo \"Window\" > \"\"")]
     [InlineData("1 MouseMoveTo \"Window\" > [x]")]
     [InlineData("1 MouseMoveTo \"Window\" > [2")]
-    public void ALineThatIsntATimeAStateAnEventOrAWidgetIsDamaged(string text)
+    public void WhenALineThatIsNotATimeAStateAnEventOrAWidgetIsRead_ThenItIsDamaged(string text)
     {
         var position = Vector2.Zero;
 

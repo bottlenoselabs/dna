@@ -59,7 +59,7 @@ public sealed class EditorHotReloadTests : IDisposable
     }
 
     [Fact]
-    public void TheBuildWritesTheCommandThatWatchesTheGamesAssets()
+    public void WhenAGameIsBuilt_ThenTheCommandThatWatchesItsAssetsIsWritten()
     {
         var arguments = GetLines(_watchAssets);
 
@@ -70,7 +70,7 @@ public sealed class EditorHotReloadTests : IDisposable
     }
 
     [Fact]
-    public void TheBuildWritesTheCommandThatBuildsAssetyard()
+    public void WhenAGameIsBuilt_ThenTheCommandThatBuildsAssetyardIsWritten()
     {
         var arguments = GetLines(_buildAssetyard);
 
@@ -83,7 +83,7 @@ public sealed class EditorHotReloadTests : IDisposable
     [InlineData(false, false)]
     [InlineData(false, true)]
     [InlineData(true, true)]
-    public void NothingIsStartedWithoutAWindowOrInARecordingOrReplay(bool hasWindow, bool isRecordingOrReplaying)
+    public void GivenNoWindowOrARecordingOrReplay_WhenHotReloadIsClicked_ThenNothingIsStarted(bool hasWindow, bool isRecordingOrReplaying)
     {
         SetWatchCode("dna-no-such-program", "dna-no-such-program");
         StartOrSkip("dna-no-such-program", hasWindow, isRecordingOrReplaying);
@@ -95,7 +95,7 @@ public sealed class EditorHotReloadTests : IDisposable
     }
 
     [Fact]
-    public void AProgramThatIsntThereTurnsHotReloadOffWithOneError()
+    public void GivenAProgramThatIsNotThere_WhenHotReloadStarts_ThenOneErrorIsLogged()
     {
         StartOrSkip(
             "dna-no-such-program",
@@ -109,7 +109,7 @@ public sealed class EditorHotReloadTests : IDisposable
     }
 
     [Fact]
-    public void AProgramThatEndsByItselfTurnsHotReloadOffWithOneWarning()
+    public void GivenHotReload_WhenItsProgramEndsByItself_ThenItTurnsOffWithOneWarning()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
         StartOrSkip($"sh\n-c\necho start >> '{EventsPath}'; exit 3", true, false);
@@ -125,7 +125,7 @@ public sealed class EditorHotReloadTests : IDisposable
     }
 
     [Fact]
-    public void TheButtonStopsAndStartsTheProgramEachTime()
+    public void GivenARunningProgram_WhenHotReloadIsClickedAgainAndAgain_ThenItStopsAndStartsEachTime()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
         StartOrSkip($"sh\n-c\necho start >> '{EventsPath}'; cat; echo end >> '{EventsPath}'", true, false);
@@ -142,7 +142,7 @@ public sealed class EditorHotReloadTests : IDisposable
     }
 
     [Fact]
-    public void TheProgramStartsOnceItsBuildEnds()
+    public void GivenAProgramWithABuild_WhenHotReloadStarts_ThenTheProgramStartsOnceItsBuildEnds()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
         StartOrSkip(
@@ -158,7 +158,7 @@ public sealed class EditorHotReloadTests : IDisposable
     }
 
     [Fact]
-    public void ABuildThatFailsTurnsHotReloadOffWithOneWarning()
+    public void GivenHotReload_WhenItsBuildFails_ThenItTurnsOffWithOneWarning()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
         StartOrSkip(
@@ -175,7 +175,7 @@ public sealed class EditorHotReloadTests : IDisposable
     }
 
     [Fact]
-    public void TurningHotReloadOffDuringTheBuildDoesntStartTheProgram()
+    public void GivenABuildThatRuns_WhenHotReloadIsTurnedOff_ThenTheProgramDoesNotStart()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
         StartOrSkip(
@@ -195,7 +195,7 @@ public sealed class EditorHotReloadTests : IDisposable
     }
 
     [Fact]
-    public void TurningHotReloadOffAndOnDuringTheBuildStartsTheProgramOnce()
+    public void GivenABuildThatRuns_WhenHotReloadIsTurnedOffAndOn_ThenTheProgramStartsOnce()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
         var finishBuildPath = Path.Combine(_folder.FullName, "finish-build");
@@ -216,7 +216,7 @@ public sealed class EditorHotReloadTests : IDisposable
     }
 
     [Fact]
-    public void ToolsAreBuiltOneAfterTheOtherAndThenBothRun()
+    public void GivenTwoToolsWithBuilds_WhenHotReloadStarts_ThenTheyAreBuiltInTurnAndBothRun()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
         SetWatchCode(
@@ -238,7 +238,7 @@ public sealed class EditorHotReloadTests : IDisposable
     }
 
     [Fact]
-    public void AToolThatFailsLeavesTheOtherRunningAndStartsAgainWithTheButton()
+    public void GivenTwoTools_WhenOneFails_ThenTheOtherRunsOnAndTheButtonStartsBothAgain()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
         SetWatchCode($"sh\n-c\necho code >> '{EventsPath}'; cat; echo end >> '{EventsPath}'", "true");
@@ -257,7 +257,7 @@ public sealed class EditorHotReloadTests : IDisposable
     }
 
     [Fact]
-    public void AGameWithoutRawAssetsStillWatchesItsCode()
+    public void GivenAGameWithoutRawAssets_WhenHotReloadStarts_ThenItsCodeIsWatched()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
         SetWatchCode($"sh\n-c\necho code >> '{EventsPath}'; cat; echo end >> '{EventsPath}'", "true");
@@ -272,7 +272,7 @@ public sealed class EditorHotReloadTests : IDisposable
     }
 
     [Fact]
-    public void WatchCodeThatFailsAloneTurnsHotReloadOff()
+    public void GivenOnlyWatchCode_WhenItFails_ThenHotReloadIsOffUntilItIsClicked()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
         SetWatchCode($"sh\n-c\necho code >> '{EventsPath}'; exit 3", "true");
@@ -286,7 +286,7 @@ public sealed class EditorHotReloadTests : IDisposable
     }
 
     [Fact]
-    public void AToolThatCantBeStartedLeavesTheOtherRunning()
+    public void GivenTwoTools_WhenOneCannotBeStarted_ThenTheOtherRunsAndThereIsOneError()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
         SetWatchCode($"sh\n-c\necho code >> '{EventsPath}'; cat", "true");
@@ -302,7 +302,7 @@ public sealed class EditorHotReloadTests : IDisposable
     }
 
     [Fact]
-    public void ACommandThatCantBeReadTurnsHotReloadOff()
+    public void GivenACommandThatCannotBeRead_WhenHotReloadStarts_ThenItsErrorsAreNotRepeated()
     {
         StartOrSkip("cat", true, false);
         File.Delete(BuildAssetyardPath);
@@ -316,7 +316,7 @@ public sealed class EditorHotReloadTests : IDisposable
     }
 
     [Fact]
-    public void AssetyardWaitsForWatchCodesBuildWhenTurnedOffAndOn()
+    public void GivenABuildOfWatchCodeThatRuns_WhenHotReloadIsTurnedOffAndOn_ThenAssetyardWaitsForIt()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
         SetWatchCode("cat", $"sh\n-c\necho code >> '{EventsPath}'; while [ -d '{_folder.FullName}' ]; do sleep 0.01; done");
@@ -337,7 +337,7 @@ public sealed class EditorHotReloadTests : IDisposable
     }
 
     [Fact]
-    public void DestroyingTheEditorStopsBothTools()
+    public void GivenTwoRunningTools_WhenTheEditorIsDestroyed_ThenBothStop()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
         SetWatchCode($"sh\n-c\necho code >> '{EventsPath}'; cat; echo end >> '{EventsPath}'", "true");
@@ -353,7 +353,7 @@ public sealed class EditorHotReloadTests : IDisposable
     [InlineData("Building", UiIcon.Refresh)]
     [InlineData("Failed", UiIcon.Error)]
     [InlineData("Unchanged", UiIcon.Warning)]
-    public void TheCodesStateIsShownWithoutMovingTheButtons(string state, UiIcon icon)
+    public void GivenCodeThatIsReady_WhenItsStateChanges_ThenTheStateIsShownWithoutMovingTheButtons(string state, UiIcon icon)
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
         SetWatchCode("cat", "true");
@@ -363,8 +363,10 @@ public sealed class EditorHotReloadTests : IDisposable
         var button = FindInToolbar(UiIcon.Bolt);
 
         Assert.Null(FindInToolbar(icon));
+
         File.WriteAllText(CodeStatePath, state);
         ShowUntil(() => FindInToolbar(icon) != null);
+
         Assert.Equal(button, FindInToolbar(UiIcon.Bolt));
         Assert.All(Ui.State.Quads.AsSpan().ToArray(), static x => Assert.True(x.ShapeBottomRight.X <= Width));
 
@@ -373,7 +375,7 @@ public sealed class EditorHotReloadTests : IDisposable
     }
 
     [Fact]
-    public void TheCodesStateIsntShownWhileHotReloadIsOff()
+    public void GivenCodeThatFailed_WhenHotReloadIsTurnedOff_ThenItsStateIsNotShown()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
         SetWatchCode("cat", "true");
@@ -388,7 +390,7 @@ public sealed class EditorHotReloadTests : IDisposable
     }
 
     [Fact]
-    public void AnOldStateIsntShownWhileWatchCodeIsBuilt()
+    public void GivenAnOldState_WhenWatchCodeIsBuilt_ThenTheStateIsNotShown()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
         SetWatchCode("cat", "cat");
@@ -401,7 +403,7 @@ public sealed class EditorHotReloadTests : IDisposable
     }
 
     [Fact]
-    public void ThePlaybackMenuTurnsHotReloadOff()
+    public void GivenARunningTool_WhenHotReloadIsClickedInThePlaybackMenu_ThenTheToolStops()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
         SetWatchCode($"sh\n-c\necho code >> '{EventsPath}'; cat; echo end >> '{EventsPath}'", "true");
@@ -417,7 +419,7 @@ public sealed class EditorHotReloadTests : IDisposable
     }
 
     [Fact]
-    public void TheCodesErrorsAreInDiagnosticsUntilABuildWorks()
+    public void GivenErrorsOfTheCode_WhenItIsBuiltAgain_ThenTheyAreInDiagnosticsUntilABuildWorks()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
         StartWithDiagnostics("Failed\n09:08:07.000\tA.cs:1\tCS0103: oops\n09:08:07.000\tB.cs:2\tCS1002: ; expected");
@@ -436,7 +438,7 @@ public sealed class EditorHotReloadTests : IDisposable
     }
 
     [Fact]
-    public void AClickOnAnErrorOfTheCodeOpensItUntilTheErrorsChange()
+    public void GivenErrorsOfTheCode_WhenOneIsClicked_ThenItIsOpenUntilTheNextClickOrTheErrorsChange()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
         StartWithDiagnostics("Failed\n09:08:07.000\tA.cs:1\tCS0103: oops\n09:08:07.000\tB.cs:2\tCS1002: ; expected");
@@ -465,7 +467,7 @@ public sealed class EditorHotReloadTests : IDisposable
     }
 
     [Fact]
-    public void TheErrorsButtonHidesTheCodesErrors()
+    public void GivenAnErrorOfTheCode_WhenTheErrorsButtonIsClicked_ThenTheErrorIsHidden()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
         StartWithDiagnostics("Failed\n09:08:07.000\tA.cs:1\tCS0103: oops");
@@ -479,7 +481,7 @@ public sealed class EditorHotReloadTests : IDisposable
     }
 
     [Fact]
-    public void TheCodesErrorsAreCountedOnTheTabAndTheButton()
+    public void GivenCodeThatIsReady_WhenItsBuildFails_ThenTheErrorIsCountedOnTheTabAndTheButton()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
         StartWithDiagnostics("Ready");
@@ -494,7 +496,7 @@ public sealed class EditorHotReloadTests : IDisposable
     }
 
     [Fact]
-    public void TheCodesErrorsGoWhenHotReloadIsTurnedOff()
+    public void GivenAnErrorOfTheCode_WhenHotReloadIsTurnedOff_ThenTheErrorIsGone()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
         StartWithDiagnostics("Failed\n09:08:07.000\tA.cs:1\tCS0103: oops");
@@ -507,7 +509,7 @@ public sealed class EditorHotReloadTests : IDisposable
     }
 
     [Fact]
-    public void TheCodesErrorsAreAboveTheLog()
+    public void GivenAWarningInTheLog_WhenTheCodesBuildFails_ThenItsErrorIsAboveTheLog()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
         StartWithDiagnostics("Ready");
@@ -526,7 +528,7 @@ public sealed class EditorHotReloadTests : IDisposable
     [Theory]
     [InlineData("A.cs:1", "09:08:07.000 Error: CS0103: oops (A.cs:1)")]
     [InlineData("", "09:08:07.000 Error: CS0103: oops")]
-    public void CopyTakesTheWholeErrorOfTheCode(string source, string copied)
+    public void GivenAnErrorOfTheCodeThatIsOpen_WhenCopyIsClicked_ThenTheWholeErrorIsCopied(string source, string copied)
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
         StartWithDiagnostics($"Failed\n09:08:07.000\t{source}\tCS0103: oops");
@@ -544,7 +546,7 @@ public sealed class EditorHotReloadTests : IDisposable
     [Theory]
     [InlineData("b.CS")]
     [InlineData("EXPECTED")]
-    public void FilterFindsTheCodesErrorsByMessageOrSource(string search)
+    public void GivenErrorsOfTheCode_WhenAFilterIsTyped_ThenItFindsThemByMessageOrSource(string search)
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
         StartWithDiagnostics("Failed\n09:08:07.000\tA.cs:1\tCS0103: oops\n09:08:07.000\tB.cs:2\tCS1002: ; expected");
@@ -553,6 +555,7 @@ public sealed class EditorHotReloadTests : IDisposable
 
         Click(FilterField);
         Type(search);
+
         Assert.Single(FindErrorRows());
 
         Type("x");

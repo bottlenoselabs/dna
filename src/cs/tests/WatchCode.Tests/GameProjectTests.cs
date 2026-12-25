@@ -10,7 +10,7 @@ public sealed class GameProjectTests
     private static readonly string Root = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "dna"));
 
     [Fact]
-    public void TheCodeOfTheGameItsEngineAndItsPluginsIsWatched()
+    public void WhenAGamesProjectIsRead_ThenTheCodeOfTheGameItsEngineAndItsPluginsIsWatched()
     {
         var game = Parse("true", ["Engine2D/Dna.Engine2D.csproj", "Dna.Framework/Dna.Framework.csproj", "Editor/Dna.Editor.csproj"], ["Editor/Dna.Editor.csproj"]);
 
@@ -19,7 +19,7 @@ public sealed class GameProjectTests
     }
 
     [Fact]
-    public void AnalyzersArentWatched()
+    public void GivenAGameWithAnAnalyzer_WhenItsProjectIsRead_ThenTheAnalyzerIsNotWatched()
     {
         var evaluation = GetEvaluation("true", ["Rules/Rules.csproj"], []).Replace("\"OutputItemType\":\"\"", "\"OutputItemType\":\"Analyzer\"", StringComparison.Ordinal);
 
@@ -27,14 +27,19 @@ public sealed class GameProjectTests
     }
 
     [Fact]
-    public void AGameWithOnlyAPluginHasALibrary()
+    public void GivenAGameWithOnlyAPlugin_WhenItsProjectIsRead_ThenItHasALibrary()
     {
         Assert.NotNull(Parse(string.Empty, [], ["Editor/Dna.Editor.csproj"]));
+    }
+
+    [Fact]
+    public void GivenAGameWithoutAPluginOrALibrary_WhenItsProjectIsRead_ThenThereIsNoGameToWatch()
+    {
         Assert.Null(Parse(string.Empty, ["Dna.Framework/Dna.Framework.csproj"], []));
     }
 
     [Fact]
-    public void AFileThatsReadForLongDoesntStopTheNextStateFromBeingWritten()
+    public void WhenAStateIsWrittenWhileTheFileIsRead_ThenTheStatesAfterItAreStillWritten()
     {
         var folder = Directory.CreateTempSubdirectory("watchcode-tests-");
         var game = new GameProject

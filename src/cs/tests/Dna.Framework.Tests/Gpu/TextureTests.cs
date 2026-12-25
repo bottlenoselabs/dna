@@ -33,7 +33,7 @@ public sealed class TextureTests : IDisposable
     }
 
     [Fact]
-    public void AShaderSamplesThePixelsThatWereCopied()
+    public void WhenPixelsAreCopiedToATexture_ThenAShaderSamplesThem()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip(GpuFormat.Rgba8Unorm);
@@ -48,7 +48,7 @@ public sealed class TextureTests : IDisposable
     }
 
     [Fact]
-    public void ColorsStayTheSameThroughSrgb()
+    public void GivenAnSrgbTextureAndTarget_WhenPixelsAreDrawn_ThenTheirColorsStayTheSame()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip(GpuFormat.Rgba8Srgb);
@@ -64,7 +64,7 @@ public sealed class TextureTests : IDisposable
     }
 
     [Fact]
-    public void TheSmallestMipmapIsTheAverage()
+    public void WhenMipmapsAreGenerated_ThenTheSmallestIsTheAverage()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip(GpuFormat.Rgba8Unorm);
@@ -90,7 +90,7 @@ public sealed class TextureTests : IDisposable
     }
 
     [Fact]
-    public void MipmapsAverageTheLightOfSrgbColors()
+    public void GivenAnSrgbTexture_WhenMipmapsAreGenerated_ThenTheyAverageTheLightOfItsColors()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip(GpuFormat.Rgba8Srgb);
@@ -111,7 +111,7 @@ public sealed class TextureTests : IDisposable
     }
 
     [Fact]
-    public void ATextureThatWasDrawnToCanBeSampled()
+    public void GivenATextureThatWasDrawnTo_WhenAShaderSamplesIt_ThenItHasWhatWasDrawn()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip(GpuFormat.Rgba8Unorm);
@@ -128,7 +128,7 @@ public sealed class TextureTests : IDisposable
     }
 
     [Fact]
-    public void CopiesThatCantWorkAreProblems()
+    public void WhenCopiesAndMipmapsThatCannotWorkAreMade_ThenEachIsAProblem()
     {
         InitializeOrSkip(GpuFormat.Rgba8Unorm);
         _ = WritePixels();
@@ -152,7 +152,7 @@ public sealed class TextureTests : IDisposable
     [InlineData(4, -1, GpuFormat.Rgba8Unorm, ErrorCode.OutOfRange)]
     [InlineData(20000, 4, GpuFormat.Rgba8Unorm, ErrorCode.OutOfRange)]
     [InlineData(4, 4, GpuFormat.None, ErrorCode.NotSupported)]
-    public void ATextureNeedsASizeAndAFormat(
+    public void WhenATextureIsMadeWithoutASizeOrAFormatThatWorks_ThenItIsAnError(
         int width,
         int height,
         GpuFormat format,

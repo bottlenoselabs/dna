@@ -12,7 +12,7 @@ public sealed class DisposableAnalyzerTests
     [InlineData("struct S : System.IAsyncDisposable { public System.Threading.Tasks.ValueTask DisposeAsync() => default; }", 1)]
     [InlineData("interface I : System.IDisposable { }", 1)]
     [InlineData("ref struct S { public void Dispose() { } }", 1)]
-    public async Task FindsIt(
+    public async Task GivenADisposableType_WhenTheCodeIsAnalyzed_ThenItHasAWarning(
         string code,
         int count)
     {
@@ -25,7 +25,7 @@ public sealed class DisposableAnalyzerTests
     [Theory]
     [InlineData("struct S { public void Destroy() { } }")]
     [InlineData("struct S { public void Dispose() { } }")]
-    public async Task IgnoresTypesThatAreNotDisposable(string code)
+    public async Task GivenATypeThatIsNotDisposable_WhenTheCodeIsAnalyzed_ThenThereIsNoWarning(string code)
     {
         var diagnostics = await AnalyzerRunner.RunAsync(new DisposableAnalyzer(), code);
 

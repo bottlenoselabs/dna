@@ -73,7 +73,7 @@ public sealed class UiTooltipTests : IDisposable
     [Theory]
     [InlineData(AlmostRest, false)]
     [InlineData(Rest, true)]
-    public void ATooltipShowsWhenTheMouseHasBeenOnAnIconOnlyButtonForHalfASecond(double seconds, bool isShown)
+    public void GivenAnIconOnlyButton_WhenTheMouseRestsOnIt_ThenItsTooltipShowsAfterHalfASecond(double seconds, bool isShown)
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -90,7 +90,7 @@ public sealed class UiTooltipTests : IDisposable
     }
 
     [Fact]
-    public void ADisabledIconOnlyButtonStillShowsItsTooltip()
+    public void GivenADisabledIconOnlyButton_WhenTheMouseRestsOnIt_ThenItsTooltipStillShows()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -105,7 +105,7 @@ public sealed class UiTooltipTests : IDisposable
     }
 
     [Fact]
-    public void ATooltipGoesAwayWhenTheMouseLeavesAndWaitsAgainWhenItComesBack()
+    public void GivenATooltip_WhenTheMouseLeavesAndComesBack_ThenItGoesAwayAndWaitsAgain()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -125,7 +125,7 @@ public sealed class UiTooltipTests : IDisposable
     }
 
     [Fact]
-    public void ATooltipWaitsAgainOnTheNextControl()
+    public void GivenTwoButtons_WhenTheMouseMovesToTheNext_ThenTheTooltipWaitsAgain()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -145,7 +145,7 @@ public sealed class UiTooltipTests : IDisposable
     }
 
     [Fact]
-    public void APressHidesATooltipUntilTheMouseLeaves()
+    public void GivenATooltip_WhenItsButtonIsPressed_ThenItIsHiddenUntilTheMouseLeaves()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -168,7 +168,7 @@ public sealed class UiTooltipTests : IDisposable
     }
 
     [Fact]
-    public void AClickBeforeATooltipShowsKeepsItAwayUntilTheMouseLeaves()
+    public void GivenATooltipThatDoesNotShowYet_WhenItsButtonIsClicked_ThenItStaysAway()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -186,7 +186,7 @@ public sealed class UiTooltipTests : IDisposable
     }
 
     [Fact]
-    public void KeyboardFocusShowsATooltipAtOnceAndEscapeTakesItAway()
+    public void GivenAButton_WhenItGetsKeyboardFocusAndEscapeIsPressed_ThenItsTooltipShowsAtOnceAndGoesAway()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -205,7 +205,7 @@ public sealed class UiTooltipTests : IDisposable
     }
 
     [Fact]
-    public void FocusesTooltipIsHiddenWhileTheMouseIsOnALaterControlWithATooltip()
+    public void GivenFocusesTooltip_WhenTheMouseIsOnALaterControlWithATooltip_ThenItIsHidden()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -234,7 +234,7 @@ public sealed class UiTooltipTests : IDisposable
     }
 
     [Fact]
-    public void FocusesTooltipIsHiddenWhileTheMouseIsOnAnEarlierControlWithATooltip()
+    public void GivenFocusesTooltip_WhenTheMouseIsOnAnEarlierControlWithATooltip_ThenItIsHidden()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -257,7 +257,7 @@ public sealed class UiTooltipTests : IDisposable
     }
 
     [Fact]
-    public void TheMouseOnTheControlThatHasFocusKeepsItsTooltip()
+    public void GivenFocusesTooltip_WhenTheMouseMovesToTheControlWithFocus_ThenItStays()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -275,7 +275,7 @@ public sealed class UiTooltipTests : IDisposable
     }
 
     [Fact]
-    public void ATooltipIsUnderItsControlInItsMiddleAndNotCutOffByItsWindow()
+    public void GivenATooltip_WhenItIsDrawn_ThenItIsUnderItsControlsMiddleAndNotCutOffByItsWindow()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -303,7 +303,7 @@ public sealed class UiTooltipTests : IDisposable
     }
 
     [Fact]
-    public void ATooltipWithAnOddWidthStartsOnAWholePixel()
+    public void GivenATooltipWithAnOddWidth_WhenItIsDrawn_ThenItStartsOnAWholePixel()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -328,7 +328,7 @@ public sealed class UiTooltipTests : IDisposable
     }
 
     [Fact]
-    public void ATooltipIsARoundRectangleInTheViewportsColorWithABorderAndItsNameInsideOfItsPadding()
+    public void GivenATooltip_WhenItIsDrawn_ThenItIsARoundRectangleWithABorderAndItsNameInside()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -356,7 +356,7 @@ public sealed class UiTooltipTests : IDisposable
     }
 
     [Fact]
-    public void WhatFollowsAButtonWithATooltipIsStillUnderTheWindowInFrontOfItsOwn()
+    public void GivenATooltipOverAWindowInFront_WhenItIsDrawn_ThenWhatFollowsItsButtonIsStillUnderThatWindow()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -373,7 +373,7 @@ public sealed class UiTooltipTests : IDisposable
     }
 
     [Fact]
-    public void ATooltipThatIsWiderThanTheScreenStartsAtItsLeftEdge()
+    public void GivenATooltipWiderThanTheScreen_WhenItIsDrawn_ThenItStartsAtTheScreensLeftEdge()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -393,7 +393,7 @@ public sealed class UiTooltipTests : IDisposable
     }
 
     [Fact]
-    public void ATooltipAtTheScreensLeftEdgeStaysOnTheScreen()
+    public void GivenATooltipAtTheScreensLeftEdge_WhenItIsDrawn_ThenItStaysOnTheScreen()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -411,7 +411,7 @@ public sealed class UiTooltipTests : IDisposable
     }
 
     [Fact]
-    public void ATooltipAtTheScreensRightEdgeStaysOnTheScreen()
+    public void GivenATooltipAtTheScreensRightEdge_WhenItIsDrawn_ThenItStaysOnTheScreen()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -432,7 +432,7 @@ public sealed class UiTooltipTests : IDisposable
     [Theory]
     [InlineData(156, 226)]
     [InlineData(157, 165)]
-    public void ATooltipIsOverItsControlWhenThereIsNoRoomUnderIt(float windowTop, float tooltipTop)
+    public void GivenAControlNearTheScreensBottom_WhenItsTooltipIsDrawn_ThenItIsOverItOnlyWithoutRoomUnderIt(float windowTop, float tooltipTop)
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -451,7 +451,7 @@ public sealed class UiTooltipTests : IDisposable
     }
 
     [Fact]
-    public void ATooltipIsDrawnOverAWindowThatIsInFrontOfItsOwn()
+    public void GivenAWindowInFront_WhenATooltipShowsUnderIt_ThenItIsDrawnOverThatWindow()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -467,7 +467,7 @@ public sealed class UiTooltipTests : IDisposable
     }
 
     [Fact]
-    public void ATooltipShowsItsButtonsNameWithoutWhatFollowsTwoHashes()
+    public void GivenAButtonsNameWithTwoHashes_WhenItsTooltipShows_ThenWhatFollowsThemIsLeftOut()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -483,7 +483,7 @@ public sealed class UiTooltipTests : IDisposable
     }
 
     [Fact]
-    public void AButtonWithACaptionHasNoTooltip()
+    public void GivenAButtonWithACaption_WhenItHasFocusAndTheMouseRestsOnIt_ThenItHasNoTooltip()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -502,7 +502,7 @@ public sealed class UiTooltipTests : IDisposable
     }
 
     [Fact]
-    public void AUiThatStartsAgainWaitsAgainBeforeItsTooltip()
+    public void GivenAUiThatStartedAgain_WhenTheMouseMovesToAButton_ThenItsTooltipWaitsAgain()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -524,7 +524,7 @@ public sealed class UiTooltipTests : IDisposable
     [Theory]
     [InlineData(AlmostRest, false)]
     [InlineData(Rest, true)]
-    public void RestingOnAFormsLabelThatDoesntFitShowsItWholeInATooltip(double seconds, bool isShown)
+    public void GivenAFormsLabelThatDoesNotFit_WhenTheMouseRestsOnIt_ThenATooltipShowsItWholeAfterHalfASecond(double seconds, bool isShown)
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -545,7 +545,7 @@ public sealed class UiTooltipTests : IDisposable
     }
 
     [Fact]
-    public void AFormsLabelThatFitsHasNoTooltip()
+    public void GivenAFormsLabelThatFits_WhenTheMouseRestsOnIt_ThenItHasNoTooltip()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -562,7 +562,7 @@ public sealed class UiTooltipTests : IDisposable
     }
 
     [Fact]
-    public void RestingOnAFieldsValueDoesntShowItsLabelsTooltip()
+    public void GivenAFormsLabelThatDoesNotFit_WhenTheMouseRestsOnTheFieldsValue_ThenItsTooltipDoesNotShow()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();

@@ -37,7 +37,7 @@ public sealed class ShadowTests : IDisposable
     }
 
     [Fact]
-    public void ADepthOnlyRenderPassCastsAShadow()
+    public void GivenADepthOnlyRenderPass_WhenALaterOneReadsItsDepth_ThenThereIsAShadow()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -57,7 +57,7 @@ public sealed class ShadowTests : IDisposable
     }
 
     [Fact]
-    public void ADepthOnlyRenderPassThatDoesntKeepItsDepthIsAProblem()
+    public void WhenADepthOnlyRenderPassDoesNotKeepItsDepth_ThenItIsAProblem()
     {
         InitializeOrSkip();
 
@@ -70,7 +70,7 @@ public sealed class ShadowTests : IDisposable
     }
 
     [Fact]
-    public void APipelineWithoutColorInARenderPassWithColorIsAProblem()
+    public void GivenAPipelineWithoutColor_WhenItDrawsInARenderPassWithColor_ThenItIsAProblem()
     {
         InitializeOrSkip();
 
@@ -90,7 +90,7 @@ public sealed class ShadowTests : IDisposable
     }
 
     [Fact]
-    public void APipelineWithColorInARenderPassWithoutColorIsAProblem()
+    public void GivenAPipelineWithColor_WhenItDrawsInARenderPassWithoutColor_ThenItIsAProblem()
     {
         InitializeOrSkip();
 
@@ -105,7 +105,7 @@ public sealed class ShadowTests : IDisposable
     }
 
     [Fact]
-    public void APipelineWithADepthColorFormatIsAProblem()
+    public void WhenAPipelineIsMadeWithADepthFormatAsItsColorFormat_ThenItIsAnError()
     {
         InitializeOrSkip();
 
@@ -116,7 +116,7 @@ public sealed class ShadowTests : IDisposable
     }
 
     [Fact]
-    public void APipelineWithAColorFormatNeedsAFragmentEntryPoint()
+    public void WhenAPipelineWithAColorFormatIsMadeWithoutAFragmentEntryPoint_ThenItIsAnError()
     {
         InitializeOrSkip();
 
@@ -127,7 +127,7 @@ public sealed class ShadowTests : IDisposable
     }
 
     [Fact]
-    public void APipelineWithoutColorOrDepthIsAProblem()
+    public void WhenAPipelineIsMadeWithoutColorOrDepth_ThenItIsAnError()
     {
         InitializeOrSkip();
 

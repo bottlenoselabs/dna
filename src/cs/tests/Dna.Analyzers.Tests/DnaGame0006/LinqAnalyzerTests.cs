@@ -9,7 +9,7 @@ public sealed class LinqAnalyzerTests
 {
     [Theory]
     [InlineData("using System.Linq; static class C { static bool M(int a) => Enumerable.Range(0, a).Any(); }", 2)]
-    public async Task FindsIt(
+    public async Task GivenCodeWithLinq_WhenTheCodeIsAnalyzed_ThenEachUseHasAWarning(
         string code,
         int count)
     {

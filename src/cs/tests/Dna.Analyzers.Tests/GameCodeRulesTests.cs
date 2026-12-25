@@ -23,7 +23,7 @@ public sealed class GameCodeRulesTests
     [InlineData("static class C { public const string Switch = \"Game.IsEnabled\"; static bool M() => System.AppContext.TryGetSwitch(Switch, out var on) && on; }")]
     [InlineData("static class C { static int M() { const string Text = \"a\"; return Text.Length; } }")]
     [InlineData("static class C { static bool M<T>(T a, T b) => System.Collections.Generic.EqualityComparer<T>.Default.Equals(a, b) || System.Collections.Generic.Comparer<T>.Default.Compare(a, b) == 0; }")]
-    public async Task CodeWithoutWarnings(string code)
+    public async Task GivenCodeThatFollowsTheRules_WhenTheCodeIsAnalyzed_ThenThereIsNoWarning(string code)
     {
         Assert.Empty(await AnalyzerRunner.RunAsync(GameCodeAnalyzers.All, code));
     }
@@ -55,7 +55,7 @@ public sealed class GameCodeRulesTests
     [InlineData("struct S { static bool M() { var b = new System.Text.StringBuilder(); return b.Length > 0; } }", "DnaGame0005 DnaGame0011 DnaGame0005")]
     [InlineData("static class C { static float M(float a) => System.MathF.Sin(a); }", "DnaGame0016")]
     [InlineData("struct S { System.Numerics.Vector3 _position; }", "DnaGame0017")]
-    public async Task EachFindingIsReportedOnce(
+    public async Task GivenCodeThatBreaksARule_WhenTheCodeIsAnalyzed_ThenEachFindingIsReportedOnce(
         string code,
         string ids)
     {
@@ -65,7 +65,7 @@ public sealed class GameCodeRulesTests
     }
 
     [Fact]
-    public async Task TopLevelStatementsAreNotAClass()
+    public async Task GivenTopLevelStatements_WhenTheCodeIsAnalyzed_ThenTheyHaveNoWarningForAClass()
     {
         Assert.Empty(await AnalyzerRunner.RunAsync(GameCodeAnalyzers.All, "return 0;", outputKind: Microsoft.CodeAnalysis.OutputKind.ConsoleApplication));
     }

@@ -6,10 +6,11 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 public sealed class EntityMaskTests
 {
     [Fact]
-    public void AMaskHasEachOfTheMostComponents()
+    public void GivenAnEmptyMask_WhenComponentsUpToTheMaximumAreAdded_ThenItHasOnlyThose()
     {
         var mask = default(EntityMask);
         var isEmpty = mask.IsEmpty;
+
         for (var index = 0; index < World.MaximumComponentCount; index += 3)
         {
             mask.Add(index);
@@ -24,7 +25,7 @@ public sealed class EntityMaskTests
     }
 
     [Fact]
-    public void MasksCompareAcrossEveryWord()
+    public void GivenMasksWithComponentsInEveryWord_WhenTheyAreCompared_ThenEveryWordCounts()
     {
         var table = default(EntityMask);
         table.Add(1);
@@ -54,7 +55,7 @@ public sealed class EntityMaskTests
     }
 
     [Fact]
-    public void AMaskLosesOnlyWhatIsRemoved()
+    public void GivenAMask_WhenAComponentIsRemoved_ThenItLosesOnlyThat()
     {
         var mask = default(EntityMask);
         mask.Add(63);

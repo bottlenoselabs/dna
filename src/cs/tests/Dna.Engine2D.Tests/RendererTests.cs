@@ -49,7 +49,7 @@ public sealed partial class RendererTests : IDisposable
     }
 
     [Fact]
-    public void ASpriteIsDrawnAroundWhereItsTransformPutsIt()
+    public void WhenASpriteIsDrawn_ThenItIsAroundWhereItsTransformPutsIt()
     {
         InitializeOrSkip(default);
         var sprite = Sprite.Create(CreateImage(Red)) with { Size = new Vector2(2, 2) };
@@ -67,7 +67,7 @@ public sealed partial class RendererTests : IDisposable
     }
 
     [Fact]
-    public void SpritesWithDifferentImagesAreDrawnTogether()
+    public void GivenSpritesWithDifferentImages_WhenTheyAreDrawn_ThenEachShowsItsOwn()
     {
         InitializeOrSkip(default);
         var half = new Vector2(4, 8);
@@ -82,7 +82,7 @@ public sealed partial class RendererTests : IDisposable
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void TheSpriteWithTheHigherDepthIsOnTop(bool isNearMadeFirst)
+    public void GivenSpritesWithDifferentDepths_WhenTheyAreDrawn_ThenTheHigherIsOnTop(bool isNearMadeFirst)
     {
         InitializeOrSkip(default);
         var far = Sprite.Create(CreateImage(Red)) with { Size = new Vector2(Size) };
@@ -106,7 +106,7 @@ public sealed partial class RendererTests : IDisposable
     [InlineData(-1, 0)]
     [InlineData(8_388_606, 8_388_607)]
     [InlineData(8_388_606, int.MaxValue)]
-    public void DepthsThatAreOneApartAreToldApart(int farDepth, int nearDepth)
+    public void GivenDepthsAtTheEndsOfTheirRange_WhenSpritesAreDrawn_ThenTheHigherIsOnTop(int farDepth, int nearDepth)
     {
         InitializeOrSkip(default);
         var far = Sprite.Create(CreateImage(Red)) with { Size = new Vector2(Size) };
@@ -118,7 +118,7 @@ public sealed partial class RendererTests : IDisposable
     }
 
     [Fact]
-    public void AChildsDepthIsOnTopOfItsParents()
+    public void GivenAChildOfADeepLayer_WhenItIsDrawn_ThenItsDepthIsOnTopOfItsParents()
     {
         InitializeOrSkip(default);
         var back = Sprite.Create(CreateImage(Red)) with { Size = new Vector2(Size) };
@@ -131,7 +131,7 @@ public sealed partial class RendererTests : IDisposable
     }
 
     [Fact]
-    public void ACutOutSpriteLeavesOutItsClearPixels()
+    public void GivenACutOutSpriteWithClearPixels_WhenItIsDrawn_ThenTheyShowWhatIsBehind()
     {
         InitializeOrSkip(default);
         var behind = Sprite.Create(CreateImage(Blue)) with { Size = new Vector2(Size) };
@@ -143,7 +143,7 @@ public sealed partial class RendererTests : IDisposable
     }
 
     [Fact]
-    public void ABlendedSpriteMixesWithWhatIsBehindIt()
+    public void GivenASpriteBehindABlendedOne_WhenTheyAreDrawn_ThenTheyMix()
     {
         InitializeOrSkip(default);
         var behind = Sprite.Create(CreateImage(Red)) with { Size = new Vector2(Size) };
@@ -155,7 +155,7 @@ public sealed partial class RendererTests : IDisposable
     }
 
     [Fact]
-    public void ABlendedSpriteBehindACutOutOneIsCovered()
+    public void GivenABlendedSpriteBehindACutOutOne_WhenTheyAreDrawn_ThenItIsCovered()
     {
         InitializeOrSkip(default);
         var front = Sprite.Create(CreateImage(Red)) with { Size = new Vector2(Size) };
@@ -169,7 +169,7 @@ public sealed partial class RendererTests : IDisposable
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void BlendedSpritesAreDrawnFromFarToNear(bool isNearMadeFirst)
+    public void WhenBlendedSpritesAreDrawn_ThenTheyMixFromFarToNear(bool isNearMadeFirst)
     {
         InitializeOrSkip(default);
         var far = CreateGlass(HalfGreen);
@@ -189,7 +189,7 @@ public sealed partial class RendererTests : IDisposable
     }
 
     [Fact]
-    public void OfTwoCutOutSpritesWithTheSameDepthTheOneMadeLaterIsOnTop()
+    public void GivenTwoCutOutSpritesWithTheSameDepth_WhenTheyAreDrawn_ThenTheOneMadeLaterIsOnTop()
     {
         InitializeOrSkip(default);
         var first = Sprite.Create(CreateImage(Red)) with { Size = new Vector2(Size) };
@@ -201,7 +201,7 @@ public sealed partial class RendererTests : IDisposable
     }
 
     [Fact]
-    public void OfTwoBlendedSpritesWithTheSameDepthTheOneMadeLaterIsOnTop()
+    public void GivenTwoBlendedSpritesWithTheSameDepth_WhenTheyAreDrawn_ThenTheOneMadeLaterIsOnTop()
     {
         InitializeOrSkip(default);
         var first = CreateGlass(HalfGreen);
@@ -213,7 +213,7 @@ public sealed partial class RendererTests : IDisposable
     }
 
     [Fact]
-    public void AHiddenSpriteAndWhatIsUnderItArentDrawn()
+    public void WhenASpriteIsHiddenAndShownAgain_ThenItAndWhatIsUnderItAreDrawnOnlyWhenShown()
     {
         InitializeOrSkip(default);
         var body = Sprite.Create(CreateImage(Red)) with { Size = new Vector2(Size) };
@@ -229,7 +229,7 @@ public sealed partial class RendererTests : IDisposable
     }
 
     [Fact]
-    public void AWholeImageIsDrawnTheRightWayUp()
+    public void WhenAWholeImageIsDrawn_ThenItIsTheRightWayUp()
     {
         InitializeOrSkip(default);
         var quarters = Sprite.Create(CreateImage(2, 2, [Red, Green, Blue, White])) with { Size = new Vector2(Size) };
@@ -244,7 +244,7 @@ public sealed partial class RendererTests : IDisposable
     }
 
     [Fact]
-    public void ASpriteShowsThePartOfItsImageThatItsSourceIs()
+    public void GivenASpriteOfAPartOfAnImage_WhenItIsDrawn_ThenItShowsOnlyThatPart()
     {
         InitializeOrSkip(default);
         var image = CreateImage(2, 2, [Red, Green, Blue, White]);
@@ -257,7 +257,7 @@ public sealed partial class RendererTests : IDisposable
     }
 
     [Fact]
-    public void ASpriteIsAsLargeAsItsImageUnlessItSaysOtherwise()
+    public void GivenASpriteWithoutASize_WhenItIsDrawn_ThenItIsAsLargeAsItsImage()
     {
         InitializeOrSkip(default);
         var sprite = Sprite.Create(CreateImage(4, 2, [Red, Red, Red, Red, Red, Red, Red, Red]));
@@ -276,7 +276,7 @@ public sealed partial class RendererTests : IDisposable
     }
 
     [Fact]
-    public void ASpriteTurnsCounterclockwiseAndGrowsWithItsTransform()
+    public void GivenATurnedAndScaledSprite_WhenItIsDrawn_ThenItIsTurnedCounterclockwiseAndGrown()
     {
         InitializeOrSkip(default);
         var leftAndRight = Sprite.Create(CreateImage(2, 1, [Red, Green])) with { Size = new Vector2(4, 4) };
@@ -294,7 +294,7 @@ public sealed partial class RendererTests : IDisposable
     }
 
     [Fact]
-    public void ASpriteThatIsMirroredIsStillDrawn()
+    public void GivenAMirroredSprite_WhenItIsDrawn_ThenItShowsMirrored()
     {
         InitializeOrSkip(default);
         var leftAndRight = Sprite.Create(CreateImage(2, 1, [Red, Green])) with { Size = new Vector2(Size) };
@@ -306,7 +306,7 @@ public sealed partial class RendererTests : IDisposable
     }
 
     [Fact]
-    public void TheCameraShowsThePartOfTheWorldAroundIt()
+    public void GivenACameraInTheWorld_WhenTheWorldIsDrawn_ThenItShowsThePartAroundIt()
     {
         InitializeOrSkip(default);
         var sprite = Sprite.Create(CreateImage(Red)) with { Size = new Vector2(50, 100) };
@@ -324,7 +324,7 @@ public sealed partial class RendererTests : IDisposable
     [InlineData(0, -4)]
     [InlineData(0.5f, -2)]
     [InlineData(1, 0)]
-    public void ASpriteMovesWithItsShareOfTheCamera(float cameraShare, int movedPixels)
+    public void GivenASpriteWithAShareOfTheCamera_WhenTheCameraMoves_ThenItMovesWithItsShare(float cameraShare, int movedPixels)
     {
         InitializeOrSkip(default);
         var sprite = Sprite.Create(CreateImage(Red)) with { Size = new Vector2(2, 2) };
@@ -340,7 +340,7 @@ public sealed partial class RendererTests : IDisposable
     }
 
     [Fact]
-    public void ASpriteAtTheWorldPositionOfAPixelIsDrawnOnThatPixel()
+    public void GivenASpriteAtTheWorldPositionOfAPixel_WhenItIsDrawn_ThenItIsOnThatPixel()
     {
         InitializeOrSkip(default);
         const int pixelX = 2;
@@ -367,7 +367,7 @@ public sealed partial class RendererTests : IDisposable
     }
 
     [Fact]
-    public void WhatWasDrawnChangesWithTheNextFrame()
+    public void WhenASpriteMovesAndIsDestroyed_ThenTheNextFrameShowsIt()
     {
         InitializeOrSkip(default);
         var sprite = Sprite.Create(CreateImage(Red)) with { Size = new Vector2(4, 8) };
@@ -386,7 +386,7 @@ public sealed partial class RendererTests : IDisposable
     }
 
     [Fact]
-    public void ASecondRendererDrawsAnotherViewInTheSameFrame()
+    public void GivenTwoRenderers_WhenBothDrawInAFrame_ThenEachShowsItsOwnView()
     {
         InitializeOrSkip(default);
         var sprite = Sprite.Create(CreateImage(Red)) with { Size = new Vector2(Size / 2, Size) };
@@ -422,7 +422,7 @@ public sealed partial class RendererTests : IDisposable
     }
 
     [Fact]
-    public void SpritesPastTheMostItWasMadeForAreLeftOut()
+    public void GivenMoreSpritesThanARendererWasMadeFor_WhenTheyAreDrawn_ThenTheRestAreLeftOut()
     {
         InitializeOrSkip(new RendererOptions { MaximumSpriteCount = 1 });
         Assert.Equal(1, _renderer.MaximumSpriteCount);
@@ -436,7 +436,7 @@ public sealed partial class RendererTests : IDisposable
     }
 
     [Fact]
-    public void ASpriteWithoutAnImageIsLeftOut()
+    public void GivenASpriteWithoutAnImage_WhenItIsDrawn_ThenItIsLeftOut()
     {
         InitializeOrSkip(default);
         var sprite = new Sprite { Size = new Vector2(Size) };
@@ -446,7 +446,7 @@ public sealed partial class RendererTests : IDisposable
     }
 
     [Fact]
-    public void ALinearFilterBlendsThePixelsOfAnImage()
+    public void GivenALinearFilter_WhenAnImageIsDrawn_ThenItsPixelsBlend()
     {
         InitializeOrSkip(new RendererOptions { Filter = GpuFilter.Linear });
         var blackAndWhite = Sprite.Create(CreateImage(2, 1, [Black, White])) with { Size = new Vector2(Size) };
@@ -459,7 +459,7 @@ public sealed partial class RendererTests : IDisposable
     }
 
     [Fact]
-    public void ItCantBeMadeForFewerThanOneSprite()
+    public void WhenARendererIsMadeForFewerThanOneSprite_ThenItIsAnError()
     {
         InitializeGpuOrSkip();
 
@@ -470,7 +470,7 @@ public sealed partial class RendererTests : IDisposable
     }
 
     [Fact]
-    public void ItIsAliveUntilItIsDestroyed()
+    public void WhenARendererIsDestroyedTwice_ThenItIsNotAlive()
     {
         InitializeGpuOrSkip();
         var renderer = Renderer.Create(GpuFormat.Rgba8Unorm).Value;

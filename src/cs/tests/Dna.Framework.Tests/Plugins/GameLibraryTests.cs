@@ -18,7 +18,7 @@ public sealed unsafe class GameLibraryTests : IDisposable
     }
 
     [Fact]
-    public void ALibraryRegistersItsSystems()
+    public void WhenALibraryIsAttached_ThenItRegistersItsSystems()
     {
         var load = CreateLoad();
 
@@ -34,7 +34,7 @@ public sealed unsafe class GameLibraryTests : IDisposable
     }
 
     [Fact]
-    public void ALibraryBuiltWithAnotherFrameworkRegistersNothing()
+    public void GivenALibraryBuiltWithAnotherFramework_WhenItIsAttached_ThenItRegistersNothing()
     {
         var load = CreateLoad();
         load.GameFrameworkHash++;
@@ -43,31 +43,31 @@ public sealed unsafe class GameLibraryTests : IDisposable
     }
 
     [Fact]
-    public void AChangedComponentIsRefused()
+    public void GivenAChangedComponent_WhenALibraryIsAttached_ThenItIsRefused()
     {
         AssertChangedLayoutIsRefused("TestPosition");
     }
 
     [Fact]
-    public void AChangedSystemIsRefused()
+    public void GivenAChangedSystem_WhenALibraryIsAttached_ThenItIsRefused()
     {
         AssertChangedLayoutIsRefused("ThirdProgressSystem");
     }
 
     [Fact]
-    public void AChangedParallelSystemIsRefused()
+    public void GivenAChangedParallelSystem_WhenALibraryIsAttached_ThenItIsRefused()
     {
         AssertChangedLayoutIsRefused("MovingSystem");
     }
 
     [Fact]
-    public void AChangedTagIsRefused()
+    public void GivenAChangedTag_WhenALibraryIsAttached_ThenItIsRefused()
     {
         AssertChangedLayoutIsRefused("TestMarker");
     }
 
     [Fact]
-    public void ANewComponentIsKnownFromThenOn()
+    public void GivenANewComponent_WhenALibraryIsAttached_ThenItIsKnownFromThenOn()
     {
         var load = CreateLoad();
         var count = load.GameLayouts.Count;
@@ -83,7 +83,7 @@ public sealed unsafe class GameLibraryTests : IDisposable
     }
 
     [Fact]
-    public void ALibraryCanBeAttachedAgain()
+    public void WhenALibraryIsAttachedManyTimes_ThenItStillRegistersItsSystems()
     {
         var load = CreateLoad();
         for (var i = 0; i <= EntityTypes.MaximumRegistrationCount; i++)
@@ -100,7 +100,7 @@ public sealed unsafe class GameLibraryTests : IDisposable
     }
 
     [Fact]
-    public void AGamesLibraryIsntAPluginAndAPluginIsntAGamesLibrary()
+    public void WhenAGamesLibraryAndAPluginAreAttachedAsEachOther_ThenBothAreErrors()
     {
         var plugin = default(PluginState);
         var gameLoad = CreateLoad();
@@ -121,7 +121,7 @@ public sealed unsafe class GameLibraryTests : IDisposable
     }
 
     [Fact]
-    public void AWorldRunsTheLibrarysSystem()
+    public void GivenALibrarysSystem_WhenAWorldIsMadeAndRuns_ThenItRunsThatSystem()
     {
         GameLibrary.Use(CreateReplacement<ThirdProgressSystem>());
         var world = CreateWorld();
@@ -131,7 +131,7 @@ public sealed unsafe class GameLibraryTests : IDisposable
     }
 
     [Fact]
-    public void EveryWorldSwapsItsSystemsBetweenTwoSteps()
+    public void GivenTwoWorlds_WhenALibraryIsUsedBetweenTwoSteps_ThenBothSwapTheirSystems()
     {
         var first = CreateWorld();
         var second = CreateWorld();
@@ -146,7 +146,7 @@ public sealed unsafe class GameLibraryTests : IDisposable
     }
 
     [Fact]
-    public void ASystemThatTheNewBuildDoesntHaveKeepsItsCode()
+    public void GivenAWorldsSystem_WhenANewBuildDoesNotHaveIt_ThenItKeepsItsCode()
     {
         GameLibrary.Use(CreateReplacement<ThirdProgressSystem>());
         var world = CreateWorld();
@@ -158,7 +158,7 @@ public sealed unsafe class GameLibraryTests : IDisposable
     }
 
     [Fact]
-    public void ASystemThatCouldNeverRunIsntSwapped()
+    public void GivenAWorldsSystem_WhenANewBuildsCouldNeverRun_ThenItIsNotSwapped()
     {
         GameLibrary.Use(CreateReplacement<ThirdProgressSystem>());
         var world = CreateWorld();

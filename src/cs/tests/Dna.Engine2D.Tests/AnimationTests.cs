@@ -33,7 +33,7 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
-    public void APartMovesBetweenKeys()
+    public void GivenKeysWithTwoOffsets_WhenAClipPlays_ThenItsPartMovesBetweenThem()
     {
         Span<AnimationKey> keys = stackalloc AnimationKey[2];
         keys[0] = AnimationKey.Create(0, 0, 0, Vector2.Zero);
@@ -47,7 +47,7 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
-    public void APartTurnsBetweenKeys()
+    public void GivenKeysWithTwoAngles_WhenAClipPlays_ThenItsPartTurnsBetweenThem()
     {
         Span<AnimationKey> keys = stackalloc AnimationKey[2];
         keys[0] = AnimationKey.Create(0, 0, 0, Vector2.Zero);
@@ -61,7 +61,7 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
-    public void AClipThatDoesntLoopStopsAtItsEnd()
+    public void GivenAClipThatDoesNotLoop_WhenItPlaysPastItsEnd_ThenItStopsThere()
     {
         Span<AnimationKey> keys = stackalloc AnimationKey[2];
         keys[0] = AnimationKey.Create(0, 0, 0, Vector2.Zero);
@@ -80,7 +80,7 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
-    public void ALoopingClipStartsAgainAfterItsEnd()
+    public void GivenALoopingClip_WhenItPlaysPastItsEnd_ThenItStartsAgain()
     {
         Span<AnimationKey> keys = stackalloc AnimationKey[1];
         keys[0] = AnimationKey.Create(0, 0, 0, Vector2.Zero);
@@ -96,7 +96,7 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
-    public void ALoopingClipMovesFromItsLastKeyBackToItsFirst()
+    public void GivenALoopingClip_WhenItPlaysPastItsLastKey_ThenItsPartMovesBackToTheFirst()
     {
         Span<AnimationKey> keys = stackalloc AnimationKey[2];
         keys[0] = AnimationKey.Create(0, 0, 0, Vector2.Zero);
@@ -112,7 +112,7 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
-    public void SpeedScalesHowFastAClipPlays()
+    public void GivenASpeed_WhenAClipPlays_ThenItsTimeIsScaledByIt()
     {
         Span<AnimationKey> keys = stackalloc AnimationKey[1];
         keys[0] = AnimationKey.Create(0, 0, 0, Vector2.Zero);
@@ -126,7 +126,7 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
-    public void APlayedBackwardLoopingClipWrapsToItsEnd()
+    public void GivenALoopingClipAtItsStart_WhenItPlaysBackward_ThenItWrapsToItsEnd()
     {
         Span<AnimationKey> keys = stackalloc AnimationKey[1];
         keys[0] = AnimationKey.Create(0, 0, 0, Vector2.Zero);
@@ -140,7 +140,7 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
-    public void APartTurnsAroundItsPivotAtItsJoint()
+    public void GivenAPartWithAJointAndAPivot_WhenItsClipTurnsIt_ThenItTurnsAroundItsPivotAtItsJoint()
     {
         Span<AnimationKey> keys = stackalloc AnimationKey[1];
         keys[0] = AnimationKey.Create(0, 0, QuarterTurn, Vector2.Zero);
@@ -161,7 +161,7 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
-    public void AnAddedAngleTurnsAPartOnTopOfItsClip()
+    public void GivenAPartWithAnAddedAngle_WhenItsClipTurnsIt_ThenItTurnsByBoth()
     {
         Span<AnimationKey> keys = stackalloc AnimationKey[1];
         keys[0] = AnimationKey.Create(0, 0, QuarterTurn, Vector2.Zero);
@@ -175,7 +175,7 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
-    public void EachPartFollowsItsOwnTrack()
+    public void GivenPartsOnDifferentTracks_WhenAClipPlays_ThenEachFollowsItsOwn()
     {
         Span<AnimationKey> keys = stackalloc AnimationKey[2];
         keys[0] = AnimationKey.Create(0, 0, 0, new Vector2(1, 0));
@@ -201,7 +201,7 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
-    public void APartOfAPartFollowsTheCharactersClip()
+    public void GivenAPartOfAPart_WhenTheCharactersClipPlays_ThenItFollowsTheClip()
     {
         Span<AnimationKey> keys = stackalloc AnimationKey[2];
         keys[0] = AnimationKey.Create(0, 0, QuarterTurn, new Vector2(1, 0));
@@ -218,7 +218,7 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
-    public void APartOfAPartFollowsTheNearestClip()
+    public void GivenAPartOfAPartWithItsOwnClip_WhenTheClipsPlay_ThenItFollowsTheNearestOne()
     {
         var character = CreateCharacter(AddStillClip(0, new Vector2(1, 0)));
         var arm = CreatePart(character, default(AnimationPart)).Set(AnimationPlaying.Create(AddStillClip(0, new Vector2(0, 3))));
@@ -231,7 +231,7 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
-    public void ACharacterWithNoClipDoesntTakeItsParents()
+    public void GivenACharacterWithNoClip_WhenItsParentsClipPlays_ThenItsPartsDoNotFollowIt()
     {
         var mount = CreateCharacter(AddStillClip(0, new Vector2(4, 0)));
         var rider = _world.CreateEntity().Set(Transform.Identity).Add<ChildOf>(mount);
@@ -243,7 +243,7 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
-    public void APartKeepsItsDepth()
+    public void GivenAPartWithADepth_WhenItsClipPlays_ThenItKeepsIt()
     {
         Span<AnimationKey> keys = stackalloc AnimationKey[1];
         keys[0] = AnimationKey.Create(0, 0, 0, Vector2.Zero);
@@ -259,7 +259,7 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
-    public void ChangingTheClipPosesThePartsFromTheNewOne()
+    public void GivenACharacterPlayingAClip_WhenItsClipIsChanged_ThenItsPartIsPosedFromTheNewOne()
     {
         Span<AnimationKey> standing = stackalloc AnimationKey[1];
         standing[0] = AnimationKey.Create(0, 0, 0, new Vector2(0, 2));
@@ -278,7 +278,7 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
-    public void APartBlendsFromItsPoseToTheNewClips()
+    public void GivenABlendTime_WhenACharactersClipIsChanged_ThenItsPartBlendsFromItsPoseToTheNewOne()
     {
         var part = CreatePart(CreateCharacter(AddStillClip(0, new Vector2(4, 0))), default(AnimationPart));
         _world.Progress();
@@ -298,7 +298,7 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
-    public void ABlendThatsInterruptedGoesOnFromWhereItWas()
+    public void GivenABlend_WhenAnotherInterruptsIt_ThenThePartGoesOnFromWhereItWas()
     {
         var character = CreateCharacter(AddStillClip(0, Vector2.Zero));
         var part = CreatePart(character, default(AnimationPart));
@@ -317,7 +317,7 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
-    public void AnAddedAngleIsntBlended()
+    public void GivenABlend_WhenAnAngleIsAddedToAPart_ThenTheAngleIsNotBlended()
     {
         var character = CreateCharacter(AddStillClip(0, Vector2.Zero));
         var part = CreatePart(character, default(AnimationPart));
@@ -331,7 +331,7 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
-    public void PoseShowsAnEntityThatNoStepHasSeen()
+    public void GivenACharacterThatNoStepHasSeen_WhenTheWorldIsPosed_ThenItsPartIsWhereItsClipPutsIt()
     {
         Transforms.AddSystems(_world);
         var character = CreateCharacter(AddStillClip(0, new Vector2(8, 4)));
@@ -344,7 +344,7 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
-    public void PoseAtEndsABlend()
+    public void GivenABlend_WhenItsClipIsPosedAtATime_ThenTheBlendEnds()
     {
         var character = CreateCharacter(AddStillClip(0, Vector2.Zero));
         var part = CreatePart(character, default(AnimationPart));
@@ -362,7 +362,7 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
-    public void APartOfACharacterWithNoClipIsAtRest()
+    public void GivenACharacterWithNoClip_WhenTheWorldProgresses_ThenItsPartIsAtRest()
     {
         var character = _world.CreateEntity().Set(Transform.Identity).Set(default(AnimationPlaying));
         var part = CreatePart(character, new AnimationPart { Joint = new Vector2(3, 4) });
@@ -373,7 +373,7 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
-    public void ClipsAreNumberedFromOne()
+    public void WhenClipsAreAdded_ThenEachHasItsOwnNumberAndNoneIsZero()
     {
         Span<AnimationKey> keys = stackalloc AnimationKey[1];
         keys[0] = AnimationKey.Create(0, 0, 0, Vector2.Zero);
@@ -388,7 +388,7 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
-    public void AClipNeedsADuration()
+    public void WhenAClipWithoutADurationIsAdded_ThenItIsAnError()
     {
         var options = new AnimationClipOptions { DurationSeconds = 0 };
 
@@ -398,7 +398,7 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
-    public void AKeyOutsideItsClipIsAnError()
+    public void WhenAClipWithAKeyAfterItsEndIsAdded_ThenItIsAnError()
     {
         Span<AnimationKey> keys = stackalloc AnimationKey[1];
         keys[0] = AnimationKey.Create(0, 2, 0, Vector2.Zero);
@@ -410,7 +410,7 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
-    public void AKeyOnATrackOutOfRangeIsAnError()
+    public void WhenAClipWithAKeyOnATrackOutOfRangeIsAdded_ThenItIsAnError()
     {
         Span<AnimationKey> keys = stackalloc AnimationKey[1];
         keys[0] = AnimationKey.Create(AnimationClips.LargestTrackCount, 0, 0, Vector2.Zero);
@@ -422,7 +422,7 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
-    public void KeysOutOfOrderAreAnError()
+    public void WhenAClipWithKeysOutOfOrderIsAdded_ThenItIsAnError()
     {
         Span<AnimationKey> keys = stackalloc AnimationKey[2];
         keys[0] = AnimationKey.Create(1, 0, 0, Vector2.Zero);
@@ -436,7 +436,7 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
-    public void AClipIsAddedFromItsCookedFile()
+    public void GivenAClipAddedFromItsCookedFile_WhenItPlays_ThenItsPartFollowsTheFilesKeys()
     {
         var clip = _clips.AddFromFile("Animation/Wave.clip2d"u8);
         Assert.False(clip.IsError);
@@ -449,7 +449,7 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
-    public void AClipThatIsntCookedIsAnError()
+    public void WhenAClipThatIsNotCookedIsAdded_ThenItIsAnError()
     {
         var result = _clips.AddFromFile("Animation/Missing.clip2d"u8);
 
@@ -458,7 +458,7 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
-    public void AClipThatAssetyardDidntCookIsAnError()
+    public void WhenAClipThatAssetyardDidNotCookIsAdded_ThenItIsAnError()
     {
         var result = _clips.AddFromFile("Animation/Damaged.clip2d"u8);
 
@@ -467,20 +467,28 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
-    public void ATrackIsFoundByItsPartsName()
+    public void GivenACookedClip_WhenATrackIsLookedForByItsPartsName_ThenItIsFound()
     {
         var clip = _clips.AddFromFile("Animation/Wave.clip2d"u8);
         Assert.False(clip.IsError);
 
         Assert.True(_clips.TryFindTrack(clip.Value, "Body"u8, out var body));
         Assert.True(_clips.TryFindTrack(clip.Value, "Arm"u8, out var arm));
-        Assert.False(_clips.TryFindTrack(clip.Value, "Leg"u8, out _));
         Assert.Equal(0, body);
         Assert.Equal(1, arm);
     }
 
     [Fact]
-    public void AClipAddedInCodeHasNoNames()
+    public void GivenACookedClip_WhenATrackIsLookedForByAnotherName_ThenItIsNotFound()
+    {
+        var clip = _clips.AddFromFile("Animation/Wave.clip2d"u8);
+        Assert.False(clip.IsError);
+
+        Assert.False(_clips.TryFindTrack(clip.Value, "Leg"u8, out _));
+    }
+
+    [Fact]
+    public void GivenAClipAddedInCode_WhenATrackIsLookedForByName_ThenItIsNotFound()
     {
         Span<AnimationKey> keys = stackalloc AnimationKey[1];
         keys[0] = AnimationKey.Create(0, 0, 0, Vector2.Zero);
@@ -491,7 +499,7 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
-    public void ACookedClipWhoseNamesAreCutShortIsAnError()
+    public void WhenACookedClipWhoseNamesAreCutShortIsAdded_ThenItIsAnError()
     {
         var result = _clips.AddFromFile("Animation/CutShort.clip2d"u8);
 
@@ -500,7 +508,7 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
-    public void PoseAtPosesTheCharactersPlayingAClipWithoutAStep()
+    public void WhenAClipIsPosedAtATime_ThenOnlyTheCharactersPlayingItArePosedWithoutAStep()
     {
         Span<AnimationKey> keys = stackalloc AnimationKey[2];
         keys[0] = AnimationKey.Create(0, 0, 0, Vector2.Zero);
@@ -526,7 +534,7 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
-    public void PoseAtStopsAtTheClipsEnds()
+    public void WhenAClipIsPosedAfterItsEndAndBeforeItsStart_ThenItStopsAtEach()
     {
         Span<AnimationKey> keys = stackalloc AnimationKey[1];
         keys[0] = AnimationKey.Create(0, 0, 0, Vector2.Zero);
@@ -547,7 +555,7 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
-    public void AKeyIsAddedInOrderOfItsTime()
+    public void GivenAClip_WhenAKeyIsAdded_ThenItIsInOrderOfItsTime()
     {
         var clip = AddClipOfTwoTracks();
         var nextClip = AddClipOfTwoTracks();
@@ -565,7 +573,7 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
-    public void AKeyIsAddedToATrackWithoutKeys()
+    public void GivenATrackWithoutKeys_WhenAKeyIsAdded_ThenTheTrackHasIt()
     {
         var clip = AddClipOfTwoTracks();
         Assert.False(_clips.RemoveKey(clip, 0, 0).IsError);
@@ -586,7 +594,7 @@ public sealed class AnimationTests : IDisposable
     [InlineData(0, float.NaN)]
     [InlineData(2, 0.5f)]
     [InlineData(-1, 0.5f)]
-    public void AKeyThatDoesntFitItsClipIsntAdded(int track, float seconds)
+    public void WhenAKeyThatDoesNotFitItsClipIsAdded_ThenItIsAnErrorAndTheKeysStay(int track, float seconds)
     {
         var clip = AddClipOfTwoTracks();
         var key = AnimationKey.Create(track, seconds, 0, Vector2.Zero);
@@ -600,7 +608,7 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
-    public void AChangedKeyChangesThePose()
+    public void WhenAKeyIsChanged_ThenThePoseChanges()
     {
         var clip = AddClipOfTwoTracks();
         var part = CreatePart(CreateCharacter(clip), default(AnimationPart));
@@ -623,7 +631,7 @@ public sealed class AnimationTests : IDisposable
     [InlineData(1, 2)]
     [InlineData(2, 0.5f)]
     [InlineData(-1, 0.5f)]
-    public void AKeyDoesntMovePastTheKeysAroundIt(int index, float seconds)
+    public void WhenAKeyIsMovedPastTheKeysAroundItOrOutOfItsClip_ThenItIsAnErrorAndTheKeysStay(int index, float seconds)
     {
         var clip = AddClipOfTwoTracks();
         var key = AnimationKey.Create(0, seconds, 0, Vector2.Zero);
@@ -636,7 +644,7 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
-    public void ARemovedKeyLeavesTheOtherTracksKeys()
+    public void WhenAKeyIsRemoved_ThenTheOtherTracksAndClipsKeepTheirs()
     {
         var clip = AddClipOfTwoTracks();
         var nextClip = AddClipOfTwoTracks();
@@ -649,14 +657,23 @@ public sealed class AnimationTests : IDisposable
         AssertKeySeconds(nextClip, 1, [0.25f, 0.75f]);
     }
 
-    [Fact]
-    public void AKeyThatIsntThereIsntRemoved()
+    [Theory]
+    [InlineData(0, 2)]
+    [InlineData(0, -1)]
+    [InlineData(2, 0)]
+    public void WhenAKeyThatIsNotThereIsRemoved_ThenItIsAnErrorAndTheKeysStay(int track, int index)
     {
         var clip = AddClipOfTwoTracks();
 
-        Assert.True(_clips.RemoveKey(clip, 0, 2).IsError);
-        Assert.True(_clips.RemoveKey(clip, 0, -1).IsError);
-        Assert.True(_clips.RemoveKey(clip, 2, 0).IsError);
+        Assert.True(_clips.RemoveKey(clip, track, index).IsError);
+        AssertKeySeconds(clip, 0, [0, 1]);
+    }
+
+    [Fact]
+    public void WhenAKeyIsRemovedFromNoClip_ThenItIsAnErrorAndTheOtherClipsKeysStay()
+    {
+        var clip = AddClipOfTwoTracks();
+
         Assert.True(_clips.RemoveKey(default, 0, 0).IsError);
         AssertKeySeconds(clip, 0, [0, 1]);
     }

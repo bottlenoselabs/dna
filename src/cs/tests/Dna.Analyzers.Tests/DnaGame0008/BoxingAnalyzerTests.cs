@@ -9,7 +9,7 @@ public sealed class BoxingAnalyzerTests
 {
     [Theory]
     [InlineData("static class C { static bool M(int a) { System.IComparable c = a; return c != null; } }", 1)]
-    public async Task FindsIt(
+    public async Task GivenAValueThatIsBoxed_WhenTheCodeIsAnalyzed_ThenItHasAWarning(
         string code,
         int count)
     {

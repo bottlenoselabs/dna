@@ -40,7 +40,7 @@ public sealed class UiAutocompleteTests : IDisposable
     }
 
     [Fact]
-    public void TypingShowsTheOptionsThatMatchAndEnterChoosesTheFirst()
+    public void GivenAFocusedField_WhenTextIsTypedAndEnterIsPressed_ThenTheMatchesAreShownAndTheFirstIsChosen()
     {
         InitializeOrSkip();
         Show();
@@ -63,7 +63,7 @@ public sealed class UiAutocompleteTests : IDisposable
     }
 
     [Fact]
-    public void UpAndDownMoveTheHighlightThatEnterChooses()
+    public void GivenSuggestions_WhenDownUpAndEnterArePressed_ThenTheHighlightedOneIsChosen()
     {
         InitializeOrSkip();
         Show();
@@ -85,7 +85,7 @@ public sealed class UiAutocompleteTests : IDisposable
     }
 
     [Fact]
-    public void ChangingTheTextHighlightsTheFirstSuggestionAgain()
+    public void GivenAMovedHighlight_WhenTheTextChanges_ThenTheFirstSuggestionIsHighlightedAgain()
     {
         InitializeOrSkip();
         Show();
@@ -107,7 +107,7 @@ public sealed class UiAutocompleteTests : IDisposable
     }
 
     [Fact]
-    public void DownOpensTheListWithAtMostEightAndTheDetailIsMatchedToo()
+    public void GivenAFocusedField_WhenDownIsPressed_ThenTheListOpensWithAtMostEight()
     {
         InitializeOrSkip();
         Show();
@@ -116,7 +116,19 @@ public sealed class UiAutocompleteTests : IDisposable
 
         Assert.True(Down(Key.DownArrow));
         Show();
+
         Assert.Equal([0, 1, 2, 3, 4, 5, 6, 7], _shown);
+    }
+
+    [Fact]
+    public void GivenAnOpenList_WhenADetailIsTyped_ThenTheOptionWithThatDetailIsShown()
+    {
+        InitializeOrSkip();
+        Show();
+        FocusWithTheKeys();
+        Assert.True(Down(Key.DownArrow));
+        Show();
+
         TypeText("LAST");
         Show();
 
@@ -124,7 +136,7 @@ public sealed class UiAutocompleteTests : IDisposable
     }
 
     [Fact]
-    public void AClickOnASuggestionChoosesIt()
+    public void GivenSuggestions_WhenOneIsClicked_ThenItIsChosen()
     {
         InitializeOrSkip();
         Show();
@@ -144,7 +156,7 @@ public sealed class UiAutocompleteTests : IDisposable
     }
 
     [Fact]
-    public void EscapeClosesTheListAndKeepsTheValueAndLeavingDiscardsTheText()
+    public void GivenTypedText_WhenEscapeClosesTheListAndTheFieldIsLeft_ThenTheTextIsDiscardedAndTheValueKept()
     {
         InitializeOrSkip();
         _chosen = 0;
@@ -170,7 +182,7 @@ public sealed class UiAutocompleteTests : IDisposable
     }
 
     [Fact]
-    public void TextThatMatchesNothingSaysSo()
+    public void GivenAFocusedField_WhenTextThatMatchesNothingIsTyped_ThenTheListIsOneRowWithoutOptions()
     {
         InitializeOrSkip();
         Show();
@@ -189,7 +201,7 @@ public sealed class UiAutocompleteTests : IDisposable
     }
 
     [Fact]
-    public void FocusFromTheKeysSelectsTheValueSoTypingReplacesIt()
+    public void GivenAValue_WhenTheFieldGetsFocusFromTheKeysAndTextIsTyped_ThenTheTextReplacesTheValue()
     {
         InitializeOrSkip();
         _chosen = 0;

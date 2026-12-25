@@ -20,7 +20,7 @@ public sealed class GpuIdTests : IDisposable
     }
 
     [Fact]
-    public void TheGpuNeedsMemoryFirst()
+    public void GivenNoMemory_WhenTheGpuIsInitialized_ThenItIsAnError()
     {
         Memory.Shutdown();
 
@@ -32,7 +32,7 @@ public sealed class GpuIdTests : IDisposable
     }
 
     [Fact]
-    public void ObjectsThatWereNeverMadeCanBeDestroyed()
+    public void GivenObjectsThatWereNeverMade_WhenTheyAreDestroyed_ThenTheyAreNotAlive()
     {
         default(GpuHeap).Destroy();
         default(GpuTexture).Destroy();
@@ -51,7 +51,7 @@ public sealed class GpuIdTests : IDisposable
     }
 
     [Fact]
-    public void ALibraryReadsTheSizeOfAGamesTexture()
+    public void GivenAGamesTexture_WhenALibraryReadsItsSize_ThenItIsTheTextures()
     {
         var texture = GamesTexture.Create(64, 32);
 
@@ -67,7 +67,7 @@ public sealed class GpuIdTests : IDisposable
     }
 
     [Fact]
-    public void ADestroyedObjectsCopiesArentAlive()
+    public void GivenObjects_WhenTheyAreDestroyed_ThenTheyAndTheirCopiesAreNotAlive()
     {
         InitializeOrSkip();
         var heap = GpuDevice.CreateHeap(Size).Value;
@@ -100,7 +100,7 @@ public sealed class GpuIdTests : IDisposable
     }
 
     [Fact]
-    public void AnOldHeapIsntTheOneThatTookItsPlace()
+    public void GivenADestroyedHeap_WhenANewOneTakesItsPlace_ThenTheOldOneIsNotTheNewOne()
     {
         InitializeOrSkip();
         var old = GpuDevice.CreateHeap(Size).Value;
@@ -115,7 +115,7 @@ public sealed class GpuIdTests : IDisposable
     }
 
     [Fact]
-    public void ShuttingDownDestroysWhatIsLeft()
+    public void GivenObjectsThatAreLeft_WhenTheGpuIsShutDown_ThenTheyAreDestroyed()
     {
         InitializeOrSkip();
         var heap = GpuDevice.CreateHeap(Size).Value;
@@ -136,7 +136,7 @@ public sealed class GpuIdTests : IDisposable
     }
 
     [Fact]
-    public void ObjectsCanBeMadeAndDestroyedOnManyThreads()
+    public void WhenObjectsAreMadeAndDestroyedOnManyThreads_ThenEachIsRightAndNoneIsLeft()
     {
         InitializeOrSkip();
         var wrongCount = 0;
@@ -168,7 +168,7 @@ public sealed class GpuIdTests : IDisposable
     }
 
     [Fact]
-    public void EachSamplerHasItsOwnGpuId()
+    public void WhenSamplersAreMade_ThenEachHasItsOwnGpuId()
     {
         InitializeOrSkip();
         var nearest = GpuDevice.CreateSampler(default).Value;

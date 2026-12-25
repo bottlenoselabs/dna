@@ -31,7 +31,7 @@ public sealed class InputRecordingWidgetTests : IDisposable
     [InlineData("\"Back\" > \"Start\"", "Start")]
     [InlineData("\"Back\" > [0] > \"Remove\"", "Remove 0")]
     [InlineData("\"Back\" > [1] > \"Remove\"", "Remove 1")]
-    public void AReplayClicksAWidgetByItsNames(string names, string clicked)
+    public void WhenAReplayClicksAWidgetByItsNames_ThenThatWidgetIsClicked(string names, string clicked)
     {
         var exitCode = Replay($"3 MouseMoveTo {names}\n3 MouseButtonDown Left\n4 MouseButtonUp Left\n5 Time 0.01\n");
 
@@ -41,7 +41,7 @@ public sealed class InputRecordingWidgetTests : IDisposable
     }
 
     [Fact]
-    public void AReplayChoosesAMenusItemByItsNames()
+    public void WhenAReplayChoosesAMenusItemByItsNames_ThenThatItemIsChosen()
     {
         var exitCode = Replay("""
             3 MouseMoveTo "#menu bar" > "File"
@@ -59,7 +59,7 @@ public sealed class InputRecordingWidgetTests : IDisposable
     }
 
     [Fact]
-    public void AWidgetIsFoundAtEachScale()
+    public void GivenAnotherScale_WhenAReplayClicksAWidget_ThenItIsFoundAtThatScale()
     {
         Assert.Equal(0, Replay("3 MouseMoveTo \"Back\" > \"Start\"\n"));
         var position = Assert.Single(WidgetGame.MousePositions);
@@ -72,7 +72,7 @@ public sealed class InputRecordingWidgetTests : IDisposable
     }
 
     [Fact]
-    public void ARecordingOfAReplayHasWhereTheWidgetWas()
+    public void WhenAReplayThatMovesToAWidgetIsRecorded_ThenTheRecordingHasWhereTheWidgetWas()
     {
         Assert.Equal(0, Replay("2 MouseMove 5 6 0 0\n3 MouseMoveTo \"Back\" > \"Start\"\n"));
 
@@ -89,7 +89,7 @@ public sealed class InputRecordingWidgetTests : IDisposable
     [InlineData(3, "\"#menu bar\" > \"File\" > \"Open\"")]
     [InlineData(3, "\"Back\" > \"Covered\"")]
     [InlineData(3, "\"Back\" > \"Below\"")]
-    public void AReplayStopsWithAnErrorWhenAWidgetCantBeClicked(int frame, string names)
+    public void GivenAWidgetThatCannotBeClicked_WhenAReplayMovesToIt_ThenTheReplayStopsWithAnError(int frame, string names)
     {
         var exitCode = Replay($"{frame} MouseMoveTo {names}\n{frame} MouseButtonDown Left\n9 Time 0.01\n");
 

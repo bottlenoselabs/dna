@@ -92,7 +92,7 @@ public sealed class UiFocusTests : IDisposable
     [InlineData(Key.Home)]
     [InlineData(Key.End)]
     [InlineData(Key.W)]
-    public void AKeyIsTheGamesBeforeFocusStarts(Key key)
+    public void GivenNoFocus_WhenAKeyIsPressed_ThenItIsTheGames(Key key)
     {
         InitializeOrSkip();
         _ = ShowButtons(FewButtons);
@@ -106,7 +106,7 @@ public sealed class UiFocusTests : IDisposable
     }
 
     [Fact]
-    public void TabStartsFocusOnTheFirstWindowsTitleAndIsTheUis()
+    public void GivenNoFocus_WhenTabIsPressed_ThenTheFirstWindowsTitleIsFocusedAndTheKeyIsTheUis()
     {
         InitializeOrSkip();
         _ = ShowButtons(FewButtons);
@@ -121,7 +121,7 @@ public sealed class UiFocusTests : IDisposable
     }
 
     [Fact]
-    public void TabIsTheGamesWhenNoWindowIsShown()
+    public void GivenNoWindow_WhenTabIsPressed_ThenItIsTheGames()
     {
         InitializeOrSkip();
 
@@ -138,7 +138,7 @@ public sealed class UiFocusTests : IDisposable
     }
 
     [Fact]
-    public void TabMovesFocusToTheNextWidgetAndFromTheLastToTheTitleAndTheFirst()
+    public void GivenTheFirstWidgetIsFocused_WhenTabIsPressed_ThenFocusGoesThroughTheRestAndTheTitleBackToIt()
     {
         InitializeOrSkip();
         FocusTheFirstButton(FewButtons);
@@ -161,7 +161,7 @@ public sealed class UiFocusTests : IDisposable
     [Theory]
     [InlineData(Key.LeftShift)]
     [InlineData(Key.RightShift)]
-    public void TabWithShiftMovesFocusToThePreviousWidgetAndFromTheTitleToTheLast(Key shift)
+    public void GivenTheFirstWidgetIsFocused_WhenTabIsPressedWithShift_ThenFocusGoesBackwardsFromTheTitle(Key shift)
     {
         InitializeOrSkip();
         FocusTheFirstButton(FewButtons);
@@ -184,7 +184,7 @@ public sealed class UiFocusTests : IDisposable
     }
 
     [Fact]
-    public void AHeldShiftStillMovesFocusBackwards()
+    public void GivenAFocusedWidget_WhenTabIsPressedWhileShiftIsHeld_ThenFocusMovesBackwards()
     {
         InitializeOrSkip();
         FocusTheFirstButton(FewButtons);
@@ -200,7 +200,7 @@ public sealed class UiFocusTests : IDisposable
     }
 
     [Fact]
-    public void AHeldTabKeepsMovingFocus()
+    public void GivenAFocusedWidget_WhenTabIsHeld_ThenFocusKeepsMoving()
     {
         InitializeOrSkip();
         FocusTheFirstButton(FewButtons);
@@ -214,7 +214,7 @@ public sealed class UiFocusTests : IDisposable
     }
 
     [Fact]
-    public void FocusMovesOnceBetweenTwoFrames()
+    public void GivenAFocusedWidget_WhenTabIsPressedTwiceBetweenTwoFrames_ThenFocusMovesOnce()
     {
         InitializeOrSkip();
         FocusTheFirstButton(FewButtons);
@@ -227,7 +227,7 @@ public sealed class UiFocusTests : IDisposable
     }
 
     [Fact]
-    public void FocusThatMovedIsntMovedBackBeforeTheNextFrame()
+    public void GivenFocusThatMoved_WhenTabIsPressedWithShiftBeforeTheNextFrame_ThenItIsNotMovedBack()
     {
         InitializeOrSkip();
         FocusTheFirstButton(FewButtons);
@@ -242,7 +242,7 @@ public sealed class UiFocusTests : IDisposable
     }
 
     [Fact]
-    public void TabGoesThroughTheTitleAndTheWidgetsOfEachWindowInTheOrderTheyreShown()
+    public void GivenTwoWindows_WhenTabIsPressed_ThenFocusGoesThroughEachOnesTitleAndWidgetsInOrder()
     {
         InitializeOrSkip();
         _ = ShowTwoWindows();
@@ -271,7 +271,7 @@ public sealed class UiFocusTests : IDisposable
     }
 
     [Fact]
-    public void TabSkipsWhatCantBeFocused()
+    public void GivenTextBetweenTwoButtons_WhenTabIsPressed_ThenFocusSkipsWhatCannotBeFocused()
     {
         InitializeOrSkip();
         _ = ShowButtonsAroundText();
@@ -291,7 +291,7 @@ public sealed class UiFocusTests : IDisposable
     [InlineData(Key.Enter)]
     [InlineData(Key.KeypadEnter)]
     [InlineData(Key.Space)]
-    public void AKeyPressesTheFocusedButtonOnceAndIsTheUis(Key key)
+    public void GivenAFocusedButton_WhenEnterOrSpaceIsPressedAndHeld_ThenItIsPressedOnceAndTheKeyIsTheUis(Key key)
     {
         InitializeOrSkip();
         FocusTheFirstButton(FewButtons);
@@ -308,7 +308,7 @@ public sealed class UiFocusTests : IDisposable
     }
 
     [Fact]
-    public void AKeyPressesTheWidgetThatWasFocusedWhenItWasPressed()
+    public void GivenAFocusedButton_WhenEnterIsPressedBeforeFocusMoves_ThenTheButtonIsPressed()
     {
         InitializeOrSkip();
         FocusTheFirstButton(FewButtons);
@@ -321,7 +321,7 @@ public sealed class UiFocusTests : IDisposable
     }
 
     [Fact]
-    public void EnterChangesAFocusedCheckbox()
+    public void GivenAFocusedCheckbox_WhenEnterOrSpaceIsPressed_ThenItChanges()
     {
         InitializeOrSkip();
         var isOn = false;
@@ -343,7 +343,7 @@ public sealed class UiFocusTests : IDisposable
     }
 
     [Fact]
-    public void EnterOpensAndClosesAFocusedHeader()
+    public void GivenAFocusedHeader_WhenEnterIsPressedTwice_ThenItOpensAndCloses()
     {
         InitializeOrSkip();
         FocusTheHeader();
@@ -358,7 +358,7 @@ public sealed class UiFocusTests : IDisposable
     }
 
     [Fact]
-    public void TabGoesIntoAnOpenHeader()
+    public void GivenAnOpenHeader_WhenTabIsPressed_ThenFocusGoesIntoIt()
     {
         InitializeOrSkip();
         _ = ShowHeaderWithAButton(out _);
@@ -381,7 +381,7 @@ public sealed class UiFocusTests : IDisposable
     [InlineData(Key.Enter)]
     [InlineData(Key.KeypadEnter)]
     [InlineData(Key.Space)]
-    public void EnterAndSpaceOpenAFocusedDropdownsList(Key key)
+    public void GivenAFocusedDropdown_WhenEnterOrSpaceIsPressed_ThenItsListOpens(Key key)
     {
         InitializeOrSkip();
         FocusTheDropdown();
@@ -394,7 +394,7 @@ public sealed class UiFocusTests : IDisposable
     }
 
     [Fact]
-    public void EscapeClosesAListThenEndsFocusThenIsTheGames()
+    public void GivenAnOpenList_WhenEscapeIsPressedRepeatedly_ThenItClosesTheListThenEndsFocusThenIsTheGames()
     {
         InitializeOrSkip();
         FocusTheDropdown();
@@ -417,7 +417,7 @@ public sealed class UiFocusTests : IDisposable
     }
 
     [Fact]
-    public void MovingFocusClosesAnOpenList()
+    public void GivenAnOpenList_WhenFocusMoves_ThenTheListCloses()
     {
         InitializeOrSkip();
         _ = ShowDropdownAndAButton();
@@ -438,7 +438,7 @@ public sealed class UiFocusTests : IDisposable
     [InlineData(MouseButton.Left, 30, 62)]
     [InlineData(MouseButton.Right, 30, 62)]
     [InlineData(MouseButton.Left, 200, 200)]
-    public void AMousePressEndsFocus(
+    public void GivenAFocusedWidget_WhenAMouseButtonIsPressed_ThenFocusEnds(
         MouseButton button,
         float x,
         float y)
@@ -477,7 +477,7 @@ public sealed class UiFocusTests : IDisposable
     [InlineData(Key.LeftShift)]
     [InlineData(Key.LeftControl)]
     [InlineData(Key.LeftAlt)]
-    public void AKeyTheUiDoesntUseIsTheGamesWhileAWidgetIsFocused(Key key)
+    public void GivenAFocusedWidget_WhenAKeyTheUiDoesNotUseIsPressed_ThenItIsTheGames(Key key)
     {
         InitializeOrSkip();
         FocusTheFirstButton(FewButtons);
@@ -497,7 +497,7 @@ public sealed class UiFocusTests : IDisposable
     [InlineData(Key.DownArrow)]
     [InlineData(Key.Home)]
     [InlineData(Key.End)]
-    public void AnArrowHomeOrEndIsTheUisWhileAWidgetIsFocusedAndDoesNothingToAButton(Key key)
+    public void GivenAFocusedButton_WhenAnArrowHomeOrEndIsPressed_ThenItIsTheUisAndDoesNothing(Key key)
     {
         InitializeOrSkip();
         FocusTheFirstButton(FewButtons);
@@ -523,7 +523,7 @@ public sealed class UiFocusTests : IDisposable
     [InlineData(Key.DownArrow)]
     [InlineData(Key.Home)]
     [InlineData(Key.End)]
-    public void AReleasedKeyIsTheGamesWhileAWidgetIsFocused(Key key)
+    public void GivenAFocusedWidget_WhenAKeyIsReleased_ThenItIsTheGames(Key key)
     {
         InitializeOrSkip();
         FocusTheFirstButton(FewButtons);
@@ -535,7 +535,7 @@ public sealed class UiFocusTests : IDisposable
     }
 
     [Fact]
-    public void AHeldEscapeIsTheUisWhileAWidgetIsFocusedAndDoesNothing()
+    public void GivenAFocusedWidget_WhenEscapeIsHeld_ThenItIsTheUisAndDoesNothing()
     {
         InitializeOrSkip();
         FocusTheFirstButton(FewButtons);
@@ -546,7 +546,7 @@ public sealed class UiFocusTests : IDisposable
     }
 
     [Fact]
-    public void AGameCanStartFocusWithAnotherKey()
+    public void WhenAGameChoosesAnotherFocusKey_ThenThatKeyStartsFocusAndTabDoesNot()
     {
         InitializeOrSkip();
         Assert.Equal(Key.Tab, Ui.FocusKey);
@@ -567,7 +567,7 @@ public sealed class UiFocusTests : IDisposable
     }
 
     [Fact]
-    public void NoKeyStartsFocusWhenAGameTurnsItOff()
+    public void WhenAGameTurnsTheFocusKeyOff_ThenNoKeyStartsFocus()
     {
         InitializeOrSkip();
         _ = ShowButtons(FewButtons);
@@ -582,7 +582,7 @@ public sealed class UiFocusTests : IDisposable
     }
 
     [Fact]
-    public void AUiThatWasShutDownStartsFocusWithTabAgainAndFocusesNothing()
+    public void GivenAUiThatWasShutDown_WhenItIsInitializedAgain_ThenNothingIsFocusedAndTabStartsFocus()
     {
         InitializeOrSkip();
         Ui.FocusKey = Key.LeftAlt;
@@ -606,7 +606,7 @@ public sealed class UiFocusTests : IDisposable
     }
 
     [Fact]
-    public void FocusEndsWhenItsWidgetIsntShown()
+    public void GivenAFocusedWidget_WhenItIsNotShown_ThenFocusEnds()
     {
         InitializeOrSkip();
         FocusTheFirstButton(FewButtons);
@@ -627,7 +627,7 @@ public sealed class UiFocusTests : IDisposable
     }
 
     [Fact]
-    public void FocusDoesntComeBackWhenItsWidgetIsShownAgain()
+    public void GivenAFocusedWidget_WhenItIsHiddenAndShownAgain_ThenFocusDoesNotComeBack()
     {
         InitializeOrSkip();
         FocusTheFirstButton(FewButtons);
@@ -644,7 +644,7 @@ public sealed class UiFocusTests : IDisposable
     }
 
     [Fact]
-    public void TheWindowOfTheWidgetThatTakesFocusComesToTheTop()
+    public void GivenTwoOverlappingWindows_WhenAWidgetTakesFocus_ThenItsWindowComesToTheTop()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -667,7 +667,7 @@ public sealed class UiFocusTests : IDisposable
     }
 
     [Fact]
-    public void TheWidgetThatTakesFocusIsScrolledIntoItsWindow()
+    public void GivenAWindowTooLowForItsWidgets_WhenOneTakesFocus_ThenItIsScrolledIntoTheWindow()
     {
         InitializeOrSkip();
         _ = ShowLowWindow();
@@ -704,7 +704,7 @@ public sealed class UiFocusTests : IDisposable
     }
 
     [Fact]
-    public void AFocusedButtonHasAnAccentOutlineTwoPixelsWideOnePixelOutsideOfIt()
+    public void GivenAButton_WhenItIsFocused_ThenItHasAnAccentOutlineTwoPixelsWideOnePixelOutsideOfIt()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -737,7 +737,7 @@ public sealed class UiFocusTests : IDisposable
     }
 
     [Fact]
-    public void OnlyTheFocusedWidgetHasAnOutline()
+    public void GivenAFocusedButton_WhenFocusMovesToTheNext_ThenTheFirstHasNoOutline()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -752,7 +752,7 @@ public sealed class UiFocusTests : IDisposable
     }
 
     [Fact]
-    public void AFocusedCheckboxHasAnOutlineAroundItsBoxWhetherItsOnOrOff()
+    public void GivenAFocusedCheckbox_WhenItIsDrawnOffAndOn_ThenItHasAnOutlineAroundItsBox()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -784,7 +784,7 @@ public sealed class UiFocusTests : IDisposable
     }
 
     [Fact]
-    public void AFocusedDropdownHasAnOutlineAroundItsButton()
+    public void GivenAFocusedDropdown_WhenItIsDrawn_ThenItHasAnOutlineAroundItsButton()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -803,7 +803,7 @@ public sealed class UiFocusTests : IDisposable
     }
 
     [Fact]
-    public void AFocusedHeaderHasAnOutlineInsideOfIt()
+    public void GivenAFocusedHeader_WhenItIsDrawn_ThenItHasAnOutlineInsideOfIt()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -819,7 +819,7 @@ public sealed class UiFocusTests : IDisposable
     }
 
     [Fact]
-    public void MovingFocusAndPressingWithAKeyMakesNoGarbage()
+    public void GivenAFocusedWidget_WhenFocusMovesAndKeysPress_ThenNoGarbageIsMade()
     {
         InitializeOrSkip();
         FocusTheFirstButton(FewButtons);

@@ -29,7 +29,7 @@ public sealed class GpuTextureFileTests : IDisposable
     }
 
     [Fact]
-    public void ATextureHasTheSizeAndThePixelsOfItsFile()
+    public void WhenATextureIsRead_ThenItHasTheSizeAndThePixelsOfItsFile()
     {
         InitializeOrSkip();
 
@@ -42,7 +42,7 @@ public sealed class GpuTextureFileTests : IDisposable
     }
 
     [Fact]
-    public void AFileThatIsntThereIsAnError()
+    public void WhenAFileThatIsNotThereIsRead_ThenItIsAnError()
     {
         InitializeOrSkip();
 
@@ -50,7 +50,7 @@ public sealed class GpuTextureFileTests : IDisposable
     }
 
     [Fact]
-    public void AFileThatIsntAsLongAsItsSizeSaysIsDamaged()
+    public void WhenAFileThatIsNotAsLongAsItsSizeSaysIsRead_ThenItIsDamaged()
     {
         InitializeOrSkip();
         var cooked = Cook(Width, Height, 10);
@@ -66,7 +66,7 @@ public sealed class GpuTextureFileTests : IDisposable
     }
 
     [Fact]
-    public void ATextureGetsItsPixelsAgainWhenItsFileChanges()
+    public void GivenATexture_WhenItsFileChanges_ThenItGetsItsPixelsAgain()
     {
         InitializeOrSkip();
         var texture = Read(Cook(Width, Height, 10)).Value;
@@ -83,7 +83,7 @@ public sealed class GpuTextureFileTests : IDisposable
     }
 
     [Fact]
-    public void ATextureWhoseFileDoesntChangeIsntReloaded()
+    public void GivenATextureWhoseFileDidNotChange_WhenTexturesAreReloaded_ThenItIsNotReloaded()
     {
         InitializeOrSkip();
         _ = Read(Cook(Width, Height, 10)).Value;
@@ -97,7 +97,7 @@ public sealed class GpuTextureFileTests : IDisposable
     }
 
     [Fact]
-    public void ATextureKeepsItsPixelsWhenItsFileHasANewSizeOrIsDamaged()
+    public void GivenATexture_WhenItsFileHasANewSize_ThenItKeepsItsPixels()
     {
         InitializeOrSkip();
         var texture = Read(Cook(Width, Height, 10)).Value;
@@ -105,20 +105,31 @@ public sealed class GpuTextureFileTests : IDisposable
 
         System.IO.File.WriteAllBytes(CookedPath, Cook(Height, Width, 90));
         GpuTextureReloads.Reload();
+
+        Assert.Equal(reloadedCount, GpuTextureReloads.ReloadedCount);
+        Assert.Equal(Width, texture.Width);
+        AssertPixels(texture, 10);
+        Assert.Contains("start again", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenATexture_WhenItsFileIsDamaged_ThenItKeepsItsPixels()
+    {
+        InitializeOrSkip();
+        var texture = Read(Cook(Width, Height, 10)).Value;
+        var reloadedCount = GpuTextureReloads.ReloadedCount;
+
         System.IO.File.WriteAllBytes(CookedPath, "damaged"u8.ToArray());
         GpuTextureReloads.Reload();
 
         Assert.Equal(reloadedCount, GpuTextureReloads.ReloadedCount);
         Assert.Equal(Width, texture.Width);
         AssertPixels(texture, 10);
-        Assert.Collection(
-            LogMessages.Messages,
-            static message => Assert.Contains("start again", message, StringComparison.Ordinal),
-            static message => Assert.Contains("keeps the image from before", message, StringComparison.Ordinal));
+        Assert.Contains("keeps the image from before", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
     }
 
     [Fact]
-    public void ADestroyedTextureIsntReloaded()
+    public void GivenADestroyedTexture_WhenItsFileChanges_ThenItIsNotReloaded()
     {
         InitializeOrSkip();
         Read(Cook(Width, Height, 10)).Value.Destroy();

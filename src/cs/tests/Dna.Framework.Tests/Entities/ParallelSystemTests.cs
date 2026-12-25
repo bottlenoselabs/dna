@@ -25,7 +25,7 @@ public sealed class ParallelSystemTests : IDisposable
     }
 
     [Fact]
-    public void AParallelSystemRunsOnEveryRowOfEveryTableOfItsQuery()
+    public void GivenAParallelSystem_WhenItRuns_ThenItRunsOnEveryRowOfEveryTableOfItsQuery()
     {
         var entities = CreateMoving(3000);
         _world.AddSystem(new MovingSystem { Extra = 1 }, _world.Query<TestPosition, TestSpeed>());
@@ -40,7 +40,7 @@ public sealed class ParallelSystemTests : IDisposable
     }
 
     [Fact]
-    public void AParallelSystemRunsInItsPhaseAfterTheSystemsBeforeIt()
+    public void GivenAParallelSystemInALaterPhase_WhenTheWorldProgresses_ThenItRunsAfterTheSystemsBeforeIt()
     {
         var entities = CreateMoving(1000);
         _world.AddSystem(
@@ -60,7 +60,7 @@ public sealed class ParallelSystemTests : IDisposable
     }
 
     [Fact]
-    public void WhatAParallelSystemChangesHappensAfterItRuns()
+    public void GivenAParallelSystemThatChangesEntities_WhenItRuns_ThenEachChangeIsMade()
     {
         var entities = new Entity[900];
         for (var i = 0; i < entities.Length; i++)
@@ -83,7 +83,7 @@ public sealed class ParallelSystemTests : IDisposable
     }
 
     [Fact]
-    public void AParallelSystemChangesTheEntitiesOfEachSmallTable()
+    public void GivenSmallTables_WhenAParallelSystemChangesTheirEntities_ThenEachChangeIsMade()
     {
         var entities = CreateMoving(20);
         _world.AddSystem(default(TogglingParallelSystem), _world.Query<TestPosition, TestSpeed>());
@@ -99,7 +99,7 @@ public sealed class ParallelSystemTests : IDisposable
     }
 
     [Fact]
-    public void AParallelSystemIsNamedAsOtherSystemsAre()
+    public void WhenAParallelSystemIsAdded_ThenItIsNamedAsOtherSystemsAre()
     {
         _world.AddSystem(default(MovingSystem), _world.Query<TestPosition>());
 
@@ -108,7 +108,7 @@ public sealed class ParallelSystemTests : IDisposable
     }
 
     [Fact]
-    public void AParallelSystemWithNoRowsDoesNothing()
+    public void GivenAParallelSystemWithNoRows_WhenItRuns_ThenItDoesNothing()
     {
         _world.AddSystem(default(MovingSystem), _world.Query<TestPosition, TestSpeed>());
 
@@ -119,7 +119,7 @@ public sealed class ParallelSystemTests : IDisposable
     }
 
     [Fact]
-    public void AParallelSystemRunsOnceInItsProgressesPerRun()
+    public void GivenAParallelSystemForEverySecondProgress_WhenTheWorldProgressesThreeTimes_ThenItRunsOnce()
     {
         var entities = CreateMoving(1000);
         _world.AddSystem(default(SecondProgressMovingSystem), _world.Query<TestPosition, TestSpeed>());
@@ -135,7 +135,7 @@ public sealed class ParallelSystemTests : IDisposable
     }
 
     [Fact]
-    public void AQueryOfAnotherWorldIsAProblem()
+    public void WhenAParallelSystemIsAddedWithAQueryOfAnotherWorld_ThenItIsAProblem()
     {
         var other = World.Create("Other"u8);
 
@@ -147,7 +147,7 @@ public sealed class ParallelSystemTests : IDisposable
     }
 
     [Fact]
-    public void RunningAParallelSystemMakesNoGarbage()
+    public void GivenAParallelSystemThatRan_WhenItRunsAgain_ThenNoGarbageIsMade()
     {
         _ = CreateMoving(3000);
         _world.AddSystem(default(MovingSystem), _world.Query<TestPosition, TestSpeed>());
@@ -161,7 +161,7 @@ public sealed class ParallelSystemTests : IDisposable
     }
 
     [Fact]
-    public void RunningAParallelSystemAgainAllocatesNothing()
+    public void GivenAParallelSystemThatRan_WhenItRunsAgain_ThenNothingIsAllocated()
     {
         _ = CreateMoving(3000);
         _world.AddSystem(default(MovingSystem), _world.Query<TestPosition, TestSpeed>());
@@ -175,7 +175,7 @@ public sealed class ParallelSystemTests : IDisposable
     }
 
     [Fact]
-    public void ChangingEntitiesAgainAllocatesNothing()
+    public void GivenAParallelSystemThatChangedEntities_WhenItChangesThemAgain_ThenNothingIsAllocated()
     {
         var entities = CreateMoving(3000);
         _world.AddSystem(default(TogglingParallelSystem), _world.Query<TestPosition, TestSpeed>());

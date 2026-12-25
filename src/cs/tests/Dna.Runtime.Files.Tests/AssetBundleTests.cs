@@ -33,7 +33,7 @@ public sealed class AssetBundleTests : IDisposable
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void AnAssetOfABundleOpensOnlyWhileItsBundleIsLoaded(bool isPublished)
+    public void GivenABundlesAsset_WhenTheBundleIsLoadedAndDestroyed_ThenItOpensOnlyInBetween(bool isPublished)
     {
         WriteAssets(isPublished, ("levels/cave.bundle/empty.txt", string.Empty), ("levels/cave.bundle/map.txt", "Cave"));
         Assert.False(Files.Exists(FileFolder.Assets, "Levels/Cave.bundle/Map.txt"u8));
@@ -56,7 +56,7 @@ public sealed class AssetBundleTests : IDisposable
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void ABundleThatIsntThereIsMissing(bool isPublished)
+    public void GivenABundleThatIsNotThere_WhenItIsLoaded_ThenItIsMissing(bool isPublished)
     {
         WriteAssets(isPublished, ("cave.bundle/map.txt", "Cave"));
 
@@ -66,17 +66,42 @@ public sealed class AssetBundleTests : IDisposable
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void ABundleIsLoadedOnceAtATime(bool isPublished)
+    public void GivenALoadedBundle_WhenItIsLoadedAgain_ThenItIsNotSupported(bool isPublished)
     {
         WriteAssets(isPublished, ("cave.bundle/map.txt", "Cave"));
         Load("Cave.bundle"u8);
 
         Assert.Equal(ErrorCode.NotSupported, Assets.LoadBundle("CAVE.bundle"u8).Error.Code);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void GivenABundleWhoseSecondLoadWasRefused_WhenItIsDestroyed_ThenItLoadsAgain(bool isPublished)
+    {
+        WriteAssets(isPublished, ("cave.bundle/map.txt", "Cave"));
+        Load("Cave.bundle"u8);
+        Assert.Equal(ErrorCode.NotSupported, Assets.LoadBundle("Cave.bundle"u8).Error.Code);
+
+        _bundle.Destroy();
+
+        Load("Cave.bundle"u8);
+        Assert.True(_bundle.IsAlive);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void GivenABundleThatWasDestroyedAndLoadedAgain_WhenTheOldOneIsDestroyed_ThenTheNewOneIsAlive(bool isPublished)
+    {
+        WriteAssets(isPublished, ("cave.bundle/map.txt", "Cave"));
+        Load("Cave.bundle"u8);
         var before = _bundle;
         _bundle.Destroy();
         Load("Cave.bundle"u8);
 
         before.Destroy();
+
         Assert.False(before.IsAlive);
         Assert.True(_bundle.IsAlive);
     }
@@ -86,7 +111,7 @@ public sealed class AssetBundleTests : IDisposable
     [InlineData("Cave.bundle/Map.txt")]
     [InlineData("Cave.bundle/Inner.bundle")]
     [InlineData("../Cave.bundle")]
-    public void OnlyABundlesPathIsLoaded(string path)
+    public void GivenAPathThatIsNotABundles_WhenItIsLoaded_ThenItIsNotParsed(string path)
     {
         WriteAssets(true, ("cave.bundle/map.txt", "Cave"));
 
@@ -94,7 +119,7 @@ public sealed class AssetBundleTests : IDisposable
     }
 
     [Fact]
-    public void BundlesAreUnloadedInAnyOrder()
+    public void GivenThreeLoadedBundles_WhenTheFirstAndLastAreDestroyed_ThenTheOthersAreStillRead()
     {
         WriteAssets(true, ("a.bundle/a.txt", "A"), ("b.bundle/b.txt", "B"), ("c.bundle/c.txt", "C"));
         var first = Assets.LoadBundle("a.bundle"u8).Value;
@@ -110,7 +135,7 @@ public sealed class AssetBundleTests : IDisposable
     }
 
     [Fact]
-    public void ReadingAnAssetOfALoadedBundleStopsAtItsEnd()
+    public void GivenAnAssetOfALoadedBundle_WhenItIsRead_ThenReadingStopsAtItsEnd()
     {
         WriteAssets(true, ("a.bundle/a.txt", "0123456789"), ("a.bundle/b.txt", "Next"));
         Load("a.bundle"u8);
@@ -126,7 +151,7 @@ public sealed class AssetBundleTests : IDisposable
     }
 
     [Fact]
-    public void AnAssetCantBeReadAfterItsBundleIsDestroyed()
+    public void GivenAnOpenAsset_WhenItsBundleIsDestroyedAndLoadedAgain_ThenItCannotBeRead()
     {
         WriteAssets(true, ("a.bundle/a.txt", "0123456789"));
         Load("a.bundle"u8);
@@ -139,7 +164,7 @@ public sealed class AssetBundleTests : IDisposable
     }
 
     [Fact]
-    public void ADamagedBundleIsntLoaded()
+    public void GivenADamagedBundle_WhenItIsLoaded_ThenItIsAnErrorAndHasNoAssets()
     {
         WriteAssets(true, ("a.bundle/a.txt", "First"));
         var path = Path.Combine(BundlesFolder, "a.bundle");
@@ -150,7 +175,7 @@ public sealed class AssetBundleTests : IDisposable
     }
 
     [Fact]
-    public void ABundleThatWasNeverLoadedIsntAlive()
+    public void GivenABundleThatWasNeverLoaded_WhenItIsDestroyed_ThenItIsNotAlive()
     {
         var bundle = default(AssetBundle);
 

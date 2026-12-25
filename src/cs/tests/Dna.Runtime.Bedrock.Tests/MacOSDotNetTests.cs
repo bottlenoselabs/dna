@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Runtime.Tests;
 public sealed class MacOSDotNetTests
 {
     [Fact]
-    public void TheMajorVersionIsTheOneDotNetSees()
+    public void GivenMacOS_WhenItsMajorVersionIsRead_ThenItIsTheOneDotNetSees()
     {
         if (!TargetPlatform.IsMacOS)
         {

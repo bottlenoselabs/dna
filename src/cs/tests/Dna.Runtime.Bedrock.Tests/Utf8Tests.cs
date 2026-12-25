@@ -24,16 +24,28 @@ public sealed class Utf8Tests
     [InlineData(0xE9)]
     [InlineData(0x20AC)]
     [InlineData(0x1F642)]
-    public void ACharacterIsWrittenAsDotNetEncodesIt(int character)
+    public void WhenACharacterIsWritten_ThenItIsAsDotNetEncodesIt(int character)
     {
         var expected = Encoding.UTF8.GetBytes(char.ConvertFromUtf32(character));
         var destination = new byte[4];
 
         var length = Utf8.Write(character, destination, out var isWhole);
-        var shortLength = Utf8.Write(character, new byte[expected.Length - 1], out var isShortWhole);
 
         Assert.True(isWhole);
         Assert.Equal(expected, destination[..length]);
+    }
+
+    [Theory]
+    [InlineData(0x41)]
+    [InlineData(0xE9)]
+    [InlineData(0x20AC)]
+    [InlineData(0x1F642)]
+    public void GivenTooLittleRoom_WhenACharacterIsWritten_ThenNothingIsWritten(int character)
+    {
+        var expected = Encoding.UTF8.GetBytes(char.ConvertFromUtf32(character));
+
+        var shortLength = Utf8.Write(character, new byte[expected.Length - 1], out var isShortWhole);
+
         Assert.False(isShortWhole);
         Assert.Equal(0, shortLength);
     }
@@ -50,7 +62,7 @@ public sealed class Utf8Tests
     [InlineData("9223372036854775808", 0, 0)]
     [InlineData("-9223372036854775808", long.MinValue, 20)]
     [InlineData("-9223372036854775809", 0, 0)]
-    public void AWholeNumberIsRead(
+    public void WhenTextIsReadAsALong_ThenItGivesTheValueAndLengthOfItsNumber(
         string text,
         long expected,
         int expectedLength)
@@ -66,7 +78,7 @@ public sealed class Utf8Tests
     [InlineData("2147483648", 0, 0)]
     [InlineData("-2147483648", int.MinValue, 11)]
     [InlineData("-2147483649", 0, 0)]
-    public void AWholeNumberThatDoesntFitAnIntIsntRead(
+    public void WhenTextIsReadAsAnInt_ThenANumberThatDoesNotFitIsNotRead(
         string text,
         int expected,
         int expectedLength)
@@ -78,7 +90,7 @@ public sealed class Utf8Tests
     }
 
     [Fact]
-    public void TextIsWrittenAsUtf8AsDotNetWritesIt()
+    public void WhenTextIsWrittenAsUtf8_ThenItIsAsDotNetWritesIt()
     {
         foreach (var text in Texts)
         {
@@ -92,7 +104,7 @@ public sealed class Utf8Tests
     }
 
     [Fact]
-    public void Utf8IsReadAsDotNetReadsIt()
+    public void WhenUtf8IsRead_ThenItIsAsDotNetReadsIt()
     {
         foreach (var text in Texts)
         {
@@ -121,16 +133,23 @@ public sealed class Utf8Tests
     }
 
     [Fact]
-    public void WhatDoesntFitIsLeftOutWhole()
+    public void GivenTooLittleRoom_WhenTextIsWrittenAsUtf8_ThenWhatDoesNotFitIsLeftOutWhole()
     {
         Span<byte> bytes = stackalloc byte[5];
-        Span<char> chars = stackalloc char[3];
 
         var byteLength = Utf8.Write("ab🙂".AsSpan(), bytes, out var isWholeBytes);
-        var charLength = Utf16.Write("ab🙂"u8, chars, out var isWholeChars);
 
         Assert.False(isWholeBytes);
         Assert.Equal(2, byteLength);
+    }
+
+    [Fact]
+    public void GivenTooLittleRoom_WhenUtf8IsRead_ThenWhatDoesNotFitIsLeftOutWhole()
+    {
+        Span<char> chars = stackalloc char[3];
+
+        var charLength = Utf16.Write("ab🙂"u8, chars, out var isWholeChars);
+
         Assert.False(isWholeChars);
         Assert.Equal(2, charLength);
     }
@@ -153,7 +172,7 @@ public sealed class Utf8Tests
     [InlineData(4, 4)]
     [InlineData(9, 4)]
     [InlineData(-1, 0)]
-    public void ACharacterStartsAtItsFirstByte(int index, int start)
+    public void WhenTheStartOfACharacterIsFound_ThenItIsItsFirstByte(int index, int start)
     {
         Assert.Equal(start, Utf8.FindCharacterStart("aéb"u8, index));
     }

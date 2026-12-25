@@ -14,7 +14,7 @@ public sealed class AabbTests
     };
 
     [Fact]
-    public void ItGoesHalfItsSizeEachWayFromItsCenter()
+    public void WhenABoxIsCreated_ThenItGoesHalfItsSizeEachWayFromItsCenter()
     {
         var box = Aabb.Create(new Vector2(100, 50), new Vector2(14, 24));
 
@@ -28,7 +28,7 @@ public sealed class AabbTests
     [InlineData(15, 30, 20, 40)]
     [InlineData(29, 59, 31, 61)]
     [InlineData(10, 20, 30, 60)]
-    public void ItOverlapsABoxThatSharesSomeOfIt(
+    public void WhenABoxSharesSomeOfAnother_ThenTheyOverlap(
         float left,
         float bottom,
         float right,
@@ -52,7 +52,7 @@ public sealed class AabbTests
     [InlineData(10, 60, 30, 70)]
     [InlineData(10, 0, 30, 20)]
     [InlineData(30, 60, 40, 70)]
-    public void ItDoesntOverlapABoxThatIsApartOrOnlyTouches(
+    public void WhenABoxIsApartFromAnotherOrOnlyTouchesIt_ThenTheyDoNotOverlap(
         float left,
         float bottom,
         float right,
@@ -75,7 +75,7 @@ public sealed class AabbTests
     [InlineData(20, 100, 0, -80, 20, 60, 0, 1)]
     [InlineData(0, 30, 20, 20, 10, 40, -1, 0)]
     [InlineData(15, 10, 10, 20, 20, 20, 0, -1)]
-    public void ASegmentHitsTheSideThatItReachesFirst(
+    public void WhenASegmentGoesIntoABox_ThenItHitsTheSideThatItReachesFirst(
         float startX,
         float startY,
         float displacementX,
@@ -98,7 +98,7 @@ public sealed class AabbTests
     [InlineData(0, 40, -20, 0)]
     [InlineData(0, 70, 40, -9)]
     [InlineData(0, 40, 0, 0)]
-    public void ASegmentThatStopsShortOrGoesBesideMisses(
+    public void WhenASegmentStopsShortOfABoxOrGoesBesideIt_ThenItMisses(
         float startX,
         float startY,
         float displacementX,
@@ -110,7 +110,7 @@ public sealed class AabbTests
     }
 
     [Fact]
-    public void ASegmentThatEndsOnASideHitsIt()
+    public void WhenASegmentEndsOnASideOfABox_ThenItHitsIt()
     {
         var isHit = _box.TryHitSegment(new Vector2(0, 40), new Vector2(10, 0), out var hit);
 
@@ -122,7 +122,7 @@ public sealed class AabbTests
     [InlineData(100, 0)]
     [InlineData(0, 0)]
     [InlineData(-3, 2)]
-    public void ASegmentThatStartsInsideHitsWhereItStarts(float displacementX, float displacementY)
+    public void WhenASegmentStartsInsideABox_ThenItHitsWhereItStartsWithoutANormal(float displacementX, float displacementY)
     {
         var start = new Vector2(20, 40);
 
@@ -139,7 +139,7 @@ public sealed class AabbTests
     [InlineData(-5, 0, false)]
     [InlineData(0, 5, false)]
     [InlineData(-5, 5, false)]
-    public void ASegmentFromASideHitsOnlyWhenItGoesIn(
+    public void WhenASegmentStartsOnASideOfABox_ThenItHitsOnlyIfItGoesIn(
         float displacementX,
         float displacementY,
         bool goesIn)
@@ -157,7 +157,7 @@ public sealed class AabbTests
     }
 
     [Fact]
-    public void ASegmentThroughACornerHitsTheBottomOrTop()
+    public void WhenASegmentGoesThroughACornerOfABox_ThenItHitsTheBottomOrTop()
     {
         var isHit = _box.TryHitSegment(new Vector2(0, 10), new Vector2(20, 20), out var hit);
 
@@ -173,7 +173,7 @@ public sealed class AabbTests
     [InlineData(20, 0, 0, 30, 20, 14, 0, -1)]
     [InlineData(33, 100, 0, -50, 33, 66, 0, 1)]
     [InlineData(0, 76, 20, -20, 10, 66, 0, 1)]
-    public void ABoxStopsWhereItsSideTouches(
+    public void WhenABoxMovesIntoAnother_ThenItStopsWhereItsSideTouches(
         float centerX,
         float centerY,
         float displacementX,
@@ -199,7 +199,7 @@ public sealed class AabbTests
     [InlineData(0, 40, 5.9f, 0)]
     [InlineData(0, 40, -20, 0)]
     [InlineData(0, 100, 50, -20)]
-    public void ABoxThatStopsShortOrGoesBesideMisses(
+    public void WhenABoxStopsShortOfAnotherOrGoesBesideIt_ThenItMisses(
         float centerX,
         float centerY,
         float displacementX,
@@ -221,7 +221,7 @@ public sealed class AabbTests
     [InlineData(-5, 0, false)]
     [InlineData(0, 3, false)]
     [InlineData(5, 3, false)]
-    public void ABoxThatStandsOnItHitsOnlyWhenItPushesDown(
+    public void GivenABoxThatStandsOnAnother_WhenItMoves_ThenItHitsOnlyIfItPushesDown(
         float displacementX,
         float displacementY,
         bool pushesDown)
@@ -246,7 +246,7 @@ public sealed class AabbTests
     [InlineData(100, 0)]
     [InlineData(0, -100)]
     [InlineData(0, 0)]
-    public void ABoxThatStartsInsideIsntStoppedSoItCanGetOut(float displacementX, float displacementY)
+    public void GivenABoxInsideAnother_WhenItMoves_ThenItIsNotStoppedSoItCanGetOut(float displacementX, float displacementY)
     {
         var isHit = _box.TryHitBox(
             new Vector2(20, 40),
@@ -258,7 +258,7 @@ public sealed class AabbTests
     }
 
     [Fact]
-    public void ABoxWhoseCornerMeetsItsCornerIsStoppedByTheBottomOrTop()
+    public void WhenTheCornersOfTwoBoxesMeet_ThenTheMovingOneIsStoppedByTheBottomOrTop()
     {
         var isHit = _box.TryHitBox(
             new Vector2(0, 80),

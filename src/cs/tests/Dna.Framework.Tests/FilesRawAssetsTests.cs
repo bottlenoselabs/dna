@@ -17,16 +17,18 @@ public sealed class FilesRawAssetsTests : IDisposable
     }
 
     [Fact]
-    public void ABuiltGameReadsItsRawAssets()
+    public void GivenABuiltGame_WhenARawAssetIsOpened_ThenItIsOpen()
     {
         Assert.True(Assets.HasRaw());
+
         var reader = Files.Open(FileFolder.RawAssets, "Shaders/Triangle.slang"u8);
+
         Assert.True(reader.IsOpen);
         reader.Close();
     }
 
     [Fact]
-    public void ARawAssetsPathCantLeaveItsFolder()
+    public void WhenARawAssetsPathLeavesItsFolder_ThenItIsNotOpened()
     {
         var reader = Files.Open(FileFolder.RawAssets, "../Cooked/Triangle.slang"u8);
 

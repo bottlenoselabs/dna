@@ -26,7 +26,7 @@ public sealed class GpuShaderReloadTests : IDisposable
     }
 
     [Fact]
-    public void APipelineGetsItsShaderAgainWhenTheShaderChanges()
+    public void GivenAPipeline_WhenItsShaderChanges_ThenItGetsTheShaderAgain()
     {
         InitializeOrSkip();
         var pipeline = CreatePipeline(Read("triangle"));
@@ -43,13 +43,14 @@ public sealed class GpuShaderReloadTests : IDisposable
     }
 
     [Fact]
-    public void ABeganFrameReloadsAShaderWhenTheCookedFolderChanges()
+    public void GivenAWatchedCookedFolder_WhenAShaderInItChanges_ThenTheShaderIsReloaded()
     {
         InitializeOrSkip();
         var pipeline = CreatePipeline(Read("triangle"));
         var reloadedCount = GpuShaderReloads.ReloadedCount;
         Assets.StartWatching();
         Assert.True(DirectoryWatcher.IsStarted);
+
         var image = Read("image");
         System.IO.File.WriteAllBytes(CookedPath, image.Length > 0 ? image : "changed"u8.ToArray());
         var changesPath = Path.Combine(Shaders.CookedFolder, ".assets");
@@ -69,7 +70,7 @@ public sealed class GpuShaderReloadTests : IDisposable
     }
 
     [Fact]
-    public void AShaderThatDoesntChangeIsntReloaded()
+    public void GivenAShaderThatDidNotChange_WhenShadersAreReloaded_ThenItIsNotReloaded()
     {
         InitializeOrSkip();
         _ = CreatePipeline(Read("triangle"));
@@ -83,7 +84,7 @@ public sealed class GpuShaderReloadTests : IDisposable
     }
 
     [Fact]
-    public void AShaderThatDoesntCompileKeepsThePipelineFromBefore()
+    public void GivenAPipeline_WhenItsShaderNoLongerCompiles_ThenItKeepsTheOneFromBefore()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -100,7 +101,7 @@ public sealed class GpuShaderReloadTests : IDisposable
     }
 
     [Fact]
-    public void ADestroyedPipelineIsntReloaded()
+    public void GivenADestroyedPipeline_WhenItsShaderChanges_ThenItIsNotReloaded()
     {
         InitializeOrSkip();
         var pipeline = CreatePipeline(Read("triangle"));

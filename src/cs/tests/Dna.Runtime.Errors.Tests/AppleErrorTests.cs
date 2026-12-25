@@ -8,7 +8,7 @@ namespace bottlenoselabs.Dna.Runtime.Tests;
 public sealed class AppleErrorTests
 {
     [Fact]
-    public void AnErrorHasWhatWasTriedAndWhyItFailed()
+    public void WhenAnErrorIsCreated_ThenItHasWhatWasTriedAndWhyItFailed()
     {
         var error = AppleError.Create(ErrorCode.NotParsed, "The shader didn't compile"u8, "line 3 is wrong"u8);
 
@@ -17,7 +17,7 @@ public sealed class AppleErrorTests
     }
 
     [Fact]
-    public void ADescriptionThatIsTooLongIsCut()
+    public void GivenADescriptionThatIsTooLong_WhenAnErrorIsCreated_ThenTheDescriptionIsCut()
     {
         var description = Encoding.UTF8.GetBytes(new string('a', 2000));
 
