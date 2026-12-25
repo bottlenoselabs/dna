@@ -5,10 +5,8 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal struct WorldState
 {
-    private const int FirstRecordCapacity = 256;
-    private const int FirstTableCapacity = 16;
+    private const int FirstMoveCapacity = 16;
     private const int FirstRowCapacity = 16;
-    private const int FirstQueryCapacity = 8;
 
     public MemoryBlock Header;
     public WorldState* Previous;
@@ -26,7 +24,7 @@ internal struct WorldState
     private EntityCommandList _commands;
     private ArrayDynamic<MemoryBlock> _jobCommands;
     private int _usedJobCommandsCount;
-    private ArrayDynamic<EntityCommand> _sources;
+    private MemoryStack _stack;
     private bool _isDeferring;
     private bool _isProgressing;
     private int _firstFree;
@@ -48,11 +46,11 @@ internal struct WorldState
     {
         Header = header;
         _allocator = allocator;
-        _records = ArrayDynamic.Create<EntityRecord>(_allocator, FirstRecordCapacity);
-        _tables = ArrayDynamic.Create<EntityTableState>(_allocator, FirstTableCapacity);
-        _moves = HashMapDynamic.Create<EntityTableMove, int>(_allocator, FirstTableCapacity);
-        _queries = ArrayDynamic.Create<EntityQueryState>(_allocator, FirstQueryCapacity);
-        _queryTables = ArrayDynamic.Create<int>(_allocator, FirstTableCapacity);
+        _records = ArrayDynamic.Create<EntityRecord>(_allocator);
+        _tables = ArrayDynamic.Create<EntityTableState>(_allocator);
+        _moves = HashMapDynamic.Create<EntityTableMove, int>(_allocator, FirstMoveCapacity);
+        _queries = ArrayDynamic.Create<EntityQueryState>(_allocator);
+        _queryTables = ArrayDynamic.Create<int>(_allocator);
         _singletons = ArrayDynamic.Create<MemoryBlock>(_allocator);
         _describers = _allocator.Allocate<EntityTypeFunctions>(World.MaximumComponentCount);
         if (!_describers.IsEmpty)
@@ -63,7 +61,7 @@ internal struct WorldState
         _commands = default;
         _jobCommands = ArrayDynamic.Create<MemoryBlock>(_allocator);
         _usedJobCommandsCount = 0;
-        _sources = ArrayDynamic.Create<EntityCommand>(_allocator);
+        _stack = MemoryStack.Create(_allocator);
         _isDeferring = false;
         _isProgressing = false;
         _firstFree = 0;
@@ -71,7 +69,7 @@ internal struct WorldState
         _unfinishedBatchCount = 0;
         _progressCount = 0;
         var empty = default(EntityMask);
-        return _records.IsAlive && _tables.IsAlive && _moves.IsAlive && _queries.IsAlive && _queryTables.IsAlive && _singletons.IsAlive && !_describers.IsEmpty && _systems.IsAlive && _jobCommands.IsAlive && _sources.IsAlive && _records.Add(default) && GetTable(empty) == 0;
+        return _records.IsAlive && _tables.IsAlive && _moves.IsAlive && _queries.IsAlive && _queryTables.IsAlive && _singletons.IsAlive && !_describers.IsEmpty && _systems.IsAlive && _jobCommands.IsAlive && _stack.IsAlive && _records.Add(default) && GetTable(empty) == 0;
     }
 
     public void Destroy()
@@ -104,8 +102,8 @@ internal struct WorldState
 
         _jobCommands.Destroy();
         _jobCommands = default;
-        _sources.Destroy();
-        _sources = default;
+        _stack.Destroy();
+        _stack = default;
         _isDeferring = false;
         _isProgressing = false;
         if (_tables.IsAlive)
@@ -1467,7 +1465,8 @@ internal struct WorldState
 
     private void ReleaseSources(Entity target)
     {
-        var first = _sources.Count;
+        var sources = _stack.CreateArrayDynamic<EntityCommand>();
+        var adder = sources.BeginAdding();
         ref readonly var relationshipMask = ref EntityComponents.RelationshipMask;
         for (var table = 0; table < _tables.Count; table++)
         {
@@ -1485,37 +1484,32 @@ internal struct WorldState
                             Entity = entities[row],
                             Component = component
                         };
-                        _ = _sources.Add(source);
+                        _ = adder.Add(source);
                     }
                 }
             }
         }
 
+        adder.End();
         var childOf = EntityComponents.GetIndex<ChildOf>();
-        var last = _sources.Count;
-        for (var index = first; index < last; index++)
+        foreach (ref readonly var source in sources)
         {
-            var source = _sources[index].Entity;
-            var component = _sources[index].Component;
-            if (!HasIndex(source, component))
+            if (!HasIndex(source.Entity, source.Component))
             {
                 continue;
             }
 
-            if (component == childOf)
+            if (source.Component == childOf)
             {
-                DestroyEntity(source);
+                DestroyEntity(source.Entity);
             }
             else
             {
-                _ = MoveWithout(source, component);
+                _ = MoveWithout(source.Entity, source.Component);
             }
         }
 
-        while (_sources.Count > first)
-        {
-            _sources.RemoveAt(_sources.Count - 1);
-        }
+        sources.Destroy();
     }
 
     private readonly void FreeTable(in EntityTableState table)

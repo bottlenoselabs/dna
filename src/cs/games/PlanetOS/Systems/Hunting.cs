@@ -163,17 +163,7 @@ internal struct Hunting : ISystem
         }
 
         _grazersByCell.Clear();
-        if (!_grazersByCell.Reserve(count))
-        {
-            return count;
-        }
-
-        for (var index = 0; index < count; index++)
-        {
-            _ = _grazersByCell.Add(default);
-        }
-
-        var grazersByCell = _grazersByCell.AsSpan();
+        var grazersByCell = _grazersByCell.AddMany(count);
         foreach (var table in _grazers)
         {
             var entities = table.GetEntities();

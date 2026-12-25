@@ -52,7 +52,7 @@ How people and AI tools work on DNA.
 
 - **DESIGN-13. Tools every game needs go in the [in-game editor](../02-making-a-game/13-in-game-editor.md),** not in each game.
 
-- **DESIGN-14. Newest platforms only.** Drop an old version of an operating system rather than keep a workaround for it.
+- **DESIGN-14. Newest platforms only.** Drop an old version of an operating system rather than keep a workaround for it. A native program is always 64-bit: see DNA's [limitations](../01-start-here/01-getting-started.md#limitations).
 
 - **DESIGN-15. Ask why a bug got through.** When you fix one, add the rule, test or check that would have found it sooner.
 
@@ -78,7 +78,7 @@ How people and AI tools work on DNA.
 
 - **API-2. What a game can go without is a [plugin](../02-making-a-game/14-plugins.md),** such as the in-game editor, loaded with `Plugin.Load`. A game has all of DNA Framework. DNA Engine's parts, such as [`Dna.Engine2D`](../02-making-a-game/16-engine-2d.md), aren't plugins: a game references the one it's made with. Both are projects of their own that use only what a game can, with no `InternalsVisibleTo`. Only the `Dna.Runtime` projects have it, for the ones above them that need it.
 
-- **API-3. `Create` and `Destroy`.** What's made and freed is a struct, with `IsAlive`. `IsAlive` and `Destroy` are safe on a `default` one.
+- **API-3. `Create` and `Destroy`.** What's made and freed is a struct, with `IsAlive`. `IsAlive` and `Destroy` are safe on a `default` one. A [stack](../02-making-a-game/05-collections.md#arrays-on-a-stack) makes what's on it, as in `Memory.Stack.CreateArrayDynamic<T>()`, so that a code editor lists what a stack can hold.
 
 - **API-4. Errors are results.** A call that can fail returns a `Result` or `Result<T>`, never `null`, `-1` or an exception. `Try` is only for lookups. A failed check is a bug: it logs and stops the game.
 

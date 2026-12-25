@@ -114,7 +114,7 @@ public sealed class ArrayTests
     [Fact]
     public void ADynamicArrayGrowsAndKeepsItsItems()
     {
-        var items = ArrayDynamic.Create<long>(Memory.Allocator, 1);
+        var items = ArrayDynamic.Create<long>(Memory.Allocator);
 
         for (var i = 0; i < 100; i++)
         {
@@ -122,7 +122,6 @@ public sealed class ArrayTests
         }
 
         Assert.Equal(100, items.Count);
-        Assert.InRange(items.Capacity, 100, int.MaxValue);
         Assert.Equal(Enumerable.Range(0, 100).Select(static i => (long)i), items.AsSpan().ToArray());
         items.Destroy();
     }
@@ -184,18 +183,21 @@ public sealed class ArrayTests
 
         Assert.Equal(2, count);
         Assert.Equal([10, 20], owner.Numbers.AsSpan().ToArray());
-    }
 
-    [Fact]
-    public void ADynamicArrayWithACapacityOfZeroGrows()
-    {
-        var items = ArrayDynamic.Create<int>(Memory.Allocator, 0);
+        var grown = ArrayDynamic.Create<int>(Memory.Allocator);
+        Assert.True(grown.Add(1));
+        Assert.True(grown.Add(2));
 
-        Assert.True(items.Add(1));
-        Assert.True(items.Add(2));
+        count = 0;
+        foreach (ref var item in grown)
+        {
+            item *= 10;
+            count++;
+        }
 
-        Assert.Equal([1, 2], items.AsSpan().ToArray());
-        items.Destroy();
+        Assert.Equal(2, count);
+        Assert.Equal([10, 20], grown.AsSpan().ToArray());
+        grown.Destroy();
     }
 
     [Fact]
@@ -214,7 +216,7 @@ public sealed class ArrayTests
     [Fact]
     public void AnItemOfTheArrayCanBeAddedToItAsItGrows()
     {
-        var items = ArrayDynamic.Create<long>(Memory.Allocator, 2);
+        var items = ArrayDynamic.Create<long>(Memory.Allocator);
         Assert.True(items.Add(10));
         Assert.True(items.Add(20));
 

@@ -102,8 +102,7 @@ public sealed class StringCheckTests : IDisposable
             Size = null,
             GeneralBudget = 64 * Megabyte,
             EntitiesBudget = 16 * Megabyte,
-            JobsBudget = 16 * Megabyte,
-            FramesBudget = 16 * Megabyte
+            JobsBudget = 16 * Megabyte
         };
         return TestMemory.Use(options);
     }

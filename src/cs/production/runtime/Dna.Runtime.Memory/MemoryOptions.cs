@@ -29,14 +29,12 @@ public struct MemoryOptions
 
     public long JobsBudget { get; set; } = 64 * Megabyte;
 
-    public long FramesBudget { get; set; } = 64 * Megabyte;
-
     public long GpuBudget { get; set; } = 1024 * Megabyte;
-
-    public long FrameSizePerThread { get; set; } = Megabyte;
 
     [UnscopedRef]
     public readonly ReadOnlySpan<MemoryBudgetOptions> Budgets => ((ReadOnlySpan<MemoryBudgetOptions>)_budgets)[.._budgetCount];
+
+    public long MaximumStackBytes { get; set; } = TargetPlatform.IsBrowser ? 16 * Megabyte : 2048 * Megabyte;
 
     public int EventsPerThread { get; set; } = 4096;
 

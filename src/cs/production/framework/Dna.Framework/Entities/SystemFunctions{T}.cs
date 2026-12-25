@@ -26,10 +26,13 @@ internal static class SystemFunctions<T>
         nint data,
         World world)
     {
+        var stackCheck = MemoryStackCheck.Begin();
         unsafe
         {
             ((T*)data)->Run(world);
         }
+
+        stackCheck.End(SystemDescriber<T>.Functions.GetName());
     }
 
     public static void Destroy(nint data)

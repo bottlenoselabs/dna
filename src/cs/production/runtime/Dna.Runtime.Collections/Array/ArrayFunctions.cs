@@ -17,125 +17,100 @@ internal static class ArrayFunctions
         return sizeof(ArrayHeader) + (capacity * sizeof(T));
     }
 
-    public static ArrayState* Create<T>(
-        MemoryAllocator allocator,
-        int capacity,
-        MemoryCallSite callSite)
-        where T : unmanaged
+    public static bool Grow(MemoryStackArray* array, long itemCount)
     {
-        var header = allocator.Allocate(sizeof(ArrayState), MemoryAllocator.DefaultAlignment, callSite);
-        if (header.IsEmpty)
-        {
-            return null;
-        }
-
-        var data = allocator.Allocate(Math.Max(capacity * sizeof(T), 1), MemoryAllocator.DefaultAlignment, callSite);
-        if (data.IsEmpty)
-        {
-            allocator.Free(header, callSite);
-            return null;
-        }
-
-        ref var state = ref header.GetRef<ArrayState>(0);
-        state.Header = header;
-        state.Data = data;
-        state.Count = 0;
-        state.Capacity = capacity;
-        return (ArrayState*)header.Address;
-    }
-
-    public static bool Grow<T>(
-        MemoryAllocator allocator,
-        ref ArrayState state,
-        int capacity)
-        where T : unmanaged
-    {
-        if (capacity <= state.Capacity)
+        if (MemoryStackFunctions.GrowArray(array, itemCount))
         {
             return true;
         }
 
-        var grown = (int)Math.Min(Math.Max(Math.Max(capacity, (long)state.Capacity * 2), 4), int.MaxValue / sizeof(T));
-        if (grown < capacity)
+        if (MemoryStackFunctions.IsTop(array))
         {
-            return false;
+            Checks.Fail("An ArrayDynamic couldn't grow to {0} items: it can have {1}, its MemoryStack holds {2} bytes for all its arrays, as MemoryOptions.MaximumStackBytes says, and the computer needs to have memory left."u8, itemCount, int.MaxValue, MemoryStackFunctions.MaximumBytes);
+        }
+        else
+        {
+            Checks.Fail("An ArrayDynamic can't grow to {0} items while there's another array above it on its MemoryStack."u8, itemCount);
         }
 
-        var data = allocator.Allocate(grown * sizeof(T), MemoryAllocator.DefaultAlignment);
-        if (data.IsEmpty)
-        {
-            return false;
-        }
-
-        GetItems<T>(state).CopyTo(data.AsSpan<T>());
-        allocator.Free(state.Data);
-        state.Data = data;
-        state.Capacity = grown;
-        return true;
+        return false;
     }
 
-    public static Span<T> GetItems<T>(in ArrayState state)
-        where T : unmanaged
+    public static byte* GrowForAdder(MemoryStackArray* array, byte* next)
     {
-        return state.Data.AsSpan<T>()[..state.Count];
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static ref T GetItem<T>(
-        in ArrayState state,
-        int index)
-        where T : unmanaged
-    {
-        if ((uint)index >= (uint)state.Count)
+        if (array == null)
         {
-            _ = CheckIndex(index, state.Count);
-            return ref GetItems<T>(state)[index];
+            Checks.Fail("An ArrayAdder was used before BeginAdding, or after its End."u8);
+            return null;
         }
 
         unsafe
         {
-            return ref ((T*)state.Data.Address)[index];
+            var itemCount = ((next - (byte*)(array + 1)) / array->ItemBytes) + 1;
+            return Grow(array, itemCount) ? array->Limit : null;
         }
     }
 
-    public static void Add<T>(
-        ref ArrayState state,
-        in T item)
+    public static void EndAdding<T>(MemoryStackArray* array, T* next)
         where T : unmanaged
     {
-        state.Data.GetRef<T>(state.Count++) = item;
+        unsafe
+        {
+            if (array == null || (Checks.IsEnabled && (array->Generation & MemoryStackArray.AddingBit) == 0))
+            {
+                Checks.Fail("An ArrayAdder was ended before BeginAdding, or it or a copy of it was ended already."u8);
+                return;
+            }
+
+            array->Count = (int)(next - (T*)(array + 1));
+            array->Generation &= ~MemoryStackArray.AddingBit;
+        }
     }
 
-    public static void Insert<T>(
-        ref ArrayState state,
-        int index,
-        in T item)
-        where T : unmanaged
+    public static void Destroy(MemoryStackArray* array, uint generation)
     {
-        var all = state.Data.AsSpan<T>();
-        all.Slice(index, state.Count - index).CopyTo(all[(index + 1)..]);
-        all[index] = item;
-        state.Count++;
+        unsafe
+        {
+            if ((generation & MemoryStackArray.OwnsStackBit) != 0)
+            {
+                if (MemoryStackFunctions.EndGeneration(ref array->Generation, generation))
+                {
+                    MemoryStackFunctions.Destroy(array->Stack);
+                }
+            }
+            else if (!MemoryStackFunctions.RemoveArray(array))
+            {
+                Checks.Fail("An ArrayDynamic was destroyed before the array above it on its MemoryStack."u8);
+            }
+        }
     }
 
-    public static void RemoveAt<T>(
-        ref ArrayState state,
-        int index)
-        where T : unmanaged
+    public static void FailUse(MemoryStackArray* array, uint generation)
     {
-        var items = GetItems<T>(state);
-        items[(index + 1)..].CopyTo(items[index..]);
-        state.Count--;
+        if (IsAlive(array, generation))
+        {
+            Checks.Fail("An ArrayDynamic was used while an ArrayAdder added to it: call its End first."u8);
+        }
+        else
+        {
+            Checks.Fail("An ArrayDynamic was used before it was made, after making it failed, or after it was destroyed."u8);
+        }
     }
 
-    public static void RemoveAtSwapBack<T>(
-        ref ArrayState state,
-        int index)
+    public static bool IsAlive(MemoryStackArray* array, uint generation)
+    {
+        unsafe
+        {
+            return array != null && (array->Generation & ~MemoryStackArray.AddingBit) == generation;
+        }
+    }
+
+    public static ref T FailItem<T>(ArrayDynamic<T> items, int index)
         where T : unmanaged
     {
-        var items = GetItems<T>(state);
-        items[index] = items[^1];
-        state.Count--;
+        var span = items.AsSpan();
+        _ = CheckIndex(index, span.Length);
+        return ref span[index];
     }
 
     public static bool CheckIndex(

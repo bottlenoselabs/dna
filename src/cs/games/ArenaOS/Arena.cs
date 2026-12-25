@@ -202,7 +202,7 @@ internal static class Arena
     {
         var half = MapFunctions.GetSize(map) / 2;
         var shapes = MapShapes.Create(map, -half, Tiles.Size);
-        var blocks = ArrayDynamic.Create<Aabb>(Memory.Allocator);
+        var blocks = Memory.Stack.CreateArrayDynamic<Aabb>();
         foreach (ref readonly var box in shapes.Boxes)
         {
             _ = blocks.Add(box);

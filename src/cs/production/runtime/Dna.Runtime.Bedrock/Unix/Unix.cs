@@ -134,6 +134,25 @@ internal static partial class Unix
     [LibraryImport(NativeLibraries.C, EntryPoint = "getpagesize")]
     public static safe partial int GetPageSize();
 
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "mmap")]
+    public static unsafe partial byte* MapMemory(
+        byte* address,
+        nuint size,
+        int protection,
+        int flags,
+        int descriptor,
+        long offset);
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "mprotect")]
+    public static unsafe partial int ProtectMemory(
+        byte* address,
+        nuint size,
+        int protection);
+
     [LibraryImport(NativeLibraries.C, EntryPoint = "pread")]
     private static unsafe partial nint ReadPart(
         int descriptor,

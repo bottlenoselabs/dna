@@ -18,8 +18,7 @@ internal static class MemoryAllocatorFunctions
     public static Id<MemoryAllocatorState> Create(
         MemoryBudget budget,
         Id<MemoryAllocatorState> sourceId,
-        StringInline name,
-        uint parentId)
+        StringInline name)
     {
         var id = MemoryRegistryFunctions.AddAllocator();
         if (id.IsNone)
@@ -31,7 +30,6 @@ internal static class MemoryAllocatorFunctions
         ref var state = ref MemoryRegistryFunctions.GetAllocator(id);
         state.Budget = budget.Id;
         state.Source = sourceId;
-        state.ParentId = parentId;
         state.Name = name;
         return id;
     }
@@ -180,9 +178,14 @@ internal static class MemoryAllocatorFunctions
 
     public static void AddAllocated(ref MemoryAllocatorState state, long size)
     {
-        var allocated = Interlocked.Add(ref state.AllocatedBytes, size);
         _ = Interlocked.Increment(ref state.AllocationCount);
         _ = Interlocked.Increment(ref state.LiveCount);
+        AddGrown(ref state, size);
+    }
+
+    public static void AddGrown(ref MemoryAllocatorState state, long size)
+    {
+        var allocated = Interlocked.Add(ref state.AllocatedBytes, size);
         var peak = Volatile.Read(ref state.PeakBytes);
         while (allocated > peak)
         {

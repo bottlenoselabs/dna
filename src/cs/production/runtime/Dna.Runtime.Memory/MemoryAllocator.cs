@@ -47,7 +47,7 @@ public readonly struct MemoryAllocator
         }
 
         MemoryThreadFunctions.AddAllocation(size);
-        return new MemoryBlock(address, size, _id.Slot, 0);
+        return new MemoryBlock(address, size, _id.Slot);
     }
 
     public MemoryBlock Allocate<T>(
@@ -82,7 +82,7 @@ public readonly struct MemoryAllocator
         }
 
         MemoryThreadFunctions.AddAllocation(size);
-        return new MemoryBlock(address, size, _id.Slot, 0);
+        return new MemoryBlock(address, size, _id.Slot);
     }
 
     public void Free(
@@ -111,9 +111,25 @@ public readonly struct MemoryAllocator
         MemoryRegistryFunctions.RemoveAllocator(_id);
     }
 
+    internal MemoryStackState* AllocateStack(MemoryCallSite callSite)
+    {
+        if (!CheckAlive())
+        {
+            return null;
+        }
+
+        var stack = MemoryStackFunctions.Create(_id, callSite.Id);
+        if (stack == null)
+        {
+            Checks.Fail("The allocator '{0}' couldn't make an ArrayDynamic or a MemoryStack that holds {1} bytes at {2}: the computer has no memory or addresses left. Destroy some first, or make MemoryOptions.MaximumStackBytes smaller."u8, State.Name, MemoryStackFunctions.MaximumBytes, callSite);
+        }
+
+        return stack;
+    }
+
     internal static MemoryAllocator Create(MemoryBudget budget, StringInline name)
     {
-        return new MemoryAllocator(MemoryAllocatorFunctions.Create(budget, default, name, 0));
+        return new MemoryAllocator(MemoryAllocatorFunctions.Create(budget, default, name));
     }
 
     private bool CheckAlive()

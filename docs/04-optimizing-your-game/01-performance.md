@@ -31,6 +31,7 @@ Start with code that runs for every item. At its fastest, planetOS steps a [cell
 | [Not making the CPU guess](#not-making-the-cpu-guess) | 3.1 → 0.6 | 4% fewer | 5% shorter |
 | [Reading a value once](#reading-a-value-once) | – | 5% fewer | No shorter |
 | [Keeping rare code apart](#keeping-rare-code-apart) | 1.9 → 0.9 | – | – |
+| [Counting in a local](#counting-in-a-local) | 2.2 → 0.6 | – | – |
 
 Each of planetOS's is on top of the ones above it. Savings don't add up: on its own, the second took away 7% of the cycles, and made the steps 9% shorter.
 
@@ -114,6 +115,22 @@ private static void LogTooLarge(float plant)
 ```
 
 Zero C# also inlines few functions: see [CODE-12](../03-working-on-dna/02-handbook.md#code). So check first whether there's anything to do, and only then call the function. That's why adding to an array with room takes 1.4 nanoseconds, not 4.2.
+
+### Counting in a local
+
+When a loop changes a field for every item, such as a count or a total, the CPU writes it to memory and reads it back for the next item. Change a local instead, and write the field once, after the loop:
+
+```csharp
+var energy = herd.Energy;
+foreach (ref readonly var animal in animals)
+{
+    energy += animal.Energy;
+}
+
+herd.Energy = energy;
+```
+
+An array's count is such a field, and [an adder](../02-making-a-game/05-collections.md#adding-many-items) keeps it in a local.
 
 ## Checking that it helped
 
