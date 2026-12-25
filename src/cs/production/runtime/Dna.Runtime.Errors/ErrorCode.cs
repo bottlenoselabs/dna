@@ -14,6 +14,7 @@ public enum ErrorCode
     FileUnreadable,
     FileUnwritable,
     FileDamaged,
+    FileChanged,
     WrongVersion,
     NotParsed,
     OutOfRange,

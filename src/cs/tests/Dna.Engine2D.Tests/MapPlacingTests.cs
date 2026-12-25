@@ -188,7 +188,7 @@ public sealed class MapPlacingTests : IDisposable
         Assert.True(Click(MouseButton.Left, 5.6f, 3.5f));
         Assert.True(Click(MouseButton.Right, 8, 1.5f));
 
-        Assert.False(MapRawFile.Save(_world.Get<Map>()).IsError);
+        Assert.False(MapRawFile.SaveOver(ref _world.Get<Map>()).IsError);
 
         var expected = raw
             .Replace("    { \"kind\": \"Enemy\", \"x\": 8, \"y\": 1 },\n", string.Empty, StringComparison.Ordinal)
@@ -201,7 +201,7 @@ public sealed class MapPlacingTests : IDisposable
     {
         File.WriteAllText(_rawPath, "{\n  \"rows\": []\n}\n");
 
-        Assert.False(MapRawFile.Save(_world.Get<Map>()).IsError);
+        Assert.False(MapRawFile.SaveOver(ref _world.Get<Map>()).IsError);
 
         Assert.EndsWith("  ],\n  \"entities\": [\n    { \"kind\": \"Player\", \"x\": 1.5, \"y\": 2 },\n    { \"kind\": \"Enemy\", \"x\": 8, \"y\": 1 },\n    { \"kind\": \"Player\", \"x\": 9, \"y\": 1 }\n  ]\n}\n", File.ReadAllText(_rawPath), StringComparison.Ordinal);
     }
@@ -212,7 +212,7 @@ public sealed class MapPlacingTests : IDisposable
         const string raw = """{"rows": [], "entities": {}}""";
         File.WriteAllText(_rawPath, raw);
 
-        Assert.Equal(ErrorCode.FileDamaged, MapRawFile.Save(_world.Get<Map>()).Error.Code);
+        Assert.Equal(ErrorCode.FileDamaged, MapRawFile.SaveOver(ref _world.Get<Map>()).Error.Code);
 
         Assert.Equal(raw, File.ReadAllText(_rawPath));
     }

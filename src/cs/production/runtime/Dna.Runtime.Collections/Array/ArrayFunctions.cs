@@ -17,26 +17,26 @@ internal static class ArrayFunctions
         return sizeof(ArrayHeader) + (capacity * sizeof(T));
     }
 
-    public static bool Grow(DataStackArray* array, long itemCount)
+    public static bool Grow(MemoryStackArray* array, long itemCount)
     {
-        if (DataStackFunctions.GrowArray(array, itemCount))
+        if (MemoryStackFunctions.GrowArray(array, itemCount))
         {
             return true;
         }
 
-        if (DataStackFunctions.IsTop(array))
+        if (MemoryStackFunctions.IsTop(array))
         {
-            Checks.Fail("An ArrayDynamic couldn't grow to {0} items: it gets at most {1} MB, and only while the computer has memory left."u8, itemCount, DataStackFunctions.LargestBytes / MemoryOptions.Megabyte);
+            Checks.Fail("An ArrayDynamic couldn't grow to {0} items: it can have {1}, its MemoryStack holds {2} bytes for all its arrays, as MemoryOptions.MaximumStackBytes says, and the computer needs to have memory left."u8, itemCount, int.MaxValue, MemoryStackFunctions.MaximumBytes);
         }
         else
         {
-            Checks.Fail("An ArrayDynamic can't grow to {0} items while there's another array above it on its DataStack."u8, itemCount);
+            Checks.Fail("An ArrayDynamic can't grow to {0} items while there's another array above it on its MemoryStack."u8, itemCount);
         }
 
         return false;
     }
 
-    public static byte* GrowForAdder(DataStackArray* array, byte* next)
+    public static byte* GrowForAdder(MemoryStackArray* array, byte* next)
     {
         if (array == null)
         {
@@ -51,38 +51,41 @@ internal static class ArrayFunctions
         }
     }
 
-    public static void EndAdding<T>(DataStackArray* array, T* next)
+    public static void EndAdding<T>(MemoryStackArray* array, T* next)
         where T : unmanaged
     {
         unsafe
         {
-            if (array == null || (Checks.IsEnabled && (array->Generation & DataStackArray.AddingBit) == 0))
+            if (array == null || (Checks.IsEnabled && (array->Generation & MemoryStackArray.AddingBit) == 0))
             {
                 Checks.Fail("An ArrayAdder was ended before BeginAdding, or it or a copy of it was ended already."u8);
                 return;
             }
 
             array->Count = (int)(next - (T*)(array + 1));
-            array->Generation &= ~DataStackArray.AddingBit;
+            array->Generation &= ~MemoryStackArray.AddingBit;
         }
     }
 
-    public static void Destroy(DataStackArray* array)
+    public static void Destroy(MemoryStackArray* array, uint generation)
     {
         unsafe
         {
-            if (array->OwnsStack)
+            if ((generation & MemoryStackArray.OwnsStackBit) != 0)
             {
-                DataStackFunctions.Destroy(array->Stack);
+                if (MemoryStackFunctions.EndGeneration(ref array->Generation, generation))
+                {
+                    MemoryStackFunctions.Destroy(array->Stack);
+                }
             }
-            else if (!DataStackFunctions.RemoveArray(array))
+            else if (!MemoryStackFunctions.RemoveArray(array))
             {
-                Checks.Fail("An ArrayDynamic was destroyed before the array above it on its DataStack."u8);
+                Checks.Fail("An ArrayDynamic was destroyed before the array above it on its MemoryStack."u8);
             }
         }
     }
 
-    public static void FailUse(DataStackArray* array, uint generation)
+    public static void FailUse(MemoryStackArray* array, uint generation)
     {
         if (IsAlive(array, generation))
         {
@@ -94,11 +97,11 @@ internal static class ArrayFunctions
         }
     }
 
-    public static bool IsAlive(DataStackArray* array, uint generation)
+    public static bool IsAlive(MemoryStackArray* array, uint generation)
     {
         unsafe
         {
-            return array != null && (array->Generation & ~DataStackArray.AddingBit) == generation;
+            return array != null && (array->Generation & ~MemoryStackArray.AddingBit) == generation;
         }
     }
 

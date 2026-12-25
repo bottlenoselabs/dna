@@ -20,6 +20,7 @@ if (written.IsError)
   - `FileFolder.RawAssets` is where the game's [raw assets](09-assets.md#raw-and-cooked) are, for a tool that edits them, such as the in-game editor. Its paths need each file's exact upper and lower case. Only a game that's built has them, which `Assets.HasRaw` tells: in a published one, a path in it is `ErrorCode.FileMissing`.
   - `FileFolder.System` takes the operating system's own path, relative to the working directory, such as one from the game's command line.
 - **Creating and opening:** `Files.Create` makes a file, or empties the one that's there, and gives a `FileWriter` to write to it. `Files.Open` gives a `FileReader` to read one.
+- **Replacing a file:** `Files.Replace(folder, path, bytes)` writes the whole file, and keeps the old one if that fails, such as on a full disk. Use it for what someone made.
 - **Writing and reading:** a `FileWriter`'s `Write` adds bytes at the end of what's written. A `FileReader`'s `Read(destination, offset)` reads from anywhere in the file, and gives how many bytes it read: fewer than asked for at the end of the file. `GetSize` gives its size in bytes.
 - **Whole files:** a `FileReader`'s `ReadAll(allocator, out block)` reads the whole file into a block from a memory allocator, which the game frees.
 - **When a file can't be opened or created,** the [log](07-logging.md) names it, and the reader or writer isn't open: its `IsOpen` is false. Everything done with it returns the error, such as `ErrorCode.FileMissing`, so check the result where the file is used, as above.

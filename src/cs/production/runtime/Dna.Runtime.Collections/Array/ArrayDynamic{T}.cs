@@ -7,10 +7,10 @@ namespace bottlenoselabs.Dna.Runtime;
 public readonly struct ArrayDynamic<T>
     where T : unmanaged
 {
-    private readonly DataStackArray* _array;
+    private readonly MemoryStackArray* _array;
     private readonly uint _generation;
 
-    internal ArrayDynamic(DataStackArray* array)
+    internal ArrayDynamic(MemoryStackArray* array)
     {
         _array = array;
         unsafe
@@ -191,12 +191,10 @@ public readonly struct ArrayDynamic<T>
 
     public void Destroy()
     {
-        if (_array == null || !CheckUsable() || !IsAlive)
+        if (_array != null && (Checks.IsEnabled || IsAlive) && CheckUsable())
         {
-            return;
+            ArrayFunctions.Destroy(_array, _generation);
         }
-
-        ArrayFunctions.Destroy(_array);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

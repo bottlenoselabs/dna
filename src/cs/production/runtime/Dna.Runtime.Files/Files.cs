@@ -10,6 +10,8 @@ public static partial class Files
 
     private const nint None = -1;
 
+    private static ReadOnlySpan<byte> WritingExtension => ".writing"u8;
+
     public static FileWriter Create(FileFolder folder, ReadOnlySpan<byte> path)
     {
         var created = CreateWithoutLog(folder, path);
@@ -20,6 +22,49 @@ public static partial class Files
         }
 
         return created.Value;
+    }
+
+    public static Result Replace(
+        FileFolder folder,
+        ReadOnlySpan<byte> path,
+        ReadOnlySpan<byte> bytes)
+    {
+        Span<byte> systemPath = stackalloc byte[MaximumPathLength];
+        var length = WritePath(
+            folder,
+            path,
+            ErrorCode.FileUnwritable,
+            systemPath,
+            out var error);
+        if (length < 0)
+        {
+            return Result.FromError(error);
+        }
+
+        Span<byte> writingPath = stackalloc byte[MaximumPathLength];
+        var writingLength = length + WritingExtension.Length;
+        if (writingLength > MaximumPathLength)
+        {
+            return Error.Create(ErrorCode.OutOfRange, "The path of the file '{0}' is too long to replace it."u8, path);
+        }
+
+        systemPath[..length].CopyTo(writingPath);
+        WritingExtension.CopyTo(writingPath[length..]);
+        var created = CreateWithoutLog(FileFolder.System, writingPath[..writingLength]);
+        if (created.IsError)
+        {
+            return created.Error;
+        }
+
+        var isWritten = !created.Value.Write(bytes).IsError && created.Value.Flush();
+        created.Value.Close();
+        if (isWritten && Move(writingPath[..writingLength], systemPath[..length]))
+        {
+            return Result.Success;
+        }
+
+        Delete(writingPath[..writingLength]);
+        return Error.Create(ErrorCode.FileUnwritable, "The file '{0}' couldn't be replaced."u8, path);
     }
 
     public static FileReader Open(FileFolder folder, ReadOnlySpan<byte> path)
@@ -217,6 +262,16 @@ public static partial class Files
         return TargetPlatform.IsBrowser && WriteInBrowser(file, bytes);
     }
 
+    internal static bool FlushOpened(nint file)
+    {
+        if (TargetPlatform.IsWindows)
+        {
+            return FlushOnWindows(file);
+        }
+
+        return TargetPlatform.IsUnix && FlushOnUnix(file);
+    }
+
     internal static void CloseOpened(nint file)
     {
         if (TargetPlatform.IsWindows)
@@ -230,6 +285,28 @@ public static partial class Files
         else if (TargetPlatform.IsBrowser)
         {
             CloseInBrowser(file);
+        }
+    }
+
+    private static bool Move(ReadOnlySpan<byte> systemPath, ReadOnlySpan<byte> newSystemPath)
+    {
+        if (TargetPlatform.IsWindows)
+        {
+            return MoveOnWindows(systemPath, newSystemPath);
+        }
+
+        return TargetPlatform.IsUnix && MoveOnUnix(systemPath, newSystemPath);
+    }
+
+    private static void Delete(ReadOnlySpan<byte> systemPath)
+    {
+        if (TargetPlatform.IsWindows)
+        {
+            DeleteOnWindows(systemPath);
+        }
+        else if (TargetPlatform.IsUnix)
+        {
+            DeleteOnUnix(systemPath);
         }
     }
 

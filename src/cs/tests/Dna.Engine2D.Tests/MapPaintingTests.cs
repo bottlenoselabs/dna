@@ -1,6 +1,7 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Buffers.Binary;
 using System.Text;
 
 namespace bottlenoselabs.Dna.Engine2D.Tests;
@@ -11,6 +12,7 @@ public sealed class MapPaintingTests : IDisposable
     private const float TileSize = 10;
     private const int Wall = 1;
     private const int Grass = 2;
+    private const int RawHashOffset = 24;
 
     private readonly string _name = $"painted-{Guid.NewGuid():N}.map2d";
     private readonly string _cookedPath;
@@ -237,7 +239,7 @@ public sealed class MapPaintingTests : IDisposable
         var raw = _raw.ReplaceLineEndings(lineEnd);
         File.WriteAllText(_rawPath, raw);
 
-        Assert.False(MapRawFile.Save(_world.Get<Map>()).IsError);
+        Assert.False(MapRawFile.SaveOver(ref _world.Get<Map>()).IsError);
 
         Assert.Equal(raw, File.ReadAllText(_rawPath));
     }
@@ -248,9 +250,88 @@ public sealed class MapPaintingTests : IDisposable
         File.WriteAllText(_rawPath, _raw);
         Assert.True(Drag(MouseButton.Left, 4, 4, 6, 4));
 
-        Assert.False(MapRawFile.Save(_world.Get<Map>()).IsError);
+        Assert.False(MapRawFile.Save(ref _world.Get<Map>()).IsError);
 
         Assert.Equal(_raw.Replace("  ##        ##", "  #####     ##", StringComparison.Ordinal), File.ReadAllText(_rawPath));
+    }
+
+    [Fact]
+    public void AMapThatCantBeSavedKeepsItsOldFile()
+    {
+        File.WriteAllText(_rawPath, _raw);
+        Assert.True(Drag(MouseButton.Left, 4, 4, 6, 4));
+        var folder = Directory.CreateDirectory(_rawPath + ".writing");
+
+        var saved = MapRawFile.Save(ref _world.Get<Map>());
+        folder.Delete();
+
+        Assert.Equal(ErrorCode.FileUnwritable, saved.Error.Code);
+        Assert.Equal(_raw, File.ReadAllText(_rawPath));
+    }
+
+    [Fact]
+    public void AMapWhoseRawFileChangedIsntSavedOverIt()
+    {
+        var changed = _raw.Replace("\"x\": 8", "\"x\": 7", StringComparison.Ordinal);
+        Assert.NotEqual(_raw, changed);
+        Assert.True(Drag(MouseButton.Left, 4, 4, 6, 4));
+        File.WriteAllText(_rawPath, changed);
+
+        Assert.Equal(ErrorCode.FileChanged, MapRawFile.Save(ref _world.Get<Map>()).Error.Code);
+        Assert.Equal(changed, File.ReadAllText(_rawPath));
+
+        Assert.False(MapRawFile.SaveOver(ref _world.Get<Map>()).IsError);
+        Assert.Equal(_raw.Replace("  ##        ##", "  #####     ##", StringComparison.Ordinal), File.ReadAllText(_rawPath));
+    }
+
+    [Fact]
+    public void AMapIsSavedAgainWithoutCookingInBetween()
+    {
+        File.WriteAllText(_rawPath, _raw);
+        Assert.True(Drag(MouseButton.Left, 4, 4, 5, 4));
+        Assert.False(MapRawFile.Save(ref _world.Get<Map>()).IsError);
+        Assert.True(Drag(MouseButton.Left, 6, 4, 6, 4));
+
+        Assert.False(MapRawFile.Save(ref _world.Get<Map>()).IsError);
+
+        Assert.Equal(_raw.Replace("  ##        ##", "  #####     ##", StringComparison.Ordinal), File.ReadAllText(_rawPath));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void OnlyAMapThatWasReloadedIsSavedOverWhatWasCookedAgain(bool hasEdits)
+    {
+        var changed = _raw + "\n";
+        File.WriteAllText(_rawPath, changed);
+        if (hasEdits)
+        {
+            Assert.True(Drag(MouseButton.Left, 4, 4, 4, 4));
+        }
+
+        CookWithATileErased(changed);
+        Assert.Equal(!hasEdits, Maps.Reload(_world));
+
+        var saved = MapRawFile.Save(ref _world.Get<Map>());
+
+        Assert.Equal(hasEdits ? ErrorCode.FileChanged : ErrorCode.None, saved.IsError ? saved.Error.Code : ErrorCode.None);
+    }
+
+    [Fact]
+    public void AMapWhoseSizeChangedIsntSavedOverItsNewFile()
+    {
+        const int columnCountOffset = 4;
+        const int rowCountOffset = 8;
+        var changed = _raw + "\n";
+        File.WriteAllText(_rawPath, changed);
+        var cooked = File.ReadAllBytes(_cookedPath);
+        (cooked[columnCountOffset], cooked[rowCountOffset]) = (cooked[rowCountOffset], cooked[columnCountOffset]);
+        BinaryPrimitives.WriteUInt64LittleEndian(cooked.AsSpan(RawHashOffset), FileHash.Create(Encoding.UTF8.GetBytes(changed)));
+        File.WriteAllBytes(_cookedPath, cooked);
+        Editing.CookedCount--;
+        Assert.False(Maps.Reload(_world));
+
+        Assert.Equal(ErrorCode.FileChanged, MapRawFile.Save(ref _world.Get<Map>()).Error.Code);
     }
 
     [Theory]
@@ -262,7 +343,7 @@ public sealed class MapPaintingTests : IDisposable
     {
         File.WriteAllText(_rawPath, raw);
 
-        var saved = MapRawFile.Save(_world.Get<Map>());
+        var saved = MapRawFile.SaveOver(ref _world.Get<Map>());
 
         Assert.Equal(ErrorCode.FileDamaged, saved.Error.Code);
         Assert.Equal(raw, File.ReadAllText(_rawPath));
@@ -272,7 +353,7 @@ public sealed class MapPaintingTests : IDisposable
     public void AMapThatWasCookedAgainIsReloaded()
     {
         Assert.False(Maps.Reload(_world));
-        CookWithATileErased();
+        CookWithATileErased(_raw);
 
         Assert.True(Maps.Reload(_world));
 
@@ -283,7 +364,7 @@ public sealed class MapPaintingTests : IDisposable
     public void AMapKeepsItsEditsThatArentSaved()
     {
         Assert.True(Drag(MouseButton.Left, 4, 4, 4, 4));
-        CookWithATileErased();
+        CookWithATileErased(_raw);
 
         Assert.False(Maps.Reload(_world));
 
@@ -300,11 +381,12 @@ public sealed class MapPaintingTests : IDisposable
         };
     }
 
-    private void CookWithATileErased()
+    private void CookWithATileErased(string raw)
     {
-        const int firstCell = 24 + 8;
+        const int firstCell = 32 + 8;
         var cooked = File.ReadAllBytes(_cookedPath);
         cooked[firstCell] = 0;
+        BinaryPrimitives.WriteUInt64LittleEndian(cooked.AsSpan(RawHashOffset), FileHash.Create(Encoding.UTF8.GetBytes(raw)));
         File.WriteAllBytes(_cookedPath, cooked);
         Editing.CookedCount--;
     }

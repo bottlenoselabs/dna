@@ -9,6 +9,8 @@ public static partial class Files
 {
     private const int OwnerReadWriteOthersReadMode = 420;
     private const int SeekEnd = 2;
+    private const int WriteOnlyFlag = 1;
+    private const int FlushDriveOnMacOS = 51;
     private const int DirectoryMode = 493;
 
     [SupportedOSPlatform("linux")]
@@ -23,6 +25,88 @@ public static partial class Files
             unsafe
             {
                 return Unix.CreateFile(pathBytes, OwnerReadWriteOthersReadMode);
+            }
+        }
+    }
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    private static bool MoveOnUnix(ReadOnlySpan<byte> path, ReadOnlySpan<byte> newPath)
+    {
+        Span<byte> terminated = stackalloc byte[MaximumPathLength + 1];
+        Span<byte> newTerminated = stackalloc byte[MaximumPathLength + 1];
+        path.CopyTo(terminated);
+        newPath.CopyTo(newTerminated);
+        terminated[path.Length] = 0;
+        newTerminated[newPath.Length] = 0;
+        fixed (byte* pathBytes = terminated)
+        fixed (byte* newPathBytes = newTerminated)
+        {
+            unsafe
+            {
+                if (IsReadOnlyOnUnix(newPath, newPathBytes))
+                {
+                    return false;
+                }
+
+                return Unix.MoveFile(pathBytes, newPathBytes) == 0;
+            }
+        }
+    }
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    private static unsafe bool IsReadOnlyOnUnix(ReadOnlySpan<byte> path, byte* pathBytes)
+    {
+        int file;
+        unsafe
+        {
+            file = Unix.OpenFile(pathBytes, WriteOnlyFlag);
+        }
+
+        var isWritable = file >= 0;
+        if (!isWritable)
+        {
+            file = Unix.OpenFileToRead(path);
+        }
+
+        if (file >= 0)
+        {
+            _ = Unix.CloseDescriptor(file);
+        }
+
+        return !isWritable && file >= 0;
+    }
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    private static bool FlushOnUnix(nint file)
+    {
+        if (Unix.FlushDescriptor((int)file) != 0)
+        {
+            return false;
+        }
+
+        if (TargetPlatform.IsMacOS)
+        {
+            _ = Unix.ControlFile((int)file, FlushDriveOnMacOS);
+        }
+
+        return true;
+    }
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    private static void DeleteOnUnix(ReadOnlySpan<byte> path)
+    {
+        Span<byte> terminated = stackalloc byte[MaximumPathLength + 1];
+        path.CopyTo(terminated);
+        terminated[path.Length] = 0;
+        fixed (byte* pathBytes = terminated)
+        {
+            unsafe
+            {
+                _ = Unix.DeleteFile(pathBytes);
             }
         }
     }

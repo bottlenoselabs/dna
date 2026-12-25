@@ -114,6 +114,7 @@ public partial struct EditorPlugin : IPlugin
         DestroyWindows();
         DestroyConsole();
         DestroyAssets();
+        ForgetCodeState();
         Hide();
     }
 

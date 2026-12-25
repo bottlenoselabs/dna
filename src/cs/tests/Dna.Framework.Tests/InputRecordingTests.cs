@@ -122,7 +122,9 @@ public sealed class InputRecordingTests : IDisposable
         Assert.Equal(0, Game.Run<RecordedGame>(gameOptions));
 
         Assert.Equal(isRecording || isReplaying, RecordedGame.WasRecordingOrReplaying);
+        Assert.Equal(isReplaying, RecordedGame.WasReplaying);
         Assert.False(Game.IsRecordingOrReplaying);
+        Assert.False(Game.IsReplaying);
         Assert.False(RecordedGame.HadWindow);
     }
 

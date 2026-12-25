@@ -39,6 +39,9 @@ internal static partial class TrialCases
             case 27:
                 RunOnAKeptStack(isReading: false, "living-room"u8);
                 break;
+            case 28:
+                BenchmarkRunner.Run(new TrialNewThread(16, 10_000), "thread-16"u8, 10_000);
+                break;
             default:
                 break;
         }
@@ -47,7 +50,7 @@ internal static partial class TrialCases
     private static void RunOnAKeptStack(bool isReading, ReadOnlySpan<byte> name)
     {
         const int itemCount = 1_000_000;
-        var stack = DataStack.Create(Memory.Allocator);
+        var stack = MemoryStack.Create(Memory.Allocator);
         BenchmarkRunner.Run(new TrialNewLiving(stack, itemCount, isReading), name, itemCount);
         stack.Destroy();
     }

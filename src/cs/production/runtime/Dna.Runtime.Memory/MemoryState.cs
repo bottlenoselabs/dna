@@ -22,11 +22,8 @@ internal struct MemoryState
     public long MinimumSize;
     public int BudgetCount;
     public MemoryStateBudgets Budgets;
-    public long FrameSizePerThread;
     public MemoryAllocator Allocator;
-    public MemoryAllocator FramesAllocator;
     public MemoryHeap Heap;
-    public MemoryFrame FrameAllocator;
 
     public readonly ref MemoryThreadState GetThread(int index)
     {

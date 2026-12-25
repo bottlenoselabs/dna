@@ -5,13 +5,15 @@ namespace bottlenoselabs.Tools;
 
 internal static class FileReplacer
 {
+    public const string WritingExtension = ".writing";
+
     private const int MostTries = 10;
 
     private static readonly TimeSpan TimeBetweenTries = TimeSpan.FromMilliseconds(10);
 
     public static void Write(string path, string text)
     {
-        var writingPath = path + ".writing";
+        var writingPath = path + WritingExtension;
         for (var i = 1; i <= MostTries; i++)
         {
             try

@@ -11,6 +11,9 @@ internal static class MemoryThreadFunctions
     [ThreadStatic]
     private static nint _thread;
 
+    [ThreadStatic]
+    private static MemoryStack _stack;
+
     public static ref MemoryThreadState Find()
     {
         if (!Memory.IsInitialized)
@@ -41,6 +44,24 @@ internal static class MemoryThreadFunctions
         return ref thread;
     }
 
+    public static MemoryStack GetStack()
+    {
+        var stack = _stack;
+        return stack.IsAlive ? stack : FindStack();
+    }
+
+    public static bool TryGetTopArray(out MemoryStackArray* topArray)
+    {
+        topArray = null;
+        if (!Checks.IsEnabled || !Memory.IsInitialized || _generation != MemoryRegistryFunctions.MemoryGeneration)
+        {
+            return false;
+        }
+
+        topArray = Find().Stack.TopArray;
+        return true;
+    }
+
     public static ref MemoryThreadAllocations FindAllocations()
     {
         ref var thread = ref Find();
@@ -62,5 +83,27 @@ internal static class MemoryThreadFunctions
 
         allocations.Count++;
         allocations.Bytes += size;
+    }
+
+    private static MemoryStack FindStack()
+    {
+        ref var thread = ref Find();
+        if (Unsafe.IsNullRef(ref thread))
+        {
+            if (Memory.IsInitialized)
+            {
+                Checks.Fail("A new thread asked for its Memory.Stack, and the memory knows {0} threads at most."u8, MemoryState.MaximumThreadCount);
+            }
+
+            return default;
+        }
+
+        if (!thread.Stack.IsAlive)
+        {
+            thread.Stack = MemoryStack.Create(Memory.Allocator);
+        }
+
+        _stack = thread.Stack;
+        return thread.Stack;
     }
 }

@@ -12,6 +12,7 @@ public static partial class Files
     private const uint ShareRead = 1;
     private const uint CreateAlways = 2;
     private const uint OpenExisting = 3;
+    private const uint ReplaceExisting = 1;
     private const uint NormalAttributes = 0x80;
     private const int MaximumChunk = 1 << 30;
     private const uint InvalidAttributes = uint.MaxValue;
@@ -21,6 +22,46 @@ public static partial class Files
     private static nint CreateOnWindows(ReadOnlySpan<byte> path)
     {
         return OpenWindowsFile(path, GenericWrite, CreateAlways);
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static bool MoveOnWindows(ReadOnlySpan<byte> path, ReadOnlySpan<byte> newPath)
+    {
+        Span<char> text = stackalloc char[MaximumPathLength + 1];
+        Span<char> newText = stackalloc char[MaximumPathLength + 1];
+        var length = Utf16.Write(path, text, out _);
+        var newLength = Utf16.Write(newPath, newText, out _);
+        text[length] = '\0';
+        newText[newLength] = '\0';
+        fixed (char* start = text)
+        fixed (char* newStart = newText)
+        {
+            unsafe
+            {
+                return Kernel32.MoveFile(start, newStart, ReplaceExisting) != 0;
+            }
+        }
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static bool FlushOnWindows(nint file)
+    {
+        return Kernel32.FlushFile(file) != 0;
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static void DeleteOnWindows(ReadOnlySpan<byte> path)
+    {
+        Span<char> text = stackalloc char[MaximumPathLength + 1];
+        var length = Utf16.Write(path, text, out _);
+        text[length] = '\0';
+        fixed (char* start = text)
+        {
+            unsafe
+            {
+                _ = Kernel32.DeleteFile(start);
+            }
+        }
     }
 
     [SupportedOSPlatform("windows")]

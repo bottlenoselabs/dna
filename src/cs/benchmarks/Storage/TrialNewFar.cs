@@ -10,13 +10,13 @@ internal struct TrialNewFar(
     int repeatCount,
     bool isReading) : IBenchmark
 {
-    private DataStack _stack;
+    private MemoryStack _stack;
     private ArrayDynamic<int> _under;
     private ArrayDynamic<Item> _items;
 
     public void Prepare()
     {
-        _stack = DataStack.Create(Memory.Allocator);
+        _stack = MemoryStack.Create(Memory.Allocator);
         _under = ArrayDynamic.Create<int>(_stack);
         _ = _under.AddMany(100_000);
         _items = ArrayDynamic.Create<Item>(_stack);

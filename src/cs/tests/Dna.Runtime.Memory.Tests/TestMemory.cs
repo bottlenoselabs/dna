@@ -41,8 +41,7 @@ internal sealed class TestMemory : IDisposable
             Size = null,
             GeneralBudget = 256 * Megabyte,
             EntitiesBudget = 1024 * Megabyte,
-            JobsBudget = 256 * Megabyte,
-            FramesBudget = 64 * Megabyte
+            JobsBudget = 256 * Megabyte
         };
         var result = Memory.Initialize(options);
         Assert.False(result.IsError, Utf8Strings.ToString(result.Error));

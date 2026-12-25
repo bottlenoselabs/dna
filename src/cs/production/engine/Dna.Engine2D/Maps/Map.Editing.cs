@@ -15,6 +15,12 @@ public partial struct Map
         set => _cookedHash = value;
     }
 
+    internal ulong RawHash
+    {
+        readonly get => _rawHash;
+        set => _rawHash = value;
+    }
+
     internal readonly ushort GetSymbol(int tile)
     {
         return _symbols.AsSpan<ushort>()[tile - 1];

@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Runtime;
 [PublicAPI]
 public static partial class Memory
 {
-    internal const int DefaultBudgetCount = 5;
+    internal const int DefaultBudgetCount = 4;
     private const long Megabyte = MemoryOptions.Megabyte;
 
     public static bool IsInitialized => MemoryRegistryFunctions.IsStateAlive();
@@ -30,9 +30,7 @@ public static partial class Memory
 
     public static MemoryBudget JobsBudget => GetBudget(2);
 
-    public static MemoryBudget FramesBudget => GetBudget(3);
-
-    public static MemoryBudget GpuBudget => GetBudget(4);
+    public static MemoryBudget GpuBudget => GetBudget(3);
 
     public static ReadOnlySpan<MemoryBudget> Budgets => IsInitialized ? ((ReadOnlySpan<MemoryBudget>)State.Budgets)[..State.BudgetCount] : default;
 
@@ -40,7 +38,7 @@ public static partial class Memory
 
     public static MemoryHeap Heap => IsInitialized ? State.Heap : default;
 
-    public static MemoryFrame Frame => IsInitialized ? State.FrameAllocator : default;
+    public static MemoryStack Stack => MemoryThreadFunctions.GetStack();
 
     public static bool IsRecordingEvents
     {
@@ -75,7 +73,7 @@ public static partial class Memory
 
         var totalRam = CpuMemoryInfo.Current.TotalRam;
         var isUnified = CpuMemoryInfo.Current.IsSharedWithGpu;
-        var stated = options.GeneralBudget + options.EntitiesBudget + options.JobsBudget + options.FramesBudget + (isUnified ? options.GpuBudget : 0);
+        var stated = options.GeneralBudget + options.EntitiesBudget + options.JobsBudget + (isUnified ? options.GpuBudget : 0);
         var budgetOptions = options.Budgets;
         for (var i = 0; i < budgetOptions.Length; i++)
         {
@@ -100,6 +98,11 @@ public static partial class Memory
         if (options.EventsPerThread < 0)
         {
             return Error.Create(ErrorCode.OutOfRange, "The memory can keep no events or more for each thread, and the options ask for {0}."u8, options.EventsPerThread);
+        }
+
+        if (options.MaximumStackBytes < MemoryStackFunctions.SmallestMaximumBytes || options.MaximumStackBytes > MemoryStackFunctions.LargestMaximumBytes)
+        {
+            return Error.Create(ErrorCode.OutOfRange, "A memory stack can hold from {0} to {1} bytes, and the options ask for {2}."u8, MemoryStackFunctions.SmallestMaximumBytes, MemoryStackFunctions.LargestMaximumBytes, options.MaximumStackBytes);
         }
 
         if (options.MinimumSize > totalRam)
@@ -183,14 +186,6 @@ public static partial class Memory
     public static MemoryAllocator CreateAllocator(MemoryBudget budget, StringInline name)
     {
         return CheckBudget(budget) ? MemoryAllocator.Create(budget, name) : default;
-    }
-
-    public static MemoryStack CreateStack(
-        MemoryAllocator allocator,
-        StringInline name,
-        long capacity)
-    {
-        return CheckAllocator(allocator) ? MemoryStack.Create(allocator, name, capacity, 0) : default;
     }
 
     public static MemoryPool CreatePool(
@@ -280,40 +275,12 @@ public static partial class Memory
         return ref thread;
     }
 
-    internal static void AddFrameStacks(ref MemoryThreadState thread)
-    {
-        ref var memory = ref State;
-        memory.ThreadsLock.Enter();
-        if (thread.SingleFrameStack.IsNone)
-        {
-            var index = thread.Index;
-            var capacity = memory.FrameSizePerThread;
-            thread.SingleFrameStack = AddFrameStack(FormatName("Thread {0}"u8, index), capacity);
-            thread.EvenFrameStack = AddFrameStack(FormatName("Thread {0} even"u8, index), capacity);
-            thread.OddFrameStack = AddFrameStack(FormatName("Thread {0} odd"u8, index), capacity);
-        }
-
-        memory.ThreadsLock.Exit();
-    }
-
     internal static void BeginFrame()
     {
-        if (!IsInitialized)
+        if (IsInitialized)
         {
-            return;
+            Volatile.Write(ref State.Frame, State.Frame + 1);
         }
-
-        ref var memory = ref State;
-        var frame = Volatile.Read(ref memory.Frame) + 1;
-        var threadCount = Volatile.Read(ref memory.ThreadCount);
-        for (var i = 0; i < threadCount; i++)
-        {
-            ref var thread = ref memory.GetThread(i);
-            MemoryFrame.Clear(thread.SingleFrameStack);
-            MemoryFrame.Clear((frame & 1) == 0 ? thread.EvenFrameStack : thread.OddFrameStack);
-        }
-
-        Volatile.Write(ref memory.Frame, frame);
     }
 
     internal static void CheckOverBudget(MemoryBudget budget, long committed)
@@ -332,6 +299,7 @@ public static partial class Memory
     {
         var callSiteCount = Checks.IsEnabled ? options.MaximumCallSiteCount : 0;
         MemoryRegistryFunctions.BeginMemory(options.MaximumAllocatorCount, callSiteCount);
+        MemoryStackFunctions.SetMaximum(options.MaximumStackBytes);
         ref var memory = ref State;
         memory.Size = size;
         memory.AskedSize = declaredSize;
@@ -344,7 +312,6 @@ public static partial class Memory
         AddBudget(CreateBudget("General"u8, options.GeneralBudget, scale));
         AddBudget(CreateBudget("Entities"u8, options.EntitiesBudget, scale));
         AddBudget(CreateBudget("Jobs"u8, options.JobsBudget, scale));
-        AddBudget(CreateBudget("Frames"u8, options.FramesBudget, scale));
         AddBudget(MemoryBudget.Create("GPU"u8, (long)(options.GpuBudget * (isUnified ? scale : 1)), isMeasured: true));
         var budgetOptions = options.Budgets;
         for (var i = 0; i < budgetOptions.Length; i++)
@@ -354,11 +321,8 @@ public static partial class Memory
         }
 
         memory.GivenBudgetBytes = AddUpBudgets(ref memory, isUnified);
-        memory.FrameSizePerThread = Math.Max(options.FrameSizePerThread, CpuMemoryInfo.Current.PageSize);
         memory.Allocator = CreateAllocator(GeneralBudget, "General"u8);
         memory.Heap = CreateHeap(memory.Allocator, "General heap"u8);
-        memory.FramesAllocator = CreateAllocator(FramesBudget, "Frames"u8);
-        memory.FrameAllocator = MemoryFrame.Create(memory.FramesAllocator, "Frame"u8);
         memory.ThreadsBlock = memory.Allocator.Allocate<MemoryThreadState>(MemoryState.MaximumThreadCount);
         memory.Threads = (MemoryThreadState*)memory.ThreadsBlock.Address;
     }
@@ -370,6 +334,7 @@ public static partial class Memory
         for (var i = 0; i < memory.ThreadCount; i++)
         {
             ref var thread = ref memory.GetThread(i);
+            DestroyStack(thread.Stack);
             var events = (byte*)thread.Events;
             if (events != null)
             {
@@ -382,6 +347,22 @@ public static partial class Memory
         memory.ThreadCount = 0;
         memory.Allocator.Free(memory.ThreadsBlock);
         memory.ThreadsBlock = default;
+    }
+
+    private static void DestroyStack(MemoryStack stack)
+    {
+        if (!stack.IsAlive)
+        {
+            return;
+        }
+
+        var topArray = stack.TopArray;
+        if (Checks.IsEnabled && topArray != null)
+        {
+            Checks.Fail("An array was left on a thread's Memory.Stack, from {0}: destroy each array there before the game ends."u8, MemoryStackFunctions.GetCallSite(topArray));
+        }
+
+        stack.Destroy();
     }
 
     private static MemoryBudget CreateBudget(
@@ -406,13 +387,6 @@ public static partial class Memory
         return given;
     }
 
-    private static StringInline FormatName(ReadOnlySpan<byte> template, int index)
-    {
-        var name = default(StringInline);
-        _ = name.AppendFormat(template, index);
-        return name;
-    }
-
     private static void AddBudget(MemoryBudget budget)
     {
         ref var memory = ref State;
@@ -422,11 +396,6 @@ public static partial class Memory
     private static MemoryBudget GetBudget(int index)
     {
         return IsInitialized && index < State.BudgetCount ? State.Budgets[index] : default;
-    }
-
-    private static Id<MemoryAllocatorState> AddFrameStack(StringInline name, long capacity)
-    {
-        return MemoryStack.Create(State.FramesAllocator, name, capacity, Frame.Id.Slot).Id;
     }
 
     private static bool CheckBudget(MemoryBudget budget)
@@ -447,7 +416,7 @@ public static partial class Memory
             return true;
         }
 
-        Checks.Fail("A stack, pool or heap was asked of a memory allocator that was destroyed, or never made. Make one with Memory.CreateAllocator."u8);
+        Checks.Fail("A pool or heap was asked of a memory allocator that was destroyed, or never made. Make one with Memory.CreateAllocator."u8);
         return false;
     }
 }

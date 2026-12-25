@@ -11,12 +11,12 @@ internal struct TrialNew(
     int kind) : IBenchmark
 {
     private ArrayDynamic<Item> _items;
-    private DataStack _stack;
+    private MemoryStack _stack;
 
     public void Prepare()
     {
         _items = ArrayDynamic.Create<Item>(Memory.Allocator);
-        _stack = DataStack.Create(Memory.Allocator);
+        _stack = MemoryStack.Create(Memory.Allocator);
         _ = Refill(_items, itemCount);
     }
 
@@ -71,7 +71,7 @@ internal struct TrialNew(
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static ulong Make(DataStack stack, int count)
+    private static ulong Make(MemoryStack stack, int count)
     {
         var items = ArrayDynamic.Create<Item>(stack);
         for (var i = 0; i < count; i++)
@@ -85,7 +85,7 @@ internal struct TrialNew(
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static ulong MakeWithAdder(DataStack stack, int count)
+    private static ulong MakeWithAdder(MemoryStack stack, int count)
     {
         var items = ArrayDynamic.Create<Item>(stack);
         var adder = items.BeginAdding();

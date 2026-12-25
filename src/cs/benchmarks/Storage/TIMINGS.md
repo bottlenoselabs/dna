@@ -2,6 +2,16 @@
 
 This branch times arrays and entities before and after [#392](https://github.com/bottlenoselabs/dna/pull/392), and both games. It's only for that: don't merge it.
 
+[The script](#running-it) times these now:
+
+| Version | Commit | What it is |
+|---|---|---|
+| `main` | `a20e517b` | The newest one, which #392 starts from |
+| #392 | `49a85c87` | The newest one: with steps 1 to 4 of [the cure](#the-cure), and a `Memory.Stack` for each thread |
+| #392, spread over 16 MB | `c6bdee58` | The same with [what Windows needs](#what-the-cure-still-needs-on-windows), which isn't in #392 yet |
+
+The tables on this page are of older ones:
+
 | Version | Commit | What it is |
 |---|---|---|
 | `main` | `ecfed16b` | Where #392 starts from: a full `ArrayDynamic` moves its items to a larger block |
@@ -50,18 +60,19 @@ You need Git, a clone with the whole history, the .NET SDK that `global.json` na
    dotnet src/cs/scripts/TimeArrays.cs
    ```
 
-It builds the four versions in temporary work trees with Zero C#, and times them in turns. That takes 15 to 30 minutes on a Mac, and took 26 on [a Windows PC](#on-windows). The tables are in `artifacts/array-timings.md` too, until the next run replaces them.
+It builds the three versions in temporary work trees with Zero C#, and times them in turns. That takes 15 to 30 minutes on a Mac, and took 26 on [a Windows PC](#on-windows) before it had the part for slow memory. The tables are in `artifacts/array-timings.md` too, until the next run replaces them.
 
 | To time | Run |
 |---|---|
 | Everything quickly, to see whether it works | `dotnet src/cs/scripts/TimeArrays.cs 1` |
 | Only the arrays and entities | `dotnet src/cs/scripts/TimeArrays.cs arrays` |
 | Only the games | `dotnet src/cs/scripts/TimeArrays.cs games` |
+| Only [slow memory](#slow-memory-on-windows), 20 runs of each | `dotnet src/cs/scripts/TimeArrays.cs slow` |
 | With 10 layouts of the code, not 5 | `dotnet src/cs/scripts/TimeArrays.cs 10` |
-| A changed cure | Any of these, with its commit in place of the cure's in `versions`, in `TimeArrays.cs` |
+| Another version | Any of these, with its commit in `versions`, in `TimeArrays.cs` |
 
-- **If you timed an older version of this branch,** pull it and run it again. Tables without a row "32 of the 512" are from an older cure.
-- **On Windows, it ran with [the older cure](#on-windows).** The new one wasn't timed there yet.
+- **If you timed an older version of this branch,** pull it and run it again. Tables without a column "spread over 16 MB" are from older ones.
+- **On Windows, it ran only with [the older cure](#on-windows).** None of the three versions was timed there yet.
 - **If something fails, look for `FAILED` in what it wrote.** The end of that step's log is below it.
 - **If your user folder's name has a space,** set `NUGET_PACKAGES` to a folder without one. Zero C#'s linker may not find a file in a path with a space.
 - **It can be silent for 5 minutes,** while a hot computer cools down.
@@ -196,7 +207,7 @@ All of #392's arrays start at the same place, so all of them get slow memory whe
 
 ### What the cure still needs on Windows
 
-This changes `DataStackFunctions.cs` on every platform, and it's on no branch yet. It's for the older cure, and was timed only here. It passes the tests of `Dna.Runtime.Memory` and `Dna.Runtime.Collections`, except for the one at the end of this section and one that has changed since:
+`c6bdee58` has both of these changes, for #392's newest version. This is how they looked for the older cure, and they were timed only here. It passes the tests of `Dna.Runtime.Memory` and `Dna.Runtime.Collections`, except for the one at the end of this section and one that has changed since:
 
 ```diff
 +    private const int StartPages = 4096;

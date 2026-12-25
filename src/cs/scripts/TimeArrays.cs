@@ -18,6 +18,8 @@ const string Assetyard = "src/cs/production/tools/Assetyard";
 const int DefaultLayoutCount = 5;
 const int RoundsOfALayout = 2;
 const int RoundsOfAGame = 5;
+const int RoundsOfSlowMemory = 20;
+const double SlowFactor = 1.5;
 const int MostPaddingLines = 240;
 const int SecondsAfterBuilding = 30;
 const int SecondsBetweenRests = 10;
@@ -26,10 +28,9 @@ const int MostLinesOfAFailure = 30;
 
 (string Name, string Commit, string Title)[] versions =
 [
-    ("main", "ecfed16b1320e9f05e028bd287576b9792cd0d18", "`main`"),
-    ("392", "9250a0b615d49fa0102531e348dd5ee6058b3f7b", "#392"),
-    ("cure", "dfcf6db14572fc038e473732a1e0f193b315d2c5", "#392 with the cure"),
-    ("640", "1e8400d4d08029cf3014aeda68ad717bbaeca3c3", "The cure, 640 bytes only")
+    ("main", "a20e517bcf7a68b230e521ff625cb1cd95b893d0", "`main`"),
+    ("392", "49a85c87829d4d107b60aa4e34707d54c6296f9d", "#392"),
+    ("spread", "c6bdee586eece27cc16b2fa364add3f564774607", "#392, spread over 16 MB")
 ];
 (string Name, string Text)[] cases =
 [
@@ -61,6 +62,7 @@ const int MostLinesOfAFailure = 30;
     ("far-index", "Read by index there"),
     ("living-look", "Read a new array of 1,000,000 items in a random order, on a stack that's kept"),
     ("living-room", "`Add` with room there, 1,000,000 items"),
+    ("thread-16", "Make an array on `Memory.Stack`, add 16 items and destroy it"),
     ("read-2", "Read the first item of a random one of 2 arrays"),
     ("add-32", "`Add` to a random one of 32 arrays"),
     ("read-32", "Read the first item of a random one of 32 arrays"),
@@ -84,29 +86,31 @@ const int MostLinesOfAFailure = 30;
     ("chain-8M", "8 MB"),
     ("chain-128M", "128 MB")
 ];
-var newIn392 = 18..28;
-var only392 = 44..46;
-var ofTheComputer = 46..50;
-int[] ofTheirStarts = [28, 29, 30, 31, 32, 33, 34, 38, 39, 41];
+var newIn392 = 18..29;
+var only392 = 45..47;
+var ofTheComputer = 47..51;
+string[] ofSlowMemory = ["get-100000x10", "e-destroy", "e-tag", "wide", "wide-bounded"];
 (string Name, string Recording)[] games =
 [
     ("ArenaOS", "arenaos-storm.txt"),
     ("PlanetOS", "planetos-256x.txt")
 ];
-var ofTheGames = versions[..3];
+var ofTheGames = versions;
 
 Console.OutputEncoding = Encoding.UTF8;
 var layoutCount = args.Select(argument => int.TryParse(argument, CultureInfo.InvariantCulture, out var count) ? count : 0).Append(0).Max();
 layoutCount = layoutCount == 0 ? DefaultLayoutCount : layoutCount;
-var hasArrays = !args.Contains("games");
-var hasGames = !args.Contains("arrays");
+var hasArrays = !args.Contains("games") && !args.Contains("slow");
+var hasSlowMemory = !args.Contains("games") && !args.Contains("arrays");
+var hasGames = !args.Contains("arrays") && !args.Contains("slow");
 var root = Path.GetFullPath(Path.Combine((string)AppContext.GetData("EntryPointFileDirectoryPath")!, "..", "..", ".."));
 var temp = Directory.CreateTempSubdirectory("dna-").FullName;
 temp = OperatingSystem.IsMacOS() && temp.StartsWith("/var/", StringComparison.Ordinal) ? "/private" + temp : temp;
 var programs = Directory.CreateDirectory(Path.Combine(temp, "programs")).FullName;
 var extension = OperatingSystem.IsWindows() ? ".exe" : string.Empty;
-(string Tree, bool HasChecks)[] builds = [("main", true), ("392", true), ("cure", true), ("640", true), ("main", false), ("392", false)];
+(string Tree, bool HasChecks)[] builds = [("main", true), ("392", true), ("spread", true), ("main", false), ("392", false)];
 var times = new Dictionary<(string Program, string Case, int Layout), double>();
+var runs = new List<(string Program, string Case, double Nanoseconds)>();
 var report = new StringBuilder();
 var resultPath = Path.Combine(root, "artifacts", "array-timings.md");
 var restCount = MostRests;
@@ -123,14 +127,14 @@ try
         }
     }
 
-    if (hasArrays)
+    if (hasArrays || hasSlowMemory)
     {
         foreach (var (tree, _, _) in versions)
         {
             CopyCases(GetFolder(tree), tree != "main");
         }
 
-        for (var layout = 1; layout <= layoutCount; layout++)
+        for (var layout = 1; layout <= (hasArrays ? layoutCount : 1); layout++)
         {
             foreach (var (tree, _, _) in versions)
             {
@@ -143,8 +147,18 @@ try
             }
         }
 
+    }
+
+    if (hasArrays)
+    {
         TimeArrays();
         WriteArrays();
+    }
+
+    if (hasSlowMemory)
+    {
+        TimeSlowMemory();
+        WriteSlowMemory();
     }
 
     if (hasGames)
@@ -355,11 +369,6 @@ bool IsTimed(
     bool hasChecks,
     int number)
 {
-    if (tree == "640")
-    {
-        return ofTheirStarts.Contains(number);
-    }
-
     if (IsIn(ofTheComputer, number))
     {
         return tree == "392" && hasChecks;
@@ -379,11 +388,36 @@ void TimeCase(
     int layout)
 {
     var name = cases[number].Name;
-    var output = Start(Path.Combine(programs, $"{program}-{layout}{extension}"), [number.ToString(CultureInfo.InvariantCulture)], out _);
-    var match = Regex.Match(output, $@"info: {Regex.Escape(name)}: ([\d.]+) ns");
-    var time = match.Success ? double.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture) : double.NaN;
     var best = times.GetValueOrDefault((program, name, layout), double.MaxValue);
-    times[(program, name, layout)] = Math.Min(best, time);
+    times[(program, name, layout)] = Math.Min(best, RunCase(program, number, layout));
+}
+
+double RunCase(
+    string program,
+    int number,
+    int layout)
+{
+    var output = Start(Path.Combine(programs, $"{program}-{layout}{extension}"), [number.ToString(CultureInfo.InvariantCulture)], out _);
+    var match = Regex.Match(output, $@"info: {Regex.Escape(cases[number].Name)}: ([\d.]+) ns");
+    return match.Success ? double.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture) : double.NaN;
+}
+
+void TimeSlowMemory()
+{
+    Thread.Sleep(TimeSpan.FromSeconds(SecondsAfterBuilding));
+    for (var round = 0; round < RoundsOfSlowMemory; round++)
+    {
+        Rest($"Round {round + 1} of slow memory");
+        foreach (var name in ofSlowMemory)
+        {
+            var number = Array.FindIndex(cases, item => item.Name == name);
+            for (var i = 0; i < versions.Length; i++)
+            {
+                var program = versions[(round + i) % versions.Length].Name;
+                runs.Add((program, name, RunCase(program, number, 1)));
+            }
+        }
+    }
 }
 
 void TimeGames()
@@ -466,6 +500,27 @@ void WriteArrays()
     {
         Write($"| {text} | {Format("392", name)} |");
     }
+}
+
+void WriteSlowMemory()
+{
+    Write($"\nIn some runs, Windows gives slow memory. Each is the middle of {RoundsOfSlowMemory} runs, the lowest and the highest, and how many runs were slow: they took more than {SlowFactor} times as long as the fastest one of the row.");
+    Write($"\n| Nanoseconds | {string.Join(" | ", versions.Select(version => version.Title))} |\n|---|{string.Concat(versions.Select(_ => "---|"))}");
+    foreach (var name in ofSlowMemory)
+    {
+        var fastest = runs.Where(run => run.Case == name).Min(run => run.Nanoseconds);
+        var cells = versions.Select(version => FormatRuns(runs.Where(run => run.Program == version.Name && run.Case == name).Select(run => run.Nanoseconds), fastest));
+        Write($"| {cases.First(item => item.Name == name).Text} | {string.Join(" | ", cells)} |");
+    }
+}
+
+string FormatRuns(IEnumerable<double> nanoseconds, double fastest)
+{
+    var sorted = nanoseconds.Order().ToArray();
+    var slowCount = sorted.Count(time => time > fastest * SlowFactor);
+    return sorted.Any(double.IsNaN)
+        ? "failed"
+        : string.Create(CultureInfo.InvariantCulture, $"{sorted[sorted.Length / 2]:0.00} ({sorted[0]:0.00}–{sorted[^1]:0.00}), {slowCount} slow");
 }
 
 void WriteGames()

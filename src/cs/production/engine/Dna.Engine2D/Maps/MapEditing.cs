@@ -34,5 +34,5 @@ internal struct MapEditing
     public bool IsUndoAsked;
     public bool IsRedoAsked;
     public bool CanSave;
-    public bool HasSaveFailed;
+    public ErrorCode SaveError;
 }

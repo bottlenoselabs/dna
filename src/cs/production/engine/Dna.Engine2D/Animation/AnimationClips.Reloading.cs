@@ -44,7 +44,7 @@ public partial struct AnimationClips
         ReadOnlySpan<byte> path,
         ReadOnlySpan<byte> bytes)
     {
-        var hash = CookedHash.Create(bytes);
+        var hash = FileHash.Create(bytes);
         ref var clipState = ref _clips[clip.Number - 1];
         if (hash == clipState.CookedHash)
         {
@@ -70,7 +70,7 @@ public partial struct AnimationClips
             return Error.Create(ErrorCode.NotSupported, "The parts of the animation clip '{0}' changed, which needs the game to start again."u8, path);
         }
 
-        _clips[added.Value.Number - 1].CookedHash = hash;
+        KeepHashes(added.Value, bytes);
         _clips.RemoveAtSwapBack(clip.Number - 1);
         return new Result<bool>(true);
     }

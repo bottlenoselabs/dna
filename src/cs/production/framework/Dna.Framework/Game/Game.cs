@@ -39,6 +39,8 @@ public static class Game
 
     public static bool IsRecordingOrReplaying => SharedState.IsRecordingOrReplaying;
 
+    public static bool IsReplaying => SharedState.IsReplaying;
+
     public static bool IsRunningWhileHidden
     {
         get;
@@ -387,6 +389,7 @@ public static class Game
 
         SharedState.HasWindow = _hasWindow;
         SharedState.IsRecordingOrReplaying = _recording.IsAlive || _replay.IsAlive;
+        SharedState.IsReplaying = _replay.IsAlive;
         result = CreateFrameObjects();
         if (result.IsError)
         {
@@ -553,6 +556,7 @@ public static class Game
         StopRecording();
         SharedState.HasWindow = false;
         SharedState.IsRecordingOrReplaying = false;
+        SharedState.IsReplaying = false;
         StopSignals.Shutdown();
         Modules.Shutdown();
         _commandPools = default;

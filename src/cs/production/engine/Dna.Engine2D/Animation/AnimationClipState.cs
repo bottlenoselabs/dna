@@ -10,6 +10,7 @@ internal struct AnimationClipState
     public int FirstPathByte;
     public int PathBytes;
     public ulong CookedHash;
+    public ulong RawHash;
     public float DurationSeconds;
     public bool IsLooping;
     public bool IsChanged;

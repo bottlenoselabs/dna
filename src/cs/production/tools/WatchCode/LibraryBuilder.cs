@@ -16,8 +16,9 @@ internal static class LibraryBuilder
         string[] arguments = ["build", game.ProjectPath, .. game.BuildOptions, "-t:BuildPlugins", "--nologo", "--verbosity", "quiet", "-terminalLogger:off"];
         if (!Dotnet.TryRead(arguments, out var output))
         {
-            game.WriteCodeState(CodeState.Failed);
-            Console.Error.WriteLine(ReadErrors(output));
+            var errors = ReadErrors(output);
+            game.WriteCodeErrors(DateTime.Now, errors.Select(CodeError.Parse));
+            Console.Error.WriteLine(string.Join(Environment.NewLine, errors));
             return "The code didn't build, so the game keeps what it has.";
         }
 
@@ -26,14 +27,14 @@ internal static class LibraryBuilder
         return Describe(changed, time.Elapsed);
     }
 
-    internal static string ReadErrors(string output)
+    internal static string[] ReadErrors(string output)
     {
         var errors = output
             .Split('\n', StringSplitOptions.TrimEntries)
             .Where(static x => x.Contains(": error ", StringComparison.Ordinal))
             .Distinct()
             .ToArray();
-        return errors.Length == 0 ? output : string.Join(Environment.NewLine, errors);
+        return errors.Length == 0 ? [output] : errors;
     }
 
     internal static string[] GetChanged(IReadOnlyDictionary<string, string> before, IReadOnlyDictionary<string, string> after)

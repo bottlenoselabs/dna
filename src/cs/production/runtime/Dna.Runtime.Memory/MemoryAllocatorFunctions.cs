@@ -9,11 +9,6 @@ internal static class MemoryAllocatorFunctions
 {
     public const byte FreedPattern = 0xDD;
 
-    private const int LargeBlockBytes = 32 * 1024;
-    private const int LargeBlockStartCount = 32;
-    private const int LargestLineBytes = 128;
-    private const int BytesBetweenStarts = 5 * LargestLineBytes;
-
     public static readonly int MaximumAlignment = CpuMemoryInfo.Current.PageSize;
 
     private const int LeakTextLength = 2048;
@@ -23,8 +18,7 @@ internal static class MemoryAllocatorFunctions
     public static Id<MemoryAllocatorState> Create(
         MemoryBudget budget,
         Id<MemoryAllocatorState> sourceId,
-        StringInline name,
-        uint parentId)
+        StringInline name)
     {
         var id = MemoryRegistryFunctions.AddAllocator();
         if (id.IsNone)
@@ -36,7 +30,6 @@ internal static class MemoryAllocatorFunctions
         ref var state = ref MemoryRegistryFunctions.GetAllocator(id);
         state.Budget = budget.Id;
         state.Source = sourceId;
-        state.ParentId = parentId;
         state.Name = name;
         return id;
     }
@@ -74,8 +67,7 @@ internal static class MemoryAllocatorFunctions
             return null;
         }
 
-        ref var source = ref MemoryRegistryFunctions.GetAllocator(sourceId);
-        var address = AllocateAligned(size, GetLineAlignment(size, alignment), GetStart(ref source, size));
+        var address = AllocateAligned(size, alignment);
         if (address == null)
         {
             return null;
@@ -85,7 +77,7 @@ internal static class MemoryAllocatorFunctions
         {
             NativeMemory.Clear(address, size);
         }
-
+        ref var source = ref MemoryRegistryFunctions.GetAllocator(sourceId);
         AddAllocated(ref source, (long)size);
         _ = Interlocked.Add(ref source.CapacityBytes, (long)size);
         GetBudget(ref source).Add((long)size);
@@ -113,13 +105,7 @@ internal static class MemoryAllocatorFunctions
             return null;
         }
 
-        var start = oldSize < LargeBlockBytes ? GetStart(ref source, size) : (GetOffset(address) - 1) / LargestLineBytes * LargestLineBytes;
-        var moved = ReallocateAligned(
-            address,
-            oldSize,
-            size,
-            GetLineAlignment(size, alignment),
-            start);
+        var moved = ReallocateAligned(address, oldSize, size, alignment);
         if (moved == null)
         {
             if (Checks.IsEnabled)
@@ -327,35 +313,17 @@ internal static class MemoryAllocatorFunctions
         return value > 0 && (value & (value - 1)) == 0;
     }
 
-    private static nuint GetStart(ref MemoryAllocatorState state, nuint size)
-    {
-        if (size < LargeBlockBytes)
-        {
-            return 0;
-        }
-
-        return (nuint)(Interlocked.Increment(ref state.LargeBlockCount) * BytesBetweenStarts % (LargeBlockStartCount * LargestLineBytes));
-    }
-
-    private static nuint GetLineAlignment(nuint size, nuint alignment)
-    {
-        return size < LargeBlockBytes ? alignment : Math.Max(alignment, LargestLineBytes);
-    }
-
-    private static byte* AllocateAligned(
-        nuint size,
-        nuint alignment,
-        nuint start)
+    private static byte* AllocateAligned(nuint size, nuint alignment)
     {
         unsafe
         {
-            var raw = (byte*)NativeMemory.Alloc(GetUnalignedSize(size, alignment) + start);
+            var raw = (byte*)NativeMemory.Alloc(GetUnalignedSize(size, alignment));
             if (raw == null)
             {
                 return null;
             }
 
-            var aligned = Align(raw + start, alignment);
+            var aligned = Align(raw, alignment);
             SetOffset(aligned, raw);
             return aligned;
         }
@@ -365,19 +333,18 @@ internal static class MemoryAllocatorFunctions
         byte* address,
         nuint oldSize,
         nuint size,
-        nuint alignment,
-        nuint start)
+        nuint alignment)
     {
         var oldOffset = GetOffset(address);
         unsafe
         {
-            var raw = (byte*)NativeMemory.Realloc(address - oldOffset, GetUnalignedSize(size, Math.Max(alignment, oldOffset)) + start);
+            var raw = (byte*)NativeMemory.Realloc(address - oldOffset, GetUnalignedSize(size, Math.Max(alignment, oldOffset)));
             if (raw == null)
             {
                 return null;
             }
 
-            var aligned = Align(raw + start, alignment);
+            var aligned = Align(raw, alignment);
             var keptSize = Math.Min(oldSize, size);
             if (aligned != raw + oldOffset && keptSize > 0)
             {

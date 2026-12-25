@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Benchmarks.Storage;
 
 internal struct TrialNewLiving(
-    DataStack stack,
+    MemoryStack stack,
     int itemCount,
     bool isReading) : IBenchmark
 {

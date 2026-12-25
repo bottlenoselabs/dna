@@ -8,16 +8,16 @@ using System.Runtime.Intrinsics;
 namespace bottlenoselabs.Dna.Runtime.Tests;
 
 [Collection(nameof(Checks))]
-public sealed class DataStackTests : IDisposable
+public sealed class MemoryStackTests : IDisposable
 {
     private readonly MemoryAllocator _allocator;
-    private readonly DataStack _stack;
+    private readonly MemoryStack _stack;
 
-    public DataStackTests()
+    public MemoryStackTests()
     {
         FailedChecks.Capture();
         _allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Stacks"u8);
-        _stack = DataStack.Create(_allocator);
+        _stack = MemoryStack.Create(_allocator);
     }
 
     public void Dispose()
@@ -118,7 +118,7 @@ public sealed class DataStackTests : IDisposable
     [Fact]
     public void AnArrayInMemoryThatsKeptKnowsThatItsStackIsGone()
     {
-        var stack = DataStack.Create(_allocator);
+        var stack = MemoryStack.Create(_allocator);
         var below = ArrayDynamic.Create<int>(stack);
         Assert.Equal(5_000, below.AddMany(5_000).Length);
         var above = ArrayDynamic.Create<int>(stack);
@@ -173,7 +173,7 @@ public sealed class DataStackTests : IDisposable
     public void AStackEndsWithItsArraysAndGivesItsMemoryBack()
     {
         var before = Memory.GeneralBudget.Allocated;
-        var stack = DataStack.Create(_allocator);
+        var stack = MemoryStack.Create(_allocator);
         var under = ArrayDynamic.Create<int>(stack);
         under.AddMany(1_000_000).Fill(7);
         ref var far = ref under[500_000];
@@ -198,7 +198,7 @@ public sealed class DataStackTests : IDisposable
         above.Destroy();
         Assert.Equal(6, FailedChecks.Messages.Count(static message => message.Contains("after it was destroyed", StringComparison.Ordinal)));
 
-        var next = DataStack.Create(_allocator);
+        var next = MemoryStack.Create(_allocator);
         var items = ArrayDynamic.Create<int>(next);
         items.AddMany(1_000_000).Fill(3);
         Assert.True(Unsafe.AreSame(ref far, ref items[500_000]));
@@ -210,19 +210,19 @@ public sealed class DataStackTests : IDisposable
     [Fact]
     public void AnArrayIsOnlyMadeOnAStackThatIsAlive()
     {
-        var destroyed = DataStack.Create(_allocator);
+        var destroyed = MemoryStack.Create(_allocator);
         destroyed.Destroy();
-        var next = DataStack.Create(_allocator);
+        var next = MemoryStack.Create(_allocator);
 
         Assert.False(ArrayDynamic.Create<int>(destroyed).IsAlive);
-        Assert.False(ArrayDynamic.Create<int>(default(DataStack)).IsAlive);
-        Assert.False(DataStack.Create(default).IsAlive);
+        Assert.False(ArrayDynamic.Create<int>(default(MemoryStack)).IsAlive);
+        Assert.False(MemoryStack.Create(default).IsAlive);
         destroyed.Destroy();
-        default(DataStack).Destroy();
+        default(MemoryStack).Destroy();
 
         Assert.True(next.IsAlive);
         Assert.Equal(4, FailedChecks.Messages.Count);
-        Assert.Equal(3, FailedChecks.Messages.Count(static message => message.Contains("A DataStack was used before it was made", StringComparison.Ordinal)));
+        Assert.Equal(3, FailedChecks.Messages.Count(static message => message.Contains("A MemoryStack was used before it was made", StringComparison.Ordinal)));
         next.Destroy();
     }
 
@@ -269,7 +269,7 @@ public sealed class DataStackTests : IDisposable
     public void AStackThatIsNeverDestroyedIsALeak()
     {
         var allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Leaking"u8);
-        var stack = DataStack.Create(allocator);
+        var stack = MemoryStack.Create(allocator);
         _ = ArrayDynamic.Create<int>(stack);
         _ = ArrayDynamic.Create<int>(stack);
 
@@ -277,6 +277,6 @@ public sealed class DataStackTests : IDisposable
 
         var message = Assert.Single(FailedChecks.Messages);
         Assert.Contains("'Leaking' was destroyed with 1 blocks", message, StringComparison.Ordinal);
-        Assert.Contains(nameof(DataStackTests) + ".cs", message, StringComparison.Ordinal);
+        Assert.Contains(nameof(MemoryStackTests) + ".cs", message, StringComparison.Ordinal);
     }
 }

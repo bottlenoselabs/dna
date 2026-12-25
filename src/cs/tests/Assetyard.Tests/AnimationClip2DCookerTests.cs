@@ -3,6 +3,7 @@
 
 using System.Buffers.Binary;
 using System.Text;
+using bottlenoselabs.Dna.Engine2D;
 
 namespace bottlenoselabs.Assetyard.Tests;
 
@@ -44,10 +45,10 @@ public sealed class AnimationClip2DCookerTests : IDisposable
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
 
         var bytes = ReadCookedClip();
-        Assert.Equal(0.5f, BinaryPrimitives.ReadSingleLittleEndian(bytes));
-        Assert.Equal(1, BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(4)));
-        Assert.Equal(3, BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(8)));
+        Assert.Equal(0.5f, BinaryPrimitives.ReadSingleLittleEndian(bytes.AsSpan(4)));
+        Assert.Equal(1, BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(8)));
         Assert.Equal(3, BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(12)));
+        Assert.Equal(3, BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(16)));
         Assert.Equal(new AnimationClip2DKey(0, 0, 0, 1, -2), ReadKey(bytes, 0));
         Assert.Equal(new AnimationClip2DKey(0, 0.25f, -MathF.PI / 4, 0, 0), ReadKey(bytes, 1));
         Assert.Equal(new AnimationClip2DKey(2, 0, MathF.PI / 2, 0, 0), ReadKey(bytes, 2));
@@ -62,8 +63,8 @@ public sealed class AnimationClip2DCookerTests : IDisposable
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
 
         var bytes = ReadCookedClip();
-        Assert.Equal(0, BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(4)));
-        Assert.Equal(0, BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(12)));
+        Assert.Equal(0, BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(8)));
+        Assert.Equal(0, BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(16)));
         Assert.Equal(["Body", "Head", "Arm"], ReadNames(bytes, 3, 0));
     }
 
@@ -92,6 +93,32 @@ public sealed class AnimationClip2DCookerTests : IDisposable
         File.SetLastWriteTimeUtc(Path.Combine(_rawFolder, "Character.parts.json"), later.AddMinutes(1));
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
         Assert.NotEqual(later, File.GetLastWriteTimeUtc(cookedPath));
+    }
+
+    [Fact]
+    public void AClipThatAnOlderAssetyardCookedIsCookedAgain()
+    {
+        WriteClip("""{"parts": "Character.parts.json", "durationSeconds": 1}""");
+        var cookedPath = Path.Combine(_cookedFolder, "run.clip2d");
+        Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
+        var cooked = File.ReadAllBytes(cookedPath);
+        File.WriteAllBytes(cookedPath, cooked[sizeof(int)..]);
+        File.SetLastWriteTimeUtc(cookedPath, DateTime.UtcNow.AddMinutes(1));
+
+        Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
+
+        Assert.Equal(cooked, File.ReadAllBytes(cookedPath));
+    }
+
+    [Fact]
+    public void ACookedClipHasTheHashOfItsRawFile()
+    {
+        WriteClip("""{"parts": "Character.parts.json", "durationSeconds": 1}""");
+        var raw = File.ReadAllBytes(Path.Combine(_rawFolder, "Run.clip2d.json"));
+
+        Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
+
+        Assert.Equal(FileHash.Create(raw), BinaryPrimitives.ReadUInt64LittleEndian(ReadCookedClip().AsSpan(20)));
     }
 
     [Theory]

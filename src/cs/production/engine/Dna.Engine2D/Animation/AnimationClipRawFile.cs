@@ -9,19 +9,23 @@ internal static class AnimationClipRawFile
     private const double DegreesPerRadian = 180 / Math.PI;
     private const double SmallestDegrees = 0.0005;
 
-    public static Result Save(in AnimationClips clips, AnimationClip clip)
+    public static Result<ulong> Save(
+        in AnimationClips clips,
+        AnimationClip clip,
+        bool isReplacingChanges)
     {
         var path = StringDynamic.Create(Memory.Allocator);
         var isWhole = path.Append(clips.GetPath(clip)) && path.Append(".json"u8);
-        var result = isWhole ? SaveTo(path.AsUtf8(), clips, clip) : CreateMemoryError();
+        var result = isWhole ? SaveTo(path.AsUtf8(), clips, clip, isReplacingChanges) : CreateMemoryError();
         path.Destroy();
-        return result.IsError ? result.Error : Result.Success;
+        return result.IsError ? result.Error : new Result<ulong>(result.Value);
     }
 
-    private static Result SaveTo(
+    private static Result<ulong> SaveTo(
         ReadOnlySpan<byte> path,
         in AnimationClips clips,
-        AnimationClip clip)
+        AnimationClip clip,
+        bool isReplacingChanges)
     {
         var file = Files.Open(FileFolder.RawAssets, path);
         var read = file.ReadAll(Memory.Allocator, out var block);
@@ -29,6 +33,12 @@ internal static class AnimationClipRawFile
         if (read.IsError)
         {
             return read.Error;
+        }
+
+        if (!isReplacingChanges && FileHash.Create(block.Bytes) != clips.GetRawHash(clip))
+        {
+            Memory.Allocator.Free(block);
+            return Error.Create(ErrorCode.FileChanged, "The raw animation clip '{0}' changed since the game read it, so it wasn't saved."u8, path);
         }
 
         var text = StringDynamic.Create(Memory.Allocator, TextCapacity);
@@ -41,13 +51,12 @@ internal static class AnimationClipRawFile
         Memory.Allocator.Free(block);
         if (!result.IsError)
         {
-            var writer = Files.Create(FileFolder.RawAssets, path);
-            result = writer.Write(text.AsUtf8());
-            writer.Close();
+            result = Files.Replace(FileFolder.RawAssets, path, text.AsUtf8());
         }
 
+        var hash = FileHash.Create(text.AsUtf8());
         text.Destroy();
-        return result.IsError ? result.Error : Result.Success;
+        return result.IsError ? result.Error : new Result<ulong>(hash);
     }
 
     private static Result Write(

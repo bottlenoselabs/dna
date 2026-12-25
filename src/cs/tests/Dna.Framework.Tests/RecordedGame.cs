@@ -12,11 +12,14 @@ internal struct RecordedGame : IGame
 
     public static bool WasRecordingOrReplaying { get; private set; }
 
+    public static bool WasReplaying { get; private set; }
+
     public static bool HadWindow { get; private set; }
 
     public static int Run()
     {
         WasRecordingOrReplaying = Game.IsRecordingOrReplaying;
+        WasReplaying = Game.IsReplaying;
         HadWindow = Game.HasWindow;
         Events.Clear();
         ElapsedTimes.Clear();

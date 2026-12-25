@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
 using System.Diagnostics;
+using System.Text;
 
 namespace bottlenoselabs.Dna.Editor.Tests;
 
@@ -15,6 +16,9 @@ public sealed class EditorHotReloadTests : IDisposable
     private static readonly TimeSpan MostTime = TimeSpan.FromSeconds(30);
     private static readonly Vector2 PlaybackMenu = new(201, 14);
     private static readonly Vector2 HotReloadItem = new(237, 381);
+    private const float CopyBelowRow = 48;
+
+    private static readonly Vector2 FilterField = new(300, 744);
     private static readonly string LayoutPath = Path.Combine(AppContext.BaseDirectory, "Editor.layout");
     private static readonly string BuildAssetyardPath = Path.Combine(AppContext.BaseDirectory, "BuildAssetyard.txt");
     private static readonly string WatchAssetsPath = Path.Combine(AppContext.BaseDirectory, "WatchAssets.txt");
@@ -31,12 +35,14 @@ public sealed class EditorHotReloadTests : IDisposable
 
     private GameClock _clock = new(60);
     private Plugin _editor;
+    private string _window = "Assets";
 
     private string EventsPath => Path.Combine(_folder.FullName, "events");
 
     public void Dispose()
     {
         Log.Clear();
+        Display.Copied = default;
         SetGameState(false, false);
         _editor.Destroy();
         Ui.Shutdown();
@@ -410,6 +416,209 @@ public sealed class EditorHotReloadTests : IDisposable
         ShowUntil(() => CountEvents() == 2);
     }
 
+    [Fact]
+    public void TheCodesErrorsAreInDiagnosticsUntilABuildWorks()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
+        StartWithDiagnostics("Failed\n09:08:07.000\tA.cs:1\tCS0103: oops\n09:08:07.000\tB.cs:2\tCS1002: ; expected");
+        ShowUntil(() => FindErrorRows().Length == 2);
+
+        File.WriteAllText(CodeStatePath, "Building");
+        ShowUntil(() => FindInToolbar(UiIcon.Refresh) != null);
+        Assert.Equal(2, FindErrorRows().Length);
+
+        File.WriteAllText(CodeStatePath, "Failed\n09:08:07.000\tB.cs:2\tCS1002: ; expected");
+        ShowUntil(() => FindErrorRows().Length == 1);
+
+        File.WriteAllText(CodeStatePath, "Ready");
+        ShowUntil(() => FindErrorRows().Length == 0);
+        Assert.Equal(0, Log.GetCount(LogLevel.Error));
+    }
+
+    [Fact]
+    public void AClickOnAnErrorOfTheCodeOpensItUntilTheErrorsChange()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
+        StartWithDiagnostics("Failed\n09:08:07.000\tA.cs:1\tCS0103: oops\n09:08:07.000\tB.cs:2\tCS1002: ; expected");
+        ShowUntil(() => FindErrorRows().Length == 2);
+        Show(2);
+        var closed = FindErrorRows();
+
+        Click(closed[0]);
+        Show(2);
+        var opened = FindErrorRows();
+        Assert.Equal(closed[0], opened[0]);
+        Assert.True(opened[1].Y > closed[1].Y);
+
+        Show(FramesAfterTheBuild);
+        Assert.Equal(opened, FindErrorRows());
+
+        Click(opened[0]);
+        Show(2);
+        Assert.Equal(closed, FindErrorRows());
+        Click(closed[0]);
+        Show(2);
+        Assert.Equal(opened, FindErrorRows());
+
+        File.WriteAllText(CodeStatePath, "Failed\n09:08:07.000\tC.cs:3\tCS0103: oh\n09:08:07.000\tB.cs:2\tCS1002: ; expected");
+        ShowUntil(() => FindErrorRows().SequenceEqual(closed));
+    }
+
+    [Fact]
+    public void TheErrorsButtonHidesTheCodesErrors()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
+        StartWithDiagnostics("Failed\n09:08:07.000\tA.cs:1\tCS0103: oops");
+        ShowUntil(() => FindErrorRows().Length == 1);
+        Show(2);
+
+        Click(FindErrorIcons()[0]);
+        Show(2);
+
+        Assert.Empty(FindErrorRows());
+    }
+
+    [Fact]
+    public void TheCodesErrorsAreCountedOnTheTabAndTheButton()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
+        StartWithDiagnostics("Ready");
+        Show(3);
+        Assert.Equal(0, CountErrorBadges());
+
+        File.WriteAllText(CodeStatePath, "Failed\n09:08:07.000\tA.cs:1\tCS0103: oops");
+
+        ShowUntil(() => CountErrorBadges() == 2);
+        File.WriteAllText(CodeStatePath, "Ready");
+        ShowUntil(() => CountErrorBadges() == 0);
+    }
+
+    [Fact]
+    public void TheCodesErrorsGoWhenHotReloadIsTurnedOff()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
+        StartWithDiagnostics("Failed\n09:08:07.000\tA.cs:1\tCS0103: oops");
+        ShowUntil(() => FindErrorRows().Length == 1);
+
+        ClickHotReload();
+        Show(1);
+
+        Assert.Empty(FindErrorRows());
+    }
+
+    [Fact]
+    public void TheCodesErrorsAreAboveTheLog()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
+        StartWithDiagnostics("Ready");
+        Log.Warning("The storm has no eye"u8);
+        Show(3);
+        var warning = FindRowIcon(UiIcon.Warning);
+
+        File.WriteAllText(CodeStatePath, "Failed\n09:08:07.000\tA.cs:1\tCS0103: oops");
+        ShowUntil(() => FindErrorRows().Length == 1);
+        Show(2);
+
+        Assert.Equal(warning, FindErrorRows()[0]);
+        Assert.True(FindRowIcon(UiIcon.Warning).Y > warning.Y);
+    }
+
+    [Theory]
+    [InlineData("A.cs:1", "09:08:07.000 Error: CS0103: oops (A.cs:1)")]
+    [InlineData("", "09:08:07.000 Error: CS0103: oops")]
+    public void CopyTakesTheWholeErrorOfTheCode(string source, string copied)
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
+        StartWithDiagnostics($"Failed\n09:08:07.000\t{source}\tCS0103: oops");
+        ShowUntil(() => FindErrorRows().Length == 1);
+        Show(2);
+        var row = FindErrorRows()[0];
+
+        Click(row);
+        Show(2);
+        Click(new Vector2(60, row.Y + CopyBelowRow));
+
+        Assert.Equal(copied, ReadCopied());
+    }
+
+    [Theory]
+    [InlineData("b.CS")]
+    [InlineData("EXPECTED")]
+    public void FilterFindsTheCodesErrorsByMessageOrSource(string search)
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
+        StartWithDiagnostics("Failed\n09:08:07.000\tA.cs:1\tCS0103: oops\n09:08:07.000\tB.cs:2\tCS1002: ; expected");
+        ShowUntil(() => FindErrorRows().Length == 2);
+        Show(2);
+
+        Click(FilterField);
+        Type(search);
+        Assert.Single(FindErrorRows());
+
+        Type("x");
+        Assert.Empty(FindErrorRows());
+    }
+
+    private static string ReadCopied()
+    {
+        ref var copied = ref Display.Copied;
+        return Encoding.UTF8.GetString(((ReadOnlySpan<byte>)copied.Text)[..copied.TextLength]);
+    }
+
+    private static int CountErrorBadges()
+    {
+        var color = Ui.Settings.Colors.Error;
+        return Ui.State.Quads.AsSpan().ToArray().Count(x => x.Kind == UiQuadKind.Rectangle && x.Color == color);
+    }
+
+    private void Type(string text)
+    {
+        foreach (var character in text)
+        {
+            var inputEvent = new InputEvent
+            {
+                Type = InputEventType.Text,
+                Character = character
+            };
+            _ = Ui.HandleEvent(inputEvent);
+        }
+
+        Show(2);
+    }
+
+    private void StartWithDiagnostics(string codeState)
+    {
+        _window = "Diagnostics";
+        SetWatchCode("cat", "true");
+        File.WriteAllText(CodeStatePath, codeState);
+        StartOrSkip(null, true, false);
+    }
+
+    private static Vector2[] FindErrorRows()
+    {
+        return [.. FindErrorIcons().Skip(1)];
+    }
+
+    private static Vector2 FindRowIcon(UiIcon icon)
+    {
+        return FindIcons(icon)[1];
+    }
+
+    private static Vector2[] FindErrorIcons()
+    {
+        return FindIcons(UiIcon.Error);
+    }
+
+    private static Vector2[] FindIcons(UiIcon icon)
+    {
+        var toolbarBottom = Ui.MenuBarHeight + Ui.ToolbarHeight;
+        return Ui.State.Quads.AsSpan().ToArray()
+            .Where(x => x.Kind == UiQuadKind.Icon && x.Index == (uint)icon && x.TopLeft.Y > toolbarBottom)
+            .Select(static x => (x.TopLeft + x.BottomRight) / 2)
+            .OrderBy(static x => x.Y)
+            .ToArray();
+    }
+
     private static Vector2? FindInToolbar(UiIcon icon)
     {
         var bottom = Ui.MenuBarHeight + Ui.ToolbarHeight;
@@ -508,7 +717,7 @@ public sealed class EditorHotReloadTests : IDisposable
         bool isRecordingOrReplaying,
         string? buildArguments = null)
     {
-        File.WriteAllText(LayoutPath, "window bottom open 0 0 Assets\n");
+        File.WriteAllText(LayoutPath, $"window bottom open 0 0 {_window}\n");
         File.WriteAllText(BuildAssetyardPath, buildArguments ?? "true");
         if (arguments == null)
         {

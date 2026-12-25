@@ -1,6 +1,7 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Globalization;
 using System.Text.Json;
 using bottlenoselabs.Tools;
 
@@ -43,6 +44,13 @@ internal sealed class GameProject
     public void WriteCodeState(CodeState state)
     {
         FileReplacer.Write(CodeStatePath, state.ToString());
+    }
+
+    public void WriteCodeErrors(DateTime time, IEnumerable<CodeError> errors)
+    {
+        var timeText = time.ToString("HH:mm:ss.fff", CultureInfo.InvariantCulture);
+        var lines = errors.Distinct().Select(x => $"{timeText}\t{x.Source}\t{x.Message}").Prepend(nameof(CodeState.Failed));
+        FileReplacer.Write(CodeStatePath, string.Join('\n', lines));
     }
 
     internal static GameProject? Parse(

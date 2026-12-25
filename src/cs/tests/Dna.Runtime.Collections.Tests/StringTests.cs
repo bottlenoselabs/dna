@@ -222,8 +222,7 @@ public sealed class StringTests
             Size = null,
             GeneralBudget = 64 * Megabyte,
             EntitiesBudget = 64 * Megabyte,
-            JobsBudget = 16 * Megabyte,
-            FramesBudget = 16 * Megabyte
+            JobsBudget = 16 * Megabyte
         };
         return TestMemory.Use(options);
     }

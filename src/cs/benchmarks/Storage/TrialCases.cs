@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Benchmarks.Storage;
 
 internal static partial class TrialCases
 {
-    private const int FirstMany = 28;
+    private const int FirstMany = 29;
 
     public static void Run(int number)
     {

@@ -116,7 +116,7 @@ A block's field that ends with `PerFrame` is an average over the frames it ran i
 | `GivenBudgetShare` | The budgets in it, added up |
 | `OverBudgetFrameCount` | How many frames it took longer than its budget in, since the profiler was started |
 | `Cores` | For a parallel system, how many cores its batches kept busy: their time on every thread over its own |
-| `AllocationCountPerFrame` | How many times a block, with the blocks in it, asked a heap, a pool, a stack or an allocator for [memory](01-game.md). Frame memory isn't counted, nor what other threads ask for |
+| `AllocationCountPerFrame` | How many times a block, with the blocks in it, asked a heap, a pool or an allocator for [memory](01-game.md). What other threads ask for isn't counted |
 | `AllocatedBytesPerFrame` | How many bytes it asked for |
 | A job's `CountPerFrame` | How many times its batches finished in a frame, once for each table of entities they ran on |
 

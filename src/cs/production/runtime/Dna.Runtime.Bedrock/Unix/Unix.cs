@@ -215,6 +215,25 @@ internal static partial class Unix
 
     [SupportedOSPlatform("linux")]
     [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "fsync")]
+    public static safe partial int FlushDescriptor(int descriptor);
+
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "fcntl")]
+    public static safe partial int ControlFile(int descriptor, int command);
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "rename")]
+    public static unsafe partial int MoveFile(byte* path, byte* newPath);
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "unlink")]
+    public static unsafe partial int DeleteFile(byte* path);
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
     [LibraryImport(NativeLibraries.C, EntryPoint = "lseek")]
     public static safe partial long SeekFile(
         int descriptor,

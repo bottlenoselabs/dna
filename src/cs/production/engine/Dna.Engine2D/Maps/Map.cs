@@ -11,8 +11,8 @@ public partial struct Map
     public const int LargestColumnOrRowCount = 4_096;
     public const int LargestTileCount = ushort.MaxValue;
 
-    private const int CookedVersion = LargestColumnOrRowCount + 2;
-    private const int CookedHeaderBytes = 6 * sizeof(int);
+    private const int CookedVersion = LargestColumnOrRowCount + 3;
+    private const int CookedHeaderBytes = (6 * sizeof(int)) + sizeof(ulong);
     private const int CookedEntityBytes = sizeof(int) + (2 * sizeof(float));
 
     private MemoryBlock _cells;
@@ -22,6 +22,7 @@ public partial struct Map
     private MemoryBlock _names;
     private MemoryBlock _path;
     private ulong _cookedHash;
+    private ulong _rawHash;
     private int _columnCount;
     private int _rowCount;
     private int _tileCount;
@@ -93,12 +94,13 @@ public partial struct Map
     private static Result<Map> CreateFromCooked(ReadOnlySpan<byte> path, MemoryBlock cooked)
     {
         ReadOnlySpan<byte> bytes = cooked.Bytes;
-        var cookedHash = CookedHash.Create(bytes);
+        var cookedHash = FileHash.Create(bytes);
         var columnCount = BinaryPrimitives.ReadInt32LittleEndian(bytes[4..]);
         var rowCount = BinaryPrimitives.ReadInt32LittleEndian(bytes[8..]);
         var tileCount = BinaryPrimitives.ReadInt32LittleEndian(bytes[12..]);
         var kindCount = BinaryPrimitives.ReadInt32LittleEndian(bytes[16..]);
         var entityCount = BinaryPrimitives.ReadInt32LittleEndian(bytes[20..]);
+        var rawHash = BinaryPrimitives.ReadUInt64LittleEndian(bytes[24..]);
         var cellCount = columnCount * rowCount;
         var cookedShapes = bytes.Slice(CookedHeaderBytes, tileCount);
         var cookedCells = bytes.Slice(CookedHeaderBytes + tileCount, cellCount * sizeof(ushort));
@@ -149,6 +151,7 @@ public partial struct Map
             _names = namesBlock,
             _path = pathBlock,
             _cookedHash = cookedHash,
+            _rawHash = rawHash,
             _columnCount = columnCount,
             _rowCount = rowCount,
             _tileCount = tileCount,
