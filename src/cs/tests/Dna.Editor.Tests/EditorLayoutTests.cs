@@ -91,6 +91,23 @@ public sealed class EditorLayoutTests : IDisposable
     }
 
     [Fact]
+    public void ALayoutThatCantBeSavedKeepsItsOldFile()
+    {
+        const string layout = "window bottom open 0 0 Memory\n";
+        Write(layout);
+        StartOrSkip();
+        Show(2);
+        var folder = Directory.CreateDirectory(LayoutPath + ".writing");
+
+        Click(WindowMenu);
+        Click(PerformanceItem);
+        Show(FramesUntilSaved);
+        folder.Delete();
+
+        Assert.Equal(layout, File.ReadAllText(LayoutPath));
+    }
+
+    [Fact]
     public void AFloatingWindowIsSavedWhereItsDragged()
     {
         Write("window floating open 500 300 Entities\n");

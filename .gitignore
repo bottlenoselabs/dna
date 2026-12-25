@@ -4,6 +4,8 @@
 
 **/Assets/Cooked/
 
+*.writing
+
 .DS_Store
 
 .idea/

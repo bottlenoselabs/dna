@@ -253,6 +253,20 @@ public sealed class MapPaintingTests : IDisposable
         Assert.Equal(_raw.Replace("  ##        ##", "  #####     ##", StringComparison.Ordinal), File.ReadAllText(_rawPath));
     }
 
+    [Fact]
+    public void AMapThatCantBeSavedKeepsItsOldFile()
+    {
+        File.WriteAllText(_rawPath, _raw);
+        Assert.True(Drag(MouseButton.Left, 4, 4, 6, 4));
+        var folder = Directory.CreateDirectory(_rawPath + ".writing");
+
+        var saved = MapRawFile.Save(_world.Get<Map>());
+        folder.Delete();
+
+        Assert.Equal(ErrorCode.FileUnwritable, saved.Error.Code);
+        Assert.Equal(_raw, File.ReadAllText(_rawPath));
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("{}")]

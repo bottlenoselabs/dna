@@ -49,9 +49,7 @@ public partial struct EditorPlugin
             return;
         }
 
-        var file = Files.Create(FileFolder.Game, LayoutPath);
-        var written = file.Write(State.Layout.AsUtf8());
-        file.Close();
+        var written = Files.Replace(FileFolder.Game, LayoutPath, State.Layout.AsUtf8());
         if (written.IsError)
         {
             Log.Error("The in-game editor's layout isn't saved from here on: {0}"u8, written.Error);
