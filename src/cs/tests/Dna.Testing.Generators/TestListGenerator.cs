@@ -25,11 +25,6 @@ public sealed class TestListGenerator : IIncrementalGenerator
 
     private static ImmutableArray<string> FindTests(Compilation compilation)
     {
-        if (compilation.Options.OutputKind != OutputKind.ConsoleApplication)
-        {
-            return [];
-        }
-
         var tests = compilation.SourceModule.ReferencedAssemblySymbols
             .Where(static assembly => assembly.Name.EndsWith(".Tests", System.StringComparison.Ordinal))
             .SelectMany(EmitAssembly);
