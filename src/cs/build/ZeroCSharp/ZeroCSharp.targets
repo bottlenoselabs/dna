@@ -13,7 +13,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)*.cs" Visible="false" Condition=" '$(MSBuildProjectName)' == 'Dna.Runtime.Bedrock' OR (!$(MSBuildProjectName.StartsWith('Dna.Runtime.')) AND '$(MSBuildProjectName)' != 'Dna.Framework' AND '$(MSBuildProjectName)' != 'Dna.Tools') " />
     <Compile Remove="AssemblyAttributes.cs" Condition=" $(MSBuildProjectName.StartsWith('Dna.Runtime.Bedrock')) OR '$(MSBuildProjectName)' == 'Dna.Framework' OR '$(_IsTests)' == 'true' " />
     <Compile Include="$(MSBuildThisFileDirectory)Bedrock/*.cs" Visible="false" Condition=" '$(MSBuildProjectName)' == 'Dna.Runtime.Bedrock' " />
-    <Compile Include="$(MSBuildThisFileDirectory)Windows/*.cs" Visible="false" Condition=" ('$(_DnaIsGame)' == 'true' OR '$(NativeLib)' == 'Shared') AND '$(ZeroTarget)' == 'win-x64' " />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows/*.cs" Visible="false" Condition=" ('$(_DnaIsGame)' == 'true' OR '$(NativeLib)' == 'Shared' OR '$(MSBuildProjectName)' == 'Dna.Testing.Runner') AND '$(ZeroTarget)' == 'win-x64' " />
   </ItemGroup>
 
   <ItemDefinitionGroup>

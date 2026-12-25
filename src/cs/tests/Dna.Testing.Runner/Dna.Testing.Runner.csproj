@@ -7,6 +7,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../Dna.Runtime.Errors.Tests/Dna.Runtime.Errors.Tests.csproj" />
+    <ProjectReference Include="../Dna.Runtime.Maths.Tests/Dna.Runtime.Maths.Tests.csproj" />
     <ProjectReference Include="../Dna.Runtime.Strings.Tests/Dna.Runtime.Strings.Tests.csproj" />
     <ProjectReference Include="../Dna.Runtime.Threads.Tests/Dna.Runtime.Threads.Tests.csproj" />
     <ProjectReference Include="../Dna.Testing/Dna.Testing.csproj" />
