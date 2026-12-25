@@ -47,6 +47,9 @@ internal partial struct EditorState : IPluginState
     public bool CanHotReload;
     public bool IsHotReloading;
     public CodeState CodeState;
+    public MemoryBlock CodeErrors;
+    public int CodeErrorCount;
+    public int OpenCodeError;
     public int FramesUntilCodeStateRead;
     public StringDynamic Layout;
     public StringDynamic SavedLayout;
