@@ -45,13 +45,33 @@ public sealed class LibraryBuilderTests
     {
         const string Error = "A.cs(1,2): error CS0103: The name 'oops' does not exist";
 
-        Assert.Equal(Error, LibraryBuilder.ReadErrors($"{Error}\n\nBuild FAILED.\n\n  {Error}\n    1 Error(s)\n"));
+        Assert.Equal([Error], LibraryBuilder.ReadErrors($"{Error}\n\nBuild FAILED.\n\n  {Error}\n    1 Error(s)\n"));
+    }
+
+    [Fact]
+    public void ABuildThatFailsLeavesItsErrorsForTheEditor()
+    {
+        var folder = Directory.CreateTempSubdirectory("watchcode-tests-");
+        var game = new GameProject
+        {
+            ProjectPath = Path.Combine(folder.FullName, "Missing.csproj"),
+            BuildOptions = [],
+            CodeFolders = [],
+            LibrariesFolder = Path.Combine(folder.FullName, "Plugins")
+        };
+
+        _ = LibraryBuilder.Build(game);
+        var lines = File.ReadAllLines(game.CodeStatePath);
+        folder.Delete(true);
+
+        Assert.Equal("Failed", lines[0]);
+        Assert.Contains("\tMSBUILD\tMSB1009: ", Assert.Single(lines[1..]), StringComparison.Ordinal);
     }
 
     [Fact]
     public void ABuildThatFailsWithoutAnErrorShowsAllOfIt()
     {
-        Assert.Equal("It stopped.", LibraryBuilder.ReadErrors("It stopped."));
+        Assert.Equal(["It stopped."], LibraryBuilder.ReadErrors("It stopped."));
     }
 
     [Fact]

@@ -13,7 +13,7 @@ public partial struct EditorPlugin
     {
         if (!State.WatchCode.Program.IsAlive || State.WatchCode.IsBuilding || State.WatchCode.IsStopping)
         {
-            State.CodeState = CodeState.Ready;
+            ForgetCodeState();
             State.FramesUntilCodeStateRead = 0;
             return;
         }
@@ -32,7 +32,7 @@ public partial struct EditorPlugin
     {
         if (!Files.Exists(FileFolder.Game, CodeStatePath))
         {
-            State.CodeState = CodeState.Ready;
+            ForgetCodeState();
             return;
         }
 
@@ -44,8 +44,38 @@ public partial struct EditorPlugin
             return;
         }
 
-        State.CodeState = ParseCodeState(text.Bytes);
-        Memory.Allocator.Free(text);
+        ReadOnlySpan<byte> errors = text.Bytes;
+        var codeState = ParseCodeState(TakeUntil((byte)'\n', ref errors));
+        if (codeState == CodeState.Building || text.Bytes.SequenceEqual(State.CodeErrors.Bytes))
+        {
+            State.CodeState = codeState;
+            Memory.Allocator.Free(text);
+            return;
+        }
+
+        ForgetCodeState();
+        State.CodeState = codeState;
+        if (codeState != CodeState.Failed)
+        {
+            Memory.Allocator.Free(text);
+            return;
+        }
+
+        State.CodeErrors = text;
+        while (!errors.IsEmpty)
+        {
+            _ = TakeUntil((byte)'\n', ref errors);
+            State.CodeErrorCount++;
+        }
+    }
+
+    private static void ForgetCodeState()
+    {
+        State.CodeState = CodeState.Ready;
+        Memory.Allocator.Free(State.CodeErrors);
+        State.CodeErrors = default;
+        State.CodeErrorCount = 0;
+        State.OpenCodeError = 0;
     }
 
     private static CodeState ParseCodeState(ReadOnlySpan<byte> text)

@@ -53,7 +53,7 @@ public partial struct EditorPlugin
 
     private static int GetErrorCount()
     {
-        return Log.GetCount(LogLevel.Error);
+        return Log.GetCount(LogLevel.Error) + State.CodeErrorCount;
     }
 
     private static void ShowLogEntries()
@@ -64,8 +64,13 @@ public partial struct EditorPlugin
         Ui.TableColumn("MESSAGE"u8);
         Ui.TableColumnNumber("COUNT"u8, CountColumnWidth);
         Ui.TableColumnNumber("SOURCE"u8, SourceColumnWidth);
-        Span<byte> buffer = stackalloc byte[Log.MaximumMessageBytes];
         var search = State.LogSearch.AsUtf8();
+        if (State.IsShowingErrors)
+        {
+            ShowCodeErrors(search);
+        }
+
+        Span<byte> buffer = stackalloc byte[Log.MaximumMessageBytes];
         var first = Log.FirstEntryNumber;
         for (var number = Log.LastEntryNumber; number >= first; number--)
         {
@@ -78,7 +83,7 @@ public partial struct EditorPlugin
             message.Replace((byte)'\n', (byte)' ');
             WriteSource(entry.CallSite);
             var source = State.Label.AsUtf8();
-            if (search.IsEmpty || ContainsIgnoringCase(message, search) || ContainsIgnoringCase(source, search))
+            if (IsLogEntryFound(message, source, search))
             {
                 var isOpen = number == State.OpenLogEntry;
                 ShowLogEntry(
@@ -100,6 +105,87 @@ public partial struct EditorPlugin
         }
 
         Ui.EndTable();
+    }
+
+    private static bool IsLogEntryFound(
+        ReadOnlySpan<byte> message,
+        ReadOnlySpan<byte> source,
+        ReadOnlySpan<byte> search)
+    {
+        return search.IsEmpty || ContainsIgnoringCase(message, search) || ContainsIgnoringCase(source, search);
+    }
+
+    private static void ShowCodeErrors(ReadOnlySpan<byte> search)
+    {
+        ReadOnlySpan<byte> errors = State.CodeErrors.Bytes;
+        _ = TakeUntil((byte)'\n', ref errors);
+        for (var number = 1; !errors.IsEmpty; number++)
+        {
+            var message = TakeUntil((byte)'\n', ref errors);
+            var time = TakeUntil((byte)'\t', ref message);
+            var source = TakeUntil((byte)'\t', ref message);
+            if (IsLogEntryFound(message, source, search))
+            {
+                ShowCodeError(
+                    number,
+                    time,
+                    message,
+                    source);
+            }
+        }
+    }
+
+    private static void ShowCodeError(
+        int number,
+        ReadOnlySpan<byte> time,
+        ReadOnlySpan<byte> message,
+        ReadOnlySpan<byte> source)
+    {
+        var wasOpen = number == State.OpenCodeError;
+        var isOpen = wasOpen;
+        State.Text.Clear();
+        _ = State.Text.AppendFormat("Code {0}"u8, number);
+        Ui.TableRow(State.Text.AsUtf8(), ref isOpen);
+        Ui.TableCell(time);
+        Ui.TableCell(GetLevelName(LogLevel.Error), GetLevelIcon(LogLevel.Error));
+        Ui.TableCell(message);
+        Ui.TableCell(default);
+        Ui.TableCell(source);
+        if (isOpen)
+        {
+            ShowCodeErrorDetail(
+                time,
+                message,
+                source);
+        }
+
+        if (isOpen != wasOpen)
+        {
+            State.OpenCodeError = isOpen ? number : 0;
+        }
+    }
+
+    private static void ShowCodeErrorDetail(
+        ReadOnlySpan<byte> time,
+        ReadOnlySpan<byte> message,
+        ReadOnlySpan<byte> source)
+    {
+        Ui.BeginTableDetail();
+        Ui.TextWrapped(message);
+        if (Ui.Button("Copy"u8))
+        {
+            var line = StringDynamic.Create(Memory.Allocator);
+            _ = line.AppendFormat("{0} Error: {1}"u8, time, message);
+            if (!source.IsEmpty)
+            {
+                _ = line.AppendFormat(" ({0})"u8, source);
+            }
+
+            Display.Copy(line.AsUtf8());
+            line.Destroy();
+        }
+
+        Ui.EndTableDetail();
     }
 
     private static void WriteSource(MemoryCallSite callSite)

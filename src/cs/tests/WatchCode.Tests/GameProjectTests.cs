@@ -55,14 +55,15 @@ public sealed class GameProjectTests
 
         game.WriteCodeState(CodeState.Unchanged);
         var unchanged = File.ReadAllText(path);
-        game.WriteCodeState(CodeState.Failed);
+        var error = new CodeError("A.cs:1", "CS0103: oops");
+        game.WriteCodeErrors(new DateTime(2026, 12, 25, 21, 8, 7), [error, error, new CodeError(string.Empty, "It stopped.")]);
         var failed = File.ReadAllText(path);
         var files = Directory.GetFiles(folder.FullName);
         folder.Delete(true);
 
         Assert.Equal("Building", building);
         Assert.Equal("Unchanged", unchanged);
-        Assert.Equal("Failed", failed);
+        Assert.Equal("Failed\n21:08:07.000\tA.cs:1\tCS0103: oops\n21:08:07.000\t\tIt stopped.", failed);
         Assert.Equal([path], files);
     }
 
