@@ -14,17 +14,42 @@ public sealed class TestListGenerator : IIncrementalGenerator
     {
         var tests = context.CompilationProvider.Select(static (compilation, _) => FindTests(compilation));
 
-        context.RegisterSourceOutput(tests, static (sourceContext, input) => sourceContext.AddSource("TestList.g.cs", Emit(input)));
+        context.RegisterSourceOutput(tests, static (sourceContext, input) =>
+        {
+            if (!input.IsEmpty)
+            {
+                sourceContext.AddSource("TestList.g.cs", Emit(input));
+            }
+        });
     }
 
     private static ImmutableArray<string> FindTests(Compilation compilation)
     {
+        if (compilation.Options.OutputKind != OutputKind.ConsoleApplication)
+        {
+            return [];
+        }
+
         var tests = compilation.SourceModule.ReferencedAssemblySymbols
             .Where(static assembly => assembly.Name.EndsWith(".Tests", System.StringComparison.Ordinal))
-            .SelectMany(static assembly => FindClasses(assembly.GlobalNamespace))
+            .SelectMany(EmitAssembly);
+        return [.. tests];
+    }
+
+    private static IEnumerable<string> EmitAssembly(IAssemblySymbol assembly)
+    {
+        var runs = FindClasses(assembly.GlobalNamespace)
             .SelectMany(static testClass => testClass.GetMembers().OfType<IMethodSymbol>())
             .SelectMany(EmitRuns);
-        return [.. tests];
+        if (AssemblyFixtures.Find(assembly).IsEmpty)
+        {
+            return runs;
+        }
+
+        var name = SymbolDisplay.FormatLiteral(assembly.Name, true);
+        return runs
+            .Prepend($"runner.CreateFixtures({name}, static () => global::{AssemblyFixtures.GetClassName(assembly)}.Create());")
+            .Append($"runner.DisposeFixtures({name});");
     }
 
     private static IEnumerable<INamedTypeSymbol> FindClasses(INamespaceSymbol containing)

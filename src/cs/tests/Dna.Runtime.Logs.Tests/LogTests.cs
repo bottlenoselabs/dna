@@ -15,7 +15,6 @@ public sealed class LogTests : IDisposable
 
     public LogTests()
     {
-        TestMemory.InitializeShared();
         LogMessages.Capture();
     }
 

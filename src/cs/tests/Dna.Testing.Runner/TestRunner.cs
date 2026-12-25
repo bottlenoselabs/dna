@@ -9,6 +9,25 @@ internal sealed class TestRunner(string[] arguments)
     private int _passedCount;
     private int _failedCount;
     private int _skippedCount;
+    private object[] _fixtures = [];
+
+    public void CreateFixtures(string assembly, Func<object[]> create)
+    {
+        CountFailure(assembly, Catch.Run(() => _fixtures = create()));
+    }
+
+    public void DisposeFixtures(string assembly)
+    {
+        foreach (var fixture in _fixtures)
+        {
+            if (fixture is IDisposable disposable)
+            {
+                CountFailure(assembly, Catch.Run(() => disposable.Dispose()));
+            }
+        }
+
+        _fixtures = [];
+    }
 
     public void Run(
         string name,
@@ -53,5 +72,17 @@ internal sealed class TestRunner(string[] arguments)
     {
         Console.WriteLine($"{_passedCount} passed, {_failedCount} failed, {_skippedCount} skipped");
         return _failedCount == 0 && _passedCount + _skippedCount > 0 ? 0 : 1;
+    }
+
+    private void CountFailure(string assembly, Exception? thrown)
+    {
+        if (thrown is null)
+        {
+            return;
+        }
+
+        _failedCount++;
+        Console.WriteLine($"{assembly}'s fixtures");
+        Console.WriteLine($"  FAILED: {thrown.Message}");
     }
 }

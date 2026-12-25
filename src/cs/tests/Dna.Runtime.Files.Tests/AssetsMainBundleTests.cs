@@ -16,7 +16,6 @@ public sealed class AssetsMainBundleTests : IDisposable
 
     public AssetsMainBundleTests()
     {
-        TestMemory.InitializeShared();
         LogMessages.Capture();
     }
 

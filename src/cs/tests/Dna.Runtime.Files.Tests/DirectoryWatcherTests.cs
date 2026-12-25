@@ -15,7 +15,6 @@ public sealed class DirectoryWatcherTests : IDisposable
 
     public DirectoryWatcherTests()
     {
-        TestMemory.InitializeShared();
         _ = Directory.CreateDirectory(_directory);
     }
 
