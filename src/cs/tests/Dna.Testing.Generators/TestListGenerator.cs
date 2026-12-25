@@ -57,7 +57,7 @@ public sealed class TestListGenerator : IIncrementalGenerator
             var values = attribute.AttributeClass?.ToDisplayString() switch
             {
                 "bottlenoselabs.Dna.Testing.FactAttribute" => string.Empty,
-                "bottlenoselabs.Dna.Testing.InlineDataAttribute" => string.Join(", ", attribute.ConstructorArguments[0].Values.Select(EmitValue)),
+                "bottlenoselabs.Dna.Testing.InlineDataAttribute" => EmitValues(attribute.ConstructorArguments[0]),
                 _ => null
             };
             if (values is not null)
@@ -68,11 +68,16 @@ public sealed class TestListGenerator : IIncrementalGenerator
         }
     }
 
+    private static string EmitValues(TypedConstant values)
+    {
+        return values.IsNull ? "null" : string.Join(", ", values.Values.Select(EmitValue));
+    }
+
     private static string EmitValue(TypedConstant value)
     {
-        if (value.Kind == TypedConstantKind.Array)
+        if (value.Kind == TypedConstantKind.Array && !value.IsNull)
         {
-            return $"new {value.Type!.ToDisplayString()} {{ {string.Join(", ", value.Values.Select(EmitValue))} }}";
+            return $"new {value.Type!.ToDisplayString()} {{ {EmitValues(value)} }}";
         }
 
         return value.Value is float ? value.ToCSharpString() + "F" : value.ToCSharpString();

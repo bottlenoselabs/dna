@@ -12,6 +12,7 @@ public sealed class FilesGameFolderTests : IDisposable
 
     public FilesGameFolderTests()
     {
+        TestMemory.InitializeShared();
         LogMessages.Capture();
     }
 
@@ -128,7 +129,7 @@ public sealed class FilesGameFolderTests : IDisposable
     public void AFileIsReadFromTheGameFolder()
     {
         Directory.CreateDirectory(FolderPath);
-        System.IO.File.WriteAllText(Path.Combine(FolderPath, "hello.txt"), "Hello, 日本語");
+        File.WriteAllText(Path.Combine(FolderPath, "hello.txt"), "Hello, 日本語");
 
         var reader = Files.Open(FileFolder.Game, Encoding.UTF8.GetBytes(_folderName + "/hello.txt"));
         var read = reader.ReadAll(Memory.Allocator, out var block);
@@ -143,7 +144,7 @@ public sealed class FilesGameFolderTests : IDisposable
     public void AFileIsOpenedFromTheGameFolder()
     {
         Directory.CreateDirectory(FolderPath);
-        System.IO.File.WriteAllText(Path.Combine(FolderPath, "size.txt"), "0123456789");
+        File.WriteAllText(Path.Combine(FolderPath, "size.txt"), "0123456789");
 
         var reader = Files.Open(FileFolder.Game, Encoding.UTF8.GetBytes(_folderName + "/size.txt"));
         var size = reader.GetSize();

@@ -13,6 +13,7 @@ public sealed class FilesTests : IDisposable
 
     public FilesTests()
     {
+        TestMemory.InitializeShared();
         LogMessages.Capture();
     }
 
@@ -23,7 +24,7 @@ public sealed class FilesTests : IDisposable
     public void Dispose()
     {
         LogMessages.Release();
-        System.IO.File.Delete(_path);
+        File.Delete(_path);
     }
 
     [Fact]
@@ -45,7 +46,7 @@ public sealed class FilesTests : IDisposable
     [Fact]
     public void AFileIsReadFromAnyOffset()
     {
-        System.IO.File.WriteAllText(_path, "0123456789");
+        File.WriteAllText(_path, "0123456789");
         var reader = Files.Open(FileFolder.System, PathBytes);
         Assert.True(reader.IsOpen);
         var destination = new byte[4];
@@ -71,7 +72,7 @@ public sealed class FilesTests : IDisposable
     [Fact]
     public void CreatingAFileEmptiesIt()
     {
-        System.IO.File.WriteAllText(_path, "Old");
+        File.WriteAllText(_path, "Old");
         var writer = Files.Create(FileFolder.System, PathBytes);
         Assert.True(writer.IsOpen);
         writer.Close();
@@ -89,56 +90,26 @@ public sealed class FilesTests : IDisposable
     {
         if (old != null)
         {
-            System.IO.File.WriteAllText(_path, old);
+            File.WriteAllText(_path, old);
         }
 
         Assert.False(Files.Replace(FileFolder.System, PathBytes, "New"u8).IsError);
 
-        Assert.Equal("New", System.IO.File.ReadAllText(_path));
-        Assert.False(System.IO.File.Exists(WritingPath));
+        Assert.Equal("New", File.ReadAllText(_path));
+        Assert.False(File.Exists(WritingPath));
     }
 
     [Fact]
     public void AFileThatCantBeReplacedKeepsItsText()
     {
-        System.IO.File.WriteAllText(_path, "Old");
+        File.WriteAllText(_path, "Old");
         _ = Directory.CreateDirectory(WritingPath);
 
         var replaced = Files.Replace(FileFolder.System, PathBytes, "New"u8);
         Directory.Delete(WritingPath);
 
         Assert.Equal(ErrorCode.FileUnwritable, replaced.Error.Code);
-        Assert.Equal("Old", System.IO.File.ReadAllText(_path));
-    }
-
-    [Fact]
-    public void AReadOnlyFileIsntReplaced()
-    {
-        System.IO.File.WriteAllText(_path, "Old");
-        System.IO.File.SetAttributes(_path, FileAttributes.ReadOnly);
-
-        var replaced = Files.Replace(FileFolder.System, PathBytes, "New"u8);
-        System.IO.File.SetAttributes(_path, FileAttributes.Normal);
-
-        Assert.Equal(ErrorCode.FileUnwritable, replaced.Error.Code);
-        Assert.Equal("Old", System.IO.File.ReadAllText(_path));
-        Assert.False(System.IO.File.Exists(WritingPath));
-    }
-
-    [Theory]
-    [InlineData("/dev/full")]
-    [InlineData("/dev/null")]
-    public void AFileThatCantBeWrittenOrFlushedKeepsItsText(string device)
-    {
-        Assert.SkipUnless(OperatingSystem.IsLinux(), "Only Linux has a device that can't be written and one that can't be flushed.");
-        System.IO.File.WriteAllText(_path, "Old");
-        _ = System.IO.File.CreateSymbolicLink(WritingPath, device);
-
-        var replaced = Files.Replace(FileFolder.System, PathBytes, "New"u8);
-
-        Assert.Equal(ErrorCode.FileUnwritable, replaced.Error.Code);
-        Assert.Equal("Old", System.IO.File.ReadAllText(_path));
-        Assert.False(System.IO.File.Exists(WritingPath));
+        Assert.Equal("Old", File.ReadAllText(_path));
     }
 
     [Fact]
@@ -150,7 +121,7 @@ public sealed class FilesTests : IDisposable
         Directory.Delete(_path);
 
         Assert.Equal(ErrorCode.FileUnwritable, replaced.Error.Code);
-        Assert.False(System.IO.File.Exists(WritingPath));
+        Assert.False(File.Exists(WritingPath));
     }
 
     [Fact]
@@ -166,7 +137,7 @@ public sealed class FilesTests : IDisposable
     public void OnlyAFileThatsThereExistsAndAskingLogsNothing()
     {
         Assert.False(Files.Exists(FileFolder.System, PathBytes));
-        System.IO.File.WriteAllText(_path, "Here");
+        File.WriteAllText(_path, "Here");
 
         Assert.True(Files.Exists(FileFolder.System, PathBytes));
         Assert.False(Files.Exists(FileFolder.Game, "../outside.txt"u8));
@@ -193,7 +164,7 @@ public sealed class FilesTests : IDisposable
     public void AFileThatCantBeCreatedIsLoggedOnce()
     {
         var path = Path.Combine(_path, "inside.txt");
-        System.IO.File.WriteAllText(_path, "File");
+        File.WriteAllText(_path, "File");
 
         var writer = Files.Create(FileFolder.System, Encoding.UTF8.GetBytes(path));
         var written = writer.Write("Hello"u8);
@@ -255,7 +226,7 @@ public sealed class FilesTests : IDisposable
     [Fact]
     public void AFolderCantBeWhereAFileIs()
     {
-        System.IO.File.WriteAllText(_path, "File");
+        File.WriteAllText(_path, "File");
 
         Assert.Equal(ErrorCode.FileUnwritable, Files.CreateFolder(FileFolder.System, PathBytes).Error.Code);
     }

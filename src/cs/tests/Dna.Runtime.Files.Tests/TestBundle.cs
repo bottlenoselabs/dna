@@ -1,6 +1,7 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Buffers.Binary;
 using System.Text;
 
 namespace bottlenoselabs.Dna.Runtime.Tests;
@@ -27,32 +28,38 @@ internal static class TestBundle
 
     public static byte[] Create(params (string Path, string Text)[] assets)
     {
-        var paths = assets.Select(asset => Encoding.UTF8.GetBytes(asset.Path)).ToArray();
-        var texts = assets.Select(asset => Encoding.UTF8.GetBytes(asset.Text)).ToArray();
-        var pathsBytes = paths.Sum(path => path.Length);
-        using var stream = new MemoryStream();
-        using var writer = new BinaryWriter(stream);
-        writer.Write(1);
-        writer.Write(assets.Length);
-        writer.Write(pathsBytes);
-        writer.Write(0);
-        var pathStart = 0;
-        var start = (long)HeaderBytes + (EntryBytes * assets.Length) + pathsBytes;
+        var paths = new byte[assets.Length][];
+        var texts = new byte[assets.Length][];
+        var pathsBytes = 0;
+        var textsBytes = 0;
         for (var i = 0; i < assets.Length; i++)
         {
-            writer.Write(start);
-            writer.Write((long)texts[i].Length);
-            writer.Write(pathStart);
-            writer.Write(paths[i].Length);
-            start += texts[i].Length;
-            pathStart += paths[i].Length;
+            paths[i] = Encoding.UTF8.GetBytes(assets[i].Path);
+            texts[i] = Encoding.UTF8.GetBytes(assets[i].Text);
+            pathsBytes += paths[i].Length;
+            textsBytes += texts[i].Length;
         }
 
-        foreach (var bytes in paths.Concat(texts))
+        var pathsStart = HeaderBytes + (EntryBytes * assets.Length);
+        var textStart = pathsStart + pathsBytes;
+        var bundle = new byte[textStart + textsBytes];
+        BinaryPrimitives.WriteInt32LittleEndian(bundle, 1);
+        BinaryPrimitives.WriteInt32LittleEndian(bundle.AsSpan(4), assets.Length);
+        BinaryPrimitives.WriteInt32LittleEndian(bundle.AsSpan(8), pathsBytes);
+        var pathStart = 0;
+        for (var i = 0; i < assets.Length; i++)
         {
-            writer.Write(bytes);
+            var entry = bundle.AsSpan(HeaderBytes + (EntryBytes * i));
+            BinaryPrimitives.WriteInt64LittleEndian(entry, textStart);
+            BinaryPrimitives.WriteInt64LittleEndian(entry[8..], texts[i].Length);
+            BinaryPrimitives.WriteInt32LittleEndian(entry[16..], pathStart);
+            BinaryPrimitives.WriteInt32LittleEndian(entry[20..], paths[i].Length);
+            paths[i].AsSpan().CopyTo(bundle.AsSpan(pathsStart + pathStart));
+            texts[i].AsSpan().CopyTo(bundle.AsSpan(textStart));
+            pathStart += paths[i].Length;
+            textStart += texts[i].Length;
         }
 
-        return stream.ToArray();
+        return bundle;
     }
 }

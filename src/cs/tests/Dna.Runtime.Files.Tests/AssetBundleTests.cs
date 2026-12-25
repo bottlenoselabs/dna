@@ -17,6 +17,7 @@ public sealed class AssetBundleTests : IDisposable
 
     public AssetBundleTests()
     {
+        TestMemory.InitializeShared();
         LogMessages.Capture();
     }
 
@@ -25,7 +26,7 @@ public sealed class AssetBundleTests : IDisposable
         _bundle.Destroy();
         Assets.CloseMainBundle();
         LogMessages.Release();
-        System.IO.File.Delete(CookedAssetsFile);
+        File.Delete(CookedAssetsFile);
         DeleteFolder(BundlesFolder);
         DeleteFolder(_cookedFolder);
     }
@@ -35,7 +36,7 @@ public sealed class AssetBundleTests : IDisposable
     [InlineData(false)]
     public void AnAssetOfABundleOpensOnlyWhileItsBundleIsLoaded(bool isPublished)
     {
-        WriteAssets(isPublished, ("levels/cave.bundle/map.txt", "Cave"), ("levels/cave.bundle/empty.txt", string.Empty));
+        WriteAssets(isPublished, ("levels/cave.bundle/empty.txt", string.Empty), ("levels/cave.bundle/map.txt", "Cave"));
         Assert.False(Files.Exists(FileFolder.Assets, "Levels/Cave.bundle/Map.txt"u8));
         Assert.Equal(ErrorCode.FileMissing, Files.Open(FileFolder.Assets, "Levels/Cave.bundle/Map.txt"u8).GetSize().Error.Code);
         Assert.Contains("isn't loaded", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
@@ -143,7 +144,7 @@ public sealed class AssetBundleTests : IDisposable
     {
         WriteAssets(true, ("a.bundle/a.txt", "First"));
         var path = Path.Combine(BundlesFolder, "a.bundle");
-        System.IO.File.WriteAllBytes(path, System.IO.File.ReadAllBytes(path)[..^1]);
+        File.WriteAllBytes(path, File.ReadAllBytes(path)[..^1]);
 
         Assert.Equal(ErrorCode.FileDamaged, Assets.LoadBundle("a.bundle"u8).Error.Code);
         Assert.False(Files.Exists(FileFolder.Assets, "a.bundle/a.txt"u8));
@@ -157,6 +158,11 @@ public sealed class AssetBundleTests : IDisposable
         bundle.Destroy();
 
         Assert.False(bundle.IsAlive);
+    }
+
+    private static string GetBundlePath(string assetPath)
+    {
+        return assetPath[..(assetPath.IndexOf(".bundle/", StringComparison.Ordinal) + ".bundle".Length)];
     }
 
     private static void DeleteFolder(string folder)
@@ -178,11 +184,20 @@ public sealed class AssetBundleTests : IDisposable
     {
         if (isPublished)
         {
-            foreach (var bundle in assets.GroupBy(asset => asset.Path[..(asset.Path.IndexOf(".bundle/", StringComparison.Ordinal) + ".bundle".Length)]))
+            var start = 0;
+            while (start < assets.Length)
             {
-                var path = Path.Combine(BundlesFolder, bundle.Key);
+                var bundlePath = GetBundlePath(assets[start].Path);
+                var end = start + 1;
+                while (end < assets.Length && GetBundlePath(assets[end].Path) == bundlePath)
+                {
+                    end++;
+                }
+
+                var path = Path.Combine(BundlesFolder, bundlePath);
                 _ = Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-                System.IO.File.WriteAllBytes(path, TestBundle.Create([.. bundle.OrderBy(asset => asset.Path, StringComparer.Ordinal)]));
+                File.WriteAllBytes(path, TestBundle.Create(assets[start..end]));
+                start = end;
             }
 
             return;
@@ -192,9 +207,9 @@ public sealed class AssetBundleTests : IDisposable
         {
             var path = Path.Combine(_cookedFolder, assetPath);
             _ = Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            System.IO.File.WriteAllText(path, text);
+            File.WriteAllText(path, text);
         }
 
-        System.IO.File.WriteAllText(CookedAssetsFile, _cookedFolder + Path.DirectorySeparatorChar);
+        File.WriteAllText(CookedAssetsFile, _cookedFolder + Path.DirectorySeparatorChar);
     }
 }

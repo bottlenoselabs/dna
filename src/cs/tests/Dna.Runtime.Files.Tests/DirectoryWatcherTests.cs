@@ -9,10 +9,13 @@ namespace bottlenoselabs.Dna.Runtime.Tests;
 [Collection(nameof(DirectoryWatcher))]
 public sealed class DirectoryWatcherTests : IDisposable
 {
+    private const int MaximumChangeCount = 25;
+
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "dna-folder-changes-" + Guid.NewGuid().ToString("N"));
 
     public DirectoryWatcherTests()
     {
+        TestMemory.InitializeShared();
         _ = Directory.CreateDirectory(_directory);
     }
 
@@ -29,12 +32,14 @@ public sealed class DirectoryWatcherTests : IDisposable
         Assert.False(started.IsError, Utf8Strings.ToString(started.Error));
         Assert.False(DirectoryWatcher.TakeIsChanged());
 
-        System.IO.File.WriteAllText(Path.Combine(_directory, ".assets.writing"), "1");
-        System.IO.File.Move(Path.Combine(_directory, ".assets.writing"), Path.Combine(_directory, ".assets"), true);
+        File.WriteAllText(Path.Combine(_directory, ".assets.writing"), "1");
+        File.Move(Path.Combine(_directory, ".assets.writing"), Path.Combine(_directory, ".assets"), true);
 
         Assert.True(WaitForChange());
-        while (WaitForChange(TimeSpan.FromMilliseconds(200)))
+        var changeCount = 1;
+        while (changeCount < MaximumChangeCount && WaitForChange(TimeSpan.FromMilliseconds(200)))
         {
+            changeCount++;
         }
 
         Assert.False(DirectoryWatcher.TakeIsChanged());
@@ -80,7 +85,7 @@ public sealed class DirectoryWatcherTests : IDisposable
                 return true;
             }
 
-            System.Threading.Thread.Sleep(10);
+            Thread.Sleep(10);
         }
 
         return false;

@@ -8,6 +8,7 @@
   <ItemGroup>
     <ProjectReference Include="../Dna.Runtime.Bedrock.Tests/Dna.Runtime.Bedrock.Tests.csproj" />
     <ProjectReference Include="../Dna.Runtime.Errors.Tests/Dna.Runtime.Errors.Tests.csproj" />
+    <ProjectReference Include="../Dna.Runtime.Files.Tests/Dna.Runtime.Files.Tests.csproj" />
     <ProjectReference Include="../Dna.Runtime.Logs.Tests/Dna.Runtime.Logs.Tests.csproj" />
     <ProjectReference Include="../Dna.Runtime.Maths.Tests/Dna.Runtime.Maths.Tests.csproj" />
     <ProjectReference Include="../Dna.Runtime.Strings.Tests/Dna.Runtime.Strings.Tests.csproj" />
