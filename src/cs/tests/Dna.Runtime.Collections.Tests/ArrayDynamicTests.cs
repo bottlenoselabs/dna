@@ -70,8 +70,42 @@ public sealed class ArrayDynamicTests : IDisposable
 
         Assert.Equal([1], items.AsSpan().ToArray());
         Assert.True(items.Add(2));
-        Assert.Contains("couldn't grow to 2147483648 items: it gets at most 2042 MB", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
+        Assert.Contains("couldn't grow to 2147483648 items: it can have 2147483647, its MemoryStack holds 2147483648 bytes", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
         items.Destroy();
+    }
+
+    [Fact]
+    public void AnArrayFillsItsStackToTheLastByte()
+    {
+        using var memory = UseMemory(64 * 1024);
+        var items = ArrayDynamic.Create<byte>(Memory.Allocator);
+
+        Assert.Equal(64 * 1024, items.AddMany(64 * 1024).Length);
+        Assert.False(items.Add(1));
+
+        Assert.Equal(64 * 1024, items.Count);
+        Assert.Contains("its MemoryStack holds 65536 bytes", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
+        items.Destroy();
+    }
+
+    [Fact]
+    public unsafe void AnArrayWithTheMostItemsItCountsTakesNoMore()
+    {
+        using var memory = UseMemory(4L << 30);
+        var stack = MemoryStack.Create(Memory.Allocator);
+        var array = stack.AddArray(sizeof(byte));
+        Assert.True(MemoryStackFunctions.GrowArray(array, int.MaxValue));
+        array->Count = int.MaxValue;
+        var items = new ArrayDynamic<byte>(array);
+
+        Assert.False(items.Add(1));
+        var adder = items.BeginAdding();
+        Assert.False(adder.Add(1));
+        adder.End();
+
+        Assert.Equal(int.MaxValue, items.Count);
+        Assert.Equal(2, FailedChecks.Messages.Count(static message => message.Contains("couldn't grow to 2147483648 items", StringComparison.Ordinal)));
+        stack.Destroy();
     }
 
     [Fact]
@@ -321,6 +355,17 @@ public sealed class ArrayDynamicTests : IDisposable
         allocator.Destroy();
 
         Assert.Contains("'Leaking' was destroyed with 400 blocks", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
+    }
+
+    private static TestMemory UseMemory(long maximumStackBytes)
+    {
+        var options = new MemoryOptions
+        {
+            Size = null,
+            GeneralBudget = 3L << 30,
+            MaximumStackBytes = maximumStackBytes
+        };
+        return TestMemory.Use(options);
     }
 
     private static MemoryAllocatorStatistics GetStatistics()

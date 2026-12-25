@@ -6,18 +6,30 @@ namespace bottlenoselabs.Dna.Runtime;
 internal static class MemoryStackFunctions
 {
     public const int PlaceCount = 89;
+    public const long SmallestMaximumBytes = StepBytes;
 
-    private const long ReservedBytes = 1L << 31;
-    private const long ReservedBytesInBrowser = 1L << 24;
+    private const long BytesForPlaces = 1L << 23;
     private const long LargestGrowthBytes = 1L << 20;
     private const int StepBytes = 1 << 16;
-    private const int LargestPageBytes = 1 << 16;
     private const int ArrayAlignment = 16;
     private const int LargestLineBytes = 128;
     private const int BytesBetweenPlaces = 5 * LargestLineBytes;
     private const uint FirstGeneration = 0x5EED0000;
 
-    public static long LargestBytes => TargetPlatform.IsBrowser ? ReservedBytesInBrowser : ReservedBytes - (PlaceCount * LargestPageBytes);
+    public static long LargestMaximumBytes => 1L << (TargetPlatform.IsBrowser ? 30 : 40);
+
+    public static long MaximumBytes => MemoryRegistryFunctions.GetStacks().MaximumBytes;
+
+    public static void SetMaximum(long maximumBytes)
+    {
+        ref var stacks = ref MemoryRegistryFunctions.GetStacks();
+        if (maximumBytes > stacks.MaximumBytes)
+        {
+            stacks.FirstFree = null;
+        }
+
+        stacks.MaximumBytes = maximumBytes;
+    }
 
     public static MemoryStackState* Create(Id<MemoryAllocatorState> allocatorId, int callSite)
     {
@@ -119,11 +131,11 @@ internal static class MemoryStackFunctions
             *array = new MemoryStackArray
             {
                 Generation = GetNextGeneration(ref stack),
-                Limit = GetLimit(ref stack, itemBytes),
                 Stack = address,
                 Below = below,
                 ItemBytes = itemBytes
             };
+            array->Limit = GetLimit(ref stack, array);
             stack.Top = array;
             return array;
         }
@@ -161,7 +173,7 @@ internal static class MemoryStackFunctions
             var top = stack.Top;
             if (top != null)
             {
-                top->Limit = GetLimit(ref stack, top->ItemBytes);
+                top->Limit = GetLimit(ref stack, top);
             }
         }
 
@@ -174,6 +186,17 @@ internal static class MemoryStackFunctions
         return firstItemOffset - MemoryStackArray.SizeBytes;
     }
 
+    public static long GetEndOffset(int firstArrayOffset, long maximumBytes)
+    {
+        return firstArrayOffset + MemoryStackArray.SizeBytes + maximumBytes;
+    }
+
+    public static long GetReservedBytes(long maximumBytes)
+    {
+        var wholeSteps = (long)MemoryAllocatorFunctions.AlignUp((nuint)maximumBytes, StepBytes);
+        return wholeSteps + (TargetPlatform.IsBrowser ? StepBytes : BytesForPlaces);
+    }
+
     public static bool GrowArray(MemoryStackArray* array, long itemCount)
     {
         unsafe
@@ -181,12 +204,12 @@ internal static class MemoryStackFunctions
             ref var stack = ref Get(array->Stack);
             var firstItem = (byte*)(array + 1) - (byte*)array->Stack;
             var sizeBytes = firstItem + (itemCount * array->ItemBytes);
-            if (stack.Top != array || (sizeBytes > stack.CapacityBytes && !GrowTo(ref stack, sizeBytes)))
+            if (stack.Top != array || itemCount > int.MaxValue || (sizeBytes > stack.CapacityBytes && !GrowTo(ref stack, sizeBytes)))
             {
                 return false;
             }
 
-            array->Limit = GetLimit(ref stack, array->ItemBytes);
+            array->Limit = GetLimit(ref stack, array);
         }
 
         return true;
@@ -227,12 +250,14 @@ internal static class MemoryStackFunctions
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static byte* GetLimit(ref MemoryStackState stack, int itemBytes)
+    private static byte* GetLimit(ref MemoryStackState stack, MemoryStackArray* array)
     {
         unsafe
         {
-            var end = (byte*)Unsafe.AsPointer(ref stack) + stack.CapacityBytes;
-            return end - itemBytes + 1;
+            var firstItem = (byte*)(array + 1);
+            var roomBytes = (byte*)Unsafe.AsPointer(ref stack) + stack.CapacityBytes - firstItem;
+            var mostItemsBytes = int.MaxValue * (long)array->ItemBytes;
+            return firstItem + Math.Max(0, Math.Min(roomBytes - array->ItemBytes + 1, mostItemsBytes));
         }
     }
 
@@ -256,14 +281,16 @@ internal static class MemoryStackFunctions
 
     private static bool GrowTo(ref MemoryStackState stack, long sizeBytes)
     {
-        if (sizeBytes > LargestBytes)
+        var endOffset = GetEndOffset(stack.FirstArrayOffset, MaximumBytes);
+        if (sizeBytes > endOffset)
         {
             return false;
         }
 
         var before = stack.CapacityBytes;
-        var grown = Math.Min(before + Math.Min(before, LargestGrowthBytes), LargestBytes);
-        var after = (int)MemoryAllocatorFunctions.AlignUp((nuint)Math.Max(sizeBytes, grown), (nuint)CpuMemoryInfo.Current.PageSize);
+        var grown = Math.Max(sizeBytes, before + Math.Min(before, LargestGrowthBytes));
+        var wholePages = (long)MemoryAllocatorFunctions.AlignUp((nuint)grown, (nuint)CpuMemoryInfo.Current.PageSize);
+        var after = Math.Min(wholePages, endOffset);
         if (after > stack.CommittedBytes && !Commit(ref stack, after))
         {
             return false;
@@ -277,9 +304,9 @@ internal static class MemoryStackFunctions
         return true;
     }
 
-    private static bool Commit(ref MemoryStackState stack, int sizeBytes)
+    private static bool Commit(ref MemoryStackState stack, long sizeBytes)
     {
-        var after = (int)MemoryAllocatorFunctions.AlignUp((nuint)sizeBytes, StepBytes);
+        var after = (long)MemoryAllocatorFunctions.AlignUp((nuint)sizeBytes, StepBytes);
         unsafe
         {
             var end = (byte*)Unsafe.AsPointer(ref stack) + stack.CommittedBytes;
@@ -327,7 +354,7 @@ internal static class MemoryStackFunctions
 
     private static MemoryStackState* Reserve()
     {
-        var address = MemoryPages.Reserve((nuint)(TargetPlatform.IsBrowser ? ReservedBytesInBrowser : ReservedBytes));
+        var address = MemoryPages.Reserve((nuint)GetReservedBytes(MaximumBytes));
         if (address == null)
         {
             return null;
@@ -354,7 +381,7 @@ internal static class MemoryStackFunctions
         stack = new MemoryStackState
         {
             LastGeneration = FirstGeneration,
-            FirstArrayOffset = GetFirstArrayOffset(place, pageBytes),
+            FirstArrayOffset = (ushort)GetFirstArrayOffset(place, pageBytes),
             CapacityBytes = pageBytes,
             CommittedBytes = pageBytes
         };

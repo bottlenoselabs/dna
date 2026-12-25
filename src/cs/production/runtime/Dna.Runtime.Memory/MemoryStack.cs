@@ -53,7 +53,7 @@ public readonly struct MemoryStack
         var array = MemoryStackFunctions.AddArray(_state, itemBytes);
         if (array == null)
         {
-            Checks.Fail("An array didn't fit on its MemoryStack: that gets at most {0} MB, and only while the computer has memory left."u8, MemoryStackFunctions.LargestBytes / MemoryOptions.Megabyte);
+            Checks.Fail("An array didn't fit on its MemoryStack: that holds {0} bytes for all its arrays, as MemoryOptions.MaximumStackBytes says, and only while the computer has memory left."u8, MemoryStackFunctions.MaximumBytes);
         }
 
         return array;
