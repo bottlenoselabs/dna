@@ -139,7 +139,7 @@ How people and AI tools work on DNA.
   - `docs/`: what DNA is and how to use it, in the README's order.
   - `src/cs/build/`: the build settings, imported by every project.
   - `src/cs/production/analyzers/`: DNA's analyzers.
-  - `src/cs/production/runtime/`: the parts of DNA Framework that are projects of their own, such as `Dna.Runtime.Bedrock`, the lowest, which calls the operating system.
+  - `src/cs/production/runtime/`: what any program needs, such as memory and files, in small projects. `Dna.Runtime.Bedrock`, the lowest, calls the operating system.
   - `src/cs/production/framework/`: DNA Framework and its source generators.
   - `src/cs/production/engine/`: DNA Engine's parts, such as DNA Engine 2D, on top of DNA Framework.
   - `src/cs/production/plugins/`: what a game can go without, such as DNA Editor, the in-game editor.
@@ -150,7 +150,7 @@ How people and AI tools work on DNA.
   - `src/cs/scripts/`: scripts that a person runs, such as the one to [test on a Mac](04-build-and-ci.md#on-a-mac).
   - `src/cs/tests/`: unit tests, one project for each project they test.
 
-- **BUILD-2. A project of its own when something can be used without it.** The engine and the asset pipeline depend on DNA Framework, never the other way around.
+- **BUILD-2. A project of its own when something can be used without it.** A [level](../01-start-here/01-getting-started.md#runtime-framework-and-engine) uses only the ones under it. A new thing goes in `Dna.Runtime` if any program could need it, such as vectors, which tools use too. It goes in DNA Framework if any game could, such as entities, and otherwise in an engine, such as 2D collisions.
 
 - **BUILD-3. Only tests, analyzers and generators use packages.** Projects reference each other by path and get their settings from `src/cs/build`. See [Build and CI](04-build-and-ci.md#projects-and-settings).
 

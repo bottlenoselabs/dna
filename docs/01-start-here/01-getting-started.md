@@ -85,12 +85,14 @@ A game in a browser draws with only [a part of the GPU](../02-making-a-game/08-g
 
 To build and test as CI does, before you send a change upstream, see [Testing](../03-working-on-dna/02-handbook.md#testing) in the handbook.
 
-## Framework and engine
+## Runtime, framework and engine
 
-DNA Framework is the parts that a game and its tools share. The game owns its loop, and calls DNA when it's ready, so it knows what runs and on which thread.
+DNA has three levels:
 
-DNA Engine is built on DNA Framework. It's where a game's things are described in data, not in code that each game writes. Its 2D engine, [DNA Engine 2D](../02-making-a-game/16-engine-2d.md), comes first. See the [roadmap](02-roadmap.md#now).
+- **`Dna.Runtime` is for any program:** a game, an app or a tool. It has memory, threads, files, text and maths, such as `Sin` and vectors.
+- **DNA Framework is for any game,** in 2D or 3D. It has entities, the GPU, input, the Ui and plugins. The game owns its loop, and calls DNA when it's ready, so it knows what runs and on which thread.
+- **DNA Engine is for one kind of game,** and makes the choices for it. [DNA Engine 2D](../02-making-a-game/16-engine-2d.md) has 2D collisions and rendering. DNA Engine 3D comes later: see the [roadmap](02-roadmap.md#next).
 
 Each level is built on the ones under it, and each solid arrow goes from what calls to what's called. The dashed arrow says that the in-game editor runs in the game: the game [loads it](../02-making-a-game/14-plugins.md#loading-one) as a plugin.
 
-![DNA's levels, from the top: the game and the in-game editor, a plugin that runs in the game; DNA Engine 2D, now, and DNA Engine 3D, later; DNA Framework; and the operating system and drivers on the hardware. The game calls both engines and DNA Framework, the in-game editor and both engines call DNA Framework, and DNA Framework calls the operating system and drivers.](framework-and-engine.svg)
+![DNA's levels, from the top: the game and the in-game editor, a plugin that runs in the game; DNA Engine 2D, now, and DNA Engine 3D, later; DNA Framework; Dna.Runtime; and the operating system and drivers on the hardware, now, next to consoles, later. The game calls both engines and DNA Framework, the in-game editor and both engines call DNA Framework, DNA Framework calls Dna.Runtime, and Dna.Runtime calls the operating system and drivers, and later consoles.](framework-and-engine.svg)
