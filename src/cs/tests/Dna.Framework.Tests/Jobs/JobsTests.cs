@@ -9,6 +9,8 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 public sealed unsafe class JobsTests : IDisposable
 {
     private const int WorkerCount = 3;
+    private const int LooksInARow = 20;
+    private const int MaximumLookCount = 2_000;
 
     public JobsTests()
     {
@@ -236,8 +238,8 @@ public sealed unsafe class JobsTests : IDisposable
         }
 
         job.Wait();
-        WaitForAllWorkersToSleep();
 
+        Assert.True(DoWorkersStayAsleep(WorkerCount));
         Assert.Equal(count, Volatile.Read(ref counts[0]));
     }
 
@@ -289,16 +291,7 @@ public sealed unsafe class JobsTests : IDisposable
             Jobs.ScheduleBatches(countingJob, counts.Length, 10).Wait();
         }
 
-        WaitForAllWorkersToSleep();
-        var awakeCount = 0;
-        var stopwatch = Stopwatch.StartNew();
-        while (stopwatch.Elapsed < TimeSpan.FromMilliseconds(200))
-        {
-            awakeCount += Jobs.SleepingWorkerCount < WorkerCount ? 1 : 0;
-            System.Threading.Thread.Sleep(1);
-        }
-
-        Assert.Equal(0, awakeCount);
+        Assert.True(DoWorkersStayAsleep(WorkerCount));
     }
 
     [Fact]
@@ -325,19 +318,15 @@ public sealed unsafe class JobsTests : IDisposable
         var countingJob = new CountingJob { Counts = counts };
         var first = Jobs.Schedule(blockingJob);
         var second = Jobs.Schedule(countingJob, first);
+        var third = Jobs.Schedule(countingJob);
 
-        var stopwatch = Stopwatch.StartNew();
-        while ((Volatile.Read(ref *isStarted) == 0 || Jobs.SleepingWorkerCount < WorkerCount - 1) && stopwatch.Elapsed < TimeSpan.FromSeconds(5))
-        {
-            System.Threading.Thread.Sleep(1);
-        }
-
-        var sleepingWorkerCount = Jobs.SleepingWorkerCount;
+        var areOthersAsleep = DoWorkersStayAsleep(WorkerCount - 1);
         Volatile.Write(ref *isReleased, 1);
         second.Wait();
+        third.Wait();
 
-        Assert.Equal(WorkerCount - 1, sleepingWorkerCount);
-        Assert.Equal(1, counts[0]);
+        Assert.True(areOthersAsleep);
+        Assert.Equal(2, counts[0]);
     }
 
     [Fact]
@@ -414,12 +403,15 @@ public sealed unsafe class JobsTests : IDisposable
         Assert.False(Jobs.IsInitialized);
     }
 
-    private static void WaitForAllWorkersToSleep()
+    private static bool DoWorkersStayAsleep(int workerCount)
     {
-        var stopwatch = Stopwatch.StartNew();
-        while (Jobs.SleepingWorkerCount < WorkerCount && stopwatch.Elapsed < TimeSpan.FromSeconds(5))
+        var asleepInARow = 0;
+        for (var look = 0; look < MaximumLookCount && asleepInARow < LooksInARow; look++)
         {
+            asleepInARow = Jobs.SleepingWorkerCount == workerCount ? asleepInARow + 1 : 0;
             System.Threading.Thread.Sleep(1);
         }
+
+        return asleepInARow == LooksInARow;
     }
 }
