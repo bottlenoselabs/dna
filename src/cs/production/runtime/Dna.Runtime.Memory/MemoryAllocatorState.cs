@@ -18,6 +18,7 @@ internal struct MemoryAllocatorState
     public long ResetCount;
     public long LiveCount;
     public long TrackedCount;
+    public long LargeBlockCount;
     public byte* Start;
     public nuint Capacity;
     public nuint Lower;

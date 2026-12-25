@@ -117,6 +117,38 @@ public sealed unsafe class MemoryTests
         allocator.Destroy();
     }
 
+    [Theory]
+    [InlineData(64 * 1024, 64 * 1024)]
+    [InlineData(16, 64 * 1024)]
+    [InlineData(16, 1024 * 1024)]
+    public void LargeBlocksDontAllStartAtTheSamePlaceInAPage(int sizeBytes, int grownBytes)
+    {
+        const int smallestPageBytes = 4096;
+        const int lineBytes = 128;
+        const int mostInAPlace = 4;
+        using var memory = CreateMemory();
+        var allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Game"u8);
+        var blocks = Enumerable.Range(0, 32).Select(_ => allocator.Allocate(sizeBytes)).ToArray();
+        for (var i = 0; i < blocks.Length; i++)
+        {
+            blocks[i].Bytes.Fill((byte)(i + 1));
+        }
+
+        var grown = blocks.Select(block => allocator.Reallocate(block, grownBytes)).ToArray();
+
+        Assert.All(grown, static block => Assert.Equal(0, (nint)block.Address % lineBytes));
+        Assert.All(grown.CountBy(static block => (nint)block.Address % smallestPageBytes), static place => Assert.InRange(place.Value, 1, mostInAPlace));
+        for (var i = 0; i < grown.Length; i++)
+        {
+            Assert.All(grown[i].Bytes[..sizeBytes].ToArray(), value => Assert.Equal(i + 1, value));
+            Assert.All(grown[i].Bytes[sizeBytes..].ToArray(), static value => Assert.Equal(0, value));
+            allocator.Free(grown[i]);
+        }
+
+        Assert.Equal(0, allocator.AllocatedBytes);
+        allocator.Destroy();
+    }
+
     [Fact]
     public void AHeapMergesTheBlocksItGetsBackSoBiggerOnesFit()
     {
