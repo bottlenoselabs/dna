@@ -11,14 +11,12 @@ internal struct Fates : ISystem
 
     private readonly EntityQuery _grazers;
     private readonly EntityQuery _herds;
-    private readonly ArrayDynamic<Vector3> _middles;
     private uint _seedCount;
 
     public Fates(World world)
     {
         _grazers = world.Query<Place, Grazer>().With<ChildOf>();
         _herds = world.Query<Herd>();
-        _middles = ArrayDynamic.Create<Vector3>(Memory.Allocator);
         _seedCount = 0;
     }
 
@@ -58,19 +56,18 @@ internal struct Fates : ISystem
 
     public readonly void Destroy()
     {
-        _middles.Destroy();
     }
 
     private void Migrate(World world)
     {
         ref readonly var cellsOfPlanet = ref world.Get<Cells>();
         ReadOnlySpan<Ground> ground = cellsOfPlanet.Ground;
-        _middles.Clear();
+        var middles = ArrayDynamic.Create<Vector3>(Memory.Stack);
         foreach (var table in _herds)
         {
             foreach (ref readonly var herd in table.GetSpan<Herd>())
             {
-                _ = _middles.Add(ground[herd.Middle].Center);
+                _ = middles.Add(ground[herd.Middle].Center);
             }
         }
 
@@ -80,7 +77,7 @@ internal struct Fates : ISystem
         var most = Grazers.CarbonToMigrateTo;
         for (var cell = 0; cell < Grid.CellCount; cell++)
         {
-            if (plants[cell].Value <= most || ground[cell].Height == 0 || IsNearAHerd(ground[cell].Center))
+            if (plants[cell].Value <= most || ground[cell].Height == 0 || IsNearAHerd(ground[cell].Center, middles.AsSpan()))
             {
                 continue;
             }
@@ -89,6 +86,7 @@ internal struct Fates : ISystem
             most = plants[cell].Value;
         }
 
+        middles.Destroy();
         if (best < 0)
         {
             return;
@@ -115,9 +113,9 @@ internal struct Fates : ISystem
         }
     }
 
-    private readonly bool IsNearAHerd(Vector3 center)
+    private static bool IsNearAHerd(Vector3 center, ReadOnlySpan<Vector3> middles)
     {
-        foreach (ref readonly var middle in _middles.AsSpan())
+        foreach (ref readonly var middle in middles)
         {
             if (Vector3.DistanceSquared(center, middle) < Grazers.FarthestFromHerd * Grazers.FarthestFromHerd)
             {

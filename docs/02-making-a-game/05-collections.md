@@ -71,25 +71,22 @@ adder.End();
 
 ## Arrays on a stack
 
-An array that's only needed for a moment is made fastest on a `MemoryStack`, on top of the arrays that are there already:
+An array that's only needed for a moment is made fastest on `Memory.Stack`, on top of the arrays that are there already:
 
 ```csharp
-var stack = MemoryStack.Create(Memory.Allocator);
-
-var near = ArrayDynamic.Create<Entity>(stack);
-var hit = ArrayDynamic.Create<Entity>(stack);
+var near = ArrayDynamic.Create<Entity>(Memory.Stack);
+var hit = ArrayDynamic.Create<Entity>(Memory.Stack);
 _ = hit.Add(enemy);
 
 hit.Destroy();
 near.Destroy();
-
-stack.Destroy();
 ```
 
 - Only the array on top can grow, and it's the first to be destroyed. Anything else fails a check.
-- Keep a stack for the next time, such as in a [system](12-entities.md#systems), instead of making one each time.
-- Destroying a stack destroys the arrays on it too.
-- A stack is for one thread at a time, so a [parallel system](12-entities.md#systems) makes its own in each `Run`.
+- A system destroys its arrays there before its `Run` ends.
+- A stack is for one thread at a time. Each thread has its own `Memory.Stack`, so a [parallel system](12-entities.md#systems) can use that.
+- Make an array with `Memory.Allocator` if it grows while another one does, or if it's large and only needed once: `Memory.Stack` keeps its memory until the game ends.
+- Arrays that live longer can share a stack of their own, from `MemoryStack.Create(Memory.Allocator)`. Destroying it destroys them too.
 
 ## Inline arrays
 

@@ -29,6 +29,17 @@ public readonly struct MemoryStack
         }
     }
 
+    internal MemoryStackArray* TopArray
+    {
+        get
+        {
+            unsafe
+            {
+                return IsAlive ? _state->Top : null;
+            }
+        }
+    }
+
     public static MemoryStack Create(MemoryAllocator allocator, MemoryCallSite callSite = default)
     {
         var state = allocator.AllocateStack(callSite);
@@ -51,14 +62,14 @@ public readonly struct MemoryStack
         }
     }
 
-    internal MemoryStackArray* AddArray(int itemBytes)
+    internal MemoryStackArray* AddArray(int itemBytes, int callSite = 0)
     {
         if (!CheckUsable())
         {
             return null;
         }
 
-        var array = MemoryStackFunctions.AddArray(_state, itemBytes);
+        var array = MemoryStackFunctions.AddArray(_state, itemBytes, callSite);
         if (array == null)
         {
             Checks.Fail("An array didn't fit on its MemoryStack: that holds {0} bytes for all its arrays, as MemoryOptions.MaximumStackBytes says, and only while the computer has memory left."u8, MemoryStackFunctions.MaximumBytes);
