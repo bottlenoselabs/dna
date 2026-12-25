@@ -8,11 +8,11 @@ internal struct ArrayAdding(
     int itemCount,
     bool isOnSharedStack) : IBenchmark
 {
-    private DataStack _stack;
+    private MemoryStack _stack;
 
     public void Prepare()
     {
-        _stack = DataStack.Create(Memory.Allocator);
+        _stack = MemoryStack.Create(Memory.Allocator);
     }
 
     public readonly ulong Run()

@@ -15,7 +15,6 @@ var gameOptions = new GameOptions
         GeneralBudget = 32 * MemoryOptions.Megabyte,
         EntitiesBudget = 16 * MemoryOptions.Megabyte,
         JobsBudget = 2 * MemoryOptions.Megabyte,
-        FramesBudget = MemoryOptions.Megabyte,
         GpuBudget = 128 * MemoryOptions.Megabyte
     }
 };

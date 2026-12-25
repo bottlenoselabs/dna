@@ -17,7 +17,7 @@ public static partial class Memory
             var count = 0;
             for (var id = 1u; id <= MemoryRegistryFunctions.GetHighestAllocatorId(); id++)
             {
-                count += IsOwnRoot(id) ? 1 : 0;
+                count += MemoryRegistryFunctions.TryGetAllocatorId(id, out _) ? 1 : 0;
             }
 
             return count;
@@ -29,7 +29,7 @@ public static partial class Memory
         var count = 0;
         for (var id = 1u; id <= MemoryRegistryFunctions.GetHighestAllocatorId() && count < destination.Length; id++)
         {
-            if (IsOwnRoot(id))
+            if (MemoryRegistryFunctions.TryGetAllocatorId(id, out _))
             {
                 GetStatistics(id, out destination[count++]);
             }
@@ -140,7 +140,6 @@ public static partial class Memory
             writer.WriteNumber("capacityBytes"u8, allocator.CapacityBytes);
             writer.WriteNumber("allocations"u8, allocator.AllocationCount);
             writer.WriteNumber("frees"u8, allocator.FreeCount);
-            writer.WriteNumber("resets"u8, allocator.ResetCount);
             writer.WriteNumber("live"u8, allocator.LiveCount);
             WriteMostUsedCallSites(writer, allocator.Id);
             writer.WriteEndObject();
@@ -187,36 +186,19 @@ public static partial class Memory
         writer.WriteEndObject();
     }
 
-    private static bool IsOwnRoot(uint id)
-    {
-        return MemoryRegistryFunctions.TryGetAllocatorId(id, out var allocator) && MemoryRegistryFunctions.GetAllocator(allocator).ParentId == 0;
-    }
-
     private static void GetStatistics(uint id, out MemoryAllocatorStatistics statistics)
     {
         ref var state = ref MemoryRegistryFunctions.GetAllocator(id);
-        var totals = default(MemoryAllocatorTotals);
-        totals.Add(id);
-        var highestId = MemoryRegistryFunctions.GetHighestAllocatorId();
-        for (var childId = id + 1; childId <= highestId; childId++)
-        {
-            if (MemoryRegistryFunctions.TryGetAllocatorId(childId, out var child) && MemoryRegistryFunctions.GetAllocator(child).ParentId == id)
-            {
-                totals.Add(childId);
-            }
-        }
-
         statistics = new MemoryAllocatorStatistics(
             id,
             in state.Name,
             in MemoryRegistryFunctions.GetBudget(state.Budget).Name,
-            totals.AllocatedBytes,
-            totals.PeakBytes,
-            totals.CapacityBytes,
-            totals.AllocationCount,
-            totals.FreeCount,
-            totals.ResetCount,
-            totals.LiveCount);
+            Volatile.Read(ref state.AllocatedBytes),
+            Volatile.Read(ref state.PeakBytes),
+            Volatile.Read(ref state.CapacityBytes),
+            Volatile.Read(ref state.AllocationCount),
+            Volatile.Read(ref state.FreeCount),
+            Volatile.Read(ref state.LiveCount));
     }
 
     private static void WriteMostUsedCallSites(Utf8JsonWriter writer, uint allocatorId)

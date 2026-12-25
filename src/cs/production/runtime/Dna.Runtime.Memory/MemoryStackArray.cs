@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Runtime;
 
 [StructLayout(LayoutKind.Sequential, Size = SizeBytes)]
-internal struct DataStackArray
+internal struct MemoryStackArray
 {
     public const int SizeBytes = 48;
     public const uint AddingBit = 1;
@@ -12,8 +12,8 @@ internal struct DataStackArray
     public int Count;
     public uint Generation;
     public byte* Limit;
-    public DataStackState* Stack;
-    public DataStackArray* Below;
+    public MemoryStackState* Stack;
+    public MemoryStackArray* Below;
     public int ItemBytes;
     public bool OwnsStack;
 }

@@ -133,8 +133,7 @@ public sealed class MemoryWarningsTests : IDisposable
             Size = null,
             GeneralBudget = 8 * Megabyte,
             EntitiesBudget = 8 * Megabyte,
-            JobsBudget = 8 * Megabyte,
-            FramesBudget = 8 * Megabyte,
+            JobsBudget = 16 * Megabyte,
             GpuBudget = 32 * Megabyte,
             MinimumSize = 8 * Megabyte
         };

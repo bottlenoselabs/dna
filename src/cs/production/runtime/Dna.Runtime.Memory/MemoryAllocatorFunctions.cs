@@ -18,8 +18,7 @@ internal static class MemoryAllocatorFunctions
     public static Id<MemoryAllocatorState> Create(
         MemoryBudget budget,
         Id<MemoryAllocatorState> sourceId,
-        StringInline name,
-        uint parentId)
+        StringInline name)
     {
         var id = MemoryRegistryFunctions.AddAllocator();
         if (id.IsNone)
@@ -31,7 +30,6 @@ internal static class MemoryAllocatorFunctions
         ref var state = ref MemoryRegistryFunctions.GetAllocator(id);
         state.Budget = budget.Id;
         state.Source = sourceId;
-        state.ParentId = parentId;
         state.Name = name;
         return id;
     }

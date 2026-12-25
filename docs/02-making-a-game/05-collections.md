@@ -71,10 +71,10 @@ adder.End();
 
 ## Arrays on a stack
 
-An array that's only needed for a moment is made fastest on a `DataStack`, on top of the arrays that are there already:
+An array that's only needed for a moment is made fastest on a `MemoryStack`, on top of the arrays that are there already:
 
 ```csharp
-var stack = DataStack.Create(Memory.Allocator);
+var stack = MemoryStack.Create(Memory.Allocator);
 
 var near = ArrayDynamic.Create<Entity>(stack);
 var hit = ArrayDynamic.Create<Entity>(stack);
@@ -93,7 +93,7 @@ stack.Destroy();
 
 ## Inline arrays
 
-An inline array keeps its items in the struct that has it, such as a component. Use one when many things each have a few items: even an empty `ArrayDynamic` takes [kilobytes or more](../01-start-here/01-getting-started.md#limitations). `[ArrayFixed]` turns a struct into an array of its field, and says how many items it has:
+An inline array keeps its items in the struct that has it, such as a component. Use one for many things with a few items: even an empty `ArrayDynamic` takes [kilobytes or more](../01-start-here/01-getting-started.md#limitations). `[ArrayFixed]` turns a struct into an array of its field, and says how many items it has:
 
 ```csharp
 [ArrayFixed(8)]
