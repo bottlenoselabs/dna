@@ -51,6 +51,11 @@ public partial struct AnimationClips
             return new Result<bool>(false);
         }
 
+        if (IsCooked(bytes) && RawFile.HasChanged(path, ReadRawHash(bytes)))
+        {
+            return new Result<bool>(false);
+        }
+
         clipState.CookedHash = hash;
         if (clipState.IsChanged)
         {

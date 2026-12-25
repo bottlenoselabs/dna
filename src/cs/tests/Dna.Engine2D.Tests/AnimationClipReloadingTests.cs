@@ -9,11 +9,14 @@ namespace bottlenoselabs.Dna.Engine2D.Tests;
 [Collection(nameof(Memory))]
 public sealed class AnimationClipReloadingTests : IDisposable
 {
+    private const string Raw = "{}";
+    private const int RawHashOffset = 20;
     private const int SecondKeysOffsetX = 60;
     private const int FirstNameByte = 72;
 
     private readonly string _name = $"reloaded-{Guid.NewGuid():N}.clip2d";
     private readonly string _cookedPath;
+    private readonly string _rawPath;
     private readonly byte[] _wave;
     private AnimationClips _clips;
 
@@ -24,7 +27,10 @@ public sealed class AnimationClipReloadingTests : IDisposable
         var cookedFolder = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "CookedAssets.txt")).Trim();
         _cookedPath = Path.Combine(cookedFolder, "animation", _name);
         _wave = File.ReadAllBytes(Path.Combine(cookedFolder, "animation", "wave.clip2d"));
+        BinaryPrimitives.WriteUInt64LittleEndian(_wave.AsSpan(RawHashOffset), FileHash.Create(Encoding.UTF8.GetBytes(Raw)));
         File.WriteAllBytes(_cookedPath, _wave);
+        _rawPath = Path.GetFullPath(Path.Combine(cookedFolder, "..", "..", "Raw", "Animation", _name + ".json"));
+        File.WriteAllText(_rawPath, Raw);
     }
 
     public void Dispose()
@@ -32,6 +38,7 @@ public sealed class AnimationClipReloadingTests : IDisposable
         _clips.Destroy();
         Memory.Shutdown();
         File.Delete(_cookedPath);
+        File.Delete(_rawPath);
     }
 
     [Fact]

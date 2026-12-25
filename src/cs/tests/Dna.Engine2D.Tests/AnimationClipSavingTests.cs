@@ -138,12 +138,41 @@ public sealed class AnimationClipSavingTests : IDisposable
         Assert.DoesNotContain("seconds\"", File.ReadAllText(_rawPath), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void ASavedClipIsntReplacedByWhatWasCookedBeforeIt()
+    {
+        var clip = AddClip();
+        File.WriteAllText(_rawPath, Wave);
+        Assert.False(_clips.RemoveKey(clip, 1, 0).IsError);
+        Assert.False(_clips.SaveToRawFile(clip).IsError);
+
+        Cook(Wave + "\n");
+        Assert.False(_clips.Reload(clip).Value);
+        Assert.Equal(1, _clips.GetKeys(clip, 1).Length);
+
+        Cook(File.ReadAllText(_rawPath));
+        Assert.True(_clips.Reload(clip).Value);
+    }
+
+    [Fact]
+    public void AClipIsReloadedOnceItsRawFileIsTheOneThatWasCooked()
+    {
+        var clip = AddClip();
+        var changed = Wave + "\n";
+        File.WriteAllText(_rawPath, Wave);
+        Cook(changed);
+        Assert.False(_clips.Reload(clip).Value);
+
+        File.WriteAllText(_rawPath, changed);
+
+        Assert.True(_clips.Reload(clip).Value);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public void OnlyAClipThatWasReloadedIsSavedOverWhatWasCookedAgain(bool hasEdits)
     {
-        const int rawHashOffset = 20;
         var clip = AddClip();
         var changed = Wave + "\n";
         File.WriteAllText(_rawPath, changed);
@@ -152,9 +181,7 @@ public sealed class AnimationClipSavingTests : IDisposable
             Assert.False(_clips.RemoveKey(clip, 1, 0).IsError);
         }
 
-        var cooked = File.ReadAllBytes(_cookedPath);
-        BinaryPrimitives.WriteUInt64LittleEndian(cooked.AsSpan(rawHashOffset), FileHash.Create(Encoding.UTF8.GetBytes(changed)));
-        File.WriteAllBytes(_cookedPath, cooked);
+        Cook(changed);
         Assert.Equal(!hasEdits, _clips.Reload(clip).Value);
 
         var saved = _clips.SaveToRawFile(clip);
@@ -212,6 +239,14 @@ public sealed class AnimationClipSavingTests : IDisposable
         var added = _clips.AddFromFile(Encoding.UTF8.GetBytes("Animation/" + _name));
         Assert.False(added.IsError);
         return added.Value;
+    }
+
+    private void Cook(string raw)
+    {
+        const int rawHashOffset = 20;
+        var cooked = File.ReadAllBytes(_cookedPath);
+        BinaryPrimitives.WriteUInt64LittleEndian(cooked.AsSpan(rawHashOffset), FileHash.Create(Encoding.UTF8.GetBytes(raw)));
+        File.WriteAllBytes(_cookedPath, cooked);
     }
 
     private string SaveOver(string raw, AnimationClip clip)

@@ -405,7 +405,7 @@ public partial struct AnimationClips
     {
         ref var clipState = ref _clips[clip.Number - 1];
         clipState.CookedHash = FileHash.Create(cooked);
-        clipState.RawHash = BinaryPrimitives.ReadUInt64LittleEndian(cooked[20..]);
+        clipState.RawHash = ReadRawHash(cooked);
     }
 
     private readonly Result<AnimationClip> AddFromBytes(ReadOnlySpan<byte> path, ReadOnlySpan<byte> bytes)
@@ -458,6 +458,11 @@ public partial struct AnimationClips
         }
 
         return added.Value;
+    }
+
+    private static ulong ReadRawHash(ReadOnlySpan<byte> cooked)
+    {
+        return BinaryPrimitives.ReadUInt64LittleEndian(cooked[20..]);
     }
 
     private static bool IsCooked(ReadOnlySpan<byte> bytes)
