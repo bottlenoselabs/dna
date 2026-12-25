@@ -55,6 +55,17 @@ internal static class MemoryStackFunctions
         return address;
     }
 
+    public static bool EndGeneration(ref uint generation, uint expected)
+    {
+        if (!Checks.IsEnabled || Interlocked.CompareExchange(ref generation, 0, expected) == expected)
+        {
+            return true;
+        }
+
+        Checks.Fail("Two threads destroyed the same ArrayDynamic or MemoryStack at once."u8);
+        return false;
+    }
+
     public static void Destroy(MemoryStackState* address)
     {
         ref var stack = ref Get(address);
@@ -226,7 +237,7 @@ internal static class MemoryStackFunctions
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static uint GetNextGeneration(ref MemoryStackState stack)
     {
-        const uint step = MemoryStackArray.AddingBit * 2;
+        const uint step = MemoryStackArray.OwnsStackBit * 2;
         var next = stack.LastGeneration + step;
         next = next == 0 ? step : next;
         stack.LastGeneration = next;

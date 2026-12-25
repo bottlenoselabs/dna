@@ -329,6 +329,63 @@ public sealed class ArrayDynamicTests : IDisposable
     }
 
     [Fact]
+    public void WhatTwoThreadsDestroyIsDestroyedOnce()
+    {
+        const int roundCount = 500;
+        var items = default(ArrayDynamic<int>);
+        var stack = default(MemoryStack);
+        var round = 0;
+        var other = new System.Threading.Thread(() =>
+        {
+            for (var i = 1; i <= roundCount; i++)
+            {
+                WaitFor(ref round, i);
+                items.Destroy();
+                stack.Destroy();
+                Volatile.Write(ref round, -i);
+            }
+        });
+        other.Start();
+
+        for (var i = 1; i <= roundCount; i++)
+        {
+            var isArray = i % 2 == 0;
+            items = isArray ? ArrayDynamic.Create<int>(_allocator) : default;
+            stack = isArray ? default : MemoryStack.Create(_allocator);
+            Volatile.Write(ref round, i);
+            WaitALittle(i);
+            items.Destroy();
+            stack.Destroy();
+            WaitFor(ref round, -i);
+        }
+
+        other.Join();
+        Assert.Equal(roundCount, FailedChecks.Messages.Count);
+        Assert.Equal(0, _allocator.LiveCount);
+        Assert.Equal(0, _allocator.AllocatedBytes);
+    }
+
+    [Fact]
+    public unsafe void ALateDestroyLeavesTheNextArrayAlone()
+    {
+        var items = ArrayDynamic.Create<int>(_allocator);
+        Assert.True(items.Add(1));
+        var array = (MemoryStackArray*)Unsafe.AsPointer(ref items[0]) - 1;
+        var generation = array->Generation;
+        items.Destroy();
+        var stack = MemoryStack.Create(_allocator);
+        var next = ArrayDynamic.Create<int>(stack);
+        Assert.True(next.Add(2));
+        Assert.Equal((nint)(array + 1), (nint)Unsafe.AsPointer(ref next[0]));
+
+        ArrayFunctions.Destroy(array, generation);
+
+        Assert.Equal([2], next.AsSpan().ToArray());
+        Assert.Contains("Two threads", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
+        stack.Destroy();
+    }
+
+    [Fact]
     public void EveryArrayThatThreadsLeakIsReported()
     {
         var allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Leaking"u8);
@@ -366,6 +423,23 @@ public sealed class ArrayDynamicTests : IDisposable
             MaximumStackBytes = maximumStackBytes
         };
         return TestMemory.Use(options);
+    }
+
+    private static void WaitFor(ref int round, int expected)
+    {
+        while (Volatile.Read(ref round) != expected)
+        {
+            System.Threading.Thread.SpinWait(1);
+        }
+    }
+
+    private static void WaitALittle(int round)
+    {
+        const int longest = 200;
+        for (var i = round % longest; i > 0; i--)
+        {
+            _ = Volatile.Read(ref i);
+        }
     }
 
     private static MemoryAllocatorStatistics GetStatistics()

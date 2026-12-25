@@ -37,9 +37,17 @@ public readonly struct MemoryStack
 
     public void Destroy()
     {
-        if (_state != null && (Checks.IsEnabled || IsAlive) && CheckUsable())
+        if (_state == null || (!Checks.IsEnabled && !IsAlive) || !CheckUsable())
         {
-            MemoryStackFunctions.Destroy(_state);
+            return;
+        }
+
+        unsafe
+        {
+            if (MemoryStackFunctions.EndGeneration(ref _state->Generation, _generation))
+            {
+                MemoryStackFunctions.Destroy(_state);
+            }
         }
     }
 
