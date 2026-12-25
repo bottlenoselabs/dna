@@ -162,7 +162,7 @@ This is how many loads didn't find their memory in the L1 cache, or their page i
 - **Step 1 of the cure is for the L1 cache.** With it alone, the loads from 32 arrays find their memory in L1, but most don't find their page in the L1 TLB.
 - **Step 2 is for the TLBs.** They're caches too, so pages that agree in some bits of their number push each other out.
 - **4,096 arrays miss L1 about as often in all three.** But if each has a stack of its own, it's in a page of its own too, and the TLBs can't keep them all.
-- **The 89 places are part of that:** in a trial with 1,021 places for the pages, the same read took 8.1 cycles, not 12.3.
+- **The 89 places are part of that:** in a trial with 1,021 places for the pages, the same read took 8.1 cycles, not 12.3. But with 32 arrays that are 16 apart, a read took 3.0, not 2.7, and an `Add` 7.5, not 6.9.
 - **Arrays in step are slow because of L1 too:** on `main`, 1.1 loads and stores for each number miss it, and with the cure 0.02.
 
 This is what a read costs when it waits for the one before it and goes to a random place. 16 KB fits in L1, 8 MB in L2, and 128 MB in neither. About 3 of the cycles are the loop's own work:
