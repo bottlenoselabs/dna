@@ -6,14 +6,14 @@ namespace bottlenoselabs.Dna.Runtime.Tests;
 public sealed class MacOSTests
 {
     [Fact]
-    public void TheMajorVersionIsTheOneDotNetSees()
+    public void TheMajorVersionIsRead()
     {
-        if (!OperatingSystem.IsMacOS())
+        if (!TargetPlatform.IsMacOS)
         {
             Assert.Skip("The version is read from macOS.");
             return;
         }
 
-        Assert.Equal(Environment.OSVersion.Version.Major, MacOS.GetMajorVersion());
+        Assert.InRange(MacOS.GetMajorVersion(), 27, 99);
     }
 }

@@ -34,6 +34,17 @@ public static class Assert
         }
     }
 
+    public static void False(
+        bool condition,
+        string message,
+        [CallerLineNumber] int line = 0)
+    {
+        if (condition)
+        {
+            throw new AssertException($"Line {line}: {message}");
+        }
+    }
+
     public static void Equal<T>(
         T expected,
         T actual,
@@ -104,6 +115,34 @@ public static class Assert
         {
             throw new AssertException($"Line {line}: expected a text that ends with '{expected}', but it's '{actual}'.");
         }
+    }
+
+    public static void DoesNotContain(
+        string expected,
+        string actual,
+        StringComparison comparison,
+        [CallerLineNumber] int line = 0)
+    {
+        if (actual.Contains(expected, comparison))
+        {
+            throw new AssertException($"Line {line}: expected a text without '{expected}', but it's '{actual}'.");
+        }
+    }
+
+    public static void DoesNotContain<T>(
+        T expected,
+        IReadOnlyList<T> items,
+        [CallerLineNumber] int line = 0)
+    {
+        for (var i = 0; i < items.Count; i++)
+        {
+            NotEqual(expected, items[i], line);
+        }
+    }
+
+    public static void Empty<T>(IReadOnlyList<T> items, [CallerLineNumber] int line = 0)
+    {
+        Equal(0, items.Count, line);
     }
 
     public static T Single<T>(IReadOnlyList<T> items, [CallerLineNumber] int line = 0)

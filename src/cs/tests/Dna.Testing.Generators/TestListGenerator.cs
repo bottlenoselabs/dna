@@ -70,6 +70,11 @@ public sealed class TestListGenerator : IIncrementalGenerator
 
     private static string EmitValue(TypedConstant value)
     {
+        if (value.Kind == TypedConstantKind.Array)
+        {
+            return $"new {value.Type!.ToDisplayString()} {{ {string.Join(", ", value.Values.Select(EmitValue))} }}";
+        }
+
         return value.Value is float ? value.ToCSharpString() + "F" : value.ToCSharpString();
     }
 }

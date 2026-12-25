@@ -256,7 +256,7 @@ public sealed class UiTests : IDisposable
         Assert.Empty(LogMessages.Messages);
         Ui.PushClip(Circle);
 
-        Assert.Contains("Ui.PushClip was called", LogMessages.Messages.Last(), StringComparison.Ordinal);
+        Assert.Contains("Ui.PushClip was called", LogMessages.Messages[^1], StringComparison.Ordinal);
     }
 
     [Fact]
