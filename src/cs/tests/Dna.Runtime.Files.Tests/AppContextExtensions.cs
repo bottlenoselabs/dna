@@ -3,7 +3,10 @@
 
 namespace bottlenoselabs.Dna.Runtime.Tests;
 
-internal static class GameFolder
+internal static class AppContextExtensions
 {
-    public static string FullPath { get; } = Path.GetDirectoryName(Environment.ProcessPath)!;
+    extension(AppContext)
+    {
+        public static string BaseDirectory => Path.GetDirectoryName(Environment.ProcessPath)!;
+    }
 }

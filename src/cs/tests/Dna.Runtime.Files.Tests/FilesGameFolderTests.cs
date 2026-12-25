@@ -16,7 +16,7 @@ public sealed class FilesGameFolderTests : IDisposable
         LogMessages.Capture();
     }
 
-    private string FolderPath => Path.Combine(GameFolder.FullPath, _folderName);
+    private string FolderPath => Path.Combine(AppContext.BaseDirectory, _folderName);
 
     public void Dispose()
     {
