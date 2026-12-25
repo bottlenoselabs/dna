@@ -3,7 +3,11 @@
 
 namespace bottlenoselabs.Dna.Benchmarks.Storage;
 
-internal struct TrialMany(int arrayCount, int stepCount, bool isAdding) : IBenchmark
+internal struct TrialMany(
+    int arrayCount,
+    int distance,
+    int stepCount,
+    bool isAdding) : IBenchmark
 {
     private const int ItemCount = 16;
     private ArrayBounded<ArrayDynamic<Item>> _arrays;
@@ -11,8 +15,8 @@ internal struct TrialMany(int arrayCount, int stepCount, bool isAdding) : IBench
 
     public void Prepare()
     {
-        _arrays = ArrayBounded.Create<ArrayDynamic<Item>>(Memory.Allocator, arrayCount);
-        for (var i = 0; i < arrayCount; i++)
+        _arrays = ArrayBounded.Create<ArrayDynamic<Item>>(Memory.Allocator, arrayCount * distance);
+        for (var i = 0; i < arrayCount * distance; i++)
         {
             var items = ArrayDynamic.Create<Item>(Memory.Allocator);
             for (var j = 0; j < ItemCount; j++)
@@ -28,7 +32,7 @@ internal struct TrialMany(int arrayCount, int stepCount, bool isAdding) : IBench
         for (var i = 0; i < stepCount; i++)
         {
             state = (state * 6364136223846793005UL) + 1442695040888963407UL;
-            _ = _order.Add((int)((state >> 33) % (ulong)arrayCount));
+            _ = _order.Add((int)((state >> 33) % (ulong)arrayCount) * distance);
         }
 
         _ = Run();

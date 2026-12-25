@@ -28,8 +28,8 @@ const int MostLinesOfAFailure = 30;
 [
     ("main", "ecfed16b1320e9f05e028bd287576b9792cd0d18", "`main`"),
     ("392", "9250a0b615d49fa0102531e348dd5ee6058b3f7b", "#392"),
-    ("cure", "249bc8e8e4d19d5b32c46dd8d07e559dc29f3010", "#392 with the cure"),
-    ("640", "da8cdcd1e95dbbf29bfd9cbe8950b052a553f7fc", "The cure, 640 bytes only")
+    ("cure", "dfcf6db14572fc038e473732a1e0f193b315d2c5", "#392 with the cure"),
+    ("640", "1e8400d4d08029cf3014aeda68ad717bbaeca3c3", "The cure, 640 bytes only")
 ];
 (string Name, string Text)[] cases =
 [
@@ -66,6 +66,8 @@ const int MostLinesOfAFailure = 30;
     ("read-32", "Read the first item of a random one of 32 arrays"),
     ("add-512", "`Add` to a random one of 512 arrays"),
     ("read-512", "Read the first item of a random one of 512 arrays"),
+    ("add-32-of-512", "`Add` to a random one of 32 of the 512, each 16 after the one before"),
+    ("read-32-of-512", "Read the first item of a random one of those 32"),
     ("step-6", "6 `ArrayBounded`s of 10,000 numbers in step, each number"),
     ("step-12", "12 `ArrayBounded`s of 10,000 numbers in step, each number"),
     ("step-12-large", "12 `ArrayBounded`s of 300,000 numbers in step, each number"),
@@ -83,9 +85,9 @@ const int MostLinesOfAFailure = 30;
     ("chain-128M", "128 MB")
 ];
 var newIn392 = 18..28;
-var only392 = 42..44;
-var ofTheComputer = 44..48;
-int[] ofTheirStarts = [28, 29, 30, 31, 32, 36, 37, 39];
+var only392 = 44..46;
+var ofTheComputer = 46..50;
+int[] ofTheirStarts = [28, 29, 30, 31, 32, 33, 34, 38, 39, 41];
 (string Name, string Recording)[] games =
 [
     ("ArenaOS", "arenaos-storm.txt"),
