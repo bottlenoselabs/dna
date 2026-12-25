@@ -7,8 +7,9 @@ namespace bottlenoselabs.Assetyard;
 
 internal static class Cooker
 {
+    internal const string CookedDnaFolderName = "dna";
+
     private const string DnaFolderName = "Dna";
-    private const string CookedDnaFolderName = "dna";
 
     private static readonly string[] SkippedFolders = ["bin", "obj", "artifacts", ".git", "Cooked"];
 
@@ -61,16 +62,47 @@ internal static class Cooker
         }
     }
 
-    internal static bool CookWithItsStartTime(string cookedPath, Func<bool> cook)
+    internal static bool CookAndReplace(string cookedPath, Func<string, bool> cook)
     {
-        var startTime = DateTime.UtcNow;
-        var isCooked = cook();
-        if (isCooked)
+        var writingPath = cookedPath + FileReplacer.WritingExtension;
+        if (!cook(writingPath))
         {
-            File.SetLastWriteTimeUtc(cookedPath, startTime);
+            return false;
         }
 
-        return isCooked;
+        File.Move(writingPath, cookedPath, true);
+        return true;
+    }
+
+    internal static string CookIfChanged(
+        Func<IEnumerable<string>> getRawPaths,
+        string cookedPath,
+        string? hashBefore,
+        Func<string, bool> cook,
+        ref int cookedCount)
+    {
+        try
+        {
+            var rawHash = CookedAssetHash.CreateOfRaw(getRawPaths());
+            if (File.Exists(cookedPath) && CookedAssetHash.Create(rawHash, cookedPath) == hashBefore)
+            {
+                return hashBefore;
+            }
+
+            _ = Directory.CreateDirectory(Path.GetDirectoryName(cookedPath)!);
+            if (!CookAndReplace(cookedPath, cook))
+            {
+                return string.Empty;
+            }
+
+            cookedCount++;
+            return CookedAssetHash.Create(rawHash, cookedPath);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            CookProblems.Write($"assetyard: '{cookedPath}' couldn't be cooked: {exception.Message}");
+            return string.Empty;
+        }
     }
 
     private static bool CookFolder(string rawFolder, CookOptions options)
@@ -90,13 +122,16 @@ internal static class Cooker
             out var cookedCount);
         if (Directory.Exists(options.DnaAssetsFolder))
         {
+            var cookedDnaFolder = Path.Combine(cookedFolder, CookedDnaFolderName);
+            var dnaAssets = new List<CookedAsset>();
             isCooked &= CookFiles(
                 options.DnaAssetsFolder,
-                Path.Combine(cookedFolder, CookedDnaFolderName),
+                cookedDnaFolder,
                 options,
                 cookedPaths,
-                [],
+                dnaAssets,
                 out var dnaCookedCount);
+            CookedAssetList.Write(cookedDnaFolder, dnaAssets, dnaCookedCount > 0);
             cookedCount += dnaCookedCount;
         }
 
@@ -120,6 +155,7 @@ internal static class Cooker
     {
         var isCooked = true;
         _ = CookProblems.Take(rawFolder);
+        var hashes = CookedAssetList.ReadHashes(cookedFolder);
         var iconFolders = new SortedSet<string>(StringComparer.Ordinal);
         cookedCount = 0;
         foreach (var rawPath in Directory.EnumerateFiles(rawFolder, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
@@ -140,7 +176,13 @@ internal static class Cooker
                 if (!HasFontSettings(rawPath))
                 {
                     isCooked = false;
-                    AddAsset(assets, rawFolder, [rawPath], cookedFolder, null);
+                    AddAsset(
+                        assets,
+                        rawFolder,
+                        [rawPath],
+                        cookedFolder,
+                        null,
+                        string.Empty);
                 }
 
                 continue;
@@ -157,32 +199,34 @@ internal static class Cooker
             if (!TakeCookedPath(cookedPaths, cookedPath, rawPath))
             {
                 isCooked = false;
-                AddAsset(assets, rawFolder, GetRawPaths(rawPath, kind), cookedFolder, null);
+                AddAsset(
+                    assets,
+                    rawFolder,
+                    GetRawPaths(rawPath, kind),
+                    cookedFolder,
+                    null,
+                    string.Empty);
                 continue;
             }
 
-            if (!IsUpToDate(
-                rawPath,
+            var hash = CookIfChanged(
+                () => GetPathsToHash(rawPath, kind, options.GpuApi),
                 cookedPath,
-                options.GpuApi,
-                kind))
-            {
-                _ = Directory.CreateDirectory(Path.GetDirectoryName(cookedPath)!);
-                bool Cook()
-                {
-                    return CookFile(
-                        rawPath,
-                        cookedPath,
-                        options,
-                        kind);
-                }
-
-                var isFileCooked = kind == RawAssetKind.Other ? Cook() : CookWithItsStartTime(cookedPath, Cook);
-                isCooked &= isFileCooked;
-                cookedCount += isFileCooked ? 1 : 0;
-            }
-
-            AddAsset(assets, rawFolder, GetRawPaths(rawPath, kind), cookedFolder, cookedPath);
+                hashes.GetValueOrDefault(GetAssetPath(cookedFolder, cookedPath)),
+                writingPath => CookFile(
+                    rawPath,
+                    writingPath,
+                    options,
+                    kind),
+                ref cookedCount);
+            isCooked &= hash.Length > 0;
+            AddAsset(
+                assets,
+                rawFolder,
+                GetRawPaths(rawPath, kind),
+                cookedFolder,
+                cookedPath,
+                hash);
         }
 
         foreach (var iconFolder in iconFolders)
@@ -191,19 +235,30 @@ internal static class Cooker
             if (!TakeCookedPath(cookedPaths, cookedPath, iconFolder))
             {
                 isCooked = false;
-                AddAsset(assets, rawFolder, [iconFolder, .. Directory.EnumerateFiles(iconFolder)], cookedFolder, null);
+                AddAsset(
+                    assets,
+                    rawFolder,
+                    [iconFolder, .. Directory.EnumerateFiles(iconFolder)],
+                    cookedFolder,
+                    null,
+                    string.Empty);
                 continue;
             }
 
-            if (!IconCooker.IsUpToDate(iconFolder, cookedPath))
-            {
-                _ = Directory.CreateDirectory(Path.GetDirectoryName(cookedPath)!);
-                var isFolderCooked = CookWithItsStartTime(cookedPath, () => IconCooker.Cook(iconFolder, cookedPath));
-                isCooked &= isFolderCooked;
-                cookedCount += isFolderCooked ? 1 : 0;
-            }
-
-            AddAsset(assets, rawFolder, [iconFolder, .. Directory.EnumerateFiles(iconFolder)], cookedFolder, cookedPath);
+            var hash = CookIfChanged(
+                () => IconCooker.FindFiles(iconFolder),
+                cookedPath,
+                hashes.GetValueOrDefault(GetAssetPath(cookedFolder, cookedPath)),
+                writingPath => IconCooker.Cook(iconFolder, writingPath),
+                ref cookedCount);
+            isCooked &= hash.Length > 0;
+            AddAsset(
+                assets,
+                rawFolder,
+                [iconFolder, .. Directory.EnumerateFiles(iconFolder)],
+                cookedFolder,
+                cookedPath,
+                hash);
         }
 
         return isCooked;
@@ -220,11 +275,6 @@ internal static class Cooker
         }
 
         CookProblems.Write($"assetyard: '{rawPath}' and '{cookedPaths[cookedPath]}' both cook into '{cookedPath}'. Rename one of them.");
-        if (File.Exists(cookedPath))
-        {
-            File.SetLastWriteTimeUtc(cookedPath, DateTime.UnixEpoch);
-        }
-
         return false;
     }
 
@@ -238,7 +288,8 @@ internal static class Cooker
         string rawFolder,
         string[] rawPaths,
         string cookedFolder,
-        string? cookedPath)
+        string? cookedPath,
+        string hash)
     {
         var cookedFile = cookedPath == null ? null : new FileInfo(cookedPath);
         var isThere = cookedFile is { Exists: true };
@@ -249,6 +300,7 @@ internal static class Cooker
             RawSize = rawPaths.Where(File.Exists).Sum(path => new FileInfo(path).Length),
             CookedSize = isThere ? cookedFile!.Length : 0,
             CookedTime = isThere ? cookedFile!.LastWriteTime : null,
+            Hash = hash,
             Problems = CookProblems.Take(rawFolder)
         };
         assets.Add(asset);
@@ -262,6 +314,20 @@ internal static class Cooker
     private static string[] GetRawPaths(string rawPath, RawAssetKind kind)
     {
         return kind == RawAssetKind.Font ? [rawPath, FontCooker.GetOutlinesPath(rawPath)] : [rawPath];
+    }
+
+    internal static string[] GetPathsToHash(
+        string rawPath,
+        RawAssetKind kind,
+        GpuApi gpuApi)
+    {
+        return kind switch
+        {
+            RawAssetKind.Shader => [rawPath, ShaderCooker.GetIncludePath(gpuApi)],
+            RawAssetKind.AnimationClip2D => AnimationClip2DCooker.GetRawPaths(rawPath),
+            RawAssetKind.Map2D => Map2DCooker.GetRawPaths(rawPath),
+            _ => GetRawPaths(rawPath, kind)
+        };
     }
 
     private static bool HasFontSettings(string outlinesPath)
@@ -336,41 +402,6 @@ internal static class Cooker
                 File.Copy(rawPath, cookedPath, true);
                 return true;
         }
-    }
-
-    private static bool IsUpToDate(
-        string rawPath,
-        string cookedPath,
-        GpuApi gpuApi,
-        RawAssetKind kind)
-    {
-        if (kind == RawAssetKind.Font)
-        {
-            return FontCooker.IsUpToDate(rawPath, cookedPath);
-        }
-
-        if (kind == RawAssetKind.AnimationClip2D)
-        {
-            return AnimationClip2DCooker.IsUpToDate(rawPath, cookedPath);
-        }
-
-        if (kind == RawAssetKind.Map2D)
-        {
-            return Map2DCooker.IsUpToDate(rawPath, cookedPath);
-        }
-
-        if (!File.Exists(cookedPath))
-        {
-            return false;
-        }
-
-        var cookedTime = File.GetLastWriteTimeUtc(cookedPath);
-        if (cookedTime < File.GetLastWriteTimeUtc(rawPath))
-        {
-            return false;
-        }
-
-        return kind != RawAssetKind.Shader || cookedTime >= File.GetLastWriteTimeUtc(ShaderCooker.GetIncludePath(gpuApi));
     }
 
     private static void RemoveOldNames(string cookedFolder)

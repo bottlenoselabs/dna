@@ -30,7 +30,10 @@ public sealed class CookedAssetListTests : IDisposable
 
         var shaderTime = GetCookedTime("a.shader");
         var textTime = GetCookedTime("text/b.txt");
-        Assert.Equal([$"A.slang\ta.shader\t3\t0\t{shaderTime}", $"Text/B.txt\ttext/b.txt\t5\t5\t{textTime}"], File.ReadAllLines(ListPath));
+        var lines = File.ReadAllLines(ListPath).Select(line => line.Split('\t')).ToArray();
+        Assert.Equal(["A.slang", "a.shader", "3", "0", shaderTime], lines[0][..5]);
+        Assert.Equal(["Text/B.txt", "text/b.txt", "5", "5", textTime], lines[1][..5]);
+        Assert.All(lines, fields => Assert.Equal(64, Assert.Single(fields[5..]).Length));
     }
 
     [Fact]
@@ -40,13 +43,13 @@ public sealed class CookedAssetListTests : IDisposable
         Assert.Equal(CommandLine.Failure, Cook());
 
         var fields = Assert.Single(File.ReadAllLines(ListPath)).Split('\t');
-        Assert.Equal(["Images/Dot.png", "images/dot.texture", "13", "0", string.Empty], fields[..5]);
-        Assert.StartsWith($"The image 'Images{Path.DirectorySeparatorChar}Dot.png' ", Assert.Single(fields[5..]), StringComparison.Ordinal);
+        Assert.Equal(["Images/Dot.png", "images/dot.texture", "13", "0", string.Empty, string.Empty], fields[..6]);
+        Assert.StartsWith($"The image 'Images{Path.DirectorySeparatorChar}Dot.png' ", Assert.Single(fields[6..]), StringComparison.Ordinal);
 
         File.Delete(Path.Combine(RawFolder, "Images", "Dot.png"));
         WriteRaw("Images/Dot.txt", "1");
         Assert.Equal(CommandLine.Success, Cook());
-        Assert.Equal(5, Assert.Single(File.ReadAllLines(ListPath)).Split('\t').Length);
+        Assert.Equal(6, Assert.Single(File.ReadAllLines(ListPath)).Split('\t').Length);
     }
 
     [Fact]
@@ -61,7 +64,7 @@ public sealed class CookedAssetListTests : IDisposable
         var lines = File.ReadAllLines(ListPath).Select(line => line.Split('\t')).ToArray();
         Assert.Equal(["Game.font.json", "Other.ttf"], lines.Select(fields => fields[0]));
         Assert.Equal(["5", "4"], lines.Select(fields => fields[2]));
-        Assert.All(lines, fields => Assert.True(fields.Length > 5));
+        Assert.All(lines, fields => Assert.True(fields.Length > 6));
     }
 
     [Fact]

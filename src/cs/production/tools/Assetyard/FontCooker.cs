@@ -48,18 +48,6 @@ internal static class FontCooker
         return outlinesPath[..^OutlinesExtension.Length] + SettingsExtension;
     }
 
-    public static bool IsUpToDate(string settingsPath, string cookedPath)
-    {
-        var outlinesPath = GetOutlinesPath(settingsPath);
-        if (!File.Exists(cookedPath) || !File.Exists(outlinesPath))
-        {
-            return false;
-        }
-
-        var cookedTime = File.GetLastWriteTimeUtc(cookedPath);
-        return cookedTime >= File.GetLastWriteTimeUtc(settingsPath) && cookedTime >= File.GetLastWriteTimeUtc(outlinesPath);
-    }
-
     public static bool Cook(string settingsPath, string cookedPath)
     {
         var outlinesPath = GetOutlinesPath(settingsPath);

@@ -90,7 +90,7 @@ public sealed class AnimationClip2DCookerTests : IDisposable
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
         Assert.Equal(later, File.GetLastWriteTimeUtc(cookedPath));
 
-        File.SetLastWriteTimeUtc(Path.Combine(_rawFolder, "Character.parts.json"), later.AddMinutes(1));
+        File.AppendAllText(Path.Combine(_rawFolder, "Character.parts.json"), "\n");
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
         Assert.NotEqual(later, File.GetLastWriteTimeUtc(cookedPath));
     }

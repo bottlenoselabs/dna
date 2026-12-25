@@ -35,17 +35,9 @@ internal static class AnimationClip2DCooker
         return clipPath[..^RawExtension.Length] + CookedExtension;
     }
 
-    public static bool IsUpToDate(string clipPath, string cookedPath)
+    public static string[] GetRawPaths(string clipPath)
     {
-        if (!File.Exists(cookedPath) || !TryGetPartsPath(clipPath, out var partsPath) || !File.Exists(partsPath))
-        {
-            return false;
-        }
-
-        var cookedTime = File.GetLastWriteTimeUtc(cookedPath);
-        return cookedTime >= File.GetLastWriteTimeUtc(clipPath)
-            && cookedTime >= File.GetLastWriteTimeUtc(partsPath)
-            && HasCookedVersion(cookedPath);
+        return TryGetPartsPath(clipPath, out var partsPath) ? [clipPath, partsPath] : [clipPath];
     }
 
     public static bool Cook(string clipPath, string cookedPath)
@@ -70,12 +62,6 @@ internal static class AnimationClip2DCooker
             keys,
             rawHash));
         return true;
-    }
-
-    private static bool HasCookedVersion(string cookedPath)
-    {
-        using var reader = new BinaryReader(File.OpenRead(cookedPath));
-        return reader.BaseStream.Length >= HeaderSize && reader.ReadInt32() == CookedVersion;
     }
 
     private static byte[] Write(

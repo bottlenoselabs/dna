@@ -328,28 +328,6 @@ public sealed class FontCookerTests : IDisposable
         Assert.False(FontCooker.Cook(settingsPath, Path.Combine(_folder.FullName, "cooked.font")));
     }
 
-    [Fact]
-    public void AFontIsUpToDateUntilItsSettingsOrItsOutlinesChange()
-    {
-        var settingsPath = WriteFont("{\"characters\": \"A\"}");
-        var outlinesPath = FontCooker.GetOutlinesPath(settingsPath);
-        var cookedPath = Path.Combine(_folder.FullName, "cooked.font");
-        Assert.False(FontCooker.IsUpToDate(settingsPath, cookedPath));
-
-        Assert.True(FontCooker.Cook(settingsPath, cookedPath));
-        File.SetLastWriteTimeUtc(cookedPath, DateTime.UtcNow.AddMinutes(1));
-        Assert.True(FontCooker.IsUpToDate(settingsPath, cookedPath));
-
-        File.SetLastWriteTimeUtc(settingsPath, DateTime.UtcNow.AddMinutes(2));
-        Assert.False(FontCooker.IsUpToDate(settingsPath, cookedPath));
-
-        File.SetLastWriteTimeUtc(cookedPath, DateTime.UtcNow.AddMinutes(3));
-        Assert.True(FontCooker.IsUpToDate(settingsPath, cookedPath));
-
-        File.SetLastWriteTimeUtc(outlinesPath, DateTime.UtcNow.AddMinutes(4));
-        Assert.False(FontCooker.IsUpToDate(settingsPath, cookedPath));
-    }
-
     [Theory]
     [InlineData("Fonts/Game.font.json", true, false)]
     [InlineData("Fonts/Game.FONT.JSON", true, false)]
