@@ -35,7 +35,10 @@ Its first timings missed two things. Both were seen on a Mac with an Apple M4, a
 
 You need Git, a clone with the whole history, the .NET SDK that `global.json` names, the internet, and a CPU with AVX2. Zero C# comes from NuGet. You don't need Slang or the Vulkan SDK.
 
-1. **On Windows, make a short folder** such as `C:\t`, and set the variable `TMP` to it in the same command as step 4: `$env:TMP = 'C:\t'; dotnet src/cs/scripts/TimeArrays.cs`. What the script builds has paths of up to 235 characters in there, and Windows may allow only 260 in all.
+1. **On Windows, make a short folder** such as `C:\t`, and set the variable `TMP` to it in the same command as step 4. What the script builds has paths of up to 235 characters in there, and Windows may allow only 260 in all.
+   - PowerShell: `$env:TMP = 'C:\t'; dotnet src/cs/scripts/TimeArrays.cs`
+   - Git Bash: `TMP='C:\t' dotnet src/cs/scripts/TimeArrays.cs`
+   - The line "The logs are in" shows which folder it uses.
 2. **Check that the variable `CI` isn't set.** With it, a warning stops the build.
 3. **Close other programs,** and plug a laptop in.
 4. **From the repository's root, run this.** Claude should do that in the background, because it takes longer than a command may:
@@ -152,9 +155,13 @@ This is how many loads didn't find their memory in the L1 cache, or their page i
 | 512 arrays, #392 | 3.0 | 3.0 | 2.8 |
 | 512 arrays, #392 with the cure | 0.9 | 1.8 | 0.0 |
 | 512 arrays, the cure, 640 bytes only | 0.8 | 3.0 | 2.8 |
+| 4,096 arrays, `main` | 3.5 | 0.0 | 0.0 |
+| 4,096 arrays, #392 with the cure | 3.5 | 2.8 | 0.8 |
+| 4,096 arrays on one shared stack | 3.2 | 0.0 | 0.0 |
 
 - **Step 1 of the cure is for the L1 cache.** With it alone, the loads from 32 arrays find their memory in L1, but most don't find their page in the L1 TLB.
 - **Step 2 is for the TLBs.** They're caches too, so pages that agree in some bits of their number push each other out.
+- **4,096 arrays miss L1 about as often in all three.** But if each has a stack of its own, it's in a page of its own too, and there are more pages than the TLBs have room for.
 - **Arrays in step are slow because of L1 too:** on `main`, 1.1 loads and stores for each number miss it, and with the cure 0.02.
 
 This is what a read costs when it waits for the one before it and goes to a random place. 16 KB fits in L1, 8 MB in L2, and 128 MB in neither. About 3 of the cycles are the loop's own work:
@@ -200,7 +207,8 @@ This is what a read costs when it waits for the one before it and goes to a rand
 | `Add` with room there, 1,000,000 items | – | 6.00 (6.00–6.02) | 6.00 (6.00–6.01) | – | 6.00 (6.00–6.00) |
 
 - **The cure changes none of these** by more than 2%, or their ranges overlap.
-- **#392 makes some things slower than on `main`:** `Add` with room for 1,000,000 items, and the first reads of a large new array. Without checks, also `Add` with room for 1,000 items, and the longest pause while making entities.
+- **#392 makes some things slower than on `main`:** `Add` with room for 1,000,000 items, and the first reads of a large new array. Without checks, it's `Add` with room for 1,000 items instead, and the longest pause while making entities.
+- **`main` reads by index in 3 or 4 cycles,** mostly 4, from run to run.
 
 ### The games
 
@@ -211,11 +219,11 @@ This is what a read costs when it waits for the one before it and goes to a rand
 
 - **They take as long on all three:** the ranges overlap. Each number is the middle of eight runs, with the lowest and the highest.
 - **planetOS takes more cycles on a busy Mac,** probably because more of it runs on slow cores. On a calm one it was 33.5 billion, on `main` and in #392.
-- **They hardly wait for memory:** in about a tenth of arenaOS's cycles, and in a few percent of planetOS's. So fewer misses can't win much more than that in them.
+- **They hardly wait for data:** in about a tenth of arenaOS's cycles, and in a few percent of planetOS's. So fewer misses of data can't win much more than that in them.
 
 ## Reading the numbers
 
 - **Where the code lies changes the time.** On the Mac, getting a component of one of 10,000 entities on `main` takes 37 cycles, but 41 with one of the five layouts, each time. So the script builds every version five times, with the same random padding between their functions.
 - **A difference counts only if it's larger than the ranges** behind the numbers. They're the lowest and the highest of the five layouts.
-- **On a CPU with fast and slow cores,** Windows chooses which ones run the programs. To keep them on the fast ones, start the script in `cmd` with `start /b /wait /affinity FF dotnet src/cs/scripts/TimeArrays.cs`, where `FF` is their mask. Its programs inherit that.
+- **On a CPU with fast and slow cores,** Windows chooses which ones run the programs. To keep them on the fast ones, start the script in `cmd`, after `set TMP=C:\t`, with `start /b /wait /affinity FF dotnet src/cs/scripts/TimeArrays.cs`, where `FF` is their mask. Its programs inherit that.
 - **Compare a computer with itself,** one version with another.
