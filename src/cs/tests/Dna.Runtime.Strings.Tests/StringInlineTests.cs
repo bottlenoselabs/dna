@@ -10,8 +10,8 @@ public sealed class StringInlineTests
     {
         StringInline text = "Ship"u8;
 
-        Assert.Equal(new StringInline("Ship"u8), text);
-        Assert.Equal(text, StringInline.FromReadOnlySpan("Ship"u8));
+        Assert.True(text == new StringInline("Ship"u8));
+        Assert.True(text == StringInline.FromReadOnlySpan("Ship"u8));
     }
 
     [Fact]
@@ -25,6 +25,6 @@ public sealed class StringInlineTests
         Assert.Equal(StringInline.MaximumLength, text.Capacity);
         text.Clear();
         Assert.True(text.IsEmpty);
-        Assert.Equal(default, text);
+        Assert.True(text == default);
     }
 }

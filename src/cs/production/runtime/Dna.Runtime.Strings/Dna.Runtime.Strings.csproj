@@ -17,10 +17,6 @@
     <ProjectReference Include="../Dna.Runtime.Bedrock/Dna.Runtime.Bedrock.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <InternalsVisibleTo Include="Dna.Runtime.Strings.Tests" />
-  </ItemGroup>
-
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" Condition=" '$(IsZeroCSharp)' != 'true' " />
   <Import Project="Sdk.targets" Sdk="ZeroCSharp.Sdk" Condition=" '$(IsZeroCSharp)' == 'true' " />
 

@@ -3,6 +3,7 @@
 
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 
 namespace bottlenoselabs.Dna.Testing.Generators;
 
@@ -22,19 +23,13 @@ public sealed class TestListGenerator : IIncrementalGenerator
             .Where(static assembly => assembly.Name.EndsWith(".Tests", System.StringComparison.Ordinal))
             .SelectMany(static assembly => FindClasses(assembly.GlobalNamespace))
             .SelectMany(static testClass => testClass.GetMembers().OfType<IMethodSymbol>())
-            .Where(IsTest)
-            .Select(EmitRun);
+            .SelectMany(EmitRuns);
         return [.. tests];
     }
 
     private static IEnumerable<INamedTypeSymbol> FindClasses(INamespaceSymbol containing)
     {
         return containing.GetTypeMembers().Concat(containing.GetNamespaceMembers().SelectMany(FindClasses));
-    }
-
-    private static bool IsTest(IMethodSymbol method)
-    {
-        return method.GetAttributes().Any(static attribute => attribute.AttributeClass?.ToDisplayString() == "bottlenoselabs.Dna.Testing.FactAttribute");
     }
 
     private static string Emit(ImmutableArray<string> tests)
@@ -54,9 +49,27 @@ public sealed class TestListGenerator : IIncrementalGenerator
             """;
     }
 
-    private static string EmitRun(IMethodSymbol test)
+    private static IEnumerable<string> EmitRuns(IMethodSymbol method)
     {
-        var testClass = test.ContainingType.ToDisplayString();
-        return $"runner.Run(\"{testClass}.{test.Name}\", static () => new global::{testClass}().{test.Name}());";
+        var testClass = method.ContainingType.ToDisplayString();
+        foreach (var attribute in method.GetAttributes())
+        {
+            var values = attribute.AttributeClass?.ToDisplayString() switch
+            {
+                "bottlenoselabs.Dna.Testing.FactAttribute" => string.Empty,
+                "bottlenoselabs.Dna.Testing.InlineDataAttribute" => string.Join(", ", attribute.ConstructorArguments[0].Values.Select(EmitValue)),
+                _ => null
+            };
+            if (values is not null)
+            {
+                var name = SymbolDisplay.FormatLiteral($"{testClass}.{method.Name}({values})", true);
+                yield return $"runner.Run({name}, static () => new global::{testClass}(), static test => ((global::{testClass})test).{method.Name}({values}));";
+            }
+        }
+    }
+
+    private static string EmitValue(TypedConstant value)
+    {
+        return value.Value is float ? value.ToCSharpString() + "F" : value.ToCSharpString();
     }
 }

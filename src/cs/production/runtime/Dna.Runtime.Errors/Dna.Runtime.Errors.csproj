@@ -18,10 +18,6 @@
     <ProjectReference Include="../Dna.Runtime.Strings/Dna.Runtime.Strings.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <InternalsVisibleTo Include="Dna.Runtime.Errors.Tests" />
-  </ItemGroup>
-
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" Condition=" '$(IsZeroCSharp)' != 'true' " />
   <Import Project="Sdk.targets" Sdk="ZeroCSharp.Sdk" Condition=" '$(IsZeroCSharp)' == 'true' " />
 

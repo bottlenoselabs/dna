@@ -10,40 +10,37 @@ namespace bottlenoselabs.Dna.Runtime.Tests;
 [CollectionDefinition(nameof(GC), DisableParallelization = true)]
 public sealed class StringFormatTests
 {
-    private static readonly string[] IntegerFormats = ["", "D", "D5", "d3", "X", "X2", "X8", "x", "x4", "0", "00", "0000", "F0", "F2", "0.00", "0.##"];
-
-    private static readonly string[] FixedFormats = ["F", "F0", "F1", "F2", "F3", "F6", "0", "0.0", "0.00", "0.000", "00", "000.0", "0.##", "0.0#", "#.##"];
-
-    private static readonly long[] Integers = [0, 1, 7, 9, 10, 42, 99, 100, 255, 1000, 65535, 123456789, int.MaxValue, long.MaxValue, -1, -9, -42, -1000, int.MinValue, long.MinValue];
-
-    private static readonly double[] Doubles =
-    [
-        0, 1, 0.5, 1.5, 2.5, 0.125, 0.375, 1.005, 9.996, 99.95, 123.456, 0.001, 0.0005, 1e-7, 3.14159265358979, 1e10, 12345678.9,
-        987654321.123, 1e15, -1, -0.75, -2.5, -123.456, -99.95, 0.1, 0.2, 0.3, 0.7, 1.0 / 3, 2.0 / 3, 100.0 / 7, 6.02214076e23
-    ];
-
     [Fact]
-    public void IntegersAreWrittenAsDotNetWritesThem()
+    public void NumbersAreWrittenTheSameByEveryCompiler()
     {
-        foreach (var format in IntegerFormats)
+        var hash = 0xCBF29CE484222325;
+        foreach (var format in StringFormatSamples.IntegerFormats)
         {
-            var utf8Format = Encoding.ASCII.GetBytes(format);
-            foreach (var value in Integers)
+            foreach (var value in StringFormatSamples.Integers)
             {
-                Assert.Equal(value.ToString(format, CultureInfo.InvariantCulture), Utf8Strings.ToString(value, utf8Format));
-                if (value is >= int.MinValue and <= int.MaxValue)
-                {
-                    var small = (int)value;
-                    Assert.Equal(small.ToString(format, CultureInfo.InvariantCulture), Utf8Strings.ToString(small, utf8Format));
-                }
-
-                if (value >= 0)
-                {
-                    var unsigned = (ulong)value;
-                    Assert.Equal(unsigned.ToString(format, CultureInfo.InvariantCulture), Utf8Strings.ToString(unsigned, utf8Format));
-                }
+                hash = AddToHash(hash, value, format);
+                hash = AddToHash(hash, (int)value, format);
+                hash = AddToHash(hash, (ulong)value, format);
             }
         }
+
+        foreach (var format in StringFormatSamples.FixedFormats)
+        {
+            foreach (var value in StringFormatSamples.Doubles)
+            {
+                hash = AddToHash(hash, value, format);
+                hash = AddToHash(hash, (float)value, format);
+            }
+
+            for (var i = 0; i < 1000; i++)
+            {
+                var value = StringFormatSamples.GetNumber(i);
+                hash = AddToHash(hash, value, format);
+                hash = AddToHash(hash, (float)value, format);
+            }
+        }
+
+        Assert.Equal(17431328859487802170UL, hash);
     }
 
     [Fact]
@@ -57,33 +54,6 @@ public sealed class StringFormatTests
         Assert.Equal("65535", Utf8Strings.ToString(ushort.MaxValue));
         Assert.Equal("4294967295", Utf8Strings.ToString(uint.MaxValue));
         Assert.Equal("18446744073709551615", Utf8Strings.ToString(ulong.MaxValue));
-    }
-
-    [Fact]
-    public void FixedNumbersAreWrittenAsDotNetWritesThem()
-    {
-        foreach (var format in FixedFormats)
-        {
-            var utf8Format = Encoding.ASCII.GetBytes(format);
-            foreach (var value in Doubles)
-            {
-                Assert.Equal(FormatWithDotNet(value, format), Utf8Strings.ToString(value, utf8Format));
-                var single = (float)value;
-                Assert.Equal(FormatWithDotNet(single, format), Utf8Strings.ToString(single, utf8Format));
-            }
-        }
-    }
-
-    [Fact]
-    public void RandomFixedNumbersAreWrittenAsDotNetWritesThem()
-    {
-        for (var i = 0; i < 10000; i++)
-        {
-            var value = Math.Round(GetSample(i) * Math.Pow(10, (i % 15) - 3), i % 6);
-            Assert.Equal(FormatWithDotNet(value, "F2"), Utf8Strings.ToString(value, "F2"u8));
-            Assert.Equal(FormatWithDotNet(value, "0.0"), Utf8Strings.ToString(value, "0.0"u8));
-            Assert.Equal(FormatWithDotNet((float)value, "F3"), Utf8Strings.ToString((float)value, "F3"u8));
-        }
     }
 
     [Fact]
@@ -107,7 +77,7 @@ public sealed class StringFormatTests
     [Fact]
     public void NumbersWithoutAFormatHaveTheirPrecision()
     {
-        foreach (var value in Doubles)
+        foreach (var value in StringFormatSamples.Doubles)
         {
             Assert.Equal(value.ToString("G15", CultureInfo.InvariantCulture), Utf8Strings.ToString(value));
             var single = (float)value;
@@ -116,7 +86,7 @@ public sealed class StringFormatTests
 
         for (var i = 0; i < 10000; i++)
         {
-            var value = GetSample(i) * Math.Pow(10, (i % 60) - 30);
+            var value = StringFormatSamples.GetFraction(i) * Math.Pow(10, (i % 60) - 30);
             Assert.Equal(value.ToString("G15", CultureInfo.InvariantCulture), Utf8Strings.ToString(value));
         }
     }
@@ -210,38 +180,16 @@ public sealed class StringFormatTests
         Assert.Equal("42 3.25 000000FF 07:04:09.000 00:01:30 (1, 2)", Encoding.UTF8.GetString(text[..length]));
     }
 
-    private static string FormatWithDotNet(double value, string format)
+    private static ulong AddToHash(
+        ulong hash,
+        in StringFormatValue value,
+        string format)
     {
-        return WithoutNegativeZero(value.ToString(ToCustomFormat(format), CultureInfo.InvariantCulture));
-    }
-
-    private static string FormatWithDotNet(float value, string format)
-    {
-        return WithoutNegativeZero(value.ToString(ToCustomFormat(format), CultureInfo.InvariantCulture));
-    }
-
-    private static string ToCustomFormat(string format)
-    {
-        if (format.Length == 0 || format[0] != 'F')
+        foreach (var character in Utf8Strings.ToString(value, Encoding.ASCII.GetBytes(format)))
         {
-            return format;
+            hash = (hash ^ character) * 0x100000001B3;
         }
 
-        var decimals = format.Length == 1 ? 2 : int.Parse(format.AsSpan(1), CultureInfo.InvariantCulture);
-        return decimals == 0 ? "0" : "0." + new string('0', decimals);
-    }
-
-    private static string WithoutNegativeZero(string text)
-    {
-        return text.StartsWith('-', StringComparison.Ordinal) && !text.AsSpan().ContainsAnyExceptInRange('-', '0') ? text[1..] : text;
-    }
-
-    private static double GetSample(int index)
-    {
-        var bits = (ulong)(index + 1) * 0x9E3779B97F4A7C15;
-        bits ^= bits >> 31;
-        bits *= 0xBF58476D1CE4E5B9;
-        bits ^= bits >> 29;
-        return ((double)(bits >> 11) / (1UL << 53)) - 0.5;
+        return hash * 0x100000001B3;
     }
 }

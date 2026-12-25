@@ -15,6 +15,17 @@ public static class Assert
         }
     }
 
+    public static void True(
+        bool condition,
+        string message,
+        [CallerLineNumber] int line = 0)
+    {
+        if (!condition)
+        {
+            throw new AssertException($"Line {line}: {message}");
+        }
+    }
+
     public static void False(bool condition, [CallerLineNumber] int line = 0)
     {
         if (condition)
@@ -31,6 +42,19 @@ public static class Assert
         if (!EqualityComparer<T>.Default.Equals(expected, actual))
         {
             throw new AssertException($"Line {line}: expected {expected}, but it's {actual}.");
+        }
+    }
+
+    [OverloadResolutionPriority(1)]
+    public static void Equal<T>(
+        IReadOnlyList<T> expected,
+        IReadOnlyList<T> actual,
+        [CallerLineNumber] int line = 0)
+    {
+        Equal(expected.Count, actual.Count, line);
+        for (var i = 0; i < expected.Count; i++)
+        {
+            Equal(expected[i], actual[i], line);
         }
     }
 
@@ -56,6 +80,36 @@ public static class Assert
         {
             throw new AssertException($"Line {line}: expected {low} to {high}, but it's {actual}.");
         }
+    }
+
+    public static void Contains(
+        string expected,
+        string actual,
+        StringComparison comparison,
+        [CallerLineNumber] int line = 0)
+    {
+        if (!actual.Contains(expected, comparison))
+        {
+            throw new AssertException($"Line {line}: expected a text with '{expected}', but it's '{actual}'.");
+        }
+    }
+
+    public static void EndsWith(
+        string expected,
+        string actual,
+        StringComparison comparison,
+        [CallerLineNumber] int line = 0)
+    {
+        if (!actual.EndsWith(expected, comparison))
+        {
+            throw new AssertException($"Line {line}: expected a text that ends with '{expected}', but it's '{actual}'.");
+        }
+    }
+
+    public static T Single<T>(IReadOnlyList<T> items, [CallerLineNumber] int line = 0)
+    {
+        Equal(1, items.Count, line);
+        return items[0];
     }
 
     public static void Skip(string reason)
