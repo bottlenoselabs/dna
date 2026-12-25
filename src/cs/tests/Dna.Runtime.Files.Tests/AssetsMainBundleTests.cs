@@ -1,6 +1,7 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Buffers.Binary;
 using System.Text;
 
 namespace bottlenoselabs.Dna.Runtime.Tests;
@@ -15,6 +16,7 @@ public sealed class AssetsMainBundleTests : IDisposable
 
     public AssetsMainBundleTests()
     {
+        TestMemory.InitializeShared();
         LogMessages.Capture();
     }
 
@@ -22,7 +24,7 @@ public sealed class AssetsMainBundleTests : IDisposable
     {
         Assets.CloseMainBundle();
         LogMessages.Release();
-        System.IO.File.Delete(_path);
+        File.Delete(_path);
     }
 
     [Fact]
@@ -128,8 +130,8 @@ public sealed class AssetsMainBundleTests : IDisposable
     public void ABundleOfAnotherVersionIsntOpened()
     {
         var bundle = WriteBundle(("a.txt", "First"));
-        BitConverter.TryWriteBytes(bundle, 2);
-        System.IO.File.WriteAllBytes(_path, bundle);
+        BinaryPrimitives.WriteInt32LittleEndian(bundle, 2);
+        File.WriteAllBytes(_path, bundle);
 
         Assert.Equal(ErrorCode.WrongVersion, Open().Error.Code);
         Assert.False(Files.Exists(FileFolder.Assets, "A.txt"u8));
@@ -154,8 +156,8 @@ public sealed class AssetsMainBundleTests : IDisposable
     public void ABundleWithAListThatPointsOutsideItIsDamaged(int start, int value)
     {
         var bundle = WriteBundle(("a.txt", "First"));
-        BitConverter.TryWriteBytes(bundle.AsSpan(start), value);
-        System.IO.File.WriteAllBytes(_path, bundle);
+        BinaryPrimitives.WriteInt32LittleEndian(bundle.AsSpan(start), value);
+        File.WriteAllBytes(_path, bundle);
 
         Assert.Equal(ErrorCode.FileDamaged, Open().Error.Code);
         Assert.False(Files.Exists(FileFolder.Assets, "A.txt"u8));
@@ -169,7 +171,7 @@ public sealed class AssetsMainBundleTests : IDisposable
     public void ABundleThatWasCutOffIsDamaged(int length)
     {
         var bundle = WriteBundle(("a.txt", "First"));
-        System.IO.File.WriteAllBytes(_path, bundle[..length]);
+        File.WriteAllBytes(_path, bundle[..length]);
 
         Assert.Equal(ErrorCode.FileDamaged, Open().Error.Code);
     }
@@ -182,7 +184,7 @@ public sealed class AssetsMainBundleTests : IDisposable
     private byte[] WriteBundle(params (string Path, string Text)[] assets)
     {
         var bundle = TestBundle.Create(assets);
-        System.IO.File.WriteAllBytes(_path, bundle);
+        File.WriteAllBytes(_path, bundle);
         return bundle;
     }
 }

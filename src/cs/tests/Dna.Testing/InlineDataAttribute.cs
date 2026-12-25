@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Testing;
 
 [AttributeUsage(AttributeTargets.Method, AllowMultiple = true)]
-public sealed class InlineDataAttribute(params object?[] data) : Attribute
+public sealed class InlineDataAttribute(params object?[]? data) : Attribute
 {
-    public object?[] Data { get; } = data;
+    public object?[]? Data { get; } = data;
 }
