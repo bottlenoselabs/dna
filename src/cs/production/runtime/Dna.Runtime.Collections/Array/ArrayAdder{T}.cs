@@ -7,12 +7,12 @@ namespace bottlenoselabs.Dna.Runtime;
 public ref struct ArrayAdder<T>
     where T : unmanaged
 {
-    private readonly DataStackArray* _array;
+    private readonly MemoryStackArray* _array;
     private T* _next;
     private byte* _limit;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal ArrayAdder(DataStackArray* array)
+    internal ArrayAdder(MemoryStackArray* array)
     {
         _array = array;
         unsafe
@@ -21,7 +21,7 @@ public ref struct ArrayAdder<T>
             _limit = array->Limit;
             if (Checks.IsEnabled)
             {
-                array->Generation |= DataStackArray.AddingBit;
+                array->Generation |= MemoryStackArray.AddingBit;
             }
         }
     }

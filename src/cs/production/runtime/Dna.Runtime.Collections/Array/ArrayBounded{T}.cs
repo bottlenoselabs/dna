@@ -137,7 +137,7 @@ public readonly struct ArrayBounded<T>
     {
         if (IsAlive && CheckUsable())
         {
-            var block = new MemoryBlock((byte*)_header, ArrayFunctions.GetSizeBytes<T>(_capacity), _allocator.Id.Slot, 0);
+            var block = new MemoryBlock((byte*)_header, ArrayFunctions.GetSizeBytes<T>(_capacity), _allocator.Id.Slot);
             _allocator.Free(block);
         }
     }

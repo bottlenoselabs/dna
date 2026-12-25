@@ -46,7 +46,7 @@ public readonly struct MemoryPool
         {
             NativeMemory.Clear(address, (nuint)size);
         }
-        return new MemoryBlock(address, size, _id.Slot, 0);
+        return new MemoryBlock(address, size, _id.Slot);
     }
 
     public void Free(
@@ -92,7 +92,7 @@ public readonly struct MemoryPool
             return default;
         }
 
-        var id = MemoryAllocatorFunctions.Create(source.Budget, source.Id, name, 0);
+        var id = MemoryAllocatorFunctions.Create(source.Budget, source.Id, name);
         if (id.IsNone)
         {
             return default;

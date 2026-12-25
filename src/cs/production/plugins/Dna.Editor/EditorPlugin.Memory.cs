@@ -216,7 +216,6 @@ public partial struct EditorPlugin
         Ui.Field("Blocks"u8, "{0}"u8, allocator.LiveCount);
         Ui.Field("Allocations"u8, "{0}"u8, allocator.AllocationCount);
         Ui.Field("Frees"u8, "{0}"u8, allocator.FreeCount);
-        Ui.Field("Resets"u8, "{0}"u8, allocator.ResetCount);
     }
 
     private static void ShowBytesField(ReadOnlySpan<byte> label, long bytes)

@@ -7,7 +7,6 @@ internal struct MemoryAllocatorState
 {
     public Id<MemoryBudgetState> Budget;
     public Id<MemoryAllocatorState> Source;
-    public uint ParentId;
     public StringInline Name;
     public MemoryLock Lock;
     public long AllocatedBytes;
@@ -15,13 +14,10 @@ internal struct MemoryAllocatorState
     public long CapacityBytes;
     public long AllocationCount;
     public long FreeCount;
-    public long ResetCount;
     public long LiveCount;
     public long TrackedCount;
     public byte* Start;
     public nuint Capacity;
-    public nuint Lower;
-    public nuint Upper;
     public int BlockSize;
     public int Alignment;
     public byte* FreeList;

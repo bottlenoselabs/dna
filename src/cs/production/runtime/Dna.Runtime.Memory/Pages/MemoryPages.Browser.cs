@@ -12,8 +12,8 @@ internal static partial class MemoryPages
     {
         unsafe
         {
-            var address = (byte*)NativeMemory.Alloc(sizeBytes + DataStackState.SizeBytes);
-            return address == null ? null : MemoryAllocatorFunctions.AlignUp(address, DataStackState.SizeBytes);
+            var address = (byte*)NativeMemory.Alloc(sizeBytes + MemoryStackState.SizeBytes);
+            return address == null ? null : MemoryAllocatorFunctions.AlignUp(address, MemoryStackState.SizeBytes);
         }
     }
 }

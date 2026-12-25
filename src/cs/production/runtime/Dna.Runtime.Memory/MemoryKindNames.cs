@@ -11,7 +11,6 @@ internal static class MemoryKindNames
         {
             MemoryEventKind.Allocate => "Allocate"u8,
             MemoryEventKind.Free => "Free"u8,
-            MemoryEventKind.Reset => "Reset"u8,
             _ => "None"u8
         };
     }

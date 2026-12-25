@@ -24,7 +24,7 @@ internal struct WorldState
     private EntityCommandList _commands;
     private ArrayDynamic<MemoryBlock> _jobCommands;
     private int _usedJobCommandsCount;
-    private DataStack _stack;
+    private MemoryStack _stack;
     private bool _isDeferring;
     private bool _isProgressing;
     private int _firstFree;
@@ -61,7 +61,7 @@ internal struct WorldState
         _commands = default;
         _jobCommands = ArrayDynamic.Create<MemoryBlock>(_allocator);
         _usedJobCommandsCount = 0;
-        _stack = DataStack.Create(_allocator);
+        _stack = MemoryStack.Create(_allocator);
         _isDeferring = false;
         _isProgressing = false;
         _firstFree = 0;
