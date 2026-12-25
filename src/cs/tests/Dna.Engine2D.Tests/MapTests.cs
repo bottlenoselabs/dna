@@ -9,7 +9,7 @@ namespace bottlenoselabs.Dna.Engine2D.Tests;
 public sealed class MapTests : IDisposable
 {
     private const float TileSize = 10;
-    private const int HeaderBytes = 24;
+    private const int HeaderBytes = 32;
     private const int TileCount = 8;
     private const int CellCount = 14 * 5;
 

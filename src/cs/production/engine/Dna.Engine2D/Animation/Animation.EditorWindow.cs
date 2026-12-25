@@ -220,6 +220,11 @@ public static partial class Animation
 
     private static void ShowSaveButton(in AnimationClips clips, ref AnimationEditing editing)
     {
+        if (!clips.IsChanged(editing.Clip))
+        {
+            editing.SaveError = ErrorCode.None;
+        }
+
         Ui.SameLine();
         var options = new UiButtonOptions
         {
@@ -228,12 +233,7 @@ public static partial class Animation
         };
         if (Ui.Button("Save clip"u8, options))
         {
-            var saved = clips.SaveToRawFile(editing.Clip);
-            editing.HasSaveFailed = saved.IsError;
-            if (saved.IsError)
-            {
-                Log.Error("{0}"u8, saved.Error);
-            }
+            KeepSaveResult(clips.SaveToRawFile(editing.Clip), ref editing);
         }
 
         Ui.Tooltip("Writes the clip to its file in Assets/Raw"u8);
@@ -241,9 +241,34 @@ public static partial class Animation
         {
             Ui.Text("This clip has no raw file to save to."u8);
         }
-        else if (editing.HasSaveFailed)
+        else if (editing.SaveError == ErrorCode.FileChanged)
+        {
+            ShowSaveOverButton(clips, ref editing);
+        }
+        else if (editing.SaveError != ErrorCode.None)
         {
             Ui.Text("The clip wasn't saved: the log says why."u8);
+        }
+    }
+
+    private static void ShowSaveOverButton(in AnimationClips clips, ref AnimationEditing editing)
+    {
+        Ui.TextWrapped("The clip wasn't saved: its file changed since the game read it."u8);
+        var options = new UiButtonOptions { Kind = UiButtonKind.Danger };
+        if (Ui.Button("Save over it"u8, options))
+        {
+            KeepSaveResult(clips.SaveOverRawFile(editing.Clip), ref editing);
+        }
+
+        Ui.Tooltip("Replaces the file's tracks with the clip's"u8);
+    }
+
+    private static void KeepSaveResult(in Result saved, ref AnimationEditing editing)
+    {
+        editing.SaveError = saved.IsError ? saved.Error.Code : ErrorCode.None;
+        if (saved.IsError)
+        {
+            Log.Error("{0}"u8, saved.Error);
         }
     }
 

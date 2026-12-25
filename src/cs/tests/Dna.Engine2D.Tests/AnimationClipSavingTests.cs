@@ -1,6 +1,7 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Buffers.Binary;
 using System.Text;
 using System.Text.Json;
 
@@ -106,6 +107,61 @@ public sealed class AnimationClipSavingTests : IDisposable
         }
     }
 
+    [Fact]
+    public void AClipWhoseRawFileChangedIsntSavedOverIt()
+    {
+        var clip = AddClip();
+        var changed = Wave.Replace("90", "45", StringComparison.Ordinal);
+        Assert.False(_clips.RemoveKey(clip, 1, 0).IsError);
+        File.WriteAllText(_rawPath, changed);
+
+        Assert.Equal(ErrorCode.FileChanged, _clips.SaveToRawFile(clip).Error.Code);
+        Assert.Equal(changed, File.ReadAllText(_rawPath));
+        Assert.True(_clips.IsChanged(clip));
+
+        Assert.False(_clips.SaveOverRawFile(clip).IsError);
+        Assert.DoesNotContain("45", File.ReadAllText(_rawPath), StringComparison.Ordinal);
+        Assert.False(_clips.IsChanged(clip));
+    }
+
+    [Fact]
+    public void AClipIsSavedAgainWithoutCookingInBetween()
+    {
+        var clip = AddClip();
+        File.WriteAllText(_rawPath, Wave);
+        Assert.False(_clips.RemoveKey(clip, 1, 1).IsError);
+        Assert.False(_clips.SaveToRawFile(clip).IsError);
+        Assert.False(_clips.RemoveKey(clip, 1, 0).IsError);
+
+        Assert.False(_clips.SaveToRawFile(clip).IsError);
+
+        Assert.DoesNotContain("seconds\"", File.ReadAllText(_rawPath), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void OnlyAClipThatWasReloadedIsSavedOverWhatWasCookedAgain(bool hasEdits)
+    {
+        const int rawHashOffset = 20;
+        var clip = AddClip();
+        var changed = Wave + "\n";
+        File.WriteAllText(_rawPath, changed);
+        if (hasEdits)
+        {
+            Assert.False(_clips.RemoveKey(clip, 1, 0).IsError);
+        }
+
+        var cooked = File.ReadAllBytes(_cookedPath);
+        BinaryPrimitives.WriteUInt64LittleEndian(cooked.AsSpan(rawHashOffset), FileHash.Create(Encoding.UTF8.GetBytes(changed)));
+        File.WriteAllBytes(_cookedPath, cooked);
+        Assert.Equal(!hasEdits, _clips.Reload(clip).Value);
+
+        var saved = _clips.SaveToRawFile(clip);
+
+        Assert.Equal(hasEdits ? ErrorCode.FileChanged : ErrorCode.None, saved.IsError ? saved.Error.Code : ErrorCode.None);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("Not a clip.")]
@@ -117,7 +173,7 @@ public sealed class AnimationClipSavingTests : IDisposable
         var clip = AddClip();
         File.WriteAllText(_rawPath, raw);
 
-        var result = _clips.SaveToRawFile(clip);
+        var result = _clips.SaveOverRawFile(clip);
 
         Assert.True(result.IsError);
         Assert.Equal(ErrorCode.FileDamaged, result.Error.Code);
@@ -161,7 +217,7 @@ public sealed class AnimationClipSavingTests : IDisposable
     private string SaveOver(string raw, AnimationClip clip)
     {
         File.WriteAllText(_rawPath, raw, new UTF8Encoding(false));
-        Assert.False(_clips.SaveToRawFile(clip).IsError);
+        Assert.False(_clips.SaveOverRawFile(clip).IsError);
         return File.ReadAllText(_rawPath);
     }
 }

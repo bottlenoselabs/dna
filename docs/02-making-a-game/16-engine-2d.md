@@ -221,7 +221,7 @@ Maps.Destroy(world);
 - **`Animation.Pose`** shows what was made or moved, even while the game is paused.
 - **`keptClear`** is boxes where nothing solid is painted, such as the characters'.
 - **Undo and Redo** take back a whole drag, or one entity. Their keys are Cmd+Z and Cmd+Shift+Z, or with Ctrl.
-- **`Save map`** writes the rows and entities to the map's raw file, and leaves the rest of the file as it is. A published game has no raw files to save to.
+- **`Save map`** writes the rows and entities to the map's raw file, and leaves the rest of the file as it is. If the file changed since the game read it, `Save over it` replaces them anyway. A published game has no raw files to save to.
 - **`Maps.HasUnsavedEdits`** says whether `Maps.Destroy` would lose edits, such as when a game changes its level.
 - **`Maps.Reload`** reads a map that was [cooked again](09-assets.md#watching-while-a-game-runs), unless it has edits that aren't saved. Another size or other tiles need the game to start again.
 - **A tile is in the window** if the map's `tiles` has a character for it.
@@ -250,7 +250,7 @@ character.Get<AnimationPlaying>().Speed = 2;
 - **`AnimationClips.AddFromFile`** adds a clip that Assetyard [cooked](09-assets.md#raw-and-cooked). A part's `Track` is its place in the clip's parts file, from 0, which `TryFindTrack` finds by its name. It returns an error for a file that isn't there or that Assetyard didn't cook, and for a clip that `Add` doesn't take.
 - **`AnimationClips.Add`** makes a clip in code, from `AnimationClipOptions` and its `AnimationKey`s, in order of their track, then of their time. It returns an error for a duration that isn't above zero, a key outside the clip's time, a track that isn't from 0 to 63, or keys out of order.
 - **`AnimationClips.AddKey`, `SetKey` and `RemoveKey`** change a clip's keys while the game runs, and `GetKeys` reads a track's. `SetKey` returns an error for a time that isn't between the keys before and after it.
-- **`AnimationClips.SaveToRawFile`** writes a clip's keys to its [raw file](09-assets.md#raw-and-cooked), and leaves the rest of the file as it is. Assetyard then cooks it again. A published game has no raw files, so it returns an error there.
+- **`AnimationClips.SaveToRawFile`** writes a clip's keys to its [raw file](09-assets.md#raw-and-cooked), and leaves the rest of the file as it is. Assetyard then cooks it again. It returns an error if the file changed since the game read it, and in a published game, which has no raw files.
 - **`Animation.ReloadClips`,** called each frame, reads the clips that were [cooked again](09-assets.md#watching-while-a-game-runs) while the game runs, even while it's paused. A clip with edits that aren't saved keeps them. A change to a parts file needs the game to start again.
 - **Between keys, a part moves in a straight line.** Before a track's first key and after its last, it stays at that key, unless the clip loops: then it moves from the last key back to the first.
 - **`AnimationPlaying`** is the clip that a character plays, how far into it it is, in `Seconds`, and its `Speed`. `Create` starts a clip from its beginning at a speed of 1. A speed below zero plays it backward.

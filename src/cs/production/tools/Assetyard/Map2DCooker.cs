@@ -3,14 +3,15 @@
 
 using System.Text;
 using System.Text.Json;
+using bottlenoselabs.Dna.Engine2D;
 
 namespace bottlenoselabs.Assetyard;
 
 internal static class Map2DCooker
 {
     public const string CookedExtension = ".map2d";
-    public const int CookedVersion = LargestColumnOrRowCount + 2;
-    public const int HeaderSize = 6 * sizeof(int);
+    public const int CookedVersion = LargestColumnOrRowCount + 3;
+    public const int HeaderSize = (6 * sizeof(int)) + sizeof(ulong);
     public const int EntitySize = sizeof(int) + (2 * sizeof(float));
     public const int LargestColumnOrRowCount = 4096;
 
@@ -66,6 +67,7 @@ internal static class Map2DCooker
             out var tilesBySymbol,
             out var rows,
             out var entities,
+            out var rawHash,
             out var problem))
         {
             CookProblems.Write($"assetyard: The map '{mapPath}' {problem}.");
@@ -76,7 +78,8 @@ internal static class Map2DCooker
             tiles,
             tilesBySymbol,
             rows,
-            entities);
+            entities,
+            rawHash);
         File.WriteAllBytes(cookedPath, cooked);
         return true;
     }
@@ -91,7 +94,8 @@ internal static class Map2DCooker
         List<(string Name, int Shape)> tiles,
         Dictionary<char, int> tilesBySymbol,
         List<int[]> rows,
-        List<Map2DEntity> entities)
+        List<Map2DEntity> entities,
+        ulong rawHash)
     {
         var kinds = entities.Select(entity => entity.Kind).Distinct().ToList();
         using var stream = new MemoryStream();
@@ -102,6 +106,7 @@ internal static class Map2DCooker
         writer.Write(tiles.Count);
         writer.Write(kinds.Count);
         writer.Write(entities.Count);
+        writer.Write(rawHash);
         foreach (var (_, shape) in tiles)
         {
             writer.Write((byte)shape);
@@ -144,13 +149,14 @@ internal static class Map2DCooker
         out Dictionary<char, int> tilesBySymbol,
         out List<int[]> rows,
         out List<Map2DEntity> entities,
+        out ulong rawHash,
         out string problem)
     {
         tiles = [];
         tilesBySymbol = [];
         rows = [];
         entities = [];
-        if (!TryParse(mapPath, out var document, out problem))
+        if (!TryParse(mapPath, out var document, out rawHash, out problem))
         {
             return false;
         }
@@ -215,7 +221,7 @@ internal static class Map2DCooker
         List<(string Name, int Shape)> tiles,
         out string problem)
     {
-        if (!TryParse(tilesPath, out var document, out problem))
+        if (!TryParse(tilesPath, out var document, out _, out problem))
         {
             return false;
         }
@@ -458,7 +464,7 @@ internal static class Map2DCooker
     private static bool TryGetTilesPath(string mapPath, out string tilesPath)
     {
         tilesPath = string.Empty;
-        if (!TryParse(mapPath, out var document, out _))
+        if (!TryParse(mapPath, out var document, out _, out _))
         {
             return false;
         }
@@ -480,12 +486,16 @@ internal static class Map2DCooker
     private static bool TryParse(
         string path,
         out JsonDocument document,
+        out ulong rawHash,
         out string problem)
     {
         problem = string.Empty;
+        var raw = File.ReadAllBytes(path);
+        rawHash = FileHash.Create(raw);
         try
         {
-            document = JsonDocument.Parse(File.ReadAllText(path, Encoding.UTF8));
+            using var reader = new StreamReader(new MemoryStream(raw), Encoding.UTF8);
+            document = JsonDocument.Parse(reader.ReadToEnd());
             return true;
         }
         catch (JsonException exception)

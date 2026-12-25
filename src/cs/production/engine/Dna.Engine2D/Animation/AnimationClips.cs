@@ -10,7 +10,8 @@ public partial struct AnimationClips
 {
     public const int LargestTrackCount = 64;
 
-    private const int CookedHeaderBytes = sizeof(float) + (3 * sizeof(int));
+    private const int CookedVersion = 1;
+    private const int CookedHeaderBytes = (4 * sizeof(int)) + sizeof(float) + sizeof(ulong);
     private const int CookedKeyBytes = sizeof(int) + (4 * sizeof(float));
 
     private ArrayDynamic<AnimationClipState> _clips;
@@ -57,15 +58,18 @@ public partial struct AnimationClips
             return read.Error;
         }
 
-        var hash = CookedHash.Create(block.Bytes);
         var added = AddFromBytes(path, block.Bytes);
+        if (!added.IsError)
+        {
+            KeepHashes(added.Value, block.Bytes);
+        }
+
         Memory.Allocator.Free(block);
         if (added.IsError)
         {
             return added.Error;
         }
 
-        _clips[added.Value.Number - 1].CookedHash = hash;
         return added.Value;
     }
 
@@ -188,19 +192,7 @@ public partial struct AnimationClips
 
     public readonly Result SaveToRawFile(AnimationClip clip)
     {
-        if (!Has(clip) || GetPath(clip).IsEmpty)
-        {
-            return new Error(ErrorCode.FileMissing, "An animation clip that wasn't added from a file has no raw file to save to."u8);
-        }
-
-        var result = AnimationClipRawFile.Save(this, clip);
-        if (result.IsError)
-        {
-            return result.Error;
-        }
-
-        _clips[clip.Number - 1].IsChanged = false;
-        return Result.Success;
+        return SaveToRawFile(clip, false);
     }
 
     public void Destroy()
@@ -211,6 +203,11 @@ public partial struct AnimationClips
         _names.Destroy();
         _paths.Destroy();
         this = default;
+    }
+
+    internal readonly Result SaveOverRawFile(AnimationClip clip)
+    {
+        return SaveToRawFile(clip, true);
     }
 
     internal readonly float GetDurationSeconds(AnimationClip clip)
@@ -226,6 +223,11 @@ public partial struct AnimationClips
     internal readonly bool IsChanged(AnimationClip clip)
     {
         return _clips[clip.Number - 1].IsChanged;
+    }
+
+    internal readonly ulong GetRawHash(AnimationClip clip)
+    {
+        return _clips[clip.Number - 1].RawHash;
     }
 
     internal readonly bool Has(AnimationClip clip)
@@ -376,6 +378,36 @@ public partial struct AnimationClips
         return new AnimationClip(_clips.Count);
     }
 
+    private readonly Result SaveToRawFile(AnimationClip clip, bool isReplacingChanges)
+    {
+        if (!Has(clip) || GetPath(clip).IsEmpty)
+        {
+            return new Error(ErrorCode.FileMissing, "An animation clip that wasn't added from a file has no raw file to save to."u8);
+        }
+
+        ref var clipState = ref _clips[clip.Number - 1];
+        if (!Game.IsReplaying)
+        {
+            var saved = AnimationClipRawFile.Save(this, clip, isReplacingChanges);
+            if (saved.IsError)
+            {
+                return saved.Error;
+            }
+
+            clipState.RawHash = saved.Value;
+        }
+
+        clipState.IsChanged = false;
+        return Result.Success;
+    }
+
+    private readonly void KeepHashes(AnimationClip clip, ReadOnlySpan<byte> cooked)
+    {
+        ref var clipState = ref _clips[clip.Number - 1];
+        clipState.CookedHash = FileHash.Create(cooked);
+        clipState.RawHash = BinaryPrimitives.ReadUInt64LittleEndian(cooked[20..]);
+    }
+
     private readonly Result<AnimationClip> AddFromBytes(ReadOnlySpan<byte> path, ReadOnlySpan<byte> bytes)
     {
         if (!IsCooked(bytes))
@@ -385,11 +417,11 @@ public partial struct AnimationClips
 
         var options = new AnimationClipOptions
         {
-            DurationSeconds = BinaryPrimitives.ReadSingleLittleEndian(bytes),
-            IsLooping = BinaryPrimitives.ReadInt32LittleEndian(bytes[4..]) != 0
+            DurationSeconds = BinaryPrimitives.ReadSingleLittleEndian(bytes[4..]),
+            IsLooping = BinaryPrimitives.ReadInt32LittleEndian(bytes[8..]) != 0
         };
-        var trackCount = BinaryPrimitives.ReadInt32LittleEndian(bytes[8..]);
-        var keyCount = BinaryPrimitives.ReadInt32LittleEndian(bytes[12..]);
+        var trackCount = BinaryPrimitives.ReadInt32LittleEndian(bytes[12..]);
+        var keyCount = BinaryPrimitives.ReadInt32LittleEndian(bytes[16..]);
         var names = bytes[(CookedHeaderBytes + (keyCount * CookedKeyBytes))..];
         if (keyCount == 0)
         {
@@ -430,13 +462,13 @@ public partial struct AnimationClips
 
     private static bool IsCooked(ReadOnlySpan<byte> bytes)
     {
-        if (bytes.Length < CookedHeaderBytes)
+        if (bytes.Length < CookedHeaderBytes || BinaryPrimitives.ReadInt32LittleEndian(bytes) != CookedVersion)
         {
             return false;
         }
 
-        var trackCount = BinaryPrimitives.ReadInt32LittleEndian(bytes[8..]);
-        var keyCount = BinaryPrimitives.ReadInt32LittleEndian(bytes[12..]);
+        var trackCount = BinaryPrimitives.ReadInt32LittleEndian(bytes[12..]);
+        var keyCount = BinaryPrimitives.ReadInt32LittleEndian(bytes[16..]);
         if (trackCount < 0 || trackCount > LargestTrackCount || keyCount < 0)
         {
             return false;

@@ -3,6 +3,7 @@
 
 using System.Buffers.Binary;
 using System.Text;
+using bottlenoselabs.Dna.Engine2D;
 
 namespace bottlenoselabs.Assetyard.Tests;
 
@@ -117,6 +118,17 @@ public sealed class Map2DCookerTests : IDisposable
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
 
         Assert.Equal(cooked, File.ReadAllBytes(_cookedPath));
+    }
+
+    [Fact]
+    public void ACookedMapHasTheHashOfItsRawFile()
+    {
+        WriteMap(Map);
+        var raw = File.ReadAllBytes(Path.Combine(_rawFolder, "Cave.map2d.json"));
+
+        Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
+
+        Assert.Equal(FileHash.Create(raw), BinaryPrimitives.ReadUInt64LittleEndian(File.ReadAllBytes(_cookedPath).AsSpan(24)));
     }
 
     [Theory]
