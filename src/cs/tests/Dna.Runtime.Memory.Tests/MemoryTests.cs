@@ -2,7 +2,6 @@
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
 using System.Numerics;
-using System.Runtime.CompilerServices;
 using System.Text.Json;
 
 namespace bottlenoselabs.Dna.Runtime.Tests;
@@ -158,7 +157,6 @@ public sealed unsafe class MemoryTests
             GeneralBudget = 64 * Megabyte,
             EntitiesBudget = 16 * Megabyte,
             JobsBudget = 16 * Megabyte,
-            FramesBudget = 16 * Megabyte,
             MaximumAllocatorCount = 16,
             MaximumCallSiteCount = 0,
             EventsPerThread = 0
@@ -200,46 +198,6 @@ public sealed unsafe class MemoryTests
 
         Assert.True(result.IsError);
         Assert.Equal(ErrorCode.OutOfRange, result.Error.Code);
-    }
-
-    [Fact]
-    public void AStackGivesZeroedAlignedMemoryAndTakesItBackToAMark()
-    {
-        using var memory = CreateMemory();
-        var stack = Memory.CreateStack(Memory.Allocator, "Level"u8, Megabyte);
-
-        var first = stack.Allocate<long>(4);
-        first.Fill(-1);
-        var mark = stack.Mark;
-        var second = stack.Allocate(100, alignment: 64);
-        Assert.Equal(0, (nint)Unsafe.AsPointer(ref second.Bytes[0]) % 64);
-        Assert.All(second.Bytes.ToArray(), static value => Assert.Equal(0, value));
-        stack.FreeToMark(mark);
-        var third = stack.Allocate<long>(4);
-
-        Assert.Equal(mark.Offset, stack.Used - 32);
-        Assert.All(third.ToArray(), static value => Assert.Equal(0L, value));
-        Assert.All(first.ToArray(), static value => Assert.Equal(-1L, value));
-        stack.Destroy();
-    }
-
-    [Fact]
-    public void AStackHasTwoEndsThatMeet()
-    {
-        using var memory = CreateMemory();
-        var stack = Memory.CreateStack(Memory.Allocator, "Level"u8, Environment.SystemPageSize);
-        var half = Environment.SystemPageSize / 2;
-
-        var lower = stack.Allocate(half);
-        var upper = stack.AllocateUpper(half);
-
-        Assert.Equal(half, lower.Length);
-        Assert.Equal(half, upper.Length);
-        Assert.Equal(Environment.SystemPageSize, stack.Used);
-        Assert.True(lower.Address + half <= upper.Address);
-        stack.Clear();
-        Assert.Equal(0, stack.Used);
-        stack.Destroy();
     }
 
     [Fact]
@@ -304,62 +262,22 @@ public sealed unsafe class MemoryTests
     }
 
     [Fact]
-    public void FrameMemoryLastsAFrameOrTwo()
-    {
-        using var memory = CreateMemory();
-        var frame = Memory.Frame;
-
-        var thisFrame = frame.Allocate(64);
-        var nextFrame = frame.AllocateForNextFrame(64);
-        nextFrame.Bytes.Fill(9);
-        var used = GetFrameBytes();
-        Memory.BeginFrame();
-
-        Assert.Equal(128, used);
-        Assert.Equal(64, GetFrameBytes());
-        Assert.All(nextFrame.Bytes.ToArray(), static value => Assert.Equal(9, value));
-        Assert.False(thisFrame.IsEmpty);
-        Memory.BeginFrame();
-        Assert.Equal(0, GetFrameBytes());
-    }
-
-    [Fact]
-    public void EachThreadHasFrameMemoryOfItsOwn()
-    {
-        using var memory = CreateMemory();
-        var addresses = new nint[4];
-
-        Parallel.For(0, addresses.Length, new ParallelOptions { MaxDegreeOfParallelism = addresses.Length }, i =>
-        {
-            var block = Memory.Frame.Allocate(1024);
-            block.Bytes.Fill((byte)i);
-            System.Threading.Thread.Sleep(10);
-            addresses[i] = block.Bytes[0] == (byte)i ? (nint)block.Address : 0;
-        });
-
-        Assert.DoesNotContain(0, addresses);
-        Assert.Equal(addresses.Length, addresses.Distinct().Count());
-    }
-
-    [Fact]
     public void AllocatingAndFreeingMakesNoGarbage()
     {
         using var memory = CreateMemory();
-        var stack = Memory.CreateStack(Memory.Allocator, "Stack"u8, Megabyte);
         var pool = Memory.CreatePool(Memory.Allocator, "Pool"u8, 64, 16);
         var heap = Memory.CreateHeap(Memory.Allocator, "Heap"u8);
-        AllocateAndFree(stack, pool, heap);
+        AllocateAndFree(pool, heap);
 
         var before = GC.GetAllocatedBytesForCurrentThread();
         for (var i = 0; i < RepeatCount; i++)
         {
-            AllocateAndFree(stack, pool, heap);
+            AllocateAndFree(pool, heap);
         }
 
         var allocatedBytes = GC.GetAllocatedBytesForCurrentThread() - before;
         heap.Destroy();
         pool.Destroy();
-        stack.Destroy();
 
         Assert.Equal(0, allocatedBytes);
     }
@@ -370,8 +288,8 @@ public sealed unsafe class MemoryTests
         using var memory = CreateMemory();
         Memory.IsRecordingEvents = true;
         var heap = Memory.CreateHeap(Memory.Allocator, "Game"u8);
-        var block = heap.Allocate(100);
-        heap.Free(block);
+        var kept = heap.Allocate(50);
+        heap.Free(heap.Allocate(100));
 
         var statistics = new MemoryAllocatorStatistics[Memory.AllocatorCount];
         var count = Memory.GetStatistics(statistics);
@@ -380,15 +298,27 @@ public sealed unsafe class MemoryTests
         var eventCount = Memory.ReadEvents(events);
         var allocated = events.Take(eventCount).Last(e => e.Kind == MemoryEventKind.Allocate && e.Size == 100);
 
-        Assert.Equal(1, game.AllocationCount);
+        Assert.Equal(2, game.AllocationCount);
         Assert.Equal(1, game.FreeCount);
-        Assert.Equal(0, game.LiveCount);
+        Assert.Equal(1, game.LiveCount);
         Assert.Equal(new StringInline("General"u8), game.Budget);
         var callSite = Memory.FindCallSite(allocated.CallSite);
         Assert.Equal(nameof(MemoryTests) + ".cs", System.Text.Encoding.UTF8.GetString(callSite.File));
         Assert.True(callSite.Line > 0);
         Assert.Equal(MemoryEventKind.Free, events[eventCount - 1].Kind);
+        heap.Free(kept);
         heap.Destroy();
+    }
+
+    [Fact]
+    public void TheMemoryCountsTheFrames()
+    {
+        using var memory = CreateMemory();
+        var before = Memory.FrameNumber;
+
+        Memory.BeginFrame();
+
+        Assert.Equal(before + 1, Memory.FrameNumber);
     }
 
     [Fact]
@@ -443,14 +373,11 @@ public sealed unsafe class MemoryTests
     {
         using var memory = CreateMemory();
         var pool = Memory.CreatePool(Memory.Allocator, "Pool"u8, 64, 16);
-        var stack = Memory.CreateStack(Memory.Allocator, "Stack"u8, Megabyte);
 
         pool.Destroy();
-        stack.Destroy();
         var reused = Memory.CreatePool(Memory.Allocator, "Reused"u8, 64, 16);
 
         Assert.False(pool.IsAlive);
-        Assert.False(stack.IsAlive);
         Assert.True(reused.IsAlive);
         Assert.NotEqual(pool, reused);
     }
@@ -467,31 +394,16 @@ public sealed unsafe class MemoryTests
             Size = null,
             GeneralBudget = 64 * Megabyte,
             EntitiesBudget = 64 * Megabyte,
-            JobsBudget = 16 * Megabyte,
-            FramesBudget = 16 * Megabyte
+            JobsBudget = 16 * Megabyte
         };
         return CreateFrom(options);
     }
 
-    private static long GetFrameBytes()
+    private static void AllocateAndFree(MemoryPool pool, MemoryHeap heap)
     {
-        var statistics = new MemoryAllocatorStatistics[Memory.AllocatorCount];
-        var count = Memory.GetStatistics(statistics);
-        return statistics.Take(count).Single(static allocator => allocator.Name == "Frame"u8).AllocatedBytes;
-    }
-
-    private static void AllocateAndFree(
-        MemoryStack stack,
-        MemoryPool pool,
-        MemoryHeap heap)
-    {
-        var mark = stack.Mark;
-        _ = stack.Allocate<int>(16);
-        stack.FreeToMark(mark);
         pool.Free(pool.Allocate());
         heap.Free(heap.Allocate(200));
         heap.Free(heap.Allocate(100_000));
-        _ = Memory.Frame.Allocate<int>(16);
         Memory.BeginFrame();
     }
 }

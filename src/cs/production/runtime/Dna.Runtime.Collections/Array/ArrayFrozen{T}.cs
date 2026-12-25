@@ -81,7 +81,7 @@ public readonly struct ArrayFrozen<T>
     {
         if (IsAlive && CheckUsable())
         {
-            var block = new MemoryBlock((byte*)_items - sizeof(ArrayHeader), ArrayFunctions.GetSizeBytes<T>(_count), _allocator.Id.Slot, 0);
+            var block = new MemoryBlock((byte*)_items - sizeof(ArrayHeader), ArrayFunctions.GetSizeBytes<T>(_count), _allocator.Id.Slot);
             _allocator.Free(block);
         }
     }

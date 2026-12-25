@@ -3,10 +3,10 @@
 
 namespace bottlenoselabs.Dna.Runtime;
 
-internal struct DataStacks
+internal struct MemoryStacks
 {
     public MemoryLock Lock;
-    public DataStackState* First;
-    public DataStackState* FirstFree;
+    public MemoryStackState* First;
+    public MemoryStackState* FirstFree;
     public int ReservedCount;
 }

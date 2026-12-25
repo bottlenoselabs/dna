@@ -127,7 +127,7 @@ public sealed class ArrayAdderTests : IDisposable
     [Fact]
     public void AnAdderOfAnArrayUnderAnotherAddsNothing()
     {
-        var stack = DataStack.Create(Memory.Allocator);
+        var stack = MemoryStack.Create(Memory.Allocator);
         var under = ArrayDynamic.Create<int>(stack);
         Assert.True(under.Add(1));
         var above = ArrayDynamic.Create<int>(stack);

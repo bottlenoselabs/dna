@@ -13,7 +13,6 @@ public readonly struct MemoryAllocatorStatistics(
     long capacityBytes,
     long allocationCount,
     long freeCount,
-    long resetCount,
     long liveCount)
 {
     public uint Id { get; } = id;
@@ -31,8 +30,6 @@ public readonly struct MemoryAllocatorStatistics(
     public long AllocationCount { get; } = allocationCount;
 
     public long FreeCount { get; } = freeCount;
-
-    public long ResetCount { get; } = resetCount;
 
     public long LiveCount { get; } = liveCount;
 }

@@ -43,7 +43,7 @@ public sealed unsafe class MemoryCheckTests : IDisposable
         using var memory = CreateMemory();
         var allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Blocks"u8);
         var block = allocator.Allocate(100);
-        var old = new MemoryBlock(block.Address, length, block.AllocatorId, 0);
+        var old = new MemoryBlock(block.Address, length, block.AllocatorId);
 
         allocator.Free(old);
         var grown = allocator.Reallocate(old, 2000);
@@ -63,7 +63,7 @@ public sealed unsafe class MemoryCheckTests : IDisposable
         using var memory = CreateMemory();
         var heap = Memory.CreateHeap(Memory.Allocator, "Game"u8);
         var block = heap.Allocate(100);
-        var old = new MemoryBlock(block.Address, 99, block.AllocatorId, 0);
+        var old = new MemoryBlock(block.Address, 99, block.AllocatorId);
 
         heap.Free(old);
 
@@ -80,7 +80,7 @@ public sealed unsafe class MemoryCheckTests : IDisposable
         var owner = Memory.CreateAllocator(Memory.GeneralBudget, "Owner"u8);
         var other = Memory.CreateAllocator(Memory.GeneralBudget, "Other"u8);
         var block = owner.Allocate(100);
-        var old = new MemoryBlock(block.Address, 100, other.Id.Slot, 0);
+        var old = new MemoryBlock(block.Address, 100, other.Id.Slot);
 
         other.Free(old);
         owner.Free(block);
@@ -196,7 +196,6 @@ public sealed unsafe class MemoryCheckTests : IDisposable
             GeneralBudget = 64 * Megabyte,
             EntitiesBudget = 16 * Megabyte,
             JobsBudget = 16 * Megabyte,
-            FramesBudget = 16 * Megabyte,
             MaximumAllocatorCount = 16
         };
         using var memory = CreateFrom(options);
@@ -213,33 +212,6 @@ public sealed unsafe class MemoryCheckTests : IDisposable
     }
 
     [Fact]
-    public void FrameMemoryUsedAfterItsFrameIsAProblem()
-    {
-        using var memory = CreateMemory();
-        var block = Memory.Frame.Allocate(16);
-        Memory.BeginFrame();
-
-        _ = block.Bytes;
-
-        Assert.Contains("was only kept until frame 0", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void AStackThatIsFullGivesNothing()
-    {
-        using var memory = CreateMemory();
-        var stack = Memory.CreateStack(Memory.Allocator, "Small"u8, Environment.SystemPageSize);
-        _ = stack.Allocate(Environment.SystemPageSize / 2);
-        _ = stack.AllocateUpper(Environment.SystemPageSize / 2);
-
-        var block = stack.Allocate(1);
-
-        Assert.True(block.IsEmpty);
-        Assert.Contains("has 0 bytes left", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
-        stack.Destroy();
-    }
-
-    [Fact]
     public void GoingOverABudgetIsAProblemAndTheMemoryStruggles()
     {
         var options = new MemoryOptions
@@ -248,8 +220,7 @@ public sealed unsafe class MemoryCheckTests : IDisposable
             MinimumSize = 0,
             GeneralBudget = 4 * Megabyte,
             EntitiesBudget = Megabyte,
-            JobsBudget = Megabyte,
-            FramesBudget = Megabyte
+            JobsBudget = Megabyte
         };
         using var memory = CreateFrom(options);
         var heap = Memory.CreateHeap(Memory.Allocator, "Game"u8);
@@ -312,8 +283,7 @@ public sealed unsafe class MemoryCheckTests : IDisposable
             Size = null,
             GeneralBudget = 64 * Megabyte,
             EntitiesBudget = 16 * Megabyte,
-            JobsBudget = 16 * Megabyte,
-            FramesBudget = 16 * Megabyte
+            JobsBudget = 16 * Megabyte
         };
         return CreateFrom(options);
     }

@@ -7,10 +7,10 @@ namespace bottlenoselabs.Dna.Runtime;
 public readonly struct ArrayDynamic<T>
     where T : unmanaged
 {
-    private readonly DataStackArray* _array;
+    private readonly MemoryStackArray* _array;
     private readonly uint _generation;
 
-    internal ArrayDynamic(DataStackArray* array)
+    internal ArrayDynamic(MemoryStackArray* array)
     {
         _array = array;
         unsafe

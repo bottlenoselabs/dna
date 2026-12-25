@@ -9,7 +9,7 @@ public static class ArrayDynamic
     public static ArrayDynamic<T> Create<T>(MemoryAllocator allocator, MemoryCallSite callSite = default)
         where T : unmanaged
     {
-        var stack = DataStack.Create(allocator, callSite);
+        var stack = MemoryStack.Create(allocator, callSite);
         if (!stack.IsAlive)
         {
             return default;
@@ -24,7 +24,7 @@ public static class ArrayDynamic
         return new ArrayDynamic<T>(array);
     }
 
-    public static ArrayDynamic<T> Create<T>(DataStack stack)
+    public static ArrayDynamic<T> Create<T>(MemoryStack stack)
         where T : unmanaged
     {
         var array = stack.AddArray(sizeof(T));

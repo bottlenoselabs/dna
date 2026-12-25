@@ -94,12 +94,11 @@ public sealed class ProfilerAllocationsTests : IDisposable
     }
 
     [Fact]
-    public void AnAllocatorAHeapsLargeBlockAPoolAndAStackAreCounted()
+    public void AnAllocatorAHeapsLargeBlockAndAPoolAreCounted()
     {
         var allocator = Memory.Allocator;
         var heap = Memory.Heap;
         var pool = Memory.CreatePool(allocator, "Counted pool"u8, 64, 4);
-        var stack = Memory.CreateStack(allocator, "Counted stack"u8, 1024);
         var largeSize = MemoryHeap.LargestRegionBlockSize + 1;
         var poolBlockSize = 0;
         Start();
@@ -115,29 +114,23 @@ public sealed class ProfilerAllocationsTests : IDisposable
             Profiler.Begin("Pool"u8);
             var fromPool = pool.Allocate();
             Profiler.End();
-            Profiler.Begin("Stack"u8);
-            _ = stack.Allocate(48);
-            Profiler.End();
             poolBlockSize = fromPool.Length;
             allocator.Free(fromAllocator);
             heap.Free(fromHeap);
             pool.Free(fromPool);
-            stack.Clear();
             Profiler.MarkFrame();
         }
 
         var lines = ListBlocks();
         pool.Destroy();
-        stack.Destroy();
 
-        var total = 4096 + largeSize + poolBlockSize + 48;
+        var total = 4096 + largeSize + poolBlockSize;
         string[] expected =
         [
-            string.Create(CultureInfo.InvariantCulture, $"Frame 4 {total}"),
+            string.Create(CultureInfo.InvariantCulture, $"Frame 3 {total}"),
             "  Allocator 1 4096",
             string.Create(CultureInfo.InvariantCulture, $"  Heap 1 {largeSize}"),
-            string.Create(CultureInfo.InvariantCulture, $"  Pool 1 {poolBlockSize}"),
-            "  Stack 1 48"
+            string.Create(CultureInfo.InvariantCulture, $"  Pool 1 {poolBlockSize}")
         ];
         Assert.Equal(expected, lines);
         Assert.Empty(LogMessages.Messages);
@@ -160,25 +153,6 @@ public sealed class ProfilerAllocationsTests : IDisposable
         }
 
         Assert.Equal(["Frame 2 320", "  Step 2 320"], ListBlocks());
-    }
-
-    [Fact]
-    public void FrameMemoryIsntCounted()
-    {
-        _ = Memory.Frame.Allocate(64);
-        Start();
-
-        for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
-        {
-            Profiler.Begin("Step"u8);
-            _ = Memory.Frame.Allocate(64);
-            _ = Memory.Frame.AllocateForNextFrame(64);
-            Profiler.End();
-            Profiler.MarkFrame();
-        }
-
-        Assert.Equal(["Frame 0 0", "  Step 0 0"], ListBlocks());
-        Assert.Empty(LogMessages.Messages);
     }
 
     [Fact]
@@ -234,8 +208,7 @@ public sealed class ProfilerAllocationsTests : IDisposable
             Size = null,
             GeneralBudget = 64 * Megabyte,
             EntitiesBudget = 64 * Megabyte,
-            JobsBudget = 64 * Megabyte,
-            FramesBudget = 64 * Megabyte
+            JobsBudget = 64 * Megabyte
         };
         string[] lines;
         Start();
