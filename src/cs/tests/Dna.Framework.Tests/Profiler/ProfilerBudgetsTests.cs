@@ -265,7 +265,7 @@ public sealed class ProfilerBudgetsTests : IDisposable
 
         var blocksBefore = ListBlocks();
         var hardBefore = Profiler.CountBlocksOverHardBudgets();
-        LogMessages.Messages.Clear();
+        LogMessages.Clear();
         Profiler.Stop();
         Profiler.MarkFrame();
 

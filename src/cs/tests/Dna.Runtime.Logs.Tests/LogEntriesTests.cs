@@ -8,8 +8,15 @@ namespace bottlenoselabs.Dna.Runtime.Tests;
 [Collection(nameof(Checks))]
 public sealed class LogEntriesTests : IDisposable
 {
+    private const int ThreadCount = 4;
+    private const int MessagesPerThread = 5000;
+    private const int LettersPerMessage = 50;
+
+    private static int _startedThreadCount;
+
     public LogEntriesTests()
     {
+        TestMemory.InitializeShared();
         LogMessages.Capture();
         Log.Clear();
     }
@@ -202,18 +209,44 @@ public sealed class LogEntriesTests : IDisposable
     [Fact]
     public void ThreadsCanLogAtTheSameTime()
     {
-        _ = Parallel.For(0, 4, thread =>
+        _startedThreadCount = 0;
+        var threads = new Thread[ThreadCount];
+        unsafe
         {
-            var letters = new string((char)('a' + thread), 50);
-            for (var number = 0; number < 500; number++)
+            for (var i = 0; i < ThreadCount; i++)
             {
-                Log.Info(Encoding.UTF8.GetBytes(letters + number));
+                threads[i] = Thread.Start(&LogOnThread, ThreadWork.Frame).Value;
             }
-        });
+        }
 
+        foreach (var thread in threads)
+        {
+            thread.Join();
+        }
+
+        Assert.Equal(ThreadCount * MessagesPerThread, Log.GetCount(LogLevel.Info));
         var messages = ReadAll();
         Assert.Equal(Log.MaximumEntryCount, messages.Count);
-        Assert.All(messages, message => Assert.Single(message[..50].Distinct()));
+        foreach (var message in messages)
+        {
+            Assert.Equal(new string(message[0], LettersPerMessage), message[..LettersPerMessage]);
+        }
+    }
+
+    private static void LogOnThread()
+    {
+        var letter = (char)('a' + Interlocked.Increment(ref _startedThreadCount) - 1);
+        var backOff = default(ThreadBackOff);
+        while (Volatile.Read(ref _startedThreadCount) < ThreadCount)
+        {
+            backOff.Wait();
+        }
+
+        var letters = new string(letter, LettersPerMessage);
+        for (var number = 0; number < MessagesPerThread; number++)
+        {
+            Log.Info(Encoding.UTF8.GetBytes($"{letters}{number}"));
+        }
     }
 
     private static List<string> ReadAll()

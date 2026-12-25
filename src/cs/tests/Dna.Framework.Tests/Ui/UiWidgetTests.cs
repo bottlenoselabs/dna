@@ -596,7 +596,7 @@ public sealed class UiWidgetTests : IDisposable
         Assert.Empty(LogMessages.Messages);
         Ui.PushId(Ui.MaximumIdDepth);
 
-        Assert.Contains("Ui.PushId was called", LogMessages.Messages.Last(), StringComparison.Ordinal);
+        Assert.Contains("Ui.PushId was called", LogMessages.Messages[^1], StringComparison.Ordinal);
     }
 
     [Fact]

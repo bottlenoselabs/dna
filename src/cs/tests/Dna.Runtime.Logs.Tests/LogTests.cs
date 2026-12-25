@@ -15,6 +15,7 @@ public sealed class LogTests : IDisposable
 
     public LogTests()
     {
+        TestMemory.InitializeShared();
         LogMessages.Capture();
     }
 
@@ -98,7 +99,7 @@ public sealed class LogTests : IDisposable
 
         var message = Assert.Single(LogMessages.Messages);
         Assert.EndsWith("é…", message, StringComparison.Ordinal);
-        Assert.DoesNotContain('\uFFFD', message);
+        Assert.DoesNotContain("\uFFFD", message, StringComparison.Ordinal);
         Assert.InRange(Encoding.UTF8.GetByteCount(message), Log.MaximumMessageBytes - 4, Log.MaximumMessageBytes);
     }
 
@@ -131,7 +132,7 @@ public sealed class LogTests : IDisposable
     {
         Span<byte> line = stackalloc byte[LogLine.MaximumLength];
         var message = new byte[Log.MaximumMessageBytes];
-        Array.Fill(message, (byte)'a');
+        message.AsSpan().Fill((byte)'a');
 
         var length = LogLine.Write(line, LogLevel.Warning, default, message);
 
@@ -139,9 +140,13 @@ public sealed class LogTests : IDisposable
     }
 
     [Fact]
-    public unsafe void LoggingMakesNoGarbage()
+    public void LoggingMakesNoGarbage()
     {
-        Log.Writer = &Ignore;
+        unsafe
+        {
+            Log.Writer = &Ignore;
+        }
+
         Span<byte> line = stackalloc byte[LogLine.MaximumLength];
         _ = LogLine.Write(line, LogLevel.Info, DateTime.Now, "Warm"u8);
         Log.Info("{0} {1:F2}"u8, 1, 2.0);

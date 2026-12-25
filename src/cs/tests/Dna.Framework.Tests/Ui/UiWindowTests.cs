@@ -197,7 +197,7 @@ public sealed class UiWindowTests : IDisposable
         Assert.Empty(LogMessages.Messages);
         Assert.False(Ui.BeginWindow("One more"u8, FixedOptions));
 
-        Assert.Contains("as many as it can hold", LogMessages.Messages.Last(), StringComparison.Ordinal);
+        Assert.Contains("as many as it can hold", LogMessages.Messages[^1], StringComparison.Ordinal);
     }
 
     private static void ShowFitted(bool isClosable)

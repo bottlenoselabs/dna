@@ -748,7 +748,7 @@ public sealed class UiDropdownTests : IDisposable
 
 
         Assert.Equal(2, LogMessages.Messages.Count);
-        Assert.Contains("windows", LogMessages.Messages.Last(), StringComparison.Ordinal);
+        Assert.Contains("windows", LogMessages.Messages[^1], StringComparison.Ordinal);
     }
 
     [Fact]
