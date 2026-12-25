@@ -267,6 +267,19 @@ public sealed unsafe class MemoryStackFunctionsTests : IDisposable
         MemoryStackFunctions.Destroy(state);
     }
 
+    [Fact]
+    public void GenerationsStartAgainWhereTheyFirstStarted()
+    {
+        var state = Memory.Allocator.AllocateStack(default);
+        var firstGeneration = state->Generation;
+        state->LastGeneration = uint.MaxValue - 3;
+
+        var array = MemoryStackFunctions.AddArray(state, sizeof(int));
+
+        Assert.InRange(array->Generation, 1_000_000_000U, firstGeneration);
+        MemoryStackFunctions.Destroy(state);
+    }
+
     private static TestMemory UseMemory(long maximumStackBytes)
     {
         var options = new MemoryOptions

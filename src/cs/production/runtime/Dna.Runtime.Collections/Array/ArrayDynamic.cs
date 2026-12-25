@@ -24,10 +24,10 @@ public static class ArrayDynamic
         return new ArrayDynamic<T>(array);
     }
 
-    public static ArrayDynamic<T> Create<T>(MemoryStack stack)
+    public static ArrayDynamic<T> Create<T>(MemoryStack stack, MemoryCallSite callSite = default)
         where T : unmanaged
     {
-        var array = stack.AddArray(sizeof(T));
+        var array = stack.AddArray(sizeof(T), callSite.Id);
         return array == null ? default : new ArrayDynamic<T>(array);
     }
 

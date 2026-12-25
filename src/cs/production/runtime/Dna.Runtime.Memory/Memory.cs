@@ -38,6 +38,8 @@ public static partial class Memory
 
     public static MemoryHeap Heap => IsInitialized ? State.Heap : default;
 
+    public static MemoryStack Stack => MemoryThreadFunctions.GetStack();
+
     public static bool IsRecordingEvents
     {
         get => IsInitialized && Volatile.Read(ref State.IsRecordingEvents) != 0;
@@ -332,6 +334,7 @@ public static partial class Memory
         for (var i = 0; i < memory.ThreadCount; i++)
         {
             ref var thread = ref memory.GetThread(i);
+            DestroyStack(thread.Stack);
             var events = (byte*)thread.Events;
             if (events != null)
             {
@@ -344,6 +347,22 @@ public static partial class Memory
         memory.ThreadCount = 0;
         memory.Allocator.Free(memory.ThreadsBlock);
         memory.ThreadsBlock = default;
+    }
+
+    private static void DestroyStack(MemoryStack stack)
+    {
+        if (!stack.IsAlive)
+        {
+            return;
+        }
+
+        var topArray = stack.TopArray;
+        if (Checks.IsEnabled && topArray != null)
+        {
+            Checks.Fail("An array was left on a thread's Memory.Stack, from {0}: destroy each array there before the game ends."u8, MemoryStackFunctions.GetCallSite(topArray));
+        }
+
+        stack.Destroy();
     }
 
     private static MemoryBudget CreateBudget(

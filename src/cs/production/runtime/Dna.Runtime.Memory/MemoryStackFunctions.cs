@@ -119,7 +119,10 @@ internal static class MemoryStackFunctions
         return count;
     }
 
-    public static MemoryStackArray* AddArray(MemoryStackState* address, int itemBytes)
+    public static MemoryStackArray* AddArray(
+        MemoryStackState* address,
+        int itemBytes,
+        int callSite = 0)
     {
         ref var stack = ref Get(address);
         var start = GetUsedBytes(address);
@@ -144,7 +147,8 @@ internal static class MemoryStackFunctions
                 Generation = GetNextGeneration(ref stack),
                 Stack = address,
                 Below = below,
-                ItemBytes = itemBytes
+                ItemBytes = itemBytes,
+                CallSite = callSite
             };
             array->Limit = GetLimit(ref stack, array);
             stack.Top = array;
@@ -167,6 +171,14 @@ internal static class MemoryStackFunctions
         unsafe
         {
             return array->Stack->Top == array;
+        }
+    }
+
+    public static MemoryCallSite GetCallSite(MemoryStackArray* array)
+    {
+        unsafe
+        {
+            return new MemoryCallSite(array->CallSite);
         }
     }
 
@@ -239,7 +251,7 @@ internal static class MemoryStackFunctions
     {
         const uint step = MemoryStackArray.OwnsStackBit * 2;
         var next = stack.LastGeneration + step;
-        next = next == 0 ? step : next;
+        next = next == 0 ? FirstGeneration : next;
         stack.LastGeneration = next;
         return next;
     }

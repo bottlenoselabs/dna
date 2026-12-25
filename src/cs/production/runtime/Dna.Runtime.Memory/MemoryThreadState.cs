@@ -9,6 +9,7 @@ internal struct MemoryThreadState
     public ulong ThreadId;
     public long EventCount;
     public nint Events;
+    public MemoryStack Stack;
 
     public readonly ref MemoryEvent GetEvent(long index)
     {
