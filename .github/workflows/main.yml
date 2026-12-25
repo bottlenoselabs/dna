@@ -220,6 +220,12 @@ jobs:
         with:
           global-json-file: "global.json"
 
+      - name: "Test with Zero C# in Debug and Release"
+        timeout-minutes: 5
+        run: |
+          dotnet run --project ./src/cs/tests/Dna.Testing.Runner --configuration Debug -p:IsZeroCSharp=true
+          dotnet run --project ./src/cs/tests/Dna.Testing.Runner --configuration Release -p:IsZeroCSharp=true
+
       - name: "Cook the assets without a GPU"
         run: dotnet run --project ./src/cs/production/tools/Assetyard --configuration Release -- cook ./src/cs --gpu-api None
 

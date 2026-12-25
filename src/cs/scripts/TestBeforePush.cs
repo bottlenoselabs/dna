@@ -15,6 +15,7 @@ const string PlayTest = ".github/scripts/play-test.sh";
 const string SwapTest = ".github/scripts/swap-test.sh";
 const string StopGame = "src/cs/scripts/StopGame.cs";
 const string Safari = "/usr/bin/safaridriver";
+const string TestRunner = "src/cs/tests/Dna.Testing.Runner";
 const string Triangle = "src/cs/examples/Triangle";
 const string ArenaOS = "src/cs/games/ArenaOS";
 const string PlanetOS = "src/cs/games/PlanetOS";
@@ -88,7 +89,17 @@ bool TestAndBuildGames()
     tests.Start();
     var areGamesBuilt = RunInOrder(steps);
     tests.Join();
-    return areTestsPassed && areGamesBuilt;
+    return areTestsPassed && areGamesBuilt && TestWithZeroCSharp();
+}
+
+bool TestWithZeroCSharp()
+{
+    return RunInOrder(
+    [
+        new Step("Test with Zero C# in Debug", "dotnet", ["run", "--project", TestRunner, "-c", "Debug", "-p:IsZeroCSharp=true"]),
+        new Step("Test with Zero C# in Release", "dotnet", ["run", "--project", TestRunner, "-c", "Release", "-p:IsZeroCSharp=true"]),
+        new Step("Build the tests with Zero C# in Debug for Linux", "dotnet", ["build", TestRunner, "-c", "Debug", "-p:IsZeroCSharp=true", "-p:ZeroTarget=linux-x64"])
+    ]);
 }
 
 bool SwapSystems()

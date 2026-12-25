@@ -1,7 +1,11 @@
 <Project>
 
-  <ItemGroup>
+  <ItemGroup Condition=" '$(IsZeroCSharp)' != 'true' ">
     <PackageReference Include="xunit.v3" Version="$(XunitPackageVersion)" IsImplicitlyDefined="true" />
+  </ItemGroup>
+
+  <ItemGroup Condition=" '$(IsZeroCSharp)' == 'true' ">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../../tests/Dna.Testing/Dna.Testing.csproj" />
   </ItemGroup>
 
 </Project>

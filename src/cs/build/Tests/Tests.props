@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
+    <OutputType Condition=" '$(IsZeroCSharp)' == 'true' ">Library</OutputType>
     <IsPackable>false</IsPackable>
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
     <NoWarn>$(NoWarn);CA2007</NoWarn>
@@ -12,7 +13,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Using Include="Xunit" />
+    <Using Include="Xunit" Condition=" '$(IsZeroCSharp)' != 'true' " />
+    <Using Include="bottlenoselabs.Dna.Testing" Condition=" '$(IsZeroCSharp)' == 'true' " />
   </ItemGroup>
 
 </Project>

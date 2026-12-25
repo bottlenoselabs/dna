@@ -5,7 +5,7 @@ using System.Diagnostics;
 
 namespace bottlenoselabs.Dna.Runtime.Tests;
 
-public sealed unsafe class ThreadTests
+public sealed class ThreadTests
 {
     private static ulong _startedThreadId;
     private static bool _isStartedThreadMain;
@@ -58,7 +58,7 @@ public sealed unsafe class ThreadTests
     [Fact]
     public void AThreadForBackgroundWorkRunsAtALowPriority()
     {
-        if (OperatingSystem.IsWindows())
+        if (TargetPlatform.IsWindows)
         {
             Assert.Skip("Windows runs a thread with a lower priority only when no core has anything else to run, so it throttles background work instead.");
             return;
@@ -77,7 +77,7 @@ public sealed unsafe class ThreadTests
     [Fact]
     public void OnWindowsAThreadForBackgroundWorkIsThrottledAtItsStartersPriority()
     {
-        if (!OperatingSystem.IsWindows())
+        if (!TargetPlatform.IsWindows)
         {
             Assert.Skip("Power throttling is Windows's.");
             return;
@@ -120,15 +120,15 @@ public sealed unsafe class ThreadTests
     }
 
     [Fact]
-    public void OnLinuxTheIdIsTheOneGettidGives()
+    public void OnLinuxTheIdIsTheOneLinuxGives()
     {
-        if (!OperatingSystem.IsLinux())
+        if (!TargetPlatform.IsLinux)
         {
-            Assert.Skip("gettid is Linux's.");
+            Assert.Skip("/proc/thread-self is Linux's.");
             return;
         }
 
-        Assert.Equal((ulong)LinuxThreadIds.GetCurrent(), Thread.CurrentId);
+        Assert.Equal(LinuxThreadIds.GetCurrent(), Thread.CurrentId);
     }
 
     [Fact]
@@ -164,13 +164,13 @@ public sealed unsafe class ThreadTests
     private static void RecordThread()
     {
         _startedThreadId = Thread.CurrentId;
-        _isStartedThreadMain = (OperatingSystem.IsMacOS() || OperatingSystem.IsLinux()) && Thread.IsMain;
+        _isStartedThreadMain = (TargetPlatform.IsMacOS || TargetPlatform.IsLinux) && Thread.IsMain;
     }
 
     private static void RecordPriority()
     {
         _startedPriority = ThreadPriorities.GetCurrent();
-        _isStartedThrottled = OperatingSystem.IsWindows() && WindowsThreadThrottling.IsCurrentThrottled();
+        _isStartedThrottled = TargetPlatform.IsWindows && WindowsThreadThrottling.IsCurrentThrottled();
     }
 
     private static void SpinUntilReleased()

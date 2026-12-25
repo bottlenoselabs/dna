@@ -17,50 +17,38 @@ internal static partial class ThreadPriorities
     {
         get
         {
-            return OperatingSystem.IsMacOS() ? UtilityOnMacOS : BackgroundNiceValueOnLinux;
+            return TargetPlatform.IsMacOS ? UtilityOnMacOS : BackgroundNiceValueOnLinux;
         }
     }
 
     public static int GetFrame()
     {
-        return OperatingSystem.IsMacOS() ? UserInteractiveOnMacOS : GetCurrent();
+        return TargetPlatform.IsMacOS ? UserInteractiveOnMacOS : GetCurrent();
     }
 
     public static int GetCurrent()
     {
-        if (OperatingSystem.IsMacOS())
+        if (TargetPlatform.IsMacOS)
         {
-            _ = GetQualityOfServiceOnMacOS(GetSelfOnMacOS(), out var qualityOfService, out _);
-            return (int)qualityOfService;
+            return GetQualityOfServiceOnMacOS();
         }
 
-        return OperatingSystem.IsLinux()
+        return TargetPlatform.IsLinux
             ? GetNiceValueOnLinux(PriorityOfProcessOnLinux, CallingThreadOnLinux)
             : GetPriorityOnWindows(GetCurrentOnWindows());
     }
 
-    [LibraryImport("libc", EntryPoint = "pthread_self")]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
-    private static partial nint GetSelfOnMacOS();
-
-    [LibraryImport("libc", EntryPoint = "pthread_get_qos_class_np")]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
-    private static partial int GetQualityOfServiceOnMacOS(
-        nint thread,
-        out uint qualityOfService,
-        out int relativePriority);
+    [LibraryImport("libc", EntryPoint = "qos_class_self")]
+    private static safe partial int GetQualityOfServiceOnMacOS();
 
     [LibraryImport("libc", EntryPoint = "getpriority")]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
-    private static partial int GetNiceValueOnLinux(
+    private static safe partial int GetNiceValueOnLinux(
         int which,
         int who);
 
     [LibraryImport("kernel32.dll", EntryPoint = "GetCurrentThread")]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static partial nint GetCurrentOnWindows();
+    private static safe partial nint GetCurrentOnWindows();
 
     [LibraryImport("kernel32.dll", EntryPoint = "GetThreadPriority")]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static partial int GetPriorityOnWindows(nint thread);
+    private static safe partial int GetPriorityOnWindows(nint thread);
 }
