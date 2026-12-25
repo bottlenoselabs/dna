@@ -321,6 +321,14 @@ internal static class DataStackFunctions
         ref var stacks = ref MemoryRegistryFunctions.GetDataStacks();
         var start = Interlocked.Increment(ref stacks.ReservedCount) % StartCount;
         var pageBytes = CpuMemoryInfo.Current.PageSize;
+        if (!TargetPlatform.IsBrowser)
+        {
+            unsafe
+            {
+                address += start * pageBytes;
+            }
+        }
+
         if (!MemoryPages.Commit(address, (nuint)pageBytes))
         {
             return null;
