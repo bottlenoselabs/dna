@@ -70,7 +70,7 @@ public sealed class ArrayDynamicTests : IDisposable
 
         Assert.Equal([1], items.AsSpan().ToArray());
         Assert.True(items.Add(2));
-        Assert.Contains("couldn't grow to 2147483648 items: it gets at most 2048 MB", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
+        Assert.Contains("couldn't grow to 2147483648 items: it gets at most ", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
         items.Destroy();
     }
 
@@ -181,6 +181,28 @@ public sealed class ArrayDynamicTests : IDisposable
         Assert.True(Unsafe.AreSame(ref far, ref next[500_000]));
         Assert.Equal(0, Unsafe.Add(ref far, 1));
         next.Destroy();
+        Assert.Empty(FailedChecks.Messages);
+    }
+
+    [Fact]
+    public void ASmallArrayTakesNoMoreThanAPageOfMemory()
+    {
+        const int mostBytesOnAverage = 24 * 1024;
+        var arrays = new ArrayDynamic<int>[1_000];
+        foreach (ref var items in arrays.AsSpan())
+        {
+            items = ArrayDynamic.Create<int>(_allocator);
+            Assert.True(items.Add(1));
+        }
+
+        Assert.InRange(_allocator.AllocatedBytes / arrays.Length, 1, mostBytesOnAverage);
+
+        foreach (var items in arrays)
+        {
+            Assert.Equal(1, items[0]);
+            items.Destroy();
+        }
+
         Assert.Empty(FailedChecks.Messages);
     }
 

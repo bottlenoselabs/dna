@@ -16,5 +16,6 @@ internal struct DataStackState
     public DataStackState* Next;
     public DataStackState* NextFree;
     public long CommittedBytes;
+    public int FirstArrayBytes;
     public bool StaysReadable;
 }

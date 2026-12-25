@@ -5,14 +5,17 @@ namespace bottlenoselabs.Dna.Runtime;
 
 internal static class DataStackFunctions
 {
-    private const long LargestBytes = 1L << 31;
-    private const long LargestBytesInBrowser = 1L << 24;
+    private const long ReservedBytes = 1L << 31;
+    private const long ReservedBytesInBrowser = 1L << 24;
     private const long StepBytes = 1L << 16;
     private const long LargestGrowthBytes = 1L << 20;
     private const int ArrayAlignment = 16;
+    private const int StartCount = 128;
+    private const int LargestLineBytes = 128;
+    private const int BytesBetweenStarts = 5 * LargestLineBytes;
     private const uint FirstGeneration = 0x5EED0000;
 
-    public static long ReservedBytes => TargetPlatform.IsBrowser ? LargestBytesInBrowser : LargestBytes;
+    public static long LargestBytes => TargetPlatform.IsBrowser ? ReservedBytesInBrowser : ReservedBytes - ((long)StartCount * CpuMemoryInfo.Current.PageSize);
 
     public static DataStackState* Create(Id<MemoryAllocatorState> allocatorId, int callSite)
     {
@@ -162,6 +165,12 @@ internal static class DataStackFunctions
         return true;
     }
 
+    public static int GetFirstArrayBytes(int start, int pageBytes)
+    {
+        var firstItemBytes = LargestLineBytes + (start * BytesBetweenStarts % (pageBytes / 2));
+        return firstItemBytes - DataStackArray.SizeBytes;
+    }
+
     public static bool GrowArray(DataStackArray* array, long itemCount)
     {
         unsafe
@@ -204,7 +213,7 @@ internal static class DataStackFunctions
         var top = Get(address).Top;
         if (top == null)
         {
-            return DataStackState.SizeBytes;
+            return Get(address).FirstArrayBytes;
         }
 
         unsafe
@@ -244,13 +253,13 @@ internal static class DataStackFunctions
 
     private static bool GrowTo(ref DataStackState stack, long sizeBytes)
     {
-        if (sizeBytes > ReservedBytes)
+        if (sizeBytes > LargestBytes)
         {
             return false;
         }
 
         var before = stack.CommittedBytes;
-        var grown = Math.Min(before + Math.Min(before, LargestGrowthBytes), ReservedBytes);
+        var grown = Math.Min(before + Math.Min(before, LargestGrowthBytes), LargestBytes);
         var after = (long)MemoryAllocatorFunctions.AlignUp((nuint)Math.Max(sizeBytes, grown), (nuint)StepBytes);
         unsafe
         {
@@ -303,8 +312,24 @@ internal static class DataStackFunctions
 
     private static DataStackState* Reserve()
     {
-        var address = MemoryPages.Reserve((nuint)ReservedBytes);
-        if (address == null || !MemoryPages.Commit(address, (nuint)StepBytes))
+        var address = MemoryPages.Reserve((nuint)(TargetPlatform.IsBrowser ? ReservedBytesInBrowser : ReservedBytes));
+        if (address == null)
+        {
+            return null;
+        }
+
+        ref var stacks = ref MemoryRegistryFunctions.GetDataStacks();
+        var start = Interlocked.Increment(ref stacks.ReservedCount) % StartCount;
+        var pageBytes = CpuMemoryInfo.Current.PageSize;
+        if (!TargetPlatform.IsBrowser)
+        {
+            unsafe
+            {
+                address += start * pageBytes;
+            }
+        }
+
+        if (!MemoryPages.Commit(address, (nuint)pageBytes))
         {
             return null;
         }
@@ -314,9 +339,9 @@ internal static class DataStackFunctions
         stack = new DataStackState
         {
             LastGeneration = FirstGeneration,
-            CommittedBytes = StepBytes
+            CommittedBytes = pageBytes,
+            FirstArrayBytes = GetFirstArrayBytes(start, pageBytes)
         };
-        ref var stacks = ref MemoryRegistryFunctions.GetDataStacks();
         stacks.Lock.Enter();
         stack.Next = stacks.First;
         stacks.First = reserved;
