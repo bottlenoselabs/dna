@@ -50,7 +50,7 @@ public static partial class Maps
         }
 
         var cooked = result.Value;
-        if (cooked.Hash == map.Hash || MapRawFile.HasChanged(cooked))
+        if (cooked.Hash == map.Hash || RawFile.HasChanged(map.Path, cooked.RawHash))
         {
             cooked.Destroy();
             return false;
