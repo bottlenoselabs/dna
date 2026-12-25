@@ -61,6 +61,22 @@ public sealed class Utf8Tests
         Assert.Equal(expected, actual);
     }
 
+    [Theory]
+    [InlineData("2147483647", int.MaxValue, 10)]
+    [InlineData("2147483648", 0, 0)]
+    [InlineData("-2147483648", int.MinValue, 11)]
+    [InlineData("-2147483649", 0, 0)]
+    public void AWholeNumberThatDoesntFitAnIntIsntRead(
+        string text,
+        int expected,
+        int expectedLength)
+    {
+        var length = Utf8.ReadInteger(Encoding.UTF8.GetBytes(text), out int actual);
+
+        Assert.Equal(expectedLength, length);
+        Assert.Equal(expected, actual);
+    }
+
     [Fact]
     public void TextIsWrittenAsUtf8AsDotNetWritesIt()
     {
