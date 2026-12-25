@@ -34,7 +34,7 @@ internal static partial class TrialCases
                 BenchmarkRunner.Run(new TrialSteps(12, 10_000, 10, isDynamic: false, 0), "step-12"u8, 1_200_000);
                 break;
             case 35:
-                BenchmarkRunner.Run(new TrialSteps(12, 250_000, 1, isDynamic: false, 0), "step-12-large"u8, 3_000_000);
+                BenchmarkRunner.Run(new TrialSteps(12, 300_000, 1, isDynamic: false, 0), "step-12-large"u8, 3_600_000);
                 break;
             case 36:
                 BenchmarkRunner.Run(new TrialSteps(6, 10_000, 10, isDynamic: true, 0), "step-dynamic-6"u8, 600_000);

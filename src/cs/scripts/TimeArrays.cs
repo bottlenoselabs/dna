@@ -68,7 +68,7 @@ const int MostLinesOfAFailure = 30;
     ("read-512", "Read the first item of a random one of 512 arrays"),
     ("step-6", "6 `ArrayBounded`s of 10,000 numbers in step, each number"),
     ("step-12", "12 `ArrayBounded`s of 10,000 numbers in step, each number"),
-    ("step-12-large", "12 `ArrayBounded`s of 250,000 numbers in step, each number"),
+    ("step-12-large", "12 `ArrayBounded`s of 300,000 numbers in step, each number"),
     ("step-dynamic-6", "6 `ArrayDynamic`s of 10,000 numbers in step, each number"),
     ("step-dynamic-12", "12 `ArrayDynamic`s of 10,000 numbers in step, each number"),
     ("columns-12", "12 columns of 10,000 entities in step, each number"),
