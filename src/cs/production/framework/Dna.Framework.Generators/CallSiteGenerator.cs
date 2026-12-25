@@ -52,14 +52,13 @@ public sealed class CallSiteGenerator : IIncrementalGenerator
             return null;
         }
 
-        var method = called.OriginalDefinition;
+        var method = (called.ReducedFrom ?? called).OriginalDefinition;
         if (!TakesCallSite(method)
-            || IsCallSiteGiven(invocation, method)
+            || IsCallSiteGiven(invocation, called)
             || method.ReturnsByRef
             || method.ReturnsByRefReadonly
             || method.MethodKind != MethodKind.Ordinary
-            || method.ContainingType.IsGenericType
-            || method.IsExtensionMethod)
+            || method.ContainingType.IsGenericType)
         {
             return null;
         }
@@ -83,9 +82,10 @@ public sealed class CallSiteGenerator : IIncrementalGenerator
 
         foreach (var parameter in method.Parameters.Take(method.Parameters.Length - 1))
         {
+            var receiver = method.IsExtensionMethod && parameter.Ordinal == 0 ? "this " : string.Empty;
             var refKind = GetRefKind(parameter.RefKind);
             var name = "@" + parameter.Name;
-            parameters.Add($"{refKind}{parameter.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)} {name}");
+            parameters.Add($"{receiver}{refKind}{parameter.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)} {name}");
             arguments.Add($"{refKind}{name}");
         }
 

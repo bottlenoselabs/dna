@@ -12,7 +12,7 @@ internal readonly struct SortingParallelSystem : IParallelSystem
     {
         ReadOnlySpan<TestSpeed> speeds = table.GetSpan<TestSpeed>()[start..end];
         var positions = table.GetSpan<TestPosition>()[start..end];
-        var slow = ArrayDynamic.Create<int>(Memory.Stack);
+        var slow = Memory.Stack.CreateArrayDynamic<int>();
         for (var row = 0; row < speeds.Length; row++)
         {
             if (speeds[row].Value < 4)
@@ -21,7 +21,7 @@ internal readonly struct SortingParallelSystem : IParallelSystem
             }
         }
 
-        var fast = ArrayDynamic.Create<int>(Memory.Stack);
+        var fast = Memory.Stack.CreateArrayDynamic<int>();
         for (var row = 0; row < speeds.Length; row++)
         {
             if (speeds[row].Value >= 4)

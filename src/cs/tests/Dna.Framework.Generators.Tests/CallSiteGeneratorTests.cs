@@ -25,7 +25,7 @@ public sealed class CallSiteGeneratorTests
 
         internal static class Program
         {
-            public static void Run(MemoryHeap heap, MemoryCallSite callSite)
+            public static void Run(MemoryHeap heap, MemoryStack stack, MemoryCallSite callSite)
             {
                 var block = heap.Allocate(16);
                 var numbers = heap.Allocate<long>(4);
@@ -33,6 +33,20 @@ public sealed class CallSiteGeneratorTests
                 heap.Free(block);
                 Log.Error("Lost"u8);
                 Log.Error("{0} lost {1}"u8, 3, callSite);
+                var near = stack.CreateArrayDynamic<int>();
+                var far = MemoryStackCollections.CreateArrayDynamic<long>(stack);
+                var given = stack.CreateArrayDynamic<int>(callSite);
+                var counted = stack.CreateItems<int>(16);
+                var countedAndGiven = stack.CreateItems<int>(16, callSite);
+            }
+        }
+
+        internal static class StackExtensions
+        {
+            public static int CreateItems<T>(this MemoryStack stack, int count, MemoryCallSite callSite = default)
+                where T : unmanaged
+            {
+                return stack.IsAlive ? count : 0;
             }
         }
         """;
@@ -43,12 +57,16 @@ public sealed class CallSiteGeneratorTests
         var (diagnostics, source) = Generate(isEnabledChecks: true);
 
         Assert.Empty(diagnostics);
-        Assert.Equal(5, source.Split("[global::System.Runtime.CompilerServices.InterceptsLocationAttribute(").Length - 1);
+        Assert.Equal(8, source.Split("[global::System.Runtime.CompilerServices.InterceptsLocationAttribute(").Length - 1);
         Assert.Contains("\"Systems/Game.cs\"u8, 10)", source, StringComparison.Ordinal);
         Assert.Contains("\"Systems/Game.cs\"u8, 11)", source, StringComparison.Ordinal);
         Assert.Contains("\"Systems/Game.cs\"u8, 13)", source, StringComparison.Ordinal);
         Assert.Contains("LogCallSite.Get(ref _callSite3, \"Systems/Game.cs\"u8, 14)", source, StringComparison.Ordinal);
         Assert.Contains("@value0, in @value1, global::bottlenoselabs.Dna.Runtime.LogCallSite.Get(ref _callSite4, \"Systems/Game.cs\"u8, 15)", source, StringComparison.Ordinal);
+        Assert.Contains("(this global::bottlenoselabs.Dna.Runtime.MemoryStack @stack, ", source, StringComparison.Ordinal);
+        Assert.Contains("MemoryStackCollections.CreateArrayDynamic<T>(@stack, global::bottlenoselabs.Dna.Runtime.MemoryCallSite.Get(ref _callSite5, \"Systems/Game.cs\"u8, 16))", source, StringComparison.Ordinal);
+        Assert.Contains("MemoryStackCollections.CreateArrayDynamic<T>(@stack, global::bottlenoselabs.Dna.Runtime.MemoryCallSite.Get(ref _callSite6, \"Systems/Game.cs\"u8, 17))", source, StringComparison.Ordinal);
+        Assert.Contains("StackExtensions.CreateItems<T>(@stack, @count, global::bottlenoselabs.Dna.Runtime.MemoryCallSite.Get(ref _callSite7, \"Systems/Game.cs\"u8, 19))", source, StringComparison.Ordinal);
         Assert.DoesNotContain("/project", source, StringComparison.Ordinal);
     }
 
@@ -80,7 +98,7 @@ public sealed class CallSiteGeneratorTests
             .RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out var generatorDiagnostics, TestContext.Current.CancellationToken);
 
         var diagnostics = generatorDiagnostics
-            .Concat(outputCompilation.GetDiagnostics(TestContext.Current.CancellationToken))
+            .Concat(outputCompilation.Emit(Stream.Null, cancellationToken: TestContext.Current.CancellationToken).Diagnostics)
             .Where(x => x.Severity >= DiagnosticSeverity.Warning)
             .ToImmutableArray();
         var source = driver.GetRunResult().GeneratedTrees

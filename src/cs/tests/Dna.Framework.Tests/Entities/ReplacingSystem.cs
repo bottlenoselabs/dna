@@ -14,7 +14,7 @@ internal struct ReplacingSystem : ISystem
             _items.Destroy();
         }
 
-        _items = ArrayDynamic.Create<int>(Memory.Stack);
+        _items = Memory.Stack.CreateArrayDynamic<int>();
     }
 
     public readonly void Destroy()

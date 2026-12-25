@@ -1465,7 +1465,7 @@ internal struct WorldState
 
     private void ReleaseSources(Entity target)
     {
-        var sources = ArrayDynamic.Create<EntityCommand>(_stack);
+        var sources = _stack.CreateArrayDynamic<EntityCommand>();
         var adder = sources.BeginAdding();
         ref readonly var relationshipMask = ref EntityComponents.RelationshipMask;
         for (var table = 0; table < _tables.Count; table++)

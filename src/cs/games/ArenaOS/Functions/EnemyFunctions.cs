@@ -56,7 +56,7 @@ internal static class EnemyFunctions
     public static void MatchMap(World world, GpuTexture image)
     {
         ref readonly var map = ref world.Get<Map>();
-        var unmatched = ArrayDynamic.Create<Entity>(Memory.Stack);
+        var unmatched = Memory.Stack.CreateArrayDynamic<Entity>();
         foreach (var table in world.Query<Character>().With<InMap>())
         {
             foreach (var entity in table.GetEntities())

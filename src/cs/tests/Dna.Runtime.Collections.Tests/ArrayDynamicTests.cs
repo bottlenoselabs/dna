@@ -374,7 +374,7 @@ public sealed class ArrayDynamicTests : IDisposable
         var generation = array->Generation;
         items.Destroy();
         var stack = MemoryStack.Create(_allocator);
-        var next = ArrayDynamic.Create<int>(stack);
+        var next = stack.CreateArrayDynamic<int>();
         Assert.True(next.Add(2));
         Assert.Equal((nint)(array + 1), (nint)Unsafe.AsPointer(ref next[0]));
 

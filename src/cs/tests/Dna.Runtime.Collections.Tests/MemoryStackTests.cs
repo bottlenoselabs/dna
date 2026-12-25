@@ -34,9 +34,9 @@ public sealed class MemoryStackTests : IDisposable
     [Fact]
     public void OnlyTheArrayOnTopGrows()
     {
-        var under = ArrayDynamic.Create<long>(_stack);
+        var under = _stack.CreateArrayDynamic<long>();
         Assert.True(under.Add(1));
-        var above = ArrayDynamic.Create<int>(_stack);
+        var above = _stack.CreateArrayDynamic<int>();
         Assert.True(above.Add(10));
 
         Assert.False(under.Add(2));
@@ -63,7 +63,7 @@ public sealed class MemoryStackTests : IDisposable
         var arrays = new ArrayDynamic<int>[4];
         for (var array = 0; array < arrays.Length; array++)
         {
-            arrays[array] = ArrayDynamic.Create<int>(_stack);
+            arrays[array] = _stack.CreateArrayDynamic<int>();
             for (var i = 0; i < count; i++)
             {
                 _ = arrays[array].Add(array);
@@ -85,8 +85,8 @@ public sealed class MemoryStackTests : IDisposable
     public void AnArrayGrowsOnWhenTheOneAboveItIsDestroyed()
     {
         const int count = 10_000;
-        var items = ArrayDynamic.Create<(long, long, long, long, long)>(_stack);
-        ArrayDynamic.Create<byte>(_stack).Destroy();
+        var items = _stack.CreateArrayDynamic<(long, long, long, long, long)>();
+        _stack.CreateArrayDynamic<byte>().Destroy();
 
         for (var i = 0; i < count; i++)
         {
@@ -104,7 +104,7 @@ public sealed class MemoryStackTests : IDisposable
         var before = _allocator.AllocatedBytes;
         for (var round = 0; round < 1_000; round++)
         {
-            var items = ArrayDynamic.Create<int>(_stack);
+            var items = _stack.CreateArrayDynamic<int>();
             Assert.Equal(0, items.Count);
             Assert.Equal(100, items.AddMany(100).Length);
             items.Destroy();
@@ -119,9 +119,9 @@ public sealed class MemoryStackTests : IDisposable
     public void AnArrayInMemoryThatsKeptKnowsThatItsStackIsGone()
     {
         var stack = MemoryStack.Create(_allocator);
-        var below = ArrayDynamic.Create<int>(stack);
+        var below = stack.CreateArrayDynamic<int>();
         Assert.Equal(5_000, below.AddMany(5_000).Length);
-        var above = ArrayDynamic.Create<int>(stack);
+        var above = stack.CreateArrayDynamic<int>();
         Assert.True(above.Add(1));
 
         stack.Destroy();
@@ -134,12 +134,12 @@ public sealed class MemoryStackTests : IDisposable
     [Fact]
     public void ADestroyedArrayDoesntReachTheOneInItsPlace()
     {
-        var destroyed = ArrayDynamic.Create<int>(_stack);
+        var destroyed = _stack.CreateArrayDynamic<int>();
         Assert.True(destroyed.Add(1));
         var place = destroyed.AsSpan();
         destroyed.Destroy();
         Assert.All(MemoryMarshal.AsBytes(place).ToArray(), static value => Assert.Equal(MemoryAllocatorFunctions.FreedPattern, value));
-        var items = ArrayDynamic.Create<int>(_stack);
+        var items = _stack.CreateArrayDynamic<int>();
         Assert.True(items.Add(2));
         Assert.True(Unsafe.AreSame(ref place[0], ref items[0]));
 
@@ -154,8 +154,8 @@ public sealed class MemoryStackTests : IDisposable
     [Fact]
     public void AnArrayIsDestroyedBeforeTheOnesUnderIt()
     {
-        var under = ArrayDynamic.Create<int>(_stack);
-        var above = ArrayDynamic.Create<int>(_stack);
+        var under = _stack.CreateArrayDynamic<int>();
+        var above = _stack.CreateArrayDynamic<int>();
         Assert.True(above.Add(1));
 
         under.Destroy();
@@ -174,10 +174,10 @@ public sealed class MemoryStackTests : IDisposable
     {
         var before = Memory.GeneralBudget.Allocated;
         var stack = MemoryStack.Create(_allocator);
-        var under = ArrayDynamic.Create<int>(stack);
+        var under = stack.CreateArrayDynamic<int>();
         under.AddMany(1_000_000).Fill(7);
         ref var far = ref under[500_000];
-        var above = ArrayDynamic.Create<int>(stack);
+        var above = stack.CreateArrayDynamic<int>();
         Assert.InRange(Memory.GeneralBudget.Allocated - before, 4_000_000, 6_000_000);
 
         stack.Destroy();
@@ -199,7 +199,7 @@ public sealed class MemoryStackTests : IDisposable
         Assert.Equal(6, FailedChecks.Messages.Count(static message => message.Contains("after it was destroyed", StringComparison.Ordinal)));
 
         var next = MemoryStack.Create(_allocator);
-        var items = ArrayDynamic.Create<int>(next);
+        var items = next.CreateArrayDynamic<int>();
         items.AddMany(1_000_000).Fill(3);
         Assert.True(Unsafe.AreSame(ref far, ref items[500_000]));
         Assert.False(items.AsSpan().ContainsAnyExcept(3));
@@ -214,8 +214,8 @@ public sealed class MemoryStackTests : IDisposable
         destroyed.Destroy();
         var next = MemoryStack.Create(_allocator);
 
-        Assert.False(ArrayDynamic.Create<int>(destroyed).IsAlive);
-        Assert.False(ArrayDynamic.Create<int>(default(MemoryStack)).IsAlive);
+        Assert.False(destroyed.CreateArrayDynamic<int>().IsAlive);
+        Assert.False(default(MemoryStack).CreateArrayDynamic<int>().IsAlive);
         Assert.False(MemoryStack.Create(default).IsAlive);
         destroyed.Destroy();
         default(MemoryStack).Destroy();
@@ -229,17 +229,17 @@ public sealed class MemoryStackTests : IDisposable
     [Fact]
     public void AStackIsntUsedWhileItsTopArrayIsAddedTo()
     {
-        var under = ArrayDynamic.Create<int>(_stack);
+        var under = _stack.CreateArrayDynamic<int>();
         var adder = under.BeginAdding();
         Assert.True(adder.Add(1));
 
-        Assert.False(ArrayDynamic.Create<int>(_stack).IsAlive);
+        Assert.False(_stack.CreateArrayDynamic<int>().IsAlive);
         _stack.Destroy();
 
         Assert.Equal(2, FailedChecks.Messages.Count(static message => message.Contains("while an ArrayAdder added", StringComparison.Ordinal)));
         Assert.True(_stack.IsAlive);
         adder.End();
-        Assert.True(ArrayDynamic.Create<int>(_stack).IsAlive);
+        Assert.True(_stack.CreateArrayDynamic<int>().IsAlive);
         Assert.Equal([1], under.AsSpan().ToArray());
     }
 
@@ -248,9 +248,9 @@ public sealed class MemoryStackTests : IDisposable
     {
         for (var count = 0; count < 20; count++)
         {
-            var bytes = ArrayDynamic.Create<byte>(_stack);
+            var bytes = _stack.CreateArrayDynamic<byte>();
             _ = bytes.AddMany(count);
-            var vectors = ArrayDynamic.Create<Vector128<float>>(_stack);
+            var vectors = _stack.CreateArrayDynamic<Vector128<float>>();
             Assert.True(vectors.Add(Vector128.Create(1f)));
 
             unsafe
@@ -270,8 +270,8 @@ public sealed class MemoryStackTests : IDisposable
     {
         var allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Leaking"u8);
         var stack = MemoryStack.Create(allocator);
-        _ = ArrayDynamic.Create<int>(stack);
-        _ = ArrayDynamic.Create<int>(stack);
+        _ = stack.CreateArrayDynamic<int>();
+        _ = stack.CreateArrayDynamic<int>();
 
         allocator.Destroy();
 

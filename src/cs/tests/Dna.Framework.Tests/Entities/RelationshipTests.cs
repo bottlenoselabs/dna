@@ -85,6 +85,24 @@ public sealed unsafe class RelationshipTests : IDisposable
     }
 
     [Fact]
+    public void DestroyingAParentLeavesTheThreadsStackAlone()
+    {
+        var parent = _world.CreateEntity();
+        var child = _world.CreateEntity().Add<ChildOf>(parent);
+        var items = Memory.Stack.CreateArrayDynamic<long>();
+        var adder = items.BeginAdding();
+        _ = adder.Add(1);
+
+        parent.Destroy();
+
+        _ = adder.Add(2);
+        adder.End();
+        Assert.False(child.IsAlive);
+        Assert.Equal([1, 2], items.AsSpan());
+        items.Destroy();
+    }
+
+    [Fact]
     public void DestroyingAParentDestroysAllOfALargeFamily()
     {
         var parent = _world.CreateEntity();

@@ -10,6 +10,6 @@ internal readonly struct LeavingParallelSystem : IParallelSystem
         int start,
         int end)
     {
-        _ = ArrayDynamic.Create<int>(Memory.Stack);
+        _ = Memory.Stack.CreateArrayDynamic<int>();
     }
 }

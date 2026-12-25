@@ -38,8 +38,8 @@ enemies.Destroy();
 scores.Destroy();
 ```
 
-- `Create` can fail, such as when there's no memory left. Then `IsAlive` is `false`, and adding or using items ends the game. The [log](07-logging.md) says why.
-- A copy of a collection made with `Create` is the same collection, so pass it by value. Don't use any copy after `Destroy()`.
+- Making one can fail, such as when there's no memory left. Then `IsAlive` is `false`, and adding or using items ends the game. The [log](07-logging.md) says why.
+- A copy of a collection that isn't inline is the same collection, so pass it by value. Don't use any copy after `Destroy()`.
 - Destroy every collection made with `Create` before the game ends. Otherwise a check fails for its memory, and the log lists where it came from.
 - Arrays, queues, deques and object pools give their items by `ref`, and a map gives its values by `ref`, so you can change them in place.
 - Adding to an array never moves its items, so a `ref` to one stays good until another is inserted or removed. To keep track of one item, put it in an [object pool](#object-pools) and keep its id.
@@ -74,8 +74,8 @@ adder.End();
 An array that's only needed for a moment is made fastest on `Memory.Stack`, on top of the arrays that are there already:
 
 ```csharp
-var near = ArrayDynamic.Create<Entity>(Memory.Stack);
-var hit = ArrayDynamic.Create<Entity>(Memory.Stack);
+var near = Memory.Stack.CreateArrayDynamic<Entity>();
+var hit = Memory.Stack.CreateArrayDynamic<Entity>();
 _ = hit.Add(enemy);
 
 hit.Destroy();
@@ -85,7 +85,7 @@ near.Destroy();
 - Only the array on top can grow, and it's the first to be destroyed. Anything else fails a check.
 - A system destroys its arrays there before its `Run` ends.
 - A stack is for one thread at a time. Each thread has its own `Memory.Stack`, so a [parallel system](12-entities.md#systems) can use that.
-- Make an array with `Memory.Allocator` if it grows while another one does, or if it's large and only needed once: `Memory.Stack` keeps its memory until the game ends.
+- Make an array with `ArrayDynamic.Create` if it grows while another one does, or if it's large and only needed once: `Memory.Stack` keeps its memory until the game ends.
 - Arrays that live longer can share a stack of their own, from `MemoryStack.Create(Memory.Allocator)`. Destroying it destroys them too.
 
 ## Inline arrays
