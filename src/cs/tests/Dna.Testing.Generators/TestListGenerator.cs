@@ -34,7 +34,7 @@ public sealed class TestListGenerator : IIncrementalGenerator
 
     private static bool IsTest(IMethodSymbol method)
     {
-        return method.GetAttributes().Any(static attribute => attribute.AttributeClass?.ToDisplayString() == "Xunit.FactAttribute");
+        return method.GetAttributes().Any(static attribute => attribute.AttributeClass?.ToDisplayString() == "bottlenoselabs.Dna.Testing.FactAttribute");
     }
 
     private static string Emit(ImmutableArray<string> tests)

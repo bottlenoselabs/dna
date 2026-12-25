@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <OutputType>Library</OutputType>
-    <RootNamespace>Xunit</RootNamespace>
+    <RootNamespace>bottlenoselabs.Dna.Testing</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>

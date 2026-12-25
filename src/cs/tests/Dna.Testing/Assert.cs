@@ -3,7 +3,7 @@
 
 using System.Runtime.CompilerServices;
 
-namespace Xunit;
+namespace bottlenoselabs.Dna.Testing;
 
 public static class Assert
 {

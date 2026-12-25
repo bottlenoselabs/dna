@@ -13,7 +13,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Using Include="Xunit" />
+    <Using Include="Xunit" Condition=" '$(IsZeroCSharp)' != 'true' " />
+    <Using Include="bottlenoselabs.Dna.Testing" Condition=" '$(IsZeroCSharp)' == 'true' " />
   </ItemGroup>
 
 </Project>

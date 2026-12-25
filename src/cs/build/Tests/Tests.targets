@@ -5,7 +5,7 @@
   </ItemGroup>
 
   <ItemGroup Condition=" '$(IsZeroCSharp)' == 'true' ">
-    <ProjectReference Include="$(MSBuildThisFileDirectory)../../tests/Dna.Testing.Xunit/Dna.Testing.Xunit.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../../tests/Dna.Testing/Dna.Testing.csproj" />
   </ItemGroup>
 
 </Project>
