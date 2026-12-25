@@ -13,9 +13,14 @@ using System.Text;
 using System.Text.RegularExpressions;
 
 const string CommitBefore = "ecfed16b1320e9f05e028bd287576b9792cd0d18";
+const string CommitAfter = "9250a0b615d49fa0102531e348dd5ee6058b3f7b";
 const string Benchmark = "src/cs/benchmarks/Storage";
+const string Framework = "src/cs/production/framework/Dna.Framework";
 const string Assetyard = "src/cs/production/tools/Assetyard";
-const int DefaultRoundCount = 5;
+const int DefaultLayoutCount = 5;
+const int RoundsOfALayout = 2;
+const int RoundsOfAGame = 5;
+const int MostPaddingLines = 240;
 const int FirstNewCase = 18;
 const int SecondsAfterBuilding = 30;
 const int SecondsBetweenRests = 10;
@@ -60,36 +65,43 @@ const int MostLinesOfAFailure = 30;
 ];
 
 Console.OutputEncoding = Encoding.UTF8;
-var roundCount = args.Select(argument => int.TryParse(argument, CultureInfo.InvariantCulture, out var count) ? count : 0).Append(0).Max();
-roundCount = roundCount == 0 ? DefaultRoundCount : roundCount;
+var layoutCount = args.Select(argument => int.TryParse(argument, CultureInfo.InvariantCulture, out var count) ? count : 0).Append(0).Max();
+layoutCount = layoutCount == 0 ? DefaultLayoutCount : layoutCount;
 var hasArrays = !args.Contains("games");
 var hasGames = !args.Contains("arrays");
 var root = Path.GetFullPath(Path.Combine((string)AppContext.GetData("EntryPointFileDirectoryPath")!, "..", "..", ".."));
-var temp = Directory.CreateTempSubdirectory("dna-arrays-").FullName;
+var temp = Directory.CreateTempSubdirectory("dna-").FullName;
 temp = OperatingSystem.IsMacOS() && temp.StartsWith("/var/", StringComparison.Ordinal) ? "/private" + temp : temp;
 var before = Path.Combine(temp, "main");
+var after = Path.Combine(temp, "392");
 var programs = Directory.CreateDirectory(Path.Combine(temp, "programs")).FullName;
 var extension = OperatingSystem.IsWindows() ? ".exe" : string.Empty;
-(string Tree, string Folder, bool HasChecks)[] builds = [("main", before, true), ("392", root, true), ("main", before, false), ("392", root, false)];
-var times = new Dictionary<(string Program, string Case), List<double>>();
+(string Tree, bool HasChecks)[] builds = [("main", true), ("392", true), ("main", false), ("392", false)];
+var times = new Dictionary<(string Program, string Case, int Layout), double>();
 var report = new StringBuilder();
 var resultPath = Path.Combine(root, "artifacts", "array-timings.md");
 
-Write($"{Computer.ReadName()}, rounds: {roundCount}. Each is the middle of the rounds, and the lowest and the highest.");
+Write($"{Computer.ReadName()}. Layouts of the code: {layoutCount}.");
 Console.WriteLine($"The logs are in {temp}");
 try
 {
-    if (!Run(root, "git-worktree", "git", ["worktree", "add", "--quiet", "--detach", before, CommitBefore]))
+    if (!AddTree(before, CommitBefore) || !AddTree(after, CommitAfter))
     {
         return 1;
     }
 
     if (hasArrays)
     {
-        CopyCases();
-        if (!BuildArrays())
+        CopyCases(before, false);
+        CopyCases(after, true);
+        for (var layout = 1; layout <= layoutCount; layout++)
         {
-            return 1;
+            WritePadding(before, layout);
+            WritePadding(after, layout);
+            if (!BuildArrays(layout))
+            {
+                return 1;
+            }
         }
 
         TimeArrays();
@@ -112,27 +124,92 @@ try
 }
 finally
 {
-    if (Directory.Exists(before))
+    foreach (var tree in new[] { before, after }.Where(Directory.Exists))
     {
-        _ = Run(root, "git-worktree-remove", "git", ["worktree", "remove", "--force", before]);
+        _ = Run(root, "git-worktree-remove", "git", ["worktree", "remove", "--force", tree]);
     }
 }
 
-void CopyCases()
+bool AddTree(string tree, string commit)
+{
+    return Run(root, "git-worktree", "git", ["worktree", "add", "--quiet", "--detach", tree, commit]);
+}
+
+void CopyCases(string tree, bool hasNew)
 {
     var folder = Path.Combine(root, Benchmark);
-    var files = Directory.GetFiles(folder, "Trial*.cs").Where(path => !Path.GetFileName(path).Contains("New", StringComparison.Ordinal));
+    var files = Directory.GetFiles(folder, "Trial*.cs").Where(path => hasNew || !Path.GetFileName(path).Contains("New", StringComparison.Ordinal));
     foreach (var path in files.Append(Path.Combine(folder, "Program.cs")))
     {
-        File.Copy(path, Path.Combine(before, Benchmark, Path.GetFileName(path)), true);
+        File.Copy(path, Path.Combine(tree, Benchmark, Path.GetFileName(path)), true);
     }
 }
 
-bool BuildArrays()
+void WritePadding(string tree, int layout)
+{
+    var random = new Random(layout);
+    var benchmark = Path.Combine(tree, Benchmark);
+    var names = Directory.GetFiles(benchmark, "*.cs")
+        .Select(path => Path.GetFileNameWithoutExtension(path))
+        .Where(name => !name.Contains('.', StringComparison.Ordinal) && !name.EndsWith("Padding", StringComparison.Ordinal) && !name.Contains("New", StringComparison.Ordinal))
+        .Order(StringComparer.Ordinal)
+        .Prepend("A0")
+        .ToArray();
+    var calls = new StringBuilder("        sum = FirstPadding.Fill(sum);\n");
+    WritePaddingFile(Path.Combine(tree, Framework, "A0Padding.cs"), "bottlenoselabs.Dna.Framework", "public static class FirstPadding", random);
+    foreach (var name in names)
+    {
+        WritePaddingFile(Path.Combine(benchmark, name + "Padding.cs"), "bottlenoselabs.Dna.Benchmarks.Storage", $"internal static class {name}Padding", random);
+        _ = calls.Append(CultureInfo.InvariantCulture, $"        sum = {name}Padding.Fill(sum);\n");
+    }
+
+    File.WriteAllText(Path.Combine(benchmark, "TrialPadding.Layout.cs"), $$"""
+        namespace bottlenoselabs.Dna.Benchmarks.Storage;
+
+        internal static partial class TrialPadding
+        {
+            static partial void FillAll(ref ulong sum)
+            {
+        {{calls}}    }
+        }
+
+        """);
+}
+
+void WritePaddingFile(
+    string path,
+    string folderNamespace,
+    string type,
+    Random random)
+{
+    var lines = new StringBuilder();
+    for (var i = random.Next(1, MostPaddingLines); i > 0; i--)
+    {
+        _ = lines.Append(CultureInfo.InvariantCulture, $"        value = (value * {random.Next(3, 60_000)}) ^ (value >> {random.Next(1, 60)});\n");
+    }
+
+    File.WriteAllText(path, $$"""
+        using System.Runtime.CompilerServices;
+
+        namespace {{folderNamespace}};
+
+        {{type}}
+        {
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            public static ulong Fill(ulong value)
+            {
+        {{lines}}        return value;
+            }
+        }
+
+        """);
+}
+
+bool BuildArrays(int layout)
 {
     foreach (var hasChecks in new[] { true, false })
     {
-        if (!BuildInBoth((folder, tree) => BuildArraysIn(folder, tree, hasChecks)))
+        if (!BuildInBoth((folder, tree) => BuildArraysIn(folder, GetProgramName(tree, hasChecks), layout, hasChecks)))
         {
             return false;
         }
@@ -146,17 +223,18 @@ bool BuildInBoth(Func<string, string, bool> build)
     var isMainBuilt = false;
     var mainBuild = new Thread(() => isMainBuilt = build(before, "main"));
     mainBuild.Start();
-    var isBranchBuilt = build(root, "392");
+    var isBranchBuilt = build(after, "392");
     mainBuild.Join();
     return isMainBuilt && isBranchBuilt;
 }
 
 bool BuildArraysIn(
     string folder,
-    string tree,
+    string program,
+    int layout,
     bool hasChecks)
 {
-    var name = GetProgramName(tree, hasChecks);
+    var name = $"{program}-{layout}";
     string[] options = ["-c", "Release", "-p:IsZeroCSharp=true", "-p:GpuApi=None", $"-p:IsEnabledChecks={(hasChecks ? "true" : "false")}"];
     if (!Run(folder, $"build-{name}", "dotnet", ["build", Benchmark, .. options]))
     {
@@ -169,6 +247,7 @@ bool BuildArraysIn(
 
 bool BuildGames(string folder, string tree)
 {
+    File.Delete(Path.Combine(folder, Framework, "A0Padding.cs"));
     if (!Run(folder, $"cook-{tree}", "dotnet", ["run", "--project", Assetyard, "--configuration", "Release", "--", "cook", "src/cs", "--gpu-api", "None"]))
     {
         return false;
@@ -188,29 +267,40 @@ bool BuildGames(string folder, string tree)
 void TimeArrays()
 {
     Thread.Sleep(TimeSpan.FromSeconds(SecondsAfterBuilding));
-    for (var round = 1; round <= roundCount; round++)
+    for (var round = 0; round < layoutCount * RoundsOfALayout; round++)
     {
-        Rest($"Round {round} of the arrays");
+        var layout = (round % layoutCount) + 1;
+        Rest($"Round {round + 1} of the arrays, with layout {layout}");
         for (var number = 0; number < cases.Length; number++)
         {
-            foreach (var (tree, _, hasChecks) in round % 2 == 0 ? builds.Reverse() : builds)
+            foreach (var (tree, hasChecks) in round % 2 == 0 ? builds : builds.Reverse())
             {
                 if (number < FirstNewCase || tree != "main")
                 {
-                    var program = GetProgramName(tree, hasChecks);
-                    var output = Start(Path.Combine(programs, program + extension), [number.ToString(CultureInfo.InvariantCulture)], out _);
-                    var match = Regex.Match(output, $@"info: {Regex.Escape(cases[number].Name)}: ([\d.]+) ns");
-                    Add(program, cases[number].Name, match.Success ? double.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture) : double.NaN);
+                    TimeCase(GetProgramName(tree, hasChecks), number, layout);
                 }
             }
         }
     }
 }
 
+void TimeCase(
+    string program,
+    int number,
+    int layout)
+{
+    var name = cases[number].Name;
+    var output = Start(Path.Combine(programs, $"{program}-{layout}{extension}"), [number.ToString(CultureInfo.InvariantCulture)], out _);
+    var match = Regex.Match(output, $@"info: {Regex.Escape(name)}: ([\d.]+) ns");
+    var time = match.Success ? double.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture) : double.NaN;
+    var best = times.GetValueOrDefault((program, name, layout), double.MaxValue);
+    times[(program, name, layout)] = Math.Min(best, time);
+}
+
 void TimeGames()
 {
     Thread.Sleep(TimeSpan.FromSeconds(SecondsAfterBuilding));
-    for (var round = 1; round <= roundCount; round++)
+    for (var round = 1; round <= RoundsOfAGame; round++)
     {
         Rest($"Round {round} of the games");
         foreach (var (game, recording) in games)
@@ -218,9 +308,9 @@ void TimeGames()
             string[] trees = round % 2 == 0 ? ["392", "main"] : ["main", "392"];
             foreach (var tree in trees)
             {
-                var program = GetBuiltProgram(tree == "main" ? before : root, "Games." + game);
+                var program = GetBuiltProgram(tree == "main" ? before : after, "Games." + game);
                 _ = Start(program, ["--no-window", "--replay-input", Path.Combine(root, Benchmark, "Recordings", recording)], out var seconds);
-                Add(tree, game, seconds);
+                times[(tree, game, round)] = seconds;
             }
         }
     }
@@ -260,33 +350,19 @@ string Start(
 
 void Rest(string what)
 {
-    for (var i = 0; i < MostRests; i++)
+    var heat = Computer.ReadHeat();
+    for (var i = 0; i < MostRests && heat.IsSlowed == true; i++)
     {
         Thread.Sleep(TimeSpan.FromSeconds(SecondsBetweenRests));
-        var heat = Computer.ReadHeat();
-        if (heat.IsSlowed != true || i == MostRests - 1)
-        {
-            Console.WriteLine($"{what}: {Computer.ReadLoad()}, {heat.Text}");
-            return;
-        }
-    }
-}
-
-void Add(
-    string program,
-    string name,
-    double time)
-{
-    if (!times.TryGetValue((program, name), out var all))
-    {
-        all = times[(program, name)] = [];
+        heat = Computer.ReadHeat();
     }
 
-    all.Add(time);
+    Console.WriteLine($"{what}: {Computer.ReadLoad()}, {heat.Text}");
 }
 
 void WriteArrays()
 {
+    Write("\nEach is the middle of the layouts, and the lowest and the highest. A difference that's smaller than those ranges isn't one.");
     Write("\n| Nanoseconds, or as it says | `main` | #392 | `main`, no checks | #392, no checks |\n|---|---|---|---|---|");
     foreach (var (name, text) in cases)
     {
@@ -296,6 +372,7 @@ void WriteArrays()
 
 void WriteGames()
 {
+    Write($"\nEach is the middle of {RoundsOfAGame} runs, and the shortest and the longest.");
     Write("\n| Seconds to replay | `main` | #392 |\n|---|---|---|");
     foreach (var (game, _) in games)
     {
@@ -305,17 +382,17 @@ void WriteGames()
 
 string Format(string program, string name)
 {
-    if (!times.TryGetValue((program, name), out var all))
+    var sorted = times.Where(time => time.Key.Program == program && time.Key.Case == name).Select(time => time.Value).Order().ToArray();
+    if (sorted.Length == 0)
     {
         return "–";
     }
 
-    if (all.Any(double.IsNaN))
+    if (sorted.Any(double.IsNaN))
     {
         return "failed";
     }
 
-    var sorted = all.Order().ToArray();
     var middle = sorted[sorted.Length / 2];
     var divisor = middle >= 1000 ? 1000 : 1;
     var unit = divisor == 1 ? string.Empty : " µs";

@@ -10,6 +10,11 @@ if (result.IsError)
     return 1;
 }
 
+if (TrialPadding.Fill(args.Length) == ulong.MaxValue)
+{
+    Log.Info("The padding is there, so that the code lies elsewhere"u8);
+}
+
 const int caseCount = 28;
 if (args.Length == 0)
 {
