@@ -47,6 +47,41 @@ public sealed class CookerTests : IDisposable
     }
 
     [Fact]
+    public void ACookedFileIsAsOldAsTheStartOfItsCookSoASaveDuringItIsNewer()
+    {
+        var cookedPath = Path.Combine(_folder.FullName, "cooked");
+        var saveTime = DateTime.MinValue;
+
+        var isCooked = Cooker.CookWithItsStartTime(cookedPath, () =>
+        {
+            saveTime = DateTime.UtcNow;
+            File.WriteAllText(cookedPath, "1");
+            File.SetLastWriteTimeUtc(cookedPath, saveTime.AddMinutes(1));
+            return true;
+        });
+
+        Assert.True(isCooked);
+        Assert.True(File.GetLastWriteTimeUtc(cookedPath) <= saveTime);
+    }
+
+    [Fact]
+    public void ACopiedFileIsCopiedAgainWhenAnotherOneReplacesItEvenIfThatIsOlderThanTheCopy()
+    {
+        var rawPath = Path.Combine(_folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Raw")).FullName, "a.txt");
+        var cookedPath = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "None", "a.txt");
+        var now = DateTime.UtcNow;
+        File.WriteAllText(rawPath, "1");
+        File.SetLastWriteTimeUtc(rawPath, now.AddDays(-2));
+        Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
+        File.WriteAllText(rawPath, "2");
+        File.SetLastWriteTimeUtc(rawPath, now.AddDays(-1));
+
+        Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
+
+        Assert.Equal("2", File.ReadAllText(cookedPath));
+    }
+
+    [Fact]
     public void AnIconThatCantBeReadFailsTheCook()
     {
         var iconFolder = _folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Raw", "Game.icons")).FullName;
