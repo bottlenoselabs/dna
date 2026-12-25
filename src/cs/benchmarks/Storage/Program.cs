@@ -3,7 +3,11 @@
 
 using bottlenoselabs.Dna.Benchmarks.Storage;
 
-var result = Memory.Initialize(new MemoryOptions());
+var options = new MemoryOptions
+{
+    GeneralBudget = 2048 * MemoryOptions.Megabyte
+};
+var result = Memory.Initialize(options);
 if (result.IsError)
 {
     Log.Error("The timing couldn't start: {0}"u8, result.Error);
@@ -15,7 +19,7 @@ if (TrialPadding.Fill(args.Length) == ulong.MaxValue)
     Log.Info("The padding is there, so that the code lies elsewhere"u8);
 }
 
-const int caseCount = 28;
+const int caseCount = 48;
 if (args.Length == 0)
 {
     for (var i = 0; i < caseCount; i++)

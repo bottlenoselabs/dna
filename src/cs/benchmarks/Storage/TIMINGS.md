@@ -2,8 +2,31 @@
 
 This branch times arrays and entities before and after [#392](https://github.com/bottlenoselabs/dna/pull/392), and both games. It's only for that: don't merge it.
 
-- **Before** is `ecfed16b`, the commit of `main` that #392 starts from.
-- **After** is `9250a0b6`, #392's commit.
+| Version | Commit | What it is |
+|---|---|---|
+| `main` | `ecfed16b` | Where #392 starts from: a full `ArrayDynamic` moves its items to a larger block |
+| #392 | `9250a0b6` | Each `ArrayDynamic` reserves 2 GB of addresses and gets memory as it grows, so its items never move |
+| #392 with the cure | `249bc8e8` | A trial that isn't in #392 yet: see [the cure](#the-cure) |
+| The cure, 640 bytes only | `da8cdcd1` | The same without its second step, to see how much that one does |
+
+## What's wrong with #392
+
+Its first timings missed two things. Both were seen on a Mac with an Apple M4, and nothing here was ever timed on Windows.
+
+**Many arrays push each other out of the L1 cache:**
+
+- A CPU decides by an address' last 12 to 14 bits where it keeps the memory in L1. It has room for only 8 to 12 pieces that agree in those bits.
+- In #392, every array starts at the same place in its page. So when a loop uses more arrays than fit, each read throws out what another array needs next.
+- On a Mac, large blocks from the C library do the same, also on `main`: those of an `ArrayBounded`, and an entity table's columns.
+
+**Every array takes at least 64 KB.** So about 1,000 arrays of one item fill the default budget of 64 MB, and the game ends.
+
+### The cure
+
+1. Each array starts 640 bytes further on in its page than the one before, and its first item is at the start of a cache line.
+2. Each array also starts one page further on, inside its 2 GB. That's probably for the TLB, a CPU's small table of page addresses, which has places like L1's.
+3. An array gets one page of memory at first, not 64 KB.
+4. Each large block of the allocator starts 640 bytes further on too. That would be a pull request of its own.
 
 ## Running it
 
@@ -13,19 +36,65 @@ Close other programs, plug a laptop in, and run this from the repository's root:
 dotnet src/cs/scripts/TimeArrays.cs
 ```
 
-It builds both versions in temporary work trees with Zero C#, with and without checks, and times them in turns. On the Mac below, that takes about 7 minutes. The tables are in `artifacts/array-timings.md` too.
+It builds the four versions in temporary work trees with Zero C#, and times them in turns. On a cool Mac, that takes about 15 minutes. The tables are in `artifacts/array-timings.md` too.
 
 | To time | Run |
 |---|---|
 | Only the arrays and entities | `dotnet src/cs/scripts/TimeArrays.cs arrays` |
 | Only the games | `dotnet src/cs/scripts/TimeArrays.cs games` |
+| Quickly, to see whether it works | `dotnet src/cs/scripts/TimeArrays.cs arrays 1` |
 | With 10 layouts of the code, not 5 | `dotnet src/cs/scripts/TimeArrays.cs 10` |
 
-`Program.cs` runs one case by its number, or all of them without one. The cases are in `TrialCases.cs`, and the ones that `main` can't build are in the files with `New` in their name.
+- **It has never run on Windows.** CI ran #392's tests and both games there, but not this. If a step fails, the last lines say why, and name the log.
+- **If a path is too long,** set the variable `TMP` to a short folder, such as `C:\t`, and run it again. What it builds has paths of up to 211 characters inside the temporary folder.
+- `Program.cs` runs one case by its number, or all of them without one. The cases are in `TrialCases*.cs`, and `main` can't build the ones in files with `New` in their name.
+
+## What only Windows can answer
+
+These CPUs have other caches and other pages than a Mac, so these are guesses until a computer with an Intel or an AMD CPU has run them:
+
+| Question | Compare |
+|---|---|
+| Are a few arrays enough to be slow in #392, on AMD? | "a random one of 2 arrays", "6 `ArrayDynamic`s" and "Read one `ArrayDynamic` and write the next": #392 with the cure |
+| How much does the second step of the cure do there? | The cure with "640 bytes only" |
+| Do 128 bytes between arrays do, or must it be 640? | "Read one `ArrayDynamic` and write the next, from 128 bytes further on" in #392, with the row without those last words in the cure |
+| How dear is a new page? | "`Add` while it grows", with "`Add` with room" |
+| Do large blocks need the cure there too? | "12 `ArrayBounded`s" and "12 columns": `main` with the cure |
+
+- **A few arrays on AMD:** its L1 finds memory by a hash of address bits 12 to 27, says [a paper](https://misc0110.net/files/takeaway.pdf) on CPUs up to 2019 (section 3.2). Arrays 2 GB apart agree in all of them, so two would throw each other out. On newer CPUs, maybe three.
+- **128 or 640 bytes:** a read may have to wait for an earlier write to the same place in another page, which is called 4K aliasing.
+- **New pages:** they're 4 KB on Windows and 16 KB on a Mac, so a growing array asks for four times as many.
 
 ## On a Mac
 
-A MacBook Air (Apple M4, macOS 27.2) that was cool. This is what the script wrote. Each number is the middle of the five layouts, with the lowest and the highest:
+A MacBook Air (Apple M4, macOS 27.2). These numbers show which differences to expect, not how large they are elsewhere.
+
+### Many arrays, and where they start
+
+**These are rough:** one layout of the code, on a warm Mac while other programs ran. So they're higher than on a cool Mac, and can't be compared with the tables below. A full run follows.
+
+| Nanoseconds | `main` | #392 | #392 with the cure | The cure, 640 bytes only |
+|---|---|---|---|---|
+| Read the first item of a random one of 2 arrays | 1.28 | 1.12 | 1.13 | 1.13 |
+| `Add` to a random one of 32 arrays | 4.12 | 8.82 | 2.98 | 3.99 |
+| Read the first item of a random one of 32 arrays | 1.28 | 3.67 | 1.13 | 2.16 |
+| `Add` to a random one of 512 arrays | 4.79 | 10.96 | 4.58 | 7.82 |
+| Read the first item of a random one of 512 arrays | 1.06 | 6.15 | 1.52 | 5.27 |
+| 6 `ArrayDynamic`s of 10,000 numbers in step, each number | 0.38 | 0.49 | 0.24 | 0.29 |
+| 12 `ArrayDynamic`s of 10,000 numbers in step, each number | 2.79 | 3.07 | 0.35 | 0.53 |
+| Read one `ArrayDynamic` and write the next, 1,000 items | 0.44 | 0.44 | 0.44 | 0.44 |
+| 6 `ArrayBounded`s of 10,000 numbers in step, each number | 0.34 | 0.35 | 0.27 | – |
+| 12 `ArrayBounded`s of 10,000 numbers in step, each number | 3.15 | 3.40 | 0.41 | – |
+| 12 `ArrayBounded`s of 250,000 numbers in step, each number | 3.16 | 3.27 | 0.41 | – |
+| 12 columns of 10,000 entities in step, each number | 2.82 | 3.10 | 0.37 | – |
+| Read a random one of 30,000 items of 64 bytes, `ArrayDynamic` | 2.21 | 2.03 | 1.23 | – |
+
+- **Both steps of the cure help.** Three more runs, in turns, gave the same order each time.
+- **Two arrays, or a copy from one to the next, make no difference here.** On AMD they may.
+
+### `main` and #392
+
+From a cool Mac, before the cure and its cases were there. Each number is the middle of five layouts of the code, with the lowest and the highest:
 
 | Nanoseconds, or as it says | `main` | #392 | `main`, no checks | #392, no checks |
 |---|---|---|---|---|
@@ -69,13 +138,7 @@ Counted in CPU cycles, both games take as long as on `main`: 17.25 billion, not 
 
 ## Reading the numbers
 
-- **The script has never run on Windows.** CI ran #392's tests and both games there, but not this. If it fails, its last lines name the log.
-- **Where the code lies changes the time,** even when the code is the same. On the Mac, reading by index on `main` took from 0.51 to 1.00 ns. So the script builds each version five times, with the same random padding between the functions of both.
+- **Where the code lies changes the time,** even when the code is the same. On the Mac, reading by index on `main` takes from 0.51 to 1.00 ns. So the script builds each version five times, with the same random padding between the functions of all of them.
 - **A difference counts only if it's larger than the ranges** behind the numbers. They're the lowest and the highest of the five layouts.
 - **On a CPU with fast and slow cores,** check that the programs ran on fast ones. The script only gives them a high priority.
-- **Compare a computer with itself,** `main` with #392. The Mac's numbers show which differences to expect, not how large they are elsewhere.
-
-These are the most likely to differ on Windows:
-
-- **An array that grows,** and the first reads of a new one. A new page of memory is 4 KB there, and 16 KB on a Mac, so there are four times as many to ask for.
-- **Making and destroying a large array.** #392 gives its memory back when it's destroyed, except for the first 64 KB.
+- **Compare a computer with itself,** one version with another.

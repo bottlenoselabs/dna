@@ -5,6 +5,8 @@ namespace bottlenoselabs.Dna.Benchmarks.Storage;
 
 internal static partial class TrialCases
 {
+    private const int FirstMany = 28;
+
     public static void Run(int number)
     {
         switch (number)
@@ -62,6 +64,9 @@ internal static partial class TrialCases
                 break;
             case 17:
                 TrialEntityPausing.Run("pause-make"u8, 100_000);
+                break;
+            case >= FirstMany:
+                RunMany(number);
                 break;
             default:
                 RunNew(number);
