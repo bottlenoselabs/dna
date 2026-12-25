@@ -8,7 +8,8 @@ internal static class MemoryStackFunctions
     public const int PlaceCount = 89;
     public const long SmallestMaximumBytes = StepBytes;
 
-    private const long BytesForPlaces = 1L << 23;
+    private const long BytesForPlaces = 1L << 24;
+    private const long PagesBetweenPlaces = 2531;
     private const long LargestGrowthBytes = 1L << 20;
     private const int StepBytes = 1 << 16;
     private const int ArrayAlignment = 16;
@@ -203,8 +204,15 @@ internal static class MemoryStackFunctions
         return true;
     }
 
-    public static int GetFirstArrayOffset(int place, int pageBytes)
+    public static long GetStackOffset(int stackNumber, int pageBytes)
     {
+        var pageCount = BytesForPlaces / pageBytes;
+        return stackNumber * PagesBetweenPlaces % pageCount * pageBytes;
+    }
+
+    public static int GetFirstArrayOffset(int stackNumber, int pageBytes)
+    {
+        var place = stackNumber % PlaceCount;
         var firstItemOffset = LargestLineBytes + (place * BytesBetweenPlaces % (pageBytes / 2));
         return firstItemOffset - MemoryStackArray.SizeBytes;
     }
@@ -217,7 +225,7 @@ internal static class MemoryStackFunctions
     public static long GetReservedBytes(long maximumBytes)
     {
         var wholeSteps = (long)MemoryAllocatorFunctions.AlignUp((nuint)maximumBytes, StepBytes);
-        return wholeSteps + (TargetPlatform.IsBrowser ? StepBytes : BytesForPlaces);
+        return wholeSteps + StepBytes + (TargetPlatform.IsBrowser ? 0 : BytesForPlaces);
     }
 
     public static bool GrowArray(MemoryStackArray* array, long itemCount)
@@ -329,17 +337,19 @@ internal static class MemoryStackFunctions
 
     private static bool Commit(ref MemoryStackState stack, long sizeBytes)
     {
-        var after = (long)MemoryAllocatorFunctions.AlignUp((nuint)sizeBytes, StepBytes);
         unsafe
         {
-            var end = (byte*)Unsafe.AsPointer(ref stack) + stack.CommittedBytes;
-            if (!MemoryPages.Commit(end, (nuint)(after - stack.CommittedBytes)))
+            var start = (byte*)Unsafe.AsPointer(ref stack);
+            var end = MemoryAllocatorFunctions.AlignUp(start + sizeBytes, StepBytes);
+            var committedEnd = start + stack.CommittedBytes;
+            if (!MemoryPages.Commit(committedEnd, (nuint)(end - committedEnd)))
             {
                 return false;
             }
+
+            stack.CommittedBytes = end - start;
         }
 
-        stack.CommittedBytes = after;
         return true;
     }
 
@@ -384,13 +394,13 @@ internal static class MemoryStackFunctions
         }
 
         ref var stacks = ref MemoryRegistryFunctions.GetStacks();
-        var place = Interlocked.Increment(ref stacks.ReservedCount) % PlaceCount;
+        var stackNumber = Interlocked.Increment(ref stacks.ReservedCount);
         var pageBytes = CpuMemoryInfo.Current.PageSize;
         if (!TargetPlatform.IsBrowser)
         {
             unsafe
             {
-                address += place * pageBytes;
+                address += GetStackOffset(stackNumber, pageBytes);
             }
         }
 
@@ -404,7 +414,7 @@ internal static class MemoryStackFunctions
         stack = new MemoryStackState
         {
             LastGeneration = FirstGeneration,
-            FirstArrayOffset = (ushort)GetFirstArrayOffset(place, pageBytes),
+            FirstArrayOffset = (ushort)GetFirstArrayOffset(stackNumber, pageBytes),
             CapacityBytes = pageBytes,
             CommittedBytes = pageBytes
         };
