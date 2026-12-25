@@ -191,12 +191,10 @@ public readonly struct ArrayDynamic<T>
 
     public void Destroy()
     {
-        if (_array == null || !CheckUsable() || !IsAlive)
+        if (_array != null && (Checks.IsEnabled || IsAlive) && CheckUsable())
         {
-            return;
+            ArrayFunctions.Destroy(_array, _generation);
         }
-
-        ArrayFunctions.Destroy(_array);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

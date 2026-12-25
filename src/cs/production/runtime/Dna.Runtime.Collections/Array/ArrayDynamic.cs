@@ -18,7 +18,7 @@ public static class ArrayDynamic
         var array = stack.AddArray(sizeof(T));
         unsafe
         {
-            array->OwnsStack = true;
+            array->Generation |= MemoryStackArray.OwnsStackBit;
         }
 
         return new ArrayDynamic<T>(array);

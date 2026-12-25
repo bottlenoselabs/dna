@@ -67,13 +67,16 @@ internal static class ArrayFunctions
         }
     }
 
-    public static void Destroy(MemoryStackArray* array)
+    public static void Destroy(MemoryStackArray* array, uint generation)
     {
         unsafe
         {
-            if (array->OwnsStack)
+            if ((generation & MemoryStackArray.OwnsStackBit) != 0)
             {
-                MemoryStackFunctions.Destroy(array->Stack);
+                if (MemoryStackFunctions.EndGeneration(ref array->Generation, generation))
+                {
+                    MemoryStackFunctions.Destroy(array->Stack);
+                }
             }
             else if (!MemoryStackFunctions.RemoveArray(array))
             {
