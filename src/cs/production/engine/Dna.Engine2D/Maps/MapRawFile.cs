@@ -18,6 +18,24 @@ internal static class MapRawFile
         return Save(ref map, true);
     }
 
+    public static bool HasChanged(in Map map)
+    {
+        var path = StringDynamic.Create(Memory.Allocator);
+        _ = path.Append(map.Path) && path.Append(".json"u8);
+        var file = Files.Open(FileFolder.RawAssets, path.AsUtf8());
+        path.Destroy();
+        var read = file.ReadAll(Memory.Allocator, out var block);
+        file.Close();
+        if (read.IsError)
+        {
+            return true;
+        }
+
+        var hash = FileHash.Create(block.Bytes);
+        Memory.Allocator.Free(block);
+        return hash != map.RawHash;
+    }
+
     private static Result Save(ref Map map, bool isReplacingChanges)
     {
         if (Game.IsReplaying)

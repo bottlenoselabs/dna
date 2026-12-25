@@ -223,6 +223,7 @@ public sealed class MapPlacingTests : IDisposable
         var cooked = File.ReadAllBytes(_cookedPath);
         var place = cooked.AsSpan().IndexOf([.. BitConverter.GetBytes(8f), .. BitConverter.GetBytes(1f)]);
         BitConverter.GetBytes(7f).CopyTo(cooked, place);
+        File.WriteAllText(_rawPath, _raw);
         File.WriteAllBytes(_cookedPath, cooked);
         Editing.CookedCount--;
 
