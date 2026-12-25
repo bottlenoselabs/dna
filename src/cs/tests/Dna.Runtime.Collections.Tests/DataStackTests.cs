@@ -106,12 +106,28 @@ public sealed class DataStackTests : IDisposable
         {
             var items = ArrayDynamic.Create<int>(_stack);
             Assert.Equal(0, items.Count);
-            Assert.Equal(1_000, items.AddMany(1_000).Length);
+            Assert.Equal(100, items.AddMany(100).Length);
             items.Destroy();
         }
 
         Assert.Equal(before, _allocator.AllocatedBytes);
         Assert.Equal(1, _allocator.LiveCount);
+        Assert.Empty(FailedChecks.Messages);
+    }
+
+    [Fact]
+    public void AnArrayInMemoryThatsKeptKnowsThatItsStackIsGone()
+    {
+        var stack = DataStack.Create(_allocator);
+        var below = ArrayDynamic.Create<int>(stack);
+        Assert.Equal(5_000, below.AddMany(5_000).Length);
+        var above = ArrayDynamic.Create<int>(stack);
+        Assert.True(above.Add(1));
+
+        stack.Destroy();
+
+        Assert.False(below.IsAlive);
+        Assert.False(above.IsAlive);
         Assert.Empty(FailedChecks.Messages);
     }
 

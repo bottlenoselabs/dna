@@ -12,9 +12,11 @@ internal struct DataStackState
     public uint LastGeneration;
     public int CallSite;
     public Id<MemoryAllocatorState> Allocator;
+    public int FirstArrayOffset;
     public DataStackArray* Top;
     public DataStackState* Next;
     public DataStackState* NextFree;
-    public long CommittedBytes;
+    public int CapacityBytes;
+    public int CommittedBytes;
     public bool StaysReadable;
 }

@@ -70,7 +70,7 @@ public sealed class ArrayDynamicTests : IDisposable
 
         Assert.Equal([1], items.AsSpan().ToArray());
         Assert.True(items.Add(2));
-        Assert.Contains("couldn't grow to 2147483648 items: it gets at most 2048 MB", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
+        Assert.Contains("couldn't grow to 2147483648 items: it gets at most 2042 MB", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
         items.Destroy();
     }
 
@@ -172,7 +172,6 @@ public sealed class ArrayDynamicTests : IDisposable
 
         var next = ArrayDynamic.Create<int>(_allocator);
         Assert.True(next.Add(2));
-        Assert.InRange(_allocator.AllocatedBytes, 1, 65_536);
         while (next.Count <= 500_000)
         {
             Assert.True(next.Add(3));
@@ -181,6 +180,42 @@ public sealed class ArrayDynamicTests : IDisposable
         Assert.True(Unsafe.AreSame(ref far, ref next[500_000]));
         Assert.Equal(0, Unsafe.Add(ref far, 1));
         next.Destroy();
+        Assert.Empty(FailedChecks.Messages);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(4_000)]
+    [InlineData(16_000)]
+    [InlineData(40_000)]
+    [InlineData(1_000_000)]
+    public void AnArrayTakesAtMostTwiceWhatItNeeds(int byteCount)
+    {
+        var bytes = ArrayDynamic.Create<byte>(_allocator);
+
+        for (var i = 0; i < byteCount; i++)
+        {
+            _ = bytes.Add(1);
+        }
+
+        Assert.InRange(_allocator.AllocatedBytes, byteCount, 2 * (byteCount + Memory.Cpu.PageSize));
+        bytes.Destroy();
+        Assert.Empty(FailedChecks.Messages);
+    }
+
+    [Theory]
+    [InlineData(40_000)]
+    [InlineData(4_000_000)]
+    public void AnArrayCountsTheSameWhateverItsStackHeldBefore(int byteCount)
+    {
+        var earlier = ArrayDynamic.Create<byte>(_allocator);
+        Assert.Equal(byteCount, earlier.AddMany(byteCount).Length);
+        earlier.Destroy();
+
+        var items = ArrayDynamic.Create<byte>(_allocator);
+
+        Assert.Equal(Memory.Cpu.PageSize, _allocator.AllocatedBytes);
+        items.Destroy();
         Assert.Empty(FailedChecks.Messages);
     }
 
