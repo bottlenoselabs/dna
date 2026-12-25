@@ -308,10 +308,13 @@ internal struct WorldState
                 return;
             }
 
-            if (!CanChange() || !MoveWith(entity, index))
+            var addedValue = value;
+            if (CanChange() && MoveWith(entity, index))
             {
-                return;
+                Get<T>(entity) = addedValue;
             }
+
+            return;
         }
 
         Get<T>(entity) = value;

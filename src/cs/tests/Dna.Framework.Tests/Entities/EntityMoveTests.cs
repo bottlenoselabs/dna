@@ -57,6 +57,33 @@ public sealed class EntityMoveTests : IDisposable
         }
     }
 
+    [Fact]
+    public void EntitiesAreGivenAPartOfAComponentThatTheyHave()
+    {
+        var entities = new Entity[EntityCount];
+        for (var i = 0; i < EntityCount; i++)
+        {
+            entities[i] = _world.CreateEntity().Set(new TestGust { Wind = new TestWind { Value = i } });
+        }
+
+        for (var i = 0; i < EntityCount; i++)
+        {
+            _ = entities[i].Set(entities[i].Get<TestGust>().Wind);
+            Assert.Equal(i, entities[i].Get<TestWind>().Value);
+        }
+    }
+
+    [Fact]
+    public void AnEntityIsGivenAValueOfATableThatGrows()
+    {
+        var first = _world.CreateEntity().Set(new TestWind { Value = 1 });
+        for (var i = 1; i < EntityCount; i++)
+        {
+            var added = _world.CreateEntity().Set(first.Get<TestWind>());
+            Assert.Equal(1, added.Get<TestWind>().Value);
+        }
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
