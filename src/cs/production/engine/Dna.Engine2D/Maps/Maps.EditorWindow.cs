@@ -18,12 +18,12 @@ public static partial class Maps
             return;
         }
 
-        ref readonly var map = ref world.Get<Map>();
+        ref var map = ref world.Get<Map>();
         Ui.TextWrapped(GetHelp(editing));
         ShowTiles(map, ref editing);
         ShowKinds(map, ref editing);
         ShowUndoButtons(ref editing);
-        ShowSaveButton(map, ref editing);
+        ShowSaveButton(ref map, ref editing);
         editor.EndWindow();
     }
 
@@ -157,8 +157,13 @@ public static partial class Maps
         Ui.SameLine();
     }
 
-    private static void ShowSaveButton(in Map map, ref MapEditing editing)
+    private static void ShowSaveButton(ref Map map, ref MapEditing editing)
     {
+        if (!editing.History.IsChanged)
+        {
+            editing.SaveError = ErrorCode.None;
+        }
+
         var options = new UiButtonOptions
         {
             Kind = UiButtonKind.Primary,
@@ -166,16 +171,7 @@ public static partial class Maps
         };
         if (Ui.Button("Save map"u8, options))
         {
-            var saved = MapRawFile.Save(map);
-            editing.HasSaveFailed = saved.IsError;
-            if (saved.IsError)
-            {
-                Log.Error("{0}"u8, saved.Error);
-            }
-            else
-            {
-                editing.History.SetSaved();
-            }
+            KeepSaveResult(MapRawFile.Save(ref map), ref editing);
         }
 
         Ui.Tooltip("Writes the map to its file in Assets/Raw"u8);
@@ -183,9 +179,37 @@ public static partial class Maps
         {
             Ui.Text("This map has no raw file to save to."u8);
         }
-        else if (editing.HasSaveFailed)
+        else if (editing.SaveError == ErrorCode.FileChanged)
+        {
+            ShowSaveOverButton(ref map, ref editing);
+        }
+        else if (editing.SaveError != ErrorCode.None)
         {
             Ui.Text("The map wasn't saved: the log says why."u8);
         }
+    }
+
+    private static void ShowSaveOverButton(ref Map map, ref MapEditing editing)
+    {
+        Ui.TextWrapped("The map wasn't saved: its file changed since the game read it."u8);
+        var options = new UiButtonOptions { Kind = UiButtonKind.Danger };
+        if (Ui.Button("Save over it"u8, options))
+        {
+            KeepSaveResult(MapRawFile.SaveOver(ref map), ref editing);
+        }
+
+        Ui.Tooltip("Replaces the file's rows and entities with the map's"u8);
+    }
+
+    private static void KeepSaveResult(in Result saved, ref MapEditing editing)
+    {
+        editing.SaveError = saved.IsError ? saved.Error.Code : ErrorCode.None;
+        if (saved.IsError)
+        {
+            Log.Error("{0}"u8, saved.Error);
+            return;
+        }
+
+        editing.History.SetSaved();
     }
 }

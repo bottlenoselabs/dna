@@ -9,8 +9,8 @@ namespace bottlenoselabs.Dna.Engine2D.Tests;
 [Collection(nameof(Memory))]
 public sealed class AnimationClipReloadingTests : IDisposable
 {
-    private const int SecondKeysOffsetX = 48;
-    private const int FirstNameByte = 60;
+    private const int SecondKeysOffsetX = 60;
+    private const int FirstNameByte = 72;
 
     private readonly string _name = $"reloaded-{Guid.NewGuid():N}.clip2d";
     private readonly string _cookedPath;

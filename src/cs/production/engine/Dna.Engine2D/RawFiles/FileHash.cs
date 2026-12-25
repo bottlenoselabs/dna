@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Engine2D;
 
-internal static class CookedHash
+internal static class FileHash
 {
     private const ulong Start = 14695981039346656037;
     private const ulong Prime = 1099511628211;

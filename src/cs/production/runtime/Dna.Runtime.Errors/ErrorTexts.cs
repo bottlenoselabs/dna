@@ -79,6 +79,7 @@ internal static class ErrorTexts
             ErrorCode.FileUnreadable => "A file can't be read."u8,
             ErrorCode.FileUnwritable => "A file can't be written."u8,
             ErrorCode.FileDamaged => "A file is damaged."u8,
+            ErrorCode.FileChanged => "A file changed since it was read."u8,
             ErrorCode.WrongVersion => "It's the wrong version."u8,
             ErrorCode.NotParsed => "It couldn't be parsed."u8,
             ErrorCode.OutOfRange => "A value is out of range."u8,

@@ -7,4 +7,5 @@ internal struct GameSharedState
 {
     public bool HasWindow;
     public bool IsRecordingOrReplaying;
+    public bool IsReplaying;
 }

@@ -11,6 +11,7 @@
   <ItemGroup>
     <Compile Include="../FileReplacer.cs" Link="FileReplacer.cs" />
     <Compile Include="../FolderWatcher.cs" Link="FolderWatcher.cs" />
+    <Compile Include="../../engine/Dna.Engine2D/RawFiles/FileHash.cs" Link="FileHash.cs" />
   </ItemGroup>
 
   <ItemGroup>

@@ -8,16 +8,34 @@ internal static class MapRawFile
     private const int TextCapacity = 4096;
     private const int MostBytesOfASymbol = 3;
 
-    public static Result Save(in Map map)
+    public static Result Save(ref Map map)
     {
+        return Save(ref map, false);
+    }
+
+    public static Result SaveOver(ref Map map)
+    {
+        return Save(ref map, true);
+    }
+
+    private static Result Save(ref Map map, bool isReplacingChanges)
+    {
+        if (Game.IsReplaying)
+        {
+            return Result.Success;
+        }
+
         var path = StringDynamic.Create(Memory.Allocator);
         var isWhole = path.Append(map.Path) && path.Append(".json"u8);
-        var result = isWhole ? SaveTo(path.AsUtf8(), map) : CreateMemoryError();
+        var result = isWhole ? SaveTo(path.AsUtf8(), ref map, isReplacingChanges) : CreateMemoryError();
         path.Destroy();
         return result.IsError ? result.Error : Result.Success;
     }
 
-    private static Result SaveTo(ReadOnlySpan<byte> path, in Map map)
+    private static Result SaveTo(
+        ReadOnlySpan<byte> path,
+        ref Map map,
+        bool isReplacingChanges)
     {
         var file = Files.Open(FileFolder.RawAssets, path);
         var read = file.ReadAll(Memory.Allocator, out var block);
@@ -25,6 +43,12 @@ internal static class MapRawFile
         if (read.IsError)
         {
             return read.Error;
+        }
+
+        if (!isReplacingChanges && FileHash.Create(block.Bytes) != map.RawHash)
+        {
+            Memory.Allocator.Free(block);
+            return Error.Create(ErrorCode.FileChanged, "The raw map '{0}' changed since the game read it, so it wasn't saved."u8, path);
         }
 
         var withRows = StringDynamic.Create(Memory.Allocator, TextCapacity);
@@ -48,6 +72,11 @@ internal static class MapRawFile
         if (!result.IsError)
         {
             result = Files.Replace(FileFolder.RawAssets, path, text.AsUtf8());
+        }
+
+        if (!result.IsError)
+        {
+            map.RawHash = FileHash.Create(text.AsUtf8());
         }
 
         text.Destroy();
