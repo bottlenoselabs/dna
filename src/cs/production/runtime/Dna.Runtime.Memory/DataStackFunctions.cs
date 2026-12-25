@@ -5,14 +5,19 @@ namespace bottlenoselabs.Dna.Runtime;
 
 internal static class DataStackFunctions
 {
-    private const long LargestBytes = 1L << 31;
-    private const long LargestBytesInBrowser = 1L << 24;
-    private const long StepBytes = 1L << 16;
+    public const int PlaceCount = 89;
+
+    private const long ReservedBytes = 1L << 31;
+    private const long ReservedBytesInBrowser = 1L << 24;
     private const long LargestGrowthBytes = 1L << 20;
+    private const int StepBytes = 1 << 16;
+    private const int LargestPageBytes = 1 << 16;
     private const int ArrayAlignment = 16;
+    private const int LargestLineBytes = 128;
+    private const int BytesBetweenPlaces = 5 * LargestLineBytes;
     private const uint FirstGeneration = 0x5EED0000;
 
-    public static long ReservedBytes => TargetPlatform.IsBrowser ? LargestBytesInBrowser : LargestBytes;
+    public static long LargestBytes => TargetPlatform.IsBrowser ? ReservedBytesInBrowser : ReservedBytes - (PlaceCount * LargestPageBytes);
 
     public static DataStackState* Create(Id<MemoryAllocatorState> allocatorId, int callSite)
     {
@@ -32,9 +37,9 @@ internal static class DataStackFunctions
         stack.CallSite = callSite;
         stack.Allocator = allocatorId;
         ref var state = ref MemoryRegistryFunctions.GetAllocator(allocatorId);
-        MemoryAllocatorFunctions.AddAllocated(ref state, stack.CommittedBytes);
-        AddCapacity(ref state, stack.CommittedBytes);
-        RecordAllocated(ref state, stack, stack.CommittedBytes);
+        MemoryAllocatorFunctions.AddAllocated(ref state, stack.CapacityBytes);
+        AddCapacity(ref state, stack.CapacityBytes);
+        RecordAllocated(ref state, stack, stack.CapacityBytes);
         return address;
     }
 
@@ -47,11 +52,12 @@ internal static class DataStackFunctions
         }
 
         ref var state = ref MemoryRegistryFunctions.GetAllocator(stack.Allocator);
-        MemoryAllocatorFunctions.AddFreed(ref state, stack.CommittedBytes);
-        AddCapacity(ref state, -stack.CommittedBytes);
-        MemoryAllocatorFunctions.Record(ref state, stack.Allocator.Slot, MemoryEventKind.Free, stack.CommittedBytes, 0);
+        MemoryAllocatorFunctions.AddFreed(ref state, stack.CapacityBytes);
+        AddCapacity(ref state, -stack.CapacityBytes);
+        MemoryAllocatorFunctions.Record(ref state, stack.Allocator.Slot, MemoryEventKind.Free, stack.CapacityBytes, 0);
         stack.Generation = 0;
         stack.Allocator = default;
+        stack.CapacityBytes = CpuMemoryInfo.Current.PageSize;
         unsafe
         {
             if (stack.CommittedBytes > StepBytes && MemoryPages.Decommit((byte*)address + StepBytes, (nuint)(stack.CommittedBytes - StepBytes), stack.StaysReadable))
@@ -95,7 +101,7 @@ internal static class DataStackFunctions
         ref var stack = ref Get(address);
         var start = GetUsedBytes(address);
         var sizeBytes = start + DataStackArray.SizeBytes;
-        if (sizeBytes > stack.CommittedBytes && !GrowTo(ref stack, sizeBytes))
+        if (sizeBytes > stack.CapacityBytes && !GrowTo(ref stack, sizeBytes))
         {
             return null;
         }
@@ -162,6 +168,12 @@ internal static class DataStackFunctions
         return true;
     }
 
+    public static int GetFirstArrayOffset(int place, int pageBytes)
+    {
+        var firstItemOffset = LargestLineBytes + (place * BytesBetweenPlaces % (pageBytes / 2));
+        return firstItemOffset - DataStackArray.SizeBytes;
+    }
+
     public static bool GrowArray(DataStackArray* array, long itemCount)
     {
         unsafe
@@ -169,7 +181,7 @@ internal static class DataStackFunctions
             ref var stack = ref Get(array->Stack);
             var firstItem = (byte*)(array + 1) - (byte*)array->Stack;
             var sizeBytes = firstItem + (itemCount * array->ItemBytes);
-            if (stack.Top != array || (sizeBytes > stack.CommittedBytes && !GrowTo(ref stack, sizeBytes)))
+            if (stack.Top != array || (sizeBytes > stack.CapacityBytes && !GrowTo(ref stack, sizeBytes)))
             {
                 return false;
             }
@@ -204,7 +216,7 @@ internal static class DataStackFunctions
         var top = Get(address).Top;
         if (top == null)
         {
-            return DataStackState.SizeBytes;
+            return Get(address).FirstArrayOffset;
         }
 
         unsafe
@@ -219,7 +231,7 @@ internal static class DataStackFunctions
     {
         unsafe
         {
-            var end = (byte*)Unsafe.AsPointer(ref stack) + stack.CommittedBytes;
+            var end = (byte*)Unsafe.AsPointer(ref stack) + stack.CapacityBytes;
             return end - itemBytes + 1;
         }
     }
@@ -244,28 +256,40 @@ internal static class DataStackFunctions
 
     private static bool GrowTo(ref DataStackState stack, long sizeBytes)
     {
-        if (sizeBytes > ReservedBytes)
+        if (sizeBytes > LargestBytes)
         {
             return false;
         }
 
-        var before = stack.CommittedBytes;
-        var grown = Math.Min(before + Math.Min(before, LargestGrowthBytes), ReservedBytes);
-        var after = (long)MemoryAllocatorFunctions.AlignUp((nuint)Math.Max(sizeBytes, grown), (nuint)StepBytes);
+        var before = stack.CapacityBytes;
+        var grown = Math.Min(before + Math.Min(before, LargestGrowthBytes), LargestBytes);
+        var after = (int)MemoryAllocatorFunctions.AlignUp((nuint)Math.Max(sizeBytes, grown), (nuint)CpuMemoryInfo.Current.PageSize);
+        if (after > stack.CommittedBytes && !Commit(ref stack, after))
+        {
+            return false;
+        }
+
+        stack.CapacityBytes = after;
+        ref var state = ref MemoryRegistryFunctions.GetAllocator(stack.Allocator);
+        MemoryAllocatorFunctions.AddGrown(ref state, after - before);
+        AddCapacity(ref state, after - before);
+        RecordAllocated(ref state, stack, after - before);
+        return true;
+    }
+
+    private static bool Commit(ref DataStackState stack, int sizeBytes)
+    {
+        var after = (int)MemoryAllocatorFunctions.AlignUp((nuint)sizeBytes, StepBytes);
         unsafe
         {
-            var address = (byte*)Unsafe.AsPointer(ref stack);
-            if (!MemoryPages.Commit(address + before, (nuint)(after - before)))
+            var end = (byte*)Unsafe.AsPointer(ref stack) + stack.CommittedBytes;
+            if (!MemoryPages.Commit(end, (nuint)(after - stack.CommittedBytes)))
             {
                 return false;
             }
         }
 
         stack.CommittedBytes = after;
-        ref var state = ref MemoryRegistryFunctions.GetAllocator(stack.Allocator);
-        MemoryAllocatorFunctions.AddGrown(ref state, after - before);
-        AddCapacity(ref state, after - before);
-        RecordAllocated(ref state, stack, after - before);
         return true;
     }
 
@@ -303,8 +327,24 @@ internal static class DataStackFunctions
 
     private static DataStackState* Reserve()
     {
-        var address = MemoryPages.Reserve((nuint)ReservedBytes);
-        if (address == null || !MemoryPages.Commit(address, (nuint)StepBytes))
+        var address = MemoryPages.Reserve((nuint)(TargetPlatform.IsBrowser ? ReservedBytesInBrowser : ReservedBytes));
+        if (address == null)
+        {
+            return null;
+        }
+
+        ref var stacks = ref MemoryRegistryFunctions.GetDataStacks();
+        var place = Interlocked.Increment(ref stacks.ReservedCount) % PlaceCount;
+        var pageBytes = CpuMemoryInfo.Current.PageSize;
+        if (!TargetPlatform.IsBrowser)
+        {
+            unsafe
+            {
+                address += place * pageBytes;
+            }
+        }
+
+        if (!MemoryPages.Commit(address, (nuint)pageBytes))
         {
             return null;
         }
@@ -314,9 +354,10 @@ internal static class DataStackFunctions
         stack = new DataStackState
         {
             LastGeneration = FirstGeneration,
-            CommittedBytes = StepBytes
+            FirstArrayOffset = GetFirstArrayOffset(place, pageBytes),
+            CapacityBytes = pageBytes,
+            CommittedBytes = pageBytes
         };
-        ref var stacks = ref MemoryRegistryFunctions.GetDataStacks();
         stacks.Lock.Enter();
         stack.Next = stacks.First;
         stacks.First = reserved;

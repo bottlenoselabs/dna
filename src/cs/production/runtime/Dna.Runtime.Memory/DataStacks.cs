@@ -8,4 +8,5 @@ internal struct DataStacks
     public MemoryLock Lock;
     public DataStackState* First;
     public DataStackState* FirstFree;
+    public int ReservedCount;
 }
