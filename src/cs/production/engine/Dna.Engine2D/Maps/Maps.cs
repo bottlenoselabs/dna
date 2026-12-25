@@ -35,7 +35,7 @@ public static partial class Maps
     public static bool Reload(World world)
     {
         ref var editing = ref world.Get<MapEditing>();
-        if (editing.CookedCount == Assets.CookedCount)
+        if (editing.CookedCount == Assets.CookedCount || editing.History.IsChanged)
         {
             return false;
         }
@@ -50,20 +50,13 @@ public static partial class Maps
         }
 
         var cooked = result.Value;
-        if (cooked.Hash == map.Hash)
+        if (cooked.Hash == map.Hash || MapRawFile.HasChanged(cooked))
         {
             cooked.Destroy();
             return false;
         }
 
         map.Hash = cooked.Hash;
-        if (editing.History.IsChanged)
-        {
-            Log.Info("The map '{0}' was cooked again, but it keeps its edits that aren't saved."u8, map.Path);
-            cooked.Destroy();
-            return false;
-        }
-
         if (!map.HasSameSize(cooked))
         {
             Log.Error("The map '{0}' has another size or other tiles now, which needs the game to start again."u8, map.Path);
