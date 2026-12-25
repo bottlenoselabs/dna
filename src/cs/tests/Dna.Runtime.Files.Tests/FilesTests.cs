@@ -13,7 +13,6 @@ public sealed class FilesTests : IDisposable
 
     public FilesTests()
     {
-        TestMemory.InitializeShared();
         LogMessages.Capture();
     }
 

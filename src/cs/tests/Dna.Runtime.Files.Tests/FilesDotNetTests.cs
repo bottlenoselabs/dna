@@ -12,7 +12,6 @@ public sealed class FilesDotNetTests : IDisposable
 
     public FilesDotNetTests()
     {
-        TestMemory.InitializeShared();
         LogMessages.Capture();
     }
 

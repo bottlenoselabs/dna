@@ -12,7 +12,6 @@ public sealed class FilesGameFolderTests : IDisposable
 
     public FilesGameFolderTests()
     {
-        TestMemory.InitializeShared();
         LogMessages.Capture();
     }
 
