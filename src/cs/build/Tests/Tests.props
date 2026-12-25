@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
+    <OutputType Condition=" '$(IsZeroCSharp)' == 'true' ">Library</OutputType>
     <IsPackable>false</IsPackable>
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
     <NoWarn>$(NoWarn);CA2007</NoWarn>

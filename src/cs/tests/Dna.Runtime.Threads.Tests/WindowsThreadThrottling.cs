@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 
 namespace bottlenoselabs.Dna.Runtime.Tests;
 
-internal static unsafe partial class WindowsThreadThrottling
+internal static partial class WindowsThreadThrottling
 {
     private const int ThreadPowerThrottling = 3;
     private const uint PowerThrottlingVersion = 1;
@@ -17,17 +17,18 @@ internal static unsafe partial class WindowsThreadThrottling
         {
             Version = PowerThrottlingVersion
         };
-        var isRead = GetInformation(GetCurrent(), ThreadPowerThrottling, &throttling, (uint)sizeof(Win32PowerThrottlingState)) != 0;
-        return isRead && throttling.StateMask == ExecutionSpeedThrottling;
+        unsafe
+        {
+            var isRead = GetInformation(GetCurrent(), ThreadPowerThrottling, &throttling, (uint)sizeof(Win32PowerThrottlingState)) != 0;
+            return isRead && throttling.StateMask == ExecutionSpeedThrottling;
+        }
     }
 
     [LibraryImport("kernel32.dll", EntryPoint = "GetCurrentThread")]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static partial nint GetCurrent();
+    private static safe partial nint GetCurrent();
 
     [LibraryImport("kernel32.dll", EntryPoint = "GetThreadInformation")]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static partial int GetInformation(
+    private static unsafe partial int GetInformation(
         nint thread,
         int informationClass,
         void* information,

@@ -17,7 +17,11 @@ With `-p:IsZeroCSharp=true`, a game and DNA Framework build with Zero C#, whose 
 - **`build/ZeroCSharp` has what Zero C# needs on top,** compiled only for it, such as stand-ins for what it lacks of .NET. See [CODE-10](02-handbook.md#code).
 - **x64 builds are for CPUs with AVX2,** so that the math is the same as .NET's.
 - **A game built in Debug lists the memory it left behind** when it ends, if it was left more than once from the same place. A plugin's library lists none.
-- **Zero C# can't run the tests,** so they run with .NET only.
+- **Zero C# runs the tests that `Dna.Testing.Runner` references,** which .NET runs too. The others run with .NET only. From `src/cs`, with a part of a test's name to run only some:
+
+  ```bash
+  dotnet run --project tests/Dna.Testing.Runner -p:IsZeroCSharp=true -- ThreadTests
+  ```
 
 ## Native libraries
 
@@ -44,7 +48,7 @@ The job `CI` passes only if the others do, so it's the one to require before mer
 | Build and test | Everything, built without a GPU (`GpuApi` `None`), so the GPU's tests check all but what's drawn and computed. | `dotnet test -p:GpuApi=None` |
 | Vulkan | On Linux, the framework's and DNA Engine 2D's tests with Vulkan, and the Triangle published with Vulkan and played. | `dotnet test --project tests/Dna.Framework.Tests -p:GpuApi=Vulkan`, and the same for `tests/Dna.Engine2D.Tests`, with the [Vulkan SDK](../02-making-a-game/08-gpu.md#where-it-runs) |
 | Play test | planetOS, built without a GPU, plays 600 frames without a window, records its input and replays it. Then arenaOS does the same. On Windows, both are then stopped while they play. | The script [below](#on-a-mac) |
-| Zero C# | The same play tests, built with Zero C#. Then planetOS, published, replays what its .NET build recorded. Then planetOS, built in Debug, plays again, and lists the memory that it never freed. | The script [below](#on-a-mac) |
+| Zero C# | The tests that Zero C# runs, in Debug and Release. Then the same play tests, built with Zero C#. Then planetOS, published, replays what its .NET build recorded. Then planetOS, built in Debug, plays again, and lists the memory that it never freed. | The script [below](#on-a-mac) |
 | WebAssembly | On Linux, arenaOS, published for a browser, plays without a GPU in [wasmtime](https://wasmtime.dev). It draws with WebGPU in Chrome, as the Triangle does. | The script [below](#on-a-mac), with `--browser` |
 
 A play test fails if:

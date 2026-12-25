@@ -148,7 +148,7 @@ How people and AI tools work on DNA.
   - `src/cs/games/`: the games that show what DNA needs next: planetOS, and arenaOS, which DNA Engine 2D is made for.
   - `src/cs/benchmarks/`: programs that time DNA's maths, against `System.Numerics`, and its arrays and entities.
   - `src/cs/scripts/`: scripts that a person runs, such as the one to [test on a Mac](04-build-and-ci.md#on-a-mac).
-  - `src/cs/tests/`: unit tests, one project for each project they test.
+  - `src/cs/tests/`: unit tests, one project for each project they test, and `Dna.Testing.Runner`, which runs some of them with Zero C#.
 
 - **BUILD-2. A project of its own when something can be used without it.** A [level](../01-start-here/01-getting-started.md#runtime-framework-and-engine) uses only the ones under it. A new thing goes in `Dna.Runtime` if any program could need it, such as vectors, which tools use too. It goes in DNA Framework if any game could, such as entities, and otherwise in an engine, such as 2D collisions.
 

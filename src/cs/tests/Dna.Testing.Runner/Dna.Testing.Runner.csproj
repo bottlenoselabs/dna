@@ -1,0 +1,18 @@
+<Project Sdk="ZeroCSharp.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>bottlenoselabs.Dna.Testing</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Dna.Runtime.Threads.Tests/Dna.Runtime.Threads.Tests.csproj" />
+    <ProjectReference Include="../Dna.Testing.Xunit/Dna.Testing.Xunit.csproj" />
+    <ProjectReference Include="../Dna.Testing.Generators/Dna.Testing.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+  </ItemGroup>
+
+</Project>
