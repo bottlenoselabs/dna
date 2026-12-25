@@ -30,7 +30,7 @@ public sealed class WatcherTests : IDisposable
     public void TheWatchCommandStopsWhenItsInputEndsIfItsAskedTo()
     {
         var options = CreateGame();
-        var assetyard = Path.Combine(AppContext.BaseDirectory, "Assetyard.dll");
+        var assetyard = CopyAssetyardWithoutDnasAssets();
         var startInfo = new ProcessStartInfo("dotnet", [assetyard, "watch", options.Folder, "--gpu-api", "None", "--until-input-ends"])
         {
             RedirectStandardInput = true
@@ -43,6 +43,7 @@ public sealed class WatcherTests : IDisposable
         if (!isEnded)
         {
             process.Kill();
+            process.WaitForExit();
         }
 
         Assert.True(isEnded);
@@ -63,6 +64,17 @@ public sealed class WatcherTests : IDisposable
         }
 
         Assert.Equal(CommandLine.Success, Cooker.Cook(options));
+    }
+
+    private string CopyAssetyardWithoutDnasAssets()
+    {
+        var folder = _folder.CreateSubdirectory("Assetyard").FullName;
+        foreach (var name in new[] { "Assetyard.dll", "Assetyard.runtimeconfig.json" })
+        {
+            File.Copy(Path.Combine(AppContext.BaseDirectory, name), Path.Combine(folder, name));
+        }
+
+        return Path.Combine(folder, "Assetyard.dll");
     }
 
     private CookOptions CreateGame()
