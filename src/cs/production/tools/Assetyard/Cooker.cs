@@ -61,6 +61,18 @@ internal static class Cooker
         }
     }
 
+    internal static bool CookWithItsStartTime(string cookedPath, Func<bool> cook)
+    {
+        var startTime = DateTime.UtcNow;
+        var isCooked = cook();
+        if (isCooked)
+        {
+            File.SetLastWriteTimeUtc(cookedPath, startTime);
+        }
+
+        return isCooked;
+    }
+
     private static bool CookFolder(string rawFolder, CookOptions options)
     {
         var assetsFolder = Path.GetDirectoryName(rawFolder)!;
@@ -156,11 +168,16 @@ internal static class Cooker
                 kind))
             {
                 _ = Directory.CreateDirectory(Path.GetDirectoryName(cookedPath)!);
-                var isFileCooked = CookFile(
-                    rawPath,
-                    cookedPath,
-                    options,
-                    kind);
+                bool Cook()
+                {
+                    return CookFile(
+                        rawPath,
+                        cookedPath,
+                        options,
+                        kind);
+                }
+
+                var isFileCooked = kind == RawAssetKind.Other ? Cook() : CookWithItsStartTime(cookedPath, Cook);
                 isCooked &= isFileCooked;
                 cookedCount += isFileCooked ? 1 : 0;
             }
@@ -181,7 +198,7 @@ internal static class Cooker
             if (!IconCooker.IsUpToDate(iconFolder, cookedPath))
             {
                 _ = Directory.CreateDirectory(Path.GetDirectoryName(cookedPath)!);
-                var isFolderCooked = IconCooker.Cook(iconFolder, cookedPath);
+                var isFolderCooked = CookWithItsStartTime(cookedPath, () => IconCooker.Cook(iconFolder, cookedPath));
                 isCooked &= isFolderCooked;
                 cookedCount += isFolderCooked ? 1 : 0;
             }
