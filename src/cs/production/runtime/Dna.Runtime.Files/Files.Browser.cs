@@ -28,6 +28,46 @@ public static partial class Files
     }
 
     [SupportedOSPlatform("browser")]
+    private static bool MoveInBrowser(ReadOnlySpan<byte> path, ReadOnlySpan<byte> newPath)
+    {
+        Span<byte> terminated = stackalloc byte[MaximumPathLength + 1];
+        Span<byte> newTerminated = stackalloc byte[MaximumPathLength + 1];
+        path.CopyTo(terminated);
+        newPath.CopyTo(newTerminated);
+        terminated[path.Length] = 0;
+        newTerminated[newPath.Length] = 0;
+        fixed (byte* pathBytes = terminated)
+        fixed (byte* newPathBytes = newTerminated)
+        {
+            unsafe
+            {
+                return Browser.MoveFile(pathBytes, newPathBytes) == 0;
+            }
+        }
+    }
+
+    [SupportedOSPlatform("browser")]
+    private static bool FlushInBrowser(nint file)
+    {
+        return Browser.FlushFile((int)file) == 0;
+    }
+
+    [SupportedOSPlatform("browser")]
+    private static void DeleteInBrowser(ReadOnlySpan<byte> path)
+    {
+        Span<byte> terminated = stackalloc byte[MaximumPathLength + 1];
+        path.CopyTo(terminated);
+        terminated[path.Length] = 0;
+        fixed (byte* pathBytes = terminated)
+        {
+            unsafe
+            {
+                _ = Browser.DeleteFile(pathBytes);
+            }
+        }
+    }
+
+    [SupportedOSPlatform("browser")]
     private static bool CreateDirectoryInBrowser(ReadOnlySpan<byte> path)
     {
         Span<byte> terminated = stackalloc byte[MaximumPathLength + 1];

@@ -318,6 +318,12 @@ public static class Game
             return commandLineRead.Error;
         }
 
+        var idSet = Files.SetGameId(options.Id);
+        if (idSet.IsError)
+        {
+            return idSet.Error;
+        }
+
         var frameTime = commandLine.HasFrameTime ? commandLine.FrameTime : options.Automation.FrameTime;
         if (frameTime < TimeSpan.Zero)
         {

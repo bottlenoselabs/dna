@@ -152,6 +152,13 @@ internal static partial class Kernel32
         nint security);
 
     [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetEnvironmentVariableW")]
+    public static unsafe partial uint GetEnvironmentVariable(
+        char* name,
+        char* value,
+        uint size);
+
+    [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetModuleFileNameW")]
     public static unsafe partial uint GetModuleFilePath(
         nint module,

@@ -5,6 +5,7 @@ using bottlenoselabs.Dna.Games.PlanetOS;
 
 var gameOptions = new GameOptions
 {
+    Id = "bottlenoselabs.planetos"u8,
     Title = "planetOS"u8,
     Width = 1280,
     Height = 720,

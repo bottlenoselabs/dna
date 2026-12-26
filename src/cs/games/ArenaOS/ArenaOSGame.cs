@@ -57,12 +57,23 @@ internal struct ArenaOSGame : IGame
 
         var clock = new GameClock(StepsPerSecond);
         var isCreated = Arena.TryCreate(
-            ArenaName.Hills,
+            LastArena.Read(),
             images,
             clips,
             characterClips.Value,
             clock.StepSeconds,
             out var world);
+        if (!isCreated)
+        {
+            isCreated = Arena.TryCreate(
+                ArenaName.Hills,
+                images,
+                clips,
+                characterClips.Value,
+                clock.StepSeconds,
+                out world);
+        }
+
         if (!isCreated)
         {
             images.Destroy();
@@ -118,6 +129,7 @@ internal struct ArenaOSGame : IGame
                     images,
                     characterClips.Value,
                     clock.StepSeconds);
+                LastArena.Write(world.Get<ArenaAssets>().Name);
             }
 
             var player = world.Get<CameraTarget>().Entity;

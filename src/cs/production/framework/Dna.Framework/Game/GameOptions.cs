@@ -10,6 +10,8 @@ public readonly ref struct GameOptions
     {
     }
 
+    public required ReadOnlySpan<byte> Id { get; init; }
+
     public MemoryOptions Memory { get; init; } = new();
 
     public bool HasWindow { get; init; } = true;

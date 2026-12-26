@@ -105,6 +105,7 @@ public sealed class InputRecordingWidgetTests : IDisposable
         System.IO.File.WriteAllText(_path, text);
         var gameOptions = new GameOptions
         {
+            Id = "dna.tests"u8,
             HasWindow = false,
             Width = 256,
             Height = 256,

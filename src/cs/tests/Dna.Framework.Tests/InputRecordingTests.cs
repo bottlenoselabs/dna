@@ -41,6 +41,7 @@ public sealed class InputRecordingTests : IDisposable
         Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         var gameOptions = new GameOptions
         {
+            Id = "dna.tests"u8,
             HasWindow = false,
             Width = 16,
             Height = 16,
@@ -65,6 +66,7 @@ public sealed class InputRecordingTests : IDisposable
         Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         var recordOptions = new GameOptions
         {
+            Id = "dna.tests"u8,
             HasWindow = false,
             Width = 16,
             Height = 16,
@@ -80,6 +82,7 @@ public sealed class InputRecordingTests : IDisposable
         var recordedTimes = RecordedGame.ElapsedTimes.ToArray();
         var replayOptions = new GameOptions
         {
+            Id = "dna.tests"u8,
             HasWindow = false,
             Width = 16,
             Height = 16,
@@ -108,6 +111,7 @@ public sealed class InputRecordingTests : IDisposable
         var path = Encoding.UTF8.GetBytes(_path);
         var gameOptions = new GameOptions
         {
+            Id = "dna.tests"u8,
             HasWindow = false,
             Width = 16,
             Height = 16,
@@ -136,6 +140,7 @@ public sealed class InputRecordingTests : IDisposable
         var frameTime = TimeSpan.FromMilliseconds(10);
         var gameOptions = new GameOptions
         {
+            Id = "dna.tests"u8,
             HasWindow = false,
             Width = 16,
             Height = 16,
@@ -234,6 +239,7 @@ public sealed class InputRecordingTests : IDisposable
         System.IO.File.WriteAllText(_path, text);
         var gameOptions = new GameOptions
         {
+            Id = "dna.tests"u8,
             HasWindow = false,
             Automation = new GameAutomationOptions
             {
@@ -251,6 +257,7 @@ public sealed class InputRecordingTests : IDisposable
     {
         var gameOptions = new GameOptions
         {
+            Id = "dna.tests"u8,
             HasWindow = false,
             Automation = new GameAutomationOptions
             {
@@ -267,6 +274,7 @@ public sealed class InputRecordingTests : IDisposable
         var path = Path.Combine(_path, "missing", "input.txt");
         var gameOptions = new GameOptions
         {
+            Id = "dna.tests"u8,
             HasWindow = false,
             Automation = new GameAutomationOptions
             {
@@ -281,6 +289,7 @@ public sealed class InputRecordingTests : IDisposable
     {
         return new GameOptions
         {
+            Id = "dna.tests"u8,
             HasWindow = false,
             Width = 16,
             Height = 16,
@@ -297,6 +306,7 @@ public sealed class InputRecordingTests : IDisposable
     {
         return new GameOptions
         {
+            Id = "dna.tests"u8,
             HasWindow = false,
             Width = 16,
             Height = 16,

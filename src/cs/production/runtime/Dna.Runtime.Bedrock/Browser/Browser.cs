@@ -105,6 +105,18 @@ internal static partial class Browser
     public static safe partial int CloseFile(int descriptor);
 
     [SupportedOSPlatform("browser")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "fsync")]
+    public static safe partial int FlushFile(int descriptor);
+
+    [SupportedOSPlatform("browser")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "rename")]
+    public static unsafe partial int MoveFile(byte* path, byte* newPath);
+
+    [SupportedOSPlatform("browser")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "unlink")]
+    public static unsafe partial int DeleteFile(byte* path);
+
+    [SupportedOSPlatform("browser")]
     [LibraryImport(NativeLibraries.C, EntryPoint = "mkdir")]
     public static unsafe partial int CreateDirectory(
         byte* path,
