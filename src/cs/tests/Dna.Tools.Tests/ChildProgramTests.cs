@@ -96,13 +96,24 @@ public sealed class ChildProgramTests
     [Fact]
     public void ArgumentsThatDontFitAreAnError()
     {
+        var tooLong = new byte[ChildProgram.MaximumArgumentBytes + 1];
+        tooLong.AsSpan().Fill((byte)'a');
         var tooMany = string.Concat(Enumerable.Repeat("a\n", ChildProgram.MaximumArgumentCount + 1));
 
-        Assert.True(ChildProgram.Create(default).IsError);
-        Assert.True(ChildProgram.Create("\n\n"u8).IsError);
-        Assert.True(ChildProgram.Create("sort\0"u8).IsError);
-        Assert.True(ChildProgram.Create(new byte[ChildProgram.MaximumArgumentBytes + 1]).IsError);
-        Assert.True(ChildProgram.Create(Encoding.UTF8.GetBytes(tooMany)).IsError);
+        Assert.Equal(ErrorCode.OutOfRange, ChildProgram.Create(default).Error.Code);
+        Assert.Equal(ErrorCode.OutOfRange, ChildProgram.Create("\n\n"u8).Error.Code);
+        Assert.Equal(ErrorCode.OutOfRange, ChildProgram.Create("sort\0"u8).Error.Code);
+        Assert.Equal(ErrorCode.OutOfRange, ChildProgram.Create(tooLong).Error.Code);
+        Assert.Equal(ErrorCode.OutOfRange, ChildProgram.Create(Encoding.UTF8.GetBytes(tooMany)).Error.Code);
+    }
+
+    [Fact]
+    public void ArgumentsOfTheMostBytesFit()
+    {
+        var longest = new byte[ChildProgram.MaximumArgumentBytes];
+        longest.AsSpan().Fill((byte)'a');
+
+        Assert.Equal(ErrorCode.NativeFunctionFailed, ChildProgram.Create(longest).Error.Code);
     }
 
     [Fact]
