@@ -8,6 +8,8 @@ namespace bottlenoselabs.Dna.Runtime.Tests;
 [Collection(nameof(Checks))]
 public sealed class FilesPlayerDataTests : IDisposable
 {
+    private const string LongPathPrefix = @"\\?\";
+
     public FilesPlayerDataTests()
     {
         LogMessages.Capture();
@@ -130,6 +132,7 @@ public sealed class FilesPlayerDataTests : IDisposable
     {
         var destination = new byte[Files.MaximumPathLength];
         var length = Files.WritePlayerDataPath(Encoding.UTF8.GetBytes(path), destination, out _);
-        return Encoding.UTF8.GetString(destination, 0, length);
+        var systemPath = Encoding.UTF8.GetString(destination, 0, length);
+        return systemPath.StartsWith(LongPathPrefix, StringComparison.Ordinal) ? systemPath[LongPathPrefix.Length..] : systemPath;
     }
 }
