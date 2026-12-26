@@ -152,10 +152,6 @@ internal static partial class Kernel32
         nint security);
 
     [SupportedOSPlatform("windows")]
-    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "RemoveDirectoryW")]
-    public static unsafe partial int DeleteDirectory(char* path);
-
-    [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetEnvironmentVariableW")]
     public static unsafe partial uint GetEnvironmentVariable(
         char* name,
@@ -168,18 +164,6 @@ internal static partial class Kernel32
         nint module,
         char* path,
         uint size);
-
-    [SupportedOSPlatform("windows")]
-    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "FindFirstFileW")]
-    public static unsafe partial nint FindFirstFile(char* pattern, FoundFile* found);
-
-    [SupportedOSPlatform("windows")]
-    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "FindNextFileW")]
-    public static unsafe partial int FindNextFile(nint find, FoundFile* found);
-
-    [SupportedOSPlatform("windows")]
-    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "FindClose")]
-    public static safe partial int CloseFind(nint find);
 
     [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "FindFirstChangeNotificationW")]

@@ -53,7 +53,7 @@ public static partial class Files
     }
 
     [SupportedOSPlatform("browser")]
-    private static bool DeleteInBrowser(ReadOnlySpan<byte> path)
+    private static void DeleteInBrowser(ReadOnlySpan<byte> path)
     {
         Span<byte> terminated = stackalloc byte[MaximumPathLength + 1];
         path.CopyTo(terminated);
@@ -62,7 +62,7 @@ public static partial class Files
         {
             unsafe
             {
-                return Browser.DeleteFile(pathBytes) == 0;
+                _ = Browser.DeleteFile(pathBytes);
             }
         }
     }

@@ -119,7 +119,7 @@ Each time a game with a window starts, its log also gets a file, in `logs` in th
 
 - **A failed check is its last line,** so a player can send the file to say why the game stopped.
 - **Each day has a folder,** and a file's name has when the game started and its version, if `GameOptions.Version` [says it](01-game.md#its-version).
-- **The newest 10 are kept.** A file stops at 10 MB.
+- **DNA doesn't delete old ones,** but a player can. A file stops at 10 MB.
 - **A browser has none:** the log is in its console.
 
 Without a window, send the log to a file when you start the game:
