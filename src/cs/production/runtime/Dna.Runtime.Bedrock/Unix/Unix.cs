@@ -10,6 +10,7 @@ internal static partial class Unix
     private const int ReadOnlyFlag = 0;
     private const int MaximumPathLength = 1024;
     private const int MaximumFunctionNameLength = 256;
+    private const int MaximumVariableNameLength = 64;
     private const int BindNowFlag = 2;
     private const int LocalFlagOnMacOS = 4;
 
@@ -114,6 +115,29 @@ internal static partial class Unix
             }
         }
     }
+
+    public static ReadOnlySpan<byte> GetEnvironmentVariable(ReadOnlySpan<byte> name)
+    {
+        if (name.Length > MaximumVariableNameLength)
+        {
+            return default;
+        }
+
+        Span<byte> terminated = stackalloc byte[MaximumVariableNameLength + 1];
+        name.CopyTo(terminated);
+        terminated[name.Length] = 0;
+        fixed (byte* nameBytes = terminated)
+        {
+            unsafe
+            {
+                var value = GetEnvironmentVariable(nameBytes);
+                return value == null ? default : MemoryMarshal.CreateReadOnlySpanFromNullTerminated(value);
+            }
+        }
+    }
+
+    [LibraryImport(NativeLibraries.C, EntryPoint = "getenv")]
+    private static unsafe partial byte* GetEnvironmentVariable(byte* name);
 
     [LibraryImport(NativeLibraries.C, EntryPoint = "open")]
     public static unsafe partial int OpenFile(

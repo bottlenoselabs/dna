@@ -37,6 +37,7 @@ A game declares how long a frame should take, in its options. That's all of the 
 ```csharp
 var gameOptions = new GameOptions
 {
+    Id = "my-studio.my-game"u8,
     FrameTimeBudget = TimeSpan.FromSeconds(1.0 / 60)
 };
 ```

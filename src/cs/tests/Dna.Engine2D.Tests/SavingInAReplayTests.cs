@@ -53,6 +53,7 @@ public sealed class SavingInAReplayTests : IDisposable
         Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         var gameOptions = new GameOptions
         {
+            Id = "dna.tests"u8,
             HasWindow = false,
             Width = 16,
             Height = 16,

@@ -5,6 +5,7 @@
 ```csharp
 var gameOptions = new GameOptions
 {
+    Id = "my-studio.my-game"u8,
     Title = "My game"u8,
     Width = 1280,
     Height = 720
@@ -48,6 +49,14 @@ internal struct MyGame : IGame
 - `TryGetRenderTarget` gives the texture to draw to. It returns `false` while the player can't see the window, such as when it's minimized or covered. `Commands` can still be used, for work that doesn't draw to the window.
 - `ElapsedTime` is how long it's been since the last frame. See [Time](03-time.md) to move the game with it.
 - `End` shows the frame. Each `BeginFrame` that returns `true` needs an `End`, also before a `continue`.
+
+## Its id
+
+`GameOptions.Id` names the [player's folder](06-files.md#the-players-folder). Every game needs one:
+
+- **It's different from every other game's,** so put your own or your studio's name in it, such as `my-studio.my-game`.
+- **It has at most 31 characters:** `a` to `z`, `0` to `9`, and between them `.`, `-` and `_`.
+- **Don't change it once people play the game.** They'd lose their settings and saved games. The title can change.
 
 ## Its version
 
@@ -100,6 +109,7 @@ A test or a tool can choose how long each frame takes, and how many frames the g
 ```csharp
 var gameOptions = new GameOptions
 {
+    Id = "my-studio.my-game"u8,
     HasWindow = false,
     Width = 1280,
     Height = 720,
@@ -159,6 +169,7 @@ A game declares how much memory it may hold, and how much of it each budget gets
 ```csharp
 var gameOptions = new GameOptions
 {
+    Id = "my-studio.my-game"u8,
     Memory = new MemoryOptions
     {
         Size = 192 * MemoryOptions.Megabyte,

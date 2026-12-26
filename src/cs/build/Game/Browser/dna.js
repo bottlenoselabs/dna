@@ -17,12 +17,15 @@ const filters = ["nearest", "linear"];
 const wraps = ["clamp-to-edge", "repeat", "mirror-repeat"];
 const inputTypes = { keyDown: 1, keyRepeat: 2, keyUp: 3, mouseDown: 4, mouseUp: 5, mouseMove: 6, mouseWheel: 7, releaseAll: 8 };
 const wheelUnitsPerNotch = [100, 3, 1];
+const createOption = 1;
 const success = 0;
 const badDescriptor = 8;
 const missing = 44;
 const notSupported = 52;
+const noSpace = 51;
 const readOnly = 69;
 const gameFolder = 3;
+const playerData = "PlayerData:/";
 
 let memory;
 
@@ -53,6 +56,33 @@ function createTable() {
   };
 }
 
+function readPlayerData(name) {
+  try {
+    const text = localStorage.getItem(name);
+    return text === null ? null : Uint8Array.from(atob(text), character => character.charCodeAt(0));
+  } catch {
+    return null;
+  }
+}
+
+function writePlayerData(name, bytes) {
+  try {
+    localStorage.setItem(name, btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join("")));
+    return success;
+  } catch {
+    return noSpace;
+  }
+}
+
+function removePlayerData(name) {
+  try {
+    localStorage.removeItem(name);
+    return success;
+  } catch {
+    return missing;
+  }
+}
+
 function createSystem(commandLine) {
   const files = new Map([[gameFolder, {}]]);
   let nextFile = gameFolder + 1;
@@ -68,6 +98,20 @@ function createSystem(commandLine) {
       const write = /(^| )(fail|crit): /.test(written) ? console.error : / warn: /.test(written) ? console.warn : console.log;
       write(written);
     }
+  };
+
+  const openPlayerData = (name, isCreated, result) => {
+    const bytes = isCreated ? new Uint8Array() : readPlayerData(name);
+    if (!bytes) {
+      return missing;
+    }
+    const error = isCreated ? writePlayerData(name, bytes) : success;
+    if (error === success) {
+      const file = nextFile++;
+      files.set(file, { bytes, position: 0, createdName: isCreated ? name : undefined });
+      view().setUint32(result, file, true);
+    }
+    return error;
   };
 
   const system = {
@@ -118,10 +162,14 @@ function createSystem(commandLine) {
       return success;
     },
     async path_open(folder, lookup, path, pathLength, options, rights, inheritedRights, flags, result) {
+      const name = textAt(path, pathLength);
+      if (name.startsWith(playerData)) {
+        return openPlayerData(name, (options & createOption) !== 0, result);
+      }
       if (options !== 0) {
         return readOnly;
       }
-      const url = textAt(path, pathLength).split("/").map(encodeURIComponent).join("/");
+      const url = name.split("/").map(encodeURIComponent).join("/");
       const response = await fetch(url).catch(() => null);
       if (!response?.ok) {
         return missing;
@@ -161,18 +209,50 @@ function createSystem(commandLine) {
       return success;
     },
     fd_write(file, parts, partCount, result) {
-      if (file !== 1 && file !== 2) {
+      const opened = files.get(file);
+      if (file !== 1 && file !== 2 && !opened?.createdName) {
         return badDescriptor;
       }
       let total = 0;
+      let written = opened?.bytes;
       for (let i = 0; i < partCount; i++) {
         const address = view().getUint32(parts + 8 * i, true);
         const length = view().getUint32(parts + 8 * i + 4, true);
-        writeLog(decoder.decode(bytesAt(address, length).slice(), { stream: true }));
+        if (opened) {
+          written = new Uint8Array([...written, ...bytesAt(address, length)]);
+        } else {
+          writeLog(decoder.decode(bytesAt(address, length).slice(), { stream: true }));
+        }
         total += length;
+      }
+      if (opened) {
+        const error = writePlayerData(opened.createdName, written);
+        if (error !== success) {
+          return error;
+        }
+        opened.bytes = written;
       }
       view().setUint32(result, total, true);
       return success;
+    },
+    fd_sync: file => files.has(file) ? success : badDescriptor,
+    path_create_directory: (folder, path, pathLength) => `${textAt(path, pathLength)}/`.startsWith(playerData) ? success : readOnly,
+    path_rename(folder, path, pathLength, newFolder, newPath, newPathLength) {
+      const name = textAt(path, pathLength);
+      const newName = textAt(newPath, newPathLength);
+      if (!name.startsWith(playerData) || !newName.startsWith(playerData)) {
+        return readOnly;
+      }
+      const bytes = readPlayerData(name);
+      if (!bytes) {
+        return missing;
+      }
+      removePlayerData(name);
+      return writePlayerData(newName, bytes);
+    },
+    path_unlink_file(folder, path, pathLength) {
+      const name = textAt(path, pathLength);
+      return name.startsWith(playerData) ? removePlayerData(name) : readOnly;
     },
     fd_close(file) {
       return files.delete(file) ? success : badDescriptor;

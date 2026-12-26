@@ -159,7 +159,7 @@ bool PlayInChrome()
 {
     return RunTogether(
     [
-        new Step("play Games.ArenaOS in Chrome", "dotnet", [BrowserPlay, Chrome, PublishedArenaOS, Path.Combine(logFolder, "arenaos.png"), "--hold", "KeyD"]),
+        new Step("play Games.ArenaOS in Chrome", "dotnet", [BrowserPlay, Chrome, PublishedArenaOS, Path.Combine(logFolder, "arenaos.png"), "--hold", "Digit2"]),
         new Step("play Examples.Triangle in Chrome", "dotnet", [BrowserPlay, Chrome, PublishedTriangle, Path.Combine(logFolder, "triangle.png")])
     ]);
 }

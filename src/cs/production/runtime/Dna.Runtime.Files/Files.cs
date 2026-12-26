@@ -48,6 +48,11 @@ public static partial class Files
             return Error.Create(ErrorCode.OutOfRange, "The path of the file '{0}' is too long to replace it."u8, path);
         }
 
+        if (folder == FileFolder.PlayerData)
+        {
+            CreateDirectoryOf(systemPath[..length]);
+        }
+
         systemPath[..length].CopyTo(writingPath);
         WritingExtension.CopyTo(writingPath[length..]);
         var created = CreateWithoutLog(FileFolder.System, writingPath[..writingLength]);
@@ -103,6 +108,11 @@ public static partial class Files
         if (length < 0)
         {
             return new Result<FileWriter>(error);
+        }
+
+        if (folder == FileFolder.PlayerData)
+        {
+            CreateDirectoryOf(systemPath[..length]);
         }
 
         var value = None;
@@ -182,26 +192,32 @@ public static partial class Files
             return Result.FromError(error);
         }
 
-        var isThere = false;
-        if (TargetPlatform.IsWindows)
+        if (folder == FileFolder.PlayerData)
         {
-            isThere = CreateDirectoryOnWindows(systemPath[..length]);
-        }
-        else if (TargetPlatform.IsUnix)
-        {
-            isThere = CreateDirectoryOnUnix(systemPath[..length]);
-        }
-        else if (TargetPlatform.IsBrowser)
-        {
-            isThere = CreateDirectoryInBrowser(systemPath[..length]);
+            CreateDirectoryOf(systemPath[..length]);
         }
 
-        if (!isThere)
+        if (!CreateDirectory(systemPath[..length]))
         {
             return Error.Create(ErrorCode.FileUnwritable, "The folder '{0}' couldn't be created, and isn't there."u8, path);
         }
 
         return Result.Success;
+    }
+
+    private static bool CreateDirectory(ReadOnlySpan<byte> systemPath)
+    {
+        if (TargetPlatform.IsWindows)
+        {
+            return CreateDirectoryOnWindows(systemPath);
+        }
+
+        if (TargetPlatform.IsUnix)
+        {
+            return CreateDirectoryOnUnix(systemPath);
+        }
+
+        return TargetPlatform.IsBrowser && CreateDirectoryInBrowser(systemPath);
     }
 
     internal static bool IsDirectory(ReadOnlySpan<byte> systemPath)
@@ -269,7 +285,12 @@ public static partial class Files
             return FlushOnWindows(file);
         }
 
-        return TargetPlatform.IsUnix && FlushOnUnix(file);
+        if (TargetPlatform.IsUnix)
+        {
+            return FlushOnUnix(file);
+        }
+
+        return TargetPlatform.IsBrowser && FlushInBrowser(file);
     }
 
     internal static void CloseOpened(nint file)
@@ -295,7 +316,12 @@ public static partial class Files
             return MoveOnWindows(systemPath, newSystemPath);
         }
 
-        return TargetPlatform.IsUnix && MoveOnUnix(systemPath, newSystemPath);
+        if (TargetPlatform.IsUnix)
+        {
+            return MoveOnUnix(systemPath, newSystemPath);
+        }
+
+        return TargetPlatform.IsBrowser && MoveInBrowser(systemPath, newSystemPath);
     }
 
     private static void Delete(ReadOnlySpan<byte> systemPath)
@@ -307,6 +333,10 @@ public static partial class Files
         else if (TargetPlatform.IsUnix)
         {
             DeleteOnUnix(systemPath);
+        }
+        else if (TargetPlatform.IsBrowser)
+        {
+            DeleteInBrowser(systemPath);
         }
     }
 
@@ -330,6 +360,11 @@ public static partial class Files
         if (folder == FileFolder.RawAssets)
         {
             return WriteRawAssetsPath(path, destination, out error);
+        }
+
+        if (folder == FileFolder.PlayerData)
+        {
+            return WritePlayerDataPath(path, destination, out error);
         }
 
         error = default;

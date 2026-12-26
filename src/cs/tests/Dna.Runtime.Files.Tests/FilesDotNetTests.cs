@@ -54,4 +54,18 @@ public sealed class FilesDotNetTests : IDisposable
         Assert.Equal("Old", File.ReadAllText(_path));
         Assert.False(File.Exists(WritingPath));
     }
+
+    [Fact]
+    public void ThePlayersFolderIsWhereTheOperatingSystemExpectsIt()
+    {
+        var id = "dna-tests"u8;
+        var destination = new byte[Files.MaximumPathLength];
+        Assert.False(Files.SetGameId(id).IsError);
+
+        var length = Files.WritePlayerDataPath("Saves/First.save"u8, destination, out _);
+
+        var folder = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify);
+        var prefix = OperatingSystem.IsWindows() ? @"\\?\" : string.Empty;
+        Assert.Equal(prefix + Path.Combine(folder, "dna-tests", "Saves", "First.save"), Encoding.UTF8.GetString(destination, 0, length));
+    }
 }

@@ -35,6 +35,7 @@ public sealed class GameImagesTests : IDisposable
         TestGpu.SkipUnlessItDraws();
         var gameOptions = new GameOptions
         {
+            Id = "dna.tests"u8,
             HasWindow = false,
             Width = WindowlessGame.Width,
             Height = WindowlessGame.Height,
@@ -59,6 +60,7 @@ public sealed class GameImagesTests : IDisposable
         TestGpu.SkipUnlessItDraws();
         var gameOptions = new GameOptions
         {
+            Id = "dna.tests"u8,
             HasWindow = false,
             Width = WindowlessGame.Width,
             Height = WindowlessGame.Height,
@@ -85,6 +87,7 @@ public sealed class GameImagesTests : IDisposable
         Assert.SkipWhen(TestGpu.Draws, "Built with a GPU, so images are written.");
         var gameOptions = new GameOptions
         {
+            Id = "dna.tests"u8,
             HasWindow = false,
             Width = WindowlessGame.Width,
             Height = WindowlessGame.Height,

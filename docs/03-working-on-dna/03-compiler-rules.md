@@ -85,6 +85,7 @@ public static Mesh CreateGrid(
 ```csharp
 var gameOptions = new GameOptions
 {
+    Id = "my-studio.my-game"u8,
     Title = "My game"u8,
     Width = 1280,
     Height = 720

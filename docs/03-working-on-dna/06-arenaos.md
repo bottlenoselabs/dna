@@ -12,7 +12,7 @@ The player's character and six enemies, in one of two arenas with walls, platfor
 | W or Space | It jumps, when it's on the ground |
 | The mouse | It aims at where the mouse points, and faces that way |
 | The left mouse button, held | It shoots 10 bullets a second toward where it aims |
-| 1 and 2 | The arena changes, to Hills or Towers |
+| 1 and 2 | The arena changes, to Hills or Towers. The game starts in it next time |
 | F1 | The [in-game editor](../02-making-a-game/13-in-game-editor.md) shows or hides |
 | The key under Escape | While the editor is shown, switches between [playing and editing](../02-making-a-game/13-in-game-editor.md#playing-and-editing) |
 | Escape | The game ends, or goes back from editing to playing |
@@ -90,7 +90,7 @@ artifacts/zero-cs/bin/Games.ArenaOS/release/Games.ArenaOS
 
 Then:
 
-1. Open the editor with F1.
+1. Press 1 for Hills, and open the editor with F1.
 2. In Arena, tick Bullet storm and Crowd.
 3. In Performance, press Record.
 4. Leave it for a minute, which is 3,600 frames at 60 frames a second.

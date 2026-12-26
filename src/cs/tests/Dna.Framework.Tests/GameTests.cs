@@ -47,7 +47,7 @@ public sealed class GameTests : IDisposable
     [Fact]
     public void AGameDoesntTakeOverMemoryThatIsInitialized()
     {
-        AssertCantStart(new GameOptions(), "one of them already is");
+        AssertCantStart(new GameOptions { Id = "dna.tests"u8 }, "one of them already is");
 
         Assert.True(Memory.IsInitialized);
     }
@@ -57,7 +57,25 @@ public sealed class GameTests : IDisposable
     {
         Memory.Shutdown();
 
-        AssertCantStart(new GameOptions { Memory = new MemoryOptions { MinimumSize = long.MaxValue } }, "memory");
+        var gameOptions = new GameOptions
+        {
+            Id = "dna.tests"u8,
+            Memory = new MemoryOptions { MinimumSize = long.MaxValue }
+        };
+
+        AssertCantStart(gameOptions, "memory");
+
+        Assert.False(Memory.IsInitialized);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("../arenaos")]
+    public void AGameWithoutAnIdCantStart(string id)
+    {
+        Memory.Shutdown();
+
+        AssertCantStart(new GameOptions { Id = Encoding.UTF8.GetBytes(id) }, "needs an id");
 
         Assert.False(Memory.IsInitialized);
     }
@@ -69,6 +87,7 @@ public sealed class GameTests : IDisposable
         var missingReplay = Path.Combine(Path.GetTempPath(), $"dna-missing-{Guid.NewGuid():N}.txt");
         var options = new GameOptions
         {
+            Id = "dna.tests"u8,
             HasWindow = false,
             Automation = new GameAutomationOptions
             {
@@ -89,6 +108,7 @@ public sealed class GameTests : IDisposable
         Assert.SkipWhen(gpu == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         var gameOptions = new GameOptions
         {
+            Id = "dna.tests"u8,
             HasWindow = false,
             Width = WindowlessGame.Width,
             Height = WindowlessGame.Height
@@ -124,6 +144,7 @@ public sealed class GameTests : IDisposable
         Assert.SkipWhen(gpu == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         var gameOptions = new GameOptions
         {
+            Id = "dna.tests"u8,
             HasWindow = false,
             Width = 16,
             Height = 16,
@@ -152,6 +173,7 @@ public sealed class GameTests : IDisposable
         Assert.SkipWhen(gpu == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         var gameOptions = new GameOptions
         {
+            Id = "dna.tests"u8,
             HasWindow = false,
             Width = 16,
             Height = 16,
@@ -178,6 +200,7 @@ public sealed class GameTests : IDisposable
         var frameTime = TimeSpan.FromSeconds(1.0 / 60);
         var gameOptions = new GameOptions
         {
+            Id = "dna.tests"u8,
             HasWindow = false,
             Width = 16,
             Height = 16,
@@ -205,6 +228,7 @@ public sealed class GameTests : IDisposable
         Assert.SkipWhen(gpu == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         var gameOptions = new GameOptions
         {
+            Id = "dna.tests"u8,
             HasWindow = false,
             Width = 16,
             Height = 16,
@@ -232,6 +256,7 @@ public sealed class GameTests : IDisposable
         };
         var budgetedOptions = new GameOptions
         {
+            Id = "dna.tests"u8,
             HasWindow = false,
             Width = 16,
             Height = 16,
@@ -240,6 +265,7 @@ public sealed class GameTests : IDisposable
         };
         var plainOptions = new GameOptions
         {
+            Id = "dna.tests"u8,
             HasWindow = false,
             Width = 16,
             Height = 16,
@@ -278,6 +304,7 @@ public sealed class GameTests : IDisposable
         };
         var hardOptions = new GameOptions
         {
+            Id = "dna.tests"u8,
             HasWindow = false,
             Width = 16,
             Height = 16,
@@ -286,6 +313,7 @@ public sealed class GameTests : IDisposable
         };
         var softOptions = new GameOptions
         {
+            Id = "dna.tests"u8,
             HasWindow = false,
             Width = 16,
             Height = 16,
@@ -312,6 +340,7 @@ public sealed class GameTests : IDisposable
         };
         var gameOptions = new GameOptions
         {
+            Id = "dna.tests"u8,
             Automation = automation
         };
 
@@ -330,6 +359,7 @@ public sealed class GameTests : IDisposable
         };
         var gameOptions = new GameOptions
         {
+            Id = "dna.tests"u8,
             Automation = automation
         };
 
@@ -346,6 +376,7 @@ public sealed class GameTests : IDisposable
         Assert.SkipWhen(gpu == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         var gameOptions = new GameOptions
         {
+            Id = "dna.tests"u8,
             HasWindow = false,
             Width = 0
         };

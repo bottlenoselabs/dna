@@ -25,6 +25,7 @@ public sealed class StopSignalsTests : IDisposable
         var actionBefore = SignalledGame.GetInterruptAction();
         var gameOptions = new GameOptions
         {
+            Id = "dna.tests"u8,
             HasWindow = false,
             Width = 16,
             Height = 16
