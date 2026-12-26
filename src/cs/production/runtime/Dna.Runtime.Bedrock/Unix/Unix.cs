@@ -259,6 +259,11 @@ internal static partial class Unix
 
     [SupportedOSPlatform("linux")]
     [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "readdir")]
+    public static unsafe partial byte* ReadDirectory(nint directory);
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
     [LibraryImport(NativeLibraries.C, EntryPoint = "closedir")]
     public static safe partial int CloseDirectory(nint directory);
 

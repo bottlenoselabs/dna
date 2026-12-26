@@ -324,6 +324,12 @@ public static class Game
             return idSet.Error;
         }
 
+        _hasWindow = options.HasWindow && !commandLine.IsWithoutWindow;
+        if (_hasWindow)
+        {
+            LogFiles.Start(options.Version);
+        }
+
         var frameTime = commandLine.HasFrameTime ? commandLine.FrameTime : options.Automation.FrameTime;
         if (frameTime < TimeSpan.Zero)
         {
@@ -339,7 +345,6 @@ public static class Game
         _fixedFrameTime = frameTime;
         _frameLimit = frameCount;
         _firstFrameNumber = _frameCount + 1;
-        _hasWindow = options.HasWindow && !commandLine.IsWithoutWindow;
         var modulesOptions = new ModulesOptions
         {
             Memory = options.Memory,

@@ -8,23 +8,16 @@ namespace bottlenoselabs.Dna.Runtime.Tests;
 [Collection(nameof(Checks))]
 public sealed class FilesPlayerDataTests : IDisposable
 {
-    private const string LongPathPrefix = @"\\?\";
-
     public FilesPlayerDataTests()
     {
         LogMessages.Capture();
         Assert.False(Files.SetGameId(Encoding.UTF8.GetBytes("dna-" + Guid.NewGuid().ToString("N")[..16])).IsError);
     }
 
-    private static string FolderPath => GetPath("a")[..^2];
-
     public void Dispose()
     {
         LogMessages.Release();
-        if (Directory.Exists(FolderPath))
-        {
-            Directory.Delete(FolderPath, true);
-        }
+        PlayerDataFolder.Delete();
     }
 
     [Fact]
@@ -34,7 +27,7 @@ public sealed class FilesPlayerDataTests : IDisposable
         Assert.False(writer.Write("Planet"u8).IsError);
         writer.Close();
 
-        Assert.Equal("Planet", File.ReadAllText(GetPath("Saves/First/World.save")));
+        Assert.Equal("Planet", File.ReadAllText(PlayerDataFolder.GetPath("Saves/First/World.save")));
         Assert.True(Files.Exists(FileFolder.PlayerData, "Saves/First/World.save"u8));
         Assert.Empty(LogMessages.Messages);
     }
@@ -45,8 +38,8 @@ public sealed class FilesPlayerDataTests : IDisposable
         Assert.False(Files.Replace(FileFolder.PlayerData, "Scores.txt"u8, "1200"u8).IsError);
         Assert.False(Files.Replace(FileFolder.PlayerData, "Scores.txt"u8, "90"u8).IsError);
 
-        Assert.Equal("90", File.ReadAllText(GetPath("Scores.txt")));
-        Assert.False(File.Exists(GetPath("Scores.txt.writing")));
+        Assert.Equal("90", File.ReadAllText(PlayerDataFolder.GetPath("Scores.txt")));
+        Assert.False(File.Exists(PlayerDataFolder.GetPath("Scores.txt.writing")));
     }
 
     [Fact]
@@ -54,7 +47,7 @@ public sealed class FilesPlayerDataTests : IDisposable
     {
         Assert.False(Files.CreateFolder(FileFolder.PlayerData, "Saves/First"u8).IsError);
 
-        Assert.True(Directory.Exists(GetPath("Saves/First")));
+        Assert.True(Directory.Exists(PlayerDataFolder.GetPath("Saves/First")));
     }
 
     [Fact]
@@ -62,7 +55,7 @@ public sealed class FilesPlayerDataTests : IDisposable
     {
         Assert.False(Files.Exists(FileFolder.PlayerData, "Scores.txt"u8));
 
-        Assert.False(Directory.Exists(FolderPath));
+        Assert.False(Directory.Exists(PlayerDataFolder.FolderPath));
     }
 
     [Fact]
@@ -72,7 +65,7 @@ public sealed class FilesPlayerDataTests : IDisposable
 
         Assert.Equal(ErrorCode.FileUnwritable, Files.Replace(FileFolder.PlayerData, "Saves/First.save"u8, "New"u8).Error.Code);
 
-        Assert.Equal("A file", File.ReadAllText(GetPath("Saves")));
+        Assert.Equal("A file", File.ReadAllText(PlayerDataFolder.GetPath("Saves")));
     }
 
     [Theory]
@@ -83,7 +76,7 @@ public sealed class FilesPlayerDataTests : IDisposable
     public void APathStaysInTheFolder(string path)
     {
         Assert.Equal(ErrorCode.NotParsed, Files.Replace(FileFolder.PlayerData, Encoding.UTF8.GetBytes(path), "New"u8).Error.Code);
-        Assert.False(Directory.Exists(FolderPath));
+        Assert.False(Directory.Exists(PlayerDataFolder.FolderPath));
     }
 
     [Fact]
@@ -126,13 +119,5 @@ public sealed class FilesPlayerDataTests : IDisposable
     {
         Assert.False(Files.IsGameIdValid(Encoding.UTF8.GetBytes(id)));
         Assert.Equal(ErrorCode.NotParsed, Files.SetGameId(Encoding.UTF8.GetBytes(id)).Error.Code);
-    }
-
-    private static string GetPath(string path)
-    {
-        var destination = new byte[Files.MaximumPathLength];
-        var length = Files.WritePlayerDataPath(Encoding.UTF8.GetBytes(path), destination, out _);
-        var systemPath = Encoding.UTF8.GetString(destination, 0, length);
-        return systemPath.StartsWith(LongPathPrefix, StringComparison.Ordinal) ? systemPath[LongPathPrefix.Length..] : systemPath;
     }
 }

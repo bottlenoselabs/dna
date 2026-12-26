@@ -97,7 +97,7 @@ public static partial class Files
 
     [SupportedOSPlatform("linux")]
     [SupportedOSPlatform("macos")]
-    private static void DeleteOnUnix(ReadOnlySpan<byte> path)
+    private static bool DeleteOnUnix(ReadOnlySpan<byte> path)
     {
         Span<byte> terminated = stackalloc byte[MaximumPathLength + 1];
         path.CopyTo(terminated);
@@ -106,7 +106,7 @@ public static partial class Files
         {
             unsafe
             {
-                _ = Unix.DeleteFile(pathBytes);
+                return Unix.DeleteFile(pathBytes) == 0;
             }
         }
     }

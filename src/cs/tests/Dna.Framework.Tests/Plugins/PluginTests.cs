@@ -178,6 +178,26 @@ public sealed unsafe class PluginTests
     }
 
     [Fact]
+    public void ALibraryWritesToTheGamesLogFile()
+    {
+        const nint gamesFile = 1_000_000;
+        var plugin = default(PluginState);
+        var load = CreateLoad(&plugin);
+        Log.StartFile(gamesFile);
+        App.LogFile = 0;
+        var library = NativeMemory.AllocZeroed((nuint)sizeof(MemorySharedRegistry));
+        Memory.AttachSharedRegistry((nint)library);
+
+        new PluginLoad(&load).Attach<CountedPlugin>();
+        var librarysFile = App.LogFile;
+        Log.StartFile(0);
+        NativeMemory.Free(library);
+        plugin.Shutdown();
+
+        Assert.Equal(gamesFile, librarysFile);
+    }
+
+    [Fact]
     public void ALibraryBuiltWithAnotherFrameworkDoesntStart()
     {
         var plugin = default(PluginState);

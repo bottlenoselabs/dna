@@ -41,6 +41,7 @@ internal static partial class App
         start.CopyTo(line);
         text.CopyTo(line[start.Length..]);
         line[^1] = (byte)'\n';
+        WriteLogFile(line);
         WriteStandardError(line);
     }
 }

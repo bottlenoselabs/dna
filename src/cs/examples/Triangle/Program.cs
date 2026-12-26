@@ -6,6 +6,7 @@ using bottlenoselabs.Dna.Examples.Triangle;
 var gameOptions = new GameOptions
 {
     Id = "bottlenoselabs.triangle"u8,
+    Version = GameBuild.Version,
     Title = "DNA triangle"u8,
     Width = 512,
     Height = 512

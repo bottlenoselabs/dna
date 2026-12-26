@@ -6,6 +6,7 @@ using bottlenoselabs.Dna.Games.ArenaOS;
 var gameOptions = new GameOptions
 {
     Id = "bottlenoselabs.arenaos"u8,
+    Version = GameBuild.Version,
     Title = "arenaOS"u8,
     Width = 1280,
     Height = 720,

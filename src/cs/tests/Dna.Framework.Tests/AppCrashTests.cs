@@ -17,6 +17,28 @@ public sealed class AppCrashTests
     [InlineData(nameof(CrashProcess.ShareTooLargeAState), "The states that DNA's modules share with plugins need more memory than the shared registry has for them.")]
     public async Task ACrashEndsTheGameAndSaysWhyAndWhere(string crash, string message)
     {
+        var (errors, _) = await CrashAsync(crash);
+
+        Assert.Contains("crit: " + message, errors.Split('\n'));
+        Assert.Contains(crash, errors, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ACrashIsTheLastLineOfTheLog()
+    {
+        var (_, processId) = await CrashAsync(nameof(CrashProcess.FailACheckWithALog));
+
+        var data = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify);
+        var folder = Path.Combine(data, CrashProcess.GetGameId(processId));
+        var lines = await File.ReadAllLinesAsync(Assert.Single(Directory.GetFiles(Path.Combine(folder, "logs"))), TestContext.Current.CancellationToken);
+        Directory.Delete(folder, true);
+        Assert.Equal(3, lines.Length);
+        Assert.EndsWith(" fail: The last line.", lines[1], StringComparison.Ordinal);
+        Assert.Equal("crit: This check fails with a log.", lines[2]);
+    }
+
+    private static async Task<(string Errors, int ProcessId)> CrashAsync(string crash)
+    {
         var start = new ProcessStartInfo(Environment.ProcessPath!)
         {
             RedirectStandardError = true,
@@ -32,7 +54,6 @@ public sealed class AppCrashTests
         await process.WaitForExitAsync(TestContext.Current.CancellationToken);
 
         Assert.NotEqual(0, process.ExitCode);
-        Assert.Contains("crit: " + message, errors.Split('\n'));
-        Assert.Contains(crash, errors, StringComparison.Ordinal);
+        return (errors, process.Id);
     }
 }

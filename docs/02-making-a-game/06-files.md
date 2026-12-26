@@ -5,7 +5,7 @@
 ## Reading and writing a file
 
 ```csharp
-var replaced = Files.Replace(FileFolder.PlayerData, "Scores.txt"u8, "1200\n"u8);
+var replaced = Files.Replace(FileFolder.PlayerData, "scores.txt"u8, "1200\n"u8);
 if (replaced.IsError)
 {
     Log.Warning("The scores couldn't be saved: {0}"u8, replaced.Error);
@@ -28,7 +28,7 @@ if (replaced.IsError)
 
 ## The player's folder
 
-What belongs to a player goes in `FileFolder.PlayerData`, with a path in [DNA's form](#one-form-for-every-path), such as `Saves/First.save`. The folder, and the ones in the path, are created when the game first writes to them. It's named after the game's [id](01-game.md#its-id):
+What belongs to a player goes in `FileFolder.PlayerData`, with a path in [DNA's form](#one-form-for-every-path), such as `saves/first.save`. Name its folders and files in lowercase, because `Saves` and `saves` are the same folder on some computers and two on others. The folder, and the ones in the path, are created when the game first writes to them. It's named after the game's [id](01-game.md#its-id):
 
 | Platform | Folder |
 | --- | --- |

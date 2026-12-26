@@ -2,12 +2,18 @@
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
 using System.Runtime.CompilerServices;
+using System.Text;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 internal static class CrashProcess
 {
     public const string Variable = "DNA_TESTS_CRASH";
+
+    public static string GetGameId(int processId)
+    {
+        return $"dna.tests.crash.{processId}";
+    }
 
     [ModuleInitializer]
     internal static void CrashIfAsked()
@@ -22,6 +28,9 @@ internal static class CrashProcess
         {
             case nameof(FailACheck):
                 FailACheck();
+                break;
+            case nameof(FailACheckWithALog):
+                FailACheckWithALog();
                 break;
             case nameof(ShareTooLargeAState):
                 ShareTooLargeAState();
@@ -52,6 +61,15 @@ internal static class CrashProcess
     internal static void FailACheck()
     {
         Checks.Fail("This check fails on purpose."u8);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    internal static void FailACheckWithALog()
+    {
+        _ = Files.SetGameId(Encoding.UTF8.GetBytes(GetGameId(Environment.ProcessId)));
+        LogFiles.Start("0.1.0"u8);
+        Log.Error("The last line."u8);
+        Checks.Fail("This check fails with a log."u8);
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]

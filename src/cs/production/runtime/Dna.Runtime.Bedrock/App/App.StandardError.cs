@@ -15,7 +15,7 @@ internal static partial class App
         }
         else if (TargetPlatform.IsUnix)
         {
-            WriteStandardErrorOnUnix(utf8);
+            WriteOnUnix(StandardErrorDescriptor, utf8);
         }
         else if (TargetPlatform.IsBrowser)
         {

@@ -23,6 +23,8 @@ public readonly struct FileWriter
 
     public bool IsOpen => _isOpen;
 
+    internal nint Value => _value;
+
     public Result Write(ReadOnlySpan<byte> bytes)
     {
         if (!_isOpen)
