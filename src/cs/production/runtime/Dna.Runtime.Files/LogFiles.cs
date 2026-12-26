@@ -10,10 +10,13 @@ internal static class LogFiles
     private const int MaximumPathLength = 128;
     private const int MaximumHeaderLength = 512;
     private const int MaximumVersionLength = 64;
+    private const int MaximumLogLength = DirectoryNames.MaximumNameLength + 16;
 
     private static ReadOnlySpan<byte> Folder => "logs"u8;
 
-    private static ReadOnlySpan<byte> TimeDigits => "0000-00-00_00-00-00-000"u8;
+    private static ReadOnlySpan<byte> DayDigits => "0000-00-00"u8;
+
+    private static ReadOnlySpan<byte> TimeDigits => "00-00-00-000"u8;
 
     public static void Start(ReadOnlySpan<byte> version)
     {
@@ -60,7 +63,7 @@ internal static class LogFiles
         var isNamed = CanNameAFile(version);
         return Strings.Format(
             destination,
-            isNamed ? "logs/{0:yyyy-MM-dd_HH-mm-ss-fff}_{1}.txt"u8 : "logs/{0:yyyy-MM-dd_HH-mm-ss-fff}.txt"u8,
+            isNamed ? "logs/{0:yyyy-MM-dd/HH-mm-ss-fff}_{1}.txt"u8 : "logs/{0:yyyy-MM-dd/HH-mm-ss-fff}.txt"u8,
             isNamed ? 2 : 1,
             time,
             version,
@@ -71,28 +74,36 @@ internal static class LogFiles
 
     public static void DeleteOldest(int keptCount)
     {
-        Span<byte> name = stackalloc byte[DirectoryNames.MaximumNameLength];
-        Span<byte> last = stackalloc byte[DirectoryNames.MaximumNameLength];
-        var deletedCount = FindOldestAfter(default, name, out var length) - keptCount;
+        Span<byte> log = stackalloc byte[MaximumLogLength];
+        Span<byte> last = stackalloc byte[MaximumLogLength];
+        var deletedCount = FindOldestAfter(default, log, out var length) - keptCount;
         for (var i = 0; i < deletedCount; i++)
         {
-            Delete(name[..length]);
-            name[..length].CopyTo(last);
-            _ = FindOldestAfter(last[..length], name, out length);
+            Delete(log[..length]);
+            log[..length].CopyTo(last);
+            _ = FindOldestAfter(last[..length], log, out length);
         }
+    }
+
+    public static bool IsDay(ReadOnlySpan<byte> name)
+    {
+        return name.Length == DayDigits.Length && StartsLike(name, DayDigits);
     }
 
     public static bool IsName(ReadOnlySpan<byte> name)
     {
-        if (name.Length <= TimeDigits.Length || !name.EndsWith(".txt"u8) || name[TimeDigits.Length] is not ((byte)'_' or (byte)'.'))
-        {
-            return false;
-        }
+        return name.Length > TimeDigits.Length
+            && name.EndsWith(".txt"u8)
+            && name[TimeDigits.Length] is ((byte)'_' or (byte)'.')
+            && StartsLike(name, TimeDigits);
+    }
 
-        for (var i = 0; i < TimeDigits.Length; i++)
+    private static bool StartsLike(ReadOnlySpan<byte> name, ReadOnlySpan<byte> digits)
+    {
+        for (var i = 0; i < digits.Length; i++)
         {
             var isDigit = name[i] is >= (byte)'0' and <= (byte)'9';
-            if (TimeDigits[i] == '0' ? !isDigit : name[i] != TimeDigits[i])
+            if (digits[i] == '0' ? !isDigit : name[i] != digits[i])
             {
                 return false;
             }
@@ -122,12 +133,41 @@ internal static class LogFiles
     {
         length = 0;
         var count = 0;
-        Span<byte> name = stackalloc byte[DirectoryNames.MaximumNameLength];
-        Files.OpenNames(FileFolder.PlayerData, Folder, out var names);
+        Span<byte> day = stackalloc byte[DirectoryNames.MaximumNameLength];
+        Files.OpenNames(FileFolder.PlayerData, Folder, out var days);
+        while (days.TryRead(day, out var dayLength))
+        {
+            if (IsDay(day[..dayLength]))
+            {
+                count += FindOldestOfDay(
+                    day[..dayLength],
+                    after,
+                    oldest,
+                    ref length);
+            }
+        }
+
+        days.Close();
+        return count;
+    }
+
+    private static int FindOldestOfDay(
+        ReadOnlySpan<byte> day,
+        ReadOnlySpan<byte> after,
+        Span<byte> oldest,
+        ref int length)
+    {
+        var count = 0;
+        Span<byte> log = stackalloc byte[MaximumLogLength];
+        day.CopyTo(log);
+        log[day.Length] = (byte)'/';
+        var name = log[(day.Length + 1)..];
+        Span<byte> path = stackalloc byte[MaximumPathLength];
+        Files.OpenNames(FileFolder.PlayerData, path[..WriteLogPath(path, day)], out var names);
         while (names.TryRead(name, out var nameLength))
         {
-            var found = name[..nameLength];
-            if (!IsName(found) || found.SequenceCompareTo(after) <= 0)
+            var found = log[..(day.Length + 1 + nameLength)];
+            if (!IsName(name[..nameLength]) || found.SequenceCompareTo(after) <= 0)
             {
                 continue;
             }
@@ -136,7 +176,7 @@ internal static class LogFiles
             if (length == 0 || found.SequenceCompareTo(oldest[..length]) < 0)
             {
                 found.CopyTo(oldest);
-                length = nameLength;
+                length = found.Length;
             }
         }
 
@@ -144,12 +184,20 @@ internal static class LogFiles
         return count;
     }
 
-    private static void Delete(ReadOnlySpan<byte> name)
+    private static void Delete(ReadOnlySpan<byte> log)
     {
-        Span<byte> path = stackalloc byte[DirectoryNames.MaximumNameLength + 8];
-        Folder.CopyTo(path);
-        path[Folder.Length] = (byte)'/';
-        name.CopyTo(path[(Folder.Length + 1)..]);
-        _ = Files.Delete(FileFolder.PlayerData, path[..(Folder.Length + 1 + name.Length)]);
+        Span<byte> path = stackalloc byte[MaximumLogLength + 8];
+        var length = WriteLogPath(path, log);
+        _ = Files.Delete(FileFolder.PlayerData, path[..length]);
+        var dayLength = WriteLogPath(path, log[..DayDigits.Length]);
+        _ = Files.DeleteEmptyFolder(FileFolder.PlayerData, path[..dayLength]);
+    }
+
+    private static int WriteLogPath(Span<byte> destination, ReadOnlySpan<byte> log)
+    {
+        Folder.CopyTo(destination);
+        destination[Folder.Length] = (byte)'/';
+        log.CopyTo(destination[(Folder.Length + 1)..]);
+        return Folder.Length + 1 + log.Length;
     }
 }

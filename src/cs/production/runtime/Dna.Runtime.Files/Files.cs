@@ -251,6 +251,28 @@ public static partial class Files
         return length >= 0 && Delete(systemPath[..length]);
     }
 
+    internal static bool DeleteEmptyFolder(FileFolder folder, ReadOnlySpan<byte> path)
+    {
+        Span<byte> systemPath = stackalloc byte[MaximumPathLength];
+        var length = WritePath(
+            folder,
+            path,
+            ErrorCode.FileUnwritable,
+            systemPath,
+            out _);
+        if (length < 0)
+        {
+            return false;
+        }
+
+        if (TargetPlatform.IsWindows)
+        {
+            return DeleteDirectoryOnWindows(systemPath[..length]);
+        }
+
+        return TargetPlatform.IsUnix && DeleteDirectoryOnUnix(systemPath[..length]);
+    }
+
     internal static bool IsDirectory(ReadOnlySpan<byte> systemPath)
     {
         if (TargetPlatform.IsWindows)

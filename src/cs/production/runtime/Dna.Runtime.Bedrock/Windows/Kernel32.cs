@@ -152,6 +152,10 @@ internal static partial class Kernel32
         nint security);
 
     [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "RemoveDirectoryW")]
+    public static unsafe partial int DeleteDirectory(char* path);
+
+    [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetEnvironmentVariableW")]
     public static unsafe partial uint GetEnvironmentVariable(
         char* name,

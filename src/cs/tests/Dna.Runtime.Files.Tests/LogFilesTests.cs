@@ -26,12 +26,12 @@ public sealed class LogFilesTests : IDisposable
     }
 
     [Theory]
-    [InlineData("0.1.0+2026.12.19.4cc74ea9", "logs/2026-12-05_09-04-07-032_0.1.0+2026.12.19.4cc74ea9.txt")]
-    [InlineData("1.0.0-beta.2", "logs/2026-12-05_09-04-07-032_1.0.0-beta.2.txt")]
-    [InlineData("", "logs/2026-12-05_09-04-07-032.txt")]
-    [InlineData("feature/x", "logs/2026-12-05_09-04-07-032.txt")]
-    [InlineData("C:1", "logs/2026-12-05_09-04-07-032.txt")]
-    [InlineData("0123456789.0123456789.0123456789.0123456789.0123456789.0123456789", "logs/2026-12-05_09-04-07-032.txt")]
+    [InlineData("0.1.0+2026.12.19.4cc74ea9", "logs/2026-12-05/09-04-07-032_0.1.0+2026.12.19.4cc74ea9.txt")]
+    [InlineData("1.0.0-beta.2", "logs/2026-12-05/09-04-07-032_1.0.0-beta.2.txt")]
+    [InlineData("", "logs/2026-12-05/09-04-07-032.txt")]
+    [InlineData("feature/x", "logs/2026-12-05/09-04-07-032.txt")]
+    [InlineData("C:1", "logs/2026-12-05/09-04-07-032.txt")]
+    [InlineData("0123456789.0123456789.0123456789.0123456789.0123456789.0123456789", "logs/2026-12-05/09-04-07-032.txt")]
     public void AFileIsNamedAfterTheTimeAndTheVersion(string version, string expected)
     {
         var path = new byte[128];
@@ -39,17 +39,16 @@ public sealed class LogFilesTests : IDisposable
         var length = LogFiles.WritePath(path, Time, Encoding.UTF8.GetBytes(version));
 
         Assert.Equal(expected, Encoding.UTF8.GetString(path, 0, length));
-        Assert.True(LogFiles.IsName(path.AsSpan(5, length - 5)));
+        Assert.True(LogFiles.IsDay(path.AsSpan(5, 10)));
+        Assert.True(LogFiles.IsName(path.AsSpan(16, length - 16)));
     }
 
     [Theory]
     [InlineData("notes.txt")]
-    [InlineData("2026-12-05.txt")]
-    [InlineData("2026-12-05_notes.md")]
-    [InlineData("2026-12-05_notes.txt")]
-    [InlineData("2026-12-05_09-04-07 copy.txt")]
-    [InlineData("2026-12-05_09-04-07-032 copy.txt")]
-    [InlineData("2026_12_05_09-04-07-032.txt")]
+    [InlineData("09-04-07.txt")]
+    [InlineData("09-04-07-032_0.1.0.md")]
+    [InlineData("09-04-07-032 copy.txt")]
+    [InlineData("09_04_07_032.txt")]
     [InlineData("My game's log.txt")]
     [InlineData("..")]
     public void AnotherFileIsntALog(string name)
@@ -57,37 +56,62 @@ public sealed class LogFilesTests : IDisposable
         Assert.False(LogFiles.IsName(Encoding.UTF8.GetBytes(name)));
     }
 
+    [Theory]
+    [InlineData("2026-12-05 copy")]
+    [InlineData("2026-12")]
+    [InlineData("2026_12_05")]
+    [InlineData("screenshots")]
+    [InlineData("..")]
+    public void AnotherFolderIsntADay(string name)
+    {
+        Assert.False(LogFiles.IsDay(Encoding.UTF8.GetBytes(name)));
+    }
+
     [Fact]
     public void OnlyTheOldestLogsAreDeleted()
     {
-        string[] names = ["2026-12-04_10-00-00-000_0.1.0.txt", "2025-01-01_10-00-00-000_0.1.0.txt", "2026-12-05_09-00-00-000_0.1.0.txt", "2024-01-01 is mine.txt", "2026-02-01_10-00-00-000_0.1.0.txt"];
-        foreach (var name in names)
+        string[] logs = ["2026-12-04/10-00-00-000_0.1.0.txt", "2025-01-01/23-00-00-000_0.1.0.txt", "2026-12-05/09-00-00-000_0.1.0.txt", "2024-01-01/mine.txt", "2026-12-04/09-00-00-000_0.1.0.txt"];
+        foreach (var log in logs)
         {
-            Assert.False(Files.Replace(FileFolder.PlayerData, Encoding.UTF8.GetBytes("logs/" + name), "Log"u8).IsError);
+            WriteLog(log);
         }
 
         LogFiles.DeleteOldest(2);
 
-        Assert.True(File.Exists(PlayerDataFolder.GetPath("logs/" + names[0])));
-        Assert.False(File.Exists(PlayerDataFolder.GetPath("logs/" + names[1])));
-        Assert.True(File.Exists(PlayerDataFolder.GetPath("logs/" + names[2])));
-        Assert.True(File.Exists(PlayerDataFolder.GetPath("logs/" + names[3])));
-        Assert.False(File.Exists(PlayerDataFolder.GetPath("logs/" + names[4])));
+        Assert.True(IsThere(logs[0]));
+        Assert.False(IsThere(logs[1]));
+        Assert.True(IsThere(logs[2]));
+        Assert.True(IsThere(logs[3]));
+        Assert.False(IsThere(logs[4]));
+    }
+
+    [Fact]
+    public void ADayWithoutLogsIsDeleted()
+    {
+        WriteLog("2025-01-01/10-00-00-000.txt");
+        WriteLog("2025-01-02/10-00-00-000.txt");
+        WriteLog("2025-01-02/mine.txt");
+        WriteLog("2025-01-03/10-00-00-000.txt");
+
+        LogFiles.DeleteOldest(1);
+
+        Assert.False(Directory.Exists(PlayerDataFolder.GetPath("logs/2025-01-01")));
+        Assert.True(IsThere("2025-01-02/mine.txt"));
+        Assert.True(IsThere("2025-01-03/10-00-00-000.txt"));
     }
 
     [Fact]
     public void ALogThatCantBeDeletedDoesntKeepTheOthers()
     {
-        var stuck = PlayerDataFolder.GetPath("logs/2024-01-01_10-00-00-000.txt");
-        Assert.False(Files.CreateFolder(FileFolder.PlayerData, "logs/2024-01-01_10-00-00-000.txt"u8).IsError);
-        Assert.False(Files.Replace(FileFolder.PlayerData, "logs/2025-01-01_10-00-00-000.txt"u8, "Log"u8).IsError);
-        Assert.False(Files.Replace(FileFolder.PlayerData, "logs/2026-01-01_10-00-00-000.txt"u8, "Log"u8).IsError);
+        Assert.False(Files.CreateFolder(FileFolder.PlayerData, "logs/2024-01-01/10-00-00-000.txt"u8).IsError);
+        WriteLog("2025-01-01/10-00-00-000.txt");
+        WriteLog("2026-01-01/10-00-00-000.txt");
 
         LogFiles.DeleteOldest(1);
 
-        Assert.True(Directory.Exists(stuck));
-        Assert.False(File.Exists(PlayerDataFolder.GetPath("logs/2025-01-01_10-00-00-000.txt")));
-        Assert.True(File.Exists(PlayerDataFolder.GetPath("logs/2026-01-01_10-00-00-000.txt")));
+        Assert.True(Directory.Exists(PlayerDataFolder.GetPath("logs/2024-01-01/10-00-00-000.txt")));
+        Assert.False(IsThere("2025-01-01/10-00-00-000.txt"));
+        Assert.True(IsThere("2026-01-01/10-00-00-000.txt"));
     }
 
     [Fact]
@@ -162,26 +186,20 @@ public sealed class LogFilesTests : IDisposable
         }
     }
 
+    private static void WriteLog(string log)
+    {
+        Assert.False(Files.Replace(FileFolder.PlayerData, Encoding.UTF8.GetBytes("logs/" + log), "Log"u8).IsError);
+    }
+
+    private static bool IsThere(string log)
+    {
+        return File.Exists(PlayerDataFolder.GetPath("logs/" + log));
+    }
+
     private static string ReadOnlyLog()
     {
         CloseLog();
-        var name = new byte[DirectoryNames.MaximumNameLength];
-        Files.OpenNames(FileFolder.PlayerData, "logs"u8, out var names);
-        var path = "logs/"u8.ToArray();
-        while (names.TryRead(name, out var length))
-        {
-            if (LogFiles.IsName(name.AsSpan(0, length)))
-            {
-                path = [.. "logs/"u8, .. name.AsSpan(0, length)];
-            }
-        }
-
-        names.Close();
-        var bytes = new byte[Log.MaximumFileBytes + 1024];
-        var file = Files.Open(FileFolder.PlayerData, path);
-        var read = file.Read(bytes, 0);
-        file.Close();
-        Assert.True(read.TryGetValue(out var size));
-        return Encoding.UTF8.GetString(bytes, 0, size);
+        var day = Assert.Single(Directory.GetDirectories(PlayerDataFolder.GetPath("logs")));
+        return File.ReadAllText(Assert.Single(Directory.GetFiles(day)));
     }
 }

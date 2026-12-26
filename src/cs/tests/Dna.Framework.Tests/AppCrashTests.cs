@@ -30,7 +30,8 @@ public sealed class AppCrashTests
 
         var data = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify);
         var folder = Path.Combine(data, CrashProcess.GetGameId(processId));
-        var lines = await File.ReadAllLinesAsync(Assert.Single(Directory.GetFiles(Path.Combine(folder, "logs"))), TestContext.Current.CancellationToken);
+        var day = Assert.Single(Directory.GetDirectories(Path.Combine(folder, "logs")));
+        var lines = await File.ReadAllLinesAsync(Assert.Single(Directory.GetFiles(day)), TestContext.Current.CancellationToken);
         Directory.Delete(folder, true);
         Assert.Equal(3, lines.Length);
         Assert.EndsWith(" fail: The last line.", lines[1], StringComparison.Ordinal);
