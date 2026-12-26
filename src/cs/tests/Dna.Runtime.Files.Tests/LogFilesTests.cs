@@ -26,12 +26,12 @@ public sealed class LogFilesTests : IDisposable
     }
 
     [Theory]
-    [InlineData("0.1.0+2026.12.19.4cc74ea9", "logs/2026-12-05_09-04-07-032_0.1.0.txt")]
+    [InlineData("0.1.0+2026.12.19.4cc74ea9", "logs/2026-12-05_09-04-07-032_0.1.0+2026.12.19.4cc74ea9.txt")]
     [InlineData("1.0.0-beta.2", "logs/2026-12-05_09-04-07-032_1.0.0-beta.2.txt")]
     [InlineData("", "logs/2026-12-05_09-04-07-032.txt")]
     [InlineData("feature/x", "logs/2026-12-05_09-04-07-032.txt")]
     [InlineData("C:1", "logs/2026-12-05_09-04-07-032.txt")]
-    [InlineData("0123456789.0123456789.0123456789.0", "logs/2026-12-05_09-04-07-032.txt")]
+    [InlineData("0123456789.0123456789.0123456789.0123456789.0123456789.0123456789", "logs/2026-12-05_09-04-07-032.txt")]
     public void AFileIsNamedAfterTheTimeAndTheVersion(string version, string expected)
     {
         var path = new byte[128];

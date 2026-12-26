@@ -115,7 +115,7 @@ for (var number = Log.FirstEntryNumber; number <= Log.LastEntryNumber; number++)
 
 The log goes to the terminal that started the game, on standard error.
 
-Each time a game with a window starts, its log also gets a file, in `logs` in the [player's folder](06-files.md#the-players-folder), such as `logs/2026-12-26_17-20-19-688_0.1.0.txt`:
+Each time a game with a window starts, its log also gets a file, in `logs` in the [player's folder](06-files.md#the-players-folder), such as `logs/2026-12-26_17-20-19-688_0.1.0+2026.12.25.3956c782.txt`:
 
 - **A failed check is its last line,** so a player can send the file to say why the game stopped.
 - **The name has when the game started, and its version,** if `GameOptions.Version` [says it](01-game.md#its-version).

@@ -9,7 +9,7 @@ internal static class LogFiles
 
     private const int MaximumPathLength = 128;
     private const int MaximumHeaderLength = 512;
-    private const int MaximumVersionLength = 32;
+    private const int MaximumVersionLength = 64;
 
     private static ReadOnlySpan<byte> Folder => "logs"u8;
 
@@ -57,15 +57,13 @@ internal static class LogFiles
         DateTime time,
         ReadOnlySpan<byte> version)
     {
-        var end = version.IndexOf((byte)'+');
-        var number = end < 0 ? version : version[..end];
-        var isNamed = CanNameAFile(number);
+        var isNamed = CanNameAFile(version);
         return Strings.Format(
             destination,
             isNamed ? "logs/{0:yyyy-MM-dd_HH-mm-ss-fff}_{1}.txt"u8 : "logs/{0:yyyy-MM-dd_HH-mm-ss-fff}.txt"u8,
             isNamed ? 2 : 1,
             time,
-            number,
+            version,
             default,
             default,
             out _);
@@ -108,7 +106,7 @@ internal static class LogFiles
         foreach (var character in version)
         {
             var isLetterOrDigit = character is (>= (byte)'a' and <= (byte)'z') or (>= (byte)'A' and <= (byte)'Z') or (>= (byte)'0' and <= (byte)'9');
-            if (!isLetterOrDigit && character is not ((byte)'.' or (byte)'-' or (byte)'_'))
+            if (!isLetterOrDigit && character is not ((byte)'.' or (byte)'-' or (byte)'_' or (byte)'+'))
             {
                 return false;
             }
