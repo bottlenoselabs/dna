@@ -47,7 +47,13 @@ public sealed class GameTests : IDisposable
     [Fact]
     public void AGameDoesntTakeOverMemoryThatIsInitialized()
     {
-        AssertCantStart(new GameOptions { Id = "dna.tests"u8 }, "one of them already is");
+        var gameOptions = new GameOptions
+        {
+            Id = "dna.tests"u8,
+            HasWindow = false
+        };
+
+        AssertCantStart(gameOptions, "one of them already is");
 
         Assert.True(Memory.IsInitialized);
     }
@@ -60,6 +66,7 @@ public sealed class GameTests : IDisposable
         var gameOptions = new GameOptions
         {
             Id = "dna.tests"u8,
+            HasWindow = false,
             Memory = new MemoryOptions { MinimumSize = long.MaxValue }
         };
 
@@ -341,6 +348,7 @@ public sealed class GameTests : IDisposable
         var gameOptions = new GameOptions
         {
             Id = "dna.tests"u8,
+            HasWindow = false,
             Automation = automation
         };
 
@@ -360,6 +368,7 @@ public sealed class GameTests : IDisposable
         var gameOptions = new GameOptions
         {
             Id = "dna.tests"u8,
+            HasWindow = false,
             Automation = automation
         };
 

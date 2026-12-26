@@ -7,7 +7,7 @@ internal static class LastArena
 {
     private const int MaximumNameLength = 16;
 
-    private static ReadOnlySpan<byte> Path => "LastArena.txt"u8;
+    private static ReadOnlySpan<byte> Path => "last-arena.txt"u8;
 
     private static ReadOnlySpan<byte> Towers => "Towers"u8;
 

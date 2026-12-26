@@ -10,6 +10,6 @@ public static partial class Files
     [SupportedOSPlatform("browser")]
     private static int WritePlayerDataDirectoryInBrowser(ReadOnlySpan<byte> id, Span<byte> destination)
     {
-        return WriteDirectory(default, "PlayerData:/"u8, id, destination);
+        return WriteDirectory(default, "player-data:/"u8, id, destination);
     }
 }

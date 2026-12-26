@@ -6,6 +6,7 @@
 var gameOptions = new GameOptions
 {
     Id = "my-studio.my-game"u8,
+    Version = GameBuild.Version,
     Title = "My game"u8,
     Width = 1280,
     Height = 720
@@ -66,7 +67,7 @@ A game's version is MSBuild's `Version`, in its project file, which you raise by
 <Version>0.1.0</Version>
 ```
 
-When it's built, the commit's date and the start of its hash are added, as `0.1.0+2026.12.19.4cc74ea9`. Without Git, such as from a download of the source, it's `0.1.0`. The game reads it as `GameBuild.Version`, as UTF-8 text.
+When it's built, the commit's date and the start of its hash are added, as `0.1.0+2026.12.19.4cc74ea9`. Without Git, such as from a download of the source, it's `0.1.0`. The game reads it as `GameBuild.Version`, as UTF-8 text. Give it to `GameOptions.Version`, so that the game's [log files](07-logging.md#where-the-log-goes) have it.
 
 To read it from the command line:
 

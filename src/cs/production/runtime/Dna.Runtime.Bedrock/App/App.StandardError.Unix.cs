@@ -9,7 +9,7 @@ internal static partial class App
 {
     [SupportedOSPlatform("linux")]
     [SupportedOSPlatform("macos")]
-    private static void WriteStandardErrorOnUnix(ReadOnlySpan<byte> utf8)
+    private static void WriteOnUnix(int descriptor, ReadOnlySpan<byte> utf8)
     {
         fixed (byte* start = utf8)
         {
@@ -18,7 +18,7 @@ internal static partial class App
             {
                 unsafe
                 {
-                    var count = Unix.WriteDescriptor(StandardErrorDescriptor, start + written, utf8.Length - written);
+                    var count = Unix.WriteDescriptor(descriptor, start + written, utf8.Length - written);
                     if (count <= 0)
                     {
                         return;

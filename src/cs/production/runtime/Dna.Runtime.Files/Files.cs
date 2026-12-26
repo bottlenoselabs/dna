@@ -68,7 +68,7 @@ public static partial class Files
             return Result.Success;
         }
 
-        Delete(writingPath[..writingLength]);
+        _ = Delete(writingPath[..writingLength]);
         return Error.Create(ErrorCode.FileUnwritable, "The file '{0}' couldn't be replaced."u8, path);
     }
 
@@ -220,6 +220,59 @@ public static partial class Files
         return TargetPlatform.IsBrowser && CreateDirectoryInBrowser(systemPath);
     }
 
+    internal static void OpenNames(
+        FileFolder folder,
+        ReadOnlySpan<byte> path,
+        out DirectoryNames names)
+    {
+        Span<byte> systemPath = stackalloc byte[MaximumPathLength];
+        var length = WritePath(
+            folder,
+            path,
+            ErrorCode.FileUnreadable,
+            systemPath,
+            out _);
+        names = default;
+        if (length >= 0)
+        {
+            DirectoryNames.Open(systemPath[..length], out names);
+        }
+    }
+
+    internal static bool Delete(FileFolder folder, ReadOnlySpan<byte> path)
+    {
+        Span<byte> systemPath = stackalloc byte[MaximumPathLength];
+        var length = WritePath(
+            folder,
+            path,
+            ErrorCode.FileUnwritable,
+            systemPath,
+            out _);
+        return length >= 0 && Delete(systemPath[..length]);
+    }
+
+    internal static bool DeleteEmptyFolder(FileFolder folder, ReadOnlySpan<byte> path)
+    {
+        Span<byte> systemPath = stackalloc byte[MaximumPathLength];
+        var length = WritePath(
+            folder,
+            path,
+            ErrorCode.FileUnwritable,
+            systemPath,
+            out _);
+        if (length < 0)
+        {
+            return false;
+        }
+
+        if (TargetPlatform.IsWindows)
+        {
+            return DeleteDirectoryOnWindows(systemPath[..length]);
+        }
+
+        return TargetPlatform.IsUnix && DeleteDirectoryOnUnix(systemPath[..length]);
+    }
+
     internal static bool IsDirectory(ReadOnlySpan<byte> systemPath)
     {
         if (TargetPlatform.IsWindows)
@@ -324,20 +377,19 @@ public static partial class Files
         return TargetPlatform.IsBrowser && MoveInBrowser(systemPath, newSystemPath);
     }
 
-    private static void Delete(ReadOnlySpan<byte> systemPath)
+    private static bool Delete(ReadOnlySpan<byte> systemPath)
     {
         if (TargetPlatform.IsWindows)
         {
-            DeleteOnWindows(systemPath);
+            return DeleteOnWindows(systemPath);
         }
-        else if (TargetPlatform.IsUnix)
+
+        if (TargetPlatform.IsUnix)
         {
-            DeleteOnUnix(systemPath);
+            return DeleteOnUnix(systemPath);
         }
-        else if (TargetPlatform.IsBrowser)
-        {
-            DeleteInBrowser(systemPath);
-        }
+
+        return TargetPlatform.IsBrowser && DeleteInBrowser(systemPath);
     }
 
     private static int WritePath(

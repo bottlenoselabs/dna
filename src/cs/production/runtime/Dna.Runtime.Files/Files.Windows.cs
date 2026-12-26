@@ -50,7 +50,7 @@ public static partial class Files
     }
 
     [SupportedOSPlatform("windows")]
-    private static void DeleteOnWindows(ReadOnlySpan<byte> path)
+    private static bool DeleteOnWindows(ReadOnlySpan<byte> path)
     {
         Span<char> text = stackalloc char[MaximumPathLength + 1];
         var length = Utf16.Write(path, text, out _);
@@ -59,7 +59,22 @@ public static partial class Files
         {
             unsafe
             {
-                _ = Kernel32.DeleteFile(start);
+                return Kernel32.DeleteFile(start) != 0;
+            }
+        }
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static bool DeleteDirectoryOnWindows(ReadOnlySpan<byte> path)
+    {
+        Span<char> text = stackalloc char[MaximumPathLength + 1];
+        var length = Utf16.Write(path, text, out _);
+        text[length] = '\0';
+        fixed (char* start = text)
+        {
+            unsafe
+            {
+                return Kernel32.DeleteDirectory(start) != 0;
             }
         }
     }

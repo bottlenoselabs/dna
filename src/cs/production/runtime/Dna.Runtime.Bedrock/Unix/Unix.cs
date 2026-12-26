@@ -254,8 +254,18 @@ internal static partial class Unix
 
     [SupportedOSPlatform("linux")]
     [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "rmdir")]
+    public static unsafe partial int DeleteDirectory(byte* path);
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
     [LibraryImport(NativeLibraries.C, EntryPoint = "opendir")]
     public static unsafe partial nint OpenDirectory(byte* path);
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "readdir")]
+    public static unsafe partial byte* ReadDirectory(nint directory);
 
     [SupportedOSPlatform("linux")]
     [SupportedOSPlatform("macos")]

@@ -25,7 +25,7 @@ const notSupported = 52;
 const noSpace = 51;
 const readOnly = 69;
 const gameFolder = 3;
-const playerData = "PlayerData:/";
+const playerData = "player-data:/";
 
 let memory;
 
