@@ -24,6 +24,8 @@ How people and AI tools work on DNA.
 
 - **DOCS-9. Write it down.** When a pull request settles a question that will come up again, add it here. A rule that's only in someone's head can't be followed, so Claude Code's memory is off, in `.claude/settings.json`.
 
+- **DOCS-10. A development log is its author's own writing.** DOCS-2, DOCS-3 and DOCS-7 don't apply in [`docs/00-dev-logs/`](../00-dev-logs/README.md).
+
 ## Design
 
 - **DESIGN-1. Easy to change matters most.** Prefer what's simple to delete or rewrite over what's general.

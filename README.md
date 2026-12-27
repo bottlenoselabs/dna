@@ -4,6 +4,10 @@ A modern C# game development SDK: framework, engine and tools, built from the gr
 
 ## Documentation
 
+**Development logs**
+
+- [Development logs](docs/00-dev-logs/README.md)
+
 **Start here**
 
 - [Getting started](docs/01-start-here/01-getting-started.md)
