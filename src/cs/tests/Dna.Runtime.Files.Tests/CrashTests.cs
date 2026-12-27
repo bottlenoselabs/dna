@@ -10,6 +10,7 @@ public sealed class CrashTests
 {
     private const string NoCrash = "";
     private const string CrashInTheHandler = "in-the-handler";
+    private const string CrashOfAnotherThread = "stack-of-another-thread";
     private const string EndedFolder = "ended";
     private const int WaitMilliseconds = 10;
     private const int MaximumWaitCount = 1000;
@@ -24,7 +25,7 @@ public sealed class CrashTests
     [InlineData("index")]
     [InlineData("divide")]
     [InlineData("stack")]
-    [InlineData("stack-of-another-thread")]
+    [InlineData(CrashOfAnotherThread)]
     [InlineData(CrashInTheHandler)]
     public void WhenAGameCrashes_ThenItsLogSaysSo(string crash)
     {
@@ -45,7 +46,7 @@ public sealed class CrashTests
 
         var isStarted = App.StartProgram(
             program.AsSpan(0, length),
-            Encoding.UTF8.GetBytes(nameof(GivenACrashToCause_WhenThisProgramRuns_ThenItCrashes) + "\0" + crash + "\0" + id + "\0"),
+            Encoding.UTF8.GetBytes(nameof(GivenACrashToCause_WhenThisProgramRuns_ThenItCrashes) + "\0" + crash + "\0" + id + "\0--no-catch\0"),
             false);
 
         Assert.True(isStarted);
@@ -68,14 +69,14 @@ public sealed class CrashTests
         App.CatchCrashes();
         Span<byte> spareStack = stackalloc byte[App.SpareStackBytes];
         App.KeepStackForACrash(spareStack);
-        if (_arguments[1] == "stack")
+        if (_arguments[1] == CrashOfAnotherThread)
         {
-            Crash();
+            var thread = Thread.Start(&Crash, ThreadWork.Frame);
+            thread.Value.Join();
             return;
         }
 
-        var thread = Thread.Start(&Crash, ThreadWork.Frame);
-        thread.Value.Join();
+        Crash();
     }
 
     private static string[] ReadArguments()

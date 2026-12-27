@@ -6,6 +6,7 @@ namespace bottlenoselabs.Dna.Testing;
 internal sealed class TestRunner(string[] arguments)
 {
     private readonly string _filter = arguments.Length == 0 ? string.Empty : arguments[0];
+    private readonly bool _isCatching = !arguments.Contains("--no-catch");
     private int _passedCount;
     private int _failedCount;
     private int _skippedCount;
@@ -13,7 +14,7 @@ internal sealed class TestRunner(string[] arguments)
 
     public void CreateFixtures(string assembly, Func<object[]> create)
     {
-        CountFailure(assembly, Catch.Run(() => _fixtures = create()));
+        CountFailure(assembly, RunAndCatch(() => _fixtures = create()));
     }
 
     public void DisposeFixtures(string assembly)
@@ -22,7 +23,7 @@ internal sealed class TestRunner(string[] arguments)
         {
             if (fixture is IDisposable disposable)
             {
-                CountFailure(assembly, Catch.Run(() => disposable.Dispose()));
+                CountFailure(assembly, RunAndCatch(() => disposable.Dispose()));
             }
         }
 
@@ -41,14 +42,14 @@ internal sealed class TestRunner(string[] arguments)
 
         Console.WriteLine(name);
         object? testClass = null;
-        var thrown = Catch.Run(() =>
+        var thrown = RunAndCatch(() =>
         {
             testClass = create();
             test(testClass);
         });
         if (testClass is IDisposable disposable)
         {
-            var thrownByDispose = Catch.Run(() => disposable.Dispose());
+            var thrownByDispose = RunAndCatch(() => disposable.Dispose());
             thrown ??= thrownByDispose;
         }
 
@@ -72,6 +73,17 @@ internal sealed class TestRunner(string[] arguments)
     {
         Console.WriteLine($"{_passedCount} passed, {_failedCount} failed, {_skippedCount} skipped");
         return _failedCount == 0 && _passedCount + _skippedCount > 0 ? 0 : 1;
+    }
+
+    private Exception? RunAndCatch(Action action)
+    {
+        if (_isCatching)
+        {
+            return Catch.Run(action);
+        }
+
+        action();
+        return null;
     }
 
     private void CountFailure(string assembly, Exception? thrown)
