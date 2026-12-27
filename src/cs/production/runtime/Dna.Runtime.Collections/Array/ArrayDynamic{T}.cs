@@ -189,6 +189,7 @@ public readonly struct ArrayDynamic<T>
         return new ArrayIterator<T>(AsSpan());
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Destroy()
     {
         if (_array != null && (Checks.IsEnabled || IsAlive) && CheckUsable())
