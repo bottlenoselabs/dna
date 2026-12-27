@@ -1,7 +1,6 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-using System.Globalization;
 using System.Numerics;
 
 namespace bottlenoselabs.Dna.Runtime.Tests;
@@ -55,13 +54,18 @@ public sealed class MathsDotNetTests
     }
 
     [Fact]
-    public void WhenTwoOverPiIsCalculated_ThenItsBitsAreRight()
+    public void WhenTwoOverPiIsCalculated_ThenItHasTheBitsOfDnasTable()
     {
+        const int wordCount = 8;
         var scale = BigInteger.Pow(2, 300);
         var pi = (16 * ArctanOfInverse(5, scale)) - (4 * ArctanOfInverse(239, scale));
         var twoOverPi = 2 * scale * scale / pi;
 
-        Assert.StartsWith("0A2F9836E4E441529FC2757D1F534DDC0DB6295993C439041FE5163ABDEBBC561", twoOverPi.ToString("X", CultureInfo.InvariantCulture), StringComparison.Ordinal);
+        for (var i = 0; i < wordCount; i++)
+        {
+            var expected = (ulong)((twoOverPi >> (300 - (32 * (i + 1)))) & uint.MaxValue);
+            Assert.Equal(expected, Maths.TwoOverPiWord(i));
+        }
     }
 
     private static (Func<float, float> Function, Func<double, double> Exact) UnaryFunction(string name)

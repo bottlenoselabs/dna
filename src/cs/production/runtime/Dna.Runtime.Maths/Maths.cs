@@ -207,7 +207,7 @@ public static partial class Maths
         return ((word << shift) | (TwoOverPiWord((index / 32) + 1) >> (32 - shift))) & uint.MaxValue;
     }
 
-    private static ulong TwoOverPiWord(int index)
+    internal static ulong TwoOverPiWord(int index)
     {
         return index switch
         {

@@ -768,7 +768,10 @@ public sealed class UiDropdownTests : IDisposable
         var pixels = DrawAndRead();
 
         Assert.True(IsColor(pixels, InsideTheFirstWindowWithoutAPosition, UiColors.BackgroundRaised));
-        Assert.True(IsColor(pixels, InsideTheFirstWindowWithoutAPosition - new Vector2(6, 6), default));
+        Assert.True(IsColor(pixels, new Vector2(15, 30), UiColors.BorderStrong));
+        Assert.True(IsColor(pixels, new Vector2(16, 30), UiColors.BackgroundRaised));
+        Assert.True(IsColor(pixels, new Vector2(46, 15), UiColors.BorderStrong));
+        Assert.True(IsColor(pixels, new Vector2(46, 16), UiColors.BackgroundRaised));
     }
 
     [Fact]

@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
 using System.Numerics;
+using System.Text.Json;
 
 namespace bottlenoselabs.Assetyard.Tests;
 
@@ -25,9 +26,12 @@ public sealed class FontCookerTests : IDisposable
     [Fact]
     public void WhenTheUisFontIsCooked_ThenItHasEveryCharacterThatItsSettingsAskFor()
     {
+        var settings = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(DnaSettings))!;
+        var askedFor = settings["characters"].EnumerateRunes().Select(static rune => rune.Value).Distinct().Order();
+
         var font = new CookedFont(DnaFont);
 
-        Assert.Equal(391, font.GlyphCount);
+        Assert.Equal(askedFor, Enumerable.Range(0, font.GlyphCount).Select(font.GetCodePoint));
         Assert.Equal(FontCooker.EmSize, font.EmSize);
         Assert.Equal(FontCooker.DistanceRange, font.DistanceRange);
         Assert.Equal(1.025f, font.Ascender, 4);
@@ -35,11 +39,6 @@ public sealed class FontCookerTests : IDisposable
         Assert.InRange(font.Width, 1, 512);
         Assert.InRange(font.Height, 1, 512);
         Assert.Equal(font.PixelsOffset + (font.Width * font.Height * FontCooker.BytesPerPixel), DnaFont.Length);
-        Assert.Equal(' ', font.GetCodePoint(0));
-        for (var index = 1; index < font.GlyphCount; index++)
-        {
-            Assert.True(font.GetCodePoint(index - 1) < font.GetCodePoint(index));
-        }
     }
 
     [Theory]
