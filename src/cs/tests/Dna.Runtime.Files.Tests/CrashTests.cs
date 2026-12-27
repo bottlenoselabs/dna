@@ -14,10 +14,12 @@ public sealed class CrashTests
     private const string CrashInTheHandler = "in-the-handler";
     private const string CrashOfAnotherThread = "stack-of-another-thread";
     private const string FailedCheck = "check";
+    private const string CrashAtAddress0 = "address-0";
+    private const string CrashInALibrary = "library";
     private const string EndedFolder = "ended";
     private const int WaitMilliseconds = 10;
     private const int MaximumWaitCount = 1000;
-    private const int MaximumCrashBytes = 640;
+    private const int MaximumCrashBytes = 1536;
     private const int MaximumCallerBytes = 48;
 
     private static readonly string[] _arguments = ReadArguments();
@@ -33,6 +35,8 @@ public sealed class CrashTests
     [InlineData("stack")]
     [InlineData(CrashOfAnotherThread)]
     [InlineData(CrashInTheHandler)]
+    [InlineData(CrashAtAddress0)]
+    [InlineData(CrashInALibrary)]
     public void WhenAGameCrashes_ThenItsLogSaysSo(string crash)
     {
         if (!TargetPlatform.IsZeroCSharp || !App.HasMessageBox)
@@ -43,6 +47,11 @@ public sealed class CrashTests
         if (crash == CrashInTheHandler && !TargetPlatform.IsMacOS)
         {
             Assert.Skip("Only macOS starts the handler again when it crashes too.");
+        }
+
+        if (crash == CrashInALibrary && !TargetPlatform.IsWindows)
+        {
+            Assert.Skip("Only Windows writes which library a game crashed in.");
         }
 
         var id = "dna-" + Guid.NewGuid().ToString("N")[..16];
@@ -60,6 +69,8 @@ public sealed class CrashTests
         PlayerDataFolder.Delete();
         Assert.Contains(crash == FailedCheck ? "crit: A check" : "crit: The game crashed: ", log, StringComparison.Ordinal);
         Assert.Equal(2, log.Split("crit: ").Length);
+        Assert.Equal(TargetPlatform.IsWindows && crash == CrashAtAddress0, log.Contains("\ncrashed at 0x0\n", StringComparison.Ordinal));
+        Assert.Equal(crash == CrashInALibrary, log.Contains(".dll +0x", StringComparison.OrdinalIgnoreCase));
         var isFullStack = crash.StartsWith("stack", StringComparison.Ordinal);
         Assert.True(HasCallTo(log, isFullStack ? (nint)(delegate*<int, int>)&UseTheStack : (nint)(delegate*<void>)&Crash, MaximumCrashBytes));
         Assert.True(isFullStack || HasCallTo(log, (nint)(delegate*<void>)&CrashInACall, MaximumCallerBytes));
@@ -123,6 +134,16 @@ public sealed class CrashTests
                 var items = new int[1];
                 Console.WriteLine(items[crash.Length]);
                 break;
+            case CrashAtAddress0:
+                unsafe
+                {
+                    ((delegate*<void>)(nint)(crash.Length - CrashAtAddress0.Length))();
+                }
+
+                break;
+            case CrashInALibrary:
+                CrashInWindows();
+                break;
             case FailedCheck:
                 App.Crash("A check"u8);
                 break;
@@ -132,6 +153,17 @@ public sealed class CrashTests
             default:
                 Console.WriteLine(UseTheStack(0));
                 break;
+        }
+    }
+
+    private static void CrashInWindows()
+    {
+        if (TargetPlatform.IsWindows)
+        {
+            unsafe
+            {
+                Kernel32.GetSystemInfo((SystemInfo*)8);
+            }
         }
     }
 

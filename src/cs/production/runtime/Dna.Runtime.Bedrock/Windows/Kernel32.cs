@@ -263,7 +263,7 @@ internal static partial class Kernel32
 
     [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "SetUnhandledExceptionFilter")]
-    public static unsafe partial nint SetCrashHandler(delegate* unmanaged<ExceptionRecord**, int> handler);
+    public static unsafe partial nint SetCrashHandler(delegate* unmanaged<ExceptionPointers*, int> handler);
 
     [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "SetThreadStackGuarantee")]
@@ -276,4 +276,31 @@ internal static partial class Kernel32
         uint count,
         nint* calls,
         uint* hash);
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetCurrentThreadStackLimits")]
+    public static unsafe partial void GetStackLimits(nint* start, nint* end);
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "RtlPcToFileHeader")]
+    public static unsafe partial nint FindModule(nint address, nint* module);
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "RtlLookupFunctionEntry")]
+    public static unsafe partial nint FindFunctionEntry(
+        nint address,
+        nint* module,
+        nint history);
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "RtlVirtualUnwind")]
+    public static unsafe partial nint ReturnFromFunction(
+        uint handlerKind,
+        nint module,
+        nint address,
+        nint functionEntry,
+        ThreadRegisters* registers,
+        nint* handlerData,
+        nint* frame,
+        nint savedRegisters);
 }
