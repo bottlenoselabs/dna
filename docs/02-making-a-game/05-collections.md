@@ -1,24 +1,31 @@
 # Collections
 
-Use DNA Framework's collections in place of .NET's, which the garbage collector manages. They hold unmanaged structs, in an allocator's memory or in [the struct that has them](#inline-arrays):
+Use DNA Framework's collections in place of .NET's, which the garbage collector manages. They hold unmanaged structs, in an allocator's memory or in [the struct that has them](#inline-arrays).
+
+Decide how many items a collection needs before you make it. A `…Dynamic` one grows, so it's only for when nothing says how many there will be. For an array, use the first of these that fits:
+
+| Array | How many items it has |
+| --- | --- |
+| [`[ArrayFixed]`](#inline-arrays) | A few, and always as many as its type says |
+| [`ArrayBoundedInline<T, TItems>`](#inline-arrays) | A few, and up to as many as its type says |
+| `ArrayFrozen<T>` | Always as many as it's made with. The items can change |
+| `ArrayBounded<T>` | Up to as many as it's made with |
+| `ArrayDynamic<T>` | As many as are added |
+
+The other collections:
 
 | Collection | In place of .NET's |
 | --- | --- |
-| `ArrayFrozen<T>` | `T[]`: its items can change, but not how many there are |
-| `ArrayBounded<T>` | `T[]`, with a count |
-| `[ArrayFixed]` | `[InlineArray]`: it's another name for it |
-| `ArrayBoundedInline<T, TItems>` | `[InlineArray]`, with a count |
-| `ArrayDynamic<T>` | `List<T>` |
 | `QueueFixed<T>`, `QueueDynamic<T>` | `Queue<T>` |
 | `DequeFixed<T>`, `DequeDynamic<T>` | A queue that's added to and removed from at both ends |
 | `ObjectPool<T>` | A list of objects that other objects refer to |
 | `HashSetFixed<T, THashKey>`, `HashSetDynamic<T>` | `HashSet<T>` |
 | `HashMapFixed<TKey, TValue, THashKey>`, `HashMapDynamic<TKey, TValue>` | `Dictionary<TKey, TValue>` |
 
-An `ArrayBounded…` or a `…Fixed<…>` collection never grows: adding to a full one fails a check, which ends the game. A `…Dynamic` one grows when it's full. Except for inline arrays, make one with `Create` and an allocator, and free it with `Destroy()`:
+An `ArrayBounded…` or a `…Fixed<…>` collection never grows: adding to a full one fails a check, which ends the game. Except for inline arrays and [arrays on a stack](#arrays-on-a-stack), make one with `Create` and an allocator, and free it with `Destroy()`:
 
 ```csharp
-var enemies = ArrayDynamic.Create<Enemy>(Memory.Allocator);
+var enemies = ArrayBounded.Create<Enemy>(Memory.Allocator, 256);
 var scores = HashMapDynamic.Create<int, int, HashKey<int>>(Memory.Allocator);
 
 _ = enemies.Add(new Enemy());
@@ -38,18 +45,40 @@ enemies.Destroy();
 scores.Destroy();
 ```
 
-- `Create` can fail, such as when there's no memory left. Then `IsAlive` is `false`, and adding or using items ends the game. The [log](07-logging.md) says why.
-- A copy of a collection made with `Create` is the same collection, so pass it by value. Don't use any copy after `Destroy()`.
+- Making one can fail, such as when there's no memory left. Then `IsAlive` is `false`, and adding or using items ends the game. The [log](07-logging.md) says why.
+- A copy of a collection that isn't inline is the same collection, so pass it by value. Don't use any copy after `Destroy()`.
 - Destroy every collection made with `Create` before the game ends. Otherwise a check fails for its memory, and the log lists where it came from.
 - Arrays, queues, deques and object pools give their items by `ref`, and a map gives its values by `ref`, so you can change them in place.
-- Adding to a `…Dynamic` collection can move its items, so don't keep a `ref` or a `Span<T>` from before. Adding to any other collection doesn't. To keep track of one item, put it in an [object pool](#object-pools) and keep its id.
+- Adding to an array never moves its items, so a `ref` to one stays good until another is inserted or removed. To keep track of one item, put it in an [object pool](#object-pools) and keep its id.
+- Adding to any other `…Dynamic` collection can move its items, so don't keep a `ref` or a `Span<T>` from before. Moving them takes time, so pass `Create` a capacity that's usually enough.
+- `AddMany` adds a number of items to an `ArrayDynamic` at once. They're zero, and it returns a span of them to fill, as in `var heights = items.AddMany(count)`.
 - An array checks the index each time, as in `enemies[index]`, so take its `AsSpan()` once for a loop over many items.
-- Growing allocates memory. For a collection that's used while a game plays, pass `Create` the capacity that it needs.
+- How large an array can get is one of DNA's [limitations](../01-start-here/01-getting-started.md#limitations).
 - Collections have no locks. Don't change one on a thread while another thread uses it.
+
+## Arrays on a stack
+
+An array that's only needed for a moment is made fastest on `Memory.Stack`, on top of the arrays that are there already:
+
+```csharp
+var near = Memory.Stack.CreateArrayBounded<Enemy>(enemies.Count);
+var hit = Memory.Stack.CreateArrayBounded<Enemy>(enemies.Count);
+_ = near.Add(enemy);
+_ = hit.Add(enemy);
+
+hit.Destroy();
+near.Destroy();
+```
+
+- The array on top is destroyed first. Destroying another one fails a check.
+- A system destroys its arrays there before its `Run` ends.
+- A stack is for one thread at a time. Each thread has its own `Memory.Stack`, so a [parallel system](12-entities.md#systems) can use that.
+- `Memory.Stack` keeps its memory until the game ends, so make a large array that's only needed once with `ArrayBounded.Create`.
+- Arrays that live longer can share a stack of their own, from `MemoryStack.Create(Memory.Allocator)`. Destroying it destroys them too.
 
 ## Inline arrays
 
-An inline array keeps its items in the struct that has it, such as a component. Use one when many things each have a few items. `[ArrayFixed]` turns a struct into an array of its field, and says how many items it has:
+An inline array keeps its items in the struct that has it, such as a component. Use one for many things with a few items: even an empty `ArrayDynamic` takes [kilobytes or more](../01-start-here/01-getting-started.md#limitations). `[ArrayFixed]` turns a struct into an array of its field, and says how many items it has:
 
 ```csharp
 [ArrayFixed(8)]

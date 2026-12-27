@@ -85,6 +85,92 @@ public sealed unsafe class RelationshipTests : IDisposable
     }
 
     [Fact]
+    public void GivenAnArrayOnTheThreadsStack_WhenAParentIsDestroyed_ThenItKeepsItsItemsAndIsStillOnTop()
+    {
+        var parent = _world.CreateEntity();
+        var child = _world.CreateEntity().Add<ChildOf>(parent);
+        var items = Memory.Stack.CreateArrayBounded<long>(2);
+        _ = items.Add(1);
+
+        parent.Destroy();
+
+        _ = items.Add(2);
+        Assert.False(child.IsAlive);
+        Assert.Equal([1, 2], items.AsSpan());
+        items.Destroy();
+        Assert.False(items.IsAlive);
+    }
+
+    [Fact]
+    public void GivenAParentWithALargeFamily_WhenItIsDestroyed_ThenTheWholeFamilyIsToo()
+    {
+        var parent = _world.CreateEntity();
+        var other = _world.CreateEntity();
+        var family = new List<Entity>();
+        for (var i = 0; i < 5; i++)
+        {
+            var child = _world.CreateEntity().Add<ChildOf>(parent);
+            family.Add(child);
+            for (var j = 0; j < 5; j++)
+            {
+                family.Add(_world.CreateEntity().Add<ChildOf>(child));
+                family.Add(_world.CreateEntity().Add<TestLikes>(other).Add<ChildOf>(family[^1]));
+            }
+        }
+
+        parent.Destroy();
+
+        Assert.DoesNotContain(family, static entity => entity.IsAlive);
+        Assert.True(other.IsAlive);
+        Assert.Equal(1, _world.Count);
+    }
+
+    [Fact]
+    public void GivenAChildThatAlsoLikesItsParent_WhenTheParentIsDestroyed_ThenTheChildIsToo()
+    {
+        var parent = _world.CreateEntity();
+        var child = _world.CreateEntity().Add<ChildOf>(parent).Add<TestLikes>(parent);
+
+        parent.Destroy();
+
+        Assert.False(child.IsAlive);
+        Assert.Equal(0, _world.Count);
+    }
+
+    [Fact]
+    public void GivenAParentWithManyChildren_WhenItIsDestroyed_ThenWhatThatNeedsIsTheWorldsMemory()
+    {
+        const int childCount = 10_000;
+        var parent = _world.CreateEntity();
+        for (var i = 0; i < childCount; i++)
+        {
+            _ = _world.CreateEntity().Add<ChildOf>(parent);
+        }
+
+        var before = GetAllocatedBytes();
+
+        parent.Destroy();
+
+        var firstPageBytes = Environment.SystemPageSize;
+        Assert.Equal(0, _world.Count);
+        Assert.InRange(GetAllocatedBytes() - before, (childCount * sizeof(EntityCommand)) - firstPageBytes, long.MaxValue);
+    }
+
+    [Fact]
+    public void GivenAParentThatWasDestroyed_WhenManyMoreAre_ThenTheWorldsMemoryDoesNotGrow()
+    {
+        DestroyAParent();
+        var before = GetAllocatedBytes();
+
+        for (var i = 0; i < 1_000; i++)
+        {
+            DestroyAParent();
+        }
+
+        Assert.Equal(before, GetAllocatedBytes());
+    }
+
+    [Fact]
     public void GivenARelationshipThatIsNotToAParent_WhenItsTargetIsDestroyed_ThenOnlyTheRelationshipIsRemoved()
     {
         var liked = _world.CreateEntity();
@@ -190,6 +276,20 @@ public sealed unsafe class RelationshipTests : IDisposable
         parent.Destroy();
 
         Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());
+    }
+
+    private static long GetAllocatedBytes()
+    {
+        var statistics = new MemoryAllocatorStatistics[Memory.AllocatorCount];
+        var count = Memory.GetStatistics(statistics);
+        return statistics.Take(count).Single(static allocator => allocator.Name == new StringInline("Relationships"u8)).AllocatedBytes;
+    }
+
+    private void DestroyAParent()
+    {
+        var parent = _world.CreateEntity();
+        _ = _world.CreateEntity().Add<ChildOf>(parent);
+        parent.Destroy();
     }
 
     private static void AddAsTag<T>(Entity entity)

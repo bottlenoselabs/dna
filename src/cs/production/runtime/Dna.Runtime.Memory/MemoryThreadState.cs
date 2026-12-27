@@ -7,11 +7,9 @@ internal struct MemoryThreadState
 {
     public int Index;
     public ulong ThreadId;
-    public Id<MemoryAllocatorState> SingleFrameStack;
-    public Id<MemoryAllocatorState> EvenFrameStack;
-    public Id<MemoryAllocatorState> OddFrameStack;
     public long EventCount;
     public nint Events;
+    public MemoryStack Stack;
 
     public readonly ref MemoryEvent GetEvent(long index)
     {

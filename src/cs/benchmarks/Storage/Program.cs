@@ -21,6 +21,7 @@ BenchmarkRunner.Run(new ArrayAdding(1, ItemCount), "Add to an array that grows"u
 BenchmarkRunner.Run(new ArrayRefilling(ItemCount), "Add to an array with room"u8, ItemCount);
 BenchmarkRunner.Run(new PlainAdding(ItemCount), "Add to plain memory"u8, ItemCount);
 BenchmarkRunner.Run(new ArrayAdding(ArrayCount, ItemsPerArray), "Make an array, add 16 items, destroy it"u8, ArrayCount);
+BenchmarkRunner.Run(new BoundedAdding(ArrayCount, ItemsPerArray), "Make one on a stack, add 16, destroy it"u8, ArrayCount);
 BenchmarkRunner.Run(new ArrayReading(ItemCount, isSpan: false), "Read an array by index"u8, ItemCount);
 BenchmarkRunner.Run(new ArrayReading(ItemCount, isSpan: true), "Read an array by span"u8, ItemCount);
 BenchmarkRunner.Run(new EntityMaking(EntityCount, isKind: false, isWarm: false), "Make an entity and set 3 components"u8, EntityCount);

@@ -95,7 +95,7 @@ public readonly struct MemoryHeap
         MemoryAllocator source,
         StringInline name)
     {
-        return new MemoryHeap(MemoryAllocatorFunctions.Create(source.Budget, source.Id, name, 0));
+        return new MemoryHeap(MemoryAllocatorFunctions.Create(source.Budget, source.Id, name));
     }
 
     private MemoryBlock AllocateFromRegion(
@@ -119,7 +119,7 @@ public readonly struct MemoryHeap
         }
 
         MemoryAllocatorFunctions.Record(ref state, _id.Slot, MemoryEventKind.Allocate, size, callSite.Id);
-        return new MemoryBlock(address, size, _id.Slot, 0);
+        return new MemoryBlock(address, size, _id.Slot);
     }
 
     private MemoryBlock AllocateFromSource(
@@ -137,7 +137,7 @@ public readonly struct MemoryHeap
 
         MemoryAllocatorFunctions.AddAllocated(ref state, size);
         MemoryThreadFunctions.AddAllocation(size);
-        return new MemoryBlock(address, size, state.Source.Slot, 0);
+        return new MemoryBlock(address, size, state.Source.Slot);
     }
 
     private void FreeFromRegion(

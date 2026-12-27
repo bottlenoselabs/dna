@@ -32,9 +32,10 @@ public sealed class MemoryBudgetsTests : IDisposable
         Assert.Equal(StatedBytes, Memory.GivenBudgetBytes);
         Assert.Equal(8 * Megabyte, Memory.EntitiesBudget.Limit);
         Assert.Equal(32 * Megabyte, Memory.GpuBudget.Limit);
+        Assert.Equal(new StringInline("GPU"u8), Memory.GpuBudget.Name);
         Assert.Equal(32 * Megabyte, Memory.FindBudget("Level"u8).Limit);
         Assert.Equal(default, Memory.FindBudget("Nothing"u8));
-        Assert.Equal(6, Memory.Budgets.Length);
+        Assert.Equal(5, Memory.Budgets.Length);
         Assert.False(Memory.IsStruggling);
         Assert.Empty(FailedChecks.Messages);
     }
@@ -59,8 +60,7 @@ public sealed class MemoryBudgetsTests : IDisposable
             Size = null,
             GeneralBudget = 8 * Megabyte,
             EntitiesBudget = 8 * Megabyte,
-            JobsBudget = 8 * Megabyte,
-            FramesBudget = 8 * Megabyte,
+            JobsBudget = 16 * Megabyte,
             GpuBudget = 32 * Megabyte,
             MinimumSize = 8 * Megabyte
         };

@@ -13,6 +13,8 @@ internal readonly struct ParallelSystemBatch<T> : IEntityJob
         int start,
         int end)
     {
+        var stackCheck = MemoryStackCheck.Begin();
         System.Run(table, start, end);
+        stackCheck.End(SystemDescriber<T>.Functions.GetName());
     }
 }

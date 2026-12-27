@@ -12,6 +12,7 @@ internal static class Arena
     private const float PillarsCameraShare = 0.3f;
     private const float CollisionCellSize = 2 * Tiles.Size;
     private const float BorderSize = CollisionCellSize;
+    private const int BorderCount = 4;
 
     public static bool TryCreate(
         ArenaName name,
@@ -202,7 +203,7 @@ internal static class Arena
     {
         var half = MapFunctions.GetSize(map) / 2;
         var shapes = MapShapes.Create(map, -half, Tiles.Size);
-        var blocks = ArrayDynamic.Create<Aabb>(Memory.Allocator);
+        var blocks = Memory.Stack.CreateArrayBounded<Aabb>(shapes.Boxes.Length + BorderCount);
         foreach (ref readonly var box in shapes.Boxes)
         {
             _ = blocks.Add(box);
@@ -220,7 +221,7 @@ internal static class Arena
         shapes.Destroy();
     }
 
-    private static void AddBorder(ArrayDynamic<Aabb> blocks, Vector2 half)
+    private static void AddBorder(ArrayBounded<Aabb> blocks, Vector2 half)
     {
         var acrossHalfSize = new Vector2(half.X + BorderSize, BorderSize / 2);
         var upHalfSize = new Vector2(BorderSize / 2, half.Y);

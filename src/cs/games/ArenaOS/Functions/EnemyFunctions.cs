@@ -56,8 +56,9 @@ internal static class EnemyFunctions
     public static void MatchMap(World world, GpuTexture image)
     {
         ref readonly var map = ref world.Get<Map>();
-        var unmatched = ArrayDynamic.Create<Entity>(Memory.Allocator);
         var characterTables = world.Query<Character>().With<InMap>();
+        var characterCount = characterTables.Count;
+        var unmatched = Memory.Stack.CreateArrayBounded<Entity>(characterCount);
         foreach (var table in characterTables)
         {
             foreach (var entity in table.GetEntities())
@@ -149,7 +150,7 @@ internal static class EnemyFunctions
     }
 
     private static bool TryTakeMatch(
-        ArrayDynamic<Entity> enemies,
+        ArrayBounded<Entity> enemies,
         Vector2 startPosition,
         bool isChaser)
     {
@@ -157,7 +158,7 @@ internal static class EnemyFunctions
         {
             if (enemies[i].Get<Character>().StartPosition == startPosition && enemies[i].Has<Chase>() == isChaser)
             {
-                enemies.RemoveAtSwapBack(i);
+                enemies.RemoveAt(i);
                 return true;
             }
         }

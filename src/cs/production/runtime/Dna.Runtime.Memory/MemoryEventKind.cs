@@ -10,7 +10,5 @@ public enum MemoryEventKind
 
     Allocate,
 
-    Free,
-
-    Reset
+    Free
 }

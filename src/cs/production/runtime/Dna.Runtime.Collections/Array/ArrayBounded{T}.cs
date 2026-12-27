@@ -9,20 +9,21 @@ public readonly struct ArrayBounded<T>
     where T : unmanaged
 {
     private readonly MemoryAllocator _allocator;
-    private readonly ArrayHeader* _header;
+    private readonly MemoryStackArray* _array;
+    private readonly uint _generation;
     private readonly int _capacity;
 
     internal ArrayBounded(
         MemoryAllocator allocator,
-        in MemoryBlock block,
+        MemoryStackArray* array,
         int capacity)
     {
         _allocator = allocator;
-        _header = (ArrayHeader*)block.Address;
+        _array = array;
         _capacity = capacity;
         unsafe
         {
-            _header->Capacity = capacity;
+            _generation = array->Generation;
         }
     }
 
@@ -38,7 +39,7 @@ public readonly struct ArrayBounded<T>
 
             unsafe
             {
-                return _header->Count;
+                return _array->Count;
             }
         }
     }
@@ -47,7 +48,9 @@ public readonly struct ArrayBounded<T>
 
     public bool IsEmpty => Count == 0;
 
-    public bool IsAlive => _header != null && _allocator.IsAlive;
+    public bool IsAlive => IsOnStack ? ArrayFunctions.IsAlive(_array, _generation) : _allocator.IsAlive;
+
+    private bool IsOnStack => _allocator.Id.IsNone;
 
     public ref T this[int index]
     {
@@ -56,14 +59,13 @@ public readonly struct ArrayBounded<T>
         {
             unsafe
             {
-                if ((uint)index >= (uint)_capacity || index >= _header->Count || (Checks.IsEnabled && _header->Capacity != _capacity))
+                var array = _array;
+                if ((Checks.IsEnabled && (array == null || array->Generation != _generation)) || (uint)index >= (uint)array->Count)
                 {
-                    var items = AsSpan();
-                    _ = ArrayFunctions.CheckIndex(index, items.Length);
-                    return ref items[index];
+                    return ref ArrayFunctions.FailItem(this, index);
                 }
 
-                return ref ((T*)(_header + 1))[index];
+                return ref ((T*)(array + 1))[index];
             }
         }
     }
@@ -77,10 +79,11 @@ public readonly struct ArrayBounded<T>
 
         unsafe
         {
-            return new Span<T>(_header + 1, _header->Count);
+            return new Span<T>(_array + 1, _array->Count);
         }
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool Add(in T item)
     {
         if (!CheckUsable())
@@ -90,15 +93,15 @@ public readonly struct ArrayBounded<T>
 
         unsafe
         {
-            ref var header = ref *_header;
-            if (header.Count == header.Capacity)
+            var array = _array;
+            var count = array->Count;
+            if (count == array->Capacity)
             {
-                Checks.Fail("An ArrayBounded of {0} items is full, so an item wasn't added."u8, _capacity);
-                return false;
+                return ArrayFunctions.FailAdd(count);
             }
 
-            ((T*)(_header + 1))[header.Count] = item;
-            header.Count++;
+            ((T*)(array + 1))[count] = item;
+            array->Count = count + 1;
         }
 
         return true;
@@ -112,7 +115,7 @@ public readonly struct ArrayBounded<T>
             items[(index + 1)..].CopyTo(items[index..]);
             unsafe
             {
-                _header->Count--;
+                _array->Count--;
             }
         }
     }
@@ -123,7 +126,7 @@ public readonly struct ArrayBounded<T>
         {
             unsafe
             {
-                _header->Count = 0;
+                _array->Count = 0;
             }
         }
     }
@@ -135,10 +138,27 @@ public readonly struct ArrayBounded<T>
 
     public void Destroy()
     {
-        if (IsAlive && CheckUsable())
+        if (_array == null || (!Checks.IsEnabled && !IsAlive))
         {
-            var block = new MemoryBlock((byte*)_header, ArrayFunctions.GetSizeBytes<T>(_capacity), _allocator.Id.Slot, 0);
+            return;
+        }
+
+        if (IsOnStack)
+        {
+            DestroyOnStack();
+        }
+        else if (_allocator.IsAlive && CheckUsable())
+        {
+            var block = new MemoryBlock((byte*)_array, ArrayBounded.GetSizeBytes<T>(_capacity), _allocator.Id.Slot);
             _allocator.Free(block);
+        }
+    }
+
+    private void DestroyOnStack()
+    {
+        if (CheckUsable() && !MemoryStackFunctions.RemoveArray(_array))
+        {
+            Checks.Fail("An ArrayBounded was destroyed before the array above it on its MemoryStack."u8);
         }
     }
 
@@ -147,7 +167,8 @@ public readonly struct ArrayBounded<T>
     {
         unsafe
         {
-            if (!Checks.IsEnabled || (_header != null && _header->Capacity == _capacity))
+            var array = _array;
+            if (!Checks.IsEnabled || (array != null && array->Generation == _generation))
             {
                 return true;
             }

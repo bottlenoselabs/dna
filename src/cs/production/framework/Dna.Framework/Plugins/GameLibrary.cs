@@ -168,7 +168,7 @@ internal static class GameLibrary
             ListGame(_layouts);
         }
 
-        var systems = ArrayDynamic.Create<SystemState>(Memory.Allocator, _layouts.Count);
+        var systems = ArrayDynamic.Create<SystemState>(Memory.Allocator);
         if (!systems.IsAlive)
         {
             return OutOfMemory;

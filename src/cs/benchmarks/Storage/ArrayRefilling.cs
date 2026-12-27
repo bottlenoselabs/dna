@@ -9,7 +9,7 @@ internal struct ArrayRefilling(int itemCount) : IBenchmark
 
     public void Prepare()
     {
-        _items = ArrayDynamic.Create<Item>(Memory.Allocator, itemCount);
+        _items = ArrayDynamic.Create<Item>(Memory.Allocator);
         _ = Run();
     }
 
