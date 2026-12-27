@@ -13,11 +13,18 @@ concurrency:
 jobs:
 
   crash-job:
-    name: "Crash arenaOS: ${{ matrix.way }}"
+    name: "Crash arenaOS: ${{ matrix.way }} ${{ matrix.copy }}"
     strategy:
       fail-fast: false
       matrix:
         way: ["start"]
+        copy: [1]
+        include:
+          - { way: "start-without-library", copy: 2 }
+          - { way: "start-without-library", copy: 3 }
+          - { way: "start-without-library", copy: 4 }
+          - { way: "start-without-library", copy: 5 }
+          - { way: "start-without-library", copy: 6 }
     runs-on: "windows-latest"
     timeout-minutes: 30
     defaults:
@@ -42,13 +49,13 @@ jobs:
       - name: "Start arenaOS again and again"
         env:
           WAY: ${{ matrix.way }}
-        run: .github/scripts/crash-arenaos.sh "$WAY" 90
+        run: .github/scripts/crash-arenaos.sh "$WAY" 900
 
       - name: "Keep the program and its maps"
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: "arenaos-${{ matrix.way }}"
+          name: "arenaos-${{ matrix.way }}-${{ matrix.copy }}"
           path: |
             artifacts/zero-cs/bin/Games.ArenaOS/release/*.map
             artifacts/zero-cs/bin/Games.ArenaOS/release/*.exe

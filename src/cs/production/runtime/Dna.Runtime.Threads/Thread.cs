@@ -128,16 +128,15 @@ public readonly partial struct Thread
         }
     }
 
-    private static delegate*<void> Enter(nint argument)
+    private static void Enter(nint argument, out delegate*<void> function)
     {
         unsafe
         {
             var start = (ThreadStart*)argument;
-            var function = start->Function;
+            function = start->Function;
             SetCurrentWork(start->Work);
             start->Id = CurrentId;
             Volatile.Write(ref start->IsStarted, 1);
-            return function;
         }
     }
 
