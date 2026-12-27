@@ -171,7 +171,8 @@ static void Report<T>(
 
     var nanoseconds = (Stopwatch.GetTimestamp() - start) * 1e9 / Stopwatch.Frequency / ((double)Count * Repeats);
     var hash = 14695981039346656037UL;
-    foreach (var component in MemoryMarshal.Cast<T, float>(MemoryMarshal.CreateSpan(ref sum, 1)))
+    var components = MemoryMarshal.Cast<T, float>(MemoryMarshal.CreateSpan(ref sum, 1));
+    foreach (var component in components)
     {
         hash = (hash ^ (ulong)BitConverter.SingleToInt32Bits(component)) * 1099511628211UL;
     }

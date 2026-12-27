@@ -481,7 +481,8 @@ var bullet = world.CreateEntity().Set(Transform.Create(muzzle)).Set(default(Coll
 
 world.Progress();
 
-foreach (ref readonly var hit in world.Get<CollisionHits>().AsSpan())
+var hits = world.Get<CollisionHits>().AsSpan();
+foreach (ref readonly var hit in hits)
 {
     if (hit.Point.IsAlive)
     {

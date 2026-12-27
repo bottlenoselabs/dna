@@ -111,11 +111,13 @@ public sealed class UiTokenTests
         using var document = JsonDocument.Parse(json);
         var type = document.RootElement.GetProperty("type");
         var styles = new Dictionary<string, Dictionary<string, string>>();
-        foreach (var group in type.GetProperty("groups").EnumerateArray())
+        var groups = type.GetProperty("groups");
+        foreach (var group in groups.EnumerateArray())
         {
             var families = type.GetProperty("families").GetProperty(group.GetProperty("family").GetString()!).GetString()!;
             var firstFamily = families.Split(',')[0].Trim('"').Replace(" ", string.Empty, StringComparison.Ordinal);
-            foreach (var style in group.GetProperty("styles").EnumerateArray())
+            var groupStyles = group.GetProperty("styles");
+            foreach (var style in groupStyles.EnumerateArray())
             {
                 var properties = style.EnumerateObject().ToDictionary(property => property.Name, property => property.Value.ToString());
                 properties["family"] = firstFamily;

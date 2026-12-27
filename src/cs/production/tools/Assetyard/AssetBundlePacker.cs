@@ -31,7 +31,8 @@ internal static class AssetBundlePacker
         using var cookingLock = CookingLock.Take(allCookedFolder);
         var assets = FindAssets(cookedFolder);
         Write(Path.Combine(outputFolder, MainBundleName), assets.Where(asset => asset.Bundle.Length == 0));
-        foreach (var bundle in assets.Where(asset => asset.Bundle.Length > 0).GroupBy(asset => asset.Bundle))
+        var bundles = assets.Where(asset => asset.Bundle.Length > 0).GroupBy(asset => asset.Bundle);
+        foreach (var bundle in bundles)
         {
             Write(Path.Combine(outputFolder, BundlesFolderName, bundle.Key), bundle);
         }

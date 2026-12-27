@@ -198,7 +198,8 @@ bool Play()
 
     if (isSafari)
     {
-        foreach (var line in Evaluate("browserPlayLines").AsArray())
+        var lines = Evaluate("browserPlayLines");
+        foreach (var line in lines.AsArray())
         {
             ReadConsole((string)line!["kind"]!, (string)line["text"]!);
         }

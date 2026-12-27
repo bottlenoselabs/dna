@@ -353,7 +353,8 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
     {
         var names = new List<string>();
         var seen = new HashSet<string>();
-        foreach (var member in enumType.GetMembers().OfType<IFieldSymbol>())
+        var members = enumType.GetMembers().OfType<IFieldSymbol>();
+        foreach (var member in members)
         {
             if (member.HasConstantValue && seen.Add(Convert.ToString(member.ConstantValue, CultureInfo.InvariantCulture) ?? string.Empty))
             {
@@ -454,7 +455,8 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
         var describers = new StringBuilder();
         var count = 0;
         var hasTypes = false;
-        foreach (var group in uses.GroupBy(static use => use.Type).OrderBy(static group => group.Key, StringComparer.Ordinal))
+        var groups = uses.GroupBy(static use => use.Type).OrderBy(static group => group.Key, StringComparer.Ordinal);
+        foreach (var group in groups)
         {
             var kind = GetKind(context, group);
             if (kind == null)

@@ -54,7 +54,8 @@ public sealed class NativeLibraryTests
     public void GivenMacOS_WhenTheNativeFunctionsAreRead_ThenEachIsInAStandInForZeroCSharp()
     {
         var missing = new List<string>();
-        foreach (var import in GetImports().Where(import => import.IsOnMacOS && _librariesOnMacOS.Contains(import.Library)))
+        var importsOnMacOS = GetImports().Where(import => import.IsOnMacOS && _librariesOnMacOS.Contains(import.Library));
+        foreach (var import in importsOnMacOS)
         {
             var standIn = GetStandInFileName(import.Library);
             var symbols = ReadSymbols(standIn);

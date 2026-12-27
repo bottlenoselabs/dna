@@ -49,7 +49,8 @@ public sealed class ParameterLinesAnalyzer : DiagnosticAnalyzer
         var otherMaximum = GetMaximum(options, MaximumOption);
         var primaryConstructorMaximum = GetMaximum(options, PrimaryConstructorMaximumOption);
         var root = context.Tree.GetRoot(context.CancellationToken);
-        foreach (var list in root.DescendantNodes().OfType<BaseParameterListSyntax>())
+        var lists = root.DescendantNodes().OfType<BaseParameterListSyntax>();
+        foreach (var list in lists)
         {
             var parameters = list.Parameters;
             var maximum = list.Parent is TypeDeclarationSyntax ? primaryConstructorMaximum : otherMaximum;

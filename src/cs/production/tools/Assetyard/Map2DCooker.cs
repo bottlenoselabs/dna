@@ -119,7 +119,9 @@ internal static class Map2DCooker
             writer.Write(entity.Y);
         }
 
-        foreach (var name in kinds.Concat(tiles.Select(tile => tile.Name)).Select(Encoding.UTF8.GetBytes))
+        var tileNames = tiles.Select(tile => tile.Name);
+        var names = kinds.Concat(tileNames);
+        foreach (var name in names.Select(Encoding.UTF8.GetBytes))
         {
             writer.Write(name.Length);
             writer.Write(name);

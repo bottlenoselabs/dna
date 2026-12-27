@@ -108,7 +108,7 @@ How people and AI tools work on DNA.
 
 - **CODE-3. Never suppress a rule.** Build with `CI=true dotnet build` and fix the code. If a rule is wrong, change it in its own pull request.
 
-- **CODE-4. One line does one thing.** Three or more parameters go one per line, and an object with two or more properties is made in a local ([`DnaReadability`](03-compiler-rules.md#readability-rules)).
+- **CODE-4. One line does one thing.** Three or more parameters go one per line, and an object with two or more properties is made in a local. A `foreach` goes over at most one call ([`DnaReadability`](03-compiler-rules.md#readability-rules)).
 
 - **CODE-5. Readable maths.** Name a formula's steps and avoid bit tricks. Use vectors named for what they are: a position, a displacement such as `blobToPixel`, a direction, or a velocity, never `speed`.
 
