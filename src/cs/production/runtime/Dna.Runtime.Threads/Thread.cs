@@ -136,7 +136,7 @@ public readonly partial struct Thread
         }
     }
 
-    private static delegate*<void> Enter(nint argument)
+    private static void Enter(nint argument)
     {
         unsafe
         {
@@ -146,7 +146,7 @@ public readonly partial struct Thread
             start->Id = CurrentId;
             Volatile.Write(ref start->IsStarted, 1);
             ThreadSignal.WakeAll(&start->IsStarted);
-            return function;
+            function();
         }
     }
 
