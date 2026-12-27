@@ -12,7 +12,7 @@ public sealed class ArrayTests
     private const int RepeatCount = 1000;
 
     [Fact]
-    public void ABoundedArrayKeepsItsItemsInOrder()
+    public void WhenABoundedArrayIsFilledChangedAndCleared_ThenItsItemsStayInOrderAndItIsUsedAgain()
     {
         var items = ArrayBounded.Create<int>(Memory.Allocator, 4);
         var copy = items;
@@ -34,7 +34,7 @@ public sealed class ArrayTests
     }
 
     [Fact]
-    public void AnInlineArrayKeepsItsItemsInItsOwner()
+    public void WhenAnInlineArrayIsFilledChangedAndCleared_ThenItsItemsAreInItsOwner()
     {
         var owner = new NumbersOwner
         {
@@ -60,7 +60,7 @@ public sealed class ArrayTests
     }
 
     [Fact]
-    public void ACopyOfAnInlineArrayHasItsOwnItems()
+    public void GivenACopyOfAnInlineArray_WhenItIsChanged_ThenTheFirstStaysAsItWas()
     {
         var owner = default(NumbersOwner);
         Assert.True(owner.Numbers.Add(1));
@@ -74,7 +74,7 @@ public sealed class ArrayTests
     }
 
     [Fact]
-    public void AnInlineArrayIsReadInPlaceThroughAReadOnlyReference()
+    public void WhenAnInlineArrayIsReadThroughAReadOnlyReference_ThenItIsReadInPlace()
     {
         var owner = default(NumbersOwner);
         Assert.True(owner.Numbers.Add(1));
@@ -83,7 +83,7 @@ public sealed class ArrayTests
     }
 
     [Fact]
-    public void AFrozenArrayHasAllItsItemsFromTheStart()
+    public void WhenAFrozenArrayIsMade_ThenItHasAllItsItemsAndTheyCanChange()
     {
         var items = ArrayFrozen.Create<int>(Memory.Allocator, 3);
         var copy = items;
@@ -102,7 +102,7 @@ public sealed class ArrayTests
     }
 
     [Fact]
-    public void AFrozenArrayOfNoItemsIsAlive()
+    public void WhenAFrozenArrayOfNoItemsIsMade_ThenItIsAliveAndEmpty()
     {
         var items = ArrayFrozen.Create<int>(Memory.Allocator, 0);
 
@@ -112,7 +112,7 @@ public sealed class ArrayTests
     }
 
     [Fact]
-    public void ADynamicArrayGrowsAndKeepsItsItems()
+    public void GivenADynamicArrayWithLittleRoom_WhenItemsAreAdded_ThenItGrowsAndKeepsItsItems()
     {
         var items = ArrayDynamic.Create<long>(Memory.Allocator, 1);
 
@@ -128,7 +128,7 @@ public sealed class ArrayTests
     }
 
     [Fact]
-    public void ItemsAreRemovedInOrderOrBySwappingWithTheLast()
+    public void GivenAnArrayWithItems_WhenSomeAreRemoved_ThenTheOthersStayInOrderOrTheLastTakesTheirPlace()
     {
         var items = ArrayDynamic.Create<int>(Memory.Allocator);
         foreach (var item in new[] { 10, 20, 30, 40, 50 })
@@ -152,7 +152,7 @@ public sealed class ArrayTests
     }
 
     [Fact]
-    public void ForeachGivesEachItemByReference()
+    public void WhenForeachChangesEachItem_ThenEveryItemIsChanged()
     {
         var items = ArrayBounded.Create<int>(Memory.Allocator, 4);
         Assert.True(items.Add(1));
@@ -187,7 +187,7 @@ public sealed class ArrayTests
     }
 
     [Fact]
-    public void ADynamicArrayWithACapacityOfZeroGrows()
+    public void GivenADynamicArrayWithACapacityOfZero_WhenItemsAreAdded_ThenItGrows()
     {
         var items = ArrayDynamic.Create<int>(Memory.Allocator, 0);
 
@@ -199,7 +199,7 @@ public sealed class ArrayTests
     }
 
     [Fact]
-    public void ACopyOfAnArrayIsTheSameArray()
+    public void GivenACopyOfAnArray_WhenAnItemIsAddedToIt_ThenTheArrayHasItToo()
     {
         var items = ArrayDynamic.Create<int>(Memory.Allocator);
         var copy = items;
@@ -212,7 +212,7 @@ public sealed class ArrayTests
     }
 
     [Fact]
-    public void AnItemOfTheArrayCanBeAddedToItAsItGrows()
+    public void GivenAnArrayThatGrows_WhenItsOwnItemsAreAddedToIt_ThenTheyAreTheSame()
     {
         var items = ArrayDynamic.Create<long>(Memory.Allocator, 2);
         Assert.True(items.Add(10));
@@ -227,7 +227,7 @@ public sealed class ArrayTests
     }
 
     [Fact]
-    public void UsingAnArrayMakesNoGarbage()
+    public void GivenAnArrayThatWasUsed_WhenItIsUsedAgain_ThenNoGarbageIsMade()
     {
         var items = ArrayDynamic.Create<int>(Memory.Allocator);
         Use(items);

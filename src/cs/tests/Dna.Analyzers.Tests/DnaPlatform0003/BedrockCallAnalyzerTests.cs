@@ -18,7 +18,7 @@ public sealed class BedrockCallAnalyzerTests
     [InlineData("_ = Selectors.Alloc;", "Selectors.Alloc")]
     [InlineData("unsafe { delegate*<int> function = &Unix.GetPageSize; }", "Unix.GetPageSize")]
     [InlineData("var size = default(CGSize); size.Width = 1;", "CGSize.Width")]
-    public async Task FindsAUseOfTheOperatingSystem(string statement, string name)
+    public async Task GivenAUseOfTheOperatingSystem_WhenTheCodeIsAnalyzed_ThenItHasAWarning(string statement, string name)
     {
         var diagnostic = Assert.Single(await RunAsync(statement, Framework, UiPath));
 
@@ -33,7 +33,7 @@ public sealed class BedrockCallAnalyzerTests
     [InlineData("System.Span<char> text = stackalloc char[4]; _ = Utf16.Write(\"Text\"u8, text, out _);")]
     [InlineData("_ = Utf8.ReadInteger(\"1\"u8, out int _);")]
     [InlineData("System.Console.WriteLine();")]
-    public async Task IgnoresWhatEveryModuleCanUse(string statement)
+    public async Task GivenAUseOfWhatEveryModuleCanUse_WhenTheCodeIsAnalyzed_ThenThereIsNoWarning(string statement)
     {
         Assert.Empty(await RunAsync(statement, Framework, UiPath));
     }
@@ -43,7 +43,7 @@ public sealed class BedrockCallAnalyzerTests
     [InlineData("/dna/production/framework/Dna.Framework/Gpu/Vulkan/Vulkan.cs")]
     [InlineData("C:\\dna\\production\\framework\\Dna.Framework\\Plugins\\Plugin.cs")]
     [InlineData("/dna/production/runtime/Dna.Runtime.Memory/Cpu/CpuMemoryInfo.cs")]
-    public async Task IgnoresTheFoldersThatWrapIt(string path)
+    public async Task GivenAFolderThatWrapsTheOperatingSystem_WhenTheCodeIsAnalyzed_ThenThereIsNoWarning(string path)
     {
         Assert.Empty(await RunAsync(Call, Framework, path));
     }
@@ -56,7 +56,7 @@ public sealed class BedrockCallAnalyzerTests
     [InlineData("Dna.Framework.Tests", 0)]
     [InlineData("bottlenoselabs.Dna.Runtime.Memory", 1)]
     [InlineData("bottlenoselabs.Dna.Runtime.Strings", 1)]
-    public async Task ChecksTheProjectsThatDoNotWrapIt(string assemblyName, int count)
+    public async Task GivenAProject_WhenTheCodeIsAnalyzed_ThenItHasAWarningUnlessItWrapsTheOperatingSystemOrIsATest(string assemblyName, int count)
     {
         Assert.Equal(count, (await RunAsync(Call, assemblyName, "/dna/File.cs")).Length);
     }
@@ -64,7 +64,7 @@ public sealed class BedrockCallAnalyzerTests
     [Theory]
     [InlineData("bottlenoselabs.Dna.Runtime", 1)]
     [InlineData("Made.Up", 0)]
-    public async Task IgnoresTheStandInsForDotNet(string namespaceName, int count)
+    public async Task GivenAUseOfATypeFromBedrock_WhenTheCodeIsAnalyzed_ThenItHasAWarningOnlyIfItIsInDnasNamespace(string namespaceName, int count)
     {
         var tree = CSharpSyntaxTree.ParseText($"namespace {namespaceName}; public static class StandIn {{ public const int Value = 1; }}", cancellationToken: TestContext.Current.CancellationToken);
         var bedrock = CSharpCompilation.Create(

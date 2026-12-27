@@ -17,7 +17,7 @@ public sealed class CollectionCheckTests : IDisposable
     }
 
     [Fact]
-    public void AFullBoundedArrayAddsNothing()
+    public void GivenAFullBoundedArray_WhenAnItemIsAdded_ThenItIsAProblemAndNothingIsAdded()
     {
         var items = ArrayBounded.Create<int>(Memory.Allocator, 1);
         Assert.True(items.Add(1));
@@ -30,7 +30,7 @@ public sealed class CollectionCheckTests : IDisposable
     }
 
     [Fact]
-    public void AFullInlineArrayAddsNothing()
+    public void GivenAFullInlineArray_WhenAnItemIsAdded_ThenItIsAProblemAndNothingIsAdded()
     {
         var owner = new NumbersOwner { After = 5 };
         for (var i = 0; i < 4; i++)
@@ -46,7 +46,7 @@ public sealed class CollectionCheckTests : IDisposable
     }
 
     [Fact]
-    public void AFullFixedMapAddsNothing()
+    public void GivenAFullFixedMap_WhenAnotherKeyIsSetOrAdded_ThenItIsAProblemAndNothingIsAdded()
     {
         var map = HashMapFixed.Create<int, int, HashKey<int>>(Memory.Allocator, 1);
         Assert.True(map.Set(1, 10));
@@ -64,7 +64,7 @@ public sealed class CollectionCheckTests : IDisposable
     }
 
     [Fact]
-    public void AFullFixedSetAddsNothing()
+    public void GivenAFullFixedSet_WhenItemsAreAdded_ThenOnlyANewOneIsAProblemAndNothingIsAdded()
     {
         var set = HashSetFixed.Create<int, HashKey<int>>(Memory.Allocator, 1);
         Assert.True(set.Add(1));
@@ -81,7 +81,7 @@ public sealed class CollectionCheckTests : IDisposable
     }
 
     [Fact]
-    public void AFullDequePushesNothing()
+    public void GivenAFullDeque_WhenAnItemIsPushed_ThenItIsAProblemAndNothingIsPushed()
     {
         var deque = DequeFixed.Create<int>(Memory.Allocator, 1);
         Assert.True(deque.PushBack(1));
@@ -97,7 +97,7 @@ public sealed class CollectionCheckTests : IDisposable
     }
 
     [Fact]
-    public void PoppingFromAnEmptyDequeIsAProblem()
+    public void GivenAnEmptyDeque_WhenAnItemIsPopped_ThenItIsAProblem()
     {
         var deque = DequeFixed.Create<int>(Memory.Allocator, 1);
 
@@ -110,7 +110,7 @@ public sealed class CollectionCheckTests : IDisposable
     }
 
     [Fact]
-    public void PoppingFromAnEmptyDynamicDequeIsAProblem()
+    public void GivenAnEmptyDynamicDeque_WhenAnItemIsPopped_ThenItIsAProblem()
     {
         var deque = DequeDynamic.Create<int>(Memory.Allocator);
 
@@ -123,7 +123,7 @@ public sealed class CollectionCheckTests : IDisposable
     }
 
     [Fact]
-    public void AnIndexOutsideADequeIsAProblem()
+    public void WhenAnItemOutsideADequeIsRead_ThenItIsAProblem()
     {
         var deque = DequeFixed.Create<int>(Memory.Allocator, 2);
         Assert.True(deque.PushBack(1));
@@ -135,7 +135,7 @@ public sealed class CollectionCheckTests : IDisposable
     }
 
     [Fact]
-    public void AFullPoolAddsNothing()
+    public void GivenAFullPool_WhenAnItemIsAdded_ThenItIsAProblemAndNothingIsAdded()
     {
         var pool = ObjectPool.Create<int>(Memory.Allocator, 1);
         var first = pool.Add(1);
@@ -149,7 +149,7 @@ public sealed class CollectionCheckTests : IDisposable
     }
 
     [Fact]
-    public void AskingAPoolForARemovedItemIsAProblem()
+    public void GivenARemovedItem_WhenThePoolIsAskedForIt_ThenItIsAProblem()
     {
         var pool = ObjectPool.Create<int>(Memory.Allocator, 1);
         var removed = pool.Add(1);
@@ -163,7 +163,7 @@ public sealed class CollectionCheckTests : IDisposable
     }
 
     [Fact]
-    public void AnIndexOutsideAnArrayIsAProblem()
+    public void WhenAnItemIsRemovedOrInsertedOutsideAnArray_ThenItIsAProblemAndTheCountStays()
     {
         var items = ArrayDynamic.Create<int>(Memory.Allocator);
         var bounded = ArrayBounded.Create<int>(Memory.Allocator, 2);
@@ -187,7 +187,7 @@ public sealed class CollectionCheckTests : IDisposable
     }
 
     [Fact]
-    public void ReadingAnItemOutsideAnArrayIsAProblem()
+    public void WhenAnItemOutsideAnArrayIsRead_ThenItIsAProblem()
     {
         var items = ArrayBounded.Create<int>(Memory.Allocator, 4);
         var grown = ArrayDynamic.Create<int>(Memory.Allocator, 4);
@@ -219,7 +219,7 @@ public sealed class CollectionCheckTests : IDisposable
     }
 
     [Fact]
-    public void AFullFixedQueueEnqueuesNothing()
+    public void GivenAFullFixedQueue_WhenAnItemIsEnqueued_ThenItIsAProblemAndNothingIsEnqueued()
     {
         var queue = QueueFixed.Create<int>(Memory.Allocator, 1);
         Assert.True(queue.Enqueue(1));
@@ -232,7 +232,7 @@ public sealed class CollectionCheckTests : IDisposable
     }
 
     [Fact]
-    public void DequeuingFromAnEmptyQueueIsAProblem()
+    public void GivenAnEmptyQueue_WhenAnItemIsDequeued_ThenItIsAProblem()
     {
         var queue = QueueDynamic.Create<int>(Memory.Allocator);
 
@@ -243,7 +243,7 @@ public sealed class CollectionCheckTests : IDisposable
     }
 
     [Fact]
-    public void ANegativeCapacityGivesNoCollection()
+    public void WhenACollectionIsMadeWithANegativeCapacity_ThenItIsAProblemAndItIsNotAlive()
     {
         Assert.False(ArrayBounded.Create<int>(Memory.Allocator, -1).IsAlive);
         Assert.False(ArrayDynamic.Create<int>(Memory.Allocator, -1).IsAlive);
@@ -262,7 +262,7 @@ public sealed class CollectionCheckTests : IDisposable
     }
 
     [Fact]
-    public void AnArrayThatIsTooLargeIsNotMade()
+    public void WhenAnArrayThatIsTooLargeIsMade_ThenItIsAProblemAndItIsNotAlive()
     {
         Assert.False(ArrayBounded.Create<byte>(Memory.Allocator, int.MaxValue).IsAlive);
         Assert.False(ArrayBounded.Create<long>(Memory.Allocator, int.MaxValue).IsAlive);
@@ -274,7 +274,7 @@ public sealed class CollectionCheckTests : IDisposable
     }
 
     [Fact]
-    public void AnArrayFromAnAllocatorThatIsntAliveIsNotMade()
+    public void WhenAnArrayIsMadeFromAnAllocatorThatIsNotAlive_ThenItIsAProblemAndItIsNotAlive()
     {
         Assert.False(ArrayBounded.Create<int>(default, 1).IsAlive);
         Assert.False(ArrayFrozen.Create<int>(default, 1).IsAlive);
@@ -283,7 +283,7 @@ public sealed class CollectionCheckTests : IDisposable
     }
 
     [Fact]
-    public void ACollectionThatWasNeverMadeIsAProblem()
+    public void WhenACollectionThatWasNeverMadeIsUsed_ThenItIsAProblem()
     {
         Assert.False(default(ArrayBounded<int>).Add(1));
         Assert.Equal(0, default(ArrayBounded<int>).Count);
@@ -305,7 +305,7 @@ public sealed class CollectionCheckTests : IDisposable
     }
 
     [Fact]
-    public void ACollectionThatWasNeverMadeCanBeDestroyed()
+    public void WhenACollectionThatWasNeverMadeIsDestroyed_ThenItIsNotAProblem()
     {
         default(ArrayBounded<int>).Destroy();
         default(ArrayDynamic<int>).Destroy();
@@ -324,7 +324,7 @@ public sealed class CollectionCheckTests : IDisposable
     }
 
     [Fact]
-    public void UsingADestroyedArrayIsAProblem()
+    public void GivenADestroyedArray_WhenItIsUsed_ThenItIsAProblem()
     {
         var frozen = ArrayFrozen.Create<int>(Memory.Allocator, 3);
         var bounded = ArrayBounded.Create<int>(Memory.Allocator, 3);
@@ -344,7 +344,7 @@ public sealed class CollectionCheckTests : IDisposable
     }
 
     [Fact]
-    public void DestroyingAnArrayTwiceIsAProblem()
+    public void GivenADestroyedArray_WhenItIsDestroyedAgain_ThenItIsAProblem()
     {
         var frozen = ArrayFrozen.Create<int>(Memory.Allocator, 3);
         var bounded = ArrayBounded.Create<int>(Memory.Allocator, 3);
@@ -359,7 +359,7 @@ public sealed class CollectionCheckTests : IDisposable
     }
 
     [Fact]
-    public void AnArrayWhoseMemoryIsAnotherArraysIsAProblem()
+    public void GivenAnArrayWhoseMemoryIsAnotherArraysNow_WhenItIsUsed_ThenItIsAProblemAndTheOtherStays()
     {
         var block = Memory.Allocator.Allocate(100);
         var destroyed = new ArrayBounded<int>(Memory.Allocator, block, 3);
@@ -376,7 +376,7 @@ public sealed class CollectionCheckTests : IDisposable
     }
 
     [Fact]
-    public void AnArrayTakesABlockForItsHeaderAndItsItems()
+    public void WhenAnArrayIsMade_ThenItsAllocatorLendsMemoryForItsHeaderAndItsItems()
     {
         var allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Arrays"u8);
 
@@ -391,7 +391,7 @@ public sealed class CollectionCheckTests : IDisposable
     }
 
     [Fact]
-    public void AnArrayWhoseAllocatorIsDestroyedIsNotAlive()
+    public void GivenDestroyedArraysWhoseAllocatorIsToo_WhenTheyAreDestroyedAgain_ThenItIsNotAProblem()
     {
         var allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Arrays"u8);
         var frozen = ArrayFrozen.Create<int>(allocator, 1);
@@ -409,7 +409,7 @@ public sealed class CollectionCheckTests : IDisposable
     }
 
     [Fact]
-    public void DestroyedCollectionsGiveTheirMemoryBack()
+    public void GivenCollectionsWithItems_WhenTheyAreDestroyed_ThenTheyGiveTheirMemoryBack()
     {
         var allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Collections"u8);
         var array = ArrayDynamic.Create<int>(allocator, 1);
@@ -457,7 +457,7 @@ public sealed class CollectionCheckTests : IDisposable
     }
 
     [Fact]
-    public void ACollectionThatIsNeverDestroyedIsALeak()
+    public void GivenCollectionsThatAreNotDestroyed_WhenTheirAllocatorIs_ThenTheyAreLeaks()
     {
         var allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Collections"u8);
         _ = ArrayDynamic.Create<int>(allocator);
@@ -474,7 +474,7 @@ public sealed class CollectionCheckTests : IDisposable
     }
 
     [Fact]
-    public void AHashKeyForALargerTypeIsAProblem()
+    public void WhenAHashKeyIsUsedForALargerType_ThenItIsAProblem()
     {
         var map = HashMapDynamic.Create<Guid, int, HashKey<Guid>>(Memory.Allocator);
 
