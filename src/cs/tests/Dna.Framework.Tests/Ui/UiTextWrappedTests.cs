@@ -81,7 +81,10 @@ public sealed class UiTextWrappedTests : IDisposable
 
         while (!remaining.IsEmpty)
         {
-            joined += Utf8Strings.ToString(Ui.TakeNextLine(ref remaining, Room));
+            var line = Ui.TakeNextLine(ref remaining, Room);
+            Assert.True(Ui.MeasureText(line).X <= Room);
+            Assert.True(remaining.IsEmpty || Ui.MeasureText(text.AsSpan(0, line.Length + "é"u8.Length)).X > Room);
+            joined += Utf8Strings.ToString(line);
         }
 
         Assert.Equal(word, joined);

@@ -170,9 +170,11 @@ public sealed class UiContextMenuTests : IDisposable
     }
 
     [Fact]
-    public void GivenAFocusedWindow_WhenF10IsPressedWithoutShift_ThenItIsNotTheUis()
+    public void GivenAFocusedWidget_WhenF10IsPressedWithoutShift_ThenItIsNotTheUis()
     {
         InitializeOrSkip();
+        Show();
+        Assert.True(Down(Key.Tab));
         Show();
         Assert.True(Down(Key.Tab));
         Show();

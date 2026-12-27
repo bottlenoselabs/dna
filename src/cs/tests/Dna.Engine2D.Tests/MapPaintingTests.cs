@@ -224,8 +224,11 @@ public sealed class MapPaintingTests : IDisposable
     public void GivenAPlaceThatIsKeptClear_WhenASlopeIsDraggedOverIt_ThenNothingIsPainted()
     {
         Editing.Tool = MapTool.SteepSlope;
+        var before = GetTiles();
 
         Assert.False(Drag(MouseButton.Left, 5, 3, 6, 4, Aabb.Create(new Vector2(65, 35), new Vector2(3))));
+
+        Assert.Equal(before, GetTiles());
     }
 
     [Fact]
@@ -348,7 +351,7 @@ public sealed class MapPaintingTests : IDisposable
     }
 
     [Fact]
-    public void GivenACookedMapWithAnotherSize_WhenTheOldMapIsSaved_ThenItIsAnError()
+    public void GivenACookedMapWithAnotherSize_WhenTheOldMapIsSaved_ThenItIsAnErrorAndTheFileStaysAsItWas()
     {
         const int columnCountOffset = 4;
         const int rowCountOffset = 8;
@@ -362,6 +365,7 @@ public sealed class MapPaintingTests : IDisposable
         Assert.False(Maps.Reload(_world));
 
         Assert.Equal(ErrorCode.FileChanged, MapRawFile.Save(ref _world.Get<Map>()).Error.Code);
+        Assert.Equal(changed, File.ReadAllText(_rawPath));
     }
 
     [Theory]

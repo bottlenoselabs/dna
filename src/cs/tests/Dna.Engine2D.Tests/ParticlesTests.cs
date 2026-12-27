@@ -45,14 +45,18 @@ public sealed class ParticlesTests : IDisposable
         Assert.Equal(3, Count());
         _world.Progress();
 
+        var movedCount = 0;
         foreach (var table in _world.Query<Particle, WorldTransform>())
         {
             foreach (ref readonly var worldTransform in table.GetSpan<WorldTransform>())
             {
+                movedCount++;
                 AssertNear(new Vector2(11, 20), worldTransform.Matrix.Translation);
                 Assert.Equal(7, worldTransform.Depth);
             }
         }
+
+        Assert.Equal(3, movedCount);
     }
 
     [Fact]
@@ -143,7 +147,7 @@ public sealed class ParticlesTests : IDisposable
         for (var step = 0; step < 4; step++)
         {
             _world.Progress();
-            Assert.Equal(step * 0.25f, GetFirst<Sprite>().SourceMinimum.X, Tolerance);
+            Assert.Equal(step * 0.25f, GetFirst<Sprite>(_world).SourceMinimum.X, Tolerance);
         }
 
         _world.Progress();
@@ -161,11 +165,8 @@ public sealed class ParticlesTests : IDisposable
         Particles.Emit(_world, burst);
         Particles.Emit(other, burst);
 
-        var velocity = GetFirst<Particle>().UnitsPerSecond;
-        foreach (var table in other.Query<Particle>())
-        {
-            Assert.Equal(velocity, table.GetSpan<Particle>()[0].UnitsPerSecond);
-        }
+        var velocity = GetFirst<Particle>(_world).UnitsPerSecond;
+        Assert.Equal(velocity, GetFirst<Particle>(other).UnitsPerSecond);
 
         other.Destroy();
     }
@@ -196,13 +197,13 @@ public sealed class ParticlesTests : IDisposable
 
     private Transform GetFirstTransform()
     {
-        return GetFirst<Transform>();
+        return GetFirst<Transform>(_world);
     }
 
-    private T GetFirst<T>()
+    private static T GetFirst<T>(World world)
         where T : unmanaged
     {
-        foreach (var table in _world.Query<Particle, T>())
+        foreach (var table in world.Query<Particle, T>())
         {
             return table.GetSpan<T>()[0];
         }

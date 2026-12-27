@@ -209,12 +209,50 @@ public sealed class UiColorFieldTests : IDisposable
         Type("red"u8);
         Show();
 
-        Click(PickerTopLeft + new Vector2(SquareWidth - 1, 1));
+        Assert.True(Down(Key.Tab));
         Show();
         Show();
 
         Assert.Equal(Red, _color);
         Assert.Equal(0u, Ui.State.NumberTextId);
+    }
+
+    [Fact]
+    public void GivenAHexThatIsNotAColor_WhenTheSquareIsClicked_ThenTypingEnds()
+    {
+        InitializeOrSkip();
+        Open();
+        Click(Hex);
+        Show();
+        SelectAll();
+        Type("red"u8);
+        Show();
+
+        Click(PickerTopLeft + new Vector2(SquareWidth - 1, 1));
+        Show();
+        Show();
+
+        Assert.Equal(0u, Ui.State.NumberTextId);
+    }
+
+    [Fact]
+    public void GivenAHexThatWasLeftWhenItWasNotAColor_WhenItIsClickedAgain_ThenItIsTheColorsHex()
+    {
+        InitializeOrSkip();
+        Open();
+        Click(Hex);
+        Show();
+        SelectAll();
+        Type("red"u8);
+        Show();
+        Assert.True(Down(Key.Tab));
+        Show();
+        Show();
+
+        Click(Hex);
+        Show();
+
+        Assert.Equal("#ff0000", Utf8Strings.ToString(Ui.State.NumberText));
     }
 
     [Fact]

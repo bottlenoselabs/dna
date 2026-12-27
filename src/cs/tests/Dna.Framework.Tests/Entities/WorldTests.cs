@@ -27,12 +27,16 @@ public sealed unsafe class WorldTests : IDisposable
     {
         _ = _world.CreateEntity().Set(default(TestPosition)).Add<TestSleeping>();
 
+        var tableCount = 0;
         foreach (var table in _world.Query<TestPosition>())
         {
+            tableCount++;
             Assert.True(table.Has<TestPosition>());
             Assert.True(table.Has<TestSleeping>());
             Assert.False(table.Has<TestSpeed>());
         }
+
+        Assert.Equal(1, tableCount);
     }
 
     [Fact]

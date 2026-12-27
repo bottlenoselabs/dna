@@ -9,6 +9,7 @@ public sealed class UiTextFieldTests : IDisposable
     private const int Size = 512;
     private const int BytesPerPixel = 4;
     private const float PaddingX = UiSizes.Space2;
+    private const int CaretRoom = 3;
 
     private static readonly UiWindowOptions WindowOptions = new()
     {
@@ -245,7 +246,7 @@ public sealed class UiTextFieldTests : IDisposable
     }
 
     [Fact]
-    public void GivenAnEmptyField_WhenItIsDrawnWithAndWithoutFocus_ThenItHasACaretWithItAndAPlaceholderWithout()
+    public void GivenAnEmptyField_WhenItIsDrawnWithAndWithoutFocus_ThenItHasItsPlaceholderInBothAndACaretOnlyWithFocus()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip(16);
@@ -264,6 +265,7 @@ public sealed class UiTextFieldTests : IDisposable
         var placeholderBrightness = GetBrightestInText(unfocused);
         Assert.True(placeholderBrightness > Brightness(ToPixel(UiColors.BackgroundViewport)));
         Assert.True(placeholderBrightness <= Brightness(ToPixel(UiColors.TextMuted)));
+        Assert.Equal(GetBrightestInText(unfocused, CaretRoom), GetBrightestInText(focused, CaretRoom));
     }
 
     [Fact]
@@ -568,12 +570,12 @@ public sealed class UiTextFieldTests : IDisposable
         return (int)(pixel & 0xFF) + (int)((pixel >> 8) & 0xFF) + (int)((pixel >> 16) & 0xFF);
     }
 
-    private int GetBrightestInText(uint[] pixels)
+    private int GetBrightestInText(uint[] pixels, int inset = 0)
     {
         var brightest = 0;
         var top = (int)_field.Position.Y + 4;
         var bottom = (int)(_field.Position.Y + _field.Size.Y) - 4;
-        var left = (int)(_field.Position.X + PaddingX);
+        var left = (int)(_field.Position.X + PaddingX) + inset;
         var right = (int)(_field.Position.X + _field.Size.X - PaddingX);
         for (var y = top; y < bottom; y++)
         {

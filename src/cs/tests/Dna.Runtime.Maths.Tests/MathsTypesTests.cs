@@ -25,7 +25,18 @@ public sealed class MathsTypesTests
     }
 
     [Fact]
-    public void WhenValuesAreCompared_ThenOneOtherComponentMakesThemDifferent()
+    public void WhenOneComponentOfAValueChanges_ThenItIsNotEqualToTheOldValue()
+    {
+        AssertEachComponentIsCompared<Vector2>(2, static (left, right) => left == right);
+        AssertEachComponentIsCompared<Vector3>(3, static (left, right) => left == right);
+        AssertEachComponentIsCompared<Vector4>(4, static (left, right) => left == right);
+        AssertEachComponentIsCompared<Quaternion>(4, static (left, right) => left == right);
+        AssertEachComponentIsCompared<Matrix3x2>(6, static (left, right) => left == right);
+        AssertEachComponentIsCompared<Matrix4x4>(16, static (left, right) => left == right);
+    }
+
+    [Fact]
+    public void WhenValuesAreCompared_ThenTheOperatorsSayWhetherTheyAreEqual()
     {
         Assert.True(new Vector3(1, 2, 3) == new Vector3(1, 2, 3));
         Assert.True(new Vector3(1, 2, 3) != new Vector3(1, 2, 4));
@@ -97,6 +108,27 @@ public sealed class MathsTypesTests
         }
 
         Assert.Equal(ExpectedHashOfTheRest, hash);
+    }
+
+    private static void AssertEachComponentIsCompared<T>(int componentCount, Func<T, T, bool> areEqual)
+        where T : unmanaged
+    {
+        for (var i = 0; i < componentCount; i++)
+        {
+            var old = default(T);
+            var components = MemoryMarshal.Cast<T, float>(new Span<T>(ref old));
+            for (var j = 0; j < componentCount; j++)
+            {
+                components[j] = j + 1;
+            }
+
+            var changed = old;
+            Assert.True(areEqual(changed, old));
+
+            MemoryMarshal.Cast<T, float>(new Span<T>(ref changed))[i] = -1;
+
+            Assert.False(areEqual(changed, old));
+        }
     }
 
     private static ulong AddToHash<T>(
