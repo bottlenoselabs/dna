@@ -31,10 +31,6 @@ internal static class SafeModeQuestion
         _isAsking = isAsking && App.HasMessageBox;
         _isSafeMode = isSafeMode;
         App.AfterCrash = AfterCrash;
-        if (_isAsking)
-        {
-            App.CatchCrashes();
-        }
     }
 
     public static void Forget()

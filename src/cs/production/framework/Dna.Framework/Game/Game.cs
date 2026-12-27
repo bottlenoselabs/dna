@@ -88,6 +88,7 @@ public static class Game
 
         Span<byte> spareStack = stackalloc byte[App.SpareStackBytes];
         App.KeepStackForACrash(spareStack);
+        App.CatchCrashes();
         var exitCode = InitializeAndRun<TGame>(options);
         App.KeepStackForACrash(default);
         SafeModeQuestion.Forget();

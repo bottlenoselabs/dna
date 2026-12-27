@@ -77,6 +77,7 @@ internal static partial class App
 
         RunAfterCrash();
         UseDefaultAction(signal);
+        _ = MacOS.RaiseSignal(signal);
     }
 
     [SupportedOSPlatform("macos")]

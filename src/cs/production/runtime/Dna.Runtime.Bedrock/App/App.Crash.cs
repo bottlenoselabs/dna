@@ -26,6 +26,7 @@ internal static partial class App
             return;
         }
 
+        _ = IsFirstCrash();
         WriteCrash(message);
         WriteCallsToHere();
         if (Debugger.IsAttached)
