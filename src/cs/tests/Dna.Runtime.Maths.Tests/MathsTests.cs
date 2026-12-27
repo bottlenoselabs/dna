@@ -27,6 +27,22 @@ public sealed class MathsTests
         AssertSameBits(expected, Maths.Exp(power));
     }
 
+    [Theory]
+    [InlineData(0.54320824f, 0.31503785f, 0.4327826f, 0.4444601f)]
+    [InlineData(-0.29183245f, 0.8877245f, 0.10126645f, -0.17238289f)]
+    [InlineData(0.28491116f, -0.9427264f, 0.24802914f, -0.019578725f)]
+    [InlineData(3, -5, 0, 3)]
+    [InlineData(3, -5, 1, -5)]
+    [InlineData(3, -5, 2, -13)]
+    public void WhenLerpIsCalculated_ThenEachStepIsRounded(
+        float from,
+        float to,
+        float amount,
+        float expected)
+    {
+        AssertSameBits(expected, Maths.Lerp(from, to, amount));
+    }
+
     [Fact]
     public void WhenMaxBranchlessIsCalculated_ThenItGivesWhatMathGives()
     {

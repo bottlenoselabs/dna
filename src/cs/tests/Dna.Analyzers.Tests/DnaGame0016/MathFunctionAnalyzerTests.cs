@@ -13,6 +13,10 @@ public sealed class MathFunctionAnalyzerTests
     [InlineData("static class C { static float M(float a) => float.Tan(a) * float.Exp(a); }", 2)]
     [InlineData("static class C { static double M(double a) => double.Log(a, 2) + double.Cbrt(a); }", 2)]
     [InlineData("static class C { static float M(float a) { var (s, c) = System.MathF.SinCos(a); return s + c; } }", 1)]
+    [InlineData("static class C { static float M(float a, float b) => float.Lerp(a, b, 0.5f) + (float)double.Lerp(a, b, 0.5); }", 2)]
+    [InlineData("static class C { static float M(float a) => float.MultiplyAddEstimate(a, a, a) + float.ReciprocalEstimate(a) + float.ReciprocalSqrtEstimate(a); }", 3)]
+    [InlineData("static class C { static float M(float a) => float.MinNative(a, 1) + float.MaxNative(a, 1) + float.ClampNative(a, 0, 1) + float.ConvertToIntegerNative<int>(a); }", 4)]
+    [InlineData("static class C { static float M(float a) => System.MathF.ReciprocalEstimate(a) + (float)System.Math.ReciprocalSqrtEstimate(a); }", 2)]
     [InlineData("using static System.MathF; static class C { static float M(float a) => Acos(a); }", 1)]
     public async Task GivenMathFunctionsThatAreNotTheSameEverywhere_WhenTheCodeIsAnalyzed_ThenEachUseHasAWarning(
         string code,
@@ -26,7 +30,7 @@ public sealed class MathFunctionAnalyzerTests
 
     [Theory]
     [InlineData("static class C { static float M(float a) => System.MathF.Sqrt(a) + System.MathF.Abs(a) + System.MathF.Floor(a) + System.MathF.Round(a); }")]
-    [InlineData("static class C { static float M(float a, float b) => float.Lerp(a, b, 0.5f) + float.Max(a, b) + float.Hypot(a, b); }")]
+    [InlineData("static class C { static float M(float a, float b) => float.Max(a, b) + float.Hypot(a, b); }")]
     [InlineData("static class C { static int M(uint a) => System.Numerics.BitOperations.Log2(a) + int.Log2(4); }")]
     [InlineData("static class Maths { public static float Sin(float a) => a; } static class C { static float M(float a) => Maths.Sin(a); }")]
     public async Task GivenFunctionsThatAreTheSameEverywhere_WhenTheCodeIsAnalyzed_ThenThereIsNoWarning(string code)

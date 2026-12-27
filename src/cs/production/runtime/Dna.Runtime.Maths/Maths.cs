@@ -78,6 +78,15 @@ public static partial class Maths
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static float Lerp(
+        float from,
+        float to,
+        float amount)
+    {
+        return (from * (1 - amount)) + (to * amount);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static float Min(float left, float right)
     {
         return left < right ? left : right;

@@ -31,9 +31,9 @@ internal static class ClimateStep
             var height = ground[cell].Height;
             var isSea = height == 0;
             var cloudsOfCell = clouds[cell].Value;
-            var fractionReflectedByGround = isSea ? Climate.FractionReflectedBySea : float.Lerp(Climate.FractionReflectedByLand, Climate.FractionReflectedByPlants, plants[cell].Value);
-            var fractionReflectedBelowClouds = float.Lerp(fractionReflectedByGround, Climate.FractionReflectedByIce, ice[cell].Value);
-            var fractionReflected = float.Lerp(fractionReflectedBelowClouds, Clouds.FractionReflected, cloudsOfCell);
+            var fractionReflectedByGround = isSea ? Climate.FractionReflectedBySea : Maths.Lerp(Climate.FractionReflectedByLand, Climate.FractionReflectedByPlants, plants[cell].Value);
+            var fractionReflectedBelowClouds = Maths.Lerp(fractionReflectedByGround, Climate.FractionReflectedByIce, ice[cell].Value);
+            var fractionReflected = Maths.Lerp(fractionReflectedBelowClouds, Clouds.FractionReflected, cloudsOfCell);
             var watts = Sun.GetWatts(ground[cell].Center, sunDirection) * (1 - fractionReflected);
             var fractionAbsorbed = Layers.GetFractionAbsorbed(fractionLetThroughByCarbonDioxide, moisture[cell].Get(isEvenStep), cloudsOfCell);
             watts += Layers.Exchange(ref layerTemperatures[cell], temperature, fractionAbsorbed);

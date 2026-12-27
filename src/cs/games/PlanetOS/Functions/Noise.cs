@@ -15,7 +15,7 @@ internal static class Noise
         var z = (int)floor.Z;
         var near = GetValueInPlane(x, y, z, weight, seed);
         var far = GetValueInPlane(x, y, z + 1, weight, seed);
-        return float.Lerp(near, far, weight.Z);
+        return Maths.Lerp(near, far, weight.Z);
     }
 
     private static float GetValueInPlane(
@@ -25,9 +25,9 @@ internal static class Noise
         Vector3 weight,
         uint seed)
     {
-        var bottom = float.Lerp(GetValueAt(x, y, z, seed), GetValueAt(x + 1, y, z, seed), weight.X);
-        var top = float.Lerp(GetValueAt(x, y + 1, z, seed), GetValueAt(x + 1, y + 1, z, seed), weight.X);
-        return float.Lerp(bottom, top, weight.Y);
+        var bottom = Maths.Lerp(GetValueAt(x, y, z, seed), GetValueAt(x + 1, y, z, seed), weight.X);
+        var top = Maths.Lerp(GetValueAt(x, y + 1, z, seed), GetValueAt(x + 1, y + 1, z, seed), weight.X);
+        return Maths.Lerp(bottom, top, weight.Y);
     }
 
     private static float GetValueAt(

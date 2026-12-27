@@ -21,7 +21,7 @@ DnaGame0012 | bottlenoselabs.Dna.Game | Warning | LargeCopyAnalyzer: a copy of a
 DnaGame0013 | bottlenoselabs.Dna.Game | Warning | FinallyAnalyzer: finally, using, lock, or foreach over a disposable enumerator
 DnaGame0014 | bottlenoselabs.Dna.Game | Warning | DisposableAnalyzer: a disposable type
 DnaGame0015 | bottlenoselabs.Dna.Game | Warning | ObjectEqualityAnalyzer: Equals(object), GetHashCode or HashCode
-DnaGame0016 | bottlenoselabs.Dna.Game | Warning | MathFunctionAnalyzer: a math function from the C library
+DnaGame0016 | bottlenoselabs.Dna.Game | Warning | MathFunctionAnalyzer: a math function whose result can differ between computers
 DnaGame0017 | bottlenoselabs.Dna.Game | Warning | NumericsAnalyzer: a vector or matrix type from System.Numerics
 DnaGame0018 | bottlenoselabs.Dna.Game | Warning | LargeStaticFieldAnalyzer: a static field of more than 64 bytes
 DnaGame0019 | bottlenoselabs.Dna.Game | Warning | LibraryStaticFieldAnalyzer: a static field that can change, in a project with a plugin or a system
