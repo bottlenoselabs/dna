@@ -23,7 +23,8 @@ internal static class CookedAssetList
             return hashes;
         }
 
-        foreach (var line in File.ReadAllText(path).Split('\n'))
+        var text = File.ReadAllText(path);
+        foreach (var line in text.Split('\n'))
         {
             var fields = line.Split('\t');
             if (fields.Length > HashField)

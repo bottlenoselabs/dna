@@ -713,7 +713,8 @@ internal struct WorldState
     {
         ref readonly var found = ref _queries[query];
         var count = 0;
-        foreach (var table in _queryTables.AsSpan().Slice(found.FirstQueryTable, found.TableCount))
+        var tables = _queryTables.AsSpan().Slice(found.FirstQueryTable, found.TableCount);
+        foreach (var table in tables)
         {
             count += _tables[table].Count;
         }

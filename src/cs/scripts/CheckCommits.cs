@@ -35,7 +35,8 @@ using var pullRequest = JsonDocument.Parse(pullRequestJson);
 var title = pullRequest.RootElement[0].GetProperty("title").GetString()!;
 Check(Regex.IsMatch(title, ConventionalSubject), $"The pull request's title isn't a conventional commit, such as '{ConventionalExample}'. Change it, then run this job again.");
 using var pages = JsonDocument.Parse(commitsJson);
-foreach (var item in pages.RootElement.EnumerateArray().SelectMany(page => page.EnumerateArray()))
+var items = pages.RootElement.EnumerateArray().SelectMany(page => page.EnumerateArray());
+foreach (var item in items)
 {
     commitCount++;
     var id = item.GetProperty("sha").GetString()![..7];

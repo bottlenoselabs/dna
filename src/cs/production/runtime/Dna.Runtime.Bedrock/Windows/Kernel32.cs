@@ -276,12 +276,4 @@ internal static partial class Kernel32
         uint count,
         nint* calls,
         uint* hash);
-
-    [SupportedOSPlatform("windows")]
-    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetCurrentThreadStackLimits")]
-    public static unsafe partial void GetStackLimits(nint* low, nint* high);
-
-    [SupportedOSPlatform("windows")]
-    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "RtlPcToFileHeader")]
-    public static unsafe partial nint FindModule(nint address, nint* module);
 }

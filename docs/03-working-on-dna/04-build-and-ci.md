@@ -115,3 +115,5 @@ With the map in `artifacts/symbols`, run this from the repository's root:
 ```bash
 dotnet src/cs/scripts/NameCalls.cs log.txt
 ```
+
+When a game crashes in CI on Windows, its run keeps the maps. Save the step's output to a file, and give the script the map too: `NameCalls.cs log.txt Games.ArenaOS.map`.

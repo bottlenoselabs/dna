@@ -22,7 +22,8 @@ internal readonly struct BulletHits : ISystem
     public void Run(World world)
     {
         var endedBullet = default(Entity);
-        foreach (ref readonly var hit in world.Get<CollisionHits>().AsSpan())
+        var hits = world.Get<CollisionHits>().AsSpan();
+        foreach (ref readonly var hit in hits)
         {
             var bulletEntity = hit.Point;
             if (!bulletEntity.IsAlive || bulletEntity == endedBullet)

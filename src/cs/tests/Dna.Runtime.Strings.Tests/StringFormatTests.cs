@@ -185,7 +185,8 @@ public sealed class StringFormatTests
         in StringFormatValue value,
         string format)
     {
-        foreach (var character in Utf8Strings.ToString(value, Encoding.ASCII.GetBytes(format)))
+        var formatBytes = Encoding.ASCII.GetBytes(format);
+        foreach (var character in Utf8Strings.ToString(value, formatBytes))
         {
             hash = (hash ^ character) * 0x100000001B3;
         }

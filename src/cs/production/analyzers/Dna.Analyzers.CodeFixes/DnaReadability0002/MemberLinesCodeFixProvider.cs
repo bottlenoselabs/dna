@@ -53,9 +53,10 @@ public sealed class MemberLinesCodeFixProvider : DocumentCodeFixProvider
         Dictionary<SyntaxNode, string> indentations)
     {
         var line = text.Lines.GetLineFromPosition(keyword.SpanStart).LineNumber;
-        foreach (var ancestor in keyword.Parent!.Ancestors().OfType<AssignmentExpressionSyntax>())
+        var assignments = keyword.Parent!.Ancestors().OfType<AssignmentExpressionSyntax>();
+        foreach (var assignment in assignments)
         {
-            if (indentations.TryGetValue(ancestor, out var indentation) && text.Lines.GetLineFromPosition(ancestor.SpanStart).LineNumber == line)
+            if (indentations.TryGetValue(assignment, out var indentation) && text.Lines.GetLineFromPosition(assignment.SpanStart).LineNumber == line)
             {
                 return indentation;
             }

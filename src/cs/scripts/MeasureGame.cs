@@ -119,7 +119,8 @@ bool WriteTable(string build)
     for (var run = 1; run <= RunCount; run++)
     {
         var counts = new Dictionary<string, int>();
-        foreach (Match match in Regex.Matches(File.ReadAllText(builds.GetLogPath($"{build}-{run}")), @"The block '(.*)' took ([\d.]+)% of the frame on average, .* budget of ([\d.]+)%"))
+        var log = File.ReadAllText(builds.GetLogPath($"{build}-{run}"));
+        foreach (Match match in Regex.Matches(log, @"The block '(.*)' took ([\d.]+)% of the frame on average, .* budget of ([\d.]+)%"))
         {
             var block = match.Groups[1].Value;
             var count = counts[block] = counts.GetValueOrDefault(block) + 1;

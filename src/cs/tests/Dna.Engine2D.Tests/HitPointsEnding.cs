@@ -7,7 +7,8 @@ internal readonly struct HitPointsEnding : ISystem
 {
     public void Run(World world)
     {
-        foreach (ref readonly var hit in world.Get<CollisionHits>().AsSpan())
+        var hits = world.Get<CollisionHits>().AsSpan();
+        foreach (ref readonly var hit in hits)
         {
             var point = hit.Point;
             point.Destroy();
