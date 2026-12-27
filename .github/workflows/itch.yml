@@ -89,10 +89,19 @@ jobs:
       - name: "Upload the game"
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${{ steps.publish.outputs.channel }}
+          name: game-${{ steps.publish.outputs.channel }}
           path: "build"
           if-no-files-found: "error"
           retention-days: 7
+
+      - name: "Keep the map of the game's functions, which names the calls in a player's log"
+        if: matrix.os != 'ubuntu-latest'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: symbols-${{ steps.publish.outputs.channel }}
+          path: "artifacts/symbols"
+          if-no-files-found: "error"
+          retention-days: 90
 
   push-job:
     name: "Push to itch.io"
@@ -119,6 +128,7 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: "builds"
+          pattern: "game-*"
           merge-multiple: true
 
       - name: "Unpack the games"

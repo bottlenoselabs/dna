@@ -38,7 +38,13 @@ internal static partial class App
     private static void HandleAbortOnWindows(int signal)
     {
         CatchAbortOnWindows();
-        EndAfterCrash(EndedItself);
+        if (IsFirstCrash())
+        {
+            WriteCrash(EndedItself);
+            WriteCallsToHere();
+        }
+
+        RunAfterCrash();
     }
 
     [SupportedOSPlatform("windows")]
@@ -53,20 +59,26 @@ internal static partial class App
 
     [SupportedOSPlatform("windows")]
     [UnmanagedCallersOnly]
-    private static int HandleCrashOnWindows(uint** crash)
+    private static int HandleCrashOnWindows(ExceptionRecord** crash)
     {
-        uint code;
+        ExceptionRecord exception;
         unsafe
         {
-            code = **crash;
+            exception = **crash;
         }
 
-        EndAfterCrash(code switch
+        if (IsFirstCrash())
         {
-            WrongAddressException => "The game crashed: it used memory that isn't its own, such as through a null reference."u8,
-            StackOverflowException => "The game crashed: it ran out of stack."u8,
-            _ => "The game crashed: it ran an instruction that failed."u8
-        });
+            WriteCrash(exception.Code switch
+            {
+                WrongAddressException => "The game crashed: it used memory that isn't its own, such as through a null reference."u8,
+                StackOverflowException => "The game crashed: it ran out of stack."u8,
+                _ => "The game crashed: it ran an instruction that failed."u8
+            });
+            WriteCallsToCrashOnWindows(exception.Address);
+        }
+
+        RunAfterCrash();
         return GoOnToTheNextHandler;
     }
 }

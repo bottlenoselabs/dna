@@ -160,4 +160,19 @@ internal static partial class MacOS
     [SupportedOSPlatform("macos")]
     [LibraryImport(NativeLibraries.C, EntryPoint = "sigaltstack")]
     public static unsafe partial int ChangeSignalStack(SignalStack* stack, SignalStack* previous);
+
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.System, EntryPoint = "_NSGetMachExecuteHeader")]
+    public static safe partial nint GetProgramHeader();
+
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.System, EntryPoint = "getsegmentdata")]
+    public static unsafe partial nint GetSegment(
+        nint header,
+        byte* name,
+        nuint* bytes);
+
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.System, EntryPoint = "backtrace")]
+    public static unsafe partial int ReadCalls(nint* calls, int count);
 }

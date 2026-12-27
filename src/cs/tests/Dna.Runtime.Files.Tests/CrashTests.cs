@@ -1,6 +1,8 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Text;
 
 namespace bottlenoselabs.Dna.Runtime.Tests;
@@ -11,9 +13,12 @@ public sealed class CrashTests
     private const string NoCrash = "";
     private const string CrashInTheHandler = "in-the-handler";
     private const string CrashOfAnotherThread = "stack-of-another-thread";
+    private const string FailedCheck = "check";
     private const string EndedFolder = "ended";
     private const int WaitMilliseconds = 10;
     private const int MaximumWaitCount = 1000;
+    private const int MaximumCrashBytes = 640;
+    private const int MaximumCallerBytes = 48;
 
     private static readonly string[] _arguments = ReadArguments();
 
@@ -24,6 +29,7 @@ public sealed class CrashTests
     [InlineData("pointer")]
     [InlineData("index")]
     [InlineData("divide")]
+    [InlineData(FailedCheck)]
     [InlineData("stack")]
     [InlineData(CrashOfAnotherThread)]
     [InlineData(CrashInTheHandler)]
@@ -52,7 +58,10 @@ public sealed class CrashTests
         Assert.True(isStarted);
         var log = WaitForTheCrash();
         PlayerDataFolder.Delete();
-        Assert.Contains("crit: The game crashed: ", log, StringComparison.Ordinal);
+        Assert.Contains(crash == FailedCheck ? "crit: A check" : "crit: The game crashed: ", log, StringComparison.Ordinal);
+        var isFullStack = crash.StartsWith("stack", StringComparison.Ordinal);
+        Assert.True(HasCallTo(log, isFullStack ? (nint)(delegate*<int, int>)&UseTheStack : (nint)(delegate*<void>)&Crash, MaximumCrashBytes));
+        Assert.True(isFullStack || HasCallTo(log, (nint)(delegate*<void>)&CrashInACall, MaximumCallerBytes));
     }
 
     [Fact]
@@ -76,7 +85,7 @@ public sealed class CrashTests
             return;
         }
 
-        Crash();
+        CrashInACall();
     }
 
     private static string[] ReadArguments()
@@ -86,6 +95,14 @@ public sealed class CrashTests
         return Encoding.UTF8.GetString(bytes, 0, Math.Max(length, 0)).Split('\0');
     }
 
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void CrashInACall()
+    {
+        Crash();
+        Console.WriteLine("The program didn't crash.");
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
     private static void Crash()
     {
         var crash = _arguments[1];
@@ -104,6 +121,9 @@ public sealed class CrashTests
             case "index":
                 var items = new int[1];
                 Console.WriteLine(items[crash.Length]);
+                break;
+            case FailedCheck:
+                App.Crash("A check"u8);
                 break;
             case "divide":
                 Console.WriteLine(1 / (crash.Length - 6));
@@ -148,6 +168,25 @@ public sealed class CrashTests
         }
 
         return Directory.Exists(endedFolder) ? ReadLog(PlayerDataFolder.GetPath("logs")) : NoCrash;
+    }
+
+    private static bool HasCallTo(
+        string log,
+        nint function,
+        int maximumBytes)
+    {
+        App.FindProgram();
+        var functionOffset = function - App.ProgramStart;
+        foreach (var call in log.Split('\n')[^2].Split(" +0x")[1..])
+        {
+            var offset = nint.Parse(call, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+            if (offset >= functionOffset && offset < functionOffset + maximumBytes)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static string ReadLog(string folder)

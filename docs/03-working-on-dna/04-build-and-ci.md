@@ -101,3 +101,17 @@ To push several platforms from one place, run the workflow `itch.io` from GitHub
 - **With "dry run" ticked,** it publishes and pushes nothing.
 - **It needs the secret `BUTLER_API_KEY`,** an [API key](https://itch.io/user/settings/api-keys) of an account that can edit the page, in the repository's environment `itch`.
 - **A fork** adds its own key, and changes the page in `.github/workflows/itch.yml` or types its own when it runs the workflow.
+- **It keeps the maps** as the artifacts `symbols-…` of its run, for 90 days.
+
+## Naming the calls in a player's log
+
+When a published game on Windows or macOS crashes or fails a check, its [log](../02-making-a-game/07-logging.md#where-the-log-goes) ends with addresses, such as `at +0x24580 +0x1fdf0`. A map of the game's functions names them:
+
+- **`dotnet publish` keeps the map** in `artifacts/symbols`, if everything is committed.
+- **A map fits only its own version.** If it's gone, publish that version's commit again, with the same .NET and options.
+
+With the map in `artifacts/symbols`, run this from the repository's root:
+
+```bash
+dotnet src/cs/scripts/NameCalls.cs log.txt
+```
