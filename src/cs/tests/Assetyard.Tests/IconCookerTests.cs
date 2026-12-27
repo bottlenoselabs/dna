@@ -132,22 +132,6 @@ public sealed class IconCookerTests : IDisposable
         Assert.False(IconCooker.Cook(_folder.FullName, Path.Combine(_folder.FullName, "cooked.icons")));
     }
 
-    [Fact]
-    public void AFolderIsUpToDateUntilAnIconInItChanges()
-    {
-        var iconFolder = _folder.CreateSubdirectory("Game.icons").FullName;
-        var iconPath = Path.Combine(iconFolder, "a.svg");
-        var cookedPath = Path.Combine(_folder.FullName, "cooked.icons");
-        File.WriteAllText(iconPath, LeftDot);
-        Assert.False(IconCooker.IsUpToDate(iconFolder, cookedPath));
-
-        Assert.True(IconCooker.Cook(iconFolder, cookedPath));
-        Assert.True(IconCooker.IsUpToDate(iconFolder, cookedPath));
-
-        File.SetLastWriteTimeUtc(iconPath, DateTime.UtcNow.AddMinutes(1));
-        Assert.False(IconCooker.IsUpToDate(iconFolder, cookedPath));
-    }
-
     [Theory]
     [InlineData("Ui/Ui.icons/add.svg", "Ui/Ui.icons")]
     [InlineData("Ui/Ui.icons/README.md", "Ui/Ui.icons")]

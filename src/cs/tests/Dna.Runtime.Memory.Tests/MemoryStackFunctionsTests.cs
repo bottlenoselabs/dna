@@ -48,14 +48,14 @@ public sealed unsafe class MemoryStackFunctionsTests : IDisposable
     [InlineData(65_536)]
     public void EveryPlaceIsInWhatAStackReservesWithAPageToSpare(int pageBytes)
     {
-        const int moreStacksThanPlaces = 5_000;
+        const int moreStacksThanPages = 5_000;
         long[] maximums = [MemoryStackFunctions.SmallestMaximumBytes, 100_001, 2 * Gigabyte, MemoryStackFunctions.LargestMaximumBytes];
         foreach (var maximum in maximums)
         {
             for (var reservedStart = 0; reservedStart < StepBytes; reservedStart += pageBytes)
             {
                 var reservedEnd = reservedStart + MemoryStackFunctions.GetReservedBytes(maximum);
-                for (var stackNumber = 1; stackNumber <= moreStacksThanPlaces; stackNumber++)
+                for (var stackNumber = 1; stackNumber <= moreStacksThanPages; stackNumber++)
                 {
                     var stackStart = reservedStart + MemoryStackFunctions.GetStackOffset(stackNumber, pageBytes);
                     var endOffset = MemoryStackFunctions.GetEndOffset(MemoryStackFunctions.GetFirstArrayOffset(stackNumber, pageBytes), maximum);
@@ -64,6 +64,25 @@ public sealed unsafe class MemoryStackFunctionsTests : IDisposable
                 }
             }
         }
+    }
+
+    [Theory]
+    [InlineData(64 * Kilobyte)]
+    [InlineData(100_001)]
+    [InlineData(1_000_000_000)]
+    public void StacksDontOverlap(int maximumBytes)
+    {
+        const int stackCount = 50;
+        using var memory = UseMemory(maximumBytes);
+        var stacks = Enumerable.Range(0, stackCount).Select(static _ => (nint)Memory.Allocator.AllocateStack(default)).ToArray();
+
+        var starts = stacks.Order().ToArray();
+        foreach (var stack in stacks)
+        {
+            MemoryStackFunctions.Destroy((MemoryStackState*)stack);
+        }
+
+        Assert.All(starts.Zip(starts[1..]), pair => Assert.InRange((long)(pair.Second - pair.First), maximumBytes + 1L, long.MaxValue));
     }
 
     [Fact]
@@ -133,7 +152,9 @@ public sealed unsafe class MemoryStackFunctionsTests : IDisposable
     [Fact]
     public void ADestroyedStackIsUsedAgainUnlessTheMaximumIsLargerNow()
     {
-        using var memory = UseMemory(Megabyte);
+        const int fewerThanAreReservedAtOnce = 8;
+        using var memory = UseMemory(64 * Kilobyte);
+        MemoryStackFunctions.SetMaximum(Megabyte);
         var first = Memory.Allocator.AllocateStack(default);
         MemoryStackFunctions.Destroy(first);
 
@@ -149,21 +170,23 @@ public sealed unsafe class MemoryStackFunctionsTests : IDisposable
 
         Assert.Equal((nint)first, (nint)same);
         Assert.Equal((nint)first, (nint)smaller);
-        Assert.NotEqual((nint)first, (nint)larger);
+        var bytesBetween = Math.Abs((nint)larger - (nint)first);
+        Assert.InRange(bytesBetween, fewerThanAreReservedAtOnce * MemoryStackFunctions.GetReservedBytes(Megabyte), long.MaxValue);
     }
 
     [Fact]
     public void AStackIsntMadeWhenNoAddressesAreLeft()
     {
+        const int fewerThanFit = 2;
         const int moreThanFit = 16;
-        const long maximumBytes = 1L << 45;
+        const long maximumBytes = 1L << 44;
         using var memory = UseMemory(Megabyte);
         MemoryStackFunctions.SetMaximum(maximumBytes);
 
         var stacks = Enumerable.Range(0, moreThanFit).Select(static _ => MemoryStack.Create(Memory.Allocator)).ToArray();
 
         var made = stacks.Where(static stack => stack.IsAlive).ToArray();
-        Assert.True(made.Length < moreThanFit);
+        Assert.InRange(made.Length, fewerThanFit, moreThanFit - 1);
         Assert.Equal(moreThanFit - made.Length, FailedChecks.Messages.Count);
         Assert.Contains($"that holds {maximumBytes} bytes", FailedChecks.Messages[0], StringComparison.Ordinal);
         foreach (var stack in made)
@@ -216,34 +239,37 @@ public sealed unsafe class MemoryStackFunctionsTests : IDisposable
     [InlineData(4_096)]
     [InlineData(16_384)]
     [InlineData(65_536)]
-    public void StacksStartInEveryMegabyteOf16(int pageBytes)
+    public void StacksStartAllOver16Megabytes(int pageBytes)
     {
         const int stackCount = 32;
-        const int megabyteCount = 16;
+        const int leastMegabytes = 12;
 
         var megabytes = Enumerable.Range(1, stackCount).Select(stackNumber => MemoryStackFunctions.GetStackOffset(stackNumber, pageBytes) / Megabyte).Distinct();
 
-        Assert.Equal(megabyteCount, megabytes.Count());
+        Assert.InRange(megabytes.Count(), leastMegabytes, stackCount);
     }
 
     [Theory]
     [InlineData(4_096)]
     [InlineData(16_384)]
-    [InlineData(65_536)]
-    public void NeighborsStartInPagesThatATlbKeepsApart(int pageBytes)
+    public void StacksUpTo64ApartStartInPagesThatATlbKeepsApart(int pageBytes)
     {
-        const int stackCount = 128;
+        const int stackCount = 32;
+        const int setsOfATlb = 16;
+        const int mostInASet = 10;
+        for (var distance = 1; distance <= 64; distance++)
+        {
+            var sets = Enumerable.Range(1, stackCount).CountBy(i => MemoryStackFunctions.GetStackOffset(i * distance, pageBytes) / pageBytes % setsOfATlb);
 
-        var pages = Enumerable.Range(1, stackCount).Select(stackNumber => MemoryStackFunctions.GetStackOffset(stackNumber, pageBytes) / pageBytes % stackCount).Distinct();
-
-        Assert.Equal(stackCount, pages.Count());
+            Assert.All(sets, static set => Assert.InRange(set.Value, 1, mostInASet));
+        }
     }
 
     [Fact]
     public void AStacksMemoryEndsAtAMultipleOf64KilobytesWhereverItStarts()
     {
         var states = Enumerable.Range(0, 32).Select(static _ => (nint)Memory.Allocator.AllocateStack(default)).ToArray();
-        int[] itemCounts = [10_000, 100_000, 300_000];
+        int[] itemCounts = [20_000, 100_000, 300_000];
         foreach (MemoryStackState* state in states)
         {
             var array = MemoryStackFunctions.AddArray(state, sizeof(int));

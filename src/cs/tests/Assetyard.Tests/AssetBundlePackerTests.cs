@@ -29,12 +29,15 @@ public sealed class AssetBundlePackerTests : IDisposable
         WriteCooked("Text/日本.txt", "Last of Text");
         WriteCooked("C.txt", "First");
         WriteCooked(CookedAssetList.FileName, "The list of assets isn't one.");
+        WriteCooked("Text/" + CookedAssetList.FileName, "One of the game's own.");
+        WriteCooked("dna/" + CookedAssetList.FileName, "Nor is the list of DNA's own.");
 
         Assert.Equal(CommandLine.Success, Pack());
 
         (string Path, string Text)[] expected =
         [
             ("C.txt", "First"),
+            ("Text/.assets", "One of the game's own."),
             ("Text/Empty.txt", string.Empty),
             ("Text/日本.txt", "Last of Text"),
             ("b.txt", "Second")

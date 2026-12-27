@@ -1,38 +1,66 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-using System.Collections.Concurrent;
 using System.Text;
 
 namespace bottlenoselabs.Dna.Runtime.Tests;
 
-internal static unsafe class LogMessages
+internal static class LogMessages
 {
-    public static ConcurrentQueue<string> Messages { get; } = [];
+    private static readonly Lock Lock = new();
+    private static readonly List<string> Written = [];
+
+    public static IReadOnlyList<string> Messages
+    {
+        get
+        {
+            Lock.Enter();
+            var messages = Written.ToArray();
+            Lock.Exit();
+            return messages;
+        }
+    }
 
     public static void Capture()
     {
-        Messages.Clear();
-        Log.Writer = &Write;
-        App.CrashWriter = &WriteCrash;
+        Clear();
+        unsafe
+        {
+            Log.Writer = &Write;
+            App.CrashWriter = &Add;
+        }
     }
 
     public static void Release()
     {
-        Log.Writer = null;
-        App.CrashWriter = null;
-        Messages.Clear();
+        unsafe
+        {
+            Log.Writer = null;
+            App.CrashWriter = null;
+        }
+
+        Clear();
     }
 
-    private static void WriteCrash(ReadOnlySpan<byte> message)
+    public static void Clear()
     {
-        Messages.Enqueue(Encoding.UTF8.GetString(message));
+        Lock.Enter();
+        Written.Clear();
+        Lock.Exit();
     }
 
     private static void Write(
         LogLevel level,
         ReadOnlySpan<byte> message)
     {
-        Messages.Enqueue(Encoding.UTF8.GetString(message));
+        Add(message);
+    }
+
+    private static void Add(ReadOnlySpan<byte> message)
+    {
+        var text = Encoding.UTF8.GetString(message);
+        Lock.Enter();
+        Written.Add(text);
+        Lock.Exit();
     }
 }

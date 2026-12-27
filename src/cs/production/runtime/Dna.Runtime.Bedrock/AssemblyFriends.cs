@@ -14,3 +14,8 @@
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Strings")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Threads")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Tools")]
+[assembly: InternalsVisibleTo("Dna.Runtime.Bedrock.Tests")]
+[assembly: InternalsVisibleTo("Dna.Runtime.Files.Tests")]
+[assembly: InternalsVisibleTo("Dna.Runtime.Logs.Tests")]
+[assembly: InternalsVisibleTo("Dna.Runtime.Strings.Tests")]
+[assembly: InternalsVisibleTo("Dna.Runtime.Threads.Tests")]

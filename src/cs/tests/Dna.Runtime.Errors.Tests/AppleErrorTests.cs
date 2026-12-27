@@ -25,6 +25,6 @@ public sealed class AppleErrorTests
 
         var text = Utf8Strings.ToString(error);
         Assert.Contains("Failed: aaa", text, StringComparison.Ordinal);
-        Assert.InRange(text.Count(static character => character == 'a'), 100, 512);
+        Assert.InRange(text.AsSpan().Count('a'), 100, 512);
     }
 }

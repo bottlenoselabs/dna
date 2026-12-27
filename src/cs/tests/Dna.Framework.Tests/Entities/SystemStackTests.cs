@@ -35,7 +35,7 @@ public sealed class SystemStackTests : IDisposable
         CreateWorld(workerCount);
         var entities = CreateMoving(EntityCount);
         _world.AddSystem(default(SortingParallelSystem), _world.Query<TestPosition, TestSpeed>());
-        var items = ArrayDynamic.Create<int>(Memory.Stack);
+        var items = Memory.Stack.CreateArrayDynamic<int>();
         Assert.True(items.Add(1));
 
         for (var i = 0; i < 20; i++)
@@ -95,7 +95,7 @@ public sealed class SystemStackTests : IDisposable
 
         Assert.InRange(LogMessages.Messages.Count, 3, 4);
         Assert.All(LogMessages.Messages, static message => Assert.Contains("The system 'MeetingParallelSystem' left an array on Memory.Stack, from ", message, StringComparison.Ordinal));
-        LogMessages.Messages.Clear();
+        LogMessages.Clear();
         _world.Destroy();
         Jobs.Shutdown();
         Memory.Shutdown();
@@ -153,7 +153,7 @@ public sealed class SystemStackTests : IDisposable
         _world.AddSystem(default(StackDestroyingSystem));
         _world.Progress();
         Assert.Empty(LogMessages.Messages);
-        var items = ArrayDynamic.Create<int>(Memory.Stack);
+        var items = Memory.Stack.CreateArrayDynamic<int>();
 
         _world.Progress();
 

@@ -54,9 +54,7 @@ public sealed class ErrorTests
     public void AnErrorIsReadOnAnotherThread()
     {
         _threadError = default;
-        var thread = new Thread(CreateErrorOnThread);
-        thread.Start();
-        thread.Join();
+        Thread.Start(&CreateErrorOnThread, ThreadWork.Frame).Value.Join();
 
         Assert.Equal("Thread 2", Format(_threadError));
     }

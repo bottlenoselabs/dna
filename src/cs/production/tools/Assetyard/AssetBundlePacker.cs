@@ -45,7 +45,7 @@ internal static class AssetBundlePacker
         foreach (var filePath in Directory.EnumerateFiles(cookedFolder, "*", SearchOption.AllDirectories))
         {
             var path = Path.GetRelativePath(cookedFolder, filePath).Replace(Path.DirectorySeparatorChar, '/');
-            if (path != CookedAssetList.FileName)
+            if (path is not (CookedAssetList.FileName or Cooker.CookedDnaFolderName + "/" + CookedAssetList.FileName))
             {
                 assets.Add((GetBundle(path), Encoding.UTF8.GetBytes(path), new FileInfo(filePath)));
             }

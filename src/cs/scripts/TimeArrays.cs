@@ -28,9 +28,9 @@ const int MostLinesOfAFailure = 30;
 
 (string Name, string Commit, string Title)[] versions =
 [
-    ("main", "a20e517bcf7a68b230e521ff625cb1cd95b893d0", "`main`"),
-    ("392", "49a85c87829d4d107b60aa4e34707d54c6296f9d", "#392"),
-    ("spread", "c6bdee586eece27cc16b2fa364add3f564774607", "#392, spread over 16 MB")
+    ("main", "0a7e6398c1ab2c8430613ac69bbd4e86e29f991a", "`main`"),
+    ("392", "3b887b1cd19add1c68dbea85918c045927f39f8c", "#392"),
+    ("changed", "717dcbe40243ceeb5ea884ef6df821517c54b320", "#392, changed")
 ];
 (string Name, string Text)[] cases =
 [
@@ -84,7 +84,17 @@ const int MostLinesOfAFailure = 30;
     ("chain-16K", "16 KB"),
     ("chain-256K", "256 KB"),
     ("chain-8M", "8 MB"),
-    ("chain-128M", "128 MB")
+    ("chain-128M", "128 MB"),
+    ("add-128", "`Add` to a random one of 128 arrays"),
+    ("read-128", "Read the first item of a random one of 128 arrays"),
+    ("add-256-by-16", "`Add` to a random one of 256 arrays, each 16 after the one before"),
+    ("read-256-by-16", "Read the first item of a random one of those 256"),
+    ("add-1024", "`Add` to a random one of 1,024 arrays"),
+    ("read-1024", "Read the first item of a random one of 1,024 arrays"),
+    ("add-4096", "`Add` to a random one of 4,096 arrays"),
+    ("read-4096", "Read the first item of a random one of 4,096 arrays"),
+    ("read-32-by-89", "Read the first item of a random one of 32 arrays, each 89 after the one before"),
+    ("make-new", "Make an array that needs a new stack, and add one item")
 ];
 var newIn392 = 18..29;
 var only392 = 45..47;
@@ -108,7 +118,7 @@ var temp = Directory.CreateTempSubdirectory("dna-").FullName;
 temp = OperatingSystem.IsMacOS() && temp.StartsWith("/var/", StringComparison.Ordinal) ? "/private" + temp : temp;
 var programs = Directory.CreateDirectory(Path.Combine(temp, "programs")).FullName;
 var extension = OperatingSystem.IsWindows() ? ".exe" : string.Empty;
-(string Tree, bool HasChecks)[] builds = [("main", true), ("392", true), ("spread", true), ("main", false), ("392", false)];
+(string Tree, bool HasChecks)[] builds = [("main", true), ("392", true), ("changed", true), ("main", false), ("changed", false)];
 var times = new Dictionary<(string Program, string Case, int Layout), double>();
 var runs = new List<(string Program, string Case, double Nanoseconds)>();
 var report = new StringBuilder();
@@ -489,7 +499,7 @@ void WriteArrays()
     Write("\nEach is the middle of the layouts, and the lowest and the highest. A difference that's smaller than those ranges isn't one.");
     var titles = builds.Select(build => versions.First(version => version.Name == build.Tree).Title + (build.HasChecks ? string.Empty : ", no checks"));
     Write($"\n| Nanoseconds, or as it says | {string.Join(" | ", titles)} |\n|---|{string.Concat(builds.Select(_ => "---|"))}");
-    foreach (var (name, text) in cases[..ofTheComputer.Start])
+    foreach (var (name, text) in cases[..ofTheComputer.Start].Concat(cases[ofTheComputer.End..]))
     {
         Write($"| {text} | {string.Join(" | ", builds.Select(build => Format(GetProgramName(build.Tree, build.HasChecks), name)))} |");
     }

@@ -270,16 +270,18 @@ public sealed unsafe class WorldTests : IDisposable
     [Fact]
     public void EntitiesDontChangeWhileAJobRunsOnThem()
     {
-        _ = _world.CreateEntity().Set(default(TestPosition)).Set(default(TestSpeed));
+        var entity = _world.CreateEntity().Set(default(TestPosition)).Set(default(TestSpeed));
         var isReleased = stackalloc int[1];
         var blockingJob = new BlockingEntityJob { IsReleased = isReleased };
         var job = _world.Schedule(blockingJob, _world.Query<TestPosition>(), 1);
 
         var created = _world.CreateEntity();
+        _ = entity.Set(default(TestWind));
         Volatile.Write(ref *isReleased, 1);
         job.Wait();
 
         Assert.True(created.IsNone);
+        Assert.False(entity.Has<TestWind>());
         Assert.Contains(LogMessages.Messages, static message => message.Contains("while a job ran on their world", StringComparison.Ordinal));
     }
 

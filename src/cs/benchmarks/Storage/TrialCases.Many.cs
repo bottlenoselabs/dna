@@ -78,6 +78,36 @@ internal static partial class TrialCases
             case 50:
                 TrialFollowing.Run("chain-128M"u8, 128 * MemoryOptions.Megabyte);
                 break;
+            case 51:
+                BenchmarkRunner.Run(new TrialMany(128, 1, pickCount, isAdding: true), "add-128"u8, pickCount);
+                break;
+            case 52:
+                BenchmarkRunner.Run(new TrialMany(128, 1, pickCount, isAdding: false), "read-128"u8, pickCount);
+                break;
+            case 53:
+                BenchmarkRunner.Run(new TrialMany(256, 16, pickCount, isAdding: true), "add-256-by-16"u8, pickCount);
+                break;
+            case 54:
+                BenchmarkRunner.Run(new TrialMany(256, 16, pickCount, isAdding: false), "read-256-by-16"u8, pickCount);
+                break;
+            case 55:
+                BenchmarkRunner.Run(new TrialMany(1024, 1, pickCount, isAdding: true), "add-1024"u8, pickCount);
+                break;
+            case 56:
+                BenchmarkRunner.Run(new TrialMany(1024, 1, pickCount, isAdding: false), "read-1024"u8, pickCount);
+                break;
+            case 57:
+                BenchmarkRunner.Run(new TrialMany(4096, 1, pickCount, isAdding: true), "add-4096"u8, pickCount);
+                break;
+            case 58:
+                BenchmarkRunner.Run(new TrialMany(4096, 1, pickCount, isAdding: false), "read-4096"u8, pickCount);
+                break;
+            case 59:
+                BenchmarkRunner.Run(new TrialMany(32, 89, pickCount, isAdding: false), "read-32-by-89"u8, pickCount);
+                break;
+            case 60:
+                TrialMaking.Run("make-new"u8, 2_000);
+                break;
             default:
                 break;
         }

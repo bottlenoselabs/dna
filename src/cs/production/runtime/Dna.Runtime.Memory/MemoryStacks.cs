@@ -8,6 +8,8 @@ internal struct MemoryStacks
     public MemoryLock Lock;
     public MemoryStackState* First;
     public MemoryStackState* FirstFree;
+    public byte* NextReserved;
     public long MaximumBytes;
     public int ReservedCount;
+    public int StackCount;
 }

@@ -78,6 +78,7 @@ public readonly struct MemoryStack
         return array;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private bool CheckUsable()
     {
         if (!IsAlive)

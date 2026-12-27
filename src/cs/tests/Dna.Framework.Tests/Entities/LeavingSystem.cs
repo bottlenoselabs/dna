@@ -7,7 +7,7 @@ internal readonly struct LeavingSystem : ISystem
 {
     public void Run(World world)
     {
-        _ = ArrayDynamic.Create<int>(Memory.Stack);
+        _ = Memory.Stack.CreateArrayDynamic<int>();
     }
 
     public void Destroy()

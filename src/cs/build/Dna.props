@@ -30,9 +30,13 @@
     <_IsContinuousIntegration Condition=" '$(CI)' == 'true' OR '$(CI)' == '1' OR '$(TF_BUILD)' == 'true' ">true</_IsContinuousIntegration>
   </PropertyGroup>
 
-  <PropertyGroup Condition=" '$(_IsRoslynProject)' == 'true' OR $(MSBuildProjectName.EndsWith('.Tests')) ">
+  <PropertyGroup Condition=" '$(_IsRoslynProject)' == 'true' OR ($(MSBuildProjectName.EndsWith('.Tests')) AND '$(IsZeroCSharp)' != 'true') ">
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <RestoreLockedMode>$(_IsContinuousIntegration)</RestoreLockedMode>
+  </PropertyGroup>
+
+  <PropertyGroup Condition=" '$(IsZeroCSharp)' == 'true' AND '$(_IsRoslynProject)' != 'true' ">
+    <NuGetLockFilePath>$(ArtifactsPath)/obj/$(MSBuildProjectName)/packages.lock.json</NuGetLockFilePath>
   </PropertyGroup>
 
   <PropertyGroup>

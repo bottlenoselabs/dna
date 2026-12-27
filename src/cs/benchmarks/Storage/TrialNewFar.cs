@@ -17,9 +17,9 @@ internal struct TrialNewFar(
     public void Prepare()
     {
         _stack = MemoryStack.Create(Memory.Allocator);
-        _under = ArrayDynamic.Create<int>(_stack);
+        _under = _stack.CreateArrayDynamic<int>();
         _ = _under.AddMany(100_000);
-        _items = ArrayDynamic.Create<Item>(_stack);
+        _items = _stack.CreateArrayDynamic<Item>();
         _ = Refill(_items, itemCount);
     }
 

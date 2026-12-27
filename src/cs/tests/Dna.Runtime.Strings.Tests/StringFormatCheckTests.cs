@@ -68,7 +68,9 @@ public sealed class StringFormatCheckTests : IDisposable
 
         _ = text.Append(System.Text.Encoding.ASCII.GetBytes(new string('n', 1000)));
 
-        Assert.Matches("at most [0-9]+ bytes .* after 'n+', is left out", Assert.Single(FailedChecks.Messages));
+        var message = Assert.Single(FailedChecks.Messages);
+        Assert.Contains($"at most {StringInline.MaximumLength} bytes", message, StringComparison.Ordinal);
+        Assert.Contains($"after '{new string('n', StringInline.MaximumLength)}', is left out", message, StringComparison.Ordinal);
     }
 
     [Fact]

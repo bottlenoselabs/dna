@@ -46,17 +46,9 @@ internal static class Map2DCooker
         return mapPath[..^RawExtension.Length] + CookedExtension;
     }
 
-    public static bool IsUpToDate(string mapPath, string cookedPath)
+    public static string[] GetRawPaths(string mapPath)
     {
-        if (!File.Exists(cookedPath) || !TryGetTilesPath(mapPath, out var tilesPath))
-        {
-            return false;
-        }
-
-        var cookedTime = File.GetLastWriteTimeUtc(cookedPath);
-        return cookedTime >= File.GetLastWriteTimeUtc(mapPath)
-            && cookedTime >= File.GetLastWriteTimeUtc(tilesPath)
-            && HasCookedVersion(cookedPath);
+        return TryGetTilesPath(mapPath, out var tilesPath) ? [mapPath, tilesPath] : [mapPath];
     }
 
     public static bool Cook(string mapPath, string cookedPath)
@@ -82,12 +74,6 @@ internal static class Map2DCooker
             rawHash);
         File.WriteAllBytes(cookedPath, cooked);
         return true;
-    }
-
-    private static bool HasCookedVersion(string cookedPath)
-    {
-        using var reader = new BinaryReader(File.OpenRead(cookedPath));
-        return reader.BaseStream.Length >= HeaderSize && reader.ReadInt32() == CookedVersion;
     }
 
     private static byte[] Write(

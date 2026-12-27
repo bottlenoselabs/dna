@@ -459,7 +459,7 @@ public sealed class UiDocksTests : IDisposable
         var count = LogMessages.Messages.Count;
         call();
         Assert.Equal(count + 1, LogMessages.Messages.Count);
-        Assert.Contains(message, LogMessages.Messages.Last(), StringComparison.Ordinal);
+        Assert.Contains(message, LogMessages.Messages[^1], StringComparison.Ordinal);
     }
 
     private static void AssertWindow(

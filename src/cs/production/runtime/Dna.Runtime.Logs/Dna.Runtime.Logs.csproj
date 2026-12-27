@@ -20,8 +20,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="Dna.Runtime.Files.Tests" />
-    <InternalsVisibleTo Include="Dna.Runtime.Logs.Tests" />
     <InternalsVisibleTo Include="Dna.Framework.Tests" />
   </ItemGroup>
 

@@ -372,6 +372,40 @@ public sealed class MapPaintingTests : IDisposable
         Assert.Equal(Wall, GetTile(4, 4));
     }
 
+    [Fact]
+    public void AMapThatWasCookedAgainIsReloadedOnceItsEditsAreUndone()
+    {
+        Assert.True(Drag(MouseButton.Left, 4, 4, 4, 4));
+        CookWithATileErased(_raw);
+        Assert.False(Maps.Reload(_world));
+        PressUndo();
+        Assert.True(Paint());
+
+        Assert.True(Maps.Reload(_world));
+
+        Assert.Equal(0, GetTile(0, 0));
+        Assert.Equal(0, GetTile(4, 4));
+        Assert.False(Maps.Reload(_world));
+    }
+
+    [Fact]
+    public void ASavedMapIsntReplacedByWhatWasCookedBeforeIt()
+    {
+        Assert.True(Drag(MouseButton.Left, 4, 4, 4, 4));
+        CookWithATileErased(_raw + "\n");
+        Assert.False(Maps.Reload(_world));
+        Assert.False(MapRawFile.SaveOver(ref _world.Get<Map>()).IsError);
+        Editing.History.SetSaved();
+
+        Assert.False(Maps.Reload(_world));
+        Editing.CookedCount--;
+        Assert.False(Maps.Reload(_world));
+
+        Assert.Equal(Wall, GetTile(0, 0));
+        Assert.Equal(Wall, GetTile(4, 4));
+        Assert.True(Editing.History.CanUndo);
+    }
+
     private static MapCell CreateCell(int column, int row)
     {
         return new MapCell
@@ -384,6 +418,7 @@ public sealed class MapPaintingTests : IDisposable
     private void CookWithATileErased(string raw)
     {
         const int firstCell = 32 + 8;
+        File.WriteAllText(_rawPath, raw);
         var cooked = File.ReadAllBytes(_cookedPath);
         cooked[firstCell] = 0;
         BinaryPrimitives.WriteUInt64LittleEndian(cooked.AsSpan(RawHashOffset), FileHash.Create(Encoding.UTF8.GetBytes(raw)));

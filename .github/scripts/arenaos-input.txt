@@ -1,0 +1,16 @@
+1 MouseMove 1000 300 0 0
+1 KeyDown D
+30 MouseButtonDown Left
+60 KeyDown Space
+65 KeyUp Space
+150 KeyUp D
+150 KeyDown A
+160 MouseMove 200 350 -800 50
+200 KeyDown Space
+205 KeyUp Space
+300 KeyUp A
+300 KeyDown D
+310 MouseMove 1100 400 900 50
+400 KeyDown Space
+405 KeyUp Space
+600 Time 0.0166667

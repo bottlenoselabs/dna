@@ -15,6 +15,7 @@ internal static class MemoryRegistryFunctions
 
     public static int MemoryGeneration
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         get
         {
             unsafe

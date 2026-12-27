@@ -29,6 +29,7 @@ public readonly struct MemoryCallSite : IStringFormattable
     }
 
     [EditorBrowsable(EditorBrowsableState.Never)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static MemoryCallSite Get(
         ref long cachedId,
         ReadOnlySpan<byte> file,

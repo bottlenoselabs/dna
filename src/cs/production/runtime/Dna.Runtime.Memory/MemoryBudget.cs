@@ -126,7 +126,7 @@ public readonly struct MemoryBudget : IStringFormattable
                 Memory.CheckOverBudget(this, allocated);
             }
         }
-        else if (allocated <= limit && Interlocked.CompareExchange(ref state.IsOver, 0, 1) == 1)
+        else if (allocated <= limit && Volatile.Read(ref state.IsOver) != 0 && Interlocked.CompareExchange(ref state.IsOver, 0, 1) == 1)
         {
             _ = Interlocked.Decrement(ref MemoryRegistryFunctions.GetState().OverBudgetCount);
         }

@@ -37,13 +37,12 @@ internal static class ShaderCooker
             return true;
         }
 
-        var compilingPath = cookedPath + ".cooking";
         var startInfo = new ProcessStartInfo(options.SlangCompiler)
         {
             RedirectStandardOutput = true,
             RedirectStandardError = true
         };
-        AddArguments(startInfo.ArgumentList, rawPath, compilingPath, options.GpuApi);
+        AddArguments(startInfo.ArgumentList, rawPath, cookedPath, options.GpuApi);
 
         Process? process;
         try
@@ -67,23 +66,22 @@ internal static class ShaderCooker
         process.WaitForExit();
         WriteLines(output);
         WriteLines(errors.Result);
-        var isCompiled = process.ExitCode == 0 && File.Exists(compilingPath);
+        var isCompiled = process.ExitCode == 0 && File.Exists(cookedPath);
         process.Dispose();
         if (!isCompiled)
         {
-            File.Delete(compilingPath);
+            File.Delete(cookedPath);
             CookProblems.Write($"{rawPath}: error: The shader couldn't be compiled for {options.GpuApi}, so its cooked file is the one from before.");
             return false;
         }
 
-        File.Move(compilingPath, cookedPath, true);
         return true;
     }
 
     private static void AddArguments(
         Collection<string> arguments,
         string rawPath,
-        string compilingPath,
+        string cookedPath,
         GpuApi gpuApi)
     {
         arguments.Add(rawPath);
@@ -103,7 +101,7 @@ internal static class ShaderCooker
         arguments.Add("-I");
         arguments.Add(GetIncludeFolder(gpuApi));
         arguments.Add("-o");
-        arguments.Add(compilingPath);
+        arguments.Add(cookedPath);
     }
 
     private static string GetIncludeFolder(GpuApi gpuApi)

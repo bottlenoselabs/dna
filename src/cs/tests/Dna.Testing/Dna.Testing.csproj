@@ -1,0 +1,13 @@
+<Project Sdk="ZeroCSharp.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <AssemblyName>bottlenoselabs.Dna.Testing</AssemblyName>
+    <RootNamespace>bottlenoselabs.Dna.Testing</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../production/runtime/Dna.Runtime.Bedrock/Dna.Runtime.Bedrock.csproj" />
+  </ItemGroup>
+
+</Project>

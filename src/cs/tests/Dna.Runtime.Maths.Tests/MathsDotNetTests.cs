@@ -1,0 +1,111 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+using System.Globalization;
+using System.Numerics;
+
+namespace bottlenoselabs.Dna.Runtime.Tests;
+
+public sealed class MathsDotNetTests
+{
+    public static TheoryData<string> UnaryFunctionNames => ["Sin", "Cos", "Tan", "Asin", "Acos", "Atan", "Exp", "Log"];
+
+    [Theory]
+    [MemberData(nameof(UnaryFunctionNames))]
+    public void EachFunctionIsWithinOneBitOfDotNetsDouble(string name)
+    {
+        var (function, exact) = UnaryFunction(name);
+        foreach (var x in MathsSamples.UnaryInputs())
+        {
+            var expected = (float)exact(x);
+            var actual = function(x);
+            if (!IsWithinOneBit(expected, actual))
+            {
+                Assert.Fail($"{name}({x:R}) is {actual:R}, not {expected:R}");
+            }
+        }
+    }
+
+    [Fact]
+    public void Atan2IsWithinOneBitOfDotNetsDouble()
+    {
+        foreach (var (y, x) in MathsSamples.BinaryInputs())
+        {
+            var expected = (float)Math.Atan2(y, x);
+            var actual = Maths.Atan2(y, x);
+            if (!IsWithinOneBit(expected, actual))
+            {
+                Assert.Fail($"Atan2({y:R}, {x:R}) is {actual:R}, not {expected:R}");
+            }
+        }
+    }
+
+    [Fact]
+    public void PowIsWithinOneBitOfDotNetsDouble()
+    {
+        foreach (var (value, power) in MathsSamples.BinaryInputs())
+        {
+            var expected = (float)Math.Pow(value, power);
+            var actual = Maths.Pow(value, power);
+            if (!IsWithinOneBit(expected, actual))
+            {
+                Assert.Fail($"Pow({value:R}, {power:R}) is {actual:R}, not {expected:R}");
+            }
+        }
+    }
+
+    [Fact]
+    public void TheBitsOfTwoOverPiAreRight()
+    {
+        var scale = BigInteger.Pow(2, 300);
+        var pi = (16 * ArctanOfInverse(5, scale)) - (4 * ArctanOfInverse(239, scale));
+        var twoOverPi = 2 * scale * scale / pi;
+
+        Assert.StartsWith("0A2F9836E4E441529FC2757D1F534DDC0DB6295993C439041FE5163ABDEBBC561", twoOverPi.ToString("X", CultureInfo.InvariantCulture), StringComparison.Ordinal);
+    }
+
+    private static (Func<float, float> Function, Func<double, double> Exact) UnaryFunction(string name)
+    {
+        return name switch
+        {
+            "Sin" => (Maths.Sin, Math.Sin),
+            "Cos" => (Maths.Cos, Math.Cos),
+            "Tan" => (Maths.Tan, Math.Tan),
+            "Asin" => (Maths.Asin, Math.Asin),
+            "Acos" => (Maths.Acos, Math.Acos),
+            "Atan" => (Maths.Atan, Math.Atan),
+            "Exp" => (Maths.Exp, Math.Exp),
+            "Log" => (Maths.Log, Math.Log),
+            _ => throw new ArgumentOutOfRangeException(nameof(name), name, null)
+        };
+    }
+
+    private static bool IsWithinOneBit(float expected, float actual)
+    {
+        return float.IsNaN(expected) || float.IsNaN(actual)
+            ? float.IsNaN(expected) && float.IsNaN(actual)
+            : Math.Abs(Ordered(expected) - Ordered(actual)) <= 1;
+    }
+
+    private static long Ordered(float value)
+    {
+        long bits = BitConverter.SingleToInt32Bits(value);
+        return bits < 0 ? int.MinValue - bits : bits;
+    }
+
+    private static BigInteger ArctanOfInverse(
+        int x,
+        BigInteger scale)
+    {
+        var sum = BigInteger.Zero;
+        var power = scale / x;
+        for (var n = 0; !power.IsZero; n++)
+        {
+            var term = power / ((2 * n) + 1);
+            sum += n % 2 == 0 ? term : -term;
+            power /= x * x;
+        }
+
+        return sum;
+    }
+}

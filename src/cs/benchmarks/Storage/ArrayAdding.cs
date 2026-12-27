@@ -17,7 +17,7 @@ internal readonly struct ArrayAdding(
         var sum = 0UL;
         for (var array = 0; array < arrayCount; array++)
         {
-            var items = isOnSharedStack ? ArrayDynamic.Create<Item>(Memory.Stack) : ArrayDynamic.Create<Item>(Memory.Allocator);
+            var items = isOnSharedStack ? Memory.Stack.CreateArrayDynamic<Item>() : ArrayDynamic.Create<Item>(Memory.Allocator);
             for (var i = 0; i < itemCount; i++)
             {
                 _ = items.Add(new Item((ulong)i, 1));

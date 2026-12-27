@@ -13,7 +13,7 @@ internal struct TrialNewLiving(
 
     public void Prepare()
     {
-        _items = ArrayDynamic.Create<Item>(stack);
+        _items = stack.CreateArrayDynamic<Item>();
         _order = ArrayBounded.Create<int>(Memory.Allocator, itemCount);
         for (var i = 0; i < itemCount; i++)
         {

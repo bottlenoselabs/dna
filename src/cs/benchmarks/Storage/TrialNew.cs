@@ -73,7 +73,7 @@ internal struct TrialNew(
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static ulong Make(MemoryStack stack, int count)
     {
-        var items = ArrayDynamic.Create<Item>(stack);
+        var items = stack.CreateArrayDynamic<Item>();
         for (var i = 0; i < count; i++)
         {
             _ = items.Add(new Item((ulong)i, 1));
@@ -87,7 +87,7 @@ internal struct TrialNew(
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static ulong MakeWithAdder(MemoryStack stack, int count)
     {
-        var items = ArrayDynamic.Create<Item>(stack);
+        var items = stack.CreateArrayDynamic<Item>();
         var adder = items.BeginAdding();
         for (var i = 0; i < count; i++)
         {

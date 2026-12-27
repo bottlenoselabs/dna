@@ -29,7 +29,7 @@ internal readonly struct TrialNewThread(int itemCount, int repeatCount) : IBench
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static ulong Make(int count)
     {
-        var items = ArrayDynamic.Create<Item>(Memory.Stack);
+        var items = Memory.Stack.CreateArrayDynamic<Item>();
         for (var i = 0; i < count; i++)
         {
             _ = items.Add(new Item((ulong)i, 1));
