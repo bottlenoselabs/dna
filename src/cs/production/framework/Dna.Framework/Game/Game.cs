@@ -86,7 +86,7 @@ public static class Game
         {
             Shutdown();
             var failedExitCode = Fail(result.Error);
-            GameStop.Forget();
+            SafeModeQuestion.Forget();
             return failedExitCode;
         }
 
@@ -107,10 +107,10 @@ public static class Game
         }
         else if (_exitCode != 0)
         {
-            GameStop.AskAfterFailedRun();
+            SafeModeQuestion.AskAfterFailedRun();
         }
 
-        GameStop.Forget();
+        SafeModeQuestion.Forget();
         return exitCode;
     }
 
@@ -322,7 +322,7 @@ public static class Game
     private static int Fail(in Error error)
     {
         Log.Write(LogLevel.Error, "The game couldn't start: {0}"u8, error);
-        GameStop.AskAfterFailedStart();
+        SafeModeQuestion.AskAfterFailedStart();
         return FailedExitCode;
     }
 
@@ -353,14 +353,14 @@ public static class Game
             LogFiles.Start(options.Version);
         }
 
-        var isPlayedByAPerson = GameStop.IsPlayedByAPerson(
+        var isPlayedByAPerson = SafeModeQuestion.IsPlayedByAPerson(
             options,
             commandLine,
             _hasWindow,
             Assets.HasRaw());
-        GameStop.Prepare(options.Title, isPlayedByAPerson, commandLine.IsSafeMode);
+        SafeModeQuestion.Prepare(options.Title, isPlayedByAPerson, commandLine.IsSafeMode);
         SharedState.IsSafeMode = commandLine.IsSafeMode;
-        SharedState.AfterCrash = GameStop.AfterCrash;
+        SharedState.AfterCrash = SafeModeQuestion.AfterCrash;
 
         var frameTime = commandLine.HasFrameTime ? commandLine.FrameTime : options.Automation.FrameTime;
         if (frameTime < TimeSpan.Zero)

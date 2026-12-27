@@ -5,7 +5,7 @@ using System.Text;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-public sealed class GameStopTests
+public sealed class SafeModeQuestionTests
 {
     private const string Log = "The newest log in this folder says why:\n/players/logs";
     private const string Question = "Do you want to start arenaOS in safe mode? It uses the default settings, and yours are kept unless you change them there.";
@@ -20,9 +20,9 @@ public sealed class GameStopTests
         bool isSafeMode,
         string expected)
     {
-        var text = new byte[GameStop.MaximumTextLength];
+        var text = new byte[SafeModeQuestion.MaximumTextLength];
 
-        var length = GameStop.WriteText(text, "arenaOS"u8, Encoding.UTF8.GetBytes(logFolder), isSafeMode);
+        var length = SafeModeQuestion.WriteText(text, "arenaOS"u8, Encoding.UTF8.GetBytes(logFolder), isSafeMode);
 
         Assert.Equal(expected, Encoding.UTF8.GetString(text, 0, length));
     }
@@ -30,11 +30,11 @@ public sealed class GameStopTests
     [Fact]
     public void AVeryLongFolderStillFits()
     {
-        var text = new byte[GameStop.MaximumTextLength];
+        var text = new byte[SafeModeQuestion.MaximumTextLength];
         var folder = new byte[Files.MaximumPathLength];
         folder.AsSpan().Fill((byte)'a');
 
-        var length = GameStop.WriteText(text, "arenaOS"u8, folder, false);
+        var length = SafeModeQuestion.WriteText(text, "arenaOS"u8, folder, false);
 
         Assert.EndsWith("change them there.", Encoding.UTF8.GetString(text, 0, length), StringComparison.Ordinal);
     }
@@ -45,7 +45,7 @@ public sealed class GameStopTests
     [InlineData("A game with a title that is faé", "A game with a title that is fa")]
     public void ALongTitleIsCut(string title, string expected)
     {
-        var cut = GameStop.CutTitle(Encoding.UTF8.GetBytes(title));
+        var cut = SafeModeQuestion.CutTitle(Encoding.UTF8.GetBytes(title));
 
         Assert.Equal(expected, Encoding.UTF8.GetString(cut.AsUtf8()));
     }
@@ -61,8 +61,8 @@ public sealed class GameStopTests
         Assert.False(IsAsked(options, "--frame-count=60"));
         Assert.False(IsAsked(options, "--record-input=input.txt"));
         Assert.False(IsAsked(options, "--replay-input=input.txt"));
-        Assert.False(GameStop.IsPlayedByAPerson(options, default, false, false));
-        Assert.False(GameStop.IsPlayedByAPerson(options, default, true, true));
+        Assert.False(SafeModeQuestion.IsPlayedByAPerson(options, default, false, false));
+        Assert.False(SafeModeQuestion.IsPlayedByAPerson(options, default, true, true));
     }
 
     [Fact]
@@ -89,6 +89,6 @@ public sealed class GameStopTests
     private static bool IsAsked(scoped in GameOptions options, string argument = "")
     {
         _ = GameCommandLine.Read(Encoding.UTF8.GetBytes(argument), out var commandLine);
-        return GameStop.IsPlayedByAPerson(options, commandLine, true, false);
+        return SafeModeQuestion.IsPlayedByAPerson(options, commandLine, true, false);
     }
 }

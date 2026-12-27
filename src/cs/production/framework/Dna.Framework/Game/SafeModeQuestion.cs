@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static class GameStop
+internal static class SafeModeQuestion
 {
     public const int MaximumTextLength = 2048;
 
