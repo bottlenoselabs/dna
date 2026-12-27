@@ -51,7 +51,7 @@ public sealed class UiDialogTests : IDisposable
     }
 
     [Fact]
-    public void ADialogIsHiddenInItsFirstFrameThenCenteredOnTheScreen()
+    public void WhenADialogOpens_ThenItIsHiddenInItsFirstFrameThenCenteredOnTheScreen()
     {
         InitializeOrSkip();
         Show();
@@ -69,9 +69,10 @@ public sealed class UiDialogTests : IDisposable
     }
 
     [Fact]
-    public void TheButtonsAreAtTheBottomRightInTheOrderTheyreShown()
+    public void WhenADialogOpens_ThenItsButtonsAreAtTheBottomRightInTheOrderTheyAreShown()
     {
         InitializeOrSkip();
+
         Open();
 
         var contentRight = Dialog.Position.X + Dialog.Size.X - DialogPadding;
@@ -84,9 +85,10 @@ public sealed class UiDialogTests : IDisposable
     }
 
     [Fact]
-    public void ADialogIsAsWideAsItsWidestPart()
+    public void WhenADialogOpens_ThenItIsAsWideAsItsWidestPart()
     {
         InitializeOrSkip();
+
         Open();
 
         var buttonsWidth = _action.Position.X + _action.Size.X - _cancel.Position.X;
@@ -95,7 +97,7 @@ public sealed class UiDialogTests : IDisposable
     }
 
     [Fact]
-    public void ADialogButtonSaysWhenItsClicked()
+    public void GivenAnOpenDialog_WhenOneOfItsButtonsIsClicked_ThenOnlyThatOneSaysSo()
     {
         InitializeOrSkip();
         Open();
@@ -108,7 +110,7 @@ public sealed class UiDialogTests : IDisposable
     }
 
     [Fact]
-    public void AClickUnderTheDialogDoesNothing()
+    public void GivenAnOpenDialog_WhenAButtonUnderItIsClicked_ThenNothingHappens()
     {
         InitializeOrSkip();
         Open();
@@ -121,7 +123,7 @@ public sealed class UiDialogTests : IDisposable
     }
 
     [Fact]
-    public void TheUiTakesTheMouseAndTheKeysWhileADialogIsShown()
+    public void WhenADialogOpensAndCloses_ThenTheUiTakesTheMouseAndTheKeysOnlyWhileItIsShown()
     {
         InitializeOrSkip();
         Show();
@@ -138,7 +140,7 @@ public sealed class UiDialogTests : IDisposable
     }
 
     [Fact]
-    public void EscapeClosesTheDialog()
+    public void GivenAnOpenDialog_WhenEscapeIsPressed_ThenItCloses()
     {
         InitializeOrSkip();
         Open();
@@ -152,7 +154,7 @@ public sealed class UiDialogTests : IDisposable
     }
 
     [Fact]
-    public void FocusStartsOnAPrimaryButtonAndEnterChoosesIt()
+    public void GivenAnOpenDialogWithAPrimaryButton_WhenEnterIsPressed_ThenTheButtonHasFocusAndIsClicked()
     {
         InitializeOrSkip();
         _actionKind = UiButtonKind.Primary;
@@ -165,7 +167,7 @@ public sealed class UiDialogTests : IDisposable
     }
 
     [Fact]
-    public void ADialogWithoutAPrimaryButtonHasNoDefaultSoEnterDoesNothing()
+    public void GivenAnOpenDialogWithoutAPrimaryButton_WhenEnterIsPressed_ThenNothingIsClicked()
     {
         InitializeOrSkip();
         Open();
@@ -179,7 +181,7 @@ public sealed class UiDialogTests : IDisposable
     }
 
     [Fact]
-    public void TabGoesRoundTheDialogsButtonsOnly()
+    public void GivenAnOpenDialog_WhenTabIsPressedAgainAndAgain_ThenItGoesRoundTheDialogsButtonsOnly()
     {
         InitializeOrSkip();
         Open();
@@ -201,7 +203,7 @@ public sealed class UiDialogTests : IDisposable
     }
 
     [Fact]
-    public void FocusGoesBackToWhereItWasWhenTheDialogCloses()
+    public void GivenAFocusedWidgetUnderADialog_WhenTheDialogCloses_ThenTheWidgetHasFocusAgain()
     {
         InitializeOrSkip();
         Show();
@@ -221,7 +223,7 @@ public sealed class UiDialogTests : IDisposable
     }
 
     [Fact]
-    public void AMenuThatsOpenClosesWhenADialogOpens()
+    public void GivenAnOpenMenu_WhenADialogOpens_ThenTheMenuCloses()
     {
         InitializeOrSkip();
         Show();
@@ -235,12 +237,13 @@ public sealed class UiDialogTests : IDisposable
     }
 
     [Fact]
-    public void TheScrimDimsWhatsUnderTheDialog()
+    public void WhenADialogOpens_ThenItsScrimDimsWhatIsUnderIt()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
         Show();
         var undimmed = DrawAndRead();
+
         Open();
 
         var dimmed = DrawAndRead();
@@ -251,13 +254,14 @@ public sealed class UiDialogTests : IDisposable
     }
 
     [Fact]
-    public void TheScrimDimsTheMenuBarsText()
+    public void GivenAMenuBarWithText_WhenADialogOpens_ThenItsScrimDimsTheText()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
         _hasMenuBarText = true;
         Show();
         var undimmed = DrawAndRead();
+
         Open();
 
         var dimmed = DrawAndRead();
@@ -266,7 +270,7 @@ public sealed class UiDialogTests : IDisposable
     }
 
     [Fact]
-    public void ADialogInAWindowIsAProblem()
+    public void GivenAWindow_WhenADialogBeginsInIt_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
@@ -280,7 +284,7 @@ public sealed class UiDialogTests : IDisposable
     }
 
     [Fact]
-    public void TwoDialogsInAFrameAreAProblem()
+    public void GivenADialogInAFrame_WhenASecondOneBegins_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
@@ -296,7 +300,7 @@ public sealed class UiDialogTests : IDisposable
     [Theory]
     [InlineData(UiButtonKind.Danger, UiButtonKind.Primary)]
     [InlineData(UiButtonKind.Primary, UiButtonKind.Danger)]
-    public void ADialogWithADangerButtonAndAPrimaryButtonIsAProblem(UiButtonKind first, UiButtonKind second)
+    public void GivenADialogWithADangerOrAPrimaryButton_WhenTheOtherIsAdded_ThenItIsAProblem(UiButtonKind first, UiButtonKind second)
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
@@ -314,7 +318,7 @@ public sealed class UiDialogTests : IDisposable
     }
 
     [Fact]
-    public void ADialogButtonOutsideADialogIsAProblem()
+    public void WhenADialogButtonIsAddedOutsideADialog_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
@@ -327,7 +331,7 @@ public sealed class UiDialogTests : IDisposable
     }
 
     [Fact]
-    public void AnEndDialogWithoutABeginDialogIsAProblem()
+    public void WhenADialogEndsWithoutABegin_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);

@@ -34,7 +34,7 @@ public sealed class LargeCopyAnalyzerTests
     [InlineData("static Small M(in Small s) => s;")]
     [InlineData("static Allowed M(in Allowed a) => a;")]
     [InlineData("static Union M(in Union u) => u;")]
-    public async Task CodeWithoutWarnings(string code)
+    public async Task GivenNoCopyOfALargeStructOrAnAllowedOne_WhenTheCodeIsAnalyzed_ThenThereIsNoWarning(string code)
     {
         Assert.Empty(await AnalyzerRunner.RunAsync(new LargeCopyAnalyzer(), Wrap(code)));
     }
@@ -48,7 +48,7 @@ public sealed class LargeCopyAnalyzerTests
     [InlineData("static long M(System.Span<Big> s) { long n = 0; foreach (var x in s) { n += x.A; } return n; }")]
     [InlineData("static Buffer M(in Buffer b) => b;")]
     [InlineData("static Longs M(in Longs l) => l;")]
-    public async Task CopiesOfALargeStructHaveAWarning(string code)
+    public async Task GivenACopyOfALargeStruct_WhenTheCodeIsAnalyzed_ThenItHasAWarning(string code)
     {
         var diagnostic = Assert.Single(await AnalyzerRunner.RunAsync(new LargeCopyAnalyzer(), Wrap(code)));
 
@@ -67,7 +67,7 @@ public sealed class LargeCopyAnalyzerTests
     [InlineData("System.Numerics.Matrix4x4", true)]
     [InlineData("System.Runtime.Intrinsics.Vector128<float>", false)]
     [InlineData("System.Runtime.Intrinsics.Vector256<float>", true)]
-    public async Task StructsOver16BytesAreLarge(
+    public async Task GivenACopyOfAStruct_WhenTheCodeIsAnalyzed_ThenItHasAWarningOnlyOver16Bytes(
         string type,
         bool hasWarning)
     {
@@ -77,7 +77,7 @@ public sealed class LargeCopyAnalyzerTests
     }
 
     [Fact]
-    public async Task TheAssemblyCanAllowCopiesOfATypeItDoesNotOwn()
+    public async Task GivenAnAssemblyThatAllowsCopiesOfATypeItDoesNotOwn_WhenItIsAnalyzed_ThenThereIsNoWarning()
     {
         const string code = """
             using bottlenoselabs.Dna.Runtime;
@@ -94,7 +94,7 @@ public sealed class LargeCopyAnalyzerTests
     }
 
     [Fact]
-    public async Task TheMessageSaysWhy()
+    public async Task GivenACopyOfALargeStruct_WhenTheCodeIsAnalyzed_ThenTheMessageSaysWhyAndWhatToUse()
     {
         var diagnostic = Assert.Single(await AnalyzerRunner.RunAsync(new LargeCopyAnalyzer(), Wrap("static Big M(in Big b) => b;")));
 

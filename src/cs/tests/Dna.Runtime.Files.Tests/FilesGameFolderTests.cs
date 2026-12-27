@@ -32,7 +32,7 @@ public sealed class FilesGameFolderTests : IDisposable
     [InlineData("textures/planet/grass.png")]
     [InlineData("名前/ファイル.txt")]
     [InlineData(".hidden/a..b")]
-    public void APathInTheGameFolderIsValid(string path)
+    public void GivenAPathInTheGameFolder_WhenItIsChecked_ThenItIsValid(string path)
     {
         Assert.True(Files.IsGamePathValid(Encoding.UTF8.GetBytes(path)));
     }
@@ -49,7 +49,7 @@ public sealed class FilesGameFolderTests : IDisposable
     [InlineData("a\\b")]
     [InlineData("C:/a")]
     [InlineData("a\0b")]
-    public void APathOutsideTheGameFolderIsntValid(string path)
+    public void GivenAPathOutsideTheGameFolder_WhenItIsChecked_ThenItIsNotValid(string path)
     {
         Assert.False(Files.IsGamePathValid(Encoding.UTF8.GetBytes(path)));
     }
@@ -58,7 +58,7 @@ public sealed class FilesGameFolderTests : IDisposable
     [InlineData("Shaders/Triangle.shader", "shaders/triangle.shader")]
     [InlineData("textures/GRASS_[Z].png", "textures/grass_[z].png")]
     [InlineData("É/名前.TXT", "É/名前.txt")]
-    public void AnAssetHasTheSameNameInUpperAndLowerCase(string path, string expected)
+    public void WhenAnAssetsNameIsWritten_ThenItsLettersFromAToZAreInLowerCase(string path, string expected)
     {
         var destination = new byte[Files.MaximumPathLength];
 
@@ -68,7 +68,7 @@ public sealed class FilesGameFolderTests : IDisposable
     }
 
     [Fact]
-    public void APathOutsideTheAssetsHasNoName()
+    public void GivenAPathOutsideTheAssets_WhenItsNameIsWritten_ThenItHasNone()
     {
         Assert.Equal(-1, Files.WriteAssetName("../Secret.txt"u8, new byte[Files.MaximumPathLength], out var error));
         Assert.Equal(ErrorCode.NotParsed, error.Code);
@@ -81,7 +81,7 @@ public sealed class FilesGameFolderTests : IDisposable
     [InlineData("\\\\server\\share\\Planet\\", true, "\\\\?\\UNC\\server\\share\\Planet\\Shaders\\Planet.shader")]
     [InlineData("\\\\?\\C:\\Planet\\", true, "\\\\?\\C:\\Planet\\Shaders\\Planet.shader")]
     [InlineData("bin\\", true, "bin\\Shaders\\Planet.shader")]
-    public void APathIsJoinedToTheGameFolderInTheOperatingSystemsForm(
+    public void WhenAPathIsJoinedToTheGameFolder_ThenItIsInTheOperatingSystemsForm(
         string folder,
         bool isWindows,
         string expected)
@@ -94,7 +94,7 @@ public sealed class FilesGameFolderTests : IDisposable
     }
 
     [Fact]
-    public void APathTooLongForTheDestinationIsntJoined()
+    public void GivenAPathTooLongForTheDestination_WhenItIsJoined_ThenItIsAnError()
     {
         var destination = new byte[16];
 
@@ -107,7 +107,7 @@ public sealed class FilesGameFolderTests : IDisposable
     [InlineData("dotnet", true)]
     [InlineData("/games/planet/Planet", false)]
     [InlineData("/games/dotnet/dotnetgame", false)]
-    public void TheDotNetHostIsKnownByItsName(string executable, bool isHost)
+    public void WhenAnExecutableIsChecked_ThenTheDotNetHostIsKnownByItsName(string executable, bool isHost)
     {
         Assert.Equal(isHost, Files.IsDotNetHost(Encoding.UTF8.GetBytes(executable)));
     }
@@ -117,7 +117,7 @@ public sealed class FilesGameFolderTests : IDisposable
     [InlineData("exec\0--runtimeconfig\0Game.runtimeconfig.json\0C:\\Games\\Game.DLL\0", "C:\\Games\\Game.DLL")]
     [InlineData("--no-window\0", "")]
     [InlineData("", "")]
-    public void TheGamesAssemblyIsTheFirstDllOnTheCommandLine(string arguments, string expected)
+    public void WhenTheGamesAssemblyIsLookedFor_ThenItIsTheFirstDllOnTheCommandLine(string arguments, string expected)
     {
         var assembly = Files.FindAssembly(Encoding.UTF8.GetBytes(arguments));
 
@@ -125,7 +125,7 @@ public sealed class FilesGameFolderTests : IDisposable
     }
 
     [Fact]
-    public void AFileIsReadFromTheGameFolder()
+    public void GivenAFileInTheGameFolder_WhenItIsRead_ThenItHasItsText()
     {
         Directory.CreateDirectory(FolderPath);
         File.WriteAllText(Path.Combine(FolderPath, "hello.txt"), "Hello, 日本語");
@@ -140,7 +140,7 @@ public sealed class FilesGameFolderTests : IDisposable
     }
 
     [Fact]
-    public void AFileIsOpenedFromTheGameFolder()
+    public void GivenAFileInTheGameFolder_WhenItIsOpened_ThenItHasItsSize()
     {
         Directory.CreateDirectory(FolderPath);
         File.WriteAllText(Path.Combine(FolderPath, "size.txt"), "0123456789");
@@ -153,7 +153,7 @@ public sealed class FilesGameFolderTests : IDisposable
     }
 
     [Fact]
-    public void AMissingFileInTheGameFolderIsAnError()
+    public void GivenAMissingFileInTheGameFolder_WhenItIsOpened_ThenItIsAnErrorAndLogged()
     {
         var reader = Files.Open(FileFolder.Game, Encoding.UTF8.GetBytes(_folderName + "/missing.txt"));
 
@@ -162,7 +162,7 @@ public sealed class FilesGameFolderTests : IDisposable
     }
 
     [Fact]
-    public void APathOutsideTheGameFolderIsAnError()
+    public void GivenAPathOutsideTheGameFolder_WhenItIsOpened_ThenItIsAnErrorAndLogged()
     {
         var reader = Files.Open(FileFolder.Game, "../secret.txt"u8);
 

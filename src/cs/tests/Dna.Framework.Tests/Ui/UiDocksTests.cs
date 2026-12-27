@@ -50,7 +50,7 @@ public sealed class UiDocksTests : IDisposable
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
-    public void TheFreeAreaIsWhatTheDocksLeaveInPixels(int scale)
+    public void WhenAMenuBarAndDocksAreShown_ThenTheFreeAreaIsWhatTheyLeaveInPixels(int scale)
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Width * scale, Height * scale, scale);
@@ -66,11 +66,12 @@ public sealed class UiDocksTests : IDisposable
     }
 
     [Fact]
-    public void WithoutDocksTheNextFrameHasTheWholeScreen()
+    public void GivenDocksInTheFrameBefore_WhenAFrameBeginsWithoutThem_ThenTheFreeAreaIsTheWholeScreen()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Width, Height, 1);
         ShowEveryDock();
+
         UiTestFrame.Begin(Width, Height, 1);
 
         Assert.Equal(Vector2.Zero, Ui.FreeArea.Position);
@@ -78,7 +79,7 @@ public sealed class UiDocksTests : IDisposable
     }
 
     [Fact]
-    public void ADockedWindowFillsItsDockUnderTheTabs()
+    public void GivenDocks_WhenAWindowIsShownInEach_ThenItFillsItsDockUnderTheTabs()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Width, Height, 1);
@@ -106,9 +107,10 @@ public sealed class UiDocksTests : IDisposable
     [InlineData(300, 200)]
     [InlineData(100, 60)]
     [InlineData(3, 1)]
-    public void OnASmallScreenTheDocksLeaveRoomForTheGame(int width, int height)
+    public void GivenASmallScreen_WhenDocksAreShown_ThenTheyLeaveRoomForTheGame(int width, int height)
     {
         InitializeOrSkip();
+
         UiTestFrame.Begin(width, height, 1);
         ShowEveryDock();
 
@@ -118,7 +120,7 @@ public sealed class UiDocksTests : IDisposable
     }
 
     [Fact]
-    public void AClickOnATabChoosesIt()
+    public void GivenADockWithTabs_WhenATabIsClicked_ThenItIsChosen()
     {
         InitializeOrSkip();
         Show();
@@ -132,7 +134,7 @@ public sealed class UiDocksTests : IDisposable
     [Theory]
     [InlineData(0)]
     [InlineData(1)]
-    public void AClickOnATabsCloseButtonClosesItWithoutChoosingIt(int tab)
+    public void GivenADockWithTabs_WhenATabsCloseButtonIsClicked_ThenItClosesWithoutBeingChosen(int tab)
     {
         InitializeOrSkip();
         Show();
@@ -145,7 +147,7 @@ public sealed class UiDocksTests : IDisposable
     }
 
     [Fact]
-    public void TheArrowsChooseTheTabsNextToTheActiveOne()
+    public void GivenAFocusedTab_WhenTheArrowsArePressed_ThenTheyChooseTheTabsNextToTheActiveOne()
     {
         InitializeOrSkip();
         Show();
@@ -170,7 +172,7 @@ public sealed class UiDocksTests : IDisposable
     }
 
     [Fact]
-    public void TheKeysReachTheActiveTabsCloseButtonAndThenTheWindow()
+    public void GivenTheActiveTabsCloseButtonIsFocused_WhenEnterIsPressed_ThenTheTabCloses()
     {
         InitializeOrSkip();
         _active = 1;
@@ -184,7 +186,7 @@ public sealed class UiDocksTests : IDisposable
     }
 
     [Fact]
-    public void TabsThatDontFitGetNarrower()
+    public void GivenADockWithTabs_WhenTheyDoNotFit_ThenTheyGetNarrower()
     {
         InitializeOrSkip();
         ShowTabs(LeftSize);
@@ -204,7 +206,7 @@ public sealed class UiDocksTests : IDisposable
     [InlineData(900, 40, Width - RightSize - FloatingWidth, 40)]
     [InlineData(400, 600, 400, Height - BottomSize - UiSizes.HeaderHeight)]
     [InlineData(400, 40, 400, 40)]
-    public void AFloatingWindowMovesOutOfTheDocksWayAndBack(
+    public void GivenAFloatingWindow_WhenDocksAreShownAndHidden_ThenItMovesOutOfTheirWayAndBack(
         float x,
         float y,
         float movedX,
@@ -225,7 +227,7 @@ public sealed class UiDocksTests : IDisposable
     }
 
     [Fact]
-    public void ANewUiForgetsTheDocksOfTheOneBefore()
+    public void GivenAUiThatHadDocks_WhenANewOneIsInitialized_ThenItForgetsThem()
     {
         InitializeOrSkip();
         ShowFloating(FloatingPosition, true);
@@ -238,16 +240,17 @@ public sealed class UiDocksTests : IDisposable
     }
 
     [Fact]
-    public void WhatsInADockedWindowStartsUnderTheTabs()
+    public void WhenADockedWindowIsShown_ThenWhatIsInItStartsUnderTheTabs()
     {
         InitializeOrSkip();
+
         Show();
 
         Assert.Equal(new Vector2(UiSizes.Space3, UiSizes.HeaderHeight + UiSizes.Space3), _firstLine.Position);
     }
 
     [Fact]
-    public void AFloatingWindowIsOverADockedOneThatsClicked()
+    public void GivenAClickedDockedWindow_WhenTheMouseIsOnAFloatingOneOverIt_ThenItIsOnTheFloatingOne()
     {
         InitializeOrSkip();
         _hasFloating = true;
@@ -266,7 +269,7 @@ public sealed class UiDocksTests : IDisposable
     }
 
     [Fact]
-    public void ADockTakesTheMouseFromTheGame()
+    public void GivenADock_WhenTheMouseMovesOnIt_ThenTheMouseIsTakenFromTheGame()
     {
         InitializeOrSkip();
         Show();
@@ -278,7 +281,7 @@ public sealed class UiDocksTests : IDisposable
     }
 
     [Fact]
-    public void ADockedWindowScrollsWhenWhatsInItIsTaller()
+    public void GivenADockedWindow_WhenWhatIsInItGetsTaller_ThenItScrolls()
     {
         InitializeOrSkip();
         Show();
@@ -300,7 +303,7 @@ public sealed class UiDocksTests : IDisposable
     [InlineData(UiDock.Right, 50, 0, LeftSize, 270, BottomSize)]
     [InlineData(UiDock.Bottom, 0, -50, LeftSize, RightSize, 290)]
     [InlineData(UiDock.Bottom, 0, 50, LeftSize, RightSize, 190)]
-    public void DraggingItsInnerEdgeResizesADock(
+    public void GivenADock_WhenItsInnerEdgeIsDragged_ThenItIsResized(
         UiDock dock,
         float movementX,
         float movementY,
@@ -319,7 +322,7 @@ public sealed class UiDocksTests : IDisposable
     }
 
     [Fact]
-    public void AtAScaleOfTwoADockFollowsTheMouse()
+    public void GivenAScaleOfTwo_WhenADocksInnerEdgeIsDragged_ThenItFollowsTheMouse()
     {
         InitializeOrSkip();
         ShowDocks(2);
@@ -333,7 +336,7 @@ public sealed class UiDocksTests : IDisposable
     [InlineData(Width, -1000, SmallestSize)]
     [InlineData(Width, 1000, Width / 3)]
     [InlineData(3000, 1000, 640)]
-    public void ADraggedDockHasASmallestAndALargestSize(
+    public void GivenADock_WhenItsInnerEdgeIsDraggedFar_ThenItStopsAtItsSmallestOrLargestSize(
         int width,
         float movement,
         float size)
@@ -348,7 +351,7 @@ public sealed class UiDocksTests : IDisposable
     }
 
     [Fact]
-    public void ADockDraggedPastItsSmallestSizeWaitsForTheMouseToComeBack()
+    public void GivenADockDraggedPastItsSmallestSize_WhenTheMouseComesBack_ThenItWaitsForTheMouse()
     {
         InitializeOrSkip();
         ShowDocks(1);
@@ -366,7 +369,7 @@ public sealed class UiDocksTests : IDisposable
     }
 
     [Fact]
-    public void ADockThatsSmallerOnASmallScreenKeepsItsSizeUntilItsDragged()
+    public void GivenADockThatASmallScreenMakesSmaller_WhenItIsDragged_ThenItKeepsItsSizeUntilTheEdgeMoves()
     {
         InitializeOrSkip();
         _width = 600;
@@ -380,7 +383,7 @@ public sealed class UiDocksTests : IDisposable
     }
 
     [Fact]
-    public void TheArrowsResizeADockAfterItsTabs()
+    public void GivenAFocusedInnerEdgeAfterTheTabs_WhenTheArrowsArePressed_ThenTheDockIsResized()
     {
         InitializeOrSkip();
         Show();
@@ -402,7 +405,7 @@ public sealed class UiDocksTests : IDisposable
     }
 
     [Fact]
-    public void TheInnerEdgeIsLitWhileTheMouseIsOnIt()
+    public void GivenADock_WhenTheMouseMovesOnItsInnerEdgeAndAway_ThenTheEdgeIsLitMeanwhile()
     {
         InitializeOrSkip();
         ShowDocks(1);
@@ -418,26 +421,77 @@ public sealed class UiDocksTests : IDisposable
     }
 
     [Fact]
-    public void DocksInTheWrongPlaceAreProblems()
+    public void GivenNoDock_WhenAWindowIsShownInOne_ThenItIsAProblem()
+    {
+        InitializeOrSkip();
+        UiTestFrame.Begin(Width, Height, 1);
+        var dock = UiDock.Left;
+
+        AssertProblem("a dock that Ui.BeginDock wasn't called for", () => ShowDocked("Test"u8, dock));
+    }
+
+    [Fact]
+    public void GivenNoDock_WhenATabIsShown_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Width, Height, 1);
         var isOpen = true;
         var dock = UiDock.Left;
 
-        AssertProblem("a dock that Ui.BeginDock wasn't called for", () => ShowDocked("Test"u8, dock));
         AssertProblem("Ui.Tab goes between", () => ShowLooseTab(ref isOpen, ref dock));
+    }
+
+    [Fact]
+    public void GivenNoDock_WhenADockIsEnded_ThenItIsAProblem()
+    {
+        InitializeOrSkip();
+        UiTestFrame.Begin(Width, Height, 1);
+
         AssertProblem("without a Ui.BeginDock", Ui.EndDock);
+    }
+
+    [Fact]
+    public void WhenADockBeginsAtNoSideOfTheScreen_ThenItIsAProblem()
+    {
+        InitializeOrSkip();
+        UiTestFrame.Begin(Width, Height, 1);
+
         AssertProblem("takes a side of the screen", () => Ui.BeginDock(UiDock.None, ref _leftSize));
+    }
+
+    [Fact]
+    public void GivenADockThatBegan_WhenAnotherBegins_ThenItIsAProblem()
+    {
+        InitializeOrSkip();
+        UiTestFrame.Begin(Width, Height, 1);
         Ui.BeginDock(UiDock.Left, ref _leftSize);
+
         AssertProblem("called inside a window", () => Ui.BeginDock(UiDock.Right, ref _rightSize));
+    }
+
+    [Fact]
+    public void GivenADockThatBegan_WhenAWindowIsEnded_ThenItIsAProblem()
+    {
+        InitializeOrSkip();
+        UiTestFrame.Begin(Width, Height, 1);
+        Ui.BeginDock(UiDock.Left, ref _leftSize);
+
         AssertProblem("a dock ends with Ui.EndDock", Ui.EndWindow);
+    }
+
+    [Fact]
+    public void GivenADockThatEnded_WhenAnotherBeginsAtItsSide_ThenItIsAProblem()
+    {
+        InitializeOrSkip();
+        UiTestFrame.Begin(Width, Height, 1);
+        Ui.BeginDock(UiDock.Left, ref _leftSize);
         Ui.EndDock();
+
         AssertProblem("takes a side of the screen", () => Ui.BeginDock(UiDock.Left, ref _leftSize));
     }
 
     [Fact]
-    public void DocksMakeNoGarbage()
+    public void GivenADockWithTabs_WhenItIsShown_ThenNoGarbageIsMade()
     {
         InitializeOrSkip();
         Show();
@@ -527,7 +581,7 @@ public sealed class UiDocksTests : IDisposable
     [Theory]
     [InlineData(0, 0)]
     [InlineData(3, 20)]
-    public void ATabMakesRoomForItsBadge(int count, float room)
+    public void WhenATabIsShownWithABadgeCount_ThenItMakesRoomForItsBadge(int count, float room)
     {
         InitializeOrSkip();
         var plain = MeasureTab(0);

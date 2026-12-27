@@ -64,7 +64,7 @@ public sealed class BrowserKeysTests
     [InlineData("Key", Key.None)]
     [InlineData("MediaPlayPause", Key.None)]
     [InlineData("", Key.None)]
-    public void ACodeIsTheKeyInThatPlace(string code, Key key)
+    public void WhenACodeIsTurnedIntoAKey_ThenItIsTheKeyInThatPlace(string code, Key key)
     {
         Assert.Equal(key, BrowserKeys.ToKey(Encoding.UTF8.GetBytes(code)));
     }

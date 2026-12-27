@@ -9,7 +9,7 @@ public sealed class QueueDynamicTests
     private const int RepeatCount = 1000;
 
     [Fact]
-    public void ItemsLeaveInTheOrderTheyCame()
+    public void WhenItemsAreEnqueued_ThenTheyLeaveInTheOrderTheyCame()
     {
         var queue = QueueDynamic.Create<int>(Memory.Allocator, 2);
 
@@ -30,7 +30,7 @@ public sealed class QueueDynamicTests
     }
 
     [Fact]
-    public void AQueueThatWrapsAroundGrowsInOrder()
+    public void GivenAQueueThatWrapsAround_WhenItGrows_ThenItsItemsAreInOrder()
     {
         var queue = QueueDynamic.Create<int>(Memory.Allocator, 4);
         for (var i = 0; i < 4; i++)
@@ -42,6 +42,7 @@ public sealed class QueueDynamicTests
         Assert.Equal(1, queue.Dequeue());
         Assert.True(queue.Enqueue(4));
         Assert.True(queue.Enqueue(5));
+
         Assert.True(queue.Enqueue(6));
 
         var items = new List<int>();
@@ -56,7 +57,7 @@ public sealed class QueueDynamicTests
     }
 
     [Fact]
-    public void ForeachGivesEachItemByReference()
+    public void WhenItemsAreChangedByReference_ThenTheQueueHasTheChanges()
     {
         var queue = QueueDynamic.Create<int>(Memory.Allocator);
         Assert.True(queue.Enqueue(1));
@@ -68,13 +69,14 @@ public sealed class QueueDynamicTests
         }
 
         queue.Peek()++;
+
         Assert.Equal(102, queue.Dequeue());
         Assert.Equal(102, queue.Dequeue());
         queue.Destroy();
     }
 
     [Fact]
-    public void TheFirstItemCanBeAddedAgainAsTheQueueGrows()
+    public void GivenAFullQueue_WhenItsFirstItemIsEnqueuedAgain_ThenItHasTheItemTwice()
     {
         var queue = QueueDynamic.Create<int>(Memory.Allocator, 1);
         Assert.True(queue.Enqueue(7));
@@ -87,7 +89,7 @@ public sealed class QueueDynamicTests
     }
 
     [Fact]
-    public void UsingAQueueMakesNoGarbage()
+    public void GivenAQueueThatWasUsed_WhenItIsUsedAgain_ThenNoGarbageIsMade()
     {
         var queue = QueueDynamic.Create<int>(Memory.Allocator);
         Use(queue);

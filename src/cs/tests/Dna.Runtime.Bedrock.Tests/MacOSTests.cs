@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Runtime.Tests;
 public sealed class MacOSTests
 {
     [Fact]
-    public void TheMajorVersionIsRead()
+    public void GivenMacOS_WhenItsMajorVersionIsRead_ThenItIs27OrLater()
     {
         if (!TargetPlatform.IsMacOS)
         {

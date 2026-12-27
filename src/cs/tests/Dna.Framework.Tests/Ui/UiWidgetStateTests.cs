@@ -32,7 +32,7 @@ public sealed class UiWidgetStateTests : IDisposable
     }
 
     [Fact]
-    public void WithoutACountAUiKeepsTheStateOfTheDefault()
+    public void WhenAUiIsInitializedWithoutACount_ThenItsCountIsTheDefault()
     {
         InitializeGpuOrSkip();
         Assert.Equal(0, Ui.MaximumStateCount);
@@ -43,7 +43,7 @@ public sealed class UiWidgetStateTests : IDisposable
     }
 
     [Fact]
-    public void AUiHasTheCountItWasInitializedWithUntilItIsShutDown()
+    public void WhenAUiIsInitializedWithACount_ThenItHasThatCountUntilItIsShutDown()
     {
         InitializeGpuOrSkip();
 
@@ -56,18 +56,26 @@ public sealed class UiWidgetStateTests : IDisposable
     }
 
     [Fact]
-    public void AnOptionLeftAtZeroIsItsDefault()
+    public void GivenAStateCountLeftAtZero_WhenAUiIsInitialized_ThenItIsTheDefault()
     {
         InitializeGpuOrSkip();
         var onlyShapes = new UiOptions { MaximumQuadCount = MoreThanTheDefault };
-        var onlyStates = new UiOptions { MaximumStateCount = MoreThanTheDefault };
 
         Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm, onlyShapes).IsError);
+
         Assert.Equal(MoreThanTheDefault, Ui.MaximumQuadCount);
         Assert.Equal(Ui.DefaultMaximumStateCount, Ui.MaximumStateCount);
-        Ui.Shutdown();
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void GivenAShapeCountLeftAtZero_WhenAUiIsInitialized_ThenItIsTheDefault()
+    {
+        InitializeGpuOrSkip();
+        var onlyStates = new UiOptions { MaximumStateCount = MoreThanTheDefault };
 
         Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm, onlyStates).IsError);
+
         Assert.Equal(Ui.DefaultMaximumQuadCount, Ui.MaximumQuadCount);
         Assert.Equal(MoreThanTheDefault, Ui.MaximumStateCount);
         Assert.Empty(LogMessages.Messages);
@@ -76,7 +84,7 @@ public sealed class UiWidgetStateTests : IDisposable
     [Theory]
     [InlineData(-1)]
     [InlineData(OneMoreThanTheLargest)]
-    public void ACountOutOfRangeIsAnError(int maximumStateCount)
+    public void WhenAUiIsInitializedWithACountOutOfRange_ThenItIsAnError(int maximumStateCount)
     {
         InitializeGpuOrSkip();
 
@@ -90,7 +98,7 @@ public sealed class UiWidgetStateTests : IDisposable
     }
 
     [Fact]
-    public void TheDefaultCountTakes160KilobytesOfMemory()
+    public void GivenTheDefaultCount_WhenItsMemoryIsCounted_ThenItIs160Kilobytes()
     {
         InitializeOrSkip(Ui.DefaultMaximumStateCount);
         var slotSize = Unsafe.SizeOf<HashMapEntry<uint, Vector2>>();
@@ -101,7 +109,7 @@ public sealed class UiWidgetStateTests : IDisposable
     }
 
     [Fact]
-    public void OnlyAHeaderThatWasClickedHasState()
+    public void WhenHeadersThatWereNotClickedAreShown_ThenTheyHaveNoState()
     {
         InitializeOrSkip(Few);
 
@@ -115,7 +123,7 @@ public sealed class UiWidgetStateTests : IDisposable
     }
 
     [Fact]
-    public void AHeaderKeepsItsStateAfterItsClosed()
+    public void GivenAHeader_WhenItIsOpenedAndClosed_ThenItKeepsItsState()
     {
         InitializeOrSkip(Few);
         _ = ShowHeader(0);
@@ -131,7 +139,7 @@ public sealed class UiWidgetStateTests : IDisposable
     }
 
     [Fact]
-    public void MoreHeadersThanAUiOnceHeldEachKeepWhetherTheyreOpen()
+    public void GivenMoreHeadersThanAUiOnceHeld_WhenEveryOtherIsOpened_ThenEachKeepsWhetherItIsOpen()
     {
         InitializeOrSkip(Ui.DefaultMaximumStateCount);
 
@@ -149,7 +157,7 @@ public sealed class UiWidgetStateTests : IDisposable
     }
 
     [Fact]
-    public void AHeaderIsOpenedAndClosedOnItsOwn()
+    public void GivenTwoOpenHeaders_WhenOneIsClosed_ThenTheOtherStaysOpen()
     {
         InitializeOrSkip(Few);
         Open(0);
@@ -165,7 +173,7 @@ public sealed class UiWidgetStateTests : IDisposable
     }
 
     [Fact]
-    public void AFullUiIsAProblemAndKeepsWhatItHas()
+    public void GivenAFullUi_WhenAnotherHeaderIsClicked_ThenItIsAProblemAndTheUiKeepsWhatItHas()
     {
         InitializeOrSkip(Few);
         for (var index = 0; index < Few; index++)
@@ -174,6 +182,7 @@ public sealed class UiWidgetStateTests : IDisposable
         }
 
         Assert.Empty(LogMessages.Messages);
+
         _ = ShowHeader(Few);
         Click(OnTheHeader);
 
@@ -187,7 +196,7 @@ public sealed class UiWidgetStateTests : IDisposable
     }
 
     [Fact]
-    public void AFullUiStillChangesTheStateItHas()
+    public void GivenAFullUi_WhenAHeaderItHasIsClicked_ThenItsStateStillChanges()
     {
         InitializeOrSkip(Few);
         for (var index = 0; index < Few; index++)
@@ -205,7 +214,7 @@ public sealed class UiWidgetStateTests : IDisposable
     }
 
     [Fact]
-    public void AUiThatWasShutDownForgetsItsState()
+    public void GivenAUiThatWasShutDown_WhenItIsInitializedAgain_ThenItHasForgottenItsState()
     {
         InitializeOrSkip(Few);
         Open(0);
@@ -220,7 +229,7 @@ public sealed class UiWidgetStateTests : IDisposable
     }
 
     [Fact]
-    public void OpeningAndShowingAHeaderMakesNoGarbage()
+    public void GivenAClosedHeader_WhenItIsOpenedAndShown_ThenNoGarbageIsMade()
     {
         InitializeOrSkip(Few);
         Open(0);
@@ -237,7 +246,7 @@ public sealed class UiWidgetStateTests : IDisposable
     }
 
     [Fact]
-    public void TheStateOfAllTheWidgetsAUiWasInitializedForIsKept()
+    public void WhenAllTheWidgetsAUiWasInitializedForHaveState_ThenAllOfItIsKept()
     {
         InitializeOrSkip(MoreThanTheDefault);
 

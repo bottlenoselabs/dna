@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 public sealed class ChecksTests
 {
     [Fact]
-    public void TheBuildFilesSpellTheSwitchAsChecksDoes()
+    public void WhenTheBuildFilesAreRead_ThenTheySpellTheSwitchAsChecksDoes()
     {
         var targets = System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "ZeroCSharp.targets"));
         var isInTheGamesSettings = AppContext.TryGetSwitch(Checks.IsEnabledSwitch, out var isEnabled);

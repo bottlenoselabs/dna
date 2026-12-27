@@ -10,7 +10,7 @@ public sealed class ClassAnalyzerTests
     [Theory]
     [InlineData("class C { }", 1)]
     [InlineData("record R;", 1)]
-    public async Task FindsIt(
+    public async Task GivenAClassOrARecord_WhenTheCodeIsAnalyzed_ThenItHasAWarning(
         string code,
         int count)
     {
@@ -21,7 +21,7 @@ public sealed class ClassAnalyzerTests
     }
 
     [Fact]
-    public async Task TheMessageSaysWhatToUseInstead()
+    public async Task GivenAClass_WhenTheCodeIsAnalyzed_ThenTheMessageSaysWhatToUseInstead()
     {
         var diagnostic = Assert.Single(await AnalyzerRunner.RunAsync(new ClassAnalyzer(), "class Player { }"));
 

@@ -40,10 +40,11 @@ public sealed class UiCommandFieldTests : IDisposable
     [InlineData(Key.DownArrow, UiCommandKey.Down)]
     [InlineData(Key.Space, UiCommandKey.None)]
     [InlineData(Key.LeftArrow, UiCommandKey.None)]
-    public void AKeyIsReturnedInOneFrame(Key key, UiCommandKey expected)
+    public void GivenAFieldWithText_WhenAKeyIsPressed_ThenACommandKeyIsReturnedInOneFrame(Key key, UiCommandKey expected)
     {
         FocusOrSkip();
         Type('a');
+
         Press(key, true);
         Show();
 
@@ -54,9 +55,10 @@ public sealed class UiCommandFieldTests : IDisposable
     }
 
     [Fact]
-    public void WhatsTypedBeforeEnterInTheSameFrameIsInTheText()
+    public void GivenAFocusedField_WhenTextAndThenEnterAreTypedInOneFrame_ThenTheTextHasWhatWasTyped()
     {
         FocusOrSkip();
+
         Type('g');
         Type('o');
         Press(Key.Enter, true);
@@ -67,7 +69,7 @@ public sealed class UiCommandFieldTests : IDisposable
     }
 
     [Fact]
-    public void WhatsTypedAfterTheTextIsReplacedGoesAtItsEnd()
+    public void GivenATextThatWasReplaced_WhenMoreIsTyped_ThenItGoesAtTheTextsEnd()
     {
         FocusOrSkip();
         Type('a');
@@ -84,7 +86,7 @@ public sealed class UiCommandFieldTests : IDisposable
     }
 
     [Fact]
-    public void TabLeavesAnEmptyField()
+    public void GivenAnEmptyField_WhenTabIsPressed_ThenTheFieldIsLeft()
     {
         FocusOrSkip();
 
@@ -98,7 +100,7 @@ public sealed class UiCommandFieldTests : IDisposable
     }
 
     [Fact]
-    public void ShiftAndTabLeaveAFieldWithText()
+    public void GivenAFieldWithText_WhenShiftAndTabArePressed_ThenTheFieldIsLeft()
     {
         FocusOrSkip();
         Type('a');
@@ -115,7 +117,7 @@ public sealed class UiCommandFieldTests : IDisposable
     }
 
     [Fact]
-    public void ATextThatIsntAliveIsReported()
+    public void GivenATextThatIsNotAlive_WhenTheFieldIsShown_ThenItIsReported()
     {
         InitializeOrSkip();
         _text.Destroy();

@@ -36,7 +36,7 @@ public sealed class InputRecordingTests : IDisposable
     }
 
     [Fact]
-    public void AGameRecordsEachFramesTimeAndInput()
+    public void WhenAGameIsRecorded_ThenTheRecordingHasEachFramesTimeAndInput()
     {
         Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         var gameOptions = new GameOptions
@@ -61,7 +61,7 @@ public sealed class InputRecordingTests : IDisposable
     }
 
     [Fact]
-    public void AReplayGivesTheGameTheSameTimeAndInput()
+    public void GivenARecording_WhenItIsReplayed_ThenTheGameGetsTheSameTimeAndInput()
     {
         Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         var recordOptions = new GameOptions
@@ -104,7 +104,7 @@ public sealed class InputRecordingTests : IDisposable
     [InlineData(false, false)]
     [InlineData(true, false)]
     [InlineData(false, true)]
-    public void AGameKnowsWhetherItsRecordingOrReplaying(bool isRecording, bool isReplaying)
+    public void WhenAGameRuns_ThenItKnowsWhetherItIsRecordingOrReplaying(bool isRecording, bool isReplaying)
     {
         Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         System.IO.File.WriteAllText(_path, "1 KeyDown Space\n");
@@ -133,7 +133,7 @@ public sealed class InputRecordingTests : IDisposable
     }
 
     [Fact]
-    public void AWrittenReplayCanSkipFramesAndTimes()
+    public void GivenAWrittenReplayThatSkipsFramesAndTimes_WhenItIsReplayed_ThenTheGameRunsEachFrame()
     {
         Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         System.IO.File.WriteAllText(_path, "# Press space in the fifth frame.\r\n\r\n5 KeyDown Space\r\n");
@@ -160,7 +160,7 @@ public sealed class InputRecordingTests : IDisposable
     }
 
     [Fact]
-    public void ARecordingHasEachFramesStateHash()
+    public void GivenAGameThatHashesItsState_WhenItIsRecorded_ThenTheRecordingHasEachFramesHash()
     {
         Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
 
@@ -174,7 +174,7 @@ public sealed class InputRecordingTests : IDisposable
     }
 
     [Fact]
-    public void AReplayOfTheSameGameHasTheSameStates()
+    public void GivenARecordingWithStates_WhenTheSameGameReplaysIt_ThenItHasTheSameStates()
     {
         Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         Assert.Equal(0, Game.Run<HashedGame>(CreateRecordOptions()));
@@ -186,7 +186,7 @@ public sealed class InputRecordingTests : IDisposable
     }
 
     [Fact]
-    public void AReplayStopsWithAnErrorWhereTheStateDiffers()
+    public void GivenARecordingWithStates_WhenTheGamesStateDiffers_ThenTheReplayStopsThereWithAnError()
     {
         Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         Assert.Equal(0, Game.Run<HashedGame>(CreateRecordOptions()));
@@ -202,7 +202,7 @@ public sealed class InputRecordingTests : IDisposable
     }
 
     [Fact]
-    public void AReplayStopsWithAnErrorWhenTheGameHashesNoState()
+    public void GivenARecordingWithStates_WhenTheGameHashesNoState_ThenTheReplayStopsWithAnError()
     {
         Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         Assert.Equal(0, Game.Run<HashedGame>(CreateRecordOptions()));
@@ -218,7 +218,7 @@ public sealed class InputRecordingTests : IDisposable
     }
 
     [Fact]
-    public void AReplayWithoutStatesIsntChecked()
+    public void GivenAReplayWithoutStates_WhenAGameReplaysIt_ThenItIsNotChecked()
     {
         Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         System.IO.File.WriteAllText(_path, "5 Time 0.01\n");
@@ -234,7 +234,7 @@ public sealed class InputRecordingTests : IDisposable
     [InlineData("2 KeyDown A\n1 KeyUp A\n", "Line 2 ")]
     [InlineData("1 KeyDown Q W\n", "Line 1 ")]
     [InlineData("2 MouseMoveTo \"A\" > \"B\"\n2 MouseMoveTo \"A\" > \"C\"\n", "Line 2 ")]
-    public void AGameWithADamagedReplayDoesntStart(string text, string reason)
+    public void GivenADamagedReplay_WhenAGameStarts_ThenItFails(string text, string reason)
     {
         System.IO.File.WriteAllText(_path, text);
         var gameOptions = new GameOptions
@@ -253,7 +253,7 @@ public sealed class InputRecordingTests : IDisposable
     }
 
     [Fact]
-    public void AGameWithAMissingReplayDoesntStart()
+    public void GivenAMissingReplay_WhenAGameStarts_ThenItFails()
     {
         var gameOptions = new GameOptions
         {
@@ -269,7 +269,7 @@ public sealed class InputRecordingTests : IDisposable
     }
 
     [Fact]
-    public void AGameThatCantRecordDoesntStart()
+    public void GivenARecordingThatCannotBeCreated_WhenAGameStarts_ThenItFails()
     {
         var path = Path.Combine(_path, "missing", "input.txt");
         var gameOptions = new GameOptions

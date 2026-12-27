@@ -15,7 +15,7 @@ public sealed class UiColorFunctionsTests
     [InlineData(255, 0, 255, 5f / 6, 1f, 1f)]
     [InlineData(255, 255, 255, 0f, 0f, 1f)]
     [InlineData(0, 0, 0, 0f, 0f, 0f)]
-    public void AColorHasAHueASaturationAndABrightness(
+    public void WhenAColorIsConverted_ThenItHasAHueASaturationAndABrightness(
         int red,
         int green,
         int blue,
@@ -31,7 +31,7 @@ public sealed class UiColorFunctionsTests
     }
 
     [Fact]
-    public void AColorComesBackFromItsHueSaturationAndBrightness()
+    public void WhenAColorIsConvertedToHueSaturationAndBrightnessAndBack_ThenItIsTheSame()
     {
         for (var red = 0; red < 256; red += 15)
         {
@@ -50,7 +50,7 @@ public sealed class UiColorFunctionsTests
     [Theory]
     [InlineData("#4c9dff", 0x4c, 0x9d, 0xff)]
     [InlineData("4C9DFF", 0x4c, 0x9d, 0xff)]
-    public void HexIsReadWithOrWithoutItsSignInEitherCase(
+    public void WhenHexIsReadWithOrWithoutItsSignInEitherCase_ThenItIsTheColorAndTheOpacityIsKept(
         string hex,
         int red,
         int green,
@@ -72,7 +72,7 @@ public sealed class UiColorFunctionsTests
     [InlineData("##4c9dff", true)]
     [InlineData("#4c9dff99", false)]
     [InlineData("#4c9dff9900", true)]
-    public void WhatIsntAColorLeavesTheColorAsItWas(string hex, bool hasOpacity)
+    public void WhenHexThatIsNotAColorIsRead_ThenTheColorIsAsItWas(string hex, bool hasOpacity)
     {
         var color = Vector4.One;
 
@@ -82,7 +82,7 @@ public sealed class UiColorFunctionsTests
     }
 
     [Fact]
-    public void OpacityIsTheLastTwoDigits()
+    public void WhenHexWithAnOpacityIsRead_ThenTheOpacityIsTheLastTwoDigits()
     {
         var color = Vector4.One;
 

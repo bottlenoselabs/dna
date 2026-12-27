@@ -10,7 +10,7 @@ namespace bottlenoselabs.Dna.Runtime.Tests;
 public sealed class CpuMemoryInfoTests
 {
     [Fact]
-    public void TheCpusMemoryIsKnown()
+    public void WhenTheCpusMemoryIsRead_ThenItIsKnown()
     {
         var cpu = CpuMemoryInfo.Current;
 
@@ -22,7 +22,7 @@ public sealed class CpuMemoryInfoTests
     }
 
     [Fact]
-    public void TheCpusCachesAreKnown()
+    public void WhenTheCpusCachesAreRead_ThenTheyAreKnown()
     {
         Assert.SkipWhen(TargetPlatform.IsLinux && !File.Exists("/sys/devices/system/cpu/cpu0/cache/index0/size"), "Linux doesn't know this computer's caches");
 
@@ -38,7 +38,7 @@ public sealed class CpuMemoryInfoTests
     [InlineData("MemTotal:       16314276 kB\n", "MemAvailable:", 0L)]
     [InlineData("MemAvailable:   lots kB\n", "MemAvailable:", 0L)]
     [SupportedOSPlatform("linux")]
-    public void LinuxMemoryInfoGivesItsNumbersInBytes(
+    public void WhenLinuxMemoryInfoIsRead_ThenItsNumbersAreInBytes(
         string text,
         string key,
         long bytes)

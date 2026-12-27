@@ -211,6 +211,11 @@ How people and AI tools work on DNA.
 
 - **TEST-10. Tests are fast, but never check that something was quick.** A test takes milliseconds and doesn't wait for real time to pass. The computer can pause any thread, so a limit of milliseconds fails now and then. Move the time forward in the test, as `ProfilerClock` does, or check only that something took long enough.
 
+- **TEST-11. A test's name says `Given`, `When` and `Then`,** such as `GivenAnEntry_WhenTheLogIsCleared_ThenNoEntryIsKept`.
+  - Leave out `Given` when there's nothing to set up.
+  - A test has one `When`. Another situation is another test.
+  - The test's code has the same order, with an empty line between the parts.
+
 ## Working together
 
 - **WORK-1. One pull request at a time,** small, about one thing, and from `main`. Start a discussion first for anything bigger than a small fix.

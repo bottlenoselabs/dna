@@ -48,7 +48,7 @@ public sealed class UiVectorFieldTests : IDisposable
     }
 
     [Fact]
-    public void DraggingAnAxisLetterChangesOnlyItsAxis()
+    public void GivenAVectorField_WhenAnAxisLetterIsDragged_ThenOnlyItsAxisChanges()
     {
         InitializeOrSkip();
         _solid = new Vector3(1, 2, 3);
@@ -69,7 +69,7 @@ public sealed class UiVectorFieldTests : IDisposable
     }
 
     [Fact]
-    public void TabMovesFromOneAxisToTheNext()
+    public void GivenAFocusedAxis_WhenTabIsPressed_ThenFocusMovesToTheNextAxis()
     {
         InitializeOrSkip();
         _solid = new Vector3(1, 2, 3);
@@ -98,7 +98,7 @@ public sealed class UiVectorFieldTests : IDisposable
     }
 
     [Fact]
-    public void ATwoAxisVectorHasAnXAndAYField()
+    public void GivenATwoAxisVector_WhenItsXAndItsYAreChanged_ThenItHasAFieldForEach()
     {
         InitializeOrSkip();
         _flat = new Vector2(10, 20);
@@ -129,7 +129,7 @@ public sealed class UiVectorFieldTests : IDisposable
     }
 
     [Fact]
-    public void EachLetterIsInItsAxisColor()
+    public void WhenAVectorFieldIsDrawn_ThenEachLetterIsInItsAxisColor()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -143,7 +143,7 @@ public sealed class UiVectorFieldTests : IDisposable
     }
 
     [Fact]
-    public void ItsTooltipIsUnderAllOfItsFieldsWhileAnyHasFocus()
+    public void GivenAFocusedAxisOfAFieldWithATooltip_WhenItIsDrawn_ThenTheTooltipIsUnderAllOfTheAxes()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -157,6 +157,7 @@ public sealed class UiVectorFieldTests : IDisposable
         Show();
 
         var pixels = DrawAndRead();
+
         var middle = _solidRow.Position.X + (_solidRow.Size.X / 2);
         var top = (int)(_solidRow.Position.Y + _solidRow.Size.Y);
         var isTooltipUnderTheMiddle = false;
@@ -169,7 +170,7 @@ public sealed class UiVectorFieldTests : IDisposable
     }
 
     [Fact]
-    public void InAFormItsFieldsFillTheControlColumn()
+    public void GivenAVectorFieldInAForm_WhenItsLastAxisIsTyped_ThenItsFieldsFillTheControlColumn()
     {
         InitializeOrSkip();
         _solid = new Vector3(1, 2, 3);

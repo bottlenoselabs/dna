@@ -25,7 +25,7 @@ public sealed class ProfilerTests : IDisposable
     }
 
     [Fact]
-    public void TheBuildFilesSpellTheSwitchAsTheProfilerDoes()
+    public void WhenTheBuildFilesAreRead_ThenTheySpellTheSwitchAsTheProfilerDoes()
     {
         var targets = System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "ZeroCSharp.targets"));
         var isInTheGamesSettings = AppContext.TryGetSwitch(Profiler.IsEnabledSwitch, out var isEnabled);
@@ -37,9 +37,10 @@ public sealed class ProfilerTests : IDisposable
     }
 
     [Fact]
-    public void NothingIsTimedUntilTheProfilerIsStarted()
+    public void GivenAProfilerThatIsNotStarted_WhenABlockRuns_ThenItIsNotTimed()
     {
         var frameCountBefore = Profiler.FrameSeconds.Length;
+
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
             Profiler.Begin("Not started"u8);
@@ -54,7 +55,7 @@ public sealed class ProfilerTests : IDisposable
     }
 
     [Fact]
-    public void StartingAndStoppingTakeEffectAtTheNextFrame()
+    public void WhenTheProfilerIsStartedAndStopped_ThenEachTakesEffectAtTheNextFrame()
     {
         Profiler.Start();
         var isRecordingBeforeTheFrame = Profiler.IsRecording;
@@ -71,9 +72,10 @@ public sealed class ProfilerTests : IDisposable
     }
 
     [Fact]
-    public void BlocksAreListedAsTheyNestWithHowOftenTheyRanInAFrame()
+    public void WhenBlocksRun_ThenTheyAreListedAsTheyNestWithHowOftenTheyRanInAFrame()
     {
         Start();
+
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
             Profiler.Begin("Step"u8);
@@ -94,7 +96,7 @@ public sealed class ProfilerTests : IDisposable
     }
 
     [Fact]
-    public void BlocksAreListedOnlyOnceThirtyFramesAreAveraged()
+    public void GivenTwentyNineFrames_WhenTheThirtiethEnds_ThenTheBlocksAreListed()
     {
         Start();
         for (var frame = 0; frame < Profiler.AverageFrameCount - 1; frame++)
@@ -112,9 +114,10 @@ public sealed class ProfilerTests : IDisposable
     }
 
     [Fact]
-    public void ABlocksNumbersAreAveragesOverTheFramesItRanIn()
+    public void WhenABlockRunsInSomeFrames_ThenItsNumbersAreAveragesOverThoseFrames()
     {
         Start();
+
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
             Profiler.Begin("Step"u8);
@@ -142,7 +145,7 @@ public sealed class ProfilerTests : IDisposable
     }
 
     [Fact]
-    public void ABlockIsListedUntilItHasntRunFor240Frames()
+    public void GivenABlockThatRanOnce_WhenFramesPass_ThenItIsListedFor240Frames()
     {
         Start();
         Profiler.Begin("Load"u8);
@@ -159,7 +162,7 @@ public sealed class ProfilerTests : IDisposable
     }
 
     [Fact]
-    public void ABlockKeepsTheMostItTookInOneFrameFor240Frames()
+    public void GivenABlockThatWasSlowOnce_WhenFramesPass_ThenItKeepsTheMostItTookFor240Frames()
     {
         Start();
         Profiler.Begin("Day"u8);
@@ -184,9 +187,10 @@ public sealed class ProfilerTests : IDisposable
     }
 
     [Fact]
-    public void TheSameNameInAnotherBlockIsAnotherBlock()
+    public void WhenTheSameNameIsBegunInAnotherBlock_ThenItIsAnotherBlock()
     {
         Start();
+
         Profiler.Begin("Step"u8);
         Profiler.Begin("Wait"u8);
         Profiler.End();
@@ -201,9 +205,10 @@ public sealed class ProfilerTests : IDisposable
     }
 
     [Fact]
-    public void ANameLongerThanThirtyOneBytesIsCutAndStaysOneBlock()
+    public void WhenABlocksNameIsLongerThanThirtyOneBytes_ThenItIsCutAndStaysOneBlock()
     {
         Start();
+
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
             Profiler.Begin("A name that is longer than thirty-one bytes"u8);
@@ -215,9 +220,10 @@ public sealed class ProfilerTests : IDisposable
     }
 
     [Fact]
-    public void BlocksNestedDeeperThanTheProfilerGoesAreTimedInTheOneTheyAreIn()
+    public void WhenBlocksNestDeeperThanTheProfilerGoes_ThenTheyAreTimedInTheOneTheyAreIn()
     {
         Start();
+
         for (var depth = 0; depth < Profiler.MaximumDepth + 8; depth++)
         {
             Profiler.Begin("Deeper"u8);
@@ -236,9 +242,10 @@ public sealed class ProfilerTests : IDisposable
     }
 
     [Fact]
-    public void BlocksPastTheProfilersRoomArentTimedAndItWarnsOnce()
+    public void WhenMoreBlocksRunThanTheProfilerHasRoomFor_ThenTheRestAreNotTimedAndItWarnsOnce()
     {
         Start();
+
         for (var number = 0; number < Profiler.MaximumBlockCount + 40; number++)
         {
             Profiler.Begin(Encoding.UTF8.GetBytes(string.Create(CultureInfo.InvariantCulture, $"Block {number}")));
@@ -252,7 +259,7 @@ public sealed class ProfilerTests : IDisposable
     }
 
     [Fact]
-    public void EndingABlockThatWasntBegunIsAProblem()
+    public void WhenABlockThatWasNotBegunIsEnded_ThenItIsAProblem()
     {
         Start();
 
@@ -262,9 +269,10 @@ public sealed class ProfilerTests : IDisposable
     }
 
     [Fact]
-    public void ABlockLeftOpenWhenItsFrameEndsIsAProblemAndTheNextFrameStartsClean()
+    public void WhenAFrameEndsWithABlockLeftOpen_ThenItIsAProblemAndTheNextFrameStartsClean()
     {
         Start();
+
         Profiler.Begin("Open"u8);
         Profiler.MarkFrame();
         var messagesAfterTheFrame = LogMessages.Messages.ToArray();
@@ -278,9 +286,10 @@ public sealed class ProfilerTests : IDisposable
     }
 
     [Fact]
-    public void TheFramesTimesAreKeptOldestFirstUpToTheLast240()
+    public void WhenFramesEnd_ThenTheLast240TimesAreKeptOldestFirst()
     {
         Start();
+
         MarkFrames(2);
         ProfilerClock.Advance(SlowTime);
         MarkFrames(3);
@@ -299,9 +308,10 @@ public sealed class ProfilerTests : IDisposable
     }
 
     [Fact]
-    public void BlocksOfAnotherThreadArentTimed()
+    public void WhenABlockRunsOnAnotherThread_ThenItIsNotTimed()
     {
         Start();
+
         var other = new System.Threading.Thread(static () =>
         {
             Profiler.Begin("Other"u8);
@@ -317,7 +327,7 @@ public sealed class ProfilerTests : IDisposable
     }
 
     [Fact]
-    public void StartingAgainForgetsWhatWasTimedBefore()
+    public void GivenABlockThatWasTimed_WhenTheProfilerStartsAgain_ThenItForgetsWhatWasTimed()
     {
         Start();
         Profiler.Begin("Before"u8);
@@ -335,10 +345,11 @@ public sealed class ProfilerTests : IDisposable
     }
 
     [Fact]
-    public void TimingBlocksMakesNoGarbage()
+    public void GivenAStartedProfiler_WhenBlocksAreTimed_ThenNoGarbageIsMade()
     {
         Start();
         MarkFrames(Profiler.AverageFrameCount);
+
         var before = GC.GetAllocatedBytesForCurrentThread();
         for (var frame = 0; frame < 4 * Profiler.AverageFrameCount; frame++)
         {
@@ -353,7 +364,7 @@ public sealed class ProfilerTests : IDisposable
     }
 
     [Fact]
-    public void AWorldsPhasesAndSystemsAreTimed()
+    public void GivenAWorldWithSystems_WhenItProgresses_ThenItsPhasesAndSystemsAreTimed()
     {
         var world = World.Create("Systems"u8);
         world.Set(default(TestRecord));
@@ -361,6 +372,7 @@ public sealed class ProfilerTests : IDisposable
         world.AddSystem(new RecordingSystem { Number = 2 });
         world.AddSystem(new RecordingSystem { Number = 3 }, SystemPhase.OnStore);
         Start();
+
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
             world.Progress();
@@ -375,13 +387,14 @@ public sealed class ProfilerTests : IDisposable
     }
 
     [Fact]
-    public void ASystemThatDidNotRunIsNotTimed()
+    public void GivenASystemThatDoesNotRunYet_WhenItsWorldProgresses_ThenItIsNotTimed()
     {
         var world = World.Create("Systems"u8);
         world.Set(default(TestRecord));
         world.AddSystem(new RecordingSystem { Number = 1 });
         world.AddSystem(default(YearlySystem), SystemPhase.OnStore);
         Start();
+
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
             world.Progress();

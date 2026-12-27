@@ -28,7 +28,7 @@ public sealed class LogEntriesTests : IDisposable
     }
 
     [Fact]
-    public void TheLastMessagesAreKeptWithTheirLevels()
+    public void WhenMessagesAreLogged_ThenTheyAreKeptWithTheirLevelsAndTimes()
     {
         var before = DateTime.Now;
         Log.Info("{0} joined"u8, "Ada"u8);
@@ -43,7 +43,7 @@ public sealed class LogEntriesTests : IDisposable
     }
 
     [Fact]
-    public void RepeatsAreOneEntryWithACount()
+    public void WhenAMessageIsRepeated_ThenItIsOneEntryWithACount()
     {
         for (var i = 0; i < 3; i++)
         {
@@ -60,7 +60,7 @@ public sealed class LogEntriesTests : IDisposable
     }
 
     [Fact]
-    public void AnEntryHasTheFileAndLineItWasLoggedFrom()
+    public void WhenAMessageIsLogged_ThenItsEntryHasTheFileAndLine()
     {
         Log.Info("Whole"u8);
         Log.Info("{0} joined"u8, "Ada"u8);
@@ -74,7 +74,7 @@ public sealed class LogEntriesTests : IDisposable
     }
 
     [Fact]
-    public void TheSameMessageFromAnotherPlaceIsAnotherEntry()
+    public void WhenTheSameMessageIsLoggedFromTwoPlaces_ThenItIsTwoEntries()
     {
         Log.Warning("Slow"u8);
         Log.Warning("Slow"u8);
@@ -83,7 +83,7 @@ public sealed class LogEntriesTests : IDisposable
     }
 
     [Fact]
-    public void AMessageGivenNoPlaceHasNone()
+    public void WhenAMessageIsLoggedWithoutAPlace_ThenItsEntryHasNone()
     {
         Log.Info("Lost"u8, default(LogCallSite));
 
@@ -92,7 +92,7 @@ public sealed class LogEntriesTests : IDisposable
     }
 
     [Fact]
-    public void ACallSiteCanBeAMessagesLastValue()
+    public void WhenACallSiteIsAMessagesLastValue_ThenItIsWrittenInTheMessage()
     {
         long id = 0;
         Log.Info("From {0}"u8, MemoryCallSite.Get(ref id, "Storm.cs"u8, 7));
@@ -101,7 +101,7 @@ public sealed class LogEntriesTests : IDisposable
     }
 
     [Fact]
-    public void ARepeatHasTheTimeOfTheLastOne()
+    public void GivenAMessage_WhenItIsRepeatedLater_ThenItsEntryHasTheLaterTime()
     {
         Log.Warning("Slow"u8);
         Assert.True(Log.TryGetEntry(Log.LastEntryNumber, default, out var first));
@@ -118,16 +118,17 @@ public sealed class LogEntriesTests : IDisposable
     }
 
     [Fact]
-    public void AHiddenLevelIsntKept()
+    public void GivenAMinimumLevel_WhenAMessageBelowItIsLogged_ThenItIsNotKept()
     {
         Log.MinimumLevel = LogLevel.Error;
+
         Log.Warning("Hidden"u8);
 
         Assert.Empty(ReadAll());
     }
 
     [Fact]
-    public void OnlyTheLastEntriesAreKept()
+    public void WhenMoreMessagesAreLoggedThanAreKept_ThenOnlyTheLastAreKept()
     {
         for (var i = 0; i < Log.MaximumEntryCount + 10; i++)
         {
@@ -146,7 +147,7 @@ public sealed class LogEntriesTests : IDisposable
     [InlineData(4095)]
     [InlineData(3000)]
     [InlineData(777)]
-    public void LongMessagesPushOutOldOnesAndStayWhole(int length)
+    public void WhenLongMessagesAreLogged_ThenTheyPushOutOldOnesAndStayWhole(int length)
     {
         var expected = new List<string>();
         for (var i = 0; i < 200; i++)
@@ -163,11 +164,20 @@ public sealed class LogEntriesTests : IDisposable
     }
 
     [Fact]
-    public void ClearingForgetsEveryEntryAndTheNextIsNew()
+    public void GivenAnEntry_WhenTheLogIsCleared_ThenNoEntryIsKept()
+    {
+        Log.Info("Old"u8);
+
+        Log.Clear();
+
+        Assert.Empty(ReadAll());
+    }
+
+    [Fact]
+    public void GivenAClearedLog_WhenAMessageIsLogged_ThenItIsTheOnlyEntry()
     {
         Log.Info("Old"u8);
         Log.Clear();
-        Assert.Empty(ReadAll());
 
         Log.Info("Old"u8);
 
@@ -175,7 +185,7 @@ public sealed class LogEntriesTests : IDisposable
     }
 
     [Fact]
-    public void ALevelsCountHasTheEntriesThatWerePushedOutUntilItsCleared()
+    public void GivenErrorsThatWerePushedOut_WhenTheEntriesAreCounted_ThenTheErrorsAreIncluded()
     {
         Log.Error("Lost"u8);
         Log.Error("Lost"u8);
@@ -187,6 +197,16 @@ public sealed class LogEntriesTests : IDisposable
         Assert.DoesNotContain("Lost", ReadAll());
         Assert.Equal((2, Log.MaximumEntryCount, 0), (Log.GetCount(LogLevel.Error), Log.GetCount(LogLevel.Info), Log.GetCount(LogLevel.Warning)));
         Assert.Equal(0, Log.GetCount(LogLevel.None));
+    }
+
+    [Fact]
+    public void GivenErrorsThatWerePushedOut_WhenTheLogIsCleared_ThenTheCountsAreZero()
+    {
+        Log.Error("Lost"u8);
+        for (var i = 0; i < Log.MaximumEntryCount; i++)
+        {
+            Log.Info("{0}"u8, i);
+        }
 
         Log.Clear();
 
@@ -194,7 +214,7 @@ public sealed class LogEntriesTests : IDisposable
     }
 
     [Fact]
-    public void AMessageIsCutToTheRoomItsGiven()
+    public void GivenTooLittleRoom_WhenAnEntryIsRead_ThenItsMessageIsCutAtAWholeCharacter()
     {
         Log.Info("aéb"u8);
         Span<byte> room = stackalloc byte[2];
@@ -206,7 +226,7 @@ public sealed class LogEntriesTests : IDisposable
     }
 
     [Fact]
-    public void ThreadsCanLogAtTheSameTime()
+    public void WhenThreadsLogAtTheSameTime_ThenEveryMessageIsCountedAndWhole()
     {
         _startedThreadCount = 0;
         var threads = new Thread[ThreadCount];

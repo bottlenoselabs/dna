@@ -40,7 +40,7 @@ public sealed class UiBadgeTests : IDisposable
     }
 
     [Fact]
-    public void ABadgeOnAHeaderIsAfterItsTitleInItsStatusColor()
+    public void GivenAHeader_WhenABadgeIsAdded_ThenItIsAfterTheTitleInItsStatusColor()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -59,7 +59,7 @@ public sealed class UiBadgeTests : IDisposable
     }
 
     [Fact]
-    public void ABadgeOnAButtonIsAtItsTopRightCorner()
+    public void GivenAButton_WhenABadgeIsAdded_ThenItIsAtTheButtonsTopRightCorner()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -78,7 +78,7 @@ public sealed class UiBadgeTests : IDisposable
     }
 
     [Fact]
-    public void ACountOfZeroShowsNothing()
+    public void GivenACountOfZero_WhenABadgeIsShown_ThenNothingIsDrawn()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -89,7 +89,7 @@ public sealed class UiBadgeTests : IDisposable
     }
 
     [Fact]
-    public void ACountAboveNinetyNineShowsNinetyNineAndAPlus()
+    public void GivenACountAboveNinetyNine_WhenABadgeIsShown_ThenItShowsNinetyNineAndAPlus()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -103,21 +103,30 @@ public sealed class UiBadgeTests : IDisposable
     }
 
     [Fact]
-    public void ANeutralBadgeIsTheTextColorAndADotHasNoNumber()
+    public void WhenANeutralBadgeIsShown_ThenItIsInTheTextColor()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
 
         var neutral = FindBounds(ShowHeader(5, UiBadgeStatus.Neutral), UiColors.Text);
-        var dot = FindBounds(ShowHeaderWithADot(), UiColors.Warning);
 
         Assert.Equal(BadgeHeight - BlendedEdges, neutral.Bottom - neutral.Top + 1);
+    }
+
+    [Fact]
+    public void WhenABadgeDotIsShown_ThenItIsADotWithoutANumber()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+
+        var dot = FindBounds(ShowHeaderWithADot(), UiColors.Warning);
+
         Assert.Equal(DotSize - BlendedEdges, dot.Bottom - dot.Top + 1);
         Assert.Equal(DotSize - BlendedEdges, dot.Right - dot.Left + 1);
     }
 
     [Fact]
-    public void ABadgeBeforeAWidgetOrASecondAfterOneIsAProblem()
+    public void GivenNoWidget_WhenABadgeIsAdded_ThenItIsAProblem()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -125,13 +134,26 @@ public sealed class UiBadgeTests : IDisposable
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
 
         Ui.Badge(1);
+        Ui.EndWindow();
+
+        _ = Assert.Single(LogMessages.Messages);
+        Assert.Contains(LogMessages.Messages, static message => message.Contains("goes after the widget", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void GivenAWidgetWithABadge_WhenASecondIsAdded_ThenItIsAProblem()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        UiTestFrame.Begin(Size, Size, 1);
+        Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
         _ = UiTestFrame.ShowCollapsedPanel("Header"u8);
         Ui.Badge(1);
+
         Ui.BadgeDot(UiBadgeStatus.Error);
         Ui.EndWindow();
 
-        Assert.Equal(2, LogMessages.Messages.Count);
-        Assert.Contains(LogMessages.Messages, static message => message.Contains("goes after the widget", StringComparison.Ordinal));
+        _ = Assert.Single(LogMessages.Messages);
         Assert.Contains(LogMessages.Messages, static message => message.Contains("a widget has one badge", StringComparison.Ordinal));
     }
 

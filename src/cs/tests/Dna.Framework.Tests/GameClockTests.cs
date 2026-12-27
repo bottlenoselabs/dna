@@ -17,7 +17,7 @@ public sealed class GameClockTests : IDisposable
     }
 
     [Fact]
-    public void StepsDontDependOnTheFrameRate()
+    public void WhenClocksAdvanceAtDifferentFrameRates_ThenTheyTakeTheSameSteps()
     {
         foreach (var framesPerSecond in new[] { 7, 30, 59, 60, 120, 144, 1000 })
         {
@@ -38,7 +38,7 @@ public sealed class GameClockTests : IDisposable
     }
 
     [Fact]
-    public void AFrameBetweenStepsHasAFraction()
+    public void WhenAFrameEndsBetweenTwoSteps_ThenTheClockHasAFraction()
     {
         var clock = new GameClock(20);
 
@@ -50,18 +50,35 @@ public sealed class GameClockTests : IDisposable
     }
 
     [Fact]
-    public void APausedClockOnlyStepsWhenAsked()
+    public void GivenAPausedClock_WhenItAdvances_ThenItTakesNoStep()
     {
         var clock = new GameClock(60) { IsPaused = true };
 
         clock.Advance(TimeSpan.FromMilliseconds(100));
+
         Assert.Equal(0, TakeSteps(ref clock));
+    }
+
+    [Fact]
+    public void GivenAPausedClock_WhenItIsAskedToStepOnce_ThenItTakesOneStep()
+    {
+        var clock = new GameClock(60) { IsPaused = true };
+        clock.Advance(TimeSpan.FromMilliseconds(100));
 
         clock.StepOnce();
+
         Assert.Equal(1, TakeSteps(ref clock));
+    }
+
+    [Fact]
+    public void GivenAPausedClock_WhenItResumes_ThenItTakesOnlyTheStepsSinceThen()
+    {
+        var clock = new GameClock(60) { IsPaused = true };
+        clock.Advance(TimeSpan.FromMilliseconds(100));
 
         clock.IsPaused = false;
         clock.Advance(TimeSpan.FromMilliseconds(50));
+
         Assert.Equal(3, TakeSteps(ref clock));
     }
 
@@ -70,7 +87,7 @@ public sealed class GameClockTests : IDisposable
     [InlineData(2, 20)]
     [InlineData(0, 0)]
     [InlineData(-1, 0)]
-    public void SpeedChangesHowManyStepsThereAre(double speed, int expected)
+    public void GivenAClockWithASpeed_WhenItAdvances_ThenTheSpeedChangesHowManyStepsItTakes(double speed, int expected)
     {
         var clock = new GameClock(100) { Speed = speed };
 
@@ -80,19 +97,27 @@ public sealed class GameClockTests : IDisposable
     }
 
     [Fact]
-    public void ALongFrameIsCutShort()
+    public void WhenAFrameIsLong_ThenItIsCutShort()
     {
         var clock = new GameClock(60);
-        clock.Advance(TimeSpan.FromHours(1));
-        Assert.Equal(15, TakeSteps(ref clock));
 
+        clock.Advance(TimeSpan.FromHours(1));
+
+        Assert.Equal(15, TakeSteps(ref clock));
+    }
+
+    [Fact]
+    public void GivenAClockWithAMaximumElapsedTime_WhenAFrameIsLonger_ThenItIsCutToThat()
+    {
         var patientClock = new GameClock(60) { MaximumElapsedTime = TimeSpan.FromSeconds(2) };
+
         patientClock.Advance(TimeSpan.FromHours(1));
+
         Assert.Equal(120, TakeSteps(ref patientClock));
     }
 
     [Fact]
-    public void TimeDoesntGoBack()
+    public void WhenAClockAdvancesByLessThanZero_ThenItDoesNotGoBack()
     {
         var clock = new GameClock(60);
 
@@ -103,7 +128,7 @@ public sealed class GameClockTests : IDisposable
     }
 
     [Fact]
-    public void AClockThatWasntMadeIsAProblem()
+    public void GivenAClockThatWasNotMade_WhenItAdvances_ThenItIsAProblem()
     {
         var clock = default(GameClock);
 
@@ -114,7 +139,7 @@ public sealed class GameClockTests : IDisposable
     }
 
     [Fact]
-    public void AClockNeedsSteps()
+    public void WhenAClockIsMadeWithoutSteps_ThenItIsAProblemAndItHasOneStepPerSecond()
     {
         var clock = new GameClock(0);
 

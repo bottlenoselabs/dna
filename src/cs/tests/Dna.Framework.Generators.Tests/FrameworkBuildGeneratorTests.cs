@@ -12,7 +12,7 @@ public sealed class FrameworkBuildGeneratorTests
     private static readonly SourceFile Ui = new("/framework/Ui.cs", "struct Ui { int _count; }");
 
     [Fact]
-    public void TheSameFilesInAnotherOrderGiveTheSameHash()
+    public void GivenTheSameFilesInAnotherOrder_WhenTheHashIsGenerated_ThenItIsTheSame()
     {
         var build = Generate([Memory, Ui]);
 
@@ -21,22 +21,29 @@ public sealed class FrameworkBuildGeneratorTests
     }
 
     [Fact]
-    public void AChangedFileAndANewOneChangeTheHash()
+    public void WhenAFileChanges_ThenTheHashChanges()
     {
         var build = Generate([Memory, Ui]);
 
         Assert.NotEqual(build, Generate([new SourceFile(Memory.Path, "struct Memory { long _count; }"), Ui]));
+    }
+
+    [Fact]
+    public void WhenAFileIsAdded_ThenTheHashChanges()
+    {
+        var build = Generate([Memory, Ui]);
+
         Assert.NotEqual(build, Generate([Memory, Ui, new SourceFile("/framework/Log.cs", "struct Log;")]));
     }
 
     [Fact]
-    public void AnotherConstantChangesTheHash()
+    public void WhenAConstantChanges_ThenTheHashChanges()
     {
         Assert.NotEqual(Generate([Memory], "DNA_GPU_METAL"), Generate([Memory], "DNA_GPU_NONE"));
     }
 
     [Fact]
-    public void OnlyDnaFrameworkHasAHash()
+    public void GivenAnotherProject_WhenTheHashIsGenerated_ThenThereIsNone()
     {
         Assert.Empty(Generate([Memory], assemblyName: "Game"));
     }

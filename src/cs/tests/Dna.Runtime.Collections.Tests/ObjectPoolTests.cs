@@ -9,7 +9,7 @@ public sealed class ObjectPoolTests
     private const int RepeatCount = 1000;
 
     [Fact]
-    public void AnIdFindsItsItemUntilItIsRemoved()
+    public void GivenTwoItems_WhenOneIsChangedByItsId_ThenTheOtherIsNotChanged()
     {
         var pool = ObjectPool.Create<int>(Memory.Allocator, 4);
         var first = pool.Add(1);
@@ -20,7 +20,18 @@ public sealed class ObjectPoolTests
         Assert.Equal(11, pool.Get(first));
         Assert.Equal(2, pool.Get(second));
         Assert.Equal(2, pool.Count);
+        pool.Destroy();
+    }
+
+    [Fact]
+    public void GivenTwoItems_WhenOneIsRemoved_ThenOnlyTheOtherIsFound()
+    {
+        var pool = ObjectPool.Create<int>(Memory.Allocator, 4);
+        var first = pool.Add(1);
+        var second = pool.Add(2);
+
         Assert.True(pool.Remove(first));
+
         Assert.False(pool.Remove(first));
         Assert.False(pool.Contains(first));
         Assert.True(pool.Contains(second));
@@ -29,7 +40,7 @@ public sealed class ObjectPoolTests
     }
 
     [Fact]
-    public void AnOldIdDoesntFindTheItemThatTookItsPlace()
+    public void GivenAnItemThatWasRemoved_WhenAnotherTakesItsPlace_ThenTheOldIdDoesNotFindIt()
     {
         var pool = ObjectPool.Create<int>(Memory.Allocator, 1);
         var old = pool.Add(1);
@@ -45,7 +56,7 @@ public sealed class ObjectPoolTests
     }
 
     [Fact]
-    public void AnIdOfABiggerPoolIsntFound()
+    public void GivenAnIdOfABiggerPool_WhenItIsLookedFor_ThenItIsNotFound()
     {
         var small = ObjectPool.Create<int>(Memory.Allocator, 1);
         var big = ObjectPool.Create<int>(Memory.Allocator, 100);
@@ -56,13 +67,21 @@ public sealed class ObjectPoolTests
         }
 
         Assert.False(small.Contains(last));
-        Assert.False(small.Contains(default));
         small.Destroy();
         big.Destroy();
     }
 
     [Fact]
-    public void ForeachGivesEachItemAndItsId()
+    public void GivenADefaultId_WhenItIsLookedFor_ThenItIsNotFound()
+    {
+        var small = ObjectPool.Create<int>(Memory.Allocator, 1);
+
+        Assert.False(small.Contains(default));
+        small.Destroy();
+    }
+
+    [Fact]
+    public void GivenAPoolWithARemovedItem_WhenItIsReadWithForeach_ThenItGivesEachItemLeftAndItsId()
     {
         var pool = ObjectPool.Create<int>(Memory.Allocator, 4);
         var first = pool.Add(1);
@@ -82,7 +101,7 @@ public sealed class ObjectPoolTests
     }
 
     [Fact]
-    public void ItemsCanBeRemovedInAForeach()
+    public void WhenItemsAreRemovedInAForeach_ThenTheOthersStay()
     {
         var pool = ObjectPool.Create<int>(Memory.Allocator, 10);
         for (var i = 0; i < 10; i++)
@@ -110,7 +129,7 @@ public sealed class ObjectPoolTests
     }
 
     [Fact]
-    public void AClearedPoolHasRoomAndOldIdsArentFound()
+    public void GivenAFullPool_WhenItIsCleared_ThenItHasRoomAndOldIdsAreNotFound()
     {
         var pool = ObjectPool.Create<int>(Memory.Allocator, 2);
         var first = pool.Add(1);
@@ -129,7 +148,7 @@ public sealed class ObjectPoolTests
     }
 
     [Fact]
-    public void AnIdCanBeAKey()
+    public void GivenIdsAsKeys_WhenAnItemTakesAnotherOnesPlace_ThenEachIdHasItsOwnValue()
     {
         var pool = ObjectPool.Create<int>(Memory.Allocator, 2);
         var names = HashMapDynamic.Create<Id<int>, int>(Memory.Allocator);
@@ -149,7 +168,7 @@ public sealed class ObjectPoolTests
     }
 
     [Fact]
-    public void UsingAPoolMakesNoGarbage()
+    public void GivenAPoolThatWasUsed_WhenItIsUsedAgain_ThenNoGarbageIsMade()
     {
         var pool = ObjectPool.Create<int>(Memory.Allocator, 64);
         _ = Use(pool);

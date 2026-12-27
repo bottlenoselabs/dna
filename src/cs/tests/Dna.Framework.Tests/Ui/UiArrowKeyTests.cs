@@ -89,7 +89,7 @@ public sealed class UiArrowKeyTests : IDisposable
     }
 
     [Fact]
-    public void RightAndLeftMoveAFocusedSliderByAHundredthOfItsRange()
+    public void GivenAFocusedSlider_WhenRightAndLeftArePressed_ThenItMovesByAHundredthOfItsRange()
     {
         InitializeOrSkip();
         _value = 5;
@@ -110,7 +110,7 @@ public sealed class UiArrowKeyTests : IDisposable
     [Theory]
     [InlineData(Key.LeftShift)]
     [InlineData(Key.RightShift)]
-    public void WithShiftTheArrowsMoveASliderByATenthOfItsRange(Key shift)
+    public void GivenAFocusedSlider_WhenArrowsArePressedWithShift_ThenItMovesByATenthOfItsRange(Key shift)
     {
         InitializeOrSkip();
         _value = 5;
@@ -132,7 +132,7 @@ public sealed class UiArrowKeyTests : IDisposable
     }
 
     [Fact]
-    public void HomeAndEndMoveASliderToItsEnds()
+    public void GivenAFocusedSlider_WhenEndAndHomeArePressed_ThenItMovesToItsEnds()
     {
         InitializeOrSkip();
         _value = 5;
@@ -150,7 +150,7 @@ public sealed class UiArrowKeyTests : IDisposable
     }
 
     [Fact]
-    public void ASliderStopsAtItsEnds()
+    public void GivenAFocusedSlider_WhenArrowsArePressedPastItsEnds_ThenItStopsThere()
     {
         InitializeOrSkip();
         _value = 9.95f;
@@ -171,7 +171,7 @@ public sealed class UiArrowKeyTests : IDisposable
     }
 
     [Fact]
-    public void AHeldArrowKeepsMovingASliderAndTwoPressesBeforeAFrameMoveItTwice()
+    public void GivenAFocusedSlider_WhenAnArrowIsHeldOrPressedTwiceInAFrame_ThenItMovesEachTime()
     {
         InitializeOrSkip();
         _value = 5;
@@ -194,7 +194,7 @@ public sealed class UiArrowKeyTests : IDisposable
     [InlineData(Key.DownArrow)]
     [InlineData(Key.Enter)]
     [InlineData(Key.Space)]
-    public void AKeyThatASliderDoesntUseIsTheUisAndDoesntMoveIt(Key key)
+    public void GivenAFocusedSlider_WhenAKeyItDoesNotUseIsPressed_ThenTheKeyIsTheUisAndItDoesNotMove(Key key)
     {
         InitializeOrSkip();
         _value = 5;
@@ -209,7 +209,7 @@ public sealed class UiArrowKeyTests : IDisposable
     [Theory]
     [InlineData(3, 3)]
     [InlineData(5, 1)]
-    public void ASliderWithoutARangeDoesntMove(float minimum, float maximum)
+    public void GivenAFocusedSliderWithoutARange_WhenRightAndEndArePressed_ThenItDoesNotMove(float minimum, float maximum)
     {
         InitializeOrSkip();
         _value = 3;
@@ -229,7 +229,7 @@ public sealed class UiArrowKeyTests : IDisposable
     }
 
     [Fact]
-    public void AWholeSliderMovesByOneAndByTenWithShift()
+    public void GivenAFocusedWholeSlider_WhenArrowsArePressed_ThenItMovesByOneAndByTenWithShift()
     {
         InitializeOrSkip();
         _whole = 50;
@@ -260,7 +260,7 @@ public sealed class UiArrowKeyTests : IDisposable
     }
 
     [Fact]
-    public void AnArrowMovesTheSliderThatHadFocusWhenItWasPressed()
+    public void GivenTwoSliders_WhenAnArrowAndThenTabArePressedInAFrame_ThenTheSliderThatHadFocusMoves()
     {
         InitializeOrSkip();
         _value = 5;
@@ -284,7 +284,7 @@ public sealed class UiArrowKeyTests : IDisposable
     }
 
     [Fact]
-    public void OfTheKeysOfTwoWidgetsBeforeAFrameTheLastWidgetGetsItsOwn()
+    public void GivenTwoSliders_WhenBothGetAnArrowInAFrame_ThenOnlyTheLastMoves()
     {
         InitializeOrSkip();
         _value = 5;
@@ -305,7 +305,7 @@ public sealed class UiArrowKeyTests : IDisposable
     }
 
     [Fact]
-    public void AnArrowOnASliderDoesntOpenTheDropdownOrTheHeaderInItsWindow()
+    public void GivenAFocusedSlider_WhenArrowsArePressed_ThenTheDropdownAndTheHeaderInItsWindowStayClosed()
     {
         InitializeOrSkip();
         _value = 5;
@@ -327,7 +327,7 @@ public sealed class UiArrowKeyTests : IDisposable
     }
 
     [Fact]
-    public void TabStopsOnASliderBetweenTwoButtons()
+    public void GivenASliderBetweenTwoButtons_WhenTabIsPressed_ThenItStopsOnTheSlider()
     {
         InitializeOrSkip();
         _value = 5;
@@ -350,7 +350,7 @@ public sealed class UiArrowKeyTests : IDisposable
     }
 
     [Fact]
-    public void AFocusedSliderHasAnOutlineTwoPixelsAroundItsThumb()
+    public void GivenASlider_WhenItGetsFocus_ThenItHasAnOutlineTwoPixelsAroundItsThumb()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -382,7 +382,7 @@ public sealed class UiArrowKeyTests : IDisposable
     [InlineData(Key.RightArrow)]
     [InlineData(Key.Home)]
     [InlineData(Key.End)]
-    public void OnlyDownOfTheArrowsOpensAFocusedDropdownsList(Key key)
+    public void GivenAFocusedDropdown_WhenAnotherKeyAndThenDownArePressed_ThenOnlyDownOpensItsList(Key key)
     {
         InitializeOrSkip();
         FocusTheDropdown();
@@ -401,7 +401,7 @@ public sealed class UiArrowKeyTests : IDisposable
     [InlineData(Key.Enter)]
     [InlineData(Key.KeypadEnter)]
     [InlineData(Key.Space)]
-    public void DownMovesTheHighlightAndAKeyChoosesTheHighlightedOptionAndClosesTheList(Key key)
+    public void GivenAnOpenList_WhenDownAndThenAKeyThatChoosesArePressed_ThenTheNextOptionIsChosenAndItCloses(Key key)
     {
         InitializeOrSkip();
         FocusTheDropdown();
@@ -424,7 +424,7 @@ public sealed class UiArrowKeyTests : IDisposable
     [InlineData(Key.DownArrow)]
     [InlineData(Key.Enter)]
     [InlineData(Key.Space)]
-    public void TheCurrentOptionIsHighlightedWhenAKeyOpensTheList(Key key)
+    public void GivenAFocusedDropdown_WhenAKeyOpensItsList_ThenTheCurrentOptionIsHighlighted(Key key)
     {
         InitializeOrSkip();
         _current = 2;
@@ -442,7 +442,7 @@ public sealed class UiArrowKeyTests : IDisposable
     }
 
     [Fact]
-    public void TheHighlightStopsAtTheFirstAndTheLastOption()
+    public void GivenAnOpenList_WhenUpIsPressedPastTheFirstOption_ThenTheHighlightStopsThere()
     {
         InitializeOrSkip();
         _current = 1;
@@ -456,7 +456,16 @@ public sealed class UiArrowKeyTests : IDisposable
         }
 
         Assert.Equal(0, Choose());
+    }
+
+    [Fact]
+    public void GivenAnOpenList_WhenDownIsPressedPastTheLastOption_ThenTheHighlightStopsThere()
+    {
+        InitializeOrSkip();
+        _current = 1;
+        FocusTheDropdown();
         OpenTheList();
+
         for (var press = 0; press < Names.Length; press++)
         {
             Assert.True(Down(Key.DownArrow));
@@ -467,7 +476,7 @@ public sealed class UiArrowKeyTests : IDisposable
     }
 
     [Fact]
-    public void UpMovesTheHighlightToTheOptionBefore()
+    public void GivenAnOpenList_WhenUpIsPressed_ThenTheOptionBeforeIsHighlighted()
     {
         InitializeOrSkip();
         _current = 2;
@@ -481,7 +490,7 @@ public sealed class UiArrowKeyTests : IDisposable
     }
 
     [Fact]
-    public void HomeAndEndHighlightTheFirstAndTheLastOption()
+    public void GivenAnOpenList_WhenEndIsPressed_ThenTheLastOptionIsHighlighted()
     {
         InitializeOrSkip();
         _current = 1;
@@ -490,9 +499,18 @@ public sealed class UiArrowKeyTests : IDisposable
 
         Assert.True(Down(Key.End));
         Assert.True(ShowDropdown());
+
         Assert.Equal(2, Choose());
+    }
+
+    [Fact]
+    public void GivenAnOpenList_WhenHomeIsPressed_ThenTheFirstOptionIsHighlighted()
+    {
+        InitializeOrSkip();
         _current = 1;
+        FocusTheDropdown();
         OpenTheList();
+
         Assert.True(Down(Key.Home));
         Assert.True(ShowDropdown());
 
@@ -500,7 +518,7 @@ public sealed class UiArrowKeyTests : IDisposable
     }
 
     [Fact]
-    public void TheHighlightMovesOnceAFrameAndAHeldArrowKeepsMovingIt()
+    public void GivenAnOpenList_WhenDownIsPressedTwiceInAFrameAndHeld_ThenTheHighlightMovesOnceAFrame()
     {
         InitializeOrSkip();
         FocusManyOptions();
@@ -522,7 +540,7 @@ public sealed class UiArrowKeyTests : IDisposable
     }
 
     [Fact]
-    public void EscapeClosesTheListAndKeepsTheOldValueAndTheNextListStartsAtTheCurrentOption()
+    public void GivenAMovedHighlight_WhenEscapeClosesTheList_ThenTheValueIsKeptAndTheNextListStartsAtIt()
     {
         InitializeOrSkip();
         FocusTheDropdown();
@@ -540,7 +558,7 @@ public sealed class UiArrowKeyTests : IDisposable
     }
 
     [Fact]
-    public void WithoutACurrentOptionDownHighlightsTheFirstAndUpTheLast()
+    public void GivenAnOpenListWithoutACurrentOption_WhenDownIsPressed_ThenTheFirstOptionIsHighlighted()
     {
         InitializeOrSkip();
         _current = NoOption;
@@ -549,10 +567,18 @@ public sealed class UiArrowKeyTests : IDisposable
 
         Assert.True(Down(Key.DownArrow));
         Assert.True(ShowDropdown());
+
         Assert.Equal(0, Choose());
+    }
+
+    [Fact]
+    public void GivenAnOpenListWithoutACurrentOption_WhenUpIsPressed_ThenTheLastOptionIsHighlighted()
+    {
+        InitializeOrSkip();
         _current = NoOption;
-        _chosen = NoOption;
+        FocusTheDropdown();
         OpenTheList();
+
         Assert.True(Down(Key.UpArrow));
         Assert.True(ShowDropdown());
 
@@ -560,7 +586,7 @@ public sealed class UiArrowKeyTests : IDisposable
     }
 
     [Fact]
-    public void WithoutAHighlightedOptionEnterClosesTheListAndChoosesNone()
+    public void GivenAnOpenListWithoutACurrentOption_WhenEnterIsPressed_ThenItClosesAndNoneIsChosen()
     {
         InitializeOrSkip();
         _current = NoOption;
@@ -575,7 +601,7 @@ public sealed class UiArrowKeyTests : IDisposable
     }
 
     [Fact]
-    public void AClickStillChoosesAnOptionOfAListThatAKeyOpened()
+    public void GivenAListThatAKeyOpened_WhenAnOptionIsClicked_ThenItIsChosen()
     {
         InitializeOrSkip();
         FocusTheDropdown();
@@ -589,7 +615,7 @@ public sealed class UiArrowKeyTests : IDisposable
     }
 
     [Fact]
-    public void TheHighlightFollowsTheKeysAndNotTheMouseWhileTheDropdownHasFocus()
+    public void GivenAListThatAKeyOpened_WhenTheMouseMovesAndDownIsPressed_ThenTheHighlightFollowsOnlyTheKey()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -614,7 +640,7 @@ public sealed class UiArrowKeyTests : IDisposable
     }
 
     [Fact]
-    public void AListThatTheMouseOpenedHighlightsTheOptionUnderTheMouse()
+    public void GivenAListThatTheMouseOpened_WhenTheMouseMoves_ThenTheOptionUnderItIsHighlighted()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -633,7 +659,7 @@ public sealed class UiArrowKeyTests : IDisposable
     }
 
     [Fact]
-    public void ATallListScrollsToTheHighlightedOption()
+    public void GivenATallList_WhenItOpensAtItsLastOption_ThenItScrollsToThatOption()
     {
         InitializeOrSkip();
         _current = ManyOptions - 1;
@@ -646,13 +672,21 @@ public sealed class UiArrowKeyTests : IDisposable
         _current = 0;
         Click(OnTheLastRowOfATallList);
         Assert.True(ShowManyOptions());
-        Assert.Equal(ManyOptions - 1, _chosen);
 
-        _chosen = NoOption;
+        Assert.Equal(ManyOptions - 1, _chosen);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void GivenATallListAtItsLastOption_WhenHomeIsPressed_ThenItScrollsToTheFirstOption()
+    {
+        InitializeOrSkip();
+        _current = ManyOptions - 1;
         FocusManyOptions();
         Assert.True(Down(Key.DownArrow));
         Assert.True(ShowManyOptions());
         Assert.True(ShowManyOptions());
+
         Assert.True(Down(Key.Home));
         Assert.True(ShowManyOptions());
         Assert.True(ShowManyOptions());
@@ -666,7 +700,7 @@ public sealed class UiArrowKeyTests : IDisposable
     [Theory]
     [InlineData(224)]
     [InlineData(245)]
-    public void ATallListScrollsUntilTheHighlightedOptionIsItsLastRow(float insideOfTheLastRow)
+    public void GivenATallList_WhenItOpensAtAMiddleOption_ThenItScrollsUntilThatOptionIsItsLastRow(float insideOfTheLastRow)
     {
         InitializeOrSkip();
         _current = ManyOptions / 2;
@@ -686,7 +720,7 @@ public sealed class UiArrowKeyTests : IDisposable
     [Theory]
     [InlineData(83)]
     [InlineData(103)]
-    public void ATallListScrollsUntilTheHighlightedOptionIsItsFirstRow(float insideOfTheFirstRow)
+    public void GivenATallListAtItsLastOption_WhenUpIsPressedOften_ThenItScrollsUntilTheHighlightIsItsFirstRow(float insideOfTheFirstRow)
     {
         InitializeOrSkip();
         _current = ManyOptions - 1;
@@ -709,7 +743,7 @@ public sealed class UiArrowKeyTests : IDisposable
     }
 
     [Fact]
-    public void TheWheelScrollsAListThatAKeyOpenedAndAKeyScrollsItBackToTheHighlight()
+    public void GivenAListThatAKeyOpened_WhenTheWheelScrollsItAndAKeyIsPressed_ThenItScrollsBackToTheHighlight()
     {
         InitializeOrSkip();
         FocusManyOptions();
@@ -729,7 +763,7 @@ public sealed class UiArrowKeyTests : IDisposable
     }
 
     [Fact]
-    public void AHighlightedOptionThatIsntShownAnymoreIsForgotten()
+    public void GivenAHighlightedOption_WhenItIsNotShownAnymore_ThenItIsForgotten()
     {
         InitializeOrSkip();
         FocusTheDropdown();
@@ -748,7 +782,7 @@ public sealed class UiArrowKeyTests : IDisposable
     }
 
     [Fact]
-    public void AUiThatStartsAgainForgetsTheHighlightedOption()
+    public void GivenAHighlightedOption_WhenTheUiStartsAgain_ThenItIsForgotten()
     {
         InitializeOrSkip();
         _current = ManyOptions - 1;
@@ -772,7 +806,7 @@ public sealed class UiArrowKeyTests : IDisposable
     }
 
     [Fact]
-    public void RightOpensAFocusedHeaderAndLeftClosesIt()
+    public void GivenAFocusedHeader_WhenRightAndLeftArePressed_ThenItOpensAndCloses()
     {
         InitializeOrSkip();
         FocusTheHeader();
@@ -797,7 +831,7 @@ public sealed class UiArrowKeyTests : IDisposable
     [InlineData(Key.DownArrow)]
     [InlineData(Key.Home)]
     [InlineData(Key.End)]
-    public void AKeyThatDoesntOpenAHeaderKeepsNoStateForIt(Key key)
+    public void GivenAFocusedHeader_WhenAKeyThatDoesNotOpenItIsPressed_ThenNoStateIsKeptForIt(Key key)
     {
         InitializeOrSkip();
         FocusTheHeader();
@@ -812,7 +846,7 @@ public sealed class UiArrowKeyTests : IDisposable
     [InlineData(Key.Enter)]
     [InlineData(Key.KeypadEnter)]
     [InlineData(Key.Space)]
-    public void AKeyCollapsesTheWindowWhoseTitleHasFocusAndOpensItAgain(Key key)
+    public void GivenAWindowWhoseTitleHasFocus_WhenEnterOrSpaceIsPressedTwice_ThenItCollapsesAndOpensAgain(Key key)
     {
         InitializeOrSkip();
         FocusTheTitle();
@@ -834,7 +868,7 @@ public sealed class UiArrowKeyTests : IDisposable
     [InlineData(Key.RightArrow, 8, 0)]
     [InlineData(Key.UpArrow, 0, -8)]
     [InlineData(Key.DownArrow, 0, 8)]
-    public void AnArrowMovesTheWindowWhoseTitleHasFocusByEightPixels(
+    public void GivenAWindowWhoseTitleHasFocus_WhenAnArrowIsPressed_ThenItMovesByEightPixels(
         Key key,
         float x,
         float y)
@@ -853,7 +887,7 @@ public sealed class UiArrowKeyTests : IDisposable
     [Theory]
     [InlineData(Key.LeftShift)]
     [InlineData(Key.RightShift)]
-    public void WithShiftAnArrowMovesTheWindowByThirtyTwoPixels(Key shift)
+    public void GivenAWindowWhoseTitleHasFocus_WhenAnArrowIsPressedWithShift_ThenItMovesByThirtyTwoPixels(Key shift)
     {
         InitializeOrSkip();
         FocusTheTitle();
@@ -871,7 +905,7 @@ public sealed class UiArrowKeyTests : IDisposable
     }
 
     [Fact]
-    public void AHeldArrowKeepsMovingAWindowAndTwoPressesBeforeAFrameMoveItTwice()
+    public void GivenAWindowWhoseTitleHasFocus_WhenAnArrowIsHeldOrPressedTwiceInAFrame_ThenItMovesEachTime()
     {
         InitializeOrSkip();
         FocusTheTitle();
@@ -891,7 +925,7 @@ public sealed class UiArrowKeyTests : IDisposable
     [Theory]
     [InlineData(Key.Home)]
     [InlineData(Key.End)]
-    public void HomeAndEndDontMoveAWindow(Key key)
+    public void GivenAWindowWhoseTitleHasFocus_WhenHomeOrEndIsPressed_ThenItDoesNotMove(Key key)
     {
         InitializeOrSkip();
         FocusTheTitle();
@@ -903,7 +937,7 @@ public sealed class UiArrowKeyTests : IDisposable
     }
 
     [Fact]
-    public void AnArrowOnAWidgetDoesntMoveItsWindow()
+    public void GivenAFocusedWidget_WhenArrowsArePressed_ThenItsWindowDoesNotMove()
     {
         InitializeOrSkip();
         FocusTheTitle();
@@ -918,7 +952,7 @@ public sealed class UiArrowKeyTests : IDisposable
     }
 
     [Fact]
-    public void AWindowThatAnArrowMovedUpIsAsTallAsTheScreenUnderItsNewTop()
+    public void GivenATallWindow_WhenAnArrowMovesItUp_ThenItIsAsTallAsTheScreenUnderItsNewTop()
     {
         InitializeOrSkip();
         ShowATallWindow();
@@ -936,7 +970,7 @@ public sealed class UiArrowKeyTests : IDisposable
     }
 
     [Fact]
-    public void AWindowThatAnArrowMovedIsDrawnWhereItMovedTo()
+    public void GivenAWindowWhoseTitleHasFocus_WhenAnArrowMovesIt_ThenItIsDrawnWhereItMovedTo()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -953,7 +987,7 @@ public sealed class UiArrowKeyTests : IDisposable
     }
 
     [Fact]
-    public void AFocusedTitleHasAnOutlineInsideOfItsEdge()
+    public void GivenAWindow_WhenItsTitleGetsFocus_ThenTheTitleHasAnOutlineInsideOfItsEdge()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -991,7 +1025,7 @@ public sealed class UiArrowKeyTests : IDisposable
     }
 
     [Fact]
-    public void UsingTheArrowKeysMakesNoGarbage()
+    public void GivenAWindowWithWidgets_WhenTheArrowKeysAreUsed_ThenNoGarbageIsMade()
     {
         InitializeOrSkip();
         _value = 5;

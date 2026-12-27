@@ -26,7 +26,7 @@ public sealed class FilesDotNetTests : IDisposable
     }
 
     [Fact]
-    public void AReadOnlyFileIsntReplaced()
+    public void GivenAReadOnlyFile_WhenItIsReplaced_ThenItKeepsItsText()
     {
         File.WriteAllText(_path, "Old");
         File.SetAttributes(_path, FileAttributes.ReadOnly);
@@ -42,7 +42,7 @@ public sealed class FilesDotNetTests : IDisposable
     [Theory]
     [InlineData("/dev/full")]
     [InlineData("/dev/null")]
-    public void AFileThatCantBeWrittenOrFlushedKeepsItsText(string device)
+    public void GivenAFileThatCannotBeWrittenOrFlushed_WhenItIsReplaced_ThenItKeepsItsText(string device)
     {
         Assert.SkipUnless(OperatingSystem.IsLinux(), "Only Linux has a device that can't be written and one that can't be flushed.");
         File.WriteAllText(_path, "Old");
@@ -56,7 +56,7 @@ public sealed class FilesDotNetTests : IDisposable
     }
 
     [Fact]
-    public void ThePlayersFolderIsWhereTheOperatingSystemExpectsIt()
+    public void GivenAGamesId_WhenAPlayerDataPathIsWritten_ThenItIsWhereTheOperatingSystemExpectsIt()
     {
         var id = "dna-tests"u8;
         var destination = new byte[Files.MaximumPathLength];

@@ -18,7 +18,7 @@ public sealed class IconReaderTests : IDisposable
     }
 
     [Fact]
-    public void AStrokedPathHasItsWidthAndNoFill()
+    public void WhenAStrokedPathIsRead_ThenItHasItsWidthAndNoFill()
     {
         var shape = Assert.Single(Read("""<path d="M3 8h10" fill="none" stroke="#9aa1ac" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"></path>"""));
 
@@ -28,7 +28,7 @@ public sealed class IconReaderTests : IDisposable
     }
 
     [Fact]
-    public void APathWithoutAFillIsFilledAndWithoutAStrokeHasNone()
+    public void GivenAPathWithoutAFillOrAStroke_WhenItIsRead_ThenItIsFilledAndHasNoStroke()
     {
         var shape = Assert.Single(Read("""<path d="M4 4h8v8z"/>"""));
 
@@ -37,7 +37,7 @@ public sealed class IconReaderTests : IDisposable
     }
 
     [Fact]
-    public void AStrokeWithoutAWidthIsOneWide()
+    public void GivenAStrokeWithoutAWidth_WhenItIsRead_ThenItIsOneWide()
     {
         var shape = Assert.Single(Read("""<path d="M3 8h10" fill="none" stroke="black"/>"""));
 
@@ -45,7 +45,7 @@ public sealed class IconReaderTests : IDisposable
     }
 
     [Fact]
-    public void TheTitleIsLeftOutAndEachPathIsAShape()
+    public void GivenAnIconWithATitleAndTwoPaths_WhenItIsRead_ThenOnlyEachPathIsAShape()
     {
         var shapes = Read("""<title>Two</title><path d="M3 4h10" fill="none" stroke="black"/><path d="M4 8h8v4z"/>""");
 
@@ -64,7 +64,7 @@ public sealed class IconReaderTests : IDisposable
     [InlineData(SvgStart + """<path d="M0 0h4" stroke="black" stroke-width="wide"/>""" + SvgEnd, "stroke-width")]
     [InlineData(SvgStart + """<path d="M0 0Q1 1 2 2"/>""" + SvgEnd, "'Q'")]
     [InlineData("M0 0h4", "XML")]
-    public void AnIconThatCantBeReadSaysWhy(string svg, string problemPart)
+    public void WhenAnIconThatCannotBeReadIsRead_ThenTheProblemSaysWhy(string svg, string problemPart)
     {
         var path = Path.Combine(_folder.FullName, "icon.svg");
         File.WriteAllText(path, svg);

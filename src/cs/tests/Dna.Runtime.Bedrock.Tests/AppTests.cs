@@ -9,7 +9,7 @@ namespace bottlenoselabs.Dna.Runtime.Tests;
 public sealed class AppTests
 {
     [Fact]
-    public void TheCommandLineIsReadAsArgumentsThatEachEndWithAZero()
+    public void WhenTheCommandLineIsRead_ThenItsArgumentsEndWithAZero()
     {
         var arguments = new byte[App.MaximumArgumentsLength];
 
@@ -20,7 +20,7 @@ public sealed class AppTests
     }
 
     [Fact]
-    public void TheArgumentsAreThoseThatDotNetSees()
+    public void WhenTheCommandLineIsRead_ThenItsArgumentsAreThoseThatDotNetSees()
     {
         var arguments = new byte[App.MaximumArgumentsLength];
 
@@ -42,7 +42,7 @@ public sealed class AppTests
     [InlineData("game.exe \"\" x", new[] { "", "x" })]
     [InlineData("game.exe é😀", new[] { "é😀" })]
     [SupportedOSPlatform("windows")]
-    public void AWindowsCommandLineIsSplitAsWindowsDoes(string commandLine, string[] expected)
+    public void WhenAWindowsCommandLineIsSplit_ThenItsArgumentsAreAsWindowsSplitsThem(string commandLine, string[] expected)
     {
         var arguments = new byte[App.MaximumArgumentsLength];
 
@@ -53,7 +53,7 @@ public sealed class AppTests
 
     [Fact]
     [SupportedOSPlatform("windows")]
-    public void ACommandLineThatDoesntFitIsntRead()
+    public void WhenAWindowsCommandLineIsSplit_ThenItIsReadOnlyIfItsArgumentsFit()
     {
         var arguments = new byte[8];
 
@@ -73,9 +73,14 @@ public sealed class AppTests
     }
 
     [Fact]
-    public void AProgramWithAPathThatDoesntFitIsntStarted()
+    public void WhenAProgramsPathDoesNotFit_ThenItIsNotStarted()
     {
         Assert.False(App.StartProgram(new byte[4096], "a"u8));
+    }
+
+    [Fact]
+    public void WhenAProgramHasNoPath_ThenItIsNotStarted()
+    {
         Assert.False(App.StartProgram(default, "a"u8));
     }
 }

@@ -46,7 +46,7 @@ public sealed class UiTextTests : IDisposable
     [InlineData(2)]
     [InlineData(3)]
     [InlineData(4)]
-    public void TextIsDrawnFromItsCharactersCellsInTheFontsAtlasAtTheScale(int scale)
+    public void WhenTextIsDrawnAtAScale_ThenItIsFromItsCharactersCellsInTheFontsAtlas(int scale)
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -70,7 +70,7 @@ public sealed class UiTextTests : IDisposable
     }
 
     [Fact]
-    public void EveryCharacterOfTheFontIsDrawnFromItsOwnCell()
+    public void WhenEachCharacterOfTheFontIsDrawn_ThenItIsFromItsOwnCell()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -108,7 +108,7 @@ public sealed class UiTextTests : IDisposable
     }
 
     [Fact]
-    public void ALetterIsTheRightWayUpAndTheRightWayAround()
+    public void WhenALetterIsDrawn_ThenItIsTheRightWayUpAndTheRightWayAround()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -130,7 +130,7 @@ public sealed class UiTextTests : IDisposable
     [InlineData(2)]
     [InlineData(3)]
     [InlineData(4)]
-    public void ALetterStandsOnAWholePixelAtEveryScale(int scale)
+    public void WhenALetterIsDrawnAtAScale_ThenItStandsOnAWholePixel(int scale)
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -146,7 +146,7 @@ public sealed class UiTextTests : IDisposable
     }
 
     [Fact]
-    public void ALetterWithATailReachesBelowTheOthers()
+    public void WhenALetterWithATailIsDrawn_ThenItReachesBelowTheOthers()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -166,7 +166,7 @@ public sealed class UiTextTests : IDisposable
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(3)]
-    public void ACharacterIsAWholeNumberOfPixelsAfterTheOneBeforeItAtEveryScale(int scale)
+    public void WhenCharactersAreDrawnAtAScale_ThenEachIsAWholeNumberOfPixelsAfterTheOneBeforeIt(int scale)
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -194,7 +194,7 @@ public sealed class UiTextTests : IDisposable
     }
 
     [Fact]
-    public void ANewLineStartsALineBelowTheFirstCharacter()
+    public void WhenTextWithANewLineIsDrawn_ThenItsNextLineStartsBelowTheFirstCharacter()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -222,7 +222,7 @@ public sealed class UiTextTests : IDisposable
     }
 
     [Fact]
-    public void TextTakesItsColor()
+    public void WhenTextIsDrawnInAColor_ThenItHasThatColor()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -236,7 +236,7 @@ public sealed class UiTextTests : IDisposable
     }
 
     [Fact]
-    public void TextIsLeftOutOutsideTheClip()
+    public void GivenAClip_WhenTextIsDrawn_ThenWhatIsOutsideTheClipIsLeftOut()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -254,7 +254,7 @@ public sealed class UiTextTests : IDisposable
     }
 
     [Fact]
-    public void ASpaceMovesOnWithoutAShape()
+    public void WhenASpaceIsAdded_ThenItMovesOnWithoutAShape()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
@@ -266,7 +266,7 @@ public sealed class UiTextTests : IDisposable
     }
 
     [Fact]
-    public void ACharacterThatTheFontDoesntHaveIsAQuestionMarkAndOneWarning()
+    public void WhenACharacterThatTheFontDoesNotHaveIsAdded_ThenItIsAQuestionMarkAndOneWarning()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
@@ -286,7 +286,7 @@ public sealed class UiTextTests : IDisposable
     }
 
     [Fact]
-    public void EveryPrintableCharacterHasItsOwnGlyph()
+    public void WhenAPrintableCharactersGlyphIsLookedUp_ThenItIsNotTheUnknownOne()
     {
         InitializeOrSkip();
         var unknown = UiFont.GetCell(UiTextStyle.Value, new Rune('?'));
@@ -308,7 +308,7 @@ public sealed class UiTextTests : IDisposable
     }
 
     [Fact]
-    public void TextIsMeasuredInItsWidestLineAndItsLines()
+    public void WhenTextIsMeasured_ThenItIsAsWideAsItsWidestLineAndAsTallAsItsLines()
     {
         InitializeOrSkip();
 
@@ -320,7 +320,7 @@ public sealed class UiTextTests : IDisposable
     }
 
     [Fact]
-    public void EveryCharacterIsAsWideAsTheOthersSoThatColumnsLineUp()
+    public void WhenEachCharacterOfTheFontIsMeasured_ThenItIsAsWideAsTheOthersSoThatColumnsLineUp()
     {
         InitializeOrSkip();
 
@@ -332,17 +332,23 @@ public sealed class UiTextTests : IDisposable
     }
 
     [Fact]
-    public void BeforeTheUiIsInitializedTextIsNothing()
+    public void GivenAUiThatIsNotInitialized_WhenTextIsMeasured_ThenItHasNoSize()
     {
         Assert.Equal(Vector2.Zero, Ui.MeasureText("Ab\nc"u8, UiTextStyle.Value));
 
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void GivenAUiThatIsNotInitialized_WhenTextIsAdded_ThenItIsNotAProblem()
+    {
         AddValue(Inset, "Ab\nc"u8, WhiteColor);
 
         Assert.Empty(LogMessages.Messages);
     }
 
     [Fact]
-    public void TheCookedFontIsRead()
+    public void WhenTheCookedFontIsRead_ThenItHasItsNumbers()
     {
         var isRead = UiFont.TryRead(UiTestFont.ReadFile(UiFontFace.Mono), out var header);
 
@@ -368,7 +374,7 @@ public sealed class UiTextTests : IDisposable
     [InlineData(16, 0)]
     [InlineData(28, 127)]
     [InlineData(32, 31)]
-    public void AFontWithANumberThatCantBeIsntRead(int offset, int value)
+    public void GivenAFontWithANumberThatCannotBe_WhenItIsRead_ThenItFails(int offset, int value)
     {
         var bytes = UiTestFont.ReadFile(UiFontFace.Mono);
         BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(offset), value);
@@ -384,7 +390,7 @@ public sealed class UiTextTests : IDisposable
     [InlineData(28)]
     [InlineData(5000)]
     [InlineData(-1)]
-    public void AFontThatIsCutShortIsntRead(int length)
+    public void GivenAFontThatIsCutShort_WhenItIsRead_ThenItFails(int length)
     {
         var bytes = UiTestFont.ReadFile(UiFontFace.Mono);
 
@@ -394,7 +400,7 @@ public sealed class UiTextTests : IDisposable
     }
 
     [Fact]
-    public void AFontWithMoreBytesThanItsAtlasIsntRead()
+    public void GivenAFontWithMoreBytesThanItsAtlas_WhenItIsRead_ThenItFails()
     {
         byte[] bytes = [.. UiTestFont.ReadFile(UiFontFace.Mono), 0];
 
@@ -404,7 +410,7 @@ public sealed class UiTextTests : IDisposable
     }
 
     [Fact]
-    public void AFontWithACellOutsideItsAtlasIsntRead()
+    public void GivenAFontWithACellOutsideItsAtlas_WhenItIsRead_ThenItFails()
     {
         var bytes = UiTestFont.ReadFile(UiFontFace.Mono);
         var glyphsOffset = 28 + (391 * sizeof(int));

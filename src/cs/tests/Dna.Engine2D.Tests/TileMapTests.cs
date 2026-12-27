@@ -20,7 +20,7 @@ public sealed class TileMapTests : IDisposable
     }
 
     [Fact]
-    public void ItHasTheColumnsRowsAndTilesItWasMadeWith()
+    public void WhenATileMapIsMade_ThenItHasItsColumnsRowsAndTiles()
     {
         InitializeOrSkip();
         var options = new TileMapOptions
@@ -42,7 +42,7 @@ public sealed class TileMapTests : IDisposable
     }
 
     [Fact]
-    public void ItsTilesAreAsLargeAsTheirPixelsUnlessItSaysOtherwise()
+    public void GivenNoTileSize_WhenATileMapIsMade_ThenItsTilesAreAsLargeAsTheirPixels()
     {
         InitializeOrSkip();
         var options = new TileMapOptions
@@ -65,7 +65,7 @@ public sealed class TileMapTests : IDisposable
     [InlineData(-1, 5)]
     [InlineData(TileMap.LargestColumnOrRowCount + 1, 1)]
     [InlineData(1, TileMap.LargestColumnOrRowCount + 1)]
-    public void ItCantBeMadeWithoutColumnsOrRowsOrWithTooMany(int columnCount, int rowCount)
+    public void WhenATileMapIsMadeWithoutColumnsOrRowsOrWithTooMany_ThenItIsAnError(int columnCount, int rowCount)
     {
         InitializeOrSkip();
         var options = new TileMapOptions
@@ -88,7 +88,7 @@ public sealed class TileMapTests : IDisposable
     [InlineData(1, 0)]
     [InlineData(-2, -2)]
     [InlineData(256, 256)]
-    public void ItCantBeMadeWithoutTilesInItsTileSetOrWithMoreThanACellCanHold(int tileSetColumnCount, int tileSetRowCount)
+    public void WhenATileMapIsMadeWithoutTilesOrWithMoreThanACellCanHold_ThenItIsAnError(int tileSetColumnCount, int tileSetRowCount)
     {
         InitializeOrSkip();
         var options = new TileMapOptions
@@ -107,7 +107,7 @@ public sealed class TileMapTests : IDisposable
     }
 
     [Fact]
-    public void ItCanHaveAsManyTilesAsACellCanHold()
+    public void WhenATileMapIsMadeWithAsManyTilesAsACellCanHold_ThenItHasThemAll()
     {
         InitializeOrSkip();
         var options = new TileMapOptions
@@ -129,7 +129,7 @@ public sealed class TileMapTests : IDisposable
     [InlineData(16, 0)]
     [InlineData(0, 16)]
     [InlineData(16, -16)]
-    public void ItCantBeMadeWithATileSizeThatIsntAboveZeroAcrossAndUp(float width, float height)
+    public void WhenATileMapIsMadeWithATileSizeThatIsNotAboveZero_ThenItIsAnError(float width, float height)
     {
         InitializeOrSkip();
         var options = new TileMapOptions
@@ -149,7 +149,7 @@ public sealed class TileMapTests : IDisposable
     }
 
     [Fact]
-    public void ItCantBeMadeWithoutATileSet()
+    public void WhenATileMapIsMadeWithoutATileSet_ThenItIsAnError()
     {
         InitializeOrSkip();
         var options = new TileMapOptions
@@ -167,7 +167,7 @@ public sealed class TileMapTests : IDisposable
     }
 
     [Fact]
-    public void ItIsAliveUntilItIsDestroyed()
+    public void WhenATileMapIsDestroyedTwice_ThenItAndItsCopyAreNotAlive()
     {
         InitializeOrSkip();
         var options = new TileMapOptions

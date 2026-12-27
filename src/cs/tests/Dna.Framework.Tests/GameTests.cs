@@ -21,7 +21,7 @@ public sealed class GameTests : IDisposable
     }
 
     [Fact]
-    public void AFrameWithoutARunningGameIsAProblem()
+    public void GivenNoRunningGame_WhenAFrameIsUsed_ThenEachUseIsAProblem()
     {
         Assert.False(Game.BeginFrame(out var frame));
         frame.End();
@@ -34,7 +34,7 @@ public sealed class GameTests : IDisposable
     }
 
     [Fact]
-    public void AGameOnlyRunsWhileHiddenIfItAsksTo()
+    public void GivenAGameThatDoesNotRunWhileHidden_WhenItAsksTo_ThenItIsSetTo()
     {
         Assert.False(Game.IsRunningWhileHidden);
 
@@ -45,7 +45,7 @@ public sealed class GameTests : IDisposable
     }
 
     [Fact]
-    public void AGameDoesntTakeOverMemoryThatIsInitialized()
+    public void GivenMemoryThatIsInitialized_WhenAGameStarts_ThenItFailsAndDoesNotTakeItOver()
     {
         var gameOptions = new GameOptions
         {
@@ -59,7 +59,7 @@ public sealed class GameTests : IDisposable
     }
 
     [Fact]
-    public void AGameThatCantStartInitializesNothing()
+    public void GivenMemoryThatIsTooSmall_WhenAGameStarts_ThenItFailsAndInitializesNothing()
     {
         Memory.Shutdown();
 
@@ -78,7 +78,7 @@ public sealed class GameTests : IDisposable
     [Theory]
     [InlineData("")]
     [InlineData("../arenaos")]
-    public void AGameWithoutAnIdCantStart(string id)
+    public void WhenAGameStartsWithoutAValidId_ThenItFailsAndInitializesNothing(string id)
     {
         Memory.Shutdown();
 
@@ -88,7 +88,7 @@ public sealed class GameTests : IDisposable
     }
 
     [Fact]
-    public void AGameThatCantStartGivesItsMemoryBack()
+    public void GivenAMissingReplay_WhenAGameStarts_ThenItFailsAndGivesItsMemoryBack()
     {
         Memory.Shutdown();
         var missingReplay = Path.Combine(Path.GetTempPath(), $"dna-missing-{Guid.NewGuid():N}.txt");
@@ -108,7 +108,7 @@ public sealed class GameTests : IDisposable
     }
 
     [Fact]
-    public void AGameRunsWithoutAWindow()
+    public void GivenNoWindow_WhenAGameRuns_ThenItDrawsEachFrameAndLeavesNothingInitialized()
     {
         Memory.Shutdown();
         var gpu = InitializeGpuAlone();
@@ -144,7 +144,7 @@ public sealed class GameTests : IDisposable
     }
 
     [Fact]
-    public void AGameWritesWhatIsWrongWithItsMemory()
+    public void GivenTooLittleMemory_WhenAGameRuns_ThenItWritesWhatIsWrong()
     {
         Memory.Shutdown();
         var gpu = InitializeGpuAlone();
@@ -173,7 +173,7 @@ public sealed class GameTests : IDisposable
     }
 
     [Fact]
-    public void AGameWithoutAWindowGetsPushedInput()
+    public void GivenAGameWithoutAWindow_WhenInputIsPushed_ThenTheGameGetsIt()
     {
         Memory.Shutdown();
         var gpu = InitializeGpuAlone();
@@ -199,7 +199,7 @@ public sealed class GameTests : IDisposable
     }
 
     [Fact]
-    public void AGameCanRunAFixedNumberOfFramesOfAFixedTime()
+    public void GivenAFixedFrameTimeAndCount_WhenAGameRuns_ThenItRunsThatManyFramesOfThatTime()
     {
         Memory.Shutdown();
         var gpu = InitializeGpuAlone();
@@ -227,7 +227,7 @@ public sealed class GameTests : IDisposable
     }
 
     [Fact]
-    public void AGameMeasuresTheMemoryOfItsGpu()
+    public void GivenMetal_WhenAGameRuns_ThenItMeasuresTheMemoryOfItsGpu()
     {
         Assert.SkipUnless(GpuDevice.Api == GpuApi.Metal, "Only Metal says how much of the GPU's memory is used.");
         Memory.Shutdown();
@@ -252,7 +252,7 @@ public sealed class GameTests : IDisposable
     }
 
     [Fact]
-    public void AGamesFrameTimeBudgetIsTheBudgetOfTheProfilersFrame()
+    public void GivenAFrameTimeBudget_WhenAGameRuns_ThenItIsTheBudgetOfTheProfilersFrame()
     {
         Memory.Shutdown();
         var gpu = InitializeGpuAlone();
@@ -295,7 +295,7 @@ public sealed class GameTests : IDisposable
     }
 
     [Fact]
-    public void AGameFailsWhenItsBudgetsAreHardAndABlockIsOverItsBudgetOverTheRun()
+    public void GivenABlockOverItsBudgetOverTheRun_WhenAGameWithHardBudgetsRuns_ThenItFails()
     {
         Memory.Shutdown();
         var gpu = InitializeGpuAlone();
@@ -338,7 +338,7 @@ public sealed class GameTests : IDisposable
     }
 
     [Fact]
-    public void AFrameTimeBelowZeroIsntAllowed()
+    public void GivenAFrameTimeBelowZero_WhenAGameStarts_ThenItFailsAndInitializesNothing()
     {
         Memory.Shutdown();
         var automation = new GameAutomationOptions
@@ -358,7 +358,7 @@ public sealed class GameTests : IDisposable
     }
 
     [Fact]
-    public void AFrameCountBelowZeroIsntAllowed()
+    public void GivenAFrameCountBelowZero_WhenAGameStarts_ThenItFailsAndInitializesNothing()
     {
         Memory.Shutdown();
         var automation = new GameAutomationOptions
@@ -378,7 +378,7 @@ public sealed class GameTests : IDisposable
     }
 
     [Fact]
-    public void AWindowlessGameNeedsASizeThatWorks()
+    public void GivenNoWindowAndNoWidth_WhenAGameStarts_ThenItFailsAndLeavesNothingInitialized()
     {
         Memory.Shutdown();
         var gpu = InitializeGpuAlone();

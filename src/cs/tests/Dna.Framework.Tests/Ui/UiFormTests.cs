@@ -75,7 +75,7 @@ public sealed class UiFormTests : IDisposable
     [InlineData(110, true)]
     [InlineData(233, true)]
     [InlineData(234, false)]
-    public void InAFormADropdownsButtonGoesFromTheLabelColumnToTheFormsRightEdge(float x, bool isOnTheButton)
+    public void GivenADropdownInAForm_WhenItsRowIsClicked_ThenItsButtonIsFromTheLabelColumnToTheRightEdge(float x, bool isOnTheButton)
     {
         InitializeOrSkip();
         Assert.False(ShowDropdownInAForm(WideWindowOptions, default));
@@ -90,7 +90,7 @@ public sealed class UiFormTests : IDisposable
     [Theory]
     [InlineData(137, false)]
     [InlineData(138, true)]
-    public void AFormsOptionsSayHowWideItsLabelColumnIs(float x, bool isOnTheButton)
+    public void GivenAFormWithALabelWidth_WhenADropdownsRowIsClicked_ThenItsButtonStartsAfterThatWidth(float x, bool isOnTheButton)
     {
         InitializeOrSkip();
         Assert.False(ShowDropdownInAForm(WideWindowOptions, WiderLabels));
@@ -104,7 +104,7 @@ public sealed class UiFormTests : IDisposable
     [Theory]
     [InlineData(125, false)]
     [InlineData(126, true)]
-    public void AnIndentedFormsLabelColumnStartsAtTheIndent(float x, bool isOnTheButton)
+    public void GivenAnIndentedForm_WhenADropdownsRowIsClicked_ThenItsLabelColumnStartsAtTheIndent(float x, bool isOnTheButton)
     {
         InitializeOrSkip();
         Assert.False(ShowDropdownInAnIndentedForm());
@@ -119,7 +119,7 @@ public sealed class UiFormTests : IDisposable
     [InlineData(22, true)]
     [InlineData(141, true)]
     [InlineData(142, false)]
-    public void AfterAFormEndsADropdownHasItsLabelOnItsRightAgain(float x, bool isOnTheButton)
+    public void GivenAFormThatEnded_WhenADropdownsRowIsClicked_ThenItsLabelIsOnItsRightAgain(float x, bool isOnTheButton)
     {
         InitializeOrSkip();
         Assert.False(ShowDropdownAfterAForm());
@@ -132,7 +132,7 @@ public sealed class UiFormTests : IDisposable
     }
 
     [Fact]
-    public void OutsideOfAFormALabelIsBrighterThanAMutedOneCanBe()
+    public void GivenADropdownOutsideOfAForm_WhenItIsDrawn_ThenItsLabelIsBrighterThanAMutedOneCanBe()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -146,7 +146,7 @@ public sealed class UiFormTests : IDisposable
     }
 
     [Fact]
-    public void AListIsAsWideAsItsDropdownsButtonInAForm()
+    public void GivenAnOpenListInAForm_WhenAnOptionsRightEndIsClicked_ThenTheListIsAsWideAsItsButton()
     {
         InitializeOrSkip();
         _ = ShowDropdownInAForm(WideWindowOptions, default);
@@ -162,7 +162,7 @@ public sealed class UiFormTests : IDisposable
     }
 
     [Fact]
-    public void InAWindowThatIsTooNarrowADropdownAndItsListAreStillAsWideAsTheSmallestControl()
+    public void GivenAFormInATooNarrowWindow_WhenAnOptionIsClicked_ThenTheListIsAsWideAsTheSmallestControl()
     {
         InitializeOrSkip();
         _ = ShowDropdownInAForm(NarrowWindowOptions, default);
@@ -178,7 +178,7 @@ public sealed class UiFormTests : IDisposable
     }
 
     [Fact]
-    public void InAFormADropdownsValueAndArrowGoToItsButtonsRightEnd()
+    public void GivenALongValueInAForm_WhenItsDropdownIsDrawn_ThenTheValueAndArrowGoToTheButtonsRightEnd()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -194,7 +194,7 @@ public sealed class UiFormTests : IDisposable
     }
 
     [Fact]
-    public void InAFormASlidersRailAndValueFillItsRow()
+    public void GivenASliderInAForm_WhenItIsDrawn_ThenItsRailAndValueFillItsRow()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -216,7 +216,7 @@ public sealed class UiFormTests : IDisposable
     [InlineData(148, 0.5f)]
     [InlineData(180, 1)]
     [InlineData(190, StartOfSlider)]
-    public void InAFormASlidersTrackGoesFromTheLabelColumnToItsValue(float x, float expected)
+    public void GivenASliderInAForm_WhenItsRowIsPressed_ThenItsTrackIsFromTheLabelColumnToItsValue(float x, float expected)
     {
         InitializeOrSkip();
         ShowSliderInAForm(WideWindowOptions);
@@ -233,7 +233,7 @@ public sealed class UiFormTests : IDisposable
     [InlineData(29, false)]
     [InlineData(109, false)]
     [InlineData(110, true)]
-    public void InAFormACheckboxStartsAtTheControlColumn(float x, bool isOnTheCheckbox)
+    public void GivenACheckboxInAForm_WhenItsRowIsClicked_ThenItStartsAtTheControlColumn(float x, bool isOnTheCheckbox)
     {
         InitializeOrSkip();
         ShowTwoCheckboxesInAForm();
@@ -247,7 +247,7 @@ public sealed class UiFormTests : IDisposable
     }
 
     [Fact]
-    public void InAFormACheckboxOnTheSameLineFollowsTheOneBeforeIt()
+    public void GivenTwoCheckboxesOnALineOfAForm_WhenTheSecondIsClicked_ThenItFollowsTheFirst()
     {
         InitializeOrSkip();
         ShowTwoCheckboxesInAForm();
@@ -263,7 +263,7 @@ public sealed class UiFormTests : IDisposable
     }
 
     [Fact]
-    public void AFittedWindowIsAsWideAsItsFormsLabelsAndSmallestControlsAndStaysThatWide()
+    public void GivenAFittedWindow_WhenAFormIsShown_ThenItStaysAsWideAsTheLabelsAndSmallestControls()
     {
         InitializeOrSkip();
 
@@ -282,7 +282,7 @@ public sealed class UiFormTests : IDisposable
     }
 
     [Fact]
-    public void AFittedWindowIsAsWideAsItsFieldsValue()
+    public void GivenAFittedWindow_WhenAFieldWithAWideValueIsShown_ThenTheWindowIsAsWideAsTheValue()
     {
         InitializeOrSkip();
         var valueWidth = Ui.MeasureText("A value that is much wider than the smallest control"u8, UiTextStyle.Value).X;
@@ -301,7 +301,7 @@ public sealed class UiFormTests : IDisposable
     }
 
     [Fact]
-    public void AFieldsLabelIsMutedInTheLabelColumnAndItsValueIsAValueInTheControlColumn()
+    public void WhenAFieldIsDrawn_ThenItsLabelIsMutedAndItsValueIsAValueInTheControlColumn()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -320,7 +320,7 @@ public sealed class UiFormTests : IDisposable
     }
 
     [Fact]
-    public void AFieldFormatsItsValueAsTextDoes()
+    public void WhenAFieldsValueIsFormatted_ThenItIsDrawnAsTheSameTextIs()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -336,7 +336,7 @@ public sealed class UiFormTests : IDisposable
     }
 
     [Fact]
-    public void WhatFollowsTwoHashesInAFieldsLabelIsntShown()
+    public void WhenAFieldsLabelHasTwoHashes_ThenWhatFollowsThemIsNotShown()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -351,7 +351,7 @@ public sealed class UiFormTests : IDisposable
     }
 
     [Fact]
-    public void ALabelThatIsWiderThanItsColumnIsCutOffAtTheColumnsEnd()
+    public void GivenALabelWiderThanItsColumn_WhenItIsDrawn_ThenItIsCutOffAtTheColumnsEnd()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -365,7 +365,7 @@ public sealed class UiFormTests : IDisposable
     }
 
     [Fact]
-    public void ALabelThatIsWiderThanItsColumnEndsWithAnEllipsisAfterTheLettersThatFit()
+    public void GivenALabelWiderThanItsColumn_WhenItIsDrawn_ThenItEndsWithAnEllipsisAfterTheLettersThatFit()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -394,7 +394,7 @@ public sealed class UiFormTests : IDisposable
     }
 
     [Fact]
-    public void ALabelsLetterThatIsOnePixelTooWideForWhatIsLeftOfItsColumnIsLeftOut()
+    public void GivenALetterOnePixelTooWideForItsColumn_WhenTheLabelIsDrawn_ThenTheLetterIsLeftOut()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -417,7 +417,7 @@ public sealed class UiFormTests : IDisposable
     [Theory]
     [InlineData(0, true)]
     [InlineData(0.5f, false)]
-    public void ALabelThatIsAsWideAsItsColumnIsWhole(float narrowerBy, bool isWhole)
+    public void GivenALabelAboutAsWideAsItsColumn_WhenItIsDrawn_ThenItIsWholeOnlyIfItFits(float narrowerBy, bool isWhole)
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -433,7 +433,7 @@ public sealed class UiFormTests : IDisposable
     }
 
     [Fact]
-    public void AFocusedDropdownsOutlineIsAroundItsButtonInAForm()
+    public void GivenAFocusedDropdownInAForm_WhenItIsDrawn_ThenItsOutlineIsAroundItsButton()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -450,7 +450,7 @@ public sealed class UiFormTests : IDisposable
     }
 
     [Fact]
-    public void AFormInsideOfAFormIsAProblem()
+    public void GivenAForm_WhenAnotherBeginsInsideOfIt_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
@@ -466,22 +466,31 @@ public sealed class UiFormTests : IDisposable
     }
 
     [Fact]
-    public void EndingAFormThatWasntBegunIsAProblem()
+    public void GivenNoWindow_WhenAFormIsEnded_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
+
         Ui.EndForm();
+
         _ = Assert.Single(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void GivenAWindowWithoutAForm_WhenAFormIsEnded_ThenItIsAProblem()
+    {
+        InitializeOrSkip();
+        UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WideWindowOptions));
 
         Ui.EndForm();
 
-        Assert.Equal(2, LogMessages.Messages.Count);
+        _ = Assert.Single(LogMessages.Messages);
         Ui.EndWindow();
     }
 
     [Fact]
-    public void AFormOutsideOfAWindowIsAProblem()
+    public void GivenNoWindow_WhenAFormBegins_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
@@ -492,22 +501,31 @@ public sealed class UiFormTests : IDisposable
     }
 
     [Fact]
-    public void AFieldOutsideOfAFormIsAProblem()
+    public void GivenNoWindow_WhenAFieldIsShown_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
+
         Ui.Field("Steps"u8, "1204"u8);
+
         _ = Assert.Single(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void GivenAWindowWithoutAForm_WhenAFieldIsShown_ThenItIsAProblem()
+    {
+        InitializeOrSkip();
+        UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WideWindowOptions));
 
         Ui.Field("Steps"u8, "1204"u8);
 
-        Assert.Equal(2, LogMessages.Messages.Count);
+        _ = Assert.Single(LogMessages.Messages);
         Ui.EndWindow();
     }
 
     [Fact]
-    public void AWindowThatEndsInsideOfAFormIsAProblemAndTheNextWindowIsntInAForm()
+    public void GivenAForm_WhenItsWindowEndsBeforeIt_ThenItIsAProblemAndTheNextWindowIsNotInAForm()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
@@ -524,7 +542,7 @@ public sealed class UiFormTests : IDisposable
     }
 
     [Fact]
-    public void AFormCantBeginOrEndInsideOfADropdownsList()
+    public void GivenAnOpenListInAForm_WhenAFormBeginsAndEndsInsideOfIt_ThenBothAreProblems()
     {
         InitializeOrSkip();
         _ = ShowDropdownInAForm(WideWindowOptions, default);
@@ -547,7 +565,7 @@ public sealed class UiFormTests : IDisposable
     }
 
     [Fact]
-    public void AFormCantBeginInsideOfTheListOfADropdownThatIsOutsideOfAForm()
+    public void GivenAnOpenListOutsideOfAForm_WhenAFormBeginsInsideOfIt_ThenItIsAProblem()
     {
         InitializeOrSkip();
         _ = ShowDropdownAfterAForm();
@@ -566,7 +584,7 @@ public sealed class UiFormTests : IDisposable
     }
 
     [Fact]
-    public void SameLineAfterADropdownOrASliderInAFormIsAProblemBecauseItFillsItsRow()
+    public void GivenADropdownThatFillsItsRowInAForm_WhenSameLineIsAfterIt_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
@@ -575,21 +593,34 @@ public sealed class UiFormTests : IDisposable
         _ = ShowDropdown();
 
         Ui.SameLine();
-        _ = Assert.Single(LogMessages.Messages);
-        _ = Ui.Slider(
-            "Value"u8,
-            ref _value,
-            0,
-            1);
-        Ui.SameLine();
 
-        Assert.Equal(2, LogMessages.Messages.Count);
+        _ = Assert.Single(LogMessages.Messages);
         Ui.EndForm();
         Ui.EndWindow();
     }
 
     [Fact]
-    public void SameLineIsFineAfterAFieldOrACheckboxInAFormAndAfterADropdownOutsideOfOne()
+    public void GivenASliderThatFillsItsRowInAForm_WhenSameLineIsAfterIt_ThenItIsAProblem()
+    {
+        InitializeOrSkip();
+        UiTestFrame.Begin(Size, Size, 1);
+        Assert.True(Ui.BeginWindow("Test"u8, WideWindowOptions));
+        Ui.BeginForm();
+        _ = Ui.Slider(
+            "Value"u8,
+            ref _value,
+            0,
+            1);
+
+        Ui.SameLine();
+
+        _ = Assert.Single(LogMessages.Messages);
+        Ui.EndForm();
+        Ui.EndWindow();
+    }
+
+    [Fact]
+    public void WhenSameLineIsAfterAFieldOrCheckboxInAFormOrADropdownOutsideOfOne_ThenItIsNotAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
@@ -614,7 +645,7 @@ public sealed class UiFormTests : IDisposable
     }
 
     [Fact]
-    public void AWindowAfterOneThatEndedWithAFullRowCanStartWithSameLine()
+    public void GivenAWindowThatEndedWithAFullRow_WhenTheNextStartsWithSameLine_ThenItIsNotAProblem()
     {
         InitializeOrSkip();
         _ = ShowDropdownInAForm(WideWindowOptions, default);
@@ -634,7 +665,7 @@ public sealed class UiFormTests : IDisposable
     }
 
     [Fact]
-    public void AFormMakesNoGarbage()
+    public void GivenAFormWithWidgets_WhenItIsShown_ThenNoGarbageIsMade()
     {
         InitializeOrSkip();
         ShowEverythingInAForm();

@@ -16,7 +16,7 @@ public sealed class RenderPipelineTests : IDisposable
     [InlineData("missing", "fragmentMain", ErrorCode.NotFound)]
     [InlineData("vertexMain", "missing", ErrorCode.NotFound)]
     [InlineData("fragmentMain", "vertexMain", ErrorCode.NotFound)]
-    public void EntryPointsHaveToBeInTheShader(
+    public void WhenAPipelineIsMade_ThenItsEntryPointsHaveToBeInTheShader(
         string vertexEntryPoint,
         string fragmentEntryPoint,
         ErrorCode expected)
@@ -31,6 +31,7 @@ public sealed class RenderPipelineTests : IDisposable
             FragmentEntryPoint = System.Text.Encoding.UTF8.GetBytes(fragmentEntryPoint),
             ColorFormat = GpuFormat.Rgba8Unorm
         };
+
         var pipeline = GpuDevice.CreateRenderPipeline(pipelineOptions);
         shader.Destroy();
 
@@ -38,7 +39,7 @@ public sealed class RenderPipelineTests : IDisposable
     }
 
     [Fact]
-    public void AShaderThatDoesntCompileIsAnError()
+    public void GivenAShaderThatDoesNotCompile_WhenAPipelineIsMade_ThenItIsAnError()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -50,6 +51,7 @@ public sealed class RenderPipelineTests : IDisposable
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = GpuFormat.Rgba8Unorm
         };
+
         var pipeline = GpuDevice.CreateRenderPipeline(pipelineOptions);
         shader.Destroy();
 
@@ -58,7 +60,7 @@ public sealed class RenderPipelineTests : IDisposable
     }
 
     [Fact]
-    public void AShaderWithoutBytesIsAnError()
+    public void GivenAShaderWithoutBytes_WhenAPipelineIsMade_ThenItIsAnError()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -69,6 +71,7 @@ public sealed class RenderPipelineTests : IDisposable
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = GpuFormat.Rgba8Unorm
         };
+
         var pipeline = GpuDevice.CreateRenderPipeline(pipelineOptions);
 
         Assert.True(pipeline.IsError);

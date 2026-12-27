@@ -26,7 +26,7 @@ public sealed class CollisionSlopesTests : IDisposable
     }
 
     [Fact]
-    public void ItCantBeMadeWithASlopeWithoutASize()
+    public void WhenALevelIsMadeWithASlopeWithoutASize_ThenItIsAnError()
     {
         var flat = CreateSlope(0, 0, 100, 0, isRisingRight: true);
 
@@ -39,7 +39,7 @@ public sealed class CollisionSlopesTests : IDisposable
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void ABoxThatFallsOnASlopeStopsOnItsSurface(bool isRisingRight)
+    public void WhenABoxFallsOnASlope_ThenItStopsOnItsSurface(bool isRisingRight)
     {
         var slope = CreateSlope(0, 0, 100, 100, isRisingRight);
         var level = CollisionLevel.Create([], [slope], CellSize).Value;
@@ -58,7 +58,7 @@ public sealed class CollisionSlopesTests : IDisposable
     }
 
     [Fact]
-    public void ASegmentHitsASlopesSurface()
+    public void WhenASegmentGoesIntoASlope_ThenItHitsItsSurface()
     {
         var slope = CreateSlope(0, 0, 100, 100, isRisingRight: true);
         var level = CollisionLevel.Create([], [slope], CellSize).Value;
@@ -72,22 +72,26 @@ public sealed class CollisionSlopesTests : IDisposable
         AssertSameDirection(UpAndLeft, hit.Normal);
     }
 
-    [Fact]
-    public void ASegmentInTheCornerThatASlopeCutsAwayIsntHit()
+    [Theory]
+    [InlineData(10, 90, 0, -60)]
+    [InlineData(5, 80, 60, 0)]
+    public void WhenASegmentStaysInTheCornerThatASlopeCutsAway_ThenItMisses(
+        float startX,
+        float startY,
+        float displacementX,
+        float displacementY)
     {
         var slope = CreateSlope(0, 0, 100, 100, isRisingRight: true);
         var level = CollisionLevel.Create([], [slope], CellSize).Value;
 
-        var isHitGoingDown = level.TryHitSegment(new Vector2(10, 90), new Vector2(0, -60), out _);
-        var isHitGoingAcross = level.TryHitSegment(new Vector2(5, 80), new Vector2(60, 0), out _);
+        var isHit = level.TryHitSegment(new Vector2(startX, startY), new Vector2(displacementX, displacementY), out _);
         level.Destroy();
 
-        Assert.False(isHitGoingDown);
-        Assert.False(isHitGoingAcross);
+        Assert.False(isHit);
     }
 
     [Fact]
-    public void ABoxRunningOnTheGroundHitsASlopesSurfaceAtItsFoot()
+    public void GivenASlopeOnTheGround_WhenABoxRunsIntoIt_ThenItHitsItsSurfaceAtItsFoot()
     {
         var ground = CreateBox(-200, -100, 200, 0);
         var slope = CreateSlope(0, 0, 100, 100, isRisingRight: true);
@@ -109,7 +113,7 @@ public sealed class CollisionSlopesTests : IDisposable
     [Theory]
     [InlineData(0)]
     [InlineData(45)]
-    public void ABoxThatRunsUpASlopeGoesOntoTheGroundAtItsTop(float degrees)
+    public void GivenASlopeWithGroundAtItsTop_WhenABoxRunsUpIt_ThenItGoesOntoTheGround(float degrees)
     {
         var slope = CreateSlope(0, 0, 100, 100, isRisingRight: true);
         var top = CreateBox(100, 0, 2000, 100);
@@ -135,7 +139,7 @@ public sealed class CollisionSlopesTests : IDisposable
     }
 
     [Fact]
-    public void ATurnedBoxFlushOnASlopeIsntInsideItAndIsHitWhenPushedIntoIt()
+    public void WhenATurnedBoxIsFlushOnASlope_ThenItIsNotInsideIt()
     {
         var slope = CreateSlope(0, 0, 100, 100, isRisingRight: true);
         var level = CollisionLevel.Create([], [slope], CellSize).Value;
@@ -143,13 +147,55 @@ public sealed class CollisionSlopesTests : IDisposable
         var center = new Vector2(50, 50) + (UpAndLeft * halfSize.Y);
 
         var isInside = level.OverlapsBox(center, halfSize, UpAndRight);
+        level.Destroy();
+
+        Assert.False(isInside);
+    }
+
+    [Fact]
+    public void WhenATurnedBoxIsPushedIntoASlope_ThenItIsInsideIt()
+    {
+        var slope = CreateSlope(0, 0, 100, 100, isRisingRight: true);
+        var level = CollisionLevel.Create([], [slope], CellSize).Value;
+        var halfSize = new Vector2(10, 20);
+        var center = new Vector2(50, 50) + (UpAndLeft * halfSize.Y);
+
         var isInsideWhenPushedIn = level.OverlapsBox(center - UpAndLeft, halfSize, UpAndRight);
+        level.Destroy();
+
+        Assert.True(isInsideWhenPushedIn);
+    }
+
+    [Fact]
+    public void GivenATurnedBoxFlushOnASlope_WhenItMovesIntoTheSlope_ThenItIsStoppedWhereItIs()
+    {
+        var slope = CreateSlope(0, 0, 100, 100, isRisingRight: true);
+        var level = CollisionLevel.Create([], [slope], CellSize).Value;
+        var halfSize = new Vector2(10, 20);
+        var center = new Vector2(50, 50) + (UpAndLeft * halfSize.Y);
+
         var isHitWhenPushed = level.TryHitBox(
             center,
             halfSize,
             UpAndRight,
             -UpAndLeft * 5,
             out var hit);
+        level.Destroy();
+
+        Assert.True(isHitWhenPushed);
+        Assert.Equal(center.X, hit.Position.X, Tolerance);
+        Assert.Equal(center.Y, hit.Position.Y, Tolerance);
+        AssertSameDirection(UpAndLeft, hit.Normal);
+    }
+
+    [Fact]
+    public void GivenATurnedBoxFlushOnASlope_WhenItSlidesAlongTheSlope_ThenItIsNotStopped()
+    {
+        var slope = CreateSlope(0, 0, 100, 100, isRisingRight: true);
+        var level = CollisionLevel.Create([], [slope], CellSize).Value;
+        var halfSize = new Vector2(10, 20);
+        var center = new Vector2(50, 50) + (UpAndLeft * halfSize.Y);
+
         var isHitWhenSliding = level.TryHitBox(
             center,
             halfSize,
@@ -158,28 +204,42 @@ public sealed class CollisionSlopesTests : IDisposable
             out _);
         level.Destroy();
 
-        Assert.False(isInside);
-        Assert.True(isInsideWhenPushedIn);
-        Assert.True(isHitWhenPushed);
-        Assert.Equal(center.X, hit.Position.X, Tolerance);
-        Assert.Equal(center.Y, hit.Position.Y, Tolerance);
-        AssertSameDirection(UpAndLeft, hit.Normal);
         Assert.False(isHitWhenSliding);
     }
 
     [Fact]
-    public void ABoxTouchingABoxIsntInsideIt()
+    public void WhenABoxTouchesAnother_ThenItIsNotInsideIt()
     {
         var box = CreateBox(0, 0, 100, 100);
         var level = CollisionLevel.Create([box], CellSize).Value;
 
         var isInsideWhenTouching = level.OverlapsBox(new Vector2(50, 110), HalfSize, Vector2.UnitX);
-        var isInsideWhenPushedIn = level.OverlapsBox(new Vector2(50, 109), HalfSize, Vector2.UnitX);
-        var isInsideWhenTurnedAboveIt = level.OverlapsBox(new Vector2(50, 112), HalfSize, UpAndRight);
         level.Destroy();
 
         Assert.False(isInsideWhenTouching);
+    }
+
+    [Fact]
+    public void WhenABoxIsPushedIntoAnother_ThenItIsInsideIt()
+    {
+        var box = CreateBox(0, 0, 100, 100);
+        var level = CollisionLevel.Create([box], CellSize).Value;
+
+        var isInsideWhenPushedIn = level.OverlapsBox(new Vector2(50, 109), HalfSize, Vector2.UnitX);
+        level.Destroy();
+
         Assert.True(isInsideWhenPushedIn);
+    }
+
+    [Fact]
+    public void GivenABoxJustAboveAnother_WhenItIsTurned_ThenItsCornerIsInsideIt()
+    {
+        var box = CreateBox(0, 0, 100, 100);
+        var level = CollisionLevel.Create([box], CellSize).Value;
+
+        var isInsideWhenTurnedAboveIt = level.OverlapsBox(new Vector2(50, 112), HalfSize, UpAndRight);
+        level.Destroy();
+
         Assert.True(isInsideWhenTurnedAboveIt);
     }
 
@@ -188,7 +248,7 @@ public sealed class CollisionSlopesTests : IDisposable
     [InlineData(30, 0.37f, -0.83f, 0.1f)]
     [InlineData(45, 10_000.37f, -5_000.83f, 0.3f)]
     [InlineData(-20, 0, 0, 1)]
-    public void ABoxThatMovesAndSlidesNeverGetsInsideASlopeOrABox(
+    public void GivenARoomOfSlopesAndBoxes_WhenABoxMovesAndSlidesInIt_ThenItNeverGetsInsideOne(
         float degrees,
         float offsetX,
         float offsetY,

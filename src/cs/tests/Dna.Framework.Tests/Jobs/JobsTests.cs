@@ -25,7 +25,7 @@ public sealed unsafe class JobsTests : IDisposable
     }
 
     [Fact]
-    public void AJobIsDoneAfterWaitingForIt()
+    public void WhenAJobIsWaitedFor_ThenItIsDone()
     {
         var counts = stackalloc int[1];
         var countingJob = new CountingJob { Counts = counts };
@@ -39,13 +39,19 @@ public sealed unsafe class JobsTests : IDisposable
     }
 
     [Fact]
-    public void ThePluginsShareTheWorkersAndTheJobs()
+    public void WhenAPluginGetsTheJobsState_ThenItSharesTheWorkersAndTheJobs()
     {
         var shared = Memory.GetSharedState<JobsState>("Jobs"u8, out var isNew);
 
         Assert.False(isNew);
         Assert.Equal(WorkerCount, shared->Workers.Count);
         Assert.True(shared->Ready.IsAlive);
+    }
+
+    [Fact]
+    public void GivenTheJobsStateThatPluginsShare_WhenTheJobsShutDown_ThenItHasNoWorkersAndNoJobs()
+    {
+        var shared = Memory.GetSharedState<JobsState>("Jobs"u8, out _);
 
         Jobs.Shutdown();
 
@@ -55,7 +61,7 @@ public sealed unsafe class JobsTests : IDisposable
     }
 
     [Fact]
-    public void BatchesRunEachItemOnce()
+    public void WhenBatchesRun_ThenEachItemRunsOnce()
     {
         const int count = 10_001;
         var counts = new int[count];
@@ -70,7 +76,7 @@ public sealed unsafe class JobsTests : IDisposable
     }
 
     [Fact]
-    public void BatchesRunOnTheWorkers()
+    public void WhenBatchesWaitForEachOther_ThenTheyRunOnDifferentThreads()
     {
         var arrivedCount = stackalloc int[1];
         var threadIds = stackalloc ulong[2];
@@ -87,7 +93,7 @@ public sealed unsafe class JobsTests : IDisposable
     }
 
     [Fact]
-    public void BatchesOfNoItemsAreDone()
+    public void WhenBatchesOfNoItemsAreScheduled_ThenTheyAreDone()
     {
         var counts = stackalloc int[1];
         var countingJob = new CountingJob { Counts = counts };
@@ -100,7 +106,7 @@ public sealed unsafe class JobsTests : IDisposable
     }
 
     [Fact]
-    public void AJobRunsAfterTheJobItWaitsFor()
+    public void WhenEachJobWaitsForTheOneBefore_ThenItRunsAfterIt()
     {
         const int count = 200;
         var values = new int[count];
@@ -124,7 +130,7 @@ public sealed unsafe class JobsTests : IDisposable
     }
 
     [Fact]
-    public void ACombinedJobIsDoneWhenBothJobsAre()
+    public void WhenTwoJobsAreCombined_ThenTheCombinedJobIsDoneWhenBothAre()
     {
         var isStarted = stackalloc int[2];
         var isReleased = stackalloc int[2];
@@ -168,7 +174,7 @@ public sealed unsafe class JobsTests : IDisposable
     }
 
     [Fact]
-    public void CombiningJobsThatAreDoneGivesAJobThatIsDone()
+    public void GivenJobsThatAreDone_WhenTheyAreCombined_ThenTheCombinedJobIsDone()
     {
         var counts = stackalloc int[1];
         var countingJob = new CountingJob { Counts = counts };
@@ -182,7 +188,7 @@ public sealed unsafe class JobsTests : IDisposable
     }
 
     [Fact]
-    public void JobsAfterCombinedJobsRunInOrder()
+    public void WhenJobsWaitForCombinedJobs_ThenTheyRunInOrder()
     {
         const int stepCount = Jobs.MaximumJobCount;
         var numbers = stackalloc int[4];
@@ -225,7 +231,7 @@ public sealed unsafe class JobsTests : IDisposable
     }
 
     [Fact]
-    public void MoreJobsThanThereIsRoomForAllRun()
+    public void WhenMoreJobsAreScheduledThanThereIsRoomFor_ThenAllRun()
     {
         const int count = Jobs.MaximumJobCount * 3;
         var counts = stackalloc int[1];
@@ -244,7 +250,7 @@ public sealed unsafe class JobsTests : IDisposable
     }
 
     [Fact]
-    public void AJobCanWaitForAnotherJob()
+    public void WhenAJobWaitsForAnotherWhileItRuns_ThenBothRun()
     {
         var counts = new int[101];
         fixed (int* pointer = counts)
@@ -258,7 +264,7 @@ public sealed unsafe class JobsTests : IDisposable
     }
 
     [Fact]
-    public void WithoutWorkersTheWaitingThreadRunsTheJobs()
+    public void GivenNoWorkers_WhenAJobIsWaitedFor_ThenTheWaitingThreadRunsIt()
     {
         Jobs.Shutdown();
         Assert.False(Jobs.Initialize(0).IsError);
@@ -282,7 +288,7 @@ public sealed unsafe class JobsTests : IDisposable
     }
 
     [Fact]
-    public void IdleWorkersSleep()
+    public void GivenAJobThatIsDone_WhenThereIsNothingElseToDo_ThenTheWorkersSleep()
     {
         var counts = new int[1000];
         fixed (int* pointer = counts)
@@ -295,7 +301,7 @@ public sealed unsafe class JobsTests : IDisposable
     }
 
     [Fact]
-    public void WorkersStopWhenTheyreAskedToAsTheyStart()
+    public void WhenTheJobsShutDownAsTheirWorkersStart_ThenTheWorkersStop()
     {
         for (var i = 0; i < 1_000; i++)
         {
@@ -305,7 +311,7 @@ public sealed unsafe class JobsTests : IDisposable
     }
 
     [Fact]
-    public void WorkersSleepWhileALongJobHasAnotherAfterIt()
+    public void GivenALongJobWithAnotherAfterIt_WhenItRuns_ThenTheOtherWorkersSleep()
     {
         var isStarted = stackalloc int[1];
         var isReleased = stackalloc int[1];
@@ -330,7 +336,7 @@ public sealed unsafe class JobsTests : IDisposable
     }
 
     [Fact]
-    public void SchedulingAndWaitingMakeNoGarbage()
+    public void GivenJobsThatRan_WhenMoreAreScheduledAndWaitedFor_ThenNoGarbageIsMade()
     {
         var counts = stackalloc int[64];
         var countingJob = new CountingJob { Counts = counts };
@@ -347,7 +353,7 @@ public sealed unsafe class JobsTests : IDisposable
     }
 
     [Fact]
-    public void ADefaultJobIsDone()
+    public void WhenADefaultJobIsWaitedFor_ThenItIsDone()
     {
         var job = default(Job);
 
@@ -357,7 +363,7 @@ public sealed unsafe class JobsTests : IDisposable
     }
 
     [Fact]
-    public void AJobThatIsTooLargeIsAProblem()
+    public void WhenAJobThatIsTooLargeIsScheduled_ThenItIsAProblem()
     {
         var job = Jobs.Schedule(default(LargeJob));
 
@@ -366,7 +372,7 @@ public sealed unsafe class JobsTests : IDisposable
     }
 
     [Fact]
-    public void BatchesWithoutASizeAreAProblem()
+    public void WhenBatchesWithoutASizeAreScheduled_ThenItIsAProblem()
     {
         var counts = stackalloc int[1];
         var countingJob = new CountingJob { Counts = counts };
@@ -379,7 +385,7 @@ public sealed unsafe class JobsTests : IDisposable
     }
 
     [Fact]
-    public void AJobBeforeTheJobsAreInitializedIsAProblem()
+    public void GivenJobsThatAreNotInitialized_WhenAJobIsScheduled_ThenItIsAProblem()
     {
         Jobs.Shutdown();
         var counts = stackalloc int[1];
@@ -393,7 +399,7 @@ public sealed unsafe class JobsTests : IDisposable
     }
 
     [Fact]
-    public void TheJobsCantHaveTooManyWorkers()
+    public void WhenTheJobsAreInitializedWithTooManyWorkers_ThenItIsAnError()
     {
         Jobs.Shutdown();
 

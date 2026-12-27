@@ -10,7 +10,7 @@ public sealed class NewAnalyzerTests
     [Theory]
     [InlineData("static class C { static void M() => throw new System.InvalidOperationException(); }", 1)]
     [InlineData("struct S { static bool M() { var b = new System.Text.StringBuilder(); return b.Length > 0; } }", 1)]
-    public async Task FindsIt(
+    public async Task GivenCodeThatMakesAnObject_WhenTheCodeIsAnalyzed_ThenItHasAWarning(
         string code,
         int count)
     {

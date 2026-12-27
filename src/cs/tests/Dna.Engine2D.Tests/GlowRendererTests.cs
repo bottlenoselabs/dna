@@ -48,7 +48,7 @@ public sealed class GlowRendererTests : IDisposable
     }
 
     [Fact]
-    public void AnEntityWithAGlowShinesOnWhatIsAroundIt()
+    public void GivenASpriteWithAGlow_WhenItIsDrawn_ThenItShinesOnWhatIsAroundItAndFades()
     {
         InitializeOrSkip();
         _ = CreateSquare(White).Set(new Glow { Strength = Strength });
@@ -64,7 +64,7 @@ public sealed class GlowRendererTests : IDisposable
     }
 
     [Fact]
-    public void ItShinesAsFarOnEverySide()
+    public void GivenASpriteWithAGlow_WhenItIsDrawn_ThenItShinesTheSameOnEverySide()
     {
         InitializeOrSkip();
         _ = CreateSquare(White).Set(new Glow { Strength = Strength });
@@ -80,7 +80,7 @@ public sealed class GlowRendererTests : IDisposable
     [Theory]
     [InlineData(0.5f)]
     [InlineData(GlowRenderer.MaximumStrength)]
-    public void AStrongerGlowIsBrighter(float strength)
+    public void GivenAGlow_WhenItGetsStronger_ThenItIsBrighter(float strength)
     {
         InitializeOrSkip();
         var square = CreateSquare(Gray).Set(new Glow { Strength = strength / 2 });
@@ -91,7 +91,7 @@ public sealed class GlowRendererTests : IDisposable
     }
 
     [Fact]
-    public void WithoutAGlowTheImageStaysAsItIs()
+    public void GivenASpriteWithoutAGlow_WhenItIsDrawn_ThenTheImageStaysAsItIs()
     {
         InitializeOrSkip();
         _ = CreateSquare(White);
@@ -100,7 +100,7 @@ public sealed class GlowRendererTests : IDisposable
     }
 
     [Fact]
-    public void AGlowThatEndsLeavesTheImageAsItIs()
+    public void GivenAGlow_WhenItEnds_ThenTheImageStaysAsItIs()
     {
         InitializeOrSkip();
         var square = CreateSquare(White).Set(new Glow { Strength = Strength });
@@ -111,7 +111,7 @@ public sealed class GlowRendererTests : IDisposable
     }
 
     [Fact]
-    public void AGlowBehindAnotherSpriteIsHidden()
+    public void GivenAGlowBehindAnotherSprite_WhenItIsDrawn_ThenItIsHidden()
     {
         InitializeOrSkip();
         _ = CreateSquare(White).Set(new Glow { Strength = Strength });
@@ -122,7 +122,7 @@ public sealed class GlowRendererTests : IDisposable
     }
 
     [Fact]
-    public void ABlendedSpriteGlowsAsMuchAsItIsSeen()
+    public void GivenAHalfClearSpriteWithAGlow_WhenItIsDrawn_ThenItGlowsLessThanAWholeOne()
     {
         InitializeOrSkip();
         var square = CreateSquare(White).Set(new Glow { Strength = Strength });
@@ -136,7 +136,7 @@ public sealed class GlowRendererTests : IDisposable
     }
 
     [Fact]
-    public void ItsWorldPassIsAsLargeAsTheArea()
+    public void WhenTheWorldPassIsAskedFor_ThenItsTargetIsAsLargeAsTheAreaAndKeptUntilTheAreaChanges()
     {
         InitializeOrSkip();
 
@@ -154,7 +154,7 @@ public sealed class GlowRendererTests : IDisposable
     }
 
     [Fact]
-    public void ItIsAliveUntilItIsDestroyed()
+    public void WhenAGlowRendererIsDestroyedTwice_ThenItIsNotAlive()
     {
         InitializeOrSkip();
 

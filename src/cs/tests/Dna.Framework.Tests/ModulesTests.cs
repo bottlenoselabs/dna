@@ -14,7 +14,7 @@ public sealed class ModulesTests : IDisposable
     }
 
     [Fact]
-    public void TheModulesStartInOrderAndAllStop()
+    public void WhenTheModulesStartAndStop_ThenEachStartsWithoutAWindowAndAllStop()
     {
         Memory.Shutdown();
 
@@ -30,7 +30,7 @@ public sealed class ModulesTests : IDisposable
     }
 
     [Fact]
-    public void AMemoryThatIsTooSmallIsWrittenAtTheStart()
+    public void GivenAMemoryThatIsTooSmall_WhenTheModulesStart_ThenItIsWritten()
     {
         Memory.Shutdown();
         LogMessages.Capture();
@@ -48,7 +48,7 @@ public sealed class ModulesTests : IDisposable
     }
 
     [Fact]
-    public void AMemoryBudgetThatGoesOverAtTheEndIsWritten()
+    public void GivenAMemoryBudgetThatWentOver_WhenTheModulesStop_ThenItIsWritten()
     {
         Memory.Shutdown();
         LogMessages.Capture();
@@ -64,7 +64,7 @@ public sealed class ModulesTests : IDisposable
     }
 
     [Fact]
-    public void TheModulesDontTakeOverOneThatIsInitialized()
+    public void GivenAModuleThatIsInitialized_WhenTheModulesStart_ThenTheyDoNotTakeItOver()
     {
         var initialized = Modules.Initialize(new ModulesOptions());
 
@@ -75,7 +75,7 @@ public sealed class ModulesTests : IDisposable
     }
 
     [Fact]
-    public void ModulesThatCantStartStopTheOnesThatDid()
+    public void GivenAMemoryThatCannotStart_WhenTheModulesStart_ThenNoneIsLeftInitialized()
     {
         Memory.Shutdown();
         var options = new ModulesOptions
@@ -90,7 +90,7 @@ public sealed class ModulesTests : IDisposable
     }
 
     [Fact]
-    public void TheModulesLeaveCtrlCToTheGame()
+    public void GivenMacOS_WhenTheModulesStart_ThenTheyLeaveCtrlCToTheGame()
     {
         Assert.SkipUnless(OperatingSystem.IsMacOS(), "Only macOS has a signal's action to read.");
         Memory.Shutdown();

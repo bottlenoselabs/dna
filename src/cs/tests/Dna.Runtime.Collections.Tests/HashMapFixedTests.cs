@@ -14,7 +14,7 @@ public sealed class HashMapFixedTests
     private const int KeyCount = 256;
 
     [Fact]
-    public void ValuesAreFoundByTheirKeys()
+    public void WhenValuesAreSet_ThenTheyAreFoundByTheirKeys()
     {
         var map = HashMapFixed.Create<int, long, HashKey<int>>(Memory.Allocator, 1000);
 
@@ -42,7 +42,7 @@ public sealed class HashMapFixedTests
     [InlineData(7)]
     [InlineData(100)]
     [InlineData(4096)]
-    public void AMapHoldsAsManyItemsAsItWasMadeFor(int capacity)
+    public void GivenAnEmptyMap_WhenItIsFilled_ThenItHoldsAsManyItemsAsItWasMadeFor(int capacity)
     {
         var map = HashMapFixed.Create<int, int, HashKey<int>>(Memory.Allocator, capacity);
         Assert.Equal(capacity, map.Capacity);
@@ -62,7 +62,7 @@ public sealed class HashMapFixedTests
     }
 
     [Fact]
-    public void AMapMadeForNoItemsIsEmptyAndFull()
+    public void WhenAMapIsMadeForNoItems_ThenItIsEmptyAndFull()
     {
         var map = HashMapFixed.Create<int, int, HashKey<int>>(Memory.Allocator, 0);
 
@@ -76,24 +76,35 @@ public sealed class HashMapFixedTests
     }
 
     [Fact]
-    public void SetReplacesAndAddKeepsTheValue()
+    public void GivenAKeyInAMap_WhenItIsAddedAgain_ThenItsValueIsKept()
     {
         var map = HashMapFixed.Create<int, int, HashKey<int>>(Memory.Allocator, 2);
-
         Assert.True(map.Add(1, 10));
-        Assert.False(map.Add(1, 20));
-        Assert.True(map.TryGetValue(1, out var kept));
-        Assert.True(map.Set(1, 30));
-        Assert.True(map.TryGetValue(1, out var replaced));
 
+        Assert.False(map.Add(1, 20));
+
+        Assert.True(map.TryGetValue(1, out var kept));
         Assert.Equal(10, kept);
+        Assert.Equal(1, map.Count);
+        map.Destroy();
+    }
+
+    [Fact]
+    public void GivenAKeyInAMap_WhenItIsSetAgain_ThenItsValueIsReplaced()
+    {
+        var map = HashMapFixed.Create<int, int, HashKey<int>>(Memory.Allocator, 2);
+        Assert.True(map.Add(1, 10));
+
+        Assert.True(map.Set(1, 30));
+
+        Assert.True(map.TryGetValue(1, out var replaced));
         Assert.Equal(30, replaced);
         Assert.Equal(1, map.Count);
         map.Destroy();
     }
 
     [Fact]
-    public void AFullMapStillReplacesTheValuesItHas()
+    public void GivenAFullMap_WhenAKeyItHasIsSetAgain_ThenItsValueIsReplaced()
     {
         var map = HashMapFixed.Create<int, int, HashKey<int>>(Memory.Allocator, 3);
         for (var i = 0; i < 3; i++)
@@ -102,7 +113,6 @@ public sealed class HashMapFixedTests
         }
 
         Assert.True(map.Set(1, 100));
-        Assert.False(map.Add(1, 200));
 
         Assert.True(map.TryGetValue(1, out var value));
         Assert.Equal(100, value);
@@ -111,7 +121,24 @@ public sealed class HashMapFixedTests
     }
 
     [Fact]
-    public void RemovingAKeyMakesRoomForAnother()
+    public void GivenAFullMap_WhenAKeyItHasIsAddedAgain_ThenItsValueIsKept()
+    {
+        var map = HashMapFixed.Create<int, int, HashKey<int>>(Memory.Allocator, 3);
+        for (var i = 0; i < 3; i++)
+        {
+            Assert.True(map.Set(i, i));
+        }
+
+        Assert.False(map.Add(1, 200));
+
+        Assert.True(map.TryGetValue(1, out var value));
+        Assert.Equal(1, value);
+        Assert.Equal(3, map.Count);
+        map.Destroy();
+    }
+
+    [Fact]
+    public void GivenAFullMap_WhenAKeyIsRemoved_ThenThereIsRoomForAnother()
     {
         var map = HashMapFixed.Create<int, int, HashKey<int>>(Memory.Allocator, 3);
         for (var i = 0; i < 3; i++)
@@ -130,7 +157,7 @@ public sealed class HashMapFixedTests
     }
 
     [Fact]
-    public void AValueCanBeChangedInPlace()
+    public void WhenAValueIsChangedByReference_ThenTheMapHasTheChange()
     {
         var map = HashMapFixed.Create<int, int, HashKey<int>>(Memory.Allocator, 1);
         Assert.True(map.Set(7, 1));
@@ -139,12 +166,21 @@ public sealed class HashMapFixedTests
 
         Assert.True(map.TryGetValue(7, out var value));
         Assert.Equal(42, value);
+        map.Destroy();
+    }
+
+    [Fact]
+    public void GivenAKeyThatIsNotInAMap_WhenItsValueIsTakenByReference_ThenTheReferenceIsNull()
+    {
+        var map = HashMapFixed.Create<int, int, HashKey<int>>(Memory.Allocator, 1);
+        Assert.True(map.Set(7, 1));
+
         Assert.True(Unsafe.IsNullRef(ref map.GetValueRefOrNullRef(8)));
         map.Destroy();
     }
 
     [Fact]
-    public void AValueStaysWhereItIsAsTheMapFills()
+    public void GivenAReferenceToAValue_WhenTheMapFills_ThenTheValueStaysWhereItIs()
     {
         var map = HashMapFixed.Create<int, int, HashKey<int>>(Memory.Allocator, 1000);
         Assert.True(map.Set(0, 42));
@@ -165,7 +201,7 @@ public sealed class HashMapFixedTests
     }
 
     [Fact]
-    public void KeysWithTheSameHashAreAllFoundAfterRemovals()
+    public void GivenKeysWithTheSameHash_WhenSomeAreRemoved_ThenTheOthersAreStillFound()
     {
         var map = HashMapFixed.Create<CollectionKey, int, CollectionKey>(Memory.Allocator, 50);
         for (var i = 0; i < 50; i++)
@@ -190,7 +226,7 @@ public sealed class HashMapFixedTests
     }
 
     [Fact]
-    public void AMapThatStaysNearlyFullHasTheSameItemsAsADictionary()
+    public void GivenANearlyFullMap_WhenItemsAreAddedAndRemoved_ThenItHasTheSameItemsAsADictionary()
     {
         var map = HashMapFixed.Create<int, int, HashKey<int>>(Memory.Allocator, Capacity);
         var expected = new Dictionary<int, int>();
@@ -224,7 +260,7 @@ public sealed class HashMapFixedTests
     }
 
     [Fact]
-    public void ForeachGivesEachKeyAndItsValue()
+    public void WhenForeachChangesEachValueByItsKey_ThenEveryValueIsChanged()
     {
         var map = HashMapFixed.Create<int, int, HashKey<int>>(Memory.Allocator, 5);
         for (var i = 1; i <= 5; i++)
@@ -248,7 +284,7 @@ public sealed class HashMapFixedTests
     }
 
     [Fact]
-    public void ClearEmptiesTheMapAndItFillsAgain()
+    public void GivenAFullMap_WhenItIsCleared_ThenItIsEmptyAndFillsAgain()
     {
         var map = HashMapFixed.Create<int, int, HashKey<int>>(Memory.Allocator, 10);
         for (var i = 0; i < 10; i++)
@@ -271,7 +307,7 @@ public sealed class HashMapFixedTests
     }
 
     [Fact]
-    public void AMapTakesItsMemoryWhenItsMadeAndGivesItBack()
+    public void WhenAMapIsMadeFilledAndDestroyed_ThenItTakesItsMemoryOnceAndGivesItBack()
     {
         var allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Maps"u8);
 
@@ -290,7 +326,7 @@ public sealed class HashMapFixedTests
     }
 
     [Fact]
-    public void UsingAMapMakesNoGarbage()
+    public void GivenAMapThatWasUsed_WhenItIsUsedAgain_ThenNoGarbageIsMade()
     {
         var map = HashMapFixed.Create<int, int, HashKey<int>>(Memory.Allocator, 64);
         Use(map);

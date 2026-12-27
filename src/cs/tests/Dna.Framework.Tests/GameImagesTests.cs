@@ -29,7 +29,7 @@ public sealed class GameImagesTests : IDisposable
     }
 
     [Fact]
-    public void AGameWritesAnImageOfEveryNthFrame()
+    public void GivenAnImageInterval_WhenAGameRuns_ThenItWritesAnImageOfEveryNthFrame()
     {
         Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         TestGpu.SkipUnlessItDraws();
@@ -54,7 +54,7 @@ public sealed class GameImagesTests : IDisposable
     }
 
     [Fact]
-    public void AnImageIsWhatTheFrameDrew()
+    public void GivenAnImageFolder_WhenAGameRuns_ThenItWritesAnImageOfWhatEachFrameDrew()
     {
         Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         TestGpu.SkipUnlessItDraws();
@@ -82,7 +82,7 @@ public sealed class GameImagesTests : IDisposable
     }
 
     [Fact]
-    public void AGameWithoutAGpuWritesNoImages()
+    public void GivenNoGpu_WhenAGameRuns_ThenItWritesNoImages()
     {
         Assert.SkipWhen(TestGpu.Draws, "Built with a GPU, so images are written.");
         var gameOptions = new GameOptions
@@ -104,7 +104,7 @@ public sealed class GameImagesTests : IDisposable
     }
 
     [Fact]
-    public void ImagesAreOnlyWrittenWithoutAWindowAndWithAGpu()
+    public void WhenAGameHasAWindowOrNoGpu_ThenImagesAreNotPossible()
     {
         Assert.False(GameImages.IsPossible(true));
         Assert.Equal(TestGpu.Draws, GameImages.IsPossible(false));

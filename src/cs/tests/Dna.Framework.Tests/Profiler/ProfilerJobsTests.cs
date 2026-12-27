@@ -36,9 +36,10 @@ public sealed class ProfilerJobsTests : IDisposable
     }
 
     [Fact]
-    public void AJobIsListedByItsTypesNameWithItsBatchesAndTheTimeTheyTook()
+    public void WhenAJobRuns_ThenItIsListedByItsTypesNameWithItsBatchesAndTheTimeTheyTook()
     {
         Start();
+
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
             RunSpinningJob();
@@ -55,9 +56,10 @@ public sealed class ProfilerJobsTests : IDisposable
     }
 
     [Fact]
-    public void TheWorkersBatchesAndTimeAddUpToTheJobs()
+    public void WhenAJobRuns_ThenTheWorkersBatchesAndTimeAddUpToTheJobs()
     {
         Start();
+
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
             RunSpinningJob();
@@ -72,7 +74,7 @@ public sealed class ProfilerJobsTests : IDisposable
     }
 
     [Fact]
-    public void AJobThatWaitsForAnotherIsntTimedForTheOthersBatchesThatItsThreadRan()
+    public void GivenAJobThatWaitsForAnother_WhenItsThreadRunsTheOthersBatches_ThenItIsNotTimedForThem()
     {
         Jobs.Shutdown();
         Assert.False(Jobs.Initialize(0).IsError);
@@ -83,6 +85,7 @@ public sealed class ProfilerJobsTests : IDisposable
         };
         var elapsedTime = TimeSpan.Zero;
         Start();
+
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
             var startTicks = Stopwatch.GetTimestamp();
@@ -104,11 +107,12 @@ public sealed class ProfilerJobsTests : IDisposable
     }
 
     [Fact]
-    public void AJobOnEntitiesIsListedByItsOwnTypesName()
+    public void WhenAJobRunsOnEntities_ThenItIsListedByItsOwnTypesName()
     {
         var world = World.Create("Jobs"u8);
         _ = world.CreateEntity().Set(new TestPosition { X = 1 }).Set(new TestSpeed { Value = 2 });
         Start();
+
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
             world.Schedule(default(MovingJob), world.Query<TestPosition, TestSpeed>(), 64).Wait();
@@ -122,9 +126,10 @@ public sealed class ProfilerJobsTests : IDisposable
     }
 
     [Fact]
-    public void JobsOfATypeWithoutANameAreListedLastAsOtherJobs()
+    public void WhenJobsOfATypeWithoutANameRun_ThenTheyAreListedLastAsOtherJobs()
     {
         Start();
+
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
             Jobs.Schedule(default(UnnamedJob)).Wait();
@@ -138,10 +143,11 @@ public sealed class ProfilerJobsTests : IDisposable
     }
 
     [Fact]
-    public void NoJobIsTimedUntilTheProfilerIsStarted()
+    public void GivenAProfilerThatIsNotStarted_WhenAJobRuns_ThenItIsNotTimed()
     {
         var jobsBefore = ListJobs();
         var workersBefore = Profiler.Workers.ToArray();
+
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
             RunSpinningJob();
@@ -154,7 +160,7 @@ public sealed class ProfilerJobsTests : IDisposable
     }
 
     [Fact]
-    public void AJobIsListedWithTheMostItTookInOneFrameUntilItHasntRunFor240Frames()
+    public void GivenAJobThatRanOnce_WhenFramesPass_ThenItIsListedWithTheMostItTookFor240Frames()
     {
         Start();
         RunSpinningJob();
@@ -172,9 +178,10 @@ public sealed class ProfilerJobsTests : IDisposable
     }
 
     [Fact]
-    public void JobsPastTheProfilersRoomAreListedAsOtherJobsAndItWarnsOnce()
+    public void WhenMoreJobsRunThanTheProfilerHasRoomFor_ThenTheRestAreOtherJobsAndItWarnsOnce()
     {
         Start();
+
         for (var number = 0; number < Profiler.MaximumJobCount + 2; number++)
         {
             var name = new StringInline(Encoding.UTF8.GetBytes(string.Create(CultureInfo.InvariantCulture, $"Job {number}")));
@@ -190,7 +197,7 @@ public sealed class ProfilerJobsTests : IDisposable
     }
 
     [Fact]
-    public void StartingAgainForgetsTheJobsAndWorkersThatWereTimedBefore()
+    public void GivenAJobThatWasTimed_WhenTheProfilerStartsAgain_ThenItForgetsTheJobsAndWorkers()
     {
         Start();
         RunSpinningJob();
@@ -209,7 +216,7 @@ public sealed class ProfilerJobsTests : IDisposable
     }
 
     [Fact]
-    public void TimingJobsMakesNoGarbage()
+    public void GivenJobsThatWereTimed_WhenMoreAreTimed_ThenNoGarbageIsMade()
     {
         var nestingJob = new NestingJob { BatchCount = BatchCount };
         Start();
@@ -230,7 +237,7 @@ public sealed class ProfilerJobsTests : IDisposable
     }
 
     [Fact]
-    public void TheProfilerHasRoomForEveryWorker()
+    public void WhenThereAreAsManyWorkersAsThereCanBe_ThenTheProfilerHasRoomForEach()
     {
         Assert.True(Jobs.MaximumWorkerCount < ProfilerWorkerNodes.Length);
     }

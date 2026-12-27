@@ -16,7 +16,7 @@ public sealed class Utf8DotNetTests
     ];
 
     [Fact]
-    public void WholeNumbersAreReadAsDotNetReadsThem()
+    public void WhenWholeNumbersAreRead_ThenTheyAreAsDotNetReadsThem()
     {
         foreach (var text in Integers)
         {

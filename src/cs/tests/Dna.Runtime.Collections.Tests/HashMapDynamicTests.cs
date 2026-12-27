@@ -11,7 +11,7 @@ public sealed class HashMapDynamicTests
     private const int RepeatCount = 1000;
 
     [Fact]
-    public void ValuesAreFoundByTheirKeys()
+    public void WhenValuesAreSet_ThenTheyAreFoundByTheirKeys()
     {
         var map = HashMapDynamic.Create<int, long, HashKey<int>>(Memory.Allocator, 2);
 
@@ -33,7 +33,7 @@ public sealed class HashMapDynamicTests
     }
 
     [Fact]
-    public void WholeNumbersOfEverySizeAreKeys()
+    public void GivenWholeNumbersOfAnySizeAsKeys_WhenTheyAreAdded_ThenTheyAreFound()
     {
         var longs = HashMapDynamic.Create<long, int, HashKey<long>>(Memory.Allocator);
         var bytes = HashMapDynamic.Create<byte, int, HashKey<byte>>(Memory.Allocator);
@@ -57,12 +57,25 @@ public sealed class HashMapDynamicTests
     }
 
     [Fact]
-    public void SetReplacesAndAddKeepsTheValue()
+    public void GivenAKeyInAMap_WhenItIsAddedAgain_ThenItsValueIsKept()
     {
         var map = HashMapDynamic.Create<int, int, HashKey<int>>(Memory.Allocator);
-
         Assert.True(map.Add(1, 10));
+
         Assert.False(map.Add(1, 20));
+
+        Assert.True(map.TryGetValue(1, out var value));
+        Assert.Equal(10, value);
+        Assert.Equal(1, map.Count);
+        map.Destroy();
+    }
+
+    [Fact]
+    public void GivenAKeyInAMap_WhenItIsSetAgain_ThenItsValueIsReplaced()
+    {
+        var map = HashMapDynamic.Create<int, int, HashKey<int>>(Memory.Allocator);
+        Assert.True(map.Add(1, 10));
+
         Assert.True(map.Set(1, 30));
 
         Assert.True(map.TryGetValue(1, out var value));
@@ -72,7 +85,7 @@ public sealed class HashMapDynamicTests
     }
 
     [Fact]
-    public void AValueCanBeChangedInPlace()
+    public void WhenAValueIsChangedByReference_ThenTheMapHasTheChange()
     {
         var map = HashMapDynamic.Create<int, int, HashKey<int>>(Memory.Allocator);
         Assert.True(map.Set(5, 1));
@@ -81,12 +94,21 @@ public sealed class HashMapDynamicTests
 
         Assert.True(map.TryGetValue(5, out var value));
         Assert.Equal(42, value);
+        map.Destroy();
+    }
+
+    [Fact]
+    public void GivenAKeyThatIsNotInAMap_WhenItsValueIsTakenByReference_ThenTheReferenceIsNull()
+    {
+        var map = HashMapDynamic.Create<int, int, HashKey<int>>(Memory.Allocator);
+        Assert.True(map.Set(5, 1));
+
         Assert.True(Unsafe.IsNullRef(ref map.GetValueRefOrNullRef(6)));
         map.Destroy();
     }
 
     [Fact]
-    public void KeysWithTheSameHashAreAllFoundAfterRemovals()
+    public void GivenKeysWithTheSameHash_WhenSomeAreRemoved_ThenTheOthersAreStillFound()
     {
         var map = HashMapDynamic.Create<CollectionKey, int>(Memory.Allocator);
         for (var i = 0; i < 50; i++)
@@ -110,7 +132,7 @@ public sealed class HashMapDynamicTests
     }
 
     [Fact]
-    public void ForeachGivesEachKeyAndItsValue()
+    public void WhenForeachChangesEachValueByItsKey_ThenEveryValueIsChanged()
     {
         var map = HashMapDynamic.Create<int, int, HashKey<int>>(Memory.Allocator);
         for (var i = 1; i <= 5; i++)
@@ -134,7 +156,7 @@ public sealed class HashMapDynamicTests
     }
 
     [Fact]
-    public void ClearEmptiesTheMap()
+    public void GivenAMapWithAValue_WhenItIsCleared_ThenItIsEmpty()
     {
         var map = HashMapDynamic.Create<int, int, HashKey<int>>(Memory.Allocator);
         Assert.True(map.Set(1, 1));
@@ -151,7 +173,7 @@ public sealed class HashMapDynamicTests
     }
 
     [Fact]
-    public void AValueOfTheMapCanBeSetForAnotherKeyAsTheMapGrows()
+    public void GivenAMapThatGrows_WhenItsOwnValueIsSetForAnotherKey_ThenTheValueIsTheSame()
     {
         var map = HashMapDynamic.Create<int, int, HashKey<int>>(Memory.Allocator, 1);
         Assert.True(map.Set(0, 42));
@@ -167,7 +189,7 @@ public sealed class HashMapDynamicTests
     }
 
     [Fact]
-    public void AMapGrowsWhenItHasMoreItemsThanItsCapacity()
+    public void GivenAFullMap_WhenAnotherKeyIsSet_ThenItsCapacityDoubles()
     {
         var map = HashMapDynamic.Create<int, int, HashKey<int>>(Memory.Allocator, 6);
         for (var i = 0; i < 6; i++)
@@ -176,8 +198,23 @@ public sealed class HashMapDynamicTests
         }
 
         Assert.Equal(6, map.Capacity);
+
         Assert.True(map.Set(6, 6));
+
         Assert.Equal(12, map.Capacity);
+        Assert.Equal(7, map.Count);
+        map.Destroy();
+    }
+
+    [Fact]
+    public void GivenAMapWithItems_WhenRoomIsReserved_ThenItHasTheRoomAndAsManyItems()
+    {
+        var map = HashMapDynamic.Create<int, int, HashKey<int>>(Memory.Allocator, 6);
+        for (var i = 0; i < 7; i++)
+        {
+            Assert.True(map.Set(i, i));
+        }
+
         Assert.True(map.Reserve(100));
 
         Assert.Equal(192, map.Capacity);
@@ -186,11 +223,12 @@ public sealed class HashMapDynamicTests
     }
 
     [Fact]
-    public void NamesAreKeys()
+    public void GivenNamesAsKeys_WhenANameIsSetAgain_ThenItsValueIsReplaced()
     {
         var map = HashMapDynamic.Create<StringInline, int>(Memory.Allocator);
         Assert.True(map.Set("Health"u8, 100));
         Assert.True(map.Set("Energy"u8, 50));
+
         Assert.True(map.Set("Health"u8, 90));
 
         Assert.Equal(2, map.Count);
@@ -201,7 +239,7 @@ public sealed class HashMapDynamicTests
     }
 
     [Fact]
-    public void KeysAreInTheSameOrderInEveryRun()
+    public void WhenAMapIsReadWithForeach_ThenItsOrderIsTheSameInEveryRun()
     {
         var map = HashMapDynamic.Create<StringInline, int>(Memory.Allocator);
         Assert.True(map.Set("Health"u8, 1));
@@ -220,7 +258,7 @@ public sealed class HashMapDynamicTests
     }
 
     [Fact]
-    public void NumbersThatDifferOnlyInTheirUpperHalfAreDifferentKeys()
+    public void GivenNumbersThatDifferOnlyInTheirUpperHalf_WhenTheyAreAdded_ThenTheyAreDifferentKeys()
     {
         var map = HashMapDynamic.Create<long, int, HashKey<long>>(Memory.Allocator);
         for (var i = 0; i < 100; i++)
@@ -236,7 +274,7 @@ public sealed class HashMapDynamicTests
     }
 
     [Fact]
-    public void UsingAMapMakesNoGarbage()
+    public void GivenAMapThatWasUsed_WhenItIsUsedAgain_ThenNoGarbageIsMade()
     {
         var map = HashMapDynamic.Create<int, int, HashKey<int>>(Memory.Allocator);
         Use(map);

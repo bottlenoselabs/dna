@@ -12,7 +12,7 @@ public sealed class MathsTypesDotNetTests
     private const float Tolerance = 4e-6f;
 
     [Fact]
-    public void VectorsGiveWhatSystemNumericsGives()
+    public void WhenVectorsAreCalculated_ThenTheyAreWhatSystemNumericsGives()
     {
         foreach (var input in MathsTypesSamples.Inputs())
         {
@@ -55,7 +55,7 @@ public sealed class MathsTypesDotNetTests
     }
 
     [Fact]
-    public void QuaternionsGiveWhatSystemNumericsGives()
+    public void WhenQuaternionsAreCalculated_ThenTheyAreWhatSystemNumericsGives()
     {
         foreach (var input in MathsTypesSamples.Inputs())
         {
@@ -78,7 +78,7 @@ public sealed class MathsTypesDotNetTests
     }
 
     [Fact]
-    public void MatricesGiveWhatSystemNumericsGives()
+    public void WhenMatricesAreCalculated_ThenTheyAreWhatSystemNumericsGives()
     {
         foreach (var input in MathsTypesSamples.Inputs())
         {
@@ -121,7 +121,7 @@ public sealed class MathsTypesDotNetTests
     }
 
     [Fact]
-    public void TheLayoutIsThatOfSystemNumerics()
+    public void WhenTheLayoutOfTheTypesIsRead_ThenItIsThatOfSystemNumerics()
     {
         Assert.Equal(Marshal.SizeOf<Numerics.Vector2>(), Marshal.SizeOf<Vector2>());
         Assert.Equal(Marshal.SizeOf<Numerics.Vector3>(), Marshal.SizeOf<Vector3>());

@@ -35,7 +35,7 @@ public sealed class UiSettingsTests : IDisposable
 
     [Theory]
     [MemberData(nameof(Sizes))]
-    public void ASizeChangesWhatsDrawnFromTheNextFrame(string name)
+    public void WhenASizeIsChanged_ThenWhatIsDrawnChangesFromTheNextFrame(string name)
     {
         InitializeOrSkip();
         FocusTheFirstWidget();
@@ -54,7 +54,7 @@ public sealed class UiSettingsTests : IDisposable
 
     [Theory]
     [MemberData(nameof(Colors))]
-    public void AColorChangesWhatsDrawnFromTheNextFrame(string name)
+    public void WhenAColorIsChanged_ThenWhatIsDrawnChangesFromTheNextFrame(string name)
     {
         InitializeOrSkip();
         for (var frame = 0; frame < 3; frame++)
@@ -78,7 +78,7 @@ public sealed class UiSettingsTests : IDisposable
 
     [Theory]
     [MemberData(nameof(Sizes))]
-    public void ByDefaultASizeIsTheDesigns(string name)
+    public void WhenTheDefaultSettingsAreCreated_ThenEachSizeIsTheDesigns(string name)
     {
         var size = typeof(UiSizes).GetField(name)!.GetRawConstantValue();
 
@@ -87,7 +87,7 @@ public sealed class UiSettingsTests : IDisposable
 
     [Theory]
     [MemberData(nameof(Colors))]
-    public void ByDefaultAColorIsTheDesigns(string name)
+    public void WhenTheDefaultSettingsAreCreated_ThenEachColorIsTheDesigns(string name)
     {
         var color = typeof(UiColors).GetField(name)!.GetValue(null);
 
@@ -95,7 +95,7 @@ public sealed class UiSettingsTests : IDisposable
     }
 
     [Fact]
-    public void EveryColorOfTheDesignIsASetting()
+    public void WhenTheColorSettingsAreListed_ThenEveryColorOfTheDesignIsOne()
     {
         var colors = typeof(UiColors).GetFields(BindingFlags.Public | BindingFlags.Static).Select(color => color.Name);
 

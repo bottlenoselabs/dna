@@ -11,7 +11,7 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 public sealed class UiTokenTests
 {
     [Fact]
-    public void EveryColorIsADesignToken()
+    public void WhenTheColorsAreRead_ThenEachIsItsDesignToken()
     {
         var tokens = ReadTokens("color");
         var fields = typeof(UiColors).GetFields(BindingFlags.Public | BindingFlags.Static);
@@ -33,7 +33,7 @@ public sealed class UiTokenTests
     [InlineData("radius", "radius-sm", UiSizes.RadiusSmall)]
     [InlineData("radius", "radius-md", UiSizes.RadiusMedium)]
     [InlineData("radius", "radius-lg", UiSizes.RadiusLarge)]
-    public void EverySpaceAndRadiusIsADesignToken(
+    public void WhenASpaceOrARadiusIsRead_ThenItIsItsDesignToken(
         string group,
         string name,
         float size)
@@ -44,7 +44,7 @@ public sealed class UiTokenTests
     }
 
     [Fact]
-    public void TheShadowIsTheDesignToken()
+    public void WhenTheShadowIsRead_ThenItIsItsDesignToken()
     {
         var tokens = ReadTokens("shadow");
         var color = UiShadow.Color;
@@ -61,7 +61,7 @@ public sealed class UiTokenTests
     [InlineData("label", UiTextStyle.Label)]
     [InlineData("panel-title", UiTextStyle.PanelTitle)]
     [InlineData("value", UiTextStyle.Value)]
-    public void EveryTextStyleIsTheDesignsFontAtItsSizeLineHeightAndLetterSpacing(string name, UiTextStyle style)
+    public void WhenATextStyleIsRead_ThenItIsTheDesignsFontAtItsSizeLineHeightAndLetterSpacing(string name, UiTextStyle style)
     {
         var styles = ReadTextStyles();
         var design = styles[name];
@@ -78,7 +78,7 @@ public sealed class UiTokenTests
     }
 
     [Fact]
-    public void ALabelIsTheTextStyleThatTheWidgetsAreLaidOutFor()
+    public void WhenTheLabelStyleIsRead_ThenItIsTheOneThatTheWidgetsAreLaidOutFor()
     {
         Assert.Equal(UiTextStyles.LabelHeight, UiTextStyles.GetHeight(UiTextStyle.Label));
         Assert.Equal(UiTextStyles.LabelLineHeight, UiTextStyles.GetLineHeight(UiTextStyle.Label));
@@ -89,7 +89,7 @@ public sealed class UiTokenTests
     [InlineData("TextMuted", "text-muted")]
     [InlineData("Accent", "accent")]
     [InlineData("Warning", "warning")]
-    public void AColorIsNamedAsItsDesignToken(string fieldName, string tokenName)
+    public void WhenAColorsNameIsMadeATokensName_ThenItIsItsDesignTokens(string fieldName, string tokenName)
     {
         Assert.Equal(tokenName, GetTokenName(fieldName));
     }

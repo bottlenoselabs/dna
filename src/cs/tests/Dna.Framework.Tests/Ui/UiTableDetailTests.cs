@@ -37,7 +37,7 @@ public sealed class UiTableDetailTests : IDisposable
     }
 
     [Fact]
-    public void AClickOnARowOpensItAndAnotherClosesIt()
+    public void GivenAClosedRow_WhenItIsClickedTwice_ThenItOpensAndCloses()
     {
         InitializeOrSkip();
         Show();
@@ -51,7 +51,7 @@ public sealed class UiTableDetailTests : IDisposable
     }
 
     [Fact]
-    public void EnterAndTheArrowKeysOpenAndCloseTheRowWithFocus()
+    public void GivenAClosedRowWithFocus_WhenEnterAndTheArrowKeysArePressed_ThenItOpensAndCloses()
     {
         InitializeOrSkip();
         Show();
@@ -71,7 +71,7 @@ public sealed class UiTableDetailTests : IDisposable
     }
 
     [Fact]
-    public void ADetailIsUnderItsRowAndMovesTheNextRowDown()
+    public void GivenATable_WhenARowOpens_ThenItsDetailIsUnderItAndTheNextRowMovesDown()
     {
         InitializeOrSkip();
         Show();
@@ -89,7 +89,7 @@ public sealed class UiTableDetailTests : IDisposable
     }
 
     [Fact]
-    public void TheSameButtonInTwoDetailsIsTwoButtons()
+    public void GivenTheSameButtonInTwoDetails_WhenOneIsClicked_ThenOnlyThatOneIsPressed()
     {
         InitializeOrSkip();
         _isOpen[0] = true;
@@ -103,11 +103,12 @@ public sealed class UiTableDetailTests : IDisposable
     }
 
     [Fact]
-    public void ATextInADetailIsAsWideAsTheTableLeavesRoomFor()
+    public void GivenADetail_WhenATextIsShownInIt_ThenItIsAsWideAsTheTableLeavesRoomFor()
     {
         InitializeOrSkip();
         BeginOpenRow();
         Ui.BeginTableDetail();
+
         Ui.TextWrapped("i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i"u8);
         var text = Ui.State.WindowLayout.LastItem.Rectangle;
         Ui.EndTableDetail();
@@ -121,7 +122,7 @@ public sealed class UiTableDetailTests : IDisposable
     }
 
     [Fact]
-    public void ADetailOfAClosedRowIsAProblem()
+    public void GivenAClosedRow_WhenItsDetailBegins_ThenItIsAProblem()
     {
         InitializeOrSkip();
         BeginRow(false);
@@ -133,7 +134,7 @@ public sealed class UiTableDetailTests : IDisposable
     }
 
     [Fact]
-    public void ASecondDetailOfARowIsAProblem()
+    public void GivenARowWithADetail_WhenASecondDetailBegins_ThenItIsAProblem()
     {
         InitializeOrSkip();
         BeginOpenRow();
@@ -146,7 +147,7 @@ public sealed class UiTableDetailTests : IDisposable
     }
 
     [Fact]
-    public void ARowOrACellInsideOfADetailIsAProblem()
+    public void GivenADetail_WhenARowAndACellAreShownInIt_ThenEachIsAProblem()
     {
         InitializeOrSkip();
         BeginOpenRow();
@@ -160,7 +161,7 @@ public sealed class UiTableDetailTests : IDisposable
     }
 
     [Fact]
-    public void EndingADetailThatWasntBegunIsAProblem()
+    public void GivenADetailThatWasNotBegun_WhenItIsEnded_ThenItIsAProblem()
     {
         InitializeOrSkip();
         BeginOpenRow();
@@ -173,7 +174,7 @@ public sealed class UiTableDetailTests : IDisposable
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ADetailThatIsntEndedIsAProblemAndTheNextWindowIsAsItWas(bool isTableEnded)
+    public void GivenADetailThatIsNotEnded_WhenItsWindowIsEnded_ThenItIsAProblemAndTheNextWindowIsAsItWas(bool isTableEnded)
     {
         InitializeOrSkip();
         BeginOpenRow();

@@ -8,7 +8,7 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 public sealed unsafe class MemorySharedRegistryTests
 {
     [Fact]
-    public void TheUiKeepsItsStateInTheSharedRegistry()
+    public void WhenTheUiIsUsed_ThenItsStateIsInTheSharedRegistry()
     {
         _ = Ui.IsInitialized;
 
@@ -16,17 +16,23 @@ public sealed unsafe class MemorySharedRegistryTests
     }
 
     [Fact]
-    public void TheWorldsAndTheComponentsKeepTheirStateInTheSharedRegistry()
+    public void WhenTheWorldsAreUsed_ThenTheirStateIsInTheSharedRegistry()
     {
         _ = WorldList.Count;
-        _ = EntityComponents.Count;
 
         Assert.Equal(sizeof(WorldListState), FindStateSizeBytes("WorldList"u8));
+    }
+
+    [Fact]
+    public void WhenTheComponentsAreUsed_ThenTheirStateIsInTheSharedRegistry()
+    {
+        _ = EntityComponents.Count;
+
         Assert.Equal(sizeof(EntityComponentsState), FindStateSizeBytes("EntityComponents"u8));
     }
 
     [Fact]
-    public void TheProfilerKeepsItsStateInTheSharedRegistry()
+    public void WhenTheProfilerIsUsed_ThenItsStateIsInTheSharedRegistry()
     {
         _ = Profiler.IsRecording;
 

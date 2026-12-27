@@ -14,9 +14,10 @@ public sealed class DisplayClipboardTests : IDisposable
     }
 
     [Fact]
-    public void WhatACopyReplacesIsGone()
+    public void GivenACopiedText_WhenAShorterOneIsCopied_ThenTheOldTextIsGone()
     {
         Display.Copy("a longer text"u8);
+
         Display.Copy("short"u8);
 
         Assert.True(Display.Copied.IsCopied);
@@ -24,7 +25,7 @@ public sealed class DisplayClipboardTests : IDisposable
     }
 
     [Fact]
-    public void ATextThatsTooLongIsCutBetweenCharacters()
+    public void WhenATooLongTextIsCopied_ThenItIsCutBetweenCharacters()
     {
         var text = new string('a', DisplayCopiedText.SizeBytes - 1) + "éb";
 

@@ -42,7 +42,7 @@ public sealed class UiQuadCountTests : IDisposable
     }
 
     [Fact]
-    public void WithoutACountAUiHasTheDefault()
+    public void GivenNoCount_WhenAUiIsInitialized_ThenItHasTheDefault()
     {
         InitializeGpuOrSkip();
         Assert.Equal(0, Ui.MaximumQuadCount);
@@ -53,7 +53,7 @@ public sealed class UiQuadCountTests : IDisposable
     }
 
     [Fact]
-    public void AUiHasTheCountItWasInitializedWithUntilItIsShutDown()
+    public void GivenACount_WhenAUiIsInitializedAndShutDown_ThenItHasTheCountOnlyUntilThen()
     {
         InitializeGpuOrSkip();
 
@@ -68,7 +68,7 @@ public sealed class UiQuadCountTests : IDisposable
     [Theory]
     [InlineData(-1)]
     [InlineData(OneMoreThanTheLargest)]
-    public void ACountOutOfRangeIsAnError(int maximumQuadCount)
+    public void GivenACountOutOfRange_WhenAUiIsInitialized_ThenItIsAnError(int maximumQuadCount)
     {
         InitializeGpuOrSkip();
 
@@ -82,7 +82,7 @@ public sealed class UiQuadCountTests : IDisposable
     }
 
     [Fact]
-    public void AShapeTakesItsBytesOfTheGpuHeapForEachFrameInFlight()
+    public void GivenAHigherCount_WhenAUiIsInitialized_ThenItsHeapHasEachShapesBytesForEachFrameInFlight()
     {
         InitializeGpuOrSkip();
         Assert.False(InitializeUi(Few).IsError);
@@ -97,7 +97,7 @@ public sealed class UiQuadCountTests : IDisposable
     }
 
     [Fact]
-    public void MoreShapesThanTheDefaultAreAllDrawn()
+    public void GivenACountAboveTheDefault_WhenThatManyShapesAreDrawn_ThenAllAreDrawn()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip(MoreThanTheDefault);
@@ -112,7 +112,7 @@ public sealed class UiQuadCountTests : IDisposable
     }
 
     [Fact]
-    public void ShapesPastTheCountAreLeftOutWithOneWarningThatSaysTheCount()
+    public void GivenACount_WhenMoreShapesAreDrawn_ThenTheRestAreLeftOutAndOneWarningSaysTheCount()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip(Few);
@@ -126,7 +126,7 @@ public sealed class UiQuadCountTests : IDisposable
     }
 
     [Fact]
-    public void TheFrameAfterAFullOneDrawsItsOwnShapes()
+    public void GivenAFrameWithTooManyShapes_WhenTheNextOneIsDrawn_ThenItHasItsOwnShapes()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip(Few);
@@ -143,7 +143,7 @@ public sealed class UiQuadCountTests : IDisposable
     }
 
     [Fact]
-    public void TwoFramesInFlightEachKeepAllOfTheirShapes()
+    public void WhenTwoFramesInFlightAreDrawn_ThenEachKeepsAllOfItsShapes()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip(MoreThanTheDefault);
@@ -164,7 +164,7 @@ public sealed class UiQuadCountTests : IDisposable
     }
 
     [Fact]
-    public void TheFontsFirstCharactersAreItsPixelsInEachFrameInFlight()
+    public void WhenTheFontsFirstCharactersAreDrawn_ThenTheyAreItsPixelsInEachFrameInFlight()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip(Few);

@@ -8,7 +8,7 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 public sealed class GarbageCollectionTests
 {
     [Fact]
-    public void NoBackgroundCollectionRunsBecauseItsCountedAsATestsGarbage()
+    public void WhenTestsRun_ThenNoBackgroundCollectionIsCountedAsTheirGarbage()
     {
         Assert.Equal(GCLatencyMode.Batch, GCSettings.LatencyMode);
     }

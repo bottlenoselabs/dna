@@ -42,7 +42,7 @@ public sealed class AnimationClipReloadingTests : IDisposable
     }
 
     [Fact]
-    public void AClipThatWasCookedAgainIsReadAgainUnderItsId()
+    public void GivenAClipThatWasCookedAgain_WhenItIsReloaded_ThenItIsReadAgainUnderItsId()
     {
         var clip = AddClip();
         var other = AddClip();
@@ -60,7 +60,7 @@ public sealed class AnimationClipReloadingTests : IDisposable
     }
 
     [Fact]
-    public void AReloadedClipsKeysAreEditedWithoutChangingTheOthers()
+    public void GivenAReloadedClip_WhenKeysAreEdited_ThenTheOtherClipsKeysStay()
     {
         var clip = AddClip();
         var other = AddClip();
@@ -77,7 +77,7 @@ public sealed class AnimationClipReloadingTests : IDisposable
     }
 
     [Fact]
-    public void AClipThatDidntChangeIsntReadAgain()
+    public void GivenAClipThatDidNotChange_WhenItIsReloaded_ThenItIsNotReadAgain()
     {
         var clip = AddClip();
 
@@ -88,7 +88,7 @@ public sealed class AnimationClipReloadingTests : IDisposable
     }
 
     [Fact]
-    public void AClipKeepsItsEditsThatArentSaved()
+    public void GivenAClipWithEditsThatAreNotSaved_WhenItIsReloaded_ThenItKeepsThem()
     {
         var clip = AddClip();
         Assert.False(_clips.SetKey(clip, 1, AnimationKey.Create(1, 1, 0, new Vector2(9, 9))).IsError);
@@ -100,7 +100,7 @@ public sealed class AnimationClipReloadingTests : IDisposable
     }
 
     [Fact]
-    public void ADamagedClipStaysAsItWasUntilItsCookedAgain()
+    public void GivenAClipWhoseFileIsDamaged_WhenItIsReloaded_ThenItStaysAsItWasUntilItIsCookedAgain()
     {
         var clip = AddClip();
         File.WriteAllText(_cookedPath, "Not a clip.");
@@ -114,7 +114,7 @@ public sealed class AnimationClipReloadingTests : IDisposable
     }
 
     [Fact]
-    public void AClipWhosePartsChangedStaysAsItWas()
+    public void GivenAClipWhosePartsChanged_WhenItIsReloaded_ThenItStaysAsItWas()
     {
         var clip = AddClip();
         _wave[FirstNameByte] = (byte)'C';
@@ -128,12 +128,17 @@ public sealed class AnimationClipReloadingTests : IDisposable
     }
 
     [Fact]
-    public void AClipThatWasntAddedFromAFileIsntReadAgain()
+    public void GivenAClipThatWasAddedInCode_WhenItIsReloaded_ThenItsFileIsMissing()
     {
         var options = new AnimationClipOptions { DurationSeconds = 1 };
         var inCode = _clips.Add(options, default).Value;
 
         Assert.Equal(ErrorCode.FileMissing, _clips.Reload(inCode).Error.Code);
+    }
+
+    [Fact]
+    public void WhenNoClipIsReloaded_ThenItsFileIsMissing()
+    {
         Assert.Equal(ErrorCode.FileMissing, _clips.Reload(default).Error.Code);
     }
 

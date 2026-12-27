@@ -48,7 +48,7 @@ public sealed class SavingInAReplayTests : IDisposable
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void OnlyAReplayLeavesTheRawFilesAsTheyWere(bool isReplaying)
+    public void WhenAGameSavesAMapAndAClip_ThenOnlyAReplayLeavesTheRawFilesAsTheyWere(bool isReplaying)
     {
         Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         var gameOptions = new GameOptions

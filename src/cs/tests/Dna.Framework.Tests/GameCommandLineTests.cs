@@ -8,7 +8,7 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 public sealed class GameCommandLineTests
 {
     [Fact]
-    public void NothingIsChangedByAnEmptyCommandLine()
+    public void WhenAnEmptyCommandLineIsRead_ThenNothingIsChanged()
     {
         var result = GameCommandLine.Read(default, out var commandLine);
 
@@ -21,7 +21,7 @@ public sealed class GameCommandLineTests
     }
 
     [Fact]
-    public void TheCommandLineMakesTheBudgetsHard()
+    public void WhenTheCommandLineAsksForHardBudgets_ThenTheBudgetsAreHard()
     {
         var result = GameCommandLine.Read(ToArguments("--no-window", "--hard-budgets"), out var commandLine);
 
@@ -30,7 +30,7 @@ public sealed class GameCommandLineTests
     }
 
     [Fact]
-    public void TheCommandLineStartsTheGameInSafeMode()
+    public void WhenTheCommandLineAsksForSafeMode_ThenItHasItAndTheOtherOptions()
     {
         var result = GameCommandLine.Read(ToArguments("--safe-mode", "--frame-count", "60"), out var commandLine);
 
@@ -43,7 +43,7 @@ public sealed class GameCommandLineTests
     [InlineData("--frame-count 600 --frame-time 0.5 --no-window")]
     [InlineData("--no-window --frame-time=0.5 --frame-count=600")]
     [InlineData("--level 3 --frame-count 600 x --frame-time 0.50 --no-window")]
-    public void TheCommandLineChoosesTheFramesAndTheWindow(string arguments)
+    public void WhenTheCommandLineChoosesTheFramesAndNoWindow_ThenItHasThem(string arguments)
     {
         var result = GameCommandLine.Read(ToArguments(arguments.Split(' ')), out var commandLine);
 
@@ -56,7 +56,7 @@ public sealed class GameCommandLineTests
     }
 
     [Fact]
-    public void TheCommandLineChoosesFilesToRecordAndReplayInput()
+    public void WhenTheCommandLineChoosesFilesToRecordAndReplayInput_ThenItHasThem()
     {
         var result = GameCommandLine.Read(ToArguments("--record-input", "out.txt", "--replay-input=in put.txt"), out var commandLine);
 
@@ -66,7 +66,7 @@ public sealed class GameCommandLineTests
     }
 
     [Fact]
-    public void TheCommandLineChoosesAFolderForImages()
+    public void WhenTheCommandLineChoosesAFolderAndAnIntervalForImages_ThenItHasThem()
     {
         var result = GameCommandLine.Read(ToArguments("--image-folder", "out/images", "--image-interval=60"), out var commandLine);
 
@@ -83,7 +83,7 @@ public sealed class GameCommandLineTests
     [InlineData("1.", 10000000)]
     [InlineData("0", 0)]
     [InlineData("0.123456789", 1234567)]
-    public void AFrameTimeIsANumberOfSeconds(string value, long ticks)
+    public void WhenAFrameTimeIsRead_ThenItIsANumberOfSeconds(string value, long ticks)
     {
         var result = GameCommandLine.Read(ToArguments("--frame-time", value), out var commandLine);
 
@@ -114,7 +114,7 @@ public sealed class GameCommandLineTests
     [InlineData("--image-interval", "0")]
     [InlineData("--image-interval", "-60")]
     [InlineData("--image-interval", "often")]
-    public void AValueThatIsntANumberIsAnError(params string[] arguments)
+    public void WhenAnArgumentsValueIsMissingOrWrong_ThenItIsAnError(params string[] arguments)
     {
         var result = GameCommandLine.Read(ToArguments(arguments), out _);
 

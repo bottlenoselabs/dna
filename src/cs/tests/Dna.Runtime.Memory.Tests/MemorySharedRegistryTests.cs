@@ -9,7 +9,7 @@ namespace bottlenoselabs.Dna.Runtime.Tests;
 public sealed unsafe class MemorySharedRegistryTests
 {
     [Fact]
-    public void MemoryKeepsItsStateInTheSharedRegistry()
+    public void WhenTheSharedRegistryIsRead_ThenItHasTheStateOfMemory()
     {
         var registry = (MemorySharedRegistry*)Memory.SharedRegistryAddress;
 
@@ -19,7 +19,7 @@ public sealed unsafe class MemorySharedRegistryTests
     }
 
     [Fact]
-    public void MemoryIsWhatTheAttachedSharedRegistryHas()
+    public void GivenAnEmptySharedRegistry_WhenItIsAttached_ThenMemoryIsNotInitializedInIt()
     {
         var game = Memory.SharedRegistryAddress;
         var other = (nint)NativeMemory.AllocZeroed((nuint)sizeof(MemorySharedRegistry));
@@ -35,10 +35,11 @@ public sealed unsafe class MemorySharedRegistryTests
     }
 
     [Fact]
-    public void AStateIsFoundAgainByItsName()
+    public void GivenAState_WhenItIsLookedForByItsName_ThenItIsFoundAgain()
     {
         var first = Memory.GetSharedState<long>("MemorySharedRegistryTests"u8, out _);
         *first = 42;
+
         var second = Memory.GetSharedState<long>("MemorySharedRegistryTests"u8, out var isNew);
 
         Assert.False(isNew);
@@ -47,7 +48,7 @@ public sealed unsafe class MemorySharedRegistryTests
     }
 
     [Fact]
-    public void AnotherSharedRegistryHasItsOwnStates()
+    public void GivenAState_WhenAnotherSharedRegistryIsAttached_ThenThatHasAStateOfItsOwn()
     {
         var game = Memory.SharedRegistryAddress;
         var inGame = Memory.GetSharedState<long>("MemorySharedRegistryTests"u8, out _);
@@ -63,7 +64,7 @@ public sealed unsafe class MemorySharedRegistryTests
     }
 
     [Fact]
-    public void EachStateHasItsOwnMemoryInsideItsSharedRegistry()
+    public void WhenTwoStatesAreMade_ThenEachHasItsOwnMemoryInsideTheirSharedRegistry()
     {
         var game = Memory.SharedRegistryAddress;
         var other = (MemorySharedRegistry*)NativeMemory.AllocZeroed((nuint)sizeof(MemorySharedRegistry));

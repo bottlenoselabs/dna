@@ -22,7 +22,7 @@ public sealed class StringFormatCheckTests : IDisposable
     [InlineData("X")]
     [InlineData("F100")]
     [InlineData("0.0a")]
-    public void ANumberFormatThatDnaDoesntKnowIsAProblem(string format)
+    public void GivenANumberFormatThatDnaDoesNotKnow_WhenANumberIsWritten_ThenACheckFails(string format)
     {
         var text = Utf8Strings.ToString(1.5, System.Text.Encoding.ASCII.GetBytes(format));
 
@@ -31,7 +31,7 @@ public sealed class StringFormatCheckTests : IDisposable
     }
 
     [Fact]
-    public void AFractionOfASecondWithMoreThanSevenDigitsIsAProblem()
+    public void GivenAFractionOfASecondWithMoreThanSevenDigits_WhenATimeIsWritten_ThenACheckFails()
     {
         var text = Utf8Strings.ToString(DateTime.UnixEpoch, "ffffffff"u8);
 
@@ -40,7 +40,7 @@ public sealed class StringFormatCheckTests : IDisposable
     }
 
     [Fact]
-    public void APlaceholderWithoutAValueIsAProblem()
+    public void GivenAPlaceholderWithoutAValue_WhenATemplateIsWritten_ThenACheckFails()
     {
         Span<byte> text = stackalloc byte[64];
 
@@ -51,7 +51,7 @@ public sealed class StringFormatCheckTests : IDisposable
     }
 
     [Fact]
-    public void ATemplateThatAsksForAValueItWasNotGivenFailsACheck()
+    public void GivenAPlaceholderWithoutAValue_WhenATemplateIsAppended_ThenACheckFails()
     {
         var text = default(StringInline);
 
@@ -62,7 +62,7 @@ public sealed class StringFormatCheckTests : IDisposable
     }
 
     [Fact]
-    public void AnInlineStringThatIsTooLongIsAProblemAndSaysWhich()
+    public void WhenAnInlineStringBecomesTooLong_ThenACheckFailsAndSaysWhich()
     {
         var text = default(StringInline);
 
@@ -74,7 +74,7 @@ public sealed class StringFormatCheckTests : IDisposable
     }
 
     [Fact]
-    public void AFailedCheckHasEachOfItsValues()
+    public void WhenACheckFailsWithValues_ThenItsMessageHasEachOfThem()
     {
         Checks.Fail("none"u8);
         Checks.Fail("{0}"u8, 1);

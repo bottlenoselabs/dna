@@ -25,7 +25,7 @@ public sealed class TransformTests : IDisposable
     }
 
     [Fact]
-    public void ARootIsWhereItsTransformPutsIt()
+    public void GivenARoot_WhenItIsPlaced_ThenItIsWhereItsTransformPutsIt()
     {
         var transform = Transform.Create(new Vector2(3, 4)) with { Depth = 7 };
         var root = _world.CreateEntity().Set(transform);
@@ -39,7 +39,7 @@ public sealed class TransformTests : IDisposable
     }
 
     [Fact]
-    public void AnEntityWithATransformGetsAWorldTransform()
+    public void GivenAnEntityWithATransform_WhenItIsPlaced_ThenItGetsAWorldTransform()
     {
         var entity = _world.CreateEntity().Set(Transform.Identity);
         Assert.False(entity.Has<WorldTransform>());
@@ -51,7 +51,7 @@ public sealed class TransformTests : IDisposable
     }
 
     [Fact]
-    public void AChildIsPlacedFromItsParent()
+    public void GivenAChild_WhenItIsPlaced_ThenItIsPlacedFromItsParent()
     {
         var parent = _world.CreateEntity().Set(Transform.Create(new Vector2(10, 20)));
         var child = _world.CreateEntity().Set(Transform.Create(new Vector2(1, 2))).Add<ChildOf>(parent);
@@ -62,7 +62,7 @@ public sealed class TransformTests : IDisposable
     }
 
     [Fact]
-    public void AChildTurnsAndGrowsWithItsParent()
+    public void GivenATurnedAndScaledParent_WhenItsChildIsPlaced_ThenTheChildIsTurnedAndScaledToo()
     {
         var turnedAndDoubled = Transform.Create(new Vector2(10, 0), QuarterTurn, 2);
         var parent = _world.CreateEntity().Set(turnedAndDoubled);
@@ -77,7 +77,7 @@ public sealed class TransformTests : IDisposable
     }
 
     [Fact]
-    public void DepthsAddUpDownTheTree()
+    public void GivenATreeWithDepths_WhenItIsPlaced_ThenTheyAddUpDownTheTree()
     {
         var layer = _world.CreateEntity().Set(Transform.Identity with { Depth = 100 });
         var character = _world.CreateEntity().Set(Transform.Identity with { Depth = 10 }).Add<ChildOf>(layer);
@@ -91,7 +91,7 @@ public sealed class TransformTests : IDisposable
     }
 
     [Fact]
-    public void SharesOfTheCameraAddUpDownTheTree()
+    public void GivenATreeWithSharesOfTheCamera_WhenItIsPlaced_ThenTheyAddUpDownTheTree()
     {
         var layer = _world.CreateEntity().Set(Transform.Identity).Set(new Parallax { CameraShare = 0.5f });
         var hill = _world.CreateEntity().Set(Transform.Identity).Add<ChildOf>(layer);
@@ -105,7 +105,7 @@ public sealed class TransformTests : IDisposable
     }
 
     [Fact]
-    public void HidingAnEntityHidesWhatIsUnderIt()
+    public void WhenAnEntityIsHiddenAndShownAgain_ThenWhatIsUnderItIsToo()
     {
         var layer = _world.CreateEntity().Set(Transform.Identity).Add<Hidden>();
         var character = _world.CreateEntity().Set(Transform.Identity).Add<ChildOf>(layer);
@@ -127,7 +127,7 @@ public sealed class TransformTests : IDisposable
     }
 
     [Fact]
-    public void AHiddenChildDoesntHideItsParent()
+    public void GivenAHiddenChild_WhenItIsPlaced_ThenItsParentIsNotHidden()
     {
         var parent = _world.CreateEntity().Set(Transform.Identity);
         var child = _world.CreateEntity().Set(Transform.Identity).Add<ChildOf>(parent).Add<Hidden>();
@@ -139,7 +139,7 @@ public sealed class TransformTests : IDisposable
     }
 
     [Fact]
-    public void AChildThatComesBeforeItsParentsIsPlacedInTheSameRun()
+    public void GivenAChildThatComesBeforeItsParents_WhenTheyArePlaced_ThenItIsPlacedInTheSameRun()
     {
         var grandparent = _world.CreateEntity();
         var parent = _world.CreateEntity();
@@ -155,7 +155,7 @@ public sealed class TransformTests : IDisposable
     }
 
     [Fact]
-    public void MovingAParentMovesItsChildren()
+    public void GivenAParent_WhenItMoves_ThenItsChildMovesWithIt()
     {
         var parent = _world.CreateEntity().Set(Transform.Create(new Vector2(10, 0)));
         var child = _world.CreateEntity().Set(Transform.Create(new Vector2(1, 0))).Add<ChildOf>(parent);
@@ -168,7 +168,7 @@ public sealed class TransformTests : IDisposable
     }
 
     [Fact]
-    public void AChildOfAnEntityWithoutATransformIsARoot()
+    public void GivenAParentWithoutATransform_WhenItsChildIsPlaced_ThenTheChildIsARoot()
     {
         var level = _world.CreateEntity();
         var child = _world.CreateEntity().Set(Transform.Create(new Vector2(1, 2))).Add<ChildOf>(level);
@@ -179,7 +179,7 @@ public sealed class TransformTests : IDisposable
     }
 
     [Fact]
-    public void AChildOfAnEntityThatTheGamePlacesFollowsIt()
+    public void GivenAParentThatTheGamePlaces_WhenItsChildIsPlaced_ThenTheChildFollowsIt()
     {
         var placedByTheGame = new WorldTransform
         {
@@ -199,7 +199,7 @@ public sealed class TransformTests : IDisposable
     }
 
     [Fact]
-    public void ParentsInALoopDontHang()
+    public void GivenParentsInALoop_WhenTheyArePlaced_ThenItDoesNotHang()
     {
         var first = _world.CreateEntity().Set(Transform.Identity);
         var second = _world.CreateEntity().Set(Transform.Identity).Add<ChildOf>(first);
@@ -212,7 +212,7 @@ public sealed class TransformTests : IDisposable
     }
 
     [Fact]
-    public void ManyChildrenOfManyParentsAreAllPlaced()
+    public void GivenManyChildrenOfManyParents_WhenTheyArePlaced_ThenEachIsPlacedFromItsParent()
     {
         const int parentCount = 100;
         const int childrenOfEach = 50;

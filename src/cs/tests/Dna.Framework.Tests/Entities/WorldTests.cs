@@ -23,7 +23,7 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void ATableSaysWhatItsEntitiesHave()
+    public void GivenAnEntityInATable_WhenTheTableIsAskedForComponents_ThenItHasThoseOfTheEntity()
     {
         _ = _world.CreateEntity().Set(default(TestPosition)).Add<TestSleeping>();
 
@@ -36,13 +36,14 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void AnEntityHasTheComponentsItWasGiven()
+    public void WhenAnEntityIsGivenAComponent_ThenItHasOnlyThatOne()
     {
         var position = new TestPosition
         {
             X = 1,
             Y = 2
         };
+
         var entity = _world.CreateEntity().Set(position);
 
         Assert.True(entity.IsAlive);
@@ -53,7 +54,7 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void ADestroyedEntityIsGoneAndItsPlaceGoesToANewOne()
+    public void GivenAnEntity_WhenItIsDestroyedAndReplaced_ThenItIsGoneAndTheNewOneIsNot()
     {
         var old = _world.CreateEntity().Set(new TestSpeed { Value = 1 });
 
@@ -70,7 +71,7 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void EntitiesThatAreAliveHaveSlotsOfTheirOwnFromOne()
+    public void WhenEntitiesAreMade_ThenTheyHaveSlotsOfTheirOwnFromOne()
     {
         var first = _world.CreateEntity();
         var second = _world.CreateEntity();
@@ -81,12 +82,12 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void ANewEntityGetsTheSlotOfADestroyedOne()
+    public void GivenADestroyedEntity_WhenANewOneIsMade_ThenItGetsTheOldSlot()
     {
         var old = _world.CreateEntity();
         var kept = _world.CreateEntity();
-
         old.Destroy();
+
         var added = _world.CreateEntity();
 
         Assert.Equal(old.Slot, added.Slot);
@@ -95,7 +96,7 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void DestroyingAnEntityKeepsTheOthersComponents()
+    public void GivenEntities_WhenOneIsDestroyed_ThenTheOthersKeepTheirComponents()
     {
         var entities = new Entity[5];
         for (var i = 0; i < entities.Length; i++)
@@ -115,7 +116,7 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void ComponentsCanBeAddedAndRemoved()
+    public void GivenEntitiesWithAComponent_WhenOneIsGivenAnother_ThenItHasBothAndTheOtherKeepsIts()
     {
         var entity = _world.CreateEntity().Set(new TestPosition { X = 3 });
         var other = _world.CreateEntity().Set(new TestPosition { X = 4 });
@@ -125,14 +126,24 @@ public sealed unsafe class WorldTests : IDisposable
         Assert.Equal(3, entity.Get<TestPosition>().X);
         Assert.Equal(6, entity.Get<TestSpeed>().Value);
         Assert.Equal(4, other.Get<TestPosition>().X);
+    }
+
+    [Fact]
+    public void GivenAnEntityWithTwoComponents_WhenOneIsRemoved_ThenTheOtherIsKept()
+    {
+        var entity = _world.CreateEntity().Set(new TestPosition { X = 3 });
+        var other = _world.CreateEntity().Set(new TestPosition { X = 4 });
+        _ = entity.Set(new TestSpeed { Value = 5 }).Set(new TestSpeed { Value = 6 });
+
         _ = entity.Remove<TestPosition>().Remove<TestPosition>();
+
         Assert.False(entity.Has<TestPosition>());
         Assert.Equal(6, entity.Get<TestSpeed>().Value);
         Assert.Equal(4, other.Get<TestPosition>().X);
     }
 
     [Fact]
-    public void AQueryFindsEachEntityWithItsComponents()
+    public void GivenEntitiesWithDifferentComponents_WhenAQueryIsRead_ThenItFindsEachWithItsComponents()
     {
         _ = _world.CreateEntity().Set(default(TestPosition));
         _ = _world.CreateEntity().Set(default(TestSpeed));
@@ -157,7 +168,7 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void AQueryCanLeaveOutEntitiesWithAComponent()
+    public void GivenAQueryWithoutAComponent_WhenItIsRead_ThenItLeavesOutEntitiesWithIt()
     {
         _ = _world.CreateEntity().Set(new TestSpeed { Value = 1 });
         _ = _world.CreateEntity().Set(new TestSpeed { Value = 2 }).Set(default(TestPosition));
@@ -168,7 +179,7 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void TheSameQueryIsMadeOnce()
+    public void GivenAQuery_WhenTheSameOneIsMadeAgain_ThenItIsTheFirstOne()
     {
         var query = _world.Query<TestSpeed>().Without<TestPosition>();
         var entity = _world.CreateEntity().Set(new TestSpeed { Value = 1 });
@@ -184,7 +195,7 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void ATagCanBeAddedAndRemovedAndKeepsTheComponents()
+    public void GivenAnEntityWithAComponent_WhenATagIsAdded_ThenItHasBoth()
     {
         var entity = _world.CreateEntity().Set(new TestSpeed { Value = 7 });
 
@@ -192,13 +203,22 @@ public sealed unsafe class WorldTests : IDisposable
 
         Assert.True(entity.Has<TestSleeping>());
         Assert.Equal(7, entity.Get<TestSpeed>().Value);
+    }
+
+    [Fact]
+    public void GivenAnEntityWithATag_WhenTheTagIsRemoved_ThenItKeepsItsComponents()
+    {
+        var entity = _world.CreateEntity().Set(new TestSpeed { Value = 7 });
+        _ = entity.Add<TestSleeping>().Add<TestSleeping>();
+
         _ = entity.Remove<TestSleeping>();
+
         Assert.False(entity.Has<TestSleeping>());
         Assert.Equal(7, entity.Get<TestSpeed>().Value);
     }
 
     [Fact]
-    public void ATagHasNoColumn()
+    public void GivenEntitiesWithATag_WhenTheirTablesAreRead_ThenTheTagHasNoColumn()
     {
         _ = _world.CreateEntity().Set(default(TestSpeed)).Add<TestSleeping>();
         _ = _world.CreateEntity().Add<TestSleeping>();
@@ -213,7 +233,7 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void ATagGivenAValueIsAProblem()
+    public void GivenAnEntityWithATag_WhenTheTagIsGivenAValue_ThenItIsAProblem()
     {
         var entity = _world.CreateEntity().Add<TestMarker>();
 
@@ -224,19 +244,27 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void AQueryFindsOrLeavesOutEntitiesWithATag()
+    public void GivenEntitiesWithAndWithoutATag_WhenAQueryLeavesOutTheTag_ThenItFindsTheOthers()
     {
         var awake = _world.CreateEntity().Set(new TestSpeed { Value = 1 });
         _ = _world.CreateEntity().Set(new TestSpeed { Value = 2 }).Add<TestSleeping>();
 
         Assert.Equal([1], GetSpeeds(_world.Query<TestSpeed>().Without<TestSleeping>()));
-        Assert.Equal([2], GetSpeeds(_world.Query<TestSpeed, TestSleeping>()));
-        Assert.Equal(1, _world.Query<TestSleeping>().Count);
         Assert.True(awake.IsAlive);
     }
 
     [Fact]
-    public void AJobRunsOnEachEntityOfAQuery()
+    public void GivenEntitiesWithAndWithoutATag_WhenAQueryAsksForTheTag_ThenItFindsOnlyThoseWithIt()
+    {
+        _ = _world.CreateEntity().Set(new TestSpeed { Value = 1 });
+        _ = _world.CreateEntity().Set(new TestSpeed { Value = 2 }).Add<TestSleeping>();
+
+        Assert.Equal([2], GetSpeeds(_world.Query<TestSpeed, TestSleeping>()));
+        Assert.Equal(1, _world.Query<TestSleeping>().Count);
+    }
+
+    [Fact]
+    public void GivenAQueryOfEntities_WhenAJobIsScheduledOnIt_ThenItRunsOnEachEntity()
     {
         const int count = 10_000;
         var entities = new Entity[count];
@@ -260,7 +288,7 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void AJobWithNothingToDoWaitsForWhatItCameAfter()
+    public void GivenAQueryWithNoEntities_WhenAJobIsScheduledOnIt_ThenItIsDone()
     {
         var job = _world.Schedule(default(MovingJob), _world.Query<TestPosition, TestSpeed>(), 64);
 
@@ -268,7 +296,7 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void EntitiesDontChangeWhileAJobRunsOnThem()
+    public void GivenAJobThatRunsOnEntities_WhenEntitiesAreMadeOrChanged_ThenItIsAProblemAndNothingChanges()
     {
         var entity = _world.CreateEntity().Set(default(TestPosition)).Set(default(TestSpeed));
         var isReleased = stackalloc int[1];
@@ -286,7 +314,7 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void WorldsKeepTheirOwnEntities()
+    public void GivenTwoWorlds_WhenEntitiesAreMadeInEach_ThenEachKeepsItsOwn()
     {
         var other = World.Create("Other"u8);
         var entity = _world.CreateEntity().Set(new TestSpeed { Value = 1 });
@@ -302,13 +330,23 @@ public sealed unsafe class WorldTests : IDisposable
         Assert.Equal(2, otherEntity.Get<TestSpeed>().Value);
         Assert.NotEqual(entity, otherEntity);
         other.Destroy();
+    }
+
+    [Fact]
+    public void GivenTwoWorldsWithEntities_WhenOneIsDestroyed_ThenTheOtherKeepsItsEntities()
+    {
+        var other = World.Create("Other"u8);
+        var entity = _world.CreateEntity().Set(new TestSpeed { Value = 1 });
+        _ = other.CreateEntity().Set(new TestSpeed { Value = 2 });
+
+        other.Destroy();
 
         Assert.False(other.IsAlive);
         Assert.Equal(1, entity.Get<TestSpeed>().Value);
     }
 
     [Fact]
-    public void AnEntityOfAnotherWorldIsNotInThisOne()
+    public void GivenEntitiesOfTwoWorldsInTheSameSlot_WhenTheyAreCompared_ThenTheyAreNotEqual()
     {
         var other = World.Create("Other"u8);
         var entity = _world.CreateEntity();
@@ -321,7 +359,7 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void AnEntitysRowIsWhereItsTableHasIt()
+    public void GivenAnEntityInATable_WhenItsRowIsRead_ThenItIsWhereTheTableHasIt()
     {
         _ = _world.CreateEntity().Set(new TestPosition { X = 1 });
         var entity = _world.CreateEntity().Set(new TestPosition { X = 2 });
@@ -334,7 +372,7 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void ADestroyedEntityNoneAndAnotherWorldsEntityHaveNoRow()
+    public void GivenADestroyedEntityNoneAndAnotherWorldsEntity_WhenTheirRowsAreRead_ThenTheyHaveNone()
     {
         var other = World.Create("Other"u8);
         var destroyed = _world.CreateEntity();
@@ -348,7 +386,7 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void EntitiesAsKeysAreInTheSameOrderInEveryWorld()
+    public void GivenTwoWorldsEntitiesAsKeys_WhenTheirMapsAreRead_ThenTheyAreInTheSameOrder()
     {
         var other = World.Create("Other"u8);
         var map = HashMapDynamic.Create<Entity, int>(Memory.Allocator);
@@ -378,7 +416,7 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void EntitiesOfTwoWorldsAreDifferentKeys()
+    public void GivenEntitiesOfTwoWorlds_WhenTheyAreKeysOfOneMap_ThenTheyAreDifferentKeys()
     {
         var other = World.Create("Other"u8);
         var map = HashMapDynamic.Create<Entity, int>(Memory.Allocator);
@@ -398,7 +436,7 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void DestroyingAWorldGivesBackItsMemory()
+    public void GivenAWorldWithEntities_WhenItIsDestroyed_ThenItsMemoryIsGivenBack()
     {
         var world = World.Create("Speeds"u8);
         for (var i = 0; i < 1000; i++)
@@ -407,6 +445,7 @@ public sealed unsafe class WorldTests : IDisposable
         }
 
         var allocated = Memory.EntitiesBudget.Allocated;
+
         world.Destroy();
 
         Assert.True(Memory.EntitiesBudget.Allocated < allocated);
@@ -415,7 +454,7 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void AWorldThatWasDestroyedIsAProblem()
+    public void GivenADestroyedWorld_WhenAQueryOfItIsRead_ThenItIsAProblemAndFindsNothing()
     {
         var world = World.Create("Destroyed"u8);
         world.Destroy();
@@ -431,10 +470,11 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void AQueryKeepsTheTablesMadeAfterIt()
+    public void GivenAQuery_WhenTablesAreMadeAfterIt_ThenItKeepsThem()
     {
         var query = _world.Query<TestSpeed>();
         var before = query.Count;
+
         _ = _world.CreateEntity().Set(new TestSpeed { Value = 1 }).Set(new TestPosition { X = 2 }).Add<TestSleeping>();
         _ = _world.CreateEntity().Set(new TestPosition { X = 3 }).Set(new TestSpeed { Value = 4 });
 
@@ -444,7 +484,7 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void QueriesKeepTheirOwnTablesInTheOrderTheyWereMade()
+    public void GivenQueriesAndTablesMadeInTurns_WhenTheyAreRead_ThenEachHasItsOwnTablesInOrder()
     {
         var speeds = _world.Query<TestSpeed>();
         var none = _world.Query<TestSpeed>().With<TestWind>();
@@ -463,7 +503,7 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void AQueryIsReadToItsEndWhileOthersAreMade()
+    public void GivenAQuery_WhenOthersAreMadeWhileItIsRead_ThenItIsReadToItsEnd()
     {
         _ = _world.CreateEntity().Set(new TestSpeed { Value = 1 });
         _ = _world.CreateEntity().Set(new TestSpeed { Value = 2 }).Add<TestSleeping>();
@@ -483,7 +523,7 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void AJobWithAQueryOfAnotherWorldIsAProblem()
+    public void WhenAJobIsScheduledWithAQueryOfAnotherWorld_ThenItIsAProblem()
     {
         var other = World.Create("Other"u8);
 
@@ -495,9 +535,10 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void AWorldHasOneOfASingleton()
+    public void GivenAWorldWithoutASingleton_WhenItIsSetAndChanged_ThenTheWorldHasOne()
     {
         var hadWind = _world.Has<TestWind>();
+
         _world.Set(new TestWind { Value = 3 });
         _world.Get<TestWind>().Value += 4;
 
@@ -506,16 +547,25 @@ public sealed unsafe class WorldTests : IDisposable
         Assert.Equal(7, _world.Get<TestWind>().Value);
         Assert.Equal(0, _world.Count);
         Assert.Equal(0, _world.Query<TestWind>().Count);
+    }
+
+    [Fact]
+    public void GivenASingleton_WhenItIsRemoved_ThenTheWorldDoesNotHaveItAndCannotRemoveItAgain()
+    {
+        _world.Set(new TestWind { Value = 3 });
+
         Assert.True(_world.Remove<TestWind>());
+
         Assert.False(_world.Remove<TestWind>());
         Assert.False(_world.Has<TestWind>());
     }
 
     [Fact]
-    public void ASingletonIsApartFromTheEntitiesWithItsComponent()
+    public void GivenASingletonAndAnEntityWithItsComponent_WhenTheEntityChanges_ThenTheSingletonDoesNot()
     {
         var entity = _world.CreateEntity().Set(new TestSpeed { Value = 1 });
         _world.Set(new TestSpeed { Value = 2 });
+
         entity.Get<TestSpeed>().Value = 3;
 
         Assert.Equal(2, _world.Get<TestSpeed>().Value);
@@ -523,7 +573,7 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void AJobReadsASingleton()
+    public void GivenASingleton_WhenAJobReadsIt_ThenTheJobHasItsValue()
     {
         _world.Set(new TestWind { Value = 5 });
         var entities = new Entity[300];
@@ -541,7 +591,7 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void ASingletonDoesntChangeWhileAJobRunsOnItsWorld()
+    public void GivenAJobThatRunsOnAWorld_WhenASingletonIsSetAndRemoved_ThenItDoesNotChange()
     {
         _world.Set(new TestWind { Value = 1 });
         _ = _world.CreateEntity().Set(default(TestPosition));
@@ -559,14 +609,14 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void ASingletonThatWasntSetIsAProblem()
+    public void WhenASingletonThatWasNotSetIsRead_ThenItIsAProblem()
     {
         Assert.True(System.Runtime.CompilerServices.Unsafe.IsNullRef(ref _world.Get<TestWind>()));
         Assert.Contains(LogMessages.Messages, static message => message.Contains("set it first", StringComparison.Ordinal));
     }
 
     [Fact]
-    public void AComponentAnEntityDoesntHaveIsAProblem()
+    public void GivenAnEntity_WhenAComponentItDoesNotHaveIsRead_ThenItIsAProblem()
     {
         var entity = _world.CreateEntity().Set(default(TestSpeed));
 
@@ -575,7 +625,7 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void ATagOrARelationshipReadAsAComponentIsAProblem()
+    public void GivenAnEntityWithATagAndARelationship_WhenTheyAreReadAsComponents_ThenEachIsAProblem()
     {
         var target = _world.CreateEntity();
         var entity = _world.CreateEntity().Add<TestSleeping>().Add<TestLikes>(target);
@@ -588,7 +638,7 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void AComponentOfADestroyedEntityIsAProblem()
+    public void GivenADestroyedEntity_WhenItsComponentIsRead_ThenItIsAProblem()
     {
         var entity = _world.CreateEntity().Set(default(TestSpeed));
         var other = _world.CreateEntity().Set(default(TestSpeed));
@@ -601,7 +651,7 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void AComponentHasTheSameNumberInEveryWorld()
+    public void GivenTwoWorldsWithAComponent_WhenItsNumberIsRead_ThenItIsNotAnotherComponents()
     {
         var other = World.Create("Other"u8);
         _ = other.CreateEntity().Set(default(TestSpeed));
@@ -614,7 +664,7 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void SystemsRunInTheOrderOfTheirPhasesThenAsTheyWereAdded()
+    public void GivenSystemsInPhases_WhenTheWorldProgresses_ThenTheyRunInPhaseOrderThenAsTheyWereAdded()
     {
         _world.Set(default(TestRecord));
         _world.AddSystem(new RecordingSystem { Number = 3 }, SystemPhase.OnStore);
@@ -628,7 +678,7 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void ASystemKeepsItsDataBetweenRuns()
+    public void GivenASystem_WhenItRunsAgain_ThenItKeepsItsData()
     {
         _world.Set(default(TestRecord));
         _world.AddSystem(default(RecordingSystem));
@@ -641,7 +691,7 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void ASystemRunsOnceInItsProgressesPerRun()
+    public void GivenASystemForEveryThirdProgress_WhenTheWorldProgresses_ThenItRunsOnceInThree()
     {
         _world.Set(default(TestRecord));
         _world.AddSystem(default(ThirdProgressSystem));
@@ -657,7 +707,7 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void ASystemThatRunsInFewerThanOneProgressIsAProblem()
+    public void WhenASystemThatRunsInFewerThanOneProgressIsAdded_ThenItIsAProblem()
     {
         _world.AddSystem(default(UnrunnableSystem));
 
@@ -666,7 +716,7 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void ChangesWhileASystemRunsAreMadeAfterIt()
+    public void GivenASystemThatChangesEntities_WhenItRuns_ThenTheChangesAreMadeAfterIt()
     {
         _world.Set(default(TestRecord));
         var dying = _world.CreateEntity().Set(new TestSpeed { Value = 1 });
@@ -686,7 +736,7 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void RunningSystemsMakesNoGarbage()
+    public void GivenSystemsThatRan_WhenTheyRunAgain_ThenNoGarbageIsMade()
     {
         _world.Set(default(TestRecord));
         _ = _world.CreateEntity().Set(new TestSpeed { Value = 2 });
@@ -702,7 +752,7 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void ChangesFromTheJobsOfASystemAreMadeAfterItInTheOrderOfTheirRows()
+    public void GivenASystemWhoseJobsChangeEntities_WhenItRuns_ThenTheyChangeAfterItInTheOrderOfTheirRows()
     {
         _world.Set(default(TestRecord));
         var target = _world.CreateEntity();
@@ -725,7 +775,7 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void ChangingEntitiesFromAJobThatNoSystemScheduledIsAProblem()
+    public void GivenAJobThatNoSystemScheduled_WhenItChangesEntities_ThenItIsAProblem()
     {
         var target = _world.CreateEntity();
         var entity = _world.CreateEntity().Set(new TestSpeed { Value = 1 });
@@ -739,7 +789,7 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void ChangesFromJobsMakeNoGarbage()
+    public void GivenASystemWhoseJobsChangedEntities_WhenItRunsAgain_ThenNoGarbageIsMade()
     {
         _world.Set(default(TestRecord));
         var target = _world.CreateEntity();
@@ -759,7 +809,7 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void DestroyingAWorldDestroysItsSystems()
+    public void GivenAWorldWithSystems_WhenItIsDestroyed_ThenItsSystemsAreDestroyed()
     {
         var world = World.Create("Systems"u8);
         var destroyCount = stackalloc int[1];
@@ -772,7 +822,7 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void AddingASystemWhileSystemsRunIsAProblem()
+    public void GivenASystemThatAddsASystem_WhenItRuns_ThenItIsAProblem()
     {
         _world.Set(default(TestRecord));
         _world.AddSystem(default(AddingSystem));
@@ -785,7 +835,7 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
-    public void TheWorldListHasEachLiveWorldInTheOrderTheyWereMade()
+    public void WhenWorldsAreMadeAndDestroyed_ThenTheListHasEachLiveOneInTheOrderTheyWereMade()
     {
         var first = World.Create("Listed first"u8);
         var second = World.Create("Listed second"u8);

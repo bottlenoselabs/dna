@@ -40,7 +40,7 @@ public sealed class UiDoubleClickTests : IDisposable
     }
 
     [Fact]
-    public void TwoClicksOnAWindowsTitleCollapseItAndTwoMoreOpenIt()
+    public void GivenAnOpenWindow_WhenItsTitleIsClickedTwiceAndTwiceAgain_ThenItCollapsesAndOpens()
     {
         InitializeOrSkip();
         Assert.True(ShowWindow(UiTestFrame.Time));
@@ -61,7 +61,7 @@ public sealed class UiDoubleClickTests : IDisposable
     [InlineData(TicksInHalfASecond, true)]
     [InlineData(TicksInHalfASecond + 1, false)]
     [InlineData(TimeSpan.TicksPerSecond, false)]
-    public void TwoClicksAreADoubleClickWhenTheyAreHalfASecondApartOrLess(long ticksApart, bool isDoubleClick)
+    public void GivenAClickOnATitle_WhenItIsClickedAgain_ThenItIsADoubleClickWithinHalfASecond(long ticksApart, bool isDoubleClick)
     {
         InitializeOrSkip();
         _ = ShowWindow(UiTestFrame.Time);
@@ -74,7 +74,7 @@ public sealed class UiDoubleClickTests : IDisposable
     }
 
     [Fact]
-    public void TheTimeBetweenTwoClicksIsEveryFramesBetweenThem()
+    public void GivenAClickOnATitle_WhenItIsClickedAgainFramesLater_ThenTheTimeOfEveryFrameCounts()
     {
         InitializeOrSkip();
         var fifthOfASecond = TimeSpan.FromTicks(TimeSpan.TicksPerSecond / 5);
@@ -91,7 +91,7 @@ public sealed class UiDoubleClickTests : IDisposable
     }
 
     [Fact]
-    public void TwoClicksInOneFrameAreADoubleClick()
+    public void GivenAWindow_WhenItsTitleIsClickedTwiceInOneFrame_ThenItIsADoubleClick()
     {
         InitializeOrSkip();
         _ = ShowWindow(UiTestFrame.Time);
@@ -109,7 +109,7 @@ public sealed class UiDoubleClickTests : IDisposable
     [InlineData(1, 3, 3, false)]
     [InlineData(2, 8, 0, true)]
     [InlineData(2, 0, 9, false)]
-    public void TwoClicksAreADoubleClickWhenTheyAreFourOfTheUisPixelsApartOrLess(
+    public void GivenAClickOnATitle_WhenItIsClickedAgain_ThenItIsADoubleClickWithinFourOfTheUisPixels(
         int scale,
         float pixelsRight,
         float pixelsDown,
@@ -126,7 +126,7 @@ public sealed class UiDoubleClickTests : IDisposable
     }
 
     [Fact]
-    public void TwoClicksOnAWindowsArrowCollapseItAndOpenItWithoutItsTitleCollapsingItAgain()
+    public void GivenAnOpenWindow_WhenItsArrowIsClickedTwice_ThenItOpensAgainWithoutItsTitleCollapsingIt()
     {
         InitializeOrSkip();
         _ = ShowWindow(UiTestFrame.Time);
@@ -148,7 +148,7 @@ public sealed class UiDoubleClickTests : IDisposable
     }
 
     [Fact]
-    public void AClickWithTheRightButtonIsntTheFirstOfADoubleClick()
+    public void GivenARightClickOnATitle_WhenItIsLeftClickedTwice_ThenOnlyTheLeftClicksAreADoubleClick()
     {
         InitializeOrSkip();
         _ = ShowWindow(UiTestFrame.Time);
@@ -164,7 +164,7 @@ public sealed class UiDoubleClickTests : IDisposable
     }
 
     [Fact]
-    public void TheFirstClickIsntADoubleClickEvenInTheScreensCornerAtTheStart()
+    public void GivenAUiThatJustStarted_WhenTheScreensCornerIsClicked_ThenTheFirstClickIsNotADoubleClick()
     {
         InitializeOrSkip();
         Assert.True(ShowWindow(CornerWindowOptions));
@@ -176,7 +176,7 @@ public sealed class UiDoubleClickTests : IDisposable
     }
 
     [Fact]
-    public void AClickBeforeTheUiIsShutDownIsntTheFirstOfADoubleClickAfterItsInitializedAgain()
+    public void GivenAClickBeforeTheUiStartedAgain_WhenTheTitleIsClicked_ThenItIsNotADoubleClick()
     {
         InitializeOrSkip();
         _ = ShowWindow(UiTestFrame.Time);

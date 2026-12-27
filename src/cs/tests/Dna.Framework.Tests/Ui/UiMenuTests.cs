@@ -51,7 +51,7 @@ public sealed class UiMenuTests : IDisposable
     }
 
     [Fact]
-    public void AMenuOpensWhenItsTitleIsClickedAndClosesWhenItsClickedAgain()
+    public void GivenAClosedMenu_WhenItsTitleIsClickedTwice_ThenItOpensAndCloses()
     {
         InitializeOrSkip();
         ShowBar();
@@ -70,7 +70,7 @@ public sealed class UiMenuTests : IDisposable
     }
 
     [Fact]
-    public void AnItemOverAWindowSaysWhenItsClickedAndClosesTheMenu()
+    public void GivenAnOpenMenuOverAWindow_WhenAnItemIsClicked_ThenTheItemSaysSoAndTheMenuCloses()
     {
         InitializeOrSkip();
         OpenFile();
@@ -87,7 +87,7 @@ public sealed class UiMenuTests : IDisposable
     }
 
     [Fact]
-    public void MovingOverAnItemHighlightsIt()
+    public void GivenAnOpenMenu_WhenTheMouseMovesOverAnItem_ThenItIsHighlighted()
     {
         InitializeOrSkip();
         OpenFile();
@@ -100,7 +100,7 @@ public sealed class UiMenuTests : IDisposable
     }
 
     [Fact]
-    public void ADisabledItemCantBeClickedAndLeavesTheMenuOpen()
+    public void GivenAnOpenMenu_WhenADisabledItemIsClicked_ThenItIsNotChosenAndTheMenuStaysOpen()
     {
         InitializeOrSkip();
         OpenFile();
@@ -114,7 +114,7 @@ public sealed class UiMenuTests : IDisposable
     }
 
     [Fact]
-    public void WhileAMenuIsOpenMovingOverAnotherTitleOpensIt()
+    public void GivenAnOpenMenu_WhenTheMouseMovesOverAnotherTitle_ThenThatMenuOpensInstead()
     {
         InitializeOrSkip();
         Move(Middle(_edit));
@@ -133,7 +133,7 @@ public sealed class UiMenuTests : IDisposable
     }
 
     [Fact]
-    public void DownOpensAFocusedMenuAndEnterChoosesTheItemDownSkipsTo()
+    public void GivenAFocusedMenu_WhenDownAndEnterArePressed_ThenItOpensAndTheItemAfterADisabledOneIsChosen()
     {
         InitializeOrSkip();
         ShowBar();
@@ -155,7 +155,7 @@ public sealed class UiMenuTests : IDisposable
     }
 
     [Fact]
-    public void RightAndLeftSwitchMenusAndGoRoundTheBar()
+    public void GivenAnOpenMenu_WhenRightAndLeftArePressed_ThenTheySwitchMenusAndGoRoundTheBar()
     {
         InitializeOrSkip();
         OpenFile();
@@ -177,7 +177,7 @@ public sealed class UiMenuTests : IDisposable
     }
 
     [Fact]
-    public void EscapeClosesTheMenu()
+    public void GivenAnOpenMenu_WhenEscapeIsPressed_ThenItCloses()
     {
         InitializeOrSkip();
         OpenFile();
@@ -189,7 +189,7 @@ public sealed class UiMenuTests : IDisposable
     }
 
     [Fact]
-    public void AWindowStaysUnderTheMenuBar()
+    public void GivenAMenuBar_WhenAWindowIsShown_ThenItStaysUnderTheBar()
     {
         InitializeOrSkip();
         ShowBar();
@@ -200,7 +200,7 @@ public sealed class UiMenuTests : IDisposable
     }
 
     [Fact]
-    public void TheBarsLineIsDrawnOverTheShadowOfAWindowUnderIt()
+    public void GivenAWindowUnderTheMenuBar_WhenTheyAreDrawn_ThenTheBarsLineIsOverTheWindowsShadow()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -214,7 +214,7 @@ public sealed class UiMenuTests : IDisposable
     }
 
     [Fact]
-    public void AWindowStaysWhereItIsWithoutAMenuBar()
+    public void GivenNoMenuBar_WhenAWindowIsShown_ThenItStaysWhereItIs()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
@@ -227,7 +227,7 @@ public sealed class UiMenuTests : IDisposable
     }
 
     [Fact]
-    public void ACheckedItemHasAMarkAndAShortcutIsAtTheRight()
+    public void GivenACheckedItemWithAShortcut_WhenItsMenuIsDrawn_ThenItHasAMarkAndTheShortcutIsAtTheRight()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -245,13 +245,14 @@ public sealed class UiMenuTests : IDisposable
     }
 
     [Fact]
-    public void AShortcutIsInMonoAtTheRight()
+    public void GivenAnItemWithAShortcut_WhenItsMenuIsDrawn_ThenTheShortcutIsInMonoAtTheRight()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
         OpenFile();
         ShowCheckedMenu(out _, out _);
         ShowCheckedMenu(out var item, out _);
+
         var menu = DrawAndRead();
 
         var shortcutSize = Ui.MeasureText("F1"u8, UiTextStyle.Value);
@@ -276,10 +277,11 @@ public sealed class UiMenuTests : IDisposable
     }
 
     [Fact]
-    public void AMenuWithoutCheckableItemsHasNoCheckColumn()
+    public void GivenAMenuWithoutCheckableItems_WhenItIsShown_ThenItHasNoCheckColumn()
     {
         InitializeOrSkip();
         OpenFile();
+
         ShowLongItemMenu(false, out _);
         ShowLongItemMenu(false, out var item);
 
@@ -288,10 +290,11 @@ public sealed class UiMenuTests : IDisposable
     }
 
     [Fact]
-    public void ACheckableItemKeepsTheCheckColumnWhileItsUnchecked()
+    public void GivenACheckableItemThatIsUnchecked_WhenItsMenuIsShown_ThenItKeepsTheCheckColumn()
     {
         InitializeOrSkip();
         OpenFile();
+
         ShowLongItemMenu(true, out _);
         ShowLongItemMenu(true, out var item);
 
@@ -300,7 +303,7 @@ public sealed class UiMenuTests : IDisposable
     }
 
     [Fact]
-    public void AMenuWithACheckableItemFitsItsItemsWhenItsFirstShown()
+    public void GivenAMenuWithACheckableItem_WhenItIsFirstShown_ThenItFitsItsItems()
     {
         InitializeOrSkip();
         ShowBar();
@@ -316,7 +319,7 @@ public sealed class UiMenuTests : IDisposable
     }
 
     [Fact]
-    public void AMenuIsNoWiderThanItsOwnItemsAfterAWiderMenu()
+    public void GivenAnOpenMenuThatIsWider_WhenAnotherMenuOpens_ThenItIsNoWiderThanItsOwnItems()
     {
         InitializeOrSkip();
         OpenFile();
@@ -333,7 +336,7 @@ public sealed class UiMenuTests : IDisposable
     }
 
     [Fact]
-    public void ALabelIsAtThePaddingInAMenuWithoutCheckableItems()
+    public void GivenAMenuWithoutCheckableItems_WhenItIsDrawn_ThenItsLabelIsAtThePadding()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -349,7 +352,7 @@ public sealed class UiMenuTests : IDisposable
     }
 
     [Fact]
-    public void AMenuItemOutsideAMenuIsAProblem()
+    public void WhenAMenuItemIsAddedOutsideAMenu_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
@@ -362,7 +365,7 @@ public sealed class UiMenuTests : IDisposable
     }
 
     [Fact]
-    public void AMenuOutsideTheMenuBarIsAProblem()
+    public void WhenAMenuBeginsOutsideTheMenuBar_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
@@ -373,7 +376,7 @@ public sealed class UiMenuTests : IDisposable
     }
 
     [Fact]
-    public void TheMenuBarsTextIsAtItsRightAndOverIt()
+    public void GivenAMenuBar_WhenItsTextIsDrawn_ThenTheTextIsAtItsRightAndOverIt()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -391,7 +394,7 @@ public sealed class UiMenuTests : IDisposable
     }
 
     [Fact]
-    public void TheMenuBarsTextShowsWithoutAMenuBar()
+    public void GivenNoMenuBar_WhenTheMenuBarsTextIsDrawn_ThenItShows()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -408,7 +411,7 @@ public sealed class UiMenuTests : IDisposable
     }
 
     [Fact]
-    public void TheMenuBarsTextInAWindowIsAProblem()
+    public void GivenAWindow_WhenTheMenuBarsTextIsAddedInIt_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
@@ -421,7 +424,7 @@ public sealed class UiMenuTests : IDisposable
     }
 
     [Fact]
-    public void AMenuBarInAWindowIsAProblem()
+    public void GivenAWindow_WhenAMenuBarBeginsInIt_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
@@ -434,7 +437,7 @@ public sealed class UiMenuTests : IDisposable
     }
 
     [Fact]
-    public void AnEndMenuWithoutABeginMenuIsAProblem()
+    public void WhenAMenuEndsWithoutABegin_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);

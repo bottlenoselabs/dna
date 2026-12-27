@@ -19,7 +19,7 @@ public sealed class TrueTypeOutlineTests
     private static readonly byte[] PlexMono = File.ReadAllBytes(Path.Combine(Cooker.DnaAssetsFolder, "Ui", "IBMPlexMono-Regular.ttf"));
 
     [Fact]
-    public void EveryGlyphsOutlineIsAsLargeAsTheFontSaysItIs()
+    public void WhenEveryGlyphsOutlineIsRead_ThenEachIsAsLargeAsTheFontSaysItIs()
     {
         var font = Read(PlexMono);
         var outlineCount = 0;
@@ -60,7 +60,7 @@ public sealed class TrueTypeOutlineTests
     [InlineData('|', 300, 300, -35)]
     [InlineData('|', 400, 300, 65)]
     [InlineData('|', 300, 800, 40)]
-    public void ABarIsMeasuredFromItsEdges(
+    public void WhenABarIsMeasured_ThenTheDistanceIsFromItsEdges(
         char character,
         float x,
         float y,
@@ -81,7 +81,7 @@ public sealed class TrueTypeOutlineTests
     [InlineData('A', 300, 235, true)]
     [InlineData('A', 300, 400, false)]
     [InlineData('A', 100, 600, false)]
-    public void APointIsInsideWhereAGlyphHasInkAndNotInItsHoles(
+    public void WhenAPointOfAGlyphIsMeasured_ThenItIsInsideWhereThereIsInkAndNotInHoles(
         char character,
         float x,
         float y,
@@ -93,13 +93,13 @@ public sealed class TrueTypeOutlineTests
     }
 
     [Fact]
-    public void ASpaceHasNoOutline()
+    public void WhenTheOutlineOfASpaceIsRead_ThenItIsEmpty()
     {
         Assert.Empty(ReadOutline(' ').Subpaths);
     }
 
     [Fact]
-    public void AGlyphMadeOfOtherGlyphsHasTheirOutlinesWhereItPlacesThem()
+    public void GivenAGlyphMadeOfOtherGlyphs_WhenItIsRead_ThenItHasTheirOutlinesWhereItPlacesThem()
     {
         var letter = ReadOutline('e');
         var letterWithAccent = ReadOutline('é');
@@ -115,7 +115,7 @@ public sealed class TrueTypeOutlineTests
     }
 
     [Fact]
-    public void AGlyphWhosePartsArePlacedByMatchingPointsIsAProblem()
+    public void GivenAGlyphWhosePartsArePlacedByMatchingPoints_WhenItIsRead_ThenItIsAProblem()
     {
         var bytes = (byte[])PlexMono.Clone();
         var whole = Read(PlexMono);
@@ -136,7 +136,7 @@ public sealed class TrueTypeOutlineTests
     [InlineData(0x0008)]
     [InlineData(0x0040)]
     [InlineData(0x0080)]
-    public void AGlyphWhosePartsAreScaledIsAProblem(int scaled)
+    public void GivenAGlyphWhosePartsAreScaled_WhenItIsRead_ThenItIsAProblem(int scaled)
     {
         var bytes = (byte[])PlexMono.Clone();
         var whole = Read(PlexMono);
@@ -154,7 +154,7 @@ public sealed class TrueTypeOutlineTests
     }
 
     [Fact]
-    public void AGlyphMadeOfAGlyphMadeOfOthersHasThemAllWhereTheyArePlaced()
+    public void GivenAGlyphMadeOfAGlyphMadeOfOthers_WhenItIsRead_ThenItHasThemAllWhereTheyArePlaced()
     {
         var bytes = (byte[])PlexMono.Clone();
         var whole = Read(PlexMono);
@@ -185,7 +185,7 @@ public sealed class TrueTypeOutlineTests
     }
 
     [Fact]
-    public void AContourOfFewerThanThreePointsIsLeftOut()
+    public void GivenAContourOfFewerThanThreePoints_WhenItsGlyphIsRead_ThenTheContourIsLeftOut()
     {
         var bytes = (byte[])PlexMono.Clone();
         var whole = Read(PlexMono);
@@ -200,7 +200,7 @@ public sealed class TrueTypeOutlineTests
     }
 
     [Fact]
-    public void AContourOfThreePointsIsKept()
+    public void GivenAContourOfThreePoints_WhenItsGlyphIsRead_ThenTheContourIsKept()
     {
         var bytes = (byte[])PlexMono.Clone();
         var whole = Read(PlexMono);
@@ -216,7 +216,7 @@ public sealed class TrueTypeOutlineTests
     }
 
     [Fact]
-    public void PointsOnTheCurveAreJoinedByLines()
+    public void GivenOnlyPointsOnTheCurve_WhenASubpathIsCreated_ThenTheyAreJoinedByLines()
     {
         var subpath = TrueTypeOutline.CreateSubpath([new Vector2(0, 0), new Vector2(100, 0), new Vector2(50, 80)], [OnCurve, OnCurve, OnCurve], QuarterUnit);
 
@@ -225,7 +225,7 @@ public sealed class TrueTypeOutlineTests
     }
 
     [Fact]
-    public void ACurveIsTheFewestLinesThatStayAsCloseToItAsAsked()
+    public void GivenACurve_WhenASubpathIsCreated_ThenItIsTheFewestLinesThatStayAsCloseToItAsAsked()
     {
         var subpath = TrueTypeOutline.CreateSubpath([new Vector2(0, 0), new Vector2(500, 1000), new Vector2(1000, 0), new Vector2(500, -100)], [OnCurve, OffCurve, OnCurve, OnCurve], QuarterUnit);
 
@@ -246,7 +246,7 @@ public sealed class TrueTypeOutlineTests
     }
 
     [Fact]
-    public void ACurveIsNeverMoreThan64Lines()
+    public void GivenACurve_WhenASubpathIsCreatedVeryCloseToIt_ThenItIsNotMoreThan64Lines()
     {
         var subpath = TrueTypeOutline.CreateSubpath([new Vector2(0, 0), new Vector2(500, 1000), new Vector2(1000, 0), new Vector2(500, -100)], [OnCurve, OffCurve, OnCurve, OnCurve], 0.0001f);
 
@@ -254,7 +254,7 @@ public sealed class TrueTypeOutlineTests
     }
 
     [Fact]
-    public void ACurveThatIsStraightIsOneLine()
+    public void GivenACurveThatIsStraight_WhenASubpathIsCreated_ThenTheCurveIsOneLine()
     {
         var subpath = TrueTypeOutline.CreateSubpath([new Vector2(0, 0), new Vector2(500, 0), new Vector2(1000, 0), new Vector2(500, 500)], [OnCurve, OffCurve, OnCurve, OnCurve], QuarterUnit);
 
@@ -262,7 +262,7 @@ public sealed class TrueTypeOutlineTests
     }
 
     [Fact]
-    public void TwoControlPointsInARowHaveAPointOnTheCurveHalfwayBetweenThem()
+    public void GivenTwoControlPointsInARow_WhenASubpathIsCreated_ThenThePointHalfwayIsOnTheCurve()
     {
         var subpath = TrueTypeOutline.CreateSubpath([new Vector2(0, 0), new Vector2(0, 100), new Vector2(100, 100), new Vector2(100, 0)], [OnCurve, OffCurve, OffCurve, OnCurve], QuarterUnit);
 
@@ -275,7 +275,7 @@ public sealed class TrueTypeOutlineTests
     }
 
     [Fact]
-    public void AContourThatEndsWithAControlPointCurvesBackToItsStartWithoutRepeatingIt()
+    public void GivenAControlPointLast_WhenASubpathIsCreated_ThenItCurvesBackWithoutRepeatingItsStart()
     {
         var subpath = TrueTypeOutline.CreateSubpath([new Vector2(100, 0), new Vector2(0, 0), new Vector2(50, 100)], [OnCurve, OnCurve, OffCurve], QuarterUnit);
 
@@ -288,7 +288,7 @@ public sealed class TrueTypeOutlineTests
     }
 
     [Fact]
-    public void AContourThatStartsWithAControlPointStartsAtItsFirstPointOnTheCurve()
+    public void GivenAControlPointFirst_WhenASubpathIsCreated_ThenItStartsAtItsFirstPointOnTheCurve()
     {
         var subpath = TrueTypeOutline.CreateSubpath([new Vector2(50, 100), new Vector2(100, 0), new Vector2(0, 0)], [OffCurve, OnCurve, OnCurve], QuarterUnit);
 
@@ -301,7 +301,7 @@ public sealed class TrueTypeOutlineTests
     }
 
     [Fact]
-    public void AContourOfControlPointsOnlyStartsHalfwayBetweenItsLastAndItsFirst()
+    public void GivenControlPointsOnly_WhenASubpathIsCreated_ThenItStartsHalfwayBetweenItsLastAndItsFirst()
     {
         var subpath = TrueTypeOutline.CreateSubpath([new Vector2(0, 0), new Vector2(100, 0), new Vector2(100, 100), new Vector2(0, 100)], [OffCurve, OffCurve, OffCurve, OffCurve], QuarterUnit);
 
@@ -315,7 +315,7 @@ public sealed class TrueTypeOutlineTests
     }
 
     [Fact]
-    public void AGlyphThatIsAPartOfItselfIsAProblem()
+    public void GivenAGlyphThatIsAPartOfItself_WhenItIsRead_ThenItIsAProblem()
     {
         var bytes = (byte[])PlexMono.Clone();
         var whole = Read(PlexMono);
@@ -332,7 +332,7 @@ public sealed class TrueTypeOutlineTests
     }
 
     [Fact]
-    public void AGlyphWithAPartThatIsntAGlyphIsAProblem()
+    public void GivenAGlyphWithAPartThatIsNotAGlyph_WhenItIsRead_ThenItIsAProblem()
     {
         var bytes = (byte[])PlexMono.Clone();
         var whole = Read(PlexMono);

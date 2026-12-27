@@ -41,7 +41,7 @@ public sealed class Map2DCookerTests : IDisposable
     }
 
     [Fact]
-    public void AMapCooksItsRowsFromTheBottomUp()
+    public void WhenAMapIsCooked_ThenItsRowsAreFromTheBottomUp()
     {
         WriteMap("""
             {
@@ -81,7 +81,7 @@ public sealed class Map2DCookerTests : IDisposable
     }
 
     [Fact]
-    public void ATileSetFileIsntCookedOnItsOwn()
+    public void GivenAMapWithATileSetFile_WhenItIsCooked_ThenTheTileSetFileIsNotCookedOnItsOwn()
     {
         WriteMap(Map);
 
@@ -91,7 +91,7 @@ public sealed class Map2DCookerTests : IDisposable
     }
 
     [Fact]
-    public void AMapIsCookedAgainOnlyAfterItOrItsTileSetChange()
+    public void GivenACookedMap_WhenItIsCookedWithoutAChange_ThenItIsNotCookedAgain()
     {
         WriteMap(Map);
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
@@ -99,15 +99,26 @@ public sealed class Map2DCookerTests : IDisposable
         File.SetLastWriteTimeUtc(_cookedPath, later);
 
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
-        Assert.Equal(later, File.GetLastWriteTimeUtc(_cookedPath));
 
-        File.AppendAllText(Path.Combine(_rawFolder, "Cave.tiles.json"), "\n");
+        Assert.Equal(later, File.GetLastWriteTimeUtc(_cookedPath));
+    }
+
+    [Fact]
+    public void GivenACookedMap_WhenItsTileSetChanges_ThenItIsCookedAgain()
+    {
+        WriteMap(Map);
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
+        var later = DateTime.UtcNow.AddMinutes(1);
+        File.SetLastWriteTimeUtc(_cookedPath, later);
+        File.AppendAllText(Path.Combine(_rawFolder, "Cave.tiles.json"), "\n");
+
+        Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
+
         Assert.NotEqual(later, File.GetLastWriteTimeUtc(_cookedPath));
     }
 
     [Fact]
-    public void AMapThatAnOlderAssetyardCookedIsCookedAgain()
+    public void GivenAMapThatAnOlderAssetyardCooked_WhenItIsCooked_ThenItIsCookedAgain()
     {
         WriteMap(Map);
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
@@ -121,7 +132,7 @@ public sealed class Map2DCookerTests : IDisposable
     }
 
     [Fact]
-    public void ACookedMapHasTheHashOfItsRawFile()
+    public void WhenAMapIsCooked_ThenItHasTheHashOfItsRawFile()
     {
         WriteMap(Map);
         var raw = File.ReadAllBytes(Path.Combine(_rawFolder, "Cave.map2d.json"));
@@ -151,7 +162,7 @@ public sealed class Map2DCookerTests : IDisposable
     [InlineData("""{"tileSet": "Cave.tiles.json", "tiles": {"#": "Wall"}, "rows": ["# ", "##"], "entities": [{"kind": "Player", "x": 3, "y": 0}]}""")]
     [InlineData("""{"tileSet": "Cave.tiles.json", "tiles": {"#": "Wall"}, "rows": ["# ", "##"], "entities": [{"kind": "", "x": 1, "y": 0}]}""")]
     [InlineData("""{"tileSet": "Cave.tiles.json", "tiles": {"#": "Wall"}, "rows": ["# ", "##"], "entities": [{"kind": "Player", "x": 1, "y": 0, "health": 5}]}""")]
-    public void AMapThatCantBeCookedFailsTheCook(string map)
+    public void GivenAMapThatCannotBeCooked_WhenItIsCooked_ThenTheCookFails(string map)
     {
         WriteMap(map);
 
@@ -166,7 +177,7 @@ public sealed class Map2DCookerTests : IDisposable
     [InlineData("""{"tiles": [{"shape": "Solid"}]}""")]
     [InlineData("""{"tiles": [{"name": "Wall"}, {"name": "Wall"}]}""")]
     [InlineData("""{"tiles": [{"name": "Wall", "shape": "Round"}]}""")]
-    public void AMapWithATileSetFileThatCantBeReadFailsTheCook(string tiles)
+    public void GivenATileSetFileThatCannotBeRead_WhenAMapIsCooked_ThenTheCookFails(string tiles)
     {
         File.WriteAllText(Path.Combine(_rawFolder, "Cave.tiles.json"), tiles);
         WriteMap(Map);

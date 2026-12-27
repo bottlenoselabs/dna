@@ -27,7 +27,7 @@ public sealed class CollisionHitsTests : IDisposable
     }
 
     [Fact]
-    public void BeforeItsSystemsRunThereAreNoHits()
+    public void GivenSystemsThatHaveNotRun_WhenTheHitsAreRead_ThenThereAreNone()
     {
         _ = CreateBox(new Vector2(100, 50));
         _ = CreatePoint(new Vector2(100, 50));
@@ -39,7 +39,7 @@ public sealed class CollisionHitsTests : IDisposable
     }
 
     [Fact]
-    public void APointThatMovesIntoAnEntitysBoxHitsItAndTheHitNamesBoth()
+    public void WhenAPointMovesThroughAnEntity_ThenItHitsItsBoxAndTheHitNamesBoth()
     {
         var box = CreateBox(new Vector2(100, 50));
         var point = CreatePoint(new Vector2(0, 50));
@@ -61,11 +61,12 @@ public sealed class CollisionHitsTests : IDisposable
     [Theory]
     [InlineData(80, 50)]
     [InlineData(200, 80)]
-    public void APointThatStopsShortOrGoesBesideHitsNothing(float endX, float y)
+    public void WhenAPointStopsShortOfAnEntityOrGoesBesideIt_ThenItHitsNothing(float endX, float y)
     {
         _ = CreateBox(new Vector2(100, 50));
         var point = CreatePoint(new Vector2(0, y));
         _world.Progress();
+
         Move(point, new Vector2(endX, y));
         _world.Progress();
 
@@ -73,7 +74,7 @@ public sealed class CollisionHitsTests : IDisposable
     }
 
     [Fact]
-    public void APointIsFirstTestedWhereItIs()
+    public void GivenANewPointInAnEntity_WhenTheSystemsRun_ThenItHitsWhereItIs()
     {
         var box = CreateBox(new Vector2(100, 50));
         var inTheBox = CreatePoint(new Vector2(102, 55));
@@ -90,7 +91,7 @@ public sealed class CollisionHitsTests : IDisposable
     }
 
     [Fact]
-    public void APointsPathStartsWhereItWasWhenTheSystemsLastRan()
+    public void GivenAPointThatMovedBefore_WhenItMovesAgain_ThenItsPathStartsWhereItWasInTheLastRun()
     {
         _ = CreateBox(new Vector2(100, 50));
         var point = CreatePoint(new Vector2(0, 50));
@@ -110,7 +111,7 @@ public sealed class CollisionHitsTests : IDisposable
     }
 
     [Fact]
-    public void APointThatRestsInABoxHitsItInEveryRun()
+    public void GivenAPointThatRestsInAnEntity_WhenTheSystemsRunAgain_ThenItStillHitsIt()
     {
         _ = CreateBox(new Vector2(100, 50));
         _ = CreatePoint(new Vector2(102, 55));
@@ -126,11 +127,12 @@ public sealed class CollisionHitsTests : IDisposable
     }
 
     [Fact]
-    public void APointIsTestedAgainstWhereTheBoxesAreInTheSameRun()
+    public void WhenAnEntityAndAPointMoveInTheSameRun_ThenThePointHitsTheEntityWhereItIsNow()
     {
         var box = CreateBox(new Vector2(100, 500));
         var point = CreatePoint(new Vector2(0, 50));
         _world.Progress();
+
         Move(box, new Vector2(100, 50));
         Move(point, new Vector2(200, 50));
         _world.Progress();
@@ -143,7 +145,7 @@ public sealed class CollisionHitsTests : IDisposable
     }
 
     [Fact]
-    public void TheHitsAreOnlyThoseOfTheLastRun()
+    public void GivenAPointThatHitAnEntity_WhenItMovesOn_ThenTheHitIsGoneInTheNextRun()
     {
         _ = CreateBox(new Vector2(100, 50));
         var point = CreatePoint(new Vector2(0, 50));
@@ -159,7 +161,7 @@ public sealed class CollisionHitsTests : IDisposable
     }
 
     [Fact]
-    public void APointMovedInOnUpdateIsTestedInTheSameRunEvenWhenItsSystemWasAddedLast()
+    public void GivenAnOnUpdateSystemThatWasAddedLast_WhenItMovesAPoint_ThenThePointIsTestedInTheSameRun()
     {
         var world = World.Create("Moving last"u8);
         Collision.AddSystems(world);
@@ -184,7 +186,7 @@ public sealed class CollisionHitsTests : IDisposable
     }
 
     [Fact]
-    public void ASystemInPostUpdateReadsTheHitsOfTheSameRunEvenWhenItWasAddedFirst()
+    public void GivenAPostUpdateSystemThatWasAddedFirst_WhenAPointHits_ThenItReadsTheHitInTheSameRun()
     {
         var world = World.Create("Hits first"u8);
         world.AddSystem(new HitPointsEnding(), SystemPhase.PostUpdate);
@@ -206,7 +208,7 @@ public sealed class CollisionHitsTests : IDisposable
     }
 
     [Fact]
-    public void AnEntityHiddenInPostUpdateIsHiddenInTheWorldInTheSameRun()
+    public void WhenAnEntityIsHiddenInPostUpdate_ThenItIsHiddenInTheWorldInTheSameRun()
     {
         _world.AddSystem(new HitEntitiesHiding(), SystemPhase.PostUpdate);
         var box = CreateBox(new Vector2(100, 50));
@@ -217,7 +219,7 @@ public sealed class CollisionHitsTests : IDisposable
     }
 
     [Fact]
-    public void AnEntityMovedInPostUpdateIsPlacedAgainInTheSameRunWithItsChildren()
+    public void WhenAnEntityIsMovedInPostUpdate_ThenItAndItsChildrenArePlacedAgainInTheSameRun()
     {
         _world.AddSystem(new HitEntitiesMoving(), SystemPhase.PostUpdate);
         var parent = _world.CreateEntity().Set(Transform.Create(new Vector2(100, 0)));
@@ -235,7 +237,7 @@ public sealed class CollisionHitsTests : IDisposable
     }
 
     [Fact]
-    public void ItPlacesTheEntitiesInTheWorldWithoutTheTransformsSystems()
+    public void GivenNoTransformsSystems_WhenAPointMovesThroughAnEntity_ThenItStillHitsIt()
     {
         var world = World.Create("Collision alone"u8);
         Collision.AddSystems(world);
@@ -253,11 +255,12 @@ public sealed class CollisionHitsTests : IDisposable
     }
 
     [Fact]
-    public void APointHitsTheWorldsCollisionBoxesAndTheHitHasNoEntity()
+    public void GivenALevel_WhenAPointMovesThroughItsBox_ThenItHitsItAndTheHitHasNoEntity()
     {
         SetLevel(Aabb.Create(new Vector2(100, 50), HalfSize));
         var point = CreatePoint(new Vector2(0, 50));
         _world.Progress();
+
         Move(point, new Vector2(200, 50));
         _world.Progress();
 
@@ -271,7 +274,7 @@ public sealed class CollisionHitsTests : IDisposable
     }
 
     [Fact]
-    public void ALevelThatTheWorldHadBeforeTheSystemsWereAddedIsKept()
+    public void GivenALevelSetBeforeTheSystemsWereAdded_WhenAPointMovesThroughItsBox_ThenItHitsIt()
     {
         var world = World.Create("Level first"u8);
         ReadOnlySpan<Aabb> boxes = [Aabb.Create(new Vector2(100, 50), HalfSize)];
@@ -290,12 +293,13 @@ public sealed class CollisionHitsTests : IDisposable
     }
 
     [Fact]
-    public void AnEntityBeforeWhereTheLevelStopsAPointIsListedFirstAndThenTheLevel()
+    public void GivenAnEntityInFrontOfALevel_WhenAPointMovesThroughBoth_ThenTheEntityIsListedBeforeTheLevel()
     {
         var box = CreateBox(new Vector2(100, 50));
         SetLevel(Aabb.Create(new Vector2(200, 50), HalfSize));
         var point = CreatePoint(new Vector2(0, 50));
         _world.Progress();
+
         Move(point, new Vector2(300, 50));
         _world.Progress();
 
@@ -311,12 +315,13 @@ public sealed class CollisionHitsTests : IDisposable
     }
 
     [Fact]
-    public void AnEntityBehindWhereTheLevelStopsAPointIsntHit()
+    public void GivenAnEntityBehindALevel_WhenAPointMovesThroughBoth_ThenOnlyTheLevelIsHit()
     {
         SetLevel(Aabb.Create(new Vector2(100, 50), HalfSize));
         _ = CreateBox(new Vector2(200, 50));
         var point = CreatePoint(new Vector2(0, 50));
         _world.Progress();
+
         Move(point, new Vector2(300, 50));
         _world.Progress();
 
@@ -328,7 +333,7 @@ public sealed class CollisionHitsTests : IDisposable
     }
 
     [Fact]
-    public void AHiddenPointIsntTestedAndItsPathStartsAgainWhereItShows()
+    public void WhenAPointIsHiddenAndShownAgain_ThenItIsNotTestedWhileHiddenAndItsPathStartsWhereItShows()
     {
         _ = CreateBox(new Vector2(100, 50));
         var point = CreatePoint(new Vector2(0, 50));
@@ -354,7 +359,7 @@ public sealed class CollisionHitsTests : IDisposable
     }
 
     [Fact]
-    public void SettingAPointAgainForgetsWhereItWas()
+    public void GivenAPointThatMoved_WhenItIsSetAgain_ThenWhereItWasIsForgotten()
     {
         _ = CreateBox(new Vector2(100, 50));
         var point = CreatePoint(new Vector2(0, 50));
@@ -367,12 +372,13 @@ public sealed class CollisionHitsTests : IDisposable
     }
 
     [Fact]
-    public void AChildsPointMovesWithItsParent()
+    public void GivenAPointWithAParent_WhenTheParentMoves_ThenThePointMovesWithItAndHits()
     {
         var box = CreateBox(new Vector2(100, 50));
         var parent = _world.CreateEntity().Set(Transform.Identity);
         var point = CreatePoint(new Vector2(0, 50)).Add<ChildOf>(parent);
         _world.Progress();
+
         Move(parent, new Vector2(200, 0));
         _world.Progress();
 
@@ -385,7 +391,7 @@ public sealed class CollisionHitsTests : IDisposable
     }
 
     [Fact]
-    public void APointDestroyedSinceTheSystemsRanIsNamedAndIsntAlive()
+    public void GivenAPointThatHit_WhenItIsDestroyed_ThenItsHitNamesItUntilTheNextRunAndItIsNotAlive()
     {
         _ = CreateBox(new Vector2(100, 50));
         var point = CreatePoint(new Vector2(0, 50));
@@ -407,7 +413,7 @@ public sealed class CollisionHitsTests : IDisposable
     [InlineData(float.NaN, 50)]
     [InlineData(0, float.PositiveInfinity)]
     [InlineData(float.NegativeInfinity, 50)]
-    public void APointWithoutAPlaceIsntTestedAndTheOthersAre(float x, float y)
+    public void WhenAPointLosesItsPlaceAndGetsOneAgain_ThenItIsNotTestedInBetweenAndTheOthersAre(float x, float y)
     {
         _ = CreateBox(new Vector2(100, 50));
         SetLevel(Aabb.Create(new Vector2(100, 500), HalfSize));
@@ -433,7 +439,7 @@ public sealed class CollisionHitsTests : IDisposable
     }
 
     [Fact]
-    public void AQuestionAskedOfTheEntitiesHasNoPoint()
+    public void WhenASegmentIsTriedOnTheEntities_ThenItsHitHasNoPoint()
     {
         _ = CreateBox(new Vector2(100, 50));
         _world.Progress();
@@ -445,7 +451,7 @@ public sealed class CollisionHitsTests : IDisposable
     }
 
     [Fact]
-    public void ManyPointsHaveTheirHitsInTheOrderTheyWereMade()
+    public void GivenManyPoints_WhenTheyHit_ThenTheirHitsAreInTheOrderThePointsWereMade()
     {
         _ = CreateBox(new Vector2(100, 0), new Vector2(10, 100_000));
         var points = new Entity[2000];
@@ -475,7 +481,7 @@ public sealed class CollisionHitsTests : IDisposable
     }
 
     [Fact]
-    public void ItsMemoryDoesntGrowWhileThePointsStayTheSame()
+    public void GivenPointsThatStayTheSame_WhenTheSystemsRunAgain_ThenTheirMemoryDoesNotGrow()
     {
         SetLevel(Aabb.Create(new Vector2(100, 0), new Vector2(10, 1000)));
         _ = CreateBox(new Vector2(50, 0), new Vector2(10, 1000));
@@ -502,7 +508,7 @@ public sealed class CollisionHitsTests : IDisposable
     }
 
     [Fact]
-    public void ItsHitsAreTheSameAsAskingForEachPoint()
+    public void GivenManyPointsBoxesAndALevel_WhenThePointsMove_ThenTheHitsAreTheSameAsAskingForEachPoint()
     {
         var levelBoxes = new Aabb[12];
         for (var i = 0; i < levelBoxes.Length; i++)

@@ -11,16 +11,21 @@ public sealed class MathsTypesTests
     private const ulong ExpectedHashOfTheRest = 4057789601590180793;
 
     [Fact]
-    public void MatricesThatCantBeInvertedGiveNaN()
+    public void GivenAMatrix4x4ThatCannotBeInverted_WhenItIsInverted_ThenItGivesNaN()
     {
         Assert.False(Matrix4x4.Invert(Matrix4x4.CreateScale(0), out var inverse));
         Assert.True(float.IsNaN(inverse.M11) && float.IsNaN(inverse.M44));
+    }
+
+    [Fact]
+    public void GivenAMatrix3x2ThatCannotBeInverted_WhenItIsInverted_ThenItGivesNaN()
+    {
         Assert.False(Matrix3x2.Invert(Matrix3x2.CreateScale(0), out var inverse2));
         Assert.True(float.IsNaN(inverse2.M11) && float.IsNaN(inverse2.M32));
     }
 
     [Fact]
-    public void EqualityComparesEveryComponent()
+    public void WhenValuesAreCompared_ThenOneOtherComponentMakesThemDifferent()
     {
         Assert.True(new Vector3(1, 2, 3) == new Vector3(1, 2, 3));
         Assert.True(new Vector3(1, 2, 3) != new Vector3(1, 2, 4));
@@ -30,7 +35,7 @@ public sealed class MathsTypesTests
     }
 
     [Fact]
-    public void TheResultsAreTheSameOnEveryPlatform()
+    public void WhenTypesAreCalculated_ThenTheResultsAreTheSameOnEveryPlatform()
     {
         var hash = 14695981039346656037UL;
         foreach (var input in MathsTypesSamples.Inputs())
@@ -55,7 +60,7 @@ public sealed class MathsTypesTests
     }
 
     [Fact]
-    public void TheRestOfTheResultsAreTheSameOnEveryPlatform()
+    public void WhenTheRestOfTheTypesIsCalculated_ThenTheResultsAreTheSameOnEveryPlatform()
     {
         var hash = 14695981039346656037UL;
         foreach (var input in MathsTypesSamples.Inputs())

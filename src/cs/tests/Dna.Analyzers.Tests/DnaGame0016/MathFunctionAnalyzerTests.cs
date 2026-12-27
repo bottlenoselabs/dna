@@ -14,7 +14,7 @@ public sealed class MathFunctionAnalyzerTests
     [InlineData("static class C { static double M(double a) => double.Log(a, 2) + double.Cbrt(a); }", 2)]
     [InlineData("static class C { static float M(float a) { var (s, c) = System.MathF.SinCos(a); return s + c; } }", 1)]
     [InlineData("using static System.MathF; static class C { static float M(float a) => Acos(a); }", 1)]
-    public async Task FindsIt(
+    public async Task GivenMathFunctionsThatAreNotTheSameEverywhere_WhenTheCodeIsAnalyzed_ThenEachUseHasAWarning(
         string code,
         int count)
     {
@@ -29,7 +29,7 @@ public sealed class MathFunctionAnalyzerTests
     [InlineData("static class C { static float M(float a, float b) => float.Lerp(a, b, 0.5f) + float.Max(a, b) + float.Hypot(a, b); }")]
     [InlineData("static class C { static int M(uint a) => System.Numerics.BitOperations.Log2(a) + int.Log2(4); }")]
     [InlineData("static class Maths { public static float Sin(float a) => a; } static class C { static float M(float a) => Maths.Sin(a); }")]
-    public async Task IgnoresFunctionsThatAreTheSameEverywhere(string code)
+    public async Task GivenFunctionsThatAreTheSameEverywhere_WhenTheCodeIsAnalyzed_ThenThereIsNoWarning(string code)
     {
         var diagnostics = await AnalyzerRunner.RunAsync(new MathFunctionAnalyzer(), code);
 

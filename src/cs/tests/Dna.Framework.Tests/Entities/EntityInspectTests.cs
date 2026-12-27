@@ -45,7 +45,7 @@ public sealed class EntityInspectTests : IDisposable
     }
 
     [Fact]
-    public void AComponentsFieldIsEditedInItsTable()
+    public void GivenAComponentInATable_WhenItsFieldIsEdited_ThenOnlyThatFieldChanges()
     {
         InitializeOrSkip();
         var position = new TestPosition
@@ -71,7 +71,7 @@ public sealed class EntityInspectTests : IDisposable
     }
 
     [Fact]
-    public void ASingletonsFieldIsEditedAndAFieldThatCantChangeIsNoStop()
+    public void GivenASingletonWithAFieldThatCannotChange_WhenTheKeysEditAField_ThenThatOneIsSkipped()
     {
         InitializeOrSkip();
         var record = new TestRecord
@@ -95,7 +95,7 @@ public sealed class EntityInspectTests : IDisposable
     }
 
     [Fact]
-    public void ASystemHasItsNameAndPhaseAndShowsItsFields()
+    public void GivenASystem_WhenItIsInspected_ThenItHasItsNameAndPhaseAndShowsItsFields()
     {
         InitializeOrSkip();
         var system = new RecordingSystem
@@ -116,7 +116,7 @@ public sealed class EntityInspectTests : IDisposable
     }
 
     [Fact]
-    public void ANumberThatIsNoComponentsShowsNothing()
+    public void GivenANumberThatIsNoComponents_WhenItIsInspected_ThenNothingIsShown()
     {
         InitializeOrSkip();
         var target = _world.CreateEntity();

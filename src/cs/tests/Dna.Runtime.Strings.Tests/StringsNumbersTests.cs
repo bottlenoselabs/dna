@@ -15,7 +15,7 @@ public sealed class StringsNumbersTests
     [InlineData(25000000, "2.5")]
     [InlineData(-25000000, "-2.5")]
     [InlineData(123456789012345, "12345678.9012345")]
-    public void SecondsAreWrittenExactly(long ticks, string expected)
+    public void WhenSecondsAreWritten_ThenTheyAreExact(long ticks, string expected)
     {
         var text = new byte[32];
 
@@ -39,7 +39,7 @@ public sealed class StringsNumbersTests
     [InlineData(412.34766f, "412.34766")]
     [InlineData(16777216f, "16777216")]
     [InlineData(1e-7f, "1E-07")]
-    public void AFloatIsWrittenShortAndReadBackTheSame(float value, string expected)
+    public void WhenAFloatIsWritten_ThenItIsShortAndReadBackTheSame(float value, string expected)
     {
         var text = new byte[64];
 
@@ -52,7 +52,7 @@ public sealed class StringsNumbersTests
     }
 
     [Fact]
-    public void EveryKindOfFloatIsReadBackTheSame()
+    public void WhenAnyKindOfFloatIsWritten_ThenItIsReadBackTheSame()
     {
         float[] edges = [float.Epsilon, -float.Epsilon, float.MaxValue, float.MinValue, 1.17549435E-38f, 3.4e38f, 1e-45f, 0.3f, 1f / 3];
         foreach (var edge in edges)
@@ -79,7 +79,7 @@ public sealed class StringsNumbersTests
     [InlineData("1E+02", 100f)]
     [InlineData("0.000000000000000000000000000000000000000000001", 1e-45f)]
     [InlineData("123456789012345678901234567890", 1.2345679e29f)]
-    public void AFloatIsReadFromDecimalText(string text, float expected)
+    public void WhenDecimalTextIsRead_ThenItGivesItsFloat(string text, float expected)
     {
         Assert.True(Strings.ReadFloat(Encoding.UTF8.GetBytes(text), out var value));
         Assert.Equal(expected, value);
@@ -97,7 +97,7 @@ public sealed class StringsNumbersTests
     [InlineData("1e39")]
     [InlineData("NaN")]
     [InlineData("Infinity")]
-    public void TextThatIsntAFloatIsntRead(string text)
+    public void GivenTextThatIsNotAFloat_WhenItIsRead_ThenItGivesNoFloat(string text)
     {
         Assert.False(Strings.ReadFloat(Encoding.UTF8.GetBytes(text), out _));
     }

@@ -45,7 +45,7 @@ public sealed class UiPanelTests : IDisposable
     }
 
     [Fact]
-    public void APanelThatIsntCollapsibleStaysOpenWhenItsHeaderIsClicked()
+    public void GivenAPanelThatIsNotCollapsible_WhenItsHeaderIsClicked_ThenItStaysOpen()
     {
         InitializeOrSkip();
         _ = ShowPanel(out var header);
@@ -58,7 +58,7 @@ public sealed class UiPanelTests : IDisposable
     }
 
     [Fact]
-    public void ACollapsiblePanelStartsOpenUnlessItsCollapsedAtFirst()
+    public void GivenACollapsiblePanel_WhenItIsFirstShown_ThenItIsOpen()
     {
         InitializeOrSkip();
         BeginFrame();
@@ -69,15 +69,25 @@ public sealed class UiPanelTests : IDisposable
             Ui.EndPanel();
         }
 
-        var isCollapsedOpen = UiTestFrame.ShowCollapsedPanel("Collapsed"u8);
         Ui.EndWindow();
 
         Assert.True(isOpen);
+    }
+
+    [Fact]
+    public void GivenAPanelThatIsCollapsedAtFirst_WhenItIsFirstShown_ThenItIsCollapsed()
+    {
+        InitializeOrSkip();
+        BeginFrame();
+
+        var isCollapsedOpen = UiTestFrame.ShowCollapsedPanel("Collapsed"u8);
+        Ui.EndWindow();
+
         Assert.False(isCollapsedOpen);
     }
 
     [Fact]
-    public void APaddedPanelInsetsWhatsInsideIt()
+    public void GivenAPaddedPanel_WhenAWidgetIsShownInside_ThenItIsInsetByThePadding()
     {
         InitializeOrSkip();
         BeginFrame();
@@ -101,7 +111,7 @@ public sealed class UiPanelTests : IDisposable
     }
 
     [Fact]
-    public void APaddedPanelKeepsItsPaddingRightOfAWidgetWiderThanIt()
+    public void GivenAPaddedPanel_WhenAWidgetWiderThanItIsShownInside_ThenThePaddingIsKeptRightOfIt()
     {
         InitializeOrSkip();
         BeginFrame();
@@ -121,7 +131,7 @@ public sealed class UiPanelTests : IDisposable
     }
 
     [Fact]
-    public void APaddedPanelKeepsTheWidthOfAWidgetWiderThanItBeforeIt()
+    public void GivenAWidgetWiderThanAPaddedPanel_WhenThePanelIsShownAfterIt_ThenTheContentKeepsItsWidth()
     {
         InitializeOrSkip();
         BeginFrame();
@@ -142,7 +152,7 @@ public sealed class UiPanelTests : IDisposable
     }
 
     [Fact]
-    public void APanelThatIsntPaddedDoesntInsetWhatsInsideIt()
+    public void GivenAPanelThatIsNotPadded_WhenAWidgetIsShownInside_ThenItIsNotInset()
     {
         InitializeOrSkip();
         BeginFrame();
@@ -160,7 +170,7 @@ public sealed class UiPanelTests : IDisposable
     }
 
     [Fact]
-    public void AnEndPanelWithoutABeginPanelIsAProblem()
+    public void GivenNoOpenPanel_WhenAPanelIsEnded_ThenItIsAProblem()
     {
         InitializeOrSkip();
         BeginFrame();
@@ -172,7 +182,7 @@ public sealed class UiPanelTests : IDisposable
     }
 
     [Fact]
-    public void APanelWithoutAnEndPanelIsAProblemThatTheNextFrameDoesntHave()
+    public void GivenAnOpenPanel_WhenItsWindowIsEnded_ThenItIsAProblemThatTheNextFrameDoesNotHave()
     {
         InitializeOrSkip();
         BeginFrame();
@@ -190,7 +200,7 @@ public sealed class UiPanelTests : IDisposable
     }
 
     [Fact]
-    public void MorePanelsInEachOtherThanTheUiHoldsAreAProblem()
+    public void GivenAsManyPanelsInEachOtherAsTheUiHolds_WhenAnotherBegins_ThenItIsAProblem()
     {
         InitializeOrSkip();
         BeginFrame();
@@ -206,20 +216,20 @@ public sealed class UiPanelTests : IDisposable
     }
 
     [Fact]
-    public void AUiThatStartsAgainIsntInThePanelOfTheUiBefore()
+    public void GivenAnOpenPanel_WhenTheUiStartsAgain_ThenItIsInNoPanel()
     {
         InitializeOrSkip();
         BeginFrame();
         Assert.True(Ui.BeginPanel("Panel"u8));
-        Ui.Shutdown();
 
+        Ui.Shutdown();
         Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
 
         Assert.True(Ui.State.Panels.IsEmpty);
     }
 
     [Fact]
-    public void APanelInAPanelHasSquareCorners()
+    public void GivenAPanelInAPanel_WhenItIsDrawn_ThenItsCornersAreSquare()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();

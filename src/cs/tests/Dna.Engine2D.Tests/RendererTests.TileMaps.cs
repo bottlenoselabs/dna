@@ -13,7 +13,7 @@ public sealed partial class RendererTests
     [InlineData(2, 1)]
     [InlineData(1, 2)]
     [InlineData(3, 3)]
-    public void ATileIsDrawnInItsCellCountedFromTheBottomLeft(int column, int row)
+    public void WhenATileIsDrawn_ThenItIsInItsCellCountedFromTheBottomLeft(int column, int row)
     {
         InitializeOrSkip(default);
         var tileMap = CreateTileMap(4, 4, 2, CreateImage(Red));
@@ -36,7 +36,7 @@ public sealed partial class RendererTests
     [InlineData(0, -4)]
     [InlineData(0.5f, -2)]
     [InlineData(1, 0)]
-    public void ATileMapMovesWithItsShareOfTheCamera(float cameraShare, int movedPixels)
+    public void GivenATileMapWithAShareOfTheCamera_WhenTheCameraMoves_ThenItMovesWithItsShare(float cameraShare, int movedPixels)
     {
         InitializeOrSkip(default);
         var tileMap = CreateTileMap(4, 4, 2, CreateImage(Red));
@@ -53,7 +53,7 @@ public sealed partial class RendererTests
     }
 
     [Fact]
-    public void ATileMapIsDrawnAsFarFromItsPlaceAsItsShareOfTheCamera()
+    public void GivenATileMapWithTheWholeShare_WhenTheCameraIsFarAway_ThenItIsStillDrawnInTheImage()
     {
         InitializeOrSkip(default);
         var tileMap = CreateTileMap(4, 4, 2, CreateImage(Red));
@@ -70,7 +70,7 @@ public sealed partial class RendererTests
     }
 
     [Fact]
-    public void ACellShowsTheTileOfTheTileSetThatItsNumberIs()
+    public void GivenATileSetOfManyTiles_WhenATileMapIsDrawn_ThenEachCellShowsTheTileOfItsNumber()
     {
         InitializeOrSkip(default);
         var tileSet = CreateImage(2, 2, [Red, Green, Blue, White]);
@@ -102,7 +102,7 @@ public sealed partial class RendererTests
     }
 
     [Fact]
-    public void ATileIsDrawnTheRightWayUp()
+    public void WhenATileIsDrawn_ThenItIsTheRightWayUp()
     {
         InitializeOrSkip(default);
         var tileMap = CreateTileMap(1, 1, Size, CreateImage(2, 2, [Red, Green, Blue, White]));
@@ -118,7 +118,7 @@ public sealed partial class RendererTests
     }
 
     [Fact]
-    public void ACellWithoutATileAndATilesClearPixelsShowWhatIsBehind()
+    public void GivenASpriteBehindATileMap_WhenTheyAreDrawn_ThenItShowsThroughEmptyCellsAndClearPixels()
     {
         InitializeOrSkip(default);
         var behind = Sprite.Create(CreateImage(Blue)) with { Size = new Vector2(Size) };
@@ -143,7 +143,7 @@ public sealed partial class RendererTests
     [InlineData(1, 0, Red)]
     [InlineData(0, 1, Green)]
     [InlineData(0, 0, Green)]
-    public void ATileMapAndASpriteCoverEachOtherByDepthAndTheSpriteIsOnTopWhenTheyAreTheSame(
+    public void WhenATileMapAndASpriteAreDrawn_ThenTheHigherDepthOrElseTheSpriteIsOnTop(
         int tileMapDepth,
         int spriteDepth,
         uint expected)
@@ -159,7 +159,7 @@ public sealed partial class RendererTests
     }
 
     [Fact]
-    public void ABlendedSpriteMixesWithTheTileMapBehindIt()
+    public void GivenATileMapBehindABlendedSprite_WhenTheyAreDrawn_ThenTheyMix()
     {
         InitializeOrSkip(default);
         var tileMap = CreateTileMap(1, 1, Size, CreateImage(Red));
@@ -171,7 +171,7 @@ public sealed partial class RendererTests
     }
 
     [Fact]
-    public void ATileMapInFrontOfABlendedSpriteCoversIt()
+    public void GivenATileMapInFrontOfABlendedSprite_WhenTheyAreDrawn_ThenTheTileMapCoversIt()
     {
         InitializeOrSkip(default);
         var tileMap = CreateTileMap(1, 1, Size, CreateImage(Red));
@@ -183,7 +183,7 @@ public sealed partial class RendererTests
     }
 
     [Fact]
-    public void ATilesNeighborsInTheTileSetDontShowAtItsEdges()
+    public void GivenALinearFilter_WhenATileIsDrawn_ThenItsNeighborsInTheTileSetDoNotShowAtItsEdges()
     {
         InitializeOrSkip(new RendererOptions { Filter = GpuFilter.Linear });
         var tileSet = CreateImage(3, 1, [Green, Red, Green]);
@@ -201,7 +201,7 @@ public sealed partial class RendererTests
     }
 
     [Fact]
-    public void TheCameraShowsThePartOfATileMapAroundIt()
+    public void GivenALargeTileMap_WhenItIsDrawn_ThenTheCameraShowsThePartAroundIt()
     {
         InitializeOrSkip(default);
         var tileMap = CreateTileMap(1000, 1000, 1, CreateImage(Red));
@@ -234,7 +234,7 @@ public sealed partial class RendererTests
     [InlineData(-3, -5)]
     [InlineData(-10, 2)]
     [InlineData(50, 50)]
-    public void ATileMapThatIsPartlyInTheImageIsDrawnWhereItIs(int left, int bottom)
+    public void GivenATileMapAnywhereAroundTheImage_WhenItIsDrawn_ThenItIsWhereItsTransformPutsIt(int left, int bottom)
     {
         InitializeOrSkip(default);
         var tileMap = CreateTileMap(4, 4, 2, CreateImage(Red));
@@ -263,7 +263,7 @@ public sealed partial class RendererTests
     }
 
     [Fact]
-    public void ATileMapTurnsCounterclockwiseAndGrowsWithItsTransform()
+    public void GivenATurnedAndScaledTileMap_WhenItIsDrawn_ThenItIsTurnedCounterclockwiseAndGrown()
     {
         InitializeOrSkip(default);
         var tileSet = CreateImage(2, 1, [Red, Green]);
@@ -291,7 +291,7 @@ public sealed partial class RendererTests
     }
 
     [Fact]
-    public void ATileMapThatIsMirroredIsStillDrawn()
+    public void GivenAMirroredTileMap_WhenItIsDrawn_ThenItShowsMirrored()
     {
         InitializeOrSkip(default);
         var tileSet = CreateImage(2, 1, [Red, Green]);
@@ -313,7 +313,7 @@ public sealed partial class RendererTests
     }
 
     [Fact]
-    public void ATileMapOnALayerMovesAndHidesWithIt()
+    public void GivenATileMapOnALayer_WhenTheLayerMovesAndHides_ThenTheTileMapDoesToo()
     {
         InitializeOrSkip(default);
         var tileMap = CreateTileMap(1, 1, 4, CreateImage(Red));
@@ -333,7 +333,7 @@ public sealed partial class RendererTests
     }
 
     [Fact]
-    public void ATileThatChangesIsDrawnInTheNextFrame()
+    public void WhenATileChanges_ThenItIsDrawnInTheNextFrame()
     {
         InitializeOrSkip(default);
         var tileSet = CreateImage(2, 1, [Red, Green]);
@@ -364,7 +364,7 @@ public sealed partial class RendererTests
     }
 
     [Fact]
-    public void ATileMapThatWasDestroyedIsntDrawn()
+    public void WhenATileMapIsDestroyed_ThenItIsNoLongerDrawn()
     {
         InitializeOrSkip(default);
         var tileMap = CreateTileMap(1, 1, Size, CreateImage(Red));
@@ -379,7 +379,7 @@ public sealed partial class RendererTests
     }
 
     [Fact]
-    public void TileMapsPastTheMostInAFrameAreLeftOut()
+    public void GivenMoreTileMapsThanAFrameHolds_WhenTheyAreDrawn_ThenThosePastTheMostAreLeftOut()
     {
         InitializeOrSkip(default);
         var red = CreateImage(Red);

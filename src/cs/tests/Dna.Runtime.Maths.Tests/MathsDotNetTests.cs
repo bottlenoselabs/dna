@@ -12,7 +12,7 @@ public sealed class MathsDotNetTests
 
     [Theory]
     [MemberData(nameof(UnaryFunctionNames))]
-    public void EachFunctionIsWithinOneBitOfDotNetsDouble(string name)
+    public void WhenAFunctionIsCalculated_ThenItIsWithinOneBitOfDotNetsDouble(string name)
     {
         var (function, exact) = UnaryFunction(name);
         foreach (var x in MathsSamples.UnaryInputs())
@@ -27,7 +27,7 @@ public sealed class MathsDotNetTests
     }
 
     [Fact]
-    public void Atan2IsWithinOneBitOfDotNetsDouble()
+    public void WhenAtan2IsCalculated_ThenItIsWithinOneBitOfDotNetsDouble()
     {
         foreach (var (y, x) in MathsSamples.BinaryInputs())
         {
@@ -41,7 +41,7 @@ public sealed class MathsDotNetTests
     }
 
     [Fact]
-    public void PowIsWithinOneBitOfDotNetsDouble()
+    public void WhenPowIsCalculated_ThenItIsWithinOneBitOfDotNetsDouble()
     {
         foreach (var (value, power) in MathsSamples.BinaryInputs())
         {
@@ -55,7 +55,7 @@ public sealed class MathsDotNetTests
     }
 
     [Fact]
-    public void TheBitsOfTwoOverPiAreRight()
+    public void WhenTwoOverPiIsCalculated_ThenItsBitsAreRight()
     {
         var scale = BigInteger.Pow(2, 300);
         var pi = (16 * ArctanOfInverse(5, scale)) - (4 * ArctanOfInverse(239, scale));

@@ -9,7 +9,7 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 public sealed class GpuMemoryInfoTests
 {
     [Fact]
-    public void AMacWithAppleSiliconHasMemoryThatItsGpuShares()
+    public void GivenAMacWithAppleSilicon_WhenItsGpusMemoryIsRead_ThenTheGpuSharesTheMacs()
     {
         Assert.SkipUnless(OperatingSystem.IsMacOS() && RuntimeInformation.ProcessArchitecture == Architecture.Arm64, "Only Macs with Apple silicon are known to have unified memory");
         TestGpu.SkipUnlessItDraws();

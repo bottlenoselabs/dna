@@ -25,7 +25,7 @@ public sealed class EditorUiSettingsTests : IDisposable
     }
 
     [Fact]
-    public void ResetPutsTheDesignsSizesAndColorsBack()
+    public void GivenChangedSettings_WhenResetIsClicked_ThenTheDesignsSizesAndColorsAreBack()
     {
         StartOrSkip();
         Ui.Settings.LabelGap += 1;
@@ -43,7 +43,7 @@ public sealed class EditorUiSettingsTests : IDisposable
     }
 
     [Fact]
-    public void ShowingChangedSettingsMakesNoGarbage()
+    public void GivenChangedSettings_WhenTheyAreShown_ThenNoGarbageIsMade()
     {
         StartOrSkip();
         Ui.Settings.LabelGap += 1;

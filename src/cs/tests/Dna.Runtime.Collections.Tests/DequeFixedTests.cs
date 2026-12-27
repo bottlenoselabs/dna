@@ -9,7 +9,7 @@ public sealed class DequeFixedTests
     private const int RepeatCount = 1000;
 
     [Fact]
-    public void ItemsCanBePushedAndPoppedAtBothEnds()
+    public void WhenItemsArePushedAndPoppedAtBothEnds_ThenTheyAreInOrder()
     {
         var deque = DequeFixed.Create<int>(Memory.Allocator, 4);
 
@@ -31,7 +31,7 @@ public sealed class DequeFixedTests
     }
 
     [Fact]
-    public void ADequeWrapsAroundItsArray()
+    public void GivenADequeThatIsPoppedWhenFull_WhenItemsArePushed_ThenItWrapsAroundItsArray()
     {
         var deque = DequeFixed.Create<int>(Memory.Allocator, 4);
         for (var i = 0; i < 10; i++)
@@ -55,7 +55,7 @@ public sealed class DequeFixedTests
     }
 
     [Fact]
-    public void ADequeThatDoesntWrapIsOneSpan()
+    public void GivenADequeThatDoesNotWrap_WhenItIsReadAsSpans_ThenItIsOneSpan()
     {
         var deque = DequeFixed.Create<int>(Memory.Allocator, 4);
         Assert.True(deque.PushBack(1));
@@ -69,7 +69,7 @@ public sealed class DequeFixedTests
     }
 
     [Fact]
-    public void ItemsAreGivenByReference()
+    public void WhenItemsAreChangedByReference_ThenTheDequeHasTheChanges()
     {
         var deque = DequeFixed.Create<int>(Memory.Allocator, 4);
         Assert.True(deque.PushBack(1));
@@ -82,13 +82,14 @@ public sealed class DequeFixedTests
 
         deque[0]++;
         deque.PeekBack()++;
+
         Assert.Equal(103, deque.PopFront());
         Assert.Equal(102, deque.PopFront());
         deque.Destroy();
     }
 
     [Fact]
-    public void ClearingEmptiesTheDeque()
+    public void GivenADequeWithAnItem_WhenItIsCleared_ThenItIsEmptyAndCanBeUsedAgain()
     {
         var deque = DequeFixed.Create<int>(Memory.Allocator, 2);
         Assert.True(deque.PushFront(1));
@@ -102,7 +103,7 @@ public sealed class DequeFixedTests
     }
 
     [Fact]
-    public void UsingADequeMakesNoGarbage()
+    public void GivenADequeThatWasUsed_WhenItIsUsedAgain_ThenNoGarbageIsMade()
     {
         var deque = DequeFixed.Create<int>(Memory.Allocator, 64);
         Use(deque);

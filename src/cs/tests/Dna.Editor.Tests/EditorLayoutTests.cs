@@ -36,7 +36,7 @@ public sealed class EditorLayoutTests : IDisposable
     }
 
     [Fact]
-    public void ALayoutThatDidntChangeIsntSaved()
+    public void GivenALayoutThatDidNotChange_WhenTheEditorIsDestroyed_ThenItIsNotSaved()
     {
         StartOrSkip();
         Show(FramesUntilSaved);
@@ -47,7 +47,7 @@ public sealed class EditorLayoutTests : IDisposable
     }
 
     [Fact]
-    public void TheNextStartHasTheLayoutOfTheLast()
+    public void GivenASavedLayout_WhenTheEditorStarts_ThenItHasThatLayoutAndSavesItsChanges()
     {
         const string layout = """
             window floating open 500 300 Entities
@@ -73,7 +73,7 @@ public sealed class EditorLayoutTests : IDisposable
     }
 
     [Fact]
-    public void AChangeIsSavedWhileTheGameRuns()
+    public void WhenTheLayoutChanges_ThenItIsSavedWhileTheGameRuns()
     {
         StartOrSkip();
         Show(2);
@@ -91,7 +91,7 @@ public sealed class EditorLayoutTests : IDisposable
     }
 
     [Fact]
-    public void ALayoutThatCantBeSavedKeepsItsOldFile()
+    public void GivenALayoutThatCannotBeSaved_WhenItChanges_ThenItsOldFileIsKept()
     {
         const string layout = "window bottom open 0 0 Memory\n";
         Write(layout);
@@ -108,7 +108,7 @@ public sealed class EditorLayoutTests : IDisposable
     }
 
     [Fact]
-    public void AFloatingWindowIsSavedWhereItsDragged()
+    public void GivenAFloatingWindow_WhenItIsDragged_ThenItsNewPositionIsSaved()
     {
         Write("window floating open 500 300 Entities\n");
         StartOrSkip();
@@ -121,7 +121,7 @@ public sealed class EditorLayoutTests : IDisposable
     }
 
     [Fact]
-    public void ADockKeepsTheSizeThatItsDraggedTo()
+    public void WhenADocksEdgeIsDragged_ThenItsNewSizeIsKeptAndSaved()
     {
         StartOrSkip();
         Show(2);
@@ -134,7 +134,7 @@ public sealed class EditorLayoutTests : IDisposable
     }
 
     [Fact]
-    public void AWindowThatsDraggedToAnotherDockIsShownThere()
+    public void GivenADockedWindow_WhenItIsDraggedToAnotherDock_ThenItIsShownAndSavedThere()
     {
         Write("window bottom open 0 0 Cheats\n");
         StartOrSkip();
@@ -148,9 +148,10 @@ public sealed class EditorLayoutTests : IDisposable
     }
 
     [Fact]
-    public void AClosedWindowStaysClosed()
+    public void GivenAClosedWindow_WhenTheEditorStarts_ThenItStaysClosed()
     {
         Write("window left closed 0 0 Entities\n");
+
         StartOrSkip();
         Show(2);
 
@@ -158,7 +159,7 @@ public sealed class EditorLayoutTests : IDisposable
     }
 
     [Fact]
-    public void ResettingTheLayoutPutsEverythingBack()
+    public void GivenALayoutThatWasChanged_WhenItIsReset_ThenEverythingIsBack()
     {
         Write("window right open 0 0 Entities\nwindow left open 0 0 Memory\nwindow bottom open 9 9 Cheats\ndock left 400 \ndock right 500 \ndock bottom 300 \n");
         StartOrSkip();
@@ -179,9 +180,10 @@ public sealed class EditorLayoutTests : IDisposable
     [InlineData("")]
     [InlineData("\n \n\r\nwindow\ndock\ndock left\ndock left x \ndock left -5 \ndock left 0 \ndock left 99999999999 \ndock floating 200 \ndock middle 200 ")]
     [InlineData("window left closed 0 Entities\nwindow left closed 0 0 \nwindow left closed 0 0\nwindow left closed 1.5 0 Entities\nwindow left closed - 0 Entities")]
-    public void LinesThatCantBeReadAreLeftOut(string layout)
+    public void GivenLinesThatCannotBeRead_WhenTheEditorStarts_ThenTheyAreLeftOut(string layout)
     {
         Write(layout);
+
         StartOrSkip();
         Show(2);
 
@@ -190,9 +192,10 @@ public sealed class EditorLayoutTests : IDisposable
     }
 
     [Fact]
-    public void ALayoutWithWindowsLineEndingsIsRead()
+    public void GivenALayoutWithWindowsLineEndings_WhenTheEditorStarts_ThenItIsRead()
     {
         Write("window left open 0 0 Cheats\r\ndock left 300 Cheats\r\n");
+
         StartOrSkip();
         Show(2);
 
@@ -201,9 +204,10 @@ public sealed class EditorLayoutTests : IDisposable
     }
 
     [Fact]
-    public void AWindowThatWouldBeOffTheScreenIsBroughtBack()
+    public void GivenAWindowOffTheScreen_WhenTheEditorStarts_ThenItIsBroughtBack()
     {
         Write("window floating open 5000 4000 Entities\n");
+
         StartOrSkip();
         Show(2);
 
@@ -211,7 +215,7 @@ public sealed class EditorLayoutTests : IDisposable
     }
 
     [Fact]
-    public void WindowsTheGameNoLongerHasGiveTheirPlaceToItsOwn()
+    public void GivenWindowsTheGameNoLongerHas_WhenItsOwnAreShown_ThenTheFirstGiveThemTheirPlace()
     {
         Write(string.Concat(Enumerable.Range(0, 20).Select(number => $"window left open 0 0 Old {number}\n")));
         StartOrSkip();
@@ -225,7 +229,7 @@ public sealed class EditorLayoutTests : IDisposable
     }
 
     [Fact]
-    public void KeepingTheLayoutMakesNoGarbage()
+    public void GivenALayoutWithAWindow_WhenTheEditorIsShown_ThenNoGarbageIsMade()
     {
         Write("window floating open 500 300 Entities\n");
         StartOrSkip();

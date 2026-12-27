@@ -9,7 +9,7 @@ namespace bottlenoselabs.Dna.Runtime.Tests;
 public sealed class StringFormatDotNetTests
 {
     [Fact]
-    public void IntegersAreWrittenAsDotNetWritesThem()
+    public void WhenIntegersAreWritten_ThenTheyAreAsDotNetWritesThem()
     {
         foreach (var format in StringFormatSamples.IntegerFormats)
         {
@@ -33,7 +33,7 @@ public sealed class StringFormatDotNetTests
     }
 
     [Fact]
-    public void FixedNumbersAreWrittenAsDotNetWritesThem()
+    public void WhenFixedNumbersAreWritten_ThenTheyAreAsDotNetWritesThem()
     {
         foreach (var format in StringFormatSamples.FixedFormats)
         {
@@ -48,7 +48,7 @@ public sealed class StringFormatDotNetTests
     }
 
     [Fact]
-    public void RandomFixedNumbersAreWrittenAsDotNetWritesThem()
+    public void WhenRandomFixedNumbersAreWritten_ThenTheyAreAsDotNetWritesThem()
     {
         for (var i = 0; i < 10000; i++)
         {

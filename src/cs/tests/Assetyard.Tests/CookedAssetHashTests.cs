@@ -13,7 +13,7 @@ public sealed class CookedAssetHashTests : IDisposable
     }
 
     [Fact]
-    public void AnotherBuildOfAssetyardGivesAnotherHash()
+    public void GivenTwoBuildsOfAssetyard_WhenEachHashesTheSameFile_ThenTheHashesDiffer()
     {
         var rawPath = Path.Combine(_folder.FullName, "raw");
         File.WriteAllText(rawPath, "1");
@@ -22,7 +22,7 @@ public sealed class CookedAssetHashTests : IDisposable
     }
 
     [Fact]
-    public void AFileThatIsntThereGivesAnotherHashThanAnEmptyOne()
+    public void GivenTheHashOfAFileThatIsNotThere_WhenAnEmptyOneIsHashed_ThenItsHashDiffers()
     {
         var rawPath = Path.Combine(_folder.FullName, "raw");
         var before = CookedAssetHash.CreateOfRaw([rawPath]);

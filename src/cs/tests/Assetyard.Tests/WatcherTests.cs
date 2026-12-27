@@ -17,7 +17,7 @@ public sealed class WatcherTests : IDisposable
     }
 
     [Fact]
-    public void WatchingCooksAndStopsWhenItsInputEnds()
+    public void WhenAGameIsWatchedUntilTheInputEnds_ThenItIsCookedAndWatchingStops()
     {
         var options = CreateGame();
 
@@ -27,7 +27,7 @@ public sealed class WatcherTests : IDisposable
     }
 
     [Fact]
-    public void TheWatchCommandStopsWhenItsInputEndsIfItsAskedTo()
+    public void GivenAWatchCommandAskedToStopWithItsInput_WhenItsInputEnds_ThenItStops()
     {
         var options = CreateGame();
         var assetyard = CopyAssetyardWithoutDnasAssets();
@@ -51,7 +51,7 @@ public sealed class WatcherTests : IDisposable
     }
 
     [Fact]
-    public void OnlyOneAssetyardCooksAGameAtATime()
+    public void GivenACookedGame_WhenItsCookingLockIsTaken_ThenNothingElseCanOpenItUntilItIsReleased()
     {
         var options = CreateGame();
         Assert.Equal(CommandLine.Success, Cooker.Cook(options));

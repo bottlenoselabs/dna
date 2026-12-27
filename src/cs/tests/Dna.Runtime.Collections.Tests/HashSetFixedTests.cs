@@ -9,7 +9,7 @@ public sealed class HashSetFixedTests
     private const int RepeatCount = 1000;
 
     [Fact]
-    public void AnItemIsInTheSetOnce()
+    public void WhenAnItemIsAddedTwiceAndRemovedOnce_ThenItIsNotInTheSet()
     {
         var set = HashSetFixed.Create<int, HashKey<int>>(Memory.Allocator, 2);
 
@@ -30,7 +30,7 @@ public sealed class HashSetFixedTests
     [InlineData(6)]
     [InlineData(7)]
     [InlineData(100)]
-    public void ASetHoldsAsManyItemsAsItWasMadeFor(int capacity)
+    public void GivenAnEmptySet_WhenItIsFilled_ThenItHoldsAsManyItemsAsItWasMadeFor(int capacity)
     {
         var set = HashSetFixed.Create<int, HashKey<int>>(Memory.Allocator, capacity);
         Assert.Equal(capacity, set.Capacity);
@@ -50,7 +50,7 @@ public sealed class HashSetFixedTests
     }
 
     [Fact]
-    public void AFullSetStillHasItsItemsAndAddsNoneOfThemAgain()
+    public void GivenAFullSet_WhenAnItemItHasIsAddedAgain_ThenItIsNotAddedAndStillThere()
     {
         var set = HashSetFixed.Create<int, HashKey<int>>(Memory.Allocator, 3);
         for (var i = 0; i < 3; i++)
@@ -66,7 +66,7 @@ public sealed class HashSetFixedTests
     }
 
     [Fact]
-    public void RemovingAnItemMakesRoomForAnother()
+    public void GivenAFullSet_WhenAnItemIsRemoved_ThenThereIsRoomForAnother()
     {
         var set = HashSetFixed.Create<int, HashKey<int>>(Memory.Allocator, 3);
         for (var i = 0; i < 3; i++)
@@ -85,7 +85,7 @@ public sealed class HashSetFixedTests
     }
 
     [Fact]
-    public void ForeachGivesEachItem()
+    public void WhenASetIsReadWithForeach_ThenItGivesEachItem()
     {
         var set = HashSetFixed.Create<int, HashKey<int>>(Memory.Allocator, 100);
         for (var i = 0; i < 100; i++)
@@ -104,7 +104,7 @@ public sealed class HashSetFixedTests
     }
 
     [Fact]
-    public void ANameIsInTheSetOnce()
+    public void GivenASetOfNames_WhenANameIsAddedTwice_ThenItIsAddedOnce()
     {
         var set = HashSetFixed.Create<StringInline, StringInline>(Memory.Allocator, 2);
 
@@ -116,7 +116,7 @@ public sealed class HashSetFixedTests
     }
 
     [Fact]
-    public void ClearEmptiesTheSetAndItFillsAgain()
+    public void GivenAFullSet_WhenItIsCleared_ThenItIsEmptyAndFillsAgain()
     {
         var set = HashSetFixed.Create<int, HashKey<int>>(Memory.Allocator, 10);
         for (var i = 0; i < 10; i++)
@@ -139,7 +139,7 @@ public sealed class HashSetFixedTests
     }
 
     [Fact]
-    public void UsingASetMakesNoGarbage()
+    public void GivenASetThatWasUsed_WhenItIsUsedAgain_ThenNoGarbageIsMade()
     {
         var set = HashSetFixed.Create<int, HashKey<int>>(Memory.Allocator, 64);
         Use(set);

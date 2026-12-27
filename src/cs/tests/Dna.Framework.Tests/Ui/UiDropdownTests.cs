@@ -83,7 +83,7 @@ public sealed class UiDropdownTests : IDisposable
     }
 
     [Fact]
-    public void ADropdownsListOpensWhenItsClickedAndClosesWhenItsClickedAgain()
+    public void GivenAClosedList_WhenItsDropdownIsClickedTwice_ThenItOpensAndCloses()
     {
         InitializeOrSkip();
         var current = 0;
@@ -101,7 +101,7 @@ public sealed class UiDropdownTests : IDisposable
     }
 
     [Fact]
-    public void AnOptionIsChosenWhenItsClickedAndTheListCloses()
+    public void GivenAnOpenList_WhenAnOptionIsClicked_ThenItIsChosenAndTheListCloses()
     {
         InitializeOrSkip();
         var current = 0;
@@ -116,7 +116,7 @@ public sealed class UiDropdownTests : IDisposable
     }
 
     [Fact]
-    public void PressingTheDropdownOfAnOpenListClosesItOnceItsReleased()
+    public void GivenAnOpenList_WhenItsDropdownIsPressed_ThenItClosesOnceTheMouseIsReleased()
     {
         InitializeOrSkip();
         var current = 0;
@@ -131,7 +131,7 @@ public sealed class UiDropdownTests : IDisposable
     }
 
     [Fact]
-    public void AnOptionIsntChosenWhenTheMouseIsReleasedOnAnother()
+    public void GivenAnOpenList_WhenAnOptionIsPressedAndTheMouseIsReleasedOnAnother_ThenNoneIsChosen()
     {
         InitializeOrSkip();
         var current = 0;
@@ -150,7 +150,7 @@ public sealed class UiDropdownTests : IDisposable
     [Theory]
     [InlineData(200, 200)]
     [InlineData(50, 24)]
-    public void APressOutsideOfTheListClosesIt(float x, float y)
+    public void GivenAnOpenList_WhenTheMouseIsPressedOutsideOfIt_ThenItCloses(float x, float y)
     {
         InitializeOrSkip();
         var current = 0;
@@ -164,7 +164,7 @@ public sealed class UiDropdownTests : IDisposable
     }
 
     [Fact]
-    public void APressOnTheListBesideItsOptionsKeepsItOpen()
+    public void GivenAnOpenList_WhenItIsClickedBesideItsOptions_ThenItStaysOpen()
     {
         InitializeOrSkip();
         var current = 0;
@@ -178,7 +178,7 @@ public sealed class UiDropdownTests : IDisposable
     }
 
     [Fact]
-    public void EscapeClosesTheListAndIsTheUisOnlyThen()
+    public void GivenAnOpenList_WhenEscapeIsPressed_ThenItClosesAndOnlyThatEscapeIsTheUis()
     {
         InitializeOrSkip();
         var current = 0;
@@ -206,7 +206,7 @@ public sealed class UiDropdownTests : IDisposable
     }
 
     [Fact]
-    public void TheListClosesWhenItsDropdownIsntShown()
+    public void GivenAnOpenList_WhenItsDropdownIsNotShown_ThenItCloses()
     {
         InitializeOrSkip();
         var current = 0;
@@ -218,7 +218,7 @@ public sealed class UiDropdownTests : IDisposable
     }
 
     [Fact]
-    public void OpeningADropdownClosesTheOther()
+    public void GivenAnOpenList_WhenAnotherDropdownIsClicked_ThenThatOneOpensAndTheFirstCloses()
     {
         InitializeOrSkip();
         _ = ShowTwoDropdowns(out _, out _);
@@ -237,7 +237,7 @@ public sealed class UiDropdownTests : IDisposable
     }
 
     [Fact]
-    public void ADropdownOpenedWhileAnotherIsOpenHasItsOwnList()
+    public void GivenAnOpenList_WhenAnotherDropdownIsClicked_ThenThatOneHasItsOwnList()
     {
         InitializeOrSkip();
         _ = ShowTwoDropdowns(out _, out _);
@@ -258,7 +258,7 @@ public sealed class UiDropdownTests : IDisposable
     }
 
     [Fact]
-    public void ADropdownOpenedWhileAnotherIsOpenIsntDrawnWhileItsMeasured()
+    public void GivenAnOpenList_WhenAnotherDropdownIsClicked_ThenItsListIsNotDrawnWhileItIsMeasured()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -279,7 +279,7 @@ public sealed class UiDropdownTests : IDisposable
     }
 
     [Fact]
-    public void TheUiSaysWhenTheMouseIsOnAList()
+    public void GivenADropdown_WhenItsListOpensAndCloses_ThenTheUiSaysThatTheMouseIsOnItOnlyWhileOpen()
     {
         InitializeOrSkip();
         var current = 0;
@@ -295,7 +295,7 @@ public sealed class UiDropdownTests : IDisposable
     }
 
     [Fact]
-    public void TheMouseIsOnTheListAndNotOnTheWindowUnderIt()
+    public void GivenAnOpenListOverAWindow_WhenTheListIsClicked_ThenTheButtonUnderItIsNotClicked()
     {
         InitializeOrSkip();
         var current = 0;
@@ -316,7 +316,7 @@ public sealed class UiDropdownTests : IDisposable
     }
 
     [Fact]
-    public void TheListIsDrawnOverEveryWindowAndOutsideOfItsOwn()
+    public void GivenTwoWindows_WhenAListOpens_ThenItIsDrawnOverBothAndOutsideOfItsOwn()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -324,6 +324,7 @@ public sealed class UiDropdownTests : IDisposable
         _ = ShowDropdownOverAWindow(ref current, out _);
         _ = ShowDropdownOverAWindow(ref current, out _);
         var closed = DrawAndRead();
+
         Click(OnTheDropdown);
         _ = ShowDropdownOverAWindow(ref current, out _);
         var measured = DrawAndRead();
@@ -338,7 +339,7 @@ public sealed class UiDropdownTests : IDisposable
     }
 
     [Fact]
-    public void WhatFollowsTheListInItsWindowIsDrawnUnderIt()
+    public void GivenAButtonUnderADropdown_WhenTheListOpens_ThenItIsDrawnOverTheButton()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -346,6 +347,7 @@ public sealed class UiDropdownTests : IDisposable
         _ = ShowDropdownWithAButtonUnderIt(ref current);
         _ = ShowDropdownWithAButtonUnderIt(ref current);
         var closed = DrawAndRead();
+
         Click(OnTheDropdown);
         _ = ShowDropdownWithAButtonUnderIt(ref current);
         _ = ShowDropdownWithAButtonUnderIt(ref current);
@@ -356,7 +358,7 @@ public sealed class UiDropdownTests : IDisposable
     }
 
     [Fact]
-    public void WidgetsAfterTheListGoOnWhereTheWindowWas()
+    public void GivenAButtonAfterAnOpenList_WhenItsPlaceInTheWindowIsClicked_ThenTheButtonIsClicked()
     {
         InitializeOrSkip();
         var current = 0;
@@ -374,7 +376,7 @@ public sealed class UiDropdownTests : IDisposable
     }
 
     [Fact]
-    public void TheCurrentOptionHasACheckMark()
+    public void GivenAnOpenList_WhenItIsDrawn_ThenTheCurrentOptionHasACheckMark()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -388,7 +390,7 @@ public sealed class UiDropdownTests : IDisposable
     }
 
     [Fact]
-    public void TheOptionUnderTheMouseIsFilledWithTheAccent()
+    public void GivenAnOpenList_WhenTheMouseIsOnAnOption_ThenThatOptionIsFilledWithTheAccent()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -411,7 +413,7 @@ public sealed class UiDropdownTests : IDisposable
     }
 
     [Fact]
-    public void ADropdownShowsItsValueAndAnArrowDown()
+    public void WhenADropdownIsDrawn_ThenItHasItsValueAndAnArrowDown()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -428,7 +430,7 @@ public sealed class UiDropdownTests : IDisposable
     }
 
     [Fact]
-    public void ALongValueStopsBeforeTheArrow()
+    public void GivenALongValue_WhenADropdownIsDrawn_ThenTheValueStopsBeforeTheArrow()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -443,7 +445,7 @@ public sealed class UiDropdownTests : IDisposable
     }
 
     [Fact]
-    public void AListThatDoesntFitUnderItsDropdownOpensAboveIt()
+    public void GivenAnOpenListThatDoesNotFitUnderItsDropdown_WhenItIsDrawn_ThenItIsAboveTheDropdown()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -453,6 +455,7 @@ public sealed class UiDropdownTests : IDisposable
         Click(OnTheDropdown + (LowWindowOptions.Position - WindowOptions.Position));
         _ = ShowDropdown(ref current, LowWindowOptions);
         _ = ShowDropdown(ref current, LowWindowOptions);
+
         var pixels = DrawAndRead();
 
         Assert.True(IsColor(pixels, OnTheFirstOptionAboveTheLowWindow, UiColors.BackgroundRaised));
@@ -462,7 +465,7 @@ public sealed class UiDropdownTests : IDisposable
     }
 
     [Fact]
-    public void AListThatFitsUnderItsDropdownOpensThereWhenTheresMoreRoomAboveIt()
+    public void GivenAnOpenListThatFitsButHasMoreRoomAbove_WhenItIsDrawn_ThenItIsUnderItsDropdown()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -480,7 +483,7 @@ public sealed class UiDropdownTests : IDisposable
     }
 
     [Fact]
-    public void AListWithoutRoomStillShowsARow()
+    public void GivenAnOpenListWithoutRoom_WhenItsOnlyRowIsClicked_ThenThatOptionIsChosen()
     {
         InitializeOrSkip();
         var current = 2;
@@ -497,7 +500,7 @@ public sealed class UiDropdownTests : IDisposable
     }
 
     [Fact]
-    public void AListWiderThanTheScreenStartsAtItsLeft()
+    public void GivenAnOpenListWiderThanTheScreen_WhenItIsDrawn_ThenItStartsAtTheScreensLeft()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -515,12 +518,13 @@ public sealed class UiDropdownTests : IDisposable
     }
 
     [Fact]
-    public void AListIsAsWideAsItsLongestOption()
+    public void GivenALongOption_WhenTheListOpens_ThenItIsAsWideAsThatOption()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
         ShowDropdownWithALongOption(WindowOptions, LongName);
         ShowDropdownWithALongOption(WindowOptions, LongName);
+
         Click(OnTheDropdown);
         ShowDropdownWithALongOption(WindowOptions, LongName);
         var measured = DrawAndRead();
@@ -534,7 +538,7 @@ public sealed class UiDropdownTests : IDisposable
     }
 
     [Fact]
-    public void AListStartsTwoPixelsUnderItsDropdownAndIsAsWide()
+    public void GivenAnOpenList_WhenItIsDrawn_ThenItIsTwoPixelsUnderItsDropdownAndAsWide()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -551,7 +555,7 @@ public sealed class UiDropdownTests : IDisposable
     }
 
     [Fact]
-    public void AListStaysOnTheScreen()
+    public void GivenAnOpenListAtTheScreensRight_WhenItIsDrawn_ThenItStaysOnTheScreen()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -568,7 +572,7 @@ public sealed class UiDropdownTests : IDisposable
     }
 
     [Fact]
-    public void TheWheelScrollsAListTallerThanTheScreen()
+    public void GivenAnOpenListTallerThanTheScreen_WhenTheWheelTurns_ThenItScrolls()
     {
         InitializeOrSkip();
         var current = 0;
@@ -589,7 +593,7 @@ public sealed class UiDropdownTests : IDisposable
     }
 
     [Fact]
-    public void AListScrolledToItsEndShowsItsLastOptionAtItsBottom()
+    public void GivenAnOpenListTallerThanTheScreen_WhenItIsScrolledToItsEnd_ThenItsLastOptionIsAtItsBottom()
     {
         InitializeOrSkip();
         var current = 0;
@@ -609,7 +613,7 @@ public sealed class UiDropdownTests : IDisposable
     }
 
     [Fact]
-    public void ATallListsOptionsStopBeforeItsScrollbar()
+    public void GivenAnOpenListTallerThanTheScreen_WhenTheMouseIsOnAnOption_ThenTheOptionStopsBeforeTheScrollbar()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -629,7 +633,7 @@ public sealed class UiDropdownTests : IDisposable
     }
 
     [Fact]
-    public void AnOptionScrolledToTheListsEdgeIsCutOffAtItsPadding()
+    public void GivenAnOpenListTallerThanTheScreen_WhenAnOptionIsScrolledToItsEdge_ThenItIsCutOffAtThePadding()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -651,7 +655,7 @@ public sealed class UiDropdownTests : IDisposable
     }
 
     [Fact]
-    public void AListTallerThanTheScreenEndsAboveItsBottom()
+    public void GivenAnOpenListTallerThanTheScreen_WhenItIsDrawn_ThenItEndsAboveTheScreensBottom()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -669,7 +673,7 @@ public sealed class UiDropdownTests : IDisposable
     }
 
     [Fact]
-    public void AnOptionOutsideOfAListIsAProblem()
+    public void GivenNoOpenList_WhenAnOptionIsShown_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
@@ -682,7 +686,7 @@ public sealed class UiDropdownTests : IDisposable
     }
 
     [Fact]
-    public void EndingADropdownThatIsntOpenIsAProblem()
+    public void GivenADropdownThatIsNotOpen_WhenItIsEnded_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
@@ -696,7 +700,7 @@ public sealed class UiDropdownTests : IDisposable
     }
 
     [Fact]
-    public void ADropdownInsideAListIsAProblem()
+    public void GivenAnOpenList_WhenADropdownBeginsInsideOfIt_ThenItIsAProblem()
     {
         InitializeOrSkip();
         var current = 0;
@@ -713,7 +717,7 @@ public sealed class UiDropdownTests : IDisposable
     }
 
     [Fact]
-    public void EndingAWindowBeforeItsDropdownIsAProblem()
+    public void GivenAnOpenList_WhenItsWindowIsEndedBeforeIt_ThenItIsAProblem()
     {
         InitializeOrSkip();
         var current = 0;
@@ -731,7 +735,7 @@ public sealed class UiDropdownTests : IDisposable
     }
 
     [Fact]
-    public void BeginningWindowsMoreTimesInAFrameThanTheUiHoldsIsAProblem()
+    public void WhenWindowsBeginMoreTimesInAFrameThanTheUiHolds_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
@@ -752,7 +756,7 @@ public sealed class UiDropdownTests : IDisposable
     }
 
     [Fact]
-    public void TheFirstWindowWithoutAPositionStartsSixteenPixelsFromTheCorner()
+    public void GivenTheFirstWindowWithoutAPosition_WhenItIsDrawn_ThenItStartsSixteenPixelsFromTheCorner()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -768,7 +772,7 @@ public sealed class UiDropdownTests : IDisposable
     }
 
     [Fact]
-    public void ShowingAnOpenDropdownMakesNoGarbage()
+    public void GivenAnOpenList_WhenItIsShown_ThenNoGarbageIsMade()
     {
         InitializeOrSkip();
         var current = 0;

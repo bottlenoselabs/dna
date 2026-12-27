@@ -17,7 +17,7 @@ public sealed class StringAnalyzerTests
     [InlineData("sealed class A : System.Attribute { public int M() => nameof(A).Length; }", 1)]
     [InlineData("readonly struct S(string name) { }", 1)]
     [InlineData("readonly struct S { public S(string name) { } }", 1)]
-    public async Task FindsIt(
+    public async Task GivenCodeWithStrings_WhenTheCodeIsAnalyzed_ThenEachUseHasAWarning(
         string code,
         int count)
     {
@@ -31,7 +31,7 @@ public sealed class StringAnalyzerTests
     [InlineData("sealed class A(string name) : System.Attribute { public string Name { get; } = name; }")]
     [InlineData("sealed class A : System.Attribute { public A(string name) { } public string? Name { get; set; } }")]
     [InlineData("class B : System.Attribute { } sealed class A(string name) : B { }")]
-    public async Task AllowsTheDeclarationOfAnAttribute(string code)
+    public async Task GivenAnAttributeThatDeclaresAString_WhenTheCodeIsAnalyzed_ThenThereIsNoWarning(string code)
     {
         var diagnostics = await AnalyzerRunner.RunAsync(new StringAnalyzer(), code);
 

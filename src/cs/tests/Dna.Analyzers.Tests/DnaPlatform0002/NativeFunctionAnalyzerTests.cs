@@ -14,7 +14,7 @@ public sealed class NativeFunctionAnalyzerTests
     [InlineData(Import)]
     [InlineData("static partial class C { [LibraryImport(\"libc\")] internal static partial int getpid(); internal static partial int getpid() => 0; }")]
     [InlineData("static class C { static void M() { getpid(); [DllImport(\"libc\")] static extern int getpid(); } }")]
-    public async Task FindsANativeFunction(string code)
+    public async Task GivenANativeFunction_WhenTheCodeIsAnalyzed_ThenItHasAWarning(string code)
     {
         var diagnostic = Assert.Single(await RunAsync(code, "bottlenoselabs.Dna.Framework"));
 
@@ -26,7 +26,7 @@ public sealed class NativeFunctionAnalyzerTests
     [InlineData("bottlenoselabs.Dna.Runtime.Bedrock")]
     [InlineData("bottlenoselabs.Dna.Runtime.Bedrock.Metal")]
     [InlineData("Dna.Framework.Tests")]
-    public async Task IgnoresBedrockAndTests(string assemblyName)
+    public async Task GivenANativeFunctionInBedrockOrTests_WhenTheCodeIsAnalyzed_ThenThereIsNoWarning(string assemblyName)
     {
         Assert.Empty(await RunAsync(Import, assemblyName));
     }
@@ -35,7 +35,7 @@ public sealed class NativeFunctionAnalyzerTests
     [InlineData("bottlenoselabs.Dna.Runtime.BedrockTools")]
     [InlineData("bottlenoselabs.Dna.Runtime.Memory")]
     [InlineData("Game")]
-    public async Task ChecksEveryOtherProject(string assemblyName)
+    public async Task GivenANativeFunctionInAnotherProject_WhenTheCodeIsAnalyzed_ThenItHasAWarning(string assemblyName)
     {
         Assert.Single(await RunAsync(Import, assemblyName));
     }
@@ -43,7 +43,7 @@ public sealed class NativeFunctionAnalyzerTests
     [Theory]
     [InlineData("/dna/src/cs/scripts/StopGame.cs")]
     [InlineData("C:\\dna\\src\\cs\\scripts\\StopGame.cs")]
-    public async Task IgnoresScripts(string path)
+    public async Task GivenANativeFunctionInAScript_WhenTheCodeIsAnalyzed_ThenThereIsNoWarning(string path)
     {
         Assert.Empty(await RunAsync(Import, "StopGame", path));
     }
@@ -51,13 +51,13 @@ public sealed class NativeFunctionAnalyzerTests
     [Theory]
     [InlineData("/dna/src/cs/production/tools/BrowserPlay/BrowserPlay.cs")]
     [InlineData("/dna/src/cs/games/ArenaOS/scripts/Scripts.cs")]
-    public async Task ChecksProgramsOutsideOfTheScriptsFolder(string path)
+    public async Task GivenANativeFunctionOutsideOfTheScriptsFolder_WhenTheCodeIsAnalyzed_ThenItHasAWarning(string path)
     {
         Assert.Single(await RunAsync(Import, "Program", path));
     }
 
     [Fact]
-    public async Task IgnoresAFunctionThatIsNotNative()
+    public async Task GivenAFunctionThatIsNotNative_WhenTheCodeIsAnalyzed_ThenThereIsNoWarning()
     {
         Assert.Empty(await RunAsync("static class C { [UnmanagedCallersOnly] static int M() => 0; }", "Game"));
     }

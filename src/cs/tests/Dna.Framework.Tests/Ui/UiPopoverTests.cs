@@ -47,7 +47,7 @@ public sealed class UiPopoverTests : IDisposable
     }
 
     [Fact]
-    public void AClickOnTheTriggerOpensThePopoverUnderItAndAnotherClosesIt()
+    public void WhenTheTriggerIsClickedTwice_ThenThePopoverOpensUnderItAndCloses()
     {
         InitializeOrSkip();
         Open();
@@ -58,6 +58,7 @@ public sealed class UiPopoverTests : IDisposable
         Assert.Equal(_first.Position.Y + _first.Size.Y + UiSizes.Space1, _second.Position.Y);
         ref readonly var popover = ref Ui.State.Windows[0];
         Assert.Equal(_second.Position.Y + _second.Size.Y + PopoverPadding, popover.Position.Y + popover.Size.Y);
+
         Click(Middle(_trigger));
         Show();
         Show();
@@ -67,7 +68,7 @@ public sealed class UiPopoverTests : IDisposable
     }
 
     [Fact]
-    public void AClickOnAControlChangesItAndLeavesThePopoverOpen()
+    public void GivenAnOpenPopover_WhenAControlInItIsClicked_ThenTheControlChangesAndThePopoverStaysOpen()
     {
         InitializeOrSkip();
         Open();
@@ -81,7 +82,7 @@ public sealed class UiPopoverTests : IDisposable
     }
 
     [Fact]
-    public void TheMouseStillReachesWhatsOutsideThePopoverAndClosesIt()
+    public void GivenAnOpenPopover_WhenAButtonOutsideOfItIsClicked_ThenTheButtonIsClickedAndThePopoverCloses()
     {
         InitializeOrSkip();
         Open();
@@ -95,7 +96,7 @@ public sealed class UiPopoverTests : IDisposable
     }
 
     [Fact]
-    public void EscapeClosesThePopover()
+    public void GivenAnOpenPopover_WhenEscapeIsPressed_ThenItCloses()
     {
         InitializeOrSkip();
         Open();
@@ -107,7 +108,7 @@ public sealed class UiPopoverTests : IDisposable
     }
 
     [Fact]
-    public void AClickOpensThePopoverWithoutFocusSoEnterDoesNothing()
+    public void GivenAPopoverOpenedWithAClick_WhenEnterIsPressed_ThenItDoesNothingWithoutFocus()
     {
         InitializeOrSkip();
         Open();
@@ -120,7 +121,7 @@ public sealed class UiPopoverTests : IDisposable
     }
 
     [Fact]
-    public void APopoverWithNothingToFocusLeavesNoFocusForTheNextOne()
+    public void GivenAClosedPopoverWithNothingToFocus_WhenEnterIsPressedInTheNextOne_ThenItDoesNothing()
     {
         InitializeOrSkip();
         Show();
@@ -148,7 +149,7 @@ public sealed class UiPopoverTests : IDisposable
     }
 
     [Fact]
-    public void EnterOnTheTriggerMovesFocusIntoThePopover()
+    public void GivenAPopoverOpenedWithEnter_WhenEnterIsPressedAgain_ThenItsFirstControlChanges()
     {
         InitializeOrSkip();
         OpenWithKeys();
@@ -161,7 +162,7 @@ public sealed class UiPopoverTests : IDisposable
     }
 
     [Fact]
-    public void TabGoesRoundThePopoversControls()
+    public void GivenAPopoverOpenedWithEnter_WhenTabIsPressed_ThenFocusGoesRoundItsControls()
     {
         InitializeOrSkip();
         OpenWithKeys();
@@ -182,7 +183,7 @@ public sealed class UiPopoverTests : IDisposable
     }
 
     [Fact]
-    public void EscapeGivesFocusBackToTheTrigger()
+    public void GivenAPopoverOpenedWithEnter_WhenEscapeIsPressed_ThenFocusGoesBackToTheTrigger()
     {
         InitializeOrSkip();
         OpenWithKeys();
@@ -197,7 +198,7 @@ public sealed class UiPopoverTests : IDisposable
     }
 
     [Fact]
-    public void TheTriggerIsOnWhileThePopoverIsOpen()
+    public void GivenAnOpenPopover_WhenItIsDrawn_ThenItsTriggerIsOn()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -217,7 +218,7 @@ public sealed class UiPopoverTests : IDisposable
     }
 
     [Fact]
-    public void APopoverOutsideAWindowIsAProblem()
+    public void GivenNoWindow_WhenAPopoverBegins_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
@@ -228,7 +229,7 @@ public sealed class UiPopoverTests : IDisposable
     }
 
     [Fact]
-    public void APopoverInAPopoverIsAProblem()
+    public void GivenAnOpenPopover_WhenAnotherBeginsInsideOfIt_ThenItIsAProblem()
     {
         InitializeOrSkip();
         Open();
@@ -244,7 +245,7 @@ public sealed class UiPopoverTests : IDisposable
     }
 
     [Fact]
-    public void AnEndPopoverWithoutABeginPopoverIsAProblem()
+    public void GivenNoPopover_WhenAPopoverIsEnded_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);

@@ -21,7 +21,7 @@ public sealed class EntityKindTests : IDisposable
     }
 
     [Fact]
-    public void AnEntityOfAKindHasEachOfItsComponentsAtZero()
+    public void GivenAKind_WhenAnEntityOfItIsMade_ThenItHasEachOfTheKindsComponentsAtZero()
     {
         var kind = default(EntityKind)
             .With<TestPosition>()
@@ -38,13 +38,14 @@ public sealed class EntityKindTests : IDisposable
     }
 
     [Fact]
-    public void EntitiesOfAKindShareATableWithThoseGivenTheSameComponentsOneByOne()
+    public void GivenAnEntityOfAKind_WhenAnotherIsGivenTheSameComponentsOneByOne_ThenTheyShareATable()
     {
         var kind = default(EntityKind)
             .With<TestSpeed>()
             .With<TestPosition>();
 
         var ofKind = _world.CreateEntity(kind).Set(new TestSpeed { Value = 1 });
+
         var oneByOne = _world.CreateEntity().Set(new TestPosition { X = 2 }).Set(new TestSpeed { Value = 2 });
 
         var tables = 0;
@@ -60,7 +61,7 @@ public sealed class EntityKindTests : IDisposable
     }
 
     [Fact]
-    public void AnEntityOfAKindTakesNoValueFromOneThatHadItsRowBefore()
+    public void GivenADestroyedEntityOfAKind_WhenAnotherTakesItsRow_ThenItTakesNoValueFromIt()
     {
         var kind = default(EntityKind)
             .With<TestPosition>()
@@ -75,7 +76,7 @@ public sealed class EntityKindTests : IDisposable
     }
 
     [Fact]
-    public void AnEntityOfTheEmptyKindHasNoComponents()
+    public void WhenAnEntityOfTheEmptyKindIsMade_ThenItHasNoComponents()
     {
         var entity = _world.CreateEntity(default(EntityKind));
 
@@ -84,7 +85,7 @@ public sealed class EntityKindTests : IDisposable
     }
 
     [Fact]
-    public void AKindWithATagIsAProblem()
+    public void WhenAnEntityOfAKindWithATagIsMade_ThenItIsAProblemAndItHasNoTag()
     {
         _ = _world.CreateEntity().Add<TestMarker>();
 
@@ -96,7 +97,7 @@ public sealed class EntityKindTests : IDisposable
     }
 
     [Fact]
-    public void EntitiesOfAKindMadeWhileASystemRunsGetTheirComponentsAfterIt()
+    public void GivenASystemThatMakesEntitiesOfAKind_WhenItRuns_ThenTheyGetTheirComponentsAfterIt()
     {
         _world.Set(default(TestRecord));
         _ = _world.CreateEntity().Set(new TestSpeed { Value = 1 });
@@ -129,7 +130,7 @@ public sealed class EntityKindTests : IDisposable
     }
 
     [Fact]
-    public void MakingEntitiesOfAKindMakesNoGarbage()
+    public void GivenAKindThatWasUsed_WhenEntitiesOfItAreMade_ThenNoGarbageIsMade()
     {
         var kind = default(EntityKind)
             .With<TestPosition>()

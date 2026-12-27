@@ -25,7 +25,7 @@ public sealed class LogTests : IDisposable
     }
 
     [Fact]
-    public void AMessageHasItsValues()
+    public void WhenAMessageIsLoggedWithValues_ThenItHasThem()
     {
         StringInline name = "Ada"u8;
 
@@ -35,7 +35,7 @@ public sealed class LogTests : IDisposable
     }
 
     [Fact]
-    public void AMessageWithoutValuesIsWrittenAsItIs()
+    public void WhenAMessageIsLoggedWithoutValues_ThenItIsWrittenAsItIs()
     {
         Log.Warning("{0} isn't a value"u8);
 
@@ -43,36 +43,46 @@ public sealed class LogTests : IDisposable
     }
 
     [Fact]
-    public void ALevelThatIsLeftOutDoesntReadItsValues()
+    public void GivenALevelThatIsLeftOut_WhenAMessageIsLogged_ThenItsValuesAreNotRead()
     {
         Log.Debug("{0}"u8, Read());
 
         Assert.Empty(LogMessages.Messages);
         Assert.Equal(0, _readCount);
+    }
 
+    [Fact]
+    public void GivenALevelThatIsNotLeftOut_WhenAMessageIsLogged_ThenItsValuesAreRead()
+    {
         Log.Info("{0}"u8, Read());
 
         Assert.Equal("1", Assert.Single(LogMessages.Messages));
     }
 
     [Fact]
-    public void LevelsBelowTheMinimumArentWritten()
+    public void GivenAMinimumLevel_WhenMessagesAreLogged_ThenThoseBelowItAreNotWritten()
     {
         Log.MinimumLevel = LogLevel.Error;
+
         Log.Info("info"u8);
         Log.Warning("warning {0}"u8, 1);
         Log.Error("error {0}"u8, 2);
 
         Assert.Equal("error 2", Assert.Single(LogMessages.Messages));
-
-        Log.MinimumLevel = LogLevel.None;
-        Log.Error("error"u8);
-
-        _ = Assert.Single(LogMessages.Messages);
     }
 
     [Fact]
-    public void AFailedCheckIsWrittenAtAnyMinimum()
+    public void GivenNoLevelToWrite_WhenAnErrorIsLogged_ThenItIsNotWritten()
+    {
+        Log.MinimumLevel = LogLevel.None;
+
+        Log.Error("error"u8);
+
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void GivenNoLevelToWrite_WhenACheckFails_ThenItIsStillWritten()
     {
         Log.MinimumLevel = LogLevel.None;
 
@@ -82,7 +92,7 @@ public sealed class LogTests : IDisposable
     }
 
     [Fact]
-    public void AFailedCheckWritesItsValuesAsTheLogDoes()
+    public void WhenACheckFailsWithValues_ThenTheyAreWrittenAsInTheLog()
     {
         Checks.Fail("{0}"u8, 'x');
         Checks.Fail("{0} {1:x}"u8, 'x', -1);
@@ -92,7 +102,7 @@ public sealed class LogTests : IDisposable
     }
 
     [Fact]
-    public void AMessageThatIsTooLongEndsWithAnEllipsis()
+    public void WhenAMessageIsTooLong_ThenItEndsWithAnEllipsis()
     {
         Log.Info(Encoding.UTF8.GetBytes("{0} " + new string('é', Log.MaximumMessageBytes)), 1);
 
@@ -103,7 +113,7 @@ public sealed class LogTests : IDisposable
     }
 
     [Fact]
-    public void AFailedCheckThatIsTooLongEndsWithAnEllipsis()
+    public void WhenACheckFailsWithATooLongMessage_ThenItEndsWithAnEllipsis()
     {
         Checks.Fail(Encoding.UTF8.GetBytes("{0} " + new string('é', App.MaximumCrashMessageBytes)), 1);
 
@@ -117,7 +127,7 @@ public sealed class LogTests : IDisposable
     [InlineData(LogLevel.Info, "info")]
     [InlineData(LogLevel.Warning, "warn")]
     [InlineData(LogLevel.Error, "fail")]
-    public void ALineHasTheTimeAndTheLevel(LogLevel level, string name)
+    public void WhenALineIsWritten_ThenItHasTheTimeAndTheLevel(LogLevel level, string name)
     {
         Span<byte> line = stackalloc byte[LogLine.MaximumLength];
 
@@ -127,7 +137,7 @@ public sealed class LogTests : IDisposable
     }
 
     [Fact]
-    public void TheLongestMessageFitsInALine()
+    public void WhenTheLongestMessageIsWritten_ThenItFitsInALine()
     {
         Span<byte> line = stackalloc byte[LogLine.MaximumLength];
         var message = new byte[Log.MaximumMessageBytes];
@@ -139,7 +149,7 @@ public sealed class LogTests : IDisposable
     }
 
     [Fact]
-    public void LoggingMakesNoGarbage()
+    public void GivenALogThatWasUsed_WhenMessagesAreLogged_ThenNoGarbageIsMade()
     {
         unsafe
         {

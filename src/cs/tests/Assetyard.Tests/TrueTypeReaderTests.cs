@@ -19,7 +19,7 @@ public sealed class TrueTypeReaderTests
     private static readonly byte[] PlexMono = File.ReadAllBytes(Path.Combine(Cooker.DnaAssetsFolder, "Ui", "IBMPlexMono-Regular.ttf"));
 
     [Fact]
-    public void AFontsMeasurementsAreRead()
+    public void WhenAFontIsRead_ThenItHasItsMeasurements()
     {
         Assert.True(TrueTypeReader.TryRead(PlexMono, out var font, out var problem), problem);
 
@@ -36,7 +36,7 @@ public sealed class TrueTypeReaderTests
     [InlineData('é', 266)]
     [InlineData('Я', 688)]
     [InlineData('₂', 835)]
-    public void ACharacterHasItsGlyphAndItsAdvance(char character, int expected)
+    public void WhenACharacterIsLookedUp_ThenItHasItsGlyphAndItsAdvance(char character, int expected)
     {
         Assert.True(TrueTypeReader.TryRead(PlexMono, out var font, out var problem), problem);
 
@@ -46,7 +46,7 @@ public sealed class TrueTypeReaderTests
     }
 
     [Fact]
-    public void ACharacterThatTheFontDoesntHaveHasNoGlyph()
+    public void WhenACharacterThatTheFontDoesNotHaveIsLookedUp_ThenItHasNoGlyph()
     {
         Assert.True(TrueTypeReader.TryRead(PlexMono, out var font, out var problem), problem);
 
@@ -54,7 +54,7 @@ public sealed class TrueTypeReaderTests
     }
 
     [Fact]
-    public void AFileThatIsntAFontIsAProblem()
+    public void GivenAFileThatIsNotAFont_WhenItIsRead_ThenItIsAProblem()
     {
         var bytes = Encoding.UTF8.GetBytes("This isn't a font, though it's long enough to hold a font's first tables.");
 
@@ -63,7 +63,7 @@ public sealed class TrueTypeReaderTests
     }
 
     [Fact]
-    public void AFontWithPostScriptOutlinesIsAProblem()
+    public void GivenAFontWithPostScriptOutlines_WhenItIsRead_ThenItIsAProblem()
     {
         var bytes = (byte[])PlexMono.Clone();
         Encoding.ASCII.GetBytes("OTTO").CopyTo(bytes, 0);
@@ -80,7 +80,7 @@ public sealed class TrueTypeReaderTests
     [InlineData("cmap")]
     [InlineData("loca")]
     [InlineData("glyf")]
-    public void AFontWithoutATableThatIsNeededIsAProblem(string tag)
+    public void GivenAFontWithoutATableThatIsNeeded_WhenItIsRead_ThenItIsAProblem(string tag)
     {
         var bytes = (byte[])PlexMono.Clone();
         Encoding.ASCII.GetBytes("none").CopyTo(bytes, FindTableRecord(bytes, tag));
@@ -90,7 +90,7 @@ public sealed class TrueTypeReaderTests
     }
 
     [Fact]
-    public void AFontThatStartsWithTrueIsRead()
+    public void GivenAFontThatStartsWithTrue_WhenItIsRead_ThenItHasItsGlyphs()
     {
         var bytes = (byte[])PlexMono.Clone();
         Encoding.ASCII.GetBytes("true").CopyTo(bytes, 0);
@@ -105,7 +105,7 @@ public sealed class TrueTypeReaderTests
     [InlineData("head", 18, 16385)]
     [InlineData("hhea", 34, 0)]
     [InlineData("hhea", 34, 1208)]
-    public void AFontWithAMeasurementThatCantBeIsAProblem(
+    public void GivenAFontWithAMeasurementThatCannotBe_WhenItIsRead_ThenItIsAProblem(
         string tag,
         int offset,
         ushort value)
@@ -119,7 +119,7 @@ public sealed class TrueTypeReaderTests
     }
 
     [Fact]
-    public void AFontWithOnlyWindowsCharacterMapForUnicodeIsRead()
+    public void GivenAFontWithOnlyWindowsCharacterMapForUnicode_WhenItIsRead_ThenItHasItsGlyphs()
     {
         var bytes = (byte[])PlexMono.Clone();
         SetCharacterMap(
@@ -136,7 +136,7 @@ public sealed class TrueTypeReaderTests
     }
 
     [Fact]
-    public void AFontWhoseCharacterMapsArentForUnicodeIsAProblem()
+    public void GivenAFontWhoseCharacterMapsAreNotForUnicode_WhenItIsRead_ThenItIsAProblem()
     {
         var bytes = (byte[])PlexMono.Clone();
         SetCharacterMap(
@@ -157,7 +157,7 @@ public sealed class TrueTypeReaderTests
     }
 
     [Fact]
-    public void AGlyphPastTheLastAdvanceHasTheLastOne()
+    public void GivenAFontWithFewerAdvancesThanGlyphs_WhenAnAdvanceIsRead_ThenAGlyphPastTheLastHasTheLastOne()
     {
         var bytes = (byte[])PlexMono.Clone();
         var lines = (int)BinaryPrimitives.ReadUInt32BigEndian(bytes.AsSpan(FindTableRecord(bytes, "hhea") + 8));
@@ -174,7 +174,7 @@ public sealed class TrueTypeReaderTests
     }
 
     [Fact]
-    public void OutlineOffsetsInWordsCountPairsOfBytes()
+    public void GivenOutlineOffsetsInWords_WhenTheyAreRead_ThenTheyCountPairsOfBytes()
     {
         var font = new TrueTypeFont
         {
@@ -196,7 +196,7 @@ public sealed class TrueTypeReaderTests
     }
 
     [Fact]
-    public void AFontWithoutACharacterMapInFormat4IsAProblem()
+    public void GivenAFontWithoutACharacterMapInFormat4_WhenItIsRead_ThenItIsAProblem()
     {
         var bytes = (byte[])PlexMono.Clone();
         var characterMaps = (int)BinaryPrimitives.ReadUInt32BigEndian(bytes.AsSpan(FindTableRecord(bytes, "cmap") + 8));
@@ -217,14 +217,14 @@ public sealed class TrueTypeReaderTests
     [InlineData(11)]
     [InlineData(100)]
     [InlineData(300)]
-    public void AFontCutShortInItsListOfTablesIsAProblem(int length)
+    public void GivenAFontCutShortInItsListOfTables_WhenItIsRead_ThenItIsAProblem(int length)
     {
         Assert.False(TrueTypeReader.TryRead(PlexMono[..length], out _, out var problem));
         Assert.NotEmpty(problem);
     }
 
     [Fact]
-    public void AFontCutShortAnywhereIsReadWithoutFailing()
+    public void GivenAFontCutShortAnywhere_WhenItAndItsOutlinesAreRead_ThenNothingIsThrown()
     {
         for (var length = 0; length < PlexMono.Length; length += CutSpacing)
         {
@@ -245,7 +245,7 @@ public sealed class TrueTypeReaderTests
     }
 
     [Fact]
-    public void AGlyphWhoseOutlineIsPastTheEndOfTheFontIsAProblem()
+    public void GivenAGlyphWhoseOutlineIsPastTheEndOfTheFont_WhenTheOutlineIsRead_ThenItIsAProblem()
     {
         Assert.True(TrueTypeReader.TryRead(PlexMono, out var whole, out var problem), problem);
         Assert.True(whole.TryGetGlyph('A', out var glyph));
@@ -262,7 +262,7 @@ public sealed class TrueTypeReaderTests
     }
 
     [Fact]
-    public void ATableAfterTheFontsCountOfTablesIsntFound()
+    public void GivenATableAfterTheFontsCountOfTables_WhenTheFontIsRead_ThenTheTableIsNotFound()
     {
         var bytes = (byte[])PlexMono.Clone();
         var tablesBeforeMaximums = (FindTableRecord(bytes, "maxp") - TablesOffset) / TableSize;
@@ -273,7 +273,7 @@ public sealed class TrueTypeReaderTests
     }
 
     [Fact]
-    public void ATableThatStartsPastTheFontsEndIsAProblem()
+    public void GivenATableThatStartsPastTheFontsEnd_WhenTheFontIsRead_ThenItIsAProblem()
     {
         var bytes = (byte[])PlexMono.Clone();
         BinaryPrimitives.WriteUInt32BigEndian(bytes.AsSpan(FindTableRecord(bytes, "glyf") + 8), (uint)bytes.Length + 1);
@@ -283,7 +283,7 @@ public sealed class TrueTypeReaderTests
     }
 
     [Fact]
-    public void ACharacterMapWithMoreSegmentsThanTheFontHasBytesForIsAProblem()
+    public void GivenACharacterMapWithMoreSegmentsThanTheFontHasBytesFor_WhenItIsRead_ThenItIsAProblem()
     {
         var bytes = (byte[])PlexMono.Clone();
         var deltas = FindSegmentDeltas(bytes, out var segmentCount);
@@ -295,16 +295,22 @@ public sealed class TrueTypeReaderTests
     }
 
     [Fact]
-    public void AFontSaysWhetherItsOutlineOffsetsAreLongOrShort()
+    public void GivenAFontWithLongOutlineOffsets_WhenItIsRead_ThenItSaysThatTheyAreLong()
+    {
+        Assert.True(TrueTypeReader.TryRead(PlexMono, out var longOffsets, out var problem), problem);
+
+        Assert.True(longOffsets.HasLongOutlineOffsets);
+    }
+
+    [Fact]
+    public void GivenAFontWithShortOutlineOffsets_WhenItIsRead_ThenItSaysThatTheyAreShort()
     {
         var bytes = (byte[])PlexMono.Clone();
         var head = (int)BinaryPrimitives.ReadUInt32BigEndian(bytes.AsSpan(FindTableRecord(bytes, "head") + 8));
         BinaryPrimitives.WriteInt16BigEndian(bytes.AsSpan(head + 50), 0);
 
-        Assert.True(TrueTypeReader.TryRead(PlexMono, out var longOffsets, out var problem), problem);
-        Assert.True(TrueTypeReader.TryRead(bytes, out var shortOffsets, out problem), problem);
+        Assert.True(TrueTypeReader.TryRead(bytes, out var shortOffsets, out var problem), problem);
 
-        Assert.True(longOffsets.HasLongOutlineOffsets);
         Assert.False(shortOffsets.HasLongOutlineOffsets);
     }
 
@@ -313,7 +319,7 @@ public sealed class TrueTypeReaderTests
     [InlineData(65523, false, 0)]
     [InlineData(1193, true, 1206)]
     [InlineData(1194, false, 0)]
-    public void ACharacterIsInTheFontWhenItsGlyphIsOneOfTheFontsAndNotTheFirst(
+    public void WhenACharacterIsLookedUp_ThenItIsInTheFontIfItsGlyphIsOneOfTheFontsAndNotTheFirst(
         ushort delta,
         bool isInTheFont,
         int expectedGlyph)
@@ -329,7 +335,7 @@ public sealed class TrueTypeReaderTests
     }
 
     [Fact]
-    public void ACharacterWhoseSegmentListsNoGlyphForItIsntInTheFont()
+    public void GivenACharacterWhoseSegmentListsNoGlyphForIt_WhenItIsLookedUp_ThenItIsNotInTheFont()
     {
         var bytes = (byte[])PlexMono.Clone();
         var deltas = FindSegmentDeltas(bytes, out var segmentCount);

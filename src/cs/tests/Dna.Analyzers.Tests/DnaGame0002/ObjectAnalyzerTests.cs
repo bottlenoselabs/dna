@@ -11,7 +11,7 @@ public sealed class ObjectAnalyzerTests
     [InlineData("struct S { object _o; }", 1)]
     [InlineData("struct S { dynamic _d; }", 1)]
     [InlineData("struct S { public override bool Equals(object? obj) { object o = obj!; return o is S; } public override int GetHashCode() => 0; }", 1)]
-    public async Task FindsIt(
+    public async Task GivenAUseOfObjectOrDynamic_WhenTheCodeIsAnalyzed_ThenItHasAWarning(
         string code,
         int count)
     {

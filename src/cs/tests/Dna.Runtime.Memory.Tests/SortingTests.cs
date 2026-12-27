@@ -11,7 +11,7 @@ public sealed class SortingTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void KeysAreSortedAsDotNetSortsThem(bool hasScratch)
+    public void WhenKeysAreSorted_ThenTheyAreAsDotNetSortsThem(bool hasScratch)
     {
         foreach (var count in Counts)
         {
@@ -31,7 +31,7 @@ public sealed class SortingTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ItemsMoveWithTheirKeys(bool hasScratch)
+    public void WhenKeysAreSorted_ThenTheirItemsMoveWithThem(bool hasScratch)
     {
         foreach (var count in Counts)
         {
@@ -50,23 +50,33 @@ public sealed class SortingTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void SortedAndReversedKeysAreSorted(bool hasScratch)
+    public void GivenReversedKeys_WhenTheyAreSorted_ThenTheyAreInOrder(bool hasScratch)
     {
         var sorted = Enumerable.Range(0, 100).Select(i => (ulong)i).ToArray();
         var reversed = sorted.Reverse().ToArray();
 
         Sort(reversed, CreateItems(reversed), hasScratch);
-        var stillSorted = sorted.ToArray();
-        Sort(stillSorted, CreateItems(stillSorted), hasScratch);
 
         Assert.Equal(sorted, reversed);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void GivenSortedKeys_WhenTheyAreSorted_ThenTheyStayInOrder(bool hasScratch)
+    {
+        var sorted = Enumerable.Range(0, 100).Select(i => (ulong)i).ToArray();
+        var stillSorted = sorted.ToArray();
+
+        Sort(stillSorted, CreateItems(stillSorted), hasScratch);
+
         Assert.Equal(sorted, stillSorted);
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void AKeyWithItsTopBitSetIsTheLargest(bool hasScratch)
+    public void GivenKeysWithTheirTopBitSet_WhenKeysAreSorted_ThenTheyAreTheLargest(bool hasScratch)
     {
         ulong[] keys = [ulong.MaxValue, 1, 1UL << 63, 0];
 
@@ -76,7 +86,7 @@ public sealed class SortingTests
     }
 
     [Fact]
-    public void SortingDoesNotAllocate()
+    public void WhenKeysAreSorted_ThenNoGarbageIsMade()
     {
         var keys = CreateKeys(1000, 1_000_000);
         var items = CreateItems(keys);
@@ -95,7 +105,7 @@ public sealed class SortingTests
     }
 
     [Fact]
-    public void WithScratchMemoryItemsWithTheSameKeyStayInOrder()
+    public void GivenScratchMemory_WhenItemsWithTheSameKeyAreSorted_ThenTheyStayInOrder()
     {
         foreach (var count in Counts)
         {
@@ -117,7 +127,7 @@ public sealed class SortingTests
     [InlineData(0xFF00FFUL)]
     [InlineData(0xFF00_0000_0000_00FFUL)]
     [InlineData(0x00FF_FFFF_0000_0000UL)]
-    public void WithScratchMemoryKeysThatDifferInSomeBytesAreSorted(ulong differing)
+    public void GivenScratchMemory_WhenKeysThatDifferInSomeBytesAreSorted_ThenTheyAreInOrder(ulong differing)
     {
         const ulong same = 0x1234_5678_9ABC_DEF0UL;
         var keys = CreateKeys(1000, ulong.MaxValue).Select(key => (key & differing) | (same & ~differing)).ToArray();
@@ -130,7 +140,7 @@ public sealed class SortingTests
     }
 
     [Fact]
-    public void ScratchMemoryCanBeLargerThanItNeeds()
+    public void GivenScratchMemoryLargerThanNeeded_WhenKeysAreSorted_ThenTheyAreInOrder()
     {
         var keys = CreateKeys(100, 1_000_000);
         var items = CreateItems(keys);
@@ -144,7 +154,7 @@ public sealed class SortingTests
     }
 
     [Fact]
-    public void ScratchMemoryThatIsTooSmallIsAProblem()
+    public void GivenScratchMemoryThatIsTooSmall_WhenKeysAreSorted_ThenACheckFailsAndTheyDoNotMove()
     {
         FailedChecks.Capture();
         ulong[] keys = [3, 1, 2];

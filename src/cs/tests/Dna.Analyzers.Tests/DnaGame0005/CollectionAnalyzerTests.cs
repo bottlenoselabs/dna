@@ -13,7 +13,7 @@ public sealed class CollectionAnalyzerTests
     [InlineData("static class C { static System.Collections.Generic.IEnumerable<int> M() { yield return 1; } }", 1)]
     [InlineData("static class C { static int M() { return F().Current; static System.Collections.Generic.IEnumerator<int> F() { yield return 1; } } }", 1)]
     [InlineData("struct S { static bool M() { var b = new System.Text.StringBuilder(); return b.Length > 0; } }", 2)]
-    public async Task FindsIt(
+    public async Task GivenCodeWithDotNetCollections_WhenTheCodeIsAnalyzed_ThenEachUseHasAWarning(
         string code,
         int count)
     {

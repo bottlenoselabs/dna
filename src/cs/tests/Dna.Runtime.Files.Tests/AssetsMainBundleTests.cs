@@ -27,7 +27,7 @@ public sealed class AssetsMainBundleTests : IDisposable
     }
 
     [Fact]
-    public void EachAssetIsReadFromTheBundle()
+    public void WhenABundleIsOpened_ThenEachOfItsAssetsCanBeRead()
     {
         WriteBundle(("a.txt", "First"), ("text/b.txt", "Second"), ("text/empty.txt", string.Empty), ("z.txt", "Last"));
 
@@ -40,7 +40,7 @@ public sealed class AssetsMainBundleTests : IDisposable
     }
 
     [Fact]
-    public void OpeningTheMainBundleReadsOnlyItsList()
+    public void WhenABundleIsOpened_ThenOnlyItsListIsRead()
     {
         const int assetBytes = 100_000;
         WriteBundle(("a.txt", new string('a', assetBytes)));
@@ -54,7 +54,7 @@ public sealed class AssetsMainBundleTests : IDisposable
     }
 
     [Fact]
-    public void AnAssetsPathIsTheSameInUpperAndLowerCase()
+    public void WhenAnAssetIsReadInUpperOrLowerCase_ThenItIsTheSame()
     {
         WriteBundle(("text/grass.txt", "Green"));
         Assert.False(Open().IsError);
@@ -64,7 +64,7 @@ public sealed class AssetsMainBundleTests : IDisposable
     }
 
     [Fact]
-    public void ReadingAnAssetStopsAtItsEnd()
+    public void GivenAnOpenAsset_WhenItIsRead_ThenReadingStopsAtItsEnd()
     {
         WriteBundle(("a.txt", "0123456789"), ("b.txt", "Next"));
         Assert.False(Open().IsError);
@@ -76,11 +76,21 @@ public sealed class AssetsMainBundleTests : IDisposable
         Assert.Equal("6789\0\0\0\0", Encoding.UTF8.GetString(destination));
         Assert.Equal(0, asset.Read(destination, 10).Value);
         Assert.Equal(0, asset.Read(destination, long.MaxValue).Value);
+    }
+
+    [Fact]
+    public void GivenAnOpenAsset_WhenItIsReadBeforeItsStart_ThenItIsOutOfRange()
+    {
+        WriteBundle(("a.txt", "0123456789"), ("b.txt", "Next"));
+        Assert.False(Open().IsError);
+        var asset = Files.Open(FileFolder.Assets, "A.txt"u8);
+        var destination = new byte[8];
+
         Assert.Equal(ErrorCode.OutOfRange, asset.Read(destination, -1).Error.Code);
     }
 
     [Fact]
-    public void ClosingAnAssetLeavesTheOthersOpen()
+    public void GivenTwoAssets_WhenOneIsClosed_ThenTheOtherCanBeRead()
     {
         WriteBundle(("a.txt", "First"), ("b.txt", "Second"));
         Assert.False(Open().IsError);
@@ -91,7 +101,7 @@ public sealed class AssetsMainBundleTests : IDisposable
     }
 
     [Fact]
-    public void AnAssetThatIsntInTheBundleIsMissing()
+    public void GivenAnAssetThatIsNotInTheBundle_WhenItIsLookedFor_ThenItIsMissing()
     {
         WriteBundle(("b.txt", "1"));
         Assert.False(Open().IsError);
@@ -101,11 +111,19 @@ public sealed class AssetsMainBundleTests : IDisposable
         Assert.False(Files.Exists(FileFolder.Assets, "C.txt"u8));
         Assert.True(Files.Exists(FileFolder.Assets, "B.txt"u8));
         Assert.Equal(ErrorCode.FileMissing, Files.Open(FileFolder.Assets, "A.txt"u8).GetSize().Error.Code);
+    }
+
+    [Fact]
+    public void GivenAPathOutsideTheAssets_WhenItIsOpened_ThenItIsNotParsed()
+    {
+        WriteBundle(("b.txt", "1"));
+        Assert.False(Open().IsError);
+
         Assert.Equal(ErrorCode.NotParsed, Files.Open(FileFolder.Assets, "../B.txt"u8).GetSize().Error.Code);
     }
 
     [Fact]
-    public void AGameWithoutABundleStartsAndHasNoAssets()
+    public void GivenAGameWithoutABundle_WhenTheBundleIsOpened_ThenItIsNoErrorAndHasNoAssets()
     {
         Assert.False(Open().IsError);
 
@@ -113,7 +131,7 @@ public sealed class AssetsMainBundleTests : IDisposable
     }
 
     [Fact]
-    public void AClosedBundleCanBeOpenedAgain()
+    public void GivenAClosedBundle_WhenItIsOpenedAgain_ThenItsAssetCanBeRead()
     {
         WriteBundle(("a.txt", "First"));
         Assert.False(Open().IsError);
@@ -126,7 +144,7 @@ public sealed class AssetsMainBundleTests : IDisposable
     }
 
     [Fact]
-    public void ABundleOfAnotherVersionIsntOpened()
+    public void GivenABundleOfAnotherVersion_WhenItIsOpened_ThenItIsTheWrongVersion()
     {
         var bundle = WriteBundle(("a.txt", "First"));
         BinaryPrimitives.WriteInt32LittleEndian(bundle, 2);
@@ -152,7 +170,7 @@ public sealed class AssetsMainBundleTests : IDisposable
     [InlineData(HeaderBytes + 20, 0)]
     [InlineData(HeaderBytes + 20, -1)]
     [InlineData(HeaderBytes + 20, 1000)]
-    public void ABundleWithAListThatPointsOutsideItIsDamaged(int start, int value)
+    public void GivenABundleWithAListThatPointsOutsideIt_WhenItIsOpened_ThenItIsDamaged(int start, int value)
     {
         var bundle = WriteBundle(("a.txt", "First"));
         BinaryPrimitives.WriteInt32LittleEndian(bundle.AsSpan(start), value);
@@ -167,7 +185,7 @@ public sealed class AssetsMainBundleTests : IDisposable
     [InlineData(HeaderBytes - 1)]
     [InlineData(HeaderBytes + EntryBytes)]
     [InlineData(HeaderBytes + EntryBytes + 6)]
-    public void ABundleThatWasCutOffIsDamaged(int length)
+    public void GivenABundleThatWasCutOff_WhenItIsOpened_ThenItIsDamaged(int length)
     {
         var bundle = WriteBundle(("a.txt", "First"));
         File.WriteAllBytes(_path, bundle[..length]);

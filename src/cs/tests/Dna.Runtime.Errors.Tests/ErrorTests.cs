@@ -10,7 +10,7 @@ public sealed class ErrorTests
     private static Error _threadError;
 
     [Fact]
-    public void AnErrorKeepsItsCodeAndText()
+    public void WhenAnErrorIsCreated_ThenItKeepsItsCodeAndText()
     {
         var error = new Error(ErrorCode.FileMissing, "There's no save."u8);
 
@@ -19,7 +19,7 @@ public sealed class ErrorTests
     }
 
     [Fact]
-    public void AnErrorWritesItsTemplateWithItsValues()
+    public void WhenAnErrorIsCreatedWithValues_ThenItsTextHasThem()
     {
         var error = Error.Create(ErrorCode.OutOfRange, "{0} budgets, at most {1}."u8, 30, 27);
 
@@ -27,7 +27,7 @@ public sealed class ErrorTests
     }
 
     [Fact]
-    public void AnErrorCanHaveAnotherErrorAsAValue()
+    public void GivenAnotherErrorAsAValue_WhenAnErrorIsCreated_ThenItsTextHasThatOfTheOther()
     {
         var inner = new Error(ErrorCode.FileDamaged, "The header is wrong."u8);
 
@@ -38,7 +38,7 @@ public sealed class ErrorTests
     }
 
     [Fact]
-    public void AnOlderErrorGivesWhatItsCodeMeans()
+    public void GivenAnError_WhenManyMoreAreCreated_ThenItsTextIsOnlyWhatItsCodeMeans()
     {
         var old = new Error(ErrorCode.NotFound, "There's no level 9."u8);
         for (var i = 0; i < 8; i++)
@@ -51,16 +51,17 @@ public sealed class ErrorTests
     }
 
     [Fact]
-    public void AnErrorIsReadOnAnotherThread()
+    public void WhenAnErrorIsReadOnAnotherThread_ThenItHasItsText()
     {
         _threadError = default;
+
         Thread.Start(&CreateErrorOnThread, ThreadWork.Frame).Value.Join();
 
         Assert.Equal("Thread 2", Format(_threadError));
     }
 
     [Fact]
-    public void AnErrorMakesNoGarbage()
+    public void WhenAnErrorIsCreatedAndWritten_ThenNoGarbageIsMade()
     {
         Span<byte> text = stackalloc byte[64];
         _ = Error.Create(ErrorCode.OutOfRange, "{0} of {1:0.0}"u8, 1, 2.5).Write(text, default, out _);
@@ -74,7 +75,7 @@ public sealed class ErrorTests
     }
 
     [Fact]
-    public void ADefaultErrorHasNoText()
+    public void GivenADefaultError_WhenItIsWritten_ThenItHasNoText()
     {
         Assert.Equal(string.Empty, Format(default));
     }

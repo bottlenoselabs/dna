@@ -24,7 +24,7 @@ public sealed class EditorModeTests : IDisposable
     }
 
     [Fact]
-    public void TheKeyUnderEscapeSwitchesModesWithoutReachingTheGame()
+    public void WhenTheKeyUnderEscapeIsPressed_ThenTheModeSwitchesWithoutTheKeyReachingTheGame()
     {
         Assert.False(_editor.HasInput);
 
@@ -36,7 +36,7 @@ public sealed class EditorModeTests : IDisposable
     }
 
     [Fact]
-    public void HoldingTheKeySwitchesOnce()
+    public void WhenTheKeyUnderEscapeIsHeld_ThenTheModeSwitchesOnce()
     {
         PressKey(Key.Grave);
         Handle(InputEventType.KeyRepeat, Key.Grave);
@@ -46,7 +46,7 @@ public sealed class EditorModeTests : IDisposable
     }
 
     [Fact]
-    public void EscapeGoesBackToTheGameWithoutReachingIt()
+    public void GivenAnEditorWithInput_WhenEscapeIsPressed_ThenItGoesBackToTheGameWithoutReachingIt()
     {
         Assert.False(PressKey(Key.Escape));
         PressKey(Key.Grave);
@@ -58,9 +58,10 @@ public sealed class EditorModeTests : IDisposable
     }
 
     [Fact]
-    public void AHiddenEditorHasNoInput()
+    public void GivenAnEditorWithInput_WhenItIsHiddenAndShownAgain_ThenItHasNoInput()
     {
         PressKey(Key.Grave);
+
         PressKey(Key.F1);
         Assert.False(_editor.HasInput);
 

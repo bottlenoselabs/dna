@@ -9,7 +9,7 @@ public sealed class HashSetDynamicTests
     private const int RepeatCount = 1000;
 
     [Fact]
-    public void AnItemIsInTheSetOnce()
+    public void WhenAnItemIsAddedTwiceAndRemovedOnce_ThenItIsNotInTheSet()
     {
         var set = HashSetDynamic.Create<int, HashKey<int>>(Memory.Allocator);
 
@@ -26,7 +26,7 @@ public sealed class HashSetDynamicTests
     }
 
     [Fact]
-    public void ForeachGivesEachItem()
+    public void WhenASetIsReadWithForeach_ThenItGivesEachItem()
     {
         var set = HashSetDynamic.Create<int, HashKey<int>>(Memory.Allocator, 1);
         for (var i = 0; i < 100; i++)
@@ -45,7 +45,7 @@ public sealed class HashSetDynamicTests
     }
 
     [Fact]
-    public void ANameIsInTheSetOnce()
+    public void GivenASetOfNames_WhenANameIsAddedTwice_ThenItIsAddedOnce()
     {
         var set = HashSetDynamic.Create<StringInline>(Memory.Allocator);
 
@@ -57,7 +57,7 @@ public sealed class HashSetDynamicTests
     }
 
     [Fact]
-    public void UsingASetMakesNoGarbage()
+    public void GivenASetThatWasUsed_WhenItIsUsedAgain_ThenNoGarbageIsMade()
     {
         var set = HashSetDynamic.Create<int, HashKey<int>>(Memory.Allocator);
         Use(set);

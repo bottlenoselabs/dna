@@ -37,7 +37,7 @@ public sealed class UiTests : IDisposable
     }
 
     [Fact]
-    public void ARectangleFillsItsPixels()
+    public void WhenARectangleIsDrawn_ThenItFillsItsPixels()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -56,7 +56,7 @@ public sealed class UiTests : IDisposable
     }
 
     [Fact]
-    public void ARectangleWithRoundCornersLeavesThemOutAndHasASmoothEdge()
+    public void WhenARectangleWithRoundCornersIsDrawn_ThenTheyAreLeftOutAndItsEdgeIsSmooth()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -77,7 +77,7 @@ public sealed class UiTests : IDisposable
     [InlineData(0, 6, 0, 0, 13, 2)]
     [InlineData(0, 0, 6, 0, 13, 13)]
     [InlineData(0, 0, 0, 6, 2, 13)]
-    public void EachCornerOfARectangleHasItsOwnRadius(
+    public void GivenARadiusForOneCorner_WhenARectangleIsDrawn_ThenOnlyThatCornerIsRound(
         float topLeft,
         float topRight,
         float bottomRight,
@@ -111,7 +111,7 @@ public sealed class UiTests : IDisposable
     }
 
     [Fact]
-    public void ARoundCornerStaysWhereItIsWhenTheRectangleIsClipped()
+    public void GivenAClip_WhenARectangleWithRoundCornersIsDrawn_ThenTheyStayWhereTheyAre()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -132,7 +132,7 @@ public sealed class UiTests : IDisposable
     }
 
     [Fact]
-    public void ARectanglesBorderIsInsideItsEdge()
+    public void WhenARectangleWithABorderIsDrawn_ThenTheBorderIsInsideItsEdge()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -160,7 +160,7 @@ public sealed class UiTests : IDisposable
     }
 
     [Fact]
-    public void ARectanglesCornersAndBorderGrowWithTheScale()
+    public void GivenAScale_WhenARectangleIsDrawn_ThenItsCornersAndBorderGrowWithTheScale()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -187,7 +187,7 @@ public sealed class UiTests : IDisposable
     }
 
     [Fact]
-    public void AColorMixesWithWhatsUnderItByItsAlpha()
+    public void WhenARectangleIsDrawnOverAnother_ThenItsColorMixesWithWhatIsUnderItByItsAlpha()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -204,7 +204,7 @@ public sealed class UiTests : IDisposable
     }
 
     [Fact]
-    public void AClipLeavesOutWhatIsOutsideIt()
+    public void GivenAClipInAClip_WhenARectangleIsDrawn_ThenWhatIsOutsideThemIsLeftOut()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
@@ -233,7 +233,7 @@ public sealed class UiTests : IDisposable
     }
 
     [Fact]
-    public void PoppingAClipThatWasntPushedIsAProblem()
+    public void WhenAClipThatWasNotPushedIsPopped_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
@@ -244,7 +244,7 @@ public sealed class UiTests : IDisposable
     }
 
     [Fact]
-    public void MoreClipsThanTheUiHoldsAreAProblem()
+    public void GivenAsManyClipsAsTheUiHolds_WhenOneMoreIsPushed_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
@@ -254,13 +254,14 @@ public sealed class UiTests : IDisposable
         }
 
         Assert.Empty(LogMessages.Messages);
+
         Ui.PushClip(Circle);
 
         Assert.Contains("Ui.PushClip was called", LogMessages.Messages[^1], StringComparison.Ordinal);
     }
 
     [Fact]
-    public void ShapesPastTheMostAreLeftOutWithAWarning()
+    public void WhenMoreShapesAreDrawnThanTheMost_ThenThereIsOneWarning()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);

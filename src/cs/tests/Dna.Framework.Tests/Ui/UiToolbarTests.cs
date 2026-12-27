@@ -35,7 +35,7 @@ public sealed class UiToolbarTests : IDisposable
     }
 
     [Fact]
-    public void ItsWidgetsAreInARowInTheMiddleUnderTheMenuBar()
+    public void GivenAMenuBar_WhenAToolbarIsShown_ThenItsWidgetsAreInARowInTheMiddleUnderTheMenuBar()
     {
         InitializeOrSkip();
         Show();
@@ -55,10 +55,11 @@ public sealed class UiToolbarTests : IDisposable
     }
 
     [Fact]
-    public void WithoutAMenuBarItsAtTheTop()
+    public void GivenNoMenuBar_WhenAToolbarIsShown_ThenItIsAtTheTop()
     {
         InitializeOrSkip();
         _hasMenuBar = false;
+
         Show();
         Show();
 
@@ -71,7 +72,7 @@ public sealed class UiToolbarTests : IDisposable
     [InlineData(48, 4, 56)]
     [InlineData(24, 0, 25)]
     [InlineData(24, 8, 40)]
-    public void ItsAsTallAsItsButtonsNeed(
+    public void GivenARowHeightAndASpace_WhenAToolbarIsShown_ThenItIsAsTallAsItsButtonsNeed(
         float rowHeight,
         float space,
         float height)
@@ -79,6 +80,7 @@ public sealed class UiToolbarTests : IDisposable
         InitializeOrSkip();
         Ui.Settings.RowHeight = rowHeight;
         Ui.Settings.Space1 = space;
+
         Show();
         Show();
 
@@ -96,13 +98,14 @@ public sealed class UiToolbarTests : IDisposable
     [InlineData(true, false, 28)]
     [InlineData(false, true, 32)]
     [InlineData(false, false, 0)]
-    public void TheFreeAreaIsWhatTheBarsOfTheFrameLeaveInPixels(
+    public void GivenBothBarsInTheFrameBefore_WhenAFrameIsShown_ThenTheFreeAreaIsWhatItsOwnBarsLeave(
         bool hasMenuBar,
         bool hasToolbar,
         int barsHeight)
     {
         InitializeOrSkip();
         Show();
+
         _hasMenuBar = hasMenuBar;
         _hasToolbar = hasToolbar;
         Show();
@@ -112,9 +115,10 @@ public sealed class UiToolbarTests : IDisposable
     }
 
     [Fact]
-    public void TheFreeAreaIsInTheScreensPixelsAtAnyScale()
+    public void GivenAScaleOfThree_WhenTheBarsAreShown_ThenTheFreeAreaIsInTheScreensPixels()
     {
         InitializeOrSkip();
+
         UiTestFrame.Begin(1000, 701, 3);
         ShowBars();
 
@@ -123,9 +127,10 @@ public sealed class UiToolbarTests : IDisposable
     }
 
     [Fact]
-    public void TheFreeAreaIsNeverEmpty()
+    public void GivenAScreenLowerThanTheBars_WhenTheyAreShown_ThenTheFreeAreaIsNotEmpty()
     {
         InitializeOrSkip();
+
         UiTestFrame.Begin(Size, 40, 1);
         ShowBars();
 
@@ -134,7 +139,7 @@ public sealed class UiToolbarTests : IDisposable
     }
 
     [Fact]
-    public void AButtonInItSaysWhenItsClicked()
+    public void GivenAToolbar_WhenAButtonInItIsClicked_ThenTheButtonSaysSo()
     {
         InitializeOrSkip();
         Show();
@@ -146,7 +151,7 @@ public sealed class UiToolbarTests : IDisposable
     }
 
     [Fact]
-    public void ItsOverAWindowAndNotLevelWithTheMenuBar()
+    public void GivenAWindowBehindAToolbar_WhenTheMouseIsOnBoth_ThenTheToolbarIsOverItAndNotLevelWithTheMenuBar()
     {
         InitializeOrSkip();
         Show();
@@ -166,7 +171,7 @@ public sealed class UiToolbarTests : IDisposable
     [InlineData(true, false, 28)]
     [InlineData(false, true, 32)]
     [InlineData(false, false, 10)]
-    public void AWindowStaysUnderTheBarsThatAreShown(
+    public void WhenAWindowIsShownWithBars_ThenItStaysUnderTheOnesThatAreShown(
         bool hasMenuBar,
         bool hasToolbar,
         float top)
@@ -174,6 +179,7 @@ public sealed class UiToolbarTests : IDisposable
         InitializeOrSkip();
         _hasMenuBar = hasMenuBar;
         _hasToolbar = hasToolbar;
+
         Show();
         Show();
 
@@ -181,9 +187,10 @@ public sealed class UiToolbarTests : IDisposable
     }
 
     [Fact]
-    public void ATallWindowUnderTheBarsEndsAboveTheScreensBottom()
+    public void GivenATallWindow_WhenItIsShownUnderTheBars_ThenItEndsAboveTheScreensBottom()
     {
         InitializeOrSkip();
+
         for (var frame = 0; frame < 4; frame++)
         {
             Show();
@@ -194,19 +201,39 @@ public sealed class UiToolbarTests : IDisposable
     }
 
     [Fact]
-    public void AToolbarInAWindowOrEndedTwiceIsAProblem()
+    public void GivenAWindow_WhenAToolbarBeginsInsideOfIt_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, default));
+
         Ui.BeginToolbar();
+
+        Assert.Contains("was called inside a window", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
         Ui.EndWindow();
-        Assert.Single(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void GivenNoToolbar_WhenAToolbarIsEnded_ThenItIsAProblem()
+    {
+        InitializeOrSkip();
+        UiTestFrame.Begin(Size, Size, 1);
+
         Ui.EndToolbar();
-        Assert.Equal(2, LogMessages.Messages.Count);
+
+        Assert.Single(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void GivenAToolbarThatBegan_WhenAWindowIsEnded_ThenItIsAProblem()
+    {
+        InitializeOrSkip();
+        UiTestFrame.Begin(Size, Size, 1);
         Ui.BeginToolbar();
+
         Ui.EndWindow();
-        Assert.Equal(3, LogMessages.Messages.Count);
+
+        Assert.Single(LogMessages.Messages);
         Assert.Contains(LogMessages.Messages, message => message.Contains("the toolbar ends with Ui.EndToolbar", StringComparison.Ordinal));
         Ui.EndToolbar();
     }

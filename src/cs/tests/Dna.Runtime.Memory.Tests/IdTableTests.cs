@@ -10,13 +10,13 @@ public sealed unsafe class IdTableTests
     private const uint Capacity = 3;
 
     [Fact]
-    public void AnIdIs8Bytes()
+    public void WhenTheSizeOfAnIdIsRead_ThenItIs8Bytes()
     {
         Assert.Equal(8, Unsafe.SizeOf<Id<long>>());
     }
 
     [Fact]
-    public void ADefaultIdIsNeverAlive()
+    public void GivenADefaultId_WhenItIsLookedFor_ThenItIsNotAlive()
     {
         var block = CreateTable(out var table);
 
@@ -28,17 +28,29 @@ public sealed unsafe class IdTableTests
     }
 
     [Fact]
-    public void AnIdFindsItsStateUntilItIsRemoved()
+    public void GivenTwoIds_WhenTheirStatesAreSet_ThenEachFindsItsOwn()
     {
         var block = CreateTable(out var table);
         var first = table.Add(0);
         var second = table.Add(0);
+
         table.GetState(first.Slot) = 1;
         table.GetState(second.Slot) = 2;
 
         Assert.Equal(1, table.GetState(first.Slot));
         Assert.Equal(2, table.GetState(second.Slot));
+        Memory.Allocator.Free(block);
+    }
+
+    [Fact]
+    public void GivenTwoIds_WhenOneIsRemoved_ThenOnlyTheOtherIsAlive()
+    {
+        var block = CreateTable(out var table);
+        var first = table.Add(0);
+        var second = table.Add(0);
+
         Assert.True(table.Remove(first));
+
         Assert.False(table.IsAlive(first));
         Assert.True(table.IsAlive(second));
         Assert.False(table.Remove(first));
@@ -46,7 +58,7 @@ public sealed unsafe class IdTableTests
     }
 
     [Fact]
-    public void AnOldIdIsntAliveWhenItsPlaceIsReused()
+    public void GivenAnIdThatWasRemoved_WhenItsPlaceIsReused_ThenTheOldIdIsNotAlive()
     {
         var block = CreateTable(out var table);
         var old = table.Add(0);
@@ -65,7 +77,7 @@ public sealed unsafe class IdTableTests
     }
 
     [Fact]
-    public void AFullTableGivesNoIdUntilOneIsRemoved()
+    public void GivenAFullTable_WhenAnIdIsAdded_ThenItIsNoneUntilOneIsRemoved()
     {
         var block = CreateTable(out var table);
         _ = table.Add(0);
@@ -82,7 +94,7 @@ public sealed unsafe class IdTableTests
     }
 
     [Fact]
-    public void OnlyTakenIdsHaveIds()
+    public void GivenAnIdThatWasRemoved_WhenIdsAreLookedForByTheirSlot_ThenOnlyATakenOneIsFound()
     {
         var block = CreateTable(out var table);
         var first = table.Add(0);

@@ -41,7 +41,7 @@ public sealed class UiContextMenuTests : IDisposable
     }
 
     [Fact]
-    public void ARightClickOnAWidgetOpensItsMenuAtThePointer()
+    public void GivenAWidgetWithAMenu_WhenItIsRightClicked_ThenItsMenuOpensAtThePointer()
     {
         InitializeOrSkip();
         Show();
@@ -58,7 +58,7 @@ public sealed class UiContextMenuTests : IDisposable
     }
 
     [Fact]
-    public void ALeftClickDoesntOpenTheMenu()
+    public void GivenAWidgetWithAMenu_WhenItIsLeftClicked_ThenItsMenuDoesNotOpen()
     {
         InitializeOrSkip();
         Show();
@@ -71,7 +71,7 @@ public sealed class UiContextMenuTests : IDisposable
     }
 
     [Fact]
-    public void AnItemSaysWhenItsClickedAndClosesTheMenu()
+    public void GivenAnOpenMenu_WhenAnItemIsClicked_ThenTheItemSaysSoAndTheMenuCloses()
     {
         InitializeOrSkip();
         OpenFirstMenu();
@@ -86,7 +86,7 @@ public sealed class UiContextMenuTests : IDisposable
     }
 
     [Fact]
-    public void ARightClickOnAnotherWidgetOpensItsMenuInstead()
+    public void GivenAnOpenMenu_WhenAnotherWidgetIsRightClicked_ThenItsMenuOpensInstead()
     {
         InitializeOrSkip();
         OpenFirstMenu();
@@ -99,13 +99,21 @@ public sealed class UiContextMenuTests : IDisposable
     }
 
     [Fact]
-    public void ARightClickOrALeftClickElsewhereClosesTheMenu()
+    public void GivenAnOpenMenu_WhenARightClickIsElsewhere_ThenTheMenuCloses()
     {
         InitializeOrSkip();
         OpenFirstMenu();
+
         RightClick(Outside);
         Show();
+
         Assert.False(_isFirstMenuOpen);
+    }
+
+    [Fact]
+    public void GivenAnOpenMenu_WhenALeftClickIsElsewhere_ThenTheMenuCloses()
+    {
+        InitializeOrSkip();
         OpenFirstMenu();
 
         Click(Outside);
@@ -114,10 +122,24 @@ public sealed class UiContextMenuTests : IDisposable
         Assert.False(_isFirstMenuOpen);
     }
 
+    [Fact]
+    public void GivenAMenuThatWasClosed_WhenItsWidgetIsRightClicked_ThenTheMenuOpensAgain()
+    {
+        InitializeOrSkip();
+        OpenFirstMenu();
+        RightClick(Outside);
+        Show();
+        Assert.False(_isFirstMenuOpen);
+
+        OpenFirstMenu();
+
+        Assert.True(_isFirstMenuOpen);
+    }
+
     [Theory]
     [InlineData(Key.F10, true)]
     [InlineData(Key.Menu, false)]
-    public void TheKeysOpenTheFocusedWidgetsMenuWhereDownAndEnterChooseAnItem(Key key, bool isWithShift)
+    public void GivenAFocusedWidget_WhenAMenuKeyThenDownAndEnterArePressed_ThenItsMenuOpensAndAnItemIsChosen(Key key, bool isWithShift)
     {
         InitializeOrSkip();
         Show();
@@ -148,7 +170,7 @@ public sealed class UiContextMenuTests : IDisposable
     }
 
     [Fact]
-    public void F10WithoutShiftIsntTheUis()
+    public void GivenAFocusedWindow_WhenF10IsPressedWithoutShift_ThenItIsNotTheUis()
     {
         InitializeOrSkip();
         Show();
@@ -162,7 +184,7 @@ public sealed class UiContextMenuTests : IDisposable
     }
 
     [Fact]
-    public void EscapeClosesTheMenuAndGivesFocusBackToTheWidget()
+    public void GivenAMenuOpenedWithAKey_WhenEscapeIsPressed_ThenItClosesAndTheWidgetHasFocusAgain()
     {
         InitializeOrSkip();
         Show();
@@ -185,7 +207,7 @@ public sealed class UiContextMenuTests : IDisposable
     }
 
     [Fact]
-    public void AContextMenuAfterAWidgetThatCantHaveFocusIsAProblem()
+    public void GivenAWidgetThatCannotHaveFocus_WhenAContextMenuBeginsAfterIt_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
@@ -199,7 +221,7 @@ public sealed class UiContextMenuTests : IDisposable
     }
 
     [Fact]
-    public void AContextMenuOutsideAWindowIsAProblem()
+    public void WhenAContextMenuBeginsOutsideAWindow_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);
@@ -210,7 +232,7 @@ public sealed class UiContextMenuTests : IDisposable
     }
 
     [Fact]
-    public void AnEndContextMenuWithoutABeginContextMenuIsAProblem()
+    public void WhenAContextMenuEndsWithoutABegin_ThenItIsAProblem()
     {
         InitializeOrSkip();
         UiTestFrame.Begin(Size, Size, 1);

@@ -53,7 +53,7 @@ public sealed class PluginStateGeneratorTests
     ];
 
     [Fact]
-    public void AStateGetsTheHashOfItsLayout()
+    public void GivenAPluginState_WhenTheCodeIsGenerated_ThenItHasTheHashOfItsLayout()
     {
         Assert.Contains("partial struct ToolState", Generate(Source), StringComparison.Ordinal);
         Assert.Contains("public static ulong LayoutHash => 0x", Generate(Source), StringComparison.Ordinal);
@@ -63,7 +63,7 @@ public sealed class PluginStateGeneratorTests
     [InlineData("namespace Tool;", "// A comment\nnamespace Tool;")]
     [InlineData("public bool IsOpen;", "public bool IsOpen;\n    public readonly int GetCount() => 1;")]
     [InlineData("public bool IsOpen;", "public bool IsOpen;\n    public static int Count;")]
-    public void AChangeThatLeavesTheLayoutKeepsTheHash(string before, string after)
+    public void GivenAPluginState_WhenAChangeLeavesItsLayout_ThenItsHashStaysTheSame(string before, string after)
     {
         Assert.Equal(Generate(Source), Generate(Source.Replace(before, after, StringComparison.Ordinal)));
     }
@@ -78,7 +78,7 @@ public sealed class PluginStateGeneratorTests
     [InlineData("Command", "Result, Command")]
     [InlineData("public bool IsShown;", "public bool IsShown;\n    public bool IsNew;")]
     [InlineData("internal struct Line", "[System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential, Pack = 1)]\ninternal struct Line")]
-    public void AChangeToTheLayoutChangesTheHash(string before, string after)
+    public void GivenAPluginState_WhenItsLayoutChanges_ThenItsHashChanges(string before, string after)
     {
         Assert.NotEqual(Generate(Source), Generate(Source.Replace(before, after, StringComparison.Ordinal)));
     }

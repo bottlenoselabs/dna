@@ -162,7 +162,7 @@ public sealed class EntityTypeGeneratorTests
         """;
 
     [Fact]
-    public void TypesAreAddedInNameOrderWithTheirKinds()
+    public void GivenTypesOfSeveralKinds_WhenTheCodeIsGenerated_ThenTheyAreAddedInNameOrderWithTheirKinds()
     {
         var (diagnostics, source) = Generate(Types, Uses);
 
@@ -177,7 +177,7 @@ public sealed class EntityTypeGeneratorTests
     }
 
     [Fact]
-    public void AParallelSystemIsRegisteredAsOne()
+    public void GivenAParallelSystem_WhenTheCodeIsGenerated_ThenItIsRegisteredAsOne()
     {
         const string flying = """
             using bottlenoselabs.Dna.Framework;
@@ -204,7 +204,7 @@ public sealed class EntityTypeGeneratorTests
     }
 
     [Fact]
-    public void AGameLibraryRegistersTheTypes()
+    public void GivenAGameLibrary_WhenTheCodeIsGenerated_ThenItRegistersTheTypes()
     {
         const string library = """
             namespace Game;
@@ -228,7 +228,7 @@ public sealed class EntityTypeGeneratorTests
     [InlineData("Small", "Tiny, Small")]
     [InlineData("public bool IsBlocked;", "public byte Blocked;")]
     [InlineData("Whole(float speed)", "Whole(int speed)")]
-    public void AChangedFieldChangesTheLayout(string before, string after)
+    public void GivenAType_WhenAFieldChanges_ThenItsLayoutChanges(string before, string after)
     {
         Assert.NotEqual(GetLayouts(Layouts), GetLayouts(Layouts.Replace(before, after, StringComparison.Ordinal)));
     }
@@ -238,14 +238,14 @@ public sealed class EntityTypeGeneratorTests
     [InlineData("s_count = 1", "s_count = 2")]
     [InlineData("_ = world.Get<Whole>();", "_ = world.Get<Whole>().Count;")]
     [InlineData("_cells.AsSpan<Cell>()[0];", "_cells.AsSpan<Cell>()[_cells.AsSpan<Cell>().Length - 1];")]
-    public void AChangedConstantOrFunctionKeepsTheLayout(string before, string after)
+    public void GivenAType_WhenAConstantOrAFunctionChanges_ThenItsLayoutStaysTheSame(string before, string after)
     {
         Assert.Contains(before, Layouts, StringComparison.Ordinal);
         Assert.Equal(GetLayouts(Layouts), GetLayouts(Layouts.Replace(before, after, StringComparison.Ordinal)));
     }
 
     [Fact]
-    public void AGameAndItsLibraryHaveTheSameLayouts()
+    public void WhenCodeIsGeneratedForAGameAndItsLibrary_ThenTheirLayoutsAreTheSame()
     {
         var game = RunGenerator(CreateCompilation("Games.Snippet", [Layouts]), out _);
         var library = RunGenerator(CreateCompilation("Game", [Layouts]), out _);
@@ -254,7 +254,7 @@ public sealed class EntityTypeGeneratorTests
     }
 
     [Fact]
-    public void AReferencedTypeHasAKeyOfItsOwn()
+    public void GivenATypeOfAReferencedProject_WhenTheCodeIsGenerated_ThenItHasAKeyOfItsOwn()
     {
         const string use = "using bottlenoselabs.Dna.Framework; static class Use { static void Run(World world) { _ = world.Get<Game.Whole>(); } }";
         var engine = CreateCompilation("Engine", [Layouts]);
@@ -264,7 +264,7 @@ public sealed class EntityTypeGeneratorTests
     }
 
     [Fact]
-    public void AnotherKindChangesTheLayout()
+    public void GivenAType_WhenItsKindChanges_ThenItsLayoutChanges()
     {
         const string component = "using bottlenoselabs.Dna.Framework; namespace Game; public struct One; static class Use { static void Run(Entity entity) { _ = entity.Set(default(One)); } }";
 
@@ -272,7 +272,7 @@ public sealed class EntityTypeGeneratorTests
     }
 
     [Fact]
-    public void TypesOnlyQueriedHaveOnlyTheirNames()
+    public void GivenATypeThatIsOnlyQueried_WhenTheCodeIsGenerated_ThenItHasOnlyItsName()
     {
         var (_, source) = Generate(Types, Uses);
 
@@ -281,7 +281,7 @@ public sealed class EntityTypeGeneratorTests
     }
 
     [Fact]
-    public void TypeParametersAreLeftOut()
+    public void GivenATypeParameter_WhenTheCodeIsGenerated_ThenItIsLeftOut()
     {
         var (_, source) = Generate(Types, Uses);
 
@@ -289,7 +289,7 @@ public sealed class EntityTypeGeneratorTests
     }
 
     [Fact]
-    public void FieldsThatCanChangeAreEdited()
+    public void GivenFieldsThatCanBeEdited_WhenTheCodeIsGenerated_ThenTheyAreEdited()
     {
         var (_, source) = Generate(Types, Uses);
 
@@ -307,7 +307,7 @@ public sealed class EntityTypeGeneratorTests
     }
 
     [Fact]
-    public void FieldsThatCantChangeAreShown()
+    public void GivenFieldsThatCannotBeEdited_WhenTheCodeIsGenerated_ThenTheyAreShown()
     {
         var (_, source) = Generate(Types, Uses);
 
@@ -323,7 +323,7 @@ public sealed class EntityTypeGeneratorTests
     }
 
     [Fact]
-    public void AnEnumIsEditedWithADropdownOfItsNames()
+    public void GivenAnEnum_WhenTheCodeIsGenerated_ThenItIsEditedWithADropdownOfItsNames()
     {
         var (_, source) = Generate(Types, Uses);
 
@@ -335,7 +335,7 @@ public sealed class EntityTypeGeneratorTests
     }
 
     [Fact]
-    public void AnEnumThatCantChangeIsShownByTheNameOfItsValue()
+    public void GivenAnEnumThatCannotChange_WhenTheCodeIsGenerated_ThenItIsShownByTheNameOfItsValue()
     {
         var (_, source) = Generate(Types, Uses);
 
@@ -345,7 +345,7 @@ public sealed class EntityTypeGeneratorTests
     }
 
     [Fact]
-    public void ATypeUsedAsTwoKindsIsAnError()
+    public void GivenATypeUsedAsTwoKinds_WhenTheCodeIsGenerated_ThenItIsAnError()
     {
         const string misuse = """
             using bottlenoselabs.Dna.Framework;
@@ -370,7 +370,7 @@ public sealed class EntityTypeGeneratorTests
     }
 
     [Fact]
-    public void ASystemAddedAsAParallelSystemTooIsAnError()
+    public void GivenASystemAddedAsAParallelSystemToo_WhenTheCodeIsGenerated_ThenItIsAnError()
     {
         const string misuse = """
             using bottlenoselabs.Dna.Framework;
@@ -411,7 +411,7 @@ public sealed class EntityTypeGeneratorTests
     }
 
     [Fact]
-    public void ATagWithFieldsIsAnError()
+    public void GivenATagWithFields_WhenTheCodeIsGenerated_ThenItIsAnError()
     {
         const string misuse = """
             using bottlenoselabs.Dna.Framework;
@@ -440,7 +440,7 @@ public sealed class EntityTypeGeneratorTests
     }
 
     [Fact]
-    public void TypesWithTheSameNameInTwoNamespacesHaveTheirOwnHashes()
+    public void GivenTypesWithTheSameNameInTwoNamespaces_WhenTheCodeIsGenerated_ThenTheyHaveTheirOwnHashes()
     {
         const string herd = """
             using bottlenoselabs.Dna.Framework;
@@ -467,7 +467,7 @@ public sealed class EntityTypeGeneratorTests
     }
 
     [Fact]
-    public void APluginRegistersItsTypesAndThoseOfWhatItReferences()
+    public void GivenAPluginWithAReference_WhenTheCodeIsGenerated_ThenItRegistersItsTypesAndThoseOfTheReference()
     {
         const string engineUses = """
             using bottlenoselabs.Dna.Framework;
@@ -503,7 +503,7 @@ public sealed class EntityTypeGeneratorTests
     }
 
     [Fact]
-    public void APluginWithoutTypesRegistersThoseOfTheFramework()
+    public void GivenAPluginWithoutTypes_WhenTheCodeIsGenerated_ThenItRegistersThoseOfTheFramework()
     {
         const string plugin = """
             namespace Game;
@@ -518,7 +518,7 @@ public sealed class EntityTypeGeneratorTests
     }
 
     [Fact]
-    public void NothingIsGeneratedWithoutEntities()
+    public void GivenNoEntities_WhenTheCodeIsGenerated_ThenItIsEmpty()
     {
         var (diagnostics, source) = Generate(Types);
 

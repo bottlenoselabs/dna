@@ -9,7 +9,7 @@ public sealed class CodeErrorTests
     private static readonly string Project = Path.Combine(Folder, "Game.csproj");
 
     [Fact]
-    public void AFileOfTheProjectIsNamedFromItsFolder()
+    public void GivenAFileOfTheProject_WhenItsErrorIsRead_ThenItIsNamedFromTheProjectsFolder()
     {
         var file = Path.Combine(Folder, "Systems", "Move.cs");
 
@@ -19,7 +19,7 @@ public sealed class CodeErrorTests
     }
 
     [Fact]
-    public void AFileOutsideTheProjectHasOnlyItsName()
+    public void GivenAFileOutsideTheProject_WhenItsErrorIsRead_ThenItHasOnlyItsName()
     {
         var file = Path.Combine(Path.GetTempPath(), "dna", "Shared", "Maths.cs");
 
@@ -27,7 +27,7 @@ public sealed class CodeErrorTests
     }
 
     [Fact]
-    public void AnErrorWithoutAProjectHasOnlyItsFilesName()
+    public void GivenAnErrorWithoutAProject_WhenItIsRead_ThenItHasOnlyItsFilesName()
     {
         Assert.Equal(new CodeError("Game.csproj:5", "MSB4025: It couldn't be loaded."), CodeError.Parse($"{Project}(5,3): error MSB4025: It couldn't be loaded."));
     }
@@ -36,7 +36,7 @@ public sealed class CodeErrorTests
     [InlineData("MSBUILD : error MSB1009: Project file does not exist.", "MSBUILD", "MSB1009: Project file does not exist.")]
     [InlineData("Zero : error : It stopped.", "Zero", "It stopped.")]
     [InlineData("It stopped.\nAt once.\n", "", "It stopped. At once.")]
-    public void AnErrorWithoutALineKeepsItsMessage(
+    public void GivenAnErrorWithoutALine_WhenItIsRead_ThenItKeepsItsMessage(
         string text,
         string source,
         string message)

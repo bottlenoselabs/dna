@@ -15,7 +15,7 @@ public sealed class SafeModeQuestionTests
     [InlineData("", false, Question)]
     [InlineData("/players/logs", true, Log)]
     [InlineData("", true, "")]
-    public void TheMessageSaysWhereTheLogIsAndAsksOnlyOnce(
+    public void WhenTheMessageIsWritten_ThenItSaysWhereTheLogIsAndAsksOnlyOutsideOfSafeMode(
         string logFolder,
         bool isSafeMode,
         string expected)
@@ -28,7 +28,7 @@ public sealed class SafeModeQuestionTests
     }
 
     [Fact]
-    public void AVeryLongFolderStillFits()
+    public void GivenAVeryLongFolder_WhenTheMessageIsWritten_ThenItStillFits()
     {
         var text = new byte[SafeModeQuestion.MaximumTextLength];
         var folder = new byte[Files.MaximumPathLength];
@@ -43,7 +43,7 @@ public sealed class SafeModeQuestionTests
     [InlineData("arenaOS", "arenaOS")]
     [InlineData("A game with a title that is far too long", "A game with a title that is far")]
     [InlineData("A game with a title that is faé", "A game with a title that is fa")]
-    public void ALongTitleIsCut(string title, string expected)
+    public void WhenATitleIsCut_ThenItFitsAndHasOnlyWholeCharacters(string title, string expected)
     {
         var cut = SafeModeQuestion.CutTitle(Encoding.UTF8.GetBytes(title));
 
@@ -51,13 +51,20 @@ public sealed class SafeModeQuestionTests
     }
 
     [Fact]
-    public void OnlyAPersonIsAsked()
+    public void WhenAGamesArgumentsDoNotAutomateIt_ThenAPersonPlaysIt()
     {
         var options = new GameOptions { Id = "dna.tests"u8 };
 
         Assert.True(IsAsked(options));
         Assert.True(IsAsked(options, "--safe-mode"));
         Assert.True(IsAsked(options, "--hard-budgets"));
+    }
+
+    [Fact]
+    public void WhenAGameIsAutomatedOrHasNoWindowOrHasRawAssets_ThenNobodyPlaysIt()
+    {
+        var options = new GameOptions { Id = "dna.tests"u8 };
+
         Assert.False(IsAsked(options, "--frame-count=60"));
         Assert.False(IsAsked(options, "--record-input=input.txt"));
         Assert.False(IsAsked(options, "--replay-input=input.txt"));
@@ -66,7 +73,7 @@ public sealed class SafeModeQuestionTests
     }
 
     [Fact]
-    public void AnAutomatedGameDoesntAsk()
+    public void WhenAGamesOptionsAutomateIt_ThenNobodyPlaysIt()
     {
         var frameCount = new GameAutomationOptions { FrameCount = 60 };
         var recordInput = new GameAutomationOptions { RecordInput = "input.txt"u8 };
