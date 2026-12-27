@@ -6,9 +6,9 @@ This branch times arrays and entities before and after [#392](https://github.com
 
 | Version | Commit | What it is |
 |---|---|---|
-| `main` | `a20e517b` | What this version of #392 starts from |
-| #392 | `49a85c87` | With steps 1 to 4 of [the cure](#the-cure), and a `Memory.Stack` for each thread. Its arrays and stacks are the same in `3b887b1c`, which is newer |
-| #392, spread over 16 MB | `c6bdee58` | The same with the first of [two changes for Windows](#what-392-should-change-for-windows), which isn't in #392 yet |
+| `main` | `0a7e6398` | What the newest #392 starts from |
+| #392 | `3b887b1c` | With steps 1 to 4 of [the cure](#the-cure), and a `Memory.Stack` for each thread |
+| #392, changed | `717dcbe4` | The same with [four changes for Windows](#what-392-should-change-for-windows), which aren't in #392 yet |
 
 The tables [on a Mac](#on-a-mac) are of older ones:
 
@@ -45,7 +45,7 @@ Its first timings missed three things. The first is worse on AMD, where [two arr
 
 ## Running it
 
-You need Git, a clone with the whole history, the .NET SDK that `global.json` names, the internet, and a CPU with AVX2. Zero C# comes from NuGet. You don't need Slang or the Vulkan SDK.
+You need Git, a clone with the whole history, the .NET SDK that `global.json` names, the internet, and on x64 a CPU with AVX2. Zero C# comes from NuGet. You don't need Slang or the Vulkan SDK.
 
 1. **On Windows, make a short folder** such as `C:\t`, and set the variable `TMP` to it in the same command as step 4. What the script builds has paths of up to 235 characters in there, and Windows may allow only 260 in all.
    - PowerShell: `$env:TMP = 'C:\t'; $env:MSBUILDDISABLENODEREUSE = 1; dotnet src/cs/scripts/TimeArrays.cs`
@@ -60,7 +60,7 @@ You need Git, a clone with the whole history, the .NET SDK that `global.json` na
    MSBUILDDISABLENODEREUSE=1 dotnet src/cs/scripts/TimeArrays.cs
    ```
 
-It builds the three versions in temporary work trees with Zero C#, and times them in turns. That takes 15 to 30 minutes on a Mac, and about 35 on [a Windows PC](#on-windows). The tables are in `artifacts/array-timings.md` too, until the next run replaces them.
+It builds the three versions in temporary work trees with Zero C#, and times them in turns. That takes 15 to 30 minutes on a Mac, and about 40 on [a Windows PC](#on-windows). The tables are in `artifacts/array-timings.md` too, until the next run replaces them.
 
 | To time | Run |
 |---|---|
@@ -69,14 +69,14 @@ It builds the three versions in temporary work trees with Zero C#, and times the
 | Only the games | `dotnet src/cs/scripts/TimeArrays.cs games` |
 | Only [slow memory](#slow-memory-on-windows), 20 runs of each | `dotnet src/cs/scripts/TimeArrays.cs slow` |
 | With 10 layouts of the code, not 5 | `dotnet src/cs/scripts/TimeArrays.cs 10` |
-| Another version | Any of these, with its commit in `versions`, in `TimeArrays.cs` |
+| Another version, such as `717dcbe4~3` | Any of these, with its commit in place of the last one in `versions`, in `TimeArrays.cs` |
 
-- **If you timed an older version of this branch,** pull it and run it again. Tables without a column "spread over 16 MB" are from older ones.
+- **If you timed an older version of this branch,** pull it and run it again. Tables without a column "#392, changed" are from older ones.
 - **If something fails, look for `FAILED` in what it wrote.** The end of that step's log is below it.
 - **If your user folder's name has a space,** set `NUGET_PACKAGES` to a folder without one. Zero C#'s linker may not find a file in a path with a space.
 - **It can be silent for 5 minutes,** while a hot computer cools down.
 - **If you stop it,** delete its `dna-` folder in the temporary folder, and run `git worktree prune`.
-- `Program.cs` runs one case by its number, or all of them without one. The cases are in `TrialCases*.cs`, and `main` can't build the ones in files with `New` in their name. The newest #392 can't either, until they use `stack.CreateArrayDynamic<T>()`.
+- `Program.cs` runs one case by its number, or all of them without one. The cases are in `TrialCases*.cs`, and `main` can't build the ones in files with `New` in their name.
 
 ## What Windows answered
 
@@ -90,7 +90,7 @@ A Mac couldn't answer these questions, because its CPU has other caches and its 
 | Does step 3 hold with pages of 4 KB? | Yes. A read from one of 32 arrays takes 1.13 ns, and as long if they're 16 apart |
 | How dear is a new page? | About 300 ns in a small C program. With 256 items in a page, that's 1.2 ns for each: a quarter of an `Add` while its array grows |
 | Do large blocks need the cure too? | Yes, from 1 MB on. A loop through 12 blocks of 1.2 MB at once takes 6.7 ns for each number, and 0.51 with step 5 |
-| How dear is an array that needs a new stack? | 7.7 µs, and 0.52 on `main`. When each stack reserved exactly 2 GB, it was 250: see [why](#what-392-should-change-for-windows) |
+| How dear is an array that needs a new stack? | With 2,000 of them, 7.7 µs each, and 2.9 with [the changes](#what-392-should-change-for-windows). On `main`, it's 0.52 |
 
 Another small C program shows why the first three are so; neither is in this branch. It reads from arrays that are 2 GB apart, and each read waits for the one before:
 
@@ -110,135 +110,140 @@ Another small C program shows why the first three are so; neither is in this bra
 
 A desktop PC with an AMD Ryzen 5 3600 and Windows 11 26H2. Each number is the middle of five layouts of the code, each the better of two runs, with the lowest and the highest.
 
-- **#392 is good here now, and better with [two changes](#what-392-should-change-for-windows).** One of them is the spreading, in `c6bdee58`.
-- **Spread and with checks, nothing is slower than on `main` with up to 64 arrays,** except for making one that needs a new stack, and reading 32 that are 89 apart.
-- **With more arrays at once, [some things are slower](#many-arrays-on-windows),** and without checks, [reading by index](#everything-else-on-windows) is.
-- **Memory was good in this run, and heat never slowed it.** At other times, random reads in a few megabytes are [much slower](#slow-memory-on-windows).
+- **#392 is good here, and better with [four changes](#what-392-should-change-for-windows).** With checks, 14 of the 48 rows in the two large tables are faster with them, and none is slower. An `Add` to one of [32 arrays that are 16 apart](#many-arrays-on-windows) is, by 8%.
+- **With the changes and with checks, nothing is slower than on `main` with up to 32 arrays.** The exceptions are making an array that needs a new stack, and using 32 that are 89 apart.
+- **With more arrays at once, [some things are slower](#many-arrays-on-windows).** Without checks, [reading by index](#everything-else-on-windows) is too, and an `Add` to one of 32 arrays that are 16 apart.
+- **Memory was good in these runs, and heat never slowed them.** At other times, random reads in a few megabytes are [much slower](#slow-memory-on-windows).
 
 ### What #392 should change for Windows
 
-**Spread the stacks over 16 MB,** as `c6bdee58` does. With checks, no row in the tables further down is slower with it than in #392, and eleven are faster. It changes two things:
+`717dcbe4` has four changes, each in a commit of its own. They change every platform, but were timed and tested only on Windows:
 
-- **A stack starts anywhere in 16 MB,** not near one of two places. In #392, the pages start over after 89 stacks, which is too few for 1,000 arrays. And many stacks can get [slow memory](#slow-memory-on-windows) at once.
-- **A stack's memory ends at a multiple of 64 KB of addresses.** In #392, the end moves with the start, into the middle of 64 KB. That makes random reads of 1,000,000 items 4 to 10% slower, and adding that many with an adder or `AddMany` 17 and 14%.
+1. **Spread the stacks over 16 MB.** They start in 4,091 pages in turn, each 1,931 after the one before. What a stack gets when it grows ends at a multiple of 64 KB of addresses. In #392:
+   - They start in 89 pages in turn. That's too few for 1,000 arrays, whose pages push each other out of the TLB.
+   - All start near one of two places in 16 MB, so many can get [slow memory](#slow-memory-on-windows) at once.
+   - What they get ends in the middle of 64 KB, which makes arrays of 1,000,000 items slower.
+2. **Let Zero C# inline `ArrayDynamic<T>.Destroy` again.** Since `9a314035`, it isn't, so its caller can't keep the two fields of the `ArrayDynamic` in registers. A loop with `Add` in the same function reads them from memory each time.
+3. **Inline three small functions that each new array calls,** and read before an atomic change in `MemoryBudget.Add`.
+4. **Reserve the addresses of 16 stacks at once.** Windows takes about as long for that as for one stack, and longer the more stacks there are.
 
-**It changes a Mac too, where it wasn't timed.** It gives the pages 1,024 places there, not 89. In [a trial with 1,021](#why), 32 arrays that are 16 apart got 8 to 12% slower, and reads from 4,096 faster. So time it there first.
+This is what each adds to the ones before it, with checks. These are other runs than in the tables below:
 
-**Let Zero C# inline `ArrayDynamic<T>.Destroy` again,** with `[MethodImpl(MethodImplOptions.AggressiveInlining)]`. That's on no branch yet:
+| Nanoseconds | #392 | With 1 | With 1 and 2 | With 1 to 3 | With all four |
+|---|---|---|---|---|---|
+| Read the first item of a random one of 1,024 arrays | 5.40 (5.31–5.43) | 1.70 (1.69–1.72) | 1.70 (1.70–1.72) | 1.70 (1.69–1.71) | 1.70 (1.69–1.71) |
+| Read a new array of 1,000,000 items in a random order, ten times | 7.17 (7.04–7.25) | 6.48 (6.39–6.58) | 6.41 (6.40–6.47) | 6.57 (6.41–6.67) | 6.54 (6.47–6.62) |
+| Add with an adder, 1,000,000 items | 0.88 (0.87–0.90) | 0.69 (0.67–0.70) | 0.69 (0.67–0.71) | 0.69 (0.66–0.73) | 0.68 (0.66–0.69) |
+| `Add` while an array grows to 1,000,000 items | 4.50 (4.45–4.56) | 4.37 (4.32–4.45) | 3.64 (3.60–3.66) | 3.65 (3.63–3.91) | 3.61 (3.59–3.63) |
+| Make an array, add 16 items and destroy it | 226 (223–228) | 224 (222–226) | 213 (212–217) | 206 (201–213) | 214 (203–217) |
+| The same on `Memory.Stack` | 74.4 (73.4–97.4) | 96.1 (75.7–98.5) | 56.5 (55.8–58.5) | 53.1 (51.7–54.1) | 52.5 (52.2–53.6) |
+| Make an array that needs a new stack, and add one item | 7,943 (7,802–8,213) | 8,046 (7,688–8,222) | 7,922 (7,767–8,148) | 7,991 (7,379–8,258) | 2,952 (2,856–3,011) |
 
-| Nanoseconds | #392 | With both changes | #392, no checks | With both changes, no checks |
-|---|---|---|---|---|
-| `Add` while it grows to 1,000,000 items | 4.50 (4.49–4.62) | 3.65 (3.65–3.68) | 4.34 (4.33–4.37) | 3.49 (3.46–3.50) |
-| Make an array, add 16 items and destroy it | 224 (223–225) | 211 (209–218) | 125 (125–128) | 104 (103–111) |
-| The same on a shared stack | 68.2 (67.0–91.6) | 52.0 (51.3–53.9) | 40.9 (40.6–62.5) | 25.3 (25.3–26.0) |
-| The same on `Memory.Stack` | 74.2 (73.6–98.1) | 55.5 (54.9–64.0) | 47.2 (46.8–48.0) | 32.9 (31.4–34.5) |
-
-- **Since `31b9f914`, it isn't inlined.** So its caller hands over the address of the `ArrayDynamic` itself, and can't keep that struct's two fields in registers. A loop with `Add` in the same function reads them from memory again each time, as the machine code shows.
-- **With both changes, the first three rows are within 5% of what they were before `31b9f914`.** `Memory.Stack` is newer.
-- **With checks, nothing else is clearly slower than with the spreading alone.** An `Add` to one of 32 of the 512 took 10% longer in the mean of 180 runs, but the machine code of its loop is the same.
-- **Not timed with it:** a Mac, the games, and most rows without checks.
-- **Any other method of `ArrayDynamic<T>` that isn't inlined should do the same,** such as `AsSpan`. That wasn't timed.
-
-**Keep reserving more than 2 GB for a stack,** as both versions do. Windows takes longer for each new one of exactly 2 GB: 0.5 ms for the 2,000th. The first 2,000 took 250 µs each then, and take 7.7 now.
-
-The tests of `Dna.Runtime.Memory` and `Dna.Runtime.Collections` pass on this PC with both changes, in Debug and Release.
+- **Take the first change, not `c6bdee58`,** this branch's older way to spread them. There, stacks that are 16 apart are always a multiple of 16 pages apart, so their pages push each other out of the TLB. With 256 such arrays, a read takes 2.92 ns, and 1.71 in #392.
+- **Arrays that are 1 to 64 apart are all fast, as in #392.** Among 128 or 256 of them, no read takes longer than 1.8 ns. With `c6bdee58`, it took up to 4.3.
+- **Time all four on a Mac before #392 takes them,** and the first alone, which is `717dcbe4~3`. Stacks start in 1,019 pages there. In [a trial with 1,021](#why), 32 arrays that are 16 apart got 8 to 12% slower, probably because they were always 16 pages apart. Now they aren't.
+- **Without the second, the row with `Memory.Stack` jumps** between 74 and 98 ns from run to run, in #392 too.
+- **The fourth is the most code,** and helps only while more arrays are alive than ever before. Then each of 100 takes 2.8 µs to make, and 3.7 without it. With 10,000, it's 2.9 and 35.
+- **The fourth also keeps a new stack cheap with a smaller `MaximumStackBytes`.** With 1 GB, each of 2,000 takes 67 µs in #392, and 2.9 with it. Windows is slow at reserving many blocks of more than 256 MB, up to 2 GB.
+- **The fourth may win nothing on a Mac,** if macOS takes longer for 16 stacks than for one. Then only Windows should reserve 16 at once.
+- **Not worth it:** inlining `AsSpan`, `Clear` and `GetEnumerator` too won nothing. With 24 places in a page for the first item, not 16, a read from 128 arrays was 6% faster, but some others were up to 2% slower.
+- **All tests pass on this PC with the changes,** in Debug and Release, with other programs' Vulkan layers turned off.
 
 ### Many arrays on Windows
 
-| Nanoseconds | `main` | #392 | #392, spread | `main`, no checks | #392, no checks |
+| Nanoseconds | `main` | #392 | #392, changed | `main`, no checks | #392, changed, no checks |
 |---|---|---|---|---|---|
-| Read the first item of a random one of 2 arrays | 1.19 (1.19–1.19) | 1.12 (1.12–1.12) | 1.12 (1.12–1.12) | 0.99 (0.99–0.99) | 0.81 (0.81–0.81) |
-| `Add` to a random one of 32 arrays | 5.16 (4.35–8.03) | 2.85 (2.82–5.12) | 4.45 (2.84–5.13) | 3.41 (3.31–3.62) | 2.88 (2.81–4.55) |
-| Read the first item of a random one of 32 arrays | 1.20 (1.20–1.20) | 1.13 (1.12–1.13) | 1.13 (1.13–1.13) | 0.99 (0.99–0.99) | 0.82 (0.82–0.82) |
-| `Add` to a random one of 512 arrays | 5.20 (5.05–6.07) | 7.10 (3.97–9.55) | 9.48 (6.88–9.50) | 3.98 (3.96–4.02) | 8.24 (7.45–9.32) |
-| Read the first item of a random one of 512 arrays | 1.64 (1.62–1.66) | 1.65 (1.64–1.66) | 1.61 (1.60–1.62) | 1.54 (1.54–1.56) | 1.23 (1.21–1.24) |
-| `Add` to a random one of 32 of the 512, each 16 after the one before | 4.38 (4.36–4.39) | 2.90 (2.87–4.10) | 2.91 (2.84–5.11) | 3.35 (3.34–3.41) | 3.96 (2.90–4.96) |
-| Read the first item of a random one of those 32 | 1.20 (1.20–1.20) | 1.13 (1.13–1.13) | 1.13 (1.13–1.14) | 0.99 (0.99–0.99) | 0.82 (0.82–0.82) |
-| 6 `ArrayBounded`s of 10,000 numbers in step, each number | 0.48 (0.48–0.48) | 0.48 (0.48–0.49) | 0.48 (0.48–0.49) | 0.48 (0.48–0.52) | 0.48 (0.48–0.48) |
-| 12 `ArrayBounded`s of 10,000 numbers in step, each number | 0.50 (0.50–0.52) | 0.50 (0.50–0.52) | 0.50 (0.50–0.50) | 0.50 (0.50–0.50) | 0.50 (0.50–0.50) |
-| 12 `ArrayBounded`s of 300,000 numbers in step, each number | 6.71 (6.71–6.72) | 6.72 (6.71–6.72) | 6.71 (6.69–6.71) | 6.71 (6.69–6.72) | 6.70 (6.69–6.73) |
-| 6 `ArrayDynamic`s of 10,000 numbers in step, each number | 0.48 (0.48–0.49) | 0.48 (0.48–0.93) | 0.48 (0.48–0.48) | 0.48 (0.48–0.49) | 0.48 (0.48–0.48) |
-| 12 `ArrayDynamic`s of 10,000 numbers in step, each number | 0.50 (0.50–0.54) | 0.50 (0.50–0.50) | 0.50 (0.50–0.52) | 0.50 (0.50–0.50) | 0.50 (0.50–0.59) |
-| 12 columns of 10,000 entities in step, each number | 0.50 (0.50–0.56) | 0.50 (0.50–0.53) | 0.50 (0.50–0.52) | 0.50 (0.50–0.50) | 0.50 (0.50–0.51) |
-| Read one `ArrayDynamic` and write the next, 1,000 items | 0.73 (0.73–0.76) | 0.73 (0.73–0.73) | 0.73 (0.73–0.73) | 0.73 (0.73–0.73) | 0.73 (0.73–0.73) |
-| Read a random one of 30,000 items of 64 bytes, `ArrayDynamic` | 1.17 (1.16–1.17) | 1.03 (1.03–1.04) | 1.03 (1.03–1.03) | 1.17 (1.17–1.17) | 1.02 (1.02–1.02) |
-| The same, `ArrayBounded` | 1.15 (1.15–1.17) | 1.15 (1.15–1.16) | 1.16 (1.15–1.16) | 1.15 (1.15–1.15) | 1.15 (1.15–1.16) |
+| Read the first item of a random one of 2 arrays | 1.19 (1.19–1.19) | 1.12 (1.12–1.12) | 1.12 (1.12–1.12) | 0.98 (0.98–0.99) | 0.81 (0.81–0.81) |
+| Read the first item of a random one of 32 arrays | 1.20 (1.20–1.20) | 1.12 (1.12–1.12) | 1.12 (1.12–1.12) | 0.99 (0.99–0.99) | 0.82 (0.82–0.82) |
+| Read the first item of a random one of 128 arrays | 1.20 (1.20–1.20) | 1.29 (1.28–1.30) | 1.30 (1.29–1.30) | 1.00 (1.00–1.00) | 0.96 (0.94–0.96) |
+| Read the first item of a random one of 512 arrays | 1.62 (1.62–1.62) | 1.63 (1.61–1.64) | 1.61 (1.61–1.61) | 1.54 (1.54–1.54) | 1.18 (1.18–1.18) |
+| Read the first item of a random one of 1,024 arrays | 1.88 (1.87–1.90) | 5.52 (5.43–5.60) | 1.70 (1.70–1.71) | 1.80 (1.78–1.80) | 1.27 (1.27–1.29) |
+| Read the first item of a random one of 4,096 arrays | 2.75 (2.75–2.76) | 17.3 (17.2–17.5) | 15.8 (15.7–16.1) | 2.50 (2.50–2.53) | 15.4 (15.3–15.6) |
+| Read the first item of a random one of 32 arrays, each 16 after the one before | 1.20 (1.20–1.20) | 1.12 (1.12–1.12) | 1.12 (1.12–1.12) | 0.99 (0.99–1.00) | 0.82 (0.82–0.82) |
+| Read the first item of a random one of 256 arrays, each 16 after the one before | 1.82 (1.82–1.83) | 1.71 (1.71–1.71) | 1.69 (1.69–1.70) | 1.64 (1.63–1.64) | 1.27 (1.26–1.29) |
+| Read the first item of a random one of 32 arrays, each 89 after the one before | 1.20 (1.20–1.20) | 1.91 (1.90–1.91) | 1.91 (1.90–1.91) | 1.05 (1.05–1.06) | 2.08 (1.98–2.12) |
+| Make an array that needs a new stack, and add one item | 518 (512–564) | 7,738 (7,700–7,838) | 2,937 (2,910–3,011) | 323 (316–333) | 2,869 (2,816–2,936) |
+| 6 `ArrayBounded`s of 10,000 numbers in step, each number | 0.48 (0.48–0.49) | 0.48 (0.48–0.49) | 0.48 (0.48–0.52) | 0.48 (0.48–0.48) | 0.48 (0.48–0.52) |
+| 12 `ArrayBounded`s of 10,000 numbers in step, each number | 0.50 (0.50–0.50) | 0.50 (0.50–0.50) | 0.50 (0.50–0.50) | 0.50 (0.50–0.50) | 0.50 (0.50–0.51) |
+| 12 `ArrayBounded`s of 300,000 numbers in step, each number | 6.70 (6.68–6.71) | 6.71 (6.69–6.72) | 6.71 (6.68–6.71) | 6.70 (6.69–6.72) | 6.71 (6.69–6.72) |
+| 6 `ArrayDynamic`s of 10,000 numbers in step, each number | 0.48 (0.48–0.49) | 0.48 (0.48–0.48) | 0.48 (0.48–0.91) | 0.48 (0.48–0.49) | 0.48 (0.48–0.48) |
+| 12 `ArrayDynamic`s of 10,000 numbers in step, each number | 0.51 (0.50–0.56) | 0.50 (0.50–0.50) | 0.50 (0.50–0.50) | 0.50 (0.50–0.50) | 0.50 (0.50–0.50) |
+| 12 columns of 10,000 entities in step, each number | 0.51 (0.50–0.52) | 0.51 (0.50–0.51) | 0.51 (0.50–0.51) | 0.50 (0.50–0.50) | 0.50 (0.50–0.51) |
+| Read one `ArrayDynamic` and write the next, 1,000 items | 0.76 (0.73–0.76) | 0.73 (0.72–0.73) | 0.73 (0.72–0.73) | 0.73 (0.73–0.73) | 0.73 (0.73–0.73) |
+| Read a random one of 30,000 items of 64 bytes, `ArrayDynamic` | 1.16 (1.16–1.17) | 1.03 (1.02–1.03) | 1.03 (1.03–1.03) | 1.17 (1.17–1.19) | 1.02 (1.02–1.04) |
+| The same, `ArrayBounded` | 1.15 (1.15–1.24) | 1.16 (1.15–1.17) | 1.15 (1.15–1.16) | 1.15 (1.15–1.17) | 1.15 (1.14–1.15) |
 
-- **Every row without `Add` is as fast as on `main`, or faster.**
+- **Up to 512 arrays, a read is as fast as on `main` or faster,** except with 128, where it takes 8% longer, and with 32 that are 89 apart.
+- **Thousands of small arrays stay slow:** with 4,096, a read takes 5.7 times as long as on `main`.
+- **32 arrays that are 89 apart** start at the same place in their page, so L1 can't keep them all.
+- **An array that needs a new stack** takes 5.7 times as long to make as on `main`, and in #392 15 times. That's the mean of 2,000.
 - **12 `ArrayBounded`s of 300,000 numbers still push each other out of L1,** on `main` too. That's what step 5 of [the cure](#the-cure) is for.
 
-How far this goes, with cases that the script doesn't have:
+An `Add` to one of many arrays jumps between a few speeds from run to run, on `main` too. So this is the mean of at least 79 runs, with checks. A difference of less than 7% isn't one here:
 
-| Nanoseconds | `main` | #392 | #392, spread |
+| Mean nanoseconds | `main` | #392 | #392, changed |
 |---|---|---|---|
-| Read the first item of a random one of 64 arrays | 1.20 (1.20–1.20) | 1.13 (1.13–1.13) | 1.13 (1.13–1.13) |
-| Read the first item of a random one of 128 arrays | 1.20 (1.20–1.20) | 1.29 (1.29–1.32) | 1.30 (1.30–1.30) |
-| Read the first item of a random one of 1,024 arrays | 1.88 (1.88–1.89) | 5.37 (5.29–5.62) | 1.70 (1.69–1.70) |
-| Read the first item of a random one of 4,096 arrays | 2.75 (2.75–2.76) | 17.3 (17.2–17.5) | 15.8 (15.6–16.1) |
-| Read the first item of a random one of 32 arrays, each 89 after the one before | 1.20 (1.20–1.20) | 1.91 (1.89–1.91) | 1.90 (1.90–1.91) |
-| Make an array that needs a new stack, and add one item | 523 (521–541) | 7,734 (7,602–8,317) | 7,616 (7,428–7,659) |
+| `Add` to a random one of 32 arrays | 5.9 | 4.3 | 4.2 |
+| `Add` to a random one of 128 arrays | 5.3 | 6.6 | 7.0 |
+| `Add` to a random one of 512 arrays | 6.7 | 8.5 | 8.4 |
+| `Add` to a random one of 1,024 arrays | 8.6 | 19.1 | 10.3 |
+| `Add` to a random one of 4,096 arrays | 13.1 | 39.8 | 36.0 |
+| `Add` to a random one of 32 arrays, each 16 after the one before | 4.6 | 4.2 | 4.5 |
+| `Add` to a random one of 256 arrays, each 16 after the one before | 9.0 | 6.4 | 6.1 |
 
-An `Add` to one of many arrays jumps between two speeds from run to run, on `main` too. So this is the mean of 80 runs. A difference of less than 10% isn't one there:
-
-| Mean nanoseconds of 80 runs | `main` | #392 | #392, spread |
-|---|---|---|---|
-| `Add` to a random one of 32 arrays | 6.1 | 4.1 | 4.3 |
-| `Add` to a random one of 64 arrays | 5.8 | 4.5 | 4.2 |
-| `Add` to a random one of 128 arrays | 5.8 | 6.4 | 6.9 |
-| `Add` to a random one of 512 arrays | 6.4 | 8.5 | 8.2 |
-| `Add` to a random one of 1,024 arrays | 8.5 | 19.3 | 9.6 |
-| `Add` to a random one of 4,096 arrays | 13.0 | 40.6 | 35.3 |
-
-- **Spreading helps most with about 1,000 arrays:** a read is faster than on `main` then, and an `Add` takes 1.1 times as long, not 2.3.
-- **Thousands of small arrays stay slow:** with 4,096, a read takes 5.7 times as long as on `main`, and an `Add` 2.7 times.
-- **32 arrays that are 89 apart** start at the same place in their page, so L1 can't keep them all.
-- **An array that needs a new stack** takes 15 times as long to make as on `main`, and on [the Mac](#many-arrays-and-where-they-start) 34 times.
+- **From 128 arrays on, an `Add` is slower than on `main`,** unless they're 16 apart: with 1,024, it takes 1.2 times as long, and 2.2 times in #392.
+- **With 32 that are 16 apart, the third change makes an `Add` 8% slower than in #392.** The speeds are the same, but the slowest comes in 58% of the runs, not in 43%.
+- **Without checks, an `Add` to one of those 32 is slower than on `main`:** 4.8 ns, and 3.4 there. It's the same in #392.
 
 ### Everything else on Windows
 
-| Nanoseconds | `main` | #392 | #392, spread | `main`, no checks | #392, no checks |
+| Nanoseconds | `main` | #392 | #392, changed | `main`, no checks | #392, changed, no checks |
 |---|---|---|---|---|---|
-| The longest `Add` while an array grows to 1,000,000 items | 5,600,300 (5,565,100–5,675,400) | 18,100 (17,600–19,100) | 18,700 (15,000–40,300) | 5,334,800 (5,293,300–5,343,800) | 16,400 (14,300–20,700) |
-| `Add` while it grows to 1,000,000 items | 15.5 (15.4–15.5) | 4.50 (4.47–4.57) | 4.37 (4.35–4.45) | 13.8 (13.7–13.9) | 4.35 (4.33–4.38) |
-| `Add` with room, 1,000 items | 2.21 (2.21–2.24) | 0.98 (0.97–1.21) | 0.97 (0.97–1.21) | 2.06 (2.06–2.08) | 0.75 (0.74–0.75) |
-| `Add` with room, 1,000,000 items, once | 3.93 (3.76–4.12) | 3.33 (3.27–3.46) | 3.30 (3.21–3.40) | 3.79 (3.78–3.80) | 3.27 (3.21–3.36) |
-| `Add` with room, 1,000,000 items, ten times | 3.75 (3.74–3.78) | 2.16 (1.33–2.17) | 2.13 (1.28–2.14) | 3.65 (3.57–3.70) | 2.06 (1.97–2.07) |
-| Make an array, add 16 items and destroy it | 1,464 (1,453–1,491) | 224 (223–226) | 224 (222–225) | 795 (775–802) | 125 (125–126) |
-| Read by index, 1,000 items | 1.21 (1.21–1.21) | 0.75 (0.73–0.77) | 0.74 (0.73–0.80) | 0.59 (0.58–0.59) | 0.73 (0.64–0.74) |
-| Read by span, 1,000 items | 0.27 (0.27–0.28) | 0.27 (0.26–0.27) | 0.27 (0.27–0.27) | 0.27 (0.26–0.27) | 0.27 (0.26–0.33) |
-| Read a new array of 1,000,000 items in a random order, once | 7.73 (7.46–7.84) | 7.83 (7.73–7.96) | 7.51 (7.41–7.55) | 7.05 (6.96–7.15) | 6.84 (6.78–6.90) |
-| The same, ten times | 6.39 (6.35–6.46) | 7.08 (7.02–7.15) | 6.42 (6.32–6.59) | 6.05 (5.96–6.10) | 6.15 (6.14–6.27) |
-| Get a component of one of 10,000 entities | 17.9 (17.6–19.4) | 18.2 (18.2–18.3) | 18.2 (18.2–18.3) | 15.6 (15.6–15.7) | 14.7 (14.7–14.8) |
-| Get a component of one of 100,000 entities | 23.8 (23.8–23.9) | 23.9 (23.7–24.2) | 23.6 (23.5–23.9) | 19.9 (19.9–20.1) | 19.7 (19.6–19.8) |
-| Make an entity | 304 (294–305) | 249 (233–253) | 248 (237–250) | 232 (222–239) | 201 (195–208) |
-| Destroy an entity | 77.7 (76.6–84.6) | 66.8 (64.5–68.6) | 65.0 (64.1–65.7) | 68.9 (67.8–69.9) | 63.7 (63.0–68.0) |
-| Replace an entity, one of 100,000 | 392 (387–394) | 348 (339–357) | 351 (336–368) | 312 (305–318) | 299 (296–305) |
-| Add and remove a tag | 312 (306–317) | 262 (258–267) | 245 (243–275) | 276 (268–287) | 237 (235–246) |
-| Loop over entities | 1.34 (1.34–1.35) | 1.34 (1.34–1.34) | 1.34 (1.34–1.34) | 1.34 (1.31–1.34) | 1.34 (1.31–1.34) |
-| The longest pause while making 100,000 entities | 1,016,200 (1,009,300–1,022,700) | 870,300 (803,300–931,900) | 895,500 (812,300–935,500) | 996,900 (989,100–1,010,600) | 841,800 (835,400–865,000) |
+| The longest `Add` while an array grows to 1,000,000 items | 5,615,300 (5,563,700–5,648,700) | 17,000 (15,800–19,700) | 15,600 (14,600–19,500) | 5,333,400 (5,293,500–5,346,400) | 15,000 (14,500–15,700) |
+| `Add` while it grows to 1,000,000 items | 15.6 (15.5–15.8) | 4.48 (4.45–4.50) | 3.61 (3.59–3.66) | 13.7 (13.6–13.8) | 3.48 (3.45–3.60) |
+| `Add` with room, 1,000 items | 2.20 (2.20–2.21) | 0.97 (0.97–1.21) | 0.97 (0.97–1.21) | 2.05 (2.05–2.06) | 0.75 (0.74–0.75) |
+| `Add` with room, 1,000,000 items, once | 3.89 (3.68–4.21) | 3.33 (3.25–3.39) | 3.30 (3.26–3.37) | 3.80 (3.60–3.81) | 3.27 (3.21–3.30) |
+| `Add` with room, 1,000,000 items, ten times | 3.70 (3.46–3.86) | 2.16 (1.34–2.17) | 2.13 (1.28–2.14) | 3.70 (3.56–3.72) | 2.04 (2.03–2.05) |
+| Make an array, add 16 items and destroy it | 1,456 (1,449–1,497) | 224 (223–226) | 209 (203–216) | 787 (779–813) | 98.3 (97.9–102.3) |
+| Read by index, 1,000 items | 1.21 (1.21–1.22) | 0.73 (0.73–0.78) | 0.74 (0.73–0.80) | 0.59 (0.58–0.59) | 0.65 (0.64–0.73) |
+| Read by span, 1,000 items | 0.27 (0.27–0.27) | 0.27 (0.26–0.33) | 0.34 (0.26–0.35) | 0.27 (0.27–0.27) | 0.27 (0.26–0.33) |
+| Read a new array of 1,000,000 items in a random order, once | 7.48 (7.35–7.78) | 7.86 (7.70–7.96) | 7.55 (7.34–7.67) | 7.01 (6.95–7.05) | 6.55 (6.47–6.59) |
+| The same, ten times | 6.26 (6.10–6.42) | 7.05 (6.97–7.26) | 6.40 (6.28–6.46) | 5.90 (5.84–6.04) | 5.63 (5.59–5.73) |
+| Get a component of one of 10,000 entities | 17.6 (17.5–18.8) | 18.2 (18.2–18.8) | 18.2 (18.1–19.0) | 15.6 (15.6–15.6) | 14.7 (14.5–14.7) |
+| Get a component of one of 100,000 entities | 23.8 (23.7–23.9) | 23.7 (23.6–23.8) | 23.6 (23.6–23.8) | 19.9 (19.9–20.1) | 19.5 (19.5–19.6) |
+| Make an entity | 292 (287–308) | 250 (247–255) | 245 (236–248) | 241 (238–251) | 207 (204–215) |
+| Destroy an entity | 82.0 (78.1–84.4) | 65.1 (64.8–71.9) | 64.3 (62.6–71.4) | 69.7 (69.1–70.3) | 63.4 (62.3–63.8) |
+| Replace an entity, one of 100,000 | 383 (374–398) | 348 (346–352) | 345 (341–354) | 310 (307–321) | 310 (298–313) |
+| Add and remove a tag | 315 (303–331) | 255 (243–267) | 255 (250–277) | 272 (269–272) | 232 (231–242) |
+| Loop over entities | 1.34 (1.33–1.34) | 1.34 (1.30–1.34) | 1.34 (1.34–1.34) | 1.34 (1.31–1.34) | 1.34 (1.34–1.34) |
+| The longest pause while making 100,000 entities | 1,016,400 (1,011,800–1,021,900) | 889,900 (824,300–891,000) | 867,300 (836,800–889,300) | 1,004,700 (979,900–1,009,400) | 901,600 (856,200–909,600) |
 | Add with an adder, 1,000 items | – | 0.50 (0.50–0.50) | 0.50 (0.50–0.50) | – | 0.50 (0.50–0.50) |
-| Add with an adder, 1,000,000 items | – | 0.78 (0.73–0.87) | 0.66 (0.64–0.69) | – | 0.78 (0.74–0.82) |
-| `AddMany`, 1,000 items | – | 0.66 (0.65–0.66) | 0.66 (0.66–0.67) | – | 0.67 (0.67–0.67) |
-| `AddMany`, 1,000,000 items | – | 1.24 (1.21–1.37) | 1.08 (1.06–1.13) | – | 1.27 (1.22–1.32) |
-| Make an array on a shared stack, add 16 items and destroy it | – | 68.0 (66.9–69.0) | 69.5 (68.1–89.7) | – | 62.3 (40.6–63.7) |
-| The same with an adder | – | 46.5 (46.0–47.5) | 46.5 (45.8–46.9) | – | 25.0 (23.2–29.8) |
-| `Add` with room, above an array of 400 KB, 1,000 items | – | 0.97 (0.97–1.22) | 0.97 (0.97–1.22) | – | 0.75 (0.74–0.76) |
-| Read by index there | – | 0.74 (0.73–0.75) | 0.74 (0.73–0.81) | – | 0.73 (0.65–0.74) |
-| Read a new array of 1,000,000 items in a random order, on a stack that's kept | – | 7.78 (7.76–7.88) | 7.34 (7.28–7.73) | – | 6.85 (6.72–6.97) |
-| `Add` with room there, 1,000,000 items | – | 2.81 (2.28–3.13) | 2.57 (2.26–3.28) | – | 3.18 (2.79–3.40) |
-| Make an array on `Memory.Stack`, add 16 items and destroy it | – | 74.3 (72.5–99.6) | 75.2 (74.0–97.6) | – | 46.9 (46.7–48.2) |
+| Add with an adder, 1,000,000 items | – | 0.88 (0.87–0.89) | 0.68 (0.67–0.68) | – | 0.66 (0.64–0.68) |
+| `AddMany`, 1,000 items | – | 0.66 (0.65–0.67) | 0.66 (0.65–0.68) | – | 0.67 (0.67–0.67) |
+| `AddMany`, 1,000,000 items | – | 1.43 (1.39–1.44) | 1.09 (1.03–1.09) | – | 1.08 (1.03–1.08) |
+| Make an array on a shared stack, add 16 items and destroy it | – | 72.8 (67.9–91.7) | 51.8 (50.6–52.2) | – | 24.6 (24.4–25.3) |
+| The same with an adder | – | 47.0 (46.5–60.4) | 43.3 (42.9–45.7) | – | 22.7 (21.0–23.2) |
+| `Add` with room, above an array of 400 KB, 1,000 items | – | 0.97 (0.97–1.21) | 0.97 (0.97–1.21) | – | 0.75 (0.74–0.75) |
+| Read by index there | – | 0.75 (0.73–0.80) | 0.77 (0.73–0.80) | – | 0.64 (0.64–0.73) |
+| Read a new array of 1,000,000 items in a random order, on a stack that's kept | – | 7.79 (7.72–7.95) | 7.39 (7.31–7.45) | – | 6.47 (6.42–6.54) |
+| `Add` with room there, 1,000,000 items | – | 2.66 (2.45–3.16) | 2.81 (2.56–3.25) | – | 3.22 (2.94–3.33) |
+| Make an array on `Memory.Stack`, add 16 items and destroy it | – | 78.1 (75.9–97.4) | 52.2 (52.1–54.1) | – | 31.8 (31.3–33.3) |
 
-- **With checks, one row is slower in #392 than on `main`:** 1,000,000 items in a random order, ten times, by 11%. Spread, none is.
-- **Without checks, reading by index is slower than on `main`,** by 24%, and those random reads by 2%.
+- **With checks, one row is slower in #392 than on `main`:** 1,000,000 items in a random order, ten times, by 13%. With the changes, none is.
+- **Without checks, reading by index is slower than on `main`,** by 10 or 24%, depending on where the code lies. It's the same in #392.
+- **Reading by span is as fast in all.** It jumps between 0.27 and 0.34 from run to run, and the machine code of its loop is the same.
 - **An adder beats `AddMany` here.** On the Mac, `AddMany` beats it with 1,000,000 items.
 - **Zero C#'s own copy function moves one byte at a time on Windows.** In other runs with Windows' function, the longest `Add` on `main` took 3.4 ms, not 5.5, and arenaOS was about 6% faster on `main` and #392.
 
-The games are the middle of five runs, with the shortest and the longest. ArenaOS is 4% faster than on `main`, and 3% when it's spread. PlanetOS is as fast:
+The games are the middle of 12 runs, each with DNA's functions in another order, with the shortest and the longest:
 
-| Seconds to replay | `main` | #392 | #392, spread |
+| Seconds to replay | `main` | #392 | #392, changed |
 |---|---|---|---|
-| ArenaOS | 9.04 (9.02–9.22) | 8.67 (8.55–8.73) | 8.78 (8.65–8.81) |
-| PlanetOS | 3.31 (3.27–3.36) | 3.24 (3.15–3.40) | 3.26 (3.18–3.27) |
+| ArenaOS | 9.24 (9.06–9.32) | 8.81 (8.68–8.91) | 8.76 (8.57–8.84) |
+| PlanetOS | 3.29 (3.12–3.34) | 3.29 (3.15–3.35) | 3.30 (3.17–3.35) |
+
+- **ArenaOS is about 5% faster than on `main`,** in #392 and with the changes, and faster in each of the 12 orders.
+- **PlanetOS is as fast in all three.**
 
 ### Slow memory on Windows
 
@@ -248,25 +253,19 @@ Sometimes Windows gives a program memory whose pages push each other out of the 
 - **It comes and goes,** within half a minute or for hours. Every version has it at times, `main` too.
 - **It depends on where an address is in 16 MB.** Once, when all places were tried, about 3 of the 16 MB were slow. So stacks that start close together there get it at once.
 
-To get a component of one of 100,000 entities takes 24 ns in good memory. This is how many of 40 runs took more than 27 one morning. The slowest took 32:
+Getting a component of one of 100,000 entities shows it: that takes 24 ns in good memory, and more than 27 in slow memory. These runs were made while other programs were calm:
 
-| Version | Where its stacks start in 16 MB | Slow runs |
-|---|---|---|
-| `main` | It has none | 0 |
-| #392 at first | All at one place | 15 |
-| #392 with the cure | Within 352 KB | 3 |
-| The same, spread by an older form of `c6bdee58` | Everywhere | 0 |
-
-- **#392 now and `c6bdee58` were timed only in the afternoon,** when no version got slow memory. So how often they get it isn't known.
-- **Both places where #392's stacks start now can be slow at once.** They're 8 MB apart. One evening, trials at both were slow in 9 runs in a row, so two places aren't enough.
-- **Spreading makes it rarer, but doesn't avoid it.** An hour before that morning's runs, it came in 3 of 15 runs with the cure spread, in 6 with the cure alone, and in 4 with #392 at first.
-- **At its worst, that row took about 60 ns,** in #392 at first and on `main`. But both games took as long as usual in a run of the script while memory was often slow.
+- **Spreading the stacks makes it rarer, but doesn't prevent it.** In runs that took turns, it came in 6 of 165 with them spread in older ways, and in 26 of 138 with the cure, whose stacks all start within 352 KB.
+- **One evening, it came in 8 of 20 runs in `c6bdee58`'s way.** Getting a component took up to 54 ns then, and no other version was timed.
+- **The newest versions hardly had it yet:** 2 of 265 runs on `main`, 4 of 263 in #392, and none of 261 with the changes.
+- **Both places where #392's stacks start can be slow at once.** They're 8 MB apart. Another evening, trials at both were slow in 9 runs in a row, and so was `main`.
+- **At its worst, getting a component took about 65 ns,** on `main` and in #392 at first. But both games took as long as usual in a run of the script while memory was often slow.
 - **A small C program ended it for a while,** by taking 14 GB of memory and giving it back.
-- **#392's arrays probably get it less often on other PCs,** because it depends on the addresses that Windows gives them. But none was tried.
+- **It may be rarer on other PCs.** None was tried.
 
 ### Still open on Windows
 
-- **Step 5 makes the longest pause while making entities longer:** with the cure, it took 1.4 times as long as on `main`, and in #392 now, 0.86 times. A large block that grows is then often copied twice. With Windows' copy function, it took 0.93 ms, not 1.43.
+- **Step 5 makes the longest pause while making entities longer:** with the cure, it took 1.4 times as long as on `main`, and in #392 now, 0.88 times. A large block that grows is then often copied twice. With Windows' copy function, it took 0.93 ms, not 1.43.
 - **A test of step 5 crashes in about 1 of 5 runs on Windows:** `LargeBlocksDontAllStartAtTheSamePlaceInAPage`. It allows 4 of 32 blocks at the same place, and there are 5 then. It reports a leak, because it stops before it frees them. The blocks themselves were always right.
 
 ## On a Mac
@@ -304,7 +303,7 @@ Each number is the middle of five layouts of the code, each the better of two ru
 - **Step 2 of the cure matters most with many arrays:** without it, reading from 512 takes 3.15 ns, not 0.93.
 - **Two arrays, or a copy from one to the next, make no difference here.** On AMD, [two arrays do](#what-windows-answered).
 
-How far this goes, with cases that the script doesn't have:
+How far this goes, with cases that the script times now too:
 
 | Nanoseconds | `main` | #392 | #392 with the cure | The cure, 640 bytes only |
 |---|---|---|---|---|
