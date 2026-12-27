@@ -15,7 +15,7 @@ internal struct SeededRandom
     public float GetBetween(float least, float most)
     {
         _state = Noise.Mix(_state);
-        return float.Lerp(least, most, Noise.GetFraction(_state));
+        return Maths.Lerp(least, most, Noise.GetFraction(_state));
     }
 
     public int GetCount(int least, int most)

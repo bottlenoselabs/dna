@@ -115,7 +115,7 @@ internal readonly struct AnimationPosing : ISystem
             out var angle,
             out var offset);
         var share = playing.BlendSeconds > 0 ? stepSeconds / (playing.BlendSeconds + stepSeconds) : 1;
-        part.PosedAngle = float.Lerp(part.PosedAngle, angle, share);
+        part.PosedAngle = Maths.Lerp(part.PosedAngle, angle, share);
         part.PosedOffset = Vector2.Lerp(part.PosedOffset, offset, share);
         var pivotToMiddle = Matrix3x2.CreateTranslation(-part.Pivot);
         var turn = Matrix3x2.CreateRotation(part.PosedAngle + part.AddedAngle);

@@ -27,7 +27,7 @@ The game code rules keep C# to what doesn't need the garbage collector, exceptio
 | `DnaGame0013` | Code that compiles to a `finally` block: `finally`, `using`, `lock`, and `foreach` over an enumerator that's disposable, a class or an interface. `foreach` over an array or a span is fine |
 | `DnaGame0014` | A type that implements `IDisposable` or `IAsyncDisposable`, or a ref struct with a public `Dispose()` |
 | `DnaGame0015` | A call to `Equals(object)`, `GetHashCode()` or `System.HashCode` |
-| `DnaGame0016` | A math function that uses the C library, such as `MathF.Sin`, `Math.Pow` or `float.Atan2` |
+| `DnaGame0016` | A math function whose result can differ between computers, such as `MathF.Sin`, `Math.Pow` or `float.Lerp` |
 | `DnaGame0017` | A vector, quaternion, plane or matrix type from `System.Numerics` |
 | `DnaGame0018` | A static field larger than 64 bytes, also one that's `readonly` or behind a property |
 | `DnaGame0019` | A static field that can change, in a project with a [plugin](../02-making-a-game/14-plugins.md) or a [system](../02-making-a-game/12-entities.md#systems) |

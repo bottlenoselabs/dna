@@ -1,17 +1,17 @@
 # Maths
 
-`Maths`, in DNA Framework, has the math functions whose results would otherwise differ between platforms: `Sin`, `Cos`, `SinCos`, `Tan`, `Asin`, `Acos`, `Atan`, `Atan2`, `Exp`, `Log` and `Pow`. DNA Framework also has [vectors, quaternions and matrices](#vectors-quaternions-and-matrices) that give the same results everywhere. The functions take and return `float`, as `MathF`'s do:
+`Maths`, in DNA Framework, has the math functions whose results would otherwise differ between platforms: `Sin`, `Cos`, `SinCos`, `Tan`, `Asin`, `Acos`, `Atan`, `Atan2`, `Exp`, `Log`, `Pow` and `Lerp`. DNA Framework also has [vectors, quaternions and matrices](#vectors-quaternions-and-matrices) that give the same results everywhere. The functions take and return `float`, as `MathF`'s do:
 
 ```csharp
 var (sine, cosine) = Maths.SinCos(angle);
 var heading = Maths.Atan2(direction.Y, direction.X);
 ```
 
-- **`MathF.Sin`,** and the other functions of `MathF`, `Math`, `float` and `double` like it, can differ in the last bit between Windows, macOS, Linux and Zero C#.
+- **`MathF.Sin`,** and the other functions of `MathF`, `Math`, `float` and `double` like it, can give different results on different computers, and with Zero C#.
 - **A game that uses them** can play differently on another platform, and a [recording](02-input.md#recording-and-replaying) made there doesn't replay the same.
 - **`DnaGame0016`,** one of the [game code rules](../03-working-on-dna/03-compiler-rules.md#game-code-rules), finds them.
 
-Each function is within one bit of `(float)Math.X((double)x)`, .NET's `double` result rounded to `float`. Infinities, NaN and zeros give what `MathF` gives.
+Each function but `Lerp` is within one bit of `(float)Math.X((double)x)`, .NET's `double` result rounded to `float`, and gives what `MathF` gives for infinities, NaN and zeros.
 
 `Maths.MaxBranchless` does what `Math.Max` does, for systems that run on many entities:
 

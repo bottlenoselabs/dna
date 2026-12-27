@@ -13,8 +13,8 @@ public sealed class MathFunctionAnalyzer : DiagnosticAnalyzer
 {
     public static readonly DiagnosticDescriptor Descriptor = GameCodeDescriptors.Create(
         "DnaGame0016",
-        "Games don't use the C library's math functions",
-        "'{0}' comes from the operating system's C library, so its result can differ on each platform: use Maths, from bottlenoselabs.Dna.Runtime");
+        "Games don't use math functions whose results can differ",
+        "'{0}' can give a different result on another computer: use Maths, from bottlenoselabs.Dna.Runtime");
 
     private static readonly ImmutableHashSet<string> Types = ImmutableHashSet.Create(
         "System.Math",
@@ -58,7 +58,15 @@ public sealed class MathFunctionAnalyzer : DiagnosticAnalyzer
         "Log10P1",
         "Pow",
         "Cbrt",
-        "RootN");
+        "RootN",
+        "Lerp",
+        "MinNative",
+        "MaxNative",
+        "ClampNative",
+        "ConvertToIntegerNative",
+        "MultiplyAddEstimate",
+        "ReciprocalEstimate",
+        "ReciprocalSqrtEstimate");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Descriptor];
 
