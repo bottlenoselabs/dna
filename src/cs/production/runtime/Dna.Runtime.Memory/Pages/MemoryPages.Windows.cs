@@ -10,6 +10,7 @@ internal static partial class MemoryPages
     private const uint CommitType = 0x1000;
     private const uint ReserveType = 0x2000;
     private const uint DecommitType = 0x4000;
+    private const uint PagesOf64KB = 0x20400000;
     private const uint NoAccessOnWindows = 1;
     private const uint OnlyReadOnWindows = 2;
     private const uint ReadAndWriteOnWindows = 4;
@@ -19,7 +20,8 @@ internal static partial class MemoryPages
     {
         unsafe
         {
-            return Kernel32.AllocateVirtualMemory(null, sizeBytes, ReserveType, NoAccessOnWindows);
+            var address = Kernel32.AllocateVirtualMemory(null, sizeBytes, ReserveType | PagesOf64KB, NoAccessOnWindows);
+            return address != null ? address : Kernel32.AllocateVirtualMemory(null, sizeBytes, ReserveType, NoAccessOnWindows);
         }
     }
 
