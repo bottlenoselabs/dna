@@ -79,7 +79,15 @@ public readonly partial struct Thread
         var backOff = default(ThreadBackOff);
         while (Volatile.Read(ref start.IsStarted) == 0)
         {
-            backOff.Wait();
+            if (backOff.IsSpinning())
+            {
+                continue;
+            }
+
+            unsafe
+            {
+                ThreadSignal.Wait(&start.IsStarted, 0);
+            }
         }
 
         return new Thread(thread, start.Id);
@@ -128,15 +136,17 @@ public readonly partial struct Thread
         }
     }
 
-    private static void Enter(nint argument, out delegate*<void> function)
+    private static void Enter(nint argument)
     {
         unsafe
         {
             var start = (ThreadStart*)argument;
-            function = start->Function;
+            var function = start->Function;
             SetCurrentWork(start->Work);
             start->Id = CurrentId;
             Volatile.Write(ref start->IsStarted, 1);
+            ThreadSignal.WakeAll(&start->IsStarted);
+            function();
         }
     }
 

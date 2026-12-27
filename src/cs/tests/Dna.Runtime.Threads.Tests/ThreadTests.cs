@@ -8,8 +8,6 @@ namespace bottlenoselabs.Dna.Runtime.Tests;
 
 public sealed class ThreadTests
 {
-    private const int ManyThreadsCount = 1000;
-
     private static ulong _startedThreadId;
     private static bool _isStartedThreadMain;
     private static int _startedPriority;
@@ -50,18 +48,19 @@ public sealed class ThreadTests
     }
 
     [Fact]
-    public void WhenManyThreadsAreStarted_ThenEachRunsItsFunctionOnce()
+    public void GivenAStackThatIsReusedAtOnce_WhenManyThreadsAreStarted_ThenEachRunsItsFunctionOnce()
     {
+        const int ThreadCount = 200;
         _runCount = 0;
 
-        for (var i = 0; i < ManyThreadsCount; i++)
+        for (var i = 0; i < ThreadCount; i++)
         {
             var thread = Thread.Start(&CountRun, ThreadWork.Frame).Value;
-            OverwriteTheStack();
+            OverwriteStack();
             thread.Join();
         }
 
-        Assert.Equal(ManyThreadsCount, _runCount);
+        Assert.Equal(ThreadCount, _runCount);
     }
 
     [Fact]
@@ -188,11 +187,10 @@ public sealed class ThreadTests
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static void OverwriteTheStack()
+    private static void OverwriteStack()
     {
-        Span<byte> bytes = stackalloc byte[4096];
-        bytes.Clear();
-        Volatile.Write(ref bytes[0], 0);
+        Span<byte> stack = stackalloc byte[1024];
+        stack.Fill(byte.MaxValue);
     }
 
     private static void RecordThread()

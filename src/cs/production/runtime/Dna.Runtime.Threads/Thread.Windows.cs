@@ -58,12 +58,7 @@ public readonly partial struct Thread
     private static uint EnterOnWindows(nint start)
     {
         App.KeepStackForACrash(default);
-        Enter(start, out var function);
-        unsafe
-        {
-            function();
-        }
-
+        Enter(start);
         return 0;
     }
 }
