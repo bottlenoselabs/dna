@@ -793,6 +793,36 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
+    public void GivenASystemThatSchedulesTwoJobs_WhenItRuns_ThenItIsAProblem()
+    {
+        var target = _world.CreateEntity();
+        _ = _world.CreateEntity().Set(new TestSpeed { Value = 4 });
+        _world.AddSystem(new TwiceSchedulingSystem { Target = target });
+
+        _world.Progress();
+
+        Assert.Contains(LogMessages.Messages, static message => message.Contains("scheduled a second job on entities", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void GivenAWorldWithASingletonAndASystemWhoseJobsRan_WhenItIsDestroyed_ThenItGivesAllItsMemoryBack()
+    {
+        _world.Set(default(TestRecord));
+        var target = _world.CreateEntity();
+        for (var index = 0; index < 64; index++)
+        {
+            _ = _world.CreateEntity().Set(new TestSpeed { Value = 4 + index });
+        }
+
+        _world.AddSystem(new JobChangingSystem { Target = target });
+        _world.Progress();
+
+        _world.Destroy();
+
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
     public void GivenASystemWhoseJobsChangedEntities_WhenItRunsAgain_ThenNoGarbageIsMade()
     {
         _world.Set(default(TestRecord));

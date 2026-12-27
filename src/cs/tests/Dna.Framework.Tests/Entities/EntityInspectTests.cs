@@ -127,6 +127,7 @@ public sealed class EntityInspectTests : IDisposable
 
         Show();
 
+        Assert.False(_world.HasSingleton(World.MaximumComponentCount));
         Assert.False(_table.HasComponent(-1));
         Assert.False(_table.HasComponent(World.MaximumComponentCount));
         Assert.True(_table.GetTarget(World.MaximumComponentCount, 0).IsNone);
