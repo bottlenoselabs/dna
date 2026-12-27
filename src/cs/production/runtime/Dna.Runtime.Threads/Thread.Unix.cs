@@ -35,13 +35,8 @@ public readonly partial struct Thread
     {
         Span<byte> spareStack = stackalloc byte[App.SpareStackBytes];
         App.KeepStackForACrash(spareStack);
-        var function = Enter(start);
         var pool = TargetPlatform.IsMacOS ? ObjectiveC.PushAutoreleasePool() : 0;
-        unsafe
-        {
-            function();
-        }
-
+        Enter(start);
         if (TargetPlatform.IsMacOS)
         {
             ObjectiveC.PopAutoreleasePool(pool);

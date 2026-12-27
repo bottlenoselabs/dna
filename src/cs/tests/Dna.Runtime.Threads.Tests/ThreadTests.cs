@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 namespace bottlenoselabs.Dna.Runtime.Tests;
 
@@ -12,6 +13,7 @@ public sealed class ThreadTests
     private static int _startedPriority;
     private static bool _isStartedThrottled;
     private static int _isReleased;
+    private static int _runCount;
 
     [Fact]
     public void WhenAThreadIsStarted_ThenItsFunctionRunsOnAThreadOfItsOwn()
@@ -43,6 +45,22 @@ public sealed class ThreadTests
         Assert.NotEqual(0UL, second.Id);
         Assert.NotEqual(first.Id, second.Id);
         Assert.NotEqual(Thread.CurrentId, first.Id);
+    }
+
+    [Fact]
+    public void GivenAStackThatIsReusedAtOnce_WhenManyThreadsAreStarted_ThenEachRunsItsFunctionOnce()
+    {
+        const int ThreadCount = 200;
+        _runCount = 0;
+
+        for (var i = 0; i < ThreadCount; i++)
+        {
+            var thread = Thread.Start(&CountRun, ThreadWork.Frame).Value;
+            OverwriteStack();
+            thread.Join();
+        }
+
+        Assert.Equal(ThreadCount, _runCount);
     }
 
     [Fact]
@@ -161,6 +179,18 @@ public sealed class ThreadTests
 
         Assert.True(spinCount > 0);
         Assert.True(Stopwatch.GetElapsedTime(start).TotalMilliseconds >= 9);
+    }
+
+    private static void CountRun()
+    {
+        _ = Interlocked.Increment(ref _runCount);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void OverwriteStack()
+    {
+        Span<byte> stack = stackalloc byte[1024];
+        stack.Fill(byte.MaxValue);
     }
 
     private static void RecordThread()
