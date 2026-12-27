@@ -59,6 +59,7 @@ public sealed class CrashTests
         var log = WaitForTheCrash();
         PlayerDataFolder.Delete();
         Assert.Contains(crash == FailedCheck ? "crit: A check" : "crit: The game crashed: ", log, StringComparison.Ordinal);
+        Assert.Equal(2, log.Split("crit: ").Length);
         var isFullStack = crash.StartsWith("stack", StringComparison.Ordinal);
         Assert.True(HasCallTo(log, isFullStack ? (nint)(delegate*<int, int>)&UseTheStack : (nint)(delegate*<void>)&Crash, MaximumCrashBytes));
         Assert.True(isFullStack || HasCallTo(log, (nint)(delegate*<void>)&CrashInACall, MaximumCallerBytes));
@@ -148,10 +149,17 @@ public sealed class CrashTests
 
     private static void End()
     {
-        if (_arguments[1] == CrashInTheHandler && !_isInTheHandler)
+        if (!_isInTheHandler)
         {
             _isInTheHandler = true;
-            Crash();
+            if (_arguments[1] == CrashInTheHandler)
+            {
+                Crash();
+            }
+            else if (_arguments[1] == FailedCheck)
+            {
+                return;
+            }
         }
 
         Files.CloseOpened(App.LogFile);

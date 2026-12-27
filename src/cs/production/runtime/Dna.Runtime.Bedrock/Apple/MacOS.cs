@@ -66,6 +66,10 @@ internal static partial class MacOS
         uint* previous);
 
     [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "raise")]
+    public static safe partial int RaiseSignal(int signal);
+
+    [SupportedOSPlatform("macos")]
     [LibraryImport(NativeLibraries.System, EntryPoint = "pthread_main_np")]
     public static safe partial int IsMainThread();
 
