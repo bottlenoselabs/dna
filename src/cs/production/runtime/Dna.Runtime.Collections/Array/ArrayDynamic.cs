@@ -9,19 +9,8 @@ public static class ArrayDynamic
     public static ArrayDynamic<T> Create<T>(MemoryAllocator allocator, MemoryCallSite callSite = default)
         where T : unmanaged
     {
-        var stack = MemoryStack.Create(allocator, callSite);
-        if (!stack.IsAlive)
-        {
-            return default;
-        }
-
-        var array = stack.AddArray(sizeof(T));
-        unsafe
-        {
-            array->Generation |= MemoryStackArray.OwnsStackBit;
-        }
-
-        return new ArrayDynamic<T>(array);
+        var stack = allocator.AllocateStack(callSite);
+        return stack == null ? default : new ArrayDynamic<T>(MemoryStackFunctions.AddArray(stack, sizeof(T), capacity: 0, callSite: 0));
     }
 
     public static int IndexOf<T>(this ArrayDynamic<T> items, in T item)

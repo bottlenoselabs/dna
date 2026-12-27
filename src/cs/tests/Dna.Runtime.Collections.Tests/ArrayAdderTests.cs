@@ -132,22 +132,4 @@ public sealed class ArrayAdderTests : IDisposable
         Assert.Equal([1], _items.AsSpan().ToArray());
         Assert.Contains("a copy of it was ended already", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
     }
-
-    [Fact]
-    public void GivenAnArrayUnderAnother_WhenAnAdderAddsToIt_ThenItIsAProblemAndNothingIsAdded()
-    {
-        var stack = MemoryStack.Create(Memory.Allocator);
-        var under = stack.CreateArrayDynamic<int>();
-        Assert.True(under.Add(1));
-        var above = stack.CreateArrayDynamic<int>();
-
-        var adder = under.BeginAdding();
-        Assert.False(adder.Add(2));
-        adder.End();
-
-        Assert.Equal([1], under.AsSpan().ToArray());
-        Assert.True(above.IsAlive);
-        Assert.Contains("while there's another array above it", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
-        stack.Destroy();
-    }
 }

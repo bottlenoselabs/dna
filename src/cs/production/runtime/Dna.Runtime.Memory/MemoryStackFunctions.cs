@@ -122,11 +122,12 @@ internal static class MemoryStackFunctions
     public static MemoryStackArray* AddArray(
         MemoryStackState* address,
         int itemBytes,
-        int callSite = 0)
+        int capacity,
+        int callSite)
     {
         ref var stack = ref Get(address);
         var start = GetUsedBytes(address);
-        var sizeBytes = start + MemoryStackArray.SizeBytes;
+        var sizeBytes = start + MemoryStackArray.SizeBytes + ((long)capacity * itemBytes);
         if (sizeBytes > stack.CapacityBytes && !GrowTo(ref stack, sizeBytes))
         {
             return null;
@@ -136,42 +137,25 @@ internal static class MemoryStackFunctions
         unsafe
         {
             var array = (MemoryStackArray*)((byte*)address + start);
-            var below = stack.Top;
-            if (below != null)
-            {
-                below->Limit = null;
-            }
-
             *array = new MemoryStackArray
             {
                 Generation = GetNextGeneration(ref stack),
+                Limit = (byte*)address + sizeBytes,
                 Stack = address,
-                Below = below,
+                Below = stack.Top,
                 ItemBytes = itemBytes,
-                CallSite = callSite
+                CallSite = callSite,
+                Capacity = capacity
             };
-            array->Limit = GetLimit(ref stack, array);
             stack.Top = array;
             return array;
         }
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool IsAddingToTop(MemoryStackState* address)
+    public static uint GetNextBlockGeneration()
     {
-        unsafe
-        {
-            var top = address->Top;
-            return top != null && (top->Generation & MemoryStackArray.AddingBit) != 0;
-        }
-    }
-
-    public static bool IsTop(MemoryStackArray* array)
-    {
-        unsafe
-        {
-            return array->Stack->Top == array;
-        }
+        ref var stacks = ref MemoryRegistryFunctions.GetStacks();
+        return FirstGeneration + (uint)Interlocked.Increment(ref stacks.MadeBlockCount);
     }
 
     public static MemoryCallSite GetCallSite(MemoryStackArray* array)
@@ -193,11 +177,6 @@ internal static class MemoryStackFunctions
             }
 
             RemoveTop(ref stack);
-            var top = stack.Top;
-            if (top != null)
-            {
-                top->Limit = GetLimit(ref stack, top);
-            }
         }
 
         return true;
@@ -249,7 +228,7 @@ internal static class MemoryStackFunctions
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static uint GetNextGeneration(ref MemoryStackState stack)
     {
-        const uint step = MemoryStackArray.OwnsStackBit * 2;
+        const uint step = MemoryStackArray.AddingBit * 2;
         var next = stack.LastGeneration + step;
         next = next == 0 ? FirstGeneration : next;
         stack.LastGeneration = next;
@@ -267,8 +246,7 @@ internal static class MemoryStackFunctions
 
         unsafe
         {
-            var firstItem = (byte*)(top + 1) - (byte*)address;
-            return (long)MemoryAllocatorFunctions.AlignUp((nuint)(firstItem + ((long)top->Count * top->ItemBytes)), ArrayAlignment);
+            return (long)MemoryAllocatorFunctions.AlignUp((nuint)(top->Limit - (byte*)address), ArrayAlignment);
         }
     }
 

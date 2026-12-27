@@ -98,7 +98,7 @@ public readonly struct ArrayDynamic<T>
 
     public Span<T> AddMany(int count)
     {
-        if (!CheckUsable() || count == 0)
+        if (!CheckUsable())
         {
             return default;
         }

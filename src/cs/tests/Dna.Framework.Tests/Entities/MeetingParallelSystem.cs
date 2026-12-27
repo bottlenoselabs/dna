@@ -22,7 +22,7 @@ internal readonly unsafe struct MeetingParallelSystem : IParallelSystem
     {
         ThreadIds[start == 0 ? 0 : 1] = Thread.CurrentId;
         var positions = table.GetSpan<TestPosition>()[start..end];
-        var items = Memory.Stack.CreateArrayDynamic<int>();
+        var items = Memory.Stack.CreateArrayBounded<int>(end - start);
         MeetTheOther();
         for (var row = start; row < end; row++)
         {

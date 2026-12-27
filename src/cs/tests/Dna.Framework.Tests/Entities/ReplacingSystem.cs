@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 
 internal struct ReplacingSystem : ISystem
 {
-    private ArrayDynamic<int> _items;
+    private ArrayBounded<int> _items;
 
     public void Run(World world)
     {
@@ -14,7 +14,7 @@ internal struct ReplacingSystem : ISystem
             _items.Destroy();
         }
 
-        _items = Memory.Stack.CreateArrayDynamic<int>();
+        _items = Memory.Stack.CreateArrayBounded<int>(1);
     }
 
     public readonly void Destroy()

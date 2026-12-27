@@ -33,9 +33,9 @@ public sealed class CallSiteGeneratorTests
                 heap.Free(block);
                 Log.Error("Lost"u8);
                 Log.Error("{0} lost {1}"u8, 3, callSite);
-                var near = stack.CreateArrayDynamic<int>();
-                var far = MemoryStackCollections.CreateArrayDynamic<long>(stack);
-                var given = stack.CreateArrayDynamic<int>(callSite);
+                var near = stack.CreateArrayBounded<int>(16);
+                var far = MemoryStackCollections.CreateArrayBounded<long>(stack, 16);
+                var given = stack.CreateArrayBounded<int>(16, callSite);
                 var counted = stack.CreateItems<int>(16);
                 var countedAndGiven = stack.CreateItems<int>(16, callSite);
             }
@@ -64,8 +64,8 @@ public sealed class CallSiteGeneratorTests
         Assert.Contains("LogCallSite.Get(ref _callSite3, \"Systems/Game.cs\"u8, 14)", source, StringComparison.Ordinal);
         Assert.Contains("@value0, in @value1, global::bottlenoselabs.Dna.Runtime.LogCallSite.Get(ref _callSite4, \"Systems/Game.cs\"u8, 15)", source, StringComparison.Ordinal);
         Assert.Contains("(this global::bottlenoselabs.Dna.Runtime.MemoryStack @stack, ", source, StringComparison.Ordinal);
-        Assert.Contains("MemoryStackCollections.CreateArrayDynamic<T>(@stack, global::bottlenoselabs.Dna.Runtime.MemoryCallSite.Get(ref _callSite5, \"Systems/Game.cs\"u8, 16))", source, StringComparison.Ordinal);
-        Assert.Contains("MemoryStackCollections.CreateArrayDynamic<T>(@stack, global::bottlenoselabs.Dna.Runtime.MemoryCallSite.Get(ref _callSite6, \"Systems/Game.cs\"u8, 17))", source, StringComparison.Ordinal);
+        Assert.Contains("MemoryStackCollections.CreateArrayBounded<T>(@stack, @capacity, global::bottlenoselabs.Dna.Runtime.MemoryCallSite.Get(ref _callSite5, \"Systems/Game.cs\"u8, 16))", source, StringComparison.Ordinal);
+        Assert.Contains("MemoryStackCollections.CreateArrayBounded<T>(@stack, @capacity, global::bottlenoselabs.Dna.Runtime.MemoryCallSite.Get(ref _callSite6, \"Systems/Game.cs\"u8, 17))", source, StringComparison.Ordinal);
         Assert.Contains("StackExtensions.CreateItems<T>(@stack, @count, global::bottlenoselabs.Dna.Runtime.MemoryCallSite.Get(ref _callSite7, \"Systems/Game.cs\"u8, 19))", source, StringComparison.Ordinal);
         Assert.DoesNotContain("/project", source, StringComparison.Ordinal);
     }

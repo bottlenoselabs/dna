@@ -1,6 +1,8 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace bottlenoselabs.Dna.Runtime.Tests;
 
 [Collection(nameof(Checks))]
@@ -263,13 +265,14 @@ public sealed class CollectionCheckTests : IDisposable
     [Fact]
     public void WhenAnArrayThatIsTooLargeIsMade_ThenItIsAProblemAndItIsNotAlive()
     {
+        Assert.False(ArrayBounded.Create<byte>(Memory.Allocator, int.MaxValue - MemoryStackArray.SizeBytes + 1).IsAlive);
         Assert.False(ArrayBounded.Create<byte>(Memory.Allocator, int.MaxValue).IsAlive);
         Assert.False(ArrayBounded.Create<long>(Memory.Allocator, int.MaxValue).IsAlive);
         Assert.False(ArrayFrozen.Create<byte>(Memory.Allocator, int.MaxValue).IsAlive);
         Assert.False(ArrayFrozen.Create<long>(Memory.Allocator, int.MaxValue).IsAlive);
 
         Assert.All(FailedChecks.Messages, static message => Assert.Contains("An Array", message, StringComparison.Ordinal));
-        Assert.Equal(4, FailedChecks.Messages.Count);
+        Assert.Equal(5, FailedChecks.Messages.Count);
     }
 
     [Fact]
@@ -362,20 +365,20 @@ public sealed class CollectionCheckTests : IDisposable
     }
 
     [Fact]
-    public void GivenAnArrayWhoseMemoryIsAnotherArraysNow_WhenItIsUsed_ThenItIsAProblemAndTheOtherStays()
+    public void WhenArraysAreMade_ThenEachHasAGenerationOfItsOwn()
     {
-        var block = Memory.Allocator.Allocate(100);
-        var destroyed = new ArrayBounded<int>(Memory.Allocator, block, 3);
-        var items = new ArrayBounded<int>(Memory.Allocator, block, 2);
-        Assert.True(items.Add(1));
+        var first = ArrayBounded.Create<int>(Memory.Allocator, 1);
+        var second = ArrayBounded.Create<int>(Memory.Allocator, 1);
 
-        _ = Assert.Throws<IndexOutOfRangeException>(() => destroyed[0]);
-        destroyed.Clear();
-        destroyed.Destroy();
+        Assert.True(first.IsAlive);
+        Assert.True(second.IsAlive);
+        Assert.True(first.Add(1));
+        Assert.True(second.Add(1));
 
-        Assert.Equal([1], items.AsSpan().ToArray());
-        Assert.Equal(3, FailedChecks.Messages.Count(static message => message.Contains("after it was destroyed", StringComparison.Ordinal)));
-        Memory.Allocator.Free(block);
+        Assert.NotEqual(GetGeneration(ref first[0]), GetGeneration(ref second[0]));
+        first.Destroy();
+        second.Destroy();
+        Assert.Empty(FailedChecks.Messages);
     }
 
     [Fact]
@@ -386,7 +389,7 @@ public sealed class CollectionCheckTests : IDisposable
         var frozen = ArrayFrozen.Create<int>(allocator, 100);
         Assert.Equal(416, allocator.AllocatedBytes);
         var bounded = ArrayBounded.Create<int>(allocator, 100);
-        Assert.Equal(832, allocator.AllocatedBytes);
+        Assert.Equal(416 + 448, allocator.AllocatedBytes);
 
         frozen.Destroy();
         bounded.Destroy();
@@ -485,5 +488,10 @@ public sealed class CollectionCheckTests : IDisposable
 
         Assert.Contains("was given a type of 16 bytes", FailedChecks.Messages.First(), StringComparison.Ordinal);
         map.Destroy();
+    }
+
+    private static unsafe uint GetGeneration(ref int firstItem)
+    {
+        return ((MemoryStackArray*)Unsafe.AsPointer(ref firstItem) - 1)->Generation;
     }
 }

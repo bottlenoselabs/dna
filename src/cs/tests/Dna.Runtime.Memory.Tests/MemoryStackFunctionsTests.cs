@@ -27,11 +27,11 @@ public sealed unsafe class MemoryStackFunctionsTests : IDisposable
     public void GivenStacksInDifferentPlaces_WhenAnArrayFillsEach_ThenEachHoldsTheMaximumAndNoMore(int stackCount, int maximumBytes)
     {
         using var memory = UseMemory(maximumBytes);
-        var stacks = Enumerable.Range(0, stackCount).Select(static _ => MemoryStack.Create(Memory.Allocator)).ToArray();
+        var stacks = Enumerable.Range(0, stackCount).Select(static _ => (nint)Memory.Allocator.AllocateStack(default)).ToArray();
 
         foreach (var stack in stacks)
         {
-            var array = stack.AddArray(sizeof(byte));
+            var array = MemoryStackFunctions.AddArray((MemoryStackState*)stack, sizeof(byte), 0, 0);
             var firstItem = (byte*)(array + 1);
 
             Assert.True(MemoryStackFunctions.GrowArray(array, maximumBytes));
@@ -39,8 +39,30 @@ public sealed unsafe class MemoryStackFunctionsTests : IDisposable
             Assert.False(MemoryStackFunctions.GrowArray(array, maximumBytes + 1L));
             Assert.Equal((nint)(firstItem + maximumBytes), (nint)array->Limit);
             firstItem[maximumBytes - 1] = 1;
+            MemoryStackFunctions.Destroy(array->Stack);
+        }
+    }
+
+    [Theory]
+    [InlineData(2_500, 64 * Kilobyte)]
+    [InlineData(100, 100_001)]
+    [InlineData(1, 1_000_000_000)]
+    public void GivenStacksInDifferentPlaces_WhenAnArrayOfTheMaximumIsAdded_ThenItFitsAndALargerOneDoesNot(int stackCount, int maximumBytes)
+    {
+        using var memory = UseMemory(maximumBytes);
+        var stacks = Enumerable.Range(0, stackCount).Select(static _ => MemoryStack.Create(Memory.Allocator)).ToArray();
+
+        foreach (var stack in stacks)
+        {
+            Assert.True(stack.AddArray(sizeof(byte), maximumBytes + 1, default) == null);
+            var array = stack.AddArray(sizeof(byte), maximumBytes, default);
+
+            Assert.True(array != null);
+            ((byte*)(array + 1))[maximumBytes - 1] = 1;
             stack.Destroy();
         }
+
+        Assert.Equal(stackCount, FailedChecks.Messages.Count);
     }
 
     [Theory]
@@ -69,22 +91,35 @@ public sealed unsafe class MemoryStackFunctionsTests : IDisposable
     {
         using var memory = UseMemory(64 * Kilobyte);
         var stack = MemoryStack.Create(Memory.Allocator);
-        var array = stack.AddArray(sizeof(byte));
-        Assert.True(MemoryStackFunctions.GrowArray(array, 64 * Kilobyte));
-        array->Count = 64 * Kilobyte;
+        Assert.True(stack.AddArray(sizeof(byte), 64 * Kilobyte, default) != null);
 
-        Assert.True(stack.AddArray(sizeof(byte)) == null);
+        Assert.True(stack.AddArray(sizeof(byte), 0, default) == null);
 
         Assert.Contains("didn't fit on its MemoryStack: that holds 65536 bytes", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
         stack.Destroy();
+    }
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, true)]
+    public void GivenAnEmptyStack_WhenAnArrayOfItsRoomOrAByteMoreIsAdded_ThenItGrowsOnlyForThatByte(int moreBytes, bool grows)
+    {
+        var state = Memory.Allocator.AllocateStack(default);
+        var firstPageBytes = state->CapacityBytes;
+        var capacity = (int)firstPageBytes - state->FirstArrayOffset - MemoryStackArray.SizeBytes + moreBytes;
+
+        var array = MemoryStackFunctions.AddArray(state, sizeof(byte), capacity, 0);
+
+        Assert.Equal(grows, state->CapacityBytes > firstPageBytes);
+        Assert.Equal((nint)((byte*)(array + 1) + capacity), (nint)array->Limit);
+        MemoryStackFunctions.Destroy(state);
     }
 
     [Fact]
     public void GivenAStackWithRoomForMore_WhenAnArrayGrowsToTheMostItCanCount_ThenItHoldsThatAndNoMore()
     {
         using var memory = UseMemory(4 * Gigabyte);
-        var stack = MemoryStack.Create(Memory.Allocator);
-        var array = stack.AddArray(sizeof(byte));
+        var array = AddEmptyArray(sizeof(byte));
         var firstItem = (byte*)(array + 1);
 
         Assert.True(MemoryStackFunctions.GrowArray(array, int.MaxValue));
@@ -93,7 +128,7 @@ public sealed unsafe class MemoryStackFunctionsTests : IDisposable
         firstItem[int.MaxValue - 1] = 1;
         Assert.Equal((nint)(firstItem + int.MaxValue), (nint)array->Limit);
         Assert.InRange(array->Stack->CapacityBytes, int.MaxValue, array->Stack->CommittedBytes);
-        stack.Destroy();
+        MemoryStackFunctions.Destroy(array->Stack);
     }
 
     [Fact]
@@ -101,45 +136,53 @@ public sealed unsafe class MemoryStackFunctionsTests : IDisposable
     {
         const int itemCount = 300_000_000;
         using var memory = UseMemory(4 * Gigabyte);
-        var stack = MemoryStack.Create(Memory.Allocator);
-        var array = stack.AddArray(sizeof(long));
+        var array = AddEmptyArray(sizeof(long));
         var firstItem = (long*)(array + 1);
 
         Assert.True(MemoryStackFunctions.GrowArray(array, itemCount));
 
         Assert.True((long*)array->Limit > firstItem + itemCount - 1);
-        stack.Destroy();
+        MemoryStackFunctions.Destroy(array->Stack);
     }
 
     [Fact]
-    public void GivenAnArrayOfMoreBytesThanAnIntCounts_WhenAnotherComesAndGoesAboveIt_ThenItKeepsItsRoom()
+    public void GivenAnArrayOfMoreBytesThanAnIntCounts_WhenAnotherComesAndGoesAboveIt_ThenItKeepsItsItems()
     {
         const int itemCount = 300_000_000;
         using var memory = UseMemory(4 * Gigabyte);
         var stack = MemoryStack.Create(Memory.Allocator);
-        var array = stack.AddArray(sizeof(long));
-        var firstItem = (long*)(array + 1);
-        Assert.True(MemoryStackFunctions.GrowArray(array, itemCount));
-        array->Count = itemCount;
+        var array = stack.AddArray(sizeof(long), itemCount, default);
+        var lastItem = (long*)(array + 1) + itemCount - 1;
+        *lastItem = 7;
 
-        var above = stack.AddArray(sizeof(byte));
-        Assert.True(MemoryStackFunctions.GrowArray(above, 1_000_000));
+        var above = stack.AddArray(sizeof(byte), 1_000_000, default);
         Assert.True(MemoryStackFunctions.RemoveArray(above));
 
-        Assert.True((long*)above >= firstItem + itemCount);
-        Assert.True((long*)array->Limit > firstItem + itemCount - 1);
+        Assert.True((long*)above > lastItem);
+        Assert.Equal(7, *lastItem);
         stack.Destroy();
     }
 
     [Fact]
-    public void WhenAnArrayIsAddedWithoutRoomForAnItem_ThenItsLimitIsAtItsFirstItem()
+    public void GivenAnArrayWithoutRoomForAnItem_WhenItGrowsByNone_ThenItsLimitIsAtItsFirstItem()
     {
-        var stack = MemoryStack.Create(Memory.Allocator);
+        var array = AddEmptyArray((int)Megabyte);
 
-        var array = stack.AddArray((int)Megabyte);
+        Assert.True(MemoryStackFunctions.GrowArray(array, 0));
 
         Assert.Equal((nint)(array + 1), (nint)array->Limit);
-        stack.Destroy();
+        MemoryStackFunctions.Destroy(array->Stack);
+    }
+
+    [Fact]
+    public void GivenAnArrayOfADestroyedStack_WhenItGrows_ThenItStillHasNoRoom()
+    {
+        var array = AddEmptyArray(sizeof(int));
+        MemoryStackFunctions.Destroy(array->Stack);
+
+        Assert.False(MemoryStackFunctions.GrowArray(array, 1));
+
+        Assert.Equal(0, (nint)array->Limit);
     }
 
     [Theory]
@@ -263,7 +306,7 @@ public sealed unsafe class MemoryStackFunctionsTests : IDisposable
     {
         var state = Memory.Allocator.AllocateStack(default);
 
-        var array = MemoryStackFunctions.AddArray(state, sizeof(int));
+        var array = MemoryStackFunctions.AddArray(state, sizeof(int), 1, 0);
 
         Assert.Equal(state->FirstArrayOffset, (byte*)array - (byte*)state);
         Assert.Equal(0, (nint)state % CpuMemoryInfo.Current.PageSize);
@@ -276,7 +319,7 @@ public sealed unsafe class MemoryStackFunctionsTests : IDisposable
         var before = MemoryThreadFunctions.FindAllocations();
 
         var state = Memory.Allocator.AllocateStack(default);
-        var array = MemoryStackFunctions.AddArray(state, sizeof(byte));
+        var array = MemoryStackFunctions.AddArray(state, sizeof(byte), 0, 0);
         Assert.True(MemoryStackFunctions.GrowArray(array, 1_000_000));
 
         var after = MemoryThreadFunctions.FindAllocations();
@@ -289,10 +332,11 @@ public sealed unsafe class MemoryStackFunctionsTests : IDisposable
     public void WhenAStackAndAnArrayAreMade_ThenTheirGenerationsAreNumbersThatItemsRarelyAre()
     {
         var state = Memory.Allocator.AllocateStack(default);
-        var array = MemoryStackFunctions.AddArray(state, sizeof(int));
+        var array = MemoryStackFunctions.AddArray(state, sizeof(int), 1, 0);
 
         Assert.True(state->Generation > 1_000_000_000);
         Assert.True(array->Generation > 1_000_000_000);
+        Assert.True(MemoryStackFunctions.GetNextBlockGeneration() > 1_000_000_000);
         MemoryStackFunctions.Destroy(state);
     }
 
@@ -301,12 +345,17 @@ public sealed unsafe class MemoryStackFunctionsTests : IDisposable
     {
         var state = Memory.Allocator.AllocateStack(default);
         var firstGeneration = state->Generation;
-        state->LastGeneration = uint.MaxValue - 3;
+        state->LastGeneration = uint.MaxValue - 1;
 
-        var array = MemoryStackFunctions.AddArray(state, sizeof(int));
+        var array = MemoryStackFunctions.AddArray(state, sizeof(int), 1, 0);
 
         Assert.InRange(array->Generation, 1_000_000_000U, firstGeneration);
         MemoryStackFunctions.Destroy(state);
+    }
+
+    private static MemoryStackArray* AddEmptyArray(int itemBytes)
+    {
+        return MemoryStackFunctions.AddArray(Memory.Allocator.AllocateStack(default), itemBytes, 0, 0);
     }
 
     private static TestMemory UseMemory(long maximumStackBytes)

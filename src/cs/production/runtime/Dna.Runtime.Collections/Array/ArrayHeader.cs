@@ -9,5 +9,4 @@ namespace bottlenoselabs.Dna.Runtime;
 internal struct ArrayHeader
 {
     public int Count;
-    public int Capacity;
 }

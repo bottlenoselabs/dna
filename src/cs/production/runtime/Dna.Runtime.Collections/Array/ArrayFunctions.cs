@@ -8,7 +8,7 @@ internal static class ArrayFunctions
     public static bool IsCapacityValid<T>(int capacity)
         where T : unmanaged
     {
-        return capacity >= 0 && (long)capacity * sizeof(T) <= int.MaxValue - sizeof(ArrayHeader);
+        return capacity >= 0 && (long)capacity * sizeof(T) <= int.MaxValue - MemoryStackArray.SizeBytes;
     }
 
     public static int GetSizeBytes<T>(int capacity)
@@ -24,15 +24,7 @@ internal static class ArrayFunctions
             return true;
         }
 
-        if (MemoryStackFunctions.IsTop(array))
-        {
-            Checks.Fail("An ArrayDynamic couldn't grow to {0} items: it can have {1}, its MemoryStack holds {2} bytes for all its arrays, as MemoryOptions.MaximumStackBytes says, and the computer needs to have memory left."u8, itemCount, int.MaxValue, MemoryStackFunctions.MaximumBytes);
-        }
-        else
-        {
-            Checks.Fail("An ArrayDynamic can't grow to {0} items while there's another array above it on its MemoryStack."u8, itemCount);
-        }
-
+        Checks.Fail("An ArrayDynamic couldn't grow to {0} items: it holds at most {1} items and at most {2} bytes, as MemoryOptions.MaximumStackBytes says, and the computer needs to have memory left."u8, itemCount, int.MaxValue, MemoryStackFunctions.MaximumBytes);
         return false;
     }
 
@@ -71,16 +63,9 @@ internal static class ArrayFunctions
     {
         unsafe
         {
-            if ((generation & MemoryStackArray.OwnsStackBit) != 0)
+            if (MemoryStackFunctions.EndGeneration(ref array->Generation, generation))
             {
-                if (MemoryStackFunctions.EndGeneration(ref array->Generation, generation))
-                {
-                    MemoryStackFunctions.Destroy(array->Stack);
-                }
-            }
-            else if (!MemoryStackFunctions.RemoveArray(array))
-            {
-                Checks.Fail("An ArrayDynamic was destroyed before the array above it on its MemoryStack."u8);
+                MemoryStackFunctions.Destroy(array->Stack);
             }
         }
     }
@@ -108,9 +93,19 @@ internal static class ArrayFunctions
     public static ref T FailItem<T>(ArrayDynamic<T> items, int index)
         where T : unmanaged
     {
-        var span = items.AsSpan();
-        _ = CheckIndex(index, span.Length);
-        return ref span[index];
+        return ref FailItem(items.AsSpan(), index);
+    }
+
+    public static ref T FailItem<T>(ArrayBounded<T> items, int index)
+        where T : unmanaged
+    {
+        return ref FailItem(items.AsSpan(), index);
+    }
+
+    public static bool FailAdd(int capacity)
+    {
+        Checks.Fail("An ArrayBounded of {0} items is full, so an item wasn't added."u8, capacity);
+        return false;
     }
 
     public static bool CheckIndex(
@@ -124,5 +119,12 @@ internal static class ArrayFunctions
 
         Checks.Fail("The index {0} is outside an array of {1} items."u8, index, count);
         return false;
+    }
+
+    private static ref T FailItem<T>(Span<T> items, int index)
+        where T : unmanaged
+    {
+        _ = CheckIndex(index, items.Length);
+        return ref items[index];
     }
 }

@@ -85,21 +85,20 @@ public sealed unsafe class RelationshipTests : IDisposable
     }
 
     [Fact]
-    public void GivenAnAdderOnTheThreadsStack_WhenAParentIsDestroyed_ThenTheAdderGoesOn()
+    public void GivenAnArrayOnTheThreadsStack_WhenAParentIsDestroyed_ThenItKeepsItsItemsAndIsStillOnTop()
     {
         var parent = _world.CreateEntity();
         var child = _world.CreateEntity().Add<ChildOf>(parent);
-        var items = Memory.Stack.CreateArrayDynamic<long>();
-        var adder = items.BeginAdding();
-        _ = adder.Add(1);
+        var items = Memory.Stack.CreateArrayBounded<long>(2);
+        _ = items.Add(1);
 
         parent.Destroy();
 
-        _ = adder.Add(2);
-        adder.End();
+        _ = items.Add(2);
         Assert.False(child.IsAlive);
         Assert.Equal([1, 2], items.AsSpan());
         items.Destroy();
+        Assert.False(items.IsAlive);
     }
 
     [Fact]
@@ -136,6 +135,25 @@ public sealed unsafe class RelationshipTests : IDisposable
 
         Assert.False(child.IsAlive);
         Assert.Equal(0, _world.Count);
+    }
+
+    [Fact]
+    public void GivenAParentWithManyChildren_WhenItIsDestroyed_ThenWhatThatNeedsIsTheWorldsMemory()
+    {
+        const int childCount = 10_000;
+        var parent = _world.CreateEntity();
+        for (var i = 0; i < childCount; i++)
+        {
+            _ = _world.CreateEntity().Add<ChildOf>(parent);
+        }
+
+        var before = GetAllocatedBytes();
+
+        parent.Destroy();
+
+        var firstPageBytes = Environment.SystemPageSize;
+        Assert.Equal(0, _world.Count);
+        Assert.InRange(GetAllocatedBytes() - before, (childCount * sizeof(EntityCommand)) - firstPageBytes, long.MaxValue);
     }
 
     [Fact]

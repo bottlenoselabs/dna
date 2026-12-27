@@ -6,10 +6,18 @@ namespace bottlenoselabs.Dna.Runtime;
 [PublicAPI]
 public static class MemoryStackCollections
 {
-    public static ArrayDynamic<T> CreateArrayDynamic<T>(this MemoryStack stack, MemoryCallSite callSite = default)
+    public static ArrayBounded<T> CreateArrayBounded<T>(
+        this MemoryStack stack,
+        int capacity,
+        MemoryCallSite callSite = default)
         where T : unmanaged
     {
-        var array = stack.AddArray(sizeof(T), callSite.Id);
-        return array == null ? default : new ArrayDynamic<T>(array);
+        if (!ArrayBounded.CheckCapacity<T>(capacity, callSite))
+        {
+            return default;
+        }
+
+        var array = stack.AddArray(sizeof(T), capacity, callSite);
+        return array == null ? default : new ArrayBounded<T>(default, array, capacity);
     }
 }

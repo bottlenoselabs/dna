@@ -46,6 +46,28 @@ public sealed class ArrayDynamicTests : IDisposable
     }
 
     [Fact]
+    public void GivenTwoArrays_WhenBothGrowInTurns_ThenEachHasItsItems()
+    {
+        const int count = 100_000;
+        var first = ArrayDynamic.Create<int>(_allocator);
+        var second = ArrayDynamic.Create<long>(_allocator);
+
+        for (var i = 0; i < count; i++)
+        {
+            Assert.True(first.Add(1));
+            Assert.True(second.Add(2));
+        }
+
+        Assert.Equal(count, first.Count);
+        Assert.Equal(count, second.Count);
+        Assert.False(first.AsSpan().ContainsAnyExcept(1));
+        Assert.False(second.AsSpan().ContainsAnyExcept(2));
+        first.Destroy();
+        second.Destroy();
+        Assert.Empty(FailedChecks.Messages);
+    }
+
+    [Fact]
     public void WhenItemsAreInsertedAnywhere_ThenTheyAreInOrder()
     {
         var items = ArrayDynamic.Create<int>(_allocator);
@@ -61,6 +83,22 @@ public sealed class ArrayDynamicTests : IDisposable
     }
 
     [Fact]
+    public void WhenForeachChangesEachItem_ThenEveryItemIsChanged()
+    {
+        var items = ArrayDynamic.Create<int>(Memory.Allocator);
+        Assert.True(items.Add(1));
+        Assert.True(items.Add(2));
+
+        foreach (ref var item in items)
+        {
+            item *= 10;
+        }
+
+        Assert.Equal([10, 20], items.AsSpan().ToArray());
+        items.Destroy();
+    }
+
+    [Fact]
     public void GivenAnArrayWithAnItem_WhenMoreAreAddedThanItCanHave_ThenItIsAProblemAndNothingIsAdded()
     {
         var items = ArrayDynamic.Create<long>(_allocator);
@@ -70,7 +108,7 @@ public sealed class ArrayDynamicTests : IDisposable
 
         Assert.Equal([1], items.AsSpan().ToArray());
         Assert.True(items.Add(2));
-        Assert.Contains("couldn't grow to 2147483648 items: it can have 2147483647, its MemoryStack holds 2147483648 bytes", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
+        Assert.Contains("couldn't grow to 2147483648 items: it holds at most 2147483647 items and at most 2147483648 bytes", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
         items.Destroy();
     }
 
@@ -84,7 +122,7 @@ public sealed class ArrayDynamicTests : IDisposable
         Assert.False(items.Add(1));
 
         Assert.Equal(64 * 1024, items.Count);
-        Assert.Contains("its MemoryStack holds 65536 bytes", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
+        Assert.Contains("at most 65536 bytes, as MemoryOptions.MaximumStackBytes says", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
         items.Destroy();
     }
 
@@ -92,8 +130,7 @@ public sealed class ArrayDynamicTests : IDisposable
     public unsafe void GivenAnArrayWithTheMostItemsItCanHave_WhenAnItemIsAdded_ThenItIsAProblemAndNothingIsAdded()
     {
         using var memory = UseMemory(4L << 30);
-        var stack = MemoryStack.Create(Memory.Allocator);
-        var array = stack.AddArray(sizeof(byte));
+        var array = MemoryStackFunctions.AddArray(Memory.Allocator.AllocateStack(default), sizeof(byte), 0, 0);
         Assert.True(MemoryStackFunctions.GrowArray(array, int.MaxValue));
         array->Count = int.MaxValue;
         var items = new ArrayDynamic<byte>(array);
@@ -105,7 +142,7 @@ public sealed class ArrayDynamicTests : IDisposable
 
         Assert.Equal(int.MaxValue, items.Count);
         Assert.Equal(2, FailedChecks.Messages.Count(static message => message.Contains("couldn't grow to 2147483648 items", StringComparison.Ordinal)));
-        stack.Destroy();
+        items.Destroy();
     }
 
     [Fact]
@@ -403,8 +440,7 @@ public sealed class ArrayDynamicTests : IDisposable
         var array = (MemoryStackArray*)Unsafe.AsPointer(ref items[0]) - 1;
         var generation = array->Generation;
         items.Destroy();
-        var stack = MemoryStack.Create(_allocator);
-        var next = stack.CreateArrayDynamic<int>();
+        var next = ArrayDynamic.Create<int>(_allocator);
         Assert.True(next.Add(2));
         Assert.Equal((nint)(array + 1), (nint)Unsafe.AsPointer(ref next[0]));
 
@@ -412,7 +448,7 @@ public sealed class ArrayDynamicTests : IDisposable
 
         Assert.Equal([2], next.AsSpan().ToArray());
         Assert.Contains("Two threads", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
-        stack.Destroy();
+        next.Destroy();
     }
 
     [Fact]

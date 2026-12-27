@@ -10,4 +10,5 @@ internal struct MemoryStacks
     public MemoryStackState* FirstFree;
     public long MaximumBytes;
     public int ReservedCount;
+    public int MadeBlockCount;
 }

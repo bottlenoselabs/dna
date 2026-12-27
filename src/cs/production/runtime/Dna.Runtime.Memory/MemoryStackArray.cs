@@ -8,7 +8,6 @@ internal struct MemoryStackArray
 {
     public const int SizeBytes = 48;
     public const uint AddingBit = 1;
-    public const uint OwnsStackBit = 2;
 
     public int Count;
     public uint Generation;
@@ -17,4 +16,5 @@ internal struct MemoryStackArray
     public MemoryStackArray* Below;
     public int ItemBytes;
     public int CallSite;
+    public int Capacity;
 }

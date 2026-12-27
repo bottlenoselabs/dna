@@ -29,42 +29,41 @@ public sealed class MemoryThreadStackTests : IDisposable
     [Fact]
     public void GivenAnArrayOnAThreadsStack_WhenTheThreadMakesAnother_ThenBothAreOnTheSameStack()
     {
-        var under = Memory.Stack.CreateArrayDynamic<int>();
+        var under = Memory.Stack.CreateArrayBounded<int>(1);
 
-        var above = Memory.Stack.CreateArrayDynamic<int>();
+        var above = Memory.Stack.CreateArrayBounded<int>(1);
 
-        Assert.False(under.Add(1));
-        Assert.True(above.Add(2));
-        above.Destroy();
-        Assert.True(under.Add(3));
-        Assert.Equal([3], under.AsSpan().ToArray());
-        Assert.Contains("while there's another array above it", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
         under.Destroy();
+        Assert.True(under.IsAlive);
+        Assert.Contains("before the array above it", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
+        above.Destroy();
+        under.Destroy();
+        Assert.False(under.IsAlive);
     }
 
     [Fact]
-    public void GivenTwoThreadsWithAnArrayEach_WhenBothArraysGrow_ThenEachKeepsItsOwnItems()
+    public void GivenTwoThreadsWithAnArrayEach_WhenBothArraysAreFilled_ThenEachKeepsItsOwnItems()
     {
         const int count = 100_000;
         var cancellation = TestContext.Current.CancellationToken;
-        var items = Memory.Stack.CreateArrayDynamic<int>();
-        using var isMade = new ManualResetEventSlim();
-        using var isGrown = new ManualResetEventSlim();
+        var items = Memory.Stack.CreateArrayBounded<int>(count);
+        using var isOtherFilled = new ManualResetEventSlim();
+        using var isFilled = new ManualResetEventSlim();
         var isOtherRight = false;
         var other = new System.Threading.Thread(() =>
         {
-            var others = Memory.Stack.CreateArrayDynamic<int>();
-            others.AddMany(count).Fill(2);
-            isMade.Set();
-            isGrown.Wait(cancellation);
-            isOtherRight = others.Add(2) && others.Count == count + 1 && !others.AsSpan().ContainsAnyExcept(2);
+            var others = Memory.Stack.CreateArrayBounded<int>(count);
+            Fill(others, 2);
+            isOtherFilled.Set();
+            isFilled.Wait(cancellation);
+            isOtherRight = others.Count == count && !others.AsSpan().ContainsAnyExcept(2);
             others.Destroy();
         });
         other.Start();
-        isMade.Wait(cancellation);
+        isOtherFilled.Wait(cancellation);
 
-        items.AddMany(count).Fill(1);
-        isGrown.Set();
+        Fill(items, 1);
+        isFilled.Set();
         other.Join();
 
         Assert.True(isOtherRight);
@@ -76,14 +75,14 @@ public sealed class MemoryThreadStackTests : IDisposable
     [Fact]
     public void GivenAThreadsStackThatWasUsed_WhenItIsUsedAgain_ThenNothingIsAllocated()
     {
-        Memory.Stack.CreateArrayDynamic<int>().Destroy();
+        Memory.Stack.CreateArrayBounded<int>(1).Destroy();
         var before = Memory.GeneralBudget.Allocated;
         var countBefore = MemoryThreadFunctions.FindAllocations().Count;
 
         for (var i = 0; i < 1_000; i++)
         {
-            var items = Memory.Stack.CreateArrayDynamic<int>();
-            Assert.Equal(100, items.AddMany(100).Length);
+            var items = Memory.Stack.CreateArrayBounded<int>(100);
+            Fill(items, i);
             items.Destroy();
         }
 
@@ -96,13 +95,13 @@ public sealed class MemoryThreadStackTests : IDisposable
     public void GivenAThreadsStack_WhenItIsDestroyed_ThenTheThreadGetsAnother()
     {
         var stack = Memory.Stack;
-        var destroyed = stack.CreateArrayDynamic<int>();
+        var destroyed = stack.CreateArrayBounded<int>(1);
 
         stack.Destroy();
 
         Assert.False(stack.IsAlive);
         Assert.False(destroyed.IsAlive);
-        var items = Memory.Stack.CreateArrayDynamic<int>();
+        var items = Memory.Stack.CreateArrayBounded<int>(1);
         Assert.True(items.Add(1));
         items.Destroy();
         Memory.Stack.Destroy();
@@ -113,7 +112,7 @@ public sealed class MemoryThreadStackTests : IDisposable
     public void GivenAThreadThatDestroyedEachStackItGot_WhenMemoryShutsDown_ThenItIsNotAProblem()
     {
         Memory.Stack.Destroy();
-        _ = Memory.Stack.CreateArrayDynamic<int>();
+        _ = Memory.Stack.CreateArrayBounded<int>(1);
         Memory.Stack.Destroy();
 
         Memory.Shutdown();
@@ -137,7 +136,7 @@ public sealed class MemoryThreadStackTests : IDisposable
     [Fact]
     public void GivenAnArrayOnAThreadsStack_WhenASystemInAnotherCopyOfTheLibraryUsesTheStack_ThenItIsNotAProblem()
     {
-        var items = Memory.Stack.CreateArrayDynamic<int>();
+        var items = Memory.Stack.CreateArrayBounded<int>(1);
         var copy = LoadAnotherCopy();
 
         var check = copy.GetType(typeof(MemoryStackCheck).FullName!)!.GetMethod(nameof(MemoryStackCheck.Begin))!.Invoke(null, null)!;
@@ -152,11 +151,11 @@ public sealed class MemoryThreadStackTests : IDisposable
     [Fact]
     public void GivenTwoThreadsThatUsedTheirStacks_WhenMemoryShutsDown_ThenBothStacksAreDestroyed()
     {
-        var other = new System.Threading.Thread(static () => Memory.Stack.CreateArrayDynamic<int>().Destroy());
+        var other = new System.Threading.Thread(static () => Memory.Stack.CreateArrayBounded<int>(1).Destroy());
         other.Start();
         other.Join();
         var stack = Memory.Stack;
-        stack.CreateArrayDynamic<int>().Destroy();
+        stack.CreateArrayBounded<int>(1).Destroy();
 
         Memory.Shutdown();
 
@@ -169,13 +168,13 @@ public sealed class MemoryThreadStackTests : IDisposable
     public void GivenAThreadsStackFromAnEarlierMemory_WhenMemoryStartsAgain_ThenTheThreadGetsAnother()
     {
         var stack = Memory.Stack;
-        stack.CreateArrayDynamic<int>().Destroy();
+        stack.CreateArrayBounded<int>(1).Destroy();
         Memory.Shutdown();
         Assert.False(Memory.Stack.IsAlive);
 
         TestMemory.InitializeShared();
 
-        var items = Memory.Stack.CreateArrayDynamic<int>();
+        var items = Memory.Stack.CreateArrayBounded<int>(1);
         Assert.True(items.Add(1));
         Assert.False(stack.IsAlive);
         items.Destroy();
@@ -185,7 +184,7 @@ public sealed class MemoryThreadStackTests : IDisposable
     [Fact]
     public void GivenAnArrayLeftOnAThreadsStack_WhenMemoryShutsDown_ThenTheProblemSaysWhereItWasMade()
     {
-        var items = Memory.Stack.CreateArrayDynamic<int>();
+        var items = Memory.Stack.CreateArrayBounded<int>(1);
 
         Memory.Shutdown();
 
@@ -210,6 +209,14 @@ public sealed class MemoryThreadStackTests : IDisposable
         state.ThreadCount = threadCount;
         Assert.False(isAlive);
         Assert.Contains("knows 256 threads at most", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
+    }
+
+    private static void Fill(ArrayBounded<int> items, int value)
+    {
+        while (items.Count < items.Capacity)
+        {
+            _ = items.Add(value);
+        }
     }
 
     private static Assembly LoadAnotherCopy()

@@ -1466,8 +1466,7 @@ internal struct WorldState
 
     private void ReleaseSources(Entity target)
     {
-        var sources = _stack.CreateArrayDynamic<EntityCommand>();
-        var adder = sources.BeginAdding();
+        var sources = _stack.CreateArrayBounded<EntityCommand>(_records[target.Slot].SourceCount);
         ref readonly var relationshipMask = ref EntityComponents.RelationshipMask;
         for (var table = 0; table < _tables.Count; table++)
         {
@@ -1485,13 +1484,12 @@ internal struct WorldState
                             Entity = entities[row],
                             Component = component
                         };
-                        _ = adder.Add(source);
+                        _ = sources.Add(source);
                     }
                 }
             }
         }
 
-        adder.End();
         var childOf = EntityComponents.GetIndex<ChildOf>();
         foreach (ref readonly var source in sources)
         {

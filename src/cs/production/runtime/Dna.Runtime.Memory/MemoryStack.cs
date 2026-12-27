@@ -62,14 +62,17 @@ public readonly struct MemoryStack
         }
     }
 
-    internal MemoryStackArray* AddArray(int itemBytes, int callSite = 0)
+    internal MemoryStackArray* AddArray(
+        int itemBytes,
+        int capacity,
+        MemoryCallSite callSite)
     {
         if (!CheckUsable())
         {
             return null;
         }
 
-        var array = MemoryStackFunctions.AddArray(_state, itemBytes, callSite);
+        var array = MemoryStackFunctions.AddArray(_state, itemBytes, capacity, callSite.Id);
         if (array == null)
         {
             Checks.Fail("An array didn't fit on its MemoryStack: that holds {0} bytes for all its arrays, as MemoryOptions.MaximumStackBytes says, and only while the computer has memory left."u8, MemoryStackFunctions.MaximumBytes);
@@ -80,18 +83,12 @@ public readonly struct MemoryStack
 
     private bool CheckUsable()
     {
-        if (!IsAlive)
+        if (IsAlive)
         {
-            Checks.Fail("A MemoryStack was used before it was made, after making it failed, or after it was destroyed."u8);
-            return false;
+            return true;
         }
 
-        if (Checks.IsEnabled && MemoryStackFunctions.IsAddingToTop(_state))
-        {
-            Checks.Fail("A MemoryStack was used while an ArrayAdder added to the array on top of it: call its End first."u8);
-            return false;
-        }
-
-        return true;
+        Checks.Fail("A MemoryStack was used before it was made, after making it failed, or after it was destroyed."u8);
+        return false;
     }
 }

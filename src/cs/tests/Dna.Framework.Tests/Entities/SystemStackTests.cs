@@ -35,13 +35,12 @@ public sealed class SystemStackTests : IDisposable
         CreateWorld(workerCount);
         var entities = CreateMoving(EntityCount);
         _world.AddSystem(default(SortingParallelSystem), _world.Query<TestPosition, TestSpeed>());
-        var items = Memory.Stack.CreateArrayDynamic<int>();
-        Assert.True(items.Add(1));
+        var items = Memory.Stack.CreateArrayBounded<int>(20);
 
-        for (var i = 0; i < 20; i++)
+        for (var i = 0; i < items.Capacity; i++)
         {
             _world.Progress();
-            Assert.True(items.Add(2));
+            Assert.True(items.Add(i));
         }
 
         for (var i = 0; i < entities.Length; i++)
@@ -50,6 +49,7 @@ public sealed class SystemStackTests : IDisposable
             Assert.Equal(speed < 4 ? -speed : speed, entities[i].Get<TestPosition>().X);
         }
 
+        Assert.Equal(Enumerable.Range(0, items.Capacity), items.AsSpan().ToArray());
         items.Destroy();
         Assert.Empty(LogMessages.Messages);
     }
@@ -163,7 +163,7 @@ public sealed class SystemStackTests : IDisposable
         CreateWorld(0);
         _world.AddSystem(default(StackDestroyingSystem));
         _world.Progress();
-        var items = Memory.Stack.CreateArrayDynamic<int>();
+        var items = Memory.Stack.CreateArrayBounded<int>(1);
 
         _world.Progress();
 
