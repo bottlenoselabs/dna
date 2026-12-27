@@ -56,7 +56,7 @@ public sealed class FilesDotNetTests : IDisposable
     }
 
     [Fact]
-    public void ThePlayersFolderIsWhereTheOperatingSystemExpectsIt()
+    public void GivenAGamesId_WhenAPlayerDataPathIsWritten_ThenItIsWhereTheOperatingSystemExpectsIt()
     {
         var id = "dna-tests"u8;
         var destination = new byte[Files.MaximumPathLength];

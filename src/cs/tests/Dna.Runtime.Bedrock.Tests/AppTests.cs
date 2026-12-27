@@ -73,9 +73,14 @@ public sealed class AppTests
     }
 
     [Fact]
-    public void AProgramWithAPathThatDoesntFitIsntStarted()
+    public void WhenAProgramsPathDoesNotFit_ThenItIsNotStarted()
     {
         Assert.False(App.StartProgram(new byte[4096], "a"u8));
+    }
+
+    [Fact]
+    public void WhenAProgramHasNoPath_ThenItIsNotStarted()
+    {
         Assert.False(App.StartProgram(default, "a"u8));
     }
 }

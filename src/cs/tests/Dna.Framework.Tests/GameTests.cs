@@ -78,7 +78,7 @@ public sealed class GameTests : IDisposable
     [Theory]
     [InlineData("")]
     [InlineData("../arenaos")]
-    public void AGameWithoutAnIdCantStart(string id)
+    public void WhenAGameStartsWithoutAValidId_ThenItFailsAndInitializesNothing(string id)
     {
         Memory.Shutdown();
 

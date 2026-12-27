@@ -21,7 +21,7 @@ public sealed class FilesPlayerDataTests : IDisposable
     }
 
     [Fact]
-    public void AFileIsWrittenInItsFoldersAndReadBack()
+    public void WhenAFileIsWrittenInFoldersThatAreNotThere_ThenItIsThereWithItsText()
     {
         var writer = Files.Create(FileFolder.PlayerData, "Saves/First/World.save"u8);
         Assert.False(writer.Write("Planet"u8).IsError);
@@ -33,7 +33,7 @@ public sealed class FilesPlayerDataTests : IDisposable
     }
 
     [Fact]
-    public void AFileIsReplacedAlsoWhenItsFolderIsntThere()
+    public void GivenNoFolder_WhenAFileIsReplacedTwice_ThenItHasTheLastText()
     {
         Assert.False(Files.Replace(FileFolder.PlayerData, "Scores.txt"u8, "1200"u8).IsError);
         Assert.False(Files.Replace(FileFolder.PlayerData, "Scores.txt"u8, "90"u8).IsError);
@@ -43,7 +43,7 @@ public sealed class FilesPlayerDataTests : IDisposable
     }
 
     [Fact]
-    public void AFolderIsCreatedInFoldersThatArentThere()
+    public void WhenAFolderIsCreatedInOneThatIsNotThere_ThenBothAreThere()
     {
         Assert.False(Files.CreateFolder(FileFolder.PlayerData, "Saves/First"u8).IsError);
 
@@ -51,7 +51,7 @@ public sealed class FilesPlayerDataTests : IDisposable
     }
 
     [Fact]
-    public void LookingForAFileCreatesNoFolder()
+    public void GivenNoFolder_WhenAFileIsLookedFor_ThenNoFolderIsCreated()
     {
         Assert.False(Files.Exists(FileFolder.PlayerData, "Scores.txt"u8));
 
@@ -59,7 +59,7 @@ public sealed class FilesPlayerDataTests : IDisposable
     }
 
     [Fact]
-    public void AFileCantBeInAFile()
+    public void GivenAFile_WhenAnotherIsWrittenInsideOfIt_ThenItIsUnwritableAndTheFileStays()
     {
         Assert.False(Files.Replace(FileFolder.PlayerData, "Saves"u8, "A file"u8).IsError);
 
@@ -73,14 +73,14 @@ public sealed class FilesPlayerDataTests : IDisposable
     [InlineData("../other-game/Scores.txt")]
     [InlineData("/Scores.txt")]
     [InlineData("Saves\\First.save")]
-    public void APathStaysInTheFolder(string path)
+    public void WhenAPathGoesOutOfThePlayersFolder_ThenItIsNotParsedAndNothingIsCreated(string path)
     {
         Assert.Equal(ErrorCode.NotParsed, Files.Replace(FileFolder.PlayerData, Encoding.UTF8.GetBytes(path), "New"u8).Error.Code);
         Assert.False(Directory.Exists(PlayerDataFolder.FolderPath));
     }
 
     [Fact]
-    public void APathThatDoesntFitIsAnError()
+    public void WhenAPathIsTooLong_ThenItIsOutOfRange()
     {
         var path = new byte[Files.MaximumPathLength];
         path.AsSpan().Fill((byte)'a');
@@ -88,7 +88,14 @@ public sealed class FilesPlayerDataTests : IDisposable
 
         Assert.Equal(-1, Files.WritePlayerDataPath(path, destination, out var error));
         Assert.Equal(ErrorCode.OutOfRange, error.Code);
-        Assert.Equal(-1, Files.WritePlayerDataPath("Scores.txt"u8, destination.AsSpan(0, 8), out error));
+    }
+
+    [Fact]
+    public void GivenTooLittleRoom_WhenAPathIsWritten_ThenItIsOutOfRange()
+    {
+        var destination = new byte[8];
+
+        Assert.Equal(-1, Files.WritePlayerDataPath("Scores.txt"u8, destination, out var error));
         Assert.Equal(ErrorCode.OutOfRange, error.Code);
     }
 
@@ -97,7 +104,7 @@ public sealed class FilesPlayerDataTests : IDisposable
     [InlineData("bottlenoselabs.arenaos")]
     [InlineData("a-studio.game_2")]
     [InlineData("0123456789012345678901234567890")]
-    public void AnIdCanNameAFolder(string id)
+    public void WhenAnIdCanNameAFolder_ThenItIsValid(string id)
     {
         Assert.True(Files.IsGameIdValid(Encoding.UTF8.GetBytes(id)));
     }
@@ -115,7 +122,7 @@ public sealed class FilesPlayerDataTests : IDisposable
     [InlineData("arenaOS")]
     [InlineData("名前")]
     [InlineData("01234567890123456789012345678901")]
-    public void AnIdThatCantNameAFolderOnEverySystemIsAnError(string id)
+    public void WhenAnIdCannotNameAFolderOnEverySystem_ThenItIsNotValidAndNotParsed(string id)
     {
         Assert.False(Files.IsGameIdValid(Encoding.UTF8.GetBytes(id)));
         Assert.Equal(ErrorCode.NotParsed, Files.SetGameId(Encoding.UTF8.GetBytes(id)).Error.Code);

@@ -32,7 +32,7 @@ public sealed class LogFilesTests : IDisposable
     [InlineData("feature/x", "logs/2026-12-05/09-04-07-032.txt")]
     [InlineData("C:1", "logs/2026-12-05/09-04-07-032.txt")]
     [InlineData("0123456789.0123456789.0123456789.0123456789.0123456789.0123456789", "logs/2026-12-05/09-04-07-032.txt")]
-    public void AFileIsNamedAfterTheTimeAndTheVersion(string version, string expected)
+    public void WhenALogsPathIsWritten_ThenItHasTheTimeAndTheVersionIfAFileCanHaveIt(string version, string expected)
     {
         var path = new byte[128];
 
@@ -42,7 +42,7 @@ public sealed class LogFilesTests : IDisposable
     }
 
     [Fact]
-    public void ThePlayerIsToldTheLogsFolder()
+    public void WhenTheLogsFolderIsWritten_ThenItIsInThePlayersFolder()
     {
         var folder = new byte[Files.MaximumPathLength];
 
@@ -55,7 +55,7 @@ public sealed class LogFilesTests : IDisposable
     [InlineData(@"\\?\C:\Users\Ada\logs", @"C:\Users\Ada\logs")]
     [InlineData(@"\\?\UNC\server\Ada\logs", @"\\server\Ada\logs")]
     [InlineData("/Users/Ada/logs", "/Users/Ada/logs")]
-    public void APlayerCanOpenTheFolder(string systemPath, string expected)
+    public void WhenALongPathsPrefixIsRemoved_ThenThePathIsOneAPlayerCanOpen(string systemPath, string expected)
     {
         var path = Encoding.UTF8.GetBytes(systemPath);
 
@@ -65,7 +65,7 @@ public sealed class LogFilesTests : IDisposable
     }
 
     [Fact]
-    public void ALogHasTheVersionAndEachLine()
+    public void GivenALogThatStarted_WhenMessagesAreLogged_ThenItHasTheVersionAndEachLine()
     {
         LogFiles.Start("0.1.0+2026.12.19.4cc74ea9"u8);
         Log.Info("{0} joined"u8, "Ada"u8);
@@ -78,7 +78,7 @@ public sealed class LogFilesTests : IDisposable
     }
 
     [Fact]
-    public void OldLogsAreKept()
+    public void GivenOldLogs_WhenANewLogStarts_ThenTheyAreKept()
     {
         for (var day = 10; day < 30; day++)
         {
@@ -94,7 +94,7 @@ public sealed class LogFilesTests : IDisposable
     }
 
     [Fact]
-    public void AVeryLongVersionStillEndsItsLine()
+    public void GivenAVeryLongVersion_WhenALogStarts_ThenTheVersionStillEndsItsLine()
     {
         var version = new byte[1024];
         version.AsSpan().Fill((byte)'1');
@@ -106,7 +106,7 @@ public sealed class LogFilesTests : IDisposable
     }
 
     [Fact]
-    public void AFullLogStopsAndSaysSo()
+    public void GivenAFullLog_WhenMoreIsLogged_ThenItStopsAndSaysSoOnce()
     {
         LogFiles.Start("0.1.0"u8);
         var message = new byte[Log.MaximumMessageBytes];
@@ -125,7 +125,7 @@ public sealed class LogFilesTests : IDisposable
     }
 
     [Fact]
-    public void AGameRunsOnWithoutAFileForItsLog()
+    public void GivenAFileWhereTheLogsFolderGoes_WhenALogStarts_ThenThereIsNoneAndAMessageSaysSo()
     {
         Assert.False(Files.Replace(FileFolder.PlayerData, "logs"u8, "A file"u8).IsError);
 

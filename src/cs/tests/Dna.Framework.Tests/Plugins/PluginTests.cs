@@ -178,7 +178,7 @@ public sealed unsafe class PluginTests
     }
 
     [Fact]
-    public void ALibraryWritesToTheGamesLogFile()
+    public void GivenAGameWithALogFile_WhenALibraryIsAttached_ThenItHasTheGamesLogFile()
     {
         const nint gamesFile = 1_000_000;
         var plugin = default(PluginState);
@@ -198,7 +198,7 @@ public sealed unsafe class PluginTests
     }
 
     [Fact]
-    public void AFailedCheckInALibraryAsksAsTheGameDoes()
+    public void GivenAGameWithAFunctionForAfterACrash_WhenALibraryIsAttached_ThenItHasTheSameOne()
     {
         var plugin = default(PluginState);
         var load = CreateLoad(&plugin);

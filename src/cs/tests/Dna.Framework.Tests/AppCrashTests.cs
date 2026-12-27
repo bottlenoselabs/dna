@@ -24,7 +24,7 @@ public sealed class AppCrashTests
     }
 
     [Fact]
-    public async Task ACrashIsTheLastLineOfTheLog()
+    public async Task GivenAGameWithALog_WhenACheckFails_ThenTheFailureIsTheLogsLastLine()
     {
         var (_, processId) = await CrashAsync(nameof(CrashProcess.FailACheckWithALog));
 

@@ -30,7 +30,7 @@ public sealed class GameCommandLineTests
     }
 
     [Fact]
-    public void TheCommandLineStartsTheGameInSafeMode()
+    public void WhenTheCommandLineAsksForSafeMode_ThenItHasItAndTheOtherOptions()
     {
         var result = GameCommandLine.Read(ToArguments("--safe-mode", "--frame-count", "60"), out var commandLine);
 
