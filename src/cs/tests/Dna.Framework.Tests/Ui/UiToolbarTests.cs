@@ -208,9 +208,9 @@ public sealed class UiToolbarTests : IDisposable
         Assert.True(Ui.BeginWindow("Test"u8, default));
 
         Ui.BeginToolbar();
-        Ui.EndWindow();
 
-        Assert.Single(LogMessages.Messages);
+        Assert.Contains("was called inside a window", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+        Ui.EndWindow();
     }
 
     [Fact]

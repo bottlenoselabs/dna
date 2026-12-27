@@ -56,7 +56,7 @@ public sealed class AnimationClip2DCookerTests : IDisposable
     }
 
     [Fact]
-    public void GivenAClipWithoutTracksOrIsLooping_WhenItIsCooked_ThenItHasNoKeysAndDoesNotLoop()
+    public void GivenAClipWithoutTracksOrLooping_WhenItIsCooked_ThenItHasNoKeysAndDoesNotLoop()
     {
         WriteClip("""{"parts": "Character.parts.json", "durationSeconds": 1}""");
 

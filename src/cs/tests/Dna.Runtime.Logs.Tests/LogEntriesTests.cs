@@ -200,10 +200,13 @@ public sealed class LogEntriesTests : IDisposable
     }
 
     [Fact]
-    public void GivenEntries_WhenTheLogIsCleared_ThenTheirCountsAreZero()
+    public void GivenErrorsThatWerePushedOut_WhenTheLogIsCleared_ThenTheCountsAreZero()
     {
         Log.Error("Lost"u8);
-        Log.Info("Found"u8);
+        for (var i = 0; i < Log.MaximumEntryCount; i++)
+        {
+            Log.Info("{0}"u8, i);
+        }
 
         Log.Clear();
 
