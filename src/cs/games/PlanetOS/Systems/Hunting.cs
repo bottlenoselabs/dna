@@ -16,7 +16,6 @@ internal struct Hunting : ISystem
     private readonly EntityQuery _herds;
     private readonly ArrayFrozen<int> _cellStarts;
     private readonly ArrayFrozen<int> _cellEnds;
-    private readonly ArrayDynamic<Entity> _grazersByCell;
     private readonly ArrayFrozen<int> _searched;
     private readonly ArrayFrozen<int> _searchQueue;
     private readonly ArrayFrozen<int> _nearestGrazers;
@@ -30,7 +29,6 @@ internal struct Hunting : ISystem
         _herds = world.Query<Herd>();
         _cellStarts = ArrayFrozen.Create<int>(Memory.Allocator, Grid.CellCount);
         _cellEnds = ArrayFrozen.Create<int>(Memory.Allocator, Grid.CellCount);
-        _grazersByCell = ArrayDynamic.Create<Entity>(Memory.Allocator);
         _searched = ArrayFrozen.Create<int>(Memory.Allocator, Grid.CellCount);
         _searchQueue = ArrayFrozen.Create<int>(Memory.Allocator, Grid.CellCount);
         _nearestGrazers = ArrayFrozen.Create<int>(Memory.Allocator, Grid.CellCount);
@@ -40,7 +38,8 @@ internal struct Hunting : ISystem
 
     public void Run(World world)
     {
-        var grazerCount = PutGrazersInCells();
+        var grazersByCell = PutGrazersInCells();
+        ReadOnlySpan<Entity> grazers = grazersByCell.AsSpan();
         _nearestGrazers.AsSpan().Fill(NotSearched);
         ref readonly var cells = ref world.Get<Cells>();
         ReadOnlySpan<SeaLevelTemperatureOfDay> seaLevelTemperatures = cells.Table.GetSpan<SeaLevelTemperatureOfDay>();
@@ -78,7 +77,7 @@ internal struct Hunting : ISystem
 
                 if (hunter.DaysSinceMeal >= Hunters.DaysBetweenMeals)
                 {
-                    Hunt(cells, herd, ref hunter, ref place, Noise.Mix(hunter.Seed ^ (uint)day.Number));
+                    Hunt(cells, grazers, herd, ref hunter, ref place, Noise.Mix(hunter.Seed ^ (uint)day.Number));
                 }
 
                 if (hunter.Carbon >= Hunters.CarbonToHaveYoung)
@@ -96,7 +95,7 @@ internal struct Hunting : ISystem
         }
 
         ref var totals = ref world.Get<HunterTotals>();
-        if (count == 0 && grazerCount >= Hunters.GrazersToArrive)
+        if (count == 0 && grazers.Length >= Hunters.GrazersToArrive)
         {
             var arrived = Arrive(world);
             totals.HaveArrived = arrived > 0;
@@ -106,6 +105,7 @@ internal struct Hunting : ISystem
 
         totals.Count = count;
         totals.Carbon = carbon;
+        grazersByCell.Destroy();
     }
 
     public readonly void Destroy()
@@ -113,7 +113,6 @@ internal struct Hunting : ISystem
         _nearestGrazers.Destroy();
         _searchQueue.Destroy();
         _searched.Destroy();
-        _grazersByCell.Destroy();
         _cellEnds.Destroy();
         _cellStarts.Destroy();
     }
@@ -139,18 +138,16 @@ internal struct Hunting : ISystem
         return largest;
     }
 
-    private readonly int PutGrazersInCells()
+    private readonly ArrayFrozen<Entity> PutGrazersInCells()
     {
         var starts = _cellStarts.AsSpan();
         var ends = _cellEnds.AsSpan();
         ends.Clear();
-        var count = 0;
         foreach (var table in _grazers)
         {
             foreach (ref readonly var place in table.GetSpan<Place>())
             {
                 ends[place.Cell]++;
-                count++;
             }
         }
 
@@ -162,24 +159,25 @@ internal struct Hunting : ISystem
             ends[cell] = starts[cell];
         }
 
-        _grazersByCell.Clear();
-        var grazersByCell = _grazersByCell.AddMany(count);
+        var grazersByCell = Memory.Stack.CreateArrayFrozen<Entity>(_grazers.Count);
+        var sorted = grazersByCell.AsSpan();
         foreach (var table in _grazers)
         {
             var entities = table.GetEntities();
             ReadOnlySpan<Place> places = table.GetSpan<Place>();
             for (var row = 0; row < entities.Length; row++)
             {
-                grazersByCell[ends[places[row].Cell]] = entities[row];
+                sorted[ends[places[row].Cell]] = entities[row];
                 ends[places[row].Cell]++;
             }
         }
 
-        return count;
+        return grazersByCell;
     }
 
     private void Hunt(
         in Cells cells,
+        ReadOnlySpan<Entity> grazersByCell,
         Entity herd,
         ref Hunter hunter,
         ref Place place,
@@ -190,11 +188,11 @@ internal struct Hunting : ISystem
             ref readonly var neighbors = ref cells.Neighbors[place.Cell];
             var prey = default(Entity);
             var chance = 0f;
-            FindPrey(place.Cell, ref prey, ref chance);
-            FindPrey(neighbors.Left, ref prey, ref chance);
-            FindPrey(neighbors.Right, ref prey, ref chance);
-            FindPrey(neighbors.Below, ref prey, ref chance);
-            FindPrey(neighbors.Above, ref prey, ref chance);
+            FindPrey(grazersByCell, place.Cell, ref prey, ref chance);
+            FindPrey(grazersByCell, neighbors.Left, ref prey, ref chance);
+            FindPrey(grazersByCell, neighbors.Right, ref prey, ref chance);
+            FindPrey(grazersByCell, neighbors.Below, ref prey, ref chance);
+            FindPrey(grazersByCell, neighbors.Above, ref prey, ref chance);
             if (!prey.IsNone)
             {
                 ref readonly var preyPlace = ref prey.Get<Place>();
@@ -236,6 +234,7 @@ internal struct Hunting : ISystem
     }
 
     private readonly void FindPrey(
+        ReadOnlySpan<Entity> grazersByCell,
         int cell,
         ref Entity prey,
         ref float chance)
@@ -243,10 +242,9 @@ internal struct Hunting : ISystem
         var start = _cellStarts[cell];
         var end = _cellEnds[cell];
         var isStray = end - start == 1;
-        ReadOnlySpan<Entity> grazers = _grazersByCell.AsSpan();
         for (var index = start; index < end; index++)
         {
-            var grazer = grazers[index];
+            var grazer = grazersByCell[index];
             if (grazer.Get<Grazer>().Fate == Fate.Dies)
             {
                 continue;

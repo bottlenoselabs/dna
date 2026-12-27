@@ -20,4 +20,26 @@ public static class MemoryStackCollections
         var array = stack.AddArray(sizeof(T), capacity, callSite);
         return array == null ? default : new ArrayBounded<T>(default, array, capacity);
     }
+
+    public static ArrayFrozen<T> CreateArrayFrozen<T>(
+        this MemoryStack stack,
+        int count,
+        MemoryCallSite callSite = default)
+        where T : unmanaged
+    {
+        if (!ArrayFrozen.CheckCount<T>(count, callSite))
+        {
+            return default;
+        }
+
+        var array = stack.AddArray(sizeof(T), count, callSite);
+        if (array == null)
+        {
+            return default;
+        }
+
+        var items = new ArrayFrozen<T>(default, array, count);
+        items.AsSpan().Clear();
+        return items;
+    }
 }

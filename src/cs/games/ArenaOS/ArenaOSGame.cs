@@ -88,7 +88,6 @@ internal struct ArenaOSGame : IGame
         var playerInput = default(PlayerInput);
         var editorCamera = default(EditorCamera);
         var gameArea = new GpuViewport { Size = Vector2.One };
-        var keptClear = ArrayDynamic.Create<Aabb>(Memory.Allocator);
 
         while (Game.BeginFrame(out var frame))
         {
@@ -104,7 +103,6 @@ internal struct ArenaOSGame : IGame
 
                 if (!isForUi && inputEvent.Type == InputEventType.KeyDown && inputEvent.Key == Key.Escape)
                 {
-                    keptClear.Destroy();
                     Destroy(
                         ref world,
                         ref images,
@@ -144,13 +142,13 @@ internal struct ArenaOSGame : IGame
             var isMapChanged = Maps.Reload(world);
             if (editor.IsAlive)
             {
-                keptClear.Clear();
-                CharacterFunctions.AddKeptClear(world, keptClear);
+                var keptClear = CharacterFunctions.CreateKeptClear(world);
                 isMapChanged |= Maps.Edit(
                     world,
                     editorCamera.GetCamera(world.Get<Camera>()),
                     gameArea,
                     keptClear.AsSpan());
+                keptClear.Destroy();
             }
 
             if (isMapChanged)
@@ -243,7 +241,6 @@ internal struct ArenaOSGame : IGame
             }
         }
 
-        keptClear.Destroy();
         Destroy(
             ref world,
             ref images,

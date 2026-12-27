@@ -268,11 +268,12 @@ public sealed class CollectionCheckTests : IDisposable
         Assert.False(ArrayBounded.Create<byte>(Memory.Allocator, int.MaxValue - MemoryStackArray.SizeBytes + 1).IsAlive);
         Assert.False(ArrayBounded.Create<byte>(Memory.Allocator, int.MaxValue).IsAlive);
         Assert.False(ArrayBounded.Create<long>(Memory.Allocator, int.MaxValue).IsAlive);
+        Assert.False(ArrayFrozen.Create<byte>(Memory.Allocator, int.MaxValue - MemoryStackArray.SizeBytes + 1).IsAlive);
         Assert.False(ArrayFrozen.Create<byte>(Memory.Allocator, int.MaxValue).IsAlive);
         Assert.False(ArrayFrozen.Create<long>(Memory.Allocator, int.MaxValue).IsAlive);
 
         Assert.All(FailedChecks.Messages, static message => Assert.Contains("An Array", message, StringComparison.Ordinal));
-        Assert.Equal(5, FailedChecks.Messages.Count);
+        Assert.Equal(6, FailedChecks.Messages.Count);
     }
 
     [Fact]
@@ -387,9 +388,9 @@ public sealed class CollectionCheckTests : IDisposable
         var allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Arrays"u8);
 
         var frozen = ArrayFrozen.Create<int>(allocator, 100);
-        Assert.Equal(416, allocator.AllocatedBytes);
+        Assert.Equal(448, allocator.AllocatedBytes);
         var bounded = ArrayBounded.Create<int>(allocator, 100);
-        Assert.Equal(416 + 448, allocator.AllocatedBytes);
+        Assert.Equal(448 + 448, allocator.AllocatedBytes);
 
         frozen.Destroy();
         bounded.Destroy();

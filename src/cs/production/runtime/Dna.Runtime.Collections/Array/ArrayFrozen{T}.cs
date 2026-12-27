@@ -9,52 +9,47 @@ public readonly struct ArrayFrozen<T>
     where T : unmanaged
 {
     private readonly MemoryAllocator _allocator;
-    private readonly T* _items;
+    private readonly MemoryStackArray* _array;
+    private readonly uint _generation;
     private readonly int _count;
 
     internal ArrayFrozen(
         MemoryAllocator allocator,
-        in MemoryBlock block,
+        MemoryStackArray* array,
         int count)
     {
         _allocator = allocator;
-        _items = (T*)(block.Address + sizeof(ArrayHeader));
+        _array = array;
         _count = count;
-        Header.Count = count;
+        unsafe
+        {
+            _generation = array->Generation;
+            array->Count = count;
+        }
     }
 
     public int Count => _count;
 
     public bool IsEmpty => _count == 0;
 
-    public bool IsAlive => _items != null && _allocator.IsAlive;
+    public bool IsAlive => IsOnStack ? ArrayFunctions.IsAlive(_array, _generation) : _allocator.IsAlive;
 
-    private ref ArrayHeader Header
-    {
-        get
-        {
-            unsafe
-            {
-                return ref *(ArrayHeader*)((byte*)_items - sizeof(ArrayHeader));
-            }
-        }
-    }
+    private bool IsOnStack => _allocator.Id.IsNone;
 
     public ref T this[int index]
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         get
         {
-            if ((uint)index >= (uint)_count || (Checks.IsEnabled && Header.Count != _count))
-            {
-                var items = AsSpan();
-                _ = ArrayFunctions.CheckIndex(index, _count);
-                return ref items[index];
-            }
-
             unsafe
             {
-                return ref _items[index];
+                var array = _array;
+                if ((uint)index >= (uint)_count || (Checks.IsEnabled && array->Generation != _generation))
+                {
+                    return ref ArrayFunctions.FailItem(this, index);
+                }
+
+                return ref ((T*)(array + 1))[index];
             }
         }
     }
@@ -68,7 +63,7 @@ public readonly struct ArrayFrozen<T>
 
         unsafe
         {
-            return new Span<T>(_items, _count);
+            return new Span<T>(_array + 1, _count);
         }
     }
 
@@ -79,22 +74,47 @@ public readonly struct ArrayFrozen<T>
 
     public void Destroy()
     {
-        if (IsAlive && CheckUsable())
+        if (_array == null || (!Checks.IsEnabled && !IsAlive))
         {
-            var block = new MemoryBlock((byte*)_items - sizeof(ArrayHeader), ArrayFunctions.GetSizeBytes<T>(_count), _allocator.Id.Slot);
-            _allocator.Free(block);
+            return;
+        }
+
+        if (IsOnStack)
+        {
+            DestroyOnStack();
+        }
+        else if (_allocator.IsAlive && CheckUsable())
+        {
+            ArrayFunctions.Free<T>(_allocator, _array);
+        }
+    }
+
+    private void DestroyOnStack()
+    {
+        if (CheckUsable() && !MemoryStackFunctions.RemoveArray(_array))
+        {
+            Checks.Fail("An ArrayFrozen was destroyed before the array above it on its MemoryStack."u8);
         }
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private bool CheckUsable()
     {
-        if (!Checks.IsEnabled || (_items != null && Header.Count == _count))
+        unsafe
         {
-            return true;
+            var array = _array;
+            if (!Checks.IsEnabled || (array != null && array->Generation == _generation))
+            {
+                return true;
+            }
         }
 
-        Checks.Fail("An ArrayFrozen was used before it was made, after making it failed, or after it was destroyed."u8);
+        FailUse();
         return false;
+    }
+
+    private static void FailUse()
+    {
+        Checks.Fail("An ArrayFrozen was used before it was made, after making it failed, or after it was destroyed."u8);
     }
 }
