@@ -12,6 +12,7 @@ const string Assetyard = "src/cs/production/tools/Assetyard";
 const string BrowserPlay = "src/cs/production/tools/BrowserPlay/BrowserPlay.cs";
 const string Chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const string PlayTest = ".github/scripts/play-test.sh";
+const string QuickPressTest = ".github/scripts/quick-press-test.sh";
 const string SwapTest = ".github/scripts/swap-test.sh";
 const string StopGame = "src/cs/scripts/StopGame.cs";
 const string Safari = "/usr/bin/safaridriver";
@@ -51,7 +52,7 @@ if (isPassed && args.Length != 0)
     isPassed = PlayInChrome();
 }
 
-isPassed = isPassed && Build() && TestAndBuildGames() && Play("play", PlayTest) && SwapSystems() && BuildStopGame() && Play("stop", StopGame) && BuildForMetal();
+isPassed = isPassed && Build() && TestAndBuildGames() && Play("play", PlayTest) && PressQuickly() && SwapSystems() && BuildStopGame() && Play("stop", StopGame) && BuildForMetal();
 
 Console.WriteLine($"{(isPassed ? "Everything passed" : "FAILED")} in {(int)time.Elapsed.TotalSeconds}s. The logs are in {logFolder}.");
 return isPassed ? 0 : 1;
@@ -126,6 +127,16 @@ bool Play(string test, string script)
 
     steps.Add(new Step($"{test} Examples.Triangle with Zero C# in Debug", script, ["Examples.Triangle", "artifacts/zero-cs/bin/Examples.Triangle/debug/Examples.Triangle"]));
     return RunTogether(steps);
+}
+
+bool PressQuickly()
+{
+    var name = GetProjectName(ArenaOS);
+    return RunTogether(
+    [
+        new Step($"press quickly in {name}", QuickPressTest, [name, "dotnet", $"artifacts/bin/{name}/release/{name}.dll"]),
+        new Step($"press quickly in {name} with Zero C#", QuickPressTest, [name, $"artifacts/zero-cs/bin/{name}/release/{name}"])
+    ]);
 }
 
 bool BuildForMetal()
