@@ -118,7 +118,7 @@ How people and AI tools work on DNA.
 
 - **CODE-8. Memory is DNA's.** Use DNA's [collections](../02-making-a-game/05-collections.md) and allocators. A static field is at most 64 bytes, because Zero C# once miscompiled a large one. A project with a plugin or a system has none that can change, because the game and each build of a library have their own ([`DnaGame0018` and `DnaGame0019`](03-compiler-rules.md#game-code-rules)).
 
-- **CODE-9. A game's layout.** A folder for each kind, in one namespace: `Components/`, with the structs they hold, `Systems/`, `Functions/` for static functions, and `Screen/` for what shows the game, such as its image, camera and windows. Types don't carry the game's name: `Grazer`, not `PlanetOSGrazer`.
+- **CODE-9. A game's layout.** A folder for each kind, in one namespace: `Components/`, with the structs they hold, `Systems/`, `Functions/` for static functions, `Screen/` for what draws the game, such as its image and camera, and `Ui/` for what the player reads and clicks, such as its windows and menus. Types don't carry the game's name: `Grazer`, not `PlanetOSGrazer`.
 
 - **CODE-10. Zero C#'s stand-ins match .NET.** What `build/ZeroCSharp` adds has .NET's names and shape. Whether something missing gets a stand-in is decided with the maintainer.
 
