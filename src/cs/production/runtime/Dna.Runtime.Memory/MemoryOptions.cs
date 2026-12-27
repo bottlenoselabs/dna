@@ -34,7 +34,7 @@ public struct MemoryOptions
     [UnscopedRef]
     public readonly ReadOnlySpan<MemoryBudgetOptions> Budgets => ((ReadOnlySpan<MemoryBudgetOptions>)_budgets)[.._budgetCount];
 
-    public long MaximumStackBytes { get; set; } = TargetPlatform.IsBrowser ? 16 * Megabyte : 2048 * Megabyte;
+    public long MaximumStackBytes { get; set; } = TargetPlatform.IsBrowser ? 16 * Megabyte : 64 * Megabyte;
 
     public int EventsPerThread { get; set; } = 4096;
 
