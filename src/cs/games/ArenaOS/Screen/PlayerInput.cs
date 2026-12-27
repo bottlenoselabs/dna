@@ -31,10 +31,7 @@ internal struct PlayerInput
                 break;
         }
 
-        if (!isForUi)
-        {
-            _mousePosition = inputEvent.MousePosition;
-        }
+        _mousePosition = inputEvent.MousePosition;
     }
 
     public void LetGo()

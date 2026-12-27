@@ -4,6 +4,8 @@ arenaOS is the game in `src/cs/games/ArenaOS`: a 2D arena shooter. It's the game
 
 ## What it has today
 
+A main menu, with Play and Quit. A recording, a replay and a run without a window start without it.
+
 The player's character and six enemies, in one of two arenas with walls, platforms and hills, and bullets that hit them:
 
 | The player | What happens |
@@ -90,7 +92,7 @@ artifacts/zero-cs/bin/Games.ArenaOS/release/Games.ArenaOS
 
 Then:
 
-1. Press 1 for Hills, and open the editor with F1.
+1. Choose Play, press 1 for Hills, and open the editor with F1.
 2. In Arena, tick Bullet storm and Crowd.
 3. In Performance, press Record.
 4. Leave it for a minute, which is 3,600 frames at 60 frames a second.

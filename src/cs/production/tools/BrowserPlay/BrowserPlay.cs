@@ -17,6 +17,7 @@ const int FewestColors = 3;
 const int MostSecondsHeld = 10;
 const int MillisecondsBetweenImages = 500;
 const string HoldOption = "--hold";
+const string SafariEnter = "\uE007";
 const string SafariDriver = "safaridriver";
 const int MostSecondsForSafariToAnswer = 40;
 const int MostSecondsForSafariToQuit = 5;
@@ -24,7 +25,7 @@ const string StartedSafari = "Safari.app/Contents/MacOS/Safari .*--automation";
 
 if (args.Length < 3)
 {
-    Console.Error.WriteLine("Usage: dotnet BrowserPlay.cs <Chrome's executable, or safaridriver> <published game's folder> <image.png> [--hold <key, such as KeyD>] [Chrome's options]");
+    Console.Error.WriteLine("Usage: dotnet BrowserPlay.cs <Chrome's executable, or safaridriver> <published game's folder> <image.png> [--hold <keys, one after the other, such as Enter,KeyD>] [Chrome's options]");
     return 1;
 }
 
@@ -32,8 +33,8 @@ var browserPath = args[0];
 var isSafari = Path.GetFileName(browserPath) == SafariDriver;
 var gameFolder = Path.GetFullPath(args[1]);
 var imagePath = Path.GetFullPath(args[2]);
-var heldKey = args.Length > 4 && args[3] == HoldOption ? args[4] : null;
-var chromeOptions = args[(heldKey == null ? 3 : 5)..];
+string[] heldKeys = args.Length > 4 && args[3] == HoldOption ? args[4].Split(',') : [];
+var chromeOptions = args[(heldKeys.Length == 0 ? 3 : 5)..];
 var port = FindFreePort();
 var server = new HttpListener();
 server.Prefixes.Add($"http://127.0.0.1:{port}/");
@@ -152,25 +153,11 @@ bool Play()
         image = TakeImage();
     }
 
-    if (heldKey != null && ReadMessage().Length == 0)
+    foreach (var key in heldKeys)
     {
-        var imageBefore = image;
-        SendKey(true, heldKey);
-        var heldTime = Stopwatch.StartNew();
-        while (image == imageBefore && heldTime.Elapsed.TotalSeconds < MostSecondsHeld)
-        {
-            Thread.Sleep(MillisecondsBetweenImages);
-            image = TakeImage();
-        }
-
         if (ReadMessage().Length == 0)
         {
-            SendKey(false, heldKey);
-        }
-
-        if (image == imageBefore)
-        {
-            problems.Add($"Holding {heldKey} for {MostSecondsHeld} seconds didn't change the image.");
+            image = Hold(key, image);
         }
     }
 
@@ -242,6 +229,30 @@ string TakeImage()
     return (string)Call("Page.captureScreenshot", new JsonObject { ["format"] = "png" })["data"]!;
 }
 
+string Hold(string key, string imageBefore)
+{
+    var image = imageBefore;
+    SendKey(true, key);
+    var heldTime = Stopwatch.StartNew();
+    while (image == imageBefore && heldTime.Elapsed.TotalSeconds < MostSecondsHeld)
+    {
+        Thread.Sleep(MillisecondsBetweenImages);
+        image = TakeImage();
+    }
+
+    if (ReadMessage().Length == 0)
+    {
+        SendKey(false, key);
+    }
+
+    if (image == imageBefore)
+    {
+        problems.Add($"Holding {key} for {MostSecondsHeld} seconds didn't change the image.");
+    }
+
+    return image;
+}
+
 void SendKey(bool isDown, string code)
 {
     if (isSafari)
@@ -261,15 +272,16 @@ void SendKey(bool isDown, string code)
 
 void SendKeyToSafari(bool isDown, string code)
 {
-    if (!code.StartsWith("Key", StringComparison.Ordinal))
+    var isLetter = code.StartsWith("Key", StringComparison.Ordinal);
+    if (!isLetter && code != "Enter")
     {
-        throw new InvalidOperationException($"BrowserPlay can only hold a letter in Safari, such as KeyD, not {code}.");
+        throw new InvalidOperationException($"BrowserPlay can only hold Enter or a letter in Safari, such as KeyD, not {code}.");
     }
 
     var action = new JsonObject
     {
         ["type"] = isDown ? "keyDown" : "keyUp",
-        ["value"] = code[3..]
+        ["value"] = isLetter ? code[3..] : SafariEnter
     };
     var keyboard = new JsonObject
     {

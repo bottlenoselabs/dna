@@ -294,7 +294,7 @@ public sealed class UiDialogTests : IDisposable
 
         Assert.False(Ui.BeginDialog("Second"u8, ref isOpen));
 
-        Assert.Contains("show one dialog at a time", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+        Assert.Contains("show one at a time", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
     }
 
     [Theory]

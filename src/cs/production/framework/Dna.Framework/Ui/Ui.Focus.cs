@@ -90,7 +90,8 @@ public static partial class Ui
         EndFocusThatWasntShown(ref state);
         if (state.FocusedId == 0)
         {
-            var isStarted = !isRepeat && key != Key.None && key == state.FocusKey && state.Focusable.FirstId != 0;
+            var isFocusKey = key != Key.None && (key == state.FocusKey || IsGameMenuKey(ref state, key));
+            var isStarted = !isRepeat && isFocusKey && state.Focusable.FirstId != 0;
             if (isStarted)
             {
                 MoveFocus(ref state, state.Focusable.FirstId);
@@ -113,7 +114,10 @@ public static partial class Ui
                 GetKeysOfFocused(ref state).IsTabPressed = true;
                 return true;
             case Key.Tab:
-                MoveFocus(ref state, GetNextFocusedId(ref state));
+                MoveFocus(ref state, GetNextFocusedId(ref state, state.IsLeftShiftDown || state.IsRightShiftDown));
+                return true;
+            case Key.UpArrow or Key.DownArrow when IsGameMenuKey(ref state, key):
+                MoveFocus(ref state, GetNextFocusedId(ref state, key == Key.UpArrow));
                 return true;
             case Key.Enter:
             case Key.KeypadEnter:
@@ -228,10 +232,10 @@ public static partial class Ui
         return ref keys;
     }
 
-    private static uint GetNextFocusedId(ref UiState state)
+    private static uint GetNextFocusedId(ref UiState state, bool isBackward)
     {
         ref readonly var focusable = ref state.Focusable;
-        if (state.IsLeftShiftDown || state.IsRightShiftDown)
+        if (isBackward)
         {
             return focusable.BeforeId != 0 ? focusable.BeforeId : focusable.LastId;
         }

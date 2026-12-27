@@ -21,6 +21,7 @@ internal struct UiWindow
     public bool IsMenuBar;
     public bool IsToolbar;
     public bool IsDialog;
+    public bool IsGameMenu;
     public bool IsDock;
     public bool IsDocked;
     public bool IsClosable;

@@ -37,6 +37,8 @@ public static class Game
 
     public static bool HasWindow => SharedState.HasWindow;
 
+    public static bool CanQuit => !TargetPlatform.IsBrowser;
+
     public static bool IsRecordingOrReplaying => SharedState.IsRecordingOrReplaying;
 
     public static bool IsReplaying => SharedState.IsReplaying;

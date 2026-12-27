@@ -24,77 +24,43 @@ public static partial class Ui
             return false;
         }
 
-        ref var dialog = ref state.Windows[DialogIndex];
-        if (dialog.Id != 0 && dialog.LastFrame == state.FrameCount)
-        {
-            Checks.Fail("Ui.BeginDialog was called twice in a frame: show one dialog at a time."u8);
-            return false;
-        }
-
-        var id = GetId(title);
-        if (isOpen && state.IsDialogCancelled && dialog.Id == id)
-        {
-            isOpen = false;
-        }
-
         if (!isOpen)
         {
             return false;
         }
 
-        var isNew = dialog.Id != id;
-        if (isNew)
+        ref var dialog = ref state.Windows[DialogIndex];
+        if (dialog.Id != 0 && dialog.LastFrame == state.FrameCount)
         {
-            OpenDialog(ref state, id);
+            Checks.Fail("Ui.BeginDialog was called after another dialog or game menu in the same frame: show one at a time."u8);
+            return false;
         }
 
-        state.IsDialogNew = isNew;
-        state.DialogButtonCount = 0;
-        state.HasDialogDangerButton = false;
-        state.HasDialogPrimaryButton = false;
-        state.DialogButtonsWidth = 0;
-        dialog.IsHidden = isNew;
-        dialog.LastFrame = state.FrameCount;
-        var label = GetLabel(title);
-        dialog.TitleWidth = MeasureText(label, UiTextStyle.Heading).X;
-        var titleHeight = UiTextStyles.GetLineHeight(UiTextStyle.Heading) + DialogTitleSpacing;
-        var contentWidth = Math.Max(Math.Max(dialog.ContentSize.X, dialog.TitleWidth), SmallestDialogWidth);
-        dialog.Size = new Vector2(contentWidth + (DialogPadding * 2), titleHeight + dialog.ContentSize.Y + (DialogPadding * 2));
-        var centered = (Size - dialog.Size) / 2;
-        dialog.Position = new Vector2(MathF.Floor(centered.X), MathF.Floor(centered.Y));
-        state.WindowIndex = DialogIndex;
-        StartQuadRun(DialogIndex);
-        PushHash(id);
-        DrawDialog(dialog, label);
-        PushClip(GetWindowRectangle(dialog));
-        BeginLayout(
-            dialog.Position + new Vector2(DialogPadding, DialogPadding + titleHeight),
-            contentWidth,
-            ItemSpacingY);
+        var id = GetId(title);
+        if (state.IsDialogCancelled && dialog.Id == id)
+        {
+            isOpen = false;
+            return false;
+        }
+
+        ShowDialog(
+            ref state,
+            id,
+            GetLabel(title),
+            false);
         return true;
     }
 
     public static void EndDialog()
     {
         ref var state = ref State;
-        if (state.WindowIndex != DialogIndex)
+        if (state.WindowIndex != DialogIndex || state.Windows[DialogIndex].IsGameMenu)
         {
             Checks.Fail("Ui.EndDialog was called without a Ui.BeginDialog that returned true."u8);
             return;
         }
 
-        var contentSize = EndLayout();
-        if (state.DialogButtonCount > 0)
-        {
-            contentSize.X = Math.Max(state.DialogContentWidth, state.DialogButtonsWidth);
-        }
-
-        state.Windows[DialogIndex].ContentSize = contentSize;
-        state.LastDialogButtonsWidth = state.DialogButtonsWidth;
-        PopClip();
-        PopClip();
-        state.Ids.RemoveAt(state.Ids.Count - 1);
-        EndWindowQuads();
+        EndShownDialog(ref state);
     }
 
     public static bool DialogButton(ReadOnlySpan<byte> label)
@@ -105,7 +71,7 @@ public static partial class Ui
     public static bool DialogButton(ReadOnlySpan<byte> label, in UiButtonOptions options)
     {
         ref var state = ref State;
-        if (state.WindowIndex != DialogIndex)
+        if (state.WindowIndex != DialogIndex || state.Windows[DialogIndex].IsGameMenu)
         {
             Checks.Fail("Ui.DialogButton goes between a Ui.BeginDialog that returned true and Ui.EndDialog."u8);
             return false;
@@ -140,6 +106,7 @@ public static partial class Ui
             label,
             UiIcon.None,
             options,
+            false,
             false,
             false);
         var spacing = state.DialogButtonCount == 0 ? 0 : ItemSpacingX;
@@ -207,7 +174,68 @@ public static partial class Ui
         }
     }
 
-    private static void DrawDialog(in UiWindow dialog, ReadOnlySpan<byte> label)
+    private static void ShowDialog(
+        ref UiState state,
+        uint id,
+        ReadOnlySpan<byte> label,
+        bool isGameMenu)
+    {
+        ref var dialog = ref state.Windows[DialogIndex];
+        var isNew = dialog.Id != id || dialog.IsGameMenu != isGameMenu;
+        if (isNew)
+        {
+            OpenDialog(ref state, id);
+            dialog.IsGameMenu = isGameMenu;
+        }
+
+        var titleStyle = isGameMenu ? UiTextStyle.Display : UiTextStyle.Heading;
+        state.IsDialogNew = isNew;
+        state.DialogButtonCount = 0;
+        state.HasDialogDangerButton = false;
+        state.HasDialogPrimaryButton = false;
+        state.DialogButtonsWidth = 0;
+        dialog.IsHidden = isNew;
+        dialog.LastFrame = state.FrameCount;
+        dialog.TitleWidth = MeasureText(label, titleStyle).X;
+        var titleHeight = UiTextStyles.GetLineHeight(titleStyle) + (isGameMenu ? DialogButtonsSpacing : DialogTitleSpacing);
+        var contentWidth = Math.Max(Math.Max(dialog.ContentSize.X, dialog.TitleWidth), SmallestDialogWidth);
+        dialog.Size = new Vector2(contentWidth + (DialogPadding * 2), titleHeight + dialog.ContentSize.Y + (DialogPadding * 2));
+        var centered = (Size - dialog.Size) / 2;
+        dialog.Position = new Vector2(MathF.Floor(centered.X), MathF.Floor(centered.Y));
+        state.WindowIndex = DialogIndex;
+        StartQuadRun(DialogIndex);
+        PushHash(id);
+        DrawDialog(
+            dialog,
+            label,
+            titleStyle);
+        PushClip(GetWindowRectangle(dialog));
+        BeginLayout(
+            dialog.Position + new Vector2(DialogPadding, DialogPadding + titleHeight),
+            contentWidth,
+            isGameMenu ? Sizes.Space2 : ItemSpacingY);
+    }
+
+    private static void EndShownDialog(ref UiState state)
+    {
+        var contentSize = EndLayout();
+        if (state.DialogButtonCount > 0)
+        {
+            contentSize.X = Math.Max(state.DialogContentWidth, state.DialogButtonsWidth);
+        }
+
+        state.Windows[DialogIndex].ContentSize = contentSize;
+        state.LastDialogButtonsWidth = state.DialogButtonsWidth;
+        PopClip();
+        PopClip();
+        state.Ids.RemoveAt(state.Ids.Count - 1);
+        EndWindowQuads();
+    }
+
+    private static void DrawDialog(
+        in UiWindow dialog,
+        ReadOnlySpan<byte> label,
+        UiTextStyle titleStyle)
     {
         var screen = new UiRectangle { Size = Size };
         AddClip(screen);
@@ -223,12 +251,13 @@ public static partial class Ui
             Sizes.RadiusLarge,
             Colors.BackgroundRaised,
             Colors.BorderStrong);
-        var lineHeight = UiTextStyles.GetLineHeight(UiTextStyle.Heading);
-        var titleTop = MathF.Floor((lineHeight - UiTextStyles.GetHeight(UiTextStyle.Heading)) / 2);
+        var lineHeight = UiTextStyles.GetLineHeight(titleStyle);
+        var titleTop = MathF.Floor((lineHeight - UiTextStyles.GetHeight(titleStyle)) / 2);
+        var titleLeft = dialog.IsGameMenu ? MathF.Floor((dialog.Size.X - dialog.TitleWidth) / 2) : DialogPadding;
         AddText(
-            dialog.Position + new Vector2(DialogPadding, DialogPadding + titleTop),
+            dialog.Position + new Vector2(titleLeft, DialogPadding + titleTop),
             label,
-            UiTextStyle.Heading,
+            titleStyle,
             Colors.Text);
     }
 }
