@@ -147,11 +147,21 @@ These check DNA's tests, which are methods with `[Fact]` or `[Theory]`.
 | --- | --- |
 | `DnaTesting0001` | A test whose name isn't `Given…_When…_Then…` or `When…_Then…`, as [TEST-11](02-handbook.md#testing) says |
 
+## Zero C# rules
+
+These check all of DNA's C#, except generated code, for what Zero C# gets wrong.
+
+| Rule | What it finds |
+| --- | --- |
+| `DnaZeroCSharp0001` | A method that returns a function pointer, `delegate*`. In Release, Zero C# can run the method twice when the function is called. An `unmanaged` one is fine |
+
+Call the function in the method itself. A local variable for the function pointer doesn't help, because the C# compiler can remove it. Neither does a property, or a cast of a number that a method returns: they can run twice too, and the rule doesn't find them.
+
 ## Adding a rule
 
 A rule that a computer can check is an analyzer, as [CODE-13](02-handbook.md#code) says. Use the first of these that can check it:
 
 1. An analyzer that's built into .NET. Turn it on in `build/CodeAnalysis/CodeAnalysis.globalconfig`, as a `warning`.
-2. Our own, in `production/analyzers`: `Dna.Analyzers` has the `DnaReadability`, `DnaPlatform` and `DnaTesting` rules for all C# code, and `Dna.Analyzers.Game` has the `DnaGame` rules for game code. Add it to the project's `AnalyzerReleases.Unshipped.md` and to this page. `DnaEntities` rules come from DNA Framework's source generator, in `production/framework/Dna.Framework.Generators`, which has its own `AnalyzerReleases.Unshipped.md`.
+2. Our own, in `production/analyzers`: `Dna.Analyzers` has the `DnaReadability`, `DnaPlatform`, `DnaTesting` and `DnaZeroCSharp` rules for all C# code, and `Dna.Analyzers.Game` has the `DnaGame` rules for game code. Add it to the project's `AnalyzerReleases.Unshipped.md` and to this page. `DnaEntities` rules come from DNA Framework's source generator, in `production/framework/Dna.Framework.Generators`, which has its own `AnalyzerReleases.Unshipped.md`.
 
 Never change or reuse the number of a rule that was released, because it's in people's `.editorconfig`.
