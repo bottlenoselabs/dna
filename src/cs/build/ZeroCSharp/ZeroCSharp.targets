@@ -60,6 +60,10 @@
     <ZeroDllImports>$(ZeroDllImports);kernel32.dll;user32.dll;ntdll.dll</ZeroDllImports>
   </PropertyGroup>
 
+  <PropertyGroup Condition=" '$(_DnaIsGame)' == 'true' AND '$(_IsPublishing)' == 'true' AND ($(ZeroTarget.StartsWith('osx-')) OR $(ZeroTarget.StartsWith('win-'))) ">
+    <StackTraceSupport>true</StackTraceSupport>
+  </PropertyGroup>
+
   <PropertyGroup Condition=" '$(_DnaIsGame)' == 'true' AND '$(Configuration)' == 'Debug' ">
     <ZeroLeakReport>true</ZeroLeakReport>
     <ZeroLeakReport Condition=" '$(IsEnabledGameLibrary)' == 'true' ">false</ZeroLeakReport>
@@ -136,6 +140,24 @@
       <_DnaUnpublishedPluginLibrary Include="@(_DnaPluginLibrary)" Condition=" '%(_DnaPluginLibrary.IsPublished)' != 'true' " />
     </ItemGroup>
     <Delete Files="@(_DnaUnpublishedPluginLibrary->'$(PublishDir)Plugins/%(Filename)%(Extension)')" />
+  </Target>
+
+  <Target Name="_DnaKeepSymbols" AfterTargets="Publish" DependsOnTargets="GameVersion" Condition=" '$(_DnaIsGame)' == 'true' AND '$(ZeroTraceMap)' != '' ">
+    <Exec Command="git status --porcelain"
+          WorkingDirectory="$(MSBuildProjectDirectory)"
+          ConsoleToMSBuild="true"
+          StandardOutputImportance="low"
+          StandardErrorImportance="low"
+          IgnoreExitCode="true"
+          ContinueOnError="true">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_DnaUncommittedChanges" />
+    </Exec>
+    <PropertyGroup>
+      <_DnaSymbolsPath>$([MSBuild]::NormalizePath('$(_DnaRootPath)', 'artifacts/symbols', '$(MSBuildProjectName)_$(GameVersion)_$(ZeroTarget).map'))</_DnaSymbolsPath>
+    </PropertyGroup>
+    <Copy Condition=" '$(_DnaUncommittedChanges)' == '' " SourceFiles="$(ZeroTraceMap)" DestinationFiles="$(_DnaSymbolsPath)" />
+    <Message Condition=" '$(_DnaUncommittedChanges)' == '' " Importance="high" Text="$(MSBuildProjectName) -&gt; $(_DnaSymbolsPath)" />
+    <Message Condition=" '$(_DnaUncommittedChanges)' != '' " Importance="high" Text="$(MSBuildProjectName) has uncommitted changes, so the map of its functions isn't kept: $(ZeroTraceMap)" />
   </Target>
 
   <Target Name="_DnaZeroCSharpFeatures" BeforeTargets="ZeroNativeCommand">

@@ -85,7 +85,6 @@ A game is published to its [itch.io](https://itch.io) page by hand, never on a p
 - **It pushes it** with itch.io's [butler](https://itch.io/docs/butler/) to a channel named for the platform, such as `osx-arm64`.
 - **Its version on itch.io** is the game's [version](../02-making-a-game/01-game.md#its-version).
 - **It doesn't push a commit** with changes that aren't committed.
-- **It keeps a map of the game's functions,** except for a browser, in `artifacts/symbols`. Keep it as long as players have that version.
 
 To push only your own platform, from the repository's root, with [butler](https://itch.io/docs/butler/installing.html) on the `PATH` and logged in with `butler login`:
 
@@ -103,9 +102,14 @@ To push several platforms from one place, run the workflow `itch.io` from GitHub
 - **A fork** adds its own key, and changes the page in `.github/workflows/itch.yml` or types its own when it runs the workflow.
 - **It keeps the maps** as the artifacts `symbols-…` of its run, for 90 days.
 
-### Naming the calls in a player's log
+## Naming the calls in a player's log
 
-When a published game on Windows or macOS crashes or fails a check, its [log](../02-making-a-game/07-logging.md#where-the-log-goes) ends with addresses, such as `at +0x24580 +0x1fdf0`. Put the map of the game's version in `artifacts/symbols`, and run this from the repository's root:
+When a published game on Windows or macOS crashes or fails a check, its [log](../02-making-a-game/07-logging.md#where-the-log-goes) ends with addresses, such as `at +0x24580 +0x1fdf0`. A map of the game's functions names them:
+
+- **`dotnet publish` keeps the map** in `artifacts/symbols`, if everything is committed.
+- **A map fits only its own version.** If it's gone, publish that version's commit again, with the same .NET and options.
+
+With the map in `artifacts/symbols`, run this from the repository's root:
 
 ```bash
 dotnet src/cs/scripts/NameCalls.cs log.txt

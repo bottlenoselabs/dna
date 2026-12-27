@@ -18,7 +18,6 @@ if (args.Length < 2 || options.Except([BrowserOption, DryRunOption]).Any())
 var gameFolder = Path.GetFullPath(args[0]);
 var itchPage = args[1];
 var isForBrowser = options.Contains(BrowserOption);
-var hasMap = !isForBrowser && !OperatingSystem.IsLinux();
 var isDryRun = options.Contains(DryRunOption);
 var projects = Directory.GetFiles(gameFolder, "*.csproj");
 if (projects.Length != 1)
@@ -59,20 +58,10 @@ if (Directory.Exists(publishFolder))
 }
 
 Console.WriteLine($"Publishing {Path.GetFileName(gameFolder)} {version} for {platform}");
-string[] mapArguments = hasMap ? ["-p:StackTraceSupport=true"] : [];
-string[] publishArguments = ["publish", project, "-c", "Release", isForBrowser ? "-p:ZeroTarget=wasm" : "-p:IsEnabledPlatformPackaging=true", .. mapArguments, "-o", publishFolder];
+var publishArguments = new[] { "publish", project, "-c", "Release", isForBrowser ? "-p:ZeroTarget=wasm" : "-p:IsEnabledPlatformPackaging=true", "-o", publishFolder };
 if (Start("dotnet", publishArguments) != 0)
 {
     return 1;
-}
-
-var symbolsFolder = Path.Combine(repositoryFolder, "artifacts", "symbols");
-if (hasMap && changes.Length == 0)
-{
-    var projectName = Path.GetFileNameWithoutExtension(project);
-    var map = Path.Combine(repositoryFolder, "artifacts", "zero-cs", "bin", projectName, "release", projectName + ".map");
-    Directory.CreateDirectory(symbolsFolder);
-    File.Copy(map, Path.Combine(symbolsFolder, $"{Path.GetFileName(gameFolder)}_{version}_{platform}.map"), true);
 }
 
 var itchTarget = $"{itchPage}:{channel}";
@@ -81,7 +70,7 @@ if (isDryRun)
     var stepOutputPath = Environment.GetEnvironmentVariable("GITHUB_OUTPUT");
     if (!string.IsNullOrEmpty(stepOutputPath))
     {
-        File.AppendAllLines(stepOutputPath, [$"folder={publishFolder}", $"channel={channel}", $"version={version}", $"symbols={symbolsFolder}"]);
+        File.AppendAllLines(stepOutputPath, [$"folder={publishFolder}", $"channel={channel}", $"version={version}"]);
     }
 
     Console.WriteLine($"Dry run: {publishFolder} would be pushed to {itchTarget} as {version}");

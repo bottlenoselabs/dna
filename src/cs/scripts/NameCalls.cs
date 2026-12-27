@@ -29,7 +29,7 @@ var candidates = args.Length == 2 ? [Path.GetFullPath(args[1])] : Directory.Exis
 var maps = candidates.Where(candidate => Path.GetFileName(candidate).Contains($"_{version}_", StringComparison.Ordinal)).ToArray();
 if (maps.Length == 0)
 {
-    Console.Error.WriteLine($"error: No map is of version {version}. Put it in {SymbolsFolder}: it's in the symbols of the itch.io workflow's run that published the game.");
+    Console.Error.WriteLine($"error: No map is of version {version}. Put it in {SymbolsFolder}: dotnet publish made it with the game, and the itch.io workflow keeps it in its run.");
     return 1;
 }
 
