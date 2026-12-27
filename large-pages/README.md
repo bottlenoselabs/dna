@@ -1,6 +1,6 @@
 # Larger pages of memory
 
-This branch only tries whether larger pages of memory make DNA faster: don't merge it.
+This branch only tries whether larger pages of memory make DNA faster: don't merge it. **DNA stays as it is:** pages of 64 KB cost more than they win [on Windows](#on-windows), and those of 2 MB weren't timed.
 
 - **An operating system gives memory in pages:** of 4 KB on Windows, and 16 KB on a Mac. A CPU remembers where the pages are that it used last. A read from any other page takes longer, because it has to find that page first.
 - **Windows has larger pages too, and this tries two sizes.** 64 KB is a hint that any program may give. 2 MB needs a right that nobody has by default.
@@ -49,6 +49,36 @@ Otherwise, DNA stays as it is.
 - **The column with the hint counts only if Windows follows it.** "What the operating system gives" says so for the older `VirtualAlloc`, which DNA uses. One write has to bring all 16 pieces of 4 KB, and nothing there may be refused.
 - **The hint can change only some rows:** those with 1,000,000 items, with `ArrayDynamic`s of 64-byte items, and with entities. A small array stays in the 4 KB that it starts with, or in the rest of that piece of 64 KB.
 - **`ArrayBounded` and most of an entity's data don't get the hint,** because they aren't on a stack.
+
+## On Windows
+
+A desktop PC with an AMD Ryzen 5 3600 and Windows 11 Home 26H2, cool and with little else running. It had run for 88 hours and wasn't restarted first. Windows still followed the hint in both runs of the program ([1](windows-x64-1.md), [2](windows-x64-2.md)).
+
+**DNA stays as it is,** because [its timings](windows-dna.md) meet none of the limits:
+
+| Tried | Result | Limit |
+|---|---|---|
+| The hint | `Add` while an array grows to 1,000,000 items is 15% faster: 2.91 ns, not 3.42. But the longest `Add` takes 49 µs, not 18 | No row more than 5% slower |
+| The hint, against slow memory | Reading from an `ArrayDynamic` of 64-byte items was slow in 10 of 20 runs with the hint, and in 6 without | At most 1 in 100 |
+| 64 MB for each array | Reading from one of 4,096 is 17% faster: 14.2 ns, not 17.1. It's 17% in a second run too. Making an array that needs a new stack takes as long as with 2 GB | At least 20% faster |
+| Pages of 2 MB | Not timed: Windows Home has no setting for the right | |
+
+Both games take as long with the hint or 64 MB as without.
+
+This is why the hint isn't for DNA. All but the last are from small C programs and trials that aren't in this branch:
+
+- **Windows follows it only while it has free memory that isn't cache.** This PC had none during builds, nor after copying a file of 8 GB. Then `Add` while an array grows to 1,000,000 items takes twice as long with it: 10.2 ns, not 5.2.
+- **It's slow where DNA takes a piece of 64 KB in parts,** as each new stack does when it grows past its first page. Each further page of that piece takes 5.4 µs, not 0.7. Making an array of 1,000 items on a new stack takes 30 µs, not 11.
+- **That also makes the longest `Add` longer,** because `Destroy` gives back all but a stack's first 64 KB, which cuts a piece in two.
+- **Giving back only whole pieces cures that, and nothing else.** In a trial, the longest `Add` took 16 µs, and 15 without the hint. The hint would probably meet its limit then, but the first two points stay.
+- **Reads of an array win little.** Random ones in 1 MB are 4 to 11% faster. From 2 MB on, the only difference that's bold in both runs is 1%.
+
+About 64 MB for each array:
+
+- **An `Add` to one of 4,096 is faster too,** by 40%, and by 28% in the second run. No limit asks for it, and its times jump from run to run.
+- **Getting a component only looks 28% faster:** in good memory, it takes 24 ns with both.
+- **It doesn't prevent slow memory,** though the timed `ArrayDynamic` never got any with it. What matters is [where an array lies within 16 MB](../src/cs/benchmarks/Storage/TIMINGS.md#slow-memory-on-windows). Where that one lies with 2 GB, 7 of 48 runs of a C program were slow, 3 with 64 MB. Elsewhere, 7 of 720 were.
+- **Pages that lie far apart are slow to find, as [on a Mac](#on-a-mac):** a read from one of 4,096 pages takes 59–60 ns if they're 2 GB apart, 51–52 at 64 MB, and 4.7–4.8 next to each other. Each read waits for the one before.
 
 ## On a Mac
 
