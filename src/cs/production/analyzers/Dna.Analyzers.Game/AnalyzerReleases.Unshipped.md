@@ -25,3 +25,6 @@ DnaGame0016 | bottlenoselabs.Dna.Game | Warning | MathFunctionAnalyzer: a math f
 DnaGame0017 | bottlenoselabs.Dna.Game | Warning | NumericsAnalyzer: a vector or matrix type from System.Numerics
 DnaGame0018 | bottlenoselabs.Dna.Game | Warning | LargeStaticFieldAnalyzer: a static field of more than 64 bytes
 DnaGame0019 | bottlenoselabs.Dna.Game | Warning | LibraryStaticFieldAnalyzer: a static field that can change, in a project with a plugin or a system
+DnaGame0020 | bottlenoselabs.Dna.Game | Warning | EndsRefAnalyzer: a ref that's used after its item moved or ended
+DnaGame0021 | bottlenoselabs.Dna.Game | Warning | EndsRefAnalyzer: a function that ends refs, without its mark
+DnaGame0022 | bottlenoselabs.Dna.Game | Warning | EndsRefAnalyzer: a function that reads what it's given after it ended refs

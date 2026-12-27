@@ -24,6 +24,7 @@ public static class ArrayBoundedInline
             return true;
         }
 
+        [EndsRef]
         public void RemoveAt(int index)
         {
             var span = items.AsSpan();
@@ -34,6 +35,7 @@ public static class ArrayBoundedInline
             }
         }
 
+        [EndsRef]
         public void Clear()
         {
             items.Count = 0;

@@ -14,7 +14,7 @@ public static class AnimationEditor
 
     public static void ShowWindow(
         Plugin editor,
-        World world,
+        [EndsRef] World world,
         ref AnimationEditing editing)
     {
         if (!editor.BeginWindow("Animation"u8))

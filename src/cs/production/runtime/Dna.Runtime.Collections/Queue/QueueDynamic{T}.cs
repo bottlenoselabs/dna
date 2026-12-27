@@ -44,6 +44,7 @@ public readonly struct QueueDynamic<T>
 
     public ref T this[int index] => ref RingFunctions.GetItem<T>(ref State, index);
 
+    [EndsRef]
     public bool Enqueue(in T item)
     {
         var enqueued = item;
@@ -56,6 +57,7 @@ public readonly struct QueueDynamic<T>
         return true;
     }
 
+    [EndsRef]
     public bool Reserve(int capacity)
     {
         ref var state = ref State;
@@ -78,6 +80,7 @@ public readonly struct QueueDynamic<T>
         return true;
     }
 
+    [EndsRef]
     public T Dequeue()
     {
         if (IsEmpty)
@@ -109,6 +112,7 @@ public readonly struct QueueDynamic<T>
         return ref RingFunctions.PeekBack<T>(ref State);
     }
 
+    [EndsRef]
     public void Clear()
     {
         State.Head = 0;
@@ -124,6 +128,7 @@ public readonly struct QueueDynamic<T>
         return new RingIterator<T>(first, second);
     }
 
+    [EndsRef]
     public void Destroy()
     {
         if (IsAlive)

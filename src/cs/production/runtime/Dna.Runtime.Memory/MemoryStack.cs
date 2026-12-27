@@ -46,6 +46,7 @@ public readonly struct MemoryStack
         return state == null ? default : new MemoryStack(state);
     }
 
+    [EndsRef]
     public void Destroy()
     {
         if (_state == null || (!Checks.IsEnabled && !IsAlive) || !CheckUsable())

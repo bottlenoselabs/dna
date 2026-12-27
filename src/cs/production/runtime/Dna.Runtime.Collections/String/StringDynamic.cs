@@ -97,11 +97,13 @@ public readonly struct StringDynamic : IEquatable<StringDynamic>
         return new StringFormatValue(AsUtf8());
     }
 
+    [EndsRef]
     public void Clear()
     {
         State.Length = 0;
     }
 
+    [EndsRef]
     public bool Append(ReadOnlySpan<byte> utf8)
     {
         var original = State.Data;
@@ -111,6 +113,7 @@ public readonly struct StringDynamic : IEquatable<StringDynamic>
         return Advance(length, isWhole);
     }
 
+    [EndsRef]
     public bool Append(in StringFormatValue value, ReadOnlySpan<byte> format = default)
     {
         var original = State.Data;
@@ -124,6 +127,7 @@ public readonly struct StringDynamic : IEquatable<StringDynamic>
         return Advance(length, isWhole);
     }
 
+    [EndsRef]
     public bool AppendFormat(
         ReadOnlySpan<byte> template,
         in StringFormatValue value0)
@@ -131,6 +135,7 @@ public readonly struct StringDynamic : IEquatable<StringDynamic>
         return AppendFormat(template, 1, value0, default(StringFormatValue), default(StringFormatValue), default(StringFormatValue));
     }
 
+    [EndsRef]
     public bool AppendFormat(
         ReadOnlySpan<byte> template,
         in StringFormatValue value0,
@@ -139,6 +144,7 @@ public readonly struct StringDynamic : IEquatable<StringDynamic>
         return AppendFormat(template, 2, value0, value1, default(StringFormatValue), default(StringFormatValue));
     }
 
+    [EndsRef]
     public bool AppendFormat(
         ReadOnlySpan<byte> template,
         in StringFormatValue value0,
@@ -148,6 +154,7 @@ public readonly struct StringDynamic : IEquatable<StringDynamic>
         return AppendFormat(template, 3, value0, value1, value2, default(StringFormatValue));
     }
 
+    [EndsRef]
     public bool AppendFormat(
         ReadOnlySpan<byte> template,
         in StringFormatValue value0,
@@ -163,6 +170,7 @@ public readonly struct StringDynamic : IEquatable<StringDynamic>
         return AsUtf8().SequenceEqual(other.AsUtf8());
     }
 
+    [EndsRef]
     public void Destroy()
     {
         if (IsAlive)

@@ -83,6 +83,7 @@ public readonly struct ObjectPool<T>
         return true;
     }
 
+    [EndsRef]
     public void Clear()
     {
         foreach (var entry in this)
@@ -96,6 +97,7 @@ public readonly struct ObjectPool<T>
         return new ObjectPoolIterator<T>(ref State.Items);
     }
 
+    [EndsRef]
     public void Destroy()
     {
         if (IsAlive)

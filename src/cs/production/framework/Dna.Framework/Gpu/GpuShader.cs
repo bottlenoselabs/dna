@@ -89,6 +89,7 @@ public readonly struct GpuShader
         return new GpuShader(block, 0);
     }
 
+    [EndsRef]
     public void Destroy()
     {
         if (!_block.IsEmpty)

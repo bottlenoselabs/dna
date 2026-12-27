@@ -21,7 +21,7 @@ public static class EnemyFunctions
     private const float UnitsBetweenStopDistances = 30;
     private const int StopDistanceCount = 4;
 
-    public static Entity Create(
+    internal static Entity Create(
         World world,
         GpuTexture image,
         Vector2 position,
@@ -53,7 +53,7 @@ public static class EnemyFunctions
             GunFunctions.CreateRifle()).Set(enemy);
     }
 
-    public static void MatchMap(World world, GpuTexture image)
+    internal static void MatchMap(World world, GpuTexture image)
     {
         ref readonly var map = ref world.Get<Map>();
         var characterTables = world.Query<Character>().With<InMap>();
@@ -106,7 +106,7 @@ public static class EnemyFunctions
     }
 
     public static int Spawn(
-        World world,
+        [EndsRef] World world,
         GpuTexture image,
         int count)
     {

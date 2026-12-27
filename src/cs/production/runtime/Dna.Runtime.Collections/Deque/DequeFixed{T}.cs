@@ -70,6 +70,7 @@ public readonly struct DequeFixed<T>
         return true;
     }
 
+    [EndsRef]
     public T PopFront()
     {
         if (IsEmpty)
@@ -81,6 +82,7 @@ public readonly struct DequeFixed<T>
         return RingFunctions.PopFront<T>(ref State);
     }
 
+    [EndsRef]
     public T PopBack()
     {
         if (IsEmpty)
@@ -120,6 +122,7 @@ public readonly struct DequeFixed<T>
             out second);
     }
 
+    [EndsRef]
     public void Clear()
     {
         State.Head = 0;
@@ -132,6 +135,7 @@ public readonly struct DequeFixed<T>
         return new RingIterator<T>(first, second);
     }
 
+    [EndsRef]
     public void Destroy()
     {
         if (IsAlive)

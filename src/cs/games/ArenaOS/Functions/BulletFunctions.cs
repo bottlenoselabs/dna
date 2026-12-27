@@ -14,7 +14,7 @@ public static class BulletFunctions
         return world.Query<Transform, Velocity, Bullet>();
     }
 
-    public static void Create(
+    internal static void Create(
         World world,
         GpuTexture image,
         Vector2 position,

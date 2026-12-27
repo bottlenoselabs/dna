@@ -77,6 +77,7 @@ public readonly struct ArrayFrozen<T>
         return new ArrayIterator<T>(AsSpan());
     }
 
+    [EndsRef]
     public void Destroy()
     {
         if (_array == null || (!Checks.IsEnabled && !IsAlive))

@@ -89,6 +89,7 @@ public readonly struct StringFixed : IEquatable<StringFixed>
         return new StringFormatValue(AsUtf8());
     }
 
+    [EndsRef]
     public void Clear()
     {
         State.Length = 0;
@@ -140,6 +141,7 @@ public readonly struct StringFixed : IEquatable<StringFixed>
         return AppendFormat(template, 4, value0, value1, value2, value3);
     }
 
+    [EndsRef]
     public bool Insert(int index, ReadOnlySpan<byte> utf8)
     {
         ref var state = ref State;
@@ -162,6 +164,7 @@ public readonly struct StringFixed : IEquatable<StringFixed>
         return true;
     }
 
+    [EndsRef]
     public void Remove(int index, int length)
     {
         ref var state = ref State;
@@ -181,6 +184,7 @@ public readonly struct StringFixed : IEquatable<StringFixed>
         return AsUtf8().SequenceEqual(other.AsUtf8());
     }
 
+    [EndsRef]
     public void Destroy()
     {
         if (IsAlive)

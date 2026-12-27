@@ -130,6 +130,7 @@ public readonly struct HashMapFixed<TKey, TValue, THashKey>
             out _);
     }
 
+    [EndsRef]
     public bool Remove(in TKey key)
     {
         ref var state = ref State;
@@ -146,6 +147,7 @@ public readonly struct HashMapFixed<TKey, TValue, THashKey>
         return true;
     }
 
+    [EndsRef]
     public void Clear()
     {
         HashMapFunctions.Clear(ref State);
@@ -156,6 +158,7 @@ public readonly struct HashMapFixed<TKey, TValue, THashKey>
         return new HashMapIterator<TKey, TValue>(HashMapFunctions.GetEntries<TKey, TValue>(ref State));
     }
 
+    [EndsRef]
     public void Destroy()
     {
         if (IsAlive)

@@ -131,6 +131,7 @@ public struct CollisionLevel
         return false;
     }
 
+    [EndsRef]
     public void Destroy()
     {
         Memory.Allocator.Free(_shapesInCells);

@@ -12,7 +12,7 @@ public static class Particles
         world.AddSystem(new ParticleMoving(world, stepSeconds), SystemPhase.PostUpdate);
     }
 
-    public static void Emit(World world, in ParticleBurst burst)
+    public static void Emit([EndsRef] World world, ParticleBurst burst)
     {
         if (burst.ShortestSeconds <= 0 || burst.LongestSeconds < burst.ShortestSeconds)
         {

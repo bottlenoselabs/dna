@@ -36,7 +36,7 @@ public static partial class MapEditor
 
     public static bool Edit(
         World world,
-        ref MapEditing editing,
+        [EndsRef] ref MapEditing editing,
         Camera camera,
         in GpuViewport gameArea,
         ReadOnlySpan<Aabb> keptClear)

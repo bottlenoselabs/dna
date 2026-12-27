@@ -23,6 +23,7 @@ public readonly struct HashSetDynamic<T, THashKey>
 
     public bool IsAlive => _items.IsAlive;
 
+    [EndsRef]
     public bool Add(in T item)
     {
         return _items.Add(item, default);
@@ -33,16 +34,19 @@ public readonly struct HashSetDynamic<T, THashKey>
         return _items.ContainsKey(item);
     }
 
+    [EndsRef]
     public bool Remove(in T item)
     {
         return _items.Remove(item);
     }
 
+    [EndsRef]
     public bool Reserve(int capacity)
     {
         return _items.Reserve(capacity);
     }
 
+    [EndsRef]
     public void Clear()
     {
         _items.Clear();
@@ -53,6 +57,7 @@ public readonly struct HashSetDynamic<T, THashKey>
         return new HashSetIterator<T>(_items.GetEnumerator());
     }
 
+    [EndsRef]
     public void Destroy()
     {
         _items.Destroy();

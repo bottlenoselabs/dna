@@ -44,7 +44,7 @@ internal static class AnalyzerRunner
         MetadataReference? reference = null)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
-        var tree = CSharpSyntaxTree.ParseText(code, new CSharpParseOptions(LanguageVersion.Latest), path, cancellationToken: cancellationToken);
+        var tree = CSharpSyntaxTree.ParseText(code, new CSharpParseOptions(LanguageVersion.Preview), path, cancellationToken: cancellationToken);
         var compilation = CSharpCompilation.Create(
             assemblyName,
             [tree],
