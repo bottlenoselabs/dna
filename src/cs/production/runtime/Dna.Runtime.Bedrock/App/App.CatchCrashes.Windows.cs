@@ -76,6 +76,10 @@ internal static partial class App
                 _ => "The game crashed: it ran an instruction that failed."u8
             });
             WriteCallsToCrashOnWindows(exception.Address);
+            unsafe
+            {
+                WriteCrashDetails((nint*)crash);
+            }
         }
 
         RunAfterCrash();

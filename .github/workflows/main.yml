@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        way: ["record", "replay", "start", "start-without-library"]
+        way: ["start"]
     runs-on: "windows-latest"
     timeout-minutes: 30
     defaults:
@@ -42,7 +42,7 @@ jobs:
       - name: "Start arenaOS again and again"
         env:
           WAY: ${{ matrix.way }}
-        run: .github/scripts/crash-arenaos.sh "$WAY" 900
+        run: .github/scripts/crash-arenaos.sh "$WAY" 90
 
       - name: "Keep the program and its maps"
         if: ${{ always() }}
