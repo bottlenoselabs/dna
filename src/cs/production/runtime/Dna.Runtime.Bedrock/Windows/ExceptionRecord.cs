@@ -8,7 +8,4 @@ internal struct ExceptionRecord
 {
     [FieldOffset(0)]
     public safe uint Code;
-
-    [FieldOffset(16)]
-    public safe nint Address;
 }

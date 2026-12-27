@@ -59,23 +59,26 @@ internal static partial class App
 
     [SupportedOSPlatform("windows")]
     [UnmanagedCallersOnly]
-    private static int HandleCrashOnWindows(ExceptionRecord** crash)
+    private static int HandleCrashOnWindows(ExceptionPointers* crash)
     {
-        ExceptionRecord exception;
+        uint code;
         unsafe
         {
-            exception = **crash;
+            code = crash->Exception->Code;
         }
 
         if (IsFirstCrash())
         {
-            WriteCrash(exception.Code switch
+            WriteCrash(code switch
             {
                 WrongAddressException => "The game crashed: it used memory that isn't its own, such as through a null reference."u8,
                 StackOverflowException => "The game crashed: it ran out of stack."u8,
                 _ => "The game crashed: it ran an instruction that failed."u8
             });
-            WriteCallsToCrashOnWindows(exception.Address);
+            unsafe
+            {
+                WriteCallsToCrashOnWindows(crash->Registers);
+            }
         }
 
         RunAfterCrash();
