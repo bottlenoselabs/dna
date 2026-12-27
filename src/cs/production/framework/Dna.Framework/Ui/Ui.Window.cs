@@ -294,7 +294,7 @@ public static partial class Ui
 
         if (window.IsDialog)
         {
-            Checks.Fail("Ui.EndWindow was called without a Ui.BeginWindow that returned true: a dialog ends with Ui.EndDialog."u8);
+            Checks.Fail("Ui.EndWindow was called without a Ui.BeginWindow that returned true: a dialog ends with Ui.EndDialog, and a game menu with Ui.EndGameMenu."u8);
             return;
         }
 

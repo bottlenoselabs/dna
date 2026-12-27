@@ -84,6 +84,7 @@ internal struct ArenaOSGame : IGame
             return 1;
         }
 
+        var mainMenu = MainMenu.Create();
         var playerInput = default(PlayerInput);
         var editorCamera = default(EditorCamera);
         var gameArea = new GpuViewport { Size = Vector2.One };
@@ -158,7 +159,11 @@ internal struct ArenaOSGame : IGame
             }
 
             player.Get<Controls>() = playerInput.GetControls(world.Get<Camera>(), gameArea);
-            clock.Advance(frame.ElapsedTime);
+            if (!mainMenu.IsShown || clock.StepCount == 0)
+            {
+                clock.Advance(frame.ElapsedTime);
+            }
+
             world.Get<StepTime>().Seconds = clock.StepSeconds;
             while (clock.TryStep())
             {
@@ -180,6 +185,7 @@ internal struct ArenaOSGame : IGame
                     world,
                     player,
                     ref clock);
+                mainMenu.Show();
                 ConsoleCommands.Run(
                     editor,
                     world,
@@ -224,6 +230,10 @@ internal struct ArenaOSGame : IGame
             }
 
             frame.End();
+            if (mainMenu.IsQuitChosen)
+            {
+                break;
+            }
         }
 
         keptClear.Destroy();

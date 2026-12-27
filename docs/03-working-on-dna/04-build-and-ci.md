@@ -75,7 +75,7 @@ dotnet src/cs/scripts/TestBeforePush.cs
 - **It says what passed and how long it took.** When something fails, it shows the end of its log, and where the log is.
 - **A new game** is added to `games` in the script.
 
-`BrowserPlay` fails if the page's console has a warning or an error, if nothing is drawn, or if the image stays the same while the `--hold` key is held. It writes an image of the page.
+`BrowserPlay` fails if the page's console has a warning or an error, if nothing is drawn, or if the image stays the same while a `--hold` key is held. It writes an image of the page.
 
 ## Publishing to itch.io
 

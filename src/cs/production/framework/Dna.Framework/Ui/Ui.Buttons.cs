@@ -21,6 +21,7 @@ public static partial class Ui
             UiIcon.None,
             options,
             false,
+            false,
             false);
     }
 
@@ -42,6 +43,7 @@ public static partial class Ui
             icon,
             options,
             false,
+            false,
             false);
     }
 
@@ -57,7 +59,8 @@ public static partial class Ui
             UiIcon.None,
             options,
             false,
-            true);
+            true,
+            false);
     }
 
     public static bool ToggleButton(ReadOnlySpan<byte> label, ref bool isOn)
@@ -104,6 +107,7 @@ public static partial class Ui
             icon,
             options,
             isOn,
+            false,
             false);
         if (isChanged)
         {
@@ -118,12 +122,16 @@ public static partial class Ui
         UiIcon icon,
         in UiButtonOptions options,
         bool isOn,
-        bool isWide)
+        bool isWide,
+        bool isLarge)
     {
         var text = GetLabel(label);
         var isIconOnly = icon != UiIcon.None;
-        var size = isIconOnly ? new Vector2(Sizes.RowHeight) : MeasureText(text) + new Vector2(ButtonPaddingX * 2, RowTextTop * 2);
-        if (!TryPlaceItem(new Vector2(size.X, Math.Max(size.Y, Sizes.RowHeight)), out var item))
+        var height = isLarge ? GameMenuButtonHeight : Sizes.RowHeight;
+        var textStyle = isLarge ? UiTextStyle.Heading : UiTextStyle.Label;
+        var textTop = (height - UiTextStyles.GetHeight(textStyle)) / 2;
+        var size = isIconOnly ? new Vector2(height) : MeasureText(text, textStyle) + new Vector2(ButtonPaddingX * 2, textTop * 2);
+        if (!TryPlaceItem(new Vector2(size.X, Math.Max(size.Y, height)), out var item))
         {
             return false;
         }
@@ -186,7 +194,11 @@ public static partial class Ui
         {
             var widthToShare = item.Size.X - size.X;
             var textLeft = ButtonPaddingX + MathF.Floor(widthToShare / 2);
-            AddText(item.Position + new Vector2(textLeft, RowTextTop), text, content);
+            AddText(
+                item.Position + new Vector2(textLeft, textTop),
+                text,
+                textStyle,
+                content);
         }
 
         if (isFocused)

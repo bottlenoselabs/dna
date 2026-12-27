@@ -150,7 +150,7 @@ bool PlayInSafari()
 {
     return RunInOrder(
     [
-        new Step("play Games.ArenaOS in Safari", "dotnet", [BrowserPlay, Safari, PublishedArenaOS, Path.Combine(logFolder, "arenaos-safari.png"), "--hold", "KeyD"]),
+        new Step("play Games.ArenaOS in Safari", "dotnet", [BrowserPlay, Safari, PublishedArenaOS, Path.Combine(logFolder, "arenaos-safari.png"), "--hold", "Enter,KeyD"]),
         new Step("play Examples.Triangle in Safari", "dotnet", [BrowserPlay, Safari, PublishedTriangle, Path.Combine(logFolder, "triangle-safari.png")])
     ]);
 }
@@ -159,7 +159,7 @@ bool PlayInChrome()
 {
     return RunTogether(
     [
-        new Step("play Games.ArenaOS in Chrome", "dotnet", [BrowserPlay, Chrome, PublishedArenaOS, Path.Combine(logFolder, "arenaos.png"), "--hold", "Digit2"]),
+        new Step("play Games.ArenaOS in Chrome", "dotnet", [BrowserPlay, Chrome, PublishedArenaOS, Path.Combine(logFolder, "arenaos.png"), "--hold", "Enter,Digit2"]),
         new Step("play Examples.Triangle in Chrome", "dotnet", [BrowserPlay, Chrome, PublishedTriangle, Path.Combine(logFolder, "triangle.png")])
     ]);
 }
