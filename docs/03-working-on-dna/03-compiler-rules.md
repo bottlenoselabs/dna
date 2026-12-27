@@ -70,6 +70,7 @@ These check all of DNA's C#, except generated code.
 | `DnaReadability0001` | 3 or more parameters that aren't each on their own line |
 | `DnaReadability0002` | 2 or more properties of a new object that aren't each on their own line |
 | `DnaReadability0003` | An object with 2 or more properties that's made inside a call |
+| `DnaReadability0004` | A `foreach` over 2 or more calls, such as `world.Query<Orbit>().Without<ChildOf>()`. Calls in its lambdas don't count |
 
 `DnaReadability0001` checks methods, constructors, types, delegates, local functions and indexers. Lambdas and calls aren't checked:
 
@@ -95,7 +96,7 @@ return Game.Run<MyGame>(gameOptions);
 
 An object inside another object can stay there, and so can one where no local variable is possible, such as in a field's value or in `base(...)`. Collections, such as `{ 1, 2, 3 }`, aren't checked.
 
-Editors can fix all three. To fix a whole solution at once, do this for each rule:
+Editors can fix the first three. To fix a whole solution at once, do this for each rule:
 
 ```bash
 dotnet format analyzers src/cs/bottlenoselabs.Dna.slnx --diagnostics DnaReadability0001 --severity warn

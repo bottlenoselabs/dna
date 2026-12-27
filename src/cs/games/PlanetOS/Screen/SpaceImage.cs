@@ -112,7 +112,8 @@ internal struct SpaceImage
         Span<SpaceBody> spaceBodies)
     {
         var count = 0;
-        foreach (var table in world.Query<Body, SpacePosition>().Without<Home>())
+        var otherBodies = world.Query<Body, SpacePosition>().Without<Home>();
+        foreach (var table in otherBodies)
         {
             ReadOnlySpan<Body> bodies = table.GetSpan<Body>();
             ReadOnlySpan<SpacePosition> positions = table.GetSpan<SpacePosition>();

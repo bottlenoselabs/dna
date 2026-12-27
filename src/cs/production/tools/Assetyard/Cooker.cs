@@ -158,7 +158,8 @@ internal static class Cooker
         var hashes = CookedAssetList.ReadHashes(cookedFolder);
         var iconFolders = new SortedSet<string>(StringComparer.Ordinal);
         cookedCount = 0;
-        foreach (var rawPath in Directory.EnumerateFiles(rawFolder, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
+        var rawPaths = Directory.EnumerateFiles(rawFolder, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal);
+        foreach (var rawPath in rawPaths)
         {
             if (rawPath.EndsWith(FileReplacer.WritingExtension, StringComparison.Ordinal))
             {

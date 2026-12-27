@@ -70,7 +70,8 @@ internal static class TypeLayout
             layout.Append(attribute).Append(';');
         }
 
-        foreach (var field in type.GetMembers().OfType<IFieldSymbol>())
+        var fields = type.GetMembers().OfType<IFieldSymbol>();
+        foreach (var field in fields)
         {
             if (field.IsConst)
             {
@@ -91,7 +92,8 @@ internal static class TypeLayout
             }
         }
 
-        foreach (var inside in GetCapturedTypes(named).Concat(GetBlockTypes(named, compilation)))
+        var insideTypes = GetCapturedTypes(named).Concat(GetBlockTypes(named, compilation));
+        foreach (var inside in insideTypes)
         {
             layout.Append(inside.ToDisplayString()).Append(';');
             Append(

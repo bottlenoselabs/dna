@@ -57,7 +57,8 @@ internal static class EnemyFunctions
     {
         ref readonly var map = ref world.Get<Map>();
         var unmatched = ArrayDynamic.Create<Entity>(Memory.Allocator);
-        foreach (var table in world.Query<Character>().With<InMap>())
+        var charactersInMap = world.Query<Character>().With<InMap>();
+        foreach (var table in charactersInMap)
         {
             foreach (var entity in table.GetEntities())
             {

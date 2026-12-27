@@ -210,7 +210,8 @@ internal static class SolarSystemFunctions
 
     private static void SetYears(World world, float radiusOfHomeOrbit)
     {
-        foreach (var table in world.Query<Orbit>().Without<ChildOf>())
+        var planetOrbits = world.Query<Orbit>().Without<ChildOf>();
+        foreach (var table in planetOrbits)
         {
             foreach (ref var orbit in table.GetSpan<Orbit>())
             {

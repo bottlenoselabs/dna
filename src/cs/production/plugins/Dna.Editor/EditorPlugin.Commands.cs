@@ -171,7 +171,8 @@ public partial struct EditorPlugin
 
         for (var i = 0; i < world.TableCount; i++)
         {
-            foreach (var entity in world.GetTable(i).GetEntities())
+            var table = world.GetTable(i);
+            foreach (var entity in table.GetEntities())
             {
                 if (entity.Slot == number)
                 {

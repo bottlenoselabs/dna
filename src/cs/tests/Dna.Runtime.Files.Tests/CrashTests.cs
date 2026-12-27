@@ -177,9 +177,13 @@ public sealed class CrashTests
     {
         App.FindProgram();
         var functionOffset = function - App.ProgramStart;
-        foreach (var call in log.Split('\n')[^2].Split(" +0x")[1..])
+        var lines = log.Split('\n');
+        var callsLine = lines[^2];
+        var callsLineParts = callsLine.Split(" +0x");
+        var callOffsets = callsLineParts[1..];
+        foreach (var callOffset in callOffsets)
         {
-            var offset = nint.Parse(call, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+            var offset = nint.Parse(callOffset, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
             if (offset >= functionOffset && offset < functionOffset + maximumBytes)
             {
                 return true;
