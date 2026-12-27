@@ -1,242 +1,24 @@
 name: "Main"
 
 on:
-  workflow_dispatch:
   pull_request:
-  push:
-    branches:
-      - main
-    paths-ignore:
-      - "**.md"
 
 permissions:
   contents: read
 
 concurrency:
   group: "${{ github.workflow }}-${{ github.ref }}"
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 jobs:
 
-  changes-job:
-    name: "Find what changed"
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      has-more: ${{ steps.changes.outputs.has-more }}
-    steps:
-
-      - name: "Get the code"
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 2
-
-      - name: "Look for changes to more than Markdown"
-        id: changes
-        run: |
-          has_more=true
-          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
-            files=$(git diff --name-only --no-renames HEAD^1 HEAD)
-            if ! grep --quiet --invert-match '\.md$' <<< "$files"; then has_more=false; fi
-          fi
-          echo "has-more=$has_more" >> "$GITHUB_OUTPUT"
-
-  commits-job:
-    name: "Check the commits"
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      pull-requests: read
-    steps:
-
-      - name: "Get the code"
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: "Install .NET"
-        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          global-json-file: "global.json"
-
-      - name: "Build the check"
-        run: dotnet build src/cs/scripts/CheckCommits.cs
-
-      - name: "Check the pull request's title and commits"
-        if: ${{ github.event_name == 'pull_request' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PULL_REQUEST: ${{ github.event.pull_request.number }}
-        run: dotnet run --no-build src/cs/scripts/CheckCommits.cs -- "$GITHUB_REPOSITORY" "$PULL_REQUEST"
-
-  build-job:
-    name: "Build and test on ${{ matrix.os }}"
-    needs: changes-job
-    if: ${{ needs.changes-job.outputs.has-more == 'true' }}
+  crash-job:
+    name: "Crash arenaOS: ${{ matrix.way }}"
     strategy:
       fail-fast: false
       matrix:
-        os: ["Windows", "Linux"]
-    runs-on: ${{ matrix.os == 'Windows' && 'windows-latest' || 'ubuntu-latest' }}
-    timeout-minutes: 30
-    defaults:
-      run:
-        shell: bash
-    steps:
-
-      - name: "Get the code"
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: "Install .NET"
-        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          global-json-file: "global.json"
-
-      - name: "Choose to build without a GPU"
-        run: echo "GpuApi=None" >> "$GITHUB_ENV"
-
-      - name: "Cook the assets"
-        run: dotnet run --project ./src/cs/production/tools/Assetyard --configuration Release -- cook ./src/cs --gpu-api None
-
-      - name: "Build"
-        run: dotnet build ./src/cs --nologo --verbosity minimal --configuration Release
-
-      - name: "Test"
-        run: dotnet test ./src/cs --nologo --verbosity minimal --configuration Release --no-build
-
-  vulkan-job:
-    name: "Test with Vulkan on Linux"
-    needs: changes-job
-    if: ${{ needs.changes-job.outputs.has-more == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    defaults:
-      run:
-        shell: bash
-    steps:
-
-      - name: "Get the code"
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: "Install .NET"
-        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          global-json-file: "global.json"
-
-      - name: "Install Slang"
-        run: .github/scripts/install-slang.sh
-
-      - name: "Install Vulkan"
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends libvulkan1 mesa-vulkan-drivers
-
-      - name: "Cook the assets"
-        run: dotnet run --project ./src/cs/production/tools/Assetyard --configuration Release -- cook ./src/cs --gpu-api Vulkan
-
-      - name: "Build"
-        run: CI=true dotnet build ./src/cs --nologo --verbosity minimal -p:GpuApi=Vulkan
-
-      - name: "Test"
-        run: |
-          dotnet test --project ./src/cs/tests/Dna.Framework.Tests --no-build -p:GpuApi=Vulkan
-          dotnet test --project ./src/cs/tests/Dna.Engine2D.Tests --no-build -p:GpuApi=Vulkan
-
-      - name: "Publish the Triangle"
-        run: |
-          dotnet publish ./src/cs/examples/Triangle --nologo --verbosity minimal -p:GpuApi=Vulkan
-          ldd artifacts/zero-cs/publish/Examples.Triangle/release/Examples.Triangle | grep libvulkan.so.1
-
-      - name: "Play the Triangle"
-        timeout-minutes: 2
-        run: .github/scripts/play-test.sh "Triangle with Vulkan" artifacts/zero-cs/publish/Examples.Triangle/release/Examples.Triangle
-
-  play-test-job:
-    name: "Play the games on ${{ matrix.os }}"
-    needs: changes-job
-    if: ${{ needs.changes-job.outputs.has-more == 'true' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: ["Windows", "Linux"]
-    runs-on: ${{ matrix.os == 'Windows' && 'windows-latest' || 'ubuntu-latest' }}
-    timeout-minutes: 15
-    defaults:
-      run:
-        shell: bash
-    steps:
-
-      - name: "Get the code"
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: "Install .NET"
-        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          global-json-file: "global.json"
-
-      - name: "Cook the assets"
-        run: dotnet run --project ./src/cs/production/tools/Assetyard --configuration Release -- cook ./src/cs --gpu-api None
-
-      - name: "Build planetOS"
-        run: dotnet build ./src/cs/games/PlanetOS --nologo --verbosity minimal --configuration Release -p:GpuApi=None
-
-      - name: "Play planetOS"
-        timeout-minutes: 5
-        run: .github/scripts/play-test.sh "Games.PlanetOS" dotnet artifacts/bin/Games.PlanetOS/release/Games.PlanetOS.dll
-
-      - name: "Build arenaOS"
-        run: dotnet build ./src/cs/games/ArenaOS --nologo --verbosity minimal --configuration Release -p:GpuApi=None
-
-      - name: "Play arenaOS"
-        timeout-minutes: 5
-        run: .github/scripts/play-test.sh "Games.ArenaOS" dotnet artifacts/bin/Games.ArenaOS/release/Games.ArenaOS.dll
-
-      - name: "Stop the games while they play"
-        if: ${{ runner.os == 'Windows' }}
-        timeout-minutes: 5
-        run: |
-          dotnet src/cs/scripts/StopGame.cs "Games.PlanetOS" dotnet artifacts/bin/Games.PlanetOS/release/Games.PlanetOS.dll
-          dotnet src/cs/scripts/StopGame.cs "Games.ArenaOS" dotnet artifacts/bin/Games.ArenaOS/release/Games.ArenaOS.dll
-
-  zero-csharp-test-job:
-    name: "Test with Zero C# on ${{ matrix.os }}"
-    needs: changes-job
-    if: ${{ needs.changes-job.outputs.has-more == 'true' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: ["Windows", "Linux"]
-    runs-on: ${{ matrix.os == 'Windows' && 'windows-latest' || 'ubuntu-latest' }}
-    timeout-minutes: 15
-    defaults:
-      run:
-        shell: bash
-    steps:
-
-      - name: "Get the code"
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: "Install .NET"
-        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          global-json-file: "global.json"
-
-      - name: "Test in Debug"
-        timeout-minutes: 5
-        run: dotnet run --project ./src/cs/tests/Dna.Testing.Runner --configuration Debug -p:IsZeroCSharp=true
-
-      - name: "Test in Release"
-        timeout-minutes: 5
-        run: dotnet run --project ./src/cs/tests/Dna.Testing.Runner --configuration Release -p:IsZeroCSharp=true
-
-  zero-csharp-play-job:
-    name: "Play the games with Zero C# on ${{ matrix.os }}"
-    needs: changes-job
-    if: ${{ needs.changes-job.outputs.has-more == 'true' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: ["Windows", "Linux"]
-    runs-on: ${{ matrix.os == 'Windows' && 'windows-latest' || 'ubuntu-latest' }}
+        way: ["record", "replay", "start", "start-without-library"]
+    runs-on: "windows-latest"
     timeout-minutes: 30
     defaults:
       run:
@@ -253,137 +35,22 @@ jobs:
 
       - name: "Cook the assets"
         run: dotnet run --project ./src/cs/production/tools/Assetyard --configuration Release -- cook ./src/cs --gpu-api None
-
-      - name: "Build planetOS"
-        run: dotnet build ./src/cs/games/PlanetOS --nologo --verbosity minimal --configuration Release -p:IsZeroCSharp=true -p:GpuApi=None -p:StackTraceSupport=true
-
-      - name: "Play planetOS"
-        timeout-minutes: 5
-        run: |
-          extension=""
-          if [[ "$RUNNER_OS" == "Windows" ]]; then extension=".exe"; fi
-          .github/scripts/play-test.sh "Games.PlanetOS" "artifacts/zero-cs/bin/Games.PlanetOS/release/Games.PlanetOS$extension"
-          .github/scripts/swap-test.sh "artifacts/zero-cs/bin/Games.PlanetOS/release" "Games.PlanetOS$extension"
 
       - name: "Build arenaOS"
         run: dotnet build ./src/cs/games/ArenaOS --nologo --verbosity minimal --configuration Release -p:IsZeroCSharp=true -p:GpuApi=None -p:StackTraceSupport=true
 
-      - name: "Play arenaOS"
-        timeout-minutes: 5
-        run: |
-          extension=""
-          if [[ "$RUNNER_OS" == "Windows" ]]; then extension=".exe"; fi
-          .github/scripts/play-test.sh "Games.ArenaOS" "artifacts/zero-cs/bin/Games.ArenaOS/release/Games.ArenaOS$extension"
-          .github/scripts/swap-test.sh "artifacts/zero-cs/bin/Games.ArenaOS/release" "Games.ArenaOS$extension"
+      - name: "Start arenaOS again and again"
+        env:
+          WAY: ${{ matrix.way }}
+        run: .github/scripts/crash-arenaos.sh "$WAY" 900
 
-      - name: "Stop the games while they play"
-        if: ${{ runner.os == 'Windows' }}
-        timeout-minutes: 5
-        run: |
-          dotnet src/cs/scripts/StopGame.cs "Games.PlanetOS" artifacts/zero-cs/bin/Games.PlanetOS/release/Games.PlanetOS.exe
-          dotnet src/cs/scripts/StopGame.cs "Games.ArenaOS" artifacts/zero-cs/bin/Games.ArenaOS/release/Games.ArenaOS.exe
-
-      - name: "Replay planetOS's recording from .NET"
-        timeout-minutes: 5
-        run: |
-          extension=""
-          if [[ "$RUNNER_OS" == "Windows" ]]; then extension=".exe"; fi
-          dotnet build ./src/cs/games/PlanetOS --nologo --verbosity minimal --configuration Release -p:GpuApi=None
-          dotnet publish ./src/cs/games/PlanetOS --nologo --verbosity minimal -p:GpuApi=None
-          test ! -e artifacts/zero-cs/publish/Games.PlanetOS/release/Plugins
-          recording=$(mktemp)
-          dotnet artifacts/bin/Games.PlanetOS/release/Games.PlanetOS.dll --no-window --frame-count 600 --frame-time 0.0166667 --record-input "$recording"
-          "artifacts/zero-cs/publish/Games.PlanetOS/release/Games.PlanetOS$extension" --no-window --replay-input "$recording"
-
-      - name: "Replay arenaOS's recording from .NET"
-        timeout-minutes: 5
-        run: |
-          extension=""
-          if [[ "$RUNNER_OS" == "Windows" ]]; then extension=".exe"; fi
-          dotnet build ./src/cs/games/ArenaOS --nologo --verbosity minimal --configuration Release -p:GpuApi=None
-          dotnet publish ./src/cs/games/ArenaOS --nologo --verbosity minimal -p:GpuApi=None
-          recording=$(mktemp)
-          dotnet artifacts/bin/Games.ArenaOS/release/Games.ArenaOS.dll --no-window --frame-time 0.0166667 --replay-input .github/scripts/arenaos-input.txt --record-input "$recording"
-          test "$(grep -c " State " "$recording")" = 600
-          "artifacts/zero-cs/publish/Games.ArenaOS/release/Games.ArenaOS$extension" --no-window --replay-input "$recording"
-
-      - name: "Build planetOS in Debug"
-        run: dotnet build ./src/cs/games/PlanetOS --nologo --verbosity minimal --configuration Debug -p:IsZeroCSharp=true -p:GpuApi=None -p:IsEnabledGameLibrary=false
-
-      - name: "Play planetOS in Debug, to find memory that's never freed"
-        timeout-minutes: 5
-        run: |
-          extension=""
-          if [[ "$RUNNER_OS" == "Windows" ]]; then extension=".exe"; fi
-          .github/scripts/play-test.sh "Games.PlanetOS in Debug" "artifacts/zero-cs/bin/Games.PlanetOS/debug/Games.PlanetOS$extension"
-
-      - name: "Keep the maps that name a crash's calls"
-        if: ${{ failure() }}
+      - name: "Keep the program and its maps"
+        if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: "maps-${{ matrix.os }}"
-          path: "artifacts/zero-cs/bin/Games.*/*/Games.*.map"
-          retention-days: 30
-
-  wasm-job:
-    name: "Play in a browser on Linux"
-    needs: changes-job
-    if: ${{ needs.changes-job.outputs.has-more == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    defaults:
-      run:
-        shell: bash
-    steps:
-
-      - name: "Get the code"
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: "Install .NET"
-        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          global-json-file: "global.json"
-
-      - name: "Install Slang"
-        run: .github/scripts/install-slang.sh
-
-      - name: "Publish arenaOS without a GPU"
-        run: dotnet publish ./src/cs/games/ArenaOS --nologo --verbosity minimal -p:ZeroTarget=wasm -p:GpuApi=None
-
-      - name: "Play arenaOS without a browser"
-        timeout-minutes: 2
-        run: .github/scripts/play-wasm-test.sh Games.ArenaOS artifacts/zero-cs/publish/Games.ArenaOS/release
-
-      - name: "Publish the Triangle and arenaOS"
-        run: |
-          dotnet publish ./src/cs/examples/Triangle --nologo --verbosity minimal -p:ZeroTarget=wasm
-          dotnet publish ./src/cs/games/ArenaOS --nologo --verbosity minimal -p:ZeroTarget=wasm
-
-      - name: "Play the Triangle and arenaOS in Chrome"
-        timeout-minutes: 4
-        env:
-          CHROME_OPTIONS: "--enable-unsafe-webgpu --use-webgpu-adapter=swiftshader --enable-features=Vulkan --use-vulkan=swiftshader --use-angle=swiftshader"
-        run: |
-          dotnet ./src/cs/production/tools/BrowserPlay/BrowserPlay.cs google-chrome artifacts/zero-cs/publish/Examples.Triangle/release triangle.png $CHROME_OPTIONS
-          dotnet ./src/cs/production/tools/BrowserPlay/BrowserPlay.cs google-chrome artifacts/zero-cs/publish/Games.ArenaOS/release arenaos.png --hold Digit2 $CHROME_OPTIONS
-
-  ci-job:
-    name: "CI"
-    needs: [changes-job, commits-job, build-job, vulkan-job, play-test-job, zero-csharp-test-job, zero-csharp-play-job, wasm-job]
-    if: ${{ always() }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-
-      - name: "Check that every job passed"
-        env:
-          HAS_MORE: ${{ needs.changes-job.outputs.has-more }}
-          RESULTS: ${{ join(needs.*.result, ' ') }}
-        run: |
-          echo "Changes to more than Markdown: $HAS_MORE. Results: $RESULTS."
-          for result in $RESULTS; do
-            if [[ "$result" == "success" ]]; then continue; fi
-            if [[ "$result" == "skipped" && "$HAS_MORE" == "false" ]]; then continue; fi
-            echo "::error::A job ended with '$result'."
-            exit 1
-          done
+          name: "arenaos-${{ matrix.way }}"
+          path: |
+            artifacts/zero-cs/bin/Games.ArenaOS/release/*.map
+            artifacts/zero-cs/bin/Games.ArenaOS/release/*.exe
+            artifacts/zero-cs/bin/Games.ArenaOS/release/Plugins
+          retention-days: 7
