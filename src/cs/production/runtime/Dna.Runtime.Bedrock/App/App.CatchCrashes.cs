@@ -20,6 +20,7 @@ internal static partial class App
             return;
         }
 
+        FindProgram();
         if (TargetPlatform.IsMacOS)
         {
             CatchCrashesOnMacOS();
@@ -47,14 +48,9 @@ internal static partial class App
         }
     }
 
-    private static void EndAfterCrash(ReadOnlySpan<byte> message)
+    private static bool IsFirstCrash()
     {
-        if (Interlocked.Exchange(ref _isCrashing, 1) == 0)
-        {
-            WriteCrash(message);
-        }
-
-        RunAfterCrash();
+        return Interlocked.Exchange(ref _isCrashing, 1) == 0;
     }
 
     private static void RunAfterCrash()

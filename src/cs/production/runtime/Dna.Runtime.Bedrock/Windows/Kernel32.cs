@@ -263,9 +263,17 @@ internal static partial class Kernel32
 
     [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "SetUnhandledExceptionFilter")]
-    public static unsafe partial nint SetCrashHandler(delegate* unmanaged<uint**, int> handler);
+    public static unsafe partial nint SetCrashHandler(delegate* unmanaged<ExceptionRecord**, int> handler);
 
     [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "SetThreadStackGuarantee")]
     public static unsafe partial int KeepStack(uint* bytes);
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "RtlCaptureStackBackTrace")]
+    public static unsafe partial ushort ReadCalls(
+        uint skippedCount,
+        uint count,
+        nint* calls,
+        uint* hash);
 }

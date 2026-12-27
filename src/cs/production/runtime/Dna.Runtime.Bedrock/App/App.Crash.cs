@@ -27,6 +27,7 @@ internal static partial class App
         }
 
         WriteCrash(message);
+        WriteCallsToHere();
         if (Debugger.IsAttached)
         {
             Debugger.Break();

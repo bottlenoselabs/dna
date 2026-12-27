@@ -14,6 +14,7 @@ internal static partial class App
     private const int BusSignal = 10;
     private const int MemorySignal = 11;
     private const int OnSignalStackFlag = 0x1;
+    private const int WithContextFlag = 0x40;
     private const int NoSignalStackFlag = 0x4;
     private const int SetMask = 3;
     private const nint DefaultAction = 0;
@@ -26,11 +27,11 @@ internal static partial class App
         {
             unsafe
             {
-                delegate* unmanaged<int, void> handler = &HandleCrashOnMacOS;
+                delegate* unmanaged<int, nint, SignalContext*, void> handler = &HandleCrashOnMacOS;
                 var action = new SignalAction
                 {
                     Handler = (nint)handler,
-                    Flags = OnSignalStackFlag
+                    Flags = OnSignalStackFlag | WithContextFlag
                 };
                 _ = MacOS.ChangeSignalAction(signal, &action, null);
             }
@@ -57,15 +58,24 @@ internal static partial class App
 
     [SupportedOSPlatform("macos")]
     [UnmanagedCallersOnly]
-    private static void HandleCrashOnMacOS(int signal)
+    private static void HandleCrashOnMacOS(
+        int signal,
+        nint information,
+        SignalContext* context)
     {
         UnblockSignals();
-        EndAfterCrash(signal switch
+        if (IsFirstCrash())
         {
-            BusSignal or MemorySignal => "The game crashed: it used memory that isn't its own, such as through a null reference, or ran out of stack."u8,
-            AbortSignal => EndedItself,
-            _ => "The game crashed: it ran an instruction that failed."u8
-        });
+            WriteCrash(signal switch
+            {
+                BusSignal or MemorySignal => "The game crashed: it used memory that isn't its own, such as through a null reference, or ran out of stack."u8,
+                AbortSignal => EndedItself,
+                _ => "The game crashed: it ran an instruction that failed."u8
+            });
+            WriteCallsToCrashOnMacOS(context);
+        }
+
+        RunAfterCrash();
         UseDefaultAction(signal);
     }
 

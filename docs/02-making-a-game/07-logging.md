@@ -117,7 +117,7 @@ The log goes to the terminal that started the game, on standard error.
 
 Each time a game with a window starts, its log also gets a file, in `logs` in the [player's folder](06-files.md#the-players-folder), such as `logs/2026-12-26/17-20-19-688_0.1.0+2026.12.25.3956c782.txt`:
 
-- **A failed check is its last line,** so a player can send the file to say why the game stopped.
+- **A failed check is at its end,** so a player can send the file to say why the game stopped. A published game's log also has the addresses of the calls, which [a script names](../03-working-on-dna/04-build-and-ci.md#naming-the-calls-in-a-players-log).
 - **Each day has a folder,** and a file's name has when the game started and its version, if `GameOptions.Version` [says it](01-game.md#its-version).
 - **DNA doesn't delete old ones,** but a player can. A file stops at 10 MB.
 - **A browser has none:** the log is in its console.
