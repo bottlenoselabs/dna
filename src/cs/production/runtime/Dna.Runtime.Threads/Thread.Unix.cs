@@ -33,6 +33,8 @@ public readonly partial struct Thread
     [UnmanagedCallersOnly]
     private static nint EnterOnUnix(nint start)
     {
+        Span<byte> spareStack = stackalloc byte[App.SpareStackBytes];
+        App.KeepStackForACrash(spareStack);
         var function = Enter(start);
         var pool = TargetPlatform.IsMacOS ? ObjectiveC.PushAutoreleasePool() : 0;
         unsafe
@@ -45,6 +47,7 @@ public readonly partial struct Thread
             ObjectiveC.PopAutoreleasePool(pool);
         }
 
+        App.KeepStackForACrash(default);
         return 0;
     }
 

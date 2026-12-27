@@ -59,6 +59,13 @@ internal static partial class MacOS
         SignalAction* previous);
 
     [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "pthread_sigmask")]
+    public static unsafe partial int ChangeSignalMask(
+        int change,
+        uint* signals,
+        uint* previous);
+
+    [SupportedOSPlatform("macos")]
     [LibraryImport(NativeLibraries.System, EntryPoint = "pthread_main_np")]
     public static safe partial int IsMainThread();
 
@@ -149,4 +156,8 @@ internal static partial class MacOS
         nint alternateButton,
         nint otherButton,
         nuint* response);
+
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "sigaltstack")]
+    public static unsafe partial int ChangeSignalStack(SignalStack* stack, SignalStack* previous);
 }

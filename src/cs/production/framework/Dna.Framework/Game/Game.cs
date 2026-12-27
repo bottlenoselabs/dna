@@ -81,13 +81,27 @@ public static class Game
             return FailedExitCode;
         }
 
+        if (SafeModeQuestion.TryAsk(options))
+        {
+            return 0;
+        }
+
+        Span<byte> spareStack = stackalloc byte[App.SpareStackBytes];
+        App.KeepStackForACrash(spareStack);
+        var exitCode = InitializeAndRun<TGame>(options);
+        App.KeepStackForACrash(default);
+        SafeModeQuestion.Forget();
+        return exitCode;
+    }
+
+    private static int InitializeAndRun<TGame>(scoped in GameOptions options)
+        where TGame : IGame
+    {
         var result = Initialize(options);
         if (result.IsError)
         {
             Shutdown();
-            var failedExitCode = Fail(result.Error);
-            SafeModeQuestion.Forget();
-            return failedExitCode;
+            return Fail(result.Error);
         }
 
         IsRunning = true;
@@ -107,10 +121,9 @@ public static class Game
         }
         else if (_exitCode != 0)
         {
-            SafeModeQuestion.AskAfterFailedRun();
+            SafeModeQuestion.AskInANewProcess();
         }
 
-        SafeModeQuestion.Forget();
         return exitCode;
     }
 
@@ -322,7 +335,7 @@ public static class Game
     private static int Fail(in Error error)
     {
         Log.Write(LogLevel.Error, "The game couldn't start: {0}"u8, error);
-        SafeModeQuestion.AskAfterFailedStart();
+        SafeModeQuestion.AskInANewProcess();
         return FailedExitCode;
     }
 
@@ -358,7 +371,7 @@ public static class Game
             commandLine,
             _hasWindow,
             Assets.HasRaw());
-        SafeModeQuestion.Prepare(options.Title, isPlayedByAPerson, commandLine.IsSafeMode);
+        SafeModeQuestion.Prepare(isPlayedByAPerson, commandLine.IsSafeMode);
         SharedState.IsSafeMode = commandLine.IsSafeMode;
         SharedState.AfterCrash = SafeModeQuestion.AfterCrash;
 

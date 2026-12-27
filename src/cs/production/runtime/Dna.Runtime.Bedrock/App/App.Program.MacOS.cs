@@ -11,42 +11,69 @@ internal static partial class App
     private static ReadOnlySpan<byte> InAppBundle => ".app/Contents/MacOS/"u8;
 
     [SupportedOSPlatform("macos")]
-    private static bool StartProgramOnMacOS(ReadOnlySpan<byte> path, ReadOnlySpan<byte> argument)
+    private static ReadOnlySpan<byte> OpenInFront => "/usr/bin/open\0-n\0"u8;
+
+    [SupportedOSPlatform("macos")]
+    private static ReadOnlySpan<byte> WithArguments => "--args\0"u8;
+
+    [SupportedOSPlatform("macos")]
+    private static bool StartProgramOnMacOS(
+        ReadOnlySpan<byte> path,
+        ReadOnlySpan<byte> arguments,
+        bool isInFront)
     {
+        Span<byte> text = stackalloc byte[MaximumProgramLength + 64];
+        var length = 0;
         var bundleEnd = path.LastIndexOf(InAppBundle);
-        var isInBundle = bundleEnd >= 0;
-        var program = isInBundle ? path[..(bundleEnd + ".app"u8.Length)] : path;
-        Span<byte> text = stackalloc byte[MaximumProgramLength + 2];
-        program.CopyTo(text);
-        text[program.Length] = 0;
-        var argumentText = text[(program.Length + 1)..];
-        argument.CopyTo(argumentText);
-        argumentText[argument.Length] = 0;
-        fixed (byte* open = "/usr/bin/open\0"u8)
-        fixed (byte* newInstance = "-n\0"u8)
-        fixed (byte* withArguments = "--args\0"u8)
-        fixed (byte* programStart = text)
-        fixed (byte* argumentStart = argumentText)
+        if (isInFront && bundleEnd >= 0)
+        {
+            Append(text, OpenInFront, ref length);
+            Append(text, path[..(bundleEnd + ".app"u8.Length)], ref length);
+            Append(text, "\0"u8, ref length);
+            Append(text, WithArguments, ref length);
+        }
+        else
+        {
+            Append(text, path, ref length);
+            Append(text, "\0"u8, ref length);
+        }
+
+        Append(text, arguments, ref length);
+        return StartProgramOnMacOS(text[..length]);
+    }
+
+    [SupportedOSPlatform("macos")]
+    private static bool StartProgramOnMacOS(Span<byte> text)
+    {
+        fixed (byte* start = text)
         {
             unsafe
             {
-                var arguments = stackalloc byte*[6];
-                arguments[0] = open;
-                arguments[1] = newInstance;
-                arguments[2] = programStart;
-                arguments[3] = withArguments;
-                arguments[4] = argumentStart;
-                arguments[5] = null;
-                if (!isInBundle)
+                var arguments = stackalloc byte*[MaximumProgramArgumentCount + 5];
+                var count = 0;
+                for (var i = 0; i < text.Length; i++)
                 {
-                    arguments[0] = programStart;
-                    arguments[1] = argumentStart;
-                    arguments[2] = null;
+                    if (i == 0 || text[i - 1] == 0)
+                    {
+                        arguments[count] = start + i;
+                        count++;
+                    }
                 }
 
+                arguments[count] = null;
                 int process;
                 return Unix.CreateProcess(&process, arguments[0], null, null, arguments, *MacOS.GetEnvironment()) == 0;
             }
         }
+    }
+
+    [SupportedOSPlatform("macos")]
+    private static void Append(
+        Span<byte> destination,
+        ReadOnlySpan<byte> text,
+        ref int length)
+    {
+        text.CopyTo(destination[length..]);
+        length += text.Length;
     }
 }

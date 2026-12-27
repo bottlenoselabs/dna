@@ -8,7 +8,7 @@ namespace bottlenoselabs.Dna.Runtime;
 internal static partial class App
 {
     [SupportedOSPlatform("windows")]
-    private static bool StartProgramOnWindows(ReadOnlySpan<byte> path, ReadOnlySpan<byte> argument)
+    private static bool StartProgramOnWindows(ReadOnlySpan<byte> path, ReadOnlySpan<byte> arguments)
     {
         Span<char> commandLine = stackalloc char[MaximumProgramLength + 4];
         commandLine[0] = '"';
@@ -16,7 +16,9 @@ internal static partial class App
         commandLine[length] = '"';
         commandLine[length + 1] = ' ';
         length += 2;
-        length += Utf16.Write(argument, commandLine[length..], out _);
+        var argumentsLength = Utf16.Write(arguments, commandLine[length..], out _);
+        commandLine.Slice(length, argumentsLength).Replace('\0', ' ');
+        length += argumentsLength;
         commandLine[length] = '\0';
         var startup = new StartupInformation { Bytes = (uint)Unsafe.SizeOf<StartupInformation>() };
         ProcessInformation information;

@@ -143,7 +143,7 @@ Every game also reads them from its command line, so a test, CI or a tool can ru
 
 ## When the game stops because of a problem
 
-When a published game fails a [check](07-logging.md#checks), can't start, or its `Run` returns something other than 0, a message box says where its [log](07-logging.md#where-the-log-goes) is, and asks whether to start it again in safe mode. It's shown on Windows and macOS, by a game with a window that isn't recorded, replayed or run for a number of frames.
+When a published game crashes, fails a [check](07-logging.md#checks), can't start, or its `Run` returns something other than 0, a message box says where its [log](07-logging.md#where-the-log-goes) is, and asks whether to start it again in safe mode. It's shown on Windows and macOS, by a game with a window that isn't recorded, replayed or run for a number of frames.
 
 In safe mode, `Game.IsSafeMode` is true. The game does the rest:
 

@@ -12,6 +12,7 @@ internal static class TargetPlatform
     public const string IsMacOSSwitch = "bottlenoselabs.Dna.Runtime.IsMacOS";
     public const string IsLinuxSwitch = "bottlenoselabs.Dna.Runtime.IsLinux";
     public const string IsWindowsSwitch = "bottlenoselabs.Dna.Runtime.IsWindows";
+    public const string IsZeroCSharpSwitch = "bottlenoselabs.Dna.Runtime.IsZeroCSharp";
 
     [FeatureSwitchDefinition(IsBrowserSwitch)]
     [SupportedOSPlatformGuard("browser")]
@@ -28,6 +29,9 @@ internal static class TargetPlatform
     [FeatureSwitchDefinition(IsWindowsSwitch)]
     [SupportedOSPlatformGuard("windows")]
     public static bool IsWindows => OperatingSystem.IsWindows();
+
+    [FeatureSwitchDefinition(IsZeroCSharpSwitch)]
+    public static bool IsZeroCSharp => AppContext.TryGetSwitch(IsZeroCSharpSwitch, out var isEnabled) && isEnabled;
 
     [SupportedOSPlatformGuard("linux")]
     [SupportedOSPlatformGuard("macos")]

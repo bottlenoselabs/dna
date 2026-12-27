@@ -71,7 +71,7 @@ internal static class LogFiles
     public static int WriteFolder(Span<byte> destination)
     {
         var length = Files.WritePlayerDataPath("logs"u8, destination, out _);
-        return length < 0 ? 0 : RemoveLongPathPrefix(destination[..length]);
+        return length >= 0 && Files.IsDirectory(destination[..length]) ? RemoveLongPathPrefix(destination[..length]) : 0;
     }
 
     public static int RemoveLongPathPrefix(Span<byte> path)

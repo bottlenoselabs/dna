@@ -39,17 +39,6 @@ public sealed class SafeModeQuestionTests
         Assert.EndsWith("change them there.", Encoding.UTF8.GetString(text, 0, length), StringComparison.Ordinal);
     }
 
-    [Theory]
-    [InlineData("arenaOS", "arenaOS")]
-    [InlineData("A game with a title that is far too long", "A game with a title that is far")]
-    [InlineData("A game with a title that is faé", "A game with a title that is fa")]
-    public void WhenATitleIsCut_ThenItFitsAndHasOnlyWholeCharacters(string title, string expected)
-    {
-        var cut = SafeModeQuestion.CutTitle(Encoding.UTF8.GetBytes(title));
-
-        Assert.Equal(expected, Encoding.UTF8.GetString(cut.AsUtf8()));
-    }
-
     [Fact]
     public void WhenAGamesArgumentsDoNotAutomateIt_ThenAPersonPlaysIt()
     {
