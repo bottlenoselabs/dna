@@ -28,9 +28,9 @@ const int MostLinesOfAFailure = 30;
 
 (string Name, string Commit, string Title)[] versions =
 [
-    ("main", "0a7e6398c1ab2c8430613ac69bbd4e86e29f991a", "`main`"),
-    ("392", "3b887b1cd19add1c68dbea85918c045927f39f8c", "#392"),
-    ("changed", "717dcbe40243ceeb5ea884ef6df821517c54b320", "#392, changed")
+    ("392", "717dcbe40243ceeb5ea884ef6df821517c54b320", "As it is"),
+    ("hint", "a1495602d64e455aa5e0ad4f4115451293ab4952", "With the hint for 64 KB pages"),
+    ("closer", "249a35ee66ca25b6df3063d79470de2a17cb4686", "Each array reserves 64 MB, not 2 GB")
 ];
 (string Name, string Text)[] cases =
 [
@@ -97,7 +97,6 @@ const int MostLinesOfAFailure = 30;
     ("make-new", "Make an array that needs a new stack, and add one item")
 ];
 var newIn392 = 18..29;
-var only392 = 45..47;
 var ofTheComputer = 47..51;
 string[] ofSlowMemory = ["get-100000x10", "e-destroy", "e-tag", "wide", "wide-bounded"];
 (string Name, string Recording)[] games =
@@ -118,11 +117,11 @@ var temp = Directory.CreateTempSubdirectory("dna-").FullName;
 temp = OperatingSystem.IsMacOS() && temp.StartsWith("/var/", StringComparison.Ordinal) ? "/private" + temp : temp;
 var programs = Directory.CreateDirectory(Path.Combine(temp, "programs")).FullName;
 var extension = OperatingSystem.IsWindows() ? ".exe" : string.Empty;
-(string Tree, bool HasChecks)[] builds = [("main", true), ("392", true), ("changed", true), ("main", false), ("changed", false)];
+(string Tree, bool HasChecks)[] builds = [("392", true), ("hint", true), ("closer", true)];
 var times = new Dictionary<(string Program, string Case, int Layout), double>();
 var runs = new List<(string Program, string Case, double Nanoseconds)>();
 var report = new StringBuilder();
-var resultPath = Path.Combine(root, "artifacts", "array-timings.md");
+var resultPath = Path.Combine(root, "large-pages", OperatingSystem.IsWindows() ? "windows-dna.md" : "macos-dna.md");
 var restCount = MostRests;
 
 Write($"{Computer.ReadName()}. Layouts of the code: {layoutCount}.");
@@ -384,7 +383,7 @@ bool IsTimed(
         return tree == "392" && hasChecks;
     }
 
-    return IsIn(only392, number) ? tree == "392" : tree != "main" || !IsIn(newIn392, number);
+    return tree != "main" || !IsIn(newIn392, number);
 }
 
 bool IsIn(Range range, int number)
@@ -518,7 +517,7 @@ void WriteSlowMemory()
     Write($"\n| Nanoseconds | {string.Join(" | ", versions.Select(version => version.Title))} |\n|---|{string.Concat(versions.Select(_ => "---|"))}");
     foreach (var name in ofSlowMemory)
     {
-        var fastest = runs.Where(run => run.Case == name).Min(run => run.Nanoseconds);
+        var fastest = runs.Where(run => run.Case == name && !double.IsNaN(run.Nanoseconds)).Select(run => run.Nanoseconds).DefaultIfEmpty(double.NaN).Min();
         var cells = versions.Select(version => FormatRuns(runs.Where(run => run.Program == version.Name && run.Case == name).Select(run => run.Nanoseconds), fastest));
         Write($"| {cases.First(item => item.Name == name).Text} | {string.Join(" | ", cells)} |");
     }

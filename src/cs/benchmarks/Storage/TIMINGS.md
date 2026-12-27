@@ -1,5 +1,7 @@
 # Timing the arrays
 
+**On this branch, the script times other versions,** and writes its tables to another file: see [Larger pages of memory](../../../../large-pages/README.md). The rest of this page is about #392.
+
 This branch times arrays and entities before and after [#392](https://github.com/bottlenoselabs/dna/pull/392), and both games. It's only for that: don't merge it.
 
 [The script](#running-it) times these, and so do the tables [on Windows](#on-windows):
@@ -71,7 +73,6 @@ It builds the three versions in temporary work trees with Zero C#, and times the
 | With 10 layouts of the code, not 5 | `dotnet src/cs/scripts/TimeArrays.cs 10` |
 | Another version, such as `717dcbe4~3` | Any of these, with its commit in place of the last one in `versions`, in `TimeArrays.cs` |
 
-- **If you timed an older version of this branch,** pull it and run it again. Tables without a column "#392, changed" are from older ones.
 - **If something fails, look for `FAILED` in what it wrote.** The end of that step's log is below it.
 - **If your user folder's name has a space,** set `NUGET_PACKAGES` to a folder without one. Zero C#'s linker may not find a file in a path with a space.
 - **It can be silent for 5 minutes,** while a hot computer cools down.
