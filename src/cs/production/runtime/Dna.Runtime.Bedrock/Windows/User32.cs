@@ -129,4 +129,11 @@ internal static partial class User32
 
     [LibraryImport(NativeLibraries.User32, EntryPoint = "ReleaseCapture")]
     public static safe partial int ReleaseMouse();
+
+    [LibraryImport(NativeLibraries.User32, EntryPoint = "MessageBoxW")]
+    public static unsafe partial int ShowMessageBox(
+        nint owner,
+        char* text,
+        char* title,
+        uint options);
 }

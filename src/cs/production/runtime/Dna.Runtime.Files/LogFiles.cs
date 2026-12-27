@@ -9,6 +9,12 @@ internal static class LogFiles
     private const int MaximumHeaderLength = 512;
     private const int MaximumVersionLength = 64;
 
+    private static ReadOnlySpan<byte> LongPathPrefix => @"\\?\"u8;
+
+    private static ReadOnlySpan<byte> LongSharePrefix => @"\\?\UNC\"u8;
+
+    private static ReadOnlySpan<byte> ShareStart => @"\\"u8;
+
     public static void Start(ReadOnlySpan<byte> version)
     {
         if (TargetPlatform.IsBrowser || Log.HasFile)
@@ -60,6 +66,29 @@ internal static class LogFiles
             default,
             default,
             out _);
+    }
+
+    public static int WriteFolder(Span<byte> destination)
+    {
+        var length = Files.WritePlayerDataPath("logs"u8, destination, out _);
+        return length < 0 ? 0 : RemoveLongPathPrefix(destination[..length]);
+    }
+
+    public static int RemoveLongPathPrefix(Span<byte> path)
+    {
+        if (path.StartsWith(LongSharePrefix))
+        {
+            path[LongSharePrefix.Length..].CopyTo(path[ShareStart.Length..]);
+            return path.Length - LongSharePrefix.Length + ShareStart.Length;
+        }
+
+        if (!path.StartsWith(LongPathPrefix))
+        {
+            return path.Length;
+        }
+
+        path[LongPathPrefix.Length..].CopyTo(path);
+        return path.Length - LongPathPrefix.Length;
     }
 
     private static bool CanNameAFile(ReadOnlySpan<byte> version)

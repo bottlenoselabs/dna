@@ -256,4 +256,8 @@ internal static partial class Kernel32
     [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetExitCodeProcess")]
     public static unsafe partial int GetProcessExitCode(nint process, uint* exitCode);
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "TerminateProcess")]
+    public static safe partial int EndProcess(nint process, uint exitCode);
 }

@@ -15,7 +15,7 @@ internal static class LastArena
 
     public static ArenaName Read()
     {
-        if (!IsKept || !Files.Exists(FileFolder.PlayerData, Path))
+        if (!IsKept || Game.IsSafeMode || !Files.Exists(FileFolder.PlayerData, Path))
         {
             return ArenaName.Hills;
         }

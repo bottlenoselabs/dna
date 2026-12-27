@@ -7,6 +7,7 @@ internal ref struct GameCommandLine
 {
     public bool IsWithoutWindow;
     public bool AreBudgetsHard;
+    public bool IsSafeMode;
     public bool HasFrameTime;
     public TimeSpan FrameTime;
     public bool HasFrameCount;
@@ -16,6 +17,8 @@ internal ref struct GameCommandLine
     public ReadOnlySpan<byte> ImageFolder;
     public bool HasImageInterval;
     public long ImageInterval;
+
+    public static ReadOnlySpan<byte> SafeMode => "--safe-mode"u8;
 
     public static Result Read(ReadOnlySpan<byte> arguments, out GameCommandLine commandLine)
     {
@@ -34,6 +37,12 @@ internal ref struct GameCommandLine
             if (name.SequenceEqual("--hard-budgets"u8))
             {
                 commandLine.AreBudgetsHard = true;
+                continue;
+            }
+
+            if (name.SequenceEqual(SafeMode))
+            {
+                commandLine.IsSafeMode = true;
                 continue;
             }
 

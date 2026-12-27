@@ -17,6 +17,7 @@ public sealed class GameCommandLineTests
         Assert.False(commandLine.HasFrameTime);
         Assert.False(commandLine.HasFrameCount);
         Assert.False(commandLine.AreBudgetsHard);
+        Assert.False(commandLine.IsSafeMode);
     }
 
     [Fact]
@@ -26,6 +27,16 @@ public sealed class GameCommandLineTests
 
         Assert.False(result.IsError);
         Assert.True(commandLine.AreBudgetsHard);
+    }
+
+    [Fact]
+    public void TheCommandLineStartsTheGameInSafeMode()
+    {
+        var result = GameCommandLine.Read(ToArguments("--safe-mode", "--frame-count", "60"), out var commandLine);
+
+        Assert.False(result.IsError);
+        Assert.True(commandLine.IsSafeMode);
+        Assert.Equal(60, commandLine.FrameCount);
     }
 
     [Theory]

@@ -42,6 +42,29 @@ public sealed class LogFilesTests : IDisposable
     }
 
     [Fact]
+    public void ThePlayerIsToldTheLogsFolder()
+    {
+        var folder = new byte[Files.MaximumPathLength];
+
+        var length = LogFiles.WriteFolder(folder);
+
+        Assert.Equal(PlayerDataFolder.GetPath("logs"), Encoding.UTF8.GetString(folder, 0, length));
+    }
+
+    [Theory]
+    [InlineData(@"\\?\C:\Users\Ada\logs", @"C:\Users\Ada\logs")]
+    [InlineData(@"\\?\UNC\server\Ada\logs", @"\\server\Ada\logs")]
+    [InlineData("/Users/Ada/logs", "/Users/Ada/logs")]
+    public void APlayerCanOpenTheFolder(string systemPath, string expected)
+    {
+        var path = Encoding.UTF8.GetBytes(systemPath);
+
+        var length = LogFiles.RemoveLongPathPrefix(path);
+
+        Assert.Equal(expected, Encoding.UTF8.GetString(path, 0, length));
+    }
+
+    [Fact]
     public void ALogHasTheVersionAndEachLine()
     {
         LogFiles.Start("0.1.0+2026.12.19.4cc74ea9"u8);
