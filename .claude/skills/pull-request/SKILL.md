@@ -20,6 +20,21 @@ Push and open it only when the person asked for that. If they asked to prepare i
    - If what's drawn changed, make the images with the `before-after` skill.
    - If a budget or speed is part of it, use the `measure` skill.
    - Say what wasn't tested.
+   - If the pull request is already open, rewrite its description for what it is now. Don't add to it.
+   - Write like this example:
+
+     ```markdown
+     ## Problem
+
+     When adding to a full `ArrayDynamic`, its elements move around in memory. This causes two issues:
+     1. A `ref` or span from an `ArrayDynamic` can point to the wrong memory.
+     2. A new larger block of memory is allocated and the elements are copied into it, which can be slow.
+
+     ## Solution
+
+     - Reserve virtual memory so elements don't need to move. 2 GB by default. This is not the same as committing memory: pages are committed as the array grows.
+     - Remove `Capacity` and `Reserve`. Breaking change.
+     ```
 6. **Commit the fixes,** check the commits again as in step 1, and test again. If you don't, say which results are from before.
 7. **Push and open it.** After a rebase, push with `--force-with-lease`, and only to this pull request's own branch.
 

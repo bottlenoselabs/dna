@@ -225,6 +225,9 @@ How people and AI tools work on DNA.
 - **WORK-2. The docs change with the code,** in the same pull request. Most pull requests change none (DOCS-5).
 
 - **WORK-3. Follow the [pull request template](../../.github/pull_request_template.md),** because `gh` skips it.
+  - The problem is what goes wrong, and why. The solution has a bullet for each change, with how it works in standard terms, such as "reserve virtual memory".
+  - Leave out slogans in bold, tables of benchmarks and the history of the work. Give one number if speed is the point.
+  - If the solution needs more than about five bullets, consider splitting the pull request.
   - Tick only what you checked, and leave the last box for the person.
   - Say how you tested it, with what you saw.
   - A change to the Ui or to what's drawn has images: the problem from `main`, and the solution from the branch, replaying the same recording. `gh pr create --attach` uploads them.
