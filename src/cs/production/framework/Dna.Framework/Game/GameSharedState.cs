@@ -8,4 +8,6 @@ internal struct GameSharedState
     public bool HasWindow;
     public bool IsRecordingOrReplaying;
     public bool IsReplaying;
+    public bool IsSafeMode;
+    public delegate*<void> AfterCrash;
 }

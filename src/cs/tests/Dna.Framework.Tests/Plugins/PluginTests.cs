@@ -198,6 +198,28 @@ public sealed unsafe class PluginTests
     }
 
     [Fact]
+    public void AFailedCheckInALibraryAsksAsTheGameDoes()
+    {
+        var plugin = default(PluginState);
+        var load = CreateLoad(&plugin);
+        _ = Game.IsSafeMode;
+        ref var game = ref *Memory.GetSharedState<GameSharedState>("Game"u8, out _);
+        game.AfterCrash = &DoNothing;
+        App.AfterCrash = null;
+        var library = NativeMemory.AllocZeroed((nuint)sizeof(MemorySharedRegistry));
+        Memory.AttachSharedRegistry((nint)library);
+
+        new PluginLoad(&load).Attach<CountedPlugin>();
+        var isShared = (nint)App.AfterCrash == (nint)game.AfterCrash;
+        App.AfterCrash = null;
+        game.AfterCrash = null;
+        NativeMemory.Free(library);
+        plugin.Shutdown();
+
+        Assert.True(isShared);
+    }
+
+    [Fact]
     public void ALibraryBuiltWithAnotherFrameworkDoesntStart()
     {
         var plugin = default(PluginState);
@@ -491,6 +513,10 @@ public sealed unsafe class PluginTests
         Assert.False(secondLoad.Result.IsError);
         Assert.Equal(allocatedBefore, Memory.Allocator.AllocatedBytes);
         return value;
+    }
+
+    private static void DoNothing()
+    {
     }
 
     private static void UseTheMemoryOnThisThread()

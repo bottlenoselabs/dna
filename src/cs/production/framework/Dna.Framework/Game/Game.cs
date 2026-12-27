@@ -41,6 +41,8 @@ public static class Game
 
     public static bool IsReplaying => SharedState.IsReplaying;
 
+    public static bool IsSafeMode => SharedState.IsSafeMode;
+
     public static bool IsRunningWhileHidden
     {
         get;
@@ -83,7 +85,9 @@ public static class Game
         if (result.IsError)
         {
             Shutdown();
-            return Fail(result.Error);
+            var failedExitCode = Fail(result.Error);
+            GameStop.Forget();
+            return failedExitCode;
         }
 
         IsRunning = true;
@@ -97,7 +101,17 @@ public static class Game
         var exitCode = _isReplayFailed || isOverHardBudgets ? FailedExitCode : _exitCode;
         Shutdown();
         IsRunning = false;
-        return isRun ? exitCode : Fail(new Error(ErrorCode.NativeFunctionFailed, "The operating system couldn't start a thread for the game."u8));
+        if (!isRun)
+        {
+            exitCode = Fail(new Error(ErrorCode.NativeFunctionFailed, "The operating system couldn't start a thread for the game."u8));
+        }
+        else if (_exitCode != 0)
+        {
+            GameStop.AskAfterFailedRun();
+        }
+
+        GameStop.Forget();
+        return exitCode;
     }
 
     public static bool BeginFrame(out GameFrame frame)
@@ -107,6 +121,14 @@ public static class Game
         var isBegun = TryBeginFrame(out frame);
         Profiler.End();
         return isBegun;
+    }
+
+    internal static void ShareAfterCrash()
+    {
+        unsafe
+        {
+            App.AfterCrash = SharedState.AfterCrash;
+        }
     }
 
     internal static ref GameFrameState GetFrame(long number)
@@ -300,6 +322,7 @@ public static class Game
     private static int Fail(in Error error)
     {
         Log.Write(LogLevel.Error, "The game couldn't start: {0}"u8, error);
+        GameStop.AskAfterFailedStart();
         return FailedExitCode;
     }
 
@@ -329,6 +352,15 @@ public static class Game
         {
             LogFiles.Start(options.Version);
         }
+
+        var isPlayedByAPerson = GameStop.IsPlayedByAPerson(
+            options,
+            commandLine,
+            _hasWindow,
+            Assets.HasRaw());
+        GameStop.Prepare(options.Title, isPlayedByAPerson, commandLine.IsSafeMode);
+        SharedState.IsSafeMode = commandLine.IsSafeMode;
+        SharedState.AfterCrash = GameStop.AfterCrash;
 
         var frameTime = commandLine.HasFrameTime ? commandLine.FrameTime : options.Automation.FrameTime;
         if (frameTime < TimeSpan.Zero)
@@ -568,6 +600,7 @@ public static class Game
         SharedState.HasWindow = false;
         SharedState.IsRecordingOrReplaying = false;
         SharedState.IsReplaying = false;
+        SharedState.IsSafeMode = false;
         StopSignals.Shutdown();
         Modules.Shutdown();
         _commandPools = default;

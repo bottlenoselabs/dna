@@ -176,7 +176,7 @@ public static partial class Files
         return length;
     }
 
-    private static int ReadExecutablePath(Span<byte> destination)
+    internal static int ReadExecutablePath(Span<byte> destination)
     {
         if (TargetPlatform.IsMacOS)
         {

@@ -86,6 +86,7 @@ public readonly struct PluginLoad
 
             Memory.AttachSharedRegistry(_state->SharedRegistry);
             Log.ShareFile();
+            Game.ShareAfterCrash();
             EntityComponents.Forget();
             return true;
         }

@@ -71,4 +71,11 @@ public sealed class AppTests
 
         return Encoding.UTF8.GetString(arguments[..^1]).Split('\0');
     }
+
+    [Fact]
+    public void AProgramWithAPathThatDoesntFitIsntStarted()
+    {
+        Assert.False(App.StartProgram(new byte[4096], "a"u8));
+        Assert.False(App.StartProgram(default, "a"u8));
+    }
 }

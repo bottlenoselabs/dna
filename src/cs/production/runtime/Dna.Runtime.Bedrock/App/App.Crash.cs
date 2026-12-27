@@ -11,6 +11,8 @@ internal static partial class App
 
     internal static delegate*<ReadOnlySpan<byte>, void> CrashWriter { get; set; }
 
+    internal static delegate*<void> AfterCrash { get; set; }
+
     public static void Crash(ReadOnlySpan<byte> message)
     {
         var writer = CrashWriter;
@@ -28,6 +30,15 @@ internal static partial class App
         if (Debugger.IsAttached)
         {
             Debugger.Break();
+        }
+
+        var afterCrash = AfterCrash;
+        if (afterCrash != null)
+        {
+            unsafe
+            {
+                afterCrash();
+            }
         }
 
         Environment.FailFast(null);

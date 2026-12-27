@@ -141,6 +141,18 @@ Every game also reads them from its command line, so a test, CI or a tool can ru
 - `--hard-budgets` makes the profiler's [budgets hard](15-profiler.md#hard-budgets), as `AreBudgetsHard`.
 - They win over the options, and each one can also be written as `--frame-count=600`. A value that isn't a number of 0 or more stops the game before it starts, with an error. The game can use the command line's other arguments as it likes.
 
+## When the game stops because of a problem
+
+When a published game fails a [check](07-logging.md#checks), can't start, or its `Run` returns something other than 0, a message box says where its [log](07-logging.md#where-the-log-goes) is, and asks whether to start it again in safe mode. It's shown on Windows and macOS, by a game with a window that isn't recorded, replayed or run for a number of frames.
+
+In safe mode, `Game.IsSafeMode` is true. The game does the rest:
+
+- **Don't read the player's settings:** start with the defaults, in case one of the player's is the problem.
+- **Save settings only when the player changes one,** as usual. That replaces the bad ones.
+- **Load and save games as usual.**
+
+`--safe-mode` on the command line starts any game in it.
+
 ## Images of the frames
 
 A game without a window can write images of its frames, for a person, a test or an AI tool to look at afterwards:
