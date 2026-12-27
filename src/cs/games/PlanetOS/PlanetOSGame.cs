@@ -39,6 +39,7 @@ internal struct PlanetOSGame : IGame
         var clock = Time.CreateClock();
         var daylight = new Daylight();
         var cloudDrift = new CloudDrift();
+        var mainMenu = MainMenu.Create();
         var numbers = Numbers.Create();
         var history = History.Create();
         history.Record(world);
@@ -78,7 +79,11 @@ internal struct PlanetOSGame : IGame
                 camera.LetGo();
             }
 
-            clock.Advance(frame.ElapsedTime);
+            if (!mainMenu.IsShown)
+            {
+                clock.Advance(frame.ElapsedTime);
+            }
+
             var stepCount = 0;
             while (clock.TryStep())
             {
@@ -135,10 +140,14 @@ internal struct PlanetOSGame : IGame
                 Profiler.Begin("Ui"u8, budgetShare: 0.06f);
                 var screenWidth = Numbers.BeginUi(renderTarget, frame.ElapsedTime);
                 Numbers.ShowVersion();
-                numbers.Show(
-                    history,
-                    screenWidth,
-                    ref view);
+                if (!mainMenu.IsShown)
+                {
+                    numbers.Show(
+                        history,
+                        screenWidth,
+                        ref view);
+                }
+
                 gameArea = editor.Show(ref clock);
                 if (IsNewSolarSystemWanted(editor, world))
                 {
@@ -149,6 +158,7 @@ internal struct PlanetOSGame : IGame
                         clock.StepFraction);
                 }
 
+                mainMenu.Show();
                 Profiler.End();
                 Profiler.Begin("Image"u8, budgetShare: 0.06f);
                 image.Draw(
@@ -165,6 +175,10 @@ internal struct PlanetOSGame : IGame
             }
 
             frame.End();
+            if (mainMenu.IsQuitChosen)
+            {
+                break;
+            }
         }
 
         Destroy(
