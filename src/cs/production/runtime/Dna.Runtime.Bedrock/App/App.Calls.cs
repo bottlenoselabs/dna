@@ -61,7 +61,9 @@ internal static partial class App
         if (length > 2)
         {
             line[length] = (byte)'\n';
-            WriteLogFile(line[..(length + 1)]);
+            line = line[..(length + 1)];
+            WriteLogFile(line);
+            WriteStandardError(line);
         }
     }
 
