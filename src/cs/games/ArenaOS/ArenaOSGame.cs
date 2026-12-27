@@ -158,7 +158,6 @@ internal struct ArenaOSGame : IGame
                 Arena.UpdateMap(world, images.Enemy);
             }
 
-            player.Get<Controls>() = playerInput.GetControls(world.Get<Camera>(), gameArea);
             if (!mainMenu.IsShown || clock.StepCount == 0)
             {
                 clock.Advance(frame.ElapsedTime);
@@ -167,6 +166,7 @@ internal struct ArenaOSGame : IGame
             world.Get<StepTime>().Seconds = clock.StepSeconds;
             while (clock.TryStep())
             {
+                player.Get<Controls>() = playerInput.TakeControlsForStep(world.Get<Camera>(), gameArea);
                 world.Progress();
             }
 

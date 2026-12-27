@@ -6,10 +6,11 @@ namespace bottlenoselabs.Dna.Games.ArenaOS;
 internal struct PlayerInput
 {
     private Vector2 _mousePosition;
-    private bool _isRunningLeft;
-    private bool _isRunningRight;
-    private bool _isJumping;
-    private bool _isShooting;
+    private PlayerButton _a;
+    private PlayerButton _d;
+    private PlayerButton _w;
+    private PlayerButton _space;
+    private PlayerButton _leftMouse;
     private bool _isArenaChosen;
     private ArenaName _chosenArena;
 
@@ -24,10 +25,10 @@ internal struct PlayerInput
                 SetKey(inputEvent.Key, false);
                 break;
             case InputEventType.MouseButtonDown when !isForUi && inputEvent.MouseButton == MouseButton.Left:
-                _isShooting = true;
+                _leftMouse.Set(true);
                 break;
             case InputEventType.MouseButtonUp when inputEvent.MouseButton == MouseButton.Left:
-                _isShooting = false;
+                _leftMouse.Set(false);
                 break;
         }
 
@@ -36,10 +37,11 @@ internal struct PlayerInput
 
     public void LetGo()
     {
-        _isRunningLeft = false;
-        _isRunningRight = false;
-        _isJumping = false;
-        _isShooting = false;
+        _a = default;
+        _d = default;
+        _w = default;
+        _space = default;
+        _leftMouse = default;
     }
 
     public bool TryTakeArena(out ArenaName arena)
@@ -50,17 +52,23 @@ internal struct PlayerInput
         return isChosen;
     }
 
-    public readonly Controls GetControls(Camera camera, in GpuViewport gameArea)
+    public Controls TakeControlsForStep(Camera camera, in GpuViewport gameArea)
     {
-        var right = _isRunningRight ? 1 : 0;
-        var left = _isRunningLeft ? 1 : 0;
-        return new Controls
+        var right = _d.IsDown ? 1 : 0;
+        var left = _a.IsDown ? 1 : 0;
+        var controls = new Controls
         {
             RunDirection = right - left,
-            IsJumping = _isJumping,
-            IsShooting = _isShooting,
+            IsJumping = _w.IsDown || _space.IsDown,
+            IsShooting = _leftMouse.IsDown,
             AimAt = camera.GetWorldPosition(_mousePosition - gameArea.Position, gameArea.Size)
         };
+        _a.EndStep();
+        _d.EndStep();
+        _w.EndStep();
+        _space.EndStep();
+        _leftMouse.EndStep();
+        return controls;
     }
 
     private void SetKey(Key key, bool isHeld)
@@ -68,14 +76,16 @@ internal struct PlayerInput
         switch (key)
         {
             case Key.A:
-                _isRunningLeft = isHeld;
+                _a.Set(isHeld);
                 break;
             case Key.D:
-                _isRunningRight = isHeld;
+                _d.Set(isHeld);
                 break;
             case Key.W:
+                _w.Set(isHeld);
+                break;
             case Key.Space:
-                _isJumping = isHeld;
+                _space.Set(isHeld);
                 break;
             case Key.Digit1 when isHeld:
                 ChooseArena(ArenaName.Hills);
