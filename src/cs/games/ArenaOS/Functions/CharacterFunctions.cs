@@ -117,8 +117,8 @@ internal static class CharacterFunctions
 
     public static void MovePlayerToStart(World world, Vector2 start)
     {
-        var players = Query(world).With<Player>();
-        foreach (var table in players)
+        var playerTables = Query(world).With<Player>();
+        foreach (var table in playerTables)
         {
             var characters = table.GetSpan<Character>();
             var transforms = table.GetSpan<Transform>();

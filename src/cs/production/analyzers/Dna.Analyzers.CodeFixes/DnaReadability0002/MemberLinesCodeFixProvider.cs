@@ -54,9 +54,9 @@ public sealed class MemberLinesCodeFixProvider : DocumentCodeFixProvider
     {
         var line = text.Lines.GetLineFromPosition(keyword.SpanStart).LineNumber;
         var assignments = keyword.Parent!.Ancestors().OfType<AssignmentExpressionSyntax>();
-        foreach (var ancestor in assignments)
+        foreach (var assignment in assignments)
         {
-            if (indentations.TryGetValue(ancestor, out var indentation) && text.Lines.GetLineFromPosition(ancestor.SpanStart).LineNumber == line)
+            if (indentations.TryGetValue(assignment, out var indentation) && text.Lines.GetLineFromPosition(assignment.SpanStart).LineNumber == line)
             {
                 return indentation;
             }

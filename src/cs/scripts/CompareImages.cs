@@ -52,10 +52,10 @@ bool Compare()
 {
     var images = Directory.GetFiles(imageFolder, "*.png", SearchOption.AllDirectories);
     var imageNames = images.Select(Path.GetFileName).Distinct().Order(StringComparer.Ordinal);
-    foreach (var image in imageNames)
+    foreach (var imageName in imageNames)
     {
-        var before = Path.Combine(imageFolder, "before", image!);
-        var after = Path.Combine(imageFolder, "after", image!);
+        var before = Path.Combine(imageFolder, "before", imageName!);
+        var after = Path.Combine(imageFolder, "after", imageName!);
         if (!File.Exists(before) || !File.Exists(after))
         {
             Console.WriteLine($"missing    {(File.Exists(before) ? after : before)}");

@@ -93,11 +93,11 @@ internal static class TypeLayout
         }
 
         var insideTypes = GetCapturedTypes(named).Concat(GetBlockTypes(named, compilation));
-        foreach (var inside in insideTypes)
+        foreach (var insideType in insideTypes)
         {
-            layout.Append(inside.ToDisplayString()).Append(';');
+            layout.Append(insideType.ToDisplayString()).Append(';');
             Append(
-                inside,
+                insideType,
                 layout,
                 compilation,
                 hasConstants,

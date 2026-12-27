@@ -119,8 +119,8 @@ public sealed unsafe class RelationshipTests : IDisposable
         _ = _world.CreateEntity().Set(new TestSpeed { Value = 2 }).Add<ChildOf>(second);
         var targets = new List<Entity>();
 
-        var children = _world.Query<TestSpeed>().With<ChildOf>();
-        foreach (var table in children)
+        var childTables = _world.Query<TestSpeed>().With<ChildOf>();
+        foreach (var table in childTables)
         {
             foreach (var target in table.GetTargets<ChildOf>())
             {
