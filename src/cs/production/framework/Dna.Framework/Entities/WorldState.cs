@@ -18,11 +18,10 @@ internal struct WorldState
     private HashMapDynamic<EntityTableMove, int> _moves;
     private ArrayDynamic<EntityQueryState> _queries;
     private ArrayDynamic<int> _queryTables;
-    private ArrayDynamic<MemoryBlock> _singletons;
     private MemoryBlock _describers;
     private ArrayDynamic<SystemState> _systems;
     private EntityCommandList _commands;
-    private ArrayDynamic<MemoryBlock> _jobCommands;
+    private MemoryBlock _jobCommands;
     private int _usedJobCommandsCount;
     private MemoryStack _stack;
     private bool _isDeferring;
@@ -31,6 +30,7 @@ internal struct WorldState
     private int _count;
     private int _unfinishedBatchCount;
     private long _progressCount;
+    private WorldSingletons _singletons;
 
     public readonly int Count => _count;
 
@@ -51,7 +51,6 @@ internal struct WorldState
         _moves = HashMapDynamic.Create<EntityTableMove, int>(_allocator, FirstMoveCapacity);
         _queries = ArrayDynamic.Create<EntityQueryState>(_allocator);
         _queryTables = ArrayDynamic.Create<int>(_allocator);
-        _singletons = ArrayDynamic.Create<MemoryBlock>(_allocator);
         _describers = _allocator.Allocate<EntityTypeFunctions>(World.MaximumComponentCount);
         if (!_describers.IsEmpty)
         {
@@ -59,7 +58,7 @@ internal struct WorldState
         }
         _systems = ArrayDynamic.Create<SystemState>(_allocator);
         _commands = default;
-        _jobCommands = ArrayDynamic.Create<MemoryBlock>(_allocator);
+        _jobCommands = default;
         _usedJobCommandsCount = 0;
         _stack = MemoryStack.Create(_allocator);
         _isDeferring = false;
@@ -68,8 +67,9 @@ internal struct WorldState
         _count = 0;
         _unfinishedBatchCount = 0;
         _progressCount = 0;
+        _singletons = default;
         var empty = default(EntityMask);
-        return _records.IsAlive && _tables.IsAlive && _moves.IsAlive && _queries.IsAlive && _queryTables.IsAlive && _singletons.IsAlive && !_describers.IsEmpty && _systems.IsAlive && _jobCommands.IsAlive && _stack.IsAlive && _records.Add(default) && GetTable(empty) == 0;
+        return _records.IsAlive && _tables.IsAlive && _moves.IsAlive && _queries.IsAlive && _queryTables.IsAlive && !_describers.IsEmpty && _systems.IsAlive && _stack.IsAlive && _records.Add(default) && GetTable(empty) == 0;
     }
 
     public void Destroy()
@@ -95,13 +95,7 @@ internal struct WorldState
         _systems.Destroy();
         _systems = default;
         _commands.Free(_allocator);
-        if (_jobCommands.IsAlive)
-        {
-            FreeJobCommands();
-        }
-
-        _jobCommands.Destroy();
-        _jobCommands = default;
+        FreeJobCommands();
         _stack.Destroy();
         _stack = default;
         _isDeferring = false;
@@ -114,15 +108,11 @@ internal struct WorldState
             }
         }
 
-        if (_singletons.IsAlive)
+        foreach (ref readonly var singleton in _singletons[..])
         {
-            foreach (ref readonly var singleton in _singletons.AsSpan())
-            {
-                _allocator.Free(singleton);
-            }
+            _allocator.Free(singleton);
         }
 
-        _singletons.Destroy();
         _allocator.Free(_describers);
         _queryTables.Destroy();
         _queries.Destroy();
@@ -442,14 +432,6 @@ internal struct WorldState
             return;
         }
 
-        while (_singletons.Count <= index)
-        {
-            if (!_singletons.Add(default))
-            {
-                return;
-            }
-        }
-
         ref var block = ref _singletons[index];
         if (block.IsEmpty)
         {
@@ -467,7 +449,7 @@ internal struct WorldState
         where T : unmanaged
     {
         var index = EntityComponentIndex<T>.Value;
-        return index >= 0 && index < _singletons.Count && !_singletons[index].IsEmpty;
+        return index >= 0 && !_singletons[index].IsEmpty;
     }
 
     public ref T GetSingleton<T>()
@@ -824,7 +806,7 @@ internal struct WorldState
 
     internal readonly bool HasSingleton(int component)
     {
-        return component >= 0 && component < _singletons.Count && !_singletons[component].IsEmpty;
+        return component >= 0 && component < World.MaximumComponentCount && !_singletons[component].IsEmpty;
     }
 
     internal readonly void InspectSingleton(
@@ -1036,40 +1018,36 @@ internal struct WorldState
             return null;
         }
 
-        if (_usedJobCommandsCount == _jobCommands.Count && !_jobCommands.Add(default))
+        if (_usedJobCommandsCount != 0)
         {
+            Checks.Fail("A system scheduled a second job on entities: it can schedule one each time it runs."u8);
             return null;
         }
 
-        ref var block = ref _jobCommands[_usedJobCommandsCount];
         var neededLength = batchCount * sizeof(EntityCommandList);
-        if (block.Length < neededLength)
+        if (_jobCommands.Length < neededLength)
         {
-            var grown = _allocator.Reallocate(block, neededLength);
+            var grown = _allocator.Reallocate(_jobCommands, neededLength);
             if (grown.IsEmpty)
             {
                 return null;
             }
 
-            grown.Bytes[block.Length..].Clear();
-            block = grown;
+            _jobCommands = grown;
         }
 
-        _usedJobCommandsCount++;
-        return (EntityCommandList*)block.Address;
+        _usedJobCommandsCount = batchCount;
+        return (EntityCommandList*)_jobCommands.Address;
     }
 
     private void ApplyDeferred()
     {
         Apply(ref _commands);
         _commands.Length = 0;
-        foreach (ref readonly var block in _jobCommands.AsSpan()[.._usedJobCommandsCount])
+        foreach (ref var commands in _jobCommands.AsSpan<EntityCommandList>()[.._usedJobCommandsCount])
         {
-            foreach (ref var commands in block.AsSpan<EntityCommandList>())
-            {
-                Apply(ref commands);
-                commands.Length = 0;
-            }
+            Apply(ref commands);
+            commands.Length = 0;
         }
 
         _usedJobCommandsCount = 0;
@@ -1118,17 +1096,13 @@ internal struct WorldState
 
     private void FreeJobCommands()
     {
-        foreach (ref readonly var block in _jobCommands.AsSpan())
+        foreach (ref var commands in _jobCommands.AsSpan<EntityCommandList>())
         {
-            foreach (ref var commands in block.AsSpan<EntityCommandList>())
-            {
-                commands.Free(_allocator);
-            }
-
-            _allocator.Free(block);
+            commands.Free(_allocator);
         }
 
-        _jobCommands.Clear();
+        _allocator.Free(_jobCommands);
+        _jobCommands = default;
         _usedJobCommandsCount = 0;
     }
 
