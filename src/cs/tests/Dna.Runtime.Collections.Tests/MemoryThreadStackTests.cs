@@ -27,23 +27,23 @@ public sealed class MemoryThreadStackTests : IDisposable
     }
 
     [Fact]
-    public void TheArraysOfAThreadShareItsStack()
+    public void GivenAnArrayOnAThreadsStack_WhenTheThreadMakesAnother_ThenBothAreOnTheSameStack()
     {
         var under = Memory.Stack.CreateArrayDynamic<int>();
+
         var above = Memory.Stack.CreateArrayDynamic<int>();
 
         Assert.False(under.Add(1));
         Assert.True(above.Add(2));
         above.Destroy();
         Assert.True(under.Add(3));
-
         Assert.Equal([3], under.AsSpan().ToArray());
         Assert.Contains("while there's another array above it", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
         under.Destroy();
     }
 
     [Fact]
-    public void TwoThreadsGrowTheirArraysAtOnce()
+    public void GivenTwoThreadsWithAnArrayEach_WhenBothArraysGrow_ThenEachKeepsItsOwnItems()
     {
         const int count = 100_000;
         var cancellation = TestContext.Current.CancellationToken;
@@ -64,9 +64,9 @@ public sealed class MemoryThreadStackTests : IDisposable
         isMade.Wait(cancellation);
 
         items.AddMany(count).Fill(1);
-
         isGrown.Set();
         other.Join();
+
         Assert.True(isOtherRight);
         Assert.False(items.AsSpan().ContainsAnyExcept(1));
         items.Destroy();
@@ -74,7 +74,7 @@ public sealed class MemoryThreadStackTests : IDisposable
     }
 
     [Fact]
-    public void AnArrayOnAThreadsStackAllocatesNothing()
+    public void GivenAThreadsStackThatWasUsed_WhenItIsUsedAgain_ThenNothingIsAllocated()
     {
         Memory.Stack.CreateArrayDynamic<int>().Destroy();
         var before = Memory.GeneralBudget.Allocated;
@@ -93,7 +93,7 @@ public sealed class MemoryThreadStackTests : IDisposable
     }
 
     [Fact]
-    public void AThreadThatDestroysItsStackGetsAnother()
+    public void GivenAThreadsStack_WhenItIsDestroyed_ThenTheThreadGetsAnother()
     {
         var stack = Memory.Stack;
         var destroyed = stack.CreateArrayDynamic<int>();
@@ -106,12 +106,23 @@ public sealed class MemoryThreadStackTests : IDisposable
         Assert.True(items.Add(1));
         items.Destroy();
         Memory.Stack.Destroy();
-        Memory.Shutdown();
         Assert.Empty(FailedChecks.Messages);
     }
 
     [Fact]
-    public void AnotherCopyOfTheLibraryFindsTheSameStack()
+    public void GivenAThreadThatDestroyedEachStackItGot_WhenMemoryShutsDown_ThenItIsNotAProblem()
+    {
+        Memory.Stack.Destroy();
+        _ = Memory.Stack.CreateArrayDynamic<int>();
+        Memory.Stack.Destroy();
+
+        Memory.Shutdown();
+
+        Assert.Empty(FailedChecks.Messages);
+    }
+
+    [Fact]
+    public void GivenAThreadsStack_WhenAnotherCopyOfTheLibraryAsksForIt_ThenItIsTheSameStack()
     {
         var stack = Memory.Stack;
 
@@ -124,13 +135,13 @@ public sealed class MemoryThreadStackTests : IDisposable
     }
 
     [Fact]
-    public void ACheckInAnotherCopyLeavesTheArraysFromBeforeAlone()
+    public void GivenAnArrayOnAThreadsStack_WhenASystemInAnotherCopyOfTheLibraryUsesTheStack_ThenItIsNotAProblem()
     {
         var items = Memory.Stack.CreateArrayDynamic<int>();
         var copy = LoadAnotherCopy();
+
         var check = copy.GetType(typeof(MemoryStackCheck).FullName!)!.GetMethod(nameof(MemoryStackCheck.Begin))!.Invoke(null, null)!;
         var end = check.GetType().GetMethod(nameof(MemoryStackCheck.End))!.CreateDelegate<EndCheck>(check);
-
         Assert.True(IsAlive(GetStack(copy)));
         end("AnotherSystem"u8);
 
@@ -139,7 +150,7 @@ public sealed class MemoryThreadStackTests : IDisposable
     }
 
     [Fact]
-    public void TheMemoryEndsTheStackOfEachThread()
+    public void GivenTwoThreadsThatUsedTheirStacks_WhenMemoryShutsDown_ThenBothStacksAreDestroyed()
     {
         var other = new System.Threading.Thread(static () => Memory.Stack.CreateArrayDynamic<int>().Destroy());
         other.Start();
@@ -152,7 +163,18 @@ public sealed class MemoryThreadStackTests : IDisposable
         Assert.False(stack.IsAlive);
         Assert.False(Memory.Stack.IsAlive);
         Assert.Empty(FailedChecks.Messages);
+    }
+
+    [Fact]
+    public void GivenAThreadsStackFromAnEarlierMemory_WhenMemoryStartsAgain_ThenTheThreadGetsAnother()
+    {
+        var stack = Memory.Stack;
+        stack.CreateArrayDynamic<int>().Destroy();
+        Memory.Shutdown();
+        Assert.False(Memory.Stack.IsAlive);
+
         TestMemory.InitializeShared();
+
         var items = Memory.Stack.CreateArrayDynamic<int>();
         Assert.True(items.Add(1));
         Assert.False(stack.IsAlive);
@@ -161,7 +183,7 @@ public sealed class MemoryThreadStackTests : IDisposable
     }
 
     [Fact]
-    public void AnArrayLeftOnAThreadsStackIsAProblem()
+    public void GivenAnArrayLeftOnAThreadsStack_WhenMemoryShutsDown_ThenTheProblemSaysWhereItWasMade()
     {
         var items = Memory.Stack.CreateArrayDynamic<int>();
 
@@ -174,7 +196,7 @@ public sealed class MemoryThreadStackTests : IDisposable
     }
 
     [Fact]
-    public void AThreadThatTheMemoryHasNoRoomForGetsNoStack()
+    public void GivenNoRoomForAnotherThread_WhenOneAsksForItsStack_ThenItIsAProblemAndItGetsNone()
     {
         ref var state = ref MemoryRegistryFunctions.GetState();
         var threadCount = state.ThreadCount;

@@ -27,7 +27,7 @@ public sealed class ArrayAdderTests : IDisposable
     }
 
     [Fact]
-    public void AnAdderAddsAfterTheItemsThatAreThere()
+    public void GivenAnArrayWithAnItem_WhenAnAdderAddsMore_ThenTheyComeAfterIt()
     {
         Assert.True(_items.Add(1));
 
@@ -42,7 +42,7 @@ public sealed class ArrayAdderTests : IDisposable
     }
 
     [Fact]
-    public void AnAdderGrowsTheArrayInPlace()
+    public void GivenAReferenceToAnItem_WhenAnAdderAddsAMillionMore_ThenTheItemStaysWhereItIs()
     {
         const int count = 1_000_000;
         Assert.True(_items.Add(-1));
@@ -70,7 +70,7 @@ public sealed class ArrayAdderTests : IDisposable
     }
 
     [Fact]
-    public void AnArrayIsOnlyUsedThroughItsAdderUntilItsEnd()
+    public void GivenAnAdderThatHasNotEnded_WhenItsArrayIsUsed_ThenItIsAProblemUntilTheAdderEnds()
     {
         Assert.True(_items.Add(1));
         var adder = _items.BeginAdding();
@@ -93,25 +93,34 @@ public sealed class ArrayAdderTests : IDisposable
     }
 
     [Fact]
-    public void AnAdderIsOnlyUsedBetweenItsBeginningAndItsEnd()
+    public void WhenAnAdderThatWasNeverMadeIsUsed_ThenItIsAProblem()
     {
         var adder = default(ArrayAdder<int>);
+
         Assert.False(adder.Add(1));
         adder.End();
 
-        adder = _items.BeginAdding();
-        Assert.True(adder.Add(2));
-        adder.End();
-        Assert.False(adder.Add(3));
-        adder.End();
-
-        Assert.Equal([2], _items.AsSpan().ToArray());
-        Assert.Equal(4, FailedChecks.Messages.Count);
+        Assert.Equal(2, FailedChecks.Messages.Count);
         Assert.All(FailedChecks.Messages, static message => Assert.Contains("before BeginAdding", message, StringComparison.Ordinal));
     }
 
     [Fact]
-    public void AnAdderIsntEndedAfterItsCopy()
+    public void GivenAnAdderThatEnded_WhenItIsUsedAgain_ThenItIsAProblemAndTheArrayStaysAsItWas()
+    {
+        var adder = _items.BeginAdding();
+        Assert.True(adder.Add(2));
+        adder.End();
+
+        Assert.False(adder.Add(3));
+        adder.End();
+
+        Assert.Equal([2], _items.AsSpan().ToArray());
+        Assert.Equal(2, FailedChecks.Messages.Count);
+        Assert.All(FailedChecks.Messages, static message => Assert.Contains("before BeginAdding", message, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void GivenAnAdderWhoseCopyEnded_WhenItEndsToo_ThenItIsAProblemAndTheArrayStaysAsItWas()
     {
         var adder = _items.BeginAdding();
         var copy = adder;
@@ -125,7 +134,7 @@ public sealed class ArrayAdderTests : IDisposable
     }
 
     [Fact]
-    public void AnAdderOfAnArrayUnderAnotherAddsNothing()
+    public void GivenAnArrayUnderAnother_WhenAnAdderAddsToIt_ThenItIsAProblemAndNothingIsAdded()
     {
         var stack = MemoryStack.Create(Memory.Allocator);
         var under = stack.CreateArrayDynamic<int>();

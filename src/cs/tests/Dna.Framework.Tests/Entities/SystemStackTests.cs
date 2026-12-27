@@ -30,7 +30,7 @@ public sealed class SystemStackTests : IDisposable
     [Theory]
     [InlineData(0)]
     [InlineData(3)]
-    public void EachThreadOfAParallelSystemHasAStack(int workerCount)
+    public void GivenAnyNumberOfWorkers_WhenAParallelSystemUsesTheStack_ThenEveryRowIsRight(int workerCount)
     {
         CreateWorld(workerCount);
         var entities = CreateMoving(EntityCount);
@@ -55,18 +55,12 @@ public sealed class SystemStackTests : IDisposable
     }
 
     [Fact]
-    public unsafe void TwoThreadsOfAParallelSystemEachHaveAStack()
+    public unsafe void GivenAParallelSystemOnTwoThreads_WhenBothUseTheirStacksAtOnce_ThenEachHasItsOwnItems()
     {
         var arrivedCount = 0;
         var threadIds = stackalloc ulong[MeetingParallelSystem.BatchCount];
         CreateWorld(1);
-        var entities = CreateMoving(EntitiesOfTwoBatches);
-        var system = new MeetingParallelSystem
-        {
-            ArrivedCount = &arrivedCount,
-            ThreadIds = threadIds
-        };
-        _world.AddSystem(system, _world.Query<TestPosition>());
+        var entities = AddMeetingSystem(&arrivedCount, threadIds, leavesItsArray: false);
 
         _world.Progress();
 
@@ -76,35 +70,41 @@ public sealed class SystemStackTests : IDisposable
     }
 
     [Fact]
-    public unsafe void AnArrayThatAWorkerLeavesOnItsStackIsAProblem()
+    public unsafe void GivenAParallelSystemThatLeavesAnArrayOnAWorkersStack_WhenItRunsTwice_ThenItIsAProblem()
     {
         var arrivedCount = 0;
         var threadIds = stackalloc ulong[MeetingParallelSystem.BatchCount];
         CreateWorld(1);
-        _ = CreateMoving(EntitiesOfTwoBatches);
-        var system = new MeetingParallelSystem
-        {
-            ArrivedCount = &arrivedCount,
-            ThreadIds = threadIds,
-            LeavesItsArray = true
-        };
-        _world.AddSystem(system, _world.Query<TestPosition>());
+        _ = AddMeetingSystem(&arrivedCount, threadIds, leavesItsArray: true);
 
         _world.Progress();
         _world.Progress();
 
         Assert.InRange(LogMessages.Messages.Count, 3, 4);
         Assert.All(LogMessages.Messages, static message => Assert.Contains("The system 'MeetingParallelSystem' left an array on Memory.Stack, from ", message, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public unsafe void GivenArraysLeftOnTheStacksOfTwoThreads_WhenMemoryShutsDown_ThenItIsAProblemForEachThread()
+    {
+        var arrivedCount = 0;
+        var threadIds = stackalloc ulong[MeetingParallelSystem.BatchCount];
+        CreateWorld(1);
+        _ = AddMeetingSystem(&arrivedCount, threadIds, leavesItsArray: true);
+        _world.Progress();
+        _world.Progress();
         LogMessages.Clear();
         _world.Destroy();
         Jobs.Shutdown();
+
         Memory.Shutdown();
+
         Assert.Equal(2, LogMessages.Messages.Count);
         Assert.All(LogMessages.Messages, static message => Assert.Contains("left on a thread's Memory.Stack, from ", message, StringComparison.Ordinal));
     }
 
     [Fact]
-    public void ASystemThatLeavesAnArrayOnTheStackIsAProblem()
+    public void GivenASystemThatLeavesAnArrayOnTheStack_WhenItRuns_ThenTheProblemSaysWhereTheArrayWasMade()
     {
         CreateWorld(0);
         _world.AddSystem(default(LeavingSystem));
@@ -118,7 +118,7 @@ public sealed class SystemStackTests : IDisposable
     }
 
     [Fact]
-    public void AParallelSystemThatLeavesAnArrayOnTheStackIsAProblem()
+    public void GivenAParallelSystemThatLeavesAnArrayOnTheStack_WhenItRuns_ThenItIsAProblem()
     {
         CreateWorld(0);
         _ = _world.CreateEntity().Set(default(TestSpeed));
@@ -131,7 +131,7 @@ public sealed class SystemStackTests : IDisposable
     }
 
     [Fact]
-    public void ASystemThatReplacesTheArrayItLeftIsAProblemEachTime()
+    public void GivenASystemThatReplacesTheArrayItLeft_WhenItRunsThreeTimes_ThenItIsAProblemEachTime()
     {
         const int progressCount = 3;
         CreateWorld(0);
@@ -147,12 +147,22 @@ public sealed class SystemStackTests : IDisposable
     }
 
     [Fact]
-    public void ASystemThatDestroysAnArrayItDidntMakeIsAProblem()
+    public void GivenASystemThatDestroysAnEmptyStack_WhenItRuns_ThenItIsNotAProblem()
+    {
+        CreateWorld(0);
+        _world.AddSystem(default(StackDestroyingSystem));
+
+        _world.Progress();
+
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void GivenASystemThatDestroysAnArrayItDidNotMake_WhenItRuns_ThenItIsAProblem()
     {
         CreateWorld(0);
         _world.AddSystem(default(StackDestroyingSystem));
         _world.Progress();
-        Assert.Empty(LogMessages.Messages);
         var items = Memory.Stack.CreateArrayDynamic<int>();
 
         _world.Progress();
@@ -175,6 +185,22 @@ public sealed class SystemStackTests : IDisposable
             entities[i] = _world.CreateEntity().Set(default(TestPosition)).Set(new TestSpeed { Value = (i % 7) + 1 });
         }
 
+        return entities;
+    }
+
+    private unsafe Entity[] AddMeetingSystem(
+        int* arrivedCount,
+        ulong* threadIds,
+        bool leavesItsArray)
+    {
+        var entities = CreateMoving(EntitiesOfTwoBatches);
+        var system = new MeetingParallelSystem
+        {
+            ArrivedCount = arrivedCount,
+            ThreadIds = threadIds,
+            LeavesItsArray = leavesItsArray
+        };
+        _world.AddSystem(system, _world.Query<TestPosition>());
         return entities;
     }
 }

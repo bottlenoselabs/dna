@@ -112,7 +112,7 @@ public sealed class ArrayTests
     }
 
     [Fact]
-    public void GivenADynamicArrayWithLittleRoom_WhenItemsAreAdded_ThenItGrowsAndKeepsItsItems()
+    public void GivenAnEmptyDynamicArray_WhenItemsAreAdded_ThenItGrowsAndKeepsItsItems()
     {
         var items = ArrayDynamic.Create<long>(Memory.Allocator);
 

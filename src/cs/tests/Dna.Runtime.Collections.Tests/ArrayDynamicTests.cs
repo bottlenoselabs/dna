@@ -24,7 +24,7 @@ public sealed class ArrayDynamicTests : IDisposable
     }
 
     [Fact]
-    public void AnArrayNeverMovesItsItems()
+    public void GivenAReferenceToAnItem_WhenAMillionMoreAreAdded_ThenTheItemStaysWhereItIs()
     {
         var items = ArrayDynamic.Create<int>(_allocator);
         Assert.True(items.Add(-1));
@@ -46,7 +46,7 @@ public sealed class ArrayDynamicTests : IDisposable
     }
 
     [Fact]
-    public void AnItemIsInsertedAnywhere()
+    public void WhenItemsAreInsertedAnywhere_ThenTheyAreInOrder()
     {
         var items = ArrayDynamic.Create<int>(_allocator);
 
@@ -61,7 +61,7 @@ public sealed class ArrayDynamicTests : IDisposable
     }
 
     [Fact]
-    public void AnArrayThatCantGrowKeepsItsItems()
+    public void GivenAnArrayWithAnItem_WhenMoreAreAddedThanItCanHave_ThenItIsAProblemAndNothingIsAdded()
     {
         var items = ArrayDynamic.Create<long>(_allocator);
         Assert.True(items.Add(1));
@@ -75,12 +75,12 @@ public sealed class ArrayDynamicTests : IDisposable
     }
 
     [Fact]
-    public void AnArrayFillsItsStackToTheLastByte()
+    public void GivenAnArrayThatFillsItsStack_WhenAnItemIsAdded_ThenItIsAProblemAndNothingIsAdded()
     {
         using var memory = UseMemory(64 * 1024);
         var items = ArrayDynamic.Create<byte>(Memory.Allocator);
-
         Assert.Equal(64 * 1024, items.AddMany(64 * 1024).Length);
+
         Assert.False(items.Add(1));
 
         Assert.Equal(64 * 1024, items.Count);
@@ -89,7 +89,7 @@ public sealed class ArrayDynamicTests : IDisposable
     }
 
     [Fact]
-    public unsafe void AnArrayWithTheMostItemsItCountsTakesNoMore()
+    public unsafe void GivenAnArrayWithTheMostItemsItCanHave_WhenAnItemIsAdded_ThenItIsAProblemAndNothingIsAdded()
     {
         using var memory = UseMemory(4L << 30);
         var stack = MemoryStack.Create(Memory.Allocator);
@@ -109,7 +109,7 @@ public sealed class ArrayDynamicTests : IDisposable
     }
 
     [Fact]
-    public void AnArrayNeverGrowsIntoTheNext()
+    public void GivenArrays_WhenMoreIsAddedToEachThanFitsOnItsStack_ThenItIsAProblemAndEachKeepsItsItem()
     {
         const int itemCountOf2Gigabytes = 1 << 28;
         var arrays = new ArrayDynamic<long>[8];
@@ -133,7 +133,7 @@ public sealed class ArrayDynamicTests : IDisposable
     }
 
     [Fact]
-    public void ALargeArrayGrowsByAMegabyte()
+    public void GivenALargeArray_WhenItGrows_ThenItTakesAMegabyteMore()
     {
         var items = ArrayDynamic.Create<int>(_allocator);
         Assert.Equal(1_000_000, items.AddMany(1_000_000).Length);
@@ -149,7 +149,7 @@ public sealed class ArrayDynamicTests : IDisposable
     }
 
     [Fact]
-    public void AnArrayIsFilledToTheEndOfItsMemoryWhateverItsItems()
+    public void WhenArraysAreFilledWithItemsOfAnySize_ThenEachHasAllItsItems()
     {
         FillArrays<byte>(200_000, 7);
         FillArrays(10_000, (1L, 2L, 3L, 4L, 5L));
@@ -158,7 +158,7 @@ public sealed class ArrayDynamicTests : IDisposable
     }
 
     [Fact]
-    public void ManyItemsAreAddedAtOnceAndAreZero()
+    public void GivenAClearedArray_WhenManyItemsAreAddedAtOnce_ThenTheyAreZeroAndCanChange()
     {
         var items = ArrayDynamic.Create<int>(_allocator);
         for (var i = 0; i < 10; i++)
@@ -175,8 +175,28 @@ public sealed class ArrayDynamicTests : IDisposable
         added[2] = 4;
         Assert.True(items.Add(5));
         Assert.Equal([1, 0, 0, 4, 5], items.AsSpan().ToArray());
-        Assert.True(items.AddMany(0).IsEmpty);
+        items.Destroy();
         Assert.Empty(FailedChecks.Messages);
+    }
+
+    [Fact]
+    public void GivenAnArrayWithItems_WhenZeroItemsAreAdded_ThenItIsNotAProblemAndTheCountStays()
+    {
+        var items = ArrayDynamic.Create<int>(_allocator);
+        Assert.Equal(5, items.AddMany(5).Length);
+
+        Assert.True(items.AddMany(0).IsEmpty);
+
+        Assert.Equal(5, items.Count);
+        items.Destroy();
+        Assert.Empty(FailedChecks.Messages);
+    }
+
+    [Fact]
+    public void GivenAnArrayWithItems_WhenANegativeCountIsAdded_ThenItIsAProblemAndNothingIsAdded()
+    {
+        var items = ArrayDynamic.Create<int>(_allocator);
+        Assert.Equal(5, items.AddMany(5).Length);
 
         Assert.True(items.AddMany(-1).IsEmpty);
 
@@ -186,12 +206,11 @@ public sealed class ArrayDynamicTests : IDisposable
     }
 
     [Fact]
-    public void ADestroyedArrayGivesItsMemoryBack()
+    public void GivenALargeArray_WhenItIsDestroyed_ThenItGivesItsMemoryBack()
     {
         var before = Memory.GeneralBudget.Allocated;
         var items = ArrayDynamic.Create<int>(_allocator);
         items.AddMany(1_000_000).Fill(7);
-        ref var far = ref items[500_000];
         var allocated = _allocator.AllocatedBytes;
         Assert.InRange(allocated, 4_000_000, 6_000_000);
         Assert.Equal(allocated, GetStatistics().CapacityBytes);
@@ -203,6 +222,16 @@ public sealed class ArrayDynamicTests : IDisposable
         Assert.Equal(0, GetStatistics().CapacityBytes);
         Assert.Equal(allocated, GetStatistics().PeakBytes);
         Assert.Equal(before, Memory.GeneralBudget.Allocated);
+        Assert.Empty(FailedChecks.Messages);
+    }
+
+    [Fact]
+    public void GivenADestroyedArray_WhenAnotherTakesItsPlace_ThenTheOldItemsAreGone()
+    {
+        var items = ArrayDynamic.Create<int>(_allocator);
+        items.AddMany(1_000_000).Fill(7);
+        ref var far = ref items[500_000];
+        items.Destroy();
 
         var next = ArrayDynamic.Create<int>(_allocator);
         Assert.True(next.Add(2));
@@ -223,7 +252,7 @@ public sealed class ArrayDynamicTests : IDisposable
     [InlineData(16_000)]
     [InlineData(40_000)]
     [InlineData(1_000_000)]
-    public void AnArrayTakesAtMostTwiceWhatItNeeds(int byteCount)
+    public void WhenItemsAreAddedOneByOne_ThenTheArrayTakesAtMostTwiceWhatItNeeds(int byteCount)
     {
         var bytes = ArrayDynamic.Create<byte>(_allocator);
 
@@ -240,7 +269,7 @@ public sealed class ArrayDynamicTests : IDisposable
     [Theory]
     [InlineData(40_000)]
     [InlineData(4_000_000)]
-    public void AnArrayCountsTheSameWhateverItsStackHeldBefore(int byteCount)
+    public void GivenADestroyedArrayOfAnySize_WhenAnotherIsMade_ThenItCountsAsOnePageOfMemory(int byteCount)
     {
         var earlier = ArrayDynamic.Create<byte>(_allocator);
         Assert.Equal(byteCount, earlier.AddMany(byteCount).Length);
@@ -254,7 +283,7 @@ public sealed class ArrayDynamicTests : IDisposable
     }
 
     [Fact]
-    public void ADestroyedArrayDoesntReachTheOneInItsPlace()
+    public void GivenADestroyedArrayWithAnotherInItsPlace_WhenItIsUsed_ThenItIsAProblemAndTheOtherStays()
     {
         var destroyed = ArrayDynamic.Create<int>(_allocator);
         Assert.True(destroyed.Add(1));
@@ -278,7 +307,7 @@ public sealed class ArrayDynamicTests : IDisposable
     }
 
     [Fact]
-    public void AnArrayEndsWithItsAllocatorAndNoOther()
+    public void GivenArraysOfTwoAllocators_WhenOneAllocatorIsDestroyed_ThenOnlyItsArrayEndsAndIsALeak()
     {
         var allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Ended"u8);
         var ended = ArrayDynamic.Create<int>(allocator);
@@ -298,7 +327,7 @@ public sealed class ArrayDynamicTests : IDisposable
     }
 
     [Fact]
-    public void ThreadsMakeAndDestroyArraysOfTheirOwn()
+    public void WhenArraysAreMadeAndDestroyedOnManyThreads_ThenEachHasItsItemsAndNoneIsLeft()
     {
         const int itemCount = 10_000;
         var wrongCount = 0;
@@ -329,7 +358,7 @@ public sealed class ArrayDynamicTests : IDisposable
     }
 
     [Fact]
-    public void WhatTwoThreadsDestroyIsDestroyedOnce()
+    public void WhenTwoThreadsDestroyTheSameArrayOrStack_ThenItIsAProblemAndItIsDestroyedOnce()
     {
         const int roundCount = 500;
         var items = default(ArrayDynamic<int>);
@@ -360,13 +389,14 @@ public sealed class ArrayDynamicTests : IDisposable
         }
 
         other.Join();
+
         Assert.Equal(roundCount, FailedChecks.Messages.Count);
         Assert.Equal(0, _allocator.LiveCount);
         Assert.Equal(0, _allocator.AllocatedBytes);
     }
 
     [Fact]
-    public unsafe void ALateDestroyLeavesTheNextArrayAlone()
+    public unsafe void GivenAnArrayInADestroyedOnesPlace_WhenALateDestroyReachesIt_ThenItIsAProblemAndItStays()
     {
         var items = ArrayDynamic.Create<int>(_allocator);
         Assert.True(items.Add(1));
@@ -386,7 +416,7 @@ public sealed class ArrayDynamicTests : IDisposable
     }
 
     [Fact]
-    public void EveryArrayThatThreadsLeakIsReported()
+    public void GivenArraysThatThreadsMadeAtOnce_WhenTheirAllocatorIsDestroyed_ThenEachIsCountedAsALeak()
     {
         var allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Leaking"u8);
         var threads = new System.Threading.Thread[8];

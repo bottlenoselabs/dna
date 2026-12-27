@@ -206,7 +206,7 @@ public sealed unsafe class MemoryTests
     [InlineData(65_535)]
     [InlineData((1L << 40) + 1)]
     [InlineData(long.MaxValue)]
-    public void AStacksMaximumOutsideTheLimitsDoesntStartTheMemory(long maximumBytes)
+    public void WhenMemoryStartsWithAStacksMaximumOutsideItsLimits_ThenItIsOutOfRange(long maximumBytes)
     {
         var options = new MemoryOptions { MaximumStackBytes = maximumBytes };
 
@@ -329,7 +329,7 @@ public sealed unsafe class MemoryTests
     }
 
     [Fact]
-    public void TheMemoryCountsTheFrames()
+    public void WhenAFrameBegins_ThenMemoryCountsIt()
     {
         using var memory = CreateMemory();
         var before = Memory.FrameNumber;
@@ -387,7 +387,7 @@ public sealed unsafe class MemoryTests
     }
 
     [Fact]
-    public void GivenADestroyedPoolAndStack_WhenAnotherPoolIsMade_ThenOnlyTheNewOneIsAlive()
+    public void GivenADestroyedPool_WhenAnotherIsMade_ThenOnlyTheNewOneIsAlive()
     {
         using var memory = CreateMemory();
         var pool = Memory.CreatePool(Memory.Allocator, "Pool"u8, 64, 16);

@@ -32,7 +32,7 @@ public sealed class MemoryStackTests : IDisposable
     }
 
     [Fact]
-    public void OnlyTheArrayOnTopGrows()
+    public void GivenAnArrayUnderAnother_WhenItemsAreAddedToIt_ThenItIsAProblemAndOnlyTheOneAboveGrows()
     {
         var under = _stack.CreateArrayDynamic<long>();
         Assert.True(under.Add(1));
@@ -42,25 +42,49 @@ public sealed class MemoryStackTests : IDisposable
         Assert.False(under.Add(2));
         Assert.False(under.Insert(0, 2));
         Assert.True(under.AddMany(1).IsEmpty);
-        Assert.True(under.AddMany(0).IsEmpty);
 
         Assert.Equal(3, FailedChecks.Messages.Count(static message => message.Contains("can't grow to 2 items while there's another array above it", StringComparison.Ordinal)));
         Assert.Equal([1], under.AsSpan().ToArray());
         Assert.True(above.Add(20));
         Assert.Equal([10, 20], above.AsSpan().ToArray());
+        Assert.Equal(3, FailedChecks.Messages.Count);
+    }
+
+    [Fact]
+    public void GivenAnArrayUnderAnother_WhenZeroItemsAreAddedToIt_ThenItIsNotAProblem()
+    {
+        var under = _stack.CreateArrayDynamic<long>();
+        Assert.True(under.Add(1));
+        _ = _stack.CreateArrayDynamic<int>();
+
+        Assert.True(under.AddMany(0).IsEmpty);
+
+        Assert.Equal([1], under.AsSpan().ToArray());
+        Assert.Empty(FailedChecks.Messages);
+    }
+
+    [Fact]
+    public void GivenAnArrayThatCouldNotGrow_WhenTheOneAboveItIsDestroyed_ThenItCanGrow()
+    {
+        var under = _stack.CreateArrayDynamic<long>();
+        Assert.True(under.Add(1));
+        var above = _stack.CreateArrayDynamic<int>();
+        Assert.True(above.Add(10));
+        Assert.False(under.Add(2));
 
         above.Destroy();
 
         Assert.True(under.Add(3));
         Assert.Equal([1, 3], under.AsSpan().ToArray());
-        Assert.Equal(3, FailedChecks.Messages.Count);
+        _ = Assert.Single(FailedChecks.Messages);
     }
 
     [Fact]
-    public void LargeArraysShareAStack()
+    public void WhenLargeArraysAreFilledOnOneStack_ThenEachKeepsItsItemsAndGrowsOnceItIsOnTop()
     {
         const int count = 100_000;
         var arrays = new ArrayDynamic<int>[4];
+
         for (var array = 0; array < arrays.Length; array++)
         {
             arrays[array] = _stack.CreateArrayDynamic<int>();
@@ -82,7 +106,7 @@ public sealed class MemoryStackTests : IDisposable
     }
 
     [Fact]
-    public void AnArrayGrowsOnWhenTheOneAboveItIsDestroyed()
+    public void GivenAnArrayThatIsOnTopAgain_WhenManyItemsAreAdded_ThenItGrowsToHoldThem()
     {
         const int count = 10_000;
         var items = _stack.CreateArrayDynamic<(long, long, long, long, long)>();
@@ -99,9 +123,10 @@ public sealed class MemoryStackTests : IDisposable
     }
 
     [Fact]
-    public void AnArrayTakesTheMemoryOfTheOneBeforeIt()
+    public void WhenArraysAreMadeAndDestroyedOneAfterAnother_ThenTheStackTakesNoMoreMemory()
     {
         var before = _allocator.AllocatedBytes;
+
         for (var round = 0; round < 1_000; round++)
         {
             var items = _stack.CreateArrayDynamic<int>();
@@ -116,7 +141,7 @@ public sealed class MemoryStackTests : IDisposable
     }
 
     [Fact]
-    public void AnArrayInMemoryThatsKeptKnowsThatItsStackIsGone()
+    public void GivenASmallStackWithArrays_WhenItIsDestroyed_ThenTheyAreNotAlive()
     {
         var stack = MemoryStack.Create(_allocator);
         var below = stack.CreateArrayDynamic<int>();
@@ -132,13 +157,24 @@ public sealed class MemoryStackTests : IDisposable
     }
 
     [Fact]
-    public void ADestroyedArrayDoesntReachTheOneInItsPlace()
+    public void GivenAnArrayWithAnItem_WhenItIsDestroyed_ThenItsItemIsOverwritten()
+    {
+        var items = _stack.CreateArrayDynamic<int>();
+        Assert.True(items.Add(1));
+        var place = items.AsSpan();
+
+        items.Destroy();
+
+        Assert.All(MemoryMarshal.AsBytes(place).ToArray(), static value => Assert.Equal(MemoryAllocatorFunctions.FreedPattern, value));
+    }
+
+    [Fact]
+    public void GivenADestroyedArrayWithAnotherInItsPlace_WhenItIsUsed_ThenItIsAProblemAndTheOtherStays()
     {
         var destroyed = _stack.CreateArrayDynamic<int>();
         Assert.True(destroyed.Add(1));
         var place = destroyed.AsSpan();
         destroyed.Destroy();
-        Assert.All(MemoryMarshal.AsBytes(place).ToArray(), static value => Assert.Equal(MemoryAllocatorFunctions.FreedPattern, value));
         var items = _stack.CreateArrayDynamic<int>();
         Assert.True(items.Add(2));
         Assert.True(Unsafe.AreSame(ref place[0], ref items[0]));
@@ -152,7 +188,7 @@ public sealed class MemoryStackTests : IDisposable
     }
 
     [Fact]
-    public void AnArrayIsDestroyedBeforeTheOnesUnderIt()
+    public void GivenAnArrayUnderAnother_WhenItIsDestroyed_ThenItIsAProblemUntilTheOneAboveIsDestroyed()
     {
         var under = _stack.CreateArrayDynamic<int>();
         var above = _stack.CreateArrayDynamic<int>();
@@ -170,7 +206,7 @@ public sealed class MemoryStackTests : IDisposable
     }
 
     [Fact]
-    public void AStackEndsWithItsArraysAndGivesItsMemoryBack()
+    public void GivenALargeStackWithArrays_WhenItIsDestroyed_ThenTheyAreTooAndItsMemoryIsGivenBack()
     {
         var before = Memory.GeneralBudget.Allocated;
         var stack = MemoryStack.Create(_allocator);
@@ -183,51 +219,97 @@ public sealed class MemoryStackTests : IDisposable
         stack.Destroy();
 
         Assert.Equal(0, far);
-
         Assert.False(stack.IsAlive);
         Assert.False(under.IsAlive);
+        Assert.False(above.IsAlive);
         Assert.Equal(before, Memory.GeneralBudget.Allocated);
         Assert.Equal(1, _allocator.LiveCount);
+        Assert.Empty(FailedChecks.Messages);
+    }
+
+    [Fact]
+    public void GivenArraysWhoseStackWasDestroyed_WhenTheyAreUsed_ThenItIsAProblem()
+    {
+        var stack = MemoryStack.Create(_allocator);
+        var under = stack.CreateArrayDynamic<int>();
+        under.AddMany(1_000_000).Fill(7);
+        var above = stack.CreateArrayDynamic<int>();
+        stack.Destroy();
+
         Assert.False(under.Add(1));
         _ = Assert.Single(FailedChecks.Messages);
-        Assert.False(above.IsAlive);
         Assert.Equal(0, above.Count);
         Assert.False(above.Add(1));
         Assert.True(above.AsSpan().IsEmpty);
         Assert.True(above.AddMany(1).IsEmpty);
         above.Destroy();
+
         Assert.Equal(6, FailedChecks.Messages.Count(static message => message.Contains("after it was destroyed", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void GivenAnArrayOfADestroyedStack_WhenAnotherStackTakesItsMemory_ThenItIsStillNotAlive()
+    {
+        var stack = MemoryStack.Create(_allocator);
+        var under = stack.CreateArrayDynamic<int>();
+        under.AddMany(1_000_000).Fill(7);
+        ref var far = ref under[500_000];
+        var above = stack.CreateArrayDynamic<int>();
+        stack.Destroy();
 
         var next = MemoryStack.Create(_allocator);
         var items = next.CreateArrayDynamic<int>();
         items.AddMany(1_000_000).Fill(3);
+
         Assert.True(Unsafe.AreSame(ref far, ref items[500_000]));
         Assert.False(items.AsSpan().ContainsAnyExcept(3));
+        Assert.False(above.IsAlive);
         next.Destroy();
         Assert.False(above.IsAlive);
     }
 
     [Fact]
-    public void AnArrayIsOnlyMadeOnAStackThatIsAlive()
+    public void GivenANewStackAfterADestroyedOne_WhenTheOldOneIsUsed_ThenItIsAProblemAndTheNewOneStays()
     {
         var destroyed = MemoryStack.Create(_allocator);
         destroyed.Destroy();
         var next = MemoryStack.Create(_allocator);
 
         Assert.False(destroyed.CreateArrayDynamic<int>().IsAlive);
-        Assert.False(default(MemoryStack).CreateArrayDynamic<int>().IsAlive);
-        Assert.False(MemoryStack.Create(default).IsAlive);
         destroyed.Destroy();
-        default(MemoryStack).Destroy();
 
         Assert.True(next.IsAlive);
-        Assert.Equal(4, FailedChecks.Messages.Count);
-        Assert.Equal(3, FailedChecks.Messages.Count(static message => message.Contains("A MemoryStack was used before it was made", StringComparison.Ordinal)));
+        Assert.Equal(2, FailedChecks.Messages.Count);
+        Assert.All(FailedChecks.Messages, static message => Assert.Contains("A MemoryStack was used before it was made", message, StringComparison.Ordinal));
         next.Destroy();
     }
 
     [Fact]
-    public void AStackIsntUsedWhileItsTopArrayIsAddedTo()
+    public void WhenAnArrayIsMadeOnAStackThatWasNeverMade_ThenItIsAProblemAndItIsNotAlive()
+    {
+        Assert.False(default(MemoryStack).CreateArrayDynamic<int>().IsAlive);
+
+        Assert.Contains("A MemoryStack was used before it was made", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void WhenAStackThatWasNeverMadeIsDestroyed_ThenItIsNotAProblem()
+    {
+        default(MemoryStack).Destroy();
+
+        Assert.Empty(FailedChecks.Messages);
+    }
+
+    [Fact]
+    public void WhenAStackIsMadeFromAnAllocatorThatIsNotAlive_ThenItIsAProblemAndItIsNotAlive()
+    {
+        Assert.False(MemoryStack.Create(default).IsAlive);
+
+        Assert.Contains("A memory allocator was used", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenAnAdderThatHasNotEnded_WhenItsStackIsUsed_ThenItIsAProblemUntilTheAdderEnds()
     {
         var under = _stack.CreateArrayDynamic<int>();
         var adder = under.BeginAdding();
@@ -244,12 +326,13 @@ public sealed class MemoryStackTests : IDisposable
     }
 
     [Fact]
-    public void ItemsAreAlignedWhateverIsUnderThem()
+    public void GivenAnyNumberOfBytesOnAStack_WhenAVectorIsAddedAboveThem_ThenItIsAligned()
     {
         for (var count = 0; count < 20; count++)
         {
             var bytes = _stack.CreateArrayDynamic<byte>();
             _ = bytes.AddMany(count);
+
             var vectors = _stack.CreateArrayDynamic<Vector128<float>>();
             Assert.True(vectors.Add(Vector128.Create(1f)));
 
@@ -266,7 +349,7 @@ public sealed class MemoryStackTests : IDisposable
     }
 
     [Fact]
-    public void AStackThatIsNeverDestroyedIsALeak()
+    public void GivenAStackWithArraysThatIsNotDestroyed_WhenItsAllocatorIs_ThenItIsOneLeak()
     {
         var allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Leaking"u8);
         var stack = MemoryStack.Create(allocator);

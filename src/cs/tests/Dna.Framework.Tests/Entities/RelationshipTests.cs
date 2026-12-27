@@ -85,7 +85,7 @@ public sealed unsafe class RelationshipTests : IDisposable
     }
 
     [Fact]
-    public void DestroyingAParentLeavesTheThreadsStackAlone()
+    public void GivenAnAdderOnTheThreadsStack_WhenAParentIsDestroyed_ThenTheAdderGoesOn()
     {
         var parent = _world.CreateEntity();
         var child = _world.CreateEntity().Add<ChildOf>(parent);
@@ -103,7 +103,7 @@ public sealed unsafe class RelationshipTests : IDisposable
     }
 
     [Fact]
-    public void DestroyingAParentDestroysAllOfALargeFamily()
+    public void GivenAParentWithALargeFamily_WhenItIsDestroyed_ThenTheWholeFamilyIsToo()
     {
         var parent = _world.CreateEntity();
         var other = _world.CreateEntity();
@@ -127,7 +127,7 @@ public sealed unsafe class RelationshipTests : IDisposable
     }
 
     [Fact]
-    public void AChildThatAlsoLikesItsParentIsDestroyedWithIt()
+    public void GivenAChildThatAlsoLikesItsParent_WhenTheParentIsDestroyed_ThenTheChildIsToo()
     {
         var parent = _world.CreateEntity();
         var child = _world.CreateEntity().Add<ChildOf>(parent).Add<TestLikes>(parent);
@@ -139,7 +139,7 @@ public sealed unsafe class RelationshipTests : IDisposable
     }
 
     [Fact]
-    public void DestroyingManyParentsTakesNoMoreMemoryThanOne()
+    public void GivenAParentThatWasDestroyed_WhenManyMoreAre_ThenTheWorldsMemoryDoesNotGrow()
     {
         DestroyAParent();
         var before = GetAllocatedBytes();
