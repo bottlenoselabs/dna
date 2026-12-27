@@ -534,6 +534,25 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
+    public void GivenAPartThatMovedInAStep_WhenItsClipIsPosedAtATime_ThenItIsNotDrawnBetweenSteps()
+    {
+        Span<AnimationKey> keys = stackalloc AnimationKey[2];
+        keys[0] = AnimationKey.Create(0, 0, 0, Vector2.Zero);
+        keys[1] = AnimationKey.Create(0, 1, 0, new Vector2(8, 4));
+        var clip = AddClip(1, isLooping: false, keys);
+        var part = CreatePart(CreateCharacter(clip), default(AnimationPart));
+        _world.Progress();
+        _world.Progress();
+
+        Animation.PoseAt(
+            _world,
+            clip,
+            0.5f);
+
+        AssertNear(new Vector2(4, 2), part.Get<WorldTransform>().GetDrawnMatrix(0).Translation);
+    }
+
+    [Fact]
     public void WhenAClipIsPosedAfterItsEndAndBeforeItsStart_ThenItStopsAtEach()
     {
         Span<AnimationKey> keys = stackalloc AnimationKey[1];

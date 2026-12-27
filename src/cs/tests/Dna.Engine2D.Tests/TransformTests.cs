@@ -237,6 +237,178 @@ public sealed class TransformTests : IDisposable
         }
     }
 
+    [Fact]
+    public void GivenAnEntityThatMoved_WhenItIsDrawnBetweenSteps_ThenItIsBetweenItsLastTwoPlaces()
+    {
+        var entity = _world.CreateEntity().Set(Transform.Create(new Vector2(10, 0)));
+        _world.Progress();
+        entity.Get<Transform>().Matrix.Translation = new Vector2(20, 40);
+        _world.Progress();
+
+        ref readonly var worldTransform = ref entity.Get<WorldTransform>();
+
+        AssertNear(new Vector2(10, 0), worldTransform.GetDrawnMatrix(0).Translation);
+        AssertNear(new Vector2(12.5f, 10), worldTransform.GetDrawnMatrix(0.25f).Translation);
+        AssertNear(new Vector2(20, 40), worldTransform.GetDrawnMatrix(1).Translation);
+    }
+
+    [Fact]
+    public void GivenAnEntityThatStopped_WhenItIsDrawnBetweenSteps_ThenItIsWhereItStopped()
+    {
+        var entity = _world.CreateEntity().Set(Transform.Create(new Vector2(10, 0)));
+        _world.Progress();
+        entity.Get<Transform>().Matrix.Translation = new Vector2(20, 0);
+        _world.Progress();
+        _world.Progress();
+
+        var drawn = entity.Get<WorldTransform>().GetDrawnMatrix(0.5f);
+
+        AssertNear(new Vector2(20, 0), drawn.Translation);
+    }
+
+    [Fact]
+    public void GivenAWorldThatIsPlacedTwiceAStep_WhenAnEntityIsDrawnBetweenSteps_ThenItIsBetweenThePlacesOfTwoSteps()
+    {
+        Collision.AddSystems(_world);
+        var entity = _world.CreateEntity().Set(Transform.Create(new Vector2(10, 0)));
+        _world.Progress();
+        entity.Get<Transform>().Matrix.Translation = new Vector2(20, 0);
+        _world.Progress();
+
+        var drawn = entity.Get<WorldTransform>().GetDrawnMatrix(0.5f);
+
+        AssertNear(new Vector2(15, 0), drawn.Translation);
+    }
+
+    [Fact]
+    public void GivenANewEntity_WhenItIsDrawnBetweenSteps_ThenItIsWhereItWasMade()
+    {
+        var entity = _world.CreateEntity().Set(Transform.Create(new Vector2(10, 20)));
+        _world.Progress();
+
+        var drawn = entity.Get<WorldTransform>().GetDrawnMatrix(0.5f);
+
+        AssertNear(new Vector2(10, 20), drawn.Translation);
+    }
+
+    [Fact]
+    public void GivenANewChildOfAParentThatMoved_WhenItIsDrawnBetweenSteps_ThenItMovesWithItsParent()
+    {
+        var parent = _world.CreateEntity().Set(Transform.Create(new Vector2(10, 0)));
+        _world.Progress();
+        parent.Get<Transform>().Matrix.Translation = new Vector2(20, 0);
+        var child = _world.CreateEntity().Set(Transform.Create(new Vector2(0, 5))).Add<ChildOf>(parent);
+        _world.Progress();
+
+        var drawn = child.Get<WorldTransform>().GetDrawnMatrix(0.5f);
+
+        AssertNear(new Vector2(15, 5), drawn.Translation);
+    }
+
+    [Fact]
+    public void GivenAHiddenEntityThatMoved_WhenItIsShown_ThenItIsDrawnWhereItIsNow()
+    {
+        var parent = _world.CreateEntity().Set(Transform.Create(new Vector2(10, 0))).Add<Hidden>();
+        var child = _world.CreateEntity().Set(Transform.Create(new Vector2(0, 5))).Add<ChildOf>(parent);
+        _world.Progress();
+        parent.Get<Transform>().Matrix.Translation = new Vector2(20, 0);
+
+        parent.Remove<Hidden>();
+        _world.Progress();
+
+        AssertNear(new Vector2(20, 0), parent.Get<WorldTransform>().GetDrawnMatrix(0.5f).Translation);
+        AssertNear(new Vector2(20, 5), child.Get<WorldTransform>().GetDrawnMatrix(0.5f).Translation);
+    }
+
+    [Theory]
+    [InlineData(-1, 1)]
+    [InlineData(1, -1)]
+    public void GivenAParentThatMoves_WhenItIsMirrored_ThenItAndItsChildTurnAtOnceAndMoveOn(float scaleAcross, float scaleUp)
+    {
+        var parent = _world.CreateEntity().Set(Transform.Create(new Vector2(10, 0)));
+        var child = _world.CreateEntity().Set(Transform.Create(new Vector2(4, 0), QuarterTurn / 3, 1)).Add<ChildOf>(parent);
+        _world.Progress();
+
+        parent.Get<Transform>().Matrix = Matrix3x2.CreateScale(scaleAcross, scaleUp) * Matrix3x2.CreateTranslation(new Vector2(20, 0));
+        _world.Progress();
+
+        var drawnParent = parent.Get<WorldTransform>().GetDrawnMatrix(0.5f);
+        var drawnChild = child.Get<WorldTransform>().GetDrawnMatrix(0.5f);
+        AssertNear(new Vector2(15, 0), drawnParent.Translation);
+        AssertSameTurn(parent.Get<WorldTransform>().Matrix, drawnParent);
+        AssertNear(new Vector2(15 + (4 * scaleAcross), 0), drawnChild.Translation);
+        AssertSameTurn(child.Get<WorldTransform>().Matrix, drawnChild);
+    }
+
+    [Fact]
+    public void GivenAParentThatMoves_WhenItsChildTurnsHalfAround_ThenTheChildTurnsAtOnceAndMovesOn()
+    {
+        var parent = _world.CreateEntity().Set(Transform.Create(new Vector2(10, 0)));
+        var child = _world.CreateEntity().Set(Transform.Create(new Vector2(4, 0))).Add<ChildOf>(parent);
+        _world.Progress();
+
+        parent.Get<Transform>().Matrix.Translation = new Vector2(20, 0);
+        child.Get<Transform>() = Transform.Create(new Vector2(4, 0), 2 * QuarterTurn, 1);
+        _world.Progress();
+
+        var drawn = child.Get<WorldTransform>().GetDrawnMatrix(0.5f);
+        AssertNear(new Vector2(19, 0), drawn.Translation);
+        AssertSameTurn(child.Get<WorldTransform>().Matrix, drawn);
+    }
+
+    [Fact]
+    public void GivenAnEntityThatTurnsALittle_WhenItIsDrawnBetweenSteps_ThenItIsTurnedPartOfTheWay()
+    {
+        const float turn = 0.2f;
+        var entity = _world.CreateEntity().Set(Transform.Identity);
+        _world.Progress();
+        entity.Get<Transform>() = Transform.Create(Vector2.Zero, turn, 1);
+        _world.Progress();
+
+        var drawn = entity.Get<WorldTransform>().GetDrawnMatrix(0.5f);
+
+        Assert.InRange(MathF.Atan2(drawn.M12, drawn.M11), (turn / 2) - Tolerance, (turn / 2) + Tolerance);
+    }
+
+    [Fact]
+    public void GivenAParentThatTheGamePlaces_WhenItAndANewChildAreDrawnBetweenSteps_ThenBothAreWhereTheGamePutThem()
+    {
+        var placedByTheGame = new WorldTransform { Matrix = Matrix3x2.CreateTranslation(new Vector2(30, 40)) };
+        var parent = _world.CreateEntity();
+        _world.Progress();
+        parent.Set(placedByTheGame);
+        var child = _world.CreateEntity().Set(Transform.Create(new Vector2(1, 2))).Add<ChildOf>(parent);
+        Transforms.Update(_world);
+
+        var drawnParent = parent.Get<WorldTransform>().GetDrawnMatrix(0.5f);
+        var drawnChild = child.Get<WorldTransform>().GetDrawnMatrix(0.5f);
+
+        AssertNear(new Vector2(30, 40), drawnParent.Translation);
+        AssertNear(new Vector2(31, 42), drawnChild.Translation);
+    }
+
+    [Fact]
+    public void GivenAParentThatTheGamePlaces_WhenTheGameMovesIt_ThenWhatIsUnderItIsDrawnWithIt()
+    {
+        var parent = _world.CreateEntity().Set(new WorldTransform { Matrix = Matrix3x2.CreateTranslation(new Vector2(30, 0)) });
+        var child = _world.CreateEntity().Set(Transform.Create(new Vector2(1, 0))).Add<ChildOf>(parent);
+        var grandchild = _world.CreateEntity().Set(Transform.Create(new Vector2(1, 0))).Add<ChildOf>(child);
+        _world.Progress();
+
+        parent.Get<WorldTransform>().Matrix.Translation = new Vector2(40, 0);
+        _world.Progress();
+
+        AssertNear(new Vector2(40, 0), parent.Get<WorldTransform>().GetDrawnMatrix(0.5f).Translation);
+        AssertNear(new Vector2(41, 0), child.Get<WorldTransform>().GetDrawnMatrix(0.5f).Translation);
+        AssertNear(new Vector2(42, 0), grandchild.Get<WorldTransform>().GetDrawnMatrix(0.5f).Translation);
+    }
+
+    private static void AssertSameTurn(in Matrix3x2 expected, in Matrix3x2 actual)
+    {
+        AssertNear(new Vector2(expected.M11, expected.M12), new Vector2(actual.M11, actual.M12));
+        AssertNear(new Vector2(expected.M21, expected.M22), new Vector2(actual.M21, actual.M22));
+    }
+
     private static void AssertNear(Vector2 expected, Vector2 actual)
     {
         Assert.InRange(actual.X, expected.X - Tolerance, expected.X + Tolerance);

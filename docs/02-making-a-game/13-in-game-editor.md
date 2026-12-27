@@ -53,7 +53,7 @@ if (isForUi || editor.HasInput)
 ```csharp
 commands.BeginRenderPass(renderPass);
 commands.SetViewport(gameArea);
-renderer.Draw(commands, world, camera);
+renderer.Draw(commands, world, camera, stepFraction);
 commands.SetViewport(GpuViewport.Create(renderTarget));
 Ui.Draw(commands);
 commands.EndRenderPass();
@@ -113,7 +113,7 @@ DebugDraw.Initialize(GpuFormat.Bgra8Srgb);
 DebugDraw.AddLine(start, end, color);
 DebugDraw.AddTriangle(first, second, third, color);
 
-renderer.Draw(commands, world, camera);
+renderer.Draw(commands, world, camera, stepFraction);
 DebugDraw.Draw(commands, camera.GetWorldToClip(), imageSize);
 Ui.Draw(commands);
 ```

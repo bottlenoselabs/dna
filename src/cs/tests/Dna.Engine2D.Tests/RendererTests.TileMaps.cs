@@ -53,6 +53,38 @@ public sealed partial class RendererTests
     }
 
     [Fact]
+    public void GivenATileMapThatMoved_WhenItIsDrawnBetweenSteps_ThenItIsPartOfTheWay()
+    {
+        InitializeOrSkip(default);
+        var tileMap = CreateTileMap(4, 4, 2, CreateImage(Red));
+        tileMap.SetTile(2, 2, 1);
+        var entity = _world.CreateEntity().Set(Transform.Create(BottomLeftOfTheImage)).Set(tileMap);
+        _world.Progress();
+        entity.Get<Transform>().Matrix.Translation += new Vector2(-4, 0);
+        _stepFraction = 0.5f;
+
+        var pixels = Draw();
+
+        AssertSquareAt(2, pixels);
+    }
+
+    [Fact]
+    public void GivenATileMapThatLeftTheImage_WhenItIsDrawnBetweenSteps_ThenItsTilesOnTheWayAreDrawn()
+    {
+        InitializeOrSkip(default);
+        var tileMap = CreateTileMap(4, 4, 2, CreateImage(Red));
+        tileMap.SetTile(2, 2, 1);
+        var entity = _world.CreateEntity().Set(Transform.Create(BottomLeftOfTheImage + new Vector2(Size, 0))).Set(tileMap);
+        _world.Progress();
+        entity.Get<Transform>().Matrix.Translation = BottomLeftOfTheImage - new Vector2(Size, 0);
+        _stepFraction = 0.5f;
+
+        var pixels = Draw();
+
+        AssertSquareAt(4, pixels);
+    }
+
+    [Fact]
     public void GivenATileMapWithTheWholeShare_WhenTheCameraIsFarAway_ThenItIsStillDrawnInTheImage()
     {
         InitializeOrSkip(default);

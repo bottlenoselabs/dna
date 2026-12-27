@@ -31,7 +31,7 @@ The games that use it:
 
 **DNA Engine,** for one kind of game:
 
-1. **[DNA Engine 2D](../02-making-a-game/16-engine-2d.md).** Drawing between steps, so that movement looks smooth ([#404](https://github.com/bottlenoselabs/dna/issues/404)).
+1. **[DNA Engine 2D](../02-making-a-game/16-engine-2d.md).** What arenaOS needs next.
 2. **DNA Engine 3D,** for planetOS, after the 2D engine or at the same time ([#435](https://github.com/bottlenoselabs/dna/issues/435)).
 
 ## Later

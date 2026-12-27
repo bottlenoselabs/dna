@@ -13,6 +13,7 @@ public static class Transforms
 
     internal static void Update(World world)
     {
+        ForgetLast(world);
         new WorldTransformAdding(world).Run(world);
         new WorldTransformUpdating(world).Run(world);
     }
@@ -22,9 +23,21 @@ public static class Transforms
         if (!world.Has<WorldTransformRun>())
         {
             world.Set(default(WorldTransformRun));
+            world.AddSystem(new WorldTransformKeeping(world), SystemPhase.OnLoad);
         }
 
         world.AddSystem(new WorldTransformAdding(world), phase);
         world.AddSystem(new WorldTransformUpdating(world), phase);
+    }
+
+    private static void ForgetLast(World world)
+    {
+        foreach (var table in world.Query<WorldTransform>())
+        {
+            foreach (ref var worldTransform in table.GetSpan<WorldTransform>())
+            {
+                worldTransform.IsLastKept = false;
+            }
+        }
     }
 }

@@ -58,6 +58,7 @@ public partial struct Renderer
         GpuCommands commands,
         World world,
         Camera camera,
+        float stepFraction,
         long frame)
     {
         Profiler.Begin("Tile maps"u8, budgetShare: 0.012f);
@@ -76,9 +77,10 @@ public partial struct Renderer
                     continue;
                 }
 
+                var matrix = worldTransform.GetDrawnMatrix(stepFraction);
                 var cameraOfMap = camera with { Position = camera.Position * (1 - worldTransform.CameraShare) };
                 var isSeen = TryGetVisibleCells(
-                    worldTransform.Matrix,
+                    matrix,
                     tileMap,
                     cameraOfMap,
                     out var cells);
@@ -102,6 +104,7 @@ public partial struct Renderer
                 WriteTileMapArguments(
                     argumentsOffset,
                     worldTransform,
+                    matrix,
                     tileMap,
                     cells,
                     cameraOfMap);
@@ -116,11 +119,11 @@ public partial struct Renderer
     private readonly void WriteTileMapArguments(
         long argumentsOffset,
         in WorldTransform worldTransform,
+        in Matrix3x2 matrix,
         in TileMap tileMap,
         in TileMapCells cells,
         Camera camera)
     {
-        ref readonly var matrix = ref worldTransform.Matrix;
         _heap.Get<TileMapArguments>(argumentsOffset) = new TileMapArguments
         {
             Cells = tileMap.CellWords,

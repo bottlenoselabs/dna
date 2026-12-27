@@ -27,6 +27,7 @@ public sealed partial class RendererTests : IDisposable
     private Renderer _renderer;
     private long _pixelsOffset;
     private ulong _submitCount;
+    private float _stepFraction = 1;
 
     public RendererTests()
     {
@@ -386,6 +387,21 @@ public sealed partial class RendererTests : IDisposable
     }
 
     [Fact]
+    public void GivenASpriteThatMoved_WhenItIsDrawnBetweenSteps_ThenItIsPartOfTheWay()
+    {
+        InitializeOrSkip(default);
+        var sprite = Sprite.Create(CreateImage(Red)) with { Size = new Vector2(4, 8) };
+        var entity = _world.CreateEntity().Set(Transform.Create(new Vector2(-6, 0))).Set(sprite);
+        _world.Progress();
+        entity.Get<Transform>().Matrix.Translation = new Vector2(2, 0);
+        _stepFraction = 0.5f;
+
+        var pixels = Draw();
+
+        AssertHalves(pixels, Red, Black);
+    }
+
+    [Fact]
     public void GivenTwoRenderers_WhenBothDrawInAFrame_ThenEachShowsItsOwnView()
     {
         InitializeOrSkip(default);
@@ -618,7 +634,11 @@ public sealed partial class RendererTests : IDisposable
             DepthTarget = renderer.GetDepthTarget(target)
         };
         commands.BeginRenderPass(renderPass);
-        renderer.Draw(commands, _world, camera);
+        renderer.Draw(
+            commands,
+            _world,
+            camera,
+            _stepFraction);
         commands.EndRenderPass();
     }
 

@@ -21,7 +21,7 @@ The player's character and six enemies, in one of two arenas with walls, platfor
 
 - **Its walls, platforms and hills are a [tile map](../02-making-a-game/16-engine-2d.md#tile-maps),** in front of pillars and a backdrop that are two more. The walls, platforms and hills, and where the player and the enemies start, are in a [map](../02-making-a-game/16-engine-2d.md#maps), `Arena.map2d.json`, which can be [edited](../02-making-a-game/16-engine-2d.md#editing-a-map).
 - **Each arena is a [bundle](../02-making-a-game/09-assets.md#bundles)** in `Assets/Raw/Arenas`, with its map and its tiles' image. Only the one that's played is loaded.
-- **Its camera follows the player,** and stops at the arena's edges. The backdrop and the pillars in front of it [scroll more slowly](../02-making-a-game/16-engine-2d.md#layers-that-scroll-at-their-own-speed) than the arena.
+- **Its camera follows the entity in the singleton `CameraTarget`,** which is the player, and stops at the arena's edges. The backdrop and the pillars in front of it [scroll more slowly](../02-making-a-game/16-engine-2d.md#layers-that-scroll-at-their-own-speed) than the arena.
 - **Each hill in Hills has a steep slope and a gentle one,** which a character runs up and down without sliding. On a slope, a character turns to lie flush with it, a little each step, and stands upright again on flat ground and in the air. Its collision box turns with it, so bullets hit what's drawn.
 - **The enemies run back and forth and jump by a fixed rule,** with no input, so a replay plays the same.
 - **An enemy shoots at the player that it sees:** one that's near enough, without a wall between them. It waits a moment first, then shoots in bursts at where the player is, so running helps. Enemies' bullets pass through other enemies.
@@ -43,7 +43,6 @@ The player's character and six enemies, in one of two arenas with walls, platfor
   - `AnimateCharacters` chooses each character's clip, and turns its gun arm to where it aims.
   - `Effects` ends the flashes and sparks that have played.
   - `BulletHits` ends the bullets that hit a block or a character, makes a spark and debris there, and hurts the character. It runs in the phase `PostUpdate`, after the engine has tested the bullets' paths.
-  - `CameraFollowing` moves the camera with the entity in the singleton `CameraTarget`, which is the player. It can be any entity with a `Transform`.
 - **`spawn 5` in the in-game editor's [Console](../02-making-a-game/13-in-game-editor.md#windows)** adds five enemies that chase the player, up to 64 characters.
 - **It also plays in a browser,** without the editor.
 - **It moves in steps of a sixtieth of a second,** with a [`GameClock`](../02-making-a-game/03-time.md).
@@ -69,11 +68,12 @@ arenaOS is made to hold 60 frames a second with 64 characters and 10,000 bullets
 | `CollisionDetectionBroadphase` | 0.6% | The engine gathers the 64 characters' boxes |
 | `CollisionDetectionNarrowphase` | 3% | The engine tests the 10,000 bullets' paths against the blocks, the slopes and the characters' boxes |
 | `WorldTransformUpdating` | 3% | The engine places the characters and the 10,000 bullets in the world, before the bullets are tested and again before they're drawn |
+| `WorldTransformKeeping` | 0.6% | The engine keeps where they were in the last step, to draw them between steps |
 | `Sprites` | 6% | The engine writes their sprites into the GPU's memory |
 | `Draw order` | 1.8% | The engine sorts them into the order they're drawn in |
 | `Tile maps` | 1.2% | The engine finds and draws the tiles that the camera sees, of the walls, the pillars and the backdrop |
 
-- **The last nine are [DNA Engine 2D's own budgets](../02-making-a-game/16-engine-2d.md#performance-budgets),** which a game that's made with it has to meet too.
+- **The last ten are [DNA Engine 2D's own budgets](../02-making-a-game/16-engine-2d.md#performance-budgets),** which a game that's made with it has to meet too.
 - **The player can't shoot 10,000 bullets, and six enemies aren't 63,** so the in-game editor's Arena window has a cheat for each:
   - Bullet storm fills the arena with 10,000 bullets. They end at a character, don't hurt it, and make no debris.
   - Crowd fills the arena with 64 characters.

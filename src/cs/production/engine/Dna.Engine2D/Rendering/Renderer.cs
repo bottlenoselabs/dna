@@ -171,7 +171,8 @@ public partial struct Renderer
     public void Draw(
         GpuCommands commands,
         World world,
-        Camera camera)
+        Camera camera,
+        float stepFraction)
     {
         if (camera.Size.X <= 0 || camera.Size.Y <= 0)
         {
@@ -191,6 +192,7 @@ public partial struct Renderer
         var spriteCount = WriteSprites(
             world,
             camera.Position,
+            stepFraction,
             _heap.GetSpan<SpriteInstance>(spritesOffset, _maximumSpriteCount),
             keys,
             order,
@@ -239,6 +241,7 @@ public partial struct Renderer
             commands,
             world,
             camera,
+            stepFraction,
             frame);
 
         var blendedCount = spriteCount - cutOutCount;
@@ -267,10 +270,11 @@ public partial struct Renderer
         in WorldTransform worldTransform,
         in Sprite sprite,
         Vector2 cameraPosition,
+        float stepFraction,
         float glowShare,
         ref SpriteInstance instance)
     {
-        ref readonly var matrix = ref worldTransform.Matrix;
+        var matrix = worldTransform.GetDrawnMatrix(stepFraction);
         instance.AcrossWidth = new Vector2(matrix.M11, matrix.M12) * sprite.Size.X;
         instance.UpHeight = new Vector2(matrix.M21, matrix.M22) * sprite.Size.Y;
         instance.Middle = new Vector2(matrix.M31, matrix.M32) + (cameraPosition * worldTransform.CameraShare);
@@ -284,6 +288,7 @@ public partial struct Renderer
     private int WriteSprites(
         World world,
         Vector2 cameraPosition,
+        float stepFraction,
         Span<SpriteInstance> instances,
         Span<ulong> keys,
         Span<uint> order,
@@ -321,6 +326,7 @@ public partial struct Renderer
                     worldTransform,
                     sprite,
                     cameraPosition,
+                    stepFraction,
                     glowShare,
                     ref instances[spriteCount]);
                 keys[spriteCount] = DrawKey.Create(sprite.Blend, worldTransform.Depth, entities[row].Slot);
