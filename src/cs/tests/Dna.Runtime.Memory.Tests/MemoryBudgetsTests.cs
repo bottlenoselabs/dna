@@ -21,7 +21,7 @@ public sealed class MemoryBudgetsTests : IDisposable
     }
 
     [Fact]
-    public void ABudgetHasTheBytesItStatesAndTheRestOfTheGamesMemoryIsLeft()
+    public void GivenMoreMemoryThanItsBudgetsState_WhenAGameStarts_ThenEachBudgetHasWhatItStatesAndTheRestIsLeft()
     {
         var options = CreateOptions();
         options.Size = StatedBytes + (16 * Megabyte);
@@ -40,7 +40,7 @@ public sealed class MemoryBudgetsTests : IDisposable
     }
 
     [Fact]
-    public void AGameThatDeclaresNoMemoryHasTheSumOfItsBudgets()
+    public void GivenAGameThatDeclaresNoMemory_WhenItStarts_ThenItHasTheSumOfItsBudgets()
     {
         var options = CreateOptions();
 

@@ -15,7 +15,7 @@ public sealed unsafe class MemoryTests
     private const int RepeatCount = 1000;
 
     [Fact]
-    public void AnAllocatorFromAnEarlierMemoryIsntAliveWhenMemoryStartsAgain()
+    public void GivenAnAllocatorFromAnEarlierMemory_WhenMemoryStartsAgain_ThenItIsNotAlive()
     {
         MemoryAllocator earlier;
         using (CreateMemory())
@@ -32,7 +32,7 @@ public sealed unsafe class MemoryTests
     }
 
     [Fact]
-    public void ACallSiteNamesTheSamePlaceWhenMemoryStartsAgain()
+    public void GivenACallSiteFromAnEarlierMemory_WhenMemoryStartsAgain_ThenItNamesTheSamePlace()
     {
         long first = 0;
         long other = 0;
@@ -50,7 +50,7 @@ public sealed unsafe class MemoryTests
     }
 
     [Fact]
-    public void AnAllocatorLendsZeroedMemoryThatGrowsAndIsGivenBack()
+    public void WhenABlockIsAllocatedGrownAndGivenBack_ThenItKeepsItsBytesAndNewOnesAreZero()
     {
         using var memory = CreateMemory();
         var allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Game"u8);
@@ -77,7 +77,7 @@ public sealed unsafe class MemoryTests
     [InlineData(16)]
     [InlineData(128)]
     [InlineData(4096)]
-    public void AnAllocatorAlignsEachBlockAndKeepsItsBytesWhenItMoves(int alignment)
+    public void WhenBlocksAreAllocatedAndGrown_ThenTheyAreAlignedAndKeepTheirBytes(int alignment)
     {
         using var memory = CreateMemory();
         var allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Game"u8);
@@ -102,7 +102,7 @@ public sealed unsafe class MemoryTests
     }
 
     [Fact]
-    public void AnAllocatorAlignsBlocksToThePageSize()
+    public void WhenABlockIsAllocatedAndGrownWithThePageSizeAsAlignment_ThenItIsAligned()
     {
         using var memory = CreateMemory();
         var allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Game"u8);
@@ -118,7 +118,7 @@ public sealed unsafe class MemoryTests
     }
 
     [Fact]
-    public void AHeapMergesTheBlocksItGetsBackSoBiggerOnesFit()
+    public void GivenBlocksThatWereGivenBackToAHeap_WhenABiggerOneIsAllocated_ThenItTakesTheirPlace()
     {
         using var memory = CreateMemory();
         var heap = Memory.CreateHeap(Memory.Allocator, "Game"u8);
@@ -137,7 +137,7 @@ public sealed unsafe class MemoryTests
     }
 
     [Fact]
-    public void AGameThatNeedsMoreThanTheComputerHasDoesntStart()
+    public void WhenMemoryStartsForAGameThatNeedsMoreThanTheComputerHas_ThenItIsOutOfMemory()
     {
         var options = new MemoryOptions { MinimumSize = CpuMemoryInfo.Current.TotalRam + Megabyte };
 
@@ -150,7 +150,7 @@ public sealed unsafe class MemoryTests
     }
 
     [Fact]
-    public void MemoryCanBeAsSmallAsAGameNeeds()
+    public void GivenSmallOptions_WhenMemoryStarts_ThenItHasOnlyWhatTheyAskForAndLendsBlocks()
     {
         var options = new MemoryOptions
         {
@@ -182,7 +182,7 @@ public sealed unsafe class MemoryTests
     [InlineData(16, -1, 0)]
     [InlineData(16, 65537, 0)]
     [InlineData(16, 0, -1)]
-    public void OptionsOutsideTheMemorysLimitsDontStartIt(
+    public void WhenMemoryStartsWithOptionsOutsideItsLimits_ThenItIsOutOfRange(
         int allocatorCount,
         int callSiteCount,
         int eventsPerThread)
@@ -203,7 +203,7 @@ public sealed unsafe class MemoryTests
     }
 
     [Fact]
-    public void AStackGivesZeroedAlignedMemoryAndTakesItBackToAMark()
+    public void GivenAStackWithAMark_WhenItIsFreedToTheMark_ThenItGivesThatMemoryAgainAsZeros()
     {
         using var memory = CreateMemory();
         var stack = Memory.CreateStack(Memory.Allocator, "Level"u8, Megabyte);
@@ -224,7 +224,7 @@ public sealed unsafe class MemoryTests
     }
 
     [Fact]
-    public void AStackHasTwoEndsThatMeet()
+    public void WhenAStackIsFilledFromBothEnds_ThenTheyMeetWithoutOverlapping()
     {
         using var memory = CreateMemory();
         var stack = Memory.CreateStack(Memory.Allocator, "Level"u8, Environment.SystemPageSize);
@@ -243,7 +243,7 @@ public sealed unsafe class MemoryTests
     }
 
     [Fact]
-    public void APoolLendsEachOfItsAlignedBlocksFromOneBlockOfMemory()
+    public void WhenEachBlockOfAPoolIsAllocated_ThenTheyAreAlignedAndNextToEachOther()
     {
         using var memory = CreateMemory();
         var pool = Memory.CreatePool(Memory.Allocator, "Matrices"u8, sizeof(Matrix4x4), 16);
@@ -264,7 +264,7 @@ public sealed unsafe class MemoryTests
     }
 
     [Fact]
-    public void APoolLendsTheBlockItWasGivenBack()
+    public void GivenABlockThatWasGivenBackToAPool_WhenOneIsAllocated_ThenItIsTheSameBlock()
     {
         using var memory = CreateMemory();
         var pool = Memory.CreatePool(Memory.Allocator, "Matrices"u8, sizeof(Matrix4x4), 16);
@@ -286,7 +286,7 @@ public sealed unsafe class MemoryTests
     [InlineData(100)]
     [InlineData(65536)]
     [InlineData(1_000_000)]
-    public void AHeapLendsAnySize(int size)
+    public void WhenBlocksOfAnySizeAreAllocatedFromAHeap_ThenTheyAreAlignedAndDoNotOverlap(int size)
     {
         using var memory = CreateMemory();
         var heap = Memory.CreateHeap(Memory.Allocator, "Game"u8);
@@ -304,7 +304,7 @@ public sealed unsafe class MemoryTests
     }
 
     [Fact]
-    public void FrameMemoryLastsAFrameOrTwo()
+    public void GivenMemoryForThisFrameAndTheNext_WhenFramesBegin_ThenEachLastsUntilItsFrameEnds()
     {
         using var memory = CreateMemory();
         var frame = Memory.Frame;
@@ -324,7 +324,7 @@ public sealed unsafe class MemoryTests
     }
 
     [Fact]
-    public void EachThreadHasFrameMemoryOfItsOwn()
+    public void WhenThreadsAllocateFrameMemoryAtTheSameTime_ThenEachHasItsOwn()
     {
         using var memory = CreateMemory();
         var addresses = new nint[4];
@@ -342,7 +342,7 @@ public sealed unsafe class MemoryTests
     }
 
     [Fact]
-    public void AllocatingAndFreeingMakesNoGarbage()
+    public void GivenAllocatorsThatWereUsed_WhenTheyAllocateAndFreeAgain_ThenNoGarbageIsMade()
     {
         using var memory = CreateMemory();
         var stack = Memory.CreateStack(Memory.Allocator, "Stack"u8, Megabyte);
@@ -365,7 +365,7 @@ public sealed unsafe class MemoryTests
     }
 
     [Fact]
-    public void TheMemoryCountsWhatItsAllocatorsDoAndWhereFrom()
+    public void GivenAMemoryThatRecordsEvents_WhenAHeapAllocatesAndFrees_ThenBothAreCountedAndTheAllocationHasItsCallSite()
     {
         using var memory = CreateMemory();
         Memory.IsRecordingEvents = true;
@@ -392,7 +392,7 @@ public sealed unsafe class MemoryTests
     }
 
     [Fact]
-    public void TheMemoryWritesItselfAsJson()
+    public void GivenAHeapWithABlock_WhenTheMemoryIsWrittenAsJson_ThenItHasItsSizesAndTheHeap()
     {
         using var memory = CreateMemory();
         var heap = Memory.CreateHeap(Memory.Allocator, "Game"u8);
@@ -418,7 +418,7 @@ public sealed unsafe class MemoryTests
     }
 
     [Fact]
-    public void TheTraceHasEachEventWithWhereItCameFrom()
+    public void GivenAMemoryThatRecordsEvents_WhenItsTraceIsWritten_ThenItHasEachEventWithWhereItCameFrom()
     {
         using var memory = CreateMemory();
         Memory.IsRecordingEvents = true;
@@ -439,7 +439,7 @@ public sealed unsafe class MemoryTests
     }
 
     [Fact]
-    public void AnAllocatorIsGoneWhenItsDestroyed()
+    public void GivenADestroyedPoolAndStack_WhenAnotherPoolIsMade_ThenOnlyTheNewOneIsAlive()
     {
         using var memory = CreateMemory();
         var pool = Memory.CreatePool(Memory.Allocator, "Pool"u8, 64, 16);

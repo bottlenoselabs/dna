@@ -38,7 +38,7 @@ public sealed class CallSiteGeneratorTests
         """;
 
     [Fact]
-    public void CallsThatLeaveOutTheirCallSiteAreGivenOne()
+    public void GivenCallsThatLeaveOutTheirCallSite_WhenTheGeneratorRuns_ThenTheyAreGivenOne()
     {
         var (diagnostics, source) = Generate(isEnabledChecks: true);
 
@@ -53,7 +53,7 @@ public sealed class CallSiteGeneratorTests
     }
 
     [Fact]
-    public void NothingIsGeneratedWithoutChecks()
+    public void GivenNoChecks_WhenTheGeneratorRuns_ThenNothingIsGenerated()
     {
         var (diagnostics, source) = Generate(isEnabledChecks: false);
 

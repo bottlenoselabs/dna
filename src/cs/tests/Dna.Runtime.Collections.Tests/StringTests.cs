@@ -11,7 +11,7 @@ public sealed class StringTests
     private const int RepeatCount = 1000;
 
     [Fact]
-    public void AMemoryStringHoldsUtf8()
+    public void WhenTextAndNumbersAreAppendedToAMemoryString_ThenItHasThemAsUtf8()
     {
         using var memory = CreateMemory();
         var text = StringFixed.Create(Memory.Allocator, 64);
@@ -30,7 +30,7 @@ public sealed class StringTests
     }
 
     [Fact]
-    public void TextIsInsertedAndRemovedAnywhereInAMemoryString()
+    public void GivenAMemoryString_WhenTextIsInsertedAndRemovedAnywhere_ThenTheRestStays()
     {
         using var memory = CreateMemory();
         var text = StringFixed.Create(Memory.Allocator, 16);
@@ -50,7 +50,7 @@ public sealed class StringTests
     }
 
     [Fact]
-    public void AMemoryStringFormatsNumbersWithoutGarbage()
+    public void GivenAMemoryStringThatWasUsed_WhenNumbersAreFormatted_ThenNoGarbageIsMade()
     {
         using var memory = CreateMemory();
         var text = StringFixed.Create(Memory.Allocator, 128);
@@ -73,7 +73,7 @@ public sealed class StringTests
     }
 
     [Fact]
-    public void MemoryStringsWithTheSameTextAreEqual()
+    public void GivenMemoryStringsWithTheSameText_WhenTheyAreCompared_ThenTheyAreEqual()
     {
         using var memory = CreateMemory();
         var first = StringFixed.Create(Memory.Allocator, 16);
@@ -88,7 +88,7 @@ public sealed class StringTests
     }
 
     [Fact]
-    public void AStringDynamicGrowsAndKeepsItsText()
+    public void GivenAStringDynamicWithLittleRoom_WhenTextIsAppended_ThenItGrowsAndKeepsItsText()
     {
         using var memory = CreateMemory();
         var text = StringDynamic.Create(Memory.Allocator, 4);
@@ -107,7 +107,7 @@ public sealed class StringTests
     }
 
     [Fact]
-    public void AStringDynamicMakesNoGarbageOnceItHasGrown()
+    public void GivenAStringDynamicThatWasUsed_WhenItIsUsedAgain_ThenNoGarbageIsMade()
     {
         using var memory = CreateMemory();
         var text = StringDynamic.Create(Memory.Allocator);
@@ -129,7 +129,7 @@ public sealed class StringTests
     }
 
     [Fact]
-    public void ATemplateWritesItsValuesInAnyOrderWithTheirFormats()
+    public void WhenATemplateHasItsValuesInAnyOrder_ThenTheyAreWrittenThereWithTheirFormats()
     {
         using var memory = CreateMemory();
         var text = StringFixed.Create(Memory.Allocator, 64);
@@ -143,7 +143,7 @@ public sealed class StringTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void AnEmptyStringDynamicGrowsForAValueThatIsLongerThanItsRoom(bool isTemplate)
+    public void GivenAnEmptyStringDynamic_WhenAValueLongerThanItsRoomIsAppended_ThenItGrows(bool isTemplate)
     {
         using var memory = CreateMemory();
         var value = "A value that is longer than all of the room that a new string has"u8;
@@ -157,7 +157,7 @@ public sealed class StringTests
     }
 
     [Fact]
-    public void AStringDynamicGrowsForATemplate()
+    public void GivenAStringDynamicWithLittleRoom_WhenATemplateIsAppended_ThenItGrows()
     {
         using var memory = CreateMemory();
         var text = StringDynamic.Create(Memory.Allocator, 4);
@@ -169,7 +169,7 @@ public sealed class StringTests
     }
 
     [Fact]
-    public void AStringDynamicCanBeAddedToItselfAsItGrows()
+    public void GivenAFullStringDynamic_WhenItIsAppendedToItself_ThenItGrowsAndHasItsTextAgain()
     {
         using var memory = CreateMemory();
         var allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Text"u8);
@@ -186,7 +186,7 @@ public sealed class StringTests
     }
 
     [Fact]
-    public void AStringDynamicCanBeItsOwnTemplateAsItGrows()
+    public void GivenAStringDynamicWithATemplate_WhenItIsItsOwnTemplate_ThenItGrowsAndHasTheFormattedText()
     {
         using var memory = CreateMemory();
         var allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Text"u8);
@@ -202,7 +202,7 @@ public sealed class StringTests
     }
 
     [Fact]
-    public void ACopyOfAStringIsTheSameString()
+    public void GivenACopyOfAString_WhenTextIsAppendedToIt_ThenTheStringHasItToo()
     {
         using var memory = CreateMemory();
         var text = StringFixed.Create(Memory.Allocator, 8);

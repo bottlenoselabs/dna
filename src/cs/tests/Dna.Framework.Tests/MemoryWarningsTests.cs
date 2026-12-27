@@ -23,7 +23,7 @@ public sealed class MemoryWarningsTests : IDisposable
     }
 
     [Fact]
-    public void BudgetsThatStateMoreThanTheGamesMemoryKeepTheirBytesAndTheMemoryWarns()
+    public void GivenBudgetsLargerThanTheGamesMemory_WhenItStarts_ThenTheyKeepTheirBytesAndItWarns()
     {
         var options = CreateOptions();
         options.Size = StatedBytes / 2;
@@ -42,7 +42,7 @@ public sealed class MemoryWarningsTests : IDisposable
     }
 
     [Fact]
-    public void BudgetsAreScaledOnAComputerWithLessMemoryThanTheGameDeclares()
+    public void GivenAGameThatDeclaresMoreThanTheComputerHas_WhenItStarts_ThenItsBudgetsAreScaledAndItWarns()
     {
         var totalRam = CpuMemoryInfo.Current.TotalRam;
         var options = CreateOptions();
@@ -60,7 +60,7 @@ public sealed class MemoryWarningsTests : IDisposable
     }
 
     [Fact]
-    public void AGamesMemoryIsAtLeastWhatItNeedsAndItsBudgetsKeepTheirBytes()
+    public void GivenAGameThatDeclaresLessThanItNeeds_WhenItStarts_ThenItHasWhatItNeedsAndItWarns()
     {
         var options = CreateOptions();
         options.Size = Megabyte;
@@ -77,7 +77,7 @@ public sealed class MemoryWarningsTests : IDisposable
     }
 
     [Fact]
-    public void AMeasuredBudgetThatGoesOverIsWrittenOnceEachTime()
+    public void WhenAMeasuredBudgetGoesOver_ThenItIsWrittenOnceEachTime()
     {
         using var memory = TestMemory.Use(CreateOptions());
         MemoryWarnings.LogNewlyOverBudget();
@@ -100,7 +100,7 @@ public sealed class MemoryWarningsTests : IDisposable
     }
 
     [Fact]
-    public void AMemoryThatFitsWritesNothing()
+    public void GivenAMemoryThatFits_WhenItIsChecked_ThenNothingIsWritten()
     {
         using var memory = TestMemory.Use(CreateOptions());
 
@@ -111,7 +111,7 @@ public sealed class MemoryWarningsTests : IDisposable
     }
 
     [Fact]
-    public void DnasOwnMessagesHaveTheirFile()
+    public void WhenDnaWritesAWarningOfItsOwn_ThenItHasItsFile()
     {
         var options = new MemoryOptions
         {

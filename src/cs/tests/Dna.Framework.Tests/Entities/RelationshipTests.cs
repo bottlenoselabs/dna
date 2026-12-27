@@ -20,7 +20,7 @@ public sealed unsafe class RelationshipTests : IDisposable
     }
 
     [Fact]
-    public void AnEntityHasTheTargetItWasGiven()
+    public void WhenAnEntityIsGivenARelationship_ThenItHasItsTarget()
     {
         var parent = _world.CreateEntity();
         var child = _world.CreateEntity().Add<ChildOf>(parent);
@@ -31,7 +31,7 @@ public sealed unsafe class RelationshipTests : IDisposable
     }
 
     [Fact]
-    public void AnEntityHasTheTargetOfEachOfItsRelationships()
+    public void WhenAnEntityIsGivenTwoRelationships_ThenItHasTheTargetOfEach()
     {
         var parent = _world.CreateEntity();
         var liked = _world.CreateEntity();
@@ -43,7 +43,7 @@ public sealed unsafe class RelationshipTests : IDisposable
     }
 
     [Fact]
-    public void AnotherTargetTakesThePlaceOfTheFirst()
+    public void GivenAChildWhoseParentWasReplaced_WhenTheFirstIsDestroyed_ThenTheChildStaysWithTheSecond()
     {
         var first = _world.CreateEntity();
         var second = _world.CreateEntity();
@@ -56,7 +56,7 @@ public sealed unsafe class RelationshipTests : IDisposable
     }
 
     [Fact]
-    public void RemovingARelationshipTakesItsTargetAway()
+    public void GivenAChildWhoseRelationshipWasRemoved_WhenItsParentIsDestroyed_ThenItStaysWithoutATarget()
     {
         var parent = _world.CreateEntity();
         var child = _world.CreateEntity().Add<ChildOf>(parent).Remove<ChildOf>();
@@ -69,7 +69,7 @@ public sealed unsafe class RelationshipTests : IDisposable
     }
 
     [Fact]
-    public void DestroyingAParentDestroysItsChildrenAndTheirs()
+    public void GivenAParentWithChildrenAndTheirs_WhenItIsDestroyed_ThenTheyAreToo()
     {
         var parent = _world.CreateEntity();
         var child = _world.CreateEntity().Set(new TestSpeed { Value = 1 }).Add<ChildOf>(parent);
@@ -85,7 +85,7 @@ public sealed unsafe class RelationshipTests : IDisposable
     }
 
     [Fact]
-    public void DestroyingATargetTakesOtherRelationshipsToItAway()
+    public void GivenARelationshipThatIsNotToAParent_WhenItsTargetIsDestroyed_ThenOnlyTheRelationshipIsRemoved()
     {
         var liked = _world.CreateEntity();
         var liking = _world.CreateEntity().Add<TestLikes>(liked);
@@ -97,7 +97,7 @@ public sealed unsafe class RelationshipTests : IDisposable
     }
 
     [Fact]
-    public void EntitiesThatAreChildrenOfEachOtherAreDestroyedTogether()
+    public void GivenEntitiesThatAreChildrenOfEachOther_WhenOneIsDestroyed_ThenBothAre()
     {
         var first = _world.CreateEntity();
         var second = _world.CreateEntity().Add<ChildOf>(first);
@@ -111,7 +111,7 @@ public sealed unsafe class RelationshipTests : IDisposable
     }
 
     [Fact]
-    public void ATableGivesTheTargetsOfItsRows()
+    public void GivenEntitiesWithTargets_WhenTheirTablesAreRead_ThenTheyGiveTheTargetsOfTheirRows()
     {
         var first = _world.CreateEntity();
         var second = _world.CreateEntity();
@@ -131,7 +131,7 @@ public sealed unsafe class RelationshipTests : IDisposable
     }
 
     [Fact]
-    public void ARelationshipAddedWhileASystemRunsIsAddedAfterIt()
+    public void GivenASystemThatAddsARelationship_WhenItRuns_ThenTheRelationshipIsAddedAfterIt()
     {
         _world.Set(default(TestRecord));
         var parent = _world.CreateEntity();
@@ -152,7 +152,7 @@ public sealed unsafe class RelationshipTests : IDisposable
     }
 
     [Fact]
-    public void AnEntityThatIsItsOwnTargetIsAProblem()
+    public void WhenAnEntityIsGivenItselfAsTarget_ThenItIsAProblem()
     {
         var entity = _world.CreateEntity();
 
@@ -163,7 +163,7 @@ public sealed unsafe class RelationshipTests : IDisposable
     }
 
     [Fact]
-    public void AddingARelationshipWithoutATargetIsAProblem()
+    public void WhenARelationshipIsAddedWithoutATarget_ThenItIsAProblem()
     {
         var target = _world.CreateEntity();
         _ = _world.CreateEntity().Add<TestFollows>(target);
@@ -176,7 +176,7 @@ public sealed unsafe class RelationshipTests : IDisposable
     }
 
     [Fact]
-    public void DestroyingEntitiesWithRelationshipsMakesNoGarbage()
+    public void GivenRelationshipsThatWereUsed_WhenEntitiesWithThemAreMadeAndDestroyed_ThenNoGarbageIsMade()
     {
         var parent = _world.CreateEntity();
         _ = _world.CreateEntity().Add<ChildOf>(parent);

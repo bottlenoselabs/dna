@@ -20,7 +20,7 @@ public sealed class StringCheckTests : IDisposable
     }
 
     [Fact]
-    public void AFullMemoryStringKeepsWholeCharacters()
+    public void GivenAMemoryStringWithTooLittleRoom_WhenTextIsAppended_ThenItKeepsOnlyWholeCharacters()
     {
         using var memory = CreateMemory();
         var text = StringFixed.Create(Memory.Allocator, 4);
@@ -34,7 +34,7 @@ public sealed class StringCheckTests : IDisposable
     }
 
     [Fact]
-    public void InsertingIntoAFullMemoryStringLeavesItAsItWas()
+    public void GivenAMemoryStringWithTooLittleRoom_WhenTextIsInserted_ThenItIsAProblemAndItStaysAsItWas()
     {
         using var memory = CreateMemory();
         var text = StringFixed.Create(Memory.Allocator, 4);
@@ -53,7 +53,7 @@ public sealed class StringCheckTests : IDisposable
     [InlineData(4, 0)]
     [InlineData(0, 4)]
     [InlineData(2, -1)]
-    public void InsertingOrRemovingOutsideAMemoryStringIsAProblem(int index, int length)
+    public void WhenTextIsInsertedOrRemovedOutsideAMemoryString_ThenItIsAProblemAndItStaysAsItWas(int index, int length)
     {
         using var memory = CreateMemory();
         var text = StringFixed.Create(Memory.Allocator, 8);
@@ -74,7 +74,7 @@ public sealed class StringCheckTests : IDisposable
     }
 
     [Fact]
-    public void AStringThatWasNeverMadeIsAProblem()
+    public void WhenAStringThatWasNeverMadeIsUsed_ThenItIsAProblem()
     {
         _ = Assert.Throws<NullReferenceException>(static () => default(StringFixed).Append("a"u8));
         _ = Assert.Throws<NullReferenceException>(static () => default(StringDynamic).Append("a"u8));
@@ -84,7 +84,7 @@ public sealed class StringCheckTests : IDisposable
     }
 
     [Fact]
-    public void AStringThatWasNeverMadeCanBeDestroyed()
+    public void WhenAStringThatWasNeverMadeIsDestroyed_ThenItIsNotAProblem()
     {
         Assert.False(default(StringFixed).IsAlive);
         Assert.False(default(StringDynamic).IsAlive);

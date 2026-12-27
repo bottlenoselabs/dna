@@ -25,7 +25,7 @@ public sealed class ProfilerAllocationsTests : IDisposable
     }
 
     [Fact]
-    public void ABlockIsListedWithTheAllocationsAndTheBytesOfAFrame()
+    public void WhenABlockAllocates_ThenItIsListedWithItsAllocationsAndBytes()
     {
         var heap = Memory.Heap;
         Start();
@@ -48,7 +48,7 @@ public sealed class ProfilerAllocationsTests : IDisposable
     }
 
     [Fact]
-    public void ABlocksAllocationsAreAveragedOverTheFrames()
+    public void WhenABlockAllocatesInEveryOtherFrame_ThenItsAllocationsAreAveraged()
     {
         var heap = Memory.Heap;
         Start();
@@ -70,7 +70,7 @@ public sealed class ProfilerAllocationsTests : IDisposable
     }
 
     [Fact]
-    public void ABlockCountsItsChildrensAllocationsAndFrameCountsThoseOutsideABlockToo()
+    public void WhenABlocksChildAndTheFrameAllocate_ThenEachCountsWhatIsInsideOfIt()
     {
         var heap = Memory.Heap;
         Start();
@@ -94,7 +94,7 @@ public sealed class ProfilerAllocationsTests : IDisposable
     }
 
     [Fact]
-    public void AnAllocatorAHeapsLargeBlockAPoolAndAStackAreCounted()
+    public void WhenAnAllocatorAHeapAPoolAndAStackAllocate_ThenAllAreCounted()
     {
         var allocator = Memory.Allocator;
         var heap = Memory.Heap;
@@ -144,7 +144,7 @@ public sealed class ProfilerAllocationsTests : IDisposable
     }
 
     [Fact]
-    public void ABlockThatIsGrownIsCountedAgainWithItsNewSize()
+    public void WhenMemoryIsGrown_ThenItIsCountedAgainWithItsNewSize()
     {
         var allocator = Memory.Allocator;
         Start();
@@ -163,7 +163,7 @@ public sealed class ProfilerAllocationsTests : IDisposable
     }
 
     [Fact]
-    public void FrameMemoryIsntCounted()
+    public void WhenFrameMemoryIsAllocated_ThenItIsNotCounted()
     {
         _ = Memory.Frame.Allocate(64);
         Start();
@@ -182,7 +182,7 @@ public sealed class ProfilerAllocationsTests : IDisposable
     }
 
     [Fact]
-    public void AnotherThreadsAllocationsArentCounted()
+    public void WhenAnotherThreadAllocates_ThenItIsNotCounted()
     {
         var heap = Memory.Heap;
         Start();
@@ -205,7 +205,7 @@ public sealed class ProfilerAllocationsTests : IDisposable
     }
 
     [Fact]
-    public void TheAllocationsStartAgainWithEachAverage()
+    public void GivenABlockThatAllocated_WhenItAllocatesNothingForAnAverage_ThenItsAllocationsAreZero()
     {
         var heap = Memory.Heap;
         Start();
@@ -227,7 +227,7 @@ public sealed class ProfilerAllocationsTests : IDisposable
     }
 
     [Fact]
-    public void ABlocksAllocationsAreCountedAfterMemoryIsStartedAgain()
+    public void GivenMemoryThatWasStartedAgain_WhenABlockAllocates_ThenItsAllocationsAreCounted()
     {
         var options = new MemoryOptions
         {

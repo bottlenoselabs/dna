@@ -22,7 +22,7 @@ public sealed unsafe class MemoryCheckTests : IDisposable
     }
 
     [Fact]
-    public void ABlockGivenBackTwiceIsAProblem()
+    public void GivenABlockThatWasGivenBack_WhenItIsGivenBackAgain_ThenItIsAProblem()
     {
         using var memory = CreateMemory();
         var pool = Memory.CreatePool(Memory.Allocator, "Bullets"u8, 32, 8);
@@ -38,7 +38,7 @@ public sealed unsafe class MemoryCheckTests : IDisposable
     [Theory]
     [InlineData(99)]
     [InlineData(101)]
-    public void ABlockGivenBackWithAnotherLengthIsAProblem(int length)
+    public void WhenABlockIsGivenBackOrGrownWithAnotherLength_ThenItIsAProblemAndItStaysLent(int length)
     {
         using var memory = CreateMemory();
         var allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Blocks"u8);
@@ -58,7 +58,7 @@ public sealed unsafe class MemoryCheckTests : IDisposable
     }
 
     [Fact]
-    public void ABlockGivenBackToAHeapWithAnotherLengthIsAProblem()
+    public void WhenABlockIsGivenBackToAHeapWithAnotherLength_ThenItIsAProblem()
     {
         using var memory = CreateMemory();
         var heap = Memory.CreateHeap(Memory.Allocator, "Game"u8);
@@ -74,7 +74,7 @@ public sealed unsafe class MemoryCheckTests : IDisposable
     }
 
     [Fact]
-    public void ABlockWhoseMemoryAnotherAllocatorLendsIsAProblem()
+    public void WhenABlockIsGivenBackToAnAllocatorThatDoesNotLendIt_ThenItIsAProblem()
     {
         using var memory = CreateMemory();
         var owner = Memory.CreateAllocator(Memory.GeneralBudget, "Owner"u8);
@@ -91,7 +91,7 @@ public sealed unsafe class MemoryCheckTests : IDisposable
     }
 
     [Fact]
-    public void ManyBlocksLentAtOnceAreGivenBackWithoutAProblem()
+    public void GivenManyBlocksLentAtOnce_WhenTheyAreGivenBack_ThenItIsNotAProblem()
     {
         using var memory = CreateMemory();
         var allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Blocks"u8);
@@ -112,7 +112,7 @@ public sealed unsafe class MemoryCheckTests : IDisposable
     }
 
     [Fact]
-    public void AnItemOutsideABlockIsAProblem()
+    public void WhenAnItemOutsideABlockIsRead_ThenItIsAProblem()
     {
         using var memory = CreateMemory();
         var heap = Memory.CreateHeap(Memory.Allocator, "Game"u8);
@@ -130,7 +130,7 @@ public sealed unsafe class MemoryCheckTests : IDisposable
     }
 
     [Fact]
-    public void AFullPoolIsAProblem()
+    public void GivenAFullPool_WhenABlockIsAllocated_ThenItIsAProblemAndTheBlockIsEmpty()
     {
         using var memory = CreateMemory();
         var pool = Memory.CreatePool(Memory.Allocator, "Bullets"u8, 32, 1);
@@ -145,7 +145,7 @@ public sealed unsafe class MemoryCheckTests : IDisposable
     }
 
     [Fact]
-    public void BlocksThatAreNeverGivenBackAreListedWithWhereTheyCameFrom()
+    public void GivenBlocksThatWereNotGivenBack_WhenTheirHeapIsDestroyed_ThenTheyAreListedWithWhereTheyCameFrom()
     {
         using var memory = CreateMemory();
         var heap = Memory.CreateHeap(Memory.Allocator, "Game"u8);
@@ -160,7 +160,7 @@ public sealed unsafe class MemoryCheckTests : IDisposable
     }
 
     [Fact]
-    public void BlocksThatAreNeverGivenBackAreListedWhenMemoryShutsDown()
+    public void GivenBlocksThatWereNotGivenBack_WhenMemoryShutsDown_ThenTheyAreListedWithWhereTheyCameFrom()
     {
         using var memory = CreateMemory();
         _ = Memory.Allocator.Allocate(10);
@@ -174,7 +174,7 @@ public sealed unsafe class MemoryCheckTests : IDisposable
     }
 
     [Fact]
-    public void MemoryGivesBackItsOwnBlocksWhenItShutsDown()
+    public void GivenAMemoryThatRecordsEvents_WhenItShutsDown_ThenItGivesItsOwnBlocksBack()
     {
         using var memory = CreateMemory();
         Memory.IsRecordingEvents = true;
@@ -188,7 +188,7 @@ public sealed unsafe class MemoryCheckTests : IDisposable
     }
 
     [Fact]
-    public void OneAllocatorMoreThanTheOptionsAllowIsAProblem()
+    public void WhenMoreAllocatorsAreMadeThanTheOptionsAllow_ThenItIsAProblem()
     {
         var options = new MemoryOptions
         {
@@ -213,7 +213,7 @@ public sealed unsafe class MemoryCheckTests : IDisposable
     }
 
     [Fact]
-    public void FrameMemoryUsedAfterItsFrameIsAProblem()
+    public void GivenFrameMemoryWhoseFrameEnded_WhenItIsUsed_ThenItIsAProblem()
     {
         using var memory = CreateMemory();
         var block = Memory.Frame.Allocate(16);
@@ -225,7 +225,7 @@ public sealed unsafe class MemoryCheckTests : IDisposable
     }
 
     [Fact]
-    public void AStackThatIsFullGivesNothing()
+    public void GivenAFullStack_WhenABlockIsAllocated_ThenItIsAProblemAndTheBlockIsEmpty()
     {
         using var memory = CreateMemory();
         var stack = Memory.CreateStack(Memory.Allocator, "Small"u8, Environment.SystemPageSize);
@@ -240,7 +240,7 @@ public sealed unsafe class MemoryCheckTests : IDisposable
     }
 
     [Fact]
-    public void GoingOverABudgetIsAProblemAndTheMemoryStruggles()
+    public void WhenABudgetGoesOver_ThenItIsAProblemAndTheMemoryStrugglesUntilItIsGivenBack()
     {
         var options = new MemoryOptions
         {
@@ -267,7 +267,7 @@ public sealed unsafe class MemoryCheckTests : IDisposable
     }
 
     [Fact]
-    public void AnAllocatorUsedAfterItsDestroyedIsAProblem()
+    public void GivenADestroyedPool_WhenABlockIsAllocated_ThenItIsAProblem()
     {
         using var memory = CreateMemory();
         var pool = Memory.CreatePool(Memory.Allocator, "Bullets"u8, 32, 8);
@@ -280,7 +280,7 @@ public sealed unsafe class MemoryCheckTests : IDisposable
     }
 
     [Fact]
-    public void AnAllocatorThatReusesADestroyedOnesPlaceIsntTakenForIt()
+    public void GivenAnAllocatorInADestroyedOnesPlace_WhenTheDestroyedOneIsUsed_ThenItIsNotTakenForIt()
     {
         using var memory = CreateMemory();
         var destroyed = Memory.CreateAllocator(Memory.GeneralBudget, "Destroyed"u8);
