@@ -1039,7 +1039,7 @@ internal struct WorldState
     }
 
     private static Span<T> GetColumn<T>(
-        ref EntityTableState table,
+        scoped ref EntityTableState table,
         int component)
         where T : unmanaged
     {

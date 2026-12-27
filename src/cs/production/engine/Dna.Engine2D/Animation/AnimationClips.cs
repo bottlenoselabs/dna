@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
 using System.Buffers.Binary;
+using System.Diagnostics.CodeAnalysis;
 
 namespace bottlenoselabs.Dna.Engine2D;
 
@@ -104,6 +105,7 @@ public partial struct AnimationClips
         return false;
     }
 
+    [UnscopedRef]
     public readonly ReadOnlySpan<AnimationKey> GetKeys(AnimationClip clip, int track)
     {
         if (!HasTrack(clip, track))
@@ -242,6 +244,7 @@ public partial struct AnimationClips
         return !clip.IsNone && clip.Number <= Count;
     }
 
+    [UnscopedRef]
     public readonly ReadOnlySpan<byte> GetPath(AnimationClip clip)
     {
         return _clips[clip.Number - 1].Path.AsSpan();
@@ -252,6 +255,7 @@ public partial struct AnimationClips
         return _clips[clip.Number - 1].Tracks.Count;
     }
 
+    [UnscopedRef]
     public readonly ReadOnlySpan<byte> GetTrackName(AnimationClip clip, int track)
     {
         return GetTrackName(_clips[clip.Number - 1], track);
