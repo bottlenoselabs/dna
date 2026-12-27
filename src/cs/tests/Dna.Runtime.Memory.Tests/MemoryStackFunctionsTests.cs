@@ -66,6 +66,25 @@ public sealed unsafe class MemoryStackFunctionsTests : IDisposable
         }
     }
 
+    [Theory]
+    [InlineData(64 * Kilobyte)]
+    [InlineData(100_001)]
+    [InlineData(1_000_000_000)]
+    public void StacksDontOverlap(int maximumBytes)
+    {
+        const int stackCount = 50;
+        using var memory = UseMemory(maximumBytes);
+        var stacks = Enumerable.Range(0, stackCount).Select(static _ => (nint)Memory.Allocator.AllocateStack(default)).ToArray();
+
+        var starts = stacks.Order().ToArray();
+        foreach (var stack in stacks)
+        {
+            MemoryStackFunctions.Destroy((MemoryStackState*)stack);
+        }
+
+        Assert.All(starts.Zip(starts[1..]), pair => Assert.InRange((long)(pair.Second - pair.First), maximumBytes + 1L, long.MaxValue));
+    }
+
     [Fact]
     public void NoArrayFitsOnAFullStack()
     {
@@ -133,7 +152,9 @@ public sealed unsafe class MemoryStackFunctionsTests : IDisposable
     [Fact]
     public void ADestroyedStackIsUsedAgainUnlessTheMaximumIsLargerNow()
     {
-        using var memory = UseMemory(Megabyte);
+        const int fewerThanAreReservedAtOnce = 8;
+        using var memory = UseMemory(64 * Kilobyte);
+        MemoryStackFunctions.SetMaximum(Megabyte);
         var first = Memory.Allocator.AllocateStack(default);
         MemoryStackFunctions.Destroy(first);
 
@@ -149,21 +170,23 @@ public sealed unsafe class MemoryStackFunctionsTests : IDisposable
 
         Assert.Equal((nint)first, (nint)same);
         Assert.Equal((nint)first, (nint)smaller);
-        Assert.NotEqual((nint)first, (nint)larger);
+        var bytesBetween = Math.Abs((nint)larger - (nint)first);
+        Assert.InRange(bytesBetween, fewerThanAreReservedAtOnce * MemoryStackFunctions.GetReservedBytes(Megabyte), long.MaxValue);
     }
 
     [Fact]
     public void AStackIsntMadeWhenNoAddressesAreLeft()
     {
+        const int fewerThanFit = 2;
         const int moreThanFit = 16;
-        const long maximumBytes = 1L << 45;
+        const long maximumBytes = 1L << 44;
         using var memory = UseMemory(Megabyte);
         MemoryStackFunctions.SetMaximum(maximumBytes);
 
         var stacks = Enumerable.Range(0, moreThanFit).Select(static _ => MemoryStack.Create(Memory.Allocator)).ToArray();
 
         var made = stacks.Where(static stack => stack.IsAlive).ToArray();
-        Assert.True(made.Length < moreThanFit);
+        Assert.InRange(made.Length, fewerThanFit, moreThanFit - 1);
         Assert.Equal(moreThanFit - made.Length, FailedChecks.Messages.Count);
         Assert.Contains($"that holds {maximumBytes} bytes", FailedChecks.Messages[0], StringComparison.Ordinal);
         foreach (var stack in made)

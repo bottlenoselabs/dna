@@ -12,6 +12,7 @@ internal static class MemoryStackFunctions
     private const long PagesBetweenStacks = 1931;
     private const long PagesOverAPrime = 5;
     private const long LargestGrowthBytes = 1L << 20;
+    private const int StacksReservedAtOnce = 16;
     private const int StepBytes = 1 << 16;
     private const int ArrayAlignment = 16;
     private const int LargestLineBytes = 128;
@@ -28,6 +29,7 @@ internal static class MemoryStackFunctions
         if (maximumBytes > stacks.MaximumBytes)
         {
             stacks.FirstFree = null;
+            stacks.ReservedCount = 0;
         }
 
         stacks.MaximumBytes = maximumBytes;
@@ -389,14 +391,14 @@ internal static class MemoryStackFunctions
 
     private static MemoryStackState* Reserve()
     {
-        var address = MemoryPages.Reserve((nuint)GetReservedBytes(MaximumBytes));
+        var address = TakeReserved();
         if (address == null)
         {
             return null;
         }
 
         ref var stacks = ref MemoryRegistryFunctions.GetStacks();
-        var stackNumber = Interlocked.Increment(ref stacks.ReservedCount);
+        var stackNumber = Interlocked.Increment(ref stacks.StackCount);
         var pageBytes = CpuMemoryInfo.Current.PageSize;
         if (!TargetPlatform.IsBrowser)
         {
@@ -425,6 +427,45 @@ internal static class MemoryStackFunctions
         stacks.First = reserved;
         stacks.Lock.Exit();
         return reserved;
+    }
+
+    private static byte* TakeReserved()
+    {
+        ref var stacks = ref MemoryRegistryFunctions.GetStacks();
+        stacks.Lock.Enter();
+        var stackBytes = (nuint)GetReservedBytes(stacks.MaximumBytes);
+        if (stacks.ReservedCount == 0)
+        {
+            ReserveSeveral(ref stacks, stackBytes);
+        }
+
+        byte* address = null;
+        if (stacks.ReservedCount > 0)
+        {
+            address = stacks.NextReserved;
+            stacks.ReservedCount--;
+            unsafe
+            {
+                stacks.NextReserved = address + stackBytes;
+            }
+        }
+
+        stacks.Lock.Exit();
+        return address;
+    }
+
+    private static void ReserveSeveral(ref MemoryStacks stacks, nuint stackBytes)
+    {
+        var count = TargetPlatform.IsBrowser ? 1 : StacksReservedAtOnce;
+        var address = MemoryPages.Reserve(stackBytes * (nuint)count);
+        if (address == null)
+        {
+            count = 1;
+            address = MemoryPages.Reserve(stackBytes);
+        }
+
+        stacks.NextReserved = address;
+        stacks.ReservedCount = address == null ? 0 : count;
     }
 
     private static void AddCapacity(ref MemoryAllocatorState state, long change)
