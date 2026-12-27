@@ -75,12 +75,33 @@ public sealed class AppTests
     [Fact]
     public void WhenAProgramsPathDoesNotFit_ThenItIsNotStarted()
     {
-        Assert.False(App.StartProgram(new byte[4096], "a"u8));
+        Assert.False(App.StartProgram(new byte[4096], "a\0"u8, false));
     }
 
     [Fact]
     public void WhenAProgramHasNoPath_ThenItIsNotStarted()
     {
-        Assert.False(App.StartProgram(default, "a"u8));
+        Assert.False(App.StartProgram(default, "a\0"u8, false));
+    }
+
+    [Fact]
+    public void WhenAProgramsArgumentHasNoEnd_ThenItIsNotStarted()
+    {
+        Assert.False(App.StartProgram("a"u8, "a"u8, false));
+    }
+
+    [Fact]
+    public void WhenAProgramHasTooManyArguments_ThenItIsNotStarted()
+    {
+        Assert.False(App.StartProgram("a"u8, "a\0b\0c\0d\0e\0"u8, false));
+    }
+
+    [Theory]
+    [InlineData("a b\0")]
+    [InlineData("a\tb\0")]
+    [InlineData("a\"b\0")]
+    public void WhenWindowsWouldSplitAProgramsArgument_ThenItIsNotStarted(string arguments)
+    {
+        Assert.False(App.StartProgram("a"u8, Encoding.UTF8.GetBytes(arguments), false));
     }
 }

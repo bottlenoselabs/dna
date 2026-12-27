@@ -32,15 +32,7 @@ internal static partial class App
             Debugger.Break();
         }
 
-        var afterCrash = AfterCrash;
-        if (afterCrash != null)
-        {
-            unsafe
-            {
-                afterCrash();
-            }
-        }
-
+        RunAfterCrash();
         Environment.FailFast(null);
     }
 

@@ -42,9 +42,18 @@ public sealed class LogFilesTests : IDisposable
     }
 
     [Fact]
-    public void WhenTheLogsFolderIsWritten_ThenItIsInThePlayersFolder()
+    public void WhenThereIsNoLogYet_ThenItsFolderIsNotWritten()
     {
         var folder = new byte[Files.MaximumPathLength];
+
+        Assert.Equal(0, LogFiles.WriteFolder(folder));
+    }
+
+    [Fact]
+    public void GivenALog_WhenItsFolderIsWritten_ThenItIsWhereThePlayerFindsTheLog()
+    {
+        var folder = new byte[Files.MaximumPathLength];
+        LogFiles.Start("0.1.0"u8);
 
         var length = LogFiles.WriteFolder(folder);
 

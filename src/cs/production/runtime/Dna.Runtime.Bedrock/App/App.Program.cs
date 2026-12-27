@@ -6,20 +6,26 @@ namespace bottlenoselabs.Dna.Runtime;
 internal static partial class App
 {
     private const int MaximumProgramLength = 4096;
+    private const int MaximumProgramArgumentCount = 4;
 
-    public static bool StartProgram(ReadOnlySpan<byte> path, ReadOnlySpan<byte> argument)
+    public static bool StartProgram(
+        ReadOnlySpan<byte> path,
+        ReadOnlySpan<byte> arguments,
+        bool isInFront)
     {
-        if (path.IsEmpty || path.Length + argument.Length > MaximumProgramLength)
+        var isTooLong = path.Length + arguments.Length > MaximumProgramLength || arguments.Count((byte)0) > MaximumProgramArgumentCount;
+        var hasSeparator = arguments.IndexOfAny((byte)' ', (byte)'\t', (byte)'"') >= 0;
+        if (path.IsEmpty || isTooLong || hasSeparator || (!arguments.IsEmpty && arguments[^1] != 0))
         {
             return false;
         }
 
         if (TargetPlatform.IsMacOS)
         {
-            return StartProgramOnMacOS(path, argument);
+            return StartProgramOnMacOS(path, arguments, isInFront);
         }
 
-        return TargetPlatform.IsWindows && StartProgramOnWindows(path, argument);
+        return TargetPlatform.IsWindows && StartProgramOnWindows(path, arguments);
     }
 
     public static void EndAtOnce(int exitCode)

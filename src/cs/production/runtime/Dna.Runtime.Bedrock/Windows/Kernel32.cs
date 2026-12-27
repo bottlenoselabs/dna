@@ -260,4 +260,12 @@ internal static partial class Kernel32
     [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "TerminateProcess")]
     public static safe partial int EndProcess(nint process, uint exitCode);
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "SetUnhandledExceptionFilter")]
+    public static unsafe partial nint SetCrashHandler(delegate* unmanaged<uint**, int> handler);
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "SetThreadStackGuarantee")]
+    public static unsafe partial int KeepStack(uint* bytes);
 }

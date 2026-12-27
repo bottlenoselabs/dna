@@ -7,15 +7,13 @@ internal static class SafeModeQuestion
 {
     public const int MaximumTextLength = 2048;
 
+    private const int MaximumHeadingLength = 256;
     private const int CrashedExitCode = 1;
     private const int WaitMilliseconds = 1000;
 
-    private static StringInline _title;
     private static bool _isAsking;
     private static bool _isSafeMode;
-    private static ulong _askingThreadId;
-
-    private static ReadOnlySpan<byte> StoppedHeading => "{0} stopped because of a problem"u8;
+    private static int _isEnding;
 
     public static delegate*<void> AfterCrash
     {
@@ -23,20 +21,20 @@ internal static class SafeModeQuestion
         {
             unsafe
             {
-                return &AskAfterCrash;
+                return &AskAndEnd;
             }
         }
     }
 
-    public static void Prepare(
-        ReadOnlySpan<byte> title,
-        bool isAsking,
-        bool isSafeMode)
+    public static void Prepare(bool isAsking, bool isSafeMode)
     {
-        _title = CutTitle(title);
         _isAsking = isAsking && App.HasMessageBox;
         _isSafeMode = isSafeMode;
         App.AfterCrash = AfterCrash;
+        if (_isAsking)
+        {
+            App.CatchCrashes();
+        }
     }
 
     public static void Forget()
@@ -56,27 +54,39 @@ internal static class SafeModeQuestion
         return hasWindow && !hasRawAssets && !isRepeated && !isAutomated;
     }
 
-    public static StringInline CutTitle(ReadOnlySpan<byte> title)
+    public static void AskInANewProcess()
     {
-        Span<byte> cut = stackalloc byte[StringInline.MaximumLength];
-        var length = Utf8.Write(title, cut, out _);
-        return new StringInline(cut[..length]);
-    }
-
-    public static void AskAfterFailedRun()
-    {
-        if (_isAsking)
+        if (!_isAsking)
         {
-            Ask(StoppedHeading);
+            return;
+        }
+
+        Span<byte> path = stackalloc byte[Files.MaximumPathLength];
+        var length = Files.ReadExecutablePath(path);
+        var arguments = _isSafeMode ? "--dna-crashed\0--safe-mode\0"u8 : "--dna-crashed\0"u8;
+        if (length <= 0 || !App.StartProgram(path[..length], arguments, false))
+        {
+            App.WriteLogFile("The question about safe mode couldn't be shown.\n"u8);
         }
     }
 
-    public static void AskAfterFailedStart()
+    public static bool TryAsk(scoped in GameOptions options)
     {
-        if (_isAsking)
+        if (!App.HasMessageBox)
         {
-            Ask("{0} couldn't start"u8);
+            return false;
         }
+
+        Span<byte> arguments = stackalloc byte[App.MaximumArgumentsLength];
+        var argumentsLength = Math.Max(App.ReadArguments(arguments), 0);
+        if (GameCommandLine.Read(arguments[..argumentsLength], out var commandLine).IsError || !commandLine.IsCrashed)
+        {
+            return false;
+        }
+
+        _ = Files.SetGameId(options.Id);
+        Ask(options.Title, commandLine.IsSafeMode);
+        return true;
     }
 
     public static int WriteText(
@@ -116,36 +126,31 @@ internal static class SafeModeQuestion
         return length;
     }
 
-    private static void AskAfterCrash()
+    private static void AskAndEnd()
     {
         if (!_isAsking)
         {
             return;
         }
 
-        var threadId = Thread.CurrentId;
-        var askingThreadId = Interlocked.CompareExchange(ref _askingThreadId, threadId, 0);
-        if (askingThreadId == threadId)
+        if (Interlocked.Exchange(ref _isEnding, 1) == 0)
         {
-            return;
+            AskInANewProcess();
         }
-
-        while (askingThreadId != 0)
+        else
         {
             Thread.Sleep(WaitMilliseconds);
         }
 
-        Ask(StoppedHeading);
         App.EndAtOnce(CrashedExitCode);
     }
 
-    private static void Ask(ReadOnlySpan<byte> headingTemplate)
+    private static void Ask(ReadOnlySpan<byte> title, bool isSafeMode)
     {
-        var title = _title;
-        Span<byte> heading = stackalloc byte[StringInline.MaximumLength + 64];
+        Span<byte> heading = stackalloc byte[MaximumHeadingLength];
         var headingLength = Strings.Format(
             heading,
-            headingTemplate,
+            "{0} stopped because of a problem"u8,
             1,
             title,
             default,
@@ -153,14 +158,14 @@ internal static class SafeModeQuestion
             default,
             out _);
         Span<byte> folder = stackalloc byte[Files.MaximumPathLength];
-        var folderLength = Log.HasFile ? LogFiles.WriteFolder(folder) : 0;
+        var folderLength = LogFiles.WriteFolder(folder);
         Span<byte> text = stackalloc byte[MaximumTextLength];
         var textLength = WriteText(
             text,
-            title.AsUtf8(),
+            title,
             folder[..folderLength],
-            _isSafeMode);
-        if (App.ShowMessageBox(heading[..headingLength], text[..textLength], !_isSafeMode))
+            isSafeMode);
+        if (App.ShowMessageBox(heading[..headingLength], text[..textLength], !isSafeMode))
         {
             StartInSafeMode();
         }
@@ -170,7 +175,7 @@ internal static class SafeModeQuestion
     {
         Span<byte> path = stackalloc byte[Files.MaximumPathLength];
         var length = Files.ReadExecutablePath(path);
-        if (length <= 0 || !App.StartProgram(path[..length], GameCommandLine.SafeMode))
+        if (length <= 0 || !App.StartProgram(path[..length], "--safe-mode\0"u8, true))
         {
             Log.Error("The game couldn't be started again in safe mode."u8);
         }
