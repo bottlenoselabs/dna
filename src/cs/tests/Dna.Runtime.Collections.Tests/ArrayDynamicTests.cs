@@ -136,12 +136,9 @@ public sealed class ArrayDynamicTests : IDisposable
         var items = new ArrayDynamic<byte>(array);
 
         Assert.False(items.Add(1));
-        var adder = items.BeginAdding();
-        Assert.False(adder.Add(1));
-        adder.End();
 
         Assert.Equal(int.MaxValue, items.Count);
-        Assert.Equal(2, FailedChecks.Messages.Count(static message => message.Contains("couldn't grow to 2147483648 items", StringComparison.Ordinal)));
+        Assert.Contains("couldn't grow to 2147483648 items", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
         items.Destroy();
     }
 
@@ -188,8 +185,8 @@ public sealed class ArrayDynamicTests : IDisposable
     [Fact]
     public void WhenArraysAreFilledWithItemsOfAnySize_ThenEachHasAllItsItems()
     {
-        FillArrays<byte>(200_000, 7);
-        FillArrays(10_000, (1L, 2L, 3L, 4L, 5L));
+        FillArray<byte>(200_000, 7);
+        FillArray(10_000, (1L, 2L, 3L, 4L, 5L));
 
         Assert.Empty(FailedChecks.Messages);
     }
@@ -515,30 +512,19 @@ public sealed class ArrayDynamicTests : IDisposable
         return statistics.Take(count).Single(static allocator => allocator.Name == new StringInline("Arrays"u8));
     }
 
-    private void FillArrays<T>(int count, T item)
+    private void FillArray<T>(int count, T item)
         where T : unmanaged, IEquatable<T>
     {
-        var added = ArrayDynamic.Create<T>(_allocator);
-        var adder = added.BeginAdding();
-        for (var i = 0; i < count; i++)
-        {
-            _ = adder.Add(item);
-        }
-
-        adder.End();
-        long sizeBytes = count * Unsafe.SizeOf<T>();
-        Assert.InRange(_allocator.AllocatedBytes, sizeBytes, (sizeBytes * 2) + (1 << 16));
-
         var items = ArrayDynamic.Create<T>(_allocator);
         for (var i = 0; i < count; i++)
         {
             _ = items.Add(item);
         }
 
+        long sizeBytes = count * Unsafe.SizeOf<T>();
+        Assert.InRange(_allocator.AllocatedBytes, sizeBytes, (sizeBytes * 2) + (1 << 16));
         Assert.Equal(count, items.Count);
         Assert.False(items.AsSpan().ContainsAnyExcept(item));
-        Assert.True(items.AsSpan().SequenceEqual(added.AsSpan()));
         items.Destroy();
-        added.Destroy();
     }
 }

@@ -18,8 +18,7 @@ if (result.IsError)
 }
 
 BenchmarkRunner.Run(new ArrayAdding(1, ItemCount), "Add to an array that grows"u8, ItemCount);
-BenchmarkRunner.Run(new ArrayRefilling(ItemCount, hasAdder: false), "Add to an array with room"u8, ItemCount);
-BenchmarkRunner.Run(new ArrayRefilling(ItemCount, hasAdder: true), "Add to an array with an adder"u8, ItemCount);
+BenchmarkRunner.Run(new ArrayRefilling(ItemCount), "Add to an array with room"u8, ItemCount);
 BenchmarkRunner.Run(new PlainAdding(ItemCount), "Add to plain memory"u8, ItemCount);
 BenchmarkRunner.Run(new ArrayAdding(ArrayCount, ItemsPerArray), "Make an array, add 16 items, destroy it"u8, ArrayCount);
 BenchmarkRunner.Run(new BoundedAdding(ArrayCount, ItemsPerArray), "Make one on a stack, add 16, destroy it"u8, ArrayCount);

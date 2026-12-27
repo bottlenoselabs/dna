@@ -7,7 +7,6 @@ namespace bottlenoselabs.Dna.Runtime;
 internal struct MemoryStackArray
 {
     public const int SizeBytes = 48;
-    public const uint AddingBit = 1;
 
     public int Count;
     public uint Generation;

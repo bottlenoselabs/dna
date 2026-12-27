@@ -228,8 +228,7 @@ internal static class MemoryStackFunctions
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static uint GetNextGeneration(ref MemoryStackState stack)
     {
-        const uint step = MemoryStackArray.AddingBit * 2;
-        var next = stack.LastGeneration + step;
+        var next = stack.LastGeneration + 1;
         next = next == 0 ? FirstGeneration : next;
         stack.LastGeneration = next;
         return next;

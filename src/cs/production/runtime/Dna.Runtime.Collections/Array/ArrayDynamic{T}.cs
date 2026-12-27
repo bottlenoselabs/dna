@@ -124,12 +124,6 @@ public readonly struct ArrayDynamic<T>
         }
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public ArrayAdder<T> BeginAdding()
-    {
-        return CheckUsable() ? new ArrayAdder<T>(_array) : default;
-    }
-
     public bool Insert(
         int index,
         in T item)
@@ -209,7 +203,12 @@ public readonly struct ArrayDynamic<T>
             }
         }
 
-        ArrayFunctions.FailUse(_array, _generation);
+        FailUse();
         return false;
+    }
+
+    private static void FailUse()
+    {
+        Checks.Fail("An ArrayDynamic was used before it was made, after making it failed, or after it was destroyed."u8);
     }
 }

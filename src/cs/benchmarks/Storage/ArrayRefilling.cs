@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Benchmarks.Storage;
 
-internal struct ArrayRefilling(int itemCount, bool hasAdder) : IBenchmark
+internal struct ArrayRefilling(int itemCount) : IBenchmark
 {
     private ArrayDynamic<Item> _items;
 
@@ -16,18 +16,6 @@ internal struct ArrayRefilling(int itemCount, bool hasAdder) : IBenchmark
     public readonly ulong Run()
     {
         _items.Clear();
-        if (hasAdder)
-        {
-            var adder = _items.BeginAdding();
-            for (var i = 0; i < itemCount; i++)
-            {
-                _ = adder.Add(new Item((ulong)i, 1));
-            }
-
-            adder.End();
-            return _items[itemCount - 1].Key;
-        }
-
         for (var i = 0; i < itemCount; i++)
         {
             _ = _items.Add(new Item((ulong)i, 1));

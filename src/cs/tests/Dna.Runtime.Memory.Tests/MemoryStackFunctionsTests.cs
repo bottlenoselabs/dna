@@ -345,7 +345,7 @@ public sealed unsafe class MemoryStackFunctionsTests : IDisposable
     {
         var state = Memory.Allocator.AllocateStack(default);
         var firstGeneration = state->Generation;
-        state->LastGeneration = uint.MaxValue - 1;
+        state->LastGeneration = uint.MaxValue;
 
         var array = MemoryStackFunctions.AddArray(state, sizeof(int), 1, 0);
 
