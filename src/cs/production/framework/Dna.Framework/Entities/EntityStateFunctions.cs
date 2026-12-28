@@ -42,12 +42,93 @@ internal static class EntityStateFunctions
             return;
         }
 
-        var ranges = default(TDescriber).SavedRanges;
+        var describer = default(TDescriber);
+        var ranges = describer.StateRanges;
         for (var range = 0; range < ranges.Length; range += 2)
         {
             var offset = ranges[range];
             saved.Slice(offset, ranges[range + 1]).CopyTo(data[offset..]);
         }
+
+        foreach (var offset in describer.EntityOffsets)
+        {
+            saved.Slice(offset, sizeof(Entity)).CopyTo(data[offset..]);
+        }
+    }
+
+    public static void Write<T, TDescriber>(
+        ReadOnlySpan<byte> rows,
+        WorldState* world,
+        ArrayDynamic<byte> bytes)
+        where T : unmanaged
+        where TDescriber : unmanaged, IEntityTypeDescriber<T>
+    {
+        if (!CheckSize<T, TDescriber>())
+        {
+            return;
+        }
+
+        var describer = default(TDescriber);
+        var ranges = describer.StateRanges;
+        if (ranges.Length == 2 && ranges[1] == sizeof(T))
+        {
+            _ = bytes.AddRange(rows);
+            return;
+        }
+
+        for (var row = 0; row < rows.Length; row += sizeof(T))
+        {
+            foreach (var offset in describer.EntityOffsets)
+            {
+                CheckEntity(rows[(row + offset)..], world, describer.Name);
+            }
+
+            for (var range = 0; range < ranges.Length; range += 2)
+            {
+                _ = bytes.AddRange(rows.Slice(row + ranges[range], ranges[range + 1]));
+            }
+        }
+    }
+
+    public static void Read<T, TDescriber>(
+        ReadOnlySpan<byte> bytes,
+        Span<byte> rows,
+        WorldState* world)
+        where T : unmanaged
+        where TDescriber : unmanaged, IEntityTypeDescriber<T>
+    {
+        if (!CheckSize<T, TDescriber>())
+        {
+            return;
+        }
+
+        var describer = default(TDescriber);
+        var ranges = describer.StateRanges;
+        for (var row = 0; row < rows.Length; row += sizeof(T))
+        {
+            for (var range = 0; range < ranges.Length; range += 2)
+            {
+                var length = ranges[range + 1];
+                bytes[..length].CopyTo(rows[(row + ranges[range])..]);
+                bytes = bytes[length..];
+            }
+
+            foreach (var offset in describer.EntityOffsets)
+            {
+                SetWorld(rows[(row + offset)..], world);
+            }
+        }
+    }
+
+    public static int CountBytes(ReadOnlySpan<int> ranges)
+    {
+        var count = 0;
+        for (var range = 0; range < ranges.Length; range += 2)
+        {
+            count += ranges[range + 1];
+        }
+
+        return count;
     }
 
     public static ulong Hash(ulong hash, ReadOnlySpan<Entity> entities)
@@ -58,6 +139,31 @@ internal static class EntityStateFunctions
         }
 
         return hash;
+    }
+
+    private static void CheckEntity(
+        ReadOnlySpan<byte> bytes,
+        WorldState* world,
+        ReadOnlySpan<byte> name)
+    {
+        unsafe
+        {
+            var entity = MemoryMarshal.Read<Entity>(bytes);
+            if (!entity.IsNone && !entity.IsOf(world))
+            {
+                Checks.Fail("A world was written with a '{0}' that has an entity of another world."u8, new StringInline(name));
+            }
+        }
+    }
+
+    private static void SetWorld(Span<byte> bytes, WorldState* world)
+    {
+        unsafe
+        {
+            var entity = MemoryMarshal.Read<Entity>(bytes);
+            var read = entity.Slot == 0 ? default : new Entity(world, entity.Slot, entity.Generation);
+            MemoryMarshal.Write(bytes, read);
+        }
     }
 
     private static bool CheckSize<T, TDescriber>()

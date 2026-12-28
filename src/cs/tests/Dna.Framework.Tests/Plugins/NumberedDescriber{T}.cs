@@ -18,13 +18,15 @@ internal readonly struct NumberedDescriber<T> : IEntityTypeDescriber<T>
 
     public ulong LayoutHash => Key;
 
+    public ulong StateLayoutHash => Key;
+
     public bool IsState => false;
 
     public int StateSizeBytes => 0;
 
     public ReadOnlySpan<int> StateRanges => [];
 
-    public ReadOnlySpan<int> SavedRanges => [];
+    public ReadOnlySpan<int> EntityOffsets => [];
 
     public void Inspect(
         ref T value,

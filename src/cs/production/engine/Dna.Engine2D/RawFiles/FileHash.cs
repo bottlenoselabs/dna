@@ -10,12 +10,21 @@ internal static class FileHash
 
     public static ulong Create(ReadOnlySpan<byte> bytes)
     {
-        var hash = Start;
+        return Add(Start, bytes);
+    }
+
+    public static ulong Add(ulong hash, ReadOnlySpan<byte> bytes)
+    {
         foreach (var value in bytes)
         {
             hash = (hash ^ value) * Prime;
         }
 
         return hash;
+    }
+
+    public static ulong Add(ulong hash, uint value)
+    {
+        return (hash ^ value) * Prime;
     }
 }

@@ -65,6 +65,17 @@ public static class EntityComponents
         return index;
     }
 
+    internal static ulong GetNameHash(int index)
+    {
+        return State.NameHashes[index];
+    }
+
+    internal static int Find(ulong nameHash)
+    {
+        ReadOnlySpan<ulong> nameHashes = State.NameHashes;
+        return nameHash == 0 ? -1 : nameHashes[..Count].IndexOf(nameHash);
+    }
+
     internal static int Add()
     {
         ref var state = ref State;

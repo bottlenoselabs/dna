@@ -10,6 +10,10 @@ internal struct EntityTypeFunctions
     public delegate*<nint, EntityFields, void> InspectFunction;
     public delegate*<nint, int, ulong> HashFunction;
     public delegate*<nint, nint, void> RestoreFunction;
+    public delegate*<nint, int, WorldState*, ArrayDynamic<byte>, void> WriteFunction;
+    public delegate*<nint, nint, int, WorldState*, void> ReadFunction;
+    public ulong StateLayoutHash;
+    public int StateBytes;
 
     public readonly bool IsState => HashFunction != null;
 
@@ -53,6 +57,41 @@ internal struct EntityTypeFunctions
             if (IsState)
             {
                 RestoreFunction(saved, data);
+            }
+        }
+    }
+
+    public readonly void Write(
+        nint rows,
+        int count,
+        WorldState* world,
+        ArrayDynamic<byte> bytes)
+    {
+        unsafe
+        {
+            if (IsState && count > 0)
+            {
+                WriteFunction(rows, count, world, bytes);
+            }
+        }
+    }
+
+    public readonly void Read(
+        ReadOnlySpan<byte> bytes,
+        nint rows,
+        int count,
+        WorldState* world)
+    {
+        unsafe
+        {
+            if (!IsState || count == 0)
+            {
+                return;
+            }
+
+            fixed (byte* address = bytes)
+            {
+                ReadFunction((nint)address, rows, count, world);
             }
         }
     }

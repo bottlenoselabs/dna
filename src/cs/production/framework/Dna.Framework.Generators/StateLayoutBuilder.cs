@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
 using System.Globalization;
+using System.Text;
 using Microsoft.CodeAnalysis;
 
 namespace bottlenoselabs.Dna.Framework.Generators;
@@ -13,14 +14,14 @@ internal sealed class StateLayoutBuilder
     private const int SequentialLayoutKind = 0;
 
     private readonly int _pointerBytes;
-    private readonly bool _isSaved;
     private readonly List<int> _ranges = [];
+    private readonly List<int> _entityOffsets = [];
+    private readonly StringBuilder _fields = new();
     private string? _problem;
 
-    private StateLayoutBuilder(int pointerBytes, bool isSaved)
+    private StateLayoutBuilder(int pointerBytes)
     {
         _pointerBytes = pointerBytes;
-        _isSaved = isSaved;
     }
 
     public static StateLayout Create(INamedTypeSymbol type)
@@ -32,33 +33,35 @@ internal sealed class StateLayoutBuilder
                 "0",
                 "[]",
                 "[]",
+                string.Empty,
                 null);
         }
 
-        var (sizeBytes, ranges, problem) = Build(type, 8, false);
-        var (sizeBytesInBrowser, rangesInBrowser, _) = Build(type, 4, false);
-        var (_, savedRanges, _) = Build(type, 8, true);
-        var (_, savedRangesInBrowser, _) = Build(type, 4, true);
+        var (sizeBytes, ranges, entityOffsets, fields, problem) = Build(type, 8);
+        var (sizeBytesInBrowser, rangesInBrowser, entityOffsetsInBrowser, _, _) = Build(type, 4);
         return new StateLayout(
             true,
             Choose(sizeBytesInBrowser, sizeBytes),
             Choose(rangesInBrowser, ranges),
-            Choose(savedRangesInBrowser, savedRanges),
+            Choose(entityOffsetsInBrowser, entityOffsets),
+            fields,
             problem);
     }
 
-    private static (string SizeBytes, string Ranges, string? Problem) Build(
-        INamedTypeSymbol type,
-        int pointerBytes,
-        bool isSaved)
+    private static (string SizeBytes, string Ranges, string EntityOffsets, string Fields, string? Problem) Build(INamedTypeSymbol type, int pointerBytes)
     {
-        var builder = new StateLayoutBuilder(pointerBytes, isSaved);
+        var builder = new StateLayoutBuilder(pointerBytes);
         var (sizeBytes, _) = builder.AddStruct(
             type,
             0,
             true,
             string.Empty);
-        return (sizeBytes.ToString(CultureInfo.InvariantCulture), "[" + string.Join(", ", builder._ranges) + "]", builder._problem);
+        return (sizeBytes.ToString(CultureInfo.InvariantCulture), WriteList(builder._ranges), WriteList(builder._entityOffsets), builder._fields.ToString(), builder._problem);
+    }
+
+    private static string WriteList(List<int> numbers)
+    {
+        return "[" + string.Join(", ", numbers) + "]";
     }
 
     private static string Choose(string with4BytePointers, string with8BytePointers)
@@ -85,6 +88,11 @@ internal sealed class StateLayoutBuilder
 
         if (type is INamedTypeSymbol { EnumUnderlyingType: { } underlying })
         {
+            if (isState)
+            {
+                AddEnumValues(type);
+            }
+
             return Add(
                 underlying,
                 offset,
@@ -98,6 +106,7 @@ internal sealed class StateLayoutBuilder
             if (isState)
             {
                 AddRange(offset, sizeBytes);
+                _fields.Append(path).Append(':').Append(type.ToDisplayString()).Append(';');
             }
 
             return (sizeBytes, sizeBytes);
@@ -105,15 +114,9 @@ internal sealed class StateLayoutBuilder
 
         if (type is INamedTypeSymbol { IsValueType: true } named)
         {
-            if (_isSaved && isState && type.ToDisplayString() == EntityName)
+            if (isState && type.ToDisplayString() == EntityName)
             {
-                var entity = AddStruct(
-                    named,
-                    offset,
-                    false,
-                    path);
-                AddRange(offset, entity.SizeBytes);
-                return entity;
+                _entityOffsets.Add(offset);
             }
 
             return AddStruct(
@@ -204,7 +207,13 @@ internal sealed class StateLayoutBuilder
         bool isState,
         string path)
     {
+        if (isState && length != 1)
+        {
+            _fields.Append(length).Append('*');
+        }
+
         var sizeBytes = 0;
+        var lengthWithOneItem = 0;
         for (var i = 0; i < length; i++)
         {
             var (itemBytes, _) = Add(
@@ -213,9 +222,24 @@ internal sealed class StateLayoutBuilder
                 isState,
                 path);
             sizeBytes += itemBytes;
+            if (i == 0)
+            {
+                lengthWithOneItem = _fields.Length;
+            }
+
+            _fields.Length = lengthWithOneItem;
         }
 
         return sizeBytes;
+    }
+
+    private void AddEnumValues(ITypeSymbol type)
+    {
+        var values = type.GetMembers().OfType<IFieldSymbol>().Where(static x => x.IsConst);
+        foreach (var value in values)
+        {
+            _fields.Append(value.Name).Append('=').Append(Convert.ToString(value.ConstantValue, CultureInfo.InvariantCulture)).Append(';');
+        }
     }
 
     private void AddRange(int offset, int sizeBytes)
@@ -233,7 +257,7 @@ internal sealed class StateLayoutBuilder
 
     private int GetAlignment(ITypeSymbol type)
     {
-        return new StateLayoutBuilder(_pointerBytes, _isSaved).Add(
+        return new StateLayoutBuilder(_pointerBytes).Add(
             type,
             0,
             false,
@@ -287,7 +311,8 @@ internal sealed class StateLayoutBuilder
 
     private static string GetName(IFieldSymbol field)
     {
-        return field.AssociatedSymbol?.Name ?? field.Name;
+        var name = field.AssociatedSymbol?.Name ?? field.Name;
+        return name.StartsWith("<", StringComparison.Ordinal) ? name.Substring(1, name.IndexOf('>') - 1) : name;
     }
 
     private static int AlignUp(int value, int alignment)

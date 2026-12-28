@@ -44,6 +44,11 @@ internal static class ConsoleCommands
                 saved,
                 ref clock);
         }
+
+        if (editor.Command("load"u8, default, out _))
+        {
+            Load(editor, world, ref clock);
+        }
     }
 
     private static void Save(
@@ -62,7 +67,30 @@ internal static class ConsoleCommands
         saved.Clock = clock;
         saved.MapEditCount = map.EditCount;
         saved.MapReloadCount = map.ReloadCount;
+        var written = ArenaFile.Write(world, clock);
+        if (written.IsError)
+        {
+            editor.CommandError("Only restore can go back to this step, not load: {0}"u8, written.Error);
+            return;
+        }
+
         editor.CommandReply("Saved step {0}"u8, clock.StepCount);
+    }
+
+    private static void Load(
+        Plugin editor,
+        World world,
+        ref GameClock clock)
+    {
+        var read = ArenaFile.Read(world, ref clock);
+        if (read.IsError)
+        {
+            editor.CommandError("{0}"u8, read.Error);
+            return;
+        }
+
+        world.Set(default(CameraTarget));
+        editor.CommandReply("Loaded step {0}"u8, clock.StepCount);
     }
 
     private static void Restore(

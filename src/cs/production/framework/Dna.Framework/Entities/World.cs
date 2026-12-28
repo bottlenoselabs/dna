@@ -166,6 +166,17 @@ public readonly struct World
         State.Restore(copy.Bytes.AsSpan());
     }
 
+    public void Write(ArrayDynamic<byte> bytes)
+    {
+        State.Write(bytes);
+    }
+
+    [EndsRef]
+    public Result Read(ArrayDynamic<byte> bytes)
+    {
+        return State.Read(bytes.AsSpan());
+    }
+
     internal bool IsIn(WorldCopy copy)
     {
         return State.IsIn(copy.Bytes.AsSpan());

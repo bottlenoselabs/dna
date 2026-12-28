@@ -16,7 +16,12 @@ internal static class EntityDescriberFunctions<T, TDescriber>
             functions.InspectFunction = &Inspect;
             functions.HashFunction = default(TDescriber).IsState ? &Hash : null;
             functions.RestoreFunction = default(TDescriber).IsState ? &Restore : null;
+            functions.WriteFunction = default(TDescriber).IsState ? &Write : null;
+            functions.ReadFunction = default(TDescriber).IsState ? &Read : null;
         }
+
+        functions.StateLayoutHash = default(TDescriber).StateLayoutHash;
+        functions.StateBytes = EntityStateFunctions.CountBytes(default(TDescriber).StateRanges);
 
         return functions;
     }
@@ -55,6 +60,34 @@ internal static class EntityDescriberFunctions<T, TDescriber>
             var savedBytes = new ReadOnlySpan<byte>((void*)saved, sizeof(T));
             var bytes = new Span<byte>((void*)data, sizeof(T));
             EntityStateFunctions.Restore<T, TDescriber>(savedBytes, bytes);
+        }
+    }
+
+    private static void Write(
+        nint rows,
+        int count,
+        WorldState* world,
+        ArrayDynamic<byte> bytes)
+    {
+        unsafe
+        {
+            var rowBytes = new ReadOnlySpan<byte>((void*)rows, count * sizeof(T));
+            EntityStateFunctions.Write<T, TDescriber>(rowBytes, world, bytes);
+        }
+    }
+
+    private static void Read(
+        nint bytes,
+        nint rows,
+        int count,
+        WorldState* world)
+    {
+        unsafe
+        {
+            var stateBytes = EntityStateFunctions.CountBytes(default(TDescriber).StateRanges);
+            var read = new ReadOnlySpan<byte>((void*)bytes, count * stateBytes);
+            var rowBytes = new Span<byte>((void*)rows, count * sizeof(T));
+            EntityStateFunctions.Read<T, TDescriber>(read, rowBytes, world);
         }
     }
 }

@@ -64,7 +64,7 @@ internal partial struct WorldState
             return;
         }
 
-        var reader = new WorldCopyReader(copy);
+        var reader = new WorldBytesReader(copy);
         var header = reader.Read<WorldCopyHeader>();
         if (header.World != _allocator.Id)
         {
@@ -92,7 +92,7 @@ internal partial struct WorldState
 
     internal readonly bool IsIn(ReadOnlySpan<byte> copy)
     {
-        return !copy.IsEmpty && new WorldCopyReader(copy).Read<WorldCopyHeader>().World == _allocator.Id;
+        return !copy.IsEmpty && new WorldBytesReader(copy).Read<WorldCopyHeader>().World == _allocator.Id;
     }
 
     private bool CheckCanCopy()
@@ -150,7 +150,7 @@ internal partial struct WorldState
 
     [EndsRef]
     private readonly void RestoreRecords(
-        ref WorldCopyReader reader,
+        ref WorldBytesReader reader,
         int count)
     {
         while (_records.Count > count)
@@ -171,7 +171,7 @@ internal partial struct WorldState
 
     [EndsRef]
     private void RestoreTables(
-        ref WorldCopyReader reader,
+        ref WorldBytesReader reader,
         int count)
     {
         for (var table = 0; table < count; table++)
@@ -191,7 +191,7 @@ internal partial struct WorldState
 
     [EndsRef]
     private void RestoreTable(
-        ref WorldCopyReader reader,
+        ref WorldBytesReader reader,
         int table,
         int rowCount)
     {
@@ -235,6 +235,11 @@ internal partial struct WorldState
             _tables.RemoveAt(last);
         }
 
+        FindTablesOfQueries();
+    }
+
+    private readonly void FindTablesOfQueries()
+    {
         _moves.Clear();
         _queryTables.Clear();
         foreach (ref var query in _queries.AsSpan())
@@ -244,7 +249,7 @@ internal partial struct WorldState
     }
 
     private void RestoreSingletons(
-        ref WorldCopyReader reader,
+        ref WorldBytesReader reader,
         in EntityMask saved)
     {
         for (var component = 0; component < World.MaximumComponentCount; component++)
