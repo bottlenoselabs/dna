@@ -19,8 +19,8 @@ Up to four players' characters and six enemies, in one of two arenas with walls,
 | The key under Escape | While the editor is shown, switches between [playing and editing](../02-making-a-game/13-in-game-editor.md#playing-and-editing) |
 | Escape | The game pauses, or goes back from editing to playing |
 
-- **Its walls, platforms and hills are a [tile map](../02-making-a-game/16-engine-2d.md#tile-maps),** in front of pillars and a backdrop that are two more. The walls, platforms and hills, and where the player and the enemies start, are in a [map](../02-making-a-game/16-engine-2d.md#maps), `Arena.map2d.json`, which can be [edited](../02-making-a-game/16-engine-2d.md#editing-a-map).
-- **Each arena is a [bundle](../02-making-a-game/09-assets.md#bundles)** in `Assets/Raw/Arenas`, with its map and its tiles' image. Only the one that's played is loaded.
+- **Its walls, platforms and hills are a [tile map](../02-making-a-game/16-engine-2d.md#tile-maps),** in front of pillars and a backdrop that are two more. The walls, platforms and hills, and where the player and the enemies start, are in a [map](../02-making-a-game/16-engine-2d.md#maps), `arena.map2d.json`, which can be [edited](../02-making-a-game/16-engine-2d.md#editing-a-map).
+- **Each arena is a [bundle](../02-making-a-game/09-assets.md#bundles)** in `assets/raw/arenas`, with its map and its tiles' image. Only the one that's played is loaded.
 - **Its camera follows the entity in the singleton `CameraTarget`,** which is this computer's player. When what it follows is out or gone, it follows the next player who's left, until this computer's player is back. It stops at the arena's edges. The backdrop and the pillars in front of it [scroll more slowly](../02-making-a-game/16-engine-2d.md#layers-that-scroll-at-their-own-speed) than the arena.
 - **Each hill in Hills has a steep slope and a gentle one,** which a character runs up and down without sliding. On a slope, a character turns to lie flush with it, a little each step, and stands upright again on flat ground and in the air. Its collision box turns with it, so bullets hit what's drawn.
 - **The enemies run back and forth and jump by a fixed rule,** with no input, so a replay plays the same.
@@ -29,7 +29,7 @@ Up to four players' characters and six enemies, in one of two arenas with walls,
 - **Each enemy has its own values,** in its `Enemy`, `Character` and `Gun` components, and in `Chase` if it chases, such as how far it sees and how many shots are in a burst. The in-game editor's Entities window changes them while the game runs.
 - **A bullet ends at the first character on its way,** other than the one that shot it. It takes one of the character's five health, and pushes it a little. A character without health is gone until the next round.
 - **The player's health is a bar** at the bottom left, and how many enemies are left is at the top left.
-- **The characters are [animated](../02-making-a-game/16-engine-2d.md#animation).** Each has a body, a head, two legs that bend at the knee, an arm, and an arm with a gun that turns to where it aims. Its clips are idle, run, jump and fall, in `Assets/Raw/Characters`.
+- **The characters are [animated](../02-making-a-game/16-engine-2d.md#animation).** Each has a body, a head, two legs that bend at the knee, an arm, and an arm with a gun that turns to where it aims. Its clips are idle, run, jump and fall, in `assets/raw/characters`.
 - **Shots flash and hits spark,** each with a [sprite animation](../02-making-a-game/16-engine-2d.md#sprite-animation). A shot also leaves smoke, and a hit throws debris, which are [particles](../02-making-a-game/16-engine-2d.md#particles).
 - **Bullets, flashes and sparks [glow](../02-making-a-game/16-engine-2d.md#glow).**
 - **Each character has a [`CollisionBox`](../02-making-a-game/16-engine-2d.md#collision), and each bullet a `CollisionPoint`.** The engine lists what the bullets hit in a step, and `BulletHits` ends them in the same step.
@@ -49,7 +49,7 @@ Up to four players' characters and six enemies, in one of two arenas with walls,
 - **`players 4` in the Console** makes it four players, who start side by side. Until they can play over a network ([#432](https://github.com/bottlenoselabs/dna/issues/432)), only the first one can be controlled, and the others stand still.
 - **It also plays in a browser,** without the editor.
 - **It moves in steps of a sixtieth of a second,** with a [`GameClock`](../02-making-a-game/03-time.md).
-- **Its images are PNG files,** in `Assets/Raw`. The game shows a change while it runs, if Assetyard [is watching](../02-making-a-game/09-assets.md#watching-while-a-game-runs).
+- **Its images are PNG files,** in `assets/raw`. The game shows a change while it runs, if Assetyard [is watching](../02-making-a-game/09-assets.md#watching-while-a-game-runs).
 
 ## Rounds
 

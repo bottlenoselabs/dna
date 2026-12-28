@@ -7,7 +7,7 @@ public static partial class Files
 {
     internal static ReadOnlySpan<byte> CookedAssetsFileName => "CookedAssets.txt"u8;
 
-    private static ReadOnlySpan<byte> RawDirectoryName => TargetPlatform.IsWindows ? "Raw\\"u8 : "Raw/"u8;
+    private static ReadOnlySpan<byte> RawDirectoryName => TargetPlatform.IsWindows ? "raw\\"u8 : "raw/"u8;
 
     private static int WriteAssetsPath(
         ReadOnlySpan<byte> path,
@@ -25,7 +25,7 @@ public static partial class Files
         var directoryLength = ReadCookedAssetsDirectory(directory);
         if (directoryLength <= 0)
         {
-            error = Error.Create(ErrorCode.FileMissing, "The asset '{0}' isn't there: the game's bundle, Assets.bundle, isn't open."u8, path);
+            error = Error.Create(ErrorCode.FileMissing, "The asset '{0}' isn't there: the game's bundle, assets.bundle, isn't open."u8, path);
             return -1;
         }
 

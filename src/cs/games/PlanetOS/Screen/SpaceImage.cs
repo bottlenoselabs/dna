@@ -26,7 +26,7 @@ internal struct SpaceImage
             return heap.Error;
         }
 
-        var shader = GpuShader.ReadFromFile("Shaders/Space.shader"u8);
+        var shader = GpuShader.ReadFromFile("shaders/space.shader"u8);
         var bodiesOptions = new GpuRenderPipelineOptions
         {
             Shader = shader,

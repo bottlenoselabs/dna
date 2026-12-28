@@ -14,12 +14,12 @@ internal static class ArenaAssetFunctions
         var isLoaded = name switch
         {
             ArenaName.Towers => TryLoad(
-                "Arenas/Towers.bundle"u8,
-                "Arenas/Towers.bundle/TileSet.texture"u8,
+                "arenas/towers.bundle"u8,
+                "arenas/towers.bundle/tileset.texture"u8,
                 ref assets),
             _ => TryLoad(
-                "Arenas/Hills.bundle"u8,
-                "Arenas/Hills.bundle/TileSet.texture"u8,
+                "arenas/hills.bundle"u8,
+                "arenas/hills.bundle/tileset.texture"u8,
                 ref assets)
         };
         map = default;
@@ -34,7 +34,7 @@ internal static class ArenaAssetFunctions
 
     public static bool TryReadMap(ArenaName name, out Map map)
     {
-        var path = name == ArenaName.Towers ? "Arenas/Towers.bundle/Arena.map2d"u8 : "Arenas/Hills.bundle/Arena.map2d"u8;
+        var path = name == ArenaName.Towers ? "arenas/towers.bundle/arena.map2d"u8 : "arenas/hills.bundle/arena.map2d"u8;
         return MapFunctions.TryRead(path, out map);
     }
 

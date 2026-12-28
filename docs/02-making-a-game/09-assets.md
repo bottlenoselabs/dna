@@ -5,23 +5,23 @@ A game's assets are the files it loads, such as its shaders. Assetyard, DNA's as
 ## Raw and cooked
 
 ```text
-Assets/
-  Raw/                  What you edit, in the repository
-    Shaders/Cube.slang
-    Sounds/Shot.wav
-  Cooked/               What Assetyard makes, which git ignores
+assets/
+  raw/                  What you edit, in the repository
+    shaders/cube.slang
+    sounds/shot.wav
+  cooked/               What Assetyard makes, which git ignores
     shaders/metal/cube.shader
     shaders/vulkan/cube.shader
     sounds/shot.sound
 ```
 
-- **`Assets/Raw`,** in the game's project folder, has the files you edit.
-- **`Assets/Cooked`** has what Assetyard makes from them. Each file keeps its path, in lower case. Two files that cook into the same one, such as `Grass.png` and `grass.png`, are an error.
+- **`assets/raw`,** in the game's project folder, has the files you edit.
+- **`assets/cooked`** has what Assetyard makes from them. Each file keeps its path, in lower case. Two files that cook into the same one, such as `Grass.png` and `grass.png`, are an error.
 - **Shaders** are `.slang` files, and cook into `.shader` files, in a folder for each [graphics API](08-gpu.md#where-it-runs). A game leaves that folder out of the path. See [Shaders](08-gpu.md#shaders).
 - **Images** are `.png` files, and cook into `.texture` files, which [`GpuTexture.ReadFromFile`](08-gpu.md#textures) reads. One that's interlaced, or has 16 bits for each part of a color, doesn't cook.
 - **Sounds** are `.wav` files, and cook into `.sound` files. One cooks only if it's mono or stereo, with 48,000 samples a second of 16 bits each.
 - **Fonts** are TrueType files, `.ttf`, each with a `.font.json` file of the same name beside it. It lists the characters to cook, such as `{"characters": "ABC abc 123"}`, and the font has every one of them. The two cook into one `.font` file.
-- **Icons** are the SVG files in a folder whose name ends with `.icons`, such as `Ui/Game.icons/`. They cook into one file, `Ui/Game.icons`. An icon is 16 by 16, with a `viewBox` of `0 0 16 16`, and made of `<path>` elements, each filled, or stroked with round caps and joins.
+- **Icons** are the SVG files in a folder whose name ends with `.icons`, such as `ui/game.icons/`. They cook into one file, `ui/game.icons`. An icon is 16 by 16, with a `viewBox` of `0 0 16 16`, and made of `<path>` elements, each filled, or stroked with round caps and joins.
 - **Animation clips** are `.clip2d.json` files, and cook into `.clip2d` files. Each names a parts file beside it, a `.parts.json` file that lists the names of its tracks, so the first is track 0. A key has `seconds`, and an `angle` in degrees and an `offset`, which are 0 when left out:
 
   ```json
@@ -30,7 +30,7 @@ Assets/
 
   ```json
   {
-    "parts": "Character.parts.json",
+    "parts": "character.parts.json",
     "durationSeconds": 0.5,
     "isLooping": true,
     "tracks": {
@@ -55,22 +55,22 @@ Assetyard cooks when you run it, and when a game is published. Building a game d
 dotnet run --project src/cs/production/tools/Assetyard -- cook src/cs/examples/Triangle
 ```
 
-- **`cook [<folder>]`** cooks every `Assets/Raw` in the folder and the folders in it, or in the working directory.
+- **`cook [<folder>]`** cooks every `assets/raw` in the folder and the folders in it, or in the working directory.
 - **`--gpu-api Metal|Vulkan|WebGpu|None`** is the graphics API to cook for, with the same default as the build's [`GpuApi`](08-gpu.md#where-it-runs). `None` doesn't need the Slang compiler.
 - **`--slangc <path>`** is the Slang compiler, `slangc` on the `PATH` if left out. When you publish, give it with `-p:SlangCompiler=`.
 
-The game [opens its assets by their path](06-files.md) in `FileFolder.Assets`, such as `Shaders/Triangle.shader`:
+The game [opens its assets by their path](06-files.md) in `FileFolder.Assets`, such as `shaders/triangle.shader`:
 
-- **A game that's built,** with `dotnet build` or `dotnet run`, reads them from its project's `Assets/Cooked` folder. A shader that isn't cooked is an error that says how to cook it.
+- **A game that's built,** with `dotnet build` or `dotnet run`, reads them from its project's `assets/cooked` folder. A shader that isn't cooked is an error that says how to cook it.
 - **A published game,** from `dotnet publish`, cooks its assets first, and has them in [bundles](#bundles) next to its executable.
 
 ## Bundles
 
-A bundle is a file with many assets, which a game loads and unloads at once, such as those of a level. A folder in `Assets/Raw` whose name ends with `.bundle` is one, and everything else is in the main bundle, which is always open:
+A bundle is a file with many assets, which a game loads and unloads at once, such as those of a level. A folder in `assets/raw` whose name ends with `.bundle` is one, and everything else is in the main bundle, which is always open:
 
 ```csharp
-var bundle = Assets.LoadBundle("Levels/Cave.bundle"u8).Value;
-var map = Map.ReadFromFile("Levels/Cave.bundle/Cave.map2d"u8).Value;
+var bundle = Assets.LoadBundle("levels/cave.bundle"u8).Value;
+var map = Map.ReadFromFile("levels/cave.bundle/cave.map2d"u8).Value;
 
 bundle.Destroy();
 ```

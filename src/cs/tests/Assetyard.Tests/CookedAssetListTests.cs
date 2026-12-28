@@ -9,9 +9,9 @@ public sealed class CookedAssetListTests : IDisposable
 {
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("assetyard-tests-");
 
-    private string RawFolder => Path.Combine(_folder.FullName, "Assets", "Raw");
+    private string RawFolder => Path.Combine(_folder.FullName, "assets", "raw");
 
-    private string CookedFolder => Path.Combine(_folder.FullName, "Assets", "Cooked");
+    private string CookedFolder => Path.Combine(_folder.FullName, "assets", "cooked");
 
     private string ListPath => Path.Combine(CookedFolder, CookedAssetList.GetFileName(GpuApi.None));
 

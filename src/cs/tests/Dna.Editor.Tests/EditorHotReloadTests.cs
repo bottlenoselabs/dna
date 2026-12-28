@@ -66,7 +66,7 @@ public sealed class EditorHotReloadTests : IDisposable
 
         Assert.Equal("Assetyard.dll", Path.GetFileName(arguments[1]));
         Assert.Equal("watch", arguments[2]);
-        Assert.True(Directory.Exists(Path.Combine(arguments[3], "Assets", "Raw")));
+        Assert.True(Directory.Exists(Path.Combine(arguments[3], "assets", "raw")));
         Assert.Equal(["--gpu-api", GpuDevice.Api.ToString(), "--until-input-ends"], arguments[4..7]);
     }
 

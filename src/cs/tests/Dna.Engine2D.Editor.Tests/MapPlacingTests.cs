@@ -36,13 +36,13 @@ public sealed class MapPlacingTests : IDisposable
     {
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
         var cookedFolder = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "CookedAssets.txt")).Trim();
-        var rawFolder = Path.GetFullPath(Path.Combine(cookedFolder, "..", "Raw", "Maps"));
+        var rawFolder = Path.GetFullPath(Path.Combine(cookedFolder, "..", "raw", "maps"));
         _cookedPath = Path.Combine(cookedFolder, "maps", _name);
         _rawPath = Path.Combine(rawFolder, _name + ".json");
-        _raw = File.ReadAllText(Path.Combine(rawFolder, "Hills.map2d.json"));
+        _raw = File.ReadAllText(Path.Combine(rawFolder, "hills.map2d.json"));
         File.Copy(Path.Combine(cookedFolder, "maps", "hills.map2d"), _cookedPath, true);
         _world = World.Create("Map"u8);
-        Maps.Add(_world, Map.ReadFromFile(Encoding.UTF8.GetBytes("Maps/" + _name)).Value);
+        Maps.Add(_world, Map.ReadFromFile(Encoding.UTF8.GetBytes("maps/" + _name)).Value);
         _editing = MapEditor.Create(Vector2.Zero, TileSize);
         var options = new MapKindOptions { Box = Aabb.Create(new Vector2(0, 5), new Vector2(4, 5)) };
         MapEditor.AddKind(ref _editing, "Player"u8, options with { IsOnlyOne = true });

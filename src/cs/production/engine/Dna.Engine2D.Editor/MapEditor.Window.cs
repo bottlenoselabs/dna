@@ -178,7 +178,7 @@ public static partial class MapEditor
             KeepSaveResult(MapRawFile.Save(ref map), ref editing);
         }
 
-        EditorUi.Tooltip("Writes the map to its file in Assets/Raw"u8);
+        EditorUi.Tooltip("Writes the map to its file in assets/raw"u8);
         if (!editing.CanSave)
         {
             EditorUi.Text("This map has no raw file to save to."u8);

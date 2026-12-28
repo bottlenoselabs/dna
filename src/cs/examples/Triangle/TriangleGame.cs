@@ -29,7 +29,7 @@ internal struct TriangleGame : IGame
         };
         heap.Get<Triangle>(0) = new Triangle { Vertices = heap.GetGpuSpan<TriangleVertex>(VerticesOffset, 3) };
 
-        var shader = GpuShader.ReadFromFile("Shaders/Triangle.shader"u8);
+        var shader = GpuShader.ReadFromFile("shaders/triangle.shader"u8);
 
         var pipelineOptions = new GpuRenderPipelineOptions
         {

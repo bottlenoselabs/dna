@@ -21,19 +21,19 @@ public sealed class SavingInAReplayTests : IDisposable
     public SavingInAReplayTests()
     {
         var cookedFolder = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "CookedAssets.txt")).Trim();
-        var rawFolder = Path.GetFullPath(Path.Combine(cookedFolder, "..", "Raw"));
+        var rawFolder = Path.GetFullPath(Path.Combine(cookedFolder, "..", "raw"));
         _inputPath = Path.Combine(Path.GetTempPath(), _name + ".txt");
         _cookedMapPath = Path.Combine(cookedFolder, "maps", _name + ".map2d");
         _cookedClipPath = Path.Combine(cookedFolder, "animation", _name + ".clip2d");
-        _rawMapPath = Path.Combine(rawFolder, "Maps", _name + ".map2d.json");
-        _rawClipPath = Path.Combine(rawFolder, "Animation", _name + ".clip2d.json");
+        _rawMapPath = Path.Combine(rawFolder, "maps", _name + ".map2d.json");
+        _rawClipPath = Path.Combine(rawFolder, "animation", _name + ".clip2d.json");
         File.Copy(Path.Combine(cookedFolder, "maps", "hills.map2d"), _cookedMapPath);
         File.Copy(Path.Combine(cookedFolder, "animation", "wave.clip2d"), _cookedClipPath);
         File.WriteAllText(_rawMapPath, EmptyMap);
         File.WriteAllText(_rawClipPath, EmptyClip);
         File.WriteAllText(_inputPath, "1 KeyDown Space\n");
-        SavingGame.MapPath = $"Maps/{_name}.map2d";
-        SavingGame.ClipPath = $"Animation/{_name}.clip2d";
+        SavingGame.MapPath = $"maps/{_name}.map2d";
+        SavingGame.ClipPath = $"animation/{_name}.clip2d";
     }
 
     public void Dispose()

@@ -23,7 +23,7 @@ public sealed class WatcherTests : IDisposable
 
         Assert.Equal(CommandLine.Success, Watcher.Watch(options, Stream.Null));
 
-        Assert.Equal("1", File.ReadAllText(Path.Combine(_folder.FullName, "Assets", "Cooked", "a.txt")));
+        Assert.Equal("1", File.ReadAllText(Path.Combine(_folder.FullName, "assets", "cooked", "a.txt")));
     }
 
     [Fact]
@@ -55,7 +55,7 @@ public sealed class WatcherTests : IDisposable
     {
         var options = CreateGame();
         Assert.Equal(CommandLine.Success, Cooker.Cook(options));
-        var path = Path.Combine(_folder.FullName, "Assets", "Cooked", CookingLock.FileName);
+        var path = Path.Combine(_folder.FullName, "assets", "cooked", CookingLock.FileName);
         Assert.True(File.Exists(path));
 
         using (CookingLock.Take(Path.GetDirectoryName(path)!))
@@ -79,7 +79,7 @@ public sealed class WatcherTests : IDisposable
 
     private CookOptions CreateGame()
     {
-        var rawFolder = Path.Combine(_folder.FullName, "Assets", "Raw");
+        var rawFolder = Path.Combine(_folder.FullName, "assets", "raw");
         _ = Directory.CreateDirectory(rawFolder);
         File.WriteAllText(Path.Combine(rawFolder, "A.txt"), "1");
         return new CookOptions

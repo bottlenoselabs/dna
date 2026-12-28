@@ -419,7 +419,7 @@ public sealed class AnimationTests : IDisposable
     {
         FillClips();
 
-        var added = _clips.AddFromFile("Animation/Wave.clip2d"u8);
+        var added = _clips.AddFromFile("animation/wave.clip2d"u8);
 
         Assert.Equal(ErrorCode.OutOfRange, added.Error.Code);
         Assert.Equal(MaximumClipCount, _clips.Count);
@@ -430,8 +430,8 @@ public sealed class AnimationTests : IDisposable
     {
         var liveCount = Memory.Allocator.LiveCount;
         var clips = AnimationClips.Create(2);
-        var clip = clips.AddFromFile("Animation/Wave.clip2d"u8).Value;
-        Assert.False(clips.AddFromFile("Animation/Wave.clip2d"u8).IsError);
+        var clip = clips.AddFromFile("animation/wave.clip2d"u8).Value;
+        Assert.False(clips.AddFromFile("animation/wave.clip2d"u8).IsError);
         Assert.False(clips.AddKey(clip, AnimationKey.Create(0, 0.5f, 0, Vector2.Zero)).IsError);
         Assert.False(clips.RemoveKey(clip, 1, 0).IsError);
 
@@ -492,7 +492,7 @@ public sealed class AnimationTests : IDisposable
     [Fact]
     public void GivenAClipAddedFromItsCookedFile_WhenItPlays_ThenItsPartFollowsTheFilesKeys()
     {
-        var clip = _clips.AddFromFile("Animation/Wave.clip2d"u8);
+        var clip = _clips.AddFromFile("animation/wave.clip2d"u8);
         Assert.False(clip.IsError);
         var part = CreatePart(CreateCharacter(clip.Value), new AnimationPart { Track = 1 });
 
@@ -505,7 +505,7 @@ public sealed class AnimationTests : IDisposable
     [Fact]
     public void WhenAClipThatIsNotCookedIsAdded_ThenItIsAnError()
     {
-        var result = _clips.AddFromFile("Animation/Missing.clip2d"u8);
+        var result = _clips.AddFromFile("animation/missing.clip2d"u8);
 
         Assert.True(result.IsError);
         Assert.Equal(0, _clips.Count);
@@ -514,7 +514,7 @@ public sealed class AnimationTests : IDisposable
     [Fact]
     public void WhenAClipThatAssetyardDidNotCookIsAdded_ThenItIsAnError()
     {
-        var result = _clips.AddFromFile("Animation/Damaged.clip2d"u8);
+        var result = _clips.AddFromFile("animation/damaged.clip2d"u8);
 
         Assert.Equal(ErrorCode.FileDamaged, result.Error.Code);
         Assert.Equal(0, _clips.Count);
@@ -523,7 +523,7 @@ public sealed class AnimationTests : IDisposable
     [Fact]
     public void GivenACookedClip_WhenATrackIsLookedForByItsPartsName_ThenItIsFound()
     {
-        var clip = _clips.AddFromFile("Animation/Wave.clip2d"u8);
+        var clip = _clips.AddFromFile("animation/wave.clip2d"u8);
         Assert.False(clip.IsError);
 
         Assert.True(_clips.TryFindTrack(clip.Value, "Body"u8, out var body));
@@ -535,7 +535,7 @@ public sealed class AnimationTests : IDisposable
     [Fact]
     public void GivenACookedClip_WhenATrackIsLookedForByAnotherName_ThenItIsNotFound()
     {
-        var clip = _clips.AddFromFile("Animation/Wave.clip2d"u8);
+        var clip = _clips.AddFromFile("animation/wave.clip2d"u8);
         Assert.False(clip.IsError);
 
         Assert.False(_clips.TryFindTrack(clip.Value, "Leg"u8, out _));
@@ -555,7 +555,7 @@ public sealed class AnimationTests : IDisposable
     [Fact]
     public void WhenACookedClipWhoseNamesAreCutShortIsAdded_ThenItIsAnError()
     {
-        var result = _clips.AddFromFile("Animation/CutShort.clip2d"u8);
+        var result = _clips.AddFromFile("animation/cutshort.clip2d"u8);
 
         Assert.Equal(ErrorCode.FileDamaged, result.Error.Code);
         Assert.Equal(0, _clips.Count);

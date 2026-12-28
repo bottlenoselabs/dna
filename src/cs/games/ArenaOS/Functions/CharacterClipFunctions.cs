@@ -9,25 +9,25 @@ internal static class CharacterClipFunctions
 
     public static Result<CharacterClips> Read(in AnimationClips clips)
     {
-        var idle = clips.AddFromFile("Characters/Idle.clip2d"u8);
+        var idle = clips.AddFromFile("characters/idle.clip2d"u8);
         if (idle.IsError)
         {
             return idle.Error;
         }
 
-        var run = clips.AddFromFile("Characters/Run.clip2d"u8);
+        var run = clips.AddFromFile("characters/run.clip2d"u8);
         if (run.IsError)
         {
             return run.Error;
         }
 
-        var jump = clips.AddFromFile("Characters/Jump.clip2d"u8);
+        var jump = clips.AddFromFile("characters/jump.clip2d"u8);
         if (jump.IsError)
         {
             return jump.Error;
         }
 
-        var fall = clips.AddFromFile("Characters/Fall.clip2d"u8);
+        var fall = clips.AddFromFile("characters/fall.clip2d"u8);
         if (fall.IsError)
         {
             return fall.Error;

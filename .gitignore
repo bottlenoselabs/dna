@@ -2,7 +2,7 @@
 
 /nupkg
 
-**/Assets/Cooked/
+**/assets/cooked/
 
 *.writing
 
