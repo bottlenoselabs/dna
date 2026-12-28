@@ -61,6 +61,12 @@ public struct GameClock
         _waiting += StepLength;
     }
 
+    public void GoTo(long stepCount)
+    {
+        StepCount = stepCount;
+        _waiting = 0;
+    }
+
     public bool TryStep()
     {
         if (_waiting < StepLength)

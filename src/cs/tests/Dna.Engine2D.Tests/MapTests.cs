@@ -77,6 +77,49 @@ public sealed class MapTests : IDisposable
     }
 
     [Fact]
+    public void WhenAMapIsEditedAndTheEditIsUndone_ThenItsHashIsDifferentAndThenTheSame()
+    {
+        var map = Map.ReadFromFile("maps/hills.map2d"u8).Value;
+        var hash = map.GetHash();
+        var entity = map.Entities[0];
+        MapEntity[] changedEntities =
+        [
+            entity with { Kind = 1 - entity.Kind },
+            entity with { Position = entity.Position + Vector2.UnitX },
+            entity with { Position = entity.Position + Vector2.UnitY }
+        ];
+
+        map.SetTile(0, 4, 1);
+        Assert.NotEqual(hash, map.GetHash());
+        map.SetTile(0, 4, 0);
+        foreach (var changed in changedEntities)
+        {
+            map.SetEntity(0, changed);
+            Assert.NotEqual(hash, map.GetHash());
+        }
+
+        map.SetEntity(0, entity);
+
+        Assert.Equal(hash, map.GetHash());
+        map.Destroy();
+    }
+
+    [Fact]
+    public void WhenAMapHasAnotherShapeOrSize_ThenItsHashIsDifferent()
+    {
+        var hash = GetHash(_hills);
+        var withAnotherShape = _hills.ToArray();
+        withAnotherShape[HeaderBytes] = (byte)TileShape.GentleRisingRightLow;
+        var withAnotherSize = _hills.ToArray();
+        _hills.AsSpan(4, sizeof(int)).CopyTo(withAnotherSize.AsSpan(8));
+        _hills.AsSpan(8, sizeof(int)).CopyTo(withAnotherSize.AsSpan(4));
+
+        Assert.Equal(hash, GetHash(_hills));
+        Assert.NotEqual(hash, GetHash(withAnotherShape));
+        Assert.NotEqual(hash, GetHash(withAnotherSize));
+    }
+
+    [Fact]
     public void GivenTilesSideBySide_WhenAMapsShapesAreMade_ThenTheyAreOneBox()
     {
         var map = Map.ReadFromFile("maps/hills.map2d"u8).Value;
@@ -180,6 +223,15 @@ public sealed class MapTests : IDisposable
             Box = box,
             IsRisingRight = isRisingRight
         };
+    }
+
+    private ulong GetHash(byte[] bytes)
+    {
+        File.WriteAllBytes(_damagedPath, bytes);
+        var map = Map.ReadFromFile(System.Text.Encoding.UTF8.GetBytes($"maps/{_name}")).Value;
+        var hash = map.GetHash();
+        map.Destroy();
+        return hash;
     }
 
     private void AssertDamaged(byte[] bytes)

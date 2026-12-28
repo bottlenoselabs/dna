@@ -293,6 +293,24 @@ copy.Destroy();
 - **What a component, a singleton or a system made isn't copied,** such as the items of an array. Don't destroy what a saved component made while the copy is used, and destroy what was made after the save before you restore.
 - **What's outside of the world is the game's to keep,** such as its [clock](03-time.md).
 
+## Sending a world
+
+`Write` adds a world to an array of bytes, which another run of the same game reads, such as one on another computer:
+
+```csharp
+var bytes = ArrayDynamic.Create<byte>(Memory.Allocator);
+world.Write(bytes);
+
+var read = otherWorld.Read(bytes);
+bytes.Destroy();
+```
+
+- **Make the world that reads as the other one was made,** with the same systems, and then `Read`. Its entities, singletons and systems are then those that were written, and the same input gives the same game.
+- **What's marked [`[NotState]`](02-input.md#checking-that-a-replay-plays-the-same) isn't sent.** The world that reads keeps its own, also on an entity that both worlds have. So check that it has the same map, for example.
+- **`Read` returns an error for bytes that are damaged,** or from a version of the game with other components, fields or systems, and the world stays as it was. It doesn't notice a version that only does something else with them.
+- **It can't check what a value means to the game,** such as a number that's used as an index. Read only what comes from a player you trust.
+- **Write and read between two progresses,** as with a copy.
+
 ## Inspecting
 
 The [in-game editor](13-in-game-editor.md#windows)'s Entities window shows every world that's alive, with its systems, singletons, tables and entities.

@@ -459,7 +459,7 @@ public sealed class EntityTypeGeneratorTests
         Assert.Empty(diagnostics);
         Assert.Contains("public int StateSizeBytes => nint.Size == 4 ? 64 : 72;", source, StringComparison.Ordinal);
         Assert.Contains("StateRanges => nint.Size == 4 ? [0, 1, 4, 4, 16, 4, 24, 14, 40, 1, 48, 9] : [0, 1, 4, 4, 16, 4, 32, 14, 48, 1, 56, 9];", source, StringComparison.Ordinal);
-        Assert.Contains("SavedRanges => nint.Size == 4 ? [0, 1, 4, 4, 16, 22, 40, 1, 48, 9] : [0, 1, 4, 4, 16, 4, 24, 22, 48, 1, 56, 9];", source, StringComparison.Ordinal);
+        Assert.Contains("EntityOffsets => nint.Size == 4 ? [20] : [24];", source, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -617,7 +617,7 @@ public sealed class EntityTypeGeneratorTests
         var (diagnostics, source) = Generate(state);
 
         Assert.Empty(diagnostics);
-        Assert.Contains("SavedRanges => [0, 4];", source, StringComparison.Ordinal);
+        Assert.Contains("EntityOffsets => [];", source, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -755,6 +755,110 @@ public sealed class EntityTypeGeneratorTests
 
         Assert.Empty(diagnostics);
         Assert.Equal(string.Empty, source);
+    }
+
+    [Fact]
+    public void GivenATypeOfAnotherProject_WhenTheCodeIsGenerated_ThenItsStateHasTheSameLayoutAsInItsOwn()
+    {
+        var state = CreateState(string.Empty, string.Empty);
+        const string use = """
+            using bottlenoselabs.Dna.Framework;
+
+            namespace Uses;
+
+            internal static class Use
+            {
+                public static void Run(World world)
+                {
+                    world.Set(default(Game.Bag));
+                }
+            }
+            """;
+        var own = CreateCompilation("Own", [state]);
+        var uses = CreateCompilation("Uses", [use]).AddReferences(GetImage(own));
+
+        var ownSource = RunGenerator(own, out _);
+        var usesSource = RunGenerator(uses, out _);
+
+        Assert.Equal(GetStateLayout(ownSource), GetStateLayout(usesSource));
+    }
+
+    [Theory]
+    [InlineData("int Count", "int Number", false)]
+    [InlineData("int Count", "float Count", false)]
+    [InlineData("Slow, Fast", "Fast, Slow", false)]
+    [InlineData("Slow, Fast", "Slow, Fast = 5", false)]
+    [InlineData("InlineArray(2)", "InlineArray(3)", false)]
+    [InlineData("long Price", "long Cost", false)]
+    [InlineData("int Shown", "float Drawn", true)]
+    [InlineData("Plain, Bright", "Bright, Plain", true)]
+    public void WhenAFieldChanges_ThenTheLayoutOfTheStateDoesOnlyIfItIsInTheState(
+        string before,
+        string after,
+        bool isSame)
+    {
+        var (_, source) = Generate(CreateState(string.Empty, string.Empty));
+
+        var (_, changed) = Generate(CreateState(before, after));
+
+        Assert.Equal(isSame, GetStateLayout(source) == GetStateLayout(changed));
+    }
+
+    private static string CreateState(string before, string after)
+    {
+        const string state = """
+            using bottlenoselabs.Dna.Framework;
+
+            namespace Game;
+
+            public enum Pace { Slow, Fast }
+
+            public enum Look { Plain, Bright }
+
+            public struct Item
+            {
+                public long Price;
+            }
+
+            [System.Runtime.CompilerServices.InlineArray(2)]
+            public struct Items
+            {
+                private Item _first;
+            }
+
+            public readonly struct Hidden
+            {
+                private readonly int _value;
+                public int Other { get; init; }
+            }
+
+            public struct Bag
+            {
+                public int Count;
+                public Pace Pace;
+                public Items Items;
+                public Hidden Hidden;
+                public Entity Target;
+                [NotState]
+                public int Shown;
+                [NotState]
+                public Look Look;
+
+                public static void Add(World world)
+                {
+                    world.Set(default(Bag));
+                }
+            }
+            """;
+        return before.Length == 0 ? state : state.Replace(before, after, StringComparison.Ordinal);
+    }
+
+    private static string GetStateLayout(string source)
+    {
+        const string start = "ulong StateLayoutHash => ";
+        var index = source.IndexOf(start, StringComparison.Ordinal);
+        Assert.True(index >= 0);
+        return source[index..].Split(';')[0];
     }
 
     private static (ImmutableArray<Diagnostic> Diagnostics, string Source) Generate(params string[] files)

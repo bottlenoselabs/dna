@@ -73,6 +73,21 @@ public partial struct Map
         EditCount++;
     }
 
+    public readonly ulong GetHash()
+    {
+        var hash = FileHash.Create(_cells.Bytes);
+        hash = FileHash.Add(hash, (uint)_columnCount);
+        hash = FileHash.Add(hash, _shapes.Bytes);
+        foreach (ref readonly var entity in Entities)
+        {
+            hash = FileHash.Add(hash, GetKindName(entity.Kind));
+            hash = FileHash.Add(hash, BitConverter.SingleToUInt32Bits(entity.Position.X));
+            hash = FileHash.Add(hash, BitConverter.SingleToUInt32Bits(entity.Position.Y));
+        }
+
+        return hash;
+    }
+
     internal readonly bool HasSameSize(in Map other)
     {
         return _columnCount == other._columnCount && _rowCount == other._rowCount && _tileCount == other._tileCount;

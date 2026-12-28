@@ -82,6 +82,21 @@ public sealed class GameClockTests : IDisposable
         Assert.Equal(3, TakeSteps(ref clock));
     }
 
+    [Fact]
+    public void WhenAClockGoesToAStep_ThenItsNextStepIsAWholeOneAfterIt()
+    {
+        var clock = new GameClock(100) { Speed = 2 };
+        clock.Advance(TimeSpan.FromMilliseconds(4));
+
+        clock.GoTo(50);
+
+        Assert.Equal(0, clock.StepFraction);
+        Assert.Equal(2, clock.Speed);
+        clock.Advance(TimeSpan.FromMilliseconds(5));
+        Assert.Equal(1, TakeSteps(ref clock));
+        Assert.Equal(51, clock.StepCount);
+    }
+
     [Theory]
     [InlineData(0.5, 5)]
     [InlineData(2, 20)]
