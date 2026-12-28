@@ -70,6 +70,34 @@ public sealed class AudioTests : IDisposable
         Assert.Equal(SoundQueue.Capacity / 128f, Mix(1)[0], 0.0001f);
     }
 
+    [Theory]
+    [InlineData(100, 0.25f)]
+    [InlineData(50, 0.0625f)]
+    [InlineData(0, 0)]
+    [InlineData(200, 0.25f)]
+    [InlineData(-1, 0)]
+    public void GivenAPlayersVolume_WhenASoundIsPlayed_ThenItsLoudnessIsTheVolumeSquared(int percent, float expected)
+    {
+        Audio.VolumePercent = percent;
+        _ = Mix(1);
+
+        Play(Read(Cook(1, Quarter)).Value, 1);
+
+        Assert.Equal([expected, expected], Mix(1));
+    }
+
+    [Fact]
+    public void GivenASoundThatPlays_WhenTheVolumeChanges_ThenItGetsThereGradually()
+    {
+        Play(Read(CookLong(Quarter)).Value, 1);
+        _ = Mix(1);
+
+        Audio.VolumePercent = 0;
+
+        Assert.Equal([0.1875f, 0.1875f, 0.125f, 0.125f, 0.0625f, 0.0625f, 0, 0], Mix(4));
+        Assert.Equal([0, 0], Mix(1));
+    }
+
     [Fact]
     public void WhenAWorldHasNoQueue_ThenPlayingItDoesNothing()
     {

@@ -210,6 +210,7 @@ internal struct ArenaOSGame : IGame
 
                 menus.Show(
                     world,
+                    sounds.Shot,
                     ref playerInput,
                     ref hudScale);
 

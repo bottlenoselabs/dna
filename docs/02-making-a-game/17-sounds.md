@@ -13,6 +13,7 @@ shot.Destroy();
 ```
 
 - **`Play(sound, volume)`** has a volume of 1 if left out. A sound that's played several times before `Audio.Play` is heard once, at the loudest volume.
+- **The player's volume** is a [setting](10-ui.md#safe-area-volume-and-reduced-motion) for the game's menu.
 - **32 sounds** play at once. One more fades out the oldest.
 - **`Destroy`** fades the sound out if it's playing.
 - **The `SoundQueue` isn't part of the game's state,** so sounds don't change a [replay](02-input.md).

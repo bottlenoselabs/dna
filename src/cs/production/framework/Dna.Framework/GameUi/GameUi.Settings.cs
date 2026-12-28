@@ -9,6 +9,7 @@ public static partial class GameUi
     private const float SmallestSafeAreaPercent = 80;
     private const float LargestSafeAreaPercent = 100;
     private const float SafeAreaStep = 5;
+    private const float VolumeStep = 5;
     private const int MaximumNumberLength = 3;
 
     internal static float SafeAreaPercent
@@ -27,6 +28,8 @@ public static partial class GameUi
 
     private static ReadOnlySpan<byte> ReduceMotionPath => "reduce-motion.txt"u8;
 
+    private static ReadOnlySpan<byte> VolumePath => "volume.txt"u8;
+
     private static bool AreSettingsKept => Game.HasWindow && !Game.IsRecordingOrReplaying;
 
     public static void ReadSettings()
@@ -38,6 +41,7 @@ public static partial class GameUi
 
         SafeAreaPercent = ReadNumber(SafeAreaPath, (int)DefaultSafeAreaPercent);
         IsMotionReduced = ReadNumber(ReduceMotionPath, 0) != 0;
+        Audio.VolumePercent = ReadNumber(VolumePath, Audio.DefaultVolumePercent);
     }
 
     public static GpuViewport GetSafeArea(in GpuViewport area)
@@ -85,6 +89,39 @@ public static partial class GameUi
     public static void ResetReduceMotion()
     {
         SetReduceMotion(false);
+    }
+
+    public static bool MenuVolume()
+    {
+        var options = new GameUiMenuSliderOptions
+        {
+            Maximum = 100,
+            Step = VolumeStep,
+            Unit = "%"u8,
+            Hint = "How loud the game is."u8
+        };
+        var percent = (float)Audio.VolumePercent;
+        if (!MenuSlider("Volume"u8, ref percent, options))
+        {
+            return false;
+        }
+
+        SetVolume((int)percent);
+        return true;
+    }
+
+    public static void ResetVolume()
+    {
+        SetVolume(Audio.DefaultVolumePercent);
+    }
+
+    private static void SetVolume(int percent)
+    {
+        Audio.VolumePercent = percent;
+        if (AreSettingsKept)
+        {
+            WriteNumber(VolumePath, percent);
+        }
     }
 
     private static void SetSafeArea(float percent)
