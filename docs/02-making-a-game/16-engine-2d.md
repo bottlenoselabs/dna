@@ -523,7 +523,7 @@ foreach (ref readonly var hit in hits)
 - **A box turns with its entity.** An entity that's skewed, by a turned parent and a child that's scaled more one way than the other, has the box around its box.
 - **A `CollisionPoint`** makes its entity a point that's tested along its path: from where it was in the world when the systems last ran, to where it is now. The first time, it's tested where it is, so a bullet that's made and moved in the same step isn't tested on the way.
 - **A point that's `Hidden` isn't tested,** and its path starts again where it shows. To move a point without testing the way, set its `CollisionPoint` again.
-- **`Collision.AddSystems`** adds two systems: `CollisionDetectionBroadphase` gathers the entities' boxes, and `CollisionDetectionNarrowphase` tests each point's path against them. They run in the phase `OnValidate`, after the game's systems in `OnUpdate` have moved things. It adds the singletons `CollisionEntities`, `CollisionHits` and `CollisionOverlay` too, and the world frees them all.
+- **`Collision.AddSystems`** adds three systems: `CollisionDetectionBroadphase` gathers the entities' boxes, `CollisionDetectionNarrowphase` tests each point's path against them, on all of the CPU's cores, and `CollisionHitsGathering` lists the hits. They run in the phase `OnValidate`, after the game's systems in `OnUpdate` have moved things. It adds the singletons `CollisionEntities`, `CollisionHits` and `CollisionOverlay` too, and the world frees them all.
 - **It places the entities in the world first,** in `OnValidate` too. So in a world with collision, `WorldTransformUpdating` runs twice in a step: before the points are tested, and in `PreStore` for what's drawn.
 - **The level is the world's `CollisionLevel`,** which the game sets with `world.Set`, and destroys. A world without one has no level.
 - **`CollisionHits`** has the hits of the last run only. `CollisionHit.Point` is the entity whose point it is. `Entity` is the entity whose box was hit, and none for one of the level's boxes.
@@ -560,6 +560,7 @@ Each part has a [budget](15-profiler.md#budgets) in the code: a share of a frame
 | `Tile maps` | 1.2% | 0.2 | The cells that the camera sees are found and drawn, for every tile map, whatever its size |
 | `CollisionDetectionBroadphase` | 0.6% | 0.1 | The boxes of 64 entities are gathered, in a step |
 | `CollisionDetectionNarrowphase` | 3% | 0.5 | 10,000 points are tested against a level's boxes and slopes and 64 entities' boxes, in a step |
+| `CollisionHitsGathering` | 0.6% | 0.1 | The hits of 10,000 points are listed, in a step |
 | `AnimationPosing` | 1.8% | 0.3 | 64 characters of 8 parts are posed, in a step |
 | `SpriteAnimating` | 0.6% | 0.1 | 1,000 sprites show their frame, in a step |
 | `ParticleMoving` | 3% | 0.5 | 10,000 particles move, in a step |
@@ -586,4 +587,4 @@ A frame took 0.58 milliseconds on average. How long the GPU takes to draw the sp
 | The same, with the backdrop 4,096 by 4,096 cells, then 16,384 by 16,384, in a run of each | 0.001 | 0.001 |
 | 64, the most a renderer draws, each 256 by 256, in three runs | 0.02 to 0.03 | 0.03 to 0.04 |
 
-The two `CollisionDetection` blocks were measured with arenaOS's crowd of 64 characters and its storm of 10,000 bullets, the same way, in four runs, with a load average of 1.9 to 2.6. `CollisionDetectionBroadphase` took 0.003 milliseconds on average and 0.004 to 0.014 in the slowest of 240 frames. `CollisionDetectionNarrowphase` took 0.30 to 0.31 and 0.40 to 0.41, and 3 frames of one run were over its target.
+The collision's blocks were measured with arenaOS's crowd of 64 characters and its storm of 10,000 bullets, the same way, in four runs, with a load average of 1.9 to 2.6. `CollisionDetectionBroadphase` took 0.003 milliseconds on average and 0.004 to 0.014 in the slowest of 240 frames. In four runs of 1,800 frames, with a load average of 3.1 to 5, `CollisionDetectionNarrowphase` took 0.10 milliseconds on average and `CollisionHitsGathering` 0.01.

@@ -77,13 +77,14 @@ arenaOS is made to hold 60 frames a second with 64 characters and 10,000 bullets
 | `ParticleMoving` | 3% | The engine moves the smoke and the debris |
 | `CollisionDetectionBroadphase` | 0.6% | The engine gathers the 64 characters' boxes |
 | `CollisionDetectionNarrowphase` | 3% | The engine tests the 10,000 bullets' paths against the blocks, the slopes and the characters' boxes |
+| `CollisionHitsGathering` | 0.6% | The engine lists the bullets' hits |
 | `WorldTransformUpdating` | 3% | The engine places the characters and the 10,000 bullets in the world, before the bullets are tested and again before they're drawn |
 | `WorldTransformKeeping` | 0.6% | The engine keeps where they were in the last step, to draw them between steps |
 | `Sprites` | 6% | The engine writes their sprites into the GPU's memory |
 | `Draw order` | 1.8% | The engine sorts them into the order they're drawn in |
 | `Tile maps` | 1.2% | The engine finds and draws the tiles that the camera sees, of the walls, the pillars and the backdrop |
 
-- **The last ten are [DNA Engine 2D's own budgets](../02-making-a-game/16-engine-2d.md#performance-budgets),** which a game that's made with it has to meet too.
+- **The last eleven are [DNA Engine 2D's own budgets](../02-making-a-game/16-engine-2d.md#performance-budgets),** which a game that's made with it has to meet too.
 - **The player can't shoot 10,000 bullets, and six enemies aren't 63,** so the in-game editor's Arena window has a cheat for each:
   - Bullet storm fills the arena with 10,000 bullets. They end at a character, don't hurt it, and make no debris.
   - Crowd fills the arena with 64 characters, and no [round](#rounds) is counted.
@@ -118,16 +119,16 @@ With Zero C#, on a Mac with an Apple M4, without a window, started with `taskpol
 | `Bullets` | 0.6% | 0% to 0.02% |
 | `BulletHits` | 1.2% | 0% to 0.11% |
 | `MoveCharacters` | 1.2% | 0.01% to 0.05% |
-| `CollisionDetectionNarrowphase` | 3% | 0.01% to 1.09% |
 
 Every replay was within its budgets, at thermal level 0, with a load average of 6.5.
+
+`CollisionDetectionNarrowphase` and `CollisionHitsGathering` are measured on [DNA Engine 2D's page](../02-making-a-game/16-engine-2d.md).
 
 The engine's parts, in four runs of 3,700 frames with the storm and the crowd on, at thermal level 0. The times are in milliseconds, from the fastest run to the slowest:
 
 | Block | Budget, in milliseconds | On average | The slowest of 240 frames |
 |---|---|---|---|
 | `CollisionDetectionBroadphase` | 0.1 | 0.003 | 0.004 to 0.014 |
-| `CollisionDetectionNarrowphase` | 0.5 | 0.30 to 0.31 | 0.40 to 0.41 |
 | `WorldTransformUpdating`, each of its two runs | 0.5 | 0.009 | 0.01 to 0.02 |
 | `Sprites` | 1 | 0.04 | 0.05 to 0.06 |
 | `Draw order` | 0.3 | 0.08 to 0.09 | 0.10 to 0.12 |

@@ -27,6 +27,7 @@ public sealed class CollisionOverlayTests : IDisposable
     public CollisionOverlayTests()
     {
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
+        Assert.False(Jobs.Initialize(new JobsOptions { WorkerCount = 3 }).IsError);
         _world = World.Create("Overlay"u8);
         Transforms.AddSystems(_world);
         Collision.AddSystems(_world);
@@ -46,6 +47,7 @@ public sealed class CollisionOverlayTests : IDisposable
         _commandPool.Destroy();
         _completion.Destroy();
         GpuDevice.Shutdown();
+        Jobs.Shutdown();
         Memory.Shutdown();
     }
 

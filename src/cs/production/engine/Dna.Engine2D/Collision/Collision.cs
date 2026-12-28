@@ -15,8 +15,11 @@ public static partial class Collision
 
         world.Set(default(CollisionEntities));
         world.Set(default(CollisionHits));
+        world.Set(default(CollisionHitsOfPoints));
+        var points = world.Query<WorldTransform, CollisionPoint>();
         Transforms.AddSystems(world, SystemPhase.OnValidate);
-        world.AddSystem(new CollisionDetectionBroadphase(world), SystemPhase.OnValidate);
-        world.AddSystem(new CollisionDetectionNarrowphase(world), SystemPhase.OnValidate);
+        world.AddSystem(new CollisionDetectionBroadphase(world, points), SystemPhase.OnValidate);
+        world.AddSystem(default(CollisionDetectionNarrowphase), points, SystemPhase.OnValidate);
+        world.AddSystem(default(CollisionHitsGathering), SystemPhase.OnValidate);
     }
 }

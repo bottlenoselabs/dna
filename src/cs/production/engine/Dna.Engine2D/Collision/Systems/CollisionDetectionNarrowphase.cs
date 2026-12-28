@@ -3,73 +3,60 @@
 
 namespace bottlenoselabs.Dna.Engine2D;
 
-[NotState]
-internal struct CollisionDetectionNarrowphase : ISystem
+internal readonly struct CollisionDetectionNarrowphase : IParallelSystem
 {
     public static float BudgetShare => 0.03f;
 
-    private const int MostHitsOfAPoint = 2;
-
-    private readonly EntityQuery _points;
-    private MemoryBlock _hits;
-
-    public CollisionDetectionNarrowphase(World world)
+    public void Run(
+        in EntityTable table,
+        int start,
+        int end)
     {
-        _points = world.Query<WorldTransform, CollisionPoint>();
-    }
-
-    public void Run(World world)
-    {
-        CollisionMemoryFunctions.Reserve<CollisionHit>(ref _hits, MostHitsOfAPoint * _points.Count);
-        var hits = _hits.AsSpan<CollisionHit>();
-        var count = 0;
-        ref readonly var level = ref world.Get<CollisionLevel>();
-        ref readonly var entities = ref world.Get<CollisionEntities>();
-        foreach (var table in _points)
+        ref readonly var level = ref table.GetSingleton<CollisionLevel>();
+        ref readonly var entities = ref table.GetSingleton<CollisionEntities>();
+        ref readonly var hitsOfPoints = ref table.GetSingleton<CollisionHitsOfPoints>();
+        var hits = hitsOfPoints.GetHits(table);
+        var hitCounts = hitsOfPoints.GetHitCounts(table);
+        ReadOnlySpan<WorldTransform> worldTransforms = table.GetSpan<WorldTransform>();
+        var points = table.GetSpan<CollisionPoint>();
+        var entitiesOfTable = table.GetEntities();
+        for (var row = start; row < end; row++)
         {
-            ReadOnlySpan<WorldTransform> worldTransforms = table.GetSpan<WorldTransform>();
-            var points = table.GetSpan<CollisionPoint>();
-            var entitiesOfTable = table.GetEntities();
-            for (var row = 0; row < points.Length; row++)
+            ref readonly var worldTransform = ref worldTransforms[row];
+            ref var point = ref points[row];
+            var position = worldTransform.Matrix.Translation;
+            var isTested = !worldTransform.IsHidden && float.IsFinite(position.X) && float.IsFinite(position.Y);
+            var pathStart = point.IsPlaced ? point.Position : position;
+            point.Start = pathStart;
+            point.Position = position;
+            point.IsPlaced = isTested;
+            hitCounts[row] = 0;
+            if (!isTested)
             {
-                ref readonly var worldTransform = ref worldTransforms[row];
-                ref var point = ref points[row];
-                var position = worldTransform.Matrix.Translation;
-                var isTested = !worldTransform.IsHidden && float.IsFinite(position.X) && float.IsFinite(position.Y);
-                var start = point.IsPlaced ? point.Position : position;
-                point.Start = start;
-                point.Position = position;
-                point.IsPlaced = isTested;
-                if (!isTested)
-                {
-                    continue;
-                }
-
-                var displacement = position - start;
-                var levelHit = default(CollisionHit);
-                var isStopped = level.IsAlive && level.TryHitSegment(start, displacement, out levelHit);
-                var startToStop = isStopped ? levelHit.Position - start : displacement;
-                if (entities.TryHitSegment(start, startToStop, out var entityHit))
-                {
-                    entityHit.Point = entitiesOfTable[row];
-                    hits[count] = entityHit;
-                    count++;
-                }
-
-                if (isStopped)
-                {
-                    levelHit.Point = entitiesOfTable[row];
-                    hits[count] = levelHit;
-                    count++;
-                }
+                continue;
             }
+
+            var firstHit = CollisionHitsOfPoints.MostHitsOfAPoint * row;
+            var count = 0;
+            var displacement = position - pathStart;
+            var levelHit = default(CollisionHit);
+            var isStopped = level.IsAlive && level.TryHitSegment(pathStart, displacement, out levelHit);
+            var startToStop = isStopped ? levelHit.Position - pathStart : displacement;
+            if (entities.TryHitSegment(pathStart, startToStop, out var entityHit))
+            {
+                entityHit.Point = entitiesOfTable[row];
+                hits[firstHit] = entityHit;
+                count++;
+            }
+
+            if (isStopped)
+            {
+                levelHit.Point = entitiesOfTable[row];
+                hits[firstHit + count] = levelHit;
+                count++;
+            }
+
+            hitCounts[row] = (byte)count;
         }
-
-        world.Get<CollisionHits>().Set(_hits, count);
-    }
-
-    public void Destroy()
-    {
-        Memory.Allocator.Free(_hits);
     }
 }
