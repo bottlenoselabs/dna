@@ -9,6 +9,6 @@ internal struct EntityTableState
     public int Count;
     public int Capacity;
     public uint ChangeCount;
-    public MemoryBlock EntityBlock;
+    public EntityTableColumnMemory Entities;
     public MemoryBlock Columns;
 }

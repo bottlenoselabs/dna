@@ -102,9 +102,9 @@ internal struct WorldState
         _isProgressing = false;
         if (_tables.IsAlive)
         {
-            foreach (ref readonly var table in _tables.AsSpan())
+            foreach (ref var table in _tables.AsSpan())
             {
-                FreeTable(table);
+                FreeTable(ref table);
             }
         }
 
@@ -841,7 +841,7 @@ internal struct WorldState
             component = component + 1 < World.MaximumComponentCount ? table.Mask.FindShared(table.Mask, component + 1) : -1;
         }
 
-        return EntityStateFunctions.Hash(hash, table.EntityBlock.AsSpan<Entity>()[..table.Count]);
+        return EntityStateFunctions.Hash(hash, table.Entities.Block.AsSpan<Entity>()[..table.Count]);
     }
 
     private readonly ulong HashColumn(in EntityTableState table, int component)
@@ -979,7 +979,7 @@ internal struct WorldState
     internal readonly ReadOnlySpan<Entity> GetEntitiesOfTable(int table)
     {
         ref readonly var found = ref _tables[table];
-        return found.EntityBlock.AsSpan<Entity>()[..found.Count];
+        return found.Entities.Block.AsSpan<Entity>()[..found.Count];
     }
 
     internal readonly ReadOnlySpan<Entity> GetTargetsOfTable<T>(int table)
@@ -1032,7 +1032,7 @@ internal struct WorldState
         int component)
     {
         var column = table.Mask.CountSharedBelow(EntityComponents.DataMask, component);
-        return ref table.Columns.GetRef<EntityTableColumn>(column).Block;
+        return ref table.Columns.GetRef<EntityTableColumn>(column).Memory.Block;
     }
 
     private static ref MemoryBlock GetColumnBlock(
@@ -1040,7 +1040,7 @@ internal struct WorldState
         int component)
     {
         var column = table.Mask.CountSharedBelow(EntityComponents.DataMask, component);
-        return ref table.Columns.GetRef<EntityTableColumn>(column).Block;
+        return ref table.Columns.GetRef<EntityTableColumn>(column).Memory.Block;
     }
 
     private static Span<T> GetColumn<T>(
@@ -1348,12 +1348,12 @@ internal struct WorldState
         ref var found = ref _tables[table];
         if (found.Count == found.Capacity && !Grow(ref found))
         {
-            Checks.Fail("There's no memory left for another entity with these components."u8);
+            Checks.Fail("There's no room for another entity with these components: the computer has no memory left, or one component of them all would take more than 2 GB or MemoryOptions.MaximumStackBytes."u8);
             return -1;
         }
 
         var row = found.Count;
-        found.EntityBlock.AsSpan<Entity>()[row] = entity;
+        found.Entities.Block.AsSpan<Entity>()[row] = entity;
         found.Count++;
         found.ChangeCount++;
         return row;
@@ -1363,22 +1363,17 @@ internal struct WorldState
     private bool Grow(ref EntityTableState table)
     {
         var capacity = Math.Max(FirstRowCapacity, table.Capacity * 2);
-        var entityBlock = _allocator.Reallocate(table.EntityBlock, capacity * sizeof(Entity));
-        if (entityBlock.IsEmpty)
+        if (!table.Entities.Grow(_allocator, capacity * (long)sizeof(Entity)))
         {
             return false;
         }
 
-        table.EntityBlock = entityBlock;
         foreach (ref var column in table.Columns.AsSpan<EntityTableColumn>())
         {
-            var grown = _allocator.Reallocate(column.Block, capacity * column.Size);
-            if (grown.IsEmpty)
+            if (!column.Memory.Grow(_allocator, capacity * (long)column.Size))
             {
                 return false;
             }
-
-            column.Block = grown;
         }
 
         table.Capacity = capacity;
@@ -1394,7 +1389,7 @@ internal struct WorldState
         var last = found.Count - 1;
         if (row != last)
         {
-            var entities = found.EntityBlock.AsSpan<Entity>();
+            var entities = found.Entities.Block.AsSpan<Entity>();
             var moved = entities[last];
             entities[row] = moved;
             _records[moved.Slot].Row = row;
@@ -1568,7 +1563,7 @@ internal struct WorldState
             for (var component = found.Mask.FindShared(relationshipMask, 0); component >= 0; component = found.Mask.FindShared(relationshipMask, component + 1))
             {
                 ReadOnlySpan<Entity> targets = GetColumnBlock(ref found, component).AsSpan<Entity>()[..found.Count];
-                ReadOnlySpan<Entity> entities = found.EntityBlock.AsSpan<Entity>()[..found.Count];
+                ReadOnlySpan<Entity> entities = found.Entities.Block.AsSpan<Entity>()[..found.Count];
                 for (var row = 0; row < targets.Length; row++)
                 {
                     if (targets[row] == target && !_records[entities[row].Slot].IsDying)
@@ -1605,14 +1600,14 @@ internal struct WorldState
         sources.Destroy();
     }
 
-    private readonly void FreeTable(in EntityTableState table)
+    private readonly void FreeTable(ref EntityTableState table)
     {
-        foreach (ref readonly var column in table.Columns.AsSpan<EntityTableColumn>())
+        foreach (ref var column in table.Columns.AsSpan<EntityTableColumn>())
         {
-            _allocator.Free(column.Block);
+            column.Memory.Free(_allocator);
         }
 
-        _allocator.Free(table.EntityBlock);
+        table.Entities.Free(_allocator);
         _allocator.Free(table.Columns);
     }
 }

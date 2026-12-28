@@ -8,7 +8,7 @@ The lowest [level](01-getting-started.md#runtime-framework-and-engine) comes fir
 
 **`Dna.Runtime`,** for any program ([#326](https://github.com/bottlenoselabs/dna/issues/326)):
 
-1. **Memory.** The entities' tables go on [stacks](../02-making-a-game/05-collections.md#arrays-on-a-stack), and then queues, maps and text.
+1. **Memory.** Queues, maps and text go on [stacks](../02-making-a-game/05-collections.md#arrays-on-a-stack).
 2. **Fibers.** A batch of work, which runs on a [worker](../02-making-a-game/11-workers.md), waits for another without holding up its thread ([#115](https://github.com/bottlenoselabs/dna/issues/115)).
 3. **Logs.** A log that says why a published game stopped ([#403](https://github.com/bottlenoselabs/dna/issues/403)).
 4. **Maths.** The same input gives the same game, checked between compilers and operating systems ([#418](https://github.com/bottlenoselabs/dna/issues/418)), and what 3D needs ([#412](https://github.com/bottlenoselabs/dna/issues/412)).
