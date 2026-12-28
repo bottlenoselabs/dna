@@ -77,8 +77,8 @@ public static partial class GameUi
         screen.ActiveTabId = 0;
         var background = new UiRectangle { Size = screen.Size };
         Ui.AddClip(background);
-        var dim = GetFade(ref state, screen.DimTime, DimSeconds);
-        Ui.AddRectangle(background, GetScrimColor(dim));
+        var fade = GetFade(ref state, screen.DimTime, DimSeconds);
+        Ui.AddRectangle(background, GetScrimColor(fade));
         if (!options.Kicker.IsEmpty)
         {
             AddLine(
@@ -145,9 +145,9 @@ public static partial class GameUi
         return 1 - (shareLeft * shareLeft);
     }
 
-    private static Vector4 GetScrimColor(float dim)
+    private static Vector4 GetScrimColor(float fade)
     {
-        var shareSeen = 1 - (Ui.Colors.Scrim.W * dim);
+        var shareSeen = 1 - (Ui.Colors.Scrim.W * fade);
         var linearShareSeen = shareSeen * shareSeen;
         var opacity = 1 - (Ui.State.ConvertsToLinear ? linearShareSeen : shareSeen);
         return Ui.Colors.Scrim with { W = opacity };
