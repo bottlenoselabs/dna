@@ -36,7 +36,7 @@ internal partial struct EditorState : IPluginState
     public StringFixed EnteredCommand;
     public bool IsCommandEntered;
     public StringFixed Command;
-    public DequeFixed<ConsoleLine> ConsoleLines;
+    public QueueBoundedInline<ConsoleLine, EditorConsoleLines> ConsoleLines;
     public int RecalledCommand;
     public StringFixed LogSearch;
     public long OpenLogEntry;
@@ -61,7 +61,7 @@ internal partial struct EditorState : IPluginState
     public bool IsLayoutKept;
     public MemoryBlock Allocators;
     public uint SelectedAllocator;
-    public DequeFixed<float> MemoryMegabytes;
+    public QueueBoundedInline<float, EditorMemoryMegabytes> MemoryMegabytes;
     public bool IsEditing;
     public MemoryBlock FrameMilliseconds;
     public bool IsOnlyOverBudget;

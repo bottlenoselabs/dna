@@ -319,6 +319,19 @@ public sealed class InputTests : IDisposable
     }
 
     [Fact]
+    public void GivenAnEventThatWasNotPolled_WhenTheInputIsInitializedAgain_ThenItIsForgotten()
+    {
+        Input.SetKey(Key.Space, true);
+        Input.BeginFrame();
+        Input.Shutdown();
+
+        Assert.False(Input.Initialize().IsError);
+
+        Assert.False(Input.PollEvent(out _));
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
     public void GivenNoMemory_WhenTheInputIsInitialized_ThenItIsAnError()
     {
         Input.Shutdown();

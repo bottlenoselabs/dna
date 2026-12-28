@@ -10,7 +10,6 @@ internal struct JobsState
     public MemoryBlock DataBlock;
     public MemoryBlock LinksBlock;
     public ArrayBounded<Thread> Workers;
-    public QueueFixed<int> Ready;
     public MemoryLock Lock;
     public int FirstFree;
     public int FirstFreeLink;
@@ -20,4 +19,5 @@ internal struct JobsState
     public int ReadyJobCount;
     public int IsStopping;
     public int StartedWorkerCount;
+    public QueueBoundedInline<int, JobIndices> Ready;
 }

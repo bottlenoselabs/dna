@@ -16,13 +16,12 @@ The other collections:
 
 | Collection | In place of .NET's |
 | --- | --- |
-| `QueueFixed<T>` | `Queue<T>` |
-| `DequeFixed<T>` | A queue that's added to and removed from at both ends |
+| [`QueueBoundedInline<T, TItems>`](#queues) | `Queue<T>` |
 | `ObjectPool<T>` | A list of objects that other objects refer to |
 | `HashSetFixed<T, THashKey>`, `HashSetDynamic<T>` | `HashSet<T>` |
 | `HashMapFixed<TKey, TValue, THashKey>`, `HashMapDynamic<TKey, TValue>` | `Dictionary<TKey, TValue>` |
 
-An `ArrayBounded…` or a `…Fixed<…>` collection never grows: adding to a full one fails a check, which ends the game. Except for inline arrays and [arrays on a stack](#arrays-on-a-stack), make one with `Create` and an allocator, and free it with `Destroy()`:
+A `…Bounded…` or a `…Fixed<…>` collection never grows: adding to a full one fails a check, which ends the game. Except for inline arrays, [queues](#queues) and [arrays on a stack](#arrays-on-a-stack), make one with `Create` and an allocator, and free it with `Destroy()`:
 
 ```csharp
 var enemies = ArrayBounded.Create<Enemy>(Memory.Allocator, 256);
@@ -48,7 +47,7 @@ scores.Destroy();
 - Making one can fail, such as when there's no memory left. Then `IsAlive` is `false`, and adding or using items ends the game. The [log](07-logging.md) says why.
 - A copy of a collection that isn't inline is the same collection, so pass it by value. Don't use any copy after `Destroy()`.
 - Destroy every collection made with `Create` before the game ends. Otherwise a check fails for its memory, and the log lists where it came from.
-- Arrays, queues, deques and object pools give their items by `ref`, and a map gives its values by `ref`, so you can change them in place.
+- Arrays, queues and object pools give their items by `ref`, and a map gives its values by `ref`, so you can change them in place.
 - C# checks that a `ref` or a span doesn't outlive the variable that has the array. To return one from an array that a function is given, take the array by `in`. To return one from an array in your own struct, mark the function `[UnscopedRef]`.
 - Adding to an array never moves its items, so a `ref` to one stays good until another is inserted or removed. Using it after that is a warning, [`DnaGame0020`](../03-working-on-dna/03-compiler-rules.md#game-code-rules). To keep track of one item, put it in an [object pool](#object-pools) and keep its id.
 - Adding to a `…Dynamic` map or set can move its items, so don't keep a `ref` from before. Moving them takes time, so pass `Create` a capacity that's usually enough.
@@ -101,6 +100,38 @@ _ = backpack.Items.Add(new Item { Weight = 3 });
 - A `default` one is ready to use.
 - A copy has its own items, so pass it by `ref` to change it.
 
+## Queues
+
+A `QueueBoundedInline` is an [inline array](#inline-arrays) whose items leave in the order they came. It suits a history that keeps the last items, such as a graph of the last two years:
+
+```csharp
+[ArrayFixed(720)]
+internal struct TemperatureDays
+{
+    private float _first;
+}
+
+internal struct History
+{
+    public QueueBoundedInline<float, TemperatureDays> Temperatures;
+}
+
+ref var temperatures = ref world.Get<History>().Temperatures;
+if (temperatures.IsFull)
+{
+    _ = temperatures.Dequeue();
+}
+
+_ = temperatures.Enqueue(temperature);
+
+var newest = temperatures.PeekBack();
+var oldest = temperatures.Peek();
+```
+
+- When a queue is full, `Enqueue` fails a check, so dequeue first to make room.
+- `queue[0]` is the oldest item, and `queue[queue.Count - 1]` is the newest. `foreach` goes from the oldest to the newest.
+- `AsSpans` gives the items as two spans, from the oldest. The second is empty unless the items go round the end of the queue's memory. [`EditorUi.Plot`](10-ui.md#widgets) takes a queue as it is.
+
 ## Object pools
 
 An object pool is for things that come and go while others refer to them, such as a missile that follows an enemy. Adding an item gives an `Id<T>`, which finds that item until it's removed, and never the item that takes its place:
@@ -130,31 +161,6 @@ enemies.Destroy();
 - Asking for an item that was removed, as in `enemies.Get(target)`, ends the game. Check with `Contains` first if the item may be gone.
 - When a pool is full, `Add` fails a check. In a build without checks, it gives an id that's `IsNone`.
 - Only use an id with the pool that gave it. Another pool of the same type can't always tell that it isn't its own.
-
-## Deques
-
-A deque is added to and removed from at both ends. `DequeFixed<T>` suits a history that keeps the last items, such as a graph of the last two years:
-
-```csharp
-var temperatures = DequeFixed.Create<float>(Memory.Allocator, 720);
-
-if (temperatures.IsFull)
-{
-    _ = temperatures.PopFront();
-}
-
-_ = temperatures.PushBack(temperature);
-
-var newest = temperatures.PeekBack();
-var oldest = temperatures[0];
-
-temperatures.Destroy();
-```
-
-- `PushBack` and `PushFront` add an item at the back or the front, and `PopBack` and `PopFront` take one away.
-- When a `DequeFixed<T>` is full, pushing fails a check, so pop first to make room.
-- `deque[0]` is the front, and `deque[deque.Count - 1]` is the back. `foreach` goes from the front to the back.
-- `AsSpans` gives the items as two spans, from the front. The second is empty unless the items go round the end of the deque's memory. [`EditorUi.Plot`](10-ui.md#widgets) takes a deque as it is.
 
 ## Fixed maps and sets
 

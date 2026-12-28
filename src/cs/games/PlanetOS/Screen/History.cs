@@ -4,40 +4,18 @@
 namespace bottlenoselabs.Dna.Games.PlanetOS;
 
 [NotState]
-public readonly struct History
+public struct History
 {
     public const int DayCount = 2 * Climate.DaysPerYear;
 
-    public DequeFixed<float> Temperatures { get; private init; }
-
-    public DequeFixed<float> PercentsOfIce { get; private init; }
-
-    public DequeFixed<float> PercentsOfClouds { get; private init; }
-
-    public DequeFixed<float> PercentsOfLandWithPlants { get; private init; }
-
-    public DequeFixed<float> Grazers { get; private init; }
-
-    public DequeFixed<float> Hunters { get; private init; }
-
-    public DequeFixed<float> PercentsOfCarbonDioxide { get; private init; }
-
-    public DequeFixed<float> PercentsOfOxygen { get; private init; }
-
-    internal static History Create()
-    {
-        return new History
-        {
-            Temperatures = DequeFixed.Create<float>(Memory.Allocator, DayCount),
-            PercentsOfIce = DequeFixed.Create<float>(Memory.Allocator, DayCount),
-            PercentsOfClouds = DequeFixed.Create<float>(Memory.Allocator, DayCount),
-            PercentsOfLandWithPlants = DequeFixed.Create<float>(Memory.Allocator, DayCount),
-            Grazers = DequeFixed.Create<float>(Memory.Allocator, DayCount),
-            Hunters = DequeFixed.Create<float>(Memory.Allocator, DayCount),
-            PercentsOfCarbonDioxide = DequeFixed.Create<float>(Memory.Allocator, DayCount),
-            PercentsOfOxygen = DequeFixed.Create<float>(Memory.Allocator, DayCount)
-        };
-    }
+    public QueueBoundedInline<float, HistoryDays> Temperatures;
+    public QueueBoundedInline<float, HistoryDays> PercentsOfIce;
+    public QueueBoundedInline<float, HistoryDays> PercentsOfClouds;
+    public QueueBoundedInline<float, HistoryDays> PercentsOfLandWithPlants;
+    public QueueBoundedInline<float, HistoryDays> Grazers;
+    public QueueBoundedInline<float, HistoryDays> Hunters;
+    public QueueBoundedInline<float, HistoryDays> PercentsOfCarbonDioxide;
+    public QueueBoundedInline<float, HistoryDays> PercentsOfOxygen;
 
     internal void Record(World world)
     {
@@ -68,35 +46,23 @@ public readonly struct History
     {
         if (Temperatures.IsFull)
         {
-            _ = Temperatures.PopFront();
-            _ = PercentsOfIce.PopFront();
-            _ = PercentsOfClouds.PopFront();
-            _ = PercentsOfLandWithPlants.PopFront();
-            _ = Grazers.PopFront();
-            _ = Hunters.PopFront();
-            _ = PercentsOfCarbonDioxide.PopFront();
-            _ = PercentsOfOxygen.PopFront();
+            _ = Temperatures.Dequeue();
+            _ = PercentsOfIce.Dequeue();
+            _ = PercentsOfClouds.Dequeue();
+            _ = PercentsOfLandWithPlants.Dequeue();
+            _ = Grazers.Dequeue();
+            _ = Hunters.Dequeue();
+            _ = PercentsOfCarbonDioxide.Dequeue();
+            _ = PercentsOfOxygen.Dequeue();
         }
 
-        _ = Temperatures.PushBack(temperature);
-        _ = PercentsOfIce.PushBack(percentOfIce);
-        _ = PercentsOfClouds.PushBack(percentOfClouds);
-        _ = PercentsOfLandWithPlants.PushBack(percentOfLandWithPlants);
-        _ = Grazers.PushBack(grazers);
-        _ = Hunters.PushBack(hunters);
-        _ = PercentsOfCarbonDioxide.PushBack(percentOfCarbonDioxide);
-        _ = PercentsOfOxygen.PushBack(percentOfOxygen);
-    }
-
-    internal void Destroy()
-    {
-        PercentsOfOxygen.Destroy();
-        PercentsOfCarbonDioxide.Destroy();
-        Hunters.Destroy();
-        Grazers.Destroy();
-        PercentsOfLandWithPlants.Destroy();
-        PercentsOfClouds.Destroy();
-        PercentsOfIce.Destroy();
-        Temperatures.Destroy();
+        _ = Temperatures.Enqueue(temperature);
+        _ = PercentsOfIce.Enqueue(percentOfIce);
+        _ = PercentsOfClouds.Enqueue(percentOfClouds);
+        _ = PercentsOfLandWithPlants.Enqueue(percentOfLandWithPlants);
+        _ = Grazers.Enqueue(grazers);
+        _ = Hunters.Enqueue(hunters);
+        _ = PercentsOfCarbonDioxide.Enqueue(percentOfCarbonDioxide);
+        _ = PercentsOfOxygen.Enqueue(percentOfOxygen);
     }
 }

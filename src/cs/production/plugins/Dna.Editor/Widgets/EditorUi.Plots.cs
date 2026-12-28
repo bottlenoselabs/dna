@@ -31,7 +31,8 @@ public static partial class EditorUi
             options);
     }
 
-    public static void Plot(ReadOnlySpan<byte> label, DequeFixed<float> values)
+    public static void Plot<TItems>(ReadOnlySpan<byte> label, in QueueBoundedInline<float, TItems> values)
+        where TItems : unmanaged
     {
         Plot(
             label,
@@ -39,10 +40,11 @@ public static partial class EditorUi
             default);
     }
 
-    public static void Plot(
+    public static void Plot<TItems>(
         ReadOnlySpan<byte> label,
-        DequeFixed<float> values,
+        in QueueBoundedInline<float, TItems> values,
         in EditorUiPlotOptions options)
+        where TItems : unmanaged
     {
         values.AsSpans(out var first, out var second);
         Plot(
