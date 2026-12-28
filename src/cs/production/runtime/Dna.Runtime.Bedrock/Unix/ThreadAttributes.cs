@@ -3,10 +3,8 @@
 
 namespace bottlenoselabs.Dna.Runtime;
 
-[ArrayFixed(Length)]
-internal struct ThreadAttributes
+[ArrayFixed<long>(Length)]
+internal partial struct ThreadAttributes
 {
     private const int Length = 8;
-
-    private long _first;
 }

@@ -3,8 +3,5 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-[ArrayFixed(World.MaximumComponentCount)]
-internal struct WorldSingletons
-{
-    private MemoryBlock _first;
-}
+[ArrayFixed<MemoryBlock>(World.MaximumComponentCount)]
+internal partial struct WorldSingletons;

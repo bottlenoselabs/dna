@@ -3,8 +3,5 @@
 
 namespace bottlenoselabs.Dna.Runtime;
 
-[ArrayFixed(Log.MaximumEntryCount)]
-internal struct LogEntryStates
-{
-    private LogEntryState _first;
-}
+[ArrayFixed<LogEntryState>(Log.MaximumEntryCount)]
+internal partial struct LogEntryStates;

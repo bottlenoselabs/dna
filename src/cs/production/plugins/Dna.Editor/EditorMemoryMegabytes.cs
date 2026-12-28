@@ -3,8 +3,5 @@
 
 namespace bottlenoselabs.Dna.Editor;
 
-[ArrayFixed(Profiler.MaximumFrameCount)]
-internal struct EditorMemoryMegabytes
-{
-    private float _first;
-}
+[ArrayFixed<float>(Profiler.MaximumFrameCount)]
+internal partial struct EditorMemoryMegabytes;

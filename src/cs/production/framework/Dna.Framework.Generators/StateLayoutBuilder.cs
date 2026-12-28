@@ -133,6 +133,17 @@ internal sealed class StateLayoutBuilder
         bool isState,
         string path)
     {
+        var items = ArrayFixedItems.Get(type);
+        if (items != null)
+        {
+            return AddArray(
+                type,
+                items,
+                offset,
+                isState,
+                path);
+        }
+
         var length = GetInlineArrayLength(type);
         var end = 0;
         var alignment = 1;
@@ -143,17 +154,12 @@ internal sealed class StateLayoutBuilder
             var isFieldState = isState && !IsMarked(field);
             var fieldAlignment = GetAlignment(field.Type);
             var start = AlignUp(end, fieldAlignment);
-            for (var i = 0; i < length; i++)
-            {
-                var (fieldBytes, _) = Add(
-                    field.Type,
-                    offset + start,
-                    isFieldState,
-                    fieldPath);
-                start += fieldBytes;
-            }
-
-            end = start;
+            end = start + AddItems(
+                field.Type,
+                length,
+                offset + start,
+                isFieldState,
+                fieldPath);
             alignment = Math.Max(alignment, fieldAlignment);
             if (field.IsFixedSizeBuffer || field.Name is "_dummy" or "_dummyPrimitive")
             {
@@ -167,6 +173,49 @@ internal sealed class StateLayoutBuilder
         }
 
         return (Math.Max(AlignUp(end, alignment), 1), alignment);
+    }
+
+    private (int SizeBytes, int Alignment) AddArray(
+        INamedTypeSymbol type,
+        ArrayFixedItems items,
+        int offset,
+        bool isState,
+        string path)
+    {
+        var itemPath = path.Length == 0 ? type.Name : path;
+        if (!IsSequential(type))
+        {
+            _problem ??= itemPath;
+        }
+
+        var sizeBytes = AddItems(
+            items.Type,
+            items.Length,
+            offset,
+            isState,
+            itemPath);
+        return (Math.Max(sizeBytes, 1), GetAlignment(items.Type));
+    }
+
+    private int AddItems(
+        ITypeSymbol type,
+        int length,
+        int offset,
+        bool isState,
+        string path)
+    {
+        var sizeBytes = 0;
+        for (var i = 0; i < length; i++)
+        {
+            var (itemBytes, _) = Add(
+                type,
+                offset + sizeBytes,
+                isState,
+                path);
+            sizeBytes += itemBytes;
+        }
+
+        return sizeBytes;
     }
 
     private void AddRange(int offset, int sizeBytes)

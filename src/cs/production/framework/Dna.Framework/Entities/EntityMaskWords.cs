@@ -3,10 +3,8 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-[ArrayFixed(Count)]
-internal struct EntityMaskWords
+[ArrayFixed<ulong>(Count)]
+internal partial struct EntityMaskWords
 {
     public const int Count = World.MaximumComponentCount / 64;
-
-    private ulong _first;
 }

@@ -189,7 +189,7 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
 
     private static bool HasFields(INamedTypeSymbol type)
     {
-        return type.GetMembers().Any(static member => member switch
+        return ArrayFixedItems.Get(type) != null || type.GetMembers().Any(static member => member switch
         {
             IFieldSymbol field => !field.IsStatic && !field.IsConst,
             IPropertySymbol property => !property.IsStatic && !property.IsIndexer,

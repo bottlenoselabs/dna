@@ -3,10 +3,8 @@
 
 namespace bottlenoselabs.Dna.Runtime;
 
-[ArrayFixed(Count)]
-internal struct MemoryLiveBlockShards
+[ArrayFixed<MemoryLiveBlockShard>(Count)]
+internal partial struct MemoryLiveBlockShards
 {
     public const int Count = 64;
-
-    private MemoryLiveBlockShard _first;
 }

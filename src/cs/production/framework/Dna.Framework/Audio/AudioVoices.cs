@@ -3,8 +3,5 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-[ArrayFixed(2 * AudioMixer.MaximumPlayingCount)]
-internal struct AudioVoices
-{
-    private AudioVoice _first;
-}
+[ArrayFixed<AudioVoice>(2 * AudioMixer.MaximumPlayingCount)]
+internal partial struct AudioVoices;

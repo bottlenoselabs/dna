@@ -3,10 +3,8 @@
 
 namespace bottlenoselabs.Dna.Runtime;
 
-[ArrayFixed(Length)]
-internal struct ProfilerSlowestTicks
+[ArrayFixed<long>(Length)]
+internal partial struct ProfilerSlowestTicks
 {
     public const int Length = Profiler.MaximumFrameCount / Profiler.AverageFrameCount;
-
-    private long _element;
 }

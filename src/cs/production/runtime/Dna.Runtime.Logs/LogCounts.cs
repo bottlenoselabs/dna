@@ -3,10 +3,8 @@
 
 namespace bottlenoselabs.Dna.Runtime;
 
-[ArrayFixed(LevelCount)]
-internal struct LogCounts
+[ArrayFixed<int>(LevelCount)]
+internal partial struct LogCounts
 {
     public const int LevelCount = (int)LogLevel.None;
-
-    private int _first;
 }

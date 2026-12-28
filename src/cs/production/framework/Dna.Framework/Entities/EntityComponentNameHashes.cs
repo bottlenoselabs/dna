@@ -3,8 +3,5 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-[ArrayFixed(World.MaximumComponentCount)]
-internal struct EntityComponentNameHashes
-{
-    private ulong _first;
-}
+[ArrayFixed<ulong>(World.MaximumComponentCount)]
+internal partial struct EntityComponentNameHashes;

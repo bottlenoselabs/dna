@@ -3,10 +3,8 @@
 
 namespace bottlenoselabs.Dna.Runtime;
 
-[ArrayFixed(Length)]
-internal struct ProfilerFrameSeconds
+[ArrayFixed<float>(Length)]
+internal partial struct ProfilerFrameSeconds
 {
     public const int Length = Profiler.MaximumFrameCount;
-
-    private float _element;
 }

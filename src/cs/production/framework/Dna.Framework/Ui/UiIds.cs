@@ -3,8 +3,5 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-[ArrayFixed(Ui.MaximumIdDepth)]
-internal struct UiIds
-{
-    private uint _first;
-}
+[ArrayFixed<uint>(Ui.MaximumIdDepth)]
+internal partial struct UiIds;

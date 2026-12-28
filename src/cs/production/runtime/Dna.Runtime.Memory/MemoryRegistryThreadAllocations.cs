@@ -3,8 +3,5 @@
 
 namespace bottlenoselabs.Dna.Runtime;
 
-[ArrayFixed(MemoryState.MaximumThreadCount)]
-internal struct MemoryRegistryThreadAllocations
-{
-    private MemoryThreadAllocations _first;
-}
+[ArrayFixed<MemoryThreadAllocations>(MemoryState.MaximumThreadCount)]
+internal partial struct MemoryRegistryThreadAllocations;

@@ -3,10 +3,8 @@
 
 namespace bottlenoselabs.Dna.Runtime;
 
-[ArrayFixed(Length)]
-internal struct ProfilerOpenBlocks
+[ArrayFixed<ProfilerOpenBlock>(Length)]
+internal partial struct ProfilerOpenBlocks
 {
     public const int Length = Profiler.MaximumDepth;
-
-    private ProfilerOpenBlock _element;
 }

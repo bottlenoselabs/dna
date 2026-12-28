@@ -3,10 +3,8 @@
 
 namespace bottlenoselabs.Dna.Runtime;
 
-[ArrayFixed(Length)]
-internal struct ProfilerWorkers
+[ArrayFixed<ProfilerWorker>(Length)]
+internal partial struct ProfilerWorkers
 {
     public const int Length = ProfilerWorkerNodes.Length;
-
-    private ProfilerWorker _element;
 }

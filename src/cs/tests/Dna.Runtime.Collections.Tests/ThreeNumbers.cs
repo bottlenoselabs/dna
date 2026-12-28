@@ -3,8 +3,5 @@
 
 namespace bottlenoselabs.Dna.Runtime.Tests;
 
-[ArrayFixed(3)]
-internal struct ThreeNumbers
-{
-    private int _first;
-}
+[ArrayFixed<int>(3)]
+internal partial struct ThreeNumbers;

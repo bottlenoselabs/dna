@@ -3,8 +3,5 @@
 
 namespace bottlenoselabs.Dna.Editor;
 
-[ArrayFixed(EditorPlugin.MaximumConsoleLineCount)]
-internal struct EditorConsoleLines
-{
-    private ConsoleLine _first;
-}
+[ArrayFixed<ConsoleLine>(EditorPlugin.MaximumConsoleLineCount)]
+internal partial struct EditorConsoleLines;

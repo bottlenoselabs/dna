@@ -412,20 +412,15 @@ public sealed class EntityTypeGeneratorTests
         Assert.Contains("a parallel system here, but as a system elsewhere", diagnostic.GetMessage(CultureInfo.InvariantCulture), StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void GivenGapsAndMarkedFields_WhenTheCodeIsGenerated_ThenTheyAreNotInTheState()
+    [Theory]
+    [InlineData("[System.Runtime.CompilerServices.InlineArray(3)] public struct Three { private short _first; }")]
+    [InlineData("[bottlenoselabs.Dna.Runtime.ArrayFixed<short>(3)] public partial struct Three;")]
+    public void GivenGapsAndMarkedFields_WhenTheCodeIsGenerated_ThenTheyAreNotInTheState(string three)
     {
         const string state = """
-            using System.Runtime.CompilerServices;
             using bottlenoselabs.Dna.Framework;
 
             namespace Game;
-
-            [InlineArray(3)]
-            public struct Three
-            {
-                private short _first;
-            }
 
             public struct Inside
             {
@@ -459,12 +454,143 @@ public sealed class EntityTypeGeneratorTests
             }
             """;
 
-        var (diagnostics, source) = Generate(state);
+        var (diagnostics, source) = Generate(state, "namespace Game; " + three);
 
         Assert.Empty(diagnostics);
         Assert.Contains("public int StateSizeBytes => nint.Size == 4 ? 64 : 72;", source, StringComparison.Ordinal);
         Assert.Contains("StateRanges => nint.Size == 4 ? [0, 1, 4, 4, 16, 4, 24, 14, 40, 1, 48, 9] : [0, 1, 4, 4, 16, 4, 32, 14, 48, 1, 56, 9];", source, StringComparison.Ordinal);
         Assert.Contains("SavedRanges => nint.Size == 4 ? [0, 1, 4, 4, 16, 22, 40, 1, 48, 9] : [0, 1, 4, 4, 16, 4, 24, 22, 48, 1, 56, 9];", source, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("[System.Runtime.CompilerServices.InlineArray(2)] public struct Slots { private Item _first; }", false)]
+    [InlineData("[System.Runtime.CompilerServices.InlineArray(2)] public struct Slots { private Item _first; }", true)]
+    [InlineData("[bottlenoselabs.Dna.Runtime.ArrayFixed<Item>(2)] public partial struct Slots;", false)]
+    [InlineData("[bottlenoselabs.Dna.Runtime.ArrayFixed<Item>(2)] public partial struct Slots;", true)]
+    public void GivenAFixedArrayAsAComponent_WhenTheCodeIsGenerated_ThenEachItemIsInTheState(string array, bool isReferenced)
+    {
+        var slots = """
+            namespace Items;
+
+            public struct Item
+            {
+                public long Price;
+                public byte Kind;
+            }
+
+            """ + array;
+        const string uses = """
+            using bottlenoselabs.Dna.Framework;
+
+            namespace Game;
+
+            internal static class Uses
+            {
+                public static void Run(World world)
+                {
+                    world.Set(default(Items.Slots));
+                }
+            }
+            """;
+        var items = CreateCompilation("Items", [slots]);
+        _ = CSharpGeneratorDriver.Create(new ArrayFixedGenerator())
+            .RunGeneratorsAndUpdateCompilation(items, out var itemsOutput, out _, TestContext.Current.CancellationToken);
+        var game = isReferenced
+            ? CreateCompilation("Game", [uses]).AddReferences(GetImage(itemsOutput))
+            : CreateCompilation("Game", [uses, slots]);
+
+        var source = RunGenerator(game, out _, out var diagnostics);
+
+        Assert.Empty(diagnostics);
+        Assert.Contains("public int StateSizeBytes => 32;", source, StringComparison.Ordinal);
+        Assert.Contains("StateRanges => [0, 9, 16, 9];", source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenAFixedArrayAfterASmallerField_WhenTheCodeIsGenerated_ThenItIsAligned()
+    {
+        const string state = """
+            using bottlenoselabs.Dna.Framework;
+
+            namespace Game;
+
+            [bottlenoselabs.Dna.Runtime.ArrayFixed<int>(2)]
+            public partial struct Slots;
+
+            public struct Bag
+            {
+                public byte Kind;
+                public Slots Slots;
+
+                public static void Add(World world)
+                {
+                    world.Set(default(Bag));
+                }
+            }
+            """;
+
+        var (diagnostics, source) = Generate(state);
+
+        Assert.Empty(diagnostics);
+        Assert.Contains("public int StateSizeBytes => 12;", source, StringComparison.Ordinal);
+        Assert.Contains("StateRanges => [0, 1, 4, 8];", source, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("[NotState] public Slots Slots;", "")]
+    [InlineData("public Slots Slots;", "[NotState]")]
+    public void GivenAMarkedFixedArray_WhenTheCodeIsGenerated_ThenItIsNotInTheState(string field, string mark)
+    {
+        var state = $$"""
+            using bottlenoselabs.Dna.Framework;
+
+            namespace Game;
+
+            {{mark}}
+            [bottlenoselabs.Dna.Runtime.ArrayFixed<nint>(2)]
+            public partial struct Slots;
+
+            public struct Bag
+            {
+                public int Count;
+                {{field}}
+
+                public static void Add(World world)
+                {
+                    world.Set(default(Bag));
+                }
+            }
+            """;
+
+        var (diagnostics, source) = Generate(state);
+
+        Assert.Empty(diagnostics);
+        Assert.Contains("StateRanges => [0, 4];", source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenAFixedArrayOfPointersAsAComponent_WhenTheCodeIsGenerated_ThenTheErrorNamesIt()
+    {
+        const string state = """
+            using bottlenoselabs.Dna.Framework;
+
+            namespace Game;
+
+            [bottlenoselabs.Dna.Runtime.ArrayFixed<nint>(2)]
+            public partial struct Slots
+            {
+                public static void Add(World world)
+                {
+                    world.Set(default(Slots));
+                }
+            }
+            """;
+
+        var (diagnostics, _) = Generate(state);
+
+        var diagnostic = Assert.Single(diagnostics);
+        Assert.Equal(EntityTypeGenerator.NotComparableId, diagnostic.Id);
+        Assert.Contains("its field 'Slots'", diagnostic.GetMessage(CultureInfo.InvariantCulture), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -500,6 +626,8 @@ public sealed class EntityTypeGeneratorTests
     [InlineData("public System.DateTime Field;", "Field")]
     [InlineData("public int? Field;", "Field")]
     [InlineData("public bottlenoselabs.Dna.Runtime.ArrayBounded<int> Field;", "Field._array")]
+    [InlineData("public Slots Field; [bottlenoselabs.Dna.Runtime.ArrayFixed<nint>(2)] public partial struct Slots;", "Field")]
+    [InlineData("public Slots Field; [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential, Pack = 1)] [bottlenoselabs.Dna.Runtime.ArrayFixed<int>(2)] public partial struct Slots;", "Field")]
     [InlineData("public Packed Field; [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential, Pack = 1)] public struct Packed { public byte Kind; public int Count; }", "Field")]
     [InlineData("public Loose Field; [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Auto)] public struct Loose { public int Count; }", "Field")]
     public void GivenAFieldThatCannotBeCompared_WhenTheCodeIsGenerated_ThenItIsAnErrorUnlessItIsMarked(string field, string path)
@@ -516,18 +644,15 @@ public sealed class EntityTypeGeneratorTests
         Assert.Contains("public bool IsState => false;", source, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void GivenATagWithFields_WhenTheCodeIsGenerated_ThenItIsAnError()
+    [Theory]
+    [InlineData("public struct Heavy { public int Weight; }")]
+    [InlineData("[bottlenoselabs.Dna.Runtime.ArrayFixed<int>(2)] public partial struct Heavy;")]
+    public void GivenATagWithFields_WhenTheCodeIsGenerated_ThenItIsAnError(string heavy)
     {
         const string misuse = """
             using bottlenoselabs.Dna.Framework;
 
             namespace Game;
-
-            public struct Heavy
-            {
-                public int Weight;
-            }
 
             internal static class Misuse
             {
@@ -538,7 +663,7 @@ public sealed class EntityTypeGeneratorTests
             }
             """;
 
-        var (diagnostics, source) = Generate(Types, Uses, misuse);
+        var (diagnostics, source) = Generate(Types, Uses, misuse, "namespace Game; " + heavy);
 
         var diagnostic = Assert.Single(diagnostics);
         Assert.Equal(EntityTypeGenerator.TagWithFieldsId, diagnostic.Id);
@@ -651,6 +776,14 @@ public sealed class EntityTypeGeneratorTests
             trees,
             References,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
+    }
+
+    private static PortableExecutableReference GetImage(Compilation compilation)
+    {
+        using var stream = new MemoryStream();
+        var result = compilation.Emit(stream, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.True(result.Success);
+        return MetadataReference.CreateFromImage(stream.ToArray());
     }
 
     private static string RunGenerator(Compilation compilation, out Compilation output)

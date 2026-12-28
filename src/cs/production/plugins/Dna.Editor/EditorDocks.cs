@@ -3,8 +3,5 @@
 
 namespace bottlenoselabs.Dna.Editor;
 
-[ArrayFixed(EditorPlugin.DockCount)]
-internal struct EditorDocks
-{
-    private EditorDock _first;
-}
+[ArrayFixed<EditorDock>(EditorPlugin.DockCount)]
+internal partial struct EditorDocks;

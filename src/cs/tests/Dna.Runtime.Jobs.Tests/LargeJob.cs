@@ -3,11 +3,9 @@
 
 namespace bottlenoselabs.Dna.Runtime.Tests;
 
-[ArrayFixed(Jobs.MaximumJobSize + 1)]
-internal struct LargeJob : IJob
+[ArrayFixed<byte>(Jobs.MaximumJobSize + 1)]
+internal partial struct LargeJob : IJob
 {
-    private byte _first;
-
     public readonly void Execute()
     {
     }

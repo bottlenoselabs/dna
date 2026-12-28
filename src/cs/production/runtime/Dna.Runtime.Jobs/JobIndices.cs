@@ -3,8 +3,5 @@
 
 namespace bottlenoselabs.Dna.Runtime;
 
-[ArrayFixed(Jobs.MaximumJobCount)]
-internal struct JobIndices
-{
-    private int _first;
-}
+[ArrayFixed<int>(Jobs.MaximumJobCount)]
+internal partial struct JobIndices;
