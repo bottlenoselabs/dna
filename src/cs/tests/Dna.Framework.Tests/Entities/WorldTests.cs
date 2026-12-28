@@ -318,6 +318,37 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
+    public void GivenAJobThatRunsOnEntities_WhenANewQueryIsMade_ThenItIsAProblemAndThereIsNone()
+    {
+        _ = _world.CreateEntity().Set(default(TestPosition));
+        var isReleased = stackalloc int[1];
+        var blockingJob = new BlockingEntityJob { IsReleased = isReleased };
+        var job = _world.Schedule(blockingJob, _world.Query<TestPosition>(), 1);
+
+        var speeds = _world.Query<TestSpeed>();
+        Volatile.Write(ref *isReleased, 1);
+        job.Wait();
+
+        Assert.True(speeds.IsNone);
+        Assert.Contains(LogMessages.Messages, static message => message.Contains("A query was made while a job ran", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void GivenAJobThatRunsOnEntities_WhenItsQueryIsMadeAgain_ThenItFindsThem()
+    {
+        _ = _world.CreateEntity().Set(default(TestPosition));
+        var isReleased = stackalloc int[1];
+        var blockingJob = new BlockingEntityJob { IsReleased = isReleased };
+        var job = _world.Schedule(blockingJob, _world.Query<TestPosition>(), 1);
+
+        var positions = _world.Query<TestPosition>();
+        Volatile.Write(ref *isReleased, 1);
+        job.Wait();
+
+        Assert.Equal(1, positions.Count);
+    }
+
+    [Fact]
     public void GivenTwoWorlds_WhenEntitiesAreMadeInEach_ThenEachKeepsItsOwn()
     {
         var other = World.Create("Other"u8);
