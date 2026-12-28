@@ -132,6 +132,10 @@ internal struct PlanetOSGame : IGame
                 Profiler.Begin("Ui"u8, budgetShare: 0.06f);
                 var screenWidth = Numbers.BeginUi(renderTarget, frame.ElapsedTime);
                 gameArea = plugins.Show(ref clock);
+                sky.Update(
+                    world,
+                    daylight,
+                    clock.StepFraction);
                 if (!menus.IsShown)
                 {
                     numbers.Show(gameArea, renderTarget.Width / screenWidth);
