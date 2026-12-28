@@ -165,7 +165,7 @@
   <Target Name="_DnaZeroCSharpFeatures" BeforeTargets="ZeroNativeCommand">
     <ItemGroup>
       <_DnaZeroFeature Include="bottlenoselabs.Dna.Runtime.IsEnabledChecks=$(IsEnabledChecks)" Condition=" '$(IsEnabledChecks)' != '' " />
-      <_DnaZeroFeature Include="bottlenoselabs.Dna.Framework.IsEnabledProfiler=$(IsEnabledProfiler)" Condition=" '$(IsEnabledProfiler)' != '' " />
+      <_DnaZeroFeature Include="bottlenoselabs.Dna.Runtime.IsEnabledProfiler=$(IsEnabledProfiler)" Condition=" '$(IsEnabledProfiler)' != '' " />
       <_DnaZeroFeature Include="bottlenoselabs.Dna.Runtime.IsBrowser=$(ZeroTarget.Equals('wasm').ToString().ToLowerInvariant())" />
       <_DnaZeroFeature Include="bottlenoselabs.Dna.Runtime.IsLinux=$(ZeroTarget.StartsWith('linux-').ToString().ToLowerInvariant())" />
       <_DnaZeroFeature Include="bottlenoselabs.Dna.Runtime.IsMacOS=$(ZeroTarget.StartsWith('osx-').ToString().ToLowerInvariant())" />

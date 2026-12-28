@@ -9,4 +9,5 @@
 [assembly: InternalsVisibleTo("Dna.Runtime.Files.Tests")]
 [assembly: InternalsVisibleTo("Dna.Runtime.Logs.Tests")]
 [assembly: InternalsVisibleTo("Dna.Runtime.Memory.Tests")]
+[assembly: InternalsVisibleTo("Dna.Runtime.Profiler.Tests")]
 [assembly: InternalsVisibleTo("Dna.Runtime.Threads.Tests")]

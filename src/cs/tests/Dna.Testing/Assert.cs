@@ -69,6 +69,18 @@ public static class Assert
         }
     }
 
+    public static void Equal(
+        float expected,
+        float actual,
+        float tolerance,
+        [CallerLineNumber] int line = 0)
+    {
+        if (!(Math.Abs(expected - actual) <= tolerance))
+        {
+            throw new AssertException($"Line {line}: expected {expected}, give or take {tolerance}, but it's {actual}.");
+        }
+    }
+
     public static void NotEqual<T>(
         T expected,
         T actual,

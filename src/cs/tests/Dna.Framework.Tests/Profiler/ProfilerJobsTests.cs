@@ -178,25 +178,6 @@ public sealed class ProfilerJobsTests : IDisposable
     }
 
     [Fact]
-    public void WhenMoreJobsRunThanTheProfilerHasRoomFor_ThenTheRestAreOtherJobsAndItWarnsOnce()
-    {
-        Start();
-
-        for (var number = 0; number < Profiler.MaximumJobCount + 2; number++)
-        {
-            var name = new StringInline(Encoding.UTF8.GetBytes(string.Create(CultureInfo.InvariantCulture, $"Job {number}")));
-            Profiler.AddJob(name, 1, 1);
-        }
-
-        MarkFrames(Profiler.AverageFrameCount);
-
-        var jobs = ListJobs();
-        Assert.Equal(Profiler.MaximumJobCount + 1, jobs.Length);
-        Assert.Equal("Other jobs x0.06666667 of 0.06666667", jobs[^1]);
-        Assert.Contains("64 jobs", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
-    }
-
-    [Fact]
     public void GivenAJobThatWasTimed_WhenTheProfilerStartsAgain_ThenItForgetsTheJobsAndWorkers()
     {
         Start();

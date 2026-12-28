@@ -4,12 +4,12 @@
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 
-namespace bottlenoselabs.Dna.Framework;
+namespace bottlenoselabs.Dna.Runtime;
 
 [PublicAPI]
 public static partial class Profiler
 {
-    public const string IsEnabledSwitch = "bottlenoselabs.Dna.Framework.IsEnabledProfiler";
+    public const string IsEnabledSwitch = "bottlenoselabs.Dna.Runtime.IsEnabledProfiler";
     public const int AverageFrameCount = 30;
     public const int MaximumFrameCount = 240;
     public const int MaximumBlockCount = 256;
