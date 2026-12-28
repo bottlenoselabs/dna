@@ -14,7 +14,7 @@ const string BrowserPlay = "src/cs/production/tools/BrowserPlay/BrowserPlay.cs";
 const string Chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const string PlayTest = ".github/scripts/play-test.sh";
 const string QuickPressTest = ".github/scripts/quick-press-test.sh";
-const string OverflowTest = ".github/scripts/overflow-test.sh";
+const string FiberCrashTest = ".github/scripts/fiber-crash-test.sh";
 const string SwapTest = ".github/scripts/swap-test.sh";
 const string StopGame = "src/cs/scripts/StopGame.cs";
 const string Safari = "/usr/bin/safaridriver";
@@ -101,8 +101,8 @@ bool TestWithZeroCSharp()
     [
         new Step("Test with Zero C# in Debug", "dotnet", ["run", "--project", TestRunner, "-c", "Debug", "-p:IsZeroCSharp=true"]),
         new Step("Test with Zero C# in Release", "dotnet", ["run", "--project", TestRunner, "-c", "Release", "-p:IsZeroCSharp=true"]),
-        new Step("use up a fiber's stack in Debug", OverflowTest, ["artifacts/zero-cs/bin/Dna.Testing.Runner/debug/Dna.Testing.Runner"]),
-        new Step("use up a fiber's stack in Release", OverflowTest, ["artifacts/zero-cs/bin/Dna.Testing.Runner/release/Dna.Testing.Runner"]),
+        new Step("crash on a fiber in Debug", FiberCrashTest, ["artifacts/zero-cs/bin/Dna.Testing.Runner/debug/Dna.Testing.Runner"]),
+        new Step("crash on a fiber in Release", FiberCrashTest, ["artifacts/zero-cs/bin/Dna.Testing.Runner/release/Dna.Testing.Runner"]),
         new Step("Build the tests with Zero C# in Debug for Windows", "dotnet", ["build", TestRunner, "-c", "Debug", "-p:IsZeroCSharp=true", "-p:ZeroTarget=win-x64"]),
         new Step("Build the tests with Zero C# in Debug for Linux", "dotnet", ["build", TestRunner, "-c", "Debug", "-p:IsZeroCSharp=true", "-p:ZeroTarget=linux-x64"])
     ]);

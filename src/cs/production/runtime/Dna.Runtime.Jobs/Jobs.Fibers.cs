@@ -12,6 +12,7 @@ public static partial class Jobs
     public const int MaximumFiberCount = 4096;
 
     private const int FiberStackBytes = 1024 * 1024;
+    private const int UnguardedStackBytes = 64 * 1024;
     private const int FibersBesidesWorkers = 2;
 
     internal static nint BatchData
@@ -38,10 +39,17 @@ public static partial class Jobs
 
         unsafe
         {
-            state.FiberStacks = MemoryPages.Reserve((nuint)state.MaximumFiberCount * FiberStackBytes);
+            var stacksBytes = (nuint)state.MaximumFiberCount * FiberStackBytes;
+            state.FiberStacks = MemoryPages.Reserve(stacksBytes);
+            if (state.FiberStacks == null)
+            {
+                return false;
+            }
+
+            App.SetFiberStacks((nint)state.FiberStacks, stacksBytes);
         }
 
-        return state.FiberStacks != null;
+        return true;
     }
 
     private static void DestroyFibers(ref JobsState state)
@@ -53,6 +61,7 @@ public static partial class Jobs
 
         if (state.FiberStacks != null)
         {
+            App.SetFiberStacks(0, 0);
             MemoryPages.Release(state.FiberStacks, (nuint)state.MaximumFiberCount * FiberStackBytes);
         }
 
@@ -100,10 +109,16 @@ public static partial class Jobs
     {
         var guardBytes = CpuMemoryInfo.Current.PageSize;
         var stackBytes = FiberStackBytes - guardBytes;
+        var keptBytes = App.KeptStackBytes;
         unsafe
         {
             var stack = State.FiberStacks + ((nint)(number - 1) * FiberStackBytes) + guardBytes;
             if (!MemoryPages.Commit(stack, (nuint)stackBytes))
+            {
+                return false;
+            }
+
+            if (keptBytes != 0 && !MemoryPages.CommitGuard(stack + keptBytes, (nuint)(stackBytes - keptBytes - UnguardedStackBytes)))
             {
                 return false;
             }
@@ -118,10 +133,25 @@ public static partial class Jobs
     private static void RunFiber(nint argument)
     {
         FinishSwitch();
+        TouchStackGuard();
         while (true)
         {
             RunUntilOwnStackIsReady();
             SwitchTo(0);
+        }
+    }
+
+    private static void TouchStackGuard()
+    {
+        if (App.KeptStackBytes == 0)
+        {
+            return;
+        }
+
+        unsafe
+        {
+            var stackEnd = State.FiberStacks + ((nint)GetThread().Fiber * FiberStackBytes);
+            _ = Volatile.Read(ref *(stackEnd - UnguardedStackBytes - 1));
         }
     }
 

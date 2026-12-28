@@ -232,11 +232,11 @@ jobs:
         timeout-minutes: 5
         run: dotnet run --project ./src/cs/tests/Dna.Testing.Runner --configuration Release -p:IsZeroCSharp=true
 
-      - name: "Use up a fiber's stack"
+      - name: "Crash on a fiber"
         timeout-minutes: 1
         run: |
-          .github/scripts/overflow-test.sh artifacts/zero-cs/bin/Dna.Testing.Runner/debug/Dna.Testing.Runner
-          .github/scripts/overflow-test.sh artifacts/zero-cs/bin/Dna.Testing.Runner/release/Dna.Testing.Runner
+          .github/scripts/fiber-crash-test.sh artifacts/zero-cs/bin/Dna.Testing.Runner/debug/Dna.Testing.Runner
+          .github/scripts/fiber-crash-test.sh artifacts/zero-cs/bin/Dna.Testing.Runner/release/Dna.Testing.Runner
 
   zero-csharp-play-job:
     name: "Play the games with Zero C# on ${{ matrix.os }}"

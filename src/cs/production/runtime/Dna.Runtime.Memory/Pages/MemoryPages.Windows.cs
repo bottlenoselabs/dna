@@ -14,6 +14,7 @@ internal static partial class MemoryPages
     private const uint NoAccessOnWindows = 1;
     private const uint OnlyReadOnWindows = 2;
     private const uint ReadAndWriteOnWindows = 4;
+    private const uint GuardOnWindows = 0x100;
 
     [SupportedOSPlatform("windows")]
     private static byte* ReserveOnWindows(nuint sizeBytes)
@@ -30,6 +31,15 @@ internal static partial class MemoryPages
         unsafe
         {
             return Kernel32.AllocateVirtualMemory(address, sizeBytes, CommitType, ReadAndWriteOnWindows) != null;
+        }
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static bool CommitGuardOnWindows(byte* address, nuint sizeBytes)
+    {
+        unsafe
+        {
+            return Kernel32.AllocateVirtualMemory(address, sizeBytes, CommitType, ReadAndWriteOnWindows | GuardOnWindows) != null;
         }
     }
 

@@ -37,6 +37,11 @@ internal static partial class MemoryPages
         return TargetPlatform.IsBrowser;
     }
 
+    public static bool CommitGuard(byte* address, nuint sizeBytes)
+    {
+        return TargetPlatform.IsWindows && CommitGuardOnWindows(address, sizeBytes);
+    }
+
     public static bool Decommit(
         byte* address,
         nuint sizeBytes,

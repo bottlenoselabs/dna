@@ -5,25 +5,30 @@ using System.Runtime.CompilerServices;
 
 namespace bottlenoselabs.Dna.Runtime.Tests;
 
-internal readonly struct OverflowingJob : IJob
+internal readonly struct CrashingJob : IJob
 {
-    private const int BytesPerCall = 1024;
-
     public int* Sum { get; init; }
+
+    public int BytesPerCall { get; init; }
 
     public void Execute()
     {
         unsafe
         {
-            *Sum = Fill(1);
+            if (BytesPerCall == 0)
+            {
+                *(int*)(nint)8 = 1;
+            }
+
+            *Sum = Fill(1, BytesPerCall);
         }
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static int Fill(int depth)
+    private static int Fill(int depth, int bytesPerCall)
     {
-        Span<byte> bytes = stackalloc byte[BytesPerCall];
+        Span<byte> bytes = stackalloc byte[bytesPerCall];
         bytes.Fill((byte)depth);
-        return Fill(depth + 1) + bytes[depth % BytesPerCall];
+        return Fill(depth + 1, bytesPerCall) + bytes[depth % bytesPerCall];
     }
 }
