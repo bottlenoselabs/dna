@@ -147,7 +147,7 @@ internal static class AnimationClip2DCooker
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
             {
-                problem = "isn't a JSON object, such as {\"parts\": \"Character.parts.json\", \"durationSeconds\": 1, \"tracks\": {}}";
+                problem = "isn't a JSON object, such as {\"parts\": \"character.parts.json\", \"durationSeconds\": 1, \"tracks\": {}}";
                 return false;
             }
 
@@ -170,7 +170,7 @@ internal static class AnimationClip2DCooker
 
             if (parts.Count == 0)
             {
-                problem = "needs \"parts\", the parts file that names its tracks, such as \"Character.parts.json\"";
+                problem = "needs \"parts\", the parts file that names its tracks, such as \"character.parts.json\"";
                 return false;
             }
 
@@ -337,14 +337,14 @@ internal static class AnimationClip2DCooker
         problem = string.Empty;
         if (value.ValueKind != JsonValueKind.String || string.IsNullOrEmpty(value.GetString()))
         {
-            problem = "has \"parts\" that isn't the name of a parts file, such as \"Character.parts.json\"";
+            problem = "has \"parts\" that isn't the name of a parts file, such as \"character.parts.json\"";
             return false;
         }
 
         var partsPath = Path.Combine(Path.GetDirectoryName(clipPath)!, value.GetString()!);
-        if (!IsParts(partsPath) || !File.Exists(partsPath))
+        if (!Cooker.IsLowerCase(value.GetString()!) || !IsParts(partsPath) || !File.Exists(partsPath))
         {
-            problem = $"needs the parts file '{value.GetString()}' beside it, a file whose name ends with {PartsExtension}";
+            problem = $"needs the parts file '{value.GetString()}' beside it, a file whose name is in lower case and ends with {PartsExtension}";
             return false;
         }
 

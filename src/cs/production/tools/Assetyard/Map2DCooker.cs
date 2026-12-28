@@ -154,7 +154,7 @@ internal static class Map2DCooker
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
             {
-                problem = "isn't a JSON object, such as {\"tileSet\": \"Cave.tiles.json\", \"tiles\": {\"#\": \"Wall\"}, \"rows\": [\"# #\", \"###\"]}";
+                problem = "isn't a JSON object, such as {\"tileSet\": \"cave.tiles.json\", \"tiles\": {\"#\": \"Wall\"}, \"rows\": [\"# #\", \"###\"]}";
                 return false;
             }
 
@@ -183,14 +183,14 @@ internal static class Map2DCooker
     {
         if (!map.TryGetProperty("tileSet", out var name) || name.ValueKind != JsonValueKind.String)
         {
-            problem = "needs \"tileSet\", the file that lists its tiles, such as \"Cave.tiles.json\"";
+            problem = "needs \"tileSet\", the file that lists its tiles, such as \"cave.tiles.json\"";
             return false;
         }
 
         var tilesPath = Path.Combine(Path.GetDirectoryName(mapPath)!, name.GetString()!);
-        if (!IsTiles(tilesPath) || !File.Exists(tilesPath))
+        if (!Cooker.IsLowerCase(name.GetString()!) || !IsTiles(tilesPath) || !File.Exists(tilesPath))
         {
-            problem = $"needs the tile set file '{name.GetString()}' beside it, a file whose name ends with {TilesExtension}";
+            problem = $"needs the tile set file '{name.GetString()}' beside it, a file whose name is in lower case and ends with {TilesExtension}";
             return false;
         }
 

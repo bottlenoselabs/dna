@@ -81,7 +81,7 @@ public sealed class WatcherTests : IDisposable
     {
         var rawFolder = Path.Combine(_folder.FullName, "assets", "raw");
         _ = Directory.CreateDirectory(rawFolder);
-        File.WriteAllText(Path.Combine(rawFolder, "A.txt"), "1");
+        File.WriteAllText(Path.Combine(rawFolder, "a.txt"), "1");
         return new CookOptions
         {
             Folder = _folder.FullName,

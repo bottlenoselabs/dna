@@ -16,12 +16,14 @@ public sealed class FilesRawAssetsTests : IDisposable
         LogMessages.Release();
     }
 
-    [Fact]
-    public void GivenABuiltGame_WhenARawAssetIsOpened_ThenItIsOpen()
+    [Theory]
+    [InlineData("shaders/triangle.slang")]
+    [InlineData("Shaders/Triangle.slang")]
+    public void GivenABuiltGame_WhenARawAssetIsOpened_ThenItIsOpenWhateverTheCapitals(string path)
     {
         Assert.True(Assets.HasRaw());
 
-        var reader = Files.Open(FileFolder.RawAssets, "shaders/triangle.slang"u8);
+        var reader = Files.Open(FileFolder.RawAssets, System.Text.Encoding.UTF8.GetBytes(path));
 
         Assert.True(reader.IsOpen);
         reader.Close();

@@ -59,7 +59,9 @@ public static partial class Files
         Span<byte> destination,
         out Error error)
     {
-        if (!CheckAssetPath(path, out error))
+        Span<byte> name = stackalloc byte[MaximumPathLength];
+        var nameLength = WriteAssetName(path, name, out error);
+        if (nameLength < 0)
         {
             return -1;
         }
@@ -76,7 +78,7 @@ public static partial class Files
         RawDirectoryName.CopyTo(directory[assetsDirectory.Length..]);
         return JoinAssetPath(
             directory[..(assetsDirectory.Length + RawDirectoryName.Length)],
-            path,
+            name[..nameLength],
             destination,
             out error);
     }

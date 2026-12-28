@@ -20,7 +20,7 @@ public sealed class Map2DCookerTests : IDisposable
         }
         """;
 
-    private const string Map = """{"tileSet": "Cave.tiles.json", "tiles": {"#": "Wall"}, "rows": ["# ", "##"]}""";
+    private const string Map = """{"tileSet": "cave.tiles.json", "tiles": {"#": "Wall"}, "rows": ["# ", "##"]}""";
 
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("assetyard-tests-");
     private readonly string _rawFolder;
@@ -29,10 +29,10 @@ public sealed class Map2DCookerTests : IDisposable
 
     public Map2DCookerTests()
     {
-        _rawFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw", "Maps")).FullName;
+        _rawFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw", "maps")).FullName;
         _cookedFolder = Path.Combine(_folder.FullName, "Game", "assets", "cooked", "maps");
         _cookedPath = Path.Combine(_cookedFolder, "cave.map2d");
-        File.WriteAllText(Path.Combine(_rawFolder, "Cave.tiles.json"), Tiles);
+        File.WriteAllText(Path.Combine(_rawFolder, "cave.tiles.json"), Tiles);
     }
 
     public void Dispose()
@@ -45,7 +45,7 @@ public sealed class Map2DCookerTests : IDisposable
     {
         WriteMap("""
             {
-              "tileSet": "Cave.tiles.json",
+              "tileSet": "cave.tiles.json",
               "tiles": {"#": "Wall", ",": "Grass"},
               "rows": [
                 ",  ",
@@ -110,7 +110,7 @@ public sealed class Map2DCookerTests : IDisposable
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
         var later = DateTime.UtcNow.AddMinutes(1);
         File.SetLastWriteTimeUtc(_cookedPath, later);
-        File.AppendAllText(Path.Combine(_rawFolder, "Cave.tiles.json"), "\n");
+        File.AppendAllText(Path.Combine(_rawFolder, "cave.tiles.json"), "\n");
 
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
 
@@ -135,7 +135,7 @@ public sealed class Map2DCookerTests : IDisposable
     public void WhenAMapIsCooked_ThenItHasTheHashOfItsRawFile()
     {
         WriteMap(Map);
-        var raw = File.ReadAllBytes(Path.Combine(_rawFolder, "Cave.map2d.json"));
+        var raw = File.ReadAllBytes(Path.Combine(_rawFolder, "cave.map2d.json"));
 
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
 
@@ -146,22 +146,23 @@ public sealed class Map2DCookerTests : IDisposable
     [InlineData("Not JSON.")]
     [InlineData("""[]""")]
     [InlineData("""{"tiles": {"#": "Wall"}, "rows": ["#"]}""")]
-    [InlineData("""{"tileSet": "Other.tiles.json", "tiles": {"#": "Wall"}, "rows": ["#"]}""")]
-    [InlineData("""{"tileSet": "Cave.tiles.json", "tiles": {"#": "Wall"}, "rows": []}""")]
-    [InlineData("""{"tileSet": "Cave.tiles.json", "tiles": {"#": "Wall"}, "rows": ["##", "#"]}""")]
-    [InlineData("""{"tileSet": "Cave.tiles.json", "tiles": {"#": "Wall"}, "rows": ["#?"]}""")]
-    [InlineData("""{"tileSet": "Cave.tiles.json", "tiles": {"#": "Wall"}, "rows": [1]}""")]
-    [InlineData("""{"tileSet": "Cave.tiles.json", "tiles": {"#": "Water"}, "rows": ["# ", "##"]}""")]
-    [InlineData("""{"tileSet": "Cave.tiles.json", "tiles": {"##": "Wall"}, "rows": ["# ", "##"]}""")]
-    [InlineData("""{"tileSet": "Cave.tiles.json", "tiles": {" ": "Wall"}, "rows": ["# ", "##"]}""")]
-    [InlineData("""{"tileSet": "Cave.tiles.json", "tiles": {"u": "Low", "U": "High"}, "rows": ["u "]}""")]
-    [InlineData("""{"tileSet": "Cave.tiles.json", "tiles": {"u": "Low", "U": "High"}, "rows": ["Uu"]}""")]
-    [InlineData("""{"tileSet": "Cave.tiles.json", "tiles": {"#": "Wall"}, "rows": ["# ", "##"], "size": 2}""")]
-    [InlineData("""{"tileSet": "Cave.tiles.json", "tiles": {"#": "Wall"}, "rows": ["# ", "##"], "entities": {}}""")]
-    [InlineData("""{"tileSet": "Cave.tiles.json", "tiles": {"#": "Wall"}, "rows": ["# ", "##"], "entities": [{"kind": "Player", "x": 1}]}""")]
-    [InlineData("""{"tileSet": "Cave.tiles.json", "tiles": {"#": "Wall"}, "rows": ["# ", "##"], "entities": [{"kind": "Player", "x": 3, "y": 0}]}""")]
-    [InlineData("""{"tileSet": "Cave.tiles.json", "tiles": {"#": "Wall"}, "rows": ["# ", "##"], "entities": [{"kind": "", "x": 1, "y": 0}]}""")]
-    [InlineData("""{"tileSet": "Cave.tiles.json", "tiles": {"#": "Wall"}, "rows": ["# ", "##"], "entities": [{"kind": "Player", "x": 1, "y": 0, "health": 5}]}""")]
+    [InlineData("""{"tileSet": "other.tiles.json", "tiles": {"#": "Wall"}, "rows": ["#"]}""")]
+    [InlineData("""{"tileSet": "Cave.tiles.json", "tiles": {"#": "Wall"}, "rows": ["#"]}""")]
+    [InlineData("""{"tileSet": "cave.tiles.json", "tiles": {"#": "Wall"}, "rows": []}""")]
+    [InlineData("""{"tileSet": "cave.tiles.json", "tiles": {"#": "Wall"}, "rows": ["##", "#"]}""")]
+    [InlineData("""{"tileSet": "cave.tiles.json", "tiles": {"#": "Wall"}, "rows": ["#?"]}""")]
+    [InlineData("""{"tileSet": "cave.tiles.json", "tiles": {"#": "Wall"}, "rows": [1]}""")]
+    [InlineData("""{"tileSet": "cave.tiles.json", "tiles": {"#": "Water"}, "rows": ["# ", "##"]}""")]
+    [InlineData("""{"tileSet": "cave.tiles.json", "tiles": {"##": "Wall"}, "rows": ["# ", "##"]}""")]
+    [InlineData("""{"tileSet": "cave.tiles.json", "tiles": {" ": "Wall"}, "rows": ["# ", "##"]}""")]
+    [InlineData("""{"tileSet": "cave.tiles.json", "tiles": {"u": "Low", "U": "High"}, "rows": ["u "]}""")]
+    [InlineData("""{"tileSet": "cave.tiles.json", "tiles": {"u": "Low", "U": "High"}, "rows": ["Uu"]}""")]
+    [InlineData("""{"tileSet": "cave.tiles.json", "tiles": {"#": "Wall"}, "rows": ["# ", "##"], "size": 2}""")]
+    [InlineData("""{"tileSet": "cave.tiles.json", "tiles": {"#": "Wall"}, "rows": ["# ", "##"], "entities": {}}""")]
+    [InlineData("""{"tileSet": "cave.tiles.json", "tiles": {"#": "Wall"}, "rows": ["# ", "##"], "entities": [{"kind": "Player", "x": 1}]}""")]
+    [InlineData("""{"tileSet": "cave.tiles.json", "tiles": {"#": "Wall"}, "rows": ["# ", "##"], "entities": [{"kind": "Player", "x": 3, "y": 0}]}""")]
+    [InlineData("""{"tileSet": "cave.tiles.json", "tiles": {"#": "Wall"}, "rows": ["# ", "##"], "entities": [{"kind": "", "x": 1, "y": 0}]}""")]
+    [InlineData("""{"tileSet": "cave.tiles.json", "tiles": {"#": "Wall"}, "rows": ["# ", "##"], "entities": [{"kind": "Player", "x": 1, "y": 0, "health": 5}]}""")]
     public void GivenAMapThatCannotBeCooked_WhenItIsCooked_ThenTheCookFails(string map)
     {
         WriteMap(map);
@@ -179,7 +180,7 @@ public sealed class Map2DCookerTests : IDisposable
     [InlineData("""{"tiles": [{"name": "Wall", "shape": "Round"}]}""")]
     public void GivenATileSetFileThatCannotBeRead_WhenAMapIsCooked_ThenTheCookFails(string tiles)
     {
-        File.WriteAllText(Path.Combine(_rawFolder, "Cave.tiles.json"), tiles);
+        File.WriteAllText(Path.Combine(_rawFolder, "cave.tiles.json"), tiles);
         WriteMap(Map);
 
         Assert.Equal(CommandLine.Failure, Cooker.Cook(CreateOptions()));
@@ -192,7 +193,7 @@ public sealed class Map2DCookerTests : IDisposable
 
     private void WriteMap(string map)
     {
-        File.WriteAllText(Path.Combine(_rawFolder, "Cave.map2d.json"), map);
+        File.WriteAllText(Path.Combine(_rawFolder, "cave.map2d.json"), map);
     }
 
     private CookOptions CreateOptions()
