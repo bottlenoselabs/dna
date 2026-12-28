@@ -1,16 +1,12 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-using System.Diagnostics.CodeAnalysis;
-
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
 public struct Plugin
 {
     public const string EntryPoint = "dna_plugin_load";
-
-    internal const string AreCompiledIntoGameSwitch = "bottlenoselabs.Dna.Framework.ArePluginsCompiledIntoGame";
 
     private const int MaximumReplyBytes = 256;
 
@@ -54,56 +50,46 @@ public struct Plugin
         }
     }
 
-    [FeatureSwitchDefinition(AreCompiledIntoGameSwitch)]
-    internal static bool AreCompiledIntoGame => true;
-
     internal static ReadOnlySpan<byte> EntryPointName => "dna_plugin_load"u8;
 
-    public static bool IsIncluded<TPlugin>()
-        where TPlugin : IPlugin
+    public static bool IsIncluded(ReadOnlySpan<byte> name)
     {
-        if (TargetPlatform.IsBrowser)
-        {
-            return false;
-        }
-
-        return AreCompiledIntoGame || PluginLibrary.IsIncluded(TPlugin.LibraryName);
+        return !TargetPlatform.IsBrowser && PluginLibrary.IsIncluded(name);
     }
 
-    public static Result<Plugin> Load<TPlugin>()
-        where TPlugin : IPlugin
+    public static Result<Plugin> Load(ReadOnlySpan<byte> name)
     {
         if (TargetPlatform.IsBrowser)
         {
             return new Error(ErrorCode.NotSupported, "A game in a browser has no plugins: ask Plugin.IsIncluded before loading one."u8);
         }
 
-        if (!Memory.IsInitialized)
+        var created = Create();
+        if (created.IsError)
         {
-            return new Error(ErrorCode.NotInitialized, "Initialize the memory before loading a plugin."u8);
+            return created.Error;
         }
 
-        var block = Memory.Allocator.Allocate<PluginState>(1);
-        if (block.IsEmpty)
-        {
-            return new Error(ErrorCode.OutOfMemory, "There's no memory left to load a plugin."u8);
-        }
-
-        ref var state = ref block.GetRef<PluginState>(0);
-        state = default;
-        state.Block = block;
-        var result = AreCompiledIntoGame ? PluginFunctions<TPlugin>.Start(ref state) : PluginLibrary.Load(TPlugin.LibraryName, ref state);
-        if (result.IsError)
-        {
-            Memory.Allocator.Free(state.StateBlock);
-            Memory.Allocator.Free(block);
-            return result.Error;
-        }
-
-        state.IsRunning = true;
+        var plugin = created.Value;
         unsafe
         {
-            return new Plugin((PluginState*)block.Address);
+            return plugin.Start(PluginLibrary.Load(name, ref *plugin._state));
+        }
+    }
+
+    internal static Result<Plugin> Load<TPlugin>()
+        where TPlugin : IPlugin
+    {
+        var created = Create();
+        if (created.IsError)
+        {
+            return created.Error;
+        }
+
+        var plugin = created.Value;
+        unsafe
+        {
+            return plugin.Start(PluginFunctions<TPlugin>.Start(ref *plugin._state));
         }
     }
 
@@ -240,6 +226,44 @@ public struct Plugin
         }
 
         this = default;
+    }
+
+    private static Result<Plugin> Create()
+    {
+        if (!Memory.IsInitialized)
+        {
+            return new Error(ErrorCode.NotInitialized, "Initialize the memory before loading a plugin."u8);
+        }
+
+        var block = Memory.Allocator.Allocate<PluginState>(1);
+        if (block.IsEmpty)
+        {
+            return new Error(ErrorCode.OutOfMemory, "There's no memory left to load a plugin."u8);
+        }
+
+        ref var state = ref block.GetRef<PluginState>(0);
+        state = default;
+        state.Block = block;
+        unsafe
+        {
+            return new Plugin((PluginState*)block.Address);
+        }
+    }
+
+    private readonly Result<Plugin> Start(Result result)
+    {
+        unsafe
+        {
+            if (result.IsError)
+            {
+                Memory.Allocator.Free(_state->StateBlock);
+                Memory.Allocator.Free(_state->Block);
+                return result.Error;
+            }
+
+            _state->IsRunning = true;
+            return new Plugin(_state);
+        }
     }
 
     private static ReadOnlySpan<byte> Format(

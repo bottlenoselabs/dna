@@ -169,7 +169,6 @@
       <_DnaZeroFeature Include="bottlenoselabs.Dna.Runtime.IsMacOS=$(ZeroTarget.StartsWith('osx-').ToString().ToLowerInvariant())" />
       <_DnaZeroFeature Include="bottlenoselabs.Dna.Runtime.IsWindows=$(ZeroTarget.StartsWith('win-').ToString().ToLowerInvariant())" />
       <_DnaZeroFeature Include="bottlenoselabs.Dna.Runtime.IsZeroCSharp=true" />
-      <_DnaZeroFeature Include="bottlenoselabs.Dna.Framework.ArePluginsCompiledIntoGame=false" Condition=" '$(_DnaIsGame)' == 'true' " />
       <_ZeroArg Include="@(_DnaZeroFeature->'--feature %(Identity)')" Condition=" '$(ZeroTarget)' != 'wasm' " />
     </ItemGroup>
     <PropertyGroup Condition=" '$(ZeroTarget)' == 'wasm' ">

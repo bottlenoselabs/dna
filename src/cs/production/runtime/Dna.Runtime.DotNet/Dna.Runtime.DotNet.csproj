@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <AssemblyName>bottlenoselabs.Dna.Runtime.DotNet</AssemblyName>
+    <RootNamespace>bottlenoselabs.Dna.Runtime</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="bottlenoselabs.Dna.Framework" />
+  </ItemGroup>
+
+</Project>

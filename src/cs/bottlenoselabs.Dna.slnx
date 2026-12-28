@@ -32,6 +32,7 @@
     <Project Path="production/runtime/Dna.Runtime.Bedrock.Vulkan/Dna.Runtime.Bedrock.Vulkan.csproj" />
     <Project Path="production/runtime/Dna.Runtime.Bedrock.WebGpu/Dna.Runtime.Bedrock.WebGpu.csproj" />
     <Project Path="production/runtime/Dna.Runtime.Collections/Dna.Runtime.Collections.csproj" />
+    <Project Path="production/runtime/Dna.Runtime.DotNet/Dna.Runtime.DotNet.csproj" />
     <Project Path="production/runtime/Dna.Runtime.Errors/Dna.Runtime.Errors.csproj" />
     <Project Path="production/runtime/Dna.Runtime.Files/Dna.Runtime.Files.csproj" />
     <Project Path="production/runtime/Dna.Runtime.Logs/Dna.Runtime.Logs.csproj" />

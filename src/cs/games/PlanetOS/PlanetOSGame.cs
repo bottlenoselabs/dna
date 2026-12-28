@@ -7,12 +7,14 @@ internal struct PlanetOSGame : IGame
 {
     private const uint Seed = 1;
 
+    private static ReadOnlySpan<byte> EditorName => "bottlenoselabs.Dna.Editor"u8;
+
     public static int Run()
     {
         var editor = default(Plugin);
-        if (Plugin.IsIncluded<EditorPlugin>())
+        if (Plugin.IsIncluded(EditorName))
         {
-            var editorResult = Plugin.Load<EditorPlugin>();
+            var editorResult = Plugin.Load(EditorName);
             if (editorResult.IsError)
             {
                 Log.Error("The in-game editor couldn't start: {0}"u8, editorResult.Error);

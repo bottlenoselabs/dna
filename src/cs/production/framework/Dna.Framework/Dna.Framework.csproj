@@ -18,6 +18,8 @@
     <Compile Remove="Gpu/None/**" Condition=" '$(GpuApi)' != 'None' " />
     <Compile Remove="Gpu/Vulkan/**" Condition=" '$(GpuApi)' != 'Vulkan' " />
     <Compile Remove="Gpu/WebGpu/**" Condition=" '$(GpuApi)' != 'WebGpu' " />
+    <Compile Remove="**/*.DotNet.cs" Condition=" '$(IsZeroCSharp)' == 'true' " />
+    <Compile Remove="**/*.ZeroCSharp.cs" Condition=" '$(IsZeroCSharp)' != 'true' " />
   </ItemGroup>
 
   <ItemGroup>
@@ -33,6 +35,10 @@
     <ProjectReference Include="../../runtime/Dna.Runtime.Memory/Dna.Runtime.Memory.csproj" />
     <ProjectReference Include="../../runtime/Dna.Runtime.Strings/Dna.Runtime.Strings.csproj" />
     <ProjectReference Include="../../runtime/Dna.Runtime.Threads/Dna.Runtime.Threads.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Condition=" '$(IsZeroCSharp)' != 'true' ">
+    <ProjectReference Include="../../runtime/Dna.Runtime.DotNet/Dna.Runtime.DotNet.csproj" />
   </ItemGroup>
 
   <ItemGroup Condition=" '$(IsZeroCSharp)' == 'true' ">

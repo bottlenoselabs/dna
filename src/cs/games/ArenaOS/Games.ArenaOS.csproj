@@ -10,7 +10,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Using Include="bottlenoselabs.Dna.Editor" />
     <Using Include="bottlenoselabs.Dna.Engine2D" />
   </ItemGroup>
 

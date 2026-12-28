@@ -356,25 +356,20 @@ public sealed unsafe class PluginTests
     }
 
     [Fact]
-    public void WhenAGameAsksForAPluginThatIsCompiledIntoIt_ThenItIsIncluded()
-    {
-        Assert.True(Plugin.IsIncluded<CountedPlugin>());
-    }
-
-    [Fact]
     public void WhenAGameAsksForAPluginWithoutALibrary_ThenItIsLeftOut()
     {
         Assert.False(PluginLibrary.IsIncluded("PluginTests.LeftOut"u8));
     }
 
     [Theory]
-    [InlineData("PluginTests.Built", ".txt")]
-    [InlineData("PluginTests.Published", ".dll")]
-    [InlineData("PluginTests.Published", ".dylib")]
-    [InlineData("PluginTests.Published", ".so")]
-    public void GivenAFileInTheGamesFolder_WhenAGameAsksForItsPlugin_ThenItIsIncludedIfItIsALibrary(string name, string extension)
+    [InlineData("PluginTests.Built", ".txt", true)]
+    [InlineData("PluginTests.DotNet", ".path", true)]
+    [InlineData("PluginTests.Other", ".json", false)]
+    public void GivenAFileInTheGamesFolder_WhenAGameAsksForItsPlugin_ThenItIsIncludedIfItIsAPlugins(
+        string name,
+        string extension,
+        bool expected)
     {
-        var libraryExtension = OperatingSystem.IsWindows() ? ".dll" : OperatingSystem.IsMacOS() ? ".dylib" : ".so";
         var folder = Path.Combine(AppContext.BaseDirectory, "Plugins");
         var file = Path.Combine(folder, name + extension);
         _ = System.IO.Directory.CreateDirectory(folder);
@@ -383,7 +378,7 @@ public sealed unsafe class PluginTests
         var isIncluded = PluginLibrary.IsIncluded(Encoding.UTF8.GetBytes(name));
         System.IO.File.Delete(file);
 
-        Assert.Equal(extension == ".txt" || extension == libraryExtension, isIncluded);
+        Assert.Equal(expected, isIncluded);
     }
 
     [Fact]
@@ -471,12 +466,31 @@ public sealed unsafe class PluginTests
     }
 
     [Fact]
-    public void WhenTheBuildFilesAreRead_ThenOnlyZeroCSharpBuildsAGameWithoutItsPlugins()
+    public void GivenAPluginWhoseAssemblyIsGone_WhenItIsLoaded_ThenItIsAnError()
     {
-        var targets = System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "ZeroCSharp.targets"));
+        var folder = Path.Combine(AppContext.BaseDirectory, "Plugins");
+        var file = Path.Combine(folder, "PluginTests.Gone.path");
+        _ = System.IO.Directory.CreateDirectory(folder);
+        System.IO.File.WriteAllText(file, Path.Combine(folder, "Gone.dll") + "\n");
 
-        Assert.True(Plugin.AreCompiledIntoGame);
-        Assert.Contains($"_DnaZeroFeature Include=\"{Plugin.AreCompiledIntoGameSwitch}=false\"", targets, StringComparison.Ordinal);
+        var loaded = Plugin.Load("PluginTests.Gone"u8);
+        System.IO.File.Delete(file);
+
+        Assert.Equal(ErrorCode.NativeLibraryMissing, loaded.Error.Code);
+    }
+
+    [Fact]
+    public void GivenAnAssemblyThatIsNotAPlugin_WhenItIsLoaded_ThenItIsAnError()
+    {
+        var folder = Path.Combine(AppContext.BaseDirectory, "Plugins");
+        var file = Path.Combine(folder, "PluginTests.NoPlugin.path");
+        _ = System.IO.Directory.CreateDirectory(folder);
+        System.IO.File.WriteAllText(file, typeof(Plugin).Assembly.Location + "\n");
+
+        var loaded = Plugin.Load("PluginTests.NoPlugin"u8);
+        System.IO.File.Delete(file);
+
+        Assert.Equal(ErrorCode.NotFound, loaded.Error.Code);
     }
 
     [Fact]

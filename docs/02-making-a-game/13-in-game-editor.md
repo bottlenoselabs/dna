@@ -8,7 +8,6 @@ The in-game editor is a [plugin](14-plugins.md). A game names DNA Editor's proje
 
 ```xml
 <ItemGroup>
-  <Using Include="bottlenoselabs.Dna.Editor" />
   <Plugin Include="../../production/plugins/Dna.Editor/Dna.Editor.csproj" />
 </ItemGroup>
 ```
@@ -16,7 +15,7 @@ The in-game editor is a [plugin](14-plugins.md). A game names DNA Editor's proje
 Then it loads the editor, passes it the input, shows it with its own [Ui](10-ui.md) windows, and destroys it:
 
 ```csharp
-var editorResult = Plugin.Load<EditorPlugin>();
+var editorResult = Plugin.Load("bottlenoselabs.Dna.Editor"u8);
 var editor = editorResult.Value;
 
 if (editor.HandleEvent(inputEvent) || Ui.HandleEvent(inputEvent))

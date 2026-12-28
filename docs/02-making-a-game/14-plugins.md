@@ -12,13 +12,13 @@ A game names the plugin's project in its project file:
 </ItemGroup>
 ```
 
-A game that includes the plugin loads it by its type, once, when it starts:
+A game that includes the plugin loads it by its name, once, when it starts. The game's code doesn't use the plugin's types:
 
 ```csharp
 var editor = default(Plugin);
-if (Plugin.IsIncluded<EditorPlugin>())
+if (Plugin.IsIncluded("bottlenoselabs.Dna.Editor"u8))
 {
-    var editorResult = Plugin.Load<EditorPlugin>();
+    var editorResult = Plugin.Load("bottlenoselabs.Dna.Editor"u8);
     if (editorResult.IsError)
     {
         Log.Error("The in-game editor couldn't start: {0}"u8, editorResult.Error);
@@ -48,7 +48,7 @@ A `default` plugin isn't alive, and its functions do nothing. `Show` returns the
 
 The game's code is the same with .NET and Zero C#:
 
-- **With .NET,** the plugin is compiled into the game.
+- **With .NET,** the plugin is loaded from where its project builds it.
 - **With Zero C#,** which every published game is built with, the plugin is a library of its own. The game's build copies it to `Plugins/`, next to the executable.
 
 ## Changing one while the game runs

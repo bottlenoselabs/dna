@@ -9,10 +9,12 @@ internal struct ArenaOSGame : IGame
 
     private static readonly Vector4 BackgroundColor = new(0.007f, 0.009f, 0.016f, 1);
 
+    private static ReadOnlySpan<byte> EditorName => "bottlenoselabs.Dna.Editor"u8;
+
     public static int Run()
     {
         var editor = default(Plugin);
-        if (Plugin.IsIncluded<EditorPlugin>() && !TryLoadEditor(out editor))
+        if (Plugin.IsIncluded(EditorName) && !TryLoadEditor(out editor))
         {
             return 1;
         }
@@ -288,7 +290,7 @@ internal struct ArenaOSGame : IGame
             return false;
         }
 
-        var editorResult = Plugin.Load<EditorPlugin>();
+        var editorResult = Plugin.Load(EditorName);
         if (editorResult.IsError)
         {
             Log.Error("The in-game editor couldn't start: {0}"u8, editorResult.Error);

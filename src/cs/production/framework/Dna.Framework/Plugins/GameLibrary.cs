@@ -26,7 +26,7 @@ internal static class GameLibrary
 
     public static void Load()
     {
-        if (Plugin.AreCompiledIntoGame || TargetPlatform.IsBrowser || !PluginLibrary.TryReadGameBuild(out _build))
+        if (TargetPlatform.IsBrowser || !PluginLibrary.TryReadGameBuild(out _build))
         {
             return;
         }
