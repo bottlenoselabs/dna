@@ -3,10 +3,8 @@
 
 namespace bottlenoselabs.Dna.Runtime;
 
-[ArrayFixed(Length)]
-internal struct JobQueues
+[ArrayFixed<JobQueue>(Length)]
+internal partial struct JobQueues
 {
     public const int Length = (int)JobPriority.AnyFrame + 1;
-
-    private JobQueue _first;
 }
