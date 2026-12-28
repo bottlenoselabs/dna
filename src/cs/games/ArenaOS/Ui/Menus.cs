@@ -72,11 +72,7 @@ internal struct Menus
 
     private static void ShowArenaChoice(ArenaName arena, ref PlayerInput playerInput)
     {
-        var options = new GameUiMenuRowOptions
-        {
-            Hint = "Where you play."u8,
-            ChangesPicture = true
-        };
+        var options = new GameUiMenuRowOptions { Hint = "Where you play."u8 };
         var name = arena == ArenaName.Towers ? "Towers"u8 : "Hills"u8;
         if (GameUi.MenuChoice("Arena"u8, name, options) != 0)
         {
@@ -92,8 +88,7 @@ internal struct Menus
             Maximum = HudScale.Largest,
             Step = HudScale.Step,
             Unit = "%"u8,
-            Hint = "Makes your health bar larger or smaller."u8,
-            ChangesPicture = true
+            Hint = "Makes your health bar larger or smaller."u8
         };
         if (GameUi.MenuSlider("HUD scale"u8, ref hudScale, options))
         {

@@ -13,6 +13,4 @@ public readonly ref struct GameUiMenuRowOptions
     public bool IsDanger { get; init; }
 
     public bool OpensScreen { get; init; }
-
-    public bool ChangesPicture { get; init; }
 }

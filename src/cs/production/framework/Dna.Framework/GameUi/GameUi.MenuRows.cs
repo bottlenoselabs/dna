@@ -46,7 +46,6 @@ public static partial class GameUi
         screen.RowCount = 0;
         screen.HoveredId = 0;
         screen.IsFocusedRowChangeable = false;
-        screen.IsDimLight = false;
         screen.Hint.Clear();
         var listId = screen.HasTabs ? screen.ActiveTabId : screen.Id;
         if (screen.ListId != listId)
@@ -285,11 +284,7 @@ public static partial class GameUi
         ref float value,
         in GameUiMenuSliderOptions options)
     {
-        var rowOptions = new GameUiMenuRowOptions
-        {
-            Hint = options.Hint,
-            ChangesPicture = options.ChangesPicture
-        };
+        var rowOptions = new GameUiMenuRowOptions { Hint = options.Hint };
         if (!TryAddRow(
             label,
             rowOptions,
@@ -441,7 +436,6 @@ public static partial class GameUi
         }
 
         screen.IsFocusedRowChangeable = isChangeable;
-        screen.IsDimLight = options.ChangesPicture;
         _ = screen.Hint.Append(options.Hint);
         if (screen.FocusedRowId == id)
         {

@@ -87,11 +87,7 @@ internal struct Menus
         ReadOnlySpan<byte> hint,
         ref bool isOn)
     {
-        var options = new GameUiMenuRowOptions
-        {
-            Hint = hint,
-            ChangesPicture = true
-        };
+        var options = new GameUiMenuRowOptions { Hint = hint };
         _ = GameUi.MenuToggle(label, ref isOn, options);
     }
 
