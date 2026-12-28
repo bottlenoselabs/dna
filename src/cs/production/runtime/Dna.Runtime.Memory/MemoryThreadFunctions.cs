@@ -14,6 +14,7 @@ internal static class MemoryThreadFunctions
     [ThreadStatic]
     private static MemoryStack _stack;
 
+    [MethodImpl(MethodImplOptions.NoInlining)]
     public static ref MemoryThreadState Find()
     {
         if (!Memory.IsInitialized)
@@ -44,12 +45,14 @@ internal static class MemoryThreadFunctions
         return ref thread;
     }
 
+    [MethodImpl(MethodImplOptions.NoInlining)]
     public static MemoryStack GetStack()
     {
         var stack = _stack;
         return stack.IsAlive ? stack : FindStack();
     }
 
+    [MethodImpl(MethodImplOptions.NoInlining)]
     public static bool TryGetTopArray(out MemoryStackArray* topArray)
     {
         topArray = null;
@@ -85,6 +88,7 @@ internal static class MemoryThreadFunctions
         allocations.Bytes += size;
     }
 
+    [MethodImpl(MethodImplOptions.NoInlining)]
     private static MemoryStack FindStack()
     {
         ref var thread = ref Find();

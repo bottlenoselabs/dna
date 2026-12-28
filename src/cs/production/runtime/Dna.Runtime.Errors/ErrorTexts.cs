@@ -91,6 +91,7 @@ internal static class ErrorTexts
         };
     }
 
+    [MethodImpl(MethodImplOptions.NoInlining)]
     private static ErrorThreadTexts* GetCurrent()
     {
         if (_current == 0)

@@ -391,6 +391,7 @@ internal static class Jobs
         return true;
     }
 
+    [MethodImpl(MethodImplOptions.NoInlining)]
     private static JobBatchTiming BeginTimingBatch()
     {
         var timing = default(JobBatchTiming);
@@ -399,6 +400,7 @@ internal static class Jobs
         return timing;
     }
 
+    [MethodImpl(MethodImplOptions.NoInlining)]
     private static void EndTimingBatch(
         ref JobSlot slot,
         JobBatchTiming timing)
@@ -553,7 +555,7 @@ internal static class Jobs
     private static void RunWorker()
     {
         ref var state = ref State;
-        _workerNumber = Interlocked.Increment(ref state.StartedWorkerCount);
+        SetWorkerNumber(Interlocked.Increment(ref state.StartedWorkerCount));
         var backOff = default(ThreadBackOff);
         while (true)
         {
@@ -584,6 +586,12 @@ internal static class Jobs
 
             _ = Interlocked.Decrement(ref state.SleepingCount);
         }
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void SetWorkerNumber(int number)
+    {
+        _workerNumber = number;
     }
 
     private static ref JobLink GetLink(int index)

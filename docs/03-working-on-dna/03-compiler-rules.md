@@ -164,8 +164,11 @@ These check all of DNA's C#, except generated code, for what Zero C# gets wrong.
 | Rule | What it finds |
 | --- | --- |
 | `DnaZeroCSharp0001` | A method that returns a function pointer, `delegate*`. In Release, Zero C# can run the method twice when the function is called. An `unmanaged` one is fine |
+| `DnaZeroCSharp0002` | A `[ThreadStatic]` field used in a function that isn't marked `[MethodImpl(MethodImplOptions.NoInlining)]`, or that returns a `ref` to it. In Release, Zero C# can keep using the old thread's field after a fiber moves to another thread |
 
-Call the function in the method itself. A local variable for the function pointer doesn't help, because the C# compiler can remove it. Neither does a property, or a cast of a number that a method returns: they can run twice too, and the rule doesn't find them.
+For `DnaZeroCSharp0001`, call the function in the method itself. A local variable for the function pointer doesn't help, because the C# compiler can remove it. Neither does a property, or a cast of a number that a method returns: they can run twice too, and the rule doesn't find them.
+
+For `DnaZeroCSharp0002`, use the field in a small function that never waits for a job. The rule doesn't check that it doesn't wait.
 
 ## Adding a rule
 
