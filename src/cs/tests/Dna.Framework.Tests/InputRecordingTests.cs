@@ -10,6 +10,7 @@ public sealed class InputRecordingTests : IDisposable
 {
     private const string Recording = """
         1 Time 0.0166667
+        1 Size 16 16
         2 Time 0.0166667
         2 MouseMove 10.5 20 1 -2
         2 KeyDown W
@@ -233,6 +234,11 @@ public sealed class InputRecordingTests : IDisposable
     [InlineData("1 Time 0.5\n2 Jump\n", "Line 2 ")]
     [InlineData("2 KeyDown A\n1 KeyUp A\n", "Line 2 ")]
     [InlineData("1 KeyDown Q W\n", "Line 1 ")]
+    [InlineData("1 Size 1280\n", "Line 1 ")]
+    [InlineData("1 Size 1280 0\n", "Line 1 ")]
+    [InlineData("1 Size -1 720\n", "Line 1 ")]
+    [InlineData("1 Size 1280 16385\n", "Line 1 ")]
+    [InlineData("1 Size 1280 720 1\n", "Line 1 ")]
     [InlineData("2 MouseMoveTo \"A\" > \"B\"\n2 MouseMoveTo \"A\" > \"C\"\n", "Line 2 ")]
     public void GivenADamagedReplay_WhenAGameStarts_ThenItFails(string text, string reason)
     {

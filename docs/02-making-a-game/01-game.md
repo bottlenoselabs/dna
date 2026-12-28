@@ -95,7 +95,7 @@ Then it runs at about 60 frames each second while hidden. The computer can still
 
 A test or a tool can run a game without a window, with `HasWindow = false` in its `GameOptions`, or [`--no-window`](#runs-that-repeat):
 
-- The game draws to textures instead, of `Width` by `Height` pixels. `TryGetRenderTarget` always returns `true`.
+- The game draws to textures instead, of `Width` by `Height` pixels, or of the [recording's size](02-input.md#recording-and-replaying) in a replay. `TryGetRenderTarget` returns `true`, except in a replay of a frame without an image.
 - To look at an image, call `GpuDevice.WaitIdle` after the frame's `End`, then `ReadPixels` on its render target. Do that before the next frames, because they draw over it.
 - Frames don't wait for a display, so the game runs as fast as the computer can. `ElapsedTime` is still the real time, unless the options set a [frame time](#runs-that-repeat).
 - There's no thread for the game: its `Run` is called on the thread that calls `Game.Run`, which can be any thread.
@@ -133,7 +133,7 @@ Every game also reads them from its command line, so a test, CI or a tool can ru
 ./MyGame --no-window --frame-count 600 --frame-time 0.0166667
 ```
 
-- `--no-window` runs the game [without a window](#without-a-window), at the size of `GameOptions.Width` and `Height`.
+- `--no-window` runs the game [without a window](#without-a-window).
 - `--frame-count` is the number of frames to run, as `FrameCount`.
 - `--frame-time` is each frame's time in seconds, as `FrameTime`.
 - `--record-input` and `--replay-input` [record or replay the input](02-input.md#recording-and-replaying), in a file.
@@ -163,7 +163,7 @@ A game without a window can write images of its frames, for a person, a test or 
 
 - `--image-folder` is the folder, which is made if it isn't there, relative to the folder that the game is started in. `--image-interval` writes every Nth frame, here frames 60, 120 and so on up to 600. Without it, every frame gets an image.
 - `GameOptions.Automation.ImageFolder` and `ImageInterval` do the same.
-- Each image is a PNG named by its frame, counted from 1, such as `images/000060.png`, at `GameOptions.Width` by `Height`.
+- Each image is a PNG named by its frame, counted from 1, such as `images/000060.png`.
 - Images are only written by a game without a window that has a GPU. With a window, or [built without a GPU](08-gpu.md#where-it-runs), the options do nothing.
 - If an image can't be written, the [log](07-logging.md) says why, and the game goes on without images.
 

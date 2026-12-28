@@ -17,6 +17,8 @@ internal static class InputText
 
     private static ReadOnlySpan<byte> TimeName => "Time"u8;
 
+    private static ReadOnlySpan<byte> SizeName => "Size"u8;
+
     private static ReadOnlySpan<byte> StateName => "State"u8;
 
     private static ReadOnlySpan<byte> MouseMoveToName => "MouseMoveTo"u8;
@@ -50,6 +52,17 @@ internal static class InputText
         destination[length++] = (byte)' ';
         length += Strings.WriteSeconds(elapsedTime, destination[length..], out _);
         destination[length++] = (byte)'\n';
+        return length;
+    }
+
+    public static int WriteSize(
+        long frame,
+        int width,
+        int height,
+        Span<byte> destination)
+    {
+        var length = WriteFrame(frame, SizeName, destination);
+        length += Strings.Format(destination[length..], " {0} {1}\n"u8, 2, width, height, default, default, out _);
         return length;
     }
 
@@ -136,6 +149,11 @@ internal static class InputText
             return trimmed.IsEmpty && Strings.ReadSeconds(seconds, out elapsedTime) ? InputTextLine.Time : InputTextLine.Damaged;
         }
 
+        if (name.SequenceEqual(SizeName))
+        {
+            return ReadSize(trimmed, out _, out _) ? InputTextLine.Size : InputTextLine.Damaged;
+        }
+
         if (name.SequenceEqual(StateName))
         {
             var hash = TakeWord(ref trimmed);
@@ -181,10 +199,40 @@ internal static class InputText
 
     public static ReadOnlySpan<byte> GetWidgetNames(ReadOnlySpan<byte> line)
     {
-        var names = line.TrimEnd((byte)'\r').Trim((byte)' ');
-        _ = TakeWord(ref names);
-        _ = TakeWord(ref names);
-        return names;
+        return SkipFrameAndName(line);
+    }
+
+    public static void GetSize(
+        ReadOnlySpan<byte> line,
+        out int width,
+        out int height)
+    {
+        _ = ReadSize(SkipFrameAndName(line), out width, out height);
+    }
+
+    private static ReadOnlySpan<byte> SkipFrameAndName(ReadOnlySpan<byte> line)
+    {
+        var rest = line.TrimEnd((byte)'\r').Trim((byte)' ');
+        _ = TakeWord(ref rest);
+        _ = TakeWord(ref rest);
+        return rest;
+    }
+
+    private static bool ReadSize(
+        ReadOnlySpan<byte> text,
+        out int width,
+        out int height)
+    {
+        var isRead = ReadSide(ref text, out width) & ReadSide(ref text, out height);
+        var isWithoutImage = width == 0 && height == 0;
+        return isRead && text.IsEmpty && (isWithoutImage || (width > 0 && height > 0));
+    }
+
+    private static bool ReadSide(ref ReadOnlySpan<byte> text, out int side)
+    {
+        var word = TakeWord(ref text);
+        var readLength = Utf8.ReadInteger(word, out side);
+        return !word.IsEmpty && readLength == word.Length && side is >= 0 and <= GpuDevice.MaximumTextureSize;
     }
 
     private static bool ReadHash(ReadOnlySpan<byte> text, out ulong hash)

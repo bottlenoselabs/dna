@@ -5,14 +5,17 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal struct InputRecording
 {
-    private const int FrameLength = InputText.MaximumLineLength * (InputQueue.Capacity + 2);
+    private const int FrameLength = InputText.MaximumLineLength * (InputQueue.Capacity + 3);
     private const int BufferLength = FrameLength * 2;
 
     private MemoryBlock _buffer;
     private FileWriter _writer;
     private int _length;
+    private bool _hasSize;
     private long _frame;
     private Vector2 _mousePosition;
+    private int _width;
+    private int _height;
 
     public readonly bool IsAlive => !_buffer.IsEmpty;
 
@@ -49,6 +52,23 @@ internal struct InputRecording
         _frame = frame;
         _length += InputText.WriteTime(frame, elapsedTime, _buffer.Bytes[_length..]);
         return true;
+    }
+
+    public void WriteSize(int width, int height)
+    {
+        if (_hasSize && width == _width && height == _height)
+        {
+            return;
+        }
+
+        _hasSize = true;
+        _width = width;
+        _height = height;
+        _length += InputText.WriteSize(
+            _frame,
+            width,
+            height,
+            _buffer.Bytes[_length..]);
     }
 
     public void WriteEvent(in InputEvent inputEvent)

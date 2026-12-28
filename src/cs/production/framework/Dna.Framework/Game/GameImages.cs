@@ -5,6 +5,8 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal struct GameImages
 {
+    private MemoryBudget _budget;
+    private MemoryAllocator _allocator;
     private MemoryBlock _block;
     private long _interval;
     private int _folderLength;
@@ -38,31 +40,36 @@ internal struct GameImages
             return Error.Create(ErrorCode.NotSupported, "Images can only be written of 8-bit colors, and the game's images are {0}."u8, (int)format);
         }
 
-        var width = renderTarget.Width;
-        var height = renderTarget.Height;
-        if (width > Png.MaximumSide || height > Png.MaximumSide)
-        {
-            return Error.Create(ErrorCode.OutOfRange, "Images can be at most {0} pixels on a side, and the game's are {1} by {2}."u8, Png.MaximumSide, width, height);
-        }
-
         var folderCreated = Files.CreateFolder(FileFolder.System, folder);
         if (folderCreated.IsError)
         {
             return folderCreated.Error;
         }
 
-        images._block = Memory.Allocator.Allocate(folder.Length + GetPixelsLength(width, height) + (int)Png.GetLength(width, height));
-        if (!images.IsAlive)
+        images._budget = MemoryBudget.Create("Images"u8, long.MaxValue, isMeasured: false);
+        images._allocator = Memory.CreateAllocator(images._budget, "Images"u8);
+        images._interval = Math.Max(interval, 1);
+        images._isBgra = format == GpuFormat.Bgra8Srgb;
+        var allocated = images.Allocate(folder, renderTarget);
+        if (allocated.IsError)
         {
-            return new Error(ErrorCode.OutOfMemory, "There's no memory left for the game's images."u8);
+            images.Destroy();
+            return allocated.Error;
         }
 
-        images._interval = Math.Max(interval, 1);
-        images._folderLength = folder.Length;
-        images._width = width;
-        images._height = height;
-        images._isBgra = format == GpuFormat.Bgra8Srgb;
-        folder.CopyTo(images.Folder);
+        return Result.Success;
+    }
+
+    public Result Resize(GpuTexture renderTarget)
+    {
+        var lastBlock = _block;
+        var allocated = Allocate(Folder, renderTarget);
+        if (allocated.IsError)
+        {
+            return allocated.Error;
+        }
+
+        _allocator.Free(lastBlock);
         return Result.Success;
     }
 
@@ -100,8 +107,41 @@ internal struct GameImages
 
     public void Destroy()
     {
-        Memory.Allocator.Free(_block);
+        if (_allocator.IsAlive)
+        {
+            _allocator.Free(_block);
+            _allocator.Destroy();
+        }
+
+        if (_budget.IsAlive)
+        {
+            _budget.Destroy();
+        }
+
         this = default;
+    }
+
+    private Result Allocate(ReadOnlySpan<byte> folder, GpuTexture renderTarget)
+    {
+        var width = renderTarget.Width;
+        var height = renderTarget.Height;
+        if (width > Png.MaximumSide || height > Png.MaximumSide)
+        {
+            return Error.Create(ErrorCode.OutOfRange, "Images can be at most {0} pixels on a side, and the game's are {1} by {2}."u8, Png.MaximumSide, width, height);
+        }
+
+        var block = _allocator.Allocate(folder.Length + GetPixelsLength(width, height) + (int)Png.GetLength(width, height));
+        if (block.IsEmpty)
+        {
+            return new Error(ErrorCode.OutOfMemory, "There's no memory left for the game's images."u8);
+        }
+
+        folder.CopyTo(block.Bytes);
+        _block = block;
+        _folderLength = folder.Length;
+        _width = width;
+        _height = height;
+        return Result.Success;
     }
 
     private static int GetPixelsLength(int width, int height)
