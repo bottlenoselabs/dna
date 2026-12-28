@@ -106,18 +106,6 @@ internal static class RingFunctions
         second = items[..(state.Count - firstCount)];
     }
 
-    public static void MoveTo<T>(ref RingState state, MemoryBlock data)
-        where T : unmanaged
-    {
-        AsSpans<T>(state, out var first, out var second);
-        var items = data.AsSpan<T>();
-        first.CopyTo(items);
-        second.CopyTo(items[first.Length..]);
-        state.Data = data;
-        state.Head = 0;
-        state.Capacity = items.Length;
-    }
-
     private static int GetSlot(
         in RingState state,
         int offset)

@@ -52,27 +52,6 @@ public static partial class EditorUi
             options);
     }
 
-    public static void Plot(ReadOnlySpan<byte> label, DequeDynamic<float> values)
-    {
-        Plot(
-            label,
-            values,
-            default);
-    }
-
-    public static void Plot(
-        ReadOnlySpan<byte> label,
-        DequeDynamic<float> values,
-        in EditorUiPlotOptions options)
-    {
-        values.AsSpans(out var first, out var second);
-        Plot(
-            label,
-            first,
-            second,
-            options);
-    }
-
     private static void Plot(
         ReadOnlySpan<byte> label,
         ReadOnlySpan<float> first,

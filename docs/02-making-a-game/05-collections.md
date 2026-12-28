@@ -16,8 +16,8 @@ The other collections:
 
 | Collection | In place of .NET's |
 | --- | --- |
-| `QueueFixed<T>`, `QueueDynamic<T>` | `Queue<T>` |
-| `DequeFixed<T>`, `DequeDynamic<T>` | A queue that's added to and removed from at both ends |
+| `QueueFixed<T>` | `Queue<T>` |
+| `DequeFixed<T>` | A queue that's added to and removed from at both ends |
 | `ObjectPool<T>` | A list of objects that other objects refer to |
 | `HashSetFixed<T, THashKey>`, `HashSetDynamic<T>` | `HashSet<T>` |
 | `HashMapFixed<TKey, TValue, THashKey>`, `HashMapDynamic<TKey, TValue>` | `Dictionary<TKey, TValue>` |
@@ -51,7 +51,7 @@ scores.Destroy();
 - Arrays, queues, deques and object pools give their items by `ref`, and a map gives its values by `ref`, so you can change them in place.
 - C# checks that a `ref` or a span doesn't outlive the variable that has the array. To return one from an array that a function is given, take the array by `in`. To return one from an array in your own struct, mark the function `[UnscopedRef]`.
 - Adding to an array never moves its items, so a `ref` to one stays good until another is inserted or removed. Using it after that is a warning, [`DnaGame0020`](../03-working-on-dna/03-compiler-rules.md#game-code-rules). To keep track of one item, put it in an [object pool](#object-pools) and keep its id.
-- Adding to any other `…Dynamic` collection can move its items, so don't keep a `ref` or a `Span<T>` from before. Moving them takes time, so pass `Create` a capacity that's usually enough.
+- Adding to a `…Dynamic` map or set can move its items, so don't keep a `ref` from before. Moving them takes time, so pass `Create` a capacity that's usually enough.
 - An array checks the index each time, as in `enemies[index]`, so take its `AsSpan()` once for a loop over many items.
 - How large an array can get is one of DNA's [limitations](../01-start-here/01-getting-started.md#limitations).
 - Collections have no locks. Don't change one on a thread while another thread uses it.
@@ -152,9 +152,9 @@ temperatures.Destroy();
 ```
 
 - `PushBack` and `PushFront` add an item at the back or the front, and `PopBack` and `PopFront` take one away.
-- When a `DequeFixed<T>` is full, pushing fails a check, so pop first to make room. `Reserve` makes room in a `DequeDynamic<T>` beforehand.
+- When a `DequeFixed<T>` is full, pushing fails a check, so pop first to make room.
 - `deque[0]` is the front, and `deque[deque.Count - 1]` is the back. `foreach` goes from the front to the back.
-- `AsSpans` gives the items as two spans, from the front. The second is empty unless the items go round the end of the deque's memory. [`EditorUi.Plot`](10-ui.md#widgets) takes either deque as it is.
+- `AsSpans` gives the items as two spans, from the front. The second is empty unless the items go round the end of the deque's memory. [`EditorUi.Plot`](10-ui.md#widgets) takes a deque as it is.
 
 ## Fixed maps and sets
 
