@@ -15,8 +15,8 @@ Change nothing: no edits, commits, pushes or comments on GitHub. Use the shell o
 1. Read `git diff origin/main...<commit>` and the messages of its commits. Without a commit, use `HEAD`. Check the commits against WORK-1, WORK-4 and WORK-6.
 2. Read the files around the change, not only the diff. Whether a name, a layout or a pattern fits depends on the code next to it (CODE-14). Your tools for files see only what's checked out, so for another commit use `git show "<commit>:<path>"` and `git grep <pattern> <commit>`.
 3. Check the guidelines that the compiler can't. It already finds what `docs/03-working-on-dna/03-compiler-rules.md` lists, so leave that out. Look hardest at:
-   - **More than is needed:** code nothing uses, options nobody asked for, something general where something simple does (DESIGN-1, DESIGN-2).
-   - **Data and garbage:** how data is laid out, what each frame costs, fields that are zero on most entities (DESIGN-4 to DESIGN-6, DESIGN-23).
+   - **More than is needed:** code nothing uses, options nobody asked for, something general where something simple does (DESIGN-3).
+   - **Data and garbage:** how data is laid out, what each frame costs, fields that are zero on most entities, long work on one core that could be split (DESIGN-1, DESIGN-2, DESIGN-5, DESIGN-6, DESIGN-23).
    - **The same game from the same input:** time, order, randomness and maths (DESIGN-7).
    - **The API:** names, order of parameters, results, what `default` means (API-1 to API-12).
    - **Native calls:** a size that isn't checked before a pointer is given (SECURITY-1).
