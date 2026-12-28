@@ -19,11 +19,11 @@ public struct GameUiMenus
 
     public static GameUiMenus Create()
     {
-        var isTitleShown = Game.HasWindow && !Game.IsRecordingOrReplaying;
+        var isMainMenuShown = Game.HasWindow && !Game.IsRecordingOrReplaying;
         return new GameUiMenus
         {
-            Screen = isTitleShown ? GameUiMenusScreen.Title : GameUiMenusScreen.None,
-            IsGameStarted = !isTitleShown
+            Screen = isMainMenuShown ? GameUiMenusScreen.MainMenu : GameUiMenusScreen.None,
+            IsGameStarted = !isMainMenuShown
         };
     }
 
@@ -39,9 +39,9 @@ public struct GameUiMenus
         IsAskingToQuit = false;
     }
 
-    public void QuitToTitle()
+    public void QuitToMainMenu()
     {
-        Screen = GameUiMenusScreen.Title;
+        Screen = GameUiMenusScreen.MainMenu;
         IsGameStarted = false;
     }
 }

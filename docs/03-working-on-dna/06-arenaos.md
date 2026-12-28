@@ -4,7 +4,7 @@ arenaOS is the game in `src/cs/games/ArenaOS`: a 2D arena shooter. It's the game
 
 ## What it has today
 
-[Rounds](#rounds), a title screen, a pause menu and settings, which are [game menus](../02-making-a-game/10-ui.md#game-menus). The settings change the size of the health bar and, from the title screen, the arena. A recording, a replay and a run without a window start without the title screen.
+[Rounds](#rounds), a main menu, a pause menu and settings, which are [game menus](../02-making-a-game/10-ui.md#game-menus). The settings change the size of the health bar and, from the main menu, the arena. A recording, a replay and a run without a window start without the main menu.
 
 The player's character and six enemies, in one of two arenas with walls, platforms and hills, and bullets that hit them:
 

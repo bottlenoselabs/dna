@@ -7,6 +7,6 @@ namespace bottlenoselabs.Dna.Framework;
 public enum GameUiMenusChoice
 {
     None,
-    QuitToTitle,
+    QuitToMainMenu,
     QuitToDesktop
 }

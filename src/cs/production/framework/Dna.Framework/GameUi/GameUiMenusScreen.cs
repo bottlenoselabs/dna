@@ -7,7 +7,7 @@ namespace bottlenoselabs.Dna.Framework;
 public enum GameUiMenusScreen
 {
     None,
-    Title,
+    MainMenu,
     Pause,
     Settings
 }

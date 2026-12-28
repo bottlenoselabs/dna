@@ -39,10 +39,10 @@ public sealed class GameUiMenusTests : IDisposable
     }
 
     [Fact]
-    public void GivenTheTitle_WhenPlayIsPressed_ThenTheGameStarts()
+    public void GivenTheMainMenu_WhenPlayIsPressed_ThenTheGameStarts()
     {
         InitializeOrSkip();
-        ShowTitle();
+        ShowMainMenu();
 
         Press(Key.Enter);
 
@@ -53,7 +53,7 @@ public sealed class GameUiMenusTests : IDisposable
 
     [Theory]
     [InlineData(GameUiMenusScreen.None)]
-    [InlineData(GameUiMenusScreen.Title)]
+    [InlineData(GameUiMenusScreen.MainMenu)]
     [InlineData(GameUiMenusScreen.Pause)]
     [InlineData(GameUiMenusScreen.Settings)]
     public void WhenAnyScreenIsShown_ThenTheVersionEndsAtTheSafeAreasCorner(GameUiMenusScreen screen)
@@ -67,33 +67,33 @@ public sealed class GameUiMenusTests : IDisposable
     }
 
     [Fact]
-    public void GivenASmallerSafeArea_WhenTheTitleIsShown_ThenTheVersionEndsAtItsCorner()
+    public void GivenASmallerSafeArea_WhenTheMainMenuIsShown_ThenTheVersionEndsAtItsCorner()
     {
         InitializeOrSkip();
         GameUi.SafeAreaPercent = 80;
 
-        ShowTitle();
+        ShowMainMenu();
 
         Assert.True(IsDrawnUpTo(new Vector2(Width - 192, Height - 108)));
         Assert.False(IsDrawnUpTo(new Vector2(Width - 96, Height - 54)));
     }
 
     [Fact]
-    public void GivenTheTitle_WhenTheGameIsPaused_ThenTheTitleStays()
+    public void GivenTheMainMenu_WhenTheGameIsPaused_ThenTheMainMenuStays()
     {
         InitializeOrSkip();
-        ShowTitle();
+        ShowMainMenu();
 
         _menus.Pause();
 
-        Assert.Equal(GameUiMenusScreen.Title, _menus.Screen);
+        Assert.Equal(GameUiMenusScreen.MainMenu, _menus.Screen);
     }
 
     [Fact]
-    public void GivenTheTitle_WhenQuitIsPressed_ThenItQuitsAtOnce()
+    public void GivenTheMainMenu_WhenQuitIsPressed_ThenItQuitsAtOnce()
     {
         InitializeOrSkip();
-        ShowTitle();
+        ShowMainMenu();
         Press(Key.UpArrow);
 
         Press(Key.Enter);
@@ -102,12 +102,12 @@ public sealed class GameUiMenusTests : IDisposable
     }
 
     [Theory]
-    [InlineData(false, GameUiMenusScreen.Title)]
+    [InlineData(false, GameUiMenusScreen.MainMenu)]
     [InlineData(true, GameUiMenusScreen.Pause)]
     public void GivenTheSettings_WhenThePlayerGoesBack_ThenTheScreenBeforeThemIsShown(bool isStarted, GameUiMenusScreen screen)
     {
         InitializeOrSkip();
-        ShowTitleOrPause(isStarted);
+        ShowMainMenuOrPause(isStarted);
         Press(Key.DownArrow);
         Press(Key.Enter);
         Assert.Equal(GameUiMenusScreen.Settings, _menus.Screen);
@@ -167,7 +167,7 @@ public sealed class GameUiMenusTests : IDisposable
     public void GivenThePause_WhenThePlayerAsksToQuitAndGoesBackInOneFrame_ThenOnlyTheQuestionIsShown()
     {
         InitializeOrSkip();
-        ShowTitleOrPause(true);
+        ShowMainMenuOrPause(true);
         Press(Key.UpArrow);
         Assert.True(Down(Key.Enter));
 
@@ -181,7 +181,7 @@ public sealed class GameUiMenusTests : IDisposable
     public void GivenThePause_WhenSettingsAndEscapeArePressedInOneFrame_ThenTheSettingsAreShown()
     {
         InitializeOrSkip();
-        ShowTitleOrPause(true);
+        ShowMainMenuOrPause(true);
         Press(Key.DownArrow);
         Assert.True(Down(Key.Enter));
 
@@ -196,7 +196,7 @@ public sealed class GameUiMenusTests : IDisposable
     public void GivenTheQuitQuestion_WhenItIsConfirmedAndCancelledInOneFrame_ThenItIsCancelledAndThePauseStays()
     {
         InitializeOrSkip();
-        ShowTitleOrPause(true);
+        ShowMainMenuOrPause(true);
         AskToQuit();
         Press(Key.RightArrow);
         Assert.True(Down(Key.Enter));
@@ -214,7 +214,7 @@ public sealed class GameUiMenusTests : IDisposable
     public void GivenAScreenThatWasNotDrawnYet_WhenEscapeIsPressed_ThenItStays()
     {
         InitializeOrSkip();
-        ShowTitle();
+        ShowMainMenu();
         Press(Key.DownArrow);
         Press(Key.Enter);
 
@@ -242,7 +242,7 @@ public sealed class GameUiMenusTests : IDisposable
     public void GivenAGameThatWasQuit_WhenTheNextOneIsPaused_ThenResumeHasFocus()
     {
         InitializeOrSkip();
-        ShowTitleOrPause(true);
+        ShowMainMenuOrPause(true);
         AskToQuit();
         Press(Key.RightArrow);
         Press(Key.Enter);
@@ -263,7 +263,7 @@ public sealed class GameUiMenusTests : IDisposable
     public void GivenThePause_WhenItIsResumed_ThenTheGameIsPlayed(Key key)
     {
         InitializeOrSkip();
-        ShowTitleOrPause(true);
+        ShowMainMenuOrPause(true);
 
         Press(key);
 
@@ -272,7 +272,7 @@ public sealed class GameUiMenusTests : IDisposable
     }
 
     [Theory]
-    [InlineData(false, GameUiMenusChoice.QuitToTitle, GameUiMenusScreen.Title)]
+    [InlineData(false, GameUiMenusChoice.QuitToMainMenu, GameUiMenusScreen.MainMenu)]
     [InlineData(true, GameUiMenusChoice.QuitToDesktop, GameUiMenusScreen.Pause)]
     public void GivenThePause_WhenQuitIsConfirmed_ThenTheChoiceLastsAFrame(
         bool quitsToDesktop,
@@ -281,7 +281,7 @@ public sealed class GameUiMenusTests : IDisposable
     {
         InitializeOrSkip();
         _quitsToDesktop = quitsToDesktop;
-        ShowTitleOrPause(true);
+        ShowMainMenuOrPause(true);
         AskToQuit();
         Press(Key.RightArrow);
 
@@ -297,7 +297,7 @@ public sealed class GameUiMenusTests : IDisposable
     public void GivenThePause_WhenQuitIsCancelled_ThenItStaysPaused()
     {
         InitializeOrSkip();
-        ShowTitleOrPause(true);
+        ShowMainMenuOrPause(true);
         AskToQuit();
 
         Press(Key.Enter);
@@ -307,14 +307,14 @@ public sealed class GameUiMenusTests : IDisposable
     }
 
     [Fact]
-    public void GivenAGameThatIsPlayed_WhenItQuitsToTheTitle_ThenTheTitleIsShownAndNoGameIsStarted()
+    public void GivenAGameThatIsPlayed_WhenItQuitsToTheMainMenu_ThenTheMainMenuIsShownAndNoGameIsStarted()
     {
         var menus = GameUiMenus.Create();
         Assert.True(menus.IsGameStarted);
 
-        menus.QuitToTitle();
+        menus.QuitToMainMenu();
 
-        Assert.Equal(GameUiMenusScreen.Title, menus.Screen);
+        Assert.Equal(GameUiMenusScreen.MainMenu, menus.Screen);
         Assert.False(menus.IsGameStarted);
     }
 
@@ -350,15 +350,15 @@ public sealed class GameUiMenusTests : IDisposable
         return false;
     }
 
-    private void ShowTitle()
+    private void ShowMainMenu()
     {
-        _menus.Screen = GameUiMenusScreen.Title;
+        _menus.Screen = GameUiMenusScreen.MainMenu;
         Show();
     }
 
-    private void ShowTitleOrPause(bool isStarted)
+    private void ShowMainMenuOrPause(bool isStarted)
     {
-        ShowTitle();
+        ShowMainMenu();
         if (!isStarted)
         {
             return;
@@ -371,7 +371,7 @@ public sealed class GameUiMenusTests : IDisposable
 
     private void ShowSettings()
     {
-        ShowTitle();
+        ShowMainMenu();
         Press(Key.DownArrow);
         Press(Key.Enter);
         Show();
