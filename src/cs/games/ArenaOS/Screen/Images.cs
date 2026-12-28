@@ -47,6 +47,20 @@ internal struct Images
         return isRead;
     }
 
+    public readonly ArenaImages AddTo(World world)
+    {
+        return new ArenaImages
+        {
+            Player = Sprites.AddImage(world, Player),
+            Enemy = Sprites.AddImage(world, Enemy),
+            Bullet = Sprites.AddImage(world, Bullet),
+            Flash = Sprites.AddImage(world, Flash),
+            Spark = Sprites.AddImage(world, Spark),
+            Smoke = Sprites.AddImage(world, Smoke),
+            Chip = Sprites.AddImage(world, Chip)
+        };
+    }
+
     public void Destroy()
     {
         Player.Destroy();

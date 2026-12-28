@@ -34,7 +34,7 @@ internal static class Parts
     public static Entity Create(
         World world,
         Entity character,
-        GpuTexture sheet)
+        SpriteImage sheet)
     {
         _ = Create(world, character, sheet, BackArm, new Vector2(-3, 7), new Vector2(0, 5), -5);
         var backLeg = Create(world, character, sheet, BackLeg, new Vector2(-2, -7), new Vector2(0, 3), -3);
@@ -49,7 +49,7 @@ internal static class Parts
     private static Entity Create(
         World world,
         Entity parent,
-        GpuTexture sheet,
+        SpriteImage sheet,
         int part,
         Vector2 joint,
         Vector2 pivot,

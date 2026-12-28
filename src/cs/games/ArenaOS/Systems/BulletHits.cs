@@ -10,12 +10,12 @@ internal readonly struct BulletHits : ISystem
     private const float PushUnitsPerSecond = 260;
     private const int StepsUntilBack = 120;
 
-    private readonly GpuTexture _sparkImage;
-    private readonly GpuTexture _chipImage;
+    private readonly SpriteImage _sparkImage;
+    private readonly SpriteImage _chipImage;
     private readonly Sound _hitSound;
     private readonly Sound _wallHitSound;
 
-    public BulletHits(in Images images, in Sounds sounds)
+    public BulletHits(in ArenaImages images, in Sounds sounds)
     {
         _sparkImage = images.Spark;
         _chipImage = images.Chip;

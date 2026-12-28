@@ -17,7 +17,7 @@ internal static class EffectFunctions
 
     public static void CreateFlash(
         World world,
-        GpuTexture image,
+        SpriteImage image,
         Entity gunArm)
     {
         var transform = Transform.Create(new Vector2(GunMiddleToFlash, 0)) with { Depth = 1 };
@@ -26,7 +26,7 @@ internal static class EffectFunctions
 
     public static void CreateSpark(
         World world,
-        GpuTexture image,
+        SpriteImage image,
         Vector2 position)
     {
         var transform = Transform.Create(position) with { Depth = Depths.Sparks };
@@ -35,7 +35,7 @@ internal static class EffectFunctions
 
     public static void CreateSparkOnCharacter(
         World world,
-        GpuTexture image,
+        SpriteImage image,
         Vector2 position,
         Entity character)
     {
@@ -46,7 +46,7 @@ internal static class EffectFunctions
 
     public static void EmitChips(
         World world,
-        GpuTexture image,
+        SpriteImage image,
         Vector2 position,
         Vector2 direction)
     {
@@ -70,7 +70,7 @@ internal static class EffectFunctions
 
     public static void EmitSmoke(
         World world,
-        GpuTexture image,
+        SpriteImage image,
         Vector2 position,
         Vector2 direction)
     {
@@ -94,7 +94,7 @@ internal static class EffectFunctions
 
     private static Entity Create(
         World world,
-        GpuTexture image,
+        SpriteImage image,
         in Transform transform,
         float framesPerSecond)
     {

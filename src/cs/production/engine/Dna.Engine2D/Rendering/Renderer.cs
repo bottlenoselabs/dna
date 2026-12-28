@@ -269,6 +269,7 @@ public partial struct Renderer
     private static void WriteSprite(
         in WorldTransform worldTransform,
         in Sprite sprite,
+        ulong image,
         Vector2 cameraPosition,
         float stepFraction,
         float glowShare,
@@ -282,7 +283,7 @@ public partial struct Renderer
         instance.SourceMaximum = sprite.SourceMaximum;
         instance.Depth = DrawKey.GetGpuDepth(worldTransform.Depth);
         instance.GlowShare = glowShare;
-        instance.Image = sprite.Image;
+        instance.Image = image;
     }
 
     private int WriteSprites(
@@ -298,6 +299,12 @@ public partial struct Renderer
         var glowShares = _glowShares.AsSpan<float>();
         _glowingCount = 0;
         cutOutCount = 0;
+        if (!world.Has<SpriteImages>())
+        {
+            return 0;
+        }
+
+        ref readonly var images = ref world.Get<SpriteImages>();
         foreach (var table in world.Query<WorldTransform, Sprite>())
         {
             ReadOnlySpan<WorldTransform> worldTransforms = table.GetSpan<WorldTransform>();
@@ -308,7 +315,8 @@ public partial struct Renderer
             {
                 ref readonly var worldTransform = ref worldTransforms[row];
                 ref readonly var sprite = ref sprites[row];
-                if (worldTransform.IsHidden || sprite.Image == 0)
+                var image = images.GetGpuId(sprite.Image);
+                if (worldTransform.IsHidden || image == 0)
                 {
                     continue;
                 }
@@ -325,6 +333,7 @@ public partial struct Renderer
                 WriteSprite(
                     worldTransform,
                     sprite,
+                    image,
                     cameraPosition,
                     stepFraction,
                     glowShare,

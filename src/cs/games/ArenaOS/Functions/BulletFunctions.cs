@@ -16,7 +16,7 @@ public static class BulletFunctions
 
     internal static void Create(
         World world,
-        GpuTexture image,
+        SpriteImage image,
         Vector2 position,
         Vector2 direction,
         float unitsPerSecond,

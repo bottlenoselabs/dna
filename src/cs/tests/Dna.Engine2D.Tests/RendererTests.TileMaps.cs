@@ -153,7 +153,7 @@ public sealed partial class RendererTests
     public void GivenASpriteBehindATileMap_WhenTheyAreDrawn_ThenItShowsThroughEmptyCellsAndClearPixels()
     {
         InitializeOrSkip(default);
-        var behind = Sprite.Create(CreateImage(Blue)) with { Size = new Vector2(Size) };
+        var behind = Sprite.Create(AddImage(Blue)) with { Size = new Vector2(Size) };
         var tileMap = CreateTileMap(1, 2, 4, CreateImage(2, 1, [Red, Nothing]));
         tileMap.SetTile(0, 0, 1);
         _ = _world.CreateEntity().Set(Transform.Create(BottomLeftOfTheImage) with { Depth = 1 }).Set(tileMap);
@@ -183,7 +183,7 @@ public sealed partial class RendererTests
         InitializeOrSkip(default);
         var tileMap = CreateTileMap(1, 1, Size, CreateImage(Red));
         tileMap.SetTile(0, 0, 1);
-        var sprite = Sprite.Create(CreateImage(Green)) with { Size = new Vector2(Size) };
+        var sprite = Sprite.Create(AddImage(Green)) with { Size = new Vector2(Size) };
         _ = _world.CreateEntity().Set(Transform.Create(BottomLeftOfTheImage) with { Depth = tileMapDepth }).Set(tileMap);
         _ = _world.CreateEntity().Set(Transform.Identity with { Depth = spriteDepth }).Set(sprite);
 

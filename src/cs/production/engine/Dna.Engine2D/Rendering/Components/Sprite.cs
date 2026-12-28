@@ -6,36 +6,55 @@ namespace bottlenoselabs.Dna.Engine2D;
 [PublicAPI]
 public struct Sprite
 {
-    [NotState]
-    public ulong Image;
-
+    public int Image;
     public Vector2 Size;
     public Vector2 SourceMinimum;
     public Vector2 SourceMaximum;
     public GpuBlend Blend;
 
-    public static Sprite Create(GpuTexture image)
+    public static Sprite Create(SpriteImage image)
     {
+        if (!CheckImage(image))
+        {
+            return default;
+        }
+
         return new Sprite
         {
-            Image = image.GpuId,
+            Image = image.Number,
             Size = new Vector2(image.Width, image.Height),
             SourceMaximum = Vector2.One
         };
     }
 
     public static Sprite Create(
-        GpuTexture image,
+        SpriteImage image,
         Vector2 sourcePosition,
         Vector2 sourceSize)
     {
+        if (!CheckImage(image))
+        {
+            return default;
+        }
+
         var imageSize = new Vector2(image.Width, image.Height);
         return new Sprite
         {
-            Image = image.GpuId,
+            Image = image.Number,
             Size = sourceSize,
             SourceMinimum = sourcePosition / imageSize,
             SourceMaximum = (sourcePosition + sourceSize) / imageSize
         };
+    }
+
+    private static bool CheckImage(SpriteImage image)
+    {
+        if (image.Number != 0)
+        {
+            return true;
+        }
+
+        Checks.Fail("A Sprite was made with an image that no world has: add it with Sprites.AddImage first."u8);
+        return false;
     }
 }

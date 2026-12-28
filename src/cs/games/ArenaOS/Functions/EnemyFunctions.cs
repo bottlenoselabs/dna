@@ -23,7 +23,7 @@ public static class EnemyFunctions
 
     internal static Entity Create(
         World world,
-        GpuTexture image,
+        SpriteImage image,
         Vector2 position,
         int stepsPatrolled)
     {
@@ -53,9 +53,10 @@ public static class EnemyFunctions
             GunFunctions.CreateRifle()).Set(enemy);
     }
 
-    internal static void MatchMap(World world, GpuTexture image)
+    internal static void MatchMap(World world)
     {
         ref readonly var map = ref world.Get<Map>();
+        var image = world.Get<Crowd>().Image;
         var characterTables = world.Query<Character>().With<InMap>();
         var characterCount = characterTables.Count;
         var unmatched = Memory.LocalStack.CreateArrayBounded<Entity>(characterCount);
@@ -107,7 +108,7 @@ public static class EnemyFunctions
 
     public static int Spawn(
         [EndsRef] World world,
-        GpuTexture image,
+        SpriteImage image,
         int count)
     {
         ref readonly var map = ref world.Get<Map>();

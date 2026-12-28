@@ -53,7 +53,7 @@ public sealed partial class RendererTests : IDisposable
     public void WhenASpriteIsDrawn_ThenItIsAroundWhereItsTransformPutsIt()
     {
         InitializeOrSkip(default);
-        var sprite = Sprite.Create(CreateImage(Red)) with { Size = new Vector2(2, 2) };
+        var sprite = Sprite.Create(AddImage(Red)) with { Size = new Vector2(2, 2) };
         _ = _world.CreateEntity().Set(Transform.Create(new Vector2(-3, 3))).Set(sprite);
 
         var pixels = Draw();
@@ -72,8 +72,8 @@ public sealed partial class RendererTests : IDisposable
     {
         InitializeOrSkip(default);
         var half = new Vector2(4, 8);
-        var left = Sprite.Create(CreateImage(Red)) with { Size = half };
-        var right = Sprite.Create(CreateImage(Green)) with { Size = half };
+        var left = Sprite.Create(AddImage(Red)) with { Size = half };
+        var right = Sprite.Create(AddImage(Green)) with { Size = half };
         _ = _world.CreateEntity().Set(Transform.Create(new Vector2(-2, 0))).Set(left);
         _ = _world.CreateEntity().Set(Transform.Create(new Vector2(2, 0))).Set(right);
 
@@ -86,8 +86,8 @@ public sealed partial class RendererTests : IDisposable
     public void GivenSpritesWithDifferentDepths_WhenTheyAreDrawn_ThenTheHigherIsOnTop(bool isNearMadeFirst)
     {
         InitializeOrSkip(default);
-        var far = Sprite.Create(CreateImage(Red)) with { Size = new Vector2(Size) };
-        var near = Sprite.Create(CreateImage(Green)) with { Size = new Vector2(Size) };
+        var far = Sprite.Create(AddImage(Red)) with { Size = new Vector2(Size) };
+        var near = Sprite.Create(AddImage(Green)) with { Size = new Vector2(Size) };
         if (isNearMadeFirst)
         {
             _ = _world.CreateEntity().Set(Transform.Identity with { Depth = 2 }).Set(near);
@@ -110,8 +110,8 @@ public sealed partial class RendererTests : IDisposable
     public void GivenDepthsAtTheEndsOfTheirRange_WhenSpritesAreDrawn_ThenTheHigherIsOnTop(int farDepth, int nearDepth)
     {
         InitializeOrSkip(default);
-        var far = Sprite.Create(CreateImage(Red)) with { Size = new Vector2(Size) };
-        var near = Sprite.Create(CreateImage(Green)) with { Size = new Vector2(Size) };
+        var far = Sprite.Create(AddImage(Red)) with { Size = new Vector2(Size) };
+        var near = Sprite.Create(AddImage(Green)) with { Size = new Vector2(Size) };
         _ = _world.CreateEntity().Set(Transform.Identity with { Depth = nearDepth }).Set(near);
         _ = _world.CreateEntity().Set(Transform.Identity with { Depth = farDepth }).Set(far);
 
@@ -122,8 +122,8 @@ public sealed partial class RendererTests : IDisposable
     public void GivenAChildOfADeepLayer_WhenItIsDrawn_ThenItsDepthIsOnTopOfItsParents()
     {
         InitializeOrSkip(default);
-        var back = Sprite.Create(CreateImage(Red)) with { Size = new Vector2(Size) };
-        var front = Sprite.Create(CreateImage(Green)) with { Size = new Vector2(Size) };
+        var back = Sprite.Create(AddImage(Red)) with { Size = new Vector2(Size) };
+        var front = Sprite.Create(AddImage(Green)) with { Size = new Vector2(Size) };
         var layer = _world.CreateEntity().Set(Transform.Identity with { Depth = 10 });
         _ = _world.CreateEntity().Set(Transform.Identity with { Depth = 1 }).Set(front).Add<ChildOf>(layer);
         _ = _world.CreateEntity().Set(Transform.Identity with { Depth = 5 }).Set(back);
@@ -135,8 +135,8 @@ public sealed partial class RendererTests : IDisposable
     public void GivenACutOutSpriteWithClearPixels_WhenItIsDrawn_ThenTheyShowWhatIsBehind()
     {
         InitializeOrSkip(default);
-        var behind = Sprite.Create(CreateImage(Blue)) with { Size = new Vector2(Size) };
-        var halfClear = Sprite.Create(CreateImage(2, 1, [Red, Nothing])) with { Size = new Vector2(Size) };
+        var behind = Sprite.Create(AddImage(Blue)) with { Size = new Vector2(Size) };
+        var halfClear = Sprite.Create(AddImage(2, 1, [Red, Nothing])) with { Size = new Vector2(Size) };
         _ = _world.CreateEntity().Set(Transform.Identity with { Depth = 1 }).Set(halfClear);
         _ = _world.CreateEntity().Set(Transform.Identity).Set(behind);
 
@@ -147,7 +147,7 @@ public sealed partial class RendererTests : IDisposable
     public void GivenASpriteBehindABlendedOne_WhenTheyAreDrawn_ThenTheyMix()
     {
         InitializeOrSkip(default);
-        var behind = Sprite.Create(CreateImage(Red)) with { Size = new Vector2(Size) };
+        var behind = Sprite.Create(AddImage(Red)) with { Size = new Vector2(Size) };
         var glass = CreateGlass(HalfBlue);
         _ = _world.CreateEntity().Set(Transform.Identity with { Depth = 1 }).Set(glass);
         _ = _world.CreateEntity().Set(Transform.Identity).Set(behind);
@@ -159,7 +159,7 @@ public sealed partial class RendererTests : IDisposable
     public void GivenABlendedSpriteBehindACutOutOne_WhenTheyAreDrawn_ThenItIsCovered()
     {
         InitializeOrSkip(default);
-        var front = Sprite.Create(CreateImage(Red)) with { Size = new Vector2(Size) };
+        var front = Sprite.Create(AddImage(Red)) with { Size = new Vector2(Size) };
         var glass = CreateGlass(HalfBlue);
         _ = _world.CreateEntity().Set(Transform.Identity with { Depth = -1 }).Set(glass);
         _ = _world.CreateEntity().Set(Transform.Identity).Set(front);
@@ -193,8 +193,8 @@ public sealed partial class RendererTests : IDisposable
     public void GivenTwoCutOutSpritesWithTheSameDepth_WhenTheyAreDrawn_ThenTheOneMadeLaterIsOnTop()
     {
         InitializeOrSkip(default);
-        var first = Sprite.Create(CreateImage(Red)) with { Size = new Vector2(Size) };
-        var later = Sprite.Create(CreateImage(Green)) with { Size = new Vector2(Size) };
+        var first = Sprite.Create(AddImage(Red)) with { Size = new Vector2(Size) };
+        var later = Sprite.Create(AddImage(Green)) with { Size = new Vector2(Size) };
         _ = _world.CreateEntity().Set(Transform.Identity).Set(first);
         _ = _world.CreateEntity().Set(Transform.Identity).Set(later);
 
@@ -217,8 +217,8 @@ public sealed partial class RendererTests : IDisposable
     public void WhenASpriteIsHiddenAndShownAgain_ThenItAndWhatIsUnderItAreDrawnOnlyWhenShown()
     {
         InitializeOrSkip(default);
-        var body = Sprite.Create(CreateImage(Red)) with { Size = new Vector2(Size) };
-        var hat = Sprite.Create(CreateImage(Green)) with { Size = new Vector2(Size) };
+        var body = Sprite.Create(AddImage(Red)) with { Size = new Vector2(Size) };
+        var hat = Sprite.Create(AddImage(Green)) with { Size = new Vector2(Size) };
         var character = _world.CreateEntity().Set(Transform.Identity).Set(body).Add<Hidden>();
         _ = _world.CreateEntity().Set(Transform.Identity with { Depth = 1 }).Set(hat).Add<ChildOf>(character);
 
@@ -233,7 +233,7 @@ public sealed partial class RendererTests : IDisposable
     public void WhenAWholeImageIsDrawn_ThenItIsTheRightWayUp()
     {
         InitializeOrSkip(default);
-        var quarters = Sprite.Create(CreateImage(2, 2, [Red, Green, Blue, White])) with { Size = new Vector2(Size) };
+        var quarters = Sprite.Create(AddImage(2, 2, [Red, Green, Blue, White])) with { Size = new Vector2(Size) };
         _ = _world.CreateEntity().Set(Transform.Identity).Set(quarters);
 
         var pixels = Draw();
@@ -248,7 +248,7 @@ public sealed partial class RendererTests : IDisposable
     public void GivenASpriteOfAPartOfAnImage_WhenItIsDrawn_ThenItShowsOnlyThatPart()
     {
         InitializeOrSkip(default);
-        var image = CreateImage(2, 2, [Red, Green, Blue, White]);
+        var image = AddImage(2, 2, [Red, Green, Blue, White]);
         var bottomLeft = Sprite.Create(image, new Vector2(0, 1), new Vector2(1, 1));
         Assert.Equal(new Vector2(1, 1), bottomLeft.Size);
         bottomLeft.Size = new Vector2(Size);
@@ -261,7 +261,7 @@ public sealed partial class RendererTests : IDisposable
     public void GivenASpriteWithoutASize_WhenItIsDrawn_ThenItIsAsLargeAsItsImage()
     {
         InitializeOrSkip(default);
-        var sprite = Sprite.Create(CreateImage(4, 2, [Red, Red, Red, Red, Red, Red, Red, Red]));
+        var sprite = Sprite.Create(AddImage(4, 2, [Red, Red, Red, Red, Red, Red, Red, Red]));
         Assert.Equal(new Vector2(4, 2), sprite.Size);
         _ = _world.CreateEntity().Set(Transform.Create(new Vector2(-2, 3))).Set(sprite);
 
@@ -280,7 +280,7 @@ public sealed partial class RendererTests : IDisposable
     public void GivenATurnedAndScaledSprite_WhenItIsDrawn_ThenItIsTurnedCounterclockwiseAndGrown()
     {
         InitializeOrSkip(default);
-        var leftAndRight = Sprite.Create(CreateImage(2, 1, [Red, Green])) with { Size = new Vector2(4, 4) };
+        var leftAndRight = Sprite.Create(AddImage(2, 1, [Red, Green])) with { Size = new Vector2(4, 4) };
         _ = _world.CreateEntity().Set(Transform.Create(Vector2.Zero, QuarterTurn, 2)).Set(leftAndRight);
 
         var pixels = Draw();
@@ -298,7 +298,7 @@ public sealed partial class RendererTests : IDisposable
     public void GivenAMirroredSprite_WhenItIsDrawn_ThenItShowsMirrored()
     {
         InitializeOrSkip(default);
-        var leftAndRight = Sprite.Create(CreateImage(2, 1, [Red, Green])) with { Size = new Vector2(Size) };
+        var leftAndRight = Sprite.Create(AddImage(2, 1, [Red, Green])) with { Size = new Vector2(Size) };
         var mirrored = Transform.Identity;
         mirrored.Matrix.M11 = -1;
         _ = _world.CreateEntity().Set(mirrored).Set(leftAndRight);
@@ -310,7 +310,7 @@ public sealed partial class RendererTests : IDisposable
     public void GivenACameraInTheWorld_WhenTheWorldIsDrawn_ThenItShowsThePartAroundIt()
     {
         InitializeOrSkip(default);
-        var sprite = Sprite.Create(CreateImage(Red)) with { Size = new Vector2(50, 100) };
+        var sprite = Sprite.Create(AddImage(Red)) with { Size = new Vector2(50, 100) };
         _ = _world.CreateEntity().Set(Transform.Create(new Vector2(1000 - 25, 500))).Set(sprite);
         var camera = new Camera
         {
@@ -328,7 +328,7 @@ public sealed partial class RendererTests : IDisposable
     public void GivenASpriteWithAShareOfTheCamera_WhenTheCameraMoves_ThenItMovesWithItsShare(float cameraShare, int movedPixels)
     {
         InitializeOrSkip(default);
-        var sprite = Sprite.Create(CreateImage(Red)) with { Size = new Vector2(2, 2) };
+        var sprite = Sprite.Create(AddImage(Red)) with { Size = new Vector2(2, 2) };
         var layer = _world.CreateEntity().Set(Transform.Identity).Set(new Parallax { CameraShare = cameraShare });
         _ = _world.CreateEntity().Set(Transform.Create(new Vector2(1, 1))).Set(sprite).Add<ChildOf>(layer);
         var camera = new Camera
@@ -353,7 +353,7 @@ public sealed partial class RendererTests : IDisposable
         };
         var middleOfPixel = new Vector2(pixelX + 0.5f, pixelY + 0.5f);
         var position = camera.GetWorldPosition(middleOfPixel, new Vector2(Size));
-        var sprite = Sprite.Create(CreateImage(Red)) with { Size = camera.Size / Size };
+        var sprite = Sprite.Create(AddImage(Red)) with { Size = camera.Size / Size };
         _ = _world.CreateEntity().Set(Transform.Create(position)).Set(sprite);
 
         var pixels = Draw(camera);
@@ -371,7 +371,7 @@ public sealed partial class RendererTests : IDisposable
     public void WhenASpriteMovesAndIsDestroyed_ThenTheNextFrameShowsIt()
     {
         InitializeOrSkip(default);
-        var sprite = Sprite.Create(CreateImage(Red)) with { Size = new Vector2(4, 8) };
+        var sprite = Sprite.Create(AddImage(Red)) with { Size = new Vector2(4, 8) };
         var entity = _world.CreateEntity().Set(Transform.Create(new Vector2(-2, 0))).Set(sprite);
 
         AssertHalves(Draw(), Red, Black);
@@ -390,7 +390,7 @@ public sealed partial class RendererTests : IDisposable
     public void GivenASpriteThatMoved_WhenItIsDrawnBetweenSteps_ThenItIsPartOfTheWay()
     {
         InitializeOrSkip(default);
-        var sprite = Sprite.Create(CreateImage(Red)) with { Size = new Vector2(4, 8) };
+        var sprite = Sprite.Create(AddImage(Red)) with { Size = new Vector2(4, 8) };
         var entity = _world.CreateEntity().Set(Transform.Create(new Vector2(-6, 0))).Set(sprite);
         _world.Progress();
         entity.Get<Transform>().Matrix.Translation = new Vector2(2, 0);
@@ -405,7 +405,7 @@ public sealed partial class RendererTests : IDisposable
     public void GivenTwoRenderers_WhenBothDrawInAFrame_ThenEachShowsItsOwnView()
     {
         InitializeOrSkip(default);
-        var sprite = Sprite.Create(CreateImage(Red)) with { Size = new Vector2(Size / 2, Size) };
+        var sprite = Sprite.Create(AddImage(Red)) with { Size = new Vector2(Size / 2, Size) };
         _ = _world.CreateEntity().Set(Transform.Create(new Vector2(-2, 0))).Set(sprite);
         var secondTarget = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
         var secondRenderer = Renderer.Create(GpuFormat.Rgba8Unorm).Value;
@@ -443,8 +443,8 @@ public sealed partial class RendererTests : IDisposable
         InitializeOrSkip(new RendererOptions { MaximumSpriteCount = 1 });
         Assert.Equal(1, _renderer.MaximumSpriteCount);
         var half = new Vector2(4, 8);
-        var left = Sprite.Create(CreateImage(Red)) with { Size = half };
-        var right = Sprite.Create(CreateImage(Green)) with { Size = half };
+        var left = Sprite.Create(AddImage(Red)) with { Size = half };
+        var right = Sprite.Create(AddImage(Green)) with { Size = half };
         _ = _world.CreateEntity().Set(Transform.Create(new Vector2(-2, 0))).Set(left);
         _ = _world.CreateEntity().Set(Transform.Create(new Vector2(2, 0))).Set(right);
 
@@ -461,11 +461,91 @@ public sealed partial class RendererTests : IDisposable
         Assert.All(Draw(), static pixel => Assert.Equal(Black, pixel));
     }
 
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(0)]
+    [InlineData(2)]
+    [InlineData(Sprites.MaximumImageCount + 1)]
+    public void GivenASpriteWithAnImageThatItsWorldDoesNotHave_WhenItIsDrawn_ThenItIsLeftOut(int image)
+    {
+        InitializeOrSkip(default);
+        var sprite = Sprite.Create(AddImage(Red)) with
+        {
+            Image = image,
+            Size = new Vector2(Size)
+        };
+        _ = _world.CreateEntity().Set(Transform.Identity).Set(sprite);
+
+        Assert.All(Draw(), static pixel => Assert.Equal(Black, pixel));
+    }
+
+    [Fact]
+    public void GivenASpriteWithoutAnImage_WhenItIsDrawnWithAnother_ThenItTakesNoRoomInTheRenderer()
+    {
+        InitializeOrSkip(new RendererOptions { MaximumSpriteCount = 1 });
+        var shown = Sprite.Create(AddImage(Red)) with { Size = new Vector2(Size) };
+        _ = _world.CreateEntity().Set(Transform.Identity).Set(shown with { Image = 0 });
+        _ = _world.CreateEntity().Set(Transform.Identity).Set(shown);
+
+        Assert.All(Draw(), static pixel => Assert.Equal(Red, pixel));
+    }
+
+    [Fact]
+    public void GivenTwoWorldsWithDifferentTextures_WhenImagesAreAddedInTheSameOrder_ThenTheirNumbersAreTheSame()
+    {
+        InitializeOrSkip(default);
+        var other = World.Create("Other"u8);
+
+        var first = AddImage(Red);
+        var second = AddImage(Green);
+        var otherFirst = Sprites.AddImage(other, CreateImage(Blue));
+        var otherSecond = Sprites.AddImage(other, CreateImage(White));
+
+        Assert.Equal(first.Number, otherFirst.Number);
+        Assert.Equal(second.Number, otherSecond.Number);
+        Assert.NotEqual(first.Number, second.Number);
+        other.Destroy();
+    }
+
+    [Fact]
+    public void GivenAWorldWithAllTheImagesItCanHave_WhenItsLastOneIsDrawn_ThenItIsShown()
+    {
+        InitializeOrSkip(default);
+        var texture = CreateImage(Red);
+        for (var i = 1; i < Sprites.MaximumImageCount; i++)
+        {
+            _ = Sprites.AddImage(_world, texture);
+        }
+
+        var last = AddImage(Green);
+        Assert.Equal(Sprites.MaximumImageCount, last.Number);
+        _ = _world.CreateEntity().Set(Transform.Identity).Set(Sprite.Create(last) with { Size = new Vector2(Size) });
+
+        Assert.All(Draw(), static pixel => Assert.Equal(Green, pixel));
+    }
+
+    [Fact]
+    public void GivenAnImageAddedAfterASave_WhenTheWorldIsRestored_ThenASpriteCanStillShowIt()
+    {
+        InitializeOrSkip(default);
+        _ = AddImage(Red);
+        var copy = WorldCopy.Create(Memory.Allocator);
+        _world.Save(copy);
+        var added = AddImage(Green);
+
+        _world.Restore(copy);
+        _ = _world.CreateEntity().Set(Transform.Identity).Set(Sprite.Create(added) with { Size = new Vector2(Size) });
+        var pixels = Draw();
+        copy.Destroy();
+
+        Assert.All(pixels, static pixel => Assert.Equal(Green, pixel));
+    }
+
     [Fact]
     public void GivenALinearFilter_WhenAnImageIsDrawn_ThenItsPixelsBlend()
     {
         InitializeOrSkip(new RendererOptions { Filter = GpuFilter.Linear });
-        var blackAndWhite = Sprite.Create(CreateImage(2, 1, [Black, White])) with { Size = new Vector2(Size) };
+        var blackAndWhite = Sprite.Create(AddImage(2, 1, [Black, White])) with { Size = new Vector2(Size) };
         _ = _world.CreateEntity().Set(Transform.Identity).Set(blackAndWhite);
 
         var pixels = Draw();
@@ -565,9 +645,22 @@ public sealed partial class RendererTests : IDisposable
         return CreateImage(1, 1, [color]);
     }
 
+    private SpriteImage AddImage(uint color)
+    {
+        return AddImage(1, 1, [color]);
+    }
+
+    private SpriteImage AddImage(
+        int width,
+        int height,
+        uint[] colors)
+    {
+        return Sprites.AddImage(_world, CreateImage(width, height, colors));
+    }
+
     private Sprite CreateGlass(uint color)
     {
-        var glass = Sprite.Create(CreateImage(color));
+        var glass = Sprite.Create(AddImage(color));
         glass.Size = new Vector2(Size);
         glass.Blend = GpuBlend.Alpha;
         return glass;
