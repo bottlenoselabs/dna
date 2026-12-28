@@ -86,6 +86,14 @@ internal struct AudioMixer
         }
     }
 
+    public void RemoveSounds()
+    {
+        for (var i = _voices.Count - 1; i >= 0; i--)
+        {
+            Remove(i);
+        }
+    }
+
     private void Remove(int index)
     {
         unsafe

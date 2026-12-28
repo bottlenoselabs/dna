@@ -14,21 +14,52 @@ internal partial struct AudioOutput
     private int _heardCount;
     private int _sentCount;
 
+    public static bool IsSupported => TargetPlatform.IsMacOS || TargetPlatform.IsWindows;
+
+    public readonly bool HasDevice => (TargetPlatform.IsMacOS && _queue != 0) || (TargetPlatform.IsWindows && _client != 0);
+
     public Result Create()
     {
-        return TargetPlatform.IsMacOS ? CreateOnMacOS() : new Error(ErrorCode.NotSupported, "DNA can't play sounds on this platform."u8);
+        return TargetPlatform.IsWindows ? CreateOnWindows() : Result.Success;
     }
 
     public void Destroy()
     {
+        if (TargetPlatform.IsWindows)
+        {
+            DestroyOnWindows();
+        }
+    }
+
+    public Result Open()
+    {
         if (TargetPlatform.IsMacOS)
         {
-            DestroyOnMacOS();
+            return OpenOnMacOS();
+        }
+
+        return TargetPlatform.IsWindows ? OpenOnWindows() : new Error(ErrorCode.NotSupported, "DNA can't play sounds on this platform."u8);
+    }
+
+    public void Close()
+    {
+        if (TargetPlatform.IsMacOS)
+        {
+            CloseOnMacOS();
+        }
+        else if (TargetPlatform.IsWindows)
+        {
+            CloseOnWindows();
         }
     }
 
     public bool TryGetBuffer(out Span<float> buffer)
     {
+        if (TargetPlatform.IsWindows)
+        {
+            return TryGetBufferOnWindows(out buffer);
+        }
+
         buffer = default;
         if (_sentCount - Volatile.Read(ref _heardCount) == BufferCount)
         {
@@ -47,6 +78,11 @@ internal partial struct AudioOutput
     {
         var index = GetBufferIndex();
         _sentCount++;
+        if (TargetPlatform.IsWindows)
+        {
+            SendOnWindows();
+        }
+
         return TargetPlatform.IsMacOS ? SendOnMacOS(index) : Result.Success;
     }
 
@@ -62,6 +98,12 @@ internal partial struct AudioOutput
 
     public void Wait(int signal)
     {
+        if (TargetPlatform.IsWindows)
+        {
+            _ = Kernel32.WaitForHandle(_event, LongestWaitMilliseconds);
+            return;
+        }
+
         unsafe
         {
             ThreadSignal.Wait((int*)Unsafe.AsPointer(ref _signal), signal);
@@ -70,6 +112,12 @@ internal partial struct AudioOutput
 
     public void Wake()
     {
+        if (TargetPlatform.IsWindows)
+        {
+            _ = Kernel32.SetEvent(_event);
+            return;
+        }
+
         _ = Interlocked.Increment(ref _signal);
         unsafe
         {
