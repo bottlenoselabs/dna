@@ -45,7 +45,7 @@ internal static class MapRawFile
             return read.Error;
         }
 
-        if (!isReplacingChanges && FileHash.Create(block.Bytes) != map.RawHash)
+        if (!isReplacingChanges && !map.IsSavedAs(block.Bytes))
         {
             Memory.Allocator.Free(block);
             return Error.Create(ErrorCode.FileChanged, "The raw map '{0}' changed since the game read it, so it wasn't saved."u8, path);
@@ -76,7 +76,7 @@ internal static class MapRawFile
 
         if (!result.IsError)
         {
-            map.RawHash = FileHash.Create(text.AsUtf8());
+            map.SetSavedAs(text.AsUtf8());
         }
 
         text.Destroy();

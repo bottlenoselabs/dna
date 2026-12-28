@@ -191,11 +191,20 @@ public partial struct AnimationClips
         return Result.Success;
     }
 
-    public readonly void SetSaved(AnimationClip clip, ulong rawHash)
+    public readonly bool IsSavedAs(AnimationClip clip, ReadOnlySpan<byte> raw)
     {
-        ref var clipState = ref _clips[clip.Number - 1];
-        clipState.RawHash = rawHash;
-        clipState.IsChanged = false;
+        return FileHash.Create(raw) == _clips[clip.Number - 1].RawHash;
+    }
+
+    public readonly void SetSaved(AnimationClip clip)
+    {
+        _clips[clip.Number - 1].IsChanged = false;
+    }
+
+    public readonly void SetSavedAs(AnimationClip clip, ReadOnlySpan<byte> raw)
+    {
+        _clips[clip.Number - 1].RawHash = FileHash.Create(raw);
+        SetSaved(clip);
     }
 
     public void Destroy()
@@ -225,11 +234,6 @@ public partial struct AnimationClips
     public readonly bool IsChanged(AnimationClip clip)
     {
         return _clips[clip.Number - 1].IsChanged;
-    }
-
-    public readonly ulong GetRawHash(AnimationClip clip)
-    {
-        return _clips[clip.Number - 1].RawHash;
     }
 
     public readonly bool Has(AnimationClip clip)

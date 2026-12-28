@@ -31,7 +31,7 @@ internal static class AnimationClipRawFile
 
         if (Game.IsReplaying)
         {
-            clips.SetSaved(clip, clips.GetRawHash(clip));
+            clips.SetSaved(clip);
             return Result.Success;
         }
 
@@ -39,16 +39,10 @@ internal static class AnimationClipRawFile
         var isWhole = path.Append(clips.GetPath(clip)) && path.Append(".json"u8);
         var result = isWhole ? SaveTo(path.AsUtf8(), clips, clip, isReplacingChanges) : CreateMemoryError();
         path.Destroy();
-        if (result.IsError)
-        {
-            return result.Error;
-        }
-
-        clips.SetSaved(clip, result.Value);
-        return Result.Success;
+        return result.IsError ? result.Error : Result.Success;
     }
 
-    private static Result<ulong> SaveTo(
+    private static Result SaveTo(
         ReadOnlySpan<byte> path,
         in AnimationClips clips,
         AnimationClip clip,
@@ -62,7 +56,7 @@ internal static class AnimationClipRawFile
             return read.Error;
         }
 
-        if (!isReplacingChanges && FileHash.Create(block.Bytes) != clips.GetRawHash(clip))
+        if (!isReplacingChanges && !clips.IsSavedAs(clip, block.Bytes))
         {
             Memory.Allocator.Free(block);
             return Error.Create(ErrorCode.FileChanged, "The raw animation clip '{0}' changed since the game read it, so it wasn't saved."u8, path);
@@ -81,9 +75,13 @@ internal static class AnimationClipRawFile
             result = Files.Replace(FileFolder.RawAssets, path, text.AsUtf8());
         }
 
-        var hash = FileHash.Create(text.AsUtf8());
+        if (!result.IsError)
+        {
+            clips.SetSavedAs(clip, text.AsUtf8());
+        }
+
         text.Destroy();
-        return result.IsError ? result.Error : new Result<ulong>(hash);
+        return result.IsError ? result.Error : Result.Success;
     }
 
     private static Result Write(

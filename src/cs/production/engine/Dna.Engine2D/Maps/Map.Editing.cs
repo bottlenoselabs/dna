@@ -15,10 +15,20 @@ public partial struct Map
         set => _cookedHash = value;
     }
 
-    public ulong RawHash
+    internal ulong RawHash
     {
         readonly get => _rawHash;
         set => _rawHash = value;
+    }
+
+    public readonly bool IsSavedAs(ReadOnlySpan<byte> raw)
+    {
+        return FileHash.Create(raw) == RawHash;
+    }
+
+    public void SetSavedAs(ReadOnlySpan<byte> raw)
+    {
+        RawHash = FileHash.Create(raw);
     }
 
     public readonly ushort GetSymbol(int tile)
