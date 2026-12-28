@@ -165,7 +165,7 @@ The windows are tabs in [docks](10-ui.md#docks) around the game: Entities at the
 | Diagnostics | The errors of [code](#the-toolbar) that didn't compile, which stay until it does, even after a clear, and the last lines of the [log](07-logging.md), the newest first, with their time, level, and the file and line that logged them. A line logged again and again is shown once, with a count. Its buttons show or hide errors, warnings and info, each with how many there were since the log was cleared, and clear it, and Filter shows the lines with its text in their message or file. A click on a line opens its whole message, with Copy. Its tab has a count of the errors |
 | Console | A field to type commands into, and what each one answered, the newest first |
 | Assets | The game's [assets](09-assets.md) as they were at the last cook, each with its state, the sizes of its raw and cooked files, and when it was cooked. Failed shows only those that didn't cook, and its tab has a count of them. A click on one shows why |
-| Ui Settings | The [Ui](10-ui.md)'s sizes and colors, such as the gap between a label and its control, to change while the game runs. Changes last until the game stops. Copy Changes copies them as text, to put in the design system, and Reset puts the design's back |
+| Ui Settings | The [Ui](10-ui.md)'s sizes and colors, such as the gap between a label and its control, to change while the game runs. Changes last until the game stops. Copy Changes copies them as text, to put in DNA's code, and Reset puts DNA's own back |
 
 In Console:
 

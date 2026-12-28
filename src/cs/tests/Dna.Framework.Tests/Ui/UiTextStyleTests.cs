@@ -284,6 +284,13 @@ public sealed class UiTextStyleTests : IDisposable
         _ = Assert.Single(LogMessages.Messages);
     }
 
+    [Fact]
+    public void WhenTheLabelStyleIsRead_ThenItIsTheOneThatTheWidgetsAreLaidOutFor()
+    {
+        Assert.Equal(UiTextStyles.LabelHeight, UiTextStyles.GetHeight(UiTextStyle.Label));
+        Assert.Equal(UiTextStyles.LabelLineHeight, UiTextStyles.GetLineHeight(UiTextStyle.Label));
+    }
+
     private static int FindLowestInkedRow(uint[] pixels)
     {
         for (var pixel = pixels.Length - 1; pixel >= 0; pixel--)

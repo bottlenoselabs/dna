@@ -15,7 +15,7 @@ public sealed class IconCookerTests : IDisposable
     private const int RightDotTexel = (24 * IconCooker.CellSize) + 36;
     private const byte Half = 128;
 
-    private static readonly string DesignIcons = Path.Combine(Cooker.DnaAssetsFolder, "Ui", "Ui.icons");
+    private static readonly string DnaIcons = Path.Combine(Cooker.DnaAssetsFolder, "Ui", "Ui.icons");
 
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("assetyard-tests-");
 
@@ -25,9 +25,9 @@ public sealed class IconCookerTests : IDisposable
     }
 
     [Fact]
-    public void WhenTheDesignsIconsAreCooked_ThenEachHasACellAfterAnEmptyOne()
+    public void WhenDnasIconsAreCooked_ThenEachHasACellAfterAnEmptyOne()
     {
-        var bytes = Cook(DesignIcons);
+        var bytes = Cook(DnaIcons);
 
         Assert.Equal([IconCooker.CellSize, 8, 8, 63, IconCooker.DistanceRange], ReadHeader(bytes));
         Assert.Equal(IconCooker.HeaderSize + (8 * 8 * IconCooker.CellSize * IconCooker.CellSize * IconCooker.BytesPerPixel), bytes.Length);
@@ -41,7 +41,7 @@ public sealed class IconCookerTests : IDisposable
     [Fact]
     public void WhenIconsAreCooked_ThenEachDistanceIsInEveryChannelOfItsPixel()
     {
-        var bytes = Cook(DesignIcons);
+        var bytes = Cook(DnaIcons);
 
         for (var pixel = IconCooker.HeaderSize; pixel < bytes.Length; pixel += IconCooker.BytesPerPixel)
         {
@@ -86,8 +86,8 @@ public sealed class IconCookerTests : IDisposable
     [InlineData(32, 0.01f)]
     public void WhenAnIconIsDrawnFromItsCell_ThenItIsCloseToTheOneDrawnFromItsPath(int size, float largestMeanError)
     {
-        var bytes = Cook(DesignIcons);
-        var paths = IconCooker.FindFiles(DesignIcons);
+        var bytes = Cook(DnaIcons);
+        var paths = IconCooker.FindFiles(DnaIcons);
         var errorSum = 0f;
         var inkFromCell = 0f;
         var inkFromPath = 0f;

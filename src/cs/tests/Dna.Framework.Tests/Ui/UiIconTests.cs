@@ -34,9 +34,9 @@ public sealed class UiIconTests : IDisposable
     }
 
     [Fact]
-    public void WhenTheIconsAreListed_ThenTheyAreTheDesignsInTheOrderTheyAreCooked()
+    public void WhenTheIconsAreListed_ThenTheyAreTheFilesInTheOrderTheyAreCooked()
     {
-        var files = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "DesignIcons"), "*.svg");
+        var files = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "Ui.icons"), "*.svg");
         var names = files.Select(Path.GetFileNameWithoutExtension).Order(StringComparer.Ordinal).Select(GetIconName);
 
         Assert.Equal(names.Prepend(nameof(UiIcon.None)), Enum.GetNames<UiIcon>());
