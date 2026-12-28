@@ -418,7 +418,7 @@ public static partial class Jobs
     {
         for (var priority = JobPriority.CurrentFrame; priority <= leastUrgent; priority++)
         {
-            if (TryResumeFiber(priority, default) || TryRunBatch(priority))
+            if (TryResumeFiber(priority, default) || TryRunBatches(priority))
             {
                 return true;
             }
@@ -461,59 +461,154 @@ public static partial class Jobs
 
     private static bool TryRunBatch(JobPriority priority)
     {
+        var index = TakeBatch(priority, out var batch);
+        if (index < 0)
+        {
+            return false;
+        }
+
+        RunBatch(index, batch);
+        FinishBatch(index);
+        return true;
+    }
+
+    private static bool TryRunBatches(JobPriority priority)
+    {
+        var index = TakeBatch(priority, out var batch);
+        if (index < 0)
+        {
+            return false;
+        }
+
+        while (batch >= 0)
+        {
+            RunBatch(index, batch);
+            batch = CanStayWithJob(priority) ? TakeNextBatch(index) : -1;
+            FinishBatch(index);
+        }
+
+        return true;
+    }
+
+    private static int TakeBatch(
+        JobPriority priority,
+        out int batch)
+    {
+        batch = -1;
         ref var state = ref State;
         ref var queue = ref state.Queues[(int)priority];
         if (Volatile.Read(ref queue.ReadyCount) == 0)
         {
-            return false;
+            return -1;
         }
 
+        var index = -1;
         state.Lock.Enter();
-        if (queue.Jobs.IsEmpty)
+        while (batch < 0 && !queue.Jobs.IsEmpty)
         {
-            state.Lock.Exit();
-            return false;
-        }
-
-        var index = queue.Jobs.Peek();
-        ref var slot = ref GetSlot(index);
-        var batch = slot.NextBatch++;
-        if (slot.NextBatch == slot.BatchCount)
-        {
-            _ = queue.Jobs.Dequeue();
-            Volatile.Write(ref queue.ReadyCount, queue.ReadyCount - 1);
+            index = queue.Jobs.Peek();
+            batch = TakeBatchOf(ref GetSlot(index), out var isLast);
+            if (batch < 0 || isLast)
+            {
+                RemoveFirstReadyJob(ref queue);
+            }
         }
 
         state.Lock.Exit();
+        return batch < 0 ? -1 : index;
+    }
+
+    private static int TakeNextBatch(int index)
+    {
+        ref var state = ref State;
+        ref var slot = ref GetSlot(index);
+        var batch = TakeBatchOf(ref slot, out var isLast);
+        if (isLast)
+        {
+            ref var queue = ref state.Queues[(int)slot.Priority];
+            state.Lock.Enter();
+            if (!queue.Jobs.IsEmpty && queue.Jobs.Peek() == index)
+            {
+                RemoveFirstReadyJob(ref queue);
+            }
+
+            state.Lock.Exit();
+        }
+
+        return batch;
+    }
+
+    private static int TakeBatchOf(
+        ref JobSlot slot,
+        out bool isLast)
+    {
+        isLast = false;
+        if (Volatile.Read(ref slot.NextBatch) >= slot.BatchCount)
+        {
+            return -1;
+        }
+
+        var next = Interlocked.Increment(ref slot.NextBatch);
+        isLast = next == slot.BatchCount;
+        return next <= slot.BatchCount ? next - 1 : -1;
+    }
+
+    private static void RemoveFirstReadyJob(ref JobQueue queue)
+    {
+        _ = queue.Jobs.Dequeue();
+        Volatile.Write(ref queue.ReadyCount, queue.ReadyCount - 1);
+    }
+
+    private static bool CanStayWithJob(JobPriority priority)
+    {
+        ref var state = ref State;
+        var isMoreUrgentReady = priority != JobPriority.CurrentFrame && HasWork(priority - 1);
+        if (isMoreUrgentReady || Volatile.Read(ref state.Queues[(int)priority].FirstFiber) != 0)
+        {
+            return false;
+        }
+
+        var waitsFor = GetThread().OwnStackWaitsFor;
+        return waitsFor.Slot == 0 ? Volatile.Read(ref state.IsStopping) == 0 : !waitsFor.IsDone;
+    }
+
+    private static void RunBatch(
+        int index,
+        int batch)
+    {
+        ref var slot = ref GetSlot(index);
         var start = batch * slot.BatchSize;
         var end = Math.Min(start + slot.BatchSize, slot.ItemCount);
         var isTimed = Profiler.IsRecording;
         var timing = isTimed ? BeginTimingBatch() : default;
         var priorityBefore = GetCurrentFiber().Priority;
-        GetCurrentFiber().Priority = priority;
+        GetCurrentFiber().Priority = slot.Priority;
         unsafe
         {
             slot.Function(slot.Data, start, end);
         }
 
         GetCurrentFiber().Priority = priorityBefore;
-
         if (isTimed)
         {
             EndTimingBatch(ref slot, timing);
         }
+    }
 
-        if (Interlocked.Decrement(ref slot.UnfinishedBatchCount) == 0)
+    private static void FinishBatch(int index)
+    {
+        ref var slot = ref GetSlot(index);
+        if (Interlocked.Decrement(ref slot.UnfinishedBatchCount) != 0)
         {
-            if (isTimed)
-            {
-                Profiler.AddJob(slot.Name, Volatile.Read(ref slot.Ticks), slot.BatchCount);
-            }
-
-            Finish(index);
+            return;
         }
 
-        return true;
+        if (Profiler.IsRecording)
+        {
+            Profiler.AddJob(slot.Name, Volatile.Read(ref slot.Ticks), slot.BatchCount);
+        }
+
+        Finish(index);
     }
 
     private static JobBatchTiming BeginTimingBatch()
