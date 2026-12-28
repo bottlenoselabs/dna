@@ -21,7 +21,6 @@ internal readonly struct NpcBehavior : ISystem
     public void Run(World world)
     {
         ref readonly var level = ref world.Get<CollisionLevel>();
-        var isPlayerInArena = TryFindPlayer(out var playerPosition);
         foreach (var table in _enemies)
         {
             var enemies = table.GetSpan<Enemy>();
@@ -33,17 +32,16 @@ internal readonly struct NpcBehavior : ISystem
             {
                 ref var enemy = ref enemies[row];
                 var position = transforms[row].Matrix.Translation;
-                var enemyToPlayer = playerPosition - position;
-                var isInSight = isPlayerInArena && IsInSight(
+                var isInSight = TryFindNearestInSight(
                     level,
                     position,
-                    enemyToPlayer,
-                    enemy.SightDistance);
+                    enemy.SightDistance,
+                    out var enemyToPlayer);
                 enemy.StepsInSight = isInSight ? enemy.StepsInSight + 1 : 0;
                 controls[row] = Patrol(ref enemy, position);
                 if (isInSight)
                 {
-                    enemy.PlayerSeenAt = playerPosition;
+                    enemy.PlayerSeenAt = position + enemyToPlayer;
                     Attack(
                         ref controls[row],
                         enemy,
@@ -60,32 +58,32 @@ internal readonly struct NpcBehavior : ISystem
     {
     }
 
-    private bool TryFindPlayer(out Vector2 position)
+    private bool TryFindNearestInSight(
+        in CollisionLevel level,
+        Vector2 position,
+        float sightDistance,
+        out Vector2 enemyToPlayer)
     {
+        enemyToPlayer = default;
+        var isFound = false;
+        var nearestSquared = sightDistance * sightDistance;
         foreach (var table in _players)
         {
-            ReadOnlySpan<Transform> transforms = table.GetSpan<Transform>();
-            if (transforms.Length > 0)
+            foreach (ref readonly var transform in table.GetSpan<Transform>())
             {
-                position = transforms[0].Matrix.Translation;
-                return true;
+                var toPlayer = transform.Matrix.Translation - position;
+                var distanceSquared = toPlayer.LengthSquared();
+                var isNearer = distanceSquared > 0 && distanceSquared <= nearestSquared;
+                if (isNearer && !level.TryHitSegment(position, toPlayer, out _))
+                {
+                    enemyToPlayer = toPlayer;
+                    nearestSquared = distanceSquared;
+                    isFound = true;
+                }
             }
         }
 
-        position = default;
-        return false;
-    }
-
-    private static bool IsInSight(
-        in CollisionLevel level,
-        Vector2 position,
-        Vector2 enemyToPlayer,
-        float sightDistance)
-    {
-        var distanceSquared = enemyToPlayer.LengthSquared();
-        return distanceSquared > 0
-            && distanceSquared <= sightDistance * sightDistance
-            && !level.TryHitSegment(position, enemyToPlayer, out _);
+        return isFound;
     }
 
     private static Controls Patrol(ref Enemy enemy, Vector2 position)

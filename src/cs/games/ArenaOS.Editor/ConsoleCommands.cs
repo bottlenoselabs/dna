@@ -14,6 +14,37 @@ internal static class ConsoleCommands
                 world,
                 arguments);
         }
+
+        if (editor.Command("players"u8, "count"u8, out arguments))
+        {
+            SetPlayerCount(
+                editor,
+                world,
+                arguments);
+        }
+    }
+
+    private static void SetPlayerCount(
+        Plugin editor,
+        World world,
+        in PluginArguments arguments)
+    {
+        if (!arguments.TryGetInteger(0, out var count) || count < 1 || count > PlayerFunctions.MostPlayers)
+        {
+            editor.CommandError("Type how many players, from 1 to {0}"u8, PlayerFunctions.MostPlayers);
+            return;
+        }
+
+        ref var players = ref world.Get<Players>();
+        var room = CharacterFunctions.CountInACrowd - CharacterFunctions.Query(world).Count;
+        if (count - players.Count > room)
+        {
+            editor.CommandError("The arena is full: it holds {0} characters"u8, CharacterFunctions.CountInACrowd);
+            return;
+        }
+
+        players.Count = count;
+        editor.CommandReply("Players: {0}"u8, count);
     }
 
     private static void Spawn(

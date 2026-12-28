@@ -25,7 +25,8 @@ public static class CharacterFunctions
     public static Entity CreatePlayer(
         World world,
         GpuTexture image,
-        Vector2 position)
+        Vector2 position,
+        int index)
     {
         var character = new Character
         {
@@ -38,7 +39,7 @@ public static class CharacterFunctions
             image,
             position,
             character,
-            GunFunctions.CreateRifle()).Add<Player>();
+            GunFunctions.CreateRifle()).Set(new Player { Index = index });
     }
 
     public static Entity Create(
@@ -119,17 +120,19 @@ public static class CharacterFunctions
         }
     }
 
-    public static void MovePlayerToStart(World world, Vector2 start)
+    public static void MovePlayersToStart(World world)
     {
         var playerTables = Query(world).With<Player>();
         foreach (var table in playerTables)
         {
+            ReadOnlySpan<Player> players = table.GetSpan<Player>();
             var characters = table.GetSpan<Character>();
             var transforms = table.GetSpan<Transform>();
             var velocities = table.GetSpan<Velocity>();
             for (var row = 0; row < characters.Length; row++)
             {
                 ref var character = ref characters[row];
+                var start = PlayerFunctions.GetStart(world, players[row].Index);
                 if (character.StartPosition == start)
                 {
                     continue;
