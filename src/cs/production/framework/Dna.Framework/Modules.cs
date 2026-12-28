@@ -62,7 +62,7 @@ public static class Modules
         }
 
         MemoryWarnings.LogSizeProblems();
-        result = Jobs.Initialize();
+        result = Jobs.Initialize(options.Jobs);
         if (result.IsError)
         {
             return result.Error;

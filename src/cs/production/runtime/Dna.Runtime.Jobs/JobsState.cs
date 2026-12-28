@@ -19,6 +19,7 @@ internal struct JobsState
     public int FirstFreeFiber;
     public int FirstReadyFiber;
     public int LastReadyFiber;
+    public int MaximumFiberCount;
     public int FiberCount;
     public int SuspendedFiberCount;
     public int Signal;

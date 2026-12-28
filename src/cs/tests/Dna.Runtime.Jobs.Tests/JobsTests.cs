@@ -485,6 +485,24 @@ public sealed class JobsTests : IDisposable
         Assert.False(Jobs.IsInitialized);
     }
 
+    [Theory]
+    [InlineData(WorkerCount + 1)]
+    [InlineData(Jobs.MaximumFiberCount + 1)]
+    public void WhenTheJobsAreInitializedWithTooFewOrTooManyFibers_ThenItIsAnError(int fiberCount)
+    {
+        Jobs.Shutdown();
+        var options = new JobsOptions
+        {
+            WorkerCount = WorkerCount,
+            FiberCount = fiberCount
+        };
+
+        var result = Jobs.Initialize(options);
+
+        Assert.True(result.IsError);
+        Assert.False(Jobs.IsInitialized);
+    }
+
     private static int Read(int* value)
     {
         unsafe

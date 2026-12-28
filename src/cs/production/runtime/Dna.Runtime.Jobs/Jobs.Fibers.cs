@@ -6,13 +6,15 @@ using System.Runtime.InteropServices;
 
 namespace bottlenoselabs.Dna.Runtime;
 
-internal static partial class Jobs
+public static partial class Jobs
 {
-    public const int MaximumFiberCount = 256;
+    public const int DefaultFiberCount = 256;
+    public const int MaximumFiberCount = 4096;
 
     private const int FiberStackBytes = 1024 * 1024;
+    private const int FibersBesidesWorkers = 2;
 
-    public static nint BatchData
+    internal static nint BatchData
     {
         get => IsInitialized ? GetCurrentFiber().BatchData : 0;
         set => GetCurrentFiber().BatchData = value;
@@ -20,7 +22,7 @@ internal static partial class Jobs
 
     private static bool CreateFibers(ref JobsState state)
     {
-        state.FibersBlock = state.Allocator.Allocate<JobFiber>(MaximumFiberCount);
+        state.FibersBlock = state.Allocator.Allocate<JobFiber>(state.MaximumFiberCount);
         state.ThreadsBlock = state.Allocator.Allocate<JobThread>(MemoryState.MaximumThreadCount);
         if (state.FibersBlock.IsEmpty || state.ThreadsBlock.IsEmpty)
         {
@@ -36,7 +38,7 @@ internal static partial class Jobs
 
         unsafe
         {
-            state.FiberStacks = MemoryPages.Reserve((nuint)MaximumFiberCount * FiberStackBytes);
+            state.FiberStacks = MemoryPages.Reserve((nuint)state.MaximumFiberCount * FiberStackBytes);
         }
 
         return state.FiberStacks != null;
@@ -51,7 +53,7 @@ internal static partial class Jobs
 
         if (state.FiberStacks != null)
         {
-            MemoryPages.Release(state.FiberStacks, (nuint)MaximumFiberCount * FiberStackBytes);
+            MemoryPages.Release(state.FiberStacks, (nuint)state.MaximumFiberCount * FiberStackBytes);
         }
 
         state.Allocator.Free(state.ThreadsBlock);
@@ -67,7 +69,7 @@ internal static partial class Jobs
         {
             state.FirstFreeFiber = GetFiber(number).Next;
         }
-        else if (state.FiberCount < MaximumFiberCount)
+        else if (state.FiberCount < state.MaximumFiberCount)
         {
             number = ++state.FiberCount;
         }
@@ -75,7 +77,7 @@ internal static partial class Jobs
         state.Lock.Exit();
         if (number == 0)
         {
-            Checks.Fail("More than {0} fibers are needed: too many jobs wait for others at once."u8, MaximumFiberCount);
+            Checks.Fail("More than {0} fibers are needed: too many jobs wait for others at once."u8, state.MaximumFiberCount);
             return 0;
         }
 

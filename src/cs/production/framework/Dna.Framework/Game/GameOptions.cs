@@ -16,6 +16,8 @@ public readonly ref struct GameOptions
 
     public MemoryOptions Memory { get; init; } = new();
 
+    public JobsOptions Jobs { get; init; } = new();
+
     public bool HasWindow { get; init; } = true;
 
     public ReadOnlySpan<byte> Title { get; init; } = "Game"u8;

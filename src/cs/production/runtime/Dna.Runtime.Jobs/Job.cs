@@ -3,7 +3,8 @@
 
 namespace bottlenoselabs.Dna.Runtime;
 
-internal readonly struct Job
+[PublicAPI]
+public readonly struct Job
 {
     private readonly int _slot;
     private readonly int _generation;

@@ -3,7 +3,8 @@
 
 namespace bottlenoselabs.Dna.Runtime;
 
-internal interface IJob
+[PublicAPI]
+public interface IJob
 {
     void Execute();
 }

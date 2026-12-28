@@ -3,7 +3,8 @@
 
 namespace bottlenoselabs.Dna.Runtime;
 
-internal interface IJobBatch
+[PublicAPI]
+public interface IJobBatch
 {
     void Execute(
         int start,

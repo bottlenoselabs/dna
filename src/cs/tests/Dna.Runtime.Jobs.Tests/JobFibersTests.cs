@@ -83,7 +83,7 @@ public sealed class JobFibersTests : IDisposable
     [Fact]
     public void WhenMoreJobsWaitThanThereAreFibers_ThenItIsAProblemAndAllAreDone()
     {
-        const int jobCount = Jobs.MaximumFiberCount + 10;
+        const int jobCount = Jobs.DefaultFiberCount + 10;
         Assert.False(Jobs.Initialize(0).IsError);
         var waitedFor = stackalloc Job[1];
         var doneCount = stackalloc int[1];

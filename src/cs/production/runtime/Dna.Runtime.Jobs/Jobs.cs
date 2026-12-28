@@ -5,7 +5,8 @@ using System.Diagnostics;
 
 namespace bottlenoselabs.Dna.Runtime;
 
-internal static partial class Jobs
+[PublicAPI]
+public static partial class Jobs
 {
     public const int MaximumJobCount = 1024;
     public const int MaximumJobSize = 256;
@@ -40,12 +41,7 @@ internal static partial class Jobs
         }
     }
 
-    public static Result Initialize()
-    {
-        return Initialize(DefaultWorkerCount);
-    }
-
-    public static Result Initialize(int workerCount)
+    public static Result Initialize(in JobsOptions options)
     {
         if (IsInitialized)
         {
@@ -58,12 +54,20 @@ internal static partial class Jobs
             return new Error(ErrorCode.NotInitialized, "Initialize the memory before the jobs."u8);
         }
 
+        var workerCount = options.WorkerCount ?? DefaultWorkerCount;
         if (workerCount is < 0 or > MaximumWorkerCount)
         {
             return Error.Create(ErrorCode.OutOfRange, "The jobs can have from 0 to {0} workers, and {1} were asked for."u8, MaximumWorkerCount, workerCount);
         }
 
+        var smallestFiberCount = workerCount + FibersBesidesWorkers;
+        if (options.FiberCount < smallestFiberCount || options.FiberCount > MaximumFiberCount)
+        {
+            return Error.Create(ErrorCode.OutOfRange, "With {0} workers, the jobs can have from {1} to {2} fibers, and {3} were asked for."u8, workerCount, smallestFiberCount, MaximumFiberCount, options.FiberCount);
+        }
+
         ref var state = ref State;
+        state.MaximumFiberCount = options.FiberCount;
         state.Allocator = Memory.CreateAllocator(Memory.JobsBudget, "Jobs"u8);
         state.SlotsBlock = state.Allocator.Allocate<JobSlot>(MaximumJobCount);
         state.DataBlock = state.Allocator.Allocate(MaximumJobCount * MaximumJobSize);
@@ -214,6 +218,12 @@ internal static partial class Jobs
         var generation = slot.Generation;
         state.Lock.Exit();
         return new Job(index + 1, generation);
+    }
+
+    internal static Result Initialize(int workerCount)
+    {
+        var options = new JobsOptions { WorkerCount = workerCount };
+        return Initialize(options);
     }
 
     internal static Job ScheduleBatches<TJob>(

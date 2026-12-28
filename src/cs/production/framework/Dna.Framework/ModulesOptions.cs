@@ -12,6 +12,8 @@ public readonly ref struct ModulesOptions
 
     public MemoryOptions Memory { get; init; } = new();
 
+    public JobsOptions Jobs { get; init; } = new();
+
     public bool HasWindow { get; init; }
 
     public WindowOptions Window { get; init; }

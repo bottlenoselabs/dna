@@ -405,6 +405,7 @@ public static class Game
         var modulesOptions = new ModulesOptions
         {
             Memory = options.Memory,
+            Jobs = options.Jobs,
             HasWindow = _hasWindow,
             Window = new WindowOptions
             {
