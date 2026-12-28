@@ -8,6 +8,7 @@ internal struct EntityTableState
     public EntityMask Mask;
     public int Count;
     public int Capacity;
+    public uint ChangeCount;
     public MemoryBlock EntityBlock;
     public MemoryBlock Columns;
 }

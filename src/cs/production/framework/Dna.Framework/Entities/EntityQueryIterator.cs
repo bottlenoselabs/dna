@@ -10,6 +10,7 @@ public struct EntityQueryIterator
     private readonly int _query;
     private int _position;
     private int _table;
+    private uint _changeCount;
 
     internal EntityQueryIterator(WorldState* world, int query)
     {
@@ -30,9 +31,19 @@ public struct EntityQueryIterator
 
         unsafe
         {
-            _table = _world->FindTableOfQuery(_query, ref _position);
-        }
+            if (Checks.IsEnabled && _table >= 0 && _world->GetChangeCountOfTable(_table) != _changeCount)
+            {
+                Checks.Fail("A loop's table gained or lost entities while the loop went through it: change them after the loop."u8);
+            }
 
-        return _table >= 0;
+            _table = _world->FindTableOfQuery(_query, ref _position);
+            if (_table < 0)
+            {
+                return false;
+            }
+
+            _changeCount = _world->GetChangeCountOfTable(_table);
+            return true;
+        }
     }
 }

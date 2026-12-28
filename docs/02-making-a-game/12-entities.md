@@ -157,7 +157,7 @@ foreach (var table in grazers)
 
 `table.Has<T>()` says whether a table's entities have a component or a tag that the query didn't ask for.
 
-`Count` counts the entities a query finds. Don't make or destroy entities, or add or remove components, while going through a query's tables: note what to change, and change it after.
+`Count` counts the entities a query finds. Don't make or destroy entities, or add or remove components, while going through a query's tables: note what to change, and change it after. A loop whose own table changed is a failed check. In a [system](#systems), most of these changes wait until it ends.
 
 ## Singletons
 
