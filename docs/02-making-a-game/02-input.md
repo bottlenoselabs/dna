@@ -117,6 +117,7 @@ A recording is text, so people and AI tools can read and write it too. Each line
 
 ```text
 1 Time 0.0166667
+1 Size 1280 720
 2 Time 0.0166667
 2 MouseMove 412.5 300 3 -1
 2 KeyDown W
@@ -128,6 +129,7 @@ A recording is text, so people and AI tools can read and write it too. Each line
 ```
 
 - `Time` is the frame's `ElapsedTime`, in seconds. A frame without one gets its usual time.
+- `Size` is the size of the frame's image, in pixels, when it differs from the last frame's. `0 0` is a frame without an image, such as while the window is hidden.
 - `State` is the hash of the game's state at the end of the frame. See [Checking that a replay plays the same](#checking-that-a-replay-plays-the-same).
 - An event is its `InputEventType`, then its `Key` or `MouseButton`, by name. `MouseMove` has the position, then the movement, and `MouseWheel` has the wheel's turn.
 - **Everything the player types or pastes is in it,** as the numbers of its characters. Don't share a recording in which someone typed something private, such as a password.
@@ -152,6 +154,7 @@ A recording that you write can move the mouse to a widget of the [Ui](10-ui.md) 
 While it replays:
 
 - **The game gets the recording's events** in their frames, and nothing else: the player's input and pushed events are ignored.
+- **Each frame has the recording's size** [without a window](01-game.md#without-a-window). A window keeps its own, and the log warns if it differs, because the game can then play differently.
 - **After the recording's last frame,** `BeginFrame` returns `false`, and the game ends as usual.
 - **`Game.IsRecordingOrReplaying` is `true`,** as it is while recording, so a game can leave out what differs between computers, such as saved settings. `Game.IsReplaying` is `true` only in a replay, which doesn't save maps or clips.
 - **A replay that can't be read** stops the game before it starts, and the [log](07-logging.md) says which line is wrong.

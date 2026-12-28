@@ -7,6 +7,7 @@ internal struct InputReplay
 {
     private MemoryBlock _text;
     private bool _isAlive;
+    private bool _hasSize;
     private int _position;
     private long _stateFrame;
     private ulong _stateHash;
@@ -15,6 +16,14 @@ internal struct InputReplay
     public readonly bool IsAlive => _isAlive;
 
     public long FrameCount { get; private set; }
+
+    public readonly bool HasSize => _hasSize;
+
+    public int Width { get; private set; }
+
+    public int Height { get; private set; }
+
+    public readonly bool IsWithoutImage => HasSize && Width == 0;
 
     public static Result Create(ReadOnlySpan<byte> path, out InputReplay replay)
     {
@@ -65,6 +74,13 @@ internal struct InputReplay
             if (kind == InputTextLine.Time)
             {
                 elapsedTime = lineTime;
+            }
+            else if (kind == InputTextLine.Size)
+            {
+                InputText.GetSize(line, out var width, out var height);
+                _hasSize = true;
+                Width = width;
+                Height = height;
             }
             else if (kind == InputTextLine.State)
             {
@@ -149,7 +165,7 @@ internal struct InputReplay
             var kind = InputText.ReadLine(line, ref mousePosition, out var frame, out _, out _, out _);
             if (kind == InputTextLine.Damaged)
             {
-                return Error.Create(ErrorCode.NotParsed, "Line {0} of the input recording '{1}' isn't a frame's time, state, input event or widget: '{2}'."u8, lineNumber, path, line);
+                return Error.Create(ErrorCode.NotParsed, "Line {0} of the input recording '{1}' isn't a frame's time, size, state, input event or widget: '{2}'."u8, lineNumber, path, line);
             }
 
             if (kind != InputTextLine.Empty && frame < frameCount)

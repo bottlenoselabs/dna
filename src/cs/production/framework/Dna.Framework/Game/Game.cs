@@ -27,6 +27,7 @@ public static class Game
     private static int _exitCode;
     private static bool _hasWindow;
     private static bool _isReplayFailed;
+    private static bool _isOtherSizeLogged;
     private static bool _areBudgetsHard;
     private static InputRecording _recording;
     private static InputReplay _replay;
@@ -226,6 +227,11 @@ public static class Game
         if (_replay.IsAlive)
         {
             var read = _replay.ReadFrame(frameNumber, ref elapsedTime);
+            if (!read.IsError)
+            {
+                read = MatchReplaySize(swapchainFrame);
+            }
+
             if (read.IsError)
             {
                 Log.Write(LogLevel.Error, "The replay stops at frame {0}: {1}"u8, frameNumber, read.Error);
@@ -256,6 +262,9 @@ public static class Game
         Input.BeginFrame();
         if (_recording.IsAlive)
         {
+            var renderTarget = _frame.RenderTarget;
+            var hasImage = renderTarget.IsAlive;
+            _recording.WriteSize(hasImage ? renderTarget.Width : 0, hasImage ? renderTarget.Height : 0);
             Input.Record(ref _recording);
         }
 
@@ -299,7 +308,7 @@ public static class Game
             Display.WakeToWriteCopied();
         }
 
-        if (_images.IsDue(automationFrame))
+        if (_images.IsDue(automationFrame) && _frame.RenderTarget.IsAlive)
         {
             WriteImage(automationFrame);
         }
@@ -323,7 +332,7 @@ public static class Game
     {
         if (!_hasWindow)
         {
-            return _renderTextures[frameIndex];
+            return _replay.IsWithoutImage ? default : _renderTextures[frameIndex];
         }
 
         return swapchainFrame.IsAcquired ? swapchainFrame.RenderTarget : default;
@@ -466,7 +475,11 @@ public static class Game
             return Result.Success;
         }
 
-        result = CreateRenderTextures(options);
+        result = CreateRenderTextures(
+            options.Width,
+            options.Height,
+            options.SwapchainFormat,
+            out _renderTextures);
         if (result.IsError)
         {
             return result.Error;
@@ -481,23 +494,111 @@ public static class Game
         return GameImages.Create(imageFolder, imageInterval, _renderTextures[0], out _images);
     }
 
-    private static Result CreateRenderTextures(scoped in GameOptions options)
+    private static Result MatchReplaySize(GpuSwapchainFrame swapchainFrame)
     {
-        _renderTextures = ArrayBounded.Create<GpuTexture>(Memory.Allocator, GpuDevice.FramesInFlight);
-        if (!_renderTextures.IsAlive)
+        if (!_replay.HasSize || _replay.IsWithoutImage)
+        {
+            return Result.Success;
+        }
+
+        if (_hasWindow)
+        {
+            LogOtherSize(swapchainFrame);
+            return Result.Success;
+        }
+
+        var last = _renderTextures[0];
+        if (last.Width == _replay.Width && last.Height == _replay.Height)
+        {
+            return Result.Success;
+        }
+
+        GpuDevice.WaitIdle();
+        var created = CreateRenderTextures(
+            _replay.Width,
+            _replay.Height,
+            last.Format,
+            out var renderTextures);
+        if (created.IsError)
+        {
+            DestroyRenderTextures(renderTextures);
+            return created.Error;
+        }
+
+        DestroyRenderTextures(_renderTextures);
+        _renderTextures = renderTextures;
+        if (_images.IsAlive)
+        {
+            ResizeImages();
+        }
+
+        return Result.Success;
+    }
+
+    private static void ResizeImages()
+    {
+        var resized = _images.Resize(_renderTextures[0]);
+        if (resized.IsError)
+        {
+            Log.Write(LogLevel.Error, "The game's images stop here, because the recording's size changed: {0}"u8, resized.Error);
+            _images.Destroy();
+        }
+    }
+
+    private static void LogOtherSize(GpuSwapchainFrame swapchainFrame)
+    {
+        if (_isOtherSizeLogged || !swapchainFrame.IsAcquired)
+        {
+            return;
+        }
+
+        var width = swapchainFrame.RenderTarget.Width;
+        var height = swapchainFrame.RenderTarget.Height;
+        if (width == _replay.Width && height == _replay.Height)
+        {
+            return;
+        }
+
+        _isOtherSizeLogged = true;
+        Log.Write(LogLevel.Warning, "The replay can differ, because the window's image is {0} by {1} pixels, and the recording's was {2} by {3}. With --no-window, it has the recording's size."u8, width, height, _replay.Width, _replay.Height);
+    }
+
+    private static void DestroyRenderTextures(ArrayBounded<GpuTexture> renderTextures)
+    {
+        if (!renderTextures.IsAlive)
+        {
+            return;
+        }
+
+        foreach (ref readonly var renderTexture in renderTextures.AsSpan())
+        {
+            renderTexture.Destroy();
+        }
+
+        renderTextures.Destroy();
+    }
+
+    private static Result CreateRenderTextures(
+        int width,
+        int height,
+        GpuFormat format,
+        out ArrayBounded<GpuTexture> renderTextures)
+    {
+        renderTextures = ArrayBounded.Create<GpuTexture>(Memory.Allocator, GpuDevice.FramesInFlight);
+        if (!renderTextures.IsAlive)
         {
             return new Error(ErrorCode.OutOfMemory, "There's no memory left for the game's images."u8);
         }
 
         for (var i = 0; i < GpuDevice.FramesInFlight; i++)
         {
-            var renderTexture = GpuDevice.CreateRenderTexture(options.Width, options.Height, options.SwapchainFormat);
+            var renderTexture = GpuDevice.CreateRenderTexture(width, height, format);
             if (renderTexture.IsError)
             {
                 return renderTexture.Error;
             }
 
-            _ = _renderTextures.Add(renderTexture.Value);
+            _ = renderTextures.Add(renderTexture.Value);
         }
 
         return Result.Success;
@@ -631,5 +732,6 @@ public static class Game
         _frameLimit = 0;
         _firstFrameNumber = 0;
         _isReplayFailed = false;
+        _isOtherSizeLogged = false;
     }
 }
