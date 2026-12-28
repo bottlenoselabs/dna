@@ -9,10 +9,12 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 [Collection(nameof(GpuDevice))]
 public sealed class GpuTextureFileTests : IDisposable
 {
+    private const int ReadCount = 50;
     private const int Width = 2;
     private const int Height = 3;
 
     private readonly string _name = "texture-" + Guid.NewGuid().ToString("N") + ".texture";
+    private int _readCount;
 
     public GpuTextureFileTests()
     {
@@ -83,6 +85,33 @@ public sealed class GpuTextureFileTests : IDisposable
     }
 
     [Fact]
+    public void GivenTexturesReadOnSeveralThreads_WhenTheirFileChanges_ThenEachIsReloaded()
+    {
+        InitializeOrSkip();
+        System.IO.File.WriteAllBytes(CookedPath, Cook(Width, Height, 10));
+        var path = Encoding.UTF8.GetBytes(_name);
+        var threads = new System.Threading.Thread[4];
+        for (var i = 0; i < threads.Length; i++)
+        {
+            threads[i] = new System.Threading.Thread(() => ReadManyTimes(path));
+            threads[i].Start();
+        }
+
+        foreach (var thread in threads)
+        {
+            thread.Join();
+        }
+
+        var reloadedCount = GpuTextureReloads.ReloadedCount;
+        System.IO.File.WriteAllBytes(CookedPath, Cook(Width, Height, 90));
+
+        GpuTextureReloads.Reload();
+
+        Assert.Equal(threads.Length * ReadCount, _readCount);
+        Assert.Equal(reloadedCount + _readCount, GpuTextureReloads.ReloadedCount);
+    }
+
+    [Fact]
     public void GivenATextureWhoseFileDidNotChange_WhenTexturesAreReloaded_ThenItIsNotReloaded()
     {
         InitializeOrSkip();
@@ -142,6 +171,26 @@ public sealed class GpuTextureFileTests : IDisposable
         Assert.Empty(LogMessages.Messages);
     }
 
+    [Fact]
+    public void GivenThreeTexturesAndOneThatIsDestroyed_WhenTheirFileChangesAndChangesBack_ThenTheOthersAreReloadedTwice()
+    {
+        InitializeOrSkip();
+        var first = Read(Cook(Width, Height, 10)).Value;
+        var second = Read(Cook(Width, Height, 10)).Value;
+        var third = Read(Cook(Width, Height, 10)).Value;
+        second.Destroy();
+        var reloadedCount = GpuTextureReloads.ReloadedCount;
+
+        System.IO.File.WriteAllBytes(CookedPath, Cook(Width, Height, 90));
+        GpuTextureReloads.Reload();
+        System.IO.File.WriteAllBytes(CookedPath, Cook(Width, Height, 10));
+        GpuTextureReloads.Reload();
+
+        Assert.Equal(reloadedCount + 4, GpuTextureReloads.ReloadedCount);
+        AssertPixels(first, 10);
+        AssertPixels(third, 10);
+    }
+
     private static void InitializeOrSkip()
     {
         var initialized = GpuDevice.Initialize(default);
@@ -180,6 +229,17 @@ public sealed class GpuTextureFileTests : IDisposable
         var pixels = new byte[Width * Height * GpuTexture.BytesPerPixel];
         texture.ReadPixels(pixels);
         Assert.Equal(CreatePixels(first), pixels);
+    }
+
+    private void ReadManyTimes(byte[] path)
+    {
+        for (var i = 0; i < ReadCount; i++)
+        {
+            if (!GpuTexture.ReadFromFile(path).IsError)
+            {
+                _ = Interlocked.Increment(ref _readCount);
+            }
+        }
     }
 
     private void AssertDamaged(byte[] bytes)

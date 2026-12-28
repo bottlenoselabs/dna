@@ -6,6 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 [StructLayout(LayoutKind.Auto)]
 internal struct GpuTextureReload
 {
+    public MemoryBlock Next;
     public GpuTexture Texture;
     public MemoryBlock Path;
     public ulong Hash;

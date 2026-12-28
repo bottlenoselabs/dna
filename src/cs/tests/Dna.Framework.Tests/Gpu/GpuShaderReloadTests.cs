@@ -115,6 +115,28 @@ public sealed class GpuShaderReloadTests : IDisposable
         Assert.Empty(LogMessages.Messages);
     }
 
+    [Fact]
+    public void GivenThreePipelinesAndOneThatIsDestroyed_WhenTheirShaderChangesAndChangesBack_ThenTheOthersGetItTwice()
+    {
+        InitializeOrSkip();
+        var triangle = Read("triangle");
+        var first = CreatePipeline(triangle);
+        var second = CreatePipeline(triangle);
+        var third = CreatePipeline(triangle);
+        second.Destroy();
+        var reloadedCount = GpuShaderReloads.ReloadedCount;
+
+        var image = Read("image");
+        System.IO.File.WriteAllBytes(CookedPath, image.Length > 0 ? image : "changed"u8.ToArray());
+        GpuShaderReloads.Reload();
+        System.IO.File.WriteAllBytes(CookedPath, triangle);
+        GpuShaderReloads.Reload();
+
+        Assert.Equal(reloadedCount + 4, GpuShaderReloads.ReloadedCount);
+        Assert.True(first.IsAlive);
+        Assert.True(third.IsAlive);
+    }
+
     private static byte[] Read(string name)
     {
         return System.IO.File.ReadAllBytes(Path.Combine(Shaders.CookedFolder, "shaders", name + ".shader"));
