@@ -1,12 +1,12 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-namespace bottlenoselabs.Dna.Framework;
+namespace bottlenoselabs.Dna.Runtime;
 
 [ArrayFixed(Length)]
-internal struct ProfilerJobNodes
+internal struct ProfilerWorkerNodes
 {
-    public const int Length = Profiler.MaximumJobCount + 1;
+    public const int Length = 64;
 
-    private ProfilerJobNode _element;
+    private ProfilerWorkerNode _element;
 }

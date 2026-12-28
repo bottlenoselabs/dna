@@ -3,5 +3,7 @@
 
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Files")]
+[assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Profiler")]
 [assembly: InternalsVisibleTo("Dna.Runtime.Files.Tests")]
 [assembly: InternalsVisibleTo("Dna.Runtime.Logs.Tests")]
+[assembly: InternalsVisibleTo("Dna.Runtime.Profiler.Tests")]

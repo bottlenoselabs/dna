@@ -74,7 +74,7 @@
 
   <ItemGroup>
     <RuntimeHostConfigurationOption Include="bottlenoselabs.Dna.Runtime.IsEnabledChecks" Value="$(IsEnabledChecks)" Trim="true" />
-    <RuntimeHostConfigurationOption Include="bottlenoselabs.Dna.Framework.IsEnabledProfiler" Value="$(IsEnabledProfiler)" Trim="true" />
+    <RuntimeHostConfigurationOption Include="bottlenoselabs.Dna.Runtime.IsEnabledProfiler" Value="$(IsEnabledProfiler)" Trim="true" />
   </ItemGroup>
 
   <ItemGroup>

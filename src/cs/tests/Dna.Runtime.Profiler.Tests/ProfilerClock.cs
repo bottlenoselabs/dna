@@ -3,18 +3,21 @@
 
 using System.Diagnostics;
 
-namespace bottlenoselabs.Dna.Framework.Tests;
+namespace bottlenoselabs.Dna.Runtime.Tests;
 
-internal static unsafe class ProfilerClock
+internal static class ProfilerClock
 {
     public static void Advance(TimeSpan time)
     {
         var ticks = (long)(time.TotalSeconds * Stopwatch.Frequency);
-        var state = Memory.GetSharedState<ProfilerState>("Profiler"u8, out _);
-        state->FrameStartTicks -= ticks;
-        for (var i = 0; i < state->OpenCount; i++)
+        unsafe
         {
-            state->Open[i].StartTicks -= ticks;
+            var state = Memory.GetSharedState<ProfilerState>("Profiler"u8, out _);
+            state->FrameStartTicks -= ticks;
+            for (var i = 0; i < state->OpenCount; i++)
+            {
+                state->Open[i].StartTicks -= ticks;
+            }
         }
     }
 }

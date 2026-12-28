@@ -1,10 +1,7 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-using System.Globalization;
-using System.Text;
-
-namespace bottlenoselabs.Dna.Framework.Tests;
+namespace bottlenoselabs.Dna.Runtime.Tests;
 
 [Collection(nameof(Checks))]
 public sealed class ProfilerAllocationsTests : IDisposable
@@ -127,10 +124,10 @@ public sealed class ProfilerAllocationsTests : IDisposable
         var total = 4096 + largeSize + poolBlockSize;
         string[] expected =
         [
-            string.Create(CultureInfo.InvariantCulture, $"Frame 3 {total}"),
+            "Frame 3 " + Utf8Strings.ToString(total),
             "  Allocator 1 4096",
-            string.Create(CultureInfo.InvariantCulture, $"  Heap 1 {largeSize}"),
-            string.Create(CultureInfo.InvariantCulture, $"  Pool 1 {poolBlockSize}")
+            "  Heap 1 " + Utf8Strings.ToString(largeSize),
+            "  Pool 1 " + Utf8Strings.ToString(poolBlockSize)
         ];
         Assert.Equal(expected, lines);
         Assert.Empty(LogMessages.Messages);
@@ -164,13 +161,12 @@ public sealed class ProfilerAllocationsTests : IDisposable
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
             Profiler.Begin("Step"u8);
-            var thread = new System.Threading.Thread(() =>
+            var threads = TestThreads.Start(1, _ =>
             {
                 var block = heap.Allocate(64);
                 heap.Free(block);
             });
-            thread.Start();
-            thread.Join();
+            TestThreads.Join(threads);
             Profiler.End();
             Profiler.MarkFrame();
         }
@@ -253,8 +249,8 @@ public sealed class ProfilerAllocationsTests : IDisposable
         for (var i = 0; i < blocks.Length; i++)
         {
             var indent = new string(' ', blocks[i].Depth * 2);
-            var name = Encoding.UTF8.GetString(blocks[i].Name.AsUtf8());
-            var allocations = string.Create(CultureInfo.InvariantCulture, $" {blocks[i].AllocationCountPerFrame:0.##} {blocks[i].AllocatedBytesPerFrame:0.##}");
+            var name = Utf8Strings.ToString(blocks[i].Name);
+            var allocations = " " + Utf8Strings.ToString(blocks[i].AllocationCountPerFrame) + " " + Utf8Strings.ToString(blocks[i].AllocatedBytesPerFrame);
             lines[i] = indent + name + allocations;
         }
 
