@@ -6,5 +6,5 @@ namespace bottlenoselabs.Dna.Runtime;
 internal struct JobBatchTiming
 {
     public long StartTicks;
-    public long BatchTicksBefore;
+    public long OtherTicksBefore;
 }

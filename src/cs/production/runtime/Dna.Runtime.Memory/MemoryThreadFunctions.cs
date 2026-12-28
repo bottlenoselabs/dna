@@ -11,9 +11,6 @@ internal static class MemoryThreadFunctions
     [ThreadStatic]
     private static nint _thread;
 
-    [ThreadStatic]
-    private static MemoryStack _stack;
-
     [MethodImpl(MethodImplOptions.NoInlining)]
     public static ref MemoryThreadState Find()
     {
@@ -45,11 +42,18 @@ internal static class MemoryThreadFunctions
         return ref thread;
     }
 
-    [MethodImpl(MethodImplOptions.NoInlining)]
     public static MemoryStack GetStack()
     {
-        var stack = _stack;
-        return stack.IsAlive ? stack : FindStack();
+        ref var thread = ref Find();
+        return !Unsafe.IsNullRef(ref thread) && thread.Stack.IsAlive ? thread.Stack : CreateStack(ref thread);
+    }
+
+    public static MemoryStack ExchangeStack(MemoryStack stack)
+    {
+        ref var thread = ref Find();
+        var before = thread.Stack;
+        thread.Stack = stack;
+        return before;
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -88,10 +92,8 @@ internal static class MemoryThreadFunctions
         allocations.Bytes += size;
     }
 
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static MemoryStack FindStack()
+    private static MemoryStack CreateStack(ref MemoryThreadState thread)
     {
-        ref var thread = ref Find();
         if (Unsafe.IsNullRef(ref thread))
         {
             if (Memory.IsInitialized)
@@ -102,12 +104,7 @@ internal static class MemoryThreadFunctions
             return default;
         }
 
-        if (!thread.Stack.IsAlive)
-        {
-            thread.Stack = MemoryStack.Create(Memory.Allocator);
-        }
-
-        _stack = thread.Stack;
+        thread.Stack = MemoryStack.Create(Memory.Allocator);
         return thread.Stack;
     }
 }

@@ -163,6 +163,11 @@ public sealed class MemoryLocalStackTests : IDisposable
     {
         ref var state = ref MemoryRegistryFunctions.GetState();
         var threadCount = state.ThreadCount;
+        for (var i = threadCount; i < MemoryState.MaximumThreadCount; i++)
+        {
+            state.GetThread(i).ThreadId = ulong.MaxValue;
+        }
+
         state.ThreadCount = MemoryState.MaximumThreadCount;
         var isAlive = true;
 

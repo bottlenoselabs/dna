@@ -10,6 +10,7 @@ internal static partial class MemoryPages
     private const uint CommitType = 0x1000;
     private const uint ReserveType = 0x2000;
     private const uint DecommitType = 0x4000;
+    private const uint ReleaseType = 0x8000;
     private const uint NoAccessOnWindows = 1;
     private const uint OnlyReadOnWindows = 2;
     private const uint ReadAndWriteOnWindows = 4;
@@ -52,5 +53,14 @@ internal static partial class MemoryPages
         }
 
         return true;
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static void ReleaseOnWindows(byte* address)
+    {
+        unsafe
+        {
+            _ = Kernel32.FreeVirtualMemory(address, 0, ReleaseType);
+        }
     }
 }

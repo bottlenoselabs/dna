@@ -369,6 +369,24 @@ public sealed class JobsTests : IDisposable
     }
 
     [Fact]
+    public void WhenMoreWorkersStartAndEndThanTheMemoryKnowsThreads_ThenEachRunsJobs()
+    {
+        var counts = stackalloc int[1];
+        var countingJob = new CountingJob { Counts = counts };
+        const int startCount = (MemoryState.MaximumThreadCount / WorkerCount) + 1;
+
+        for (var i = 0; i < startCount; i++)
+        {
+            Jobs.Shutdown();
+            Assert.False(Jobs.Initialize(WorkerCount).IsError);
+            Jobs.Schedule(countingJob).Wait();
+        }
+
+        Assert.Equal(startCount, Read(counts));
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
     public void GivenALongJobWithAnotherAfterIt_WhenItRuns_ThenTheOtherWorkersSleep()
     {
         var isStarted = stackalloc int[1];

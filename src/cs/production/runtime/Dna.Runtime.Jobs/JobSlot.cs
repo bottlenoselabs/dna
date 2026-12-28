@@ -15,9 +15,11 @@ internal struct JobSlot
     public int NextBatch;
     public int UnfinishedBatchCount;
     public int Generation;
+    public int Signal;
     public int WaiterCount;
     public int UnfinishedDependencyCount;
     public int FirstLink;
+    public int FirstFiber;
     public int NextFinished;
     public int NextFree;
 }

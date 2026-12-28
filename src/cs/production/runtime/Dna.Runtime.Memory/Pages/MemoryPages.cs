@@ -53,4 +53,16 @@ internal static partial class MemoryPages
 
         return TargetPlatform.IsBrowser;
     }
+
+    public static void Release(byte* address, nuint sizeBytes)
+    {
+        if (TargetPlatform.IsWindows)
+        {
+            ReleaseOnWindows(address);
+        }
+        else if (TargetPlatform.IsUnix)
+        {
+            ReleaseOnUnix(address, sizeBytes);
+        }
+    }
 }

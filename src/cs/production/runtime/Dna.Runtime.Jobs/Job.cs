@@ -18,7 +18,11 @@ internal readonly struct Job
 
     public bool IsDone => Jobs.IsDone(_slot, _generation);
 
+    internal static Job Done => new(1, -1);
+
     internal int Slot => _slot;
+
+    internal int Generation => _generation;
 
     public void Wait()
     {

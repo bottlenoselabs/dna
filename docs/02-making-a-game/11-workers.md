@@ -8,4 +8,4 @@ Workers are threads that run a world's [parallel systems](12-entities.md#systems
 - On a CPU with performance and efficiency cores, the workers use both, at the priority of the game's own thread. See [Workers and cores](../03-working-on-dna/05-planetos.md#workers-and-cores).
 - The [profiler](15-profiler.md#parallel-systems-and-workers) times each parallel system's batches and each worker.
 
-`Game.Run` starts the workers and stops them. Their memory comes from the memory's jobs budget, `MemoryOptions.JobsBudget`.
+`Game.Run` starts the workers and stops them. Their memory, except their stacks, comes from the memory's jobs budget, `MemoryOptions.JobsBudget`.

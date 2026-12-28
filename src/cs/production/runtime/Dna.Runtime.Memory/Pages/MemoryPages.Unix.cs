@@ -51,4 +51,14 @@ internal static partial class MemoryPages
             return Unix.MapMemory(address, sizeBytes, staysReadable ? OnlyRead : NoAccess, PrivateFlags | AtAddressFlag, -1, 0) == address;
         }
     }
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    private static void ReleaseOnUnix(byte* address, nuint sizeBytes)
+    {
+        unsafe
+        {
+            _ = Unix.UnmapMemory(address, sizeBytes);
+        }
+    }
 }
