@@ -152,14 +152,8 @@ public static partial class Memory
         MemoryRegistryFunctions.EndMemory();
         FreeThreads(ref memory);
         memory.ThreadsLock.Exit();
-        for (var id = MemoryRegistryFunctions.GetHighestAllocatorId(); id > 0; id--)
-        {
-            if (MemoryRegistryFunctions.TryGetAllocatorId(id, out var allocator))
-            {
-                MemoryAllocatorFunctions.ReportLeaks(allocator);
-                MemoryAllocatorFunctions.Destroy(allocator);
-            }
-        }
+        DestroyAllocators(withSource: true);
+        DestroyAllocators(withSource: false);
 
         for (var i = 0; i < memory.BudgetCount; i++)
         {
@@ -347,6 +341,24 @@ public static partial class Memory
         memory.ThreadCount = 0;
         memory.Allocator.Free(memory.ThreadsBlock);
         memory.ThreadsBlock = default;
+    }
+
+    private static void DestroyAllocators(bool withSource)
+    {
+        for (var id = MemoryRegistryFunctions.GetHighestAllocatorId(); id > 0; id--)
+        {
+            if (!MemoryRegistryFunctions.TryGetAllocatorId(id, out var allocator))
+            {
+                continue;
+            }
+
+            var hasSource = !MemoryRegistryFunctions.GetAllocator(allocator).Source.IsNone;
+            if (hasSource == withSource)
+            {
+                MemoryAllocatorFunctions.ReportLeaks(allocator);
+                MemoryAllocatorFunctions.Destroy(allocator);
+            }
+        }
     }
 
     private static void DestroyStack(MemoryStack stack)
