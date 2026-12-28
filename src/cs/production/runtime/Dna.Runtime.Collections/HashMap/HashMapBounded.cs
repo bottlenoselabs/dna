@@ -4,9 +4,9 @@
 namespace bottlenoselabs.Dna.Runtime;
 
 [PublicAPI]
-public static class HashMapFixed
+public static class HashMapBounded
 {
-    public static HashMapFixed<TKey, TValue, THashKey> Create<TKey, TValue, THashKey>(
+    public static HashMapBounded<TKey, TValue, THashKey> Create<TKey, TValue, THashKey>(
         MemoryAllocator allocator,
         int capacity,
         MemoryCallSite callSite = default)
@@ -17,7 +17,7 @@ public static class HashMapFixed
         var slots = HashMapFunctions.GetSlotCount(capacity, sizeof(HashMapEntry<TKey, TValue>));
         if (capacity < 0 || slots == 0)
         {
-            Checks.Fail("A HashMapFixed was asked for a capacity of {0} items at {1}."u8, capacity, callSite);
+            Checks.Fail("A HashMapBounded was asked for a capacity of {0} items at {1}."u8, capacity, callSite);
             return default;
         }
 
@@ -26,6 +26,6 @@ public static class HashMapFixed
             slots,
             capacity,
             callSite);
-        return state == null ? default : new HashMapFixed<TKey, TValue, THashKey>(allocator, state);
+        return state == null ? default : new HashMapBounded<TKey, TValue, THashKey>(allocator, state);
     }
 }

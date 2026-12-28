@@ -10,6 +10,7 @@ public sealed class EntityMoveTests : IDisposable
 {
     private const int ComponentCount = 4;
     private const int EntityCount = 48;
+    private const int MoveComponentCount = 8;
 
     private readonly World _world;
 
@@ -139,6 +140,35 @@ public sealed class EntityMoveTests : IDisposable
         });
     }
 
+    [Fact]
+    public void WhenEntitiesMoveInMoreWaysThanTheirWorldRemembers_ThenEachHasItsComponents()
+    {
+        for (var number = 0; number < 1 << MoveComponentCount; number++)
+        {
+            var entity = _world.CreateEntity();
+            var isGiven = GetGiven(number);
+            for (var component = 0; component < MoveComponentCount; component++)
+            {
+                if (isGiven[component])
+                {
+                    GiveAny(entity, component);
+                }
+            }
+
+            Assert.Equal(isGiven, GetGiven(entity));
+
+            for (var component = 0; component < MoveComponentCount; component++)
+            {
+                if (isGiven[component])
+                {
+                    TakeAny(entity, component);
+                    isGiven[component] = false;
+                    Assert.Equal(isGiven, GetGiven(entity));
+                }
+            }
+        }
+    }
+
     private ref readonly Entity GetInTable(Entity entity)
     {
         Assert.True(_world.TryGetRow(entity, out var table, out var row));
@@ -224,6 +254,63 @@ public sealed class EntityMoveTests : IDisposable
             1 => entity.Remove<TestRecord>(),
             2 => entity.Remove<TestSpeed>(),
             _ => entity.Remove<TestWind>()
+        };
+    }
+
+    private static bool[] GetGiven(int number)
+    {
+        var isGiven = new bool[MoveComponentCount];
+        for (var component = 0; component < MoveComponentCount; component++)
+        {
+            isGiven[component] = number % 2 == 1;
+            number /= 2;
+        }
+
+        return isGiven;
+    }
+
+    private static bool[] GetGiven(Entity entity)
+    {
+        return
+        [
+            entity.Has<TestPosition>(),
+            entity.Has<TestRecord>(),
+            entity.Has<TestSpeed>(),
+            entity.Has<TestWind>(),
+            entity.Has<TestGust>(),
+            entity.Has<TestTarget>(),
+            entity.Has<TestMarker>(),
+            entity.Has<TestSleeping>()
+        ];
+    }
+
+    private static void GiveAny(Entity entity, int component)
+    {
+        _ = component switch
+        {
+            0 => entity.Set(default(TestPosition)),
+            1 => entity.Set(default(TestRecord)),
+            2 => entity.Set(default(TestSpeed)),
+            3 => entity.Set(default(TestWind)),
+            4 => entity.Set(default(TestGust)),
+            5 => entity.Set(default(TestTarget)),
+            6 => entity.Add<TestMarker>(),
+            _ => entity.Add<TestSleeping>()
+        };
+    }
+
+    private static void TakeAny(Entity entity, int component)
+    {
+        _ = component switch
+        {
+            0 => entity.Remove<TestPosition>(),
+            1 => entity.Remove<TestRecord>(),
+            2 => entity.Remove<TestSpeed>(),
+            3 => entity.Remove<TestWind>(),
+            4 => entity.Remove<TestGust>(),
+            5 => entity.Remove<TestTarget>(),
+            6 => entity.Remove<TestMarker>(),
+            _ => entity.Remove<TestSleeping>()
         };
     }
 

@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Runtime;
 
 [PublicAPI]
-public readonly struct HashMapDynamic<TKey, TValue, THashKey>
+public readonly struct HashMapBounded<TKey, TValue, THashKey>
     where TKey : unmanaged
     where TValue : unmanaged
     where THashKey : unmanaged, IHashKey<TKey>
@@ -12,7 +12,7 @@ public readonly struct HashMapDynamic<TKey, TValue, THashKey>
     private readonly MemoryAllocator _allocator;
     private readonly HashMapState* _state;
 
-    internal HashMapDynamic(MemoryAllocator allocator, HashMapState* state)
+    internal HashMapBounded(MemoryAllocator allocator, HashMapState* state)
     {
         _allocator = allocator;
         _state = state;
@@ -24,6 +24,8 @@ public readonly struct HashMapDynamic<TKey, TValue, THashKey>
 
     public bool IsEmpty => Count == 0;
 
+    public bool IsFull => Count == Capacity;
+
     public bool IsAlive => _state != null && _allocator.IsAlive;
 
     private ref HashMapState State
@@ -32,7 +34,7 @@ public readonly struct HashMapDynamic<TKey, TValue, THashKey>
         {
             if (Checks.IsEnabled && _state == null)
             {
-                Checks.Fail("A HashMapDynamic was used before it was made, or after making it failed."u8);
+                Checks.Fail("A HashMapBounded was used before it was made, or after making it failed."u8);
             }
 
             unsafe
@@ -42,64 +44,47 @@ public readonly struct HashMapDynamic<TKey, TValue, THashKey>
         }
     }
 
-
-    [EndsRef]
     public bool Set(
         in TKey key,
         in TValue value)
     {
         ref var state = ref State;
-        var addedKey = key;
-        var addedValue = value;
-        var hash = Hashing.Mix(THashKey.GetHash(addedKey));
+        var hash = Hashing.Mix(THashKey.GetHash(key));
         if (HashMapFunctions.Find<TKey, TValue, THashKey>(
             ref state,
-            addedKey,
+            key,
             hash,
             out var slot))
         {
-            HashMapFunctions.GetEntry<TKey, TValue>(ref state, slot).Value = addedValue;
+            HashMapFunctions.GetEntry<TKey, TValue>(ref state, slot).Value = value;
             return true;
         }
 
-        if (!Reserve(state.Count + 1))
-        {
-            return false;
-        }
-
-        InsertNew(
+        return InsertNew(
             ref state,
-            addedKey,
-            addedValue,
+            slot,
+            key,
+            value,
             hash);
-        return true;
     }
 
-    [EndsRef]
     public bool Add(
         in TKey key,
         in TValue value)
     {
         ref var state = ref State;
-        var addedKey = key;
-        var addedValue = value;
-        var hash = Hashing.Mix(THashKey.GetHash(addedKey));
+        var hash = Hashing.Mix(THashKey.GetHash(key));
         var isFound = HashMapFunctions.Find<TKey, TValue, THashKey>(
             ref state,
-            addedKey,
+            key,
             hash,
-            out _);
-        if (isFound || !Reserve(state.Count + 1))
-        {
-            return false;
-        }
-
-        InsertNew(
+            out var slot);
+        return !isFound && InsertNew(
             ref state,
-            addedKey,
-            addedValue,
+            slot,
+            key,
+            value,
             hash);
-        return true;
     }
 
     public bool TryGetValue(
@@ -163,47 +148,6 @@ public readonly struct HashMapDynamic<TKey, TValue, THashKey>
     }
 
     [EndsRef]
-    public bool Reserve(int capacity)
-    {
-        ref var state = ref State;
-        if (capacity <= state.Capacity)
-        {
-            return true;
-        }
-
-        var entrySize = sizeof(HashMapEntry<TKey, TValue>);
-        var slots = HashMapFunctions.GetSlotCount(Math.Max(capacity, state.SlotCount), entrySize);
-        var data = slots == 0 ? default : _allocator.Allocate(slots * entrySize, MemoryAllocator.DefaultAlignment);
-        if (data.IsEmpty)
-        {
-            Checks.Fail("A HashMapDynamic of {0} items couldn't grow to {1}, as its allocator had no more memory."u8, state.Capacity, capacity);
-            return false;
-        }
-
-        var old = state.Data;
-        var oldSlotCount = state.SlotCount;
-        state.Data = data;
-        state.Capacity = HashMapFunctions.GetCapacity(slots);
-        state.SlotCount = slots;
-        state.Count = 0;
-        for (var i = 0; i < oldSlotCount; i++)
-        {
-            ref var entry = ref old.GetRef<HashMapEntry<TKey, TValue>>(i);
-            if (entry.IsFull)
-            {
-                InsertNew(
-                    ref state,
-                    entry.Key,
-                    entry.Value,
-                    entry.Hash);
-            }
-        }
-
-        _allocator.Free(old);
-        return true;
-    }
-
-    [EndsRef]
     public void Clear()
     {
         HashMapFunctions.Clear(ref State);
@@ -223,22 +167,25 @@ public readonly struct HashMapDynamic<TKey, TValue, THashKey>
         }
     }
 
-    private static void InsertNew(
+    private static bool InsertNew(
         ref HashMapState state,
+        int slot,
         in TKey key,
         in TValue value,
         uint hash)
     {
-        _ = HashMapFunctions.Find<TKey, TValue, THashKey>(
-            ref state,
-            key,
-            hash,
-            out var slot);
+        if (state.Count == state.Capacity)
+        {
+            Checks.Fail("A HashMapBounded of {0} items is full, so an item wasn't added."u8, state.Capacity);
+            return false;
+        }
+
         HashMapFunctions.Insert(
             ref state,
             slot,
             key,
             value,
             hash);
+        return true;
     }
 }

@@ -16,11 +16,6 @@ internal static class HashMapFunctions
         return slots * entrySize > int.MaxValue ? 0 : (int)slots;
     }
 
-    public static int GetCapacity(int slotCount)
-    {
-        return slotCount * 3 / 4;
-    }
-
     public static HashMapState* Create<TKey, TValue>(
         MemoryAllocator allocator,
         int slotCount,

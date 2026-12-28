@@ -5,8 +5,8 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal partial struct WorldState
 {
-    private const int FirstMoveCapacity = 16;
     private const int FirstRowCapacity = 16;
+    private const int MaximumRememberedMoveCount = 256;
 
     public MemoryBlock Header;
     public WorldState* Previous;
@@ -15,7 +15,7 @@ internal partial struct WorldState
     private MemoryAllocator _allocator;
     private ArrayDynamic<EntityRecord> _records;
     private ArrayDynamic<EntityTableState> _tables;
-    private HashMapDynamic<EntityTableMove, int> _moves;
+    private HashMapBounded<EntityTableMove, int, EntityTableMove> _moves;
     private ArrayDynamic<EntityQueryState> _queries;
     private ArrayDynamic<int> _queryTables;
     private MemoryBlock _describers;
@@ -48,7 +48,7 @@ internal partial struct WorldState
         _allocator = allocator;
         _records = ArrayDynamic.Create<EntityRecord>(_allocator);
         _tables = ArrayDynamic.Create<EntityTableState>(_allocator);
-        _moves = HashMapDynamic.Create<EntityTableMove, int>(_allocator, FirstMoveCapacity);
+        _moves = HashMapBounded.Create<EntityTableMove, int, EntityTableMove>(_allocator, MaximumRememberedMoveCount);
         _queries = ArrayDynamic.Create<EntityQueryState>(_allocator);
         _queryTables = ArrayDynamic.Create<int>(_allocator);
         _describers = _allocator.Allocate<EntityTypeFunctions>(World.MaximumComponentCount);
@@ -1474,11 +1474,17 @@ internal partial struct WorldState
         }
 
         var to = GetTable(mask);
-        if (to >= 0 && !_moves.Set(move, to))
+        if (to < 0)
         {
             return -1;
         }
 
+        if (_moves.IsFull)
+        {
+            _moves.Clear();
+        }
+
+        _ = _moves.Set(move, to);
         return to;
     }
 

@@ -18,13 +18,13 @@ The other collections:
 | --- | --- |
 | [`QueueBoundedInline<T, TItems>`](#queues) | `Queue<T>` |
 | `ObjectPool<T>` | A list of objects that other objects refer to |
-| `HashMapFixed<TKey, TValue, THashKey>`, `HashMapDynamic<TKey, TValue>` | `Dictionary<TKey, TValue>`, or `HashSet<T>` if only the keys are used |
+| [`HashMapBounded<TKey, TValue, THashKey>`](#maps) | `Dictionary<TKey, TValue>`, or `HashSet<T>` if only the keys are used |
 
-A `…Bounded…` or a `…Fixed<…>` collection never grows: adding to a full one fails a check, which ends the game. Except for inline arrays, [queues](#queues) and [arrays on a stack](#arrays-on-a-stack), make one with `Create` and an allocator, and free it with `Destroy()`:
+A `…Bounded…` collection never grows: adding to a full one fails a check, which ends the game. Except for inline arrays, [queues](#queues) and [arrays on a stack](#arrays-on-a-stack), make one with `Create` and an allocator, and free it with `Destroy()`:
 
 ```csharp
 var enemies = ArrayBounded.Create<Enemy>(Memory.Allocator, 256);
-var scores = HashMapDynamic.Create<int, int, HashKey<int>>(Memory.Allocator);
+var scores = HashMapBounded.Create<int, int, HashKey<int>>(Memory.Allocator, 8);
 
 _ = enemies.Add(new Enemy());
 _ = scores.Set(playerId, 10);
@@ -49,7 +49,6 @@ scores.Destroy();
 - Arrays, queues and object pools give their items by `ref`, and a map gives its values by `ref`, so you can change them in place.
 - C# checks that a `ref` or a span doesn't outlive the variable that has the array. To return one from an array that a function is given, take the array by `in`. To return one from an array in your own struct, mark the function `[UnscopedRef]`.
 - Adding to an array never moves its items, so a `ref` to one stays good until another is inserted or removed. Using it after that is a warning, [`DnaGame0020`](../03-working-on-dna/03-compiler-rules.md#game-code-rules). To keep track of one item, put it in an [object pool](#object-pools) and keep its id.
-- Adding to a `…Dynamic` map can move its items, so don't keep a `ref` from before. Moving them takes time, so pass `Create` a capacity that's usually enough.
 - An array checks the index each time, as in `enemies[index]`, so take its `AsSpan()` once for a loop over many items.
 - How large an array can get is one of DNA's [limitations](../01-start-here/01-getting-started.md#limitations).
 - Collections have no locks. Don't change one on a thread while another thread uses it.
@@ -155,20 +154,19 @@ enemies.Destroy();
 - When a pool is full, `Add` fails a check. In a build without checks, it gives an id that's `IsNone`.
 - Only use an id with the pool that gave it. Another pool of the same type can't always tell that it isn't its own.
 
-## Fixed maps
+## Maps
 
-`HashMapFixed<TKey, TValue, THashKey>` is a map for as many keys as it's made for. Adding a key to the map never moves a value, so a `ref` to one stays good:
+`HashMapBounded<TKey, TValue, THashKey>` is a map for as many keys as it's made for. Adding a key to the map never moves a value, so a `ref` to one stays good:
 
 ```csharp
-var states = HashMapFixed.Create<uint, Vector2, HashKey<uint>>(Memory.Allocator, 4096);
+var states = HashMapBounded.Create<uint, Vector2, HashKey<uint>>(Memory.Allocator, 4096);
 _ = states.Set(id, new Vector2(1, 0));
 ref var state = ref states.GetValueRefOrNullRef(id);
 ```
 
 - `Capacity` is the count it was made with, and `IsFull` says when it has that many. A key that's there can still be set.
 - A new key in a full map fails a check. Ask `IsFull` first where being full isn't a bug.
-- Removing a key can move the values of other keys, in either map, so don't keep a `ref` to a value after a `Remove`.
-- A fixed map always names its [hash key](#hash-keys). A key that hashes itself is named twice, as in `HashMapFixed<TileKey, Tile, TileKey>`.
+- Removing a key can move the values of other keys, so don't keep a `ref` to a value after a `Remove`.
 
 ## Hash keys
 
@@ -191,10 +189,10 @@ internal readonly struct TileKey(int x, int y) : IHashKey<TileKey>
     }
 }
 
-var tiles = HashMapDynamic.Create<TileKey, Tile>(Memory.Allocator);
+var tiles = HashMapBounded.Create<TileKey, Tile, TileKey>(Memory.Allocator, 1024);
 ```
 
-For any other key, name the `IHashKey<T>` to use as the last type parameter. `HashKey<T>` is the one for whole numbers, such as `HashMapDynamic<int, int, HashKey<int>>`. Write your own to hash a type that you can't change, or to hash one type in a different way.
+The last type parameter is the `IHashKey<T>` to use, so a key that hashes itself is named twice. `HashKey<T>` is the one for whole numbers, such as `HashMapBounded<int, int, HashKey<int>>`. Write your own to hash a type that you can't change, or to hash one type in a different way.
 
 - Keys that are equal must have the same hash.
 - `GetHash` only has to tell keys apart: the map mixes the hash's bits itself.

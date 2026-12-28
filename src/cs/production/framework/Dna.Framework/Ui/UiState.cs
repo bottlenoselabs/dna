@@ -75,7 +75,7 @@ public struct UiState
     internal GameUiScreen GameScreen;
     internal bool IsMotionReduced;
     internal float SafeAreaPercent;
-    internal HashMapFixed<uint, Vector2, HashKey<uint>> WidgetStates;
+    internal HashMapBounded<uint, Vector2, HashKey<uint>> WidgetStates;
     internal StringFixed Text;
     internal UiFontState Font;
     internal UiIconAtlasState Icons;

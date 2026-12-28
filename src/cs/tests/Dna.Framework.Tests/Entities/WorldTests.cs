@@ -424,8 +424,8 @@ public sealed unsafe class WorldTests : IDisposable
     public void GivenTwoWorldsEntitiesAsKeys_WhenTheirMapsAreRead_ThenTheyAreInTheSameOrder()
     {
         var other = World.Create("Other"u8);
-        var map = HashMapDynamic.Create<Entity, int>(Memory.Allocator);
-        var otherMap = HashMapDynamic.Create<Entity, int>(Memory.Allocator);
+        var map = HashMapBounded.Create<Entity, int, Entity>(Memory.Allocator, 100);
+        var otherMap = HashMapBounded.Create<Entity, int, Entity>(Memory.Allocator, 100);
         for (var i = 0; i < 100; i++)
         {
             Assert.True(map.Add(_world.CreateEntity(), i));
@@ -454,7 +454,7 @@ public sealed unsafe class WorldTests : IDisposable
     public void GivenEntitiesOfTwoWorlds_WhenTheyAreKeysOfOneMap_ThenTheyAreDifferentKeys()
     {
         var other = World.Create("Other"u8);
-        var map = HashMapDynamic.Create<Entity, int>(Memory.Allocator);
+        var map = HashMapBounded.Create<Entity, int, Entity>(Memory.Allocator, 2);
         var entity = _world.CreateEntity();
         var otherEntity = other.CreateEntity();
 
