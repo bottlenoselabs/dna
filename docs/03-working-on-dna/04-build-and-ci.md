@@ -78,6 +78,17 @@ dotnet src/cs/scripts/TestBeforePush.cs
 
 `BrowserPlay` fails if the page's console has a warning or an error, if nothing is drawn, or if the image stays the same while a `--hold` key is held. It writes an image of the page.
 
+## Playing a worktree
+
+This cooks a game's assets and starts it, in any of the repository's Git worktrees:
+
+```bash
+dotnet src/cs/scripts/Play.cs my-branch games/PlanetOS
+```
+
+- **The worktree** is its branch, its folder's name or its path.
+- **The game** is arenaOS if left out. What follows it are the game's own options.
+
 ## Publishing to itch.io
 
 A game is published to its [itch.io](https://itch.io) page by hand, never on a push, with `production/tools/Itch/Itch.cs`:
