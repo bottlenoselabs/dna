@@ -13,6 +13,8 @@ public sealed class AnimationClipReloadingTests : IDisposable
     private const int RawHashOffset = 20;
     private const int SecondKeysOffsetX = 60;
     private const int FirstNameByte = 72;
+    private const int DurationOffset = 4;
+    private const int MaximumClipCount = 4;
 
     private readonly string _name = $"reloaded-{Guid.NewGuid():N}.clip2d";
     private readonly string _cookedPath;
@@ -23,7 +25,7 @@ public sealed class AnimationClipReloadingTests : IDisposable
     public AnimationClipReloadingTests()
     {
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
-        _clips = AnimationClips.Create();
+        _clips = AnimationClips.Create(MaximumClipCount);
         var cookedFolder = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "CookedAssets.txt")).Trim();
         _cookedPath = Path.Combine(cookedFolder, "animation", _name);
         _wave = File.ReadAllBytes(Path.Combine(cookedFolder, "animation", "wave.clip2d"));
@@ -57,6 +59,51 @@ public sealed class AnimationClipReloadingTests : IDisposable
         Assert.Equal(new Vector2(4, 0), _clips.GetKeys(other, 1)[1].Offset);
         Assert.True(_clips.TryFindTrack(clip, "Arm"u8, out var arm));
         Assert.Equal(1, arm);
+    }
+
+    [Fact]
+    public void GivenAsManyClipsAsThereCanBe_WhenOneIsReloaded_ThenItIsReadAgain()
+    {
+        var clip = AddClip();
+        while (_clips.Count < MaximumClipCount)
+        {
+            _ = AddClip();
+        }
+
+        CookWithOffset(7);
+
+        Assert.True(_clips.Reload(clip).Value);
+        Assert.Equal(new Vector2(7, 0), _clips.GetKeys(clip, 1)[1].Offset);
+    }
+
+    [Fact]
+    public void GivenAClip_WhenItIsReloaded_ThenItTakesNoMoreMemory()
+    {
+        var clip = AddClip();
+        var liveCount = Memory.Allocator.LiveCount;
+        var allocatedBytes = Memory.Allocator.AllocatedBytes;
+        CookWithOffset(7);
+
+        Assert.True(_clips.Reload(clip).Value);
+
+        Assert.Equal(liveCount, Memory.Allocator.LiveCount);
+        Assert.Equal(allocatedBytes, Memory.Allocator.AllocatedBytes);
+    }
+
+    [Theory]
+    [InlineData(DurationOffset)]
+    [InlineData(FirstNameByte)]
+    public void GivenAClipWhoseNewFileDoesNotFit_WhenItIsReloaded_ThenItTakesNoMoreMemory(int changedByte)
+    {
+        var clip = AddClip();
+        var liveCount = Memory.Allocator.LiveCount;
+        _wave.AsSpan(changedByte, sizeof(float)).Clear();
+        CookWithOffset(7);
+
+        Assert.True(_clips.Reload(clip).IsError);
+
+        Assert.Equal(liveCount, Memory.Allocator.LiveCount);
+        Assert.Equal(new Vector2(4, 0), _clips.GetKeys(clip, 1)[1].Offset);
     }
 
     [Fact]
@@ -97,6 +144,31 @@ public sealed class AnimationClipReloadingTests : IDisposable
         Assert.False(_clips.Reload(clip).Value);
 
         Assert.Equal(new Vector2(9, 9), _clips.GetKeys(clip, 1)[1].Offset);
+    }
+
+    [Fact]
+    public void GivenAClipWithAnAddedKey_WhenItIsReloaded_ThenItKeepsTheKey()
+    {
+        var clip = AddClip();
+        Assert.False(_clips.AddKey(clip, AnimationKey.Create(0, 0.5f, 0, Vector2.Zero)).IsError);
+        CookWithOffset(7);
+
+        Assert.False(_clips.Reload(clip).Value);
+
+        Assert.Equal(1, _clips.GetKeys(clip, 0).Length);
+    }
+
+    [Fact]
+    public void GivenAClipThatCouldNotBeReloaded_WhenItIsReloadedAgain_ThenItsFileIsNotReadAgain()
+    {
+        var clip = AddClip();
+        File.WriteAllText(_cookedPath, "Not a clip.");
+        Assert.True(_clips.Reload(clip).IsError);
+
+        var reloaded = _clips.Reload(clip);
+
+        Assert.False(reloaded.IsError);
+        Assert.False(reloaded.Value);
     }
 
     [Fact]

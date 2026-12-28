@@ -21,7 +21,7 @@ internal struct SavingGame : IGame
         IsMapSaved = !MapRawFile.SaveOver(ref map).IsError;
         map.Destroy();
 
-        var clips = AnimationClips.Create();
+        var clips = AnimationClips.Create(4);
         var clip = clips.AddFromFile(Encoding.UTF8.GetBytes(ClipPath)).Value;
         var isRemoved = !clips.RemoveKey(clip, 1, 0).IsError;
         IsClipSaved = isRemoved && !clips.SaveOverRawFile(clip).IsError && !clips.IsChanged(clip);

@@ -232,7 +232,7 @@ Maps.Destroy(world);
 A character that's animated is cut out: its parts, such as its body, head, legs and arms, are entities with sprites, each a child of the character, that a clip turns and moves. A clip has keys: on a track, at a time, an angle and an offset:
 
 ```csharp
-var clips = AnimationClips.Create();
+var clips = AnimationClips.Create(4);
 var run = clips.AddFromFile("Characters/Run.clip2d"u8).Value;
 Animation.AddSystems(world, clips, clock.StepSeconds);
 
@@ -248,9 +248,10 @@ var leg = world.CreateEntity().Set(Transform.Identity).Set(legSprite).Set(legOfC
 character.Get<AnimationPlaying>().Speed = 2;
 ```
 
+- **`AnimationClips.Create`** takes how many clips there can be. Adding another returns an error.
 - **`AnimationClips.AddFromFile`** adds a clip that Assetyard [cooked](09-assets.md#raw-and-cooked). A part's `Track` is its place in the clip's parts file, from 0, which `TryFindTrack` finds by its name. It returns an error for a file that isn't there or that Assetyard didn't cook, and for a clip that `Add` doesn't take.
 - **`AnimationClips.Add`** makes a clip in code, from `AnimationClipOptions` and its `AnimationKey`s, in order of their track, then of their time. It returns an error for a duration that isn't above zero, a key outside the clip's time, a track that isn't from 0 to 63, or keys out of order.
-- **`AnimationClips.AddKey`, `SetKey` and `RemoveKey`** change a clip's keys while the game runs, and `GetKeys` reads a track's. `SetKey` returns an error for a time that isn't between the keys before and after it.
+- **`AnimationClips.AddKey`, `SetKey` and `RemoveKey`** change a clip's keys while the game runs, and `GetKeys` reads a track's, until the clip's keys change. `SetKey` returns an error for a time that isn't between the keys before and after it.
 - **`AnimationClips.SaveToRawFile`** writes a clip's keys to its [raw file](09-assets.md#raw-and-cooked), and leaves the rest of the file as it is. Assetyard then cooks it again. It returns an error if the file changed since the game read it, and in a published game, which has no raw files.
 - **`Animation.ReloadClips`,** called each frame, reads the clips that were [cooked again](09-assets.md#watching-while-a-game-runs) while the game runs, even while it's paused. A clip with edits that aren't saved keeps them. A change to a parts file needs the game to start again.
 - **Between keys, a part moves in a straight line.** Before a track's first key and after its last, it stays at that key, unless the clip loops: then it moves from the last key back to the first.

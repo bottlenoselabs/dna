@@ -6,6 +6,7 @@ namespace bottlenoselabs.Dna.Engine2D.Tests;
 [Collection(nameof(Memory))]
 public sealed class AnimationTests : IDisposable
 {
+    private const int MaximumClipCount = 4;
     private const float StepSeconds = 0.25f;
     private const float QuarterTurn = MathF.PI / 2;
     private const float Tolerance = 0.0001f;
@@ -17,7 +18,7 @@ public sealed class AnimationTests : IDisposable
     {
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
         _world = World.Create("Animation"u8);
-        _clips = AnimationClips.Create();
+        _clips = AnimationClips.Create(MaximumClipCount);
         Animation.AddSystems(
             _world,
             _clips,
@@ -388,6 +389,47 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
+    public void GivenAsManyClipsAsThereCanBe_WhenAnotherIsAdded_ThenItIsAnErrorAndTheOthersStay()
+    {
+        var clip = AddClipOfTwoTracks();
+        FillClips();
+        var options = new AnimationClipOptions { DurationSeconds = 1 };
+
+        var added = _clips.Add(options, default);
+
+        Assert.Equal(ErrorCode.OutOfRange, added.Error.Code);
+        Assert.Equal(MaximumClipCount, _clips.Count);
+        AssertKeySeconds(clip, 0, [0, 1]);
+    }
+
+    [Fact]
+    public void GivenAsManyClipsAsThereCanBe_WhenAnotherIsAddedFromItsFile_ThenItIsAnError()
+    {
+        FillClips();
+
+        var added = _clips.AddFromFile("Animation/Wave.clip2d"u8);
+
+        Assert.Equal(ErrorCode.OutOfRange, added.Error.Code);
+        Assert.Equal(MaximumClipCount, _clips.Count);
+    }
+
+    [Fact]
+    public void GivenClipsWithEdits_WhenTheyAreDestroyed_ThenTheirMemoryIsFreed()
+    {
+        var liveCount = Memory.Allocator.LiveCount;
+        var clips = AnimationClips.Create(2);
+        var clip = clips.AddFromFile("Animation/Wave.clip2d"u8).Value;
+        Assert.False(clips.AddFromFile("Animation/Wave.clip2d"u8).IsError);
+        Assert.False(clips.AddKey(clip, AnimationKey.Create(0, 0.5f, 0, Vector2.Zero)).IsError);
+        Assert.False(clips.RemoveKey(clip, 1, 0).IsError);
+
+        clips.Destroy();
+
+        Assert.False(clips.IsAlive);
+        Assert.Equal(liveCount, Memory.Allocator.LiveCount);
+    }
+
+    [Fact]
     public void WhenAClipWithoutADurationIsAdded_ThenItIsAnError()
     {
         var options = new AnimationClipOptions { DurationSeconds = 0 };
@@ -592,6 +634,18 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
+    public void GivenAClipOfTwoTracks_WhenAKeyIsAddedToTheSecond_ThenTheFirstKeepsItsKeys()
+    {
+        var clip = AddClipOfTwoTracks();
+        var key = AnimationKey.Create(1, 0.5f, 0, Vector2.Zero);
+
+        Assert.False(_clips.AddKey(clip, key).IsError);
+
+        AssertKeySeconds(clip, 0, [0, 1]);
+        AssertKeySeconds(clip, 1, [0.25f, 0.5f, 0.75f]);
+    }
+
+    [Fact]
     public void GivenATrackWithoutKeys_WhenAKeyIsAdded_ThenTheTrackHasIt()
     {
         var clip = AddClipOfTwoTracks();
@@ -604,6 +658,22 @@ public sealed class AnimationTests : IDisposable
 
         AssertKeySeconds(clip, 0, [0.5f]);
         AssertKeySeconds(clip, 1, [0.25f, 0.75f]);
+    }
+
+    [Fact]
+    public void GivenACharacterThatPlaysAClip_WhenAKeyIsAddedToIt_ThenItsPartMovesThroughTheKey()
+    {
+        var clip = AddClipOfTwoTracks();
+        var part = CreatePart(CreateCharacter(clip), default(AnimationPart));
+        var key = AnimationKey.Create(0, 0.5f, 0, new Vector2(9, 9));
+
+        Assert.False(_clips.AddKey(clip, key).IsError);
+        Animation.PoseAt(
+            _world,
+            clip,
+            0.5f);
+
+        AssertNear(new Vector2(9, 9), part.Get<Transform>().Matrix.Translation);
     }
 
     [Theory]
@@ -727,6 +797,14 @@ public sealed class AnimationTests : IDisposable
         Span<AnimationKey> keys = stackalloc AnimationKey[1];
         keys[0] = AnimationKey.Create(0, 0, angle, offset);
         return AddClip(1, isLooping: true, keys);
+    }
+
+    private void FillClips()
+    {
+        while (_clips.Count < MaximumClipCount)
+        {
+            _ = AddStillClip(0, Vector2.Zero);
+        }
     }
 
     private AnimationClip AddClipOfTwoTracks()

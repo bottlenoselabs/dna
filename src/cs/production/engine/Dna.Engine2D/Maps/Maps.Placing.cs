@@ -20,7 +20,7 @@ public static partial class Maps
             Box = options.Box,
             IsOnlyOne = options.IsOnlyOne
         };
-        MapArrayFunctions.Insert(ref editing.Kinds, editing.Kinds.Count, kind);
+        ArrayFrozenFunctions.Insert(ref editing.Kinds, editing.Kinds.Count, kind);
     }
 
     private static bool EditEntities(

@@ -19,7 +19,7 @@ public sealed class SpriteAnimationTests : IDisposable
     {
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
         _world = World.Create("Sprite animation"u8);
-        _clips = AnimationClips.Create();
+        _clips = AnimationClips.Create(4);
         Animation.AddSystems(
             _world,
             _clips,
