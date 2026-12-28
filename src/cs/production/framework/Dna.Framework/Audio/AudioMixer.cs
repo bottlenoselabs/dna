@@ -26,10 +26,7 @@ internal struct AudioMixer
         }
     }
 
-    public void Play(
-        ArrayFrozen<short> samples,
-        int channelCount,
-        float volume)
+    public void Play(SoundSamples* sound, float volume)
     {
         ref var voices = ref _voices;
         if (PlayingCount == MaximumPlayingCount)
@@ -39,13 +36,12 @@ internal struct AudioMixer
 
         if (voices.Count == voices.Capacity)
         {
-            voices.RemoveAt(0);
+            Remove(0);
         }
 
         var voice = new AudioVoice
         {
-            Samples = samples,
-            ChannelCount = channelCount,
+            Sound = sound,
             Volume = volume
         };
         _ = voices.Add(voice);
@@ -60,11 +56,32 @@ internal struct AudioMixer
             voice.AddTo(mix);
             if (voice.HasEnded)
             {
-                _voices.RemoveAt(i);
+                Remove(i);
             }
         }
 
         _limiter.Limit(mix);
+    }
+
+    public readonly void Stop(SoundSamples* sound)
+    {
+        foreach (ref var voice in _voices)
+        {
+            unsafe
+            {
+                voice.IsFading |= voice.Sound == sound;
+            }
+        }
+    }
+
+    private void Remove(int index)
+    {
+        unsafe
+        {
+            SoundSamples.Release(_voices[index].Sound);
+        }
+
+        _voices.RemoveAt(index);
     }
 
     private readonly void FadeOldest()

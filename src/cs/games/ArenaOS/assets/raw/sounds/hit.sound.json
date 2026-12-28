@@ -1,0 +1,6 @@
+{
+  "layers": [
+    { "wave": "noise", "startHertz": 3000, "endHertz": 300, "seconds": 0.09, "volume": 0.3 },
+    { "wave": "triangle", "startHertz": 320, "endHertz": 70, "seconds": 0.14, "volume": 0.27 }
+  ]
+}

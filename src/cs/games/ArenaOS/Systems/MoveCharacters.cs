@@ -16,12 +16,14 @@ internal readonly struct MoveCharacters : ISystem
 
     private readonly EntityQuery _characters;
     private readonly Vector2 _turnEachStep;
+    private readonly Sound _jumpSound;
 
-    public MoveCharacters(World world)
+    public MoveCharacters(World world, Sound jumpSound)
     {
         _characters = world.Query<Controls, Character, Velocity>().With<Transform>().Without<Hidden>();
         var (sin, cos) = Maths.SinCos(TurnEachStep);
         _turnEachStep = new Vector2(cos, sin);
+        _jumpSound = jumpSound;
     }
 
     public void Run(World world)
@@ -49,6 +51,7 @@ internal readonly struct MoveCharacters : ISystem
                 {
                     velocity.Y = character.JumpUnitsPerSecond;
                     character.GroundNormal = Vector2.Zero;
+                    world.Get<SoundQueue>().Play(_jumpSound);
                 }
 
                 var displacement = GetDisplacement(ref velocity, character.GroundNormal, stepSeconds);

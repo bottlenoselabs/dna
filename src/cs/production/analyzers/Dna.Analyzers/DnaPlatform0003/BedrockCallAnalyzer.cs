@@ -40,6 +40,7 @@ public sealed class BedrockCallAnalyzer : DiagnosticAnalyzer
 
     private static readonly ImmutableArray<string> Folders =
     [
+        "/Dna.Framework/Audio/",
         "/Dna.Framework/Display/",
         "/Dna.Framework/Gpu/",
         "/Dna.Framework/Plugins/",

@@ -55,10 +55,21 @@ internal struct ArenaOSGame : IGame
             return 1;
         }
 
+        if (!Sounds.TryRead(out var sounds))
+        {
+            images.Destroy();
+            clips.Destroy();
+            glowRenderer.Destroy();
+            renderer.Destroy();
+            plugins.Destroy();
+            return 1;
+        }
+
         var clock = new GameClock(StepsPerSecond);
         var isCreated = Arena.TryCreate(
             LastArena.Read(),
             images,
+            sounds,
             clips,
             characterClips.Value,
             clock.StepSeconds,
@@ -68,6 +79,7 @@ internal struct ArenaOSGame : IGame
             isCreated = Arena.TryCreate(
                 ArenaName.Hills,
                 images,
+                sounds,
                 clips,
                 characterClips.Value,
                 clock.StepSeconds,
@@ -76,6 +88,7 @@ internal struct ArenaOSGame : IGame
 
         if (!isCreated)
         {
+            sounds.Destroy();
             images.Destroy();
             clips.Destroy();
             glowRenderer.Destroy();
@@ -122,6 +135,7 @@ internal struct ArenaOSGame : IGame
                 Arena.Restart(
                     ref world,
                     images,
+                    sounds,
                     characterClips.Value,
                     clock.StepSeconds);
             }
@@ -132,6 +146,7 @@ internal struct ArenaOSGame : IGame
                     ref world,
                     arena,
                     images,
+                    sounds,
                     characterClips.Value,
                     clock.StepSeconds);
                 LastArena.Write(world.Get<ArenaAssets>().Name);
@@ -157,6 +172,8 @@ internal struct ArenaOSGame : IGame
                 player.Get<Controls>() = playerInput.TakeControlsForStep(world.Get<Camera>(), gameArea);
                 world.Progress();
             }
+
+            Audio.Play(world);
 
             menus.UpdateResult(world.Get<Round>());
             var stepFraction = clock.IsPaused ? 1 : clock.StepFraction;
@@ -247,6 +264,7 @@ internal struct ArenaOSGame : IGame
         Destroy(
             ref world,
             ref images,
+            ref sounds,
             ref renderer,
             ref glowRenderer,
             ref plugins);
@@ -295,6 +313,7 @@ internal struct ArenaOSGame : IGame
     private static void Destroy(
         ref World world,
         ref Images images,
+        ref Sounds sounds,
         ref Renderer renderer,
         ref GlowRenderer glowRenderer,
         ref PluginList plugins)
@@ -302,6 +321,7 @@ internal struct ArenaOSGame : IGame
         GpuDevice.WaitIdle();
         world.Get<AnimationClips>().Destroy();
         Arena.Destroy(world);
+        sounds.Destroy();
         images.Destroy();
         glowRenderer.Destroy();
         renderer.Destroy();

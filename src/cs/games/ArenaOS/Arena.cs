@@ -17,6 +17,7 @@ internal static class Arena
     public static bool TryCreate(
         ArenaName name,
         in Images images,
+        in Sounds sounds,
         in AnimationClips clips,
         in CharacterClips characterClips,
         float stepSeconds,
@@ -32,6 +33,7 @@ internal static class Arena
             assets,
             map,
             images,
+            sounds,
             clips,
             characterClips,
             stepSeconds);
@@ -41,6 +43,7 @@ internal static class Arena
     public static void Restart(
         ref World world,
         in Images images,
+        in Sounds sounds,
         in CharacterClips characterClips,
         float stepSeconds)
     {
@@ -55,6 +58,7 @@ internal static class Arena
             assets,
             map,
             images,
+            sounds,
             world.Get<AnimationClips>(),
             characterClips,
             stepSeconds);
@@ -68,6 +72,7 @@ internal static class Arena
         in ArenaAssets assets,
         in Map map,
         in Images images,
+        in Sounds sounds,
         in AnimationClips clips,
         in CharacterClips characterClips,
         float stepSeconds)
@@ -90,11 +95,12 @@ internal static class Arena
         world.Set(players);
         world.Set(default(CameraTarget));
         world.Set(default(Round));
+        world.Set(default(SoundQueue));
         world.AddSystem(new NpcBehavior(world), SystemPhase.OnUpdate);
         world.AddSystem(new Chasing(world), SystemPhase.OnUpdate);
-        world.AddSystem(new MoveCharacters(world), SystemPhase.OnUpdate);
+        world.AddSystem(new MoveCharacters(world, sounds.Jump), SystemPhase.OnUpdate);
         world.AddSystem(new Bullets(world), SystemPhase.OnUpdate);
-        world.AddSystem(new Shooting(world, images.Bullet, images.Flash, images.Smoke), SystemPhase.OnUpdate);
+        world.AddSystem(new Shooting(world, images, sounds.Shot), SystemPhase.OnUpdate);
         world.AddSystem(new Storming(world, images.Bullet), SystemPhase.OnUpdate);
         world.AddSystem(new Crowding(world), SystemPhase.OnUpdate);
         world.AddSystem(default(Joining), SystemPhase.OnUpdate);
@@ -102,7 +108,7 @@ internal static class Arena
         world.AddSystem(new AnimateCharacters(world), SystemPhase.OnUpdate);
         world.AddSystem(new Effects(world), SystemPhase.OnUpdate);
         Collision.AddSystems(world);
-        world.AddSystem(new BulletHits(images.Spark, images.Chip), SystemPhase.PostUpdate);
+        world.AddSystem(new BulletHits(images, sounds), SystemPhase.PostUpdate);
         world.AddSystem(new Rounds(world), SystemPhase.PostUpdate);
         Animation.AddSystems(
             world,
@@ -156,6 +162,7 @@ internal static class Arena
         ref World world,
         ArenaName name,
         in Images images,
+        in Sounds sounds,
         in CharacterClips characterClips,
         float stepSeconds)
     {
@@ -167,6 +174,7 @@ internal static class Arena
         var isCreated = TryCreate(
             name,
             images,
+            sounds,
             world.Get<AnimationClips>(),
             characterClips,
             stepSeconds,

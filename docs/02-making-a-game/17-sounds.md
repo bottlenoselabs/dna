@@ -1,5 +1,23 @@
 # Sounds
 
+A game reads its sounds once, and its [systems](12-entities.md#systems) play them through the world's `SoundQueue`:
+
+```csharp
+var shot = Sound.ReadFromFile("sounds/shot.sound"u8).Value;
+world.Set(default(SoundQueue));
+
+world.Get<SoundQueue>().Play(shot);   // In a system
+Audio.Play(world);                    // In the game's loop, after its steps
+
+shot.Destroy();
+```
+
+- **`Play(sound, volume)`** has a volume of 1 if left out. A sound that's played several times before `Audio.Play` is heard once, at the loudest volume.
+- **32 sounds** play at once. One more fades out the oldest.
+- **`Destroy`** fades the sound out if it's playing.
+- **The `SoundQueue` isn't part of the game's state,** so sounds don't change a [replay](02-input.md).
+- **Sounds are heard only on macOS** for now, and never without a window. Elsewhere, the same code is silent.
+
 ## Describing a sound
 
 A `.sound.json` file, such as `assets/raw/sounds/jump.sound.json`, makes a sound from up to 16 layers, without a recording:
@@ -21,3 +39,5 @@ A `.sound.json` file, such as `assets/raw/sounds/jump.sound.json`, makes a sound
 | `volume` | From 0 to 1. Layers that add up to more than 1 are an error |
 | `delaySeconds` | When the layer starts, 0 if left out |
 | `fadeInSeconds` | How long it takes to get loud, 0.002 if left out |
+
+Change it [while the game runs](09-assets.md#watching-while-a-game-runs), and the next time the sound plays, it's the new one.

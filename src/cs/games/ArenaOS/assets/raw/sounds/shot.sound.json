@@ -1,0 +1,7 @@
+{
+  "layers": [
+    { "wave": "triangle", "startHertz": 700, "endHertz": 90, "fadeInSeconds": 0.004, "seconds": 0.12, "volume": 0.12 },
+    { "wave": "noise", "startHertz": 4000, "endHertz": 500, "fadeInSeconds": 0.004, "seconds": 0.14, "volume": 0.25 },
+    { "wave": "sine", "startHertz": 180, "endHertz": 45, "fadeInSeconds": 0.004, "seconds": 0.16, "volume": 0.2 }
+  ]
+}
