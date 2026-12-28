@@ -130,6 +130,21 @@ public sealed unsafe class MemoryCheckTests : IDisposable
     }
 
     [Fact]
+    public void GivenAPoolInALowerPlaceThanItsSource_WhenMemoryShutsDown_ThenItIsNotAProblem()
+    {
+        using var memory = CreateMemory();
+        var first = Memory.CreatePool(Memory.Allocator, "First"u8, 32, 8);
+        var source = Memory.CreateAllocator(Memory.GeneralBudget, "Source"u8);
+        first.Destroy();
+        _ = Memory.CreatePool(source, "Second"u8, 32, 8);
+        Assert.Equal(source.Id.Slot, MemoryRegistryFunctions.GetHighestAllocatorId());
+
+        Memory.Shutdown();
+
+        Assert.Empty(FailedChecks.Messages);
+    }
+
+    [Fact]
     public void GivenAFullPool_WhenABlockIsAllocated_ThenItIsAProblemAndTheBlockIsEmpty()
     {
         using var memory = CreateMemory();
