@@ -3,9 +3,11 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
+[AllowCopy]
 [StructLayout(LayoutKind.Auto)]
 internal struct GpuShaderReload
 {
+    public MemoryBlock Next;
     public Id<GpuRenderPipelineState> RenderPipeline;
     public Id<GpuComputePipelineState> ComputePipeline;
     public MemoryBlock Texts;

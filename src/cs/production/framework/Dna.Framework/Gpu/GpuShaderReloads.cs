@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal static class GpuShaderReloads
 {
-    private static ArrayDynamic<GpuShaderReload> _reloads;
+    private static GpuReloadList _reloads;
     private static int _cookedCount;
     private static bool _isEnabled;
 
@@ -19,15 +19,12 @@ internal static class GpuShaderReloads
 
     public static void Shutdown()
     {
-        if (_reloads.IsAlive)
+        var block = _reloads.TakeAll();
+        while (!block.IsEmpty)
         {
-            foreach (ref var reload in _reloads.AsSpan())
-            {
-                Memory.Allocator.Free(reload.Texts);
-            }
-
-            _reloads.Destroy();
-            _reloads = default;
+            var next = block.GetRef<GpuShaderReload>(0).Next;
+            Free(block);
+            block = next;
         }
 
         _isEnabled = false;
@@ -69,62 +66,73 @@ internal static class GpuShaderReloads
 
     public static void Reload()
     {
-        if (!_reloads.IsAlive)
+        var hasWaited = false;
+        var block = _reloads.TakeAll();
+        while (!block.IsEmpty)
+        {
+            ref var reload = ref block.GetRef<GpuShaderReload>(0);
+            var next = reload.Next;
+            if (IsAlive(reload))
+            {
+                Reload(ref reload, ref hasWaited);
+                _reloads.Add(block, ref reload.Next);
+            }
+            else
+            {
+                Free(block);
+            }
+
+            block = next;
+        }
+    }
+
+    private static void Free(MemoryBlock block)
+    {
+        Memory.Allocator.Free(block.GetRef<GpuShaderReload>(0).Texts);
+        Memory.Allocator.Free(block);
+    }
+
+    private static void Reload(ref GpuShaderReload reload, ref bool hasWaited)
+    {
+        var opened = Files.OpenWithoutLog(FileFolder.Assets, reload.Path);
+        if (opened.IsError)
         {
             return;
         }
 
-        var hasWaited = false;
-        for (var i = _reloads.Count - 1; i >= 0; i--)
+        var reader = opened.Value;
+        var read = reader.ReadAll(Memory.Allocator, out var block);
+        reader.Close();
+        if (read.IsError)
         {
-            ref var reload = ref _reloads[i];
-            if (!IsAlive(reload))
-            {
-                Memory.Allocator.Free(reload.Texts);
-                _reloads.RemoveAtSwapBack(i);
-                continue;
-            }
-
-            var opened = Files.OpenWithoutLog(FileFolder.Assets, reload.Path);
-            if (opened.IsError)
-            {
-                continue;
-            }
-
-            var reader = opened.Value;
-            var read = reader.ReadAll(Memory.Allocator, out var block);
-            reader.Close();
-            if (read.IsError)
-            {
-                continue;
-            }
-
-            var hash = Utf8.GetHash(block.IsEmpty ? default : block.Bytes);
-            if (hash == reload.Hash)
-            {
-                Memory.Allocator.Free(block);
-                continue;
-            }
-
-            reload.Hash = hash;
-            if (!hasWaited)
-            {
-                GpuBackend.WaitIdle();
-                hasWaited = true;
-            }
-
-            var shader = GpuShader.FromBlock(block);
-            var remade = reload.IsCompute ? RemakeComputePipeline(reload, shader) : RemakeRenderPipeline(reload, shader);
-            shader.Destroy();
-            if (remade.IsError)
-            {
-                Log.Error("The shader '{0}' changed, but its pipeline couldn't be made again, so it keeps the one from before: {1}"u8, reload.Path, remade.Error);
-                continue;
-            }
-
-            ReloadedCount++;
-            Log.Info("The shader '{0}' was reloaded."u8, reload.Path);
+            return;
         }
+
+        var hash = Utf8.GetHash(block.IsEmpty ? default : block.Bytes);
+        if (hash == reload.Hash)
+        {
+            Memory.Allocator.Free(block);
+            return;
+        }
+
+        reload.Hash = hash;
+        if (!hasWaited)
+        {
+            GpuBackend.WaitIdle();
+            hasWaited = true;
+        }
+
+        var shader = GpuShader.FromBlock(block);
+        var remade = reload.IsCompute ? RemakeComputePipeline(reload, shader) : RemakeRenderPipeline(reload, shader);
+        shader.Destroy();
+        if (remade.IsError)
+        {
+            Log.Error("The shader '{0}' changed, but its pipeline couldn't be made again, so it keeps the one from before: {1}"u8, reload.Path, remade.Error);
+            return;
+        }
+
+        ReloadedCount++;
+        Log.Info("The shader '{0}' was reloaded."u8, reload.Path);
     }
 
     private static void Add(
@@ -139,17 +147,7 @@ internal static class GpuShaderReloads
             return;
         }
 
-        if (!_reloads.IsAlive)
-        {
-            _reloads = ArrayDynamic.Create<GpuShaderReload>(Memory.Allocator);
-        }
-
         var texts = Memory.Allocator.Allocate(path.Length + firstEntryPoint.Length + secondEntryPoint.Length);
-        if (texts.IsEmpty)
-        {
-            return;
-        }
-
         path.CopyTo(texts.Bytes);
         firstEntryPoint.CopyTo(texts.Bytes[path.Length..]);
         secondEntryPoint.CopyTo(texts.Bytes[(path.Length + firstEntryPoint.Length)..]);
@@ -157,10 +155,9 @@ internal static class GpuShaderReloads
         reload.PathLength = path.Length;
         reload.FirstEntryPointLength = firstEntryPoint.Length;
         reload.Hash = Utf8.GetHash(shader.Bytes);
-        if (!_reloads.Add(reload))
-        {
-            Memory.Allocator.Free(texts);
-        }
+        var block = Memory.Allocator.Allocate<GpuShaderReload>(1);
+        block.GetRef<GpuShaderReload>(0) = reload;
+        _reloads.Add(block, ref block.GetRef<GpuShaderReload>(0).Next);
     }
 
     private static bool IsAlive(in GpuShaderReload reload)

@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal static class GpuTextureReloads
 {
-    private static ArrayDynamic<GpuTextureReload> _reloads;
+    private static GpuReloadList _reloads;
     private static int _cookedCount;
     private static bool _isEnabled;
 
@@ -19,15 +19,12 @@ internal static class GpuTextureReloads
 
     public static void Shutdown()
     {
-        if (_reloads.IsAlive)
+        var block = _reloads.TakeAll();
+        while (!block.IsEmpty)
         {
-            foreach (ref var reload in _reloads.AsSpan())
-            {
-                Memory.Allocator.Free(reload.Path);
-            }
-
-            _reloads.Destroy();
-            _reloads = default;
+            var next = block.GetRef<GpuTextureReload>(0).Next;
+            Free(block);
+            block = next;
         }
 
         _isEnabled = false;
@@ -43,28 +40,13 @@ internal static class GpuTextureReloads
             return;
         }
 
-        if (!_reloads.IsAlive)
-        {
-            _reloads = ArrayDynamic.Create<GpuTextureReload>(Memory.Allocator);
-        }
-
-        var pathBlock = Memory.Allocator.Allocate(path.Length);
-        if (pathBlock.IsEmpty)
-        {
-            return;
-        }
-
-        path.CopyTo(pathBlock.Bytes);
-        var reload = new GpuTextureReload
-        {
-            Texture = texture,
-            Path = pathBlock,
-            Hash = Utf8.GetHash(bytes)
-        };
-        if (!_reloads.Add(reload))
-        {
-            Memory.Allocator.Free(pathBlock);
-        }
+        var block = Memory.Allocator.Allocate<GpuTextureReload>(1);
+        ref var reload = ref block.GetRef<GpuTextureReload>(0);
+        reload.Texture = texture;
+        reload.Path = Memory.Allocator.Allocate(path.Length);
+        reload.Hash = Utf8.GetHash(bytes);
+        path.CopyTo(reload.Path.Bytes);
+        _reloads.Add(block, ref reload.Next);
     }
 
     public static void Poll()
@@ -78,35 +60,44 @@ internal static class GpuTextureReloads
 
     public static void Reload()
     {
-        if (!_reloads.IsAlive)
+        var block = _reloads.TakeAll();
+        while (!block.IsEmpty)
+        {
+            ref var reload = ref block.GetRef<GpuTextureReload>(0);
+            var next = reload.Next;
+            if (reload.Texture.IsAlive)
+            {
+                Reload(ref reload);
+                _reloads.Add(block, ref reload.Next);
+            }
+            else
+            {
+                Free(block);
+            }
+
+            block = next;
+        }
+    }
+
+    private static void Free(MemoryBlock block)
+    {
+        Memory.Allocator.Free(block.GetRef<GpuTextureReload>(0).Path);
+        Memory.Allocator.Free(block);
+    }
+
+    private static void Reload(ref GpuTextureReload reload)
+    {
+        var opened = Files.OpenWithoutLog(FileFolder.Assets, reload.Path.Bytes);
+        if (opened.IsError)
         {
             return;
         }
 
-        for (var i = _reloads.Count - 1; i >= 0; i--)
+        var reader = opened.Value;
+        var read = reader.ReadAll(Memory.Allocator, out var block);
+        reader.Close();
+        if (!read.IsError)
         {
-            ref var reload = ref _reloads[i];
-            if (!reload.Texture.IsAlive)
-            {
-                Memory.Allocator.Free(reload.Path);
-                _reloads.RemoveAtSwapBack(i);
-                continue;
-            }
-
-            var opened = Files.OpenWithoutLog(FileFolder.Assets, reload.Path.Bytes);
-            if (opened.IsError)
-            {
-                continue;
-            }
-
-            var reader = opened.Value;
-            var read = reader.ReadAll(Memory.Allocator, out var block);
-            reader.Close();
-            if (read.IsError)
-            {
-                continue;
-            }
-
             Reload(ref reload, block.IsEmpty ? default : block.Bytes);
             Memory.Allocator.Free(block);
         }
