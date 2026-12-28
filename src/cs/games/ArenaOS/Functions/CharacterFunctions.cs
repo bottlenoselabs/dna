@@ -24,7 +24,7 @@ public static class CharacterFunctions
 
     internal static Entity CreatePlayer(
         World world,
-        GpuTexture image,
+        SpriteImage image,
         Vector2 position,
         int index)
     {
@@ -44,7 +44,7 @@ public static class CharacterFunctions
 
     internal static Entity Create(
         World world,
-        GpuTexture image,
+        SpriteImage image,
         Vector2 position,
         in Character values,
         in Gun gun)

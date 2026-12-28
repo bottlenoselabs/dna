@@ -222,7 +222,8 @@ public sealed class GlowRendererTests : IDisposable
         var commands = _commandPool.Begin();
         commands.CopyToTexture(_pixels, 0, image);
         Submit(commands);
-        return _world.CreateEntity().Set(Transform.Identity).Set(Sprite.Create(image) with { Size = new Vector2(8) });
+        var spriteImage = Sprites.AddImage(_world, image);
+        return _world.CreateEntity().Set(Transform.Identity).Set(Sprite.Create(spriteImage) with { Size = new Vector2(8) });
     }
 
     private uint[] Draw()

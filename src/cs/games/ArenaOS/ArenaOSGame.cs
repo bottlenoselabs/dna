@@ -157,7 +157,7 @@ internal struct ArenaOSGame : IGame
             var isMapChanged = Maps.Reload(world) | Maps.TakeIsEdited(world);
             if (isMapChanged)
             {
-                Arena.UpdateMap(world, images.Enemy);
+                Arena.UpdateMap(world);
             }
 
             if (!menus.IsPaused || clock.StepCount == 0)

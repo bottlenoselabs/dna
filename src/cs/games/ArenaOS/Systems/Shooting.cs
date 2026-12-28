@@ -11,14 +11,14 @@ internal readonly struct Shooting : ISystem
     private const float NearestAimSquared = 1;
 
     private readonly EntityQuery _characters;
-    private readonly GpuTexture _bulletImage;
-    private readonly GpuTexture _flashImage;
-    private readonly GpuTexture _smokeImage;
+    private readonly SpriteImage _bulletImage;
+    private readonly SpriteImage _flashImage;
+    private readonly SpriteImage _smokeImage;
     private readonly Sound _sound;
 
     public Shooting(
         World world,
-        in Images images,
+        in ArenaImages images,
         Sound sound)
     {
         _characters = world.Query<Controls, Character, Gun>().With<Transform>().Without<Hidden>();

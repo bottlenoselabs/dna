@@ -77,9 +77,10 @@ var mountains = world.CreateEntity().Set(Transform.Identity with { Depth = -1000
 A `Sprite` is an image, or a part of one, drawn as a rectangle around where its entity is:
 
 ```csharp
-var whole = Sprite.Create(sheet);
-var frame = Sprite.Create(sheet, new Vector2(64, 0), new Vector2(32, 32));
-var glow = Sprite.Create(sheet) with
+var image = Sprites.AddImage(world, sheet);
+var whole = Sprite.Create(image);
+var frame = Sprite.Create(image, new Vector2(64, 0), new Vector2(32, 32));
+var glow = Sprite.Create(image) with
 {
     Size = new Vector2(400, 400),
     Blend = GpuBlend.Alpha
@@ -88,12 +89,13 @@ var glow = Sprite.Create(sheet) with
 var player = world.CreateEntity().Set(Transform.Create(position)).Set(frame);
 ```
 
-- **`Sprite.Create`** takes a [texture](08-gpu.md#textures), here `sheet`, such as one from `GpuTexture.ReadFromFile`. For a part of it, it takes the part's top left corner and its size, in the image's pixels.
+- **`Sprites.AddImage`** adds a [texture](08-gpu.md#textures), here `sheet`, such as one from `GpuTexture.ReadFromFile`, to the world's images, for sprites of that world. Add them once, in the same order each time, because a sprite only has its image's number, which [replays check](02-input.md#checking-that-a-replay-plays-the-same). A world has at most 1,024.
+- **`Sprite.Create`** takes an image. For a part of it, it takes the part's top left corner and its size, in the image's pixels.
 - **`Size`** is how wide and high the sprite is, in the world's units, before its transform's scale. `Create` makes it the size of the image, or of the part.
 - **Its middle is where its entity is.** For a sprite that turns around another point, such as a door around its hinge, make it the child of an entity at that point.
 - **`Blend`** is `GpuBlend.None` for a cut-out sprite: a pixel whose alpha is under a half isn't drawn, and the others are drawn whole. With `GpuBlend.Alpha`, each pixel is mixed with what's behind it by its alpha, for glass, smoke and soft edges. Blended sprites cost more.
 - **Sprites with different images are drawn together,** so there's no need to put images on one sheet to draw fast.
-- **A sprite without an image,** such as a `default` one, isn't drawn. Don't destroy a texture while a sprite that's drawn still has it.
+- **A sprite without an image,** such as a `default` one, isn't drawn. Don't destroy a texture while a sprite that's drawn still has its image.
 - **A sprite is drawn once its entity has a `WorldTransform`,** which is after the first `world.Progress()` since it was made.
 
 ## Tile maps

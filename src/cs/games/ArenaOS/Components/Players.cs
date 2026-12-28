@@ -5,6 +5,6 @@ namespace bottlenoselabs.Dna.Games.ArenaOS;
 
 public struct Players
 {
-    public GpuTexture Image;
+    public SpriteImage Image;
     public int Count;
 }

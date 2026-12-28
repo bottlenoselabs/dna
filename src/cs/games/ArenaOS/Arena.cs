@@ -85,11 +85,12 @@ internal static class Arena
         world.Set(characterClips);
         world.Set(new StepTime { Seconds = stepSeconds });
         world.Set(new BulletStorm { Count = BulletFunctions.MostInAStorm });
-        world.Set(new Crowd { Image = images.Enemy });
+        var spriteImages = images.AddTo(world);
+        world.Set(new Crowd { Image = spriteImages.Enemy });
         world.Set(new Camera { Size = CameraView.SmallestSize });
         var players = new Players
         {
-            Image = images.Player,
+            Image = spriteImages.Player,
             Count = 1
         };
         world.Set(players);
@@ -100,15 +101,15 @@ internal static class Arena
         world.AddSystem(new Chasing(world), SystemPhase.OnUpdate);
         world.AddSystem(new MoveCharacters(world, sounds.Jump), SystemPhase.OnUpdate);
         world.AddSystem(new Bullets(world), SystemPhase.OnUpdate);
-        world.AddSystem(new Shooting(world, images, sounds.Shot), SystemPhase.OnUpdate);
-        world.AddSystem(new Storming(world, images.Bullet), SystemPhase.OnUpdate);
+        world.AddSystem(new Shooting(world, spriteImages, sounds.Shot), SystemPhase.OnUpdate);
+        world.AddSystem(new Storming(world, spriteImages.Bullet), SystemPhase.OnUpdate);
         world.AddSystem(new Crowding(world), SystemPhase.OnUpdate);
         world.AddSystem(default(Joining), SystemPhase.OnUpdate);
         world.AddSystem(new NpcSpawn(world), SystemPhase.OnUpdate);
         world.AddSystem(new AnimateCharacters(world), SystemPhase.OnUpdate);
         world.AddSystem(new Effects(world), SystemPhase.OnUpdate);
         Collision.AddSystems(world);
-        world.AddSystem(new BulletHits(images, sounds), SystemPhase.PostUpdate);
+        world.AddSystem(new BulletHits(spriteImages, sounds), SystemPhase.PostUpdate);
         world.AddSystem(new Rounds(world), SystemPhase.PostUpdate);
         Animation.AddSystems(
             world,
@@ -116,7 +117,7 @@ internal static class Arena
             stepSeconds);
         Particles.AddSystems(world, stepSeconds);
         Transforms.AddSystems(world);
-        EnemyFunctions.MatchMap(world, images.Enemy);
+        EnemyFunctions.MatchMap(world);
 
         var wallTiles = CreateTileMap(tileSet, map.ColumnCount, map.RowCount);
         AddTiles(map, wallTiles);
@@ -190,7 +191,7 @@ internal static class Arena
         world = changed;
     }
 
-    public static void UpdateMap(World world, GpuTexture enemyImage)
+    public static void UpdateMap(World world)
     {
         ref readonly var map = ref world.Get<Map>();
         AddTiles(map, world.Get<Walls>().Tiles.Get<TileMap>());
@@ -212,7 +213,7 @@ internal static class Arena
         if (MapFunctions.HasWhatTheArenaNeeds(map))
         {
             CharacterFunctions.MovePlayersToStart(world);
-            EnemyFunctions.MatchMap(world, enemyImage);
+            EnemyFunctions.MatchMap(world);
         }
 
         Animation.Pose(world);

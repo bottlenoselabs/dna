@@ -12,11 +12,11 @@ internal struct Storming : ISystem
     private const int SpeedCount = 8;
 
     private readonly EntityQuery _bullets;
-    private readonly GpuTexture _bulletImage;
+    private readonly SpriteImage _bulletImage;
     private float _angle;
     private int _madeCount;
 
-    public Storming(World world, GpuTexture bulletImage)
+    public Storming(World world, SpriteImage bulletImage)
     {
         _bullets = BulletFunctions.Query(world);
         _bulletImage = bulletImage;
