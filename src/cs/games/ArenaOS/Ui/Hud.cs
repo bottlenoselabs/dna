@@ -60,6 +60,16 @@ internal static class Hud
         Ui.AddRectangle(healthLeft, HealthColor);
     }
 
+    public static void ShowEnemies(
+        GpuTexture renderTarget,
+        in GpuViewport gameArea,
+        int count)
+    {
+        var text = default(StringInline);
+        _ = text.AppendFormat("Enemies {0}"u8, count);
+        GameUi.TextPanel(GameUi.GetSafeArea(gameArea).Position / GetScale(renderTarget), text.AsUtf8());
+    }
+
     public static void ShowPauseKey(GpuTexture renderTarget, in GpuViewport gameArea)
     {
         var safeArea = GameUi.GetSafeArea(gameArea);

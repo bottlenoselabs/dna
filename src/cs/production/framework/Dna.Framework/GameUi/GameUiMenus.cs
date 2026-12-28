@@ -38,4 +38,10 @@ public struct GameUiMenus
         IsGameStarted = true;
         IsAskingToQuit = false;
     }
+
+    public void QuitToTitle()
+    {
+        Screen = GameUiMenusScreen.Title;
+        IsGameStarted = false;
+    }
 }

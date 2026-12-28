@@ -45,8 +45,9 @@ internal static class Arena
         float stepSeconds)
     {
         var assets = world.Get<ArenaAssets>();
-        if (HasUnsavedEdits(world) || !ArenaAssetFunctions.TryReadMap(assets.Name, out var map))
+        if (world.Get<Map>().HasUnsavedEdits || !ArenaAssetFunctions.TryReadMap(assets.Name, out var map))
         {
+            world.Set(new Round { IsStarting = true });
             return;
         }
 
@@ -82,6 +83,7 @@ internal static class Arena
         world.Set(new Crowd { Image = images.Enemy });
         world.Set(new Camera { Size = CameraView.SmallestSize });
         world.Set(default(CameraTarget));
+        world.Set(default(Round));
         world.AddSystem(new NpcBehavior(world), SystemPhase.OnUpdate);
         world.AddSystem(new Chasing(world), SystemPhase.OnUpdate);
         world.AddSystem(new MoveCharacters(world), SystemPhase.OnUpdate);
@@ -94,6 +96,7 @@ internal static class Arena
         world.AddSystem(new Effects(world), SystemPhase.OnUpdate);
         Collision.AddSystems(world);
         world.AddSystem(new BulletHits(images.Spark, images.Chip), SystemPhase.PostUpdate);
+        world.AddSystem(new Rounds(world), SystemPhase.PostUpdate);
         Animation.AddSystems(
             world,
             clips,

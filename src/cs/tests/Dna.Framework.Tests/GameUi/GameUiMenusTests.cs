@@ -306,6 +306,18 @@ public sealed class GameUiMenusTests : IDisposable
         Assert.Equal(GameUiMenusScreen.Pause, _menus.Screen);
     }
 
+    [Fact]
+    public void GivenAGameThatIsPlayed_WhenItQuitsToTheTitle_ThenTheTitleIsShownAndNoGameIsStarted()
+    {
+        var menus = GameUiMenus.Create();
+        Assert.True(menus.IsGameStarted);
+
+        menus.QuitToTitle();
+
+        Assert.Equal(GameUiMenusScreen.Title, menus.Screen);
+        Assert.False(menus.IsGameStarted);
+    }
+
     private static void InitializeOrSkip()
     {
         var initialized = GpuDevice.Initialize(default);

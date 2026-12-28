@@ -5,16 +5,25 @@ namespace bottlenoselabs.Dna.Games.ArenaOS;
 
 internal readonly struct NpcSpawn : ISystem
 {
+    private readonly EntityQuery _characters;
     private readonly EntityQuery _charactersThatAreOut;
 
     public NpcSpawn(World world)
     {
+        _characters = CharacterFunctions.Query(world);
         _charactersThatAreOut = CharacterFunctions.Query(world).With<Hidden>();
     }
 
     public void Run(World world)
     {
-        foreach (var table in _charactersThatAreOut)
+        var isCounted = RoundFunctions.IsCounted(world);
+        var isStarting = isCounted && world.Get<Round>().IsStarting;
+        if (isCounted && !isStarting)
+        {
+            return;
+        }
+
+        foreach (var table in isStarting ? _characters : _charactersThatAreOut)
         {
             var characters = table.GetSpan<Character>();
             var transforms = table.GetSpan<Transform>();
@@ -23,8 +32,14 @@ internal readonly struct NpcSpawn : ISystem
             for (var row = 0; row < characters.Length; row++)
             {
                 ref var character = ref characters[row];
+                if (character.Health > 0 && !table.Has<Hidden>())
+                {
+                    character.Health = character.FullHealth;
+                    continue;
+                }
+
                 character.StepsUntilBack--;
-                if (character.StepsUntilBack > 0)
+                if (!isStarting && character.StepsUntilBack > 0)
                 {
                     continue;
                 }
@@ -48,7 +63,10 @@ internal readonly struct NpcSpawn : ISystem
                     chase = EnemyFunctions.CreateChase(chase.StopDistance) with { StepsUntilGivingUp = chase.StepsUntilGivingUp };
                 }
 
-                _ = entities[row].Remove<Hidden>();
+                if (table.Has<Hidden>())
+                {
+                    _ = entities[row].Remove<Hidden>();
+                }
             }
         }
     }
