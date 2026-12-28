@@ -170,7 +170,7 @@ internal struct Hunting : ISystem
             ends[cell] = starts[cell];
         }
 
-        var grazersByCell = Memory.Stack.CreateArrayFrozen<Entity>(_grazers.Count);
+        var grazersByCell = Memory.LocalStack.CreateArrayFrozen<Entity>(_grazers.Count);
         var sorted = grazersByCell.AsSpan();
         foreach (var table in _grazers)
         {

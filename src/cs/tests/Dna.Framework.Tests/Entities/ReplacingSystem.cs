@@ -15,7 +15,7 @@ internal struct ReplacingSystem : ISystem
             _items.Destroy();
         }
 
-        _items = Memory.Stack.CreateArrayBounded<int>(1);
+        _items = Memory.LocalStack.CreateArrayBounded<int>(1);
     }
 
     public readonly void Destroy()

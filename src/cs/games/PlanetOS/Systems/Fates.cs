@@ -62,7 +62,7 @@ internal struct Fates : ISystem
     {
         ref readonly var cellsOfPlanet = ref world.Get<Cells>();
         ReadOnlySpan<Ground> ground = cellsOfPlanet.Ground;
-        var middles = Memory.Stack.CreateArrayBounded<Vector3>(_herds.Count);
+        var middles = Memory.LocalStack.CreateArrayBounded<Vector3>(_herds.Count);
         foreach (var table in _herds)
         {
             foreach (ref readonly var herd in table.GetSpan<Herd>())

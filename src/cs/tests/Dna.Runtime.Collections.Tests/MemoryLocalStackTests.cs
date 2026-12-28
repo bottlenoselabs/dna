@@ -4,11 +4,11 @@
 namespace bottlenoselabs.Dna.Runtime.Tests;
 
 [Collection(nameof(Checks))]
-public sealed class MemoryThreadStackTests : IDisposable
+public sealed class MemoryLocalStackTests : IDisposable
 {
     private readonly TestMemory _memory;
 
-    public MemoryThreadStackTests()
+    public MemoryLocalStackTests()
     {
         FailedChecks.Capture();
         var options = new MemoryOptions { Size = null };
@@ -24,9 +24,9 @@ public sealed class MemoryThreadStackTests : IDisposable
     [Fact]
     public void GivenAnArrayOnAThreadsStack_WhenTheThreadMakesAnother_ThenBothAreOnTheSameStack()
     {
-        var under = Memory.Stack.CreateArrayBounded<int>(1);
+        var under = Memory.LocalStack.CreateArrayBounded<int>(1);
 
-        var above = Memory.Stack.CreateArrayBounded<int>(1);
+        var above = Memory.LocalStack.CreateArrayBounded<int>(1);
 
         under.Destroy();
         Assert.True(under.IsAlive);
@@ -40,13 +40,13 @@ public sealed class MemoryThreadStackTests : IDisposable
     public void GivenTwoThreadsWithAnArrayEach_WhenBothArraysAreFilled_ThenEachKeepsItsOwnItems()
     {
         const int count = 100_000;
-        var items = Memory.Stack.CreateArrayBounded<int>(count);
+        var items = Memory.LocalStack.CreateArrayBounded<int>(count);
         var isOtherFilled = 0;
         var isFilled = 0;
         var isOtherRight = false;
         var other = TestThreads.Start(1, _ =>
         {
-            var others = Memory.Stack.CreateArrayBounded<int>(count);
+            var others = Memory.LocalStack.CreateArrayBounded<int>(count);
             Fill(others, 2);
             Volatile.Write(ref isOtherFilled, 1);
             TestThreads.WaitFor(ref isFilled, 1);
@@ -68,13 +68,13 @@ public sealed class MemoryThreadStackTests : IDisposable
     [Fact]
     public void GivenAThreadsStackThatWasUsed_WhenItIsUsedAgain_ThenNothingIsAllocated()
     {
-        Memory.Stack.CreateArrayBounded<int>(1).Destroy();
+        Memory.LocalStack.CreateArrayBounded<int>(1).Destroy();
         var before = Memory.GeneralBudget.Allocated;
         var countBefore = MemoryThreadFunctions.FindAllocations().Count;
 
         for (var i = 0; i < 1_000; i++)
         {
-            var items = Memory.Stack.CreateArrayBounded<int>(100);
+            var items = Memory.LocalStack.CreateArrayBounded<int>(100);
             Fill(items, i);
             items.Destroy();
         }
@@ -87,26 +87,26 @@ public sealed class MemoryThreadStackTests : IDisposable
     [Fact]
     public void GivenAThreadsStack_WhenItIsDestroyed_ThenTheThreadGetsAnother()
     {
-        var stack = Memory.Stack;
+        var stack = Memory.LocalStack;
         var destroyed = stack.CreateArrayBounded<int>(1);
 
         stack.Destroy();
 
         Assert.False(stack.IsAlive);
         Assert.False(destroyed.IsAlive);
-        var items = Memory.Stack.CreateArrayBounded<int>(1);
+        var items = Memory.LocalStack.CreateArrayBounded<int>(1);
         Assert.True(items.Add(1));
         items.Destroy();
-        Memory.Stack.Destroy();
+        Memory.LocalStack.Destroy();
         Assert.Empty(FailedChecks.Messages);
     }
 
     [Fact]
     public void GivenAThreadThatDestroyedEachStackItGot_WhenMemoryShutsDown_ThenItIsNotAProblem()
     {
-        Memory.Stack.Destroy();
-        _ = Memory.Stack.CreateArrayBounded<int>(1);
-        Memory.Stack.Destroy();
+        Memory.LocalStack.Destroy();
+        _ = Memory.LocalStack.CreateArrayBounded<int>(1);
+        Memory.LocalStack.Destroy();
 
         Memory.Shutdown();
 
@@ -116,29 +116,29 @@ public sealed class MemoryThreadStackTests : IDisposable
     [Fact]
     public void GivenTwoThreadsThatUsedTheirStacks_WhenMemoryShutsDown_ThenBothStacksAreDestroyed()
     {
-        var other = TestThreads.Start(1, static _ => Memory.Stack.CreateArrayBounded<int>(1).Destroy());
+        var other = TestThreads.Start(1, static _ => Memory.LocalStack.CreateArrayBounded<int>(1).Destroy());
         TestThreads.Join(other);
-        var stack = Memory.Stack;
+        var stack = Memory.LocalStack;
         stack.CreateArrayBounded<int>(1).Destroy();
 
         Memory.Shutdown();
 
         Assert.False(stack.IsAlive);
-        Assert.False(Memory.Stack.IsAlive);
+        Assert.False(Memory.LocalStack.IsAlive);
         Assert.Empty(FailedChecks.Messages);
     }
 
     [Fact]
     public void GivenAThreadsStackFromAnEarlierMemory_WhenMemoryStartsAgain_ThenTheThreadGetsAnother()
     {
-        var stack = Memory.Stack;
+        var stack = Memory.LocalStack;
         stack.CreateArrayBounded<int>(1).Destroy();
         Memory.Shutdown();
-        Assert.False(Memory.Stack.IsAlive);
+        Assert.False(Memory.LocalStack.IsAlive);
 
         TestMemory.InitializeShared();
 
-        var items = Memory.Stack.CreateArrayBounded<int>(1);
+        var items = Memory.LocalStack.CreateArrayBounded<int>(1);
         Assert.True(items.Add(1));
         Assert.False(stack.IsAlive);
         items.Destroy();
@@ -148,13 +148,13 @@ public sealed class MemoryThreadStackTests : IDisposable
     [Fact]
     public void GivenAnArrayLeftOnAThreadsStack_WhenMemoryShutsDown_ThenTheProblemSaysWhereItWasMade()
     {
-        var items = Memory.Stack.CreateArrayBounded<int>(1);
+        var items = Memory.LocalStack.CreateArrayBounded<int>(1);
 
         Memory.Shutdown();
 
         var message = Assert.Single(FailedChecks.Messages);
-        Assert.Contains("left on a thread's Memory.Stack, from ", message, StringComparison.Ordinal);
-        Assert.Contains("MemoryThreadStackTests.cs:", message, StringComparison.Ordinal);
+        Assert.Contains("left on a thread's Memory.LocalStack, from ", message, StringComparison.Ordinal);
+        Assert.Contains("MemoryLocalStackTests.cs:", message, StringComparison.Ordinal);
         Assert.False(items.IsAlive);
     }
 
@@ -166,7 +166,7 @@ public sealed class MemoryThreadStackTests : IDisposable
         state.ThreadCount = MemoryState.MaximumThreadCount;
         var isAlive = true;
 
-        var other = TestThreads.Start(1, _ => isAlive = Memory.Stack.IsAlive);
+        var other = TestThreads.Start(1, _ => isAlive = Memory.LocalStack.IsAlive);
         TestThreads.Join(other);
 
         state.ThreadCount = threadCount;

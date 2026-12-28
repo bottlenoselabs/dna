@@ -10,6 +10,6 @@ internal readonly struct LeavingParallelSystem : IParallelSystem
         int start,
         int end)
     {
-        _ = Memory.Stack.CreateArrayBounded<int>(1);
+        _ = Memory.LocalStack.CreateArrayBounded<int>(1);
     }
 }

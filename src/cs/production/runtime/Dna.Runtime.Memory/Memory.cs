@@ -38,7 +38,7 @@ public static partial class Memory
 
     public static MemoryHeap Heap => IsInitialized ? State.Heap : default;
 
-    public static MemoryStack Stack => MemoryThreadFunctions.GetStack();
+    public static MemoryStack LocalStack => MemoryThreadFunctions.GetStack();
 
     public static bool IsRecordingEvents
     {
@@ -387,7 +387,7 @@ public static partial class Memory
         var topArray = stack.TopArray;
         if (Checks.IsEnabled && topArray != null)
         {
-            Checks.Fail("An array was left on a thread's Memory.Stack, from {0}: destroy each array there before the game ends."u8, MemoryStackFunctions.GetCallSite(topArray));
+            Checks.Fail("An array was left on a thread's Memory.LocalStack, from {0}: destroy each array there before the game ends."u8, MemoryStackFunctions.GetCallSite(topArray));
         }
 
         stack.Destroy();

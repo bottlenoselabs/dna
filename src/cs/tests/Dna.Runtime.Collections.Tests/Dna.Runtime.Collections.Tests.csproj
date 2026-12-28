@@ -19,7 +19,7 @@
   </ItemGroup>
 
   <ItemGroup Condition=" '$(IsZeroCSharp)' == 'true' ">
-    <Compile Remove="MemoryThreadStackDotNetTests.cs" />
+    <Compile Remove="MemoryLocalStackDotNetTests.cs" />
   </ItemGroup>
 
   <ItemGroup>

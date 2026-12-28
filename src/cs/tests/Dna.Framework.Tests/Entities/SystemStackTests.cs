@@ -35,7 +35,7 @@ public sealed class SystemStackTests : IDisposable
         CreateWorld(workerCount);
         var entities = CreateMoving(EntityCount);
         _world.AddSystem(default(SortingParallelSystem), _world.Query<TestPosition, TestSpeed>());
-        var items = Memory.Stack.CreateArrayBounded<int>(20);
+        var items = Memory.LocalStack.CreateArrayBounded<int>(20);
 
         for (var i = 0; i < items.Capacity; i++)
         {
@@ -81,7 +81,7 @@ public sealed class SystemStackTests : IDisposable
         _world.Progress();
 
         Assert.InRange(LogMessages.Messages.Count, 3, 4);
-        Assert.All(LogMessages.Messages, static message => Assert.Contains("The system 'MeetingParallelSystem' left an array on Memory.Stack, from ", message, StringComparison.Ordinal));
+        Assert.All(LogMessages.Messages, static message => Assert.Contains("The system 'MeetingParallelSystem' left an array on Memory.LocalStack, from ", message, StringComparison.Ordinal));
     }
 
     [Fact]
@@ -100,7 +100,7 @@ public sealed class SystemStackTests : IDisposable
         Memory.Shutdown();
 
         Assert.Equal(2, LogMessages.Messages.Count);
-        Assert.All(LogMessages.Messages, static message => Assert.Contains("left on a thread's Memory.Stack, from ", message, StringComparison.Ordinal));
+        Assert.All(LogMessages.Messages, static message => Assert.Contains("left on a thread's Memory.LocalStack, from ", message, StringComparison.Ordinal));
     }
 
     [Fact]
@@ -112,9 +112,9 @@ public sealed class SystemStackTests : IDisposable
         _world.Progress();
 
         var message = Assert.Single(LogMessages.Messages);
-        Assert.Contains("The system 'LeavingSystem' left an array on Memory.Stack, from ", message, StringComparison.Ordinal);
+        Assert.Contains("The system 'LeavingSystem' left an array on Memory.LocalStack, from ", message, StringComparison.Ordinal);
         Assert.Contains("LeavingSystem.cs:10", message, StringComparison.Ordinal);
-        Memory.Stack.Destroy();
+        Memory.LocalStack.Destroy();
     }
 
     [Fact]
@@ -126,8 +126,8 @@ public sealed class SystemStackTests : IDisposable
 
         _world.Progress();
 
-        Assert.Contains("The system 'LeavingParallelSystem' left an array on Memory.Stack", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
-        Memory.Stack.Destroy();
+        Assert.Contains("The system 'LeavingParallelSystem' left an array on Memory.LocalStack", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+        Memory.LocalStack.Destroy();
     }
 
     [Fact]
@@ -143,7 +143,7 @@ public sealed class SystemStackTests : IDisposable
         }
 
         Assert.Equal(progressCount, LogMessages.Messages.Count);
-        Assert.All(LogMessages.Messages, static message => Assert.Contains("The system 'ReplacingSystem' left an array on Memory.Stack", message, StringComparison.Ordinal));
+        Assert.All(LogMessages.Messages, static message => Assert.Contains("The system 'ReplacingSystem' left an array on Memory.LocalStack", message, StringComparison.Ordinal));
     }
 
     [Fact]
@@ -163,11 +163,11 @@ public sealed class SystemStackTests : IDisposable
         CreateWorld(0);
         _world.AddSystem(default(StackDestroyingSystem));
         _world.Progress();
-        var items = Memory.Stack.CreateArrayBounded<int>(1);
+        var items = Memory.LocalStack.CreateArrayBounded<int>(1);
 
         _world.Progress();
 
-        Assert.Contains("The system 'StackDestroyingSystem' destroyed an array on Memory.Stack that it didn't make", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+        Assert.Contains("The system 'StackDestroyingSystem' destroyed an array on Memory.LocalStack that it didn't make", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
         Assert.False(items.IsAlive);
     }
 

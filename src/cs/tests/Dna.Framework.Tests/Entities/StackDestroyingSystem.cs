@@ -7,7 +7,7 @@ internal readonly struct StackDestroyingSystem : ISystem
 {
     public void Run(World world)
     {
-        Memory.Stack.Destroy();
+        Memory.LocalStack.Destroy();
     }
 
     public void Destroy()

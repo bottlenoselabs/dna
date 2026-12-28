@@ -89,7 +89,7 @@ public sealed unsafe class RelationshipTests : IDisposable
     {
         var parent = _world.CreateEntity();
         var child = _world.CreateEntity().Add<ChildOf>(parent);
-        var items = Memory.Stack.CreateArrayBounded<long>(2);
+        var items = Memory.LocalStack.CreateArrayBounded<long>(2);
         _ = items.Add(1);
 
         parent.Destroy();

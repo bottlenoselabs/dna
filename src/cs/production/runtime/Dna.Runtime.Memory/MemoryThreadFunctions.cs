@@ -92,7 +92,7 @@ internal static class MemoryThreadFunctions
         {
             if (Memory.IsInitialized)
             {
-                Checks.Fail("A new thread asked for its Memory.Stack, and the memory knows {0} threads at most."u8, MemoryState.MaximumThreadCount);
+                Checks.Fail("A new thread asked for its Memory.LocalStack, and the memory knows {0} threads at most."u8, MemoryState.MaximumThreadCount);
             }
 
             return default;
