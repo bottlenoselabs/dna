@@ -14,6 +14,7 @@ public sealed class CollisionHitsTests : IDisposable
     public CollisionHitsTests()
     {
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
+        Assert.False(Jobs.Initialize(new JobsOptions { WorkerCount = 3 }).IsError);
         _world = World.Create("Collision"u8);
         Transforms.AddSystems(_world);
         Collision.AddSystems(_world);
@@ -23,6 +24,7 @@ public sealed class CollisionHitsTests : IDisposable
     {
         _world.Get<CollisionLevel>().Destroy();
         _world.Destroy();
+        Jobs.Shutdown();
         Memory.Shutdown();
     }
 
@@ -359,6 +361,21 @@ public sealed class CollisionHitsTests : IDisposable
     }
 
     [Fact]
+    public void GivenAPointThatHitAnEntity_WhenItIsHidden_ThenTheHitIsGoneInTheNextRun()
+    {
+        _ = CreateBox(new Vector2(100, 50));
+        var point = CreatePoint(new Vector2(102, 55));
+        _world.Progress();
+        var countBeforeItIsHidden = _world.Get<CollisionHits>().Count;
+
+        _ = point.Add<Hidden>();
+        _world.Progress();
+
+        Assert.Equal(1, countBeforeItIsHidden);
+        Assert.Equal(0, _world.Get<CollisionHits>().Count);
+    }
+
+    [Fact]
     public void GivenAPointThatMoved_WhenItIsSetAgain_ThenWhereItWasIsForgotten()
     {
         _ = CreateBox(new Vector2(100, 50));
@@ -478,6 +495,94 @@ public sealed class CollisionHitsTests : IDisposable
 
         Assert.Equal(points.Length / 2, hits.Length);
         Assert.Equal(-1, firstDifferent);
+    }
+
+    [Fact]
+    public void GivenManyPointsInTwoTables_WhenSomeHit_ThenTheirHitsAreInTheOrderOfTheTablesAndRows()
+    {
+        _ = CreateBox(new Vector2(100, 0), new Vector2(10, 100_000));
+        SetLevel(Aabb.Create(new Vector2(200, 0), new Vector2(10, 100_000)));
+        var points = new Entity[3000];
+        for (var i = 0; i < points.Length; i++)
+        {
+            points[i] = CreatePoint(new Vector2(0, i));
+            if (i % 3 == 0)
+            {
+                _ = points[i].Set(new CollisionBox { Box = Aabb.Create(new Vector2(-10_000, 0), HalfSize) });
+            }
+        }
+
+        _world.Progress();
+        for (var i = 0; i < points.Length; i++)
+        {
+            Move(points[i], new Vector2(i % 5 * 100, i));
+        }
+
+        _world.Progress();
+        var hits = _world.Get<CollisionHits>().AsSpan();
+        var next = 0;
+        var firstDifferent = -1;
+        var tableCount = 0;
+        foreach (var table in _world.Query<WorldTransform, CollisionPoint>())
+        {
+            tableCount++;
+            foreach (var point in table.GetEntities())
+            {
+                var x = point.Get<Transform>().Matrix.Translation.X;
+                var hitCount = x >= 200 ? 2 : x > 0 ? 1 : 0;
+                for (var i = 0; i < hitCount; i++)
+                {
+                    var isSame = next < hits.Length && hits[next].Point == point && hits[next].Entity.IsNone == (i == 1);
+                    firstDifferent = isSame || firstDifferent >= 0 ? firstDifferent : next;
+                    next++;
+                }
+            }
+        }
+
+        Assert.Equal(2, tableCount);
+        Assert.Equal(-1, firstDifferent);
+        Assert.Equal(next, hits.Length);
+    }
+
+    [Fact]
+    public void GivenThreePoints_WhenTheFirstIsDestroyed_ThenTheOthersStillHit()
+    {
+        _ = CreateBox(new Vector2(100, 50));
+        var first = CreatePoint(new Vector2(0, 40));
+        var second = CreatePoint(new Vector2(0, 50));
+        var third = CreatePoint(new Vector2(0, 60));
+        _world.Progress();
+
+        first.Destroy();
+        Move(second, new Vector2(200, 50));
+        Move(third, new Vector2(200, 60));
+        _world.Progress();
+
+        var hits = _world.Get<CollisionHits>().AsSpan();
+        Entity[] hitPoints = hits.Length == 2 ? [hits[0].Point, hits[1].Point] : [];
+
+        Assert.Contains(second, hitPoints);
+        Assert.Contains(third, hitPoints);
+    }
+
+    [Fact]
+    public void GivenPointsInTwoTables_WhenTheFirstTableGetsAnother_ThenEachPointHasItsOwnHit()
+    {
+        _ = CreateBox(new Vector2(100, 50));
+        var farAway = new CollisionBox { Box = Aabb.Create(new Vector2(-10_000, 0), HalfSize) };
+        var inTheFirst = CreatePoint(new Vector2(102, 40));
+        var inTheSecond = CreatePoint(new Vector2(102, 50)).Set(farAway);
+        _world.Progress();
+
+        var added = CreatePoint(new Vector2(102, 60));
+        _world.Progress();
+
+        var hits = _world.Get<CollisionHits>().AsSpan();
+
+        Assert.Equal(3, hits.Length);
+        Assert.Equal(inTheFirst, hits[0].Point);
+        Assert.Equal(added, hits[1].Point);
+        Assert.Equal(inTheSecond, hits[2].Point);
     }
 
     [Fact]

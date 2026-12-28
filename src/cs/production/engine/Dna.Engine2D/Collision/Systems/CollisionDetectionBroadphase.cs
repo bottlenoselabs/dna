@@ -11,13 +11,16 @@ internal struct CollisionDetectionBroadphase : ISystem
     private const float SquareSlack = 1e-5f;
 
     private readonly EntityQuery _entitiesWithBoxes;
+    private readonly EntityQuery _points;
     private MemoryBlock _boxes;
     private MemoryBlock _entities;
     private CollisionBoxesBySize _boxesBySize;
+    private CollisionHitsOfPoints _hitsOfPoints;
 
-    public CollisionDetectionBroadphase(World world)
+    public CollisionDetectionBroadphase(World world, EntityQuery points)
     {
         _entitiesWithBoxes = world.Query<WorldTransform, CollisionBox>();
+        _points = points;
     }
 
     public void Run(World world)
@@ -56,10 +59,13 @@ internal struct CollisionDetectionBroadphase : ISystem
             _boxes,
             _entities,
             count);
+        _hitsOfPoints.Prepare(_points);
+        world.Get<CollisionHitsOfPoints>() = _hitsOfPoints;
     }
 
     public void Destroy()
     {
+        _hitsOfPoints.Destroy();
         _boxesBySize.Destroy();
         Memory.Allocator.Free(_entities);
         Memory.Allocator.Free(_boxes);
