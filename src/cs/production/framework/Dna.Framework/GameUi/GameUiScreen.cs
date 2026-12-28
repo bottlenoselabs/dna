@@ -29,9 +29,6 @@ internal struct GameUiScreen
     public uint FocusedRowId;
     public uint LastFocusedRowId;
     public TimeSpan FocusTime;
-    public bool IsDimLight;
-    public float DimFrom;
-    public float DimTo;
     public TimeSpan DimTime;
     public bool IsFocusedRowChangeable;
     public StringFixed Hint;

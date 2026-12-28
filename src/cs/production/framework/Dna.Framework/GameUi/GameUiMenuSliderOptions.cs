@@ -15,6 +15,4 @@ public readonly ref struct GameUiMenuSliderOptions
     public ReadOnlySpan<byte> Unit { get; init; }
 
     public ReadOnlySpan<byte> Hint { get; init; }
-
-    public bool ChangesPicture { get; init; }
 }

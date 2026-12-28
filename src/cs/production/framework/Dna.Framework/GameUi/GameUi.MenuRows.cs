@@ -46,7 +46,6 @@ public static partial class GameUi
         screen.RowCount = 0;
         screen.HoveredId = 0;
         screen.IsFocusedRowChangeable = false;
-        screen.IsDimLight = false;
         screen.Hint.Clear();
         var listId = screen.HasTabs ? screen.ActiveTabId : screen.Id;
         if (screen.ListId != listId)
@@ -285,11 +284,7 @@ public static partial class GameUi
         ref float value,
         in GameUiMenuSliderOptions options)
     {
-        var rowOptions = new GameUiMenuRowOptions
-        {
-            Hint = options.Hint,
-            ChangesPicture = options.ChangesPicture
-        };
+        var rowOptions = new GameUiMenuRowOptions { Hint = options.Hint };
         if (!TryAddRow(
             label,
             rowOptions,
@@ -422,7 +417,7 @@ public static partial class GameUi
             new Vector2(row.Position.X + RowTextLeft, GetLineTop(row)),
             Ui.GetLabel(label),
             UiTextStyle.GameBody,
-            FadeColor(color, options.IsDisabled ? DisabledOpacity : 1));
+            ApplyOpacity(color, options.IsDisabled ? DisabledOpacity : 1));
         return true;
     }
 
@@ -441,7 +436,6 @@ public static partial class GameUi
         }
 
         screen.IsFocusedRowChangeable = isChangeable;
-        screen.IsDimLight = options.ChangesPicture;
         _ = screen.Hint.Append(options.Hint);
         if (screen.FocusedRowId == id)
         {
@@ -475,7 +469,7 @@ public static partial class GameUi
         }
 
         var rowOptions = new UiRectangleOptions { Corners = UiCorners.CreateRound(Radius) };
-        Ui.AddRectangle(row, FadeColor(Ui.Colors.BackgroundRaised, share), rowOptions);
+        Ui.AddRectangle(row, ApplyOpacity(Ui.Colors.BackgroundRaised, share), rowOptions);
         var bar = row with { Size = new Vector2(FocusBarWidth, row.Size.Y) };
         var barOptions = new UiRectangleOptions
         {
@@ -485,7 +479,7 @@ public static partial class GameUi
                 BottomLeft = Radius
             }
         };
-        Ui.AddRectangle(bar, FadeColor(Ui.Colors.Accent, share), barOptions);
+        Ui.AddRectangle(bar, ApplyOpacity(Ui.Colors.Accent, share), barOptions);
     }
 
     private static bool IsInMenu(ref UiState state)
@@ -560,10 +554,10 @@ public static partial class GameUi
 
     private static Vector4 GetValueColor(bool isFocused, bool isDisabled)
     {
-        return FadeColor(isFocused ? Ui.Colors.Text : Ui.Colors.TextMuted, isDisabled ? DisabledOpacity : 1);
+        return ApplyOpacity(isFocused ? Ui.Colors.Text : Ui.Colors.TextMuted, isDisabled ? DisabledOpacity : 1);
     }
 
-    private static Vector4 FadeColor(Vector4 color, float opacity)
+    private static Vector4 ApplyOpacity(Vector4 color, float opacity)
     {
         return color with { W = color.W * opacity };
     }
@@ -604,7 +598,7 @@ public static partial class GameUi
         if (isChosen)
         {
             var options = new UiRectangleOptions { Corners = UiCorners.CreateRound(Radius) };
-            Ui.AddRectangle(segment, FadeColor(Ui.Colors.ToggleOn, opacity), options);
+            Ui.AddRectangle(segment, ApplyOpacity(Ui.Colors.ToggleOn, opacity), options);
         }
 
         Ui.AddText(
@@ -612,7 +606,7 @@ public static partial class GameUi
             label,
             UiTextStyle.GameBody,
             SegmentTextScale,
-            FadeColor(isChosen ? Ui.Colors.OnToggle : Ui.Colors.TextMuted, opacity));
+            ApplyOpacity(isChosen ? Ui.Colors.OnToggle : Ui.Colors.TextMuted, opacity));
         right = segment.Position.X - SegmentSpacing;
     }
 }

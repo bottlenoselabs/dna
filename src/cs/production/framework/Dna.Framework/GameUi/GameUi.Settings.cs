@@ -58,8 +58,7 @@ public static partial class GameUi
             Maximum = LargestSafeAreaPercent,
             Step = SafeAreaStep,
             Unit = "%"u8,
-            Hint = "How much of the screen menus and the HUD use. Lower it if an edge is cut off."u8,
-            ChangesPicture = true
+            Hint = "How much of the screen menus and the HUD use. Lower it if an edge is cut off."u8
         };
         var percent = SafeAreaPercent;
         if (MenuSlider("Safe area"u8, ref percent, options))

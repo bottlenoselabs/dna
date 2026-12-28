@@ -13,7 +13,6 @@ public static partial class GameUi
     private const float DisplaySpacing = 48;
     private const float Radius = 4;
     private const float LargeRadius = 8;
-    private const float LightDim = 0.5f;
     private const float DimSeconds = 0.2f;
 
     public static void BeginScreen(ReadOnlySpan<byte> title)
@@ -53,7 +52,11 @@ public static partial class GameUi
             screen.Id = id;
             state.FocusedId = 0;
             screen.ListId = 0;
-            screen.IsDimLight = false;
+        }
+
+        if (isFirst)
+        {
+            screen.DimTime = state.Time;
         }
 
         screen.LastFrame = state.FrameCount;
@@ -74,7 +77,8 @@ public static partial class GameUi
         screen.ActiveTabId = 0;
         var background = new UiRectangle { Size = screen.Size };
         Ui.AddClip(background);
-        Ui.AddRectangle(background, GetScrimColor(GetDim(ref state, isFirst)));
+        var fade = GetFade(ref state, screen.DimTime, DimSeconds);
+        Ui.AddRectangle(background, GetScrimColor(fade));
         if (!options.Kicker.IsEmpty)
         {
             AddLine(
@@ -126,29 +130,6 @@ public static partial class GameUi
         return Math.Min(state.ScreenSize.X / ReferenceWidth, state.ScreenSize.Y / ReferenceHeight);
     }
 
-    private static float GetDim(ref UiState state, bool isFirst)
-    {
-        ref var screen = ref state.GameScreen;
-        if (isFirst)
-        {
-            screen.DimFrom = 0;
-            screen.DimTo = 0;
-        }
-
-        var wanted = screen.IsDimLight ? LightDim : 1;
-        var fade = GetFade(ref state, screen.DimTime, DimSeconds);
-        var dim = screen.DimFrom + ((screen.DimTo - screen.DimFrom) * fade);
-        if (wanted == screen.DimTo)
-        {
-            return dim;
-        }
-
-        screen.DimFrom = dim;
-        screen.DimTo = wanted;
-        screen.DimTime = state.Time;
-        return state.IsMotionReduced ? wanted : dim;
-    }
-
     private static float GetFade(
         ref UiState state,
         TimeSpan start,
@@ -164,9 +145,9 @@ public static partial class GameUi
         return 1 - (shareLeft * shareLeft);
     }
 
-    private static Vector4 GetScrimColor(float dim)
+    private static Vector4 GetScrimColor(float fade)
     {
-        var shareSeen = 1 - (Ui.Colors.Scrim.W * dim);
+        var shareSeen = 1 - (Ui.Colors.Scrim.W * fade);
         var linearShareSeen = shareSeen * shareSeen;
         var opacity = 1 - (Ui.State.ConvertsToLinear ? linearShareSeen : shareSeen);
         return Ui.Colors.Scrim with { W = opacity };

@@ -266,15 +266,15 @@ public sealed class GameUiMenuTests : IDisposable
     }
 
     [Fact]
-    public void WhenARowThatChangesThePictureHasFocus_ThenTheGameIsDimmedLess()
+    public void GivenAGameScreen_WhenAnotherRowGetsFocus_ThenTheGameStaysAsDim()
     {
         InitializeOrSkip();
-        Show();
+        ShowUntilFaded();
         FocusRow(VolumeRow);
 
-        ShowUntilFaded();
+        Show();
 
-        Assert.Equal(0.3f, Dim, 0.001f);
+        Assert.Equal(0.6f, Dim, 0.001f);
     }
 
     [Theory]
@@ -916,8 +916,7 @@ public sealed class GameUiMenuTests : IDisposable
         var volumeOptions = new GameUiMenuSliderOptions
         {
             Maximum = 100,
-            Step = 10,
-            ChangesPicture = true
+            Step = 10
         };
         _ = GameUi.MenuSlider(
             "Volume"u8,
