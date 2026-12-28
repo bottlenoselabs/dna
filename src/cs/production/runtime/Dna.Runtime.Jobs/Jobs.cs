@@ -5,22 +5,18 @@ using System.Diagnostics;
 
 namespace bottlenoselabs.Dna.Runtime;
 
-internal static class Jobs
+[PublicAPI]
+public static partial class Jobs
 {
     public const int MaximumJobCount = 1024;
     public const int MaximumJobSize = 256;
     public const int MaximumWorkerCount = 63;
+    public const int MaximumUnsentSignalCount = 256;
 
     private const int MaximumDependencyCount = 2;
     private const int MaximumWakesAfterFinishing = 8;
 
     private static JobsState* _state;
-
-    [ThreadStatic]
-    private static int _workerNumber;
-
-    [ThreadStatic]
-    private static long _batchTicks;
 
     public static bool IsInitialized => State.Allocator.IsAlive;
 
@@ -46,12 +42,7 @@ internal static class Jobs
         }
     }
 
-    public static Result Initialize()
-    {
-        return Initialize(DefaultWorkerCount);
-    }
-
-    public static Result Initialize(int workerCount)
+    public static Result Initialize(in JobsOptions options)
     {
         if (IsInitialized)
         {
@@ -64,18 +55,27 @@ internal static class Jobs
             return new Error(ErrorCode.NotInitialized, "Initialize the memory before the jobs."u8);
         }
 
+        var workerCount = options.WorkerCount ?? DefaultWorkerCount;
         if (workerCount is < 0 or > MaximumWorkerCount)
         {
             return Error.Create(ErrorCode.OutOfRange, "The jobs can have from 0 to {0} workers, and {1} were asked for."u8, MaximumWorkerCount, workerCount);
         }
 
+        var smallestFiberCount = workerCount + FibersBesidesWorkers;
+        if (options.MaximumFiberCount < smallestFiberCount || options.MaximumFiberCount > MaximumFiberCount)
+        {
+            return Error.Create(ErrorCode.OutOfRange, "With {0} workers, the jobs can have from {1} to {2} fibers, and {3} were asked for."u8, workerCount, smallestFiberCount, MaximumFiberCount, options.MaximumFiberCount);
+        }
+
         ref var state = ref State;
+        state.MaximumFiberCount = options.MaximumFiberCount;
         state.Allocator = Memory.CreateAllocator(Memory.JobsBudget, "Jobs"u8);
         state.SlotsBlock = state.Allocator.Allocate<JobSlot>(MaximumJobCount);
         state.DataBlock = state.Allocator.Allocate(MaximumJobCount * MaximumJobSize);
         state.LinksBlock = state.Allocator.Allocate<JobLink>(MaximumJobCount * MaximumDependencyCount);
         state.Workers = ArrayBounded.Create<Thread>(state.Allocator, Math.Max(workerCount, 1));
-        if (state.SlotsBlock.IsEmpty || state.DataBlock.IsEmpty || state.LinksBlock.IsEmpty || !state.Workers.IsAlive)
+        var hasFibers = CreateFibers(ref state);
+        if (state.SlotsBlock.IsEmpty || state.DataBlock.IsEmpty || state.LinksBlock.IsEmpty || !state.Workers.IsAlive || !hasFibers)
         {
             Shutdown();
             return new Error(ErrorCode.OutOfMemory, "There's no memory left for the jobs."u8);
@@ -95,7 +95,7 @@ internal static class Jobs
             links[i].Next = i + 1 < links.Length ? i + 1 : -1;
         }
 
-        state.Ready.Clear();
+        state.Queues = default;
         state.FirstFree = 0;
         state.FirstFreeLink = 0;
         for (var i = 0; i < workerCount; i++)
@@ -124,7 +124,15 @@ internal static class Jobs
         ref var state = ref State;
         if (state.Workers.IsAlive)
         {
+            state.Lock.Enter();
             Volatile.Write(ref state.IsStopping, 1);
+            var unsentSignalCount = state.UnsentSignalCount;
+            state.Lock.Exit();
+            if (unsentSignalCount > 0)
+            {
+                Log.Warning("The jobs shut down with {0} signals that weren't sent, and wait for each one that a job waits for."u8, unsentSignalCount);
+            }
+
             _ = Interlocked.Increment(ref state.Signal);
             unsafe
             {
@@ -135,25 +143,34 @@ internal static class Jobs
             {
                 worker.Join();
             }
+
+            if (state.SuspendedFiberCount > 0)
+            {
+                RunUntilStopped();
+            }
         }
 
         Profiler.SetWorkerCount(0);
+        state.Lock.Enter();
         state.Workers.Destroy();
+        DestroyFibers(ref state);
         state.Allocator.Free(state.LinksBlock);
         state.Allocator.Free(state.DataBlock);
         state.Allocator.Free(state.SlotsBlock);
         state.Allocator.Destroy();
-        state = default;
+        state = new JobsState { Lock = state.Lock };
+        state.Lock.Exit();
     }
 
     public static Job Schedule<TJob>(
         in TJob job,
-        Job after = default)
+        Job after = default,
+        JobPriority priority = JobPriority.CurrentFrame)
         where TJob : unmanaged, IJob
     {
         unsafe
         {
-            return Add(job, JobTypeName<TJob>.Value, &RunJob<TJob>, 1, 1, after);
+            return Add(job, JobTypeName<TJob>.Value, &RunJob<TJob>, 1, 1, after, priority);
         }
     }
 
@@ -161,10 +178,11 @@ internal static class Jobs
         in TJob job,
         int itemCount,
         int batchSize,
-        Job after = default)
+        Job after = default,
+        JobPriority priority = JobPriority.CurrentFrame)
         where TJob : unmanaged, IJobBatch
     {
-        return ScheduleBatches(job, JobTypeName<TJob>.Value, itemCount, batchSize, after);
+        return ScheduleBatches(job, JobTypeName<TJob>.Value, itemCount, batchSize, after, priority);
     }
 
     public static Job Combine(
@@ -187,16 +205,11 @@ internal static class Jobs
             return default;
         }
 
-        var index = TakeFreeSlot();
+        var index = TakeEmptySlot();
         ref var slot = ref GetSlot(index);
-        slot.Function = null;
-        slot.Data = 0;
-        slot.ItemCount = 0;
-        slot.BatchSize = 0;
-        slot.BatchCount = 0;
-        slot.NextBatch = 0;
-        slot.UnfinishedBatchCount = 0;
-        slot.UnfinishedDependencyCount = 0;
+        var firstPriority = isFirstDone ? JobPriority.CurrentFrame : GetSlot(first.Slot - 1).Priority;
+        var secondPriority = isSecondDone ? JobPriority.CurrentFrame : GetSlot(second.Slot - 1).Priority;
+        slot.Priority = firstPriority > secondPriority ? firstPriority : secondPriority;
         if (!isFirstDone)
         {
             Link(first.Slot - 1, index);
@@ -213,12 +226,60 @@ internal static class Jobs
         return new Job(index + 1, generation);
     }
 
+    public static JobSignal CreateSignal()
+    {
+        if (!IsInitialized)
+        {
+            Checks.Fail("A signal was created before the jobs were initialized."u8);
+            return default;
+        }
+
+        ref var state = ref State;
+        EnterWithFreeSlot();
+        if (state.UnsentSignalCount == MaximumUnsentSignalCount)
+        {
+            state.Lock.Exit();
+            Checks.Fail("At most {0} signals can wait to be sent, and one more was created."u8, MaximumUnsentSignalCount);
+            return default;
+        }
+
+        state.UnsentSignalCount++;
+        var index = TakeEmptySlot();
+        ref var slot = ref GetSlot(index);
+        slot.UnfinishedDependencyCount = 1;
+        var generation = slot.Generation;
+        state.Lock.Exit();
+        return new JobSignal(new Job(index + 1, generation));
+    }
+
+    internal static void Send(Job job)
+    {
+        ref var state = ref State;
+        state.Lock.Enter();
+        if (job.IsDone)
+        {
+            state.Lock.Exit();
+            return;
+        }
+
+        state.UnsentSignalCount--;
+        GetSlot(job.Slot - 1).UnfinishedDependencyCount = 0;
+        FinishAndExit(job.Slot - 1);
+    }
+
+    internal static Result Initialize(int workerCount)
+    {
+        var options = new JobsOptions { WorkerCount = workerCount };
+        return Initialize(options);
+    }
+
     internal static Job ScheduleBatches<TJob>(
         in TJob job,
         in StringInline name,
         int itemCount,
         int batchSize,
-        Job after)
+        Job after,
+        JobPriority priority)
         where TJob : unmanaged, IJobBatch
     {
         if (itemCount < 0 || batchSize <= 0)
@@ -229,7 +290,7 @@ internal static class Jobs
 
         unsafe
         {
-            return Add(job, name, &RunBatch<TJob>, itemCount, batchSize, after);
+            return Add(job, name, &RunBatch<TJob>, itemCount, batchSize, after, priority);
         }
     }
 
@@ -244,33 +305,34 @@ internal static class Jobs
         int slot,
         int generation)
     {
-        var backOff = default(ThreadBackOff);
-        while (!IsDone(slot, generation))
+        var job = new Job(slot, generation);
+        if (job.IsDone || TryWaitOnFiber(job))
         {
-            if (TryRunBatch())
+            return;
+        }
+
+        var backOff = default(ThreadBackOff);
+        while (true)
+        {
+            var leastUrgent = GetLeastUrgentWhileWaiting(job);
+            var signal = Volatile.Read(ref GetSlot(slot - 1).Signal);
+            if (job.IsDone)
+            {
+                return;
+            }
+
+            if (TryRunBatchOnTop(leastUrgent) || TryPutBackForFiber(leastUrgent))
             {
                 backOff = default;
-                continue;
             }
-
-            if (Volatile.Read(ref State.WaitingJobCount) > 0 && backOff.IsSpinning())
+            else
             {
-                continue;
+                WaitForWork(
+                    ref backOff,
+                    job,
+                    signal,
+                    leastUrgent);
             }
-
-            backOff = default;
-
-            ref var waited = ref GetSlot(slot - 1);
-            _ = Interlocked.Increment(ref waited.WaiterCount);
-            if (Volatile.Read(ref waited.Generation) == generation)
-            {
-                unsafe
-                {
-                    ThreadSignal.Wait((int*)Unsafe.AsPointer(ref waited.Generation), generation);
-                }
-            }
-
-            _ = Interlocked.Decrement(ref waited.WaiterCount);
         }
     }
 
@@ -280,7 +342,8 @@ internal static class Jobs
         delegate*<nint, int, int, void> function,
         int itemCount,
         int batchSize,
-        Job after)
+        Job after,
+        JobPriority priority)
         where TJob : unmanaged
     {
         if (!IsInitialized)
@@ -295,7 +358,7 @@ internal static class Jobs
             return default;
         }
 
-        var batchCount = Math.Max((itemCount + batchSize - 1) / batchSize, 1);
+        var batchCount = (int)Math.Max(((long)itemCount + batchSize - 1) / batchSize, 1);
         ref var state = ref State;
         EnterWithFreeSlot();
         var index = TakeFreeSlot();
@@ -309,6 +372,7 @@ internal static class Jobs
 
         slot.Function = function;
         slot.Name = name;
+        slot.Priority = priority;
         slot.Ticks = 0;
         slot.ItemCount = itemCount;
         slot.BatchSize = batchSize;
@@ -320,8 +384,7 @@ internal static class Jobs
         var isReady = after.IsDone;
         if (isReady)
         {
-            _ = state.Ready.Enqueue(index);
-            Volatile.Write(ref state.ReadyJobCount, state.Ready.Count);
+            AddReadyJob(ref state, index);
         }
         else
         {
@@ -332,93 +395,264 @@ internal static class Jobs
         state.Lock.Exit();
         if (isReady)
         {
-            WakeWorkers(batchCount);
+            WakeThreads(batchCount);
         }
 
         return new Job(index + 1, generation);
     }
 
-    private static bool TryRunBatch()
+    private static void AddReadyJob(
+        ref JobsState state,
+        int index)
+    {
+        ref var queue = ref state.Queues[(int)GetSlot(index).Priority];
+        _ = queue.Jobs.Enqueue(index);
+        Volatile.Write(ref queue.ReadyCount, queue.ReadyCount + 1);
+    }
+
+    private static bool HasWork(JobPriority leastUrgent)
     {
         ref var state = ref State;
-        if (Volatile.Read(ref state.ReadyJobCount) == 0)
+        for (var priority = JobPriority.CurrentFrame; priority <= leastUrgent; priority++)
         {
-            return false;
-        }
-
-        state.Lock.Enter();
-        if (state.Ready.IsEmpty)
-        {
-            state.Lock.Exit();
-            return false;
-        }
-
-        var index = state.Ready.Peek();
-        ref var slot = ref GetSlot(index);
-        var batch = slot.NextBatch++;
-        if (slot.NextBatch == slot.BatchCount)
-        {
-            _ = state.Ready.Dequeue();
-            Volatile.Write(ref state.ReadyJobCount, state.Ready.Count);
-        }
-
-        state.Lock.Exit();
-        var start = batch * slot.BatchSize;
-        var end = Math.Min(start + slot.BatchSize, slot.ItemCount);
-        var isTimed = Profiler.IsRecording;
-        var timing = isTimed ? BeginTimingBatch() : default;
-        unsafe
-        {
-            slot.Function(slot.Data, start, end);
-        }
-
-        if (isTimed)
-        {
-            EndTimingBatch(ref slot, timing);
-        }
-
-        if (Interlocked.Decrement(ref slot.UnfinishedBatchCount) == 0)
-        {
-            if (isTimed)
+            if (Volatile.Read(ref state.Queues[(int)priority].ReadyCount) != 0)
             {
-                Profiler.AddJob(slot.Name, Volatile.Read(ref slot.Ticks), slot.BatchCount);
+                return true;
             }
+        }
 
-            Finish(index);
+        return false;
+    }
+
+    private static bool TryRunWork(JobPriority leastUrgent)
+    {
+        for (var priority = JobPriority.CurrentFrame; priority <= leastUrgent; priority++)
+        {
+            if (TryResumeFiber(priority, default) || TryRunBatches(priority))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool TryRunBatchOnTop(JobPriority leastUrgent)
+    {
+        for (var priority = JobPriority.CurrentFrame; priority <= leastUrgent; priority++)
+        {
+            if (TryRunBatch(priority))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool TryPutBackForFiber(JobPriority leastUrgent)
+    {
+        for (var priority = JobPriority.CurrentFrame; priority <= leastUrgent; priority++)
+        {
+            if (TryResumeFiber(priority, Job.Done))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static JobPriority GetLeastUrgentWhileWaiting(Job job)
+    {
+        var isOnlyHelping = job.Slot != 0 && State.Workers.Count > 0 && GetThread().WorkerNumber == 0;
+        return isOnlyHelping ? GetSlot(job.Slot - 1).Priority : JobPriority.AnyFrame;
+    }
+
+    private static bool TryRunBatch(JobPriority priority)
+    {
+        var index = TakeBatch(priority, out var batch);
+        if (index < 0)
+        {
+            return false;
+        }
+
+        RunBatch(index, batch);
+        FinishBatch(index);
+        return true;
+    }
+
+    private static bool TryRunBatches(JobPriority priority)
+    {
+        var index = TakeBatch(priority, out var batch);
+        if (index < 0)
+        {
+            return false;
+        }
+
+        while (batch >= 0)
+        {
+            RunBatch(index, batch);
+            batch = CanStayWithJob(priority) ? TakeNextBatch(index) : -1;
+            FinishBatch(index);
         }
 
         return true;
     }
 
-    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static int TakeBatch(
+        JobPriority priority,
+        out int batch)
+    {
+        batch = -1;
+        ref var state = ref State;
+        ref var queue = ref state.Queues[(int)priority];
+        if (Volatile.Read(ref queue.ReadyCount) == 0)
+        {
+            return -1;
+        }
+
+        var index = -1;
+        state.Lock.Enter();
+        while (batch < 0 && !queue.Jobs.IsEmpty)
+        {
+            index = queue.Jobs.Peek();
+            batch = TakeBatchOf(ref GetSlot(index), out var isLast);
+            if (batch < 0 || isLast)
+            {
+                RemoveFirstReadyJob(ref queue);
+            }
+        }
+
+        state.Lock.Exit();
+        return batch < 0 ? -1 : index;
+    }
+
+    private static int TakeNextBatch(int index)
+    {
+        ref var state = ref State;
+        ref var slot = ref GetSlot(index);
+        var batch = TakeBatchOf(ref slot, out var isLast);
+        if (isLast)
+        {
+            ref var queue = ref state.Queues[(int)slot.Priority];
+            state.Lock.Enter();
+            if (!queue.Jobs.IsEmpty && queue.Jobs.Peek() == index)
+            {
+                RemoveFirstReadyJob(ref queue);
+            }
+
+            state.Lock.Exit();
+        }
+
+        return batch;
+    }
+
+    private static int TakeBatchOf(
+        ref JobSlot slot,
+        out bool isLast)
+    {
+        isLast = false;
+        if (Volatile.Read(ref slot.NextBatch) >= slot.BatchCount)
+        {
+            return -1;
+        }
+
+        var next = Interlocked.Increment(ref slot.NextBatch);
+        isLast = next == slot.BatchCount;
+        return next <= slot.BatchCount ? next - 1 : -1;
+    }
+
+    private static void RemoveFirstReadyJob(ref JobQueue queue)
+    {
+        _ = queue.Jobs.Dequeue();
+        Volatile.Write(ref queue.ReadyCount, queue.ReadyCount - 1);
+    }
+
+    private static bool CanStayWithJob(JobPriority priority)
+    {
+        ref var state = ref State;
+        var isMoreUrgentReady = priority != JobPriority.CurrentFrame && HasWork(priority - 1);
+        if (isMoreUrgentReady || Volatile.Read(ref state.Queues[(int)priority].FirstFiber) != 0)
+        {
+            return false;
+        }
+
+        var waitsFor = GetThread().OwnStackWaitsFor;
+        if (priority > GetLeastUrgentWhileWaiting(waitsFor))
+        {
+            return false;
+        }
+
+        return waitsFor.Slot == 0 ? Volatile.Read(ref state.IsStopping) == 0 : !waitsFor.IsDone;
+    }
+
+    private static void RunBatch(
+        int index,
+        int batch)
+    {
+        ref var slot = ref GetSlot(index);
+        var start = batch * slot.BatchSize;
+        var end = start + Math.Min(slot.BatchSize, slot.ItemCount - start);
+        var isTimed = Profiler.IsRecording;
+        var timing = isTimed ? BeginTimingBatch() : default;
+        var priorityBefore = GetCurrentFiber().Priority;
+        GetCurrentFiber().Priority = slot.Priority;
+        unsafe
+        {
+            slot.Function(slot.Data, start, end);
+        }
+
+        GetCurrentFiber().Priority = priorityBefore;
+        if (isTimed)
+        {
+            EndTimingBatch(ref slot, timing);
+        }
+    }
+
+    private static void FinishBatch(int index)
+    {
+        ref var slot = ref GetSlot(index);
+        if (Interlocked.Decrement(ref slot.UnfinishedBatchCount) != 0)
+        {
+            return;
+        }
+
+        if (Profiler.IsRecording)
+        {
+            Profiler.AddJob(slot.Name, Volatile.Read(ref slot.Ticks), slot.BatchCount);
+        }
+
+        State.Lock.Enter();
+        FinishAndExit(index);
+    }
+
     private static JobBatchTiming BeginTimingBatch()
     {
         var timing = default(JobBatchTiming);
-        timing.BatchTicksBefore = _batchTicks;
+        timing.OtherTicksBefore = GetCurrentFiber().OtherTicks;
         timing.StartTicks = Stopwatch.GetTimestamp();
         return timing;
     }
 
-    [MethodImpl(MethodImplOptions.NoInlining)]
     private static void EndTimingBatch(
         ref JobSlot slot,
         JobBatchTiming timing)
     {
         var ticks = Stopwatch.GetTimestamp() - timing.StartTicks;
-        var ticksInOtherBatches = _batchTicks - timing.BatchTicksBefore;
-        var ownTicks = ticks - ticksInOtherBatches;
-        _batchTicks = timing.BatchTicksBefore + ticks;
+        ref var fiber = ref GetCurrentFiber();
+        var ownTicks = ticks - (fiber.OtherTicks - timing.OtherTicksBefore);
+        fiber.OtherTicks = timing.OtherTicksBefore + ticks;
         _ = Interlocked.Add(ref slot.Ticks, ownTicks);
-        Profiler.AddBatch(_workerNumber, ownTicks);
+        Profiler.AddBatch(GetThread().WorkerNumber, ownTicks);
     }
 
-    private static void Finish(int index)
+    private static void FinishAndExit(int index)
     {
         ref var state = ref State;
         Span<int> woken = stackalloc int[MaximumWakesAfterFinishing];
         var wokenCount = 0;
-        var batchCount = 0;
-        state.Lock.Enter();
+        var readyCount = 0;
         GetSlot(index).NextFinished = -1;
         var finished = index;
         while (finished >= 0)
@@ -441,8 +675,8 @@ internal static class Jobs
                     }
                     else
                     {
-                        _ = state.Ready.Enqueue(linked.Dependent);
-                        batchCount += dependent.BatchCount;
+                        AddReadyJob(ref state, linked.Dependent);
+                        readyCount += dependent.BatchCount;
                     }
                 }
 
@@ -456,6 +690,8 @@ internal static class Jobs
             slot.NextFree = state.FirstFree;
             state.FirstFree = finished;
             _ = Interlocked.Increment(ref slot.Generation);
+            _ = Interlocked.Increment(ref slot.Signal);
+            readyCount += AddReadyFibers(ref state, ref slot);
             if (Volatile.Read(ref slot.WaiterCount) > 0)
             {
                 if (wokenCount < woken.Length)
@@ -471,16 +707,15 @@ internal static class Jobs
             finished = nextFinished;
         }
 
-        Volatile.Write(ref state.ReadyJobCount, state.Ready.Count);
         state.Lock.Exit();
         for (var i = 0; i < wokenCount; i++)
         {
             WakeWaiters(woken[i]);
         }
 
-        if (batchCount > 0)
+        if (readyCount > 0)
         {
-            WakeWorkers(batchCount);
+            WakeThreads(readyCount);
         }
     }
 
@@ -488,7 +723,7 @@ internal static class Jobs
     {
         unsafe
         {
-            ThreadSignal.WakeAll((int*)Unsafe.AsPointer(ref GetSlot(index).Generation));
+            ThreadSignal.WakeAll((int*)Unsafe.AsPointer(ref GetSlot(index).Signal));
         }
     }
 
@@ -500,12 +735,13 @@ internal static class Jobs
         while (state.FirstFree < 0)
         {
             state.Lock.Exit();
-            if (TryRunBatch())
+            if (TryRunBatchOnTop(JobPriority.AnyFrame))
             {
                 backOff = default;
             }
             else
             {
+                _ = TryPutBackForFiber(JobPriority.AnyFrame);
                 backOff.Wait();
             }
 
@@ -520,6 +756,22 @@ internal static class Jobs
         ref var slot = ref GetSlot(index);
         state.FirstFree = slot.NextFree;
         slot.FirstLink = -1;
+        return index;
+    }
+
+    private static int TakeEmptySlot()
+    {
+        var index = TakeFreeSlot();
+        ref var slot = ref GetSlot(index);
+        slot.Function = null;
+        slot.Data = 0;
+        slot.Priority = JobPriority.CurrentFrame;
+        slot.ItemCount = 0;
+        slot.BatchSize = 0;
+        slot.BatchCount = 0;
+        slot.NextBatch = 0;
+        slot.UnfinishedBatchCount = 0;
+        slot.UnfinishedDependencyCount = 0;
         return index;
     }
 
@@ -538,15 +790,34 @@ internal static class Jobs
         GetSlot(dependent).UnfinishedDependencyCount++;
     }
 
-    private static void WakeWorkers(int batchCount)
+    private static void WakeThreads(int count)
     {
         ref var state = ref State;
         _ = Interlocked.Increment(ref state.Signal);
-        if (Volatile.Read(ref state.SleepingCount) > 0)
+        var sleepingCount = Volatile.Read(ref state.SleepingCount);
+        if (sleepingCount > 0)
         {
             unsafe
             {
-                ThreadSignal.Wake((int*)Unsafe.AsPointer(ref state.Signal), Math.Min(batchCount, state.Workers.Count));
+                ThreadSignal.Wake((int*)Unsafe.AsPointer(ref state.Signal), Math.Min(count, sleepingCount));
+            }
+        }
+
+        if (sleepingCount < count && Volatile.Read(ref state.SleepingOnJobCount) > 0)
+        {
+            WakeThreadsThatSleepOnJobs(ref state);
+        }
+    }
+
+    private static void WakeThreadsThatSleepOnJobs(ref JobsState state)
+    {
+        foreach (ref var thread in state.ThreadsBlock.AsSpan<JobThread>())
+        {
+            var number = Volatile.Read(ref thread.SleepsOnSlot);
+            if (number != 0)
+            {
+                _ = Interlocked.Increment(ref GetSlot(number - 1).Signal);
+                WakeWaiters(number - 1);
             }
         }
     }
@@ -554,43 +825,107 @@ internal static class Jobs
     private static void RunWorker()
     {
         ref var state = ref State;
-        SetWorkerNumber(Interlocked.Increment(ref state.StartedWorkerCount));
-        var backOff = default(ThreadBackOff);
-        while (true)
+        GetThread().WorkerNumber = Interlocked.Increment(ref state.StartedWorkerCount);
+        RunUntilStopped();
+        GetThread() = default;
+        Memory.EndThread();
+    }
+
+    private static void RunUntilStopped()
+    {
+        var fiber = ThreadFibers.IsSupported ? TakeFiber() : 0;
+        if (fiber != 0)
         {
-            var signal = Volatile.Read(ref state.Signal);
-            if (Volatile.Read(ref state.IsStopping) != 0)
-            {
-                return;
-            }
-
-            if (TryRunBatch())
-            {
-                backOff = default;
-                continue;
-            }
-
-            if (Volatile.Read(ref state.WaitingJobCount) > 0 && backOff.IsSpinning())
-            {
-                continue;
-            }
-
-            backOff = default;
-
-            _ = Interlocked.Increment(ref state.SleepingCount);
-            unsafe
-            {
-                ThreadSignal.Wait((int*)Unsafe.AsPointer(ref state.Signal), signal);
-            }
-
-            _ = Interlocked.Decrement(ref state.SleepingCount);
+            SwitchTo(fiber);
+        }
+        else
+        {
+            RunUntilOwnStackIsReady();
         }
     }
 
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static void SetWorkerNumber(int number)
+    private static void RunUntilOwnStackIsReady()
     {
-        _workerNumber = number;
+        ref var state = ref State;
+        var backOff = default(ThreadBackOff);
+        while (true)
+        {
+            var waitsFor = GetThread().OwnStackWaitsFor;
+            var leastUrgent = GetLeastUrgentWhileWaiting(waitsFor);
+            var signal = Volatile.Read(ref waitsFor.Slot == 0 ? ref state.Signal : ref GetSlot(waitsFor.Slot - 1).Signal);
+            var isReady = waitsFor.Slot == 0 ? IsStopped(ref state) : waitsFor.IsDone;
+            if (isReady)
+            {
+                GetThread().OwnStackWaitsFor = default;
+                return;
+            }
+
+            if (TryRunWork(leastUrgent))
+            {
+                backOff = default;
+            }
+            else
+            {
+                WaitForWork(
+                    ref backOff,
+                    waitsFor,
+                    signal,
+                    leastUrgent);
+            }
+        }
+    }
+
+    private static bool IsStopped(ref JobsState state)
+    {
+        return Volatile.Read(ref state.IsStopping) != 0 && Volatile.Read(ref state.SuspendedFiberCount) == 0;
+    }
+
+    private static void WaitForWork(
+        ref ThreadBackOff backOff,
+        Job job,
+        int signal,
+        JobPriority leastUrgent)
+    {
+        ref var state = ref State;
+        if (Volatile.Read(ref state.WaitingJobCount) > 0 && backOff.IsSpinning())
+        {
+            return;
+        }
+
+        backOff = default;
+        if (job.Slot == 0)
+        {
+            _ = Interlocked.Increment(ref state.SleepingCount);
+            SleepUntilWoken(ref state.Signal, signal, leastUrgent);
+            _ = Interlocked.Decrement(ref state.SleepingCount);
+            return;
+        }
+
+        ref var slot = ref GetSlot(job.Slot - 1);
+        ref var thread = ref GetThread();
+        Volatile.Write(ref thread.SleepsOnSlot, job.Slot);
+        _ = Interlocked.Increment(ref slot.WaiterCount);
+        _ = Interlocked.Increment(ref state.SleepingOnJobCount);
+        SleepUntilWoken(ref slot.Signal, signal, leastUrgent);
+        _ = Interlocked.Decrement(ref state.SleepingOnJobCount);
+        _ = Interlocked.Decrement(ref slot.WaiterCount);
+        Volatile.Write(ref thread.SleepsOnSlot, 0);
+    }
+
+    private static void SleepUntilWoken(
+        ref int signal,
+        int expected,
+        JobPriority leastUrgent)
+    {
+        if (HasWork(leastUrgent) || Volatile.Read(ref signal) != expected)
+        {
+            return;
+        }
+
+        unsafe
+        {
+            ThreadSignal.Wait((int*)Unsafe.AsPointer(ref signal), expected);
+        }
     }
 
     private static ref JobLink GetLink(int index)

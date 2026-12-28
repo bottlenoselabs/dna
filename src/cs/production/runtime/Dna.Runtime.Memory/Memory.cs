@@ -251,6 +251,7 @@ public static partial class Memory
         if (memory.IsAlive != 0 && memory.Threads != null)
         {
             var count = memory.ThreadCount;
+            var ended = -1;
             for (var i = 0; i < count; i++)
             {
                 if (memory.GetThread(i).ThreadId == threadId)
@@ -258,6 +259,18 @@ public static partial class Memory
                     memory.ThreadsLock.Exit();
                     return ref memory.GetThread(i);
                 }
+
+                if (memory.GetThread(i).ThreadId == 0)
+                {
+                    ended = i;
+                }
+            }
+
+            if (ended >= 0)
+            {
+                memory.GetThread(ended).ThreadId = threadId;
+                memory.ThreadsLock.Exit();
+                return ref memory.GetThread(ended);
             }
 
             if (count < MemoryState.MaximumThreadCount)
@@ -283,6 +296,22 @@ public static partial class Memory
         }
 
         return ref thread;
+    }
+
+    internal static void EndThread()
+    {
+        ref var thread = ref MemoryThreadFunctions.Find();
+        if (Unsafe.IsNullRef(ref thread))
+        {
+            return;
+        }
+
+        DestroyStack(thread.Stack);
+        thread.Stack = default;
+        ref var memory = ref State;
+        memory.ThreadsLock.Enter();
+        thread.ThreadId = 0;
+        memory.ThreadsLock.Exit();
     }
 
     internal static void BeginFrame()
@@ -377,7 +406,7 @@ public static partial class Memory
         }
     }
 
-    private static void DestroyStack(MemoryStack stack)
+    internal static void DestroyStack(MemoryStack stack)
     {
         if (!stack.IsAlive)
         {

@@ -9,15 +9,23 @@ internal struct JobsState
     public MemoryBlock SlotsBlock;
     public MemoryBlock DataBlock;
     public MemoryBlock LinksBlock;
+    public MemoryBlock FibersBlock;
+    public MemoryBlock ThreadsBlock;
+    public byte* FiberStacks;
     public ArrayBounded<Thread> Workers;
     public MemoryLock Lock;
     public int FirstFree;
     public int FirstFreeLink;
+    public int FirstFreeFiber;
+    public int MaximumFiberCount;
+    public int FiberCount;
+    public int SuspendedFiberCount;
     public int Signal;
     public int SleepingCount;
+    public int SleepingOnJobCount;
     public int WaitingJobCount;
-    public int ReadyJobCount;
+    public int UnsentSignalCount;
     public int IsStopping;
     public int StartedWorkerCount;
-    public QueueBoundedInline<int, JobIndices> Ready;
+    public JobQueues Queues;
 }

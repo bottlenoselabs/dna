@@ -36,7 +36,7 @@ internal partial struct WorldState
 
     public readonly MemoryAllocator Allocator => _allocator;
 
-    private readonly bool IsDeferring => _isDeferring || EntityJobCommands.World == Self;
+    private readonly bool IsDeferring => _isDeferring || EntityJobCommands.Current.World == Self;
 
     private readonly WorldState* Self => (WorldState*)Header.Address;
 
@@ -796,7 +796,8 @@ internal partial struct WorldState
                 JobTypeName<TJob>.Value,
                 count,
                 batchSize,
-                after);
+                after,
+                JobPriority.CurrentFrame);
             scheduled = Join(scheduled, tableJob);
             isScheduled = true;
         }
@@ -1094,13 +1095,14 @@ internal partial struct WorldState
             Component = component,
             Size = value.Length
         };
-        if (EntityJobCommands.World != Self)
+        var current = EntityJobCommands.Current;
+        if (current.World != Self)
         {
             _ = _commands.Write(_allocator, command, value);
             return;
         }
 
-        var commands = EntityJobCommands.Commands;
+        var commands = current.List;
         if (commands == null)
         {
             Checks.Fail("Entities were changed from a job that no system scheduled: only the jobs of a system can change entities, and its changes are made after it ends."u8);

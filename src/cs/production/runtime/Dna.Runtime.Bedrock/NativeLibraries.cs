@@ -7,6 +7,7 @@ internal static class NativeLibraries
 {
     public const string C = "libc";
     public const string Page = "dna";
+    public const string ZeroCSharp = "*";
     public const string System = "/usr/lib/libSystem.B.dylib";
     public const string ObjectiveC = "/usr/lib/libobjc.A.dylib";
     public const string Metal = "/System/Library/Frameworks/Metal.framework/Metal";

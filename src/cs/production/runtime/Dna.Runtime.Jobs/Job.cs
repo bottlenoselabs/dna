@@ -3,7 +3,8 @@
 
 namespace bottlenoselabs.Dna.Runtime;
 
-internal readonly struct Job
+[PublicAPI]
+public readonly struct Job
 {
     private readonly int _slot;
     private readonly int _generation;
@@ -18,7 +19,11 @@ internal readonly struct Job
 
     public bool IsDone => Jobs.IsDone(_slot, _generation);
 
+    internal static Job Done => new(1, -1);
+
     internal int Slot => _slot;
+
+    internal int Generation => _generation;
 
     public void Wait()
     {

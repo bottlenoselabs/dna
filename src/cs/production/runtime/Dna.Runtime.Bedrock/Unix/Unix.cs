@@ -177,6 +177,11 @@ internal static partial class Unix
         nuint size,
         int protection);
 
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "munmap")]
+    public static unsafe partial int UnmapMemory(byte* address, nuint size);
+
     [LibraryImport(NativeLibraries.C, EntryPoint = "pread")]
     private static unsafe partial nint ReadPart(
         int descriptor,

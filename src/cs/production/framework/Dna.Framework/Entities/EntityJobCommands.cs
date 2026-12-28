@@ -3,32 +3,20 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static class EntityJobCommands
+internal struct EntityJobCommands
 {
-    [ThreadStatic]
-    private static nint _world;
+    public WorldState* World;
+    public EntityCommandList* List;
 
-    [ThreadStatic]
-    private static nint _commands;
-
-    public static WorldState* World
+    public static EntityJobCommands Current
     {
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        get => (WorldState*)_world;
-    }
-
-    public static EntityCommandList* Commands
-    {
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        get => (EntityCommandList*)_commands;
-    }
-
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    public static void Set(
-        WorldState* world,
-        EntityCommandList* commands)
-    {
-        _world = (nint)world;
-        _commands = (nint)commands;
+        get
+        {
+            unsafe
+            {
+                var current = (EntityJobCommands*)Jobs.BatchData;
+                return current == null ? default : *current;
+            }
+        }
     }
 }

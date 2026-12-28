@@ -17,6 +17,10 @@
     <MinimumLogLevel>Info</MinimumLogLevel>
   </PropertyGroup>
 
+  <ItemGroup Condition=" '$(IsZeroCSharp)' != 'true' ">
+    <Compile Remove="FillingJob.cs;GraphJob.cs;JobFiberOverflowTests.cs;JobFibersTests.cs;MovingJob.cs;OverflowingJob.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <Compile Include="../Dna.Runtime.Logs.Tests/LogMessages.cs" Link="LogMessages.cs" />
     <Compile Include="../Dna.Runtime.Memory.Tests/TestMemory.cs" Link="TestMemory.cs" />

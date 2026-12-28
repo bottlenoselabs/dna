@@ -45,7 +45,7 @@ public sealed class NativeLibraryTests
     public void WhenTheNativeFunctionsAreRead_ThenEachIsFromALibraryInNativeLibraries()
     {
         var unknown = GetImports()
-            .Where(import => !_librariesOnMacOS.Contains(import.Library) && !_librariesOnWindows.Contains(import.Library) && !_librariesInBrowser.Contains(import.Library) && !_vulkanLoaders.Contains(import.Library))
+            .Where(import => !_librariesOnMacOS.Contains(import.Library) && !_librariesOnWindows.Contains(import.Library) && !_librariesInBrowser.Contains(import.Library) && !_vulkanLoaders.Contains(import.Library) && import.Library != NativeLibraries.ZeroCSharp)
             .Select(import => $"{import.Library} {import.Function}");
 
         Assert.Empty(unknown);

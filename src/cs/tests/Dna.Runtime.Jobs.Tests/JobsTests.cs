@@ -62,7 +62,7 @@ public sealed class JobsTests : IDisposable
         unsafe
         {
             Assert.False(shared->Workers.IsAlive);
-            Assert.True(shared->Ready.IsEmpty);
+            Assert.True(shared->Queues[0].Jobs.IsEmpty);
         }
 
         Assert.False(Jobs.IsInitialized);
@@ -81,6 +81,20 @@ public sealed class JobsTests : IDisposable
         }
 
         Assert.All(counts, static value => Assert.Equal(1, value));
+    }
+
+    [Fact]
+    public void WhenAsManyItemsAsFitAreScheduled_ThenEachIsInABatch()
+    {
+        const int count = int.MaxValue;
+        var sum = stackalloc long[1];
+
+        Jobs.ScheduleBatches(new SummingJob { Sum = sum }, count, 200_000_000).Wait();
+
+        unsafe
+        {
+            Assert.Equal(count, *sum);
+        }
     }
 
     [Fact]
@@ -347,14 +361,14 @@ public sealed class JobsTests : IDisposable
         var shared = Memory.GetSharedState<JobsState>("Jobs"u8, out _);
         unsafe
         {
-            Assert.True(shared->Ready.Enqueue(1));
+            Assert.True(shared->Queues[0].Jobs.Enqueue(1));
         }
 
         Assert.False(Jobs.Initialize(0).IsError);
 
         unsafe
         {
-            Assert.True(shared->Ready.IsEmpty);
+            Assert.True(shared->Queues[0].Jobs.IsEmpty);
         }
     }
 
@@ -366,6 +380,24 @@ public sealed class JobsTests : IDisposable
             Jobs.Shutdown();
             Assert.False(Jobs.Initialize(WorkerCount).IsError);
         }
+    }
+
+    [Fact]
+    public void WhenMoreWorkersStartAndEndThanTheMemoryKnowsThreads_ThenEachRunsJobs()
+    {
+        var counts = stackalloc int[1];
+        var countingJob = new CountingJob { Counts = counts };
+        const int startCount = (MemoryState.MaximumThreadCount / WorkerCount) + 1;
+
+        for (var i = 0; i < startCount; i++)
+        {
+            Jobs.Shutdown();
+            Assert.False(Jobs.Initialize(WorkerCount).IsError);
+            Jobs.Schedule(countingJob).Wait();
+        }
+
+        Assert.Equal(startCount, Read(counts));
+        Assert.Empty(LogMessages.Messages);
     }
 
     [Fact]
@@ -462,6 +494,24 @@ public sealed class JobsTests : IDisposable
         Jobs.Shutdown();
 
         var result = Jobs.Initialize(Jobs.MaximumWorkerCount + 1);
+
+        Assert.True(result.IsError);
+        Assert.False(Jobs.IsInitialized);
+    }
+
+    [Theory]
+    [InlineData(WorkerCount + 1)]
+    [InlineData(Jobs.MaximumFiberCount + 1)]
+    public void WhenTheJobsAreInitializedWithTooFewOrTooManyFibers_ThenItIsAnError(int fiberCount)
+    {
+        Jobs.Shutdown();
+        var options = new JobsOptions
+        {
+            WorkerCount = WorkerCount,
+            MaximumFiberCount = fiberCount
+        };
+
+        var result = Jobs.Initialize(options);
 
         Assert.True(result.IsError);
         Assert.False(Jobs.IsInitialized);

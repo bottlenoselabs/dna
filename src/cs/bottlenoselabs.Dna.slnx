@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/benchmarks/">
+    <Project Path="benchmarks/Jobs/Benchmarks.Jobs.csproj" />
     <Project Path="benchmarks/Maths/Benchmarks.Maths.csproj" />
     <Project Path="benchmarks/Storage/Benchmarks.Storage.csproj" />
   </Folder>

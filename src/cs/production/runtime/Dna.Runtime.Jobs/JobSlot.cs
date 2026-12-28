@@ -9,15 +9,18 @@ internal struct JobSlot
     public nint Data;
     public long Ticks;
     public StringInline Name;
+    public JobPriority Priority;
     public int ItemCount;
     public int BatchSize;
     public int BatchCount;
     public int NextBatch;
     public int UnfinishedBatchCount;
     public int Generation;
+    public int Signal;
     public int WaiterCount;
     public int UnfinishedDependencyCount;
     public int FirstLink;
+    public int FirstFiber;
     public int NextFinished;
     public int NextFree;
 }
